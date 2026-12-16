@@ -24,18 +24,13 @@ fn dealt_by_a_rule(card: &CardDef) -> bool {
 }
 
 /// R1420: tokens of an unshipped set landed before the card that names them, by that card's id; the entry
-/// empties once the maker is in the catalog.
-const MAKER_STILL_TO_COME: &[(&str, &[&str])] = &[
-    // Vainglorious #4 Mobile Losers waits on the designer's #4.2-#4.5 (#7316).
-    ("vainglorious-004", &["vainglorious-004-1"]),
-];
+/// empties once the maker is in the catalog. None waits now: VG #4 Mobile Losers landed with #4.2 to #4.5
+/// (R7758000).
+const MAKER_STILL_TO_COME: &[(&str, &[&str])] = &[];
 
-/// R5865453: tokens a card's text names by a phrase, with no tag of their own: VG #91 Coronation's "assistant
-/// that helps it become Mighty" names #91.1 to #91.4.
-const NAMED_BY_PHRASE: &[(&str, &[&str])] = &[(
-    "assistant that helps it become Mighty",
-    &["vainglorious-091-1", "vainglorious-091-2", "vainglorious-091-3", "vainglorious-091-4"],
-)];
+/// R5865453: tokens a card's text names by a phrase, with no tag of their own. None now: VG #91 Coronation's
+/// assistants are retired (R7758000).
+const NAMED_BY_PHRASE: &[(&str, &[&str])] = &[];
 
 /// R381 (B2.8): card names that are also rules words; a text using one names that card only when its `refs`
 /// lists it. R3535001: "Fuse" and "Duo" join them for the Stinkyscape+ set's #107 and #36.
@@ -49,6 +44,9 @@ const RULES_WORDS: &[&str] = &["Exile", "Burn", "Echo", "Recycle", "Fuse", "Duo"
 /// Spacemine" holds S #49 Spacemine's; R6510008: "Weakened Shrinking Felinors" hold M #94 Shrinking Felinor's.
 /// R5865931: "VG Flare", which VG #41 Flare Gun casts, holds S+ #115 Flare's.
 const RULES_PHRASES: &[&str] = &[
+    // R7758000: they hold IA #4.1 Drone and VG #99 Glory.
+    "Drone Battleship",
+    "Glory Golem",
     "Jade Counter",
     "Fortify Mind",
     "Ocean Tsunami",
