@@ -57292,20 +57292,15 @@
     "what": "build #7765 on muse-4"
   },
   "last_sweep": {
-    "at": "2026-12-16T12:58:20Z",
+    "at": "2026-12-16T13:16:11Z",
     "notes": [
-      "#7765 needs a plan",
-      "#7750: @jgoetzmann answered its question, so it is queued again with the answer",
-      "delivered review #7762 on claude-4 (run 49800737779): approved",
-      "delivered review #7761 on muse-4 (run 49799945537): approved",
-      "delivered review #7749 on claude-8 (run 49797185478): approved",
-      "started revise #7746 on claude-7 (run 49803218862)",
-      "started plan #7765 on muse-4 (run 49803425470)",
-      "started review #7734 on claude-4 (run 49803620847)",
-      "started build #7750 on claude-6 (run 49803817424)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is idle, but nothing queued is for it; `claude-7` is busy; `claude-8` is idle, but nothing queued is for it; `claude-1` is idle, but nothing queued is for it; `claude-4` is busy; `claude-6` is idle, but nothing queued is for it; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #7737 behind #7599 (being built now) and #7749 (`docs/v0.3.0/SURFACE.md`, `crates/ai/README.md`), until 07:27 at most; #7751 behind #7599 (being built now), #7636, #7693 and #7749 (`docs/v0.3.0/SURFACE.md`, `crates/tools/README.md`), until 08:41 at most",
-      "pruned 1 plan file(s) older than 7 days",
-      "runner gate: started 0 of 7 waiting run(s); 7 wait for room (100 of 57 runner(s) held or promised); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.), nor by force (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/force-cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
+      "delivered review #7734 on claude-4 (run 49803620847): reviewed",
+      "delivered plan #7765 on muse-4 (run 49803425470): planned",
+      "started build #7765 on muse-4 (run 49806178326)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is idle, but nothing queued is for it; `claude-7` is busy; `claude-8` is idle, but nothing queued is for it; `claude-1` is idle, but nothing queued is for it; `claude-4` is idle, but nothing queued is for it; `claude-6` is idle, but nothing queued is for it; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #7737 behind #7599 (being built now) and #7749 (`docs/v0.3.0/SURFACE.md`, `crates/ai/README.md`), until 07:27 at most; #7751 behind #7599 (being built now), #7636, #7693 and #7749 (`docs/v0.3.0/SURFACE.md`, `crates/tools/README.md`), until 08:41 at most",
+      "pruned 2 plan file(s) older than 7 days",
+      "#7788: typed it Task",
+      "runner gate: started 1 of 10 waiting run(s) (run 49795333853 on claude/optimistic-galileo-53s12k, 45 job(s)); 9 wait for room (62 of 57 runner(s) held or promised); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.), nor by force (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/force-cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -58009,7 +58004,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-16T12:58:20Z",
+  "loop_tick": "2026-12-16T13:16:11Z",
   "machine_disk": {
     "issue": null,
     "reading": {
