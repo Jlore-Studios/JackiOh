@@ -49040,24 +49040,13 @@
       "taken_asks": [],
       "verdict_rounds": 0,
       "votes": {
-        "approvals": [
-          "muse"
-        ],
+        "approvals": [],
         "builder": "muse",
-        "built_by": "muse-4",
+        "built_by": "muse-3",
         "rejections": [],
-        "reviews": [
-          {
-            "family": "muse",
-            "provider": "muse-4",
-            "run": "49666343822",
-            "tier": "medium"
-          }
-        ],
-        "sha": "beff6f48ceb39b95a0b8309b5f2675c4917466b3",
-        "tiers": {
-          "muse": "medium"
-        }
+        "reviews": [],
+        "sha": "9ea03a53e658f048487fd8f4136e501c1a1ce65a",
+        "tiers": {}
       }
     },
     "7594": {
