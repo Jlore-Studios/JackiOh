@@ -2215,6 +2215,7 @@ pub const CLEAR_WAIVED: &[(&str, &str)] = &[
     ("vainglorious-078-2", CLEAR_UNLISTED),
     ("vainglorious-091", CLEAR_NO_REMOVAL),
     ("vainglorious-168", CLEAR_NO_REMOVAL),
+    ("vainglorious-169", CLEAR_NO_REMOVAL),
     ("vainglorious-176", CLEAR_UNLISTED),
 ];
 
@@ -2230,6 +2231,10 @@ pub const EXPENSIVE_WAIVED: &[(&str, &str)] = &[
     (
         "vainglorious-083",
         "its Play ranks nothing: its Start of turn ranks every shipped card, which turn_scorer_def_ids lists",
+    ),
+    (
+        "vainglorious-168",
+        "its \"perfect team\" is one random Unit of each Roll Lock (R7779002), never ranked by the §10.7 scorer",
     ),
 ];
 
