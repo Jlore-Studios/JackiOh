@@ -56277,7 +56277,8 @@
     "7737": {
       "owner": "muse-2",
       "owner_since": "2026-12-16T11:03:03Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "0aed8839a3551c80",
@@ -82763,13 +82764,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-23T01:10:12Z",
-        "number": 4534,
-        "title": "Patch: pin probe-heavy AI positions as node-budget regression tests",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-23T01:09:50Z",
         "number": 4533,
         "title": "Patch: the AI's reply spends the opponent's Credits and Trades away its dead Tradables",
@@ -84162,6 +84156,13 @@
         "title": "Patch: practice offers a Beginner opponent below Easy, one that starts behind",
         "verdict": "came to nothing",
         "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-16T11:03:12Z",
+        "number": 7737,
+        "title": "Patch: the AI's lethal hint counts the panics it swallows",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
       }
     ],
     "declined": [
