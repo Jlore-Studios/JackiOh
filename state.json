@@ -49431,15 +49431,20 @@
       "file_wait": {
         "behind": [
           7633,
-          7583
+          7583,
+          7599
         ],
         "building": [
-          7583
+          7583,
+          7599
         ],
         "ends": "2026-12-16T03:01:11Z",
         "paths": [
           "crates/engine/src/play_steps.rs",
-          "crates/engine/src/testkit/invariants.rs"
+          "crates/engine/src/testkit/invariants.rs",
+          "crates/engine/src/view_for.rs",
+          "spec/08-catalog/8.12-stinkyscape-plus.md",
+          "spec/10-engine-guide/10.8-viewfor.md"
         ],
         "since": "2026-12-16T01:01:11Z"
       },
