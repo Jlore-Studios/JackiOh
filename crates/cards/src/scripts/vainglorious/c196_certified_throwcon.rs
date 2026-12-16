@@ -1,23 +1,195 @@
-//! SPEC §8.16 VG #196 Certified Throwcon (R7758000): STUB (#7758), slice VG-O.
+//! SPEC §8.16 VG #196 Certified Throwcon (R5865100, R5236000, R5359004, R7772005, R384).
+//! Brittle 3 is catalog data. Cry: a #116 Contraption into each backrow zone beside it that is open, each
+//! granted Durability 1 more (granted Durability sums, R5359004), Radiant on the Radiant face. Aura (engine
+//! I's `replacesPlays`, E32): each Unit or Field Spell its controller plays is replaced as it is played by a
+//! #114 Scout Trap with Stack and Flexible (Radiant: a Radiant one). The Radiant face adds "Activate: Tribute
+//! this", the cost Tributing it past Indestructible (R384).
 
 use jackioh_engine::prelude::*;
+use jackioh_engine::zones::{is_open, row_size};
 
 pub const ID: &str = "vainglorious-196";
+pub const CONTRAPTION: &str = "vainglorious-116";
+pub const SCOUT_TRAP: &str = "vainglorious-114";
+
+/// The Durability each Contraption is granted.
+const EXTRA_DURABILITY: i32 = 1;
+
+fn cry(ctx: &mut EffectContext<'_>, radiant: bool) -> Vec<Effect> {
+    let Some(at) = ctx.live_self().and_then(|me| slot_of(ctx.state, me)) else {
+        return vec![];
+    };
+    [at.lane - 1, at.lane + 1]
+        .into_iter()
+        .filter(|lane| (1..=row_size(Row::Backrow)).contains(lane))
+        .filter(|lane| {
+            is_open(
+                ctx.state,
+                ZoneSlot {
+                    player: at.player,
+                    row: Row::Backrow,
+                    lane: *lane,
+                },
+            )
+        })
+        .map(|lane| {
+            summon(json_as(json!({
+                "defId": CONTRAPTION,
+                "lane": lane,
+                "radiant": radiant,
+                "keywords": [{ "kind": "Durability", "n": EXTRA_DURABILITY }],
+            })))
+        })
+        .collect()
+}
+
+fn tribute() -> ActivationDecl {
+    ActivationDecl {
+        id: "tribute".to_string(),
+        label: "Tribute this".to_string(),
+        uses: ActivationUses::Count(1),
+        cost: Some(ActivationCost {
+            tribute_self: Some(true),
+            ..ActivationCost::default()
+        }),
+        targets: vec![],
+        modes: vec![],
+        can_activate: None,
+        has: None,
+        run: hook(|_ctx| vec![]),
+    }
+}
+
+fn throwcon(radiant: bool) -> Script {
+    let mut replacement = json!({
+        "defId": SCOUT_TRAP,
+        "types": ["Unit", "Field Spell"],
+        "keywords": [{ "kind": "Stack" }, { "kind": "Flexible" }],
+    });
+    if radiant {
+        replacement["radiant"] = json!(true);
+    }
+    Script {
+        static_flags: Some(json_as(json!({ "replacesPlays": replacement }))),
+        cry: Some(hook(move |ctx| cry(ctx, radiant))),
+        activations: if radiant { vec![tribute()] } else { vec![] },
+        ..Script::default()
+    }
+}
 
 pub fn script() -> CardScripts {
-    let base = Script::default();
-    let radiant = base.clone();
-    CardScripts { base, radiant }
+    CardScripts {
+        base: throwcon(false),
+        radiant: throwcon(true),
+    }
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{ID, script};
+    use super::{CONTRAPTION, ID, SCOUT_TRAP};
+    use crate::testing::*;
+    use jackioh_engine::subsystems::activate::durability_left;
+
+    const UNIT: &str = "stand-in (1) 2/2";
+
+    fn board(radiant: bool) -> Scenario {
+        let mut s = crate::scenario(json!({
+            "seed": "certified-throwcon",
+            "p1": {
+                "hand": [card_spec(ID, radiant), UNIT, FILLER],
+                "library": crate::filler(6),
+                "mana": 10,
+            },
+            "p2": { "hand": [FILLER, UNIT], "library": crate::filler(6), "mana": 10 },
+        }));
+        for player in [P1, P2] {
+            s.state_mut().players[player].auto_end_turn = Some(false);
+        }
+        s
+    }
+
+    fn cry_summons_a_contraption_on_each_side_with_a_durability_more(radiant: bool) {
+        let mut s = board(radiant);
+        s.play(ID, json!({ "zone": 3 }));
+        for lane in [2, 4] {
+            let contraption = s.backrow(P1, lane).expect("a Contraption beside it");
+            assert_eq!(contraption.def_id, CONTRAPTION);
+            assert_eq!(contraption.radiant, radiant);
+            assert_eq!(durability_left(s.state(), &contraption), Some(3));
+        }
+        assert!(s.backrow(P1, 1).is_none() && s.backrow(P1, 5).is_none());
+    }
 
     #[test]
-    fn r7758000_the_stub_holds_its_entry_and_runs_no_cry() {
-        let scripts = script();
-        assert!(scripts.base.cry.is_none() && scripts.radiant.cry.is_none());
-        assert_eq!(crate::card_def(ID).id, ID);
+    fn base_cry_summons_a_contraption_on_each_side_with_durability_3() {
+        cry_summons_a_contraption_on_each_side_with_a_durability_more(false);
+    }
+
+    #[test]
+    fn radiant_cry_summons_radiant_contraptions_with_durability_3() {
+        cry_summons_a_contraption_on_each_side_with_a_durability_more(true);
+    }
+
+    #[test]
+    fn at_the_edge_it_summons_one() {
+        let mut s = board(false);
+        s.play(ID, json!({ "zone": 1 }));
+        assert_eq!(
+            s.backrow(P1, 2).map(|card| card.def_id),
+            Some(CONTRAPTION.to_string())
+        );
+    }
+
+    fn a_unit_it_plays_becomes_a_scout_trap(radiant: bool) {
+        let mut s = board(radiant);
+        s.play(ID, json!({ "zone": 3 }));
+        s.play(UNIT, json!({ "zone": 1 }));
+        let scouts: Vec<CardInstance> = (1..=UNIT_ZONES)
+            .flat_map(|lane| [s.unit(P1, lane), s.backrow(P1, lane)])
+            .flatten()
+            .filter(|card| card.def_id == SCOUT_TRAP)
+            .collect();
+        assert_eq!(scouts.len(), 1, "the Unit was played as a Scout Trap");
+        let scout = &scouts[0];
+        assert_eq!(scout.radiant, radiant);
+        for keyword in [KeywordKind::Stack, KeywordKind::Flexible] {
+            assert!(unit_has(s.state(), scout, keyword));
+        }
+    }
+
+    #[test]
+    fn base_its_controllers_unit_plays_become_scout_traps_with_stack_and_flexible() {
+        a_unit_it_plays_becomes_a_scout_trap(false);
+    }
+
+    #[test]
+    fn radiant_its_controllers_unit_plays_become_radiant_scout_traps() {
+        a_unit_it_plays_becomes_a_scout_trap(true);
+    }
+
+    #[test]
+    fn the_opponents_plays_are_not_replaced() {
+        let mut s = board(false);
+        s.play(ID, json!({ "zone": 3 }));
+        s.end_turn();
+        s.play(UNIT, json!({ "zone": 1 }));
+        assert_eq!(s.unit(P2, 1).map(|card| card.def_id), Some(UNIT.to_string()));
+    }
+
+    #[test]
+    fn radiant_its_activate_tributes_it() {
+        let mut s = board(true);
+        s.play(ID, json!({ "zone": 3 }));
+        let me = s.backrow(P1, 3).expect("it stands").id;
+        s.activate(me.as_str(), json!({ "ability": "tribute" }));
+        s.expect_in_zone(me.as_str(), "graveyard");
+    }
+
+    #[test]
+    fn base_it_has_no_activate() {
+        let mut s = board(false);
+        s.play(ID, json!({ "zone": 3 }));
+        let me = s.backrow(P1, 3).expect("it stands").id;
+        s.expect_refused(|s| s.activate(me.as_str(), json!({ "ability": "tribute" })));
     }
 }

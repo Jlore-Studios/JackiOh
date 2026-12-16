@@ -310,6 +310,11 @@ export const MODE_TEXT: Readonly<Record<string, Readonly<Record<string, ModeText
     "Mimicked The Hollow": { label: "Mimicked The Hollow", detail: "Add a Radiant Mimicked The Hollow to your hand." },
     "Mimicked Bloodreaver": { label: "Mimicked Bloodreaver", detail: "Add a Radiant Mimicked Bloodreaver to your hand." },
   },
+  // VG #127 Silvernail: the enemy row its tripwire crosses.
+  "vainglorious-127": {
+    "unit zones": { label: "Unit zones", detail: "Stretch a tripwire across the enemy unit zones." },
+    "backrow zones": { label: "Backrow zones", detail: "Stretch a tripwire across the enemy backrow zones." },
+  },
   // S+ #132 Great Paperclip Theory II: its base face's paths, which since issue #5347 (R5347004) a coin takes
   // and a replay of the versions before still chooses (`script_kept_5347`).
   "stinkyscapeplus-132": {

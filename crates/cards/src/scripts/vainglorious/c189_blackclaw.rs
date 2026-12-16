@@ -1,23 +1,125 @@
-//! SPEC §8.16 VG #189 Blackclaw (R7758000): STUB (#7758), slice VG-O.
+//! SPEC §8.16 VG #189 Blackclaw (R5865100, R4783001, R7770000, R7770001, R7770005).
+//! Armor 2 (Radiant 4) is catalog data. Tribute 3 and "played only into lane 3" are static flags (engine F's
+//! `playsInLanes`, E24); a summon goes anywhere. Its hits also Burn their target by what they dealt
+//! (`damageAlsoBurns`, R4783001). End of each player's turn (`endOfEachTurn`, R7770001): one attack down its
+//! lane (`attack_down_lane`, R7770000): the enemy Unit across, else the backrow card in the lane, else the
+//! hero, Taunt and Can't attack passed by. One script serves both faces.
 
+use jackioh_engine::effects::{AttackDownLaneArgs, attack_down_lane};
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "vainglorious-189";
 
+/// §6.3 "Tribute 3".
+const TRIBUTE_COST: i32 = 3;
+/// The one lane its play may name.
+const MIDDLE_LANE: i32 = 3;
+
+fn blackclaw() -> Script {
+    Script {
+        static_flags: Some(StaticFlags {
+            tribute: Some(TRIBUTE_COST),
+            plays_in_lanes: Some(vec![MIDDLE_LANE]),
+            damage_also_burns: Some(true),
+            end_of_each_turn: Some(true),
+            ..StaticFlags::default()
+        }),
+        end_of_turn: Some(hook(|_ctx| {
+            vec![attack_down_lane(AttackDownLaneArgs {
+                attacker: TargetSpec::SelfCard,
+            })]
+        })),
+        ..Script::default()
+    }
+}
+
 pub fn script() -> CardScripts {
-    let base = Script::default();
-    let radiant = base.clone();
-    CardScripts { base, radiant }
+    CardScripts {
+        base: blackclaw(),
+        radiant: blackclaw(),
+    }
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{ID, script};
+    use super::ID;
+    use crate::testing::*;
+    use jackioh_engine::afflictions::burn_on;
+
+    const WALL: &str = "stand-in (1) 1/40";
+    const FODDER: &str = "stand-in (1) 1/1";
+
+    /// p1's Blackclaw (`radiant` its face) in lane 3; p2's `theirs` and `backrow`.
+    fn board(radiant: bool, theirs: Value, backrow: Value) -> Scenario {
+        let mut s = crate::scenario(json!({
+            "seed": "blackclaw",
+            "p1": {
+                "field": [{ "def": ID, "radiant": radiant, "lane": 3 }],
+                "hand": [FILLER],
+                "library": crate::filler(6),
+            },
+            "p2": { "field": theirs, "backrow": backrow, "hand": [FILLER], "library": crate::filler(6) },
+        }));
+        for player in [P1, P2] {
+            s.state_mut().players[player].auto_end_turn = Some(false);
+        }
+        s
+    }
+
+    /// What the Wall has lost to Blackclaw: its damage and the Burn still on it.
+    fn lost(s: &Scenario, wall: &str) -> i32 {
+        40 - s.stats(wall).health + burn_on(s.card(wall))
+    }
+
+    fn attacks_the_unit_across_at_each_turns_end_and_burns_it(radiant: bool) {
+        let mut s = board(radiant, json!([{ "def": WALL, "lane": 3 }]), json!([]));
+        let attack = s.stats(s.card(ID).id.clone()).attack;
+        let wall = s.unit_at(P2, 3).id;
+        s.end_turn();
+        // Its hit, and a Burn of what it dealt (on the Wall, or already ticked).
+        assert_eq!(lost(&s, &wall), 2 * attack, "its own turn's end");
+        s.end_turn();
+        assert_eq!(lost(&s, &wall), 4 * attack, "the opponent's turn's end too");
+    }
 
     #[test]
-    fn r7758000_the_stub_holds_its_entry_and_runs_no_cry() {
-        let scripts = script();
-        assert!(scripts.base.cry.is_none() && scripts.radiant.cry.is_none());
-        assert_eq!(crate::card_def(ID).id, ID);
+    fn base_attacks_down_its_lane_at_the_end_of_each_turn_and_burns() {
+        attacks_the_unit_across_at_each_turns_end_and_burns_it(false);
+    }
+
+    #[test]
+    fn radiant_attacks_down_its_lane_at_the_end_of_each_turn_and_burns() {
+        attacks_the_unit_across_at_each_turns_end_and_burns_it(true);
+    }
+
+    #[test]
+    fn with_nothing_in_its_lane_it_hits_the_hero() {
+        let mut s = board(false, json!([{ "def": WALL, "lane": 1 }]), json!([]));
+        let hero = s.state().players[P2].hero.health;
+        s.end_turn();
+        assert!(s.state().players[P2].hero.health <= hero - 4);
+        assert_eq!(
+            s.stats(&s.unit_at(P2, 1).id).health,
+            40,
+            "the Wall beside the lane is passed by"
+        );
+    }
+
+    #[test]
+    fn it_is_played_only_into_lane_3_with_tribute_3() {
+        let mut s = crate::scenario(json!({
+            "seed": "blackclaw-play",
+            "p1": {
+                "hand": [ID, FILLER],
+                "field": [{ "def": FODDER, "lane": 1 }, { "def": FODDER, "lane": 2 }, { "def": FODDER, "lane": 4 }],
+                "library": crate::filler(4),
+                "mana": 10,
+            },
+            "p2": { "hand": [FILLER], "library": crate::filler(4) },
+        }));
+        let fodder: Vec<String> = [1, 2, 4].iter().map(|lane| s.unit_at(P1, *lane).id).collect();
+        s.expect_refused(|s| s.play(ID, json!({ "zone": 5, "tributes": fodder.clone() })));
+        s.play(ID, json!({ "zone": 3, "tributes": fodder }));
+        assert_eq!(s.unit_at(P1, 3).def_id, ID);
     }
 }

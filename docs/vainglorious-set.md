@@ -1019,6 +1019,10 @@ the build's reading until the designer answers; an answer that changes one is a 
    "first time this" cards are a copy's own stay, R7619000); a Once Per Game card still plays once spent; a Disenchant
    is no discard (VG #198 prints both), costs nothing and has no limit a turn, and a unit token cannot be
    Disenchanted; "Add X to your hand" takes X from the deck before the graveyard.
+9. **Slice VG-O's readings** (#7777): #126 Entrench's aura Lock, its Cry Locking its controller's open unit zones and its
+   Death opening them (R7777001); #153 Rona's "where it stood", the foe's lane as its fight was declared (R7777000);
+   #162 Joule's "for the rest of your turn", back to Defense at its end only if it was in Defense (R7777002); #187's and
+   #219's "per turn the game has gone on", the game's player turns, the current one included (R7777003).
 
 ## VG5. The parts and the card slices
 

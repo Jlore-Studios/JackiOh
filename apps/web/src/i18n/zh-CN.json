@@ -5136,5 +5136,9 @@
   "Add a Radiant Mimicked Shadowreaper to your hand.": "将一张光辉仿造暗影收割者置入你的手牌。",
   "Add a Radiant Mimicked The Hollow to your hand.": "将一张光辉仿造空洞置入你的手牌。",
   "Add a Radiant Mimicked Bloodreaver to your hand.": "将一张光辉仿造血掠者置入你的手牌。",
-  "Give a Unit “End of turn: Double this one's Attack and Health”.": "使一个单位获得“回合结束时：使此单位的攻击力和生命值翻倍。”"
+  "Give a Unit “End of turn: Double this one's Attack and Health”.": "使一个单位获得“回合结束时：使此单位的攻击力和生命值翻倍。”",
+  "Unit zones": "单位区",
+  "Backrow zones": "后场区",
+  "Stretch a tripwire across the enemy unit zones.": "在敌方单位区拉起一条绊线。",
+  "Stretch a tripwire across the enemy backrow zones.": "在敌方后场区拉起一条绊线。"
 }
