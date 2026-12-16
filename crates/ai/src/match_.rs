@@ -15,12 +15,13 @@ use jackioh_engine::{
 };
 use serde::{Deserialize, Serialize};
 
-use crate::baselines::{greedy_action, random_action};
+use crate::baselines::{greedy_action_counted, random_action};
 use crate::config::{AI_BUDGET, AI_SKILL_MAX, MATCH_MAX_DECISION_ROWS};
 use crate::decide::decide;
 use crate::observe::ai_to_act;
-use crate::skill::{plays_best, skill_miss_action};
-use crate::types::{AiOptions, Decision, DecisionReason, SearchBudget, SearchStats};
+use crate::simulate::create_tally_counter;
+use crate::skill::{plays_best, skill_miss_action_counted};
+use crate::types::{AiOptions, Decision, DecisionReason, NodeCounter, SearchBudget, SearchStats};
 
 struct AiMatch {
     max_actions: usize,
@@ -166,7 +167,9 @@ pub struct SimPanic {
     pub message: String,
 }
 
-/// R7024000: one AI decision of a match, for triage; no count or verdict reads it.
+/// R7024000: one AI decision of a match, for triage; no count or verdict reads it. R7672000: also a skill
+/// miss's or greedy step whose one-ply probes panicked, with no reason or stats and the controller's own
+/// answer as its action.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct MatchDecisionRow {
@@ -220,16 +223,17 @@ pub struct MatchRecord {
     pub fallbacks: i32,
     pub decisions: i32,
     pub nodes: usize,
-    /// The AI decisions' `stats.sim_panics`, summed (#1429): each a trap that loses the decision in the
-    /// browser; the gates fail on any (B31).
+    /// The AI decisions' `stats.sim_panics`, summed (#1429), and the panics a skill miss's or greedy seat's
+    /// one-ply probes caught (R7672000): each a trap that loses the decision in the browser; the gates fail
+    /// on any (B31).
     pub sim_panics: usize,
     /// The first of them, by the seat that caught it.
     pub first_sim_panic: Option<SimPanic>,
     pub played: PerPlayer<Vec<String>>,
-    /// R7024000: the AI decisions in order (every seat the AI plays), and every step that fell back to the
-    /// random policy: the first `MATCH_MAX_DECISION_ROWS` and after them only those with a fallback or a
-    /// panic, so the rows' `fallback`s and `sim_panics` sum to `fallbacks` and `sim_panics`; read by no
-    /// count or verdict.
+    /// R7024000: the AI decisions in order (every seat the AI plays), every step that fell back to the
+    /// random policy, and every skill-miss or greedy step whose probes panicked (R7672000): the first
+    /// `MATCH_MAX_DECISION_ROWS` and after them only those with a fallback or a panic, so the rows'
+    /// `fallback`s and `sim_panics` sum to `fallbacks` and `sim_panics`; read by no count or verdict.
     #[serde(default)]
     pub decision_rows: Vec<MatchDecisionRow>,
     #[serde(default)]
@@ -246,6 +250,32 @@ pub struct AiTurnResult {
 struct ControllerChoice {
     action: Option<ActionBody>,
     decision: Option<Decision>,
+    /// R7672000: the panics a skill miss's or the greedy baseline's one-ply probes caught; `None` when none.
+    probe_panics: Option<ProbePanics>,
+}
+
+/// R7672000: what the one-ply probes of one skill-miss or greedy step caught.
+struct ProbePanics {
+    count: usize,
+    first: String,
+    /// The controller's own answer, before `override_choice` sees it.
+    answered: Option<ActionBody>,
+}
+
+impl ControllerChoice {
+    /// A controller's answer with no decision, carrying what `tally` counted of its probes (R7672000).
+    fn probed(action: Option<ActionBody>, tally: &dyn NodeCounter) -> ControllerChoice {
+        let probe_panics = (tally.sim_panics() > 0).then(|| ProbePanics {
+            count: tally.sim_panics(),
+            first: tally.first_sim_panic().unwrap_or_default(),
+            answered: action.clone(),
+        });
+        ControllerChoice {
+            action,
+            decision: None,
+            probe_panics,
+        }
+    }
 }
 
 fn choose_for(
@@ -257,10 +287,9 @@ fn choose_for(
     match controller {
         SeatController::Ai { budget, skill } => {
             if !plays_best(skill.unwrap_or(AI_SKILL_MAX), rng) {
-                return ControllerChoice {
-                    action: skill_miss_action(state, seat, rng),
-                    decision: None,
-                };
+                let tally = create_tally_counter();
+                let action = skill_miss_action_counted(state, seat, rng, &tally);
+                return ControllerChoice::probed(action, &tally);
             }
             let mut options = AiOptions {
                 rng: rng.clone(),
@@ -273,15 +302,18 @@ fn choose_for(
             ControllerChoice {
                 action: decision.as_ref().map(|decision| decision.action.clone()),
                 decision,
+                probe_panics: None,
             }
         }
-        SeatController::Greedy => ControllerChoice {
-            action: greedy_action(state, seat, rng),
-            decision: None,
-        },
+        SeatController::Greedy => {
+            let tally = create_tally_counter();
+            let action = greedy_action_counted(state, seat, rng, &tally);
+            ControllerChoice::probed(action, &tally)
+        }
         SeatController::Random => ControllerChoice {
             action: random_action(state, seat, rng),
             decision: None,
+            probe_panics: None,
         },
     }
 }
@@ -411,6 +443,7 @@ fn play_match_capped(config: &MatchConfig, hooks: &mut MatchHooks, row_cap: usiz
         let choice = choice.unwrap_or(ControllerChoice {
             action: None,
             decision: None,
+            probe_panics: None,
         });
 
         if let Some(decision) = &choice.decision {
@@ -429,19 +462,36 @@ fn play_match_capped(config: &MatchConfig, hooks: &mut MatchHooks, row_cap: usiz
                 fallbacks += 1;
             }
         }
+        // R7672000: a skill miss's or greedy step's probe panics count as a decision's do, but no decision
+        // or node.
+        let probed = choice.probe_panics.as_ref();
+        if let Some(probe) = probed {
+            sim_panics += probe.count;
+            if first_sim_panic.is_none() {
+                first_sim_panic = Some(SimPanic {
+                    seat,
+                    message: probe.first.clone(),
+                });
+            }
+        }
 
-        // R7024000: a row for an AI decision, or a step the random policy stood in for.
-        if choice.decision.is_some() || choice.action.is_none() {
+        // R7024000: a row for an AI decision, or a step the random policy stood in for; R7672000: or a step
+        // whose one-ply probes panicked.
+        if choice.decision.is_some() || choice.action.is_none() || probed.is_some() {
             let decided = choice.decision.as_ref();
             let row = MatchDecisionRow {
                 at: log.len(),
                 seat,
-                action: decided.map(|decision| decision.action.clone()),
+                action: match decided {
+                    Some(decision) => Some(decision.action.clone()),
+                    None => probed.and_then(|probe| probe.answered.clone()),
+                },
                 reason: decided.map(|decision| decision.reason),
                 stats: decided.map(|decision| decision.stats),
                 fallback: choice.action.is_none()
                     || decided.is_some_and(|decision| decision.reason == DecisionReason::Fallback),
-                sim_panics: decided.map_or(0, |decision| decision.stats.sim_panics),
+                sim_panics: decided.map_or(0, |decision| decision.stats.sim_panics)
+                    + probed.map_or(0, |probe| probe.count),
             };
             // R7219000: the row goes out before the cap takes it, so a timed game keeps its
             // slowest decision's row even past the cap; watching changes nothing played.
