@@ -608,11 +608,11 @@ pub fn tag_count(tag: Tag) -> usize {
         // R5680001: S #62 to #66; S++ #13 to #18.
         Tag::Miner => shipped_count(SetName::Stinkyscape, 5) + shipped_count(SetName::StinkyscapePlusPlus, 6),
         // R5865100, R7758000: the Vainglorious Items, each with its kind, and its Heroes (VG1).
-        Tag::Item => shipped_count(SetName::Vainglorious, 50),
+        Tag::Item => shipped_count(SetName::Vainglorious, 49),
         Tag::DefenseItem => shipped_count(SetName::Vainglorious, 9),
         Tag::PowerItem => shipped_count(SetName::Vainglorious, 11),
         Tag::CrystalItem => shipped_count(SetName::Vainglorious, 11),
-        Tag::UtilityItem => shipped_count(SetName::Vainglorious, 11),
+        Tag::UtilityItem => shipped_count(SetName::Vainglorious, 10),
         Tag::ConsumableItem => shipped_count(SetName::Vainglorious, 8),
         Tag::Heroic => shipped_count(SetName::Vainglorious, 8),
         // R7758000: the complete list's tags (VG1); R7760010 is the Disciple tag.
