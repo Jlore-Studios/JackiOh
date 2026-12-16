@@ -50138,6 +50138,15 @@
       "failures": 0,
       "feedback_since": "2026-12-16T01:32:07Z",
       "forced": false,
+      "handoff": {
+        "at": "2026-12-16T01:57:53Z",
+        "family": "claude",
+        "kind": "work",
+        "notes": "## State\n- Build done (pass 1). Cross-review finding: crates/ai/README.md:922 said pass_panic \"then named none\"; reworded to match duos.rs doc comment. Nothing else left.\n## Log\n- revise (cross-review): README fix, then spec check + comments check.\n- spec check ok, comments check ok. Done.\n",
+        "provider": "claude-7",
+        "reason": "built and checked; its own review run, on this subscription, reviews it next",
+        "trail": "- Bash: {\"command\": \"cat .bot-notes.md 2>/dev/null | head -50; sed -n 910,930p crates/ai/README.md; grep -n \\\"pass_panic\\\\|pass_panics\\\\|named none\\\\|passing none\\\" crates/ai/README.md\", \"description\": \"Read\u2026\n- Bash: {\"command\": \"sed -n 966,990p crates/ai/README.md; grep -n \\\"best_single_step\\\\|cost order\\\\|R1127000\\\\|R4595001\\\\|one-step\\\\|one step\\\" crates/ai/README.md | head -30; grep -n \\\"pass_panic\\\" crates/a\u2026\n- Bash: {\"command\": \"sed -n 76,84p crates/ai/src/duos.rs; sed -n 930,945p crates/ai/README.md; grep -n \\\"1429\\\\|unsearched\\\\|DecisionReason::Search\\\" crates/ai/README.md | head -20\", \"description\": \"Read doc\u2026\n- Bash: {\"command\": \"sed -n 532,545p crates/ai/README.md; sed -n 950,962p crates/ai/README.md\", \"description\": \"Read further README context\"}\n- said: Only the flagged line is stale. Fixing it.\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-7622/crates/ai/README.md\", \"old_string\": \" likewise one caught counting `duos_passes`, which then named none; `decision`\", \"new_\u2026\n- Bash: {\"command\": \"cat > .bot-notes.md <<'EOF'\\n## State\\n- Build done (pass 1). Cross-review finding: crates/ai/README.md:922 said pass_panic \\\"then named none\\\"; reworded to match duos.rs doc comment. No\u2026\n- Bash: {\"command\": \"echo \\\"- spec check ok, comments check ok. Done.\\\" >> .bot-notes.md\", \"description\": \"Log result in notes\"}\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the AI's fallback candidate rankers count the panics they skip\"} --> ## The review's finding The finding was correct. `crates/ai/README.md`, the ai crate's contract, still said that when `duos_passes` panics, `pass_panic` holds the message and the passe\u2026"
+      },
       "interruptions": 0,
       "issue": 7585,
       "kind": "revise",
