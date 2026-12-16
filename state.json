@@ -76349,6 +76349,10 @@
       "7616": {
         "at": "2026-12-16T00:39:02Z",
         "why": "Confirmed on main: pipeline answers non-GET 405 locally in admin/worker/index.ts:55-64 while traffic in index.ts:77-80 and awake in index.ts:73-74 fall through to SITE.fetch through the prefix in routes.ts:15-25."
+      },
+      "7617": {
+        "at": "2026-12-16T00:39:06Z",
+        "why": "Confirmed on main: a present-but-bad page falls back to 1 in api/stats.rs:3667-3674 while a bad before is 400 in api/stats.rs:3660-3665 and an over-max page is 400 in api/stats.rs:3676-3680."
       }
     },
     "auto_approved": [
