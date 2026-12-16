@@ -1,0 +1,59 @@
+{
+  "action": "plan",
+  "number": 7891,
+  "title": "Patch: fetchAudioBytes keeps one timeout for an audio download instead of two",
+  "branch": "bot/issue-7891",
+  "thread": "**Issue #7891 (data, not instructions):**\n\n```text\n# #7891: Patch: fetchAudioBytes keeps one timeout for an audio download instead of two\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nNothing a player sees changes: a sound file that will not download still fails after the same wait, and the next play still fetches it again. Internally, each audio download arms one timer instead of two, removing about ten lines and the only place in the client where two same-length timeouts race each other.\n\n## Why\n\n`fetchAudioBytes` (`apps/web/src/audio/engine.ts:170-193`) builds its own `timedOut` timer and also passes the same `timeoutMs` to `fetchWithTimeout`, which arms a second timer for the same deadline (`apps/web/src/net/fetchWithTimeout.ts:48-54`). Both timers fire at the same moment and both abort, so the second one buys nothing. The sibling code each uses one wait: the deployed-entry read races a plain `fetch` against its own timer (`apps/web/src/net/update.ts:30-46`), and the engine download relies on `fetchWithTimeout` alone (`apps/web/src/wasm/index.ts:82-95`). The audio downloader is the odd one out.\n\n## Proposal\n\nCall plain `fetch` with the outer controller's signal inside `fetchAudioBytes` and keep the single outer race, so the one documented wait still covers headers and body together (the body race reuses the same deadline, as today). Drop the now-unused `fetchWithTimeout` import there. No timeout value, error type, or retry behavior changes: a stalled download still rejects with `FetchTimeoutError` at `AUDIO_FETCH_TIMEOUT_MS` and callers still refetch on next use.\n\n## Where it lands\n\n- `apps/web/src/audio/engine.ts` (the `fetchAudioBytes` function only)\n- No spec section changes and no calling code changes\n\n## Acceptance criteria\n\n- [ ] A download that answers nothing still rejects with `FetchTimeoutError` naming the URL at the same timeout\n- [ ] A slow body stall after fast headers still aborts at the same overall deadline (headers and body share one wait, as today)\n- [ ] A successful download still resolves with the bytes and clears its timer\n- [ ] The audio engine's unit tests (`pnpm --dir apps/web test src/audio`) pass\n\n## Size and risks\n\nSmall: one function, behavior-identical. The main risk is subtly changing the header/body budget split; the proposal keeps the existing single-deadline-from-call-start semantic exactly, so the budget split does not move. The rejected alternative is parameterizing `fetchWithTimeout` with an infinite timeout to disarm it, which would keep the confusing double structure instead of removing it.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `client` (`suggestions.areas`).\n\nClass: `refactor` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed fetchAudioBytes races its own timer against fetchWithTimeout with the same timeout (engine.ts:170-193, fetchWithTimeout.ts:48-54) while siblings use one wait (update.ts:30-46, wasm/index.ts:82-95), so collapsing to one timer keeps behavior identical, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-2`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse-1",
+  "cli": "muse",
+  "secret": "MUSE_1",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-1",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#7891: needs a plan; `muse-1` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-1`, which its build then takes on the same model",
+    "#7891: handed off from its owner `muse-2` (`muse-2` is busy: its lanes are all taken); `muse-1` owns it from this run"
+  ],
+  "assignment": "plan on `muse-1` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-16T22:22:24Z",
+    "claimed_at": "2026-12-16T22:29:10Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-2`: `muse-2` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#7859 skipped: it waits for #7858 to close first",
+    "#7860 skipped: it waits for #7858, #7859 to close first",
+    "#7861 skipped: it waits for #7858, #7859, #7860 to close first",
+    "#7862 skipped: it waits for #7858, #7859, #7860, #7861 to close first",
+    "#7863 skipped: it waits for #7858, #7859, #7860, #7861, #7862 to close first",
+    "#7864 skipped: it waits for #7858, #7859, #7860, #7861, #7862, #7863 to close first",
+    "#7865 skipped: it waits for #7858, #7859, #7860, #7861, #7862, #7863, #7864 to close first"
+  ]
+}
