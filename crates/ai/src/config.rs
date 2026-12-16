@@ -2701,6 +2701,9 @@ pub const AI_REPLY: AiReply = AiReply {
     play_steps: 6,
     // R4810000: 3, the endTurn and two prompts its turn's end may open.
     close_steps: 3,
+    // #7586, at 8, the browser AI only: 400 games on improve-dev, 199-201, aShare 0.498, edge -0.005
+    // (-0.022 to +0.012), 3 decided (1–2), 5 diverged vs control b972f705e: inconclusive (R4319000), so
+    // it stays 5.
     reserve_steps: 5,
     known_plays: 8,
     visible_activations: 4,
