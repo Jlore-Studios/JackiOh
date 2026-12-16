@@ -666,6 +666,22 @@ describe("a co-op socket refused for its sign-in", () => {
   });
 });
 
+describe("a co-op view without a usable legal list keeps the earlier actions", () => {
+  it("a view without a usable legal list keeps the earlier actions", () => {
+    const h = connected();
+    h.socket().deliver({ type: "view", view: { round: 1 }, legal: [{ kind: "concede" }] });
+    expect(h.client.snapshot().legal).toEqual([{ kind: "concede" }]);
+    // A view with no `legal` keeps the earlier list, as a 1v1 view does (§13 S6).
+    h.socket().deliver({ type: "view", view: { round: 2 } });
+    expect(roundOf(h)).toBe(2);
+    expect(h.client.snapshot().legal).toEqual([{ kind: "concede" }]);
+    // So does one whose `legal` is no list.
+    h.socket().deliver({ type: "view", view: { round: 3 }, legal: "soon" });
+    expect(roundOf(h)).toBe(3);
+    expect(h.client.snapshot().legal).toEqual([{ kind: "concede" }]);
+  });
+});
+
 describe("R1483000 a finished view carries jloreCapped, absent while false", () => {
   it("R1483000 a finished view carries jloreCapped, absent while false", () => {
     const h = connected();
