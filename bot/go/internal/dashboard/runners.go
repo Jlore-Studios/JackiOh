@@ -81,7 +81,7 @@ var Workflows = map[string]string{
 	"patches-ship.yml":       "ships the pending card-patch fragments after a merge",
 	"pr-title.yml":           "holds a pull request's title to the convention",
 	"promote-production.yml": "production daily, from a passing super run on staging; /promote sooner",
-	"promote-staging.yml":    "every two hours: staging takes main's newest commit whose CI passed",
+	"promote-staging.yml":    "every six hours: staging takes main's newest commit whose CI passed",
 	"releases.yml":           "a GitHub release per shipped patch, a pre-release while only staging has it",
 	"spec-fold.yml":          "folds the pending §11 paragraphs and rewrites the rulings index once a day",
 	"squishy-commands.yml":   "Squishy's ears and its sweep",

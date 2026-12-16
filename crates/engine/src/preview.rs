@@ -8,7 +8,7 @@
 use crate::ownership::readers_where_it_lies;
 use crate::script::{ConditionContext, ConditionZone};
 use crate::state::{CardInstance, GameState, find_instance};
-use crate::wire::{CardType, PlayerId, PreviewValue, Row, TallyView, Zone};
+use crate::wire::{PlayerId, PreviewValue, Row, TallyView, Zone};
 
 /// §10.8 ("traps show as unknown, Field Spells are public"), R33: a backrow Trap or Field Trap only its
 /// controller reads until it flips. `view_for` reads this too, so the two cannot drift.
@@ -20,7 +20,7 @@ pub fn backrow_is_public(state: &GameState, card: &CardInstance, viewer: PlayerI
 /// controller's own `unrevealed` from it, so that mark and the opponent's card back agree.
 pub fn is_face_down(state: &GameState, card: &CardInstance) -> bool {
     let card_type = crate::faces::card_type_of(state, card);
-    if card_type != CardType::Trap && card_type != CardType::FieldTrap {
+    if !crate::catalog::TRAP_TYPES.contains(&card_type) {
         return false;
     }
     card.face_up != Some(true) && card.revealed != Some(true)
