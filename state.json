@@ -50898,8 +50898,8 @@
       "last_findings": [],
       "live": "building",
       "owner": "claude-3",
-      "owner_since": "2026-12-16T12:21:57Z",
-      "owner_why": "a person answered its question, so the lane that asked carries the answer out",
+      "owner_since": "2026-12-16T15:03:32Z",
+      "owner_why": "its turn came (#7636, which it waited behind, closed), and the lane that approved it resolves it",
       "pending_request": false,
       "planned_at": "2026-12-16T02:32:03Z",
       "planned_by": "`claude-4` (claude, `opus`, strong)",
@@ -53734,14 +53734,14 @@
       "forced": false,
       "interruptions": 0,
       "issue": 7635,
-      "kind": "review",
+      "kind": "revise",
       "last_findings": [],
       "live": "reviewing",
       "merge_owner": "claude-3",
       "pending_request": false,
       "provider": "claude-3",
       "question": "",
-      "queued_at": "2026-12-16T14:13:35Z",
+      "queued_at": "2026-12-16T15:03:32Z",
       "requested_by": "jgoetzmann-bot",
       "round_tier": "strong",
       "run_id": "49817196486",
@@ -53763,10 +53763,17 @@
         "provider": "claude-3",
         "run": "49795585413"
       },
-      "source": "",
+      "source": "conflict",
       "started_at": "2026-12-16T14:15:14Z",
       "stop_requested": false,
       "taken_asks": [],
+      "turn": {
+        "model": "opus",
+        "provider": "claude-3",
+        "since": "2026-12-16T15:03:32Z",
+        "until": "2026-12-16T15:33:32Z",
+        "why": "#7636, which it waited behind, closed"
+      },
       "verdict_rounds": 1,
       "votes": {
         "approvals": [
@@ -53787,17 +53794,6 @@
         "tiers": {
           "claude": "strong"
         }
-      },
-      "waiting_turn": {
-        "behind": [
-          7636
-        ],
-        "ends": "2026-12-16T16:46:21Z",
-        "from_run": "49817196486",
-        "head": "449ea1dcc1a822fd7bdf7878bea15742717079d7",
-        "model": "opus",
-        "provider": "claude-3",
-        "since": "2026-12-16T14:46:21Z"
       }
     },
     "7694": {
