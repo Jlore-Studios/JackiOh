@@ -56121,11 +56121,14 @@
           7599
         ],
         "ends": "2026-12-16T13:27:43Z",
+        "lifted": true,
+        "lifted_at": "2026-12-16T13:30:09Z",
         "paths": [
           "docs/v0.3.0/SURFACE.md",
           "crates/ai/README.md"
         ],
-        "since": "2026-12-16T11:27:43Z"
+        "since": "2026-12-16T11:27:43Z",
+        "why": "it waited 120 minutes behind #7599 and #7749, the most an item waits for files it shares (`hold_minutes`), so it is built anyway"
       },
       "forced": false,
       "handoff": {
