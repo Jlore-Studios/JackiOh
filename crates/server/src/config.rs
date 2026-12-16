@@ -931,6 +931,9 @@ pub const CARD_STATS_KEPT_IDLE_SECONDS: i64 = 3600;
 /// The card drill-down keeps at most 24.
 pub const CARD_STATS_KEPT_REPORTS: usize = 256;
 
+/// R7748000: how many on-demand card-totals loads and cuts run at once (`api::stats::LoadPermits`).
+pub const CARD_STATS_LOADS_AT_ONCE: usize = 1;
+
 /// R654: how many co-played cards a card's drill-down (`GET /api/stats/cards/:id`) lists, most games first.
 pub const CARD_STATS_CO_PLAYED_TOP: usize = 10;
 
