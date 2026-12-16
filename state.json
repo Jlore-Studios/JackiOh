@@ -51976,11 +51976,17 @@
     "what": "spot-check #7647 on claude-6"
   },
   "last_sweep": {
-    "at": "2026-12-16T03:51:48Z",
+    "at": "2026-12-16T03:42:46Z",
     "notes": [
-      "started a night run, as a lane was free: #7656 (medium) is queued to build, for `claude-1`: build on `claude-1` (claude, `sonnet`, medium); review on `claude-1` (claude, `opus`, strong)",
-      "#7657: typed it Task",
-      "#7656: typed it Task"
+      "delivered plan #7656 on claude-1 (run 49711960681): planned",
+      "delivered plan #7655 on claude-7 (run 49711868068): planned",
+      "delivered plan #7654 on claude-3 (run 49711785514): planned",
+      "delivered review #7651 on muse-2 (run 49710858164): approved",
+      "started build #7654 on claude-3 (run 49713500616)",
+      "started build #7655 on claude-7 (run 49713601048)",
+      "started build #7656 on claude-1 (run 49713700848)",
+      "started review #7647 on claude-6 (run 49713790188)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` is busy; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is idle, but nothing queued is for it; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #7635 behind #7599 (being built now), #7600 (being built now), #7633 and #7636 (`crates/engine/src/testkit/invariants.rs`, `crates/tools/README.md`, `crates/tools/src/fuzz.rs`), until 22:33 at most; #7643 behind #7599 (being built now), #7633 and #7636 (`crates/tools/README.md`, `crates/tools/tests/acceptance.rs`), until 23:00 at most; #7646 behind #7599 (being built now), #7600 (being built now) and #7636 (`crates/tools/README.md`, `docs/v0.3.0/SURFACE.md`), until 23:00 at most; #7653 behind #7649 (`apps/web/src/i18n/i18n.ts`, `apps/web/src/i18n/i18n.test.ts`), until 23:44 at most"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -52684,7 +52690,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-16T03:31:41Z",
+  "loop_tick": "2026-12-16T03:42:46Z",
   "machine_disk": {
     "issue": null,
     "reading": {
