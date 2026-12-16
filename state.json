@@ -83099,6 +83099,10 @@
       "7744": {
         "at": "2026-12-16T12:05:21Z",
         "why": "Confirmed: send in apps/web/src/net/api.ts:174 keeps its abort listener past settle while fetchWithTimeout.ts:58 and the shared-GET path (api.ts:266) remove theirs in finally."
+      },
+      "7745": {
+        "at": "2026-12-16T12:05:27Z",
+        "why": "Confirmed: the Duos url() in apps/web/src/duos/socket.ts:525 returns the bare base while 1v1's (apps/web/src/game/net.ts:1121) names the match, as the live match.tsx:416 line shows."
       }
     },
     "auto_approved": [
