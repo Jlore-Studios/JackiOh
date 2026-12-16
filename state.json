@@ -55981,6 +55981,13 @@
           "claude": "strong"
         }
       }
+    },
+    "7736": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-16T08:17:40Z",
+      "issue": 7709,
+      "kind": "revise"
     }
   },
   "labels_synced": "0aed8839a3551c80",
