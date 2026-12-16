@@ -52685,7 +52685,8 @@
     "7673": {
       "owner": "muse-1",
       "owner_since": "2026-12-16T04:50:53Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "0aed8839a3551c80",
@@ -79165,13 +79166,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-26T04:59:03Z",
-        "number": 4998,
-        "title": "Patch: every field arrival restarts what any arrival starts, held by one catalog-wide entry test",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-26T00:48:01Z",
         "number": 4980,
         "title": "Patch: a paired Duos screen measures a Duos AI change against a control build",
@@ -80562,6 +80556,13 @@
         "at": "2026-12-16T04:50:59Z",
         "number": 7672,
         "title": "Patch: the skill miss's and the greedy baseline's one-ply probes count the simulations they skip",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-16T04:51:05Z",
+        "number": 7673,
+        "title": "Patch: changes to the skill-miss path get a screen at a ladder skill",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
