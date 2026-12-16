@@ -52714,6 +52714,8 @@
       "suggestion": true
     },
     "7674": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-16T04:15:12Z",
@@ -52727,8 +52729,11 @@
         "trail": "- Bash: {\"command\": \"head -c 3000 .bot-notes.md; sed -n 100,160p apps/web/src/i18n/i18n.ts; sed -n 300,380p apps/web/src/i18n/i18n.ts\"}\n- Bash: {\"command\": \"cd apps/web/src/i18n; grep -n \\\"Intl\\\\|spyOn\\\\|R711000\\\" i18n.test.ts locale-format.test.ts | head -50; grep -n \\\"day\\\" i18n.ts | head -20; sed -n 1,30p ../game/mediaQuery.ts\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7653/apps/web/src/i18n; sed -n 240,282p i18n.test.ts; sed -n 1,30p i18n.test.ts\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7653/apps/web/src/i18n; python3 - <<'EOF'\\np='i18n.ts'\\ns=open(p).read()\\ns=s.replace('''export function words(entry: Entry, locale: Locale, params: \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7653/apps/web/src/i18n; python3 - <<'EOF'\\np='i18n.ts'\\ns=open(p).read()\\ns=s.replace(''' constructor(private readonly host: () => unknown) {}\\n''','\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7653/apps/web/src/i18n; python3 - <<'EOF'\\np='i18n.test.ts'\\ns=open(p).read()\\nmarker=''' it(\\\"R711000 cards print in reader language, Meditative-fla\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7653/apps/web/src/i18n; python3 - <<'EOF'\\np='i18n.test.ts'\\ns=open(p).read()\\ns=s.replace(''' // A value that is not a plain shape builds fresh each\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7653/apps/web; timeout 300 pnpm exec vitest run src/i18n/i18n.test.ts src/i18n/locale-format.test.ts 2>&1 | tail -30\"}\n- said: Now typecheck, lint, and a benchmark.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7653; (pnpm --dir apps/web typecheck 2>&1 | tail -15) ; pnpm exec eslint apps/web/src/i18n 2>&1 | tail -15\\ncat > /tmp/bench.mjs <<'EOF'\\nconst N=100\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7653; python3 - <<'EOF'\\np='apps/web/src/i18n/i18n.test.ts'\\ns=open(p).read()\\ns=s.replace(\\\"class extends (Real as new (...args: unknown[]) => objec\u2026\n- Bash: {\"command\": \"sleep 110; cat /tmp/claude-1001/-home-runner-work--temp-work-item-7653/*/tasks/b52g67c91.output | tail\"}\n- tool error: <tool_use_error>Blocked: sleep 110 followed by: cat /tmp/claude-1001/-home-runner-work--temp-work-item-7653/*/tasks/b52g67c91.output tail. To wait for a condition, use Monitor with an until-loop (e.g\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7653; cat > .bot-notes.md.new <<'EOF'\\n## State\\nDone: i18n.ts caches PluralRules/NumberFormat/DateTimeFormat (FormatterCache, cleared when Intl ctor\u2026\n- Bash: {\"command\": \"until grep -q . /tmp/claude-1001/-home-runner-work--temp-work-item-7653/*/tasks/b52g67c91.output 2>/dev/null; do sleep 5; done; tail -5 /tmp/claude-1001/-home-runner-work--temp-work-item\u2026\n- Bash: {\"command\": \"until [ \\\"$(pgrep -f 'jackioh.*spec check|cargo run' | wc -l)\\\" = 0 ]; do sleep 5; done; tail -5 /tmp/claude-1001/-home-runner-work--temp-work-item-7653/*/tasks/b52g67c91.output\", \"timeo\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: cache the client's Intl formatters instead of rebuilding them per call\"} --> `words`, `formatNumber`, `formatSeconds` and `formatDay` in `apps/web/src/i18n/i18n.ts` now reuse their `Intl` objects instead of building a new one per call. Printed output is\u2026"
       },
       "issue": 7653,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-16T04:53:50Z",
         "from_run": "49716723006",
         "gates": [
           {
@@ -52852,7 +52857,11 @@
         "source": "build",
         "until": "2026-12-16T05:21:51Z"
       },
+      "pending_request": false,
+      "provider": "claude-6",
       "queued_at": "2026-12-16T04:51:51Z",
+      "run_id": "pending:131e9375-1797396800",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 16963144534,
@@ -52870,6 +52879,9 @@
         "provider": "claude-6",
         "run": "49716723006"
       },
+      "started_at": "2026-12-16T04:53:50Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -53031,9 +53043,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-16T04:45:43Z",
+    "at": "2026-12-16T04:53:50Z",
     "url": "",
-    "what": "suggestions (server) on muse-2"
+    "what": "review #7674 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-16T04:34:49Z",
