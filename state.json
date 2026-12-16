@@ -57616,7 +57616,11 @@
       "kind": "review",
       "last_findings": [],
       "live": "reviewing",
-      "merge_owner": "claude-6",
+      "merge_owner_gave_up": {
+        "at": "2026-12-16T21:02:59Z",
+        "provider": "claude-6",
+        "sha": "c822a3b68dcbcb226d9fb6104cf9ea0584cd8b0c"
+      },
       "pending_request": false,
       "provider": "claude-6",
       "question": "",
