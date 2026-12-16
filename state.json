@@ -78361,12 +78361,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "7657": {
-        "at": "2026-12-16T03:44:01Z",
-        "why": "Confirmed expiry split: 1v1 cancel skips expires_at (actor/rooms.rs:817) while joinable_room refuses it (:166), and co-op cancel skips it (duos/rooms.rs:569) while room_of enforces it (:191)."
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-12-15T04:14:24Z",
       "2026-12-15T04:14:24Z",
@@ -78450,7 +78445,8 @@
       "2026-12-16T03:37:10Z",
       "2026-12-16T03:37:10Z",
       "2026-12-16T03:37:10Z",
-      "2026-12-16T03:37:10Z"
+      "2026-12-16T03:37:10Z",
+      "2026-12-16T03:44:03Z"
     ],
     "decided": [
       {
