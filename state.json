@@ -58828,12 +58828,13 @@
       "merge_owner": "muse-1",
       "merged": true,
       "pending_request": false,
-      "provider": "muse-1",
+      "provider": "claude-4",
       "queued_at": "2026-12-16T16:12:57Z",
-      "run_id": "49844123350",
+      "run_id": "pending:f3452091-1797445911",
       "runs_on": "ubuntu-latest",
+      "spot_check": true,
       "spot_check_n": 1090,
-      "started_at": "2026-12-16T16:17:54Z",
+      "started_at": "2026-12-16T18:32:38Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -60161,9 +60162,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-16T18:31:36Z",
+    "at": "2026-12-16T18:32:38Z",
     "url": "",
-    "what": "revise #7832 on claude-8"
+    "what": "spot-check #7830 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-16T18:14:01Z",
@@ -86536,7 +86537,15 @@
         "n": 1090,
         "pr": 7830,
         "queued_at": "2026-12-16T18:32:06Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-4",
+          "tier": "strong"
+        },
+        "run_id": "pending:f3452091-1797445911",
         "sha": "4687669fdc075044b42280d5972e788cb761de5b",
+        "started_at": "2026-12-16T18:32:38Z",
         "status": "queued",
         "title": "Patch: the Stinkyscape family tests read their shared card names from the testing prelude",
         "tries": 0
