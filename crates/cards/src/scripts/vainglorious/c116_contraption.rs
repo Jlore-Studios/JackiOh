@@ -21,7 +21,6 @@ const TRAP: &str = "trap";
 /// The resume steps: the Discover's answer, then the scout's.
 const PICKED_TRAP: &str = "pickedTrap";
 const PICKED_SCOUT: &str = "pickedScout";
-/// The step data key holding the Discovered Trap.
 const TRAP_KEY: &str = "trap";
 
 fn face(radiant: bool) -> Script {

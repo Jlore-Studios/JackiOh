@@ -58,7 +58,6 @@ mod tests {
     use crate::testing::*;
     use jackioh_engine::brittle_count::active_brittle_count;
 
-    /// The opponent's only play: a Field Spell.
     const FIELD_SPELL: &str = "stand-in (1) Field Spell";
     const STANDING: &str = "stand-in (1) Trap";
 

@@ -1,6 +1,7 @@
 //! SPEC §8.16 VG #114 Scout Trap (R5865100, R7774010, R1125, R427, R2198003, R61).
-//! `scoutsPlays` (R7774010): while it stands face-down, its controller sees the opponent's hand cards the
-//! Pareto judge (R1125) calls optimal in their main phase, and each opponent play is judged as it is made.
+//! `scoutsPlays` (R7774010): while it stands face-down, after each action the opponent's hand cards the
+//! Pareto judge (R1125) calls optimal in their main phase are revealed to its controller (R5865300), and
+//! each opponent play is judged as it is made.
 //! It answers §10.5 step 7's `cardResolved` (R427) of an opponent's Unit the judge called optimal, still on
 //! the field: `damage` to it; the Radiant face's hits the permanents beside it too, as a Spell's Cleave
 //! (R2198003). Every other play leaves it armed (R61).
@@ -74,7 +75,6 @@ mod tests {
     use crate::testing::*;
     use jackioh_engine::subsystems::pareto::scouted_ids;
 
-    /// The opponent's best play by far, and a weak one.
     const BIG: &str = "stand-in (1) 9/20";
     const SMALL: &str = "stand-in (1) 1/1";
     const SIDE: &str = "stand-in (1) 2/20";
@@ -107,10 +107,12 @@ mod tests {
         use super::*;
 
         #[test]
-        fn r7774010_its_controller_sees_the_opponents_optimal_card_in_their_hand() {
-            let s = scouted(false, json!([]));
+        fn r7774010_r5865300_after_their_action_its_controller_sees_their_optimal_card() {
+            let mut s = scouted(false, json!([]));
             let big = s.hand(P2).iter().find(|card| card.def_id == BIG).expect("Big").id.clone();
             assert_eq!(scouted_ids(s.state(), P1), vec![big.clone()]);
+            assert!(scouted_ids(s.state(), P2).is_empty(), "the opponent scouts nothing");
+            play(&mut s, SMALL, 1);
             let shown: Vec<String> = s
                 .view(P1)
                 .opponent
@@ -120,7 +122,6 @@ mod tests {
                 .map(|card| card.card.instance_id)
                 .collect();
             assert_eq!(shown, vec![big]);
-            assert!(scouted_ids(s.state(), P2).is_empty(), "the opponent scouts nothing");
         }
 
         #[test]

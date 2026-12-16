@@ -30,14 +30,34 @@ pub fn scouting(state: &GameState, player: PlayerId) -> bool {
     })
 }
 
-/// R7774010: the hand cards of `viewer`'s opponent that `viewer`'s Scouts reveal: in the opponent's main
-/// phase, every playable card `judge_play` would call optimal now (`optimal_play_ids`); none otherwise.
+/// R7774010: the hand cards of `viewer`'s opponent that `viewer`'s Scouts would reveal now: in the
+/// opponent's main phase, every playable card `judge_play` calls optimal (`optimal_play_ids`); none otherwise.
 pub fn scouted_ids(state: &GameState, viewer: PlayerId) -> Vec<String> {
     let player = opponent_of(viewer);
     if state.active != player || !scouting(state, viewer) {
         return Vec::new();
     }
     optimal_play_ids(state, player)
+}
+
+/// R7774010, R5865300: after each action, the active player's cards a Scout calls optimal are revealed to
+/// the Scout's controller one at a time, each until it leaves the hand.
+pub fn reveal_scouted(state: &mut GameState) {
+    let player = state.active;
+    let ids = scouted_ids(state, opponent_of(player));
+    if ids.is_empty() {
+        return;
+    }
+    let mut held = state.players[player]
+        .revealed_hand_cards
+        .take()
+        .unwrap_or_default();
+    for id in ids {
+        if !held.contains(&id) {
+            held.push(id);
+        }
+    }
+    state.players[player].revealed_hand_cards = Some(held);
 }
 
 /// R7774010: whether `judge_play` called `instance_id` optimal this turn, as it was played; a card set

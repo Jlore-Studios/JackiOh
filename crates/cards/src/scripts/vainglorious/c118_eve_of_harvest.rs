@@ -9,7 +9,6 @@ use jackioh_engine::prelude::*;
 
 pub const ID: &str = "vainglorious-118";
 
-/// The memory key of the health counted so far.
 const HEALED_KEY: &str = "spellLifestealHealed";
 const CARDS: i32 = 1;
 
@@ -67,7 +66,6 @@ mod tests {
     use crate::testing::*;
     use jackioh_engine::damage::spell_damage_of;
 
-    /// Core #35 Lunar Eclipse: a Spell that deals 3 damage.
     const ECLIPSE: &str = LUNAR;
     const WALL: &str = "stand-in (1) 0/60";
 

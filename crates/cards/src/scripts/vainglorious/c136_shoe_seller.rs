@@ -7,7 +7,6 @@ use jackioh_engine::prelude::*;
 pub const ID: &str = "vainglorious-136";
 
 const CARDS: i32 = 1;
-/// The Radiant face's "It costs (1) less".
 const RADIANT_DISCOUNT: i32 = -1;
 
 fn face(radiant: bool) -> Script {

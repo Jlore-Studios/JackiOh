@@ -61,7 +61,6 @@ mod tests {
         s
     }
 
-    /// The cards the Cry cast, by definition, and whether each was Radiant.
     fn cast(s: &Scenario) -> Vec<(String, bool)> {
         collect_events!(s.events(), GameEvent::CardResolved { def_id, radiant, .. } if def_id.as_str() != ID
             => (def_id.clone(), *radiant == Some(true)))

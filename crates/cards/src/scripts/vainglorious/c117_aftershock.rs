@@ -81,7 +81,6 @@ mod tests {
         s
     }
 
-    /// Both strikers attack the wall, or the hero with no wall.
     fn strike_twice(s: &mut Scenario) {
         let target = s.unit(P2, 1).map_or_else(|| "hero".to_string(), |wall| wall.id);
         for lane in 1..=2 {
@@ -90,7 +89,6 @@ mod tests {
         }
     }
 
-    /// Every hit's amount, on any target.
     fn hits(s: &Scenario) -> Vec<i32> {
         collect_events!(s.events(), GameEvent::Damage { source_id: Some(source), amount, .. } if source.as_str() == s.card(ID).id
             => *amount)

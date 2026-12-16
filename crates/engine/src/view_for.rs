@@ -1448,15 +1448,11 @@ fn revealed_hand_view(
     {
         return None;
     }
-    // R7774010: and the cards the viewer's face-down Scouts call the opponent's optimal plays.
-    let scouted = crate::subsystems::pareto::scouted_ids(state, viewer);
     let shown: Vec<RevealedHandCard> = state.players[player]
         .hand
         .iter()
         .enumerate()
-        .filter(|(_, card)| {
-            crate::revealed_hand::hand_card_revealed_to(state, card, viewer) || scouted.contains(&card.id)
-        })
+        .filter(|(_, card)| crate::revealed_hand::hand_card_revealed_to(state, card, viewer))
         .map(|(index, card)| RevealedHandCard {
             index: i32::try_from(index).unwrap_or(i32::MAX),
             card: hand_card_view(state, judging, card, viewer),
