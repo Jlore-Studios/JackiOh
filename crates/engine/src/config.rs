@@ -1415,6 +1415,12 @@ pub const NIGHT_MARKET_CN_LOTS: i32 = 3;
 pub const NIGHT_MARKET_ROCK_LOTS: i32 = 2;
 /// R1000: the stall's random AI generated card.
 pub const NIGHT_MARKET_AI_LOTS: i32 = 1;
+/// R7780005 (VG #101 VG Item Shop): the item shop's random Items, all different.
+pub const ITEM_SHOP_ITEM_LOTS: i32 = 5;
+/// R7780005: the item shop's Reforgers (VG #87.1), always on its shelf.
+pub const ITEM_SHOP_REFORGER_LOTS: i32 = 1;
+/// R7780005: a Reforger's fixed price in gold.
+pub const ITEM_SHOP_REFORGER_PRICE: i32 = 5;
 
 // ---- Stinkyscape's Resources and Credits (#1840, `resources`) ----
 

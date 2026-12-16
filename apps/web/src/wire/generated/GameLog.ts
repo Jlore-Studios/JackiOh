@@ -21,4 +21,9 @@ lastElement?: CardElement,
  * cost paid, never below 0), logged only once a `reads_play_discounts` card is anywhere (hash kept,
  * R767000).
  */
-manaDiscounted?: number, };
+manaDiscounted?: number, 
+/**
+ * R7780006 (VG #98 ICE): the face-up play before the last, kept only by the play of a card that reads it
+ * (`StaticFlags.reads_play_before`), so no other game's state moves (R767000).
+ */
+playBeforeLast?: FaceUpRecord, };

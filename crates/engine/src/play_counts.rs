@@ -87,6 +87,10 @@ pub fn record_play(state: &mut GameState, player: PlayerId, card: &CardInstance)
                 .and_then(|log| log.last_face_up_play.clone()),
             last_element: side.game_log.as_ref().and_then(|log| log.last_element),
             mana_discounted: side.game_log.as_ref().and_then(|log| log.mana_discounted),
+            play_before_last: side
+                .game_log
+                .as_ref()
+                .and_then(|log| log.play_before_last.clone()),
         };
         side.game_log = Some(log);
     }
@@ -119,7 +123,12 @@ pub fn record_play(state: &mut GameState, player: PlayerId, card: &CardInstance)
     {
         return;
     }
+    // R7780006: a card that reads the play before it keeps the last one before its own replaces it.
+    let keeps_before = crate::scripts::flags_of(state, card).reads_play_before == Some(true);
     if let Some(log) = state.players[player].game_log.as_mut() {
+        if keeps_before {
+            log.play_before_last = log.last_face_up_play.clone();
+        }
         // R1300: a Chinese card's record is Chinese (T-AI-5's copy too); a `records_play_as` card records the
         // other as printed.
         let chinese = if record.def_id == card.def_id {
@@ -183,4 +192,14 @@ pub fn mana_discounted_this_game(state: &GameState, player: PlayerId) -> i32 {
         .as_ref()
         .and_then(|log| log.mana_discounted)
         .unwrap_or(0)
+}
+
+/// R7780006 (VG #98 ICE): `player`'s last face-up play before `def_id`'s own: the play before the last when the
+/// last is `def_id` (kept by its `reads_play_before`), else the last; `None` with none.
+pub fn face_up_play_before(state: &GameState, player: PlayerId, def_id: &str) -> Option<FaceUpRecord> {
+    let log = state.players[player].game_log.as_ref()?;
+    match &log.last_face_up_play {
+        Some(last) if last.def_id == def_id => log.play_before_last.clone(),
+        last => last.clone(),
+    }
 }
