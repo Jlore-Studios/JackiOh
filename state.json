@@ -50043,6 +50043,7 @@
     "7618": {
       "action": "build",
       "asks": [],
+      "died": 0,
       "difficulty_by": {
         "at": "2026-12-16T00:51:47Z",
         "difficulty": "medium",
