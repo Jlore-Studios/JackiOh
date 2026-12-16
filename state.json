@@ -54301,7 +54301,8 @@
     "7702": {
       "owner": "muse-1",
       "owner_since": "2026-12-16T07:06:55Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "7703": {
       "owner": "muse-1",
@@ -80826,13 +80827,6 @@
     ],
     "decided": [
       {
-        "at": "2026-10-30T01:54:25Z",
-        "number": 2423,
-        "title": "Patch: the deck builder counts the deck's Units, Spells and Traps",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-10-28T18:09:23Z",
         "number": 2256,
         "title": "Patch: the balance watch reads each card over its own window, as the stats page does",
@@ -82224,6 +82218,13 @@
         "at": "2026-12-16T07:07:09Z",
         "number": 7701,
         "title": "Patch: the tutorial coach ring and bubble ride translate, not left/top",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-16T07:07:18Z",
+        "number": 7702,
+        "title": "Patch: the offline tap error reads as a sentence",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
