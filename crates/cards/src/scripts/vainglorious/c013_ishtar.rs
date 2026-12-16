@@ -110,6 +110,7 @@ mod tests {
         }));
         let wall = s.unit_at(P2, 1);
         let ishtar = s.unit_at(P1, 1);
+        assert!(has_keyword(&s.stats(&ishtar).keywords, KeywordKind::Ranged));
         s.attack(&ishtar, &wall);
         let ishtar_attack = if radiant { 8 } else { 4 };
         s.expect_stats(&wall, json!({ "health": WALL_HEALTH - ishtar_attack - 2 }));

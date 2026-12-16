@@ -112,6 +112,7 @@ mod tests {
             salvo(&mut s, &unit);
             let now = kinds(&s, &unit);
             assert!(now.contains(&KeywordKind::Windfury) && now.contains(&KeywordKind::FirstStrike));
+            assert!(now.contains(&KeywordKind::Frenzy));
             s.end_turn();
             let later = kinds(&s, &unit);
             for gone in [KeywordKind::Frenzy, KeywordKind::FirstStrike, KeywordKind::Windfury] {
