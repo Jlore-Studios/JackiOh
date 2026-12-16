@@ -54029,7 +54029,11 @@
       "issue": 7676,
       "kind": "review",
       "live": "reviewing",
-      "merge_owner": "muse-2",
+      "merge_owner_gave_up": {
+        "at": "2026-12-16T07:12:06Z",
+        "provider": "muse-2",
+        "sha": "7f9e0d7a19e7d61d3a39fa8835d808e73e94c8ef"
+      },
       "pending_request": false,
       "provider": "muse-2",
       "queued_at": "2026-12-16T06:42:14Z",
