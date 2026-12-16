@@ -90065,6 +90065,9 @@
   "usage_spool": {
     "readings": [
       "2026-12-16T21:10:13Z,claude-3,stream,call,49905245118,1,2026-12-17T02:00:00Z,,,allowed,,,"
+    ],
+    "runs": [
+      "2026-12-16T21:10:51Z,49905245118,claude-3,opus,review,7847,hard,reviewed,,1.1,12,6213,272024,0.5014,1,1,,,,,none,,1,,,"
     ]
   },
   "version": 1
