@@ -202,6 +202,81 @@ pub fn resources_of(set: SetName, rarities: &[PrintedRarity]) -> Vec<String> {
         .collect()
 }
 
+/// R7768000: lower-cased.
+pub const SPELL_DAMAGE_WORDS: &str = "spell damage";
+
+/// R7768000: a damaging Spell (R1748001), or a card either face of which names Spell Damage.
+pub fn benefits_from_spell_damage(def: &CardDef) -> bool {
+    (def.type_ == CardType::Spell && def.deals_damage == Some(true))
+        || [&def.base, &def.radiant].into_iter().any(|face| {
+            face.text.to_lowercase().contains(SPELL_DAMAGE_WORDS)
+                || face
+                    .keywords
+                    .iter()
+                    .any(|keyword| keyword.kind() == KeywordKind::SpellDamage)
+        })
+}
+
+/// R7768001: prints Lucky or Crit, flips a coin, rolls a die, or its script rolls with luck (`LUCK_ROLLERS`).
+pub fn benefits_from_luck(def: &CardDef) -> bool {
+    jackioh_engine::catalog::rolls_dice_or_coins(def)
+        || [&def.base, &def.radiant].into_iter().any(|face| {
+            face.keywords
+                .iter()
+                .any(|keyword| keyword.kind() == KeywordKind::Crit)
+        })
+        || crate::LUCK_ROLLERS.binary_search(&def.id.as_str()).is_ok()
+}
+
+/// R7768000: the deckable cards `keep` passes, by `defId`; none matches nothing, as an empty `defId` would not.
+fn deckable_where(keep: fn(&CardDef) -> bool) -> CardQuery {
+    let ids: Vec<String> = jackioh_engine::catalog::registered_catalog()
+        .values()
+        .filter(|def| jackioh_engine::catalog::deckable(def) && keep(def))
+        .map(|def| def.id.clone())
+        .collect();
+    if ids.is_empty() {
+        return CardQuery {
+            any_of: Some(Vec::new()),
+            ..CardQuery::default()
+        };
+    }
+    CardQuery {
+        def_id: Some(OneOrMany::Many(ids)),
+        ..CardQuery::default()
+    }
+}
+
+/// R7768000 (VG #104, #201): "cards that benefit from Spell Damage".
+pub fn benefit_from_spell_damage() -> CardQuery {
+    deckable_where(benefits_from_spell_damage)
+}
+
+/// R7768001 (VG #105, #170, #202): "luck-based cards", wider than R1444's [`luck_based`].
+pub fn benefit_from_luck() -> CardQuery {
+    deckable_where(benefits_from_luck)
+}
+
+/// R7768003 (VG #217): changed in `FREQUENTLY_CHANGED_MIN` versions or more, with a past version to offer.
+pub fn changed_frequently(def: &CardDef) -> bool {
+    crate::patch_history::text_or_number_changes(&def.id) >= jackioh_engine::config::FREQUENTLY_CHANGED_MIN
+        && !jackioh_engine::catalog::past_ids_of(&def.id).is_empty()
+}
+
+/// R7768003: the cards that changed frequently.
+pub fn frequently_changed() -> CardQuery {
+    deckable_where(changed_frequently)
+}
+
+/// R7768003: `card`'s past versions alone (R3538002).
+pub fn past_versions_of(card: &str) -> CardQuery {
+    CardQuery {
+        def_id: Some(OneOrMany::One(card.to_string())),
+        past: Some(jackioh_engine::catalog::PastPool::Only),
+        ..CardQuery::default()
+    }
+}
+
 /// A random pool `spec/CARDS.md` lists (#3804), which `cargo jackioh spec index` writes from this
 /// table so that no spec row lists its members or its cards by hand.
 pub struct NamedPool {
@@ -234,6 +309,24 @@ pub const POOLS: &[NamedPool] = &[
         rule: "The Luck-based cards (R1444): every non-token card that prints Lucky on either face or whose text says \"Flip a coin\", read off the definition, from the sets that ship (R380, R1420).",
         call: "luck_based",
         parts: || whole(luck_based()),
+    },
+    NamedPool {
+        name: "benefit-from-spell-damage",
+        rule: "The cards that benefit from Spell Damage (R7768000): every non-token Spell that deals damage (R1748001) and every non-token card either face of which names Spell Damage, in its text or as its keyword, from the sets that ship (R380, R1420).",
+        call: "benefit_from_spell_damage",
+        parts: || whole(benefit_from_spell_damage()),
+    },
+    NamedPool {
+        name: "benefit-from-luck",
+        rule: "The cards that benefit from luck (R7768001): every non-token card either face of which prints Lucky or Crit, flips a coin or rolls a die, or whose script rolls with its card's luck, from the sets that ship (R380, R1420).",
+        call: "benefit_from_luck",
+        parts: || whole(benefit_from_luck()),
+    },
+    NamedPool {
+        name: "frequently-changed",
+        rule: "The cards that changed frequently (R7768003): every non-token card from the sets that ship whose shipped history changed its text or numbers in 3 versions or more and that has a past version that plays differently (R3538002).",
+        call: "frequently_changed",
+        parts: || whole(frequently_changed()),
     },
     NamedPool {
         name: "embiggen",
