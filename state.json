@@ -58251,6 +58251,8 @@
       "suggestion": true
     },
     "7805": {
+      "action": "review",
+      "asks": [],
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-16T13:31:21Z",
@@ -58264,8 +58266,11 @@
         "trail": "- Bash: {\"command\": \"sed -n '/## State/,$p' .bot-notes.md | head -60; sed -n 740,800p crates/ai/src/lethal.rs\", \"description\": \"Read notes state and lethal hint code\"}\n- Bash: {\"command\": \"head -40 .bot-notes.md; ls -la .bot-notes.md .bot-journal.md; sed -n 360,400p crates/ai/src/simulate.rs; sed -n 860,930p crates/ai/src/simulate.rs\", \"description\": \"Read notes head and s\u2026\n- Bash: {\"command\": \"grep -n \\\"should_stop\\\\|fn take\\\\|POLL\\\\|fn first_sim_panic\\\\|fn sim_panics\\\" crates/ai/src/simulate.rs | head -40; grep -n \\\"lethal_hint\\\" -r crates/ai docs/v0.3.0/SURFACE.md crates/was\u2026\n- Bash: {\"command\": \"sed -n 85,125p crates/ai/src/simulate.rs; sed -n 1,130p crates/ai/tests/ai/lethal_hint.rs; sed -n 330,430p crates/ai/tests/ai/lethal_hint.rs\", \"description\": \"Read counter take and hint \u2026\n- Bash: {\"command\": \"grep -n \\\"COIN_PANIC\\\\|fn install_panicking_coin\\\\|fn coin_in_hand\\\\|^use\\\\|^pub\\\" crates/ai/tests/ai/sim_panics.rs | head; grep -n \\\"fn install_panicking_coin\\\" -A25 crates/ai/tests/ai/\u2026\n- said: Starting the build: the plan holds up against the code. Writing `lethal_hint_counted` now.\n- Bash: {\"command\": \"sed -n 1,40p crates/ai/src/lethal.rs | grep -n \\\"use\\\"; grep -n \\\"TALLY\\\\|pub mod\\\\|pub use\\\" crates/ai/src/lib.rs | head -30\", \"description\": \"Check lethal.rs imports\"}\n- Bash: {\"command\": \"sed -n 32,36p crates/ai/src/lethal.rs\", \"description\": \"Show simulate import line\"}\n- said: Now the edit.\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='crates/ai/src/lethal.rs'\\ns=open(p).read()\\ns=s.replace(\\\"\\\"\\\" LineStatus, UNPAID_SURCHARGE, create_node_counter, create_sub_counter, line_status, position_key,\\n s\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='crates/ai/src/simulate.rs'\\ns=open(p).read()\\nold=\\\"\\\"\\\"/// R7672000: a counter that only tallies the panics of the one-ply probes it is handed\\n/// (`skill_miss_ac\u2026\n- Bash: {\"command\": \"cat >> crates/ai/tests/ai/lethal_hint.rs <<'EOF'\\n\\n/// R2102000: the human's Main with only The Coin in hand and an empty field, the AI out of reach, so the\\n/// Coin's play is the walk\u2026\n- said: Legal moves include `OfferDraw` and `Concede`; I'll assert the Coin's play is the only card move instead.\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='crates/ai/tests/ai/lethal_hint.rs'\\ns=open(p).read()\\nold=\\\"\\\"\\\" let moves = legal_actions(&state, HUMAN);\\n assert_eq!(moves.len(), 2, \\\"the Coin's play and the en\u2026\n- said: All 19 pass, and the Coin is counted exactly once. Quick check that each forwarding path is load-bearing: I'll remove each in turn and rerun.\n- Bash: {\"command\": \"cp crates/ai/src/lethal.rs /tmp/lethal.bak\\npython3 - <<'EOF'\\np='crates/ai/src/lethal.rs'\\ns=open(p).read()\\ns=s.replace(\\\" for _ in 0..counter.sim_panics() {\\\\n tally.note_sim_error();\u2026\n- said: Each path has a test that fails when it's removed. Now the docs (README and SURFACE).\n- Bash: {\"command\": \"grep -n \\\"lethal_hint\\\\|_counted\\\" crates/ai/README.md docs/v0.3.0/SURFACE.md | head -20\", \"description\": \"Find docs listing lethal_hint\"}\n- Bash: {\"command\": \"sed -n 572,600p crates/ai/README.md; sed -n 838,848p crates/ai/README.md; sed -n 822,834p docs/v0.3.0/SURFACE.md\", \"description\": \"Read surrounding doc text\"}\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='crates/ai/README.md'\\ns=open(p).read()\\nold=\\\"\\\"\\\"pub fn lethal_hint(state: &GameState, seat: PlayerId, should_stop: Option<&dyn Fn() -> bool>) -> bool;\\npub const \u2026\n- Bash: {\"command\": \"cargo fmt -p jackioh-ai && cargo fmt --check && git diff --stat && (cargo clippy -p jackioh-ai --all-targets -- -D warnings 2>&1 | tail -3; cargo jackioh comments check 2>&1 | tail -5; c\u2026\n- said: Clippy flags the tuple type as too complex; I'll swap the `Option<&dyn Fn>` field for a bool.\n- Bash: {\"command\": \"grep -n \\\"fn r2102000_the_counted_hint\\\" -A40 crates/ai/tests/ai/lethal_hint.rs\", \"description\": \"Show calm-boards test\"}\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='crates/ai/tests/ai/lethal_hint.rs'\\ns=open(p).read()\\nstart=s.index(\\\" let stopped = || true;\\\\n let cases: Vec<(&str, GameState, Option\\\")\\nend=s.index(\\\" answers.\u2026\n- said: Clippy and the tests are clean. Now the regression suites: the AI crate's whole group and the WASM binding's hint tests.\n- Bash: {\"command\": \"echo \\\"- $(date -u +%H:%M) clippy/fmt/comments/spec green; running group cargo test -p jackioh-ai --lib --test ai and wasm-core r2102000\\\" >> .bot-notes.md\\ngrep -n \\\"jackioh-ai\\\\|^\\\\[\\\"\u2026\n- Bash: {\"command\": \"cargo test -p jackioh-ai --lib --test ai 2>&1 | grep -E \\\"test result|FAILED|panicked\\\" | head -20\", \"description\": \"Run the jackioh-ai test group\", \"timeout\": 3600000}\n- said: Both suites pass. Last check: re-run the comment-density and spec checks after the test edit, and make sure nothing changed under `crates/wasm/`, `apps/` or `spec/`.\n- Bash: {\"command\": \"cargo jackioh comments check 2>&1 | tail -1; cargo jackioh spec check 2>&1 | tail -1; git status --porcelain; git diff crates/ai/src/lethal.rs\", \"description\": \"Final checks and diff rev\u2026\n- said: Everything is green. Updating the notes' State section, then reporting.\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='.bot-notes.md'\\ns=open(p).read()\\nstate=\\\"\\\"\\\"## State\\n\\nDONE (build run 1, 2026-12-16): built per the plan. `lethal_hint_counted` in lethal.rs (root counter outsi\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the AI's lethal hint counts the panics it swallows\"} --> The practice game's lethal hint now records the panics it catches, so a crash no longer disappears without a trace. Nothing changes for players: the hint gives the same answer on every board, stil\u2026"
       },
       "issue": 7737,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-16T14:32:53Z",
         "from_run": "49808457772",
         "gates": [
           {
@@ -58393,7 +58398,11 @@
         "source": "build",
         "until": "2026-12-16T14:59:31Z"
       },
+      "pending_request": false,
+      "provider": "claude-3",
       "queued_at": "2026-12-16T14:29:31Z",
+      "run_id": "pending:57fc944b-1797431461",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17009019417,
@@ -58411,6 +58420,9 @@
         "provider": "claude-3",
         "run": "49808457772"
       },
+      "started_at": "2026-12-16T14:32:53Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -58424,9 +58436,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-16T14:25:37Z",
+    "at": "2026-12-16T14:32:53Z",
     "url": "",
-    "what": "build #7798 on claude-1"
+    "what": "review #7805 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-16T14:16:19Z",
