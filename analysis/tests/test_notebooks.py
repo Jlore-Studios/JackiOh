@@ -635,7 +635,7 @@ def test_the_sweep_notebook_shows_a_failing_1v1_gate(monkeypatch, tmp_path):
     assert not [output for output in outputs_of(executed) if output.output_type == "error"]
     text = streams(executed)
     assert "ai-vs-random: 1/2 won (needed 2), FAILS: won 1, short of the 2 needed; 1 fallbacks; 2 replay errors" in text
-    assert "ai-vs-greedy: 0/1 won (needed 0), FAILS: 1 rejected; 1 sim panics" in text
+    assert "ai-vs-greedy: 0/1 won (needed 0), FAILS: 1 rejected; 1 sim panics; 1 thrown" in text
     assert (
         "gate:v3:ai-vs-random:1 (ai-vs-random, subject p1): not won after 40 actions; 1 fallbacks, 2 replay errors"
         in text
@@ -643,7 +643,7 @@ def test_the_sweep_notebook_shows_a_failing_1v1_gate(monkeypatch, tmp_path):
     assert "    action 2 by p1: decided endTurn, 0 panic(s)" in text
     assert (
         "gate:v3:ai-vs-greedy:1 (ai-vs-greedy, subject p1): drawn after 42 actions, reason turn-cap; "
-        "1 rejected, 1 sim panics" in text
+        "1 rejected, 1 sim panics, 1 thrown" in text
     )
     assert "3 of 3 games carry a decision time; the slowest 3:" in text
     assert "gate:v3:ai-vs-random:1" in text and "slowest_decision_ms" in text
@@ -653,10 +653,10 @@ def test_the_sweep_notebook_names_a_refusal_panic_and_thrown_error_for_a_bad_1v1
     executed = run(NOTEBOOKS[2], monkeypatch, {"JACKIOH_GATE": failing_1v1_gate(tmp_path / "gate.jsonl")})
     assert not [output for output in outputs_of(executed) if output.output_type == "error"]
     text = streams(executed)
-    assert "ai-vs-greedy: 0/1 won (needed 0), FAILS: 1 rejected; 1 sim panics" in text
+    assert "ai-vs-greedy: 0/1 won (needed 0), FAILS: 1 rejected; 1 sim panics; 1 thrown" in text
     assert (
         "gate:v3:ai-vs-greedy:1 (ai-vs-greedy, subject p1): drawn after 42 actions, reason turn-cap; "
-        "1 rejected, 1 sim panics" in text
+        "1 rejected, 1 sim panics, 1 thrown" in text
     )
     assert "    refused (p2): play: illegal play: no mana" in text
     assert "    first panic (p1): index out of bounds: the len is 3" in text
@@ -665,6 +665,31 @@ def test_the_sweep_notebook_names_a_refusal_panic_and_thrown_error_for_a_bad_1v1
     assert "slowest_decision_ordinal" in table[1]
     greedy = next(line for line in table[2:] if "gate:v3:ai-vs-greedy:1" in line)
     assert greedy.split()[-2:] == ["1", "False"]
+
+
+def test_the_sweep_notebook_fails_a_won_1v1_game_with_only_a_thrown_error(monkeypatch, tmp_path):
+    """A won game carrying only `firstThrown` fails its matchup, naming the thrown count."""
+    path = gate_write(
+        tmp_path / "gate.jsonl",
+        [
+            "[gate ai-vs-random game] "
+            + json.dumps(
+                gate_game(
+                    "gate:v3:ai-vs-random:1",
+                    [],
+                    gate_row(4),
+                    firstThrown={"seat": "p1", "message": "controller ai threw: canned boom"},
+                )
+            ),
+        ],
+    )
+    executed = run(NOTEBOOKS[2], monkeypatch, {"JACKIOH_GATE": path})
+    assert not [output for output in outputs_of(executed) if output.output_type == "error"]
+    text = streams(executed)
+    assert "ai-vs-random: 1/1 won (needed 1), FAILS: 1 thrown" in text
+    assert "gate:v3:ai-vs-random:1 (ai-vs-random, subject p1): won after 0 actions; 1 thrown" in text
+    assert "    thrown (p1): controller ai threw: canned boom" in text
+    assert not any("ai-vs-random" in line and "passes" in line for line in text.splitlines())
 
 
 @pytest.mark.parametrize("path", NOTEBOOKS[:2], ids=lambda path: path.stem)

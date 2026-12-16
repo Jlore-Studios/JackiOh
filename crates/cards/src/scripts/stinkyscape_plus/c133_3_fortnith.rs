@@ -1,8 +1,10 @@
 //! SPEC §8.12 S+ #133.3 Fortnith (R386, R1420, R3535000, R3540002, R3565003, R5382004, R101, R767000,
 //! R4292000). The fusion of Fortress and Zenith (S+ #112, #117), with art and a name of its own (R3565003):
-//! their keywords and Armor are catalog data, and their shared Cry is `crate::automa`'s Overload 1, which a
-//! card added with no Overload does not pay (R5382004); the Burns are the rider (R3540002), `burns` per face
-//! (R386). `script_before_5382` replays Tribute 1 (R101) and no Overload (R767000).
+//! their keywords and Armor are catalog data, and their Cry is `crate::automa`'s Overload 1, paid once, not
+//! stacked (R7368000), which a card added with no Overload does not pay (R5382004); the
+//! Burns are the rider (R3540002), `burns` per face (R386), Fortress's and Zenith's summed (R7368000).
+//! `script_before_5382` replays Tribute 1 (R101) and no Overload, `script_before_7368` Burns 3 (6),
+//! and 11/6 (R767000).
 
 use jackioh_engine::prelude::*;
 
@@ -13,19 +15,30 @@ pub const ID: &str = "stinkyscapeplus-133-3";
 /// "Tribute 1" (R101; R3565003: the one the two fused cards shared), through v0.7.0.
 const TRIBUTE_BEFORE_5382: i32 = 1;
 
-const BASE_BURNS: i32 = 3;
-const RADIANT_BURNS: i32 = 6;
+/// R7368000: the sum of Fortress's Burns 2 (4) and Zenith's 2 (4).
+const FORTRESS_BURNS: [i32; 2] = [2, 4];
+const ZENITH_BURNS: [i32; 2] = [2, 4];
+/// Through issue #7368, kept as they were before Fortress burned too (R5382004).
+const BURNS_BEFORE_7368: [i32; 2] = [3, 6];
 
 pub fn script() -> CardScripts {
     CardScripts {
-        base: automa(None, Some(BASE_BURNS), true),
-        radiant: automa(None, Some(RADIANT_BURNS), true),
+        base: automa(None, Some(FORTRESS_BURNS[0] + ZENITH_BURNS[0]), true),
+        radiant: automa(None, Some(FORTRESS_BURNS[1] + ZENITH_BURNS[1]), true),
     }
 }
 
 /// R767000: the scripts through v0.7.0 (Tribute 1, no Overload).
 pub fn script_before_5382() -> CardScripts {
-    before_5382(Some(TRIBUTE_BEFORE_5382), Some([BASE_BURNS, RADIANT_BURNS]))
+    before_5382(Some(TRIBUTE_BEFORE_5382), Some(BURNS_BEFORE_7368))
+}
+
+/// R767000: from v0.7.1 until issue #7368, Burns 3 (6).
+pub fn script_before_7368() -> CardScripts {
+    CardScripts {
+        base: automa(None, Some(BURNS_BEFORE_7368[0]), true),
+        radiant: automa(None, Some(BURNS_BEFORE_7368[1]), true),
+    }
 }
 
 #[cfg(test)]
@@ -36,8 +49,8 @@ mod tests {
     const INGREDIENTS: [&str; 2] = ["stinkyscapeplus-112", "stinkyscapeplus-117"];
     const WALL: &str = "stand-in (0) 40/60"; // strikes back for 40: only Ranged saves an attacker
     const ARMORED: &str = "stand-in (0) 40/60 Armor 5";
-    const ATTACK: [i32; 2] = [11, 22];
-    const HEALTH: [i32; 2] = [6, 12];
+    const ATTACK: [i32; 2] = [10, 20];
+    const HEALTH: [i32; 2] = [5, 10];
 
     fn on_field(radiant: bool, enemies: Value) -> Scenario {
         crate::weapon_board("s133-3", json!({ "field": [card_spec(ID, radiant)] }), json!({ "field": enemies }))
@@ -53,7 +66,35 @@ mod tests {
     }
 
     fn burns(radiant: bool) -> i32 {
-        if radiant { RADIANT_BURNS } else { BASE_BURNS }
+        let at = usize::from(radiant);
+        FORTRESS_BURNS[at] + ZENITH_BURNS[at]
+    }
+
+    /// Stats and Burns follow Fortress's and Zenith's as the catalog prints them now.
+    #[test]
+    fn r7368000_its_numbers_are_its_two_cards_numbers_summed() {
+        crate::register_all();
+        let numbers = |id: &str| -> Vec<i32> {
+            let def = crate::card_def(id);
+            let declared = |key: &str| -> [i32; 2] {
+                let params = def.params.clone().unwrap_or_default();
+                params.iter().find(|p| p.key == key).map_or([0, 0], |p| [p.base, p.radiant])
+            };
+            let mut numbers = vec![];
+            for face in [&def.base, &def.radiant] {
+                numbers.extend([face.attack.unwrap_or(0), face.health.unwrap_or(0)]);
+            }
+            numbers.extend(declared("burns"));
+            numbers
+        };
+        let [first, second, fused] = ["stinkyscapeplus-112", "stinkyscapeplus-117", ID].map(numbers);
+        let summed: Vec<i32> = first.iter().zip(&second).map(|(a, b)| a + b).collect();
+        assert_eq!(fused, summed);
+        assert_eq!(fused[4..6], [burns(false), burns(true)]);
+        assert_eq!(fused[..4], [ATTACK[0], HEALTH[0], ATTACK[1], HEALTH[1]]);
+        let overload = crate::card_def(ID).params.unwrap_or_default();
+        let overload = overload.iter().find(|p| p.key == "mana").map(|p| [p.base, p.radiant]);
+        assert_eq!(overload, Some([1, 1]), "its Overload is paid once, not stacked");
     }
 
     #[test]

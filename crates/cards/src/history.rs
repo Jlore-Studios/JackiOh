@@ -2678,6 +2678,39 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
         "fragment:vainglorious-mechanics-on-shipped-cards",
         crate::scripts::felinors_vs_humans::c016_1_travertine_stack::script_before_7760,
     ),
+    // #7368: its label and prompt read a literal 2.
+    (
+        crate::scripts::stinkyscape_plus::c029_grinder_veteran::ID,
+        "fragment:mass-driver-and-grinder-veteran-name-their-tuned-counts",
+        crate::scripts::stinkyscape_plus::c029_grinder_veteran::script_before_7368,
+    ),
+    // #7368 (R7368000): Burns kept as they were before the sum.
+    (
+        crate::scripts::stinkyscape_plus::c133_3_fortnith::ID,
+        "fragment:automa-fusions-burn-their-two-cards-current-sum",
+        crate::scripts::stinkyscape_plus::c133_3_fortnith::script_before_7368,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c133_4_sceptumbra::ID,
+        "fragment:automa-fusions-burn-their-two-cards-current-sum",
+        crate::scripts::stinkyscape_plus::c133_4_sceptumbra::script_before_7368,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c133_5_reignclipse::ID,
+        "fragment:automa-fusions-burn-their-two-cards-current-sum",
+        crate::scripts::stinkyscape_plus::c133_5_reignclipse::script_before_7368,
+    ),
+    // #7368 (R7368001): Cold Sun holding Beam mk4.
+    (
+        crate::scripts::stinkyscape_plus::c080_the_last_voyage::ID,
+        "fragment:cold-sun-holds-beam-mk5",
+        crate::scripts::stinkyscape_plus::c080_the_last_voyage::script_before_7368,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c155_the_far_vagabond::ID,
+        "fragment:cold-sun-holds-beam-mk5",
+        crate::scripts::stinkyscape_plus::c155_the_far_vagabond::script_before_7368,
+    ),
 ];
 
 /// R767000, R7373000: S #144 before #7373, a card made to fuse revealing it too, here to keep its file under
