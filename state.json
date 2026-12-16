@@ -61218,7 +61218,8 @@
     "7885": {
       "owner": "muse-3",
       "owner_since": "2026-12-16T22:05:12Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "7886": {
       "owner": "muse-3",
@@ -87720,13 +87721,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-09T04:50:42Z",
-        "number": 6157,
-        "title": "Patch: the mutation check of a branch's changed lines counts the new files it has not committed yet",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-09T02:10:07Z",
         "number": 6147,
         "title": "Patch: Share-as-GIF opens on the preset closest to the viewer's screen",
@@ -89118,6 +89112,13 @@
         "title": "Patch: a static check that every game-playing e2e spec sets its seed",
         "verdict": "came to nothing",
         "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-16T22:05:28Z",
+        "number": 7885,
+        "title": "Patch: fork-screen the AI's lost extra worlds knob",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
       }
     ],
     "declined": [
