@@ -55446,6 +55446,13 @@
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
+    },
+    "7724": {
+      "difficulty": "hard",
+      "failures": 0,
+      "feedback_since": "2026-12-16T07:28:52Z",
+      "issue": 7673,
+      "kind": "revise"
     }
   },
   "labels_synced": "0aed8839a3551c80",
