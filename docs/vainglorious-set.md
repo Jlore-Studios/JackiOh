@@ -992,6 +992,12 @@ the build's reading until the designer answers; an answer that changes one is a 
    Midnight Drake's Radiant 2/8, #49 Drake Breeder's Radiant 8/8, #19's Radiant Activate ♾️, #18 Celeste's target zones,
    #25's Radiant aura, #13's Radiant stats, #9's Radiant cap, #50's four Drakes, #71 Mr. Wide's Radiant 15/33.
 
+8. **Readings slice VG-V took** (#7784, rulings to confirm): #190's harmful Wardrum Blob act is its helpful cast made
+   for the opponent (R7784009), and Radiant Midas's Touch reaches the hand, field and deck (R7784010); #192's "max hand
+   size to 15" lands on the game's largest, 14 (R1143), its Disenchant watchers stack to 3 (R7784005), its 40% Crystal
+   runs no Cry (R7784008); #192.1 Vain Golem's attack it dies in adds no Minion (R7784001); #213 Ranked Lobby holds
+   the four's texts as its own face prints them, with its own BOOST alone (R7784006).
+
 ## VG5. The parts and the card slices
 
 **Wave 0 (done, #5865).** E1 Crit, E2 Cast on Discard, E3 Heroic, Engine A, B and Heroic (E4), the renames, and #1 to

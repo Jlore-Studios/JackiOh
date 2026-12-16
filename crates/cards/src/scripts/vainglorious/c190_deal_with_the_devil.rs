@@ -1,23 +1,247 @@
-//! SPEC §8.16 VG #190 Deal with the Devil (R7758000): STUB (#7758), slice VG-V.
+//! SPEC §8.16 VG #190 Deal with the Devil (R5865010, R7767003, R7767004, R7767005, R7767006, R7784009, R7784010).
+//! Cast on Discard and its own "End of turn: Discard this" (E14); its text picks one of four deals at random
+//! (R7784010). Crowdsourced Help's Wardrum Blob holds its off step in memory (S #147.2, R7784009).
 
 use jackioh_engine::prelude::*;
 
+use crate::scripts::stinkyscape::c147_2_wardrum_blob::ID as WARDRUM_BLOB;
+
 pub const ID: &str = "vainglorious-190";
 
+const DEALS: i32 = 4;
+const METAL_FLESH: i32 = 0;
+const MIDAS: i32 = 1;
+const CROWDSOURCED: i32 = 2;
+/// "Set your HP to (1)".
+const METAL_FLESH_HEALTH: i32 = 1;
+/// R7784009: each act's added chance to be harmful, in percent (Radiant: a little off).
+const OFF_STEP_BASE: i32 = 20;
+const OFF_STEP_RADIANT: i32 = 10;
+/// R7784009: the Blob's memory keys.
+pub const OFF_STEP: &str = "offStep";
+const OFF_ACTS: &str = "offActs";
+const PERCENT: i32 = 100;
+/// "Reduce your max mana by 1".
+const PAYDAY_UPKEEP: i32 = 1;
+
+fn metal_flesh(ctx: &EffectContext<'_>) -> Vec<Effect> {
+    vec![
+        set_health(json_as(json!({ "to": { "of": "selfHero" }, "value": METAL_FLESH_HEALTH }))),
+        gain_hero_armor(json_as(json!({ "amount": param(ctx, "armor") }))),
+    ]
+}
+
+fn midas(ctx: &EffectContext<'_>, radiant: bool) -> Vec<Effect> {
+    let player = ctx.controller;
+    let units: Vec<String> =
+        jackioh_engine::zones::active_units_of(&*ctx.state, player).into_iter().map(|card| card.id.clone()).collect();
+    let side = &ctx.state.players[player];
+    let mut made: Vec<String> = units.clone();
+    if radiant {
+        made.extend(side.hand.iter().chain(side.library.iter()).map(|card| card.id.clone()));
+    }
+    let mut effects: Vec<Effect> =
+        made.iter().map(|id| set_radiant(json_as(json!({ "instanceId": id })))).collect();
+    effects.extend(units.iter().map(|id| {
+        grant_keyword(json_as(json!({
+            "target": { "of": "instance", "instanceId": id },
+            "keyword": { "kind": "Fragile" }
+        })))
+    }));
+    effects
+}
+
+fn crowdsourced(radiant: bool) -> Vec<Effect> {
+    let step = if radiant { OFF_STEP_RADIANT } else { OFF_STEP_BASE };
+    vec![summon(json_as(json!({ "defId": WARDRUM_BLOB, "memory": { OFF_STEP: step } })))]
+}
+
+/// R7784009: S #147.2 Wardrum Blob's start-of-turn act: its helpful cast, or once it holds an off step, made for
+/// the opponent with a chance of the step times its acts so far.
+pub fn blob_acts(ctx: &mut EffectContext<'_>, radiant: bool) -> Vec<Effect> {
+    let helpful = HelpfulCastArgs {
+        radiant: Some(radiant),
+        ..HelpfulCastArgs::default()
+    };
+    let count = |key: &str| {
+        recalled(ctx, key)
+            .and_then(|value| value.as_i64())
+            .and_then(|value| i32::try_from(value).ok())
+    };
+    let Some(step) = count(OFF_STEP) else {
+        return vec![helpful_cast(helpful)];
+    };
+    let acts = count(OFF_ACTS).unwrap_or(0);
+    let chance = (step * acts).clamp(0, PERCENT);
+    let harmful = chance > 0 && ctx.sink.rng.chance(f64::from(chance) / f64::from(PERCENT));
+    let act = if harmful {
+        HelpfulCastArgs {
+            caster: Some(PlayerSpec::Enemy),
+            ..helpful
+        }
+    } else {
+        helpful
+    };
+    vec![remember(json_as(json!({ "key": OFF_ACTS, "value": acts + 1 }))), helpful_cast(act)]
+}
+
+fn payday_loan(ctx: &EffectContext<'_>) -> Vec<Effect> {
+    vec![
+        set_max_mana(json_as(json!({ "amount": param(ctx, "mana") }))),
+        lose_max_mana_each_turn(json_as(json!({ "amount": PAYDAY_UPKEEP }))),
+    ]
+}
+
+fn face(radiant: bool) -> Script {
+    Script {
+        static_flags: Some(StaticFlags {
+            cast_on_discard: Some(true),
+            ..StaticFlags::default()
+        }),
+        hand_triggers: vec![discard_this_trigger()],
+        cry: Some(hook(move |ctx| match ctx.sink.rng.int(DEALS) {
+            METAL_FLESH => metal_flesh(ctx),
+            MIDAS => midas(ctx, radiant),
+            CROWDSOURCED => crowdsourced(radiant),
+            _ => payday_loan(ctx),
+        })),
+        ..Script::default()
+    }
+}
+
 pub fn script() -> CardScripts {
-    let base = Script::default();
-    let radiant = base.clone();
-    CardScripts { base, radiant }
+    CardScripts {
+        base: face(false),
+        radiant: face(true),
+    }
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{ID, script};
+    use super::*;
+    use crate::testing::*;
+
+    const WALL: &str = "stand-in (1) 0/30";
+    const SPELL: &str = "stand-in (1) Spell";
+
+    fn devil(radiant: bool, deal: i32) -> Scenario {
+        let setup = |seed: &str| {
+            scenario(json!({
+                "seed": seed,
+                "p1": {
+                    "hand": [{ "def": ID, "radiant": radiant }, SPELL],
+                    "field": [WALL],
+                    "library": filler(4),
+                    "mana": 5,
+                },
+                "p2": { "library": filler(4) },
+            }))
+        };
+        let seed = seed_where("devil", |seed| {
+            let s = setup(seed);
+            Rng::new(seed, s.state().rng_cursor).int(DEALS) == deal
+        });
+        let mut s = setup(&seed);
+        s.state_mut().players[P1].auto_end_turn = Some(false);
+        s.play(ID, json!({}));
+        s
+    }
 
     #[test]
-    fn r7758000_the_stub_holds_its_entry_and_runs_no_cry() {
-        let scripts = script();
-        assert!(scripts.base.cry.is_none() && scripts.radiant.cry.is_none());
-        assert_eq!(crate::card_def(ID).id, ID);
+    fn r5865010_it_has_cast_on_discard_and_discards_itself_at_its_end_of_turn() {
+        let mut s = scenario(json!({
+            "seed": "devil-discard",
+            "p1": { "hand": [ID, SPELL], "library": filler(4) },
+            "p2": { "library": filler(4) },
+        }));
+        s.state_mut().players[P1].auto_end_turn = Some(false);
+        assert_eq!(script().base.flags().cast_on_discard, Some(true));
+        s.end_turn();
+        assert!(s.hand(P1).iter().all(|card| card.def_id != ID), "discarded at its end of turn (R7767004)");
+        assert!(s.pile(P1, "graveyard").iter().any(|card| card.def_id == ID));
+        assert!(
+            s.events().iter().map(js).any(|event| event["type"] == json!("cardPlayed") && event["defId"] == json!(ID)),
+            "and cast as it is discarded"
+        );
+    }
+
+    #[test]
+    fn r7784010_metal_flesh_sets_its_heros_health_to_1_with_armor() {
+        let s = devil(false, METAL_FLESH);
+        assert_eq!(s.state().players[P1].hero.health, METAL_FLESH_HEALTH);
+        assert_eq!(jackioh_engine::damage::hero_armor_of(s.state(), P1), 15);
+    }
+
+    #[test]
+    fn r7784010_midas_makes_its_units_radiant_and_fragile() {
+        let s = devil(false, MIDAS);
+        let wall = s.unit_at(P1, 1);
+        assert!(wall.radiant);
+        assert!(jackioh_engine::layers::unit_has(s.state(), &wall, KeywordKind::Fragile));
+        assert!(s.hand(P1).iter().all(|card| !card.radiant), "the base face: its Units alone");
+    }
+
+    #[test]
+    fn r7784010_radiant_midas_makes_every_card_radiant() {
+        let s = devil(true, MIDAS);
+        let side = &s.state().players[P1];
+        for card in nonempty(side.hand.iter().chain(side.library.iter()).collect(), "cards") {
+            assert!(card.radiant, "{}", card.def_id);
+        }
+        assert!(s.unit_at(P1, 1).radiant);
+    }
+
+    #[test]
+    fn r7784009_crowdsourced_help_summons_an_off_wardrum_blob() {
+        let s = devil(false, CROWDSOURCED);
+        let blob = must(
+            s.state().players[P1].backrow.iter().flatten().find(|card| card.def_id == WARDRUM_BLOB).cloned(),
+            "the Wardrum Blob",
+        );
+        assert_eq!(blob.memory.get(OFF_STEP), Some(&json!(OFF_STEP_BASE)));
+        let s = devil(true, CROWDSOURCED);
+        let blob = must(
+            s.state().players[P1].backrow.iter().flatten().find(|card| card.def_id == WARDRUM_BLOB).cloned(),
+            "the Wardrum Blob",
+        );
+        assert_eq!(blob.memory.get(OFF_STEP), Some(&json!(OFF_STEP_RADIANT)));
+    }
+
+    fn blob_casts_for(acts: i32) -> Vec<String> {
+        let mut s = scenario(json!({
+            "seed": "devil-blob",
+            "p1": { "backrow": [{ "def": WARDRUM_BLOB, "faceUp": true }], "library": filler(6) },
+            "p2": { "library": filler(6) },
+        }));
+        for player in [P1, P2] {
+            s.state_mut().players[player].auto_end_turn = Some(false);
+        }
+        let blob = s.card_mut(WARDRUM_BLOB);
+        blob.memory.insert(OFF_STEP.to_string(), json!(PERCENT));
+        blob.memory.insert(OFF_ACTS.to_string(), json!(acts));
+        s.end_turn();
+        s.end_turn();
+        s.last_events()
+            .iter()
+            .map(js)
+            .filter(|event| event["type"] == json!("cardPlayed"))
+            .filter_map(|event| event["player"].as_str().map(str::to_string))
+            .collect()
+    }
+
+    #[test]
+    fn r7784009_its_first_act_helps_and_a_sure_harmful_one_helps_the_enemy() {
+        assert_eq!(blob_casts_for(0), vec!["p1".to_string()], "the first act is helpful");
+        assert_eq!(blob_casts_for(1), vec!["p2".to_string()], "100% harmful: cast for the opponent");
+    }
+
+    #[test]
+    fn r7767006_payday_loan_sets_max_mana_then_loses_one_each_end_of_turn() {
+        let mut s = devil(false, 3);
+        assert_eq!(s.state().players[P1].mana.max, 8);
+        s.end_turn();
+        assert_eq!(s.state().players[P1].mana.max, 7);
+        let s = devil(true, 3);
+        assert_eq!(s.state().players[P1].mana.max, 10);
     }
 }
