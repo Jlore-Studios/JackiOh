@@ -223,18 +223,6 @@ mod r7768002_better_in_every_way {
     }
 }
 
-fn offered(s: &Scenario) -> Vec<String> {
-    let pending = s.state().pending.clone().expect("a prompt is open");
-    pending
-        .options
-        .iter()
-        .filter_map(|option| match &option.selection {
-            Selection::Mode { option } => Some(option.clone()),
-            _ => None,
-        })
-        .collect()
-}
-
 /// p1 plays `crafter` and answers its kind and Cost steps; the Items step is open.
 fn crafting(crafter: &str, kind: CraftItemKind, cost: i32) -> Scenario {
     let mut s = board(
@@ -242,14 +230,14 @@ fn crafting(crafter: &str, kind: CraftItemKind, cost: i32) -> Scenario {
         json!({ "library": [TOP, TOP] }),
     );
     s.play(crafter, json!({}));
-    let kinds = offered(&s);
+    let kinds = s.prompt_modes();
     let expected: Vec<String> = CRAFT_ITEM_ROWS
         .iter()
         .map(|row| row.kind.as_str().to_string())
         .collect();
     assert_eq!(kinds, expected, "the five kinds, in the table's order");
     s.answer(json!([kind.as_str()]));
-    let costs = offered(&s);
+    let costs = s.prompt_modes();
     let expected: Vec<String> = CRAFT_ITEM_COSTS.iter().map(i32::to_string).collect();
     assert_eq!(costs, expected, "five Costs");
     s.answer(json!([cost.to_string()]));
@@ -347,7 +335,7 @@ mod r7768004_craft_an_item {
     #[test]
     fn r7768004_the_chain_adds_the_item_picked_and_it_plays_as_one() {
         let mut s = crafting(CRAFTER, CraftItemKind::Crystal, 3);
-        let items = offered(&s);
+        let items = s.prompt_modes();
         assert_eq!(items.len(), CRAFT_ITEM_OFFERS, "five Items");
         let pending = s.state().pending.clone().expect("the Items step");
         assert_eq!(pending.kind, PromptKind::Discover);
@@ -400,7 +388,7 @@ mod r7768004_craft_an_item {
             pending.options.iter().all(|option| option.radiant == Some(true)),
             "Radiant faces shown"
         );
-        let picked = offered(&s)[0].clone();
+        let picked = s.prompt_modes()[0].clone();
         s.answer(json!([picked]));
         let item = s
             .hand(P1)
