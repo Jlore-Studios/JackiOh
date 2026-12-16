@@ -172,6 +172,40 @@ function row(id: string): DeckableRow {
   return { id, token: def.token, tags: def.tags ?? [] };
 }
 
+/** #7843: the turn-cap pair's documented swaps, as the script holds them (`PAIR_SWAPS`). */
+const SWAPS: [string, string][] = [
+  ["core-026", "core-016"],
+  ["core-100", "core-075"],
+];
+
+/** A base deck holding both swapped-out cards plus distinct fillers, and the reserves deck the swaps derive from it. */
+function pairCards(): { base: string[]; derived: string[] } {
+  const swapIds = new Set(SWAPS.flat());
+  const base = [...SWAPS.map(([out]) => out), ...FILLERS.filter((id) => !swapIds.has(id)).slice(0, DECK_SIZE - SWAPS.length)];
+  const derived = base.map((card) => SWAPS.find(([out]) => out === card)?.[1] ?? card);
+  return { base, derived };
+}
+
+/**
+ * #7843: a scratch tree holding `08-do-nothing-<seat>` and `08-reserves-<seat>` with the given cards, both
+ * `base: true` so the quoting rule leaves them alone and only the pairing rule speaks. `only` leaves the
+ * other file out.
+ */
+function writePair(
+  baseCards: string[],
+  derivedCards: string[],
+  only?: "base" | "derived",
+): { dir: string; env: Record<string, string> } {
+  const tree = writeScratchTree("08-do-nothing-a", "zz-7843.cy.ts", `describe("zz-7843 scratch spec", () => {});\n`);
+  const put = (id: string, cards: string[]) =>
+    writeFileSync(join(tree.dir, `${id}.json`), JSON.stringify({ ...validPayload(id, cards), spec: "zz-7843.cy.ts" }));
+  put("08-do-nothing-a", baseCards);
+  put("08-reserves-a", derivedCards);
+  if (only === "base") rmSync(join(tree.dir, "08-reserves-a.json"));
+  if (only === "derived") rmSync(join(tree.dir, "08-do-nothing-a.json"));
+  return tree;
+}
+
 describe("check-fixtures", () => {
   it("#6785 a valid scratch dir exits 0", () => {
     expect(FILLERS.length).toBeGreaterThanOrEqual(DECK_SIZE);
@@ -416,6 +450,79 @@ describe("check-fixtures", () => {
     expect(output).toContain(specName);
     expect(output).toContain("nope");
     expect(output).not.toContain("99-7730-seed-7");
+  });
+
+  it("#7843 the repo's four 08 decks pass the pairing rule", () => {
+    const { status, output } = check(join(ROOT, "e2e/fixtures/decks"));
+    expect(status, output).toBe(0);
+  });
+
+  it("#7843 a reserves deck that is its base with the two swaps passes, in any order", () => {
+    const { base, derived } = pairCards();
+    const tree = writePair(base, [...derived].reverse());
+    const { status, output } = check(tree.dir, tree.env);
+    expect(status, output).toBe(0);
+  });
+
+  it("#7843 a base changed without its reserves fails naming both decks and the card", () => {
+    const { base, derived } = pairCards();
+    const extra = FILLERS.find((id) => !base.includes(id) && !derived.includes(id));
+    if (extra === undefined) throw new Error("no spare filler");
+    const edited = [...base.slice(0, -1), extra];
+    const tree = writePair(edited, derived);
+    const { status, output } = check(tree.dir, tree.env);
+    expect(status, output).toBe(1);
+    expect(output).toContain("decks/08-reserves-a.json differs from decks/08-do-nothing-a.json");
+    expect(output).toContain(extra);
+    expect(output).toContain(base[base.length - 1]);
+  });
+
+  it("#7843 a reserves deck changed without its base fails naming both decks and the card", () => {
+    const { base, derived } = pairCards();
+    const extra = FILLERS.find((id) => !base.includes(id) && !derived.includes(id));
+    if (extra === undefined) throw new Error("no spare filler");
+    const edited = [...derived.slice(0, -1), extra];
+    const tree = writePair(base, edited);
+    const { status, output } = check(tree.dir, tree.env);
+    expect(status, output).toBe(1);
+    expect(output).toContain("decks/08-reserves-a.json differs from decks/08-do-nothing-a.json");
+    expect(output).toContain(extra);
+    expect(output).toContain(derived[derived.length - 1]);
+  });
+
+  it("#7843 a reserves deck that kept a swapped-out card fails naming it", () => {
+    const { base } = pairCards();
+    const tree = writePair(base, base);
+    const { status, output } = check(tree.dir, tree.env);
+    expect(status, output).toBe(1);
+    expect(output).toContain("core-016");
+    expect(output).toContain("core-026");
+  });
+
+  it("#7843 a base lacking a swapped-out card fails naming it", () => {
+    const { base, derived } = pairCards();
+    const spare = FILLERS.find((id) => !base.includes(id) && !derived.includes(id));
+    if (spare === undefined) throw new Error("no spare filler");
+    const tree = writePair(
+      base.map((card) => (card === "core-026" ? spare : card)),
+      derived,
+    );
+    const { status, output } = check(tree.dir, tree.env);
+    expect(status, output).toBe(1);
+    expect(output).toContain("decks/08-do-nothing-a.json lacks core-026");
+  });
+
+  it("#7843 a pair with one file missing fails naming the missing deck", () => {
+    const { base, derived } = pairCards();
+    for (const [only, absent] of [
+      ["base", "08-reserves-a"],
+      ["derived", "08-do-nothing-a"],
+    ] as const) {
+      const tree = writePair(base, derived, only);
+      const { status, output } = check(tree.dir, tree.env);
+      expect(status, output).toBe(1);
+      expect(output).toContain(`decks/${absent}.json is missing`);
+    }
   });
 
   it("#6785 the predicate and the script agree on every planted card row", () => {

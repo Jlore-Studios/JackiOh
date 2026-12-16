@@ -163,3 +163,71 @@ fn changed_cards_json_on_a_merge_commit_lists_specs_and_fixtures_as_arrays() {
         "a merge names its base in `notes`: {object:?}"
     );
 }
+
+/// The output of `git args` in `repo`, trimmed.
+fn git_out(repo: &TempRepo, args: &[&str], stdin: Option<&str>) -> String {
+    use std::io::Write;
+    use std::process::Stdio;
+    let mut child = Command::new("git")
+        .args(args)
+        .current_dir(repo.path())
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .expect("git runs");
+    child
+        .stdin
+        .take()
+        .expect("a stdin")
+        .write_all(stdin.unwrap_or("").as_bytes())
+        .expect("git reads");
+    let output = child.wait_with_output().expect("git ends");
+    assert!(
+        output.status.success(),
+        "git {args:?}: {}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    String::from_utf8(output.stdout).expect("text").trim().to_string()
+}
+
+#[test]
+fn changed_cards_json_on_an_unreadable_base_keeps_fragment_ids() {
+    const ZEROS: &str = "0000000000000000000000000000000000000000";
+    let repo = TempRepo::new();
+    repo.write("README.md", "base");
+    repo.write(
+        "crates/cards/patches/pending/a.json",
+        r#"{ "title": "t", "sources": "s", "notes": "n", "cards": ["core-002"], "plays": [] }"#,
+    );
+    repo.commit("pending patch");
+    // A merge commit whose first parent no clone holds: the base cannot be read.
+    let tree = git_out(&repo, &["rev-parse", "HEAD^{tree}"], None);
+    let head = git_out(&repo, &["rev-parse", "HEAD"], None);
+    let text = format!(
+        "tree {tree}\nparent {ZEROS}\nparent {head}\nauthor t <t@t> 0 +0000\ncommitter t <t@t> 0 +0000\n\nplanted\n"
+    );
+    let planted = git_out(
+        &repo,
+        &["hash-object", "-t", "commit", "-w", "--stdin", "--literally"],
+        Some(&text),
+    );
+    repo.git(&["checkout", "-q", "--detach", &planted]);
+
+    let object = changed_cards_json(repo.path());
+    assert_shape(&object);
+    assert_eq!(strings(&object, "ids"), ["core-002"], "{object:?}");
+    assert!(strings(&object, "specs").is_empty(), "{object:?}");
+    assert!(strings(&object, "fixtures").is_empty(), "{object:?}");
+    assert_eq!(
+        strings(&object, "notes"),
+        ["the pending patches claim 1"],
+        "{object:?}"
+    );
+    let warning = object["warning"].as_str().expect("a warning");
+    assert!(warning.contains(ZEROS), "{warning}");
+    assert!(
+        warning.ends_with("; only the pending patches' cards are played"),
+        "{warning}"
+    );
+}
