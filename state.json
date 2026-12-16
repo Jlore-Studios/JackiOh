@@ -57233,6 +57233,13 @@
     "7791": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-16T13:47:02Z",
+        "difficulty": "medium",
+        "provider": "muse-3",
+        "tier": "medium",
+        "why": "docs-only refresh of two numbers in one doc file; none of the hard lines holds (no engine rules, AI, cross-crate design, migration, or ~40 files)"
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
