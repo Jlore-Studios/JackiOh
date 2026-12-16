@@ -61519,7 +61519,8 @@
     "7891": {
       "owner": "muse-2",
       "owner_since": "2026-12-16T22:22:00Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "0aed8839a3551c80",
@@ -88005,13 +88006,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-09T00:03:06Z",
-        "number": 6139,
-        "title": "Patch: the AI prices team auras, so it plays Big D-fender and Ace Hunter Jay",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-10-25T14:17:43Z",
         "number": 1901,
         "title": "Patch: the in-memory store refuses the deletes postgres refuses",
@@ -89401,6 +89395,13 @@
         "at": "2026-12-16T22:22:10Z",
         "number": 7890,
         "title": "Patch: the Assault day picker retries a failed saved-decks read, as the practice picker does",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-16T22:22:21Z",
+        "number": 7891,
+        "title": "Patch: fetchAudioBytes keeps one timeout for an audio download instead of two",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
