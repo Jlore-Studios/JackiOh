@@ -20,6 +20,10 @@ import { IDLE, highlightFor, type Interaction } from "./actions.ts";
 import { CatalogContext, lookupFromDefs } from "./catalog.ts";
 import Prompt, { PROMPT_CELL_MARK } from "./Prompt.tsx";
 import { closeSequence } from "./sequenceClock.ts";
+import { formatClock } from "./Clock.tsx";
+import { formatSeconds, resetLocaleForTests, setLocale } from "../i18n/i18n.ts";
+import type { SeriesView } from "../net/api.ts";
+import SeriesPicker, { seriesPickerTestid } from "../routes/SeriesPicker.tsx";
 import { baseView, card, emptySide, faceDownBackrow, pendingFor, unit } from "../test/fixtures.ts";
 
 afterEach(() => {
@@ -27,6 +31,7 @@ afterEach(() => {
     closeInspect();
   });
   cleanup();
+  resetLocaleForTests();
 });
 
 const lookup = lookupFromDefs(CATALOG);
@@ -225,6 +230,56 @@ describe("a question sequence (Meditative+ #20 KY's Competition)", () => {
     renderPrompt(sequenceView(0), { sequenceClock: false });
     expect(screen.getByTestId("prompt-streak")).toBeInTheDocument();
     expect(screen.queryByTestId("prompt-sequence-clock")).toBeNull();
+  });
+
+  it("R1563006 the sequence countdown, the match clock, the pick clock and the turn-mechanism clock print the same seconds, in English and Chinese", async () => {
+    const SECONDS = KY_COMPETITION_SECONDS;
+    const pickView = {
+      id: "series-1",
+      status: "picking",
+      gameNo: 1,
+      winsNeeded: 2,
+      maxGames: 3,
+      pickDeadline: 60_000,
+      now: 0,
+      currentMatchId: null,
+      ranked: true,
+      you: { seat: "p1", wins: 0, trioName: "Main trio", decks: [{ slot: 0, name: "Aggro", cards: ["core-001"], won: false, games: 0 }], pick: null, autoPick: false },
+      opponent: { wins: 0, decks: [{ slot: 0, won: false }], picked: false },
+      games: [],
+      result: null,
+    } as SeriesView;
+    try {
+      for (const locale of ["en", "zh-CN"] as const) {
+        await act(async () => {
+          await setLocale(locale);
+        });
+        closeSequence();
+        const shown = formatSeconds(SECONDS);
+        renderPrompt(sequenceView(0));
+        const countdown = screen.getByTestId("prompt-sequence-clock");
+        expect(countdown).toHaveAttribute("data-seconds", String(SECONDS));
+        // The words stay; the number and its unit are the shared formatter's, with no separate " s" or "秒" after it.
+        expect(countdown.textContent).toBe(locale === "en" ? `Time left: ${shown}` : `剩余时间：${shown}`);
+        cleanup();
+        expect(formatClock(SECONDS * 1000)).toBe(shown);
+        render(<SeriesPicker view={pickView} secondsLeft={SECONDS} busy={false} onLockIn={vi.fn()} onSelect={vi.fn()} />);
+        const pick = screen.getByTestId(seriesPickerTestid.clock);
+        expect(pick).toHaveAttribute("data-seconds", String(SECONDS));
+        expect(pick.textContent).toBe(shown);
+        cleanup();
+        const boardView = baseView({ clockMs: SECONDS * 1000 });
+        render(
+          <CatalogContext.Provider value={lookup}>
+            <Board view={boardView} highlight={highlightFor(boardView, [], IDLE)} onClick={() => undefined} />
+          </CatalogContext.Provider>,
+        );
+        expect(document.querySelector(".turn-mechanism-clock")?.textContent).toBe(shown);
+        cleanup();
+      }
+    } finally {
+      closeSequence();
+    }
   });
 
   it("R1563006 the prompt forgets a sequence once no question of it is open, so a later same-id first question reads the full window", () => {
