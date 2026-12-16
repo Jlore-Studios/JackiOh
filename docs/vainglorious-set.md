@@ -515,11 +515,8 @@ of backrow cards.
    zones; #25's Radiant aura; #13's Radiant stats; #9's Radiant cap; #50's four Drakes; #71 Mr. Wide's Radiant
    15/33 (three times its base, kept as printed). From part 2's review (#7759): #69 Yates's letters read in a
    card's name and text together, as Profe Yates reads them (R7759000); #80.3 to #80.5 named "mk1" to "mk3",
-   not the list's "v1" to "v3" (R7759002); #24 Breaking Point's Radiant "when your units attack" gains after
-   the combat, not before it, until the engine answers an attack declaration on the attacker's side
-   (R5865602); #44 Catherine's Captain of the Guard counts her own text's Freezes and Vanillas, not every one
-   of her controller's (R5865451); #74 and #75's Lifesteal rider a 1-damage hit of its own (R5865700); #80.3
-   and #80.4's "a unit" one of the caster's (R5865963).
+   not the list's "v1" to "v3" (R7759002); #74 and #75's Lifesteal rider a 1-damage hit of its own
+   (R5865700); #80.3 and #80.4's "a unit" one of the caster's (R5865963).
 6. "Jacobi trash plebian (cannot use teleport beans)" is a note, not a card.
 
 ## VG5. The parts and the card slices

@@ -1149,6 +1149,8 @@ fn combine_static_flags(records: &[Script]) -> Option<StaticFlags> {
                 attacks_per_turn: numbers(|f| f.attacks_per_turn),
                 attacks_only_across: flags(|f| f.attacks_only_across),
                 freezes_damaged: flags(|f| f.freezes_damaged),
+                // R7759003.
+                counts_subdued: flags(|f| f.counts_subdued),
                 damage_pool: sum_defined(defined.iter().map(|f| f.damage_pool)),
                 counters_ranged: numbers(|f| f.counters_ranged),
                 counters_ranged_all: flags(|f| f.counters_ranged_all),
@@ -1280,6 +1282,7 @@ fn combine_objects(records: &[Script]) -> Script {
         evolve: hooks(|s| s.evolve.clone(), "evolve"),
         ally_attacked: hooks(|s| s.ally_attacked.clone(), "allyAttacked"),
         ally_attack: hooks(|s| s.ally_attack.clone(), "allyAttack"),
+        ally_attacks: hooks(|s| s.ally_attacks.clone(), "allyAttacks"),
         plague_multiplier: None,
         echo_x: None,
         // R3048002: when any ingredient's does.

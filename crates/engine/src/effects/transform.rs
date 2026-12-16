@@ -344,6 +344,7 @@ pub fn vanilla(args: TransformTarget) -> Effect {
             live.vanilla = true;
             to_printed_stats(live);
         }
+        crate::freeze::note_subdued(&mut *ctx.sink.state, ctx.controller, &card);
         if alive_before && let Some(live) = find_instance(ctx.state, &card.id).cloned() {
             let view = unit_view(ctx.state, &live);
             if view.health <= 0

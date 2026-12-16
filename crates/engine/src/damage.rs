@@ -895,6 +895,7 @@ fn land(
             .is_some_and(|card| crate::zones::acts_on_field(sink.state, card))
     {
         crate::freeze::freeze_unit(sink, &live.id);
+        crate::freeze::note_subdued(sink.state, source_card.controller, live);
     }
 
     // R5865218: a freezing crit.
@@ -905,6 +906,7 @@ fn land(
             .is_some_and(|card| crate::zones::acts_on_field(sink.state, card))
     {
         crate::freeze::freeze_unit(sink, &live.id);
+        crate::freeze::note_subdued(sink.state, source_card.controller, live);
     }
 
     // R3540002: "Damage also Burns N" (or Toxic) adds N to a survivor after Poisonous and exile; R4783001:
