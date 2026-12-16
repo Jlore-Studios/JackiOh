@@ -16,6 +16,7 @@ use serde_json::{Value, json};
 use crate::support::common::{api, api_expect, bot_app, bot_call, code_is, mint_bot, now_ms};
 use crate::support::deps::{add_user, empty_test_app};
 use crate::support::store::{account, fake, uuid};
+use crate::support::test_app::API_RATE_WINDOW_MS;
 
 const ME: &str = "/api/bot/v1/me";
 
@@ -193,9 +194,11 @@ async fn r7858004_a_ban_revokes_every_token() {
 
 #[tokio::test(start_paused = true)]
 async fn r7858005_a_token_is_limited_per_token_and_counted_with_its_account() {
+    let half = Duration::from_millis(API_RATE_WINDOW_MS as u64 / 2);
     let (app, owner) = bot_app().await;
     let token = mint_bot(&app, &owner, &["account:read"]).await;
     let second = mint_bot(&app, &owner, &["account:read"]).await;
+    let third = mint_bot(&app, &owner, &["account:read"]).await;
     for _ in 0..BOT_REQUESTS_PER_MINUTE {
         let (status, _, body) = bot_call(&app, "GET", ME, &token, Value::Null, None).await;
         assert_eq!(status, 200, "{body}");
@@ -203,15 +206,35 @@ async fn r7858005_a_token_is_limited_per_token_and_counted_with_its_account() {
     let (status, _, body) = bot_call(&app, "GET", ME, &token, Value::Null, None).await;
     assert_eq!(status, 429, "{body}");
     assert!(body["error"]["details"]["retryAfterMs"].as_i64().is_some_and(|wait| wait > 0), "{body}");
-
-    // The account's budget, the mints and the token's requests already in it, spent by the person.
-    let spent = BOT_REQUESTS_PER_MINUTE + 2;
-    for _ in spent..API_REQUESTS_PER_MINUTE {
-        api_expect(200, &app, "GET", "/api/account/bots", &owner.token, Value::Null).await;
-    }
+    // Per token: the first token's spent allowance is not the second's.
     let (status, _, body) = bot_call(&app, "GET", ME, &second, Value::Null, None).await;
-    assert_eq!(status, 429, "the second token's own allowance is untouched: {body}");
-    assert!(body["error"]["details"]["retryAfterMs"].as_i64().is_some_and(|wait| wait > 0), "{body}");
+    assert_eq!(status, 200, "the second token has its own allowance: {body}");
+
+    // Half a window on, the person spends what is left of the account's budget.
+    tokio::time::advance(half).await;
+    let mut filled = None;
+    for _ in 0..=API_REQUESTS_PER_MINUTE {
+        let (status, body) = api(&app, "GET", "/api/account/bots", &owner.token, Value::Null).await;
+        if status == 429 {
+            filled = Some(body);
+            break;
+        }
+        assert_eq!(status, 200, "{body}");
+    }
+    let filled = filled.expect("the account's budget runs out");
+    assert!(filled["error"]["details"]["retryAfterMs"].as_i64().is_some(), "{filled}");
+    // Counted with its account: a token with room is refused, and the refusal spends its own allowance
+    // not at all.
+    for _ in 0..BOT_REQUESTS_PER_MINUTE {
+        let (status, _, body) = bot_call(&app, "GET", ME, &third, Value::Null, None).await;
+        assert_eq!(status, 429, "the account's budget is spent: {body}");
+        assert!(body["error"]["details"]["retryAfterMs"].as_i64().is_some_and(|wait| wait > 0), "{body}");
+    }
+    // The first half's requests leave the account's window; the person's stay in it, and so would the
+    // third token's refusals had they been counted against it.
+    tokio::time::advance(half + Duration::from_millis(1)).await;
+    let (status, _, body) = bot_call(&app, "GET", ME, &third, Value::Null, None).await;
+    assert_eq!(status, 200, "the refusals spent none of the third token's allowance: {body}");
 }
 
 #[tokio::test]
