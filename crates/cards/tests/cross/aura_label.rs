@@ -103,6 +103,8 @@ const NOT_AURA_FLAGS: &[(&str, &str)] = &[
     ("damageAlsoBurns", OWN),
     ("toxicOnDamage", OWN),
     ("freezesDamaged", OWN),
+    // R7759003: VG #44 Catherine's own count of her controller's Freezes and Vanillas.
+    ("countsSubdued", OWN),
     ("sweepLane", OWN),
     ("sweepAdjacent", OWN),
     ("attacksOnlyAcross", OWN),
