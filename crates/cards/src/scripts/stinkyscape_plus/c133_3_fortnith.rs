@@ -2,7 +2,8 @@
 //! R4292000). The fusion of Fortress and Zenith (S+ #112, #117), with art and a name of its own (R3565003):
 //! their keywords and Armor are catalog data, and their shared Cry is `crate::automa`'s Overload 1, which a
 //! card added with no Overload does not pay (R5382004); the Burns are the rider (R3540002), `burns` per face
-//! (R386). `script_before_5382` replays Tribute 1 (R101) and no Overload (R767000).
+//! (R386), Fortress's and Zenith's summed (R7368000). `script_before_5382` replays Tribute 1 (R101) and no
+//! Overload, `script_before_7368` Burns 3 (6) (R767000).
 
 use jackioh_engine::prelude::*;
 
@@ -13,19 +14,30 @@ pub const ID: &str = "stinkyscapeplus-133-3";
 /// "Tribute 1" (R101; R3565003: the one the two fused cards shared), through v0.7.0.
 const TRIBUTE_BEFORE_5382: i32 = 1;
 
-const BASE_BURNS: i32 = 3;
-const RADIANT_BURNS: i32 = 6;
+/// R7368000: the sum of Fortress's Burns 2 (4) and Zenith's 2 (4).
+const FORTRESS_BURNS: [i32; 2] = [2, 4];
+const ZENITH_BURNS: [i32; 2] = [2, 4];
+/// Through issue #7368, kept as they were before Fortress burned too (R5382004).
+const BURNS_BEFORE_7368: [i32; 2] = [3, 6];
 
 pub fn script() -> CardScripts {
     CardScripts {
-        base: automa(None, Some(BASE_BURNS), true),
-        radiant: automa(None, Some(RADIANT_BURNS), true),
+        base: automa(None, Some(FORTRESS_BURNS[0] + ZENITH_BURNS[0]), true),
+        radiant: automa(None, Some(FORTRESS_BURNS[1] + ZENITH_BURNS[1]), true),
     }
 }
 
 /// R767000: the scripts through v0.7.0 (Tribute 1, no Overload).
 pub fn script_before_5382() -> CardScripts {
-    before_5382(Some(TRIBUTE_BEFORE_5382), Some([BASE_BURNS, RADIANT_BURNS]))
+    before_5382(Some(TRIBUTE_BEFORE_5382), Some(BURNS_BEFORE_7368))
+}
+
+/// R767000: from v0.7.1 until issue #7368, Burns 3 (6).
+pub fn script_before_7368() -> CardScripts {
+    CardScripts {
+        base: automa(None, Some(BURNS_BEFORE_7368[0]), true),
+        radiant: automa(None, Some(BURNS_BEFORE_7368[1]), true),
+    }
 }
 
 #[cfg(test)]
@@ -53,7 +65,21 @@ mod tests {
     }
 
     fn burns(radiant: bool) -> i32 {
-        if radiant { RADIANT_BURNS } else { BASE_BURNS }
+        let at = usize::from(radiant);
+        FORTRESS_BURNS[at] + ZENITH_BURNS[at]
+    }
+
+    /// The declared Burns follow Fortress's and Zenith's as the catalog prints them now.
+    #[test]
+    fn r7368000_its_burns_are_its_two_cards_burns_summed() {
+        crate::register_all();
+        let declared = |id: &str| -> [i32; 2] {
+            let params = crate::card_def(id).params.unwrap_or_default();
+            params.iter().find(|p| p.key == "burns").map_or([0, 0], |p| [p.base, p.radiant])
+        };
+        let [first, second, fused] = ["stinkyscapeplus-112", "stinkyscapeplus-117", ID].map(declared);
+        assert_eq!(fused, [first[0] + second[0], first[1] + second[1]]);
+        assert_eq!(fused, [burns(false), burns(true)]);
     }
 
     #[test]

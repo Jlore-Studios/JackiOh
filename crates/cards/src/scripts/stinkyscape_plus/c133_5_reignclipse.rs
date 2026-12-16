@@ -2,8 +2,8 @@
 //! R767000, R4292000, R63, R102, R783010). The fusion of Reign and Eclipse (S+ #114, #119), with art and a
 //! name of its own (R3565003). Tribute 2 is the one the two share (R101), through `crate::automa`; keywords
 //! are their union, with one Armor, Reign's, as Eclipse prints none (R4293000); the Burns are one rider
-//! (R3540002), `burns` per face (R386), Reign's 4 (8) and Eclipse's 5 (10) summed as v0.6.6h did (R4293000).
-//! `script_before_5382` replays Tribute 3 (R767000).
+//! (R3540002), `burns` per face (R386), Reign's 4 (8) and Eclipse's 7 (14) summed (R4293000, R7368000).
+//! `script_before_5382` replays Tribute 3 and `script_before_7368` Burns 9 (18) (R767000).
 
 use jackioh_engine::prelude::*;
 
@@ -15,9 +15,11 @@ pub const ID: &str = "stinkyscapeplus-133-5";
 const TRIBUTE: i32 = 2;
 const TRIBUTE_BEFORE_5382: i32 = 3;
 
-/// R3565003: the Burn of each fused card's line, Reign's 4 (8) and Eclipse's 5 (10), which one rider sums as a Fuse does (R102).
+/// R3565003, R7368000: each fused card's Burns, Reign's 4 (8) and Eclipse's 7 (14), which one rider sums as a Fuse does (R102).
 const REIGN_BURNS: [i32; 2] = [4, 8];
-const ECLIPSE_BURNS: [i32; 2] = [5, 10];
+const ECLIPSE_BURNS: [i32; 2] = [7, 14];
+/// Through issue #7368, Eclipse's 5 (10) of before issue #4154 still in the sum.
+const BURNS_BEFORE_7368: [i32; 2] = [9, 18];
 
 pub fn script() -> CardScripts {
     CardScripts {
@@ -28,10 +30,15 @@ pub fn script() -> CardScripts {
 
 /// R767000: the scripts through v0.7.0 (Tribute 3).
 pub fn script_before_5382() -> CardScripts {
-    before_5382(
-        Some(TRIBUTE_BEFORE_5382),
-        Some([REIGN_BURNS[0] + ECLIPSE_BURNS[0], REIGN_BURNS[1] + ECLIPSE_BURNS[1]]),
-    )
+    before_5382(Some(TRIBUTE_BEFORE_5382), Some(BURNS_BEFORE_7368))
+}
+
+/// R767000: from v0.7.1 until issue #7368, Burns 9 (18).
+pub fn script_before_7368() -> CardScripts {
+    CardScripts {
+        base: automa(Some(TRIBUTE), Some(BURNS_BEFORE_7368[0]), false),
+        radiant: automa(Some(TRIBUTE), Some(BURNS_BEFORE_7368[1]), false),
+    }
 }
 
 #[cfg(test)]
@@ -73,6 +80,19 @@ mod tests {
     fn burns(radiant: bool) -> i32 {
         let at = usize::from(radiant);
         REIGN_BURNS[at] + ECLIPSE_BURNS[at]
+    }
+
+    /// The declared Burns follow Reign's and Eclipse's as the catalog prints them now.
+    #[test]
+    fn r7368000_its_burns_are_its_two_cards_burns_summed() {
+        crate::register_all();
+        let declared = |id: &str| -> [i32; 2] {
+            let params = crate::card_def(id).params.unwrap_or_default();
+            params.iter().find(|p| p.key == "burns").map_or([0, 0], |p| [p.base, p.radiant])
+        };
+        let [first, second, fused] = ["stinkyscapeplus-114", "stinkyscapeplus-119", ID].map(declared);
+        assert_eq!(fused, [first[0] + second[0], first[1] + second[1]]);
+        assert_eq!(fused, [burns(false), burns(true)]);
     }
 
     #[test]
@@ -187,7 +207,7 @@ mod tests {
         let params = def.params.clone().unwrap_or_default();
         assert_eq!(params.len(), 1, "one declared number");
         assert_eq!(params[0].key, "burns");
-        assert_eq!([params[0].base, params[0].radiant], [9, 18]);
+        assert_eq!([params[0].base, params[0].radiant], [11, 22]);
     }
 
     #[test]
