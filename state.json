@@ -49463,18 +49463,24 @@
       "file_wait": {
         "behind": [
           7583,
+          7584,
           7600,
           7605
         ],
         "building": [
           7583,
+          7584,
           7600,
           7605
         ],
         "ends": "2026-12-16T01:53:26Z",
         "paths": [
           "crates/engine/src/testkit/invariants.rs",
+          "crates/engine/src/zones.rs",
           "crates/engine/src/play_steps.rs",
+          "crates/engine/src/effects/transform.rs",
+          "crates/engine/src/replacements.rs",
+          "crates/engine/src/subsystems/scorer.rs",
           "crates/engine/src/view_for.rs",
           "spec/10-engine-guide/10.8-viewfor.md",
           "spec/08-catalog/8.12-stinkyscape-plus.md",
