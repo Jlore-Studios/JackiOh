@@ -50655,10 +50655,11 @@
     "what": "revise #7628 on claude-8"
   },
   "last_sweep": {
-    "at": "2026-12-16T01:23:18Z",
+    "at": "2026-12-16T01:33:18Z",
     "notes": [
-      "#7622 is held for `claude-7` until 19:30 (5-hour usage is 53%, too close to its 50% cap outside its hours to start a long run (it starts under 45%))",
-      "runner gate: started 0 of 1 waiting run(s); 1 wait for room (52 of 57 runner(s) held or promised); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.), nor by force (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/force-cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
+      "#7628: `rust (classify)` red in CI run 49689884202; stopped the rest of it; queued a CI fix",
+      "#7627: green and waiting for a person to merge it, so `muse-1` gives up its claim on it",
+      "#7629: typed it Bug"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -51364,7 +51365,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-16T01:23:18Z",
+  "loop_tick": "2026-12-16T01:33:18Z",
   "machine_disk": {
     "issue": null,
     "reading": {
