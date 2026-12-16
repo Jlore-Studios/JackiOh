@@ -1862,6 +1862,34 @@
         "en": "Tradable, Starship Piece.\nWhen the Starship this is fused into launches, summon {matrices|copy|copies} of that Starship, each already launched and holding a copy of every piece it holds, into your open Starship zones. A copy does not launch, so its own When launched effects don't happen."
       }
     },
+    "vainglorious-203": {
+      "base": {
+        "en": "Deal {damage} damage to any Unit or hero, yours or the enemy's. If that destroys a Unit, summon a fresh copy of it on your side."
+      }
+    },
+    "vainglorious-204": {
+      "base": {
+        "en": "Deal {damage} damage to any Unit or hero, yours or the enemy's."
+      }
+    },
+    "vainglorious-205": {
+      "base": {
+        "en": "Deal {damage} damage to any Unit or hero, yours or the enemy's."
+      }
+    },
+    "vainglorious-206": {
+      "base": {
+        "en": "Deal a random {low} to {high} damage to any Unit or hero, yours or the enemy's."
+      },
+      "radiant": {
+        "en": "Lucky 1: the damage is rolled twice, keeping the higher.\nDeal a random {low} to {high} damage to any Unit or hero, yours or the enemy's."
+      }
+    },
+    "vainglorious-207": {
+      "base": {
+        "en": "Overload ({overload}): on your next turn you have {overload} less mana.\nDeal {damage} damage to any Unit or hero, yours or the enemy's."
+      }
+    },
     "infiniteassault-004": {
       "base": {
         "en": "At the end of each of your turns, if you played a Created card that turn (this one counts, if it was Created), summon a Drone."
