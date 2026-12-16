@@ -61563,7 +61563,16 @@
       "failures": 0,
       "feedback_since": "2026-12-16T20:36:32Z",
       "issue": 7858,
-      "kind": "revise"
+      "kind": "revise",
+      "votes": {
+        "approvals": [],
+        "builder": "claude",
+        "built_by": "claude-6",
+        "rejections": [],
+        "reviews": [],
+        "sha": "3fbb9ca5c0497e324deaf16c77de7fc878113e58",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "0aed8839a3551c80",
