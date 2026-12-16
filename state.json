@@ -57179,10 +57179,13 @@
         ],
         "building": [],
         "ends": "2026-12-16T15:23:46Z",
+        "lifted": true,
+        "lifted_at": "2026-12-16T14:58:55Z",
         "paths": [
           "crates/cards/src/scripts/meditative/c087_tatches_the_totem.rs"
         ],
-        "since": "2026-12-16T13:23:46Z"
+        "since": "2026-12-16T13:23:46Z",
+        "why": "#7633, which it waited behind, no longer shares a file with it, so it may be built"
       },
       "forced": false,
       "handoff": {
