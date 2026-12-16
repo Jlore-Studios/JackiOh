@@ -53175,15 +53175,8 @@
       "taken_asks": []
     },
     "7680": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "49727217562",
-        "model": "muse-spark-1.3-contributor",
-        "provider": "muse-3",
-        "since": "2026-12-16T05:38:09Z",
-        "until": "2026-12-16T06:08:09Z"
-      },
       "difficulty_by": {
         "at": "2026-12-16T05:38:00Z",
         "difficulty": "medium",
@@ -53202,10 +53195,9 @@
         "reason": "planned on muse-spark-1.3-contributor",
         "trail": "- <!-- bot: {\"difficulty\": \"medium\", \"why\": \"No hard-rule line holds: the change stays in the web client (one helper plus call sites), touching no engine rules, no AI, no cross-crate design, no migration, and far fewer than 40 files.\"} -->\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-7680 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-7680/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "muse-3",
       "owner_since": "2026-12-16T05:28:21Z",
       "owner_why": "it suggested it (`suggestions.survey_on`)",
@@ -53218,9 +53210,9 @@
       "provider": "muse-3",
       "queued_at": "2026-12-16T05:28:41Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "49727217562",
+      "run_id": "pending:d8f3a60c-1797399753",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-16T05:32:00Z",
+      "started_at": "2026-12-16T05:43:08Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -53488,9 +53480,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-16T05:42:19Z",
+    "at": "2026-12-16T05:43:08Z",
     "url": "",
-    "what": "build #7678 on muse-4"
+    "what": "build #7680 on muse-3"
   },
   "last_sweep": {
     "at": "2026-12-16T05:25:38Z",
