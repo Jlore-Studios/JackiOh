@@ -613,7 +613,7 @@ export const SOCKET_REFUSED_ERROR = "the server refused this match socket";
  * no connection. Its `errorCode` stays "offline". Shared with `duos/socket.ts` so the sentence,
  * its code and its translation stay in step.
  */
-export const NOT_CONNECTED_ERROR = "not connected to the match";
+export const NOT_CONNECTED_ERROR = "You are not connected to the match, so your move was not sent.";
 
 /** Unique within a tab and across reconnects; well under `MAX_NONCE_LENGTH` (128). */
 export function nextNonce(): string {

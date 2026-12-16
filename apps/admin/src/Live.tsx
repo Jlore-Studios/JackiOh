@@ -1,6 +1,6 @@
 // #6023 Live: what is in play now (R6023000). `live` wakes the server, so `awake` is asked first, and the
 // poll stops once nobody but the dev is on, so the tab never holds an empty server awake. R6024000: a 1v1
-// row's Open, or a finished match's id, opens that game (`Game.tsx`) in place of the list.
+// row's Open, or a finished 1v1 match's id, opens that game (`Game.tsx`) in place of the list.
 
 import { Fragment, useCallback, useEffect, useId, useState, type ReactElement } from "react";
 
@@ -74,6 +74,9 @@ type Open = (opened: Opened) => void;
 /** R6024000: only a 1v1 game opens; co-op has four seats. */
 const opens = (entry: LiveMatch): boolean => entry.mode !== "duos";
 
+/** R6024000: a Duos row's Open cell names the 1v1-only scope instead of opening. */
+export const DUOS_SCOPE_TEXT = "1v1 only";
+
 export function Live({ api }: { api: AdminApi }): ReactElement {
   const ids = useId();
   const [round, setRound] = useState(0);
@@ -105,7 +108,7 @@ export function Live({ api }: { api: AdminApi }): ReactElement {
               open({ kind: "replay", matchId, names: [] });
             }}
           >
-            <label htmlFor={`${ids}-replay`}>A finished match's id</label>
+            <label htmlFor={`${ids}-replay`}>A finished 1v1 match's id</label>
             <input
               id={`${ids}-replay`}
               data-testid={testids.replayId}
@@ -286,7 +289,9 @@ function LiveView({ report, open }: { report: LiveReport; open: Open }): ReactEl
                     >
                       Open
                     </button>
-                  ) : null}
+                  ) : (
+                    <span>{DUOS_SCOPE_TEXT}</span>
+                  )}
                 </td>
               </tr>
             ))}
