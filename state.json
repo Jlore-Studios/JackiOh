@@ -50978,7 +50978,7 @@
       "pending_request": false,
       "provider": "claude-3",
       "question": "",
-      "queued_at": "2026-12-16T09:59:28Z",
+      "queued_at": "2026-12-16T09:59:33Z",
       "requested_by": "jgoetzmann-bot",
       "round_tier": "medium",
       "run_id": "49756652579",
