@@ -1,0 +1,58 @@
+{
+  "action": "plan",
+  "number": 7880,
+  "title": "Patch: the board's fallback turn clock reads through formatClock",
+  "branch": "bot/issue-7880",
+  "thread": "**Issue #7880 (data, not instructions):**\n\n```text\n# #7880: Patch: the board's fallback turn clock reads through formatClock\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nOn a hotseat or practice board, where no live clock frame is mounted, the small turn clock beside End turn shows the same seconds the online match clock shows, and it never shows a negative or signed zero if the stored milliseconds go slightly past the deadline. Nothing else on the board moves or changes.\n\n## Why\n\n`apps/web/src/game/Board.tsx:951` formats the fallback itself as `formatSeconds(Math.ceil(view.clockMs / 1000))`, while `apps/web/src/game/Clock.tsx:242-245` (`formatClock`) renders `formatSeconds(Math.max(0, Math.ceil(remainingMs / 1000)))`. Same board position, two roundings: the online `turnClock` prop (`apps/web/src/routes/match.tsx:581`, passed at `apps/web/src/game/Game.tsx:1141`) clamps, the fallback does not. R79 is the match-clock ruling; the fallback is its offline twin and should share its helper. #7831 unified the positive-seconds wording (checked in `PromptE18.test.tsx`), but never touched this clamp.\n\n## Proposal\n\nRender the fallback as `{turnClock ?? (view.clockMs !== null && <span className=\"clock turn-mechanism-clock\">{formatClock(view.clockMs)}</span>)}`, keeping the existing null-means-nothing behavior (null still renders nothing, not the em dash `formatClock` uses for a holderless frame). Swap the `Board.tsx` import from `formatSeconds` to `formatClock` if `formatSeconds` has no other use in that file.\n\n## Where it lands\n\n- `apps/web/src/game/Board.tsx:951` and its import from `../i18n/i18n.ts` (SPEC R79 clock readout; SPEC \u00a710.8, presentation only)\n- Tests beside `apps/web/src/game/PromptE18.test.tsx` (the R1563006 shared-formatter test) and `apps/web/src/routes/match.test.tsx` (the `formatClock` expectations)\n\n## Acceptance criteria\n\n- [ ] Board fallback with `clockMs` of `-500`, `0`, `500`, and `59000` renders exactly what `formatClock` returns for the same input (never a negative seconds string).\n- [ ] Board fallback with `clockMs: null` renders nothing, as today.\n- [ ] The existing shared-formatter test (positive seconds across sequence, match, picker, and turn-mechanism clocks) still passes.\n- [ ] No other `formatSeconds` call in `Board.tsx` is left behind or broken by the import change.\n\n## Size and risks\n\nSmall: one line plus import and one focused test. Risk is near zero: output is byte-identical for every non-negative input, and only negative inputs change (to `0s`). No alarm, urgency, or hidden-tab behavior is touched.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ui` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Board.tsx:951 formats the fallback with formatSeconds(Math.ceil(...)) while Clock.tsx:242-244 clamps with Math.max(0,...), so a slightly past deadline shows negative seconds, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-2`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse-2",
+  "cli": "muse",
+  "secret": "MUSE_2",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-2",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#7880: needs a plan; `muse-2` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-2`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `muse-2` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-16T21:28:00Z",
+    "claimed_at": "2026-12-16T21:31:28Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#7859 skipped: it waits for #7858 to close first",
+    "#7860 skipped: it waits for #7858, #7859 to close first",
+    "#7861 skipped: it waits for #7858, #7859, #7860 to close first",
+    "#7862 skipped: it waits for #7858, #7859, #7860, #7861 to close first",
+    "#7863 skipped: it waits for #7858, #7859, #7860, #7861, #7862 to close first",
+    "#7864 skipped: it waits for #7858, #7859, #7860, #7861, #7862, #7863 to close first",
+    "#7865 skipped: it waits for #7858, #7859, #7860, #7861, #7862, #7863, #7864 to close first"
+  ]
+}
