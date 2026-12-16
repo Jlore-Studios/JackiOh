@@ -60901,7 +60901,16 @@
       "failures": 0,
       "feedback_since": "2026-12-16T20:21:23Z",
       "issue": 7841,
-      "kind": "revise"
+      "kind": "revise",
+      "votes": {
+        "approvals": [],
+        "builder": "muse",
+        "built_by": "muse-3",
+        "rejections": [],
+        "reviews": [],
+        "sha": "c26db58c90b3826bffb817706936754df4ab1ef5",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "0aed8839a3551c80",
