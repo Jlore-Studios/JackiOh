@@ -568,7 +568,7 @@ mod r7769005_a_gain_of_a_resource_other_than_mana_is_reported {
         };
         assert_eq!(
             events_text(&[credits.clone(), gained.clone()]),
-            events_text(&[credits.clone()])
+            events_text(std::slice::from_ref(&credits))
         );
         let s = board("r7769005-golden", json!([]), json!([]), json!([]), json!([]));
         let mut state = s.state().clone();
