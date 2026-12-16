@@ -61173,15 +61173,8 @@
       "taken_asks": []
     },
     "7884": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "49913775470",
-        "model": "sonnet",
-        "provider": "claude-3",
-        "since": "2026-12-16T21:57:22Z",
-        "until": "2026-12-16T22:27:22Z"
-      },
       "difficulty_by": {
         "at": "2026-12-16T21:57:08Z",
         "difficulty": "medium",
@@ -61200,10 +61193,9 @@
         "reason": "planned on sonnet",
         "trail": "- Grep: {\"pattern\": \"email_key|last_email_at\", \"path\": \"/home/runner/work/_temp/work/item-7884/crates/server/src/daily/notify.rs\", \"output_mode\": \"content\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7884/crates/server/src/daily/notify.rs\", \"offset\": 100, \"limit\": 290}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7884/crates/server/src/daily/notify.rs\", \"offset\": 790, \"limit\": 90}\n- Grep: {\"pattern\": \"idempotency\", \"path\": \"/home/runner/work/_temp/work/item-7884\", \"-i\": true, \"glob\": \"*.{rs,md}\", \"output_mode\": \"content\", \"head_limit\": 30}\n- Grep: {\"pattern\": \"email_key|Idempotency|idempotency\", \"path\": \"/home/runner/work/_temp/work/item-7884\", \"glob\": \"{spec/**/*.md,docs/**/*.md,crates/server/README.md,crates/server/tests/**/*.rs}\", \"output_m\u2026\n- Bash: {\"command\": \"git show --stat aaac9d392 | head -30; grep -n \\\"daily.*[Ii]dempot\\\\|Idempotency-Key\\\" crates/server/README.md | cut -c1-300 | sed -n 1,20p; sed -n 125,155p crates/server/tests/support/de\u2026\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7884/crates/server/src/daily/notify.rs\", \"offset\": 60, \"limit\": 42}\n- Bash: {\"command\": \"grep -rn \\\"mailer\\\\|resend\\\" crates/server/tests/api/daily*.rs crates/server/tests/api/daily/ 2>/dev/null | head -15; sed -n 878,888p crates/server/README.md | cut -c1-400\"}\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-7884/.bot-plan.md\", \"content\": \"## Decisions\\n\\n- **Key on the account's previous mark.** `email_key` (`crates/server/src/daily/notify.rs:285`) takes \u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"One function and its call site in crates/server/src/daily/notify.rs; no engine, AI, cross-crate, migration or 40-file change, so no hard line holds.\"} -->"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-3",
       "owner_since": "2026-12-16T21:51:09Z",
       "owner_why": "it plans it",
@@ -61216,19 +61208,19 @@
       "provider": "claude-3",
       "queued_at": "2026-12-16T21:48:06Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "49913775470",
+      "run_id": "pending:a7e76a67-1797458360",
       "runs_on": "ubuntu-latest",
       "spot_check_of": 7849,
-      "started_at": "2026-12-16T21:51:09Z",
+      "started_at": "2026-12-16T22:00:35Z",
       "stop_requested": false,
       "taken_asks": []
     }
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-16T21:51:09Z",
+    "at": "2026-12-16T22:00:35Z",
     "url": "",
-    "what": "plan #7884 on claude-3"
+    "what": "build #7884 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-16T21:33:57Z",
