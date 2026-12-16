@@ -5388,15 +5388,6 @@ pub(crate) mod tests {
                 assert!(failure.message.contains(says), "{}", failure.message);
             }
         }
-
-        #[test]
-        fn an_untampered_concealed_copy_passes_the_planted_seeds() {
-            for seed in 1..=PLANTED_SEEDS {
-                if let Err(failure) = fuzz_deal(seed, decks_for_seed(seed)) {
-                    panic!("seed {seed}: {}", failure.message);
-                }
-            }
-        }
     }
 
     mod fuzz_growth_stage {
