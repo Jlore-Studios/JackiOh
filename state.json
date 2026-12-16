@@ -57574,13 +57574,6 @@
     "7793": {
       "action": "plan",
       "asks": [],
-      "build_next": {
-        "from_run": "49812584034",
-        "model": "opus",
-        "provider": "claude-6",
-        "since": "2026-12-16T14:12:31Z",
-        "until": "2026-12-16T14:42:31Z"
-      },
       "difficulty_by": {
         "at": "2026-12-16T14:12:17Z",
         "difficulty": "hard",
@@ -57589,6 +57582,21 @@
         "why": "Rule 2 (The AI): the change edits the decision path in crates/ai/src/decide.rs (decide_in), so it changes the AI's decisions."
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          7599,
+          7737
+        ],
+        "building": [
+          7599,
+          7737
+        ],
+        "ends": "2026-12-16T16:17:18Z",
+        "paths": [
+          "crates/ai/README.md"
+        ],
+        "since": "2026-12-16T14:17:18Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-16T13:59:11Z",
