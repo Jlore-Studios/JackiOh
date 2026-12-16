@@ -4235,6 +4235,13 @@ mod tests {
         assert!(!folds);
         assert!(next.cell.get().is_none(), "no next snapshot was asked for");
         assert!(next.last.is_none());
+        // R7809000: held only for the next load to take, before it reads anything.
+        assert_eq!(
+            Arc::strong_count(&held),
+            2,
+            "the snapshot past its time is held by more than its renew slot"
+        );
+        drop(lock(&reports.renew_slot(&next)).take());
         assert_eq!(
             Arc::strong_count(&held),
             1,
