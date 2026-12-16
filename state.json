@@ -57302,7 +57302,8 @@
     "7795": {
       "owner": "muse-2",
       "owner_since": "2026-12-16T13:39:41Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "0aed8839a3551c80",
@@ -83790,13 +83791,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-23T01:24:50Z",
-        "number": 4536,
-        "title": "Patch: Recently played reads its opponents in one query",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-23T01:10:12Z",
         "number": 4534,
         "title": "Patch: pin probe-heavy AI positions as node-budget regression tests",
@@ -85186,6 +85180,13 @@
         "at": "2026-12-16T13:33:38Z",
         "number": 7793,
         "title": "Patch: hold the AI's decision-path panic catches to counting what they swallow",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-16T13:39:49Z",
+        "number": 7795,
+        "title": "Patch: share the 1v1 and Duos sockets' unconfirmed-action core",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
