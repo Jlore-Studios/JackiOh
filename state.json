@@ -54855,6 +54855,13 @@
     "7713": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-16T08:42:59Z",
+        "difficulty": "hard",
+        "provider": "muse-1",
+        "tier": "medium",
+        "why": "rule 2 (The AI: its decisions or its search (crates/ai/src/)) decides it because the change moves AI_CRIT_LETHAL_RESEEDS in crates/ai/src/config.rs"
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
