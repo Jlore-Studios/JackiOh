@@ -50719,6 +50719,8 @@
     "7633": {
       "action": "review",
       "asks": [],
+      "ci_fixed_head": "170064dc674e7927e88a8207ad0582781471e369",
+      "ci_fixes": 1,
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-16T00:15:16Z",
