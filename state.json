@@ -53264,13 +53264,10 @@
           7600
         ],
         "ends": "2026-12-16T07:43:46Z",
-        "lifted": true,
-        "lifted_at": "2026-12-16T06:44:46Z",
         "paths": [
           "apps/web/src/i18n/zh-CN.json"
         ],
-        "since": "2026-12-16T05:43:46Z",
-        "why": "#7600, which it waited behind, no longer shares a file with it, so it may be built"
+        "since": "2026-12-16T05:43:46Z"
       },
       "forced": false,
       "handoff": {
