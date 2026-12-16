@@ -53355,9 +53355,11 @@
         "by": "`claude` (strong)",
         "sha": "d767a9f4405e4eef0e7c198bdf0a5fdf7c44b45a"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-16T05:00:49Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-16T05:36:14Z",
         "family": "claude",
@@ -53367,6 +53369,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7643; head -c 3000 .bot-notes.md; grep -n \\\"readme_the_fuzz_row_names_every_invariant\\\\|fn names_invariant_id\\\\|the_invariant_id_matcher\\\" crates/too\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7643; sed -n 7800,7960p crates/tools/tests/acceptance.rs; grep -n \\\"DUOS_GROWTH_.*_BOUND\\\\|_PROBE\\\" crates/tools/src/fuzz.rs | head -40; sed -n 40,70\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7643; sed -n 630,665p crates/tools/src/duos_fuzz.rs; grep -n \\\"B[0-9]\\\\+\\\" crates/tools/src/duos_fuzz.rs | grep -n \\\"^\\\\S*\\\\s*//\\\" | head -40; grep -\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7643; grep -n '^| `fuzz' crates/tools/README.md | cut -d: -f1; grep '^| `fuzz' crates/tools/README.md | grep -o '`--duos`:.*`--regress` replays' ; gr\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7643; grep -n \\\"^\\\\s*//.*\\\\bB[0-9]\\\\+\\\" crates/tools/src/duos_fuzz.rs | awk -F: '$1>=776' | head; sed -n 120,124p crates/tools/src/duos_fuzz.rs; sed \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7643; grep -rn -B3 \\\"pub enum ActionBody\\\" crates/engine/src | head; grep -n \\\"DisconnectExpired\\\\|SetAutoEndTurn\\\\|AnswerDraw\\\\|OfferDraw\\\" crates/e\u2026\n- said: Now the test.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7643; cat > /tmp/new_test.rs <<'EOF'\\n\\n/// Whether `text` names `token` (`B11`, `wrong-seat`, `offerDraw`) as a whole word (#7643): no\\n/// letter o\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7643; sed -n 662,676p crates/tools/src/duos_fuzz.rs; sed -n 708,760p crates/tools/src/duos_fuzz.rs\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7643; python3 - <<'EOF'\\np='crates/tools/README.md'\\ns=open(p).read()\\na=\\\"in turn one of the six duel bodies the wrapper refuses (a concede, a draw \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7643; sleep 100; cat /tmp/claude-1001/-home-runner-work--temp-work-item-7643/*/tasks/b2x6341ek.output | tail -30\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7643; cp crates/tools/README.md /tmp/README.new; git show HEAD:crates/tools/README.md > crates/tools/README.md; cargo test -p jackioh-tools --test ac\u2026\n- said: Fails on the old README, as it should. Now the full suite, fmt and clippy.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7643; cargo fmt --check && echo FMT_OK; cargo test -p jackioh-tools --test acceptance 2>&1 | grep -E \\\"test result|FAILED|failed\\\"; cargo clippy -p j\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7643; cargo run --release -q -p jackioh-tools -- patches check 2>&1 | tail -5; cargo run --release -q -p jackioh-tools -- comments check 2>&1 | tail \u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the fuzz README's Duos paragraph is held to the Duos gate's checks\"} --> The `fuzz` row's `--duos` paragraph in `crates/tools/README.md` is now held to the Duos wave's checks by a new acceptance test. It is red on the old README and green on the new one\u2026"
       },
+      "interruptions": 0,
       "issue": 7643,
       "kind": "review",
       "live": "reviewing",
