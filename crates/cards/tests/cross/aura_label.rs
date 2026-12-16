@@ -64,6 +64,9 @@ const AURA_FLAGS: &[&str] = &[
     // R7772002, R7772005: VG #162 Joule's near-attack Armor and #196 Certified Throwcon's play replacement.
     "nearAttackArmor",
     "replacesPlays",
+    // R7769003, R7769000: VG #120 Rivershop's Marketplace and its Radiant Credit bonus.
+    "marketShape",
+    "creditBonusPercent",
 ];
 
 const KEYWORD: &str = "a keyword or play-time rule, printed as one (§6)";
@@ -110,6 +113,11 @@ const NOT_AURA_FLAGS: &[(&str, &str)] = &[
     ("freezesDamaged", OWN),
     // R7759003: VG #44 Catherine's own count of her controller's Freezes and Vanillas.
     ("countsSubdued", OWN),
+    // R7781010, R7781000: VG #96.2's "Can't be exiled" and #215.6 Hrimthurr's "Can't be Frozen".
+    ("cantBeExiled", OWN),
+    ("cantBeFrozen", OWN),
+    // R7772000: VG #194 Diamond Hands' "The first time each of your Units would fall below half".
+    ("holdsAtHalf", TRIGGER),
     ("sweepLane", OWN),
     ("sweepAdjacent", OWN),
     ("attacksOnlyAcross", OWN),
@@ -202,7 +210,6 @@ const PRINTED_UNSCRIPTED: &[(&str, &str)] = &[
     ("vainglorious-126", "R7777001: its Cry Locks the zones and its Death opens them"),
     ("vainglorious-148", "R7758000: a STUB (#7758) until its slice builds its aura"),
     ("vainglorious-195", "R7772004: a Field Trap whose Aura is its trigger's later firings"),
-    ("vainglorious-199", "R7758000: a STUB (#7758) until its slice builds its aura"),
     ("vainglorious-200", "R7758000: a STUB (#7758) until its slice builds its aura"),
     ("vainglorious-201", "R7758000: a STUB (#7758) until its slice builds its aura"),
     ("vainglorious-202", "R7758000: a STUB (#7758) until its slice builds its aura"),

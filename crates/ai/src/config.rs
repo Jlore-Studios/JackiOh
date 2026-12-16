@@ -615,6 +615,8 @@ pub const TURN_SCORER_WAIVED: &[(&str, &str)] = &[
     ("traininggrounds-060", NO_RANKING),
     ("vainglorious-030", NO_RANKING),
     ("vainglorious-049", NO_RANKING),
+    ("vainglorious-150", NO_RANKING),
+    ("vainglorious-197", NO_RANKING),
 ];
 
 /// #6770: the cards with an Activate on both faces that `AI_SEARCH.activation_line_def_ids` leaves out, each
@@ -1097,29 +1099,27 @@ pub const ACTIVATION_LINE_WAIVED: &[(&str, &str)] = &[
         "vainglorious-089",
         "Hard plays it: #5865's sweep of 2026-12-15 (pass 1, 8 seeds a face), its Activate used 9 times in 5 plays and 12 playable turns (Radiant 1 in 1 and 3)",
     ),
+    ("vainglorious-108", VG_L_ACTIVATE),
     (
         "vainglorious-109",
         "unjudged: its Activate came in #7775 (2026-12-16), after the set's last sweep; the AI's deck use waits for wave 2",
     ),
-    (
-        "vainglorious-172",
-        "unjudged: its Activate Attack came in #7775 (2026-12-16), after the set's last sweep; the AI's deck use waits for wave 2",
-    ),
+    ("vainglorious-116", VG_L_ACTIVATE),
+    ("vainglorious-117", VG_L_ACTIVATE),
     (
         "vainglorious-126",
         "unjudged: its Activate came in #7777 (2026-12-16), after its set's last sweep (#5865's of 2026-12-15), so no sweep flag lists it yet",
     ),
+    ("vainglorious-134", VG_L_ACTIVATE),
+    ("vainglorious-135", VG_L_ACTIVATE),
+    ("vainglorious-152", VG_L_ACTIVATE),
     (
         "vainglorious-162",
         "unjudged: its Activate came in #7777 (2026-12-16), after its set's last sweep (#5865's of 2026-12-15), so no sweep flag lists it yet",
     ),
     (
-        "vainglorious-199",
-        "unjudged: its Activate came in #7781 (2026-12-16), after its last sweep (2026-12-15), so no sweep flag lists it yet",
-    ),
-    (
-        "vainglorious-215-7",
-        "unjudged: its Activates came in #7781 (2026-12-16), after its last sweep (2026-12-15), so no sweep flag lists it yet",
+        "vainglorious-172",
+        "unjudged: its Activate Attack came in #7775 (2026-12-16), after the set's last sweep; the AI's deck use waits for wave 2",
     ),
     (
         "vainglorious-180",
@@ -1133,12 +1133,14 @@ pub const ACTIVATION_LINE_WAIVED: &[(&str, &str)] = &[
         "vainglorious-191",
         "unjudged: its Activate came in #7776 (2026-12-16), after its last sweep (#5865's of 2026-12-15), so no sweep flag lists it yet",
     ),
-    ("vainglorious-108", VG_L_ACTIVATE),
-    ("vainglorious-116", VG_L_ACTIVATE),
-    ("vainglorious-117", VG_L_ACTIVATE),
-    ("vainglorious-134", VG_L_ACTIVATE),
-    ("vainglorious-135", VG_L_ACTIVATE),
-    ("vainglorious-152", VG_L_ACTIVATE),
+    (
+        "vainglorious-199",
+        "unjudged: its Activate came in #7781 (2026-12-16), after its last sweep (2026-12-15), so no sweep flag lists it yet",
+    ),
+    (
+        "vainglorious-215-7",
+        "unjudged: its Activates came in #7781 (2026-12-16), after its last sweep (2026-12-15), so no sweep flag lists it yet",
+    ),
     ("vainglorious-216", VG_L_ACTIVATE),
 ];
 

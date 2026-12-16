@@ -260,6 +260,9 @@ fn to_placeholder(card: &mut CardInstance) {
     card.granted_keywords = Vec::new();
     // R6554000: nor what a given Lucky or Unlucky cancelled.
     card.given_luck_cancelled = None;
+    // R7771000, R7771004: a hidden card's rank and its shifts are the card's.
+    card.rank = None;
+    card.rank_shift = None;
     // MD-B15, R923: no granted tag.
     card.granted_tags = None;
     // R1301, R1176000: Chinese goes with the face.
@@ -349,6 +352,9 @@ fn to_placeholder_json(card: &mut Value) {
         "stamped",
         // R6554000: what a given Lucky or Unlucky cancelled.
         "givenLuckCancelled",
+        // R7771000, R7771004.
+        "rank",
+        "rankShift",
     ] {
         object.remove(key);
     }
@@ -1025,7 +1031,7 @@ mod tests {
     /// writes it. The two functions are one promise kept twice: a `CardInstance` field added to one arm needs
     /// the other arm, an entry here and a non-default value in `fully_populated_card` below. Every other key
     /// is in `KEPT_KEYS`, with its reason.
-    const SCRUBBED_KEYS: [&str; 34] = [
+    const SCRUBBED_KEYS: [&str; 36] = [
         "defId",
         "radiant",
         "vanilla",
@@ -1060,6 +1066,8 @@ mod tests {
         "heroic",
         "stamped",
         "givenLuckCancelled",
+        "rank",
+        "rankShift",
     ];
 
     const IDENTITY: &str = "identity and place: the seat sees that a card is there, whose it is and where";
@@ -1236,6 +1244,8 @@ mod tests {
             ("awakened", json!(true)),
             ("flashbackSpent", json!(true)),
             ("givenLuckCancelled", json!({ "Lucky": 1 })),
+            ("rank", json!(7)),
+            ("rankShift", json!(1)),
         ] {
             object.insert(key.to_string(), field);
         }
@@ -1260,6 +1270,7 @@ mod tests {
             set_as, granted_tags, grants, fixed_x, hidden_nerfs, shown_to_opponent, evolved, enters_evolved,
             giga, woozy, half, shared_chain, split_chain, started_in, attack_this_turn, contained,
             heroic, damaged_on_turn, attack_ramp, attack_rider, became, stamped, tracked_plays, wide, given_luck_cancelled,
+            rank, rank_shift,
         );
         let populated = serde_json::to_value(&card).expect("a card serializes");
         let written: BTreeSet<&str> = populated
