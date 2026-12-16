@@ -841,7 +841,7 @@
         "en": "Indestructible, Immutable, Immune to Spells\nAura: Marketplaces sell Items, Vainglorious cards.\nAura: Players gain {credits} Credits a turn, {killCredits} a kill."
       },
       "radiant": {
-        "en": "Indestructible, Immutable, Immune to Spells\nAura: Your Marketplace sells Items, Vainglorious cards. All gain {credits} Credits a turn, {killCredits} a kill; you {bonus}% more."
+        "en": "Indestructible, Immutable, Immune to Spells\nAura: Your Marketplace sells Items, Vainglorious cards. All gain {credits} Credits a turn, {killCredits} a kill; you {creditBonus}% more."
       }
     },
     "vainglorious-121": {
