@@ -988,6 +988,12 @@ the build's reading until the designer answers; an answer that changes one is a 
    #159's "X" cost; #170's "sometimes" (half the time); #190's random option (its "{choose one}" note read as the
    random outcome its header names); #194's "falls below half"; #200's "anything else"; #209's tie; #211's highest-rank
    tie; the rank system's natural rank (VG2).
+   Slice VG-U's (#7783): #105's and #202's Lucky for the game, a player modifier its cards roll with (R7783000);
+   #119's double from the graveyard, before Spell Damage (R7783001); #129's and #130's Unlucky 2, each random Unit
+   a luck-rolled pick keeping the costlier (R7783002); #133's lines lasting the rest of the game (R7783003); #200's
+   effect for a Disenchant from the leftmost slot, by any grant, and its reward's Disenchant with no effect
+   (R7783005, R7783006); #201's "destroy with spells" as a Spell's damage kill, its Spell Damage kept for good
+   (R7783007); #202's "you destroy" as the opponent's Units dying, by any cause (R7783008).
 6. **v5's confirmations still open** (#7316), part 2's to settle where the list now does: #44 Catherine's Radiant 4/24, #46
    Midnight Drake's Radiant 2/8, #49 Drake Breeder's Radiant 8/8, #19's Radiant Activate ♾️, #18 Celeste's target zones,
    #25's Radiant aura, #13's Radiant stats, #9's Radiant cap, #50's four Drakes, #71 Mr. Wide's Radiant 15/33.

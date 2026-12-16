@@ -53,6 +53,7 @@ pub fn quest_goal_of(quest: &QuestDef) -> i32 {
         | QuestGoal::UnitsMadeRadiant { count, .. }
         | QuestGoal::UnitsDied { count, .. }
         | QuestGoal::CardsStolen { count }
+        | QuestGoal::Disenchants { count }
         | QuestGoal::DifferentCostsInTurn { count } => *count,
         QuestGoal::DamageToEnemies { amount } => *amount,
         QuestGoal::UnitTotals { total } => *total,
@@ -705,6 +706,8 @@ fn credit_of(
                 player, unspent_mana, ..
             },
         ) => i32::from(*player == me && *unspent_mana >= *mana),
+        // R7783006: a Disenchant of the quest's controller's.
+        (QuestGoal::Disenchants { .. }, GameEvent::Disenchanted { player, .. }) => i32::from(*player == me),
         (QuestGoal::CardsExiled { .. }, GameEvent::Exiled { def_id, .. }) => {
             i32::from(entered_exile(state, def_id))
         }

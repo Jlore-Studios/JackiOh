@@ -1303,7 +1303,11 @@ fn modifier_label(state: &GameState, player: PlayerId, modifier: &PlayerModifier
         // R5237000: FvH #4's.
         ModifierKind::SummonWatch { label, .. } => label.clone(),
         // R1180001: Meditative+ #11's.
-        ModifierKind::SpellDamage { amount } => format!("You have Spell Damage +{amount} this turn"),
+        ModifierKind::SpellDamage { amount } => match modifier.expiry {
+            // R7783000: VG #104's and #201's, for the rest of the game.
+            ModifierExpiry::Never => format!("You have Spell Damage +{amount}"),
+            _ => format!("You have Spell Damage +{amount} this turn"),
+        },
         // R1180004: Meditative+ #6's health price, with its Radiant Echo. R1852006: Stinkyscape #144's price.
         ModifierKind::StarshipLaunchCost { cost } => format!("Your Starship launch costs ({cost})"),
         ModifierKind::HealthPrice { multiple, echo } => match echo {
@@ -1319,6 +1323,13 @@ fn modifier_label(state: &GameState, player: PlayerId, modifier: &PlayerModifier
         ),
         // R5865312: VG #80.5's.
         ModifierKind::InfiniteLuck => "You have infinite luck".to_string(),
+        // R7783003: VG #133's.
+        ModifierKind::HandHasKeyword { keyword } => {
+            format!("Your cards in hand have {}", crate::wire::keyword_key(keyword))
+        }
+        ModifierKind::DisenchantWatch { label, .. } => label.clone(),
+        // R7783000: VG #105's and #202's.
+        ModifierKind::PlayerLucky { amount } => format!("Your cards have Lucky +{amount}"),
         // R5865301: VG #19's, summed.
         ModifierKind::LuckyNextCard { amount } => format!("Your next card has Lucky +{amount}"),
         // R4590001: IA #130's, read from the affected side.

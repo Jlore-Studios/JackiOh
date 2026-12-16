@@ -1795,6 +1795,10 @@ pub enum QuestGoal {
     CardsStolen {
         count: i32,
     },
+    /// R7783006 (VG #200): Disenchants by the quest's controller (R7760020), any card.
+    Disenchants {
+        count: i32,
+    },
     PlayCosting {
         cost: i32,
         #[serde(default, skip_serializing_if = "Option::is_none")]
