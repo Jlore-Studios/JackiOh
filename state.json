@@ -60102,6 +60102,15 @@
       },
       "failures": 0,
       "forced": false,
+      "handoff": {
+        "at": "2026-12-16T18:32:44Z",
+        "family": "muse",
+        "kind": "draft",
+        "notes": "",
+        "provider": "muse-3",
+        "reason": "rated difficulty:hard on muse-spark-1.3-contributor, which needs a stronger model to plan it: it stopped at the rating",
+        "trail": "- <!-- bot: {\"difficulty\": \"hard\", \"why\": \"The AI (crates/ai/src/): it wraps the AI-team decider call and duos_reduce in duos.rs and adds thrown handling, so it changes the AI crate's decision path\"} -->\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-7853 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-7853/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
+      },
       "in_lane": true,
       "interruptions": 0,
       "kind": "build",
