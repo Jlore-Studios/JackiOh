@@ -52690,6 +52690,13 @@
     "7672": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-16T04:58:20Z",
+        "difficulty": "hard",
+        "provider": "muse-1",
+        "tier": "medium",
+        "why": "Rule 2 The AI (crates/ai/src/): touches one-ply search probes in skill/baselines/simulate/match_"
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
