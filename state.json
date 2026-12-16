@@ -53458,7 +53458,7 @@
       "owner_why": "it suggested it (`suggestions.survey_on`)"
     },
     "7683": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
       "difficulty_by": {
         "at": "2026-12-16T05:45:06Z",
@@ -53492,26 +53492,25 @@
         "reason": "planned on sonnet",
         "trail": "- Grep: {\"pattern\": \"fuzz_slice_refuses|fuzz-slice\", \"path\": \"crates/tools/tests/acceptance.rs\", \"output_mode\": \"content\"}\n- Bash: {\"command\": \"cat scripts/fuzz-slice.sh\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7683/crates/tools/tests/acceptance.rs\", \"offset\": 7890, \"limit\": 80}\n- Write: {\"path\": \"/home/runner/work/_temp/work/item-7683/.bot-plan.md\", \"file_text\": \"Rating: medium. No line of the rule holds: one test file changes (`crates/tools/tests/acceptance.rs`), no engine, AI, mig\u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"Rule lines 1-5 don't hold: the only change is new tests in crates/tools/tests/acceptance.rs for an existing shell guard, with no engine, AI, migration or cross-crate contract and about one file.\"} -->"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
-      "owner": "claude-1",
-      "owner_since": "2026-12-16T05:34:52Z",
-      "owner_why": "it plans it",
+      "live": "building",
+      "owner": "muse-4",
+      "owner_since": "2026-12-16T07:49:38Z",
+      "owner_why": "handed off from `claude-1`: `claude-1` is busy: its lanes are all taken",
       "pending_request": false,
       "planned_at": "2026-12-16T05:45:09Z",
       "planned_by": "`claude-1` (claude, `sonnet`, medium)",
       "planned_by_id": "claude-1",
       "planned_model": "sonnet",
       "planned_tier": "medium",
-      "provider": "claude-1",
+      "provider": "muse-4",
       "queued_at": "2026-12-16T05:33:54Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "49727604797",
+      "run_id": "pending:7195c7cd-1797407347",
       "runs_on": "ubuntu-latest",
       "spot_check_of": 7666,
-      "started_at": "2026-12-16T05:34:52Z",
+      "started_at": "2026-12-16T07:49:38Z",
       "stop_requested": false,
       "taken_asks": []
     },
@@ -54699,9 +54698,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-16T07:48:49Z",
+    "at": "2026-12-16T07:49:38Z",
     "url": "",
-    "what": "review #7633 on claude-1"
+    "what": "build #7683 on muse-4"
   },
   "last_sweep": {
     "at": "2026-12-16T07:35:40Z",
