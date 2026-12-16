@@ -50033,15 +50033,8 @@
       "taken_asks": []
     },
     "7617": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "49685857384",
-        "model": "sonnet",
-        "provider": "claude-4",
-        "since": "2026-12-16T00:52:38Z",
-        "until": "2026-12-16T01:22:38Z"
-      },
       "difficulty_by": {
         "at": "2026-12-16T00:52:29Z",
         "difficulty": "medium",
@@ -50060,10 +50053,9 @@
         "reason": "planned on sonnet",
         "trail": "- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7617/crates/server/src/api/stats.rs\", \"offset\": 3620, \"limit\": 90}\n- Grep: {\"pattern\": \"R6745000|R6388000\", \"output_mode\": \"content\", \"glob\": \"!spec/history/**\", \"head_limit\": 40}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7617/crates/server/tests/api/stats.rs\", \"offset\": 885, \"limit\": 130}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7617/spec/rulings/R6745000.md\"}\n- Bash: {\"command\": \"ls spec/pending | head; cargo jackioh spec next 7617 2>&1 | tail -3; grep -rn \\\"page=\\\" apps/web/src/net/api.ts | head; sed -n 1,40p spec/pending/$(ls spec/pending | head -1)\"}\n- Bash: {\"command\": \"cat spec/pending/7404.md | head -20; grep -rn \\\"stats/players\\\" apps/web/src apps/edge/src apps/admin/src --include=*.ts --include=*.tsx | grep -v test | head; grep -n \\\"page\\\" spec/09-a\u2026\n- Bash: {\"command\": \"sed -n 2258,2275p apps/web/src/net/api.ts; grep -n \\\"R6745000\\\\|R6388000\\\" spec/09-architecture/9.11-card-statistics.md | cut -c1-60; grep -o \\\"page[^.]*R6745000[^.]*\\\\.\\\" spec/09-archit\u2026\n- Bash: {\"command\": \"grep -n \\\"getPublicPlayers\\\" -B3 -A3 apps/web/src/routes/stats.tsx | head -40; grep -o \\\".\\\\{200\\\\}R6745000.\\\\{300\\\\}\\\" spec/09-architecture/9.11-card-statistics.md | head -2\"}\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-7617/.bot-plan.md\", \"content\": \"## Decisions\\n\\n- **Rating: medium.** One handler branch in `crates/server`, a ruling note and tests; no engine, AI, m\u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"One page-parse branch in crates/server/src/api/stats.rs plus tests and a ruling note; none of the hard lines applies (no engine, AI, cross-crate, migration or 40-file change).\"} -->\n- Bash: {\"command\": \"head -c 1500 /tmp/claude-1001/-home-runner-work--temp-work-item-7617/384ba923-b0a6-4496-93f9-5e9a0a811efe/tasks/bwv4u2s2i.output\"}\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"One page-parse branch in crates/server/src/api/stats.rs plus tests and a ruling note; none of the hard lines applies (no engine, AI, cross-crate, migration or 40-file change).\"} -->"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-4",
       "owner_since": "2026-12-16T00:41:59Z",
       "owner_why": "handed off from `muse-3`: `muse-3` is busy: its lanes are all taken",
@@ -50076,9 +50068,9 @@
       "provider": "claude-4",
       "queued_at": "2026-12-16T00:39:37Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "49685857384",
+      "run_id": "pending:606e4583-1797382445",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-16T00:41:59Z",
+      "started_at": "2026-12-16T00:54:40Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -50203,9 +50195,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-16T00:49:16Z",
+    "at": "2026-12-16T00:54:40Z",
     "url": "",
-    "what": "plan #7620 on muse-4"
+    "what": "build #7617 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-16T00:43:27Z",
