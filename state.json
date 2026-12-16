@@ -57289,7 +57289,7 @@
       "started_at": "2026-12-16T13:19:39Z",
       "stop_requested": false,
       "taken_asks": [],
-      "verdict_rounds": 0
+      "verdict_rounds": 3
     },
     "7785": {
       "action": "plan",
