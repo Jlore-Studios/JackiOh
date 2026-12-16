@@ -5221,6 +5221,107 @@ fn wasm_names(text: &str, name: &str) -> usize {
     count
 }
 
+/// `path` with its `.` and `..` parts folded away.
+fn wasm_normalized(path: &str) -> String {
+    let mut parts: Vec<&str> = Vec::new();
+    for part in path.split('/') {
+        match part {
+            "" | "." => {}
+            ".." => {
+                parts.pop();
+            }
+            other => parts.push(other),
+        }
+    }
+    parts.join("/")
+}
+
+/// Where `word` last stands in `text` as a whole identifier.
+fn wasm_last_word(text: &str, word: &str) -> Option<usize> {
+    let mut last = None;
+    let mut from = 0;
+    while let Some(found) = text[from..].find(word) {
+        let start = from + found;
+        let end = start + word.len();
+        let before = text[..start].chars().next_back();
+        let after = text[end..].chars().next();
+        if !before.is_some_and(wasm_is_ident_char) && !after.is_some_and(wasm_is_ident_char) {
+            last = Some(start);
+        }
+        from = end;
+    }
+    last
+}
+
+/// What the file at `path` takes from the module `wrapper_path`: the names in its `{ … }` import
+/// (or re-export) lists, as the module spells them, and the namespaces it binds with `* as`.
+fn wasm_imports_of(path: &str, text: &str, wrapper_path: &str) -> (Vec<String>, Vec<String>) {
+    let dir = path.rsplit_once('/').map_or("", |(dir, _)| dir);
+    let mut named = Vec::new();
+    let mut spaces = Vec::new();
+    let mut from = 0;
+    while let Some(found) = text[from..].find("from") {
+        let start = from + found;
+        let end = start + "from".len();
+        from = end;
+        let before = text[..start].chars().next_back();
+        if before.is_some_and(wasm_is_ident_char) {
+            continue;
+        }
+        let rest = text[end..].trim_start();
+        let Some(quote) = rest.chars().next().filter(|c| matches!(c, '"' | '\'')) else {
+            continue;
+        };
+        let Some(spec) = rest[1..].split(quote).next() else {
+            continue;
+        };
+        if !spec.starts_with('.')
+            || wasm_normalized(&format!("{dir}/{spec}")) != wasm_normalized(wrapper_path)
+        {
+            continue;
+        }
+        let head = &text[..start];
+        let keyword = ["import", "export"]
+            .iter()
+            .filter_map(|word| wasm_last_word(head, word))
+            .max()
+            .unwrap_or(0);
+        let clause = &head[keyword..];
+        if let Some(list) = clause.split_once('{').and_then(|(_, tail)| tail.split_once('}')) {
+            for item in list.0.split(',') {
+                let item = item.trim();
+                let item = item.strip_prefix("type ").unwrap_or(item);
+                let name = item.split_whitespace().next().unwrap_or("");
+                if !name.is_empty() {
+                    named.push(name.to_string());
+                }
+            }
+        }
+        if let Some((_, tail)) = clause.split_once("* as ") {
+            let space: String = tail
+                .trim_start()
+                .chars()
+                .take_while(|c| wasm_is_ident_char(*c))
+                .collect();
+            if !space.is_empty() {
+                spaces.push(space);
+            }
+        }
+    }
+    (named, spaces)
+}
+
+/// Whether the file at `path` calls the wasm module's `wrapper`: it imports it by name, or names it
+/// as a member of a namespace it imports. A name merely spelled in the file is no call: `face` and
+/// `reduce` are everywhere (#7579).
+fn wasm_file_uses(path: &str, text: &str, wrapper_path: &str, wrapper: &str) -> bool {
+    let (named, spaces) = wasm_imports_of(path, text, wrapper_path);
+    named.iter().any(|name| name == wrapper)
+        || spaces
+            .iter()
+            .any(|space| wasm_names(text, &format!("{space}.{wrapper}")) > 0)
+}
+
 /// The functions of `wrapper_source` calling `normal.<export>`: name and whether exported.
 fn wasm_wrappers_of(wrapper_source: &str, export: &str) -> Vec<(String, bool)> {
     let call = format!("normal.{export}");
@@ -5250,26 +5351,30 @@ fn wasm_wrappers_of(wrapper_source: &str, export: &str) -> Vec<(String, bool)> {
     found
 }
 
-/// Every export no client code calls (#7579): none of its wrappers is named in `other_sources`
-/// (tests count), or, unexported, past its definition in `index.ts`. Also an export with no wrapper
-/// and a stale `exempt` entry. Blind spot: a name built at run time; `exempt` is the way out.
+/// Every export no client code calls (#7579): none of its wrappers is imported from `wrapper_path`
+/// by a file of `other_sources` (tests count), or, unexported, named past its definition there.
+/// Also an export with no wrapper and a stale `exempt` entry. Blind spot: a call by a name built at
+/// run time; `exempt` is the way out.
 fn wasm_uncalled_bindings(
     exports: &[String],
+    wrapper_path: &str,
     wrapper_source: &str,
     other_sources: &[(String, String)],
     exempt: &[(&str, &str)],
 ) -> Vec<String> {
     let wrappers = wasm_without_comments(wrapper_source);
-    let others: Vec<String> = other_sources
+    let others: Vec<(&str, String)> = other_sources
         .iter()
-        .map(|(_, text)| wasm_without_comments(text))
+        .map(|(path, text)| (path.as_str(), wasm_without_comments(text)))
         .collect();
     let mut problems = Vec::new();
     for export in exports {
         let called = wasm_wrappers_of(&wrappers, export);
         let used = called.iter().any(|(name, exported)| {
             if *exported {
-                others.iter().any(|text| wasm_names(text, name) > 0)
+                others
+                    .iter()
+                    .any(|(path, text)| wasm_file_uses(path, text, wrapper_path, name))
             } else {
                 wasm_names(&wrappers, name) > 1
             }
@@ -5318,7 +5423,8 @@ fn wasm_client_sources(dir: &Path, out: &mut Vec<(String, String)>) {
         } else if (name.ends_with(".ts") || name.ends_with(".tsx"))
             && let Ok(text) = fs::read_to_string(&path)
         {
-            out.push((path.to_string_lossy().to_string(), text));
+            let relative = path.strip_prefix(repo()).unwrap_or(&path);
+            out.push((relative.to_string_lossy().replace('\\', "/"), text));
         }
     }
 }
@@ -5332,17 +5438,16 @@ fn wasm_every_binding_has_a_caller() {
         "only {} `#[wasm_bindgen]` exports read off crates/wasm/src/lib.rs; its shape changed",
         exports.len()
     );
-    let wrapper_path = repo().join(WASM_WRAPPERS);
-    let wrappers = fs::read_to_string(&wrapper_path).expect("the wasm wrappers read");
+    let wrappers = fs::read_to_string(repo().join(WASM_WRAPPERS)).expect("the wasm wrappers read");
     let mut sources = Vec::new();
     wasm_client_sources(&repo().join(WASM_CLIENT), &mut sources);
-    sources.retain(|(path, _)| Path::new(path) != wrapper_path);
+    sources.retain(|(path, _)| path != WASM_WRAPPERS);
     assert!(
         sources.len() > 100,
         "only {} client sources read under {WASM_CLIENT}; its layout changed",
         sources.len()
     );
-    let problems = wasm_uncalled_bindings(&exports, &wrappers, &sources, WASM_UNCALLED_EXEMPT);
+    let problems = wasm_uncalled_bindings(&exports, WASM_WRAPPERS, &wrappers, &sources, WASM_UNCALLED_EXEMPT);
     assert!(
         problems.is_empty(),
         "wasm bindings no client code calls (#7579): drop the binding, or give it a reasoned entry in WASM_UNCALLED_EXEMPT: {problems:#?}"
@@ -5382,20 +5487,40 @@ export function sharedTwo(): string {
   return normal.shared();
 }
 ";
-    let others = |texts: &[&str]| -> Vec<(String, String)> {
+    let w = WASM_WRAPPERS;
+    let files = |texts: &[(&str, &str)]| -> Vec<(String, String)> {
         texts
             .iter()
-            .enumerate()
-            .map(|(i, text)| (format!("file{i}.ts"), (*text).to_string()))
+            .map(|(path, text)| ((*path).to_string(), (*text).to_string()))
             .collect()
     };
-    let sources = others(&[
-        "import { alpha } from \"./wasm\";\nalpha();",
-        "it(\"x\", () => { betaTwo(); });",
-        "sharedTwo();",
-        "// gamma() is mentioned here\nconst gammaRay = 1; const s = \"/*\"; /* gamma() */",
+    let sources = files(&[
+        (
+            "apps/web/src/game/a.ts",
+            "import { alpha } from \"../wasm/index.ts\";\nalpha();",
+        ),
+        (
+            "apps/web/src/wasm/b.test.ts",
+            "import {\n  type Thing,\n  betaTwo as two,\n} from \"./index.ts\";\ntwo();",
+        ),
+        (
+            "apps/web/src/game/c.ts",
+            "import * as wasm from \"../wasm/index.ts\";\nwasm.sharedTwo();",
+        ),
+        (
+            "apps/web/src/game/d.ts",
+            "// gamma() is mentioned here\nconst gammaRay = 1; const s = \"/*\"; /* gamma() */",
+        ),
+        (
+            "apps/web/src/game/e.ts",
+            "const beta = [1].map((x) => x); beta.length; items.beta(); wasm.beta(); const gamma = 1;",
+        ),
+        (
+            "apps/web/src/game/f.ts",
+            "import { gamma } from \"../elsewhere/index.ts\";\nimport { beta } from \"../wasm/other.ts\";",
+        ),
     ]);
-    let problems = wasm_uncalled_bindings(&exports, wrappers, &sources, &[]);
+    let problems = wasm_uncalled_bindings(&exports, w, wrappers, &sources, &[]);
     assert_eq!(
         problems,
         [
@@ -5406,11 +5531,11 @@ export function sharedTwo(): string {
     );
     let exempt = [("beta", "kept for the e2e driver"), ("orphan", "dev-only")];
     assert_eq!(
-        wasm_uncalled_bindings(&exports, wrappers, &sources, &exempt),
+        wasm_uncalled_bindings(&exports, w, wrappers, &sources, &exempt),
         ["`gamma` is called nowhere in apps/web/src: its wrapper gamma is named in no other file"]
     );
     let stale = [("alpha", "called after all"), ("missing", "no such export")];
-    let problems = wasm_uncalled_bindings(&exports, wrappers, &sources, &stale);
+    let problems = wasm_uncalled_bindings(&exports, w, wrappers, &sources, &stale);
     assert!(
         problems.contains(
             &"`alpha` is exempt from the caller scan but is called: drop its exemption".to_string()
