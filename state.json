@@ -60540,6 +60540,13 @@
         "sha": "57ec59090c184ea2f1fad5ac3c5b996d61172e0d",
         "tiers": {}
       }
+    },
+    "7873": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-16T20:20:14Z",
+      "issue": 7840,
+      "kind": "revise"
     }
   },
   "labels_synced": "0aed8839a3551c80",
