@@ -54036,6 +54036,13 @@
     "7694": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-16T06:47:24Z",
+        "difficulty": "hard",
+        "provider": "muse-4",
+        "tier": "medium",
+        "why": "Rule 5 Big: 117 scripts in crates/cards/src/scripts/vainglorious/ plus spec rows, headers and tests for each exceeds ~40 files."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
