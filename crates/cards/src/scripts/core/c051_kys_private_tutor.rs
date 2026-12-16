@@ -1,6 +1,6 @@
 //! #51 KY's Private Tutor (SPEC §8.3, §6.3 Discover, §10.5 steps 5-6, §10.6, §10.8, §5.1; R4, R11, R50, R60,
-//! R65, R81, R90). §8 Conventions: the Radiant Echo restates nothing of the base clause, so the four-step
-//! sequence just happens twice.
+//! R65, R81, R90, R113, R218). §8 Conventions: the Radiant Echo restates nothing of the base clause, so the
+//! four-step sequence just happens twice.
 //! Four steps, three prompts: §9.3 forbids callbacks in state, so each step is a named `resume` entry plus
 //! captured data (§10.6), and may resume with `ctx.self_` `None` (a Spell is in `resolving`). Options come
 //! from the library, so a type or bracket with no match is never offered (a hook may read state;
@@ -19,6 +19,7 @@
 //! EXTRA resolutions, 1 here.
 //! R2739000: both faces set `secret_option_counts`: how many options the prompts offer is the library's secret.
 
+use crate::query::TRAP_TYPES;
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "core-051";
@@ -105,7 +106,7 @@ impl BracketRange {
 /// Engine cell: Field Trap counts as Trap; every other option is its own type.
 fn types_for(option: TypeOption) -> Vec<CardType> {
     match option {
-        TypeOption::Trap => vec![CardType::Trap, CardType::FieldTrap],
+        TypeOption::Trap => TRAP_TYPES.to_vec(),
         TypeOption::Spell => vec![CardType::Spell],
         TypeOption::Unit => vec![CardType::Unit],
         TypeOption::FieldSpell => vec![CardType::FieldSpell],

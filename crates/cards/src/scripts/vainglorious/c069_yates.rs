@@ -120,6 +120,17 @@ mod tests {
 
     const WALL: &str = "stand-in (1) 1/10 R1/10";
 
+    /// I4's shadow a turn before `s`'s, having seen `wall` enter, and `s`'s turn start: a step across a turn
+    /// start (a fresh monitor holds no entry, which I4 skips).
+    fn saw_enter_last_turn(s: &Scenario, wall: &str) -> (InvariantMonitor, GameEvent) {
+        let mut earlier = s.state().clone();
+        earlier.turn -= 1;
+        let mut monitor = create_invariant_monitor(&earlier);
+        monitor.enter(wall);
+        let started = GameEvent::TurnStarted { player: s.state().active, turn: s.state().turn, extra: None };
+        (monitor, started)
+    }
+
     fn board(radiant: bool, mine: Value, theirs: Value) -> Scenario {
         let mut s = scenario(json!({
             "seed": "yates",
@@ -293,7 +304,7 @@ mod tests {
         let wall = s.unit_at(P1, 1);
         let turn = s.state().turn;
         s.card_mut(&wall).summoned_turn = Some(turn - 1);
-        let mut monitor = create_invariant_monitor(s.state());
+        let (mut monitor, started) = saw_enter_last_turn(&s, &wall.id);
         let mut after = s.state().clone();
         find_instance_mut(&mut after, &wall.id).expect("the wall").summoned_turn = Some(turn);
         let moved = GameEvent::UnitMoved {
@@ -303,7 +314,7 @@ mod tests {
             from_lane: 2,
             to_lane: 1,
         };
-        let found = monitor.after(&[moved], &after);
+        let found = monitor.after(&[started, moved], &after);
         assert!(!found.iter().any(|finding| finding.starts_with("I4")), "{found:?}");
     }
 
@@ -313,7 +324,7 @@ mod tests {
         let wall = s.unit_at(P1, 1);
         let turn = s.state().turn;
         s.card_mut(&wall).summoned_turn = Some(turn - 1);
-        let mut monitor = create_invariant_monitor(s.state());
+        let (mut monitor, started) = saw_enter_last_turn(&s, &wall.id);
         let mut after = s.state().clone();
         find_instance_mut(&mut after, &wall.id).expect("the wall").summoned_turn = Some(turn);
         let rotated = GameEvent::Activated {
@@ -322,7 +333,32 @@ mod tests {
             def_id: WALL.to_string(),
             ability: ROTATE_PILE_ABILITY.to_string(),
         };
-        let found = monitor.after(&[rotated], &after);
+        let found = monitor.after(&[started, rotated], &after);
         assert!(!found.iter().any(|finding| finding.starts_with("I4")), "{found:?}");
+    }
+
+    /// R5865943 (D-5): only a rotation covers; after another ability, or none, it is an I4 finding.
+    #[test]
+    fn r5865943_without_a_rotation_the_same_fresh_entry_turn_is_still_an_i4_finding() {
+        let mut s = board(false, json!([{ "def": WALL, "lane": 1 }]), json!([]));
+        let wall = s.unit_at(P1, 1);
+        let turn = s.state().turn;
+        s.card_mut(&wall).summoned_turn = Some(turn - 1);
+        let mut after = s.state().clone();
+        find_instance_mut(&mut after, &wall.id).expect("the wall").summoned_turn = Some(turn);
+        let other = GameEvent::Activated {
+            player: P1,
+            instance_id: wall.id.clone(),
+            def_id: WALL.to_string(),
+            ability: format!("not-{ROTATE_PILE_ABILITY}"),
+        };
+        for later in [vec![other], Vec::new()] {
+            let (mut monitor, started) = saw_enter_last_turn(&s, &wall.id);
+            let events: Vec<GameEvent> = std::iter::once(started).chain(later).collect();
+            let found = monitor.after(&events, &after);
+            let entry: Vec<&String> = found.iter().filter(|finding| finding.starts_with("I4 entry mismatch")).collect();
+            assert_eq!(entry.len(), 1, "{events:?}: {found:?}");
+            assert!(entry[0].contains(&format!("has summonedTurn {turn} on turn {turn}")), "{}", entry[0]);
+        }
     }
 }

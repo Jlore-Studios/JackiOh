@@ -2191,6 +2191,44 @@ mod r1869002_i2_a_kill_credit {
         );
     }
 
+    /// R3543003 (#5865, fuzz seed 14666): a traceless token's kill is answered by Frenzy printed on either
+    /// face (Classic Golem's); Swarm Golem, printing none, made an extra attack.
+    #[test]
+    fn r3543003_a_traceless_token_s_kill_is_answered_by_printed_frenzy_and_by_nothing_else() {
+        const CLASSIC_GOLEM: &str = "classicplus-073-1";
+        const SWARM_GOLEM: &str = "stinkyscapeplus-142-2";
+        for (token, frees) in [(CLASSIC_GOLEM, true), (SWARM_GOLEM, false)] {
+            let g = scenario(json!({ "p1": { "field": [{ "def": VANILLA, "lane": 1 }] } }));
+            let prey = g.unit_at(PlayerId::P1, 1);
+            let mut monitor = create_invariant_monitor(g.state());
+            let gone = "c-gone";
+            let declared = |target: &str| {
+                event(
+                    json!({ "type": "attackDeclared", "attackerId": gone, "targetId": target, "forced": false }),
+                )
+            };
+            let summoned = event(json!({
+                "type": "summoned", "player": "p2", "instanceId": gone, "defId": token, "row": "units", "lane": 4,
+            }));
+            let killed = event(json!({
+                "type": "destroyed", "instanceId": prey.id, "defId": prey.def_id, "owner": "p1",
+                "controller": "p1", "attack": 1, "maxHealth": 1, "killerId": gone,
+            }));
+            let events = [summoned, declared(&prey.id), killed, declared("hero-p1")];
+            let found = monitor.after(&events, g.state());
+            if frees {
+                assert_eq!(found, no_violations(), "{token}");
+            } else {
+                assert_eq!(found.len(), 1, "{token}: {found:?}");
+                assert!(
+                    found[0].contains("I2 extra attack: ") && found[0].contains(gone),
+                    "{token}: {}",
+                    found[0]
+                );
+            }
+        }
+    }
+
     #[test]
     fn r636_a_windfury_a_fuse_brings_allows_two_attacks_in_the_action_that_fused_it() {
         let mut g = scenario(json!({ "p1": { "field": [{ "def": VANILLA, "lane": 1 }] } }));

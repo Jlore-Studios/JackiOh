@@ -240,7 +240,7 @@ fn fused_type(defs: &[CardDef], target_def: Option<&CardDef>) -> CardType {
         None
     };
     let base = target_def.map(|def| def.type_).or(shared).unwrap_or(first);
-    if (base == CardType::Trap || base == CardType::FieldTrap) && types.contains(&CardType::FieldTrap) {
+    if crate::catalog::TRAP_TYPES.contains(&base) && types.contains(&CardType::FieldTrap) {
         return CardType::FieldTrap;
     }
     base
@@ -1956,7 +1956,7 @@ pub fn is_trap_ingredient_trigger(state: &GameState, def_id: &str, trigger_id: &
             return false;
         };
         let is_trap = crate::catalog::find_def(Some(state), &spec.def_id)
-            .is_some_and(|def| matches!(def.type_, CardType::Trap | CardType::FieldTrap));
+            .is_some_and(|def| crate::catalog::TRAP_TYPES.contains(&def.type_));
         is_trap || is_trap_ingredient_trigger(state, &spec.def_id, inner)
     })
 }

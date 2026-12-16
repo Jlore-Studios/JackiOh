@@ -322,27 +322,23 @@ fn choose_for(
 /// else any other legal action the random policy would take, in this order. `decide` reads the same list
 /// (`submitted`), so a refusal costs no recorded rejection.
 pub(crate) fn replacements_for(state: &GameState, seat: PlayerId) -> Vec<ActionBody> {
-    let legal: Vec<ActionBody> = legal_actions(state, seat)
+    let legal = legal_actions(state, seat);
+    fallback_order(&legal).into_iter().cloned().collect()
+}
+
+/// The order `replacements_for` and the Duos `duel_fallback` both read: `AI_SKIPPED_ACTIONS` left out,
+/// then endTurn, answers and mulligans, the rest, each group in the order given.
+pub(crate) fn fallback_order<'a>(legal: impl IntoIterator<Item = &'a ActionBody>) -> Vec<&'a ActionBody> {
+    let mut kept: Vec<&ActionBody> = legal
         .into_iter()
         .filter(|action| !subsystems::AI_SKIPPED_ACTIONS.contains(&action.action_type()))
         .collect();
-    let is_answer =
-        |action: &ActionBody| matches!(action.action_type(), ActionType::Answer | ActionType::Mulligan);
-    let mut out: Vec<ActionBody> = Vec::new();
-    out.extend(
-        legal
-            .iter()
-            .filter(|action| matches!(action, ActionBody::EndTurn))
-            .cloned(),
-    );
-    out.extend(legal.iter().filter(|action| is_answer(action)).cloned());
-    out.extend(
-        legal
-            .iter()
-            .filter(|action| !matches!(action, ActionBody::EndTurn) && !is_answer(action))
-            .cloned(),
-    );
-    out
+    kept.sort_by_key(|action| match action.action_type() {
+        ActionType::EndTurn => 0,
+        ActionType::Answer | ActionType::Mulligan => 1,
+        _ => 2,
+    });
+    kept
 }
 
 fn played_def_id(state: &GameState, seat: PlayerId, action: &ActionBody) -> Option<String> {
@@ -646,6 +642,48 @@ pub fn play_ai_turn(state: &GameState, seat: PlayerId, options: &mut AiOptions) 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn play(id: &str) -> ActionBody {
+        ActionBody::Play {
+            instance_id: id.to_string(),
+            zone: None,
+            x: None,
+            embiggen: None,
+            equip: None,
+            tributes: None,
+            targets: None,
+            modes: None,
+            plague: None,
+            face_down: None,
+        }
+    }
+
+    #[test]
+    fn fallback_order_puts_end_turn_then_answers_and_mulligans_then_the_rest_dropping_skipped_actions() {
+        let answer = ActionBody::Answer {
+            choice_id: "c1".to_string(),
+            selection: Vec::new(),
+        };
+        let mulligan = ActionBody::Mulligan { keep: Vec::new() };
+        let scrambled = [
+            play("a"),
+            ActionBody::Concede,
+            answer.clone(),
+            ActionBody::Emote {
+                emote: jackioh_engine::EmoteId::Greetings,
+            },
+            play("b"),
+            ActionBody::OfferDraw,
+            mulligan.clone(),
+            ActionBody::AnswerDraw { accept: true },
+            ActionBody::EndTurn,
+        ];
+        let expected = [ActionBody::EndTurn, answer, mulligan, play("a"), play("b")];
+        assert_eq!(fallback_order(&scrambled), expected.iter().collect::<Vec<_>>());
+        let others = [ActionBody::Concede, play("b"), play("a")];
+        assert_eq!(fallback_order(&others), vec![&play("b"), &play("a")]);
+        assert!(fallback_order(&[ActionBody::Concede, ActionBody::OfferDraw]).is_empty());
+    }
 
     fn row(at: usize, fallback: bool, sim_panics: usize) -> MatchDecisionRow {
         MatchDecisionRow {

@@ -450,6 +450,19 @@ pub static ROUTES: &[Route] = &[
         AuthLevel::Active,
         h!(api::admin::get_replay),
     ),
+    // R7676000, R7676001: the dev dashboard's co-op opens, beside the 1v1 pair.
+    (
+        "GET",
+        "/api/admin/duos/matches/:matchId",
+        AuthLevel::Active,
+        h!(api::admin::get_duos_match),
+    ),
+    (
+        "GET",
+        "/api/admin/duos/replays/:matchId",
+        AuthLevel::Active,
+        h!(api::admin::get_duos_replay),
+    ),
     (
         "GET",
         "/api/admin/stats/daily",

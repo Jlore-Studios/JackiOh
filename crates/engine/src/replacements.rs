@@ -143,7 +143,7 @@ fn candidates(state: &GameState, about: Option<&CardInstance>) -> Vec<Candidate>
 
 fn is_trap_card(state: &GameState, card: &CardInstance) -> bool {
     let card_type = crate::faces::card_type_of(state, card);
-    card_type == CardType::Trap || card_type == CardType::FieldTrap
+    crate::catalog::TRAP_TYPES.contains(&card_type)
 }
 
 /// A backrow Trap still hidden (R33), its text asleep (R1487000).

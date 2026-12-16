@@ -118,8 +118,10 @@ def failure(test: str, lines: list[str], replay: str, keys: list[str] | None = N
 FUZZ_HEADER = re.compile(r"^(M4 fuzz gate|fuzz-handicap): \d+ of \d+ seeds failed")
 FUZZ_SIGNATURE = re.compile(r"^--- signature \d+/\d+ ")
 DUOS_SEED = re.compile(r"^seed (\d+): (.*)$")
-#: A signature that names an invariant (`invariant: I7 a unit's health is above its max`): its id.
-FUZZ_INVARIANT = re.compile(r"^invariant: (\S+)")
+#: An invariant failure's id, read off its `message: ` line, which leads with the id and SPEC
+#: reference (`message: I21 Spell reached Immune to Spells: … (§6.1, R4453000)`). The signature
+#: line cannot carry it: `signature_of` blanks numbers, so `I21` reaches the report as `[invariant] IN …`.
+FUZZ_INVARIANT = re.compile(r"^(I\d+)\b")
 #: How much of any other signature a key holds.
 FUZZ_SIGNATURE_CHARS = 60
 
@@ -155,7 +157,7 @@ def fuzz(lines: list[str], duos: bool) -> list[dict]:
             shown = [s for s in seeds if s.isdigit()]
             more = f", … ({len(seeds)} listed)" if len(shown) > FUZZ_SEEDS_SHOWN else ""
             if shown:
-                invariant = FUZZ_INVARIANT.match(signature)
+                invariant = FUZZ_INVARIANT.match(message)
                 what = invariant.group(1) if invariant else signature[:FUZZ_SIGNATURE_CHARS]
                 found.append(failure(
                     f"{wave} wave, seed(s) {', '.join(shown[:FUZZ_SEEDS_SHOWN])}{more}",
