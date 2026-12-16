@@ -1,5 +1,5 @@
 //! SPEC §8.16 VG #80.3 Mechanic Break mk1 (R5865100, R5865304, R5865312, R81, R90, R50, R5865963, R5865964,
-//! R5865970).
+//! R5865970, R7759002).
 //! A Spell token of #80 Yile printing four effects: (0) one of its controller's Units Ignores Taunt (remembers
 //! `IGNORES_TAUNT_KEY` for §4.2's Taunt step; cleared leaving the field, R78); (1) `discover_from_exiles`, a
 //! Radiant copy of the pick to hand, the pick left in exile (R5865970); (2) gain 3 unlowerable Armor; (3)
@@ -140,6 +140,25 @@ mod tests {
     use super::*;
     use jackioh_engine::damage::hero_armor_of;
     use crate::testing::*;
+
+    /// R7759002: named mk1 to mk3, so no name ends in a version label.
+    #[test]
+    fn r7759002_the_mechanic_breaks_are_named_mk1_to_mk3_and_no_name_reads_as_a_version() {
+        for (id, name) in [
+            (ID, "Mechanic Break mk1"),
+            ("vainglorious-080-4", "Mechanic Break mk2"),
+            ("vainglorious-080-5", "Mechanic Break mk3"),
+        ] {
+            assert_eq!(crate::card_def(id).name, name);
+        }
+        let mark = jackioh_engine::wire::ITERATION_MARK;
+        for def in crate::CATALOG.values().filter(|def| def.set == SetName::Vainglorious) {
+            let last = def.name.rsplit(' ').next().unwrap_or_default();
+            let reads_as_version =
+                last.strip_prefix(mark).is_some_and(|rest| rest.starts_with(|c: char| c.is_ascii_digit()));
+            assert!(!reads_as_version, "{}", def.name);
+        }
+    }
 
     const PAWN: &str = "stand-in (1) 3/3";
     const WALL: &str = "stand-in (1) 0/9 Taunt";
