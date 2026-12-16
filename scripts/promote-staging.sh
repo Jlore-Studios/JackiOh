@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Moves `_staging`, every STAGING_EVERY_MINUTES (two hours), to a snapshot of main whose CI passed
+# Moves `_staging`, every STAGING_EVERY_MINUTES (six hours, #7766), to a snapshot of main whose CI passed
 # (#3275, the owners' call of 2026-11-05).
 #
 # Three branches, each a site's (docs/deploy-cloudflare.md, section 2):
@@ -37,11 +37,12 @@
 # is a commit of main, which is what lets production's promotion and the issue name staging's
 # commits as main's. Nothing moves staging backwards: a candidate staging already has is a no-op.
 #
-# The pace. A scheduled run fires every two hours, but GitHub fires this repository's schedules late,
+# The pace. A scheduled run fires every six hours, but GitHub fires this repository's schedules late,
 # sometimes hours late (bot/README.md), so a push to main (whose queue build has passed) and a green
 # push-to-main CI run wake this too, and then it moves staging only once the last push to staging is
 # STAGING_EVERY_MINUTES old (read from the repository's activity, `repos/<repo>/activity`). A manual
-# run never waits. That pace is the owners' (#3275) and stays: #6039 asks them whether a queue-built
+# run never waits. That pace is the owners' (#3275; six hours, not two, since #7766, so staging and
+# its deploy checks wake the container less often) and stays: #6039 asks them whether a queue-built
 # commit should skip it.
 #
 # It pushes CAND to staging with the checkout's credentials, which the workflow sets to
@@ -62,7 +63,7 @@
 # holds (super.yml's report hands it the issue titled GATE_TITLE). It moves again by itself only to
 # test that fix: once the issue closes after the red run ended (the fix's pull request closes it on
 # merge, or a person does), staging takes main's newest green commit pushed after the close, which
-# carries the fix, without its two hours' wait, and the super run starts on it at once rather than
+# carries the fix, without its six hours' wait, and the super run starts on it at once rather than
 # the next day. A run that passes ends the freeze, and production promotes it; one still red opens a
 # new issue, and staging holds again. While frozen:
 #   - a super run on staging still running: staging holds, since that run is testing it;
@@ -85,7 +86,7 @@
 # that issue. A manual run moves it as ever.
 #
 # What runs it (EVENT is github.event_name):
-#   schedule            every two hours: moves staging when it is due, and not frozen.
+#   schedule            every six hours: moves staging when it is due, and not frozen.
 #   push                a push to main, whose merge-queue build has passed (#6039): the same, at once.
 #   workflow_run        a green push-to-main CI run: the same, for a commit pushed without the queue,
 #                       and so a late schedule never holds it.
@@ -101,7 +102,7 @@ trap 'echo "::error::scripts/promote-staging.sh line $LINENO: \`$BASH_COMMAND\` 
 : "${MAIN_BRANCH:=main}"
 : "${STAGING_BRANCH:=_staging}"
 # How long staging holds still between two moves, at least, unless someone asks.
-: "${STAGING_EVERY_MINUTES:=120}"
+: "${STAGING_EVERY_MINUTES:=360}"
 # How many green CI runs of each kind (push, merge queue) the newest green commit is chosen from.
 : "${GREEN_LISTED:=20}"
 # The clock, in seconds since the epoch.

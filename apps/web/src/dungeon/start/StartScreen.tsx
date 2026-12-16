@@ -111,7 +111,7 @@ function SavedRun({ dungeon, onEnter }: StartScreenProps): ReactElement {
               <button type="button" data-testid={dungeonTestid.abandonCancel} autoFocus onClick={cancel}>
                 {t("Cancel")}
               </button>
-              <button type="button" data-testid={dungeonTestid.abandonConfirm} onClick={dungeon.abandon}>
+              <button type="button" className="button-danger" data-testid={dungeonTestid.abandonConfirm} onClick={dungeon.abandon}>
                 {t("Confirm")}
               </button>
             </div>

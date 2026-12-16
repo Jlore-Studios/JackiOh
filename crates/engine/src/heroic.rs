@@ -26,6 +26,29 @@ pub struct MightyTerms {
     /// With `letters`: "you or your opponent".
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub either_player: Option<bool>,
+    /// R7760030: Books its controller played this game.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub books: Option<i32>,
+    /// R7760030: played by Flashback, from its graveyard.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub flashback: Option<bool>,
+    /// R7760030: while its controller's deck is empty.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub empty_deck: Option<bool>,
+    /// R7760030: always.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub always: Option<bool>,
+}
+
+impl MightyTerms {
+    /// R7760010, R7760030: terms that open the Mighty play in a hand.
+    pub fn open_in_hand(&self) -> bool {
+        self.unlucky.is_some()
+            || self.letters.is_some()
+            || self.books.is_some()
+            || self.empty_deck.is_some()
+            || self.always.is_some()
+    }
 }
 
 /// R5865401, R5865403: a Heroic card's progress in hand, then the options it resolved with.
@@ -199,6 +222,7 @@ pub fn has_mighty_terms(state: &GameState, card: &CardInstance) -> bool {
 }
 
 const MIGHTY_UNLUCKY_KEY: &str = "unlucky";
+const MIGHTY_BOOKS_KEY: &str = "books";
 const MIGHTY_TRIBUTE_KEY: &str = "tribute";
 
 /// R5865754: the Unlucky count its terms ask, moved as tunes moved its `unlucky`.
@@ -216,7 +240,30 @@ pub fn mighty_open(state: &GameState, card: &CardInstance) -> bool {
     let memory = card.heroic.as_ref();
     let seen = memory.and_then(|memory| memory.unlucky).unwrap_or(0);
     let spelled = memory.and_then(|memory| memory.spelled) == Some(true);
-    mighty_unlucky_needed(state, card).is_none_or(|need| seen >= need) && (terms.letters.is_none() || spelled)
+    if terms.always == Some(true) {
+        return true;
+    }
+    mighty_unlucky_needed(state, card).is_none_or(|need| seen >= need)
+        && (terms.letters.is_none() || spelled)
+        && mighty_books_needed(state, card).is_none_or(|need| books_played(state, card.controller) >= need)
+        && (terms.empty_deck != Some(true) || state.players[card.controller].library.is_empty())
+        && (terms.flashback != Some(true) || matches!(card.zone, crate::wire::Zone::Graveyard { .. }))
+}
+
+/// R7760030: the Books its terms ask, tuned as `books`.
+pub fn mighty_books_needed(state: &GameState, card: &CardInstance) -> Option<i32> {
+    mighty_terms(state, card)?
+        .books
+        .map(|flag| declared_or(state, card, MIGHTY_BOOKS_KEY, flag))
+}
+
+/// R7760030: the Books `player` played this game.
+pub fn books_played(state: &GameState, player: PlayerId) -> i32 {
+    state.players[player]
+        .game_log
+        .as_ref()
+        .and_then(|log| log.played_by_tag.get(&crate::wire::Tag::Book).copied())
+        .unwrap_or(0)
 }
 
 /// R5865400: the Tribute a Mighty-stamped card adds, else 0; R5865754: tuned `tribute`.
@@ -260,18 +307,30 @@ pub(crate) fn end_hand_stay(card: &mut CardInstance) {
     }
 }
 
-/// R5865401: whether a name holds every letter, any case.
-pub fn spells(name: &str, letters: &str) -> bool {
-    let name = name.to_lowercase();
+/// R5865401: whether words hold every letter, any case.
+pub fn spells(text: &str, letters: &str) -> bool {
+    let text = text.to_lowercase();
     letters
         .chars()
         .filter(|letter| letter.is_alphabetic())
-        .all(|letter| name.contains(letter.to_ascii_lowercase()))
+        .all(|letter| text.contains(letter.to_ascii_lowercase()))
+}
+
+/// R7759000: the words a play spells letters with, as R4154100 reads Profe Yates's: its name and its played
+/// face's printed text (numbers filled at their printed values), read together.
+pub fn played_words(state: &GameState, card: &CardInstance) -> String {
+    let face = if card.radiant {
+        crate::wire::FaceKind::Radiant
+    } else {
+        crate::wire::FaceKind::Base
+    };
+    let def = crate::catalog::def_of(Some(state), &card.def_id);
+    format!("{} {}", def.name, crate::wire::fill_params(def, face, None))
 }
 
 /// R5865401: a play counted at §10.5 step 4 opens a letters Mighty in either hand it may reach.
 pub(crate) fn note_play(state: &mut GameState, player: PlayerId, card: &CardInstance, face_down: bool) {
-    let name = crate::catalog::def_of(Some(&*state), &card.def_id).name.clone();
+    let words = played_words(state, card);
     for side in [player, opponent_of(player)] {
         let opened: Vec<String> = state.players[side]
             .hand
@@ -284,7 +343,7 @@ pub(crate) fn note_play(state: &mut GameState, player: PlayerId, card: &CardInst
                         && terms
                             .letters
                             .as_deref()
-                            .is_some_and(|letters| spells(&name, letters))
+                            .is_some_and(|letters| spells(&words, letters))
                 })
             })
             .map(|held| held.id.clone())
@@ -344,8 +403,9 @@ pub fn heroic_view(state: &GameState, card: &CardInstance, viewer: PlayerId) -> 
         view.discards_hand = terms.discard_hand.filter(|discards| *discards);
         view.unlucky = terms.unlucky.map(|_| memory.unlucky.unwrap_or(0));
         view.unlucky_needed = mighty_unlucky_needed(state, card);
-        view.letters = terms.letters;
-        view.unlocked = (terms.unlucky.is_some() || view.letters.is_some())
+        view.letters = terms.letters.clone();
+        view.unlocked = terms
+            .open_in_hand()
             .then(|| mighty_open(state, card))
             .filter(|open| *open);
     }

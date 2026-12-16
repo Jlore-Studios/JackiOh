@@ -6401,6 +6401,52 @@ mod i21 {
         );
     }
 
+    /// R5865909 (#5865's third review, D-5): a card summoned onto the zone an aura card stands on then stacks
+    /// on it and frees the Units it alone made immune. A summon onto a zone holding no aura card frees none,
+    /// nor does one onto the zone an aura card moved off in the step; one onto where it moved to does.
+    #[test]
+    fn r5865909_only_a_summon_onto_the_aura_card_s_zone_as_it_stands_frees_its_units() {
+        let mut state = playing("r5865909");
+        register_run_record_fixtures();
+        let shield = run_record::shield.id.as_str();
+        let aura = put_at(&mut state, shield, back_slot(P2, 1)).id;
+        let id = put_at(&mut state, PLAIN, unit_slot(P2, 1)).id;
+        let after = state.clone();
+        let onto = |lane: i32| -> GameEvent {
+            json_as(json!({
+                "type": "summoned", "player": "p2", "instanceId": "c-stacked", "defId": shield,
+                "row": "backrow", "lane": lane,
+            }))
+        };
+        let step_aside: GameEvent = json_as(json!({
+            "type": "unitMoved", "instanceId": aura, "player": "p2", "row": "backrow", "fromLane": 1, "toLane": 2,
+        }));
+        assert_eq!(
+            i21(&state, &[marker(SPELL), onto(1), buffed(&id)], &after),
+            Vec::<String>::new(),
+            "buried where it stands"
+        );
+        only(
+            &i21(&state, &[marker(SPELL), onto(2), buffed(&id)], &after),
+            &id,
+            &["I21", "buffed"],
+        );
+        only(
+            &i21(
+                &state,
+                &[marker(SPELL), step_aside.clone(), onto(1), buffed(&id)],
+                &after,
+            ),
+            &id,
+            &["I21", "buffed"],
+        );
+        assert_eq!(
+            i21(&state, &[marker(SPELL), step_aside, onto(2), buffed(&id)], &after),
+            Vec::<String>::new(),
+            "buried where it moved to"
+        );
+    }
+
     // R5432000 (#5432): I21 reads the engine's run record, judging runs no marker opens, and a destroy a
     // Spell's list marks is the Spell's though the state check pushes it. Each `fixtures::run_record` card
     // gets past the engine's own immunity check.

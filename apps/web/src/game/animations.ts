@@ -861,6 +861,15 @@ export const ANIMATIONS: { [K in GameEventType]: AnimationRow<K> } = {
     fx: { recipe: "shuffle" },
     target: (e, view) => animTestid.library(sideOf(view, e.player)),
   },
+  // R7760020: a Disenchant drops the card from its owner's hand into their graveyard, drawn as a
+  // discard is (it is none, R7760021); the `enteredGraveyard` after it pulses the pile.
+  disenchanted: {
+    animation: "jk-discard-drop",
+    durationMs: 300,
+    testid: "graveyard-<side>",
+    fx: { recipe: "discard" },
+    target: (e, view) => instanceOrPile(view, e.instanceId, animTestid.graveyard(sideOf(view, e.player))),
+  },
   // R1840005: the Credits count ticks by the hero, as the Jade Counter's does.
   marketCreditsChanged: {
     animation: "jk-badge-tick",
@@ -1859,8 +1868,9 @@ export const HIDDEN_ID = "hidden";
  */
 const REWRITTEN_WITH_IDENTITY: Partial<Record<GameEventType, readonly string[]>> = {
   cardResolved: ["radiant"],
-  // R1046: a Cloaked card set face-down hides its `x` and `embiggened` too, shown again once it is revealed.
-  cardPlayed: ["formerId", "x", "embiggened"],
+  // R1046: a Cloaked card set face-down hides its `x` and `embiggened` too, shown again once it is revealed;
+  // R7600000: a Smoothie's Fruits (`runs`) go with its identity.
+  cardPlayed: ["formerId", "x", "embiggened", "runs"],
   summoned: ["formerId"],
   controlChanged: ["formerId"],
   buffed: ["attack", "health"],

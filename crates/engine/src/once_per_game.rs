@@ -1,20 +1,11 @@
-//! Once Per Game (R7760000): "This effect can only happen once per game." One mark per player per card, its
-//! catalog id, kept with R3560000's once-a-game marks on the player: the first time a player's copy makes the
-//! marked effect happen, the mark is set, and later the marked effect of every copy of theirs, either face,
-//! does nothing. The card still plays, and its other text still runs. "Once Per Game" alone on a line marks
-//! the card's whole text; "Once Per Game:" marks the text after it.
-//!
-//! A card script writes `once_per_game(ctx, effects)` around the marked effects. Meditative #19.1 Temporal
-//! Rift's extra turn keeps its own mark (`PlayerState.rift_extra_turn`, R846), which its keyword names.
+//! Once Per Game (R7760000): one mark per player per catalog id, with R3560000's marks; the card still plays.
 
 use crate::script::{Effect, EffectContext};
 use crate::state::{CardInstance, GameState};
 use crate::wire::{PlayerId, Zone};
 
-/// R7760000: the prefix of a card's mark among the player's once-a-game marks.
 pub const ONCE_PER_GAME_MARK: &str = "oncePerGame:";
 
-/// R7760000: the mark of `def_id`'s Once Per Game.
 pub fn once_per_game_key(def_id: &str) -> String {
     format!("{ONCE_PER_GAME_MARK}{def_id}")
 }
@@ -24,8 +15,7 @@ pub fn once_per_game_spent(state: &GameState, player: PlayerId, def_id: &str) ->
     crate::query::once_a_game_used(state, player, &once_per_game_key(def_id))
 }
 
-/// R7760000: `effects` and the running card's mark, for its controller; nothing once the mark is set. A hook
-/// with no card (a delayed effect) runs `effects` unmarked.
+/// R7760000: `effects` behind the running card's mark; nothing once it is set.
 pub fn once_per_game(ctx: &EffectContext<'_>, effects: Vec<Effect>) -> Vec<Effect> {
     let Some(def_id) = ctx
         .self_
@@ -46,7 +36,7 @@ pub fn once_per_game(ctx: &EffectContext<'_>, effects: Vec<Effect>) -> Vec<Effec
     out
 }
 
-/// R7760000, §10.8: the viewer's own hand card whose Once Per Game the viewer has spent; `true` or absent.
+/// R7760000, §10.8: `oncePerGameSpent`.
 pub fn once_per_game_spent_in_hand(state: &GameState, card: &CardInstance, viewer: PlayerId) -> Option<bool> {
     let held = matches!(card.zone, Zone::Hand { player } if player == viewer);
     (held && once_per_game_spent(state, viewer, &card.def_id)).then_some(true)

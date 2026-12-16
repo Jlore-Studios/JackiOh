@@ -12,7 +12,16 @@ import { describe, expect, it } from "vitest";
 import { baseView, card, emptySide, faceUpBackrow, heroPower, unit } from "../../test/fixtures.ts";
 import { IDLE, onClickTarget, outstandingNeed, pickInPlay, type Interaction } from "../actions.ts";
 import { NO_HIGHLIGHT, testid, type ClickTarget } from "../contract.ts";
-import { DRAG_THRESHOLD_PX, TRADE_DROP_TESTID, planDrag, resolveDrop, withTradeGlow, type DropSpot } from "./model.ts";
+import {
+  DISENCHANT_DROP_TESTID,
+  DRAG_THRESHOLD_PX,
+  TRADE_DROP_TESTID,
+  planDrag,
+  resolveDrop,
+  withDisenchantGlow,
+  withTradeGlow,
+  type DropSpot,
+} from "./model.ts";
 
 describe("DRAG_THRESHOLD_PX", () => {
   it("keeps the press a click below eight CSS px", () => {
@@ -473,5 +482,90 @@ describe("R5705000 a hand card's Trade, dropped on the viewer's Deck", () => {
     const refused = planDrag(refusing(), [], IDLE, hand("s1"));
     if (refused === null) throw new Error("no plan");
     expect(withTradeGlow(NO_HIGHLIGHT, refused, refused.lifted)).toBe(NO_HIGHLIGHT);
+  });
+});
+
+describe("R7760023 a hand card's Disenchant, dropped on the viewer's Graveyard", () => {
+  const DISENCHANT_S1: ActionBody = { type: "disenchant", instanceId: "s1" };
+  const GRAVEYARD: DropSpot = { at: "graveyard" };
+  const REASON = "Only in your main phase";
+  /** s1 refused its Disenchant with the engine's reason, as the view carries it. */
+  function refusing(): PlayerView {
+    const base = view();
+    const hand = Array.isArray(base.you.hand) ? base.you.hand : [];
+    return { ...base, you: { ...base.you, hand: hand.map((c) => (c.instanceId === "s1" ? { ...c, disenchantReason: REASON } : c)) } };
+  }
+
+  it("R7760023 the Graveyard pile is the viewer's own graveyard region, never the opponent's", () => {
+    expect(DISENCHANT_DROP_TESTID).toBe("graveyard-you");
+  });
+
+  it("R7760023 a card with a listed disenchant and no play is lifted for the Disenchant alone: the Graveyard is its only drop", () => {
+    const plan = planDrag(view(), [DISENCHANT_S1], IDLE, hand("s1"));
+    expect(plan?.lifted).toEqual({ stage: "playing", instanceId: "s1", candidates: [], picked: {} });
+    expect(sorted(plan?.dropTestids)).toEqual([DISENCHANT_DROP_TESTID]);
+    expect(plan?.freeDrop).toBe(false);
+    expect(plan?.arrow).toBe(false);
+    expect(plan?.disenchant).toEqual({ action: DISENCHANT_S1 });
+    expect(plan?.trade).toBeUndefined();
+    expect(sorted(plan?.dropTestids)).not.toContain("graveyard-opponent");
+  });
+
+  it("R7760023 a drop on the Graveyard sends the listed disenchant; a drop on the board or the Deck sends nothing", () => {
+    const legal = [DISENCHANT_S1];
+    const plan = planDrag(view(), legal, IDLE, hand("s1"));
+    if (plan === null) throw new Error("no plan");
+    expect(resolveDrop(view(), legal, plan, GRAVEYARD)).toEqual({ interaction: IDLE, action: DISENCHANT_S1 });
+    expect(resolveDrop(view(), legal, plan, { at: "board" })).toEqual({ interaction: IDLE });
+    expect(resolveDrop(view(), legal, plan, { at: "deck" })).toEqual({ interaction: IDLE });
+  });
+
+  it("R7760023 a refused Disenchant (a disenchantReason, no listed disenchant) lifts the card; its drop on the Graveyard reports the reason and sends nothing", () => {
+    const plan = planDrag(refusing(), [], IDLE, hand("s1"));
+    if (plan === null) throw new Error("no plan");
+    expect(plan.disenchant).toEqual({ reason: REASON });
+    expect(sorted(plan.dropTestids)).toEqual([DISENCHANT_DROP_TESTID]);
+    expect(resolveDrop(refusing(), [], plan, GRAVEYARD)).toEqual({ interaction: IDLE, notice: REASON });
+  });
+
+  it("R7760023 a card with neither a listed disenchant nor a disenchantReason offers no Graveyard", () => {
+    const S1_PLAY: ActionBody = { type: "play", instanceId: "s1" };
+    const plan = planDrag(view(), [S1_PLAY], IDLE, hand("s1"));
+    expect(plan?.disenchant).toBeUndefined();
+    expect(plan?.dropTestids.has(DISENCHANT_DROP_TESTID)).toBe(false);
+    if (plan === null) throw new Error("no plan");
+    expect(resolveDrop(view(), [S1_PLAY], plan, GRAVEYARD)).toEqual({ interaction: IDLE });
+    // Another card's disenchant offers this one nothing.
+    expect(planDrag(view(), [{ type: "disenchant", instanceId: "h1" }], IDLE, hand("s1"))).toBeNull();
+  });
+
+  it("R7760023 a card with a Disenchant that also plays and Trades keeps all three: the Graveyard, the Deck and its play", () => {
+    const trade: ActionBody = { type: "trade", instanceId: "t1" };
+    const disenchant: ActionBody = { type: "disenchant", instanceId: "t1" };
+    const legal = [T1_E1, T1_HERO, trade, disenchant];
+    const plan = planDrag(view(), legal, IDLE, hand("t1"));
+    if (plan === null) throw new Error("no plan");
+    expect(plan.dropTestids.has(DISENCHANT_DROP_TESTID)).toBe(true);
+    expect(plan.dropTestids.has(TRADE_DROP_TESTID)).toBe(true);
+    expect(resolveDrop(view(), legal, plan, GRAVEYARD).action).toEqual(disenchant);
+    expect(resolveDrop(view(), legal, plan, { at: "deck" }).action).toEqual(trade);
+    const hero: DropSpot = { at: "target", target: { on: "hero", side: "opponent" }, testid: "hero-opponent" };
+    expect(resolveDrop(view(), legal, plan, hero).action).toEqual(T1_HERO);
+  });
+
+  it("R7760023 the Graveyard glows only while a listed disenchant's lift is in flight", () => {
+    const plan = planDrag(view(), [DISENCHANT_S1], IDLE, hand("s1"));
+    if (plan === null) throw new Error("no plan");
+    expect(withDisenchantGlow(NO_HIGHLIGHT, plan, plan.lifted).glow?.has(DISENCHANT_DROP_TESTID)).toBe(true);
+    expect(withDisenchantGlow(NO_HIGHLIGHT, plan, plan.lifted).glow?.has(TRADE_DROP_TESTID)).toBe(false);
+    expect(withDisenchantGlow(NO_HIGHLIGHT, plan, IDLE)).toBe(NO_HIGHLIGHT);
+    expect(withDisenchantGlow(NO_HIGHLIGHT, null, IDLE)).toBe(NO_HIGHLIGHT);
+    const refused = planDrag(refusing(), [], IDLE, hand("s1"));
+    if (refused === null) throw new Error("no plan");
+    expect(withDisenchantGlow(NO_HIGHLIGHT, refused, refused.lifted)).toBe(NO_HIGHLIGHT);
+    // A Trade's lift lights no Graveyard.
+    const traded = planDrag(view(), [{ type: "trade", instanceId: "s1" }], IDLE, hand("s1"));
+    if (traded === null) throw new Error("no plan");
+    expect(withDisenchantGlow(NO_HIGHLIGHT, traded, traded.lifted)).toBe(NO_HIGHLIGHT);
   });
 });

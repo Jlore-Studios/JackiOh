@@ -142,6 +142,28 @@ pub fn echo_grant_of(state: &GameState, player: PlayerId, modifier: &PlayerModif
     )
 }
 
+/// R30, R209: the Echo `player`'s next Spell would take from the one-shot grants waiting now, one per source:
+/// what `granted_echo` grants, read without spending (R5865456: #54's Radiant Note).
+pub fn pending_echo_grant(state: &GameState, player: PlayerId) -> i32 {
+    let mut sources: IndexSet<&str> = IndexSet::new();
+    let mut total = 0;
+    for modifier in &state.players[player].mods {
+        let ModifierKind::EchoNextSpell { source_id, .. } = &modifier.kind else {
+            continue;
+        };
+        if !modifier_is_live(state, modifier) {
+            continue;
+        }
+        let amount = echo_grant_of(state, player, modifier);
+        match source_id {
+            None => total += amount,
+            Some(source) if amount > 0 && sources.insert(source.as_str()) => total += amount,
+            Some(_) => {}
+        }
+    }
+    total
+}
+
 /// R30: Twinspell's grant goes to the next Spell (a cast one too, R70; a permanent leaves it armed), spent as
 /// it applies; the Field Spell then goes to the GY.
 ///

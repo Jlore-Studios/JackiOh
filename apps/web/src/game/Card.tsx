@@ -74,7 +74,7 @@ import { useKeywordLost } from "./keywordLoss.ts";
 import { useAwakening } from "./awakening.ts";
 import { useSeatDeckCosmetics, useTheirLoadout, useWearerSeat } from "./wearer.ts";
 import { NO_HIGHLIGHT, testid, type AnimatingMap, type ClickTarget, type Highlight } from "./contract.ts";
-import { COUNTERED_NOTE, conditionAttr, conditionTargetAttr, counteredAttr, countedAttr, glowAttr, paretoAttr } from "./glow.ts";
+import { COUNTERED_NOTE, conditionAttr, conditionTargetAttr, counteredAttr, countedAttr, glowAttr, mightyAttr, paretoAttr } from "./glow.ts";
 import { useSetting } from "../settings/store.ts";
 import { formatNumber, t } from "../i18n/i18n.ts";
 import { CRIT_MARK } from "../fx/dom.ts";
@@ -552,6 +552,8 @@ function Card(props: CardProps): ReactElement {
       // animations.css keeps a fired Field Trap on the board with its own flip (trapFired).
       data-field-trap={cardType === "Field Trap" ? "true" : undefined}
       data-condition-active={conditionAttr(card) ?? conditionTargetAttr(props.highlight, testId)}
+      // R7760040: the Mighty look, read off the engine's `heroic` view (highlights.css frames it yellow).
+      data-mighty={mightyAttr(card, unit)}
       // R667: the engine says a card on the field would counter this hand card if played now.
       data-countered-on-play={counteredAttr(card)}
       // R1844001: the engine says the judge would call this hand card's play optimal (the Pareto hint).

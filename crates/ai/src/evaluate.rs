@@ -5775,10 +5775,9 @@ pub fn trap_prices(world: &GameState, seat: PlayerId, counter: &dyn NodeCounter)
         .hand
         .iter()
         .filter(|card| {
-            matches!(
-                card_type_of_face(world, &card.def_id, card.radiant),
-                CardType::Trap | CardType::FieldTrap
-            ) && own_cost(world, card).is_some_and(|cost| cost <= crystals)
+            let face = card_type_of_face(world, &card.def_id, card.radiant);
+            jackioh_engine::catalog::TRAP_TYPES.contains(&face)
+                && own_cost(world, card).is_some_and(|cost| cost <= crystals)
         })
         .map(|card| (card, true));
     let mut candidates: Vec<(TrapPrice, &CardInstance, bool)> = Vec::new();

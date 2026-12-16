@@ -185,6 +185,8 @@ function isValidSpot(plan: DragPlan, spot: DropSpot): boolean {
   if (spot.at === "target") return true;
   // R5705000: the Deck takes a listed Trade; a refused one reports its reason and is not a landing.
   if (spot.at === "deck") return plan.trade !== undefined && "action" in plan.trade;
+  // R7760023: the Graveyard takes a listed Disenchant, as the Deck a Trade.
+  if (spot.at === "graveyard") return plan.disenchant !== undefined && "action" in plan.disenchant;
   return spot.at === "board" && plan.freeDrop;
 }
 
@@ -601,7 +603,7 @@ function PlayDrag(props: DragLayerProps & { onBlocked: (blocked: Blocked) => voi
         const placed = result.action !== undefined || (result.interaction !== IDLE && result.interaction !== plan.missed);
         stopDragging(flight, result.action !== undefined || result.interaction !== IDLE);
         onInteraction(result.interaction);
-        // R5705000: the only notice a drop gives is a refused Trade's reason (`resolveDrop`).
+        // R5705000, R7760023: the only notice a drop gives is a refused Trade's or Disenchant's reason (`resolveDrop`).
         if (result.notice !== undefined) onRefused?.(result.notice);
         if (refused !== null) {
           const rect = refused.zone.getBoundingClientRect();
