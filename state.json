@@ -81139,16 +81139,8 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "7707": {
-        "at": "2026-12-16T07:45:43Z",
-        "why": "Confirmed the zero-count exit-0 paths in run_sim.rs:1012-1020, assault_sim.rs:465-473 and fused_pairs.rs:580-599 with no open issue covering them, extending the #7666 refusal to the remaining sweeps."
-      }
-    },
+    "auto": {},
     "auto_approved": [
-      "2026-12-15T07:23:53Z",
-      "2026-12-15T07:24:42Z",
-      "2026-12-15T07:24:42Z",
       "2026-12-15T08:21:48Z",
       "2026-12-15T08:21:48Z",
       "2026-12-15T08:30:43Z",
@@ -81240,7 +81232,8 @@
       "2026-12-16T07:02:00Z",
       "2026-12-16T07:06:08Z",
       "2026-12-16T07:07:06Z",
-      "2026-12-16T07:07:06Z"
+      "2026-12-16T07:07:06Z",
+      "2026-12-16T07:57:19Z"
     ],
     "decided": [
       {
