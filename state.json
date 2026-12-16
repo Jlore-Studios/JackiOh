@@ -48449,7 +48449,7 @@
       "verdict_rounds": 1
     },
     "7583": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
       "difficulty_by": {
         "at": "2026-12-15T21:56:07Z",
@@ -48490,25 +48490,24 @@
         "reason": "planned on sonnet",
         "trail": "- said: I'll read the code before rating.\n- Bash: {\"command\": \"grep -n \\\"concealed_copy_findings\\\\|fn hidden\\\\|I6_GATE_STRIDE\\\" crates/engine/src/testkit/invariants.rs | head -30; grep -n \\\"concealed\\\" crates/tools/src/*.rs | head; sed -n 3040,3110p\u2026\n- Bash: {\"command\": \"sed -n 1985,2010p crates/tools/src/fuzz.rs; grep -n \\\"fn planted\\\\|I6\\\\b\\\" crates/tools/src/fuzz.rs | head -30; sed -n 495,520p crates/engine/tests/rules/concealed_copy.rs\"}\n- Bash: {\"command\": \"cd crates/tools/src; grep -n \\\"planted\\\" fuzz.rs | head -40; sed -n 1,60p fuzz.rs | cut -c1-200; grep -n \\\"I6\\\\|I19\\\\|I21\\\\|I23\\\" fuzz.rs | head -20; grep -n \\\"fn concealed_copy\\\" -B3 ..\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7583; sed -n 5320,5360p crates/tools/src/fuzz.rs; sed -n 5405,5450p crates/tools/src/fuzz.rs; sed -n 525,600p crates/engine/src/subsystems/scorer.rs;\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7583; sed -n 6300,6345p crates/engine/src/testkit/invariants.rs; grep -n \\\"fn fuzz_deal\\\\|fn run_seed\\\" crates/tools/src/fuzz.rs | head; grep -n \\\"I6\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7583; grep -n \\\"tamper\\\" crates/engine/src/testkit/invariants.rs | head -20; grep -n \\\"tamper\\\" crates/tools/src/*.rs | head\"}\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-7583/.bot-plan.md\", \"content\": \"## Decisions\\n\\n- **Rating basis.** The change is in `crates/engine/src/testkit/` (test-only, behind the `testkit` fea\u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"Only testkit code in crates/engine/src/testkit and crates/tools/src/fuzz.rs changes: no engine rules, no AI, no migration, a handful of files, so none of the hard lines holds.\"} -->"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
-      "owner": "claude-6",
-      "owner_since": "2026-12-15T21:45:04Z",
-      "owner_why": "handed off from `muse-2`: `muse-2` is busy: its lanes are all taken",
+      "live": "building",
+      "owner": "claude-3",
+      "owner_since": "2026-12-16T00:01:37Z",
+      "owner_why": "handed off from `claude-6`: `claude-6` is busy: its lanes are all taken",
       "pending_request": false,
       "planned_at": "2026-12-15T21:56:11Z",
       "planned_by": "`claude-6` (claude, `sonnet`, medium)",
       "planned_by_id": "claude-6",
       "planned_model": "sonnet",
       "planned_tier": "medium",
-      "provider": "claude-6",
+      "provider": "claude-3",
       "queued_at": "2026-12-15T21:41:05Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "49655105373",
+      "run_id": "pending:4d9a94da-1797379273",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-15T21:45:04Z",
+      "started_at": "2026-12-16T00:01:37Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -49859,9 +49858,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-16T00:01:01Z",
+    "at": "2026-12-16T00:01:37Z",
     "url": "",
-    "what": "build #7585 on claude-6"
+    "what": "build #7583 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-15T23:50:33Z",
