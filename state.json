@@ -85897,13 +85897,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-22T16:01:54Z",
-        "number": 4450,
-        "title": "Patch: the engine module and the scene data that load before any card shows have a download budget, held on every pull request as the first load's is",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-22T01:20:38Z",
         "number": 4425,
         "title": "Patch: the fuzz plays practice sandbox games, using the sandbox's tools at random mid-game",
@@ -87296,15 +87289,17 @@
         "title": "Patch: the card stats metrics explain themselves on touch",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-16T17:12:06Z",
+        "number": 7844,
+        "reason": "It is a guard against something that has not happened: no past think bug is cited, think already folds the full ReplayInput (think.rs inspect_game), and the run-start precedent added coverage rather than fixing a dropped field",
+        "title": "Patch: think proves it reads every gate setup field, not just run-start handicaps and marks",
+        "verdict": "auto-rejected",
+        "why": "rejected by the judge"
       }
     ],
     "declined": [
-      {
-        "at": "2026-11-23T01:09:52Z",
-        "number": 4539,
-        "title": "Patch: the settings panel loads when the gear is first opened, not in the first page load",
-        "why": "closed unbuilt by a person (not planned)"
-      },
       {
         "at": "2026-11-23T01:24:37Z",
         "number": 4538,
@@ -88498,6 +88493,13 @@
         "number": 7835,
         "reason": "Reject because fetchWithTimeout times only response headers per fetchWithTimeout.ts:1-6 while update.ts:26-33 also times the json body, so the proposed race-free rewrite would hang the stalled-body case pinned in update.test.ts:164",
         "title": "Patch: the deployed-entry check rides the shared fetch timeout",
+        "why": "rejected by the judge"
+      },
+      {
+        "at": "2026-12-16T17:12:06Z",
+        "number": 7844,
+        "reason": "It is a guard against something that has not happened: no past think bug is cited, think already folds the full ReplayInput (think.rs inspect_game), and the run-start precedent added coverage rather than fixing a dropped field",
+        "title": "Patch: think proves it reads every gate setup field, not just run-start handicaps and marks",
         "why": "rejected by the judge"
       }
     ],
