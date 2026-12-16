@@ -93,8 +93,15 @@ fn fight_as(state: &GameState, attacker: &CardInstance, target: &CardInstance, c
         combat.splash = crit_amount(combat.splash);
         a.pierce = true;
     }
-    let mut out = blow(&a, combat.hit, combat.poisonous, &t);
-    let mut back = if takes_strike_back(state, attacker, target) {
+    // R5237010 (FvH #100.1, #100.2): a Unit immune to a tag the other carries takes no hit from it.
+    let mut out = if jackioh_engine::restrictions::tag_cannot_reach(state, Some(attacker), target) {
+        Blow::default()
+    } else {
+        blow(&a, combat.hit, combat.poisonous, &t)
+    };
+    let mut back = if takes_strike_back(state, attacker, target)
+        && !jackioh_engine::restrictions::tag_cannot_reach(state, Some(target), attacker)
+    {
         blow(&t, combat.strike_back, t.poisonous, &a)
     } else {
         Blow::default()

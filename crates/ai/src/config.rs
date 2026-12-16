@@ -4733,11 +4733,20 @@ mod tests {
         }
     }
 
+    /// R7867003: no card has the shape since Old Grum lost Tradable, so the lists stay empty until one has,
+    /// which `every_unfreed_card_is_listed_or_waived` then makes them name.
     #[test]
     fn unfreed_coverage_names_a_card_in_neither_list() {
-        coverage_names_each(AI_TRADED_UNFREED, TRADED_UNFREED_WAIVED, |listed, waived| {
-            unlisted_shapes(unfreed_shape, listed, waived)
-        });
+        fn coverage(listed: &[&str], waived: &[(&str, &str)]) {
+            if listed.is_empty() && waived.is_empty() {
+                assert_eq!(unlisted_shapes(unfreed_shape, &[], &[]), Vec::<&str>::new());
+                return;
+            }
+            coverage_names_each(listed, waived, |listed, waived| {
+                unlisted_shapes(unfreed_shape, listed, waived)
+            });
+        }
+        coverage(AI_TRADED_UNFREED, TRADED_UNFREED_WAIVED);
     }
 
     #[test]

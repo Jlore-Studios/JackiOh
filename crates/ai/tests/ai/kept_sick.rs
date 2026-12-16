@@ -42,15 +42,20 @@ fn facing(radiant: bool, health: i32, field: Value, hand: Value) -> Scenario {
     }))
 }
 
+/// The AI's own never-Reborn Old Grum in lane 1. Its printed Brittle 4 (R7867003) is taken off, since its share
+/// of the worth scales every stat alike (`brittle_share`) and these tests weigh its sickness alone.
 fn own(radiant: bool) -> GameState {
     register_cards();
-    scenario(json!({
+    let mut state = scenario(json!({
         "seed": "ai-kept-sick-own",
         "p1": { "field": [{ "def": GRUM, "lane": 1, "radiant": radiant }], "library": LIBRARY },
         "p2": { "library": LIBRARY },
     }))
     .state()
-    .clone()
+    .clone();
+    let id = unit(&state, AI, GRUM).id.clone();
+    find_instance_mut(&mut state, &id).expect("Old Grum").brittle = None;
+    state
 }
 
 fn grant(state: &mut GameState, player: PlayerId, keyword: Keyword) {
