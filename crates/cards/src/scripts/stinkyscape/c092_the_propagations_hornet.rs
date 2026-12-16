@@ -1,7 +1,7 @@
 //! S #92 The Propagation's Hornet (SPEC §8.10 row 92; R1849001, R57, R64, R1, R2285001, R7619000).
 //! S #91's script: `after_attack` copies it, then grants it Flying (`script_before_7619` keeps the Evolve,
-//! R767000); a copy made from the card has
-//! Rush too (a catalog keyword), so it may attack a Unit that turn and copy again.
+//! R767000, R3536000); a copy made from the card has Rush too (a catalog keyword), so it may attack a Unit
+//! that turn and copy again.
 
 use jackioh_engine::prelude::*;
 

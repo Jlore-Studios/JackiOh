@@ -2,7 +2,7 @@
 //! `after_attack` (R1849001), once the combat's state check has run, declared or forced: `summon_copy`
 //! (R57, R64's zone, no Cry, R1) made first, then `grant_keyword` Flying on itself. The copy has no Flying;
 //! one that died attacking does neither (R2285001); a full row summons no copy. A later attack copies it
-//! again, and Flying it already has stays. `script_before_7619` keeps the Evolve (R767000).
+//! again, and Flying it already has stays. `script_before_7619` keeps the Evolve (R767000, R3536000).
 
 use jackioh_engine::prelude::*;
 
