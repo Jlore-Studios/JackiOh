@@ -54165,6 +54165,13 @@
     "7699": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-16T07:12:57Z",
+        "difficulty": "medium",
+        "provider": "muse-2",
+        "tier": "medium",
+        "why": "no hard line holds: single-crate two-file server refactor, no engine/AI/migration/40-file change"
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
