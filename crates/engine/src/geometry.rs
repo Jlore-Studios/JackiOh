@@ -96,7 +96,7 @@ impl BlackHole {
     }
 }
 
-/// R3554007 (S+ #7 Churnwalker): a stamp's damage chain.
+/// R3554007 (S+ #7 Blood Bonder): a stamp's damage chain.
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq, Hash)]
 #[cfg_attr(
     feature = "ts",
@@ -287,7 +287,24 @@ fn pull_order(hole: i32) -> Vec<i32> {
     lanes
 }
 
-/// Set a moved pile down bottom-up, as `rotation::rotate_rings` does, keeping its carried Unit.
+/// R3554001, R5865990: lift `from`'s pile whole and set it down in `to`, its carried Unit kept; false if empty.
+pub(crate) fn move_pile(state: &mut GameState, from: ZoneSlot, to: &ZoneSlot) -> bool {
+    let contents = crate::zones::zone_contents(state, from);
+    let carried = crate::zones::carried_at(state, from).map(|unit| unit.id.clone());
+    if contents.is_empty() {
+        return false;
+    }
+    for card in &contents {
+        let options = crate::zones::RemoveFromFieldOptions {
+            with_pile: Some(true),
+        };
+        crate::zones::remove_from_field(state, card, options);
+    }
+    place_contents(state, &contents, carried.as_deref(), to);
+    true
+}
+
+/// Set a moved pile down bottom-up, as `rotation::rotate_rings` does.
 fn place_contents(state: &mut GameState, cards: &[CardInstance], carried: Option<&str>, to: &ZoneSlot) {
     for (placed, card) in cards.iter().rev().enumerate() {
         let options = crate::zones::PlaceOnFieldOptions {
@@ -396,21 +413,7 @@ fn pull(sink: &mut EngineSink<'_>, player: PlayerId) {
             if !entry_ok {
                 continue;
             }
-            let contents = crate::zones::zone_contents(sink.state, from_slot);
-            let carried = crate::zones::carried_at(sink.state, from_slot).map(|unit| unit.id.clone());
-            if contents.is_empty() {
-                continue;
-            }
-            for card in &contents {
-                crate::zones::remove_from_field(
-                    sink.state,
-                    card,
-                    crate::zones::RemoveFromFieldOptions {
-                        with_pile: Some(true),
-                    },
-                );
-            }
-            place_contents(sink.state, &contents, carried.as_deref(), &to_slot);
+            move_pile(sink.state, from_slot, &to_slot);
         }
     }
 }

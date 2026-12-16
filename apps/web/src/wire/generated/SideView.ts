@@ -8,6 +8,7 @@ import type { LibraryView } from "./LibraryView";
 import type { ManaView } from "./ManaView";
 import type { ModifierView } from "./ModifierView";
 import type { PlayerId } from "./PlayerId";
+import type { RevealedHandCard } from "./RevealedHandCard";
 import type { RowFlags } from "./RowFlags";
 import type { SecretView } from "./SecretView";
 import type { SetName } from "./SetName";
@@ -49,6 +50,11 @@ handCap?: number,
  * none, on the viewer's own seat and after the game (hands revealed, R434).
  */
 handMarked?: number, 
+/**
+ * R5865300: on the opponent's seat while their hand is a count, the cards in it revealed one at a time,
+ * each with its place in that hand. Absent when none.
+ */
+revealedHand?: Array<RevealedHandCard>, 
 /**
  * R1223: this seat's credit line; absent with no line, debt or locked instalment, so a creditless game
  * views as before.

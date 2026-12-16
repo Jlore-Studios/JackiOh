@@ -510,7 +510,8 @@ pub(crate) fn summon_fresh(
     let flies = summon_flies(ctx.state, &probe);
     // R3546000, R3570002: printed or granted GIGA takes the leftmost fit, else nothing.
     let giga = at.giga == Some(true) || crate::giga::enters_giga(ctx.state, &probe);
-    let (slot, stands) = zone_and_stance_for(ctx, player, row, at, flies, giga)?;
+    let found = zone_and_stance_for(ctx, player, row, at, flies, giga);
+    let (slot, stands) = wide_zone(ctx, player, &probe, at, found)?;
     summon_fresh_into(ctx, def_id, player, &slot, at, stands, false)
 }
 
@@ -673,7 +674,26 @@ fn existing_zone(
     }
     grant_before_landing(&mut giga_probe, at);
     let giga = crate::giga::enters_giga(ctx.state, &giga_probe);
-    zone_and_stance_for(ctx, player, row, at, flies, giga)
+    let found = zone_and_stance_for(ctx, player, row, at, flies, giga);
+    wide_zone(ctx, player, &giga_probe, at, found)
+}
+
+/// R5865215: a laneless wide summon's leftmost fit.
+fn wide_zone(
+    ctx: &EffectContext<'_>,
+    player: PlayerId,
+    probe: &CardInstance,
+    at: &SummonPlacement,
+    found: Option<(ZoneSlot, bool)>,
+) -> Option<(ZoneSlot, bool)> {
+    if at.lane.is_some() || !crate::giga::enters_wide(ctx.state, probe) {
+        return found;
+    }
+    let half = summoner_half(ctx);
+    crate::giga::first_wide_anchor(player, |slot| {
+        crate::zones::is_open(ctx.state, slot) && crate::geometry::lane_in_half(ctx.state, slot.lane, half)
+    })
+    .map(|slot| (slot, false))
 }
 
 /// R4238000: whether `summon_existing` would place `card` now (R2248000, R3546002, R3554003), bar

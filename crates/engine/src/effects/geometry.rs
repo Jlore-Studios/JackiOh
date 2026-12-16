@@ -408,42 +408,58 @@ pub fn chain_lightning(args: ChainLightningArgs) -> Effect {
             return;
         };
         let source = ctx.self_.clone();
-        let mut struck: Vec<CardInstance> = Vec::new();
-        let mut next = Some(instance);
-        while let Some(last) = next {
-            if let Some(live) = find_instance(ctx.state, &last.id).cloned()
-                && is_line_unit(ctx.state, &live)
-            {
-                deal_damage(
-                    ctx,
-                    DamageArgs {
-                        source: source.clone(),
-                        target: DamageTarget::Unit { instance: live },
-                        amount: args.amount,
-                        flags: None,
-                    },
-                );
-            }
-            // The unit as hit anchors later jumps, dead or alive.
-            struck.push(last);
-            let hit: Vec<&str> = struck.iter().map(|unit| unit.id.as_str()).collect();
-            let mut candidates: Vec<CardInstance> = Vec::new();
-            for done in &struck {
-                for slot in chain_slots(ctx.state, done) {
-                    if let Some(found) = crate::giga::occupant_at(ctx.state, slot).cloned()
-                        && is_line_unit(ctx.state, &found)
-                        && crate::zones::acts_on_field(ctx.state, &found)
-                        && !hit.contains(&found.id.as_str())
-                        && !candidates.iter().any(|unit: &CardInstance| unit.id == found.id)
-                        && crate::geometry::reaches(ctx.state, ctx.self_.as_ref(), &found)
-                    {
-                        candidates.push(found);
-                    }
+        chain_jumps(ctx, source, instance, args.amount, None, true);
+    })
+}
+
+/// R3554006's walk from `first`: hit it (when `hit_first`), then jump as `chain_lightning` does, each jump
+/// `amount` with `flags`. R5865214: an attack's chain starts past the hit its strike made.
+pub(crate) fn chain_jumps(
+    sink: &mut crate::script::EngineSink<'_>,
+    source: Option<CardInstance>,
+    first: CardInstance,
+    amount: i32,
+    flags: Option<DamageFlags>,
+    hit_first: bool,
+) {
+    let mut struck: Vec<CardInstance> = Vec::new();
+    let mut next = Some(first);
+    let mut hit_this = hit_first;
+    while let Some(last) = next {
+        if hit_this
+            && let Some(live) = find_instance(sink.state, &last.id).cloned()
+            && is_line_unit(sink.state, &live)
+        {
+            deal_damage(
+                sink,
+                DamageArgs {
+                    source: source.clone(),
+                    target: DamageTarget::Unit { instance: live },
+                    amount,
+                    flags,
+                },
+            );
+        }
+        hit_this = true;
+        // The unit as hit anchors later jumps, dead or alive.
+        struck.push(last);
+        let hit: Vec<&str> = struck.iter().map(|unit| unit.id.as_str()).collect();
+        let mut candidates: Vec<CardInstance> = Vec::new();
+        for done in &struck {
+            for slot in chain_slots(sink.state, done) {
+                if let Some(found) = crate::giga::occupant_at(sink.state, slot).cloned()
+                    && is_line_unit(sink.state, &found)
+                    && crate::zones::acts_on_field(sink.state, &found)
+                    && !hit.contains(&found.id.as_str())
+                    && !candidates.iter().any(|unit: &CardInstance| unit.id == found.id)
+                    && crate::geometry::reaches(sink.state, source.as_ref(), &found)
+                {
+                    candidates.push(found);
                 }
             }
-            next = ctx.sink.rng.pick(&candidates).cloned();
         }
-    })
+        next = sink.rng.pick(&candidates).cloned();
+    }
 }
 
 /// `chainUnits`' argument.

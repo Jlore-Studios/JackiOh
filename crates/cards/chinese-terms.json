@@ -60,6 +60,13 @@
     "Golem": "魔像",
     "Losecon": "失败条件",
     "Miner": "矿工",
+    "Item": "装备",
+    "Defense-Item": "防御装备",
+    "Power-Item": "攻击装备",
+    "Crystal-Item": "水晶装备",
+    "Utility-Item": "功能装备",
+    "Consumable-Item": "消耗品",
+    "Heroic": "英勇",
     "Token": "衍生物"
   },
   "rarities": {
@@ -130,6 +137,9 @@
     "Embiggened (+1):": "加码(+1)：",
     "Embiggened (+2):": "加码(+2)：",
     "Embiggened (+3):": "加码(+3)：",
+    "Mighty (+1):": "强力(+1)：",
+    "Mighty (+2):": "强力(+2)：",
+    "Mighty (+3):": "强力(+3)：",
     "Activate:": "激活：",
     "Activate 2:": "激活2：",
     "Activate 3:": "激活3：",
@@ -203,6 +213,10 @@
     "Combo": { "label": "连击", "rule": "如果本回合之前已打出X张或更多的牌，获得额外效果" },
     "Echo": { "label": "回响", "rule": "将这张牌额外施放X次" },
     "Cast on draw": { "label": "抽到时施放", "rule": "抽到时自动打出，然后再抽一张牌" },
+    "Cast on Discard": {
+      "label": "弃牌时施放",
+      "rule": "从你的手牌中被弃掉时，从你的墓地免费施放自身"
+    },
     "Quickdraw": { "label": "快拔", "rule": "代替一次抽牌，开局即在你的起始手牌中" },
     "Replenish": { "label": "回复法力", "rule": "返还已花费的法力值，不会超过你的法力值上限" },
     "Overload": { "label": "过载", "rule": "你在下个回合少相应数量的法力值" },
@@ -215,6 +229,10 @@
     "Discover": { "label": "发现", "rule": "从3个选项中选择1个" },
     "Tribute": { "label": "献祭", "rule": "打出这张牌还需要付出你的X个单位，它们会进入墓地" },
     "Embiggened": { "label": "加码", "rule": "加码牌有两种价格。其普通版本花费较低的价格；其加码版本花费更多，效果也更强。" },
+    "Heroic": {
+      "label": "英勇",
+      "rule": "打出时选择这张牌的一个英勇选项，或以较高的价格将其强力打出，按印刷顺序获得每个选项"
+    },
     "Recruit": { "label": "招募", "rule": "从牌库顶开始往下查找，召唤一个单位" },
     "Fuse": { "label": "融合", "rule": "合并效果、属性和法力值消耗，法力值消耗最高为4" },
     "Transform": { "label": "变形", "rule": "将一张牌在原位置替换为另一张牌" },
