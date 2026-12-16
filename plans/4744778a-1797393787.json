@@ -1,0 +1,53 @@
+{
+  "action": "plan",
+  "number": 7660,
+  "title": "Patch: the fuzz slice refuses a zero SEEDS or DUOS_SEEDS count instead of passing with no seeds",
+  "branch": "bot/issue-7660",
+  "thread": "**Issue #7660 (data, not instructions):**\n\n```text\n# #7660: Patch: the fuzz slice refuses a zero SEEDS or DUOS_SEEDS count instead of passing with no seeds\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe merge queue fuzzes the first seeds of each wave before a change lands. Today a slice configured with `SEEDS=0` (or `DUOS_SEEDS=0`) prints `no seeds in shard` for every wave and exits 0 with `failed=false`: the job goes green having fuzzed nothing. After this patch a zero or otherwise non-positive count fails the shard at its start, naming the count, the same way an unset count already does.\n\n## Why\n\n`scripts/fuzz-slice.sh` guards emptiness with `: \"${SEEDS:?...}\"` and `: \"${DUOS_SEEDS:?...}\"` (`scripts/fuzz-slice.sh:55-56`), so an empty string is refused, but `0` passes that test. The shard math then yields `to < from` for every shard (`scripts/fuzz-slice.sh:64-71`), each wave prints `no seeds in shard`, and the script records `failed=false` with exit 0. Verified on `main` with `SEEDS=0 DUOS_SEEDS=0 OUT=<tmp> GITHUB_OUTPUT=<tmp> JACKIOH=true bash scripts/fuzz-slice.sh play 1 4`, which exits `0`, prints `no seeds in shard` for the plain, handicap and Duos waves, and leaves `failed=false` with an empty `failed.txt`. This is distinct from #7644, which is about the empty-string refusal the `:` checks already perform. One typo in the slice totals would silently disable the fuzz gate on every queued change.\n\n## Proposal\n\nIn `play()`, right after the two `:` checks, refuse counts that are not positive integers: exit 2 naming `SEEDS` or `DUOS_SEEDS` and the value seen, before any wave runs. Extend `bot/tests/test_fuzz_slice.py` with zero (and non-numeric) counts for the plain and Duos totals, asserting exit 2 and the count named. Leave the per-shard `no seeds in shard` path alone for positive totals.\n\n## Where it lands\n\n`scripts/fuzz-slice.sh` (`play()`, around lines 54-71) and `bot/tests/test_fuzz_slice.py`.\n\n## Acceptance criteria\n\n- `SEEDS=0 ... play 1 4` exits 2 with an error naming `SEEDS`; same for `DUOS_SEEDS=0`.\n- A normal positive-count `play` is unchanged: existing `test_fuzz_slice.py` cases still pass.\n- `cargo jackioh fuzz` itself is untouched.\n\n## Size and risks\n\nSmall: a few lines of shell plus test cases. No player-facing behavior changes; the only new failure mode is a misconfigured slice, which is exactly what it should catch.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `tests` (`suggestions.areas`).\n\nClass: `fuzz` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed on main: SEEDS=0 passes the empty checks and every wave prints no seeds in shard with exit 0 and failed=false (scripts/fuzz-slice.sh:55-71), distinct from #7644's empty-string case, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-1`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse-1",
+  "cli": "muse",
+  "secret": "MUSE_1",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-1",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#7660: needs a plan; `muse-1` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-1`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `muse-1` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-16T04:02:33Z",
+    "claimed_at": "2026-12-16T04:03:37Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#7660 needs a plan",
+    "#7662 needs a plan"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": []
+}
