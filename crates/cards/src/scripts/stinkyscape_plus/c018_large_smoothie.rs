@@ -1,4 +1,4 @@
-//! SPEC §8.12 S+ #18 Large Smoothie (R1420; R3558003, R3566001, R4440006).
+//! SPEC §8.12 S+ #18 Large Smoothie (R1420; R3558003, R3566001, R4440006, R7600000).
 //! #17 Smoothie's script with three Fruits (`c017_smoothie::overloading_smoothie`) (SP5: the Radiant list's
 //! "Radiant X, Radiant X, & Radiant X" means X, Y and Z): as it is added to a hand, three random Fruit
 //! Spells of the pool's simplest level (R5560000), the Smoothies left out (R3566001), are drawn and it
@@ -48,6 +48,7 @@ mod tests {
     use super::ID;
     use crate::scripts::stinkyscape_plus::c017_smoothie::tests::{
         all_simplest, assert_fruits, fruits_in, gained_text, handed, kept_draws_past_the_simplest_level,
+        names_its_fruits_once_played,
     };
 
     /// R5560000: since issue #5560 the three Fruits are of the pool's simplest level, from the one narrowed
@@ -90,6 +91,12 @@ mod tests {
         for fruit in &fruits {
             assert!(text.contains(&crate::card_def(fruit).radiant.text), "{fruit}");
         }
+    }
+
+    #[test]
+    fn r7600000_played_its_cardplayed_names_its_three_fruits() {
+        names_its_fruits_once_played(ID, 3, false);
+        names_its_fruits_once_played(ID, 3, true);
     }
 
     #[test]

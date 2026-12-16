@@ -583,6 +583,22 @@ describe("B19 a run in progress", () => {
     expect(byId(dungeonTestid.abandonRun)).toBeInTheDocument();
   });
 
+  it("#7743 abandon Confirm wears the danger role, Cancel wears none", () => {
+    const abandon = vi.fn();
+    show(dungeonOf({ run: runState({ phase: { phase: "map" } }), abandon }));
+
+    fireEvent.click(byId(dungeonTestid.abandonRun));
+    expect(byId(dungeonTestid.abandonConfirm)).toHaveClass("button-danger");
+    expect(byId(dungeonTestid.abandonCancel)).not.toHaveClass("button-danger");
+    // R3221000: the safe choice still comes first, holding the focus.
+    const answers = within(byId(dungeonTestid.abandonAsk)).getAllByRole("button");
+    expect(answers.map((answer) => answer.getAttribute("data-testid"))).toEqual([
+      dungeonTestid.abandonCancel,
+      dungeonTestid.abandonConfirm,
+    ]);
+    expect(byId(dungeonTestid.abandonCancel)).toHaveFocus();
+  });
+
   it("B19 a finished run is no run in progress", () => {
     show(dungeonOf({ run: runState({ phase: { phase: "dead" } }) }));
 

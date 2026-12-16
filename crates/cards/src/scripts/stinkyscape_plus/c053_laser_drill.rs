@@ -18,16 +18,11 @@ const MINERAL_COST: i32 = 0;
 const USES: i32 = 1;
 const DRILL_ABILITY: &str = "drill";
 
-/// R3549001: a random Mineral of the held set.
-fn minerals() -> CatalogQueryArgs {
-    json_as(json!({ "set": SetName::StinkyscapePlus, "tags": [Tag::Mineral] }))
-}
-
 /// R3549001: one find, a Mineral at cost (0) or a Resource.
 fn find(ctx: &mut EffectContext<'_>, radiant: bool) -> Effect {
     if ctx.rng.chance(MINERAL_CHANCE) {
         add_random_from_catalog(json_as(json!({
-            "query": minerals(),
+            "query": crate::query::minerals(),
             "costOverride": MINERAL_COST,
             "radiant": radiant,
         })))

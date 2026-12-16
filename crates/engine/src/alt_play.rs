@@ -47,10 +47,8 @@ pub fn printed_cloaked_def_ids() -> Vec<String> {
 /// R783009: whether a definition prints Cloaked on a face that is no Trap.
 pub fn prints_cloaked(def: &crate::wire::CardDef) -> bool {
     [&def.base, &def.radiant].into_iter().any(|face| {
-        !matches!(
-            face.type_.unwrap_or(def.type_),
-            CardType::Trap | CardType::FieldTrap
-        ) && crate::wire::has_keyword(&face.keywords, KeywordKind::Cloaked)
+        !crate::catalog::TRAP_TYPES.contains(&face.type_.unwrap_or(def.type_))
+            && crate::wire::has_keyword(&face.keywords, KeywordKind::Cloaked)
     })
 }
 
@@ -85,10 +83,8 @@ pub fn lent_cloaked_def_ids(state: &GameState, player: PlayerId) -> Vec<String> 
         .into_iter()
         .filter(|def| {
             let probe = crate::state::new_instance(&mut next_id, &def.id, player, Zone::Hand { player });
-            !matches!(
-                crate::faces::card_type_of_face(state, &def.id, false),
-                CardType::Trap | CardType::FieldTrap
-            ) && is_cloaked(state, &probe)
+            !crate::catalog::TRAP_TYPES.contains(&crate::faces::card_type_of_face(state, &def.id, false))
+                && is_cloaked(state, &probe)
         })
         .map(|def| def.id.clone())
         .collect()
@@ -107,6 +103,7 @@ pub(crate) fn face_down_options(
         CardType::Unit => SetKind::Unit,
         CardType::Spell => SetKind::Spell,
         CardType::FieldSpell => SetKind::FieldSpell,
+        // Not TRAP_TYPES: this match is exhaustive, so a new kind fails to compile here rather than slip by.
         CardType::Trap | CardType::FieldTrap => return Vec::new(),
     };
     vec![(kind, RevealAt::Cloaked)]

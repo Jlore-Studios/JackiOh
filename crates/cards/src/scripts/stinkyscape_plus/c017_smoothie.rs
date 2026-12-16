@@ -1,4 +1,4 @@
-//! SPEC §8.12 S+ #17 Smoothie (R1420; R3558003, R3566001, R4440006).
+//! SPEC §8.12 S+ #17 Smoothie (R1420; R3558003, R3566001, R4440006, R7600000).
 //! E8's `fuseRandomInto` with `unfusedOnly`, `asText`: added to a hand, two random Fruit Spells are
 //! drawn and their text minted as a definition of its own (R1850000's record), so it stays a Smoothie,
 //! no fusion. Played, each Fruit's effect runs in turn, each asking its own targets (R77). The pool
@@ -113,8 +113,10 @@ pub fn script_v0_6_11d() -> CardScripts {
 pub(crate) mod tests {
     use super::ID;
     use crate::testing::*;
+    use jackioh_engine::state::PlayRecord;
     use jackioh_engine::subsystems::fuse::fused_ingredients;
     use jackioh_engine::subsystems::unit_text::unit_text_of;
+    use jackioh_engine::testkit::golden::{events_text, view_texts};
 
     /// Fruits that add cards to a hand and ask for no target.
     const ADDING_FRUITS: &[&str] = &[
@@ -322,6 +324,104 @@ pub(crate) mod tests {
             .expect("it lands in its owner's graveyard");
         assert_eq!(landed.def_id, ID);
         assert!(unit_text_of(&landed).is_none(), "R215 resets its record");
+    }
+
+    fn runs_seen(s: &Scenario, seat: PlayerId, card: &str) -> Vec<Option<Vec<PlayRecord>>> {
+        collect_events!(
+            s.view(seat).events,
+            GameEvent::CardPlayed { instance_id, runs, .. } if instance_id == card => runs.clone()
+        )
+    }
+
+    fn no_leak(s: &Scenario) {
+        for seat in [P1, P2] {
+            let view = s.view(seat);
+            let legal = legal_actions(s.state(), seat);
+            assert_eq!(
+                hidden_information_violations(s.state(), seat, &view, &legal),
+                Vec::<String>::new(),
+                "{seat:?}"
+            );
+        }
+    }
+
+    /// R7600000: played, its `cardPlayed` names its Fruits on its face to both seats, leaking nothing.
+    pub(crate) fn names_its_fruits_once_played(id: &str, count: usize, radiant: bool) {
+        let (mut s, card) = handed(&format!("r7600000-{id}-{radiant}"), id, radiant);
+        let fruits = fruits_in(&s, &card, id);
+        assert_fruits(&s, &fruits, count);
+        s.state_mut().players.p1.library[0].def_id = fruits[0].clone();
+        s.state_mut().players.p1.mana.current = MAX_MANA;
+        let play = s.plays_of(card.id.as_str()).into_iter().next().expect("a legal play");
+        s.act(play, P1, "play the Smoothie");
+        let named: Vec<PlayRecord> = fruits
+            .iter()
+            .map(|fruit| PlayRecord {
+                def_id: fruit.clone(),
+                radiant,
+            })
+            .collect();
+        for seat in [P1, P2] {
+            assert_eq!(runs_seen(&s, seat, &card.id), vec![Some(named.clone())], "{seat:?}");
+        }
+        no_leak(&s);
+        assert!(!events_text(s.events()).contains("\"runs\""));
+        for text in view_texts(s.state()) {
+            assert!(!text.contains("\"runs\""));
+        }
+    }
+
+    #[test]
+    fn r7600000_played_its_cardplayed_names_its_two_fruits_to_both_seats() {
+        names_its_fruits_once_played(ID, 2, false);
+        names_its_fruits_once_played(ID, 2, true);
+    }
+
+    /// R7600000: in a hand the opponent reads no `copies` and no Fruit.
+    #[test]
+    fn r7600000_in_hand_the_opponent_reads_no_copies_and_no_fruit() {
+        for radiant in [false, true] {
+            let (s, card) = handed(&format!("r7600000-hand-{radiant}"), ID, radiant);
+            let gained = unit_text_of(&card).expect("filled");
+            let theirs = serde_json::to_value(s.view(P2)).unwrap_or_default().to_string();
+            assert!(!theirs.contains("\"copies\""), "{theirs}");
+            assert!(!theirs.contains(&gained.def_id));
+            for fruit in fruits_in(&s, &card, ID) {
+                assert!(!theirs.contains(&format!("\"{fruit}\"")), "{fruit}");
+            }
+        }
+    }
+
+    /// R7600000, R97: a play its opponent can no longer read names no Fruit.
+    #[test]
+    fn r7600000_a_play_unread_since_names_no_fruits() {
+        let found = (0..200).find_map(|n| {
+            let (s, card) = handed(&format!("r7600000-unread-{n}"), ID, false);
+            let fruits = fruits_in(&s, &card, ID);
+            fruits
+                .iter()
+                .all(|fruit| ADDING_FRUITS.contains(&fruit.as_str()))
+                .then_some((s, card))
+        });
+        let (mut s, card) = found.expect("a seed whose Fruits ask no target");
+        s.state_mut().players.p1.mana.current = MAX_MANA;
+        s.play(card.id.as_str(), json!({}));
+        assert!(matches!(runs_seen(&s, P2, &card.id).as_slice(), [Some(_)]));
+        let side = &mut s.state_mut().players.p1;
+        let at = side
+            .graveyard
+            .iter()
+            .position(|entry| entry.id == card.id)
+            .expect("it landed");
+        let mut landed = side.graveyard.remove(at);
+        landed.zone = Zone::Library { player: P1 };
+        side.library.push(landed);
+        let plays: Vec<Option<Vec<PlayRecord>>> =
+            collect_events!(s.view(P2).events, GameEvent::CardPlayed { runs, .. } => runs.clone());
+        assert!(!plays.is_empty(), "its play is still in the window, hidden");
+        assert!(plays.iter().all(Option::is_none), "{plays:?}");
+        assert!(runs_seen(&s, P2, &card.id).is_empty(), "its id is hidden");
+        no_leak(&s);
     }
 
     /// R6216002: its caster's next-refresh rider once the Smoothie `id`, drawn and filled, is played: its

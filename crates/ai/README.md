@@ -577,6 +577,7 @@ counts in `determinizations`, each finished one in `worldsScored`.
 
 ```rust
 pub fn lethal_hint(state: &GameState, seat: PlayerId, should_stop: Option<&dyn Fn() -> bool>) -> bool;
+pub fn lethal_hint_counted(state: &GameState, seat: PlayerId, should_stop: Option<&dyn Fn() -> bool>, tally: &dyn NodeCounter) -> bool;
 pub const LETHAL_HINT_SEED: &str;                  // "ai:lethal-hint"
 pub const LETHAL_HINT_DETERMINIZATIONS: usize;     // AI_BUDGET.determinizations
 pub const LETHAL_HINT_NODES: usize;                // AI_BUDGET.lethal_nodes
@@ -593,6 +594,8 @@ random number, moves `seat`'s library or rolls the board back is a dead end, so 
 a draw to fall well keeps it dark. `find_lethal` itself, and so `decide`, walks every step. It is false outside
 `seat`'s own main phase with no prompt open, once the game is over, when the search panics, and
 when `should_stop` (the browser's clock, as the AI's) stops the search before it proves a line.
+`lethal_hint_counted` answers the same and counts each panic it caught, in a simulation or around the
+walk, on `tally` as the one-ply probes do (R7672000); `lethal_hint` is it on a fresh tally.
 `decide` never calls it, so it changes no decision and no game. Its moves are the solver's, so a Created
 Spice the human holds stands beside their other moves rather than alone (R7234000).
 

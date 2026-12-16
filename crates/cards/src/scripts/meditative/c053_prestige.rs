@@ -5,6 +5,7 @@
 //! included (R70), becomes Radiant as it is played (§10.5 step 3) and spends it. Tradable (R1838000) is
 //! catalog data the engine reads in the hand (`trade.rs`).
 
+use crate::query::TRAP_TYPES;
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "meditative-053";
@@ -31,10 +32,8 @@ fn face_down(state: &GameState, card: &CardInstance) -> bool {
             row: Row::Backrow,
             ..
         }
-    ) && matches!(
-        card_type_of(state, card),
-        CardType::Trap | CardType::FieldTrap
-    ) && card.face_up != Some(true)
+    ) && TRAP_TYPES.contains(&card_type_of(state, card))
+        && card.face_up != Some(true)
         && card.revealed != Some(true)
 }
 

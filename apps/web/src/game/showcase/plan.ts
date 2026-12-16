@@ -30,6 +30,8 @@ export type ShowcasePlay = {
   castBy?: { defId: string | null; ordinal: number };
   /** A trap reveal: which of the batch's `trapFired` events this is, 1 on, and how many there are. */
   trapReveal?: { ordinal: number; total: number };
+  /** R7600000: a played Smoothie's Fruits, each on its face, as its `cardPlayed` names them. */
+  runs?: NonNullable<Played["runs"]>;
 };
 
 /** R97 keeps event seats, even when card fields are redacted. */
@@ -103,6 +105,7 @@ function playOf(event: Played, at: number, fresh: readonly GameEvent[], view: Pl
         costPaid: event.costPaid,
         radiant: radiantOf(event, fresh, view),
         set: false,
+        ...(event.runs === undefined || event.runs.length === 0 ? {} : { runs: event.runs }),
       };
 }
 
