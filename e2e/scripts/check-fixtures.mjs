@@ -14,6 +14,9 @@
 // fails too, naming the spec and the key (`decks/<key>.json` paths anywhere, key-shaped quoted
 // literals inside `seedGame(...)`/`asDeck(...)` argument lists — bare words elsewhere, and the
 // `seed:`/`preview:` values inside a `seedGame` list, never count, since seeds share the shape).
+// And since #7843 the two turn-cap pairs (`08-do-nothing-a`/`-b` and their `08-reserves-a`/`-b`) are
+// held to each other: a reserves deck must equal its base deck but for the two swaps its description
+// documents (`PAIR_SWAPS`), so a one-sided edit fails here on the pull request, not in spec 08's daily run.
 //
 // A fixture may carry a `handicap` (R180), the seat's resources when a scenario needs other than
 // SPEC's own (spec 25: a 5-card library, a 9-card opening hand, a 60-card library). It is checked as
@@ -156,7 +159,28 @@ if (existsSync(catalogPath)) {
   console.warn("crates/cards/catalog.json is missing: skipping the id checks.");
 }
 
+/**
+ * #7843: each turn-cap reserves deck (the one spec 08 deals) and the base deck it derives from. Spec 08
+ * weighs more than a smoke shard's budget (`shard-specs.mjs`), so it only runs daily; this pairing is
+ * the per-pull-request guard. Only the 08 pairs keep a base pair today.
+ */
+const DECK_PAIRS = [
+  { base: "08-do-nothing-a", derived: "08-reserves-a" },
+  { base: "08-do-nothing-b", derived: "08-reserves-b" },
+];
+/**
+ * The two swaps a derived deck makes from its base, as its description documents: #100 Ceaseless Void
+ * for #75 Infinite Reserves for R389's 60-turn cap (R2368000), and #26 Glowy Jelly Bean for #16 Hit Job
+ * since #4665 made it Tradable and Flashback, which would keep R82 from ending a turn.
+ */
+const PAIR_SWAPS = [
+  ["core-026", "core-016"],
+  ["core-100", "core-075"],
+];
+
 const problems = [];
+/** The parsed decks with a `cards` array, by id, for the pairing pass below. */
+const decksById = new Map();
 const files = readdirSync(decksDir).filter((name) => name.endsWith(".json")).sort();
 const { quoted, quoters } = quotedDeckKeys(files);
 
@@ -201,6 +225,7 @@ for (const file of files) {
     problems.push(`${where}: "cards" must be an array`);
     continue;
   }
+  decksById.set(id, deck);
 
   let size = DECK_SIZE;
   let sized = true;
@@ -241,6 +266,46 @@ for (const file of files) {
         problems.push(`${where}: "${card}" (${def.name}) is made only by a rule and no deck holds it (L3, R674, R1857001)`);
       }
     }
+  }
+}
+
+/**
+ * #7843: every pair with a file in this dir holds its derived deck to its base deck's cards but for
+ * `PAIR_SWAPS`, as sets (order is free). A pair with one file missing fails naming it; a dir holding
+ * neither file (every scratch dir but the pairing's own) is left alone, and a file already reported as
+ * unreadable or cardless above is not reported again. Both directions are named, so a base edited
+ * without its derived deck and the reverse fail alike.
+ */
+for (const { base, derived } of DECK_PAIRS) {
+  const present = [base, derived].filter((id) => files.includes(`${id}.json`));
+  if (present.length === 0) continue;
+  if (present.length === 1) {
+    const absent = present[0] === base ? derived : base;
+    problems.push(`decks/${present[0]}.json: its paired deck decks/${absent}.json is missing (#7843)`);
+    continue;
+  }
+  const baseDeck = decksById.get(base);
+  const derivedDeck = decksById.get(derived);
+  if (baseDeck === undefined || derivedDeck === undefined) continue;
+  const expected = new Set(baseDeck.cards);
+  const lacking = [];
+  for (const [out, into] of PAIR_SWAPS) {
+    if (expected.delete(out)) expected.add(into);
+    else lacking.push(out);
+  }
+  const held = new Set(derivedDeck.cards);
+  const missing = [...expected].filter((card) => !held.has(card)).sort();
+  const unexpected = [...held].filter((card) => !expected.has(card)).sort();
+  const swaps = PAIR_SWAPS.map(([out, into]) => `${out} to ${into}`).join(", ");
+  const detail = [
+    lacking.length === 0 ? "" : `decks/${base}.json lacks ${lacking.join(", ")}, which the swaps replace`,
+    missing.length === 0 ? "" : `decks/${derived}.json lacks ${missing.join(", ")}`,
+    unexpected.length === 0 ? "" : `decks/${derived}.json holds ${unexpected.join(", ")} beyond the swaps`,
+  ].filter((part) => part !== "");
+  if (detail.length > 0) {
+    problems.push(
+      `decks/${derived}.json differs from decks/${base}.json beyond the documented swaps (${swaps}; #7843, R389/R2368000, #4665, R82): ${detail.join("; ")}`,
+    );
   }
 }
 
