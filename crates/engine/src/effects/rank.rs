@@ -3,7 +3,7 @@
 
 use serde::{Deserialize, Serialize};
 
-use crate::config::RANK_MIN;
+use crate::config::{RANK_MIN, RANK_SHIFT_STEP};
 use crate::effects::targets::{TargetSpec, instance_by_id_or_spec};
 use crate::script::Effect;
 use crate::state::find_instance_mut;
@@ -19,6 +19,24 @@ pub struct ShiftRankArgs {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub instance_id: Option<String>,
     pub by: i32,
+}
+
+/// R7771004 (VG #211): "decrease its rank by 1", `RANK_SHIFT_STEP` down.
+pub fn rank_down(instance_id: impl Into<String>) -> Effect {
+    shift_rank(ShiftRankArgs {
+        instance_id: Some(instance_id.into()),
+        by: -RANK_SHIFT_STEP,
+        ..ShiftRankArgs::default()
+    })
+}
+
+/// R7771004 (VG #211): "increase their rank by 1", `RANK_SHIFT_STEP` up.
+pub fn rank_up(instance_id: impl Into<String>) -> Effect {
+    shift_rank(ShiftRankArgs {
+        instance_id: Some(instance_id.into()),
+        by: RANK_SHIFT_STEP,
+        ..ShiftRankArgs::default()
+    })
 }
 
 /// R7771004: shift a card on the field `by` ranks for its stay (R78's reset ends it). A shift down stops at

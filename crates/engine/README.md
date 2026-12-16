@@ -123,6 +123,13 @@ random pools prefer the format's sets and fall back to every set when none fits 
   difference (`net_print`), and what came off the face is `Tuning.luckCancelled` (kept in every zone) or
   `CardInstance.givenLuckCancelled` (what a given keyword took, reset with it, R78); reads take it off once
   (`face_offsets`, `shown`).
+- `ranks.rs` (R7771000–R7771006) is the Vainglorious rank system, on while a ranked Field Spell
+  (`Script.ranks`, a `RankText`) stands: the state check draws each unranked card's natural rank in a hand,
+  a graveyard or on the field (`settle_ranks`), and `rank_of` adds its shifts (`effects::shift_rank`) and,
+  for a Unit, its controller's BOOSTs. Its rules hook in where each applies: the fight in
+  `combat::resolve_combat`, the bonus table (`config::RANK_BONUSES`) on layer 5, in `unit_damage_cap`, in
+  the damage pipeline's Allure, at the end of turn and in the state check, the memory in
+  `play_choices::play_made_radiant` and `play_counts`. With none standing it draws and reads nothing.
 - `recursion_log.rs` (R4589000–R4589004) is the Infinite Assault's one game history: the face-up plays
   (with their player-turn) and Unit deaths each side keeps once the game holds an Infinite Assault card,
   a Plagiarized one (R5237013) or a Call to Chaos whose table casts those (R7087000), read by the Recursion, Scraper (R4592000) and Commander (R4594005, R4594009) cards, and
