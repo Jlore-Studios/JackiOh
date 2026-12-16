@@ -58162,6 +58162,8 @@
       }
     },
     "7807": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-16T14:06:41Z",
@@ -58175,8 +58177,11 @@
         "trail": "- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7797/apps/admin/src/devBodies.test.ts\"}\n- Bash: {\"command\": \"cargo run --release -p jackioh-tools -- comments check 2>&1 | tail -5; git stash list | head -0; cat .bot-notes.md 2>/dev/null | head -30\"}\n- Bash: {\"command\": \"grep -n \\\"ceiling\\\\|ppm\\\" -r crates/tools/src/comments*.rs crates/tools/src/comments/ 2>/dev/null | head -20\"}\n- Bash: {\"command\": \"cd apps/admin/src && grep -E '^\\\\s*(//|/\\\\*\\\\*|\\\\*)|/\\\\*\\\\*.*\\\\*/' devBodies.test.ts | wc -c; grep -n \\\"TypeScript\\\\|\\\\.ts\\\\b\\\" /home/runner/work/_temp/work/item-7797/crates/tools/src/co\u2026\n- Bash: {\"command\": \"python3 -I - <<'EOF'\\nimport re\\np=\\\"devBodies.test.ts\\\"\\ns=open(p).read()\\nhead_end=s.index(\\\"import { readFileSync }\\\")\\ns=\\\"\\\"\\\"// @vitest-environment node\\n// Holds each dashboard /a\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7797 && sed -n 1,25p apps/admin/src/devBodies.test.ts; pnpm exec vitest run --project admin apps/admin/src/devBodies.test.ts 2>&1 | tail -15; pnpm --\u2026\n- Bash: {\"command\": \"cat /tmp/claude-1001/-home-runner-work--temp-work-item-7797/*/tasks/bhay4j9c2.output | tail -5; timeout 110 target/release/jackioh comments check 2>&1 | tail -5; echo exit $?\"}\n- Bash: {\"command\": \"ls /tmp/claude-1001/*/*/tasks/ 2>/dev/null; (cargo run --release -p jackioh-tools -- comments check > /tmp/cc.out 2>&1; echo \\\"exit $?\\\" >> /tmp/cc.out) & sleep 100; tail -5 /tmp/cc.out\"\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: hold the dashboard's dev request bodies to the web client's\"} --> ## What changed This PR adds `apps/admin/src/devBodies.test.ts`, one new test file. It changes no source file, spec or ruling. The test reads `apps/admin/src/api.ts` and `apps/web/src/net\u2026"
       },
       "issue": 7797,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-16T14:49:09Z",
         "from_run": "49815412307",
         "gates": [
           {
@@ -58298,7 +58303,11 @@
         "source": "build",
         "until": "2026-12-16T15:17:31Z"
       },
+      "pending_request": false,
+      "provider": "claude-4",
       "queued_at": "2026-12-16T14:47:31Z",
+      "run_id": "pending:144906b5-1797432502",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17010304762,
@@ -58316,6 +58325,9 @@
         "provider": "claude-4",
         "run": "49815412307"
       },
+      "started_at": "2026-12-16T14:49:09Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -58329,9 +58341,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-16T14:42:18Z",
+    "at": "2026-12-16T14:49:09Z",
     "url": "",
-    "what": "build #7751 on claude-6"
+    "what": "review #7807 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-16T14:34:28Z",
