@@ -50232,9 +50232,9 @@
       "feedback_since": "2026-12-16T00:01:01Z",
       "forced": false,
       "hold": {
-        "ends": "2026-12-16T03:04:28Z",
+        "ends": "2026-12-16T03:04:37Z",
         "owner": "claude-7",
-        "since": "2026-12-16T01:04:28Z",
+        "since": "2026-12-16T01:04:37Z",
         "until": "2026-12-16T01:30:00Z",
         "why": "5-hour usage is 53%, too close to its 50% cap outside its hours to start a long run (it starts under 45%)"
       },
