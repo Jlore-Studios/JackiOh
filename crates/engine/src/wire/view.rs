@@ -14,7 +14,7 @@ use crate::wire::catalog_types::{
     CardDef, CardElement, CardType, Keyword, KeywordKind, PlayerId, PromptKind, Row, Tag, ZoneRef,
 };
 use crate::wire::craft::CraftRecipe;
-use crate::wire::events::{GameEvent, GameResult, Position, SecretChoice, StarscapeReward};
+use crate::wire::events::{GameEvent, GameResult, Position, SecretChoice, StarscapeReward, TuningChange};
 use crate::wire::string_union;
 
 string_union! {
@@ -1527,21 +1527,40 @@ pub struct MarketOfferView {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional, type = "true"))]
     pub fixed: Option<bool>,
-    /// R3047002: the Buffs the lot carries onto the card bought, each raising its price by
-    /// `MARKETPLACE_BUFF_PRICE_PERCENT`.
+    /// R3047002, R7580003: a Buffed lot's Buffs, one a Buff in the order its buy lands them, each raising its
+    /// price by `MARKETPLACE_BUFF_PRICE_PERCENT`; absent on a lot with none.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
-    pub buffs: Option<i32>,
-    /// R3047002: the Nerfs the lot carries, each lowering its price to `MARKETPLACE_NERF_PRICE_PERCENT`;
-    /// never with a Buff.
+    pub upgrades: Option<Vec<MarketUpgradeView>>,
+    /// R7580003: a Buffed lot's card as its buy adds it to the viewer's hand, its Buffs on it, at its printed
+    /// cost as every offer is drawn (bought, it costs (0), R3047001); absent on a lot with no Buff.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
-    pub nerfs: Option<i32>,
+    pub card: Option<CardView>,
     /// Why the viewer may not buy it now, only while they may act and `legal_actions` lists no `marketBuy` of
     /// it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub reason: Option<String>,
+}
+
+/// R7580003: one Buff of a lot offered to the viewer: the change its buy lands, as `upgraded` reports it, and,
+/// for a declared number, its value before and after.
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
+#[cfg_attr(
+    feature = "ts",
+    derive(ts_rs::TS),
+    ts(export, export_to = "../../../apps/web/src/wire/generated/")
+)]
+#[serde(rename_all = "camelCase")]
+pub struct MarketUpgradeView {
+    pub change: TuningChange,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub from: Option<i32>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub to: Option<i32>,
 }
 
 /// R1853002, R1853003, R1861000: a hand card of the viewer's that sells from there at this turn's price; none

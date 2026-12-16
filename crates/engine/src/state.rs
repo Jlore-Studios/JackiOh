@@ -28,7 +28,8 @@ use crate::script::EngineSink;
 use crate::wire::{
     AttackHealth, CardDef, CardDefs, CardElement, CardType, Counters, CraftMode, DeckMark, Enchantment,
     GameEvent, Keyword, PLAYER_IDS, PerPlayer, PerPlayerOpt, PlayerId, PromptKind, RevealAt, Row, RowFlags,
-    SecretChoice, Selection, SetName, StarscapeReward, Tag, Tuning, Zone, ZoneRef, string_union,
+    SecretChoice, Selection, SetName, StarscapeReward, Tag, Tuning, TuningChange, Zone, ZoneRef,
+    string_union,
 };
 
 pub use crate::wire::{GameResult, Phase, Position, Winner};
@@ -1434,14 +1435,18 @@ pub struct MarketOffer {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional, type = "true"))]
     pub fixed: Option<bool>,
-    /// R3047002: rolled Buffs, landing on the card bought (R3047003) and raising `base` (D14).
+    /// R3047002: rolled Buffs, each raising `base` (D14).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub buffs: Option<i32>,
-    /// R3047002: rolled Nerfs, landing on the card bought (R3047003) and lowering `base` (D14).
+    /// R7580002: each Buff's Upgrade, drawn as the offer was rolled, in order: what the buy reports.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
-    pub nerfs: Option<i32>,
+    pub upgrades: Option<Vec<TuningChange>>,
+    /// R7580002: what those Upgrades write on the card's `tuning`, which the buy lands.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub tuning: Option<Tuning>,
 }
 
 /// R1853002: what a Resource of `def_id` sells for at the Marketplace this turn, on each face.

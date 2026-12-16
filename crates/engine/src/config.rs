@@ -1434,8 +1434,11 @@ pub enum MarketPool {
     OpenIds(&'static [&'static str]),
     /// Every card of the set that is no token, in catalog order.
     Set(SetName),
-    /// R1881006: the set's non-token cards with the keyword on their base face, in catalog order (S21).
-    SetKeyword(SetName, KeywordKind),
+    /// R1881006, R7580000: the non-token cards of `sets` with `keyword` on their base face, in catalog order.
+    SetsKeyword {
+        sets: &'static [SetName],
+        keyword: KeywordKind,
+    },
     /// R3869004: cards of open `sets` (`catalog::set_is_open`, R1420) tagged `tag`, tokens only if `tokens`
     /// else none, in catalog order; with `name`, those whose English name holds (`(text, true)`) or lacks
     /// (`(text, false)`) it, as `nameContains` (R3558005). Later printings join.
@@ -1454,19 +1457,41 @@ pub struct MarketLot {
     pub count: i32,
 }
 
-/// R3869004: the Weapons lot, Stinkyscape's Weapon-tagged mk3–mk5 (#50 to #61) bar Launchers.
+/// R7580000: the three Stinkyscape sets.
+pub const MARKETPLACE_STINKYSCAPE_SETS: &[SetName] = &[
+    SetName::Stinkyscape,
+    SetName::StinkyscapePlus,
+    SetName::StinkyscapePlusPlus,
+];
+/// R7580000: Stinkyscape and Stinkyscape++, the sets that print Launchers and Miners.
+pub const MARKETPLACE_LAUNCHER_AND_MINER_SETS: &[SetName] =
+    &[SetName::Stinkyscape, SetName::StinkyscapePlusPlus];
+/// R3869004, R7580000: the Weapons lot, the three sets' Weapon-tagged cards bar Launchers.
 pub const MARKETPLACE_WEAPONS: MarketPool = MarketPool::Tagged {
-    sets: &[SetName::Stinkyscape],
+    sets: MARKETPLACE_STINKYSCAPE_SETS,
     tag: Tag::Weapon,
     tokens: false,
     name: Some((MARKETPLACE_LAUNCHER_NAME, false)),
 };
-/// R1881006: both Warp Disruptors (Stinkyscape #23, #24).
-pub const MARKETPLACE_WARP_DISRUPTORS: &[&str] = &["stinkyscape-023", "stinkyscape-024"];
-/// R1881006: Scanning Probe mk1 (Stinkyscape #166), its own lot.
-pub const MARKETPLACE_PROBE_MK1: &[&str] = &["stinkyscape-166"];
-/// R1881006: Scanning Probe mk2 (Stinkyscape #167), its own lot.
-pub const MARKETPLACE_PROBE_MK2: &[&str] = &["stinkyscape-167"];
+/// R1881006, R7580000: both Warp Disruptors (Stinkyscape #23, #24) and both Scanning Probes (#166, #167).
+pub const MARKETPLACE_DISRUPTORS_AND_PROBES: &[&str] = &[
+    "stinkyscape-023",
+    "stinkyscape-024",
+    "stinkyscape-166",
+    "stinkyscape-167",
+];
+/// R1881006, R7580000: the Starship Pieces lot, the three sets' cards printing it on their base face.
+pub const MARKETPLACE_STARSHIP_PIECES: MarketPool = MarketPool::SetsKeyword {
+    sets: MARKETPLACE_STINKYSCAPE_SETS,
+    keyword: KeywordKind::StarshipPiece,
+};
+/// R5680001, R7580000: the Miners lot, the Miner-tagged cards (S #62 to #66, S++ #13 to #18).
+pub const MARKETPLACE_MINERS: MarketPool = MarketPool::Tagged {
+    sets: MARKETPLACE_LAUNCHER_AND_MINER_SETS,
+    tag: Tag::Miner,
+    tokens: false,
+    name: None,
+};
 /// R3869004: the Drone Cores lot, Stinkyscape's Drone Core-tagged cards (#27 to #36).
 pub const MARKETPLACE_DRONE_CORES: MarketPool = MarketPool::Tagged {
     sets: &[SetName::Stinkyscape],
@@ -1476,9 +1501,10 @@ pub const MARKETPLACE_DRONE_CORES: MarketPool = MarketPool::Tagged {
 };
 /// R3869004: what a Launcher's name holds (Stinkyscape #140 to #143).
 pub const MARKETPLACE_LAUNCHER_NAME: &str = "Launcher";
-/// R3869004: the Launchers lot, Stinkyscape's Weapons named with `MARKETPLACE_LAUNCHER_NAME` (#140 to #143).
+/// R3869004, R7580000: the Launchers lot, Weapons named with `MARKETPLACE_LAUNCHER_NAME` (S #140 to #143, S++
+/// #4 to #6).
 pub const MARKETPLACE_LAUNCHERS: MarketPool = MarketPool::Tagged {
-    sets: &[SetName::Stinkyscape],
+    sets: MARKETPLACE_LAUNCHER_AND_MINER_SETS,
     tag: Tag::Weapon,
     tokens: false,
     name: Some((MARKETPLACE_LAUNCHER_NAME, true)),
@@ -1496,20 +1522,19 @@ const fn card_lot(pool: MarketPool, count: i32) -> MarketLot {
     MarketLot { pool, count }
 }
 
-/// R1853001, R1881006, R2250002: the Marketplace's lots, S21's in ST3's order minus Resources (#2250),
-/// weighted by count in each turn-start offer draw. Tests swap it (`testkit::register_marketplace_table`).
+/// R1853001, R2250002, R7580000: the Marketplace's ten lots, weighted by count (21 in all) in each turn-start
+/// offer draw: each set's catch-all by its size, so a plain card of any of the three is as likely, then the
+/// families. Tests swap it (`testkit::register_marketplace_table`).
 pub const MARKETPLACE_TABLE: &[MarketLot] = &[
+    card_lot(MarketPool::Set(SetName::Stinkyscape), 4),
+    card_lot(MarketPool::Set(SetName::StinkyscapePlus), 4),
+    card_lot(MarketPool::Set(SetName::StinkyscapePlusPlus), 1),
+    card_lot(MARKETPLACE_STARSHIP_PIECES, 3),
     card_lot(MARKETPLACE_WEAPONS, 3),
-    card_lot(MarketPool::Ids(MARKETPLACE_WARP_DISRUPTORS), 2),
-    card_lot(MarketPool::Ids(MARKETPLACE_PROBE_MK1), 1),
-    card_lot(MarketPool::Ids(MARKETPLACE_PROBE_MK2), 1),
-    card_lot(MARKETPLACE_DRONE_CORES, 2),
     card_lot(MARKETPLACE_LAUNCHERS, 1),
-    card_lot(
-        MarketPool::SetKeyword(SetName::Stinkyscape, KeywordKind::StarshipPiece),
-        2,
-    ),
-    card_lot(MarketPool::Set(SetName::Stinkyscape), 2),
+    card_lot(MARKETPLACE_DRONE_CORES, 1),
+    card_lot(MARKETPLACE_MINERS, 1),
+    card_lot(MarketPool::Ids(MARKETPLACE_DISRUPTORS_AND_PROBES), 2),
     card_lot(MARKETPLACE_AI_CARDS, 1),
 ];
 /// R2250002, R3047000: offers rolled to a player each turn start.
@@ -1538,14 +1563,10 @@ pub const MARKETPLACE_RADIANT_PRICE_MULTIPLIER: i32 = 2;
 pub const MARKETPLACE_PRICE_SPREAD_DIVISOR: i32 = 10;
 /// R3047002: chance an offer is Buffed, rerolled per Buff that lands.
 pub const MARKETPLACE_BUFF_CHANCE: f64 = 0.2;
-/// R3047002: chance an unbuffed offer is Nerfed, rerolled per Nerf that lands.
-pub const MARKETPLACE_NERF_CHANCE: f64 = 0.1;
-/// R3047002: the most Buffs, and Nerfs, one offer takes.
+/// R3047002: the most Buffs one offer takes (R7580001: no offer is Nerfed).
 pub const MARKETPLACE_TUNE_MAX: i32 = 8;
 /// R3047002: each Buff's price, in percent of the price before it.
 pub const MARKETPLACE_BUFF_PRICE_PERCENT: i32 = 120;
-/// R3047002: each Nerf's price, in percent of the price before it.
-pub const MARKETPLACE_NERF_PRICE_PERCENT: i32 = 85;
 /// R1853005, R2250002: copies of an effect-added lot, renewed at its owner's turn start.
 pub const MARKETPLACE_FIXED_LOT_STOCK: i32 = 1;
 /// R4410000, R4154206: a Credits-paying card's (`paysCredits`, Stinkyscape #89) per-turn quote range on its

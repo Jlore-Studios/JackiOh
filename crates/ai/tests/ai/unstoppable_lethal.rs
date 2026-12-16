@@ -234,7 +234,8 @@ fn with_market(p1: Value, p2: Value, offers: &[&str]) -> GameState {
         owner: Some(AI),
         fixed: None,
         buffs: None,
-        nerfs: None,
+        upgrades: None,
+        tuning: None,
     };
     state.marketplace = Some(Marketplace {
         offers: offers.iter().map(offer).collect(),

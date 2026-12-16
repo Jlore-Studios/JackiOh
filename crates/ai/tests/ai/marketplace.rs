@@ -6,7 +6,7 @@
 use jackioh_ai::*;
 use jackioh_engine::testkit::*;
 
-use super::support::{AI, HUMAN, ai_options, clone, close, is_legal, register_cards};
+use super::support::{AI, HUMAN, act, ai_options, clone, close, is_legal, register_cards};
 
 const VANILLA: &str = "core-008";
 const PRICE: i32 = 40;
@@ -40,7 +40,8 @@ fn priced_board(seed: &str, theirs: &str, price: i32) -> GameState {
         owner: Some(owner),
         fixed: None,
         buffs: None,
-        nerfs: None,
+        upgrades: None,
+        tuning: None,
     };
     state.marketplace = Some(Marketplace {
         offers: vec![offer(theirs, HUMAN), offer(VANILLA, AI)],
@@ -185,7 +186,8 @@ fn spice_board(seed: &str, mana: i32) -> GameState {
             owner: Some(AI),
             fixed: None,
             buffs: None,
-            nerfs: None,
+            upgrades: None,
+            tuning: None,
         }],
         quotes: vec![jackioh_engine::ResourceQuote {
             def_id: SPICE.to_string(),
@@ -348,5 +350,78 @@ fn r4440002_the_ai_casts_a_spice_that_brings_only_its_credits() {
             ),
             "{k}: {line:?}"
         );
+    }
+}
+
+/// `board`'s two offers, each Buffed once: the human's +1 Attack, the AI's +1 Health (R7580002).
+fn buffed_board(seed: &str) -> GameState {
+    let mut state = board(seed, VANILLA);
+    let buff = |change: TuningChange, tuning: Tuning| {
+        move |offer: &mut MarketOffer| {
+            offer.buffs = Some(1);
+            offer.upgrades = Some(vec![change.clone()]);
+            offer.tuning = Some(tuning.clone());
+        }
+    };
+    let market = state.marketplace.as_mut().expect("open");
+    buff(
+        TuningChange::Stats { attack: 1, health: 0 },
+        Tuning {
+            attack: Some(1),
+            ..Tuning::default()
+        },
+    )(&mut market.offers[0]);
+    buff(
+        TuningChange::Stats { attack: 0, health: 1 },
+        Tuning {
+            health: Some(1),
+            ..Tuning::default()
+        },
+    )(&mut market.offers[1]);
+    state
+}
+
+#[test]
+fn r7580003_the_seat_reads_its_own_lots_buffs_and_buys_exactly_them_and_none_of_the_opponents() {
+    let state = buffed_board("ai-market-buffed");
+    let seen = redact(&state, AI).marketplace.expect("open");
+    assert_eq!(
+        seen.offers.len(),
+        1,
+        "the opponent's lot, its Buff with it, is gone"
+    );
+    assert_eq!(
+        seen.offers[0],
+        state.marketplace.as_ref().expect("open").offers[1]
+    );
+    // Their Buff never moves the decision.
+    let mut plain = clone(&state);
+    let theirs = &mut plain.marketplace.as_mut().expect("open").offers[0];
+    (theirs.buffs, theirs.upgrades, theirs.tuning) = (None, None, None);
+    for k in ["ai-market-k1", "ai-market-k2"] {
+        assert_eq!(
+            decide(&state, AI, &mut ai_options(k, AI_BUDGET)),
+            decide(&plain, AI, &mut ai_options(k, AI_BUDGET)),
+            "{k}"
+        );
+    }
+    // The search's buy lands the Buff the seat read, whatever the rng: a 1/2 Mr. Vanilla.
+    for cursor in [0, 3] {
+        let mut sim = redact(&state, AI);
+        sim.rng_cursor += cursor;
+        let after = act(&sim, AI, ActionBody::MarketBuy { offer: 0 });
+        let bought = after.players[AI]
+            .hand
+            .iter()
+            .find(|card| card.def_id == VANILLA)
+            .expect("bought");
+        assert_eq!(
+            bought.tuning,
+            Some(Tuning {
+                health: Some(1),
+                ..Tuning::default()
+            })
+        );
+        assert_eq!(after.rng_cursor, sim.rng_cursor, "no draw");
     }
 }

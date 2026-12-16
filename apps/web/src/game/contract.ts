@@ -153,6 +153,8 @@ export const testid = {
   marketBuy: (offer: number): string => `market-buy-${offer}`,
   /** R3768000: the line a press on a greyed "Buy" shows under it, the view's `reason` for lot `offer`. */
   marketReason: (offer: number): string => `market-reason-${offer}`,
+  /** R7580003: a Buffed lot `offer`'s Buffs, a line each, under its price. */
+  marketBuffs: (offer: number): string => `market-buffs-${offer}`,
   /** The line a press on a craft keyword block its type cannot take shows under the keyword row (CraftEditor.tsx). */
   craftKeywordReason: "craft-keyword-reason",
   /**
