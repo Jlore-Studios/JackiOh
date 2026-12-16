@@ -1,6 +1,8 @@
 /* R3342000: tile aura styles (issue #3342).
  * Every Legendary and Mythic permanent marks its tile with an aura.
  * Animates only transform and opacity on the compositor (CLAUDE.md rule 9).
+ * R7602000: the edge and the Mythic pattern rest at a low opacity and flare only while the tile's
+ * pulse fires (`data-tile-pulse="on"`, opacity only); no endless loop runs on either.
  */
 
 .tile-aura {
@@ -18,10 +20,8 @@
   box-shadow:
     inset 0 0 var(--tile-glow-px) var(--tile-glow),
     0 0 var(--tile-glow-px) var(--tile-glow);
-  --tile-pulse-max: var(--tile-edge);
-  --tile-pulse-min: calc(var(--tile-edge) * 0.7);
   opacity: var(--tile-edge);
-  animation: tile-pulse var(--tile-pulse-ms) linear infinite;
+  transition: opacity var(--motion-slow) var(--ease-standard);
 }
 
 .tile-aura-pattern {
@@ -31,11 +31,9 @@
   height: 100%;
   stroke: var(--tile-core);
   fill: none;
-  --tile-pulse-max: var(--tile-pattern-opacity);
-  --tile-pulse-min: calc(var(--tile-pattern-opacity) * 0.6);
   opacity: var(--tile-pattern-opacity);
   transform: scaleX(var(--tile-flip));
-  animation: tile-pulse var(--tile-pulse-ms) linear var(--tile-phase) infinite;
+  transition: opacity var(--motion-slow) var(--ease-standard);
 }
 
 .tile-aura-mote {
@@ -82,15 +80,6 @@
 
 .tile-aura[data-tile-hit="true"] {
   animation: tile-flicker var(--tile-flicker-ms) linear;
-}
-
-@keyframes tile-pulse {
-  0%, 100% {
-    opacity: var(--tile-pulse-max, 1);
-  }
-  50% {
-    opacity: var(--tile-pulse-min, 0.65);
-  }
 }
 
 @keyframes tile-mote {
@@ -147,12 +136,18 @@
 
 @media (prefers-reduced-motion: reduce) {
   .tile-aura,
-  .tile-aura * {
+  .tile-aura *,
+  .tile-aura::after,
+  .tile-aura-pattern {
     animation: none !important;
+    transition: none;
   }
 }
 
 :root[data-reduce-motion="true"] .tile-aura,
-:root[data-reduce-motion="true"] .tile-aura * {
+:root[data-reduce-motion="true"] .tile-aura *,
+:root[data-reduce-motion="true"] .tile-aura::after,
+:root[data-reduce-motion="true"] .tile-aura-pattern {
   animation: none !important;
+  transition: none;
 }

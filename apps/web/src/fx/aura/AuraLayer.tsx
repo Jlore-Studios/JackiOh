@@ -1,10 +1,13 @@
 // R2787000: the aura layer, the standing look of every Field Spell, Field Trap and lasting modifier the
-// shown view holds (plan.ts), over the zone, lane, side or board it covers: a tint and an edge glow per
-// aura, and the motes of all of them on one canvas driven by one frame loop (loop.ts) that runs only
-// while an aura shows and never while the page is hidden. Each aura begins and ends with the shown view,
-// so nothing begins at mount. Reduced motion leaves the tint and the edge still, with no canvas and no
-// loop; the effects intensity `off` draws nothing. Components take the view and nothing else (CLAUDE.md
-// rule 7): no definition reaches the page (R202).
+// shown view holds (plan.ts), over the zone, lane, side or board it covers: sparse motes per aura on one
+// canvas driven by one frame loop (loop.ts) that runs only while an aura shows and never while the page
+// is hidden. Each aura begins and ends with the shown view, so nothing begins at mount. Reduced motion
+// leaves the edge still at rest, with no canvas and no loop; the effects intensity `off` draws nothing.
+// Components take the view and nothing else (CLAUDE.md rule 7): no definition reaches the page (R202).
+//
+// R7602000: no aura paints a fill over its box. The edge glow rests at a hairline (AURA_EDGE_REST_OPACITY)
+// and flares to the look's own only while the drift's pulse fires (`data-aura-pulse`), which the loop
+// writes onto each aura's div every frame; at rest the divs carry the rest opacity, pulseless.
 //
 // R3337003: an Anomaly's backdrop is a side aura that also carries its board's code (`data-anomaly`) and
 // its faint picture, the card art's own (cards/art `CardArt`, never an image of this layer's, B27), both
@@ -21,7 +24,7 @@ import { newEventsSince, reducedMotionNow } from "../../game/animations.ts";
 import { byTestid } from "../../game/contract.ts";
 import { useSetting } from "../../settings/store.ts";
 import { FX_CARD_TABLE, type FxCardEntry } from "../cards/tables.ts";
-import { AURA_FADE_IN_MS, AURA_FADE_OUT_MS, FX_DEFAULT_SEED, FX_INTENSITY_SCALE } from "../constants.ts";
+import { AURA_EDGE_REST_OPACITY, AURA_FADE_IN_MS, AURA_FADE_OUT_MS, FX_DEFAULT_SEED, FX_INTENSITY_SCALE } from "../constants.ts";
 import { capacityFor } from "../director.ts";
 import { shedAuraScale, shedLevel, shedPointer, subscribeShed } from "../shed.ts";
 import { defaultNow, defaultVisibility } from "../FxLayer.tsx";
@@ -31,7 +34,7 @@ import { createRng } from "../rng.ts";
 import { useFxSettings } from "../settings.ts";
 import { createSurface, type FxSurface } from "../surface.ts";
 import type { FxBox, FxFrameSource, FxMemory, FxVisibility } from "../types.ts";
-import { createAuraDrift, type AuraDrift } from "./drift.ts";
+import { auraEdgeOpacity, createAuraDrift, type AuraDrift } from "./drift.ts";
 import { auraLookSpec } from "./looks.ts";
 import {
   attributeModifiers,
@@ -234,17 +237,24 @@ export function AuraLayer({ view, latest, seams }: AuraLayerProps): ReactElement
   }, [measuring]);
 
   // The motes and their loop live exactly as long as the canvas, which stands while an aura shows and
-  // motion is on. Each frame steps and draws them, and settles a begun or ended aura's phase.
+  // motion is on. Each frame steps and draws them, settles a begun or ended aura's phase, and writes
+  // each aura's pulse onto its div (R7602000). A standing aura's trickle, burst and pulse timers need
+  // frames even when every mote has died at once, so the loop stays busy while one stands.
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const engine = useRef<Engine | null>(null);
+  // R7602000: each aura's div, so the frame loop can flare its edge while its pulse fires.
+  const edges = useRef(new Map<string, HTMLDivElement>());
   const moving = !off && !still && shown.length > 0;
   useLayoutEffect(() => {
     if (!moving) return undefined;
     const s = live.current;
     const surface = (s.surface ?? createSurface)(canvasRef.current!);
     const drift = createAuraDrift({ rng: createRng(s.seed ?? FX_DEFAULT_SEED) });
-    // Motes to draw, or a phase to settle. Without a canvas (no 2D context) only the phases are work.
-    const busy = (current: AuraTrack): boolean => (surface !== null && drift.count() > 0) || current.auras.some((aura) => aura.phase !== "standing");
+    // Motes to draw, a phase to settle, or timers to run. Without a canvas (no 2D context) only the
+    // phases are work.
+    const busy = (current: AuraTrack): boolean =>
+      current.auras.some((aura) => aura.phase !== "standing") ||
+      (surface !== null && current.auras.some((aura) => aura.phase === "standing"));
     const loop = createFrameLoop({
       frames: s.frames ?? pointerFrames(),
       visibility: s.visibility ?? defaultVisibility(),
@@ -256,6 +266,13 @@ export function AuraLayer({ view, latest, seams }: AuraLayerProps): ReactElement
           drift.draw(surface.ctx);
         }
         const current = trackRef.current;
+        for (const aura of current.auras) {
+          const el = edges.current.get(aura.spec.key);
+          if (el === null || el === undefined) continue;
+          const pulsing = drift.pulseActive(aura.spec.key);
+          el.dataset.auraPulse = pulsing ? "on" : "off";
+          el.style.setProperty("--aura-edge", String(auraEdgeOpacity(aura.spec.look, pulsing)));
+        }
         const settled = settleAuras(current, t);
         if (settled !== current) {
           trackRef.current = settled;
@@ -313,27 +330,32 @@ export function AuraLayer({ view, latest, seams }: AuraLayerProps): ReactElement
         const look = auraLookSpec(aura.spec.look);
         const [, body, glow] = aura.spec.colors;
         const { anomaly } = aura.spec;
+        const key = aura.spec.key;
         const style = {
           left: box.x,
           top: box.y,
           width: box.width,
           height: box.height,
-          "--aura-body": body,
+          // R7602000: no tint layer; the edge rests at the rest opacity until the loop flares a pulse.
           "--aura-glow": glow ?? body,
-          "--aura-tint": String(look.tint),
-          "--aura-edge": String(look.edge),
+          "--aura-edge": String(AURA_EDGE_REST_OPACITY),
           "--aura-glow-px": `${String(look.glow)}px`,
           "--aura-in-ms": `${String(AURA_FADE_IN_MS)}ms`,
           "--aura-out-ms": `${String(AURA_FADE_OUT_MS)}ms`,
         } as CSSProperties;
         return (
           <div
-            key={aura.spec.key}
+            key={key}
+            ref={(el) => {
+              if (el === null) edges.current.delete(key);
+              else edges.current.set(key, el);
+            }}
             className="aura"
-            data-testid={auraTestid(aura.spec.key)}
+            data-testid={auraTestid(key)}
             data-aura-look={aura.spec.look}
             data-aura-scope={aura.spec.scope}
             data-aura-phase={aura.phase}
+            data-aura-pulse="off"
             data-anomaly={anomaly}
             style={style}
           >

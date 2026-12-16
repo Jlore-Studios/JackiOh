@@ -7,11 +7,13 @@ import { act, cleanup, render } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { anomalyArtUri } from "../../cards/art/svg.ts";
-import { baseView, emptySide, faceDownBackrow, faceUpBackrow, resetIds } from "../../test/fixtures.ts";
+import { baseView, emptySide, faceDownBackrow, faceUpBackrow, resetIds, unit } from "../../test/fixtures.ts";
+import { CATALOG } from "../../wire/cards.ts";
 import { setReducedMotion } from "../../test/setup.ts";
 import { __resetSettingsForTests, writeSettings } from "../../settings/store.ts";
-import { parseFxCardTable } from "../cards/tables.ts";
-import { AURA_FADE_IN_MS, AURA_FADE_OUT_MS, AURA_PARTICLE_SHARE, FX_PARTICLE_CAP_MOBILE } from "../constants.ts";
+import { entryAura, FX_CARD_TABLE, parseFxCardTable } from "../cards/tables.ts";
+import { AURA_LOOK_NAMES, AURA_SIGNATURE_LOOK_NAMES, auraLookSpec } from "./looks.ts";
+import { AURA_EDGE_REST_OPACITY, AURA_FADE_IN_MS, AURA_FADE_OUT_MS, AURA_PARTICLE_SHARE, AURA_PULSE_ACTIVE_MS, AURA_PULSE_MAX_MS, AURA_PULSE_MIN_MS, FX_PARTICLE_CAP_MOBILE } from "../constants.ts";
 import { resetFxSettingsForTests, setFxSettings } from "../settings.ts";
 import { resetShedForTests, setShedLevel, setShedPointer, SHED_AURAS, SHED_FULL } from "../shed.ts";
 import type { FxSurface } from "../surface.ts";
@@ -234,7 +236,10 @@ describe("R2787000 the aura layer", () => {
     expect(m.aura(fieldKey(weapons))).toHaveAttribute("data-aura-phase", "standing");
     expect(m.aura(fieldKey(weapons))).toHaveAttribute("data-aura-look", "storm");
     expect(m.aura(fieldKey(weapons))).toHaveAttribute("data-aura-scope", "side");
-    expect(m.aura(fieldKey(suppressive))?.style.getPropertyValue("--aura-body")).not.toBe("");
+    // R7602000: no tint layer; the edge rests at the rest opacity, pulseless until the loop fires.
+    expect(m.aura(fieldKey(suppressive))?.style.getPropertyValue("--aura-tint")).toBe("");
+    expect(m.aura(fieldKey(suppressive))?.style.getPropertyValue("--aura-edge")).toBe(String(AURA_EDGE_REST_OPACITY));
+    expect(m.aura(fieldKey(suppressive))).toHaveAttribute("data-aura-pulse", "off");
     expect(m.aura(fieldKey(suppressive))?.style.left).toBe(`${String(BOX.x)}px`);
     expect(m.layer()).toHaveAttribute("data-aura", "on");
     expect(m.layer()).toHaveAttribute("aria-hidden", "true");
@@ -297,7 +302,7 @@ describe("R2787000 the aura layer", () => {
     expect(fx.pending()).toBe(0);
   });
 
-  it("R2787000 under reduced motion an aura is a still tint: no canvas, no frame and no begin", () => {
+  it("R2787000 under reduced motion an aura is a still edge: no canvas, no frame, no fill and no begin", () => {
     resetIds();
     setReducedMotion(true);
     const fx = fakeSeams();
@@ -306,6 +311,9 @@ describe("R2787000 the aura layer", () => {
     expect(m.layer()).toHaveAttribute("data-aura", "still");
     expect(m.layer()).toHaveAttribute("data-aura-motes", "0");
     expect(m.canvas()).toBeNull();
+    // R7602000: a faint edge, never a fill and never a loop.
+    expect(m.aura(fieldKey(suppressive))?.style.getPropertyValue("--aura-tint")).toBe("");
+    expect(m.aura(fieldKey(suppressive))?.style.getPropertyValue("--aura-edge")).toBe(String(AURA_EDGE_REST_OPACITY));
     const weapons = field("p1", "core-014");
     m.show(board([suppressive, weapons], []));
     expect(m.aura(fieldKey(weapons))).toHaveAttribute("data-aura-phase", "standing");
@@ -371,6 +379,102 @@ describe("R2787000 the aura layer", () => {
     expect(m.aura("mod-p1-m5")).toHaveAttribute("data-aura-phase", "end");
     fx.pump(AURA_FADE_OUT_MS);
     expect(m.layer()).toBeNull();
+  });
+});
+
+describe("R7602000 sparse auras without a fill", () => {
+  const ALL_LOOKS = [...AURA_LOOK_NAMES, ...AURA_SIGNATURE_LOOK_NAMES];
+
+  it("R7602000 no aura paints a fill over its box: no tint layer for every shared and signature look", () => {
+    // Shared looks: real catalog defIds wearing one look each in the test table, one aura per mount
+    // (side auras over the same zones stack to AURA_MAX_PER_ZONE).
+    const sharedIds = Object.keys(CATALOG).slice(0, AURA_LOOK_NAMES.length);
+    expect(sharedIds).toHaveLength(AURA_LOOK_NAMES.length);
+    const table = parseFxCardTable(
+      "all-looks.json5",
+      JSON.stringify(Object.fromEntries(sharedIds.map((defId, i) => [defId, { aura: { look: AURA_LOOK_NAMES[i], scope: "side" } }]))),
+      CATALOG,
+    );
+    const unitBoard = (defId: string): PlayerView =>
+      baseView({
+        viewer: "p1",
+        active: "p1",
+        you: emptySide("p1", { units: [unit("p1", { defId })] }),
+        opponent: emptySide("p2", { hand: { count: 4 } }),
+      });
+    ALL_LOOKS.forEach((look, i) => {
+      resetIds();
+      const fx = fakeSeams();
+      let m: ReturnType<typeof mount>;
+      if (i < AURA_LOOK_NAMES.length) {
+        fx.seams.table = table;
+        m = mount(board([field("p1", sharedIds[i]!)], []), fx);
+      } else {
+        // A signature's own look, worn by its card alone (R3389000) in the real table
+        // (fakeSeams carries the shared test table, which knows no signature).
+        fx.seams.table = FX_CARD_TABLE;
+        const wearer = [...FX_CARD_TABLE].find(([, entry]) => entryAura(entry)?.look === look)?.[0];
+        expect(wearer, look).toBeDefined();
+        if (wearer === undefined) return;
+        const aura = entryAura(FX_CARD_TABLE.get(wearer));
+        const defType = CATALOG[wearer]?.type;
+        if (aura?.scope === "tile") {
+          m = mount(unitBoard(wearer), fx);
+        } else if (defType === "Field Spell" || defType === "Field Trap") {
+          m = mount(board([field("p1", wearer, { type: defType })], []), fx);
+        } else {
+          // Any other card's aura stands with what its play installed (R2787000).
+          const before = board([], []);
+          const events = [played("p1", "c9", wearer), modifierAdded("p1", "m5"), resolved("p1", "c9", wearer)];
+          const after = board([], [], "p1", { events });
+          after.you.modifiers = [{ id: "m5", label: "A lasting modifier" }];
+          m = mount(before, fx);
+          m.show(after, after);
+        }
+      }
+      expect(m.auras(), look).toHaveLength(1);
+      const el = m.auras()[0]!;
+      expect(el, look).toHaveAttribute("data-aura-look", look);
+      expect(el.style.getPropertyValue("--aura-tint"), look).toBe("");
+      expect(Number(el.style.getPropertyValue("--aura-edge")), look).toBeLessThanOrEqual(AURA_EDGE_REST_OPACITY);
+      cleanup();
+    });
+  });
+
+  it("R7602000 a pulse flares the edge from rest and fades back, between the named interval", () => {
+    resetIds();
+    const fx = fakeSeams();
+    const suppressive = field("p1", "core-046");
+    const m = mount(board([suppressive], []), fx);
+    const aura = (): HTMLElement | null => m.aura(fieldKey(suppressive));
+    expect(aura()).toHaveAttribute("data-aura-pulse", "off");
+    // The loop writes the pulse onto the div: pump until it flares, inside the longest interval.
+    let flaredAt: number | null = null;
+    for (let t = 0; t < AURA_PULSE_MAX_MS; t += 250) {
+      fx.pump(250);
+      if (aura()?.dataset.auraPulse === "on") {
+        flaredAt = t + 250;
+        break;
+      }
+    }
+    expect(flaredAt).not.toBeNull();
+    expect(flaredAt ?? Infinity).toBeGreaterThanOrEqual(AURA_PULSE_MIN_MS - 250);
+    expect(aura()?.style.getPropertyValue("--aura-edge")).toBe(String(auraLookSpec("void").edge));
+    fx.pump(AURA_PULSE_ACTIVE_MS + 500);
+    expect(aura()).toHaveAttribute("data-aura-pulse", "off");
+    expect(aura()?.style.getPropertyValue("--aura-edge")).toBe(String(AURA_EDGE_REST_OPACITY));
+  });
+
+  it("R7602000 under reduced motion there is no canvas, no loop and no fill", () => {
+    resetIds();
+    setReducedMotion(true);
+    const fx = fakeSeams();
+    const m = mount(board([field("p1", "core-046")], []), fx);
+    expect(m.canvas()).toBeNull();
+    expect(fx.requested).toEqual([]);
+    expect(m.auras()).toHaveLength(1);
+    expect(m.auras()[0]?.style.getPropertyValue("--aura-tint")).toBe("");
+    expect(m.auras()[0]).toHaveAttribute("data-aura-pulse", "off");
   });
 });
 
