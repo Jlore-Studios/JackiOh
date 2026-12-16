@@ -78428,6 +78428,10 @@
       "7658": {
         "at": "2026-12-16T03:56:00Z",
         "why": "Confirmed AccountError.tsx:1 sets Try-again-after-failed-read (#1691) while dungeon FightScreen.tsx:252, assault FightScreen.tsx:281 and CardBrowser.tsx:96 still read Retry, and ChatPanel.tsx:422 is a failed send so correctly excluded."
+      },
+      "7659": {
+        "at": "2026-12-16T03:56:05Z",
+        "why": "Confirmed TradeControl.tsx:127, GigaPlacement.tsx:129 and LanePick.tsx:156 still write left/top while cardBar.ts:101 follows every animation frame, so the plan must keep centering composed and measure before and after."
       }
     },
     "auto_approved": [
