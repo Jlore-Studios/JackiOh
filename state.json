@@ -60322,21 +60322,25 @@
     "what": "build #7842 on muse-4"
   },
   "last_sweep": {
-    "at": "2026-12-16T18:23:15Z",
+    "at": "2026-12-16T20:06:40Z",
     "notes": [
-      "delivered suggest on muse-3 (run 49868046331): suggested",
-      "delivered suggest on muse-4 (run 49867289985): suggested",
-      "started plan #7853 on muse-3 (run 49872140956)",
-      "started plan #7854 on muse-4 (run 49872351573)",
-      "started plan #7855 on claude-7 (run 49872573779)",
-      "started revise #7832 on claude-8 (run 49872886209)",
-      "started review #7830 on claude-4 (run 49873107238)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is idle, but nothing queued is for it; `claude-7` is busy; `claude-8` is busy; `claude-1` is idle, but nothing queued is for it; `claude-4` is busy; `claude-6` is idle, but nothing queued is for it; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #7839 behind #7850 (`apps/web/src/test/touchTitles.registry.ts`), until 13:32 at most; #7840 behind #7850 (`apps/web/src/test/touchTitles.registry.ts`), until 13:33 at most; #7841 behind #7850 (`apps/web/src/test/touchTitles.registry.ts`), until 13:33 at most; #7842 behind #7693 (`crates/tools/src/fuzz.rs`), until 13:33 at most",
-      "pruned 1 plan file(s) older than 7 days",
-      "#7855: typed it Task",
-      "#7854: typed it Task",
-      "#7853: typed it Bug",
-      "runner gate: started 1 of 19 waiting run(s) (run 49844735892 on claude/issues-7704-7372-7371-7368, 40 job(s)); 18 wait for room (62 of 57 runner(s) held or promised); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.), nor by force (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/force-cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
+      "#7868 needs a plan",
+      "started review #7850 on muse-2 (run 49893426290)",
+      "started revise #7832 on claude-8 (run 49893711717)",
+      "started plan #7853 on claude-3 (run 49893960981)",
+      "started plan #7854 on claude-3 (run 49894195538)",
+      "started review #7830 on claude-7 (run 49894441192)",
+      "started plan #7868 on claude-1 (run 49894687022)",
+      "started plan #7858 on claude-6 (run 49894913154)",
+      "started build #7827 on claude-6 (run 49895143242)",
+      "started build #7839 on muse-1 (run 49895373297)",
+      "started build #7840 on claude-4 (run 49895611661)",
+      "started build #7841 on muse-3 (run 49895853891)",
+      "started build #7842 on muse-4 (run 49896082479)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` is busy; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json)",
+      "pruned 10 plan file(s) older than 7 days",
+      "#7868: typed it Bug",
+      "runner gate: started 0 of 17 waiting run(s); 17 wait for room (64 of 57 runner(s) held or promised); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.), nor by force (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/force-cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -61040,7 +61044,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-16T18:23:15Z",
+  "loop_tick": "2026-12-16T20:06:40Z",
   "machine_disk": {
     "issue": null,
     "reading": {
