@@ -2678,6 +2678,67 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
         "fragment:vainglorious-mechanics-on-shipped-cards",
         crate::scripts::felinors_vs_humans::c016_1_travertine_stack::script_before_7760,
     ),
+    // #7867 Stinkyscape++ Balance Changes V (R7867000 to R7867006).
+    (
+        crate::scripts::stinkyscape::c006_tylannt::ID,
+        "fragment:stinkyscape-balance-changes-v",
+        crate::scripts::stinkyscape::c006_tylannt::script_before_balance_v,
+    ),
+    (
+        crate::scripts::felinors_vs_humans::c071_felinor_reanimator::ID,
+        "fragment:stinkyscape-balance-changes-v",
+        crate::scripts::felinors_vs_humans::c071_felinor_reanimator::script_before_balance_v,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c044_blast_compound::ID,
+        "fragment:stinkyscape-balance-changes-v",
+        crate::scripts::stinkyscape_plus::c044_blast_compound::script_before_balance_v,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c045_surge_alloy::ID,
+        "fragment:stinkyscape-balance-changes-v",
+        crate::scripts::stinkyscape_plus::c045_surge_alloy::script_before_balance_v,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c046_phase_fabric::ID,
+        "fragment:stinkyscape-balance-changes-v",
+        crate::scripts::stinkyscape_plus::c046_phase_fabric::script_before_balance_v,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c047_plastanium::ID,
+        "fragment:stinkyscape-balance-changes-v",
+        crate::scripts::stinkyscape_plus::c047_plastanium::script_before_balance_v,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c048_thorium::ID,
+        "fragment:stinkyscape-balance-changes-v",
+        crate::scripts::stinkyscape_plus::c048_thorium::script_before_balance_v,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c049_metaglass::ID,
+        "fragment:stinkyscape-balance-changes-v",
+        crate::scripts::stinkyscape_plus::c049_metaglass::script_before_balance_v,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c050_graphite::ID,
+        "fragment:stinkyscape-balance-changes-v",
+        crate::scripts::stinkyscape_plus::c050_graphite::script_before_balance_v,
+    ),
+    (
+        crate::scripts::stinkyscape::c102_book_of_nono_words::ID,
+        "fragment:stinkyscape-balance-changes-v",
+        crate::scripts::stinkyscape::c102_book_of_nono_words::script_before_balance_v,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c025_snom_bunny::ID,
+        "fragment:stinkyscape-balance-changes-v",
+        crate::scripts::stinkyscape_plus::c025_snom_bunny::script_before_balance_v,
+    ),
+    (
+        crate::scripts::stinkyscape::c142_jade_launcher::ID,
+        "fragment:stinkyscape-balance-changes-v",
+        crate::scripts::stinkyscape::c142_jade_launcher::script_before_balance_v,
+    ),
 ];
 
 /// R767000, R7373000: S #144 before #7373, a card made to fuse revealing it too, here to keep its file under

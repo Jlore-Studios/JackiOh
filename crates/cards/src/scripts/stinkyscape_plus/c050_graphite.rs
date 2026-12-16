@@ -1,8 +1,11 @@
 //! SPEC §8.12 S+ #50 Graphite (§4.2, §6.1; R81, R1420, R3535000, R3543003, R3547000, R656, R767000).
 //! A declared target, any Unit (R81, R3547000), then `grant_keyword` Pierce, Deft and Frenzy, Radiant
-//! also First Strike. "Frenzy this may attack again" is E3's Frenzy (R3543003). No code of its own.
+//! also First Strike. "Frenzy this may attack again" is E3's Frenzy (R3543003). Disenchant is catalog data
+//! (R7760020); Disenchanted, the same grants go to a random Unit in the deck (R7867001).
 
 use jackioh_engine::prelude::*;
+
+use crate::minerals::{MineralEffects, chosen, disenchant_cast};
 
 pub const ID: &str = "stinkyscapeplus-050";
 
@@ -12,34 +15,52 @@ fn targets() -> Vec<TargetDecl> {
     vec![TargetDecl { aim: Some(TargetAim::Help), ..TargetDecl::target(1, 1, json!({ "side": "any", "of": ["unit"] })) }]
 }
 
-fn graphite(radiant: bool) -> Script {
+fn effects(radiant: bool) -> MineralEffects {
+    Arc::new(move |_ctx, target, _in_deck| {
+        let mut kinds = vec!["Pierce", "Deft", "Frenzy"];
+        if radiant {
+            kinds.push("First Strike");
+        }
+        kinds
+            .into_iter()
+            .map(|kind| grant_keyword(json_as(json!({ "target": target, "keyword": { "kind": kind } }))))
+            .collect()
+    })
+}
+
+/// `disenchant` false: through Stinkyscape++ Balance Changes V (R767000).
+fn graphite(radiant: bool, disenchant: bool) -> Script {
     Script {
         targets: targets(),
-        cry: Some(hook(move |_ctx| {
-            let mut kinds = vec!["Pierce", "Deft", "Frenzy"];
-            if radiant {
-                kinds.push("First Strike");
-            }
-            kinds
-                .into_iter()
-                .map(|kind| grant_keyword(json_as(json!({ "target": { "of": "chosen" }, "keyword": { "kind": kind } }))))
-                .collect()
-        })),
+        cry: Some(hook(move |ctx| effects(radiant)(&*ctx, chosen(), false))),
+        graveyard_triggers: if disenchant {
+            vec![disenchant_cast("splus-050-disenchanted", effects(radiant))]
+        } else {
+            Vec::new()
+        },
         ..Script::default()
     }
 }
 
 pub fn script() -> CardScripts {
     CardScripts {
-        base: graphite(false),
-        radiant: graphite(true),
+        base: graphite(false, true),
+        radiant: graphite(true, true),
+    }
+}
+
+/// R767000: before Stinkyscape++ Balance Changes V gave it Disenchant.
+pub fn script_before_balance_v() -> CardScripts {
+    CardScripts {
+        base: graphite(false, false),
+        radiant: graphite(true, false),
     }
 }
 
 /// R767000: before the help aim shipped the target declared no aim.
 pub fn script_before_help_aim() -> CardScripts {
     let old = vec![TargetDecl::target(1, 1, json!({ "side": "any", "of": ["unit"] }))];
-    let now = script();
+    let now = script_before_balance_v();
     CardScripts {
         base: Script { targets: old.clone(), ..now.base },
         radiant: Script { targets: old, ..now.radiant },
@@ -209,6 +230,35 @@ mod tests {
                     assert_eq!(keyword_count(&s, &theirs, kind), 0, "the caster's own Unit takes none");
                 }
             });
+        }
+    }
+
+    mod disenchant {
+        use super::*;
+        use crate::minerals::testing::{disenchanted, granted_kinds, no_unit_changes_nothing, one_unit_deck, the_deck_unit};
+
+        #[test]
+        fn r7867001_base_a_random_unit_in_the_deck_gains_pierce_deft_and_frenzy() {
+            let s = disenchanted(super::super::ID, false, one_unit_deck());
+            assert_eq!(
+                granted_kinds(&the_deck_unit(&s)),
+                [KeywordKind::Pierce, KeywordKind::Deft, KeywordKind::Frenzy]
+            );
+        }
+
+        #[test]
+        fn r7867001_radiant_a_random_unit_in_the_deck_gains_first_strike_too() {
+            let s = disenchanted(super::super::ID, true, one_unit_deck());
+            assert_eq!(
+                granted_kinds(&the_deck_unit(&s)),
+                [KeywordKind::Pierce, KeywordKind::Deft, KeywordKind::Frenzy, KeywordKind::FirstStrike]
+            );
+        }
+
+        #[test]
+        fn r7867001_with_no_unit_in_the_deck_nothing_happens() {
+            no_unit_changes_nothing(super::super::ID, false);
+            no_unit_changes_nothing(super::super::ID, true);
         }
     }
 }

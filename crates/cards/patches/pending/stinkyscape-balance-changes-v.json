@@ -1,0 +1,44 @@
+{
+  "title": "Stinkyscape++ Balance Changes V",
+  "sources": "#7867",
+  "notes": "The owner's Stinkyscape++ Balance Changes V, shipping with Vainglorious (R7867000 to R7867006): CN C35 Fighter (3), Bob's Plan (1), Otherworldly Endurance (1); Old Grum gains Brittle 4 and loses Tradable; Tylannt's base Cry embarks on a Quest when its controller is on none; Felinor Reanimator's base face falls back to a random Felinor Unit; the Minerals gain Disenchant, cast on a random Unit in the deck when Disenchanted; Book of No-No Words adds 3 with random Xs; Snom Bunny gains Overload (1); Jade Launcher hits an enemy Unit for 1 (Radiant 2).",
+  "player": {
+    "title": "The Minerals gain Disenchant, and more balance changes",
+    "new": [],
+    "balance": [
+      "CN C35 Fighter costs (3), up from (2).",
+      "Bob's Plan costs (1), down from (2).",
+      "Otherworldly Endurance costs (1), down from (2).",
+      "Jade Launcher deals 1 damage, down from 2; its Radiant face still deals 2."
+    ],
+    "changes": [
+      "Old Grum gains Brittle 4 and is no longer Tradable.",
+      "Tylannt's Cry first embarks on a random Quest if you are on none.",
+      "Felinor Reanimator summons a random Felinor Unit when your graveyard holds none.",
+      "The Minerals gain Disenchant: when Disenchanted, each is cast on a random Unit in your deck.",
+      "Book of No-No Words adds 3 No-No Words, each with its X set at random from 1 to 4.",
+      "Snom Bunny gains Overload (1).",
+      "Jade Launcher hits only enemy Units."
+    ],
+    "text": [],
+    "fixes": []
+  },
+  "cards": [
+    "meditativeplus-001",
+    "stinkyscape-006",
+    "stinkyscape-010",
+    "stinkyscape-102",
+    "stinkyscape-142",
+    "stinkyscapeplus-025",
+    "stinkyscapeplus-044",
+    "stinkyscapeplus-045",
+    "stinkyscapeplus-046",
+    "stinkyscapeplus-047",
+    "stinkyscapeplus-048",
+    "stinkyscapeplus-049",
+    "stinkyscapeplus-050",
+    "felinorsvshumans-037",
+    "felinorsvshumans-071",
+    "stinkyscapeplusplus-043"
+  ]
+}

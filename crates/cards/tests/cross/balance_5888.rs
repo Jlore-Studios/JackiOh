@@ -73,8 +73,8 @@ fn r5888009_the_new_keywords() {
     assert!(neither_prints("stinkyscapeplus-107", KeywordKind::Cleave));
     // Right-house defender can't attack.
     assert!(both_print("core-003", KeywordKind::CantAttack));
-    // Old Grum is Tradable.
-    assert!(both_print("felinorsvshumans-037", KeywordKind::Tradable));
+    // Old Grum was Tradable until Stinkyscape++ Balance Changes V took it off for Brittle 4 (R7867003).
+    assert!(neither_prints("felinorsvshumans-037", KeywordKind::Tradable));
     // Animosity is Quickdraw.
     assert!(card_def("stinkyscapeplus-089").tags.contains(&Tag::Quickdraw));
 }

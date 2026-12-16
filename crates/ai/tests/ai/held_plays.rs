@@ -3,8 +3,8 @@
 //! unless any player does), is a candidate only while that condition holds; its Trade stays one.
 //! Felinors vs Humans #37 Old Grum, a 20/20 that never defends and is summoning sick until Reborn, is a
 //! candidate only while a card of the AI's hand would give a Unit Taunt or more stats, or the AI has no
-//! other play. R5888008: unless a hand or field card would vanilla it or make it attack, Old Grum is dead
-//! in hand, so its Trade comes first; such a card lifts R5691021's hold too.
+//! other play. R5888008: a hand or field card that would vanilla it or make it attack lifts R5691021's hold
+//! too; Old Grum has had no Trade since R7867003, so nothing trades it.
 
 use jackioh_ai::*;
 use jackioh_engine::testkit::*;
@@ -154,8 +154,8 @@ fn r5691021_the_ai_holds_old_grum_while_it_has_another_play_and_nothing_to_suppo
     }
 }
 
-/// R5888008: `state` with the AI's Trades for the turn spent (none a turn), so Old Grum, Tradable since #5888,
-/// is no card the AI would rather Trade and R5691021's hold alone decides its play.
+/// `state` with the AI's Trades for the turn spent (none a turn), so no Trade stands in for a play and
+/// R5691021's hold alone decides Old Grum's.
 fn no_trades(mut state: GameState) -> GameState {
     state.players[AI].trades_per_turn = Some(0);
     state
@@ -172,7 +172,7 @@ fn r5691021_the_ai_may_play_old_grum_holding_a_card_that_gives_a_unit_taunt_or_s
             json!([]),
         ));
         assert!(offered(&state, GRUM), "{support}");
-        // R5888008: while its Trade is there to make, the AI trades it instead.
+        // R7867003: with its Trades to make, the AI still plays it, Old Grum being no longer Tradable.
         let tradable = scene(
             "ai-grum-support",
             3,
@@ -180,7 +180,7 @@ fn r5691021_the_ai_may_play_old_grum_holding_a_card_that_gives_a_unit_taunt_or_s
             json!([]),
             json!([]),
         );
-        assert!(!offered(&tradable, GRUM), "{support}");
+        assert!(offered(&tradable, GRUM), "{support}");
     }
 }
 
@@ -281,28 +281,23 @@ fn grum_of(state: &GameState) -> CardInstance {
         .expect("Old Grum in the AI's hand")
 }
 
-/// Where the Trade of Old Grum and the first play stand among the search's candidates.
-fn trade_and_play(state: &GameState) -> (usize, usize) {
+/// Whether the search holds a Trade of Old Grum.
+fn trades_grum(state: &GameState) -> bool {
     let grum = grum_of(state).id;
-    let candidates = candidate_actions(state, AI, Prices::NONE);
-    let trade = candidates
+    candidate_actions(state, AI, Prices::NONE)
         .iter()
-        .position(|action| matches!(action, ActionBody::Trade { instance_id } if *instance_id == grum))
-        .expect("Old Grum's Trade is a candidate");
-    let play = candidates
-        .iter()
-        .position(|action| matches!(action, ActionBody::Play { .. }))
-        .expect("a play is a candidate");
-    (trade, play)
+        .any(|action| matches!(action, ActionBody::Trade { instance_id } if *instance_id == grum))
 }
 
 #[test]
-fn r5888008_r7403000_old_grum_is_dead_in_hand_and_traded_first_until_a_card_of_the_ais_frees_it() {
+fn r5888008_r7867003_old_grum_is_never_traded_and_a_card_of_the_ais_that_frees_it_lifts_its_hold() {
     let state = scene("ai-grum-dead", 3, json!([GRUM, VANILLA]), json!([]), json!([]));
-    assert!(dead_in_hand(&state, AI, &grum_of(&state)));
-    let (trade, play) = trade_and_play(&state);
-    assert!(trade < play, "Old Grum's Trade first: {trade} vs {play}");
-    // R5691021's hold lifted.
+    assert!(
+        !dead_in_hand(&state, AI, &grum_of(&state)),
+        "R7867003: no Trade to count it dead for"
+    );
+    assert!(!trades_grum(&state));
+    assert!(!offered(&state, GRUM), "R5691021's hold: another play stands");
     let freed = scene(
         "ai-grum-silence",
         3,
@@ -310,12 +305,7 @@ fn r5888008_r7403000_old_grum_is_dead_in_hand_and_traded_first_until_a_card_of_t
         json!([]),
         json!([]),
     );
-    assert!(!dead_in_hand(&freed, AI, &grum_of(&freed)));
-    // R7403000: once freed it is kept for its play.
-    let grum = ActionBody::Trade {
-        instance_id: grum_of(&freed).id,
-    };
-    assert!(!candidate_actions(&freed, AI, Prices::NONE).contains(&grum));
+    assert!(!trades_grum(&freed));
     assert!(offered(&freed, GRUM));
     let mutate = scene(
         "ai-grum-mutate",
@@ -324,7 +314,7 @@ fn r5888008_r7403000_old_grum_is_dead_in_hand_and_traded_first_until_a_card_of_t
         json!([{ "def": MUTATE }]),
         json!([]),
     );
-    assert!(!dead_in_hand(&mutate, AI, &grum_of(&mutate)));
+    assert!(offered(&mutate, GRUM));
     register_cards();
     let normalizer = scenario(json!({
         "seed": "ai-grum-normalizer",
@@ -333,21 +323,5 @@ fn r5888008_r7403000_old_grum_is_dead_in_hand_and_traded_first_until_a_card_of_t
     }))
     .state()
     .clone();
-    assert!(!dead_in_hand(&normalizer, AI, &grum_of(&normalizer)));
-}
-
-#[test]
-fn r5888008_the_ai_trades_an_old_grum_nothing_frees() {
-    let state = scene("ai-grum-trade", 3, json!([GRUM, VANILLA]), json!([]), json!([]));
-    let grum = in_hand(&state, GRUM);
-    for k in ["ai-grum-trade-k1", "ai-grum-trade-k2"] {
-        let turn = play_ai_turn(&state, AI, &mut AiOptions::new(create_rng(k, 0)));
-        assert!(
-            turn.decisions.iter().any(
-                |decision| matches!(&decision.action, ActionBody::Trade { instance_id } if *instance_id == grum)
-            ),
-            "{k}: {:?}",
-            turn.decisions.iter().map(|decision| &decision.action).collect::<Vec<_>>()
-        );
-    }
+    assert!(offered(&normalizer, GRUM));
 }

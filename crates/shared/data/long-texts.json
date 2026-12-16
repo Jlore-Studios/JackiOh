@@ -1666,7 +1666,7 @@
     },
     "felinorsvshumans-071": {
       "base": {
-        "en": "At the end of each of your turns, summon a random Felinor Unit from your graveyard into your leftmost open unit zone, without its Cry. With no open unit zone, it stays in your graveyard."
+        "en": "At the end of each of your turns, summon a random Felinor Unit from your graveyard into your leftmost open unit zone, without its Cry. With no open unit zone, it stays in your graveyard. If your graveyard holds no Felinor Unit, summon a random Felinor Unit instead."
       },
       "radiant": {
         "en": "At the end of each of your turns, summon a random Felinor Unit from your graveyard into your leftmost open unit zone, without its Cry, and make it Radiant. With no open unit zone, it stays in your graveyard. If your graveyard holds no Felinor Unit, summon a random Radiant Felinor Unit instead."

@@ -2,11 +2,24 @@
 //! The Death takes a random enemy permanent (E6's take control, R3550009) through the match rng. On
 //! the Radiant face the draw is luck-based (R3567005): it draws again for its Lucky plus its
 //! controller's Luck (R1438) and keeps the dearer permanent (`effective_cost`), the earlier draw on a
-//! tie. Can't Defend and Lucky 1 are catalog data (R2657000).
+//! tie. Can't Defend and Lucky 1 are catalog data (R2657000). R7867004: its Overload (1) is its Cry's, a mana
+//! less next turn (`next_turn_mana`), as VG #137 Small Shopper's; kept for replays (R767000):
+//! `script_before_balance_v`.
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscapeplus-025";
+
+/// "Overload (1)".
+const OVERLOAD: i32 = 1;
+
+/// R7867004: the face with its Overload Cry.
+fn overloaded() -> Script {
+    Script {
+        cry: Some(hook(|_ctx| vec![next_turn_mana(json_as(json!({ "amount": -OVERLOAD })))])),
+        ..snom_bunny(true)
+    }
+}
 
 fn snom_bunny(slash_aware: bool) -> Script {
     Script {
@@ -51,6 +64,14 @@ fn snom_bunny(slash_aware: bool) -> Script {
 
 pub fn script() -> CardScripts {
     CardScripts {
+        base: overloaded(),
+        radiant: overloaded(),
+    }
+}
+
+/// R767000: before Stinkyscape++ Balance Changes V, no Overload.
+pub fn script_before_balance_v() -> CardScripts {
+    CardScripts {
         base: snom_bunny(true),
         radiant: snom_bunny(true),
     }
@@ -71,7 +92,8 @@ mod tests {
     use crate::testing::*;
     use jackioh_engine::testkit::{Scenario, cursor_where};
 
-    const TYLANNT: &str = "stinkyscape-006";
+    /// A Unit that may defend, beside the Bunny.
+    const GUARD: &str = "stand-in (2) 6/4";
     const CHEAP: &str = "stand-in (1) 1/1";
     const DEAR: &str = "stand-in (5) 5/5";
     /// A Field Spell printing Dormant (R3556000).
@@ -232,10 +254,10 @@ mod tests {
     fn the_base_face_can_t_defend() {
         let mut s = scenario(json!({
             "seed": "s025-defend",
-            "p1": { "mana": 10, "hand": [ID, TYLANNT], "library": filler(4) },
-            "p2": { "hand": [TYLANNT], "library": filler(4) },
+            "p1": { "mana": 10, "hand": [ID, GUARD], "library": filler(4) },
+            "p2": { "hand": [GUARD], "library": filler(4) },
         }));
-        s.play(TYLANNT, json!({ "zone": 2 }));
+        s.play(GUARD, json!({ "zone": 2 }));
         s.play(ID, json!({ "zone": 1 }));
         let bunny = s.unit_at(P1, 1).id;
         let control = s.unit_at(P1, 2).id;
@@ -279,5 +301,45 @@ mod tests {
             radiant > base,
             "the Radiant face takes the dearer permanent more often ({radiant} vs {base})"
         );
+    }
+
+    /// The mana p1 will have less next turn.
+    fn overload(s: &Scenario) -> i32 {
+        -s.state().players[P1].mana.next_turn_mod
+    }
+
+    #[test]
+    fn r7867004_its_cry_overloads_1_on_both_faces() {
+        for radiant in [false, true] {
+            let mut s = scenario(json!({
+                "p1": { "mana": 10, "hand": [card_spec(ID, radiant), FILLER], "library": filler(4) },
+                "p2": { "hand": [FILLER], "library": filler(4) },
+            }));
+            assert_eq!(overload(&s), 0);
+            s.play(ID, json!({ "zone": 1 }));
+            assert_eq!(overload(&s), OVERLOAD, "radiant {radiant}");
+        }
+    }
+
+    #[test]
+    fn r7867004_summoned_without_its_cry_it_overloads_nothing() {
+        let mut s = scenario(json!({
+            "p1": { "mana": 10, "hand": [FILLER], "field": [card_spec(ID, false)], "library": filler(4) },
+            "p2": { "hand": [FILLER], "library": filler(4) },
+        }));
+        s.end_turn();
+        assert_eq!(overload(&s), 0);
+    }
+
+    #[test]
+    fn r767000_kept_before_balance_v_it_overloads_nothing() {
+        crate::under_kept(ID, script_before_balance_v(), || {
+            let mut s = scenario(json!({
+                "p1": { "mana": 10, "hand": [ID, FILLER], "library": filler(4) },
+                "p2": { "hand": [FILLER], "library": filler(4) },
+            }));
+            s.play(ID, json!({ "zone": 1 }));
+            assert_eq!(overload(&s), 0);
+        });
     }
 }

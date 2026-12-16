@@ -5,9 +5,12 @@
 //! Spell's pick from then on, this card's own included (E35; Immutable bars no aim, R4353001), so it is given
 //! last and the Spell's other grants land (R3547002). Armor stacks with every source (§6.1). Kept for replays
 //! (R767000): `script_v0_6_4c` (no Divine Shield), `script_v0_6_5b` (no Armor), `script_before_5382` (Divine
-//! Shield on both faces; R5382007 took it off).
+//! Shield on both faces; R5382007 took it off), `script_before_balance_v` (no Disenchant). Disenchant is catalog
+//! data (R7760020); Disenchanted, the same grants go to a random Unit in the deck (R7867001).
 
 use jackioh_engine::prelude::*;
+
+use crate::minerals::{MineralEffects, chosen, disenchant_cast};
 
 pub const ID: &str = "stinkyscapeplus-046";
 
@@ -19,30 +22,48 @@ fn targets() -> Vec<TargetDecl> {
 /// last (R3547002): once Immutable stands it turns away another card's grant (R5113000), and Immune
 /// to Spells bars the Spell (E35), so one grant at a time would land only the first. `shield` and
 /// `armor` select the kept versions.
+fn effects(radiant: bool, shield: bool, armor: bool) -> MineralEffects {
+    Arc::new(move |ctx, target, _in_deck| {
+        let mut keywords = vec![json!({ "kind": "Immutable" })];
+        if shield {
+            keywords.push(json!({ "kind": "Divine Shield" }));
+        }
+        if armor {
+            keywords.push(json!({ "kind": "Armor", "n": param(ctx, "armor") }));
+        }
+        if radiant {
+            keywords.push(json!({ "kind": "Evasive" }));
+        }
+        keywords.push(json!({ "kind": "Immune to Spells" }));
+        vec![grant_keywords(json_as(json!({ "target": target, "keywords": keywords })))]
+    })
+}
+
 fn phase_fabric(radiant: bool, shield: bool, armor: bool) -> Script {
     Script {
         targets: targets(),
-        cry: Some(hook(move |ctx| {
-            let mut keywords = vec![json!({ "kind": "Immutable" })];
-            if shield {
-                keywords.push(json!({ "kind": "Divine Shield" }));
-            }
-            if armor {
-                keywords.push(json!({ "kind": "Armor", "n": param(&*ctx, "armor") }));
-            }
-            if radiant {
-                keywords.push(json!({ "kind": "Evasive" }));
-            }
-            keywords.push(json!({ "kind": "Immune to Spells" }));
-            vec![grant_keywords(json_as(
-                json!({ "target": { "of": "chosen" }, "keywords": keywords }),
-            ))]
-        })),
+        cry: Some(hook(move |ctx| effects(radiant, shield, armor)(&*ctx, chosen(), false))),
         ..Script::default()
     }
 }
 
+/// R7867001: Disenchanted, its grants on a random Unit in the deck.
+fn with_disenchant(radiant: bool) -> Script {
+    Script {
+        graveyard_triggers: vec![disenchant_cast("splus-046-disenchanted", effects(radiant, false, true))],
+        ..phase_fabric(radiant, false, true)
+    }
+}
+
 pub fn script() -> CardScripts {
+    CardScripts {
+        base: with_disenchant(false),
+        radiant: with_disenchant(true),
+    }
+}
+
+/// R767000: before Stinkyscape++ Balance Changes V gave it Disenchant.
+pub fn script_before_balance_v() -> CardScripts {
     CardScripts {
         base: phase_fabric(false, false, true),
         radiant: phase_fabric(true, false, true),
@@ -250,6 +271,43 @@ mod tests {
             let unit = s.unit_at(P1, 1);
             s.play(FABRIC, pick::targets(pick::instance(&unit)));
             assert!(!s.play_targets(CRYO).contains(&Selection::Instance { instance_id: unit.id }));
+        }
+    }
+
+    mod disenchant {
+        use super::*;
+        use crate::minerals::testing::{disenchanted, granted_kinds, no_unit_changes_nothing, one_unit_deck, the_deck_unit};
+
+        fn armor_of(card: &CardInstance) -> Option<i32> {
+            card.granted_keywords.iter().find_map(|keyword| match keyword {
+                Keyword::Armor { n } => Some(*n),
+                _ => None,
+            })
+        }
+
+        #[test]
+        fn r7867001_base_a_random_unit_in_the_deck_gains_immutable_armor_2_and_immune_to_spells() {
+            let s = disenchanted(super::super::ID, false, one_unit_deck());
+            let unit = the_deck_unit(&s);
+            assert_eq!(granted_kinds(&unit), [KeywordKind::Immutable, KeywordKind::Armor, KeywordKind::ImmuneToSpells]);
+            assert_eq!(armor_of(&unit), Some(2));
+        }
+
+        #[test]
+        fn r7867001_radiant_a_random_unit_in_the_deck_gains_armor_4_and_evasive_too() {
+            let s = disenchanted(super::super::ID, true, one_unit_deck());
+            let unit = the_deck_unit(&s);
+            assert_eq!(
+                granted_kinds(&unit),
+                [KeywordKind::Immutable, KeywordKind::Armor, KeywordKind::Evasive, KeywordKind::ImmuneToSpells]
+            );
+            assert_eq!(armor_of(&unit), Some(4));
+        }
+
+        #[test]
+        fn r7867001_with_no_unit_in_the_deck_nothing_happens() {
+            no_unit_changes_nothing(super::super::ID, false);
+            no_unit_changes_nothing(super::super::ID, true);
         }
     }
 }

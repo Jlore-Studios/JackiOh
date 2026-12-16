@@ -5201,7 +5201,7 @@ stinkyscape-006: # Tylannt
     hurt: That'll cost you.
   zh:
     name: Tylannt
-    base: "可交易\n战吼：完成你所有任务的当前阶段。"
+    base: "可交易\n战吼：如果你没有在进行任务，踏上一场任务：召唤一个随机任务并执行其战吼。然后完成你所有任务的当前阶段。"
     radiant: "可交易\n战吼：召唤惊天大劫案。完成你所有任务的当前阶段。"
 stinkyscape-007: # The Greatest Heist
   flavour: Empty the VC vault!
@@ -6449,8 +6449,8 @@ stinkyscape-102: # Book of No-No Words
       - Language, please!
   zh:
     name: 禁忌之词之书
-    base: 将4张禁忌之词置入你的手牌，其X分别设为1、2、3和4。
-    radiant: 将4张光辉禁忌之词置入你的手牌，其X分别设为1、2、3和4。
+    base: 将3张禁忌之词置入你的手牌，每张的X随机设为1到4。
+    radiant: 将3张光辉禁忌之词置入你的手牌，每张的X随机设为1到4。
 stinkyscape-103: # Vxyl
   flavour: Nobody hears Vxyl coming. Everybody hears what Vxyl says after.
   voice:
@@ -6955,8 +6955,8 @@ stinkyscape-142: # Jade Launcher
     activate: Fortune favours me!
   zh:
     name: 玉石发射器
-    base: "星舰部件\n激活：对一个敌人造成{damage}点伤害，然后获得鸿运石所给予的奖励。"
-    radiant: "星舰部件\n激活2：对一个敌人造成{damage}点伤害，然后获得鸿运石所给予的奖励。"
+    base: "星舰部件\n激活：对一个敌方单位造成{damage}点伤害，然后获得鸿运石所给予的奖励。"
+    radiant: "星舰部件\n激活2：对一个敌方单位造成{damage}点伤害，然后获得鸿运石所给予的奖励。"
 stinkyscape-143: # Book Launcher
   flavour: Assigned reading, delivered at terminal velocity.
   voice:
@@ -8512,8 +8512,8 @@ stinkyscapeplus-025: # Snom Bunny
       - Finders keepers!
   zh:
     name: Snom兔
-    base: "无法守备\n亡语：一个随机敌方永久物转为受你控制。"
-    radiant: "幸运1\n亡语：一个随机敌方永久物转为受你控制。"
+    base: "无法守备\n过载(1)。\n亡语：一个随机敌方永久物转为受你控制。"
+    radiant: "幸运1\n过载(1)。\n亡语：一个随机敌方永久物转为受你控制。"
 stinkyscapeplus-026: # Jlockeed’s Forever War
   flavour: The war is eternal. The contract is eternal. The invoices are, sadly, eternal too.
   voice:
@@ -8730,8 +8730,8 @@ stinkyscapeplus-044: # Blast Compound
       - Don't shake it!
   zh:
     name: 爆破化合物
-    base: 使一个单位获得+{attack}攻击力和顺劈，锁定其所在的区域。
-    radiant: 使一个单位获得+{attack}攻击力和顺劈，锁定其所在的区域。
+    base: "分解\n使一个单位获得+{attack}攻击力和顺劈，锁定其所在的区域。\n被分解时，对你牌库中的一个随机单位施放此牌。"
+    radiant: "分解\n使一个单位获得+{attack}攻击力和顺劈，锁定其所在的区域。\n被分解时，对你牌库中的一个随机单位施放此牌。"
 stinkyscapeplus-045: # Surge Alloy
   flavour: Electric, shiny and rude. Whoever holds it cannot stand still.
   voice:
@@ -8742,8 +8742,8 @@ stinkyscapeplus-045: # Surge Alloy
       - Faster than fast!
   zh:
     name: 浪涌合金
-    base: 使一个单位获得风怒。
-    radiant: 使一个单位获得风怒和先攻。
+    base: "分解\n使一个单位获得风怒。\n被分解时，对你牌库中的一个随机单位施放此牌。"
+    radiant: "分解\n使一个单位获得风怒和先攻。\n被分解时，对你牌库中的一个随机单位施放此牌。"
 stinkyscapeplus-046: # Phase Fabric
   flavour: It sits half in this world and half somewhere else, and the other half pays rent.
   voice:
@@ -8753,8 +8753,8 @@ stinkyscapeplus-046: # Phase Fabric
       - Rent is due, elsewhere.
   zh:
     name: 相位织物
-    base: 使一个单位获得不可变、法术免疫和护甲{armor}。
-    radiant: 使一个单位获得不可变、法术免疫、护甲{armor}和闪避。
+    base: "分解\n使一个单位获得不可变、法术免疫和护甲{armor}。\n被分解时，对你牌库中的一个随机单位施放此牌。"
+    radiant: "分解\n使一个单位获得不可变、法术免疫、护甲{armor}和闪避。\n被分解时，对你牌库中的一个随机单位施放此牌。"
 stinkyscapeplus-047: # Plastanium
   flavour: Strong as metal, bends like plastic, and refuses all questions about fashion.
   voice:
@@ -8764,8 +8764,8 @@ stinkyscapeplus-047: # Plastanium
       - Fashion is irrelevant.
   zh:
     name: 塑钢
-    base: 使一个单位获得+{health}生命值和圣盾。
-    radiant: 使一个单位获得+{health}生命值和圣盾。
+    base: "分解\n使一个单位获得+{health}生命值和圣盾。\n被分解时，对你牌库中的一个随机单位施放此牌。"
+    radiant: "分解\n使一个单位获得+{health}生命值和圣盾。\n被分解时，对你牌库中的一个随机单位施放此牌。"
 stinkyscapeplus-048: # Thorium
   flavour: It glows a gentle green. Everyone agrees that is probably fine.
   voice:
@@ -8775,8 +8775,8 @@ stinkyscapeplus-048: # Thorium
       - Mind the green glow.
   zh:
     name: 钍
-    base: 使一个单位获得+{buff}/+{buff}和易碎{brittle2}。
-    radiant: 使一个单位获得+{buff2}/+{buff2}和易碎{brittle2}。
+    base: "分解\n使一个单位获得+{buff}/+{buff}和易碎{brittle2}。\n被分解时，对你牌库中的一个随机单位施放此牌。"
+    radiant: "分解\n使一个单位获得+{buff2}/+{buff2}和易碎{brittle2}。\n被分解时，对你牌库中的一个随机单位施放此牌。"
 stinkyscapeplus-049: # Metaglass
   flavour: Perfectly clear, which is why three interns have walked into it.
   voice:
@@ -8785,8 +8785,8 @@ stinkyscapeplus-049: # Metaglass
       - Mind the glass, darling.
   zh:
     name: 金属玻璃
-    base: 使一个单位获得远程和+{attack}攻击力。
-    radiant: 使一个单位获得远程和+{attack}攻击力。
+    base: "分解\n使一个单位获得远程和+{attack}攻击力。\n被分解时，对你牌库中的一个随机单位施放此牌。"
+    radiant: "分解\n使一个单位获得远程和+{attack}攻击力。\n被分解时，对你牌库中的一个随机单位施放此牌。"
 stinkyscapeplus-050: # Graphite
   flavour: Soft enough to draw with, sharp enough to end an argument.
   voice:
@@ -8795,8 +8795,8 @@ stinkyscapeplus-050: # Graphite
       - Point made.
   zh:
     name: 石墨
-    base: 使一个单位获得穿透、灵巧和暴怒。
-    radiant: 使一个单位获得穿透、灵巧、暴怒和先攻。
+    base: "分解\n使一个单位获得穿透、灵巧和暴怒。\n被分解时，对你牌库中的一个随机单位施放此牌。"
+    radiant: "分解\n使一个单位获得穿透、灵巧、暴怒和先攻。\n被分解时，对你牌库中的一个随机单位施放此牌。"
 stinkyscapeplus-051: # Chains Bind Me
   flavour: It sounds like a threat, but the chains insist it is a hug.
   voice:
@@ -10923,8 +10923,8 @@ felinorsvshumans-037: # Old Grum
     death: Wake me later.
   zh:
     name: 老格鲁姆
-    base: "可交易，巨型，不可献祭，无法守备，复生\n光环：此单位在通过复生返回前一直处于召唤失调状态。"
-    radiant: "可交易，巨型，无法守备，复生\n光环：此单位在通过复生返回前一直处于召唤失调状态。"
+    base: "巨型，不可献祭，无法守备，易碎4，复生\n光环：此单位在通过复生返回前一直处于召唤失调状态。"
+    radiant: "巨型，无法守备，易碎4，复生\n光环：此单位在通过复生返回前一直处于召唤失调状态。"
 felinorsvshumans-038: # Short Term Loan
   flavour: Low rates, fast cash, and a very long conversation next week.
   voice:
@@ -11324,7 +11324,7 @@ felinorsvshumans-071: # Felinor Reanimator
     death: Saving a life for later.
   zh:
     name: 猫族复苏者
-    base: 回合结束时：从你的墓地中随机召唤一个猫族单位。
+    base: 回合结束时：从你的墓地中随机召唤一个猫族单位。如果没有，改为召唤一个随机猫族单位。
     radiant: 回合结束时：从你的墓地中随机召唤一个猫族单位，并使其变为光辉。如果没有，改为召唤一个随机光辉猫族单位。
 felinorsvshumans-072: # Otherworldly Naturalism
   flavour: A druid from another world left these behind, along with a great many leaves.

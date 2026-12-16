@@ -46,6 +46,9 @@ pub(crate) mod war_doctrine;
 /// R5382004: the Automa Units' Tribute, Burns and Overload Cry.
 pub(crate) mod automa;
 
+/// The Minerals' Disenchant (R7867001), S+ #44 to #50's.
+pub(crate) mod minerals;
+
 /// The Minions' random summon, auras and Death (R7776000), for every script that summons one.
 pub mod minions;
 

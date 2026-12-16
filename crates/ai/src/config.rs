@@ -2518,9 +2518,9 @@ const UNSUPPORTED_END_OF_TURN: &str = "its value is its End of turn (and an Aura
      works from the field alone, so a Taunt or stats to attack or guard with adds nothing it plays for";
 
 /// R5888008: the Tradable cards the AI counts dead in hand until something frees them
-/// (`candidates::frees_held`): Felinors vs Humans #37 Old Grum.
+/// (`candidates::frees_held`): none since Felinors vs Humans #37 Old Grum lost Tradable (R7867003).
 /// Test-pinned: Tradable on each face; every card of its shape is listed or waived (#7209).
-pub const AI_TRADED_UNFREED: &[&str] = &["felinorsvshumans-037"];
+pub const AI_TRADED_UNFREED: &[&str] = &[];
 
 /// #7209: the Tradable cards of `HELD_UNSUPPORTED_WAIVED`'s shape not in `AI_TRADED_UNFREED`, each with why
 /// it is not dead in hand. The AI never reads it; a listing is its own change and ruling.

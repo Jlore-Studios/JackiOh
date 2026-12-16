@@ -687,7 +687,7 @@ const MEDITATIVE: &[SpecRow] = &[
 /// token after its card. #17 is Dogpile, Classic #60 holding the name Pile On (R381, R1178002); #20.1 Lil'
 /// Kenny prints 0/0 like Buff Billy.
 const MEDITATIVE_PLUS: &[SpecRow] = &[
-    row("1", "Bob's Plan", c(2), T::Spell, &[G::Quickdraw], R::Mythic, NO_STATS, NO_STATS),
+    row("1", "Bob's Plan", c(1), T::Spell, &[G::Quickdraw], R::Mythic, NO_STATS, NO_STATS),
     row("1.1", "Base Camp", c(0), T::Spell, &[G::Ai, G::Token], R::Token, NO_STATS, NO_STATS),
     row("1.2", "Spa Day", c(3), T::Spell, &[G::Ai, G::Token], R::Token, NO_STATS, NO_STATS),
     row("1.3", "Garage Sale", c(1), T::Spell, &[G::Ai, G::Token], R::Token, NO_STATS, NO_STATS),
@@ -779,7 +779,7 @@ const STINKYSCAPE: &[SpecRow] = &[
     row("8", "Conjure Rosemary Triscuit", c(2), T::Spell, &[], R::Rare, NO_STATS, NO_STATS),
     row("8.1", "Rosemary Triscuit", c(0), T::Spell, &[G::Token], R::Token, NO_STATS, NO_STATS),
     row("9", "Ticketed", c(2), T::FieldSpell, &[], R::Common, NO_STATS, NO_STATS),
-    row("10", "Otherworldly Endurance", c(2), T::Spell, &[G::Otherworldly], R::Epic, NO_STATS, NO_STATS),
+    row("10", "Otherworldly Endurance", c(1), T::Spell, &[G::Otherworldly], R::Epic, NO_STATS, NO_STATS),
     row("10.1", "Inner Fire", c(1), T::Spell, &[G::OtherOrigins, G::Token], R::Token, NO_STATS, NO_STATS),
     row("10.2", "Divine Spirit", c(2), T::Spell, &[G::OtherOrigins, G::Token], R::Token, NO_STATS, NO_STATS),
     row(
@@ -3365,7 +3365,7 @@ const STINKYSCAPE_PLUS_PLUS: &[SpecRow] = &[
     row("40", "Mencion Stronghold", c(4), T::FieldSpell, &[], R::Epic, NO_STATS, NO_STATS),
     row("41", "Coercive Compute Build Out", c(2), T::Spell, &[], R::Legendary, NO_STATS, NO_STATS),
     row("42", "5 Year Plan", c(1), T::Spell, &[G::Cn, G::Quickdraw], R::Legendary, NO_STATS, NO_STATS),
-    row("43", "CN C35 Fighter", c(2), T::FieldSpell, &[G::Cn], R::Epic, st(4, 1), st(8, 2)),
+    row("43", "CN C35 Fighter", c(3), T::FieldSpell, &[G::Cn], R::Epic, st(4, 1), st(8, 2)),
     row("T-water", "Water", c(0), T::Spell, &[G::Resource, G::Token], R::Token, NO_STATS, NO_STATS),
     row(
         "T-heavy-water",
