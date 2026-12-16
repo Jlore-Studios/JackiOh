@@ -56002,7 +56002,7 @@
       "merge_owner": "claude-1",
       "merged": true,
       "pending_request": false,
-      "provider": "claude-1",
+      "provider": "claude-4",
       "question": "",
       "queued_at": "2026-12-16T12:12:18Z",
       "requested_by": "jgoetzmann-bot",
@@ -56010,11 +56010,12 @@
         "d6e538d69b5f33a58a9a0d27a00af2a750196c67": "0c10dc38e04bde1d3080f89379e1b14ca8ddb825"
       },
       "round_tier": "strong",
-      "run_id": "49794087535",
+      "run_id": "pending:55ee4f07-1797426333",
       "runs_on": "ubuntu-latest",
       "source": "",
+      "spot_check": true,
       "spot_check_n": 1070,
-      "started_at": "2026-12-16T12:14:27Z",
+      "started_at": "2026-12-16T13:06:15Z",
       "stop_requested": false,
       "taken_asks": [],
       "verdict_rounds": 1,
@@ -57171,9 +57172,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-16T13:05:16Z",
+    "at": "2026-12-16T13:06:15Z",
     "url": "",
-    "what": "plan #7765 on muse-4"
+    "what": "spot-check #7734 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-16T12:50:56Z",
@@ -83562,7 +83563,15 @@
         "n": 1070,
         "pr": 7734,
         "queued_at": "2026-12-16T13:05:51Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-4",
+          "tier": "strong"
+        },
+        "run_id": "pending:55ee4f07-1797426333",
         "sha": "ade925a2935d784c6198389becea58383826a54f",
+        "started_at": "2026-12-16T13:06:15Z",
         "status": "queued",
         "title": "Patch: share one fallback-answer ordering between the 1v1 and Duos fallbacks",
         "tries": 0
