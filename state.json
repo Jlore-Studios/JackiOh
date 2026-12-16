@@ -58285,6 +58285,13 @@
     "7813": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-16T15:29:22Z",
+        "difficulty": "medium",
+        "provider": "muse-1",
+        "tier": "medium",
+        "why": "no hard line holds: one-file test-only const dedup in crates/cards, not engine rules, AI, cross-crate design, migration, or 40 files"
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
