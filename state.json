@@ -58605,6 +58605,13 @@
     "7827": {
       "action": "plan",
       "asks": [],
+      "build_next": {
+        "from_run": "49840015949",
+        "model": "sonnet",
+        "provider": "claude-6",
+        "since": "2026-12-16T16:10:30Z",
+        "until": "2026-12-16T16:40:30Z"
+      },
       "difficulty_by": {
         "at": "2026-12-16T16:10:12Z",
         "difficulty": "medium",
