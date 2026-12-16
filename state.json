@@ -57875,15 +57875,8 @@
       }
     },
     "7800": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "49813026937",
-        "model": "opus",
-        "provider": "claude-6",
-        "since": "2026-12-16T14:37:15Z",
-        "until": "2026-12-16T15:07:15Z"
-      },
       "handoff": {
         "at": "2026-12-16T14:31:36Z",
         "family": "claude",
@@ -57893,9 +57886,8 @@
         "reason": "planned on opus",
         "trail": "e/runner/work/_temp/work/item-7800/e2e/cypress/component/zz-repro-7800.cy.tsx\", \"content\": \"// TEMPORARY planner repro for #7800, never committed: is the drag listener attached whe\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7800; grep -n \\\"card-diorama\\\\|card-depth\\\" e2e/scripts/shard-specs.mjs e2e/scripts/spec-map.json | head\", \"description\": \"Find diorama spec weight\"}\n- Bash: {\"command\": \"sleep 1; tail -2 /tmp/wasm-7800.log\", \"description\": \"Check WASM build progress again\"}\n- Grep: {\"pattern\": \"(?i)component\", \"path\": \"e2e/README.md\", \"output_mode\": \"content\", \"head_limit\": 30}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7800; sed -n 104,120p e2e/README.md; head -30 e2e/scripts/flake-hunt.mjs\", \"description\": \"Read flake-hunt tooling docs\"}\n- Bash: {\"command\": \"tail -2 /tmp/wasm-7800.log\", \"description\": \"Check WASM build progress\"}\n- Bash: {\"command\": \"until grep -q \\\"^exit\\\" /tmp/claude-1001/-home-runner-work--temp-work-item-7800/c57f44d4-9c79-47af-895b-424c04085725/tasks/bt844fapk.output 2>/dev/null; do sleep 15; done; cat /tmp/claud\u2026\n- said: WASM built. Running the temporary repro spec to measure whether the drag listener is attached when the first pointermove lands.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7800/e2e && E2E_ARTIFACTS=/tmp/repro-7800 E2E_COMPONENT_PORT=5297 timeout 1500 pnpm exec cypress run --component --browser chrome --spec cypress/comp\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7800; ls apps/web/node_modules 2>&1 | head -3; ls e2e/node_modules/@vitejs 2>&1; ls node_modules/.pnpm 2>/dev/null | grep -c . ; cat e2e/pnpm-workspa\u2026\n- Bash: {\"command\": \"timeout 600 pnpm install --frozen-lockfile > /tmp/pnpm-7800.log 2>&1; echo exit $?; tail -3 /tmp/pnpm-7800.log; git status --porcelain | head\", \"description\": \"Install workspace dependen\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7800/e2e && E2E_ARTIFACTS=/tmp/repro-7800 E2E_COMPONENT_PORT=5297 timeout 1500 pnpm exec cypress run --component --browser chrome --spec cypress/comp\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\nimport re\\np='cypress/component/zz-repro-7800.cy.tsx'\\ns=open(p).read()\\ns=s.replace(''' beforeEach(() => {\\n reset();''',''' before(() => {\\n const rate = Number(Cypr\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7800; grep -n \\\"export function useCardSettings\\\\|export function writeCardSettings\\\\|addEventListener\\\\|deviceTilt\\\" apps/web/src/cards/settings.ts \u2026\n- Bash: {\"command\": \"cd ~/.cache/Cypress/16.5.1/Cypress/resources/app/packages/runner/dist; sed -n 124270,124345p cypress_runner.js\", \"description\": \"Read rest of Cypress takeScreenshot\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7800/e2e && python3 - <<'EOF'\\nsrc=open('cypress/component/card-diorama.cy.tsx').read()\\n# instrumentation: per-test log of tilt attach/detach and da\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='cypress/component/zz-repro-7800.cy.tsx'\\ns=open(p).read()\\ns=s.replace('''let moveListener: ((e: Event) => void) | null = null;''','''let moveListener: ((e: Event) \u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-7800/.bot-plan.md\", \"content\": \"# Plan draft for #7800 (in progress)\\n\\n## Findings so far\\n- Failing: e2e/cypress/component/card-diorama.cy.tsx, \\\"fe\u2026\n- Bash: {\"command\": \"until grep -q \\\"^exit\\\" /tmp/claude-1001/-home-runner-work--temp-work-item-7800/c57f44d4-9c79-47af-895b-424c04085725/tasks/b1n781ljc.output 2>/dev/null; do sleep 20; done; cat /tmp/claud\u2026\n- Bash: {\"command\": \"grep -c \\\"\\u2713\\\\|\\u221a\\\" /tmp/repro-7800c.log; grep -n \\\"failing\\\\|passing\\\\|[0-9]) \\\" /tmp/repro-7800c.log | head; tail -c 600 /tmp/repro-7800c.log\", \"description\": \"Check progress o\u2026\n- Bash: {\"command\": \"until grep -q \\\"^exit\\\" /tmp/claude-1001/-home-runner-work--temp-work-item-7800/c57f44d4-9c79-47af-895b-424c04085725/tasks/b1n781ljc.output 2>/dev/null; do sleep 15; done; grep -n \\\"M5-T\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='cypress/component/zz-repro-7800.cy.tsx'\\ns=open(p).read()\\ns=s.replace(''' if (state !== \\\"passed\\\") LOG.push(''',''' const attach = testLog.find((l) => l.includes(\u2026\n- Bash: {\"command\": \"until grep -q \\\"^exit\\\" /tmp/claude-1001/-home-runner-work--temp-work-item-7800/c57f44d4-9c79-47af-895b-424c04085725/tasks/bk3md0hys.output 2>/dev/null; do sleep 15; done; cat /tmp/claud\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7800; git show 02f991cbe -- crates/cards/patches/pending/daily-super-run-failed.json | head -30; ls crates/cards/patches/pending/ | head\", \"descripti\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7800; grep -n -i \\\"fragment\\\" docs/issues-and-patches.md | head -20\", \"description\": \"Check when a patch fragment is required\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7800; sed -n 120,135p docs/issues-and-patches.md; sed -n 176,184p docs/issues-and-patches.md\", \"description\": \"Read patch kinds and claim rules\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7800/e2e && cat > cypress/component/zz-repro-7800.cy.tsx <<'EOF'\\n// TEMPORARY planner check for #7800, never committed: a pointermove right after th\u2026\n- Bash: {\"command\": \"grep -n \\\"Browser\\\\|Cypress:\\\" /tmp/repro-7800c.log | head -5; sed -n 1,40p /home/runner/work/_temp/work/item-7800/e2e/support/chrome-pin.ts\", \"description\": \"Check local Chrome version \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7800 && rm e2e/cypress/component/zz-repro-7800.cy.tsx && git status --porcelain; ls spec/rulings/R3344001.md spec/rulings/R3350000.md\", \"description\"\u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-7800/.bot-plan.md\", \"content\": \"## Goal\\n\\nThe fix is narrower than \\\"find the bad commit\\\". None of the 11 suspects touches `apps/web/src/cards/`, th\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='.bot-plan.md'\\ns=open(p).read()\\ns=s.replace(\\\"One full run of the spec passed 518/518,\\\",\\\"One full run of the instrumented copy (the spec's own tests, plus passiv\u2026\n- said: Planned."
       },
-      "in_lane": true,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-6",
       "owner_since": "2026-12-16T13:54:43Z",
       "owner_why": "it plans it",
@@ -57906,9 +57898,9 @@
       "planned_model": "opus",
       "planned_tier": "strong",
       "provider": "claude-6",
-      "run_id": "49813026937",
+      "run_id": "pending:bde5d438-1797431948",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-16T13:54:43Z",
+      "started_at": "2026-12-16T14:40:02Z",
       "stop_requested": false,
       "taken_asks": []
     },
@@ -58357,9 +58349,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-16T14:35:23Z",
+    "at": "2026-12-16T14:40:02Z",
     "url": "",
-    "what": "plan #7804 on muse-3"
+    "what": "build #7800 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-16T14:16:19Z",
