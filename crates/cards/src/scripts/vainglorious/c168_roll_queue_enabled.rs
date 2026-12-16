@@ -75,7 +75,6 @@ mod tests {
         s
     }
 
-    /// R7779002: each lane holds a Unit of its Roll Lock, Radiant on the Radiant face.
     fn summons_a_perfect_team(radiant: bool) {
         let s = cast(radiant, json!([]));
         for (lock, lane) in ROLL_LOCKS.iter().zip(1..) {
@@ -85,7 +84,6 @@ mod tests {
         }
     }
 
-    /// R7779002, R47: an occupied lane takes none; the others still fill.
     fn an_occupied_lane_is_skipped(radiant: bool) {
         let s = cast(radiant, json!([{ "def": VANILLA, "lane": 2 }]));
         assert_eq!(s.unit_at(P1, 2).def_id, VANILLA);
@@ -94,7 +92,6 @@ mod tests {
         }
     }
 
-    /// R7779002, R1869001: each summoned Unit's Cry is triggered.
     fn triggers_their_cries(radiant: bool) {
         let s = cast(radiant, json!([]));
         let team: Vec<String> = (1..=5).map(|lane| s.unit_at(P1, lane).id).collect();
@@ -114,7 +111,6 @@ mod tests {
         assert!(s.state().pending.is_none(), "every choice of p1's was drawn at random");
     }
 
-    /// R1563000: a Float lowers its cost in hand.
     fn a_float_lowers_its_cost(radiant: bool) {
         let mut s = scenario(json!({
             "p1": { "hand": [card_spec(ID, radiant), FILLER], "library": filler(4), "mana": 3 },

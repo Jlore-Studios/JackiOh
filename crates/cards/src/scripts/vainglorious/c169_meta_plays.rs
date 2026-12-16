@@ -109,7 +109,6 @@ mod tests {
         s.stats(unit).keywords.contains(&Keyword::Indestructible)
     }
 
-    /// A cast whose pair stands and whose Support Unit is Indestructible or not, as `wanted`.
     fn cast_where(radiant: bool, wanted: bool) -> Scenario {
         let seed = seed_where("meta-plays", |seed| {
             let s = cast_seeded(radiant, json!([]), seed);
@@ -130,13 +129,11 @@ mod tests {
             .find(|unit| roll_lock(lock).units.contains(&unit.def_id.as_str()))
     }
 
-    /// The Mid and Support Units it summoned, by their Roll Locks.
     fn pair(s: &Scenario) -> (CardInstance, CardInstance) {
         let find = |lock: &str| find_of(s, lock).unwrap_or_else(|| panic!("no {lock} Unit summoned"));
         (find(MID), find(SUPPORT))
     }
 
-    /// R7779006: one of Mid's six and one of Support's, Radiant on the Radiant face, linked.
     fn summons_a_linked_pair(radiant: bool) {
         let s = cast(radiant, json!([]));
         let (mid, support) = pair(&s);
@@ -145,7 +142,6 @@ mod tests {
         assert_eq!(linked_partner(s.state(), &support).map(|card| card.id.clone()), Some(mid.id));
     }
 
-    /// R7779006, R1869001: each one's Cry runs, its choices at random.
     fn triggers_their_cries(radiant: bool) {
         let s = cast(radiant, json!([]));
         let (mid, support) = pair(&s);
@@ -164,7 +160,6 @@ mod tests {
         assert!(s.state().pending.is_none(), "every choice of p1's was drawn at random");
     }
 
-    /// R7770007: when one dies, the other is destroyed.
     fn when_one_dies_the_other_dies(radiant: bool) {
         let mut s = cast_where(radiant, false);
         let (mid, support) = pair(&s);
@@ -174,7 +169,6 @@ mod tests {
         s.expect_in_zone(support.id.as_str(), "graveyard");
     }
 
-    /// R7770007: an Indestructible partner (Ardan in its Gauntlet) survives the link.
     fn an_indestructible_partner_stays(radiant: bool) {
         let mut s = cast_where(radiant, true);
         let (mid, support) = pair(&s);
@@ -184,7 +178,6 @@ mod tests {
         s.expect_in_zone(support.id.as_str(), "field");
     }
 
-    /// R7779006, R129: with one zone open only Mid's lands, linked to nothing.
     fn one_open_zone_links_nothing(radiant: bool) {
         let s = cast(radiant, json!([VANILLA, VANILLA, VANILLA, VANILLA]));
         let mid = s.unit_at(P1, 5);

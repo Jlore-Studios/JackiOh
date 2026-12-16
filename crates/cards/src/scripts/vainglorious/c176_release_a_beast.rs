@@ -61,9 +61,7 @@ mod tests {
     use crate::query::{frenzy_units, query};
     use crate::testing::*;
 
-    /// A Unit no Frenzy Unit survives striking.
     const GIANT: &str = "stand-in (1) 99/99";
-    /// One-hit Units.
     const WISP: &str = "stand-in (1) 1/1";
 
     fn release(radiant: bool, theirs: Value) -> Scenario {
@@ -79,7 +77,6 @@ mod tests {
         s.unit_at(P1, 1)
     }
 
-    /// R7779005: a Frenzy Unit, Radiant on the Radiant face.
     fn summons_a_frenzy_unit(radiant: bool) {
         let s = release(radiant, json!([]));
         let frenzied: Vec<String> = query(&frenzy_units()).iter().map(|def| def.id.clone()).collect();
@@ -89,7 +86,6 @@ mod tests {
         assert_eq!(s.count("attackDeclared"), 0, "no enemy Unit, no attack");
     }
 
-    /// R7779005: it attacks until no enemy Unit is left; the hero is never attacked.
     fn attacks_until_none_is_left(radiant: bool) {
         let s = release(radiant, json!([WISP, WISP, WISP]));
         let hero = s.state().players[P2].hero.health;
@@ -98,7 +94,6 @@ mod tests {
         assert!(s.unit(P1, 1).is_some(), "the beast survived three 1/1s");
     }
 
-    /// R7779005: it stops when it dies.
     fn stops_when_it_dies(radiant: bool) {
         let s = release(radiant, json!([GIANT, GIANT]));
         assert!(s.unit(P1, 1).is_none(), "the beast died");

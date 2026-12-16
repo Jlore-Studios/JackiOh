@@ -77,7 +77,6 @@ mod tests {
         scenario(json!({ "p1": { "hand": held, "library": library }, "p2": idle() }))
     }
 
-    /// R7779003: sworn to Top, the other Roll Locks and their Units leave the hand and library.
     fn swears_to_top(radiant: bool) {
         let mut s = board(
             radiant,
@@ -91,11 +90,9 @@ mod tests {
         assert_eq!(def_ids(&hand), [FILLER, BLACKFEATHER, TOP]);
         assert_eq!(hand.last().map(|card| card.radiant), Some(radiant));
         assert_eq!(def_ids(&s.pile(P1, "library")), [TOP, FILLER, BLACKFEATHER, TOP_LOSER]);
-        // R135's order: the library's, then the hand's.
         assert_eq!(def_ids(&s.pile(P1, "exile")), [VOX, BOT, PETAL, MID]);
     }
 
-    /// R7779003: the field, the graveyard and the opponent's cards stay.
     fn reads_only_its_casters_hand_and_library(radiant: bool) {
         let others = json!([PETAL, VOX, MID]);
         let mut s = scenario(json!({
@@ -141,7 +138,6 @@ mod tests {
             reads_only_its_casters_hand_and_library(false);
         }
 
-        /// §2.4: a full hand burns the Roll Lock; the library is still sworn.
         #[test]
         fn r7779003_a_full_hand_burns_the_roll_lock_and_the_library_is_still_exiled() {
             let mut s = board(false, filler(HAND_CAP as usize), json!([PETAL, BLACKFEATHER]));

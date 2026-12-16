@@ -54,7 +54,6 @@ pub(crate) mod proof {
         s
     }
 
-    /// R7779000, R64: its Loser and Mobile Loser in the leftmost open zones, its six in hand in order.
     pub(crate) fn summons_its_losers_and_adds_its_six(id: &str, radiant: bool) {
         let lock = roll_lock(id);
         let s = cast(id, radiant, json!({ "field": [VANILLA] }));
@@ -67,7 +66,6 @@ pub(crate) mod proof {
         assert!(!hand[0].radiant, "the Stockpile held is untouched");
     }
 
-    /// R7779000, §2.4: a hand with room for two keeps the first two of its six; the rest burn.
     pub(crate) fn a_full_hand_burns_the_rest(id: &str, radiant: bool) {
         let lock = roll_lock(id);
         let room = HAND_CAP as usize - 2;
@@ -81,7 +79,6 @@ pub(crate) mod proof {
         }
     }
 
-    /// R7779000, R64: a full board takes neither Loser; the six still come.
     pub(crate) fn a_full_board_summons_nothing(id: &str, radiant: bool) {
         let lock = roll_lock(id);
         let s = cast(id, radiant, json!({ "field": [VANILLA, VANILLA, VANILLA, VANILLA, VANILLA] }));

@@ -41,7 +41,6 @@ mod tests {
     use super::ID;
     use crate::testing::*;
 
-    /// Blackfeather on p1's field, a Human and a non-Human Vanilla on p2's.
     fn board(radiant: bool) -> (Scenario, CardInstance, CardInstance) {
         let mut s = scenario(json!({
             "p1": { "hand": [FILLER], "field": [card_spec(ID, radiant)], "library": filler(4) },
@@ -61,7 +60,6 @@ mod tests {
         assert_eq!(s.state().active, P1);
     }
 
-    /// R7779001: attacking a Human Allures it; it is p1's at p1's next turn start.
     fn allures_the_human_it_attacks(radiant: bool) {
         let (mut s, human, _) = board(radiant);
         s.attack(ID, &human);
@@ -70,7 +68,6 @@ mod tests {
         assert_eq!(s.card(&human).controller, P1);
     }
 
-    /// R7779001: attacking the hero Allures nothing.
     fn the_hero_is_no_unit(radiant: bool) {
         let (mut s, _, _) = board(radiant);
         s.attack(ID, "hero");

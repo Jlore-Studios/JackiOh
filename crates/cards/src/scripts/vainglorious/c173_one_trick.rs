@@ -38,7 +38,6 @@ pub(crate) mod proof {
     use crate::query::ROLL_LOCKS;
     use crate::testing::*;
 
-    /// `id` cast from p1's hand, its face `radiant`; the cards it added, in order.
     pub(crate) fn tricked(id: &str, radiant: bool) -> (Scenario, Vec<CardInstance>) {
         let mut s = scenario(json!({
             "p1": { "hand": [card_spec(id, radiant), FILLER], "library": filler(4), "mana": 10 },
@@ -49,7 +48,6 @@ pub(crate) mod proof {
         (s, added)
     }
 
-    /// R7779004: `count` Roll Lock Units, each Radiant, each costing (0) when `free`.
     pub(crate) fn adds_radiant_roll_lock_units(id: &str, radiant: bool, count: usize) {
         let (s, added) = tricked(id, radiant);
         assert_eq!(added.len(), count);
@@ -66,10 +64,8 @@ pub(crate) mod proof {
         }
     }
 
-    /// Seeds tried before every Roll Lock has been drawn from.
     const TRIES: usize = 200;
 
-    /// R7779000: over seeds, the draw reaches every Roll Lock.
     pub(crate) fn draws_from_every_roll_lock(id: &str) {
         let mut lanes: Vec<&str> = Vec::new();
         for n in 0..TRIES {
