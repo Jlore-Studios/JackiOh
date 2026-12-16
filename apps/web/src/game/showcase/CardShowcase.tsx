@@ -28,7 +28,7 @@ import { rollWords, type RollBatch } from "../../fx/rolls.ts";
 import { FX_BANNER_TAIL_MS } from "../../fx/constants.ts";
 import { getFxSettings, normalizeSpeed } from "../../fx/settings.ts";
 import { ANIMATIONS, HIDDEN_ID, reducedMotionNow, type AnimationQueue, type RunnerSignal } from "../animations.ts";
-import { CatalogContext } from "../catalog.ts";
+import { CatalogContext, type CardLookup } from "../catalog.ts";
 import { sideOf, type Side } from "../contract.ts";
 import { namedFace } from "../faces.ts";
 import { createPlayTracker, type PlayTracker } from "../runs.ts";
@@ -118,7 +118,25 @@ function trapSaid(play: ShowcasePlay, viewer: PlayerId, name: string | undefined
     : t(TRAP_REVEAL_TEXT.named, { whose, card: name });
 }
 
-function saidOf(play: ShowcasePlay, kind: ShowcaseKind, viewer: PlayerId, name: string | undefined, byName: string | undefined): string {
+/**
+ * R7600000: a part's name as the reader reads it, Chinese for a reader of Chinese (R711000), "Radiant" on its
+ * Radiant face as the card's list words it (R469); looked up, never worked out.
+ */
+function partName(lookup: CardLookup | null, view: PlayerView, defId: string, radiant: boolean): string {
+  const info = lookup?.(defId, radiant);
+  const english = info?.name ?? view.defs?.[defId]?.name ?? defId;
+  const name = drawnInChinese(false) ? chineseName(defId, english, info?.def ?? view.defs?.[defId]) : english;
+  return radiant ? t("Radiant {name}", { name }) : name;
+}
+
+function saidOf(
+  play: ShowcasePlay,
+  kind: ShowcaseKind,
+  viewer: PlayerId,
+  name: string | undefined,
+  byName: string | undefined,
+  parts: string | null,
+): string {
   if (kind === "multicast") return multicastSaid(byName, name, formatNumber(play.castBy?.ordinal ?? 1));
   if (kind === "trap") return trapSaid(play, viewer, name);
   if (kind === "cast") {
@@ -128,7 +146,8 @@ function saidOf(play: ShowcasePlay, kind: ShowcaseKind, viewer: PlayerId, name: 
     return name === undefined ? t(`{drew} a card: ${said}`, { drew }) : t(`{drew} {name}: ${said}`, { drew, name });
   }
   if (kind !== "played") return t(CAPTION[kind]);
-  return name === undefined ? t("Opponent played a card") : t("Opponent played {name}", { name });
+  if (name === undefined) return t("Opponent played a card");
+  return parts === null ? t("Opponent played {name}", { name }) : t("Opponent played {name}: {parts}", { name, parts });
 }
 
 function effectsDrawing(): boolean {
@@ -427,7 +446,12 @@ export default function CardShowcase({ view, queue }: CardShowcaseProps): ReactE
     castDefId !== null && byEnglish !== undefined && drawnInChinese(false)
       ? chineseName(castDefId, byEnglish, byInfo?.def ?? view.defs?.[castDefId])
       : byEnglish;
-  const said = play === null || kind === null || showing === null ? "" : saidOf(play, kind, showing.viewer, face?.name, byName);
+  // R7600000: the Fruits its `cardPlayed` named, joined as the reader reads a list.
+  const parts =
+    face === null || play?.runs === undefined
+      ? null
+      : play.runs.map((part) => partName(lookup, view, part.defId, part.radiant)).join(t(", "));
+  const said = play === null || kind === null || showing === null ? "" : saidOf(play, kind, showing.viewer, face?.name, byName, parts);
 
   // Inline click-through keeps the board usable before its stylesheet loads.
   const style = {
@@ -491,6 +515,11 @@ export default function CardShowcase({ view, queue }: CardShowcaseProps): ReactE
                   {badge === undefined ? null : <ShowcaseOrdinal ordinal={badge} />}
                 </span>
               )}
+              {face !== null && parts !== null ? (
+                <span className="showcase-caption" data-testid={showcaseTestid.runs}>
+                  {t("{name}: {parts}", { name: face.name, parts })}
+                </span>
+              ) : null}
             </div>,
             document.body,
           )
