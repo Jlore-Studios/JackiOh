@@ -49997,7 +49997,8 @@
     "7618": {
       "owner": "muse-3",
       "owner_since": "2026-12-16T00:39:09Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "0aed8839a3551c80",
@@ -76471,13 +76472,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-09T08:22:35Z",
-        "number": 6185,
-        "title": "Patch: deck and trio saves refuse a write based on a stale copy",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-09T08:22:03Z",
         "number": 6184,
         "title": "Patch: e2e deck checks read the engine's numbers and the catalog instead of restating them",
@@ -77867,6 +77861,13 @@
         "at": "2026-12-16T00:39:35Z",
         "number": 7617,
         "title": "Patch: the players list refuses a present-but-invalid page",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-16T00:39:43Z",
+        "number": 7618,
+        "title": "Patch: joining your own room or lobby costs no code guess",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
