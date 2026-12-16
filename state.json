@@ -59959,13 +59959,24 @@
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
-        "approvals": [],
+        "approvals": [
+          "muse"
+        ],
         "builder": "muse",
         "built_by": "muse-2",
         "rejections": [],
-        "reviews": [],
-        "sha": "6ac450604d3cc9d1a9a25aec99639243de9edc88",
-        "tiers": {}
+        "reviews": [
+          {
+            "family": "muse",
+            "provider": "muse-2",
+            "run": "49893426290",
+            "tier": "medium"
+          }
+        ],
+        "sha": "73146d690240aa17118c356ae001fe50a4cbd6dc",
+        "tiers": {
+          "muse": "medium"
+        }
       }
     },
     "7851": {
