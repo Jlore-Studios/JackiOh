@@ -58308,6 +58308,13 @@
     "7814": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-16T15:28:23Z",
+        "difficulty": "medium",
+        "provider": "muse-4",
+        "tier": "medium",
+        "why": "No engine, AI, migration, or cross-crate design: two narrow tooling fixes plus test extensions in bot-owned files."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
