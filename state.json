@@ -58254,6 +58254,13 @@
       "requested_by": "jgoetzmann-bot",
       "stop_requested": false,
       "suggestion": true
+    },
+    "7805": {
+      "difficulty": "hard",
+      "failures": 0,
+      "feedback_since": "2026-12-16T13:31:21Z",
+      "issue": 7737,
+      "kind": "revise"
     }
   },
   "labels_synced": "0aed8839a3551c80",
