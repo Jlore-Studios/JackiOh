@@ -55444,7 +55444,8 @@
     "7722": {
       "owner": "muse-4",
       "owner_since": "2026-12-16T09:16:29Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "7723": {
       "owner": "muse-4",
@@ -81938,13 +81939,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-30T03:10:33Z",
-        "number": 5448,
-        "title": "Patch: the merge queue's fuzz slice replays a failed game's own decks on main's build, not its seed number, so a pull request that adds cards is judged on the game that failed",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-30T03:10:36Z",
         "number": 5416,
         "title": "Patch: no pack, deck or collection count holds the Dormant Starship, the hull only a Starship Piece's death makes",
@@ -83334,6 +83328,13 @@
         "at": "2026-12-16T09:10:56Z",
         "number": 7720,
         "title": "Patch: deck edits during a rate-limit wait ride the wait instead of firing a refused pass",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-16T09:16:43Z",
+        "number": 7722,
+        "title": "Patch: every looping keyframe stays off layout properties, held by the compositor-loops test",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
