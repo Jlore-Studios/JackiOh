@@ -83090,7 +83090,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "7744": {
+        "at": "2026-12-16T12:05:21Z",
+        "why": "Confirmed: send in apps/web/src/net/api.ts:174 keeps its abort listener past settle while fetchWithTimeout.ts:58 and the shared-GET path (api.ts:266) remove theirs in finally."
+      }
+    },
     "auto_approved": [
       "2026-12-15T12:21:56Z",
       "2026-12-15T12:21:56Z",
