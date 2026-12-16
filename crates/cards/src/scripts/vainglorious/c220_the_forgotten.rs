@@ -1,13 +1,14 @@
 //! SPEC §8.16 VG #220 The Forgotten (R7778002, R5865010, R7760020, R7760021, R16).
 //! Disenchant is catalog data; "Summon when Discarded" is Cast on Discard (R5865010). "When Disenchanted" is
 //! a graveyard trigger on its own `disenchanted`. Its end of turn exiles the oldest card of its controller's
-//! graveyard (§3: a graveyard is chronological).
+//! graveyard (§3: a graveyard is chronological). Its Death summons Core #40 Echoes of the Forgotten, the Field Spell
+//! of that name, into its controller's leftmost open backrow zone (Radiant: Radiant).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "vainglorious-220";
 
-const ECHOES: &str = "vainglorious-220-1";
+const ECHOES: &str = "core-040"; // Echoes of the Forgotten
 
 /// "When Disenchanted, your opponent discards 2 random cards" (Radiant: 4).
 const DISCARDS: i32 = 2;
@@ -41,7 +42,7 @@ fn forgotten(radiant: bool) -> Script {
                 .unwrap_or_default()
         })),
         death: Some(hook(move |_ctx| {
-            vec![summon(json_as(json!({ "defId": ECHOES, "radiant": radiant })))]
+            vec![summon(json_as(json!({ "defId": ECHOES, "radiant": radiant, "backrow": true })))]
         })),
         ..Script::default()
     }
@@ -115,7 +116,7 @@ mod tests {
             assert_eq!(s.pile(P1, "graveyard").len(), 1, "p2's end of turn exiles nothing");
         }
 
-        /// R7778002: its Death summons Echoes of the Forgotten.
+        /// R7778002: its Death summons Core #40 Echoes of the Forgotten into the leftmost open backrow zone.
         #[test]
         fn r7778002_its_death_summons_echoes_of_the_forgotten() {
             let mut s = scenario(json!({
@@ -124,7 +125,7 @@ mod tests {
             }));
             let me = forgotten_on_field(&s).id;
             s.play(HIT_JOB, pick::targets(pick::id(&me)));
-            let echo = s.unit_at(P1, 1);
+            let echo = s.backrow(P1, 1).expect("Echoes of the Forgotten");
             assert_eq!((echo.def_id.as_str(), echo.radiant), (ECHOES, false));
         }
     }
@@ -148,7 +149,7 @@ mod tests {
             }));
             let me = forgotten_on_field(&s).id;
             s.play(HIT_JOB, pick::targets(pick::id(&me)));
-            let echo = s.unit_at(P1, 1);
+            let echo = s.backrow(P1, 1).expect("Echoes of the Forgotten");
             assert_eq!((echo.def_id.as_str(), echo.radiant), (ECHOES, true));
         }
     }
