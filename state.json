@@ -58611,6 +58611,13 @@
         "sha": "1b9c72a08f369073cecb8db6a7f884d8a629c9ab",
         "tiers": {}
       }
+    },
+    "7819": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-16T14:34:19Z",
+      "issue": 7795,
+      "kind": "revise"
     }
   },
   "labels_synced": "0aed8839a3551c80",
