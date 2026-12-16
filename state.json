@@ -81825,7 +81825,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "7722": {
+        "at": "2026-12-16T09:16:32Z",
+        "why": "Confirmed the guard checks only paint props (compositor-loops.test.ts:20-30, blind spot at lines 4-5) plus past translate fixes (#7552, TradeControl.test.tsx:106); build the infinite-loop layout check only, leaving out the blanket transition scan since one-shot width transitions exist (stats.css:603)."
+      }
+    },
     "auto_approved": [
       "2026-12-15T09:43:40Z",
       "2026-12-15T10:39:16Z",
