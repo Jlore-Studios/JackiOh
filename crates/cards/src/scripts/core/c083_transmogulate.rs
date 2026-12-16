@@ -161,7 +161,7 @@ mod tests {
     }
 
     /// R35's pool: every non-token Legendary except #83, of every set (R380).
-    fn pool_ids() -> Vec<String> {
+    fn transmogulate_pool_ids() -> Vec<String> {
         pool_of(json!({ "rarity": "Legendary" }))
     }
 
@@ -327,7 +327,7 @@ mod tests {
         fn r35_r380_the_pool_is_every_set_s_non_token_legendaries_core_s_n52_n85_n87_n92_n93_n95_among_them_never_transmogulate_itself(
         ) {
             crate::register_all();
-            let pool = pool_ids();
+            let pool = transmogulate_pool_ids();
             for id in CORE_SIX {
                 assert!(pool.contains(&id.to_string()));
             }
@@ -389,7 +389,7 @@ mod tests {
             s.expect_in_zone(spare.as_str(), "gone");
             assert_eq!(s.hand(Some(P1)).len(), 1);
             let first = s.hand(Some(P1)).first().cloned();
-            assert!(pool_ids().contains(&first.as_ref().map(|card| card.def_id.clone()).unwrap_or_default()));
+            assert!(transmogulate_pool_ids().contains(&first.as_ref().map(|card| card.def_id.clone()).unwrap_or_default()));
             assert_eq!(first.map(|card| card.radiant), Some(false));
         }
 
@@ -608,7 +608,7 @@ mod tests {
             assert!(legendary_units().contains(&unit_def(&s, P1, 1)));
             assert!(legendary_field_spells().contains(&backrow_def(&s, P1, 1)));
             assert!(legendary_traps().contains(&backrow_def(&s, P1, 3)));
-            let pool = pool_ids();
+            let pool = transmogulate_pool_ids();
             for card in s.pile(P1, "library") {
                 assert!(pool.contains(&card.def_id));
             }

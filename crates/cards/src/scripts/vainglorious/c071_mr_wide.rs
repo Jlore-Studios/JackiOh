@@ -1,4 +1,4 @@
-//! SPEC §8.16 VG #71 Mr. Wide (R5865100, R5865215, R5865855, R5865944, R5865946). It stands in three neighbouring front-row zones
+//! SPEC §8.16 VG #71 Mr. Wide (R5865100, R5865215, R5865855, R5865944, R5865946, R7619009). It stands in three neighbouring front-row zones
 //! (`stands_wide`): played only where three are open, an attack at any of them is at it. Set face-down in the
 //! backrow it is one card in one zone.
 
@@ -152,5 +152,36 @@ mod tests {
             let from_lane_1: Vec<Option<i32>> = modes.iter().map(|mode| after_silas(radiant, 1, 5, mode)).collect();
             assert!(from_lane_1.iter().any(Option::is_some), "a span that fits rotates whole ({from_lane_1:?})");
         }
+    }
+
+    /// Fuzz seed 5769 (#7619): taken by FvH #181 Social Engineer's swap, it lands whole at the leftmost span
+    /// open on its new side, its own lane's span blocked, and never leaves the game unseen.
+    #[test]
+    fn r7619009_swapped_to_a_side_whose_same_lane_span_is_blocked_it_lands_at_the_first_open_span() {
+        let mut s = crate::scenario(json!({
+            "seed": "mr-wide-swapped",
+            "p1": { "hand": [ID, FILLER], "library": crate::filler(4), "mana": 10 },
+            "p2": { "hand": ["felinorsvshumans-181", FILLER], "library": crate::filler(4), "mana": 10,
+                    "field": [{ "def": VANILLA, "position": "ATK", "lane": 5 }] },
+        }));
+        for player in [P1, P2] {
+            s.state_mut().players[player].auto_end_turn = Some(false);
+        }
+        let wide = held(&s).id;
+        s.play(wide.as_str(), json!({ "zone": 3 }));
+        s.end_turn();
+        let engineer = s
+            .hand(P2)
+            .into_iter()
+            .find(|card| card.def_id == "felinorsvshumans-181")
+            .expect("Social Engineer is in hand")
+            .id;
+        s.state_mut().players[P2].mana.current = 10;
+        s.play(engineer.as_str(), json!({ "zone": 1 }));
+        let card = s.card(wide.as_str()).clone();
+        assert_eq!(card.controller, P2);
+        assert_eq!(card.zone.z(), ZoneName::Field);
+        assert_eq!(jackioh_engine::giga::lanes_of(&card), vec![1, 2, 3]);
+        assert_eq!(s.card(engineer.as_str()).controller, P1);
     }
 }

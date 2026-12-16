@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { ActionBody, GameEvent, PlayerView } from "@jackioh/shared";
 
+import { BADGE_BUBBLE_TESTID } from "./badgeBubble.tsx";
 import { DRAW_TEXT, drawNoticeFor } from "./DrawOffer.tsx";
 import Game from "./Game.tsx";
 import { baseView, withEvents } from "../test/fixtures.ts";
@@ -203,6 +204,35 @@ describe("the Offer draw control", () => {
     expect(control).toBeDisabled();
     fireEvent.click(control);
     expect(onAction).not.toHaveBeenCalled();
+  });
+
+  it("R36 a tap on the blocked control opens its turns-left words in a bubble and sends nothing", () => {
+    const onAction = renderGame(view({ drawOfferBlockedTurns: 2 }), [{ type: "endTurn" }, { type: "concede" }]);
+    const control = screen.getByTestId("offer-draw");
+    const tap = screen.getByTestId("offer-draw-tap");
+    expect(tap).toContainElement(control);
+    expect(screen.queryByTestId(BADGE_BUBBLE_TESTID)).toBeNull();
+
+    // The dead button fires nothing; the wrapper takes the tap, and the bubble holds the hover's own words.
+    fireEvent.click(tap);
+    const bubble = screen.getByTestId(BADGE_BUBBLE_TESTID);
+    expect(bubble).toHaveTextContent("Offer draw blocked (2 of your turns left)");
+    expect(bubble.textContent).toBe(control.getAttribute("title"));
+    expect(control).toHaveTextContent("Draw blocked (2)");
+    expect(control).toBeDisabled();
+    fireEvent.click(control);
+    expect(onAction).not.toHaveBeenCalled();
+
+    // A tap elsewhere closes it, as every bubble does.
+    fireEvent.pointerDown(document.body);
+    expect(screen.queryByTestId(BADGE_BUBBLE_TESTID)).toBeNull();
+    expect(onAction).not.toHaveBeenCalled();
+  });
+
+  it("R36 with no block there is no tap wrapper and no bubble", () => {
+    renderGame(view(), [{ type: "endTurn" }, { type: "offerDraw" }, { type: "concede" }]);
+    expect(screen.queryByTestId("offer-draw-tap")).toBeNull();
+    expect(screen.queryByTestId(BADGE_BUBBLE_TESTID)).toBeNull();
   });
 
   it("R36 with no block it reads Offer draw, has no tooltip and sends the listed offerDraw", () => {

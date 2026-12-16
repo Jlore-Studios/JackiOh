@@ -404,11 +404,6 @@
       "base": "colon",
       "radiant": "colon"
     },
-    "classicplus-049": {
-      "radiant": {
-        "en": "Taunt\nEnd of turn: A random hand card costs ({discount}) less.\nEvolves at {zeroes|(0) Cost card|(0) Cost cards} in hand.\nEvolve: Poisonous."
-      }
-    },
     "classicplus-073-1": {
       "radiant": {
         "en": "Lucky 1, Rush, Frenzy, First Strike, Trample\nAttacking a Unit transforms it into a random Classic or Classic+ Unit; Lucky keeps the weaker.",
@@ -479,14 +474,6 @@
       },
       "radiant": {
         "en": "Exile your hand, deck, graveyard and both boards. Summon {starships|random Terminus Starship|random Terminus Starships}, not launched by hand. Launch the weakest now and each turn end."
-      }
-    },
-    "stinkyscapeplus-087": {
-      "base": {
-        "en": "Animated\nEvolves when a Starship launches.\nEvolve: {counters|Plague Counter|Plague Counters}.\nHas 3X/3X, X its Plague Counters."
-      },
-      "radiant": {
-        "en": "Animated\nEvolves when a Starship launches.\nEvolve: {counters|Plague Counter|Plague Counters}.\nHas 3X/3X, X its Plague Counters."
       }
     },
     "stinkyscapeplus-098": {

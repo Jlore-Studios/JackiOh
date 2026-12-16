@@ -8272,6 +8272,96 @@ fn fuzz_slice_refuses_an_empty_seed_count() {
     );
 }
 
+fn fuzz_slice_play(seeds: &str, duos_seeds: &str) -> (std::process::Output, PathBuf, Scratch) {
+    let scratch = Scratch(std::env::temp_dir().join(format!(
+        "jackioh-fuzz-slice-{}-{}",
+        std::process::id(),
+        SCRATCH.fetch_add(1, Ordering::Relaxed)
+    )));
+    let _ = fs::remove_dir_all(&scratch.0);
+    let out_dir = scratch.0.join("out");
+    let out = Command::new("bash")
+        .arg(repo().join("scripts/fuzz-slice.sh"))
+        .args(["play", "1", "4"])
+        .env("SEEDS", seeds)
+        .env("DUOS_SEEDS", duos_seeds)
+        .env("JACKIOH", scratch.0.join("no-such-jackioh"))
+        .env("OUT", &out_dir)
+        .output()
+        .expect("bash runs");
+    (out, out_dir, scratch)
+}
+
+#[test]
+fn fuzz_slice_refuses_a_zero_seed_count() {
+    let (out, out_dir, _scratch) = fuzz_slice_play("0", "1");
+    let stderr = String::from_utf8_lossy(&out.stderr);
+    assert_eq!(out.status.code(), Some(2), "SEEDS=0 should exit 2: {stderr}");
+    assert!(
+        stderr.contains("SEEDS must be a positive integer, got '0'"),
+        "{stderr}"
+    );
+    assert!(!stderr.contains("DUOS_SEEDS"), "{stderr}");
+    assert!(
+        !out_dir.exists(),
+        "the guard let the run start: {} exists",
+        out_dir.display()
+    );
+}
+
+#[test]
+fn fuzz_slice_refuses_a_non_numeric_seed_count() {
+    let (out, out_dir, _scratch) = fuzz_slice_play("abc", "1");
+    let stderr = String::from_utf8_lossy(&out.stderr);
+    assert_eq!(out.status.code(), Some(2), "SEEDS=abc should exit 2: {stderr}");
+    assert!(
+        stderr.contains("SEEDS must be a positive integer, got 'abc'"),
+        "{stderr}"
+    );
+    assert!(!stderr.contains("DUOS_SEEDS"), "{stderr}");
+    assert!(
+        !out_dir.exists(),
+        "the guard let the run start: {} exists",
+        out_dir.display()
+    );
+}
+
+#[test]
+fn fuzz_slice_refuses_a_zero_duos_seed_count() {
+    let (out, out_dir, _scratch) = fuzz_slice_play("1", "0");
+    let stderr = String::from_utf8_lossy(&out.stderr);
+    assert_eq!(out.status.code(), Some(2), "DUOS_SEEDS=0 should exit 2: {stderr}");
+    assert!(
+        stderr.contains("DUOS_SEEDS must be a positive integer, got '0'"),
+        "{stderr}"
+    );
+    assert!(
+        !out_dir.exists(),
+        "the guard let the run start: {} exists",
+        out_dir.display()
+    );
+}
+
+#[test]
+fn fuzz_slice_refuses_a_non_numeric_duos_seed_count() {
+    let (out, out_dir, _scratch) = fuzz_slice_play("1", "abc");
+    let stderr = String::from_utf8_lossy(&out.stderr);
+    assert_eq!(
+        out.status.code(),
+        Some(2),
+        "DUOS_SEEDS=abc should exit 2: {stderr}"
+    );
+    assert!(
+        stderr.contains("DUOS_SEEDS must be a positive integer, got 'abc'"),
+        "{stderr}"
+    );
+    assert!(
+        !out_dir.exists(),
+        "the guard let the run start: {} exists",
+        out_dir.display()
+    );
+}
+
 /// #7183: a struct's serialized fields in order, a `#[serde(skip)]` field left out and a
 /// `#[serde(flatten)]` one returned apart, for the caller to expand.
 fn gate_parity_fields(source: &str, name: &str) -> (Vec<String>, Vec<String>) {

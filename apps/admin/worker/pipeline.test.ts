@@ -5,6 +5,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ACCESS_CERTS_URL, ACCESS_TEAM, ACCESS_TOKEN_HEADER, forgetAccessCerts } from "./access.ts";
+import { UPSTREAM_TIMEOUT_MS } from "./headers.ts";
 import worker, { type Env } from "./index.ts";
 import {
   ALERT_AUTHOR,
@@ -570,6 +571,50 @@ describe("#6028 a part that cannot be read", () => {
     vi.stubGlobal("fetch", vi.fn(() => Promise.reject(new TypeError("offline"))));
     const answer = await pipelineAnswer({ GITHUB_READ_TOKEN: SECRET }, NOW);
     for (const part of [answer.branches, answer.alerts, answer.usage, answer.gather]) expect(part.available).toBe(false);
+  });
+
+  it("#7697 bounds every GitHub and data-branch read with the shared timeout", async () => {
+    const timeout = vi.spyOn(AbortSignal, "timeout");
+    try {
+      const routes = canned();
+      const signals: unknown[] = [];
+      vi.stubGlobal(
+        "fetch",
+        vi.fn((url: string, init: RequestInit = {}) => {
+          signals.push(init.signal);
+          const route = routes.get(url);
+          if (route === undefined) return Promise.resolve(new Response("not found", { status: 404 }));
+          const body = typeof route.body === "string" ? route.body : JSON.stringify(route.body);
+          return Promise.resolve(new Response(body, { status: route.status ?? 200 }));
+        }),
+      );
+      const answer = await pipelineAnswer({ GITHUB_READ_TOKEN: SECRET }, NOW);
+      expect(answer.branches.available).toBe(true);
+      expect(signals.length).toBeGreaterThan(10);
+      expect(timeout).toHaveBeenCalledTimes(signals.length);
+      for (const call of timeout.mock.calls) expect(call).toEqual([UPSTREAM_TIMEOUT_MS]);
+      expect(UPSTREAM_TIMEOUT_MS).toBe(10_000);
+      for (const signal of signals) expect(signal).toBeInstanceOf(AbortSignal);
+    } finally {
+      timeout.mockRestore();
+    }
+  });
+
+  it("#7697 an aborted read answers the same unavailable reasons a refused one does", async () => {
+    vi.stubGlobal("fetch", vi.fn(() => Promise.reject(new TypeError("offline"))));
+    const refused = await pipelineAnswer({ GITHUB_READ_TOKEN: SECRET }, NOW);
+    expect(refused.branches.available).toBe(false);
+
+    forgetPipelineAnswer();
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(() => Promise.reject(new DOMException("The operation was aborted.", "TimeoutError"))),
+    );
+    const aborted = await pipelineAnswer({ GITHUB_READ_TOKEN: SECRET }, NOW);
+    expect(aborted).toEqual(refused);
+    for (const part of [aborted.branches, aborted.alerts, aborted.usage, aborted.gather]) {
+      expect(part.available).toBe(false);
+    }
   });
 });
 

@@ -872,10 +872,34 @@ pub fn simulate_first_answers(
 }
 
 /// R4799000: the greedy baseline's and skill miss's one-ply step, on a counter sized for it alone, so each
-/// candidate gets its simulation.
-pub fn one_ply_step(det: &GameState, seat: PlayerId, action: &ActionBody) -> Option<SimStep> {
+/// candidate gets its simulation. R7672000: each panic that counter caught is then counted on `tally` too
+/// (one failed simulation and one panic, the first's message kept, as `note_sim_panic` counts), so the
+/// caller's records see it; the step itself reads nothing of `tally`, so it steps as it did without it.
+pub fn one_ply_step(
+    det: &GameState,
+    seat: PlayerId,
+    action: &ActionBody,
+    tally: &dyn NodeCounter,
+) -> Option<SimStep> {
     let nodes = 1 + AI_SEARCH.max_auto_answers as usize + surcharge_nodes(det, seat, action);
-    simulate_first_answers(det, seat, action, &create_node_counter(nodes, None))
+    let counter = create_node_counter(nodes, None);
+    let step = simulate_first_answers(det, seat, action, &counter);
+    let message = counter.first_sim_panic().unwrap_or_default();
+    for _ in 0..counter.sim_panics() {
+        tally.note_sim_error();
+        tally.record_sim_panic(&message);
+    }
+    step
+}
+
+/// R7672000: a tally's node limit. It only gathers the panics `one_ply_step` hands it and lends no node:
+/// each step runs on a counter of its own (R4799000).
+const TALLY_NODES: usize = 0;
+
+/// R7672000: a counter that only tallies the panics of the one-ply probes it is handed
+/// (`skill_miss_action_counted`, `greedy_action_counted`); nothing takes a node from it.
+pub fn create_tally_counter() -> CountingNodeCounter<'static> {
+    create_node_counter(TALLY_NODES, None)
 }
 
 fn simulate_answering(

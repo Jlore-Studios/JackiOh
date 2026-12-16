@@ -1,8 +1,8 @@
-//! #42 Selective Breeding (SPEC §8.2; R55, R59, R60, R61, R65, R74, R135, R831014, R1431, R1438, R1748003, R3536002, R3551000, R311, R767000).
+//! #42 Selective Breeding (SPEC §8.2; R55, R59, R60, R61, R65, R74, R135, R831014, R1431, R1438, R1748003, R3536002, R3551000, R311, R767000, R7619000).
 //! `exile_matching` over the library with `maxCost` 2, each card's cost read per R65 (R831014). Exile moves
 //! straight to the exile zone (§2.1, §4.5, §6.3; no death trigger, R61) and bumps the exile counter (R55).
 //! Survivors turn Radiant via seeded RNG (CLAUDE.md rule 4, R60, R1438); the Radiant face marks 100% directly
-//! (§5.2, R74). The Evolve is S01's.
+//! (§5.2, R74). Issue #7619 took off S01's "Evolve all cards in your deck"; `script_before_7619` keeps it.
 
 use jackioh_engine::effects::{evolve_deck, exile_matching, radiant_chance};
 use jackioh_engine::prelude::*;
@@ -21,7 +21,8 @@ const PERCENT: i32 = 100;
 
 /// The faces differ only in the chance (§6.1): base the declared `chance` (or 30% when `declared` is
 /// off), Radiant certain. Lucky given (`given_lucky_on`, R1438) rolls it twice. The exile runs first, the
-/// chance rolls over what is left, and the Evolve marks survivors that print one (R3536002, S01).
+/// chance rolls over what is left, and `evolves` (replays before issue #7619) marks survivors that print an
+/// Evolve (R3536002, S01).
 fn selective_breeding(radiant: bool, declared: bool, evolves: bool) -> Script {
     Script {
         // A Spell's script hangs off `cry`: that is its on-resolve hook (§10.9).
@@ -53,6 +54,14 @@ fn selective_breeding(radiant: bool, declared: bool, evolves: bool) -> Script {
 
 pub fn script() -> CardScripts {
     CardScripts {
+        base: selective_breeding(false, true, false),
+        radiant: selective_breeding(true, true, false),
+    }
+}
+
+/// R767000: kept for replays before issue #7619, when the Breeding evolved the deck (R3536002).
+pub fn script_before_7619() -> CardScripts {
+    CardScripts {
         base: selective_breeding(false, true, true),
         radiant: selective_breeding(true, true, true),
     }
@@ -77,7 +86,7 @@ pub fn script_v0_4_4b() -> CardScripts {
 // #42 Selective Breeding (SPEC §8.2, §5.2, §6.1 Lucky, §10.7; R60, R65, R80, R831014).
 #[cfg(test)]
 mod tests {
-    use super::{ID, script, script_v0_4_4b, script_v0_5_13g};
+    use super::{ID, script, script_before_7619, script_v0_4_4b, script_v0_5_13g};
     use crate::testing::*;
 
     const PLAIN: &str = "core-025";
@@ -254,7 +263,7 @@ mod tests {
         fn s10_9_the_base_face_is_one_exile_effect_followed_by_one_chance_effect_in_that_order() {
             assert_eq!(
                 effect_kinds(script().base.cry.as_ref()),
-                vec!["exileMatching", "radiantChance", "evolveDeck"],
+                vec!["exileMatching", "radiantChance"],
             );
         }
     }
@@ -305,37 +314,21 @@ mod tests {
         fn s10_9_the_radiant_face_is_the_same_pair_of_effects_so_only_the_chance_changed() {
             assert_eq!(
                 effect_kinds(script().radiant.cry.as_ref()),
-                vec!["exileMatching", "radiantChance", "evolveDeck"],
+                vec!["exileMatching", "radiantChance"],
             );
         }
 
         #[test]
-        fn marks_surviving_evolve_cards_on_both_faces() {
-            crate::register_all();
-            for radiant in [false, true] {
-                let mut s = scenario(json!({
-                    "seed": "selective-breeding-evolves",
-                    "p1": {
-                        "hand": [{ "def": "core-042", "radiant": radiant }, "core-021"],
-                        "library": [{ "def": "classicplus-049", "costMod": 2 }, "core-019"],
-                    },
-                }));
-                s.play("core-042", json!({}));
-                let library = s.pile(PlayerId::P1, "library");
-                assert_eq!(library.len(), 2, "radiant {radiant}");
-                let fungus = library
-                    .iter()
-                    .find(|card| card.def_id == "classicplus-049")
-                    .expect("the Fungus survived");
-                assert_eq!(fungus.enters_evolved, Some(true), "radiant {radiant}");
-                assert!(
-                    library
-                        .iter()
-                        .filter(|card| card.def_id == "core-019")
-                        .all(|card| card.enters_evolved.is_none()),
-                    "radiant {radiant}"
-                );
-            }
+        fn r3536002_the_kept_script_before_7619_still_evolves_the_deck() {
+            assert_eq!(
+                effect_kinds(script_before_7619().base.cry.as_ref()),
+                vec!["exileMatching", "radiantChance", "evolveDeck"],
+            );
+            assert_eq!(
+                effect_kinds(script().base.cry.as_ref()),
+                vec!["exileMatching", "radiantChance"],
+                "R7619000: today's evolves nothing"
+            );
         }
 
         #[test]

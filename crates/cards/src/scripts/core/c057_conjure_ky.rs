@@ -72,7 +72,7 @@ mod tests {
 
     /// The def ids `crate::query::pool` returns (SPEC §5.1), read as it is, not as the pool probe (#3117)
     // rotates it: the tests that call this are about its content and order.
-    fn pool_ids(own_id: &str, args: Value) -> Vec<String> {
+    fn ky_pool_ids(own_id: &str, args: Value) -> Vec<String> {
         jackioh_engine::testkit::with_pool_shift(0, || crate::query::pool(own_id, &json_as(args)))
             .iter()
             .map(|def| def.id.clone())
@@ -96,13 +96,13 @@ mod tests {
         #[test]
         fn r380_s5_1_the_ky_pool_is_exactly_core_n31_n51_n82_classic_n41_n42_n62_meditative_n34_n38_n45_n79_n87_meditative_plus_n20_n25_and_stinkyscape_n25() {
             crate::register_all();
-            assert_eq!(pool_ids("core-057", json!({ "tags": ["KY"] })), KY_POOL);
+            assert_eq!(ky_pool_ids("core-057", json!({ "tags": ["KY"] })), KY_POOL);
         }
 
         #[test]
         fn s5_1_the_pool_never_offers_the_token_tagged_ky_card_n51_1_nor_n57_itself() {
             crate::register_all();
-            let ids = pool_ids("core-057", json!({ "tags": ["KY"] }));
+            let ids = ky_pool_ids("core-057", json!({ "tags": ["KY"] }));
 
             assert!(!ids.iter().any(|id| id == "core-051-1"));
             assert!(!ids.iter().any(|id| id == "classicplus-042-1"));
