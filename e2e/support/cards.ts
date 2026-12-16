@@ -66,7 +66,7 @@ export const CARD_NAMES: Record<number, string> = {
   62: "Friend of Felinors",
   63: "Plastic Surgery",
   64: "Gifted Program",
-  65: "Masochism Mask",
+  65: "Anguish Amulet",
   66: "The Rock",
   67: "Zoomerbin Oomen",
   68: "Twisted Sorcerer",

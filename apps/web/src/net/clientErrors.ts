@@ -82,6 +82,14 @@ export function reportClientError(trigger: ClientErrorTrigger, cause: unknown): 
     if (!(cause instanceof Error) || isChunkLoadFailure(cause)) return;
     const stack = cause.stack ?? "";
     if (stack.length === 0 || !hasOurFrame(stack)) return;
+    // A held Back reports its popped address before the leave guard puts the guarded one back
+    // (`navigate.ts`'s `heldPop`), so the listener above may have anchored the budget to a screen
+    // never shown. Re-check the screen lazily: the budget follows the screen of the latest report.
+    const now = currentPath();
+    if (now !== lastPath) {
+      lastPath = now;
+      sent = 0;
+    }
     if (sent >= CLIENT_ERROR_REPORTS_PER_PAGE) return;
     const frame = stack.split("\n").find((line) => line.includes(`${window.location.origin}/`)) ?? "";
     const signature = `${cause.message}\n${frame}`;

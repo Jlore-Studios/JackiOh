@@ -1,4 +1,4 @@
-//! M #97.2 Wishing Well (SPEC §8.8 row 97.2, §2.4, §6.1, §6.2; R97, R380, R384, R987).
+//! M #97.2 Wishing Well (SPEC §8.8 row 97.2, §2.4, §6.1, §6.2; R97, R380, R384, R987, R3140000, R767000, R1438).
 //! Activate (R384), once a turn, the turn it arrives included. One `rng.chance`, the Radiant face's
 //! Lucky 1 and its controller's Luck (R987) rolling it again and keeping a success (§6.1); a success
 //! adds a random non-token card of every set (R380), Radiant, hidden in hand (R97), burned by a full

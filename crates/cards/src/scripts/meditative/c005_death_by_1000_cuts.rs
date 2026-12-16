@@ -1,4 +1,4 @@
-//! M #5 Death by 1000 cuts (SPEC §8.8 row 5, R30, R76, R81, R90, R346, R386, R802, R3048001, R3048002).
+//! M #5 Death by 1000 cuts (SPEC §8.8 row 5, R30, R76, R81, R90, R346, R386, R802, R3048001, R3048002, R399).
 //! A computed Echo X: `Script.echo_x` reads `param(echo) × unspent_mana_of(controller)` as the card is
 //! played (§10.5 step 4), after its own cost is paid, so X stays fixed while it resolves; with exactly
 //! 1 mana it cuts once. A cast pays nothing, so a random cast reads its caster's mana as it is. The

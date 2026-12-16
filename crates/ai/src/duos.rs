@@ -77,7 +77,8 @@ pub struct DuosDecision {
     /// The message of a panic caught while counting the pool loss (`duos_pool_loss`, R4188000), which then
     /// counted 0; None when it ran calm, or for a stand-in decider's own move. Any fails the gate (§13.7).
     pub pool_panic: Option<String>,
-    /// Likewise a panic caught while counting the passes (`duos_passes`, B28), which then named none.
+    /// Likewise the first panic caught while counting the passes (`duos_passes`, B28): it then named none, or
+    /// those its skip or R1127000's cost order left.
     pub pass_panic: Option<String>,
     /// What `decide_with_pool_loss` answered (R6382000), kept when the wrapper sent something else (a `Pass`
     /// before its `endTurn`, or its own fallback when decide's kind was not offered); None when it answered
@@ -251,10 +252,13 @@ pub fn duos_passes(state: &DuosState, seat: DuosSeat) -> Vec<String> {
     passes_checked(state, seat).0
 }
 
-/// `duos_passes` and the message of the panic its count caught, if any (then it names none).
+/// `duos_passes` and the message of the first panic its count caught, if any: one that escaped (then it
+/// names none), a follow-up's skipped step or a ranking's (R1127000).
 fn passes_checked(state: &DuosState, seat: DuosSeat) -> (Vec<String>, Option<String>) {
     // `redact` and `determinize` run on the true duel, as in `decide`.
-    caught_passes(|| passes_of(state, seat))
+    let mut skipped = None;
+    let (passes, raised) = caught_passes(|| passes_of(state, seat, &mut skipped));
+    (passes, skipped.or(raised))
 }
 
 /// `compute`'s answer and None, or no pass and the message of the panic it raised (B32, #1429).
@@ -265,7 +269,7 @@ fn caught_passes(compute: impl FnOnce() -> Vec<String>) -> (Vec<String>, Option<
     }
 }
 
-fn passes_of(state: &DuosState, seat: DuosSeat) -> Vec<String> {
+fn passes_of(state: &DuosState, seat: DuosSeat, panicked: &mut Option<String>) -> Vec<String> {
     if state.result.is_some() || !open_round_seat(state, seat) {
         return Vec::new();
     }
@@ -331,7 +335,7 @@ fn passes_of(state: &DuosState, seat: DuosSeat) -> Vec<String> {
             later.push((mate_cost, index, card.id.clone()));
         }
     }
-    rank_now(
+    let ranking_panic = rank_now(
         &mut now,
         &probe,
         player,
@@ -340,6 +344,7 @@ fn passes_of(state: &DuosState, seat: DuosSeat) -> Vec<String> {
         mate.player(),
         rules.pass_cost,
     );
+    keep_first(panicked, ranking_panic);
     best_first(&mut later);
     now.into_iter()
         .chain(later)
@@ -411,6 +416,7 @@ fn best_first(cards: &mut [(i32, usize, String)]) {
 
 /// R1127000: the cards the teammate can play now, best follow-up first, ties costliest then by hand order,
 /// kept only when worth passing (R1723000, R2827000). A scoring panic keeps them all in cost order.
+/// Returns the first panic its scoring skipped or caught (#1429).
 fn rank_now(
     now: &mut Vec<(i32, usize, String)>,
     own_probe: &GameState,
@@ -419,32 +425,48 @@ fn rank_now(
     mate_probe: &GameState,
     mate: PlayerId,
     pass_cost: i32,
-) {
+) -> Option<String> {
     if now.is_empty() {
-        return;
+        return None;
     }
-    let scored = catch_unwind(AssertUnwindSafe(|| {
-        let baseline = mate_baseline(mate_probe, mate);
+    let mut skipped = None;
+    let raised = ranked(now, |now| {
+        let baseline = mate_baseline(mate_probe, mate, &mut skipped);
         now.iter()
             .map(|(cost, index, id)| {
-                let score = pass_score(own_probe, seat_player, id, mate_probe, mate);
+                let score = pass_score(own_probe, seat_player, id, mate_probe, mate, &mut skipped);
                 let own_gain = playable
                     .contains(id)
-                    .then(|| own_use_gain(own_probe, seat_player, id));
+                    .then(|| own_use_gain(own_probe, seat_player, id, &mut skipped));
                 let gain = own_probe.players[seat_player]
                     .hand
                     .iter()
                     .find(|card| card.id == *id)
                     .map_or(f64::NEG_INFINITY, |passed| {
-                        pass_gain(own_probe, passed, score, &baseline, mate, pass_cost, own_gain)
+                        let (gain, panic) =
+                            pass_gain(own_probe, passed, score, &baseline, mate, pass_cost, own_gain);
+                        keep_first(&mut skipped, panic);
+                        gain
                     });
                 (score, gain, *cost, *index, id.clone())
             })
-            .collect::<Vec<_>>()
-    }));
-    let Ok(mut scored) = scored else {
-        best_first(now);
-        return;
+            .collect()
+    });
+    skipped.or(raised)
+}
+
+/// `rank_now`'s order of `score`'s rows (score, gain, cost, index, id) for `now`; on a panic, `now` in cost
+/// order and the panic's message.
+fn ranked(
+    now: &mut Vec<(i32, usize, String)>,
+    score: impl FnOnce(&[(i32, usize, String)]) -> Vec<(f64, f64, i32, usize, String)>,
+) -> Option<String> {
+    let mut scored = match catch_unwind(AssertUnwindSafe(|| score(now))) {
+        Ok(scored) => scored,
+        Err(payload) => {
+            best_first(now);
+            return Some(crate::simulate::panic_message(payload.as_ref()));
+        }
     };
     scored.sort_by(|a, b| {
         b.0.partial_cmp(&a.0)
@@ -457,18 +479,27 @@ fn rank_now(
         .filter(|(_, gain, ..)| *gain > 0.0)
         .map(|(_, _, cost, index, id)| (cost, index, id))
         .collect();
+    None
+}
+
+/// Puts `message` in `sink` unless it already holds an earlier one.
+fn keep_first(sink: &mut Option<String>, message: Option<String>) {
+    if sink.is_none() {
+        *sink = message;
+    }
 }
 
 /// R1127000: the teammate's best follow-up with the passed card added (`received`): the best `evaluate`
 /// over at most `DUOS_PASS_MAX_FOLLOWUPS` `Play`s, the card's own first, then the teammate's best-valued
-/// cards' (R4932000), else the probe's own. Refused or panicking steps are skipped; no hidden card or caller
-/// stream is read.
+/// cards' (R4932000), else the probe's own. Refused or panicking steps are skipped, a panic kept in
+/// `panicked`; no hidden card or caller stream is read.
 fn pass_score(
     own_probe: &GameState,
     seat_player: PlayerId,
     card_id: &str,
     mate_probe: &GameState,
     mate: PlayerId,
+    panicked: &mut Option<String>,
 ) -> f64 {
     let Some(passed) = own_probe.players[seat_player]
         .hand
@@ -495,7 +526,7 @@ fn pass_score(
         .into_iter()
         .chain(best_valued_plays(&receiving, mate, other_plays, room))
         .take(DUOS_PASS_MAX_FOLLOWUPS);
-    best_step(&receiving, mate, PASS_SCORE_NONCE, plays)
+    best_step(&receiving, mate, PASS_SCORE_NONCE, plays, panicked)
         .map(|(value, _)| value)
         .unwrap_or_else(|| evaluate(&receiving, mate, NextSwing::Enemy, &AI_EVAL))
 }
@@ -545,19 +576,26 @@ const PASS_AFTER_NONCE: &str = "duos-pass-after";
 
 /// The best `evaluate` for `mate` over `plays`, one engine step each on `from` under `tag`, and its state;
 /// None when none applies. Refused or panicking steps are skipped (R1127000), as is one that changed
-/// nothing (#4795).
+/// nothing (#4795); a skipped panic is kept in `panicked` (#1429).
 fn best_step(
     from: &GameState,
     mate: PlayerId,
     tag: &str,
     plays: impl IntoIterator<Item = ActionBody>,
+    panicked: &mut Option<String>,
 ) -> Option<(f64, GameState)> {
     let mut best: Option<(f64, GameState)> = None;
     for (at, body) in plays.into_iter().enumerate() {
         let applied = catch_unwind(AssertUnwindSafe(|| {
             reduce_unpiloted(from, &Action::new(body, mate, format!("{tag}:{at}")))
         }));
-        let Ok(applied) = applied else { continue };
+        let applied = match applied {
+            Ok(applied) => applied,
+            Err(payload) => {
+                keep_first(panicked, Some(crate::simulate::panic_message(payload.as_ref())));
+                continue;
+            }
+        };
         if applied.error.is_some() || applied.state == *from {
             continue;
         }
@@ -572,27 +610,32 @@ fn best_step(
 /// R2827000: what the seat's best use of the passed card gains it: the best `evaluate` over at most
 /// `DUOS_PASS_MAX_FOLLOWUPS` of its `Play`s on its own probe less the probe's (card in hand), 0 when none
 /// applies; within its own duel (duels' scores do not compare) and that card's plays only.
-fn own_use_gain(own_probe: &GameState, seat_player: PlayerId, card_id: &str) -> f64 {
+fn own_use_gain(
+    own_probe: &GameState,
+    seat_player: PlayerId,
+    card_id: &str,
+    panicked: &mut Option<String>,
+) -> f64 {
     let plays: Vec<ActionBody> = legal_actions(own_probe, seat_player)
         .into_iter()
         .filter(|action| matches!(action, ActionBody::Play { instance_id, .. } if *instance_id == card_id))
         .take(DUOS_PASS_MAX_FOLLOWUPS)
         .collect();
-    best_step(own_probe, seat_player, PASS_SCORE_NONCE, plays).map_or(0.0, |(value, _)| {
+    best_step(own_probe, seat_player, PASS_SCORE_NONCE, plays, panicked).map_or(0.0, |(value, _)| {
         value - evaluate(own_probe, seat_player, NextSwing::Enemy, &AI_EVAL)
     })
 }
 
 /// R1723000: the teammate's best follow-up with no pass: the best `evaluate` over the first `Play` of at
 /// most `DUOS_PASS_MAX_FOLLOWUPS` best-valued hand cards (R4932000), with its state; else the probe's.
-fn mate_baseline(mate_probe: &GameState, mate: PlayerId) -> (f64, GameState) {
+fn mate_baseline(mate_probe: &GameState, mate: PlayerId, panicked: &mut Option<String>) -> (f64, GameState) {
     let mut cards: IndexSet<String> = IndexSet::new();
     let firsts: Vec<ActionBody> = legal_actions(mate_probe, mate)
         .into_iter()
         .filter(|action| matches!(action, ActionBody::Play { instance_id, .. } if cards.insert(instance_id.clone())))
         .collect();
     let plays = best_valued_plays(mate_probe, mate, firsts, DUOS_PASS_MAX_FOLLOWUPS);
-    best_step(mate_probe, mate, PASS_SCORE_NONCE, plays).unwrap_or_else(|| {
+    best_step(mate_probe, mate, PASS_SCORE_NONCE, plays, panicked).unwrap_or_else(|| {
         (
             evaluate(mate_probe, mate, NextSwing::Enemy, &AI_EVAL),
             mate_probe.clone(),
@@ -603,7 +646,8 @@ fn mate_baseline(mate_probe: &GameState, mate: PlayerId) -> (f64, GameState) {
 /// R1723000: the team's gain from passing the card, in `evaluate`'s points: the teammate's best follow-up
 /// with it (R1127000) or, if higher, its best play after `mate_baseline`'s, less the baseline, its worth
 /// in the seat's hand, `DUOS_PASS_MARGIN_PER_COST` per crystal of pass cost and `DUOS_PASS_MIN_GAIN`.
-/// R2827000: a card the seat can play too takes the lower of that and its excess over `own_gain`.
+/// R2827000: a card the seat can play too takes the lower of that and its excess over `own_gain`. With it
+/// the first panic its step skipped.
 fn pass_gain(
     own_probe: &GameState,
     passed: &CardInstance,
@@ -612,7 +656,7 @@ fn pass_gain(
     mate: PlayerId,
     pass_cost: i32,
     own_gain: Option<f64>,
-) -> f64 {
+) -> (f64, Option<String>) {
     let (baseline_value, after_baseline) = baseline;
     let (receiving, given) = received(own_probe, passed, after_baseline, mate);
     let card_plays: Vec<ActionBody> = legal_actions(&receiving, mate)
@@ -620,12 +664,13 @@ fn pass_gain(
         .filter(|action| matches!(action, ActionBody::Play { instance_id, .. } if *instance_id == given.id))
         .take(DUOS_PASS_MAX_FOLLOWUPS)
         .collect();
-    let after = best_step(&receiving, mate, PASS_AFTER_NONCE, card_plays)
+    let mut panicked = None;
+    let after = best_step(&receiving, mate, PASS_AFTER_NONCE, card_plays, &mut panicked)
         .map_or(f64::NEG_INFINITY, |(value, _)| value);
     let keep = hand_card_value(own_probe, passed, &AI_EVAL);
     let price = DUOS_PASS_MARGIN_PER_COST * f64::from(pass_cost);
     let gain = score.max(after) - baseline_value - keep - price - DUOS_PASS_MIN_GAIN;
-    own_gain.map_or(gain, |own| gain.min(gain - own))
+    (own_gain.map_or(gain, |own| gain.min(gain - own)), panicked)
 }
 
 /// The teammate's duel as the seat may read it (`probe_on` its seat, `DUOS_PASS_PROBE_SEED`): its hand and
@@ -873,7 +918,7 @@ pub struct DuosGateGame {
     /// The first of them, by seat; None when there is none.
     #[serde(default)]
     pub first_pool_panic: Option<DuosSimPanic>,
-    /// Panics the AI team's pass counts caught (`DuosDecision::pass_panic`), each passing none; any fails
+    /// Panics the AI team's pass counts caught (`DuosDecision::pass_panic`), one per decision; any fails
     /// the gate (#1429).
     #[serde(default)]
     pub pass_panics: usize,
@@ -1249,6 +1294,40 @@ mod tests {
         assert_eq!(panicked, (Vec::new(), Some("passes broke".to_string())));
         let formatted = caught_passes(|| panic!("broke at {}", 7));
         assert_eq!(formatted, (Vec::new(), Some("broke at 7".to_string())));
+    }
+
+    #[test]
+    fn r1127000_a_scoring_panic_keeps_cost_order_and_hands_its_message_out() {
+        let cards = || {
+            vec![
+                (1, 0, "c1".to_string()),
+                (4, 1, "c2".to_string()),
+                (4, 2, "c3".to_string()),
+            ]
+        };
+        let mut now = cards();
+        let raised = ranked(&mut now, |_| panic!("scoring broke at {}", 2));
+        assert_eq!(raised.as_deref(), Some("scoring broke at 2"));
+        let cost_order =
+            [(4, 1, "c2"), (4, 2, "c3"), (1, 0, "c1")].map(|(cost, at, id)| (cost, at, id.to_string()));
+        assert_eq!(now, cost_order);
+        // Calm: ranked by score, those gaining nothing dropped, and no message.
+        let mut now = cards();
+        let calm = ranked(&mut now, |rows| {
+            rows.iter()
+                .map(|(cost, index, id)| {
+                    (
+                        f64::from(id.as_bytes()[1]),
+                        f64::from(*cost) - 2.0,
+                        *cost,
+                        *index,
+                        id.clone(),
+                    )
+                })
+                .collect()
+        });
+        assert_eq!(calm, None);
+        assert_eq!(now, vec![(4, 2, "c3".to_string()), (4, 1, "c2".to_string())]);
     }
 
     #[test]

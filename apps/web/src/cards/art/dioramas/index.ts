@@ -26,6 +26,7 @@ import { INFINITE_ASSAULT_DIORAMAS } from "./infiniteassault/index.ts";
 import { STINKYSCAPEPLUS_DIORAMAS } from "./stinkyscapeplus/index.ts";
 import { STINKYSCAPE_PLUS_PLUS_DIORAMAS } from "./stinkyscapeplusplus/index.ts";
 import { TRAININGGROUNDS_DIORAMAS } from "./traininggrounds/index.ts";
+import { VAINGLORIOUS_DIORAMAS } from "./vainglorious/index.ts";
 import type { Diorama, DioramaSlice } from "./types.ts";
 
 export type { Diorama, DioramaBend, DioramaLoop, DioramaSlice } from "./types.ts";
@@ -44,6 +45,7 @@ export const DIORAMAS: ReadonlyMap<string, Diorama> = new Map(
     ...INFINITE_ASSAULT_DIORAMAS,
     ...FELINORS_VS_HUMANS_DIORAMAS,
     ...STINKYSCAPE_PLUS_PLUS_DIORAMAS,
+    ...VAINGLORIOUS_DIORAMAS,
   ].map((diorama) => [diorama.id, diorama]),
 );
 

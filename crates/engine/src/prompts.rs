@@ -19,6 +19,7 @@ use crate::state::{
 };
 use crate::wire::{
     ActionBody, GameEvent, HookKind, Phase, PlayerId, PromptKind, Row, Selection, TargetAim, ZoneName,
+    is_player_id,
 };
 use crate::work::{
     PausedStep, RUN_MARKS_KEY, RunMarks, WorkPlan, begin_work_cascade, card_data, drain_work, park_work,
@@ -88,11 +89,7 @@ pub const ANSWER_KEY: &str = "__answerKey";
 
 /// The controller an answered prompt's step runs as (`PROMPT_OWNER_KEY`), else the player asked.
 pub fn prompt_owner_of(pending: &PendingChoice) -> PlayerId {
-    match pending.resume.data.get(PROMPT_OWNER_KEY).and_then(Value::as_str) {
-        Some("p1") => PlayerId::P1,
-        Some("p2") => PlayerId::P2,
-        _ => pending.player_id,
-    }
+    is_player_id(pending.resume.data.get(PROMPT_OWNER_KEY)).unwrap_or(pending.player_id)
 }
 
 /// R465: the correct option an `answer` prompt's data holds; `None` in the AI's redacted copy (R185).
@@ -1001,6 +998,10 @@ pub fn run_resumable_list(
 /// parked tail); false if paused again. It runs the pause's face (§5.2); a ceased instance has no `self`, so
 /// a step carries what it needs in `data`.
 pub fn run_resume(sink: &mut EngineSink<'_>, resume: &Resume, options: ResumeOptions) -> bool {
+    // R216: once the game is over, nothing more resolves.
+    if sink.state.result.is_some() {
+        return true;
+    }
     // R1855001: a random-choice run stays random in its continuations.
     let mode = crate::random_cast::random_choices_of(resume);
     crate::random_cast::with_cast_mode(sink, mode, |sink| run_resume_now(sink, resume, options))

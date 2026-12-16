@@ -119,6 +119,14 @@ pub const AI_FINALIST_RESERVE_DIVISOR: usize = 2;
 /// (400 games): inconclusive, edge 0.01 (−0.004 to 0.024), 2 decided; the scene tests settle it (R4319000).
 pub const AI_LOST_EXTRA_WORLDS: usize = 9;
 
+/// R5865501: the reseeded copies of each world a lethal line must also win on when a chance crit could roll
+/// on its way (`lethal::wins_on`): a line that leans on a crit of odds p passes about p^(worlds × (1 + this)),
+/// at `AI_BUDGET`'s 3 worlds p^15, so a sure crit's lethal is taken and a coin flip's is not. Unscreened.
+pub const AI_CRIT_LETHAL_RESEEDS: usize = 4;
+
+/// R5865501: what a reseeded copy's seed adds to its world's before the copy's number.
+pub const AI_CRIT_RESEED_MARK: &str = ":crit-reseed-";
+
 /// R2102000: the stream the practice AI's lethal hint (`lethal::lethal_hint`, SPEC §9.9) draws its
 /// worlds from: its own, never the match's nor the AI's, so asking it moves no other stream.
 pub const LETHAL_HINT_SEED: &str = "ai:lethal-hint";
@@ -367,7 +375,7 @@ pub struct AiSearch {
     pub expensive_def_ids: &'static [&'static str],
     /// Nodes a Play of an `expensive_def_ids` card pays beyond the one every `simulate` takes.
     pub expensive_def_nodes: i32,
-    /// R5679000: cards whose Start of turn ranks every shipped card (S #147.2 Wardrum Blob): a step that
+    /// R5679000: cards whose Start of turn ranks every shipped card (S #147.2 Wardrum Blob, VG #83): a step that
     /// starts a turn pays `expensive_def_nodes` for each its player's field holds.
     /// Test-pinned: a Start of turn on each face; and every catalog card with one on each face is listed or
     /// waived with its reason in `TURN_SCORER_WAIVED` (#6880).
@@ -490,7 +498,7 @@ pub const AI_SEARCH: AiSearch = AiSearch {
     fat_budget_nodes: 600,
     expensive_def_ids: &["core-097", "classicplus-027"],
     expensive_def_nodes: 100,
-    turn_scorer_def_ids: &["stinkyscape-147-2"],
+    turn_scorer_def_ids: &["stinkyscape-147-2", "vainglorious-083"],
     memo_steps: 8,
     ai_turn_trap_ids: &["core-096"],
     ai_turn_trap_nodes: 40,
@@ -603,6 +611,8 @@ pub const TURN_SCORER_WAIVED: &[(&str, &str)] = &[
     ("traininggrounds-019", NO_RANKING),
     ("traininggrounds-020", NO_RANKING),
     ("traininggrounds-060", NO_RANKING),
+    ("vainglorious-030", NO_RANKING),
+    ("vainglorious-049", NO_RANKING),
 ];
 
 /// #6770: the cards with an Activate on both faces that `AI_SEARCH.activation_line_def_ids` leaves out, each
@@ -618,6 +628,10 @@ pub const TURN_SCORER_WAIVED: &[(&str, &str)] = &[
 ///   field never is, and the sweep deals no token, so none can carry the flag a listing takes.
 /// - R5868000's shipyard keep, which already does for S+ #157 what a listing would.
 ///
+/// R5865662: a held Vainglorious Item whose Activate is one step, which the walk reaches unlisted.
+const VG_B_ACTIVATE: &str = "a one-step Activate (a Freeze, a keyword, a cast or a Discover) the walk reaches \
+     unlisted: vainglorious_b.rs's Boots, Flask and Battery scenes (R5865662); the sweep is the release's";
+
 /// Test-pinned: sorted by id, each reason given, no listed card, an Activate on each face; and every
 /// catalog card with an Activate on each face is listed or here.
 pub const ACTIVATION_LINE_WAIVED: &[(&str, &str)] = &[
@@ -957,6 +971,122 @@ pub const ACTIVATION_LINE_WAIVED: &[(&str, &str)] = &[
     ),
     ("stinkyscapeplusplus-019", CLEARED_2026_12_08),
     ("stinkyscapeplusplus-022", CLEARED_2026_12_08),
+    (
+        "vainglorious-011",
+        "Hard plays it: #5865's sweep of 2026-12-15 (pass 1, 8 seeds a face), its Activate used 0 times in 0 plays and 2 playable turns (Radiant 2 in 2 and 5)",
+    ),
+    ("vainglorious-012", VG_B_ACTIVATE),
+    ("vainglorious-015", VG_B_ACTIVATE),
+    (
+        "vainglorious-018",
+        "Hard plays it: #5865's sweep of 2026-12-15 (pass 1, 8 seeds a face), its Activate used 2 times in 3 plays and 10 playable turns (Radiant 4 in 3 and 4)",
+    ),
+    (
+        "vainglorious-019",
+        "Hard plays it: #5865's sweep of 2026-12-15 (pass 1, 8 seeds a face), its Activate used once in 3 plays and 3 playable turns (Radiant 6 in 4 and 4)",
+    ),
+    (
+        "vainglorious-021",
+        "Hard plays it: #5865's sweep of 2026-12-15 (pass 1, 8 seeds a face), its Activate used 4 times in 3 plays and 13 playable turns (Radiant 1 in 1 and 6)",
+    ),
+    (
+        "vainglorious-025",
+        "Hard plays it: #5865's sweep of 2026-12-15 (pass 1, 8 seeds a face), its Activate used 4 times in 2 plays and 6 playable turns (Radiant 8 in 5 and 6)",
+    ),
+    (
+        "vainglorious-035",
+        "Hard plays it: #5865's sweep of 2026-12-15 (pass 1, 8 seeds a face), its Activate used 0 times in 1 plays and 5 playable turns (Radiant 1 in 3 and 3)",
+    ),
+    (
+        "vainglorious-040",
+        "Hard plays it: #5865's sweep of 2026-12-15 (pass 1, 8 seeds a face), its Activate used 4 times in 2 plays and 5 playable turns (Radiant 1 in 1 and 1)",
+    ),
+    (
+        "vainglorious-041",
+        "Hard plays it: #5865's sweep of 2026-12-15 (pass 1, 8 seeds a face), its Activate used once in 1 plays and 5 playable turns (Radiant 5 in 1 and 15)",
+    ),
+    (
+        "vainglorious-053",
+        "Hard plays it: #5865's sweep of 2026-12-15 (pass 1, 8 seeds a face), its Activate used 4 times in 4 plays and 8 playable turns (Radiant 3 in 3 and 5)",
+    ),
+    (
+        "vainglorious-054",
+        "listing candidate: #5865's sweep of 2026-12-15 (pass 1): Hard played it 2 times in 10 playable turns and never used an Activate, which only its Harmony, Discord or Power Ballad option grants; listing it is that Heroic choice's question",
+    ),
+    (
+        "vainglorious-055",
+        "Hard plays it: #5865's sweep of 2026-12-15 (pass 1, 8 seeds a face), its Activate used 2 times in 2 plays and 4 playable turns (Radiant 0 in 0 and 7)",
+    ),
+    ("vainglorious-056", VG_B_ACTIVATE),
+    (
+        "vainglorious-057",
+        "Hard plays it: #5865's sweep of 2026-12-15 (pass 1, 8 seeds a face), its Activate used 3 times in 3 plays and 14 playable turns (Radiant 2 in 2 and 3)",
+    ),
+    (
+        "vainglorious-058",
+        "Hard plays it: #5865's sweep of 2026-12-15 (pass 1, 8 seeds a face), its Activate used 4 times in 3 plays and 14 playable turns (Radiant 3 in 2 and 8)",
+    ),
+    (
+        "vainglorious-059",
+        "listing candidate: #5865's sweep of 2026-12-15 (pass 1): Hard never played it (10 and 7 playable turns); its Activate's worth, a cost on the enemy's hand, is past the beam's depth and unpriced by the evaluation",
+    ),
+    (
+        "vainglorious-060",
+        "Hard plays it: #5865's sweep of 2026-12-15 (pass 1, 8 seeds a face), its Activate used 2 times in 2 plays and 10 playable turns (Radiant 0 in 0 and 4)",
+    ),
+    (
+        "vainglorious-062",
+        "Hard plays it: #5865's sweep of 2026-12-15 (pass 1, 8 seeds a face), its Activate used once in 1 plays and 14 playable turns (Radiant 0 in 0 and 5)",
+    ),
+    (
+        "vainglorious-063",
+        "Hard plays it: #5865's sweep of 2026-12-15 (pass 1, 8 seeds a face), its Activate used 3 times in 2 plays and 3 playable turns (Radiant 0 in 2 and 2)",
+    ),
+    ("vainglorious-064", VG_B_ACTIVATE),
+    (
+        "vainglorious-069",
+        "listing candidate: #5865's sweep of 2026-12-15 (pass 1): Hard played it 3 times in 6 playable turns (Radiant 1 in 2) and never used an Activate, which only its Wolf's Maw or Iron Mandate option grants; listing it is that Heroic choice's question",
+    ),
+    (
+        "vainglorious-070",
+        "Hard plays it: #5865's sweep of 2026-12-15 (pass 1, 8 seeds a face), its Activate used 5 times in 2 plays and 14 playable turns (Radiant 6 in 2 and 6)",
+    ),
+    (
+        "vainglorious-072",
+        "listing candidate: #5865's sweep of 2026-12-15 (pass 1): Hard played it 7 times and never Embiggened it, the only face with its Activate",
+    ),
+    (
+        "vainglorious-073",
+        "Hard plays it: #5865's sweep of 2026-12-15 (pass 1, 8 seeds a face), its Activate used 3 times in 2 plays and 3 playable turns (Radiant 5 in 2 and 5)",
+    ),
+    (
+        "vainglorious-076",
+        "Hard plays it: #5865's sweep of 2026-12-15 (pass 1, 8 seeds a face), its Activate used once in 1 plays and 10 playable turns (Radiant 3 in 1 and 3)",
+    ),
+    (
+        "vainglorious-081-1",
+        "token that reaches a hand only from VG #81 The Mimicked Otherworld; the sweep deals no token, so no sweep flag can list it",
+    ),
+    (
+        "vainglorious-081-3",
+        "token that reaches a hand only from VG #81 The Mimicked Otherworld; the sweep deals no token, so no sweep flag can list it",
+    ),
+    (
+        "vainglorious-081-4",
+        "token that reaches a hand only from VG #81 The Mimicked Otherworld; the sweep deals no token, so no sweep flag can list it",
+    ),
+    (
+        "vainglorious-081-5",
+        "token that reaches a hand only from VG #81 The Mimicked Otherworld; the sweep deals no token, so no sweep flag can list it",
+    ),
+    (
+        "vainglorious-084",
+        "Hard plays it: #5865's sweep of 2026-12-15 (pass 1, 8 seeds a face), its Activate used 2 times in 3 plays and 1 playable turns (Radiant 0 in 3 and 3)",
+    ),
+    (
+        "vainglorious-089",
+        "Hard plays it: #5865's sweep of 2026-12-15 (pass 1, 8 seeds a face), its Activate used 9 times in 5 plays and 12 playable turns (Radiant 1 in 1 and 3)",
+    ),
 ];
 
 /// #6879: the cards with a `starshipLaunched` trigger on both faces (a Piece's "When launched" or an answer
@@ -1067,6 +1197,10 @@ pub struct KeywordWeights {
     /// worst of the extra rolls. Counted as `lucky` is, once for each entry whatever its n.
     #[serde(rename = "Unlucky")]
     pub unlucky: f64,
+    /// R5865500: no flat worth: the share of a crit's expected extra damage (`crits::crit_odds`, doubling's
+    /// extra half) priced at `attack`'s weight, by the live odds on the field and the printed Crit in hand.
+    #[serde(rename = "Crit")]
+    pub crit: f64,
 }
 
 impl KeywordWeights {
@@ -1098,6 +1232,7 @@ impl KeywordWeights {
             KeywordKind::Evasive => Some(self.evasive),
             KeywordKind::Fragile => Some(self.fragile),
             KeywordKind::Unlucky => Some(self.unlucky),
+            KeywordKind::Crit => Some(self.crit),
             _ => None,
         }
     }
@@ -1565,6 +1700,8 @@ pub const AI_EVAL: EvalWeights = EvalWeights {
         // R5223001: by reasoning, unscreened: `lucky` negated, since net luck is Lucky less Unlucky
         // (R5236020) and Lucky 1 with Unlucky 1 rolls as no luck.
         unlucky: -0.2,
+        // R5865500: by reasoning, unscreened (#5865): a crit's expected extra damage counts as Attack does.
+        crit: 1.0,
     },
     spell_damage: 0.5,
     brittle_discount: 0.5,
@@ -1786,8 +1923,8 @@ const LISTING_CANDIDATE: &str = "listing candidate: SHADOW_WATCH (shadow_ban.rs)
      went unplayed in a sweep's pass 1";
 /// #7155: a discount `discount_played` never sees.
 const DISCOUNT_OFF_PLAY: &str = "its price lands off the step that plays it (a turn's start or end, an Activate, \
-     a reveal, a Death, a draw, a quest's reward, a later play or turn, or a card put in the deck), which \
-     discount_played never reads, so a listing would mark no line";
+     a reveal, a Death, a draw, a discard, a quest's reward, a later play or turn, or a card put in the deck), \
+     which discount_played never reads, so a listing would mark no line";
 /// #7155: a discount on no card.
 const DISCOUNT_LAUNCH: &str = "it prices a Starship launch, not a card the seat holds or gets";
 /// #7155: a discount on the opponent's card.
@@ -1934,6 +2071,12 @@ pub const DISCOUNT_WAIVED: &[(&str, &str)] = &[
     ("traininggrounds-040", DISCOUNT_UNFOUND),
     ("traininggrounds-055", LISTING_CANDIDATE),
     ("traininggrounds-057", DISCOUNT_OFF_PLAY),
+    ("vainglorious-002", DISCOUNT_OFF_PLAY),
+    ("vainglorious-049", DISCOUNT_OFF_PLAY),
+    ("vainglorious-054", DISCOUNT_UNFOUND),
+    ("vainglorious-065", DISCOUNT_OFF_PLAY),
+    ("vainglorious-079-1", DISCOUNT_UNFOUND),
+    ("vainglorious-081-4", DISCOUNT_OFF_PLAY),
 ];
 
 /// #7155: a clear that removes nothing.
@@ -1942,6 +2085,10 @@ const CLEAR_NO_REMOVAL: &str =
 /// #7155: a clear R5858000 leaves alone.
 const CLEAR_UNLISTED: &str = "a clear R5858000 leaves unlisted: its keep is Dark Skies' alone, on that card's \
      sweep and scene evidence";
+
+/// R5865662: a sure clear, scored as it lands.
+const VG_B_CLEAR: &str = "a sure clear, its board scored one step in: vainglorious_b.rs's scenes cast and hold it \
+     unlisted (R5865662)";
 
 /// #7155: the Spells of the test module's `clears` shape that `AI_SEARCH.clear_def_ids` leaves out, each with
 /// its reason. The AI never reads it. A listing (R5858000) changes which line takes `clear_lines`' slot in
@@ -2060,16 +2207,27 @@ pub const CLEAR_WAIVED: &[(&str, &str)] = &[
     ("stinkyscapeplusplus-042", CLEAR_NO_REMOVAL),
     ("traininggrounds-010", CLEAR_UNLISTED),
     ("traininggrounds-039", CLEAR_UNLISTED),
+    ("vainglorious-001", VG_B_CLEAR),
+    ("vainglorious-031", CLEAR_NO_REMOVAL),
+    ("vainglorious-054-2", CLEAR_UNLISTED),
+    ("vainglorious-078-2", CLEAR_UNLISTED),
+    ("vainglorious-091", CLEAR_NO_REMOVAL),
 ];
 
 /// #7155: the cards of the test module's `perfect` shape that `AI_SEARCH.expensive_def_ids` leaves out. The
 /// AI never reads it.
 /// Test-pinned: sorted, reasoned, unlisted, of that shape; and every such card is listed or here.
-pub const EXPENSIVE_WAIVED: &[(&str, &str)] = &[(
-    "felinorsvshumans-112",
-    "its \"perfect\" names the Perfect Module it may Discover; its Cry offers Modules by cost, from the four \
-     dearest, and never calls the §10.7 scorer",
-)];
+pub const EXPENSIVE_WAIVED: &[(&str, &str)] = &[
+    (
+        "felinorsvshumans-112",
+        "its \"perfect\" names the Perfect Module it may Discover; its Cry offers Modules by cost, from the four \
+         dearest, and never calls the §10.7 scorer",
+    ),
+    (
+        "vainglorious-083",
+        "its Play ranks nothing: its Start of turn ranks every shipped card, which turn_scorer_def_ids lists",
+    ),
+];
 
 /// #7155: an answer that plays out no turn.
 const ANSWER_IN_STEP: &str = "its answer resolves inside the attack's step and plays out no turn, which is what \
@@ -2405,6 +2563,7 @@ pub const GREEDY_EVAL: EvalWeights = EvalWeights {
         evasive: 0.0,
         fragile: 0.0,
         unlucky: 0.0,
+        crit: 0.0,
     },
     spell_damage: 0.0,
     brittle_discount: 0.0,
@@ -2542,6 +2701,9 @@ pub const AI_REPLY: AiReply = AiReply {
     play_steps: 6,
     // R4810000: 3, the endTurn and two prompts its turn's end may open.
     close_steps: 3,
+    // #7586, at 8, the browser AI only: 400 games on improve-dev, 199-201, aShare 0.498, edge -0.005
+    // (-0.022 to +0.012), 3 decided (1–2), 5 diverged vs control b972f705e: inconclusive (R4319000), so
+    // it stays 5.
     reserve_steps: 5,
     known_plays: 8,
     visible_activations: 4,
@@ -2643,6 +2805,9 @@ pub const AI_DECK_GATED_SETS: &[SetName] = &[];
 /// next turn. Only a card that comes back after each play reaches it (#1885: Classic #90 In Too Deep's
 /// reward, a (0) Spell castable again from the graveyard, was cast to the match's action cap).
 pub const AI_SAME_CARD_PLAYS_PER_TURN: usize = 3;
+
+/// R5865936: the AI's uses of one free unlimited Activate a turn.
+pub const AI_FREE_ACTIVATES_PER_TURN: usize = 3;
 
 /// R5224001: the most cards the AI plays in one turn, whatever their instances (`turnLog.cardsPlayed`);
 /// past it no play is a candidate until the next turn, and the turn's attacks, abilities and End turn
@@ -3239,6 +3404,7 @@ mod tests {
             evasive,
             fragile,
             unlucky,
+            crit,
         } = keyword;
         assert_eq!(taunt, 1.5, "taunt");
         assert_eq!(divine_shield, 2.0, "divine_shield");
@@ -3265,6 +3431,7 @@ mod tests {
         assert_eq!(evasive, 0.0, "evasive");
         assert_eq!(fragile, 0.0, "fragile");
         assert_eq!(unlucky, 0.0, "unlucky");
+        assert_eq!(crit, 0.0, "crit");
 
         let AiMulligan { keep_max_cost } = GREEDY_MULLIGAN;
         assert_eq!(keep_max_cost, 3, "GREEDY_MULLIGAN.keep_max_cost");

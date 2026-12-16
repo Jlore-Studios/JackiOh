@@ -3641,6 +3641,30 @@ fn parse_players_cursor(text: &str, now: i64) -> Option<PlayerStatsCursor> {
     (players_cursor_text(&cursor) == text).then_some(cursor)
 }
 
+/// R7617000, R6745000: the `page` of a players list that has no `before`. Absent reads as 1; a present
+/// one must be all ASCII digits (no sign, point or space) in `1..=PLAYER_STATS_PAGE_MAX`. Digits that
+/// overflow `u64` are past the maximum, not malformed. The `Err` is the 400's message.
+fn parse_players_page(text: Option<&str>) -> Result<u64, String> {
+    let Some(text) = text else {
+        return Ok(1);
+    };
+    if text.is_empty() || !text.bytes().all(|byte| byte.is_ascii_digit()) {
+        return Err(players_page_malformed());
+    }
+    let page = text.parse::<u64>().unwrap_or(u64::MAX);
+    if page > PLAYER_STATS_PAGE_MAX {
+        return Err(format!("\"page\" must be at most {PLAYER_STATS_PAGE_MAX}"));
+    }
+    if page == 0 {
+        return Err(players_page_malformed());
+    }
+    Ok(page)
+}
+
+fn players_page_malformed() -> String {
+    format!("\"page\" must be a whole number from 1 to {PLAYER_STATS_PAGE_MAX}")
+}
+
 pub async fn get_players(app: &Arc<App>, req: Req) -> ApiResult {
     let search = query_trimmed(&req, "search");
     // A keyed term longer than any searchable stored string can never match (the store matches
@@ -3664,21 +3688,14 @@ pub async fn get_players(app: &Arc<App>, req: Req) -> ApiResult {
                 .ok_or_else(|| bad_request("\"before\" must be the nextBefore a page answered"))?,
         ),
     };
-    let page: u64 = match req.query.get("page") {
-        Some(text)
-            if before.is_none() && !text.is_empty() && text.bytes().all(|byte| byte.is_ascii_digit()) =>
-        {
-            text.parse::<u64>().unwrap_or(u64::MAX).max(1)
-        }
-        _ => 1,
+    // R7617000: a present `page` that is not a usable number is refused, as a bad `before` is; only a
+    // present `before` skips the judgment (it wins over `page`).
+    let page = if before.is_none() {
+        parse_players_page(req.query.get("page").map(String::as_str)).map_err(bad_request)?
+    } else {
+        1
     };
     let limit = PLAYER_STATS_PAGE_LIMIT as u64;
-    // R6745000
-    if before.is_none() && page > PLAYER_STATS_PAGE_MAX {
-        return Err(bad_request(format!(
-            "\"page\" must be at most {PLAYER_STATS_PAGE_MAX}"
-        )));
-    }
     let offset = (page - 1).saturating_mul(limit);
 
     let mut tx = app.db.begin(None).await?;
@@ -3747,6 +3764,35 @@ mod tests {
             format!("12_{}_{CURSOR_ID}", i64::MAX),
         ] {
             assert_eq!(parse_players_cursor(&bad, 1_700_000_000_000), None, "{bad:?}");
+        }
+    }
+
+    /// R7617000: a present `page` that is not a usable number is refused; an absent one reads as 1.
+    #[test]
+    fn r7617000_page_parse_refuses_a_present_page_that_is_not_a_usable_number() {
+        assert_eq!(parse_players_page(None), Ok(1));
+        assert_eq!(parse_players_page(Some("1")), Ok(1));
+        assert_eq!(parse_players_page(Some("007")), Ok(7));
+        assert_eq!(
+            parse_players_page(Some(&PLAYER_STATS_PAGE_MAX.to_string())),
+            Ok(PLAYER_STATS_PAGE_MAX)
+        );
+        for bad in [
+            "abc", "", "0", "00", "1.5", "-1", "+1", " 1", "1 ", "1e3", "\u{661}",
+        ] {
+            let message = parse_players_page(Some(bad)).expect_err(bad);
+            assert_eq!(message, players_page_malformed(), "{bad:?}");
+            assert!(message.contains("\"page\""), "{bad:?}");
+        }
+        for over in [
+            (PLAYER_STATS_PAGE_MAX + 1).to_string(),
+            "99999999999999999999999".to_string(),
+        ] {
+            assert_eq!(
+                parse_players_page(Some(&over)),
+                Err(format!("\"page\" must be at most {PLAYER_STATS_PAGE_MAX}")),
+                "{over:?}"
+            );
         }
     }
 

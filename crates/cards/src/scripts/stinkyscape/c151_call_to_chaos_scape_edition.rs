@@ -112,14 +112,17 @@ mod tests {
     use super::*;
     use crate::testing::*;
 
-    /// The shipped Call to Chaos pool (R380, R1420); the Training Grounds #39 joins it (R2200004).
-    const SHIPPED_EDITIONS: [&str; 6] = [
+    /// The shipped Call to Chaos pool (R380, R1420); the Training Grounds #39 joins it (R2200004), and so do
+    /// Stinkyscape+ #142 and Felinors vs Humans #100 with their sets.
+    const SHIPPED_EDITIONS: [&str; 8] = [
         "core-095",
         "classicplus-073",
         "meditative-095",
         "stinkyscape-150",
         "stinkyscape-151",
         "traininggrounds-039",
+        "stinkyscapeplus-142",
+        "felinorsvshumans-100",
     ];
     const CORVETTE: &str = "stinkyscape-t-drone-corvette";
     const BATTLESHIP: [&str; 3] = [
@@ -171,6 +174,21 @@ mod tests {
         s.state_mut().rng_cursor = cursor;
         s.play(ID, json!({}));
         s
+    }
+
+    /// The list is the pool `market` and `recast` roll from (R380), so an edition a shipped set adds is never
+    /// left out of it.
+    #[test]
+    fn shipped_editions_are_the_call_to_chaos_pool() {
+        crate::register_all();
+        let mut pool: Vec<String> = jackioh_engine::catalog::query(&json_as(json!({ "tags": ["Call to Chaos"] })))
+            .iter()
+            .map(|edition| edition.id.clone())
+            .collect();
+        let mut listed: Vec<String> = SHIPPED_EDITIONS.iter().map(|id| (*id).to_string()).collect();
+        pool.sort();
+        listed.sort();
+        assert_eq!(pool, listed);
     }
 
     fn chaos(entry: &str, p1: Value, p2: Value) -> Scenario {

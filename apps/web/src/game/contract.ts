@@ -37,6 +37,9 @@ export type Side = "you" | "opponent";
  */
 export const DISCOVER_OPTION_LIMIT = PROMPT_CARD_OPTION_LIMIT;
 
+/** R5865020, R5865551: the engine's `heroic::MIGHTY`, the option a Heroic card's Mighty play declares alone. */
+export const MIGHTY_OPTION = "mighty";
+
 /**
  * #492: a play's X offered as this many values or fewer is picked from cards in the middle of the
  * screen, as a short "Choose one" is; more values keep the X stepper.
@@ -150,6 +153,8 @@ export const testid = {
   marketBuy: (offer: number): string => `market-buy-${offer}`,
   /** R3768000: the line a press on a greyed "Buy" shows under it, the view's `reason` for lot `offer`. */
   marketReason: (offer: number): string => `market-reason-${offer}`,
+  /** R7580003: a Buffed lot `offer`'s Buffs, a line each, under its price. */
+  marketBuffs: (offer: number): string => `market-buffs-${offer}`,
   /** The line a press on a craft keyword block its type cannot take shows under the keyword row (CraftEditor.tsx). */
   craftKeywordReason: "craft-keyword-reason",
   /**

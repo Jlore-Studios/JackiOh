@@ -188,6 +188,9 @@ export function useBarCenter(
   return [setBar, fits ? clampBarCenter(center, measure.width, measure.min, measure.max) : center];
 }
 
+/** How long a card bar stays once the pointer has left its card, so the pointer can reach it. */
+export const CARD_BAR_HOVER_GRACE_MS = 350;
+
 /** The spot a bar of class `barClass` sits on inside `container`, and the way to take it off. */
 export function useCardBarFocus(
   container: HTMLElement | null,

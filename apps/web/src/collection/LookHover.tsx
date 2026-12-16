@@ -107,7 +107,8 @@ export function useLookHover(): LookHover {
     return { trigger, stay: cancel, leave, close, cancel };
   });
 
-  // Open, the page closes it; unmounted, its timers go.
+  // Open, the page closes it; unmounted, its timers go. R5815000: it is placed once, so a resize or a rotation, which
+  // moves its card, closes it as a scroll does.
   useEffect(() => {
     if (hovered === null) return undefined;
     const onKeyDown = (event: KeyboardEvent): void => {
@@ -116,10 +117,14 @@ export function useLookHover(): LookHover {
     window.addEventListener("keydown", onKeyDown);
     window.addEventListener("scroll", handlers.close, true);
     window.addEventListener("blur", handlers.close);
+    window.addEventListener("resize", handlers.close);
+    window.addEventListener("orientationchange", handlers.close);
     return () => {
       window.removeEventListener("keydown", onKeyDown);
       window.removeEventListener("scroll", handlers.close, true);
       window.removeEventListener("blur", handlers.close);
+      window.removeEventListener("resize", handlers.close);
+      window.removeEventListener("orientationchange", handlers.close);
     };
   }, [hovered, handlers]);
   useEffect(() => handlers.cancel, [handlers]);

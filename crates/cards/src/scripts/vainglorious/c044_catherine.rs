@@ -1,0 +1,268 @@
+//! SPEC §8.16 VG #44 Catherine (R5865100, R5865020, R5865400, R5865403, R5865451, R5865452, R5865754; §6.3,
+//! R2396000).
+//! Heroic; Mighty's premium is Tribute 3 (Radiant 1, the tuned `tribute`, R5865754). When it attacks, it
+//! Vanillas then Freezes a Unit target (R1174000). Options: Captain of the Guard's Armor counts her text's
+//! Freezes and Vanillas (R5865451); Merciless Pursuit: Rush, Windfury, First Strike; Stormguard: Immune to
+//! Spells, and an attacker's hit on her is dealt back to it (R5865452); Blast Tremor Vanillas every enemy
+//! Unit, then deals 2 to each.
+
+use std::sync::Arc;
+
+use jackioh_engine::effects::remember;
+use jackioh_engine::prelude::*;
+
+pub const ID: &str = "vainglorious-044";
+
+const CAPTAIN: &str = "captainOfTheGuard";
+const PURSUIT: &str = "mercilessPursuit";
+const STORMGUARD: &str = "stormguard";
+const TREMOR: &str = "blastTremor";
+const OPTIONS: [&str; 4] = [CAPTAIN, PURSUIT, STORMGUARD, TREMOR];
+
+const TRIBUTE: i32 = 3;
+const RADIANT_TRIBUTE: i32 = 1;
+const TREMOR_DAMAGE: i32 = 2;
+/// R5865451: the card's memory key of the Freezes and Vanillas its text made.
+const SUBDUED_KEY: &str = "subdued";
+
+fn subdued(card: &CardInstance) -> i32 {
+    card.memory.get(SUBDUED_KEY).and_then(Value::as_i64).unwrap_or(0) as i32
+}
+
+fn count_subdued(ctx: &EffectContext<'_>, more: i32) -> Effect {
+    let now = ctx.live_self().map_or(0, subdued);
+    remember(json_as(json!({ "key": SUBDUED_KEY, "value": now + more })))
+}
+
+fn instance(id: &str) -> Value {
+    json!({ "of": "instance", "instanceId": id })
+}
+
+/// A Unit target only (a hero is neither).
+fn when_attacks(ctx: &mut EffectContext<'_>) -> Vec<Effect> {
+    let Some(target) = ctx.data.get("targetId").and_then(Value::as_str).map(str::to_string) else {
+        return vec![];
+    };
+    let enemy_unit = find_instance(ctx.state, &target)
+        .is_some_and(|card| card.controller != ctx.controller && card.zone.z() == ZoneName::Field);
+    if !enemy_unit {
+        return vec![];
+    }
+    vec![
+        // A Vanilla thaws a Freeze (R1174000), so the Freeze lands second and holds.
+        vanilla(json_as(json!({ "instanceId": target }))),
+        freeze(json_as(json!({ "target": instance(&target) }))),
+        count_subdued(ctx, 2),
+    ]
+}
+
+fn blast_tremor(ctx: &EffectContext<'_>) -> Vec<Effect> {
+    let enemies: Vec<String> = active_units_of(ctx.state, opponent_of(ctx.controller))
+        .into_iter()
+        .map(|card| card.id.clone())
+        .collect();
+    let mut effects: Vec<Effect> = enemies
+        .iter()
+        .map(|id| vanilla(json_as(json!({ "instanceId": id }))))
+        .collect();
+    effects.push(count_subdued(ctx, enemies.len() as i32));
+    effects.push(damage_all(json_as(json!({
+        "amount": TREMOR_DAMAGE,
+        "side": "enemy",
+        "heroes": false,
+    }))));
+    effects
+}
+
+fn option_keywords() -> ConditionalKeywordsHook {
+    Arc::new(|args: HookArgs<'_>| {
+        let mut keywords = Vec::new();
+        if has_option(args.self_, CAPTAIN) {
+            let armor = subdued(args.self_);
+            if armor > 0 {
+                keywords.push(Keyword::Armor { n: armor });
+            }
+        }
+        if has_option(args.self_, PURSUIT) {
+            keywords.extend([Keyword::Rush, Keyword::Windfury, Keyword::FirstStrike]);
+        }
+        if has_option(args.self_, STORMGUARD) {
+            keywords.push(Keyword::ImmuneToSpells);
+        }
+        keywords
+    })
+}
+
+/// R5865452: combat damage an attacking enemy Unit lands on Catherine, while she holds Stormguard.
+fn struck_by_attacker(ctx: &mut EffectContext<'_>, event: &GameEvent) -> bool {
+    let Some(this) = ctx.self_.as_ref() else {
+        return false;
+    };
+    let GameEvent::Damage { source_id: Some(source), target_id, amount, combat: true, .. } = event else {
+        return false;
+    };
+    *target_id == this.id
+        && *amount > 0
+        && ctx.live_self().is_some_and(|card| has_option(card, STORMGUARD))
+        && find_instance(ctx.state, source).is_some_and(|attacker| {
+            attacker.controller != ctx.controller && attacker.controller == ctx.state.active
+        })
+}
+
+fn stormguard() -> TriggerDef {
+    TriggerDef::new("catherine-stormguard", &[GameEventType::Damage], |ctx, event| match event {
+        GameEvent::Damage { source_id: Some(source), amount, .. } if struck_by_attacker(ctx, event) => {
+            vec![damage(json_as(json!({ "to": instance(source), "amount": amount })))]
+        }
+        _ => vec![],
+    })
+    .with_when(struck_by_attacker)
+}
+
+fn face(tribute: i32) -> Script {
+    Script {
+        modes: vec![heroic_modes(&OPTIONS)],
+        static_flags: Some(json_as(json!({ "mighty": { "tribute": tribute } }))),
+        conditional_keywords: Some(option_keywords()),
+        when_attacks: Some(hook(when_attacks)),
+        triggers: vec![stormguard()],
+        cry: Some(hook(|ctx| {
+            heroic_option_effects(ctx, &OPTIONS, |option| match option {
+                TREMOR => blast_tremor(ctx),
+                _ => vec![],
+            })
+        })),
+        ..Script::default()
+    }
+}
+
+pub fn script() -> CardScripts {
+    CardScripts {
+        base: face(TRIBUTE),
+        radiant: face(RADIANT_TRIBUTE),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::testing::*;
+
+    use super::*;
+
+    fn board(radiant: bool, mine: Value, theirs: Value) -> Scenario {
+        let mut s = scenario(json!({
+            "p1": { "hand": [{ "def": ID, "radiant": radiant }], "field": mine, "mana": 10, "library": filler(6) },
+            "p2": { "hand": filler(1), "field": theirs, "mana": 10, "library": filler(6) },
+        }));
+        for player in [P1, P2] {
+            s.state_mut().players[player].auto_end_turn = Some(false);
+        }
+        s
+    }
+
+    fn catherine(s: &Scenario) -> CardInstance {
+        s.card(ID).clone()
+    }
+
+    fn has(s: &Scenario, card: &CardInstance, keyword: &Keyword) -> bool {
+        s.stats(card).keywords.contains(keyword)
+    }
+
+    fn armor(s: &Scenario, card: &CardInstance) -> i32 {
+        s.stats(card).keywords.iter().map(|keyword| match keyword {
+            Keyword::Armor { n } => *n,
+            _ => 0,
+        }).sum()
+    }
+
+    #[test]
+    fn the_tribute_constants_are_the_catalogs_param() {
+        let def = card_def(ID);
+        let param = def.params.iter().flatten().find(|param| param.key == "tribute").expect("a tribute param");
+        assert_eq!((param.base, param.radiant), (TRIBUTE, RADIANT_TRIBUTE));
+    }
+
+    #[test]
+    fn merciless_pursuit_gives_rush_windfury_and_first_strike_and_nothing_else() {
+        let mut s = board(false, json!([]), json!([]));
+        s.play(ID, json!({ "modes": [PURSUIT] }));
+        let me = catherine(&s);
+        for keyword in [Keyword::Rush, Keyword::Windfury, Keyword::FirstStrike] {
+            assert!(has(&s, &me, &keyword), "{keyword:?}");
+        }
+        assert!(!has(&s, &me, &Keyword::ImmuneToSpells));
+    }
+
+    /// R5865451: her attack Freezes and Vanillas the Unit, and Captain of the Guard counts both.
+    #[test]
+    fn r5865451_an_attack_freezes_and_vanillas_its_target_and_captain_counts_them() {
+        let mut s = board(false, json!([]), json!(["core-019"]));
+        s.play(ID, json!({ "modes": [CAPTAIN] }));
+        let me = catherine(&s);
+        assert_eq!(armor(&s, &me), 0);
+        s.end_turn();
+        s.end_turn();
+        let target = s.unit_at(P2, 1);
+        s.attack(&me, &target);
+        assert!(s.card(&target).frozen.is_some(), "Frozen");
+        assert!(s.card(&target).vanilla, "Vanilla'd");
+        assert_eq!(armor(&s, &catherine(&s)), 2);
+    }
+
+    /// R5865452: Stormguard deals what an attacker's hit lands on her back to the attacker.
+    #[test]
+    fn r5865452_stormguard_deals_an_attackers_hit_back_to_it() {
+        let mut s = board(false, json!([]), json!([{ "def": "stand-in (1) 3/20 R3/20", "lane": 1 }]));
+        s.play(ID, json!({ "modes": [STORMGUARD], "zone": 1 }));
+        let me = catherine(&s);
+        assert!(has(&s, &me, &Keyword::ImmuneToSpells));
+        s.end_turn();
+        let attacker = s.unit_at(P2, 1);
+        s.attack(&attacker, &me);
+        // Catherine's 2 back in combat, then the 3 she took dealt again.
+        assert_eq!(s.card(&attacker).damage, 2 + 3);
+        assert_eq!(s.card(&me).damage, 3);
+    }
+
+    /// R5865400: Mighty pays Tribute 3 and runs every option.
+    #[test]
+    fn mighty_pays_tribute_3_and_runs_every_option() {
+        let fodder = json!(["stand-in (0) 1/1", "stand-in (0) 1/1", "stand-in (0) 1/1"]);
+        let mut s = board(false, fodder, json!(["core-019", VANILLA]));
+        let tributes: Vec<String> = (1..=3).map(|lane| s.unit_at(P1, lane).id).collect();
+        let enemies = [s.unit_at(P2, 1), s.unit_at(P2, 2)];
+        s.play(ID, json!({ "embiggen": true, "modes": [MIGHTY], "tributes": tributes }));
+        let me = catherine(&s);
+        for enemy in &enemies {
+            assert!(s.card(enemy).vanilla);
+            assert_eq!(s.card(enemy).damage, TREMOR_DAMAGE);
+        }
+        assert_eq!(armor(&s, &me), 2, "Captain counts Blast Tremor's two Vanillas");
+        for keyword in [Keyword::Rush, Keyword::Windfury, Keyword::FirstStrike, Keyword::ImmuneToSpells] {
+            assert!(has(&s, &me, &keyword), "{keyword:?}");
+        }
+    }
+
+    /// R5865754: a Buff of `tribute` lowers the Mighty Tribute to 2, so two Units pay it.
+    #[test]
+    fn r5865754_mighty_pays_the_tuned_tribute() {
+        let fodder = json!(["stand-in (0) 1/1", "stand-in (0) 1/1", "stand-in (0) 1/1"]);
+        let mut s = board(false, fodder, json!([VANILLA]));
+        jackioh_engine::params::step_param(s.card_mut(ID), "tribute", -1);
+        let tributes: Vec<String> = (1..=2).map(|lane| s.unit_at(P1, lane).id).collect();
+        s.play(ID, json!({ "embiggen": true, "modes": [MIGHTY], "tributes": tributes }));
+        assert!(s.unit(P1, 3).is_some(), "the third Unit was not asked for");
+        assert!(s.card(s.unit_at(P2, 1)).vanilla, "Mighty ran");
+    }
+
+    /// R5865400: the Radiant face's Mighty asks Tribute 1.
+    #[test]
+    fn radiant_mighty_pays_tribute_1() {
+        let mut s = board(true, json!(["stand-in (0) 1/1"]), json!([VANILLA]));
+        let tribute = s.unit_at(P1, 1).id;
+        s.play(ID, json!({ "embiggen": true, "modes": [MIGHTY], "tributes": [tribute] }));
+        let enemy = s.unit_at(P2, 1);
+        assert!(s.card(&enemy).vanilla);
+        assert_eq!(s.stats(catherine(&s)).health, 24);
+    }
+}

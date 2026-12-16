@@ -46,8 +46,9 @@ status line (`role="status"`). Every number shown is one the server sent. Rule 9
 no server number; its timeouts and renewal margins are the server's, from the generated
 `apps/web/src/wire/serverConfig.ts`, and the set tracks it offers are `SHIPPED_SETS`
 (`apps/web/src/wire/catalog.ts`), the list the web's Dev tools read. Those two modules, both data with no
-imports, are all it takes from `apps/web` (`src/wire.ts`), plus the hidden and idle waits from the web's
-import-free `apps/web/src/together/quiet.ts` (R3576000 R4691001). Its own numbers are named constants.
+imports, are all the data it takes from `apps/web` (`src/wire.ts`), plus the hidden and idle waits from the web's
+import-free `apps/web/src/together/quiet.ts` (R3576000 R4691001) and the trailing-slash trim from the web's
+import-free `apps/web/src/wire/trailingSlashes.ts` (#4009). Its own numbers are named constants.
 
 Titles, summaries, usernames and audit entries are React text, never markup: no source uses
 `dangerouslySetInnerHTML`, `innerHTML`, `outerHTML` or a document write (`src/no-raw-html.test.ts`).
@@ -203,18 +204,23 @@ single-page-application`). `/api/*` runs the Worker (`run_worker_first`), which 
 `env.SITE.fetch(request)` only these (`worker/routes.ts`, `forwards(method, pathname)`):
 
 - `GET /api/auth/me`
-- `GET /api/admin/awake`, only once Access's token checks out (Three locks, the one exception)
-- `GET /api/admin/traffic`, answered by this Worker itself from Cloudflare's analytics once Access's
-  token checks out (#6025), so the read wakes no container and `SITE` is never called for it
+- `GET /api/admin/awake`, only once Access's token checks out (Three locks, the one exception); the Worker
+  dispatches it itself, so `forwards` is false for it (#7616)
 - any method under `/api/admin/`
 - any method under `/api/dev/`
 - `GET /api/quests`, `GET /api/wallet`
 
-`worker/routes.test.ts` holds the exact entries that reach the server to the server's route table
-(`apps/edge/src/serverRoutes.ts`, R6003000), leaving out the two paths a Worker answers itself and
-the two prefixes, which forward by prefix and need no such check.
+`GET /api/admin/traffic` is not in that list: the Worker answers it itself from Cloudflare's analytics once
+Access's token checks out (#6025), so the read wakes no container and `SITE` is never called for it.
 
-(`GET /api/admin/pipeline` is under that prefix and is not forwarded: see below.) It answers everything else under `/api/` 404 `{ "error": { "code": "not_found", … } }` without
+`worker/routes.test.ts` holds the exact entries that reach the server to the server's route table
+(`apps/edge/src/serverRoutes.ts`, R6003000), leaving out the two prefixes, which forward by prefix and need
+no such check.
+
+**Worker-answered reads are GET alone** (#7616): awake, traffic and pipeline are under the `/api/admin/` prefix,
+yet `forwards` is false for each under every method. Any method but GET on one is a 405 `method_not_allowed`
+with `Allow: GET` from the Worker, ahead of Access's check, so a wrong method never reads Access's keys and
+never calls `SITE`. (`GET /api/admin/pipeline` is described below.) It answers everything else under `/api/` 404 `{ "error": { "code": "not_found", … } }` without
 forwarding it. `SITE` binds the site Worker's `Admin` entrypoint (`entrypoint: "Admin"`), which hands the
 request to the game server as the site's own entrypoint does, and answers the awake route itself, so the
 page and its API share one origin and need no CORS.

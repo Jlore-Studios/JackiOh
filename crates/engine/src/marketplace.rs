@@ -3,8 +3,10 @@
 //!
 //! It opens for both players at the first Resource or Credits gained (R1853000); before that
 //! `GameState.marketplace` is absent. Each turn start rerolls that player's offers (opening rolls both,
-//! R2250002) and quotes Resources (R1853002), then `paysCredits` cards (R4410000). Offers may roll Buffed or
-//! Nerfed (R3047002, R3047003); an effect's lot is its caster's, fixed-price and untuned (R1853005).
+//! R2250002) from the three Stinkyscape sets' lots (R7580000) and quotes Resources (R1853002), then
+//! `paysCredits` cards (R4410000). An offer may roll Buffed, never Nerfed (R3047002, R7580001), each Buff's
+//! Upgrade drawn as it is rolled and landed as drawn (R7580002), shown to its owner (R7580003); an effect's
+//! lot is its caster's, fixed-price and untuned (R1853005).
 //!
 //! Buying: own main phase, no prompt, Credits not mana (`marketBuy { offer }`, R1853003), one check
 //! everywhere (`why_market_buy_refused`, §9.3); hidden like a gain (R97), the card costing (0) (R3047001).
@@ -19,22 +21,21 @@ use crate::config::{
     HAND_SALE_PRICE, HAND_SALE_RADIANT_PRICE, MARKETPLACE_BOUGHT_COST, MARKETPLACE_BUFF_CHANCE,
     MARKETPLACE_BUFF_PRICE_PERCENT, MARKETPLACE_CREDITS_PER_MANA, MARKETPLACE_CREDITS_PER_MANA_PAST,
     MARKETPLACE_FIXED_LOT_STOCK, MARKETPLACE_FULL_PRICE_MANA, MARKETPLACE_MARKUP_PERCENT,
-    MARKETPLACE_NERF_CHANCE, MARKETPLACE_NERF_PRICE_PERCENT, MARKETPLACE_OFFER_STOCK,
-    MARKETPLACE_OFFERS_PER_TURN, MARKETPLACE_PRICE_BASE, MARKETPLACE_PRICE_SPREAD_DIVISOR,
-    MARKETPLACE_RADIANT_CHANCE, MARKETPLACE_RADIANT_PRICE_MULTIPLIER, MARKETPLACE_TABLE,
-    MARKETPLACE_TUNE_MAX, MARKETPLACE_ZERO_COST_PRICE, MarketLot, MarketPool, PERCENT,
+    MARKETPLACE_OFFER_STOCK, MARKETPLACE_OFFERS_PER_TURN, MARKETPLACE_PRICE_BASE,
+    MARKETPLACE_PRICE_SPREAD_DIVISOR, MARKETPLACE_RADIANT_CHANCE, MARKETPLACE_RADIANT_PRICE_MULTIPLIER,
+    MARKETPLACE_TABLE, MARKETPLACE_TUNE_MAX, MARKETPLACE_ZERO_COST_PRICE, MarketLot, MarketPool, PERCENT,
 };
-use crate::effects::tune::{TuneDirection, degrade_sparing_cost, tune_once};
+use crate::effects::tune::{TuneDirection, tune_once};
 use crate::resolve::{HookOptions, make_context};
 use crate::resources::{draw_sell_price, resource_def_ids, spend_market_credits};
 use crate::rng::Rng;
 use crate::script::EngineSink;
 use crate::state::{
-    CardInstance, EngineError, GameState, MarketOffer, Marketplace, ResourceQuote, new_instance,
+    CardInstance, EngineError, GameState, MarketOffer, Marketplace, NextId, ResourceQuote, new_instance,
 };
 use crate::wire::{
-    CardDef, GameEvent, MarketOfferView, MarketplaceView, PerPlayer, Phase, PlayerId, Zone, has_keyword,
-    opponent_of,
+    CardDef, GameEvent, MarketOfferView, MarketUpgradeView, MarketplaceView, PerPlayer, Phase, PlayerId,
+    Tuning, TuningChange, Zone, has_keyword, opponent_of,
 };
 
 /// R1853001: the testkit's override, else `MARKETPLACE_TABLE`.
@@ -84,20 +85,14 @@ fn credit_paying_def_ids() -> Vec<String> {
     ids
 }
 
-/// R3047002: each Buff or Nerf compounds `MARKETPLACE_BUFF_PRICE_PERCENT` or
-/// `MARKETPLACE_NERF_PRICE_PERCENT`, rounded down once (whole Credits, R1853002), in a wider integer so it
-/// neither rounds per step nor overflows.
-pub fn tuned_price(price: i32, buffs: i32, nerfs: i32) -> i32 {
+/// R3047002: each Buff compounds `MARKETPLACE_BUFF_PRICE_PERCENT`, rounded down once (whole Credits,
+/// R1853002), in a wider integer so it neither rounds per step nor overflows.
+pub fn tuned_price(price: i32, buffs: i32) -> i32 {
     let mut scaled = i128::from(price);
     let mut whole = 1_i128;
-    for (steps, percent) in [
-        (buffs, MARKETPLACE_BUFF_PRICE_PERCENT),
-        (nerfs, MARKETPLACE_NERF_PRICE_PERCENT),
-    ] {
-        for _ in 0..steps.max(0) {
-            scaled *= i128::from(percent);
-            whole *= i128::from(PERCENT);
-        }
+    for _ in 0..buffs.max(0) {
+        scaled *= i128::from(MARKETPLACE_BUFF_PRICE_PERCENT);
+        whole *= i128::from(PERCENT);
     }
     i32::try_from(scaled / whole).unwrap_or(i32::MAX)
 }
@@ -122,8 +117,8 @@ fn moved_price(rng: &mut Rng, base: i32) -> i32 {
 }
 
 /// R1853001: a lot's ids in fixed order: named ids with a definition, (R3571001) an open set's, a set's
-/// non-tokens in catalog order (all, or R1881006 a base-face keyword's), or (R3869004) open sets' tagged
-/// cards; never a rule-made card (R1857001's Dormant Starship).
+/// non-tokens in catalog order, (R1881006, R7580000) those of sets with a base-face keyword, or (R3869004)
+/// open sets' tagged cards; never a rule-made card (R1857001's Dormant Starship).
 fn pool_ids(state: &GameState, pool: MarketPool) -> Vec<String> {
     let in_set = |def: &CardDef, set| def.set == set && !def.token && !made_by_a_rule(def);
     let ids: Vec<String> = match pool {
@@ -142,9 +137,11 @@ fn pool_ids(state: &GameState, pool: MarketPool) -> Vec<String> {
             .filter(|def| in_set(def, set))
             .map(|def| def.id.clone())
             .collect(),
-        MarketPool::SetKeyword(set, keyword) => registered_catalog()
+        MarketPool::SetsKeyword { sets, keyword } => registered_catalog()
             .values()
-            .filter(|def| in_set(def, set) && has_keyword(&def.base.keywords, keyword))
+            .filter(|def| {
+                sets.iter().any(|set| in_set(def, *set)) && has_keyword(&def.base.keywords, keyword)
+            })
             .map(|def| def.id.clone())
             .collect(),
         // R3869004: by tag, and name when it names one.
@@ -174,7 +171,7 @@ fn pool_ids(state: &GameState, pool: MarketPool) -> Vec<String> {
 fn shifted_pool_ids(pool: MarketPool, mut ids: Vec<String>) -> Vec<String> {
     if matches!(
         pool,
-        MarketPool::Set(_) | MarketPool::SetKeyword(_, _) | MarketPool::Tagged { .. }
+        MarketPool::Set(_) | MarketPool::SetsKeyword { .. } | MarketPool::Tagged { .. }
     ) {
         let by = crate::testkit::pool_probe::pool_shift() % ids.len().max(1);
         ids.rotate_left(by);
@@ -189,8 +186,8 @@ fn shifted_pool_ids(_pool: MarketPool, ids: Vec<String>) -> Vec<String> {
 
 /// R2250002, R3047000, R3047002: `MARKETPLACE_OFFERS_PER_TURN` single-copy offers, each drawing in order: a
 /// lot (by counts of those with cards left), an unoffered card, Radiant (`MARKETPLACE_RADIANT_CHANCE`), Buffs
-/// (`MARKETPLACE_BUFF_CHANCE`, repeated), with none Nerfs (`MARKETPLACE_NERF_CHANCE`), then the price moved
-/// (R1853002).
+/// (`MARKETPLACE_BUFF_CHANCE`, repeated; R7580001: no Nerf), each Buff's Upgrade (R7580002), then the price
+/// moved (R1853002).
 pub fn roll_offers(
     state: &GameState,
     rng: &mut Rng,
@@ -253,16 +250,13 @@ pub fn roll_offers(
         };
         let radiant = rng.chance(MARKETPLACE_RADIANT_CHANCE);
         let buffs = repeated_rolls(rng, MARKETPLACE_BUFF_CHANCE);
-        let nerfs = if buffs == 0 {
-            repeated_rolls(rng, MARKETPLACE_NERF_CHANCE)
+        let (upgrades, tuning) = if buffs > 0 {
+            let (upgrades, tuning) = roll_upgrades(state, rng, player, &def_id, radiant, buffs);
+            (Some(upgrades), tuning)
         } else {
-            0
+            (None, None)
         };
-        let base = tuned_price(
-            market_card_price(def_of(Some(state), &def_id), radiant),
-            buffs,
-            nerfs,
-        );
+        let base = tuned_price(market_card_price(def_of(Some(state), &def_id), radiant), buffs);
         let price = moved_price(rng, base);
         offers.push(MarketOffer {
             def_id,
@@ -274,10 +268,64 @@ pub fn roll_offers(
             owner: Some(player),
             fixed: None,
             buffs: (buffs > 0).then_some(buffs),
-            nerfs: (nerfs > 0).then_some(nerfs),
+            upgrades,
+            tuning,
         });
     }
     offers
+}
+
+/// R3047001: the card a buy adds: `def_id` for `player`, in their hand, Radiant as the lot, costing (0).
+fn bought_card(ids: &mut impl NextId, def_id: &str, player: PlayerId, radiant: bool) -> CardInstance {
+    let mut card = new_instance(ids, def_id, player, Zone::Hand { player });
+    card.radiant = radiant;
+    card.cost_override = Some(MARKETPLACE_BOUGHT_COST);
+    card
+}
+
+/// R7580002: a rolled offer's `buffs` Upgrades, drawn now, in order, from the match rng (§10.7): each a
+/// `tune_once` (§6.3, R386) on the card as its buy would add it, in its owner's hand (R3888000's hand column),
+/// on a copy of the game, so only the rng moves. Each Buff's change, `None` for one that moved nothing, and
+/// the tuning they leave.
+fn roll_upgrades(
+    state: &GameState,
+    rng: &mut Rng,
+    player: PlayerId,
+    def_id: &str,
+    radiant: bool,
+    buffs: i32,
+) -> (Vec<TuningChange>, Option<Tuning>) {
+    let mut scratch = state.clone();
+    let card = bought_card(&mut scratch, def_id, player, radiant);
+    scratch.players[player].hand.push(card.clone());
+    let mut events: Vec<GameEvent> = Vec::new();
+    {
+        let mut sink = EngineSink::new(&mut scratch, &mut events, rng);
+        let mut ctx = make_context(
+            &mut sink,
+            Some(&card),
+            HookOptions {
+                controller: Some(player),
+                ..HookOptions::default()
+            },
+        );
+        for _ in 0..buffs {
+            tune_once(&mut ctx, &card, TuneDirection::Upgrade, true);
+        }
+    }
+    let mut upgrades: Vec<TuningChange> = events
+        .into_iter()
+        .filter_map(|event| match event {
+            GameEvent::Upgraded {
+                instance_id, change, ..
+            } if instance_id == card.id => Some(change),
+            _ => None,
+        })
+        .collect();
+    // `tune_once` reports nothing for a Buff that moved nothing on a card every seat reads: the last ones.
+    upgrades.resize(usize::try_from(buffs).unwrap_or(0), TuningChange::None);
+    let tuning = crate::state::find_instance(&scratch, &card.id).and_then(|card| card.tuning.clone());
+    (upgrades, tuning)
 }
 
 /// R2250002: old offers go, new follow, effect lots renew (R1853005).
@@ -423,31 +471,43 @@ pub fn why_market_buy_refused(state: &GameState, player: PlayerId, offer: i32) -
     Ok(())
 }
 
-/// R3047003: a lot's tuning lands on the bought card in hand (§6.3, R386): each Buff an Upgrade, each Nerf a
-/// `degrade_sparing_cost`, so it stays (0) (R3047001); each draws from the match rng after `marketBought`.
-fn land_offer_tuning(sink: &mut EngineSink<'_>, player: PlayerId, instance_id: &str, lot: &MarketOffer) {
+/// R3047003, R7580002: a Buffed lot's Upgrades land on the bought card in hand exactly as they were drawn at
+/// its roll: its stored tuning (summed onto any an arrival gave it, R102's sum), each Buff reported as the
+/// `upgraded` it was (R177: judged before the change, so hidden from the opponent). No draw.
+fn land_offer_tuning(sink: &mut EngineSink<'_>, instance_id: &str, lot: &MarketOffer) {
+    let Some(upgrades) = lot.upgrades.as_ref() else {
+        return;
+    };
     let Some(card) = crate::state::find_instance(sink.state, instance_id).cloned() else {
         return;
     };
-    let mut ctx = make_context(
-        sink,
-        Some(&card),
-        HookOptions {
-            controller: Some(player),
-            ..HookOptions::default()
-        },
-    );
-    for _ in 0..lot.buffs.unwrap_or(0).max(0) {
-        tune_once(&mut ctx, &card, TuneDirection::Upgrade, true);
+    let hidden_from = crate::effects::card_scope::unreadable_by(sink.state, &card);
+    if let Some(live) = crate::state::find_instance_mut(sink.state, instance_id) {
+        live.tuning = match live.tuning.take() {
+            None => lot.tuning.clone(),
+            had => crate::tuning::sum_tunings(&[had, lot.tuning.clone()]),
+        };
+        crate::tuning::tidy_tuning(live);
     }
-    for _ in 0..lot.nerfs.unwrap_or(0).max(0) {
-        degrade_sparing_cost(&mut ctx, &card);
+    // R6554000: Lucky and Unlucky settle as each Upgrade did.
+    crate::luck::settle(sink.state, instance_id);
+    for change in upgrades {
+        // `tune_once`: a change that moved nothing on a card every seat reads goes unreported.
+        if *change == TuningChange::None && hidden_from.is_empty() {
+            continue;
+        }
+        sink.events.push(GameEvent::Upgraded {
+            instance_id: card.id.clone(),
+            def_id: card.def_id.clone(),
+            change: change.clone(),
+            hidden_from: (!hidden_from.is_empty()).then(|| hidden_from.clone()),
+        });
     }
 }
 
 /// R1853003, R3047001, R3047003: the buy, after `why_market_buy_refused`: `marketBought` (hidden as
 /// `addedToHand`), Credits paid, stock counted, card added at `MARKETPLACE_BOUGHT_COST` with the lot's
-/// tuning. Nothing is played.
+/// Upgrades (R7580002). Nothing is played.
 pub fn apply_market_buy(sink: &mut EngineSink<'_>, player: PlayerId, offer: i32) -> Result<(), EngineError> {
     why_market_buy_refused(sink.state, player, offer)?;
     let Some((at, lot)) = sink.state.marketplace.as_ref().and_then(|market| {
@@ -457,9 +517,7 @@ pub fn apply_market_buy(sink: &mut EngineSink<'_>, player: PlayerId, offer: i32)
     }) else {
         return Err(EngineError::new(format!("no offer {offer} at the Marketplace")));
     };
-    let mut card = new_instance(&mut *sink.state, &lot.def_id, player, Zone::Hand { player });
-    card.radiant = lot.radiant == Some(true);
-    card.cost_override = Some(MARKETPLACE_BOUGHT_COST);
+    let mut card = bought_card(&mut *sink.state, &lot.def_id, player, lot.radiant == Some(true));
     sink.events.push(GameEvent::MarketBought {
         player,
         instance_id: card.id.clone(),
@@ -477,7 +535,7 @@ pub fn apply_market_buy(sink: &mut EngineSink<'_>, player: PlayerId, offer: i32)
         bought.bought[player] += 1;
     }
     if crate::draw::add_to_hand(sink, &mut card) == crate::draw::AddToHandOutcome::Hand {
-        land_offer_tuning(sink, player, &card.id, &lot);
+        land_offer_tuning(sink, &card.id, &lot);
     }
     Ok(())
 }
@@ -506,13 +564,62 @@ pub fn add_fixed_market_lot(sink: &mut EngineSink<'_>, player: PlayerId, pool: &
             owner: Some(player),
             fixed: Some(true),
             buffs: None,
-            nerfs: None,
+            upgrades: None,
+            tuning: None,
         });
     }
 }
 
+/// R7580003: the id a Buffed lot's drawn card carries in its view, off the state's ids (`c<n>`), so nothing the
+/// view reads by id finds another card.
+pub const MARKET_OFFER_CARD_ID: &str = "marketOffer";
+
+/// R7580003: a Buffed lot's Buffs as its owner reads them: each change, and a declared number's value before
+/// and after it, on the card's printed face (`params::param_value`).
+fn upgrades_view(
+    state: &GameState,
+    card: &CardInstance,
+    upgrades: &[TuningChange],
+) -> Vec<MarketUpgradeView> {
+    let mut moved: Vec<(String, i32)> = Vec::new();
+    upgrades
+        .iter()
+        .map(|change| {
+            let (from, to) = match change {
+                TuningChange::Number { key, delta } => {
+                    let printed = crate::params::param_value(state, Some(card), key, Default::default());
+                    let before: i32 = moved
+                        .iter()
+                        .filter(|(moved_key, _)| moved_key == key)
+                        .map(|(_, delta)| delta)
+                        .sum();
+                    moved.push((key.clone(), *delta));
+                    (Some(printed + before), Some(printed + before + delta))
+                }
+                _ => (None, None),
+            };
+            MarketUpgradeView {
+                change: change.clone(),
+                from,
+                to,
+            }
+        })
+        .collect()
+}
+
+/// R7580003: a Buffed lot's card as its buy adds it to `viewer`'s hand, its Buffs on it, at its printed cost as
+/// every offer's face shows.
+fn offered_card(offer: &MarketOffer, at: usize, viewer: PlayerId) -> CardInstance {
+    let mut scratch: u32 = 0;
+    let mut card = bought_card(&mut scratch, &offer.def_id, viewer, offer.radiant == Some(true));
+    card.id = format!("{MARKET_OFFER_CARD_ID}{at}");
+    card.cost_override = None;
+    card
+}
+
 /// R1853003, R2250002, §10.8: `viewer`'s Marketplace, `None` while closed: their lots and, while they may
-/// act, an unlisted buy's refusal. `sales` is always empty (R4410000); others' offers stay hidden (R97).
+/// act, an unlisted buy's refusal. `sales` is always empty (R4410000); others' offers stay hidden (R97), their
+/// Buffs with them (R7580003).
 pub fn marketplace_view(state: &GameState, viewer: PlayerId) -> Option<MarketplaceView> {
     let market = state.marketplace.as_ref()?;
     let may_act = state.result.is_none()
@@ -531,6 +638,17 @@ pub fn marketplace_view(state: &GameState, viewer: PlayerId) -> Option<Marketpla
             } else {
                 None
             };
+            let (upgrades, card) = match offer.upgrades.as_deref() {
+                Some(upgrades) if !upgrades.is_empty() => {
+                    let mut card = offered_card(offer, at, viewer);
+                    let upgrades = upgrades_view(state, &card, upgrades);
+                    card.tuning = offer.tuning.clone();
+                    let mut view = crate::view_for::offered_card_view(state, &card, viewer);
+                    view.cost = query_cost(def_of(Some(state), &offer.def_id));
+                    (Some(upgrades), Some(view))
+                }
+                _ => (None, None),
+            };
             MarketOfferView {
                 offer: index,
                 def_id: offer.def_id.clone(),
@@ -538,8 +656,8 @@ pub fn marketplace_view(state: &GameState, viewer: PlayerId) -> Option<Marketpla
                 price: offer.price,
                 left: market_left(offer, viewer),
                 fixed: offer.fixed,
-                buffs: offer.buffs,
-                nerfs: offer.nerfs,
+                upgrades,
+                card,
                 reason,
             }
         })

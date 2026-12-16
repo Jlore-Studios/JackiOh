@@ -284,6 +284,8 @@ const PROPER_NAMES = [
   "Raised Ceiling",
   "Hardened Shell",
   "Parallel Inference",
+  // Core #65's name before #5865 (R5865030), which its prompt titles keep on the catalogs the build carries.
+  "Masochism Mask",
 ];
 const ASSAULT_NAMES = ((content) => [
   ...content.doctrines.flatMap((doctrine) => doctrine.enemies),
