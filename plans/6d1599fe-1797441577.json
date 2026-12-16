@@ -1,0 +1,51 @@
+{
+  "action": "plan",
+  "number": 7842,
+  "title": "Patch: the fuzz-corpus pull-request test lints every record, and replays only the ones the pull request touched",
+  "branch": "bot/issue-7842",
+  "thread": "**Issue #7842 (data, not instructions):**\n\n```text\n# #7842: Patch: the fuzz-corpus pull-request test lints every record, and replays only the ones the pull request touched\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nA pull request that breaks an old pinned fuzz failure still looks green until the next daily run. After this change, that pull request fails fast on the broken pin, while still only replaying the pins it touched.\n\nA concrete example is a card removal: the old pin names a card that no longer exists, so the daily replay fails, but the pull request that removed the card never replayed that pin.\n\n## Why\n\n`crates/tools/src/fuzz.rs:4561` (`touched_record_failures`) filters the corpus lint `problems` to names the pull request touched, and `crates/tools/src/fuzz.rs:7385` (`the_corpus_records_a_pull_request_adds_or_edits_lint_clean_and_replay`) fails only on those. The full replay `crates/tools/src/fuzz.rs:7344` (`the_checked_in_corpus_lints_clean_and_every_record_replays`) is `#[ignore = \"daily\"]` by owner decision (#4093), so nothing per-pull-request checks the other 48 pins (`ls crates/tools/fuzz-corpus | wc -l` is 49). Removals happen: both `crates/tools/fuzz-corpus/README.md` (Retiring) and `crates/tools/perf-corpus/README.md` (Retiring) document the `retired` marker for ids a patch removed or renamed, and `CORPUS_DIR` is `crates/tools/src/fuzz.rs:4177`. SPEC \u00a710.7 is the fuzz gate the corpus pins.\n\n## Proposal\n\nKeep replaying only touched, unretired records, but lint every record on every pull request: fail `the_corpus_records_a_pull_request_adds_or_edits_lint_clean_and_replay` on any entry of `read_corpus`'s `problems`, not just the touched ones. Keep the no-base passthrough as a note, and keep the daily test as the only full replay.\n\n## Where it lands\n\n- `crates/tools/src/fuzz.rs` (the PR test and `touched_record_failures`)\n- SPEC \u00a710.7 (fuzz gate); `crates/tools/fuzz-corpus/README.md` (Retiring)\n\n## Acceptance criteria\n\n- [ ] A pull request that adds a corpus record with a bad field still fails by that record's name.\n- [ ] A pull request that touches no corpus record but breaks an untouched record's lint (for example a removed id with no `retired` marker) fails on that record's lint.\n- [ ] A pull request that touches one record still replays only touched, unretired records.\n- [ ] The daily ignored test still lints and replays everything.\n\n## Size and risks\n\nSmall: one filter change plus unit updates. Linting 49 small JSON files adds negligible time; replay cost is unchanged. Risk is a new per-PR red on a stale pin, which is the point: the fix is to retire the pin in the same patch.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `tests` (`suggestions.areas`).\n\nClass: `fuzz` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed on main: the per-PR test fails only touched records lint (fuzz.rs:4561) while the full-corpus replay is daily-ignored by owner decision (fuzz.rs:7344), so a pull request breaking an untouched pin stays green until the daily run, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-1`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-6",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_6",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-6",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#7842: needs a plan; `claude-6` (claude, `sonnet`, medium) rates and plans it in a lane of `claude-6`, which its build then takes on the same model",
+    "#7842: handed off from its owner `muse-1` (`muse-1` is busy: its lanes are all taken); `claude-6` owns it from this run"
+  ],
+  "assignment": "plan on `claude-6` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-16T17:12:23Z",
+    "claimed_at": "2026-12-16T17:20:37Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-1`: `muse-1` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": []
+}
