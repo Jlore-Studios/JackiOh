@@ -60056,10 +60056,13 @@
           7599
         ],
         "ends": "2026-12-16T22:30:31Z",
+        "lifted": true,
+        "lifted_at": "2026-12-16T22:31:25Z",
         "paths": [
           "crates/engine/src/subsystems/scorer.rs"
         ],
-        "since": "2026-12-16T20:30:31Z"
+        "since": "2026-12-16T20:30:31Z",
+        "why": "it waited 120 minutes behind #7599, the most an item waits for files it shares (`hold_minutes`), so it is built anyway"
       },
       "forced": false,
       "handoff": {
