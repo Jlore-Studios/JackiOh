@@ -57159,21 +57159,33 @@
       }
     },
     "7765": {
+      "action": "plan",
+      "asks": [],
       "failures": 0,
       "forced": false,
+      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
+      "live": "planning",
+      "owner": "muse-4",
+      "owner_since": "2026-12-16T13:05:16Z",
+      "owner_why": "it plans it",
       "pending_request": false,
+      "provider": "muse-4",
       "queued_at": "2026-12-16T13:00:03Z",
       "requested_by": "jgoetzmann",
-      "stop_requested": false
+      "run_id": "pending:87173a67-1797426269",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-16T13:05:16Z",
+      "stop_requested": false,
+      "taken_asks": []
     }
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-16T13:04:12Z",
+    "at": "2026-12-16T13:05:16Z",
     "url": "",
-    "what": "revise #7746 on claude-7"
+    "what": "plan #7765 on muse-4"
   },
   "last_sweep": {
     "at": "2026-12-16T12:50:56Z",
