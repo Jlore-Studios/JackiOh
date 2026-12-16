@@ -54461,6 +54461,13 @@
     "7709": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-16T08:16:09Z",
+        "difficulty": "medium",
+        "provider": "muse-3",
+        "tier": "medium",
+        "why": "Single-crate refactor (~11 files, no engine/AI/cross-crate/migration/40-file rule hits), so medium by elimination."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
