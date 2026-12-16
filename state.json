@@ -53220,13 +53220,6 @@
     "7681": {
       "action": "plan",
       "asks": [],
-      "build_next": {
-        "from_run": "49727312569",
-        "model": "sonnet",
-        "provider": "claude-6",
-        "since": "2026-12-16T05:37:20Z",
-        "until": "2026-12-16T06:07:20Z"
-      },
       "difficulty_by": {
         "at": "2026-12-16T05:37:11Z",
         "difficulty": "medium",
@@ -53235,6 +53228,19 @@
         "why": "Client-only change in apps/web (i18n.ts, LanguageButton, settings row, tests): no engine, AI, migration or cross-crate contract, and about ten files, so none of the hard lines holds."
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          7600
+        ],
+        "building": [
+          7600
+        ],
+        "ends": "2026-12-16T07:43:46Z",
+        "paths": [
+          "apps/web/src/i18n/zh-CN.json"
+        ],
+        "since": "2026-12-16T05:43:46Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-16T05:34:37Z",
