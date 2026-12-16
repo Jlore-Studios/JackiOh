@@ -58,7 +58,8 @@ pub fn script() -> CardScripts {
 mod tests {
     use super::{ID, ITEM_PRICE_PERCENT};
     use crate::testing::*;
-    use jackioh_engine::market_auras::market_shape_for;
+    use jackioh_engine::effects::{GainMarketCreditsArgs, gain_market_credits};
+    use jackioh_engine::market_auras::{is_item, market_shape_for};
 
     const BIG: &str = "stand-in (1) 9/9";
 
@@ -96,6 +97,36 @@ mod tests {
         s.end_turn();
         s.end_turn();
         [P1, P2].map(|seat| market_credits_of(s.state(), seat))
+    }
+
+    /// Whether each player's first rolled offer is an Item once Rivershop lands on an open Marketplace.
+    fn item_first(radiant: bool) -> [bool; 2] {
+        let _preview = preview_sets(&[SetName::Vainglorious]);
+        let mut s = scenario(json!({
+            "seed": "rivershop-reroll",
+            "p1": { "hand": [card_spec(ID, radiant), FILLER], "library": crate::filler(3), "mana": 10 },
+            "p2": { "hand": [FILLER], "library": crate::filler(3) },
+        }));
+        run_as(&mut s, gain_market_credits(GainMarketCreditsArgs { amount: 1, player: None }), P1);
+        s.play(ID, json!({}));
+        let market = s.state().marketplace.clone().expect("open");
+        [P1, P2].map(|seat| {
+            market
+                .offers
+                .iter()
+                .find(|offer| offer.owner == Some(seat) && offer.fixed.is_none())
+                .is_some_and(|offer| is_item(&card_def(&offer.def_id)))
+        })
+    }
+
+    #[test]
+    fn r7775005_base_its_cry_rerolls_both_open_marketplaces_under_it() {
+        assert_eq!(item_first(false), [true, true]);
+    }
+
+    #[test]
+    fn r7775005_radiant_its_cry_rerolls_your_open_marketplace_under_it() {
+        assert!(item_first(true)[0]);
     }
 
     #[test]
