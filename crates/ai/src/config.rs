@@ -2087,6 +2087,10 @@ pub const DISCOUNT_WAIVED: &[(&str, &str)] = &[
     ("vainglorious-065", DISCOUNT_OFF_PLAY),
     ("vainglorious-079-1", DISCOUNT_UNFOUND),
     ("vainglorious-081-4", DISCOUNT_OFF_PLAY),
+    (
+        "vainglorious-145",
+        "unjudged: it came in #7775 (2026-12-16), after the set's last sweep; the AI's deck use waits for wave 2",
+    ),
 ];
 
 /// #7155: a clear that removes nothing.
@@ -2386,6 +2390,7 @@ pub const HELD_UNSUPPORTED_WAIVED: &[(&str, &str)] = &[
     ("stinkyscapeplus-123", UNSUPPORTED_END_OF_TURN),
     ("stinkyscapeplus-126", UNSUPPORTED_ACTIVATE),
     ("stinkyscapeplus-127", UNSUPPORTED_ACTIVATE),
+    ("vainglorious-149", UNSUPPORTED_END_OF_TURN),
 ];
 
 /// #7209: an unsupported Unit whose Activate pays it off alone.
