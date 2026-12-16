@@ -86453,7 +86453,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "7854": {
+        "at": "2026-12-16T18:26:03Z",
+        "why": "Confirmed the last hand-written backrow triple at scorer.rs:255 while BACKROW_TYPES lives in query.rs:339 unreachable from engine per Cargo.toml:29-31, mirroring the trap-pair scan at acceptance.rs:6803 with no open overlap"
+      }
+    },
     "auto_approved": [
       "2026-12-15T18:54:24Z",
       "2026-12-15T18:54:24Z",
