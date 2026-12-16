@@ -82169,7 +82169,7 @@
         "why": "closed unbuilt by a person (not planned)"
       }
     ],
-    "idle_since": "2026-12-16T04:45:43Z",
+    "idle_since": null,
     "last_area": "server",
     "last_run": "2026-12-16T04:45:43Z",
     "provider": null,
