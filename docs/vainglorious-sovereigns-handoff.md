@@ -189,7 +189,8 @@ moved 765 commits since then, across 6,364 files. Retargeting #6152 to `main` me
 branch first. Expect real work there:
 - **Migration number clash:** `main` now has `0108_run_daily.sql`, and this branch adds
   `0108_run_shares.sql`. Renumber this branch's migration to the next free one (`main` is up to 0116), and
-  everything that names it by number (`grep -rn 0108_run_shares`).
+  the four files that name it: `crates/server/src/db/migrate.rs`, `crates/server/tests/sql/run.sh`,
+  `crates/server/tests/sql/62_run_shares.sql` and `crates/server/tests/store/migrations_pinned.rs`.
 - **Another Vainglorious set:** `main` has a different held set, "Vainglorious" (#5865, #7381). It has 117
   cards with ids `vainglorious-NNN`, scripts in `crates/cards/src/scripts/vainglorious/`, notes in
   `JackiOh_Vainglorious_Cards.md` and a plan in `docs/vainglorious-set.md`. The ids don't collide with
