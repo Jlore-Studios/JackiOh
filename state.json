@@ -79150,17 +79150,7 @@
     "provider": null,
     "requested": false,
     "run_id": null,
-    "running": {
-      "1": {
-        "area": "client",
-        "count": 4,
-        "last_run": "2026-12-16T00:27:45Z",
-        "provider": "muse-4",
-        "rejudge": [],
-        "run_id": "49683591594",
-        "taken_asks": []
-      }
-    },
+    "running": {},
     "survey_on_at": "2026-12-16T00:27:45Z",
     "taken_asks": []
   },
