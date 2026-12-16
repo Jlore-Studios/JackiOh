@@ -109,7 +109,7 @@ mod tests {
             let events = s.last_events();
             let added = events
                 .iter()
-                .rposition(|event| matches!(event, GameEvent::AddedToHand { player: P1, .. }))
+                .rposition(|event| matches!(event, GameEvent::AddedToHand { player: P1, def_id, .. } if def_id != FILLER))
                 .unwrap_or(usize::MAX);
             let drawn = events
                 .iter()
