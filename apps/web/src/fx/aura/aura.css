@@ -67,7 +67,7 @@
     inset 0 0 var(--aura-glow-px) var(--aura-glow),
     0 0 var(--aura-glow-px) var(--aura-glow);
   opacity: var(--aura-edge);
-  transition: opacity 0.45s ease;
+  transition: opacity var(--motion-slow) var(--ease-standard);
 }
 
 .aura[data-aura-phase="begin"] {

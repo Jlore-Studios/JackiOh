@@ -21,7 +21,7 @@
     inset 0 0 var(--tile-glow-px) var(--tile-glow),
     0 0 var(--tile-glow-px) var(--tile-glow);
   opacity: var(--tile-edge);
-  transition: opacity 0.45s ease;
+  transition: opacity var(--motion-slow) var(--ease-standard);
 }
 
 .tile-aura-pattern {
@@ -33,7 +33,7 @@
   fill: none;
   opacity: var(--tile-pattern-opacity);
   transform: scaleX(var(--tile-flip));
-  transition: opacity 0.45s ease;
+  transition: opacity var(--motion-slow) var(--ease-standard);
 }
 
 .tile-aura-mote {
