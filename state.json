@@ -53267,7 +53267,7 @@
       "verdict_rounds": 1
     },
     "7681": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
       "difficulty_by": {
         "at": "2026-12-16T05:37:11Z",
@@ -53303,10 +53303,9 @@
         "reason": "planned on sonnet",
         "trail": "- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7681/apps/web/src/i18n/i18n.ts\", \"offset\": 200, \"limit\": 150}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7681/apps/web/src/i18n/LanguageButton.tsx\"}\n- Grep: {\"pattern\": \"setLocale|LanguageButton\", \"path\": \"/home/runner/work/_temp/work/item-7681/apps/web/src\", \"output_mode\": \"files_with_matches\"}\n- Grep: {\"pattern\": \"setLocale|useKeptNotice|LOCALES\", \"path\": \"/home/runner/work/_temp/work/item-7681/apps/web/src/settings/controls.tsx\", \"output_mode\": \"content\", \"-n\": true}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7681/apps/web/src/i18n/i18n.ts\", \"offset\": 1, \"limit\": 200}\n- Bash: {\"command\": \"cd apps/web/src; sed -n 1,80p i18n/LanguageButton.test.tsx; grep -n \\\"setLocale\\\\|describe(\\\\|it(\\\" i18n/i18n.test.ts | head -60; grep -rn \\\"Language\\\" ../../../apps/web/src/settings/Sto\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7681/apps/web/src; sed -n 385,440p settings/controls.tsx; grep -n \\\"resetLocaleForTests\\\" -A12 i18n/i18n.ts | head -30; sed -n 1,80p settings/Storage\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7681; ls spec/pending | tail -3; cat spec/rulings/R6984000.md | head -30; ls spec/pending | head -2; cat spec/pending/$(ls spec/pending | head -1) | \u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-7681/.bot-plan.md\", \"content\": \"## Decisions\\n\\n- **One shared switch state in `i18n.ts`, not per-component state.** The top-bar button and settings' \u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"Client-only change in apps/web (i18n.ts, LanguageButton, settings row, tests): no engine, AI, migration or cross-crate contract, and about ten files, so none of the hard lines holds.\"} -->"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-6",
       "owner_since": "2026-12-16T05:32:40Z",
       "owner_why": "handed off from `muse-3`: `muse-3` is busy: its lanes are all taken",
@@ -53319,9 +53318,9 @@
       "provider": "claude-6",
       "queued_at": "2026-12-16T05:28:49Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "49727312569",
+      "run_id": "pending:6e36d1a5-1797407022",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-16T05:32:40Z",
+      "started_at": "2026-12-16T07:44:18Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -54676,9 +54675,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-16T07:43:29Z",
+    "at": "2026-12-16T07:44:18Z",
     "url": "",
-    "what": "build #7679 on claude-7"
+    "what": "build #7681 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-16T07:35:40Z",
