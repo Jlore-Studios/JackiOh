@@ -54589,6 +54589,13 @@
       "owner": "muse-4",
       "owner_since": "2026-12-16T07:45:40Z",
       "owner_why": "it suggested it (`suggestions.survey_on`)"
+    },
+    "7708": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-16T07:23:46Z",
+      "issue": 7701,
+      "kind": "revise"
     }
   },
   "labels_synced": "0aed8839a3551c80",
