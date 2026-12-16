@@ -476,14 +476,6 @@
         "en": "Exile your hand, deck, graveyard and both boards. Summon {starships|random Terminus Starship|random Terminus Starships}, not launched by hand. Launch the weakest now and each turn end."
       }
     },
-    "stinkyscapeplus-087": {
-      "base": {
-        "en": "Animated\nFirst Starship launch: {counters|Plague Counter|Plague Counters}.\nHas 3X/3X, X its Plague Counters."
-      },
-      "radiant": {
-        "en": "Animated\nFirst Starship launch: {counters|Plague Counter|Plague Counters}.\nHas 3X/3X, X its Plague Counters."
-      }
-    },
     "stinkyscapeplus-098": {
       "base": {
         "en": "Add a random pair to your hand's two ends: iKwzki and Shockwave447, Shadiris and xxFreshJack, or Tylannt and Siva 1. Meeting, both become Radiant."
