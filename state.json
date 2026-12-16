@@ -59978,7 +59978,7 @@
       }
     },
     "7853": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
       "difficulty_by": {
         "at": "2026-12-16T20:26:07Z",
@@ -59996,11 +59996,14 @@
           7599
         ],
         "ends": "2026-12-16T22:30:18Z",
+        "lifted": true,
+        "lifted_at": "2026-12-16T22:30:28Z",
         "paths": [
           "crates/ai/README.md",
           "crates/tools/README.md"
         ],
-        "since": "2026-12-16T20:30:18Z"
+        "since": "2026-12-16T20:30:18Z",
+        "why": "a run builds it"
       },
       "forced": false,
       "handoff": {
@@ -60012,25 +60015,24 @@
         "reason": "planned on opus",
         "trail": "tebook's Duos gate cells\"}\n- Bash: {\"command\": \"grep -n \\\"analysis\\\" scripts/ci-scope.sh | head; grep -rn \\\"analysis\\\" .github/workflows/ci.yml | head -10; grep -n \\\"def test.*duos\\\\|def test.*thrown\\\\|def _duos\\\\|DUOS\\\" analysis/test\u2026\n- Bash: {\"command\": \"sed -n 595,700p analysis/tests/test_notebooks.py; echo ----; sed -n 860,960p analysis/tests/test_notebooks.py\", \"description\": \"Read 1v1 thrown and Duos notebook tests\"}\n- Bash: {\"command\": \"grep -rln \\\"pass_panics\\\\|passPanics\\\\|pass-count panic\\\\|pass count panic\\\" --include=*.md --include=*.rs --include=*.py --include=*.ts . 2>/dev/null | grep -v node_modules | grep -v \\\"\u2026\n- Bash: {\"command\": \"grep -n \\\"pass_panics\\\\|passPanics\\\\|pass-count\\\\|pass panic\\\" crates/ai/README.md crates/tools/README.md analysis/README.md spec/rulings/R6382000.md | cut -c1-260\", \"description\": \"Show\u2026\n- Bash: {\"command\": \"grep -n \\\"duos\\\\|Duos\\\" spec/09-architecture/9.9-practice-ai.md | cut -c1-300 | head; echo ---; git show fb872e6b5 -- spec/09-architecture/9.9-practice-ai.md | grep -E \\\"^[+-]\\\" | cut -c\u2026\n- Bash: {\"command\": \"sed -n 128,182p analysis/README.md; echo ----; grep -n \\\"^def \\\\|^ assert.*pass_panic\\\" analysis/tests/test_duos_gate.py | head -50\", \"description\": \"Read README loader section and Duos \u2026\n- Bash: {\"command\": \"ls analysis/; sed -n 1,30p analysis/README.md | grep -n -i \\\"pytest\\\\|uv \\\\|pip\\\\|venv\\\\|python\\\" ; which uv python3 pytest 2>/dev/null; grep -n \\\"analysis\\\" .github/ci/rust-test.toml 2>\u2026\n- Bash: {\"command\": \"grep -n \\\"DUOS_GAMES_COLUMNS\\\\|jackioh_records\\\\|load_duos_gate\\\\|firstThrown\\\\|first_thrown\\\" crates/tools/tests/acceptance.rs crates/ai/tests/ai/*.rs crates/tools/src/*.rs 2>/dev/null \u2026\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7853/crates/tools/tests/acceptance.rs\", \"offset\": 8820, \"limit\": 180}\n- Bash: {\"command\": \"grep -n \\\"DuosSimPanic\\\\|ThrownError\\\" crates/ai/README.md docs/v0.3.0/SURFACE.md | head; sed -n 970,1000p crates/ai/README.md | cut -c1-330\", \"description\": \"Check ai README and SURFACE\u2026\n- Bash: {\"command\": \"sed -n 39p crates/tools/README.md | fold -w 300\", \"description\": \"Read the gate row in the tools README\"}\n- Bash: {\"command\": \"grep -rn \\\"AI action off a fallback path, or past\\\\|DUOS_GATE_MAX_DECISION_MS (R6833000)\\\" crates/tools/ e2e apps 2>/dev/null | grep -v \\\"^crates/tools/src/gate.rs:60\\\" | head; grep -n \\\u2026\n- Bash: {\"command\": \"grep -n \\\"fn panic_message\\\" -A 12 crates/ai/src/simulate.rs; grep -n \\\"fn caught_pool_loss\\\" -A 10 crates/ai/src/duos.rs | sed -n 1,12p; grep -n \\\"round\\\" crates/engine/src/duos/state.r\u2026\n- Bash: {\"command\": \"sed -n 796,820p analysis/notebooks/03-ai-sweep-and-generations.ipynb | cut -c1-250; sed -n 510,520p analysis/notebooks/03-ai-sweep-and-generations.ipynb | cut -c1-300\", \"description\": \"R\u2026\n- Bash: {\"command\": \"grep -n \\\"comments check\\\" crates/tools/README.md | cut -c1-600\", \"description\": \"Read what the comments check enforces\"}\n- Bash: {\"command\": \"python3 - <<'EOF'\\nimport json\\nd=json.load(open('crates/tools/comment-density.json'))\\ndef find(o,path=''):\\n if isinstance(o,dict):\\n for k,v in o.items():\\n if any(s in k for s in ('c\u2026\n- Bash: {\"command\": \"sed -n 1,40p crates/tools/src/comments.rs | cut -c1-250\", \"description\": \"Read how the comment-density ratchet is computed\"}\n- Bash: {\"command\": \"ls -la target/release/jackioh 2>/dev/null; ls target 2>/dev/null | head\", \"description\": \"Check for an existing release build of the tools\"}\n- Bash: {\"command\": \"python3 - <<'EOF'\\nimport os,re\\ndef density(root):\\n cb=tb=0\\n for d,_,fs in os.walk(root):\\n if '/target' in d: continue\\n for f in fs:\\n if not f.endswith('.rs'): continue\\n s=open(os\u2026\n- Bash: {\"command\": \"grep -n \\\"^\\\\[lib\\\\]\\\\|^\\\\[\\\\[bin\\\\]\\\\]\\\\|^name\\\\|^path\\\" crates/tools/Cargo.toml; ls crates/tools/src/lib.rs crates/tools/src/main.rs 2>/dev/null; grep -n \\\"ai_slow\\\\|jackioh-ai\\\\|jacki\u2026\n- Bash: {\"command\": \"grep -rn \\\"Emote\\\" crates/engine/src/reduce/*.rs 2>/dev/null | grep -i \\\"legal\\\\|push\\\\|each_legal\\\" | head; grep -rln \\\"fn each_legal_action\\\" crates/engine/src\", \"description\": \"Check \u2026\n- Bash: {\"command\": \"grep -n \\\"Emote\\\" crates/engine/src/reduce.rs | head -20\", \"description\": \"Find emote handling in legal action listing\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7853/crates/engine/src/reduce.rs\", \"offset\": 840, \"limit\": 45}\n- Bash: {\"command\": \"cat crates/ai/clippy.toml 2>/dev/null | grep -v \\\"^#\\\" | grep -i \\\"threshold\\\\|too-many\\\" ; cat clippy.toml 2>/dev/null | grep -i \\\"threshold\\\\|too-many\\\"; grep -n \\\"too_many_arguments\\\"\u2026\n- Bash: {\"command\": \"grep -rn \\\"DuosGateGame\\\\|duos_gate_report\\\\|DuosGateReport\\\" docs/ apps/ e2e/ crates/wasm crates/server 2>/dev/null | grep -v node_modules | head\", \"description\": \"Check other consumers\u2026\n- Bash: {\"command\": \"grep -rn \\\"pub const DUOS_SEATS\\\" crates/engine/src; grep -n \\\"fn kind\\\\|pub fn kind\\\" crates/engine/src/wire/*.rs | grep -i duos | head -3; grep -n \\\"enum DuosActionBody\\\" -B3 crates/en\u2026\n- said: I have what I need. Writing the plan draft now.\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-7853/.bot-plan.md\", \"content\": \"## Decisions\\n\\n- **Shape: `first_thrown` on the game, `thrown` on the report.** A game stops at its first thrown erro\u2026\n- Bash: {\"command\": \"wc -w .bot-plan.md; wc -c .bot-plan.md\", \"description\": \"Count the plan's words and characters\"}\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-7853/.bot-plan.md\", \"old_string\": \"- **When \\\"no seat sent anything\\\" fires.** An AI seat that answers `None` still lets the nex\u2026\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-7853/.bot-plan.md\", \"old_string\": \" - No seat sent anything: the first seat `duos_seats_to_act` listed. It cannot be empty while\u2026\n- said: <!-- bot: {\"difficulty\": \"hard\", \"why\": \"Rule 2, the AI (crates/ai/src/): it rewrites the Duos gate game loop in duos.rs (catch_unwind around every seat's choice and duos_reduce, plus new thrown breaks), and the bot already rated it hard\"} -->"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
-      "owner": "claude-3",
-      "owner_since": "2026-12-16T18:38:36Z",
-      "owner_why": "handed off from `muse-3`: its owner `muse-3` has no strong seat, which it needs",
+      "live": "building",
+      "owner": "claude-7",
+      "owner_since": "2026-12-16T22:30:28Z",
+      "owner_why": "handed off from `claude-3`: `claude-3` is busy: its lanes are all taken",
       "pending_request": false,
       "planned_at": "2026-12-16T20:26:12Z",
       "planned_by": "`claude-3` (claude, `opus`, strong)",
       "planned_by_id": "claude-3",
       "planned_model": "opus",
       "planned_tier": "strong",
-      "provider": "claude-3",
+      "provider": "claude-7",
       "queued_at": "2026-12-16T18:25:22Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "49893960981",
+      "run_id": "pending:f6cff0a0-1797460168",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-16T20:12:25Z",
+      "started_at": "2026-12-16T22:30:28Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -61764,9 +61766,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-16T22:29:10Z",
+    "at": "2026-12-16T22:30:28Z",
     "url": "",
-    "what": "plan #7891 on muse-1"
+    "what": "build #7853 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-16T21:55:39Z",
