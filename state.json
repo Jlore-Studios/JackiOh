@@ -53448,15 +53448,8 @@
       "taken_asks": []
     },
     "7686": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "49731370536",
-        "model": "sonnet",
-        "provider": "claude-1",
-        "since": "2026-12-16T06:07:21Z",
-        "until": "2026-12-16T06:37:21Z"
-      },
       "difficulty_by": {
         "at": "2026-12-16T06:07:12Z",
         "difficulty": "medium",
@@ -53475,10 +53468,9 @@
         "reason": "planned on sonnet",
         "trail": "- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7686/scripts/pool-probe.sh\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7686/crates/tools/tests/pool_probe.rs\"}\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-7686/.bot-plan.md\", \"content\": \"## Decisions\\n\\n- **One `cargo test` line cannot carry both of the daily run's builds.** `run_probe`/`probe_args` (`cr\u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"Only scripts/pool-probe.sh and crates/tools/tests/pool_probe.rs change: a test-side drift check plus a script line. It touches no engine rules, AI, migration or cross-crate contract, and it is far under 40 files.\"} -->"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-1",
       "owner_since": "2026-12-16T06:02:28Z",
       "owner_why": "handed off from `muse-1`: `muse-1` is busy: its lanes are all taken",
@@ -53491,9 +53483,9 @@
       "provider": "claude-1",
       "queued_at": "2026-12-16T06:00:51Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "49731370536",
+      "run_id": "pending:31363936-1797401358",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-16T06:02:28Z",
+      "started_at": "2026-12-16T06:09:47Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -53501,9 +53493,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-16T06:09:06Z",
+    "at": "2026-12-16T06:09:47Z",
     "url": "",
-    "what": "build #7685 on muse-1"
+    "what": "build #7686 on claude-1"
   },
   "last_sweep": {
     "at": "2026-12-16T05:59:36Z",
