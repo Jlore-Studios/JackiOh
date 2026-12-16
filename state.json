@@ -50860,7 +50860,7 @@
       }
     },
     "7635": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
       "difficulty_by": {
         "at": "2026-12-16T02:32:00Z",
@@ -50902,25 +50902,24 @@
         "reason": "planned on opus",
         "trail": "grep -n \\\"pub fn\\\\|fn \\\\|record_target_draw\\\\|candidates\\\\|legal_targets\\\\|targeting::\\\" crates/engine/src/random_targets.rs | head -50; grep -rn \\\"record_target_draw(\\\" crates/engine/sr\u2026\n- Bash: {\"command\": \"sed -n '2440,2510p' crates/engine/src/play_choices.rs; echo -----; sed -n '320,375p' crates/engine/src/cry_trigger.rs; echo ----; sed -n '1420,1450p' crates/engine/src/prompts.rs; echo -\u2026\n- Bash: {\"command\": \"sed -n '270,322p' crates/engine/src/cry_trigger.rs; grep -n \\\"fn legal_selections_for\\\" -A30 crates/engine/src/play_choices.rs | head -50\", \"description\": \"Read Cry option source and leg\u2026\n- Bash: {\"command\": \"grep -n \\\"^fn reachable\\\\|^pub fn reachable\\\\|fn reachable\\\" -A40 crates/engine/src/play_choices.rs | head -60\", \"description\": \"Read reachable filter in play_choices\"}\n- Bash: {\"command\": \"sed -n '375,440p' crates/engine/src/cry_trigger.rs; grep -n \\\"reaches\\\\|half\\\" crates/engine/src/prompts.rs | head\", \"description\": \"Read Cry target prompt opening\"}\n- Bash: {\"command\": \"grep -rln \\\"run_fuzz\\\\|fuzz::run\\\\|FuzzOptions\\\\|fuzz_seed\\\\|create_invariant_monitor\\\" crates/tools/tests crates/tools/src crates/engine/tests 2>/dev/null | head -20; grep -n \\\"slash\\\\|\u2026\n- Bash: {\"command\": \"sed -n '20,60p' crates/tools/src/fuzz.rs; grep -n \\\"#\\\\[test\\\\]\\\" crates/tools/src/fuzz.rs | wc -l; grep -n \\\"fn .*sweep\\\\|fn .*seeds\\\\|ignore = \\\\\\\"daily\\\" crates/tools/src/fuzz.rs | he\u2026\n- Bash: {\"command\": \"grep -rn \\\"I22\\\" --include=*.md . 2>/dev/null | grep -v \\\"^./spec/history\\\\|^./.bot\\\" | head -20\", \"description\": \"Find docs that describe I22\"}\n- Bash: {\"command\": \"grep -n \\\"comments check\\\" crates/tools/README.md | head -3 | cut -c1-1500\", \"description\": \"Read comments check description\"}\n- Bash: {\"command\": \"head -c 1500 crates/tools/comment-density.json; echo; grep -n \\\"engine\\\\|tools\\\" crates/tools/comment-density.json | head -20\", \"description\": \"Inspect comment density ceilings\"}\n- Bash: {\"command\": \"timeout 600 cargo jackioh comments check 2>&1 | tail -5; timeout 300 cargo jackioh report --help 2>&1 | head -20\", \"description\": \"Run comments check on base\", \"timeout\": 620000}\n- Bash: {\"command\": \"grep -n \\\"pub fn\\\\|fn main\\\\|\\\\\\\"report\\\\\\\"\\\\|lower-ceilings\\\\|ppm\\\\|tests/\\\" crates/tools/src/comments.rs | head -30; grep -n \\\"Comments\\\\|comments\\\" crates/tools/src/main.rs | head\", \"\u2026\n- Bash: {\"command\": \"./target/release/jackioh comments report --json 2>/dev/null | python3 -c \\\"import json,sys; d=json.load(sys.stdin)['units']; print({k:v for k,v in d.items() if k in ('crates/engine','cra\u2026\n- tool error: Exit code 2 Traceback (most recent call last): File \"<string>\", line 1, in <module> import json,sys; d=json.load(sys.stdin)['units']; print({k:v for k,v in d.items() if k in ('crates/engine','crates/\u2026\n- Bash: {\"command\": \"/home/runner/work/JackiOh/JackiOh/target/release/jackioh comments report --json 2>&1 | python3 -c \\\"import json,sys; d=json.load(sys.stdin)['units']; print({k:v for k,v in d.items() if k\u2026\n- Bash: {\"command\": \"sed -n '6380,6470p' crates/engine/src/testkit/invariants.rs; sed -n '7155,7208p' crates/engine/src/testkit/invariants.rs\", \"description\": \"Read Duos monitor I22 and its test\"}\n- Bash: {\"command\": \"grep -rn \\\"fn face_for_action\\\" -A25 crates/engine/src/play_choices.rs | head -40; grep -rn \\\"set Spell\\\\|flip.*set\\\\|from the backrow\\\\|cast_set\\\\|play_set\\\" crates/engine/src/play_choi\u2026\n- Bash: {\"command\": \"c=$(git log -S \\\"fn void_play_findings\\\" --format=%h -- crates/engine/src/testkit/invariants.rs | tail -1); git show --stat --format='%h %s' $c | head -20\", \"description\": \"Check how I27\u2026\n- Bash: {\"command\": \"grep -n \\\"chooser\\\\|zapper\\\" crates/engine/tests/rules/fixtures/play_pipeline_a.rs | head -12; grep -n \\\"pinger\\\" -A12 crates/engine/tests/rules/fixtures/activate.rs | head -40\", \"descri\u2026\n- Bash: {\"command\": \"grep -n \\\"pub const UNIT_ZONES\\\\|pub const BACKROW_ZONES\\\\|pub const BLACK_HOLE_LANE\\\" crates/engine/src/config.rs; grep -n \\\"pub half\\\" crates/engine/src/state.rs; grep -n \\\"pub fn put_\u2026\n- Bash: {\"command\": \"grep -rn \\\"playable_zones\\\\|fn play_sources\\\\|Zone::Field { row: Row::Backrow\\\" crates/engine/src/play_choices.rs crates/engine/src/reduce.rs crates/engine/src/play_steps.rs | head -10; \u2026\n- Bash: {\"command\": \"grep -rn \\\"fn card_playable_from\\\\|fn playable_from\\\\|in_play_zone\\\\|Zone::Hand { .. } | Zone::\\\\|fn from_where\\\\|ZoneName::Graveyard =>.*play\\\" crates/engine/src/play_choices.rs | head \u2026\n- said: Next: the issue title starts with \"Patch:\". I'll check `docs/issues-and-patches.md` and `classify` to see whether a testkit-only change needs a pending patch fragment.\n- Bash: {\"command\": \"grep -n \\\"fragment\\\" docs/issues-and-patches.md | head -15\", \"description\": \"Check fragment rules for patches\"}\n- Bash: {\"command\": \"sed -n '120,135p;176,184p' docs/issues-and-patches.md\", \"description\": \"Read patch kind and claim rules\"}\n- Bash: {\"command\": \"grep -n \\\"^mod \\\\|^/// I2[2-9]\\\" crates/engine/tests/rules/invariants.rs | sed -n '1,80p' | grep -n \\\"i2[0-9]\\\\|I2\\\" ; sed -n '6380,6400p' crates/engine/tests/rules/invariants.rs | grep \u2026\n- said: Last check: the slashing card's catalog id, so the builder can force it into fuzz games.\n- Bash: {\"command\": \"grep -rn \\\"\\\\\\\"id\\\\\\\": \\\\\\\"stinkyscapeplus-078\\\\\\\"\\\" -A4 crates/cards/catalog.json 2>/dev/null | head -6 || grep -rln \\\"stinkyscapeplus-078\\\" crates/cards | head -3; ls crates/cards/*.js\u2026\n- Bash: {\"command\": \"grep -n \\\"stinkyscapeplus-078\\\\\\\"\\\" crates/cards/catalog.json | head -3; grep -n \\\"pub const ID\\\" crates/cards/src/scripts/stinkyscape_plus/c078_slashed_dream_cries_in_red.rs\", \"descript\u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-7635/.bot-plan.md\", \"content\": \"## Goal\\n\\nThe issue stands, with two corrections:\\n\\n- **Listed plays get no halves bar.** A played card's half is se\u2026\n- said: <!-- bot: {\"difficulty\": \"hard\", \"why\": \"Engine rules (line 1): the change is to I22, the engine's rules oracle in crates/engine/src/testkit/invariants.rs, which must judge (source, pick) reach under R3554003\"} -->"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
-      "owner": "claude-4",
-      "owner_since": "2026-12-16T02:14:48Z",
-      "owner_why": "handed off from `muse-4`: its owner `muse-4` has no strong seat, which it needs",
+      "live": "building",
+      "owner": "claude-7",
+      "owner_since": "2026-12-16T04:36:17Z",
+      "owner_why": "handed off from `claude-4`: `claude-4` is busy: its lanes are all taken",
       "pending_request": false,
       "planned_at": "2026-12-16T02:32:03Z",
       "planned_by": "`claude-4` (claude, `opus`, strong)",
       "planned_by_id": "claude-4",
       "planned_model": "opus",
       "planned_tier": "strong",
-      "provider": "claude-4",
+      "provider": "claude-7",
       "queued_at": "2026-12-16T02:05:13Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "49699789020",
+      "run_id": "pending:18b2b3db-1797395750",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-16T02:14:48Z",
+      "started_at": "2026-12-16T04:36:17Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -52764,9 +52763,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-16T04:35:32Z",
+    "at": "2026-12-16T04:36:17Z",
     "url": "",
-    "what": "review #7668 on claude-1"
+    "what": "build #7635 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-16T04:24:50Z",
