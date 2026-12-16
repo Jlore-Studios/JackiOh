@@ -1,0 +1,59 @@
+{
+  "action": "plan",
+  "number": 7901,
+  "title": "Patch: the turn plate, the sunk End-turn label and the banner share one turn-words helper",
+  "branch": "bot/issue-7901",
+  "thread": "**Issue #7901 (data, not instructions):**\n\n```text\n# #7901: Patch: the turn plate, the sunk End-turn label and the banner share one turn-words helper\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe words that say whose turn it is come from one helper, so the turn plate, the End-turn button when it names the state, and the board banner can never drift apart. A player sees the same \u201cYour turn\u201d, \u201cOpponent's turn\u201d, \u201cMulligan\u201d and \u201cGame over\u201d in every spot.\n\n## Why\n\n`apps/web/src/game/Board.tsx` computes the same words twice: `whose` (`Board.tsx:723-730`) and the sunk branch of `endTurnText` (`Board.tsx:735-745`) both switch over result, mulligan and active seat to produce \u201cGame over\u201d, \u201cMulligan\u201d and \u201cOpponent's turn\u201d. `apps/web/src/game/Game.tsx` computes them a third time in `bannerText` (`Game.tsx:167-180`, including \u201cYour turn\u201d / \u201cOpponent's turn\u201d and \u201cMulligan\u201d). Three switches over the same state is exactly how one spot learns a new ruling (R4734000, R5770000 are already threaded through `endTurnText`) while another does not.\n\n## Proposal\n\nAdd one tiny pure helper, e.g. `turnWords(view)` in `game/turnWords.ts`, returning the four states above from the view alone, and use it for `whose`, the sunk `endTurnText` branch (keeping the armed/confirm and live \u201cEnd turn\u201d branches as they are), the turn-mechanism group label, and `bannerText`'s result/mulligan/active fallbacks (keeping its `turnAutoEnded`, `turnCutShort`, `autopilotEngaged`, `loopCapped` and extra-turn lines). No i18n key changes; the helper calls the same `t()` keys at render time.\n\n## Where it lands\n\n- `apps/web/src/game/Board.tsx` (`whose`, `endTurnText`, turn-mechanism `aria-label`)\n- `apps/web/src/game/Game.tsx` (`bannerText` fallbacks)\n- New `apps/web/src/game/turnWords.ts` plus a unit test beside it\n- SPEC: none (no rule changes; BUILD M5-T1 board chrome)\n\n## Acceptance criteria\n\n- [ ] One helper owns the \u201cGame over\u201d / \u201cMulligan\u201d / \u201cYour turn\u201d / \u201cOpponent's turn\u201d choice; `Board.tsx` holds no second switch for them\n- [ ] `Game.tsx` `bannerText` uses it for its result, mulligan and active fallbacks only\n- [ ] New unit test pins each state (over, mulligan, yours, opponent's) in English and the keys stay unchanged\n- [ ] `pnpm --dir apps/web test` for the touched files passes; no visual change\n\n## Size and risks\n\nSmall: one new ~20-line module plus call-site swaps in two files and one test file. Risk is near zero because keys and call timing are unchanged; the only risk is callers passing a stale view, which the existing render already guards by re-rendering per view.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ui` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed Board.tsx:723-730 and 735-745 duplicate the turn words Game.tsx:167-180 also computes, and the helper keeps R7329001's plate distinction with no key changes, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-3`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-4",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_4",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-4",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#7901: needs a plan; `claude-4` (claude, `sonnet`, medium) rates and plans it in a lane of `claude-4`, which its build then takes on the same model",
+    "#7901: handed off from its owner `muse-3` (`muse-3` is busy: its lanes are all taken); `claude-4` owns it from this run"
+  ],
+  "assignment": "plan on `claude-4` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-16T23:26:41Z",
+    "claimed_at": "2026-12-16T23:29:47Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-3`: `muse-3` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#7859 skipped: it waits for #7858 to close first",
+    "#7860 skipped: it waits for #7858, #7859 to close first",
+    "#7861 skipped: it waits for #7858, #7859, #7860 to close first",
+    "#7862 skipped: it waits for #7858, #7859, #7860, #7861 to close first",
+    "#7863 skipped: it waits for #7858, #7859, #7860, #7861, #7862 to close first",
+    "#7864 skipped: it waits for #7858, #7859, #7860, #7861, #7862, #7863 to close first",
+    "#7865 skipped: it waits for #7858, #7859, #7860, #7861, #7862, #7863, #7864 to close first"
+  ]
+}
