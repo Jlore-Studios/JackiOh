@@ -45,7 +45,7 @@ import { promptOver } from "./promptOver.ts";
 import DragLayer from "./drag/DragLayer.tsx";
 import OpponentAim from "./aim/OpponentAim.tsx";
 import { useAimEmitter } from "./aim/useAimEmitter.ts";
-import { withTradeGlow, type DragPlan } from "./drag/model.ts";
+import { withDisenchantGlow, withTradeGlow, type DragPlan } from "./drag/model.ts";
 import { IDLE, answerPlaguePlacement, answerTargetPrompt, boardKeyOf, highlightFor, matchTargetOption, onClickTarget, onControl, switchAsUnitTap, type Interaction } from "./actions.ts";
 import { attackOutcomes, hoveredAttack, withOutcomes, type HoveredAttack } from "./attackOutcome.ts";
 import { hasMovesLeft } from "./glow.ts";
@@ -992,7 +992,13 @@ export default function Game({
   );
   // A replay lights nothing: not even the cells an open prompt in the view names (`pendingHighlight`).
   const computedHighlight = useMemo(
-    () => withOutcomes(replay ? NO_HIGHLIGHT : withTradeGlow(highlightFor(shown, legal, interaction), lifted, interaction), outcomes, hovered),
+    () =>
+      withOutcomes(
+        // R5705000, R7760023: the Deck lit for a listed Trade, the Graveyard for a listed Disenchant, while its lift is in flight.
+        replay ? NO_HIGHLIGHT : withDisenchantGlow(withTradeGlow(highlightFor(shown, legal, interaction), lifted, interaction), lifted, interaction),
+        outcomes,
+        hovered,
+      ),
     [replay, shown, legal, interaction, outcomes, hovered, lifted],
   );
   // #5230: a move is left by the turn, not by the selection: the idle highlight of the shown view's moves, so a card

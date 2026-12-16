@@ -53,4 +53,5 @@ export const KEYWORD_MARK: Readonly<Record<KeywordKind, string>> = {
   Fragile: "FR",
   Unlucky: "UL",
   Crit: "CT",
+  Disenchant: "DN",
 };

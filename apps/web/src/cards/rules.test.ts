@@ -350,6 +350,9 @@ const VERBS_6_3: readonly VerbTermId[] = [
   "Overload",
   // R5865551: Vainglorious's Heroic (R5865020), its Mighty play's label an alias.
   "Heroic",
+  // R7760000, R7760010: the VG set's Once Per Game mark and Disciple tag (#7760).
+  "Once Per Game",
+  "Disciple",
 ];
 
 /**
@@ -408,6 +411,8 @@ const MARKS: Readonly<Record<KeywordKind, string>> = {
   Unlucky: "UL",
   // The Vainglorious set's Crit (R5865000).
   Crit: "CT",
+  // #7760's Disenchant (R7760020); DE is Deft's.
+  Disenchant: "DN",
 };
 
 type Term = { text: string; term: GlossaryTermId };
@@ -874,6 +879,8 @@ describe("B11: GLOSSARY and KEYWORD_MARK", () => {
       Awaken: ["awaken", "awakens"],
       // R5865551: a Heroic card labels its dearer version "Mighty (+N):", which bolds as Heroic.
       Heroic: ["Mighty"],
+      // R7760020: §6.1's "When Disenchanted" answer, which bolds as Disenchant where a card prints it.
+      Disenchant: ["Disenchanted"],
     };
     for (const [key, entry] of Object.entries(GLOSSARY)) {
       expect(entry.aliases, key).toEqual(printed[key as GlossaryTermId] ?? []);
