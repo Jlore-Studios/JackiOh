@@ -260,9 +260,6 @@ fn to_placeholder(card: &mut CardInstance) {
     card.granted_keywords = Vec::new();
     // R6554000: nor what a given Lucky or Unlucky cancelled.
     card.given_luck_cancelled = None;
-    // R7771000, R7771004: a hidden card's rank and its shifts are the card's.
-    card.rank = None;
-    card.rank_shift = None;
     // MD-B15, R923: no granted tag.
     card.granted_tags = None;
     // R1301, R1176000: Chinese goes with the face.
@@ -303,6 +300,8 @@ fn to_placeholder(card: &mut CardInstance) {
     card.heroic = None;
     // R5865303: the numbers printed on a made card ride every zone.
     card.stamped = None;
+    // R7771007: a hidden card's natural rank, drawn in its owner's hand.
+    card.rank = None;
     card.vanilla = false;
 }
 
@@ -352,9 +351,8 @@ fn to_placeholder_json(card: &mut Value) {
         "stamped",
         // R6554000: what a given Lucky or Unlucky cancelled.
         "givenLuckCancelled",
-        // R7771000, R7771004.
+        // R7771007: its natural rank.
         "rank",
-        "rankShift",
     ] {
         object.remove(key);
     }
@@ -1031,7 +1029,7 @@ mod tests {
     /// writes it. The two functions are one promise kept twice: a `CardInstance` field added to one arm needs
     /// the other arm, an entry here and a non-default value in `fully_populated_card` below. Every other key
     /// is in `KEPT_KEYS`, with its reason.
-    const SCRUBBED_KEYS: [&str; 36] = [
+    const SCRUBBED_KEYS: [&str; 35] = [
         "defId",
         "radiant",
         "vanilla",
@@ -1067,7 +1065,6 @@ mod tests {
         "stamped",
         "givenLuckCancelled",
         "rank",
-        "rankShift",
     ];
 
     const IDENTITY: &str = "identity and place: the seat sees that a card is there, whose it is and where";
@@ -1080,7 +1077,7 @@ mod tests {
     /// Every key the scrub leaves as it was, with the reason it may stay (R185, SPEC §9.9). The two lists
     /// together are every key a `CardInstance` writes, so a new field fails
     /// `r185_every_card_instance_key_is_scrubbed_or_kept_for_a_reason` until it joins one of them.
-    const KEPT_KEYS: [(&str, &str); 42] = [
+    const KEPT_KEYS: [(&str, &str); 43] = [
         ("id", IDENTITY),
         ("owner", IDENTITY),
         ("controller", IDENTITY),
@@ -1122,6 +1119,7 @@ mod tests {
         ("became", FIELD_STAY),
         ("trackedPlays", FIELD_STAY),
         ("wide", FIELD_STAY),
+        ("rankShift", FIELD_STAY),
         (
             "shownToOpponent",
             "R5238001's disguise, which the other seat sees on the target and each decoy alike; \
@@ -1318,6 +1316,25 @@ mod tests {
                 );
             }
         }
+    }
+
+    /// R7771007: a card the seat cannot read loses its natural rank through both arms; a Unit's rank shift,
+    /// its stay's, is kept.
+    #[test]
+    fn r7771007_a_hidden_cards_natural_rank_is_scrubbed_and_its_shift_kept() {
+        let card = fully_populated_card();
+        assert_eq!(
+            (card.rank, card.rank_shift),
+            (Some(7), Some(1)),
+            "PREMISE: both are set"
+        );
+        let mut by_struct = card.clone();
+        to_placeholder(&mut by_struct);
+        assert_eq!((by_struct.rank, by_struct.rank_shift), (None, Some(1)));
+        let mut by_json = serde_json::to_value(&card).expect("a card serializes");
+        to_placeholder_json(&mut by_json);
+        assert!(by_json.get("rank").is_none());
+        assert_eq!(by_json.get("rankShift"), Some(&json!(1)));
     }
 
     #[test]
