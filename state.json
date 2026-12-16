@@ -53041,14 +53041,15 @@
       "merge_owner": "claude-1",
       "merged": true,
       "pending_request": false,
-      "provider": "claude-1",
+      "provider": "claude-4",
       "queued_at": "2026-12-16T05:17:17Z",
       "review_floor": "",
       "review_notes": "",
-      "run_id": "49725366548",
+      "run_id": "pending:fb85f4fe-1797401399",
       "runs_on": "ubuntu-latest",
+      "spot_check": true,
       "spot_check_n": 1045,
-      "started_at": "2026-12-16T05:18:37Z",
+      "started_at": "2026-12-16T06:10:25Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -53493,9 +53494,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-16T06:09:47Z",
+    "at": "2026-12-16T06:10:25Z",
     "url": "",
-    "what": "build #7686 on claude-1"
+    "what": "spot-check #7677 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-16T05:59:36Z",
@@ -79878,7 +79879,15 @@
         "n": 1045,
         "pr": 7677,
         "queued_at": "2026-12-16T06:06:26Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-4",
+          "tier": "strong"
+        },
+        "run_id": "pending:fb85f4fe-1797401399",
         "sha": "0d4578255adb17b58ae073bc40e95578a27ecc24",
+        "started_at": "2026-12-16T06:10:25Z",
         "status": "queued",
         "title": "Patch: canceling an expired room answers it is gone, like every other door",
         "tries": 0
