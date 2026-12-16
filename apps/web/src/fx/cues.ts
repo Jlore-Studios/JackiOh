@@ -227,8 +227,14 @@ function projectile(intensity: number, preset: FxPreset, from: FxAnchor, to: FxA
   return { kind: "projectile", preset, from, to, delayMs: 0, flightMs, density: intensity };
 }
 
-function splat(D: number, tone: FxSplatTone, amount: number, at: FxAnchor, delayMs: number): FxSplatCue {
-  return { kind: "splat", tone, amount, at, delayMs, durationMs: D - delayMs + FX_SPLAT_HOLD_MS };
+function splat(D: number, tone: FxSplatTone, amount: number, at: FxAnchor, delayMs: number, crit = false): FxSplatCue {
+  const cue: FxSplatCue = { kind: "splat", tone, amount, at, delayMs, durationMs: D - delayMs + FX_SPLAT_HOLD_MS };
+  return crit ? { ...cue, crit: true } : cue;
+}
+
+/** R5865550: a critical strike's hit (`damage.crit`), whose splat prints a "!". */
+function critOf(event: GameEvent): boolean {
+  return event.type === "damage" && event.crit === true;
 }
 
 function crack(D: number, at: FxAnchor, delayMs: number): FxCrackCue {
@@ -460,7 +466,7 @@ function impactTail(event: DamageEvent, p: Plan, hit: number, flavorParticle?: F
   const at = anchor(p.tgt);
   const cues: FxCue[] = [];
   cues.push(burst(particleIntensity, "spark", at, "point", hit, tier === "big" || tier === "giga" ? "impactHeavy" : "impactSpark"));
-  if (event.amount > 0) cues.push(splat(p.D, "damage", event.amount, at, hit));
+  if (event.amount > 0) cues.push(splat(p.D, "damage", event.amount, at, hit, critOf(event)));
   // Issue #124: a spell's or a card's hit lands in its family's look as well.
   if (!event.combat) {
     const accent = flavorParticle ?? lookOf(sourceFacts(event.sourceId, p.view, p.env))?.preset;
@@ -1125,7 +1131,7 @@ function sweepCues(entry: AnimationEntry, view: PlayerView, env: FxPlanEnv): FxC
         }
       }
       cues.push(burst(i, look.preset, at, "area", hit, "fogHit"));
-      if (event.amount > 0) cues.push(splat(D, event.type === "damage" ? "damage" : "heal", event.amount, at, hit));
+      if (event.amount > 0) cues.push(splat(D, event.type === "damage" ? "damage" : "heal", event.amount, at, hit, critOf(event)));
       if (event.type === "damage" && armorTookHalf(event.absorbed, event.amount)) cues.push(...shieldCues("small", at, D, hit, i));
     }
   }

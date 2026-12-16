@@ -2464,12 +2464,14 @@ mod tests {
                 SetName::StinkyscapePlus,
                 SetName::FelinorsVsHumans,
                 // R5680000: held, its row's share set from the day it lands.
-                SetName::StinkyscapePlusPlus
+                SetName::StinkyscapePlusPlus,
+                // R5865100: held likewise.
+                SetName::Vainglorious
             ]
         );
         assert_eq!(
             ban_sets_named(),
-            "Meditative, Meditative+, Stinkyscape, Training Grounds, Stinkyscape+, Felinors vs Humans and Stinkyscape++"
+            "Meditative, Meditative+, Stinkyscape, Training Grounds, Stinkyscape+, Felinors vs Humans, Stinkyscape++ and Vainglorious"
         );
         let ids = stinkyscape_ids();
         let fifth = ids.len() / 5;
@@ -2483,7 +2485,7 @@ mod tests {
             .to_string();
         assert!(
             error.contains(
-                "holds Meditative, Meditative+, Stinkyscape, Training Grounds, Stinkyscape+, Felinors vs Humans and Stinkyscape++ cards only"
+                "holds Meditative, Meditative+, Stinkyscape, Training Grounds, Stinkyscape+, Felinors vs Humans, Stinkyscape++ and Vainglorious cards only"
             ),
             "{error}"
         );

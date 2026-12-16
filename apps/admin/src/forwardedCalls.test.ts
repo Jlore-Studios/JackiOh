@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url";
 
 import { describe, expect, it } from "vitest";
 
-import { PIPELINE_PATH, forwards } from "../worker/routes.ts";
+import { AWAKE_PATH, PIPELINE_PATH, TRAFFIC_PATH, forwards } from "../worker/routes.ts";
 
 const API_SOURCE = readFileSync(fileURLToPath(new URL("./api.ts", import.meta.url)), "utf8");
 
@@ -42,7 +42,7 @@ describe("every call the dashboard makes has a forward entry", () => {
   const calls = scanCalls(API_SOURCE);
 
   it("every call api.ts makes is forwarded or intentionally refused", () => {
-    expect(unforwarded(calls, [PIPELINE_PATH])).toEqual([]);
+    expect(unforwarded(calls, [PIPELINE_PATH, AWAKE_PATH, TRAFFIC_PATH])).toEqual([]);
   });
 
   it("the scan found the calls api.ts makes", () => {
@@ -63,6 +63,15 @@ describe("every call the dashboard makes has a forward entry", () => {
     expect(calls).toContain(`GET ${PIPELINE_PATH}`);
     for (const method of ["GET", "POST", "PUT", "DELETE"]) {
       expect(forwards(method, PIPELINE_PATH), method).toBe(false);
+    }
+  });
+
+  it("the awake and traffic paths are called by api.ts and refused under every method (#7616)", () => {
+    for (const path of [AWAKE_PATH, TRAFFIC_PATH]) {
+      expect(calls).toContain(`GET ${path}`);
+      for (const method of ["GET", "POST", "PUT", "DELETE"]) {
+        expect(forwards(method, path), `${method} ${path}`).toBe(false);
+      }
     }
   });
 

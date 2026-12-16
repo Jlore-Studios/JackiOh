@@ -797,6 +797,20 @@ pub fn describe(names: &Names<'_>, event: &GameEvent, aims: Option<&[String]>) -
                 p("zone", zone_label(names, *row, *lane)),
             ],
         ),
+        GameEvent::UnitMoved {
+            instance_id,
+            player,
+            row,
+            to_lane,
+            ..
+        } => s(
+            "{target} moved to {whose} {zone}",
+            vec![
+                p("target", target(instance_id)),
+                p("whose", whose(*player)),
+                p("zone", zone_label(names, *row, *to_lane)),
+            ],
+        ),
         GameEvent::Rotated { direction } => match direction {
             RotationDirection::Left => s("The board rotated left", vec![]),
             RotationDirection::Right => s("The board rotated right", vec![]),
@@ -1321,6 +1335,8 @@ pub fn describe(names: &Names<'_>, event: &GameEvent, aims: Option<&[String]>) -
         GameEvent::Translated { .. } => return None,
         // R2783000
         GameEvent::HookResolving { .. } => return None,
+        // R5865403, R5865402: markers; the option's effects and the roll write their own lines
+        GameEvent::HeroicOption { .. } | GameEvent::Unlucky { .. } => return None,
     };
     Some(line)
 }

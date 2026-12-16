@@ -606,6 +606,9 @@ const KEPT_IN_HAND_OR_LIBRARY: [&str; 9] = [
     "tipsy",
 ];
 
+/// R5865939: Mighty progress a hand card holds (R5865401).
+const KEPT_IN_HAND: [&str; 1] = ["heroic"];
+
 /// R5262000, R3546002: a graveyard card's all-GIGA grants (FvH #100), made there since R78's reset drops
 /// field ones; an exiled card keeps them (R215 resets only one from a hand or library).
 const KEPT_BY_A_GIGA_GRANT: [&str; 1] = ["grantedKeywords"];
@@ -712,6 +715,7 @@ fn field_state_held(card: &CardInstance, zone: &Zone) -> Vec<String> {
     }
     let (held, clean) = (card_fields(card), card_fields(&reset));
     let in_hand_or_library = matches!(zone, Zone::Hand { .. } | Zone::Library { .. });
+    let in_hand = matches!(zone, Zone::Hand { .. });
     let evolved_here =
         matches!(zone, Zone::Graveyard { .. } | Zone::Exile { .. }) && card.evolved == Some(true);
     let giga_granted_here = matches!(zone, Zone::Graveyard { .. } | Zone::Exile { .. })
@@ -723,6 +727,7 @@ fn field_state_held(card: &CardInstance, zone: &Zone) -> Vec<String> {
     let lawful = |field: &str| {
         KEPT_IN_EVERY_PILE.contains(&field)
             || (in_hand_or_library && KEPT_IN_HAND_OR_LIBRARY.contains(&field))
+            || (in_hand && KEPT_IN_HAND.contains(&field))
             || (evolved_here && KEPT_BY_AN_EVOLVE.contains(&field))
             || (giga_granted_here && KEPT_BY_A_GIGA_GRANT.contains(&field))
     };
@@ -805,7 +810,7 @@ fn card_record_findings(state: &GameState) -> Vec<String> {
 
 /// I17: why §4.5 step 1 (`state_check::leave_defense`) would switch this unit out of Defense, or None.
 fn forbidden_defense(auras: &AuraTable<'_>, unit: &CardInstance, barred: bool) -> Option<&'static str> {
-    if auras.unit_has(unit, KeywordKind::Indestructible) {
+    if auras.unit_has(unit, KeywordKind::Indestructible) && !crate::layers::taunt_works(unit) {
         Some("it is Indestructible (R2179000)")
     } else if auras.unit_has(unit, KeywordKind::CantDefend) {
         Some("it has Can't Defend (R2657000)")
@@ -1480,6 +1485,8 @@ fn immunity_lapses(state: &GameState, unit: &CardInstance) -> Vec<Lapse> {
 struct ImmuneStep {
     marks: IndexMap<String, ImmuneMark>,
     set: IndexSet<String>,
+    /// R5865909: where each aura card giving a mark stood as the step began.
+    aura_slots: IndexMap<String, (PlayerId, Row, i32)>,
 }
 
 /// I21's start state: every field Unit (`zones::active_units_of`) Immune to Spells through the layers
@@ -1496,7 +1503,7 @@ fn immune_step(state: &GameState) -> ImmuneStep {
     } else {
         crate::layers::aura_entries(state)
     };
-    let marks = immune
+    let marks: IndexMap<String, ImmuneMark> = immune
         .into_iter()
         .map(|unit| {
             let own = has_keyword(
@@ -1537,7 +1544,21 @@ fn immune_step(state: &GameState) -> ImmuneStep {
         .filter(|placed| matches!(placed.zone, Zone::Field { .. }) && placed.card.set_as.is_some())
         .map(|placed| placed.card.id.clone())
         .collect();
-    ImmuneStep { marks, set }
+    let aura_slots = marks
+        .values()
+        .flat_map(|mark: &ImmuneMark| mark.auras.iter())
+        .filter_map(
+            |aura| match find_instance(state, aura).map(|card| card.zone.clone()) {
+                Some(Zone::Field { player, row, lane }) => Some((aura.clone(), (player, row, lane))),
+                _ => None,
+            },
+        )
+        .collect();
+    ImmuneStep {
+        marks,
+        set,
+        aura_slots,
+    }
 }
 
 /// I21: lane-taking Spells, each with its ruling (R4508004), by itself, fusion (R43, R102) or copier.
@@ -1643,6 +1664,22 @@ fn immune_reach_findings(
     let mut started: Vec<(PlayerId, i32)> = PLAYER_IDS.into_iter().map(|player| (player, 0)).collect();
     let mut left: IndexSet<&str> = IndexSet::new();
     for (at, event) in events.iter().enumerate() {
+        // R5865909: a card arriving on an aura card's zone stacks on it (R13), which stops it acting.
+        if let GameEvent::Summoned {
+            player,
+            row,
+            lane,
+            instance_id,
+            ..
+        } = event
+        {
+            left.extend(
+                step.aura_slots
+                    .iter()
+                    .filter(|(aura, slot)| **slot == (*player, *row, *lane) && aura.as_str() != instance_id)
+                    .map(|(aura, _)| aura.as_str()),
+            );
+        }
         // R5575004: a Unit is released once every grant holding it has lapsed.
         if let GameEvent::TurnStarted { player, .. } = event {
             for (seat, count) in &mut started {
@@ -2638,7 +2675,11 @@ fn hidden_from(state: &GameState, viewer: PlayerId) -> HiddenSet {
         };
     let rival = opponent_of(viewer);
     if state.result.is_none() && !crate::revealed_hand::hand_revealed_to(state, rival, viewer) {
+        // R5865300: but a card revealed one at a time.
         for card in &state.players[rival].hand {
+            if crate::revealed_hand::hand_card_revealed_to(state, card, viewer) {
+                continue;
+            }
             hide(&mut ids, &card.id, &card.def_id, format!("{rival}'s hand"), true);
         }
     }
@@ -2780,9 +2821,12 @@ fn hidden_from(state: &GameState, viewer: PlayerId) -> HiddenSet {
                 defs.shift_remove(from);
             }
         }
-        // R1852005: a Starship's memory names its pieces, each dead face-up (R1852000).
+        // R1852005, R5865314: a Starship's pieces (R1852000) and a card's tracked plays, each face-up.
         for piece in crate::starship::starship_pieces_of(card) {
             defs.shift_remove(&piece.def_id);
+        }
+        for play in card.tracked_plays.iter().flatten() {
+            defs.shift_remove(&play.def_id);
         }
         // R3291000, R468: a fused card's abilities name their ingredients (`ActivationView.printedOn`).
         for source in &crate::scripts::script_of(state, card).activation_sources {
@@ -4487,7 +4531,8 @@ fn card_label(state: &GameState, id: &str) -> String {
 ///   cards it would bring in at the state check (R4221002);
 /// - a Unit the post-combat state check takes off (R4379000; §4.4 step 10, R3554008) with a dormant or held
 ///   card (R4221002, R4318000);
-/// - an attacker reflecting onto the enemy hero with a Unit target (R1849003, R4555001).
+/// - an attacker reflecting onto the enemy hero with a Unit target (R1849003, R4555001);
+/// - a combat where a striking card has Crit, whose roll the forecast never reads (R5865530).
 ///
 /// The five attack hooks (R2285000, R2285001, MD-C26, R2199000, R1849008), "would die" or "lethal hit"
 /// replacements (R4221000, R4604010) and "When …, Tribute this" (R4984000) are reported as they run
@@ -4511,8 +4556,7 @@ fn foreseeable_attack(state: &GameState, attacker_id: &str, target_id: &str) -> 
     if chained(attacker) || struck.iter().any(chained) {
         return false;
     }
-    // R5238001: the forecast reads a disguised enemy unit (FvH #46) as shown, so an attack on one is not
-    // judged.
+    // R5238001: a disguised enemy unit (FvH #46) reads as shown, so an attack on one is not judged.
     let disguised =
         |card: &CardInstance| card.shown_to_opponent.is_some() && card.controller != attacker.controller;
     if target.is_some_and(disguised) || struck.iter().any(disguised) {
@@ -4544,6 +4588,9 @@ fn foreseeable_attack(state: &GameState, attacker_id: &str, target_id: &str) -> 
     {
         return false;
     }
+    if vg_unforeseen(state, attacker, target, target_side) {
+        return false;
+    }
     // R4555001: an attacker reflecting what it takes onto the enemy hero (R1849003).
     if target.is_some() && crate::scripts::flags_of(state, attacker).reflects_damage == Some(true) {
         return false;
@@ -4555,6 +4602,33 @@ fn foreseeable_attack(state: &GameState, attacker_id: &str, target_id: &str) -> 
             flags.reflects_to_attacker == Some(true)
                 || (pool_soaks_reflection && flags.reflects_damage == Some(true))
         }))
+}
+
+/// R5865854: a crit roll (R5865530), a first-attack rider, a delayed or chained hit or a chained side.
+fn vg_unforeseen(
+    state: &GameState,
+    attacker: &CardInstance,
+    target: Option<&CardInstance>,
+    side: PlayerId,
+) -> bool {
+    let crits = |card: &CardInstance| crate::crit::crit_on(state, card) > 0;
+    let own = crate::scripts::flags_of(state, attacker);
+    let chains =
+        |card: &CardInstance| crate::scripts::flags_of(state, card).chains_attack_damage == Some(true);
+    let chained_side = |player: PlayerId| {
+        crate::damage::acting_texts_of(state, player).iter().any(|card| {
+            let flags = crate::scripts::flags_of(state, card);
+            flags.chains_enemies.is_some()
+                || flags.chains_allies.is_some()
+                || flags.first_attack_rider.is_some()
+        })
+    };
+    crits(attacker)
+        || target.is_some_and(|unit| crits(unit) || chains(unit))
+        || own.delays_attack_damage == Some(true)
+        || chains(attacker)
+        || chained_side(attacker.controller)
+        || chained_side(side)
 }
 
 /// I18: whether one step's `events`, and the `state` it left, were `entry`'s attack and nothing the forecast
@@ -4599,7 +4673,9 @@ fn plain_combat(
             | GameEvent::Redirected { .. }
             | GameEvent::TurnEnded { .. }
             | GameEvent::TurnAutoEnded { .. }
-            | GameEvent::TurnCutShort { .. } => return false,
+            | GameEvent::TurnCutShort { .. }
+            // R5865607: the forecast rolls no crit (R5865550).
+            | GameEvent::Damage { crit: Some(true), .. } => return false,
             _ => {}
         }
     }
@@ -4621,8 +4697,8 @@ pub struct InvariantMonitor {
     last_attack: IndexMap<String, AttackMark>,
     last_switch: IndexMap<String, SwitchMark>,
     chosen_exertion: Option<ChosenExertion>,
-    /// R3543003, R781004: units that may have drawn keywords (M #65), whose Frenzy may answer a kill though
-    /// gone by the end.
+    /// R3543003, R781004: units that may have drawn keywords (M #65), or printed Frenzy and left no trace (a
+    /// token), whose Frenzy may answer a kill though gone by the end.
     drawn_keywords: IndexSet<String>,
     /// R3543003: each field unit's Frenzy stint at the action's start, which a kill answers to (R78,
     /// R781004).
@@ -4693,6 +4769,7 @@ fn announce_window_opens_zones(event: &GameEvent) -> bool {
         | GameEvent::Locked { .. }
         | GameEvent::Unlocked { .. }
         | GameEvent::Rotated { .. }
+        | GameEvent::UnitMoved { .. }
         | GameEvent::Swapped { .. }
         | GameEvent::FengShui { .. }
         | GameEvent::BoardReplaced { .. }
@@ -4804,7 +4881,8 @@ impl InvariantMonitor {
     }
 
     /// R3543003, R781004: drawn keywords last till the unit leaves (R78); one gone by the end or back in a
-    /// later stint (`back_later`) may have drawn Frenzy (`drawn_keywords`).
+    /// later stint (`back_later`) may have drawn Frenzy (`drawn_keywords`); one gone without a trace
+    /// (a token) may have printed it, read off either face.
     fn note_drawn_keywords(&mut self, id: &str, def_id: &str, state: &GameState, back_later: bool) {
         let draws = match find_instance(state, id) {
             // On the field at the end, read there, unless a later stint's.
@@ -4817,10 +4895,17 @@ impl InvariantMonitor {
             Some(card) => crate::scripts::script_of(state, card)
                 .conditional_keywords
                 .is_some(),
-            None => crate::scripts::script_of(state, def_id)
-                .base
-                .conditional_keywords
-                .is_some(),
+            None => {
+                crate::scripts::script_of(state, def_id)
+                    .base
+                    .conditional_keywords
+                    .is_some()
+                    || crate::catalog::find_def(Some(state), def_id).is_some_and(|def| {
+                        [&def.base, &def.radiant]
+                            .into_iter()
+                            .any(|face| has_keyword(&face.keywords, KeywordKind::Frenzy))
+                    })
+            }
         };
         if draws {
             self.drawn_keywords.insert(id.to_string());
@@ -4995,6 +5080,20 @@ impl InvariantMonitor {
                     landed.push((*controller, *row, *lane));
                     arrived.push(instance_id);
                 }
+                // R5865943: a rotation covers its pile's top, which the step may uncover.
+                GameEvent::Activated {
+                    instance_id, ability, ..
+                } if ability == crate::effects::ROTATE_PILE_ABILITY => {
+                    if let Some(Zone::Field { player, row, lane }) =
+                        find_instance(state, instance_id).map(|card| card.zone.clone())
+                    {
+                        landed.push((player, row, lane));
+                    }
+                }
+                // R5865941: a Unit moved onto a zone may cover, and uncover, what stands there.
+                GameEvent::UnitMoved {
+                    player, row, to_lane, ..
+                } => landed.push((*player, *row, *to_lane)),
                 GameEvent::Animated {
                     player, unit_lane, ..
                 } => landed.push((*player, Row::Units, *unit_lane)),
@@ -5441,7 +5540,22 @@ impl InvariantMonitor {
 
         // R1202: a barred substitute spends its declarer's exertion with no declaration (fuzz seed 2550):
         // pre-recorded uncounted, for I4 and I2.
-        if let ActionBody::Attack { attacker_id, .. } = action {
+        // R5865856: and an Activate Attack spends one.
+        let spender = match action {
+            ActionBody::Attack { attacker_id, .. } => Some(attacker_id),
+            ActionBody::Activate { instance_id, .. }
+                if find_instance(state, instance_id).is_some_and(|card| {
+                    crate::scripts::script_of(state, card)
+                        .activations
+                        .iter()
+                        .any(crate::items::is_attack_ability)
+                }) =>
+            {
+                Some(instance_id)
+            }
+            _ => None,
+        };
+        if let Some(attacker_id) = spender {
             let current = self.stint_of(attacker_id);
             let fresh = match self.last_attack.get(attacker_id) {
                 Some(previous) => previous.turn != state.turn || previous.stint != current,

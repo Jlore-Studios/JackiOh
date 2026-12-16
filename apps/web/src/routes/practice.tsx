@@ -514,6 +514,11 @@ function PracticeScreen({
   /** R765: the banner's Resume found nothing to fold, and the setup says so. */
   const [resumeLost, setResumeLost] = useState(false);
   /**
+   * #7620: Try again on the failure screen, keyed by game so a stale retry never forces a
+   * later game's branch. Bumping it re-runs the per-game effect on the identical config.
+   */
+  const [retry, setRetry] = useState<{ game: PracticeStartConfig | null; count: number }>({ game: null, count: 0 });
+  /**
    * R6915000: a Save and leave (or Back from loading) the device could not keep, which the setup
    * says so Resume lasts only until reload. In memory only, like `resumeLost`: it needs no storage.
    */
@@ -583,7 +588,9 @@ function PracticeScreen({
     setController(next);
     setTracker(coach);
     let current = true;
-    if (resumeFrom.current === game) void next.resume(game);
+    // #7620: a retry restarts the identical config, never resuming: the kept save may be what failed.
+    const retried = retry.game === game && retry.count > 0;
+    if (!retried && resumeFrom.current === game) void next.resume(game);
     else {
       // R7047000: a start the device could not remember says so while the game plays on.
       void next.start(game).then((kept) => {
@@ -597,7 +604,7 @@ function PracticeScreen({
       setController((current) => (current === next ? null : current));
       setTracker((current) => (current === coach ? null : current));
     };
-  }, [game]);
+  }, [game, retry]);
 
   const state = useControllerState(controller);
   // R668: a save the worker will not fold is no game to show a failure for: the player lands on the
@@ -749,6 +756,8 @@ function PracticeScreen({
     if (savedGame === null) return;
     resumeFrom.current = savedGame;
     resumeAsked.current = true;
+    // #7620: a later banner Resume resumes, even when this same game object was retried before.
+    setRetry({ game: null, count: 0 });
     setSavedGame(null);
     setResumeLost(false);
     setSaveUnkept(false);
@@ -773,6 +782,18 @@ function PracticeScreen({
     clearPracticeResume();
     setGame(null);
   }, []);
+
+  /**
+   * #7620: Try again restarts the identical `game` on a fresh host and controller. The config
+   * is reused as-is, so earning games keep their issued seed and request no new one, and lessons
+   * retry the same lesson; the effect always `start()`s this branch, never `resume()`s.
+   */
+  const onRetry = useCallback(() => {
+    if (game === null) return;
+    resumeFrom.current = null;
+    resumeAsked.current = false;
+    setRetry((prev) => ({ game, count: prev.game === game ? prev.count + 1 : 1 }));
+  }, [game]);
 
   /** #4742, R4742000: the main menu is the Play hub's Solo group, where Practice and the Tutorial are; every exit to it ends here. */
   const onMenu = useCallback(() => {
@@ -1104,6 +1125,14 @@ function PracticeScreen({
           <p className="notice" data-testid={practiceTestid.error} role="alert">
             {t(state.failure ?? "Something went wrong while the game was running.")}
           </p>
+          <button
+            type="button"
+            className="practice-play button-primary"
+            data-testid={practiceTestid.retry}
+            onClick={onRetry}
+          >
+            {t("Try again")}
+          </button>
           <button
             type="button"
             className="practice-play button-primary"

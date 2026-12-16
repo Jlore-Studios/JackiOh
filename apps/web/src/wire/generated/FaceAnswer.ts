@@ -3,4 +3,4 @@ import type { FaceModel } from "./FaceModel";
 import type { RichText } from "./RichText";
 import type { Utf16Range } from "./Utf16Range";
 
-export type FaceAnswer = { "answer": "face", face: FaceModel, } | { "answer": "noFace" } | { "answer": "faces", faces: { [key in string]: FaceModel }, } | { "answer": "rich", text: RichText, } | { "answer": "diff", added: Array<Utf16Range>, removed: Array<Utf16Range>, };
+export type FaceAnswer = { "answer": "face", face: FaceModel, } | { "answer": "noFace" } | { "answer": "faces", faces: { [key in string]: FaceModel }, } | { "answer": "rich", text: RichText, } | { "answer": "diff", added: Array<Utf16Range>, removed: Array<Utf16Range>, } | { "answer": "lines", lines: Array<string>, };

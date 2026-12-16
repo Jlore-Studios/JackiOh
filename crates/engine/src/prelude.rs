@@ -32,7 +32,11 @@ pub use crate::giga::{
 };
 pub use crate::grants::*;
 pub use crate::graveyard_play::*;
-pub use crate::heroic::{MIGHTY, heroic_modes, heroic_options, mighty};
+pub use crate::heroic::{
+    HeroicMemory, MIGHTY, MightyTerms, granted_by, has_option, heroic_modes, heroic_option_effects,
+    heroic_options, keywords_by_option, mighty, mighty_open, option_cue, spells,
+};
+pub use crate::items::*;
 pub use crate::kill_credit::*;
 pub use crate::layers::*;
 pub use crate::mana::*;
@@ -47,6 +51,8 @@ pub use crate::recursion_log::{
     DeathRecord, FaceUpPlay, RecursionLog, deaths_since_last_turn, deaths_this_game, deaths_this_turn,
     last_plays, last_unit_played, played_this_game, plays_last_turn, returned_by_reborn, units_played_by,
 };
+// R5865402: a player's Unlucky outcomes.
+pub use crate::unlucky::unlucky_count;
 // R5237002, R5237005: whether the game keeps Felinors vs Humans records.
 pub use crate::recursion_log::fvh_kept;
 pub use crate::replacements::*;

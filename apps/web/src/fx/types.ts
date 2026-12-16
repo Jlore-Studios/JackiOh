@@ -103,8 +103,11 @@ export type FxShotCue = {
 export type FxCrackCue = { kind: "crack"; at: FxAnchor; delayMs: number; durationMs: number };
 export type FxRingCue = { kind: "ring"; preset: FxPreset; at: FxAnchor; delayMs: number; durationMs: number };
 export type FxShakeCue = { kind: "shake"; trauma: number; delayMs: number };
-/** `amount` is the event's positive amount; the tone gives the sign ("−" for damage, loss and absorb, "+" for heal). */
-export type FxSplatCue = { kind: "splat"; tone: FxSplatTone; amount: number; at: FxAnchor; delayMs: number; durationMs: number };
+/**
+ * `amount` is the event's positive amount; the tone gives the sign ("−" for damage, loss and absorb, "+" for heal).
+ * R5865550: `crit` marks a critical strike's damage (`damage.crit`), its number followed by a "!" and popped harder.
+ */
+export type FxSplatCue = { kind: "splat"; tone: FxSplatTone; amount: number; at: FxAnchor; delayMs: number; durationMs: number; crit?: true };
 export type FxRaysCue = { kind: "rays"; tone: FxRayTone; at: FxAnchor; delayMs: number; durationMs: number };
 export type FxSheenCue = { kind: "sheen"; at: FxAnchor; delayMs: number; durationMs: number };
 /** A card BACK flying between two anchors. It never carries a card identity (R202). R3337003: `spin` tumbles it as it flies (an asteroid out of a rift). */

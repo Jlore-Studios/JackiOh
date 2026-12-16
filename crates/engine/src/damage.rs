@@ -70,6 +70,9 @@ pub struct DamageFlags {
     /// R5865000: the crit is settled; never serialized (D14).
     #[serde(skip)]
     pub crit_rolled: bool,
+    /// R5865213: a set-aside hit landing now; never serialized (D14).
+    #[serde(skip)]
+    pub delayed: bool,
 }
 
 /// R3554007: a chain hit's flags: the hit's own minus `attacking` and Trample, chaining no further.
@@ -209,6 +212,7 @@ fn hero_guards_of(state: &GameState, player: PlayerId) -> Vec<HeroGuard> {
                 None => Vec::new(),
             },
         )
+        .filter(|guard| guard.self_only != Some(true))
         .collect()
 }
 
@@ -226,6 +230,8 @@ pub fn hero_damage_cap(state: &GameState, player: PlayerId) -> Option<i32> {
             .iter()
             .filter_map(|guard| guard.cap.map(|cap| cap.max(0))),
     );
+    // R5865200: a percent of its max health.
+    caps.extend(crate::items::hero_hit_cap(state, player));
     // R2201000: a floored hero's hit stops at its floor.
     if let Some(floor) = crate::state::hero_floor_of(state, player) {
         caps.push((state.players[player].hero.health - floor).max(0));
@@ -244,16 +250,21 @@ pub fn hero_damage_cap(state: &GameState, player: PlayerId) -> Option<i32> {
 /// R2179005: the smallest cap a Unit's own guards set (`HeroGuard.guards_self`, C+ #11), at §4.4 step 3.
 pub fn unit_damage_cap(state: &GameState, unit: &CardInstance) -> Option<i32> {
     let script = crate::scripts::script_of(state, unit);
-    let guard = script.hero_guard.as_ref()?;
-    guard(HookArgs {
-        state,
-        self_: unit,
-        radiant: unit.radiant,
-    })
-    .iter()
-    .filter(|guard| guard.guards_self == Some(true))
-    .filter_map(|guard| guard.cap.map(|cap| cap.max(0)))
-    .min()
+    let own = script.hero_guard.as_ref().and_then(|guard| {
+        guard(HookArgs {
+            state,
+            self_: unit,
+            radiant: unit.radiant,
+        })
+        .iter()
+        .filter(|guard| guard.guards_self == Some(true) || guard.self_only == Some(true))
+        .filter_map(|guard| guard.cap.map(|cap| cap.max(0)))
+        .min()
+    });
+    // R5865200: and its side's percent of its max health.
+    own.into_iter()
+        .chain(crate::items::unit_hit_cap(state, unit))
+        .min()
 }
 
 /// E6: the product of this player's hero-hit divisors (Classic #75's 2, 4 Radiant); 1 when none.
@@ -285,6 +296,8 @@ fn hero_hit_amount_worn(state: &GameState, player: PlayerId, amount: i32, pierce
     let divisor = hero_damage_divisor(state, player);
     // Rounded up, on a non-negative amount and a divisor of at least 1.
     let divided = (after_armor + divisor - 1) / divisor;
+    // R5865201: the percent cut, rounded down, then the caps.
+    let divided = crate::items::cut_hero_hit(state, player, divided);
     match hero_damage_cap(state, player) {
         None => divided,
         Some(cap) => divided.min(cap),
@@ -377,7 +390,10 @@ fn spell_damage_for(state: &GameState, source: Option<&CardInstance>) -> i32 {
     let Some(source) = source else {
         return 0;
     };
-    if !crate::restrictions::is_spell_source(state, Some(source)) {
+    // R5865219: or one "Affected by Spell Damage".
+    if !crate::restrictions::is_spell_source(state, Some(source))
+        && crate::scripts::flags_of(state, source).affected_by_spell_damage != Some(true)
+    {
         return 0;
     }
     let controller = if source.zone.z() == ZoneName::Resolving {
@@ -386,6 +402,14 @@ fn spell_damage_for(state: &GameState, source: Option<&CardInstance>) -> i32 {
         source.controller
     };
     spell_damage_of(state, controller)
+}
+
+/// R5865945: a strike's raise, for the forecast; a combat source is no Spell, so only the flag raises it.
+pub fn strike_raise(state: &GameState, source: &CardInstance, amount: i32) -> i32 {
+    if amount <= 0 {
+        return 0;
+    }
+    spell_damage_for(state, Some(source))
 }
 
 /// R42: killed but not yet collected (health 0 or less, or marked destroyed); a later hit never changes the
@@ -442,6 +466,10 @@ fn source_has(state: &GameState, source: Option<&CardInstance>, kind: KeywordKin
 pub fn deal_damage(sink: &mut DamageSink<'_>, args: DamageArgs) -> i32 {
     let amount_in = args.amount;
     if amount_in <= 0 {
+        return 0;
+    }
+    // R5865213: an attack's hit from a delaying source is set aside.
+    if crate::items::sets_aside(sink, &args) {
         return 0;
     }
     // E6: before step 1, a Spell's hit is raised by its controller's Spell Damage.
@@ -508,6 +536,13 @@ fn land(
     // R4591004: likewise for a Unit immune to damage (as R1849000).
     if let Some(live) = &unit
         && crate::effects::firewall::units_immune_now(sink.state, live)
+    {
+        return Landed::default();
+    }
+
+    // R5865204: a Spell's hit on a hero Immune to Spells is no instance.
+    if let DamageTarget::Hero { player } = target
+        && crate::items::spell_cannot_reach_hero(sink.state, source, *player)
     {
         return Landed::default();
     }
@@ -583,6 +618,30 @@ fn land(
             }
             return Landed { dealt, held: 0 };
         }
+    }
+
+    // R5865212: an aura's ally chain splits it among its side's Units.
+    if flags.is_none_or(|flags| !flags.chain_hit)
+        && let Some(live) = unit.as_ref()
+        && let Some(shares) = crate::items::ally_shares(sink.state, source, live, amount_in)
+    {
+        let chained = chain_flags(flags);
+        let mut dealt = 0;
+        for (member, share) in shares {
+            let hit = DamageArgs {
+                source: source.cloned(),
+                target: DamageTarget::Unit {
+                    instance: member.clone(),
+                },
+                amount: share,
+                flags: Some(chained),
+            };
+            let got = land_hit(sink, &hit, share, redirects, caught);
+            if member.id == live.id {
+                dealt = got;
+            }
+        }
+        return Landed { dealt, held: 0 };
     }
 
     // Step 1: Divine Shield negates the whole hit and is gone.
@@ -764,6 +823,7 @@ fn land(
         }
         (DamageTarget::Unit { .. }, None) => {}
     }
+    crate::items::note_damaged(sink.state, target);
 
     sink.events.push(GameEvent::Damage {
         source_id: source.map(|card| card.id.clone()),
@@ -837,6 +897,16 @@ fn land(
         crate::freeze::freeze_unit(sink, &live.id);
     }
 
+    // R5865218: a freezing crit.
+    if let (Some(live), Some(source_card)) = (&unit, source)
+        && flags.is_some_and(|flags| flags.crit == Some(true))
+        && crate::scripts::flags_of(sink.state, source_card).crits_freeze == Some(true)
+        && find_instance(sink.state, &live.id)
+            .is_some_and(|card| crate::zones::acts_on_field(sink.state, card))
+    {
+        crate::freeze::freeze_unit(sink, &live.id);
+    }
+
     // R3540002: "Damage also Burns N" (or Toxic) adds N to a survivor after Poisonous and exile; R4783001:
     // "Damage dealt also Burns" adds what was dealt.
     if let Some(source_card) = source {
@@ -877,6 +947,23 @@ fn land(
                 flags: Some(chained),
             };
             land_hit(sink, &hit, dealt, redirects, caught);
+        }
+    }
+
+    // R5865211: an enemy chain's echoes.
+    if dealt > 0
+        && flags.is_none_or(|flags| !flags.chain_hit)
+        && let Some(live) = &unit
+    {
+        let chained = chain_flags(flags);
+        for (member, echo) in crate::items::enemy_echoes(sink.state, source, live, dealt) {
+            let hit = DamageArgs {
+                source: source.cloned(),
+                target: DamageTarget::Unit { instance: member },
+                amount: echo,
+                flags: Some(chained),
+            };
+            land_hit(sink, &hit, echo, redirects, caught);
         }
     }
 
@@ -1134,6 +1221,11 @@ pub fn project_hit(
         return 0;
     }
     let pierce = pierces(state, source, None);
+    if let DamageTarget::Hero { player } = target
+        && crate::items::spell_cannot_reach_hero(state, source, *player)
+    {
+        return 0;
+    }
     let (side, after) = match target {
         // R5183000: met Armor wears for the next hit.
         DamageTarget::Hero { player } => (
@@ -1351,7 +1443,7 @@ fn heal_unit_by(sink: &mut DamageSink<'_>, instance: &CardInstance, amount: i32,
         return 0;
     }
     let stated = if multiplied {
-        stated.saturating_mul(crate::query::heal_multiplier_of(sink.state, live.controller))
+        crate::items::healed_amount(sink.state, live.controller, stated)
     } else {
         stated
     };
@@ -1400,7 +1492,7 @@ fn heal_hero_by(
     }
     // R1180003: the unreplaced heal, multiplied.
     let healed = if multiplied {
-        healed.saturating_mul(crate::query::heal_multiplier_of(sink.state, player))
+        crate::items::healed_amount(sink.state, player, healed)
     } else {
         healed
     };

@@ -1053,6 +1053,36 @@ describe("R503: the set mark and a token's printed rarity", () => {
     expect(one(catalogFace("stinkyscapeplus-001"), ".cf-set").getAttribute("data-set-mark")).toBe("stinkyscape-plus");
   });
 
+  it("R5865552 the held Vainglorious set's mark is its own: a crimson shield, a cut cyan crystal and a gold crown, and its watermark", () => {
+    const mark = setMarkOf("Vainglorious");
+    expect(mark.kind).toBe("vainglorious");
+    expect(mark.label).toBe("Vainglorious set");
+    const others = ["Core", "Classic", "Classic+", "Meditative", "Meditative+", "Stinkyscape", "Stinkyscape+", "Stinkyscape++", "Training Grounds", "Infinite Assault", "Felinors vs Humans", "Boss"].map((set) => setMarkOf(set).src);
+    expect(others).not.toContain(mark.src);
+    const svg = decodeURIComponent(mark.src);
+    expect(svg).toContain("fill='#b3263a'");
+    expect(svg).toContain("fill='#5ad1ff'");
+    expect(svg).toContain("fill='#f2c14e'");
+    expect(svg).not.toContain("<text");
+    expect(svg).not.toContain("<title");
+    expect(watermarkOf("Vainglorious")?.kind).toBe("vainglorious");
+  });
+
+  it("R5865552 each Item kind and Heroic wears a tag chip of its own tint, distinct from the others", () => {
+    const tags = ["Item", "Defense-Item", "Power-Item", "Crystal-Item", "Utility-Item", "Consumable-Item", "Heroic"];
+    const tints = tags.map((tag) => {
+      const at = cardsCss.indexOf(`.cf .cf-tag[data-tag="${tag}"] {`);
+      expect(at, tag).toBeGreaterThan(-1);
+      const tint = /--cf-tag-tint: ([^;]+);/.exec(cardsCss.slice(at, cardsCss.indexOf("}", at)))?.[1];
+      expect(tint, tag).toMatch(/^var\(--pal-[a-z]+-\d+\)$/);
+      return tint;
+    });
+    expect(new Set(tints).size).toBe(tags.length);
+    const shared = cardsCss.slice(cardsCss.indexOf(".cf .cf-tag:is("), cardsCss.indexOf("}", cardsCss.indexOf(".cf .cf-tag:is(")));
+    expect(shared).toContain("var(--cf-tag-tint)");
+    for (const tag of tags) expect(shared, tag).toContain(`[data-tag="${tag}"]`);
+  });
+
   it("R4596000 an Infinite Assault face wears the glitch accent, base and Radiant, and no other set's face does", () => {
     expect(setAccentOf("Infinite Assault")).toBe("glitch");
     for (const set of ["Core", "Classic", "Stinkyscape+", "Training Grounds", "Boss"]) expect(setAccentOf(set), set).toBeUndefined();

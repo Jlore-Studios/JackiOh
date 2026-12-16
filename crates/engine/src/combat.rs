@@ -224,7 +224,9 @@ pub fn attacks_per_turn_in(auras: &AuraTable<'_>, unit: &CardInstance) -> i32 {
         .map_or(1, |n| {
             crate::params::declared_or(auras.state(), unit, "attacks", n)
         });
-    windfury.max(printed)
+    // R5865209: and a ramp's.
+    let ramped = unit.attack_ramp.map_or(1, |ramp| ramp.attacks);
+    windfury.max(printed).max(ramped)
 }
 
 /// R3550001 (Stinkyscape+ #37): two Units across each other's lane, on opposite sides.
@@ -390,7 +392,7 @@ pub fn why_cannot_switch_in(
         && (crate::scripts::flags_of(auras.state(), unit).never_defense == Some(true)
             || auras.unit_has(unit, KeywordKind::CantDefend)
             || crate::restrictions::defense_barred(auras.state())
-            || auras.unit_has(unit, KeywordKind::Indestructible)
+            || (auras.unit_has(unit, KeywordKind::Indestructible) && !crate::layers::taunt_works(unit))
             || auras.unit_has(unit, KeywordKind::Evasive))
     {
         return Err(EngineError::new("that unit cannot be in Defense Position"));
@@ -442,6 +444,9 @@ pub fn switch_position(
 
 /// R1174000: why a Frozen Unit may not attack, switch itself or (R2246000) Activate.
 pub const FROZEN_REFUSAL: &str = "that Unit is Frozen";
+
+/// R5865963 (VG #80.3): a Unit given Ignores Taunt, by `rememberOnto`; R78 clears it.
+pub const IGNORES_TAUNT_KEY: &str = "ignoresTaunt";
 
 /// §4.2 step 1 in order, after §3.2's "on the field": the order picks which reason a unit failing several
 /// reports (R6).
@@ -591,8 +596,9 @@ pub fn why_cannot_attack_in(
         return Err(EngineError::new("Rush cannot hit the hero on its summon turn"));
     }
 
-    // Step 3: an attackable Taunt must be the target, unless it Ignores Taunt (R3560007, S+ #121).
-    let ignores = crate::scripts::flags_of(state, attacker).ignores_taunt == Some(true);
+    // Step 3: an attackable Taunt must be the target, unless it Ignores Taunt (R3560007; given, R5865963).
+    let ignores = crate::scripts::flags_of(state, attacker).ignores_taunt == Some(true)
+        || attacker.memory.get(IGNORES_TAUNT_KEY) == Some(&Value::Bool(true));
     let wall = if ignores {
         Vec::new()
     } else {
@@ -832,15 +838,29 @@ fn strike(
     via: Option<KeywordKind>,
 ) {
     let source = live_or(sink.state, attacker);
-    deal_damage(
+    // R5865217: a first-attack rider's damage and sure crit.
+    let rider = crate::items::take_attack_rider(sink.state, attacker);
+    let hit = hit + rider.as_ref().and_then(|rider| rider.damage).unwrap_or(0);
+    let mut flags = with_via(attack_flags(poisonous), via);
+    if let Some(flags) = flags.as_mut()
+        && rider.is_some_and(|rider| rider.crit == Some(true))
+    {
+        flags.crit = Some(true);
+    }
+    let dealt = deal_damage(
         sink,
         DamageArgs {
             source: Some(source),
             target: target.clone(),
             amount: hit,
-            flags: with_via(attack_flags(poisonous), via),
+            flags,
         },
     );
+    // R5865214: an attack whose damage chains jumps on.
+    if dealt > 0 {
+        let source = live_or(sink.state, attacker);
+        crate::items::chain_attack_damage(sink, &source, target, hit);
+    }
     let source = live_or(sink.state, attacker);
     cleave(sink, &source, target, cleave_amount, poisonous);
     let source = live_or(sink.state, attacker);
@@ -901,16 +921,23 @@ fn strike_back(
     via: Option<KeywordKind>,
 ) {
     let source = live_or(sink.state, defender);
-    let target = live_or(sink.state, attacker);
-    deal_damage(
+    let target = DamageTarget::Unit {
+        instance: live_or(sink.state, attacker),
+    };
+    let dealt = deal_damage(
         sink,
         DamageArgs {
             source: Some(source),
-            target: DamageTarget::Unit { instance: target },
+            target: target.clone(),
             amount: attack,
             flags: with_via(combat_flags(), via),
         },
     );
+    // R5865857: a strike back's damage chains too.
+    if dealt > 0 {
+        let source = live_or(sink.state, defender);
+        crate::items::chain_attack_damage(sink, &source, &target, attack);
+    }
 }
 
 /// R783000: always, unless `attacker` is Ranged and the defender is not; read once per combat, beside R94's.
@@ -941,7 +968,9 @@ pub fn resolve_combat(sink: &mut EngineSink<'_>, attacker: &CardInstance, target
         DamageTarget::Hero { .. } => None,
     };
 
-    let attack = crate::layers::unit_view(sink.state, &attacker).attack;
+    // R5865209: a ramp's rise for each attack made before this one this turn.
+    let attack = crate::layers::unit_view(sink.state, &attacker).attack
+        + crate::items::ramp_bonus(sink.state, &attacker);
 
     // §4.3: when the defender is a hero, only the attacker deals damage.
     let Some(defender) = defender else {
@@ -1325,6 +1354,22 @@ pub fn run_owed_attack(sink: &mut EngineSink<'_>, item: &WorkItem) {
 /// The player's attack, §4.2 steps 1 to 5, or its Windfast substitute's (R1202). `state.declared_attack`
 /// (§6.3, R44) is set before `traps::run_trap_window` (§2.2) offers it in R68's order. A paused window (R117)
 /// owes combat behind its traps, which must pre-empt the damage (R113).
+/// R5865208: an Activate Attack's cost spends one of the card's attacks, as `spend_attack` does (R636), counted
+/// toward no attack limit: it declares no attack.
+pub fn spend_attack_cost(state: &mut GameState, id: &str) {
+    if let Some(live) = find_instance_mut(state, id) {
+        let attacks = live
+            .exertion
+            .attacks
+            .unwrap_or(if live.exertion.attacked { 1 } else { 0 })
+            + 1;
+        live.exertion.attacked = true;
+        if attacks > 1 {
+            live.exertion.attacks = Some(attacks);
+        }
+    }
+}
+
 pub fn declare_attack(
     sink: &mut EngineSink<'_>,
     attacker: &CardInstance,
@@ -1352,6 +1397,8 @@ pub fn declare_attack(
 
     // Step 4's first sentence (R44). R1202: Windfast's substitute declares nothing.
     spend_attack(sink.state, &attacker, false);
+    // R5865217: the first attack its side declares this turn takes its riders.
+    crate::items::ride_first_attack(sink, &attacker);
 
     // R1202, R831006: a random Unit summoned from its controller's hand makes Windfast's attack instead.
     match crate::attack_summon::replace_attacker(sink, &attacker) {

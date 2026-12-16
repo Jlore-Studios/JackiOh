@@ -47,8 +47,8 @@ fn keyword_label(keyword: &Keyword) -> String {
 }
 
 /// The labels that start a line of their own (R366; Activate is B3.2's, Quest Classic #90's): the Embiggen
-/// premium labels (R1175000, R5109001), S #79 Orca's and "Activate 3:" to "Activate 6:" (R1857003). "Cry &
-/// Death:" labels one line both hooks run: its "Death:" is no second label.
+/// premium labels (R1175000, R5109001) and a Heroic card's Mighty ones (R5865551), S #79 Orca's and "Activate
+/// 3:" to "Activate 6:" (R1857003). "Cry & Death:" labels one line both hooks run: its "Death:" is no second label.
 pub(super) const LABELS: &[&str] = &[
     "Cry:",
     "Death:",
@@ -59,6 +59,9 @@ pub(super) const LABELS: &[&str] = &[
     "Embiggened (+1):",
     "Embiggened (+2):",
     "Embiggened (+3):",
+    "Mighty (+1):",
+    "Mighty (+2):",
+    "Mighty (+3):",
     "Activate:",
     "Activate 2:",
     "Activate 3:",
@@ -887,6 +890,17 @@ mod r366_the_words_a_card_s_text_uses_spec_11_patch_v0_1_1 {
                 "stinkyscape-026 radiant",
                 "stinkyscapeplus-093 base",
                 "stinkyscapeplus-093 radiant",
+                // R5865100: VG #54 Viola and #69 Yates grant their options' abilities.
+                "vainglorious-054 base",
+                "vainglorious-054 radiant",
+                "vainglorious-069 base",
+                "vainglorious-069 radiant",
+                // Vainglorious #72 Ringo's Embiggened Activate, as Meditative+ #9's Cry.
+                "vainglorious-072 base",
+                "vainglorious-072 radiant",
+                // VG #80.4's granted end of turn (R5237006).
+                "vainglorious-080-4 base",
+                "vainglorious-080-4 radiant",
             ])
         );
     }
@@ -1485,7 +1499,8 @@ mod r366_the_words_a_card_s_text_uses_spec_11_patch_v0_1_1 {
 }
 
 // R1175000: a card with two prices is an embiggen card: its Embiggened version (played at the dearer price)
-// is labeled "Embiggened (+N): …", N its premium (R5109001).
+// is labeled "Embiggened (+N): …", N its premium (R5109001); a Heroic card's, which declares `MIGHTY`, is its
+// Mighty version, "Mighty (+N): …" (R5865020, R5865551).
 
 mod r4747000_one_fixed_order_for_every_card_s_keyword_line {
     use super::*;
@@ -1571,10 +1586,30 @@ mod r4747000_one_fixed_order_for_every_card_s_keyword_line {
 mod r1175000_an_embiggen_card_labels_its_embiggened_version_issue_1175 {
     use super::*;
     use jackioh_engine::CardCost;
+    use jackioh_engine::heroic::MIGHTY;
+
+    /// R5865551: the cards whose play declares `MIGHTY` (`heroic::heroic_modes`), on either face: the Heroic cards.
+    fn mighty_cards() -> IndexSet<String> {
+        jackioh_cards::scripts_of()
+            .into_iter()
+            .filter(|(_, scripts)| {
+                [&scripts.base, &scripts.radiant].iter().any(|script| {
+                    script.modes.iter().any(|decl| decl.options.iter().any(|option| option == MIGHTY))
+                })
+            })
+            .map(|(id, _)| id)
+            .collect()
+    }
+
+    /// The word a card's dearer version is labelled by, and its Chinese: Mighty for a Heroic card (R5865551).
+    fn premium_word(card: &CardDef, mighty: &IndexSet<String>) -> (&'static str, &'static str) {
+        if mighty.contains(&card.id) { ("Mighty", "强力") } else { ("Embiggened", "加码") }
+    }
 
     /// R5109001: the label names the Embiggen premium, B − A (R5109000), never the price.
-    fn embiggened_label(card: &CardDef) -> Option<String> {
-        card.cost.embiggen_premium().map(|premium| format!("Embiggened (+{premium}):"))
+    fn embiggened_label(card: &CardDef, mighty: &IndexSet<String>) -> Option<String> {
+        let (word, _) = premium_word(card, mighty);
+        card.cost.embiggen_premium().map(|premium| format!("{word} (+{premium}):"))
     }
 
     /// `chinese.json`'s text of one face (R1303).
@@ -1586,11 +1621,12 @@ mod r1175000_an_embiggen_card_labels_its_embiggened_version_issue_1175 {
     fn r1175000_r5109001_every_embiggen_card_starts_a_line_with_embiggened_plus_n_its_premium_on_both_faces_in_english_and_chinese()
      {
         let terms = chinese_terms();
+        let mighty = mighty_cards();
         let table: Value = serde_json::from_str(chinese_json()).expect("crates/cards/chinese.json is JSON");
         let mut wrong: Vec<String> = Vec::new();
         let mut cards: IndexSet<&str> = IndexSet::new();
         for face in faces_of(&entries()) {
-            let Some(label) = embiggened_label(face.card) else {
+            let Some(label) = embiggened_label(face.card, &mighty) else {
                 continue;
             };
             cards.insert(face.card.id.as_str());
@@ -1659,10 +1695,14 @@ mod r1175000_an_embiggen_card_labels_its_embiggened_version_issue_1175 {
     #[test]
     fn r1175000_only_an_embiggen_card_says_embiggened_and_no_face_says_paid_n_in_english_or_chinese() {
         let table: Value = serde_json::from_str(chinese_json()).expect("crates/cards/chinese.json is JSON");
+        let mighty = mighty_cards();
         let wrong: Vec<String> = faces_of(&entries())
             .iter()
             .filter(|face| {
-                face.text.contains("Embiggened (") != embiggened_label(face.card).is_some()
+                let labelled = embiggened_label(face.card, &mighty).is_some();
+                let heroic = mighty.contains(&face.card.id);
+                face.text.contains("Embiggened (") != (labelled && !heroic)
+                    || face.text.contains("Mighty (") != (labelled && heroic)
                     || face.text.contains("Paid (")
                     || chinese_face(&table, &face.card.id, face.face).contains("已支付")
             })
@@ -1695,6 +1735,7 @@ mod r1175000_an_embiggen_card_labels_its_embiggened_version_issue_1175 {
     #[test]
     fn r5109001_every_embiggen_cards_label_is_its_premium_of_at_least_1_never_its_price() {
         let table: Value = serde_json::from_str(chinese_json()).expect("crates/cards/chinese.json is JSON");
+        let mighty = mighty_cards();
         let mut wrong: Vec<String> = Vec::new();
         for face in faces_of(&entries()) {
             let CardCost::Embiggen { embiggen, .. } = face.card.cost else {
@@ -1704,15 +1745,16 @@ mod r1175000_an_embiggen_card_labels_its_embiggened_version_issue_1175 {
             if premium < Some(1) {
                 wrong.push(format!("{} has a premium of {premium:?} below 1", face.card.id));
             }
-            let Some(label) = embiggened_label(face.card) else {
+            let Some(label) = embiggened_label(face.card, &mighty) else {
                 continue;
             };
-            let price_label = format!("Embiggened ({embiggen}):");
+            let (word, chinese_word) = premium_word(face.card, &mighty);
+            let price_label = format!("{word} ({embiggen}):");
             if !face.text.contains(&label) || face.text.contains(&price_label) {
                 wrong.push(format!("does not print {label} in place of {price_label}: {}", described(&face)));
             }
             let chinese = chinese_face(&table, &face.card.id, face.face);
-            if chinese.contains(&format!("加码({embiggen})：")) {
+            if chinese.contains(&format!("{chinese_word}({embiggen})：")) {
                 wrong.push(format!(
                     "{} {}: the Chinese face prints the price, not the premium: {chinese}",
                     face.card.id, face.face
@@ -1720,6 +1762,44 @@ mod r1175000_an_embiggen_card_labels_its_embiggened_version_issue_1175 {
             }
         }
         assert_eq!(wrong, Vec::<String>::new());
+    }
+
+    /// R5865551: a Heroic card's dearer version is its Mighty one, labelled "Mighty (+N):" by its premium, a label
+    /// that starts its own line in English and Chinese, where an embiggen card's says "Embiggened (+N):".
+    #[test]
+    fn r5865551_a_heroic_cards_dearer_version_is_labelled_mighty_plus_n_on_a_line_of_its_own_in_both_languages()
+     {
+        let terms = chinese_terms();
+        let dummy_card = entries()[0];
+        let check = |text: &str| -> Vec<String> {
+            failures(&Face {
+                card: dummy_card,
+                face: FaceKind::Base,
+                text: text.to_string(),
+                keywords: Vec::new(),
+            })
+        };
+        for premium in 1..=3 {
+            let label = format!("Mighty (+{premium}):");
+            assert!(LABELS.contains(&label.as_str()), "LABELS has no {label}");
+            assert_eq!(
+                terms["labels"][label.as_str()].as_str(),
+                Some(format!("强力(+{premium})：").as_str())
+            );
+            assert_eq!(check(&format!("Aura: Draw 1.\n{label} Draw 2.")), Vec::<String>::new());
+            assert_eq!(
+                check(&format!("Aura: Draw 1. {label} Draw 2.")),
+                vec![format!("does not start \"{label}\" on a line of its own")]
+            );
+        }
+        let card = CATALOG["meditativeplus-003"].clone();
+        let premium = card.cost.embiggen_premium().expect("Meditative+ #3 is an embiggen card");
+        let mut heroic: IndexSet<String> = IndexSet::new();
+        heroic.insert(card.id.clone());
+        assert_eq!(embiggened_label(&card, &heroic), Some(format!("Mighty (+{premium}):")));
+        assert_eq!(embiggened_label(&card, &IndexSet::new()), Some(format!("Embiggened (+{premium}):")));
+        // An embiggen card that declares no `MIGHTY` is no Heroic card.
+        assert!(!mighty_cards().contains("meditativeplus-003"));
     }
 }
 

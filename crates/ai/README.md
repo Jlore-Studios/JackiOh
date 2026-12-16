@@ -54,7 +54,7 @@ them (its option reads the view's `Face-down card`, R177), its own library's ord
 it that came from the opponent or that it was never shown (R312), what changed on its other cards there, each read
 as its owner's list shows it, by the definition and face it went in with and its Created mark, unless its own
 prompt offers it (R2691000), the seed, the event history, how many ids the game has handed out (its id counter restarts one past the highest id the redaction names, R4824000), every card's hidden Nerfs, its own
-hand's too (R1845000), what the opponent bought at the Marketplace (R1853004), the opponent's Created cards' generators (R1956001), every Created card's maker, the game record's alone (R4672001), each held win's card, which names an alt-win's card before it wins (R7053001), and what the opponent's play counts say of their face-down plays: a hidden card on their backrow takes its tags and its set off their counts and counts as a Trap among this turn's plays (R4804000)), and strips from the events its queues keep (an interrupted trap firing's under `data.firing` among them) what `view_for` strips of a
+hand's too (R1845000), what the opponent bought at the Marketplace (R1853004), the opponent's Marketplace lots and the Buffs rolled on them (R2250002, R7580003), the opponent's Created cards' generators (R1956001), every Created card's maker, the game record's alone (R4672001), each held win's card, which names an alt-win's card before it wins (R7053001), and what the opponent's play counts say of their face-down plays: a hidden card on their backrow takes its tags and its set off their counts and counts as a Trap among this turn's plays (R4804000)), and strips from the events its queues keep (an interrupted trap firing's under `data.firing` among them) what `view_for` strips of a
 hidden card. It keeps a match-made definition (a fused, crafted or past-version card's) while a string
 left in the redacted state names it, as `view_for` ships them (R243, R5666000). Every simulation runs on a `determinize`d copy whose hidden cards are resampled from the
 non-token cards of every set their own side has not shown (R185, R380, R2826000: the opponent's hidden
@@ -508,7 +508,7 @@ R4799001), each in its lowest lane, or its midlane lane when it has one, which a
 deeper levels, the lethal solver and the reply try the first `AI_SEARCH.zone_variants` (#1635). The beam
 drops an open line whose position an earlier one reached (two orders of the same moves into the same lanes
 are one position). A position also holds the last Spell played while a card that copies it (C #57 Echo) is
-in the seat's hand or graveyard, and each unit's Churnwalker chain; its units' lanes include a Dormant card's
+in the seat's hand or graveyard, and each unit's Blood Bonder chain; its units' lanes include a Dormant card's
 lane and an animated card's home zone (R4808000). A card off the field signs its buffs and granted
 keywords, each only when it holds some and the keywords sorted (`grants_signature`,
 `AI_SEARCH.hand_grants_signed`), so which hand card an S+ #100 Plesiosize or an S+ #23 GIGA-ify went on is
@@ -919,7 +919,8 @@ pub fn duos_greedy_action(state: &DuosState, seat: DuosSeat, rng: &mut Rng) -> O
   fell back (`DecisionReason::Fallback`); `sim_panics` and `first_sim_panic` are the panics `decide`'s
   search caught and the first one's message (#1429); `pool_panic` is the message of a panic caught while
   counting `duos_pool_loss`, which then counted 0 and the seat played on (B32, #1429), and `pass_panic`
-  likewise one caught counting `duos_passes`, which then named none; `decision` is the `Decision` `decide_with_pool_loss`
+  likewise the first caught counting `duos_passes`, which then named none, or those a skipped follow-up or R1127000's
+  cost order left; `decision` is the `Decision` `decide_with_pool_loss`
   answered, kept when the wrapper sent something else (a `Pass` before its `endTurn`, or its own fallback),
   `None` when it answered nothing (R6382000).
 - `duos_passes` names the hand cards to pass now, best first: a card its teammate can play this
@@ -985,6 +986,65 @@ pub fn duos_greedy_action(state: &DuosState, seat: DuosSeat, rng: &mut Rng) -> O
   pool-loss or the pass count, counting the rest in `decisions_cut`, so the rows always sum to the game's
   `fallbacks`, `sim_panics`, `pool_panics` and `pass_panics`. No count,
   report or verdict reads them; `load_duos_gate` (`analysis/`) does.
+
+## A new set's cards
+
+**The holds.** `src/config.rs`'s tests hold every registered catalog entry, tokens included, to the AI's
+lists: a card of a shape is on its list or on that list's waiver with the reason it is not (#6770, #6879,
+#6880, #6932, #7155, #7209). They read `registered_catalog()`, every set whatever its stage, so a held set's
+card is held to them from the day its entry or its script lands. Those that read the printed text fail on
+the catalog entry; those that read the script fail on the script, so a stub fails none of them until its
+real script lands:
+
+| Test (`config.rs`) | Shape | Reads | List | Waiver |
+| --- | --- | --- | --- | --- |
+| `every_activate_card_is_listed_or_waived` | an Activate on both faces | script | `AI_SEARCH.activation_line_def_ids` | `ACTIVATION_LINE_WAIVED` |
+| `every_launch_card_is_listed_or_waived` | a `starshipLaunched` trigger on both faces | script | `AI_SEARCH.launch_death_def_ids` | `LAUNCH_DEATH_WAIVED` |
+| `every_turn_scorer_card_is_listed_or_waived` | a Start of turn on both faces | script | `AI_SEARCH.turn_scorer_def_ids` | `TURN_SCORER_WAIVED` |
+| `every_plague_bomb_card_is_listed_or_waived` | a start of the opponent's turn on both faces | script | `AI_PLAGUE_BOMBS` | `PLAGUE_BOMB_WAIVED` |
+| `every_discount_card_is_listed_or_waived` | a price clause on the seat's cards | text | `AI_SEARCH.discount_def_ids` | `DISCOUNT_WAIVED` |
+| `every_clear_card_is_listed_or_waived` | a Spell whose "all", "every", "each" or "random" reaches the board | text | `AI_SEARCH.clear_def_ids` | `CLEAR_WAIVED` |
+| `every_expensive_card_is_listed_or_waived` | "perfect" | text | `AI_SEARCH.expensive_def_ids` | `EXPENSIVE_WAIVED` |
+| `every_attack_trap_card_is_listed_or_waived` | a Trap or Field Trap triggered by an attack | script | `AI_SEARCH.ai_turn_trap_ids` | `ATTACK_TRAP_WAIVED` |
+| `every_last_resort_card_is_listed_or_waived`, `every_refilled_last_resort_is_listed_or_waived` | a whole deck drawn, exiled, discarded or destroyed | text | `AI_LAST_RESORT`, `AI_LAST_RESORT_REFILLED` | `LAST_RESORT_WAIVED`, `LAST_RESORT_REFILLED_WAIVED` |
+| `every_doomed_card_is_listed_or_waived` | a field glow beside a start-of-turn hook, or a start-of-turn end of itself | text and script | `AI_HELD_WHILE_DOOMED` | `HELD_WHILE_DOOMED_WAIVED` |
+| `every_unsupported_card_is_listed_or_waived`, `every_unfreed_card_is_listed_or_waived` | a Unit that can neither attack nor defend and has no Taunt (Tradable: the second) | text and script | `AI_HELD_UNSUPPORTED`, `AI_TRADED_UNFREED` | `HELD_UNSUPPORTED_WAIVED`, `TRADED_UNFREED_WAIVED` |
+
+A card of a held set has no sweep yet, so it is waived as "unjudged" with its issue (or with what it does
+instead, when it only words like the shape), and a listing is a change of its own with a ruling and beam
+tests (`docs/ADDING_CARDS.md` §4). Each waiver table is sorted by id, so a new entry goes in its place. A card
+reworded out of a shape fails until its waiver goes.
+
+`candidates.rs`'s `text_hold_pins` hold the phrase lists the holds read (`SUPPORT_PHRASES` for a card that
+gives a Unit Taunt or a "+", `FREEING_PHRASES` for one that vanillas a Unit or makes the seat's Units attack)
+to a word-by-word reading of every face. A new face either side counts differently fails them: add its
+phrase when the reading is right (Vainglorious #6's "your units and hero gain"), or narrow the reading when
+it misreads (#43's "freeze what they attack" makes nothing attack).
+
+**Teaching the AI a card.** The search plays every card through the engine, so a card the AI should play by
+its text needs nothing; a card's own AI reading goes in one of these, each with its ruling and scene tests in
+`tests/ai/`:
+- A list above, when the card's worth comes after the beam's depth (`discount_def_ids` for a play that
+  cheapens held cards, `clear_def_ids` for a random board clear, `activation_line_def_ids` for an Activate
+  used the turn it lands, `launch_death_def_ids`, `turn_scorer_def_ids`), a hold (`AI_LAST_RESORT`,
+  `AI_HELD_WHILE_DOOMED`, `AI_HELD_UNSUPPORTED`, `AI_TRADED_UNFREED`) for one it should keep back, or
+  `AI_DETERMINIZE.exclude_def_ids` for one no hidden slot may sample. For example, a Vainglorious Activate
+  card lands with `("vainglorious-019", "unjudged: #5865, no sweep yet")` in `ACTIVATION_LINE_WAIVED`.
+- A keyword's worth, in `KeywordWeights` (`AI_EVAL.keyword`, with `GREEDY_EVAL`'s 0 and its pin), and its
+  reading in `evaluate.rs`'s `unit_worth`, `face_worth` or the combat reads, as Crit's (R5865500,
+  `crits.rs`).
+- A mechanic's reading of a card's static flags in `evaluate.rs` (Cast on Discard's in
+  `doomed_hand_card_value`, R5865502).
+A Heroic card's options and its Mighty play are moves `legal_actions` lists (R5865020), so the search
+weighs each with no list; a premium paid as the Mighty version resolves is the simulation's.
+
+**Its release.** No pool or deck deals a held set's card (`query` leaves it out, R380), so the AI deals itself
+none before the set ships and its determinizations sample none. The release that turns the row `Shipped` adds
+the set to `AI_DECK_GATED_SETS` beside it, as R5677000 did for Stinkyscape++ (`tests/ai/deck.rs`'s R5678002
+test pins the list empty and changes with it): players' decks hold the set and the AI answers every card,
+while the AI's own randomized decks deal none of it until the sweep of record the release sets off
+(`.github/workflows/sweep.yml`, R1678000) measures the AI on it; the issue that reads that sweep empties the
+list, `cargo jackioh sweep --write` writing its bans within the set's shadow-ban share, as R5678002 did.
 
 ## Commands
 

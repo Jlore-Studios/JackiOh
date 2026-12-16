@@ -1,10 +1,11 @@
-//! #65 Masochism Mask (SPEC §8.3, §6.2, §10.6, §6.3, §10.1, §4.4, §8 Conventions, R18, R62, R78, R3139001).
+//! #65 Anguish Amulet (SPEC §8.3, §6.2, §10.6, §6.3, §10.1, §4.4, §8 Conventions, R18, R62, R78, R386,
+//! R767000, R3139001, R5865030).
 //! The Radiant face's restated clause replaces the base's single pick (§8 Conventions); Quickdraw (§6.2) is
 //! the `quickdraw` static flag. A downside is a pick of the Start-of-turn Choose that is not "nothing"
 //! (R3139001): a count in the card's memory (`remember`, key `DOWNSIDES`) rises per downside after its own
 //! effect; at the `downsides`th the whole hand becomes Radiant (`make_hand_radiant`, §6.3) and the count
 //! restarts. The Radiant face's two picks count one by one; the count lives on the instance (R78);
-//! `script_v0_5_11o` keeps the Mask without it. #65.1 is its token (§7).
+//! `script_v0_5_11o` keeps the Amulet without it. #65.1 is its token (§7).
 //! §10.6, §10.1: each prompt is a `PendingChoice` re-entering a `resume` step, the prompt effect LAST in
 //! every list: correct under `apply_resumable` (parks a tail) and `resolve::apply_effects` (does not;
 //! `turn.rs` runs start-of-turn hooks with it). R18: "lose 3 health" is not damage: `lose_health` skips
@@ -36,6 +37,11 @@ fn base_options(ctx: &EffectContext<'_>) -> Vec<String> {
 
 fn radiant_options(ctx: &EffectContext<'_>) -> Vec<String> {
     vec![NOTHING.to_string(), EXILE_BOTTOM.to_string(), lose_option(ctx), SUMMON_PILLOW.to_string()]
+}
+
+/// A prompt title after the name the game's catalog gives the card (R5865030): Masochism Mask before #5865.
+fn prompt(ctx: &EffectContext<'_>, ask: &str) -> String {
+    format!("{}: {ask}", def_of(Some(&*ctx.state), ID).name)
 }
 
 /// `resume` steps (§10.6); the radiant face uses both.
@@ -85,7 +91,7 @@ fn base(counting: bool) -> Script {
             vec![choose_mode(json_as(json!({
                 "options": base_options(ctx),
                 "step": STEP_FIRST,
-                "prompt": "Masochism Mask: choose one",
+                "prompt": prompt(ctx, "choose one"),
             })))]
         })),
         resume: IndexMap::from([(
@@ -109,7 +115,7 @@ fn radiant(counting: bool) -> Script {
             vec![choose_mode(json_as(json!({
                 "options": radiant_options(ctx),
                 "step": STEP_FIRST,
-                "prompt": "Masochism Mask: choose twice (1 of 2)",
+                "prompt": prompt(ctx, "choose twice (1 of 2)"),
             })))]
         })),
         resume: IndexMap::from([
@@ -122,7 +128,7 @@ fn radiant(counting: bool) -> Script {
                     effects.push(choose_mode(json_as(json!({
                         "options": radiant_options(ctx),
                         "step": STEP_SECOND,
-                        "prompt": "Masochism Mask: choose twice (2 of 2)",
+                        "prompt": prompt(ctx, "choose twice (2 of 2)"),
                     }))));
                     effects
                 }),
@@ -159,7 +165,7 @@ mod tests {
     use super::{script, script_v0_5_11o};
     use crate::testing::*;
 
-    const MASK: &str = "core-065"; // Masochism Mask: a Field Spell, Quickdraw
+    const MASK: &str = "core-065"; // Anguish Amulet: a Field Spell, Quickdraw
     const PILLOW: &str = "core-065-1"; // Spikey Pillow: #65.1, the token the third option summons
     const TIMMY: &str = "core-011";
     const POSTDOC: &str = "core-061"; // Prejudiced Postdoc: the bottom card of the library in the exile test
@@ -196,7 +202,7 @@ mod tests {
         s.card(MASK).memory.get("downsides").and_then(Value::as_i64).unwrap_or(0)
     }
 
-    /// A Mask with `taken` downsides counted, a bare hand and a deep library.
+    /// A Amulet with `taken` downsides counted, a bare hand and a deep library.
     fn counting(face_radiant: bool, taken: i64) -> Scenario {
         let mut s = scenario(json!({
             "p1": {
@@ -236,7 +242,7 @@ mod tests {
         }
     }
 
-    mod masochism_mask {
+    mod anguish_amulet {
         use super::*;
 
         #[test]
@@ -261,6 +267,33 @@ mod tests {
             assert_eq!(pending.as_ref().map(|p| p.max), Some(1));
             assert_eq!(option_labels(&s), [EXILE_BOTTOM, LOSE_THREE, SUMMON_PILLOW]);
             s.expect_events(json!(["turnStarted", "promptOpened"]));
+        }
+
+        /// The titles of the prompts one start of turn opens, answering "nothing" or "exile bottom" between them.
+        fn titles(radiant: bool) -> Vec<String> {
+            let mut s = mask_scenario(radiant);
+            s.start_turn();
+            let mut titles = vec![];
+            while let Some(pending) = s.state().pending.clone() {
+                titles.push(pending.prompt);
+                s.answer(json!(if radiant { NOTHING } else { EXILE_BOTTOM }));
+            }
+            titles
+        }
+
+        #[test]
+        fn r5865030_each_prompt_names_the_card_as_its_game_s_catalog_does_masochism_mask_before() {
+            crate::register_all();
+            assert_eq!(titles(false), ["Anguish Amulet: choose one"]);
+            assert_eq!(titles(true), ["Anguish Amulet: choose twice (1 of 2)", "Anguish Amulet: choose twice (2 of 2)"]);
+            let shipped = crate::shipped_catalog("v0.8.0").expect("v0.8.0 is carried");
+            jackioh_engine::with_shipped(Some(shipped), || {
+                assert_eq!(titles(false), ["Masochism Mask: choose one"]);
+                assert_eq!(
+                    titles(true),
+                    ["Masochism Mask: choose twice (1 of 2)", "Masochism Mask: choose twice (2 of 2)"]
+                );
+            });
         }
 
         #[test]
@@ -493,7 +526,7 @@ mod tests {
             assert!(held_before_the_draw(&s).iter().all(|&radiant| radiant));
         }
 
-        /// R767000: through v0.5.11r the Mask counted nothing.
+        /// R767000: through v0.5.11r the Amulet counted nothing.
         #[test]
         fn r767000_the_script_kept_for_v0_5_11o_counts_no_downsides() {
             crate::under_kept(MASK, script_v0_5_11o(), || {

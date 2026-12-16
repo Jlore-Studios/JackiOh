@@ -998,6 +998,10 @@ pub fn run_resumable_list(
 /// parked tail); false if paused again. It runs the pause's face (§5.2); a ceased instance has no `self`, so
 /// a step carries what it needs in `data`.
 pub fn run_resume(sink: &mut EngineSink<'_>, resume: &Resume, options: ResumeOptions) -> bool {
+    // R216: once the game is over, nothing more resolves.
+    if sink.state.result.is_some() {
+        return true;
+    }
     // R1855001: a random-choice run stays random in its continuations.
     let mode = crate::random_cast::random_choices_of(resume);
     crate::random_cast::with_cast_mode(sink, mode, |sink| run_resume_now(sink, resume, options))

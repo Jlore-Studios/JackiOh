@@ -1057,6 +1057,31 @@ fn r1127000_passes_the_cheaper_card_that_wins_the_teammate_the_game_first() {
     assert_eq!(json_of(&got), json_of(&Some(pass(&stab))));
 }
 
+/// The Stab's follow-up panics: the step is skipped as before, and the pass count reports it (#1429).
+#[test]
+fn r1127000_a_follow_up_that_panics_is_skipped_and_counted_as_a_pass_panic() {
+    use jackioh_engine::testkit::{CardScripts, Effect, Script, hook, register_scripts, registered_scripts};
+    const STAB_PANIC: &str = "ai-test #1429: the Stab's follow-up panicked";
+    let seed = "duos-ai-best-pass";
+    let (state, ..) = winning_pass_state(seed);
+    let script = || Script {
+        cry: Some(hook(|_ctx| -> Vec<Effect> { panic!("{STAB_PANIC}") })),
+        ..Script::default()
+    };
+    let mut scripts = registered_scripts();
+    let swapped = CardScripts {
+        base: script(),
+        radiant: script(),
+    };
+    scripts.insert(STAB.to_string(), swapped);
+    register_scripts(scripts);
+    let got = duos_decision(&state, A1, &mut opts(seed)).expect("A1 acts");
+    // A skip, not an escape: an escaped panic would name no pass.
+    assert!(matches!(got.body, DuosActionBody::Pass { .. }), "{:?}", got.body);
+    assert!(!got.fallback);
+    assert_eq!(got.pass_panic.as_deref(), Some(STAB_PANIC));
+}
+
 #[test]
 fn r1127000_hidden_opponent_cards_leave_the_pass_order_unchanged() {
     let seed = "duos-ai-best-pass-hidden";

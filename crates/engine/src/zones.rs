@@ -434,6 +434,9 @@ pub(crate) fn is_unit_face(state: &GameState, instance: &CardInstance) -> bool {
     if instance.set_as.is_some() {
         return false;
     }
+    if let Some(became) = instance.became {
+        return became == CardType::Unit;
+    }
     let def = def_of(Some(state), &instance.def_id);
     let face = if instance.radiant { &def.radiant } else { &def.base };
     face.type_.unwrap_or(def.type_) == CardType::Unit
@@ -581,7 +584,9 @@ pub fn zone_of(slot: impl Into<ZoneSlot>) -> Zone {
 /// Whether this is a unit token (R11), a Cloaked set one included (R783008, R2855000).
 pub fn is_unit_token(state: &GameState, instance: &CardInstance) -> bool {
     let def = def_of(Some(state), &instance.def_id);
-    def.token && crate::alt_play::priced_type_of(state, instance) == CardType::Unit
+    // R5865942: a Unit token wearing another type (an Animated Field Spell) is one still.
+    def.token
+        && (def.type_ == CardType::Unit || crate::alt_play::priced_type_of(state, instance) == CardType::Unit)
 }
 
 /// A token's summoned X/X and Armor X, kept past `setStatsAll` (R1185002) for Flicker and Reborn to read
@@ -735,6 +740,21 @@ fn place_with(
     if giga && !crate::giga::fits(slot, |s| is_empty(state, s) && !is_reserved(state, s)) {
         return false;
     }
+    // R5865215: a wide Unit lands only on three free unit zones.
+    // R5865855: set in the backrow it is one card in one zone.
+    let wide = slot.row == Row::Units
+        && if instance.zone.z() == ZoneName::Field {
+            crate::giga::is_wide(instance)
+        } else {
+            crate::giga::enters_wide(state, instance)
+        };
+    if wide
+        && !crate::giga::wide_fits(slot, |s| {
+            s == slot || (is_empty(state, s) && !is_reserved(state, s))
+        })
+    {
+        return false;
+    }
     let Some(index) = lane_index(slot.lane) else {
         return false;
     };
@@ -810,6 +830,7 @@ fn place_with(
     crate::starship::start_starship_on_field(state, instance, from_off_field, as_unit);
     // R3546000: the stored card carries the size checked above.
     instance.giga = giga.then_some(true);
+    instance.wide = wide.then_some(true);
 
     let placed = instance.clone();
     match landing {
@@ -1103,7 +1124,7 @@ pub fn remove_from_field(
 
 /// R1829000: an uncovered card is sick as if it entered this turn (§4.1, R83), keeping its exertion; it never
 /// left (R175). No event (R212).
-fn stamp_uncovered(state: &mut GameState, instance_id: &str) {
+pub(crate) fn stamp_uncovered(state: &mut GameState, instance_id: &str) {
     let turn = state.turn;
     if let Some(card) = find_instance_mut(state, instance_id) {
         card.summoned_turn = Some(turn);
@@ -1196,6 +1217,7 @@ pub fn remove_from_any_zone(state: &mut GameState, instance: &mut CardInstance) 
             // R1140: leaving a hand ends the stay a hand watch aimed at.
             if zone == OffFieldZone::Hand {
                 forget_hand_watch(state, &instance.id);
+                crate::heroic::end_hand_stay(instance);
             }
             // R155: §5.1's end-of-turn return is for a Spell its play landed there (§10.5 step 7); leaving
             // spends it, so one put back stays (R153).
@@ -1263,6 +1285,7 @@ pub fn reset_instance(instance: &mut CardInstance) {
     instance.evolved = None;
     // R3546000: a card back enters at its new size.
     instance.giga = None;
+    instance.wide = None;
     // R1174000: Frozen too.
     instance.frozen = None;
     // R3548001: a card back is stamped again.
@@ -1273,6 +1296,10 @@ pub fn reset_instance(instance: &mut CardInstance) {
     instance.durability_spent = None;
     // R5865001: a card back rolls its crits afresh.
     instance.crit_spent = None;
+    instance.damaged_on_turn = None;
+    instance.attack_ramp = None;
+    instance.attack_rider = None;
+    instance.became = None;
     // R1839000: a printing card starts Dormant again on its next entry.
     instance.slumber = None;
     // R1852000: its hull restarts a Starship's memory on its next entry.
@@ -1286,6 +1313,10 @@ pub fn reset_instance(instance: &mut CardInstance) {
     // R4591000, R4591001: a set Attack and Containment.
     instance.attack_this_turn = None;
     instance.contained = None;
+    // R5865314: a card back tracks afresh.
+    instance.tracked_plays = None;
+    // R5865401, R5865403: Mighty progress and the options kept.
+    instance.heroic = None;
 }
 
 /// R766: a card reaching a graveyard or exile costs its printed cost again (R65), a fused card its fused
@@ -1318,6 +1349,8 @@ fn forget_watchers(state: &mut GameState, instance_id: &str) {
 /// R1140: leaving a hand ends a card's stay: its `handWatch`es stop (one watching nothing is dropped), and
 /// back in hand it is a new stay (R174), its mark dropped at the next sweep. Every hand removal calls it.
 pub fn forget_hand_watch(state: &mut GameState, instance_id: &str) {
+    // R5865300: a revealed card leaving is hidden again should it come back.
+    crate::revealed_hand::forget_revealed(state, instance_id);
     if !state.delayed.iter().any(|effect| {
         effect
             .hand_watch

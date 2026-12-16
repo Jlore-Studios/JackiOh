@@ -1,10 +1,11 @@
-//! Stinkyscape's Marketplace (#1853, R1853000–R1853005; #2250, R2250002; #3047, R3047000–R3047004): its
-//! opening, each turn start's offers from a count-weighted lot table, prices, Resource quotes in braces (a
-//! `paysCredits` card's too, R4410000), `marketBuy` at (0), `marketSell` refused (R4410000), and effect lots.
+//! Stinkyscape's Marketplace (#1853, R1853000–R1853005; #2250, R2250002; #3047, R3047000–R3047004; #7580,
+//! R7580001–R7580003): its opening, each turn start's offers from a count-weighted lot table, prices, Buffs
+//! drawn at the roll and shown to their owner, Resource quotes in braces (a `paysCredits` card's too,
+//! R4410000), `marketBuy` at (0), `marketSell` refused (R4410000), and effect lots.
 
 use jackioh_engine::effects::{
-    TuneDirection, TuneRow, add_market_lot, applicable_changes, cast, discard_hand, discard_random,
-    discard_resource, gain_market_credits, gain_resources,
+    add_market_lot, cast, discard_hand, discard_random, discard_resource, gain_market_credits,
+    gain_resources, upgrade,
 };
 use jackioh_engine::testkit::*;
 use jackioh_engine::view_for::{HIDDEN_ID, view_for};
@@ -358,7 +359,6 @@ fn r1853002_the_price_rule_and_an_offer_moves_within_a_tenth_as_it_is_rolled() {
             let base = tuned_price(
                 price(&offer.def_id, offer.radiant == Some(true)),
                 offer.buffs.unwrap_or(0),
-                offer.nerfs.unwrap_or(0),
             );
             assert_eq!(offer.base, base, "{offer:?}");
             let spread = base / MARKETPLACE_PRICE_SPREAD_DIVISOR;
@@ -448,14 +448,13 @@ fn r1853003_a_buy_pays_credits_not_mana_and_arrives_hidden() {
     assert!(buys_listed(&state, P1).contains(&at));
     let out = buy(&state, P1, at);
     assert_eq!(out.error, None);
-    // The lot's Buffs and Nerfs follow the card's arrival, an event each (R3047003).
+    // The lot's Buffs follow the card's arrival, an event each (R3047003).
     let mut expected = vec![
         GameEventType::MarketBought,
         GameEventType::MarketCreditsChanged,
         GameEventType::AddedToHand,
     ];
     expected.extend((0..offer.buffs.unwrap_or(0)).map(|_| GameEventType::Upgraded));
-    expected.extend((0..offer.nerfs.unwrap_or(0)).map(|_| GameEventType::Degraded));
     assert_eq!(types_of(&out.events), expected);
     let after = &out.state;
     assert_eq!(after.players[P1].market_credits, Some(200 - offer.price));
@@ -686,7 +685,8 @@ fn r1853005_r2250002_a_fixed_lot_is_its_casters_alone_at_a_fixed_price_renewed_e
             owner: Some(P1),
             fixed: Some(true),
             buffs: None,
-            nerfs: None,
+            upgrades: None,
+            tuning: None,
         }
     );
     credits(&mut state, P1, 100);
@@ -1194,10 +1194,10 @@ fn r3047000_r3951003_the_base_price_at_each_cost_from_0_to_8_within_the_spread()
                 };
             assert_eq!(
                 offer.base,
-                tuned_price(designer, offer.buffs.unwrap_or(0), offer.nerfs.unwrap_or(0)),
+                tuned_price(designer, offer.buffs.unwrap_or(0)),
                 "{offer:?}"
             );
-            if offer.buffs.is_none() && offer.nerfs.is_none() {
+            if offer.buffs.is_none() {
                 assert_eq!(offer.base, designer, "{offer:?}");
             }
             let spread = offer.base / MARKETPLACE_PRICE_SPREAD_DIVISOR;
@@ -1258,21 +1258,17 @@ fn r3047001_a_bought_card_costs_0_in_hand_and_its_printed_cost_again_in_the_grav
 
 #[test]
 fn r3047002_a_price_compounds_each_step_and_rounds_down_once() {
-    assert_eq!(tuned_price(100, 0, 0), 100);
-    assert_eq!(tuned_price(100, 1, 0), MARKETPLACE_BUFF_PRICE_PERCENT);
-    assert_eq!(tuned_price(100, 2, 0), 144, "120% of 120%, not 140%");
-    assert_eq!(tuned_price(100, 0, 1), MARKETPLACE_NERF_PRICE_PERCENT);
-    assert_eq!(tuned_price(100, 0, 2), 72, "85% of 85% is 72.25, rounded down");
+    assert_eq!(tuned_price(100, 0), 100);
+    assert_eq!(tuned_price(100, 1), MARKETPLACE_BUFF_PRICE_PERCENT);
+    assert_eq!(tuned_price(100, 2), 144, "120% of 120%, not 140%");
     // Rounded once, at the end: 8 × 1.2³ is 13.824, where rounding each step would give 9, 10, 12.
-    assert_eq!(tuned_price(8, 3, 0), 13);
-    assert_eq!(tuned_price(45, 0, 3), 27, "45 × 0.85³ is 27.6");
-    // Radiant first, then the percent: a Radiant (5) lot, 120, Nerfed once.
-    assert_eq!(tuned_price(2 * 60, 0, 1), 102);
-    // Within the bound a Nerfed lot is never free and a Buffed one never overflows.
+    assert_eq!(tuned_price(8, 3), 13);
+    // Radiant first, then the percent: a Radiant (5) lot, 120, Buffed once.
+    assert_eq!(tuned_price(2 * 60, 1), 144);
+    // Within the bound a Buffed lot never falls below its price nor overflows.
     for base in MARKETPLACE_ZERO_COST_PRICE..=2 * market_card_price(&COST_DEFS[8], false) {
         for steps in 0..=MARKETPLACE_TUNE_MAX {
-            assert!(tuned_price(base, 0, steps) >= 1, "{base} after {steps} Nerfs");
-            assert!(tuned_price(base, steps, 0) >= base, "{base} after {steps} Buffs");
+            assert!(tuned_price(base, steps) >= base, "{base} after {steps} Buffs");
         }
     }
 }
@@ -1299,17 +1295,46 @@ fn r3047002_a_run_of_rolls_stops_at_the_bound() {
     );
 }
 
+/// R7580002: `buffs` Upgrades of a (0) copy of `def_id` in p1's hand, drawn from `rng` as the `upgrade` verb
+/// draws them: each change, and the tuning they leave.
+fn upgrades_by_hand(
+    state: &GameState,
+    seed: &str,
+    rng: &mut Rng,
+    def_id: &str,
+    radiant: bool,
+    buffs: i32,
+) -> (Vec<TuningChange>, Option<Tuning>) {
+    let mut copy = state.clone();
+    copy.seed = seed.to_string();
+    copy.rng_cursor = rng.cursor();
+    let mut card = new_instance(&mut copy, def_id, P1, Zone::Hand { player: P1 });
+    card.radiant = radiant;
+    card.cost_override = Some(MARKETPLACE_BOUGHT_COST);
+    copy.players[P1].hand.push(card.clone());
+    let events = run_effect(
+        &mut copy,
+        upgrade(json_as(json!({ "instanceId": card.id, "times": buffs }))),
+        P1,
+    );
+    *rng = Rng::new(&copy.seed, copy.rng_cursor);
+    let changes = collect_events!(events, GameEvent::Upgraded { change, .. } => change.clone());
+    let tuning = find_instance(&copy, &card.id).and_then(|card| card.tuning.clone());
+    (changes, tuning)
+}
+
 #[test]
-fn r3047002_a_roll_draws_the_card_radiant_buffs_nerfs_then_the_spread_in_that_order() {
+fn r3047002_r7580002_a_roll_draws_the_card_radiant_buffs_each_upgrade_then_the_spread_in_that_order() {
     let state = board("r3047002-order", "p1", json!({}), json!({}));
     let four = def_of(None, FOUR).clone();
-    let (mut buffed, mut nerfed, mut plain) = (0, 0, 0);
+    let (mut buffed, mut plain) = (0, 0);
     for n in 0..400 {
         let seed = format!("r3047002-order-{n}");
         let mut rng = Rng::new(&seed, 0);
         let offers = roll_offers(&state, &mut rng, ONE_CARD_TABLE, P1);
 
-        // The same draws by hand: the lot, its card, Radiant, Buffs, Nerfs only with none, the spread.
+        // The same draws by hand: the lot, its card, Radiant, Buffs, each Buff's Upgrade on the card as its buy
+        // adds it (R7580001: no Nerf), the spread.
         let mut by_hand = Rng::new(&seed, 0);
         by_hand.int(1);
         by_hand.int(1);
@@ -1318,13 +1343,14 @@ fn r3047002_a_roll_draws_the_card_radiant_buffs_nerfs_then_the_spread_in_that_or
         while buffs < MARKETPLACE_TUNE_MAX && by_hand.chance(MARKETPLACE_BUFF_CHANCE) {
             buffs += 1;
         }
-        let mut nerfs = 0;
-        if buffs == 0 {
-            while nerfs < MARKETPLACE_TUNE_MAX && by_hand.chance(MARKETPLACE_NERF_CHANCE) {
-                nerfs += 1;
-            }
-        }
-        let base = tuned_price(market_card_price(&four, radiant), buffs, nerfs);
+        let (upgrades, tuning) = if buffs > 0 {
+            let (upgrades, tuning) = upgrades_by_hand(&state, &seed, &mut by_hand, FOUR, radiant, buffs);
+            assert_eq!(upgrades.len() as i32, buffs, "{seed}: a change a Buff");
+            (Some(upgrades), tuning)
+        } else {
+            (None, None)
+        };
+        let base = tuned_price(market_card_price(&four, radiant), buffs);
         let spread = base / MARKETPLACE_PRICE_SPREAD_DIVISOR;
         let price = if spread > 0 {
             base - spread + by_hand.int(2 * spread + 1)
@@ -1343,7 +1369,8 @@ fn r3047002_a_roll_draws_the_card_radiant_buffs_nerfs_then_the_spread_in_that_or
                 owner: Some(P1),
                 fixed: None,
                 buffs: (buffs > 0).then_some(buffs),
-                nerfs: (nerfs > 0).then_some(nerfs),
+                upgrades,
+                tuning,
             }],
             "{seed}"
         );
@@ -1352,85 +1379,76 @@ fn r3047002_a_roll_draws_the_card_radiant_buffs_nerfs_then_the_spread_in_that_or
             by_hand.cursor(),
             "{seed}: the same draws and no more"
         );
-        match (buffs, nerfs) {
-            (0, 0) => plain += 1,
-            (0, _) => nerfed += 1,
-            _ => buffed += 1,
+        if buffs == 0 {
+            plain += 1;
+        } else {
+            buffed += 1;
         }
     }
-    assert!(buffed > 0 && nerfed > 0 && plain > 0, "{buffed} {nerfed} {plain}");
+    assert!(buffed > 0 && plain > 0, "{buffed} {plain}");
 }
 
 #[test]
-fn r3047002_over_many_seeds_an_offer_is_never_both_buffed_and_nerfed() {
-    let state = board("r3047002-many", "p1", json!({}), json!({}));
-    let (mut offers_seen, mut buffed, mut nerfed, mut twice, mut once) = (0, 0, 0, 0, 0);
+fn r7580001_over_many_seeds_no_offer_is_nerfed_and_a_fifth_are_buffed() {
+    let state = board("r7580001-many", "p1", json!({}), json!({}));
+    let (mut offers_seen, mut buffed, mut twice) = (0, 0, 0);
     for n in 0..3_000 {
-        let mut rng = Rng::new(&format!("r3047002-many-{n}"), 0);
+        let mut rng = Rng::new(&format!("r7580001-many-{n}"), 0);
         for offer in roll_offers(&state, &mut rng, MARKET_TABLE, P1) {
             offers_seen += 1;
-            assert!(
-                offer.buffs.is_none() || offer.nerfs.is_none(),
-                "never both: {offer:?}"
-            );
-            for count in [offer.buffs, offer.nerfs].into_iter().flatten() {
-                assert!(
-                    (1..=MARKETPLACE_TUNE_MAX).contains(&count),
-                    "absent, never 0: {offer:?}"
-                );
-            }
             let designer = market_card_price(def_of(None, &offer.def_id), offer.radiant == Some(true));
-            let tuned = tuned_price(designer, offer.buffs.unwrap_or(0), offer.nerfs.unwrap_or(0));
-            assert_eq!(offer.base, tuned, "{offer:?}");
-            if offer.buffs.is_some() {
-                buffed += 1;
-                assert!(offer.base > designer, "a Buff raises the price: {offer:?}");
-            }
-            if offer.nerfs.is_some() {
-                nerfed += 1;
-                assert!(offer.base < designer, "a Nerf lowers the price: {offer:?}");
+            assert_eq!(
+                offer.base,
+                tuned_price(designer, offer.buffs.unwrap_or(0)),
+                "{offer:?}"
+            );
+            assert!(offer.base >= designer, "nothing lowers a price: {offer:?}");
+            match offer.buffs {
+                None => assert_eq!(
+                    (offer.upgrades.as_ref(), offer.tuning.as_ref()),
+                    (None, None),
+                    "an unbuffed offer carries no change: {offer:?}"
+                ),
+                Some(count) => {
+                    assert!(
+                        (1..=MARKETPLACE_TUNE_MAX).contains(&count),
+                        "absent, never 0: {offer:?}"
+                    );
+                    assert!(offer.base > designer, "a Buff raises the price: {offer:?}");
+                    assert_eq!(
+                        offer.upgrades.as_ref().map(Vec::len),
+                        Some(count as usize),
+                        "an Upgrade a Buff: {offer:?}"
+                    );
+                    buffed += 1;
+                }
             }
             twice += i32::from(offer.buffs == Some(2));
-            once += i32::from(offer.nerfs == Some(1));
         }
     }
     let share = |count: i32| f64::from(count) / f64::from(offers_seen);
-    // A Buff is 0.2 of the offers; a Nerf 0.1 of those with no Buff; Buffed twice 0.2² × 0.8; Nerfed once
-    // 0.8 × 0.1 × 0.9.
+    // A Buff is 0.2 of the offers; Buffed twice 0.2² × 0.8.
     assert!((0.17..=0.23).contains(&share(buffed)), "Buffed {}", share(buffed));
-    assert!((0.06..=0.10).contains(&share(nerfed)), "Nerfed {}", share(nerfed));
     assert!(
         (0.02..=0.045).contains(&share(twice)),
         "Buffed twice {}",
         share(twice)
     );
-    assert!(
-        (0.05..=0.095).contains(&share(once)),
-        "Nerfed once {}",
-        share(once)
-    );
 }
 
 #[test]
-fn r3047003_a_buy_lands_each_buff_of_the_lot_on_its_card_after_marketbought() {
+fn r3047003_r7580002_a_buy_lands_each_buff_of_the_lot_as_rolled_after_marketbought() {
     let (state, at, offer) = opened_with("r3047003-buff", |offer| {
         offer.buffs == Some(2) && [FOUR, FIVE].contains(&offer.def_id.as_str())
     });
     let designer = market_card_price(def_of(None, &offer.def_id), offer.radiant == Some(true));
-    assert_eq!(offer.base, tuned_price(designer, 2, 0));
+    assert_eq!(offer.base, tuned_price(designer, 2));
     assert!(offer.base > designer, "two Buffs raise the price");
-    let shown = offer_view(&state, P1, at).expect("shown");
-    assert_eq!(
-        (shown.buffs, shown.nerfs, shown.price),
-        (Some(2), None, offer.price)
-    );
-    assert_eq!(
-        offer_view(&state, P2, 0).map(|view| (view.buffs, view.nerfs)),
-        own_offers(&state, P2)
-            .first()
-            .map(|(_, theirs)| (theirs.buffs, theirs.nerfs)),
-        "each viewer reads the counts of their own lots"
-    );
+    let rolled = offer
+        .upgrades
+        .clone()
+        .expect("each Buff's Upgrade, drawn at the roll");
+    assert_eq!(rolled.len(), 2);
 
     let out = buy(&state, P1, at);
     assert_eq!(out.error, None);
@@ -1447,6 +1465,7 @@ fn r3047003_a_buy_lands_each_buff_of_the_lot_on_its_card_after_marketbought() {
     );
     let card = bought_in(&out);
     assert_eq!(out.state.players[P1].market_credits, Some(1000 - offer.price));
+    let mut landed: Vec<TuningChange> = Vec::new();
     for event in &out.events[3..] {
         let GameEvent::Upgraded {
             instance_id,
@@ -1464,63 +1483,194 @@ fn r3047003_a_buy_lands_each_buff_of_the_lot_on_its_card_after_marketbought() {
             Some(vec![P2]),
             "the other seat reads nothing of it (R177)"
         );
+        landed.push(change.clone());
     }
-    assert!(card.tuning.is_some(), "the card carries the Buffs");
+    assert_eq!(landed, rolled, "the Buffs rolled, in order");
+    assert_eq!(card.tuning, offer.tuning, "the card carries exactly them");
+    assert!(card.tuning.is_some());
     assert_eq!(play_cost(&out.state, &card), 0, "and still costs (0)");
 }
 
 #[test]
-fn r3047003_a_buy_lands_each_nerf_of_the_lot_sparing_the_cost_so_the_card_stays_free() {
-    let (state, at, offer) = opened_with("r3047003-nerf", |offer| {
-        offer.nerfs == Some(1) && [FOUR, FIVE].contains(&offer.def_id.as_str())
+fn r7580002_a_buffed_lots_upgrades_are_fixed_at_its_roll_and_its_buy_draws_none() {
+    let (mut state, at, offer) = opened_with("r7580002-fixed", |offer| {
+        offer.buffs.is_some() && [FOUR, FIVE].contains(&offer.def_id.as_str())
     });
-    let designer = market_card_price(def_of(None, &offer.def_id), offer.radiant == Some(true));
-    assert_eq!(offer.base, tuned_price(designer, 0, 1));
-    assert!(offer.base < designer, "a Nerf lowers the price");
-    let shown = offer_view(&state, P1, at).expect("shown");
-    assert_eq!((shown.buffs, shown.nerfs), (None, Some(1)));
-    let out = buy(&state, P1, at);
-    assert_eq!(out.error, None);
+    // The other player's turn start leaves the lot, its Upgrades with it.
+    start_turn_of(&mut state, P2);
+    state.active = P1;
+    let kept = own_offers(&state, P1)
+        .into_iter()
+        .find(|(place, _)| *place == at)
+        .map(|(_, kept)| kept);
     assert_eq!(
-        types_of(&out.events),
-        vec![
-            GameEventType::MarketBought,
-            GameEventType::MarketCreditsChanged,
-            GameEventType::AddedToHand,
-            GameEventType::Degraded,
-        ]
+        kept.as_ref(),
+        Some(&offer),
+        "rolled once, kept till p1's next roll"
     );
-    let card = bought_in(&out);
-    assert_eq!(play_cost(&out.state, &card), 0);
-    // A plain Nerf could lift the (0) card's cost (the cost row is open to it).
-    assert!(applicable_changes(&out.state, &card, TuneDirection::Degrade).contains(&TuneRow::Cost));
+    // Wherever the match rng stands when it is bought, the same changes land, and none is drawn.
+    let mut tunings = Vec::new();
+    for skip in [0, 1, 7, 50] {
+        let mut later = state.clone();
+        later.rng_cursor += skip;
+        let out = buy(&later, P1, at);
+        assert_eq!(out.error, None);
+        assert_eq!(out.state.rng_cursor, later.rng_cursor, "the buy draws nothing");
+        let changes = collect_events!(out.events, GameEvent::Upgraded { change, .. } => change.clone());
+        assert_eq!(Some(changes), offer.upgrades, "skip {skip}");
+        tunings.push(bought_in(&out).tuning);
+    }
+    assert!(
+        tunings.iter().all(|tuning| *tuning == offer.tuning),
+        "{tunings:?}"
+    );
 
-    // Over many Nerfed lots no Nerf draws the cost row: every card bought stays (0).
+    // Over many seeds every Buffed lot bought lands its rolled Upgrades, and nothing Nerfs (R7580001).
     let mut landed = 0;
     for n in 0..120 {
-        let mut state = board(&format!("r3047003-nerfs-{n}"), "p1", json!({}), json!({}));
+        let mut state = board(&format!("r7580002-buys-{n}"), "p1", json!({}), json!({}));
         credits(&mut state, P1, 1000);
         for (at, offer) in own_offers(&state, P1) {
-            if offer.nerfs.is_none() {
-                continue;
-            }
             let out = buy(&state, P1, at);
             assert_eq!(out.error, None);
+            assert!(
+                !types_of(&out.events).contains(&GameEventType::Degraded),
+                "{offer:?}"
+            );
             let card = bought_in(&out);
+            assert_eq!(card.tuning, offer.tuning, "{offer:?}");
             assert_eq!(play_cost(&out.state, &card), 0, "{offer:?}");
-            for event in &out.events {
-                if let GameEvent::Degraded { change, .. } = event {
-                    assert!(!matches!(change, TuningChange::Cost { .. }), "{change:?}");
-                    landed += 1;
-                }
-            }
+            let changes = collect_events!(out.events, GameEvent::Upgraded { change, .. } => change.clone());
+            assert_eq!(changes, offer.upgrades.clone().unwrap_or_default(), "{offer:?}");
+            landed += changes.len();
         }
     }
-    assert!(landed >= 10, "the seeds Nerfed {landed} cards");
+    assert!(landed >= 10, "the seeds Buffed {landed} cards");
 }
 
 #[test]
-fn r3047002_a_lot_an_effect_adds_is_never_buffed_or_nerfed_yet_its_card_costs_0() {
+fn r7580003_a_buffed_lots_owner_reads_each_buff_and_the_card_its_buy_adds_and_the_opponent_neither() {
+    let (state, at, offer) = opened_with("r7580003-shown", |offer| {
+        offer.buffs.is_some() && [FOUR, FIVE].contains(&offer.def_id.as_str())
+    });
+    let shown = offer_view(&state, P1, at).expect("shown");
+    let upgrades = shown.upgrades.clone().expect("its Buffs");
+    assert_eq!(
+        upgrades
+            .iter()
+            .map(|shown| shown.change.clone())
+            .collect::<Vec<_>>(),
+        offer.upgrades.clone().expect("rolled"),
+        "each Buff, in the order its buy lands them"
+    );
+    assert!(
+        upgrades
+            .iter()
+            .all(|shown| (shown.from, shown.to) == (None, None)),
+        "no declared number on a vanilla Unit"
+    );
+    let drawn = shown.card.clone().expect("the card drawn with its Buffs");
+    let printed = def_of(None, &offer.def_id);
+    assert_eq!(
+        (drawn.def_id.as_str(), drawn.radiant, drawn.cost),
+        (
+            offer.def_id.as_str(),
+            offer.radiant == Some(true),
+            query_cost(printed)
+        ),
+        "the card offered, at its printed cost as every offer's face shows"
+    );
+    assert_eq!(
+        drawn.tuning, offer.tuning,
+        "its Buffs on it, so a face marks them"
+    );
+    assert!(
+        find_instance(&state, &drawn.instance_id).is_none(),
+        "its id is no card's"
+    );
+
+    // The card bought reads as the card drawn, but for its id and its (0).
+    let out = buy(&state, P1, at);
+    let card = bought_in(&out);
+    let mut in_hand = hand_of(&out.state, P1)
+        .into_iter()
+        .find(|shown| shown.instance_id == card.id)
+        .expect("in hand");
+    assert_eq!(in_hand.cost, 0);
+    in_hand.instance_id = drawn.instance_id.clone();
+    in_hand.cost = drawn.cost;
+    assert_eq!(in_hand, drawn);
+
+    // The opponent's view is the same with or without p1's lots: it holds nothing of them.
+    let mut stripped = state.clone();
+    if let Some(market) = stripped.marketplace.as_mut() {
+        market.offers.retain(|lot| lot.owner != Some(P1));
+    }
+    assert_eq!(view_for(&state, P2), view_for(&stripped, P2));
+}
+
+#[test]
+fn r7580003_a_buff_on_a_declared_number_shows_its_value_before_and_after() {
+    let mut state = board("r7580003-number", "p1", json!({}), json!({}));
+    register_marketplace_table(NUMBERED_TABLE);
+    let numbers = |offer: &MarketOffer| {
+        offer
+            .upgrades
+            .iter()
+            .flatten()
+            .filter(|change| matches!(change, TuningChange::Number { .. }))
+            .count()
+    };
+    let seed = seed_where("r7580003-number", |seed| {
+        let mut state = state.clone();
+        state.seed = seed.to_string();
+        credits(&mut state, P1, 1000);
+        own_offers(&state, P1)
+            .iter()
+            .any(|(_, offer)| numbers(offer) >= 2)
+    });
+    state.seed = seed;
+    credits(&mut state, P1, 1000);
+    let (at, offer) = own_offers(&state, P1)
+        .into_iter()
+        .find(|(_, offer)| numbers(offer) >= 2)
+        .expect("the Spell, its number Buffed twice");
+    let printed = if offer.radiant == Some(true) { 3 } else { 2 };
+    let shown = offer_view(&state, P1, at).expect("shown");
+    let upgrades = shown.upgrades.expect("its Buffs");
+    let mut value = printed;
+    for upgrade in &upgrades {
+        let TuningChange::Number { key, delta } = &upgrade.change else {
+            assert_eq!((upgrade.from, upgrade.to), (None, None), "{upgrade:?}");
+            continue;
+        };
+        assert_eq!(key, "damage");
+        assert_eq!(
+            (upgrade.from, upgrade.to),
+            (Some(value), Some(value + delta)),
+            "each Buff from where the last left it"
+        );
+        value += delta;
+    }
+    assert!(value > printed);
+    let drawn = shown.card.expect("drawn");
+    assert_eq!(
+        drawn.params.and_then(|params| params.get("damage").copied()),
+        Some(value),
+        "the face reads the value the Buffs leave"
+    );
+    let out = buy(&state, P1, at);
+    let card = bought_in(&out);
+    assert_eq!(
+        param_value(&out.state, Some(&card), "damage", Default::default()),
+        value,
+        "and so does the card bought"
+    );
+    register_marketplace_table(MARKET_TABLE);
+}
+
+#[test]
+fn r3047002_a_lot_an_effect_adds_is_never_buffed_yet_its_card_costs_0() {
     let mut state = board("r3047002-fixed", "p1", json!({}), json!({}));
     run_effect(
         &mut state,
@@ -1530,14 +1680,17 @@ fn r3047002_a_lot_an_effect_adds_is_never_buffed_or_nerfed_yet_its_card_costs_0(
     credits(&mut state, P1, 100);
     let fixed = fixed_offer(&state, P1);
     let lot = market(&state).offers[slot_of(&state, P1, fixed)].clone();
-    assert_eq!((lot.buffs, lot.nerfs, lot.price), (None, None, CHAOS_PRICE));
+    assert_eq!(
+        (lot.buffs, lot.upgrades, lot.tuning, lot.price),
+        (None, None, None, CHAOS_PRICE)
+    );
     let shown = offer_view(&state, P1, fixed).expect("shown");
-    assert_eq!((shown.buffs, shown.nerfs), (None, None));
+    assert_eq!((shown.upgrades, shown.card), (None, None));
     // It stays so through a turn start, which renews its copy.
     start_turn_of(&mut state, P1);
     let renewed = market(&state).offers[slot_of(&state, P1, fixed_offer(&state, P1))].clone();
     assert_eq!(
-        (renewed.buffs, renewed.nerfs, renewed.price),
+        (renewed.buffs, renewed.upgrades, renewed.price),
         (None, None, CHAOS_PRICE)
     );
     let out = buy(&state, P1, fixed_offer(&state, P1));

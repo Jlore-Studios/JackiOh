@@ -32,6 +32,8 @@ export const practiceTestid = {
   thinking: "practice-thinking",
   /** Mid-game it opens `leave`; once the game is over, or on the failure screen, it leaves at once. */
   newGame: "practice-new-game",
+  /** #7620: Try again on the failure screen, which restarts the same game. */
+  retry: "practice-retry",
   /** Mid-game it opens `leave` first. */
   menu: "practice-menu",
   leave: "practice-leave",

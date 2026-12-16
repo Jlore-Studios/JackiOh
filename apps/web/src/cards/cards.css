@@ -1553,6 +1553,54 @@
   text-overflow: ellipsis;
 }
 
+/* R5865552: the Vainglorious set's Item kinds and its Heroic tag wear chips of their own, an item shop's price tags:
+   the chip takes its kind's tint over the wood and a rim of it (an outline, in place of the plain chip's inset rim), the same shape and type as every chip. An Item is
+   brass, a Defense Item steel blue, a Power Item red, a Crystal Item cyan, a Utility Item jade, a Consumable ember
+   and Heroic amethyst; vaingloriousRecipes.ts paints each kind's ware on the counter in its colour. */
+.cf .cf-tag:is(
+    [data-tag="Item"],
+    [data-tag="Defense-Item"],
+    [data-tag="Power-Item"],
+    [data-tag="Crystal-Item"],
+    [data-tag="Utility-Item"],
+    [data-tag="Consumable-Item"],
+    [data-tag="Heroic"]
+  ) {
+  background: color-mix(in srgb, var(--cf-tag-tint) 46%, var(--pal-wood-800));
+  box-shadow: none;
+  outline: 0.25cqh solid color-mix(in srgb, var(--cf-tag-tint) 80%, var(--pal-parchment));
+  outline-offset: -0.25cqh;
+  color: var(--pal-slate-100);
+}
+
+.cf .cf-tag[data-tag="Item"] {
+  --cf-tag-tint: var(--pal-brass-500);
+}
+
+.cf .cf-tag[data-tag="Defense-Item"] {
+  --cf-tag-tint: var(--pal-blue-600);
+}
+
+.cf .cf-tag[data-tag="Power-Item"] {
+  --cf-tag-tint: var(--pal-red-600);
+}
+
+.cf .cf-tag[data-tag="Crystal-Item"] {
+  --cf-tag-tint: var(--pal-verdigris-400);
+}
+
+.cf .cf-tag[data-tag="Utility-Item"] {
+  --cf-tag-tint: var(--pal-jade-500);
+}
+
+.cf .cf-tag[data-tag="Consumable-Item"] {
+  --cf-tag-tint: var(--pal-ember-500);
+}
+
+.cf .cf-tag[data-tag="Heroic"] {
+  --cf-tag-tint: var(--pal-amethyst-500);
+}
+
 .cf .card-type {
   position: absolute;
   z-index: 2;
