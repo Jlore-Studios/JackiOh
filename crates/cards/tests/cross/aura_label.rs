@@ -206,7 +206,6 @@ const PRINTED_UNSCRIPTED: &[(&str, &str)] = &[
         "R5865961: its printed Aura, \"After you play a card, refresh this\", is a trigger",
     ),
     ("vainglorious-093", "Crystal Infusion copies a Spell by a field trigger on plays (R7773002)"),
-    ("vainglorious-120", "R7758000: a STUB (#7758) until its slice builds its aura"),
     ("vainglorious-126", "R7777001: its Cry Locks the zones and its Death opens them"),
     ("vainglorious-148", "R7758000: a STUB (#7758) until its slice builds its aura"),
     ("vainglorious-195", "R7772004: a Field Trap whose Aura is its trigger's later firings"),
