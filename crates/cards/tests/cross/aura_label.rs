@@ -59,6 +59,9 @@ const AURA_FLAGS: &[&str] = &[
     "chainsEnemies",
     "chainsAllies",
     "firstAttackRider",
+    // R7772002, R7772005: VG #162 Joule's near-attack Armor and #196 Certified Throwcon's play replacement.
+    "nearAttackArmor",
+    "replacesPlays",
 ];
 
 const KEYWORD: &str = "a keyword or play-time rule, printed as one (§6)";
@@ -145,6 +148,11 @@ const NOT_AURA_FLAGS: &[(&str, &str)] = &[
     ("affectedBySpellDamage", OWN),
     // R5865400, R5865401: a Heroic face's Mighty terms, a play-time rule.
     ("mighty", KEYWORD),
+    // R7770001, R7770003 to R7770005: VG #151.1, #153.1, #188 and #189's lane and stack rules.
+    ("playsInLanes", KEYWORD),
+    ("stackBaseDamage", OWN),
+    ("stackedAttackedBurn", TRIGGER),
+    ("endOfEachTurn", TRIGGER),
 ];
 
 /// Cards whose script sets a standing hook while no line starts "Aura:".
@@ -182,16 +190,14 @@ const PRINTED_UNSCRIPTED: &[(&str, &str)] = &[
     ("vainglorious-093", "R7758000: a STUB (#7758) until its slice builds its aura"),
     ("vainglorious-118", "R7758000: a STUB (#7758) until its slice builds its aura"),
     ("vainglorious-120", "R7758000: a STUB (#7758) until its slice builds its aura"),
-    ("vainglorious-126", "R7758000: a STUB (#7758) until its slice builds its aura"),
+    ("vainglorious-126", "R7777001: its Cry Locks the zones and its Death opens them"),
     ("vainglorious-131", "R7758000: a STUB (#7758) until its slice builds its aura"),
     ("vainglorious-134", "R7758000: a STUB (#7758) until its slice builds its aura"),
     ("vainglorious-148", "R7758000: a STUB (#7758) until its slice builds its aura"),
-    ("vainglorious-162", "R7758000: a STUB (#7758) until its slice builds its aura"),
     ("vainglorious-180", "R7758000: a STUB (#7758) until its slice builds its aura"),
     ("vainglorious-180-4", "R7758000: a STUB (#7758) until its slice builds its aura"),
     ("vainglorious-185", "R7758000: a STUB (#7758) until its slice builds its aura"),
-    ("vainglorious-195", "R7758000: a STUB (#7758) until its slice builds its aura"),
-    ("vainglorious-196", "R7758000: a STUB (#7758) until its slice builds its aura"),
+    ("vainglorious-195", "R7772004: a Field Trap whose Aura is its trigger's later firings"),
     ("vainglorious-199", "R7758000: a STUB (#7758) until its slice builds its aura"),
     ("vainglorious-200", "R7758000: a STUB (#7758) until its slice builds its aura"),
     ("vainglorious-201", "R7758000: a STUB (#7758) until its slice builds its aura"),

@@ -1,9 +1,5 @@
 //! SPEC §8.16 VG #219 Sovereigns Rise (R5865100, R55, R1, R7770005, R7770006, R7777003).
-//! Its cost is the printed 16 less 1 for each turn of the game so far (#187's `cost_after_turns`, R7777003).
-//! It summons `turrets` #132 Turrets, `armories` #185 Armories, a #191 Vain Crystal, a #189 Blackclaw and a
-//! #188 Ghostwing where each fits best (engine F's `summon_fitting`, R7770006): the lane-bound first, Blackclaw in lane 3 and
-//! Ghostwing in lane 2 or 4 (R7770005), then the rest left to right; one with no zone it may take is not
-//! summoned, and none runs its Cry (R1). Radiant on the Radiant face.
+//! #187's `cost_after_turns` (R7777003); `summon_fitting` of the list (R7770006), no Cry (R1).
 
 use jackioh_engine::effects::{SummonFittingArgs, summon_fitting};
 use jackioh_engine::prelude::*;

@@ -1,9 +1,6 @@
 //! SPEC §8.16 VG #126 Entrench (R5865100, R380, R384, R688, R7777001).
-//! Cry: `items` random non-token Defense-Items (R380), each into its controller's leftmost open backrow zone,
-//! a Trap face-down, Radiant on the Radiant face; then each of its controller's unit zones not Locked yet is
-//! Locked, and the lanes it Locked are remembered. The aura ends as it leaves: its Death Unlocks those zones
-//! (R7777001). Activate: a delayed step Tributes it at the start of its controller's next turn (Radiant: the
-//! Activate's cost Tributes it now, past Indestructible, R384).
+//! The Cry Locks its controller's unlocked unit zones and remembers them; its Death Unlocks them (R7777001).
+//! The base Activate `delay`s a self-Tribute to its next turn; the Radiant one's cost Tributes it (R384).
 
 use jackioh_engine::effects::{LockArgs, UnlockArgs, ZoneSpec, lock, summon_random, unlock};
 use jackioh_engine::prelude::*;
@@ -13,11 +10,8 @@ use crate::query::BACKROW_TYPES;
 
 pub const ID: &str = "vainglorious-126";
 
-/// The memory key of the unit lanes its Cry Locked.
 const LOCKED_KEY: &str = "entrenchLocked";
-/// The delayed step that Tributes it.
 const TRIBUTE_STEP: &str = "entrenchTribute";
-/// The `data` key of the card the delayed step Tributes.
 const CARD_KEY: &str = "card";
 const ACTIVATE: &str = "tribute";
 

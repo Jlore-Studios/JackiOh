@@ -1,16 +1,11 @@
 //! SPEC §8.16 VG #153 Rona (R5865100, R42, R121, R7777000).
-//! "After this destroys a Unit": a `destroyed` whose R42 killer is Rona, a field trigger as TG #9 Ravager's.
-//! The `destroyed` event names no zone, so its `whenAttacks` and `allyAttacked` hooks note the foe's lane
-//! before each fight with Rona, off the action's `attackDeclared` (R7777000); a kill there summons a #153.1
-//! Ruptured Ground into that lane of the side the foe died on, Radiant on the Radiant face. A kill with no
-//! fight noted (a forced attack on Rona runs no `allyAttacked`, R121), or one whose zone was taken since,
-//! summons none.
+//! Its `whenAttacks` and `allyAttacked` hooks note the foe's lane before each fight (R7777000); a `destroyed`
+//! whose R42 killer is Rona summons #153.1 into that lane of the foe's side.
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "vainglorious-153";
 pub const RUPTURED_GROUND: &str = "vainglorious-153-1";
 
-/// The memory keys of the last foe a fight with Rona was declared on, and its lane then.
 const FOE_KEY: &str = "ronaFoe";
 const FOE_LANE_KEY: &str = "ronaFoeLane";
 
@@ -39,7 +34,6 @@ fn foe_of(ctx: &EffectContext<'_>) -> Option<(String, i32)> {
     Some((foe, slot.lane))
 }
 
-/// `whenAttacks` (Rona attacking) and `allyAttacked` (Rona attacked) both run before the fight's damage.
 fn note_foe() -> Hook {
     hook(|ctx| {
         let Some((foe, lane)) = foe_of(ctx) else {

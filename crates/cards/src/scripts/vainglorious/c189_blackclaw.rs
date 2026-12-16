@@ -1,9 +1,6 @@
 //! SPEC §8.16 VG #189 Blackclaw (R5865100, R4783001, R7770000, R7770001, R7770005).
-//! Armor 2 (Radiant 4) is catalog data. Tribute 3 and "played only into lane 3" are static flags (engine F's
-//! `playsInLanes`, E24); a summon goes anywhere. Its hits also Burn their target by what they dealt
-//! (`damageAlsoBurns`, R4783001). End of each player's turn (`endOfEachTurn`, R7770001): one attack down its
-//! lane (`attack_down_lane`, R7770000): the enemy Unit across, else the backrow card in the lane, else the
-//! hero, Taunt and Can't attack passed by. One script serves both faces.
+//! Static flags: Tribute 3, `playsInLanes`, `damageAlsoBurns`, `endOfEachTurn`; its End of turn is
+//! `attack_down_lane` (R7770000).
 
 use jackioh_engine::effects::{AttackDownLaneArgs, attack_down_lane};
 use jackioh_engine::prelude::*;
@@ -12,7 +9,6 @@ pub const ID: &str = "vainglorious-189";
 
 /// §6.3 "Tribute 3".
 const TRIBUTE_COST: i32 = 3;
-/// The one lane its play may name.
 const MIDDLE_LANE: i32 = 3;
 
 fn blackclaw() -> Script {

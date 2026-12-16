@@ -1,10 +1,6 @@
 //! SPEC §8.16 VG #162 Joule (R5865100, R5865990, R7772002, R7777002).
-//! Stack is catalog data. Two Activates, each once a turn. Jump: Joule moves to the open zone of its unit row
-//! its controller declared (`move_to_lane`); on the base face it is then switched to Attack Position, and a
-//! Joule that was in Defense Position is switched back at the end of that turn (R7777002). Blast: `blast`
-//! damage with Pierce (`ignoreArmor`) to every Unit in its lane, both sides, itself included, read before
-//! the first hit. Aura: `near_armor` more Armor against a Unit's attack from its own lane or a lane beside it
-//! (engine I's `nearAttackArmor`, E30, R7772002).
+//! Jump: `move_to_lane` to a declared open zone of its row; the base face goes to Attack Position until its
+//! turn ends (R7777002). Blast: Pierce damage to each Unit in its lane, itself included.
 
 use jackioh_engine::prelude::*;
 
@@ -12,15 +8,12 @@ pub const ID: &str = "vainglorious-162";
 
 const JUMP: &str = "jump";
 const BLAST: &str = "blast";
-/// The delayed step that puts it back in Defense Position.
 const BACK_STEP: &str = "jouleBack";
 const CARD_KEY: &str = "card";
 /// The check `target_checks` reads: only an open zone is offered, so it keeps the unit row's.
 const UNIT_ZONE: &str = "unitZone";
-/// Blast's damage, base and Radiant.
 const BLAST_DAMAGE: i32 = 4;
 const RADIANT_BLAST_DAMAGE: i32 = 8;
-/// Its Armor against near attackers, base and Radiant.
 const NEAR_ARMOR: i32 = 5;
 const RADIANT_NEAR_ARMOR: i32 = 10;
 
@@ -290,7 +283,6 @@ mod tests {
     const STRIKER: &str = "stand-in (1) 10/40";
     const STRIKE: i32 = 10;
 
-    /// What p2's striker in `lane` deals Joule (lane 2) attacking it.
     fn struck_from(radiant: bool, lane: i32) -> i32 {
         let mut s = crate::scenario(json!({
             "seed": "joule-armor",
