@@ -61235,6 +61235,13 @@
     "7880": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-16T21:36:58Z",
+        "difficulty": "medium",
+        "provider": "muse-2",
+        "tier": "medium",
+        "why": "none of the hard lines hold (not engine rules, AI, cross-crate design, migration, or ~40 files): one-line web presentation clamp plus one focused test"
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
