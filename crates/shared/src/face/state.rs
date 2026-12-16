@@ -143,6 +143,10 @@ pub fn enchantment_words(words: Words, enchantment: &Enchantment, radiant: bool)
                 words.say("End of turn: Become a random other Book")
             }
         }
+        Enchantment::DisenchantDiscount { amount, .. } => words.say_with(
+            "Disenchant: The others cost ({amount}) less",
+            &[("amount", amount.to_string())],
+        ),
     }
 }
 
@@ -178,6 +182,7 @@ fn enchantment_icon(enchantment: &Enchantment) -> BadgeIcon {
         Enchantment::CastOnDraw => BadgeIcon::CastOnDraw,
         Enchantment::TargetEnemies => BadgeIcon::Target,
         Enchantment::SwapsBook { .. } => BadgeIcon::Cog,
+        Enchantment::DisenchantDiscount { .. } => BadgeIcon::Cog,
     }
 }
 
@@ -187,6 +192,7 @@ fn enchantment_kind(enchantment: &Enchantment) -> (StateBadgeKind, &'static str)
         Enchantment::CastOnDraw => (StateBadgeKind::CastOnDraw, "castOnDraw"),
         Enchantment::TargetEnemies => (StateBadgeKind::TargetEnemies, "targetEnemies"),
         Enchantment::SwapsBook { .. } => (StateBadgeKind::SwapsBook, "swapsBook"),
+        Enchantment::DisenchantDiscount { .. } => (StateBadgeKind::DisenchantDiscount, "disenchantDiscount"),
     }
 }
 

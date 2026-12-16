@@ -20,6 +20,8 @@ pub enum EnchantmentKind {
     TargetEnemies,
     #[serde(rename = "swapsBook")]
     SwapsBook,
+    #[serde(rename = "disenchantDiscount")]
+    DisenchantDiscount,
 }
 
 pub fn enchantment_kind(entry: &Enchantment) -> EnchantmentKind {
@@ -28,6 +30,7 @@ pub fn enchantment_kind(entry: &Enchantment) -> EnchantmentKind {
         Enchantment::CastOnDraw => EnchantmentKind::CastOnDraw,
         Enchantment::TargetEnemies => EnchantmentKind::TargetEnemies,
         Enchantment::SwapsBook { .. } => EnchantmentKind::SwapsBook,
+        Enchantment::DisenchantDiscount { .. } => EnchantmentKind::DisenchantDiscount,
     }
 }
 

@@ -356,5 +356,8 @@ pub fn enchant_next_spell_label(enchantment: &Enchantment) -> String {
         Enchantment::SwapsBook { .. } => {
             "Your next Spell becomes a different Book at the end of your turn".to_string()
         }
+        Enchantment::DisenchantDiscount { amount, .. } => {
+            format!("Your next Spell has \"Disenchant: The others cost ({amount}) less\"")
+        }
     }
 }

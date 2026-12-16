@@ -690,6 +690,7 @@ pub enum StateBadgeKind {
     CastOnDraw,
     TargetEnemies,
     SwapsBook,
+    DisenchantDiscount,
     Animated,
     Berserk,
     Frozen,

@@ -3,4 +3,4 @@
 /**
  * Which badge a state is (SPEC §10.8): the rail draws what ends the card first, then what it is doing.
  */
-export type StateBadgeKind = "brittle" | "temporary" | "quest" | "questStage" | "tuned" | "returnAfterResolve" | "castOnDraw" | "targetEnemies" | "swapsBook" | "animated" | "berserk" | "frozen" | "dormant" | "starship" | "created" | "evolved";
+export type StateBadgeKind = "brittle" | "temporary" | "quest" | "questStage" | "tuned" | "returnAfterResolve" | "castOnDraw" | "targetEnemies" | "swapsBook" | "disenchantDiscount" | "animated" | "berserk" | "frozen" | "dormant" | "starship" | "created" | "evolved";
