@@ -52355,9 +52355,11 @@
         "by": "`muse` (medium)",
         "sha": "b6e5812670aad20a1c8fd04686d7abe6d1764b63"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-16T04:13:45Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-16T04:25:00Z",
         "family": "muse",
@@ -52367,6 +52369,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the fuzz slice refuses a zero SEEDS or DUOS_SEEDS count instead of passing with no seeds\"} -->\n- What changed: `play()` in [scripts/fuzz-slice.sh](/home/runner/work/_temp/work/item-7660/scripts/fuzz-slice.sh) now validates both seed totals right after the existing `:` checks and before any wave runs. A `SEEDS` or `DUOS_SEEDS` value that isn't a canonical positive decimal exits 2 on stderr as `\u2026\n- How I tested it: `SEEDS=0`, `DUOS_SEEDS=0`, `abc`, `-3`, `01`, `1.5`, and `00` each exit 2 with the right variable and value named, and neither `OUT/failed.txt` nor a `GITHUB_OUTPUT` line is written. A positive-count control (`SEEDS=1600 DUOS_SEEDS=200 play 2 4` with `JACKIOH=true`) still plays all\u2026\n- Decisions the issue didn't settle: I used a `case` pattern (`''|*[!0-9]*|0*`) rather than an arithmetic probe because it stays safe under `set -u`, needs no subshell, and rejects leading-zero forms (`00`, `01`) that bash arithmetic would read as octal \u2014 real CI totals are plain decimals like `1600`\u2026\n- Reviewers should look twice at the `0*` pattern arm: it intentionally rejects `01`-style totals alongside `0`, which is stricter than \"non-positive\" but matches the plan's canonical-decimal rule.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-7660 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-7660/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 7660,
       "kind": "review",
       "live": "reviewing",
