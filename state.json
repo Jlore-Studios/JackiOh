@@ -86476,16 +86476,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "7854": {
-        "at": "2026-12-16T18:26:03Z",
-        "why": "Confirmed the last hand-written backrow triple at scorer.rs:255 while BACKROW_TYPES lives in query.rs:339 unreachable from engine per Cargo.toml:29-31, mirroring the trap-pair scan at acceptance.rs:6803 with no open overlap"
-      },
-      "7855": {
-        "at": "2026-12-16T18:26:10Z",
-        "why": "Confirmed query.rs:337 and c018_gullible_treatler.rs:11 point at \u00a78 Conventions while spec/08-catalog.md:5 never states Field-Trap-is-Trap though R35, R61 and \u00a78 #51 #83 #85 do"
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-12-15T18:54:24Z",
       "2026-12-15T18:54:24Z",
@@ -86587,7 +86578,9 @@
       "2026-12-16T17:12:18Z",
       "2026-12-16T17:12:18Z",
       "2026-12-16T17:12:18Z",
-      "2026-12-16T18:25:16Z"
+      "2026-12-16T18:25:16Z",
+      "2026-12-16T18:26:14Z",
+      "2026-12-16T18:26:14Z"
     ],
     "decided": [
       {
