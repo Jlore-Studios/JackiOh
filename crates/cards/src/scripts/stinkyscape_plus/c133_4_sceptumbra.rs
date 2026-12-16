@@ -50,8 +50,8 @@ mod tests {
     const FODDER: &str = "stand-in (0) 1/1";
     const WALL: &str = "stand-in (0) 40/60"; // strikes back for 40: only Ranged saves an attacker
     const ARMORED: &str = "stand-in (0) 40/60 Armor 5";
-    const ATTACK: [i32; 2] = [14, 28];
-    const HEALTH: [i32; 2] = [18, 36];
+    const ATTACK: [i32; 2] = [13, 26];
+    const HEALTH: [i32; 2] = [16, 32];
 
     fn on_field(radiant: bool, enemies: Value) -> Scenario {
         crate::weapon_board("s133-4", json!({ "field": [card_spec(ID, radiant)] }), json!({ "field": enemies }))
@@ -81,17 +81,28 @@ mod tests {
         SCEPTER_BURNS[at] + ANTUMBRA_BURNS[at]
     }
 
-    /// The declared Burns follow Scepter's and Antumbra's as the catalog prints them now.
+    /// Stats, Burns follow Scepter's and Antumbra's as the catalog prints them now.
     #[test]
-    fn r7368000_its_burns_are_its_two_cards_burns_summed() {
+    fn r7368000_its_numbers_are_its_two_cards_numbers_summed() {
         crate::register_all();
-        let declared = |id: &str| -> [i32; 2] {
-            let params = crate::card_def(id).params.unwrap_or_default();
-            params.iter().find(|p| p.key == "burns").map_or([0, 0], |p| [p.base, p.radiant])
+        let numbers = |id: &str| -> Vec<i32> {
+            let def = crate::card_def(id);
+            let declared = |key: &str| -> [i32; 2] {
+                let params = def.params.clone().unwrap_or_default();
+                params.iter().find(|p| p.key == key).map_or([0, 0], |p| [p.base, p.radiant])
+            };
+            let mut numbers = vec![];
+            for face in [&def.base, &def.radiant] {
+                numbers.extend([face.attack.unwrap_or(0), face.health.unwrap_or(0)]);
+            }
+            numbers.extend(declared("burns"));
+            numbers
         };
-        let [first, second, fused] = ["stinkyscapeplus-113", "stinkyscapeplus-118", ID].map(declared);
-        assert_eq!(fused, [first[0] + second[0], first[1] + second[1]]);
-        assert_eq!(fused, [burns(false), burns(true)]);
+        let [first, second, fused] = ["stinkyscapeplus-113", "stinkyscapeplus-118", ID].map(numbers);
+        let summed: Vec<i32> = first.iter().zip(&second).map(|(a, b)| a + b).collect();
+        assert_eq!(fused, summed);
+        assert_eq!(fused[4..6], [burns(false), burns(true)]);
+        assert_eq!(fused[..4], [ATTACK[0], HEALTH[0], ATTACK[1], HEALTH[1]]);
     }
 
     #[test]
