@@ -84858,12 +84858,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "7814": {
-        "at": "2026-12-16T15:09:09Z",
-        "why": "Confirmed pull_request_cards drops fragment ids on an unreadable base at changed.rs:129-133 while changed_cards keeps them and fuzz.rs:318-326 plays them, and shard-specs.mjs:414-427 logs the warning only when nothing else is selected."
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-12-15T16:18:47Z",
       "2026-12-15T16:22:30Z",
@@ -84961,7 +84956,8 @@
       "2026-12-16T13:48:28Z",
       "2026-12-16T14:28:27Z",
       "2026-12-16T15:07:05Z",
-      "2026-12-16T15:07:05Z"
+      "2026-12-16T15:07:05Z",
+      "2026-12-16T15:09:12Z"
     ],
     "decided": [
       {
