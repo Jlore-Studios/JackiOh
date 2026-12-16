@@ -53296,6 +53296,13 @@
     "7893": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-16T22:55:23Z",
+        "difficulty": "medium",
+        "provider": "claude-3",
+        "tier": "medium",
+        "why": "Rule 5 (big) and rules 1\u20134 don't hold: it's a small change to one admin client file (apps/admin/src/session.ts) plus unit tests, with no engine, AI, cross-crate or migration change."
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
