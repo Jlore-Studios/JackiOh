@@ -50389,6 +50389,7 @@
         "by": "`muse` (medium)",
         "sha": "40f3ab87a53557ac7394b894a119bc15e96e87fb"
       },
+      "closed_at": "2026-12-16T12:55:16Z",
       "died": 0,
       "difficulty": "medium",
       "failures": 0,
@@ -50403,6 +50404,7 @@
         "provider": "muse-1",
         "sha": "40f3ab87a53557ac7394b894a119bc15e96e87fb"
       },
+      "merged": true,
       "pending_request": false,
       "provider": "muse-1",
       "queued_at": "2026-12-16T01:06:52Z",
