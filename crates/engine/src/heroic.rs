@@ -307,18 +307,30 @@ pub(crate) fn end_hand_stay(card: &mut CardInstance) {
     }
 }
 
-/// R5865401: whether a name holds every letter, any case.
-pub fn spells(name: &str, letters: &str) -> bool {
-    let name = name.to_lowercase();
+/// R5865401: whether words hold every letter, any case.
+pub fn spells(text: &str, letters: &str) -> bool {
+    let text = text.to_lowercase();
     letters
         .chars()
         .filter(|letter| letter.is_alphabetic())
-        .all(|letter| name.contains(letter.to_ascii_lowercase()))
+        .all(|letter| text.contains(letter.to_ascii_lowercase()))
+}
+
+/// R7759000: the words a play spells letters with, as R4154100 reads Profe Yates's: its name and its played
+/// face's printed text (numbers filled at their printed values), read together.
+pub fn played_words(state: &GameState, card: &CardInstance) -> String {
+    let face = if card.radiant {
+        crate::wire::FaceKind::Radiant
+    } else {
+        crate::wire::FaceKind::Base
+    };
+    let def = crate::catalog::def_of(Some(state), &card.def_id);
+    format!("{} {}", def.name, crate::wire::fill_params(def, face, None))
 }
 
 /// R5865401: a play counted at §10.5 step 4 opens a letters Mighty in either hand it may reach.
 pub(crate) fn note_play(state: &mut GameState, player: PlayerId, card: &CardInstance, face_down: bool) {
-    let name = crate::catalog::def_of(Some(&*state), &card.def_id).name.clone();
+    let words = played_words(state, card);
     for side in [player, opponent_of(player)] {
         let opened: Vec<String> = state.players[side]
             .hand
@@ -331,7 +343,7 @@ pub(crate) fn note_play(state: &mut GameState, player: PlayerId, card: &CardInst
                         && terms
                             .letters
                             .as_deref()
-                            .is_some_and(|letters| spells(&name, letters))
+                            .is_some_and(|letters| spells(&words, letters))
                 })
             })
             .map(|held| held.id.clone())
