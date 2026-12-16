@@ -55559,6 +55559,7 @@
       "queued_at": "2026-12-16T09:45:32Z",
       "run_id": "49767557499",
       "runs_on": "ubuntu-latest",
+      "spot_check_n": 1060,
       "started_at": "2026-12-16T09:46:43Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -82393,9 +82394,33 @@
         "title": "Patch: one helper reads the opponents' usernames for a page of matches",
         "tries": 0,
         "verdict": "clean"
+      },
+      {
+        "approver": {
+          "family": "muse",
+          "model": "muse-spark-1.3-contributor",
+          "provider": "muse-1",
+          "tier": "medium"
+        },
+        "builder": {
+          "family": "muse",
+          "provider": "muse-1"
+        },
+        "difficulty": "medium",
+        "every": 5,
+        "head": "71705f652714c16694f7a616568f4608d866748e",
+        "issue": 7720,
+        "merged_at": "2026-12-16T10:26:40Z",
+        "n": 1060,
+        "pr": 7725,
+        "queued_at": "2026-12-16T10:26:40Z",
+        "sha": "281b1745e20adbe5360936b5de87f6eaf3e6775a",
+        "status": "queued",
+        "title": "Patch: deck edits during a rate-limit wait ride the wait instead of firing a refused pass",
+        "tries": 0
       }
     ],
-    "count": 1059
+    "count": 1060
   },
   "statistics": {
     "at": "2026-12-16T10:23:22Z"
