@@ -53042,6 +53042,7 @@
       "review_notes": "",
       "run_id": "49725366548",
       "runs_on": "ubuntu-latest",
+      "spot_check_n": 1045,
       "started_at": "2026-12-16T05:18:37Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -79809,9 +79810,33 @@
         "title": "Patch: the fuzz slice refuses a zero SEEDS or DUOS_SEEDS count instead of passing with no seeds",
         "tries": 0,
         "verdict": "findings"
+      },
+      {
+        "approver": {
+          "family": "claude",
+          "model": "sonnet",
+          "provider": "claude-1",
+          "tier": "medium"
+        },
+        "builder": {
+          "family": "claude",
+          "provider": "claude-6"
+        },
+        "difficulty": "medium",
+        "every": 5,
+        "head": "37cb1ff958768de08e1030105793c493d57b2b79",
+        "issue": 7657,
+        "merged_at": "2026-12-16T06:06:26Z",
+        "n": 1045,
+        "pr": 7677,
+        "queued_at": "2026-12-16T06:06:26Z",
+        "sha": "0d4578255adb17b58ae073bc40e95578a27ecc24",
+        "status": "queued",
+        "title": "Patch: canceling an expired room answers it is gone, like every other door",
+        "tries": 0
       }
     ],
-    "count": 1044
+    "count": 1045
   },
   "statistics": {
     "at": "2026-12-16T06:01:40Z"
