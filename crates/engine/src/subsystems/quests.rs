@@ -792,7 +792,7 @@ fn credit_of(
 }
 
 /// The events counted goals read.
-const COUNTED_EVENTS: [GameEventType; 7] = [
+const COUNTED_EVENTS: [GameEventType; 8] = [
     GameEventType::Drawn,
     GameEventType::Destroyed,
     GameEventType::TurnEnded,
@@ -800,6 +800,8 @@ const COUNTED_EVENTS: [GameEventType; 7] = [
     GameEventType::Damage,
     GameEventType::RadiantSet,
     GameEventType::CardPlayed,
+    // R7783006: the `disenchants` goal's.
+    GameEventType::Disenchanted,
 ];
 
 /// R1854002: a play's cost joins `differentCostsInTurn` quests; `Some(progress)` if moved.

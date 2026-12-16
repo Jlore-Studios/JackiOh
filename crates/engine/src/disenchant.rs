@@ -39,7 +39,13 @@ pub fn disenchant_hand_aura() -> AuraHook {
 
 /// R7783005 (VG #200): whether a `disenchanted` event's card left its hand's leftmost slot.
 pub fn disenchanted_leftmost(event: &GameEvent) -> bool {
-    matches!(event, GameEvent::Disenchanted { leftmost: Some(true), .. })
+    matches!(
+        event,
+        GameEvent::Disenchanted {
+            leftmost: Some(true),
+            ..
+        }
+    )
 }
 
 /// R7783006 (VG #200's reward): "Disenchant the leftmost card in your opponent's hand" with no effect for
@@ -52,7 +58,9 @@ pub fn send_leftmost_hand_card_to_graveyard(player: crate::effects::PlayerSpec) 
             return;
         };
         let moved = move_to_zone(ctx.state, &mut card, OffFieldZone::Graveyard, Default::default());
-        let landed = crate::state::find_instance(ctx.state, &card.id).cloned().unwrap_or(card);
+        let landed = crate::state::find_instance(ctx.state, &card.id)
+            .cloned()
+            .unwrap_or(card);
         report_graveyard_landing(ctx, &landed, moved);
     })
 }

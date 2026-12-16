@@ -35,4 +35,4 @@ fromSpell?: true, } | { "kind": "cardsHaveKeyword", keyword: Keyword,
 /**
  * Set when a Spell made it, so it skips a card Immune to Spells (R4508000).
  */
-fromSpell?: true, } | { "kind": "fatigueImmune" } | { "kind": "gigaUnitsAndFieldSpells" } | { "kind": "luckyNextCard", amount: number, } | { "kind": "infiniteLuck" });
+fromSpell?: true, } | { "kind": "fatigueImmune" } | { "kind": "gigaUnitsAndFieldSpells" } | { "kind": "luckyNextCard", amount: number, } | { "kind": "infiniteLuck" } | { "kind": "playerLucky", amount: number, } | { "kind": "handHasKeyword", keyword: Keyword, } | { "kind": "disenchantWatch", resume: Resume, label: string, });

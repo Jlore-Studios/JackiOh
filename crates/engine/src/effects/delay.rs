@@ -971,7 +971,12 @@ pub struct WatchDisenchantsArgs {
 /// `step` after each of the controller's Disenchants, with the card's `instanceId` and `defId` in the data.
 pub fn watch_disenchants(args: WatchDisenchantsArgs) -> Effect {
     Effect::new("watchDisenchants", move |ctx| {
-        let mut resume = delayed_resume(ctx, &args.step, args.data.clone().unwrap_or_default(), RESUME_HOOK);
+        let mut resume = delayed_resume(
+            ctx,
+            &args.step,
+            args.data.clone().unwrap_or_default(),
+            RESUME_HOOK,
+        );
         resume.instance_id = None;
         let player = ctx.controller;
         crate::modifiers::add_disenchant_watch(ctx, player, resume, &args.label);

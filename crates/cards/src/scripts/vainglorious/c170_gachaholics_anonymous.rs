@@ -94,7 +94,13 @@ mod tests {
             let def = card_def(&added.def_id);
             assert!(crate::query::benefits_from_luck(&def), "{}", def.id);
             assert!(has_keyword(&s.stats(&added).keywords, KeywordKind::Disenchant), "{}", def.id);
-            let given = given_lucky_on(&added);
+            // R6554000: a printed Unlucky cancels what was given; count both halves.
+            let cancelled = added
+                .given_luck_cancelled
+                .as_ref()
+                .and_then(|record| record.values().copied().max())
+                .unwrap_or(0);
+            let given = given_lucky_on(&added) + cancelled;
             if heads(&s) {
                 saw_heads = true;
                 assert!(

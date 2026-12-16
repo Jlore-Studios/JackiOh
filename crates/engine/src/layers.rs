@@ -321,7 +321,9 @@ fn lent_to_cards(state: &GameState, instance: &CardInstance, immune: bool) -> Ve
             .mods
             .iter()
             .filter_map(|modifier| match &modifier.kind {
-                ModifierKind::HandHasKeyword { keyword } if crate::mana::modifier_is_live(state, modifier) => {
+                ModifierKind::HandHasKeyword { keyword }
+                    if crate::mana::modifier_is_live(state, modifier) =>
+                {
                     Some(keyword.clone())
                 }
                 _ => None,
