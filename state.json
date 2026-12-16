@@ -50349,6 +50349,15 @@
       "failures": 0,
       "feedback_since": "2026-12-16T01:21:00Z",
       "forced": false,
+      "handoff": {
+        "at": "2026-12-16T01:55:14Z",
+        "family": "claude",
+        "kind": "work",
+        "notes": "",
+        "provider": "claude-6",
+        "reason": "built and checked; its own review run, on this subscription, reviews it next",
+        "trail": "- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7624; sed -n 1,40p .bot-notes.md; cat e2e/scripts/spec-map.json | grep -n \\\"aura\\\\|tile-aura\\\" ; grep -n \\\"UNTOKENED_MOTION\\\" -A45 apps/web/src/motio\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7624; sed -n 715,735p e2e/scripts/spec-map.json; sed -n 925,952p e2e/scripts/spec-map.json; sed -n 1238,1255p e2e/scripts/spec-map.json; sed -n 150,1\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7624; git diff 7a0310ee4...HEAD -- apps/web/src/fx/aura/aura.css apps/web/src/fx/aura/tile.css; grep -n \\\"duration\\\\|--motion\\\\|--ease\\\\|--dur\\\" apps\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7624; sed -i 's/transition: opacity 0.45s ease;/transition: opacity var(--motion-slow) var(--ease-standard);/' apps/web/src/fx/aura/aura.css apps/web\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7624; git diff 7a0310ee4...HEAD -- e2e/cypress/component/tile-aura.cy.tsx | grep \\\"^+.*import\\\"\"}\n- said: Need the wasm build first.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7624; (sh scripts/build-wasm.sh >/tmp/wasm.log 2>&1; tail -3 /tmp/wasm.log; pnpm exec vitest run --project web src/net/e2e-smoke-selection.test.ts sr\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7624; python3 - <<'E'\\np='e2e/scripts/spec-map.json'\\ns=open(p).read()\\ns=s.replace(''' \\\"tile-aura.cy.tsx\\\": [\\n''',''' \\\"tile-aura.cy.tsx\\\": [\\n \\\"\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: auras as sparse particles with pulses and occasional bursts, not a tint over everything\"} --> I fixed both failures in the CI run. The `web` job went red only because its `unit 1/6` and `unit 4/6` pieces failed. - **`unit 4/6`, `e2e-smoke-selection` (#6\u2026"
+      },
       "interruptions": 0,
       "issue": 7602,
       "kind": "revise",
