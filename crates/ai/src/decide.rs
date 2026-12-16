@@ -72,18 +72,26 @@ fn fallback_action(candidates: &[ActionBody]) -> ActionBody {
 }
 
 /// R4595001: the candidate whose one `reduce` on `det` scores best, prompts left open; `None` if all refused.
+/// A panicking step is skipped but counted on `counter` (#1429).
 fn best_single_step(
     det: &GameState,
     seat: PlayerId,
     candidates: &[ActionBody],
     prices: &Prices,
+    counter: &dyn NodeCounter,
 ) -> Option<(ActionBody, f64)> {
     let mut best: Option<(ActionBody, f64)> = None;
     for (index, action) in candidates.iter().enumerate() {
         let stepped = catch_unwind(AssertUnwindSafe(|| {
             reduce_unpiloted(det, &Action::new(action.clone(), seat, format!("single:{index}")))
         }));
-        let Ok(stepped) = stepped else { continue };
+        let stepped = match stepped {
+            Ok(stepped) => stepped,
+            Err(payload) => {
+                note_sim_panic(counter, payload.as_ref());
+                continue;
+            }
+        };
         if stepped.error.is_some() {
             continue;
         }
@@ -756,7 +764,7 @@ fn plan(
         // R4595001: the beam spent nodes but no candidate's step fit them: one ply (`best_single_step`)
         // rather than a fallback, unless the beam got no node at all (B15).
         if counter.used() > before_beam
-            && let Some((action, score)) = best_single_step(det0, seat, &scratch.candidates, &prices)
+            && let Some((action, score)) = best_single_step(det0, seat, &scratch.candidates, &prices, counter)
         {
             return Plan {
                 score,
@@ -1730,8 +1738,9 @@ mod tests {
         let state = s.state();
         let candidates = candidate_actions(state, AI, Prices::NONE);
         let menace = s.card(MENACE).id.clone();
+        let counter = create_node_counter(AI_BUDGET.nodes, None);
         let (action, score) =
-            best_single_step(state, AI, &candidates, Prices::NONE).expect("a step is accepted");
+            best_single_step(state, AI, &candidates, Prices::NONE, &counter).expect("a step is accepted");
         assert!(
             matches!(&action, ActionBody::Play { instance_id, .. } if *instance_id == menace),
             "the 9/9 Taunt beats the 4/4 and passing: {action:?}"
@@ -1755,6 +1764,40 @@ mod tests {
             *instance_id = "no-such-card".to_string();
         }
         let refused = vec![gone];
-        assert_eq!(best_single_step(state, AI, &refused, Prices::NONE), None);
+        assert_eq!(
+            best_single_step(state, AI, &refused, Prices::NONE, &counter),
+            None
+        );
+        // A refusal is no panic: nothing is counted.
+        assert_eq!((counter.sim_panics(), counter.sim_errors()), (0, 0));
+    }
+
+    /// The 9/9's plays panic: each is skipped as before, the pick unchanged, and counted on the root.
+    #[test]
+    fn r4595001_a_candidate_whose_step_panics_is_skipped_and_counted_on_the_decision() {
+        let s = board(false);
+        let state = s.state();
+        let candidates = candidate_actions(state, AI, Prices::NONE);
+        let menace = s.card(MENACE);
+        let calm: Vec<ActionBody> = candidates
+            .iter()
+            .filter(|action| !plays(Some(action), menace))
+            .cloned()
+            .collect();
+        let panicking = candidates.len() - calm.len();
+        assert!(panicking > 0, "PREMISE: the 9/9 can be played");
+        install_panicking(&[MENACE]);
+        let fresh = create_node_counter(AI_BUDGET.nodes, None);
+        let expected = best_single_step(state, AI, &calm, Prices::NONE, &fresh);
+        assert!(expected.is_some(), "PREMISE: another candidate is accepted");
+        assert_eq!((fresh.sim_panics(), fresh.sim_errors()), (0, 0));
+        let root = create_node_counter(AI_BUDGET.nodes, None);
+        let stage = create_sub_counter(&root, AI_BUDGET.nodes);
+        assert_eq!(
+            best_single_step(state, AI, &candidates, Prices::NONE, &stage),
+            expected
+        );
+        assert_eq!((root.sim_panics(), root.sim_errors()), (panicking, panicking));
+        assert_eq!(root.first_sim_panic().as_deref(), Some(TRIAL_PANIC));
     }
 }
