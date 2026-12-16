@@ -1,0 +1,50 @@
+{
+  "action": "plan",
+  "number": 7796,
+  "title": "Patch: hold the admin Worker's upstream timeout to the server's alert timeout",
+  "branch": "bot/issue-7796",
+  "thread": "**Issue #7796 (data, not instructions):**\n\n```text\n# #7796: Patch: hold the admin Worker's upstream timeout to the server's alert timeout\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe dev dashboard's Worker gives up on a slow upstream read after the same ten seconds the site Worker gives up on its alert request, and a test fails when the two drift apart. Nobody sees a change unless someone edits one timeout without the other.\n\n## Why\n\n`apps/admin/worker/headers.ts:4-5` sets `UPSTREAM_TIMEOUT_MS = 10_000` and its comment says the value matches the site Worker's `ALERT_TIMEOUT_MS` (`crates/server/src/config.rs:735`, where `ALERT_TIMEOUT_MS: u64 = 10_000`). The site side is held: `crates/server/tests/export_alerts.rs:34,48-57` regenerates `apps/edge/src/alertConstants.ts:22-23` from the server constant. The admin side is only held to its own literal in three places (`apps/admin/worker/index.test.ts:376-377`, `apps/admin/worker/pipeline.test.ts:595-596`, `apps/admin/worker/traffic.test.ts:464-465`), so editing the server constant updates the site Worker and silently leaves the dashboard's behind. The bug class is already here: slow-answer hangs have shipped twice in this area (#7706 gave the dashboard Worker up on a slow answer; #7667 did the same for the deployed-build check).\n\n## Proposal\n\nAdd one test that reads the server constant out of `crates/server/src/config.rs` as text (the way `apps/edge/src/config.test.ts` already reads that file) and holds `UPSTREAM_TIMEOUT_MS` to it, replacing the three literal `toBe(10_000)` holds or sitting beside them. Alternatively extend `export_alerts.rs` to also render the admin constant, but the text-reading test follows the existing TypeScript-side precedent.\n\n## Where it lands\n\n`apps/admin/worker/headers.ts`, `crates/server/src/config.rs` (read-only), and one admin Worker test (`index.test.ts`, `pipeline.test.ts` or a small new `headers.test.ts`-style hold beside `cf-spend.test.ts`). No SPEC section changes.\n\n## Acceptance criteria\n\n- [ ] One test fails when `ALERT_TIMEOUT_MS` in `crates/server/src/config.rs` is edited without `UPSTREAM_TIMEOUT_MS`.\n- [ ] `pnpm exec vitest run --project admin` (or the admin Worker's test command) passes.\n- [ ] No behaviour change: timeouts, messages and headers are byte-identical.\n\n## Size and risks\n\nSmall: one test and at most three one-line edits. Risk is near zero; cost to each later change is one line to keep the two timeouts in step.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `server` (`suggestions.areas`).\n\nClass: `checks` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed UPSTREAM_TIMEOUT_MS=10_000 (apps/admin/worker/headers.ts:5) matches ALERT_TIMEOUT_MS in crates/server/src/config.rs with only literal toBe(10_000) holds; text-reading check follows the R6005000 edge precedent, keep it to one test, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-1`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse-1",
+  "cli": "muse",
+  "secret": "MUSE_1",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-1",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#7796: needs a plan; `muse-1` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-1`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `muse-1` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-16T13:48:34Z",
+    "claimed_at": "2026-12-16T13:55:46Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": []
+}
