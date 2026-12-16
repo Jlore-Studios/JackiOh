@@ -1012,10 +1012,10 @@
     },
     "vainglorious-200": {
       "base": {
-        "en": "Aura: Your leftmost card in hand can be Disenchanted for an effect by its type.\nQuest: Disenchant {disenchants|card|cards}.\nReward: Activate: Disenchant their leftmost card."
+        "en": "Aura: Your leftmost card in hand can be Disenchanted for an effect by its type.\nQuest: Disenchant 12 cards.\nReward: Activate: Disenchant their leftmost card."
       },
       "radiant": {
-        "en": "Aura: Your leftmost card in hand can be Disenchanted for an effect by type, Radiant.\nQuest: Disenchant {disenchants|card|cards}.\nReward: Activate: Disenchant their leftmost card."
+        "en": "Aura: Your leftmost card in hand can be Disenchanted for an effect by type, Radiant.\nQuest: Disenchant 8 cards.\nReward: Activate: Disenchant their leftmost card."
       }
     },
     "vainglorious-209": {
