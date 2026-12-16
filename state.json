@@ -51423,7 +51423,16 @@
       "failures": 0,
       "feedback_since": "2026-12-16T01:37:12Z",
       "issue": 7629,
-      "kind": "revise"
+      "kind": "revise",
+      "votes": {
+        "approvals": [],
+        "builder": "muse",
+        "built_by": "muse-2",
+        "rejections": [],
+        "reviews": [],
+        "sha": "090659e83debe533f1dc9acda619639ff38f4bbd",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "0aed8839a3551c80",
