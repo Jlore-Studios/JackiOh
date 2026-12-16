@@ -32,7 +32,7 @@ fn mark_destroyed(state: &mut GameState, card: &CardInstance) {
 
 /// `mark_destroyed` by `ctx`'s effect list, which the fuzz monitor holds against killerless `destroyed`
 /// (R5432000).
-fn mark_destroyed_by(ctx: &mut EffectContext<'_>, card: &CardInstance) {
+pub(crate) fn mark_destroyed_by(ctx: &mut EffectContext<'_>, card: &CardInstance) {
     mark_destroyed(&mut *ctx.state, card);
     #[cfg(feature = "testkit")]
     crate::testkit::seams::record_destroy_mark(ctx, &card.id);

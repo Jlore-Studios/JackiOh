@@ -166,4 +166,9 @@ tipsyBlur?: WoozyBlur,
 /**
  * R5865401, R5865403: its Mighty terms and progress, and its options.
  */
-heroic?: HeroicView, };
+heroic?: HeroicView, 
+/**
+ * R7771000: its rank (VG #209 to #213), while a ranked Field Spell stands and once drawn; only on a card the
+ * viewer may read, a Unit's with its BOOSTs and shifts. The client draws it as a badge.
+ */
+rank?: number, };

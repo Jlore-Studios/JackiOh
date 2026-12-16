@@ -82,6 +82,7 @@ pub mod prompts;
 pub mod query;
 pub mod random_cast;
 pub mod random_targets;
+pub mod ranks;
 pub mod recursion_log;
 pub mod reduce;
 pub mod replacements;

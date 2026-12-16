@@ -69,6 +69,11 @@ carried?: Array<CardInstance | null>,
  */
 gameLog?: GameLog, 
 /**
+ * R7771005 (VG #212 Boosting Session): the rank of the last card this player played while the rank system
+ * stood (`ranks::remember_played`), absent before (D14).
+ */
+lastPlayedRank?: number, 
+/**
  * R4589000: this player's face-up plays and Units that died under them, for Recursion
  * (`recursion_log.rs`); only with an Infinite Assault (or, R5237013, Plagiarized) card in the game
  * (D14).

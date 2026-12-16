@@ -212,6 +212,11 @@ pub struct CardView {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub heroic: Option<HeroicView>,
+    /// R7771000: its rank (VG #209 to #213), while a ranked Field Spell stands and once drawn; only on a card the
+    /// viewer may read, a Unit's with its BOOSTs and shifts. The client draws it as a badge.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub rank: Option<i32>,
 }
 
 /// One reward on offer, or one aura held, as `QuestView` lists it: `{ id, text }`.
@@ -691,6 +696,11 @@ pub struct UnitView {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub heroic: Option<HeroicView>,
+    /// R7771000: its rank (VG #209 to #213), while a ranked Field Spell stands and once drawn; only on a card the
+    /// viewer may read, a Unit's with its BOOSTs and shifts. The client draws it as a badge.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub rank: Option<i32>,
 }
 
 /// A public backrow card's counters: `grade` is #93's, 1..6, with `gradeLetter`, E..S, named by the engine so

@@ -92,6 +92,8 @@ pub fn record_play(state: &mut GameState, player: PlayerId, card: &CardInstance)
     }
     // R982: the last element, before R451's skip (MD-C7); `record_element` skips face-down plays itself.
     crate::subsystems::feng_shui::record_element(state, player, card);
+    // R7771005: the played rank, for VG #212's memory, after step 3 judged this play against the last.
+    crate::ranks::remember_played(state, player, card);
 
     let Some(record) = play_record_of(state, card) else {
         return;

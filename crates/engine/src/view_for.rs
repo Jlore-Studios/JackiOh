@@ -487,6 +487,7 @@ fn bare_card_view(instance_id: String, def_id: String, radiant: bool, cost: i32)
         // R3548001: no blur.
         woozy_blur: None,
         heroic: None,
+        rank: None,
     }
 }
 
@@ -526,6 +527,8 @@ fn card_view(state: &GameState, judging: Judging, card: &CardInstance, viewer: P
     view.stamped = card.stamped.clone();
     view.woozy_blur = crate::woozy::blur_for(state, card, viewer);
     view.heroic = crate::heroic::heroic_view(state, card, viewer);
+    // R7771000: its rank while the system stands, public as the card is.
+    view.rank = crate::ranks::shown_rank(state, card);
     view
 }
 
@@ -930,6 +933,8 @@ fn unit_view_of(
         // R2321000: counts readable field cards keep.
         tallies: crate::preview::tallies_on(state, top, viewer),
         heroic: card.heroic,
+        // R7771000: its rank, public as the unit.
+        rank: card.rank,
     })
 }
 
