@@ -1,5 +1,5 @@
 //! SPEC §8.16 VG #192 Call to Chaos (Vain Edition) (R28, R64, R87, R423, R436, R1080, R1143, R7784002, R7784003,
-//! R7784004, R7784005). Core #95's
+//! R7784004, R7784005, R7784007). Core #95's
 //! subsystem (`subsystems::call_to_chaos`) with this edition's table (`CHAOS_VAIN_EFFECTS`,
 //! `subsystems/call_to_chaos_vain.rs`): the roll, the announcement both players read (R436), the chain cap
 //! counting casts of every edition (R28) and the Radiant's three in list order (R423) are shared by every
@@ -9,7 +9,6 @@ use jackioh_engine::prelude::*;
 
 pub const ID: &str = "vainglorious-192";
 
-/// R423: one of its entries; Radiant, three different ones in list order.
 fn face(radiant: bool) -> Script {
     Script {
         cry: Some(hook(move |_ctx| {
@@ -43,7 +42,6 @@ mod tests {
     const TREANTS: [&str; 4] = ["vainglorious-141", "vainglorious-142", "vainglorious-143", "vainglorious-144"];
     const DRAKES: [&str; 4] = ["vainglorious-045", "vainglorious-046", "vainglorious-047", "vainglorious-048"];
     const GIANTS: [&str; 2] = ["vainglorious-149", "vainglorious-189"];
-    /// Disenchants sampled for entry 9's 25%.
     const CHANCE_SAMPLE: u32 = 120;
     const GOLEMS: [&str; 2] = ["vainglorious-192-1", "vainglorious-192-2"];
 
@@ -59,7 +57,6 @@ mod tests {
         cursor_where(SEED, |cursor| rolled_names(SEED, cursor, false).first() == Some(&name))
     }
 
-    /// p1 holds this card and a spare Spell, with 10 mana; `p1` adds to it.
     fn chaos(entry: &str, p1: Value) -> Scenario {
         let mut hand = vec![card_spec(ID, false), json!(SPELL)];
         if let Some(more) = p1.get("hand").and_then(Value::as_array) {
@@ -147,6 +144,19 @@ mod tests {
         assert!(s.pile(P1, "exile").iter().any(|card| card.def_id == WALL), "the card there is exiled");
         assert_eq!(s.unit_at(P1, 1).def_id, WALL);
         assert_eq!(s.unit_at(P1, 2).def_id, WALL);
+    }
+
+    #[test]
+    fn r7784007_traces_fill_the_hand_each_costing_0() {
+        let _open = preview_sets(&[SetName::Vainglorious]);
+        let s = chaos("traces", json!({}));
+        let hand = s.hand(P1);
+        assert_eq!(i32::try_from(hand.len()).ok(), Some(HAND_CAP), "a full hand");
+        let traces: Vec<CardInstance> = hand.into_iter().filter(|card| card.def_id != SPELL).collect();
+        for trace in nonempty(traces, "the Traces") {
+            assert!(card_def(&trace.def_id).tags.contains(&Tag::Trace), "{}", trace.def_id);
+            assert_eq!(trace.cost_override, Some(CHAOS_VAIN_TRACE_COST));
+        }
     }
 
     #[test]

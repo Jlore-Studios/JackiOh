@@ -38,9 +38,7 @@ mod tests {
 
     const SPELL: &str = "stand-in (1) Spell";
 
-    /// The Units of the pool's sets better in every way than at least one other, so a test holds one.
     fn juiceable() -> (String, Vec<String>) {
-        // The shipped catalog, before any scenario registers it.
         crate::register_all();
         let units = crate::query::query_whole(&json_as(json!({ "type": "Unit" })));
         let old = nonempty(

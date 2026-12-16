@@ -196,10 +196,6 @@ const PRINTED_UNSCRIPTED: &[(&str, &str)] = &[
     ("vainglorious-200", "R7758000: a STUB (#7758) until its slice builds its aura"),
     ("vainglorious-201", "R7758000: a STUB (#7758) until its slice builds its aura"),
     ("vainglorious-202", "R7758000: a STUB (#7758) until its slice builds its aura"),
-    ("vainglorious-209", "R7758000: a STUB (#7758) until its slice builds its aura"),
-    ("vainglorious-210", "R7758000: a STUB (#7758) until its slice builds its aura"),
-    ("vainglorious-212", "R7758000: a STUB (#7758) until its slice builds its aura"),
-    ("vainglorious-213", "R7758000: a STUB (#7758) until its slice builds its aura"),
     ("vainglorious-215-6", "R7758000: a STUB (#7758) until its slice builds its aura"),
 ];
 
@@ -231,6 +227,8 @@ fn standing_hooks(script: &Script, trap: bool) -> Vec<String> {
         ("trades_per_turn", script.trades_per_turn.is_some()),
         ("exile_auras", !script.exile_auras.is_empty()),
         ("resolves_set_spells", script.resolves_set_spells),
+        // R7771000: a ranked Field Spell's Aura-labeled rules (VG #209, #210, #212); its BOOST is printed bare.
+        ("ranks", script.ranks.is_some_and(|text| text.fight || text.bonus || text.memory.is_some())),
     ];
     let mut hooks: Vec<String> =
         fields.into_iter().filter(|(_, set)| *set).map(|(name, _)| name.to_string()).collect();

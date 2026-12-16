@@ -9,9 +9,7 @@ use crate::query::roll_minion;
 
 pub const ID: &str = "vainglorious-192-1";
 
-/// "Death: Summon 3 random Minions".
 const DEATH_MINIONS: i64 = 3;
-/// R7784001: the attacks counted, each a Minion more.
 const ATTACKS: &str = "attacks";
 
 fn attacks_of(card: Option<&CardInstance>) -> i64 {
@@ -58,7 +56,6 @@ mod tests {
     const WALL: &str = "stand-in (1) 0/30";
     const SMALL: &str = "stand-in (1) 1/1";
     const KILL: &str = "stand-in (1) 30/30";
-    /// Extra draws enough that a 5% Captain is all but sure (0.95^301 is about 2 in 10 million).
     const SURE_LUCK: i32 = 300;
 
     fn golem(radiant: bool, p2_field: Value) -> Scenario {
@@ -119,7 +116,6 @@ mod tests {
         s.attack(ID, &small);
         assert_eq!(s.card(ID).memory.get(ATTACKS), Some(&json!(1)));
         assert_eq!(lucky_on(s.state(), s.card(ID)), 1, "Lucky +1");
-        // Frenzy: its kill lets it attack again.
         s.attack(ID, &wall);
         assert_eq!(lucky_on(s.state(), s.card(ID)), 2, "the grants add");
         hit_the_golem(&mut s);
