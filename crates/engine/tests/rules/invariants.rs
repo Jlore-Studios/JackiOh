@@ -1408,6 +1408,16 @@ fn r7619005_gains_marked_in_a_pile_are_kept_there_and_dropped_on_reaching_a_hand
     state.players[P1].graveyard.push(unmarked);
     only(&i16(&state), &unmarked_id, &["R78", "buffs"]);
 
+    // A fused part's mark is keyed by its path (R102): fuzz seed 21047's Fuse holding a ripened Cheese.
+    let mut state = playing("r7619005");
+    let mut fused = ripe(&mut state, Zone::Graveyard { player: P1 }, false);
+    fused.memory.insert(
+        format!("{}@1.1", jackioh_engine::zones::PILE_GAINS_KEY),
+        json!(true),
+    );
+    state.players[P1].graveyard.push(fused);
+    assert_eq!(i16(&state), Vec::<String>::new());
+
     let mut state = playing("r7619005");
     let marked = ripe(&mut state, Zone::Graveyard { player: P1 }, true);
     let id = marked.id.clone();

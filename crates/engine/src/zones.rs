@@ -265,9 +265,17 @@ const STACKED_KEY: &str = "__stacked";
 pub const PILE_GAINS_KEY: &str = "pileGains";
 
 /// R3566004, R3920000, R7619005: whether a graveyard or exile card lawfully holds gains made in its pile:
-/// an Evolve's (replays before issue #7619) or a `PILE_GAINS_KEY` mark's.
+/// an Evolve's (replays before issue #7619) or a `PILE_GAINS_KEY` mark's, a fused part's (`key@path`, R102)
+/// included.
 pub fn holds_pile_gains(card: &CardInstance) -> bool {
-    card.evolved == Some(true) || card.memory.get(PILE_GAINS_KEY) == Some(&Value::Bool(true))
+    card.evolved == Some(true)
+        || card.memory.iter().any(|(key, value)| {
+            let marks = key == PILE_GAINS_KEY
+                || key
+                    .strip_prefix(PILE_GAINS_KEY)
+                    .is_some_and(|rest| rest.starts_with('@'));
+            marks && *value == Value::Bool(true)
+        })
 }
 
 /// R653: the id of the Unit stacked onto this carrier on this stay.
