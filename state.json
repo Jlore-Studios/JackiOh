@@ -80722,7 +80722,7 @@
         "why": "closed unbuilt by a person (not planned)"
       }
     ],
-    "idle_since": "2026-12-16T02:35:07Z",
+    "idle_since": null,
     "last_area": "rules",
     "last_run": "2026-12-16T02:35:07Z",
     "provider": null,
