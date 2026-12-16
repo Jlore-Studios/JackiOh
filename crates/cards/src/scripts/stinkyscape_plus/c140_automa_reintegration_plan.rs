@@ -1,5 +1,5 @@
-//! SPEC §8.12 S+ #140 Automa Reintegration Plan (§2.4, §5.1, §6.1, §6.3; R65, R382, R387, R1420, R1852000,
-//! R1878003, R3535000, R3549000, R3565001, R3565005).
+//! SPEC §8.12 S+ #140 Automa Reintegration Plan (§2.4, §5.1, §6.1, §6.3; R44, R65, R79, R97, R382, R387,
+//! R1420, R1852000, R1878003, R3535000, R3549000, R3565001, R3565005).
 //! One Discover of three over the held set's non-token Automa Units (R3565001); the pick is a one-card pool,
 //! since `addToHand` has no `keywords` rider, so it carries Starship Piece kept onto the field (R1878003).
 
@@ -9,19 +9,9 @@ pub const ID: &str = "stinkyscapeplus-140";
 
 const PICKED: &str = "picked";
 
-/// R3565001: "Automa" is any of the six Automa tags.
-const AUTOMA: [Tag; 6] = [
-    Tag::AutomaAlpha,
-    Tag::AutomaBeta,
-    Tag::AutomaGamma,
-    Tag::AutomaDelta,
-    Tag::AutomaOmega,
-    Tag::AutomaZeta,
-];
-
 /// R3565005: "an Automa Unit", the held set's.
 fn automa_units() -> CatalogQueryArgs {
-    json_as(json!({ "set": SetName::StinkyscapePlus, "type": CardType::Unit, "anyTags": AUTOMA }))
+    json_as(json!({ "set": SetName::StinkyscapePlus, "type": CardType::Unit, "anyTags": crate::query::AUTOMA }))
 }
 
 fn reintegration(radiant: bool) -> Script {
@@ -124,7 +114,7 @@ mod tests {
                 let def = crate::card_def(id);
                 assert_eq!(def.set, SetName::StinkyscapePlus, "{id}");
                 assert_eq!(def.type_, CardType::Unit, "{id}");
-                assert!(def.tags.iter().any(|tag| AUTOMA.contains(tag)), "{id}");
+                assert!(def.tags.iter().any(|tag| crate::query::AUTOMA.contains(tag)), "{id}");
                 assert!(!def.is_token(), "{id}");
             }
         }
@@ -280,7 +270,7 @@ mod tests {
                 s.play(ID, json!({}));
                 for id in offered(&s) {
                     let def = crate::card_def(&id);
-                    assert!(def.type_ == CardType::Unit && def.tags.iter().any(|tag| AUTOMA.contains(tag)), "{id}");
+                    assert!(def.type_ == CardType::Unit && def.tags.iter().any(|tag| crate::query::AUTOMA.contains(tag)), "{id}");
                     seen.insert(id);
                 }
             }

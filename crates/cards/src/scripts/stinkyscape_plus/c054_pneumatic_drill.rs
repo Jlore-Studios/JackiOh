@@ -12,14 +12,9 @@ pub const ID: &str = "stinkyscapeplus-054";
 /// R3549001: the chance a find is a Mineral rather than a Resource.
 const MINERAL_CHANCE: f64 = 0.5;
 
-/// R3549001: a random Mineral of the held set.
-fn minerals() -> CatalogQueryArgs {
-    json_as(json!({ "set": SetName::StinkyscapePlus, "tags": [Tag::Mineral] }))
-}
-
 fn find(ctx: &mut EffectContext<'_>, radiant: bool) -> Effect {
     if ctx.rng.chance(MINERAL_CHANCE) {
-        add_random_from_catalog(json_as(json!({ "query": minerals(), "radiant": radiant })))
+        add_random_from_catalog(json_as(json!({ "query": crate::query::minerals(), "radiant": radiant })))
     } else {
         gain_resources(json_as(json!({ "count": 1, "radiant": radiant })))
     }
@@ -123,7 +118,7 @@ mod tests {
         fn r3549001_the_mineral_pool_is_s_plus_44_to_50() {
             let _registered = drilling(false, "s54-registered", 1);
             let pool: Vec<String> =
-                with_pool_shift(0, || crate::query::query(&minerals()).iter().map(|def| def.index.clone()).collect());
+                with_pool_shift(0, || crate::query::query(&crate::query::minerals()).iter().map(|def| def.index.clone()).collect());
             assert_eq!(pool, ["44", "45", "46", "47", "48", "49", "50"]);
             let mut seen: IndexSet<String> = IndexSet::new();
             for (_, card) in finds(false, 150) {

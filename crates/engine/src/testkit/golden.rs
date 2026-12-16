@@ -108,8 +108,8 @@ pub fn hashed_state_text(state: &GameState) -> String {
 /// builds: `createdBy` (R1956001), `sourceDefId`/`sourceRadiant` (R2646000), `hookResolving` (R2783000),
 /// `armorGained` (R3857000), `damageNullified` (R5045000), `armorWorn` (R5183000), `via` (R2783001),
 /// `animated` (R4395001), `optionCount` (R2739000), `printedOn` (R3291000), `hiddenTargets` (R3777001),
-/// `switchReason` (R3821000), `diedAs` (R4423000), whose effect the state text shows, and `gameOver`'s
-/// `wonBy` (R7053001).
+/// `switchReason` (R3821000), `diedAs` (R4423000), whose effect the state text shows, `gameOver`'s
+/// `wonBy` (R7053001) and `cardPlayed`'s `runs` (R7600000).
 pub fn view_texts(state: &GameState) -> [String; 2] {
     [PlayerId::P1, PlayerId::P2].map(|player| {
         let mut value = serde_json::to_value(view_for(state, player)).expect("a PlayerView serializes");
@@ -127,6 +127,7 @@ pub fn view_texts(state: &GameState) -> [String; 2] {
         strip_key(&mut value, "hiddenTargets");
         strip_key(&mut value, "switchReason");
         strip_key(&mut value, "wonBy");
+        strip_key(&mut value, "runs");
         canonical(&value)
     })
 }
@@ -178,7 +179,7 @@ fn strip_key(value: &mut Value, key: &str) {
 }
 
 /// A step's events' canonical text, without `creator` (R2089000) or what `view_texts` leaves out (R2783000,
-/// R3857000, R5045000, R5183000, R2783001, R4395001; R1956001's way; R4423000; R7053001).
+/// R3857000, R5045000, R5183000, R2783001, R4395001; R1956001's way; R4423000; R7053001; R7600000).
 pub fn events_text(events: &[GameEvent]) -> String {
     let mut value = serde_json::to_value(events).expect("GameEvents serialize");
     if let Value::Array(items) = &mut value {
@@ -195,6 +196,7 @@ pub fn events_text(events: &[GameEvent]) -> String {
                 event.remove("via");
                 event.remove("diedAs");
                 event.remove("wonBy");
+                event.remove("runs");
                 strip_destroyed_animated(item);
             }
         }

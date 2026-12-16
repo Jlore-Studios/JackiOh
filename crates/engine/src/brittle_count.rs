@@ -5,7 +5,7 @@
 use crate::faces::{card_type_of, running_face};
 use crate::state::{BrittleCounter, CardInstance, GameState, find_instance, find_instance_mut};
 use crate::tuning::{numbered_sum, tuned_count};
-use crate::wire::{CardType, KeywordKind, Row, Zone, ZoneName};
+use crate::wire::{KeywordKind, Row, Zone, ZoneName};
 
 /// B3.3 rule 1: the Brittle a card's running face prints, as tuned (B3.4). None on a Vanilla (§6.3).
 pub fn printed_brittle_of(state: &GameState, card: &CardInstance) -> Option<i32> {
@@ -44,7 +44,7 @@ pub fn start_brittle_on_field(state: &GameState, card: &mut CardInstance, from_o
     } = card.zone
     {
         let kind = card_type_of(state, card);
-        if (kind == CardType::Trap || kind == CardType::FieldTrap)
+        if crate::catalog::TRAP_TYPES.contains(&kind)
             && card.face_up != Some(true)
             && card.revealed != Some(true)
         {

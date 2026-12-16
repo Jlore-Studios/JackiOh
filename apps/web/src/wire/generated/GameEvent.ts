@@ -15,6 +15,7 @@ import type { Keyword } from "./Keyword";
 import type { KeywordKind } from "./KeywordKind";
 import type { LibraryOverflowOutcome } from "./LibraryOverflowOutcome";
 import type { ManaSpentFor } from "./ManaSpentFor";
+import type { PlayRecord } from "./PlayRecord";
 import type { PlayedFrom } from "./PlayedFrom";
 import type { PlayerId } from "./PlayerId";
 import type { Position } from "./Position";
@@ -63,7 +64,12 @@ onDraw?: true,
  * R5237005: the card's `HandPlace`, only in a game holding a Felinors vs Humans card so no other
  * hash moves; rules read it (`query::played_leftmost`). Public.
  */
-fromHand?: HandPlace, } | { "type": "cardResolved", player: PlayerId, instanceId: string, defId: string, permanent: boolean, costPaid: number, radiant?: boolean, 
+fromHand?: HandPlace, 
+/**
+ * R7600000: the parts of the text the card gained off the field (a Smoothie's Fruits, R4440006), each
+ * on its face (R469); hidden with the card (R97), outside the rules' read.
+ */
+runs?: Array<PlayRecord>, } | { "type": "cardResolved", player: PlayerId, instanceId: string, defId: string, permanent: boolean, costPaid: number, radiant?: boolean, 
 /**
  * R119: permanents that arrived while this play resolved, which do not answer it. Never forwarded.
  */

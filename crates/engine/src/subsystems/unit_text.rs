@@ -5,7 +5,7 @@
 
 use serde_json::Value;
 
-use crate::state::{CardInstance, PlayRecord};
+use crate::state::{CardInstance, GameState, PlayRecord};
 
 /// R1850000: memory key.
 pub const UNIT_TEXT_KEY: &str = "__unitText";
@@ -18,6 +18,24 @@ pub fn unit_text_of(card: &CardInstance) -> Option<PlayRecord> {
         def_id: def_id.to_string(),
         radiant,
     })
+}
+
+/// R7600000: the parts of the card's gained text, each on its face: a minted fusion's ingredients (a
+/// Smoothie's Fruits, Radiant as R469 forced them), else the record alone.
+pub fn gained_parts(state: &GameState, card: &CardInstance) -> Option<Vec<PlayRecord>> {
+    let gained = unit_text_of(card)?;
+    let Some(specs) = crate::subsystems::fuse::fused_ingredient_specs(state, &gained.def_id) else {
+        return Some(vec![gained]);
+    };
+    Some(
+        specs
+            .into_iter()
+            .map(|spec| PlayRecord {
+                def_id: spec.def_id,
+                radiant: gained.radiant || spec.radiant == Some(true),
+            })
+            .collect(),
+    )
 }
 
 /// R6216002: the gained text's Overload key.

@@ -30,8 +30,8 @@ use crate::determinize::{DeterminizeOptions, det_ground, determinize_on};
 use crate::evaluate::{Prices, damage_past_taunts_with, deft_in_defense};
 use crate::observe::redact;
 use crate::simulate::{
-    LineStatus, UNPAID_SURCHARGE, create_node_counter, create_sub_counter, line_status, position_key,
-    simulate,
+    LineStatus, UNPAID_SURCHARGE, create_node_counter, create_sub_counter, create_tally_counter, line_status,
+    note_sim_panic, position_key, simulate,
 };
 use crate::types::{NodeCounter, StoppedBy};
 use crate::unstoppable::sure_step;
@@ -759,18 +759,29 @@ pub fn trim_lethal(
 /// R2102000: practice AI lethal hint (SPEC §9.9): like `decide` (R185), checks that `find_lethal` wins on
 /// determinizations sampled from `redact(state, seat)` within budget, by sure steps alone (R7233000).
 pub fn lethal_hint(state: &GameState, seat: PlayerId, should_stop: Option<&dyn Fn() -> bool>) -> bool {
+    lethal_hint_counted(state, seat, should_stop, &create_tally_counter())
+}
+
+/// `lethal_hint`, each panic it caught (in a simulation or around the walk) counted on `tally` as
+/// `one_ply_step` counts (R7672000); it reads nothing of `tally`, so it answers as `lethal_hint` does.
+pub fn lethal_hint_counted(
+    state: &GameState,
+    seat: PlayerId,
+    should_stop: Option<&dyn Fn() -> bool>,
+    tally: &dyn NodeCounter,
+) -> bool {
     let own_main = state.active == seat && state.phase == Phase::Main;
     if state.result.is_some() || state.pending.is_some() || !own_main {
         return false;
     }
-    catch_unwind(AssertUnwindSafe(|| {
+    let counter = create_node_counter(LETHAL_HINT_NODES, should_stop);
+    let run = catch_unwind(AssertUnwindSafe(|| {
         let public = redact(state, seat);
         let ground = det_ground(&public, seat);
         let mut rng = Rng::new(LETHAL_HINT_SEED, 0);
         let worlds: Vec<GameState> = (0..LETHAL_HINT_DETERMINIZATIONS)
             .map(|_| determinize_on(&public, seat, &mut rng, DeterminizeOptions::default(), &ground))
             .collect();
-        let counter = create_node_counter(LETHAL_HINT_NODES, should_stop);
         let quick = AI_SEARCH.lethal_quick_nodes as usize;
         let nodes = LETHAL_HINT_NODES;
         walks(
@@ -785,8 +796,16 @@ pub fn lethal_hint(state: &GameState, seat: PlayerId, should_stop: Option<&dyn F
             Steps::Sure,
         )
         .is_some()
-    }))
-    .unwrap_or(false)
+    }));
+    let message = counter.first_sim_panic().unwrap_or_default();
+    for _ in 0..counter.sim_panics() {
+        tally.note_sim_error();
+        tally.record_sim_panic(&message);
+    }
+    run.unwrap_or_else(|payload| {
+        note_sim_panic(tally, payload.as_ref());
+        false
+    })
 }
 
 #[cfg(test)]

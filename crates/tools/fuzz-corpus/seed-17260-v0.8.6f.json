@@ -1,0 +1,186 @@
+{
+  "seed": 17260,
+  "catalogVersion": "v0.8.6f",
+  "decks": [
+    [
+      "infiniteassault-126",
+      "classicplus-013",
+      "meditative-048",
+      "meditativeplus-008",
+      "infiniteassault-218",
+      "vainglorious-061",
+      "infiniteassault-162",
+      "felinorsvshumans-117",
+      "classic-012",
+      "vainglorious-057",
+      "felinorsvshumans-087",
+      "stinkyscape-071",
+      "stinkyscapeplus-020",
+      "core-079",
+      "stinkyscape-028",
+      "stinkyscape-057",
+      "felinorsvshumans-136",
+      "meditative-043",
+      "classicplus-009",
+      "infiniteassault-003",
+      "felinorsvshumans-121"
+    ],
+    [
+      "felinorsvshumans-056",
+      "stinkyscape-073",
+      "classic-081",
+      "felinorsvshumans-128",
+      "classicplus-010",
+      "felinorsvshumans-157",
+      "felinorsvshumans-118",
+      "stinkyscapeplus-140",
+      "felinorsvshumans-053",
+      "meditative-066",
+      "felinorsvshumans-007",
+      "core-078",
+      "vainglorious-058",
+      "stinkyscapeplus-159",
+      "stinkyscape-004",
+      "stinkyscape-106",
+      "vainglorious-037",
+      "vainglorious-040",
+      "classic-048",
+      "stinkyscapeplus-068",
+      "classicplus-072",
+      "classic-035",
+      "felinorsvshumans-184",
+      "infiniteassault-191",
+      "stinkyscape-047",
+      "meditative-067",
+      "felinorsvshumans-170",
+      "felinorsvshumans-104",
+      "stinkyscapeplus-090",
+      "infiniteassault-169",
+      "traininggrounds-055"
+    ]
+  ],
+  "start": "run",
+  "handicaps": {
+    "p1": {
+      "deckSize": 21,
+      "extraDrawsPerTurn": 0,
+      "extraOpeningCards": 6,
+      "heroArmor": 15,
+      "heroHealth": 5,
+      "manaBonus": 3,
+      "manaCap": 7
+    },
+    "p2": {
+      "deckSize": 31,
+      "extraDrawsPerTurn": 0,
+      "extraOpeningCards": 5,
+      "heroArmor": 16,
+      "heroHealth": 47,
+      "manaBonus": 1,
+      "manaCap": 5
+    }
+  },
+  "deckMarks": {
+    "p1": [
+      {
+        "index": 1,
+        "radiant": false,
+        "upgrades": 2
+      },
+      {
+        "index": 2,
+        "radiant": true,
+        "upgrades": 3
+      },
+      {
+        "index": 4,
+        "radiant": true,
+        "upgrades": 0
+      },
+      {
+        "index": 10,
+        "radiant": false,
+        "upgrades": 1
+      },
+      {
+        "index": 13,
+        "radiant": false,
+        "upgrades": 2
+      },
+      {
+        "index": 14,
+        "radiant": false,
+        "upgrades": 2
+      },
+      {
+        "index": 19,
+        "radiant": false,
+        "upgrades": 1
+      }
+    ],
+    "p2": [
+      {
+        "index": 2,
+        "radiant": true,
+        "upgrades": 1
+      },
+      {
+        "index": 5,
+        "radiant": true,
+        "upgrades": 3
+      },
+      {
+        "index": 10,
+        "radiant": true,
+        "upgrades": 2
+      },
+      {
+        "index": 13,
+        "radiant": false,
+        "upgrades": 3
+      },
+      {
+        "index": 15,
+        "radiant": true,
+        "upgrades": 0
+      },
+      {
+        "index": 16,
+        "radiant": true,
+        "upgrades": 3
+      },
+      {
+        "index": 17,
+        "radiant": true,
+        "upgrades": 1
+      },
+      {
+        "index": 18,
+        "radiant": true,
+        "upgrades": 3
+      },
+      {
+        "index": 21,
+        "radiant": true,
+        "upgrades": 2
+      },
+      {
+        "index": 23,
+        "radiant": true,
+        "upgrades": 1
+      },
+      {
+        "index": 24,
+        "radiant": true,
+        "upgrades": 2
+      },
+      {
+        "index": 29,
+        "radiant": false,
+        "upgrades": 2
+      }
+    ]
+  },
+  "endings": false,
+  "found": "The daily-size fuzz on #7721 (`rust (fuzz, daily size 5/5)`), and Duos seed 1707 with it: I23 named VG #37 Ardan, whose Gauntlet crumbled, so his \"while\" Indestructible (and with it his Immutable) lapsed, the engine lawfully tuned him and he then left the field, and I23 judged the gone card by its step-start reading; the same seeds failed on #7637, and R7619010 (I23 judges a gone card's \"while\" keywords where it now is, #7619) fixed it there."
+}

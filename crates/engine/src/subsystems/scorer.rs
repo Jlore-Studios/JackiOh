@@ -397,7 +397,7 @@ fn enemy_tributes(state: &GameState, viewer: PlayerId, action: &PlayAction) -> i
 /// Whether a play can do now anything §10.7 asks (a Spell's script is its Cry, §10.9; a Trap answers later,
 /// §5.1).
 fn may_act_now(state: &GameState, def: &CardDef, radiant: bool) -> bool {
-    if matches!(def.type_, CardType::Trap | CardType::FieldTrap) {
+    if crate::catalog::TRAP_TYPES.contains(&def.type_) {
         return false;
     }
     // A Charge body hits on landing (§6.1) with the auras' attack (§10.4 layer 5).

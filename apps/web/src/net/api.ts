@@ -169,9 +169,13 @@ async function send<T>(path: string, options: RequestOptions): Promise<T> {
   // our own timer as well as the abort, so a `fetch` that ignores its signal still gives up.
   const controller = new AbortController();
   const outer = options.signal;
+  let onAbort: (() => void) | undefined;
   if (outer !== undefined) {
     if (outer.aborted) controller.abort();
-    else outer.addEventListener("abort", () => controller.abort(), { once: true });
+    else {
+      onAbort = () => controller.abort();
+      outer.addEventListener("abort", onAbort, { once: true });
+    }
   }
   let timer: ReturnType<typeof setTimeout> | undefined;
   const timedOut = new Promise<never>((_resolve, reject) => {
@@ -204,6 +208,7 @@ async function send<T>(path: string, options: RequestOptions): Promise<T> {
       throw new ApiUnreachableError(cause);
     }
   } finally {
+    if (outer !== undefined && onAbort !== undefined) outer.removeEventListener("abort", onAbort);
     clearTimeout(timer);
   }
 

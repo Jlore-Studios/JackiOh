@@ -923,7 +923,7 @@ pub fn lands_face_down(state: &GameState, instance: &CardInstance, row: Row) -> 
         return false;
     }
     let kind = card_type_of(state, instance);
-    kind == CardType::Trap || kind == CardType::FieldTrap
+    crate::catalog::TRAP_TYPES.contains(&kind)
 }
 
 /// R227: a card going face-down takes a fresh unseen id, its one protocol handle (R177); the flip is public

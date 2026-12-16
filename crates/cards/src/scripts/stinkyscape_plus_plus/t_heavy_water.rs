@@ -1,6 +1,7 @@
 //! SPEC §8.15 S++ T-heavy-water Heavy Water (R5680002, R5683001, R5683002, R5681002, R6216000, R692, R2250001).
 //! Bounce a permanent, (1) more up to (4).
 
+use crate::query::TRAP_TYPES;
 use jackioh_engine::effects::{BoardScope, BounceArgs, TargetSpec, adjacent_permanents_to_aimed, bounce};
 use jackioh_engine::prelude::*;
 
@@ -14,7 +15,7 @@ const FACE_UP: &str = "faceUp";
 
 /// R5681000: neither Cloaked-set nor an armed Trap, revealed or not.
 fn face_up(state: &GameState, card: &CardInstance) -> bool {
-    let trap = matches!(card_type_of(state, card), CardType::Trap | CardType::FieldTrap);
+    let trap = TRAP_TYPES.contains(&card_type_of(state, card));
     card.set_as.is_none() && (!trap || card.face_up == Some(true))
 }
 

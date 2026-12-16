@@ -1,4 +1,5 @@
-# Moves `_staging` to a snapshot of main every two hours (#3275, the owners' call of 2026-11-05):
+# Moves `_staging` to a snapshot of main every six hours (#3275, the owners' call of 2026-11-05; six,
+# not two, since #7766, the owner's call of 2026-12-16, so staging wakes less often):
 # main's newest commit whose CI passed (its merge-queue build or its push-to-main run, #6039), never
 # backwards, by fast-forward. Its push starts deploy-staging.yml, which deploys staging to
 # https://staging.jackioh.com, and the script then starts super.yml's gating half on staging's new
@@ -9,7 +10,7 @@
 # holds it; docs/deploy-cloudflare.md, section 2, is the plan.
 #
 # Four ways in:
-#   schedule           every two hours (STAGING_EVERY_MINUTES apart at least).
+#   schedule           every six hours (STAGING_EVERY_MINUTES apart at least).
 #   push (main)        a push to main (#6039): a commit the merge queue built has passed CI before
 #                      main moves, so it need not wait 30 to 70 minutes for its push run to end. It
 #                      moves staging only once its last move is STAGING_EVERY_MINUTES old, as below.
@@ -34,7 +35,7 @@ name: promote staging
 
 on:
   schedule:
-    - cron: "5 */2 * * *"
+    - cron: "5 */6 * * *"
   push:
     branches: [main]
   workflow_run:
@@ -105,8 +106,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           EVENT: ${{ github.event_name }}
           INPUT_SHA: ${{ inputs.sha }}
-          # Two hours: how long staging holds still between two moves, at least, unless asked.
-          STAGING_EVERY_MINUTES: "120"
+          # Six hours (#7766): how long staging holds still between two moves, at least, unless asked.
+          STAGING_EVERY_MINUTES: "360"
         run: bash scripts/promote-staging.sh
 
   # A promotion that failed or ran out of time: staging (and so production, which takes staging's
