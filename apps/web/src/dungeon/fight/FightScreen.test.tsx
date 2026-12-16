@@ -444,6 +444,28 @@ describe("B25, B26 the fight's end goes to the run", () => {
     expect(act).toHaveBeenCalledWith(LOST);
   });
 
+  it("B25 the failed report retry reads \"Try again\"", async () => {
+    const host = fightHost(["error"]);
+    const act = vi.fn<(action: RunAction) => StatusLine | null>(() => null);
+    renderFight(host, fakeDungeon(act));
+    await screen.findByTestId(fightTestid.screen);
+    concedeOnBoard();
+
+    expect(await screen.findByTestId(fightTestid.reportError)).toHaveTextContent("the fight does not fold");
+    const retry = screen.getByTestId(fightTestid.reportRetry);
+    expect(retry).toHaveTextContent("Try again");
+    expect(retry).toBeEnabled();
+    fireEvent.click(retry);
+
+    const proceed = await screen.findByTestId(fightTestid.continue);
+    await waitFor(() => {
+      expect(proceed).toBeEnabled();
+    });
+    expect(host.reports()).toBe(2);
+    fireEvent.click(proceed);
+    expect(act).toHaveBeenCalledWith(LOST);
+  });
+
   it("B25 the run's refusal of the report shows, and Continue may be pressed again", async () => {
     const act = vi.fn<(action: RunAction) => StatusLine | null>(() => ({ say: () => "the run is not in a fight" }));
     renderFight(fightHost(), fakeDungeon(act));

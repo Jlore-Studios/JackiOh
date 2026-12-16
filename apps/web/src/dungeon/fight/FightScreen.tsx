@@ -22,6 +22,7 @@ import type { ActionBody } from "@jackioh/shared";
 import type { RunAction } from "@jackioh/run";
 
 import "../../auth/tavern.css";
+import { TryAgainButton } from "../../auth/AccountError.tsx";
 import Game from "../../game/Game.tsx";
 import { reducedMotionNow } from "../../game/animations.ts";
 import { CatalogContext, lookupFromDefs } from "../../game/catalog.ts";
@@ -248,9 +249,7 @@ export function FightScreen({ dungeon, hostFactory, pacing }: FightScreenProps):
           <p className="result-overlay__note" data-testid={fightTestid.reportError} role="alert">
             {t("The fight's result could not be read: {reason}", { reason: t(shownReport.error) })}
           </p>
-          <button type="button" data-testid={fightTestid.reportRetry} onClick={onRetryReport}>
-            {t("Retry")}
-          </button>
+          <TryAgainButton onRetry={onRetryReport} testId={fightTestid.reportRetry} />
         </>
       ) : (
         <button

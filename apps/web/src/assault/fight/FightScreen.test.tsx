@@ -328,6 +328,28 @@ describe("R4582000 the fight's end goes to the attempt", () => {
     expect(onAction).toHaveBeenCalledWith(LOST);
   });
 
+  it("R4582000 the failed report retry reads \"Try again\"", async () => {
+    const host = fightHost(["error"]);
+    const onAction = vi.fn<(action: AssaultAction) => void>();
+    renderFight(host, onAction);
+    await screen.findByTestId(assaultFightTestid.screen);
+    concedeOnBoard();
+
+    expect(await screen.findByTestId(assaultFightTestid.reportError)).toHaveTextContent("the fight does not fold");
+    const retry = screen.getByTestId(assaultFightTestid.reportRetry);
+    expect(retry).toHaveTextContent("Try again");
+    expect(retry).toBeEnabled();
+    fireEvent.click(retry);
+
+    const proceed = await screen.findByTestId(assaultFightTestid.continue);
+    await waitFor(() => {
+      expect(proceed).toBeEnabled();
+    });
+    expect(host.reports()).toBe(2);
+    fireEvent.click(proceed);
+    expect(onAction).toHaveBeenCalledWith(LOST);
+  });
+
   it("R4582000 the board draws no Offer draw, and the lethal hint shows when the worker finds one", async () => {
     renderFight(fightHost([], "failed", 0, {}, true));
     await screen.findByTestId(assaultFightTestid.screen);

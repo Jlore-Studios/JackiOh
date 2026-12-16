@@ -5,7 +5,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 
-import { getCardStats } from "../../net/api.ts";
+import { getCardStats, retryAfterMsOf } from "../../net/api.ts";
 import { askAgain } from "../../stats/LoadProgress.tsx";
 import type { CardWinRateInfo, SortKey } from "./filters.ts";
 
@@ -16,6 +16,8 @@ export type CardWinRates = {
   rates: Map<string, CardWinRateInfo> | null;
   status: WinRatesStatus;
   retry: () => void;
+  /** A rate limit's stated wait (R192), holding the retry; absent when the read did not state one. */
+  retryAfterMs?: number;
 };
 
 /**
@@ -26,11 +28,15 @@ export type CardWinRates = {
 export function useCardWinRates(sortKey: SortKey): CardWinRates {
   const [rates, setRates] = useState<Map<string, CardWinRateInfo> | null>(null);
   const [failed, setFailed] = useState(false);
+  const [retryAfterMs, setRetryAfterMs] = useState<number | undefined>(undefined);
   const [attempt, setAttempt] = useState(0);
   const wanted = sortKey === "winRate";
 
   // Leaving the win-rate sort forgets a failure, so coming back asks again.
-  if (!wanted && failed) setFailed(false);
+  if (!wanted && failed) {
+    setFailed(false);
+    setRetryAfterMs(undefined);
+  }
 
   useEffect(() => {
     if (!wanted) return undefined;
@@ -51,7 +57,10 @@ export function useCardWinRates(sortKey: SortKey): CardWinRates {
         void askAgain(cause).then((again) => {
           if (canceled) return;
           if (again) setAttempt((before) => before + 1);
-          else setFailed(true);
+          else {
+            setFailed(true);
+            setRetryAfterMs(retryAfterMsOf(cause) ?? undefined);
+          }
         });
       });
     return () => {
@@ -61,8 +70,9 @@ export function useCardWinRates(sortKey: SortKey): CardWinRates {
 
   const retry = useCallback(() => {
     setFailed(false);
+    setRetryAfterMs(undefined);
   }, []);
 
   const status: WinRatesStatus = rates !== null ? "ready" : !wanted ? "idle" : failed ? "failed" : "loading";
-  return { rates, status, retry };
+  return { rates, status, retry, retryAfterMs };
 }
