@@ -49379,6 +49379,8 @@
           7584
         ],
         "ends": "2026-12-16T01:53:26Z",
+        "lifted": true,
+        "lifted_at": "2026-12-16T01:55:53Z",
         "paths": [
           "crates/engine/src/testkit/invariants.rs",
           "crates/engine/src/zones.rs",
@@ -49387,7 +49389,8 @@
           "crates/engine/src/replacements.rs",
           "crates/engine/src/subsystems/scorer.rs"
         ],
-        "since": "2026-12-15T23:53:26Z"
+        "since": "2026-12-15T23:53:26Z",
+        "why": "it waited 120 minutes behind #7583 and #7584, the most an item waits for files it shares (`hold_minutes`), so it is built anyway"
       },
       "forced": false,
       "handoff": {
