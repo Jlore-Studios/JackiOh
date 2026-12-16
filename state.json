@@ -87761,13 +87761,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-27T20:54:13Z",
-        "number": 5157,
-        "title": "Patch: Immutable keeps another card's Brittle and Flashback off a card, so Thorium and Shawarma Law no longer destroy an Immutable Unit",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-27T20:35:18Z",
         "number": 5151,
         "title": "Patch: Low graphics stills the idle loops the motion budget's revert brought back, and keeps the ones that mark a move",
@@ -89159,15 +89152,17 @@
         "title": "Patch: a card extracted in a dungeon run is never dealt back into that run by a pack, a shop or an event",
         "verdict": "came to nothing",
         "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-16T21:27:36Z",
+        "number": 7881,
+        "reason": "The claim is wrong on main: Card.tsx:582 passes foldOpens unconditionally, so the board already renders the FoldedKeywords button and the span is the preview/sheet path by design",
+        "title": "Patch: every folded keyword +n opens its list on touch",
+        "verdict": "auto-rejected",
+        "why": "rejected by the judge"
       }
     ],
     "declined": [
-      {
-        "at": "2026-11-30T03:10:33Z",
-        "number": 5448,
-        "title": "Patch: the merge queue's fuzz slice replays a failed game's own decks on main's build, not its seed number, so a pull request that adds cards is judged on the game that failed",
-        "why": "closed unbuilt by a person (not planned)"
-      },
       {
         "at": "2026-11-30T03:10:36Z",
         "number": 5416,
@@ -90361,6 +90356,13 @@
         "number": 4190,
         "title": "Patch: a card extracted in a dungeon run is never dealt back into that run by a pack, a shop or an event",
         "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-16T21:27:36Z",
+        "number": 7881,
+        "reason": "The claim is wrong on main: Card.tsx:582 passes foldOpens unconditionally, so the board already renders the FoldedKeywords button and the span is the preview/sheet path by design",
+        "title": "Patch: every folded keyword +n opens its list on touch",
+        "why": "rejected by the judge"
       }
     ],
     "idle_since": "2026-12-16T21:09:33Z",
