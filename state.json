@@ -61225,6 +61225,13 @@
     "7885": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-16T22:15:25Z",
+        "difficulty": "hard",
+        "provider": "muse-3",
+        "tier": "medium",
+        "why": "The AI rule decides it: the change removes extra-world sampling (AI_LOST_EXTRA_WORLDS) in crates/ai/src/, which is AI search/decision logic"
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
