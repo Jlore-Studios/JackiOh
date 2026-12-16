@@ -1023,6 +1023,11 @@ the build's reading until the designer answers; an answer that changes one is a 
    Death opening them (R7777001); #153 Rona's "where it stood", the foe's lane as its fight was declared (R7777000);
    #162 Joule's "for the rest of your turn", back to Defense at its end only if it was in Defense (R7777002); #187's and
    #219's "per turn the game has gone on", the game's player turns, the current one included (R7777003).
+10. **Readings #7778 (slice VG-P) took** (rulings to confirm): #113 Pound Packer eats on the count every Shawarma Law
+   keeps, by the Law's base numbers, and stops at three (R7778000); #198 Stinky Coder's "highest cost" ties go to the
+   leftmost card and its copies are Radiant when the discarded card was (R7778001); #220 The Forgotten exiles the oldest
+   card of your graveyard (R7778002); #161 Ocean Tracenami adds a Trace for each card discarded (R7778004); #197 Tempo
+   Discard's end-of-turn card is chosen, not random (R7778005).
 
 ## VG5. The parts and the card slices
 

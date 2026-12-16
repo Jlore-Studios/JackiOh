@@ -130,6 +130,9 @@ const NOT_AURA_FLAGS: &[(&str, &str)] = &[
     ("infiniteMana", TRIGGER),
     ("creditLapses", TRIGGER),
     ("countsPlays", ELSEWHERE),
+    // R7767000, R7767009: VG #155 to #159's Trace never played as itself, and VG #150's growth in hand.
+    ("unplayable", OWN),
+    ("handGrowth", OWN),
     // R7619003: S+ #163 Accelerationist's play-discount log, a count its own "Has" line reads.
     ("readsPlayDiscounts", ELSEWHERE),
     ("returnKeepsPrice", ELSEWHERE),
