@@ -28,6 +28,7 @@ use axum::http::{StatusCode, header};
 use axum::response::Response;
 use indexmap::{IndexMap, IndexSet};
 use serde_json::{Value, json};
+use sha2::{Digest, Sha256};
 use tokio::sync::{mpsc, watch};
 
 use jackioh_shared::economy::rewards::utc_day_bounds;
@@ -115,6 +116,7 @@ async fn notify_one(app: &Arc<App>, profile_id: &str, now: i64) -> Result<Sent, 
             sent.emailed = send_email(
                 app,
                 profile_id,
+                day,
                 &email,
                 &settings.unsubscribe_token,
                 &plan,
@@ -279,9 +281,31 @@ fn subject_of(plan: &NotifyPlan) -> String {
     }
 }
 
+/// Resend `Idempotency-Key` for one reminder (§9.13): stable across retries of the same plan.
+fn email_key(profile_id: &str, day: i64, plan: &NotifyPlan) -> String {
+    let mut pairs: Vec<(&str, i64)> = plan
+        .games
+        .iter()
+        .map(|game| (game.match_id.as_str(), game.since))
+        .collect();
+    pairs.sort_unstable();
+    let mut hasher = Sha256::new();
+    hasher.update(profile_id.as_bytes());
+    hasher.update([0x1f]);
+    hasher.update(day.to_le_bytes());
+    for (match_id, since) in pairs {
+        hasher.update([0x1f]);
+        hasher.update(match_id.as_bytes());
+        hasher.update([0x1f]);
+        hasher.update(since.to_le_bytes());
+    }
+    format!("daily/{}", crate::api::crypto::hex(&hasher.finalize()))
+}
+
 async fn send_email(
     app: &App,
     profile_id: &str,
+    day: i64,
     to: &str,
     token: &str,
     plan: &NotifyPlan,
@@ -312,7 +336,7 @@ async fn send_email(
         .post(&mailer.api)
         .bearer_auth(&mailer.key)
         .header("user-agent", "jackioh-server")
-        .header("idempotency-key", format!("daily/{profile_id}/{}", new_uuid()))
+        .header("idempotency-key", email_key(profile_id, day, plan))
         .timeout(Duration::from_millis(PLAYER_EMAIL_TIMEOUT_MS))
         .json(&json!({
             "from": PLAYER_EMAIL_FROM,
@@ -767,5 +791,72 @@ pub async fn unsubscribe_post(app: &Arc<App>, req: Req) -> ApiResult {
         )
     } else {
         html_page(&format!("<p>{NOT_OURS}</p>"))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn game(match_id: &str, since: i64) -> WaitingGame {
+        WaitingGame {
+            match_id: match_id.to_string(),
+            since,
+            deadline: since + 3 * 24 * 60 * 60 * 1000,
+        }
+    }
+
+    fn plan(games: Vec<WaitingGame>) -> NotifyPlan {
+        NotifyPlan {
+            email: true,
+            push: false,
+            games,
+        }
+    }
+
+    #[test]
+    fn daily_email_key_is_stable_for_a_retry_and_splits_on_plan_or_day() {
+        let day = 1_769_472_000_000;
+        let games = vec![game("match-b", 1_000), game("match-a", 2_000)];
+        let key = email_key("profile-1", day, &plan(games.clone()));
+        assert_eq!(
+            email_key("profile-1", day, &plan(games.clone())),
+            key,
+            "a retry of the same plan reuses its key",
+        );
+        assert_eq!(
+            email_key(
+                "profile-1",
+                day,
+                &plan(vec![game("match-a", 2_000), game("match-b", 1_000)])
+            ),
+            key,
+            "the key does not depend on the plan's listing order",
+        );
+        assert_ne!(
+            email_key("profile-1", day, &plan(vec![game("match-a", 2_000)])),
+            key,
+            "a changed game set keys differently",
+        );
+        assert_ne!(
+            email_key(
+                "profile-1",
+                day,
+                &plan(vec![game("match-a", 2_000), game("match-b", 3_000)])
+            ),
+            key,
+            "a new move (a new `since`) keys differently",
+        );
+        assert_ne!(
+            email_key("profile-1", day + 1, &plan(games.clone())),
+            key,
+            "a new UTC day keys differently",
+        );
+        assert_ne!(
+            email_key("profile-2", day, &plan(games)),
+            key,
+            "another profile keys differently",
+        );
+        assert!(key.len() <= 256, "Resend's longest key: {key}");
     }
 }
