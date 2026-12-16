@@ -56324,13 +56324,6 @@
     "7737": {
       "action": "plan",
       "asks": [],
-      "build_next": {
-        "from_run": "49782990555",
-        "model": "opus",
-        "provider": "claude-3",
-        "since": "2026-12-16T11:22:20Z",
-        "until": "2026-12-16T11:52:20Z"
-      },
       "difficulty_by": {
         "at": "2026-12-16T11:22:06Z",
         "difficulty": "hard",
@@ -56339,6 +56332,20 @@
         "why": "Rule 2 (The AI): the change is in crates/ai/src/lethal.rs, the lethal hint's search entry point, and changes how it catches and forwards simulation panics; the bot already rated it hard and a rating can't go lower."
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          7724,
+          7600
+        ],
+        "building": [
+          7600
+        ],
+        "ends": "2026-12-16T13:27:43Z",
+        "paths": [
+          "docs/v0.3.0/SURFACE.md"
+        ],
+        "since": "2026-12-16T11:27:43Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-16T11:17:07Z",
