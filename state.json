@@ -51549,6 +51549,20 @@
         "why": "Rule 3 (cross-crate design) and the other hard rules do not hold: the change is four fixture files plus test and check wiring in crates/tools, with docs in README and SURFACE, about 8 files and no engine, AI or migration work."
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          7636,
+          7599
+        ],
+        "building": [
+          7599
+        ],
+        "ends": "2026-12-16T05:00:55Z",
+        "paths": [
+          "crates/tools/README.md"
+        ],
+        "since": "2026-12-16T03:00:55Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-16T02:54:24Z",
