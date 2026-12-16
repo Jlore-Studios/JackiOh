@@ -1005,6 +1005,10 @@ the build's reading until the designer answers; an answer that changes one is a 
    #159's "X" cost; #93's "first damaging Spell" (the first it hears, and a copy, R7773002); #203's copy (its caster's, fresh, R7773000); #168's Cries, their choices at random (R7779002); #170's "sometimes" (half the time); #190's random option (its "{choose one}" note read as the
    random outcome its header names); #194's "falls below half"; #200's "anything else"; #209's tie; #211's highest-rank
    tie; #176's "no enemies left" (no enemy Unit, the hero never attacked, R7779005); the rank system's natural rank (VG2).
+   Slice VG-M's (#7775): #121 Cull's "destroy" read as Rivershop's kill (R7769002), a Destroy counting nothing
+   (R7775006); #148's "past turn 10" read on the game's turn count, every player's turn counted (R7775003); #120's
+   shape applied as it enters, its Cry rerolling the open offers (R7775005); the Treants' "your opponent" read as
+   their controller's (R7775000).
 7. **v5's confirmations still open** (#7316), part 2's to settle where the list now does: #44 Catherine's Radiant 4/24, #46
    Midnight Drake's Radiant 2/8, #49 Drake Breeder's Radiant 8/8, #19's Radiant Activate ♾️, #18 Celeste's target zones,
    #25's Radiant aura, #13's Radiant stats, #9's Radiant cap, #50's four Drakes, #71 Mr. Wide's Radiant 15/33.

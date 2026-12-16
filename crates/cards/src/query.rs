@@ -402,6 +402,41 @@ pub fn past_versions_of(card: &str) -> CardQuery {
     }
 }
 
+/// R7775000 (VG #141 to #144): the Treants, named card by card (no tag names them); naming the set reaches them
+/// while it is held (R1420).
+pub const TREANTS: [&str; 4] = [
+    "vainglorious-141",
+    "vainglorious-142",
+    "vainglorious-143",
+    "vainglorious-144",
+];
+
+/// R7775000 (VG #145 to #147, #192): the Treants, in §5 index order.
+pub fn treants() -> CardQuery {
+    CardQuery {
+        set: Some(OneOrMany::One(SetName::Vainglorious)),
+        def_id: Some(OneOrMany::Many(
+            TREANTS.iter().map(|id| (*id).to_string()).collect(),
+        )),
+        ..CardQuery::default()
+    }
+}
+
+/// R7775000: [`treants`]' ids, in §5 index order, for "each Treant".
+pub fn treant_ids() -> Vec<String> {
+    pool_ids(&treants())
+}
+
+/// R7775004 (VG #109): the Vainglorious Units, the set's non-token Units; naming the set reaches them while it
+/// is held (R1420).
+pub fn vainglorious_units() -> CardQuery {
+    CardQuery {
+        set: Some(OneOrMany::One(SetName::Vainglorious)),
+        type_: Some(OneOrMany::One(CardType::Unit)),
+        ..CardQuery::default()
+    }
+}
+
 /// A random pool `spec/CARDS.md` lists (#3804), which `cargo jackioh spec index` writes from this
 /// table so that no spec row lists its members or its cards by hand.
 pub struct NamedPool {
@@ -564,6 +599,18 @@ pub const POOLS: &[NamedPool] = &[
                     .collect(),
             )]
         },
+    },
+    NamedPool {
+        name: "treants",
+        rule: "The Treants (R7775000): Vainglorious #141 Gold Treant, #142 Healing Treant, #143 Crystal Treant and #144 Weapon Treant, named card by card.",
+        call: "treants",
+        parts: || whole(treants()),
+    },
+    NamedPool {
+        name: "vainglorious-units",
+        rule: "The Vainglorious Units (R7775004): every non-token Unit of the Vainglorious set.",
+        call: "vainglorious_units",
+        parts: || whole(vainglorious_units()),
     },
 ];
 

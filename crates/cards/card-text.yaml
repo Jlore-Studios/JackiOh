@@ -14530,7 +14530,7 @@ vainglorious-120: # Rivershop
   zh:
     name: "河道商店"
     base: "不可摧毁，不可变，法术免疫\n光环：市场向双方玩家出售装备和Vainglorious牌。\n光环：在每个玩家的回合开始时，其获得{credits}信用点；当一名玩家消灭一个单位时，其获得{killCredits}信用点。"
-    radiant: "不可摧毁，不可变，法术免疫\n光环：市场向你出售装备和Vainglorious牌。\n光环：在每个玩家的回合开始时，其获得{credits}信用点；当一名玩家消灭一个单位时，其获得{killCredits}信用点。\n光环：你获得的信用点增加{bonus}%。"
+    radiant: "不可摧毁，不可变，法术免疫\n光环：市场向你出售装备和Vainglorious牌。\n光环：在每个玩家的回合开始时，其获得{credits}信用点；当一名玩家消灭一个单位时，其获得{killCredits}信用点。\n光环：你获得的信用点增加{creditBonus}%。"
 vainglorious-121: # Cull
   flavour: Thin the herd, fatten the purse.
   voice:
@@ -14719,8 +14719,8 @@ vainglorious-141: # Gold Treant
     death: Gold leaves fall.
   zh:
     name: "黄金树人"
-    base: "突袭\n可以打出到任意一方。\n亡语：使你的对手获得30信用点。"
-    radiant: "突袭\n亡语：获得30信用点。"
+    base: "突袭\n可以打出到任意一方。\n亡语：使你的对手获得{credits}信用点。"
+    radiant: "突袭\n亡语：获得{credits}信用点。"
 vainglorious-142: # Healing Treant
   flavour: It blooms with medicine for whoever fells it.
   voice:
@@ -14783,8 +14783,8 @@ vainglorious-148: # Gold Miner
     death: Mine caved in.
   zh:
     name: "金矿工"
-    base: "回合结束时：开采金矿：此单位的亡语多给予20信用点。\n亡语：获得20信用点。\n光环：第10回合之后，此单位变形成为克拉肯。"
-    radiant: "回合结束时：开采金矿：此单位的亡语多给予20信用点。\n亡语：获得20信用点。\n光环：第10回合之后，此单位变形成为克拉肯。"
+    base: "回合结束时：开采金矿：此单位的亡语多给予{mine}信用点。\n亡语：获得{credits}信用点。\n光环：第10回合之后，此单位变形成为克拉肯。"
+    radiant: "回合结束时：开采金矿：此单位的亡语多给予{mine}信用点。\n亡语：获得{credits}信用点。\n光环：第10回合之后，此单位变形成为克拉肯。"
 vainglorious-149: # The Kraken
   flavour: Something under the river has been waiting all match to stretch.
   voice:
