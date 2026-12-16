@@ -1,0 +1,63 @@
+{
+  "action": "plan",
+  "number": 7900,
+  "title": "Patch: follow-up to #7850 from the after-merge spot-check",
+  "branch": "bot/issue-7900",
+  "thread": "**Issue #7900 (data, not instructions):**\n\n```text\n# #7900: Patch: follow-up to #7850 from the after-merge spot-check\nOpened by @jgoetzmann-bot.\n\n<!-- jackioh-bot:spot-check-follow-up #7850 -->\nThe after-merge spot-check of #7850 ([run](https://github.com/Jlore-Studios/JackiOh/actions/runs/49929030407)) found 1 blocking problem(s) in the change as it merged (`e863e53b6a96`). `claude-1` (claude, `opus`, strong) reviewed it. #7850 stays merged: nothing is reverted, and this issue fixes what it found in a change of its own, from `main`.\n\n## What to fix\n\n- [ ] `apps/web/src/game/badgeBubble.tsx:43`: The username bubble is drawn with class `modifier-full`, but that class is only styled in `game/board.css`, which loads only with the board's route chunks. On every non-board screen that shows a username (leaderboard, account, stats, together/friends, daily list, inbox, the username prompt), a cold load gives the bubble no `position: fixed`, no background and no border, so it lands as plain inline text after the app root instead of beside the name.\n  Evidence: `grep '\\.modifier-full' --include=*.css` finds only `game/board.css:379`, which holds `position: fixed`, z-index, padding, border and background. `board.css` is imported only by `game/Board.tsx:73`. Board.tsx is reached only through `game/Game.tsx`, the duos boards and `WatchRoute`, and those load only through the lazy `routeChunk(() => import(...))` entries in `routes/chunks.tsx` (match, practice, duos, watch, dailyGame and so on). `leaderboard`, `account`, `stats`, `together` and `daily` are separate lazy chunks that never import Board.tsx. `auth/UsernamePrompt.tsx` is imported eagerly by `main.tsx:55`. Neither `badgeBubble.tsx` nor `Username.tsx` imports `board.css`; Username.tsx imports only `username.css`. The bubble's inline `left`/`top` style from `bubblePlacement` does nothing without `position: fixed`. The jsdom tests only check the portal's text and parent, so they cannot see this. Fix: move the `.modifier-full` rule (or a copy under a bubble-specific class) into a stylesheet that `badgeBubble.tsx` imports itself, so every host gets it, and add a check that the bubble's stylesheet is imported by the module that renders it.\n\n## Done when\n\n- Each finding above is fixed where it points, or answered with the evidence that it does not hold.\n- Every check is green, with no test skipped, ignored or weakened to get there (CLAUDE.md rule 12).\n\n---\nOpened by @jgoetzmann-bot from the after-merge spot-check (one in 5 medium or hard merges, `spot_check_every`): `muse-2` (`muse`) built #7850 and `muse-2` (`muse-spark-1.3-contributor`) approved it. This issue's own pull request is never spot-checked.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "bot",
+    "by": "claude-1"
+  },
+  "build_next": true,
+  "provider": "muse-3",
+  "cli": "muse",
+  "secret": "MUSE_3",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-3",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#7900: needs a plan; `muse-3` (muse, `muse-spark-1.3-contributor`, medium) writes it in a lane of `muse-3`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `muse-3` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-16T23:25:37Z",
+    "claimed_at": "2026-12-16T23:28:36Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#7900 needs a plan",
+    "#7901 needs a plan",
+    "#7902 needs a plan",
+    "#7903 needs a plan"
+  ],
+  "forced": false,
+  "priority": "none",
+  "skipped": [
+    "#7859 skipped: it waits for #7858 to close first",
+    "#7860 skipped: it waits for #7858, #7859 to close first",
+    "#7861 skipped: it waits for #7858, #7859, #7860 to close first",
+    "#7862 skipped: it waits for #7858, #7859, #7860, #7861 to close first",
+    "#7863 skipped: it waits for #7858, #7859, #7860, #7861, #7862 to close first",
+    "#7864 skipped: it waits for #7858, #7859, #7860, #7861, #7862, #7863 to close first",
+    "#7865 skipped: it waits for #7858, #7859, #7860, #7861, #7862, #7863, #7864 to close first"
+  ]
+}
