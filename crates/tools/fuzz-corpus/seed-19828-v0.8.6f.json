@@ -1,0 +1,161 @@
+{
+  "seed": 19828,
+  "catalogVersion": "v0.8.6f",
+  "decks": [
+    [
+      "stinkyscape-017",
+      "stinkyscapeplusplus-036",
+      "stinkyscape-016",
+      "stinkyscape-120",
+      "stinkyscapeplus-028",
+      "stinkyscapeplus-036",
+      "stinkyscapeplusplus-040",
+      "stinkyscapeplus-109",
+      "stinkyscapeplus-149",
+      "stinkyscape-140",
+      "stinkyscape-107",
+      "stinkyscape-019",
+      "stinkyscape-171",
+      "stinkyscape-057",
+      "stinkyscape-160"
+    ],
+    [
+      "stinkyscapeplus-119",
+      "stinkyscapeplus-016",
+      "stinkyscape-052",
+      "stinkyscapeplus-106",
+      "stinkyscape-093",
+      "stinkyscapeplus-161",
+      "stinkyscapeplus-030",
+      "stinkyscape-142",
+      "stinkyscapeplus-010",
+      "stinkyscapeplusplus-001",
+      "stinkyscapeplus-084",
+      "stinkyscape-007",
+      "stinkyscapeplus-070",
+      "stinkyscape-108",
+      "stinkyscapeplus-086",
+      "stinkyscapeplus-165",
+      "stinkyscape-029",
+      "stinkyscape-078",
+      "stinkyscape-134",
+      "stinkyscapeplusplus-039",
+      "stinkyscape-117"
+    ]
+  ],
+  "start": "run",
+  "handicaps": {
+    "p1": {
+      "deckSize": 15,
+      "extraDrawsPerTurn": 0,
+      "extraOpeningCards": 6,
+      "heroArmor": 2,
+      "heroHealth": 18,
+      "manaBonus": 2,
+      "manaCap": 6
+    },
+    "p2": {
+      "deckSize": 21,
+      "extraDrawsPerTurn": 0,
+      "extraOpeningCards": 0,
+      "heroArmor": 1,
+      "heroHealth": 18,
+      "manaBonus": 1,
+      "manaCap": 5
+    }
+  },
+  "deckMarks": {
+    "p1": [
+      {
+        "index": 1,
+        "radiant": true,
+        "upgrades": 0
+      },
+      {
+        "index": 2,
+        "radiant": false,
+        "upgrades": 3
+      },
+      {
+        "index": 3,
+        "radiant": true,
+        "upgrades": 1
+      },
+      {
+        "index": 5,
+        "radiant": false,
+        "upgrades": 3
+      },
+      {
+        "index": 6,
+        "radiant": false,
+        "upgrades": 3
+      },
+      {
+        "index": 9,
+        "radiant": false,
+        "upgrades": 2
+      },
+      {
+        "index": 12,
+        "radiant": true,
+        "upgrades": 2
+      }
+    ],
+    "p2": [
+      {
+        "index": 0,
+        "radiant": false,
+        "upgrades": 2
+      },
+      {
+        "index": 1,
+        "radiant": false,
+        "upgrades": 2
+      },
+      {
+        "index": 4,
+        "radiant": true,
+        "upgrades": 0
+      },
+      {
+        "index": 6,
+        "radiant": true,
+        "upgrades": 2
+      },
+      {
+        "index": 8,
+        "radiant": false,
+        "upgrades": 1
+      },
+      {
+        "index": 12,
+        "radiant": true,
+        "upgrades": 1
+      },
+      {
+        "index": 13,
+        "radiant": true,
+        "upgrades": 3
+      },
+      {
+        "index": 14,
+        "radiant": false,
+        "upgrades": 3
+      },
+      {
+        "index": 19,
+        "radiant": false,
+        "upgrades": 1
+      },
+      {
+        "index": 20,
+        "radiant": true,
+        "upgrades": 1
+      }
+    ]
+  },
+  "endings": false,
+  "format": "stinkyscape",
+  "found": "The daily-size fuzz on #7721 (`rust (fuzz, daily size 5/5)`): I2 extra attack, a false one: a fused S+ #149 and S #16 with drawn Windfury and Frenzy killed with a forced attack and made a second forced attack in the same action, spending one of the fresh exertion's two, so the state left showed an attack spent and the monitor took the kill's credit back; the same seed failed on #7637, and R7619007 (the monitor keeps a kill's refresh that a later forced attack in the same action spent again, #7619) fixed it there."
+}

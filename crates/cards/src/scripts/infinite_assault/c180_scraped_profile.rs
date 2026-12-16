@@ -1,5 +1,6 @@
 //! SPEC §8.13 IA #180 Scraped Profile (R4577000, R4592000, R4592002, R783005).
 
+use crate::query::TRAP_TYPES;
 use jackioh_engine::catalog::def_of;
 use jackioh_engine::effects::add_to_hand;
 use jackioh_engine::prelude::*;
@@ -25,10 +26,7 @@ fn profile(copies: usize) -> Script {
                         return false;
                     }
                     // R783005: a set card is the Trap played as.
-                    !matches!(
-                        played_type_of(&*ctx.state, event),
-                        Some(CardType::Trap | CardType::FieldTrap)
-                    )
+                    !played_type_of(&*ctx.state, event).is_some_and(|played| TRAP_TYPES.contains(&played))
                 }
                 _ => false,
             }),
@@ -64,7 +62,7 @@ pub fn script_kept_7249() -> CardScripts {
                         return false;
                     }
                     let def = def_of(Some(&*ctx.state), def_id);
-                    def.type_ != CardType::Trap && def.type_ != CardType::FieldTrap
+                    !TRAP_TYPES.contains(&def.type_)
                 }
                 _ => false,
             }),

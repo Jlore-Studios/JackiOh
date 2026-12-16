@@ -39,7 +39,7 @@ fn legendaries(type_: Option<Value>) -> Vec<&'static CardDef> {
 }
 
 fn same_type_legendaries(type_: CardType) -> Vec<&'static CardDef> {
-    legendaries(Some(if type_ == CardType::Trap || type_ == CardType::FieldTrap {
+    legendaries(Some(if crate::query::TRAP_TYPES.contains(&type_) {
         json!(crate::query::TRAP_TYPES)
     } else {
         json!(type_)

@@ -115,8 +115,9 @@ mod tests {
             assert!(now.contains(&KeywordKind::Frenzy));
             s.end_turn();
             let later = kinds(&s, &unit);
-            let granted = [KeywordKind::Frenzy, KeywordKind::FirstStrike, KeywordKind::Windfury];
-            assert!(granted.iter().all(|kind| !later.contains(kind)), "until end of turn");
+            for gone in [KeywordKind::Frenzy, KeywordKind::FirstStrike, KeywordKind::Windfury] {
+                assert!(!later.contains(&gone), "{gone:?} ends with the turn (R4587000)");
+            }
             s.end_turn();
         }
         s.expect_in_zone(ID, "field");
