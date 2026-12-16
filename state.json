@@ -87379,7 +87379,8 @@
       "2026-12-16T14:35:24Z,claude-3,stream,call,49820946050,20,2026-12-16T16:00:00Z,,,allowed,,,"
     ],
     "runs": [
-      "2026-12-16T14:42:10Z,49821476555,muse-3,muse-spark-1.3-contributor,plan,7804,medium,planned,,4,0,0,0,,0,0,20,20,6.8,,none,other,1,,,"
+      "2026-12-16T14:42:10Z,49821476555,muse-3,muse-spark-1.3-contributor,plan,7804,medium,planned,,4,0,0,0,,0,0,20,20,6.8,,none,other,1,,,",
+      "2026-12-16T14:39:10Z,49820946050,claude-3,opus,review,7805,hard,approved,,4.4,20,5342,446561,0.527,19,20,,,3.4,,none,,1,,,"
     ]
   },
   "version": 1
