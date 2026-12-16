@@ -57282,13 +57282,6 @@
     "7792": {
       "action": "plan",
       "asks": [],
-      "build_next": {
-        "from_run": "49809379198",
-        "model": "sonnet",
-        "provider": "claude-4",
-        "since": "2026-12-16T13:46:21Z",
-        "until": "2026-12-16T14:16:21Z"
-      },
       "difficulty_by": {
         "at": "2026-12-16T13:46:09Z",
         "difficulty": "medium",
@@ -57297,6 +57290,19 @@
         "why": "The change sits in crates/tools (arena.rs tally) plus one doc line; it touches no engine rules (line 1), no AI decisions (line 2), no cross-crate contract (line 3), no migration (line 4), and about 3 files (line 5)."
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          7791
+        ],
+        "building": [
+          7791
+        ],
+        "ends": "2026-12-16T15:54:28Z",
+        "paths": [
+          "training/README.md"
+        ],
+        "since": "2026-12-16T13:54:28Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-16T13:38:50Z",
