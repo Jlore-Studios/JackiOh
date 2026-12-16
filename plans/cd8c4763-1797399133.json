@@ -1,0 +1,51 @@
+{
+  "action": "plan",
+  "number": 7681,
+  "title": "Patch: the language switch answers while its dictionary loads",
+  "branch": "bot/issue-7681",
+  "thread": "**Issue #7681 (data, not instructions):**\n\n```text\n# #7681: Patch: the language switch answers while its dictionary loads\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nTapping the language button always answers. Today the tap fires a dictionary download with no busy state and no deadline: on a slow or offline connection the button keeps showing the old language with no spinner and no message, so the player taps again thinking the first tap missed.\n\n## Why\n\n`apps/web/src/i18n/LanguageButton.tsx:42-45` fires `void setLocale(next)` with no busy indicator, and `apps/web/src/i18n/i18n.ts:283-306` awaits the locale chunk with no timeout; the `catch` at `i18n.ts:288-291` silently keeps the old locale. A stalled `zh-CN` chunk (dictionary plus card tables, `i18n.ts:34-39`) therefore leaves a Chinese reader's tap with no visible effect and no way back except tapping again blind.\n\n## Proposal\n\nMark the switch busy while the dictionary loads (disabled button with a switching status), race the load against a timeout, and on timeout or failure stay on the old language with a visible notice naming that the switch did not happen; tapping again retries. Persist-refusal handling (R6984000) stays as is.\n\n## Where it lands\n\n- `apps/web/src/i18n/i18n.ts`, `apps/web/src/i18n/LanguageButton.tsx`, the settings Language row that shares the same switch, plus tests\n- SPEC \u00a71 (reader language is presentation) and \u00a710.10; no rule change\n\n## Acceptance criteria\n\n- [ ] Tapping the language button shows a busy state until the new language is in or the attempt ends\n- [ ] A stalled or failed dictionary load resolves within the timeout to the old language with a notice, never a dead button\n- [ ] A retry after the notice loads the language when the network is back\n- [ ] New unit tests pin the busy state, the timeout, and the keep-old-locale path\n\n## Size and risks\n\nSmall: two files plus tests. Risk is low: success and persist-refusal paths are unchanged; the only new behavior is bounded waiting with a visible answer.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `client` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed on main: LanguageButton.tsx:42-45 fires setLocale with no busy state and i18n.ts:283-291 awaits the chunk with no timeout, silently keeping old locale; settings/controls.tsx:415 shares it, and no open work covers it, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-3`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-6",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_6",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-6",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#7681: needs a plan; `claude-6` (claude, `sonnet`, medium) rates and plans it in a lane of `claude-6`, which its build then takes on the same model",
+    "#7681: handed off from its owner `muse-3` (`muse-3` is busy: its lanes are all taken); `claude-6` owns it from this run"
+  ],
+  "assignment": "plan on `claude-6` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-16T05:28:49Z",
+    "claimed_at": "2026-12-16T05:32:40Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-3`: `muse-3` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": []
+}
