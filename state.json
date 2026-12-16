@@ -53205,7 +53205,8 @@
     "7678": {
       "owner": "muse-4",
       "owner_since": "2026-12-16T05:27:25Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "7679": {
       "owner": "muse-4",
@@ -79717,13 +79718,6 @@
     ],
     "decided": [
       {
-        "at": "2026-10-30T13:09:54Z",
-        "number": 2483,
-        "title": "Patch: the tab title says when a Conquest series is waiting for your deck pick",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-10-30T01:54:25Z",
         "number": 2423,
         "title": "Patch: the deck builder counts the deck's Units, Spells and Traps",
@@ -81116,6 +81110,13 @@
         "title": "Patch: Start disconnect grace for an absent seat after a restart or no-show",
         "verdict": "came to nothing",
         "why": "closed unbuilt by a person (completed)"
+      },
+      {
+        "at": "2026-12-16T05:27:37Z",
+        "number": 7678,
+        "title": "Patch: the faces a live match mounts while it plays load their delivered art eager",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
       }
     ],
     "declined": [
