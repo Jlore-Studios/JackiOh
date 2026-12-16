@@ -1,10 +1,11 @@
-//! SPEC §8.16 VG #192.1 Vain Golem (R89, R7784000, R7784001).
+//! SPEC §8.16 VG #192.1 Vain Golem (R89, R7776000, R7784000, R7784001).
 //! After each attack it counts the attack in memory and is given Lucky +1 (`grant_keyword`). Its Death, read
 //! off the Golem as it died (R89), rolls 3 Minions plus one per counted attack on `MINION_ODDS`, each roll
 //! with its Lucky and its controller's luck (R7784000), and summons each (R64), Radiant on the Radiant face.
 
 use jackioh_engine::prelude::*;
 
+use crate::minions::summon_minion;
 use crate::query::roll_minion;
 
 pub const ID: &str = "vainglorious-192-1";
@@ -34,7 +35,7 @@ fn golem(radiant: bool) -> Script {
             (0..count)
                 .map(|_| roll_minion(&mut *ctx.sink.rng, lucky))
                 .filter(|def_id| !def_id.is_empty())
-                .map(|def_id| summon(json_as(json!({ "defId": def_id, "radiant": radiant }))))
+                .map(|def_id| summon_minion(def_id, radiant))
                 .collect()
         })),
         ..Script::default()

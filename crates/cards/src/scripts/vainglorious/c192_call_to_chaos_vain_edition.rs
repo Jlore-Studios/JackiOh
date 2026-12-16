@@ -162,6 +162,8 @@ mod tests {
     #[test]
     fn r7784008_a_vain_crystal_at_its_40_percent_level_and_no_health_lost() {
         let _open = preview_sets(&[SetName::Vainglorious]);
+        assert_eq!(CHAOS_VAIN_INFUSION_KEY, crate::infusion::INFUSION, "VG #191's key");
+        assert_eq!(usize::try_from(CHAOS_VAIN_INFUSION_LEVEL).ok(), Some(crate::infusion::FORTY));
         let health = scenario(json!({})).state().players[P1].hero.health;
         let s = chaos("crystal", json!({}));
         let crystal = must(units(&s).into_iter().find(|card| card.def_id == "vainglorious-191"), "the Crystal");
