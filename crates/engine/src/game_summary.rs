@@ -868,6 +868,7 @@ fn read(reading: &mut Reading, events: &[GameEvent], before: &GameState, after: 
                 }
             }
             GameEvent::Discarded { instance_id, .. }
+            | GameEvent::Disenchanted { instance_id, .. }
             | GameEvent::Exiled { instance_id, .. }
             | GameEvent::Bounced { instance_id, .. }
             | GameEvent::EnteredGraveyard { instance_id, .. } => {

@@ -960,6 +960,23 @@ count, `transform` on the turn count; #151 `summon` into a chosen enemy zone; #1
 #215.5 a hand end-of-turn `set_cost_mod` (Classic #29's); #215.6 a Frozen count, `freeze` of a random permanent; #216
 `summon` of a Trap; #220 Cast on Discard (E2), E7, `exile` from the graveyard.
 
+### E5 to E9 as built: Disenchant, Once Per Game and Disciple (#7760) — R7760000 to R7760022
+
+- **Disenchant** (R7760020, R7760021, R7760022): `Keyword::Disenchant` (`{ "kind": "Disenchant" }`), read through
+  the layers as Tradable; `disenchant_hand_aura()` for "Your cards have Disenchant". The action
+  `{ type: "disenchant", instanceId }` (`disenchant.rs`, `why_disenchant_refused`) and the public `disenchanted`
+  event; "When Disenchanted" is a graveyard trigger on `GameEventType::Disenchanted` matching itself
+  (`disenchanted_card`), "When you Disenchant" any trigger on it. `CardView.disenchantable` and
+  `disenchantReason`; the AI's candidates after its Trades.
+- **Once Per Game** (R7760000): `once_per_game(ctx, effects)` and `once_per_game_spent(state, player, id)`
+  (`once_per_game.rs`), one mark per player per catalog id; `CardView.oncePerGameSpent`.
+- **Disciple** (R7760010, R7760011): `Tag::Disciple`; `heroic_mighty(state, player, id)` and
+  `add_wherever(AddWhereverArgs { def_id, radiant })` (`disciple.rs`). A Disciple's script names its Heroic id.
+- **More Mighty terms** (E9, R7760030): `MightyTerms` gains `books`, `flashback`, `emptyDeck` and `always`, each
+  opening the Mighty play at the normal price (`heroic::mighty_open`).
+- Shipped cards (fragment `vainglorious-mechanics-on-shipped-cards`): Temporal Rift prints Once Per Game,
+  Travertine Stack has Cast on Discard (R7760001).
+
 ## VG4. What the designer still owes
 
 Carried from #7316 (v5's questions) where the complete list did not settle them, and the complete list's own. Each is
@@ -991,6 +1008,10 @@ the build's reading until the designer answers; an answer that changes one is a 
 7. **v5's confirmations still open** (#7316), part 2's to settle where the list now does: #44 Catherine's Radiant 4/24, #46
    Midnight Drake's Radiant 2/8, #49 Drake Breeder's Radiant 8/8, #19's Radiant Activate ♾️, #18 Celeste's target zones,
    #25's Radiant aura, #13's Radiant stats, #9's Radiant cap, #50's four Drakes, #71 Mr. Wide's Radiant 15/33.
+8. **Readings #7760 took** (rulings to confirm): only Temporal Rift among the shipped cards prints Once Per Game (the
+   "first time this" cards are a copy's own stay, R7619000); a Once Per Game card still plays once spent; a Disenchant
+   is no discard (VG #198 prints both), costs nothing and has no limit a turn, and a unit token cannot be
+   Disenchanted; "Add X to your hand" takes X from the deck before the graveyard.
 
 ## VG5. The parts and the card slices
 

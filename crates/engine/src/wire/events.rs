@@ -1127,6 +1127,13 @@ pub enum GameEvent {
     Traded {
         player: PlayerId,
     },
+    /// R7760020: `player` Disenchanted the card from hand into their graveyard. Public: the graveyard shows
+    /// it. No discard, play or cast (R7760021).
+    Disenchanted {
+        player: PlayerId,
+        instance_id: String,
+        def_id: String,
+    },
     // Stinkyscape's Credits and Marketplace: a Resource is a hand card (R2250000), so its events are a
     // hand's.
     /// R1840005: `player`'s Credits are now `value`. Public.
@@ -1430,6 +1437,7 @@ string_union! {
         Awakened = "awakened",
         Evolved = "evolved",
         Traded = "traded",
+        Disenchanted = "disenchanted",
         MarketCreditsChanged = "marketCreditsChanged",
         MarketBought = "marketBought",
         MarketSold = "marketSold",
@@ -1766,6 +1774,7 @@ impl GameEvent {
             GameEvent::Awakened { .. } => GameEventType::Awakened,
             GameEvent::Evolved { .. } => GameEventType::Evolved,
             GameEvent::Traded { .. } => GameEventType::Traded,
+            GameEvent::Disenchanted { .. } => GameEventType::Disenchanted,
             GameEvent::MarketCreditsChanged { .. } => GameEventType::MarketCreditsChanged,
             GameEvent::MarketBought { .. } => GameEventType::MarketBought,
             GameEvent::MarketSold { .. } => GameEventType::MarketSold,
@@ -1866,8 +1875,8 @@ mod tests {
         // Added since the 66: R1301, R800, R1127, R983, R961, R860, R864, R1102, R1109, R831003, R1183002,
         // R1839002, R1838001, R1840005, R1852000, R1852003, R1843000, R1843002, R1847001, R1850003, R1853003,
         // R1855000, R2652001, R2783000, R3536005, R3554005, R3857000, R3925000, R5045000, R5183000, R5865402,
-        // R5865403 and R5865990's events; the Resource tray's three went (R2250000).
-        assert_eq!(GAME_EVENT_TYPES.len(), 102);
+        // R5865403, R5865990 and R7760020's events; the Resource tray's three went (R2250000).
+        assert_eq!(GAME_EVENT_TYPES.len(), 103);
     }
 
     #[test]

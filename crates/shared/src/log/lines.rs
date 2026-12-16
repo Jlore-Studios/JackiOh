@@ -1178,6 +1178,11 @@ pub fn describe(names: &Names<'_>, event: &GameEvent, aims: Option<&[String]>) -
         GameEvent::Evolved { def_id, .. } => s("{card} evolved", vec![p("card", names.def(def_id))]),
         // R1838001
         GameEvent::Traded { player } => s("{seat} traded a card", vec![p("seat", seat(*player))]),
+        // R7760020
+        GameEvent::Disenchanted { player, def_id, .. } => s(
+            "{seat} disenchanted {card}",
+            vec![p("seat", seat(*player)), p("card", names.def(def_id))],
+        ),
         // R1840005
         GameEvent::MarketCreditsChanged { player, value } => cap(s(
             "{whose} Credits are {value}",

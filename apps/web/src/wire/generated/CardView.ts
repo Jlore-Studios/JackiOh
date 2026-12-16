@@ -90,6 +90,21 @@ tradeReason?: string,
  */
 tradable?: true, 
 /**
+ * R7760020, §10.8: why the viewer's own hand card with Disenchant cannot be Disenchanted now, like
+ * `trade_reason`; only while they may act and `legal_actions` lists no `disenchant` of it. Never empty.
+ */
+disenchantReason?: string, 
+/**
+ * R7760020, §10.8: the viewer's own hand card has Disenchant (by face, granted keyword or aura); only in a
+ * live game, never `false`. The client offers its drag to the graveyard by it.
+ */
+disenchantable?: true, 
+/**
+ * R7760000, §10.8: the viewer has spent this own hand card's Once Per Game, so its marked effect will not
+ * happen. Never `false`.
+ */
+oncePerGameSpent?: true, 
+/**
  * R90, §10.8: R90's bound dropped choice combinations from this own hand card's plays in `legalActions`,
  * whose first plays still offer every pick. Never `false`.
  */

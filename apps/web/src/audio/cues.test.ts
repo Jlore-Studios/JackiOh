@@ -257,6 +257,7 @@ const SAMPLES: { [K in GameEventType]: Extract<GameEvent, { type: K }> } = {
   evolved: { type: "evolved", player: "p1", instanceId: "u1", defId: "core-008" },
   // Issue #1838 (Tradable, R1838001).
   traded: { type: "traded", player: "p1" },
+  disenchanted: { type: "disenchanted", player: "p1", instanceId: "c11", defId: SPELL },
   // Issue #1840 (Credits, R1840005); its Resources are hand cards since #2250 (R2250000).
   marketCreditsChanged: { type: "marketCreditsChanged", player: "p1", value: 2 },
   // Issue #1853 (the Marketplace, R1853003).
@@ -378,6 +379,7 @@ const HEADLINE: Record<GameEventType, SfxId | null> = {
   awakened: "radiant",
   evolved: "radiant",
   traded: "whoosh",
+  disenchanted: "draw",
   marketCreditsChanged: "uiClick",
   marketBought: "draw",
   marketSold: "uiClick",
@@ -426,6 +428,8 @@ const UNCONDITIONAL: readonly GameEventType[] = [
   "evolved",
   // R1838001: a Trade's whoosh, whatever the seat.
   "traded",
+  // R7760020: a Disenchant's discard sound, whatever the seat.
+  "disenchanted",
   // R1840005: the Credits' sound, whatever the seat.
   "marketCreditsChanged",
   // R1853003: a purchase's and a sale's sounds, whatever the seat.

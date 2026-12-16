@@ -3514,8 +3514,8 @@ meditative-019-1: # Temporal Rift
     cast: Again. Once more. Again.
   zh:
     name: 时空裂隙
-    base: "在本回合之后额外进行一个回合。获得{mana}点法力值。\n每局对战中，你只能从时空裂隙获得一个额外回合。"
-    radiant: "在本回合之后额外进行一个回合。获得{mana}点法力值，并在下个回合获得{nextMana}点法力值。抽{draw}张牌。\n每局对战中，你只能从时空裂隙获得一个额外回合。"
+    base: "每局一次：在本回合之后额外进行一个回合。\n获得{mana}点法力值。"
+    radiant: "每局一次：在本回合之后额外进行一个回合。\n获得{mana}点法力值，并在下个回合获得{nextMana}点法力值。抽{draw}张牌。"
 meditative-020: # Aestheticize the Game
   flavour: Some players win. Others make winning beautiful.
   voice:
@@ -10713,8 +10713,8 @@ felinorsvshumans-016-1: # Travertine Stack
     cast: Polished stone, worth a fortune.
   zh:
     name: 石灰华石堆
-    base: 当你打出或弃掉这张牌时：在你的下个回合获得{mana}点法力值，获得{credits}信用点，并召唤一个活石灰华。
-    radiant: 当你打出或弃掉这张牌时：在你的下个回合获得{mana}点法力值，获得{credits}信用点，并召唤一个光辉活石灰华。
+    base: 弃牌时施放：在你的下个回合获得{mana}点法力值，获得{credits}信用点，并召唤一个活石灰华。
+    radiant: 弃牌时施放：在你的下个回合获得{mana}点法力值，获得{credits}信用点，并召唤一个光辉活石灰华。
 felinorsvshumans-016-2: # Living Travertine
   flavour: Carved from leftovers. It remembers every coin you left on the table.
   voice:

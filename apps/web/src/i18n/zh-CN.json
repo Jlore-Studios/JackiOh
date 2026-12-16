@@ -1386,6 +1386,7 @@
   "Trade": "交易",
   "Tradable": "可交易",
   "No Trades left this turn": "本回合没有剩余交易次数",
+  "Once Per Game: spent": "每局一次：已用过",
   "Resources": "资源",
   "Credits": "信用点",
   "{cost} mana · {left} left": "{cost} 点法力 · 剩余 {left} 次",

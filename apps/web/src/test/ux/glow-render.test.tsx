@@ -307,3 +307,24 @@ describe("R1844001 the Pareto hint lights the hand cards the view flags", () => 
     expect(screen.getByTestId(testid.handCard("h2"))).not.toHaveAttribute("data-pareto-optimal");
   });
 });
+
+describe("R7760040 data-mighty follows the engine's heroic view", () => {
+  it("R7760040 a hand card its terms unlocked and a unit that resolved Mighty carry it; nothing else does", () => {
+    const view = baseView({
+      you: emptySide("p1", {
+        hand: [
+          card({ instanceId: "h1", defId: "core-002", cost: 1, heroic: { unlocked: true } }),
+          card({ instanceId: "h2", defId: "core-019", cost: 3, heroic: { options: ["one"] } }),
+        ],
+        units: [unit("p1", { instanceId: "u1", heroic: { mighty: true } }), unit("p1", { instanceId: "u2" }), null, null, null],
+      }),
+      opponent: emptySide("p2", {
+        hand: { count: 1 },
+        units: [unit("p2", { instanceId: "e1", heroic: { mighty: true } }), null, null, null, null],
+      }),
+    });
+    render(<Game view={view} legal={[]} onAction={noop} />);
+    const marked = [...document.querySelectorAll('[data-mighty="true"]')].map((el) => el.getAttribute("data-testid")).sort();
+    expect(marked).toEqual([testid.card("e1"), testid.card("u1"), testid.handCard("h1")].sort());
+  });
+});

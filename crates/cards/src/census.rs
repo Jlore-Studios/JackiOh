@@ -615,7 +615,7 @@ pub fn tag_count(tag: Tag) -> usize {
         Tag::UtilityItem => shipped_count(SetName::Vainglorious, 11),
         Tag::ConsumableItem => shipped_count(SetName::Vainglorious, 8),
         Tag::Heroic => shipped_count(SetName::Vainglorious, 8),
-        // R7758000: the complete list's tags (VG1).
+        // R7758000: the complete list's tags (VG1); R7760010 is the Disciple tag.
         Tag::Disciple => shipped_count(SetName::Vainglorious, 7),
         Tag::Minion => shipped_count(SetName::Vainglorious, 4),
         Tag::Trace => shipped_count(SetName::Vainglorious, 5),
