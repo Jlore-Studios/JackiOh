@@ -85688,26 +85688,8 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "7838": {
-        "at": "2026-12-16T16:58:54Z",
-        "why": "Confirmed Username.tsx:29 keeps the full name on title while username.css:6-19 truncates at 19em and registry:98 flags it as a hover-only gap, and the plan reuses the proven BadgeBubble span keeping keyboard behavior unchanged."
-      },
-      "7839": {
-        "at": "2026-12-16T16:59:02Z",
-        "why": "Confirmed SeriesBanner.tsx:157,169 and series.tsx:384 hold name-and-standing only in title while pips print colour alone and the picked row prints your pick, flagged at registry:125,126,131, with the plan sharing title and bubble strings and sending nothing."
-      },
-      "7840": {
-        "at": "2026-12-16T16:59:12Z",
-        "why": "Confirmed stats.tsx:2400,2416,2433 put Tier, Adjusted and Decisiveness meanings only in titles of headers whose tap sorts, flagged at registry:137-139, so the plan shares each sentence word-for-word in a small printed legend keeping sort behavior."
-      },
-      "7841": {
-        "at": "2026-12-16T16:59:21Z",
-        "why": "Confirmed CardStatsBlock.tsx:92,227 keep the competence breakdown and Decisiveness sentence hover-only on labels with no tap of their own, flagged at registry:144,145, and the plan wraps them in the existing BadgeBubble keeping hover unchanged."
-      }
-    },
+    "auto": {},
     "auto_approved": [
-      "2026-12-15T16:55:59Z",
       "2026-12-15T17:11:00Z",
       "2026-12-15T17:11:00Z",
       "2026-12-15T17:11:00Z",
@@ -85806,7 +85788,11 @@
       "2026-12-16T15:56:55Z",
       "2026-12-16T15:56:55Z",
       "2026-12-16T16:49:21Z",
-      "2026-12-16T16:49:21Z"
+      "2026-12-16T16:49:21Z",
+      "2026-12-16T16:59:24Z",
+      "2026-12-16T16:59:24Z",
+      "2026-12-16T16:59:24Z",
+      "2026-12-16T16:59:24Z"
     ],
     "decided": [
       {
