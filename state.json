@@ -58020,9 +58020,11 @@
         "by": "`muse` (medium)",
         "sha": "69daeefa162f7b1a431c49d291607d8a21161d7f"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-16T13:53:32Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-16T14:02:31Z",
         "family": "muse",
@@ -58032,6 +58034,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: re-baseline the gather sample-size paragraph on today's catalog and measurement\"} -->\n- ## What changed and why\n- [Training README](/home/runner/work/_temp/work/item-7791/training/README.md)'s gather-lane sizing paragraph named stale figures (50000 games, 1524 entries). It now reads 49000 games and 1641 entries, with the second game-count mention one sentence later updated to 49,000 games as well. Nothing else\u2026\n- ## How I tested it\n- Quoted command output, all run on this branch:\n- ```\n- $ python3 -c \"import json; print(len(json.load(open('crates/cards/catalog.json'))))\"\n- 1641\n- $ cargo jackioh stats sample-size; echo \"exit=$?\"\n- 49000\n- exit=0\n- $ cargo jackioh stats sample-size --explain; echo \"exit=$?\"\n- K: 1025\n- z_K: 3.896579\n- games per card: 2372.4\n- f: 0.024390\n- N: 49000\n- exit=0\n- ```\n- The `--explain` working is consistent with the formula row the paragraph points at in [crates/tools/README.md](/home/runner/work/_temp/work/item-7791/crates/tools/README.md) (`stats sample-size`: N is z_K\u00b2/(16\u03c3\u00b2) over 2f(1\u2212f), rounded down to the thousand \u2014 spot-check: 3.896579\u00b2/(16\u00d70.02\u00b2) \u2248 2372.4\u2026\n- ## Decisions the issue didn't settle\n- - Updated both game-count mentions, not just the first, because line 112's parenthetical divides the same N over the lane; leaving it at 50,000 would restate the stale number one sentence later. Rejected: touching only lines 108\u2013109.\n- - Kept \"about 20 hours\" as-is since 49,000 / 2,500 \u2248 19.6 h still rounds there.\n- A reviewer should look twice at the entry count versus `--explain`'s K (1025): they source differently by design \u2014 the paragraph counts top-level JSON keys while K is the deal pool after the shadow ban and soft-gate exclusions \u2014 so K must not replace it.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-7791 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-7791/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 7791,
       "kind": "review",
       "live": "reviewing",
