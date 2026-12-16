@@ -54639,10 +54639,13 @@
           7709
         ],
         "ends": "2026-12-16T10:18:24Z",
+        "lifted": true,
+        "lifted_at": "2026-12-16T10:19:50Z",
         "paths": [
           "crates/cards/src/query.rs"
         ],
-        "since": "2026-12-16T08:18:24Z"
+        "since": "2026-12-16T08:18:24Z",
+        "why": "it waited 120 minutes behind #7709, the most an item waits for files it shares (`hold_minutes`), so it is built anyway"
       },
       "forced": false,
       "handoff": {
