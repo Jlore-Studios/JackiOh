@@ -83730,6 +83730,10 @@
       "7791": {
         "at": "2026-12-16T13:33:00Z",
         "why": "training/README.md:108-109 still reads 50000 games and 1524 entries while crates/cards/catalog.json holds 1641 keys and cargo jackioh stats sample-size prints 49000, so the re-baseline fixes stale numbers."
+      },
+      "7792": {
+        "at": "2026-12-16T13:33:07Z",
+        "why": "R7673000 and training/improve.md:132-133 already say a zero-miss skill screen measured nothing, while crates/tools/src/arena.rs:1560 sets inconclusive only on decided deals with no misses total in Tally, so the fix enforces documented behavior."
       }
     },
     "auto_approved": [
