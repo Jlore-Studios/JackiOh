@@ -80700,13 +80700,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-04T01:57:28Z",
-        "number": 2971,
-        "title": "Patch: a rematch offer can't seat two players once one has blocked the other",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-03T03:45:49Z",
         "number": 2880,
         "title": "Patch: the fuzz deals leaned All Random decks the way the server does",
@@ -82098,15 +82091,17 @@
         "title": "Patch: Start disconnect grace for an absent seat after a restart or no-show",
         "verdict": "came to nothing",
         "why": "closed unbuilt by a person (completed)"
+      },
+      {
+        "at": "2026-12-16T07:01:51Z",
+        "number": 7698,
+        "reason": "A guard against nothing that happened: PLAYER_STATS_CACHE_TTL_SECONDS never drifted (config.rs:971) and it extends the R6005000 hold to one more list",
+        "title": "Patch: the edge's players-cache tests are held to the server's minute",
+        "verdict": "auto-rejected",
+        "why": "rejected by the judge"
       }
     ],
     "declined": [
-      {
-        "at": "2026-12-12T04:14:36Z",
-        "number": 6692,
-        "title": "Patch: a players page exactly full no longer answers a cursor to an empty page",
-        "why": "closed unbuilt by a person (not planned)"
-      },
       {
         "at": "2026-11-06T14:47:00Z",
         "number": 3281,
@@ -83300,6 +83295,13 @@
         "number": 347,
         "title": "Patch: Start disconnect grace for an absent seat after a restart or no-show",
         "why": "closed unbuilt by a person (completed)"
+      },
+      {
+        "at": "2026-12-16T07:01:51Z",
+        "number": 7698,
+        "reason": "A guard against nothing that happened: PLAYER_STATS_CACHE_TTL_SECONDS never drifted (config.rs:971) and it extends the R6005000 hold to one more list",
+        "title": "Patch: the edge's players-cache tests are held to the server's minute",
+        "why": "rejected by the judge"
       }
     ],
     "idle_since": "2026-12-16T07:00:06Z",
