@@ -35,7 +35,8 @@ use crate::api::http::{
 };
 use crate::api::ranked::{dev_leaderboard, usernames_of};
 use crate::api::replays::{
-    check_rate, cursor_text, no_such_replay, opponent_of, page_query, parse_cursor, result_for, seat_page,
+    check_rate, cursor_text, no_such_replay, opponent_of, opponent_profiles, page_query, parse_cursor,
+    result_for, seat_page,
 };
 use crate::app::{App, now_ms};
 use crate::auth::is_uuid;
@@ -845,9 +846,9 @@ pub async fn get_players(app: &Arc<App>, req: Req) -> ApiResult {
 }
 
 /// `logKept` is read from the rows, since the purge can run late.
-fn player_match_view(row: &ReplayListRow, profile_id: &str, opponents: &[Profile]) -> Value {
+fn player_match_view(row: &ReplayListRow, profile_id: &str, opponents: &IndexMap<String, Profile>) -> Value {
     let opponent = opponent_of(&row.players, profile_id);
-    let found = opponents.iter().find(|found| found.id == opponent);
+    let found = opponents.get(opponent);
     json!({
         "matchId": row.id,
         "mode": row.mode,
@@ -893,13 +894,7 @@ pub async fn get_player_matches(app: &Arc<App>, req: Req) -> ApiResult {
         .await?;
     let more = rows.len() > page;
     rows.truncate(page);
-    let opponent_ids: Vec<String> = rows
-        .iter()
-        .map(|row| opponent_of(&row.players, &profile_id))
-        .filter(|opponent| !opponent.is_empty())
-        .map(str::to_string)
-        .collect();
-    let opponents = tx.profiles_get_many(&opponent_ids).await?;
+    let opponents = opponent_profiles(&mut tx, &rows, &profile_id).await?;
     let matches: Vec<Value> = rows
         .iter()
         .map(|row| player_match_view(row, &profile_id, &opponents))
