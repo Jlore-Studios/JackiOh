@@ -52683,9 +52683,11 @@
         "by": "`muse` (medium)",
         "sha": "0184c9ebc507f7dc2b474f826c67d719d06e9953"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-16T04:14:27Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-16T04:36:08Z",
         "family": "muse",
@@ -52695,6 +52697,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: check-fixtures holds a deck's spec field to a spec that quotes it\"} -->\n- Changed `e2e/scripts/check-fixtures.mjs` so a non-`base` fixture fails when its named `spec` never quotes its own deck, and retargeted `e2e/fixtures/decks/08-do-nothing-b.json` from `08-turn-cap-draw.cy.ts` to `17-card-showcase-and-hovers.cy.ts`, one of the four specs that actually deal it.\n- The check inverts the already-shared `fixtureSpecs` result into a deck \u2192 quoting-specs map, so \"quoted\" still means exactly what `--smoke` means. The owner is normalized with and without the `.cy.ts` suffix, and the join is skipped when the owner is missing or unknown, since those already report th\u2026\n- How I tested it and what I saw:\n- - `pnpm --dir e2e check:fixtures` on the fixed tree: `45 deck fixture(s) OK`.\n- - Negative probe on a scratch copy pointing the field at `08-turn-cap-draw.cy.ts`: exits 1 with exactly the message above, listing all four quoting specs; scratch dir removed afterwards.\n- - Suffix probes: suffix-less non-quoter (`08-turn-cap-draw`) still fails, suffix-less quoter (`17-card-showcase-and-hovers`) passes.\n- - `08-do-nothing-a.json` is `base: true` and quoted by nothing, yet the tree passes, so the exemption covers both the old quoted check and the new owner check.\n- - `cargo fmt --check`: clean. `git status` shows only the two intended files.\n- Decisions the issue didn't settle: I built the inverted map inside `quotedDeckKeys` (returning `{ quoted, quoters }` from the single `fixtureSpecs` call) rather than in its caller, since the caller never sees the `fixtureSpecs` return value \u2014 same single source, one line changed at the call site. I\u2026\n- A reviewer should look twice at the new `if` block after the base/quoted chain: it deliberately runs independently of that chain so an unquoted deck with a known owner reports both problems, and it guards on `specFiles.has(owner)` so an unknown owner never double-reports.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-7662 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-7662/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 7662,
       "kind": "review",
       "live": "reviewing",
