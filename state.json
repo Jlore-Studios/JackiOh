@@ -50131,30 +50131,25 @@
     "7622": {
       "action": "revise",
       "asks": [],
-      "audit_tier": "strong",
+      "audit_tier": "",
       "cross_rounds": 1,
       "died": 0,
       "difficulty": "hard",
       "failures": 0,
-      "feedback_since": "2026-12-16T00:01:01Z",
+      "feedback_since": "2026-12-16T01:32:07Z",
       "forced": false,
       "interruptions": 0,
       "issue": 7585,
       "kind": "revise",
-      "last_findings": [
-        {
-          "claim": "The ai crate's README, which is its contract, still says `pass_panic` holds a panic caught counting `duos_passes`, \"which then named none\". After this change that is false: a decision can now send a `Pass` while `pass_panic` is Some, and the new test asserts exactly that.",
-          "evidence": "README.md:921-922 reads \"`pass_panic` likewise one caught counting `duos_passes`, which then named none\". The diff rewrites the same sentence in the `DuosDecision::pass_panic` doc comment (duos.rs:80, now \"it then named none, or those its skip or R1127000's cost order left\") and in \u00a713.7. It leaves the README alone. `r1127000_a_follow_up_that_panics_is_skipped_and_counted_as_a_pass_panic` asserts `got.body` is `DuosActionBody::Pass` together with `pass_panic == Some(STAB_PANIC)`. Fix: reword README.md:922 to match the new doc comment, e.g. \"\u2026which then named none, or those a skipped follow-up or R1127000's cost order left\".",
-          "severity": "blocking",
-          "where": "crates/ai/README.md:921-922"
-        }
-      ],
+      "last_findings": [],
       "live": "revising",
       "pending_request": false,
       "provider": "claude-7",
+      "question": "",
       "queued_at": "2026-12-16T01:02:56Z",
       "review_floor": "",
       "review_notes": "",
+      "round_tier": "strong",
       "run_id": "49693592234",
       "runs_on": "ubuntu-latest",
       "session": {
@@ -50174,10 +50169,11 @@
         "provider": "claude-6",
         "run": "49679356104"
       },
-      "source": "cross-review",
+      "source": "",
       "started_at": "2026-12-16T01:32:07Z",
       "stop_requested": false,
       "taken_asks": [],
+      "verdict_rounds": 0,
       "votes": {
         "approvals": [],
         "builder": "claude",
