@@ -78446,7 +78446,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "7660": {
+        "at": "2026-12-16T04:02:17Z",
+        "why": "Confirmed on main: SEEDS=0 passes the empty checks and every wave prints no seeds in shard with exit 0 and failed=false (scripts/fuzz-slice.sh:55-71), distinct from #7644's empty-string case."
+      }
+    },
     "auto_approved": [
       "2026-12-15T04:14:24Z",
       "2026-12-15T04:14:24Z",
