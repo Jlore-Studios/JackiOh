@@ -78037,7 +78037,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "7643": {
+        "at": "2026-12-16T02:45:10Z",
+        "why": "Confirmed on main: the I-id README hold exists (acceptance.rs:7770) but nothing pins the Duos bounds, probes, wrapper-refused bodies or B-codes (fuzz.rs:2498, duos_fuzz.rs:639-769), and prose drift is the bug class already fixed thrice, with upkeep of one line per future check."
+      }
+    },
     "auto_approved": [
       "2026-12-15T02:53:55Z",
       "2026-12-15T02:53:55Z",
