@@ -56843,7 +56843,16 @@
       "failures": 0,
       "feedback_since": "2026-12-16T10:21:00Z",
       "issue": 7710,
-      "kind": "revise"
+      "kind": "revise",
+      "votes": {
+        "approvals": [],
+        "builder": "claude",
+        "built_by": "claude-6",
+        "rejections": [],
+        "reviews": [],
+        "sha": "1b21f568888162867db195a6933c94a7e111638a",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "0aed8839a3551c80",
