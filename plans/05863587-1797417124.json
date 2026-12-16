@@ -1,0 +1,52 @@
+{
+  "action": "plan",
+  "number": 7730,
+  "title": "Patch: check-fixtures refuses a deck a spec quotes that has no file",
+  "branch": "bot/issue-7730",
+  "thread": "**Issue #7730 (data, not instructions):**\n\n```text\n# #7730: Patch: check-fixtures refuses a deck a spec quotes that has no file\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe deck pre-flight that runs in under a second on every pull request checks every deck file from the file's side: it must name a real spec, and that spec must deal it. It never checks from the spec's side, so a spec naming a deck file that does not exist passes the pre-flight and dies minutes later in a real browser run. After this change the pre-flight names the bad reference right away, and the pull-request test picker stops quietly dropping the spec whose deck key was misspelled.\n\n## Why\n\n- `e2e/scripts/check-fixtures.mjs:118` (`quotedDeckKeys`) builds the quoted set only from files on disk through `fixtureSpecs` (`e2e/scripts/shard-specs.mjs:159`), which loops over known fixtures; `namesDeck` (`shard-specs.mjs:129`) matches a quoted key or a `decks/<key>.json` path. Probing the real matcher on `main` just now, a spec quoting `decks/09-deckbuilder-ZZZ.json` returned zero matches and no error, while the true key matched.\n- The failure then lands only at runtime: `e2e/support/commands.ts:401` reads `cy.fixture(` + backtick + `decks/${id}.json` + backtick (same at `:934`), e.g. `e2e/cypress/e2e/09-deckbuilder.cy.ts:129-131`.\n- The same matching feeds the smoke run, so the miss is also a selection hole (read from code): `reachedSpecs` deals-mapping and the edited-fixture mapping only ever see known decks, so a pull request changing that deck's cards can skip the very spec that deals them, leaving the daily run to catch it.\n- The pre-flight exists for exactly this: `e2e/package.json:9` runs it inside per-pull-request typecheck, \"so a ... fails CI ... rather than the daily e2e run\".\n- The bug class is already here: unquoted decks (#6702) and owners naming specs that never quote the deck (#7670) were both found by reading and both fixed in this same file (`check-fixtures.mjs:173`, `:182`). The reverse typo is the remaining direction, and `apps/web/src/net/check-fixtures.test.ts` covers only the file-to-spec direction (\"an unknown spec fails\", \"an unquoted deck fails\").\n- Scoping was measured on `main`: bare key-shaped literals are too noisy to check raw (56 found, 37 not decks: seeds and spec slugs), but key-shaped string arguments of `seedGame`/`asDeck` calls are exact (22 unique, all real decks) and `decks/<key>.json` path references match `namesDeck` as written.\n\n## Proposal\n\n- In `check-fixtures.mjs`, add the inverse pass over the same sources `quotedDeckKeys` already reads (every spec plus every support file): collect `decks/<key>.json` path references and key-shaped string literals inside `seedGame(...)`/`asDeck(...)` argument lists, and push `\"<spec> quotes decks/<key>[.json], which is no fixture file\"` for each key with no `fixtures/decks/<key>.json`. Reuse the two arms of `namesDeck` so \"quoted\" cannot drift between the passes.\n- Deliberately out of scope: bare quoted words elsewhere (seeds and spec slugs share the shape; measured 37 false hits on `main`), so the check stays at zero false positives.\n- Add `check-fixtures.test.ts` cases in the existing #6785/#7147 style against scratch dirs: a `seedGame` deck id with no file fails naming spec and key, a `cy.fixture(\"decks/nope.json\")` fails the same way, and the untouched tree still exits 0.\n\n## Where it lands\n\n- `e2e/scripts/check-fixtures.mjs`, `apps/web/src/net/check-fixtures.test.ts`\n- SPEC \u00a79.4 (deckbuilding rules the pre-flight enforces: L2/L3/L6) and SPEC \u00a72.6 L2 (deck size)\n\n## Acceptance criteria\n\n- [ ] A scratch dir where a spec deals a missing deck id through `seedGame` fails naming the spec and the key.\n- [ ] A scratch dir where a spec calls `cy.fixture(\"decks/nope.json\")` fails the same way.\n- [ ] `node scripts/check-fixtures.mjs` (from `e2e/`) on the untouched tree still exits 0.\n- [ ] The new web tests pass and no smoke-selection output changes on `main` (the pass only adds failures).\n\n## Size and risks\n\nSmall: one extraction loop plus tests, no new dependencies and no workflow changes; about a day including tests. The main risk is a false positive on a key-shaped literal that is not a deck, contained by restricting bare-word matching to `seedGame`/`asDeck` argument lists, verified at zero unknowns on `main`.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `tests` (`suggestions.areas`).\n\nClass: `checks` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: check-fixtures.mjs:118 quotes only decks on disk via shard-specs.mjs:159, so a spec naming a missing deck passes the pre-flight and fails at cy.fixture runtime (commands.ts:401); after #6702 (:173) and #7670 (:182), this is that bug class's remaining direction, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-1`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse-1",
+  "cli": "muse",
+  "secret": "MUSE_1",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-1",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#7730: needs a plan; `muse-1` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-1`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `muse-1` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-16T10:31:32Z",
+    "claimed_at": "2026-12-16T10:32:41Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#7730 needs a plan"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": []
+}
