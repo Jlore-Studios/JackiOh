@@ -1,16 +1,16 @@
 {
- "at": "2026-12-15T07:05:31Z",
+ "at": "2026-12-16T04:37:38Z",
  "waiting": [
   {
    "assignees": [],
-   "days": 12,
+   "days": 13,
    "number": 5672,
    "title": "Cloudflare: this billing period's usage spend is on course for over $15",
    "url": "https://github.com/Jlore-Studios/JackiOh/issues/5672"
   },
   {
    "assignees": [],
-   "days": 4,
+   "days": 5,
    "number": 6418,
    "title": "Supabase: the monthly egress and Disk IO check is due",
    "url": "https://github.com/Jlore-Studios/JackiOh/issues/6418"
@@ -21,29 +21,9 @@
     "jgoetzmann"
    ],
    "days": 1,
-   "number": 7162,
-   "title": "Patch: sort week 2971's mutation survivors",
-   "url": "https://github.com/Jlore-Studios/JackiOh/issues/7162"
-  },
-  {
-   "assignees": [
-    "MaxGoetzmann",
-    "jgoetzmann"
-   ],
-   "days": 1,
    "number": 7173,
    "title": "Production: commits on main are not live yet",
    "url": "https://github.com/Jlore-Studios/JackiOh/issues/7173"
-  },
-  {
-   "assignees": [
-    "MaxGoetzmann",
-    "jgoetzmann"
-   ],
-   "days": 0,
-   "number": 7207,
-   "title": "Patch: audit the codebase for dead code, duplicates and zombie routes, 2026-12-14",
-   "url": "https://github.com/Jlore-Studios/JackiOh/issues/7207"
   }
  ]
 }
