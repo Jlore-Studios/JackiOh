@@ -54339,13 +54339,6 @@
     "7702": {
       "action": "plan",
       "asks": [],
-      "build_next": {
-        "from_run": "49741509239",
-        "model": "sonnet",
-        "provider": "claude-3",
-        "since": "2026-12-16T07:20:59Z",
-        "until": "2026-12-16T07:50:59Z"
-      },
       "difficulty_by": {
         "at": "2026-12-16T07:20:47Z",
         "difficulty": "medium",
@@ -54354,6 +54347,19 @@
         "why": "Rule 1-5 do not hold: one web constant in apps/web/src/game/net.ts and one zh-CN.json key, with no engine, AI, cross-crate or migration change and about 2 files."
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          7600
+        ],
+        "building": [
+          7600
+        ],
+        "ends": "2026-12-16T09:24:27Z",
+        "paths": [
+          "apps/web/src/i18n/zh-CN.json"
+        ],
+        "since": "2026-12-16T07:24:27Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-16T07:13:43Z",
