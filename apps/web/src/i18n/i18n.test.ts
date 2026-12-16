@@ -32,6 +32,7 @@ import { COSMETICS } from "../wire/generated/cosmetics.ts";
 import chineseJson from "../../../../crates/cards/chinese.json";
 import chaosNames from "../../../../crates/shared/data/chaos-names.json";
 import {
+  SEEN_TRANSLATIONS_MAX,
   formatDateTime,
   formatDay,
   formatNumber,
@@ -40,6 +41,7 @@ import {
   isLocaleUnsaved,
   resetLocaleForTests,
   retryLocalePersist,
+  seenTranslationCountForTests,
   setLocale,
   t,
   words,
@@ -217,6 +219,28 @@ describe("R711000 internationalisation and reader language", () => {
     expect(formatNumber(1234)).toBe("1,234");
     expect(formatSeconds(7200)).toBe("7200秒");
     expect(formatDateTime(1900000000000)).toBe(new Date(1900000000000).toLocaleString("zh-CN"));
+  });
+
+  it("#7641 the translation memo caps at SEEN_TRANSLATIONS_MAX and evicts the oldest first", async () => {
+    await setLocale("zh-CN");
+    const total = SEEN_TRANSLATIONS_MAX + 10;
+    for (let n = 0; n < total; n += 1) {
+      const sentence = `Untranslated overflow sentence ${String(n)}`;
+      expect(t(sentence)).toBe(sentence);
+    }
+    expect(seenTranslationCountForTests()).toBe(SEEN_TRANSLATIONS_MAX);
+    // A kept entry still answers without growing the memo...
+    const hot = `Untranslated overflow sentence ${String(total - 1)}`;
+    expect(t(hot)).toBe(hot);
+    expect(seenTranslationCountForTests()).toBe(SEEN_TRANSLATIONS_MAX);
+    // ...and an evicted entry recomputes the identical string, still capped.
+    const evicted = "Untranslated overflow sentence 0";
+    expect(t(evicted)).toBe(evicted);
+    expect(seenTranslationCountForTests()).toBe(SEEN_TRANSLATIONS_MAX);
+    // Exact and pattern-matched entries still translate after the churn.
+    expect(t("Your turn")).toBe("你的回合");
+    expect(t("Your decks could not be loaded: offline")).toBe("无法加载卡组：offline");
+    expect(seenTranslationCountForTests()).toBe(SEEN_TRANSLATIONS_MAX);
   });
 
   it("R711000 numbers, clocks and moments share one locale rule", async () => {
