@@ -58558,7 +58558,8 @@
     "7812": {
       "owner": "muse-3",
       "owner_since": "2026-12-16T15:06:51Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "7813": {
       "owner": "muse-3",
@@ -85044,13 +85045,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-13T05:50:20Z",
-        "number": 3825,
-        "title": "Patch: a Mass Driver played into a unit zone arrives as a Unit for every card that answers one",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-13T05:48:06Z",
         "number": 3823,
         "title": "Patch: the AI's search ranks the answers to its own prompt before cutting them to its width",
@@ -86442,6 +86436,13 @@
         "title": "Patch: Start disconnect grace for an absent seat after a restart or no-show",
         "verdict": "came to nothing",
         "why": "closed unbuilt by a person (completed)"
+      },
+      {
+        "at": "2026-12-16T15:07:07Z",
+        "number": 7812,
+        "title": "Patch: the run's three saturating length conversions share one helper",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
       }
     ],
     "declined": [
