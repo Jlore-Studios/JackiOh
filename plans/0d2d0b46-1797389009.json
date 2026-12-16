@@ -1,0 +1,51 @@
+{
+  "action": "plan",
+  "number": 7642,
+  "title": "Patch: an expired lobby takes its invites with it, like a closed one",
+  "branch": "bot/issue-7642",
+  "thread": "**Issue #7642 (data, not instructions):**\n\n```text\n# #7642: Patch: an expired lobby takes its invites with it, like a closed one\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nWhen a private lobby idles out, the friends who were invited to it keep a stale invitation: their open screens never hear it is gone, and the invitation sits in their feed until they tap it and learn the lobby is not open. Closing the lobby or starting its game already clears those invitations; only expiring leaves them behind.\n\nA concrete case: one player invites a friend to a duel lobby, the friend does not answer within fifteen minutes, the lobby expires, and the friend later taps an invitation that can never open.\n\n## Why\n\n- `crates/server/src/lobby/store.rs`: both `reap` implementations are a bare delete (`pg`, around line 395: `delete from public.lobbies where expires_at <= ...`; `fake`, around line 535: `retain(|lobby| lobby.expires_at > before)`). Neither returns which codes went away, so no caller can retract them.\n- `crates/server/src/api/retention.rs`: `sweep_lobbies` (lines 54-60) and the hourly `run_purge` loop only call `lobbies_reap`; `crates/server/src/lobby/mod.rs` `create` (around line 614) does the same inline. All three reap silently.\n- `crates/server/src/lobby/mod.rs`: closing (`tell_invite_gone` plus `members`, around line 773) and starting (around line 1252) both fan out `tell_invite_gone` (defined around line 457), which reads `notifications_invitees` (`crates/server/src/notifications/store.rs`, `INVITEES_SQL`) and sends each invitee `lobbyInviteGone` plus a social-frame nudge (R5476000, `crates/server/src/social/live.rs`). The reap paths never call it.\n- The rows outlive the lobby: reaping deletes only `lobbies` rows, while the unread-count query (`notifications/store.rs`, around line 304) already treats a dead lobby's invite as not counting and the store docs note such rows stay listed, unread. So the feed keeps a listed-unread invitation to a lobby that no longer exists, with no Gone frame for open sockets.\n- Reachable in normal use: `ROOM_CODE_TTL_SECONDS` is 15 minutes (`crates/server/src/config.rs`, line 185) for duel lobbies and `DUOS_ROOM_TTL_MS` is 10 minutes (line 1189) for co-op/2v2, and every write refreshes the deadline, so expiry means a lobby that sat untouched with an invitation outstanding. Tapping it answers 404 `that lobby is not open` (`lobby/mod.rs`, `not_open`).\n- Not a duplicate: no open issue or pull request above touches lobby expiry or invite retraction, and none of the rejected suggestions does (block/room-code and sweep-counting rejections concern other paths).\n\n## Proposal\n\n- Make the lobby reap return the codes it deleted (Postgres: `RETURNING code`; fake: collect before retaining), in `crates/server/src/lobby/store.rs`.\n- After each reap, run the existing R5476000 retraction for those codes: `tell_invite_gone`-equivalent fan-out (`lobbyInviteGone` frames plus the social nudge), covering both the hourly `sweep_lobbies` in `crates/server/src/api/retention.rs` and the inline reap in `create`. Keep the feed rows themselves, as close/start do; only the live retraction is new.\n- Name the ruling situation in the code comment: expiry is a close for invitation purposes (R3730004 meets R5476000), and run `cargo jackioh spec check` if a ruling note changes.\n\n## Where it lands\n\n- `crates/server/src/lobby/store.rs` (both `reap` implementations and the `Tx::lobbies_reap` signature)\n- `crates/server/src/lobby/mod.rs` (a shared expire-and-retract helper reusing `tell_invite_gone`; `create`'s inline reap)\n- `crates/server/src/api/retention.rs` (`sweep_lobbies`)\n- Spec: SPEC \u00a79.5 / \u00a713.9, R3730004 (expiry), R5476000 (invite-gone fan-out)\n\n## Acceptance criteria\n\n- [ ] A store test reaps an expired lobby and gets its code back; unexpired lobbies are untouched.\n- [ ] A test with an outstanding `lobbyInvite` row for an expiring lobby shows the invitee is sent `lobbyInviteGone` (and the social nudge) when the reap runs, while a live lobby's invitees hear nothing.\n- [ ] The fake and Postgres reaps agree (existing store-suite parity pattern).\n- [ ] `cargo test -p jackioh-server`, `cargo fmt --check`, and `cargo clippy -p jackioh-server --all-targets -- -D warnings` pass; `cargo jackioh spec check` passes if any ruling note changed.\n\n## Size and risks\n\n- Size: medium. Signature change to `lobbies_reap` plus a small fan-out helper and tests; no migration (no schema change).\n- Risks: the hourly sweep now does socket fan-out, but close/start already do the same work in request tasks, and invitee sets are small (one row per invitee via the 0115 partial index). The `create`-path reap also fans out; it runs once per lobby creation at most. No behavior change for close/start/enter paths.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `server` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Both reaps delete silently (store.rs:395,535) while close/start fan out tell_invite_gone (mod.rs:457,773,1252), so an expired invite lingers until its tap answers 404 (mod.rs:61), so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-1`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-1",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN",
+  "family": "claude",
+  "shared": true,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-1",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#7642: needs a plan; `claude-1` (claude, `sonnet`, medium) rates and plans it in a lane of `claude-1`, which its build then takes on the same model",
+    "#7642: handed off from its owner `muse-1` (`muse-1` is busy: its lanes are all taken); `claude-1` owns it from this run"
+  ],
+  "assignment": "plan on `claude-1` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-16T02:42:29Z",
+    "claimed_at": "2026-12-16T02:43:54Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-1`: `muse-1` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": []
+}
