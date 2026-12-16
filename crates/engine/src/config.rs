@@ -2738,6 +2738,25 @@ pub const CRAFT_ITEM_ROWS: &[CraftItemRow] = &[
     },
 ];
 
+pub const CRIT_WATCH_ANSWERS_PER_TURN: i32 = 5;
+
+/// R1143 (VG #192, entry 4): "Set your max hand size to 15".
+pub const CHAOS_VAIN_HAND_CAP: i32 = 15;
+/// R7784002 (VG #192, entry 5): the Crit every card of the caster's hand, field and deck gains.
+pub const CHAOS_VAIN_CRIT: i32 = 25;
+/// R7784002: the Lucky it gains beside.
+pub const CHAOS_VAIN_LUCKY: i32 = 2;
+/// R7784008 (VG #192, entry 1): the memory key VG #191 Vain Crystal keeps its Infusion level under.
+pub const CHAOS_VAIN_INFUSION_KEY: &str = "infusion";
+/// R7784008: "40% infused", VG #191's second level (None, 40%, 80%, All).
+pub const CHAOS_VAIN_INFUSION_LEVEL: i32 = 1;
+/// R7784007 (VG #192, entry 7): "their cards always cost (0)".
+pub const CHAOS_VAIN_TRACE_COST: i32 = 0;
+/// R7784005 (VG #192, entry 9): the chance in percent each Disenchant of its holder casts a Call to Chaos.
+pub const CHAOS_VAIN_DISENCHANT_CAST_PERCENT: i32 = 25;
+/// R7784005: entry 9's watchers a player may hold, as R1882004's and R3570004's.
+pub const CHAOS_VAIN_DISENCHANT_WATCH_CAP: i32 = 3;
+
 #[cfg(test)]
 mod tests {
     use super::*;

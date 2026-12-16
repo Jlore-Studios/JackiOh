@@ -1011,3 +1011,37 @@ pub fn watch_first_plays(args: WatchFirstPlaysArgs) -> Effect {
         add_play_watch(ctx, player, args.def_ids.clone(), resume, &args.label);
     })
 }
+
+pub const CHAOS_CRIT_WATCH_HOOK: &str = "@chaosCritWatch";
+
+pub fn crit_watch_step() -> crate::script::Hook {
+    crate::script::hook(|_ctx| vec![crate::subsystems::cast_random_call_to_chaos()])
+}
+
+/// `watchCrits`'s argument.
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+#[serde(rename_all = "camelCase")]
+pub struct WatchCritsArgs {
+    pub step: String,
+    pub label: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub hook: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub data: Option<IndexMap<String, Value>>,
+}
+
+/// R7782009: a `never` crit watcher re-entering `step`, `sourceId` in its data.
+pub fn watch_crits(args: WatchCritsArgs) -> Effect {
+    Effect::new("watchCrits", move |ctx| {
+        let mut resume = delayed_resume(
+            ctx,
+            &args.step,
+            args.data.clone().unwrap_or_default(),
+            args.hook.as_deref().unwrap_or(RESUME_HOOK),
+        );
+        resume.instance_id = None;
+        let player = ctx.controller;
+        crate::modifiers::add_crit_watch(ctx, player, resume, &args.label);
+    })
+}

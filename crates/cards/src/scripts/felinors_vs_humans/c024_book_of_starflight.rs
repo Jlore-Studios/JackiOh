@@ -4,7 +4,7 @@
 //! draw through the run's tally (R3563000); nothing pauses this list, so the hook draws them. No empty zone
 //! (an empty Locked one counts, R5380001): nothing summoned, nothing drawn (R129). It launches by hand at
 //! its usual price (R1852003). Radiant: hull and pieces Radiant (the hull's faces alike, R349). R5344000:
-//! the hull takes both pieces when the first, S #177, makes it Immutable, since the summon made the hull.
+//! no piece in its pool is Immutable since S #177 lost it (#7372), so the hull takes both pieces.
 
 use jackioh_engine::prelude::*;
 
@@ -55,7 +55,6 @@ mod tests {
 
     const TRAP: &str = "stand-in (1) Trap";
     const BODY: &str = "stand-in (1) 1/1";
-    const CLOAKING_MODULE: &str = "stinkyscape-177";
 
     fn holding(radiant: bool, seed: &str) -> Scenario {
         scenario(json!({
@@ -122,22 +121,26 @@ mod tests {
         }
 
         #[test]
-        fn r5344000_cloaking_module_drawn_first_still_leaves_the_second_piece() {
-            let seed = seed_where("starflight-cloak", |seed| {
-                let mut s = holding(false, seed);
+        fn r5344000_no_piece_it_draws_is_immutable_so_the_hull_takes_both() {
+            crate::register_all();
+            let pool = crate::query::query_whole(&crate::query::starship_pieces());
+            assert!(!pool.is_empty());
+            let immutable: Vec<&str> = pool
+                .iter()
+                .filter(|def| {
+                    has_keyword(&def.base.keywords, KeywordKind::Immutable)
+                        || has_keyword(&def.radiant.keywords, KeywordKind::Immutable)
+                })
+                .map(|def| def.id.as_str())
+                .collect();
+            assert!(immutable.is_empty(), "S #177 lost Immutable in #7372: {immutable:?}");
+            for n in 0..8 {
+                let mut s = holding(false, &format!("starflight-both-{n}"));
                 s.play(ID, json!({}));
-                starship_pieces_of(&the_ship(&s))
-                    .first()
-                    .is_some_and(|piece| piece.def_id == CLOAKING_MODULE)
-            });
-            let mut s = holding(false, &seed);
-            s.play(ID, json!({}));
-            let ship = the_ship(&s);
-            assert!(is_immutable(s.state(), &ship), "Cloaking Module made the hull Immutable");
-            let pieces = starship_pieces_of(&ship);
-            assert_eq!(pieces.len(), 2, "{seed}: {pieces:?}");
-            assert_eq!(pieces[0].def_id, CLOAKING_MODULE);
-            assert!(prints_piece(&pieces[1].def_id), "{}", pieces[1].def_id);
+                let pieces = starship_pieces_of(&the_ship(&s));
+                assert_eq!(pieces.len(), 2, "{n}: {pieces:?}");
+                assert!(pieces.iter().all(|piece| prints_piece(&piece.def_id)), "{pieces:?}");
+            }
         }
 
         #[test]

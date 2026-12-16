@@ -892,6 +892,32 @@ pub(crate) fn hits(events: &[jackioh_engine::GameEvent]) -> Vec<(String, i32)> {
         .collect()
 }
 
+/// R7760010: marks every `heroic` (catalog id) in `player`'s hand and under their control Mighty, as a Mighty play or
+/// its terms met would, for a Disciple's "if X is already Mighty" branch.
+#[cfg(test)]
+pub(crate) fn mark_mighty(
+    s: &mut jackioh_engine::testkit::Scenario,
+    player: jackioh_engine::PlayerId,
+    heroic: &str,
+) {
+    let ids: Vec<String> = jackioh_engine::state::every_instance(s.state())
+        .filter(|card| card.def_id == heroic)
+        .filter(|card| match card.zone {
+            jackioh_engine::Zone::Hand { player: holder } => holder == player,
+            jackioh_engine::Zone::Field { .. } => card.controller == player,
+            _ => false,
+        })
+        .map(|card| card.id.clone())
+        .collect();
+    for id in jackioh_engine::testkit::nonempty(ids, "a Heroic card in hand or on the field") {
+        let card = jackioh_engine::state::find_instance_mut(s.state_mut(), &id).expect("the Heroic card");
+        let mut memory = card.heroic.clone().unwrap_or_default();
+        memory.mighty = Some(true);
+        card.heroic = Some(memory);
+    }
+    assert!(jackioh_engine::heroic_mighty(s.state(), player, heroic));
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

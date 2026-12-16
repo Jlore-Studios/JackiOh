@@ -339,6 +339,7 @@ fn to_placeholder_json(card: &mut Value) {
         "created",
         "evolved",
         "entersEvolved",
+        "rank",
         // R4592002: deck of origin is hidden.
         "startedIn",
         // R1848003, R2179001, R429, §7: as `to_placeholder`.
@@ -1131,6 +1132,7 @@ mod tests {
         ),
         ("awakened", PUBLIC_HISTORY),
         ("flashbackSpent", PUBLIC_HISTORY),
+        ("rankShift", FIELD_STAY),
     ];
 
     /// Names every `CardInstance` field with no rest pattern, so a field the engine adds stops this module

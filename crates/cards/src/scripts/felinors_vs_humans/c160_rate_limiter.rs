@@ -147,6 +147,75 @@ mod tests {
     mod radiant {
         use super::*;
 
+        const MUTATE: &str = "classic-078";
+
+        /// p2's turn: lane 1 carries the Plague Counter C #78 Mutate Spell's Activate takes, forcing it to
+        /// attack a random enemy, the hero or the limiter.
+        fn mutate_board(seed: &str) -> Scenario {
+            scenario(json!({
+                "seed": seed,
+                "active": "p2",
+                "p1": {
+                    "field": [card_spec(LIMITER, true)],
+                    "hand": [FILLER],
+                    "library": filler(6),
+                },
+                "p2": {
+                    "field": [{ "def": WEAK, "counters": { "plague": 1 } }, WEAK, WEAK],
+                    "backrow": [MUTATE],
+                    "hand": [FILLER],
+                    "library": filler(6),
+                },
+            }))
+        }
+
+        fn forced_attackers(events: &[GameEvent]) -> Vec<String> {
+            events
+                .iter()
+                .filter_map(|event| match event {
+                    GameEvent::AttackDeclared {
+                        attacker_id,
+                        forced: true,
+                        ..
+                    } => Some(attacker_id.clone()),
+                    _ => None,
+                })
+                .collect()
+        }
+
+        #[test]
+        fn r7167001_r4591002_a_forced_attacker_counts_toward_the_limit_and_is_never_refused() {
+            // Forced first: it counts, so one declared attack fills the limit of two.
+            let mut s = mutate_board("rate-limiter-forced-first");
+            let forced = s.unit_at(P2, 1);
+            s.activate(MUTATE, json!({ "targets": pick::instance(&forced) }));
+            assert_eq!(forced_attackers(s.last_events()), vec![forced.id.clone()]);
+            let target = s.unit_at(P1, 1);
+            let second = s.unit_at(P2, 2);
+            s.attack(&second, &target);
+            assert_eq!(attacks(&s, P2).len(), 0, "the forced attacker and one more fill the count");
+            let third = s.unit_at(P2, 3);
+            s.expect_refused_with(
+                |s| s.attack(&third, &target),
+                jackioh_engine::effects::firewall::ATTACK_LIMIT_REFUSAL,
+            );
+
+            // Forced last: the limit already filled refuses nothing forced.
+            let mut s = mutate_board("rate-limiter-forced-last");
+            let target = s.unit_at(P1, 1);
+            for lane in 2..=3 {
+                let attacker = s.unit_at(P2, lane);
+                s.attack(&attacker, &target);
+            }
+            let forced = s.unit_at(P2, 1);
+            s.expect_refused_with(
+                |s| s.attack(&forced, &target),
+                jackioh_engine::effects::firewall::ATTACK_LIMIT_REFUSAL,
+            );
+            s.activate(MUTATE, json!({ "targets": pick::instance(&forced) }));
+            assert_eq!(forced_attackers(s.last_events()), vec![forced.id.clone()]);
+        }
+
         #[test]
         fn r4591002_two_units() {
             let mut s = board(true);

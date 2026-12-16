@@ -50,6 +50,12 @@ pub struct CastHow {
     /// Cast for the opponent, its card theirs and its choices theirs); absent, the controller.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub caster: Option<PlayerSpec>,
+    /// R7782007: the modes the cast chooses, asked of no one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub modes: Option<Vec<String>>,
+    /// R7782007: a new card's X, asked of no one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub x: Option<i32>,
 }
 
 /// Piles an existing card casts from: never the field.
@@ -83,6 +89,7 @@ fn options_of(how: &CastHow) -> CastOptions {
         },
         afterward: how.afterward,
         aim_at: how.aim_at.clone(),
+        modes: how.modes.clone(),
         ..CastOptions::default()
     }
 }
@@ -258,6 +265,9 @@ pub fn cast_new(args: CastNewArgs) -> Effect {
             Zone::Resolving { player: controller },
         );
         card.radiant = def.radiant.or(args.radiant).unwrap_or(false);
+        if let Some(x) = args.how.x {
+            card.x = Some(x);
+        }
         // R1180005, R1875006: an illegal aim casts nothing (Stinkyscape #138).
         if args.how.aim_only == Some(true)
             && !aim_is_legal(ctx.sink.state, controller, &card, args.how.aim_at.as_deref())
@@ -483,6 +493,8 @@ fn cast_random_with(args: CastRandomArgs, aim_at: Option<String>) -> Effect {
             aim_only: None,
             friends_only: None,
             caster: None,
+            modes: None,
+            x: None,
         };
         let radiant = args.radiant == Some(true);
         EffectPart {

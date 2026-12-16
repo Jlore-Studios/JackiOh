@@ -1023,6 +1023,9 @@ the build's reading until the designer answers; an answer that changes one is a 
    effect for a Disenchant from the leftmost slot, by any grant, and its reward's Disenchant with no effect
    (R7783005, R7783006); #201's "destroy with spells" as a Spell's damage kill, its Spell Damage kept for good
    (R7783007); #202's "you destroy" as the opponent's Units dying, by any cause (R7783008).
+   Slice VG-T's (#7782): #107's helpful Books (R7782007); #124's "next Viola" (R7782004); #178's Death reaching Malene
+   in hand or deck (R7782002); #179's Dormant for 1 turn (R7782001); #193's crit watcher capped at 5 casts a turn
+   (R7782009); #177's hand hits as a Health loss and a landing Freeze (R7782010).
 7. **v5's confirmations still open** (#7316), part 2's to settle where the list now does: #44 Catherine's Radiant 4/24, #46
    Midnight Drake's Radiant 2/8, #49 Drake Breeder's Radiant 8/8, #19's Radiant Activate ♾️, #18 Celeste's target zones,
    #25's Radiant aura, #13's Radiant stats, #9's Radiant cap, #50's four Drakes, #71 Mr. Wide's Radiant 15/33.
@@ -1042,6 +1045,12 @@ the build's reading until the designer answers; an answer that changes one is a 
    leftmost card and its copies are Radiant when the discarded card was (R7778001); #220 The Forgotten exiles the oldest
    card of your graveyard (R7778002); #161 Ocean Tracenami adds a Trace for each card discarded (R7778004); #197 Tempo
    Discard's end-of-turn card is chosen, not random (R7778005).
+
+9. **Readings slice VG-V took** (#7784, rulings to confirm): #190's harmful Wardrum Blob act casts its pool's least
+   helpful card (R7784009), and Radiant Midas's Touch reaches the hand, field and deck (R7784010); #192's "max hand
+   size to 15" lands on the game's largest, 14 (R1143), its Disenchant watchers stack to 3 (R7784005), its 40% Crystal
+   runs no Cry (R7784008); #192.1 Vain Golem's attack it dies in adds no Minion (R7784001); #213 Ranked Lobby holds
+   the four's texts as its own face prints them, with its own BOOST alone (R7784006).
 
 ## VG5. The parts and the card slices
 

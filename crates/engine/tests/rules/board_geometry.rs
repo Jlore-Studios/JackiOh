@@ -4,6 +4,7 @@
 use jackioh_engine::effects;
 use jackioh_engine::geometry::BlackHole;
 use jackioh_engine::layers::unit_view;
+use jackioh_engine::plague::plague_on;
 use jackioh_engine::state_check::state_check;
 use jackioh_engine::subsystems::ai_policy::policy_actions;
 use jackioh_engine::subsystems::hero_power::POWER_KEY;
@@ -12,7 +13,7 @@ use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
 
 use super::fixtures::board_geometry::*;
-use super::fixtures::harness::{live, put_at, run_effect, run_on_sink as run, slot};
+use super::fixtures::harness::{live, put_at, run_effect, run_on_sink as run, run_with_targets, slot};
 
 /// p1's main phase, `p1` and `p2` as given, plain cards to draw, so no turn ends itself.
 fn board(seed: &str, p1: Value, p2: Value) -> Scenario {
@@ -910,6 +911,94 @@ mod r3554003_halves {
         let options = serde_json::to_string(&pending.options).expect("options serialize");
         assert!(options.contains(&foe_left), "{options}");
         assert!(!options.contains(&foe_right), "{options}");
+    }
+
+    /// The open prompt's option keys.
+    fn option_keys(state: &GameState) -> Vec<String> {
+        let pending = state.pending.as_ref().expect("a prompt");
+        pending.options.iter().map(|option| option.key.clone()).collect()
+    }
+
+    /// `effect` run as p1's, its source `source` (none for a halfless one).
+    fn run_from(s: &mut Scenario, source: Option<&str>, effect: Effect) {
+        let me = source.map(|id| live(s.state(), id));
+        run_with_targets(s.state_mut(), effect, me.as_ref(), vec![], P1);
+    }
+
+    #[test]
+    fn r3554003_choose_target_and_choose_target_where_offer_only_the_sources_half() {
+        let mut s = slashed(
+            "r3554003-choose-target",
+            json!({ "field": [field_unit(PINGER, 1), field_unit(PLAIN, 5)] }),
+            json!({ "field": [field_unit(PLAIN, 1), field_unit(PLAIN, 5), backrow_card(PING_FIELD, 4)] }),
+        );
+        let pinger = id_at(&s, P1, 1);
+        let (mine_right, foe_left, foe_right) = (id_at(&s, P1, 5), id_at(&s, P2, 1), id_at(&s, P2, 5));
+        let foe_field = s.backrow(P2, 4).expect("the field spell").id;
+        let scope = json!({ "of": ["unit", "backrow", "hero"] });
+        let near = vec![
+            format!("instance:{pinger}"),
+            "hero:p1".to_string(),
+            format!("instance:{foe_left}"),
+            "hero:p2".to_string(),
+        ];
+        let start = s.state().clone();
+        for effect in [
+            effects::choose_target(json_as(json!({ "step": "hit", "scope": scope }))),
+            effects::choose_target_where(json_as(json!({ "step": "hit", "scope": scope }))),
+        ] {
+            *s.state_mut() = start.clone();
+            run_from(&mut s, Some(&pinger), effect);
+            assert_eq!(option_keys(s.state()), near);
+        }
+        // A halfless source (none here) still reaches both halves.
+        *s.state_mut() = start;
+        run_from(
+            &mut s,
+            None,
+            effects::choose_target(json_as(json!({ "step": "hit", "scope": scope }))),
+        );
+        let keys = option_keys(s.state());
+        for far in [&mine_right, &foe_right, &foe_field] {
+            assert!(keys.contains(&format!("instance:{far}")), "{keys:?}");
+        }
+    }
+
+    #[test]
+    fn r3554003_a_plague_placement_offers_only_its_half_and_places_nothing_across_the_slash() {
+        let mut s = slashed(
+            "r3554003-plague",
+            json!({ "field": [field_unit(PINGER, 1)] }),
+            json!({ "field": [field_unit(PLAIN, 1), field_unit(PLAIN, 5)] }),
+        );
+        let pinger = id_at(&s, P1, 1);
+        let (foe_left, foe_right) = (id_at(&s, P2, 1), id_at(&s, P2, 5));
+        let place = || effects::place_plague_tokens(json_as(json!({ "count": 1, "amount": 2 })));
+        run_from(&mut s, Some(&pinger), place());
+        let near = vec![format!("instance:{pinger}"), format!("instance:{foe_left}")];
+        assert_eq!(option_keys(s.state()), near);
+        let start = s.state().clone();
+        // A prompt that offers the far card anyway (an older one) closes on it with nothing placed.
+        let far = PromptOption {
+            key: format!("instance:{foe_right}"),
+            label: "far".to_string(),
+            selection: instance(&foe_right),
+            cost: None,
+            radiant: None,
+        };
+        s.state_mut()
+            .pending
+            .as_mut()
+            .expect("the placement prompt")
+            .options
+            .push(far);
+        s.answer(json!([instance(&foe_right)]));
+        assert!(s.state().pending.is_none());
+        assert_eq!(plague_on(&live(s.state(), &foe_right)), 0);
+        // Within its half it lands.
+        *s.state_mut() = start;
+        s.answer(json!([instance(&foe_left)]));
+        assert_eq!(plague_on(&live(s.state(), &foe_left)), 2);
     }
 
     fn unit_count(state: &GameState, player: PlayerId) -> usize {

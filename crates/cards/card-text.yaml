@@ -7389,8 +7389,8 @@ stinkyscape-177: # Cloaking Module
     hurt: Cloak integrity compromised.
   zh:
     name: 隐形模块
-    base: 隐匿，不可变，星舰部件
-    radiant: 隐匿，不可变，法术免疫，星舰部件
+    base: 隐匿，星舰部件
+    radiant: 隐匿，法术免疫，星舰部件
 stinkyscape-t-dormant-starship: # Dormant Starship
   flavour: A hull of borrowed parts, dreaming of a sky it has never seen.
   voice:
@@ -10473,8 +10473,8 @@ stinkyscapeplus-t-terminus-starship-cold-sun: # Cold Sun
     death: Sun goes dark.
   zh:
     name: 寒冷太阳
-    base: "飞行，远程\n休眠直到发射。它携带着机缘制造者和光束炮mk4，且无法手动发射。"
-    radiant: "飞行，远程\n休眠直到发射。它携带着光辉机缘制造者和光辉光束炮mk4，且无法手动发射。"
+    base: "飞行，远程\n休眠直到发射。它携带着机缘制造者和光束炮mk5，且无法手动发射。"
+    radiant: "飞行，远程\n休眠直到发射。它携带着光辉机缘制造者和光辉光束炮mk5，且无法手动发射。"
 stinkyscapeplus-t-terminus-starship-final-harvest: # Final Harvest
   flavour: Takes the last ice in the system, and the last word too.
   voice:
@@ -15044,7 +15044,7 @@ vainglorious-177: # Malene
   zh:
     name: "玛琳"
     base: "闪回\n英勇：光之丝带、暗影触须、皇家赦免或邪恶冒险。\n当你闪回这张牌时，它变为强力。\n光之丝带：对场上或其手牌中的4个随机敌方单位造成4点伤害。冻结存活者。\n暗影触须：对场上或其手牌中的4个随机敌方单位造成4点伤害。存活者获得脆弱。\n皇家赦免：获得+4/+4和圣盾。\n邪恶冒险：获得复生，并发现另一项作为亡语获得。"
-    radiant: "闪回\n分解。\n英勇：光之丝带、暗影触须、皇家赦免或邪恶冒险。\n当你闪回这张牌时，它变为强力。\n光之丝带：对场上或其手牌中的4个随机敌方单位造成4点伤害。冻结存活者。\n暗影触须：对场上或其手牌中的4个随机敌方单位造成4点伤害。存活者获得脆弱。\n皇家赦免：获得+4/+4和圣盾。\n邪恶冒险：获得复生，并发现另一项作为亡语获得。"
+    radiant: "分解，闪回\n英勇：光之丝带、暗影触须、皇家赦免或邪恶冒险。\n当你闪回这张牌时，它变为强力。\n光之丝带：对场上或其手牌中的4个随机敌方单位造成4点伤害。冻结存活者。\n暗影触须：对场上或其手牌中的4个随机敌方单位造成4点伤害。存活者获得脆弱。\n皇家赦免：获得+4/+4和圣盾。\n邪恶冒险：获得复生，并发现另一项作为亡语获得。"
 vainglorious-178: # Manor Attendant
   flavour: She dusts the portraits and remembers who left the manor angry.
   voice:

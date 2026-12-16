@@ -1,23 +1,204 @@
-//! SPEC §8.16 VG #124 Songbird (R7758000): STUB (#7758), slice VG-T.
+//! SPEC §8.16 VG #124 Songbird (R5865100, R5865314, R7758000, R7760010, R7760011, R7782004; §6.3, R70,
+//! R1863000).
+//! Disciple of #54 Viola. Cry: while its controller has a Mighty Viola (`heroic_mighty`), the Notes added at
+//! (0). Else Viola through `addWherever` (Radiant: Radiant), then a Choose one of the two Notes, cast (Radiant:
+//! Radiant), and a play watch (`watch_first_plays`) on Viola: the next Viola its controller plays notes that
+//! Note first among her last three (`track_play` onto her, R5865314).
 
+use indexmap::IndexMap;
+use jackioh_engine::effects::{TrackPlayArgs, track_play};
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "vainglorious-124";
 
+const VIOLA: &str = "vainglorious-054";
+const HARMONY_NOTE: &str = "vainglorious-054-1";
+const DISCORD_NOTE: &str = "vainglorious-054-2";
+/// Viola's last three Notes (#54's Power Ballad).
+const VIOLA_KEEPS: i32 = 3;
+
+const HARMONY: &str = "harmony";
+const DISCORD: &str = "discord";
+const NOTE_STEP: &str = "note";
+/// The watch's badge (R169).
+const WATCH_LABEL: &str = "Your next Viola starts with this Note";
+const VIOLA_STEP: &str = "nextViola";
+
+fn note_of(option: &str) -> &'static str {
+    if option == DISCORD { DISCORD_NOTE } else { HARMONY_NOTE }
+}
+
+fn cry(ctx: &mut EffectContext<'_>, radiant: bool) -> Vec<Effect> {
+    if heroic_mighty(ctx.state, ctx.controller, VIOLA) {
+        let notes: &[(&str, bool)] = if radiant {
+            &[(HARMONY_NOTE, false), (HARMONY_NOTE, true), (DISCORD_NOTE, false), (DISCORD_NOTE, true)]
+        } else {
+            &[(HARMONY_NOTE, false), (DISCORD_NOTE, false)]
+        };
+        return notes
+            .iter()
+            .map(|(note, radiant_note)| {
+                add_to_hand(json_as(json!({ "defId": note, "radiant": radiant_note, "costOverride": 0 })))
+            })
+            .collect();
+    }
+    vec![
+        add_wherever(AddWhereverArgs { def_id: VIOLA.to_string(), radiant: radiant.then_some(true) }),
+        choose_mode(ChooseModeArgs {
+            options: vec![HARMONY.to_string(), DISCORD.to_string()],
+            step: NOTE_STEP.to_string(),
+            labels: Some(IndexMap::from([
+                (HARMONY.to_string(), "Harmony Note".to_string()),
+                (DISCORD.to_string(), "Discord Note".to_string()),
+            ])),
+            ..ChooseModeArgs::default()
+        }),
+    ]
+}
+
+/// The Note chosen, cast, and the watch on the next Viola.
+fn cast_note(ctx: &mut EffectContext<'_>, radiant: bool) -> Vec<Effect> {
+    let Some(option) = chosen_options(ctx).into_iter().next() else {
+        return vec![];
+    };
+    let note = note_of(&option);
+    vec![
+        cast_new(CastNewArgs {
+            def: CastNewDef::Def(CastDef { def_id: note.to_string(), radiant: Some(radiant) }),
+            radiant: None,
+            how: CastHow::default(),
+        }),
+        watch_first_plays(WatchFirstPlaysArgs {
+            def_ids: vec![VIOLA.to_string()],
+            step: VIOLA_STEP.to_string(),
+            label: WATCH_LABEL.to_string(),
+            hook: None,
+            data: Some(IndexMap::from([
+                ("note".to_string(), json!(note)),
+                ("radiantNote".to_string(), json!(radiant)),
+            ])),
+        }),
+    ]
+}
+
+/// R7782004: the Viola that answered notes the Note first.
+fn remembered(ctx: &mut EffectContext<'_>) -> Vec<Effect> {
+    let (Some(viola), Some(note)) = (
+        ctx.data.get("instanceId").and_then(Value::as_str),
+        ctx.data.get("note").and_then(Value::as_str),
+    ) else {
+        return vec![];
+    };
+    vec![track_play(TrackPlayArgs {
+        def_id: note.to_string(),
+        radiant: ctx.data.get("radiantNote").and_then(Value::as_bool) == Some(true),
+        keep: VIOLA_KEEPS,
+        instance_id: Some(viola.to_string()),
+    })]
+}
+
+fn face(radiant: bool) -> Script {
+    Script {
+        cry: Some(hook(move |ctx| cry(ctx, radiant))),
+        resume: IndexMap::from([
+            (NOTE_STEP, hook(move |ctx| cast_note(ctx, radiant))),
+            (VIOLA_STEP, hook(remembered)),
+        ]),
+        ..Script::default()
+    }
+}
+
 pub fn script() -> CardScripts {
-    let base = Script::default();
-    let radiant = base.clone();
-    CardScripts { base, radiant }
+    CardScripts {
+        base: face(false),
+        radiant: face(true),
+    }
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{ID, script};
+    use jackioh_engine::effects::tracked_plays_of;
 
-    #[test]
-    fn r7758000_the_stub_holds_its_entry_and_runs_no_cry() {
-        let scripts = script();
-        assert!(scripts.base.cry.is_none() && scripts.radiant.cry.is_none());
-        assert_eq!(crate::card_def(ID).id, ID);
+    use crate::mark_mighty;
+    use crate::testing::*;
+
+    use super::{DISCORD, DISCORD_NOTE, HARMONY_NOTE, ID, VIOLA};
+
+    fn board(radiant: bool, hand: Vec<Value>) -> Scenario {
+        let _preview = preview_sets(&[SetName::Vainglorious]);
+        let mut cards = vec![json!({ "def": ID, "radiant": radiant })];
+        cards.extend(hand);
+        scenario(json!({
+            "p1": { "hand": cards, "mana": 10, "library": filler(4) },
+            "p2": { "library": filler(4) },
+        }))
+    }
+
+    fn casts_a_note_and_the_next_viola_starts_with_it(radiant: bool) {
+        let mut s = board(radiant, vec![]);
+        s.play(ID, json!({}));
+        let viola = s.hand(P1).into_iter().find(|card| card.def_id == VIOLA).expect("Viola added");
+        assert_eq!(viola.radiant, radiant);
+        s.answer(pick::mode(DISCORD));
+        let cast: Vec<GameEvent> = s
+            .events_of("cardResolved")
+            .into_iter()
+            .filter(|event| js(event)["defId"] == DISCORD_NOTE)
+            .collect();
+        assert_eq!(cast.len(), 1, "the Discord Note was cast");
+        assert_eq!(js(&cast[0])["radiant"] == true, radiant);
+        // Viola costs 4; 10 mana covers both plays. Her mode prompt takes her first option.
+        s.play(&viola.id, json!({ "modes": ["melodiousTune"] }));
+        let played = s.unit_at(P1, 2).id.clone();
+        let notes: Vec<(String, bool)> =
+            tracked_plays_of(s.card(&played)).into_iter().map(|play| (play.def_id, play.radiant)).collect();
+        assert_eq!(notes, vec![(DISCORD_NOTE.to_string(), radiant)], "she starts with the Note");
+    }
+
+    fn mighty_adds_free_notes(radiant: bool, expected: Vec<(&str, bool)>) {
+        let mut s = board(radiant, vec![json!({ "def": VIOLA })]);
+        mark_mighty(&mut s, P1, VIOLA);
+        s.play(ID, json!({}));
+        assert!(s.state().pending.is_none(), "no Note to choose");
+        let added: Vec<(String, bool)> = s
+            .hand(P1)
+            .into_iter()
+            .filter(|card| card.def_id != VIOLA)
+            .inspect(|card| assert_eq!(jackioh_engine::mana::effective_cost(s.state(), card, Default::default()), 0))
+            .map(|card| (card.def_id, card.radiant))
+            .collect();
+        let expected: Vec<(String, bool)> = expected.into_iter().map(|(def, r)| (def.to_string(), r)).collect();
+        assert_eq!(added, expected);
+    }
+
+    mod base {
+        use super::*;
+
+        #[test]
+        fn r7782004_casts_the_chosen_note_and_the_next_viola_starts_with_it() {
+            casts_a_note_and_the_next_viola_starts_with_it(false);
+        }
+
+        #[test]
+        fn r7782004_mighty_adds_a_harmony_and_a_discord_note_at_0() {
+            mighty_adds_free_notes(false, vec![(HARMONY_NOTE, false), (DISCORD_NOTE, false)]);
+        }
+    }
+
+    mod radiant {
+        use super::*;
+
+        #[test]
+        fn r7782004_casts_the_radiant_note_and_the_next_viola_starts_with_it() {
+            casts_a_note_and_the_next_viola_starts_with_it(true);
+        }
+
+        #[test]
+        fn r7782004_mighty_adds_four_notes_at_0() {
+            mighty_adds_free_notes(
+                true,
+                vec![(HARMONY_NOTE, false), (HARMONY_NOTE, true), (DISCORD_NOTE, false), (DISCORD_NOTE, true)],
+            );
+        }
     }
 }

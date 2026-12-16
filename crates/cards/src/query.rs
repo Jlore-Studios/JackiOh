@@ -125,6 +125,58 @@ pub fn prime_cards() -> CardQuery {
     }
 }
 
+/// R7782000 (VG2's Disciple pairs): each Heroic card and the Disciple that prints "Disciple of" it, by catalog
+/// id, in the list's order.
+pub const DISCIPLE_OF: &[(&str, &str)] = &[
+    ("vainglorious-038", "vainglorious-179"),
+    ("vainglorious-044", "vainglorious-123"),
+    ("vainglorious-054", "vainglorious-124"),
+    ("vainglorious-069", "vainglorious-097"),
+    ("vainglorious-106", "vainglorious-107"),
+    ("vainglorious-177", "vainglorious-178"),
+    ("vainglorious-096-1", "vainglorious-096-2"),
+];
+
+/// R7782000: the Disciple of `heroic` (its catalog id), if it has one.
+pub fn disciple_of(heroic: &str) -> Option<&'static str> {
+    DISCIPLE_OF
+        .iter()
+        .find(|(of, _)| *of == heroic)
+        .map(|(_, disciple)| *disciple)
+}
+
+/// R7782000 (VG2): the non-token Heroic cards, from the sets that ship (R380, R1420).
+pub fn heroic_cards() -> CardQuery {
+    CardQuery {
+        tags: Some(vec![Tag::Heroic]),
+        ..CardQuery::default()
+    }
+}
+
+/// R7782000 (VG2): the non-token Disciples, from the sets that ship (R380, R1420).
+pub fn disciples() -> CardQuery {
+    CardQuery {
+        tags: Some(vec![Tag::Disciple]),
+        ..CardQuery::default()
+    }
+}
+
+/// R7782007 (VG #107 Professor's Pet): the Books that never harm their caster: the non-token Book Spells, from
+/// the sets that ship (R380, R1420), that deal no damage (R1748001), less Classic #29 Book of Vital Kill (it
+/// ends its caster's turn) and Classic+ #72 Book of Nerf (its Nerf may land on its caster's own).
+pub fn helpful_books() -> CardQuery {
+    CardQuery {
+        type_: Some(OneOrMany::One(CardType::Spell)),
+        tags: Some(vec![Tag::Book]),
+        deals_damage: Some(false),
+        exclude_def_id: Some(OneOrMany::Many(vec![
+            "classic-029".to_string(),
+            "classicplus-072".to_string(),
+        ])),
+        ..CardQuery::default()
+    }
+}
+
 /// R3869000: Terminus cards and tokens from the sets that ship (R380, R1420). Terminus is no
 /// `POOL_TOKEN_TAGS` tag (R382), so the pool asks for its tokens.
 pub fn terminus_cards() -> CardQuery {
@@ -486,24 +538,12 @@ pub fn disciples_of(rarity: Rarity) -> CardQuery {
 /// Each a part of the Disciples' pool: Hero's Journey's two draws.
 const DISCIPLE_RARITIES: [Rarity; 2] = [Rarity::Epic, Rarity::Legendary];
 
-/// R7781007: each Disciple and the Heroic card it is Disciple of (VG2's pairs), by catalog id. A Disciple's
-/// script names its Heroic card too; `tests/cross/catalog.rs` holds this table to the Disciple tag.
-pub const DISCIPLE_OF: &[(&str, &str)] = &[
-    ("vainglorious-097", "vainglorious-069"),
-    ("vainglorious-107", "vainglorious-106"),
-    ("vainglorious-123", "vainglorious-044"),
-    ("vainglorious-124", "vainglorious-054"),
-    ("vainglorious-178", "vainglorious-177"),
-    ("vainglorious-179", "vainglorious-038"),
-    ("vainglorious-096-2", "vainglorious-096-1"),
-];
-
 /// R7781007: the Heroic card `disciple` is Disciple of.
 pub fn heroic_of(disciple: &str) -> Option<&'static str> {
     DISCIPLE_OF
         .iter()
-        .find(|(id, _)| *id == disciple)
-        .map(|(_, heroic)| *heroic)
+        .find(|(_, id)| *id == disciple)
+        .map(|(heroic, _)| *heroic)
 }
 
 /// R7781012 (VG #96.1 The Last Hero's Static Lullaby): the "Elusive Terminus cards", every token tagged
@@ -580,8 +620,8 @@ pub const POOLS: &[NamedPool] = &[
         parts: || whole(quests()),
     },
     NamedPool {
-        name: "disciples",
-        rule: "The Disciples (R7781007): every non-token Vainglorious card tagged Disciple of the rarity the text names, the pool naming its set (R1420).",
+        name: "disciples-by-rarity",
+        rule: "The Disciples by rarity (R7781007): every non-token Vainglorious card tagged Disciple of the rarity the text names, the pool naming its set (R1420).",
         call: "disciples_of",
         parts: || {
             DISCIPLE_RARITIES
@@ -689,6 +729,24 @@ pub const POOLS: &[NamedPool] = &[
         rule: "The Boots (R7774002): every non-token Item whose name holds \"Boots\", from the sets that ship (R380, R1420).",
         call: "boots",
         parts: || whole(boots()),
+    },
+    NamedPool {
+        name: "heroic-cards",
+        rule: "The Heroic cards (R7782000): every non-token card tagged Heroic, from the sets that ship (R380, R1420).",
+        call: "heroic_cards",
+        parts: || whole(heroic_cards()),
+    },
+    NamedPool {
+        name: "disciples",
+        rule: "The Disciples (R7782000): every non-token card tagged Disciple, from the sets that ship (R380, R1420).",
+        call: "disciples",
+        parts: || whole(disciples()),
+    },
+    NamedPool {
+        name: "helpful-books",
+        rule: "The helpful Books (R7782007): every non-token Book Spell that deals no damage (R1748001), from the sets that ship (R380, R1420), less Classic #29 Book of Vital Kill and Classic+ #72 Book of Nerf.",
+        call: "helpful_books",
+        parts: || whole(helpful_books()),
     },
     NamedPool {
         name: "common-or-rare-stinkyscape-resources",
