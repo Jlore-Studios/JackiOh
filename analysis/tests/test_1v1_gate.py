@@ -294,6 +294,32 @@ def test_load_1v1_gate_reads_rejection_panic_thrown_draw_reason_actions_and_ordi
     assert pd.isna(old["slowest_decision_ordinal"])
 
 
+def test_load_1v1_gate_derives_thrown_from_first_thrown(tmp_path):
+    """A won game carrying `firstThrown` and zero other counts loads with `thrown == 1`."""
+    thrown = game(
+        "gate:v3:ai-vs-random:1",
+        [],
+        row(4),
+        firstThrown={"seat": "p1", "message": "controller ai threw: canned boom"},
+    )
+    gate = load_1v1_gate(
+        write(
+            tmp_path / "gate.jsonl",
+            [
+                "[gate ai-vs-random game] " + json.dumps(thrown),
+                json.dumps(game("gate:v3:ai-vs-greedy:1", [])),
+                json.dumps({**game("gate:v3:hard-vs-easy:1", []), "firstThrown": None}),
+            ],
+        )
+    ).games.set_index("seed")
+
+    assert gate.loc["gate:v3:ai-vs-random:1", "thrown"] == 1
+    assert gate.loc["gate:v3:ai-vs-random:1", "first_thrown_seat"] == "p1"
+    assert gate.loc["gate:v3:ai-vs-random:1", "first_thrown_message"] == "controller ai threw: canned boom"
+    assert gate.loc["gate:v3:ai-vs-greedy:1", "thrown"] == 0
+    assert gate.loc["gate:v3:hard-vs-easy:1", "thrown"] == 0
+
+
 def test_load_1v1_gate_reads_an_untimed_and_a_pre_field_line(tmp_path):
     """Slowest nulls and missing timing/replay keys read NaN/NA and a clean replay."""
     untimed = game("gate:v3:ai-vs-random:1", [], None, slowestDecisionMs=None, slowestDecisionAt=None)
