@@ -50336,7 +50336,11 @@
       "issue": 7606,
       "kind": "review",
       "live": "reviewing",
-      "merge_owner": "muse-1",
+      "merge_owner_gave_up": {
+        "at": "2026-12-16T01:34:05Z",
+        "provider": "muse-1",
+        "sha": "40f3ab87a53557ac7394b894a119bc15e96e87fb"
+      },
       "pending_request": false,
       "provider": "muse-1",
       "queued_at": "2026-12-16T01:06:52Z",
