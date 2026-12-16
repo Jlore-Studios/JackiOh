@@ -49425,6 +49425,7 @@
     "7600": {
       "action": "build",
       "asks": [],
+      "died": 1,
       "failures": 0,
       "forced": false,
       "handoff": {
@@ -49449,7 +49450,7 @@
       "planned_model": "opus",
       "planned_tier": "strong",
       "provider": "claude-8",
-      "queued_at": "2026-12-15T23:24:30Z",
+      "queued_at": "2026-12-16T00:58:41Z",
       "requested_by": "MaxGoetzmann",
       "run_id": "49677508018",
       "runs_on": "ubuntu-latest",
