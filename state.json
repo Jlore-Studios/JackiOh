@@ -59780,12 +59780,13 @@
       "merge_owner": "claude-1",
       "merged": true,
       "pending_request": false,
-      "provider": "claude-1",
+      "provider": "claude-3",
       "queued_at": "2026-12-16T17:29:58Z",
-      "run_id": "49860267858",
+      "run_id": "pending:38fa5d9b-1797455231",
       "runs_on": "ubuntu-latest",
+      "spot_check": true,
       "spot_check_n": 1095,
-      "started_at": "2026-12-16T17:31:50Z",
+      "started_at": "2026-12-16T21:08:12Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -60952,9 +60953,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-16T21:06:54Z",
+    "at": "2026-12-16T21:08:12Z",
     "url": "",
-    "what": "review #7832 on claude-8"
+    "what": "spot-check #7847 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-16T20:44:58Z",
@@ -87342,7 +87343,15 @@
         "n": 1095,
         "pr": 7847,
         "queued_at": "2026-12-16T21:03:37Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-3",
+          "tier": "strong"
+        },
+        "run_id": "pending:38fa5d9b-1797455231",
         "sha": "0495319503c34700fdb78da45f3bc2f88e400d06",
+        "started_at": "2026-12-16T21:08:12Z",
         "status": "queued",
         "title": "Patch: hold the AI's decision-path panic catches to counting what they swallow",
         "tries": 0
