@@ -53998,15 +53998,8 @@
       "taken_asks": []
     },
     "7902": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "49932284062",
-        "model": "sonnet",
-        "provider": "claude-1",
-        "since": "2026-12-16T23:35:34Z",
-        "until": "2026-12-17T00:05:34Z"
-      },
       "difficulty_by": {
         "at": "2026-12-16T23:35:22Z",
         "difficulty": "medium",
@@ -54025,10 +54018,9 @@
         "reason": "planned on sonnet",
         "trail": "- Grep: {\"pattern\": \"picker\\\\.min === picker\\\\.max|formatNumber\\\\(picker\\\\.min\\\\)\", \"path\": \"/home/runner/work/_temp/work/item-7902/apps/web/src\", \"output_mode\": \"content\", \"-n\": true, \"-C\": 3}\n- Glob: {\"pattern\": \"apps/web/src/game/Prompt*.test.*\", \"path\": \"/home/runner/work/_temp/work/item-7902\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7902/apps/web/src; grep -n \\\"formatNumber\\\" game/Prompt.tsx | head -5; ls game | grep -i -E \\\"^prompt[A-Z]?[a-z]*\\\\.ts$|format\\\"; grep -rn \\\"export f\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7902/apps/web/src; head -20 game/promptOver.ts; ls game | grep -i promptOver; sed -n 440,460p i18n/i18n.ts; grep -n \\\"setLocale\\\\|zh\\\" game/PromptBoa\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7902/apps/web/src; grep -rln \\\"setLocale\\\\|locale\\\" game/*.test.ts* | head -5; grep -n \\\"locale\\\\|Locale\\\" game/FormatPicker.test.tsx | head -5; grep\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7902/apps/web/src; grep -n -i \\\"locale\\\" game/PromptE18.test.tsx | head -8; grep -n \\\"export function setLocale\\\\|export function useLocale\\\" i18n/i1\u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-7902/.bot-plan.md\", \"content\": \"## Decisions\\n\\n- **Home of the helper: a new `apps/web/src/game/promptRange.ts`**, not an export from `Prompt.tsx`. T\u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"a web-only refactor of two identical lines in Prompt.tsx into one helper plus a unit test; it touches no engine, AI, migration or cross-crate contract and about 3 files.\"} -->"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-1",
       "owner_since": "2026-12-16T23:31:00Z",
       "owner_why": "handed off from `muse-3`: `muse-3` is busy: its lanes are all taken",
@@ -54041,9 +54033,9 @@
       "provider": "claude-1",
       "queued_at": "2026-12-16T23:26:50Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "49932284062",
+      "run_id": "pending:dc344f6a-1797464356",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-16T23:31:00Z",
+      "started_at": "2026-12-16T23:40:23Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -54092,9 +54084,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-16T23:33:28Z",
+    "at": "2026-12-16T23:40:23Z",
     "url": "",
-    "what": "plan #7903 on claude-3"
+    "what": "build #7902 on claude-1"
   },
   "last_sweep": {
     "at": "2026-12-16T23:18:36Z",
