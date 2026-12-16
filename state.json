@@ -59912,12 +59912,13 @@
       "merge_owner": "muse-4",
       "merged": true,
       "pending_request": false,
-      "provider": "muse-4",
+      "provider": "claude-3",
       "queued_at": "2026-12-16T17:41:33Z",
-      "run_id": "49862891263",
+      "run_id": "pending:8a672248-1797457301",
       "runs_on": "ubuntu-latest",
+      "spot_check": true,
       "spot_check_n": 1100,
-      "started_at": "2026-12-16T17:44:13Z",
+      "started_at": "2026-12-16T21:42:35Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -61269,9 +61270,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-16T21:41:26Z",
+    "at": "2026-12-16T21:42:35Z",
     "url": "",
-    "what": "build #7882 on claude-3"
+    "what": "spot-check #7849 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-16T21:01:43Z",
@@ -87667,7 +87668,15 @@
         "n": 1100,
         "pr": 7849,
         "queued_at": "2026-12-16T21:42:09Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-3",
+          "tier": "strong"
+        },
+        "run_id": "pending:8a672248-1797457301",
         "sha": "aaac9d392284e5a6389c863a458cf30ef7c8a350",
+        "started_at": "2026-12-16T21:42:35Z",
         "status": "queued",
         "title": "Patch: the daily \u201cyour move\u201d email keeps one idempotency key per reminder, so a retry never sends it twice",
         "tries": 0
