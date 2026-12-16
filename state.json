@@ -76340,6 +76340,10 @@
       "7615": {
         "at": "2026-12-16T00:38:57Z",
         "why": "Confirmed on main: lobby create checks both room tables in lobby/mod.rs:645-648 while 1v1 open in actor/rooms.rs:419-424 and co-op create in duos/rooms.rs:194-197 check only lobbies, so a 1v1/co-op collision hides behind the preview order in lobby/mod.rs:569-590."
+      },
+      "7616": {
+        "at": "2026-12-16T00:39:02Z",
+        "why": "Confirmed on main: pipeline answers non-GET 405 locally in admin/worker/index.ts:55-64 while traffic in index.ts:77-80 and awake in index.ts:73-74 fall through to SITE.fetch through the prefix in routes.ts:15-25."
       }
     },
     "auto_approved": [
