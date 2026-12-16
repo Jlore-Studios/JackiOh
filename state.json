@@ -53099,9 +53099,11 @@
         "sha": "37cb1ff958768de08e1030105793c493d57b2b79"
       },
       "cross_rounds": 0,
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-16T04:27:30Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-16T05:12:32Z",
         "family": "claude",
@@ -53111,6 +53113,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md | head -50; sed -n 800,850p crates/server/src/actor/rooms.rs; sed -n 555,595p crates/server/src/duos/rooms.rs\"}\n- Bash: {\"command\": \"sed -n 145,190p crates/server/src/actor/rooms.rs; sed -n 175,196p crates/server/src/duos/rooms.rs; grep -n \\\"r1075000_a_host_cancels\\\\|r1075000_a_second\\\" -A40 crates/server/tests/actor/\u2026\n- Bash: {\"command\": \"python3 - <<'E'\\np='crates/server/src/actor/rooms.rs'\\ns=open(p).read()\\ns=s.replace(''' let Some(room) = tx.rooms_get(&code).await? else {\\n tx.commit().await?;\\n app.code_guesses.claim\u2026\n- Bash: {\"command\": \"sed -n 1268,1320p crates/server/tests/actor/rooms.rs\"}\n- bash: {\"command\": \"true\"}\n- tool error: <tool_use_error>Error: No such tool available: bash. Tool names are case-sensitive: call Bash instead.</tool_use_error>\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-7657/crates/server/tests/actor/rooms.rs\", \"old_string\": \" /// R5160000: a code spelled with a NUL names no route: the router's 4\u2026\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-7657/crates/server/tests/api/duos_rooms.rs\", \"old_string\": \" #[tokio::test]\\n async fn b34_only_the_host_frees_a_room() {\", \"new\u2026\n- Bash: {\"command\": \"cargo fmt && cargo test -p jackioh-server --test server -- r1075000_ b34_ 2>&1 | tail -30\", \"timeout\": 600000}\n- Bash: {\"command\": \"cargo fmt --check && echo fmtok; cargo clippy -p jackioh-server --all-targets -- -D warnings 2>&1 | tail -5; git status --short\", \"timeout\": 900000}\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: canceling an expired room answers it is gone, like every other door\"} --> Canceling a lapsed, unjoined room now answers as a missing code does, in both the 1v1 and co-op routes. Open rooms cancel as before. - **1v1** (`crates/server/src/actor/rooms.rs`,\u2026"
       },
+      "interruptions": 0,
       "issue": 7657,
       "kind": "review",
       "live": "reviewing",
