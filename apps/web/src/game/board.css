@@ -2477,7 +2477,6 @@ button.modifier-badge[data-open="true"] {
 }
 
 .board .control-bar .match-menu > .control,
-.board .control-bar .match-menu > .control-tap > .control,
 .board .control-bar .match-menu > .friends-button {
   width: 100%;
   min-height: 44px;
@@ -2488,6 +2487,15 @@ button.modifier-badge[data-open="true"] {
 }
 
 /* A blocked Offer draw (R36) sits in a tap wrapper (Board.tsx) that is the row's grid item. */
+.board .control-bar .match-menu > .control-tap > .control {
+  width: 100%;
+  min-height: 44px;
+  padding-inline: var(--space-6);
+  font-size: inherit;
+  text-align: start;
+  white-space: nowrap;
+}
+
 .control-tap {
   display: grid;
 }
