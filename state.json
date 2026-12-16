@@ -55277,7 +55277,7 @@
       "verdict_rounds": 1
     },
     "7723": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
       "difficulty_by": {
         "at": "2026-12-16T09:26:13Z",
@@ -55312,25 +55312,24 @@
         "reason": "planned on sonnet",
         "trail": "- said: Rating: medium, since this is a web-only change to three call sites with no engine, AI, migration or cross-crate work. I'll read the code before planning.\n- Bash: {\"command\": \"sed -n 150,215p apps/web/src/i18n/i18n.ts && sed -n 395,430p apps/web/src/i18n/i18n.ts && grep -n \\\"seenTranslationCountForTests\\\" -r apps/web/src | head && sed -n 360,385p apps/web/src/\u2026\n- Bash: {\"command\": \"cd apps/web/src; sed -n 120,150p i18n/i18n.ts; grep -n \\\"formatTag\\\" i18n/i18n.ts | head -5; grep -rn \\\"formatDateTime(\\\" --include=*.tsx --include=*.ts . | grep -v \\\"^./i18n/i18n.ts\\\"; \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7723/apps/web/src; sed -n 385,395p i18n/i18n.ts; sed -n 250,335p i18n/i18n.test.ts; grep -n \\\"monthName\\\" -r auth | head\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7723; cat > .bot-plan.md <<'EOF'\\n## Decisions\\n\\n- **`toLocaleString` and `new Intl.DateTimeFormat` default differently.** `Date#toLocaleString(tag,\u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"No line of the rule holds: the change is web-only (about 5 files in apps/web/src), with no engine, AI or migration work and no agreement needed across crates.\"} -->"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
-      "owner": "claude-1",
-      "owner_since": "2026-12-16T09:19:53Z",
-      "owner_why": "handed off from `muse-4`: `muse-4` is busy: its lanes are all taken",
+      "live": "building",
+      "owner": "claude-6",
+      "owner_since": "2026-12-16T10:21:53Z",
+      "owner_why": "handed off from `claude-1`: `claude-1` is busy: its lanes are all taken",
       "pending_request": false,
       "planned_at": "2026-12-16T09:26:17Z",
       "planned_by": "`claude-1` (claude, `sonnet`, medium)",
       "planned_by_id": "claude-1",
       "planned_model": "sonnet",
       "planned_tier": "medium",
-      "provider": "claude-1",
+      "provider": "claude-6",
       "queued_at": "2026-12-16T09:16:55Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "49762631411",
+      "run_id": "pending:529c4747-1797416474",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-16T09:19:53Z",
+      "started_at": "2026-12-16T10:21:53Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -55703,9 +55702,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-16T10:21:00Z",
+    "at": "2026-12-16T10:21:53Z",
     "url": "",
-    "what": "build #7710 on claude-6"
+    "what": "build #7723 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-16T10:15:46Z",
