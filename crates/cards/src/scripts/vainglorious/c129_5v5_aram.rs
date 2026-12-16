@@ -1,9 +1,6 @@
-//! SPEC §8.16 VG #129 5v5 ARAM (R5865100, R7758000, R7783002, R1563000, R5236020, R1438, R64, R129).
-//! "Float reduces this cost" is the engine's `float_reduces_cost` hand trigger (R1563000), on both faces.
-//! Summons `units` (R386) random Vainglorious Units (`query::vainglorious_units`) into its caster's leftmost
-//! open unit zones in turn (R64), as many as fit (R129). Each pick is a luck-based roll (R7783002): the
-//! Spell's net luck (`lucky_on`: its printed Unlucky 2 on the base face, R5236020, plus any Lucky, R1438)
-//! rolls that many more picks and keeps the costlier by printed cost, the cheaper below 0.
+//! SPEC §8.16 VG #129 5v5 ARAM (R5865100, R7758000, R7783002, R1563000, R5236020, R64).
+//! Float reduces its cost (R1563000). Summons `units` Vainglorious Units into the leftmost open zones (R64),
+//! each a luck-rolled pick keeping the costlier, the cheaper below 0 (R7783002, R5236020).
 
 use jackioh_engine::effects::summon;
 use jackioh_engine::prelude::*;

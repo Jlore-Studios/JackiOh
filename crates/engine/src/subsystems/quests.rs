@@ -706,7 +706,6 @@ fn credit_of(
                 player, unspent_mana, ..
             },
         ) => i32::from(*player == me && *unspent_mana >= *mana),
-        // R7783006: a Disenchant of the quest's controller's.
         (QuestGoal::Disenchants { .. }, GameEvent::Disenchanted { player, .. }) => i32::from(*player == me),
         (QuestGoal::CardsExiled { .. }, GameEvent::Exiled { def_id, .. }) => {
             i32::from(entered_exile(state, def_id))
@@ -800,7 +799,7 @@ const COUNTED_EVENTS: [GameEventType; 8] = [
     GameEventType::Damage,
     GameEventType::RadiantSet,
     GameEventType::CardPlayed,
-    // R7783006: the `disenchants` goal's.
+    // R7783006.
     GameEventType::Disenchanted,
 ];
 

@@ -967,8 +967,7 @@ pub struct WatchDisenchantsArgs {
     pub data: Option<IndexMap<String, Value>>,
 }
 
-/// R7783003 (VG #133): "when you Disenchant a card, …" for the rest of the game: a `never` watcher re-entering
-/// `step` after each of the controller's Disenchants, with the card's `instanceId` and `defId` in the data.
+/// R7783003: re-enters `step` after each of the controller's Disenchants.
 pub fn watch_disenchants(args: WatchDisenchantsArgs) -> Effect {
     Effect::new("watchDisenchants", move |ctx| {
         let mut resume = delayed_resume(

@@ -37,7 +37,7 @@ pub fn disenchant_hand_aura() -> AuraHook {
     })
 }
 
-/// R7783005 (VG #200): whether a `disenchanted` event's card left its hand's leftmost slot.
+/// R7783005.
 pub fn disenchanted_leftmost(event: &GameEvent) -> bool {
     matches!(
         event,
@@ -48,9 +48,7 @@ pub fn disenchanted_leftmost(event: &GameEvent) -> bool {
     )
 }
 
-/// R7783006 (VG #200's reward): "Disenchant the leftmost card in your opponent's hand" with no effect for
-/// anyone: that card goes to its owner's graveyard by a plain move (R3044000's), no `disenchanted` and no
-/// discard, so nothing answers it; a Unit token ceases (R11). An empty hand: nothing.
+/// R7783006: a hand's leftmost card to its owner's graveyard by a plain move, nothing answering.
 pub fn send_leftmost_hand_card_to_graveyard(player: crate::effects::PlayerSpec) -> crate::script::Effect {
     crate::script::Effect::new("sendLeftmostHandCardToGraveyard", move |ctx| {
         let whose = crate::effects::player_of(ctx, player);
@@ -119,7 +117,6 @@ pub fn apply_disenchant(
     else {
         return Err(EngineError::new(format!("no card {instance_id} in your hand")));
     };
-    // R7783005: whether it leaves the leftmost slot, read before it moves.
     let leftmost = sink.state.players[player]
         .hand
         .first()

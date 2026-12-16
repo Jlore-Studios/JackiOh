@@ -95,7 +95,7 @@ pub const PLAY_WATCH: &str = "@playWatch";
 
 /// R1882004: a death watcher's entry `hook` (Stinkyscape #150, entry 8).
 pub const DEATH_WATCH: &str = "@deathWatch";
-/// R7783003: a Disenchant watcher's answer (VG #133).
+/// R7783003.
 pub const DISENCHANT_WATCH: &str = "@disenchantWatch";
 
 /// R3570004: a launch watcher's entry `hook` (Stinkyscape+ #142, entry 8).
@@ -971,7 +971,6 @@ fn dispatch_event_at(sink: &mut EngineSink<'_>, event: &GameEvent, at: Option<us
     queued.extend(offer_to_death_watches(sink, event));
     // R3570004: and the launch watchers', their holder's own Starship launch.
     queued.extend(offer_to_launch_watches(sink, event));
-    // R7783003: and the Disenchant watchers', their holder's own Disenchant.
     queued.extend(offer_to_disenchant_watches(sink, event));
     // R5237000: and the summon watchers', each card their owner puts onto the field.
     queued.extend(offer_to_summon_watches(sink, event));
@@ -1217,8 +1216,7 @@ fn offer_to_death_watches(sink: &mut EngineSink<'_>, event: &GameEvent) -> Vec<Q
     queued
 }
 
-/// R7783003: offer one event to the Disenchant watchers: one `DISENCHANT_WATCH` entry per watch on its holder's
-/// own `disenchanted`, watch order.
+/// R7783003: one `DISENCHANT_WATCH` entry per watch on its holder's own `disenchanted`.
 fn offer_to_disenchant_watches(sink: &mut EngineSink<'_>, event: &GameEvent) -> Vec<QueuedTrigger> {
     let GameEvent::Disenchanted {
         player,

@@ -423,7 +423,7 @@ pub fn add_launch_watch(
     )
 }
 
-/// R7783003 (VG #133): the `never` watcher on `player`'s own Disenchants.
+/// R7783003.
 pub fn add_disenchant_watch(
     sink: &mut EngineSink<'_>,
     player: PlayerId,

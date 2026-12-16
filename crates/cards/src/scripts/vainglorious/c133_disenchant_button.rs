@@ -1,9 +1,6 @@
-//! SPEC §8.16 VG #133 Disenchant Button (R5865100, R7758000, R7783003, R7760020, R1853000, R1840005).
-//! A Spell, so both lines last the rest of the game as its caster's player modifiers (R7783003): a
-//! `HandHasKeyword` of Disenchant (its caster's cards in hand have it, R7760020) and a `DisenchantWatch`
-//! whose answer gains Credits (`gain_market_credits`, R1840005) by the Disenchanted card's printed rarity,
-//! a token by its `printedRarity` (none: nothing). The amounts are read as it resolves, tuning included
-//! (R386), and kept in the watch's data.
+//! SPEC §8.16 VG #133 Disenchant Button (R5865100, R7758000, R7783003, R7760020, R1840005).
+//! A Spell: both lines are its caster's player modifiers for the rest of the game (R7783003), the Credits by
+//! the Disenchanted card's printed rarity, read as it resolves and kept in the watch's data.
 
 use jackioh_engine::effects::{
     GainMarketCreditsArgs, WatchDisenchantsArgs, gain_market_credits, watch_disenchants,

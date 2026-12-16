@@ -1795,7 +1795,7 @@ pub enum QuestGoal {
     CardsStolen {
         count: i32,
     },
-    /// R7783006 (VG #200): Disenchants by the quest's controller (R7760020), any card.
+    /// R7783006.
     Disenchants {
         count: i32,
     },

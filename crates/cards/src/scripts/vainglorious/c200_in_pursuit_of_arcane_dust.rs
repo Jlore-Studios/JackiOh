@@ -1,16 +1,7 @@
-//! SPEC §8.16 VG #200 In Pursuit of Arcane Dust (R5865100, R7758000, R7783005, R7783006, R7760020, R1854000,
-//! R452, R64, R242, R384, R386).
-//! Aura: its controller's leftmost hand card has Disenchant (R7760020). A Disenchant of theirs whose card
-//! left the leftmost slot (`disenchanted_leftmost`, R7783005), by this grant or its own, runs the line for
-//! the card's printed type: a Spell casts a random (`spellCost`) Cost Spell (R452); a Unit summons a Rush
-//! Token (R64), Radiant on the Radiant face; a Trap makes the opponent discard `DISCARDS` at random
-//! (`RADIANT_DISCARDS`); a Field Spell adds The Coin (Radiant on the Radiant face); a Field Trap makes a
-//! random non-Radiant card in its controller's hand Radiant, the Radiant face then Buffing it `BUFFS` times.
-//! "Anything else" never happens: the five types are all of them.
-//! Quest (one stage, R1854000): `DISENCHANTS` Disenchants of its controller's (`RADIANT_DISENCHANTS`),
-//! any card (R7783006). Reward: the Field Spell keeps an Activate, once a turn (R384), sending the
-//! opponent's leftmost hand card to its owner's graveyard as a Disenchant with no effect for anyone
-//! (`send_leftmost_hand_card_to_graveyard`, R7783006).
+//! SPEC §8.16 VG #200 In Pursuit of Arcane Dust (R5865100, R7758000, R7783005, R7783006, R7760020, R1854000).
+//! Aura: the leftmost hand card has Disenchant; a Disenchant from that slot runs the line for the card's
+//! printed type (R7783005). Quest: Disenchants, printed counts; reward: a once-a-turn Activate taking the
+//! opponent's leftmost hand card with no effect (R7783006).
 
 use jackioh_engine::effects::{
     AddToHandArgs, RememberArgs, TuneArgs, add_to_hand, cast_random, discard_random, remember, set_radiant,

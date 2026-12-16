@@ -315,7 +315,7 @@ fn stats_lent_by_player(state: &GameState, instance: &CardInstance, immune: bool
 /// R5237008 (FvH #95): the keywords `CardsHaveKeyword` lends, not to a Vanilla, Dormant or buried card (R13,
 /// R1839000). R4508000: nor from a Spell to an `immune` one.
 fn lent_to_cards(state: &GameState, instance: &CardInstance, immune: bool) -> Vec<Keyword> {
-    // R7783003 (VG #133): "your cards have <keyword>" reaches its holder's hand.
+    // R7783003.
     if let Zone::Hand { player } = instance.zone {
         return state.players[player]
             .mods

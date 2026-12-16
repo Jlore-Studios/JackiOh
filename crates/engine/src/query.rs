@@ -500,8 +500,7 @@ pub fn lucky_on(state: &GameState, card: &CardInstance) -> i32 {
     lucky - unlucky + player_lucky_of(state, card.controller)
 }
 
-/// R7783000 (VG #105, #202): the Lucky the player's own modifiers give each card they control, summed; 0
-/// with none, so no game without one rolls differently (D14).
+/// R7783000: the Lucky the player's modifiers give their cards.
 pub fn player_lucky_of(state: &GameState, player: PlayerId) -> i32 {
     state.players[player]
         .mods

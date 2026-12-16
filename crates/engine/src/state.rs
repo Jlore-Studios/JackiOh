@@ -957,19 +957,15 @@ pub enum ModifierKind {
     /// R5865312 (VG #80.5 Mechanic Break mk3): this player has infinite luck for the game (`query::lucky_on`,
     /// `query::luck_of`, `crit`). Expiry `never`.
     InfiniteLuck,
-    /// R7783000 (VG #105, #202): "for the rest of the game, gain Lucky +N": every card this player controls
-    /// rolls with `amount` more net luck (`query::lucky_on`), each such modifier adding. Expiry `never`.
+    /// R7783000: their cards' net luck is `amount` more. Expiry `never`.
     PlayerLucky {
         amount: i32,
     },
-    /// R7783003 (VG #133): "your cards have <keyword>" for the rest of the game: every card in this player's
-    /// hand has `keyword` (`layers::lent_to_cards`). Expiry `never`.
+    /// R7783003: their hand has `keyword`. Expiry `never`.
     HandHasKeyword {
         keyword: Keyword,
     },
-    /// R7783003 (VG #133): "when you Disenchant a card, …" for the rest of the game: after each `disenchanted`
-    /// of its holder, `resume` re-enters as the holder with the card's `instanceId` and `defId`. Expiry
-    /// `never`; `label` is its badge (R169).
+    /// R7783003: `resume` re-enters after each of their Disenchants. Expiry `never`.
     DisenchantWatch {
         resume: Resume,
         label: String,
