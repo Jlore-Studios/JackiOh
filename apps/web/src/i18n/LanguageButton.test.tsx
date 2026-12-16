@@ -284,7 +284,7 @@ describe("R7681000 the language switch answers while its dictionary loads", () =
     expect(screen.getByTestId("language-switch-failed-nav")).toBeInTheDocument();
   });
 
-  it("R7681000 a refused persist still shows the R6984000 notice after a successful switch, and none after a failed one", async () => {
+  it("R7681000 a refused persist still shows the R6984000 notice after a successful switch", async () => {
     const calls = stalledLoad();
     const setItem = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
       throw new Error("storage setItem is unavailable");
@@ -297,6 +297,46 @@ describe("R7681000 the language switch answers while its dictionary loads", () =
     });
     expect(getLocale()).toBe("zh-CN");
     expect(screen.getByTestId("storage-notice-language-nav")).toBeInTheDocument();
+    setItem.mockRestore();
+  });
+
+  it("R7681000 a failed button switch shows no storage notice even when an earlier switch's write was refused", async () => {
+    const calls = stalledLoad();
+    const setItem = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new Error("storage setItem is unavailable");
+    });
+    render(
+      <>
+        <LanguageButton placement="nav" />
+        <LanguageSelect />
+      </>,
+    );
+    // The settings row's two switches are refused by storage, so the flag is set while this button never armed its notice.
+    const select = screen.getByTestId("setting-language");
+    fireEvent.change(select, { target: { value: "zh-CN" } });
+    await act(async () => {
+      calls[0]?.resolve({});
+      await vi.advanceTimersByTimeAsync(0);
+    });
+    expect(getLocale()).toBe("zh-CN");
+    fireEvent.change(select, { target: { value: "en" } });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(0);
+    });
+    expect(getLocale()).toBe("en");
+    expect(isLocaleUnsaved()).toBe(true);
+    expect(screen.queryByTestId("storage-notice-language-nav")).toBeNull();
+
+    // The button's own switch now stalls past the timeout: nothing was written, so it says nothing about storage.
+    fireEvent.click(screen.getByTestId("language-nav"));
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(LOCALE_LOAD_TIMEOUT_MS);
+    });
+    expect(calls).toHaveLength(2);
+    expect(getLocale()).toBe("en");
+    expect(isLocaleUnsaved()).toBe(true);
+    expect(screen.getByTestId("language-switch-failed-nav")).toBeInTheDocument();
+    expect(screen.queryByTestId("storage-notice-language-nav")).toBeNull();
     setItem.mockRestore();
   });
 });
