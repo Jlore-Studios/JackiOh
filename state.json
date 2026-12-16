@@ -77033,12 +77033,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "7631": {
-        "at": "2026-12-16T01:43:49Z",
-        "why": "Confirmed on main that e2e/README.md:3 still cites deleted spec 99 while omitting specs 60-62 present in cypress/e2e/ and spec-map.json, so the holding test fixes real drift."
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-12-15T01:49:49Z",
       "2026-12-15T01:49:49Z",
@@ -77121,7 +77116,8 @@
       "2026-12-16T00:39:13Z",
       "2026-12-16T00:39:13Z",
       "2026-12-16T00:47:40Z",
-      "2026-12-16T01:28:02Z"
+      "2026-12-16T01:28:02Z",
+      "2026-12-16T01:43:51Z"
     ],
     "decided": [
       {
