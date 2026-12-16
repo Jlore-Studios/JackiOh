@@ -83,6 +83,7 @@ pub mod vg_hand;
 pub mod vg_heroic;
 pub mod vg_heroic_terms;
 pub mod vg_items;
+pub mod vg_lanes;
 pub mod vg_notes;
 pub mod vg_pack;
 pub mod vg_pools;
