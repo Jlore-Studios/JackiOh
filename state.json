@@ -85770,7 +85770,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "7842": {
+        "at": "2026-12-16T17:11:51Z",
+        "why": "Confirmed on main: the per-PR test fails only touched records lint (fuzz.rs:4561) while the full-corpus replay is daily-ignored by owner decision (fuzz.rs:7344), so a pull request breaking an untouched pin stays green until the daily run."
+      }
+    },
     "auto_approved": [
       "2026-12-15T17:11:00Z",
       "2026-12-15T17:11:00Z",
