@@ -2191,9 +2191,8 @@ mod r1869002_i2_a_kill_credit {
         );
     }
 
-    /// R3543003 (#5865, fuzz seed 14666): a token gone without a trace by the action's end answers a kill
-    /// with Frenzy printed on either face, Classic+ #73's Classic Golem's; Swarm Golem, printing none, still
-    /// made an extra attack.
+    /// R3543003 (#5865, fuzz seed 14666): a traceless token's kill is answered by Frenzy printed on either
+    /// face (Classic Golem's); Swarm Golem, printing none, made an extra attack.
     #[test]
     fn r3543003_a_traceless_token_s_kill_is_answered_by_printed_frenzy_and_by_nothing_else() {
         const CLASSIC_GOLEM: &str = "classicplus-073-1";

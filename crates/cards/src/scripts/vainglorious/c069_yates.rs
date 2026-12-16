@@ -120,9 +120,8 @@ mod tests {
 
     const WALL: &str = "stand-in (1) 1/10 R1/10";
 
-    /// I4's shadow a turn before `s`'s, having seen `wall` enter then, and the start of `s`'s turn: a step
-    /// that spans a turn start, as a Duos round's or a turn end's does (a fresh monitor holds no entry, and I4
-    /// skips a card with none).
+    /// I4's shadow a turn before `s`'s, having seen `wall` enter, and `s`'s turn start: a step across a turn
+    /// start (a fresh monitor holds no entry, which I4 skips).
     fn saw_enter_last_turn(s: &Scenario, wall: &str) -> (InvariantMonitor, GameEvent) {
         let mut earlier = s.state().clone();
         earlier.turn -= 1;
@@ -319,8 +318,7 @@ mod tests {
         assert!(!found.iter().any(|finding| finding.starts_with("I4")), "{found:?}");
     }
 
-    /// R5865943 (#5865's third review, D-5): only a rotation covers: the same fresh entry turn after another
-    /// ability, or after no event, is still an I4 finding.
+    /// R5865943 (D-5): only a rotation covers; after another ability, or none, it is an I4 finding.
     #[test]
     fn r5865943_without_a_rotation_the_same_fresh_entry_turn_is_still_an_i4_finding() {
         let mut s = board(false, json!([{ "def": WALL, "lane": 1 }]), json!([]));
