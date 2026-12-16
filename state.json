@@ -53784,9 +53784,11 @@
         "by": "`claude` (strong)",
         "sha": "9558b933034d93e1bce11b4c06a5361ba536d9a1"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-16T22:56:24Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-16T23:11:56Z",
         "family": "claude",
@@ -53796,6 +53798,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md | head -30; sed -n 70,200p apps/admin/src/session.ts\"}\n- Bash: {\"command\": \"python3 - <<'E'\\np='apps/admin/src/session.ts'\\ns=open(p).read()\\ns=s.replace(\\\"not just renewed. */\\\",\\\"not just tried: a failed renewal waits out the floor too. */\\\")\\ns=s.replace(\\\"\\\"\u2026\n- Bash: {\"command\": \"sed -n 186,290p apps/admin/src/session.test.ts; grep -n \\\"export function fakeFetch\\\" -A40 apps/admin/src/test/fakes.ts | head -70\"}\n- Bash: {\"command\": \"python3 - <<'E'\\np='apps/admin/src/session.test.ts'\\ns=open(p).read()\\nnew='''\\n it(\\\"retries a failing renewal at most once per floor window, holding the token meanwhile\\\", async () => \u2026\n- Bash: {\"command\": \"cp apps/admin/src/session.ts /tmp/s.ts && git checkout apps/admin/src/session.ts && pnpm exec vitest run --project admin apps/admin/src/session.test.ts 2>&1 | grep -E \\\"FAIL|Tests \\\"; cp\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the dashboard paces its session renewal attempts\"} --> ## What changed In `apps/admin/src/session.ts`, `renew` now stamps `lastRenewal` in its `catch` as well as on success. `dueForRenewal` and the renewal effect already read that one ref, so a failed a\u2026"
       },
+      "interruptions": 0,
       "issue": 7893,
       "kind": "review",
       "live": "reviewing",
