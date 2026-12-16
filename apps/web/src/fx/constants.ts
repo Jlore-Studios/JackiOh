@@ -322,6 +322,16 @@ export const FX_REELS_MS = 800;
 // all of them together at most AURA_PARTICLE_SHARE of the particle cap. It fades in over AURA_FADE_IN_MS
 // with a burst (px/s, decaying by AURA_BURST_DECAY per second) and out over AURA_FADE_OUT_MS; the layer
 // remembers the source of at most AURA_SOURCES_LIMIT modifiers (oldest evicted).
+// R7602000: no tint and no steady glow (aura.css keeps no fill): sparse motes with open air between
+// them, an occasional pulse and bursts of activity at irregular times, with quiet between. A standing
+// aura holds at most AURA_MOTES_PER_AURA motes times the intensity (plan.ts's share cap), but no more
+// than its box's area scaled by AURA_MOTE_DENSITY_PER_KPX2, clamped to AURA_MOTES_MIN_PER_AURA at the
+// fewest and AURA_MOTES_MAX_PER_AURA at the most; no two live motes stand closer than
+// AURA_MOTE_MIN_SPACING_PX (a rejection sample of AURA_SPAWN_ATTEMPTS tries). Each mote fades in and
+// out over its life. A pulse fires every AURA_PULSE_MIN_MS to AURA_PULSE_MAX_MS, flaring the edge from
+// AURA_EDGE_REST_OPACITY for AURA_PULSE_ACTIVE_MS while its ring (AURA_PULSE_BOOST) brightens the motes it passes; a burst
+// of AURA_BURST_MOTES motes from one point or edge lands between pulses, and a trickle of one lands
+// every AURA_TRICKLE_MIN_MS to AURA_TRICKLE_MAX_MS, so spawning is uneven over time.
 export const AURA_MAX_PER_ZONE = 2;
 export const AURA_MOTES_PER_AURA = 24;
 export const AURA_PARTICLE_SHARE = 0.25;
@@ -330,6 +340,27 @@ export const AURA_FADE_OUT_MS = 500;
 export const AURA_BURST_SPEED = 220;
 export const AURA_BURST_DECAY = 4;
 export const AURA_SOURCES_LIMIT = 64;
+export const AURA_MOTE_MIN_SPACING_PX = 24;
+export const AURA_MOTE_DENSITY_PER_KPX2 = 1;
+export const AURA_MOTES_MIN_PER_AURA = 4;
+export const AURA_MOTES_MAX_PER_AURA = 28;
+export const AURA_SPAWN_ATTEMPTS = 12;
+export const AURA_PULSE_MIN_MS = 3500;
+export const AURA_PULSE_MAX_MS = 8000;
+export const AURA_PULSE_ACTIVE_MS = 900;
+export const AURA_EDGE_REST_OPACITY = 0.08;
+export const AURA_BURST_MOTES = 4;
+export const AURA_TRICKLE_MIN_MS = 700;
+export const AURA_TRICKLE_MAX_MS = 1600;
+// R7602000: the trickle's interval is the range above at AURA_MOTES_MIN_PER_AURA motes and shrinks in
+// proportion to the box's target, so a board aura refills as much faster than a zone aura as it holds more
+// motes. A pulse's ring grows from the box's centre to its far corner (plus its own width, the fraction
+// AURA_PULSE_RING_WIDTH of that reach) over AURA_PULSE_ACTIVE_MS; a mote under it is brightened by up to
+// AURA_PULSE_BOOST times its alpha. A burst comes from one point of the box with chance
+// AURA_BURST_POINT_CHANCE, otherwise along one of its edges.
+export const AURA_PULSE_BOOST = 0.8;
+export const AURA_PULSE_RING_WIDTH = 0.3;
+export const AURA_BURST_POINT_CHANCE = 0.25;
 // R2789000: the combat keyword beats (fx/motifs/beats.ts). A callout is the keyword's icon over the unit; a
 // hit's beats start FX_BEAT_STAGGER_MS apart (a later one at most FX_BEAT_STAGGER_MAX of D in), at most
 // FX_CALLOUTS_PER_HIT of them each with a callout. The fractions are of D, the lengths in ms, and all of it

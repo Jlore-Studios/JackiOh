@@ -1,9 +1,10 @@
-// The Marketplace (R1853000–R1853003, R2250002, R3047002, SPEC §10.10): Stinkyscape's shop, open for the
-// rest of the game once either player gains a Resource or Credits.
+// The Marketplace (R1853000–R1853003, R2250002, R3047002, R7580003, SPEC §10.10): Stinkyscape's shop, open
+// for the rest of the game once either player gains a Resource or Credits.
 //
 // A toggle opens a panel that draws `view.marketplace` and `legal` alone: the viewer's Credits and the
-// offers rolled for them at the start of their turn, each marked with how many times it was Buffed or
-// Nerfed (R3047002) beside its price. "Buy" is live exactly when `legal` lists that lot's `marketBuy`,
+// offers rolled for them at the start of their turn. A Buffed offer is drawn as the view's `card`, the card
+// its buy adds, its changed values marked as any tuned card's are, with a line for each Buff under its price
+// (R7580003); no offer is Nerfed (R7580001). "Buy" is live exactly when `legal` lists that lot's `marketBuy`,
 // and sends the listed body. Otherwise the button is greyed (`aria-disabled`, so a touch press reaches it),
 // its tooltip the engine's reason; a press shows that reason in a line under it and sends nothing
 // (R3768000, as a greyed Activate or Trade does), and the line goes with the next view or the panel's
@@ -19,11 +20,12 @@ import { useCallback, useId, useRef, useState, type ReactElement } from "react";
 import type { ActionBody, CardDef, MarketOfferView, PlayerView } from "@jackioh/shared";
 
 import { chineseName, drawnInChinese } from "../cards/chinese.ts";
-import { CardFace, faceModel, useInspectTrigger } from "../cards/index.ts";
+import { CardFace, faceModel, upgradeLines, useInspectTrigger } from "../cards/index.ts";
 import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
 import { BackLayer } from "../net/backLayers.ts";
 import { useCardInfo } from "./catalog.ts";
 import { testid } from "./contract.ts";
+import { liveFace } from "./faces.ts";
 import "./market.css";
 
 type MarketplaceProps = {
@@ -43,27 +45,22 @@ function readerName(defId: string, english: string, def: CardDef | undefined): s
 }
 
 /**
- * R3047002: the mark of a Buffed or Nerfed offer, "Buffed ×2", beside its price; nothing for an offer with
- * neither. The view carries one of the two counts at most, and the client reads them as they come.
+ * R3047002, R7580003: a Buffed offer's Buffs, a line each in the order its buy lands them, in the face model's
+ * words ("+1 Attack", "Damage 2 → 3"); nothing for an offer with none. No count is shown.
  */
-function TuneMark(props: { offer: MarketOfferView }): ReactElement | null {
+function BuffLines(props: { offer: MarketOfferView }): ReactElement | null {
   useLocale();
-  const { buffs, nerfs } = props.offer;
-  if (buffs !== undefined && buffs > 0) {
-    return (
-      <span className="market-tuned" data-tuned="buff" data-count={buffs}>
-        {t("Buffed ×{n}", { n: formatNumber(buffs) })}
-      </span>
-    );
-  }
-  if (nerfs !== undefined && nerfs > 0) {
-    return (
-      <span className="market-tuned" data-tuned="nerf" data-count={nerfs}>
-        {t("Nerfed ×{n}", { n: formatNumber(nerfs) })}
-      </span>
-    );
-  }
-  return null;
+  const { upgrades } = props.offer;
+  if (upgrades === undefined || upgrades.length === 0) return null;
+  return (
+    <ul className="market-buffs" data-testid={testid.marketBuffs(props.offer.offer)} aria-label={t("Buffs")}>
+      {upgradeLines(upgrades).map((line, at) => (
+        <li key={at} className="market-buff">
+          {line}
+        </li>
+      ))}
+    </ul>
+  );
 }
 
 /**
@@ -85,7 +82,11 @@ function Offer(props: {
   const [pressedOn, setPressedOn] = useState<PlayerView | null>(null);
   const radiant = offer.radiant === true;
   const info = useCardInfo(offer.defId, radiant);
-  const face = faceModel({ defId: offer.defId, def: info.def, name: info.name, radiant, chinese: false, inPlay: {} });
+  // R7580003: a Buffed offer's card as its buy adds it, the Buffs on it; any other offer's printed face.
+  const face =
+    offer.card === undefined
+      ? faceModel({ defId: offer.defId, def: info.def, name: info.name, radiant, chinese: false, inPlay: {} })
+      : liveFace(info, offer.card, { inHand: true });
   const name = readerName(offer.defId, info.name, info.def);
   // Lines of code is a hidden stat in matches.
   const inspect = useInspectTrigger({ key: `marketplace-offer-${String(offer.offer)}`, face }, { prefer: "above", showLoc: false });
@@ -96,10 +97,8 @@ function Offer(props: {
       </span>
       {inspect.overlay}
       <span className="market-caption">{name}</span>
-      <span className="market-price">
-        {t("{n} Credits", { n: formatNumber(offer.price) })}
-        <TuneMark offer={offer} />
-      </span>
+      <span className="market-price">{t("{n} Credits", { n: formatNumber(offer.price) })}</span>
+      <BuffLines offer={offer} />
       <span className="marketplace-left">{t("{left} left", { left: formatNumber(offer.left) })}</span>
       <button
         type="button"

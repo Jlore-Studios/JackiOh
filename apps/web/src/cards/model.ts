@@ -12,6 +12,7 @@ import { getLocale } from "../i18n/i18n.ts";
 import { face } from "../wasm/index.ts";
 import type { FaceModel } from "../wire/generated/FaceModel.ts";
 import type { FaceSource } from "../wire/generated/FaceSource.ts";
+import type { MarketUpgradeView } from "../wire/generated/MarketUpgradeView.ts";
 import type { RichText } from "../wire/generated/RichText.ts";
 import type { Utf16Range } from "../wire/generated/Utf16Range.ts";
 
@@ -55,4 +56,11 @@ export function wordDiff(before: string, after: string): { added: Utf16Range[]; 
   const answer = face({ call: "wordDiff", before, after });
   if (answer.answer !== "diff") throw new Error(`the face model answered ${answer.answer} for a diff`);
   return { added: answer.added, removed: answer.removed };
+}
+
+/** R7580003: a Buffed Marketplace offer's Buffs, a line each in the reader's words ("+1 Attack", "Damage 2 → 3"). */
+export function upgradeLines(upgrades: readonly MarketUpgradeView[]): string[] {
+  const answer = face({ call: "upgrades", upgrades: [...upgrades], locale: getLocale() });
+  if (answer.answer !== "lines") throw new Error(`the face model answered ${answer.answer} for a Buff`);
+  return answer.lines;
 }

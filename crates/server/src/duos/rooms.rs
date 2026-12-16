@@ -8,6 +8,7 @@
 //! update_required` (§9.4); matches are pinned to their catalog (R767000). Join refusals are `409` with
 //! code `full` or `own_room` (S6), as `social::refused` writes them.
 
+use std::cell::RefCell;
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::sync::{Arc, LazyLock, Mutex};
 
@@ -72,6 +73,45 @@ fn take_seed(code: &str, joiner_seed: Option<String>) -> Option<String> {
 
 fn forget_seed(code: &str) {
     lock(&E2E_SEED_BY_ROOM).shift_remove(code);
+}
+
+thread_local! {
+    static SCRIPTED_CODES: RefCell<Option<ScriptedCodes>> = const { RefCell::new(None) };
+}
+
+struct ScriptedCodes {
+    codes: Vec<String>,
+    minted: usize,
+}
+
+pub fn script_room_codes(codes: &[&str]) -> ScriptedRoomCodes {
+    let codes = codes.iter().map(|code| (*code).to_string()).collect();
+    SCRIPTED_CODES.with(|scripted| *scripted.borrow_mut() = Some(ScriptedCodes { codes, minted: 0 }));
+    ScriptedRoomCodes { _private: () }
+}
+
+pub struct ScriptedRoomCodes {
+    _private: (),
+}
+
+impl Drop for ScriptedRoomCodes {
+    fn drop(&mut self) {
+        SCRIPTED_CODES.with(|scripted| *scripted.borrow_mut() = None);
+    }
+}
+
+fn mint_code() -> String {
+    SCRIPTED_CODES.with(|scripted| {
+        let mut scripted = scripted.borrow_mut();
+        match scripted.as_mut() {
+            Some(script) if !script.codes.is_empty() => {
+                let code = script.codes[script.minted.min(script.codes.len() - 1)].clone();
+                script.minted += 1;
+                code
+            }
+            _ => random_code(ROOM_CODE_LENGTH),
+        }
+    })
 }
 
 // ---- Reading a request ----
@@ -179,7 +219,7 @@ pub async fn create(app: &Arc<App>, req: Req) -> ApiResult {
     }
 
     for _attempt in 0..ROOM_CODE_MINT_ATTEMPTS {
-        let code = random_code(ROOM_CODE_LENGTH);
+        let code = mint_code();
         let room = DuosRoom {
             code: code.clone(),
             host: profile.id.clone(),
@@ -191,9 +231,11 @@ pub async fn create(app: &Arc<App>, req: Req) -> ApiResult {
             created_at: now,
             expires_at,
         };
-        // R3730006: a code a private lobby holds is its lobby's, so a room never shares it.
+        // R3730006: a code a private lobby or a 1v1 room holds is taken, so a co-op room never shares it.
         let created = one_tx!(app.db, |t| {
-            t.lobbies_get(&code).await?.is_none() && t.duos_rooms_create(&room).await?
+            t.lobbies_get(&code).await?.is_none()
+                && t.rooms_get(&code).await?.is_none()
+                && t.duos_rooms_create(&room).await?
         })?;
         if !created {
             continue;
@@ -455,7 +497,13 @@ pub async fn join(app: &Arc<App>, req: Req) -> ApiResult {
     let joiner_seed = seed_override_of(app, &req.body)?;
     let room = app
         .code_guesses
-        .lookup(&req, &profile.id, room_of(app, &req, &profile.id))
+        .lookup(
+            &req,
+            &profile.id,
+            room_of(app, &req, &profile.id),
+            // R7618000: joining your own room is not a guess.
+            |room| room.host == profile.id,
+        )
         .await?;
     if room.host == profile.id {
         return refused(

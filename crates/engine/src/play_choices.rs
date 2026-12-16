@@ -1242,7 +1242,8 @@ fn hero_allowed(
 }
 
 /// B5 E5, E35, R450: whether a declaration may pick a field card past its filter: a Spell not one Immune to
-/// Spells, a `target` not one whose targeting cost (Classic #89) the rest of the hand cannot pay.
+/// Spells, a `target` not one whose targeting cost (Classic #89) the rest of the hand cannot pay, and
+/// (R3554003) on a slashed board none across the slash from a source with a half, as resolution drops it.
 fn reachable(
     state: &GameState,
     player: PlayerId,
@@ -1257,6 +1258,10 @@ fn reachable(
     if decl.kind == PromptKind::Tribute {
         // R1220: no Untributable card.
         return !crate::query::is_untributable(state, candidate);
+    }
+    // R3554003: an effect's pick stops at the slash, as `effects::targets` drops it at resolution.
+    if !crate::geometry::reaches(state, Some(card), candidate) {
+        return false;
     }
     if crate::restrictions::spell_cannot_reach(state, Some(card), candidate) {
         return false;

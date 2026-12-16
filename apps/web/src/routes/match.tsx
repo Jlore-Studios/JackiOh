@@ -407,7 +407,7 @@ export default function MatchRoute({ matchId, token, socketFactory }: MatchRoute
     }
     // A server that has slept takes a while to start again (apps/edge), which `slow` says once it has.
     return (
-      <Loading what="Joining the match…" slow testId={matchTestid.connecting}>
+      <Loading what="Joining the match…" slow skeleton="panel" testId={matchTestid.connecting}>
         <p className="auth-hint">
           <ConnectionLine state={match.connection} onReconnect={match.connect} testids={CONNECTION_TESTIDS} />
           {DEV_ONLY ? (

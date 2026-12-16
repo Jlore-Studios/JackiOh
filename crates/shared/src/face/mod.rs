@@ -28,7 +28,7 @@ pub mod types;
 pub mod words;
 
 use indexmap::IndexMap;
-use jackioh_engine::wire::{CardDef, PlayerView};
+use jackioh_engine::wire::{CardDef, MarketUpgradeView, PlayerView};
 use serde::{Deserialize, Serialize};
 
 pub use live::{LiveCard, LiveFacts, NamedCard};
@@ -102,6 +102,12 @@ pub enum FaceCall {
     },
     /// R277, R388: what a newer text adds and an older loses.
     WordDiff { before: String, after: String },
+    /// R7580003: a Buffed Marketplace offer's Buffs (`MarketOfferView.upgrades`), a line each.
+    Upgrades {
+        upgrades: Vec<MarketUpgradeView>,
+        #[serde(default)]
+        locale: Locale,
+    },
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
@@ -124,6 +130,8 @@ pub enum FaceAnswer {
         added: Vec<Utf16Range>,
         removed: Vec<Utf16Range>,
     },
+    /// `upgrades`.
+    Lines { lines: Vec<String> },
 }
 
 fn utf16_ranges(chars: &[char], ranges: &[diff::TextRange]) -> Vec<Utf16Range> {
@@ -182,6 +190,9 @@ pub fn apply(call: &FaceCall) -> FaceAnswer {
         },
         FaceCall::Text { text, locale } => FaceAnswer::Rich {
             text: spans::rich_words(text, Words::new(*locale)),
+        },
+        FaceCall::Upgrades { upgrades, locale } => FaceAnswer::Lines {
+            lines: tuning::upgrade_lines(Words::new(*locale), upgrades),
         },
         FaceCall::WordDiff { before, after } => {
             let (before, after): (Vec<char>, Vec<char>) = (before.chars().collect(), after.chars().collect());

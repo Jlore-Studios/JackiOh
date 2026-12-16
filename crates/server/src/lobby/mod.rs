@@ -723,7 +723,13 @@ pub async fn enter(app: &Arc<App>, req: Req) -> ApiResult {
     };
     let lobby = app
         .code_guesses
-        .lookup(&req, &profile.id, load(app, &code, &profile.id))
+        .lookup(
+            &req,
+            &profile.id,
+            load(app, &code, &profile.id),
+            // R7618000: entering your own lobby is not a guess.
+            |lobby| is_member(lobby, &profile.id),
+        )
         .await?;
     if lobby.host == profile.id {
         if lobby.started_at.is_some() {
