@@ -67,7 +67,6 @@ mod tests {
     use super::ID;
     use crate::testing::*;
 
-    /// Core #6 Mana Well, a (3) Spell.
     const DEAR: &str = MANA_WELL;
     const CHEAP: &str = "stand-in (1) Spell";
     const FREE: &str = "stand-in (0) Spell";
@@ -83,7 +82,6 @@ mod tests {
         s
     }
 
-    /// p2's Hit Job destroys it on p2's turn, before p1 draws again.
     fn kill(s: &mut Scenario) {
         let me = s.unit_at(P1, 1).id;
         s.end_turn();
@@ -98,7 +96,6 @@ mod tests {
     mod base {
         use super::*;
 
-        /// R7778001: the highest cost goes, the leftmost of a tie, and the Death adds 3 copies of it.
         #[test]
         fn r7778001_the_leftmost_highest_cost_card_goes_and_returns_three_times_at_its_death() {
             let mut s = coder(false, json!([CHEAP, { "def": DEAR, "radiant": true }, DEAR]));
@@ -111,7 +108,6 @@ mod tests {
             assert_eq!(added, vec![(DEAR.to_string(), true); 3], "copies of it, Radiant as it was");
         }
 
-        /// R7778001: an empty hand discards nothing, and its Death adds nothing.
         #[test]
         fn r7778001_an_empty_hand_gives_nothing_to_copy() {
             let mut s = coder(false, json!([]));

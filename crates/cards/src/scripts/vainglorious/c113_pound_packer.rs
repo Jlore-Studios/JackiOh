@@ -1,19 +1,38 @@
 //! SPEC §8.16 VG #113 Pound Packer (R7778000, R4154302, R3566006).
-//! S+ #61.1 Shawarma Law's next stage, served to this Unit alone on the count every Law shares (`eat_next`):
-//! at its controller's turn start, or (Radiant) by an Activate, once a turn.
+//! S+ #61.1 Shawarma Law's next stage (its `serving`), served to this Unit alone on the count every Law
+//! shares, by the Law's printed base numbers: at its controller's turn start, or (Radiant) by an Activate, once
+//! a turn. None past the third (R4154302).
 
 use jackioh_engine::prelude::*;
 
-use crate::scripts::stinkyscape_plus::c061_1_shawarma_law::eat_next;
+use crate::scripts::stinkyscape_plus::c061_1_shawarma_law::{EATEN, ID as LAW, THIRD, serving};
 
 pub const ID: &str = "vainglorious-113";
 
 const EAT: &str = "eat";
 
+/// A number of the Law's printed base face.
+fn law_number(state: &GameState, key: &str) -> i32 {
+    let face = ParamValueOptions {
+        def_id: Some(LAW.to_string()),
+        radiant: Some(false),
+    };
+    param_value(state, None, key, face)
+}
+
+/// R7778000: the count's step and the next Shawarma.
 fn eat_self(ctx: &mut EffectContext<'_>) -> Vec<Effect> {
-    ctx.live_self()
-        .map(|me| eat_next(ctx.state, me))
-        .unwrap_or_default()
+    let Some(me) = ctx.live_self() else {
+        return Vec::new();
+    };
+    let eaten = me.memory.get(EATEN).and_then(Value::as_i64).unwrap_or(0);
+    if eaten >= THIRD {
+        return Vec::new();
+    }
+    let mut effects = vec![remember(json_as(json!({ "key": EATEN, "value": eaten + 1 })))];
+    let (health, brittle2) = (law_number(ctx.state, "health"), law_number(ctx.state, "brittle2"));
+    effects.extend(serving(health, brittle2, &me.id, eaten + 1));
+    effects
 }
 
 /// R7778000: the Radiant face's "Activate: This eats its next Shawarma of Shawarma Law.", once a turn.
@@ -73,7 +92,6 @@ mod tests {
         has_keyword(&s.stats(unit).keywords, kind)
     }
 
-    /// p1's next turn start.
     fn round(s: &mut Scenario) {
         s.end_turn().end_turn();
     }
@@ -81,8 +99,6 @@ mod tests {
     mod base {
         use super::*;
 
-        /// R7778000, R3566006: its turn start serves the next Shawarma: +3 Health, then Can't attack, then
-        /// Can't Defend and Brittle 2, with no Shawarma Law on the board.
         #[test]
         fn r7778000_each_of_its_turn_starts_serves_its_next_shawarma() {
             let mut s = packer(false, false);
@@ -98,7 +114,6 @@ mod tests {
             assert_eq!(active_brittle_count(s.card(&me)), Some(2), "and Brittle 2");
         }
 
-        /// R7778000, R4154302: it eats at most three, and the opponent's turn start serves nothing.
         #[test]
         fn r7778000_it_stops_at_three_and_eats_only_at_its_own_turn_start() {
             let mut s = packer(false, false);
@@ -114,8 +129,6 @@ mod tests {
             assert!(s.card(&me).frozen.is_none());
         }
 
-        /// R7778000: the count is the one every Shawarma Law keeps, so a Law's end of turn and its own turn
-        /// start each serve the next.
         #[test]
         fn r7778000_a_shawarma_law_and_its_turn_start_share_the_count() {
             let mut s = packer(false, true);
@@ -138,7 +151,6 @@ mod tests {
     mod radiant {
         use super::*;
 
-        /// R7778000: its Activate serves the next Shawarma now, once a turn; its turn start serves nothing.
         #[test]
         fn r7778000_its_activate_serves_the_next_shawarma_once_a_turn() {
             let mut s = packer(true, false);

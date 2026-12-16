@@ -990,6 +990,11 @@ the build's reading until the designer answers; an answer that changes one is a 
 7. **v5's confirmations still open** (#7316), part 2's to settle where the list now does: #44 Catherine's Radiant 4/24, #46
    Midnight Drake's Radiant 2/8, #49 Drake Breeder's Radiant 8/8, #19's Radiant Activate ♾️, #18 Celeste's target zones,
    #25's Radiant aura, #13's Radiant stats, #9's Radiant cap, #50's four Drakes, #71 Mr. Wide's Radiant 15/33.
+8. **Readings #7778 (slice VG-P) took** (rulings to confirm): #113 Pound Packer eats on the count every Shawarma Law
+   keeps, by the Law's base numbers, and stops at three (R7778000); #198 Stinky Coder's "highest cost" ties go to the
+   leftmost card and its copies are Radiant when the discarded card was (R7778001); #220 The Forgotten exiles the oldest
+   card of your graveyard (R7778002); #161 Ocean Tracenami adds a Trace for each card discarded (R7778004); #197 Tempo
+   Discard's end-of-turn card is chosen, not random (R7778005).
 
 ## VG5. The parts and the card slices
 

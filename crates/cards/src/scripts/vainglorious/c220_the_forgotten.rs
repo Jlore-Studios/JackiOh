@@ -42,7 +42,7 @@ fn forgotten(radiant: bool) -> Script {
                 .unwrap_or_default()
         })),
         death: Some(hook(move |_ctx| {
-            vec![summon(json_as(json!({ "defId": ECHOES, "radiant": radiant, "backrow": true })))]
+            vec![summon(json_as(json!({ "defId": ECHOES, "radiant": radiant })))]
         })),
         ..Script::default()
     }
@@ -60,12 +60,12 @@ mod tests {
     use super::{ECHOES, ID};
     use crate::testing::*;
 
-    /// VG #1 Cataclysm Black, a (0) Spell that discards your hand.
     const DUMP: &str = "vainglorious-001";
     const OLD: &str = "stand-in (0) Spell";
 
     fn hand_of(radiant: bool, extra: &[Value]) -> Scenario {
-        let mut hand = vec![card_spec(ID, radiant)];
+        // Stockpile keeps a play open, so no turn ends by itself.
+        let mut hand = vec![card_spec(ID, radiant), json!(FILLER)];
         hand.extend(extra.iter().cloned());
         scenario(json!({
             "p1": { "hand": hand, "library": filler(6), "mana": 10 },
@@ -80,28 +80,27 @@ mod tests {
     mod base {
         use super::*;
 
-        /// R7778002, R7760020: Disenchanted, it stays in the graveyard and the opponent discards 2 at random.
         #[test]
         fn r7778002_disenchanted_the_opponent_discards_two_at_random() {
             let mut s = hand_of(false, &[]);
             assert!(has_keyword(&s.stats(ID).keywords, KeywordKind::Disenchant), "Disenchant is printed");
+            let held = s.hand(P2).len();
             s.disenchant(ID);
             s.expect_in_zone(ID, "graveyard");
-            assert_eq!(s.hand(P2).len(), 3);
+            assert_eq!(s.hand(P2).len(), held - 2);
             assert_eq!(s.pile(P2, "graveyard").len(), 2);
         }
 
-        /// R7778002, R5865010: discarded, it is cast from the graveyard into its controller's leftmost open zone.
         #[test]
         fn r7778002_discarded_it_is_cast_onto_the_field() {
             let mut s = hand_of(false, &[json!(DUMP)]);
+            let held = s.hand(P2).len();
             s.play(DUMP, json!({}));
             s.expect_in_zone(ID, "field");
             assert_eq!(forgotten_on_field(&s).def_id, ID);
-            assert_eq!(s.hand(P2).len(), 5, "a discard is no Disenchant (R7760021)");
+            assert_eq!(s.hand(P2).len(), held, "a discard is no Disenchant (R7760021)");
         }
 
-        /// R7778002: its controller's end of turn exiles the oldest card of their graveyard; the opponent's none.
         #[test]
         fn r7778002_its_end_of_turn_exiles_the_oldest_card_of_your_graveyard() {
             let mut s = scenario(json!({
@@ -116,7 +115,6 @@ mod tests {
             assert_eq!(s.pile(P1, "graveyard").len(), 1, "p2's end of turn exiles nothing");
         }
 
-        /// R7778002: its Death summons Core #40 Echoes of the Forgotten into the leftmost open backrow zone.
         #[test]
         fn r7778002_its_death_summons_echoes_of_the_forgotten() {
             let mut s = scenario(json!({
@@ -136,8 +134,9 @@ mod tests {
         #[test]
         fn r7778002_disenchanted_the_opponent_discards_four() {
             let mut s = hand_of(true, &[]);
+            let held = s.hand(P2).len();
             s.disenchant(ID);
-            assert_eq!(s.hand(P2).len(), 1);
+            assert_eq!(s.hand(P2).len(), held - 4);
             assert_eq!(s.pile(P2, "graveyard").len(), 4);
         }
 
