@@ -21,7 +21,8 @@
 //!   I4 `summonedTurn` and a spent exertion match the shadow's stint (R171, R424, R1839002, R1869002).
 //!   I5 nothing happens after the game is over (§2.5, R216).
 //!   I6 no seat is sent a card it may not read (§9.1, §10.8, R97, R177), judged off the zones, not `view_for`
-//!      (R763, R764; Glitch resets, R676, R678).
+//!      (R763, R764; Glitch resets, R676, R678); and the AI's concealed copy blanks each hand and backrow card
+//!      the hidden set hides and no other (R222, R686, R4592003, R1714000: `concealed_copy_findings`).
 //!   I7 no orphaned work (§9.3, §10.3, R113): `work` is empty in a live game with no prompt open (§10.6,
 //!      R265).
 //!   I8 every attack, switch, activation, play, Trade, shop buy and sale `reduce` accepts is listed (§4.1,
@@ -90,6 +91,7 @@
 //!      no position (R4665000, §3.2: `lying_step_findings`, `lying_listing_findings`).
 //!   I30 no settled card's keywords carry both Lucky and Unlucky (R6554000).
 
+use std::cell::Cell;
 use std::panic::{AssertUnwindSafe, catch_unwind};
 
 use indexmap::{IndexMap, IndexSet};
@@ -120,7 +122,8 @@ use crate::wire::{
 };
 
 /// I6 in the 1,000-seed gate: every this-many-th state plus setup's and the last (a 25% time budget); the
-/// 100-seed waves check every state.
+/// 100-seed waves check every state. The AI's concealed copy (R222) rides it (#7583): seeds 1–200, 4 cores,
+/// `fuzz` 44 s (170 s of CPU) without it, 44 s (169 s) with it, `fuzz --duos` 128 s (504 s) and 127 s (504 s).
 pub const I6_GATE_STRIDE: usize = 5;
 
 /// I8 in the 1,000-seed waves: every this-many-th state (#1192); the test sweep checks all. Seeds 1–1000, 2
@@ -3068,15 +3071,60 @@ pub fn hidden_information_violations(
 /// R1714000, R222, R686, R4592003, R419 (#7231): one finding per hand or backrow card, snapshots too, that
 /// `scorer::concealed_copy` blanks where the hidden set shows it, or the reverse. Libraries skipped (R222).
 pub fn concealed_copy_findings(state: &GameState, viewer: PlayerId) -> Vec<String> {
-    use crate::subsystems::scorer::{HIDDEN_CARD_DEF_ID, HIDDEN_TRAP_DEF_ID, concealed_copy};
+    concealed_copy_findings_of(
+        state,
+        viewer,
+        &crate::subsystems::scorer::concealed_copy(state, viewer),
+    )
+}
+
+thread_local! {
+    /// The planted-proof seam for I6's concealed-copy check: this thread's tamper with the copy `hidden` judges.
+    static COPY_TAMPER: Cell<Option<fn(&mut GameState)>> = const { Cell::new(None) };
+}
+
+/// Holds this thread's concealed-copy tamper until dropped (a panic included).
+#[must_use = "the tamper is put back when the hold is dropped"]
+pub struct CopyTamperHold(Option<fn(&mut GameState)>);
+
+impl Drop for CopyTamperHold {
+    fn drop(&mut self) {
+        COPY_TAMPER.with(|cell| cell.set(self.0));
+    }
+}
+
+/// Runs `tamper` over the concealed copy each `InvariantMonitor::hidden` judges on this thread until the hold
+/// drops, so a test can plant a copy that shows or blanks the wrong card (R222, R686, R4592003, R1714000).
+pub fn hold_concealed_copy_tamper(tamper: fn(&mut GameState)) -> CopyTamperHold {
+    CopyTamperHold(COPY_TAMPER.with(|cell| cell.replace(Some(tamper))))
+}
+
+/// `concealed_copy_findings` over a `copy` the caller made.
+fn concealed_copy_findings_of(state: &GameState, viewer: PlayerId, copy: &GameState) -> Vec<String> {
+    use crate::subsystems::scorer::{HIDDEN_CARD_DEF_ID, HIDDEN_TRAP_DEF_ID};
     let hidden = hidden_from(state, viewer).ids;
-    let copy = concealed_copy(state, viewer);
     let mut found: Vec<String> = Vec::new();
+    // §10.8: the viewer's own open prompt offers a rival's hand card by name ("Look at your opponent's hand and
+    // choose"), which the hidden set reads. The copy keeps it blurred, under-sharing but never leaking, so that
+    // one direction is no finding (the AI's answer scoring is the engine's to change, not this check's).
+    let offered: IndexSet<&str> = state
+        .pending
+        .iter()
+        .filter(|pending| pending.player_id == viewer)
+        .flat_map(|pending| pending.options.iter())
+        .filter_map(|option| match &option.selection {
+            Selection::Instance { instance_id } => Some(instance_id.as_str()),
+            _ => None,
+        })
+        .collect();
     let mut judge = |where_: String, id: &str, copied: &CardInstance, hides: bool| {
         let stand_in = copied.def_id == HIDDEN_CARD_DEF_ID || copied.def_id == HIDDEN_TRAP_DEF_ID;
+        if stand_in && !hides && offered.contains(id) {
+            return;
+        }
         if stand_in != hides {
             found.push(format!(
-                "concealed copy: {viewer}'s copy shows \"{id}\" in {where_} as \"{}\", but the hidden set {} it (R222, R686, R4592003, R1714000)",
+                "I6 concealed copy: {viewer}'s copy shows \"{id}\" in {where_} as \"{}\", but the hidden set {} it (R222, R686, R4592003, R1714000)",
                 copied.def_id,
                 if hides { "hides" } else { "shows" },
             ));
@@ -3084,9 +3132,13 @@ pub fn concealed_copy_findings(state: &GameState, viewer: PlayerId) -> Vec<Strin
     };
     for player in PLAYER_IDS {
         let side = &copy.players[player];
+        // A finished game shows both hands (`hidden_from`), while its copy still blurs the rival's: no
+        // planner reads that copy, as `dry_run_base` takes none and no action is listed (R216, R222).
+        let spent_rival_hand = state.result.is_some() && player != viewer;
         let live = side
             .hand
             .iter()
+            .filter(|_| !spent_rival_hand)
             .map(|card| (format!("{player}'s hand"), card))
             .chain(
                 side.backrow
@@ -6098,7 +6150,8 @@ impl InvariantMonitor {
         found
     }
 
-    /// I6, I13, I15, I22, I25, I27 and I29 for both seats on a fuzz state, panics reported. Empty when clean.
+    /// I6 (the view, the listing and the AI's concealed copy, R222), I13, I15, I22, I25, I27 and I29 for both
+    /// seats on a fuzz state, panics reported. Empty when clean.
     pub fn hidden(&self, state: &GameState) -> Vec<String> {
         let mut found: Vec<String> = Vec::new();
         for viewer in PLAYER_IDS {
@@ -6112,6 +6165,12 @@ impl InvariantMonitor {
                 violations.extend(hole_play_findings(state, viewer, &legal));
                 violations.extend(void_play_findings(state, viewer, &legal));
                 violations.extend(lying_listing_findings(state, viewer, &legal));
+                // I6: and the AI's blurred copy, which blanks what the hidden set hides and no more (R222).
+                let mut copy = crate::subsystems::scorer::concealed_copy(state, viewer);
+                if let Some(tamper) = COPY_TAMPER.with(Cell::get) {
+                    tamper(&mut copy);
+                }
+                violations.extend(concealed_copy_findings_of(state, viewer, &copy));
                 // I22: and every target the listing declares (R450, #4540).
                 violations.extend(listed_target_findings(state, viewer, &legal));
                 violations
