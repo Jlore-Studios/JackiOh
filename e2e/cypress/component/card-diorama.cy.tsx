@@ -94,6 +94,10 @@ for (const viewport of VIEWPORTS) {
               expect(getComputedStyle(plane.querySelector(".cf-art") as HTMLElement).backgroundImage).to.contain("data:image/svg+xml");
             }
           });
+          // R3344001: the drag tilt starts listening in a passive effect, a task after the commit every check above reads, and a
+          // pointermove sent before then is lost for good (#7800). attach sets the host's touch-action to none in the same call
+          // that adds the window's pointermove listener, so wait for that before the first stop.
+          cy.get(HOST, { timeout: SETTLE_TIMEOUT_MS }).should("have.css", "touch-action", "none");
           for (const stop of STOPS) {
             const px = stop.x * viewport.face;
             // About -DIORAMA_TURN_MAX_DEG, level and DIORAMA_TURN_MAX_DEG: the turn the pointer asks for, never past the cap.
