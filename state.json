@@ -52746,7 +52746,7 @@
       }
     },
     "7672": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
       "difficulty_by": {
         "at": "2026-12-16T05:15:15Z",
@@ -52789,10 +52789,9 @@
         "reason": "planned on opus",
         "trail": "rena.rs | head -80\", \"description\":\u2026\n- Bash: {\"command\": \"grep -n \\\"sim_panic\\\\|first_sim_panic\\\\|fn check_clean\\\\|B31\\\\|1429\\\\|AiVsGreedy\\\\|greedy\\\" crates/tools/src/gate.rs | head -60\", \"description\": \"Find panic readers in gate.rs\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7672/crates/tools/src/arena.rs\", \"offset\": 1, \"limit\": 40}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7672/crates/tools/src/arena.rs\", \"offset\": 395, \"limit\": 70}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7672/crates/tools/src/arena.rs\", \"offset\": 680, \"limit\": 130}\n- Bash: {\"command\": \"grep -rn \\\"skill_miss_action\\\\|one_ply_scores\\\\|greedy_action\\\\b\\\\|duos_greedy_action\\\" crates apps --include=*.rs --include=*.ts -l | sort; echo ---; grep -rn \\\"skill_miss_action\\\\|one_\u2026\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7672/crates/shared/src/bots/decide.rs\", \"offset\": 120, \"limit\": 80}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7672/crates/server/src/bots/calibrate.rs\", \"offset\": 80, \"limit\": 70}\n- Bash: {\"command\": \"sed -n 730,800p crates/ai/src/duos.rs; grep -n \\\"sim_panics\\\\|first_sim_panic\\\" crates/ai/src/duos.rs | head -40\", \"description\": \"Read Duos greedy seat and panic counting\"}\n- Bash: {\"command\": \"grep -n \\\"pub use\\\\|pub mod\\\" crates/ai/src/lib.rs | head -40; grep -n \\\"record_sim_panic\\\\|fn note_sim_error\\\\|trait NodeCounter\\\" crates/ai/src/types.rs\", \"description\": \"Check ai crat\u2026\n- Bash: {\"command\": \"sed -n 60,130p crates/ai/src/duos.rs; echo ----; sed -n 1040,1090p crates/ai/src/duos.rs; echo ---; sed -n 1395,1420p crates/ai/src/duos.rs\", \"description\": \"Read Duos decision and gate \u2026\n- Bash: {\"command\": \"sed -n 790,830p crates/tools/src/gate.rs; sed -n 1480,1520p crates/tools/src/gate.rs; sed -n 1600,1625p crates/tools/src/gate.rs\", \"description\": \"Read gate B31 check and smoke tests\"}\n- Bash: {\"command\": \"grep -n \\\"fn r1489000\\\\|faults()\\\\|register_scripts\\\\|fn play_game\\\\|fn play_arena_game\\\\|pub(crate) fn play\\\\|#\\\\[test\\\\]\\\" crates/tools/src/arena.rs | head -50; grep -rn \\\"register_scr\u2026\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7672/crates/tools/src/arena.rs\", \"offset\": 2140, \"limit\": 120}\n- Bash: {\"command\": \"for r in R1489000 R7024000 R4799000 R2214000 R4595001; do echo \\\"=== $r\\\"; sed -n 1,40p spec/rulings/$r.md; done\", \"description\": \"Read the governing ruling notes\"}\n- Bash: {\"command\": \"ls spec/rulings/R7672* 2>/dev/null; ls spec/pending | tail -5; grep -n \\\"^## \\\\|^### \\\" spec/README.md | head -40\", \"description\": \"Check ruling block and spec README sections\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7672/spec/README.md\", \"offset\": 48, \"limit\": 80}\n- Bash: {\"command\": \"cat spec/pending/7642.md | head -30; echo ----; git log -3 --format='%h %s' -- spec/pending/7642.md\", \"description\": \"Read an example pending fragment\"}\n- Bash: {\"command\": \"grep -rn \\\"\\\\.sim_panics\\\\b\\\\|decision_rows\\\\|first_sim_panic\\\" crates/tools/src crates/ai/src crates/server/src crates/shared/src --include=*.rs | grep -v \\\"^crates/ai/src/duos.rs\\\\|^cr\u2026\n- Bash: {\"command\": \"sed -n 95,140p crates/tools/src/gate_timing.rs; sed -n 130,180p crates/ai/src/sweep.rs; sed -n 240,265p crates/tools/src/run_sim.rs\", \"description\": \"Read gate timing rows, sweep, and ru\u2026\n- Bash: {\"command\": \"grep -n \\\"skill\\\\|choose_for\\\\|play_game\\\\b\\\\|play_match\\\" crates/tools/src/selfplay.rs | head -15; echo ---; grep -rn \\\"sim_panics\\\" crates/ai/tests/ai/match_.rs crates/ai/tests/ai/skil\u2026\n- Bash: {\"command\": \"sed -n 60,100p crates/ai/tests/ai/match_.rs; sed -n 60,125p crates/ai/tests/ai/skill.rs; ls crates/ai/tests/ai/ | head -80; grep -n \\\"mod \\\" crates/ai/tests/ai/main.rs 2>/dev/null | head\u2026\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7672/crates/tools/src/arena.rs\", \"offset\": 905, \"limit\": 80}\n- Bash: {\"command\": \"git show 95dfe8cbb --stat | grep -i \\\"spec/\\\\|rulings\\\" ; grep -n \\\"R7642000\\\\|amended\\\" spec/rulings/R5476000.md | head; grep -rn \\\"sim_panics\\\\|simPanics\\\\|R7024000\\\\|R1489000\\\" spec/0\u2026\n- Bash: {\"command\": \"ls spec/09-architecture/; grep -n \\\"skill miss\\\\|R2214000\\\" spec/09-architecture/9.12*.md | head -10; grep -rn \\\"one_ply\\\\|greedy_action\\\\|skill_miss_action\\\\|sim_panics\\\\|simPanics\\\" do\u2026\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7672/crates/ai/README.md\", \"offset\": 795, \"limit\": 45}\n- Bash: {\"command\": \"sed -n 815,850p docs/v0.3.0/SURFACE.md; grep -n \\\"skill_miss\\\\|one_ply\\\\|plays_best\\\" docs/v0.3.0/SURFACE.md | head\", \"description\": \"Read SURFACE baselines section\"}\n- Bash: {\"command\": \"sed -n 50,70p crates/ai/src/lib.rs; grep -n \\\"AI_SKILL_MIN\\\\b.*=\\\" crates/ai/src/config.rs; grep -n \\\"fn setups\\\\|fn self_entrant\\\\|fn entrant(\\\" crates/tools/src/arena.rs | head\", \"desc\u2026\n- Bash: {\"command\": \"grep -n \\\"^\\\\[features\\\\]\\\" -A8 crates/ai/Cargo.toml; grep -n \\\"^\\\\[features\\\\]\\\" -A6 crates/tools/Cargo.toml; grep -n \\\"testkit\\\" crates/tools/Cargo.toml crates/ai/Cargo.toml\", \"descrip\u2026\n- Bash: {\"command\": \"cat crates/ai/Cargo.toml; ls crates/ai/tests/ | head; grep -n \\\"sim_panics\\\\|mod skill\\\\|mod match_\\\" crates/ai/tests/ai/mod.rs crates/ai/tests/*.rs 2>/dev/null | head\", \"description\": \"\u2026\n- Bash: {\"command\": \"grep -rn \\\"simPanics\\\\|search panics\\\\|sim_panics\\\" training/README.md training/*.md crates/tools/README.md 2>/dev/null | head -10\", \"description\": \"Find docs describing arena panic coun\u2026\n- said: Everything the plan needs is in hand. Writing the draft now.\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-7672/.bot-plan.md\", \"content\": \"## Goal\\n\\nThe issue's goal stands, narrowed in three ways:\\n\\n- **The Duos greedy team is out.** `duos_greedy_action`\u2026\n- Bash: {\"command\": \"sed -n 1,25p crates/ai/tests/ai_slow.rs; wc -w .bot-plan.md\", \"description\": \"Verify ai_slow test target and plan length\"}\n- said: <!-- bot: {\"difficulty\": \"hard\", \"why\": \"Rule 2, the AI: it threads panic counters through crates/ai/src/ one-ply probes (simulate.rs, skill.rs, baselines.rs) and play_match's records and rows\"} -->"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-1",
       "owner_since": "2026-12-16T05:00:05Z",
       "owner_why": "handed off from `muse-1`: its owner `muse-1` has no strong seat, which it needs",
@@ -52805,9 +52804,9 @@
       "provider": "claude-1",
       "queued_at": "2026-12-16T04:51:02Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "49722738360",
+      "run_id": "pending:b7a913ec-1797405539",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-16T05:00:05Z",
+      "started_at": "2026-12-16T07:19:29Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -54530,9 +54529,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-16T07:18:46Z",
+    "at": "2026-12-16T07:19:29Z",
     "url": "",
-    "what": "plan #7704 on claude-7"
+    "what": "build #7672 on claude-1"
   },
   "last_sweep": {
     "at": "2026-12-16T06:59:46Z",
