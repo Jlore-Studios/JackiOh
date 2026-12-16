@@ -5,6 +5,7 @@ import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { StatsLoading } from "../../net/api.ts";
+import { clearReadCache } from "../../net/readCache.ts";
 import type { SortKey } from "./filters.ts";
 import { useCardWinRates } from "./useCardWinRates.ts";
 
@@ -97,6 +98,57 @@ describe("useCardWinRates (R377, R5449000)", () => {
     expect(view.result.current.status, "the failure was forgotten on leaving").toBe("loading");
     await waitFor(() => expect(view.result.current.status).toBe("ready"));
     expect(asked()).toBe(2);
+  });
+
+  it("R5449000 a rate-limited read states its wait until retried or left", async () => {
+    const wait = 9_000;
+    const limited = (): Promise<Response> =>
+      Promise.resolve(
+        new Response(
+          JSON.stringify({ error: { code: "rate_limited", message: "Slow down.", details: { retryAfterMs: wait } } }),
+          { status: 429 },
+        ),
+      );
+    const failing = stubRoutes(AT_REST, [limited, OK]);
+    const view = mountHook();
+    await waitFor(() => expect(view.result.current.status).toBe("failed"));
+    expect(failing.asked()).toBe(1);
+    expect(view.result.current.retryAfterMs).toBe(wait);
+
+    // Retrying clears the stated wait and asks again.
+    act(() => {
+      view.result.current.retry();
+    });
+    expect(view.result.current.status).toBe("loading");
+    expect(view.result.current.retryAfterMs).toBeUndefined();
+    await waitFor(() => expect(view.result.current.status).toBe("ready"));
+    expect(view.result.current.retryAfterMs).toBeUndefined();
+    expect(failing.asked()).toBe(2);
+    view.unmount();
+
+    // A failure that states no wait exposes none.
+    clearReadCache();
+    const refused = stubRoutes(AT_REST, [SERVER_ERROR]);
+    const plain = mountHook();
+    await waitFor(() => expect(plain.result.current.status).toBe("failed"));
+    expect(refused.asked()).toBe(1);
+    expect(plain.result.current.retryAfterMs).toBeUndefined();
+    plain.unmount();
+
+    // Leaving the win-rate sort clears a stated wait, so coming back asks again.
+    clearReadCache();
+    const left = stubRoutes(AT_REST, [limited, OK]);
+    const again = mountHook();
+    await waitFor(() => expect(again.result.current.status).toBe("failed"));
+    expect(again.result.current.retryAfterMs).toBe(wait);
+    again.rerender({ key: "name" });
+    expect(again.result.current.status).toBe("idle");
+    expect(again.result.current.retryAfterMs).toBeUndefined();
+    again.rerender({ key: "winRate" });
+    expect(again.result.current.status, "the failure was forgotten on leaving").toBe("loading");
+    expect(again.result.current.retryAfterMs).toBeUndefined();
+    await waitFor(() => expect(again.result.current.status).toBe("ready"));
+    expect(left.asked()).toBe(2);
   });
 
   it("R5449000 leaving the win-rate sort while a read is being asked again sends no further card-statistics read", async () => {

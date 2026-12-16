@@ -837,6 +837,44 @@ describe("sorting by win rate (B34)", () => {
     expect(asked()).toBe(2);
   });
 
+  it("B34 the failed win-rates retry reads \"Try again\" and holds a stated wait", async () => {
+    vi.useFakeTimers({ toFake: ["setInterval", "clearInterval", "Date"] });
+    try {
+      const limited = (): Promise<Response> =>
+        Promise.resolve(
+          new Response(
+            JSON.stringify({ error: { code: "rate_limited", message: "Slow down.", details: { retryAfterMs: 5_000 } } }),
+            { status: 429 },
+          ),
+        );
+      const asked = stubStats(limited, OK);
+      mount();
+      sortBy("winRate", "desc");
+
+      const retry = await screen.findByTestId(DB_WINRATE_RETRY);
+      expect(screen.getByTestId(DB_WINRATE_NOTICE)).toHaveAttribute("data-state", "failed");
+      expect(screen.getByTestId(DB_WINRATE_NOTICE)).toHaveTextContent("Win rates couldn't be loaded");
+      expect(poolOrder()).toEqual(DEFAULT_ORDER);
+      expect(retry).toHaveClass("link-button");
+      expect(retry).toBeDisabled();
+      expect(retry).toHaveTextContent(/Try again in \d+ s/);
+
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(5_000);
+      });
+      const open = screen.getByTestId(DB_WINRATE_RETRY);
+      expect(open).toBeEnabled();
+      expect(open).toHaveTextContent("Try again");
+      fireEvent.click(open);
+      expect(asked()).toBe(2);
+      await screen.findByTestId(poolRateId("x-04"));
+      expect(poolOrder()).toEqual(BY_RATE_DESC);
+      expect(screen.queryByTestId(DB_WINRATE_NOTICE)).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("B34 sorting by win rate says the rates are loading, then sorts by them with no notice", async () => {
     const asked = stubStats(OK);
     mount();

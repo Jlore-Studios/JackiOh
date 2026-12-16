@@ -23,6 +23,7 @@ import type { ActionBody } from "@jackioh/shared";
 import type { AssaultAction, AssaultDay, AssaultState } from "@jackioh/run";
 
 import "../../auth/tavern.css";
+import { TryAgainButton } from "../../auth/AccountError.tsx";
 import ConfirmLeaveMatch from "../../game/ConfirmLeaveMatch.tsx";
 import Game from "../../game/Game.tsx";
 import { reducedMotionNow } from "../../game/animations.ts";
@@ -277,9 +278,7 @@ export function AssaultFightScreen({ state, day, onAction, onHold, onLeave, host
           <p className="result-overlay__note" data-testid={assaultFightTestid.reportError} role="alert">
             {t("The fight's result could not be read: {reason}", { reason: t(shownReport.error) })}
           </p>
-          <button type="button" data-testid={assaultFightTestid.reportRetry} onClick={onRetryReport}>
-            {t("Retry")}
-          </button>
+          <TryAgainButton onRetry={onRetryReport} testId={assaultFightTestid.reportRetry} />
         </>
       ) : (
         <button
