@@ -1,0 +1,51 @@
+{
+  "action": "plan",
+  "number": 7699,
+  "title": "Patch: one helper reads the opponents' usernames for a page of matches",
+  "branch": "bot/issue-7699",
+  "thread": "**Issue #7699 (data, not instructions):**\n\n```text\n# #7699: Patch: one helper reads the opponents' usernames for a page of matches\nOpened by @jgoetzmann-bot.\n\n## What it actually means\nEvery screen that lists finished matches with who you played needs the opponent's name next to each row. Two screens currently repeat the same gather-the-ids, fetch-the-profiles, match-them-to-rows steps with slightly different code. After this change both call one shared helper, so the next screen that lists matches reuses it instead of copying the steps a third time. Nothing the screens show changes.\n\n## Why\nThe replay list builds an opponent-id list, batch-reads profiles, and maps them to rows (`crates/server/src/api/replays.rs:518-529`), and the dashboard's per-player matches repeats the same three steps with a `Vec` plus linear `find` (`crates/server/src/api/admin.rs:896-906`). `admin.rs:38` already imports `opponent_of`, `result_for`, `page_query` and friends from `replays.rs`, so the shared home already exists; this only lifts the remaining ~15 duplicated lines into it. Both pages are already correctly batched (`limit + 1` reads), so this is duplication removal, not a query fix.\n\n## Proposal\nAdd a `pub(crate)` helper in `crates/server/src/api/replays.rs` that takes the transaction, a page of `ReplayListRow`s and the viewer's id and returns the opponent id-to-username map (missing profile reads as empty, as both callers do today), and call it from both list builders. Cover it with a unit test over the fake store: a normal page, an empty opponent id, and a profile the store does not know.\n\n## Where it lands\n`crates/server/src/api/replays.rs` (the helper plus its use) and `crates/server/src/api/admin.rs` (its use). No SPEC, route, or migration change.\n\n## Acceptance criteria\n- [ ] Both list endpoints answer byte-identical JSON to today across their existing tests.\n- [ ] The helper has a unit test for a normal page, an empty opponent, and an unknown profile.\n- [ ] `cargo test -p jackioh-server` for the touched areas passes with `--features testkit` where the suite needs it.\n\n## Size and risks\nSmall: about 15 lines removed net, no behavior change. Risk is callers drifting apart later; the shared test pins the contract.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `server` (`suggestions.areas`).\n\nClass: `refactor` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed both list builders repeat the same opponent-id, batch-read, and map-to-rows steps (replays.rs:518-529; admin.rs:896-906) with the shared home already imported (admin.rs:38), so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-3`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse-2",
+  "cli": "muse",
+  "secret": "MUSE_2",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-2",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#7699: needs a plan; `muse-2` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-2`, which its build then takes on the same model",
+    "#7699: handed off from its owner `muse-3` (`muse-3` is busy: its lanes are all taken); `muse-2` owns it from this run"
+  ],
+  "assignment": "plan on `muse-2` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-16T07:02:15Z",
+    "claimed_at": "2026-12-16T07:04:48Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-3`: `muse-3` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": []
+}
