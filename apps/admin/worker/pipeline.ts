@@ -18,6 +18,7 @@ import {
   type WaitingIssue,
   type WaitingList,
 } from "../src/types.ts";
+import { UPSTREAM_TIMEOUT_MS } from "./headers.ts";
 
 export const PIPELINE_CACHE_TTL_SECONDS = 600;
 
@@ -151,7 +152,7 @@ function githubHeaders(token: string): Record<string, string> {
 async function github(path: string, token: string): Promise<unknown> {
   let answer: Response;
   try {
-    answer = await fetch(`${GITHUB_API}${path}`, { headers: githubHeaders(token) });
+    answer = await fetch(`${GITHUB_API}${path}`, { headers: githubHeaders(token), signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS) });
   } catch {
     throw new Unreadable(`GitHub could not be reached for ${path}`);
   }
@@ -167,7 +168,10 @@ async function dataFile(path: string, token: string | undefined): Promise<string
   const url = `${GITHUB_RAW}/${GITHUB_REPOSITORY}/${DATA_BRANCH}/${path}`;
   let answer: Response;
   try {
-    answer = await fetch(url, { headers: token === undefined ? {} : { authorization: `Bearer ${token}` } });
+    answer = await fetch(url, {
+      headers: token === undefined ? {} : { authorization: `Bearer ${token}` },
+      signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
+    });
   } catch {
     throw new Unreadable(`the data branch could not be reached for ${path}`);
   }
