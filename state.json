@@ -58477,6 +58477,7 @@
         "provider": "claude-3",
         "run": "49824685175"
       },
+      "spot_check_n": 1089,
       "started_at": "2026-12-16T15:41:53Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -86774,7 +86775,7 @@
         "verdict": "clean"
       }
     ],
-    "count": 1088
+    "count": 1089
   },
   "statistics": {
     "at": "2026-12-16T17:50:26Z"
