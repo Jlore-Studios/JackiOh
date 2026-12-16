@@ -177,3 +177,13 @@
 {"kind":"part","day":"2026-12-15","run":"49677567171","number":234,"attempt":1,"part":3,"version":"v0.8.5l","played":2350,"kept":2350,"discarded":0,"unrecorded":0,"files":47,"seconds":18376}
 {"kind":"part","day":"2026-12-15","run":"49677567171","number":234,"attempt":1,"part":4,"version":"v0.8.5l","played":2200,"kept":2200,"discarded":0,"unrecorded":0,"files":44,"seconds":18160}
 {"kind":"part","day":"2026-12-15","run":"49677567171","number":234,"attempt":1,"part":5,"version":"v0.8.5l","played":1950,"kept":1950,"discarded":0,"unrecorded":0,"files":39,"seconds":18065}
+{"kind":"filing","day":"2026-12-15","version":"v0.8.5c","site":"staging","batch":"9bf22f638d21b6f7699209ef00e8eee3849f4c52c6775cb4c7666dd32616573f","read":9250,"folded":9250,"left_out":0,"filing_run":"49724051267"}
+{"kind":"filing","day":"2026-12-15","version":"v0.8.5e","site":"staging","batch":"632051d8000edbb1824cbd43358af01812373cf21682adf2780efd18735f9cb3","read":7700,"folded":7700,"left_out":0,"filing_run":"49724051267"}
+{"kind":"filing","day":"2026-12-15","version":"v0.8.5f","site":"staging","batch":"43845f2dfb5f17812868762c4e151bdd5c9b4501eb935bb0027c30e7a887c436","read":8550,"folded":8550,"left_out":0,"filing_run":"49724051267"}
+{"kind":"filing","day":"2026-12-15","version":"v0.8.5i","site":"staging","batch":"79999079679acc42d1b5799a1721758a2d8ce49c3d9e7e74e4a0957954f3e177","read":7850,"folded":7850,"left_out":0,"filing_run":"49724051267"}
+{"kind":"filing","day":"2026-12-15","version":"v0.8.5l","site":"staging","batch":"95a4179b1317e4923f8e7db841dfce4469644c1c4e54b2d7d5e45c28b8dfd6d0","read":9300,"folded":9300,"left_out":0,"filing_run":"49724051267"}
+{"kind":"filing","day":"2026-12-15","version":"v0.8.5c","site":"production","batch":"9bf22f638d21b6f7699209ef00e8eee3849f4c52c6775cb4c7666dd32616573f","read":9250,"folded":9250,"left_out":0,"filing_run":"49724051267"}
+{"kind":"filing","day":"2026-12-15","version":"v0.8.5e","site":"production","batch":"632051d8000edbb1824cbd43358af01812373cf21682adf2780efd18735f9cb3","read":7700,"folded":7700,"left_out":0,"filing_run":"49724051267"}
+{"kind":"filing","day":"2026-12-15","version":"v0.8.5f","site":"production","batch":"43845f2dfb5f17812868762c4e151bdd5c9b4501eb935bb0027c30e7a887c436","read":8550,"folded":8550,"left_out":0,"filing_run":"49724051267"}
+{"kind":"filing","day":"2026-12-15","version":"v0.8.5i","site":"production","batch":"79999079679acc42d1b5799a1721758a2d8ce49c3d9e7e74e4a0957954f3e177","read":7850,"folded":7850,"left_out":0,"filing_run":"49724051267"}
+{"kind":"filing","day":"2026-12-15","version":"v0.8.5l","site":"production","batch":"95a4179b1317e4923f8e7db841dfce4469644c1c4e54b2d7d5e45c28b8dfd6d0","read":9300,"folded":9300,"left_out":0,"filing_run":"49724051267"}
