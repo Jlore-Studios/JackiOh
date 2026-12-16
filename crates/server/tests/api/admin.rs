@@ -130,6 +130,8 @@ async fn r3074000_every_admin_route_answers_403_to_a_non_dev_and_401_unsigned_wr
             ("GET", format!("/api/admin/players/{OTHER}/matches")),
             ("GET", "/api/admin/matches/match-abc".to_string()),
             ("GET", "/api/admin/replays/match-abc".to_string()),
+            ("GET", "/api/admin/duos/matches/match-abc".to_string()),
+            ("GET", "/api/admin/duos/replays/match-abc".to_string()),
             ("GET", "/api/admin/stats/daily".to_string()),
             ("POST", "/api/admin/stats/daily/rebuild".to_string()),
         ]
@@ -1839,6 +1841,228 @@ mod r6024000_one_game_opened {
         .await;
         assert_eq!(unknown["error"]["code"], "not_found", "{unknown}");
         assert_eq!(unknown["error"]["message"], "no such replay", "{unknown}");
+        assert!(audit_rows(&app).await.is_empty(), "a refusal writes no row");
+    }
+}
+
+// One co-op game opened from a seat, live or as its finished replay (R7676000, R7676001)
+
+mod duos_opens {
+    use std::time::Duration;
+
+    use jackioh_engine::wire::{DuosActionBody, DuosSeat};
+    use jackioh_server::config::{ADMIN_GAME_AUDIT_WINDOW_MS, SPECTATE_DELAY_MS};
+    use jackioh_server::duos::registry::registry;
+
+    use super::*;
+    use crate::support::socket::settle;
+
+    const SLACK: Duration = Duration::from_secs(1);
+
+    fn ms(value: i64) -> Duration {
+        Duration::from_millis(u64::try_from(value).expect("a duration fits a u64"))
+    }
+
+    fn live_path(match_id: &str, seat: &str) -> String {
+        format!("/api/admin/duos/matches/{match_id}?seat={seat}")
+    }
+
+    fn replay_path(match_id: &str, seat: &str) -> String {
+        format!("/api/admin/duos/replays/{match_id}?seat={seat}&from=0")
+    }
+
+    /// Both people concede through the live actor, which ends the match (B11).
+    async fn finish_duos(app: &Arc<App>, match_id: &str) {
+        let actor = registry(app).get(match_id).expect("the live actor");
+        for (seat, nonce) in [(DuosSeat::A1, "a1-concede"), (DuosSeat::A2, "a2-concede")] {
+            let answer = actor.submit(seat, nonce.to_string(), DuosActionBody::Concede).await;
+            let answer = serde_json::to_value(&answer).expect("a reply");
+            assert_eq!(answer["type"], "ack", "{answer}");
+        }
+        settle().await;
+        assert!(actor.is_finished(), "the result is written");
+    }
+
+    async fn game_rows(app: &App) -> Vec<(String, Value)> {
+        audit_rows(app).await.into_iter().map(|row| (row.route, row.request)).collect()
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn r7676000_a_dev_reads_a_live_duos_seat_delayed_with_behind_ms() {
+        let (app, tokens) = admin_app(false).await;
+        let (ada, bea) = (person(&app, 3, "Ada").await, person(&app, 4, "Bea").await);
+        let match_id = duos_match(&app, &ada, &bea).await;
+        let early = expect(&app, "GET", &live_path(&match_id, "a1"), &tokens.dev, Value::Null, 200).await;
+        assert_eq!(
+            early,
+            json!({ "matchId": match_id, "seat": "a1", "finished": false, "behindMs": null, "view": null }),
+            "no view is SPECTATE_DELAY_MS old yet"
+        );
+
+        tokio::time::sleep(ms(SPECTATE_DELAY_MS) + SLACK).await;
+        let first = expect(&app, "GET", &live_path(&match_id, "a1"), &tokens.dev, Value::Null, 200).await;
+        assert_eq!(first["seat"], "a1", "{first}");
+        assert_eq!(first["view"]["seat"], "a1", "{first}");
+        assert_eq!(first["view"]["round"], 0, "the mulligans are still open: {first}");
+        assert!(first["behindMs"].as_i64().is_some_and(|behind| behind >= SPECTATE_DELAY_MS), "{first}");
+        assert_eq!(first["finished"], false, "{first}");
+        assert!(first.get("legal").is_none(), "only the view: {first}");
+        let hand = first["view"]["own"]["you"]["hand"].as_array().expect("a1's own hand");
+        assert!(!hand.is_empty(), "a1's own hand: {first}");
+        assert!(
+            first["view"].get("teammate").is_some_and(|teammate| teammate.is_object()),
+            "the teammate's duel is visible by design (§13.6): {first}"
+        );
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn r7676000_a_dev_seated_in_a_duos_game_is_refused_and_unknown_ids_404() {
+        let (app, tokens) = admin_app(false).await;
+        let bea = person(&app, 4, "Bea").await;
+        let match_id = duos_match(&app, &dev_account(&tokens), &bea).await;
+        for seat in ["a1", "a2"] {
+            let refused =
+                expect(&app, "GET", &live_path(&match_id, seat), &tokens.dev, Value::Null, 403).await;
+            assert_eq!(refused["error"]["code"], "forbidden", "{refused}");
+            assert!(
+                refused["error"]["message"].as_str().is_some_and(|text| text.contains("seat")),
+                "{refused}"
+            );
+        }
+        finish_duos(&app, &match_id).await;
+        for seat in ["a1", "a2"] {
+            let refused =
+                expect(&app, "GET", &replay_path(&match_id, seat), &tokens.dev, Value::Null, 403).await;
+            assert_eq!(refused["error"]["code"], "forbidden", "{refused}");
+        }
+        // Its own seat's finished replay it reads as any player does.
+        expect(&app, "GET", &format!("/api/duos/matches/{match_id}/replay"), &tokens.dev, Value::Null, 200)
+            .await;
+        assert!(audit_rows(&app).await.is_empty(), "a refusal writes no row");
+
+        let (ada, cy) = (person(&app, 3, "Ada").await, person(&app, 5, "Cy").await);
+        let strangers = duos_match(&app, &ada, &cy).await;
+        // An AI-team seat answers what an unknown id answers, where the dashboard never asks for one.
+        for path in [
+            live_path(&strangers, "b1"),
+            live_path("d0000000-0000-4000-8000-000000767600", "a1"),
+            replay_path("d0000000-0000-4000-8000-000000767600", "a1"),
+        ] {
+            let answer = expect(&app, "GET", &path, &tokens.dev, Value::Null, 404).await;
+            assert_eq!(answer["error"]["code"], "not_found", "{path}: {answer}");
+        }
+        for seat in ["", "c1", "A1", "p1"] {
+            let path = format!("/api/admin/duos/matches/{}?seat={seat}", strangers);
+            expect(&app, "GET", &path, &tokens.dev, Value::Null, 400).await;
+        }
+        expect(&app, "GET", &format!("/api/admin/duos/matches/{strangers}"), &tokens.dev, Value::Null, 400)
+            .await;
+
+        // A match let go is not held, even with its store row: no actor is rebuilt.
+        registry(&app).stop(&strangers).await;
+        let gone = expect(&app, "GET", &live_path(&strangers, "a1"), &tokens.dev, Value::Null, 404).await;
+        assert_eq!(gone["error"]["code"], "not_found", "a match let go is not held: {gone}");
+        assert!(audit_rows(&app).await.is_empty(), "a refusal writes no row");
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn r7676000_repeated_duos_reads_write_one_audit_row_per_seat() {
+        let (app, tokens) = admin_app(false).await;
+        let (ada, bea) = (person(&app, 3, "Ada").await, person(&app, 4, "Bea").await);
+        let match_id = duos_match(&app, &ada, &bea).await;
+        let live_route = format!("GET /api/admin/duos/matches/{match_id}");
+        let replay_route = format!("GET /api/admin/duos/replays/{match_id}");
+        let request = |seat: &str| json!({ "matchId": match_id, "seat": seat });
+        for _ in 0..3 {
+            expect(&app, "GET", &live_path(&match_id, "a1"), &tokens.dev, Value::Null, 200).await;
+            tokio::time::sleep(SLACK).await;
+        }
+        assert_eq!(game_rows(&app).await, vec![(live_route.clone(), request("a1"))]);
+        let row = &audit_rows(&app).await[0];
+        assert_eq!(row.profile_id.as_deref(), Some(DEV));
+        expect(&app, "GET", &live_path(&match_id, "a2"), &tokens.dev, Value::Null, 200).await;
+        expect(&app, "GET", &live_path(&match_id, "a1"), &tokens.dev, Value::Null, 200).await;
+        expect(&app, "GET", &live_path(&match_id, "a2"), &tokens.dev, Value::Null, 200).await;
+        assert_eq!(
+            game_rows(&app).await,
+            vec![(live_route.clone(), request("a1")), (live_route.clone(), request("a2"))],
+            "the other seat writes its own row"
+        );
+
+        finish_duos(&app, &match_id).await;
+        expect(&app, "GET", &replay_path(&match_id, "a1"), &tokens.dev, Value::Null, 200).await;
+        expect(&app, "GET", &replay_path(&match_id, "a1"), &tokens.dev, Value::Null, 200).await;
+        let rows = game_rows(&app).await;
+        assert_eq!(rows.len(), 3, "{rows:?}");
+        assert_eq!(rows[2], (replay_route.clone(), request("a1")), "the replay writes its own row");
+
+        tokio::time::sleep(ms(ADMIN_GAME_AUDIT_WINDOW_MS) + SLACK).await;
+        expect(&app, "GET", &replay_path(&match_id, "a1"), &tokens.dev, Value::Null, 200).await;
+        expect(&app, "GET", &replay_path(&match_id, "a1"), &tokens.dev, Value::Null, 200).await;
+        let rows = game_rows(&app).await;
+        assert_eq!(rows.len(), 4, "past the window, one row more: {rows:?}");
+        assert_eq!(rows[3], (replay_route, request("a1")));
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn r7676001_a_finished_duos_id_opens_paged_replay_from_the_requested_seat() {
+        let (app, tokens) = admin_app(false).await;
+        let (ada, bea) = (person(&app, 3, "Ada").await, person(&app, 4, "Bea").await);
+        let match_id = duos_match(&app, &ada, &bea).await;
+        let conflict =
+            expect(&app, "GET", &replay_path(&match_id, "a1"), &tokens.dev, Value::Null, 409).await;
+        assert_eq!(conflict["error"]["code"], "conflict", "{conflict}");
+        finish_duos(&app, &match_id).await;
+
+        let (status, own) =
+            api(&app, "GET", &format!("/api/duos/matches/{match_id}/replay"), &ada.token, Value::Null).await;
+        assert_eq!(status, 200, "{own}");
+        let total = own["steps"].as_array().expect("the player's steps").len();
+        assert!(total > 1, "more than the opening step: {own}");
+
+        let devs = expect(&app, "GET", &replay_path(&match_id, "a1"), &tokens.dev, Value::Null, 200).await;
+        assert_eq!(devs["matchId"], json!(match_id));
+        assert_eq!(devs["seat"], "a1", "{devs}");
+        assert_eq!(devs["from"], 0, "{devs}");
+        assert_eq!(devs["total"], total, "{devs}");
+        let steps = devs["steps"].as_array().expect("the dev's steps");
+        assert_eq!(steps.len(), total, "{devs}");
+        for (index, step) in steps.iter().enumerate() {
+            assert_eq!(step["step"], index, "{devs}");
+            assert_eq!(step["view"], own["steps"][index], "step {index} is Ada's own: {devs}");
+            assert_eq!(step["turn"], step["view"]["round"], "a step's turn is its round: {devs}");
+        }
+
+        let from = 1;
+        let page = expect(
+            &app,
+            "GET",
+            &format!("/api/admin/duos/replays/{match_id}?seat=a1&from={from}"),
+            &tokens.dev,
+            Value::Null,
+            200,
+        )
+        .await;
+        assert_eq!(page["from"], from, "{page}");
+        assert_eq!(page["steps"][0]["view"], own["steps"][from], "{page}");
+
+        let past = format!("/api/admin/duos/replays/{match_id}?seat=a1&from={total}");
+        expect(&app, "GET", &past, &tokens.dev, Value::Null, 400).await;
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn r7676001_a_purged_duos_log_answers_410_expired() {
+        let (app, tokens) = admin_app(false).await;
+        let (ada, bea) = (person(&app, 3, "Ada").await, person(&app, 4, "Bea").await);
+        let match_id = duos_match(&app, &ada, &bea).await;
+        finish_duos(&app, &match_id).await;
+        {
+            let mut fake = fake_lock(&app).await;
+            fake.tables.duos.actions.retain(|row| row.match_id != match_id);
+        }
+        let gone = expect(&app, "GET", &replay_path(&match_id, "a1"), &tokens.dev, Value::Null, 410).await;
+        assert_eq!(gone["error"]["code"], "gone", "{gone}");
+        assert!(gone["error"]["message"].as_str().is_some_and(|text| text.contains("expired")), "{gone}");
         assert!(audit_rows(&app).await.is_empty(), "a refusal writes no row");
     }
 }

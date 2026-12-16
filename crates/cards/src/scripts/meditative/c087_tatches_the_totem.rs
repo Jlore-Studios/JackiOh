@@ -7,6 +7,7 @@
 //! summons nothing. End of turn: one Buff on a uniform pick over the hand (R440); Radiant, one more on each
 //! Unit `adjacent_to` this (§3.1). `script_v0_6_2c` keeps the pick over hand and deck.
 
+use crate::query::TRAP_TYPES;
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "meditative-087";
@@ -21,7 +22,7 @@ fn tribal_play(ctx: &EffectContext<'_>, event: &GameEvent) -> bool {
         return false;
     }
     let state: &GameState = ctx.state;
-    if matches!(played_type_of(state, event), Some(CardType::Trap | CardType::FieldTrap)) {
+    if played_type_of(state, event).is_some_and(|played| TRAP_TYPES.contains(&played)) {
         return false;
     }
     def_of(Some(state), def_id).tags.iter().any(|tag| TRIBAL_TAGS.contains(tag))

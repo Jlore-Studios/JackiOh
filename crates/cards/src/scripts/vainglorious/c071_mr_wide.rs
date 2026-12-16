@@ -66,6 +66,7 @@ mod tests {
         s.play(wide.as_str(), json!({ "zone": 2 }));
         let card = s.card(wide.as_str()).clone();
         assert_eq!(jackioh_engine::giga::lanes_of(&card), vec![2, 3, 4]);
+        assert!(has_keyword(&s.stats(wide.as_str()).keywords, KeywordKind::CantDefend));
     }
 
     #[test]

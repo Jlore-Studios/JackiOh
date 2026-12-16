@@ -68,6 +68,20 @@ mod tests {
         id
     }
 
+    #[test]
+    fn r5865655_r5236000_three_uses_spend_its_durability_and_it_goes_to_the_graveyard() {
+        for radiant in [false, true] {
+            let mut s = boots(radiant);
+            for zone in 1..=3 {
+                let body = play_body(&mut s, zone);
+                sprint(&mut s, &body);
+                s.end_turn();
+                s.end_turn();
+            }
+            s.expect_in_zone(super::ID, "graveyard");
+        }
+    }
+
     mod base {
         use super::*;
 
@@ -81,18 +95,6 @@ mod tests {
             assert!(!s.attacks_of(&body).is_empty());
             let other = play_body(&mut s, 2);
             s.expect_refused(|s| sprint(s, &other));
-        }
-
-        #[test]
-        fn r5865655_r5236000_three_uses_spend_its_durability_and_it_goes_to_the_graveyard() {
-            let mut s = boots(false);
-            for zone in 1..=3 {
-                let body = play_body(&mut s, zone);
-                sprint(&mut s, &body);
-                s.end_turn();
-                s.end_turn();
-            }
-            s.expect_in_zone(super::super::ID, "graveyard");
         }
     }
 

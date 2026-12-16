@@ -1,5 +1,6 @@
 //! SPEC §8.16 VG #66 Baron (R5865100, R5865213). The damage its attacks deal, strike and Cleave splash, is
-//! dealt at the start of its controller's next turn to whatever stands then; it takes strikes back as usual.
+//! dealt at the start of its controller's next turn to whatever stands then; a Ranged defender strikes it
+//! back at once.
 
 use jackioh_engine::prelude::*;
 
@@ -53,6 +54,8 @@ mod tests {
         let mut s = board(radiant);
         let baron = s.unit_at(P1, 2).id;
         let middle = s.unit_at(P2, 2).id;
+        assert!(has_keyword(&s.stats(&baron).keywords, KeywordKind::Ranged));
+        assert_eq!(has_keyword(&s.stats(&baron).keywords, KeywordKind::Pierce), radiant);
         s.attack(baron.as_str(), middle.as_str());
         assert_eq!(damages(&s), [0, 0, 0]);
         s.end_turn();
@@ -69,6 +72,20 @@ mod tests {
     #[test]
     fn radiant_its_strike_and_cleave_land_at_its_controllers_next_turn() {
         check(true, 10);
+    }
+
+    #[test]
+    fn ranged_only_a_ranged_defender_strikes_it_back() {
+        for (defender, back) in [("stand-in (1) 1/30", 0), ("stand-in (1) 1/30 Ranged", 1)] {
+            let mut s = crate::scenario(json!({
+                "p1": { "field": [{ "def": ID, "position": "ATK" }], "hand": [FILLER], "library": crate::filler(4) },
+                "p2": { "field": [{ "def": defender, "position": "ATK" }], "hand": [FILLER], "library": crate::filler(4) },
+            }));
+            let baron = s.unit_at(P1, 1).id;
+            let target = s.unit_at(P2, 1).id;
+            s.attack(baron.as_str(), target.as_str());
+            assert_eq!(s.card(baron.as_str()).damage, back, "{defender}");
+        }
     }
 
     #[test]

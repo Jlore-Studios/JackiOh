@@ -398,7 +398,7 @@ describe("the production issue", () => {
     expect(only?.body).toContain("**Next for production:** the next daily full test run (super) on `_staging` that passes every gating job puts the commit it tested live.");
     expect(only?.body).toContain("### How the sites move");
     expect(only?.body).toContain(
-      "- **Staging** moves by itself every two hours: the `_staging` branch takes `main`'s newest commit whose checks (`ci.yml`) passed, and the site deploys it. While the full test run on `_staging` is red it holds still, until the night bot's fix closes \"CI: daily super run failed\"; then it takes `main`'s first green commit after that, and the full test run starts on it at once.",
+      "- **Staging** moves by itself every six hours: the `_staging` branch takes `main`'s newest commit whose checks (`ci.yml`) passed, and the site deploys it. While the full test run on `_staging` is red it holds still, until the night bot's fix closes \"CI: daily super run failed\"; then it takes `main`'s first green commit after that, and the full test run starts on it at once.",
     );
     expect(gh(w).labels).toEqual([LABEL]);
     expect(gh(w).prs).toEqual([]);
@@ -744,7 +744,7 @@ describe("/promote", () => {
     let { id } = say(w, `/promote ${short(ahead, 12)}`);
     expect(reactions(w, id)).toEqual(["confused"]);
     expect(lastReply(w)).toBe(
-      `\`${short(ahead, 12)}\` is not on \`_staging\` yet: promote-staging.yml moves it to main's newest green commit every two hours (Actions -> promote staging -> Run workflow does it now).`,
+      `\`${short(ahead, 12)}\` is not on \`_staging\` yet: promote-staging.yml moves it to main's newest green commit every six hours (Actions -> promote staging -> Run workflow does it now).`,
     );
 
     // On staging by hand: promote-staging.yml never moves it to a commit whose CI did not pass.

@@ -291,3 +291,79 @@ fn agent_exits_cleanly_after_quit() {
     let _ = recv(&session);
     quit(&mut session);
 }
+
+/// R7673000: `miss` answers this build's `skill_miss_action` on the same view and stream, action and cursor
+/// alike, and `info` says the build has it.
+#[test]
+fn r7673000_agent_miss_answers_the_builds_skill_miss() {
+    let view = pinned_view();
+    let state: jackioh_engine::GameState = serde_json::from_value(view.clone()).expect("the view parses");
+    let mut rng = jackioh_engine::Rng::new("agent-miss-test", 3);
+    let expected = jackioh_ai::skill_miss_action(&state, PlayerId::P2, &mut rng);
+    assert!(expected.is_some(), "the pinned position has a miss to play");
+
+    let mut session = spawn_agent();
+    send(&mut session, r#"{"op":"info"}"#);
+    assert_eq!(recv(&session)["skillMiss"], json!(true));
+    let request = json!({
+        "op": "miss", "state": view, "seat": "p2", "rngSeed": "agent-miss-test", "rngCursor": 3,
+    });
+    send(&mut session, &request.to_string());
+    let answer = recv(&session);
+    assert_eq!(
+        answer,
+        json!({ "action": expected, "rngCursor": rng.cursor() }),
+        "the agent's miss is this build's"
+    );
+    send(&mut session, r#"{"op":"miss","seat":"p2","rngSeed":"s"}"#);
+    assert_eq!(recv(&session)["error"], json!("agent: miss needs a state"));
+    quit(&mut session);
+}
+
+/// The duel lines' hashes of `jackioh arena --a self --b <b>` at skill 0 on both seats.
+fn zero_skill_hashes(b: &str, out: &std::path::Path) -> Vec<Value> {
+    let output = Command::new(BIN)
+        .args([
+            "arena",
+            "--a",
+            "self",
+            "--b",
+            b,
+            "--a-skill",
+            "0",
+            "--b-skill",
+            "0",
+        ])
+        .args(["--seed", "r7673000-alike", "--games", "2", "--out"])
+        .arg(out)
+        .output()
+        .expect("run `jackioh arena`");
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    assert!(
+        output.status.success(),
+        "{stdout}{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let lines: Vec<Value> = stdout
+        .lines()
+        .filter_map(|line| serde_json::from_str::<Value>(line).ok())
+        .filter(|line| line.get("hash").is_some())
+        .collect();
+    assert_eq!(lines.len(), 2, "{stdout}");
+    for line in &lines {
+        assert!(line["misses"].as_u64().is_some_and(|misses| misses > 0), "{line}");
+    }
+    lines.iter().map(|line| line["hash"].clone()).collect()
+}
+
+/// R7673000: at skill 0 every decision is a miss, so `self` and a `bin:` of the same build, which plays its
+/// own `miss` on the referee's stream, play the same games.
+#[test]
+fn r7673000_self_and_a_bin_of_the_same_build_play_alike_at_zero_skill() {
+    let out = std::env::temp_dir().join(format!("jackioh-r7673000-{}", std::process::id()));
+    let bin = format!("bin:{BIN}");
+    let with_bin = zero_skill_hashes(&bin, &out.join("bin"));
+    let with_self = zero_skill_hashes("self", &out.join("self"));
+    let _ = std::fs::remove_dir_all(&out);
+    assert_eq!(with_bin, with_self);
+}

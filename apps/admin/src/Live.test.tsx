@@ -5,9 +5,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { adminApi } from "./api.ts";
 import { AuthLossProvider } from "./authLoss.ts";
-import { ASLEEP_TEXT, DUOS_SCOPE_TEXT, LIVE_POLL_MS, Live, NOBODY_TEXT, nobodyElse } from "./Live.tsx";
+import { ASLEEP_TEXT, LIVE_POLL_MS, Live, NOBODY_TEXT, nobodyElse } from "./Live.tsx";
 import { GAME_POLL_MS } from "./Game.tsx";
-import { ASLEEP, AWAKE, BUSY, LIVE_GAME, QUIET, REPLAY_PAGE } from "./test/canned.ts";
+import { ASLEEP, AWAKE, BUSY, DUOS_LIVE_GAME, LIVE_GAME, QUIET, REPLAY_PAGE } from "./test/canned.ts";
 import { fakeFetch, type Route } from "./test/fakes.ts";
 import { testids } from "./testids.ts";
 import { IDLE_QUIET_MS } from "./wire.ts";
@@ -257,14 +257,25 @@ describe("Live", () => {
     expect(screen.getByTestId(testids.replayId)).toBeInTheDocument();
   });
 
-  it("R6024000 a Duos row names the 1v1-only scope where Open would be", async () => {
-    await open({ [`GET ${AWAKE_URL}`]: { body: AWAKE }, [`GET ${LIVE_URL}`]: { body: BUSY } });
+  it("R7676000 a co-op row opens the delayed seat view", async () => {
+    const live = "/api/admin/duos/matches/m-2?seat=a1";
+    const fake = await open({
+      [`GET ${AWAKE_URL}`]: { body: AWAKE },
+      [`GET ${LIVE_URL}`]: { body: BUSY },
+      [`GET ${live}`]: { body: DUOS_LIVE_GAME },
+    });
     const rows = screen.getAllByTestId(testids.liveMatch);
-    expect(rows.map((row) => within(row).queryByTestId(testids.liveOpen) !== null)).toEqual([true, false, true]);
+    expect(rows.map((row) => within(row).queryByTestId(testids.liveOpen) !== null)).toEqual([true, true, true]);
     const [, second] = rows;
-    if (second === undefined) throw new Error("a Duos row");
-    expect(second).toHaveTextContent("Duos");
-    expect(second).toHaveTextContent(DUOS_SCOPE_TEXT);
+    if (second === undefined) throw new Error("a co-op row");
+    fireEvent.click(within(second).getByTestId(testids.liveOpen));
+    await advance(0);
+    expect(screen.getByTestId(testids.game)).toHaveAttribute("data-match-id", "m-2");
+    expect(screen.getByTestId(testids.gameSeat("a1"))).toHaveTextContent("A1: Bea#4");
+    expect(screen.getByTestId(testids.gameSeat("a2"))).toHaveTextContent("A2");
+    expect(screen.getByTestId(testids.gameView)).toHaveAttribute("data-viewer", "a1");
+    expect(screen.getByTestId(testids.gameBehind)).toHaveTextContent("6 s behind");
+    expect(fake.sent("GET", live)).toHaveLength(1);
   });
 
   it("R6024000 the replay-id form names the 1v1-only scope", async () => {

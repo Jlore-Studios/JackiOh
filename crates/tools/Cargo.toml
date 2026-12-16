@@ -33,6 +33,8 @@ proc-macro2 = { workspace = true }
 [dev-dependencies]
 # export_card_text.rs: crates/cards/card-text.yaml, parsed (#2498).
 yaml_serde = { workspace = true }
+# invariant_triage_key_comes_from_the_message_id applies failures.py's FUZZ_INVARIANT (#7606).
+regex = { workspace = true }
 
 [lints]
 workspace = true

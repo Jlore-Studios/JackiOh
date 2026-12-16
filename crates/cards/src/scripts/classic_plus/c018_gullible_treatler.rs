@@ -1,16 +1,15 @@
 //! C+ #18 Gullible Treatler (SPEC §8.7 row 18, §6.1, §6.3, R383, R418, R195, R5691005, R767000, R5691020).
 
+use crate::query::BACKROW_TYPES;
 use jackioh_engine::effects::sacrifice;
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "classicplus-018";
 
-/// "Field Spell or Trap": a Field Trap is a Trap too (§8 Conventions).
-const COUNTED: &[CardType] = &[CardType::FieldSpell, CardType::Trap, CardType::FieldTrap];
-
 fn controls_field_spell_or_trap(state: &GameState, player: PlayerId) -> bool {
     slots_of(player, Row::Backrow).iter().any(|slot| match card_at(state, slot) {
-        Some(card) => COUNTED.contains(&card_type_of(state, card)),
+        // "Field Spell or Trap": a Field Trap is a Trap too (§8 Conventions).
+        Some(card) => BACKROW_TYPES.contains(&card_type_of(state, card)),
         None => false,
     })
 }

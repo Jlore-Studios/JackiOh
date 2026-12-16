@@ -112,7 +112,12 @@ mod tests {
             salvo(&mut s, &unit);
             let now = kinds(&s, &unit);
             assert!(now.contains(&KeywordKind::Windfury) && now.contains(&KeywordKind::FirstStrike));
+            assert!(now.contains(&KeywordKind::Frenzy));
             s.end_turn();
+            let later = kinds(&s, &unit);
+            for gone in [KeywordKind::Frenzy, KeywordKind::FirstStrike, KeywordKind::Windfury] {
+                assert!(!later.contains(&gone), "{gone:?} ends with the turn (R4587000)");
+            }
             s.end_turn();
         }
         s.expect_in_zone(ID, "field");

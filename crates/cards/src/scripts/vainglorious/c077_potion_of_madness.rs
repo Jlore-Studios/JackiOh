@@ -129,6 +129,7 @@ mod tests {
         let mid = s.unit_at(P2, 2);
         s.play(ID, json!({ "targets": pick::instance(&mid) }));
         assert_eq!(s.card(&mid).controller, P1);
+        assert!(has_rush(&s, &mid));
         s.end_turn();
         assert_eq!(s.card(&mid).controller, P2);
     }

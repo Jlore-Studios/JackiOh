@@ -522,7 +522,7 @@ export function createDuosClient(options: DuosClientOptions): DuosClient {
       if (current !== null) letGo(current, "leaving the match");
       patch({ connection: "closed" });
     },
-    url: () => base,
+    url: () => socketUrlFor(base, options.matchId),
     setToken: (next) => {
       given = next;
       if (refusedToken === null || next === refusedToken) return;

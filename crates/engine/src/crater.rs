@@ -91,7 +91,7 @@ pub fn lock_on_firing(sink: &mut EngineSink<'_>, trap: &CardInstance, at: Option
         return;
     }
     let printed = crate::faces::card_type_of_face(sink.state, &trap.def_id, trap.radiant);
-    if printed != CardType::Trap && printed != CardType::FieldTrap {
+    if !crate::catalog::TRAP_TYPES.contains(&printed) {
         return;
     }
     if !crate::layers::unit_has(sink.state, trap, KeywordKind::Crater) {

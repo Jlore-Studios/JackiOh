@@ -43,7 +43,7 @@ pub fn play_record_of(state: &GameState, card: &CardInstance) -> Option<PlayReco
 
 /// Set face-down (§3.2, R33), so never a face-up play (R451).
 pub(crate) fn played_face_down(type_: CardType) -> bool {
-    type_ == CardType::Trap || type_ == CardType::FieldTrap
+    crate::catalog::TRAP_TYPES.contains(&type_)
 }
 
 /// §10.5 step 4, B5 E4: count one play of `card` by `player`, as placed (after step 3's Radiant).

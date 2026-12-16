@@ -35,6 +35,8 @@ import {
   SEEN_TRANSLATIONS_MAX,
   formatDateTime,
   formatDay,
+  formatList,
+  formatMonthName,
   formatNumber,
   formatSeconds,
   LOCALES,
@@ -260,26 +262,34 @@ describe("R711000 internationalisation and reader language", () => {
       }
     }
     Object.defineProperty(Intl, "NumberFormat", { value: RecordingNumberFormat, configurable: true, writable: true });
-    const dateSpy = vi.spyOn(Date.prototype, "toLocaleString");
+    const RealDateTimeFormat = Intl.DateTimeFormat;
+    const dateTags: Intl.LocalesArgument[] = [];
+    class RecordingDateTimeFormat extends RealDateTimeFormat {
+      constructor(locales?: Intl.LocalesArgument, options?: Intl.DateTimeFormatOptions) {
+        super(locales, options);
+        dateTags.push(locales);
+      }
+    }
+    Object.defineProperty(Intl, "DateTimeFormat", { value: RecordingDateTimeFormat, configurable: true, writable: true });
     try {
       formatNumber(1234);
       formatSeconds(5);
       formatDateTime(1900000000000);
       expect(numberTags).toEqual([undefined, undefined]);
-      expect(dateSpy.mock.calls.map((call) => call[0])).toEqual([undefined]);
+      expect(dateTags).toEqual([undefined]);
 
       numberTags.length = 0;
-      dateSpy.mockClear();
+      dateTags.length = 0;
 
       await setLocale("zh-CN");
       formatNumber(1234);
       formatSeconds(5);
       formatDateTime(1900000000000);
       expect(numberTags).toEqual(["zh-CN", "zh-CN"]);
-      expect(dateSpy.mock.calls.map((call) => call[0])).toEqual(["zh-CN"]);
+      expect(dateTags).toEqual(["zh-CN"]);
     } finally {
       Object.defineProperty(Intl, "NumberFormat", { value: RealNumberFormat, configurable: true, writable: true });
-      dateSpy.mockRestore();
+      Object.defineProperty(Intl, "DateTimeFormat", { value: RealDateTimeFormat, configurable: true, writable: true });
     }
   });
 
@@ -332,6 +342,64 @@ describe("R711000 internationalisation and reader language", () => {
       resetLocaleForTests();
       for (let i = 0; i < 10; i++) expect(formatDay("2026-10-10")).toBe("2026-10-10");
       expect(built.DateTimeFormat).toBe(1);
+    } finally {
+      for (const name of Object.keys(real) as Name[]) {
+        Object.defineProperty(Intl, name, { value: real[name], configurable: true, writable: true });
+      }
+    }
+  });
+
+  it("R711000 formatDateTime, formatList and formatMonthName reuse one Intl object per locale and options shape", async () => {
+    type Name = "DateTimeFormat" | "ListFormat";
+    const real = { DateTimeFormat: Intl.DateTimeFormat, ListFormat: Intl.ListFormat };
+    const built: Record<Name, number> = { DateTimeFormat: 0, ListFormat: 0 };
+    for (const name of Object.keys(real) as Name[]) {
+      const Real = real[name] as unknown as new (...args: unknown[]) => object;
+      const Counting = class extends Real {
+        constructor(...args: unknown[]) {
+          super(...args);
+          built[name]++;
+        }
+      };
+      Object.defineProperty(Intl, name, { value: Counting, configurable: true, writable: true });
+    }
+    const at = 1900000000000;
+    const medium: Intl.DateTimeFormatOptions = { dateStyle: "medium", timeStyle: "short" };
+    try {
+      for (let i = 0; i < 1000; i++) expect(formatDateTime(at + i, medium)).toBe(new Date(at + i).toLocaleString(undefined, medium));
+      expect(built.DateTimeFormat).toBe(1);
+      // Another shape is another object; key order does not matter.
+      formatDateTime(at, { month: "short", year: "numeric" });
+      formatDateTime(at, { year: "numeric", month: "short" });
+      expect(built.DateTimeFormat).toBe(2);
+      // No options is the whole date and time, as toLocaleString gives, and other shapes pass through as given.
+      expect(formatDateTime(at)).toBe(new Date(at).toLocaleString());
+      expect(formatDateTime(new Date(at), { timeStyle: "short" })).toBe(new Date(at).toLocaleString(undefined, { timeStyle: "short" }));
+      expect(formatDateTime(at, { hour12: false })).toBe(new Date(at).toLocaleString(undefined, { hour12: false }));
+      expect(formatDateTime(at, { timeZone: "UTC" })).toBe(new Date(at).toLocaleString(undefined, { timeZone: "UTC" }));
+      // A moment that is no moment reads as toLocaleString read it, and builds nothing.
+      const before = built.DateTimeFormat;
+      expect(formatDateTime(Number.NaN)).toBe("Invalid Date");
+      expect(formatDateTime(new Date("nonsense"), medium)).toBe("Invalid Date");
+      expect(built.DateTimeFormat).toBe(before);
+
+      const items = ["a", "b", "c"];
+      for (let i = 0; i < 100; i++) expect(formatList(items)).toBe(new real.ListFormat(undefined, { type: "conjunction" }).format(items));
+      expect(built.ListFormat).toBe(1);
+      for (let i = 0; i < 100; i++) {
+        expect(formatMonthName(3, "en")).toBe(new real.DateTimeFormat("en", { month: "long", timeZone: "UTC" }).format(Date.UTC(2000, 2, 1, 12)));
+      }
+      const withMonth = built.DateTimeFormat;
+      for (let month = 1; month <= 12; month++) formatMonthName(month, "en");
+      expect(built.DateTimeFormat).toBe(withMonth);
+      expect(formatMonthName(10, "zh-CN")).toBe("十月");
+      expect(built.DateTimeFormat).toBe(withMonth + 1);
+
+      await setLocale("zh-CN");
+      for (let i = 0; i < 100; i++) expect(formatDateTime(at, medium)).toBe(new Date(at).toLocaleString("zh-CN", medium));
+      expect(built.DateTimeFormat).toBe(withMonth + 2);
+      expect(formatList(items)).toBe(new real.ListFormat("zh-CN", { type: "conjunction" }).format(items));
+      expect(built.ListFormat).toBe(2);
     } finally {
       for (const name of Object.keys(real) as Name[]) {
         Object.defineProperty(Intl, name, { value: real[name], configurable: true, writable: true });

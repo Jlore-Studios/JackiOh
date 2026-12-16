@@ -1,6 +1,6 @@
 # Moves production once a day by itself, and sooner on request, never past a red super run (#2750;
 # daily since 2026-11-03, the owners' call), taking its commits from the `_staging` branch (#3275, the
-# owners' call of 2026-11-05). promote-staging.yml moves `_staging` every two hours to main's newest
+# owners' call of 2026-11-05). promote-staging.yml moves `_staging` every six hours to main's newest
 # green commit, and each move starts super.yml's gating half there (#6016). The daily promotion: when a
 # run on `_staging` passes every gating job, without waiting on the report-only half, and production
 # has not moved in PROMOTE_EVERY_MINUTES, the script merges the commit it tested into production (through a pull request super does not run on

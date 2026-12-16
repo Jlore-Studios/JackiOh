@@ -20,7 +20,7 @@ import { moveLine } from "../daily/DailyClockPill.tsx";
 import { EmptyState } from "../empty/EmptyState.tsx";
 import { LoadFailed } from "../failed/LoadFailed.tsx";
 import { Dialog } from "../game/Dialog.tsx";
-import { getLocale, t, useLocale } from "../i18n/i18n.ts";
+import { formatList, t, useLocale } from "../i18n/i18n.ts";
 import { declineDailyChallenge } from "../net/daily.ts";
 import { attempt, messageOf } from "../net/errors.ts";
 import { getDecks, joinRoom } from "../net/api.ts";
@@ -371,7 +371,7 @@ function sourceWords(source: InboxSource): string {
 
 /** R5857000: the lists the inbox could not check, named in one sentence, with Try again (R7364000). */
 function UncheckedNotice({ unchecked }: { unchecked: readonly InboxSource[] }): ReactElement {
-  const lists = new Intl.ListFormat(getLocale(), { type: "conjunction" }).format(unchecked.map(sourceWords));
+  const lists = formatList(unchecked.map(sourceWords));
   return (
     <LoadFailed
       compact

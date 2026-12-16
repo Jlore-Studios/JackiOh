@@ -6,12 +6,14 @@
 // two outcome-identical on every catalog entry. All 45 fixtures on disk are valid, so no refusal branch
 // had ever fired in a check. This suite writes scratch deck dirs — one planted violation per
 // refusal branch — runs the script over each, and holds it to exit 1 naming the violation,
-// plus one valid dir exiting 0. No ruling: SPEC §2.6 L2/L3/L6, §9.4 deckbuilding and
+// plus one valid dir exiting 0. #7730's two cases plant scratch spec dirs instead (through
+// the script's spec/support dir overrides), quoting a missing deck through `seedGame` and
+// through `cy.fixture`. No ruling: SPEC §2.6 L2/L3/L6, §9.4 deckbuilding and
 // R180/R184/R290/R674/R1857001 already rule these refusals; the script and the predicate are
 // referenced only.
 
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -110,9 +112,50 @@ const VALID_HANDICAP: Record<string, unknown> = {
   extraDrawsPerTurn: 0,
 };
 
-function check(dir: string): { status: number | null; output: string } {
-  const run = spawnSync(process.execPath, [SCRIPT, dir], { encoding: "utf8" });
+function check(dir: string, env: Record<string, string> = {}): { status: number | null; output: string } {
+  const run = spawnSync(process.execPath, [SCRIPT, dir], { encoding: "utf8", env: { ...process.env, ...env } });
   return { status: run.status, output: run.stdout + run.stderr };
+}
+
+/**
+ * A scratch run tree for #7730's inverse pass: `decks/` holding one valid `base: true`
+ * deck owned by the planted spec (so the file-side pass stays green), `specs/` holding
+ * that spec, and `support/` holding a copy of the repo's `playthrough.ts` (so the #6969
+ * derived-prefix holds stay green). The script reads all three through its
+ * `JACKIOH_CHECK_FIXTURES_SPECS_DIR`/`JACKIOH_CHECK_FIXTURES_SUPPORT_DIR` overrides.
+ */
+function writeScratchTree(
+  deckId: string,
+  specName: string,
+  specSource: string,
+): { dir: string; env: Record<string, string> } {
+  const root = mkdtempSync(join(tmpdir(), "jackioh-check-fixtures-"));
+  scratch = root;
+  const decks = join(root, "decks");
+  const specs = join(root, "specs");
+  const support = join(root, "support");
+  mkdirSync(decks, { recursive: true });
+  mkdirSync(specs, { recursive: true });
+  mkdirSync(support, { recursive: true });
+  writeFileSync(
+    join(decks, `${deckId}.json`),
+    JSON.stringify({
+      id: deckId,
+      spec: specName,
+      description: `#7730 scratch deck ${deckId}: a planted pre-flight case, not a real fixture.`,
+      cards: FILLERS.slice(0, DECK_SIZE),
+      base: true,
+    }),
+  );
+  writeFileSync(join(specs, specName), specSource);
+  writeFileSync(join(support, "playthrough.ts"), readFileSync(join(ROOT, "e2e/support/playthrough.ts"), "utf8"));
+  return {
+    dir: decks,
+    env: {
+      JACKIOH_CHECK_FIXTURES_SPECS_DIR: specs,
+      JACKIOH_CHECK_FIXTURES_SUPPORT_DIR: support,
+    },
+  };
 }
 
 /** `cards` of distinct fillers with the first doubled, still DECK_SIZE long: only the duplicate fires. */
@@ -132,7 +175,20 @@ function row(id: string): DeckableRow {
 describe("check-fixtures", () => {
   it("#6785 a valid scratch dir exits 0", () => {
     expect(FILLERS.length).toBeGreaterThanOrEqual(DECK_SIZE);
-    const { status, output } = check(writeDeck("zz-6785-valid", FILLERS.slice(0, DECK_SIZE), { base: true }));
+    // Since #7730 the repo's specs quote real decks, so a scratch decks dir alone no longer
+    // agrees with them: the valid tree plants its own spec (plus support) dir too, all quoting
+    // nothing missing, and the whole tree exits 0.
+    const tree = writeScratchTree(
+      "zz-6785-valid",
+      "zz-6785-valid.cy.ts",
+      `describe("zz-6785 scratch spec", () => {
+  it("deals the valid deck", () => {
+    cy.seedGame({ seed: "zz-6785-seed", a: "zz-6785-valid", b: "zz-6785-valid" });
+  });
+});
+`,
+    );
+    const { status, output } = check(tree.dir, tree.env);
     expect(status, output).toBe(0);
     expect(output).toContain("deck fixture(s) OK");
   });
@@ -318,6 +374,48 @@ describe("check-fixtures", () => {
     expect(status, output).toBe(1);
     expect(output).toContain("handicap.foo is not a handicap field");
     expect(output).toContain("R180");
+  });
+
+  it("#7730 a seedGame deck id with no file fails naming the spec and the key", () => {
+    const specName = "zz-7730-seedgame.cy.ts";
+    const tree = writeScratchTree(
+      "99-7730-valid",
+      specName,
+      `describe("zz-7730 scratch spec", () => {
+  it("deals a missing deck", () => {
+    cy.seedGame({ seed: "99-7730-seed-19", a: "99-7730-missing", b: "99-7730-valid" });
+  });
+});
+`,
+    );
+    const { status, output } = check(tree.dir, tree.env);
+    expect(status, output).toBe(1);
+    expect(output).toContain("1 problem(s)");
+    expect(output).toContain(specName);
+    expect(output).toContain("99-7730-missing");
+    // The key-shaped `seed:` value is excluded by name: only the dealt id fails.
+    expect(output).not.toContain("99-7730-seed-19");
+  });
+
+  it("#7730 a cy.fixture decks path with no file fails naming the spec and the key", () => {
+    const specName = "zz-7730-fixture.cy.ts";
+    const tree = writeScratchTree(
+      "99-7730-valid",
+      specName,
+      `describe("zz-7730 scratch spec", () => {
+  it("loads a missing deck", () => {
+    cy.seedGame({ seed: "99-7730-seed-7", a: "99-7730-valid", b: "99-7730-valid" });
+    cy.fixture("decks/nope.json");
+  });
+});
+`,
+    );
+    const { status, output } = check(tree.dir, tree.env);
+    expect(status, output).toBe(1);
+    expect(output).toContain("1 problem(s)");
+    expect(output).toContain(specName);
+    expect(output).toContain("nope");
+    expect(output).not.toContain("99-7730-seed-7");
   });
 
   it("#6785 the predicate and the script agree on every planted card row", () => {

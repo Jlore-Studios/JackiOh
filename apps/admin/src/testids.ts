@@ -1,6 +1,6 @@
 // The `data-testid`s the e2e suite drives (README.md, Test ids).
 
-import type { Bar, ClearPart, Ladder, Seat, SocketKind } from "./types.ts";
+import type { AnySeat, Bar, ClearPart, Ladder, SocketKind } from "./types.ts";
 
 export const testids = {
   loading: "admin-loading",
@@ -87,7 +87,7 @@ export const testids = {
   // R6024000: seat buttons carry `aria-pressed`, replay steps `data-step`.
   game: "admin-game",
   gameBack: "admin-game-back",
-  gameSeat: (seat: Seat) => `admin-game-seat-${seat}`,
+  gameSeat: (seat: AnySeat) => `admin-game-seat-${seat}`,
   gameWaiting: "admin-game-waiting",
   gameBehind: "admin-game-behind",
   gameView: "admin-game-view",

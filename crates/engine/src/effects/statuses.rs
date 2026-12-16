@@ -218,7 +218,7 @@ fn face_up_non_unit(state: &GameState, card: &CardInstance) -> bool {
     let card_type = crate::faces::card_type_of(state, card);
     card_type != CardType::Unit
         && card.set_as.is_none()
-        && (!matches!(card_type, CardType::Trap | CardType::FieldTrap) || card.face_up == Some(true))
+        && (!crate::catalog::TRAP_TYPES.contains(&card_type) || card.face_up == Some(true))
 }
 
 /// R5681000: `dormant_target` (R3557002) for every Unit in scope and every face-up non-Unit permanent
