@@ -81912,12 +81912,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "7720": {
-        "at": "2026-12-16T09:10:50Z",
-        "why": "Confirmed at sync.ts:620-643 with the pinning test at sync.test.ts:1015, and no open issue, PR, ruling, or decision covers it; plan must update that test to the new wait-riding pass."
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-12-15T09:43:40Z",
       "2026-12-15T10:39:16Z",
@@ -82011,7 +82006,8 @@
       "2026-12-16T08:05:42Z",
       "2026-12-16T08:35:07Z",
       "2026-12-16T08:35:07Z",
-      "2026-12-16T08:51:59Z"
+      "2026-12-16T08:51:59Z",
+      "2026-12-16T09:10:53Z"
     ],
     "decided": [
       {
