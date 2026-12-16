@@ -60479,6 +60479,23 @@
         "until": "2026-12-16T20:57:29Z"
       },
       "queued_at": "2026-12-16T20:27:29Z",
+      "session": {
+        "action": "build",
+        "artifact": 17042834068,
+        "artifact_bytes": 375830,
+        "artifact_name": "work",
+        "at": "2026-12-16T20:27:43Z",
+        "bytes": 198704,
+        "cwd": "/home/runner/work/_temp/work/item-7713",
+        "ended": "built: built and checked; its own review run, on this subscription, reviews it next",
+        "head": "57ec59090c184ea2f1fad5ac3c5b996d61172e0d",
+        "id": "3d84b22e-8fd5-4d93-bec6-2327031245b4",
+        "kind": "build",
+        "model": "opus",
+        "project": "-home-runner-work--temp-work-item-7713",
+        "provider": "claude-4",
+        "run": "49860606803"
+      },
       "votes": {
         "approvals": [],
         "builder": "claude",
