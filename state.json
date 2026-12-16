@@ -57408,7 +57408,7 @@
       "verdict_rounds": 1
     },
     "7792": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
       "difficulty_by": {
         "at": "2026-12-16T13:46:09Z",
@@ -57442,25 +57442,24 @@
         "reason": "planned on sonnet",
         "trail": "- Grep: {\"pattern\": \"misses|inconclusive|SCREEN_MIN_DECIDED\", \"path\": \"crates/tools/src/arena.rs\", \"output_mode\": \"content\"}\n- Grep: {\"pattern\": \"misses\", \"path\": \"training/improve.md\", \"output_mode\": \"content\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7792/crates/tools/src/arena.rs\", \"offset\": 1395, \"limit\": 240}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7792/training/improve.md\", \"offset\": 110, \"limit\": 40}\n- Grep: {\"pattern\": \"tally\\\\(|a_skill|b_skill|Tally \\\\{|Paired \\\\{\", \"path\": \"/home/runner/work/_temp/work/item-7792/crates/tools\", \"output_mode\": \"content\", \"glob\": \"*.rs\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7792/crates/tools/src/arena.rs\", \"offset\": 1995, \"limit\": 95}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7792/crates/tools/src/arena.rs\", \"offset\": 340, \"limit\": 60}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7792/crates/tools/src/arena.rs\", \"offset\": 1620, \"limit\": 70}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7792/crates/tools/src/arena.rs\", \"offset\": 150, \"limit\": 20}\n- Grep: {\"pattern\": \"inconclusive\", \"glob\": \"*.md\", \"output_mode\": \"files_with_matches\", \"head_limit\": 30}\n- Grep: {\"pattern\": \"inconclusive\", \"path\": \"/home/runner/work/_temp/work/item-7792/training/README.md\", \"output_mode\": \"content\"}\n- Grep: {\"pattern\": \"inconclusive|miss\", \"path\": \"/home/runner/work/_temp/work/item-7792/spec/rulings/R7673000.md\", \"output_mode\": \"content\"}\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-7792/.bot-plan.md\", \"content\": \"## Decisions\\n\\n- **\\\"Skill screen\\\" is not just `screen`.** `tally(.., screen: bool)` is true for every `--set` scree\u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"The change sits in crates/tools (arena.rs tally) plus one doc line; it touches no engine rules (line 1), no AI decisions (line 2), no cross-crate contract (line 3), no migration (line 4), and about 3 files (line 5).\"} -->"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
-      "owner": "claude-4",
-      "owner_since": "2026-12-16T13:36:04Z",
-      "owner_why": "handed off from `muse-3`: `muse-3` is busy: its lanes are all taken",
+      "live": "building",
+      "owner": "claude-3",
+      "owner_since": "2026-12-16T14:50:28Z",
+      "owner_why": "handed off from `claude-4`: `claude-4` is busy: its lanes are all taken",
       "pending_request": false,
       "planned_at": "2026-12-16T13:46:13Z",
       "planned_by": "`claude-4` (claude, `sonnet`, medium)",
       "planned_by_id": "claude-4",
       "planned_model": "sonnet",
       "planned_tier": "medium",
-      "provider": "claude-4",
+      "provider": "claude-3",
       "queued_at": "2026-12-16T13:33:31Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "49809379198",
+      "run_id": "pending:5f227ca3-1797432567",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-16T13:36:04Z",
+      "started_at": "2026-12-16T14:50:28Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -58345,9 +58344,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-16T14:49:09Z",
+    "at": "2026-12-16T14:50:28Z",
     "url": "",
-    "what": "review #7807 on claude-4"
+    "what": "build #7792 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-16T14:34:28Z",
