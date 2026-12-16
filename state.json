@@ -87657,6 +87657,10 @@
       "7880": {
         "at": "2026-12-16T21:27:28Z",
         "why": "Board.tsx:951 formats the fallback with formatSeconds(Math.ceil(...)) while Clock.tsx:242-244 clamps with Math.max(0,...), so a slightly past deadline shows negative seconds."
+      },
+      "7882": {
+        "at": "2026-12-16T21:27:43Z",
+        "why": "Clock.tsx:37 ticks every 200ms while Clock.tsx:447 shows the fuse only when urgent and the text changes once a second, so the plan keeps 200ms under urgency/prompts and measures re-renders before and after."
       }
     },
     "auto_approved": [
