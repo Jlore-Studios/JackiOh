@@ -53804,9 +53804,11 @@
         "by": "`muse` (medium)",
         "sha": "9ff0e56fbbc65a6d3b547513f864ec130cf21576"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-16T05:43:08Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-16T06:25:12Z",
         "family": "muse",
@@ -53816,6 +53818,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: stalled downloads stop hanging the client\"} -->\n- ## What changed and why\n- Stalled downloads can no longer hang the client forever. A new shared helper, [fetchWithTimeout.ts](/home/runner/work/_temp/work/item-7680/apps/web/src/net/fetchWithTimeout.ts), races `fetch` against a timer: on timeout it aborts the signal and rejects with `FetchTimeoutError`, distinct from HTTP r\u2026\n- - [wasm/index.ts](/home/runner/work/_temp/work/item-7680/apps/web/src/wasm/index.ts): the engine download goes through the helper with new `ENGINE_DOWNLOAD_TIMEOUT_MS` (10s, beside `BOOT_MODULE_FETCH_PRIORITY`). A second wait covers the whole download through `compileStreaming`, because `fetch` set\u2026\n- - [audio/engine.ts](/home/runner/work/_temp/work/item-7680/apps/web/src/audio/engine.ts): `fetchAudioBytes` uses the helper and races `arrayBuffer()` against the same wait with new `AUDIO_FETCH_TIMEOUT_MS` (10s in [constants.ts](/home/runner/work/_temp/work/item-7680/apps/web/src/audio/constants.ts\u2026\n- - [audio/music.ts](/home/runner/work/_temp/work/item-7680/apps/web/src/audio/music.ts): untouched by design; its default `fetchBytes` wraps `fetchAudioBytes`, so music is fixed through the same choke point.\n- ## Tests\n- New tests pin the timeout, the abort, and both failure paths: helper stall/fast/aborted-caller/mid-flight-abort cases; a wasm stall that rejects, aborts, and refetches on retry plus a fast-download no-leak case; an audio `fetchAudioBytes` stall; a stalled voice line (dropped `late` at `VOICE_LATE_M\u2026\n- ## Decisions the issue did not settle\n- - The helper also races a mid-flight caller abort (the `api.ts` `sharedGet` pattern) instead of only forwarding it, since a `fetch` that ignores its signal would otherwise still hang; rejected: forward-only.\n- - One outer wait per call site covers headers plus body read, accepting two same-length timers firing together; rejected: timing only `fetch()`, which leaves mid-body stalls.\n- - A stalled voice line pins outcome `late` rather than the speech fallback, because the existing `VOICE_LATE_MS` drop fires first at 600ms; the fetch timeout still evicts the bytes and frees the slot. The music retry test uses an `opponentTurn` request because an identical re-request is a no-op by \u2026\n- A reviewer should look twice at the double-timer overlap in `fetchAudioBytes` (helper plus outer wait) and at the wasm outer race, which relies on the mocked `compileStreaming` rejecting when its source promise rejects.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-7680 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-7680/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 7680,
       "kind": "review",
       "live": "reviewing",
