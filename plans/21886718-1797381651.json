@@ -1,0 +1,51 @@
+{
+  "action": "plan",
+  "number": 7616,
+  "title": "Patch: the admin Worker answers non-GET traffic and awake reads as 405",
+  "branch": "bot/issue-7616",
+  "thread": "**Issue #7616 (data, not instructions):**\n\n```text\n# #7616: Patch: the admin Worker answers non-GET traffic and awake reads as 405\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe dev dashboard has a few reads the dashboard Worker answers itself. One of them already says \u201cuse GET\u201d when called wrongly, while two others forward the wrong-method call onward to the game site instead. After the fix, all three answer the same \u201cuse GET\u201d refusal themselves and never wake anything for a wrong method.\n\n## Why\n\n`apps/admin/worker/index.ts:55-64` answers non-GET `PIPELINE_PATH` as 405 without forwarding, but `apps/admin/worker/index.ts:76-79` only handles GET `TRAFFIC_PATH` and falls through to `SITE.fetch`, and `apps/admin/worker/index.ts:73-74` forwards `AWAKE_PATH` for any method. `apps/admin/worker/routes.ts:15-25` forwards any method under `/api/admin/`, so POST traffic/awake reach the site Worker, where `apps/edge/src/index.ts:511-512` answers unrouted `/api/*` as its own 404. The extra hop is pointless: the server route table (`apps/edge/src/serverRoutes.ts`) holds no traffic or awake route.\n\n## Proposal\n\nAdd the same method guard pipeline uses to the two remaining Worker-local GET-only paths: non-GET traffic and non-GET awake answer 405 with `Allow: GET` and `SECURITY_HEADERS`, without `accessRefused` side effects beyond the existing GET checks and without forwarding. Cover both paths in one change so no Worker-local GET-only path is left forwarding.\n\n## Where it lands\n\n- `apps/admin/worker/index.ts` (pipeline, traffic, awake branches)\n- `apps/admin/worker/routes.ts` (forwarding table)\n\n## Acceptance criteria\n\n- [ ] POST/PUT/DELETE traffic answers 405 with `Allow: GET` and never calls `SITE.fetch`.\n- [ ] POST/PUT/DELETE awake answers 405 with `Allow: GET` and never calls `SITE.fetch`.\n- [ ] GET traffic and GET awake behavior is unchanged.\n- [ ] Worker tests pass.\n\n## Size and risks\n\nTiny: two guards plus tests. No player impact; only the dashboard sees it. Alternative rejected: leaving awake forwarding because the site might one day serve it \u2014 today the site has no such route, so forwarding only buys a 404.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `server` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed on main: pipeline answers non-GET 405 locally in admin/worker/index.ts:55-64 while traffic in index.ts:77-80 and awake in index.ts:73-74 fall through to SITE.fetch through the prefix in routes.ts:15-25, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-3`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-4",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_4",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-4",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#7616: needs a plan; `claude-4` (claude, `sonnet`, medium) rates and plans it in a lane of `claude-4`, which its build then takes on the same model",
+    "#7616: handed off from its owner `muse-3` (`muse-3` is busy: its lanes are all taken); `claude-4` owns it from this run"
+  ],
+  "assignment": "plan on `claude-4` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-16T00:39:29Z",
+    "claimed_at": "2026-12-16T00:41:19Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-3`: `muse-3` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": []
+}
