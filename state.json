@@ -56788,15 +56788,8 @@
       }
     },
     "7748": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "49797335941",
-        "model": "opus",
-        "provider": "claude-7",
-        "since": "2026-12-16T12:52:52Z",
-        "until": "2026-12-16T13:22:52Z"
-      },
       "failures": 0,
       "forced": false,
       "handoff": {
@@ -56808,10 +56801,9 @@
         "reason": "planned on opus",
         "trail": "th\": \"/home/runner/work/_temp/work/item-7748/crates/server/src/api/stats.rs\", \"offset\": 3180, \"limit\": 300}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7748/crates/engine/src/wire/stats/play_versions.rs\", \"limit\": 420}\n- Bash: {\"command\": \"grep -n \\\"pub struct SwingSums\\\" -B2 -A12 crates/engine/src/wire/stats/swing.rs; sed -n 478,640p crates/engine/src/wire/stats/window.rs\", \"description\": \"Read SwingSums and rest of windo\u2026\n- Bash: {\"command\": \"ls crates/server/migrations | tail -15; grep -n \\\"primary key\\\\|create index\\\\|create table\\\" crates/server/migrations/0106_card_tallies.sql crates/server/migrations/0107*.sql | head -20\u2026\n- Bash: {\"command\": \"cat .github/ci/rust-test.toml | head -80; grep -n \\\"\\\\[\\\\[test\\\\]\\\\]\\\" -A4 crates/server/Cargo.toml; ls crates/server/tests/*\", \"description\": \"Read CI rust test groups and server test t\u2026\n- Bash: {\"command\": \"wc -l crates/server/tests/stats_memory.rs; sed -n 1,200p crates/server/tests/stats_memory.rs; git log --oneline -3 -- crates/server/tests/stats_memory.rs; grep -n \\\"autotests\\\\|stats_mem\u2026\n- Bash: {\"command\": \"grep -n \\\"fn \\\\|stats_totals_add\\\\|fold\\\\|seed\\\" crates/server/tests/api/stats.rs | head -80; wc -l crates/server/tests/api/stats.rs\", \"description\": \"Survey server stats API tests\"}\n- Bash: {\"command\": \"sed -n 1495,1760p crates/server/tests/api/stats.rs\", \"description\": \"Read load-count tests in stats API tests\"}\n- Bash: {\"command\": \"grep -rn \\\"CardRows::\\\\|CardFiling\\\\b\\\\|split_by_version\\\\|snapshot_filing\\\\|reach_of(\\\" --include=*.rs crates | grep -v \\\"^crates/server/src/api/stats.rs\\\" | grep -v \\\"^\\\\s*//\\\" | head \u2026\n- Bash: {\"command\": \"sed -n 2760,2830p crates/server/src/db/fake.rs; grep -n \\\"pub fn file_card_totals\\\" -A30 crates/server/src/db/store.rs | head -45; sed -n 935,960p crates/server/src/db/store.rs\", \"descri\u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-7748/.bot-plan.md\", \"content\": \"# Plan draft for #7748 (in progress)\\n\\n## Found so far\\n- `crates/server/src/api/stats.rs`: `SnapshotSource::load` (l\u2026\n- Bash: {\"command\": \"ls spec/rulings | grep -c .; ls spec/rulings/R7748* 2>/dev/null; ls spec/pending | tail -5; ls spec; grep -n \\\"R3067000\\\\|R5174000\\\\|R4965000\\\\|R2491000\\\" spec/INDEX.md | head\", \"descrip\u2026\n- Bash: {\"command\": \"cat spec/rulings/R4965000.md; echo ----; cat spec/rulings/R3067000.md | head -40; echo ----; cat spec/pending/7694.md | head -30\", \"description\": \"Read the governing rulings and a pendin\u2026\n- Bash: {\"command\": \"ls spec/09-architecture; grep -rln \\\"R4965000\\\\|snapshot of every patch\\\\|kept snapshot\\\" spec/09-architecture spec/09-architecture.md spec/README.md docs/*.md crates/server/README.md 2>\u2026\n- Bash: {\"command\": \"grep -n \\\"snapshot\\\\|R4965000\\\\|R3067000\\\\|R5174000\\\" spec/09-architecture/9.11-card-statistics.md | head -30; echo ----; grep -n \\\"snapshot\\\\|R4965000\\\\|R3067000\\\" crates/server/README.\u2026\n- Bash: {\"command\": \"grep -n -o \\\".\\\\{0,200\\\\}snapshot.\\\\{0,200\\\\}\\\" spec/09-architecture/9.11-card-statistics.md | cut -c1-420 | head -20\", \"description\": \"Show snapshot mentions with limited context\"}\n- Bash: {\"command\": \"grep -n \\\"pub async fn stats_answers_put\\\" -A30 crates/server/src/db/pg.rs | head -40\", \"description\": \"Check stats_answers_put semantics\"}\n- Bash: {\"command\": \"sed -n 5365,5600p crates/server/tests/api/stats.rs\", \"description\": \"Read filing equivalence tests\"}\n- Bash: {\"command\": \"sed -n 1,40p crates/server/tests/export_config.rs | head -50; grep -n \\\"CARD_STATS_KEPT_REPORTS\\\\|STATS_ROLL_UP\\\" apps/web/src/wire/serverConfig.ts crates/server/tests/export_config.rs c\u2026\n- Bash: {\"command\": \"grep -n -o \\\".\\\\{0,120\\\\}snapshot.\\\\{0,120\\\\}\\\" crates/server/README.md docs/implicit-states.md | cut -c1-300 | head -12\", \"description\": \"Show snapshot mentions in server README and doc\u2026\n- Bash: {\"command\": \"sed -n 640,665p crates/server/README.md\", \"description\": \"Read server README statistics storage section\"}\n- Bash: {\"command\": \"git log --oneline -12 --format=\\\"%h %s\\\" -- crates/server/src/api/stats.rs | head; git show --stat 373d77ced | head -30\", \"description\": \"Look at recent stats PRs and the latest bot comm\u2026\n- Bash: {\"command\": \"git show --stat 324c0aeef | head -20; ls spec/pending | head -3; ls crates/cards/patches/ | head\", \"description\": \"Inspect a prior bot stats build footprint\"}\n- Bash: {\"command\": \"cat spec/rulings/R7617000.md; cat spec/pending/7617.md; grep -n \\\"Adding a ruling\\\" -A25 spec/README.md | head -40\", \"description\": \"Read a recent ruling note format and the adding-a-rul\u2026\n- Bash: {\"command\": \"sed -n 3925,3990p crates/server/src/api/stats.rs; grep -n \\\"fn r[0-9]*_\\\" crates/server/src/api/stats.rs | head -40\", \"description\": \"Survey stats.rs unit tests\"}\n- Bash: {\"command\": \"grep -n \\\"server\\\" .github/ci/rust-test.toml | sed -n 1,60p | grep -v \\\"^\\\\s*#\\\" | head -40\", \"description\": \"Check which CI group runs server test binaries\"}\n- Bash: {\"command\": \"grep -rn \\\"MEASURED_PEAK_MIB\\\" apps/edge/src | head -5\", \"description\": \"Locate MEASURED_PEAK_MIB constant\"}\n- Bash: {\"command\": \"grep -n -o \\\".\\\\{0,100\\\\}\\\\(R4965000\\\\|kept snapshot\\\\|snapshot of every\\\\).\\\\{0,100\\\\}\\\" docs/implicit-states.md docs/architecture.md docs/v0.3.0/SURFACE.md 2>/dev/null | head\", \"descri\u2026\n- Bash: {\"command\": \"grep -n \\\"R3067000\\\\|R2491000\\\\|R4965000\\\\|R5174000\\\\|R5040000\\\\|UNREWRITTEN\\\" crates/tools/ruling-notes-unrewritten.txt | head; wc -c spec/rulings/R3067000.md spec/rulings/R2491000.md s\u2026\n- Bash: {\"command\": \"grep -n \\\"fn kept_report\\\\|fn play_rates_fill\\\\|async fn get_hall_of_fame\\\\|fn kept_hall\\\" crates/server/src/api/stats.rs | head; grep -n \\\"pub fn versions_before_newest_major\\\\|pub use\\\u2026\n- said: Now I have the shape of the change. Writing the plan.\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-7748/.bot-plan.md\", \"content\": \"## Goal\\n\\nOne correction to the issue's picture: today's snapshot is already bounded to \\\"the public run\\\". The run i\u2026\n- Bash: {\"command\": \"wc -w -c .bot-plan.md\", \"description\": \"Count words in the plan draft\"}\n- said: Planned."
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-7",
       "owner_since": "2026-12-16T12:32:08Z",
       "owner_why": "it plans it",
@@ -56824,9 +56816,9 @@
       "provider": "claude-7",
       "queued_at": "2026-12-16T12:30:34Z",
       "requested_by": "jgoetzmann",
-      "run_id": "49797335941",
+      "run_id": "pending:03eb3610-1797425605",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-16T12:32:08Z",
+      "started_at": "2026-12-16T12:53:58Z",
       "stop_requested": false,
       "taken_asks": []
     },
@@ -57496,9 +57488,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-16T12:50:48Z",
+    "at": "2026-12-16T12:53:58Z",
     "url": "",
-    "what": "review #7762 on claude-4"
+    "what": "build #7748 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-16T12:39:43Z",
