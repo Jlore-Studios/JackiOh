@@ -80527,12 +80527,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "7694": {
-        "at": "2026-12-16T06:38:55Z",
-        "why": "Confirmed 117 scripts in crates/cards/src/scripts/vainglorious/ match 117 rows from spec/08-catalog/8.16-vainglorious.md:7, both landed in #7381 with no later audit, after waves 1, 2 and 4 each fixed real row-vs-behavior mismatches the numbers-only cross-tests miss."
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-12-15T06:41:42Z",
       "2026-12-15T06:47:31Z",
@@ -80624,7 +80619,8 @@
       "2026-12-16T05:28:36Z",
       "2026-12-16T05:28:36Z",
       "2026-12-16T06:00:37Z",
-      "2026-12-16T06:00:37Z"
+      "2026-12-16T06:00:37Z",
+      "2026-12-16T06:38:58Z"
     ],
     "decided": [
       {
