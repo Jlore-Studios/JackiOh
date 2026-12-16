@@ -56621,6 +56621,15 @@
       "failures": 0,
       "feedback_since": "2026-12-16T13:04:12Z",
       "forced": false,
+      "handoff": {
+        "at": "2026-12-16T13:47:52Z",
+        "family": "claude",
+        "kind": "work",
+        "notes": "",
+        "provider": "claude-7",
+        "reason": "built and checked; its own review run, on this subscription, reviews it next",
+        "trail": "- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7746; sed -n 1,6p crates/cards/src/scripts/felinors_vs_humans/c066_fuzzyfruit.rs; timeout 590 cargo test -p jackioh-tools --test acceptance --feature\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7746; python3 - <<'EOF'\\np='crates/cards/src/scripts/felinors_vs_humans/c066_fuzzyfruit.rs'\\ns=open(p).read()\\ns=s.replace(\\\"R276, R5263001, R1748003\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: card audit wave holds Felinors vs Humans and Stinkyscape++ rows, headers and tests to SPEC \u00a78\"} --> CI's `rust (test tools, wasm 3/3)` job failed on `row_audited_scripts_cite_their_rows_rulings_and_name_no_test_for_a_build_item`. I've fixed it. **Cause.\u2026"
+      },
       "interruptions": 0,
       "issue": 7733,
       "kind": "revise",
