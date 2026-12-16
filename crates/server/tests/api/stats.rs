@@ -1694,7 +1694,7 @@ mod r2491000_kept_card_history {
 
         // Within the TTL a new key is cut from the held snapshot; at the TTL it reloads beside the read
         // (R5245000).
-        // R7809000: a fold since the load, so the snapshot past its time loads again rather than renews.
+        // R7809000: a fold, so no renewal.
         insert_records(
             &app,
             vec![make_game_record(
@@ -1761,7 +1761,7 @@ mod r2491000_kept_card_history {
             assert_eq!(ours, theirs, "{path}");
         }
 
-        // R7809000: a fold since the load, so the snapshot past its time loads again rather than renews.
+        // R7809000: a fold, so no renewal.
         insert_records(
             &app,
             vec![make_game_record(
@@ -1837,7 +1837,7 @@ mod r2491000_kept_card_history {
         let (_, _, own) = get_public(&reference, "/api/stats/versions?mode=bo1&pilot=human").await;
         assert_eq!(kept, own);
 
-        // R7809000: a fold since the load, so the snapshot past its time loads again rather than renews.
+        // R7809000: a fold, so no renewal.
         insert_records(
             &app,
             vec![make_game_record(
@@ -4815,7 +4815,7 @@ mod r4681001_hall_of_fame {
         assert_eq!(reads_of(&app, &loads, "/api/stats/hall-of-fame").await, (0, 0));
         assert_eq!(reads_of(&app, &loads, "/api/stats/hall-of-fame?mode=bo1").await, (0, 0));
         assert_eq!(reads_of(&app, &loads, "/api/stats/versions").await, (0, 0));
-        // R7809000: a fold since the load, so the snapshot past its time loads again rather than renews.
+        // R7809000: a fold, so no renewal.
         insert_records(
             &app,
             vec![make_game_record(
@@ -6233,7 +6233,7 @@ mod r5245000_kept_while_they_refresh {
             }
             Db::Pg(..) => panic!("the API tests run on the fake store"),
         }
-        // R7809000: a fold since, so the refresh must read the totals rather than renew the held snapshot.
+        // R7809000: a fold, so no renewal.
         insert_records(&app, vec![live_game("aged-2")]).await;
         tokio::time::advance(Duration::from_secs(
             u64::try_from(CARD_STATS_CACHE_TTL_SECONDS).expect("a TTL"),
@@ -6269,8 +6269,7 @@ mod r5245000_kept_while_they_refresh {
     }
 }
 
-// R7809000: a refresh that finds the totals' generation where the held snapshot's load read it reads no totals
-// and keeps that snapshot's figures from then; any fold since, an unreadable generation or Fetch live loads.
+// R7809000: a refresh with no fold since the held snapshot's load reads no totals.
 mod r7809000_renewed_snapshot {
     use super::*;
     use crate::support::deps::{TestAppOptions, add_user, test_app_with};
@@ -6281,7 +6280,6 @@ mod r7809000_renewed_snapshot {
 
     const PATH: &str = "/api/stats/cards?mode=all";
 
-    /// An active dev account (`DEV_PROFILE_IDS`), for Fetch live.
     const DEV_ID: &str = "d0000000-0000-4000-8000-000000007809";
 
     fn live_game(id: &str) -> Value {
@@ -6354,7 +6352,6 @@ mod r7809000_renewed_snapshot {
         assert_eq!(status, 200, "{loading}");
         assert_eq!(loading["loadedAgoMs"], json!(0), "the renewed snapshot is not kept from its renewal");
 
-        // Kept a whole TTL from the renewal, then a fold moves the generation and the next refresh loads.
         tokio::time::advance(ttl() - Duration::from_millis(1)).await;
         let (_, _, within) = get_public(&app, PATH).await;
         assert_eq!(within, first);

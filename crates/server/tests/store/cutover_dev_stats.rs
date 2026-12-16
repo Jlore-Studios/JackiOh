@@ -98,8 +98,7 @@ fn cutover_dev_stats_copies_every_totals_table_the_migrations_create() {
     );
 }
 
-/// R7809000: the step replaces rows outside a fold, so it bumps the totals' generation in the same
-/// transaction, or a running server would renew its held figures past them.
+/// R7809000: rows replaced outside a fold bump the generation.
 #[test]
 fn r7809000_cutover_dev_stats_bumps_the_totals_generation_with_its_load() {
     let step = dev_stats_step();
