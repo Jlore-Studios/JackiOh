@@ -2695,6 +2695,17 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
         "fragment:automa-fusions-burn-their-two-cards-current-sum",
         crate::scripts::stinkyscape_plus::c133_5_reignclipse::script_before_7368,
     ),
+    // #7368 (R7368001): Cold Sun holding Beam mk4.
+    (
+        crate::scripts::stinkyscape_plus::c080_the_last_voyage::ID,
+        "fragment:cold-sun-holds-beam-mk5",
+        crate::scripts::stinkyscape_plus::c080_the_last_voyage::script_before_7368,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c155_the_far_vagabond::ID,
+        "fragment:cold-sun-holds-beam-mk5",
+        crate::scripts::stinkyscape_plus::c155_the_far_vagabond::script_before_7368,
+    ),
 ];
 
 /// R767000, R7373000: S #144 before #7373, a card made to fuse revealing it too, here to keep its file under

@@ -1,6 +1,6 @@
 //! S+ #80 The Last Voyage (SPEC §8.12 row S+ #80; §6.1, §6.3; R3539000–R3539002, R6216004, R1).
 //! Since #6216 the blueprints are twenty and each launch takes the weakest Dormant one (R6216004);
-//! `script_before_6216` keeps the ten and the random launch.
+//! `script_before_6216` keeps the ten and the random launch, `script_before_7368` Cold Sun's (6) (R7368001).
 //! The board exile reaches Dormant cards (`exile_board`, R3539002) and spares only a card no effect
 //! reaches; ten of the twenty Terminus Starships are summoned holding fixed loadouts (`summon_starships`,
 //! R3539001), sealed against a launch by hand (R3539000). One free launch (R1852006) comes at once, and
@@ -27,7 +27,9 @@ use crate::scripts::stinkyscape_plus::t_terminus_starship_cinder_barge::{
 use crate::scripts::stinkyscape_plus::t_terminus_starship_cold_exodus::{
     ID as EXODUS_ID, PIECES as EXODUS_PIECES,
 };
-use crate::scripts::stinkyscape_plus::t_terminus_starship_cold_sun::{ID as SUN_ID, PIECES as SUN_PIECES};
+use crate::scripts::stinkyscape_plus::t_terminus_starship_cold_sun::{
+    ID as SUN_ID, PIECES as SUN_PIECES, PIECES_BEFORE_7368 as SUN_PIECES_BEFORE_7368,
+};
 use crate::scripts::stinkyscape_plus::t_terminus_starship_dusk_tender::{
     ID as TENDER_ID, PIECES as TENDER_PIECES,
 };
@@ -77,9 +79,9 @@ use crate::scripts::stinkyscape_plus::t_terminus_starship_vacuum_psalm::{
 pub const ID: &str = "stinkyscapeplus-080";
 
 /// R3539001, R6216004: the twenty Terminus Starships, each hull with its fixed loadout, weakest first: five of
-/// (4) mana of Pieces, five of (5), five of (6) and five of (7). R6510000: since issue #6510's (3) Chancemaker,
-/// Cold Sun holds (6), so six are of (6) and four of (7); the list keeps its order for replays, and the launch
-/// reads the mana each hull holds (`weakest`).
+/// (4) mana of Pieces, five of (5), five of (6) and five of (7). From issue #6510's (3) Chancemaker (R6510000)
+/// until issue #7368 gave it Beam mk5 (R7368001), Cold Sun held (6); the launch reads the mana each hull holds
+/// (`weakest`).
 pub const TERMINUS_STARSHIPS: [(&str, &[&str]); 20] = [
     (LIGHT_ID, LIGHT_PIECES),
     (SKIFF_ID, SKIFF_PIECES),
@@ -196,6 +198,17 @@ pub fn blueprints() -> Vec<StarshipBlueprint> {
 /// R767000: the ten before #6216.
 pub fn blueprints_before_6216() -> Vec<StarshipBlueprint> {
     blueprints_of(&TERMINUS_STARSHIPS_BEFORE_6216)
+}
+
+/// R767000: the twenty until issue #7368, Cold Sun holding Beam mk4.
+pub fn blueprints_before_7368() -> Vec<StarshipBlueprint> {
+    let mut table = TERMINUS_STARSHIPS;
+    for entry in &mut table {
+        if entry.0 == SUN_ID {
+            entry.1 = SUN_PIECES_BEFORE_7368;
+        }
+    }
+    blueprints_of(&table)
 }
 
 pub fn blueprints_of(table: &[(&str, &[&str])]) -> Vec<StarshipBlueprint> {
@@ -329,6 +342,14 @@ pub fn script() -> CardScripts {
         // R6216004: of the twenty, the weakest each time.
         base: voyage(false, true, true, Launches::StartOfTurn, blueprints, true),
         radiant: voyage(true, true, true, Launches::EndOfTurn, blueprints, true),
+    }
+}
+
+/// R767000: until issue #7368, Cold Sun holding (6) (R7368001).
+pub fn script_before_7368() -> CardScripts {
+    CardScripts {
+        base: voyage(false, true, true, Launches::StartOfTurn, blueprints_before_7368, true),
+        radiant: voyage(true, true, true, Launches::EndOfTurn, blueprints_before_7368, true),
     }
 }
 
@@ -627,12 +648,11 @@ mod tests {
         }
     }
 
-    /// R3539001, R6216004: the twenty loadouts are of (4) to (7) mana of shipped Stinkyscape and Stinkyscape++
-    /// Starship Pieces, and the ten new ones hold some of Stinkyscape++'s. Five each until issue #6510; since
-    /// then Cold Sun's (3) Chancemaker makes it a (6) (R6510000): five, five, six and four.
+    /// R3539001, R6216004, R7368001: the twenty loadouts are of (4) to (7) mana of shipped Stinkyscape and
+    /// Stinkyscape++ Starship Pieces, five of each, and the ten new ones hold some of Stinkyscape++'s.
     #[test]
     fn r3539001_r6216004_the_twenty_loadouts_hold_4_to_7_mana_of_shipped_starship_pieces() {
-        const LADDER: [(i32, usize); 4] = [(4, 5), (5, 5), (6, 6), (7, 4)];
+        const LADDER: [(i32, usize); 4] = [(4, 5), (5, 5), (6, 5), (7, 5)];
         let totals: Vec<i32> = TERMINUS_STARSHIPS
             .iter()
             .map(|(_, pieces)| loadout_mana(pieces))
@@ -648,7 +668,7 @@ mod tests {
             .iter()
             .position(|(id, _)| *id == crate::scripts::stinkyscape_plus::t_terminus_starship_cold_sun::ID)
             .expect("Cold Sun");
-        assert_eq!(totals[sun], 6, "Cold Sun, Chancemaker (3) and Beam mk4 (3)");
+        assert_eq!(totals[sun], 7, "Cold Sun, Chancemaker (3) and Beam mk5 (4)");
         for (id, pieces) in TERMINUS_STARSHIPS {
             for piece in pieces {
                 let def = crate::card_def(piece);
