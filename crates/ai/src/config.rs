@@ -615,6 +615,8 @@ pub const TURN_SCORER_WAIVED: &[(&str, &str)] = &[
     ("traininggrounds-060", NO_RANKING),
     ("vainglorious-030", NO_RANKING),
     ("vainglorious-049", NO_RANKING),
+    ("vainglorious-150", NO_RANKING),
+    ("vainglorious-197", NO_RANKING),
 ];
 
 /// #6770: the cards with an Activate on both faces that `AI_SEARCH.activation_line_def_ids` leaves out, each
