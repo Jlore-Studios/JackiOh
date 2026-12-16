@@ -2283,4 +2283,23 @@ mod tests {
         let read = serde_json::to_string(&play.as_rules_read()).unwrap();
         assert!(!read.contains("runs"), "{read}");
     }
+
+    /// R7769005: `resourceGained` is on the wire, the newest type, as a player, a resource and an amount.
+    #[test]
+    fn r7769005_resource_gained_serializes_and_is_the_newest_type() {
+        let gained = GameEvent::ResourceGained {
+            player: PlayerId::P1,
+            resource: GainedResource::Credits,
+            amount: 7,
+        };
+        let json = serde_json::to_string(&gained).unwrap();
+        assert_eq!(
+            json,
+            r#"{"type":"resourceGained","player":"p1","resource":"credits","amount":7}"#
+        );
+        assert_eq!(serde_json::from_str::<GameEvent>(&json).unwrap(), gained);
+        assert_eq!(gained.event_type().as_str(), "resourceGained");
+        assert!(GAME_EVENT_TYPES.contains(&GameEventType::ResourceGained));
+        assert_eq!(GAME_EVENT_TYPES.last(), Some(&GameEventType::ResourceGained));
+    }
 }
