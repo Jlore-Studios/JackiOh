@@ -83758,23 +83758,8 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "7791": {
-        "at": "2026-12-16T13:33:00Z",
-        "why": "training/README.md:108-109 still reads 50000 games and 1524 entries while crates/cards/catalog.json holds 1641 keys and cargo jackioh stats sample-size prints 49000, so the re-baseline fixes stale numbers."
-      },
-      "7792": {
-        "at": "2026-12-16T13:33:07Z",
-        "why": "R7673000 and training/improve.md:132-133 already say a zero-miss skill screen measured nothing, while crates/tools/src/arena.rs:1560 sets inconclusive only on decided deals with no misses total in Tally, so the fix enforces documented behavior."
-      },
-      "7793": {
-        "at": "2026-12-16T13:33:13Z",
-        "why": "crates/ai/src/decide.rs:1125 swallows an ai_to_act panic as None before the counter exists at 1131 while every neighboring catch counts via note_sim_panic, and #7718 plus open #7737 show the repeated bug class, so the count and scan guard with evidence."
-      }
-    },
+    "auto": {},
     "auto_approved": [
-      "2026-12-15T13:28:31Z",
-      "2026-12-15T13:28:31Z",
       "2026-12-15T14:05:15Z",
       "2026-12-15T14:19:47Z",
       "2026-12-15T14:50:22Z",
@@ -83866,7 +83851,10 @@
       "2026-12-16T12:05:30Z",
       "2026-12-16T12:33:43Z",
       "2026-12-16T12:33:43Z",
-      "2026-12-16T13:09:00Z"
+      "2026-12-16T13:09:00Z",
+      "2026-12-16T13:33:16Z",
+      "2026-12-16T13:33:16Z",
+      "2026-12-16T13:33:16Z"
     ],
     "decided": [
       {
