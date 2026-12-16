@@ -50144,6 +50144,13 @@
     "7620": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-16T00:56:31Z",
+        "difficulty": "medium",
+        "provider": "muse-4",
+        "tier": "medium",
+        "why": "client-only retry button reusing the existing start path: no engine rules, AI, cross-crate design, migration, or large file count"
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
