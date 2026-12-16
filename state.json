@@ -59314,7 +59314,6 @@
       "failures": 0,
       "file_wait": {
         "behind": [
-          7803,
           7838
         ],
         "building": [
@@ -59322,7 +59321,6 @@
         ],
         "ends": "2026-12-16T19:33:12Z",
         "paths": [
-          "spec/09-architecture/9.11-card-statistics.md",
           "apps/web/src/test/touchTitles.registry.ts"
         ],
         "since": "2026-12-16T17:33:12Z"
