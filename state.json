@@ -57079,6 +57079,13 @@
     "7785": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-16T13:21:11Z",
+        "difficulty": "medium",
+        "provider": "muse-2",
+        "tier": "medium",
+        "why": "No hard line holds: the audit touches card scripts, headers, tests, and \u00a78 rows, not the engine rules, the AI, a migration, or a cross-crate design, and waves 1\u20132 changed 7 and 33 files, so this same-shape wave should stay under ~40 files."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
