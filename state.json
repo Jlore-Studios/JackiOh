@@ -58679,7 +58679,7 @@
       "verdict_rounds": 0
     },
     "7827": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
       "difficulty_by": {
         "at": "2026-12-16T16:10:12Z",
@@ -58713,10 +58713,9 @@
         "reason": "planned on sonnet",
         "trail": "- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7827/crates/server/src/api/replays.rs\", \"offset\": 240, \"limit\": 60}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7827/crates/server/src/api/stats.rs\", \"offset\": 3595, \"limit\": 110}\n- Grep: {\"pattern\": \"bad_before|before cursor|parse_before|players_cursor|parse_cursor|encode_cursor|format_cursor|replays::.*cursor\", \"path\": \"/home/runner/work/_temp/work/item-7827/crates/server\", \"output_\u2026\n- Bash: {\"command\": \"cd crates/server/src; sed -n 520,534p api/replays.rs; sed -n 1012,1028p api/admin.rs; grep -n \\\"^mod \\\\|^pub mod \\\\|^pub(crate) mod \\\" api/mod.rs | head -40; sed -n 60,95p social/chat.rs\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7827/crates/server; grep -n \\\"r768\\\\|parse_cursor\\\\|cursor_text\\\" -r src tests | grep -v \\\"^src/social\\\" | head -30; ls src; sed -n 1,30p src/api/mod\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7827/crates/server; grep -n \\\"parse_cursor\\\\|cursor\\\" src/api/replays.rs | sed -n 1,40p; grep -rn \\\"api/mod.rs\\\\|new module\\\\|pub mod\\\" ../../crates/\u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-7827/.bot-plan.md\", \"content\": \"## Decisions\\n\\n- **Helper shape.** A new `crates/server/src/api/cursor.rs` (declare `pub mod cursor;` in `crates/serv\u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"Rule 3 does not hold: all changes sit in one crate's api/ files (server, no engine, AI, migration or cross-crate contract), and about 5 files change.\"} -->"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-6",
       "owner_since": "2026-12-16T15:59:47Z",
       "owner_why": "handed off from `muse-4`: `muse-4` is busy: its lanes are all taken",
@@ -58729,9 +58728,9 @@
       "provider": "claude-6",
       "queued_at": "2026-12-16T15:57:13Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "49840015949",
+      "run_id": "pending:d351f460-1797443203",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-16T15:59:47Z",
+      "started_at": "2026-12-16T17:47:39Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -60207,9 +60206,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-16T17:46:27Z",
+    "at": "2026-12-16T17:47:39Z",
     "url": "",
-    "what": "revise #7829 on muse-1"
+    "what": "build #7827 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-16T16:56:10Z",
