@@ -7,8 +7,10 @@ use crate::wire::{CardType, GameEvent, Row, ZoneName};
 
 pub const DISCARD_CAST: &str = "@discardCast";
 
+/// R5865010: printed, or (R7767003) given for good by a `castOnDiscard` enchantment.
 pub fn casts_on_discard(state: &GameState, card: &CardInstance) -> bool {
     crate::scripts::script_of(state, card).flags().cast_on_discard == Some(true)
+        || crate::enchantments::has_enchantment(card, crate::enchantments::EnchantmentKind::CastOnDiscard)
 }
 
 /// R459: a Unit needs an open unit zone.

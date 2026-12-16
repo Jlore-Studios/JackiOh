@@ -815,6 +815,23 @@ pub enum ModifierKind {
     HeroArmor {
         amount: i32,
     },
+    /// R7767007 (VG #215.3 The Third Winter): "Freeze your hero": while it lasts (expiry `nextTurnOf` the
+    /// player), each of their turns ends as soon as it reaches its main phase with nothing resolving
+    /// (`reduce`'s due turns), so they take no action; `byInstanceId` is the source.
+    HeroFrozen {
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[cfg_attr(feature = "ts", ts(optional))]
+        by_instance_id: Option<String>,
+    },
+    /// R7767006 (VG #190's Payday Loan): at the end of each of this player's turns their max mana falls by
+    /// `amount` (`mana::pay_max_mana_upkeep`), as `loseMaxMana` takes it; expiry `never`. `fromTurn`: made
+    /// during that turn's end, which it skips.
+    MaxManaUpkeep {
+        amount: i32,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[cfg_attr(feature = "ts", ts(optional))]
+        from_turn: Option<i32>,
+    },
     /// R848 (Meditative #20): a chosen alternative win condition (expiry `never`, R458); any one met wins.
     AltWin {
         condition: AltWinCondition,

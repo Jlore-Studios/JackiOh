@@ -1019,6 +1019,15 @@ fn combine_static_flags(records: &[Script]) -> Option<StaticFlags> {
                 cast_on_draw: flags(|f| f.cast_on_draw),
                 // R5865010.
                 cast_on_discard: flags(|f| f.cast_on_discard),
+                // R7767000.
+                unplayable: flags(|f| f.unplayable),
+                // R7767009: each fused text grows the card.
+                hand_growth: defined.iter().filter_map(|f| f.hand_growth).reduce(|a, b| {
+                    crate::wire::AttackHealth {
+                        attack: a.attack + b.attack,
+                        health: a.health + b.health,
+                    }
+                }),
                 exiles_costing_at_most: numbers(|f| f.exiles_costing_at_most),
                 quickdraw: flags(|f| f.quickdraw),
                 pays_credits: flags(|f| f.pays_credits),
