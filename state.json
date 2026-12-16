@@ -83584,7 +83584,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "7785": {
+        "at": "2026-12-16T13:08:57Z",
+        "why": "Confirmed stale Swarm-family text at spec/08-catalog/8.8-meditative.md:108 after Tag::Swarm was zeroed in crates/cards/src/census.rs:528, with waves 1-2 merged and no audit covering these three sets."
+      }
+    },
     "auto_approved": [
       "2026-12-15T12:46:49Z",
       "2026-12-15T12:46:49Z",
