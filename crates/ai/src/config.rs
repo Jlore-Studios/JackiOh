@@ -2095,8 +2095,6 @@ pub const DISCOUNT_WAIVED: &[(&str, &str)] = &[
     ("vainglorious-102", VG_STUB_UNJUDGED),
     ("vainglorious-124", VG_STUB_UNJUDGED),
     ("vainglorious-128", VG_STUB_UNJUDGED),
-    // R7783002: its Float discount lands at a turn's end.
-    ("vainglorious-129", DISCOUNT_OFF_PLAY),
     ("vainglorious-136", VG_STUB_UNJUDGED),
     ("vainglorious-139", VG_STUB_UNJUDGED),
     ("vainglorious-145", VG_STUB_UNJUDGED),

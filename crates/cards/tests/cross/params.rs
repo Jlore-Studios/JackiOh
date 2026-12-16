@@ -951,7 +951,8 @@ mod r1748003_the_numbers_a_spell_or_field_spell_prints {
         assert_eq!(stale, Vec::<&str>::new(), "a card here that prints no number any more");
         assert!(FIXED.iter().all(|(_, reason)| !reason.is_empty()));
         let reasons = [
-            KEYWORD, PRICE, ENGINE, FORMULA, STRUCTURE, TARGETS, EITHER_WAY, AI_PRINTED, IMMUTABLE, CARD_NAME,
+            KEYWORD, PRICE, ENGINE, FORMULA, STRUCTURE, TARGETS, EITHER_WAY, AI_PRINTED, IMMUTABLE,
+            CARD_NAME, QUEST_GOAL,
         ];
         let distinct: IndexSet<&str> = reasons.iter().copied().collect();
         assert_eq!(distinct.len(), reasons.len());
