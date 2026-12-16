@@ -60138,12 +60138,16 @@
       "failures": 0,
       "file_wait": {
         "behind": [
-          7846
+          7846,
+          7599
         ],
-        "building": [],
+        "building": [
+          7599
+        ],
         "ends": "2026-12-16T22:30:18Z",
         "paths": [
-          "crates/tools/README.md"
+          "crates/tools/README.md",
+          "crates/ai/README.md"
         ],
         "since": "2026-12-16T20:30:18Z"
       },
