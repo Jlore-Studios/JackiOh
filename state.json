@@ -58666,13 +58666,6 @@
     "7827": {
       "action": "plan",
       "asks": [],
-      "build_next": {
-        "from_run": "49840015949",
-        "model": "sonnet",
-        "provider": "claude-6",
-        "since": "2026-12-16T16:10:30Z",
-        "until": "2026-12-16T16:40:30Z"
-      },
       "difficulty_by": {
         "at": "2026-12-16T16:10:12Z",
         "difficulty": "medium",
@@ -58681,6 +58674,17 @@
         "why": "Rule 3 does not hold: all changes sit in one crate's api/ files (server, no engine, AI, migration or cross-crate contract), and about 5 files change."
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          7803
+        ],
+        "building": [],
+        "ends": "2026-12-16T18:21:52Z",
+        "paths": [
+          "crates/server/src/api/stats.rs"
+        ],
+        "since": "2026-12-16T16:21:52Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-16T16:02:58Z",
