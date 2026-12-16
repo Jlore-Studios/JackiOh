@@ -55644,9 +55644,11 @@
         "by": "`claude` (strong)",
         "sha": "451e57dcf0b80acca62a10b2f0f3ffcc0ee649b0"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-16T09:24:52Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-16T09:58:36Z",
         "family": "claude",
@@ -55656,6 +55658,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md | head -30; grep -n \\\"not connected\\\" apps/web/src/game/net.ts apps/web/src/i18n/zh-CN.json; sed -n 600,620p apps/web/src/game/net.ts; sed -n 366,372p apps/web/src/i18n\u2026\n- Bash: {\"command\": \"sed -i '616s/\\\"not connected to the match\\\"/\\\"You are not connected to the match, so your move was not sent.\\\"/' apps/web/src/game/net.ts\\nsed -i '369s/.*/ \\\"You are not connected to the\u2026\n- Bash: {\"command\": \"sleep 110; tail -15 /tmp/claude-1001/-home-runner-work--temp-work-item-7702/556558cd-0f24-47af-9eb3-17ec713f9f29/tasks/bff3e7k18.output\", \"timeout\": 130000}\n- tool error: <tool_use_error>Blocked: sleep 110 followed by: tail -15 /tmp/claude-1001/-home-runner-work--temp-work-item-7702/556558cd-0f24-47af-9eb3-17ec713f9f29/tasks/bff3e7k18.output. To wait for a condition, \u2026\n- Bash: {\"command\": \"until grep -qE \\\"Test Files|ERR|Error\\\" /tmp/claude-1001/-home-runner-work--temp-work-item-7702/556558cd-0f24-47af-9eb3-17ec713f9f29/tasks/bff3e7k18.output; do sleep 5; done; tail -15 /t\u2026\n- Bash: {\"command\": \"cd apps/web && timeout 115 pnpm exec vitest run src/game/Game.test.tsx src/routes/match.test.tsx 2>&1 | tail -8\", \"timeout\": 120000}\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the offline tap error reads as a sentence\"} --> The offline tap error now reads as a full sentence in English and Chinese. `errorCode` is still `\"offline\"`, and Duos shows the same sentence. ## What changed - `apps/web/src/game/net.ts`: `NOT_CONNECTED_E\u2026"
       },
+      "interruptions": 0,
       "issue": 7702,
       "kind": "review",
       "live": "reviewing",
