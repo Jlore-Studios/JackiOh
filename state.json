@@ -54480,6 +54480,13 @@
     "7710": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-16T08:15:18Z",
+        "difficulty": "medium",
+        "provider": "claude-1",
+        "tier": "medium",
+        "why": "No rule of the hard list holds: the change is three files in crates/cards, with no engine rules, no AI, no cross-crate design, no migration and far fewer than 40 files. The one trap is that the Trickster's badge text follows type order, so the plan reorders the shared constant."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
