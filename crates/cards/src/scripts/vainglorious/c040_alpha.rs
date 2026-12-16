@@ -87,6 +87,7 @@ mod tests {
     fn pounce(radiant: bool, damage: i32) {
         let mut s = board(radiant, json!({}));
         let first = s.unit_at(P1, 1);
+        assert_eq!(has_keyword(&s.stats(&first).keywords, KeywordKind::Rush), radiant);
         s.activate(ID, json!({}));
         s.expect_in_zone(&first, "graveyard");
         s.expect_health(P2, HERO_HEALTH - damage);

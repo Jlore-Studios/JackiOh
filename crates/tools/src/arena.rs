@@ -39,7 +39,7 @@ use rayon::prelude::*;
 use serde::Serialize;
 use serde_json::{Value, json};
 
-use crate::agent::{self, AgentInfo};
+use crate::agent::{self, AgentInfo, InfoAnswer};
 use crate::gate::MS_PER_SECOND;
 use crate::patches::utc_date_of;
 
@@ -297,7 +297,14 @@ fn check_skill(skill: f64) -> anyhow::Result<()> {
 /// games at different skills, which share seeds, stay separate (R378).
 pub(crate) fn entrant_at(spec: &AgentSpec, skill: f64) -> anyhow::Result<Entrant> {
     check_skill(skill)?;
-    let mut ready = entrant(spec)?;
+    let mut ready = match spec {
+        AgentSpec::Bin(path) => {
+            let answer = query_info(path)?;
+            check_own_miss(path, &answer, skill)?;
+            bin_entrant(spec, answer.info)
+        }
+        _ => entrant(spec)?,
+    };
     if skill < AI_SKILL_MAX {
         if *spec == AgentSpec::Random {
             bail!("arena: random plays no AI decision, so it has no skill to set");
@@ -331,21 +338,34 @@ pub(crate) fn entrant(spec: &AgentSpec) -> anyhow::Result<Entrant> {
             shadow_ban: agent::own_info().shadow_ban,
             skill: AI_SKILL_MAX,
         }),
-        AgentSpec::Bin(path) => {
-            let info = query_info(path)?;
-            Ok(Entrant {
-                spec: spec.clone(),
-                label: format!("bin-gen{}", info.generation),
-                generation: Some(info.generation),
-                lane: Some(info.lane),
-                shadow_ban: info.shadow_ban,
-                skill: AI_SKILL_MAX,
-            })
-        }
+        AgentSpec::Bin(path) => Ok(bin_entrant(spec, query_info(path)?.info)),
     }
 }
 
-pub(crate) fn query_info(path: &Path) -> anyhow::Result<AgentInfo> {
+fn bin_entrant(spec: &AgentSpec, info: AgentInfo) -> Entrant {
+    Entrant {
+        spec: spec.clone(),
+        label: format!("bin-gen{}", info.generation),
+        generation: Some(info.generation),
+        lane: Some(info.lane),
+        shadow_ban: info.shadow_ban,
+        skill: AI_SKILL_MAX,
+    }
+}
+
+/// R7673000: below full skill a `bin:` seat's misses are its own build's, so a build without `miss`
+/// is refused before a game starts.
+fn check_own_miss(path: &Path, answer: &InfoAnswer, skill: f64) -> anyhow::Result<()> {
+    if skill < AI_SKILL_MAX && !answer.skill_miss {
+        bail!(
+            "arena: {} has no `miss` op, so it cannot play skill {skill} (R7673000); rebuild it from a later main",
+            path.display()
+        );
+    }
+    Ok(())
+}
+
+pub(crate) fn query_info(path: &Path) -> anyhow::Result<InfoAnswer> {
     let mut bin = BinAgent::spawn(path)?;
     let answer = bin.call(&json!({ "op": "info" }))?;
     bin.quit();
@@ -414,6 +434,8 @@ pub(crate) struct ArenaOutcome {
     pub sim_panics: PerPlayer<usize>,
     /// The first that kept its message (a `self` seat's, or any seat's skill miss), by seat.
     pub first_sim_panic: Option<SimPanic>,
+    /// R7673000: each seat's decisions its skill roll gave to the skill miss.
+    pub misses: PerPlayer<usize>,
     /// Each seat's decision times, in milliseconds.
     pub times: PerPlayer<Vec<f64>>,
 }
@@ -599,7 +621,8 @@ pub(crate) struct DecideRequest<'a> {
     seat: PlayerId,
     rng_seed: &'a str,
     rng_cursor: u32,
-    /// R1489000: always true, for the decision's `reason` and `stats.simPanics`.
+    /// R1489000: true for `decide`, for the decision's `reason` and `stats.simPanics`; `miss` sends none.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
     verbose: bool,
 }
 
@@ -613,6 +636,15 @@ impl<'a> DecideRequest<'a> {
             rng_seed,
             rng_cursor,
             verbose: true,
+        }
+    }
+
+    /// R7673000: the `miss` request, on the same view and stream as `decide`'s.
+    pub(crate) fn miss(view: &'a GameState, seat: PlayerId, rng_seed: &'a str, rng_cursor: u32) -> Self {
+        DecideRequest {
+            op: "miss",
+            verbose: false,
+            ..DecideRequest::new(view, seat, rng_seed, rng_cursor)
         }
     }
 }
@@ -682,7 +714,46 @@ impl BinAgent {
     ) -> Result<Choice, String> {
         let view = redact(state, seat);
         let request = DecideRequest::new(&view, seat, rng_seed, rng.cursor());
-        let answer = self.call(&request).map_err(|error| format!("{error:#}"))?;
+        let (action, answer) = self.ask(&request, rng_seed, rng)?;
+        let (fell_back, sim_panics) = told_of(&answer);
+        Ok(Choice {
+            action,
+            fell_back,
+            sim_panics,
+            ..Choice::default()
+        })
+    }
+
+    /// R7673000: the agent's own skill miss on `redact(state, seat)`, the stream moved as `decide` moves it.
+    pub(crate) fn miss(
+        &mut self,
+        state: &GameState,
+        seat: PlayerId,
+        rng_seed: &str,
+        rng: &mut Rng,
+    ) -> Result<Choice, String> {
+        let view = redact(state, seat);
+        let request = DecideRequest::miss(&view, seat, rng_seed, rng.cursor());
+        let (action, answer) = self.ask(&request, rng_seed, rng)?;
+        // R7672000: its probes' panics, as the agent counted them.
+        let (_, sim_panics) = told_of(&answer);
+        let first = answer.get("firstSimPanic").and_then(Value::as_str);
+        Ok(Choice {
+            action,
+            sim_panics,
+            first_sim_panic: first.map(str::to_string),
+            ..Choice::default()
+        })
+    }
+
+    /// Sends `request` and reads the answer's action, moving `rng` to the cursor it hands back.
+    fn ask(
+        &mut self,
+        request: &DecideRequest,
+        rng_seed: &str,
+        rng: &mut Rng,
+    ) -> Result<(Option<ActionBody>, Value), String> {
+        let answer = self.call(request).map_err(|error| format!("{error:#}"))?;
         if let Some(error) = answer.get("error") {
             return Err(match error.as_str() {
                 Some(text) => text.to_string(),
@@ -698,13 +769,7 @@ impl BinAgent {
             serde_json::from_value(answer.get("action").cloned().unwrap_or(Value::Null))
                 .map_err(|error| format!("the answer's action is not an ActionBody: {error}"))?;
         *rng = Rng::new(rng_seed, cursor);
-        let (fell_back, sim_panics) = told_of(&answer);
-        Ok(Choice {
-            action,
-            fell_back,
-            sim_panics,
-            first_sim_panic: None,
-        })
+        Ok((action, answer))
     }
 }
 
@@ -719,6 +784,8 @@ pub(crate) struct Choice {
     pub sim_panics: usize,
     /// The first one's message, when the agent kept it (`self` does; a `bin:` agent sends none).
     pub first_sim_panic: Option<String>,
+    /// R7673000: the seat's skill roll gave this decision to the skill miss.
+    pub missed: bool,
 }
 
 impl Choice {
@@ -740,6 +807,7 @@ impl Choice {
             sim_panics: decision.stats.sim_panics,
             first_sim_panic: decision.first_sim_panic,
             action: Some(decision.action),
+            missed: false,
         }
     }
 }
@@ -757,9 +825,9 @@ fn told_of(answer: &Value) -> (bool, usize) {
 
 /// One controller call: the agent's action, `None` for "no move", or what it threw. `self` decides on
 /// `redact(state, seat)`; `random` on the referee's state. R747000: a decision the seat's roll does not
-/// give the AI is `jackioh_ai::skill_miss_action_counted`'s (R2214000, R7672000), on the same stream; a
-/// `bin:` agent is asked only when the roll keeps it. `pub(crate)` for the fork screen's probe (R4397000),
-/// asked at full skill.
+/// give the AI is the skill miss (R2214000), on the same stream: `jackioh_ai::skill_miss_action_counted`
+/// for `self` (R7672000), the agent's own `miss` for `bin:` (R7673000). `pub(crate)` for the fork screen's
+/// probe (R4397000).
 pub(crate) fn choose_for(
     live: &mut Live,
     skill: f64,
@@ -770,19 +838,27 @@ pub(crate) fn choose_for(
     budget: SearchBudget,
 ) -> Result<Choice, String> {
     if !matches!(live, Live::Random) && !plays_best(skill, rng) {
-        // R7672000: the miss's one-ply probes count their panics on this seat, a `bin:` seat's too, since
-        // the miss runs here.
-        let tally = create_tally_counter();
-        return catch_unwind(AssertUnwindSafe(|| {
-            skill_miss_action_counted(state, seat, rng, &tally)
-        }))
-        .map(|action| Choice {
-            action,
-            sim_panics: tally.sim_panics(),
-            first_sim_panic: tally.first_sim_panic(),
-            ..Choice::default()
-        })
-        .map_err(|panic| agent::panic_message(&*panic));
+        let missed = match live {
+            Live::Bin(bin) => bin.miss(state, seat, rng_seed, rng),
+            // R7672000: the miss's one-ply probes count their panics on this seat.
+            _ => {
+                let tally = create_tally_counter();
+                catch_unwind(AssertUnwindSafe(|| {
+                    skill_miss_action_counted(state, seat, rng, &tally)
+                }))
+                .map(|action| Choice {
+                    action,
+                    sim_panics: tally.sim_panics(),
+                    first_sim_panic: tally.first_sim_panic(),
+                    ..Choice::default()
+                })
+                .map_err(|panic| agent::panic_message(&*panic))
+            }
+        };
+        return missed.map(|choice| Choice {
+            missed: true,
+            ..choice
+        });
     }
     match live {
         Live::SelfAi => {
@@ -873,6 +949,7 @@ pub(crate) struct FinishCtx {
     pub fallbacks: PerPlayer<i32>,
     pub sim_panics: PerPlayer<usize>,
     pub first_sim_panic: Option<SimPanic>,
+    pub misses: PerPlayer<usize>,
     pub times: PerPlayer<Vec<f64>>,
     pub rngs: PerPlayer<Rng>,
     pub turn: i32,
@@ -893,6 +970,7 @@ pub(crate) struct PlayTail {
     pub fallbacks: PerPlayer<i32>,
     pub sim_panics: PerPlayer<usize>,
     pub first_sim_panic: Option<SimPanic>,
+    pub misses: PerPlayer<usize>,
     pub times: PerPlayer<Vec<f64>>,
     pub points: Vec<crate::fork_screen::ForkPoint>,
     pub probe_faults: Vec<String>,
@@ -981,6 +1059,7 @@ pub(crate) fn finish_from(mut state: GameState, mut ctx: FinishCtx) -> PlayTail 
         if choice.fell_back {
             ctx.fallbacks[seat] += 1;
         }
+        ctx.misses[seat] += usize::from(choice.missed);
         ctx.sim_panics[seat] += choice.sim_panics;
         if ctx.first_sim_panic.is_none()
             && let Some(message) = &choice.first_sim_panic
@@ -1063,6 +1142,7 @@ pub(crate) fn finish_from(mut state: GameState, mut ctx: FinishCtx) -> PlayTail 
         fallbacks: ctx.fallbacks,
         sim_panics: ctx.sim_panics,
         first_sim_panic: ctx.first_sim_panic,
+        misses: ctx.misses,
         times: ctx.times,
         points,
         probe_faults,
@@ -1107,6 +1187,7 @@ pub(crate) fn play_game_probed(
         fallbacks: PerPlayer::new(0, 0),
         sim_panics: PerPlayer::new(0, 0),
         first_sim_panic: None,
+        misses: PerPlayer::new(0, 0),
         times: PerPlayer::new(Vec::new(), Vec::new()),
         turn,
         this_turn: 0,
@@ -1126,6 +1207,7 @@ pub(crate) fn play_game_probed(
             fallbacks: tail.fallbacks,
             sim_panics: tail.sim_panics,
             first_sim_panic: tail.first_sim_panic,
+            misses: tail.misses,
             times: tail.times,
         },
         tail.points,
@@ -1268,6 +1350,7 @@ struct DuelLine<'a> {
     thrown: &'a [String],
     fallbacks: i32,
     sim_panics: usize,
+    misses: usize,
     replay_ok: bool,
     decisions: usize,
     ms_sum: i64,
@@ -1280,7 +1363,8 @@ fn round_ms(ms: f64) -> i64 {
 }
 
 /// The per-game duel line: outcome from a's side, `aborted` (no result; no gate counts it a draw), why it
-/// ended, hash, whether it replays, both seats' fallbacks and caught panics, a's decision count and times.
+/// ended, hash, whether it replays, both seats' fallbacks, caught panics and misses (R7673000), a's decision
+/// count and times.
 /// `pub(crate)` for the fork screen's trunk lines (R4397000).
 pub(crate) fn duel_line(outcome: &ArenaOutcome, replay_ok: bool) -> anyhow::Result<String> {
     let subject = outcome.game.a_seat;
@@ -1304,6 +1388,7 @@ pub(crate) fn duel_line(outcome: &ArenaOutcome, replay_ok: bool) -> anyhow::Resu
         thrown: &outcome.thrown,
         fallbacks: outcome.fallbacks.p1 + outcome.fallbacks.p2,
         sim_panics: outcome.sim_panics.p1 + outcome.sim_panics.p2,
+        misses: outcome.misses.p1 + outcome.misses.p2,
         replay_ok,
         decisions: mine.len(),
         ms_sum: round_ms(mine.iter().sum()),
@@ -1927,6 +2012,7 @@ mod tests {
             fallbacks: PerPlayer::new(0, 0),
             sim_panics: PerPlayer::new(0, 0),
             first_sim_panic: None,
+            misses: PerPlayer::new(0, 0),
             times: PerPlayer::new(Vec::new(), Vec::new()),
         }
     }
@@ -2108,6 +2194,157 @@ mod tests {
             assert!(first.result.is_some());
             assert_eq!(first.thrown, Vec::<String>::new());
         }
+    }
+
+    /// R7673000: at skill 0.5 the `self` seat's misses run and are counted, never at full skill nor for
+    /// `random`, and the two runs' records, on the same seeds, file apart.
+    #[test]
+    fn r7673000_a_half_skill_run_routes_misses_and_files_apart() {
+        jackioh_cards::register_all();
+        let random = entrant(&AgentSpec::Random).unwrap();
+        let run = |skill: f64| {
+            let a = entrant_at(&AgentSpec::SelfAi, skill).unwrap();
+            let mut games = setups(&a, &random, 2, false, |n| format!("r7673000-route:{n}"), None).unwrap();
+            for game in &mut games {
+                game.self_budget = TEST_BUDGET;
+            }
+            play_games(&games).unwrap()
+        };
+        let (half, full) = (run(0.5), run(AI_SKILL_MAX));
+        for (half, full) in half.iter().zip(&full) {
+            let (own, other) = (half.game.a_seat, half.game.a_seat.opponent());
+            assert_eq!(half.game.seed, full.game.seed);
+            assert!(half.misses[own] > 0, "game {}: {:?}", half.game.n, half.misses);
+            assert_eq!(full.misses[own], 0, "game {}", full.game.n);
+            assert_eq!((half.misses[other], full.misses[other]), (0, 0));
+            let line: Value = serde_json::from_str(&duel_line(half, true).unwrap()).unwrap();
+            assert_eq!(line["misses"], json!(half.misses[own]));
+        }
+        let ids = |outcomes: &[ArenaOutcome]| -> Vec<String> {
+            records_of(outcomes)
+                .unwrap()
+                .into_iter()
+                .map(|record| record.id)
+                .collect()
+        };
+        let (half_ids, full_ids) = (ids(&half), ids(&full));
+        assert_eq!((half_ids.len(), full_ids.len()), (2, 2));
+        for id in &half_ids {
+            assert!(id.contains(":self-s0.5-vs-random:"), "{id}");
+            assert!(!full_ids.contains(id), "{id} is filed by both runs");
+        }
+        assert!(
+            full_ids.iter().all(|id| id.contains(":self-vs-random:")),
+            "{full_ids:?}"
+        );
+    }
+
+    /// R7673000: a `bin:` seat's miss is asked of the agent, so one that cannot answer throws.
+    #[test]
+    fn r7673000_a_bin_seat_that_misses_asks_the_bin() {
+        jackioh_cards::register_all();
+        let a = self_entrant();
+        let game = setups(&a, &a, 1, false, |n| format!("r7673000-bin:{n}"), None)
+            .unwrap()
+            .remove(0);
+        let options = CreateGameOptions {
+            seed: game.seed.clone(),
+            decks: game.decks.clone(),
+            ..Default::default()
+        };
+        let state = begin_game(&create_game(&options)).state;
+        let seat = seat_to_act(&state).unwrap();
+        let mut rng = Rng::new("r7673000-bin", 0);
+        let mut host = Live::SelfAi;
+        let own = choose_for(
+            &mut host,
+            AI_SKILL_MIN,
+            &state,
+            seat,
+            "r7673000-bin",
+            &mut rng,
+            TEST_BUDGET,
+        );
+        assert!(own.is_ok_and(|choice| choice.missed && choice.action.is_some()));
+        let mut mute = Live::Bin(BinAgent::spawn(Path::new("true")).unwrap());
+        let mut rng = Rng::new("r7673000-bin", 0);
+        let asked = choose_for(
+            &mut mute,
+            AI_SKILL_MIN,
+            &state,
+            seat,
+            "r7673000-bin",
+            &mut rng,
+            TEST_BUDGET,
+        );
+        assert!(asked.is_err(), "the miss was not asked of the bin");
+        mute.finish();
+    }
+
+    /// R7673000, R7672000: a `bin:` seat's miss counts the probe panics its agent's `miss` answer tells.
+    #[test]
+    fn r7673000_a_bin_seats_miss_counts_the_panics_its_agent_tells() {
+        use std::os::unix::fs::PermissionsExt;
+        jackioh_cards::register_all();
+        let a = self_entrant();
+        let game = setups(&a, &a, 1, false, |n| format!("r7673000-told:{n}"), None)
+            .unwrap()
+            .remove(0);
+        let options = CreateGameOptions {
+            seed: game.seed.clone(),
+            decks: game.decks.clone(),
+            ..Default::default()
+        };
+        let state = begin_game(&create_game(&options)).state;
+        let seat = seat_to_act(&state).unwrap();
+        let dir = std::env::temp_dir().join(format!("r7673000-told-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("agent.sh");
+        let answer = r#"{"action":null,"rngCursor":5,"stats":{"simPanics":2},"firstSimPanic":"boom"}"#;
+        std::fs::write(&path, format!("#!/bin/sh\nread line\necho '{answer}'\n")).unwrap();
+        std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o755)).unwrap();
+        // A spawn racing another test's fork can find the fresh file busy (ETXTBSY): try again.
+        let bin = (0..5)
+            .find_map(|_| BinAgent::spawn(&path).ok())
+            .expect("the stand-in agent starts");
+        let mut told = Live::Bin(bin);
+        let mut rng = Rng::new("r7673000-told", 0);
+        let choice = choose_for(
+            &mut told,
+            AI_SKILL_MIN,
+            &state,
+            seat,
+            "r7673000-told",
+            &mut rng,
+            TEST_BUDGET,
+        )
+        .unwrap();
+        told.finish();
+        let _ = std::fs::remove_dir_all(&dir);
+        assert!(choice.missed && choice.action.is_none());
+        assert_eq!(rng.cursor(), 5);
+        assert_eq!(choice.sim_panics, 2);
+        assert_eq!(choice.first_sim_panic.as_deref(), Some("boom"));
+    }
+
+    /// R7673000: an agent whose `info` lacks `skillMiss` (an older build) plays only at full skill.
+    #[test]
+    fn r7673000_an_agent_without_its_own_miss_is_refused_below_full_skill() {
+        let path = Path::new("old-jackioh");
+        let older: InfoAnswer =
+            serde_json::from_str(r#"{"generation":7,"lane":"improve","shadowBan":["core-042"]}"#).unwrap();
+        assert!(!older.skill_miss);
+        let refused = check_own_miss(path, &older, 0.5).unwrap_err().to_string();
+        assert!(
+            refused.contains("old-jackioh") && refused.contains("rebuild"),
+            "{refused}"
+        );
+        assert!(check_own_miss(path, &older, AI_SKILL_MAX).is_ok());
+        let newer = InfoAnswer {
+            skill_miss: true,
+            ..older
+        };
+        assert!(check_own_miss(path, &newer, 0.5).is_ok());
     }
 
     /// R976000: an arena's two seats are dealt by one rule, whatever ban list their entrants carry.

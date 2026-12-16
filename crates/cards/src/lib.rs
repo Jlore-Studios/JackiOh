@@ -31,7 +31,9 @@ pub use code_blocks::CODE_BLOCKS;
 mod card_metrics {
     include!(concat!(env!("OUT_DIR"), "/card_metrics.rs"));
 }
-pub use card_metrics::{BUSTED, CODE_LINES, COMPLICATED, EXTRA_TURN_CARDS, LIST_READERS, TEXT_REWRITERS};
+pub use card_metrics::{
+    BUSTED, CODE_LINES, COMPLICATED, EXTRA_TURN_CARDS, LIST_READERS, LUCK_ROLLERS, TEXT_REWRITERS,
+};
 
 /// R1846000, R2173000: a script's code lines and its list and extra-turn/text-rewrite flags.
 pub mod code_lines;

@@ -90,6 +90,17 @@ mod tests {
         s
     }
 
+    #[test]
+    fn either_face_is_indestructible_and_immutable() {
+        for radiant in [false, true] {
+            let mut s = board(radiant, "vg-081-5-keywords");
+            s.play(ID, json!({}));
+            let keywords = jackioh_engine::layers::keywords_of(s.state(), s.card(ID));
+            assert!(has_keyword(&keywords, KeywordKind::Indestructible));
+            assert!(has_keyword(&keywords, KeywordKind::Immutable));
+        }
+    }
+
     fn mine(s: &Scenario) -> Vec<CardInstance> {
         active_units_of(s.state(), P1).into_iter().cloned().collect()
     }
