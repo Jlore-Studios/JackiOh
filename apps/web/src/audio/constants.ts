@@ -112,6 +112,12 @@ export const VOICE_PREVIEW_DEF_ID = "core-008";
 export const VOICE_DECODED_MAX = 32;     // decoded lines kept in memory, least recently used evicted
 export const VOICE_PREFETCH_DELAY_MS = 2000; // after the first running preload, fetch every line's bytes
 export const VOICE_PREFETCH_CONCURRENCY = 2;
+/**
+ * #7680: a voice or music fetch that answers nothing in this long aborts, so a stalled download
+ * cannot plug the prefetch queue. The engine module's own wait lives beside its fetch
+ * (`wasm/index.ts`'s `ENGINE_DOWNLOAD_TIMEOUT_MS`).
+ */
+export const AUDIO_FETCH_TIMEOUT_MS = 10_000;
 export const VOICE_SPEECH_MAX_MS = 4000; // speech fallback holds the voice channel at most this long
 export const VOICE_PRELOAD_MAX = 24;     // new keys fetched per preloadVoices call
 export const IMPACT_AMOUNT_CAP = 10;
