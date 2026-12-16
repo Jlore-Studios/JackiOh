@@ -81659,7 +81659,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "7717": {
+        "at": "2026-12-16T08:51:57Z",
+        "why": "Confirmed on main: Live.tsx:75 blocks Duos opens, types.ts:163 seats are p1/p2, admin.rs:651 404s co-op as unknown, so naming the 1v1-only scope is sound polish."
+      }
+    },
     "auto_approved": [
       "2026-12-15T09:43:40Z",
       "2026-12-15T10:39:16Z",
