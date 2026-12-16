@@ -54149,10 +54149,13 @@
           7599
         ],
         "ends": "2026-12-16T09:23:36Z",
+        "lifted": true,
+        "lifted_at": "2026-12-16T08:00:02Z",
         "paths": [
           "apps/web/src/game/Board.tsx"
         ],
-        "since": "2026-12-16T07:23:36Z"
+        "since": "2026-12-16T07:23:36Z",
+        "why": "#7599, which it waited behind, no longer shares a file with it, so it may be built"
       },
       "forced": false,
       "handoff": {
