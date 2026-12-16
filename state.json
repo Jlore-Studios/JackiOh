@@ -50640,7 +50640,16 @@
       "failures": 0,
       "feedback_since": "2026-12-15T23:50:47Z",
       "issue": 7606,
-      "kind": "revise"
+      "kind": "revise",
+      "votes": {
+        "approvals": [],
+        "builder": "muse",
+        "built_by": "muse-1",
+        "rejections": [],
+        "reviews": [],
+        "sha": "40f3ab87a53557ac7394b894a119bc15e96e87fb",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "0aed8839a3551c80",
