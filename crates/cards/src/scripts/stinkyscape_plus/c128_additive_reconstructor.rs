@@ -12,20 +12,10 @@ pub const ID: &str = "stinkyscapeplus-128";
 const MIN_COST: i32 = 0;
 const MAX_COST: i32 = 1;
 
-/// R3565001: "Automa" is any of the six Automa tags.
-const AUTOMA: [Tag; 6] = [
-    Tag::AutomaAlpha,
-    Tag::AutomaBeta,
-    Tag::AutomaGamma,
-    Tag::AutomaDelta,
-    Tag::AutomaOmega,
-    Tag::AutomaZeta,
-];
-
 fn automa_cards() -> CatalogQueryArgs {
     json_as(json!({
         "set": SetName::StinkyscapePlus,
-        "anyTags": AUTOMA,
+        "anyTags": crate::query::AUTOMA,
         "costRange": { "min": MIN_COST, "max": MAX_COST },
     }))
 }
@@ -93,7 +83,7 @@ mod tests {
     fn check_automa(card: &CardInstance, radiant: bool) {
         let def = crate::card_def(&card.def_id);
         assert_eq!(def.set, SetName::StinkyscapePlus, "{}", card.def_id);
-        assert!(def.tags.iter().any(|tag| AUTOMA.contains(tag)), "{}", card.def_id);
+        assert!(def.tags.iter().any(|tag| crate::query::AUTOMA.contains(tag)), "{}", card.def_id);
         assert!(matches!(def.cost, CardCost::Fixed(0 | 1)), "{}", card.def_id);
         assert!(!def.is_token(), "{}", card.def_id);
         assert_eq!(card.zone.z(), ZoneName::Hand);

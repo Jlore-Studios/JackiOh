@@ -8,10 +8,10 @@ something goes wrong. The database and sign-in are on Supabase.
 
 | | Staging | Production |
 | --- | --- | --- |
-| Purpose | The team sees main as it was at most two hours ago | What players use |
+| Purpose | The team sees main as it was at most six hours ago | What players use |
 | Address | https://staging.jackioh.com, behind Cloudflare Access: only the team signs in | https://jackioh.com |
 | Worker | `jackioh-staging` (`wrangler.jsonc` `env.staging`) | `jackioh` (`wrangler.jsonc`'s top level) |
-| Builds from | `_staging`, each time it moves (`deploy-staging.yml`): every two hours, main's newest commit whose CI passed, its merge-queue build or its push run (`promote-staging.yml`) | `_production`, at least once a day and at most every six hours: the newest commit of `_staging` whose super run passed every gating job, or sooner on `/promote` (`promote-production.yml`) |
+| Builds from | `_staging`, each time it moves (`deploy-staging.yml`): every six hours, main's newest commit whose CI passed, its merge-queue build or its push run (`promote-staging.yml`) | `_production`, at least once a day and at most every six hours: the newest commit of `_staging` whose super run passed every gating job, or sooner on `/promote` (`promote-production.yml`) |
 | Game server | one `jackioh-staging-server` container | one `jackioh-server` container |
 | Database and sign-in | Supabase JackiOh-Staging, `exmjdaswedxhnzmpzqrq` (the original project) | Supabase JackiOh-Production, `fuzpvmjdejvbjcarypyi` (section 8) |
 | Routing and headers | `apps/web/public/_redirects` and `_headers`, `wrangler.jsonc` | the same |
@@ -35,7 +35,7 @@ owners' call of 2026-11-05):
 | Branch | Site | Moves | Gate |
 | --- | --- | --- | --- |
 | `main` | none | every merge, through the merge queue | the five required checks |
-| `_staging` | staging.jackioh.com | every two hours, by fast-forward to a snapshot of `main` (`promote-staging.yml`); while the super run on it is red, only to test the night bot's fix (section 2.2, the freeze) | that commit's merge-queue build or push-to-main CI run passed (#6039) |
+| `_staging` | staging.jackioh.com | every six hours, by fast-forward to a snapshot of `main` (`promote-staging.yml`); while the super run on it is red, only to test the night bot's fix (section 2.2, the freeze) | that commit's merge-queue build or push-to-main CI run passed (#6039) |
 | `_production` | jackioh.com | on each passing gating run on `_staging`, at most once every `PROMOTE_EVERY_MINUTES` (six hours) and at least once a day (`promote-production.yml`) | the super run passed every gating job on that commit (§2.2) |
 
 `_staging` is a pointer to "the commit of main that is live on staging.jackioh.com", and it only ever
@@ -57,11 +57,11 @@ The two, like the bots' state branches (`_bot-state`, `_bot-journal`, `_bot-usag
 2. CI runs again on the push to main, for every piece the queue's build of that same commit skipped:
    a piece it already passed there is not run twice (#3564, `.github/ci/main_scope.py`), and
    anything it cannot tell runs everything. The deploy rehearsal always runs again, since the
-   `deploy-image` artifact a deploy loads comes from this run alone. Every two hours `promote-staging.yml`
+   `deploy-image` artifact a deploy loads comes from this run alone. Every six hours `promote-staging.yml`
    (`scripts/promote-staging.sh`) fast-forwards `_staging` to main's newest commit whose CI passed: its
    merge-queue build, which ends before `main` moves, or its push-to-main run (#6039); it never moves
    it backwards. GitHub fires this repository's schedules late, so each push to `main` and each green
-   push-to-main CI run wake it as well, and it moves `_staging` then once the last move is two hours
+   push-to-main CI run wake it as well, and it moves `_staging` then once the last move is six hours
    old (`STAGING_EVERY_MINUTES`). It pushes with `BOT_GITHUB_TOKEN`, whose push starts
    `deploy-staging.yml`, which checks out that commit, builds the web with `apps/web/.env.staging`,
    checks the bundle, and runs `wrangler deploy --env staging`, which deploys the Worker, the static files and the container together. The server's
@@ -161,7 +161,7 @@ daily promotion for a while, disable `promote-production.yml` (Actions -> promot
 menu -> Disable workflow), which stops `/promote` too.
 Actions -> promote production -> Run workflow does the same as `/promote` for its `sha`, or as
 `/skip-super` when its `skip_super_reason` is filled; its `redeploy` deploys production as it is.
-Staging takes no command: `promote-staging.yml` moves it every two hours, and Actions -> promote
+Staging takes no command: `promote-staging.yml` moves it every six hours, and Actions -> promote
 staging -> Run workflow moves it now (to its `sha`, or main's newest green commit).
 `scripts/promote-production.sh` holds the rules and the label (`RELEASE_LABEL`), and
 `scripts/promote-staging.sh` staging's.
@@ -321,7 +321,7 @@ JackiOh-Production.
 
 ## 5. Day-to-day operation
 
-- **Normal day:** merge to main as usual. Staging takes it within two hours of its CI passing;
+- **Normal day:** merge to main as usual. Staging takes it within six hours of its CI passing;
   production takes the commit of `_staging` the daily super run passed, the same day (section 2.1). A red daily
   run goes to the night bot as `priority:high`, and production waits for the next one that passes; a
   promotion or deploy that fails goes to the night bot too.
@@ -365,7 +365,7 @@ JackiOh-Production.
   workflow on deploy staging, or promote production with **redeploy**); the first request after it
   restarts a running server on the new settings.
 - **Move staging by hand:** Actions -> promote staging -> Run workflow. With no `sha` it moves
-  `_staging` to main's newest green commit now, whatever the two-hour pace; a `sha` given must be on
+  `_staging` to main's newest green commit now, whatever the six-hour pace; a `sha` given must be on
   main and have a green merge-queue build or push-to-main CI run. Its push deploys staging.
 - **Deploy staging by hand:** Actions -> deploy staging -> Run workflow. With no `sha` it deploys
   `_staging`'s commit again (after a secret changed, say); a `sha` given must be on `_staging`.
