@@ -57664,13 +57664,24 @@
       "taken_asks": [],
       "verdict_rounds": 3,
       "votes": {
-        "approvals": [],
+        "approvals": [
+          "claude"
+        ],
         "builder": "claude",
         "built_by": "claude-6",
         "rejections": [],
-        "reviews": [],
-        "sha": "e44bffa75cd31581a50a68f50529e1f7eb686ac3",
-        "tiers": {}
+        "reviews": [
+          {
+            "family": "claude",
+            "provider": "claude-6",
+            "run": "49848828349",
+            "tier": "strong"
+          }
+        ],
+        "sha": "c822a3b68dcbcb226d9fb6104cf9ea0584cd8b0c",
+        "tiers": {
+          "claude": "strong"
+        }
       }
     },
     "7800": {
