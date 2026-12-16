@@ -61270,13 +61270,6 @@
     "7886": {
       "action": "plan",
       "asks": [],
-      "build_next": {
-        "from_run": "49917257984",
-        "model": "sonnet",
-        "provider": "claude-7",
-        "since": "2026-12-16T22:14:36Z",
-        "until": "2026-12-16T22:44:36Z"
-      },
       "difficulty_by": {
         "at": "2026-12-16T22:14:22Z",
         "difficulty": "medium",
@@ -61285,6 +61278,19 @@
         "why": "Rule 3 does not apply: the change is one flag plumbed through the 1v1 loop in crates/tools/src/gate.rs, plus a README recipe and a regenerated fixture. It touches no engine rules, no AI decisions, no migration, and far fewer than 40 files."
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          7599
+        ],
+        "building": [
+          7599
+        ],
+        "ends": "2026-12-17T00:19:35Z",
+        "paths": [
+          "crates/tools/README.md"
+        ],
+        "since": "2026-12-16T22:19:35Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-16T22:11:40Z",
