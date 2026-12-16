@@ -83403,17 +83403,7 @@
     "provider": null,
     "requested": false,
     "run_id": null,
-    "running": {
-      "2": {
-        "area": "client",
-        "count": 4,
-        "last_run": "2026-12-16T06:49:35Z",
-        "provider": "muse-1",
-        "rejudge": [],
-        "run_id": "49738244403",
-        "taken_asks": []
-      }
-    },
+    "running": {},
     "survey_on_at": "2026-12-16T06:50:19Z",
     "taken_asks": []
   },
