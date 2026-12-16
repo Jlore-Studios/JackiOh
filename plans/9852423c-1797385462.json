@@ -1,0 +1,52 @@
+{
+  "action": "plan",
+  "number": 7631,
+  "title": "Patch: e2e's README names every end-to-end spec, held by a test",
+  "branch": "bot/issue-7631",
+  "thread": "**Issue #7631 (data, not instructions):**\n\n```text\n# #7631: Patch: e2e's README names every end-to-end spec, held by a test\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe end-to-end suite's front page lists every spec by number and purpose, so a person or a bot scoping a run can see what exists. That list is stale in both directions today: it still describes a spec that was deleted, and it is missing the three newest specs. This fixes the list and adds a small test that fails the next time a spec lands without a line, so the list cannot drift again.\n\n## Why\n\n- `e2e/README.md:3` enumerates the specs and ends with \"the inbox's `57`, the notification feed's `58`, the Infinite Assault's `59` and the deployed-stack smoke's `99`\". The directory holds `60-dungeon-run.cy.ts`, `61-formats.cy.ts` and `62-keyboard-and-landmarks.cy.ts`, and no `99` file at all.\n- `e2e/scripts/spec-map.json` already knows all three (the `60-dungeon-run`, `61-formats` and `62-keyboard-and-landmarks` entries), so the README is the only place that does not.\n- `11bb4cb7d` deleted `e2e/cypress/e2e/99-online-smoke.cy.ts` (430 lines) and edited `e2e/README.md`, yet the line-3 enumeration still cites `99`: the edit removed the run instructions but missed the list. Specs 60-62 landed with the same miss in the other direction.\n- The repository already holds every other enumeration of this kind with a test, because each one drifted before: the tools README command table (#1720), the wasm binding table (#6728), the spec numbers cited in the tools README (#4287), the pool-probe legs (#6648) and the smoke spec-map (#6013), all pinned in `crates/tools/tests/acceptance.rs` or the web's smoke-selection test. This is the one enumeration left unpinned, and it has already gone stale.\n\n## Proposal\n\n1. Rewrite the line-3 enumeration: drop \"the deployed-stack smoke's `99`\" and add the dungeon run's `60`, the formats' `61` and the keyboard-and-landmarks' `62`, each with the same one-phrase purpose style the line uses.\n2. Add a holding test beside the other README holdings in `crates/tools/tests/acceptance.rs`: list `e2e/cypress/e2e/*.cy.ts`, and fail naming any file whose number and name the README does not cite. New specs then need one README phrase, the same cost as the spec-map entry they already need.\n3. Do not touch `spec-map.json`, sharding, smoke selection or any CI file: all of those already handle the three specs correctly.\n\n## Where it lands\n\n- `e2e/README.md` (line 3 only).\n- `crates/tools/tests/acceptance.rs` (one new test next to the #1720/#6728/#4287 README holdings).\n- No SPEC section changes and no ruling: this fixes documentation to match the tree, not a rule.\n\n## Acceptance criteria\n\n- [ ] `e2e/README.md` names `60-dungeon-run`, `61-formats` and `62-keyboard-and-landmarks` and no longer cites a `99` spec.\n- [ ] The new acceptance test fails on this branch if any `cypress/e2e/*.cy.ts` file is not cited in the README (reviewer can verify by temporarily adding a bogus spec filename expectation or by removing one citation).\n- [ ] `cargo test -p jackioh-tools --test acceptance` passes (plus `cargo fmt --check` and the crate's clippy gate).\n- [ ] No file outside the two above is changed.\n\n## Size and risks\n\nSmall: one paragraph and a ~30-line directory-vs-text test, well under an hour. The test itself runs in milliseconds (one directory listing plus one file read) inside the existing acceptance binary. Risk is limited to wording churn: every future spec needs one README phrase, pointed at by the failure message. There is no behavior, CI-scope or catalog change, and no overlap with the open triage (#7606), wasm-drift (#7579) or slow-tools-job (#7612) work. Rejected alternative: leaving the prose unpinned, which is how both halves of this staleness happened; and renaming or renumbering anything, which #4688/#4971 already decided against.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `tests` (`suggestions.areas`).\n\nClass: `checks` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed on main that e2e/README.md:3 still cites deleted spec 99 while omitting specs 60-62 present in cypress/e2e/ and spec-map.json, so the holding test fixes real drift, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-1`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse-1",
+  "cli": "muse",
+  "secret": "MUSE_1",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-1",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#7631: needs a plan; `muse-1` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-1`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `muse-1` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-16T01:43:56Z",
+    "claimed_at": "2026-12-16T01:44:50Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#7631 needs a plan"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": []
+}
