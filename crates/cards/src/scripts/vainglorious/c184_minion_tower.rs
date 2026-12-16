@@ -53,7 +53,6 @@ mod tests {
         s
     }
 
-    /// The pile in `lane` of p1's unit row, bottom first.
     fn pile(s: &Scenario, lane: i32) -> Vec<CardInstance> {
         let mut cards: Vec<CardInstance> = s.state().players[P1].units[usize::try_from(lane - 1).unwrap_or(0)]
             .clone()

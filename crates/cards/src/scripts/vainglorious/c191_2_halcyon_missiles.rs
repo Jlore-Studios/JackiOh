@@ -31,7 +31,6 @@ mod tests {
 
     const BIG: &str = "stand-in (1) 9/9";
 
-    /// Every point dealt to p2's side, its hero's and its Unit's, and p1's.
     fn dealt(radiant: bool, seed: &str) -> (i32, i32) {
         let mut s = scenario(json!({
             "seed": seed,

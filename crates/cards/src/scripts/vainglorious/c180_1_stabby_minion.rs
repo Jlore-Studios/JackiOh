@@ -21,7 +21,6 @@ mod tests {
     use super::ID;
     use crate::testing::*;
 
-    /// The Minion on p2's field dies to p1's Hit Job (Core #16): (p2's Credits, p1's) after.
     fn credits_after_death(radiant: bool) -> (i32, i32) {
         let mut s = scenario(json!({
             "p1": { "hand": [HIT_JOB], "library": filler(4), "mana": 10 },

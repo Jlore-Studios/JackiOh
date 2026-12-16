@@ -368,8 +368,6 @@ mod tests {
         s.expect_refused(|s| s.activate(ID, json!({})));
     }
 
-    /// R7776003: `summon_crystal_at` (VG #192's entry) lands a Crystal at its level, its Cry not run, so no
-    /// Health is lost.
     #[test]
     fn r7776003_a_crystal_summoned_at_40_percent_takes_the_level_and_loses_no_health() {
         let mut s = scenario(json!({

@@ -75,7 +75,6 @@ mod tests {
         assert!(units.iter().all(|unit| unit.radiant));
     }
 
-    /// R7776002: one roll of 33%: the Captain comes about a third of the time, and the Big Minion otherwise.
     #[test]
     fn r7776002_the_captain_replaces_the_big_minion_a_third_of_the_time() {
         let casts = 150;

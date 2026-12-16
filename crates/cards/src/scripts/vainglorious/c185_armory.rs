@@ -132,8 +132,6 @@ mod tests {
 
     const RUPTURE: &str = "vainglorious-191-1"; // Rupture Cascade: the damage
 
-    /// p1's Armory moved to backrow `lane` over Units in lanes 2 and 3; p2 casts a Radiant Rupture Cascade (4 to
-    /// every enemy Unit, 2 past their Armor 2).
     fn cascade_over(armory_lane: i32) -> Scenario {
         let mut s = scenario(json!({
             "p1": { "field": [ID, BODY, BODY], "hand": [FILLER], "library": filler(4) },

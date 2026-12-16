@@ -62,8 +62,6 @@ mod tests {
         assert!(summoned.iter().all(|unit| unit.radiant));
     }
 
-    /// R7776000: each Minion is its own roll of `MINION_ODDS`, so over many casts every Minion comes, the Captain
-    /// least.
     #[test]
     fn r7776000_each_roll_draws_every_minion_by_its_odds() {
         let mut counts = [0usize; 4];
@@ -77,7 +75,6 @@ mod tests {
         assert!(counts[3] < counts[2] && counts[2] < counts[0] && counts[2] < counts[1], "40/40/15/5: {counts:?}");
     }
 
-    /// R7776000: with one zone open (a full backrow) the second Minion has nowhere to land.
     #[test]
     fn r7776000_with_one_zone_open_one_minion_lands() {
         let summoned = trickle(false, "trickle-full", json!([BODY, BODY, BODY, BODY]));

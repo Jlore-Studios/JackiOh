@@ -23,7 +23,6 @@ mod tests {
     use crate::testing::*;
 
     const STABBY: &str = "vainglorious-180-1";
-    /// Neither a Minion nor the Captain's.
     const BODY: &str = "stand-in (1) 1/1";
 
     fn param(key: &str, radiant: bool) -> i32 {

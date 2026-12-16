@@ -100,7 +100,6 @@ mod tests {
         s.expect_refused(|s| s.activate(ID, json!({})));
     }
 
-    /// R7776000: Lucky 1 keeps the rarer of two rolls, so the Radiant face's summons are a Captain more often.
     #[test]
     fn r7776000_radiant_lucky_1_rolls_the_captain_more_often() {
         let captains = |radiant: bool| {
@@ -136,8 +135,6 @@ mod tests {
         }
     }
 
-    /// R7776000: the Minions are Flexible, so with the unit row full one lands in the backrow, and with both rows
-    /// full none is summoned.
     #[test]
     fn r7776000_into_a_full_unit_row_it_lands_in_the_backrow_and_with_both_full_none() {
         let mut s = scenario(json!({
