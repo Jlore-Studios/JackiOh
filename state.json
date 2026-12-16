@@ -55656,15 +55656,6 @@
       "failures": 0,
       "feedback_since": "2026-12-16T09:24:02Z",
       "forced": false,
-      "handoff": {
-        "at": "2026-12-16T10:20:04Z",
-        "family": "claude",
-        "kind": "work",
-        "notes": "## State\nPass 2: fixed board-ux #2645 css pin by restoring original selector pair and a separate rule for .control-tap > .control. Tests pass (board-ux, Board, DrawOffer, touchTitles).\n## Log\n- ran 4 test files: 139 passed\n",
-        "provider": "claude-1",
-        "reason": "built and checked; its own review run, on this subscription, reviews it next",
-        "trail": "- Bash: {\"command\": \"cat .bot-notes.md 2>/dev/null | head -50; git diff 619303b036550263b71ccabc3af71283f208f419...HEAD -- apps/web/src/game/board.css apps/web/src/game/Board.tsx; sed -n 850,890p apps/web/sr\u2026\n- Bash: {\"command\": \"sed -n 2470,2505p apps/web/src/game/board.css\"}\n- said: I'll restore the original selector pair and give the wrapped row its own rule, so the pinned rule is unchanged.\n- Bash: {\"command\": \"python3 - <<'E'\\np='apps/web/src/game/board.css'\\ns=open(p).read()\\ns=s.replace(\\\".board .control-bar .match-menu > .control-tap > .control,\\\\n\\\",\\\"\\\",1)\\ns=s.replace(\\\"\\\"\\\"/* A blocked \u2026\n- Bash: {\"command\": \"sleep 100; cat /tmp/claude-1001/-home-runner-work--temp-work-item-7700/32924add-4a45-4e21-9e6b-d865ae02f3e2/tasks/bufhf075v.output | tail -25\"}\n- tool error: <tool_use_error>Blocked: sleep 100 followed by: cat /tmp/claude-1001/-home-runner-work--temp-work-item-7700/32924add-4a45-4e21-9e6b-d865ae02f3e2/tasks/bufhf075v.output tail -25. To wait for a conditi\u2026\n- Monitor: {\"command\": \"until grep -qE \\\"Test Files|Error\\\" /tmp/claude-1001/-home-runner-work--temp-work-item-7700/32924add-4a45-4e21-9e6b-d865ae02f3e2/tasks/bufhf075v.output; do sleep 3; done; tail -20 /tmp/c\u2026\n- tool error: <tool_use_error>Error: No such tool available: Monitor. Monitor is disabled for this session, in subagents as well as here.</tool_use_error>\n- Bash: {\"command\": \"f=/tmp/claude-1001/-home-runner-work--temp-work-item-7700/32924add-4a45-4e21-9e6b-d865ae02f3e2/tasks/bufhf075v.output; for i in $(seq 1 55); do grep -qE \\\"Test Files\\\" $f && break; sleep\u2026\n- Bash: {\"command\": \"printf '## State\\\\nPass 2: fixed board-ux #2645 css pin by restoring original selector pair and a separate rule for .control-tap > .control. Tests pass (board-ux, Board, DrawOffer, touch\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the blocked Offer draw names its turns left where a finger can read it\"} --> ## What changed While a declined offer blocks re-offers (R36), a touch player can now tap the Offer draw control and read its words. The control is disabled then, so it fires n\u2026"
-      },
       "interruptions": 0,
       "issue": 7700,
       "kind": "review",
