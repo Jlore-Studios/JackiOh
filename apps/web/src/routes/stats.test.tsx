@@ -892,7 +892,7 @@ describe("R654 public statistics route", () => {
     expect(gamesHeader).toHaveAttribute("aria-sort", "descending");
   });
 
-  it("#7840 the Cards table legend prints the Tier, Adjusted and Decisiveness meanings, each equal to its header's title", async () => {
+  it("R7840000 the Cards table legend prints the Tier, Adjusted and Decisiveness meanings, each equal to its header's title", async () => {
     asDev();
     render(<StatsRoute />);
 
@@ -912,7 +912,7 @@ describe("R654 public statistics route", () => {
     }
   });
 
-  it("#7840 the legend leaves out the Decisiveness line when that column is hidden", async () => {
+  it("R7840000 the legend leaves out the Decisiveness line when that column is hidden", async () => {
     asDev();
     const user = userEvent.setup();
     render(<StatsRoute />);
@@ -926,7 +926,7 @@ describe("R654 public statistics route", () => {
     expect(screen.getByTestId(statsTestid.cardsLegendAdjusted)).toBeInTheDocument();
   });
 
-  it("#7840 tapping the Tier header still only sorts, in the same direction order, and the legend stays", async () => {
+  it("R7840000 tapping the Tier header still only sorts, in the same direction order, and the legend stays", async () => {
     const user = userEvent.setup();
     render(<StatsRoute />);
 
@@ -1226,7 +1226,7 @@ describe("R377 public statistics match type", () => {
     render(<StatsRoute />);
 
     await screen.findByTestId(statsTestid.cardsTable, undefined, SLOW);
-    // #7840: the legend prints the Decisiveness sentence, which says "± is the swing itself, not a margin of error";
+    // R7840000: the legend prints the Decisiveness sentence, which says "± is the swing itself, not a margin of error";
     // that is the sentence R4552003 names, not a Swing column or figure, so the page is read without the legend.
     const legend = screen.getByTestId(statsTestid.cardsLegend);
     expect(legend.textContent).toMatch(/± is the swing itself, not a margin of error/);
