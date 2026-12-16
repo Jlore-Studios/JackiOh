@@ -82595,13 +82595,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-18T02:18:58Z",
-        "number": 4142,
-        "title": "Patch: the AI quality gate reports and ceilings the learned evaluation's unknown share",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-18T00:02:19Z",
         "number": 4139,
         "title": "Patch: the phone hand fan keeps a finger-wide strip per card past seven cards",
@@ -83993,15 +83986,17 @@
         "title": "Patch: Start disconnect grace for an absent seat after a restart or no-show",
         "verdict": "came to nothing",
         "why": "closed unbuilt by a person (completed)"
+      },
+      {
+        "at": "2026-12-16T10:31:25Z",
+        "number": 7731,
+        "reason": "It admits the scan passes on main with no arm change, so it guards against a bug that hasn't happened, citing no incident it would have caught, and carries replay.rs's check to one more file while leaving patches.rs/main.rs out",
+        "title": "Patch: the e2e scope scan holds catalog.rs to the keep-on arm, like replay.rs",
+        "verdict": "auto-rejected",
+        "why": "rejected by the judge"
       }
     ],
     "declined": [
-      {
-        "at": "2026-12-12T04:14:36Z",
-        "number": 6692,
-        "title": "Patch: a players page exactly full no longer answers a cursor to an empty page",
-        "why": "closed unbuilt by a person (not planned)"
-      },
       {
         "at": "2026-11-18T13:55:40Z",
         "number": 4186,
@@ -85195,6 +85190,13 @@
         "number": 347,
         "title": "Patch: Start disconnect grace for an absent seat after a restart or no-show",
         "why": "closed unbuilt by a person (completed)"
+      },
+      {
+        "at": "2026-12-16T10:31:25Z",
+        "number": 7731,
+        "reason": "It admits the scan passes on main with no arm change, so it guards against a bug that hasn't happened, citing no incident it would have caught, and carries replay.rs's check to one more file while leaving patches.rs/main.rs out",
+        "title": "Patch: the e2e scope scan holds catalog.rs to the keep-on arm, like replay.rs",
+        "why": "rejected by the judge"
       }
     ],
     "idle_since": "2026-12-16T10:07:35Z",
