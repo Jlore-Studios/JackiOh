@@ -53952,7 +53952,16 @@
       "failures": 0,
       "feedback_since": "2026-12-16T04:36:17Z",
       "issue": 7635,
-      "kind": "revise"
+      "kind": "revise",
+      "votes": {
+        "approvals": [],
+        "builder": "claude",
+        "built_by": "claude-7",
+        "rejections": [],
+        "reviews": [],
+        "sha": "3d5dd1649b6740b047987fcde1ab01a9d8a4f61e",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "0aed8839a3551c80",
