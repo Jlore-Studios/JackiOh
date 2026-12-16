@@ -59524,7 +59524,7 @@
       "question": "A person with `gh` access must run `cd e2e && node scripts/refresh-weights.mjs --write` on branch `bot/issue-7845` and commit the resulting `e2e/scripts/shard-specs.mjs` diff, covering both tables and both provenance blocks. After that the live-file test should pass with no further code change. Please also check that the refreshed COMPONENT_WEIGHTS comment text (the card-faces and card-diorama ranges) still reads correctly.",
       "queued_at": "2026-12-16T18:58:27Z",
       "requested_by": "jgoetzmann",
-      "run_id": "pending:9d345b21-1797453058",
+      "run_id": "49898017058",
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-16T20:31:59Z",
       "stop_requested": false,
