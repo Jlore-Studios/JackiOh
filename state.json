@@ -61547,7 +61547,8 @@
     "7893": {
       "owner": "muse-1",
       "owner_since": "2026-12-16T22:23:16Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "0aed8839a3551c80",
@@ -88035,13 +88036,6 @@
     ],
     "decided": [
       {
-        "at": "2026-10-25T13:04:16Z",
-        "number": 1897,
-        "title": "Patch: an under-age answer retries the owed account deletion",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-10-25T03:34:29Z",
         "number": 1819,
         "title": "Patch: the inline confirms on the series, friends and creator screens take focus and answer Escape",
@@ -89431,6 +89425,13 @@
         "at": "2026-12-16T22:23:25Z",
         "number": 7892,
         "title": "Patch: the daily \u201cyour move\u201d push never arrives twice",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-16T22:23:36Z",
+        "number": 7893,
+        "title": "Patch: the dashboard paces its session renewal attempts",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
