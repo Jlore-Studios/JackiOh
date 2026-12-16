@@ -14,12 +14,21 @@ import Zone from "../../game/Zone.tsx";
 import { touchHaptic } from "../../haptics/haptics.ts";
 import { __resetSettingsForTests, writeSettings } from "../../settings/store.ts";
 import { baseView, emptySide, unit } from "../../test/fixtures.ts";
-import { setReducedMotion } from "../../test/setup.ts";
+import { readSheet, setReducedMotion } from "../../test/setup.ts";
 import { CATALOG } from "../../wire/cards.ts";
 import { FX_PARTICLE_CAP_MOBILE } from "../constants.ts";
 import { resetFxSettingsForTests, setFxSettings } from "../settings.ts";
 import { resetShedForTests, setShedLevel, setShedPointer, SHED_AURAS, SHED_FACES, SHED_FULL, SHED_LOOPS, SHED_MOTES, SHED_STILL } from "../shed.ts";
-import { TILE_PARTICLE_SHARE, TILE_TOUCH_GAP_MS } from "./config.ts";
+import {
+  TILE_EDGE,
+  TILE_EDGE_REST_OPACITY,
+  TILE_PATTERN_OPACITY,
+  TILE_PATTERN_REST_OPACITY,
+  TILE_PULSE_ACTIVE_MS,
+  TILE_PULSE_MAX_MS,
+  TILE_PARTICLE_SHARE,
+  TILE_TOUCH_GAP_MS,
+} from "./config.ts";
 import { TileAura } from "./TileAura.tsx";
 import { tileMoteBudget } from "./tile.ts";
 
@@ -209,6 +218,75 @@ describe("R3342000 TileAura component", () => {
   it("R3342000 at width 390 motes in a 20-tile board stay within budget", () => {
     const singleBudget = tileMoteBudget("Mythic", 20, 1, 390);
     expect(20 * singleBudget).toBeLessThanOrEqual(Math.floor(TILE_PARTICLE_SHARE * FX_PARTICLE_CAP_MOBILE));
+  });
+});
+
+describe("R7602000 a tile aura rests low and pulses occasionally", () => {
+  const mythicView = (): PlayerView =>
+    baseView({
+      you: emptySide("p1", { units: [unit("p1", { defId: "core-100", instanceId: "u-pulse-1" })] }),
+    });
+
+  const auraOf = (): HTMLElement => {
+    const zone = screen.getByTestId(testid.zone("you", "units", 1));
+    const aura = zone.querySelector(".tile-aura");
+    expect(aura).not.toBeNull();
+    return aura as HTMLElement;
+  };
+
+  it("R7602000 the edge and pattern no longer loop: they rest low, flare on a pulse and fade back", () => {
+    // No endless tile-pulse loop runs on either.
+    const css = readSheet("src/fx/aura/tile.css");
+    expect(css).not.toContain("@keyframes tile-pulse");
+    expect(css).not.toMatch(/tile-pulse[^;{]*infinite/);
+    renderZone(mythicView());
+    const aura = auraOf();
+    expect(aura.getAttribute("data-tile-motion")).toBe("on");
+    expect(aura.getAttribute("data-tile-pulse")).toBe("off");
+    expect(aura.style.getPropertyValue("--tile-edge")).toBe(String(TILE_EDGE_REST_OPACITY));
+    expect(aura.style.getPropertyValue("--tile-pattern-opacity")).toBe(String(TILE_PATTERN_REST_OPACITY));
+    // Inside the longest interval a pulse flares the edge and the pattern to their peaks.
+    act(() => {
+      vi.advanceTimersByTime(TILE_PULSE_MAX_MS);
+    });
+    expect(aura.getAttribute("data-tile-pulse")).toBe("on");
+    expect(aura.style.getPropertyValue("--tile-edge")).toBe(String(TILE_EDGE.Mythic));
+    expect(aura.style.getPropertyValue("--tile-pattern-opacity")).toBe(String(TILE_PATTERN_OPACITY));
+    act(() => {
+      vi.advanceTimersByTime(TILE_PULSE_ACTIVE_MS + 100);
+    });
+    expect(aura.getAttribute("data-tile-pulse")).toBe("off");
+    expect(aura.style.getPropertyValue("--tile-edge")).toBe(String(TILE_EDGE_REST_OPACITY));
+  });
+
+  it("R7602000 one card pulses the same way every game, and still tiles never pulse", () => {
+    const run = (): (string | null)[] => {
+      renderZone(mythicView());
+      const aura = auraOf();
+      const states: (string | null)[] = [aura.getAttribute("data-tile-pulse")];
+      for (const step of [1000, 2000, 2000, 2000, 2000, 2000]) {
+        act(() => {
+          vi.advanceTimersByTime(step);
+        });
+        states.push(aura.getAttribute("data-tile-pulse"));
+      }
+      cleanup();
+      return states;
+    };
+    const first = run();
+    expect(first).toContain("on");
+    expect(run()).toEqual(first);
+    // Still tiles keep the rest edge with no timer: advancing changes nothing.
+    setReducedMotion(true);
+    renderZone(mythicView());
+    const aura = auraOf();
+    expect(aura.getAttribute("data-tile-motion")).toBe("still");
+    expect(aura.getAttribute("data-tile-pulse")).toBe("off");
+    expect(aura.style.getPropertyValue("--tile-edge")).toBe(String(TILE_EDGE_REST_OPACITY));
+    act(() => {
+      vi.advanceTimersByTime(TILE_PULSE_MAX_MS + TILE_PULSE_ACTIVE_MS);
+    });
+    expect(aura.getAttribute("data-tile-pulse")).toBe("off");
   });
 });
 

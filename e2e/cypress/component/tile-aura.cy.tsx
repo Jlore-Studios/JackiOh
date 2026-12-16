@@ -1,7 +1,9 @@
 // R3342000: tile auras over a board in Cypress component testing (issue #3342).
 // Desktop (1280x720), mobile (390x844), and under reduced motion.
+// R7602000: the edge and the pattern rest low and pulse only occasionally, never on a loop.
 // Run: E2E_COMPONENT_PORT=5283 pnpm --dir e2e test:component --spec cypress/component/tile-aura.cy.tsx
 
+import { TILE_EDGE_REST_OPACITY } from "../../../apps/web/src/fx/aura/config.ts";
 import { writeSettings } from "../../../apps/web/src/settings/store.ts";
 import Game from "../../../apps/web/src/game/Game.tsx";
 import { baseView, emptySide, faceUpBackrow, unit } from "../../../apps/web/src/test/fixtures.ts";
@@ -117,5 +119,34 @@ describe("R3342000 tile auras over the board", () => {
     cy.get(".tile-aura").should("have.length", 4);
     cy.get('.tile-aura[data-tile-motion="still"]').should("have.length", 4);
     cy.get(".tile-aura-mote").should("not.exist");
+    // R7602000: still tiles keep the rest edge with no pulse.
+    cy.get('.tile-aura[data-tile-pulse="off"]').should("have.length", 4);
+  });
+
+  it("R7602000 four tile auras rest at a low edge with pulse wiring and no endless loop", () => {
+    cy.viewport(1280, 720);
+    const view = fourTileBoard();
+    cy.mount(
+      <div className="app-shell app-shell--wide">
+        <Game view={view} legal={[]} onAction={noop} />
+      </div>,
+    );
+
+    cy.get(".tile-aura").should("have.length", 4);
+    cy.get(".tile-aura").should(($auras) => {
+      for (const aura of $auras) {
+        expect(aura.hasAttribute("data-tile-pulse"), "pulse wiring").to.eq(true);
+      }
+    });
+    // Read once: right after mount no pulse has fired yet (the first waits out its interval).
+    cy.get(".tile-aura").then(($auras) => {
+      for (const aura of $auras) {
+        const edge = Number((aura as HTMLElement).style.getPropertyValue("--tile-edge"));
+        expect(edge, "the edge rests low until a pulse fires").to.eq(TILE_EDGE_REST_OPACITY);
+      }
+    });
+    cy.readFile("../apps/web/src/fx/aura/tile.css").should((css: string) => {
+      expect(css, "no endless tile-pulse loop").to.not.contain("@keyframes tile-pulse");
+    });
   });
 });

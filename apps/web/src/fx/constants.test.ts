@@ -254,6 +254,18 @@ const S2 = {
   AURA_BURST_SPEED: 220,
   AURA_BURST_DECAY: 4,
   AURA_SOURCES_LIMIT: 64,
+  AURA_MOTE_MIN_SPACING_PX: 24,
+  AURA_MOTE_DENSITY_PER_KPX2: 1,
+  AURA_MOTES_MIN_PER_AURA: 4,
+  AURA_MOTES_MAX_PER_AURA: 28,
+  AURA_SPAWN_ATTEMPTS: 12,
+  AURA_PULSE_MIN_MS: 3500,
+  AURA_PULSE_MAX_MS: 8000,
+  AURA_PULSE_ACTIVE_MS: 900,
+  AURA_EDGE_REST_OPACITY: 0.08,
+  AURA_BURST_MOTES: 4,
+  AURA_TRICKLE_MIN_MS: 700,
+  AURA_TRICKLE_MAX_MS: 1600,
   FX_CALLOUT_MS: 600,
   FX_CALLOUTS_PER_HIT: 2,
   FX_BEAT_STAGGER_MS: 60,
@@ -627,8 +639,9 @@ describe("R3332000 the signature budgets", () => {
     expect(SIGNATURE_PERMANENT_MAX_TRAUMA).toBeLessThan(SIGNATURE_SPELL_MAX_TRAUMA);
     expect(SIGNATURE_SPELL_MAX_TRAUMA).toBeLessThanOrEqual(1);
     // Every aura look already sits within a signature's aura cap, so a signature may wear any of them.
+    // R7602000: `tint` is retired (nothing reads it), so the cap holds `alpha` and `edge` instead.
     for (const [name, look] of Object.entries(AURA_LOOKS)) {
-      for (const value of [look.alpha, look.tint, look.edge]) expect(value, name).toBeLessThanOrEqual(constants.AURA_SIGNATURE_MAX_INTENSITY);
+      for (const value of [look.alpha, look.edge]) expect(value, name).toBeLessThanOrEqual(constants.AURA_SIGNATURE_MAX_INTENSITY);
     }
   });
 

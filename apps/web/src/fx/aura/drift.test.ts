@@ -3,12 +3,26 @@
 
 import { describe, expect, it } from "vitest";
 
-import { AURA_FADE_OUT_MS, FX_MAX_DT_MS } from "../constants.ts";
+import {
+  AURA_BURST_MOTES,
+  AURA_EDGE_REST_OPACITY,
+  AURA_FADE_OUT_MS,
+  AURA_MOTE_DENSITY_PER_KPX2,
+  AURA_MOTE_MIN_SPACING_PX,
+  AURA_MOTES_MAX_PER_AURA,
+  AURA_MOTES_MIN_PER_AURA,
+  AURA_PULSE_MAX_MS,
+  AURA_PULSE_MIN_MS,
+  AURA_SPAWN_ATTEMPTS,
+  AURA_TRICKLE_MAX_MS,
+  AURA_TRICKLE_MIN_MS,
+  FX_MAX_DT_MS,
+} from "../constants.ts";
 import { FLAVOR_LOOKS } from "../flavors.ts";
 import { createRng } from "../rng.ts";
 import type { FxBox } from "../types.ts";
-import { createAuraDrift, type AuraDriftItem } from "./drift.ts";
-import { AURA_LOOK_NAMES } from "./looks.ts";
+import { auraAreaTarget, auraEdgeOpacity, createAuraDrift, type AuraDriftItem } from "./drift.ts";
+import { AURA_LOOK_NAMES, AURA_SIGNATURE_LOOK_NAMES, auraLookSpec } from "./looks.ts";
 import type { AuraPhase } from "./plan.ts";
 
 const BOX: FxBox = { x: 100, y: 50, width: 240, height: 120 };
@@ -40,7 +54,7 @@ function stepFor(drift: ReturnType<typeof createAuraDrift>, ms: number): void {
 }
 
 describe("R2787000 the auras' motes", () => {
-  it("R2787000 each aura keeps exactly its budget, trimmed and topped up, and a gone aura's motes go with it", () => {
+  it("R2787000 each aura keeps at most its budget, trimmed and topped up, and a gone aura's motes go with it", () => {
     const drift = createAuraDrift({ rng: createRng(3) });
     drift.sync([item("a", 5), item("b", 3)]);
     expect(drift.count()).toBe(8);
@@ -52,8 +66,10 @@ describe("R2787000 the auras' motes", () => {
     expect(drift.size()).toBe(1);
     expect(drift.count("a")).toBe(0);
     expect(drift.count()).toBe(6);
+    // R7602000: spawning is uneven, so a standing aura ebbs under its budget and refills in flurries.
     stepFor(drift, 10_000);
-    expect(drift.count()).toBe(6);
+    expect(drift.count()).toBeLessThanOrEqual(6);
+    expect(drift.count()).toBeGreaterThan(0);
     drift.sync([item("b", 0)]);
     expect(drift.count()).toBe(0);
     drift.clear();
@@ -127,5 +143,117 @@ describe("R2787000 the auras' motes", () => {
       expect(mote.y).toBeGreaterThanOrEqual(moved.y);
       expect(mote.y).toBeLessThan(moved.y + moved.height);
     }
+  });
+});
+
+describe("R7602000 sparse motes, pulses and bursts", () => {
+  const ALL_LOOKS = [...AURA_LOOK_NAMES, ...AURA_SIGNATURE_LOOK_NAMES];
+
+  it("R7602000 no two live motes in a standing aura stand closer than the spacing constant", () => {
+    for (const look of ALL_LOOKS) {
+      const drift = createAuraDrift({ rng: createRng(101) });
+      drift.sync([{ ...item("a", 40, "standing"), look }]);
+      const motes = drift.motes("a");
+      expect(motes.length, look).toBeGreaterThan(1);
+      for (let i = 0; i < motes.length; i += 1) {
+        for (let j = i + 1; j < motes.length; j += 1) {
+          const a = motes[i]!;
+          const b = motes[j]!;
+          expect(Math.hypot(a.x - b.x, a.y - b.y), `${look} motes ${String(i)} and ${String(j)}`).toBeGreaterThanOrEqual(
+            AURA_MOTE_MIN_SPACING_PX,
+          );
+        }
+      }
+    }
+  });
+
+  it("R7602000 the mote count scales with the box's area, within its cap", () => {
+    const small: FxBox = { x: 0, y: 0, width: 60, height: 40 };
+    const large: FxBox = { x: 0, y: 0, width: 1200, height: 800 };
+    expect(auraAreaTarget(BOX, 40)).toBe(Math.min(40, Math.max(AURA_MOTES_MIN_PER_AURA, Math.min(AURA_MOTES_MAX_PER_AURA, Math.floor(((BOX.width * BOX.height) / 1000) * AURA_MOTE_DENSITY_PER_KPX2)))));
+    const drift = createAuraDrift({ rng: createRng(103) });
+    drift.sync([item("small", 40, "standing", small), item("large", 40, "standing", large)]);
+    // A zone aura is not empty, and a board aura is not a smear: both within the per-aura clamp.
+    expect(drift.target("small")).toBe(AURA_MOTES_MIN_PER_AURA);
+    expect(drift.target("large")).toBe(AURA_MOTES_MAX_PER_AURA);
+    expect(drift.count("small")).toBe(AURA_MOTES_MIN_PER_AURA);
+    expect(drift.count("large")).toBe(AURA_MOTES_MAX_PER_AURA);
+    expect(drift.count("small")).toBeLessThan(drift.count("large"));
+    // The budget still caps it: a shed budget of 2 stays 2.
+    drift.sync([item("small", 2, "standing", small), item("large", 2, "standing", large)]);
+    expect([drift.count("small"), drift.count("large")]).toEqual([2, 2]);
+  });
+
+  it("R7602000 spawning is uneven over time: the busiest stretch clearly out-spawns the quietest", () => {
+    const drift = createAuraDrift({ rng: createRng(107) });
+    drift.sync([item("a", 24)]);
+    const WINDOW_MS = 2000;
+    const windows: number[] = [];
+    let before = drift.spawns("a");
+    for (let t = 0; t < 60_000; t += WINDOW_MS) {
+      stepFor(drift, WINDOW_MS);
+      const after = drift.spawns("a");
+      windows.push(after - before);
+      before = after;
+    }
+    const busiest = Math.max(...windows);
+    const quietest = Math.min(...windows);
+    expect(busiest).toBeGreaterThanOrEqual(quietest + AURA_BURST_MOTES);
+    expect(busiest).toBeGreaterThanOrEqual(1.5 * Math.max(1, quietest));
+  });
+
+  it("R7602000 pulses fire at jittered intervals between the two named constants, and the edge rests low", () => {
+    const drift = createAuraDrift({ rng: createRng(109) });
+    drift.sync([item("a", 10)]);
+    // The first pulse is already scheduled inside the interval.
+    expect(drift.nextPulseIn("a")).toBeGreaterThanOrEqual(AURA_PULSE_MIN_MS);
+    expect(drift.nextPulseIn("a")).toBeLessThanOrEqual(AURA_PULSE_MAX_MS);
+    const fires: number[] = [];
+    let elapsed = 0;
+    let was = false;
+    for (let t = 0; t < 60_000; t += FX_MAX_DT_MS) {
+      drift.step(FX_MAX_DT_MS);
+      elapsed += FX_MAX_DT_MS;
+      const active = drift.pulseActive("a");
+      if (active && !was) fires.push(elapsed);
+      was = active;
+    }
+    expect(fires.length).toBeGreaterThan(3);
+    for (let i = 1; i < fires.length; i += 1) {
+      const gap = (fires[i] ?? 0) - (fires[i - 1] ?? 0);
+      expect(gap, `pulse ${String(i)}`).toBeGreaterThanOrEqual(AURA_PULSE_MIN_MS - FX_MAX_DT_MS);
+      expect(gap, `pulse ${String(i)}`).toBeLessThanOrEqual(AURA_PULSE_MAX_MS + FX_MAX_DT_MS);
+    }
+    for (const look of ALL_LOOKS) {
+      expect(auraEdgeOpacity(look, false), look).toBe(AURA_EDGE_REST_OPACITY);
+      expect(auraEdgeOpacity(look, false), look).toBeLessThanOrEqual(AURA_EDGE_REST_OPACITY);
+      expect(auraEdgeOpacity(look, true), look).toBe(auraLookSpec(look).edge);
+      expect(auraEdgeOpacity(look, true), look).toBeGreaterThan(AURA_EDGE_REST_OPACITY);
+    }
+  });
+
+  it("R7602000 one seed gives the same motes, pulses and spawn counts", () => {
+    const run = (): unknown => {
+      const drift = createAuraDrift({ rng: createRng(113) });
+      drift.sync([item("a", 10, "begin"), item("b", 10)]);
+      stepFor(drift, 12_345);
+      return {
+        motes: drift.motes(),
+        pulses: [drift.pulseActive("a"), drift.pulseActive("b"), drift.nextPulseIn("a"), drift.nextPulseIn("b")],
+        spawns: [drift.spawns("a"), drift.spawns("b")],
+      };
+    };
+    expect(run()).toEqual(run());
+  });
+
+  it("R7602000 the new numbers are what the code reads", () => {
+    expect(AURA_MOTE_MIN_SPACING_PX).toBeGreaterThan(0);
+    expect(AURA_MOTE_DENSITY_PER_KPX2).toBeGreaterThan(0);
+    expect(AURA_MOTES_MIN_PER_AURA).toBeGreaterThan(0);
+    expect(AURA_MOTES_MAX_PER_AURA).toBeGreaterThan(AURA_MOTES_MIN_PER_AURA);
+    expect(AURA_SPAWN_ATTEMPTS).toBeGreaterThan(0);
+    expect(AURA_PULSE_MIN_MS).toBeLessThan(AURA_PULSE_MAX_MS);
+    expect(AURA_TRICKLE_MIN_MS).toBeLessThan(AURA_TRICKLE_MAX_MS);
+    expect(AURA_EDGE_REST_OPACITY).toBeGreaterThanOrEqual(0);
   });
 });
