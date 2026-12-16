@@ -84,19 +84,21 @@ fn sides_of(ctx: &EffectContext<'_>, side: Option<FilterSide>) -> Vec<PlayerId> 
     }
 }
 
-/// Every card and hero a scope allows: active side first, lane order.
+/// Every card and hero a scope allows: active side first, lane order; a card across the slash from `self_`
+/// never (R3554003).
 pub fn targets_in_scope(ctx: &EffectContext<'_>, scope: Option<&TargetScope>) -> Vec<Selection> {
     let none = TargetScope::default();
     let scope = scope.unwrap_or(&none);
     let kinds: Vec<FilterOf> = scope.of.clone().unwrap_or_else(|| vec![FilterOf::Unit]);
     let self_id: Option<&str> = ctx.self_.as_ref().map(|card| card.id.as_str());
     let excludes_self = scope.exclude_self == Some(true);
+    let far = |card: &CardInstance| !crate::geometry::reaches(ctx.state, ctx.self_.as_ref(), card);
     let mut out: Vec<Selection> = Vec::new();
 
     for player in sides_of(ctx, scope.side) {
         if kinds.contains(&FilterOf::Unit) {
             for unit in active_units_of(ctx.state, player) {
-                if excludes_self && Some(unit.id.as_str()) == self_id {
+                if (excludes_self && Some(unit.id.as_str()) == self_id) || far(unit) {
                     continue;
                 }
                 out.push(Selection::Instance {
@@ -109,7 +111,7 @@ pub fn targets_in_scope(ctx: &EffectContext<'_>, scope: Option<&TargetScope>) ->
                 let Some(card) = card_at(ctx.state, slot) else {
                     continue;
                 };
-                if excludes_self && Some(card.id.as_str()) == self_id {
+                if (excludes_self && Some(card.id.as_str()) == self_id) || far(card) {
                     continue;
                 }
                 // R1081000 (§6.1 Animated): a backrow Unit counts.
@@ -127,6 +129,7 @@ pub fn targets_in_scope(ctx: &EffectContext<'_>, scope: Option<&TargetScope>) ->
                 };
                 if !crate::zones::lies_on_unit_zone(ctx.state, card)
                     || (excludes_self && Some(card.id.as_str()) == self_id)
+                    || far(card)
                 {
                     continue;
                 }
