@@ -17,6 +17,9 @@
 
 .giga-placement-oblong {
   position: fixed;
+  /* #7659: the oblong sits at the origin; GigaPlacement.tsx's `writeBox` carries its box on `translate`. */
+  left: 0;
+  top: 0;
   box-sizing: border-box;
   border: 2px solid var(--glow-ready);
   border-radius: var(--radius-lg);
@@ -35,6 +38,9 @@
    index.css's global `button` glove cursor. */
 .giga-placement .giga-placement-pad {
   position: fixed;
+  /* #7659: the pad sits at the origin; GigaPlacement.tsx's `writeBox` carries its box on `translate`. */
+  left: 0;
+  top: 0;
   z-index: var(--z-overlay);
   padding: 0;
   box-sizing: border-box;

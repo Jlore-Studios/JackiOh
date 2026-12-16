@@ -11,8 +11,9 @@
 // draws for a spot (`duos/spots.ts`), re-measured when something can have moved it (a commit, a resize, a scroll, an animation or the shake of the board), not every frame.
 //
 // THE EDGES. A bar is centered on its card (`translate(-50%, ...)` in its sheet), so on a card at the
-// end of a row it would hang off the screen; `useBarCenter` moves only its `left`, as far as it takes
-// to keep the bar inside the range it is given, and not at all while the bar has no measured width.
+// end of a row it would hang off the screen; `useBarCenter` moves only the center it returns (its caller
+// writes it to `translate`, never `left`/`top`, #7659), as far as it takes to keep the bar inside the
+// range it is given, and not at all while the bar has no measured width.
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 

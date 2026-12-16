@@ -102,6 +102,12 @@ function laneBox(lane: number) {
   };
 }
 
+/** The oblong's placement as LanePick writes it: `translate` carrying left/top, width/height unchanged (#7659). */
+function lanePlaced(lane: number) {
+  const box = laneBox(lane);
+  return { translate: `${box.left} ${box.top}`, width: box.width, height: box.height };
+}
+
 const focus = (id: string): void => {
   act(() => {
     el(id).focus();
@@ -135,7 +141,7 @@ describe("#2757 a Choose one of lanes is answered on the board", () => {
       expect(oblongs()).toEqual(["1", "3", "4"]);
       for (const lane of LIT) {
         const style = el(laneOblongTestid(lane)).style;
-        expect({ left: style.left, top: style.top, width: style.width, height: style.height }).toEqual(laneBox(lane));
+        expect({ translate: style.translate, width: style.width, height: style.height }).toEqual(lanePlaced(lane));
       }
 
       // The zones take the click and the focus, but are not lit green: that is the oblong's.
@@ -160,7 +166,11 @@ describe("#2757 a Choose one of lanes is answered on the board", () => {
 
   it("#5873 an oblong follows its lane's zones when the board moves without a render, on resize, orientation, scroll and a finished transition, within 1px", () => {
     startPlay();
-    expect(el(laneOblongTestid(3)).style.left).toBe(laneBox(3).left);
+    expect(el(laneOblongTestid(3)).style.translate).toBe(`${laneBox(3).left} ${laneBox(3).top}`);
+    const translateX = (): number => {
+      const [x] = el(laneOblongTestid(3)).style.translate.split(" ");
+      return Number.parseFloat(x ?? "");
+    };
     const triggers: [string, () => void][] = [
       ["resize", () => window.dispatchEvent(new Event("resize"))],
       ["orientationchange", () => window.dispatchEvent(new Event("orientationchange"))],
@@ -170,9 +180,45 @@ describe("#2757 a Choose one of lanes is answered on the board", () => {
     for (const [index, [name, fire]] of triggers.entries()) {
       shift.x = 7 + index;
       act(fire);
-      const left = Number.parseFloat(el(laneOblongTestid(3)).style.left);
-      expect(left, name).toBeCloseTo(LANE_PITCH * 3 + shift.x - LANE_PICK_OUTSET_PX, 0);
+      expect(translateX(), name).toBeCloseTo(LANE_PITCH * 3 + shift.x - LANE_PICK_OUTSET_PX, 0);
     }
+  });
+
+  it("#7659 lane oblongs and the tip ride translate from the origin through resize and scroll", () => {
+    startPlay();
+    const oblong = el(laneOblongTestid(3));
+    expect(oblong.style.left).toBe("0px");
+    expect(oblong.style.top).toBe("0px");
+    expect({ translate: oblong.style.translate, width: oblong.style.width, height: oblong.style.height }).toEqual(
+      lanePlaced(3),
+    );
+
+    // The tip carries the clamped x and its vertical centering in one `translate`.
+    fireEvent.pointerOver(el("zone-opponent-units-3"));
+    const tipBox = { left: LANE_PITCH * 3 - LANE_PICK_OUTSET_PX, width: ZONE_WIDTH + 2 * LANE_PICK_OUTSET_PX };
+    const centerX = tipBox.left + tipBox.width / 2;
+    const wantX = Math.max(8, Math.min(centerX - 220 / 2, window.innerWidth - 220 - 8));
+    const wantY = -LANE_PICK_OUTSET_PX + (ROW_PITCH * (ROWS.length - 1) + ZONE_HEIGHT + 2 * LANE_PICK_OUTSET_PX) / 2;
+    const tip = el(LANE_TIP_TESTID);
+    expect(tip.style.left).toBe("0px");
+    expect(tip.style.top).toBe("0px");
+    expect(tip.style.translate).toBe(`${wantX}px calc(${wantY}px - 50%)`);
+
+    // The board moves without a render: resize and scroll move both followers.
+    shift.x = 9;
+    act(() => {
+      window.dispatchEvent(new Event("resize"));
+    });
+    expect(el(laneOblongTestid(3)).style.translate).toBe(
+      `${LANE_PITCH * 3 + shift.x - LANE_PICK_OUTSET_PX}px ${-LANE_PICK_OUTSET_PX}px`,
+    );
+    shift.x = -3;
+    act(() => {
+      el("zone-you-units-3").dispatchEvent(new Event("scroll"));
+    });
+    expect(el(laneOblongTestid(3)).style.translate).toBe(
+      `${LANE_PITCH * 3 + shift.x - LANE_PICK_OUTSET_PX}px ${-LANE_PICK_OUTSET_PX}px`,
+    );
   });
 
   it("#7075 an open lane prompt on an idle board schedules no animation frame", async () => {

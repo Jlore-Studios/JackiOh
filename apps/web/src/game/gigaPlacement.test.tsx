@@ -69,13 +69,16 @@ function rect(left: number, top: number, width: number, height: number): DOMRect
   return { left, top, width, height, right: left + width, bottom: top + height, x: left, y: top, toJSON: () => ({}) };
 }
 
-/** jsdom has no layout: lane n's zones stand at x = 100 n, each row 60 below the last. */
+/** jsdom has no layout: lane n's zones stand at x = 100 n + `shift.x`, each row 60 below the last. */
+const shift = { x: 0, y: 0 };
 function fakeLayout(): void {
+  shift.x = 0;
+  shift.y = 0;
   vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (this: Element) {
     const match = /^zone-(you|opponent)-(units|backrow)-(\d+)$/.exec(this.getAttribute("data-testid") ?? "");
     if (match === null) return rect(0, 0, 0, 0);
     const row = ROWS.indexOf(`${match[1] ?? ""}-${match[2] ?? ""}`);
-    return rect(LANE_PITCH * Number(match[3]), ROW_PITCH * row, ZONE_WIDTH, ZONE_HEIGHT);
+    return rect(LANE_PITCH * Number(match[3]) + shift.x, ROW_PITCH * row + shift.y, ZONE_WIDTH, ZONE_HEIGHT);
   });
 }
 
@@ -94,15 +97,27 @@ function blockBox(lane: number) {
   };
 }
 
+/** The oblong's placement as `writeBox` writes it: `translate` carrying left/top, width/height unchanged (#7659). */
+function blockPlaced(lane: number) {
+  const box = blockBox(lane);
+  return { translate: `${box.left} ${box.top}`, width: box.width, height: box.height };
+}
+
+/** An oblong or pad's position as `writeBox` wrote it: `translate`, never `left`/`top` (#7659). */
+function placedOf(node: HTMLElement) {
+  return { translate: node.style.translate, width: node.style.width, height: node.style.height };
+}
+
 /** The centre of the 2×2 block's four zones at lane `lane` on your side (your units row to your backrow). */
 function blockCentre(lane: number) {
   return { x: LANE_PITCH * lane + (LANE_PITCH + ZONE_WIDTH) / 2, y: ROW_PITCH * 2 + (ROW_PITCH + ZONE_HEIGHT) / 2 };
 }
 
-/** A pad's box as the layout effect wrote it onto the element. */
+/** A pad's box as the layout effect wrote it onto the element: `translate` carries left/top (#7659). */
 function padBox(id: string) {
-  const { left, top, width, height } = el(id).style;
-  return { left: parseFloat(left), top: parseFloat(top), width: parseFloat(width), height: parseFloat(height) };
+  const { translate, width, height } = el(id).style;
+  const [left, top] = translate.split(" ");
+  return { left: parseFloat(left ?? ""), top: parseFloat(top ?? ""), width: parseFloat(width), height: parseFloat(height) };
 }
 
 function padCentre(id: string) {
@@ -163,8 +178,7 @@ describe("#4995 a GIGA card's placement highlight lights all four zones it will 
       fireEvent.click(el("hand-card-g1"));
 
       for (const lane of [1, 3]) {
-        const style = el(gigaOblongTestid("units", lane)).style;
-        expect({ left: style.left, top: style.top, width: style.width, height: style.height }).toEqual(blockBox(lane));
+        expect(placedOf(el(gigaOblongTestid("units", lane)))).toEqual(blockPlaced(lane));
       }
 
       // #6904: the pad carries the target; the anchors' own cells no longer glow. Covered zones stay dark and unclickable.
@@ -183,11 +197,54 @@ describe("#4995 a GIGA card's placement highlight lights all four zones it will 
     renderGame(legal, gigaView());
     fireEvent.click(el("hand-card-g1"));
 
-    const style = el(gigaOblongTestid("backrow", 1)).style;
-    expect({ left: style.left, top: style.top, width: style.width, height: style.height }).toEqual(blockBox(1));
+    expect(placedOf(el(gigaOblongTestid("backrow", 1)))).toEqual(blockPlaced(1));
     for (const id of ["zone-you-backrow-1", "zone-you-backrow-2", "zone-you-units-1", "zone-you-units-2", "zone-you-units-3", "zone-you-backrow-3"]) {
       expect(el(id)).not.toHaveAttribute("data-glow");
     }
+  });
+
+  it("#7659 giga oblongs and pads ride translate from the sheet's origin through resize and scroll", () => {
+    renderGame([playAt("units", 1), playAt("units", 3)], gigaView());
+    fireEvent.click(el("hand-card-g1"));
+
+    // No runtime writer sets left/top: the sheet pins the origin, `translate` carries the box.
+    for (const id of [gigaOblongTestid("units", 1), gigaTargetTestid("units", 1)]) {
+      expect(el(id).style.left).toBe("");
+      expect(el(id).style.top).toBe("");
+      expect(el(id).style.translate).not.toBe("");
+    }
+    expect(placedOf(el(gigaOblongTestid("units", 1)))).toEqual(blockPlaced(1));
+    const css = gigaCss().replace(/\/\*[\s\S]*?\*\//g, " ");
+    expect(css).toMatch(/\.giga-placement-oblong \{[^}]*left:\s*0;[^}]*top:\s*0;/);
+    expect(css).toMatch(/\.giga-placement \.giga-placement-pad \{[^}]*left:\s*0;[^}]*top:\s*0;/);
+
+    // The zones move without a render: resize and scroll re-position both followers.
+    const out = LANE_PICK_OUTSET_PX;
+    const movedBox = (): { translate: string; width: string; height: string } => ({
+      translate: `${LANE_PITCH * 1 + shift.x - out}px ${ROW_PITCH * 2 + shift.y - out}px`,
+      width: `${ZONE_WIDTH + LANE_PITCH + 2 * out}px`,
+      height: `${ZONE_HEIGHT + ROW_PITCH + 2 * out}px`,
+    });
+    const padTracks = (): void => {
+      const centre = padCentre(gigaTargetTestid("units", 1));
+      const want = blockCentre(1);
+      expect(Math.abs(centre.x - (want.x + shift.x))).toBeLessThanOrEqual(1);
+      expect(Math.abs(centre.y - (want.y + shift.y))).toBeLessThanOrEqual(1);
+    };
+    shift.x = 11;
+    shift.y = 5;
+    act(() => {
+      window.dispatchEvent(new Event("resize"));
+    });
+    expect(placedOf(el(gigaOblongTestid("units", 1)))).toEqual(movedBox());
+    padTracks();
+    shift.x = -7;
+    shift.y = 3;
+    act(() => {
+      el("zone-you-units-1").dispatchEvent(new Event("scroll"));
+    });
+    expect(placedOf(el(gigaOblongTestid("units", 1)))).toEqual(movedBox());
+    padTracks();
   });
 
   it("#4995 two adjacent anchors stay readable: hover and focus of a pad isolate one block", () => {
@@ -278,8 +335,7 @@ describe("#4995 a GIGA card's placement highlight lights all four zones it will 
     // Two anchors, as above: a single fully-determined play would send on the click.
     renderGame([playAt("units", 1), playAt("units", 3)], view);
     fireEvent.click(el("hand-card-g1"));
-    const style = el(gigaOblongTestid("units", 1)).style;
-    expect({ left: style.left, top: style.top, width: style.width, height: style.height }).toEqual(blockBox(1));
+    expect(placedOf(el(gigaOblongTestid("units", 1)))).toEqual(blockPlaced(1));
   });
 
   it("#6904 selecting a GIGA unit draws a pad centred on the midpoint of its four zones, p1 and p2", () => {

@@ -15,6 +15,9 @@
 
 .lane-pick-oblong {
   position: fixed;
+  /* #7659: the oblong sits at the origin; LanePick.tsx carries its lane's box on `translate`. */
+  left: 0;
+  top: 0;
   box-sizing: border-box;
   border: var(--lane-pick-ring) solid var(--selected);
   border-radius: var(--radius-lg);
@@ -56,13 +59,16 @@
 /* The lane's own words, at the oblong's middle, kept inside the screen (LanePick.tsx clamps `left`). */
 .lane-pick-tip {
   position: fixed;
+  /* #7659: the tip sits at the origin; its inline `translate` carries both the clamped x and the
+     `-50%` vertical centering (it overrides any sheet `translate`), so the sheet sets none. */
+  left: 0;
+  top: 0;
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
   box-sizing: border-box;
   margin: 0;
   padding: var(--space-3) var(--space-5);
-  translate: 0 -50%;
   border: 1px solid var(--line-bright);
   border-radius: var(--radius-md);
   background: var(--bg-raised);

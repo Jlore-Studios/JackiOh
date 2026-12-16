@@ -124,7 +124,10 @@ export function TradeBar({ container, view, legal, onTrade, onRefused }: TradeBa
       className={TRADE_BAR_CLASS}
       data-testid={testid.tradeBar}
       data-spot={spotTestid(focus)}
-      style={{ position: "fixed", left: `${barCenter}px`, top: `${box.top}px` }}
+      // #7659: the bar sits at the origin and rides `translate`, never `left`/`top`, so a
+      // pointer move never lays the page out. `translate` and the sheet's `transform` centering
+      // (trade.css) compose as independent properties, as the Clock spark does (Clock.tsx).
+      style={{ position: "fixed", left: 0, top: 0, translate: `${barCenter}px ${box.top}px` }}
     >
       <TradeButton
         offer={offer}

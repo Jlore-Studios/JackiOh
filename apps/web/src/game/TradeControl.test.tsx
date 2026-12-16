@@ -103,7 +103,9 @@ function stubPhoneLayout(): void {
 
 describe("#7049 the Trade bar stays inside the screen at the row's ends", () => {
   const barSpan = (): [number, number] => {
-    const center = Number.parseFloat(screen.getByTestId(testid.tradeBar).style.left);
+    // #7659: the bar's center rides `translate`, never `left`/`top`.
+    const [x] = screen.getByTestId(testid.tradeBar).style.translate.split(" ");
+    const center = Number.parseFloat(x ?? "");
     return [center - BAR_WIDTH / 2, center + BAR_WIDTH / 2];
   };
 
@@ -124,13 +126,23 @@ describe("#7049 the Trade bar stays inside the screen at the row's ends", () => 
     stubPhoneLayout();
     renderGame(threeTradable(), [{ type: "trade", instanceId: "h2" }, END_TURN]);
     pointAt("h2");
-    expect(screen.getByTestId(testid.tradeBar).style.left).toBe("195px");
+    expect(screen.getByTestId(testid.tradeBar).style.translate).toBe("195px 300px");
   });
 
   it("#7049 with nothing to measure (jsdom's zero rects) the bar stays centered on its card", () => {
     renderGame(threeTradable(), [{ type: "trade", instanceId: "h1" }, END_TURN]);
     pointAt("h1");
-    expect(screen.getByTestId(testid.tradeBar).style.left).toBe("0px");
+    expect(screen.getByTestId(testid.tradeBar).style.translate).toBe("0px 0px");
+  });
+
+  it("#7659 the Trade bar sits at the origin and rides translate, never left/top", () => {
+    stubPhoneLayout();
+    renderGame(threeTradable(), [{ type: "trade", instanceId: "h2" }, END_TURN]);
+    pointAt("h2");
+    const bar = screen.getByTestId(testid.tradeBar);
+    expect(bar.style.left).toBe("0px");
+    expect(bar.style.top).toBe("0px");
+    expect(bar.style.translate).toBe("195px 300px");
   });
 });
 
