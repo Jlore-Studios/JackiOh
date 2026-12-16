@@ -54914,6 +54914,17 @@
         "why": "Rule 2 (The AI): it merges the fallback ordering in crates/ai/src/match_.rs and duos.rs, which picks the move the AI sends when its choice is refused or offered nothing; meant to change no decision, but it is AI decision code"
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          7718
+        ],
+        "building": [],
+        "ends": "2026-12-16T10:58:59Z",
+        "paths": [
+          "crates/ai/src/match_.rs"
+        ],
+        "since": "2026-12-16T08:58:59Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-16T08:53:22Z",
