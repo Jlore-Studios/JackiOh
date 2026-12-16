@@ -80419,6 +80419,10 @@
       "7901": {
         "at": "2026-12-16T23:26:20Z",
         "why": "Confirmed Board.tsx:723-730 and 735-745 duplicate the turn words Game.tsx:167-180 also computes, and the helper keeps R7329001's plate distinction with no key changes."
+      },
+      "7902": {
+        "at": "2026-12-16T23:26:26Z",
+        "why": "Confirmed Prompt.tsx:1809 and 1866 hold the identical min/max range expression, so one helper removes the drift risk with no rendered change."
       }
     },
     "auto_approved": [
