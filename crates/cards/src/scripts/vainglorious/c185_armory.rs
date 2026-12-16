@@ -180,7 +180,7 @@ mod tests {
             let before = hero_of(s.state(), P1).health;
             run_as(
                 &mut s,
-                damage(json_as(json!({ "to": { "of": "enemyHero" }, "amount": 5 }))),
+                jackioh_engine::effects::damage(json_as(json!({ "to": { "of": "enemyHero" }, "amount": 5 }))),
                 P2,
             );
             assert_eq!(
