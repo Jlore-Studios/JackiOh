@@ -56073,7 +56073,8 @@
     "7730": {
       "owner": "muse-1",
       "owner_since": "2026-12-16T10:31:16Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "7731": {
       "owner": "muse-1",
@@ -82595,13 +82596,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-18T00:02:19Z",
-        "number": 4139,
-        "title": "Patch: the phone hand fan keeps a finger-wide strip per card past seven cards",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-17T19:01:28Z",
         "number": 4107,
         "title": "Patch: the dev dashboard's admin routes answer only through the dashboard's own Worker, behind Cloudflare Access, and no longer on the player site",
@@ -83994,6 +83988,13 @@
         "title": "Patch: the e2e scope scan holds catalog.rs to the keep-on arm, like replay.rs",
         "verdict": "auto-rejected",
         "why": "rejected by the judge"
+      },
+      {
+        "at": "2026-12-16T10:31:29Z",
+        "number": 7730,
+        "title": "Patch: check-fixtures refuses a deck a spec quotes that has no file",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
       }
     ],
     "declined": [
