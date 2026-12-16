@@ -99,6 +99,9 @@ pub const DEATH_WATCH: &str = "@deathWatch";
 /// R3570004: a launch watcher's entry `hook` (Stinkyscape+ #142, entry 8).
 pub const LAUNCH_WATCH: &str = "@launchWatch";
 
+/// R7784005: a Disenchant watcher's entry `hook` (VG #192, entry 9).
+pub const DISENCHANT_WATCH: &str = "@disenchantWatch";
+
 /// R5237000: a summon watcher's entry `hook` (FvH #4).
 pub const SUMMON_WATCH: &str = "@summonWatch";
 
@@ -969,6 +972,8 @@ fn dispatch_event_at(sink: &mut EngineSink<'_>, event: &GameEvent, at: Option<us
     queued.extend(offer_to_death_watches(sink, event));
     // R3570004: and the launch watchers', their holder's own Starship launch.
     queued.extend(offer_to_launch_watches(sink, event));
+    // R7784005: and the Disenchant watchers', their holder's own Disenchant.
+    queued.extend(offer_to_disenchant_watches(sink, event));
     // R5237000: and the summon watchers', each card their owner puts onto the field.
     queued.extend(offer_to_summon_watches(sink, event));
     queued.extend(crate::discard_cast::offer_discard_cast(sink, event));
@@ -1247,6 +1252,40 @@ fn offer_to_launch_watches(sink: &mut EngineSink<'_>, event: &GameEvent) -> Vec<
     queued
 }
 
+/// R7784005: offer one event to the Disenchant watchers: one `DISENCHANT_WATCH` entry per watch on its
+/// holder's own `disenchanted`, watch order.
+fn offer_to_disenchant_watches(sink: &mut EngineSink<'_>, event: &GameEvent) -> Vec<QueuedTrigger> {
+    let GameEvent::Disenchanted {
+        player, instance_id, ..
+    } = event
+    else {
+        return Vec::new();
+    };
+    let mut answers: Vec<(String, Resume)> = Vec::new();
+    for modifier in &sink.state.players[*player].mods {
+        if let crate::state::ModifierKind::DisenchantWatch { resume, .. } = &modifier.kind {
+            answers.push((modifier.id.clone(), resume.clone()));
+        }
+    }
+    let mut queued: Vec<QueuedTrigger> = Vec::new();
+    for (id, resume) in answers {
+        let (entry_id, seq) = next_entry_id(sink.state, false, "w");
+        let mut data = resume.data.clone();
+        data.insert("instanceId".to_string(), Value::String(instance_id.clone()));
+        data.insert("watcher".to_string(), Value::String(player.as_str().to_string()));
+        let entry = QueuedTrigger {
+            id: entry_id,
+            seq,
+            instance_id: id,
+            hook: DISENCHANT_WATCH.to_string(),
+            resume: Resume { data, ..resume },
+        };
+        sink.state.trigger_queue.push(entry.clone());
+        queued.push(entry);
+    }
+    queued
+}
+
 /// R2396000: whether this card answers "Whenever this destroys a Unit" even once gone (an `even_if_gone`
 /// field `destroyed` trigger, Meditative #95.1).
 pub fn answers_kills_when_gone(state: &GameState, card: &CardInstance) -> bool {
@@ -1347,6 +1386,7 @@ pub fn run_queued_trigger(sink: &mut EngineSink<'_>, entry: &QueuedTrigger) {
         || entry.hook == PLAY_WATCH
         || entry.hook == DEATH_WATCH
         || entry.hook == LAUNCH_WATCH
+        || entry.hook == DISENCHANT_WATCH
         || entry.hook == SUMMON_WATCH
     {
         let watcher = entry.resume.data.get("watcher").and_then(Value::as_str);

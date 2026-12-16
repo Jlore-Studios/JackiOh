@@ -897,6 +897,14 @@ pub enum ModifierKind {
         resume: Resume,
         label: String,
     },
+    // ---- Vainglorious's Call to Chaos (issue #7784) ----
+    /// R7784005 (VG #192, entry 9): "for the rest of the game, when you Disenchant, …": after each
+    /// `disenchanted` of its holder, `resume` re-enters as the holder. Expiry `never`; `label` is its badge
+    /// (R169).
+    DisenchantWatch {
+        resume: Resume,
+        label: String,
+    },
     // ---- Stinkyscape's War Doctrines (issue #1859) ----
     /// R1859007: "your Units have Trample": this player's Units on the field have `keyword` (§10.4) unless
     /// Vanilla, Dormant or buried (`layers::lent_by_player`). R1870004: with expiry `nextTurnOf`

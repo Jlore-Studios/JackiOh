@@ -1300,6 +1300,7 @@ fn modifier_label(state: &GameState, player: PlayerId, modifier: &PlayerModifier
         ModifierKind::DeathWatch { label, .. } => label.clone(),
         // R3570004: Stinkyscape+ #142's.
         ModifierKind::LaunchWatch { label, .. } => label.clone(),
+        ModifierKind::DisenchantWatch { label, .. } => label.clone(),
         // R5237000: FvH #4's.
         ModifierKind::SummonWatch { label, .. } => label.clone(),
         // R1180001: Meditative+ #11's.

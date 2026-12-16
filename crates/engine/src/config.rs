@@ -2486,6 +2486,38 @@ pub const BETTER_RARITY_ORDER: [Rarity; 5] = [
     Rarity::Mythic,
 ];
 
+/// R7784000 (VG #180.1 to #180.4): "a random Minion", rolled worst to best at the list's odds, so a positive
+/// net luck keeps the better Minion (Stabby, Shooty, Big, Captain); config, not params, adding to 100.
+pub const MINION_ODDS: &[RollOdds] = &[
+    RollOdds {
+        def_id: "vainglorious-180-1",
+        percent: 40,
+    },
+    RollOdds {
+        def_id: "vainglorious-180-2",
+        percent: 40,
+    },
+    RollOdds {
+        def_id: "vainglorious-180-3",
+        percent: 15,
+    },
+    RollOdds {
+        def_id: "vainglorious-180-4",
+        percent: 5,
+    },
+];
+
+/// R1143 (VG #192, entry 4): "Set your max hand size to 15".
+pub const CHAOS_VAIN_HAND_CAP: i32 = 15;
+/// R7784002 (VG #192, entry 5): the Crit every card of the caster's hand, field and deck gains.
+pub const CHAOS_VAIN_CRIT: i32 = 25;
+/// R7784002: the Lucky it gains beside.
+pub const CHAOS_VAIN_LUCKY: i32 = 2;
+/// R7784005 (VG #192, entry 9): the chance in percent each Disenchant of its holder casts a Call to Chaos.
+pub const CHAOS_VAIN_DISENCHANT_CAST_PERCENT: i32 = 25;
+/// R7784005: entry 9's watchers a player may hold, as R1882004's and R3570004's.
+pub const CHAOS_VAIN_DISENCHANT_WATCH_CAP: i32 = 3;
+
 #[cfg(test)]
 mod tests {
     use super::*;
