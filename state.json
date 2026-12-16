@@ -57155,9 +57155,11 @@
         "by": "`muse` (medium)",
         "sha": "25fe29498e9fd036ad92994ee823b51e51df71d7"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-16T12:23:25Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-16T12:42:17Z",
         "family": "muse",
@@ -57167,6 +57169,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the run-abandon and series-forfeit confirms wear the danger role\"} -->\n- ## What changed\n- - `apps/web/src/dungeon/start/StartScreen.tsx`: the abandon ask's Confirm button now carries `className=\"button-danger\"`. Cancel is byte-identical (bare button, `autoFocus`, first position, Escape handling).\n- - `apps/web/src/routes/series.tsx`: the forfeit confirm's Forfeit button now carries `className=\"button-danger\"`. Stay keeps `className=\"link-button\"`, first position, and `setConfirming(false)`.\n- - `apps/web/src/dungeon/start/StartScreen.test.tsx` and `apps/web/src/routes/series.test.tsx`: one new `#7743` test each asserting the destructive answer wears `button-danger`, the safe answer does not, and the safe-first order plus focus behavior still hold. Queries use `data-testid`, never transl\u2026\n- No CSS, wording, order, focus, or behavior changes; no spec or ruling changes (`buttons.css` already defines the role).\n- ## How I tested it\n- - `pnpm --dir apps/web test src/dungeon/start/StartScreen.test.tsx` \u2014 30 passed, including the new `#7743 abandon Confirm wears the danger role` test.\n- - `pnpm --dir apps/web test src/routes/series.test.tsx` \u2014 24 passed, including the new `#7743 forfeit Forfeit wears the danger role` test.\n- - `cargo fmt --check` \u2014 clean. `cargo jackioh spec check` \u2014 ok (3550 rulings, 8133 proofs). ESLint on the four touched files \u2014 clean. `git status` shows only the four planned files. No clippy run since no Rust was touched.\n- ## Decisions the issue didn't settle\n- - I added standalone `#7743` tests beside the existing R2972000/R334 tests rather than extending them, so the existing order/focus/wording assertions stay untouched; the rejected alternative was editing those tests in place, which would have mixed new coverage into old assertions.\n- - The new assertions cite R3221000 in comments for the safe-first/focus holds, matching how the neighboring tests already cite it.\n- ## For the reviewer\n- Worth a second look: both edited buttons previously had no `className` at all (bare button = secondary skin), so the only visual change is the destructive answer turning red. The safe buttons' rendered output is unchanged.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-7743 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-7743/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 7743,
       "kind": "review",
       "live": "reviewing",
