@@ -79752,13 +79752,6 @@
     ],
     "decided": [
       {
-        "at": "2026-10-28T18:09:23Z",
-        "number": 2256,
-        "title": "Patch: the balance watch reads each card over its own window, as the stats page does",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (completed)"
-      },
-      {
         "at": "2026-10-28T17:26:46Z",
         "number": 2254,
         "title": "Patch: the hand shows its card limit and says when it is full",
@@ -81151,15 +81144,17 @@
         "title": "Patch: one shared match-defs lookup for the log and the catalog hooks",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-16T05:28:34Z",
+        "number": 7682,
+        "reason": "R3060000 (spec/rulings/R3060000.md) deliberately leaves plays, attacks, activations, buys and concede undropped as repeats can be meant; widening ONCE_PER_VIEW (Game.tsx:327) undoes it unnamed",
+        "title": "Patch: an identical repeat tap sends once per view",
+        "verdict": "auto-rejected",
+        "why": "rejected by the judge"
       }
     ],
     "declined": [
-      {
-        "at": "2026-12-12T04:14:36Z",
-        "number": 6692,
-        "title": "Patch: a players page exactly full no longer answers a cursor to an empty page",
-        "why": "closed unbuilt by a person (not planned)"
-      },
       {
         "at": "2026-11-06T14:47:00Z",
         "number": 3281,
@@ -82354,6 +82349,13 @@
         "number": 347,
         "title": "Patch: Start disconnect grace for an absent seat after a restart or no-show",
         "why": "closed unbuilt by a person (completed)"
+      },
+      {
+        "at": "2026-12-16T05:28:34Z",
+        "number": 7682,
+        "reason": "R3060000 (spec/rulings/R3060000.md) deliberately leaves plays, attacks, activations, buys and concede undropped as repeats can be meant; widening ONCE_PER_VIEW (Game.tsx:327) undoes it unnamed",
+        "title": "Patch: an identical repeat tap sends once per view",
+        "why": "rejected by the judge"
       }
     ],
     "idle_since": "2026-12-16T05:26:59Z",
