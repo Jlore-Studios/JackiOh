@@ -49,8 +49,6 @@ pub fn script_before_7619() -> CardScripts {
 mod before_7619 {
     use jackioh_engine::prelude::*;
 
-
-    /// The Pack its Evolve text puts on top of the deck (S+ #75.1).
     const PACK: &str = "stinkyscapeplus-075-1";
 
     const PACKS: i32 = 1;

@@ -3,7 +3,7 @@
 //! zone's transform shows only that it happened, R177), the first time a stay (`first_time`, R7619000).
 //! Radiant: the same text as a Cry (R1), so a summon runs none. Either way: `grant_tag` Felinor on itself
 //! (R923) and `allure_enemy_units`, each enemy stolen at its controller's next turn start, or destroyed with
-//! no room (R963). `script_before_7619` keeps the Evolve (R767000).
+//! no room (R963). `script_before_7619` keeps the Evolve (R767000, R3536000, R3536001, R3536003).
 
 use jackioh_engine::prelude::*;
 
@@ -46,7 +46,6 @@ pub fn script_before_7619() -> CardScripts {
 
 mod before_7619 {
     use jackioh_engine::prelude::*;
-
 
     fn unevolved(ctx: &EffectContext<'_>) -> bool {
         ctx.live_self().is_some_and(|me| me.evolved != Some(true))

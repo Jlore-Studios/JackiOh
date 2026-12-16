@@ -3,9 +3,11 @@
 //! it, the Radiant's plain Temporary at the first) and says so on the `Discarded` event (R3536001),
 //! which the card answers in its graveyard: it gains Flashback and Animated, then a 0/0 stat line
 //! (`give_stat_line`: a buff never makes one, R2280000) and the buff on it. Another discard (a hand attack,
-//! a Discard effect) gives nothing.
+//! a Discard effect) gives nothing. R7619005: it marks the gains `PILE_GAINS_KEY` first, so the pile keeps
+//! them for its Flashback and a hand or library it reaches gets the printed card (R3920000).
 
 use jackioh_engine::prelude::*;
+use jackioh_engine::zones::PILE_GAINS_KEY;
 
 pub const ID: &str = "stinkyscapeplus-006-2";
 
@@ -32,6 +34,10 @@ fn cheese(buff_key: &'static str) -> Script {
                 let target = json!({ "of": "self" });
                 let n = param(ctx, buff_key);
                 vec![
+                    remember(RememberArgs {
+                        key: PILE_GAINS_KEY.to_string(),
+                        value: Value::Bool(true),
+                    }),
                     grant_keyword(json_as(
                         json!({ "target": target, "keyword": { "kind": "Flashback" } }),
                     )),
@@ -61,7 +67,6 @@ pub fn script_before_7619() -> CardScripts {
 
 mod before_7619 {
     use jackioh_engine::prelude::*;
-
 
     const BARE: i32 = 0;
 
@@ -196,6 +201,32 @@ mod tests {
         s.end_turn();
         flashed_back(&mut s, &id);
         s.expect_stats(id.as_str(), json!({ "attack": 10, "health": 10 }));
+    }
+
+    /// R7619005: the ripening marks its gains, so its graveyard holds them lawfully (I16), and a hand it
+    /// reaches from there gets the printed card (R3920000).
+    #[test]
+    fn r7619005_the_ripening_is_marked_and_a_hand_gets_the_printed_card() {
+        let mut s = holding(false);
+        let id = id_in_hand(&s);
+        s.end_turn().end_turn().end_turn();
+        assert!(ripened_in_the_graveyard(&s, &id));
+        assert_eq!(
+            s.card(&id).memory.get(jackioh_engine::zones::PILE_GAINS_KEY),
+            Some(&json!(true))
+        );
+        let mut card = s.card(&id).clone();
+        jackioh_engine::zones::move_to_zone(
+            s.state_mut(),
+            &mut card,
+            OffFieldZone::Hand,
+            MoveToZoneOptions::default(),
+        );
+        let back = s.card(&id);
+        assert_eq!(back.zone.z(), ZoneName::Hand);
+        assert_eq!(back.buffs, AttackHealth { attack: 0, health: 0 });
+        assert!(back.granted_keywords.is_empty());
+        assert_eq!(back.stats_override, None);
     }
 
     #[test]

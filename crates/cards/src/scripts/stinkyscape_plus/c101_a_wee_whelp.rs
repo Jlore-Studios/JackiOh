@@ -64,14 +64,10 @@ pub fn script_before_7619() -> CardScripts {
 mod before_7619 {
     use jackioh_engine::prelude::*;
 
-
-    /// v0.6.13h's base Attack and Health.
     const KEPT_BASE_SET: i32 = 10;
 
-    /// v0.6.13h's Radiant face's.
     const KEPT_RADIANT_SET: i32 = 20;
 
-    /// R3536001, R2396000: the trigger of a kill whose killer is this card, for a card still on the field.
     fn evolves_after_it_destroys_a_unit() -> TriggerDef {
         TriggerDef::new("evolveOnKill", &[GameEventType::Destroyed], |ctx, event| {
             let GameEvent::Destroyed { killer_id, .. } = event else {
@@ -115,8 +111,6 @@ mod before_7619 {
         }
     }
 
-    /// v0.6.13h's Evolve: `set_stats` on this card, layer 1, so its buffs and the stat half of its tuning go
-    /// and its damage is healed (R2198000, §10.4).
     fn kept_set_to(stats: i32) -> Hook {
         hook(move |_ctx| {
             vec![set_stats(json_as(json!({
@@ -127,7 +121,6 @@ mod before_7619 {
         })
     }
 
-    /// R767000: replays through v0.6.13h, whose Evolve set stats to 10/10 (Radiant 20/20) as literals.
     pub(super) fn script_v0_6_13h() -> CardScripts {
         CardScripts {
             base: Script {

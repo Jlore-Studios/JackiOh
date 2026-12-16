@@ -53,9 +53,6 @@ pub fn script_before_7619() -> CardScripts {
 mod before_7619 {
     use jackioh_engine::prelude::*;
 
-
-    /// R3536001: no unit zone is empty by the board's own reading (`is_empty`), so a GIGA-covered
-    /// (R3546000) or voided (R3554002) zone counts as full.
     fn zones_full() -> HasHook {
         read_hook(|a| {
             slots_of(a.self_.controller, Row::Units)

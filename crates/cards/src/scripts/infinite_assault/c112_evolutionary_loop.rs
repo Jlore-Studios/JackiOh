@@ -81,7 +81,6 @@ pub fn script_before_7619() -> CardScripts {
 mod before_7619 {
     use jackioh_engine::prelude::*;
 
-
     fn evolutionary() -> Script {
         Script {
             triggers: vec![TriggerDef::new(

@@ -33,7 +33,6 @@ pub fn script_before_7619() -> CardScripts {
 mod before_7619 {
     use jackioh_engine::prelude::*;
 
-
     pub fn script() -> CardScripts {
         let base = Script {
             after_attack: Some(hook(|_ctx| {

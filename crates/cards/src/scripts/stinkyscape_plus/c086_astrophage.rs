@@ -104,7 +104,6 @@ pub fn script_before_7619() -> CardScripts {
 mod before_7619 {
     use jackioh_engine::prelude::*;
 
-
     const BASE_POINTS: i32 = 1;
 
     const PLAGUE_COUNTERS: i32 = 1;
@@ -113,7 +112,6 @@ mod before_7619 {
         json_as(json!({ "side": "any", "rows": ["units"], "excludeSelf": true }))
     }
 
-    /// R3541000: what a Unit gives up of `points`: Attack while it has any, then Health down to 1.
     fn stolen_from(view: &UnitView, points: i32) -> (i32, i32) {
         let attack = view.attack.clamp(0, points);
         let health = (points - attack).clamp(0, (view.health - 1).max(0));
@@ -168,7 +166,6 @@ mod before_7619 {
                 if *player == ctx.controller {
                     return vec![];
                 }
-                // R783005: the play as it counts, so a Unit set face-down by its Cloaked is a Trap play.
                 let is_unit = played_type_of(&*ctx.state, event) == Some(CardType::Unit);
                 if is_unit {
                     vec![evolve(json_as(json!({ "target": { "of": "self" } })))]
@@ -185,7 +182,6 @@ mod before_7619 {
             triggers: vec![evolves_when_the_opponent_plays_a_unit()],
             ..Script::default()
         };
-        // One script: the face's points are `BASE_POINTS` or its declared `unit`.
         let radiant = base.clone();
         CardScripts { base, radiant }
     }

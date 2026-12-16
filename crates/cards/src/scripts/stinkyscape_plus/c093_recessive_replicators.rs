@@ -151,7 +151,6 @@ mod before_7619 {
         }
     }
 
-    /// R2476000: the preview, on the field only.
     fn preview() -> PreviewHook {
         condition_hook(|ctx: ConditionContext<'_>| -> Vec<PreviewValue> {
             if ctx.zone != ConditionZone::Field {
@@ -166,13 +165,11 @@ mod before_7619 {
         })
     }
 
-    /// `by_print` reads a death by the dead card's definition, as v0.6.9l and before did (R767000).
     fn replicators(radiant: bool, by_print: bool) -> Script {
         Script {
             triggers: vec![TriggerDef::new(
                 "replicators-mourn",
                 &[GameEventType::Destroyed],
-                // The condition is read in `run`, as a `when` would be for a trigger that is no trap (R2271000).
                 move |ctx, event| {
                     let view: &EffectContext = ctx;
                     let GameEvent::Destroyed {
@@ -237,7 +234,6 @@ mod before_7619 {
         }
     }
 
-    /// R767000: replays through v0.6.9l, reading a death by the dead card's definition (R4423000).
     pub fn script_v0_6_9i() -> CardScripts {
         CardScripts {
             base: replicators(false, true),

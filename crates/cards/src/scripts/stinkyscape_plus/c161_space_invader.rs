@@ -33,7 +33,6 @@ pub fn script_before_7619() -> CardScripts {
 mod before_7619 {
     use jackioh_engine::prelude::*;
 
-
     pub fn script() -> CardScripts {
         let base = Script {
             start_of_turn: Some(hook(|_ctx| {
@@ -44,7 +43,6 @@ mod before_7619 {
             })),
             ..Script::default()
         };
-        // Same script: Starship Piece on the Radiant face is catalog data.
         let radiant = base.clone();
         CardScripts { base, radiant }
     }

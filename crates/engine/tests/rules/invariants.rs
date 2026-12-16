@@ -1385,6 +1385,64 @@ fn r3920000_a_card_evolved_in_a_pile_reaches_a_hand_or_a_library_as_its_printed_
     }
 }
 
+/// R7619005: a card holding gains it marked `PILE_GAINS_KEY` in its pile (S+ #6.2 since issue #7619) keeps
+/// them there as an evolved one did, field damage staying a leftover, and drops them on reaching a hand or
+/// library; unmarked, the same gains are R78 leftovers.
+#[test]
+fn r7619005_gains_marked_in_a_pile_are_kept_there_and_dropped_on_reaching_a_hand_or_a_library() {
+    let ripe = |state: &mut GameState, pile: Zone, marked: bool| {
+        let mut cheese = new_instance(state, "fx-2", P1, pile);
+        if marked {
+            cheese
+                .memory
+                .insert(jackioh_engine::zones::PILE_GAINS_KEY.to_string(), json!(true));
+        }
+        cheese.buffs = AttackHealth { attack: 5, health: 5 };
+        cheese.granted_keywords = vec![json_as(json!({ "kind": "Flashback" }))];
+        cheese.stats_override = Some(AttackHealth { attack: 0, health: 0 });
+        cheese
+    };
+    let mut state = playing("r7619005");
+    let unmarked = ripe(&mut state, Zone::Graveyard { player: P1 }, false);
+    let unmarked_id = unmarked.id.clone();
+    state.players[P1].graveyard.push(unmarked);
+    only(&i16(&state), &unmarked_id, &["R78", "buffs"]);
+
+    let mut state = playing("r7619005");
+    let marked = ripe(&mut state, Zone::Graveyard { player: P1 }, true);
+    let id = marked.id.clone();
+    state.players[P1].graveyard.push(marked);
+    assert_eq!(i16(&state), Vec::<String>::new());
+    state.players[P1].graveyard.last_mut().expect("the card").damage = 2;
+    only(&i16(&state), &id, &["R78", "damage"]);
+
+    for from in [ZoneName::Graveyard, ZoneName::Exile] {
+        for to in [OffFieldZone::Hand, OffFieldZone::Library] {
+            let mut state = playing("r7619005");
+            let pile = if from == ZoneName::Graveyard {
+                Zone::Graveyard { player: P1 }
+            } else {
+                Zone::Exile { player: P1 }
+            };
+            let mut cheese = ripe(&mut state, pile, true);
+            if from == ZoneName::Graveyard {
+                state.players[P1].graveyard.push(cheese.clone());
+            } else {
+                state.players[P1].exile.push(cheese.clone());
+            }
+            move_to_zone(&mut state, &mut cheese, to, MoveToZoneOptions::default());
+            let arrived = find_instance(&state, &cheese.id).expect("the card");
+            let at = format!("{from:?} to {to:?}");
+            assert_eq!(arrived.zone.z(), to.zone_name(), "{at}");
+            assert!(arrived.memory.is_empty(), "{at}: the mark goes with the reset");
+            assert_eq!(arrived.buffs, AttackHealth { attack: 0, health: 0 }, "{at}");
+            assert!(arrived.granted_keywords.is_empty(), "{at}");
+            assert_eq!(arrived.stats_override, None, "{at}");
+            assert_eq!(i16(&state), Vec::<String>::new(), "{at}");
+        }
+    }
+}
+
 /// One field of R78's reset, given to a card.
 type Give = fn(&mut CardInstance);
 

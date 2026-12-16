@@ -614,7 +614,7 @@ const KEPT_IN_HAND: [&str; 1] = ["heroic"];
 const KEPT_BY_A_GIGA_GRANT: [&str; 1] = ["grantedKeywords"];
 
 /// Evolve gains a graveyard or exile card keeps for its Flashback (R3566004, S+ #6.2; `evolved` clears off
-/// the field, R3536000).
+/// the field, R3536000), and the gains a `PILE_GAINS_KEY` mark keeps there (R7619005).
 const KEPT_BY_AN_EVOLVE: [&str; 4] = ["evolved", "buffs", "grantedKeywords", "statsOverride"];
 
 /// I19 (§6.1 Dormant, R1839000): what a Dormant card keeps while it sleeps. Left out: `slumber` (R1839001),
@@ -716,8 +716,9 @@ fn field_state_held(card: &CardInstance, zone: &Zone) -> Vec<String> {
     let (held, clean) = (card_fields(card), card_fields(&reset));
     let in_hand_or_library = matches!(zone, Zone::Hand { .. } | Zone::Library { .. });
     let in_hand = matches!(zone, Zone::Hand { .. });
+    // R7619005: or one holding gains it marked there.
     let evolved_here =
-        matches!(zone, Zone::Graveyard { .. } | Zone::Exile { .. }) && card.evolved == Some(true);
+        matches!(zone, Zone::Graveyard { .. } | Zone::Exile { .. }) && crate::zones::holds_pile_gains(card);
     let giga_granted_here = matches!(zone, Zone::Graveyard { .. } | Zone::Exile { .. })
         && !card.granted_keywords.is_empty()
         && card

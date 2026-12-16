@@ -30,8 +30,6 @@ pub fn script_before_7619() -> CardScripts {
 mod before_7619 {
     use jackioh_engine::prelude::*;
 
-
-    /// R3570006: the permanents a Golem's pool takes, as every random summon's does (R64's rows).
     const PERMANENTS: [&str; 4] = ["Unit", "Field Spell", "Trap", "Field Trap"];
 
     fn golem(radiant: bool) -> Script {

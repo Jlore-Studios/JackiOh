@@ -52,7 +52,6 @@ pub fn script_before_7619() -> CardScripts {
 mod before_7619 {
     use jackioh_engine::prelude::*;
 
-
     fn accelerationist(key: &'static str) -> Script {
         Script {
             aura: Some(aura_hook(move |args| {

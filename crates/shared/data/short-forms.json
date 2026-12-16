@@ -404,11 +404,6 @@
       "base": "colon",
       "radiant": "colon"
     },
-    "classicplus-049": {
-      "radiant": {
-        "en": "Taunt\nEnd of turn: A random hand card costs ({discount}) less."
-      }
-    },
     "classicplus-073-1": {
       "radiant": {
         "en": "Lucky 1, Rush, Frenzy, First Strike, Trample\nAttacking a Unit transforms it into a random Classic or Classic+ Unit; Lucky keeps the weaker.",

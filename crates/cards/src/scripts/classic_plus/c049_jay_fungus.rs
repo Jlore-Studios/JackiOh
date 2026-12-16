@@ -45,7 +45,6 @@ mod before_7619 {
     use jackioh_engine::prelude::*;
 
 
-    /// R3551000: how many of its controller's hand cards cost (0) now (R65: X cards count, at 0).
     fn zero_cost_in_hand(state: &GameState, player: PlayerId) -> usize {
         zone_cards(state, player, OffFieldZone::Hand)
             .iter()
@@ -58,7 +57,6 @@ mod before_7619 {
             end_of_turn: Some(hook(|ctx| {
                 vec![discount_random_in_hand(json_as(json!({ "amount": param(&*ctx, "discount") })))]
             })),
-            // R3551000: Evolves at the declared `zeroes` cards costing (0) in its controller's hand.
             evolves_when: Some(read_hook(|a| {
                 zero_cost_in_hand(a.state, a.self_.controller) >= param(&a, "zeroes") as usize
             })),
@@ -70,7 +68,6 @@ mod before_7619 {
             ..Script::default()
         };
 
-        // Same script: the Radiant face's 20 and 1 are its declared `discount` and `zeroes`.
         let radiant = base.clone();
 
         CardScripts { base, radiant }

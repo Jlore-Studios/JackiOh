@@ -64,7 +64,6 @@ pub fn script_before_7619() -> CardScripts {
 mod before_7619 {
     use jackioh_engine::prelude::*;
 
-
     const STATS_PER_COUNTER: i32 = 3;
 
     fn flora() -> Script {
@@ -98,7 +97,6 @@ mod before_7619 {
     }
 
     pub fn script() -> CardScripts {
-        // One script serves both faces: the Radiant face's 4 counters are the declared `counters`.
         let base = flora();
         CardScripts {
             radiant: base.clone(),

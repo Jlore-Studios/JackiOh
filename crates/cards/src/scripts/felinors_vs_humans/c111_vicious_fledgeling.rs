@@ -4,7 +4,7 @@
 //! time: `discover_keyword` of R21's combat keywords it lacks (R5239004), three offered, fewer with fewer
 //! left; the pick is granted (`grant_keyword`), lost as it leaves the field (R78). Radiant opens a second
 //! Discover once the first pick is in, which therefore never offers it again (§10.6). `script_before_7619`
-//! keeps the Endless Evolve (R767000).
+//! keeps the Endless Evolve (R767000, R3536001, R3536003, R5236030).
 
 use jackioh_engine::prelude::*;
 
@@ -81,8 +81,6 @@ pub fn script_before_7619() -> CardScripts {
 mod before_7619 {
     use jackioh_engine::prelude::*;
 
-
-    /// The resume steps: the first Discover's answer, and the Radiant's second (§10.6).
     const FIRST: &str = "first-keyword";
     const SECOND: &str = "second-keyword";
 
@@ -104,7 +102,6 @@ mod before_7619 {
         }
     }
 
-    /// R5261003: after an attack on the enemy hero it survived, it evolves.
     fn evolves_after_hitting_the_hero(ctx: &mut EffectContext<'_>) -> Vec<Effect> {
         let Some(combat) = after_attack_of(ctx) else {
             return vec![];

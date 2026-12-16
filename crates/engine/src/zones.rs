@@ -259,6 +259,17 @@ pub fn is_carrier(state: &GameState, card: &CardInstance) -> bool {
 /// R653: names the Unit stacked onto a `fuses_carried` carrier; R78 clears it, Fuse keeps it (R77).
 const STACKED_KEY: &str = "__stacked";
 
+/// R7619005: the memory key a card writes when it gains Buff and grant state in its own graveyard or exile
+/// pile (S+ #6.2 Stinky Cheese's ripening), which it keeps there as an evolved card kept its Evolve
+/// (R3566004) and drops on reaching a hand or library (R3920000).
+pub const PILE_GAINS_KEY: &str = "pileGains";
+
+/// R3566004, R3920000, R7619005: whether a graveyard or exile card lawfully holds gains made in its pile:
+/// an Evolve's (replays before issue #7619) or a `PILE_GAINS_KEY` mark's.
+pub fn holds_pile_gains(card: &CardInstance) -> bool {
+    card.evolved == Some(true) || card.memory.get(PILE_GAINS_KEY) == Some(&Value::Bool(true))
+}
+
 /// R653: the id of the Unit stacked onto this carrier on this stay.
 pub fn stacked_onto(card: &CardInstance) -> Option<&str> {
     card.memory.get(STACKED_KEY).and_then(Value::as_str)
@@ -1578,10 +1589,11 @@ pub fn move_to_zone(
     let to_graveyard_or_exile = zone == OffFieldZone::Graveyard || zone == OffFieldZone::Exile;
     let pile_to_pile = (from == ZoneName::Hand || from == ZoneName::Library) && to_graveyard_or_exile;
     let landed = from == ZoneName::Resolving;
-    // R3920000: a card evolved in a pile (R3566004) reaches a hand or library printed, without its Evolve.
+    // R3920000: a card evolved in a pile (R3566004) reaches a hand or library printed, without its Evolve;
+    // so does one holding gains it marked there (R7619005).
     let evolved_back = (from == ZoneName::Graveyard || from == ZoneName::Exile)
         && (zone == OffFieldZone::Hand || zone == OffFieldZone::Library)
-        && instance.evolved == Some(true);
+        && holds_pile_gains(instance);
     if (was_on_field || pile_to_pile || landed || evolved_back) && options.keep_state != Some(true) {
         reset_instance(instance);
     }

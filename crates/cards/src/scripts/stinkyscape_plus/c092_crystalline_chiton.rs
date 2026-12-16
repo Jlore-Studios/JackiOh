@@ -51,7 +51,6 @@ pub fn script_before_7619() -> CardScripts {
 mod before_7619 {
     use jackioh_engine::prelude::*;
 
-
     fn evolves_when_it_survives_damage() -> TriggerDef {
         TriggerDef::new("evolveOnSurviving", &[GameEventType::Damage], |ctx, event| {
             let GameEvent::Damage { target_id, .. } = event else {
@@ -60,7 +59,6 @@ mod before_7619 {
             if !ctx.self_.as_ref().is_some_and(|me| me.id == *target_id) {
                 return vec![];
             }
-            // "Survives": a hit that leaves no health or marks it destroyed sends it to the graveyard.
             let standing = ctx.live_self().is_some_and(|card| {
                 acts_on_field(ctx.state, card)
                     && card.marked_destroyed != Some(true)
@@ -82,7 +80,6 @@ mod before_7619 {
             triggers: vec![evolves_when_it_survives_damage()],
             ..Script::default()
         };
-        // One script: the face's Jade is its declared `jade`.
         let radiant = base.clone();
         CardScripts { base, radiant }
     }

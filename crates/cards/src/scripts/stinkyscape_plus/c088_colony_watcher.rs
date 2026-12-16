@@ -61,7 +61,6 @@ pub fn script_before_7619() -> CardScripts {
 mod before_7619 {
     use jackioh_engine::prelude::*;
 
-
     const BASE_CARDS: i32 = 1;
 
     fn swarm() -> Value {
@@ -107,7 +106,6 @@ mod before_7619 {
             triggers: vec![evolves_when_it_moves_to_attack_position()],
             ..Script::default()
         };
-        // One script: the face's count is `BASE_CARDS` or its declared `card`.
         let radiant = base.clone();
         CardScripts { base, radiant }
     }

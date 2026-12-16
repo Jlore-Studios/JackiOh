@@ -43,8 +43,6 @@ pub fn script_before_7619() -> CardScripts {
 mod before_7619 {
     use jackioh_engine::prelude::*;
 
-
-    /// R3542001: so only a permanent that can evolve now is offered.
     const CAN_EVOLVE: &str = "highEvolutionaryCanEvolve";
 
     const TWICE_EXTRA_RUNS: i32 = 1;
@@ -89,7 +87,7 @@ mod tests {
     use jackioh_engine::prelude::buff;
     use crate::testing::*;
 
-    const PLESIOSIZE: &str = "stinkyscapeplus-100"; // Give a Unit in your hand +{buff}/+{buff} and make it GIGA.
+    const PLESIOSIZE: &str = "stinkyscapeplus-100"; // Plesiosize
     const TARGET: &str = "stand-in (2) 2/2";
     const SPELL: &str = "stand-in (0) Spell";
 

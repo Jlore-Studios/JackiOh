@@ -50,7 +50,6 @@ mod before_7619 {
         read_hook(|a| slot_of(a.state, a.self_).is_some_and(|slot| !beneath_at(a.state, slot).is_empty()))
     }
 
-    /// R3541001: "Add a copy of this to your hand", a fresh card of this one's face.
     fn copy_to_hand() -> Hook {
         hook(|ctx| {
             let mut args = json!({ "defId": ID });
@@ -67,7 +66,6 @@ mod before_7619 {
             evolve: Some(copy_to_hand()),
             ..Script::default()
         };
-        // Same script: its copy is Radiant on the Radiant face (`ctx.radiant`).
         let radiant = base.clone();
         CardScripts { base, radiant }
     }
