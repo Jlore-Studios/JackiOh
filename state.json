@@ -60124,7 +60124,6 @@
       "failures": 0,
       "file_wait": {
         "behind": [
-          7847,
           7846,
           7599
         ],
@@ -60133,8 +60132,8 @@
         ],
         "ends": "2026-12-16T22:30:18Z",
         "paths": [
-          "crates/ai/README.md",
-          "crates/tools/README.md"
+          "crates/tools/README.md",
+          "crates/ai/README.md"
         ],
         "since": "2026-12-16T20:30:18Z"
       },
