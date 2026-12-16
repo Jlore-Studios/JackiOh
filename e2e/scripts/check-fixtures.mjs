@@ -4,7 +4,8 @@
 // generated config, R674/R1857001), run without a browser or a built client so a bad fixture is
 // caught before the suite ever starts. e2e's `typecheck` runs it too, so CI's web job does on every
 // pull request it runs for (#2049). Its `spec` field must name a real file of cypress/e2e (with or
-// without the `.cy.ts` suffix): existence, not quotation, is what is held. And since #6702 the deck
+// without the `.cy.ts` suffix), and since #7662 that owner must itself quote the deck: existence
+// alone let ownership point at a spec that never deals it. And since #6702 the deck
 // must also be quoted by at least one spec or support file — the same quotation `shard-specs.mjs`'s
 // smoke selection reads, shared here by importing its `fixtureSpecs` so the two can never disagree
 // about what "quoted" means — unless the fixture is marked `"base": true` with its `description`
@@ -124,10 +125,15 @@ function quotedDeckKeys(fixtures) {
     }
   }
   const quoted = new Set();
-  for (const decks of fixtureSpecs(fixtures, [...specFiles], { sources, support }).values()) {
-    for (const key of decks) quoted.add(key);
+  const quoters = new Map();
+  for (const [spec, decks] of fixtureSpecs(fixtures, [...specFiles], { sources, support })) {
+    for (const key of decks) {
+      quoted.add(key);
+      if (!quoters.has(key)) quoters.set(key, []);
+      quoters.get(key).push(spec);
+    }
   }
-  return quoted;
+  return { quoted, quoters };
 }
 
 let catalog = null;
@@ -139,7 +145,7 @@ if (existsSync(catalogPath)) {
 
 const problems = [];
 const files = readdirSync(decksDir).filter((name) => name.endsWith(".json")).sort();
-const quoted = quotedDeckKeys(files);
+const { quoted, quoters } = quotedDeckKeys(files);
 
 for (const file of files) {
   const id = file.replace(/\.json$/, "");
@@ -166,6 +172,17 @@ for (const file of files) {
     problems.push(
       `${where}: no spec or support file quotes "${id}" (quote it from its spec, or mark it "base": true with a description saying what it is a base for)`,
     );
+  }
+  if (deck.base !== true && typeof deck.spec === "string" && deck.spec.length > 0) {
+    const owner = specFiles.has(deck.spec) ? deck.spec : `${deck.spec}.cy.ts`;
+    if (specFiles.has(owner)) {
+      const quoting = [...(quoters.get(id) ?? [])].sort();
+      if (!quoting.includes(owner)) {
+        problems.push(
+          `${where}: "spec" names ${deck.spec}, which never quotes "${id}" (quoted by: ${quoting.join(", ") || "none"})`,
+        );
+      }
+    }
   }
   if (!Array.isArray(deck.cards)) {
     problems.push(`${where}: "cards" must be an array`);
