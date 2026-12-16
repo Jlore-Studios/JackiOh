@@ -5,9 +5,9 @@ import { fileURLToPath } from "node:url";
 
 import { describe, expect, it } from "vitest";
 
-import { UPSTREAM_TIMEOUT_MS } from "./headers.ts";
+import { UPSTREAM_TIMEOUT_MS } from "./worker/headers.ts";
 
-const ROOT = join(dirname(fileURLToPath(import.meta.url)), "../../..");
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), "../..");
 
 describe("#7796 the dashboard Worker's upstream timeout", () => {
   it("holds UPSTREAM_TIMEOUT_MS to the server's ALERT_TIMEOUT_MS", () => {
