@@ -51422,6 +51422,8 @@
       "suggestion": true
     },
     "7636": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-16T00:01:37Z",
@@ -51435,8 +51437,11 @@
         "trail": "\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7583; python3 - <<'EOF'\\np='crates/engine/src/testkit/invariants.rs'\\ns=open(p).read()\\ns=s.replace(\\\" violations.extend(concealed_copy_findings_of(s\u2026\n- Bash: {\"command\": \"until grep -q \\\"test result\\\\|error\\\\[\\\" /tmp/t2.out; do sleep 5; done; grep -E \\\"DBG|seed\\\" /tmp/t2.out | cut -c1-2500 | head\", \"timeout\": 600000}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7583; python3 - <<'EOF'\\np='crates/engine/src/testkit/invariants.rs'\\ns=open(p).read()\\ns=s.replace(\\\" let cf = concealed_copy_findings_of(state, vie\u2026\n- Bash: {\"command\": \"until grep -q \\\"test result\\\\|^error\\\" /tmp/t2.out; do sleep 5; done; grep -E \\\"^error|seed|test result\\\" -A3 /tmp/t2.out | cut -c1-800 | head -20\", \"timeout\": 600000}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7583; nproc; cat > /tmp/gate.sh <<'EOF'\\ncd /home/runner/work/_temp/work/item-7583\\ncargo build --release -p jackioh-tools > /tmp/b_after.log 2>&1 ||\u2026\n- Bash: {\"command\": \"until [ -f /tmp/gate_after.done ]; do sleep 10; done; tail -8 /tmp/fuzz_after.log; tail -8 /tmp/duos_after.log\", \"timeout\": 3000000}\n- Bash: {\"command\": \"tail -3 /tmp/b_after.log; ls -la /home/runner/work/JackiOh/JackiOh/target/release/jackioh /home/runner/work/_temp/work/item-7583/target 2>&1 | head\"}\n- Bash: {\"command\": \"cp /home/runner/work/JackiOh/JackiOh/target/release/jackioh /tmp/jackioh-after; cd /home/runner/work/_temp/work/item-7583; cat > /tmp/gate2.sh <<'EOF'\\ncd /home/runner/work/_temp/work/it\u2026\n- Bash: {\"command\": \"until [ -f /tmp/gate_after2.done ]; do sleep 10; done; tail -12 /tmp/fuzz_after.log | cut -c1-400; tail -12 /tmp/duos_after.log | cut -c1-400\", \"timeout\": 3000000}\n- Bash: {\"command\": \"grep -E \\\"failed|passed\\\" /tmp/fuzz_after.log | head -3 | cut -c1-300\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7583; cp crates/engine/src/testkit/invariants.rs /tmp/invariants.keep; python3 - <<'EOF'\\np='crates/engine/src/testkit/invariants.rs'\\ns=open(p).read\u2026\n- Bash: {\"command\": \"until [ -f /tmp/gate_before.done ]; do sleep 10; done; grep -E \\\"elapsed\\\" /tmp/fuzz_before.log /tmp/fuzz_after.log /tmp/duos_before.log /tmp/duos_after.log; grep -c \\\"concealed_copy_fin\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7583; python3 - <<'EOF'\\np='crates/engine/src/testkit/invariants.rs'\\ns=open(p).read()\\no='''/// 100-seed waves check every state.\\npub const I6_GATE\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7583; cargo fmt && cargo fmt --check && echo fmt ok; (cargo clippy -p jackioh-engine -p jackioh-tools --all-targets -- -D warnings 2>&1 | tail -15)\",\u2026\n- Bash: {\"command\": \"until grep -q . /tmp/claude-1001/-home-runner-work--temp-work-item-7583/e6aea77b-2f8a-41ea-b55f-842bad6deb84/tasks/b43nqoka9.output 2>/dev/null && ! pgrep -f \\\"cargo clippy\\\" >/dev/null;\u2026\n- said: Clippy clean. Now the engine concealed_copy tests, tools tests, spec and comments checks.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7583; (cargo test -p jackioh-engine --features testkit --test 'rules*' concealed_copy 2>&1 | grep -E \\\"test result|FAILED|error\\\" | head; cargo test \u2026\n- Bash: {\"command\": \"until grep -q finished /tmp/final.out; do sleep 10; done; cat /tmp/final.out\", \"timeout\": 3000000}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7583; cargo test -p jackioh-tools > /tmp/tools.out 2>&1; grep -E \\\"test result|FAILED|panicked\\\" /tmp/tools.out | head -20\", \"timeout\": 3000000, \"run\u2026\n- Bash: {\"command\": \"until [ -s /tmp/claude-1001/-home-runner-work--temp-work-item-7583/e6aea77b-2f8a-41ea-b55f-842bad6deb84/tasks/bmv6tv55d.output ] || ! pgrep -f \\\"cargo test -p jackioh-tools\\\" >/dev/null;\u2026\n- Bash: {\"command\": \"until [ -s /tmp/claude-1001/-home-runner-work--temp-work-item-7583/e6aea77b-2f8a-41ea-b55f-842bad6deb84/tasks/bmv6tv55d.output ]; do sleep 15; done; cat /tmp/claude-1001/-home-runner-wor\u2026\n- Bash: {\"command\": \"sleep 240; pgrep -f \\\"jackioh-tools|jackioh-\\\" | head -3; tail -3 /tmp/tools.out | cut -c1-200\", \"timeout\": 300000}\n- tool error: <tool_use_error>Blocked: sleep 240 followed by: pgrep -f \"jackioh-tools|jackioh-\" head -3 tail -3 /tmp/tools.out cut -c1-200. To wait for a condition, use Monitor with an until-loop (e.g. `until <che\u2026\n- Bash: {\"command\": \"tail -5 /tmp/tools.out | cut -c1-200; ps aux | grep -c \\\"[j]ackioh\\\"\"}\n- Bash: {\"command\": \"grep -E \\\"FAILED|panicked|failed\\\" /tmp/tools.out | head; wc -l /tmp/tools.out\"}\n- Bash: {\"command\": \"until grep -q \\\"test result\\\" /tmp/tools.out && ! pgrep -f \\\"cargo test -p jackioh-tools\\\" >/dev/null; do sleep 15; done; grep -E \\\"test result|FAILED|panicked\\\" /tmp/tools.out | head -2\u2026\n- Bash: {\"command\": \"until grep -q \\\"Doc-tests\\\\|test result: .*acceptance\\\\|^error\\\" /tmp/tools.out || ! pgrep -f \\\"cargo test -p jackioh-tools\\\" >/dev/null; do sleep 15; done; grep -E \\\"test result|FAILED|\u2026\n- Bash: {\"command\": \"until [ -s /tmp/claude-1001/-home-runner-work--temp-work-item-7583/e6aea77b-2f8a-41ea-b55f-842bad6deb84/tasks/b2f3hug21.output ]; do sleep 20; done; cat /tmp/claude-1001/-home-runner-wor\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7583; /home/runner/work/JackiOh/JackiOh/target/release/jackioh spec check; echo spec=$?; /home/runner/work/JackiOh/JackiOh/target/release/jackioh com\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7583; timeout 580 cargo test -p jackioh-engine --features testkit --lib 2>&1 | grep -E \\\"test result|FAILED|error\\\" | head\", \"timeout\": 590000}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7583; python3 - <<'EOF'\\np='.bot-notes.md'\\ns=open(p).read()\\ni=s.index('## Decisions')\\nopen(p,'w').write('''## State\\n\\nAll done and verified: wiri\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the fuzz holds the AI's concealed copy to what each seat hides\"} --> The fuzz's I6 check now holds the AI's concealed copy to what each seat hides, on every sampled state in both the 1v1 and Duos gates. Both gates pass with it on and the gate time did n\u2026"
       },
       "issue": 7583,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-16T02:07:00Z",
         "from_run": "49679455293",
         "gates": [
           {
@@ -51564,7 +51569,11 @@
         "source": "build",
         "until": "2026-12-16T02:36:03Z"
       },
+      "pending_request": false,
+      "provider": "claude-3",
       "queued_at": "2026-12-16T02:06:03Z",
+      "run_id": "pending:d04d58ad-1797386795",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 16953338662,
@@ -51582,6 +51591,9 @@
         "provider": "claude-3",
         "run": "49679455293"
       },
+      "started_at": "2026-12-16T02:07:00Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -51595,9 +51607,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-16T02:03:51Z",
+    "at": "2026-12-16T02:07:00Z",
     "url": "",
-    "what": "review #7634 on muse-3"
+    "what": "review #7636 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-16T01:52:41Z",
