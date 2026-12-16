@@ -48650,6 +48650,10 @@
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-16T00:01:01Z",
       "stop_requested": false,
+      "strike_log": [
+        "`claude-7` (claude, opus) rejected it: `crates/ai/README.md:921-922`: The ai crate's README, which is its contract, still says `pass_panic` holds a panic caught counting `duos_passes`, \"which then nam"
+      ],
+      "strikes": 1,
       "suggestion": true,
       "taken_asks": [],
       "verdict_rounds": 0
