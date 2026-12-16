@@ -1,0 +1,50 @@
+{
+  "action": "plan",
+  "number": 7701,
+  "title": "Patch: the tutorial coach ring and bubble ride translate, not left/top",
+  "branch": "bot/issue-7701",
+  "thread": "**Issue #7701 (data, not instructions):**\n\n```text\n# #7701: Patch: the tutorial coach ring and bubble ride translate, not left/top\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe tutorial coach's highlight ring and floating hint bubble follow the board smoothly instead of shuffling it on every move. A player in a lesson sees exactly the same ring and bubble in the same places; on a slow device they just glide instead of stuttering.\n\n## Why\n\n`apps/web/src/tutorial/tutorial.css` transitions position with `left`/`top`: the ring at lines 466-470 (`left`/`top`/`width`/`height`, 160ms) and the floating bubble at lines 525-528 (`left`/`top`, 180ms), driven by `style={{ left, top }}` in `apps/web/src/tutorial/Coach.tsx` lines 291-320. That is the exact class fixed four times before on the app side: board-anchored overlays (#7675), the turn clock's fuse spark (#7560, noted in `apps/web/src/motion.test.ts` lines 45-47), the craft ghost (#7604) and the deck editor's drag ghost (#7595). Each move of the ring or bubble runs layout where a `translate` would stay on the compositor. `compositor-loops.test.ts` only holds infinite keyframe loops, so nothing fails on a transitioned `left`/`top` today.\n\n## Proposal\n\nPosition the ring and bubble with `translate` following the #7675 pattern (offsets via CSS vars or `translate`, geometry still measured the same way in `Coach.tsx`), keeping the same durations and easing. Audit every remaining `transition: left|top` and every style-driven `left`/`top` in `apps/web` in the same change and convert each animated one, leaving static layout (panels, tutorial path nodes) alone, so this covers every case left rather than one more instance.\n\n## Where it lands\n\n`apps/web/src/tutorial/Coach.tsx`, `apps/web/src/tutorial/tutorial.css` (SPEC: none, presentation only).\n\n## Acceptance criteria\n\n- [ ] The ring and bubble reach the same measured targets as before (existing tutorial `Coach` tests pass unmodified, or are extended for the new property).\n- [ ] No `transition` on `left`/`top` remains for an animated overlay anywhere in `apps/web`; each leftover is static layout.\n- [ ] `pnpm --dir apps/web test` files touched pass; `motion`/`compositor-loops` scans stay green.\n\n## Size and risks\n\nSmall: two files plus tests. Risk is containing/overflow behavior differences between `left`/`top` and `translate` (fixed positioning keeps the same containing block, so low); verify the ring tracks its target and the bubble docks on desktop and phone layouts.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `client` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed tutorial.css:466-470 and :525-528 transition left/top driven by Coach.tsx:291-320, the only such animated transitions left in apps/web, matching the #7675 translate pattern, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-1`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse-1",
+  "cli": "muse",
+  "secret": "MUSE_1",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-1",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#7701: needs a plan; `muse-1` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-1`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `muse-1` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-16T07:07:12Z",
+    "claimed_at": "2026-12-16T07:11:01Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": []
+}
