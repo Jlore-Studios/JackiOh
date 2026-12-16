@@ -49347,18 +49347,20 @@
       "failures": 0,
       "file_wait": {
         "behind": [
+          7583,
           7600,
           7605
         ],
         "building": [
+          7583,
           7600,
           7605
         ],
         "ends": "2026-12-16T01:53:26Z",
         "paths": [
+          "crates/engine/src/testkit/invariants.rs",
           "crates/engine/src/play_steps.rs",
           "crates/engine/src/view_for.rs",
-          "crates/engine/src/testkit/invariants.rs",
           "spec/10-engine-guide/10.8-viewfor.md",
           "spec/08-catalog/8.12-stinkyscape-plus.md",
           "crates/cards/patches/pending/<slug>.json"
