@@ -919,7 +919,8 @@ pub fn duos_greedy_action(state: &DuosState, seat: DuosSeat, rng: &mut Rng) -> O
   fell back (`DecisionReason::Fallback`); `sim_panics` and `first_sim_panic` are the panics `decide`'s
   search caught and the first one's message (#1429); `pool_panic` is the message of a panic caught while
   counting `duos_pool_loss`, which then counted 0 and the seat played on (B32, #1429), and `pass_panic`
-  likewise one caught counting `duos_passes`, which then named none; `decision` is the `Decision` `decide_with_pool_loss`
+  likewise the first caught counting `duos_passes`, which then named none, or those a skipped follow-up or R1127000's
+  cost order left; `decision` is the `Decision` `decide_with_pool_loss`
   answered, kept when the wrapper sent something else (a `Pass` before its `endTurn`, or its own fallback),
   `None` when it answered nothing (R6382000).
 - `duos_passes` names the hand cards to pass now, best first: a card its teammate can play this
