@@ -60127,11 +60127,11 @@
       "action": "plan",
       "asks": [],
       "difficulty_by": {
-        "at": "2026-12-16T18:35:11Z",
+        "at": "2026-12-16T20:25:05Z",
         "difficulty": "hard",
-        "provider": "muse-4",
-        "tier": "medium",
-        "why": "Engine rules (crates/engine/src/): the change edits scorer.rs draw_value and catalog.rs inside crates/engine/src/, so rule 1 fires."
+        "provider": "claude-3",
+        "tier": "strong",
+        "why": "Rule 1, engine rules: it edits crates/engine/src (catalog.rs, subsystems/scorer.rs, and call_to_chaos.rs, which the issue missed) and moves a shared const from cards into the engine"
       },
       "failures": 0,
       "forced": false,
