@@ -51856,6 +51856,13 @@
     "7653": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-16T03:43:12Z",
+        "difficulty": "medium",
+        "provider": "muse-1",
+        "tier": "medium",
+        "why": "None of the hard lines hold: client-only Intl memoization in apps/web/src/i18n, not engine/AI/cross-crate/migration/40-files."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
