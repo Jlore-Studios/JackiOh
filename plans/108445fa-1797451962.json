@@ -1,0 +1,68 @@
+{
+  "action": "plan",
+  "number": 7854,
+  "title": "Patch: every backrow triple reads BACKROW_TYPES, held by a triples scan",
+  "branch": "bot/issue-7854",
+  "thread": "**Issue #7854 (data, not instructions):**\n\n```text\n# #7854: Patch: every backrow triple reads BACKROW_TYPES, held by a triples scan\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nSome card types travel together. Traps and Field Traps already share one list the whole codebase reads, and the three backrow types (Trap, Field Trap, Field Spell) have shared one too since a recent cleanup. One spot in the engine still spells all three types out by hand. This change points that spot at the shared list and adds the same kind of automatic check the trap pair already has, so the next type added to the list cannot be missed in one place. Nothing about any card changes; a player notices nothing.\n\n## Why\n\n- Issue #7710 (built as PR #7741, commit `373d77ced`) collapsed two hand-written backrow triples into the shared `BACKROW_TYPES`: Classic #2's `REACHES` and Classic+ #18's `COUNTED`. The same patch reordered the const to `[Trap, FieldTrap, FieldSpell]`.\n- One hand-written triple remains in pure `src`: `crates/engine/src/subsystems/scorer.rs:255-259`, a `matches!(def.type_, CardType::FieldSpell | CardType::Trap | CardType::FieldTrap)` in `draw_value`.\n- Every other `src` file naming both `FieldSpell` and `FieldTrap` was checked and is not a triple: single-type checks (`traps.rs:229`, `catalog_types.rs:166`, `stand_in.rs:348`), an exhaustive match with a `Not TRAP_TYPES`-style reason (`alt_play.rs:106-107`), ruling-backed four-type sets (`tune.rs:314-319` per R2657005, `tune.rs:331-335` per R2727000; `craft.rs:207-212`; `kethspiracy.rs:16`, `wardrum.rs:15`, `scratch_pad.rs:142`), the consts themselves (`catalog.rs:632-633`, `query.rs:337-339`), and a frozen history copy (`history.rs:2902-2905`). Triples in test files (`engine/tests/rules/call_to_chaos.rs:428`, `cards/tests/cross/tune_live.rs:169`) stay as they are, pinning exact behavior.\n- Precedent: the trap-pair scan `#7584` (`trap_types_no_pure_crate_spells_out_the_trap_pair` in `crates/tools/tests/acceptance.rs`) already fails a hand-written pair, with a `// Not TRAP_TYPES: <reason>` waiver convention the `alt_play.rs` match follows.\n- The const cannot stay in the cards crate: `jackioh-cards` is a dev-only dependency of the engine (`crates/engine/Cargo.toml:29-31`; the engine's own deps are serde/serde_json/indexmap), while cards depends on the engine, so engine code cannot import it.\n\n## Proposal\n\n1. Move `BACKROW_TYPES` into `crates/engine/src/catalog.rs` beside `TRAP_TYPES`, and `pub use` it from `crates/cards/src/query.rs` exactly as `TRAP_TYPES` already is, so existing card-script imports keep working through the re-export.\n2. Read `scorer.rs`'s `draw_value` from it (`BACKROW_TYPES.contains(&def.type_)`). Membership is identical, so AI valuations do not change.\n3. Add a triples scan to `crates/tools/tests/acceptance.rs` mirroring `trap_pair_lines`, with a `// Not BACKROW_TYPES: <reason>` waiver and a self-test seeded with the fixed line, covering the same pure-`src` trees (no new CI job; it rides the existing acceptance test).\n4. The moved doc comment adopts `catalog.rs`'s precise citation (SPEC \u00a78 #51, #85/R61, R35) instead of `\u00a78 Conventions`, which does not state the rule.\n\n## Where it lands\n\n- `crates/engine/src/catalog.rs` (beside `TRAP_TYPES`, `catalog.rs:632-633`), `crates/engine/src/subsystems/scorer.rs:255-259`, `crates/cards/src/query.rs:337-339` (re-export), `crates/tools/tests/acceptance.rs` (scan beside the pair scan).\n- SPEC sections touched: none (no rule changes); the rule cited is \u00a75.1's type row, \u00a78 rows #51, #83, #85 and Classic #2, R35, R61.\n\n## Acceptance criteria\n\n- [ ] No `FieldSpell`/`Trap`/`FieldTrap` triple remains in `crates/{engine,cards,run,shared}/src` outside the const definition, its re-export, and waived lines.\n- [ ] The new acceptance test fails when the scorer line is restored by hand and passes with the fix.\n- [ ] `cargo test -p jackioh-engine --features testkit`, `cargo test -p jackioh-cards`, `cargo fmt --check`, and `cargo clippy -p jackioh-engine -p jackioh-cards --all-targets -- -D warnings` are green with no new allows.\n- [ ] No test output changes anywhere (membership of the set is unchanged).\n\n## Size and risks\n\nSmall: an afternoon. Decisions the task did not settle: the engine-catalog home, not a cards import, because the dependency direction forbids it (alternative rejected: a `// Not BACKROW_TYPES` waiver on scorer, which would bless the duplication #7710 just removed); src-only scan mirroring the pair scan, leaving test files' explicit triples alone (alternative rejected: scanning tests too, which would churn behavior-pinning assertions for no gain); the scan keeps the pair scan's crate list even though `ai/src` is outside this lane, since no AI triple exists today, so no out-of-area work arises. Risk is near zero: `contains` over the same three-element set cannot change behavior; the upkeep cost per later change is nil unless someone writes a new triple, which is exactly what should fail.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `rules` (`suggestions.areas`).\n\nClass: `checks` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed the last hand-written backrow triple at scorer.rs:255 while BACKROW_TYPES lives in query.rs:339 unreachable from engine per Cargo.toml:29-31, mirroring the trap-pair scan at acceptance.rs:6803 with no open overlap, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-4`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "hard",
+    "source": "bot",
+    "by": "muse-4"
+  },
+  "build_next": true,
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "hard",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#7854: needs a plan; `claude-3` (claude, `opus`, strong) writes it in a lane of `claude-3`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "handoff": {
+    "at": "2026-12-16T18:32:51Z",
+    "family": "muse",
+    "kind": "draft",
+    "notes": "",
+    "provider": "muse-4",
+    "reason": "rated difficulty:hard on muse-spark-1.3-contributor, which needs a stronger model to plan it: it stopped at the rating",
+    "trail": "- <!-- bot: {\"difficulty\": \"hard\", \"why\": \"Engine rules (crates/engine/src/): the change edits scorer.rs draw_value and catalog.rs inside crates/engine/src/, so rule 1 fires.\"} -->\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-7854 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-7854/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
+  },
+  "journal": "# Journal of #7854\n\nEvery night-bot run on #7854, and on the pull requests that close it, adds a section here when it ends, oldest first (`bot/harness/journal.py`). The next run reads the end of this file, as `.bot-journal.md` in its worktree, before it starts.\n\n<!-- jackioh-bot:run -->\n## 2026-12-16 18:35 UTC \u00b7 plan #7854 \u00b7 `muse-4` \u00b7 planned\n\n[run](https://github.com/Jlore-Studios/JackiOh/actions/runs/49872351573) on `muse-4` (`muse-spark-1.3-contributor` (medium)). It ended **planned**: rated difficulty:hard on muse-spark-1.3-contributor, which needs a stronger model to plan it: it stopped at the rating\nModel calls: 1, 0.5 model minutes.\nIts work ended at `21ce23ff3305` on `bot/issue-7854`.\n\n| # | When (UTC) | Step | Why | Took | What came of it |\n|---|---|---|---|---|---|\n| 1 | 18:30 | start | from `origin/main` |  | at `21ce23ff3305` |\n| 2 | 18:30 | plan (`muse-spark-1.3-contributor`) | plan the item before anyone builds it | 0.5 min | rated difficulty:hard and stopped there: above this seat |\n",
+  "usage_facts": {
+    "queued_at": "2026-12-16T18:26:20Z",
+    "claimed_at": "2026-12-16T20:13:32Z",
+    "previous_provider": "claude-3",
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#7859 skipped: it waits for #7858 to close first",
+    "#7860 skipped: it waits for #7858, #7859 to close first",
+    "#7861 skipped: it waits for #7858, #7859, #7860 to close first",
+    "#7862 skipped: it waits for #7858, #7859, #7860, #7861 to close first",
+    "#7863 skipped: it waits for #7858, #7859, #7860, #7861, #7862 to close first",
+    "#7864 skipped: it waits for #7858, #7859, #7860, #7861, #7862, #7863 to close first",
+    "#7865 skipped: it waits for #7858, #7859, #7860, #7861, #7862, #7863, #7864 to close first"
+  ]
+}
