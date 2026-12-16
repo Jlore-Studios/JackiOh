@@ -54079,18 +54079,26 @@
       "taken_asks": []
     },
     "7903": {
+      "action": "plan",
+      "asks": [],
       "failures": 0,
       "forced": false,
       "interruptions": 0,
       "kind": "build",
-      "owner": "muse-3",
-      "owner_since": "2026-12-16T23:26:29Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "live": "planning",
+      "owner": "claude-3",
+      "owner_since": "2026-12-16T23:33:28Z",
+      "owner_why": "handed off from `muse-3`: `muse-3` is busy: its lanes are all taken",
       "pending_request": false,
+      "provider": "claude-3",
       "queued_at": "2026-12-16T23:26:58Z",
       "requested_by": "jgoetzmann-bot",
+      "run_id": "pending:6d6c0486-1797463950",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-16T23:33:28Z",
       "stop_requested": false,
-      "suggestion": true
+      "suggestion": true,
+      "taken_asks": []
     },
     "7905": {
       "action": "plan",
@@ -54114,9 +54122,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-16T23:32:15Z",
+    "at": "2026-12-16T23:33:28Z",
     "url": "",
-    "what": "plan #7905 on claude-1"
+    "what": "plan #7903 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-16T22:43:40Z",
