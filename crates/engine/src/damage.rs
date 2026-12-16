@@ -336,7 +336,9 @@ pub(crate) fn hero_hits_wearing(state: &GameState, player: PlayerId, hits: &[(i3
 /// face-up backrow (R1563002, C #23), auras (R1180000, Meditative+ #9), "this turn" modifiers (R1180001,
 /// Meditative+ #11).
 pub fn spell_damage_of(state: &GameState, player: PlayerId) -> i32 {
-    spell_damage_reading(state, player, |unit| crate::layers::unit_view(state, unit).keywords)
+    spell_damage_reading(state, player, |unit| {
+        crate::layers::unit_view(state, unit).keywords
+    })
 }
 
 /// R7773001 (VG #103): `spell_damage_of` with each Unit's keywords read before layer 5
@@ -344,7 +346,9 @@ pub fn spell_damage_of(state: &GameState, player: PlayerId) -> i32 {
 /// Units through every layer there would ask that aura again and recurse. An aura lending a Unit Spell Damage
 /// is the one source it leaves out.
 pub fn spell_damage_before_auras(state: &GameState, player: PlayerId) -> i32 {
-    spell_damage_reading(state, player, |unit| crate::layers::keywords_before_auras(state, unit))
+    spell_damage_reading(state, player, |unit| {
+        crate::layers::keywords_before_auras(state, unit)
+    })
 }
 
 /// `spell_damage_of`'s sum, each Unit's keywords read by `unit_keywords`.
