@@ -55458,7 +55458,8 @@
     "7723": {
       "owner": "muse-4",
       "owner_since": "2026-12-16T09:16:35Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "0aed8839a3551c80",
@@ -81947,13 +81948,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-30T03:10:36Z",
-        "number": 5416,
-        "title": "Patch: no pack, deck or collection count holds the Dormant Starship, the hull only a Starship Piece's death makes",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-27T20:35:36Z",
         "number": 5168,
         "title": "Patch: a unit in Defense Position stays on its side while it shakes, pulses or takes a buff",
@@ -83343,6 +83337,13 @@
         "at": "2026-12-16T09:16:43Z",
         "number": 7722,
         "title": "Patch: every looping keyframe stays off layout properties, held by the compositor-loops test",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-16T09:16:52Z",
+        "number": 7723,
+        "title": "Patch: the client's remaining uncached Intl constructions ride the shared caches",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
