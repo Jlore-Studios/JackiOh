@@ -1,5 +1,5 @@
 // @vitest-environment node
-// #7798: the Worker's one upstream fetch: the ten-second signal and no other init key, rejections passed through or mapped.
+// #7798
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 

@@ -4,7 +4,7 @@
 /** #7697: how long an upstream read may stall before the Worker gives up on it (ms). The value matches the site Worker's `ALERT_TIMEOUT_MS` (`crates/server/src/config.rs:735`): a hang answers the same failure message a refusal does. The admin Worker's `pipeline.test.ts`, `traffic.test.ts` and `index.test.ts` hold it. */
 export const UPSTREAM_TIMEOUT_MS = 10_000;
 
-/** #7798: `fetch` with the ten-second read limit. A rejection (a refusal, a hang the limit cut) passes through untouched, or, given `unreachable`, is replaced by the error it builds. */
+/** #7798: `fetch` with the read limit; a rejection passes through, or `unreachable` replaces it. */
 export async function fetchUpstream(input: string, init?: RequestInit, unreachable?: () => Error): Promise<Response> {
   try {
     return await fetch(input, { ...init, signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS) });
