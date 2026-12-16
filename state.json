@@ -76820,7 +76820,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "7629": {
+        "at": "2026-12-16T01:28:00Z",
+        "why": "Confirmed on main: the failed branch renders only the message with no button (DeckHistory.tsx:175-179) and the read re-runs only via close/reopen (DeckHistory.tsx:115-125), while the win-rate notice next door already offers Retry (CardBrowser.tsx:92-99)."
+      }
+    },
     "auto_approved": [
       "2026-12-15T01:49:49Z",
       "2026-12-15T01:49:49Z",
