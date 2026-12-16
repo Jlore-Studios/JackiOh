@@ -59458,6 +59458,13 @@
     },
     "7845": {
       "action": "build",
+      "archived": {
+        "at": "2026-12-16T18:13:37Z",
+        "branch": "bot/issue-7845",
+        "head": "702edddfcc9ffca917ea900efa6ed2deadd6b33c",
+        "pr": null,
+        "why": "A person with `gh` access must run `cd e2e && node scripts/refresh-weights.mjs --write` on branch `bot/issue-7845` and commit the resulting `e2e/scripts/shard-specs.mjs` diff, covering both tables and both provenance blocks. After that the live-file test should pass with no further code change. Please also check that the refreshed COMPONENT_WEIGHTS comment text (the card-faces and card-diorama ranges) still reads correctly."
+      },
       "asks": [],
       "difficulty_by": {
         "at": "2026-12-16T17:36:34Z",
@@ -59466,8 +59473,6 @@
         "tier": "medium",
         "why": "the planner gave no rating line"
       },
-      "failures": 0,
-      "forced": false,
       "handoff": {
         "at": "2026-12-16T17:24:51Z",
         "family": "claude",
@@ -59478,24 +59483,18 @@
         "trail": "- Grep: {\"pattern\": \"rovenance|super runs|runs \\\\d{8}\", \"path\": \"/home/runner/work/_temp/work/item-7845/e2e/scripts\", \"output_mode\": \"content\", \"head_limit\": 60}\n- Grep: {\"pattern\": \"shard-specs|refresh-weights|describe\\\\(|readFileSync\", \"path\": \"/home/runner/work/_temp/work/item-7845/apps/web/src/net/e2e-flake-scripts.test.ts\", \"output_mode\": \"content\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7845/apps/web/src/net/e2e-flake-scripts.test.ts\", \"offset\": 160, \"limit\": 230}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7845/e2e/scripts/shard-specs.mjs\", \"offset\": 50, \"limit\": 40}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7845/e2e/scripts/refresh-weights.mjs\", \"offset\": 136, \"limit\": 56}\n- Grep: {\"pattern\": \"type Refresh|replaceProvenance\", \"path\": \"/home/runner/work/_temp/work/item-7845/apps/web/src/net/e2e-flake-scripts.test.ts\", \"output_mode\": \"content\", \"-A\": 3, \"head_limit\": 20}\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-7845/.bot-plan.md\", \"content\": \"## Decisions\\n\\n- **The live-file test cannot pass until a person refreshes.** The issue's first criterion is that the\u2026\n- said: Medium: it touches two files (`e2e/scripts/refresh-weights.mjs` and `apps/web/src/net/e2e-flake-scripts.test.ts`) and none of the hard lines (engine, AI, cross-crate design, migration, 40 or more files). One part needs a person: the live-file test stays red until someone runs `node scripts/refresh-\u2026"
       },
       "interruptions": 0,
-      "kind": "build",
       "live": "building",
-      "owner": "claude-8",
-      "owner_since": "2026-12-16T17:48:53Z",
-      "owner_why": "handed off from `claude-3`: `claude-3` is busy: its lanes are all taken",
-      "pending_request": false,
+      "owner": "",
       "planned_at": "2026-12-16T17:36:40Z",
       "planned_by": "`claude-3` (claude, `sonnet`, medium)",
       "planned_by_id": "claude-3",
       "planned_model": "sonnet",
       "planned_tier": "medium",
       "provider": "claude-8",
-      "queued_at": "2026-12-16T17:12:43Z",
-      "requested_by": "jgoetzmann-bot",
+      "question": "A person with `gh` access must run `cd e2e && node scripts/refresh-weights.mjs --write` on branch `bot/issue-7845` and commit the resulting `e2e/scripts/shard-specs.mjs` diff, covering both tables and both provenance blocks. After that the live-file test should pass with no further code change. Please also check that the refreshed COMPONENT_WEIGHTS comment text (the card-faces and card-diorama ranges) still reads correctly.",
       "run_id": "49863863325",
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-16T17:48:53Z",
-      "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
     },
