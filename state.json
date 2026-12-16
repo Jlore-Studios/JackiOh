@@ -51495,6 +51495,13 @@
     "7639": {
       "action": "plan",
       "asks": [],
+      "build_next": {
+        "from_run": "49701715797",
+        "model": "opus",
+        "provider": "claude-7",
+        "since": "2026-12-16T02:46:24Z",
+        "until": "2026-12-16T03:16:24Z"
+      },
       "in_lane": true,
       "kind": "build",
       "live": "planning",
