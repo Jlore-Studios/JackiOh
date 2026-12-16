@@ -54,6 +54,7 @@ pub mod geometry;
 pub mod giga;
 pub mod grants;
 pub mod graveyard_play;
+pub mod hand_growth;
 pub mod hand_order;
 pub mod hasten;
 pub mod heroic;

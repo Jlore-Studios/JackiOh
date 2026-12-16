@@ -46,6 +46,10 @@ pub struct CastHow {
     /// R1850004 (Stinkyscape #139): only the caster's hero or field cards; none passes the declaration.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub friends_only: Option<bool>,
+    /// R7767008 (VG #142, #215.7): `castNew`'s caster, relative to the running card's controller ("enemy": a
+    /// Cast for the opponent, its card theirs and its choices theirs); absent, the controller.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub caster: Option<PlayerSpec>,
 }
 
 /// Piles an existing card casts from: never the field.
@@ -225,8 +229,8 @@ pub struct CastNewArgs {
     pub how: CastHow,
 }
 
-/// E12, R453: cast a new card (Classic #47) for the running card's controller, into their graveyard (R87);
-/// `radiant` is the face if `def` gives none.
+/// E12, R453: cast a new card (Classic #47) for the running card's controller, or (R7767008) the player
+/// `caster` names, into their graveyard (R87); `radiant` is the face if `def` gives none.
 pub fn cast_new(args: CastNewArgs) -> Effect {
     Effect::new("castNew", move |ctx| {
         let named: Option<CastDef> = match &args.def {
@@ -240,10 +244,13 @@ pub fn cast_new(args: CastNewArgs) -> Effect {
         let Some(def) = named else {
             return;
         };
-        if !may_cast_now(ctx.sink.state, ctx.controller) {
+        let controller = args
+            .how
+            .caster
+            .map_or(ctx.controller, |spec| player_of(ctx, spec));
+        if !may_cast_now(ctx.sink.state, controller) {
             return;
         }
-        let controller = ctx.controller;
         let mut card = new_instance(
             &mut *ctx.sink.state,
             &def.def_id,
@@ -468,6 +475,7 @@ fn cast_random_with(args: CastRandomArgs, aim_at: Option<String>) -> Effect {
             aim_at: aim_at.clone(),
             aim_only: None,
             friends_only: None,
+            caster: None,
         };
         let radiant = args.radiant == Some(true);
         EffectPart {

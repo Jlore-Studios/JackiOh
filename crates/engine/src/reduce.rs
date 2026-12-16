@@ -531,6 +531,14 @@ fn turn_cut_due(state: &GameState) -> Option<TurnEndsRider> {
     }
 }
 
+/// R7767007: the active player's frozen hero, in their main phase with no prompt open: their turn is passed.
+fn frozen_turn_due(state: &GameState) -> Option<Option<String>> {
+    if state.result.is_some() || state.pending.is_some() || state.phase != Phase::Main {
+        return None;
+    }
+    crate::modifiers::hero_frozen_of(state, state.active)
+}
+
 /// R82, R456: end each due turn once the action resolved (cut short, or only ending left unless R345),
 /// looping since one may start another. R1844000: first an aura's spent count hands the turn back; R1183002:
 /// then an owed autopilot turn plays unless `drive_autopilot` is off (a search's world, the autopilot's own
@@ -539,6 +547,18 @@ fn end_due_turns(sink: &mut EngineSink<'_>, drive_autopilot: bool) {
     for _guard in 0..=TURN_CAP_PLAYER_TURNS {
         answer_off_turn(sink);
         crate::subsystems::autopilot::release_spent_aura(sink.state);
+        // R7767007: a frozen hero's turn is passed before anyone, an autopilot included, acts in it.
+        if let Some(by_instance_id) = frozen_turn_due(sink.state) {
+            let player = sink.state.active;
+            loop_cap::begin_interaction(sink, Some((player, ActionType::EndTurn)));
+            sink.events.push(GameEvent::TurnCutShort {
+                player,
+                by_instance_id,
+            });
+            end_turn(sink);
+            settle(sink, SettleOptions::default());
+            continue;
+        }
         if drive_autopilot && let Some(player) = crate::subsystems::autopilot::due(sink.state) {
             run_autopilot(sink, player);
             continue;

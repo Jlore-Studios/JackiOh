@@ -53,3 +53,31 @@ pub fn end_turn_after_actions(args: EndTurnAfterActionsArgs) -> Effect {
         cut_turn_short(ctx, player, args.actions.unwrap_or(1).max(0), by);
     })
 }
+
+/// `freezeHero`'s argument.
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+#[serde(rename_all = "camelCase")]
+pub struct FreezeHeroArgs {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub player: Option<PlayerSpec>,
+}
+
+/// R7767007 (VG #215.3 The Third Winter): "Freeze your hero, making you unable to take actions until the end
+/// of your next turn": a `heroFrozen` modifier through `player`'s next turn (default "self"). The rest of the
+/// turn it lands in, if theirs, and their next turn are passed: each ends once nothing is resolving, its start-
+/// and end-of-turn steps running as ever. No Unit's Frozen (§6.1) is touched, and nothing else can freeze a
+/// hero.
+pub fn freeze_hero(args: FreezeHeroArgs) -> Effect {
+    Effect::new("freezeHero", move |ctx| {
+        let player = player_of(ctx, args.player.unwrap_or(PlayerSpec::SelfSide));
+        let by_instance_id = ctx.self_.as_ref().map(|this| this.id.clone());
+        let from_turn = ctx.sink.state.turn;
+        crate::modifiers::add_modifier(
+            &mut ctx.sink,
+            player,
+            crate::state::ModifierExpiry::NextTurnOf { player, from_turn },
+            crate::state::ModifierKind::HeroFrozen { by_instance_id },
+        );
+    })
+}
