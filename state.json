@@ -58568,6 +58568,8 @@
       }
     },
     "7823": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-16T14:42:18Z",
@@ -58581,8 +58583,11 @@
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md | head -50; wc -l crates/tools/src/golden.rs crates/tools/tests/golden.rs; ls crates/tools/tests/fixtures/; ls target/release/jackioh\"}\n- tool error: Exit code 2 ## Goal Narrows the issue's \"Meditative `--core` plus Stinkyscape\" proposal on one point: a Stinkyscape fixture **cannot** be recorded with `--core`. `Format::Stinkyscape`'s sets are `[St\u2026\n- Bash: {\"command\": \"grep -n \\\"CLASSIC\\\\|classic\\\\|START_FIXTURE\\\\|HANDICAP_FIXTURE\\\\|fn check_\\\\|\\\\[Result\\\\|; 4\\\\]\\\\|eight\\\\|four\\\" crates/tools/src/golden.rs | head -150\"}\n- Bash: {\"command\": \"sed -n 1,30p crates/tools/src/golden.rs; sed -n 86,135p crates/tools/src/golden.rs; sed -n 294,420p crates/tools/src/golden.rs; sed -n 1280,1320p crates/tools/src/golden.rs; sed -n 1425,\u2026\n- Bash: {\"command\": \"(cargo build --release -p jackioh-tools 2>&1 | tail -3) ; ls target/release/jackioh\", \"timeout\": 600000}\n- Bash: {\"command\": \"sed -n 1,60p crates/tools/tests/golden.rs; grep -n \\\"START_FIXTURE\\\\|StartFixture\\\\|eight\\\\|classic\\\" crates/tools/tests/golden.rs; sed -n 555,575p crates/engine/src/wire/catalog_types.r\u2026\n- tool error: Exit code 2 \u001b[1m\u001b[92m Compiling\u001b[0m jackioh-wasm-core v0.5.0 (/home/runner/work/_temp/work/item-7751/crates/wasm/core) \u001b[1m\u001b[92m Compiling\u001b[0m jackioh-tools v0.5.0 (/home/runner/work/_temp/work/item-\u2026\n- Bash: {\"command\": \"echo $CARGO_TARGET_DIR; cargo metadata --format-version 1 --no-deps 2>/dev/null | python3 -c \\\"import json,sys;print(json.load(sys.stdin)['target_directory'])\\\"; sed -n 240,275p crates/t\u2026\n- Bash: {\"command\": \"cat >> .bot-notes.md <<'EOF'\\n\\n## State\\nRun 2: building. Binary at /home/runner/work/JackiOh/JackiOh/target/release/jackioh (CARGO_TARGET_DIR). Steps: record meditative seed1; search s\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='crates/tools/src/golden.rs'\\ns=open(p).read()\\nmarker=\\\" #[test]\\\\n fn duos_doctored_hash_is_named_with_seed() {\\\"\\nscratch=''' // SCRATCH-START\\n #[test]\\n fn scra\u2026\n- Bash: {\"command\": \"cp /tmp/ss/19.json crates/tools/tests/fixtures/stinkyscape-golden.json; python3 -c \\\"\\nimport json;g=json.load(open('crates/tools/tests/fixtures/stinkyscape-golden.json'));print(g['seed'\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\nimport json\\nfor f in ['meditative','stinkyscape']:\\n g=json.load(open(f'crates/tools/tests/fixtures/{f}-golden.json'));print(f,g['steps'][-1]['s'])\\np='crates/tools/s\u2026\n- said: Now wire golden.rs.\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='crates/tools/src/golden.rs'\\ns=open(p).read()\\ndef rep(a,b,cnt=1):\\n global s\\n assert s.count(a)==cnt,(a,s.count(a))\\n s=s.replace(a,b)\\n\\nrep('''//! one short pin\u2026\n- Bash: {\"command\": \"sed -n 612,628p crates/tools/src/golden.rs; sed -n 705,720p crates/tools/src/golden.rs; sed -n 1,60p crates/tools/src/golden.rs | grep -n \\\"^use\\\"; grep -n \\\"^ use\\\\|use jackioh\\\" crates\u2026\n- Bash: {\"command\": \"grep -n \\\"Format\\\\b\\\" crates/tools/src/golden.rs | head; grep -n \\\"fn from_id\\\\|fn id\\\\|fn parse\\\\|impl.*Format\\\\|pub fn by_id\\\\|FORMAT_TABLE\\\" crates/engine/src/wire/catalog_types.rs | \u2026\n- said: Now rewrite the in-bin test pieces.\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='crates/tools/src/golden.rs'\\ns=open(p).read()\\ndef rep(a,b):\\n global s\\n assert s.count(a)==1,(a,s.count(a))\\n s=s.replace(a,b)\\nrep(''' /// The four start and for\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='crates/tools/tests/golden.rs'\\ns=open(p).read()\\ndef rep(a,b):\\n global s\\n assert s.count(a)==1,(a,s.count(a))\\n s=s.replace(a,b)\\nrep(\\\"last-boards, Glitch-boards\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='crates/tools/tests/golden.rs'\\ns=open(p).read()\\na=''' assert!(\\n out.contains(&format!(\\\"{} fixture: folds to {}\\\", fixture.label, fixture.hash)),\\n \\\"{}: {out}\\\",\u2026\n- Bash: {\"command\": \"sed -n 1221,1231p docs/v0.3.0/SURFACE.md\"}\n- Bash: {\"command\": \"python3 - <<'EOF'\\ndef edit(p,pairs):\\n s=open(p).read()\\n for a,b in pairs:\\n assert s.count(a)==1,(p,a)\\n s=s.replace(a,b)\\n open(p,'w').write(s)\\nedit('docs/v0.3.0/SURFACE.md',[\\n(\\\"a\u2026\n- Bash: {\"command\": \"cargo fmt --check && echo fmtok; grep -rn \\\"eight pinned\\\\|all eight\\\\|four start\\\" crates docs --include=*.rs --include=*.md | grep -i golden | head; cargo clippy -p jackioh-tools --all\u2026\n- Bash: {\"command\": \"J=/home/runner/work/JackiOh/JackiOh/target/release/jackioh; $J comments check 2>&1 | tail -3; $J golden check 2>&1 | tail -12\", \"timeout\": 300000}\n- Bash: {\"command\": \"git diff -U0 crates/tools | grep -E '^[+-]\\\\s*(//|///|//!)' | awk '{print substr($0,1,1)}' | sort | uniq -c; git diff -U0 crates/tools | grep -E '^[+-]\\\\s*(//|///|//!)' | wc -c\"}\n- Bash: {\"command\": \"git diff -U0 crates/tools | grep -E '^\\\\+\\\\s*(//|///|//!)'\"}\n- said: Trim these.\n- Bash: {\"command\": \"python3 - <<'EOF'\\nimport re\\np='crates/tools/src/golden.rs'\\ns=open(p).read()\\ndef rep(a,b):\\n global s\\n assert s.count(a)==1,a\\n s=s.replace(a,b)\\nrep('''//! one short pinned record e\u2026\n- Bash: {\"command\": \"cargo fmt --check && cargo test -p jackioh-tools --features jackioh-engine/testkit --test golden 2>&1 | grep -E \\\"test result|FAILED|failed\\\"; cargo test -p jackioh-tools --features jack\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: pinned golden fixtures for the Meditative and Stinkyscape formats, like Classic\"} --> `golden check` with no file now folds ten pinned fixtures, adding a Meditative and a Stinkyscape format game. Both are held to replay identically with every pool rotat\u2026"
       },
       "issue": 7751,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-16T15:46:40Z",
         "from_run": "49822942856",
         "gates": [
           {
@@ -58701,7 +58706,11 @@
         "source": "build",
         "until": "2026-12-16T16:14:55Z"
       },
+      "pending_request": false,
+      "provider": "claude-6",
       "queued_at": "2026-12-16T15:44:55Z",
+      "run_id": "pending:a28826af-1797435948",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17018670740,
@@ -58719,6 +58728,9 @@
         "provider": "claude-6",
         "run": "49822942856"
       },
+      "started_at": "2026-12-16T15:46:40Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -58732,9 +58744,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-16T15:41:53Z",
+    "at": "2026-12-16T15:46:40Z",
     "url": "",
-    "what": "review #7822 on claude-3"
+    "what": "review #7823 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-16T15:34:04Z",
