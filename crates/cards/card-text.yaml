@@ -14521,8 +14521,8 @@ vainglorious-119: # Soulfire
     cast: Soul ablaze!
   zh:
     name: "灵魂之火"
-    base: "闪回\n分解。\n造成{damage}点伤害。从墓地施放时造成两倍伤害。"
-    radiant: "闪回\n分解。\n造成{damage}点伤害。从墓地施放时造成两倍伤害。"
+    base: "分解，闪回\n造成{damage}点伤害。从墓地施放时造成两倍伤害。"
+    radiant: "分解，闪回\n造成{damage}点伤害。从墓地施放时造成两倍伤害。"
 vainglorious-120: # Rivershop
   flavour: The river carries gold downstream, and the shopkeeper nets every coin.
   voice:
@@ -15319,24 +15319,24 @@ vainglorious-200: # In Pursuit of Arcane Dust
     cast: Dust it all!
   zh:
     name: "追寻奥术之尘"
-    base: "光环：你手牌中最左边的牌可以被分解，按其类型产生效果：法术施放一张法力值消耗为({spellCost})的随机法术；单位召唤一个突袭衍生物；陷阱使你的对手弃掉{discards}张牌；场地法术将一张幸运币置入你的手牌；场地陷阱使你手牌中的一张随机牌变为光辉；其他类型则随机触发以上效果中的另一项。\n任务：分解{disenchants}张牌。\n奖励：获得“激活：分解你对手手牌中最左边的牌。”"
-    radiant: "光环：你手牌中最左边的牌可以被分解，按其类型产生效果：法术施放一张法力值消耗为({spellCost})的随机法术；单位召唤一个光辉突袭衍生物；陷阱使你的对手弃掉{discards}张牌；场地法术将一张光辉幸运币置入你的手牌；场地陷阱使你手牌中的一张随机牌变为光辉并将其强化{buffs}次；其他类型则随机触发以上效果中的另一项。\n任务：分解{disenchants}张牌。\n奖励：获得“激活：分解你对手手牌中最左边的牌。”"
+    base: "光环：你手牌中最左边的牌可以被分解，按其类型产生效果：法术施放一张法力值消耗为({spellCost})的随机法术；单位召唤一个突袭衍生物；陷阱使你的对手弃掉{discards}张牌；场地法术将一张幸运币置入你的手牌；场地陷阱使你手牌中的一张随机牌变为光辉；其他类型则随机触发以上效果中的另一项。\n任务：分解12张牌。\n奖励：获得“激活：分解你对手手牌中最左边的牌。”"
+    radiant: "光环：你手牌中最左边的牌可以被分解，按其类型产生效果：法术施放一张法力值消耗为({spellCost})的随机法术；单位召唤一个光辉突袭衍生物；陷阱使你的对手弃掉{discards}张牌；场地法术将一张光辉幸运币置入你的手牌；场地陷阱使你手牌中的一张随机牌变为光辉并将其强化{buffs}次；其他类型则随机触发以上效果中的另一项。\n任务：分解8张牌。\n奖励：获得“激活：分解你对手手牌中最左边的牌。”"
 vainglorious-201: # Learning to Spell
   flavour: Every fallen foe is another word in the vocabulary.
   voice:
     cast: Spell it out!
   zh:
     name: "学习施法"
-    base: "光环：你的法术每再消灭{kills}个单位，获得法术伤害+1。\n激活：将一张随机伤害法术置入你的手牌。"
-    radiant: "光环：你的法术每再消灭{kills}个单位，获得法术伤害+1。\n激活：将一张随机光辉伤害法术置入你的手牌。"
+    base: "你的法术每再消灭{kills}个单位，获得法术伤害+1。\n激活：将一张随机伤害法术置入你的手牌。"
+    radiant: "你的法术每再消灭{kills}个单位，获得法术伤害+1。\n激活：将一张随机光辉伤害法术置入你的手牌。"
 vainglorious-202: # Paper Weights
   flavour: Heavy enough to hold your luck down when the wind picks up.
   voice:
     cast: Weigh the odds.
   zh:
     name: "纸镇"
-    base: "光环：你每再消灭{kills}个单位，你的一方获得幸运+1。\n激活：将一张随机运气类牌置入你的手牌。"
-    radiant: "光环：你每再消灭{kills}个单位，你的一方获得幸运+1。\n激活：将一张随机光辉运气类牌置入你的手牌。"
+    base: "你每再消灭{kills}个单位，你的一方获得幸运+1。\n激活：将一张随机运气类牌置入你的手牌。"
+    radiant: "你每再消灭{kills}个单位，你的一方获得幸运+1。\n激活：将一张随机光辉运气类牌置入你的手牌。"
 vainglorious-203: # Snom Bunny Water
   flavour: One sip and the bunny multiplies. Nobody knows what is in the bottle.
   voice:

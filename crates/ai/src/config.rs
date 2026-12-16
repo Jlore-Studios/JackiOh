@@ -640,6 +640,10 @@ const VG_B_ACTIVATE: &str = "a one-step Activate (a Freeze, a keyword, a cast or
 const VG_L_ACTIVATE: &str = "unjudged: its Activate came in #7774 (2026-12-16), after its set's last sweep \
      (#5865's of 2026-12-15), so no sweep flag lists it yet";
 
+/// R7783004 to R7783008: wave 1 slice VG-U's (#7783) Field Spells, whose Activates came after #5865's sweep.
+const VG_U_ACTIVATE: &str = "unjudged: a one-step Activate (a card added to hand, or #200's reward moving a card) \
+     that came after #5865's sweep of 2026-12-15; the sweep is the release's";
+
 /// Test-pinned: sorted by id, each reason given, no listed card, an Activate on each face; and every
 /// catalog card with an Activate on each face is listed or here.
 pub const ACTIVATION_LINE_WAIVED: &[(&str, &str)] = &[
@@ -1117,6 +1121,7 @@ pub const ACTIVATION_LINE_WAIVED: &[(&str, &str)] = &[
         "vainglorious-162",
         "unjudged: its Activate came in #7777 (2026-12-16), after its set's last sweep (#5865's of 2026-12-15), so no sweep flag lists it yet",
     ),
+    ("vainglorious-170", VG_U_ACTIVATE),
     (
         "vainglorious-172",
         "unjudged: its Activate Attack came in #7775 (2026-12-16), after the set's last sweep; the AI's deck use waits for wave 2",
@@ -1137,6 +1142,9 @@ pub const ACTIVATION_LINE_WAIVED: &[(&str, &str)] = &[
         "vainglorious-199",
         "unjudged: its Activate came in #7781 (2026-12-16), after its last sweep (2026-12-15), so no sweep flag lists it yet",
     ),
+    ("vainglorious-200", VG_U_ACTIVATE),
+    ("vainglorious-201", VG_U_ACTIVATE),
+    ("vainglorious-202", VG_U_ACTIVATE),
     (
         "vainglorious-215-7",
         "unjudged: its Activates came in #7781 (2026-12-16), after its last sweep (2026-12-15), so no sweep flag lists it yet",
@@ -2140,7 +2148,6 @@ pub const DISCOUNT_WAIVED: &[(&str, &str)] = &[
     ("vainglorious-102", VG_K_UNJUDGED),
     ("vainglorious-124", VG_STUB_UNJUDGED),
     ("vainglorious-128", VG_K_UNJUDGED),
-    ("vainglorious-129", VG_STUB_UNJUDGED),
     ("vainglorious-136", VG_STUB_UNJUDGED),
     ("vainglorious-139", VG_K_UNJUDGED),
     ("vainglorious-145", VG_STUB_UNJUDGED),
@@ -2301,8 +2308,9 @@ pub const CLEAR_WAIVED: &[(&str, &str)] = &[
     ("vainglorious-078-2", CLEAR_UNLISTED),
     ("vainglorious-091", CLEAR_NO_REMOVAL),
     ("vainglorious-110", VG_K_UNJUDGED),
-    ("vainglorious-129", VG_STUB_UNJUDGED),
-    ("vainglorious-130", VG_STUB_UNJUDGED),
+    // R7783002: the ARAMs' "random Vainglorious Units" are summoned, not taken off the board.
+    ("vainglorious-129", CLEAR_NO_REMOVAL),
+    ("vainglorious-130", CLEAR_NO_REMOVAL),
     ("vainglorious-155", VG_STUB_UNJUDGED),
     ("vainglorious-156", VG_STUB_UNJUDGED),
     ("vainglorious-157", VG_STUB_UNJUDGED),

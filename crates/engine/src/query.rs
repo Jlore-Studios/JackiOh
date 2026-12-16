@@ -497,7 +497,19 @@ pub fn lucky_on(state: &GameState, card: &CardInstance) -> i32 {
     let keywords = crate::layers::card_keywords(state, card);
     let lucky = crate::tuning::numbered_sum(&keywords, KeywordKind::Lucky).unwrap_or(0);
     let unlucky = crate::tuning::numbered_sum(&keywords, KeywordKind::Unlucky).unwrap_or(0);
-    lucky - unlucky
+    lucky - unlucky + player_lucky_of(state, card.controller)
+}
+
+/// R7783000: the Lucky the player's modifiers give their cards.
+pub fn player_lucky_of(state: &GameState, player: PlayerId) -> i32 {
+    state.players[player]
+        .mods
+        .iter()
+        .map(|modifier| match modifier.kind {
+            crate::state::ModifierKind::PlayerLucky { amount } => amount,
+            _ => 0,
+        })
+        .sum()
 }
 
 /// R5865312 (VG #80.5): whether the player has infinite luck for the game.

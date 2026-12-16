@@ -956,6 +956,32 @@ pub fn watch_summons(args: WatchSummonsArgs) -> Effect {
     })
 }
 
+/// `watchDisenchants`'s argument.
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+#[serde(rename_all = "camelCase")]
+pub struct WatchDisenchantsArgs {
+    pub step: String,
+    pub label: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub data: Option<IndexMap<String, Value>>,
+}
+
+/// R7783003: re-enters `step` after each of the controller's Disenchants.
+pub fn watch_disenchants(args: WatchDisenchantsArgs) -> Effect {
+    Effect::new("watchDisenchants", move |ctx| {
+        let mut resume = delayed_resume(
+            ctx,
+            &args.step,
+            args.data.clone().unwrap_or_default(),
+            RESUME_HOOK,
+        );
+        resume.instance_id = None;
+        let player = ctx.controller;
+        crate::modifiers::add_disenchant_watch(ctx, player, resume, &args.label);
+    })
+}
+
 /// `watchFirstPlays`'s argument.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]

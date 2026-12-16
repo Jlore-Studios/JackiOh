@@ -96,6 +96,16 @@ pub fn jlockeed_units() -> CardQuery {
     }
 }
 
+/// R7783002 (VG #129, #130): "random Vainglorious Units", the set's non-token Units; naming the set reaches
+/// them whether or not it ships (R1420).
+pub fn vainglorious_units() -> CardQuery {
+    CardQuery {
+        set: Some(OneOrMany::One(SetName::Vainglorious)),
+        type_: Some(OneOrMany::One(CardType::Unit)),
+        ..CardQuery::default()
+    }
+}
+
 /// R1862002: Stinkyscape's Weapon-tagged cards of `rarity`; naming the set reaches them whether or not
 /// it ships (R1420).
 pub fn weapons_of(rarity: Rarity) -> CardQuery {
@@ -452,16 +462,6 @@ pub fn treant_ids() -> Vec<String> {
     pool_ids(&treants())
 }
 
-/// R7775004 (VG #109): the Vainglorious Units, the set's non-token Units; naming the set reaches them while it
-/// is held (R1420).
-pub fn vainglorious_units() -> CardQuery {
-    CardQuery {
-        set: Some(OneOrMany::One(SetName::Vainglorious)),
-        type_: Some(OneOrMany::One(CardType::Unit)),
-        ..CardQuery::default()
-    }
-}
-
 /// R7781006 (VG #122 Questing Adventurer): the Quests, every non-token Field Spell tagged Quest of the sets
 /// that ship (R380, R1420).
 pub fn quests() -> CardQuery {
@@ -560,6 +560,12 @@ pub const POOLS: &[NamedPool] = &[
         rule: "The cards that benefit from luck (R7768001): every non-token card either face of which prints Lucky or Crit, flips a coin or rolls a die, or whose script rolls with its card's luck, from the sets that ship (R380, R1420).",
         call: "benefit_from_luck",
         parts: || whole(benefit_from_luck()),
+    },
+    NamedPool {
+        name: "vainglorious-units",
+        rule: "The Vainglorious Units (R7783002): every non-token Unit of the Vainglorious set, whether or not it ships (R1420).",
+        call: "vainglorious_units",
+        parts: || whole(vainglorious_units()),
     },
     NamedPool {
         name: "frequently-changed",
@@ -719,12 +725,6 @@ pub const POOLS: &[NamedPool] = &[
         rule: "The Treants (R7775000): Vainglorious #141 Gold Treant, #142 Healing Treant, #143 Crystal Treant and #144 Weapon Treant, named card by card.",
         call: "treants",
         parts: || whole(treants()),
-    },
-    NamedPool {
-        name: "vainglorious-units",
-        rule: "The Vainglorious Units (R7775004): every non-token Unit of the Vainglorious set.",
-        call: "vainglorious_units",
-        parts: || whole(vainglorious_units()),
     },
     NamedPool {
         name: "minions",

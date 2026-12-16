@@ -549,6 +549,8 @@ mod r1748003_the_numbers_a_spell_or_field_spell_prints {
     /// An Immutable card's number (R386).
     const IMMUTABLE: &str = "an Immutable card's number, which nothing tunes";
     const CARD_NAME: &str = "a digit in a card name the text names";
+    /// R7783006: a quest's goal, which no tuning reaches.
+    const QUEST_GOAL: &str = "a quest's goal, which no tuning reaches";
 
     const FIXED: &[(&str, &str)] = &[
         ("core-023", KEYWORD),
@@ -835,6 +837,8 @@ mod r1748003_the_numbers_a_spell_or_field_spell_prints {
         ("vainglorious-196", KEYWORD),
         ("vainglorious-197", KEYWORD),
         ("vainglorious-199", FORMULA),
+        // R7783006: #200's quest goal.
+        ("vainglorious-200", QUEST_GOAL),
         ("vainglorious-201", KEYWORD),
         ("vainglorious-202", KEYWORD),
         ("vainglorious-206", KEYWORD),
@@ -947,7 +951,8 @@ mod r1748003_the_numbers_a_spell_or_field_spell_prints {
         assert_eq!(stale, Vec::<&str>::new(), "a card here that prints no number any more");
         assert!(FIXED.iter().all(|(_, reason)| !reason.is_empty()));
         let reasons = [
-            KEYWORD, PRICE, ENGINE, FORMULA, STRUCTURE, TARGETS, EITHER_WAY, AI_PRINTED, IMMUTABLE, CARD_NAME,
+            KEYWORD, PRICE, ENGINE, FORMULA, STRUCTURE, TARGETS, EITHER_WAY, AI_PRINTED, IMMUTABLE,
+            CARD_NAME, QUEST_GOAL,
         ];
         let distinct: IndexSet<&str> = reasons.iter().copied().collect();
         assert_eq!(distinct.len(), reasons.len());

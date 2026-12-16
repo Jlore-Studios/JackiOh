@@ -1017,6 +1017,12 @@ the build's reading until the designer answers; an answer that changes one is a 
    Slice VG-N's (#7776): every Minion roll luck-based, at its card's Lucky and its controller's Luck (R7776000);
    #182's 33% one luck-based roll (R7776002); #191's Health lost rounded down, and a Crystal summoned without its Cry
    at None (R7776003); #185's Armor aura on its own Units, itself included (R7776006).
+   Slice VG-U's (#7783): #105's and #202's Lucky for the game, a player modifier its cards roll with (R7783000);
+   #119's double from the graveyard, before Spell Damage (R7783001); #129's and #130's Unlucky 2, each random Unit
+   a luck-rolled pick keeping the costlier (R7783002); #133's lines lasting the rest of the game (R7783003); #200's
+   effect for a Disenchant from the leftmost slot, by any grant, and its reward's Disenchant with no effect
+   (R7783005, R7783006); #201's "destroy with spells" as a Spell's damage kill, its Spell Damage kept for good
+   (R7783007); #202's "you destroy" as the opponent's Units dying, by any cause (R7783008).
 7. **v5's confirmations still open** (#7316), part 2's to settle where the list now does: #44 Catherine's Radiant 4/24, #46
    Midnight Drake's Radiant 2/8, #49 Drake Breeder's Radiant 8/8, #19's Radiant Activate ♾️, #18 Celeste's target zones,
    #25's Radiant aura, #13's Radiant stats, #9's Radiant cap, #50's four Drakes, #71 Mr. Wide's Radiant 15/33.

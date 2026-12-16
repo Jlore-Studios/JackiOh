@@ -1871,6 +1871,10 @@ pub enum QuestGoal {
     CardsStolen {
         count: i32,
     },
+    /// R7783006.
+    Disenchants {
+        count: i32,
+    },
     PlayCosting {
         cost: i32,
         #[serde(default, skip_serializing_if = "Option::is_none")]
