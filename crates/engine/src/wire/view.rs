@@ -11,7 +11,7 @@ use crate::geometry::BlackHole;
 use crate::state::{BoardPlace, DuosLife, Slumber, StarshipMemory};
 use crate::wire::actions::RevealAt;
 use crate::wire::catalog_types::{
-    CardDef, CardElement, CardType, Keyword, KeywordKind, PlayerId, PromptKind, Row, Tag, ZoneRef,
+    CardDef, CardElement, CardType, Keyword, KeywordKind, PlayerId, PromptKind, Rarity, Row, Tag, ZoneRef,
 };
 use crate::wire::craft::CraftRecipe;
 use crate::wire::events::{GameEvent, GameResult, Position, SecretChoice, StarscapeReward, TuningChange};
@@ -387,6 +387,16 @@ pub enum Enchantment {
     SwapsBook {
         from: String,
     },
+    /// VG #155 to #159 Traces' end-of-turn transform into a random card of `rarity`, carried by the card a
+    /// Trace became until it is played (R7767001); `cost` is a set cost kept through each (R7767002).
+    Trace {
+        rarity: Rarity,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[cfg_attr(feature = "ts", ts(optional))]
+        cost: Option<i32>,
+    },
+    /// VG #197 Tempo Discard: Cast on Discard given for good (R5865010, R7767003).
+    CastOnDiscard,
 }
 
 /// R437: a mark on a card, and the color key the client draws it with ("purple").

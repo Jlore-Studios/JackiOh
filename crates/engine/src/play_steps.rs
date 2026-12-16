@@ -958,6 +958,8 @@ fn pay_step(sink: &mut EngineSink<'_>, run: &mut PlayRun) {
     }
     pay_tributes(sink, run);
     consume_used_discounts(sink, run, &card);
+    // R7767001: a Trace's text lasts until its card is played.
+    crate::trace::end_trace_on_play(sink.state, &run.instance_id);
     for id in &spent_rules {
         remove_modifier(sink, run.player, id);
     }
