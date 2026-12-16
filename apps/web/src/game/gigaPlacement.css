@@ -17,6 +17,8 @@
 
 .giga-placement-oblong {
   position: fixed;
+  left: 0;
+  top: 0;
   box-sizing: border-box;
   border: 2px solid var(--glow-ready);
   border-radius: var(--radius-lg);
@@ -35,6 +37,8 @@
    index.css's global `button` glove cursor. */
 .giga-placement .giga-placement-pad {
   position: fixed;
+  left: 0;
+  top: 0;
   z-index: var(--z-overlay);
   padding: 0;
   box-sizing: border-box;
