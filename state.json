@@ -53078,14 +53078,20 @@
     "what": "plan #7673 on muse-3"
   },
   "last_sweep": {
-    "at": "2026-12-16T04:34:49Z",
+    "at": "2026-12-16T04:47:55Z",
     "notes": [
-      "delivered build #7662 on muse-2 (run 49716612209): built",
-      "delivered build #7658 on muse-3 (run 49715753909): built",
-      "started review #7670 on muse-2 (run 49720123684)",
-      "started review #7671 on muse-3 (run 49720212772)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` is busy; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #7643 behind #7599 (being built now), #7633, #7635 (being built now) and #7636 (`crates/tools/README.md`, `crates/tools/tests/acceptance.rs`), until 23:00 at most; #7646 behind #7599 (being built now), #7600 (being built now), #7635 (being built now) and #7636 (`crates/tools/README.md`, `docs/v0.3.0/SURFACE.md`), until 23:00 at most; #7663 behind #7633 (`crates/cards/src/scripts/core/c083_transmogulate.rs`), until Wed 00:15 at most",
-      "runner gate: started 0 of 4 waiting run(s); run 49718677259 on bot/issue-7654: it waits on nothing this account may approve; run 49719302886 on bot/issue-7656: it waits on nothing this account may approve; run 49719851234 on bot/issue-7662: it waits on nothing this account may approve; run 49719966896 on bot/issue-7658: it waits on nothing this account may approve; run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.), nor by force (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/force-cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
+      "delivered review #7671 on muse-3 (run 49720212772): approved",
+      "delivered suggest on muse-1 (run 49719692801): suggested",
+      "delivered build #7653 on claude-6 (run 49716723006): built",
+      "delivered build #7659 on muse-4 (run 49715857459): built",
+      "started review #7674 on claude-6 (run 49721922710)",
+      "started review #7675 on muse-4 (run 49722012675)",
+      "started plan #7672 on muse-1 (run 49722107594)",
+      "started plan #7673 on muse-3 (run 49722195409)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is idle, but nothing queued is for it; `claude-7` is busy; `claude-8` is busy; `claude-1` is idle, but nothing queued is for it; `claude-4` is idle, but nothing queued is for it; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #7643 behind #7599 (being built now), #7633, #7635 (being built now) and #7636 (`crates/tools/README.md`, `crates/tools/tests/acceptance.rs`), until 23:00 at most; #7646 behind #7599 (being built now), #7600 (being built now), #7635 (being built now) and #7636 (`crates/tools/README.md`, `docs/v0.3.0/SURFACE.md`), until 23:00 at most; #7663 behind #7633 (`crates/cards/src/scripts/core/c083_transmogulate.rs`), until Wed 00:15 at most",
+      "pruned 1 plan file(s) older than 7 days",
+      "#7673: typed it Feature",
+      "#7672: typed it Task"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -53791,7 +53797,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-16T04:34:49Z",
+  "loop_tick": "2026-12-16T04:47:55Z",
   "machine_disk": {
     "issue": null,
     "reading": {
