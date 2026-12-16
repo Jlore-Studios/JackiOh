@@ -53414,7 +53414,8 @@
     "7685": {
       "owner": "muse-1",
       "owner_since": "2026-12-16T06:00:28Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "7686": {
       "owner": "muse-1",
@@ -79893,13 +79894,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-23T22:57:11Z",
-        "number": 4639,
-        "title": "Patch: a fused-pair skip that stops failing fails the sweep",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-23T22:57:07Z",
         "number": 4638,
         "title": "Patch: a pull request replays the pinned fuzz failures its cards appear in",
@@ -81292,6 +81286,13 @@
         "title": "Patch: practice offers a Beginner opponent below Easy, one that starts behind",
         "verdict": "came to nothing",
         "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-16T06:00:39Z",
+        "number": 7685,
+        "title": "Patch: the fuzz slice judge fails a seed it cannot compare instead of calling it main's",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
       }
     ],
     "declined": [
