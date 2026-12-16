@@ -50796,15 +50796,10 @@
     "what": "suggestions (ui) on muse-2"
   },
   "last_sweep": {
-    "at": "2026-12-16T01:04:09Z",
+    "at": "2026-12-16T01:16:19Z",
     "notes": [
       "#7622 is held for `claude-7` until 19:30 (5-hour usage is 53%, too close to its 50% cap outside its hours to start a long run (it starts under 45%))",
-      "delivered build #7606 on muse-1 (run 49677737335): built",
-      "delivered build #7605 on claude-6 (run 49677628802): built",
-      "started review #7628 on claude-6 (run 49690072352)",
-      "started review #7627 on muse-1 (run 49690171360)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` 5-hour usage is 53%, too close to its 50% cap outside its hours to start a long run (it starts under 45%); it resets at 2026-12-16T01:30:00Z; it can start a build or a plan again in 19m; `claude-8` its last run could not work (the model job left no result: it failed before the model started (the doctor step, the install or the CLI setup), or it ); it is left alone until 2026-12-16T01:48:41Z; `claude-1` is busy; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); waiting for their owners: #7622 held for `claude-7` until 19:30 (5-hour usage is 53%, too close to its 50% cap outside its hours to start a long run (it starts under 45%)); not built yet, as work ahead of them edits the same files: #7599 behind #7583 (being built now) and #7584 (being built now) (`crates/engine/src/testkit/invariants.rs`, `crates/engine/src/zones.rs`, `crates/engine/src/play_steps.rs` and 3 more), until 19:53 at most; #7600 behind #7583 (being built now) and #7584 (being built now) (`crates/engine/src/testkit/invariants.rs`, `crates/engine/src/play_steps.rs`), until 21:01 at most; #7618 behind #7615 (being built now) and #7617 (being built now) (`crates/server/src/actor/rooms.rs`, `crates/server/src/duos/rooms.rs`, `crates/server/README.md`), until 20:55 at most",
-      "runner gate: started 0 of 1 waiting run(s); 1 wait for room (80 of 57 runner(s) held or promised); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.), nor by force (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/force-cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
+      "runner gate: started 0 of 1 waiting run(s); 1 wait for room (84 of 57 runner(s) held or promised); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.), nor by force (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/force-cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -51510,7 +51505,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-16T01:04:09Z",
+  "loop_tick": "2026-12-16T01:16:19Z",
   "machine_disk": {
     "issue": null,
     "reading": {
