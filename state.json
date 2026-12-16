@@ -60343,7 +60343,16 @@
       "failures": 0,
       "feedback_since": "2026-12-16T17:33:26Z",
       "issue": 7713,
-      "kind": "revise"
+      "kind": "revise",
+      "votes": {
+        "approvals": [],
+        "builder": "claude",
+        "built_by": "claude-4",
+        "rejections": [],
+        "reviews": [],
+        "sha": "57ec59090c184ea2f1fad5ac3c5b996d61172e0d",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "0aed8839a3551c80",
