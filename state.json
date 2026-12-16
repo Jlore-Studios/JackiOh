@@ -60491,7 +60491,7 @@
       "provider": "claude-8",
       "queued_at": "2026-12-16T22:09:16Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "pending:2dded074-1797458952",
+      "run_id": "49917537578",
       "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
