@@ -398,7 +398,7 @@ const CLASSIC_PLUS: &[SpecRow] = &[
     ),
     row("47", "Jogg's Box", c(4), T::Spell, &[], R::Legendary, NO_STATS, NO_STATS),
     row("48", "Jlockeed's Lobbyist", c(1), T::Unit, &[G::Jlockeed], R::Legendary, st(0, 3), st(0, 6)),
-    row("49", "Jay Fungus", c(2), T::Unit, &[G::Swarm], R::Rare, st(3, 6), st(6, 12)),
+    row("49", "Jay Fungus", c(2), T::Unit, &[], R::Rare, st(3, 6), st(6, 12)),
     row("50", "Adaptive Growth", c(1), T::Spell, &[], R::Epic, NO_STATS, NO_STATS),
     row("51", "Jlockeed's J15 Fighter", c(3), T::Unit, &[G::Jlockeed], R::Epic, st(7, 2), st(14, 4)),
     row(
@@ -918,8 +918,8 @@ const STINKYSCAPE: &[SpecRow] = &[
     row("88", "Siva 2", c(3), T::Unit, &[G::Human, G::Acclaimed], R::Legendary, st(5, 4), st(10, 8)),
     row("89", "Spice", c(1), T::Spell, &[G::Resource], R::Rare, NO_STATS, NO_STATS),
     row("90", "After Burner", c(2), T::Unit, &[], R::Common, st(4, 8), st(8, 16)),
-    row("91", "The Propagation's Wasp", c(1), T::Unit, &[G::Swarm], R::Common, st(3, 3), st(6, 6)),
-    row("92", "The Propagation's Hornet", c(2), T::Unit, &[G::Swarm], R::Rare, st(1, 3), st(2, 6)),
+    row("91", "The Propagation's Wasp", c(1), T::Unit, &[], R::Common, st(3, 3), st(6, 6)),
+    row("92", "The Propagation's Hornet", c(2), T::Unit, &[], R::Rare, st(1, 3), st(2, 6)),
     row("93", "Patcher Nanobots", c(2), T::Unit, &[], R::Common, st(3, 4), st(6, 8)),
     row("94", "Tmack Trav", c(3), T::Unit, &[G::Human], R::Epic, st(7, 7), st(14, 14)),
     row("95", "Faction: Vanguard Coalition", c(2), T::Spell, &[G::Faction], R::Rare, NO_STATS, NO_STATS),
@@ -1290,8 +1290,8 @@ const TRAINING_GROUNDS: &[SpecRow] = &[
 /// their T- indices.
 const STINKYSCAPE_PLUS: &[SpecRow] = &[
     row("1", "Starfruit", c(0), T::Spell, &[G::Fruit], R::Common, NO_STATS, NO_STATS),
-    row("2", "Lone Drifter", c(1), T::Unit, &[G::Swarm], R::Common, st(2, 2), st(4, 4)),
-    row("3", "High Evolutionary", c(3), T::Unit, &[G::Swarm], R::Legendary, st(7, 7), st(14, 14)),
+    row("2", "Lone Drifter", c(1), T::Unit, &[], R::Common, st(2, 2), st(4, 4)),
+    row("3", "High Evolutionary", c(3), T::Unit, &[], R::Legendary, st(7, 7), st(14, 14)),
     row(
         "4",
         "Profe Yates",
@@ -1316,7 +1316,7 @@ const STINKYSCAPE_PLUS: &[SpecRow] = &[
     row("5", "Dingleberry Droat", c(2), T::Unit, &[G::Human, G::Acclaimed], R::Legendary, st(2, 1), st(4, 2)),
     row("6", "Wines McCheese", c(2), T::Unit, &[G::Human], R::Epic, st(4, 5), st(8, 10)),
     row("6.1", "Fine Fermented Grape", c(1), T::Spell, &[G::Fruit, G::Token], R::Token, NO_STATS, NO_STATS),
-    row("6.2", "Stinky Cheese", c(1), T::FieldSpell, &[G::Swarm, G::Token], R::Token, NO_STATS, NO_STATS),
+    row("6.2", "Stinky Cheese", c(1), T::FieldSpell, &[G::Token], R::Token, NO_STATS, NO_STATS),
     row("7", "Churnwalker", c(4), T::Unit, &[], R::Legendary, st(3, 15), st(6, 30)),
     row("8", "Drone Assembler mk3", c(2), T::Unit, &[G::Weapon], R::Rare, st(0, 2), st(0, 4)),
     row("9", "Drone Assembler mk4", c(3), T::Unit, &[G::Weapon], R::Epic, st(0, 3), st(0, 6)),
@@ -1338,8 +1338,8 @@ const STINKYSCAPE_PLUS: &[SpecRow] = &[
     row("25", "Snom Bunny", c(3), T::Unit, &[G::Human], R::Epic, st(5, 5), st(10, 10)),
     row("26", "Jlockeed’s Forever War", c(1), T::Spell, &[G::Jlockeed], R::Rare, NO_STATS, NO_STATS),
     row("26.1", "Conscript", c(1), T::Unit, &[G::Human, G::Token], R::Token, st(1, 1), st(2, 2)),
-    row("27", "Gargantuar", c(3), T::Unit, &[G::Swarm], R::Rare, st(12, 12), st(24, 24)),
-    row("27.1", "Imp", c(1), T::Unit, &[G::Swarm, G::Token], R::Token, st(1, 1), st(2, 2)),
+    row("27", "Gargantuar", c(3), T::Unit, &[], R::Rare, st(12, 12), st(24, 24)),
+    row("27.1", "Imp", c(1), T::Unit, &[G::Token], R::Token, st(1, 1), st(2, 2)),
     row("28", "Zombie-Box", c(0), T::Spell, &[], R::Rare, NO_STATS, NO_STATS),
     row("29", "Grinder Veteran", c(2), T::Unit, &[], R::Common, st(5, 5), st(10, 10)),
     row("30", "Yeah I’m a War Hero", c(1), T::FieldSpell, &[], R::Rare, NO_STATS, NO_STATS),
@@ -1394,7 +1394,7 @@ const STINKYSCAPE_PLUS: &[SpecRow] = &[
         "J-lease S-Space EX-plorer",
         c(3),
         T::Unit,
-        &[G::Human, G::Swarm],
+        &[G::Human],
         R::Legendary,
         st(5, 5),
         st(10, 10),
@@ -1417,17 +1417,17 @@ const STINKYSCAPE_PLUS: &[SpecRow] = &[
     row("80", "The Last Voyage", c(4), T::Spell, &[G::Terminus], R::Mythic, NO_STATS, NO_STATS),
     row("81", "Doomsayer", c(2), T::Unit, &[], R::Mythic, st(0, 7), st(0, 14)),
     row("82", "Endless Expedition", c(2), T::Spell, &[G::Quickdraw], R::Mythic, NO_STATS, NO_STATS),
-    row("83", "Offworld Replicant", c(2), T::Unit, &[G::Swarm], R::Common, st(6, 6), st(12, 12)),
+    row("83", "Offworld Replicant", c(2), T::Unit, &[], R::Common, st(6, 6), st(12, 12)),
     row("84", "Bogos Binted", c(2), T::Unit, &[], R::Legendary, st(5, 6), st(10, 12)),
     row("85", "Body Snatch", c(2), T::Spell, &[], R::Rare, NO_STATS, NO_STATS),
-    row("86", "Astrophage", c(0), T::Unit, &[G::Swarm], R::Common, st(0, 1), st(0, 2)),
-    row("87", "Frontier Flora", c(1), T::FieldSpell, &[G::Swarm], R::Common, NO_STATS, NO_STATS),
-    row("88", "Colony Watcher", c(2), T::Unit, &[G::Swarm], R::Common, st(2, 7), st(4, 14)),
+    row("86", "Astrophage", c(0), T::Unit, &[], R::Common, st(0, 1), st(0, 2)),
+    row("87", "Frontier Flora", c(1), T::FieldSpell, &[], R::Common, NO_STATS, NO_STATS),
+    row("88", "Colony Watcher", c(2), T::Unit, &[], R::Common, st(2, 7), st(4, 14)),
     row("89", "Animosity", c(4), T::Spell, &[G::Quickdraw, G::Terminus], R::Mythic, NO_STATS, NO_STATS),
     row("90", "Meltdown", c(3), T::Unit, &[G::Mindustrial], R::Legendary, st(2, 12), st(4, 28)),
     row("91", "Tsunami", c(2), T::Unit, &[G::Mindustrial], R::Rare, st(3, 6), st(6, 12)),
-    row("92", "Crystalline Chiton", c(1), T::Unit, &[G::Swarm], R::Common, st(2, 4), st(4, 8)),
-    row("93", "Recessive Replicators", c(2), T::Unit, &[G::Swarm], R::Rare, st(4, 4), st(8, 8)),
+    row("92", "Crystalline Chiton", c(1), T::Unit, &[], R::Common, st(2, 4), st(4, 8)),
+    row("93", "Recessive Replicators", c(2), T::Unit, &[], R::Rare, st(4, 4), st(8, 8)),
     row("94", "PIP", c(1), T::Spell, &[], R::Rare, NO_STATS, NO_STATS),
     row("95", "JC Backed", c(4), T::Spell, &[], R::Legendary, NO_STATS, NO_STATS),
     row("96", "Open Enrollment", emb(0, 3), T::Spell, &[], R::Common, NO_STATS, NO_STATS),
@@ -1435,7 +1435,7 @@ const STINKYSCAPE_PLUS: &[SpecRow] = &[
     row("98", "Doomed Ship", c(2), T::Spell, &[], R::Legendary, NO_STATS, NO_STATS),
     row("99", "Big Time Recruits", c(1), T::Spell, &[], R::Epic, NO_STATS, NO_STATS),
     row("100", "Plesiosize", c(2), T::Spell, &[], R::Rare, NO_STATS, NO_STATS),
-    row("101", "A Wee Whelp", c(1), T::Unit, &[G::Swarm], R::Common, st(2, 1), st(4, 2)),
+    row("101", "A Wee Whelp", c(1), T::Unit, &[], R::Common, st(2, 1), st(4, 2)),
     row("102", "Cosmic Bard", c(1), T::Unit, &[], R::Rare, st(3, 2), st(6, 4)),
     row("103", "Transcend", c(1), T::Spell, &[], R::Common, NO_STATS, NO_STATS),
     row("104", "Tireless Cultivation", c(1), T::Spell, &[], R::Rare, NO_STATS, NO_STATS),
@@ -1664,7 +1664,7 @@ const STINKYSCAPE_PLUS: &[SpecRow] = &[
         st(4, 4),
         st(8, 8),
     ),
-    row("142.2", "Swarm Golem", c(4), T::Unit, &[G::Swarm, G::Golem, G::Token], R::Token, st(4, 4), st(8, 8)),
+    row("142.2", "Swarm Golem", c(4), T::Unit, &[G::Golem, G::Token], R::Token, st(4, 4), st(8, 8)),
     row("143", "Fire Beam mk3", c(2), T::Unit, &[G::Weapon], R::Rare, st(0, 2), st(0, 4)),
     row("144", "Fire Beam mk4", c(3), T::Unit, &[G::Weapon], R::Epic, st(0, 3), st(0, 6)),
     row("145", "Fire Beam mk5", c(4), T::Unit, &[G::Weapon], R::Legendary, st(0, 4), st(0, 8)),
@@ -1683,9 +1683,9 @@ const STINKYSCAPE_PLUS: &[SpecRow] = &[
     row("158", "Quick Chaos", c(1), T::Spell, &[], R::Rare, NO_STATS, NO_STATS),
     row("159", "Raven", c(0), T::Unit, &[], R::Rare, st(2, 2), st(4, 4)),
     row("160", "Icarus", c(4), T::Unit, &[], R::Legendary, st(4, 12), st(8, 24)),
-    row("161", "Space Invader", c(1), T::Unit, &[G::Swarm], R::Common, st(2, 2), st(4, 4)),
+    row("161", "Space Invader", c(1), T::Unit, &[], R::Common, st(2, 2), st(4, 4)),
     row("162", "Edwin Van’Spacechief", c(1), T::Unit, &[G::Human], R::Rare, st(2, 2), st(4, 4)),
-    row("163", "Accelerationist", c(3), T::Unit, &[G::Human, G::Swarm], R::Common, st(6, 6), st(12, 12)),
+    row("163", "Accelerationist", c(3), T::Unit, &[G::Human], R::Common, st(6, 6), st(12, 12)),
     row("164", "KPIs", c(2), T::Spell, &[], R::Epic, NO_STATS, NO_STATS),
     row("165", "Shadiris", c(3), T::Unit, &[], R::Epic, st(3, 13), st(6, 26)),
     row("166", "Mindustrial Revolution", c(2), T::Spell, &[G::Mindustrial], R::Rare, NO_STATS, NO_STATS),
@@ -2821,7 +2821,7 @@ const FELINORS_VS_HUMANS: &[SpecRow] = &[
     row("108", "Rush Token Boss", c(4), T::Unit, &[G::Human], R::Rare, st(6, 8), st(12, 16)),
     row("109", "Keymaster Kalabaster", c(4), T::Unit, &[G::Human], R::Legendary, st(6, 8), st(12, 16)),
     row("110", "Lord Jakrov", c(1), T::Unit, &[G::Human], R::Legendary, st(3, 2), st(6, 4)),
-    row("111", "Vicious Fledgeling", c(1), T::Unit, &[G::Swarm], R::Rare, st(3, 3), st(6, 6)),
+    row("111", "Vicious Fledgeling", c(1), T::Unit, &[], R::Rare, st(3, 3), st(6, 6)),
     row(
         "112",
         "Jilliax Deluxe",
@@ -4047,10 +4047,8 @@ mod r1857000_every_stinkyscape_entry_equals_its_fixture_row_while_the_set_is_bui
         assert_eq!(carrying(Tag::DroneCore), indices(27, 36));
         assert_eq!(carrying(Tag::Weapon), [indices(50, 61), indices(140, 143)].concat());
         assert_eq!(carrying(Tag::WarDoctrine), ["137.1", "137.2", "137.3", "137.4"]);
-        assert_eq!(carrying(Tag::Swarm), ["91", "92"]);
-        for index in carrying(Tag::Swarm) {
-            assert_eq!(row_at(index).type_, CardType::Unit, "a Swarm entry is a Unit");
-        }
+        // R7619000: since issue #7619 no card carries the Swarm tag.
+        assert!(carrying(Tag::Swarm).is_empty());
         // And #2521's two (six Resources, five Faction cards) and #89 Spice, which pays Credits as a Resource
         // does (R5524000).
         assert_eq!(

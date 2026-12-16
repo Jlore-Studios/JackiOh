@@ -1,5 +1,6 @@
-//! S #92 The Propagation's Hornet (SPEC §8.10 row 92; R1849001, R57, R64, R1, R2285001, R3536000).
-//! S #91's script: `after_attack` copies it, then `evolve` grants Flying; a copy made from the card has
+//! S #92 The Propagation's Hornet (SPEC §8.10 row 92; R1849001, R57, R64, R1, R2285001, R7619000).
+//! S #91's script: `after_attack` copies it, then grants it Flying (`script_before_7619` keeps the Evolve,
+//! R767000); a copy made from the card has
 //! Rush too (a catalog keyword), so it may attack a Unit that turn and copy again.
 
 use jackioh_engine::prelude::*;
@@ -11,19 +12,47 @@ pub fn script() -> CardScripts {
         after_attack: Some(hook(|_ctx| {
             vec![
                 summon_copy(json_as(json!({ "of": { "of": "self" } }))),
-                evolve(json_as(json!({ "target": { "of": "self" } }))),
+                grant_keyword(json_as(
+                    json!({ "target": { "of": "self" }, "keyword": { "kind": "Flying" } }),
+                )),
             ]
-        })),
-        evolve: Some(hook(|_ctx| {
-            vec![grant_keyword(json_as(
-                json!({ "target": { "of": "self" }, "keyword": { "kind": "Flying" } }),
-            ))]
         })),
         ..Script::default()
     };
     CardScripts {
         radiant: base.clone(),
         base,
+    }
+}
+
+/// R767000: replays before issue #7619, whose script ran an Evolve text.
+pub fn script_before_7619() -> CardScripts {
+    before_7619::script()
+}
+
+mod before_7619 {
+    use jackioh_engine::prelude::*;
+
+
+    pub fn script() -> CardScripts {
+        let base = Script {
+            after_attack: Some(hook(|_ctx| {
+                vec![
+                    summon_copy(json_as(json!({ "of": { "of": "self" } }))),
+                    evolve(json_as(json!({ "target": { "of": "self" } }))),
+                ]
+            })),
+            evolve: Some(hook(|_ctx| {
+                vec![grant_keyword(json_as(
+                    json!({ "target": { "of": "self" }, "keyword": { "kind": "Flying" } }),
+                ))]
+            })),
+            ..Script::default()
+        };
+        CardScripts {
+            radiant: base.clone(),
+            base,
+        }
     }
 }
 
@@ -64,7 +93,7 @@ mod tests {
             let copies = copies(&s);
             assert_eq!(copies.len(), 1);
             assert_eq!(s.unit_at(P1, 2).id, copies[0].id, "R64: the leftmost open zone");
-            assert!(!flies(&s, &copies[0]), "made before it evolved");
+            assert!(!flies(&s, &copies[0]), "made before it gained Flying");
             assert!(flies(&s, &hornet));
             s.expect_stats(&copies[0], json!({ "attack": 1, "health": 3 }));
         }
@@ -115,11 +144,11 @@ mod tests {
             let hornet = s.unit_at(P1, 1);
             s.attack(&hornet, "hero");
             assert!(copies(&s).is_empty());
-            assert!(flies(&s, &hornet), "it evolves all the same");
+            assert!(flies(&s, &hornet), "it gains Flying all the same");
         }
 
         #[test]
-        fn r3536000_a_second_attack_copies_again_but_evolves_it_no_more() {
+        fn a_second_attack_copies_again_and_it_keeps_flying() {
             let mut s = board(false, json!([]), json!([]));
             let hornet = s.unit_at(P1, 1);
             s.attack(&hornet, "hero");
@@ -128,18 +157,6 @@ mod tests {
             s.end_turn();
             s.attack(&hornet, "hero");
             assert_eq!(copies(&s).len(), 2, "a later attack copies it again");
-            let evolved = s
-                .events()
-                .iter()
-                .filter(|event| matches!(event, GameEvent::Evolved { .. }))
-                .count();
-            assert_eq!(evolved, 1, "it evolves once");
-            let grants = s
-                .events()
-                .iter()
-                .filter(|event| matches!(event, GameEvent::KeywordGranted { .. }))
-                .count();
-            assert_eq!(grants, 1, "its Evolve text runs once");
             assert!(flies(&s, &hornet));
         }
     }

@@ -10,8 +10,8 @@ use serde_json::{Value, json};
 use crate::catalog::def_id_by_index;
 use crate::config::{
     CHAOS_MS_CARD_COST, CHAOS_MS_GIGA_MIN_COST, CHAOS_MS_GIGA_UNITS, CHAOS_MS_LAUNCH_WATCH_ANSWERS_PER_TURN,
-    CHAOS_MS_LAUNCH_WATCH_CAP, CHAOS_MS_PAPERCLIP_REPLENISH, CHAOS_MS_TERMINUS_REPLENISH,
-    CHAOS_MS_WEAPON_COST,
+    CHAOS_MS_LAUNCH_WATCH_CAP, CHAOS_MS_PAPERCLIP_REPLENISH, CHAOS_MS_TERMINUS_REPLENISH, CHAOS_MS_UNIT_BUFFS,
+    CHAOS_MS_UNIT_PRINTED_COST, CHAOS_MS_WEAPON_COST,
 };
 use crate::effects::delay::delayed_resume;
 use crate::params::{param, param_or};
@@ -55,6 +55,7 @@ fn entry_kind(name: &str) -> &'static str {
     match name {
         "paperclips" => "callToChaosMindustrialSwarm:paperclips",
         "swarm" => "callToChaosMindustrialSwarm:swarm",
+        "units" => "callToChaosMindustrialSwarm:units",
         "giga" => "callToChaosMindustrialSwarm:giga",
         "jlockeed" => "callToChaosMindustrialSwarm:jlockeed",
         "terminus" => "callToChaosMindustrialSwarm:terminus",
@@ -108,6 +109,43 @@ fn build_swarm() -> Effect {
                 "entersEvolved": true,
             }),
         ))]
+    })
+}
+
+/// 2. R7619004: since #7619, random (2) Cost Units of any set (R1420) costing (0), each Buffed (Upgraded,
+///    R1320) twice once in hand; a card burned by a full hand (§2.4) is never Buffed.
+fn build_units() -> Effect {
+    entry("units", |ctx| {
+        let count = param(&*ctx, SWARM_COUNT_KEY);
+        vec![Effect::new("callToChaosMindustrialSwarm:buffAdded", move |ctx| {
+            let player = ctx.controller;
+            let before: Vec<String> = ctx.state.players[player].hand.iter().map(|card| card.id.clone()).collect();
+            crate::resolve::apply_effects(
+                &[crate::effects::add_to_hand::add_random_from_catalog(json_as(json!({
+                    "query": { "type": "Unit", "cost": CHAOS_MS_UNIT_PRINTED_COST, "set": CATALOG_SETS },
+                    "count": count,
+                    "costOverride": CHAOS_MS_CARD_COST,
+                })))],
+                ctx,
+            );
+            let added: Vec<String> = ctx.state.players[player]
+                .hand
+                .iter()
+                .filter(|card| !before.contains(&card.id))
+                .map(|card| card.id.clone())
+                .collect();
+            let buffs: Vec<Effect> = added
+                .into_iter()
+                .map(|instance_id| {
+                    crate::effects::tune::upgrade(crate::effects::tune::TuneArgs {
+                        instance_id: Some(instance_id),
+                        times: Some(CHAOS_MS_UNIT_BUFFS),
+                        ..crate::effects::tune::TuneArgs::default()
+                    })
+                })
+                .collect();
+            crate::resolve::apply_effects(&buffs, ctx);
+        })]
     })
 }
 
@@ -277,6 +315,70 @@ fn build_recast() -> Effect {
 /// by a tuned `param` (R3570000). Cut by #3996 (R3996200), #4154 (R4154303), #4783 (R4783032) and #5700
 /// (R5700056), declared numbers a replay reads from its own catalog, but for #5700's GIGA cost.
 pub const CHAOS_MS_EFFECTS: &[ChaosEffectDef] = &[
+    ChaosEffectDef {
+        name: "paperclips",
+        group: ChaosGroup::Unique,
+        label: "Add 1 random Paperclip card to your hand, they cost (0), replenish 2 mana",
+        build: build_paperclips,
+    },
+    ChaosEffectDef {
+        name: "units",
+        group: ChaosGroup::Unique,
+        label: "Add 3 random (2) Cost Units to your hand, Buff them twice, they cost (0)",
+        build: build_units,
+    },
+    ChaosEffectDef {
+        name: "giga",
+        group: ChaosGroup::Unique,
+        label: "Summon two random Radiant Units that cost (3) or more, make them GIGA",
+        build: build_giga,
+    },
+    ChaosEffectDef {
+        name: "jlockeed",
+        group: ChaosGroup::Unique,
+        label: "Summon or cast 3 random Jlockeed cards",
+        build: build_jlockeed,
+    },
+    ChaosEffectDef {
+        name: "terminus",
+        group: ChaosGroup::Unique,
+        label: "Add 2 random Terminus cards to your hand, replenish 3 mana",
+        build: build_terminus,
+    },
+    ChaosEffectDef {
+        name: "toxopid",
+        group: ChaosGroup::Unique,
+        label: "Add the Toxopid to your hand, it costs (2)",
+        build: build_toxopid,
+    },
+    ChaosEffectDef {
+        name: "afflict",
+        group: ChaosGroup::Unique,
+        label: "Toxic 3 and Burn 1 all enemies",
+        build: build_afflict,
+    },
+    ChaosEffectDef {
+        name: "launchWatch",
+        group: ChaosGroup::More,
+        label: CHAOS_MS_LAUNCH_WATCH_LABEL,
+        build: build_launch_watch,
+    },
+    ChaosEffectDef {
+        name: "golems",
+        group: ChaosGroup::Golem,
+        label: "Summon a Mindustrial Golem and a Swarm Golem",
+        build: build_golems,
+    },
+    ChaosEffectDef {
+        name: "recast",
+        group: ChaosGroup::Other,
+        label: "Cast a random Call to Chaos",
+        build: build_recast,
+    },
+];
+
+/// R767000, R7619004: the table before #7619, whose entry 2 added Evolved Swarm cards.
+pub const CHAOS_MS_EFFECTS_BEFORE_7619: &[ChaosEffectDef] = &[
     ChaosEffectDef {
         name: "paperclips",
         group: ChaosGroup::Unique,

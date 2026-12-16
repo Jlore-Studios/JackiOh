@@ -2367,6 +2367,12 @@ pub struct GameLog {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub last_element: Option<CardElement>,
+    /// R7619003: the mana this player's plays from a hand were discounted this game (printed cost less the
+    /// cost paid, never below 0), logged only once a `reads_play_discounts` card is anywhere (hash kept,
+    /// R767000).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub mana_discounted: Option<i32>,
 }
 
 fn empty_row<T: Clone>(size: i32) -> Vec<Option<T>> {

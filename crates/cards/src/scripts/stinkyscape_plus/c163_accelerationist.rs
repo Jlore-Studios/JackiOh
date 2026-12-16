@@ -1,20 +1,22 @@
-//! SPEC §8.12 S+ #163 Accelerationist (R1420, R3535000, R3536004, R3542000).
-//! Each player counts their cards that evolved this game (`evolutions_of`), so both players' evolutions count,
-//! its own included: the sum times the declared number, as a self aura (§10.4 layer 5) giving nothing at 0.
-//! Each evolving counts once however often its text ran (R3536000, R3536003).
+//! SPEC §8.12 S+ #163 Accelerationist (R1420, R3535000, R3542000, R65, R7619003).
+//! A self aura (§10.4 layer 5) of the declared `buff` for each mana its controller's plays from a hand were
+//! discounted this game (`mana_discounted_this_game`): each play's printed cost (R65) less what it cost,
+//! never below 0, a cast or a health-priced play counting nothing. `reads_play_discounts` starts the log
+//! once it is anywhere (R7619003), its own play's discount included. It gives nothing at 0.
+//! `script_before_7619` keeps the count of evolutions (R767000).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscapeplus-163";
 
-fn accelerationist(key: &'static str) -> Script {
+fn accelerationist() -> Script {
     Script {
-        aura: Some(aura_hook(move |args| {
-            let evolved: i32 = PLAYER_IDS.iter().map(|player| evolutions_of(args.state, *player)).sum();
-            if evolved == 0 {
+        aura: Some(aura_hook(|args| {
+            let discounted = mana_discounted_this_game(args.state, args.self_.controller);
+            if discounted <= 0 {
                 return Vec::new();
             }
-            let bonus = evolved * param(&args, key);
+            let bonus = discounted.saturating_mul(param(&args, "buff"));
             let id = args.self_.id.clone();
             vec![AuraEntry {
                 applies: Box::new(move |card: &CardInstance| card.id == id),
@@ -25,14 +27,59 @@ fn accelerationist(key: &'static str) -> Script {
                 },
             }]
         })),
+        static_flags: Some(StaticFlags {
+            reads_play_discounts: Some(true),
+            ..StaticFlags::default()
+        }),
         ..Script::default()
     }
 }
 
 pub fn script() -> CardScripts {
+    // One script: the Radiant face's +2/+2 is its declared `buff`.
+    let base = accelerationist();
     CardScripts {
-        base: accelerationist("buff"),
-        radiant: accelerationist("buff2"),
+        radiant: base.clone(),
+        base,
+    }
+}
+
+/// R767000: replays before issue #7619, whose script ran an Evolve text.
+pub fn script_before_7619() -> CardScripts {
+    before_7619::script()
+}
+
+mod before_7619 {
+    use jackioh_engine::prelude::*;
+
+
+    fn accelerationist(key: &'static str) -> Script {
+        Script {
+            aura: Some(aura_hook(move |args| {
+                let evolved: i32 = PLAYER_IDS.iter().map(|player| evolutions_of(args.state, *player)).sum();
+                if evolved == 0 {
+                    return Vec::new();
+                }
+                let bonus = evolved * param(&args, key);
+                let id = args.self_.id.clone();
+                vec![AuraEntry {
+                    applies: Box::new(move |card: &CardInstance| card.id == id),
+                    mod_: StatMod {
+                        attack: Some(bonus),
+                        max_health: Some(bonus),
+                        ..StatMod::default()
+                    },
+                }]
+            })),
+            ..Script::default()
+        }
+    }
+
+    pub fn script() -> CardScripts {
+        CardScripts {
+            base: accelerationist("buff"),
+            radiant: accelerationist("buff2"),
+        }
     }
 }
 
@@ -41,73 +88,79 @@ mod tests {
     use super::ID;
     use crate::testing::*;
 
-    const EVOLUTIONARY: &str = "stinkyscapeplus-003"; // High Evolutionary: Cry: evolve a friendly permanent.
-    const EXPLORER: &str = "stinkyscapeplus-075"; // J-lease S-Space EX-plorer: EX-plorer: evolves on your launch.
-    const FLORA: &str = "stinkyscapeplus-087"; // Frontier Flora: evolves on either launch.
+    /// A (3) 3/3 Unit, played at a discount by its `costMod`.
+    const THREE: &str = "stand-in (3) 3/3";
 
-    fn accelerationist(radiant: bool) -> Value {
-        json!(card_spec(ID, radiant))
+    fn board(radiant: bool, field: bool, hand: Value) -> Scenario {
+        let mut hand_cards = vec![];
+        let mut field_cards = vec![];
+        if field {
+            field_cards.push(json!(card_spec(ID, radiant)));
+        } else {
+            hand_cards.push(json!(card_spec(ID, radiant)));
+        }
+        if let Value::Array(more) = hand {
+            hand_cards.extend(more);
+        }
+        scenario(json!({
+            "p1": { "mana": 10, "field": field_cards, "hand": hand_cards, "library": crate::filler(4) },
+            "p2": { "hand": [FILLER], "library": crate::filler(4) },
+        }))
     }
 
-    /// p1 holds an Evolutionary, with an EX-plorer and an Accelerationist on the field.
-    fn evolve_one(radiant: bool) -> Scenario {
-        let mut s = scenario(json!({
-            "seed": "s163-evolve",
-            "p1": {
-                "mana": 10,
-                "hand": [EVOLUTIONARY],
-                "field": [EXPLORER, accelerationist(radiant)],
-                "library": crate::filler(6),
-            },
-            "p2": { "hand": crate::filler(1), "library": crate::filler(4) },
-        }));
-        let explorer = s.unit_at(P1, 1);
-        s.play(EVOLUTIONARY, json!({ "zone": 3, "targets": pick::instance(&explorer) }));
-        s
-    }
-
-    mod base {
-        use super::*;
-
-        #[test]
-        fn three_more_per_evolution() {
-            let mut s = evolve_one(false);
-            assert_eq!(evolutions_of(s.state(), P1), 1);
-            let this = s.unit_at(P1, 2);
-            s.expect_stats(&this, json!({ "attack": 9, "health": 9 }));
-        }
-
-        #[test]
-        fn an_opponents_evolution_counts() {
-            let (mut s, ship) = built_starship(
-                "s163-theirs",
-                json!([{ "def": AP_ROUNDS, "lane": 1 }]),
-                json!({ "field": [accelerationist(false)] }),
-                json!({ "backrow": [{ "def": FLORA, "lane": 2 }] }),
-            );
-            let this = s.unit_at(P1, 2);
-            launch_starship(&mut s, &ship);
-            assert_eq!(evolutions_of(s.state(), P2), 1);
-            assert_eq!(evolutions_of(s.state(), P1), 0);
-            s.expect_stats(&this, json!({ "attack": 9, "health": 9 }));
-        }
-
-        #[test]
-        fn no_evolution_no_bonus() {
-            let mut s = scenario(json!({ "p1": { "field": [accelerationist(false)] } }));
+    /// R7619003: a (3) card played for (1) gives +2/+2; Radiant +4/+4.
+    #[test]
+    fn r7619003_each_mana_discounted_gives_its_bonus() {
+        for (radiant, base, gain) in [(false, 6, 2), (true, 12, 4)] {
+            let mut s = board(radiant, true, json!([{ "def": THREE, "costMod": -2 }]));
             let this = s.unit_at(P1, 1);
-            s.expect_stats(&this, json!({ "attack": 6, "health": 6 }));
+            s.expect_stats(&this, json!({ "attack": base, "health": base }));
+            s.play(THREE, json!({}));
+            s.expect_stats(&this, json!({ "attack": base + gain, "health": base + gain }));
+            assert_eq!(mana_discounted_this_game(s.state(), P1), 2);
         }
     }
 
-    mod radiant {
-        use super::*;
+    /// R7619003: a play at full price, or an opponent's discount, gives nothing.
+    #[test]
+    fn r7619003_full_price_and_the_opponents_discounts_count_nothing() {
+        let mut s = scenario(json!({
+            "p1": { "mana": 10, "field": [ID], "hand": [THREE], "library": crate::filler(4) },
+            "p2": { "mana": 10, "hand": [{ "def": THREE, "costMod": -3 }, FILLER], "library": crate::filler(4) },
+        }));
+        let this = s.unit_at(P1, 1);
+        s.play(THREE, json!({}));
+        s.end_turn();
+        s.play(THREE, json!({}));
+        s.expect_stats(&this, json!({ "attack": 6, "health": 6 }));
+        assert_eq!(mana_discounted_this_game(s.state(), P1), 0);
+        assert_eq!(mana_discounted_this_game(s.state(), P2), 3);
+    }
 
-        #[test]
-        fn six_more_per_evolution() {
-            let mut s = evolve_one(true);
-            let this = s.unit_at(P1, 2);
-            s.expect_stats(&this, json!({ "attack": 18, "health": 18 }));
-        }
+    /// R7619003: its own play at a discount counts.
+    #[test]
+    fn r7619003_its_own_discount_counts() {
+        let mut s = board(false, false, json!([]));
+        s.card_mut(ID).cost_mod = -1;
+        s.play(ID, json!({ "zone": 1 }));
+        s.expect_stats(ID, json!({ "attack": 7, "health": 7 }));
+    }
+
+    /// R7619003, R767000: with no reader anywhere the game logs nothing, so its state is as it was.
+    #[test]
+    fn r7619003_no_reader_no_log() {
+        let mut s = scenario(json!({
+            "p1": { "mana": 10, "hand": [{ "def": THREE, "costMod": -2 }], "library": crate::filler(4) },
+            "p2": { "hand": [FILLER], "library": crate::filler(4) },
+        }));
+        s.play(THREE, json!({}));
+        assert!(s.state().players.p1.game_log.as_ref().is_none_or(|log| log.mana_discounted.is_none()));
+    }
+
+    #[test]
+    fn no_discount_no_bonus() {
+        let mut s = scenario(json!({ "p1": { "field": [ID] } }));
+        let this = s.unit_at(P1, 1);
+        s.expect_stats(&this, json!({ "attack": 6, "health": 6 }));
     }
 }

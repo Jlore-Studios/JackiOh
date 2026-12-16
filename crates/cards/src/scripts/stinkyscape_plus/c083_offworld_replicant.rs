@@ -1,21 +1,23 @@
-//! SPEC §8.12 S+ #83 Offworld Replicant (R1420, R3535000, R57).
-//! Stack is the catalog's keyword (§3.2): played onto an occupied unit zone it tops the pile (R13). "Stacked
-//! on something" is a standing condition read at the settled state check (`evolves_when`, R3536001): the zone
-//! it tops holds a card beneath it (`zones::beneath_at`). The Evolve text runs once (R3536000): `add_to_hand`
-//! of a fresh copy on this one's face, Radiant for a Radiant one (R3541001), carrying none of this card's
-//! buffs or damage; a full hand adds none. The copy in hand evolves only when Stacked in its turn.
+//! SPEC §8.12 S+ #83 Offworld Replicant (R1420, R3535000, R57, R7619000).
+//! Stack is the catalog's keyword (§3.2): played onto an occupied unit zone it tops the pile (R13). "When
+//! this is Stacked on something" is read as it is played (`cry`, R1): the zone it tops holds a card beneath
+//! it (`zones::beneath_at`). Then `add_to_hand` of a fresh copy on this one's face, Radiant for a Radiant one
+//! (R3541001), carrying none of this card's buffs or damage; a full hand adds none. The copy in hand answers
+//! only when it is Stacked in its turn.
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscapeplus-083";
 
-fn stacked_on_something() -> HasHook {
-    read_hook(|a| slot_of(a.state, a.self_).is_some_and(|slot| !beneath_at(a.state, slot).is_empty()))
-}
-
-/// R3541001: "Add a copy of this to your hand", a fresh card of this one's face.
-fn copy_to_hand() -> Hook {
+/// R3541001: "Add a copy of this to your hand", a fresh card of this one's face, when it tops a pile.
+fn copy_to_hand_when_stacked() -> Hook {
     hook(|ctx| {
+        let stacked = ctx.live_self().is_some_and(|me| {
+            slot_of(ctx.state, me).is_some_and(|slot| !beneath_at(ctx.state, slot).is_empty())
+        });
+        if !stacked {
+            return vec![];
+        }
         let mut args = json!({ "defId": ID });
         if ctx.radiant {
             args["radiant"] = json!(true);
@@ -26,8 +28,7 @@ fn copy_to_hand() -> Hook {
 
 pub fn script() -> CardScripts {
     let base = Script {
-        evolves_when: Some(stacked_on_something()),
-        evolve: Some(copy_to_hand()),
+        cry: Some(copy_to_hand_when_stacked()),
         ..Script::default()
     };
     // Same script: its copy is Radiant on the Radiant face (`ctx.radiant`).
@@ -35,17 +36,47 @@ pub fn script() -> CardScripts {
     CardScripts { base, radiant }
 }
 
+/// R767000: replays before issue #7619, whose script ran an Evolve text.
+pub fn script_before_7619() -> CardScripts {
+    before_7619::script()
+}
+
+mod before_7619 {
+    use super::ID;
+    use jackioh_engine::prelude::*;
+
+
+    fn stacked_on_something() -> HasHook {
+        read_hook(|a| slot_of(a.state, a.self_).is_some_and(|slot| !beneath_at(a.state, slot).is_empty()))
+    }
+
+    /// R3541001: "Add a copy of this to your hand", a fresh card of this one's face.
+    fn copy_to_hand() -> Hook {
+        hook(|ctx| {
+            let mut args = json!({ "defId": ID });
+            if ctx.radiant {
+                args["radiant"] = json!(true);
+            }
+            vec![add_to_hand(json_as(args))]
+        })
+    }
+
+    pub fn script() -> CardScripts {
+        let base = Script {
+            evolves_when: Some(stacked_on_something()),
+            evolve: Some(copy_to_hand()),
+            ..Script::default()
+        };
+        // Same script: its copy is Radiant on the Radiant face (`ctx.radiant`).
+        let radiant = base.clone();
+        CardScripts { base, radiant }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::ID;
     use crate::testing::*;
-
-    fn evolved_events(s: &Scenario) -> usize {
-        s.events()
-            .iter()
-            .filter(|event| event.event_type() == GameEventType::Evolved)
-            .count()
-    }
 
     fn copies_in_hand(s: &Scenario) -> Vec<CardInstance> {
         s.hand(P1).into_iter().filter(|card| card.def_id == ID).collect()
@@ -69,13 +100,11 @@ mod tests {
         use super::*;
 
         #[test]
-        fn r3541001_stacked_replicant_evolves_and_adds_its_faces_copy_to_hand() {
+        fn r3541001_stacked_replicant_adds_its_faces_copy_to_hand() {
             let s = stack_onto_a_unit(false);
             let replicant = s.unit_at(P1, 1);
             assert_eq!(replicant.def_id, ID);
             assert_eq!(s.stats(&replicant).attack, 6);
-            assert_eq!(s.card(&replicant).evolved, Some(true));
-            assert_eq!(evolved_events(&s), 1);
             let copies = copies_in_hand(&s);
             assert_eq!(copies.len(), 1, "one copy joins the hand");
             assert!(!copies[0].radiant, "on the face it shows");
@@ -87,41 +116,22 @@ mod tests {
         }
 
         #[test]
-        fn setup_stacked_it_evolves_at_the_first_state_check() {
-            let mut s = scenario(json!({
-                "p1": {
-                    "hand": [VANILLA],
-                    "field": [VANILLA, { "def": ID, "stack": true }],
-                    "library": crate::filler(4),
-                },
-                "p2": { "library": crate::filler(4) },
-            }));
-            let replicant = s.unit_at(P1, 1);
-            assert_eq!(s.card(&replicant).evolved, Some(true));
-            s.end_turn();
-            assert_eq!(copies_in_hand(&s).len(), 1);
-        }
-
-        #[test]
-        fn played_onto_an_empty_zone_it_evolves_nothing() {
+        fn played_onto_an_empty_zone_it_adds_nothing() {
             let mut s = scenario(json!({
                 "p1": { "mana": 10, "hand": [ID, VANILLA], "library": crate::filler(4) },
                 "p2": { "library": crate::filler(4) },
             }));
             s.play(ID, json!({}));
-            let replicant = s.unit_at(P1, 1);
-            assert_ne!(s.card(&replicant).evolved, Some(true));
+            assert_eq!(s.unit_at(P1, 1).def_id, ID, "it lands on an empty zone");
             assert!(copies_in_hand(&s).is_empty());
-            assert_eq!(evolved_events(&s), 0);
         }
 
         #[test]
-        fn it_evolves_once_a_second_turn_adds_no_second_copy() {
+        fn a_second_turn_adds_no_second_copy() {
             let mut s = stack_onto_a_unit(false);
             s.end_turn();
             s.end_turn();
             assert_eq!(copies_in_hand(&s).len(), 1);
-            assert_eq!(evolved_events(&s), 1);
         }
     }
 
@@ -132,12 +142,10 @@ mod tests {
         fn r3541001_stacked_radiant_replicant_adds_a_radiant_copy() {
             let mut s = stack_onto_a_unit(true);
             let replicant = s.unit_at(P1, 1);
-            assert_eq!(s.card(&replicant).evolved, Some(true));
             s.expect_stats(&replicant, json!({ "attack": 12, "health": 12 }));
             let copies = copies_in_hand(&s);
             assert_eq!(copies.len(), 1);
             assert!(copies[0].radiant, "a Radiant Replicant adds a Radiant copy");
-            assert_eq!(evolved_events(&s), 1);
         }
     }
 }

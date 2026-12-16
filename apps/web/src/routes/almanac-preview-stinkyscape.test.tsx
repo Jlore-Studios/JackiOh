@@ -94,7 +94,8 @@ describe("the Almanac with the Stinkyscape set previewed (R1883000)", () => {
   });
 
   it("R1883000 the set's four tags get their chips once it ships: three in the deck builder, War Doctrine only in the almanac", () => {
-    const deckable: Tag[] = ["Drone Core", "Weapon", "Swarm"];
+    // R7619000: no card carries Swarm since issue #7619.
+    const deckable: Tag[] = ["Drone Core", "Weapon"];
     for (const tag of deckable) {
       expect(DECK_CHIP_TAGS, tag).toContain(tag);
       expect(ALMANAC_CHIP_TAGS, tag).toContain(tag);

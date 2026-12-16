@@ -3,8 +3,9 @@
 //! R4154300). Core #95's subsystem (`subsystems::call_to_chaos`) with this edition's table
 //! (`CHAOS_MS_EFFECTS`): the roll, announcement (R436), chain cap (R28) and Radiant order (R423) are shared;
 //! the face is passed explicitly. R3570000: "Refresh" is Replenish (§6.3, R364), Toxopid is S+ #121, a
-//! Jlockeed pool takes Units (R3570003); R3570001 Evolved, R3570002 GIGA, R3570004 launch watch, R3570005
-//! recursion never draws this card; Golems R3570006.
+//! Jlockeed pool takes Units (R3570003); R3570002 GIGA, R3570004 launch watch, R3570005 recursion never draws
+//! this card; Golems R3570006. R7619004: since #7619 entry 2 adds random (2) Cost Units Buffed twice, where it
+//! added Evolved Swarm cards (R3570001), which `script_before_7619` still rolls.
 //! Numbers are catalog data read with `param`/`param_or`, cut by R3996200, R4154303 and R4783032, so older
 //! replays read their own; a definition declaring neither `replenish` nor `toxopidCost` reads 4 and (0);
 //! `script_before_5700` rolls the table before R5700056.
@@ -39,13 +40,17 @@ pub fn script_before_5700() -> CardScripts {
     rolling(subsystems::CHAOS_MS_EFFECTS_BEFORE_5700)
 }
 
+/// R767000, R7619004: replays before issue #7619, whose entry 2 added Evolved Swarm cards.
+pub fn script_before_7619() -> CardScripts {
+    rolling(subsystems::CHAOS_MS_EFFECTS_BEFORE_7619)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::testing::*;
 
     const VANILLA: &str = "core-008";
-    const WASP: &str = "stinkyscape-091"; // The Propagation's Wasp: Swarm, "Evolve: Gain Flying"
     const TOXOPID: &str = "stinkyscapeplus-121";
     const MINDUSTRIAL_GOLEM: &str = "stinkyscapeplus-142-1";
     const SWARM_GOLEM: &str = "stinkyscapeplus-142-2";
@@ -315,45 +320,63 @@ mod tests {
             assert_eq!(mana.current, CHAOS_MS_PAPERCLIP_REPLENISH.min(mana.max));
         }
 
+        fn upgrades_of(s: &Scenario, instance_id: &str) -> usize {
+            events_of(s, "upgraded")
+                .iter()
+                .filter(|event| event["instanceId"] == json!(instance_id))
+                .count()
+        }
+
         #[test]
-        fn r3570001_r5700056_entry_swarm_adds_three_swarm_cards_at_zero_marked_where_they_can_evolve() {
-            // Over the games every card added is a Swarm card of the shipped or held sets, never a token,
-            // at (0), marked evolved exactly when its text prints an Evolve hook.
-            let mut wasp_game: Option<Scenario> = None;
-            for n in 0..400 {
-                let s = chaos_seeded(&format!("{SEED}-swarm-{n}"), "swarm");
+        fn r7619004_entry_units_adds_three_two_cost_units_at_zero_each_buffed_twice() {
+            assert_eq!(label_of("units"), "Add 3 random (2) Cost Units to your hand, Buff them twice, they cost (0)");
+            for n in 0..GAMES {
+                let s = chaos_seeded(&format!("{SEED}-units-{n}"), "units");
                 let added = added_to(&s, P1);
                 assert_eq!(added.len(), 3);
                 for card in &added {
                     let def = card_def(&card.def_id);
-                    assert!(def.tags.contains(&Tag::Swarm) && !def.token, "{}", def.id);
-                    assert_eq!(card.cost_override, Some(0));
+                    assert!(def.type_ == CardType::Unit && !def.token, "{}", def.id);
+                    assert_eq!(catalog::query_cost(&def), CHAOS_MS_UNIT_PRINTED_COST, "{}", def.id);
+                    assert_eq!(card.cost_override, Some(CHAOS_MS_CARD_COST));
                     assert_eq!(cost_of(&s, card), 0);
-                    let can = jackioh_engine::evolution::can_evolve(s.state(), card);
-                    assert_eq!(card.enters_evolved == Some(true), can, "{}", def.id);
-                }
-                if wasp_game.is_none() && added.iter().any(|card| card.def_id == WASP) {
-                    wasp_game = Some(s);
-                }
-                if wasp_game.is_some() && n >= GAMES {
-                    break;
+                    assert_eq!(upgrades_of(&s, &card.id), CHAOS_MS_UNIT_BUFFS as usize, "{}", def.id);
                 }
             }
-            let s = wasp_game.expect("a game added the Wasp");
-            let wasp = added_to(&s, P1)
-                .into_iter()
-                .find(|card| card.def_id == WASP)
-                .expect("the Wasp");
-            assert_eq!(wasp.enters_evolved, Some(true), "the Wasp prints an Evolve hook");
-            // The owner reads the mark; the hidden hand shows the other seat none (CLAUDE.md rule 7).
-            assert!(js(&s.view(P1)).to_string().contains("\"evolved\":true"));
-            assert!(!js(&s.view(P2)).to_string().contains("\"evolved\":true"));
         }
 
         #[test]
-        fn r3563000_the_swarm_cards_are_unique_within_the_effect_while_the_rule_holds() {
+        fn r7619004_a_unit_burned_by_a_full_hand_is_never_buffed() {
+            let mut p1 = side(false, json!([]));
+            p1["hand"] = json!([card_spec(ID, false)]);
+            for _ in 0..HAND_CAP - 1 {
+                p1["hand"].as_array_mut().expect("a hand").push(json!(VANILLA));
+            }
+            let s = chaos("units", p1, json!({ "hand": [VANILLA] }));
+            // The Call leaves one place; the first Unit takes it and the other two burn.
+            assert_eq!(added_to(&s, P1).len(), 1);
+            assert_eq!(events_of(&s, "upgraded").len(), CHAOS_MS_UNIT_BUFFS as usize);
+        }
+
+        #[test]
+        fn r3570001_r7619004_the_kept_table_before_7619_still_rolls_its_evolved_swarm_cards() {
+            let labels = |table: &[subsystems::ChaosEffectDef]| -> Vec<&str> { table.iter().map(|entry| entry.label).collect() };
+            let (kept, now) = (labels(subsystems::CHAOS_MS_EFFECTS_BEFORE_7619), labels(subsystems::CHAOS_MS_EFFECTS));
+            assert_eq!(kept[1], "Add 3 random Evolved Swarm cards to your hand, they cost (0)");
+            assert_eq!(kept[0], now[0]);
+            assert_eq!(kept[2..], now[2..]);
+            crate::under_kept(ID, script_before_7619(), || {
+                let s = chaos_seeded(&format!("{SEED}-kept"), "swarm");
+                assert_eq!(events_of(&s, "chaosRolled")[0]["effects"], json!([kept[1]]));
+                // No card of the catalog carries the Swarm tag any more (R7619004): nothing to add.
+                assert!(events_of(&s, "upgraded").is_empty());
+            });
+        }
+
+        #[test]
+        fn r3563000_the_units_are_unique_within_the_effect_while_the_rule_holds() {
             with_unique_draws(true, || {
-                let s = chaos_seeded(&format!("{SEED}-unique"), "swarm");
+                let s = chaos_seeded(&format!("{SEED}-unique"), "units");
                 let mut ids: Vec<String> = added_to(&s, P1).into_iter().map(|card| card.def_id).collect();
                 assert_eq!(ids.len(), 3);
                 ids.sort();
@@ -650,12 +673,13 @@ mod tests {
         }
 
         #[test]
-        fn r5700056_the_radiant_face_s_changed_entries_add_one_paperclip_three_swarm_cards_and_giga_units_of_3_or_more() {
-            let cursor = cursor_where(SEED, |at| rolled_names(SEED, at, true)[..3] == ["paperclips", "swarm", "giga"]);
+        fn r5700056_r7619004_the_radiant_face_s_changed_entries_add_one_paperclip_three_units_and_giga_units_of_3_or_more() {
+            let cursor = cursor_where(SEED, |at| rolled_names(SEED, at, true)[..3] == ["paperclips", "units", "giga"]);
             let s = chaos_in(SEED, cursor, side(true, json!([])), json!({ "hand": [VANILLA] }));
             let added = added_to(&s, P1);
             assert_eq!(added.iter().filter(|card| has_tag(&card.def_id, Tag::Paperclip)).count(), 1);
-            assert_eq!(added.iter().filter(|card| has_tag(&card.def_id, Tag::Swarm)).count(), 3);
+            let units = added.iter().filter(|card| catalog::query_cost(&card_def(&card.def_id)) == CHAOS_MS_UNIT_PRINTED_COST && card_def(&card.def_id).type_ == CardType::Unit);
+            assert_eq!(units.count(), 3);
             for lane in [1, 3] {
                 let unit = s.unit(P1, lane).expect("a GIGA Unit");
                 assert!(unit.radiant && unit.giga == Some(true));

@@ -1,14 +1,15 @@
-//! SPEC §8.12 S+ #75 J-lease S-Space EX-plorer (R1420, R3535000, R1852003, R58, R3536003).
-//! R3536001: its own trigger on `starshipLaunched`, evolving itself when the launcher is its controller.
-//! Evolve puts one fresh Pack on top of the library (`shuffle_into` at the top, so the next draw is the
-//! Pack, which casts on draw); the Radiant face's is Radiant. It evolves once (R3536000), but a multiplier
-//! such as High Evolutionary's reruns the text for another Pack. Cloaked is catalog data (R783004).
+//! SPEC §8.12 S+ #75 J-lease S-Space EX-plorer (R1420, R3535000, R1852003, R58, R7619000).
+//! Its own trigger on `starshipLaunched` when the launcher is its controller, the first time a stay
+//! (`first_time`, R7619000): one fresh Pack on top of the library (`shuffle_into` at the top, so the next
+//! draw is the Pack, which casts on draw); the Radiant face's is Radiant. Cloaked is catalog data (R783004).
 
 use jackioh_engine::prelude::*;
 
+use crate::first_time::first_time;
+
 pub const ID: &str = "stinkyscapeplus-075";
 
-/// The Pack its Evolve text puts on top of the deck (S+ #75.1).
+/// The Pack its text puts on top of the deck (S+ #75.1).
 const PACK: &str = "stinkyscapeplus-075-1";
 
 const PACKS: i32 = 1;
@@ -18,20 +19,17 @@ fn explorer(radiant: bool) -> Script {
         triggers: vec![TriggerDef::new(
             "explorer-launch",
             &[GameEventType::StarshipLaunched],
-            |ctx, event| match event {
+            move |ctx, event| match event {
                 GameEvent::StarshipLaunched { player, .. } if *player == ctx.controller => {
-                    vec![evolve(json_as(json!({ "target": { "of": "self" } })))]
+                    let mut args = json!({ "defId": PACK, "count": PACKS, "position": "top" });
+                    if radiant {
+                        args["radiant"] = json!(true);
+                    }
+                    first_time(ctx, vec![shuffle_into(json_as(args))])
                 }
                 _ => vec![],
             },
         )],
-        evolve: Some(hook(move |_ctx| {
-            let mut args = json!({ "defId": PACK, "count": PACKS, "position": "top" });
-            if radiant {
-                args["radiant"] = json!(true);
-            }
-            vec![shuffle_into(json_as(args))]
-        })),
         ..Script::default()
     }
 }
@@ -43,7 +41,52 @@ pub fn script() -> CardScripts {
     }
 }
 
-// S+ #75 J-lease S-Space EX-plorer — SPEC §8.12 row 75 (R3536000, R3536001, R1852003, R3542001).
+/// R767000: replays before issue #7619, whose script ran an Evolve text.
+pub fn script_before_7619() -> CardScripts {
+    before_7619::script()
+}
+
+mod before_7619 {
+    use jackioh_engine::prelude::*;
+
+
+    /// The Pack its Evolve text puts on top of the deck (S+ #75.1).
+    const PACK: &str = "stinkyscapeplus-075-1";
+
+    const PACKS: i32 = 1;
+
+    fn explorer(radiant: bool) -> Script {
+        Script {
+            triggers: vec![TriggerDef::new(
+                "explorer-launch",
+                &[GameEventType::StarshipLaunched],
+                |ctx, event| match event {
+                    GameEvent::StarshipLaunched { player, .. } if *player == ctx.controller => {
+                        vec![evolve(json_as(json!({ "target": { "of": "self" } })))]
+                    }
+                    _ => vec![],
+                },
+            )],
+            evolve: Some(hook(move |_ctx| {
+                let mut args = json!({ "defId": PACK, "count": PACKS, "position": "top" });
+                if radiant {
+                    args["radiant"] = json!(true);
+                }
+                vec![shuffle_into(json_as(args))]
+            })),
+            ..Script::default()
+        }
+    }
+
+    pub fn script() -> CardScripts {
+        CardScripts {
+            base: explorer(false),
+            radiant: explorer(true),
+        }
+    }
+}
+
+// S+ #75 J-lease S-Space EX-plorer — SPEC §8.12 row 75 (R7619000, R1852003).
 #[cfg(test)]
 mod tests {
     use super::{ID, PACK};
@@ -62,12 +105,9 @@ mod tests {
         use super::*;
 
         #[test]
-        fn your_launch_evolves_it_and_a_pack_goes_on_top() {
+        fn your_launch_puts_a_pack_on_top() {
             let (mut s, ship) = board("s075-base", false, true);
-            let explorer = s.unit_at(P1, 2);
             launch_starship(&mut s, &ship);
-            assert_eq!(s.card(&explorer).evolved, Some(true));
-            assert_eq!(evolutions_of(s.state(), P1), 1);
             let top = &s.pile(P1, "library")[0];
             assert_eq!(top.def_id, PACK);
             assert!(!top.radiant);
@@ -88,12 +128,9 @@ mod tests {
     }
 
     #[test]
-    fn an_opponents_launch_evolves_nothing() {
+    fn an_opponents_launch_does_nothing() {
         let (mut s, ship) = board("s075-theirs", false, false);
-        let explorer = s.unit_at(P2, 1);
         launch_starship(&mut s, &ship);
-        assert_ne!(s.card(&explorer).evolved, Some(true));
-        assert_eq!(evolutions_of(s.state(), P2), 0);
         assert!(s.pile(P1, "library").iter().all(|card| card.def_id != PACK));
     }
 }

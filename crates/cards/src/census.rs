@@ -487,13 +487,8 @@ pub fn tag_count(tag: Tag) -> usize {
                 + shipped_count(SetName::StinkyscapePlusPlus, 6)
         }
         Tag::WarDoctrine => shipped_count(SetName::Stinkyscape, 4),
-        // S01: C+ #49 gains the tag. Felinors vs Humans #111.
-        // S+ #142.2 is Swarm, no longer Mindustrial (#5347).
-        Tag::Swarm => {
-            1 + shipped_count(SetName::Stinkyscape, 2)
-                + shipped_count(SetName::StinkyscapePlus, 16)
-                + shipped_count(SetName::FelinorsVsHumans, 1)
-        }
+        // R7619000: issue #7619 took the tag off every card; the variant stays for older snapshots.
+        Tag::Swarm => 0,
         // R2511000: Training Grounds #41 to #60, its twenty Legacy cards.
         Tag::Legacy => shipped_count(SetName::TrainingGrounds, 20),
         // Stinkyscape's six Resources (T-reknite to T-red-narcor) and five Faction cards, #95 and #159

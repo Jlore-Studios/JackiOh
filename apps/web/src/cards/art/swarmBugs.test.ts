@@ -8,7 +8,7 @@ import { CATALOG } from "@jackioh/cards";
 import type { CardDef } from "@jackioh/shared";
 
 import { SCENE_LAYERS, sceneRecipeOf } from "./scene.ts";
-import { stinkySubject } from "./stinkyscape.ts";
+import { FORMER_SWARM, stinkySubject } from "./stinkyscape.ts";
 
 /** The scene kit's insects. */
 const BUG_PARTS: ReadonlySet<string> = new Set(["space-wasp", "honeybee", "bee", "beetle", "scarab", "moth", "grub"]);
@@ -18,7 +18,8 @@ const STINKYSCAPE_SETS: ReadonlySet<string> = new Set(["Stinkyscape", "Stinkysca
 /** Every catalog entry of the Stinkyscape sets, tokens included. */
 const CARDS: readonly CardDef[] = Object.values(CATALOG).filter((card) => STINKYSCAPE_SETS.has(card.set));
 
-const isSwarm = (card: CardDef): boolean => card.tags.includes("Swarm");
+/** R7619000: a card tagged Swarm, or one issue #7619 took the tag from. */
+const isSwarm = (card: CardDef): boolean => card.tags.includes("Swarm") || FORMER_SWARM.has(card.id);
 
 /** The bug parts a card's scene recipe places, in any layer. */
 function bugsIn(card: CardDef): string[] {

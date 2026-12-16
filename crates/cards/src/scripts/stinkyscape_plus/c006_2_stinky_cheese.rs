@@ -1,9 +1,9 @@
-//! SPEC §8.12 S+ #6.2 Stinky Cheese (R1420, R3535000, R637, R2179001, R783012).
+//! SPEC §8.12 S+ #6.2 Stinky Cheese (R1420, R3535000, R637, R2179001, R783012, R7619000).
 //! R3566004: Temporary discards it (the base face at the end of its controller's second turn holding
 //! it, the Radiant's plain Temporary at the first) and says so on the `Discarded` event (R3536001),
-//! which the card answers in its graveyard with an `evolve` of itself. The Evolve hook gives Flashback
-//! and Animated, then a 0/0 stat line (`give_stat_line`: a buff never makes one, R2280000) and the
-//! buff on it. Another discard (a hand attack, a Discard effect) does not evolve it.
+//! which the card answers in its graveyard: it gains Flashback and Animated, then a 0/0 stat line
+//! (`give_stat_line`: a buff never makes one, R2280000) and the buff on it. Another discard (a hand attack,
+//! a Discard effect) gives nothing.
 
 use jackioh_engine::prelude::*;
 
@@ -14,9 +14,9 @@ const BARE: i32 = 0;
 fn cheese(buff_key: &'static str) -> Script {
     Script {
         graveyard_triggers: vec![TriggerDef::new(
-            "stinky-cheese-evolves",
+            "stinky-cheese-ripens",
             &[GameEventType::Discarded],
-            |ctx, event| {
+            move |ctx, event| {
                 let GameEvent::Discarded {
                     instance_id,
                     by_temporary,
@@ -26,27 +26,23 @@ fn cheese(buff_key: &'static str) -> Script {
                     return vec![];
                 };
                 let own = ctx.self_.as_ref().is_some_and(|card| card.id == *instance_id);
-                if own && *by_temporary == Some(true) {
-                    vec![evolve(json_as(json!({ "target": { "of": "self" } })))]
-                } else {
-                    vec![]
+                if !own || *by_temporary != Some(true) {
+                    return vec![];
                 }
+                let target = json!({ "of": "self" });
+                let n = param(ctx, buff_key);
+                vec![
+                    grant_keyword(json_as(
+                        json!({ "target": target, "keyword": { "kind": "Flashback" } }),
+                    )),
+                    grant_keyword(json_as(
+                        json!({ "target": target, "keyword": { "kind": "Animated" } }),
+                    )),
+                    give_stat_line(json_as(json!({ "target": target, "attack": BARE, "health": BARE }))),
+                    buff(json_as(json!({ "target": target, "attack": n, "health": n }))),
+                ]
             },
         )],
-        evolve: Some(hook(move |ctx| {
-            let own = json!({ "of": "self" });
-            let n = param(ctx, buff_key);
-            vec![
-                grant_keyword(json_as(
-                    json!({ "target": own, "keyword": { "kind": "Flashback" } }),
-                )),
-                grant_keyword(json_as(
-                    json!({ "target": own, "keyword": { "kind": "Animated" } }),
-                )),
-                give_stat_line(json_as(json!({ "target": own, "attack": BARE, "health": BARE }))),
-                buff(json_as(json!({ "target": own, "attack": n, "health": n }))),
-            ]
-        })),
         ..Script::default()
     }
 }
@@ -55,6 +51,65 @@ pub fn script() -> CardScripts {
     CardScripts {
         base: cheese("buff"),
         radiant: cheese("buff2"),
+    }
+}
+
+/// R767000: replays before issue #7619, whose script ran an Evolve text.
+pub fn script_before_7619() -> CardScripts {
+    before_7619::script()
+}
+
+mod before_7619 {
+    use jackioh_engine::prelude::*;
+
+
+    const BARE: i32 = 0;
+
+    fn cheese(buff_key: &'static str) -> Script {
+        Script {
+            graveyard_triggers: vec![TriggerDef::new(
+                "stinky-cheese-evolves",
+                &[GameEventType::Discarded],
+                |ctx, event| {
+                    let GameEvent::Discarded {
+                        instance_id,
+                        by_temporary,
+                        ..
+                    } = event
+                    else {
+                        return vec![];
+                    };
+                    let own = ctx.self_.as_ref().is_some_and(|card| card.id == *instance_id);
+                    if own && *by_temporary == Some(true) {
+                        vec![evolve(json_as(json!({ "target": { "of": "self" } })))]
+                    } else {
+                        vec![]
+                    }
+                },
+            )],
+            evolve: Some(hook(move |ctx| {
+                let own = json!({ "of": "self" });
+                let n = param(ctx, buff_key);
+                vec![
+                    grant_keyword(json_as(
+                        json!({ "target": own, "keyword": { "kind": "Flashback" } }),
+                    )),
+                    grant_keyword(json_as(
+                        json!({ "target": own, "keyword": { "kind": "Animated" } }),
+                    )),
+                    give_stat_line(json_as(json!({ "target": own, "attack": BARE, "health": BARE }))),
+                    buff(json_as(json!({ "target": own, "attack": n, "health": n }))),
+                ]
+            })),
+            ..Script::default()
+        }
+    }
+
+    pub fn script() -> CardScripts {
+        CardScripts {
+            base: cheese("buff"),
+            radiant: cheese("buff2"),
+        }
     }
 }
 
@@ -88,20 +143,21 @@ mod tests {
         *s.state_mut() = result.state;
     }
 
-    fn evolved_in_the_graveyard(s: &Scenario, id: &str) -> bool {
-        s.card(id).zone.z() == ZoneName::Graveyard && s.card(id).evolved == Some(true)
+    fn ripened_in_the_graveyard(s: &Scenario, id: &str) -> bool {
+        s.card(id).zone.z() == ZoneName::Graveyard
+            && has_keyword(&s.stats(id).keywords, KeywordKind::Flashback)
     }
 
     #[test]
-    fn r3566004_base_is_discarded_after_two_turns_and_evolves() {
+    fn r3566004_base_is_discarded_after_two_turns_and_ripens() {
         let mut s = holding(false);
         let id = id_in_hand(&s);
         s.end_turn().end_turn();
         assert_eq!(s.card(&id).zone.z(), ZoneName::Hand, "one turn held: still there");
         s.end_turn();
         assert!(
-            evolved_in_the_graveyard(&s, &id),
-            "the second turn's end discards and evolves it"
+            ripened_in_the_graveyard(&s, &id),
+            "the second turn's end discards it and it ripens"
         );
         let keywords = s.stats(&id).keywords;
         assert!(has_keyword(&keywords, KeywordKind::Flashback));
@@ -122,7 +178,7 @@ mod tests {
         let mut s = holding(false);
         let id = id_in_hand(&s);
         s.end_turn().end_turn().end_turn().end_turn();
-        assert!(evolved_in_the_graveyard(&s, &id));
+        assert!(ripened_in_the_graveyard(&s, &id));
         flashed_back(&mut s, &id);
         assert_ne!(s.card(&id).zone.z(), ZoneName::Graveyard, "it left the graveyard");
         s.expect_stats(id.as_str(), json!({ "attack": 5, "health": 5 }));
@@ -134,7 +190,7 @@ mod tests {
         let id = id_in_hand(&s);
         s.end_turn();
         assert!(
-            evolved_in_the_graveyard(&s, &id),
+            ripened_in_the_graveyard(&s, &id),
             "Temporary 1: the first turn's end"
         );
         s.end_turn();
@@ -143,7 +199,7 @@ mod tests {
     }
 
     #[test]
-    fn r3566004_another_discard_does_not_evolve_it() {
+    fn r3566004_another_discard_gives_it_nothing() {
         // Core #21 Hinder discards a random card of its controller's hand: the Cheese, alone in it.
         let mut s = scenario(json!({
             "p1": { "hand": [HINDER, ID], "library": filler(4) },
@@ -158,6 +214,6 @@ mod tests {
             .clone();
         s.play(HINDER, json!({}));
         assert_eq!(s.card(&id).zone.z(), ZoneName::Graveyard, "Hinder discarded it");
-        assert_ne!(s.card(&id).evolved, Some(true));
+        assert!(!ripened_in_the_graveyard(&s, &id));
     }
 }

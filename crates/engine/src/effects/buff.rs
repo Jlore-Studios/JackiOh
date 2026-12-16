@@ -65,10 +65,25 @@ fn amount_of(attack: Option<i32>, health: Option<i32>) -> BuffAmount {
     BuffAmount { attack, health }
 }
 
+/// R7619002: how many times a stat gain lands on `unit`: once, or on a card in a hand one more time for
+/// each extra run of the strongest hand-buff multiplier acting on that hand's side (R820).
+fn hand_buff_times(state: &GameState, unit: &CardInstance) -> i32 {
+    let zone = find_instance(state, &unit.id).map_or(&unit.zone, |live| &live.zone);
+    match zone {
+        crate::wire::Zone::Hand { player } => {
+            1 + crate::multipliers::extra_runs(state, *player, crate::multipliers::Multiplied::HandBuffs).max(0)
+        }
+        _ => 1,
+    }
+}
+
 /// A layer-4 buff; `report` false is R440's silent change. R5113000: Immutable refuses others' buffs.
+/// R7619002: a gain (never a loss) on a card in a hand is multiplied by `hand_buff_times`.
 fn apply_buff(ctx: &mut EffectContext<'_>, unit: &CardInstance, amount: &BuffAmount, report: bool) {
-    let attack = amount.attack.unwrap_or(0);
-    let health = amount.health.unwrap_or(0);
+    let times = hand_buff_times(ctx.sink.state, unit);
+    let gained = |n: i32| if n > 0 { n.saturating_mul(times) } else { n };
+    let attack = gained(amount.attack.unwrap_or(0));
+    let health = gained(amount.health.unwrap_or(0));
     if (attack == 0 && health == 0) || crate::restrictions::immutable_keeps_off(ctx, unit) {
         return;
     }

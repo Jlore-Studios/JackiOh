@@ -423,7 +423,7 @@
     },
     "classicplus-049": {
       "base": {
-        "en": "Taunt.\nAt the end of each of your turns, a random card in your hand that can get cheaper costs ({discount}) less, down to (0). X-cost cards are never picked.\nThis Evolves once your hand holds at least {zeroes|(0) Cost card|(0) Cost cards}. Evolve: this gains Poisonous."
+        "en": "Taunt.\nAt the end of each of your turns, a random card in your hand that can get cheaper costs ({discount}) less, down to (0). X-cost cards are never picked."
       }
     },
     "classicplus-052": {
@@ -1383,23 +1383,23 @@
     },
     "stinkyscapeplus-086": {
       "base": {
-        "en": "Evolves when your opponent plays a Unit.\nEvolve: Every other Unit on both sides, the one just played included, gets a Plague Counter and loses a stat point, taken from its Attack while it has any and then from its Health, never its last Health point. This gains every point taken, stat for stat."
+        "en": "The first time your opponent plays a Unit while this is on the field: Every other Unit on both sides, the one just played included, gets a Plague Counter and loses a stat point, taken from its Attack while it has any and then from its Health, never its last Health point. This gains every point taken, stat for stat."
       },
       "radiant": {
-        "en": "Evolves when your opponent plays a Unit.\nEvolve: Every other Unit on both sides, the one just played included, gets a Plague Counter and loses {unit|stat point|stat points}, taken from its Attack while it has any and then from its Health, never its last Health point. This gains every point taken, stat for stat."
+        "en": "The first time your opponent plays a Unit while this is on the field: Every other Unit on both sides, the one just played included, gets a Plague Counter and loses {unit|stat point|stat points}, taken from its Attack while it has any and then from its Health, never its last Health point. This gains every point taken, stat for stat."
       }
     },
     "stinkyscapeplus-087": {
       "base": {
-        "en": "Animated.\nEvolves when any Starship is launched, yours or your opponent's.\nEvolve: Place {counters|Plague Counter|Plague Counters} on this.\nWhile it has Plague Counters, this has 3 Attack and 3 Health for each one. With its first counter it steps into an open unit zone as a Unit; with none open, it stays a Field Spell. Once it is a Unit it stays one, and if it loses every counter it dies as a 0/0."
+        "en": "Animated.\nThe first time any Starship is launched while this is on the field, yours or your opponent's, place {counters|Plague Counter|Plague Counters} on this.\nWhile it has Plague Counters, this has 3 Attack and 3 Health for each one. With its first counter it steps into an open unit zone as a Unit; with none open, it stays a Field Spell. Once it is a Unit it stays one, and if it loses every counter it dies as a 0/0."
       }
     },
     "stinkyscapeplus-093": {
       "base": {
-        "en": "Evolves the first time another friendly Unit dies, a token included.\nEvolve: This gains “Death: Summon a new copy of that Unit into your leftmost open unit zone.” That Unit is the one whose death made this evolve. The copy is summoned without its Cry, and is Radiant if that Unit died Radiant."
+        "en": "The first time another friendly Unit dies while this is on the field, a token included, this gains “Death: Summon a new copy of that Unit into your leftmost open unit zone.” That Unit is the one whose death gave it the text. The copy is summoned without its Cry, and is Radiant if that Unit died Radiant."
       },
       "radiant": {
-        "en": "Evolves the first time another friendly Unit dies, a token included.\nEvolve: This gains “Death: Summon a new copy of that Unit into your leftmost open unit zone.” That Unit is the one whose death made this evolve. The copy is summoned without its Cry, and is always Radiant."
+        "en": "The first time another friendly Unit dies while this is on the field, a token included, this gains “Death: Summon a new copy of that Unit into your leftmost open unit zone.” That Unit is the one whose death gave it the text. The copy is summoned without its Cry, and is always Radiant."
       }
     },
     "stinkyscapeplus-094": {
@@ -1534,10 +1534,10 @@
     },
     "stinkyscapeplus-161": {
       "base": {
-        "en": "At the start of each of your turns, this Evolves.\nEvolve: Summon a copy of this into your leftmost empty Unit zone. The copy has not evolved, so it Evolves at the start of your next turn. A card Evolves only once. With no empty Unit zone, no copy is summoned."
+        "en": "The first time one of your turns starts while this is on the field, summon a copy of this into your leftmost empty Unit zone. The copy does the same at the start of your next turn. With no empty Unit zone, no copy is summoned."
       },
       "radiant": {
-        "en": "Starship Piece.\nAt the start of each of your turns, this Evolves.\nEvolve: Summon a Radiant copy of this into your leftmost empty Unit zone. The copy has not evolved, so it Evolves at the start of your next turn. A card Evolves only once. With no empty Unit zone, no copy is summoned."
+        "en": "Starship Piece.\nThe first time one of your turns starts while this is on the field, summon a Radiant copy of this into your leftmost empty Unit zone. The copy does the same at the start of your next turn. With no empty Unit zone, no copy is summoned."
       }
     },
     "stinkyscapeplus-162": {

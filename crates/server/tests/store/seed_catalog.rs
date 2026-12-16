@@ -485,7 +485,8 @@ mod r278_db_seed_catalog_writes_the_real_catalog_jlockeed_book_pancake_ai_plague
             ("Drone Core", 0, 10, 0, 0, 0),
             ("Weapon", 0, 16, 9, 0, 6),
             ("War Doctrine", 0, 4, 0, 0, 0),
-            ("Swarm", 1, 2, 16, 1, 0),
+            // R7619000: on no card since issue #7619.
+            ("Swarm", 0, 0, 0, 0, 0),
         ] {
             assert_eq!(rows_tagged(tag), tagged(tag), "{tag}");
             assert_eq!(

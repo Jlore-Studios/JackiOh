@@ -64,6 +64,30 @@ export const STARSHIP_PIECES: ReadonlySet<string> = new Set(
 );
 
 /**
+ * R7619000: the cards issue #7619 took the Swarm tag from, still drawn as the Swarm they shipped as.
+ */
+export const FORMER_SWARM: ReadonlySet<string> = new Set([
+  "stinkyscape-091",
+  "stinkyscape-092",
+  "stinkyscapeplus-002",
+  "stinkyscapeplus-003",
+  "stinkyscapeplus-006-2",
+  "stinkyscapeplus-027",
+  "stinkyscapeplus-027-1",
+  "stinkyscapeplus-075",
+  "stinkyscapeplus-083",
+  "stinkyscapeplus-086",
+  "stinkyscapeplus-087",
+  "stinkyscapeplus-088",
+  "stinkyscapeplus-092",
+  "stinkyscapeplus-093",
+  "stinkyscapeplus-101",
+  "stinkyscapeplus-142-2",
+  "stinkyscapeplus-161",
+  "stinkyscapeplus-163",
+]);
+
+/**
  * The ships #2521 took the Starship Piece keyword from, and the Orca (079) #4154 took it from: still
  * ships, so still drawn as the fleet they shipped as (R503).
  */
@@ -241,8 +265,8 @@ export function stinkySubject(defId: string, name: string | undefined, tags: rea
     return { family: "drone", kind, tier };
   }
   // R6216006: bugs are the Swarm's, so only a Swarm card draws them, whatever its name holds (Crawler Swarm, a
-  // Mindustrial machine, draws no wasps).
-  if (has("Swarm")) {
+  // Mindustrial machine, draws no wasps); R7619000: a former Swarm card still does.
+  if (has("Swarm") || FORMER_SWARM.has(defId)) {
     const kind = lower.includes("hornet") ? "hornet" : lower.includes("wasp") ? "wasp" : "swarm";
     return { family: "swarm", kind, tier };
   }

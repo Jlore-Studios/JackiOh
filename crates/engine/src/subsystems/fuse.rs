@@ -1039,6 +1039,7 @@ fn combine_static_flags(records: &[Script]) -> Option<StaticFlags> {
                 anti_oneshot: flags(|f| f.anti_oneshot),
                 hero_armor: summed_count(defined.iter().map(|f| f.hero_armor)),
                 counts_plays: flags(|f| f.counts_plays),
+                reads_play_discounts: flags(|f| f.reads_play_discounts),
                 return_keeps_price: flags(|f| f.return_keeps_price),
                 carrier: flags(|f| f.carrier),
                 fuses_carried: flags(|f| f.fuses_carried),
@@ -1276,6 +1277,7 @@ fn combine_objects(records: &[Script]) -> Script {
         cry_death_extra: None,
         death_extra: None,
         reborn_extra: None,
+        hand_buff_extra: None,
         // R3536001, R3536003, R3542000: dropped, as `tributeWhen` (R403).
         evolves_when: None,
         evolve_extra: None,
@@ -1399,6 +1401,7 @@ fn script_record(script: &Script, def_id: &str, radiant: bool, index: usize) -> 
         cry_death_extra: None,
         death_extra: None,
         reborn_extra: None,
+        hand_buff_extra: None,
         evolves_when: None,
         evolve_extra: None,
         stat_line_when: None,
@@ -1840,6 +1843,7 @@ fn fused_script(
     combined.cry_death_extra = fused_highest_extra(&scripts, |script| script.cry_death_extra.clone());
     combined.death_extra = fused_highest_extra(&scripts, |script| script.death_extra.clone());
     combined.reborn_extra = fused_highest_extra(&scripts, |script| script.reborn_extra.clone());
+    combined.hand_buff_extra = fused_highest_extra(&scripts, |script| script.hand_buff_extra.clone());
     combined
 }
 

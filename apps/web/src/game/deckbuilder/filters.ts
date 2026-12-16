@@ -71,11 +71,11 @@ export const FILTER_TAGS: readonly Tag[] = [
   "Quest",
   "Otherworldly",
   "Jelly Bean",
-  // The Stinkyscape set's (R1857000, R1883000): #27 to #36 the Drone Cores, the Weapons and #91 and
-  // #92 the Swarm. "War Doctrine" is left out: only #137's four Doctrines carry it.
+  // The Stinkyscape set's (R1857000, R1883000): #27 to #36 the Drone Cores and the Weapons. "War Doctrine"
+  // is left out: only #137's four Doctrines carry it; "Swarm" too: no card carries it since issue #7619
+  // (R7619000).
   "Drone Core",
   "Weapon",
-  "Swarm",
   // R2511000: Training Grounds #41 to #60, the Legacy cards.
   "Legacy",
   // R5524000: S #89 Spice, the one card a deck may hold that carries "Resource" (the Resources

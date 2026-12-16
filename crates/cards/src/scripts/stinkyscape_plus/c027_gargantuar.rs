@@ -1,32 +1,43 @@
-//! SPEC §8.12 S+ #27 Gargantuar (R1420, R3535000, R2396000).
+//! SPEC §8.12 S+ #27 Gargantuar (R1420, R3535000, R2396000, R7619000).
 //! `after_attack` hook (R1849001, R2285001): once the combat's state check has run, a Gargantuar still
-//! on the field freezes itself (`freeze`, R1174000); the Radiant face prints no such line. "Falls below
-//! half health" is a standing condition read at the settled state check (`evolves_when`, R3536001): a
-//! hit that kills it leaves a dead card that evolves nothing. The Evolve text runs once (R3536000): a
-//! `summon` of S+ #27.1 Imp, Radiant on the Radiant face, into the leftmost open unit zone (R64), no
-//! Cry (R1); a full unit row summons nothing and it has evolved all the same.
+//! on the field freezes itself (`freeze`, R1174000); the Radiant face prints no such line. "The first time
+//! this falls below half health" is its own `damage` trigger on itself, read once the hit has landed: a hit
+//! that kills it leaves a dead card that summons nothing. The first time a stay (`first_time`, R7619000): a
+//! `summon` of S+ #27.1 Imp, Radiant on the Radiant face, into the leftmost open unit zone (R64), no Cry
+//! (R1); a full unit row summons nothing and its first time is spent all the same.
 
 use jackioh_engine::prelude::*;
+
+use crate::first_time::first_time;
 
 pub const ID: &str = "stinkyscapeplus-027";
 
 const IMP: &str = "stinkyscapeplus-027-1";
 
-fn below_half() -> HasHook {
-    read_hook(|a| {
-        let view = unit_view(a.state, a.self_);
-        view.health * 2 < view.max_health
-    })
-}
-
-fn summon_imp(radiant: bool) -> Hook {
-    hook(move |_ctx| {
+fn first_time_below_half(radiant: bool) -> TriggerDef {
+    TriggerDef::new("impBelowHalf", &[GameEventType::Damage], move |ctx, event| {
+        let GameEvent::Damage { target_id, .. } = event else {
+            return vec![];
+        };
+        if !ctx.self_.as_ref().is_some_and(|me| me.id == *target_id) {
+            return vec![];
+        }
+        let below_half = ctx.live_self().is_some_and(|card| {
+            let view = unit_view(ctx.state, card);
+            acts_on_field(ctx.state, card)
+                && card.marked_destroyed != Some(true)
+                && view.health > 0
+                && view.health * 2 < view.max_health
+        });
+        if !below_half {
+            return vec![];
+        }
         let args = if radiant {
             json!({ "defId": IMP, "radiant": true })
         } else {
             json!({ "defId": IMP })
         };
-        vec![summon(json_as(args))]
+        first_time(ctx, vec![summon(json_as(args))])
     })
 }
 
@@ -36,15 +47,61 @@ pub fn script() -> CardScripts {
             after_attack: Some(hook(|_ctx| {
                 vec![freeze(json_as(json!({ "target": { "of": "self" } })))]
             })),
-            evolves_when: Some(below_half()),
-            evolve: Some(summon_imp(false)),
+            triggers: vec![first_time_below_half(false)],
             ..Script::default()
         },
         radiant: Script {
-            evolves_when: Some(below_half()),
-            evolve: Some(summon_imp(true)),
+            triggers: vec![first_time_below_half(true)],
             ..Script::default()
         },
+    }
+}
+
+/// R767000: replays before issue #7619, whose script ran an Evolve text.
+pub fn script_before_7619() -> CardScripts {
+    before_7619::script()
+}
+
+mod before_7619 {
+    use jackioh_engine::prelude::*;
+
+
+    const IMP: &str = "stinkyscapeplus-027-1";
+
+    fn below_half() -> HasHook {
+        read_hook(|a| {
+            let view = unit_view(a.state, a.self_);
+            view.health * 2 < view.max_health
+        })
+    }
+
+    fn summon_imp(radiant: bool) -> Hook {
+        hook(move |_ctx| {
+            let args = if radiant {
+                json!({ "defId": IMP, "radiant": true })
+            } else {
+                json!({ "defId": IMP })
+            };
+            vec![summon(json_as(args))]
+        })
+    }
+
+    pub fn script() -> CardScripts {
+        CardScripts {
+            base: Script {
+                after_attack: Some(hook(|_ctx| {
+                    vec![freeze(json_as(json!({ "target": { "of": "self" } })))]
+                })),
+                evolves_when: Some(below_half()),
+                evolve: Some(summon_imp(false)),
+                ..Script::default()
+            },
+            radiant: Script {
+                evolves_when: Some(below_half()),
+                evolve: Some(summon_imp(true)),
+                ..Script::default()
+            },
+        }
     }
 }
 
@@ -100,7 +157,6 @@ mod tests {
             s.attack(&gargantuar, s.unit_at(P2, 1));
             // 12 health less the wall's 7 is 5: below half.
             assert_eq!(s.card(&gargantuar).damage, 7);
-            assert_eq!(s.card(&gargantuar).evolved, Some(true));
             let imps = imps(&s);
             assert_eq!(imps.len(), 1);
             assert_eq!(s.unit_at(P1, 2).id, imps[0].id, "R64: the leftmost open zone");
@@ -110,18 +166,17 @@ mod tests {
         }
 
         #[test]
-        fn at_half_health_or_more_it_evolves_nothing() {
+        fn at_half_health_or_more_it_summons_nothing() {
             let mut s = board(false, vec![], vec![json!("stand-in (1) 6/6")]);
             let gargantuar = s.unit_at(P1, 1);
             s.attack(&gargantuar, s.unit_at(P2, 1));
             // 12 health less 6 is exactly half: not below it.
             assert_eq!(s.card(&gargantuar).damage, 6);
-            assert_ne!(s.card(&gargantuar).evolved, Some(true));
             assert!(imps(&s).is_empty());
         }
 
         #[test]
-        fn a_full_unit_row_summons_nothing_but_it_still_evolves() {
+        fn a_full_unit_row_summons_nothing() {
             let mut s = board(
                 false,
                 vec![json!(VANILLA), json!(VANILLA), json!(VANILLA), json!(VANILLA)],
@@ -129,12 +184,25 @@ mod tests {
             );
             let gargantuar = s.unit_at(P1, 1);
             s.attack(&gargantuar, s.unit_at(P2, 1));
-            assert_eq!(s.card(&gargantuar).evolved, Some(true));
             assert!(imps(&s).is_empty());
         }
 
         #[test]
-        fn a_lethal_hit_evolves_nothing() {
+        fn a_second_hit_below_half_summons_no_second_imp() {
+            let mut s = board(false, vec![], vec![json!("stand-in (4) 1/30")]);
+            let gargantuar = s.unit_at(P1, 1);
+            s.card_mut(&gargantuar).damage = 7;
+            s.attack(&gargantuar, s.unit_at(P2, 1));
+            assert_eq!(imps(&s).len(), 1, "the first hit below half summons one");
+            s.end_turn();
+            s.end_turn();
+            s.card_mut(&gargantuar).frozen = None;
+            s.attack(&gargantuar, s.unit_at(P2, 1));
+            assert_eq!(imps(&s).len(), 1, "the first time is spent: no second Imp");
+        }
+
+        #[test]
+        fn a_lethal_hit_summons_nothing() {
             let mut s = board(false, vec![], vec![json!("stand-in (4) 12/12")]);
             let gargantuar = s.unit_at(P1, 1);
             s.attack(&gargantuar, s.unit_at(P2, 1));
@@ -156,8 +224,7 @@ mod tests {
                 s.card(&gargantuar).frozen.is_none(),
                 "the Radiant face prints no Freeze"
             );
-            // 24 health less 7 is 17: not below half, so nothing evolves.
-            assert_ne!(s.card(&gargantuar).evolved, Some(true));
+            // 24 health less 7 is 17: not below half, so nothing is summoned.
             assert!(imps(&s).is_empty());
         }
 
@@ -167,7 +234,6 @@ mod tests {
             let gargantuar = s.unit_at(P1, 1);
             s.attack(&gargantuar, s.unit_at(P2, 1));
             // 24 health less 14 is 10: below half of 24.
-            assert_eq!(s.card(&gargantuar).evolved, Some(true));
             let imps = imps(&s);
             assert_eq!(imps.len(), 1);
             assert!(imps[0].radiant);

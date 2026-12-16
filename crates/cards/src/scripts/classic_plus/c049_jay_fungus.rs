@@ -1,41 +1,23 @@
-//! C+ #49 Jay Fungus (SPEC §8.7 row 49, §6.2, §2.3).
+//! C+ #49 Jay Fungus (SPEC §8.7 row 49, §6.2, §2.3, R3551000, R7619000).
 //! `costMod` −discount on a random hand card it can make cheaper: cost above 0 and not X (R65); none,
 //! nothing; floors at 0 (§2.3). "End of turn" is its controller's (§6.2). The pick and R129's empty-choice
-//! rule are `discount_random_in_hand`'s. R3551000: `evolves_when` counts hand cards at their cost now (R65,
-//! X cards included), read at the settled state check (R3536001). `evolve` grants Poisonous, as S #91's
-//! Wasp does Flying.
+//! rule are `discount_random_in_hand`'s. Issue #7619 took its Poisonous clause off (R3551000 withdrawn);
+//! `script_before_7619` keeps it for replays (R767000).
 
 use jackioh_engine::effects::discount_random_in_hand;
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "classicplus-049";
 
-/// R3551000: how many of its controller's hand cards cost (0) now (R65: X cards count, at 0).
-fn zero_cost_in_hand(state: &GameState, player: PlayerId) -> usize {
-    zone_cards(state, player, OffFieldZone::Hand)
-        .iter()
-        .filter(|card| effective_cost(state, card, CostOptions::default()) == 0)
-        .count()
-}
-
 pub fn script() -> CardScripts {
     let base = Script {
         end_of_turn: Some(hook(|ctx| {
             vec![discount_random_in_hand(json_as(json!({ "amount": param(&*ctx, "discount") })))]
         })),
-        // R3551000: Evolves at the declared `zeroes` cards costing (0) in its controller's hand.
-        evolves_when: Some(read_hook(|a| {
-            zero_cost_in_hand(a.state, a.self_.controller) >= param(&a, "zeroes") as usize
-        })),
-        evolve: Some(hook(|_ctx| {
-            vec![grant_keyword(json_as(
-                json!({ "target": { "of": "self" }, "keyword": { "kind": "Poisonous" } }),
-            ))]
-        })),
         ..Script::default()
     };
 
-    // Same script: the Radiant face's 20 and 1 are its declared `discount` and `zeroes`.
+    // Same script: the Radiant face's 20 is its declared `discount`.
     let radiant = base.clone();
 
     CardScripts { base, radiant }
@@ -51,6 +33,48 @@ pub fn script_v0_5_13g() -> CardScripts {
     };
     let radiant = base.clone();
     CardScripts { base, radiant }
+}
+
+/// R767000: replays before issue #7619, whose script ran an Evolve text.
+pub fn script_before_7619() -> CardScripts {
+    before_7619::script()
+}
+
+mod before_7619 {
+    use jackioh_engine::effects::discount_random_in_hand;
+    use jackioh_engine::prelude::*;
+
+
+    /// R3551000: how many of its controller's hand cards cost (0) now (R65: X cards count, at 0).
+    fn zero_cost_in_hand(state: &GameState, player: PlayerId) -> usize {
+        zone_cards(state, player, OffFieldZone::Hand)
+            .iter()
+            .filter(|card| effective_cost(state, card, CostOptions::default()) == 0)
+            .count()
+    }
+
+    pub fn script() -> CardScripts {
+        let base = Script {
+            end_of_turn: Some(hook(|ctx| {
+                vec![discount_random_in_hand(json_as(json!({ "amount": param(&*ctx, "discount") })))]
+            })),
+            // R3551000: Evolves at the declared `zeroes` cards costing (0) in its controller's hand.
+            evolves_when: Some(read_hook(|a| {
+                zero_cost_in_hand(a.state, a.self_.controller) >= param(&a, "zeroes") as usize
+            })),
+            evolve: Some(hook(|_ctx| {
+                vec![grant_keyword(json_as(
+                    json!({ "target": { "of": "self" }, "keyword": { "kind": "Poisonous" } }),
+                ))]
+            })),
+            ..Script::default()
+        };
+
+        // Same script: the Radiant face's 20 and 1 are its declared `discount` and `zeroes`.
+        let radiant = base.clone();
+
+        CardScripts { base, radiant }
+    }
 }
 
 // C+ #49 Jay Fungus (SPEC §8.7 row 49, R177).
@@ -250,101 +274,32 @@ mod tests {
         }
     }
 
-    mod evolves_r3551000 {
+    mod poisonous_withdrawn_r3551000 {
         use super::*;
-
-        fn evolved(s: &Scenario) -> bool {
-            s.card(FUNGUS).evolved == Some(true)
-        }
-
-        /// How many times P1's cards evolved this game (R3536004): the setup's Evolved event stays in setup,
-        /// which the log does not keep (R3536001), so the count is the controller's, not the log's.
-        fn evolved_events(s: &Scenario) -> usize {
-            evolutions_of(s.state(), P1) as usize
-        }
 
         fn poisonous(s: &Scenario) -> bool {
             has_keyword(&s.stats(FUNGUS).keywords, KeywordKind::Poisonous)
         }
 
+        /// R3551000, withdrawn by R7619000: a hand of (0)s no longer makes it Poisonous, on either face.
         #[test]
-        fn r3551000_three_zero_cost_cards_evolve_it_into_poisonous() {
+        fn r3551000_zero_cost_cards_no_longer_make_it_poisonous() {
             crate::register_all();
-            let mut s = grown(Grown {
-                hand: Some(vec![FREE, FREE, FREE]),
-                ..Grown::default()
-            });
-            s.end_turn();
-            s.end_turn();
-            assert!(evolved(&s));
-            assert!(poisonous(&s));
-            assert_eq!(evolved_events(&s), 1);
-            assert!(s.stats(FUNGUS).keywords.contains(&Keyword::Taunt));
-            // R65: at their cost now: the discount it dealt this end of turn counts (still (0)s).
-            assert_eq!(effective_cost(s.state(), s.card(FREE), Default::default()), 0);
+            for radiant in [false, true] {
+                let mut s = grown(Grown {
+                    radiant,
+                    hand: Some(vec![FREE, FREE, FREE]),
+                    ..Grown::default()
+                });
+                s.end_turn();
+                s.end_turn();
+                assert!(!poisonous(&s), "radiant {radiant}");
+                assert!(s.stats(FUNGUS).keywords.contains(&Keyword::Taunt));
+            }
         }
 
         #[test]
-        fn r3551000_two_evolve_nothing() {
-            crate::register_all();
-            let mut s = grown(Grown {
-                hand: Some(vec![FREE, FREE, THREE]),
-                ..Grown::default()
-            });
-            s.end_turn();
-            s.end_turn();
-            assert!(!evolved(&s));
-            assert!(!poisonous(&s));
-            assert_eq!(evolved_events(&s), 0);
-        }
-
-        #[test]
-        fn r3551000_radiant_evolves_at_one() {
-            crate::register_all();
-            let mut s = grown(Grown {
-                radiant: true,
-                hand: Some(vec![FREE, THREE, THREE]),
-                ..Grown::default()
-            });
-            s.end_turn();
-            s.end_turn();
-            assert!(evolved(&s));
-            assert!(poisonous(&s));
-            assert_eq!(evolved_events(&s), 1);
-        }
-
-        #[test]
-        fn r3551000_it_evolves_once() {
-            crate::register_all();
-            let mut s = grown(Grown {
-                hand: Some(vec![FREE, FREE, FREE]),
-                ..Grown::default()
-            });
-            s.end_turn();
-            s.end_turn();
-            assert!(evolved(&s));
-            // R3536000: no more evolving at later settled checks.
-            s.end_turn();
-            s.end_turn();
-            assert!(evolved(&s));
-            assert!(poisonous(&s));
-            assert_eq!(evolved_events(&s), 1);
-        }
-
-        #[test]
-        fn r3551000_an_x_card_counts_at_its_cost_now_of_0() {
-            crate::register_all();
-            let mut s = grown(Grown {
-                hand: Some(vec![X_SPELL, FREE, FREE]),
-                ..Grown::default()
-            });
-            s.end_turn();
-            s.end_turn();
-            assert!(evolved(&s), "an X card is (0) out of play (R65)");
-        }
-
-        #[test]
-        fn r767000_the_kept_v0_5_13g_script_never_evolves() {
+        fn r767000_the_kept_v0_5_13g_script_never_turns_poisonous() {
             crate::under_kept(FUNGUS, script_v0_5_13g(), || {
                 let mut s = grown(Grown {
                     hand: Some(vec![FREE, FREE, FREE]),
@@ -352,20 +307,17 @@ mod tests {
                 });
                 s.end_turn();
                 s.end_turn();
-                assert!(!evolved(&s));
                 assert!(!poisonous(&s));
-                assert_eq!(evolved_events(&s), 0);
             });
         }
 
         #[test]
-        fn swarm_on_both_faces() {
+        fn no_tag_and_no_evolve_text() {
             crate::register_all();
             let def = crate::card_def(ID);
-            assert!(def.tags.contains(&Tag::Swarm));
+            assert!(def.tags.is_empty());
             for face in [&def.base, &def.radiant] {
-                assert!(face.text.contains("Evolve: Gain Poisonous."));
-                assert!(face.text.contains("(0) Cost cards}."));
+                assert!(!face.text.contains("Evolve"));
             }
         }
     }

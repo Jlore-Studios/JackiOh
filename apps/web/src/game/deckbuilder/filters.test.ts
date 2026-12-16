@@ -235,7 +235,6 @@ describe("the filter vocabulary (B31, B34)", () => {
       "Jelly Bean",
       "Drone Core",
       "Weapon",
-      "Swarm",
       "Legacy",
       "Resource",
       "Faction",
@@ -1023,10 +1022,13 @@ describe("the chips follow what ships (R1380, R1381)", () => {
     const drone = fixture("s-27", "Stinkyscape", ["Drone Core", "Human"]);
     expect([...shippedTags(["Human", ...four], [drone])]).toEqual(["Human", "Drone Core"]);
     expect([...shippedTags(["Human", ...four], [fixture("c-1", "Core", four)])]).toEqual(four);
-    // The bundled catalog's shipped cards carry them: the deck builder's three (War Doctrine is on
-    // tokens alone, which the deck builder never offers) and the Almanac's four.
-    for (const tag of ["Drone Core", "Weapon", "Swarm"] as const) expect(DECK_CHIP_TAGS.includes(tag), tag).toBe(true);
-    for (const tag of four) expect(ALMANAC_CHIP_TAGS.includes(tag), tag).toBe(true);
+    // The bundled catalog's shipped cards carry them: the deck builder's two (War Doctrine is on
+    // tokens alone, which the deck builder never offers) and the Almanac's three; R7619000: no card
+    // carries Swarm since issue #7619, so neither offers it.
+    for (const tag of ["Drone Core", "Weapon"] as const) expect(DECK_CHIP_TAGS.includes(tag), tag).toBe(true);
+    for (const tag of ["Drone Core", "Weapon", "War Doctrine"] as const) expect(ALMANAC_CHIP_TAGS.includes(tag), tag).toBe(true);
+    expect(DECK_CHIP_TAGS.includes("Swarm")).toBe(false);
+    expect(ALMANAC_CHIP_TAGS.includes("Swarm")).toBe(false);
   });
 
   it("R2511000 the Legacy chip keeps the twenty Training Grounds Legacy cards, each named after its Core card", () => {

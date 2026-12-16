@@ -18,6 +18,7 @@ import { moduleCenter, moduleMarkup, modulePaint, STARSHIP_MODULE_IDS, starshipM
 import { points } from "./stinkyDraw.ts";
 import {
   anomalySvg,
+  FORMER_SWARM,
   isStinkyscapeArt,
   SHIP_DRONE_IDS,
   SHIP_LAYER_IDS,
@@ -186,7 +187,6 @@ describe("R2170000: the Stinkyscape set draws its own families", () => {
     const tagged: readonly (readonly [string, StinkyFamily])[] = [
       ["Terminus", "terminus"],
       ["War Doctrine", "doctrine"],
-      ["Swarm", "swarm"],
       ["Acclaimed", "acclaimed"],
       ["Jlockeed", "jlockeed"],
       ["AI", "ai"],
@@ -196,6 +196,8 @@ describe("R2170000: the Stinkyscape set draws its own families", () => {
       expect(cards.length, tag).toBeGreaterThan(0);
       for (const card of cards) expect(subjectOf(card).family, card.name).toBe(family);
     }
+    // R7619000: the cards issue #7619 took the Swarm tag from are still drawn as the Swarm.
+    for (const card of SET.filter((each) => FORMER_SWARM.has(each.id))) expect(subjectOf(card).family, card.name).toBe("swarm");
     for (const name of ["Reknite", "Korrelite", "Gellium", "Axnit", "Narcor", "Red Narcor", "Metal Scraps", "Spice", "Power Cell", "Asteroid Field", "Tiny Asteroid", "Huge Asteroid", "Comet Crash"]) {
       expect(subjectOf(byName(name)).family, name).toBe("resource");
     }
@@ -704,7 +706,7 @@ describe("R503 R3331002: a shipped Stinkyscape card keeps the picture v0.5.0 shi
       expect(hashId(shown(card, false)), card.id).not.toBe(base);
       expect(hashId(shown(card, true)), card.id).not.toBe(radiant);
       // Its painter's own picture is still the one recorded, which a scene passes over, but a name's swarm (R6216006).
-      if (card.name.toLowerCase().includes("swarm") && !card.tags.includes("Swarm")) {
+      if (card.name.toLowerCase().includes("swarm") && !card.tags.includes("Swarm") && !FORMER_SWARM.has(card.id)) {
         expect(hashId(svgOf(card, false)), card.id).not.toBe(base);
       } else {
         expect(hashId(svgOf(card, false)), card.id).toBe(base);

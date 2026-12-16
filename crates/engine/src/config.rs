@@ -1216,6 +1216,10 @@ pub const CHAOS_MS_GIGA_MIN_COST: i32 = 3;
 pub const CHAOS_MS_TERMINUS_REPLENISH: i32 = 4;
 /// §8.12 row 142 entry 8: the launch watch's Weapon cost.
 pub const CHAOS_MS_WEAPON_COST: i32 = 2;
+/// §8.12 row 142 entry 2, R7619004: the printed cost of the Units it adds.
+pub const CHAOS_MS_UNIT_PRINTED_COST: i32 = 2;
+/// §8.12 row 142 entry 2, R7619004: how many times each added Unit is Buffed (Upgraded, R1320).
+pub const CHAOS_MS_UNIT_BUFFS: i32 = 2;
 /// §8.12 row 142 entry 8, R3570004: rest-of-game launch watches held, as `CHAOS_STINKY_DEATH_WATCH_CAP`
 /// (R1882004).
 pub const CHAOS_MS_LAUNCH_WATCH_CAP: i32 = 3;

@@ -773,6 +773,10 @@ pub struct StaticFlags {
     /// R5236030: Endless Evolve: it evolves each time its condition is met, multiplier as ever (R3536003).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub endless_evolve: Option<bool>,
+    /// R7619003 (S+ #163 Accelerationist): while a card with it is anywhere, each play from a hand logs its
+    /// discount (`GameLog.mana_discounted`, `play_counts::record_discount`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub reads_play_discounts: Option<bool>,
     /// R5482005 (FvH #112): "X can be 0": its least X is `LEAST_X_CAN_BE_ZERO`, not `MIN_CHOSEN_X` (R348).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub x_can_be_zero: Option<bool>,
@@ -1193,6 +1197,9 @@ pub struct Script {
     pub death_extra: Option<TriggerExtraHook>,
     /// R4589003 (IA #118): extra runs of its controller's Reborns; the highest holds.
     pub reborn_extra: Option<TriggerExtraHook>,
+    /// R7619002 (S+ #3 High Evolutionary): N more times each stat gain a buff gives a card in its side's
+    /// hand; the highest holds (R820).
+    pub hand_buff_extra: Option<TriggerExtraHook>,
     /// R1487000, R767000: its lasting text works while set face-down, as R403's first reading had it; only a
     /// kept script sets it (C #88's v0.3.7b), so its replays fold as they played.
     pub live_face_down: bool,

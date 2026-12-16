@@ -86,6 +86,7 @@ pub fn record_play(state: &mut GameState, player: PlayerId, card: &CardInstance)
                 .as_ref()
                 .and_then(|log| log.last_face_up_play.clone()),
             last_element: side.game_log.as_ref().and_then(|log| log.last_element),
+            mana_discounted: side.game_log.as_ref().and_then(|log| log.mana_discounted),
         };
         side.game_log = Some(log);
     }
@@ -144,5 +145,40 @@ pub fn played_this_game_from_set(state: &GameState, player: PlayerId, set: SetNa
         .and_then(|log| log.played_by_set.as_ref())
         .and_then(|by_set| by_set.get(&set))
         .copied()
+        .unwrap_or(0)
+}
+
+/// R7619003: whether this game logs play discounts: once logged, or while a `reads_play_discounts` card is
+/// anywhere, so no other game's state moves (R767000).
+fn discounts_kept(state: &GameState) -> bool {
+    let logged = |player: PlayerId| {
+        state.players[player]
+            .game_log
+            .as_ref()
+            .is_some_and(|log| log.mana_discounted.is_some())
+    };
+    logged(PlayerId::P1)
+        || logged(PlayerId::P2)
+        || crate::state::every_instance(state)
+            .any(|card| crate::scripts::flags_of(state, card).reads_play_discounts == Some(true))
+}
+
+/// R7619003: log a play from a hand's discount, its printed cost (`mana::printed_cost`, R65) less
+/// `cost_paid`; nothing for a discount of 0 or less.
+pub fn record_discount(state: &mut GameState, player: PlayerId, card: &CardInstance, cost_paid: i32) {
+    let discount = crate::mana::printed_cost(state, card).saturating_sub(cost_paid);
+    if discount <= 0 || !discounts_kept(state) {
+        return;
+    }
+    let log = state.players[player].game_log.get_or_insert_with(GameLog::default);
+    log.mana_discounted = Some(log.mana_discounted.unwrap_or(0).saturating_add(discount));
+}
+
+/// R7619003: the mana `player`'s plays from a hand were discounted this game; 0 where none is logged.
+pub fn mana_discounted_this_game(state: &GameState, player: PlayerId) -> i32 {
+    state.players[player]
+        .game_log
+        .as_ref()
+        .and_then(|log| log.mana_discounted)
         .unwrap_or(0)
 }
