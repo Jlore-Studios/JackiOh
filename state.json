@@ -59496,6 +59496,7 @@
         "tier": "medium",
         "why": "the planner gave no rating line"
       },
+      "failures": 0,
       "forced": false,
       "handoff": {
         "at": "2026-12-16T18:09:56Z",
@@ -59507,6 +59508,7 @@
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md 2>/dev/null | head -40; git diff b637331856053cc452ecdc5a20e599e85c1de34b...HEAD --stat; sed -n 1,40p e2e/scripts/refresh-weights.mjs\"}\n- said: The work is done, but the one red check can't be fixed from here. I'll stop with a handoff to a person. <!-- bot: {\"status\": \"blocked\", \"human_required\": true, \"problem\": \"The new drift test, `#7845 shard-specs.mjs stamps WEIGHTS and COMPONENT_WEIGHTS with the same super runs`, reads the live `e2e/\u2026"
       },
       "interruptions": 0,
+      "kind": "build",
       "last_findings": [],
       "live": "building",
       "owner": "",
@@ -59518,9 +59520,12 @@
       "planned_tier": "medium",
       "provider": "claude-8",
       "question": "A person with `gh` access must run `cd e2e && node scripts/refresh-weights.mjs --write` on branch `bot/issue-7845` and commit the resulting `e2e/scripts/shard-specs.mjs` diff, covering both tables and both provenance blocks. After that the live-file test should pass with no further code change. Please also check that the refreshed COMPONENT_WEIGHTS comment text (the card-faces and card-diorama ranges) still reads correctly.",
+      "queued_at": "2026-12-16T18:58:27Z",
+      "requested_by": "jgoetzmann",
       "run_id": "49863863325",
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-16T17:48:53Z",
+      "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
     },
