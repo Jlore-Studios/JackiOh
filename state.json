@@ -50029,6 +50029,13 @@
     "7617": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-16T00:52:29Z",
+        "difficulty": "medium",
+        "provider": "claude-4",
+        "tier": "medium",
+        "why": "One page-parse branch in crates/server/src/api/stats.rs plus tests and a ruling note; none of the hard lines applies (no engine, AI, cross-crate, migration or 40-file change)."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
