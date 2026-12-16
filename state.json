@@ -78231,6 +78231,10 @@
       "7653": {
         "at": "2026-12-16T03:36:52Z",
         "why": "Confirmed i18n.ts rebuilds a PluralRules (:135), NumberFormat (:333-334,:338) and DateTimeFormat (:350) per call with hot per-render callers (rank.ts, QueueBanner, toast/stack.ts:140), so a locale-keyed memo with a before/after micro-benchmark is sound."
+      },
+      "7654": {
+        "at": "2026-12-16T03:36:57Z",
+        "why": "Confirmed update.ts fetches /version.json with no timeout (:24-35) and stamps lastCheckMs before awaiting (:46) while api.ts races fetches against a timer (:176-181), so a ~10s abort returning null like today's failures is a safe small fix."
       }
     },
     "auto_approved": [
