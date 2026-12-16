@@ -240,6 +240,57 @@ mod tests {
         }
     }
 
+    /// The card that steals an enemy Unit of (2) Cost or less (FvH #176).
+    const PRIVILEGE_ESCALATION: &str = "felinorsvshumans-176";
+
+    mod stolen {
+        use super::*;
+
+        /// R4590007: a bomb stolen after it was armed still fires on its caster's turns, and destroys the
+        /// Units of whoever does not control it then: the caster's own, the thief's survive.
+        fn stolen_bomb_destroys_its_casters_own_units(radiant: bool, seed: &str, turns: usize) {
+            let mut s = scenario(json!({
+                "seed": seed,
+                "p1": {
+                    "hand": [PRIVILEGE_ESCALATION],
+                    "field": [VANILLA],
+                    "mana": 10,
+                    "library": crate::filler(8),
+                },
+                "p2": {
+                    "hand": [card_spec(ID, radiant)],
+                    "field": [VANILLA, VANILLA],
+                    "mana": 10,
+                    "library": crate::filler(8),
+                },
+            }));
+            s.end_turn();
+            s.play(ID, json!({ "zone": 3 }));
+            s.end_turn();
+            let bomb = s.unit_at(P2, 3);
+            s.play(PRIVILEGE_ESCALATION, pick::targets(pick::id(&bomb.id)));
+            assert_eq!(s.card(bomb.id.as_str()).controller, P1, "stolen");
+            // The thief's turn passes, then the caster's starts: each of the caster's starts counts.
+            for _ in 1..turns {
+                s.end_turn().end_turn();
+                assert_eq!(enemy_units(&s), 2, "the caster's Units stand before its start number {turns}");
+            }
+            s.end_turn();
+            assert_eq!(enemy_units(&s), 0, "the caster's own Units are destroyed");
+            assert_eq!(own_units(&s), 2, "the thief's Unit and the stolen bomb stand");
+        }
+
+        #[test]
+        fn r4590007_a_stolen_bomb_destroys_its_casters_own_units() {
+            stolen_bomb_destroys_its_casters_own_units(false, "logic-bomb-stolen", 3);
+        }
+
+        #[test]
+        fn r4590007_a_stolen_radiant_bomb_destroys_its_casters_own_units() {
+            stolen_bomb_destroys_its_casters_own_units(true, "logic-bomb-stolen-radiant", 2);
+        }
+    }
+
     mod arrival {
         use super::*;
 

@@ -167,6 +167,26 @@ mod tests {
             assert_eq!(s.count("drawn"), 0);
         }
 
+        /// R55: each Trap is a real draw, so a full hand burns what does not fit.
+        #[test]
+        fn r55_a_full_hand_burns_the_traps_that_do_not_fit() {
+            let mut hand = vec![json!(ID)];
+            hand.extend(vec![json!(FILLER); 8]);
+            let mut s = scenario(json!({
+                "seed": "subject-9-full",
+                "p1": {
+                    "hand": hand,
+                    "library": deck(6, 2),
+                    "mana": 10,
+                },
+                "p2": { "hand": [FILLER], "library": crate::filler(3) },
+            }));
+            s.play(ID, json!({}));
+            // Eight cards left once the Cry is played: two Traps fit and the other three burn.
+            assert_eq!(of_def(&s.hand(P1), TRAP), 2, "two fit");
+            assert_eq!(s.last_count(GameEventType::Burned), 3);
+        }
+
         #[test]
         fn r1748000_the_count_reads_through_param() {
             let mut s = board(false, deck(8, 0), json!([]));

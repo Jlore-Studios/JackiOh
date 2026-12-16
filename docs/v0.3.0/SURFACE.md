@@ -1221,13 +1221,13 @@ mpsc channel. Time: `tokio::time::pause()` and `advance()` replace the TS manual
 > `golden check --file <path>` replays them with §13.2's hashes on any build; `golden check` alone folds the hotseat fixture to
 > `HOTSEAT_HASH` (now `ceea0935`), one pinned co-op record to `DUOS_HASH`, one pinned handicapped record
 > (`tests/fixtures/handicap-golden.json`, §13.1's seed 224 dealt with `--core`) to `HANDICAP_HASH` and one pinned dungeon-fight record
-> (`tests/fixtures/runstart-golden.json`, seed 58 dealt with `--start run --core`) to `RUN_START_HASH`, and four more pinned records, seed 1 dealt with `--core` (`tests/fixtures/{dealt,lastboards,glitchboards,classic}-golden.json`, with `--start dealt`, `--start last-boards`, `--start glitch-boards` and `--format classic`) to `DEALT_HASH`, `LAST_BOARDS_HASH`, `GLITCH_BOARDS_HASH` and `CLASSIC_HASH`, the state hash its last step ends on
-> (`crates/tools/src/golden.rs`, #7646). Each record replays identically with every random pool rotated, since a pool that names no set draws from every set (R380)
-> and Core decks alone would not hold it still; a unit test folds all eight fixtures with every pool rotated (#7130, #7646).
+> (`tests/fixtures/runstart-golden.json`, seed 58 dealt with `--start run --core`) to `RUN_START_HASH`, and six more pinned records, five of seed 1 dealt with `--core` (`tests/fixtures/{dealt,lastboards,glitchboards,classic,meditative}-golden.json`, with `--start dealt`, `--start last-boards`, `--start glitch-boards`, `--format classic` and `--format meditative`) and a Stinkyscape one (`stinkyscape-golden.json`, seed 19, `--format stinkyscape` with no `--core`, since the format holds no Core card) to `DEALT_HASH`, `LAST_BOARDS_HASH`, `GLITCH_BOARDS_HASH`, `CLASSIC_HASH`, `MEDITATIVE_HASH` and `STINKYSCAPE_HASH`, the state hash its last step ends on
+> (`crates/tools/src/golden.rs`, #7646, #7751). Each record replays identically with every random pool rotated, since a pool that names no set draws from every set (R380)
+> and Core decks alone would not hold it still; a unit test folds all ten fixtures with every pool rotated (#7130, #7646, #7751).
 > A change to a handicapped game's fold moves `HANDICAP_HASH` and regenerates the record
 > (`golden record --seeds 224..224 --core --out crates/tools/tests/fixtures/handicap-golden.json`) with the ruling that moved it, and the dungeon-fight record's
-> (`golden record --seeds 58..58 --start run --core --out crates/tools/tests/fixtures/runstart-golden.json`) likewise, and each of the four start records
-> (`golden record --seeds 1..1 --start dealt --core --out crates/tools/tests/fixtures/dealt-golden.json`, `--start last-boards` into `lastboards-golden.json`, `--start glitch-boards` into `glitchboards-golden.json`, `--format classic` into `classic-golden.json`, each with `--core`). The co-op
+> (`golden record --seeds 58..58 --start run --core --out crates/tools/tests/fixtures/runstart-golden.json`) likewise, and each of the six start records
+> (`golden record --seeds 1..1 --start dealt --core --out crates/tools/tests/fixtures/dealt-golden.json`, `--start last-boards` into `lastboards-golden.json`, `--start glitch-boards` into `glitchboards-golden.json`, `--format classic` into `classic-golden.json` and `--format meditative` into `meditative-golden.json`, each with `--core`; `golden record --seeds 19..19 --format stinkyscape --out crates/tools/tests/fixtures/stinkyscape-golden.json`). The co-op
 > record is regenerated the same way, from its pinned setup (`golden record --duos --out crates/tools/tests/fixtures/duos-golden.json`), and a test holds the file to what the command writes.
 
 The oracle the rewrite is held to, recorded from the TypeScript engine **before** any Rust runs

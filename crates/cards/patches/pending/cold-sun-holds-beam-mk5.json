@@ -1,0 +1,23 @@
+{
+  "title": "Patch: Cold Sun holds Beam mk5",
+  "sources": "issue #7368",
+  "notes": "Issue #7368 (the Stinkyscape+ card audit, item 6): the Terminus hull Cold Sun comes holding Chancemaker (3) and Beam mk5 (4), 7 mana of pieces, in place of Beam mk4 (3), the owner's call of 2026-12-16 (R7368001). Since issue #6510's (3) Chancemaker it had held 6 while its row and R6216004 counted it a 7; the twenty hulls are now five each of 4, 5, 6 and 7. The Last Voyage's and The Far Vagabond's scripts until #7368 are kept (R767000).",
+  "player": {
+    "title": "Cold Sun holds Beam mk5",
+    "new": [],
+    "balance": [
+      "Cold Sun (The Last Voyage's and The Far Vagabond's Terminus Starship): it now comes holding Beam mk5 in place of Beam mk4, so it is one of the strongest five again."
+    ],
+    "changes": [],
+    "text": [],
+    "fixes": []
+  },
+  "cards": [
+    "stinkyscapeplus-t-terminus-starship-cold-sun"
+  ],
+  "plays": [
+    "stinkyscapeplus-080",
+    "stinkyscapeplus-155",
+    "stinkyscapeplusplus-038"
+  ]
+}
