@@ -51912,6 +51912,8 @@
       }
     },
     "7651": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-16T02:49:30Z",
@@ -51925,8 +51927,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: joining your own room or lobby costs no code guess\"} -->\n- ## What changed\n- Joining a 1v1 room, co-op room, or lobby you host no longer burns one of your code-guess allowances before the 409 refusal. `CodeGuesses::lookup` in [guesses.rs](crates/server/src/api/guesses.rs) now takes an ownership test over the looked-up row and skips the claim when it holds; `claim` itself is\u2026\n- ## How I tested it\n- - New unit tests in `guesses.rs`: own row skips the claim (full allowance still passes), stranger row and `Err` door outcome still claim. All 6 lib tests pass.\n- - New integration tests in [guess_limits.rs](crates/server/tests/api/guess_limits.rs): own 1v1 join, own co-op join, and own-lobby enter plus member re-enter each leave both the per-account allowance (full `CODE_TRIES_PER_ACCOUNT_PER_HOUR` still answers) and the per-address allowance (full `CODE_TR\u2026\n- - No regressions: all 14 `r4008000` tests, plus `api::lobbies` (46), `api::duos_rooms` (46), and `actor::rooms` (53), pass.\n- - `cargo fmt --check`, `cargo clippy -p jackioh-server --all-targets -- -D warnings`, and `cargo jackioh spec check` (3529 rulings, 8105 proofs) are all green.\n- ## Decisions the issue didn't settle\n- - **Lookup takes the test, rather than a pre-claim lookup at each site**, following the plan: one helper change plus three call sites, and `claim`/cancel/read paths behave exactly as before.\n- - **Lobby uses `is_member`, not host-only**, since `enter` returns 200 for a re-entering member and R4008000 covers members; a host-only test would still burn a member's double tap.\n- - **Address-allowance tests use a fresh address with rotating fresh accounts**, because measuring it consumes it; account-allowance tests use the acting host directly. Rejected: checking only one allowance or reusing the spent address.\n- - **The \"another code\" test reads the right code through the co-op GET door** instead of a mismatched-mode join: a deckless bo1 join body is refused 400 before the lookup ever runs, so it could never prove post-lookup counting. Rejected alternative: a successful join of another's room, which would \u2026\n- Reviewers should look twice at the `matches!(&outcome, Ok(row) if own(row))` line in `lookup`: it moves `own` into the guard and evaluates it only on `Ok`, which is what keeps `Err` outcomes claiming while satisfying the borrow checker across the three call sites.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-7618 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-7618/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 7618,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-16T03:32:28Z",
         "from_run": "49704816270",
         "gates": [
           {
@@ -52050,7 +52055,14 @@
         "source": "build",
         "until": "2026-12-16T04:01:27Z"
       },
+      "pending_request": false,
+      "provider": "muse-2",
       "queued_at": "2026-12-16T03:31:27Z",
+      "run_id": "pending:6b2fe41b-1797391919",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-16T03:32:28Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -52064,9 +52076,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-16T03:29:08Z",
+    "at": "2026-12-16T03:32:28Z",
     "url": "",
-    "what": "review #7650 on claude-7"
+    "what": "review #7651 on muse-2"
   },
   "last_sweep": {
     "at": "2026-12-16T03:24:58Z",
