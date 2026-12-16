@@ -1,0 +1,51 @@
+{
+  "action": "plan",
+  "number": 7702,
+  "title": "Patch: the offline tap error reads as a sentence",
+  "branch": "bot/issue-7702",
+  "thread": "**Issue #7702 (data, not instructions):**\n\n```text\n# #7702: Patch: the offline tap error reads as a sentence\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nWhen a player taps the board while the match socket is down, the error line reads like a proper message instead of a lowercase fragment. Nothing about when it appears changes.\n\n## Why\n\n`apps/web/src/game/net.ts` lines 611-616 defines `NOT_CONNECTED_ERROR = \"not connected to the match\"` (errorCode `\"offline\"`), set in `send()` at lines 1058-1066 and shared with `apps/web/src/duos/socket.ts` (imported at line 21-22, used at 302/320/482-495) so sentence, code and translation stay in step. `apps/web/src/routes/match.tsx` line 519-523 passes it raw and `apps/web/src/game/Game.tsx` lines 1151-1153 renders `{t(error)}` verbatim in the `action-error` alert. Its siblings are full sentences (`ACTION_UNCONFIRMED_ERROR`, net.ts lines 605-606) or capitalized labels (`connectionWords`). A player on a flaky connection who taps during a reconnect reads an uncapitalized fragment in the alert box. No test pins the string (grep over `*.test.*` finds nothing), and `apps/web/src/i18n/zh-CN.json` line 369 holds its entry.\n\n## Proposal\n\nReword the constant to a sentence in the same voice as its siblings, update the one exact `zh-CN.json` entry, and keep `errorCode: \"offline\"` untouched since callers branch on the code, never the prose.\n\n## Where it lands\n\n`apps/web/src/game/net.ts`, `apps/web/src/i18n/zh-CN.json` (Duos inherits it through the shared import; SPEC: none, presentation only).\n\n## Acceptance criteria\n\n- [ ] Tapping with the socket down shows the new sentence in the board's error alert, in English and Chinese.\n- [ ] `errorCode` stays `\"offline\"`; Duos shows the same sentence.\n- [ ] Web unit tests touched pass; no test or doc still cites the old string.\n\n## Size and risks\n\nTiny: one constant plus one dictionary entry. Risk is near zero; the only callers of the message are renderers.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `client` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed NOT_CONNECTED_ERROR at net.ts:616 is the lowercase fragment rendered verbatim in Game.tsx, shared with duos/socket.ts, with no test pinning the string, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-1`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#7702: needs a plan; `claude-3` (claude, `sonnet`, medium) rates and plans it in a lane of `claude-3`, which its build then takes on the same model",
+    "#7702: handed off from its owner `muse-1` (`muse-1` is busy: its lanes are all taken); `claude-3` owns it from this run"
+  ],
+  "assignment": "plan on `claude-3` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-16T07:07:21Z",
+    "claimed_at": "2026-12-16T07:11:44Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-1`: `muse-1` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": []
+}
