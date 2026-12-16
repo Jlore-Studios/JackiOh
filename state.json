@@ -53055,6 +53055,13 @@
     "7676": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-16T05:19:49Z",
+        "difficulty": "medium",
+        "provider": "muse-2",
+        "tier": "medium",
+        "why": "No engine, AI, migration, or 40-file scope: two admin handlers plus a dashboard caller, the same call-site shape #6417 shipped as medium."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
