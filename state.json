@@ -55505,7 +55505,16 @@
       "failures": 0,
       "feedback_since": "2026-12-16T09:23:08Z",
       "issue": 7720,
-      "kind": "revise"
+      "kind": "revise",
+      "votes": {
+        "approvals": [],
+        "builder": "muse",
+        "built_by": "muse-1",
+        "rejections": [],
+        "reviews": [],
+        "sha": "71705f652714c16694f7a616568f4608d866748e",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "0aed8839a3551c80",
