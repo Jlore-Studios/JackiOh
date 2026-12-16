@@ -645,9 +645,8 @@ const SLUMBER_KEPT: [&str; 20] = [
 ];
 
 /// I19: board sweeps, each with the ruling letting it exile a Dormant card (R3539002, R3554002); its `exiled`
-/// looks like a random pick's (R4322000), so only the running card tells. Fusions sweep too (R43, R102); a bare
-/// id covers its past versions (R3538002, R7780007), and a past version listed alone sweeps where its card no
-/// longer does.
+/// looks like a random pick's (R4322000), so only the running card tells. Fusions sweep too (R43, R102); an id
+/// covers its past versions (R7780007).
 const BOARD_SWEEPS: [(&str, &str); 7] = [
     // S+ #4 through v0.6.5b: every card named with M, O, U, S or E (`exile_named`).
     ("stinkyscapeplus-004@v0.6.5b", "R3567000"),
@@ -670,7 +669,6 @@ const GIGA_GROWTHS: [(&str, &str); 1] = [("felinorsvshumans-100", "R5700060")];
 
 /// I19, I21: whether `def_id` is in `table` or a fusion holding one, which carries its text (R43, R102).
 fn listed_or_fused(state: &GameState, table: &[(&str, &str)], def_id: &str) -> bool {
-    // R7780007: a past version (VG #217, S #109) runs its card's text of then.
     let card = crate::catalog::past_card_of(def_id);
     table
         .iter()

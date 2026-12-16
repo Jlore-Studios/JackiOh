@@ -1415,7 +1415,7 @@ pub const NIGHT_MARKET_CN_LOTS: i32 = 3;
 pub const NIGHT_MARKET_ROCK_LOTS: i32 = 2;
 /// R1000: the stall's random AI generated card.
 pub const NIGHT_MARKET_AI_LOTS: i32 = 1;
-/// R7780005 (VG #101): the item shop's Items, its Reforgers and a Reforger's gold.
+/// R7780005.
 pub const ITEM_SHOP_ITEM_LOTS: i32 = 5;
 pub const ITEM_SHOP_REFORGER_LOTS: i32 = 1;
 pub const ITEM_SHOP_REFORGER_PRICE: i32 = 5;

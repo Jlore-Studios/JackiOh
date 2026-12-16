@@ -496,7 +496,7 @@ pub struct ForcedAttackBestArgs {
     pub among: Option<AttackAmong>,
 }
 
-/// R7780002 (VG #4.2): a forced attack (R53) on `autopilot::best_forced_attack`'s pick; in a dry run, the first.
+/// R7780002: `autopilot::best_forced_attack`'s pick; in a dry run, the first.
 pub fn forced_attack_best(args: ForcedAttackBestArgs) -> Effect {
     Effect::new("forcedAttackBest", move |ctx| {
         let Some(attacker) = instance_of(ctx, &args.attacker) else {

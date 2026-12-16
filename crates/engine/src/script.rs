@@ -781,7 +781,7 @@ pub struct StaticFlags {
     /// discount (`GameLog.mana_discounted`, `play_counts::record_discount`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub reads_play_discounts: Option<bool>,
-    /// R7780006 (VG #98): its play keeps `GameLog.play_before_last`.
+    /// R7780006.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub reads_play_before: Option<bool>,
     /// R5482005 (FvH #112): "X can be 0": its least X is `LEAST_X_CAN_BE_ZERO`, not `MIN_CHOSEN_X` (R348).

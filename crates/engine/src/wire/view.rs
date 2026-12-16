@@ -387,7 +387,7 @@ pub enum Enchantment {
     SwapsBook {
         from: String,
     },
-    /// R7780004 (VG #99): "Disenchant: the others cost (`amount`) less", the others carrying `group`.
+    /// R7780004: "Disenchant: the others cost (`amount`) less".
     DisenchantDiscount {
         group: String,
         amount: i32,

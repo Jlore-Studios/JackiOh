@@ -247,7 +247,7 @@ fn best_of(base: &GameState, player: PlayerId, candidates: &[ActionBody]) -> Opt
     best
 }
 
-/// R7780002 (VG #4.2): the target whose forced attack, tried as `trial` tries, ranks best; ties keep the earlier.
+/// R7780002: the best-ranked forced attack; ties keep the earlier.
 pub fn best_forced_attack(
     state: &GameState,
     attacker: &CardInstance,

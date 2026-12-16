@@ -193,7 +193,7 @@ pub fn mana_discounted_this_game(state: &GameState, player: PlayerId) -> i32 {
         .unwrap_or(0)
 }
 
-/// R7780006 (VG #98): `player`'s last face-up play before `def_id`'s own.
+/// R7780006.
 pub fn face_up_play_before(state: &GameState, player: PlayerId, def_id: &str) -> Option<FaceUpRecord> {
     let log = state.players[player].game_log.as_ref()?;
     match &log.last_face_up_play {

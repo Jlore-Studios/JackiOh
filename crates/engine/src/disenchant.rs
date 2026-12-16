@@ -90,7 +90,7 @@ pub fn apply_disenchant(
     Ok(())
 }
 
-/// R7780004 (VG #99): the card's `DisenchantDiscount`s, off its group's others in the hand.
+/// R7780004.
 fn discount_the_others(state: &mut GameState, player: PlayerId, card: &CardInstance) {
     let discounts: Vec<(String, i32)> = crate::enchantments::enchantments_of(card)
         .iter()

@@ -438,7 +438,7 @@ pub struct AddRandomFromCatalogArgs {
     /// R3570001 (Stinkyscape+ #142): each card enters evolved (R3536002) if it prints an Evolve hook.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub enters_evolved: Option<bool>,
-    /// R7780004 (VG #99): each card's enchantments.
+    /// R7780004.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub enchantments: Option<Vec<Enchantment>>,
 }

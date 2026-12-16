@@ -2493,7 +2493,7 @@ pub struct GameLog {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub mana_discounted: Option<i32>,
-    /// R7780006 (VG #98): the face-up play before the last, kept by a `reads_play_before` card's play alone.
+    /// R7780006: kept by a `reads_play_before` play alone.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub play_before_last: Option<FaceUpRecord>,
