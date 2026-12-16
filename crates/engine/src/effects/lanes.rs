@@ -1,14 +1,16 @@
 //! Lanes and stacks, Vainglorious wave 1's engine F (issue #7770): "Attack down this lane" (R7770000,
-//! R7770001).
+//! R7770001) and the summon of many cards where each fits (R7770006).
 //!
 //! The verbs here read §3.1's lanes: the zones of one column, a side's unit zone, then its backrow zone,
 //! then its hero behind them.
 
 use serde::{Deserialize, Serialize};
 
-use super::targets::{TargetSpec, instance_of};
+use super::summon::{SummonPlacement, face_probe, summon_fresh};
+use super::targets::{PlayerSpec, TargetSpec, instance_of, player_of};
 use crate::damage::DamageTarget;
-use crate::script::Effect;
+use crate::resolve::lazy_part;
+use crate::script::{Effect, EffectPart};
 use crate::state::{CardInstance, GameState};
 use crate::wire::{PlayerId, Row, ZoneName, opponent_of};
 use crate::zones::ZoneSlot;
@@ -106,5 +108,73 @@ pub fn attack_down_lane(args: AttackDownLaneArgs) -> Effect {
                 crate::combat::force_attack(&mut ctx.sink, &attacker, &DamageTarget::Hero { player });
             }
         }
+    })
+}
+
+/// `summon_fitting`'s arguments.
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+#[serde(rename_all = "camelCase")]
+pub struct SummonFittingArgs {
+    /// The cards to summon, in the order the text lists them.
+    pub def_ids: Vec<String>,
+    /// Whose side; default the controller's.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub player: Option<PlayerSpec>,
+    /// Every card Radiant ("Radiant summons").
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub radiant: Option<bool>,
+}
+
+/// R7770006 (VG #187 Halcyon Fold, #219 Sovereigns Rise): summon `def_ids` "where each fits best": first each
+/// lane-bound card (R7770005) in the first of its lanes open in its row, in list order, then the rest, each
+/// a plain summon (§6.3, R64). A card with no zone it may take is not summoned; no Cry (R1).
+pub fn summon_fitting(args: SummonFittingArgs) -> Effect {
+    lazy_part("summonFitting", move |ctx, _memo| {
+        let player = player_of(ctx, args.player.unwrap_or(PlayerSpec::SelfSide));
+        let radiant = args.radiant == Some(true);
+        let source_id = ctx.self_.as_ref().map(|me| me.id.clone());
+        let bound: Vec<(String, Option<Vec<i32>>)> = args
+            .def_ids
+            .iter()
+            .map(|def_id| {
+                let probe = face_probe(def_id, player, radiant);
+                (
+                    def_id.clone(),
+                    crate::play_choices::bound_lanes(ctx.state, &probe),
+                )
+            })
+            .collect();
+        let ordered = bound
+            .iter()
+            .filter(|(_, lanes)| lanes.is_some())
+            .chain(bound.iter().filter(|(_, lanes)| lanes.is_none()));
+        let effects: Vec<Effect> = ordered
+            .cloned()
+            .map(|(def_id, lanes)| {
+                let at = SummonPlacement {
+                    radiant: args.radiant,
+                    source_id: source_id.clone(),
+                    ..SummonPlacement::default()
+                };
+                Effect::new("summonFittingCard", move |ctx| match &lanes {
+                    None => {
+                        summon_fresh(ctx, &def_id, player, &at);
+                    }
+                    Some(lanes) => {
+                        for lane in lanes {
+                            let named = SummonPlacement {
+                                lane: Some(*lane),
+                                ..at.clone()
+                            };
+                            if summon_fresh(ctx, &def_id, player, &named).is_some() {
+                                return;
+                            }
+                        }
+                    }
+                })
+            })
+            .collect();
+        EffectPart { effects, memo: None }
     })
 }

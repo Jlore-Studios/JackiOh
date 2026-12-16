@@ -1,12 +1,14 @@
 //! Lanes and stacks, Vainglorious wave 1's engine F (issue #7770), on `vg-lanes-` fixtures: "Attack down this
-//! lane" and "End of EITHER player's turn" (R7770000, R7770001).
+//! lane" and "End of EITHER player's turn" (R7770000, R7770001); stack bases in the backrow, the damage one
+//! deals and the Burn one gives a Unit on it that is attacked (R7770002 to R7770004); lane-bound plays and
+//! the summon of many cards where each fits (R7770005, R7770006).
 
 use jackioh_engine::effects;
 use jackioh_engine::effects::{AttackDownLaneArgs, LaneTarget, TargetSpec, lane_target};
 use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
 
-use crate::rules::fixtures::harness::{both, setup_catalog};
+use crate::rules::fixtures::harness::{both, run_effect, setup_catalog};
 
 /// A 6/28 that can't attack and attacks down its lane at the end of either player's turn (VG #149's shape).
 const KRAKEN: &str = "vg-lanes-kraken";
@@ -16,6 +18,15 @@ const WALL: &str = "vg-lanes-wall";
 const TAUNT: &str = "vg-lanes-taunt";
 const FLIER: &str = "vg-lanes-flier";
 const FIELD_SPELL: &str = "vg-lanes-field-spell";
+/// A Field Spell a Unit may be Stacked on, which Burns a Unit on it that is attacked (VG #151.1's shape).
+const PUDDLE: &str = "vg-lanes-puddle";
+/// A 0/5 Unit a Unit may be Stacked on, taking damage as it lands (VG #153.1's shape).
+const GROUND: &str = "vg-lanes-ground";
+/// A Unit played only into lane 2 or 4 (VG #188's shape), and one only into lane 3 (VG #189's).
+const SIDE_LANES: &str = "vg-lanes-side-lanes";
+const MID_LANE: &str = "vg-lanes-mid-lane";
+const PUDDLE_BURN: i32 = 3;
+const GROUND_DAMAGE: i32 = 3;
 
 const KRAKEN_ATTACK: i32 = 6;
 const KRAKEN_HEALTH: i32 = 28;
@@ -89,6 +100,10 @@ fn register() {
             json!([{ "kind": "Flying" }]),
         ),
         field_spell(7770905, FIELD_SPELL),
+        field_spell(7770906, PUDDLE),
+        unit(7770907, GROUND, 0, 5, json!([{ "kind": "Can't attack" }])),
+        unit(7770908, SIDE_LANES, WALL_ATTACK, WALL_HEALTH, json!([])),
+        unit(7770909, MID_LANE, WALL_ATTACK, WALL_HEALTH, json!([])),
     ] {
         catalog.insert(card.id.clone(), card);
     }
@@ -96,6 +111,40 @@ fn register() {
     let mut scripts: IndexMap<String, CardScripts> = registered_scripts().clone();
     scripts.insert(KRAKEN.into(), attacks_down_lane(true));
     scripts.insert(OWN_TURN.into(), attacks_down_lane(false));
+    scripts.insert(
+        PUDDLE.into(),
+        both(Script {
+            static_flags: Some(StaticFlags {
+                stack_base: Some(true),
+                stacked_attacked_burn: Some(PUDDLE_BURN),
+                ..StaticFlags::default()
+            }),
+            ..Script::default()
+        }),
+    );
+    for (id, lanes) in [(SIDE_LANES, vec![2, 4]), (MID_LANE, vec![3])] {
+        scripts.insert(
+            id.into(),
+            both(Script {
+                static_flags: Some(StaticFlags {
+                    plays_in_lanes: Some(lanes),
+                    ..StaticFlags::default()
+                }),
+                ..Script::default()
+            }),
+        );
+    }
+    scripts.insert(
+        GROUND.into(),
+        both(Script {
+            static_flags: Some(StaticFlags {
+                stack_base: Some(true),
+                stack_base_damage: Some(GROUND_DAMAGE),
+                ..StaticFlags::default()
+            }),
+            ..Script::default()
+        }),
+    );
     register_scripts(scripts);
 }
 
@@ -244,5 +293,225 @@ mod r7770001_end_of_either_players_turn {
         assert_eq!(hero_health(&s, P2), hero - KRAKEN_ATTACK);
         s.end_turn();
         assert_eq!(hero_health(&s, P2), hero - KRAKEN_ATTACK);
+    }
+}
+
+/// P1 holds `hand` with `p1` on its field (`(def, row, lane)`), P2 a Unit to attack with.
+fn stack_board(seed: &str, hand: &[&str], p1: &[(&str, &str, i32)], p2: &[(&str, &str, i32)]) -> Scenario {
+    register();
+    let side = |list: &[(&str, &str, i32)], row: &str| -> Value {
+        Value::Array(
+            list.iter()
+                .filter(|(_, r, _)| *r == row)
+                .map(|(def, _, lane)| {
+                    if row == "units" {
+                        json!({ "def": def, "lane": lane, "position": "ATK" })
+                    } else {
+                        json!({ "def": def, "lane": lane, "faceUp": true })
+                    }
+                })
+                .collect(),
+        )
+    };
+    let library = json!([WALL, WALL, WALL, WALL, WALL, WALL]);
+    let mut s = scenario(json!({
+        "seed": seed,
+        "active": "p1",
+        "p1": { "field": side(p1, "units"), "backrow": side(p1, "backrow"), "hand": hand, "library": library.clone() },
+        "p2": { "field": side(p2, "units"), "backrow": side(p2, "backrow"), "hand": [], "library": library },
+    }));
+    for player in [P1, P2] {
+        s.state_mut().players[player].auto_end_turn = Some(false);
+    }
+    s
+}
+
+fn offered_zones(s: &Scenario, card: &str) -> Vec<(Row, i32)> {
+    s.plays_of(card)
+        .into_iter()
+        .filter_map(|action| match action {
+            ActionBody::Play { zone, .. } => zone.map(|zone| (zone.row, zone.lane)),
+            _ => None,
+        })
+        .collect()
+}
+
+mod r7770002_a_backrow_stack_base {
+    use super::*;
+
+    #[test]
+    fn r7770002_a_unit_is_played_onto_a_field_spell_stack_base_and_stands_there() {
+        let mut s = stack_board(
+            "r7770002-onto",
+            &[WALL],
+            &[(PUDDLE, "backrow", 3), (FIELD_SPELL, "backrow", 4)],
+            &[(WALL, "units", 1)],
+        );
+        let zones = offered_zones(&s, WALL);
+        assert!(zones.contains(&(Row::Backrow, 3)), "{zones:?}");
+        assert!(
+            !zones.contains(&(Row::Backrow, 4)),
+            "a Field Spell without the flag is no base"
+        );
+        let puddle = must(s.backrow(P1, 3), "the puddle");
+        let wall = s.hand(P1)[0].clone();
+        s.play(wall.id.as_str(), json!({ "zone": 3, "row": "backrow" }));
+        let top = must(s.backrow(P1, 3), "the zone's top");
+        assert_eq!(top.id, wall.id);
+        assert!(top.position.is_some(), "it stands, a Unit");
+        let beneath: Vec<String> = jackioh_engine::zones::beneath_at(
+            s.state(),
+            jackioh_engine::zones::ZoneSlot {
+                player: P1,
+                row: Row::Backrow,
+                lane: 3,
+            },
+        )
+        .iter()
+        .map(|card| card.id.clone())
+        .collect();
+        assert_eq!(beneath, vec![puddle.id.clone()]);
+    }
+
+    #[test]
+    fn r7770002_the_opponents_base_is_not_offered() {
+        let s = stack_board(
+            "r7770002-theirs",
+            &[WALL],
+            &[],
+            &[(PUDDLE, "backrow", 3), (WALL, "units", 1)],
+        );
+        let zones = offered_zones(&s, WALL);
+        assert!(zones.iter().all(|(row, _)| *row == Row::Units), "{zones:?}");
+    }
+}
+
+mod r7770003_damage_as_it_is_stacked {
+    use super::*;
+
+    #[test]
+    fn r7770003_a_unit_played_onto_the_base_takes_its_damage() {
+        let mut s = stack_board(
+            "r7770003-damage",
+            &[WALL],
+            &[(GROUND, "units", 2)],
+            &[(WALL, "units", 1)],
+        );
+        assert!(offered_zones(&s, WALL).contains(&(Row::Units, 2)));
+        let wall = s.hand(P1)[0].clone();
+        s.play(wall.id.as_str(), json!({ "zone": 2 }));
+        assert_eq!(s.unit_at(P1, 2).id, wall.id);
+        assert_eq!(s.card(wall.id.as_str()).damage, GROUND_DAMAGE);
+    }
+
+    #[test]
+    fn r7770003_a_unit_played_into_an_open_zone_takes_none() {
+        let mut s = stack_board(
+            "r7770003-open",
+            &[WALL],
+            &[(GROUND, "units", 2)],
+            &[(WALL, "units", 1)],
+        );
+        let wall = s.hand(P1)[0].clone();
+        s.play(wall.id.as_str(), json!({ "zone": 3 }));
+        assert_eq!(s.card(wall.id.as_str()).damage, 0);
+    }
+}
+
+mod r7770004_burn_when_attacked_on_the_base {
+    use super::*;
+
+    #[test]
+    fn r7770004_a_unit_on_the_base_gets_burn_when_attacked() {
+        let mut s = stack_board(
+            "r7770004-burn",
+            &[WALL],
+            &[(PUDDLE, "backrow", 3)],
+            &[(WALL, "units", 1)],
+        );
+        let wall = s.hand(P1)[0].clone();
+        s.play(wall.id.as_str(), json!({ "zone": 3, "row": "backrow" }));
+        s.end_turn();
+        let attacker = s.unit_at(P2, 1);
+        s.attack(attacker.id.as_str(), wall.id.as_str());
+        assert_eq!(
+            jackioh_engine::afflictions::burn_on(s.card(wall.id.as_str())),
+            PUDDLE_BURN
+        );
+    }
+
+    #[test]
+    fn r7770004_a_unit_off_any_base_gets_none() {
+        let mut s = stack_board("r7770004-none", &[], &[(WALL, "units", 3)], &[(WALL, "units", 1)]);
+        let wall = s.unit_at(P1, 3);
+        s.end_turn();
+        let attacker = s.unit_at(P2, 1);
+        s.attack(attacker.id.as_str(), wall.id.as_str());
+        assert_eq!(jackioh_engine::afflictions::burn_on(s.card(wall.id.as_str())), 0);
+    }
+}
+
+mod r7770005_lane_bound_plays {
+    use super::*;
+
+    #[test]
+    fn r7770005_only_its_lanes_are_offered_and_another_is_refused() {
+        let mut s = stack_board("r7770005-lanes", &[SIDE_LANES], &[], &[(WALL, "units", 1)]);
+        let zones = offered_zones(&s, SIDE_LANES);
+        assert_eq!(zones, vec![(Row::Units, 2), (Row::Units, 4)]);
+        let card = s.hand(P1)[0].clone();
+        let id = card.id.clone();
+        s.expect_refused(move |s| s.play(id.as_str(), json!({ "zone": 1 })));
+        s.play(card.id.as_str(), json!({}));
+        assert_eq!(s.unit_at(P1, 2).id, card.id, "no zone named: its first lane");
+    }
+
+    #[test]
+    fn r7770005_with_its_lanes_full_it_cannot_be_played() {
+        let s = stack_board(
+            "r7770005-full",
+            &[MID_LANE],
+            &[(WALL, "units", 3)],
+            &[(WALL, "units", 1)],
+        );
+        assert!(!s.can_play(MID_LANE));
+    }
+}
+
+mod r7770006_summoned_where_each_fits {
+    use super::*;
+
+    fn fitting(def_ids: &[&str]) -> Effect {
+        effects::summon_fitting(effects::SummonFittingArgs {
+            def_ids: def_ids.iter().map(|id| id.to_string()).collect(),
+            ..Default::default()
+        })
+    }
+
+    #[test]
+    fn r7770006_lane_bound_cards_take_their_lanes_first() {
+        let mut s = stack_board("r7770006-fit", &[], &[], &[(WALL, "units", 1)]);
+        run_effect(
+            s.state_mut(),
+            fitting(&[WALL, WALL, SIDE_LANES, MID_LANE, WALL]),
+            P1,
+        );
+        let at = |lane: i32| s.unit(P1, lane).map(|card| card.def_id);
+        assert_eq!(at(2).as_deref(), Some(SIDE_LANES));
+        assert_eq!(at(3).as_deref(), Some(MID_LANE));
+        assert_eq!(at(1).as_deref(), Some(WALL));
+        assert_eq!(at(4).as_deref(), Some(WALL));
+        assert_eq!(at(5).as_deref(), Some(WALL));
+    }
+
+    #[test]
+    fn r7770006_a_card_with_no_lane_open_is_skipped() {
+        let mut s = stack_board("r7770006-skip", &[], &[(WALL, "units", 3)], &[(WALL, "units", 1)]);
+        run_effect(s.state_mut(), fitting(&[MID_LANE, WALL]), P1);
+        let mids = (1..=5)
+            .filter(|lane| s.unit(P1, *lane).is_some_and(|card| card.def_id == MID_LANE))
+            .count();
+        assert_eq!(mids, 0);
+        assert_eq!(s.unit(P1, 1).map(|card| card.def_id).as_deref(), Some(WALL));
     }
 }
