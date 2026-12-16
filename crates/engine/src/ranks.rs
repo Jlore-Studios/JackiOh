@@ -293,19 +293,27 @@ pub fn allure_on_damage(sink: &mut EngineSink<'_>, source: &CardInstance, target
     crate::resolve::apply_effects(&[allure], &mut ctx);
 }
 
-/// R7771002: VG #209's fight as a Unit attacks a Unit (§4.2 step 5): the lower rank is destroyed; a tie goes to
-/// the lone fight-source side, else a coin. Returns whether it fought.
-pub fn fight(sink: &mut EngineSink<'_>, attacker: &CardInstance, defender: &CardInstance) -> bool {
-    let sources = rank_sources(sink.state);
+/// R7771002: how VG #209's fight would end, read with no draw, for `fight` and the combat forecast.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum FightCall {
+    Unfought,
+    Loser(String),
+    /// A tie a coin decides.
+    Coin,
+}
+
+/// R7771002: the fight's call as `attacker` attacks `defender`.
+pub fn fight_call(state: &GameState, attacker: &CardInstance, defender: &CardInstance) -> FightCall {
+    let sources = rank_sources(state);
     let fighters: Vec<&RankSource> = sources.iter().filter(|source| source.text.fight).collect();
-    let Some(first) = fighters.first() else {
-        return false;
-    };
+    if fighters.is_empty() {
+        return FightCall::Unfought;
+    }
     let (Some(attacking), Some(defending)) = (
-        rank_under(sink.state, &sources, attacker),
-        rank_under(sink.state, &sources, defender),
+        rank_under(state, &sources, attacker),
+        rank_under(state, &sources, defender),
     ) else {
-        return false;
+        return FightCall::Unfought;
     };
     let holds = |player: PlayerId| fighters.iter().any(|source| source.card.controller == player);
     let loser = match attacking.cmp(&defending) {
@@ -316,15 +324,32 @@ pub fn fight(sink: &mut EngineSink<'_>, attacker: &CardInstance, defender: &Card
             match (holds(attacker.controller), holds(defender.controller)) {
                 (true, false) if !one_side => defender,
                 (false, true) if !one_side => attacker,
-                _ => {
-                    if sink.rng.coin() {
-                        attacker
-                    } else {
-                        defender
-                    }
-                }
+                _ => return FightCall::Coin,
             }
         }
+    };
+    FightCall::Loser(loser.id.clone())
+}
+
+/// R7771002: VG #209's fight as a Unit attacks a Unit (§4.2 step 5): the lower rank is destroyed; a tie goes to
+/// the lone fight-source side, else a coin. Returns whether it fought.
+pub fn fight(sink: &mut EngineSink<'_>, attacker: &CardInstance, defender: &CardInstance) -> bool {
+    let loser = match fight_call(sink.state, attacker, defender) {
+        FightCall::Unfought => return false,
+        FightCall::Loser(id) if id == attacker.id => attacker,
+        FightCall::Loser(_) => defender,
+        FightCall::Coin => {
+            if sink.rng.coin() {
+                attacker
+            } else {
+                defender
+            }
+        }
+    };
+    let sources = rank_sources(sink.state);
+    let fighters: Vec<&RankSource> = sources.iter().filter(|source| source.text.fight).collect();
+    let Some(first) = fighters.first() else {
+        return false;
     };
     // Source: the winner's fight source, else the first.
     let winner = if loser.id == attacker.id {
