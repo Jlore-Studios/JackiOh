@@ -59400,7 +59400,8 @@
     "7842": {
       "owner": "muse-1",
       "owner_since": "2026-12-16T17:11:48Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "7843": {
       "owner": "muse-1",
@@ -85906,13 +85907,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-22T01:20:38Z",
-        "number": 4425,
-        "title": "Patch: the fuzz plays practice sandbox games, using the sandbox's tools at random mid-game",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-21T04:25:04Z",
         "number": 4377,
         "title": "Patch: card controls announce the card's full rules text to screen readers",
@@ -87306,6 +87300,13 @@
         "title": "Patch: think proves it reads every gate setup field, not just run-start handicaps and marks",
         "verdict": "auto-rejected",
         "why": "rejected by the judge"
+      },
+      {
+        "at": "2026-12-16T17:12:20Z",
+        "number": 7842,
+        "title": "Patch: the fuzz-corpus pull-request test lints every record, and replays only the ones the pull request touched",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
       }
     ],
     "declined": [
