@@ -49366,7 +49366,7 @@
       }
     },
     "7599": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
       "failures": 0,
       "file_wait": {
@@ -49402,25 +49402,24 @@
         "reason": "planned on opus",
         "trail": "assault-121\\\\|infiniteassault-191\\\\|stinkyscapeplus-031\\\\|felinorsvshumans-1[34][07]\\\\|infiniteassault-175\\\\|felinorsvshumans-125\\\" crates/engine/tests/go\u2026\n- Bash: {\"command\": \"grep -rn \\\"PileZone::Hand\\\\|\\\\\\\"zone\\\\\\\": \\\\\\\"hand\\\\\\\"\\\" crates/cards/src/scripts crates/engine/src --include=*.rs | grep -v \\\"test\\\" | head -20\", \"description\": \"Find pick prompts over \u2026\n- Bash: {\"command\": \"grep -rn \\\"handMarked\\\\|hand_marked\\\\|revealed_hand\\\\|hand_revealed_to\\\" crates/*/README.md apps/web/README.md docs/architecture.md 2>/dev/null | head\", \"description\": \"Check READMEs men\u2026\n- Bash: {\"command\": \"grep -n \\\"comments check\\\" crates/tools/README.md | cut -c1-1500\", \"description\": \"Read comments check docs\"}\n- Bash: {\"command\": \"grep -n \\\"SOUL_READ\\\\b.*=\\\\|fn board\\\\|register_all\\\\|use \\\" crates/engine/tests/rules/combat_reactions.rs | head -20; grep -n \\\"jackioh-cards\\\\|jackioh_cards\\\" crates/engine/Cargo.toml\"\u2026\n- Bash: {\"command\": \"sed -n 1,40p crates/engine/tests/rules/fixtures/combat_reactions.rs | head -50; sed -n 14,30p crates/engine/tests/rules/combat_reactions.rs; sed -n 25,35p crates/engine/Cargo.toml\", \"des\u2026\n- Bash: {\"command\": \"grep -rln \\\"choose_from_hand\\\\|choose_cost_in_hand\\\\|secret_pick\\\" crates/engine/tests/rules/ | head; grep -rn \\\"SOUL_READ\\\" crates/engine/tests/rules/fixtures/*.rs | head -3; grep -rn \\\u2026\n- Bash: {\"command\": \"grep -n \\\"choose_from_hand\\\\|choose_cost_in_hand\\\" crates/engine/tests/rules/prompt_kinds.rs crates/engine/tests/rules/fixtures/prompts.rs crates/engine/tests/rules/effects_choose.rs | h\u2026\n- Bash: {\"command\": \"sed -n 955,1000p crates/engine/tests/rules/prompt_kinds.rs; sed -n 440,500p crates/engine/tests/rules/fixtures/prompts.rs\", \"description\": \"Read prompt_kinds hand look test and fixtures\"}\n- Bash: {\"command\": \"sed -n 410,440p crates/engine/tests/rules/fixtures/prompts.rs; grep -n \\\"pub fn mind_melt\\\\|fn mind_melt\\\" crates/engine/tests/rules/fixtures/prompts.rs\", \"description\": \"Find mind_melt \u2026\n- Bash: {\"command\": \"grep -rln \\\"hand_marked\\\" crates/engine/tests/rules/ | head; grep -rn \\\"fn r1141\\\" crates/engine/tests crates/cards/src | head -5\", \"description\": \"Find hand_marked tests\"}\n- Bash: {\"command\": \"grep -n \\\"hand_marked\\\" -B 30 crates/engine/tests/rules/effects_delay.rs | grep -n \\\"fn \\\\|hand_watch\\\\|mark\\\" | head -20\", \"description\": \"See how effects_delay builds hand marks\"}\n- Bash: {\"command\": \"sed -n 1630,1720p crates/engine/src/triggers.rs\", \"description\": \"Read settle loop\"}\n- Bash: {\"command\": \"sed -n 396,470p crates/engine/tests/rules/concealed_copy.rs\", \"description\": \"Read concealed_copy R4592003 test\"}\n- Bash: {\"command\": \"grep -rn \\\"hand_marked\\\\|handMarked\\\" crates/engine/src crates/tools/src crates/shared/src --include=*.rs | grep -v \\\"view_for.rs\\\\|wire/view.rs\\\" | head\", \"description\": \"Find other con\u2026\n- Bash: {\"command\": \"sed -n 6165,6230p crates/engine/src/testkit/invariants.rs\", \"description\": \"Read check_duos_view_redaction\"}\n- Bash: {\"command\": \"grep -rn \\\"pending = Some(\\\" crates/engine/src --include=*.rs | grep -v testkit | head\", \"description\": \"Find direct pending assignments\"}\n- Bash: {\"command\": \"grep -rln \\\"hand-slot--revealed\\\" apps/web/src | head; grep -rn \\\"hand-slot--revealed\\\\|data-revealed\\\" apps/web/src --include=*.css | head\", \"description\": \"Find CSS for revealed hand s\u2026\n- Bash: {\"command\": \"sed -n 775,800p apps/web/src/game/board.css; sed -n 910,960p apps/web/src/game/board.css\", \"description\": \"Read revealed hand CSS\"}\n- Bash: {\"command\": \"grep -rln \\\"Look at your opponent's hand\\\\|look at your opponent's hand\\\\|Look at their hand\\\" crates/cards/src/scripts | head -20\", \"description\": \"Find all cards that look at the oppon\u2026\n- Bash: {\"command\": \"grep -n \\\"Look at your opponent's hand\\\\|opponent's hand\\\" spec/08-catalog/*.md | cut -c1-260 | grep -i \\\"look\\\" | head -20\", \"description\": \"Find catalog rows with looks at the opponent\u2026\n- Bash: {\"command\": \"grep -rlo \\\"classic-011\\\\|infiniteassault-121\\\\|infiniteassault-191\\\\|stinkyscapeplus-031\\\\|felinorsvshumans-130\\\\|felinorsvshumans-147\\\\|infiniteassault-175\\\\|felinorsvshumans-125\\\" cra\u2026\n- Bash: {\"command\": \"grep -rn \\\"xp-selfplay\\\" crates/server/tests --include=*.rs | head -5; cat crates/tools/tests/fixtures/hashes.rs | head -20\", \"description\": \"Check pinned hashes and selfplay fixture use\u2026\n- Bash: {\"command\": \"ls crates/tools/tests/fixtures/ | head; grep -lo \\\"classic-011\\\\|infiniteassault-121\\\\|infiniteassault-191\\\\|stinkyscapeplus-031\\\\|felinorsvshumans-130\\\\|felinorsvshumans-147\\\\|infinitea\u2026\n- Bash: {\"command\": \"grep -rln \\\"reveals_opponents_hand: Some(true)\\\" crates/cards/src | head\", \"description\": \"Find cards with the reveal flag\"}\n- Bash: {\"command\": \"grep -n \\\"Ground Truth\\\\|revealed\\\\|R4592003\\\\|hidden_instance_ids\\\" crates/ai/README.md crates/engine/README.md crates/shared/README.md apps/web/README.md | head\", \"description\": \"Check\u2026\n- Bash: {\"command\": \"sed -n 120,130p crates/ai/README.md; sed -n 606,615p crates/ai/README.md\", \"description\": \"Read AI README lines on revealed hands\"}\n- said: Research is done. The design is clear enough to write the plan now.\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-7599/.bot-plan.md\", \"content\": \"## Goal\\n\\nTwo changes to what the issue says. First, the generic rule also reaches IA #175 Fingerprinter's and FvH #1\u2026\n- Bash: {\"command\": \"sed -n 995,1060p crates/engine/tests/rules/prompt_kinds.rs\", \"description\": \"Read full e17 chooser test\"}\n- Bash: {\"command\": \"sed -n 225,280p crates/engine/tests/rules/hand_deck_fuse.rs\", \"description\": \"Read hand_deck_fuse reveal test\"}\n- Bash: {\"command\": \"wc -w .bot-plan.md; wc -c .bot-plan.md\", \"description\": \"Measure plan length\"}\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-7599/.bot-plan.md\", \"content\": \"## Goal\\n\\nTwo changes to what the issue says. First, the generic rule also reaches the Radiant look of IA #175 Finger\u2026\n- Bash: {\"command\": \"wc -w .bot-plan.md; git status --porcelain\", \"description\": \"Check plan length and clean tree\"}\n- said: Planned."
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
-      "owner": "claude-6",
-      "owner_since": "2026-12-15T23:24:44Z",
-      "owner_why": "it plans it",
+      "live": "building",
+      "owner": "claude-8",
+      "owner_since": "2026-12-16T01:57:26Z",
+      "owner_why": "handed off from `claude-6`: `claude-6` is busy: its lanes are all taken",
       "pending_request": false,
       "planned_at": "2026-12-15T23:52:31Z",
       "planned_by": "`claude-6` (claude, `opus`, strong)",
       "planned_by_id": "claude-6",
       "planned_model": "opus",
       "planned_tier": "strong",
-      "provider": "claude-6",
+      "provider": "claude-8",
       "queued_at": "2026-12-15T23:21:45Z",
       "requested_by": "MaxGoetzmann",
-      "run_id": "49673473358",
+      "run_id": "pending:854456b7-1797386215",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-15T23:24:44Z",
+      "started_at": "2026-12-16T01:57:26Z",
       "stop_requested": false,
       "taken_asks": []
     },
@@ -50970,9 +50969,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-16T01:56:42Z",
+    "at": "2026-12-16T01:57:26Z",
     "url": "",
-    "what": "review #7632 on claude-4"
+    "what": "build #7599 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-16T01:46:06Z",
