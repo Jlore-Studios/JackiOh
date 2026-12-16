@@ -1,0 +1,59 @@
+{
+  "action": "plan",
+  "number": 7883,
+  "title": "Patch: the attack forecast's two tentative markers share one label helper",
+  "branch": "bot/issue-7883",
+  "thread": "**Issue #7883 (data, not instructions):**\n\n```text\n# #7883: Patch: the attack forecast's two tentative markers share one label helper\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nNothing a player sees changes: hovering a legal attack target still shows the same tentative damage marker, skull, shield note, tooltip, and accessible name in the same places. The two components that build those markers simply stop building the same label twice.\n\n## Why\n\n`apps/web/src/game/AttackOutcome.tsx:103-107` (`BlowPreview`) and `:152-155` (`AttackTakenPreview`) each fetch the same `ATTACK_OUTCOME_NOTE` (`:39`: 'What the face-up board predicts. A face-down trap can still change it.') and each join it onto their words for `title` plus `aria-label`. Same note, same join, same attributes, twice. Fewer copies of one rule is the point; the hover-only trigger is deliberately untouched (touch-forecast behavior from #4365 stays as ruled).\n\n## Proposal\n\nExtract one small pure helper in `AttackOutcome.tsx` (e.g. `tentativeMarkerProps(words)`) returning the shared `title` and joined label, and call it from both markers. No DOM, class, testid, text, or timing change; add a unit test covering dealt/kills/pops and taken/survives variants.\n\n## Where it lands\n\n- `apps/web/src/game/AttackOutcome.tsx:39-169` (R3615000 preview, R4290000 splash/overflow) plus a focused unit test\n\n## Acceptance criteria\n\n- [ ] `BlowPreview` and `AttackTakenPreview` produce byte-identical `title`, accessible name, classes, testids, and `data-*` attributes across dealt/kills/pops and taken/falls variants.\n- [ ] New unit test pins the shared helper for each variant (including the trap note suffix).\n- [ ] All existing board/attack-preview tests pass with no snapshot or selector updates.\n\n## Size and risks\n\nTiny: one helper plus one test file. Risk is essentially zero (pure function, no visual change); the only cost is one more small test to keep passing.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ui` (`suggestions.areas`).\n\nClass: `refactor` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: AttackOutcome.tsx:103-107 and 152-155 fetch the same ATTACK_OUTCOME_NOTE and join it the same way, so one helper removes the duplication with no visual change at the cost of one small test, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-2`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-7",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_7",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-7",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#7883: needs a plan; `claude-7` (claude, `sonnet`, medium) rates and plans it in a lane of `claude-7`, which its build then takes on the same model",
+    "#7883: handed off from its owner `muse-2` (`muse-2` is busy: its lanes are all taken); `claude-7` owns it from this run"
+  ],
+  "assignment": "plan on `claude-7` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-16T21:28:19Z",
+    "claimed_at": "2026-12-16T21:34:05Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-2`: `muse-2` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#7859 skipped: it waits for #7858 to close first",
+    "#7860 skipped: it waits for #7858, #7859 to close first",
+    "#7861 skipped: it waits for #7858, #7859, #7860 to close first",
+    "#7862 skipped: it waits for #7858, #7859, #7860, #7861 to close first",
+    "#7863 skipped: it waits for #7858, #7859, #7860, #7861, #7862 to close first",
+    "#7864 skipped: it waits for #7858, #7859, #7860, #7861, #7862, #7863 to close first",
+    "#7865 skipped: it waits for #7858, #7859, #7860, #7861, #7862, #7863, #7864 to close first"
+  ]
+}
