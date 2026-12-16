@@ -57835,9 +57835,11 @@
         "by": "`muse` (medium)",
         "sha": "1c22d69a04821397b512e0287c91983549ac20c7"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-16T13:19:39Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-16T13:41:34Z",
         "family": "muse",
@@ -57847,6 +57849,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a wake only the hourly daily-games sweep caused sleeps once the sweep is done\"} -->\n- What changed and why: a container woken only by the hourly daily-games sweep used to sit idle for the full `SLEEP_AFTER` after each sweep. Now `Server.sweepDaily` ([index.ts](/home/runner/work/_temp/work/item-7765/apps/edge/src/index.ts)) records whether the container was already running, and when \u2026\n- `Activity` ([activity.ts](/home/runner/work/_temp/work/item-7765/apps/edge/src/activity.ts)) gained a small `personSince(at)` predicate backed by a new `lastPersonAt` timestamp: only `api` and `ws/*` causes count, open now or opened/moved/closed since `at`. The sweep's own `cron` cause and the obje\u2026\n- I chose 2 minutes because headroom is large: boots measure in seconds against `START_WAIT_MS` of 60 s (itself held under the client's timeout by test), and a signed-in tab beats every 45 s, so 2 minutes still covers presence plus jitter while each quiet wake holds the container ~3 minutes less. The\u2026\n- How I tested it: `pnpm exec vitest run --project edge` \u2014 296 passed, including 7 new `#7765` tests (also run in isolation via `-t \"#7765\"`). They show a sweep-only wake stopping once the sweep answers with the next-due time kept (both over the mocked library in [index.test.ts](/home/runner/work/_te\u2026\n- Docs: [apps/edge/README.md](/home/runner/work/_temp/work/item-7765/apps/edge/README.md) (\"It sleeps\", both test descriptions, sweep paragraph), [docs/deploy-cloudflare.md](/home/runner/work/_temp/work/item-7765/docs/deploy-cloudflare.md) (\u00a71, \u00a76 levers + tab math now ~4 minutes, cost paragraph rewr\u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-7765 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-7765/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 7765,
       "kind": "review",
       "live": "reviewing",
