@@ -40,7 +40,22 @@ export type CardLookup = (defId: string, radiant: boolean) => CardInfo | undefin
 
 export const CatalogContext = createContext<CardLookup | null>(null);
 
+const FROM_DEFS = new WeakMap<CardDefs, CardLookup>();
+
+/**
+ * The names and faces a defs object holds, built once per object: the same function on every call for
+ * the same defs, never shared across two objects. It reads `defs` on each answer, so it cannot go stale.
+ */
 export function lookupFromDefs(defs: CardDefs): CardLookup {
+  let lookup = FROM_DEFS.get(defs);
+  if (lookup === undefined) {
+    lookup = buildLookup(defs);
+    FROM_DEFS.set(defs, lookup);
+  }
+  return lookup;
+}
+
+function buildLookup(defs: CardDefs): CardLookup {
   return (defId, radiant) => {
     const def = defs[defId];
     if (def === undefined) return undefined;
@@ -99,17 +114,38 @@ export function MatchCardsProvider({ view, children }: { view: PlayerView; child
   return createElement(MatchCardsContext.Provider, { value }, children);
 }
 
-/** A lookup that reads the catalog first and the match's own definitions next (R243). */
+const WITH_DEFS = new WeakMap<CardLookup, WeakMap<CardDefs, CardLookup>>();
+
+function hasDefs(defs: CardDefs): boolean {
+  for (const _ in defs) return true;
+  return false;
+}
+
+/**
+ * A lookup that reads the catalog first and the match's own definitions next (R243). One function per
+ * (catalog, defs) pair of objects, so a render that asks again gets the one it got before.
+ */
 export function withMatchDefs(lookup: CardLookup | null, defs: CardDefs | undefined): CardLookup | null {
-  if (defs === undefined || Object.keys(defs).length === 0) return lookup;
+  if (defs === undefined || !hasDefs(defs)) return lookup;
   const fromMatch = lookupFromDefs(defs);
-  return (defId, radiant) => lookup?.(defId, radiant) ?? fromMatch(defId, radiant);
+  if (lookup === null) return fromMatch;
+  let byDefs = WITH_DEFS.get(lookup);
+  if (byDefs === undefined) {
+    byDefs = new WeakMap();
+    WITH_DEFS.set(lookup, byDefs);
+  }
+  let both = byDefs.get(defs);
+  if (both === undefined) {
+    both = (defId, radiant) => lookup(defId, radiant) ?? fromMatch(defId, radiant);
+    byDefs.set(defs, both);
+  }
+  return both;
 }
 
 export function useCardInfo(defId: string, radiant: boolean): CardInfo {
   const lookup = useContext(CatalogContext);
   const match = useContext(MatchCardsContext);
-  return lookup?.(defId, radiant) ?? lookupFromDefs(match.defs)(defId, radiant) ?? unknownCard(defId);
+  return withMatchDefs(lookup, match.defs)?.(defId, radiant) ?? unknownCard(defId);
 }
 
 /**
@@ -121,8 +157,9 @@ export function useTallies(unit: UnitView | null | undefined): readonly NamedTal
   const match = useContext(MatchCardsContext);
   const tallies = unit?.tallies;
   if (tallies === undefined) return NO_TALLIES;
+  const read = withMatchDefs(lookup, match.defs);
   return tallies.map((tally) => ({
-    name: (lookup?.(tally.defId, false) ?? lookupFromDefs(match.defs)(tally.defId, false) ?? unknownCard(tally.defId)).name,
+    name: (read?.(tally.defId, false) ?? unknownCard(tally.defId)).name,
     value: tally.value,
     goal: tally.goal,
   }));
