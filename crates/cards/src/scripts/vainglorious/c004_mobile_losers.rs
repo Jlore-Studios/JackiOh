@@ -35,13 +35,11 @@ fn mid_cry(lane: i32) -> Effect {
 fn losers(radiant: bool) -> Script {
     Script {
         cry: Some(hook(move |ctx| {
-            let count = usize::try_from(param(&*ctx, "losers")).unwrap_or(0);
             let lanes: Vec<i32> = open_zones(&*ctx.state, ctx.controller, Row::Units)
                 .into_iter()
                 .map(|slot| slot.lane)
                 .collect();
             FIVE.iter()
-                .take(count)
                 .zip(lanes)
                 .flat_map(|(&def_id, lane)| {
                     let summoned = summon(json_as(json!({ "defId": def_id, "lane": lane, "radiant": radiant })));
