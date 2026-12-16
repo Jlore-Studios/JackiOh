@@ -50451,6 +50451,13 @@
     "7629": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-16T01:34:29Z",
+        "difficulty": "medium",
+        "provider": "muse-2",
+        "tier": "medium",
+        "why": "UI-only rule: one workshop popover gains a retry button reusing its existing fetch, with no engine, AI, cross-crate, migration, or large change"
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
