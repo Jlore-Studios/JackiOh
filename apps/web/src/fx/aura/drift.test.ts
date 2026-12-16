@@ -184,6 +184,72 @@ describe("R7602000 sparse motes, pulses and bursts", () => {
     expect([drift.count("small"), drift.count("large")]).toEqual([2, 2]);
   });
 
+  it("R7602000 the standing count keeps scaling with the box's area after the first motes die", () => {
+    const tiny: FxBox = { x: 0, y: 0, width: 60, height: 40 };
+    const small: FxBox = { x: 0, y: 0, width: 110, height: 150 };
+    const large: FxBox = { x: 0, y: 0, width: 1200, height: 800 };
+    for (const look of ["ember", "storm", "glitch", "void"] as const) {
+      const drift = createAuraDrift({ rng: createRng(7) });
+      drift.sync([
+        { ...item("tiny", 24, "standing", tiny), look },
+        { ...item("small", 24, "standing", small), look },
+        { ...item("large", 24, "standing", large), look },
+      ]);
+      let tinySum = 0;
+      let smallSum = 0;
+      let largeSum = 0;
+      let samples = 0;
+      for (let t = 0; t < 60_000; t += FX_MAX_DT_MS) {
+        drift.step(FX_MAX_DT_MS);
+        if (t >= 10_000) {
+          tinySum += drift.count("tiny");
+          smallSum += drift.count("small");
+          largeSum += drift.count("large");
+          samples += 1;
+        }
+      }
+      // A larger box holds more motes on average over a long window, within its cap.
+      expect(smallSum / samples, look).toBeGreaterThan(1.5 * (tinySum / samples));
+      expect(largeSum / samples, look).toBeGreaterThan(1.1 * (smallSum / samples));
+      expect(drift.count("large"), look).toBeLessThanOrEqual(drift.target("large"));
+    }
+  });
+
+  it("R7602000 a pulse's ring brightens the motes it passes, not every mote at once", () => {
+    const drift = createAuraDrift({ rng: createRng(11) });
+    const box: FxBox = { x: 0, y: 0, width: 1000, height: 100 };
+    drift.sync([{ ...item("a", 24, "standing", box), look: "void" }]);
+    // Step to the instant a pulse fires.
+    let guard = 0;
+    while (!drift.pulseActive("a") && guard < 10_000) {
+      drift.step(FX_MAX_DT_MS);
+      guard += 1;
+    }
+    expect(drift.pulseActive("a")).toBe(true);
+    const seen: number[] = [];
+    const ctx = {
+      globalAlpha: 1,
+      globalCompositeOperation: "source-over",
+      fillStyle: "#000",
+      beginPath: (): void => undefined,
+      arc: (): void => {
+        seen.push(ctx.globalAlpha);
+      },
+      fill: (): void => undefined,
+    };
+    // Run into the pulse a little, so its ring has left the centre and not yet crossed the box.
+    stepFor(drift, 300);
+    expect(drift.pulseActive("a")).toBe(true);
+    drift.draw(ctx as unknown as CanvasRenderingContext2D);
+    const motes = drift.motes("a");
+    const base = auraLookSpec("void").alpha;
+    const boosts = motes.map((mote, i) => (seen[i] ?? 0) / (base * Math.sin((Math.PI * mote.age) / mote.life)));
+    expect(boosts.length).toBe(seen.length);
+    // The ring lights the motes it passes and leaves the others at their own brightness.
+    expect(Math.max(...boosts)).toBeGreaterThan(1.3);
+    expect(Math.min(...boosts)).toBeCloseTo(1, 5);
+  });
+
   it("R7602000 spawning is uneven over time: the busiest stretch clearly out-spawns the quietest", () => {
     const drift = createAuraDrift({ rng: createRng(107) });
     drift.sync([item("a", 24)]);

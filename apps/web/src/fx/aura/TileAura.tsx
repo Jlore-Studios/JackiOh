@@ -182,7 +182,10 @@ export function TileAura({
   const response = tileResponse(spec, animating, highlight);
   const state = response.fading ? "out" : spec.dim ? "dim" : "standing";
   // R7602000: the edge and the pattern rest low and flare only while the pulse fires.
-  const peak = Math.min(1, TILE_EDGE[spec.tier] + (response.lit ? TILE_LIT_BOOST : 0));
+  // A targeted tile keeps its TILE_LIT_BOOST (R3342000) on top of either, pulse or rest.
+  const lift = response.lit ? TILE_LIT_BOOST : 0;
+  const peak = Math.min(1, TILE_EDGE[spec.tier] + lift);
+  const rest = Math.min(1, TILE_EDGE_REST_OPACITY + lift);
   const flip = spec.variant % 2 === 0 ? 1 : -1;
 
   const style: CSSProperties = {
@@ -190,7 +193,7 @@ export function TileAura({
     "--tile-body": spec.colors[1],
     "--tile-glow": spec.colors[2],
     "--tile-glow-px": `${TILE_GLOW_PX[spec.tier]}px`,
-    "--tile-edge": pulse ? peak : TILE_EDGE_REST_OPACITY,
+    "--tile-edge": pulse ? peak : rest,
     "--tile-pattern-opacity": pulse ? TILE_PATTERN_OPACITY : TILE_PATTERN_REST_OPACITY,
     "--tile-flip": flip,
     "--tile-ripple-ms": `${TILE_RIPPLE_MS}ms`,

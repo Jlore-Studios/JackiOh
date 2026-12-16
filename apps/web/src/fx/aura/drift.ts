@@ -10,15 +10,17 @@
 // is not empty. No two live motes stand closer than AURA_MOTE_MIN_SPACING_PX (a rejection sample of
 // AURA_SPAWN_ATTEMPTS tries from the injected `FxRng`), so open air shows between them, and each mote
 // fades in and out over its life rather than popping. Spawning is uneven over time: a dead mote leaves
-// an empty slot, a trickle of one lands every AURA_TRICKLE_MIN_MS to AURA_TRICKLE_MAX_MS, and now and
+// an empty slot, a trickle of one lands every AURA_TRICKLE_MIN_MS to AURA_TRICKLE_MAX_MS (shortened as the box's
+// target grows, so the count keeps scaling with area), and now and
 // then a burst of AURA_BURST_MOTES lands at once from one point or along an edge, with quiet between.
 // Every so often the aura pulses: its next pulse fires AURA_PULSE_MIN_MS to AURA_PULSE_MAX_MS after the
-// last, flaring the edge from AURA_EDGE_REST_OPACITY for AURA_PULSE_ACTIVE_MS while its ring brightens
-// the motes it passes. `pulseActive` and `nextPulseIn` expose that rhythm to the layer; `spawns` counts
+// last, flaring the edge from AURA_EDGE_REST_OPACITY for AURA_PULSE_ACTIVE_MS while its ring, growing out
+// from the box's centre, brightens the motes it passes. `pulseActive` and `nextPulseIn` expose that rhythm to the layer; `spawns` counts
 // every mote landed, so a test can weigh one stretch against another.
 
 import {
   AURA_BURST_DECAY,
+  AURA_BURST_POINT_CHANCE,
   AURA_BURST_MOTES,
   AURA_BURST_SPEED,
   AURA_EDGE_REST_OPACITY,
@@ -28,8 +30,10 @@ import {
   AURA_MOTES_MAX_PER_AURA,
   AURA_MOTES_MIN_PER_AURA,
   AURA_PULSE_ACTIVE_MS,
+  AURA_PULSE_BOOST,
   AURA_PULSE_MAX_MS,
   AURA_PULSE_MIN_MS,
+  AURA_PULSE_RING_WIDTH,
   AURA_SPAWN_ATTEMPTS,
   AURA_TRICKLE_MAX_MS,
   AURA_TRICKLE_MIN_MS,
@@ -179,7 +183,7 @@ export function createAuraDrift(options: { rng: FxRng }): AuraDrift {
 
   /** One burst origin: a point of the box, or one of its edges. */
   const burstAt = (box: FxBox): { point: { x: number; y: number }; edge: number | null } => {
-    if (rng() < 0.25 || box.width <= 0 || box.height <= 0) {
+    if (rng() < AURA_BURST_POINT_CHANCE || box.width <= 0 || box.height <= 0) {
       return { point: { x: box.x + rng() * box.width, y: box.y + rng() * box.height }, edge: null };
     }
     const edge = Math.floor(rng() * 4);
@@ -208,16 +212,32 @@ export function createAuraDrift(options: { rng: FxRng }): AuraDrift {
     return 1 - since / AURA_PULSE_ACTIVE_MS;
   };
 
+  /** How brightly the pulse's ring lights a mote at (x, y): 1 on the ring, 0 beyond its width, 0 when no pulse is on. */
+  const ringAt = (aura: Drifting, x: number, y: number): number => {
+    const since = aura.elapsedMs - aura.pulseStartMs;
+    if (since < 0 || since >= AURA_PULSE_ACTIVE_MS) return 0;
+    const { box } = aura.item;
+    const reach = Math.hypot(box.width, box.height) / 2;
+    const width = Math.max(1, reach * AURA_PULSE_RING_WIDTH);
+    const radius = (since / AURA_PULSE_ACTIVE_MS) * (reach + width);
+    const dist = Math.hypot(x - (box.x + box.width / 2), y - (box.y + box.height / 2));
+    return Math.max(0, 1 - Math.abs(dist - radius) / width);
+  };
+
   const all = (key?: string): Drifting[] => {
     if (key === undefined) return [...auras.values()];
     const one = auras.get(key);
     return one === undefined ? [] : [one];
   };
 
-  const startTimers = (aura: Drifting): void => {
+  /** Ms to the next trickle mote: the range at AURA_MOTES_MIN_PER_AURA motes, shorter as the target grows. */
+  const trickleIn = (target: number): number =>
+    (between([AURA_TRICKLE_MIN_MS, AURA_TRICKLE_MAX_MS]) * AURA_MOTES_MIN_PER_AURA) / Math.max(AURA_MOTES_MIN_PER_AURA, target);
+
+  const startTimers = (aura: Drifting, target: number): void => {
     aura.nextPulseMs = between([AURA_PULSE_MIN_MS, AURA_PULSE_MAX_MS]);
     aura.nextBurstMs = between([AURA_PULSE_MIN_MS, AURA_PULSE_MAX_MS]);
-    aura.nextTrickleMs = between([AURA_TRICKLE_MIN_MS, AURA_TRICKLE_MAX_MS]);
+    aura.nextTrickleMs = trickleIn(target);
   };
 
   return {
@@ -233,7 +253,7 @@ export function createAuraDrift(options: { rng: FxRng }): AuraDrift {
           const motes: Mote[] = [];
           for (let i = 0; i < target; i += 1) motes.push(spawn(item, motes, burst, burst ? 0 : null, spots[i] ?? null));
           aura = { item, motes, endingMs: 0, elapsedMs: 0, nextPulseMs: 0, pulseStartMs: -AURA_PULSE_ACTIVE_MS, nextBurstMs: 0, nextTrickleMs: 0, spawned: motes.length };
-          startTimers(aura);
+          startTimers(aura, target);
           auras.set(item.key, aura);
           continue;
         }
@@ -263,8 +283,8 @@ export function createAuraDrift(options: { rng: FxRng }): AuraDrift {
             aura.nextPulseMs = aura.elapsedMs + between([AURA_PULSE_MIN_MS, AURA_PULSE_MAX_MS]);
           }
           if (aura.elapsedMs >= aura.nextTrickleMs) {
-            aura.nextTrickleMs = aura.elapsedMs + between([AURA_TRICKLE_MIN_MS, AURA_TRICKLE_MAX_MS]);
             const target = auraAreaTarget(box, Math.max(0, Math.floor(item.budget)));
+            aura.nextTrickleMs = aura.elapsedMs + trickleIn(target);
             if (aura.motes.length < target) {
               aura.motes.push(spawn(item, aura.motes, false, 0, null));
               aura.spawned += 1;
@@ -325,10 +345,9 @@ export function createAuraDrift(options: { rng: FxRng }): AuraDrift {
         const fade = fadeOf(aura);
         if (fade <= 0) continue;
         // R7602000: the pulse's ring brightens the motes it passes, then lets them go.
-        const boost = 1 + 0.8 * pulseOf(aura);
         ctx.globalCompositeOperation = look.blend;
         for (const mote of aura.motes) {
-          const a = look.alpha * Math.sin((Math.PI * mote.age) / mote.life) * fade * boost;
+          const a = look.alpha * Math.sin((Math.PI * mote.age) / mote.life) * fade * (1 + AURA_PULSE_BOOST * ringAt(aura, mote.x, mote.y));
           if (!(a > 0)) continue;
           ctx.globalAlpha = Math.min(1, a);
           ctx.fillStyle = mote.color;

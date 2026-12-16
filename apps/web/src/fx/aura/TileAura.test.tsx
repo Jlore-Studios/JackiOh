@@ -22,6 +22,7 @@ import { resetShedForTests, setShedLevel, setShedPointer, SHED_AURAS, SHED_FACES
 import {
   TILE_EDGE,
   TILE_EDGE_REST_OPACITY,
+  TILE_LIT_BOOST,
   TILE_PATTERN_OPACITY,
   TILE_PATTERN_REST_OPACITY,
   TILE_PULSE_ACTIVE_MS,
@@ -161,7 +162,11 @@ describe("R3342000 TileAura component", () => {
       legal: new Set(),
       selected: new Set([cardTestid]),
     });
-    expect(screen.getByTestId(testid.zone("you", "units", 1)).querySelector(".tile-aura")?.getAttribute("data-tile-lit")).toBe("true");
+    const lit = screen.getByTestId(testid.zone("you", "units", 1)).querySelector(".tile-aura") as HTMLElement;
+    expect(lit.getAttribute("data-tile-lit")).toBe("true");
+    // The lit boost holds at rest too, not only while a pulse fires (R7602000 leaves R3342000's lit alone).
+    expect(lit.getAttribute("data-tile-pulse")).toBe("off");
+    expect(Number(lit.style.getPropertyValue("--tile-edge"))).toBeCloseTo(TILE_EDGE_REST_OPACITY + TILE_LIT_BOOST, 5);
     unmount3();
 
     // Slumber -> state="dim"
