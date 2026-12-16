@@ -54901,11 +54901,11 @@
       "action": "plan",
       "asks": [],
       "difficulty_by": {
-        "at": "2026-12-16T08:42:20Z",
+        "at": "2026-12-16T08:54:42Z",
         "difficulty": "hard",
         "provider": "claude-3",
-        "tier": "medium",
-        "why": "Rule 2 (The AI): the change edits the fallback-move ordering in crates/ai/src (match_.rs, duos.rs), which decides what the AI plays. It is meant to be behaviour-neutral, but a subtle difference between the two copies is the stated risk, and when torn the rule says to take the harder rating."
+        "tier": "strong",
+        "why": "Rule 2 (The AI): it merges the fallback ordering in crates/ai/src/match_.rs and duos.rs, which picks the move the AI sends when its choice is refused or offered nothing; meant to change no decision, but it is AI decision code"
       },
       "failures": 0,
       "forced": false,
