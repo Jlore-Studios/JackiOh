@@ -50033,7 +50033,7 @@
       "verdict_rounds": 1
     },
     "7618": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
       "difficulty_by": {
         "at": "2026-12-16T00:51:47Z",
@@ -50068,25 +50068,24 @@
         "reason": "planned on sonnet",
         "trail": "- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7618/crates/server/src/api/guesses.rs\"}\n- Grep: {\"pattern\": \"guesses::|lookup\\\\(|\\\\.claim\\\\(\", \"path\": \"/home/runner/work/_temp/work/item-7618/crates/server/src\", \"output_mode\": \"content\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7618/crates/server/src/actor/rooms.rs\", \"offset\": 425, \"limit\": 80}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7618/crates/server/src/duos/rooms.rs\", \"offset\": 425, \"limit\": 70}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7618/crates/server/src/lobby/mod.rs\", \"offset\": 670, \"limit\": 80}\n- Grep: {\"pattern\": \"fn joinable_room|fn room_of|code_guesses|R4008000\", \"path\": \"/home/runner/work/_temp/work/item-7618\", \"glob\": \"*.{rs,md}\", \"output_mode\": \"files_with_matches\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7618/spec/rulings/R4008000.md\"}\n- Grep: {\"pattern\": \"^(async )?fn |^#\\\\[tokio::test|own\", \"path\": \"/home/runner/work/_temp/work/item-7618/crates/server/tests/api/guess_limits.rs\", \"output_mode\": \"content\", \"head_limit\": 80}\n- Grep: {\"pattern\": \"fn joinable_room|fn room_of\", \"path\": \"/home/runner/work/_temp/work/item-7618/crates/server/src\", \"output_mode\": \"content\", \"-A\": 25}\n- Bash: {\"command\": \"ls spec/pending | head; ls spec/pending | grep 76; cargo jackioh spec next 7618 2>&1 | tail -3\"}\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-7618/.bot-plan.md\", \"content\": \"## Decisions\\n\\n- **Shape: `lookup` takes an ownership test, not a pre-claim lookup at each site.** Add a parameter `o\u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"Server-only change to one helper (`crates/server/src/api/guesses.rs`), three call sites and tests; it touches no engine, AI or migration and is far under 40 files.\"} -->\n- Read: {\"file_path\": \"/tmp/claude-1001/-home-runner-work--temp-work-item-7618/21c7d3fd-76ae-40bb-b058-69ac2b875ed7/tasks/bbdcuarvl.output\"}\n- said: The background command finished. `cargo jackioh spec next 7618` returned `R7618000`, which is the ruling id the plan already expects. The plan needs no change, and I've written it to `.bot-plan.md`. <!-- bot: {\"difficulty\": \"medium\", \"why\": \"Server-only change to one helper (`crates/server/src/api/\u2026"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
-      "owner": "claude-1",
-      "owner_since": "2026-12-16T00:42:41Z",
-      "owner_why": "handed off from `muse-3`: `muse-3` is busy: its lanes are all taken",
+      "live": "building",
+      "owner": "muse-2",
+      "owner_since": "2026-12-16T02:49:30Z",
+      "owner_why": "handed off from `claude-1`: `claude-1` is busy: its lanes are all taken",
       "pending_request": false,
       "planned_at": "2026-12-16T00:51:50Z",
       "planned_by": "`claude-1` (claude, `sonnet`, medium)",
       "planned_by_id": "claude-1",
       "planned_model": "sonnet",
       "planned_tier": "medium",
-      "provider": "claude-1",
+      "provider": "muse-2",
       "queued_at": "2026-12-16T00:39:46Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "49685965620",
+      "run_id": "pending:3aeabc12-1797389340",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-16T00:42:41Z",
+      "started_at": "2026-12-16T02:49:30Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -51565,9 +51564,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-16T02:48:46Z",
+    "at": "2026-12-16T02:49:30Z",
     "url": "",
-    "what": "build #7639 on claude-7"
+    "what": "build #7618 on muse-2"
   },
   "last_sweep": {
     "at": "2026-12-16T02:29:44Z",
