@@ -78046,6 +78046,10 @@
       "7643": {
         "at": "2026-12-16T02:45:10Z",
         "why": "Confirmed on main: the I-id README hold exists (acceptance.rs:7770) but nothing pins the Duos bounds, probes, wrapper-refused bodies or B-codes (fuzz.rs:2498, duos_fuzz.rs:639-769), and prose drift is the bug class already fixed thrice, with upkeep of one line per future check."
+      },
+      "7644": {
+        "at": "2026-12-16T02:45:14Z",
+        "why": "Confirmed both guards exist in play() (fuzz-slice.sh:55-56) with only DUOS_SEEDS pinned (acceptance.rs:7796), so this mirrors the existing test to the one remaining guard with no behavior change."
       }
     },
     "auto_approved": [
