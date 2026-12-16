@@ -56013,6 +56013,7 @@
       "run_id": "49794087535",
       "runs_on": "ubuntu-latest",
       "source": "",
+      "spot_check_n": 1070,
       "started_at": "2026-12-16T12:14:27Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -83541,9 +83542,33 @@
         "title": "Patch: card audit wave holds Vainglorious rows, headers and tests to SPEC \u00a78",
         "tries": 0,
         "verdict": "clean"
+      },
+      {
+        "approver": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-1",
+          "tier": "strong"
+        },
+        "builder": {
+          "family": "claude",
+          "provider": "claude-1"
+        },
+        "difficulty": "hard",
+        "every": 5,
+        "head": "8fe67834e14bb1fcc53bf833a2fb24b1e998eaa8",
+        "issue": 7714,
+        "merged_at": "2026-12-16T13:05:51Z",
+        "n": 1070,
+        "pr": 7734,
+        "queued_at": "2026-12-16T13:05:51Z",
+        "sha": "ade925a2935d784c6198389becea58383826a54f",
+        "status": "queued",
+        "title": "Patch: share one fallback-answer ordering between the 1v1 and Duos fallbacks",
+        "tries": 0
       }
     ],
-    "count": 1069
+    "count": 1070
   },
   "statistics": {
     "at": "2026-12-16T13:03:06Z"
