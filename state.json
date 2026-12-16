@@ -48538,13 +48538,16 @@
           7600
         ],
         "ends": "2026-12-16T00:14:15Z",
+        "lifted": true,
+        "lifted_at": "2026-12-16T00:15:06Z",
         "paths": [
           "crates/tools/tests/acceptance.rs",
           "crates/cards/src/scripts/meditative/c087_tatches_the_totem.rs",
           "crates/engine/src/testkit/invariants.rs",
           "crates/engine/src/play_steps.rs"
         ],
-        "since": "2026-12-15T22:14:15Z"
+        "since": "2026-12-15T22:14:15Z",
+        "why": "it waited 120 minutes behind #7579, #7583, #7587 and #7600, the most an item waits for files it shares (`hold_minutes`), so it is built anyway"
       },
       "forced": false,
       "handoff": {
