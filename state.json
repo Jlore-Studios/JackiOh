@@ -51553,6 +51553,13 @@
     "7641": {
       "action": "plan",
       "asks": [],
+      "build_next": {
+        "from_run": "49702712819",
+        "model": "muse-spark-1.3-contributor",
+        "provider": "muse-3",
+        "since": "2026-12-16T02:40:10Z",
+        "until": "2026-12-16T03:10:10Z"
+      },
       "difficulty_by": {
         "at": "2026-12-16T02:40:01Z",
         "difficulty": "medium",
