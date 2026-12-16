@@ -53916,11 +53916,11 @@
       "action": "plan",
       "asks": [],
       "difficulty_by": {
-        "at": "2026-12-16T23:25:37Z",
+        "at": "2026-12-16T23:46:37Z",
         "difficulty": "medium",
-        "provider": "claude-1",
-        "tier": "strong",
-        "why": "the after-merge spot-check's follow-up of #7850, a medium change"
+        "provider": "muse-3",
+        "tier": "medium",
+        "why": "none of the five hard lines holds: a single-web-CSS import fix, not engine/AI/cross-crate/migration/40-files"
       },
       "failures": 0,
       "forced": false,
