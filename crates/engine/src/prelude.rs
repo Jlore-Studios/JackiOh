@@ -7,6 +7,8 @@
 pub use crate::animated::*;
 pub use crate::book_swap::*;
 pub use crate::cast_on_draw_now::*;
+pub use crate::discard_this::*;
+pub use crate::trace::*;
 // `catalog` but `register_catalog`: the testkit exports its twin, and a card's tests glob both.
 pub use crate::catalog::{
     CatalogQueryArgs, DrawTally, FUSED_DIGEST_MARK, GlitchOdds, PAST_ID_MARK, PastPool, PastVersions,
