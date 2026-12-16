@@ -56996,7 +56996,8 @@
     "7751": {
       "owner": "muse-2",
       "owner_since": "2026-12-16T12:33:37Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "0aed8839a3551c80",
@@ -83490,13 +83491,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-23T01:24:50Z",
-        "number": 4536,
-        "title": "Patch: Recently played reads its opponents in one query",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-23T01:10:12Z",
         "number": 4534,
         "title": "Patch: pin probe-heavy AI positions as node-budget regression tests",
@@ -84886,6 +84880,13 @@
         "at": "2026-12-16T12:33:44Z",
         "number": 7750,
         "title": "Patch: the e2e WEIGHTS ride the super runs' measured times, like COMPONENT_WEIGHTS does",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-16T12:33:53Z",
+        "number": 7751,
+        "title": "Patch: pinned golden fixtures for the Meditative and Stinkyscape formats, like Classic",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
