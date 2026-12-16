@@ -986,6 +986,15 @@ pub fn watch_first_plays(args: WatchFirstPlaysArgs) -> Effect {
     })
 }
 
+/// R7782009: VG #193 entry 9's watch hook, the engine's own step (`work::script_step_for`), as the other
+/// editions' watchers are.
+pub const CHAOS_CRIT_WATCH_HOOK: &str = "@chaosCritWatch";
+
+/// R7782009: the step after each critical hit: a random Call to Chaos with no `self`, a new chain (R28).
+pub fn crit_watch_step() -> crate::script::Hook {
+    crate::script::hook(|_ctx| vec![crate::subsystems::cast_random_call_to_chaos()])
+}
+
 /// `watchCrits`'s argument.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]

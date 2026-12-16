@@ -973,7 +973,7 @@ fn dispatch_event_at(sink: &mut EngineSink<'_>, event: &GameEvent, at: Option<us
     // R3570004: and the launch watchers', their holder's own Starship launch.
     queued.extend(offer_to_launch_watches(sink, event));
     // R7782009: and the crit watchers', a critical hit of a card their holder controls.
-    queued.extend(offer_to_crit_watches(sink, event));
+    queued.extend(offer_to_crit_watches(sink, event, at));
     // R5237000: and the summon watchers', each card their owner puts onto the field.
     queued.extend(offer_to_summon_watches(sink, event));
     queued.extend(crate::discard_cast::offer_discard_cast(sink, event));
@@ -1228,16 +1228,26 @@ fn offer_to_death_watches(sink: &mut EngineSink<'_>, event: &GameEvent) -> Vec<Q
 }
 
 /// R7782009: offer one event to the crit watchers: one `CRIT_WATCH` entry per watch on a critical hit whose
-/// source its holder controls, each watch answering at most `CRIT_WATCH_ANSWERS_PER_TURN` times a turn.
-fn offer_to_crit_watches(sink: &mut EngineSink<'_>, event: &GameEvent) -> Vec<QueuedTrigger> {
+/// source its holder controls, each watch answering at most `CRIT_WATCH_ANSWERS_PER_TURN` times a turn. The
+/// rules read leaves `crit` out (R5865000), so it is read off the event as logged, at `at`.
+fn offer_to_crit_watches(
+    sink: &mut EngineSink<'_>,
+    event: &GameEvent,
+    at: Option<usize>,
+) -> Vec<QueuedTrigger> {
     let GameEvent::Damage {
         source_id: Some(source),
-        crit: Some(true),
         ..
     } = event
     else {
         return Vec::new();
     };
+    let logged = at.and_then(|index| sink.events.get(index));
+    let critical = matches!(logged, Some(GameEvent::Damage { crit: Some(true), .. }))
+        && logged.is_some_and(|logged| logged.as_rules_read() == *event);
+    if !critical {
+        return Vec::new();
+    }
     let Some(holder) = crate::state::find_instance(sink.state, source).map(|card| card.controller) else {
         return Vec::new();
     };

@@ -17,7 +17,7 @@ atEnd?: boolean, } | { "kind": "healToDamage", converterId: string, } | { "kind"
 /**
  * Only ever `Some(true)`.
  */
-unitsOnly?: true, } | { "kind": "heroImmune" } | { "kind": "unitsImmune" } | { "kind": "spellDamage", amount: number, } | { "kind": "healthPrice", multiple: number, echo?: number, } | { "kind": "keywordNextSpell", keyword: Keyword, } | { "kind": "randomTargetsNextSpell" } | { "kind": "starshipLaunchCost", cost: number, } | { "kind": "playWatch", defIds: Array<string>, resume: Resume, label: string, } | { "kind": "deathWatch", tag: Tag, resume: Resume, label: string, } | { "kind": "launchWatch", resume: Resume, label: string, } | { "kind": "unitsHaveKeyword", keyword: Keyword, 
+unitsOnly?: true, } | { "kind": "heroImmune" } | { "kind": "unitsImmune" } | { "kind": "spellDamage", amount: number, } | { "kind": "healthPrice", multiple: number, echo?: number, } | { "kind": "keywordNextSpell", keyword: Keyword, } | { "kind": "randomTargetsNextSpell" } | { "kind": "starshipLaunchCost", cost: number, } | { "kind": "playWatch", defIds: Array<string>, resume: Resume, label: string, } | { "kind": "deathWatch", tag: Tag, resume: Resume, label: string, } | { "kind": "launchWatch", resume: Resume, label: string, } | { "kind": "critWatch", resume: Resume, label: string, turn?: number, answered?: number, } | { "kind": "unitsHaveKeyword", keyword: Keyword, 
 /**
  * R4508000: a Spell made it, so Immune to Spells blocks it (§6.1, R4453000).
  */

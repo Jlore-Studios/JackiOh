@@ -5,7 +5,8 @@
 //! (`lazy_part`, R87): the counts it fills read the board then.
 
 use jackioh_engine::effects::{
-    AddRandomFromCatalogArgs, WatchCritsArgs, add_random_from_catalog, cast_random, watch_crits,
+    AddRandomFromCatalogArgs, CHAOS_CRIT_WATCH_HOOK, WatchCritsArgs, add_random_from_catalog, cast_random,
+    watch_crits,
 };
 use jackioh_engine::prelude::*;
 use jackioh_engine::{EffectPart, lazy_part};
@@ -136,7 +137,7 @@ fn build_other_chaos() -> Effect {
             watch_crits(WatchCritsArgs {
                 step: CRIT_STEP.to_string(),
                 label: CRIT_LABEL.to_string(),
-                hook: None,
+                hook: Some(CHAOS_CRIT_WATCH_HOOK.to_string()),
                 data: None,
             }),
         ]
@@ -216,7 +217,6 @@ fn face(radiant: bool) -> Script {
             })]
         })),
         chaos_table: Some(CHAOS_GLORIOUS_EFFECTS),
-        resume: IndexMap::from([(CRIT_STEP, hook(|_ctx| vec![subsystems::cast_random_call_to_chaos()]))]),
         ..Script::default()
     }
 }
@@ -365,8 +365,7 @@ mod tests {
         let critter = s.unit_at(P1, 1);
         let before = s.count("chaosRolled");
         s.attack(&critter.id, "hero");
-        let hits: Vec<Value> = s.events_of("damage").iter().map(js).collect();
-        assert!(s.count("chaosRolled") > before, "its crit cast a Call to Chaos: {hits:?}");
+        assert!(s.count("chaosRolled") > before, "its crit cast a Call to Chaos");
     }
 
     #[test]

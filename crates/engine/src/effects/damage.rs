@@ -218,3 +218,51 @@ fn roll_odds(rng: &mut Rng, odds: &[DamageOdds], fallback: i32) -> i32 {
     }
     odds.last().map_or(fallback, |face| face.amount)
 }
+
+/// `hitHandUnit`'s argument.
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+#[serde(rename_all = "camelCase")]
+pub struct HitHandUnitArgs {
+    pub instance_id: String,
+    pub amount: i32,
+    /// A survivor is Frozen, stamped as a Unit is (R1174000), so it lands Frozen until the stamp thaws.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub freeze: Option<bool>,
+    /// A survivor gains this keyword in the hand, kept as it lands.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub keyword: Option<crate::wire::Keyword>,
+}
+
+/// R7782010 (VG #177 Malene): damage to a Unit card in a hand is kept on it (`numbers::current_stats`'s kept
+/// damage) and lands with it; one left at 0 Health is discarded. Off a hand, or not a Unit, nothing.
+pub fn hit_hand_unit(args: HitHandUnitArgs) -> Effect {
+    Effect::new("hitHandUnit", move |ctx| {
+        let Some(card) = crate::state::find_instance(ctx.state, &args.instance_id).cloned() else {
+            return;
+        };
+        let unit = crate::faces::card_type_of(ctx.state, &card) == crate::wire::CardType::Unit;
+        if card.zone.z() != crate::wire::ZoneName::Hand || !unit || args.amount <= 0 {
+            return;
+        }
+        if let Some(live) = crate::state::find_instance_mut(ctx.state, &card.id) {
+            live.damage += args.amount;
+        }
+        let Some(hit) = crate::state::find_instance(ctx.state, &card.id).cloned() else {
+            return;
+        };
+        let health = crate::numbers::current_stats(ctx.state, &hit).map_or(0, |stats| stats.health);
+        if health <= 0 {
+            crate::effects::move_::discard_from_hand(&mut ctx.sink, &hit);
+            return;
+        }
+        if args.freeze == Some(true) {
+            crate::freeze::freeze_unit(&mut ctx.sink, &hit.id);
+        }
+        if let Some(keyword) = &args.keyword
+            && let Some(live) = crate::state::find_instance_mut(ctx.state, &hit.id)
+        {
+            live.granted_keywords.push(keyword.clone());
+        }
+    })
+}
