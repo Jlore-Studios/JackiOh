@@ -49482,9 +49482,9 @@
       "provider": "claude-8",
       "queued_at": "2026-12-16T00:58:41Z",
       "requested_by": "MaxGoetzmann",
-      "run_id": "49677508018",
+      "run_id": "pending:b68d438d-1797390080",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-15T23:49:23Z",
+      "started_at": "2026-12-16T03:01:48Z",
       "stop_requested": false,
       "strike_log": [
         "a run died: the model job left no result: it failed before the model started (the doctor step, the install or the CLI setup), or it was cancelled"
@@ -51601,9 +51601,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-16T03:01:04Z",
+    "at": "2026-12-16T03:01:48Z",
     "url": "",
-    "what": "suggestions (ai) on muse-1"
+    "what": "build #7600 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-16T02:41:54Z",
