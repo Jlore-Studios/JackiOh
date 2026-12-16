@@ -154,8 +154,7 @@ pub fn miner_ids() -> Vec<String> {
     pool_ids(&miners())
 }
 
-/// R1420: the held set's Mineral-tagged cards, the pool the Stinkyscape+ drills draw from.
-/// Mineral-tagged cards, not Miner-tagged units: [`miners`] above is the other word.
+/// R1420: the held set's Mineral-tagged cards (not Miner units).
 pub fn minerals() -> CardQuery {
     CardQuery {
         set: Some(OneOrMany::One(SetName::StinkyscapePlus)),
@@ -164,9 +163,7 @@ pub fn minerals() -> CardQuery {
     }
 }
 
-/// R1420: the held set's Mindustrial-tagged cards, the pool the Stinkyscape+ Mindustrial
-/// cards draw from. Mindustrial-tagged cards, not Mindustrial Units: a Units pool narrows
-/// this one with `type_`.
+/// R1420: the held set's Mindustrial-tagged cards.
 pub fn mindustrial_cards() -> CardQuery {
     CardQuery {
         set: Some(OneOrMany::One(SetName::StinkyscapePlus)),

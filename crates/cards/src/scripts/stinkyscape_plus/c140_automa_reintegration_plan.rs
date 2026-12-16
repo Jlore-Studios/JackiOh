@@ -2,8 +2,6 @@
 //! R1420, R1852000, R1878003, R3535000, R3549000, R3565001, R3565005).
 //! One Discover of three over the held set's non-token Automa Units (R3565001); the pick is a one-card pool,
 //! since `addToHand` has no `keywords` rider, so it carries Starship Piece kept onto the field (R1878003).
-//! The offer and the pick stay hidden from the opponent (R97); the random policy (R44) or a timed-out
-//! clock (R79) answers the Discover.
 
 use jackioh_engine::prelude::*;
 
