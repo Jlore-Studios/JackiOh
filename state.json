@@ -59317,13 +59317,6 @@
     "7839": {
       "action": "plan",
       "asks": [],
-      "build_next": {
-        "from_run": "49854556418",
-        "model": "sonnet",
-        "provider": "claude-3",
-        "since": "2026-12-16T17:28:53Z",
-        "until": "2026-12-16T17:58:53Z"
-      },
       "difficulty_by": {
         "at": "2026-12-16T17:28:38Z",
         "difficulty": "medium",
@@ -59332,6 +59325,19 @@
         "why": "Only apps/web (about 7 files) changes: no engine, AI, migration or cross-crate change, and well under 40 files."
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          7838
+        ],
+        "building": [
+          7838
+        ],
+        "ends": "2026-12-16T19:32:57Z",
+        "paths": [
+          "apps/web/src/test/touchTitles.registry.ts"
+        ],
+        "since": "2026-12-16T17:32:57Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-16T17:09:17Z",
