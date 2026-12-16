@@ -58411,12 +58411,13 @@
       "merge_owner": "muse-2",
       "merged": true,
       "pending_request": false,
-      "provider": "muse-2",
+      "provider": "claude-4",
       "queued_at": "2026-12-16T15:19:09Z",
-      "run_id": "49831971554",
+      "run_id": "pending:d66790cc-1797443070",
       "runs_on": "ubuntu-latest",
+      "spot_check": true,
       "spot_check_n": 1085,
-      "started_at": "2026-12-16T15:23:19Z",
+      "started_at": "2026-12-16T17:45:17Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -60204,9 +60205,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-16T17:44:13Z",
+    "at": "2026-12-16T17:45:17Z",
     "url": "",
-    "what": "review #7849 on muse-4"
+    "what": "spot-check #7819 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-16T16:56:10Z",
@@ -86598,7 +86599,15 @@
         "n": 1085,
         "pr": 7819,
         "queued_at": "2026-12-16T17:36:53Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-4",
+          "tier": "strong"
+        },
+        "run_id": "pending:d66790cc-1797443070",
         "sha": "303840d3d4d391697710fc177d83796e0cbabe39",
+        "started_at": "2026-12-16T17:45:17Z",
         "status": "queued",
         "title": "Patch: share the 1v1 and Duos sockets' unconfirmed-action core",
         "tries": 0
