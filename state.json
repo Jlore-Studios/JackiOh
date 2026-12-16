@@ -56029,6 +56029,7 @@
     "7733": {
       "action": "build",
       "asks": [],
+      "died": 0,
       "difficulty_by": {
         "at": "2026-12-16T10:48:22Z",
         "difficulty": "medium",
