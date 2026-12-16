@@ -23,6 +23,8 @@ const LETHAL_UNIT: &str = "vg-pack-lethal-unit";
 const ICE_LETHAL: &str = "vg-pack-ice-lethal";
 
 const SPELL_HIT: i32 = 2;
+/// ICE's Radiant face's declared bump ("Bump all pity counters by 5 beforehand").
+const RADIANT_PITY_BUMP: i32 = 5;
 
 fn def(index: u32, id: &str, type_: &str, rarity: &str, set: &str) -> CardDef {
     let face = if type_ == "Unit" {
@@ -103,7 +105,7 @@ fn register() {
         ICE.into(),
         both(Script {
             cry: Some(hook(|ctx| {
-                let bump = if ctx.radiant { ICE_RADIANT_PITY_BUMP } else { 0 };
+                let bump = if ctx.radiant { RADIANT_PITY_BUMP } else { 0 };
                 vec![open_card_pack(OpenCardPackArgs {
                     set: SET,
                     pity_bump: Some(bump),
@@ -175,7 +177,7 @@ mod r7769021_pity_starts_from_zero_and_a_bump_raises_it {
         let commons = vec![PrintedRarity::Rare, PrintedRarity::Common, PrintedRarity::Common];
         // From 0 or 5, no threshold is reached.
         assert_eq!(pack_pity(0, commons.clone()), commons);
-        assert_eq!(pack_pity(ICE_RADIANT_PITY_BUMP, commons.clone()), commons);
+        assert_eq!(pack_pity(RADIANT_PITY_BUMP, commons.clone()), commons);
         // At 9 an Epic is forced into the floored slot.
         assert_eq!(
             pack_pity(9, commons.clone()),
