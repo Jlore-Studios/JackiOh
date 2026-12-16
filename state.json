@@ -52066,7 +52066,8 @@
     "7660": {
       "owner": "muse-1",
       "owner_since": "2026-12-16T04:02:15Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "7661": {
       "owner": "muse-1",
@@ -78556,13 +78557,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-23T01:24:50Z",
-        "number": 4536,
-        "title": "Patch: Recently played reads its opponents in one query",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-23T01:10:12Z",
         "number": 4534,
         "title": "Patch: pin probe-heavy AI positions as node-budget regression tests",
@@ -79955,6 +79949,13 @@
         "title": "Patch: replay-check holds the dealt, last-boards, glitch-boards and run-start inputs it claims",
         "verdict": "auto-rejected",
         "why": "rejected by the judge"
+      },
+      {
+        "at": "2026-12-16T04:02:30Z",
+        "number": 7660,
+        "title": "Patch: the fuzz slice refuses a zero SEEDS or DUOS_SEEDS count instead of passing with no seeds",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
       }
     ],
     "declined": [
