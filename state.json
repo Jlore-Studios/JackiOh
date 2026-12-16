@@ -61206,6 +61206,8 @@
       }
     },
     "7879": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-16T20:18:01Z",
@@ -61219,8 +61221,13 @@
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md | head -30; sed -n 250,300p crates/server/src/api/replays.rs; sed -n 520,535p crates/server/src/api/replays.rs; sed -n 1010,1030p crates/server/src/api/admin.rs; sed -n\u2026\n- said: Line numbers have shifted; find the stats cursor.\n- Bash: {\"command\": \"cd crates/server/src/api; grep -n \\\"players_cursor\\\\|PlayerStatsCursor\\\\|PLAYER_STATS_CURSOR_FUTURE\\\\|must be the nextBefore\\\" stats.rs | head -30; grep -n \\\"^use\\\\|bad_request\\\" replays\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7827/crates/server/src/api; sed -n 3705,3740p stats.rs; sed -n 3775,3790p stats.rs; sed -n 3836,3870p stats.rs; sed -n 36,48p admin.rs; sed -n 245,25\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7827/crates/server/src/api; cat > cursor.rs <<'EOF'\\n//! The opaque page cursors (`before` / `nextBefore`) of the replay lists, the dashboard's playe\u2026\n- Bash: {\"command\": \"sleep 400; cat /tmp/claude-1001/-home-runner-work--temp-work-item-7827/5a382db7-af66-4999-ab01-0f43178ad848/tasks/byipc5kf1.output | tail -30\", \"timeout\": 500000}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7827; git status --short; timeout 580 cargo test -p jackioh-server --lib cursor 2>&1 | tail -25\", \"timeout\": 600000}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7827; cargo fmt --check && echo fmt ok; (timeout 560 cargo test -p jackioh-server --test api replays 2>&1 | tail -8); git grep -n \\\"must be the nextB\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7827; git grep -n \\\"must be the nextBefore\\\" -- crates; (timeout 580 cargo test -p jackioh-server --test server -- replays stats::players admin 2>&1 \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7827; (cargo jackioh spec check 2>&1 | tail -4; cargo jackioh comments check 2>&1 | tail -4; cargo jackioh classify --base origin/main --claims 2>&1 \u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the replay and players page cursors share one codec\"} --> The replay and players page cursors now share one helper module, and the `before` refusal is written once. The wire text and refusals are unchanged. ## What changed - **New `crates/server/src/api\u2026"
       },
       "issue": 7827,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
+      "pending_request": false,
+      "provider": "muse-3",
       "queued_at": "2026-12-16T21:18:26Z",
+      "run_id": "pending:2bed87f6-1797456114",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17048696180,
@@ -61238,6 +61245,9 @@
         "provider": "claude-6",
         "run": "49895143242"
       },
+      "started_at": "2026-12-16T21:22:56Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -61251,9 +61261,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-16T21:21:37Z",
+    "at": "2026-12-16T21:22:56Z",
     "url": "",
-    "what": "plan #7868 on claude-1"
+    "what": "review #7879 on muse-3"
   },
   "last_sweep": {
     "at": "2026-12-16T20:44:58Z",
