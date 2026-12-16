@@ -6,7 +6,7 @@
 
 use indexmap::IndexMap;
 use jackioh_engine::wire::{
-    CardType, Enchantment, QuestOpenView, QuestStageState, QuestStageView, QuestView,
+    CardType, Enchantment, QuestOpenView, QuestStageState, QuestStageView, QuestView, Rarity,
 };
 
 use super::chinese::{created_word, type_word};
@@ -143,6 +143,31 @@ pub fn enchantment_words(words: Words, enchantment: &Enchantment, radiant: bool)
                 words.say("End of turn: Become a random other Book")
             }
         }
+        Enchantment::Trace { rarity, cost } => trace_words(words, *rarity, *cost, radiant),
+        Enchantment::CastOnDiscard => words.say("Cast on Discard"),
+    }
+}
+
+/// R7767001, R7767002: a Trace's text on the card it became, its kept cost after it.
+fn trace_words(words: Words, rarity: Rarity, cost: Option<i32>, radiant: bool) -> String {
+    let rarity = words.say(rarity.as_str());
+    let line = if radiant {
+        words.say_with(
+            "End of turn: Transform this into a random Radiant {rarity} card",
+            &[("rarity", rarity)],
+        )
+    } else {
+        words.say_with(
+            "End of turn: Transform this into a random {rarity} card",
+            &[("rarity", rarity)],
+        )
+    };
+    match cost {
+        Some(cost) => {
+            let always = words.say_with("It always costs ({cost})", &[("cost", cost.to_string())]);
+            format!("{line} · {always}")
+        }
+        None => line,
     }
 }
 
@@ -178,6 +203,8 @@ fn enchantment_icon(enchantment: &Enchantment) -> BadgeIcon {
         Enchantment::CastOnDraw => BadgeIcon::CastOnDraw,
         Enchantment::TargetEnemies => BadgeIcon::Target,
         Enchantment::SwapsBook { .. } => BadgeIcon::Cog,
+        Enchantment::Trace { .. } => BadgeIcon::Cog,
+        Enchantment::CastOnDiscard => BadgeIcon::CastOnDraw,
     }
 }
 
@@ -187,6 +214,8 @@ fn enchantment_kind(enchantment: &Enchantment) -> (StateBadgeKind, &'static str)
         Enchantment::CastOnDraw => (StateBadgeKind::CastOnDraw, "castOnDraw"),
         Enchantment::TargetEnemies => (StateBadgeKind::TargetEnemies, "targetEnemies"),
         Enchantment::SwapsBook { .. } => (StateBadgeKind::SwapsBook, "swapsBook"),
+        Enchantment::Trace { .. } => (StateBadgeKind::Trace, "trace"),
+        Enchantment::CastOnDiscard => (StateBadgeKind::CastOnDiscard, "castOnDiscard"),
     }
 }
 

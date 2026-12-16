@@ -64,6 +64,24 @@ mod tests {
         s.activate(ID, json!({ "targets": pick::hero(P2) }))
     }
 
+    #[test]
+    fn r5236002_its_durability_3_is_spent_by_3_uses() {
+        for radiant in [false, true] {
+            let mut s = lit(radiant, json!([]));
+            let card = s.card(ID).clone();
+            for left in (0..DURABILITY).rev() {
+                at_hero(&mut s);
+                if left > 0 {
+                    assert_eq!(durability_left(s.state(), s.card(&card.id)), Some(left));
+                    run_as(&mut s, refresh_activates(), P1);
+                }
+            }
+            let spell_damage = if radiant { RADIANT_SPELL_DAMAGE } else { SPELL_DAMAGE };
+            s.expect_health(P2, HERO - DURABILITY * (DAMAGE + spell_damage));
+            s.expect_in_zone(&card, "graveyard");
+        }
+    }
+
     mod base {
         use super::*;
 
@@ -80,21 +98,6 @@ mod tests {
             let friend = s.card(FRIEND).clone();
             s.activate(ID, json!({ "targets": pick::instance(&friend) }));
             s.expect_stats(&friend, json!({ "health": 9 - DAMAGE - SPELL_DAMAGE }));
-        }
-
-        #[test]
-        fn r5236002_its_durability_3_is_spent_by_3_uses() {
-            let mut s = lit(false, json!([]));
-            let card = s.card(ID).clone();
-            for left in (0..DURABILITY).rev() {
-                at_hero(&mut s);
-                if left > 0 {
-                    assert_eq!(durability_left(s.state(), s.card(&card.id)), Some(left));
-                    run_as(&mut s, refresh_activates(), P1);
-                }
-            }
-            s.expect_health(P2, HERO - DURABILITY * (DAMAGE + SPELL_DAMAGE));
-            s.expect_in_zone(&card, "graveyard");
         }
     }
 

@@ -81,9 +81,10 @@ src/practice/claim.test.ts`, after `sh scripts/build-wasm.sh`) and commits it wi
   appends each finished deal to the file as soon as it is done, and a rerun of the same command
   plays only the deals still missing.
 - `cargo jackioh agent` is this build's AI speaking JSON lines on stdin and stdout (`info`,
-  `decide`, `quit`; SURFACE §14.1). `bin:<path>` spawns `<path> agent`. The referee holds the true
-  state and sends each agent only `redact(state, seat)` (R185). The agent's answers name its rng
-  cursor, so `self` and `bin:<the same build>` play identical games.
+  `decide`, `miss`, `quit`; SURFACE §14.1). `bin:<path>` spawns `<path> agent`. The referee holds the true
+  state and sends each agent only `redact(state, seat)` (R185). Below full skill a `bin:` seat's missed
+  decisions are its own build's skill miss, asked through `miss` (R7673000). The agent's answers name its
+  rng cursor, so `self` and `bin:<the same build>` play identical games at any skill.
 
 ## The gather lane
 
