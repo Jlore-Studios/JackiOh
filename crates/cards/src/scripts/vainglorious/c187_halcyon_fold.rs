@@ -1,9 +1,10 @@
-//! SPEC §8.16 VG #187 Halcyon Fold (R5865100, R55, R64, R129, R7777003).
+//! SPEC §8.16 VG #187 Halcyon Fold (R5865100, R55, R64, R7770006, R7777003).
 //! Its cost is the printed 12 less 1 for each turn of the game so far (`state.turn`, R7777003), floored at 0
 //! and read every time (R55). It summons #132 Turret, #148 Gold Miner, #172 Crystal Miner and #149 The
-//! Kraken in that order, each into R64's leftmost free unit zone, Radiant on the Radiant face; one with no
-//! zone free is not summoned (R129).
+//! Kraken where each fits (engine F's `summon_fitting`, R7770006: none is lane-bound, so each goes into R64's
+//! leftmost free unit zone in that order), Radiant on the Radiant face; one with no zone free is not summoned.
 
+use jackioh_engine::effects::{SummonFittingArgs, summon_fitting};
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "vainglorious-187";
@@ -27,10 +28,11 @@ fn fold(radiant: bool, printed_cost: i32) -> Script {
     Script {
         cost: Some(cost_hook(move |args| cost_after_turns(args.state, printed_cost))),
         cry: Some(hook(move |_ctx| {
-            SUMMONS
-                .iter()
-                .map(|def_id| summon(json_as(json!({ "defId": def_id, "radiant": radiant }))))
-                .collect()
+            vec![summon_fitting(SummonFittingArgs {
+                def_ids: SUMMONS.iter().map(|def_id| (*def_id).to_string()).collect(),
+                player: None,
+                radiant: Some(radiant),
+            })]
         })),
         ..Script::default()
     }
@@ -93,9 +95,9 @@ mod tests {
         summons_its_four_units_left_to_right(true);
     }
 
-    /// R129: with one zone free only the Turret lands.
+    /// R7770006: with one zone free only the Turret lands.
     #[test]
-    fn r129_with_one_zone_free_only_the_first_is_summoned() {
+    fn r7770006_with_one_zone_free_only_the_first_is_summoned() {
         let mut s = board(false, 4, json!([VANILLA, VANILLA, VANILLA, VANILLA]));
         s.play(ID, json!({}));
         assert_eq!(s.unit_at(P1, 5).def_id, SUMMONS[0]);

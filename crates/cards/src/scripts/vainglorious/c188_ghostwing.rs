@@ -1,11 +1,14 @@
-//! SPEC §8.16 VG #188 Ghostwing (R5865100, R42, R89, R361).
-//! Death: the Unit credited with destroying it (R42's killer, `killer_of`) becomes Radiant; none when no
-//! Unit's hit killed it. Its lane-bound play (lane 2 or 4) waits on engine F's E24 (#7770). One script
-//! serves both faces: Rush and the stats are catalog data.
+//! SPEC §8.16 VG #188 Ghostwing (R5865100, R42, R89, R361, R7770005).
+//! Played only into lane 2 or 4 (engine F's `playsInLanes`, E24); a summon goes anywhere. Death: the Unit
+//! credited with destroying it (R42's killer, `killer_of`) becomes Radiant; none when no Unit's hit killed it.
+//! One script serves both faces: Rush and the stats are catalog data.
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "vainglorious-188";
+
+/// The lanes its play may name.
+const LANES: [i32; 2] = [2, 4];
 
 fn death() -> Hook {
     hook(|ctx| {
@@ -18,6 +21,10 @@ fn death() -> Hook {
 
 fn ghostwing() -> Script {
     Script {
+        static_flags: Some(StaticFlags {
+            plays_in_lanes: Some(LANES.to_vec()),
+            ..StaticFlags::default()
+        }),
         death: Some(death()),
         ..Script::default()
     }
@@ -84,5 +91,21 @@ mod tests {
         );
         s.expect_in_zone(wing.as_str(), "graveyard");
         assert!(!s.card(killer.as_str()).radiant);
+    }
+
+    #[test]
+    fn r7770005_it_is_played_only_into_lane_2_or_4() {
+        for radiant in [false, true] {
+            let mut s = crate::scenario(json!({
+                "seed": "ghostwing-lanes",
+                "p1": { "hand": [card_spec(ID, radiant), FILLER], "library": crate::filler(4), "mana": 10 },
+                "p2": { "hand": [FILLER], "library": crate::filler(4) },
+            }));
+            for lane in [1, 3, 5] {
+                s.expect_refused(|s| s.play(ID, json!({ "zone": lane })));
+            }
+            s.play(ID, json!({ "zone": 4 }));
+            assert_eq!(s.unit_at(P1, 4).def_id, ID);
+        }
     }
 }
