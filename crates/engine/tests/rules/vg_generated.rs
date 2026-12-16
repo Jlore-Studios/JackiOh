@@ -1,11 +1,18 @@
 //! Vainglorious engine D (issue #7768), the verbs its generated cards call, on `vgd-` fixtures, as the
 //! engine never imports `crates/cards`. E16 (R7768002): "better in every way", a Unit pool relative to a
-//! given Unit and the Transform into one of it (#112 Level Juice).
+//! given Unit and the Transform into one of it (#112 Level Juice). E18 (R7768004): Craft an Item, a kind,
+//! a Cost and one of five Items (#95).
 
+use jackioh_engine::config::{CRAFT_ITEM_COSTS, CRAFT_ITEM_OFFERS, CRAFT_ITEM_ROWS};
 use jackioh_engine::effects;
-use jackioh_engine::effects::better_in_every_way;
+use jackioh_engine::effects::{better_in_every_way, craft_item_script};
+use jackioh_engine::reduce::legal_actions;
+use jackioh_engine::subsystems::craft::{
+    compile_crafted_def, craft_id, craft_item_offers, item_row, validate_answer, validate_recipe,
+};
 use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
+use jackioh_engine::wire::{ActionBody, CraftItemKind, CraftRecipe, Tag};
 
 use crate::rules::fixtures::harness::{apply_now, setup_catalog};
 
@@ -33,6 +40,10 @@ const TOP: &str = "vgd-top";
 const JUICE: &str = "vgd-juice";
 /// `JUICE`, made Radiant (#112's Radiant face).
 const RADIANT_JUICE: &str = "vgd-juice-radiant";
+/// A Spell running `craft_item_script` (#95's base face).
+const CRAFTER: &str = "vgd-craft-item";
+/// `CRAFTER` on its Radiant face.
+const RADIANT_CRAFTER: &str = "vgd-craft-item-radiant";
 
 fn unit(index: u32, id: &str, cost: i32, stats: (i32, i32), loc: i32, rarity: &str, token: bool) -> CardDef {
     let face = json!({ "attack": stats.0, "health": stats.1, "keywords": [], "text": id });
@@ -104,6 +115,8 @@ fn register() {
         unit(7768009, TOP, 80, (1, 1), 1, "Common", false),
         spell(7768010, JUICE),
         spell(7768011, RADIANT_JUICE),
+        spell(7768012, CRAFTER),
+        spell(7768013, RADIANT_CRAFTER),
     ] {
         catalog.insert(def.id.clone(), def);
     }
@@ -111,6 +124,16 @@ fn register() {
     let mut scripts: IndexMap<String, CardScripts> = registered_scripts().clone();
     scripts.insert(JUICE.to_string(), juice(false));
     scripts.insert(RADIANT_JUICE.to_string(), juice(true));
+    for (id, radiant) in [(CRAFTER, false), (RADIANT_CRAFTER, true)] {
+        let script = craft_item_script(radiant);
+        scripts.insert(
+            id.to_string(),
+            CardScripts {
+                base: script.clone(),
+                radiant: script,
+            },
+        );
+    }
     register_scripts(scripts);
 }
 
@@ -197,5 +220,193 @@ mod r7768002_better_in_every_way {
         assert_eq!(s.unit_at(P2, 1).id, target, "the Unit stays");
         assert_eq!(s.unit_at(P2, 1).def_id, TOP);
         assert_eq!(s.state().rng_cursor, cursor, "R129: no draw");
+    }
+}
+
+fn offered(s: &Scenario) -> Vec<String> {
+    let pending = s.state().pending.clone().expect("a prompt is open");
+    pending
+        .options
+        .iter()
+        .filter_map(|option| match &option.selection {
+            Selection::Mode { option } => Some(option.clone()),
+            _ => None,
+        })
+        .collect()
+}
+
+/// p1 plays `crafter` and answers its kind and Cost steps; the Items step is open.
+fn crafting(crafter: &str, kind: CraftItemKind, cost: i32) -> Scenario {
+    let mut s = board(
+        json!({ "hand": [crafter], "mana": 10, "library": [TOP, TOP] }),
+        json!({ "library": [TOP, TOP] }),
+    );
+    s.play(crafter, json!({}));
+    let kinds = offered(&s);
+    let expected: Vec<String> = CRAFT_ITEM_ROWS
+        .iter()
+        .map(|row| row.kind.as_str().to_string())
+        .collect();
+    assert_eq!(kinds, expected, "the five kinds, in the table's order");
+    s.answer(json!([kind.as_str()]));
+    let costs = offered(&s);
+    let expected: Vec<String> = CRAFT_ITEM_COSTS.iter().map(i32::to_string).collect();
+    assert_eq!(costs, expected, "five Costs");
+    s.answer(json!([cost.to_string()]));
+    s
+}
+
+mod r7768004_craft_an_item {
+    use super::*;
+
+    #[test]
+    fn r7768004_each_kind_offers_five_items_of_its_frame_at_each_cost() {
+        register();
+        let mut rng = Rng::new("vgd", 0);
+        for row in CRAFT_ITEM_ROWS {
+            for cost in CRAFT_ITEM_COSTS {
+                let offers = craft_item_offers(&mut rng, row.kind, cost);
+                // Five from (1) up; at (0) the budget fits fewer for some kinds, never none.
+                if cost > 0 {
+                    assert_eq!(
+                        offers.len(),
+                        CRAFT_ITEM_OFFERS,
+                        "{} at ({cost})",
+                        row.kind.as_str()
+                    );
+                } else {
+                    assert!(
+                        !offers.is_empty() && offers.len() <= CRAFT_ITEM_OFFERS,
+                        "{} at (0)",
+                        row.kind.as_str()
+                    );
+                }
+                let mut pairs = Vec::new();
+                for recipe in &offers {
+                    assert_eq!(validate_recipe(recipe, cost, None), Ok(()), "{recipe:?}");
+                    assert_eq!(recipe.item, Some(row.kind));
+                    assert_eq!(recipe.type_, row.type_);
+                    assert_eq!(recipe.cost, cost);
+                    let hat = &recipe.hats[0];
+                    assert!(row.hats.contains(&hat.hat), "{recipe:?}");
+                    assert!(row.verbs.contains(&hat.effects[0].verb), "{recipe:?}");
+                    pairs.push((hat.hat, hat.effects[0].verb));
+                    let def = compile_crafted_def(recipe);
+                    assert_eq!(def.tags, vec![Tag::Item, row.kind.tag()], "an Item of its kind");
+                    assert_eq!(def.set, SetName::Vainglorious);
+                }
+                let mut unique = pairs.clone();
+                unique.sort();
+                unique.dedup();
+                assert_eq!(unique.len(), pairs.len(), "no two of the same hat and verb");
+            }
+        }
+    }
+
+    #[test]
+    fn r7768004_an_item_keeps_its_kinds_frame_and_other_recipes_keep_their_ids() {
+        register();
+        let mut rng = Rng::new("vgd", 1);
+        let recipe = craft_item_offers(&mut rng, CraftItemKind::Consumable, 2).remove(0);
+        let mut wrong_type = recipe.clone();
+        wrong_type.type_ = CardType::FieldSpell;
+        assert!(
+            validate_recipe(&wrong_type, 2, None).is_err(),
+            "a Consumable is a Spell"
+        );
+        let mut wrong_verb = recipe.clone();
+        wrong_verb.hats[0].effects[0].verb = jackioh_engine::wire::CraftVerb::Destroy;
+        wrong_verb.hats[0].effects[0].n = None;
+        assert!(
+            validate_recipe(&wrong_verb, 2, None).is_err(),
+            "a Consumable uses no Destroy"
+        );
+        // R882: a recipe with no kind serializes as before, so its id is unchanged.
+        let mut plain: CraftRecipe = recipe.clone();
+        plain.item = None;
+        let value = serde_json::to_value(&plain).expect("a recipe serializes");
+        assert!(value.get("item").is_none(), "no `item` key");
+        assert_ne!(
+            craft_id(&plain),
+            craft_id(&recipe),
+            "the kind is part of an Item's id"
+        );
+        assert_eq!(item_row(CraftItemKind::Power).kind, CraftItemKind::Power);
+        // M #17's editor answers no Item: only the Discover makes one.
+        assert_eq!(validate_recipe(&recipe, 2, None), Ok(()));
+        assert!(
+            validate_answer(&recipe, 2, None, None).is_err(),
+            "the editor crafts no Item"
+        );
+        assert_eq!(
+            validate_answer(&plain, 2, None, None),
+            validate_recipe(&plain, 2, None)
+        );
+    }
+
+    #[test]
+    fn r7768004_the_chain_adds_the_item_picked_and_it_plays_as_one() {
+        let mut s = crafting(CRAFTER, CraftItemKind::Crystal, 3);
+        let items = offered(&s);
+        assert_eq!(items.len(), CRAFT_ITEM_OFFERS, "five Items");
+        let pending = s.state().pending.clone().expect("the Items step");
+        assert_eq!(pending.kind, PromptKind::Discover);
+        assert!(
+            pending.options.iter().all(|option| option.radiant.is_none()),
+            "base faces"
+        );
+        for id in &items {
+            let def = s
+                .state()
+                .transient_defs
+                .get(id)
+                .expect("each Item is minted to show");
+            assert_eq!(def.tags, vec![Tag::Item, Tag::CrystalItem]);
+            assert_eq!(def.cost, CardCost::Fixed(3));
+        }
+        // The AI's legal moves answer each step.
+        assert!(
+            legal_actions(s.state(), P1)
+                .iter()
+                .any(|action| matches!(action, ActionBody::Answer { .. })),
+            "the policy can pick an Item"
+        );
+        let picked = items[2].clone();
+        s.answer(json!([picked]));
+        let hand = s.hand(P1);
+        let item = hand
+            .iter()
+            .find(|card| card.def_id == picked)
+            .expect("the Item picked is in hand");
+        assert!(!item.radiant);
+        // It plays as a Field Spell of the set's Items.
+        let id = item.id.clone();
+        s.play(id.as_str(), json!({}));
+        assert!(
+            s.state().players[P1]
+                .backrow
+                .iter()
+                .flatten()
+                .any(|card| card.def_id == picked),
+            "the crafted Crystal Item stands in the backrow"
+        );
+    }
+
+    #[test]
+    fn r7768004_the_radiant_face_offers_and_adds_a_radiant_item() {
+        let mut s = crafting(RADIANT_CRAFTER, CraftItemKind::Consumable, 1);
+        let pending = s.state().pending.clone().expect("the Items step");
+        assert!(
+            pending.options.iter().all(|option| option.radiant == Some(true)),
+            "Radiant faces shown"
+        );
+        let picked = offered(&s)[0].clone();
+        s.answer(json!([picked]));
+        let item = s
+            .hand(P1)
+            .into_iter()
+            .find(|card| card.def_id == picked)
+            .expect("in hand");
+        assert!(item.radiant, "a Radiant Item");
     }
 }

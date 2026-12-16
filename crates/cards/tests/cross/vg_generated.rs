@@ -1,7 +1,4 @@
-//! Vainglorious engine D (issue #7768): the pieces its generated cards read, E16 to E19
-//! (`docs/vainglorious-set.md` VG3). E19: the two pools by what a card reads, "cards that benefit from
-//! Spell Damage" (R7768000) and "luck-based cards" (R7768001). E17: the cards that changed frequently and
-//! their past versions, a two-step Discover (R7768003).
+//! VG engine D (issue #7768): E19's pools (R7768000, R7768001) and E17's (R7768003).
 
 use jackioh_cards::code_lines::rolls_with_luck;
 use jackioh_cards::query::{
@@ -37,12 +34,10 @@ fn r7768000_the_spell_damage_pool_is_the_damaging_spells_and_the_cards_that_name
     register_all();
     let pool = ids(&benefit_from_spell_damage());
     holds_exactly(&pool, benefits_from_spell_damage);
-    // A damaging Spell, which §4.4 step 0 raises.
     assert!(pool.contains(&"core-044".to_string()), "True Strike, a damaging Spell");
     // A card that names Spell Damage: its keyword (C+ #38 Solarius), its text (C #23 Devil's Pact).
     assert!(pool.contains(&"classicplus-038".to_string()), "Solarius prints Spell Damage");
     assert!(pool.contains(&"classic-023".to_string()), "Devil's Pact names it");
-    // A Unit's damage is not raised by Spell Damage (§4.4): FvH #93 Twin Tyrant deals damage, as a Unit.
     assert!(!pool.contains(&"felinorsvshumans-093".to_string()), "a damaging Unit is out");
     // R1420: a held set's cards join once the set opens.
     assert!(!pool.contains(&"vainglorious-053".to_string()), "Crystal Bit is held");
@@ -64,7 +59,6 @@ fn r7768001_the_luck_pool_is_the_cards_a_roll_of_which_reads_luck() {
     for id in ids(&luck_based()) {
         assert!(pool.contains(&id), "{id}: R1444's luck-based card benefits from luck");
     }
-    // A script that rolls with luck though its text prints no Lucky: S #53 Flak mk3's random damage.
     assert!(LUCK_ROLLERS.contains(&"stinkyscape-053"), "Flak mk3's script rolls with luck");
     assert!(pool.contains(&"stinkyscape-053".to_string()), "so it is in the pool");
     assert!(!ids(&luck_based()).contains(&"stinkyscape-053".to_string()), "and not in R1444's");
@@ -152,8 +146,7 @@ fn r7768003_the_pool_is_the_cards_changed_three_times_or_more_that_have_a_past_t
     assert_eq!(past, expected, "{card}: its past versions");
 }
 
-/// The fixture Archive: Discover a frequently changed card, then one of its past versions, added as that
-/// version (Radiant on `radiant`), as #217's script will.
+/// The fixture Archive, as #217's script will be.
 const ARCHIVE: &str = "vgd-archive";
 const CARD: &str = "card";
 const VERSION: &str = "version";
