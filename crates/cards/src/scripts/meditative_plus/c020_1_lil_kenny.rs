@@ -1,4 +1,4 @@
-//! Meditative+ #20.1 Lil' Kenny (SPEC §8.9 row 20.1, §7, R1184003).
+//! Meditative+ #20.1 Lil' Kenny (SPEC §8.9 row 20.1, §7, R1184003, R2476000).
 //! Only M+ #20 KY's Competition makes one, summoned with X its right answers (`summon`'s `x`). Stats are
 //! the faces' `xStats` (B2.7, as C+ #69), so the Radiant 2X/2X is data. Keywords are a
 //! `conditional_keywords` read of X (C #69's shape), cumulative thresholds: they read X, never the stats,

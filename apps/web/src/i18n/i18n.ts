@@ -95,6 +95,9 @@ const TOKEN = /\{(\w+)\}/g;
 /** The fewest words of its own a `{name}` key needs to match a finished sentence. */
 const MIN_PATTERN_WORDS = 2;
 
+/** The translation memo keeps only the most recent entries; a dropped one is recomputed on its next use. */
+export const SEEN_TRANSLATIONS_MAX = 500;
+
 function escapeRegex(text: string): string {
   return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
@@ -166,6 +169,11 @@ export function t(english: string, params?: Params): string {
   const seen = state.seen.get(english);
   if (seen !== undefined) return seen;
   const found = matched(english) ?? english;
+  if (state.seen.size >= SEEN_TRANSLATIONS_MAX) {
+    // `Map` iterates in insertion order, so this drops the oldest entry.
+    const oldest = state.seen.keys().next();
+    if (!oldest.done) state.seen.delete(oldest.value);
+  }
   state.seen.set(english, found);
   return found;
 }
@@ -348,6 +356,11 @@ export function formatDay(iso: string): string {
   const at = new Date(`${iso}T00:00:00Z`);
   if (spec.day === undefined || Number.isNaN(at.getTime())) return iso;
   return new Intl.DateTimeFormat(state.locale, { ...spec.day, timeZone: "UTC" }).format(at);
+}
+
+/** Test-only: how many entries the translation memo currently holds (#7641). */
+export function seenTranslationCountForTests(): number {
+  return state.seen.size;
 }
 
 export function resetLocaleForTests(): void {

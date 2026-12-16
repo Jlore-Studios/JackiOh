@@ -5,6 +5,7 @@
 use indexmap::{IndexMap, IndexSet};
 use jackioh_engine::afflictions::{Affliction, Riders};
 use jackioh_engine::config::RANDOM_ATTACK_TARGET;
+use jackioh_engine::crit::crit_amount;
 use jackioh_engine::effects::PLAGUE_PLACEMENT_HOOK;
 use jackioh_engine::{
     ActionBody, ActionType, AttackTarget, CardInstance, CardType, ConditionZone, CostOptions,
@@ -13,16 +14,18 @@ use jackioh_engine::{
     attack_restriction, beneath_at, canonical, card_at, card_keywords, card_type_of_face, carried_at,
     cleave_struck, condition_active, converts_to, damage_pool_of, effective_cost, effective_life, find_def,
     find_instance, find_instance_mut, flags_of, half_of_lane, has_keyword, is_locked, lane_multiplier_for,
-    legal_actions, midlane_lanes_of, occupant_at, pays_credits_like_a_resource, permanents_beside, pierces,
+    legal_actions, midlane_lanes_of, occupant_at, pays_credits_like_a_resource, permanents_beside,
     position_after_switch, riders_of, row_size, slot_of, strike_back_multiplier_for, subsystems,
     unit_damage_cap, unit_view, units_on_field_of,
 };
 use serde_json::Value;
 
 use crate::config::{
-    AI_EVAL, AI_HELD_UNSUPPORTED, AI_HELD_WHILE_DOOMED, AI_LAST_RESORT, AI_LAST_RESORT_DIRE_LIFE,
-    AI_LAST_RESORT_REFILLED, AI_PLAYS_PER_TURN, AI_SAME_CARD_PLAYS_PER_TURN, AI_SEARCH, AI_TRADED_UNFREED,
+    AI_EVAL, AI_FREE_ACTIVATES_PER_TURN, AI_HELD_UNSUPPORTED, AI_HELD_WHILE_DOOMED, AI_LAST_RESORT,
+    AI_LAST_RESORT_DIRE_LIFE, AI_LAST_RESORT_REFILLED, AI_PLAYS_PER_TURN, AI_SAME_CARD_PLAYS_PER_TURN,
+    AI_SEARCH, AI_TRADED_UNFREED,
 };
+use crate::crits::{crit_strike, pending_rider, strike_pierces};
 use crate::evaluate::{
     Prices, afflicted_before_swing, can_swing, crumbles_before_swing, dead_in_hand, deft_in_defense,
     exiles_what_it_damages, face_threat, feng_shui_acts, feng_shui_verdict, kept_sick_bars,
@@ -182,11 +185,20 @@ pub(crate) fn exchange(
     t: &UnitView,
 ) -> Exchange {
     let bonus = attack_mod_for(state, attacker, defender);
+    // R5865500: each strike a sure crit doubles; a chance crit counts none. R5865608: a pending rider adds
+    // its damage, then doubles the hit when it crits.
+    let (rider_crit, rider_damage) = pending_rider(state, attacker);
+    let hit = (a.attack + bonus.attack) * lane_multiplier_for(state, attacker, defender) + rider_damage;
+    let strike_back = t.attack * strike_back_multiplier_for(state, defender, attacker);
     Exchange {
-        hit: (a.attack + bonus.attack) * lane_multiplier_for(state, attacker, defender),
+        hit: if rider_crit && hit > 0 {
+            crit_amount(hit)
+        } else {
+            crit_strike(state, attacker, hit)
+        },
         poisonous: bonus.poisonous || has_keyword(&a.keywords, KeywordKind::Poisonous),
-        strike_back: t.attack * strike_back_multiplier_for(state, defender, attacker),
-        splash: a.attack + bonus.attack,
+        strike_back: crit_strike(state, defender, strike_back),
+        splash: crit_strike(state, attacker, a.attack + bonus.attack),
     }
 }
 
@@ -223,7 +235,8 @@ pub(crate) fn side_of(state: &GameState, unit: &CardInstance) -> Side {
         first_strike: has_keyword(&view.keywords, KeywordKind::FirstStrike),
         poisonous: has_keyword(&view.keywords, KeywordKind::Poisonous),
         fragile: has_keyword(&view.keywords, KeywordKind::Fragile),
-        pierce: pierces(state, Some(unit), None),
+        // R5865500: a sure crit has Pierce.
+        pierce: strike_pierces(state, unit),
         cap: unit_damage_cap(state, unit),
         exiles: exiles_what_it_damages(state, unit, &AI_EVAL),
         converts: if read { converts_to(state, unit) } else { None },
@@ -938,6 +951,28 @@ fn played_out(log: &TurnLog, action: &ActionBody) -> bool {
         || log.played_ids.iter().filter(|id| *id == instance_id).count() >= AI_SAME_CARD_PLAYS_PER_TURN
 }
 
+/// R5865936.
+fn free_activates_spent(state: &GameState, action: &ActionBody) -> bool {
+    let ActionBody::Activate {
+        instance_id, ability, ..
+    } = action
+    else {
+        return false;
+    };
+    let Some(card) = find_instance(state, instance_id) else {
+        return false;
+    };
+    subsystems::abilities_of(state, card)
+        .into_iter()
+        .find(|decl| ability.as_deref().is_none_or(|id| id == decl.id))
+        .is_some_and(|decl| {
+            decl.uses == jackioh_engine::ActivationUses::Unlimited
+                && decl.cost.is_none()
+                && usize::try_from(subsystems::ability_uses_this_turn(state, card, &decl.id))
+                    .is_ok_and(|used| used >= AI_FREE_ACTIVATES_PER_TURN)
+        })
+}
+
 /// `candidate_pool` with `collapse_zones` keeping at most `zone_cap` lanes of a play (`None`: all).
 fn pool(
     state: &GameState,
@@ -952,7 +987,10 @@ fn pool(
         .into_iter()
         .filter(|action| {
             let kind = action.action_type();
-            !skipped.contains(&kind) && kind != ActionType::Mulligan && !played_out(log, action)
+            !skipped.contains(&kind)
+                && kind != ActionType::Mulligan
+                && !played_out(log, action)
+                && !free_activates_spent(state, action)
         })
         .collect();
     let legal = hold_back(state, seat, legal);
@@ -1148,6 +1186,8 @@ const SUPPORT_PHRASES: &[&str] = &[
     "your units have ",
     "your other units have ",
     "your units gain ",
+    "your units and hero gain ",
+    "your hero and units have ",
     "aura: units have ",
     "adjacent units have ",
     "units can't be in defense position and have ",
@@ -2992,18 +3032,22 @@ mod text_hold_pins {
         })
     }
 
-    /// Whether the text vanillas a Unit or makes one of its owner's Units attack.
+    /// Whether the text vanillas a Unit, not an enemy or what attacks ("its target", Vainglorious #44), or
+    /// makes one of its owner's Units attack, not freeze "what they attack" (Vainglorious #43).
     fn reads_as_freeing(text: &str) -> bool {
         sentences(text).iter().any(|words| {
             (0..words.len()).any(|at| match bare(words[at]) {
                 "vanilla" => {
                     let noun = at > 0 && matches!(bare(words[at - 1]), "a" | "an" | "the");
-                    !noun && !matches!(words.get(at + 1).map(|word| bare(word)), Some("copy" | "copies"))
+                    let object = &words[at + 1..(at + 3).min(words.len())];
+                    !noun
+                        && !matches!(words.get(at + 1).map(|word| bare(word)), Some("copy" | "copies"))
+                        && !mentions(object, &["enemy", "enemies", "its"])
                 }
                 "attack" | "attacks" => {
                     let stat = at > 0
                         && (words[at - 1].contains(['+', '−', '}'])
-                            || matches!(bare(words[at - 1]), "the" | "of"));
+                            || matches!(bare(words[at - 1]), "the" | "of" | "more" | "less"));
                     if stat || words.get(at + 1).is_some_and(|next| bare(next) == "position") {
                         return false;
                     }
@@ -3017,7 +3061,7 @@ mod text_hold_pins {
                     (own || all)
                         && !mentions(
                             &subject,
-                            &["enemy", "this", "after", "when", "whenever", "if", "can"],
+                            &["enemy", "this", "after", "when", "whenever", "if", "can", "what"],
                         )
                 }
                 _ => false,

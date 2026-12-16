@@ -624,10 +624,11 @@ pub fn validate_play(
     why_choices_refused(sink.state, player, &card, action)?;
 
     let chooses = chooses_x(sink.state, &card);
+    // R5865400: a Heroic card's Mighty terms stamp it as an embiggen price does.
     let embiggens = matches!(
         def_of(Some(&*sink.state), &card.def_id).cost,
         CardCost::Embiggen { .. }
-    );
+    ) || crate::heroic::has_mighty_terms(sink.state, &card);
     // R1563004: a one-price card on Garden's Radiant price carries it to §10.5 step 3 (`garden_step`).
     let garden_radiant =
         action.embiggen == Some(true) && crate::mana::garden_offers_radiant(sink.state, &card);
@@ -931,6 +932,10 @@ fn pay_step(sink: &mut EngineSink<'_>, run: &mut PlayRun) {
     if run.targeting_owed > 0 {
         let keep = play_uses(&card, &run.targets);
         pay_targeting_discards(sink, run.player, run.targeting_owed, &keep);
+    }
+    // R5865400: a Mighty premium of the whole hand.
+    if crate::heroic::mighty_discards_hand(sink.state, &card) {
+        crate::heroic::pay_mighty_discard(sink, run.player, &play_uses(&card, &run.targets));
     }
     // R210: held to step 4 like a Reborn zone (R64): a tributed Death (#22, #86) lands cards by R64 and R15.
     if let Some(zone) = run.zone
@@ -1717,6 +1722,11 @@ fn place_card(sink: &mut EngineSink<'_>, run: &mut PlayRun) -> bool {
     if !cast_on_draw(run) {
         record_play(sink.state, run.player, &card);
     }
+    // R5865401: a play, not a cast, may open a letters Mighty.
+    if run.cast != Some(true) && !cast_on_draw(run) {
+        let face_down = card.set_as.is_some() || former_id.is_some();
+        crate::heroic::note_play(sink.state, run.player, &card, face_down);
+    }
     // R3548001: the live Woozy stamp, read before its own Woozy counts.
     if let Some(stamp) = crate::woozy::stamp_for(sink.state, run.player)
         && let Some(live) = crate::state::find_instance_mut(sink.state, &card.id)
@@ -1772,6 +1782,9 @@ fn place_card(sink: &mut EngineSink<'_>, run: &mut PlayRun) -> bool {
     // R1848002: so is Poisonous for the next Spell.
     let card = live_or(sink.state, &card);
     give_next_spell_keywords(sink, &card, run.player);
+    // R5865301: the next face-up card from hand takes Lucky.
+    let card = live_or(sink.state, &card);
+    give_next_card_lucky(sink, &card, run.player, run.cast == Some(true));
     // R4590001: random-drawn targets spend one modifier.
     let card = live_or(sink.state, &card);
     spend_random_targets_next_spell(sink, &card, run.player, run.cast == Some(true));
@@ -1827,6 +1840,7 @@ pub fn take_from_play_source(state: &mut GameState, run: &PlayRun, card: &mut Ca
     side.hand.remove(at);
     // R1140: its hand stay ends.
     crate::zones::forget_hand_watch(state, &card.id);
+    crate::heroic::end_hand_stay(card);
     true
 }
 
@@ -1901,6 +1915,39 @@ fn give_next_spell_keywords(sink: &mut EngineSink<'_>, card: &CardInstance, play
             });
         }
         remove_modifier(sink, player, &modifier.id);
+    }
+}
+
+/// R5865301 (VG #19): every live `luckyNextCard` goes, summed, to a face-up play from hand (not a cast, R70,
+/// nor a face-down set, R783005) as one granted Lucky (R78's reset ends it).
+fn give_next_card_lucky(sink: &mut EngineSink<'_>, card: &CardInstance, player: PlayerId, cast: bool) {
+    if cast || card.set_as.is_some() {
+        return;
+    }
+    let spent: Vec<(String, i32)> = sink.state.players[player]
+        .mods
+        .iter()
+        .filter(|modifier| modifier_is_live(sink.state, modifier))
+        .filter_map(|modifier| match modifier.kind {
+            ModifierKind::LuckyNextCard { amount } => Some((modifier.id.clone(), amount)),
+            _ => None,
+        })
+        .collect();
+    let total: i32 = spent.iter().map(|(_, amount)| amount).sum();
+    if spent.is_empty() || total <= 0 {
+        return;
+    }
+    let keyword = crate::wire::Keyword::Lucky { n: total };
+    if let Some(stamped) = find_instance_mut(sink.state, &card.id) {
+        stamped.granted_keywords.push(keyword.clone());
+        sink.events.push(GameEvent::KeywordGranted {
+            instance_id: card.id.clone(),
+            keyword,
+            lost: None,
+        });
+    }
+    for (id, _) in spent {
+        remove_modifier(sink, player, &id);
     }
 }
 
@@ -2127,6 +2174,7 @@ fn flashback_skips_cry(state: &GameState, run: &PlayRun, card: &CardInstance) ->
 fn run_script_cry(sink: &mut EngineSink<'_>, run: &PlayRun, face: &CardInstance) {
     // R1180005: a Spell's declared or cast-chosen targets.
     crate::targeted::note_spell_targets(sink.state, &run.instance_id, &run.targets);
+    crate::heroic::record_options(sink.state, &run.instance_id, &run.modes);
     run_hook_resumable(
         sink,
         face,

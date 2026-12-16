@@ -118,6 +118,18 @@ pub fn emit_rolled(
         })
         .then_some(true);
     let player = ctx.controller;
+    // R5865402: each coin kept tails, each checked die kept off its faces, is an Unlucky outcome.
+    let missed = rolls
+        .iter()
+        .filter(|roll| match (kind, hit) {
+            (RollKind::Coin, _) => !roll.heads(),
+            (_, Some(hit)) => !hit.holds(roll.kept_face()),
+            _ => false,
+        })
+        .count();
+    for _ in 0..missed {
+        crate::unlucky::note_unlucky(&mut ctx.sink, player, card.as_ref());
+    }
     ctx.sink.events.push(GameEvent::Rolled {
         player,
         instance_id,

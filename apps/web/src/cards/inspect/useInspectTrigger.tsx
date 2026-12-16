@@ -321,7 +321,8 @@ export function useInspectTrigger(
 
   // The page closes open previews; captured scroll includes a scrolled zone. R5815000: only a scroll of a box that
   // holds the card closes it, since that moves the card from under its preview; the log keeping its newest line in
-  // view does not, or a resting pointer's preview would close whenever a line arrives.
+  // view does not, or a resting pointer's preview would close whenever a line arrives. A resize or a rotation moves
+  // every anchor, so it closes unconditionally: the preview is placed once, as a badge bubble is (`useBubble`).
   useEffect(() => {
     if (key === null || mode !== "hover") return;
     if (!hoverPreviews) {
@@ -344,12 +345,16 @@ export function useInspectTrigger(
     window.addEventListener("pointerdown", close, true);
     window.addEventListener("blur", close);
     window.addEventListener("scroll", onScroll, true);
+    window.addEventListener("resize", close);
+    window.addEventListener("orientationchange", close);
     document.addEventListener("visibilitychange", onVisibility);
     return () => {
       window.removeEventListener("keydown", onKeyDown, true);
       window.removeEventListener("pointerdown", close, true);
       window.removeEventListener("blur", close);
       window.removeEventListener("scroll", onScroll, true);
+      window.removeEventListener("resize", close);
+      window.removeEventListener("orientationchange", close);
       document.removeEventListener("visibilitychange", onVisibility);
     };
   }, [key, mode, hoverPreviews]);

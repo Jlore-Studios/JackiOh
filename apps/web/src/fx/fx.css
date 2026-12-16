@@ -40,6 +40,8 @@
   --fx-gold-deep: color-mix(in srgb, var(--fx-gold) 55%, var(--pal-black));
   --fx-damage: var(--opponent, var(--pal-red-600));
   --fx-heal: var(--legal, var(--pal-jade-400));
+  /* R5865550: a critical strike's molten splat, between the hit's ember and Radiant's gold. */
+  --fx-crit: color-mix(in srgb, var(--pal-ember-500) 62%, var(--fx-gold));
   --fx-loss: var(--plague, var(--pal-amethyst-500));
   --fx-arcane: var(--plague, var(--pal-amethyst-500));
   --fx-frost: var(--grade, var(--pal-ink-400));
@@ -201,6 +203,61 @@
     50% 0%, 63% 23%, 89.1% 18.8%, 79.2% 43.3%, 98.7% 61.1%, 73.5% 68.7%, 71.7% 95%, 50% 80%, 28.3% 95%,
     26.5% 68.7%, 1.3% 61.1%, 20.8% 43.3%, 10.9% 18.8%, 37% 23%
   );
+}
+
+/* R5865550: a critical strike's splat. The number carries a "!" (fx/dom.ts `CRIT_MARK`); the burst, its number
+   with it, is a third larger (the `scale` property, which composes with the keyframes' transform), molten between
+   ember and gold with a gold glow, and lands with a harder punch: a deeper overshoot and a double rebound before it
+   holds and drifts up. Under reduced motion no splat is drawn and the classic `.damage-pop` keeps the "!" still
+   (board.css). */
+@keyframes fx-splat-crit {
+  0% {
+    transform: scale(0.1) rotate(-22deg);
+    opacity: 0;
+  }
+  7% {
+    transform: scale(1.55) rotate(9deg);
+    opacity: 1;
+  }
+  13% {
+    transform: scale(0.86) rotate(-4deg);
+    opacity: 1;
+  }
+  19% {
+    transform: scale(1.14) rotate(2deg);
+    opacity: 1;
+  }
+  25% {
+    transform: scale(0.97) rotate(0deg);
+    opacity: 1;
+  }
+  31% {
+    transform: scale(1) rotate(0deg);
+    opacity: 1;
+  }
+  80% {
+    transform: scale(1) translateY(0);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(0.92) translateY(-18px);
+    opacity: 0;
+  }
+}
+
+.fx-splat[data-crit="true"] {
+  --fx-splat-color: var(--fx-crit);
+  --fx-crit-scale: 1.34;
+  scale: var(--fx-crit-scale);
+  z-index: var(--z-hover);
+  filter: drop-shadow(0 0 7px color-mix(in srgb, var(--fx-gold) 75%, transparent))
+    drop-shadow(0 3px 2px color-mix(in srgb, var(--pal-black) 55%, transparent));
+  animation-name: fx-splat-crit;
+}
+
+.fx-splat[data-crit="true"]::after {
+  font-style: italic;
+  color: var(--fx-gold-pale);
 }
 
 /* ----------------------------------------------------------- callout: a keyword's icon --- */

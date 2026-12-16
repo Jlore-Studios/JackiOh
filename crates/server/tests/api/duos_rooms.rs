@@ -363,6 +363,44 @@ mod b33_rooms {
     }
 
     #[tokio::test]
+    async fn r3730006_coop_create_retries_past_an_open_1v1_code() {
+        use jackioh_engine::FormatPick;
+        use jackioh_server::db::store::{QueueMode, Room};
+        use jackioh_server::duos::rooms::script_room_codes;
+
+        let t = three().await;
+        let now = now_ms();
+        let duel = Room {
+            code: "AAA234".to_string(),
+            host_profile_id: t.guest.id.clone(),
+            mode: QueueMode::Random,
+            host_deck: Vec::new(),
+            host_portrait: None,
+            host_deck_slots: None,
+            host_trio: None,
+            host_lean: None,
+            host_format: FormatPick::All,
+            catalog_version: t.app.catalog.version.clone(),
+            created_at: now,
+            expires_at: now + 600_000,
+            guest_profile_id: None,
+            match_id: None,
+        };
+        assert!(store!(t.app, tx => tx.rooms_create(&duel).await.expect("rooms.create")));
+
+        let _codes = script_room_codes(&["AAA234", "BBB234"]);
+        let (status, body) = create(&t.app, &t.host, json!({ "difficulty": "easy", "random": true })).await;
+        assert_eq!(status, 201, "{body}");
+        assert_eq!(body["code"], "BBB234");
+
+        // Neither row moved: the 1v1 room keeps its code and the co-op room holds the next one.
+        let kept = store!(t.app, tx => tx.rooms_get("AAA234").await.expect("rooms.get"));
+        assert!(kept.is_some(), "the 1v1 room keeps AAA234");
+        let made = store!(t.app, tx => tx.duos_rooms_get("BBB234").await.expect("duos.rooms.get"));
+        assert!(made.is_some(), "the co-op room holds BBB234");
+    }
+
+    #[tokio::test]
     async fn b33_the_host_joining_their_own_room_is_409_own_room() {
         let t = three().await;
         let code = room(&t.app, &t.host).await;

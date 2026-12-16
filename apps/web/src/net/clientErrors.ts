@@ -14,6 +14,8 @@ import { readSession } from "./session.ts";
 
 /** So a render loop cannot flood the server. */
 export const CLIENT_ERROR_REPORTS_PER_PAGE = 3;
+/** The error dedup keeps only the most recent signatures; a dropped one simply re-sends on its next use. */
+export const CLIENT_ERROR_SEEN_MAX = 200;
 /** Stack lines, before the server's character cap. */
 export const CLIENT_ERROR_STACK_LINES = 10;
 export const CLIENT_ERROR_PATH = "/api/client-errors";
@@ -82,10 +84,23 @@ export function reportClientError(trigger: ClientErrorTrigger, cause: unknown): 
     if (!(cause instanceof Error) || isChunkLoadFailure(cause)) return;
     const stack = cause.stack ?? "";
     if (stack.length === 0 || !hasOurFrame(stack)) return;
+    // A held Back reports its popped address before the leave guard puts the guarded one back
+    // (`navigate.ts`'s `heldPop`), so the listener above may have anchored the budget to a screen
+    // never shown. Re-check the screen lazily: the budget follows the screen of the latest report.
+    const now = currentPath();
+    if (now !== lastPath) {
+      lastPath = now;
+      sent = 0;
+    }
     if (sent >= CLIENT_ERROR_REPORTS_PER_PAGE) return;
     const frame = stack.split("\n").find((line) => line.includes(`${window.location.origin}/`)) ?? "";
     const signature = `${cause.message}\n${frame}`;
     if (seen.has(signature)) return;
+    if (seen.size >= CLIENT_ERROR_SEEN_MAX) {
+      // `Set` iterates in insertion order, so this drops the oldest signature.
+      const oldest = seen.values().next();
+      if (!oldest.done) seen.delete(oldest.value);
+    }
     seen.add(signature);
     sent += 1;
 
@@ -119,6 +134,11 @@ export function installClientErrorReports(): void {
   window.addEventListener("unhandledrejection", (event) => {
     reportClientError("unhandledrejection", event.reason);
   });
+}
+
+/** Test-only: how many signatures the error dedup currently holds (#7641). */
+export function seenClientErrorCountForTests(): number {
+  return seen.size;
 }
 
 export function resetClientErrorReportsForTests(): void {

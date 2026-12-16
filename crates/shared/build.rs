@@ -4,7 +4,8 @@
 //! JSON and the crate keeps no static of its own.
 //!
 //! - `data/glossary.json`: the keyword glossary, in tokenizer order (`glossary.rs`); `"tip": false` marks a
-//!   term printed bold with no tooltip (R5722000);
+//!   term printed bold with no tooltip (R5722000); `"names"` are card names that hold a term's word, matched
+//!   as plain spellings (R5865551);
 //! - `data/power-words.json`: the thirteen powers of #98 Heroic Power (`power.rs`);
 //! - `data/short-forms.json`: the faces that print a short form (`short.rs`);
 //! - `data/long-texts.json`: long descriptions of the cards whose text is shorthand (`long.rs`, R5693000);
@@ -111,7 +112,12 @@ fn main() {
             patterns.push((text(alias), Some(text(&entry["id"]))));
         }
     }
-    for spelling in list(&glossary["plain"]) {
+    // R5865551: a card's name that holds a term's word ("Heroic Power") matches as a plain spelling, so the
+    // term never bolds or explains inside it.
+    for spelling in list(&glossary["plain"])
+        .iter()
+        .chain(list(&glossary["names"]).iter())
+    {
         patterns.push((text(spelling), None));
     }
     patterns.sort_by_key(|(spelling, _)| std::cmp::Reverse(spelling.chars().count()));

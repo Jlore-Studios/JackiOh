@@ -292,20 +292,18 @@
   cursor: var(--cursor-glove-point, pointer);
 }
 
-/* R3047002: a Buffed or Nerfed offer's mark beside its price, in words and a count so it does not rest
-   on color alone. */
-.market-tuned {
-  margin-inline-start: var(--space-3);
+/* R7580003: a Buffed offer's Buffs, a line each under its price, in words so they do not rest on color
+   alone. */
+.market-buffs {
+  margin: 0;
+  padding: 0;
+  list-style: none;
   font-size: var(--type-md);
-  white-space: nowrap;
-}
-
-.market-tuned[data-tuned="buff"] {
   color: var(--pal-jade-400);
 }
 
-.market-tuned[data-tuned="nerf"] {
-  color: var(--pal-lacquer-400);
+.market-buff {
+  overflow-wrap: anywhere;
 }
 
 /* A lot an effect added for the rest of the game, the viewer's alone (R1853005). */

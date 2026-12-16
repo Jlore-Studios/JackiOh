@@ -112,6 +112,27 @@ impl Rng {
         kept
     }
 
+    /// R5865306 (VG #82): one outcome of a percentage roll, `weights` listed worst first; Lucky X rolls X more
+    /// and keeps the best (the latest listed), Unlucky the worst (R5236020). All weights 0: the first.
+    pub fn lucky_outcome(&mut self, weights: &[i32], x: i32) -> usize {
+        let total: i32 = weights.iter().map(|weight| (*weight).max(0)).sum();
+        if total <= 0 {
+            return 0;
+        }
+        let roll = |rng: &mut Rng| -> usize {
+            let mut left = rng.next() * f64::from(total);
+            for (index, weight) in weights.iter().enumerate() {
+                let weight = f64::from((*weight).max(0));
+                if left < weight {
+                    return index;
+                }
+                left -= weight;
+            }
+            weights.len() - 1
+        };
+        self.lucky(x, roll, |a, b| a.max(b))
+    }
+
     /// R1440: Lucky X flips X more coins, keeping any heads (§6.1); R5236020: below 0, |X| more, keeping any
     /// tails.
     pub fn lucky_coin(&mut self, x: i32) -> bool {

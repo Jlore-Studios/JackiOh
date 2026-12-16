@@ -1,8 +1,10 @@
 // R2787000: Field Spells' auras over a real board. Two stand at once over the zones they cover and light
 // the aura canvas; four on a phone keep within their share of the phone's particle cap and the frame budget.
+// R7602000: no aura paints a fill over its box: no tint layer, the edge resting at a hairline.
 // Run: E2E_COMPONENT_PORT=5282 pnpm --dir e2e test:component --spec cypress/component/aura-layer.cy.tsx
 
-import { AURA_PARTICLE_SHARE, FX_ADAPT_SLOW_FACTOR, FX_ADAPT_SLOW_MS, FX_PARTICLE_CAP_MOBILE } from "../../../apps/web/src/fx/constants.ts";
+import { AURA_EDGE_REST_OPACITY, AURA_PARTICLE_SHARE, FX_ADAPT_SLOW_FACTOR, FX_ADAPT_SLOW_MS, FX_PARTICLE_CAP_MOBILE } from "../../../apps/web/src/fx/constants.ts";
+import { auraLookSpec } from "../../../apps/web/src/fx/aura/looks.ts";
 import Game from "../../../apps/web/src/game/Game.tsx";
 import { faceUpBackrow, fullBoardView } from "../../../apps/web/src/test/fixtures.ts";
 
@@ -106,6 +108,31 @@ describe("R2787000 auras over a real board", () => {
     cy.document().should((doc) => {
       expect(doc.documentElement.scrollWidth, "the auras add no scrollable width").to.be.at.most(doc.defaultView?.innerWidth ?? 0);
       expect(doc.querySelector(LAYER)?.innerHTML ?? "", "no definition on the page").not.to.match(/core-\d{3}/);
+    });
+    // R7602000: no tint layer on any aura, and the edge rests at the hairline until a pulse fires.
+    cy.get(AURA).should(($auras) => {
+      for (const aura of $auras) {
+        const el = aura as HTMLElement;
+        expect(el.style.getPropertyValue("--aura-tint"), "no tint var").to.eq("");
+        expect(el.hasAttribute("data-aura-pulse"), "pulse wiring").to.eq(true);
+      }
+    });
+    // The two auras on the board: Suppressive Aura's void and Jlockeed's Weapons' storm.
+    const peak = Math.max(auraLookSpec("void").edge, auraLookSpec("storm").edge);
+    cy.get(AURA).then(($auras) => {
+      for (const aura of $auras) {
+        const el = aura as HTMLElement;
+        const edge = Number(el.style.getPropertyValue("--aura-edge"));
+        expect(edge, "the edge rests at the hairline or flares on a pulse").to.be.at.most(peak);
+        expect(edge, "the edge rests at the hairline or flares on a pulse").to.be.at.least(AURA_EDGE_REST_OPACITY);
+      }
+    });
+    cy.document().then((doc) => {
+      for (const aura of doc.querySelectorAll(AURA)) {
+        // No tint layer paints a fill over the box: the ::before is gone.
+        const before = doc.defaultView?.getComputedStyle(aura, "::before");
+        expect(before?.getPropertyValue("background-image"), "no fill layer").to.eq("none");
+      }
     });
   });
 

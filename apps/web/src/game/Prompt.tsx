@@ -102,7 +102,7 @@ import { abilityLabel, usesWords } from "./ActivateControl.tsx";
 import { ChoiceCard, choiceSeed, type ChoiceArt } from "./ChoiceCard.tsx";
 import { useChoiceHoverEmitter, type ChoiceHover } from "./choiceHover.ts";
 import LanePick, { neighbourZone, type LaneChoice } from "./LanePick.tsx";
-import { modeText } from "./modeText.ts";
+import { mightyLabel, modeText } from "./modeText.ts";
 import OpponentChoice from "./OpponentChoice.tsx";
 import { useWearerSeat } from "./wearer.ts";
 import "./prompt.css";
@@ -708,14 +708,21 @@ function pickerForNeed(need: PlayNeed, interaction: Interaction, view: PlayerVie
       const played = playedRef(interaction, view);
       const printed = played === null ? undefined : lookup?.(played.defId, false)?.def?.cost;
       const radiantOnly = typeof printed === "number" || printed === "X";
+      // R5865551: the dearer version is its Mighty one, named by its printed premium.
+      const mighty = need.mighty === true && !radiantOnly;
+      const dearer = mighty ? mightyLabel(printed) : radiantOnly ? t("Radiant") : t("Embiggened");
       return {
         ...common,
         chrome: "embiggen",
         cards: true,
         ...(played === null ? {} : { sourceDefId: played.defId }),
-        title: radiantOnly ? t("Play it as it is, or Radiant?") : t("Play the normal or the Embiggened version?"),
+        title: radiantOnly
+          ? t("Play it as it is, or Radiant?")
+          : mighty
+            ? t("Play the normal or the Mighty version?")
+            : t("Play the normal or the Embiggened version?"),
         items: need.values.map((value) => {
-          const label = value ? (radiantOnly ? t("Radiant") : t("Embiggened")) : t("Normal");
+          const label = value ? dearer : t("Normal");
           const item: PickerItem = { key: String(value), label };
           const price: EmbiggenPrice = value ? "embiggen" : "normal";
           if (played === null) return item;

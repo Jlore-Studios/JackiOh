@@ -339,7 +339,7 @@ export function createAudioEngine(options: AudioEngineOptions = {}): MatchFeelAu
   let sfxEnds: number[] = [];
   let lastPickupAt: number | null = null;
   let pickupEffect: GainNode[] | null = null;
-  /** Compressed bytes per key, for the page's lifetime (a failed fetch is kept as null). */
+  /** Compressed bytes per key, for the page's lifetime; a failed fetch is dropped, so the next play or prefetch tries again. */
   const bytes = new Map<VoiceKey, Promise<ArrayBuffer | null>>();
   /** Decoded buffers per key, least recently used first, at most VOICE_DECODED_MAX. */
   const decoded = new Map<VoiceKey, Promise<AudioBuffer | null>>();
@@ -818,6 +818,10 @@ export function createAudioEngine(options: AudioEngineOptions = {}): MatchFeelAu
       }
     })();
     bytes.set(key, pending);
+    // B51: a failed fetch is not kept (a flaky connection must not silence the line for the page).
+    void pending.then((raw) => {
+      if (raw === null && bytes.get(key) === pending) bytes.delete(key);
+    });
     return pending;
   }
 
@@ -829,9 +833,11 @@ export function createAudioEngine(options: AudioEngineOptions = {}): MatchFeelAu
       return cached;
     }
     const c = ctx;
+    let fetchFailed = false;
     const pending = (async (): Promise<AudioBuffer | null> => {
       try {
         const raw = await fetchCached(key);
+        if (raw === null) fetchFailed = true;
         if (c === null || raw === null) return null;
         // decodeAudioData detaches what it is given, and the bytes stay cached for a re-decode.
         return await c.decodeAudioData(raw.slice(0));
@@ -840,6 +846,10 @@ export function createAudioEngine(options: AudioEngineOptions = {}): MatchFeelAu
       }
     })();
     decoded.set(key, pending);
+    // B51: a failed fetch is not kept here either, or the next load would return this null without fetching.
+    void pending.then(() => {
+      if (fetchFailed && decoded.get(key) === pending) decoded.delete(key);
+    });
     while (decoded.size > VOICE_DECODED_MAX) {
       const oldest = decoded.keys().next().value;
       if (oldest === undefined) break;
@@ -876,7 +886,7 @@ export function createAudioEngine(options: AudioEngineOptions = {}): MatchFeelAu
       if (key === undefined) return;
       if (bytes.has(key)) continue;
       prefetchInFlight += 1;
-      // fetchCached never rejects (a failed fetch is cached as null).
+      // fetchCached never rejects (a failed fetch resolves null and is not kept; this pass does not retry it).
       void fetchCached(key).then(() => {
         prefetchInFlight -= 1;
         pumpPrefetch();

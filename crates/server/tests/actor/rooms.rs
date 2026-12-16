@@ -351,6 +351,42 @@ mod r149_the_bounded_room_code_mint {
     }
 }
 
+mod r3730006_room_codes_stay_with_their_room {
+    //! R3730006 — a code a room holds stays that room's: a 1v1 open never shares a co-op room's code.
+    use super::*;
+    use jackioh_engine::config::Difficulty;
+    use jackioh_server::duos::store::{DuosChoice, DuosRoom};
+
+    #[tokio::test]
+    async fn r3730006_1v1_open_retries_past_an_open_coop_code() {
+        let (_turn, h) = locked(false).await;
+        let now = now_ms();
+        let coop = DuosRoom {
+            code: "AAA234".to_string(),
+            host: GUEST.to_string(),
+            guest: None,
+            difficulty: Difficulty::Easy,
+            host_choice: DuosChoice::Random { lean: None },
+            guest_choice: None,
+            match_id: None,
+            created_at: now,
+            expires_at: now + 600_000,
+        };
+        assert!(store!(h.app, t => t.duos_rooms_create(&coop).await.expect("duos.rooms.create")));
+
+        let _codes = script_room_codes(&["AAA234", "BBB234"]);
+        let (status, created) = h.create(json!({})).await;
+        assert_eq!(status, 200, "{created}");
+        assert_eq!(created["code"], "BBB234");
+
+        // Neither row moved: the co-op room keeps its code and the 1v1 room holds the next one.
+        let kept = store!(h.app, t => t.duos_rooms_get("AAA234").await.expect("duos.rooms.get"));
+        assert!(kept.is_some(), "the co-op room keeps AAA234");
+        let made = store!(h.app, t => t.rooms_get("BBB234").await.expect("rooms.get"));
+        assert!(made.is_some(), "the 1v1 room holds BBB234");
+    }
+}
+
 /// The host's deck freezes into the room at creation (§9.4, §9.5, §9.8).
 mod the_hosts_deck_is_frozen_into_the_room {
     use super::*;

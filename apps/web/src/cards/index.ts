@@ -2,7 +2,7 @@
 // `src/cards/` takes through it, which may also import a `cards/` module by path. Inside `src/cards/`,
 // files import each other by path, never through this barrel, so it cannot create an import cycle.
 
-export { faceModel } from "./model.ts";
+export { faceModel, upgradeLines } from "./model.ts";
 export type { FaceModel, InPlay, RolledPower } from "./model.ts";
 export { ALL_TRIBES } from "./frame.ts";
 

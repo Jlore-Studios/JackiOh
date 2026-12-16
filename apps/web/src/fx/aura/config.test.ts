@@ -7,6 +7,7 @@ import { describe, expect, it } from "vitest";
 import {
   TILE_DIM,
   TILE_EDGE,
+  TILE_EDGE_REST_OPACITY,
   TILE_FADE_OUT_MS,
   TILE_FLICKER_MS,
   TILE_GLOW_PX,
@@ -17,7 +18,10 @@ import {
   TILE_MOTES_MYTHIC,
   TILE_PARTICLE_SHARE,
   TILE_PATTERN_OPACITY,
-  TILE_PULSE_MS,
+  TILE_PATTERN_REST_OPACITY,
+  TILE_PULSE_ACTIVE_MS,
+  TILE_PULSE_MAX_MS,
+  TILE_PULSE_MIN_MS,
   TILE_RIPPLE_MS,
   TILE_TOUCH_GAP_MS,
   TILE_VARIANTS,
@@ -46,10 +50,22 @@ describe("tile aura config", () => {
   });
 
   it("pins the pulse, ripple, flicker and fade schedule", () => {
-    expect(TILE_PULSE_MS).toBe(6000);
     expect(TILE_RIPPLE_MS).toBe(700);
     expect(TILE_FLICKER_MS).toBe(450);
     expect(TILE_FADE_OUT_MS).toBe(350);
+  });
+
+  it("R7602000 the tile aura rests low and pulses occasionally, within the named interval", () => {
+    expect(TILE_PULSE_MIN_MS).toBe(4000);
+    expect(TILE_PULSE_MAX_MS).toBe(9000);
+    expect(TILE_PULSE_MIN_MS).toBeLessThan(TILE_PULSE_MAX_MS);
+    expect(TILE_PULSE_ACTIVE_MS).toBe(900);
+    expect(TILE_EDGE_REST_OPACITY).toBe(0.12);
+    expect(TILE_PATTERN_REST_OPACITY).toBe(0.12);
+    for (const tier of ["Legendary", "Mythic"] as const) {
+      expect(TILE_EDGE_REST_OPACITY).toBeLessThan(TILE_EDGE[tier]);
+    }
+    expect(TILE_PATTERN_REST_OPACITY).toBeLessThan(TILE_PATTERN_OPACITY);
   });
 
   it("pins the touch gap and the mote travel", () => {

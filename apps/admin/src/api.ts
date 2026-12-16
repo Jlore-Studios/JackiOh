@@ -29,6 +29,7 @@ import type {
   TrafficZoneTagUnconfirmed,
   WalletResponse,
 } from "./types.ts";
+import { fetchWithTimeout } from "./fetchWithTimeout.ts";
 import { API_REQUEST_TIMEOUT_SECONDS, MS_PER_SECOND, type SetName } from "./wire.ts";
 
 /** `{ "error": { "code", "message" } }`, both verbatim. */
@@ -75,37 +76,25 @@ export async function apiRequest<T>(path: string, token: string, method: Method 
   const headers: Record<string, string> = { authorization: `Bearer ${token}` };
   if (body !== undefined) headers["content-type"] = "application/json";
 
-  // Raced too, so a `fetch` that ignores its signal still gives up.
-  const controller = new AbortController();
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  const timedOut = new Promise<never>((_resolve, reject) => {
-    timer = setTimeout(() => {
-      controller.abort();
-      reject(new ApiUnreachableError());
-    }, API_REQUEST_TIMEOUT_SECONDS * MS_PER_SECOND);
-  });
-
-  let response: Response;
+  let status: number;
   let text: string;
   try {
-    response = await Promise.race([
-      fetch(path, {
+    ({ status, text } = await fetchWithTimeout(
+      path,
+      {
         method,
         headers,
         ...(body === undefined ? {} : { body: JSON.stringify(body) }),
-        signal: controller.signal,
-      }),
-      timedOut,
-    ]);
-    text = await Promise.race([response.text(), timedOut]);
+      },
+      API_REQUEST_TIMEOUT_SECONDS * MS_PER_SECOND,
+      () => new ApiUnreachableError(),
+    ));
   } catch {
     throw new ApiUnreachableError();
-  } finally {
-    clearTimeout(timer);
   }
 
   const parsed = parsedOrNull(text);
-  if (!response.ok) throw refusalOf(response.status, parsed);
+  if (status < 200 || status >= 300) throw refusalOf(status, parsed);
   return parsed as T;
 }
 

@@ -17,7 +17,7 @@ const MIDRANGE_MENACE: &str = "core-019";
 const CARNIVOROUS_CUBE: &str = "core-022";
 const RENO: &str = "core-053";
 const PREJUDICED_POSTDOC: &str = "core-061";
-const MASOCHISM_MASK: &str = "core-065";
+const ANGUISH_AMULET: &str = "core-065";
 const TWISTED_SORCERER: &str = "core-068";
 
 use super::{craft_fused, scenario};
@@ -116,24 +116,24 @@ mod r113_r122_a_pause_inside_an_answered_step_is_owed_ahead_of_what_was_already_
     #[test]
     fn r113_r122_r102_a_fused_radiant_mask_mask_finishes_the_answered_first_picks_second_question_before_the_other_masks_first()
      {
-        // The fused hook is [ask A's first, ask B's first] (R77: #85 fuses p2's Mask onto p1's); R102 returns each answer to the Mask that asked, so an answered pick is [A's pick, ask A's second], owed "ahead of everything still owed" (R113).
+        // The fused hook is [ask A's first, ask B's first] (R77: #85 fuses p2's Amulet onto p1's); R102 returns each answer to the Amulet that asked, so an answered pick is [A's pick, ask A's second], owed "ahead of everything still owed" (R113).
         let mut s = scenario(json!({
             "p1": {
-                "backrow": [{ "def": MASOCHISM_MASK, "radiant": true }],
-                "hand": [MASOCHISM_MASK, RENO],
+                "backrow": [{ "def": ANGUISH_AMULET, "radiant": true }],
+                "hand": [ANGUISH_AMULET, RENO],
                 "library": [TEMPO_TIMMY, RENO],
             },
             "p2": { "hand": [RENO], "field": [MIDRANGE_MENACE] },
         }));
-        let kept = must(s.backrow(P1, 1), "p1's radiant Mask");
+        let kept = must(s.backrow(P1, 1), "p1's radiant Amulet");
         let ingredient =
-            must(s.hand(P1).iter().find(|card| card.def_id == MASOCHISM_MASK).cloned(), "the Mask in hand");
+            must(s.hand(P1).iter().find(|card| card.def_id == ANGUISH_AMULET).cloned(), "the Amulet in hand");
         must(
             fuse_in(
                 &mut s,
                 FuseArgs { ingredients: vec![ingredient], target: Some(kept), ..Default::default() },
             ),
-            "the fused Mask",
+            "the fused Amulet",
         );
 
         s.start_turn();
@@ -342,22 +342,22 @@ mod r102_what_a_fused_cards_ingredients_leave_behind_is_each_their_own {
     }
 
     #[test]
-    fn r102_r77_a_masochism_mask_fused_onto_a_masochism_mask_applies_each_start_of_turn_pick_once_not_once_per_ingredient_8_65()
+    fn r102_r77_an_anguish_amulet_fused_onto_an_anguish_amulet_applies_each_start_of_turn_pick_once_not_once_per_ingredient_8_65()
      {
-        // p1's Experimentation fuses p2's Mask onto p1's (R61, R77): both texts, so p1 is asked twice, one pick each.
+        // p1's Experimentation fuses p2's Amulet onto p1's (R61, R77): both texts, so p1 is asked twice, one pick each.
         let mut s = scenario(json!({
             // Arbitrary seed: nothing random decides this test (#848).
             "seed": "r7-card-mask-mask",
             "active": "p2",
             "p1": {
-                "backrow": [MASOCHISM_MASK, EXPERIMENTATION],
+                "backrow": [ANGUISH_AMULET, EXPERIMENTATION],
                 "field": [MIDRANGE_MENACE],
                 "hand": [STOCKPILE],
                 "library": KEYWORD_LIBRARY,
             },
-            "p2": { "hand": [MASOCHISM_MASK, STOCKPILE], "field": [MIDRANGE_MENACE], "library": KEYWORD_LIBRARY },
+            "p2": { "hand": [ANGUISH_AMULET, STOCKPILE], "field": [MIDRANGE_MENACE], "library": KEYWORD_LIBRARY },
         }));
-        s.play(MASOCHISM_MASK, json!({ "zone": 1 }));
+        s.play(ANGUISH_AMULET, json!({ "zone": 1 }));
         let fused = s.backrow(P1, 1).map(|card| card.def_id.clone());
         assert!(fused.as_deref().is_some_and(|id| is_fused_id(id, "core-065+core-065")));
 
@@ -592,7 +592,7 @@ mod r102_a_fused_cards_layers_are_each_ingredients {
             "p1": {
                 "field": [{ "def": PILLOW, "radiant": true, "lane": 1 }],
                 "backrow": [
-                    { "def": MASOCHISM_MASK, "lane": 1 },
+                    { "def": ANGUISH_AMULET, "lane": 1 },
                     { "def": WEAPONS, "lane": 2 },
                     { "def": EXPERIMENTATION, "lane": 3 },
                     // Three Weapons keep the sum above the base Pillow's −2, so a second −2 from the fused aura would show.

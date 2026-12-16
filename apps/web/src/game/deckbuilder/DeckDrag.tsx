@@ -10,6 +10,10 @@
 // drag did before it; released anywhere else, on Escape, on a cancel or on
 // a blur, nothing happens. Nothing here reads a rule (CLAUDE.md rule 7): whether the deck takes a card is
 // the editor's `add`, and the validator's the last word.
+//
+// #7595: the ghost rides the standalone `translate` (parked at the origin by the stylesheet, which still centers it
+// with its `transform`), written once per frame by a ref and never `left`/`top`, which cost a layout per write: the
+// way the board's ghost does it (`game/drag/DragLayer.tsx`, #7125; `drag.css`, #7502). A move renders nothing.
 
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactElement } from "react";
 
@@ -31,6 +35,11 @@ type DeckDragProps = {
   /** The words the ghost carries; the card's id when absent. */
   nameOf?: (cardId: string) => string;
 };
+
+/** #7595: the ghost's position, as the board's ghost writes it. */
+function ghostTranslate(point: Point): string {
+  return `${point.x}px ${point.y}px`;
+}
 
 /** The deck editor's pool card a press landed on. */
 function cardAt(target: EventTarget | null): HTMLElement | null {
@@ -58,6 +67,7 @@ export default function DeckDrag({ onDrop, nameOf }: DeckDragProps): ReactElemen
   const [drawn, setDrawn] = useState<Flight | null>(null);
   // `onDrop` is the editor's `add`, which changes with every card the deck takes: the listeners call the latest,
   // so a drag in flight is never torn down by a change of it.
+  const ghostRef = useRef<HTMLDivElement | null>(null);
   const latest = useRef(onDrop);
   useLayoutEffect(() => {
     latest.current = onDrop;
@@ -70,6 +80,36 @@ export default function DeckDrag({ onDrop, nameOf }: DeckDragProps): ReactElemen
     let target: HTMLElement | null = null;
     /** Armed when a drag ends: the click the release produces is not a tap on the card. */
     let swallowClick = false;
+    /** #7595: the frame scheduled for the ghost, and the latest pointer it will write. */
+    let raf: number | null = null;
+    let pendingPointer: Point | null = null;
+
+    function cancelFrame(): void {
+      if (raf !== null && typeof window.cancelAnimationFrame === "function") window.cancelAnimationFrame(raf);
+      raf = null;
+      pendingPointer = null;
+    }
+
+    /** The frame tick: the latest move wins, stale moves are dropped. */
+    function flushFrame(): void {
+      raf = null;
+      const pointer = pendingPointer;
+      pendingPointer = null;
+      const ghost = ghostRef.current;
+      if (flight === null || pointer === null || ghost === null) return;
+      ghost.style.translate = ghostTranslate(pointer);
+    }
+
+    function scheduleFrame(pointer: Point): void {
+      pendingPointer = pointer;
+      if (raf !== null) return;
+      if (typeof window.requestAnimationFrame !== "function") {
+        // A harness without a frame clock: write the latest pointer at once, still with no render.
+        flushFrame();
+        return;
+      }
+      raf = window.requestAnimationFrame(flushFrame);
+    }
 
     function mark(point: Point | null): void {
       const over = point !== null && overDeck(target, point);
@@ -79,6 +119,7 @@ export default function DeckDrag({ onDrop, nameOf }: DeckDragProps): ReactElemen
 
     function stop(): void {
       const ending = flight;
+      cancelFrame();
       flight = null;
       press = null;
       if (ending !== null) {
@@ -110,7 +151,7 @@ export default function DeckDrag({ onDrop, nameOf }: DeckDragProps): ReactElemen
         if (event.pointerId !== flight.pointerId) return;
         flight = { ...flight, pointer };
         mark(pointer);
-        setDrawn(flight);
+        scheduleFrame(pointer);
         return;
       }
       if (press === null || event.pointerId !== press.pointerId) return;
@@ -211,6 +252,7 @@ export default function DeckDrag({ onDrop, nameOf }: DeckDragProps): ReactElemen
       window.removeEventListener("keydown", onKeyDown, true);
       window.removeEventListener("touchmove", onTouchMove, true);
       window.removeEventListener("blur", cancel);
+      cancelFrame();
       if (flight !== null) {
         root.removeAttribute("data-dragging");
         mark(null);
@@ -221,9 +263,11 @@ export default function DeckDrag({ onDrop, nameOf }: DeckDragProps): ReactElemen
   }, []);
 
   if (drawn === null) return null;
-  const style: CSSProperties = { left: drawn.pointer.x, top: drawn.pointer.y };
+  // The lift's own position; the frames after it write the node, and a render leaves that alone (this prop is unchanged).
+  const style: CSSProperties = { translate: ghostTranslate(drawn.pointer) };
   return (
     <div
+      ref={ghostRef}
       className="db-drag-ghost"
       data-testid={DECK_DRAG_GHOST}
       data-card={drawn.cardId}

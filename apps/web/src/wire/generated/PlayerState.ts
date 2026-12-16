@@ -104,6 +104,11 @@ launchWatchCasts?: DrawCount,
  */
 handCap?: number, 
 /**
+ * R5865300 (VG #31 VG Flare): this player's hand cards revealed to the opponent, each until it leaves the
+ * hand (`revealed_hand::forget_revealed`); a card arriving later stays hidden (D14).
+ */
+revealedHandCards?: Array<string>, 
+/**
  * ME-JADE, R961: this player's public Jade Counter, which only rises (`effects::jade`) (D14).
  */
 jade?: number, 
@@ -134,6 +139,14 @@ manaCapBonus?: number,
  * (`recursion_log::fvh_kept`) (D14).
  */
 lastFloat?: number, 
+/**
+ * R5865202: the last turn a hit dealt this hero 1 or more, kept while the game keeps the record (D14).
+ */
+heroDamagedOnTurn?: number, 
+/**
+ * R5865203: the health the hero's health auras lend it now (D14).
+ */
+heroHealthLent?: number, 
 /**
  * R846 (Meditative #19.1): extra turns owed, taken by restarting their turn as it ends; never 0 stored,
  * so a game without one hashes as before.
@@ -211,4 +224,8 @@ tipsy?: WoozyCounter,
  * R3560000: the once-a-game firsts this player has used, by key (S+ #120, #121); absent until the first,
  * so a game without one hashes as before.
  */
-onceAGame?: Array<string>, };
+onceAGame?: Array<string>, 
+/**
+ * R5865402: this player's Unlucky outcomes.
+ */
+unlucky?: number, };

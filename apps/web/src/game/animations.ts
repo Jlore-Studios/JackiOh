@@ -964,6 +964,27 @@ export const ANIMATIONS: { [K in GameEventType]: AnimationRow<K> } = {
     testid: "hero-<side>",
     target: (e, view) => testid.hero(sideOf(view, e.controller)),
   },
+  // R5865403: a Heroic option begins to resolve: a marker, resolved at once as `hookResolving` is.
+  heroicOption: {
+    animation: "jk-loss-pop",
+    durationMs: 0,
+    testid: "hero-<side>",
+    target: (e, view) => testid.hero(sideOf(view, e.player)),
+  },
+  // R5865402: a luck-based roll kept less than its best; a marker.
+  unlucky: {
+    animation: "jk-loss-pop",
+    durationMs: 0,
+    testid: "hero-<side>",
+    target: (e, view) => testid.hero(sideOf(view, e.player)),
+  },
+  // R5865990: the moved Unit slides.
+  unitMoved: {
+    animation: "jk-lane-slide",
+    durationMs: 400,
+    testid: "card-<instanceId>",
+    target: (e, view) => locateInstance(view, e.instanceId),
+  },
 };
 
 /**

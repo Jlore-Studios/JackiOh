@@ -16,7 +16,7 @@ use super::support::{AI, HUMAN, budget_counter, close, register_cards, unit};
 const MANA_WELL: &str = "core-006";
 const RUSH_TOKEN_FARM: &str = "core-058";
 const UNBIASED_IMMIGRATION: &str = "core-059";
-const MASOCHISM_MASK: &str = "core-065";
+const ANGUISH_AMULET: &str = "core-065";
 const ACE_IN_THE_HOLE: &str = "classic-065";
 const POWER_TO_THRIVE: &str = "classic-081";
 const LEVEL_UP: &str = "traininggrounds-031";
@@ -159,8 +159,8 @@ fn r2477000_an_own_hook_field_spell_scores_above_a_hookless_one_of_its_cost() {
 }
 
 #[test]
-fn r2477000_a_masochism_mask_scores_no_more_than_a_hookless_one() {
-    let mask = board("ai-hook-mask", json!([]), json!([MASOCHISM_MASK]), json!([]));
+fn r2477000_an_anguish_amulet_scores_no_more_than_a_hookless_one() {
+    let mask = board("ai-hook-mask", json!([]), json!([ANGUISH_AMULET]), json!([]));
     let (prices, used) = priced(&mask);
     assert!(
         prices.is_empty(),
@@ -234,7 +234,7 @@ fn r2477000_the_probes_stay_within_their_cap_and_the_decision_within_its_budget(
     let state = board(
         "ai-hook-budget",
         json!([MANA_WELL, { "def": MANA_WELL, "radiant": true }, UNBIASED_IMMIGRATION]),
-        json!([RUSH_TOKEN_FARM, MASOCHISM_MASK, ACE_IN_THE_HOLE, LEVEL_UP]),
+        json!([RUSH_TOKEN_FARM, ANGUISH_AMULET, ACE_IN_THE_HOLE, LEVEL_UP]),
         json!([]),
     );
     let (_, used) = priced(&state);

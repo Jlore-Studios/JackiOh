@@ -25,7 +25,17 @@ fn dealt_by_a_rule(card: &CardDef) -> bool {
 
 /// R1420: tokens of an unshipped set landed before the card that names them, by that card's id; the entry
 /// empties once the maker is in the catalog.
-const MAKER_STILL_TO_COME: &[(&str, &[&str])] = &[];
+const MAKER_STILL_TO_COME: &[(&str, &[&str])] = &[
+    // Vainglorious #4 Mobile Losers waits on the designer's #4.2-#4.5 (#7316).
+    ("vainglorious-004", &["vainglorious-004-1"]),
+];
+
+/// R5865453: tokens a card's text names by a phrase, with no tag of their own: VG #91 Coronation's "assistant
+/// that helps it become Mighty" names #91.1 to #91.4.
+const NAMED_BY_PHRASE: &[(&str, &[&str])] = &[(
+    "assistant that helps it become Mighty",
+    &["vainglorious-091-1", "vainglorious-091-2", "vainglorious-091-3", "vainglorious-091-4"],
+)];
 
 /// R381 (B2.8): card names that are also rules words; a text using one names that card only when its `refs`
 /// lists it. R3535001: "Fuse" and "Duo" join them for the Stinkyscape+ set's #107 and #36.
@@ -37,6 +47,7 @@ const RULES_WORDS: &[&str] = &["Exile", "Burn", "Echo", "Recycle", "Fuse", "Duo"
 /// IA #235's, which #235's Death names only inside it. R5222000: "Love Bomb" and its plural hold "Bomb".
 /// R6216004: "Ice Miner mk4", which Final Harvest holds, holds S #65 Miner mk4's name. R6510004: "Tiny
 /// Spacemine" holds S #49 Spacemine's; R6510008: "Weakened Shrinking Felinors" hold M #94 Shrinking Felinor's.
+/// R5865931: "VG Flare", which VG #41 Flare Gun casts, holds S+ #115 Flare's.
 const RULES_PHRASES: &[&str] = &[
     "Jade Counter",
     "Fortify Mind",
@@ -50,6 +61,7 @@ const RULES_PHRASES: &[&str] = &[
     "Ice Miner mk4",
     "Tiny Spacemine",
     "Weakened Shrinking Felinors",
+    "VG Flare",
 ];
 
 /// R5235001: a Plagiarized reprint makes the token its Infinite Assault card makes: each reprint by that token.
@@ -243,6 +255,11 @@ mod r279_the_reference_map_spec_5_7_10_10 {
             }
             for member in entries().into_iter().filter(|card| card.token && card.tags.contains(&pool.tag)) {
                 named.insert(member.id.clone());
+            }
+        }
+        for (phrase, tokens) in NAMED_BY_PHRASE {
+            if !naming(phrase).is_empty() {
+                named.extend(tokens.iter().map(|token| token.to_string()));
             }
         }
         for (maker, tokens) in MAKER_STILL_TO_COME {

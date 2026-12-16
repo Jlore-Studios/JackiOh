@@ -1,0 +1,116 @@
+{
+  "seed": 14666,
+  "catalogVersion": "v0.8.5i",
+  "decks": [
+    [
+      "felinorsvshumans-158",
+      "vainglorious-015",
+      "meditative-089",
+      "felinorsvshumans-131",
+      "infiniteassault-113",
+      "felinorsvshumans-033",
+      "stinkyscapeplusplus-003",
+      "stinkyscape-030",
+      "core-033",
+      "classicplus-019",
+      "meditative-078",
+      "vainglorious-055",
+      "stinkyscape-149",
+      "infiniteassault-086",
+      "stinkyscape-160",
+      "classic-055",
+      "infiniteassault-183",
+      "vainglorious-021",
+      "vainglorious-012",
+      "stinkyscapeplus-026",
+      "felinorsvshumans-173",
+      "stinkyscapeplus-067",
+      "felinorsvshumans-066",
+      "felinorsvshumans-052",
+      "stinkyscape-012"
+    ],
+    [
+      "stinkyscapeplus-163",
+      "felinorsvshumans-094",
+      "classicplus-024",
+      "classic-013",
+      "stinkyscape-066",
+      "stinkyscape-166",
+      "infiniteassault-096",
+      "infiniteassault-169",
+      "traininggrounds-010",
+      "felinorsvshumans-176",
+      "core-042",
+      "stinkyscapeplus-154",
+      "core-005",
+      "infiniteassault-161",
+      "core-021",
+      "vainglorious-060",
+      "core-055",
+      "felinorsvshumans-084",
+      "meditativeplus-018",
+      "stinkyscape-120",
+      "stinkyscapeplus-097",
+      "stinkyscapeplus-008",
+      "meditative-093",
+      "core-029",
+      "infiniteassault-152"
+    ]
+  ],
+  "start": "last-boards",
+  "lastBoards": [
+    [
+      {
+        "defId": "felinorsvshumans-046",
+        "radiant": false
+      },
+      {
+        "defId": "t-1:stinkyscapeplus-066+felinorsvshumans-098",
+        "radiant": false
+      }
+    ],
+    [
+      {
+        "defId": "stinkyscape-135-1",
+        "radiant": false
+      },
+      {
+        "defId": "stinkyscapeplus-055",
+        "radiant": false
+      },
+      {
+        "defId": "vainglorious-019",
+        "radiant": false
+      },
+      {
+        "defId": "infiniteassault-035-1",
+        "radiant": true
+      },
+      {
+        "defId": "infiniteassault-176",
+        "radiant": true
+      },
+      {
+        "defId": "stinkyscape-040",
+        "radiant": false
+      },
+      {
+        "defId": "infiniteassault-034-1",
+        "radiant": false
+      },
+      {
+        "defId": "stinkyscapeplus-153",
+        "radiant": true
+      },
+      {
+        "defId": "meditative-063",
+        "radiant": true
+      },
+      {
+        "defId": "t-1:infiniteassault-200+stinkyscape-059",
+        "radiant": true
+      }
+    ]
+  ],
+  "found": "The daily-size fuzz on #7381 (`rust (fuzz, daily size 3/4)`): I2 extra attack, a false one: Classic+ #73's Classic Golem, a Frenzy token summoned under p2's autopilot (R84), killed with each of four attacks and died in the same action, leaving no instance whose Frenzy the shadow could read, so its kill credits went unearned; fixed by reading a traceless unit's printed Frenzy off either face (R3543003, #5865)."
+}

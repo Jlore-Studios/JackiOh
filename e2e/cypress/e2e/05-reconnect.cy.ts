@@ -1,4 +1,4 @@
-// BUILD M8 05 (V14): reload during #65 Masochism Mask's active-player `PendingChoice` (SPEC §8, §6.2).
+// BUILD M8 05 (V14): reload during #65 Anguish Amulet's active-player `PendingChoice` (SPEC §8, §6.2).
 // Prompts are state (§9.3), so reconnect gets a full view rather than replay (§9.5).
 // Turn 7 makes #77 Professor Curvature's R48 modifier live; fingerprint also covers R169 badges.
 // R79 owns the clock limits (BUILD §2). CLAUDE.md rule 7: assert against the DOM `viewFor` renders.
@@ -49,7 +49,7 @@ function spec8Name(index: number): string {
 }
 
 /** SPEC §8 #65: the Quickdraw Field Spell whose start-of-turn choice this spec reloads on. */
-const MASOCHISM_MASK = spec8Name(65);
+const ANGUISH_AMULET = spec8Name(65);
 
 /** SPEC §8 #77 installs the modifier the reload must rebuild. */
 const PROFESSOR_CURVATURE = spec8Name(77);
@@ -255,7 +255,7 @@ describe("05 reconnect — a networked game reloaded mid-prompt", () => {
     waitForMyTurn();
 
     // Player-turn 3: #65 takes a backrow zone (R81).
-    cy.playByName(MASOCHISM_MASK, { zone: { side: "you", row: "backrow", lane: 1 } });
+    cy.playByName(ANGUISH_AMULET, { zone: { side: "you", row: "backrow", lane: 1 } });
     cy.endTurn();
     seatTwoEndsTurn();
 
@@ -280,7 +280,7 @@ describe("05 reconnect — a networked game reloaded mid-prompt", () => {
       before = print;
       expect(
         print.promptKind,
-        "the Mask's start-of-turn `mode` choice (§10.6) of three is drawn as a Discover pop-up (#88)",
+        "the Amulet's start-of-turn `mode` choice (§10.6) of three is drawn as a Discover pop-up (#88)",
       ).to.eq("discover");
       expect(
         optionKeysOf(print).length,

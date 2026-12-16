@@ -824,8 +824,8 @@ jobs:
         run: bash scripts/fuzz-slice.sh judge "$RUNNER_TEMP/main-jackioh/jackioh"
 
   # A pull request's run of the daily fuzz at its daily size (#6014): super.yml's `fuzz`, the same
-  # seeds (FUZZ_SEEDS plain and handicapped, DUOS_FUZZ_SEEDS of the Duos wave) in the same four
-  # quarters, on the `jackioh` this run built. Only on `fuzz_full`: a diff that touches an invariant,
+  # seeds (FUZZ_SEEDS plain and handicapped, DUOS_FUZZ_SEEDS of the Duos wave) in the same shards
+  # (scripts/super-limits.toml's `fuzz`), on the `jackioh` this run built. Only on `fuzz_full`: a diff that touches an invariant,
   # a seam or what `jackioh fuzz` runs (scripts/ci-scope.sh). I16 and I21 merged on 200 seeds and the
   # next daily runs failed 3 and 50 seeds on them (#3800, #4599): a new invariant now meets the daily
   # wave before it merges. On the pull request and never in the merge queue's build, where every
@@ -851,7 +851,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4]
+        shard: [1, 2, 3, 4, 5]
     steps:
       - uses: actions/checkout@v7
         with:

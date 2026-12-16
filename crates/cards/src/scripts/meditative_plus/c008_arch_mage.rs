@@ -1,4 +1,4 @@
-//! Meditative+ #8 Arch Mage (SPEC §8.9 row 8, §6.1, §4.4, R482).
+//! Meditative+ #8 Arch Mage (SPEC §8.9 row 8, §6.1, §4.4, R482, R1180000, R386).
 //! `Keyword::SpellDamage` (§6.1; C+ #38's shape): its Spells deal 3 more per hit (§4.4 step 0). Keywords
 //! are catalog data, so both faces run nothing.
 

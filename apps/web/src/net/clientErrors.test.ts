@@ -1,18 +1,22 @@
 // #3619: a crash in this browser reaches the owners: three triggers, one report each, no hidden information.
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { cleanup, renderHook } from "@testing-library/react";
 
 import {
   CLIENT_ERROR_PATH,
   CLIENT_ERROR_REPORTS_PER_PAGE,
+  CLIENT_ERROR_SEEN_MAX,
   ID_ROUTES,
   installClientErrorReports,
   reportClientError,
   resetClientErrorReportsForTests,
   routeOf,
+  seenClientErrorCountForTests,
 } from "./clientErrors.ts";
-import { navigate, paths } from "./navigate.ts";
+import { guardLeaving, navigate, paths, usePathname } from "./navigate.ts";
 import { clearSession, writeSession } from "./session.ts";
+import { traverse } from "../test/flush.ts";
 
 const KEYS = ["trigger", "message", "stack", "route", "catalogVersion"];
 
@@ -118,6 +122,39 @@ describe("#3619 a crash reaches the owners", () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
+  it("#7641 the error dedup caps at CLIENT_ERROR_SEEN_MAX and evicts the oldest first", () => {
+    vi.spyOn(window, "scrollTo").mockImplementation(() => {});
+    const screens = [paths.decks, paths.play];
+    const total = CLIENT_ERROR_SEEN_MAX + 10;
+    let screen = 0;
+    for (let n = 0; n < total; n += 1) {
+      // A fresh screen every budget, alternating so each move is a real screen change.
+      if (n % CLIENT_ERROR_REPORTS_PER_PAGE === 0) {
+        navigate(screens[screen % screens.length] ?? paths.decks);
+        screen += 1;
+      }
+      reportClientError("error", failure(`overflow ${String(n)}`));
+    }
+    expect(fetchMock).toHaveBeenCalledTimes(total);
+    expect(seenClientErrorCountForTests()).toBe(CLIENT_ERROR_SEEN_MAX);
+
+    // A first occurrence still sends once, and an immediate repeat is still suppressed.
+    navigate(paths.collection);
+    reportClientError("error", failure("fresh after overflow"));
+    expect(fetchMock).toHaveBeenCalledTimes(total + 1);
+    expect(seenClientErrorCountForTests()).toBe(CLIENT_ERROR_SEEN_MAX);
+    reportClientError("error", failure("fresh after overflow"));
+    expect(fetchMock).toHaveBeenCalledTimes(total + 1);
+
+    // The oldest signature was evicted, so it sends again, then suppresses its own repeat.
+    navigate(paths.practice);
+    reportClientError("error", failure("overflow 0"));
+    expect(fetchMock).toHaveBeenCalledTimes(total + 2);
+    reportClientError("error", failure("overflow 0"));
+    expect(fetchMock).toHaveBeenCalledTimes(total + 2);
+    expect(seenClientErrorCountForTests()).toBe(CLIENT_ERROR_SEEN_MAX);
+  });
+
   it("a query-only move keeps the screen's budget", () => {
     vi.spyOn(window, "scrollTo").mockImplementation(() => {});
     navigate(paths.collection);
@@ -135,6 +172,52 @@ describe("#3619 a crash reaches the owners", () => {
     window.dispatchEvent(new PopStateEvent("popstate"));
     reportClientError("error", failure("after back"));
     expect(fetchMock).toHaveBeenCalledTimes(4);
+  });
+
+  it("a held Back keeps the popped screen's budget fresh", async () => {
+    vi.spyOn(window, "scrollTo").mockImplementation(() => {});
+    // Reach the guarded screen through real moves so the budget is anchored there.
+    navigate(paths.play);
+    navigate("/match/abc123");
+    // A live reader, as in the app: without one the guard never holds the Back.
+    const { unmount } = renderHook(() => usePathname());
+    const held: (() => void)[] = [];
+    const release = guardLeaving((leave) => {
+      held.push(leave);
+    });
+    try {
+      for (let n = 0; n < CLIENT_ERROR_REPORTS_PER_PAGE; n += 1)
+        reportClientError("error", failure(`guarded ${n}`));
+      expect(fetchMock).toHaveBeenCalledTimes(3);
+      reportClientError("error", failure("capped on the guarded screen"));
+      expect(fetchMock).toHaveBeenCalledTimes(3);
+
+      // Back off the guarded page: the reporter sees `/play` first, then the guard puts
+      // `/match/abc123` back and holds the move.
+      await traverse(() => {
+        window.history.back();
+      });
+      expect(window.location.pathname).toBe("/match/abc123");
+      expect(held).toHaveLength(1);
+
+      // The screen never changed, so its budget is untouched.
+      reportClientError("error", failure("still guarded"));
+      expect(fetchMock).toHaveBeenCalledTimes(4);
+
+      // Confirming the held leave lands on `/play`: a real screen change with a fresh budget.
+      await traverse(() => {
+        held[0]?.();
+      });
+      expect(window.location.pathname).toBe(paths.play);
+
+      for (let n = 0; n < CLIENT_ERROR_REPORTS_PER_PAGE; n += 1)
+        reportClientError("error", failure(`popped ${n}`));
+      expect(fetchMock).toHaveBeenCalledTimes(7);
+    } finally {
+      release();
+      unmount();
+      cleanup();
+    }
   });
 
   it("a failing report is silent", async () => {

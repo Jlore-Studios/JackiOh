@@ -26,7 +26,7 @@ const DECK_B = "08-do-nothing-b";
 
 const MATH_EQUATION = "core-031";
 const GLOWY_JELLY_BEAN = "core-026";
-const MASOCHISM_MASK = "core-065";
+const ANGUISH_AMULET = "core-065";
 const SPIKEY_PILLOW = "core-065-1";
 /** Player 1's third turn: 3 mana, what #26 costs (§2.3). */
 const THIRD_TURN = 5;
@@ -60,18 +60,18 @@ describe("21 — a card's marks in play: a computed value, a reference and a Rad
     leave(inHand(MATH_EQUATION));
   });
 
-  it("R279 Masochism Mask names Spikey Pillow: its face is beside the preview, and the sheet's reference opens it", () => {
-    restOn(inHand(MASOCHISM_MASK));
+  it("R279 Anguish Amulet names Spikey Pillow: its face is beside the preview, and the sheet's reference opens it", () => {
+    restOn(inHand(ANGUISH_AMULET));
     cy.get(`${ts(INSPECT_HOVER)} ${ts(INSPECT_REFS)}`, { timeout: timeouts.view })
       .should("be.visible")
       .find(`${INSPECT_REFS_FACE}[data-ref="${SPIKEY_PILLOW}"]`)
       .should("have.length", 1)
       .find(".card-name")
       .should("have.text", "Spikey Pillow");
-    leave(inHand(MASOCHISM_MASK));
+    leave(inHand(ANGUISH_AMULET));
 
     // A touch hold shows the preview (R2617000), so the I key opens the sheet, where the reference is a control.
-    cy.get(inHand(MASOCHISM_MASK)).trigger("keydown", { key: "i" });
+    cy.get(inHand(ANGUISH_AMULET)).trigger("keydown", { key: "i" });
     cy.get(ts(INSPECT_SHEET), { timeout: timeouts.view }).should("be.visible");
     cy.get(`${ts(INSPECT_SHEET)} ${CARD_REF}[data-ref="${SPIKEY_PILLOW}"]`)
       .first()

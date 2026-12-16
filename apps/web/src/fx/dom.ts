@@ -379,8 +379,12 @@ export function formatSplatAmount(sign: string, amount: number): string {
   return `${sign}${formatNumber(amount)}`;
 }
 
-function signedAmount(tone: FxSplatTone, amount: number): string {
-  return formatSplatAmount(tone === "heal" ? "+" : "-", amount);
+/** R5865550: what follows a critical strike's number, on the splat and on the classic `.damage-pop`. */
+export const CRIT_MARK = "!";
+
+function signedAmount(tone: FxSplatTone, amount: number, crit: boolean): string {
+  const text = formatSplatAmount(tone === "heal" ? "+" : "-", amount);
+  return crit ? `${text}${CRIT_MARK}` : text;
 }
 
 export function mountDomEffect(root: HTMLElement, cue: FxDomCue, boxes: DomEffectBoxes): DomEffect | null {
@@ -392,7 +396,8 @@ export function mountDomEffect(root: HTMLElement, cue: FxDomCue, boxes: DomEffec
       const at = boxes.at ?? null;
       if (at === null) return null;
       el.setAttribute("data-tone", cue.tone);
-      el.setAttribute("data-amount", signedAmount(cue.tone, cue.amount));
+      el.setAttribute("data-amount", signedAmount(cue.tone, cue.amount, cue.crit === true));
+      if (cue.crit === true) el.setAttribute("data-crit", "true");
       placeAtCenter(el, at);
       break;
     }

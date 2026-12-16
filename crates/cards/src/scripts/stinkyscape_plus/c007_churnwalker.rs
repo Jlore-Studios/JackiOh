@@ -1,4 +1,4 @@
-//! SPEC §8.12 S+ #7 Churnwalker (R1420, R3535000, R1).
+//! SPEC §8.12 S+ #7 Blood Bonder (R1420, R3535000, R1, R5865030).
 //! The Cry's two modes are declared at play (R81), in printed order, and chain every Unit of the
 //! chosen side: `chain_units` shared for the enemy, split for its controller's (R3554007). Both faces
 //! choose (SP5); Armor is catalog data. Tribute 1 (§6.3) is the static flag `play_choices.rs`
@@ -15,7 +15,7 @@ const FRIENDLY: &str = "friendly";
 const TRIBUTE_COST: i32 = 1;
 
 /// Both faces; `tribute`: whether the play costs `TRIBUTE_COST`.
-fn churnwalker(tribute: bool) -> Script {
+fn blood_bonder(tribute: bool) -> Script {
     Script {
         static_flags: tribute.then(|| StaticFlags {
             tribute: Some(TRIBUTE_COST),
@@ -36,20 +36,20 @@ fn churnwalker(tribute: bool) -> Script {
 
 pub fn script() -> CardScripts {
     CardScripts {
-        base: churnwalker(true),
-        radiant: churnwalker(true),
+        base: blood_bonder(true),
+        radiant: blood_bonder(true),
     }
 }
 
 /// R767000: through v0.6.12c, no Tribute.
 pub fn script_v0_6_12c() -> CardScripts {
     CardScripts {
-        base: churnwalker(false),
-        radiant: churnwalker(false),
+        base: blood_bonder(false),
+        radiant: blood_bonder(false),
     }
 }
 
-// S+ #7 Churnwalker — SPEC §8.12 row 7 (R81, R3554007).
+// S+ #7 Blood Bonder — SPEC §8.12 row 7 (R81, R3554007).
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -77,6 +77,28 @@ mod tests {
             p1["hand"] = json!([{ "def": ID, "radiant": radiant }]);
         }
         weapon_board(seed, p1, p2)
+    }
+
+    #[test]
+    fn r5865030_a_human_since_5865_so_speciesist_cannot_target_it_but_could_before() {
+        const SPECIESIST: &str = "core-002"; // Speciesist: destroys an enemy non-Human Unit
+        fn speciesist_on(s: &mut Scenario) -> &mut Scenario {
+            let bonder = s.card(ID).id.clone();
+            s.play(SPECIESIST, json!({ "targets": [{ "pick": "instance", "instanceId": bonder }] }))
+        }
+        crate::register_all();
+        assert_eq!(crate::card_def(ID).name, "Blood Bonder");
+        let board = || scenario(json!({ "p1": { "hand": [SPECIESIST] }, "p2": { "field": [ID] } }));
+        let mut s = board();
+        s.expect_refused(speciesist_on);
+        s.expect_in_zone(ID, "field");
+        let shipped = crate::shipped_catalog("v0.8.0").expect("v0.8.0 is carried");
+        jackioh_engine::with_shipped(Some(shipped), || {
+            assert_eq!(def_of(None, ID).name, "Churnwalker");
+            let mut s = board();
+            speciesist_on(&mut s);
+            s.expect_in_zone(ID, "graveyard");
+        });
     }
 
     #[test]
@@ -109,14 +131,14 @@ mod tests {
             let fodder = s.unit_at(P1, 3).id;
             s.play(ID, json!({ "zone": 4, "modes": [FRIENDLY], "tributes": [fodder] }));
             let tough = [s.unit_at(P1, 1).id, s.unit_at(P1, 2).id];
-            let churnwalker = s.unit_at(P1, 4).id;
+            let bonder = s.unit_at(P1, 4).id;
             hit(&mut s, &tough[0], 7);
             // 7 among the three chained friendlies is 2 each, rounded down: 2 — not 3 — on
-            // the other Tough proves Churnwalker shares the chain.
+            // the other Tough proves Blood Bonder shares the chain.
             for id in &tough {
                 assert_eq!(s.card(id).damage, 2, "{id} took its share");
             }
-            assert_eq!(s.card(&churnwalker).damage, 0, "its Armor absorbs its own share");
+            assert_eq!(s.card(&bonder).damage, 0, "its Armor absorbs its own share");
         }
     }
 

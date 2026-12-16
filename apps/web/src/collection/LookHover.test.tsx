@@ -131,6 +131,19 @@ describe("R3016000 the Collection's hover preview", () => {
     expect(screen.queryByTestId(T.lookHover)).toBeNull();
   });
 
+  it("R5815000 a window resize closes the look hover, and hovering again re-opens it", () => {
+    grid([UNIT]);
+    mouseOver(tile(UNIT));
+    wait(HOVER_DELAY_MS);
+    expect(screen.getByTestId(T.lookHover)).toBeInTheDocument();
+    fireEvent(window, new Event("resize"));
+    expect(screen.queryByTestId(T.lookHover)).toBeNull();
+    mouseOff(tile(UNIT));
+    mouseOver(tile(UNIT));
+    wait(HOVER_DELAY_MS);
+    expect(screen.getByTestId(T.lookHover)).toBeInTheDocument();
+  });
+
   it("R3016000 a press closes it, and a click still opens the card's view", () => {
     grid([UNIT]);
     mouseOver(tile(UNIT));

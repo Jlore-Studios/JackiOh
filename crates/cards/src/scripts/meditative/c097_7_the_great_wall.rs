@@ -1,4 +1,4 @@
-//! M #97.7 The Great Wall (SPEC §8.8 row 97.7, §3.2, §6.3; R1, R23, R688, R1136000, R1260).
+//! M #97.7 The Great Wall (SPEC §8.8 row 97.7, §3.2, §6.3; R1, R23, R688, R1136000, R1260, R4353001).
 //! The Cry, when played (R1), Locks each of your five unit zones (§6.3 Lock, occupied ones included,
 //! since a Lock evicts nothing, §3.2); no Unit, a Stack play included, may be played there until
 //! Unlocked (R688), while summons, moves and 'fill your board' effects still enter (R688, R1136000).

@@ -1,4 +1,4 @@
-//! Meditative+ #18 Cognitive Offloading (SPEC §8.9 row 18, R58, R635, R1183002, R1183003).
+//! Meditative+ #18 Cognitive Offloading (SPEC §8.9 row 18, R58, R635, R1183002, R1183003, R386).
 //! Cast on draw (§2.4, `StaticFlags.cast_on_draw`; never dealt at setup, R635; the draw repeats once cast,
 //! R58): temporary mana (`gain_mana`, §2.3), a draw, then `autopilot` (R1183002): on its caster's own turn
 //! the engine plays the rest of it by the §10.7 scorer (`subsystems::autopilot`, R1183003), at most

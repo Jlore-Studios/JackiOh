@@ -12,7 +12,7 @@ use crate::query::HandSide;
 use crate::rng::Rng;
 use crate::state::{CardInstance, CostRule, EventStay, GameState, PlayRecord};
 use crate::wire::{
-    ActivationSource, CardType, GameEvent, GameEventType, Keyword, ModeDecl, PlayerId, PreviewValue,
+    ActivationSource, CardType, GameEvent, GameEventType, Keyword, ModeDecl, PlayerId, PreviewValue, Rarity,
     Selection, Tag, TargetDecl, string_union,
 };
 
@@ -430,6 +430,10 @@ pub struct StaticFlags {
     /// R5865010: cast from its graveyard once it has been discarded (§6.2, `discard_cast.rs`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub cast_on_discard: Option<bool>,
+    /// R5865311 (VG #80.6 Fusatron-3000): "All permanents that cost (N) or less are exiled" while it acts
+    /// (`exile_aura.rs`); the declared `exileCost`, else this.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub exiles_costing_at_most: Option<i32>,
     /// Starts in the opening hand instead of a draw (§6.2).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub quickdraw: Option<bool>,
@@ -776,6 +780,82 @@ pub struct StaticFlags {
     /// R5482005 (FvH #112): "X can be 0": its least X is `LEAST_X_CAN_BE_ZERO`, not `MIN_CHOSEN_X` (R348).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub x_can_be_zero: Option<bool>,
+    // Vainglorious E4 (#5865, `items.rs`).
+    /// R5865200: a hit cap, percent of max health (declared `hitCap`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub hit_cap_percent: Option<i32>,
+    /// R5865201: its controller's hero takes this percent less from each hit (declared `damageCut`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub hero_damage_cut_percent: Option<i32>,
+    /// R5865203: its controller's hero has this much more health while it acts (declared `heroHealth`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub hero_health_aura: Option<i32>,
+    /// R5865204: its controller's hero is Immune to Spells while it acts.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub hero_immune_to_spells: Option<bool>,
+    /// R5865206: heals on its side are this percent larger, rounded down (declared `healBonus`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub heal_bonus_percent: Option<i32>,
+    /// R5865207: only an attacker of one of these catalog rarities may attack it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub attackable_only_by: Option<Vec<Rarity>>,
+    /// R5865202: it reads the damaged-on-turn record.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub reads_damage_turns: Option<bool>,
+    /// R5865211: enemy Units are chained, the echo declared `chainEcho`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub chains_enemies: Option<i32>,
+    /// R5865212: friendly Units are chained: a hit on one is split among them, rounded down.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub chains_allies: Option<AllySplit>,
+    /// R5865213: its attacks' damage is set aside and dealt at its controller's next turn start.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub delays_attack_damage: Option<bool>,
+    /// R5865214: its attack's damage chains.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub chains_attack_damage: Option<bool>,
+    /// R5865217: the first attack its controller declares each turn takes this rider.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub first_attack_rider: Option<FirstAttackRider>,
+    /// R5865218: a Unit its crit damages is Frozen.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub crits_freeze: Option<bool>,
+    /// R5865219: its hits are raised by its controller's Spell Damage, as a Spell's are.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub affected_by_spell_damage: Option<bool>,
+    /// R5865215: it stands in three neighbouring unit zones (`giga::is_wide`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub stands_wide: Option<bool>,
+    /// R5865400, R5865401: a Heroic face's Mighty terms beyond a mana premium.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub mighty: Option<crate::heroic::MightyTerms>,
+}
+
+string_union! {
+    /// R5865212: how a chained ally's hit is split.
+    pub enum AllySplit {
+        Even = "even",
+        ArmorFirst = "armorFirst",
+    }
+}
+
+/// R5865217: "your first attack each turn": `damage` more, a sure crit, and `keywords` for that combat.
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq, Default)]
+#[cfg_attr(
+    feature = "ts",
+    derive(ts_rs::TS),
+    ts(export, export_to = "../../../apps/web/src/wire/generated/")
+)]
+#[serde(rename_all = "camelCase")]
+pub struct FirstAttackRider {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub damage: Option<i32>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub crit: Option<bool>,
+    #[serde(default)]
+    pub keywords: Vec<Keyword>,
 }
 
 string_union! {
@@ -975,6 +1055,9 @@ pub struct HeroGuard {
     /// R2179005: the cap holds on hits on the guarding Unit too, at §4.4 step 3 after its Armor (C+ #11).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub guards_self: Option<bool>,
+    /// R5865454 (VG #54 Viola's Immune): on the guarding Unit alone, never its hero.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub self_only: Option<bool>,
 }
 
 pub type HeroGuardHook = Arc<dyn for<'a> Fn(HookArgs<'a>) -> Vec<HeroGuard> + Send + Sync>;
@@ -1307,6 +1390,9 @@ pub struct ActivationCost {
     /// R3550003: usable once, then not for N of its controller's turns (N sits out N-1).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub cooldown_turns: Option<i32>,
+    /// R5865208: "Activate Attack": used in place of an attack, it needs one and spends one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub attack: Option<bool>,
     /// The declared number the mana price reads, so a Buffed price reaches the cost (B3.4); data, not JSON.
     #[serde(skip)]
     pub mana_param: Option<&'static str>,

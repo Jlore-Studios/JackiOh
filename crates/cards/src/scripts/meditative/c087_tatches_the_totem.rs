@@ -1,4 +1,4 @@
-//! M #87 Tatches the Totem (SPEC §8.8 row 87, §3.1, R464, R64, R1, R97, R4285004, R448, R440, R767000,
+//! M #87 Tatches the Totem (SPEC §8.8 row 87, §3.1, R464, R64, R1, R97, R4285004, R448, R440, R767000, R2179002,
 //! R1178000, R1857000, R1837000, R1162, R1382, R1424, R70, R386, R783005, R7203003). A deck trigger (C+ #37 Wardrum's)
 //! on `cardResolved` of a `tribal_play`: `summon_this` into the leftmost open unit zone (R64), no Cry (R1),
 //! the first either player sees of it (R97); no open zone, it stays. A Tatches in the hand stays there

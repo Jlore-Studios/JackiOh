@@ -24,7 +24,8 @@ describe("R3389000 a signature's own aura", () => {
       expect(look.size[0], name).toBeGreaterThan(0);
       expect(look.life[0], name).toBeGreaterThan(0);
       expect(look.glow, name).toBeGreaterThan(0);
-      for (const opacity of [look.alpha, look.tint, look.edge]) {
+      // R7602000: `tint` is retired (nothing reads it), so the cap holds `alpha` and `edge` instead.
+      for (const opacity of [look.alpha, look.edge]) {
         expect(opacity, name).toBeGreaterThan(0);
         expect(opacity, name).toBeLessThanOrEqual(AURA_SIGNATURE_MAX_INTENSITY);
       }

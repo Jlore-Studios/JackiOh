@@ -1,6 +1,6 @@
 //! FvH #100 Call to Chaos (Felinors vs. Humans Edition) (SPEC §8.14 row 100, FV2 #100; R28, R87, R423, R436,
 //! R5262000, R5235000, R3570005, R3869001, R5700060, R5239002, R5236010, R5235002, R70, R656, R3546002,
-//! R5359000, R5359001, R5700061, R3570000, R60, R129, R1, R1080).
+//! R5359000, R5359001, R5700061, R3570000, R60, R129, R1, R1080, R5865031).
 //! Core #95's subsystem (`subsystems::call_to_chaos`) with this edition's table (`CHAOS_FVH_EFFECTS`,
 //! `subsystems/call_to_chaos_fvh.rs`): the roll, the announcement (R436), the chain cap counting every
 //! edition's casts (R28) and the Radiant's order (R423) are shared. The face is passed explicitly, as S+
@@ -398,12 +398,20 @@ mod tests {
             has_keyword(&card_def(def_id).base.keywords, KeywordKind::Giga)
         }
 
+        /// R5865215: a Unit that stands in three unit zones, its anchor and the two to its right.
+        fn stands_wide(def_id: &str) -> bool {
+            jackioh_engine::registered_entry(def_id)
+                .is_some_and(|entry| entry.base.flags().stands_wide == Some(true))
+        }
+
         /// R1080, R5262000: every unit zone of each side is filled as the entry resolves, read off the
         /// summons, since a summoned card's own Aura may clear a side. R3546000: a GIGA covers the zone beside
-        /// its own, so one drawn for the last zone fails and that zone alone may stay open.
+        /// its own, so one drawn for the last zone fails. R5865031: a wide Unit (R5865215), held ones drawn
+        /// too, covers the two zones to its right, so one drawn for either of the last two fails, and each of
+        /// those zones may stay open.
         fn fills(entry: &str, own: Tag, theirs: Tag) {
-            // Whether each side's last zone took a summon in some game (the GIGA case is rare).
-            let mut last_filled = [false; 2];
+            // Whether each side's last two zones took a summon in some game (the GIGA and wide cases are rare).
+            let mut late_filled = [[false; (WIDE_LANES - 1) as usize]; 2];
             for n in 0..GAMES {
                 let s = chaos_seeded(&format!("{SEED}-{entry}-{n}"), entry);
                 for (seat, (player, tag, radiant)) in
@@ -411,14 +419,19 @@ mod tests {
                 {
                     let summons = summons_onto(&s, player);
                     let reached = |lane: i32| {
-                        summons
-                            .iter()
-                            .any(|(at, def_id, _)| *at == lane || (*at == lane - 1 && prints_giga(def_id)))
+                        summons.iter().any(|(at, def_id, _)| {
+                            *at == lane
+                                || (*at == lane - 1 && prints_giga(def_id))
+                                || (*at < lane && lane < *at + WIDE_LANES && stands_wide(def_id))
+                        })
                     };
-                    for lane in 1..UNIT_ZONES {
+                    let late = UNIT_ZONES - WIDE_LANES + 2;
+                    for lane in 1..late {
                         assert!(reached(lane), "game {n}: {player:?}'s lane {lane} is filled");
                     }
-                    last_filled[seat] |= reached(UNIT_ZONES);
+                    for (at, lane) in (late..=UNIT_ZONES).enumerate() {
+                        late_filled[seat][at] |= reached(lane);
+                    }
                     for (lane, def_id, instance_id) in nonempty(summons.clone(), "the fill's summons") {
                         let def = card_def(&def_id);
                         assert_eq!(def.type_, CardType::Unit, "{def_id}");
@@ -434,18 +447,22 @@ mod tests {
                     }
                 }
             }
-            assert_eq!(last_filled, [true, true], "the last zone is filled in most games");
+            assert_eq!(
+                late_filled,
+                [[true; (WIDE_LANES - 1) as usize]; 2],
+                "the last two zones are filled in most games"
+            );
         }
 
         #[test]
-        fn r5262000_r1080_entry_radiant_felinors_fills_your_board_with_radiant_felinors_and_theirs_with_humans()
+        fn r5262000_r1080_r5865031_entry_radiant_felinors_fills_your_board_with_radiant_felinors_and_theirs_with_humans()
          {
             fills("radiantFelinors", Tag::Felinor, Tag::Human);
         }
 
         #[test]
-        fn r5262000_r1080_entry_radiant_humans_fills_your_board_with_radiant_humans_and_theirs_with_felinors()
-        {
+        fn r5262000_r1080_r5865031_entry_radiant_humans_fills_your_board_with_radiant_humans_and_theirs_with_felinors()
+         {
             fills("radiantHumans", Tag::Human, Tag::Felinor);
         }
 

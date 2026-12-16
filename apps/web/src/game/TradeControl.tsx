@@ -12,10 +12,9 @@ import { useId, useMemo, type ReactElement } from "react";
 
 import type { ActionBody, PlayerView } from "@jackioh/shared";
 
-import { DUOS_HOVER_GRACE_MS } from "../duos/config.ts";
 import { spotTestid } from "../duos/spots.ts";
 import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
-import { useBarCenter, useBoxes, useCardBarFocus } from "./cardBar.ts";
+import { CARD_BAR_HOVER_GRACE_MS, useBarCenter, useBoxes, useCardBarFocus } from "./cardBar.ts";
 import { testid } from "./contract.ts";
 import "./trade.css";
 
@@ -111,7 +110,7 @@ export type TradeBarProps = {
 /** The 1v1 board's Trade bar: over the pointed-at hand card while the offer puts a control on it. */
 export function TradeBar({ container, view, legal, onTrade, onRefused }: TradeBarProps): ReactElement | null {
   const offer = useMemo(() => tradeOfferFor(view, legal), [view, legal]);
-  const { focus, close } = useCardBarFocus(container, TRADE_BAR_CLASS, DUOS_HOVER_GRACE_MS);
+  const { focus, close } = useCardBarFocus(container, TRADE_BAR_CLASS, CARD_BAR_HOVER_GRACE_MS);
   const card = offer !== null && focus?.at === "hand" && offersTrade(offer, focus.instanceId) ? focus.instanceId : null;
   const boxes = useBoxes(container, card === null ? "" : testid.handCard(card), "viewport");
   const box = card === null || focus === null ? undefined : boxes.get(spotTestid(focus));

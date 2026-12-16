@@ -176,6 +176,7 @@ never state, so a hidden card cannot be named by it.
 | `named` | a `PlayerView`, a `NamedCard`, `locale` | the face of a card an event or a prompt names, or `noFace` for the sentinel |
 | `text` | words from the engine or a card, `locale` | the same words as spans, the glossary's terms in bold |
 | `wordDiff` | two texts | what the newer adds and what the older loses, by word, in UTF-16 offsets (R277, R388) |
+| `upgrades` | a Buffed Marketplace offer's `upgrades` (`MarketOfferView`), `locale` | `lines`: a line a Buff, in the words a face's tuning uses (R7580003) |
 
 ```json
 { "call": "card", "locale": "zh-CN", "source": { "defId": "core-020", "radiant": true } }

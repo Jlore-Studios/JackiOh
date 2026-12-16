@@ -1,8 +1,9 @@
 // R1853003, R2250002: the Marketplace's shop (Marketplace.tsx), mounted by Game and read off the view and
 // `legal` alone. The view is a fixture shaped as the engine's `marketplace_view` builds it; the shop must
 // send exactly the `marketBuy` `legal` lists, and nothing for an offer it does not (CLAUDE.md rule 7).
-// R4410000: nothing sells, so the shop has no Sell section. R3047002: a Buffed or Nerfed offer carries its
-// count beside its price. R2127000: Back closes the open shop, as Escape does.
+// R4410000: nothing sells, so the shop has no Sell section. R3047002, R7580003: a Buffed offer is drawn as the
+// card its buy adds, a line a Buff under its price, and no offer is Nerfed (R7580001). R2127000: Back closes
+// the open shop, as Escape does.
 
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import type { ReactElement } from "react";
@@ -230,60 +231,101 @@ describe("R1853003 the Marketplace's shop", () => {
   });
 });
 
-describe("R3047002 a Buffed or Nerfed offer is marked beside its price", () => {
-  /** A Buffed twice, a Nerfed once and a plain offer, as the engine's `marketplace_view` builds them. */
+describe("R3047002 R7580003 a Buffed offer is drawn with its Buffs on it and a line for each", () => {
+  /**
+   * Mr. Vanilla, a (1) 4/4, Buffed +1 Attack then Taunt; Stockpile Buffed to Draw 3; a plain Zao Gao: as the
+   * engine's `marketplace_view` builds them, each Buffed one's `card` the card its buy adds at its printed cost.
+   */
   const TUNED: MarketplaceView = {
     offers: [
-      { offer: 0, defId: "core-008", price: 64, left: 1, buffs: 2 },
-      { offer: 1, defId: "core-080", price: 38, left: 1, nerfs: 1 },
-      { offer: 2, defId: "core-005", price: 45, left: 1 },
+      {
+        offer: 0,
+        defId: "core-008",
+        price: 64,
+        left: 1,
+        upgrades: [{ change: { kind: "stats", attack: 1, health: 0 } }, { change: { kind: "keyword", keyword: { kind: "Taunt" }, added: true } }],
+        card: card({
+          instanceId: "marketOffer0",
+          defId: "core-008",
+          cost: 1,
+          attack: 5,
+          health: 4,
+          keywords: [{ kind: "Taunt" }],
+          tuning: { attack: 1, addKeywords: [{ kind: "Taunt" }] },
+        }),
+      },
+      {
+        offer: 1,
+        defId: "core-005",
+        price: 38,
+        left: 1,
+        upgrades: [{ change: { kind: "number", key: "draw", delta: 1 }, from: 2, to: 3 }],
+        card: card({ instanceId: "marketOffer1", defId: "core-005", cost: 1, params: { draw: 3, heal: 2 }, tuning: { numbers: { draw: 1 } } }),
+      },
+      { offer: 2, defId: "core-080", price: 45, left: 1 },
     ],
     sales: [],
   };
 
-  it("R3047002 each mark reads its count beside the price, and a plain offer has none", () => {
+  const lot = (offer: number): HTMLElement => {
+    const found = button(testid.marketBuy(offer)).closest("li");
+    if (found === null) throw new Error(`no lot ${String(offer)}`);
+    return found;
+  };
+
+  it("R7580003 a Buffed offer's face is its card with the changed values marked, and a line a Buff, no count", () => {
     renderGame(marketView(TUNED), [END_TURN]);
     openShop();
-    const buffed = button(testid.marketBuy(0)).closest("li");
-    const buff = buffed?.querySelector(".market-price .market-tuned");
-    expect(buff).toHaveTextContent("Buffed ×2");
-    expect(buff?.getAttribute("data-tuned")).toBe("buff");
-    expect(buff?.getAttribute("data-count")).toBe("2");
-    expect(buffed?.querySelector(".market-price")).toHaveTextContent("64 Credits");
-    const nerfed = button(testid.marketBuy(1)).closest("li");
-    const nerf = nerfed?.querySelector(".market-price .market-tuned");
-    expect(nerf).toHaveTextContent("Nerfed ×1");
-    expect(nerf?.getAttribute("data-tuned")).toBe("nerf");
-    expect(nerfed?.querySelector(".market-price")).toHaveTextContent("38 Credits");
-    const plain = button(testid.marketBuy(2)).closest("li");
-    expect(plain?.querySelector(".market-tuned")).toBeNull();
-    expect(plain?.querySelector(".market-price")).toHaveTextContent("45 Credits");
+    const vanilla = lot(0);
+    const face = vanilla.querySelector(".marketplace-face [data-tuned]");
+    expect(face?.getAttribute("data-tuned")).toBe("upgraded");
+    const attack = vanilla.querySelector(".cf-atk");
+    expect(attack?.getAttribute("data-face-attack")).toBe("5");
+    expect(attack?.getAttribute("data-tuned")).toBe("better");
+    expect(vanilla.querySelector(".cf-hp")?.getAttribute("data-face-health")).toBe("4");
+    expect(within(screen.getByTestId(testid.marketBuffs(0))).getAllByRole("listitem").map((line) => line.textContent)).toEqual([
+      "+1 Attack",
+      "Gained Taunt",
+    ]);
+    const stockpile = lot(1);
+    const number = stockpile.querySelector(".cf-tuned");
+    expect(number?.textContent).toBe("3");
+    expect(number?.getAttribute("data-printed")).toBe("2");
+    expect(within(screen.getByTestId(testid.marketBuffs(1))).getAllByRole("listitem").map((line) => line.textContent)).toEqual([
+      "Draw 2 → 3",
+    ]);
+    expect(stockpile.querySelector(".market-price")).toHaveTextContent("38 Credits");
+    // A plain offer is its printed face, with no line.
+    const plain = lot(2);
+    expect(screen.queryByTestId(testid.marketBuffs(2))).toBeNull();
+    expect(plain.querySelector(".marketplace-face [data-tuned]")).toBeNull();
   });
 
-  it("#6894 prices, the left counts, the purse and the tune marks read in the reader's digits", () => {
+  it("R7580001 no offer is marked Nerfed, nor Buffed by a count", () => {
+    renderGame(marketView(TUNED), [END_TURN]);
+    const panel = openShop();
+    expect(panel).not.toHaveTextContent("Nerfed");
+    expect(panel).not.toHaveTextContent(/Buffed ×/u);
+    expect(panel.querySelector(".market-tuned")).toBeNull();
+  });
+
+  it("#6894 prices, the left counts and the purse read in the reader's digits beside the Buff lines", () => {
     const restore = writeArabicDigits();
     try {
       renderGame(marketView(TUNED), [END_TURN]);
       const panel = openShop();
       expect(panel).toHaveTextContent(`${arabicDigits(45)} Credits`);
-      const buffed = button(testid.marketBuy(0)).closest("li");
-      expect(buffed?.querySelector(".market-price")).toHaveTextContent(`${arabicDigits(64)} Credits`);
+      expect(lot(0).querySelector(".market-price")).toHaveTextContent(`${arabicDigits(64)} Credits`);
       expect(button(testid.marketBuy(0)).getAttribute("aria-label")).toContain(`${arabicDigits(64)} Credits`);
-      const buff = buffed?.querySelector(".market-price .market-tuned");
-      expect(buff).toHaveTextContent(`Buffed ×${arabicDigits(2)}`);
-      expect(buff?.getAttribute("data-count")).toBe("2");
-      const nerfed = button(testid.marketBuy(1)).closest("li");
-      expect(nerfed?.querySelector(".market-price")).toHaveTextContent(`${arabicDigits(38)} Credits`);
-      const nerf = nerfed?.querySelector(".market-price .market-tuned");
-      expect(nerf).toHaveTextContent(`Nerfed ×${arabicDigits(1)}`);
-      expect(nerf?.getAttribute("data-count")).toBe("1");
-      expect(nerfed).toHaveTextContent(`${arabicDigits(1)} left`);
+      expect(lot(1).querySelector(".market-price")).toHaveTextContent(`${arabicDigits(38)} Credits`);
+      expect(lot(1)).toHaveTextContent(`${arabicDigits(1)} left`);
+      expect(screen.getByTestId(testid.marketBuffs(0))).toHaveTextContent("+1 Attack");
     } finally {
       restore();
     }
   });
 
-  it("R3047002 the marks change nothing the shop sends: Buy sends the listed marketBuy as before", () => {
+  it("R3047002 the Buffs change nothing the shop sends: Buy sends the listed marketBuy as before", () => {
     const buy: ActionBody = { type: "marketBuy", offer: 0 };
     const onAction = renderGame(marketView(TUNED), [buy, END_TURN]);
     openShop();

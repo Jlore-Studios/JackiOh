@@ -38,18 +38,17 @@ pub struct CorsOptions {
 
 /// `http://localhost:5173/` and `http://localhost:5173` are the same origin; a browser always sends
 /// the second form, but a hand-written `PUBLIC_ORIGINS` may hold the first.
-fn canonical_origin(value: &str) -> String {
-    value.trim().trim_end_matches('/').to_string()
+fn stripped_origin(value: &str) -> &str {
+    value.trim().trim_end_matches('/')
 }
 
-/// R162: the one origin comparison both doors use: trim, forgive a hand-written
-/// trailing slash, and compare ASCII-case-insensitively (an origin's scheme and
-/// host are case-insensitive).
+fn canonical_origin(value: &str) -> String {
+    stripped_origin(value).to_string()
+}
+
+/// R162: the one origin comparison both doors use: `stripped_origin`, then ASCII-case-insensitive.
 pub fn same_origin(a: &str, b: &str) -> bool {
-    fn strip(value: &str) -> &str {
-        value.trim().trim_end_matches('/')
-    }
-    strip(a).eq_ignore_ascii_case(strip(b))
+    stripped_origin(a).eq_ignore_ascii_case(stripped_origin(b))
 }
 
 pub fn is_origin_allowed(origins: &[String], origin: Option<&str>) -> bool {

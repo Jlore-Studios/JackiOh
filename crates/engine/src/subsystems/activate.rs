@@ -191,8 +191,9 @@ fn sourced_abilities_of(
         None
     };
     let script = crate::scripts::script_of(state, card);
-    // The i-th ability is the i-th source's.
+    // The i-th ability is the i-th source's; R5865992's pile rotor after them.
     let sources = &script.activation_sources;
+    let rotor = crate::effects::rotate_pile_decl(state, card).filter(|_| wakes_by.is_none());
     activation_decls(&script)
         .into_iter()
         .enumerate()
@@ -207,6 +208,7 @@ fn sourced_abilities_of(
                 })
             })
         })
+        .chain(rotor.map(|decl| (decl, None)))
         .collect()
 }
 
@@ -323,6 +325,10 @@ pub fn ability_uses_this_turn(state: &GameState, card: &CardInstance, ability: &
 /// B3.2 rules 1, 7, 9: uses per turn: "Activate N" N tuned within 1 (R386) and `ACTIVATE_UNLIMITED_CAP`
 /// (R884000), "Activate ♾️" the cap.
 pub fn uses_allowed(card: &CardInstance, decl: &ActivationDecl) -> i32 {
+    // R5865208: an Activate Attack is bounded by the attacks it spends.
+    if crate::items::is_attack_ability(decl) {
+        return ACTIVATE_UNLIMITED_CAP;
+    }
     match decl.uses {
         ActivationUses::Unlimited => ACTIVATE_UNLIMITED_CAP,
         ActivationUses::Count(n) => {
@@ -651,6 +657,10 @@ fn why_ability_unusable(
         return Err(DURABILITY_REFUSAL.into());
     }
 
+    // R5865208: an Activate Attack needs an attack it may declare now.
+    if crate::items::is_attack_ability(decl) {
+        crate::combat::why_cannot_declare(state, card)?;
+    }
     let allowed = uses_allowed(card, decl);
     if ability_uses_this_turn(state, card, &decl.id) >= allowed {
         return Err(if allowed == 1 {
@@ -1061,6 +1071,10 @@ fn pay_costs(
     tributes: &[String],
 ) {
     let cost = decl.cost.unwrap_or_default();
+    // R5865208: an Activate Attack spends one of the card's attacks.
+    if cost.attack == Some(true) {
+        crate::combat::spend_attack_cost(sink.state, &card.id);
+    }
 
     let mana = mana_price(sink.state, card, cost);
     if mana > 0 {

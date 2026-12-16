@@ -515,6 +515,12 @@ describe("closing the preview, and one overlay at a time (B23)", () => {
       close: () => fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" }),
     },
     { name: "a window blur", key: "b23-blur", close: () => fireEvent.blur(window) },
+    { name: "R5815000 a window resize", key: "r5815000-resize", close: () => fireEvent(window, new Event("resize")) },
+    {
+      name: "R5815000 an orientationchange",
+      key: "r5815000-orientation",
+      close: () => fireEvent(window, new Event("orientationchange")),
+    },
     {
       name: "a scroll of a box that holds the card",
       key: "b23-scroll",
@@ -535,6 +541,15 @@ describe("closing the preview, and one overlay at a time (B23)", () => {
     expect(screen.getByTestId(INSPECT_HOVER)).toBeInTheDocument();
     fireEvent.scroll(document);
     expect(screen.queryByTestId(INSPECT_HOVER)).toBeNull();
+  });
+
+  it("R5815000 hovering again after a resize closed the preview opens it again", () => {
+    const trigger = openPreview("r5815000-reopen");
+    fireEvent(window, new Event("resize"));
+    expect(screen.queryByTestId(INSPECT_HOVER)).toBeNull();
+    leave(trigger, "mouse");
+    hover(trigger);
+    expect(screen.getByTestId(INSPECT_HOVER)).toBeInTheDocument();
   });
 
   it("B23 the page turning hidden closes the preview", () => {

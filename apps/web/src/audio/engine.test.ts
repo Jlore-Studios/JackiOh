@@ -928,7 +928,7 @@ describe("B9 the speech fallback", () => {
     expect(lastVoice(r)).toMatchObject({ defId: "core-005", line: "cast", outcome: "speech" });
   });
 
-  it("B9 a manifest key whose fetch rejects is spoken instead, and the failed load is not fetched again", async () => {
+  it("B9 a manifest key whose fetch rejects is spoken instead, and the failed load is fetched again on the next play (B51)", async () => {
     const r = rig();
     unlocked(r);
     r.fetch.mode = "reject";
@@ -946,7 +946,7 @@ describe("B9 the speech fallback", () => {
     await settle();
     expect(r.engine.playVoice("core-004", "play", 0)).toBe(true);
     await elapse(r, 10);
-    expect(r.fetch.fetchBytes).toHaveBeenCalledTimes(1);
+    expect(r.fetch.fetchBytes).toHaveBeenCalledTimes(2);
     expect(r.speech.spoken).toHaveLength(2);
   });
 
@@ -1341,6 +1341,49 @@ describe("B50 muting stops voice at once", () => {
 });
 
 describe("B51 caches and prefetch", () => {
+  it("B51 a rejected voice fetch is not kept: the next play fetches again and voices the file", async () => {
+    const r = rig();
+    unlocked(r);
+    r.fetch.mode = "reject";
+
+    expect(r.engine.playVoice("core-004", "play", 0)).toBe(true);
+    await elapse(r, 10);
+    expect(lastVoice(r)?.outcome).toBe("speech");
+    expect(r.fetch.urls()).toEqual([url("core-004-play")]);
+
+    r.fetch.mode = "resolve";
+    r.speech.spoken.at(-1)?.onEnd();
+    await settle();
+    expect(r.engine.playVoice("core-004", "play", 0)).toBe(true);
+    await elapse(r, 10);
+
+    expect(r.fetch.urls()).toEqual([url("core-004-play"), url("core-004-play")]);
+    expect(lastVoice(r)?.outcome).toBe("file");
+
+    r.engine.preloadVoices(["core-004-play"]);
+    await settle();
+    expect(r.fetch.urls(), "the success is kept").toHaveLength(2);
+  });
+
+  it("B51 a failed prefetch is retried when the line is played, and prefetch never rejects", async () => {
+    const r = rig({ engine: { manifest: PRELOAD_MANIFEST } });
+    unlocked(r);
+    r.fetch.mode = "reject";
+
+    r.engine.preloadVoices(["core-004-play"]);
+    await elapse(r, VOICE_PREFETCH_DELAY_MS + 1_000);
+    const all = Object.keys(PRELOAD_MANIFEST.files).map((key) => url(key));
+    expect(r.fetch.urls(), "each line tried once in the pass, no retry loop").toHaveLength(all.length + 1);
+    const before = r.fetch.urls().filter((u) => u === url("core-004-play")).length;
+
+    r.fetch.mode = "resolve";
+    expect(r.engine.playVoice("core-004", "play", 0)).toBe(true);
+    await elapse(r, 10);
+
+    expect(r.fetch.urls().filter((u) => u === url("core-004-play"))).toHaveLength(before + 1);
+    expect(lastVoice(r)?.outcome).toBe("file");
+  });
+
   it("B51 at most VOICE_DECODED_MAX lines stay decoded; an evicted one decodes again from its bytes, with no second fetch", async () => {
     const r = rig({ engine: { manifest: MANY_MANIFEST } });
     const audio = unlocked(r);
