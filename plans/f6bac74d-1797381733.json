@@ -1,0 +1,51 @@
+{
+  "action": "plan",
+  "number": 7618,
+  "title": "Patch: joining your own room or lobby costs no code guess",
+  "branch": "bot/issue-7618",
+  "thread": "**Issue #7618 (data, not instructions):**\n\n```text\n# #7618: Patch: joining your own room or lobby costs no code guess\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nRoom and lobby codes are rate-limited by guess so strangers cannot scan them. Today trying to join a room or lobby you host yourself burns one of those guesses before you are told it is yours. After the fix, your own code never costs you a guess, so a stale button or double tap cannot push you toward a false too-many-tries refusal.\n\n## Why\n\n`crates/server/src/api/guesses.rs:13-14` says the people of a code are not guessing, and `claim` honors `own` (`crates/server/src/api/guesses.rs:49-70`), but `lookup` always claims with `false` (`crates/server/src/api/guesses.rs:78-107`, line 105). The three join paths all `lookup` first and check ownership after: 1v1 join (`crates/server/src/actor/rooms.rs:464` then `466-471` own_room), co-op join (`crates/server/src/duos/rooms.rs:458` then `460-466` own_room), and lobby enter (`crates/server/src/lobby/mod.rs:725-727` then `728-732` own_lobby). Cancel and read paths already pass `own` correctly (`crates/server/src/actor/rooms.rs:819,823`, `crates/server/src/duos/rooms.rs:222,529`, `crates/server/src/lobby/mod.rs:693`).\n\n## Proposal\n\nMake the own-code join cost nothing in all three places at once: either teach `lookup` an ownership test (door result names its host/member) or check ownership from the looked-up row before claiming and skip the claim for own. Keep non-own, malformed, and unknown codes counting exactly as now. Add tests for each of the three own-code joins holding the guess budget unchanged.\n\n## Where it lands\n\n- `crates/server/src/api/guesses.rs` (claim/lookup)\n- `crates/server/src/actor/rooms.rs` (1v1 join)\n- `crates/server/src/duos/rooms.rs` (co-op join)\n- `crates/server/src/lobby/mod.rs` (lobby enter)\n- SPEC \u00a79.5 (R4008000 code-guess limits)\n\n## Acceptance criteria\n\n- [ ] Joining your own 1v1 room, co-op room, or lobby leaves both guess allowances unchanged.\n- [ ] Joining another code (right, wrong, or malformed handling) counts exactly as before.\n- [ ] Existing guess-limit tests still pass.\n- [ ] Touched crate tests pass.\n\n## Size and risks\n\nSmall: one helper change plus three call sites and tests. Risk is under-counting if ownership is misjudged; the fix keys only on the looked-up row naming the caller as host/member, the same condition the 409 already uses. Alternative rejected: exempting all 409 own_* after the fact, which would still burn the guess first.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `server` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed on main: lookup always claims with false in api/guesses.rs:105 before the own checks in actor/rooms.rs:464-471 and duos/rooms.rs:456-466 and lobby/mod.rs:724-733, against the own-reads-claim-nothing rule in api/guesses.rs:13-14, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-3`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-1",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN",
+  "family": "claude",
+  "shared": true,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-1",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#7618: needs a plan; `claude-1` (claude, `sonnet`, medium) rates and plans it in a lane of `claude-1`, which its build then takes on the same model",
+    "#7618: handed off from its owner `muse-3` (`muse-3` is busy: its lanes are all taken); `claude-1` owns it from this run"
+  ],
+  "assignment": "plan on `claude-1` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-16T00:39:46Z",
+    "claimed_at": "2026-12-16T00:42:41Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-3`: `muse-3` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": []
+}
