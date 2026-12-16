@@ -61290,14 +61290,18 @@
       "failures": 0,
       "file_wait": {
         "behind": [
-          7599
+          7599,
+          7853
         ],
         "building": [
-          7599
+          7599,
+          7853
         ],
         "ends": "2026-12-17T00:19:35Z",
         "paths": [
-          "crates/tools/README.md"
+          "crates/tools/README.md",
+          "crates/tools/src/gate.rs",
+          "analysis/README.md"
         ],
         "since": "2026-12-16T22:19:35Z"
       },
