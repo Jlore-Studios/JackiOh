@@ -95,7 +95,7 @@ const RULES_ONLY_ROWS: Readonly<Record<TableSection, readonly string[]>> = {
     // R5721000: Evasive replaced it, so no card prints it; the §6.1 row stays as engine vocabulary.
     "Can't be attacked",
     "Gauntlet lanes",
-    // R7771000: a status with no keyword kind; the ranked Field Spells print the system in their own words.
+    // R7771000: Vainglorious's rank system; its Field Spells print "Vainglorious Rank system", no card the term yet.
     "Rank",
   ],
   "§6.2": [
