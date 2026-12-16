@@ -1,0 +1,50 @@
+{
+  "action": "plan",
+  "number": 7620,
+  "title": "Patch: the practice failure screen offers Try again on the same game",
+  "branch": "bot/issue-7620",
+  "thread": "**Issue #7620 (data, not instructions):**\n\n```text\n# #7620: Patch: the practice failure screen offers Try again on the same game\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nWhen a practice game dies (the practice worker crashes or refuses the game), the screen today says {\u201c}The practice game stopped{\u201d} and offers only {\u201c}New game{\u201d}, which drops the deal and sends the player back to the setup to rebuild it. After this change the same screen offers {\u201c}Try again{\u201d} beside it, which restarts the identical game (same seed, seat, deck and options) so a transient failure costs one tap instead of the whole setup. Lessons retry the same lesson the same way.\n\n## Why\n\nEvery other failure surface in the client already offers Try again: the dungeon and assault fights share `fightStopped`, whose retry deals the same fight fresh from its seed (`apps/web/src/dungeon/fight/FightScreen.tsx:216`, `apps/web/src/assault/fight/FightScreen.tsx:244`, helper at `apps/web/src/practice/FightStages.tsx:43`); the engine gate retries (`apps/web/src/wasm/useEngineReady.ts:19`), the replay player does (`apps/web/src/replay/ReplayPlayer.tsx:5`, #1568), the saved-decks and catalog reads do (`apps/web/src/routes/practice.tsx:349`, #1691), and the LoadFailed component carries the rest (`apps/web/src/failed/LoadFailed.tsx`, used from replays, decks, account, stats, shop, invite, daily, inbox and together). The series screen needs none because its poll re-reads and self-heals (`apps/web/src/routes/series.tsx:185`). The practice failure screen at `apps/web/src/routes/practice.tsx:1099` is the last one with no retry: `onNewGame` (`apps/web/src/routes/practice.tsx:771`) clears the game, so the config is gone. A worker death is transient by nature \u2014 `apps/web/src/practice/host.ts:59` maps a missing chunk to {\u201c}reload the page (the site may have just been updated){\u201d} \u2014 yet the player cannot retry in place. This is that one remaining case, not a new pattern.\n\n## Proposal\n\n- On the `state.phase === {{\u201c}failed{\u201d}}` screen in `apps/web/src/routes/practice.tsx`, add a {\u201c}Try again{\u201d} button next to {\u201c}New game{\u201d} that restarts the same `PracticeStartConfig` on a fresh host and controller (a bumped retry key re-runs the per-game effect), reusing the config as-is so earning games keep their issued seed and request no new one, exactly as the banner Resume reuses its saved config.\n- Restart from the seed (a fresh deal of the same game, as the dungeon/assault retries do), rather than resuming from the kept save: the save that just failed to fold may be the problem, while the same seed always re-deals. Name the kept-save resume as the rejected alternative in the plan.\n- Add a `practice-retry`-style testid to `apps/web/src/practice/testids.ts` and mirror it in `e2e/support/testids.ts` (that file{\u2019}s header requires the two PRACTICE blocks to stay identical); {\u201c}Try again{\u201d} needs no new dictionary entry. Cover with a route/controller test: failed phase shows both buttons, Try again starts the same config on a new controller, New game still returns to the setup.\n\n## Where it lands\n\n- `apps/web/src/routes/practice.tsx` (failed screen at :1099, `onNewGame` at :771, per-game effect at :586)\n- `apps/web/src/practice/testids.ts` (new retry testid) and `e2e/support/testids.ts` (mirrored PRACTICE block)\n- Tests beside the route/controller tests (`apps/web/src/routes/practice.tsx`, `apps/web/src/practice/controller.test.ts`); SPEC \u00a79.5/\u00a713-adjacent behavior only, no spec change (same game, same rules)\n\n## Acceptance criteria\n\n- [ ] Killing the practice worker mid-game (or a refused start) shows {\u201c}The practice game stopped{\u201d} with both {\u201c}Try again{\u201d} and {\u201c}New game{\u201d}.\n- [ ] {\u201c}Try again{\u201d} starts the identical config (same seed, seat, deck, difficulty, portraits, earning flag) on a fresh host without touching the setup screen and without requesting a new server seed for earning games.\n- [ ] {\u201c}New game{\u201d} still clears the game and returns to the setup; lessons retry the same lesson.\n- [ ] New testid exists in both `apps/web/src/practice/testids.ts` and `e2e/support/testids.ts`; `cargo` web tests for the touched files pass, plus `pnpm vitest` for the practice route tests.\n\n## Size and risks\n\nSmall-medium: one screen, one retry path reusing the existing start effect, one testid pair, one test. Risk is low: retry reuses the same code path as starting, so no new engine wiring. The rejected alternative is resuming from the kept IndexedDB save, which preserves mid-game progress but retries the artefact that just failed; the proposal notes it and restarts from the seed instead, matching the dungeon/assault fights.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `client` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed the failed screen at apps/web/src/routes/practice.tsx:1099 offers only New game while dungeon/assault share the Try-again helper, with no open issue or ruling against a retry, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-4`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse-4",
+  "cli": "muse",
+  "secret": "MUSE_4",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-4",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#7620: needs a plan; `muse-4` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-4`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `muse-4` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-16T00:47:46Z",
+    "claimed_at": "2026-12-16T00:49:16Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": []
+}
