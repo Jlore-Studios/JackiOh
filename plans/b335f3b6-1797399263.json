@@ -1,0 +1,52 @@
+{
+  "action": "plan",
+  "number": 7683,
+  "title": "Patch: follow-up to #7666 from the after-merge spot-check",
+  "branch": "bot/issue-7683",
+  "thread": "**Issue #7683 (data, not instructions):**\n\n```text\n# #7683: Patch: follow-up to #7666 from the after-merge spot-check\nOpened by @jgoetzmann-bot.\n\n<!-- jackioh-bot:spot-check-follow-up #7666 -->\nThe after-merge spot-check of #7666 ([run](https://github.com/Jlore-Studios/JackiOh/actions/runs/49726428640)) found 1 blocking problem(s) in the change as it merged (`923975abebb9`). `claude-1` (claude, `opus`, strong) reviewed it. #7666 stays merged: nothing is reverted, and this issue fixes what it found in a change of its own, from `main`.\n\n## What to fix\n\n- [ ] `crates/tools/tests/acceptance.rs:7907`: The new zero and non-numeric SEEDS/DUOS_SEEDS guard in scripts/fuzz-slice.sh has no committed test, so nothing in CI fails if the guard is removed or broken. The issue's acceptance item 'SEEDS=0 ... play 1 4 exits 2 with an error naming SEEDS; same for DUOS_SEEDS=0' is therefore not a green test (CLAUDE.md rule 2).\n  Evidence: The diff touches only scripts/fuzz-slice.sh (+12 lines). The PR says the tests could not be added because bot/ is forbidden, but crates/tools/tests/acceptance.rs already runs this script from Rust: fuzz_slice_refuses_an_empty_duos_seed_count (line 7908) and fuzz_slice_refuses_an_empty_seed_count (line 7936) each run `bash scripts/fuzz-slice.sh play 1 1` with SEEDS/DUOS_SEEDS env vars and assert failure, the variable named on stderr, and that $OUT was never created. scripts/ci-scope.sh:518 maps scripts/fuzz-slice.sh to rust_tools_wasm, so tests there run on any change to the script. Fix: next to those two tests, add tests that run `play 1 4` with SEEDS=0 DUOS_SEEDS=1, then SEEDS=1 DUOS_SEEDS=0, and also a non-numeric value such as 'abc' for each total. Each should assert exit code 2 (out.status.code() == Some(2)), that stderr contains `SEEDS must be a positive integer, got '0'` (or `DUOS_SEEDS ...`, and for the SEEDS case that it does not name DUOS_SEEDS), and that the OUT dir does not exist. Each test fails on the base commit 6218b98be, where SEEDS=0 exits 0 with 'no seeds in shard'.\n\n## Done when\n\n- Each finding above is fixed where it points, or answered with the evidence that it does not hold.\n- Every check is green, with no test skipped, ignored or weakened to get there (CLAUDE.md rule 12).\n\n---\nOpened by @jgoetzmann-bot from the after-merge spot-check (one in 5 medium or hard merges, `spot_check_every`): `muse-1` (`muse`) built #7666 and `muse-1` (`muse-spark-1.3-contributor`) approved it. This issue's own pull request is never spot-checked.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "bot",
+    "by": "claude-1"
+  },
+  "build_next": true,
+  "provider": "claude-1",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN",
+  "family": "claude",
+  "shared": true,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-1",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#7683: needs a plan; `claude-1` (claude, `sonnet`, medium) writes it in a lane of `claude-1`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `claude-1` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-16T05:33:54Z",
+    "claimed_at": "2026-12-16T05:34:52Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#7683 needs a plan"
+  ],
+  "forced": false,
+  "priority": "none",
+  "skipped": []
+}
