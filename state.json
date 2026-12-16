@@ -60203,13 +60203,10 @@
           7599
         ],
         "ends": "2026-12-16T22:30:31Z",
-        "lifted": true,
-        "lifted_at": "2026-12-16T21:21:25Z",
         "paths": [
           "crates/engine/src/subsystems/scorer.rs"
         ],
-        "since": "2026-12-16T20:30:31Z",
-        "why": "#7599, which it waited behind, no longer shares a file with it, so it may be built"
+        "since": "2026-12-16T20:30:31Z"
       },
       "forced": false,
       "handoff": {
