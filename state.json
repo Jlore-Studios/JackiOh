@@ -57369,7 +57369,8 @@
     "7793": {
       "owner": "muse-3",
       "owner_since": "2026-12-16T13:33:10Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "0aed8839a3551c80",
@@ -83861,13 +83862,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-23T01:24:44Z",
-        "number": 4537,
-        "title": "Patch: changing an audit filter cannot mix in an older page from the previous filter",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-23T01:24:50Z",
         "number": 4536,
         "title": "Patch: Recently played reads its opponents in one query",
@@ -85257,6 +85251,13 @@
         "at": "2026-12-16T13:33:27Z",
         "number": 7792,
         "title": "Patch: a skill screen with zero total misses reads inconclusive instead of a verdict",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-16T13:33:38Z",
+        "number": 7793,
+        "title": "Patch: hold the AI's decision-path panic catches to counting what they swallow",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
