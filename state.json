@@ -85793,6 +85793,10 @@
       "7843": {
         "at": "2026-12-16T17:11:58Z",
         "why": "Confirmed on main: both 08 pairs differ by exactly the documented core-026 to core-016 and core-100 to core-075 swaps, spec 08 weighs 165 against the 120 budget (shard-specs.mjs:66) so it stays daily-only, and only check-fixtures guards the pairing per pull request."
+      },
+      "7845": {
+        "at": "2026-12-16T17:12:14Z",
+        "why": "Confirmed on main: the two provenance blocks name different run windows (shard-specs.mjs:61,78) while --write stamps both tables with one shared provenance (refresh-weights.mjs:328), so the drift proves a partial refresh and the equality test costs one refresh command."
       }
     },
     "auto_approved": [
