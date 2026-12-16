@@ -175,6 +175,16 @@ mod tests {
     }
 
     #[test]
+    fn r7770011_bright_bulwark_leaves_a_dormant_card_alone() {
+        let mut s = board(false, vec![]);
+        let wall = s.unit_at(P1, 4);
+        s.state_mut().players[P1].units[3].as_mut().expect("the wall")[0].slumber =
+            Some(jackioh_engine::Slumber { turns: Some(2) });
+        s.play(ID, json!({ "modes": [BULWARK], "zone": 3 }));
+        assert!(!s.card(wall.id.as_str()).vanilla, "R1839000: no effect reaches a Dormant card");
+    }
+
+    #[test]
     fn r7760030_books_played_make_her_mighty() {
         let mut s = board(false, vec![json!(BOOK), json!(BOOK), json!(BOOK)]);
         let id = lyra(&s).id;

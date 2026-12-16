@@ -736,7 +736,9 @@ fn bulwarked_ids(state: &GameState) -> Vec<String> {
                 && !anchors.contains(&card.id)
                 && !ids.contains(&card.id)
                 && (card.memory.contains_key(BULWARK_KEY)
-                    || (!card.vanilla && !crate::layers::is_immutable(state, card)))
+                    || (!card.vanilla
+                        && !crate::layers::is_immutable(state, card)
+                        && !crate::slumber::is_slumbering(card)))
             {
                 ids.push(card.id.clone());
             }
@@ -772,6 +774,7 @@ pub(crate) fn sync_bulwarks(state: &mut GameState) -> bool {
     for id in &marked {
         if !covered.contains(id)
             && let Some(card) = crate::state::find_instance_mut(state, id)
+            && !crate::slumber::is_slumbering(card)
         {
             card.memory.shift_remove(BULWARK_KEY);
             card.vanilla = false;
