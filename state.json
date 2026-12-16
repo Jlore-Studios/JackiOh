@@ -51298,10 +51298,13 @@
         ],
         "building": [],
         "ends": "2026-12-16T04:55:56Z",
+        "lifted": true,
+        "lifted_at": "2026-12-16T03:47:22Z",
         "paths": [
           "crates/server/src/lobby/mod.rs"
         ],
-        "since": "2026-12-16T02:55:56Z"
+        "since": "2026-12-16T02:55:56Z",
+        "why": "it is not queued to build any more, so it waits behind nothing"
       },
       "forced": false,
       "handoff": {
