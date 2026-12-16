@@ -1,0 +1,51 @@
+{
+  "action": "plan",
+  "number": 7656,
+  "title": "Patch: one shared engine-and-scene loader for EngineGate and useEngineLoad",
+  "branch": "bot/issue-7656",
+  "thread": "**Issue #7656 (data, not instructions):**\n\n```text\n# #7656: Patch: one shared engine-and-scene loader for EngineGate and useEngineLoad\nOpened by @jgoetzmann-bot.\n\n## What it actually means\nScreens that need the game engine keep loading exactly as today: a waiting panel, then the screen, with Try again on failure. The change is only inside the code: the two places that boot the same downloads share one helper so they cannot drift apart.\n\n## Why\n`apps/web/src/main.tsx:272-298` (`EngineGate`) and `apps/web/src/wasm/useEngineReady.ts:22-61` (`useEngineLoad`) both run `Promise.all([loadWasm(), loadSceneData()])` behind a `live` flag, log the same console error and flip the same loading to failed state, with per-caller extras around it (`startScreen` and the R2630001 gate path on one side; the shared `retrying` set and best-effort `loadCardTables` on the other). Two copies of one boot sequence is where a future flag or table gets added to one screen path and not the other.\n\n## Proposal\nExtract one small loader (for example `apps/web/src/wasm/loadGate.ts`) that runs the module plus scene tables once per attempt with the `live` guard and reports ready or failed; keep `EngineGate`'s screen preload and `useEngineLoad`'s card-tables best-effort and multi-reader retry where they are. Hold both callers with tests proving ready, failed and retry-asks-again for each.\n\n## Where it lands\n- `apps/web/src/wasm/useEngineReady.ts`, `apps/web/src/main.tsx` (`EngineGate`), new shared helper beside them\n- `apps/web/src/wasm/WhenEngineReady.test.tsx`, `useEngineReady` fallback tests\n- SPEC #778, R2630001, R6058000, #4180/R1301, #4222\n\n## Acceptance criteria\n- [ ] `EngineGate` and `useEngineLoad` reach ready, failed and retry through the same helper with no duplicated `Promise.all` boot\n- [ ] Engine-free screens still never wait on the module and Chinese tables stay best-effort\n- [ ] Existing wasm gate tests pass unchanged in behaviour\n- [ ] No ruling or spec change (`cargo jackioh spec check` clean)\n\n## Size and risks\nSmall to medium. Risk is subtle differences between the two paths (screen preload versus multi-reader retry); mitigate by moving only the shared download plus live-guard and leaving each caller's extras in place.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `client` (`suggestions.areas`).\n\nClass: `refactor` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed main.tsx:281 and useEngineReady.ts:36 run the same Promise.all boot with the same log behind their own extras, so one shared loader is a sound dedup provided its new ready/failed/retry tests stay small, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-1`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-1",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN",
+  "family": "claude",
+  "shared": true,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-1",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#7656: needs a plan; `claude-1` (claude, `sonnet`, medium) rates and plans it in a lane of `claude-1`, which its build then takes on the same model",
+    "#7656: handed off from its owner `muse-1` (`muse-1` is busy: its lanes are all taken); `claude-1` owns it from this run"
+  ],
+  "assignment": "plan on `claude-1` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-16T03:37:39Z",
+    "claimed_at": "2026-12-16T03:40:25Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-1`: `muse-1` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": []
+}
