@@ -81047,6 +81047,10 @@
       "7709": {
         "at": "2026-12-16T08:05:33Z",
         "why": "Confirmed five byte-identical minerals() pools (e.g. c059_mass_driver.rs:20), two mindustrial() (c166:22, c071:12), three identical AUTOMA lists (e.g. c128:16); distinct from #7705/#7663's wrapper work."
+      },
+      "7710": {
+        "at": "2026-12-16T08:05:39Z",
+        "why": "Confirmed both triples match BACKROW_TYPES as sets (c002_the_trickster.rs:11, c018_gullible_treatler.rs:9 vs query.rs:308); distinct from #7584's two-type Trap-pair migration."
       }
     },
     "auto_approved": [
