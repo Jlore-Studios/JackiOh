@@ -1237,3 +1237,18 @@ mod r5680001_the_miner_pool_reads_the_tag {
         assert!(!pool.contains(&MINERAL_LAUNCHER.to_string()));
     }
 }
+
+/// R7778003: the Traces pool is VG #155 to #159, read off the tag and the set, though the set has not shipped.
+mod r7778003_the_traces_pool {
+    use super::*;
+    use jackioh_cards::query::traces;
+
+    const TRACES: [&str; 5] =
+        ["vainglorious-155", "vainglorious-156", "vainglorious-157", "vainglorious-158", "vainglorious-159"];
+
+    #[test]
+    fn r7778003_the_pool_is_the_five_traces_in_index_order() {
+        register();
+        assert_eq!(ids_of_defs(query(&traces())), strings(&TRACES));
+    }
+}

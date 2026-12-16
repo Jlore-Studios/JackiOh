@@ -151,6 +151,16 @@ pub fn miners() -> CardQuery {
     }
 }
 
+/// R7778003: the Traces, VG #155 to #159: the Trace-tagged cards of the Vainglorious set; naming the set
+/// reaches them whether or not it ships (R1420).
+pub fn traces() -> CardQuery {
+    CardQuery {
+        set: Some(OneOrMany::One(SetName::Vainglorious)),
+        tags: Some(vec![Tag::Trace]),
+        ..CardQuery::default()
+    }
+}
+
 /// R5680001: [`miners`]' ids, in §5 index order.
 pub fn miner_ids() -> Vec<String> {
     pool_ids(&miners())
@@ -394,6 +404,12 @@ pub const POOLS: &[NamedPool] = &[
         rule: "The Miners (R5680001): every non-token card tagged Miner, from the sets that ship (R380, R1420).",
         call: "miners",
         parts: || whole(miners()),
+    },
+    NamedPool {
+        name: "traces",
+        rule: "The Traces (R7778003): the Trace-tagged cards of the Vainglorious set, VG #155 to #159, the pool naming its set (R1420).",
+        call: "traces",
+        parts: || whole(traces()),
     },
     NamedPool {
         name: "common-or-rare-stinkyscape-resources",
