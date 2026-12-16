@@ -547,8 +547,7 @@ pub async fn get_live(app: &Arc<App>, req: Req) -> ApiResult {
 
 const SEAT_MESSAGE: &str = "seat must be p1 or p2";
 const SEATED_MESSAGE: &str = "You hold a seat in this match: open it from your own seat, not the dashboard.";
-/// R6024000: a co-op id names a real match the dashboard cannot open, so the replay route's 404 names
-/// the 1v1-only scope instead of answering `no_such_replay`.
+/// R6024000: co-op ids answer the 1v1-only scope.
 const COOP_SCOPE_MESSAGE: &str = "The dashboard opens 1v1 games: this co-op match has no replay here.";
 const NOT_HELD_MESSAGE: &str =
     "No 1v1 match with that id is held in memory now: it may have ended and been let go. Open its replay.";
@@ -662,8 +661,6 @@ pub async fn get_replay(app: &Arc<App>, req: Req) -> ApiResult {
     let (from, count) = page_query(&req)?;
     let mut tx = app.db.begin(None).await?;
     let Some(seats) = tx.matches_seats(&match_id).await? else {
-        // R6024000: the co-op viewer reads the same row (`duos::replay::get_replay`); a co-op id names
-        // a real match, so its 404 names the scope instead of blaming the replay.
         if tx.duos_matches_get(&match_id).await?.is_some() {
             return Err(ApiError::new(ApiErrorCode::NotFound, COOP_SCOPE_MESSAGE));
         }
