@@ -105,11 +105,11 @@ mod tests {
 
     #[test]
     fn radiant_the_armored_allies_are_fed_their_armor_first() {
-        // Radiant Churnwalker (Armor 4) and the Armor 5 ally take their Armor first: 21 left, 7 each.
+        // Radiant Churnwalker (Armor 4) and the Armor 5 ally take their Armor first: 20 left, 6 each.
         let mut s = board(true, json!([BIG, ARMORED]), json!([]));
         let ally = s.unit_at(P1, 1).id;
-        hit(&mut s, ally.as_str(), 30);
-        let rest = (30 - 4 - 5) / 3;
+        hit(&mut s, ally.as_str(), 29);
+        let rest = (29 - 4 - 5) / 3;
         assert_eq!(damage_at(&s, P1, 1), rest);
         assert_eq!(damage_at(&s, P1, 2), rest);
         assert_eq!(damage_at(&s, P1, 5), rest);

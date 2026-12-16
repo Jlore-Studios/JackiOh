@@ -1,4 +1,4 @@
-//! SPEC §8.16 VG #82 DC Glitch (R1438, R5865305, R5865306, R5865934, R7053001).
+//! SPEC §8.16 VG #82 DC Glitch (R456, R1438, R5865305, R5865306, R5865934, R7053001).
 //! `Rng::lucky_outcome` over `ban`, `nothing`, `immune` (R5865306), Lucky `lucky_on` plus 3 Embiggened
 //! (R1438, R5865934): `lose_game` or `make_hero_immune` (R5865305); the base face then ends the turn.
 
@@ -81,6 +81,24 @@ mod tests {
     }
 
     #[test]
+    fn both_faces_print_tradable_and_trade_for_a_draw() {
+        let _open = preview_sets(&[SetName::Vainglorious]);
+        for radiant in [false, true] {
+            let mut s = scenario(json!({
+                "p1": { "hand": [{ "def": ID, "radiant": radiant }, FILLER], "library": filler(2) },
+                "p2": { "hand": [FILLER], "library": filler(2) },
+            }));
+            let card = s.card(ID).clone();
+            assert!(jackioh_engine::is_tradable(s.state(), &card), "radiant {radiant}");
+            let mana = s.state().players.p1.mana.current;
+            s.trade(&card.id);
+            s.expect_events(json!(["traded", "shuffledIn", "drawn"]));
+            assert_eq!(s.hand(P1).len(), 2, "radiant {radiant}: one card went in and one came out");
+            assert_eq!(s.state().players.p1.mana.current, mana, "radiant {radiant}: at no mana");
+        }
+    }
+
+    #[test]
     fn declares_its_three_weights() {
         let def = crate::card_def(ID);
         let params = def.params.as_ref().expect("params");
@@ -145,22 +163,37 @@ mod tests {
     }
 
     #[test]
-    fn r5865934_embiggened_rolls_with_lucky_3_and_never_does_worse() {
-        let mut better = 0;
-        for i in 0..SEED_SEARCH_BOUND.min(120) {
-            let seed = format!("glitch-lucky-{i}");
-            let rank = |o: Outcome| match o {
-                Outcome::Banned => 0,
-                Outcome::Nothing => 1,
-                Outcome::Immune => 2,
-            };
-            let plain = rank(outcome(&glitch(&seed, false, false)));
-            let lucky = rank(outcome(&glitch(&seed, false, true)));
-            assert!(lucky >= plain, "seed {seed}: Lucky never does worse");
-            if lucky > plain {
-                better += 1;
-            }
+    fn r5865305_radiant_immune_holds_through_the_opponents_next_two_turns() {
+        let seed = seed_for("glitch-radiant", true, Outcome::Immune);
+        let mut s = glitch(&seed, true, false);
+        for _ in 0..4 {
+            assert_eq!(outcome(&s), Outcome::Immune);
+            s.end_turn();
         }
-        assert!(better > 0, "Lucky 3 does better on some seed");
+        assert_eq!(s.state().active, P1);
+        s.end_turn();
+        assert_eq!(outcome(&s), Outcome::Nothing, "gone after the opponent's second turn");
+    }
+
+    #[test]
+    fn r5865934_embiggened_rolls_with_lucky_3_and_never_does_worse() {
+        for radiant in [false, true] {
+            let mut better = 0;
+            for i in 0..SEED_SEARCH_BOUND.min(120) {
+                let seed = format!("glitch-lucky-{i}");
+                let rank = |o: Outcome| match o {
+                    Outcome::Banned => 0,
+                    Outcome::Nothing => 1,
+                    Outcome::Immune => 2,
+                };
+                let plain = rank(outcome(&glitch(&seed, radiant, false)));
+                let lucky = rank(outcome(&glitch(&seed, radiant, true)));
+                assert!(lucky >= plain, "seed {seed}: Lucky never does worse");
+                if lucky > plain {
+                    better += 1;
+                }
+            }
+            assert!(better > 0, "radiant {radiant}: Lucky 3 does better on some seed");
+        }
     }
 }
