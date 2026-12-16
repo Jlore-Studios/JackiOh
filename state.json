@@ -56488,6 +56488,13 @@
         "sha": "e3a2aa9a40029ca95b4c8db35515ab9297037fe6",
         "tiers": {}
       }
+    },
+    "7739": {
+      "difficulty": "hard",
+      "failures": 0,
+      "feedback_since": "2026-12-16T09:12:11Z",
+      "issue": 7694,
+      "kind": "revise"
     }
   },
   "labels_synced": "0aed8839a3551c80",
