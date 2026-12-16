@@ -15,6 +15,7 @@ import type { Keyword } from "./Keyword";
 import type { KeywordKind } from "./KeywordKind";
 import type { LibraryOverflowOutcome } from "./LibraryOverflowOutcome";
 import type { ManaSpentFor } from "./ManaSpentFor";
+import type { PlayRecord } from "./PlayRecord";
 import type { PlayedFrom } from "./PlayedFrom";
 import type { PlayerId } from "./PlayerId";
 import type { Position } from "./Position";
@@ -63,7 +64,12 @@ onDraw?: true,
  * R5237005: the card's `HandPlace`, only in a game holding a Felinors vs Humans card so no other
  * hash moves; rules read it (`query::played_leftmost`). Public.
  */
-fromHand?: HandPlace, } | { "type": "cardResolved", player: PlayerId, instanceId: string, defId: string, permanent: boolean, costPaid: number, radiant?: boolean, 
+fromHand?: HandPlace, 
+/**
+ * R7600000: the parts of the text the card gained off the field (a Smoothie's Fruits, R4440006), each
+ * on its face (R469); hidden with the card (R97), outside the rules' read.
+ */
+runs?: Array<PlayRecord>, } | { "type": "cardResolved", player: PlayerId, instanceId: string, defId: string, permanent: boolean, costPaid: number, radiant?: boolean, 
 /**
  * R119: permanents that arrived while this play resolved, which do not answer it. Never forwarded.
  */
@@ -225,11 +231,7 @@ tableSize?: number, } | { "type": "flickered", player: PlayerId, instanceId: str
 /**
  * R2783001: the client's cue, as on `damage`, for the hit Armor took; hidden with the card (R97).
  */
-via?: KeywordKind, } | { "type": "damageNullified", instanceId: string, sourceId: string | null, targetId: string, amount: number, combat: boolean, } | { "type": "armorGained", player: PlayerId, amount: number, armor: number, } | { "type": "armorWorn", player: PlayerId, armor: number, } | { "type": "loopCapped", player: PlayerId, } | { "type": "jadeChanged", player: PlayerId, value: number, } | { "type": "secretChosen", player: PlayerId, secretId: string, } | { "type": "secretRevealed", player: PlayerId, secretId: string, choice: SecretChoice, } | { "type": "predicted", player: PlayerId, secretId: string, guess: SecretChoice, outcome: PredictOutcome, } | { "type": "curveDrawn", player: PlayerId, cells: Array<ZoneRef>, } | { "type": "lineDrawn", player: PlayerId, cells: Array<ZoneRef>, laser?: boolean, } | { "type": "autopilotEngaged", player: PlayerId, turn: number, } | { "type": "awakened", player: PlayerId, instanceId: string, defId: string, } | { "type": "evolved", player: PlayerId, instanceId: string, defId: string, } | { "type": "traded", player: PlayerId, } | { "type": "disenchanted", player: PlayerId, instanceId: string, defId: string, 
-/**
- * R7783005 (VG #200): set when the card left its hand's leftmost slot; never `false`.
- */
-leftmost?: true, } | { "type": "marketCreditsChanged", player: PlayerId, value: number, } | { "type": "marketBought", player: PlayerId, instanceId: string, defId: string, 
+via?: KeywordKind, } | { "type": "damageNullified", instanceId: string, sourceId: string | null, targetId: string, amount: number, combat: boolean, } | { "type": "armorGained", player: PlayerId, amount: number, armor: number, } | { "type": "armorWorn", player: PlayerId, armor: number, } | { "type": "loopCapped", player: PlayerId, } | { "type": "jadeChanged", player: PlayerId, value: number, } | { "type": "secretChosen", player: PlayerId, secretId: string, } | { "type": "secretRevealed", player: PlayerId, secretId: string, choice: SecretChoice, } | { "type": "predicted", player: PlayerId, secretId: string, guess: SecretChoice, outcome: PredictOutcome, } | { "type": "curveDrawn", player: PlayerId, cells: Array<ZoneRef>, } | { "type": "lineDrawn", player: PlayerId, cells: Array<ZoneRef>, laser?: boolean, } | { "type": "autopilotEngaged", player: PlayerId, turn: number, } | { "type": "awakened", player: PlayerId, instanceId: string, defId: string, } | { "type": "evolved", player: PlayerId, instanceId: string, defId: string, } | { "type": "traded", player: PlayerId, } | { "type": "disenchanted", player: PlayerId, instanceId: string, defId: string, } | { "type": "marketCreditsChanged", player: PlayerId, value: number, } | { "type": "marketBought", player: PlayerId, instanceId: string, defId: string, 
 /**
  * The card bought is Radiant (R1853001); hidden with the card (R97), never `false`.
  */

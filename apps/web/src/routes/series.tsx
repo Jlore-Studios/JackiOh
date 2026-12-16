@@ -450,7 +450,7 @@ export default function SeriesRoute({ seriesId, token }: SeriesRouteProps): Reac
                     >
                       {t("Stay")}
                     </button>
-                    <button type="button" data-testid={seriesTestid.forfeitConfirm} disabled={busy} onClick={onForfeit}>
+                    <button type="button" className="button-danger" data-testid={seriesTestid.forfeitConfirm} disabled={busy} onClick={onForfeit}>
                       {t("Forfeit")}
                     </button>
                   </div>

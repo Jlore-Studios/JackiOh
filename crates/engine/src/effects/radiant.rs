@@ -10,7 +10,7 @@ use crate::faces::card_type_of;
 use crate::rng::Rng;
 use crate::script::{Effect, EffectContext, EngineSink};
 use crate::state::{CardInstance, find_instance_mut};
-use crate::wire::{CardType, GameEvent, Keyword, KeywordKind, OneOrMany, PlayerId, Row, Zone, ZoneName};
+use crate::wire::{GameEvent, Keyword, KeywordKind, OneOrMany, PlayerId, Row, Zone, ZoneName};
 
 /// Which card: a pick (#26 Glowy Jelly Bean, R81), `{ of: "self" }` (Radiant Saintess, R22) or a captured id;
 /// plain data keeps card files pure (CLAUDE.md rule 5).
@@ -47,7 +47,7 @@ fn hidden_from_someone(ctx: &EffectContext<'_>, card: &CardInstance) -> bool {
         return false;
     }
     let card_type = card_type_of(ctx.state, card);
-    card_type == CardType::Trap || card_type == CardType::FieldTrap
+    crate::catalog::TRAP_TYPES.contains(&card_type)
 }
 
 /// §5.2, §6.3: a Radiant card is untouched, but a hidden one is cued anyway (R97), else the cues would tell

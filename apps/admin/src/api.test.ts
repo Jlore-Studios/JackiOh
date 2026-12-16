@@ -113,6 +113,8 @@ describe("adminApi", () => {
     ["live", (api) => api.live(), "GET", "/api/admin/live", undefined],
     ["liveMatch", (api) => api.liveMatch("m/1", "p2"), "GET", "/api/admin/matches/m%2F1?seat=p2", undefined],
     ["replay", (api) => api.replay("m/1", "p1", 16), "GET", "/api/admin/replays/m%2F1?seat=p1&from=16", undefined],
+    ["liveDuosMatch", (api) => api.liveDuosMatch("m/1", "b2"), "GET", "/api/admin/duos/matches/m%2F1?seat=b2", undefined],
+    ["duosReplay", (api) => api.duosReplay("m/1", "a2", 4), "GET", "/api/admin/duos/replays/m%2F1?seat=a2&from=4", undefined],
     ["statsDaily", (api) => api.statsDaily(30), "GET", "/api/admin/stats/daily?days=30", undefined],
     ["statsDailyDefault", (api) => api.statsDaily(), "GET", "/api/admin/stats/daily", undefined],
     ["rebuildDay", (api) => api.rebuildDay("2026-11-01"), "POST", "/api/admin/stats/daily/rebuild", { day: "2026-11-01" }],

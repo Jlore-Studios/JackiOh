@@ -17,9 +17,9 @@ fn exiled_units(ctx: &EffectContext<'_>) -> Vec<String> {
     let controller = ctx.controller;
     [controller, opponent_of(controller)]
         .into_iter()
-        .flat_map(|player| ctx.state.players[player].exile.iter())
+        .flat_map(|player| zone_cards(ctx.state, player, OffFieldZone::Exile))
         .filter(|card| def_of(Some(&*ctx.state), &card.def_id).type_ == CardType::Unit)
-        .map(|card| card.id.clone())
+        .map(|card| card.id)
         .collect()
 }
 

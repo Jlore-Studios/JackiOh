@@ -160,7 +160,7 @@ the card sets):
 | 27 | `vainglorious-027` | Lucky Strike | Field Spell | 1 | Common | Item, Power-Item |  |
 | 28 | `vainglorious-028` | Tension Bow | Field Spell | 3 | Rare | Item, Power-Item |  |
 | 29 | `vainglorious-029` | Serpent Mask | Field Spell | 2 | Rare | Item, Power-Item |  |
-| 30 | `vainglorious-030` | Thieves Gloves | Field Spell | 3 | Rare | Item, Utility-Item |  |
+| 30 | `vainglorious-030` | Thieves Gloves | Field Spell | 3 | Rare | — |  |
 | 31 | `vainglorious-031` | VG Flare | Spell | 1 | Common | Item, Consumable-Item |  |
 | 32 | `vainglorious-032` | Halcyon Potion | Spell | 1 | Common | Item, Consumable-Item |  |
 | 33 | `vainglorious-033` | Glaive | Unit | 4 | Epic | Felinor |  |
@@ -235,11 +235,11 @@ the card sets):
 | 84 | `vainglorious-084` | SAW | Unit | 3 | Rare | Human |  |
 | 85 | `vainglorious-085` | TmackTrogg | Unit | 1 | Common | — |  |
 | 86 | `vainglorious-086` | TmackTroggasaur | Unit | 2 | Rare | — |  |
-| 87 | `vainglorious-087` | Big Grab Bag | Spell | 1 | Common | — |  |
+| 87 | `vainglorious-087` | Big Grab Bag | Spell | 2 | Common | — |  |
 | 87.1 | `vainglorious-087-1` | Reforger | Spell | 0 | Common | — | yes |
-| 88 | `vainglorious-088` | Small Grab Bag | Spell | 0 | Common | — |  |
+| 88 | `vainglorious-088` | Small Grab Bag | Spell | 1 | Common | — |  |
 | 89 | `vainglorious-089` | Eternal Forge | Field Spell | 1 | Common | — |  |
-| 90 | `vainglorious-090` | Armed and Dangerous | Spell | 0 | Epic | — |  |
+| 90 | `vainglorious-090` | Armed and Dangerous | Spell | 4 | Epic | — |  |
 | 91 | `vainglorious-091` | Coronation | Spell | 1 | Mythic | Quickdraw |  |
 | 92 | `vainglorious-092` | Weapon Infusion | Field Spell | 1 | Common | Item, Consumable-Item |  |
 | 93 | `vainglorious-093` | Crystal Infusion | Field Spell | 1 | Common | Item, Consumable-Item |  |
@@ -550,7 +550,7 @@ reviews against the complete list; #214 Capacitor Plate's are v5's #92's.
 | 29 | Counts the health its controller's Units' Lifesteal heals while it acts; at 20 (Radiant 10) it is Tributed and a random card of its controller's hand that is not Radiant is made Radiant. The Radiant face's "tribute make" reads as the base's "tribute this and make". |
 | 30 | Start of its controller's turn: each card in the backrow zones beside it (N−1, N+1) is exiled and a random backrow Item is put into that zone for its controller, a Trap face-down (Radiant: Radiant Items). An empty zone beside it gets nothing. |
 | 31 | Destroys every face-down card (Radiant: the enemy's), then reveals the opponent's hand: each card in it then is revealed to the caster until it leaves that hand; a card drawn later is hidden (a per-card reveal). Draw 1 (Radiant: Draw 2, Replenish 1 mana). |
-| 32 | "Heal 5 your hero 1" reads "heal your hero 5": heal your hero 5, give it Armor 1, draw 1 (Radiant: 10, Armor 2, draw 2, Replenish 1 mana). |
+| 32 | Heal your hero 5, give it Armor 1, draw 1 (Radiant: 10, Armor 2, draw 2, Replenish 1 mana). |
 | 33 | Glaive: Crit 25 (Radiant 50) printed, with Cleave; each Cleave splash rolls its own crit (E1). |
 | 34 | Taka: "for 1 turn" is until its controller's next turn starts (R5237001's "for a turn"). Radiant has Evasive printed and no Cry. |
 | 35 | Grumpjaw. Activate Attack: one declared Unit, either side, not Immutable, is Stacked beneath it (`hold_beneath`, R1850003); Radiant also gives Grumpjaw the Unit's printed Attack and Health for good. When the pile unstacks, the held Unit returns to the field under its **owner's** control (the list's AI note). |
@@ -570,7 +570,7 @@ reviews against the complete list; #214 Capacitor Plate's are v5's #92's.
 | 52 | Koshka: a random Crystal-Item (non-token, the pool's sets). "If you control a Crystal-Item": a field card of its controller's carrying the tag. |
 | 53, 55, 57, 58 | Crystal Field Spells with Spell Damage (§6.1: their controller's Spell Damage). "Activate: Deal 1 damage. Affected by Spell Damage": a chosen target, enemy or friendly, hero or Unit; the activate's hit is raised by its controller's Spell Damage as a Spell's is (Engine A). |
 | 54 | Viola. Heroic. Cry: Immune (to all damage) until its controller's next turn starts, and 3 notes, each a Harmony Note or a Discord Note at 50%. Radiant: one of each note and one of each Radiant note, each costing (0). Mighty: discard your hand as its extra price. Power Ballad's songs are its own effects (Engine B): Fleeting Song (3 Harmony), Tempo (2 Harmony 1 Discord), Dissonance (1 Harmony 2 Discord: Burn 5 to all enemies), Lullaby (3 Discord: enemy Units Dormant 2). |
-| 54.1, 54.2 | Harmony Note and Discord Note are Spells (#54.2's "Unit" is read as Spell: its text is a Spell's). Radiant Echo 2 gives the 3 copies Power Ballad counts. Discord Note's Pierce is printed. |
+| 54.1, 54.2 | Harmony Note and Discord Note are Spells. Radiant Echo 2 gives the 3 copies Power Ballad counts. Discord Note's Pierce is printed. |
 | 56 | Healing Flask. "Book of Healing" is read as **Classic #3 Book of Heal** (Heal a target), cast by the Activate (VG4 asks). |
 | 59, 60, 65 | "Improved by Spell Damage": the number the text names grows by its controller's Spell Damage: #59's (1) more (and its cap of (4) does not move), #60's "(1) or less", #65's "3 times" (Engine B). |
 | 61 | Churnwalker (VG). Shipped Stinkyscape+ #7's chains (R3554007) as an aura while it stands. Radiant: a chained enemy takes twice the hit; the friendly split goes first to Armored Units ("smartly"), then evenly, rounded down. |
@@ -579,7 +579,7 @@ reviews against the complete list; #214 Capacitor Plate's are v5's #92's.
 | 64 | Void Battery: Discover among the `dealsDamage` Spells of the pool's sets (R1859005's pool) that cost no more than the mana its controller has. |
 | 66 | Baron. The damage its attacks deal (its strike, Cleave's splash) is set aside and dealt at the start of its controller's next turn, to whatever stands then (each hit a §4.4 instance). It takes the defender's strike back as usual. |
 | 67 | Vox. After a hit Vox deals (attacking or striking back), the same amount jumps to a random Unit next to the hit one (a neighbouring lane's unit zone, or the backrow card in front of or behind it), and on, until no unhit neighbour is left (S+ #38 Arc's chain, R3554006, on an attack). |
-| 69 | Yates. Heroic. Mighty is on once a card whose name holds M, O, U, S and E (any case, any order) is played by its controller (Radiant: either player) while Yates is in their hand. Devastation Flail: three attacks a turn, the second at 115% and the third at 130% of its Attack, rounded (7, 8, 9). Wolf's Maw: an enemy Unit moves to the zone facing Yates if empty, in Defense Position, its Attack 0 until end of turn. Iron Mandate: Yates is Stacked on a chosen friendly Unit; each Unit in the pile gains "Activate: Rotate this pile (this one on top) and gain Charge". |
+| 69 | Yates. Heroic. Mighty is on once a card whose name and text hold M, O, U, S and E between them (any case, any order; R7759000, as Profe Yates reads them) is played by its controller (Radiant: either player) while Yates is in their hand. Devastation Flail: three attacks a turn, the second at 115% and the third at 130% of its Attack, rounded (7, 8, 9). Wolf's Maw: an enemy Unit moves to the zone facing Yates if empty, in Defense Position, its Attack 0 until end of turn. Iron Mandate: Yates is Stacked on a chosen friendly Unit; each Unit in the pile gains "Activate: Rotate this pile (this one on top) and gain Charge". |
 | 70 | Windmill: two Activates, each once a turn, each spending Durability. "A random Tribute card": a non-token card that prints a Tribute cost. |
 | 71 | Mr. Wide stands in three neighbouring unit zones of its controller's front row (Engine A): it needs three open in a row to be played; an attack aimed at any of them is aimed at it. |
 | 72 | Ringo. "Can attack 6 times per turn" (Radiant 12) replaces Windfury's count. "This unit's crits Freeze their target." Embiggened (+1): it also has "Activate: Burn 5 (Radiant 10) an enemy with 5 (10) or less health" with Durability 1, one use for the game. |
@@ -593,7 +593,7 @@ reviews against the complete list; #214 Capacitor Plate's are v5's #92's.
 | 80.3 to 80.5 | Mechanic Break: when the card is made it draws one of its four effects, printed on it (Engine B); Radiant: Choose one of the four. "Discover a card in either exile" offers cards from both exiles. "+3 Armor that can't be lowered": hero Armor no damage removes. "A card from anywhere": any catalog entry, tokens and boss cards included, weighted to the rare ones. "Infinite luck": its controller is Lucky without limit for the rest of the game. "Fill your board with the strongest Units": the highest-cost non-token Units, then tokens. |
 | 80.6 | Fusatron-3000. Aura: a permanent of either side that costs (2) or less (Radiant (3)) is exiled as it stands. End of its controller's turn: every Unit card in either exile is fused into it (R77). |
 | 81 | The Mimicked Otherworld: one of #81.1, #81.3, #81.4, #81.5 at random (Radiant: Choose one, Radiant). |
-| 81.1, 81.3 to 81.5 | Field Spells with a Cry (it runs as the Field Spell is played). #81.2 Mimicked Elemental is read as a **Unit** (the list prints Field Spell, but it is summoned and has stats and Lifesteal). #81.4: "Play a copy of the last Spell or Unit you played" casts a copy (a Cast, §6.3) at its cost less (2) (Radiant: at no cost), paid. #81.5: "front spaces only" is the unit zones; "the strongest" rank by printed Attack plus Health, then cost (R5865310). |
+| 81.1, 81.3 to 81.5 | Field Spells with a Cry (it runs as the Field Spell is played). #81.2 Mimicked Elemental is a **Unit**. #81.4: "Play a copy of the last Spell or Unit you played" casts a copy (a Cast, §6.3) at its cost less (2) (Radiant: at no cost), paid. #81.5: "front spaces only" is the unit zones; "the strongest" rank by printed Attack plus Health, then cost (R5865310). |
 | 82 | DC Glitch. Collectible (VG1). Base: it ends its caster's turn after the roll. "Banned": its caster loses the game. "Immune for the next two turns": its hero takes no damage during the opponent's next two turns. Embiggened (+3): its caster is Lucky 3 for the roll (Lucky rerolls toward the immune outcome). |
 | 83 | The perfect card: Core #97 Zephrys's "perfect" card (the dry run of R29), added, not discovered. |
 | 84 | SAW: Activate swaps Ranged and Windfury for Rush and Pierce for good (Radiant: until end of turn). |
@@ -836,7 +836,7 @@ them. A card that needs none of them is built from what exists (the list after t
 | H1 | A Mighty premium of Tribute N | #44 |
 | H2 | A Mighty premium of discarding your hand | #54 |
 | H3 | A conditional Mighty: Unlucky N times while in hand, with Unlucky outcome tracking (a luck-based card's final result below its best) | #38 |
-| H5 | A conditional Mighty: a card whose name holds M, O, U, S and E played while in hand (Radiant: by either player) | #69 |
+| H5 | A conditional Mighty: a card whose name and text hold M, O, U, S and E played while in hand (Radiant: by either player) | #69 |
 | H6 | Options that grant keywords, text or Activates (and the options' own effects, with Engine A and B's pieces) | #38, #44, #54, #69 |
 | H7 | Coronation's assistants (cards of our design, as M+ #1 Bob's Plan's); retired by the complete list (#7753), Coronation adding a Disciple (E5) instead | #91 |
 
@@ -856,6 +856,23 @@ Prime (`shuffle_card_into`); #81, #81.1 to #81.3, #81.5 `summon`, `refresh_abili
 `fill_board_random` among the friendly dead (FvH #180's record); #83 the perfect card (Core #97); #84
 `lose_keyword`, `grant_keyword`; #85, #86 an opponent's-Spell watcher, GIGA; #88, #90 a tag pool, `summon`
 of backrow cards.
+
+### E5. Disenchant, Once Per Game and Disciple (#7760) — R7760000 to R7760022
+
+- **Disenchant** (R7760020, R7760021, R7760022): `Keyword::Disenchant` (`{ "kind": "Disenchant" }`), read through
+  the layers as Tradable; `disenchant_hand_aura()` for "Your cards have Disenchant". The action
+  `{ type: "disenchant", instanceId }` (`disenchant.rs`, `why_disenchant_refused`) and the public `disenchanted`
+  event; "When Disenchanted" is a graveyard trigger on `GameEventType::Disenchanted` matching itself
+  (`disenchanted_card`), "When you Disenchant" any trigger on it. `CardView.disenchantable` and
+  `disenchantReason`; the AI's candidates after its Trades.
+- **Once Per Game** (R7760000): `once_per_game(ctx, effects)` and `once_per_game_spent(state, player, id)`
+  (`once_per_game.rs`), one mark per player per catalog id; `CardView.oncePerGameSpent`.
+- **Disciple** (R7760010, R7760011): `Tag::Disciple`; `heroic_mighty(state, player, id)` and
+  `add_wherever(AddWhereverArgs { def_id, radiant })` (`disciple.rs`). A Disciple's script names its Heroic id.
+- **More Mighty terms** (E9, R7760030): `MightyTerms` gains `books`, `flashback`, `emptyDeck` and `always`, each
+  opening the Mighty play at the normal price (`heroic::mighty_open`).
+- Shipped cards (fragment `vainglorious-mechanics-on-shipped-cards`): Temporal Rift prints Once Per Game,
+  Travertine Stack has Cast on Discard (R7760001).
 
 ### E5 to E32. What the complete list's cards need, by owner
 
@@ -997,6 +1014,16 @@ the build's reading until the designer answers; an answer that changes one is a 
 7. **v5's confirmations still open** (#7316), part 2's to settle where the list now does: #44 Catherine's Radiant 4/24, #46
    Midnight Drake's Radiant 2/8, #49 Drake Breeder's Radiant 8/8, #19's Radiant Activate ♾️, #18 Celeste's target zones,
    #25's Radiant aura, #13's Radiant stats, #9's Radiant cap, #50's four Drakes, #71 Mr. Wide's Radiant 15/33.
+   From part 2's review (#7759): #69 Yates's letters read in a card's name and text together, as Profe Yates reads
+   them (R7759000); #80.3 to #80.5 named "mk1" to "mk3", not the list's "v1" to "v3" (R7759002); #24 Breaking Point's
+   Radiant "when your units attack" gains after the combat, not before it, until the engine answers an attack
+   declaration on the attacker's side (R5865602); #44 Catherine's Captain of the Guard counts her own text's Freezes
+   and Vanillas, not every one of her controller's (R5865451); #74 and #75's Lifesteal rider a 1-damage hit of its
+   own (R5865700); #80.3 and #80.4's "a unit" one of the caster's (R5865963).
+8. **Readings #7760 took** (rulings to confirm): only Temporal Rift among the shipped cards prints Once Per Game (the
+   "first time this" cards are a copy's own stay, R7619000); a Once Per Game card still plays once spent; a Disenchant
+   is no discard (VG #198 prints both), costs nothing and has no limit a turn, and a unit token cannot be
+   Disenchanted; "Add X to your hand" takes X from the deck before the graveyard.
 
 ## VG5. The parts and the card slices
 

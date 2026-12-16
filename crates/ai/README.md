@@ -495,7 +495,7 @@ first, ties in that order (#2825): a kill by `trade_value`, a hit on the hero by
 (`reply_face_value` of what it deals through the hero's Armor, plus the Armor of its own it wears, R5310000, plus a Lifesteal attacker's heal of it
 unless the hit is lethal, #3858), and every hit on the hero first while
 the seat's ready attacks reach the face together (`ready_gap`); then the Trades of dead Tradable cards (R4154400), the plays round-robin, answers,
-then a held card's Trade (any other Tradable card is kept for its play, R7403000), the
+then a held card's Trade (any other Tradable card is kept for its play, R7403000), each Disenchant (R7760022), the
 buys at the Marketplace (R1853004), the other attacks, position switches and End Turn; the root expands its first `root_branching` and each deeper step
 its first `branching`, End Turn always among them. Inside one card's plays, each way of being played (its
 X, Embiggen, Equip, face-down set, Tribute set) gets its first variant before any way gets a second lane or

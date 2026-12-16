@@ -3,6 +3,7 @@
 
 use serde::{Deserialize, Serialize};
 
+use crate::state::PlayRecord;
 use crate::wire::actions::Selection;
 use crate::wire::catalog_types::{
     CardType, Keyword, KeywordKind, PlayerId, PromptKind, Row, Zone, ZoneName, ZoneRef,
@@ -360,6 +361,11 @@ pub enum GameEvent {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         #[cfg_attr(feature = "ts", ts(optional))]
         from_hand: Option<HandPlace>,
+        /// R7600000: the parts of the text the card gained off the field (a Smoothie's Fruits, R4440006), each
+        /// on its face (R469); hidden with the card (R97), outside the rules' read.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[cfg_attr(feature = "ts", ts(optional))]
+        runs: Option<Vec<PlayRecord>>,
     },
     /// §10.5 step 7: the card finished resolving, after its Cry and Echo repeats and a Spell's move to
     /// graveyard or exile; R17's post-resolution traps answer this. `permanent`: still in play (R61).
@@ -1462,7 +1468,7 @@ impl GameEvent {
     /// The event as the rules read it, as the trigger loop holds it in `state.dispatch`: without the client's
     /// report fields (§10.10, §10.11) and the game record's (§9.11), that is `damage.absorbed` (R1360),
     /// `controlChanged.how` (R1366), `summoned.sourceId` (R1088), `creator` (R2089000), `cardPlayed.modes`
-    /// (R4672000), `chaosRolled`'s `indices` and `tableSize` (R4707000), `via` (R2783001; `hookResolving`
+    /// (R4672000), `cardPlayed.runs` (R7600000), `chaosRolled`'s `indices` and `tableSize` (R4707000), `via` (R2783001; `hookResolving`
     /// never reaches the loop, R2783000), `damage.crit` (R5865000), `destroyed.animated` (R4395001) and `burned.radiant` (R5355000),
     /// but with `destroyed.diedAs` (R4423000). A `damageAbsorbed` is a hit of 0 to the rules (R1361, R63),
     /// which nothing answers (R240's absorbed fatigue draw, R1362, alone reaches the loop). So every state
@@ -1632,6 +1638,7 @@ impl GameEvent {
                 exits_from,
                 on_draw,
                 from_hand,
+                runs: _,
             } => GameEvent::CardPlayed {
                 player: *player,
                 instance_id: instance_id.clone(),
@@ -1647,6 +1654,8 @@ impl GameEvent {
                 on_draw: *on_draw,
                 // R5237005: kept, as the rules read it (`query::played_leftmost`).
                 from_hand: *from_hand,
+                // R7600000: the client's, as `modes` is the record's.
+                runs: None,
             },
             // R4707000: the table places are the game record's, as `modes` is.
             GameEvent::ChaosRolled {
@@ -1870,8 +1879,8 @@ mod tests {
         // Added since the 66: R1301, R800, R1127, R983, R961, R860, R864, R1102, R1109, R831003, R1183002,
         // R1839002, R1838001, R1840005, R1852000, R1852003, R1843000, R1843002, R1847001, R1850003, R1853003,
         // R1855000, R2652001, R2783000, R3536005, R3554005, R3857000, R3925000, R5045000, R5183000, R5865402,
-        // R5865403 and R5865990's events; the Resource tray's three went (R2250000).
-        assert_eq!(GAME_EVENT_TYPES.len(), 102);
+        // R5865403, R5865990 and R7760020's events; the Resource tray's three went (R2250000).
+        assert_eq!(GAME_EVENT_TYPES.len(), 103);
     }
 
     #[test]
@@ -2215,5 +2224,37 @@ mod tests {
         assert_eq!(serde_json::from_str::<GameEvent>(&json).unwrap(), checked);
         assert!(RollHit { from: 1, to: 50 }.holds(50));
         assert!(!RollHit { from: 1, to: 50 }.holds(51));
+    }
+
+    /// R7600000: `runs` reaches the wire, not the rules' read, so not `state.dispatch`'s hash.
+    #[test]
+    fn r7600000_the_rules_read_drops_runs() {
+        let play = GameEvent::CardPlayed {
+            player: PlayerId::P1,
+            instance_id: "c1".into(),
+            def_id: "stinkyscapeplus-017".into(),
+            cost_paid: 3,
+            x: None,
+            embiggened: None,
+            modes: None,
+            former_id: None,
+            from: None,
+            arrived_during: None,
+            exits_from: None,
+            on_draw: None,
+            from_hand: None,
+            runs: Some(vec![PlayRecord {
+                def_id: "classicplus-065".into(),
+                radiant: true,
+            }]),
+        };
+        let json = serde_json::to_string(&play).unwrap();
+        assert!(
+            json.contains(r#""runs":[{"defId":"classicplus-065","radiant":true}]"#),
+            "{json}"
+        );
+        assert_eq!(serde_json::from_str::<GameEvent>(&json).unwrap(), play);
+        let read = serde_json::to_string(&play.as_rules_read()).unwrap();
+        assert!(!read.contains("runs"), "{read}");
     }
 }

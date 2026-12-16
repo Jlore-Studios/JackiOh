@@ -628,7 +628,8 @@ pub fn def_of<'a>(state: Option<&'a GameState>, def_id: &str) -> &'a CardDef {
 // §5.1's query function and the cost filters read (R65).
 
 /// "Field Trap counts as Trap" (SPEC §8 #51, #85/R61, R35, R761): the types a pool, filter or query saying
-/// "Trap" reads, lest #18 and #71 drop out. The engine's and the card scripts' one list.
+/// "Trap" reads, lest #18 and #71 drop out. The pure crates' one list: acceptance.rs's
+/// `trap_types_no_pure_crate_spells_out_the_trap_pair` fails on a hand-written pair.
 pub const TRAP_TYPES: &[CardType] = &[CardType::Trap, CardType::FieldTrap];
 
 /// R65 outside play: an embiggen card costs its base price, an X-cost card 0. Every pool and filter on a

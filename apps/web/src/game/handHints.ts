@@ -2,7 +2,7 @@
 // the `PlayerView` `HintView` names (#3609: add a field there to read more of it) and the card's face the
 // way `Card.tsx` reads it (`liveFace`, B5 E38, R243) and nothing else (CLAUDE.md rule 7, SPEC §10.8).
 // Adding a hint is one entry here plus its icon in `cards/icons.tsx`. The list ships the Tradable pip
-// (#2269, #2574, R2574000) and the Tribute pip (#2268).
+// (#2269, #2574, R2574000), the Tribute pip (#2268) and the spent Once Per Game pip (R7760000).
 
 import type { CardView, PlayerView } from "@jackioh/shared";
 
@@ -58,8 +58,19 @@ export const TRIBUTE_HINT: HandHint = {
   applies: (card) => (card.tribute === undefined ? null : { n: card.tribute, label: t("Tribute") }),
 };
 
+/**
+ * R7760000: a dimmed pip on a hand card whose Once Per Game effect the viewer has spent, read from the engine's
+ * `CardView.oncePerGameSpent` (only ever on the viewer's own hand) and never worked out here (CLAUDE.md rule 7).
+ * The card still plays and does the rest of its text, so the pip only says the marked effect will not happen.
+ */
+export const ONCE_PER_GAME_SPENT_HINT: HandHint = {
+  id: "oncePerGameSpent",
+  icon: "once",
+  applies: (card) => (card.oncePerGameSpent === true ? { dimmed: true, label: t("Once Per Game: spent") } : null),
+};
+
 /** The shipped hints, in drawing order. */
-export const HAND_HINTS: readonly HandHint[] = [TRADABLE, TRIBUTE_HINT];
+export const HAND_HINTS: readonly HandHint[] = [TRADABLE, TRIBUTE_HINT, ONCE_PER_GAME_SPENT_HINT];
 
 export function hintsFor(
   card: CardView,

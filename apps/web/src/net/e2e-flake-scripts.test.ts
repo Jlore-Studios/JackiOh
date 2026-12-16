@@ -358,7 +358,7 @@ describe("#6015 refresh-weights.mjs: the shard tables from the super runs' logs"
       return kept.join("\n");
     };
     expect(outsideOf(after)).toBe(outsideOf(tables));
-    expect(outsideOf(after)).toContain("replace them with measured times (#79)");
+    expect(outsideOf(after)).toContain("were estimates until these runs measured them");
     expect(outsideOf(after)).toContain("card-faces ran from 536 to 1858 s across them");
   });
 

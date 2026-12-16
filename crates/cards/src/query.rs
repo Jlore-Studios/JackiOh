@@ -164,8 +164,36 @@ pub fn miner_ids() -> Vec<String> {
     pool_ids(&miners())
 }
 
+/// R1420: the held set's Mineral-tagged cards (not Miner units).
+pub fn minerals() -> CardQuery {
+    CardQuery {
+        set: Some(OneOrMany::One(SetName::StinkyscapePlus)),
+        tags: Some(vec![Tag::Mineral]),
+        ..CardQuery::default()
+    }
+}
+
+/// R1420: the held set's Mindustrial-tagged cards.
+pub fn mindustrial_cards() -> CardQuery {
+    CardQuery {
+        set: Some(OneOrMany::One(SetName::StinkyscapePlus)),
+        tags: Some(vec![Tag::Mindustrial]),
+        ..CardQuery::default()
+    }
+}
+
 /// R1881000: "Common or Rare".
 pub const COMMON_OR_RARE: [PrintedRarity; 2] = [PrintedRarity::Common, PrintedRarity::Rare];
+
+/// R3565001: "Automa" is any of the six Automa tags.
+pub const AUTOMA: [Tag; 6] = [
+    Tag::AutomaAlpha,
+    Tag::AutomaBeta,
+    Tag::AutomaGamma,
+    Tag::AutomaDelta,
+    Tag::AutomaOmega,
+    Tag::AutomaZeta,
+];
 
 /// R1881000, R3869001: the sorted ids of `set`'s Resources that roll as one of `rarities`; one a later
 /// printing adds joins it.

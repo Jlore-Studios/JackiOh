@@ -44,7 +44,7 @@ use crate::decide::decide_with_pool_loss;
 use crate::deck::{AiDeckOptions, build_ai_deck};
 use crate::determinize::{DeterminizeOptions, determinize};
 use crate::evaluate::{NextSwing, evaluate, face_threat, hand_card_value};
-use crate::match_::keep_row_past_cap;
+use crate::match_::{fallback_order, keep_row_past_cap};
 use crate::observe::redact;
 use crate::types::{AiOptions, Decision, DecisionReason, SearchBudget, SearchStats};
 
@@ -215,32 +215,17 @@ fn fallback(
     duel_fallback(legal)
 }
 
-/// The duel fallback, no passes: the turn's end, else the first answer or mulligan, else the first action
-/// §10.7's policy takes (`replacements_for` order).
+/// The duel fallback, no passes: the first offered duel action in `fallback_order`.
 fn duel_fallback(legal: &[DuosActionBody]) -> Option<DuosActionBody> {
-    if offers(legal, ActionType::EndTurn) {
-        return Some(DuosActionBody::Duel {
-            body: ActionBody::EndTurn,
-        });
-    }
-    let duel_actions: Vec<&ActionBody> = legal
-        .iter()
-        .filter_map(|body| match body {
-            DuosActionBody::Duel { body } => Some(body),
-            _ => None,
+    let duel_actions = legal.iter().filter_map(|body| match body {
+        DuosActionBody::Duel { body } => Some(body),
+        _ => None,
+    });
+    fallback_order(duel_actions)
+        .first()
+        .map(|action| DuosActionBody::Duel {
+            body: ActionBody::clone(action),
         })
-        .collect();
-    let answer = duel_actions
-        .iter()
-        .find(|action| matches!(action.action_type(), ActionType::Answer | ActionType::Mulligan));
-    let other = || {
-        duel_actions
-            .iter()
-            .find(|action| !AI_SKIPPED_ACTIONS.contains(&action.action_type()))
-    };
-    answer.or_else(other).map(|action| DuosActionBody::Duel {
-        body: ActionBody::clone(action),
-    })
 }
 
 // Passing
@@ -1253,6 +1238,50 @@ fn duos_gate_options(seed: &str, subject: Team) -> DuosCreateOptions {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn duel_fallback_sends_the_first_duel_action_of_the_shared_order_and_never_a_pass() {
+        let duel = |body: ActionBody| DuosActionBody::Duel { body };
+        let pass = DuosActionBody::Pass {
+            instance_id: "h1".to_string(),
+        };
+        let play = duel(ActionBody::Play {
+            instance_id: "p1".to_string(),
+            zone: None,
+            x: None,
+            embiggen: None,
+            equip: None,
+            tributes: None,
+            targets: None,
+            modes: None,
+            plague: None,
+            face_down: None,
+        });
+        let answer = duel(ActionBody::Answer {
+            choice_id: "c1".to_string(),
+            selection: Vec::new(),
+        });
+        let mulligan = duel(ActionBody::Mulligan { keep: Vec::new() });
+        let mut legal = vec![
+            pass.clone(),
+            DuosActionBody::Concede,
+            play,
+            answer.clone(),
+            mulligan,
+        ];
+        assert_eq!(duel_fallback(&legal), Some(answer));
+        legal.push(duel(ActionBody::EndTurn));
+        assert_eq!(duel_fallback(&legal), Some(duel(ActionBody::EndTurn)));
+        let nothing = [
+            pass,
+            DuosActionBody::Concede,
+            duel(ActionBody::Concede),
+            duel(ActionBody::Emote {
+                emote: jackioh_engine::EmoteId::Greetings,
+            }),
+        ];
+        assert_eq!(duel_fallback(&nothing), None);
+    }
 
     fn row(at: usize, fallback: bool, sim_panics: usize) -> DuosDecisionRow {
         DuosDecisionRow {

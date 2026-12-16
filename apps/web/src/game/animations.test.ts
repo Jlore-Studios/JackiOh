@@ -134,6 +134,7 @@ const BUILD_DURATIONS: Record<GameEventType, number> = {
   evolved: 400,
   // Issue #1838 (Tradable, R1838001).
   traded: 300,
+  disenchanted: 300,
   marketCreditsChanged: 200,
   marketBought: 250,
   marketSold: 250,
@@ -275,6 +276,8 @@ const SAMPLES: { [K in GameEventType]: Extract<GameEvent, { type: K }> } = {
   awakened: { type: "awakened", player: "p1", instanceId: "u1", defId: "core-008" },
   evolved: { type: "evolved", player: "p1", instanceId: "u1", defId: "core-008" },
   traded: { type: "traded", player: "p1" },
+  // R7760020: the card has left the hand when the event plays, so its graveyard pile stands in.
+  disenchanted: { type: "disenchanted", player: "p1", instanceId: "gone", defId: "core-002" },
   // Issue #1840 (Credits, R1840005); its Resources are hand cards since #2250 (R2250000).
   marketCreditsChanged: { type: "marketCreditsChanged", player: "p1", value: 2 },
   // Issue #1853 (the Marketplace, R1853003).
@@ -397,6 +400,7 @@ const SAMPLE_TARGETS: Record<GameEventType, string> = {
   awakened: testid.card("u1"),
   evolved: testid.card("u1"),
   traded: animTestid.library("you"),
+  disenchanted: animTestid.graveyard("you"),
   marketCreditsChanged: testid.hero("you"),
   marketBought: animTestid.hand("you"),
   marketSold: animTestid.hand("you"),
@@ -488,8 +492,9 @@ describe("ANIMATIONS covers every event type", () => {
     expect(rows).toEqual(types);
     // `GAME_EVENT_TYPES` in @jackioh/shared is the source of truth; the literal is the second
     // pair of eyes on it, so it moves only when a type is deliberately added there (#5865's
-    // `heroicOption` and `unlucky`, R5865403 and R5865402, and `unitMoved`, R5865990, the latest).
-    expect(rows).toHaveLength(102);
+    // `heroicOption` and `unlucky`, R5865403 and R5865402, `unitMoved`, R5865990, and #7760's
+    // `disenchanted`, R7760020, the latest).
+    expect(rows).toHaveLength(103);
   });
 
   it("gives every row an animation name and a testid template", () => {

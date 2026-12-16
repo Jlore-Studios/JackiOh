@@ -443,6 +443,15 @@ export const KEYWORD_VISUALS: Readonly<Record<KeywordKind, KeywordVisual>> = {
     numbered: true,
     onField: true,
   },
+  // R7760020: a hand keyword, as Tradable is; a Unit that prints it carries it onto the field, where it does nothing.
+  Disenchant: {
+    layer: "glyph",
+    priority: 49,
+    shape: "a card broken in two, its halves drifting apart over sparks",
+    motion: { keyframes: "kw-disenchant-split", when: "always" },
+    numbered: false,
+    onField: false,
+  },
 };
 
 /** One treatment a unit gets. */
