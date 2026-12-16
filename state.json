@@ -87937,16 +87937,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "7892": {
-        "at": "2026-12-16T22:23:12Z",
-        "why": "Confirmed: notify_one holds only the in-process lock (daily/notify.rs:73-75) and marks last_push_at only after send_pushes (lines 136-155), so a retry between them duplicates the push, a window #7849's merged email key (line 339) proves real; claim with rollback on the existing column, no migration."
-      },
-      "7893": {
-        "at": "2026-12-16T22:23:19Z",
-        "why": "Confirmed: lastRenewal is stamped only on success (admin/session.ts:157) so dueForRenewal (lines 88-92) stays true after failures and each token() call renews with no floor while the effect never re-arms; stamp attempts too, as the web gate paces attempts (gate.ts:368-380)."
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-12-15T23:00:51Z",
       "2026-12-15T23:10:36Z",
@@ -88040,7 +88031,9 @@
       "2026-12-16T22:05:26Z",
       "2026-12-16T22:05:26Z",
       "2026-12-16T22:22:06Z",
-      "2026-12-16T22:22:06Z"
+      "2026-12-16T22:22:06Z",
+      "2026-12-16T22:23:22Z",
+      "2026-12-16T22:23:22Z"
     ],
     "decided": [
       {
