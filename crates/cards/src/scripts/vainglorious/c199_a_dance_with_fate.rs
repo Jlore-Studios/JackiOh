@@ -1,16 +1,11 @@
 //! SPEC §8.16 VG #199 A Dance with Fate (R7781009, R7781011, R5865000, R1854000, R384).
-//! Its aura is §10.4 layer 5 on its controller's Units: Crit {crit} (the Radiant face's Lucky 1 too), 100 once
-//! its quest is done. A watcher on its controller's `critRolled` (R7781009), each roll of a card of theirs
-//! (R7781011): a miss deals {damage} plus one for each earlier miss it saw to their hero, from it, and ends the
-//! streak; a crit lengthens the streak, and {streak} in a row meet its one `byEffect` goal. Activate (once a
-//! turn, R384): Tribute this.
+//! Its misses and streak are counted on it from its controller's `critRolled`; a one-stage `byEffect` quest.
 
 use jackioh_engine::effects::{RememberArgs, complete_this_quest, remember};
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "vainglorious-199";
 
-/// The aura's Crit once the quest is done.
 const FATED_CRIT: i32 = 100;
 const RADIANT_LUCKY: i32 = 1;
 
@@ -70,7 +65,6 @@ fn goal_open(me: &CardInstance) -> bool {
         .is_some_and(|line| line.active.iter().any(|id| id == GOAL) && !line.met.iter().any(|id| id == GOAL))
 }
 
-/// R7781011: a roll of a card of its controller's.
 fn theirs(ctx: &mut EffectContext<'_>, event: &GameEvent) -> bool {
     matches!(event, GameEvent::CritRolled { player, .. } if *player == ctx.controller)
 }
@@ -193,7 +187,6 @@ mod tests {
         assert_eq!(keyword_n(&s, &unit, KeywordKind::Lucky), 1);
     }
 
-    /// Attacks the enemy hero with p1's Units in lanes `lanes`, from a board seeded `seed`.
     fn attack_with(seed: &str, field: Value, lanes: &[i32]) -> (Scenario, i32) {
         let mut s = scenario(json!({
             "seed": seed,

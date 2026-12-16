@@ -1,12 +1,5 @@
 //! SPEC §8.16 VG #96.1 The Last Hero (R5865020, R5865403, R7760030, R7781010, R7781012, R7781013, R1842000,
-//! R1873003).
-//! Heroic (E3) with four options. Its Cry first exiles its controller's hand, deck and graveyard
-//! (`exile_matching` over the three piles) and every other card of theirs on the board (`exile_all_piles`), a
-//! card that Can't be Exiled staying (R7781010); then its options run (R7781013): Verdant Aria summons
-//! Meditative #39.5 Jade Beauty; Starlight Sonata the Drone Battleship's three layers as one pile (S #36's
-//! `summon_pile`, R1842000); Iron Requiem S+ #121 Toxopid, then its Cry (R1873003); Static Lullaby adds 3 from
-//! [[CARDS#terminus-tokens]]. Its summons and cards are Radiant on the Radiant face. Mighty while its controller's
-//! deck is empty, its Radiant face always (E9's `emptyDeck` and `always`, R7760030).
+//! R1873003). The exiles come before `heroic_option_effects`; Mighty by `emptyDeck`, Radiant `always`.
 
 use jackioh_engine::prelude::*;
 

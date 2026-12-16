@@ -1,6 +1,5 @@
 //! SPEC §8.16 VG #215.2 The Second Winter (R453, R64, R129).
-//! A `cast_new` of VG #215.4 Coldsnap for its caster (its base face on either face, as printed), then
-//! {giants} VG #215.6 Hrimthurrs summoned for the opponent into R64's zones; with no zone left, no more.
+//! `cast_new` of a base Coldsnap, then `summon` for the opponent.
 
 use jackioh_engine::prelude::*;
 

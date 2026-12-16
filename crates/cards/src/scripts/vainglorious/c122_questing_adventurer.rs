@@ -1,7 +1,5 @@
 //! SPEC §8.16 VG #122 Questing Adventurer (R7781006, R380, R64, R129, R1873003).
-//! One `summon_random` from the Quests pool ([[CARDS#quests]]) into its controller's backrow (R64; with no
-//! open zone, nothing, R129), then that Quest's Cry, run as itself (R1873003): the quest line opened as it
-//! entered. The Radiant face's Quest is Radiant.
+//! `summon_random` from [[CARDS#quests]], then `trigger_cry` on what landed.
 
 use jackioh_engine::prelude::*;
 

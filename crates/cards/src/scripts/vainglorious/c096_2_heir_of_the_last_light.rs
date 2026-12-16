@@ -1,8 +1,5 @@
 //! SPEC §8.16 VG #96.2 Heir of the Last Light (R7760010, R7760011, R7781010, R4353020).
-//! "Can't be Exiled" is `cantBeExiled` (R7781010). Its Disciple Cry (E5, R7760010): while its controller holds
-//! or controls a Mighty VG #96.1 The Last Hero, a `fatigueImmune` modifier for good (S+ #79's, R4353020), the
-//! Radiant face's Armor 5 on their hero too; else The Last Hero taken from wherever it is (R7760011; Radiant on
-//! the Radiant face), then their deck exiled.
+//! `cantBeExiled`; the Disciple branch reads `heroic_mighty`.
 
 use jackioh_engine::prelude::*;
 

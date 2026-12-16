@@ -1,9 +1,5 @@
 //! SPEC §8.16 VG #96 Hero's Journey (R1854000, R1854001, R7760011, R7781007, R7781008).
-//! A staged quest (S #112's `stages`). Each Disciple it adds is drawn from [[CARDS#disciples]] of the stage's
-//! rarity, added by E5's "take it from wherever" (R7760011), and remembered; a stage's `byEffect` goal is met
-//! when its controller plays or casts a copy of the Heroic card that Disciple is Disciple of
-//! (`query::heroic_of`, R7781008). The rewards: an Epic Disciple, a Legendary Disciple, then VG #96.1 The
-//! Last Hero, which closes the line. The Radiant face's cards are Radiant.
+//! `stages`; it remembers the Disciple it added last, and `query::heroic_of` names the play each stage awaits.
 
 use jackioh_engine::effects::{RememberArgs, complete_this_quest, next_stage, remember};
 use jackioh_engine::prelude::*;
@@ -13,7 +9,6 @@ use crate::query::{disciples_of, heroic_of, pool_ids};
 pub const ID: &str = "vainglorious-096";
 const THE_LAST_HERO: &str = "vainglorious-096-1";
 
-/// The Disciple added last, by catalog id.
 const LAST_DISCIPLE_KEY: &str = "lastDisciple";
 
 const GOALS: [&str; 3] = ["first-trial", "second-trial", "last-trial"];
@@ -35,7 +30,6 @@ fn stages() -> Vec<QuestStage> {
     ]))
 }
 
-/// R7781007: one Disciple of `rarity`, drawn, remembered and added (R7760011); none in the pool, nothing.
 fn add_disciple(ctx: &mut EffectContext<'_>, rarity: Rarity, radiant: bool) -> Vec<Effect> {
     let pool = pool_ids(&disciples_of(rarity));
     let Some(disciple) = ctx.rng.pick(&pool).cloned() else {
@@ -61,7 +55,6 @@ fn goal_open(me: &CardInstance) -> bool {
     })
 }
 
-/// R7781008: its controller's play or cast of the Heroic card of the Disciple it added last.
 fn trial_passed(ctx: &mut EffectContext<'_>, event: &GameEvent) -> bool {
     let GameEvent::CardPlayed { player, def_id, .. } = event else {
         return false;
@@ -132,7 +125,6 @@ mod tests {
         s.hand(P1).into_iter().filter(|card| heroic_of(&card.def_id).is_some()).collect()
     }
 
-    /// Plays the Heroic card the quest awaits, made in hand at (0).
     fn pass_trial(s: &mut Scenario) {
         let heroic = heroic_of(&last_disciple(s)).expect("a Heroic card").to_string();
         let made = jackioh_engine::effects::add_to_hand(AddToHandArgs {
