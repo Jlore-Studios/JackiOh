@@ -52114,6 +52114,13 @@
     "7660": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-16T04:12:37Z",
+        "difficulty": "medium",
+        "provider": "muse-1",
+        "tier": "medium",
+        "why": "No hard-rule line holds: not engine rules, not the AI, a one-script guard plus probes rather than cross-crate design, no migration, and far under 40 files, so medium by elimination"
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
