@@ -59311,6 +59311,13 @@
     "7839": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-16T17:28:38Z",
+        "difficulty": "medium",
+        "provider": "claude-3",
+        "tier": "medium",
+        "why": "Only apps/web (about 7 files) changes: no engine, AI, migration or cross-crate change, and well under 40 files."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
