@@ -50447,7 +50447,8 @@
     "7629": {
       "owner": "muse-2",
       "owner_since": "2026-12-16T01:27:58Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "0aed8839a3551c80",
@@ -76911,13 +76912,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-14T06:45:31Z",
-        "number": 7180,
-        "title": "Patch: dev grants honor Idempotency-Key like every other spend",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-14T06:41:51Z",
         "number": 7179,
         "title": "Patch: the hero tray follows board layouts through the shared media-query cache",
@@ -78309,6 +78303,13 @@
         "title": "Patch: practice offers a Beginner opponent below Easy, one that starts behind",
         "verdict": "came to nothing",
         "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-16T01:28:05Z",
+        "number": 7629,
+        "title": "Patch: the deck history panel's failed versions read offers Try again",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
       }
     ],
     "declined": [
