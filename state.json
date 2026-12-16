@@ -59862,6 +59862,8 @@
       }
     },
     "7848": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-16T17:02:59Z",
@@ -59875,8 +59877,11 @@
         "trail": "- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7836/apps/web/src/auth/cooldown.ts\"}\n- Bash: {\"command\": \"head -40 .bot-notes.md; ls apps/web/src/auth | head -50\"}\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-7836/apps/web/src/auth/cooldown.ts\", \"old_string\": \" const timer = window.setInterval(() => {\\n refresh();\\n if (Date.now() >= d\u2026\n- Bash: {\"command\": \"sed -n 1,40p apps/web/src/together/polling.test.tsx\"}\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-7836/apps/web/src/auth/cooldown.test.ts\", \"content\": \"// #7836: `useSecondsUntil` reads a wait from the clock and asks for a re-render once a second a\u2026\n- Bash: {\"command\": \"pnpm --dir apps/web test src/auth/cooldown.test.ts 2>&1 | tail -40\", \"timeout\": 600000}\n- Bash: {\"command\": \"cd apps/web && cp src/auth/cooldown.ts /tmp/cd.ts && git show HEAD:apps/web/src/auth/cooldown.ts > src/auth/cooldown.ts && pnpm exec vitest run src/auth/cooldown.test.ts 2>&1 | grep -E \\\u2026\n- Bash: {\"command\": \"cat >> .bot-notes.md <<'EOF'\\n\\n## State (build pass)\\nDone: cooldown.ts subscribe now has shared `wake`/`stop`; cooldown.test.ts (8 tests) passes, 2 fail on old code; typecheck and esli\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: finished countdowns drop their tab-wake listeners\"} --> ## What changed `useSecondsUntil`'s subscribe path in `apps/web/src/auth/cooldown.ts` now removes the three wake listeners (`visibilitychange`, `pageshow`, `focus`) once the deadline passes. Before\u2026"
       },
       "issue": 7836,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-16T17:43:10Z",
         "from_run": "49853959065",
         "gates": [
           {
@@ -60000,7 +60005,11 @@
         "source": "build",
         "until": "2026-12-16T18:08:59Z"
       },
+      "pending_request": false,
+      "provider": "claude-7",
       "queued_at": "2026-12-16T17:38:59Z",
+      "run_id": "pending:8f46da5f-1797442937",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17029331138,
@@ -60018,6 +60027,9 @@
         "provider": "claude-7",
         "run": "49853959065"
       },
+      "started_at": "2026-12-16T17:43:10Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -60180,9 +60192,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-16T17:34:44Z",
+    "at": "2026-12-16T17:43:10Z",
     "url": "",
-    "what": "build #7843 on claude-3"
+    "what": "review #7848 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-16T16:56:10Z",
