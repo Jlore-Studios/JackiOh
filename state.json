@@ -61057,6 +61057,8 @@
       }
     },
     "7878": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-16T20:19:06Z",
@@ -61070,8 +61072,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the Conquest series standing reads on a touch screen\"} -->\n- Tapping a Conquest pip or the picked deck's row now opens the same words the hover title shows today. Printed pips, colours, rows and words are unchanged, and taps send nothing and navigate nowhere.\n- **What changed**\n- - [SeriesBanner.tsx](/home/runner/work/_temp/work/item-7839/apps/web/src/routes/SeriesBanner.tsx): both pip groups are now `BadgeBubble` elements. Two helpers (`yourPipStanding`, `theirPipStanding`) build the title and bubble note from one call each, so the strings can't drift. Opponent pips still \u2026\n- - [series.tsx](/home/runner/work/_temp/work/item-7839/apps/web/src/routes/series.tsx): new `YourDeckRow` component owns a `useBubble` hook per row. Only the picked row gets the toggle, ref, `data-tap-note` and `data-open`; its bubble shares `deckStanding` with the title. Other rows render byte-for-\u2026\n- - [lobby.css](/home/runner/work/_temp/work/item-7839/apps/web/src/routes/lobby.css): transparent `::before` hit zone on the 10px pips (horizontal inset stays inside the 4px gap, vertical is larger), plus a copy of board.css's `.modifier-full` since the series route never loads board.css and the bub\u2026\n- - [touchTitles.registry.ts](/home/runner/work/_temp/work/item-7839/apps/web/src/test/touchTitles.registry.ts): the two banner rows are deleted (`BadgeBubble` needs only its note), and the picked-row row is now `bubble`.\n- - New R336 tap tests in [SeriesBanner.test.tsx](/home/runner/work/_temp/work/item-7839/apps/web/src/routes/SeriesBanner.test.tsx) and [series.test.tsx](/home/runner/work/_temp/work/item-7839/apps/web/src/routes/series.test.tsx): tap opens the name-and-standing words, second tap or tap elsewhere clo\u2026\n- **How tested**\n- - `pnpm --dir apps/web test src/game/touchTitles.test.ts src/routes/SeriesBanner.test.tsx src/routes/series.test.tsx` \u2014 43 passed.\n- - `pnpm --dir apps/web test src/routes/SeriesPicker.test.tsx src/game/badgeBubble.test.tsx` \u2014 7 passed.\n- - Neighbors that mount the banner: `match.test.tsx`, `conquest-onboarding.test.tsx`, `Rematch.test.tsx` \u2014 142 passed.\n- - `pnpm --dir apps/web typecheck` clean; `eslint` on the touched TS files 0 errors; `cargo fmt --check` clean.\n- - `cargo jackioh spec check` \u2014 ok (3561 rulings, 8157 proofs, 94633 citations).\n- **Decisions**\n- - Kept one `<li>` with conditional tap props instead of two row variants, because a second `title={deckStanding(deck)}` site would break the registry's count of 1.\n- - Copied `.modifier-full` into lobby.css rather than importing board.css wholesale on the series route, per the plan; it's the file's one deliberate scoping exception, noted in a comment, since a portal escapes every scoped ancestor.\n- - Did not claim the hit zone is verified: jsdom can't measure it, so it's stated in the report, not the tests.\n- **Reviewer notes**\n- - The picked row's `useBubble` runs for every row but only the picked one wires the toggle; worth a glance at `YourDeckRow` to confirm that's the shape you want.\n- - Only this worktree changed; no extra worktrees were created.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-7839 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-7839/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 7839,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-16T21:20:14Z",
         "from_run": "49895373297",
         "gates": [
           {
@@ -61195,7 +61200,14 @@
         "source": "build",
         "until": "2026-12-16T21:44:48Z"
       },
+      "pending_request": false,
+      "provider": "muse-1",
       "queued_at": "2026-12-16T21:14:48Z",
+      "run_id": "pending:c65784ea-1797455951",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-16T21:20:14Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -61252,9 +61264,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-16T21:18:55Z",
+    "at": "2026-12-16T21:20:14Z",
     "url": "",
-    "what": "review #7877 on muse-4"
+    "what": "review #7878 on muse-1"
   },
   "last_sweep": {
     "at": "2026-12-16T20:44:58Z",
