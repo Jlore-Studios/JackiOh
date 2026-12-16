@@ -79,7 +79,7 @@ mod tests {
     fn board(radiant: bool) -> Scenario {
         scenario(json!({
             "p1": {
-                "hand": [{ "def": ID, "radiant": radiant }, FILLER],
+                "hand": [card_spec(ID, radiant), FILLER],
                 "field": [OTHER, HUMAN],
                 "backrow": [FIELD_SPELL],
             },
@@ -93,7 +93,7 @@ mod tests {
     /// A face-down Human Field Trap in each backrow.
     fn hidden_humans(radiant: bool) -> Scenario {
         scenario(json!({
-            "p1": { "hand": [{ "def": ID, "radiant": radiant }, FILLER], "backrow": [HUMAN_TRAP] },
+            "p1": { "hand": [card_spec(ID, radiant), FILLER], "backrow": [HUMAN_TRAP] },
             "p2": { "hand": [FILLER], "backrow": [HUMAN_TRAP] },
         }))
     }

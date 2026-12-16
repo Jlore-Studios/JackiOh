@@ -63,7 +63,7 @@ mod tests {
     }
 
     fn bubble(radiant: bool, hand: Value, lane: Option<i32>, field: Value) -> Scenario {
-        let mut bauble = json!({ "def": BAUBLE, "radiant": radiant });
+        let mut bauble = json!(card_spec(BAUBLE, radiant));
         if let Some(lane) = lane {
             bauble["lane"] = json!(lane);
         }
@@ -77,7 +77,7 @@ mod tests {
     /// p1's turn and p2's, and crumbles at p1's next start of turn, its Death adding 2 Stockpiles at (0).
     fn crumbles(radiant: bool) {
         let mut s = scenario(json!({
-            "p1": { "hand": [{ "def": BAUBLE, "radiant": radiant }, FILLER, FILLER], "library": [FILLER, FILLER, FILLER] },
+            "p1": { "hand": [card_spec(BAUBLE, radiant), FILLER, FILLER], "library": [FILLER, FILLER, FILLER] },
             "p2": { "hand": [FILLER], "field": [VANILLA], "library": [FILLER, FILLER] },
         }));
         let id = s.card(BAUBLE).id.clone();
@@ -161,7 +161,7 @@ mod tests {
 
         #[test]
         fn s6_2_a_bounce_adds_nothing_a_radiant_silly_silas_rotates_it_across_so_it_bounces_home() {
-            let mut s = bubble(false, json!([{ "def": SILAS, "radiant": true }, FILLER]), Some(5), json!([]));
+            let mut s = bubble(false, json!([card_spec(SILAS, true), FILLER]), Some(5), json!([]));
             // Silas costs (6), past the 4 mana a turn gives.
             s.state_mut().players.p1.mana.current = 10;
             s.play(SILAS, json!({ "modes": ["right"] }));
@@ -192,7 +192,7 @@ mod tests {
                 "active": "p2",
                 "p1": { "backrow": [BAUBLE], "hand": [FILLER], "library": [FILLER] },
                 // The Radiant Magic Jammed steals a backrow card (Snom Bunny Mind Control only a Unit).
-                "p2": { "hand": [{ "def": JAMMED, "radiant": true }, FILLER], "library": [FILLER] },
+                "p2": { "hand": [card_spec(JAMMED, true), FILLER], "library": [FILLER] },
             }));
             let bauble = s.card(BAUBLE).id.clone();
             s.play(JAMMED, json!({ "targets": [{ "pick": "instance", "instanceId": bauble }] }));

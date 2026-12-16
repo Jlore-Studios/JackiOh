@@ -58,7 +58,7 @@ mod tests {
         scenario(json!({
             "seed": "honeypot",
             "active": "p2",
-            "p1": { "backrow": [{ "def": HONEYPOT, "radiant": radiant }], "field": [{ "def": VANILLA, "lane": 1 }] },
+            "p1": { "backrow": [card_spec(HONEYPOT, radiant)], "field": [{ "def": VANILLA, "lane": 1 }] },
             "p2": { "hand": [card, HIT_JOB], "mana": 10 },
         }))
     }

@@ -336,7 +336,7 @@ mod tests {
                 let mut s = setup(json!({
                     "seed": "core-074-v0.1.0d",
                     "p1": {
-                        "hand": [{ "def": ID, "radiant": radiant }, "core-005"],
+                        "hand": [card_spec(ID, radiant), "core-005"],
                         "library": ["core-035", "core-036", "core-013"],
                     },
                 }));

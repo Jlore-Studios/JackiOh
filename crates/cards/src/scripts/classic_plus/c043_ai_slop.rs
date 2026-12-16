@@ -119,7 +119,7 @@ mod tests {
     }
 
     fn slop(seed: &str, radiant: bool, hand: Option<Vec<&str>>) -> Scenario {
-        let mut cards = vec![json!({ "def": SLOP, "radiant": radiant })];
+        let mut cards = vec![json!(card_spec(SLOP, radiant))];
         cards.extend(hand.unwrap_or_else(|| vec![FILLER]).into_iter().map(|id| json!(id)));
         scenario(json!({ "seed": seed, "p1": { "hand": cards }, "p2": { "hand": [FILLER] } }))
     }

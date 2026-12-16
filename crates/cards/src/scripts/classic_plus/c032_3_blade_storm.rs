@@ -56,7 +56,7 @@ mod tests {
 
     fn storm(p1: Value, p2: Value, radiant: bool, tune: Option<i32>) -> Scenario {
         let mut own = p1;
-        own["hand"] = json!([{ "def": STORM, "radiant": radiant }, FILLER]);
+        own["hand"] = json!([card_spec(STORM, radiant), FILLER]);
         let mut theirs = json!({ "hand": [FILLER] });
         if let Value::Object(fields) = p2 {
             for (key, value) in fields {
@@ -206,7 +206,7 @@ mod tests {
                 assert!(deaths(&s).is_empty());
                 let counter_unit = unit_or(&s, P1, 1, TIMMY);
                 s.expect_stats(&counter_unit, json!({ "health": 50 - BLADE_STORM_ROUNDS }));
-                assert!(s.state().pending.is_none());
+                assert_no_prompt(&s);
                 s.expect_in_zone(STORM, "graveyard");
             }
 
@@ -305,7 +305,7 @@ mod tests {
             fn r386_an_upgrade_hits_for_2_each_round_and_a_degrade_finds_the_hit_at_its_floor_of_1() {
                 crate::register_all();
                 let mut own = json!({ "field": [TIMMY] });
-                own["hand"] = json!([{ "def": STORM, "radiant": true }, FILLER]);
+                own["hand"] = json!([card_spec(STORM, true), FILLER]);
                 let mut s = scenario(json!({ "p1": own, "p2": { "hand": [FILLER], "field": [MENACE] } }));
                 assert!(!crate::can_degrade_number(&s, STORM, "damage"));
                 assert_eq!(crate::upgrade_number(&mut s, STORM, "damage"), 2);

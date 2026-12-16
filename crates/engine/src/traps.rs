@@ -17,7 +17,7 @@ use crate::state::{
     CardInstance, GameState, Resume, WorkItem, active_first, find_instance, find_instance_mut,
 };
 use crate::stays::LaterMoves;
-use crate::wire::{GameEvent, GameEventType, PlayerId, Row, ZoneName};
+use crate::wire::{GameEvent, GameEventType, PlayerId, Row, ZoneName, is_player_id};
 use crate::work::engine_resume;
 
 /// A trap trigger. R99: it fires when `on` matches and `when` admits. R61: `run` returning `[]` still
@@ -777,14 +777,8 @@ pub fn trap_controllers_of(raw: Option<&Value>) -> TrapControllers {
         return out;
     };
     for (id, player) in entries {
-        match player.as_str() {
-            Some("p1") => {
-                out.insert(id.clone(), PlayerId::P1);
-            }
-            Some("p2") => {
-                out.insert(id.clone(), PlayerId::P2);
-            }
-            _ => {}
+        if let Some(player) = is_player_id(Some(player)) {
+            out.insert(id.clone(), player);
         }
     }
     out

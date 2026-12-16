@@ -114,7 +114,7 @@ mod tests {
     fn bob(seed: &str, radiant: bool, p1_library: Value, p2_field: Value) -> Scenario {
         scenario(json!({
             "seed": seed,
-            "p1": { "hand": [{ "def": ID, "radiant": radiant }, FILLER], "library": p1_library },
+            "p1": { "hand": [card_spec(ID, radiant), FILLER], "library": p1_library },
             "p2": { "hand": [FILLER], "field": p2_field, "library": [FILLER, FILLER, FILLER] },
         }))
     }
@@ -269,7 +269,7 @@ mod tests {
                 .filter(|card| card.def_id == VANILLA && card.id != target.id && !card.radiant)
                 .count();
             assert_eq!(drawn, hand.len() - before - 1, "the draw and its copies fill the rest");
-            assert!(s.state().pending.is_none());
+            assert_no_prompt(&s);
         }
 
         #[test]

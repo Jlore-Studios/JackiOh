@@ -196,7 +196,7 @@ mod tests {
                     let mut s = scenario(json!({
                         "seed": seed,
                         "p1": { "hand": [BRAWL, FILLER], "field": [TIMMY, MENACE] },
-                        "p2": { "field": [{ "def": TOP_LOSER, "radiant": true }] },
+                        "p2": { "field": [card_spec(TOP_LOSER, true)] },
                     }));
                     s.play(BRAWL, json!({}));
                     let left = defs_of(&s, &units(&s));
@@ -245,8 +245,8 @@ mod tests {
             #[test]
             fn r81_an_immune_to_spells_unit_can_t_be_the_chosen_survivor_and_stays_all_the_same() {
                 let mut s = scenario(json!({
-                    "p1": { "hand": [{ "def": BRAWL, "radiant": true }, FILLER], "field": [TIMMY] },
-                    "p2": { "field": [{ "def": TOP_LOSER, "radiant": true }, MENACE] },
+                    "p1": { "hand": [card_spec(BRAWL, true), FILLER], "field": [TIMMY] },
+                    "p2": { "field": [card_spec(TOP_LOSER, true), MENACE] },
                 }));
                 let loser = s.card(TOP_LOSER).id.clone();
                 s.expect_refused_with(

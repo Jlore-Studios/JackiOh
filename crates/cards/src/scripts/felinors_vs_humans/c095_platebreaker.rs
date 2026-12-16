@@ -45,7 +45,7 @@ mod tests {
     fn board(radiant: bool) -> Scenario {
         scenario(json!({
             "p1": {
-                "hand": [{ "def": ID, "radiant": radiant }, ALLY, KILL, FILLER],
+                "hand": [card_spec(ID, radiant), ALLY, KILL, FILLER],
                 "field": [ALLY],
                 "backrow": [FIELD_SPELL],
                 "mana": 10,
@@ -72,7 +72,7 @@ mod tests {
     fn your_spell_and_trap_pierce(radiant: bool) {
         let mut s = scenario(json!({
             "p1": {
-                "hand": [{ "def": ID, "radiant": radiant }, MATH, FILLER],
+                "hand": [card_spec(ID, radiant), MATH, FILLER],
                 "backrow": [{ "def": RUNES, "faceUp": false, "lane": 2 }],
                 "mana": 10,
                 "library": filler(4),
@@ -179,7 +179,7 @@ mod tests {
         #[test]
         fn one_that_enters_without_its_cry_lends_nothing() {
             let s = scenario(json!({
-                "p1": { "field": [{ "def": ID, "radiant": true }, ALLY], "hand": [FILLER] },
+                "p1": { "field": [card_spec(ID, true), ALLY], "hand": [FILLER] },
                 "p2": { "hand": [FILLER] },
             }));
             let ally = s.unit_at(P1, 2).id;

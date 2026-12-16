@@ -293,7 +293,7 @@ mod tests {
                 let set = s.backrow(P1, 2).expect("set in the backrow").id;
                 // R783006: it has no timing, so the turns pass and it stays set.
                 s.end_turn().end_turn();
-                assert!(s.state().pending.is_none());
+                assert_no_prompt(&s);
                 assert!(s.unit(P1, 2).is_none(), "it never reveals by itself");
                 assert!(s.backrow(P1, 2).is_some());
                 reveal(&mut s, &set);

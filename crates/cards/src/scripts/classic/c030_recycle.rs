@@ -245,7 +245,7 @@ mod tests {
             #[test]
             fn r78_each_shuffled_card_costs_1_less_a_costmod_it_keeps() {
                 let mut s = scenario(json!({
-                    "p1": { "hand": [{ "def": RECYCLE, "radiant": true }], "library": [X], "graveyard": [A, B] },
+                    "p1": { "hand": [card_spec(RECYCLE, true)], "library": [X], "graveyard": [A, B] },
                     "p2": { "hand": [FILLER] },
                 }));
                 let a = s.card(A).clone();
@@ -261,7 +261,7 @@ mod tests {
             #[test]
             fn r65_r78_the_discount_adds_to_what_the_card_already_carries_a_card_at_1_ends_at_0_and_one_at_0_at_1() {
                 let mut s = scenario(json!({
-                    "p1": { "hand": [{ "def": RECYCLE, "radiant": true }], "library": [X], "graveyard": [{ "def": A, "costMod": 1 }, B] },
+                    "p1": { "hand": [card_spec(RECYCLE, true)], "library": [X], "graveyard": [{ "def": A, "costMod": 1 }, B] },
                     "p2": { "hand": [FILLER] },
                 }));
                 let a = s.card(A).clone();
@@ -276,7 +276,7 @@ mod tests {
             #[test]
             fn r177_the_cost_change_inside_the_deck_is_read_by_neither_player() {
                 let mut s = scenario(json!({
-                    "p1": { "hand": [{ "def": RECYCLE, "radiant": true }], "library": [X, Y, C], "graveyard": [A] },
+                    "p1": { "hand": [card_spec(RECYCLE, true)], "library": [X, Y, C], "graveyard": [A] },
                     "p2": { "hand": [FILLER] },
                 }));
                 let a = s.card(A).clone();
@@ -300,7 +300,7 @@ mod tests {
             #[test]
             fn r80_a_card_the_cap_left_in_the_graveyard_is_not_discounted() {
                 let mut s = scenario(json!({
-                    "p1": { "hand": [{ "def": RECYCLE, "radiant": true }], "library": nearly_full_library(), "graveyard": [A, B] },
+                    "p1": { "hand": [card_spec(RECYCLE, true)], "library": nearly_full_library(), "graveyard": [A, B] },
                     "p2": { "hand": [FILLER] },
                 }));
                 let left = s.card(B).clone();
@@ -313,7 +313,7 @@ mod tests {
 
             #[test]
             fn then_draws_1() {
-                let mut s = scenario(json!({ "p1": { "hand": [{ "def": RECYCLE, "radiant": true }], "library": [X] }, "p2": { "hand": [FILLER] } }));
+                let mut s = scenario(json!({ "p1": { "hand": [card_spec(RECYCLE, true)], "library": [X] }, "p2": { "hand": [FILLER] } }));
 
                 s.play(RECYCLE, json!({}));
 
@@ -323,7 +323,7 @@ mod tests {
             #[test]
             fn r386_an_upgrade_of_the_discount_makes_them_cost_2_less() {
                 let mut s = scenario(json!({
-                    "p1": { "hand": [{ "def": RECYCLE, "radiant": true }], "library": [X, Y], "graveyard": [A] },
+                    "p1": { "hand": [card_spec(RECYCLE, true)], "library": [X, Y], "graveyard": [A] },
                     "p2": { "hand": [FILLER] },
                 }));
                 let a = s.card(A).clone();

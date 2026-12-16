@@ -43,7 +43,7 @@ mod tests {
 
     fn after_play(radiant: bool) -> (Scenario, Vec<CardInstance>) {
         let mut s = scenario(json!({
-            "p1": { "hand": [{ "def": ID, "radiant": radiant }], "field": [UNIT], "mana": 10 },
+            "p1": { "hand": [card_spec(ID, radiant)], "field": [UNIT], "mana": 10 },
             "p2": { "library": crate::filler(2) },
         }));
         s.play(ID, json!({}));

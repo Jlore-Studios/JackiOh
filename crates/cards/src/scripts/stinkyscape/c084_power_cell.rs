@@ -37,8 +37,8 @@ mod tests {
 
     fn cell(radiant: bool, library: usize) -> Scenario {
         scenario(json!({
-            "p1": { "hand": [{ "def": ID, "radiant": radiant }, FILLER], "library": filler(library) },
-            "p2": { "hand": [FILLER], "library": filler(4) },
+            "p1": { "hand": [card_spec(ID, radiant), FILLER], "library": filler(library) },
+            "p2": idle(),
         }))
     }
 

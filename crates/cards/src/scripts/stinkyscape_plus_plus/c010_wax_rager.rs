@@ -55,12 +55,12 @@ mod tests {
         let mut s = scenario(json!({
             "seed": "wax-rager",
             "p1": {
-                "field": [{ "def": ID, "radiant": radiant }],
+                "field": [card_spec(ID, radiant)],
                 "hand": hand,
                 "library": filler(4),
                 "mana": 10,
             },
-            "p2": { "hand": [FILLER], "library": filler(4) },
+            "p2": idle(),
         }));
         for player in [P1, P2] {
             s.state_mut().players[player].auto_end_turn = Some(false);
@@ -178,9 +178,9 @@ mod tests {
                 "seed": "wax-rager-aura",
                 "active": "p2",
                 "turn": 10,
-                "p1": { "field": [{ "def": ID, "radiant": true }], "hand": [FILLER], "library": filler(4) },
+                "p1": { "field": [card_spec(ID, true)], "hand": [FILLER], "library": filler(4) },
                 "p2": {
-                    "hand": [{ "def": SUPPRESSIVE, "radiant": true }, FILLER],
+                    "hand": [card_spec(SUPPRESSIVE, true), FILLER],
                     "library": filler(4),
                     "mana": 10,
                 },
@@ -203,7 +203,7 @@ mod tests {
                 "library": filler(4),
                 "mana": 10,
             },
-            "p2": { "hand": [FILLER], "library": filler(4) },
+            "p2": idle(),
         }));
         for player in [P1, P2] {
             s.state_mut().players[player].auto_end_turn = Some(false);

@@ -73,7 +73,7 @@ mod tests {
     fn cast(radiant: bool, backrow: Value) -> Scenario {
         let mut s = scenario(json!({
             "p1": {
-                "hand": [{ "def": INSTRUMENTALITY, "radiant": radiant }, FILLER],
+                "hand": [card_spec(INSTRUMENTALITY, radiant), FILLER],
                 "field": [BODY],
                 "backrow": backrow,
             },
@@ -159,13 +159,13 @@ mod tests {
     fn issue_4154_both_faces_need_tribute_1() {
         for radiant in [false, true] {
             let mut s = scenario(json!({
-                "p1": { "hand": [{ "def": INSTRUMENTALITY, "radiant": radiant }, FILLER] },
+                "p1": { "hand": [card_spec(INSTRUMENTALITY, radiant), FILLER] },
                 "p2": { "hand": [FILLER] },
             }));
             s.expect_refused_with(|s| s.play(INSTRUMENTALITY, json!({})), "Tribute");
             crate::under_kept(INSTRUMENTALITY, super::script_v0_6_6h(), || {
                 let mut s = scenario(json!({
-                    "p1": { "hand": [{ "def": INSTRUMENTALITY, "radiant": radiant }, FILLER] },
+                    "p1": { "hand": [card_spec(INSTRUMENTALITY, radiant), FILLER] },
                     "p2": { "hand": [FILLER] },
                 }));
                 s.play(INSTRUMENTALITY, json!({}));

@@ -60,7 +60,7 @@ mod tests {
 
     fn taken_prices_after_a_nerf() -> Vec<Option<i32>> {
         let mut s = scenario(json!({
-            "p1": { "hand": [{ "def": GLOVES, "radiant": true }, FILLER] },
+            "p1": { "hand": [card_spec(GLOVES, true), FILLER] },
             "p2": { "hand": [FILLER], "library": [MENACE, LUNAR, VANILLA] },
         }));
         crate::degrade_number(&mut s, GLOVES, "setCost");
@@ -200,7 +200,7 @@ mod tests {
     #[test]
     fn r1179004_r1748003_radiant_takes_3_each_costing_0() {
         let mut s = scenario(json!({
-            "p1": { "hand": [{ "def": GLOVES, "radiant": true }, FILLER] },
+            "p1": { "hand": [card_spec(GLOVES, true), FILLER] },
             "p2": { "hand": [FILLER], "library": [MENACE, LUNAR, VANILLA] },
         }));
         s.play(GLOVES, json!({}));
@@ -214,7 +214,7 @@ mod tests {
     #[test]
     fn r1748003_set_cost_moves_with_a_buff_or_a_nerf() {
         let s = scenario(json!({
-            "p1": { "hand": [{ "def": GLOVES, "radiant": true }, FILLER] },
+            "p1": { "hand": [card_spec(GLOVES, true), FILLER] },
             "p2": { "hand": [FILLER], "library": [MENACE, LUNAR, VANILLA] },
         }));
         assert!(!crate::can_upgrade_number(&s, GLOVES, "setCost"));
@@ -224,7 +224,7 @@ mod tests {
     #[test]
     fn r1179004_r1748003_radiant_embiggened_takes_3_random_each_costing_0() {
         let mut s = scenario(json!({
-            "p1": { "hand": [{ "def": GLOVES, "radiant": true }, FILLER] },
+            "p1": { "hand": [card_spec(GLOVES, true), FILLER] },
             "p2": { "hand": [MENACE, LUNAR, VANILLA], "library": [FILLER, FILLER] },
         }));
         s.play(GLOVES, json!({ "embiggen": true }));

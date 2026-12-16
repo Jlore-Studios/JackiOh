@@ -56,7 +56,7 @@ mod tests {
 
     fn hunt(radiant: bool, mine: Value, theirs: Value) -> Scenario {
         scenario(json!({
-            "p1": { "hand": [{ "def": ID, "radiant": radiant }, FILLER], "field": mine },
+            "p1": { "hand": [card_spec(ID, radiant), FILLER], "field": mine },
             "p2": { "hand": [FILLER], "field": theirs },
         }))
     }

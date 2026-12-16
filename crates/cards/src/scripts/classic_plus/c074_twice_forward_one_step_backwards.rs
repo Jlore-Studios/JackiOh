@@ -242,7 +242,7 @@ mod tests {
                 let mut s = set_then_their_turn(
                     false,
                     json!({}),
-                    json!({ "hand": [RAPID, { "def": VANILLA, "radiant": true }, STOCKPILE] }),
+                    json!({ "hand": [RAPID, card_spec(VANILLA, true), STOCKPILE] }),
                     |_| {},
                 );
                 s.play(RAPID, json!({})).play(VANILLA, json!({ "zone": 1 }));
@@ -256,7 +256,7 @@ mod tests {
                 let mut s = set_then_their_turn(
                     false,
                     json!({}),
-                    json!({ "hand": [RAPID, { "def": MENACE, "radiant": true }, VANILLA] }),
+                    json!({ "hand": [RAPID, card_spec(MENACE, true), VANILLA] }),
                     |_| {},
                 );
                 s.play(RAPID, json!({}));
@@ -323,7 +323,7 @@ mod tests {
 
             #[test]
             fn r2179002_the_cast_on_draw_card_their_turns_draw_casts_is_no_play_so_their_2nd_play_is_fused() {
-                let mut library = vec![json!({ "def": HINDER, "radiant": true })];
+                let mut library = vec![json!(card_spec(HINDER, true))];
                 library.extend(deck(6, TIMMY));
                 let mut s = set_then_their_turn(
                     false,
@@ -350,7 +350,7 @@ mod tests {
             #[test]
             fn r2179002_r425_the_hinder_their_play_draws_casts_is_no_play_their_next_card_is_the_2nd_fused_once_it_resolves()
              {
-                let mut library = vec![json!(TIMMY), json!({ "def": HINDER, "radiant": true })];
+                let mut library = vec![json!(TIMMY), json!(card_spec(HINDER, true))];
                 library.extend(deck(6, TIMMY));
                 let mut s = set_then_their_turn(
                     false,
@@ -586,7 +586,7 @@ mod tests {
                 let mut s = set_then_their_turn(
                     true,
                     json!({}),
-                    json!({ "hand": [RAPID, { "def": MENACE, "radiant": true }, VANILLA] }),
+                    json!({ "hand": [RAPID, card_spec(MENACE, true), VANILLA] }),
                     |_| {},
                 );
                 s.play(RAPID, json!({}));

@@ -84,7 +84,7 @@ mod tests {
     /// p1 holding the Journey on the given face, then `hand`, over `library`; 30 mana and a spare card
     /// each, so no turn ends by itself.
     fn holding(seed: &str, radiant: bool, hand: &[&str], library: Value) -> Scenario {
-        let mut cards = vec![json!({ "def": ID, "radiant": radiant })];
+        let mut cards = vec![json!(card_spec(ID, radiant))];
         cards.extend(hand.iter().map(|def| json!(def)));
         crate::scenario(json!({
             "seed": seed,
@@ -203,7 +203,7 @@ mod tests {
                 assert_eq!(js(&open(&s).kind), json!("pick"));
                 s.answer(json!([]));
 
-                assert!(s.state().pending.is_none());
+                assert_no_prompt(&s);
                 assert!(s.pile(P1, "exile").is_empty());
                 assert_eq!(ids(&s.pile(P1, "library")), library);
                 assert_eq!(shuffled_in(&s), 0);

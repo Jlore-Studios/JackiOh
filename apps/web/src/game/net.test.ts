@@ -1657,6 +1657,38 @@ describe("R6914000 1v1 action sent as the socket drops", () => {
     expect(h.client.snapshot().errorCode).toBe("illegal_action");
   });
 
+  it("R6914000 an error naming the first of two rapid sends leaves the second pending, so a drop warns", () => {
+    const h = connected();
+    h.client.send({ type: "endTurn" });
+    h.client.send({ type: "endTurn" });
+    const [first] = h
+      .socket()
+      .frames()
+      .slice(-2)
+      .map((frame) => (frame.action as { nonce: string }).nonce);
+    h.socket().deliver({ type: "error", code: "illegal_action", message: "not your turn", nonce: first });
+    expect(h.client.snapshot().error).toBe("not your turn");
+    expect(h.client.snapshot().errorCode).toBe("illegal_action");
+    h.socket().drop(1006);
+    expect(h.client.snapshot().error).toBe(MAY_NOT_HAVE_GONE_THROUGH);
+    expect(h.client.snapshot().errorCode).toBe("transport");
+  });
+
+  it("R6914000 an error naming the pending send clears it, so a later drop keeps the rejection", () => {
+    const h = connected();
+    h.client.send({ type: "endTurn" });
+    h.client.send({ type: "endTurn" });
+    const [, second] = h
+      .socket()
+      .frames()
+      .slice(-2)
+      .map((frame) => (frame.action as { nonce: string }).nonce);
+    h.socket().deliver({ type: "error", code: "illegal_action", message: "not your turn", nonce: second });
+    h.socket().drop(1006);
+    expect(h.client.snapshot().error).toBe("not your turn");
+    expect(h.client.snapshot().errorCode).toBe("illegal_action");
+  });
+
   it("R6914000 the error survives the reconnect's first view and clears on the next send or ack", () => {
     const h = connected();
     h.client.send({ type: "endTurn" });

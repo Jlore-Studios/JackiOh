@@ -228,7 +228,7 @@ mod tests {
             assert_eq!(peptides_cast(&s), vec![true; 3]);
             let aimed: Vec<Vec<String>> = collect_events!(s.last_events(), GameEvent::CardAnnounced { def_id, targets, .. } if def_id == CN_PEPTIDES => targets.clone());
             assert_eq!(aimed, lanes);
-            assert!(s.state().pending.is_none());
+            assert_no_prompt(&s);
         }
     }
 

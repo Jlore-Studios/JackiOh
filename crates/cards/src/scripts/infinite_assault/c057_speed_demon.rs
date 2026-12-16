@@ -34,7 +34,7 @@ mod tests {
 
         #[test]
         fn it_has_charge_and_windfury() {
-            let mut s = scenario(json!({ "p1": { "field": [{ "def": ID, "radiant": true }] } }));
+            let mut s = scenario(json!({ "p1": { "field": [card_spec(ID, true)] } }));
             let unit = s.unit_at(P1, 1);
             s.expect_stats(&unit, json!({ "attack": 12, "health": 10 }));
             assert!(has_keyword(&s.stats(&unit).keywords, KeywordKind::Charge));

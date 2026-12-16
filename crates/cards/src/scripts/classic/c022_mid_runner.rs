@@ -340,7 +340,7 @@ mod tests {
 
             #[test]
             fn r275_is_a_4_2_with_the_same_text_the_designer_s_word_docs_radiant_audit_md() {
-                let mut s = scenario(json!({ "p1": { "field": [{ "def": RUNNER, "radiant": true }], "hand": [ANCHOR] } }));
+                let mut s = scenario(json!({ "p1": { "field": [card_spec(RUNNER, true)], "hand": [ANCHOR] } }));
                 s.expect_stats(RUNNER, json!({ "attack": 4, "health": 2 }));
                 let def = crate::card_def(ID);
                 assert_eq!(def.radiant.text, def.base.text);
@@ -349,7 +349,7 @@ mod tests {
             #[test]
             fn in_lane_3_it_tributes_itself_and_with_4_mana_it_bounces_three() {
                 let mut s = scenario(json!({
-                    "p1": { "hand": [{ "def": RUNNER, "radiant": true }, ANCHOR] },
+                    "p1": { "hand": [card_spec(RUNNER, true), ANCHOR] },
                     "p2": { "hand": [ANCHOR], "field": [VANILLA, MENACE, TEMPO] },
                 }));
 
@@ -362,7 +362,7 @@ mod tests {
             #[test]
             fn with_3_mana_it_stays_out_of_lane_3_and_bounces_nothing() {
                 let mut s = scenario(json!({
-                    "p1": { "hand": [{ "def": RUNNER, "radiant": true }, ANCHOR], "mana": 3 },
+                    "p1": { "hand": [card_spec(RUNNER, true), ANCHOR], "mana": 3 },
                     "p2": { "hand": [ANCHOR], "field": [VANILLA] },
                 }));
 

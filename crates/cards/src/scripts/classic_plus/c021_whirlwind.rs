@@ -226,7 +226,7 @@ mod tests {
             #[test]
             fn r68_returns_from_the_graveyard_to_its_owner_s_hand_at_the_end_of_the_turn_it_was_played() {
                 let mut s = scenario(json!({
-                    "p1": { "hand": [{ "def": WHIRLWIND, "radiant": true }, FILLER], "library": DECK },
+                    "p1": { "hand": [card_spec(WHIRLWIND, true), FILLER], "library": DECK },
                     "p2": { "hand": [FILLER], "field": [BODY], "library": DECK },
                 }));
                 let card = s.card(WHIRLWIND).clone();
@@ -242,7 +242,7 @@ mod tests {
             #[test]
             fn r153_a_radiant_whirlwind_that_reached_the_graveyard_without_being_played_stays_there() {
                 let mut s = scenario(json!({
-                    "p1": { "hand": [FILLER], "graveyard": [{ "def": WHIRLWIND, "radiant": true }], "library": DECK },
+                    "p1": { "hand": [FILLER], "graveyard": [card_spec(WHIRLWIND, true)], "library": DECK },
                     "p2": { "hand": [FILLER], "library": DECK },
                 }));
                 let card = s.card(WHIRLWIND).clone();
@@ -254,7 +254,7 @@ mod tests {
             fn s2_4_r317_a_full_hand_burns_it_on_the_way_back() {
                 crate::register_all();
                 let cap = usize::try_from(HAND_CAP).expect("a hand cap");
-                let mut hand = vec![json!({ "def": WHIRLWIND, "radiant": true })];
+                let mut hand = vec![json!(card_spec(WHIRLWIND, true))];
                 hand.extend(std::iter::repeat_n(json!(FILLER), cap - 1));
                 let mut s = scenario(json!({
                     "p1": { "hand": hand, "library": DECK },

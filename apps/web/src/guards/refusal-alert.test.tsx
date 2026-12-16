@@ -860,6 +860,7 @@ const EXEMPT: Record<string, string> = {
   "routes/GameBanner.tsx": "the live banner's Abandon is a one-press action with no pick beside it: pressing it again clears the last failure (R5381000)",
   "routes/NewsPanel.tsx": READ,
   "routes/QuestsPanel.tsx": ACTION,
+  "shell/QueueBanner.tsx": "the queue banner's Cancel is a one-press action with no pick beside it: pressing it again clears the last failure (R3729001)",
   "shop/CosmeticPacks.tsx": ACTION,
   "shop/PackDetail.tsx": ACTION,
   "together/ChallengeToast.tsx": "answers an incoming challenge (Accept, Decline): no picks; each press clears the last answer",

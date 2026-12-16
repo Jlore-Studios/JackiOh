@@ -123,7 +123,7 @@ mod tests {
         #[test]
         fn s6_3_then_it_recruits_the_first_permanent_from_your_new_deck() {
             let mut s = scenario(json!({
-                "p1": { "hand": [{ "def": KING, "radiant": true }, STOCKPILE], "library": [TIMMY] },
+                "p1": { "hand": [card_spec(KING, true), STOCKPILE], "library": [TIMMY] },
                 "p2": p2_with(json!([STOCKPILE, MENACE, VANILLA]))
             }));
             s.play(KING, json!({}));
@@ -137,7 +137,7 @@ mod tests {
         #[test]
         fn s6_3_no_permanent_in_the_new_deck_or_a_full_row_recruits_nothing() {
             let mut none = scenario(json!({
-                "p1": { "hand": [{ "def": KING, "radiant": true }, STOCKPILE], "library": [TIMMY] },
+                "p1": { "hand": [card_spec(KING, true), STOCKPILE], "library": [TIMMY] },
                 "p2": p2_with(json!([STOCKPILE]))
             }));
             none.play(KING, json!({}));
@@ -145,7 +145,7 @@ mod tests {
 
             let mut full = scenario(json!({
                 "p1": {
-                    "hand": [{ "def": KING, "radiant": true }, STOCKPILE],
+                    "hand": [card_spec(KING, true), STOCKPILE],
                     "field": [
                         { "def": TIMMY, "lane": 1 },
                         { "def": TIMMY, "lane": 2 },
@@ -163,7 +163,7 @@ mod tests {
         #[test]
         fn r33_a_trap_it_recruits_lands_face_down_and_the_other_player_is_not_told_which() {
             let mut s = scenario(json!({
-                "p1": { "hand": [{ "def": KING, "radiant": true }, STOCKPILE], "library": [TIMMY] },
+                "p1": { "hand": [card_spec(KING, true), STOCKPILE], "library": [TIMMY] },
                 "p2": p2_with(json!([SHEEPISH]))
             }));
             s.play(KING, json!({}));
@@ -178,7 +178,7 @@ mod tests {
         #[test]
         fn r386_its_tuned_number_one_upgrade_makes_it_recruit_2() {
             let mut s = scenario(json!({
-                "p1": { "hand": [{ "def": KING, "radiant": true }, STOCKPILE], "library": [TIMMY] },
+                "p1": { "hand": [card_spec(KING, true), STOCKPILE], "library": [TIMMY] },
                 "p2": p2_with(json!([MENACE, VANILLA, TIMMY]))
             }));
             step_param(s.card_mut(KING), "recruits", 1);

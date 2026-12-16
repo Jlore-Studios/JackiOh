@@ -183,7 +183,7 @@ mod tests {
         fn r70_a_free_cast_always_qualifies_a_cast_on_draw_card_is_countered_and_exiled() {
             let mut s = scenario(json!({
                 "p1": { "hand": [VANILLA], "backrow": [armed(false, 2)], "library": [VANILLA, VANILLA] },
-                "p2": { "hand": [VANILLA], "library": [{ "def": HINDER, "radiant": true }, VANILLA, VANILLA] },
+                "p2": { "hand": [VANILLA], "library": [card_spec(HINDER, true), VANILLA, VANILLA] },
             }));
             let hinder = s.card(HINDER).clone();
 

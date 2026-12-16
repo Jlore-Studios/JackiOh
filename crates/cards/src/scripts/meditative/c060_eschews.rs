@@ -1,4 +1,4 @@
-//! M #60 Eschews (SPEC §8.8 row 60, R1082, R70, R452, R2476000).
+//! M #60 Eschews (SPEC §8.8 row 60, R1082, R70, R452, R2476000, R380).
 //! `cast_random` over `{ anyTags: [Human, Book, CN, AI] }` (R1422, R1421), each definition once, never
 //! Eschews (R387); a `destroyed` trigger counts your Units' deaths in `memory.deaths` since entry (R78);
 //! `tribute_when` Tributes it at the next state check (C #88, R403). R4423000: a death is read by what the
@@ -120,7 +120,7 @@ mod tests {
                 "field": [TIMMY, TIMMY, TIMMY, TIMMY, TIMMY],
                 "library": filler(3),
             },
-            "p2": { "hand": [FILLER], "library": filler(4) },
+            "p2": idle(),
         }))
     }
 
@@ -160,7 +160,7 @@ mod tests {
                 let mut s = scenario(json!({
                     "seed": "eschews-cast",
                     "p1": { "hand": [ESCHEWS, FILLER], "library": filler(3) },
-                    "p2": { "hand": [FILLER], "library": filler(4) },
+                    "p2": idle(),
                 }));
                 s.play(ESCHEWS, json!({}));
                 s.end_turn();
@@ -219,10 +219,10 @@ mod tests {
                 let mut s = scenario(json!({
                     "seed": "eschews-radiant-cast",
                     "p1": {
-                        "hand": [{ "def": ESCHEWS, "radiant": true }, FILLER],
+                        "hand": [card_spec(ESCHEWS, true), FILLER],
                         "library": filler(3),
                     },
-                    "p2": { "hand": [FILLER], "library": filler(4) },
+                    "p2": idle(),
                 }));
                 s.play(ESCHEWS, json!({}));
                 s.end_turn();
@@ -261,7 +261,7 @@ mod tests {
                     "backrow": [{ "def": ESCHEWS, "faceUp": true, "lane": 1 }],
                     "library": filler(3),
                 },
-                "p2": { "hand": [FILLER], "library": filler(4) },
+                "p2": idle(),
             }));
             let set = crate::set_cloaked(&mut s, P1, crate::CLOAKED_UNIT, 2);
             s.play(MAGIC_JAMMED, json!({ "targets": pick::id(&set) }));

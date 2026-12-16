@@ -132,7 +132,7 @@ mod tests {
         #[test]
         fn r59_a_target_the_hit_kills_still_has_its_neighbours_hit() {
             let mut s = scenario(json!({
-                "p1": { "hand": [{ "def": FROSTBOLT, "radiant": true }, FILLER] },
+                "p1": { "hand": [card_spec(FROSTBOLT, true), FILLER] },
                 "p2": { "hand": [FILLER], "field": [MENACE, VANILLA, MENACE] },
             }));
             let left = s.unit_at(P2, 1);
@@ -149,7 +149,7 @@ mod tests {
         #[test]
         fn aimed_at_a_hero_it_has_no_neighbours() {
             let mut s = scenario(json!({
-                "p1": { "hand": [{ "def": FROSTBOLT, "radiant": true }, FILLER] },
+                "p1": { "hand": [card_spec(FROSTBOLT, true), FILLER] },
                 "p2": { "hand": [FILLER], "field": [MENACE] },
             }));
             let menace = s.unit_at(P2, 1);
@@ -163,7 +163,7 @@ mod tests {
         #[test]
         fn r1867004_deals_5_to_the_target_and_to_each_unit_beside_it_the_neighbours_not_frozen() {
             let mut s = scenario(json!({
-                "p1": { "hand": [{ "def": FROSTBOLT, "radiant": true }, FILLER] },
+                "p1": { "hand": [card_spec(FROSTBOLT, true), FILLER] },
                 "p2": { "hand": [FILLER], "field": [MENACE, MENACE, MENACE, MENACE] },
             }));
             let left = s.unit_at(P2, 1);

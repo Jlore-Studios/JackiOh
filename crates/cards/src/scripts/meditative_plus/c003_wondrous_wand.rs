@@ -196,7 +196,7 @@ mod tests {
 
     #[test]
     fn radiant_draws_2_each_costing_0() {
-        let mut s = scenario(json!({ "p1": { "hand": [{ "def": WAND, "radiant": true }, VANILLA], "library": [FILLER, FILLER, FILLER] } }));
+        let mut s = scenario(json!({ "p1": { "hand": [card_spec(WAND, true), VANILLA], "library": [FILLER, FILLER, FILLER] } }));
         s.play(WAND, json!({}));
         assert_eq!(drawn_ids(s.last_events(), P1).len(), 2);
         assert_eq!(s.hand(P1).into_iter().filter(|card| card.def_id == FILLER).count(), 2);
@@ -211,7 +211,7 @@ mod tests {
     fn radiant_embiggened_draws_4_each_costing_0() {
         let mut s = scenario(json!({
             "p1": {
-                "hand": [{ "def": WAND, "radiant": true }, VANILLA],
+                "hand": [card_spec(WAND, true), VANILLA],
                 "library": [FILLER, FILLER, FILLER, FILLER, FILLER, FILLER],
             },
         }));

@@ -232,7 +232,7 @@ mod tests {
             #[test]
             fn cry_your_next_trap_field_trap_or_field_spell_costs_0() {
                 let mut s = scenario(json!({
-                    "p1": { "hand": [{ "def": TRICKSTER, "radiant": true }, FIELD_SPELL, TESLA, TWO_TRAP, STOCKPILE] },
+                    "p1": { "hand": [card_spec(TRICKSTER, true), FIELD_SPELL, TESLA, TWO_TRAP, STOCKPILE] },
                     "p2": { "hand": [STOCKPILE] },
                 }));
                 s.play(TRICKSTER, json!({}));
@@ -248,7 +248,7 @@ mod tests {
             #[test]
             fn r386_a_degrade_makes_the_next_one_cost_1_and_an_upgrade_finds_the_cost_at_its_floor_of_0() {
                 let mut s = scenario(json!({
-                    "p1": { "hand": [{ "def": TRICKSTER, "radiant": true }, FIELD_SPELL, STOCKPILE] },
+                    "p1": { "hand": [card_spec(TRICKSTER, true), FIELD_SPELL, STOCKPILE] },
                     "p2": { "hand": [STOCKPILE] },
                 }));
                 assert!(!crate::can_upgrade_number(&s, TRICKSTER, "setCost"));
@@ -260,7 +260,7 @@ mod tests {
             #[test]
             fn spells_and_units_neither_use_nor_consume_it_and_it_waits_across_turns() {
                 let mut s = scenario(json!({
-                    "p1": { "hand": [{ "def": TRICKSTER, "radiant": true }, STOCKPILE, FIELD_SPELL], "library": [STOCKPILE, STOCKPILE] },
+                    "p1": { "hand": [card_spec(TRICKSTER, true), STOCKPILE, FIELD_SPELL], "library": [STOCKPILE, STOCKPILE] },
                     "p2": { "hand": [STOCKPILE, STOCKPILE], "library": [STOCKPILE, STOCKPILE] },
                 }));
                 s.play(TRICKSTER, json!({}));

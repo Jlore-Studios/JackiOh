@@ -289,7 +289,7 @@ mod tests {
     fn r984_the_radiant_face_rewards_you_and_punishes_the_opponent_for_20() {
         let mut s = scenario(json!({
             "seed": "meditative-040-radiant-reward",
-            "p1": { "mana": 10, "backrow": [{ "def": ID, "radiant": true }], "hand": [WOOD, FIRE] },
+            "p1": { "mana": 10, "backrow": [card_spec(ID, true)], "hand": [WOOD, FIRE] },
             "p2": { "hand": ["core-005"] },
         }));
         s.play(WOOD, json!({}));
@@ -299,7 +299,7 @@ mod tests {
         let mut s = scenario(json!({
             "seed": "meditative-040-radiant-punish",
             "active": "p2",
-            "p1": { "backrow": [{ "def": ID, "radiant": true }] },
+            "p1": { "backrow": [card_spec(ID, true)] },
             "p2": { "mana": 10, "hand": [WOOD, EARTH] },
         }));
         s.play(WOOD, json!({}));
@@ -318,7 +318,7 @@ mod tests {
         for radiant in [false, true] {
             let mut s = scenario(json!({
                 "seed": format!("meditative-040-lines-{radiant}"),
-                "p1": { "mana": 10, "backrow": [{ "def": ID, "radiant": radiant }], "hand": [WOOD] },
+                "p1": { "mana": 10, "backrow": [card_spec(ID, radiant)], "hand": [WOOD] },
                 "p2": { "hand": ["core-005"] },
             }));
             let def = crate::card_def(ID);
@@ -357,7 +357,7 @@ mod tests {
         for radiant in [false, true] {
             let s = scenario(json!({
                 "seed": "meditative-040-no-luck",
-                "p1": { "mana": 10, "backrow": [{ "def": ID, "radiant": radiant }] },
+                "p1": { "mana": 10, "backrow": [card_spec(ID, radiant)] },
                 "p2": { "hand": ["core-005"] },
             }));
             assert_eq!(luck_of(s.state(), P1), 0, "radiant {radiant}");
@@ -635,7 +635,7 @@ mod tests {
     fn r984_the_radiant_face_never_punishes_you_nor_rewards_the_opponent() {
         let mut s = scenario(json!({
             "seed": "meditative-040-radiant-only-mine",
-            "p1": { "mana": 10, "backrow": [{ "def": ID, "radiant": true }], "hand": [WOOD, EARTH] },
+            "p1": { "mana": 10, "backrow": [card_spec(ID, true)], "hand": [WOOD, EARTH] },
             "p2": { "hand": ["core-005"] },
         }));
         s.play(WOOD, json!({}));
@@ -646,7 +646,7 @@ mod tests {
         let mut s = scenario(json!({
             "seed": "meditative-040-radiant-only-theirs",
             "active": "p2",
-            "p1": { "backrow": [{ "def": ID, "radiant": true }] },
+            "p1": { "backrow": [card_spec(ID, true)] },
             "p2": { "mana": 10, "hand": [WOOD, FIRE] },
         }));
         s.play(WOOD, json!({}));
@@ -661,7 +661,7 @@ mod tests {
             "seed": seed,
             "p1": {
                 "mana": 10,
-                "backrow": [{ "def": ID, "radiant": radiant }],
+                "backrow": [card_spec(ID, radiant)],
                 "hand": hand,
                 "library": ["core-005", "core-005", "core-005"],
             },
@@ -718,7 +718,7 @@ mod tests {
             "seed": seed,
             "p1": {
                 "mana": 10,
-                "hand": [{ "def": ID, "radiant": radiant }, "core-005"],
+                "hand": [card_spec(ID, radiant), "core-005"],
                 "library": ["core-005", "core-005", "core-005"],
             },
             "p2": { "hand": ["core-005"], "library": ["core-005", "core-005", "core-005"] },

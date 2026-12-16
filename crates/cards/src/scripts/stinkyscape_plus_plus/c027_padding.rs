@@ -22,7 +22,7 @@ mod tests {
     fn holding(radiant: bool) -> Scenario {
         scenario(json!({
             "seed": "padding",
-            "p1": { "hand": [{ "def": ID, "radiant": radiant }, FILLER], "library": filler(4), "mana": 10 },
+            "p1": { "hand": [card_spec(ID, radiant), FILLER], "library": filler(4), "mana": 10 },
             "p2": { "field": [FOE], "hand": [FILLER], "library": filler(4) },
         }))
     }
@@ -82,7 +82,7 @@ mod tests {
         let mut s = scenario(json!({
             "seed": "padding-fuse",
             "p1": { "field": [ID], "hand": [HIT_JOB, FILLER], "library": filler(4), "mana": 10 },
-            "p2": { "hand": [FILLER], "library": filler(4) },
+            "p2": idle(),
         }));
         let piece = s.unit_at(P1, 1).id;
         s.play(HIT_JOB, pick::targets(pick::id(&piece)));

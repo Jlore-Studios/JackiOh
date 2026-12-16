@@ -32,7 +32,7 @@ use jackioh_server::db::store::{DailyNotifyRow, MatchStatus, ProfileStatus, Push
 use jackioh_shared::economy::rewards::utc_day_bounds;
 use jackioh_shared::notify::{NotifyInput, WaitingGame, decide_notify};
 
-use crate::support::common::{api, record_store_calls};
+use crate::support::common::{api, api_expect, record_store_calls};
 use crate::support::deps::{
     TestAppOptions, add_user, call, json_request, record_logs, send as send_request, test_app_with,
 };
@@ -109,11 +109,11 @@ fn random_challenge(friend: &Account, days: i64) -> Value {
 }
 
 async fn daily_game(app: &Arc<App>, from: &Account, to: &Account, days: i64) -> String {
-    let (status, body) =
-        api(app, "POST", "/api/daily/challenges", &from.token, random_challenge(to, days)).await;
-    assert_eq!(status, 201, "{body}");
+    let body =
+        api_expect(201, app, "POST", "/api/daily/challenges", &from.token, random_challenge(to, days)).await;
     let id = body["id"].as_str().expect("a challenge id").to_string();
-    let (status, body) = api(
+    let body = api_expect(
+        201,
         app,
         "POST",
         &format!("/api/daily/challenges/{id}/accept"),
@@ -121,7 +121,6 @@ async fn daily_game(app: &Arc<App>, from: &Account, to: &Account, days: i64) -> 
         json!({ "mode": "random" }),
     )
     .await;
-    assert_eq!(status, 201, "{body}");
     body["matchId"].as_str().expect("a match id").to_string()
 }
 
@@ -164,8 +163,7 @@ async fn send(
 
 /// Whether `GET /api/daily` lists `match_id` as `who`'s move. Marks nothing (R4233000).
 async fn list_has_move(app: &Arc<App>, who: &Account, match_id: &str) -> bool {
-    let (status, list) = api(app, "GET", "/api/daily", &who.token, Value::Null).await;
-    assert_eq!(status, 200, "{list}");
+    let list = api_expect(200, app, "GET", "/api/daily", &who.token, Value::Null).await;
     list["games"]
         .as_array()
         .expect("games")
@@ -367,14 +365,11 @@ async fn a_daily_game_is_played_to_its_end_across_a_restart() {
     let theirs = read(&app, other, &match_id).await;
     assert_eq!(theirs["over"], true, "{theirs}");
     assert_eq!(theirs["holds"], json!([]), "{theirs}");
-    let (status, list) = api(&app, "GET", "/api/daily", &other.token, Value::Null).await;
-    assert_eq!(status, 200, "{list}");
+    let list = api_expect(200, &app, "GET", "/api/daily", &other.token, Value::Null).await;
     assert_eq!(list["games"][0]["result"]["outcome"], "win", "{list}");
     assert_eq!(list["waiting"], 0, "{list}");
     // §9.5: the result is recorded, so the replay opens.
-    let (status, replay) =
-        api(&app, "GET", &format!("/api/replays/{match_id}"), &other.token, Value::Null).await;
-    assert_eq!(status, 200, "{replay}");
+    api_expect(200, &app, "GET", &format!("/api/replays/{match_id}"), &other.token, Value::Null).await;
 }
 
 #[tokio::test]
@@ -725,12 +720,9 @@ async fn r3934000_a_finished_game_whose_moves_were_purged_opens_as_its_result_an
     }
     assert_eq!(log_rows(&app, &match_id).await, 0);
 
-    let (status, body) =
-        api(&app, "GET", &format!("/api/daily/games/{match_id}"), &cy.token, Value::Null).await;
-    assert_eq!(status, 404, "{body}");
+    api_expect(404, &app, "GET", &format!("/api/daily/games/{match_id}"), &cy.token, Value::Null).await;
 
-    let (status, list) = api(&app, "GET", "/api/daily", &ada.token, Value::Null).await;
-    assert_eq!(status, 200, "{list}");
+    let list = api_expect(200, &app, "GET", "/api/daily", &ada.token, Value::Null).await;
     assert_eq!(list["games"][0]["over"], true, "{list}");
     assert_eq!(list["games"][0]["result"]["outcome"], "loss", "{list}");
 }
@@ -775,8 +767,7 @@ async fn r3727004_a_player_at_the_daily_cap_still_plays_a_live_game_and_is_refus
             .await;
     assert_eq!((status, code_of(&body)), (409, "daily_full"), "{body}");
 
-    let (status, body) = api(&app, "POST", "/api/queue", &ada.token, json!({ "mode": "random" })).await;
-    assert_eq!(status, 200, "{body}");
+    api_expect(200, &app, "POST", "/api/queue", &ada.token, json!({ "mode": "random" })).await;
     let game = read(&app, &ada, &games[0]).await;
     let seq = game["seq"].as_i64().expect("a seq");
     let (status, body) = send(&app, &ada, &games[0], seq, "concede-0", json!({ "type": "concede" })).await;
@@ -786,11 +777,9 @@ async fn r3727004_a_player_at_the_daily_cap_still_plays_a_live_game_and_is_refus
     assert!(tx.tickets_open_for_profile(&ada.id).await.expect("a read").is_some());
     tx.commit().await.expect("commit");
 
-    let (status, body) = api(&app, "POST", "/api/queue", &cy.token, json!({ "mode": "random" })).await;
-    assert_eq!(status, 200, "{body}");
+    api_expect(200, &app, "POST", "/api/queue", &cy.token, json!({ "mode": "random" })).await;
     try_pair(&app).await.expect("a sweep");
-    let (status, me) = api(&app, "GET", "/api/auth/me", &ada.token, Value::Null).await;
-    assert_eq!(status, 200, "{me}");
+    let me = api_expect(200, &app, "GET", "/api/auth/me", &ada.token, Value::Null).await;
     let live = me["currentMatchId"].as_str().expect("in a live match").to_string();
     assert!(!games.contains(&live));
     assert!(app.matches.actor_for(&app, &live).await.is_ok());
@@ -955,9 +944,8 @@ async fn r3727004_a_game_lost_on_time_no_longer_counts_toward_the_daily_cap() {
 async fn a_daily_challenge_to_an_offline_friend_opens_and_to_a_stranger_is_refused() {
     let (app, ada, bo) = two_friends().await;
     let cy = person(&app, 3, "Cy").await;
-    let (status, body) =
-        api(&app, "POST", "/api/daily/challenges", &ada.token, random_challenge(&bo, 7)).await;
-    assert_eq!(status, 201, "{body}");
+
+    api_expect(201, &app, "POST", "/api/daily/challenges", &ada.token, random_challenge(&bo, 7)).await;
     let (_, theirs) = api(&app, "GET", "/api/daily", &bo.token, Value::Null).await;
     assert_eq!(theirs["challenges"]["incoming"][0]["from"]["profileId"], ada.id.as_str(), "{theirs}");
     assert_eq!(theirs["challenges"]["incoming"][0]["perMoveDays"], 7, "{theirs}");
@@ -974,9 +962,8 @@ async fn a_daily_challenge_to_an_offline_friend_opens_and_to_a_stranger_is_refus
 async fn r3727007_a_block_cancels_open_daily_challenges_and_a_running_game_goes_on() {
     let (app, ada, bo) = two_friends().await;
     let match_id = daily_game(&app, &ada, &bo, 1).await;
-    let (status, body) =
-        api(&app, "POST", "/api/daily/challenges", &ada.token, random_challenge(&bo, 7)).await;
-    assert_eq!(status, 201, "{body}");
+
+    api_expect(201, &app, "POST", "/api/daily/challenges", &ada.token, random_challenge(&bo, 7)).await;
 
     let (status, body) = api(&app, "POST", "/api/blocks", &bo.token, json!({ "profileId": ada.id })).await;
     assert!(status == 201 || status == 204, "{status} {body}");
@@ -1002,9 +989,8 @@ async fn r3727007_a_block_cancels_open_daily_challenges_and_a_running_game_goes_
 #[tokio::test]
 async fn r4019000_a_banned_challengers_challenge_cannot_be_accepted() {
     let (app, ada, bo) = two_friends().await;
-    let (status, body) =
-        api(&app, "POST", "/api/daily/challenges", &ada.token, random_challenge(&bo, 1)).await;
-    assert_eq!(status, 201, "{body}");
+    let body =
+        api_expect(201, &app, "POST", "/api/daily/challenges", &ada.token, random_challenge(&bo, 1)).await;
     let id = body["id"].as_str().expect("a challenge id").to_string();
 
     {
@@ -1032,7 +1018,8 @@ async fn r4019000_a_banned_challengers_challenge_cannot_be_accepted() {
         tx.profiles_set_status(&ada.id, ProfileStatus::Active).await.expect("the unban");
         tx.commit().await.expect("commit");
     }
-    let (status, body) = api(
+    let body = api_expect(
+        201,
         &app,
         "POST",
         &format!("/api/daily/challenges/{id}/accept"),
@@ -1040,7 +1027,6 @@ async fn r4019000_a_banned_challengers_challenge_cannot_be_accepted() {
         json!({ "mode": "random" }),
     )
     .await;
-    assert_eq!(status, 201, "{body}");
     assert!(body["matchId"].is_string(), "{body}");
 }
 
@@ -1055,8 +1041,7 @@ async fn r4019000_a_seek_never_pairs_with_a_banned_seek() {
     let cy = person(&app, 3, "Cy").await;
     let seek = json!({ "mode": "random", "perMoveDays": 3 });
 
-    let (status, body) = api(&app, "POST", "/api/daily/seeks", &ada.token, seek.clone()).await;
-    assert_eq!(status, 201, "{body}");
+    let body = api_expect(201, &app, "POST", "/api/daily/seeks", &ada.token, seek.clone()).await;
     assert!(body["seekId"].is_string(), "{body}");
     {
         let mut tx = app.db.begin(Some(&ada.id)).await.expect("a transaction");
@@ -1064,12 +1049,10 @@ async fn r4019000_a_seek_never_pairs_with_a_banned_seek() {
         tx.commit().await.expect("commit");
     }
 
-    let (status, body) = api(&app, "POST", "/api/daily/seeks", &bo.token, seek.clone()).await;
-    assert_eq!(status, 201, "{body}");
+    let body = api_expect(201, &app, "POST", "/api/daily/seeks", &bo.token, seek.clone()).await;
     assert!(body["seekId"].is_string(), "no banned pairing: {body}");
 
-    let (status, body) = api(&app, "POST", "/api/daily/seeks", &cy.token, seek.clone()).await;
-    assert_eq!(status, 201, "{body}");
+    let body = api_expect(201, &app, "POST", "/api/daily/seeks", &cy.token, seek.clone()).await;
     assert!(body["matchId"].is_string(), "{body}");
 
     {
@@ -1078,8 +1061,7 @@ async fn r4019000_a_seek_never_pairs_with_a_banned_seek() {
         tx.commit().await.expect("commit");
     }
     let dan = person(&app, 4, "Dan").await;
-    let (status, body) = api(&app, "POST", "/api/daily/seeks", &dan.token, seek).await;
-    assert_eq!(status, 201, "{body}");
+    let body = api_expect(201, &app, "POST", "/api/daily/seeks", &dan.token, seek).await;
     assert!(body["matchId"].is_string(), "the unbanned seek pairs: {body}");
 }
 
@@ -1163,9 +1145,7 @@ async fn r4621000_a_finished_daily_game_stays_for_the_other_player_when_one_dele
 
         // R768: its replay still opens from Bo's seat while its log is kept.
         if !purged {
-            let (status, replay) =
-                api(&app, "GET", &format!("/api/replays/{match_id}"), &bo.token, Value::Null).await;
-            assert_eq!(status, 200, "{replay}");
+            api_expect(200, &app, "GET", &format!("/api/replays/{match_id}"), &bo.token, Value::Null).await;
         }
 
         let (status, body) =
@@ -1195,9 +1175,8 @@ async fn a_sweep_while_another_runs_does_nothing() {
 #[tokio::test]
 async fn a_daily_game_that_fails_to_start_leaves_its_challenge_or_seek_open() {
     let (app, ada, bo) = two_friends().await;
-    let (status, body) =
-        api(&app, "POST", "/api/daily/challenges", &ada.token, random_challenge(&bo, 1)).await;
-    assert_eq!(status, 201, "{body}");
+    let body =
+        api_expect(201, &app, "POST", "/api/daily/challenges", &ada.token, random_challenge(&bo, 1)).await;
     let id = body["id"].as_str().expect("a challenge id").to_string();
     let accept = format!("/api/daily/challenges/{id}/accept");
     fail_on(&app, "dailyGames.create", "the store cannot answer").await;
@@ -1211,12 +1190,10 @@ async fn a_daily_game_that_fails_to_start_leaves_its_challenge_or_seek_open() {
         Some(1),
         "the challenge is still open: {list}"
     );
-    let (status, body) = api(&app, "POST", &accept, &bo.token, json!({ "mode": "random" })).await;
-    assert_eq!(status, 201, "{body}");
+    api_expect(201, &app, "POST", &accept, &bo.token, json!({ "mode": "random" })).await;
 
     let seek = json!({ "mode": "random", "perMoveDays": 3 });
-    let (status, body) = api(&app, "POST", "/api/daily/seeks", &ada.token, seek.clone()).await;
-    assert_eq!(status, 201, "{body}");
+    let body = api_expect(201, &app, "POST", "/api/daily/seeks", &ada.token, seek.clone()).await;
     assert!(body["seekId"].is_string(), "{body}");
     fail_on(&app, "dailyGames.create", "the store cannot answer").await;
     let (status, body) = api(&app, "POST", "/api/daily/seeks", &bo.token, seek.clone()).await;
@@ -1224,8 +1201,7 @@ async fn a_daily_game_that_fails_to_start_leaves_its_challenge_or_seek_open() {
     assert_eq!(status, 500, "{body}");
     let (_, list) = api(&app, "GET", "/api/daily", &ada.token, Value::Null).await;
     assert_eq!(list["seeks"].as_array().map(Vec::len), Some(1), "Ada's seek is back: {list}");
-    let (status, body) = api(&app, "POST", "/api/daily/seeks", &bo.token, seek).await;
-    assert_eq!(status, 201, "{body}");
+    let body = api_expect(201, &app, "POST", "/api/daily/seeks", &bo.token, seek).await;
     assert!(body["matchId"].is_string(), "it pairs with Ada's seek: {body}");
 }
 
@@ -1295,15 +1271,13 @@ async fn r679_a_daily_game_a_glitch_voids_is_forgotten_and_holds_neither_account
         assert!(tables.results.is_empty(), "no result is written");
     }
     for who in [&ada, &bo] {
-        let (status, list) = api(&app, "GET", "/api/daily", &who.token, Value::Null).await;
-        assert_eq!(status, 200, "{list}");
+        let list = api_expect(200, &app, "GET", "/api/daily", &who.token, Value::Null).await;
         assert_eq!(list["games"], json!([]), "{list}");
         let (status, body) =
             api(&app, "GET", &format!("/api/daily/games/{match_id}"), &who.token, Value::Null).await;
         assert_eq!(status, 404, "{body}");
     }
-    let (status, body) = api(&app, "DELETE", "/api/account", &bo.token, Value::Null).await;
-    assert_eq!(status, 204, "{body}");
+    api_expect(204, &app, "DELETE", "/api/account", &bo.token, Value::Null).await;
     clear_overrides();
 }
 
@@ -1373,9 +1347,7 @@ async fn r3727005_a_daily_game_plays_on_its_catalog_after_a_patch_ships_and_its_
     assert_eq!(status, 200, "{body}");
     assert_eq!(body["over"], true, "{body}");
 
-    let (status, replay) =
-        api(&app, "GET", &format!("/api/replays/{match_id}"), &ada.token, Value::Null).await;
-    assert_eq!(status, 200, "{replay}");
+    api_expect(200, &app, "GET", &format!("/api/replays/{match_id}"), &ada.token, Value::Null).await;
     clear_overrides();
 }
 
@@ -1403,9 +1375,8 @@ async fn the_sweep_emails_once_per_account_and_none_when_off_or_without_email() 
     daily_game(&quiet, &ada, &bo, 1).await;
     daily_game(&quiet, &ada, &bo, 3).await;
     daily_game(&quiet, &cy, &dee, 1).await;
-    let (status, body) =
-        api(&quiet, "PUT", "/api/daily/settings", &bo.token, json!({ "emailOn": false })).await;
-    assert_eq!(status, 200, "{body}");
+    let body =
+        api_expect(200, &quiet, "PUT", "/api/daily/settings", &bo.token, json!({ "emailOn": false })).await;
     assert_eq!(body["emailOn"], false, "{body}");
 
     let (mail_api, seen) = fake_service(StatusCode::OK).await;
@@ -1619,8 +1590,7 @@ async fn push_answered(status: StatusCode) -> (String, Vec<String>) {
     let (push_api, seen) = fake_service(status).await;
     let app = push_app().await;
     let (ada, bo) = friends(&app).await;
-    let (status, settings) = api(&app, "GET", "/api/daily/settings", &ada.token, Value::Null).await;
-    assert_eq!(status, 200, "{settings}");
+    let settings = api_expect(200, &app, "GET", "/api/daily/settings", &ada.token, Value::Null).await;
     assert!(settings["vapidPublicKey"].is_string(), "{settings}");
     for (n, path) in [(1, "gone"), (2, "live")] {
         let (p256dh, auth) = browser_keys();
@@ -1853,9 +1823,7 @@ async fn a_push_remove_at_the_field_cap_reaches_the_delete_path() {
     let endpoint = format!("{base}{}", "x".repeat(PUSH_FIELD_MAX_LENGTH - base.len()));
     assert_eq!(endpoint.len(), PUSH_FIELD_MAX_LENGTH);
     subscribe(&app, &ada, 1, endpoint.clone()).await;
-    let (status, body) =
-        api(&app, "DELETE", "/api/daily/push", &ada.token, json!({ "endpoint": endpoint })).await;
-    assert_eq!(status, 204, "{body}");
+    api_expect(204, &app, "DELETE", "/api/daily/push", &ada.token, json!({ "endpoint": endpoint })).await;
     assert!(push_endpoints(&app, &ada).await.is_empty());
 }
 
@@ -1866,7 +1834,8 @@ async fn a_valid_push_subscription_round_trips_through_remove() {
     let ada = person(&app, 1, "Ada").await;
     let (p256dh, auth) = browser_keys();
     let endpoint = "https://fcm.googleapis.com/fcm/send/round-trip".to_string();
-    let (status, body) = api(
+    api_expect(
+        204,
         &app,
         "POST",
         "/api/daily/push",
@@ -1874,11 +1843,8 @@ async fn a_valid_push_subscription_round_trips_through_remove() {
         json!({ "endpoint": endpoint, "keys": { "p256dh": p256dh, "auth": auth } }),
     )
     .await;
-    assert_eq!(status, 204, "{body}");
     assert_eq!(push_endpoints(&app, &ada).await, vec![endpoint.clone()]);
-    let (status, body) =
-        api(&app, "DELETE", "/api/daily/push", &ada.token, json!({ "endpoint": endpoint })).await;
-    assert_eq!(status, 204, "{body}");
+    api_expect(204, &app, "DELETE", "/api/daily/push", &ada.token, json!({ "endpoint": endpoint })).await;
     assert!(push_endpoints(&app, &ada).await.is_empty());
 }
 
@@ -2629,7 +2595,8 @@ mod r4039000_daily_feed {
         let (_, body) =
             api(&app, "POST", "/api/daily/challenges", &ada.token, random_challenge(&bo, 1)).await;
         let id = body["id"].as_str().expect("a challenge id").to_string();
-        let (status, body) = api(
+        let body = api_expect(
+            201,
             &app,
             "POST",
             &format!("/api/daily/challenges/{id}/accept"),
@@ -2637,7 +2604,6 @@ mod r4039000_daily_feed {
             json!({ "mode": "random" }),
         )
         .await;
-        assert_eq!(status, 201, "{body}");
         let rows = unread(&app, &ada).await;
         assert_eq!(
             rows.iter()
@@ -2657,11 +2623,9 @@ mod r4039000_daily_feed {
         let ada = person(&app, 1, "Ada").await;
         let bo = person(&app, 2, "Bo").await;
         let seek = json!({ "mode": "random", "perMoveDays": 3 });
-        let (status, body) = api(&app, "POST", "/api/daily/seeks", &ada.token, seek.clone()).await;
-        assert_eq!(status, 201, "{body}");
+        api_expect(201, &app, "POST", "/api/daily/seeks", &ada.token, seek.clone()).await;
         assert_eq!(feed_kinds(&feed(&app, &ada).await), Vec::<String>::new(), "a seek alone tells nobody");
-        let (status, body) = api(&app, "POST", "/api/daily/seeks", &bo.token, seek).await;
-        assert_eq!(status, 201, "{body}");
+        let body = api_expect(201, &app, "POST", "/api/daily/seeks", &bo.token, seek).await;
         let match_id = body["matchId"].as_str().expect("it paired").to_string();
         let rows = unread(&app, &ada).await;
         assert_eq!(
@@ -2719,8 +2683,7 @@ mod r4233000_read_on_open {
     use crate::support::store::feed_kinds;
 
     async fn social_unread(app: &Arc<App>, who: &Account) -> Value {
-        let (status, social) = api(app, "GET", "/api/social", &who.token, Value::Null).await;
-        assert_eq!(status, 200, "{social}");
+        let social = api_expect(200, app, "GET", "/api/social", &who.token, Value::Null).await;
         social["notificationsUnread"].clone()
     }
 
@@ -2832,7 +2795,8 @@ mod r4233000_read_on_open {
         let second = body["id"].as_str().expect("a challenge id").to_string();
         let rows = of_kind(&app, &bo, "dailyChallenge").await;
         assert_eq!(rows.len(), 2, "{rows:?}");
-        let (status, body) = api(
+        api_expect(
+            201,
             &app,
             "POST",
             &format!("/api/daily/challenges/{second}/accept"),
@@ -2840,7 +2804,6 @@ mod r4233000_read_on_open {
             json!({ "mode": "random" }),
         )
         .await;
-        assert_eq!(status, 201, "{body}");
         let rows = of_kind(&app, &bo, "dailyChallenge").await;
         assert_eq!(
             rows.iter().map(|row| (row["subject"].clone(), row["read"].clone())).collect::<Vec<_>>(),
@@ -2861,7 +2824,8 @@ mod r4233000_read_on_open {
             api(&app, "POST", "/api/daily/challenges", &ada.token, random_challenge(&bo, 3)).await;
         assert_eq!(status, 201, "{body}");
         let challenge = body["id"].as_str().expect("a challenge id").to_string();
-        let (status, body) = api(
+        let body = api_expect(
+            201,
             &app,
             "POST",
             &format!("/api/daily/challenges/{challenge}/accept"),
@@ -2869,7 +2833,6 @@ mod r4233000_read_on_open {
             json!({ "mode": "random" }),
         )
         .await;
-        assert_eq!(status, 201, "{body}");
         let match_id = body["matchId"].as_str().expect("a match id").to_string();
         let answered = of_kind(&app, &ada, "dailyAnswered").await;
         assert_eq!(answered.len(), 1, "{answered:?}");
@@ -2917,8 +2880,7 @@ mod r4233000_read_on_open {
             let ada_token = ada.token.clone();
             let body = random_challenge(&bo, days);
             async move {
-                let (status, body) = api(&app, "POST", "/api/daily/challenges", &ada_token, body).await;
-                assert_eq!(status, 201, "{body}");
+                let body = api_expect(201, &app, "POST", "/api/daily/challenges", &ada_token, body).await;
                 body["id"].as_str().expect("a challenge id").to_string()
             }
         };
@@ -2931,9 +2893,7 @@ mod r4233000_read_on_open {
 
         let unfriended = challenge(3).await;
         assert_eq!(social_unread(&app, &bo).await, json!(1));
-        let (status, body) =
-            api(&app, "DELETE", &format!("/api/friends/{}", bo.id), &ada.token, Value::Null).await;
-        assert_eq!(status, 204, "{body}");
+        api_expect(204, &app, "DELETE", &format!("/api/friends/{}", bo.id), &ada.token, Value::Null).await;
         assert_eq!(social_unread(&app, &bo).await, json!(0));
         befriend(&app, &ada, &bo).await;
         assert_eq!(social_unread(&app, &bo).await, json!(0));
@@ -3005,8 +2965,7 @@ async fn list_reads_every_games_portraits_in_one_match_read() {
     }
 
     let calls = record_calls(&app).await;
-    let (status, ada_list) = api(&app, "GET", "/api/daily", &ada.token, Value::Null).await;
-    assert_eq!(status, 200, "{ada_list}");
+    let ada_list = api_expect(200, &app, "GET", "/api/daily", &ada.token, Value::Null).await;
     let seen = calls.lock().expect("call log").clone();
     stop_failing(&app).await;
     assert_eq!(seen.iter().filter(|call| call.as_str() == "matches.portraits").count(), 1, "{seen:?}");
@@ -3184,8 +3143,7 @@ mod r5440000_a_pairing_seek_claims_with_its_game {
     }
 
     async fn waiting_seek(app: &Arc<App>, ada: &Account) -> String {
-        let (status, body) = api(app, "POST", "/api/daily/seeks", &ada.token, seek_body()).await;
-        assert_eq!(status, 201, "{body}");
+        let body = api_expect(201, app, "POST", "/api/daily/seeks", &ada.token, seek_body()).await;
         body["seekId"].as_str().expect("a seek id").to_string()
     }
 
@@ -3222,9 +3180,7 @@ mod r5440000_a_pairing_seek_claims_with_its_game {
     }
 
     async fn list_of(app: &Arc<App>, who: &Account) -> Value {
-        let (status, list) = api(app, "GET", "/api/daily", &who.token, Value::Null).await;
-        assert_eq!(status, 200, "{list}");
-        list
+        api_expect(200, app, "GET", "/api/daily", &who.token, Value::Null).await
     }
 
     #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
@@ -3413,14 +3369,13 @@ async fn r6370000_a_daily_challenge_plays_the_challenger_s_format() {
     let (app, ada, bo) = two_friends().await;
     let mut asked = random_challenge(&bo, 3);
     asked["format"] = json!("junk");
-    let (status, body) = api(&app, "POST", "/api/daily/challenges", &ada.token, asked.clone()).await;
-    assert_eq!(status, 400, "{body}");
+    api_expect(400, &app, "POST", "/api/daily/challenges", &ada.token, asked.clone()).await;
     asked["format"] = json!("classic");
-    let (status, body) = api(&app, "POST", "/api/daily/challenges", &ada.token, asked).await;
-    assert_eq!(status, 201, "{body}");
+    let body = api_expect(201, &app, "POST", "/api/daily/challenges", &ada.token, asked).await;
     let id = body["id"].as_str().expect("a challenge id").to_string();
     // The accept asks another format: the challenger's decides.
-    let (status, body) = api(
+    let body = api_expect(
+        201,
         &app,
         "POST",
         &format!("/api/daily/challenges/{id}/accept"),
@@ -3428,7 +3383,6 @@ async fn r6370000_a_daily_challenge_plays_the_challenger_s_format() {
         json!({ "mode": "random", "format": "core" }),
     )
     .await;
-    assert_eq!(status, 201, "{body}");
     let match_id = body["matchId"].as_str().expect("a match id").to_string();
     let (format, cards) = format_and_decks(&app, &match_id).await;
     assert_eq!(format, Some(Format::Classic));

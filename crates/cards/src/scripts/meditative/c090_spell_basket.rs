@@ -49,7 +49,7 @@ mod tests {
     const FILLER: &str = "core-016";
 
     fn holding(seed: &str, radiant: bool, others: usize) -> Scenario {
-        let mut hand = vec![json!({ "def": ID, "radiant": radiant })];
+        let mut hand = vec![json!(card_spec(ID, radiant))];
         hand.extend((0..others).map(|_| json!(FILLER)));
         crate::scenario(json!({
             "seed": seed,

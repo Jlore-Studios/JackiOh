@@ -124,7 +124,7 @@ mod tests {
                     "p1": {
                         "field": [{ "def": ID, "lane": 1 }],
                         "hand": [FILLER],
-                        "library": [RUSHER, PLAIN, { "def": RUSHER, "radiant": true }, FILLER],
+                        "library": [RUSHER, PLAIN, card_spec(RUSHER, true), FILLER],
                     },
                     "p2": { "hand": [FILLER], "field": [WALL], "library": crate::filler(4) },
                 }));
@@ -184,7 +184,7 @@ mod tests {
         #[test]
         fn rush_reaches_play_it_attacks_a_unit_the_turn_it_is_played() {
             let mut s = scenario(json!({
-                "p1": { "hand": [{ "def": ID, "radiant": true }, FILLER], "library": crate::filler(4) },
+                "p1": { "hand": [card_spec(ID, true), FILLER], "library": crate::filler(4) },
                 "p2": { "hand": [FILLER], "field": [PLAIN], "library": crate::filler(4) },
             }));
             s.play(ID, json!({ "zone": 1 }));

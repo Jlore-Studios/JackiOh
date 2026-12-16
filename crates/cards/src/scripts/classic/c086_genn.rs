@@ -97,7 +97,7 @@ mod tests {
         /// R276 42/42 with no text: tripled as #8's, so the faces differ
         #[test]
         fn r276_42_42_with_no_text_tripled_as_n8_s_so_the_faces_differ() {
-            let mut s = scenario(json!({ "p1": { "field": [{ "def": GENN, "radiant": true }] } }));
+            let mut s = scenario(json!({ "p1": { "field": [card_spec(GENN, true)] } }));
             s.expect_stats(GENN, json!({ "attack": 42, "health": 42 }));
             assert_eq!(json!([def().radiant.text, js(&def().radiant.keywords)]), json!(["", []]));
             let scripts = script();

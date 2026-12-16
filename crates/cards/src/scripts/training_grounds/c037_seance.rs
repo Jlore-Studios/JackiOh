@@ -43,7 +43,7 @@ mod tests {
     const TRAP: &str = "core-041"; // Sheepish: a Trap
 
     fn board(radiant: bool, hand: Value, theirs: Value, their_backrow: Value) -> Scenario {
-        let mut cards = vec![json!({ "def": SEANCE, "radiant": radiant })];
+        let mut cards = vec![json!(card_spec(SEANCE, radiant))];
         cards.extend(hand.as_array().cloned().unwrap_or_default());
         scenario(json!({
             "p1": { "hand": cards, "mana": 10, "library": filler(4) },

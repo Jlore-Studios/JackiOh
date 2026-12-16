@@ -36,8 +36,8 @@ mod tests {
     fn swarming(radiant: bool, field: Value) -> Scenario {
         scenario(json!({
             "seed": "s135",
-            "p1": { "hand": [{ "def": ID, "radiant": radiant }], "field": field, "library": filler(4), "mana": 10 },
-            "p2": { "hand": [FILLER], "library": filler(4) },
+            "p1": { "hand": [card_spec(ID, radiant)], "field": field, "library": filler(4), "mana": 10 },
+            "p2": idle(),
         }))
     }
 

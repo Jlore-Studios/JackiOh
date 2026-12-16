@@ -76,7 +76,7 @@ mod tests {
     fn setup(seed: &str, radiant: bool) -> Scenario {
         crate::scenario(json!({
             "seed": seed,
-            "p1": { "hand": [{ "def": ID, "radiant": radiant }, FILLER], "library": [SPARE, SPARE] },
+            "p1": { "hand": [card_spec(ID, radiant), FILLER], "library": [SPARE, SPARE] },
             "p2": { "hand": [FILLER], "library": [SPARE, SPARE] },
         }))
     }

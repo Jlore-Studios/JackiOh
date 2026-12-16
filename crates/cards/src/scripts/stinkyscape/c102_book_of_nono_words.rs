@@ -55,7 +55,7 @@ mod tests {
 
     fn book_board(radiant: bool, hand: Value) -> Scenario {
         crate::register_all();
-        let mut held = vec![json!({ "def": BOOK, "radiant": radiant })];
+        let mut held = vec![json!(card_spec(BOOK, radiant))];
         held.extend(hand.as_array().cloned().unwrap_or_default());
         scenario(json!({
             "p1": { "hand": held, "mana": 10 },

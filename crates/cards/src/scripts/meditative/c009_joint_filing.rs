@@ -258,7 +258,7 @@ mod tests {
     fn filed(seed: &str, radiant: bool) -> Scenario {
         let mut s = scenario(json!({
             "seed": seed,
-            "p1": side(json!({ "backrow": [{ "def": ID, "radiant": radiant }], "mana": 3 })),
+            "p1": side(json!({ "backrow": [card_spec(ID, radiant)], "mana": 3 })),
             "p2": side(json!({})),
         }));
         s.state_mut().players.p1.auto_end_turn = Some(false);
@@ -387,7 +387,7 @@ mod tests {
         #[test]
         fn s2_4_a_full_hand_burns_the_card_added_past_the_cap() {
             // The Radiant Cry adds two: with 9 cards left in hand after the play, the second burns.
-            let mut hand = vec![json!({ "def": ID, "radiant": true })];
+            let mut hand = vec![json!(card_spec(ID, true))];
             hand.extend((0..9).map(|_| json!(FILLER)));
             let s = crate::under_kept(ID, script_v0_6_9n(), || played("filing-burn", json!(hand)));
             assert_eq!(s.hand(P1).len(), 10);
@@ -436,7 +436,7 @@ mod tests {
         #[test]
         fn r821_three_runs_in_all() {
             let mut s = scenario(json!({
-                "p1": side(json!({ "backrow": [{ "def": ID, "radiant": true }], "field": [SHREDDER] })),
+                "p1": side(json!({ "backrow": [card_spec(ID, true)], "field": [SHREDDER] })),
                 "p2": side(json!({})),
             }));
             s.end_turn();
@@ -446,7 +446,7 @@ mod tests {
         #[test]
         fn r821_three_rush_tokens_at_the_start_of_your_turn() {
             let mut s = scenario(json!({
-                "p1": side(json!({ "backrow": [{ "def": ID, "radiant": true }, FARM] })),
+                "p1": side(json!({ "backrow": [card_spec(ID, true), FARM] })),
                 "p2": side(json!({})),
             }));
             s.start_turn();

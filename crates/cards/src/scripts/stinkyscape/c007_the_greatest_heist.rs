@@ -234,7 +234,7 @@ mod tests {
 
     /// Each turn ends when the test ends it (R82).
     fn holding(radiant: bool, seed: &str, hand: &[&str]) -> Scenario {
-        let mut cards = vec![json!({ "def": ID, "radiant": radiant })];
+        let mut cards = vec![json!(card_spec(ID, radiant))];
         cards.extend(hand.iter().map(|card| json!(card)));
         let mut s = scenario(json!({
             "seed": seed,

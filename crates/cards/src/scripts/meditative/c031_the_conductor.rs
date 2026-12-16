@@ -68,7 +68,7 @@ mod tests {
             "seed": seed,
             "p1": {
                 "mana": 10,
-                "hand": [{ "def": CONDUCTOR, "radiant": radiant }, FILLER],
+                "hand": [card_spec(CONDUCTOR, radiant), FILLER],
                 "library": library,
             },
             "p2": { "hand": [FILLER], "library": self::library() },

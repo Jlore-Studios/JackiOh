@@ -43,7 +43,7 @@ mod tests {
 
     fn swarm(radiant: bool) -> Scenario {
         let mut s = scenario(json!({
-            "p1": { "hand": [{ "def": ID, "radiant": radiant }], "library": filler(4), "mana": MANA },
+            "p1": { "hand": [card_spec(ID, radiant)], "library": filler(4), "mana": MANA },
             "p2": { "library": filler(4) },
         }));
         for player in [P1, P2] {
@@ -87,7 +87,7 @@ mod tests {
         fn r802_x_1_casts_it_once_with_no_echo() {
             let s = cast(false, 1);
             assert_eq!(scans(&s), 1);
-            assert!(s.state().pending.is_none());
+            assert_no_prompt(&s);
         }
 
         #[test]

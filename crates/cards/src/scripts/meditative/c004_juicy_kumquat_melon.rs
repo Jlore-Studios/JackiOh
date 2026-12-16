@@ -241,7 +241,7 @@ mod tests {
             fn radiant_each_card_that_reaches_the_hand_costs_2_less() {
                 let mut s = scenario(json!({
                     "p1": {
-                        "hand": [{ "def": MELON, "radiant": true }, FILLER],
+                        "hand": [card_spec(MELON, true), FILLER],
                         "mana": 9,
                         "library": [GIFT, CUTS, DISRUPTOR, INTROSPECTION],
                     },
@@ -262,7 +262,7 @@ mod tests {
                 crate::register_all();
                 // No cast-on-draw Meditative card exists yet: a card burned by a full hand never
                 // reaches the hand, so the discount's filter passes it over.
-                let mut hand: Vec<Value> = vec![json!({ "def": MELON, "radiant": true })];
+                let mut hand: Vec<Value> = vec![json!(card_spec(MELON, true))];
                 hand.extend(vec![json!(FILLER); 9]);
                 let mut s = scenario(json!({
                     "p1": {

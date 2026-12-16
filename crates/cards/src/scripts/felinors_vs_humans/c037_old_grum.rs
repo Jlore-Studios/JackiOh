@@ -51,7 +51,7 @@ mod tests {
     fn reborn_body_attacks_a_turn_later(radiant: bool) {
         let mut s = scenario(json!({
             "p1": {
-                "hand": [{ "def": ID, "radiant": radiant }, HIT_JOB, FILLER],
+                "hand": [card_spec(ID, radiant), HIT_JOB, FILLER],
                 "library": filler(6),
                 "mana": 10,
             },
@@ -79,7 +79,7 @@ mod tests {
                 "library": filler(4),
                 "mana": 10,
             },
-            "p2": { "hand": [FILLER], "library": filler(4) },
+            "p2": idle(),
         }));
         let grum = s.unit_at(P1, 1);
         let other = s.unit_at(P1, 3);

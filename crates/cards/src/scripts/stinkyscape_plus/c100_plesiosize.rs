@@ -44,7 +44,7 @@ mod tests {
     const SPELL: &str = "stand-in (0) Spell";
 
     fn holding(radiant: bool, seed: &str, others: Value) -> Scenario {
-        let mut hand = vec![json!({ "def": ID, "radiant": radiant })];
+        let mut hand = vec![json!(card_spec(ID, radiant))];
         hand.extend(others.as_array().cloned().unwrap_or_default());
         weapon_board(seed, json!({ "hand": hand, "mana": 10 }), json!({}))
     }
@@ -59,7 +59,7 @@ mod tests {
         for radiant in [false, true] {
             let mut s = weapon_board(
                 "s100-enemy-hand",
-                json!({ "hand": [{ "def": ID, "radiant": radiant }, UNIT], "mana": 10 }),
+                json!({ "hand": [card_spec(ID, radiant), UNIT], "mana": 10 }),
                 json!({ "hand": [UNIT] }),
             );
             let own = held_id(&s, UNIT);
@@ -82,7 +82,7 @@ mod tests {
             let mut s = holding(false, "s100-base", json!([UNIT]));
             let unit = held_id(&s, UNIT);
             s.play(ID, json!({ "targets": [{ "pick": "instance", "instanceId": unit }] }));
-            assert!(s.state().pending.is_none());
+            assert_no_prompt(&s);
             assert_eq!(s.card(unit.as_str()).buffs.attack, 8);
             assert_eq!(s.card(unit.as_str()).buffs.health, 8);
             assert!(
@@ -113,7 +113,7 @@ mod tests {
             s.play(SPELL, json!({}));
             s.play(SPELL, json!({}));
             s.play(ID, json!({ "targets": [{ "pick": "instance", "instanceId": unit }] }));
-            assert!(s.state().pending.is_none());
+            assert_no_prompt(&s);
             s.expect_in_zone(OVERFLOW_ERROR, "graveyard");
             s.expect_in_zone(unit.as_str(), "graveyard");
             let thrown = s.card(unit.as_str());
@@ -141,7 +141,7 @@ mod tests {
             let mut s = holding(true, "s100-radiant", json!([UNIT]));
             let unit = held_id(&s, UNIT);
             s.play(ID, json!({ "targets": [{ "pick": "instance", "instanceId": unit }] }));
-            assert!(s.state().pending.is_none());
+            assert_no_prompt(&s);
             assert_eq!(s.card(unit.as_str()).buffs.attack, 16);
             assert_eq!(s.card(unit.as_str()).buffs.health, 16);
             assert!(

@@ -67,7 +67,7 @@ mod tests {
     fn added(radiant: bool) -> Vec<CardInstance> {
         let mut s = weapon_board(
             "fvh083-cry",
-            json!({ "hand": [{ "def": ID, "radiant": radiant }], "mana": 10 }),
+            json!({ "hand": [card_spec(ID, radiant)], "mana": 10 }),
             json!({}),
         );
         s.play(ID, json!({}));
@@ -89,7 +89,7 @@ mod tests {
     fn its_damage_also_applies_toxic(radiant: bool, attack: i32) {
         let mut s = weapon_board(
             "fvh083-toxic",
-            json!({ "field": [{ "def": ID, "radiant": radiant }] }),
+            json!({ "field": [card_spec(ID, radiant)] }),
             json!({ "field": [TARGET] }),
         );
         let target = s.unit_at(P2, 1).id;
@@ -102,7 +102,7 @@ mod tests {
     fn its_toxic_lands_after_armor(radiant: bool, attack: i32) {
         let mut s = weapon_board(
             "fvh083-armor",
-            json!({ "field": [{ "def": ID, "radiant": radiant }] }),
+            json!({ "field": [card_spec(ID, radiant)] }),
             json!({ "field": [ARMORED] }),
         );
         let target = s.unit_at(P2, 1).id;

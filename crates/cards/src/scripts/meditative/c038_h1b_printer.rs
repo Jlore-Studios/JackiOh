@@ -52,7 +52,7 @@ mod tests {
                 "backrow": [{ "def": PRINTER, "radiant": radiant_face, "lane": 1 }],
                 "library": filler(4),
             },
-            "p2": { "hand": [FILLER], "library": filler(4) },
+            "p2": idle(),
         }))
     }
 
@@ -172,7 +172,7 @@ mod tests {
                         "backrow": [{ "def": PRINTER, "lane": 1 }],
                         "library": filler(4),
                     },
-                    "p2": { "hand": [FILLER], "library": filler(4) },
+                    "p2": idle(),
                 }));
                 s.start_turn();
                 assert_eq!(s.hand(P1).len(), HAND_CAP as usize, "the cap holds");

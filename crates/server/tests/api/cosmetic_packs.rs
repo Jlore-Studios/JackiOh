@@ -35,8 +35,8 @@ use jackioh_shared::economy::roll::{PackKind, pack_pool};
 use jackioh_shared::economy::tiers::cosmetic_odds;
 
 use crate::support::common::{
-    PROFILE, assert_busy, everything, full, grant_item, held, hold_turns, poster, three_cards, to,
-    until_claims,
+    PROFILE, api_expect, assert_busy, everything, full, grant_item, held, hold_turns, not_offered, poster,
+    three_cards, to, until_claims,
 };
 use crate::support::deps::{add_user, call, call_with_key, empty_test_app};
 use crate::support::store::{fake, uuid};
@@ -246,8 +246,7 @@ async fn r1306000_a_cosmetic_pack_opens_its_slots_one_epic_or_better() {
     let (app, token) = setup().await;
     grant_item(&app, InventoryItem::CosmeticPack, "", 2).await;
 
-    let (status, _, body) = call(&app, "POST", "/api/cosmetic-packs/open", Some(&token), Value::Null).await;
-    assert_eq!(status, 200, "{body}");
+    let body = api_expect(200, &app, "POST", "/api/cosmetic-packs/open", &token, Value::Null).await;
     let pack = opened(&body);
     assert_eq!(pack.slots.len(), COSMETIC_PACK_SLOTS);
     assert!(pack.slots[0].rarity >= CosmeticRarity::Epic, "{:?}", pack.slots[0]);
@@ -452,8 +451,7 @@ async fn r1953000_a_spent_cosmetic_slot_adds_its_rolled_rarity_s_points() {
     assert_eq!(counter_of(&app, Counter::CosmeticTokenBar).await, gain);
 
     grant_item(&app, InventoryItem::CosmeticPack, "", 1).await;
-    let (status, _, body) = call(&app, "POST", "/api/cosmetic-packs/open", Some(&token), Value::Null).await;
-    assert_eq!(status, 200, "{body}");
+    let body = api_expect(200, &app, "POST", "/api/cosmetic-packs/open", &token, Value::Null).await;
     assert_eq!(body["bars"]["slotPoints"], json!(opened(&body).bars.slot_points));
 }
 
@@ -492,8 +490,7 @@ async fn a_cosmetic_pack_s_spent_slots_answer_each_bar_before_and_after() {
     assert_eq!(held(&app, InventoryItem::CardToken, "").await, 1);
 
     grant_item(&app, InventoryItem::CosmeticPack, "", 1).await;
-    let (status, _, body) = call(&app, "POST", "/api/cosmetic-packs/open", Some(&token), Value::Null).await;
-    assert_eq!(status, 200, "{body}");
+    let body = api_expect(200, &app, "POST", "/api/cosmetic-packs/open", &token, Value::Null).await;
     let bars = &body["bars"];
     assert_eq!(bars["card"]["before"], json!(pack.bars.card.after));
     assert_eq!(bars["cosmetic"]["size"], json!(COSMETIC_TOKEN_BAR_SIZE_RARE));
@@ -610,8 +607,7 @@ async fn r1999000_a_cosmetic_pack_of_new_cosmetics_adds_every_slot_s_points_to_b
     assert_eq!(counter_of(&app, Counter::CardTokenBar).await, 7 + gained);
     assert_eq!(counter_of(&app, Counter::CosmeticTokenBar).await, 11 + gained);
 
-    let (status, _, body) = call(&app, "POST", "/api/cosmetic-packs/open", Some(&token), Value::Null).await;
-    assert_eq!(status, 200, "{body}");
+    let body = api_expect(200, &app, "POST", "/api/cosmetic-packs/open", &token, Value::Null).await;
     let points: Vec<i64> = opened(&body).slots.iter().map(|slot| cosmetic_bar_points(slot.rarity)).collect();
     assert_eq!(body["bars"]["slotPoints"], json!(points));
 }
@@ -681,8 +677,7 @@ async fn r1306002_the_shard_bar_counts_one_per_pack_pays_when_full_and_empties()
     for at in 0..2 {
         open_cosmetic_pack(&app, PROFILE, &[], &format!("r1306002-{at}")).await.expect("the opening");
     }
-    let (status, _, body) = call(&app, "GET", "/api/cosmetic-packs", Some(&token), Value::Null).await;
-    assert_eq!(status, 200, "{body}");
+    let body = api_expect(200, &app, "GET", "/api/cosmetic-packs", &token, Value::Null).await;
     assert_eq!(body["shardBar"], json!({ "points": 2, "size": CHASE_SHARD_PACKS }));
 
     nearly_full(&app).await;
@@ -755,15 +750,15 @@ async fn r1306002_a_chase_cosmetic_is_allowed_and_the_route_buys_the_shipped_reg
     }
     assert_eq!(everything(&app).await, before);
     // R1833000's chases are no starters: bought on an owned card.
-    let (status, _, answer) = call(
+    api_expect(
+        200,
         &app,
         "POST",
         "/api/cosmetic-packs/chase",
-        Some(&token),
+        &token,
         json!({ "cosmeticId": "foil-molten-gold", "cardId": cards[0] }),
     )
     .await;
-    assert_eq!(status, 200, "{answer}");
     assert!(owns_cosmetic(&app, Some(&cards[0]), "foil-molten-gold").await);
     assert_eq!(counter_of(&app, Counter::ChaseShardBar).await, 0);
 }
@@ -829,8 +824,7 @@ async fn r1306002_a_full_bar_holds_full_and_buys_no_starter() {
     grant_item(&app, InventoryItem::CosmeticPack, "", 2).await;
 
     // A full bar stays full through an opening, with the shipped or an empty registry, until a purchase.
-    let (status, _, body) = call(&app, "POST", "/api/cosmetic-packs/open", Some(&token), Value::Null).await;
-    assert_eq!(status, 200, "{body}");
+    let body = api_expect(200, &app, "POST", "/api/cosmetic-packs/open", &token, Value::Null).await;
     assert_eq!(opened(&body).shard_bar.points, CHASE_SHARD_PACKS);
     assert_eq!(counter_of(&app, Counter::ChaseShardBar).await, CHASE_SHARD_PACKS);
     open_cosmetic_pack(&app, PROFILE, &[], "r1306002-holds").await.expect("the opening");
@@ -843,15 +837,15 @@ async fn r1306002_a_full_bar_holds_full_and_buys_no_starter() {
 
     // Every account owns a starter Legendary already.
     let before = everything(&app).await;
-    let (status, _, body) = call(
+    api_expect(
+        409,
         &app,
         "POST",
         "/api/cosmetic-packs/chase",
-        Some(&token),
+        &token,
         json!({ "cosmeticId": "foil-cracked-ice", "cardId": cards[0] }),
     )
     .await;
-    assert_eq!(status, 409, "{body}");
     assert_eq!(everything(&app).await, before);
 }
 
@@ -865,8 +859,7 @@ async fn r1306002_get_reads_the_shard_bar_and_unopened_packs() {
         "flooredSlot": cosmetic_odds(Some(COSMETIC_PACK_FLOOR_RARITY)),
         "levelSkip": level_skip_chance(),
     });
-    let (status, _, body) = call(&app, "GET", "/api/cosmetic-packs", Some(&token), Value::Null).await;
-    assert_eq!(status, 200, "{body}");
+    let body = api_expect(200, &app, "GET", "/api/cosmetic-packs", &token, Value::Null).await;
     assert_eq!(
         body,
         json!({ "shardBar": { "points": 0, "size": CHASE_SHARD_PACKS }, "unopened": 0, "odds": odds })
@@ -874,8 +867,7 @@ async fn r1306002_get_reads_the_shard_bar_and_unopened_packs() {
 
     set_counter(&app, Counter::ChaseShardBar, 4).await;
     grant_item(&app, InventoryItem::CosmeticPack, "", 3).await;
-    let (status, _, body) = call(&app, "GET", "/api/cosmetic-packs", Some(&token), Value::Null).await;
-    assert_eq!(status, 200, "{body}");
+    let body = api_expect(200, &app, "GET", "/api/cosmetic-packs", &token, Value::Null).await;
     assert_eq!(
         body,
         json!({ "shardBar": { "points": 4, "size": CHASE_SHARD_PACKS }, "unopened": 3, "odds": odds })
@@ -883,8 +875,7 @@ async fn r1306002_get_reads_the_shard_bar_and_unopened_packs() {
 
     let (status, _, body) = call(&app, "POST", "/api/cosmetic-packs/open", Some(&token), Value::Null).await;
     assert_eq!(status, 200, "{body}");
-    let (status, _, body) = call(&app, "GET", "/api/cosmetic-packs", Some(&token), Value::Null).await;
-    assert_eq!(status, 200, "{body}");
+    let body = api_expect(200, &app, "GET", "/api/cosmetic-packs", &token, Value::Null).await;
     assert_eq!(
         body,
         json!({ "shardBar": { "points": 5, "size": CHASE_SHARD_PACKS }, "unopened": 2, "odds": odds })
@@ -930,8 +921,7 @@ async fn r1306003_an_opening_replays_from_its_stored_seed() {
     grant_item(&app, InventoryItem::CosmeticPack, "", 2).await;
 
     let (before_ledger, before_holdings) = (ledger(&app).await, holdings(&app).await);
-    let (status, _, body) = call(&app, "POST", "/api/cosmetic-packs/open", Some(&token), Value::Null).await;
-    assert_eq!(status, 200, "{body}");
+    let body = api_expect(200, &app, "POST", "/api/cosmetic-packs/open", &token, Value::Null).await;
     assert_replays(&app, &before_ledger, &before_holdings, &opened(&body)).await;
 
     let registry = vec![
@@ -960,8 +950,7 @@ async fn r1833000_a_full_shard_bar_buys_a_new_chase_and_the_openings_replay() {
 
     // The bar-filling opening replays from its log (R1306003), its chases among the logged cosmetics.
     let (before_ledger, before_holdings) = (ledger(&app).await, holdings(&app).await);
-    let (status, _, body) = call(&app, "POST", "/api/cosmetic-packs/open", Some(&token), Value::Null).await;
-    assert_eq!(status, 200, "{body}");
+    let body = api_expect(200, &app, "POST", "/api/cosmetic-packs/open", &token, Value::Null).await;
     let pack = opened(&body);
     assert_eq!(pack.shard_bar.points, CHASE_SHARD_PACKS);
     assert_replays(&app, &before_ledger, &before_holdings, &pack).await;
@@ -980,9 +969,7 @@ async fn r1833000_a_full_shard_bar_buys_a_new_chase_and_the_openings_replay() {
         })
         .expect("a chase the account lacks")
         .id;
-    let (status, _, answer) =
-        call(&app, "POST", "/api/cosmetic-packs/chase", Some(&token), json!({ "cosmeticId": chase })).await;
-    assert_eq!(status, 200, "{answer}");
+    api_expect(200, &app, "POST", "/api/cosmetic-packs/chase", &token, json!({ "cosmeticId": chase })).await;
     assert!(owns_cosmetic(&app, None, &chase).await);
     assert_eq!(counter_of(&app, Counter::ChaseShardBar).await, 0);
     let bought: Vec<_> = ledger(&app)
@@ -1000,8 +987,7 @@ async fn r2755000_a_full_shard_bar_cannot_buy_the_jlorious_card_back() {
     let (app, token) = setup().await;
     grant_item(&app, InventoryItem::CosmeticPack, "", 1).await;
     nearly_full(&app).await;
-    let (status, _, body) = call(&app, "POST", "/api/cosmetic-packs/open", Some(&token), Value::Null).await;
-    assert_eq!(status, 200, "{body}");
+    api_expect(200, &app, "POST", "/api/cosmetic-packs/open", &token, Value::Null).await;
     assert_eq!(counter_of(&app, Counter::ChaseShardBar).await, CHASE_SHARD_PACKS);
 
     // Only reaching Jlorious grants it: the full bar is refused and stays full. R3335002: earned-only, a 400
@@ -1030,8 +1016,7 @@ async fn r3335002_a_full_shard_bar_buys_no_fleet_reward_or_jlorious_starship() {
     let (app, token) = setup().await;
     grant_item(&app, InventoryItem::CosmeticPack, "", 1).await;
     nearly_full(&app).await;
-    let (status, _, body) = call(&app, "POST", "/api/cosmetic-packs/open", Some(&token), Value::Null).await;
-    assert_eq!(status, 200, "{body}");
+    api_expect(200, &app, "POST", "/api/cosmetic-packs/open", &token, Value::Null).await;
     assert_eq!(counter_of(&app, Counter::ChaseShardBar).await, CHASE_SHARD_PACKS);
 
     // A Legendary and a Mythic Fleet reward, capstone and Jlorious Starship: chase rarities, none a chase,
@@ -1066,8 +1051,7 @@ async fn opening_without_a_cosmetic_pack_is_refused() {
 
     grant_item(&app, InventoryItem::GlobalPack, "", 1).await;
     let before = everything(&app).await;
-    let (status, _, body) = call(&app, "POST", "/api/cosmetic-packs/open", Some(&token), Value::Null).await;
-    assert_eq!(status, 409, "{body}");
+    api_expect(409, &app, "POST", "/api/cosmetic-packs/open", &token, Value::Null).await;
     assert_eq!(everything(&app).await, before);
 }
 
@@ -1241,11 +1225,7 @@ async fn r2940000_the_chase_refuses_alt_full_art_where_it_is_not_offered() {
     let before = everything(&app).await;
     for cosmetic in [VERSION_ALT_FULL_ART_ID, VERSION_ALT_ART_ID, VERSION_SKETCH_ID] {
         let (status, answer) = chase(json!({ "cosmeticId": cosmetic, "cardId": bare })).await;
-        assert_eq!(
-            (status, answer["error"]["message"].clone()),
-            (400, json!("that cosmetic is not offered on that card")),
-            "{cosmetic}: {answer}"
-        );
+        not_offered(status, &answer, &cosmetic);
     }
     assert_eq!(everything(&app).await, before);
     assert_eq!(counter_of(&app, Counter::ChaseShardBar).await, CHASE_SHARD_PACKS);
@@ -1282,11 +1262,7 @@ async fn r2942000_the_chase_refuses_part_three_versions() {
     let before = everything(&app).await;
     for cosmetic in [VERSION_EXTENDED_ART_ID, VERSION_PIXEL_ID, VERSION_COMIC_ID] {
         let (status, answer) = chase(json!({ "cosmeticId": cosmetic, "cardId": bare })).await;
-        assert_eq!(
-            (status, answer["error"]["message"].clone()),
-            (400, json!("that cosmetic is not offered on that card")),
-            "{cosmetic}: {answer}"
-        );
+        not_offered(status, &answer, &cosmetic);
         let (status, answer) = chase(json!({ "cosmeticId": cosmetic, "cardId": card })).await;
         assert_eq!(
             (status, answer["error"]["message"].clone()),
@@ -1318,11 +1294,7 @@ async fn r2943000_the_chase_buys_part_four_versions_only_where_offered() {
     let before = everything(&app).await;
     for cosmetic in part_four {
         let (status, answer) = chase(json!({ "cosmeticId": cosmetic, "cardId": bare })).await;
-        assert_eq!(
-            (status, answer["error"]["message"].clone()),
-            (400, json!("that cosmetic is not offered on that card")),
-            "{cosmetic}: {answer}"
-        );
+        not_offered(status, &answer, &cosmetic);
     }
     assert_eq!(everything(&app).await, before);
     assert_eq!(counter_of(&app, Counter::ChaseShardBar).await, CHASE_SHARD_PACKS);
@@ -1352,11 +1324,7 @@ async fn r2944000_the_chase_buys_part_five_versions_only_where_offered() {
     let before = everything(&app).await;
     for cosmetic in part_five {
         let (status, answer) = chase(json!({ "cosmeticId": cosmetic, "cardId": bare })).await;
-        assert_eq!(
-            (status, answer["error"]["message"].clone()),
-            (400, json!("that cosmetic is not offered on that card")),
-            "{cosmetic}: {answer}"
-        );
+        not_offered(status, &answer, &cosmetic);
     }
     assert_eq!(everything(&app).await, before);
     assert_eq!(counter_of(&app, Counter::ChaseShardBar).await, CHASE_SHARD_PACKS);
@@ -1416,15 +1384,15 @@ async fn r2715000_r2725000_the_chase_shard_bar_refuses_an_animated_art() {
     // Owning the card with a full bar, its retired Animated art is a 400 (R2725000); nothing written, bar
     // full.
     let before = everything(&app).await;
-    let (status, _, answer) = call(
+    api_expect(
+        400,
         &app,
         "POST",
         "/api/cosmetic-packs/chase",
-        Some(&token),
+        &token,
         json!({ "cosmeticId": "animated-gary-the-gambler", "cardId": card }),
     )
     .await;
-    assert_eq!(status, 400, "{answer}");
     assert_eq!(everything(&app).await, before);
     assert!(!owns_cosmetic(&app, Some(&card), "animated-gary-the-gambler").await);
     assert_eq!(counter_of(&app, Counter::ChaseShardBar).await, CHASE_SHARD_PACKS);

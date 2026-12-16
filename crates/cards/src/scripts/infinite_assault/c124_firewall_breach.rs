@@ -60,7 +60,7 @@ mod tests {
     fn board(radiant: bool, backrow: Value) -> Scenario {
         scenario(json!({
             "seed": "firewall-breach",
-            "p1": { "hand": [{ "def": ID, "radiant": radiant }, FILLER], "library": crate::filler(3) },
+            "p1": { "hand": [card_spec(ID, radiant), FILLER], "library": crate::filler(3) },
             "p2": { "hand": [FILLER], "backrow": backrow, "library": crate::filler(3) },
         }))
     }

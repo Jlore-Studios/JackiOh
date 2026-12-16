@@ -134,7 +134,7 @@ mod tests {
         #[test]
         fn radiant_spares_spikey_pillows_itself_included() {
             let mut s = scenario(json!({
-                "p1": { "field": [{ "def": PILLOW, "radiant": true }], "hand": [SURGERY], "mana": 4 },
+                "p1": { "field": [card_spec(PILLOW, true)], "hand": [SURGERY], "mana": 4 },
             }));
             let pillow = s.unit_at(P1, 1);
 
@@ -148,7 +148,7 @@ mod tests {
         fn radiant_excludes_another_spikey_pillow() {
             let mut s = scenario(json!({
                 "p1": {
-                    "field": [{ "def": PILLOW, "radiant": true }, { "def": PILLOW, "radiant": true }],
+                    "field": [card_spec(PILLOW, true), card_spec(PILLOW, true)],
                     "hand": [SURGERY],
                     "mana": 4,
                 },
@@ -163,7 +163,7 @@ mod tests {
         #[test]
         fn the_base_aura_does_not_exclude_another_spikey_pillow() {
             let mut s = scenario(json!({
-                "p1": { "field": [PILLOW, { "def": PILLOW, "radiant": true }], "hand": [SURGERY], "mana": 4 },
+                "p1": { "field": [PILLOW, card_spec(PILLOW, true)], "hand": [SURGERY], "mana": 4 },
             }));
             let second = s.unit_at(P1, 2);
 
@@ -175,7 +175,7 @@ mod tests {
 
         #[test]
         fn radiant_still_drains_your_other_units() {
-            let mut s = scenario(json!({ "p1": { "field": [{ "def": PILLOW, "radiant": true }, TIMMY] } }));
+            let mut s = scenario(json!({ "p1": { "field": [card_spec(PILLOW, true), TIMMY] } }));
 
             let timmy = s.unit_at(P1, 2);
             s.expect_stats(&timmy, json!({ "attack": 1, "maxHealth": 3 }));
@@ -197,7 +197,7 @@ mod tests {
 
         #[test]
         fn s4_1_the_radiant_face_cannot_switch_to_defense_either() {
-            let mut s = scenario(json!({ "p1": { "field": [{ "def": PILLOW, "radiant": true }] } }));
+            let mut s = scenario(json!({ "p1": { "field": [card_spec(PILLOW, true)] } }));
             let pillow = s.unit_at(P1, 1);
 
             s.expect_refused_with(|s| s.switch_position(&pillow), "Defense Position");

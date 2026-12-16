@@ -37,7 +37,7 @@ mod tests {
     fn swapped(seed: &str, radiant: bool) -> Scenario {
         let mut s = weapon_board(
             seed,
-            json!({ "hand": [{ "def": ID, "radiant": radiant }, MINE, MINE] }),
+            json!({ "hand": [card_spec(ID, radiant), MINE, MINE] }),
             json!({ "hand": [THEIRS, THEIRS, THEIRS] }),
         );
         s.play(ID, json!({}));
@@ -50,7 +50,7 @@ mod tests {
 
     /// R4586008: two full hands change sides whole, nothing burned, the hand cap being a draw's.
     fn full_hands_swap_without_burning(radiant: bool) {
-        let mut mine = vec![json!({ "def": ID, "radiant": radiant })];
+        let mut mine = vec![json!(card_spec(ID, radiant))];
         mine.extend((1..HAND_CAP).map(|_| json!(MINE)));
         let theirs: Vec<Value> = (0..HAND_CAP).map(|_| json!(THEIRS)).collect();
         let mut s = weapon_board("fvh107-full", json!({ "hand": mine }), json!({ "hand": theirs }));
@@ -164,7 +164,7 @@ mod tests {
         fn r1748000_the_discount_moves_with_a_buff() {
             let mut s = weapon_board(
                 "fvh107-buff",
-                json!({ "hand": [{ "def": ID, "radiant": true }, MINE] }),
+                json!({ "hand": [card_spec(ID, true), MINE] }),
                 json!({ "hand": [THEIRS] }),
             );
             assert_eq!(crate::upgrade_number(&mut s, ID, "discount"), 2);

@@ -257,6 +257,31 @@ def test_load_duos_gate_reads_first_pool_panic_into_seat_and_message_columns(tmp
     assert (committed["first_pool_panic_message"] == "").all()
 
 
+def test_load_duos_gate_reads_first_pass_panic_into_seat_and_message_columns(tmp_path):
+    message = "pass target out of range: teammate b2 has no hand slot 9"
+    path = write(
+        tmp_path / "gate.jsonl",
+        [
+            "[gate duos] "
+            + json.dumps(game("duos-gate:v1:1", [row(0)], passPanics=1, firstPassPanic={"seat": "b1", "message": message})),
+            json.dumps(game("duos-gate:v1:2", [row(0)], firstPassPanic=None)),
+            json.dumps(game("duos-gate:v1:3", [row(0)])),
+        ],
+    )
+    games = load_duos_gate(path).games.set_index("seed")
+
+    assert games.loc["duos-gate:v1:1", "pass_panics"] == 1
+    assert games.loc["duos-gate:v1:1", "first_pass_panic_seat"] == "b1"
+    assert games.loc["duos-gate:v1:1", "first_pass_panic_message"] == message
+    for seed in ("duos-gate:v1:2", "duos-gate:v1:3"):
+        assert games.loc[seed, "first_pass_panic_seat"] == ""
+        assert games.loc[seed, "first_pass_panic_message"] == ""
+
+    committed = load_duos_gate(DUOS_GATE).games
+    assert (committed["first_pass_panic_seat"] == "").all()
+    assert (committed["first_pass_panic_message"] == "").all()
+
+
 def test_the_games_table_reads_each_lines_slowest_decision_and_leaves_it_na_on_an_older_line(tmp_path):
     """R6654000's timing: loaded when the line has it, NaN and NA when it is null or absent (the fixture predates it)."""
     timed = game("duos-gate:v1:1", [row(0)], slowestDecisionMs=812.5, slowestDecisionAt=0, slowestDecisionOrdinal=0)
@@ -292,6 +317,42 @@ def test_load_duos_gate_reads_each_rows_pool_panic_and_reads_an_older_row_as_fal
     assert not older.empty
     assert older["pool_panic"].dtype == bool
     assert not older["pool_panic"].any()
+
+
+def test_load_duos_gate_reads_each_rows_pass_panic_and_reads_an_older_row_as_false(tmp_path):
+    """The rows' pass flags sum to the game's `passPanics`, a past-cap slowest row's included; a row without the
+    key (the fixture's) is false."""
+    rows = [row(0, passPanic=True), row(1), row(2, poolPanic=True)]
+    line = game("duos-gate:v1:1", rows, poolPanics=1, passPanics=2, decisionsCut=5, slowestDecision=row(900, passPanic=True))
+    gate = load_duos_gate(write(tmp_path / "gate.jsonl", [json.dumps(line)]))
+
+    assert list(gate.decisions["pass_panic"]) == [True, False, False, True]
+    assert list(gate.decisions["pool_panic"]) == [False, False, True, False]
+    assert gate.decisions["pass_panic"].dtype == bool
+    assert int(gate.decisions["pass_panic"].sum()) == gate.games.iloc[0]["pass_panics"] == 2
+
+    older = load_duos_gate(DUOS_GATE).decisions
+    assert not older.empty
+    assert older["pass_panic"].dtype == bool
+    assert not older["pass_panic"].any()
+
+
+def test_the_games_table_reads_pass_panics_and_counts_a_line_without_them_as_none(tmp_path):
+    path = write(
+        tmp_path / "gate.jsonl",
+        [
+            json.dumps(game("duos-gate:v1:1", [row(0)], passPanics=3)),
+            json.dumps(game("duos-gate:v1:2", [row(0)])),
+        ],
+    )
+    games = load_duos_gate(path).games.set_index("seed")
+
+    assert games.loc["duos-gate:v1:1", "pass_panics"] == 3
+    assert games.loc["duos-gate:v1:1", "pool_panics"] == 0
+    assert games.loc["duos-gate:v1:2", "pass_panics"] == 0
+    assert games["pass_panics"].dtype == "int64"
+    committed = load_duos_gate(DUOS_GATE).games
+    assert (committed["pass_panics"] == 0).all()
 
 
 def test_the_games_table_reads_pool_panics_and_replay_errors_and_counts_a_line_without_them_as_none(tmp_path):

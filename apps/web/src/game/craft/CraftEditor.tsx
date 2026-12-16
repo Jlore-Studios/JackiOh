@@ -741,7 +741,7 @@ export function CraftEditor(props: { pending: PendingPromptView; onAction: (body
           </button>
         </footer>
       </div>
-      {drag?.moved === true && <div className="craft-ghost" style={{ left: drag.x, top: drag.y }}>{drag.label}</div>}
+      {drag?.moved === true && <div className="craft-ghost" style={{ translate: `${drag.x}px ${drag.y}px` }}>{drag.label}</div>}
     </div>
   );
 }

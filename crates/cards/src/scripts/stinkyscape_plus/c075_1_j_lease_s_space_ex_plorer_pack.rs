@@ -83,7 +83,7 @@ mod tests {
         crate::register_all();
         for radiant in [false, true] {
             let mut s = scenario(json!({
-                "p1": { "hand": [{ "def": PACK, "radiant": radiant }, MENACE] },
+                "p1": { "hand": [card_spec(PACK, radiant), MENACE] },
                 "p2": { "hand": [MENACE] },
             }));
             let theirs: Vec<String> = s.hand(P2).into_iter().map(|card| card.id).collect();
@@ -166,7 +166,7 @@ mod tests {
         #[test]
         fn the_five_cost_0() {
             let mut s = scenario(json!({
-                "p1": { "hand": [{ "def": PACK, "radiant": true }, MENACE] },
+                "p1": { "hand": [card_spec(PACK, true), MENACE] },
                 "p2": { "hand": [MENACE] },
             }));
             s.play(PACK, json!({}));

@@ -93,7 +93,7 @@ mod tests {
 
     /// p1 holds this card, a spare Vanilla (keeps §2.5's auto-end away) and `extra`, with 10 mana.
     fn side(radiant: bool, extra: Value) -> Value {
-        let mut hand = vec![json!({ "def": ID, "radiant": radiant }), json!(VANILLA)];
+        let mut hand = vec![json!(card_spec(ID, radiant)), json!(VANILLA)];
         if let Value::Array(more) = extra {
             hand.extend(more);
         }

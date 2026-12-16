@@ -280,7 +280,7 @@ mod tests {
                 "r1838000-liftoff-trade",
                 radiant,
                 "p1",
-                json!({ "hand": [{ "def": ID, "radiant": radiant }], "backrow": [] }),
+                json!({ "hand": [card_spec(ID, radiant)], "backrow": [] }),
                 json!({}),
             );
             let trap = s.card(ID).clone();

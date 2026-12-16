@@ -78,7 +78,7 @@ mod tests {
     }
 
     fn board(radiant: bool, p1: Value, p2: Value) -> Scenario {
-        let mut field = vec![json!({ "def": ID, "radiant": radiant })];
+        let mut field = vec![json!(card_spec(ID, radiant))];
         field.extend(p1.as_array().cloned().unwrap_or_default());
         weapon_board("s019", json!({ "field": field }), json!({ "field": p2 }))
     }

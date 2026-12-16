@@ -64,7 +64,7 @@ mod tests {
     fn standing(radiant: bool, seed: &str) -> Scenario {
         weapon_board(
             seed,
-            json!({ "field": [{ "def": ID, "radiant": radiant }] }),
+            json!({ "field": [card_spec(ID, radiant)] }),
             json!({ "field": [TOUGH] }),
         )
     }
@@ -82,7 +82,7 @@ mod tests {
     fn shielded_after_a_hit(radiant: bool, embiggen: bool) -> bool {
         let mut s = weapon_board(
             &format!("s66-survives-{radiant}-{embiggen}"),
-            json!({ "hand": [{ "def": ID, "radiant": radiant }], "mana": 10 }),
+            json!({ "hand": [card_spec(ID, radiant)], "mana": 10 }),
             json!({ "field": [TOUGH] }),
         );
         s.play(ID, json!({ "zone": 1, "embiggen": embiggen }));
@@ -174,7 +174,7 @@ mod tests {
         fn r3555001_embiggened_it_is_giga_at_0_32() {
             let mut s = weapon_board(
                 "s66-radiant-embiggened",
-                json!({ "hand": [{ "def": ID, "radiant": true }], "mana": 10 }),
+                json!({ "hand": [card_spec(ID, true)], "mana": 10 }),
                 json!({}),
             );
             s.play(ID, json!({ "zone": 1, "embiggen": true }));

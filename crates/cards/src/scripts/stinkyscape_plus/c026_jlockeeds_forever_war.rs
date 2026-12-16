@@ -42,7 +42,7 @@ mod tests {
     fn holding(radiant: bool, seed: &str) -> Scenario {
         scenario(json!({
             "seed": seed,
-            "p1": { "hand": [{ "def": ID, "radiant": radiant }, FILLER], "library": filler(6), "mana": 10 },
+            "p1": { "hand": [card_spec(ID, radiant), FILLER], "library": filler(6), "mana": 10 },
             "p2": { "hand": [FILLER, NETHER], "library": filler(6), "mana": 10 },
         }))
     }
@@ -82,7 +82,7 @@ mod tests {
             let mut s = scenario(json!({
                 "seed": "s26-leftmost",
                 "p1": {
-                    "hand": [{ "def": ID, "radiant": radiant }, FILLER],
+                    "hand": [card_spec(ID, radiant), FILLER],
                     "field": [{ "def": VANILLA, "lane": 1 }, { "def": VANILLA, "lane": 3 }],
                     "library": filler(6),
                     "mana": 10,

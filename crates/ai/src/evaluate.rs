@@ -50,6 +50,7 @@ use jackioh_engine::{
 use serde::{Deserialize, Serialize};
 
 use crate::candidates::{Side, action_key, blow, cleaved_neighbours_with, side_of};
+use crate::config::AI_TRAP_PROBE_OWN_PLAYS;
 use crate::config::{
     AI_ACTIVATION_PROBE_NODES, AI_AFFLICTION_TICKS, AI_ATTACK_HOOK_PROBE_NODES, AI_AWAKEN_PROBE_NODES,
     AI_CLEAVE_BASE_SHARE, AI_CLEAVE_NEIGHBOUR_SHARE, AI_DEATH_PROBE_NODES, AI_EVAL, AI_EVOLVE_PROBE_NODES,
@@ -458,6 +459,9 @@ pub struct Prices {
     pub evolutions: Vec<EvolvePrice>,
     /// R5247000: what one of each event the root stages gives through each unit's text that answers it.
     pub triggers: Vec<TriggerPrice>,
+    /// R7404000: what its controller's first play of a turn gives through each Field Spell answering a play,
+    /// apart from `triggers`, which can key the same card (R7471000).
+    pub play_triggers: Vec<TriggerPrice>,
     /// R7322000: what one reveal of each face-down Trap of the seat's gives it, its hand's set first.
     pub traps: Vec<TrapPrice>,
     /// R4188000: in a Duos duel, the deciding seat and what its teammate's enemy board will take off the pool
@@ -480,6 +484,7 @@ impl Prices {
         awakenings: Vec::new(),
         evolutions: Vec::new(),
         triggers: Vec::new(),
+        play_triggers: Vec::new(),
         traps: Vec::new(),
         pool_loss: None,
         infinite_freed: Vec::new(),
@@ -825,6 +830,17 @@ fn staged_events_of(state: &GameState, card: &CardInstance) -> Vec<Staged> {
 /// R5247000: whether `staged_events_of` is non-empty.
 fn has_staged_trigger(state: &GameState, card: &CardInstance) -> bool {
     !staged_events_of(state, card).is_empty()
+}
+
+/// R7471000: whether backrow `card` answers staged events as a unit's text does: readable by `seat` (R185),
+/// awake (R1839000), and neither a Unit by its face (R783006, R1081000) nor a Trap (R7322000).
+fn answers_from_backrow(state: &GameState, card: &CardInstance, seat: PlayerId) -> bool {
+    readable_by(state, card, seat)
+        && card.slumber.is_none()
+        && !is_standing_unit(state, card)
+        && card_type_of_face(state, &card.def_id, card.radiant) != CardType::Unit
+        && !is_trap_type(state, card)
+        && has_staged_trigger(state, card)
 }
 
 /// R5247000: what the events `unit`'s text answers give, by `prices`, while `has_staged_trigger`.
@@ -2100,6 +2116,9 @@ fn material(state: &GameState, player: PlayerId, seat: PlayerId, w: &EvalWeights
                 // B3.1: a Unit in waiting (`unit_worth` brings its own Brittle share), with stats (R2280000).
                 if w.animated_share != 0.0 && animated_with_stats(state, card).is_some() {
                     value += w.animated_share * unit_worth(state, card, w, prices);
+                } else if answers_from_backrow(state, card, seat) {
+                    // R7471000: what its text answers, once (not per stay turn), unless `unit_worth` read it.
+                    value += kept * w.trigger * trigger_price(state, card, w, prices);
                 }
                 // §10.1, R27/R62: a grade counter's banked steps; on the controller's turn a rise this turn's
                 // plays arm counts as banked (`grade_rises`), so the beam prefers lines that set it off.
@@ -4199,29 +4218,54 @@ fn price_uses(
         }
         // R7405000: a Field Spell's Activate that prompts may fuse a definition into it.
         let fusing = stays_on_field(turn, unit) && !script_of(turn, unit).resume.is_empty();
-        let price =
-            match answered_activation(turn, controller.opponent(), &uses, hidden, counter, Prices::NONE) {
-                Known::Cut => return false,
-                Known::Nothing if fusing => match fused_use_price(turn, unit, &uses, hidden, counter) {
-                    None => return false,
-                    Some(price) => price,
-                },
-                Known::Nothing => None,
-                Known::Played(after) => {
-                    let fused = if fusing {
-                        match fused_text_price(&after, unit, hidden, counter) {
-                            None => return false,
-                            Some(fused) => fused.unwrap_or(0.0),
-                        }
-                    } else {
-                        0.0
-                    };
-                    use_price(turn, &after, unit, fused)
+        // R7485000: a card that prints a `chance` is tried at a miss and at a hit, each use priced (a use that
+        // gives nothing counts 0) and counted at its odds (R7388000); any other once, as it stands.
+        let trials = match rolled_odds(turn, unit) {
+            Some(odds) => vec![(1.0 - odds, Some(0)), (odds, Some(PERCENT))],
+            None => vec![(1.0, None)],
+        };
+        let mut blended = 0.0;
+        for (weight, percent) in trials {
+            let mut tuned;
+            let at = match percent {
+                Some(percent) => {
+                    tuned = turn.clone();
+                    if let Some(card) = find_instance_mut(&mut tuned, &unit.id) {
+                        card.tuning
+                            .get_or_insert_with(Tuning::default)
+                            .set
+                            .get_or_insert_with(IndexMap::new)
+                            .insert(CHANCE_KEY.to_string(), percent);
+                    }
+                    &tuned
                 }
+                None => turn,
             };
-        if let Some(price) = price {
+            let price =
+                match answered_activation(at, controller.opponent(), &uses, hidden, counter, Prices::NONE) {
+                    Known::Cut => return false,
+                    Known::Nothing if fusing => match fused_use_price(at, unit, &uses, hidden, counter) {
+                        None => return false,
+                        Some(price) => price,
+                    },
+                    Known::Nothing => None,
+                    Known::Played(after) => {
+                        let fused = if fusing {
+                            match fused_text_price(&after, unit, hidden, counter) {
+                                None => return false,
+                                Some(fused) => fused.unwrap_or(0.0),
+                            }
+                        } else {
+                            0.0
+                        };
+                        use_price(at, &after, unit, fused)
+                    }
+                };
+            blended += weight * price.unwrap_or(0.0);
+        }
+        if blended > 0.0 {
             priced.push(ActivationPrice {
-                price,
+                price: blended,
                 ..ActivationPrice::key(unit)
             });
         }
@@ -4980,28 +5024,64 @@ fn staged_price(
     let Some(unit) = find_instance(base, &unit.id).cloned() else {
         return Some(None);
     };
-    let Some(hooked) = stage_event(base, seat, &unit, staged, victim.as_deref(), counter)? else {
+    // R7485000: a Unit that prints a `chance` is staged at a miss and at a hit, counted at its odds (R7388000).
+    let Some(odds) = rolled_odds(base, &unit) else {
+        return staged_gain(base, seat, &unit, staged, victim.as_deref(), counter);
+    };
+    let mut blended = 0.0;
+    for (weight, percent) in [(1.0 - odds, 0), (odds, PERCENT)] {
+        let mut tuned = base.clone();
+        if let Some(card) = find_instance_mut(&mut tuned, &unit.id) {
+            card.tuning
+                .get_or_insert_with(Tuning::default)
+                .set
+                .get_or_insert_with(IndexMap::new)
+                .insert(CHANCE_KEY.to_string(), percent);
+        }
+        let Some(gain) = staged_gain(&tuned, seat, &unit, staged, victim.as_deref(), counter)? else {
+            return Some(None);
+        };
+        blended += weight * gain;
+    }
+    Some(Some(blended))
+}
+
+/// R5247000: `staged_price`'s one staging of `staged` on `base` as it stands: `unit`'s hooked gain over the
+/// hookless twin's.
+fn staged_gain(
+    base: &GameState,
+    seat: PlayerId,
+    unit: &CardInstance,
+    staged: Staged,
+    victim: Option<&str>,
+    counter: &dyn NodeCounter,
+) -> Option<Option<f64>> {
+    let Some(hooked) = stage_event(base, seat, unit, staged, victim, counter)? else {
         return Some(None);
     };
-    let (twin, granted) = hookless_twin(base, &unit);
-    let Some(plain) = stage_event(&twin, seat, &unit, staged, victim.as_deref(), counter)? else {
+    let (twin, granted) = hookless_twin(base, unit);
+    let Some(plain) = stage_event(&twin, seat, unit, staged, victim, counter)? else {
         return Some(None);
     };
-    let plain = with_text_back(plain, &unit, &granted);
+    let plain = with_text_back(plain, unit, &granted);
     Some(Some(gain_over(&hooked, &plain, unit.controller)))
 }
 
 /// R5247000: what the events `unit`'s text answers give its controller on sandbox `before` (R923000):
-/// `staged_events_of`, each priced on `before` alone (`staged_price`), summed. `None`: counter spent;
-/// `Some(None)`: none priced.
+/// `staged_events_of`, each priced on `before` alone (`staged_price`), summed; R7471000: no hit on a
+/// `backrow` card. `None`: counter spent; `Some(None)`: none priced.
 fn trigger_probe(
     before: &GameState,
     seat: PlayerId,
     unit: &CardInstance,
+    backrow: bool,
     counter: &dyn NodeCounter,
 ) -> Option<Option<f64>> {
     let mut total: Option<f64> = None;
-    for staged in staged_events_of(before, unit) {
+    for staged in staged_events_of(before, unit)
+        .into_iter()
+        .filter(|staged| !(backrow && *staged == Staged::Hit))
+    {
         if let Some(price) = staged_price(before, seat, unit, staged, counter)? {
             total = Some(total.unwrap_or(0.0) + price);
         }
@@ -5010,25 +5090,36 @@ fn trigger_probe(
 }
 
 /// R5247000, R923001: `trigger_probe` for hand Unit `card` of `seat`'s, placed first (`spawn_hand_unit`); one
-/// entering Dormant answers nothing.
+/// entering Dormant answers nothing. R7471000: a hand Field Spell set first (`spawn_hand_field_spell`), and
+/// one entering Dormant priced nothing.
 fn spawned_trigger_probe(
     world: &GameState,
     seat: PlayerId,
     card: &CardInstance,
+    backrow: bool,
     counter: &dyn NodeCounter,
 ) -> Option<Option<f64>> {
-    let Some((placed, unit)) = spawn_hand_unit(world, seat, card, counter)? else {
+    let spawned = if backrow {
+        spawn_hand_field_spell(world, seat, card, counter)?
+    } else {
+        spawn_hand_unit(world, seat, card, counter)?
+    };
+    let Some((placed, unit)) = spawned else {
         return Some(None);
     };
-    trigger_probe(&placed, seat, &unit, counter)
+    if backrow && is_slumbering(&unit) {
+        return Some(None);
+    }
+    trigger_probe(&placed, seat, &unit, backrow, counter)
 }
 
 /// R5247000: the trigger prices a decision of `seat`'s passes (`Prices`), on probe world `world` (R185), each
 /// card once: every acting unit (never face-down or Dormant) on the seat's field whose text answers a staged
 /// event, then the enemy's (face public) as their controller's, then each such Unit in the seat's own hand,
-/// placed first (R923001). Each event against the hookless twin's (`trigger_probe`); as `death_prices`
-/// otherwise, within `AI_TRIGGER_PROBE_NODES`, each a real engine step paid for with its trigger chain
-/// (R4595003).
+/// placed first (R923001); R7471000: then each `answers_from_backrow` card in the seat's backrow and the
+/// enemy's, then each such Field Spell in the seat's hand, set first. Each event against the hookless twin's
+/// (`trigger_probe`); as `death_prices` otherwise, within `AI_TRIGGER_PROBE_NODES`, each a real engine step
+/// paid for with its trigger chain (R4595003).
 pub fn trigger_prices(world: &GameState, seat: PlayerId, counter: &dyn NodeCounter) -> Vec<TriggerPrice> {
     if AI_EVAL.trigger == 0.0 || world.pending.is_some() || world.result.is_some() {
         return Vec::new();
@@ -5036,16 +5127,31 @@ pub fn trigger_prices(world: &GameState, seat: PlayerId, counter: &dyn NodeCount
     let field = active_units_of(world, seat)
         .into_iter()
         .chain(active_units_of(world, seat.opponent()))
-        .map(|unit| (unit, false));
-    let hand = world.players[seat]
-        .hand
-        .iter()
-        .filter(|card| card_type_of_face(world, &card.def_id, card.radiant) == CardType::Unit)
-        .map(|card| (card, true));
-    let mut candidates: Vec<(TriggerPrice, &CardInstance, bool)> = Vec::new();
-    for (card, in_hand) in field.chain(hand) {
-        if has_staged_trigger(world, card) && !candidates.iter().any(|(key, _, _)| key.is_for(card)) {
-            candidates.push((TriggerPrice::key(card), card, in_hand));
+        .filter(|unit| has_staged_trigger(world, unit))
+        .map(|unit| (unit, false, false));
+    let hand_of = |kind: CardType| {
+        world.players[seat]
+            .hand
+            .iter()
+            .filter(move |card| {
+                card_type_of_face(world, &card.def_id, card.radiant) == kind
+                    && has_staged_trigger(world, card)
+            })
+            .map(move |card| (card, true, kind != CardType::Unit))
+    };
+    let backrow = [seat, seat.opponent()]
+        .into_iter()
+        .flat_map(|player| world.players[player].backrow.iter().flatten())
+        .filter(|card| answers_from_backrow(world, card, seat))
+        .map(|card| (card, false, true));
+    let mut candidates: Vec<(TriggerPrice, &CardInstance, bool, bool)> = Vec::new();
+    for (card, in_hand, from_backrow) in field
+        .chain(hand_of(CardType::Unit))
+        .chain(backrow)
+        .chain(hand_of(CardType::FieldSpell))
+    {
+        if !candidates.iter().any(|(key, ..)| key.is_for(card)) {
+            candidates.push((TriggerPrice::key(card), card, in_hand, from_backrow));
         }
     }
     if candidates.is_empty() {
@@ -5054,11 +5160,11 @@ pub fn trigger_prices(world: &GameState, seat: PlayerId, counter: &dyn NodeCount
     let sandbox = sandbox_copy(world);
     let probes = create_sub_counter(counter, AI_TRIGGER_PROBE_NODES);
     let mut priced = Vec::new();
-    for (key, card, in_hand) in candidates {
+    for (key, card, in_hand, from_backrow) in candidates {
         let probed = if in_hand {
-            spawned_trigger_probe(&sandbox, seat, card, &probes)
+            spawned_trigger_probe(&sandbox, seat, card, from_backrow, &probes)
         } else {
-            trigger_probe(&sandbox, seat, card, &probes)
+            trigger_probe(&sandbox, seat, card, from_backrow, &probes)
         };
         match probed {
             None => break,
@@ -5164,7 +5270,7 @@ pub fn play_trigger_prices(
 /// below 0; 0 for a card that does not answer a play, and for one standing animated, which `unit_worth`
 /// prices.
 fn play_trigger_price(state: &GameState, card: &CardInstance, w: &EvalWeights, prices: &Prices) -> f64 {
-    keyed_price(state, w.trigger, &prices.triggers, card, || {
+    keyed_price(state, w.trigger, &prices.play_triggers, card, || {
         answers_own_play(state, card) && animated_with_stats(state, card).is_none()
     })
     .max(0.0)
@@ -5190,16 +5296,32 @@ enum TrapEvent {
     PlayedSpell,
     /// A probe Unit of the seat's destroyed (R923003).
     DiedOwn,
+    /// R7470000: the seat casts probe Units, one at a time.
+    OwnUnit,
+    /// R7470000: the seat casts Vanilla probe Spells, one at a time.
+    OwnSpell,
 }
 
 impl TrapEvent {
-    const ALL: [TrapEvent; 4] = [Self::Attack, Self::PlayedUnit, Self::PlayedSpell, Self::DiedOwn];
+    const ALL: [TrapEvent; 6] = [
+        Self::Attack,
+        Self::PlayedUnit,
+        Self::PlayedSpell,
+        Self::DiedOwn,
+        Self::OwnUnit,
+        Self::OwnSpell,
+    ];
+
+    /// R7470000: whether the seat's own casts stage it.
+    fn is_own(self) -> bool {
+        matches!(self, Self::OwnUnit | Self::OwnSpell)
+    }
 
     /// The event types its staging emits.
     fn answers(self) -> &'static [GameEventType] {
         match self {
             Self::Attack => &[GameEventType::AttackDeclared],
-            Self::PlayedUnit | Self::PlayedSpell => &[
+            Self::PlayedUnit | Self::PlayedSpell | Self::OwnUnit | Self::OwnSpell => &[
                 GameEventType::CardAnnounced,
                 GameEventType::CardPlayed,
                 GameEventType::CardResolved,
@@ -5235,7 +5357,7 @@ fn trap_events_of(state: &GameState, card: &CardInstance) -> Vec<TrapEvent> {
         .collect()
 }
 
-/// R7322000, R1849009: the chance `trap` reveals on the opponent's coming turn: 1 with no `revealChance`;
+/// R7322000, R1849009: the chance `trap` reveals on the coming turn (R7470000): 1 with no `revealChance`;
 /// else its `chance` rolled again for luck (R987, R5236020), once per possible attacker for an attack Trap.
 pub fn reveal_chance(state: &GameState, trap: &CardInstance) -> f64 {
     let Some(printed) = flags_of(state, trap).reveal_chance else {
@@ -5357,6 +5479,12 @@ fn stage_trap_event(
         TrapEvent::PlayedSpell => settled_raw(state, counter, true, |sink| {
             cast_probe(sink, opp, AI_TRIGGER_PROBE_SPELL, true);
         })?,
+        TrapEvent::OwnUnit => settled_raw(state, counter, true, |sink| {
+            cast_probe(sink, seat, AI_TRIGGER_PROBE_UNIT, false);
+        })?,
+        TrapEvent::OwnSpell => settled_raw(state, counter, true, |sink| {
+            cast_probe(sink, seat, AI_TRIGGER_PROBE_SPELL, true);
+        })?,
         TrapEvent::DiedOwn => {
             let Some(victim) = probe else {
                 return Some(None);
@@ -5400,7 +5528,9 @@ fn trap_event_price(
             };
             (placed, Some(id))
         }
-        TrapEvent::PlayedUnit | TrapEvent::PlayedSpell => (before.clone(), None),
+        TrapEvent::PlayedUnit | TrapEvent::PlayedSpell | TrapEvent::OwnUnit | TrapEvent::OwnSpell => {
+            (before.clone(), None)
+        }
     };
     // §4.1: the attacker stands ready, as one the opponent's turn found on its field.
     if event == TrapEvent::Attack
@@ -5414,58 +5544,205 @@ fn trap_event_price(
     let Some(trap) = find_instance(&base, &trap.id).cloned() else {
         return Some(None);
     };
-    let mut tuned = base.clone();
-    certain_reveal(&mut tuned, &trap.id);
-    let Some(hooked) = stage_trap_event(&tuned, seat, event, probe.as_deref(), counter)? else {
-        return Some(None);
+    // R7485000: a Trap that rolls its `chance` for its effect (no `revealChance`) is staged at a miss and at a hit,
+    // as `hook_firing_price` stages a turn hook (R7388000), and counted at its odds.
+    let odds = flags_of(&base, &trap)
+        .reveal_chance
+        .is_none()
+        .then(|| rolled_odds(&base, &trap))
+        .flatten();
+    let stagings: Vec<(f64, GameState)> = match odds {
+        Some(odds) => [(1.0 - odds, 0), (odds, PERCENT)]
+            .into_iter()
+            .map(|(weight, percent)| {
+                let mut tuned = base.clone();
+                if let Some(card) = find_instance_mut(&mut tuned, &trap.id) {
+                    card.tuning
+                        .get_or_insert_with(Tuning::default)
+                        .set
+                        .get_or_insert_with(IndexMap::new)
+                        .insert(CHANCE_KEY.to_string(), percent);
+                }
+                (weight, tuned)
+            })
+            .collect(),
+        None => {
+            let mut tuned = base.clone();
+            certain_reveal(&mut tuned, &trap.id);
+            vec![(1.0, tuned)]
+        }
     };
-    if armed(&hooked, &trap.id) {
-        return Some(None);
+    let mut hooked = Vec::with_capacity(stagings.len());
+    for (weight, tuned) in &stagings {
+        let Some(staged) = stage_trap_event(tuned, seat, event, probe.as_deref(), counter)? else {
+            return Some(None);
+        };
+        if armed(&staged, &trap.id) {
+            return Some(None);
+        }
+        hooked.push((*weight, staged));
     }
     let (twin, granted) = hookless_twin(&base, &trap);
     let Some(plain) = stage_trap_event(&twin, seat, event, probe.as_deref(), counter)? else {
         return Some(None);
     };
     let plain = with_text_back(plain, &trap, &granted);
-    Some(Some(gain_over(&hooked, &plain, seat)))
+    Some(Some(
+        hooked
+            .iter()
+            .map(|(weight, staged)| weight * gain_over(staged, &plain, seat))
+            .sum(),
+    ))
 }
 
-/// R7322000: the mean `trap_event_price` of `trap` over the events that reveal it; `None` once spent.
+/// R7322000: a Trap's reveal prices so far, summed, and how many.
+#[derive(Clone, Copy, Default)]
+struct Reveals {
+    total: f64,
+    count: u32,
+}
+
+impl Reveals {
+    fn add(&mut self, price: f64) {
+        self.total += price;
+        self.count += 1;
+    }
+
+    /// The mean, `None` with no reveal.
+    fn mean(self) -> Option<f64> {
+        (self.count > 0).then(|| self.total / f64::from(self.count))
+    }
+}
+
+/// R7322000: `trap_event_price` of `trap` for each event but the seat's own casts; `None` once spent.
 fn trap_probe(
     before: &GameState,
     seat: PlayerId,
     trap: &CardInstance,
     counter: &dyn NodeCounter,
-) -> Option<Option<f64>> {
-    let mut total = 0.0;
-    let mut revealed = 0;
+) -> Option<Reveals> {
+    let mut reveals = Reveals::default();
     for event in trap_events_of(before, trap) {
+        if event.is_own() {
+            continue;
+        }
         if let Some(price) = trap_event_price(before, seat, trap, event, counter)? {
-            total += price;
-            revealed += 1;
+            reveals.add(price);
         }
     }
-    Some((revealed > 0).then(|| total / f64::from(revealed)))
+    Some(reveals)
 }
 
-/// R7322000, R923001: `trap_probe` for a Trap in `seat`'s hand, set first in its first open backrow zone.
+/// R7322000, R923001: `trap_probe` for a Trap in `seat`'s hand, set first in its first open backrow zone, with
+/// the state and the Trap it set.
 fn set_trap_probe(
     world: &GameState,
     seat: PlayerId,
     card: &CardInstance,
     counter: &dyn NodeCounter,
-) -> Option<Option<f64>> {
+) -> Option<Option<(GameState, CardInstance, Reveals)>> {
     let Some(slot) = first_entry_zone(world, seat, Row::Backrow) else {
         return Some(None);
     };
     let Some((placed, set)) = spawn_at(world, seat, card, slot, counter)? else {
         return Some(None);
     };
-    trap_probe(&placed, seat, &set, counter)
+    let reveals = trap_probe(&placed, seat, &set, counter)?;
+    Some(Some((placed, set, reveals)))
+}
+
+/// R7470000: how many of `seat`'s hand cards but `trap_id`, cheapest first, its next refresh's crystals
+/// pay, at most `AI_TRAP_PROBE_OWN_PLAYS`; an X cost never counts.
+fn own_reach(state: &GameState, seat: PlayerId, trap_id: &str) -> usize {
+    let side = &state.players[seat];
+    let mut costs: Vec<i32> = side
+        .hand
+        .iter()
+        .filter(|card| card.id != trap_id)
+        .filter_map(|card| own_cost(state, card))
+        .collect();
+    costs.sort_unstable();
+    let mut left = next_turn_crystals(side);
+    let mut reach = 0;
+    for cost in costs.into_iter().take(AI_TRAP_PROBE_OWN_PLAYS) {
+        left -= cost.max(0);
+        if left < 0 {
+            break;
+        }
+        reach += 1;
+    }
+    reach
+}
+
+/// R7470000: the seat's own casts, up to `reach`, from a fresh turn's count, until one reveals `trap`: that
+/// cast against the twin's, from the same lead-in; as `trap_event_price` otherwise.
+fn own_event_price(
+    fresh: &GameState,
+    seat: PlayerId,
+    trap: &CardInstance,
+    event: TrapEvent,
+    reach: usize,
+    counter: &dyn NodeCounter,
+) -> Option<Option<f64>> {
+    if !armed(fresh, &trap.id) {
+        return Some(None);
+    }
+    let Some(trap) = find_instance(fresh, &trap.id).cloned() else {
+        return Some(None);
+    };
+    let mut lead = fresh.clone();
+    certain_reveal(&mut lead, &trap.id);
+    for _ in 0..reach {
+        let Some(hooked) = stage_trap_event(&lead, seat, event, None, counter)? else {
+            return Some(None);
+        };
+        if armed(&hooked, &trap.id) {
+            lead = hooked;
+            continue;
+        }
+        if let Some(card) = find_instance_mut(&mut lead, &trap.id) {
+            card.tuning.clone_from(&trap.tuning);
+        }
+        let (twin, granted) = hookless_twin(&lead, &trap);
+        let Some(plain) = stage_trap_event(&twin, seat, event, None, counter)? else {
+            return Some(None);
+        };
+        let plain = with_text_back(plain, &trap, &granted);
+        return Some(Some(gain_over(&hooked, &plain, seat)));
+    }
+    Some(None)
+}
+
+/// R7470000: `own_event_price` of `trap` for each own-cast event it answers, on `before` with `seat`'s
+/// turn log fresh; `None` once spent.
+fn own_trap_probe(
+    before: &GameState,
+    seat: PlayerId,
+    trap: &CardInstance,
+    reach: usize,
+    counter: &dyn NodeCounter,
+) -> Option<Reveals> {
+    let mut reveals = Reveals::default();
+    let events: Vec<TrapEvent> = trap_events_of(before, trap)
+        .into_iter()
+        .filter(|event| event.is_own())
+        .collect();
+    if reach == 0 || events.is_empty() {
+        return Some(reveals);
+    }
+    let mut fresh = before.clone();
+    fresh.players[seat].turn_log = jackioh_engine::TurnLog::default();
+    for event in events {
+        if let Some(price) = own_event_price(&fresh, seat, trap, event, reach, counter)? {
+            reveals.add(price);
+        }
+    }
+    Some(reveals)
 }
 
 /// R7322000: the reveal prices of `seat`'s face-down Traps (`priced_trap`), then of those in hand it could set
 /// now, on probe world `world` (R185), within `AI_TRAP_PROBE_NODES`. The opponent's are never probed.
+/// R7470000: the seat's own casts are staged after every other event, so a spent counter keeps those.
 pub fn trap_prices(world: &GameState, seat: PlayerId, counter: &dyn NodeCounter) -> Vec<TrapPrice> {
     if AI_EVAL.trap_reveal == 0.0 || world.pending.is_some() || world.result.is_some() {
         return Vec::new();
@@ -5497,20 +5774,35 @@ pub fn trap_prices(world: &GameState, seat: PlayerId, counter: &dyn NodeCounter)
     }
     let sandbox = sandbox_copy(world);
     let probes = create_sub_counter(counter, AI_TRAP_PROBE_NODES);
-    let mut priced = Vec::new();
+    let mut probed = Vec::new();
     for (key, card, in_hand) in candidates {
-        let probed = if in_hand {
+        let reach = own_reach(world, seat, &card.id);
+        let one = if in_hand {
             set_trap_probe(&sandbox, seat, card, &probes)
+                .map(|placed| placed.map(|(state, set, reveals)| (Some(state), set, reveals)))
         } else {
-            trap_probe(&sandbox, seat, card, &probes)
+            trap_probe(&sandbox, seat, card, &probes).map(|reveals| Some((None, card.clone(), reveals)))
         };
-        match probed {
+        match one {
             None => break,
             Some(None) => {}
-            Some(Some(price)) => priced.push(TrapPrice { price, ..key }),
+            Some(Some((state, trap, reveals))) => probed.push((key, state, trap, reach, reveals)),
         }
     }
-    priced
+    for (_, state, trap, reach, reveals) in &mut probed {
+        let before = state.as_ref().unwrap_or(&sandbox);
+        match own_trap_probe(before, seat, trap, *reach, &probes) {
+            None => break,
+            Some(own) => {
+                reveals.total += own.total;
+                reveals.count += own.count;
+            }
+        }
+    }
+    probed
+        .into_iter()
+        .filter_map(|(key, _, _, _, reveals)| reveals.mean().map(|price| TrapPrice { price, ..key }))
+        .collect()
 }
 
 /// R7322000: `w.trap_reveal` × `card`'s root reveal price, never below 0, × `reveal_chance`; 0 for any other

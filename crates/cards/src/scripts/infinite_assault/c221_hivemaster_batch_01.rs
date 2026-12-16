@@ -85,7 +85,7 @@ mod tests {
                 "seed": "hive-fill",
                 "active": "p1",
                 "p1": { "field": [{ "def": ID }], "hand": [STOCKPILE], "library": crate::filler(4) },
-                "p2": { "hand": [STOCKPILE], "library": crate::filler(4) },
+                "p2": idle(),
             }));
             s.start_turn();
             assert_eq!(drones(&s, P1), 4, "a full board less the Hivemaster");
@@ -99,8 +99,8 @@ mod tests {
         fn r4594003_radiant_drones_are_6_6() {
             let s = scenario(json!({
                 "seed": "hive-radiant",
-                "p1": { "field": [{ "def": ID, "radiant": true }, { "def": DRONE }], "hand": [STOCKPILE], "library": crate::filler(4) },
-                "p2": { "hand": [STOCKPILE], "library": crate::filler(4) },
+                "p1": { "field": [card_spec(ID, true), { "def": DRONE }], "hand": [STOCKPILE], "library": crate::filler(4) },
+                "p2": idle(),
             }));
             assert_eq!(stats(&s, P1, 2), (1 + 4, 1 + 4));
             let drone = s.unit_at(P1, 2);
@@ -112,8 +112,8 @@ mod tests {
             let mut s = scenario(json!({
                 "seed": "hive-radiant-fill",
                 "active": "p1",
-                "p1": { "field": [{ "def": ID, "radiant": true }], "hand": [STOCKPILE], "library": crate::filler(4) },
-                "p2": { "hand": [STOCKPILE], "library": crate::filler(4) },
+                "p1": { "field": [card_spec(ID, true)], "hand": [STOCKPILE], "library": crate::filler(4) },
+                "p2": idle(),
             }));
             s.start_turn();
             let set: Vec<CardInstance> = s.state().players[P1]

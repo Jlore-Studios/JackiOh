@@ -412,7 +412,7 @@ mod tests {
             fn an_endless_decoy_it_answers_from_the_hand_only_and_once_on_the_field_it_answers_nothing() {
                 let mut s = scenario(json!({
                     "active": "p2",
-                    "p1": { "hand": [STOCKPILE], "field": [VANILLA, { "def": JORO, "radiant": true }] },
+                    "p1": { "hand": [STOCKPILE], "field": [VANILLA, card_spec(JORO, true)] },
                     "p2": { "hand": [HIT_JOB, STOCKPILE], "field": [SEVEN], "library": [STOCKPILE] },
                 }));
                 let vanilla = s.card(VANILLA).id.clone();

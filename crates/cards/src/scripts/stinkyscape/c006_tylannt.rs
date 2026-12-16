@@ -58,7 +58,7 @@ mod tests {
     fn heists(radiant: bool, seed: &str) -> Scenario {
         let mut s = scenario(json!({
             "seed": seed,
-            "p1": { "hand": [HEIST, { "def": ID, "radiant": radiant }], "library": filler(8), "mana": MANA },
+            "p1": { "hand": [HEIST, card_spec(ID, radiant)], "library": filler(8), "mana": MANA },
             "p2": { "hand": [HEIST], "library": filler(8) },
         }));
         for player in [P1, P2] {
@@ -156,7 +156,7 @@ mod tests {
         for radiant in [false, true] {
             let mut s = holding(
                 "tylannt-trade",
-                json!([{ "def": ID, "radiant": radiant }, { "def": ID, "radiant": radiant }]),
+                json!([card_spec(ID, radiant), card_spec(ID, radiant)]),
             );
             let tylannts = in_hand(&s, ID);
             assert!(
@@ -220,7 +220,7 @@ mod tests {
         let mut s = scenario(json!({
             "seed": "tylannt-recruited",
             "p1": {
-                "hand": [HEIST, { "def": CALL_TO_ARMS, "radiant": true }],
+                "hand": [HEIST, card_spec(CALL_TO_ARMS, true)],
                 "library": [ID, VANILLA],
                 "mana": MANA,
             },
@@ -240,7 +240,7 @@ mod tests {
         let hand = s.state().players.p1.hand.len();
         s.play(ID, json!({ "zone": 1 }));
         // The Heist's Cry runs first (R411), adding two cards and asking nothing (R5382012); then the completion.
-        assert!(s.state().pending.is_none());
+        assert_no_prompt(&s);
         assert!(s.state().players.p1.backrow[1].as_ref().is_some_and(|card| card.def_id == HEIST));
         assert_eq!(s.state().players.p1.hand.len(), hand - 1 + 2);
         assert_eq!(stage_of(&s, P1, 1), Some(2), "the Heist that stood there");
@@ -253,7 +253,7 @@ mod tests {
         let mut s = scenario(json!({
             "seed": "tylannt-full",
             "p1": {
-                "hand": [HEIST, { "def": ID, "radiant": true }],
+                "hand": [HEIST, card_spec(ID, true)],
                 "backrow": [MANA_WELL, MANA_WELL, MANA_WELL, MANA_WELL],
                 "library": filler(8),
                 "mana": MANA,

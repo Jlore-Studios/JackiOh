@@ -144,7 +144,7 @@ mod tests {
     const OTHER: &str = "stand-in (2) 5/5 R10/10";
 
     fn board(seed: &str, radiant: bool, field: Value, hand: Value) -> Scenario {
-        let mut units = vec![json!({ "def": ID, "radiant": radiant })];
+        let mut units = vec![json!(card_spec(ID, radiant))];
         units.extend(field.as_array().cloned().unwrap_or_default());
         let mut hand = hand.as_array().cloned().unwrap_or_default();
         hand.extend([json!(HIT_JOB), json!(HIT_JOB), json!(HIT_JOB)]);
@@ -194,7 +194,7 @@ mod tests {
 
         #[test]
         fn r3542002_a_radiant_unit_returns_radiant_on_the_base_face() {
-            let mut s = board("s093-radiant-unit", false, json!([{ "def": VANILLA, "radiant": true }]), json!([]));
+            let mut s = board("s093-radiant-unit", false, json!([card_spec(VANILLA, true)]), json!([]));
             kill(&mut s, P1, 2);
             kill(&mut s, P1, 1);
             let copies = units_of(&s, VANILLA);
@@ -307,7 +307,7 @@ mod tests {
     /// the dash.
     #[test]
     fn r2476000_it_names_that_unit_on_the_field_to_both_seats() {
-        let mut s = board("s093-preview", false, json!([{ "def": VANILLA, "radiant": true }]), json!([]));
+        let mut s = board("s093-preview", false, json!([card_spec(VANILLA, true)]), json!([]));
         let replicators = s.unit_at(P1, 1).id;
         let dash = vec![(THAT_UNIT_LABEL.to_string(), 0, Some("—".to_string()))];
         assert_eq!(preview_seen(&s, P1, &replicators), dash);

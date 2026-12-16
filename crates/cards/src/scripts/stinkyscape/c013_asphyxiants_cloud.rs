@@ -83,7 +83,7 @@ mod tests {
 
     fn cloud_board(radiant: bool, more: Value, mine: Value, theirs: Value) -> Scenario {
         crate::register_all();
-        let mut hand = vec![json!({ "def": CLOUD, "radiant": radiant })];
+        let mut hand = vec![json!(card_spec(CLOUD, radiant))];
         hand.extend(more.as_array().cloned().unwrap_or_default());
         scenario(json!({
             "p1": { "hand": hand, "field": mine, "mana": 10, "library": filler(6) },

@@ -47,7 +47,7 @@ mod tests {
     fn day(radiant: bool) -> Scenario {
         let mut s = scenario(json!({
             "p1": {
-                "hand": [HIT_JOB, HIT_JOB, { "def": ID, "radiant": radiant }],
+                "hand": [HIT_JOB, HIT_JOB, card_spec(ID, radiant)],
                 "field": [FODDER, OTHER],
                 "library": ["infiniteassault-097", FILLER, FILLER],
                 "mana": 10,

@@ -51,7 +51,7 @@ mod tests {
         let mut s = scenario(json!({
             "seed": seed,
             "p1": {
-                "hand": [{ "def": SUBROUTINE, "radiant": radiant }, FILLER],
+                "hand": [card_spec(SUBROUTINE, radiant), FILLER],
                 "field": [{ "def": VANILLA, "lane": 1 }, { "def": VANILLA, "lane": 2 }],
                 "library": filler(4),
             },
@@ -88,7 +88,7 @@ mod tests {
         let mut s = scenario(json!({
             "seed": seed,
             "p1": { "hand": [SUBROUTINE, FILLER], "field": [{ "def": ally, "lane": 1 }], "library": filler(4) },
-            "p2": { "hand": [FILLER], "library": filler(4) },
+            "p2": idle(),
         }));
         s.play(SUBROUTINE, json!({ "zone": 3 }));
         s

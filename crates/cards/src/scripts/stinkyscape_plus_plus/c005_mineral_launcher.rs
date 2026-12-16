@@ -66,7 +66,7 @@ mod tests {
     fn board(seed: &str, radiant: bool) -> Scenario {
         crate::weapon_board(
             seed,
-            json!({ "field": [{ "def": ID, "radiant": radiant }, ALLY, ALLY] }),
+            json!({ "field": [card_spec(ID, radiant), ALLY, ALLY] }),
             json!({ "field": [TOUGH] }),
         )
     }

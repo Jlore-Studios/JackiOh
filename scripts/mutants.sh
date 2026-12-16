@@ -254,9 +254,11 @@ EOF
 
 # The card sets, one area each, and the rest of the crate.
 card_areas() {
-  for dir in $(ls crates/cards/src/scripts); do
-    [ -d "crates/cards/src/scripts/$dir" ] && echo "cards-$dir"
+  set +f # the glob below must expand; globs stay off everywhere else
+  for path in crates/cards/src/scripts/*; do
+    [ -d "$path" ] && echo "cards-${path##*/}"
   done
+  set -f
   echo cards-lib
 }
 
@@ -596,7 +598,8 @@ floor() {
 score() {
   area=$1
   out=target/mutants/$area
-  shard=? mutants=? excluded=
+  shard='?' mutants='?' excluded=
+  # shellcheck source=/dev/null
   [ -f "$out/area.env" ] && . "./$out/area.env"
   if [ -f "$out/mutation.json" ]; then
     python3 - "$out/mutation.json" "$area" "$shard" "$SURVIVORS_SHOWN" <<'EOF'

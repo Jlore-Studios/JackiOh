@@ -245,7 +245,7 @@ mod tests {
                 );
                 let mut s = scenario(json!({
                     "seed": "prime-radiant",
-                    "p1": { "hand": [UNIT, OTHER, FILLER], "library": [UNIT], "field": [{ "def": PRIME, "radiant": true }] },
+                    "p1": { "hand": [UNIT, OTHER, FILLER], "library": [UNIT], "field": [card_spec(PRIME, true)] },
                     "p2": { "hand": [FILLER] },
                 }));
                 s.attack(PRIME, "hero");
@@ -260,7 +260,7 @@ mod tests {
             #[test]
             fn radiant_is_10_20_with_first_strike() {
                 let mut s = scenario(json!({
-                    "p1": { "field": [{ "def": PRIME, "radiant": true }] },
+                    "p1": { "field": [card_spec(PRIME, true)] },
                 }));
                 s.expect_stats(PRIME, json!({ "attack": 10, "health": 20 }));
                 assert!(

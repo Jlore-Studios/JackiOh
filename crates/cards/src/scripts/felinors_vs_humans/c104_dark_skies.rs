@@ -48,7 +48,7 @@ mod tests {
     const FREE: &str = "stand-in (0) Spell";
 
     fn board(radiant: bool, extra: &[&str], unit: &str) -> Scenario {
-        let mut hand = vec![json!({ "def": ID, "radiant": radiant })];
+        let mut hand = vec![json!(card_spec(ID, radiant))];
         hand.extend(extra.iter().map(|card| json!(card)));
         hand.push(json!(FILLER));
         scenario(json!({
@@ -78,7 +78,7 @@ mod tests {
     fn cast(radiant: bool, seed: &str, mine: &[&str], theirs: &[&str]) -> Scenario {
         let mut s = scenario(json!({
             "seed": seed,
-            "p1": { "hand": [{ "def": ID, "radiant": radiant }, FILLER], "field": mine, "library": filler(4) },
+            "p1": { "hand": [card_spec(ID, radiant), FILLER], "field": mine, "library": filler(4) },
             "p2": { "hand": [FILLER], "field": theirs, "library": filler(4) },
         }));
         s.play(ID, json!({}));

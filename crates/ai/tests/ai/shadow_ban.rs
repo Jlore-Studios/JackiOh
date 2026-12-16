@@ -1702,9 +1702,28 @@ mod the_retime_margin_and_capped_games_r5248000 {
         );
         record.first_sim_panic = None;
         assert_eq!(first_error_of(&record, PlayerId::P1), None);
-        // A fallback has no message, and an empty record no error.
+        // A fallback names its action; without rows there is nothing to name.
         record.rejected = vec![];
         record.fallbacks = 2;
+        assert_eq!(first_error_of(&record, PlayerId::P1), None);
+        record.decision_rows = vec![MatchDecisionRow {
+            at: 1,
+            seat: PlayerId::P1,
+            action: Some(ActionBody::EndTurn),
+            reason: None,
+            stats: None,
+            fallback: true,
+            sim_panics: 0,
+        }];
+        assert_eq!(
+            first_error_of(&record, PlayerId::P1),
+            Some(ThrownError {
+                seat: PlayerId::P1,
+                message: format!("fallback \"{}\"", action.as_str()),
+            })
+        );
+        // A fallback row with no action names nothing, and an empty record no error.
+        record.decision_rows[0].action = None;
         assert_eq!(first_error_of(&record, PlayerId::P1), None);
         assert_eq!(first_error_of(&empty_record(), PlayerId::P1), None);
     }

@@ -399,7 +399,7 @@ mod tests {
             #[test]
             fn r65_a_hand_card_at_its_hand_cost_a_2_trap_under_toe_cracker_costs_0() {
                 let mut s = scenario(json!({
-                    "p1": { "hand": [{ "def": GLITCH, "radiant": true }, STOCKPILE] },
+                    "p1": { "hand": [card_spec(GLITCH, true), STOCKPILE] },
                     "p2": { "hand": [TWO_TRAP, STOCKPILE], "field": [TOE_CRACKER], "library": [REPLENISH] },
                 }));
                 s.play(GLITCH, json!({ "modes": ["0"] }));
@@ -409,13 +409,13 @@ mod tests {
             #[test]
             fn r65_a_deck_card_at_its_own_cost_a_2_trap_in_the_deck_costs_2() {
                 let mut s = scenario(json!({
-                    "p1": { "hand": [{ "def": GLITCH, "radiant": true }, STOCKPILE] },
+                    "p1": { "hand": [card_spec(GLITCH, true), STOCKPILE] },
                     "p2": { "hand": [STOCKPILE], "field": [TOE_CRACKER], "library": [TWO_TRAP] },
                 }));
                 s.play(GLITCH, json!({ "modes": ["0"] }));
                 s.expect_in_zone(TWO_TRAP, "library");
                 let mut two = scenario(json!({
-                    "p1": { "hand": [{ "def": GLITCH, "radiant": true }, STOCKPILE] },
+                    "p1": { "hand": [card_spec(GLITCH, true), STOCKPILE] },
                     "p2": { "hand": [STOCKPILE], "field": [TOE_CRACKER], "library": [TWO_TRAP] },
                 }));
                 two.play(GLITCH, json!({ "modes": ["2"] }));
@@ -425,7 +425,7 @@ mod tests {
             #[test]
             fn r396_an_x_card_in_a_hand_or_a_deck_costs_0() {
                 let mut s = scenario(json!({
-                    "p1": { "hand": [{ "def": GLITCH, "radiant": true }, STOCKPILE] },
+                    "p1": { "hand": [card_spec(GLITCH, true), STOCKPILE] },
                     "p2": { "hand": [DIVIDEND, STOCKPILE], "library": [BILLY] },
                 }));
                 s.play(GLITCH, json!({ "modes": ["0"] }));

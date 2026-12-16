@@ -58,7 +58,7 @@ mod tests {
     const CURSOR_SEARCH: u32 = 500;
 
     fn big_menace() -> Value {
-        json!({ "def": MENACE, "radiant": true })
+        json!(card_spec(MENACE, true))
     }
 
     fn merge(base: Value, extra: Value) -> Value {
@@ -490,7 +490,7 @@ mod tests {
             let s = chaos(
                 Some("radiant"),
                 ChaosOpts {
-                    p1: Some(json!({ "hand": [CHAOS, MENACE, { "def": RENO, "radiant": true }], "mana": 8 })),
+                    p1: Some(json!({ "hand": [CHAOS, MENACE, card_spec(RENO, true)], "mana": 8 })),
                     ..ChaosOpts::default()
                 },
             );
@@ -768,7 +768,7 @@ mod tests {
             for cursor in 0..60 {
                 let mut s = scenario(json!({
                     "seed": SEED,
-                    "p1": { "hand": [{ "def": CHAOS, "radiant": true }, MENACE], "mana": 8 },
+                    "p1": { "hand": [card_spec(CHAOS, true), MENACE], "mana": 8 },
                 }));
                 set_memory(&mut s, CHAOS, subsystems::CHAOS_CHAIN_KEY, json!(CALL_TO_CHAOS_CHAIN_CAP));
                 s.state_mut().rng_cursor = cursor;
@@ -943,7 +943,7 @@ mod tests {
                 },
             );
             // No prompt open, so the roll cannot have paused (R113).
-            assert!(s.state().pending.is_none());
+            assert_no_prompt(&s);
             assert_eq!(events_of(&s, "chaosRolled").len(), 1);
             assert_eq!(s.pile(P1, "library").len(), jackioh_engine::config::DECK_SIZE as usize);
             assert_eq!(s.hand(P1).iter().filter(|card| card.def_id == RENO).count(), 2);
@@ -963,7 +963,7 @@ mod tests {
         fn r275_the_radiant_face_is_a_16_16_with_charge_in_rush_s_place() {
             let mut s = scenario(json!({
                 "p1": { "hand": [MENACE] },
-                "p2": { "field": [{ "def": GOLEM, "radiant": true }] },
+                "p2": { "field": [card_spec(GOLEM, true)] },
             }));
             let golem = must(s.unit(P2, 1), "p2's Radiant Chaos Golem");
             s.expect_stats(&golem, json!({ "attack": 16, "health": 16, "maxHealth": 16 }));
@@ -1016,7 +1016,7 @@ mod tests {
         #[test]
         fn r275_the_radiant_golem_s_lifesteal_heals_what_its_16_dealt() {
             let mut s = scenario(json!({
-                "p1": { "field": [{ "def": GOLEM, "radiant": true }], "hand": [MENACE], "health": 5 },
+                "p1": { "field": [card_spec(GOLEM, true)], "hand": [MENACE], "health": 5 },
                 "p2": { "health": 30 },
             }));
             let golem = must(s.unit(P1, 1), "the Radiant Golem");
@@ -1051,7 +1051,7 @@ mod tests {
             // Radiant #91 is 2/12: it survives 8-atk First Strike and strikes back into shield.
             let mut s = scenario(json!({
                 "p1": { "field": [GOLEM], "hand": [MENACE], "health": 15 },
-                "p2": { "field": [{ "def": FAUCI, "radiant": true }] },
+                "p2": { "field": [card_spec(FAUCI, true)] },
             }));
             let golem = must(s.unit(P1, 1), "the Golem");
             let fauci = must(s.unit(P2, 1), "the radiant #91");

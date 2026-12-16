@@ -172,7 +172,7 @@ mod tests {
     #[test]
     fn issue_3136_costs_2_refused_with_1_mana_on_both_faces() {
         for radiant in [false, true] {
-            let mut s = scenario(json!({ "p1": { "hand": [{ "def": TRIAL, "radiant": radiant }] } }));
+            let mut s = scenario(json!({ "p1": { "hand": [card_spec(TRIAL, radiant)] } }));
             crate::expect_costs(&mut s, TRIAL, 2, json!({}));
         }
     }
@@ -299,7 +299,7 @@ mod tests {
 
         #[test]
         fn r386_a_degrade_makes_the_card_cost_1_and_an_upgrade_finds_the_cost_at_its_floor_of_0() {
-            let mut s = scenario(json!({ "seed": "kys-trial", "p1": { "hand": [{ "def": TRIAL, "radiant": true }] } }));
+            let mut s = scenario(json!({ "seed": "kys-trial", "p1": { "hand": [card_spec(TRIAL, true)] } }));
             assert!(!crate::can_upgrade_number(&s, TRIAL, "setCost"));
             assert_eq!(crate::degrade_number(&mut s, TRIAL, "setCost"), 1);
             s.play(TRIAL, json!({}));

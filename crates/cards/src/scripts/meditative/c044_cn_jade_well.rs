@@ -89,7 +89,7 @@ mod tests {
 
     fn standing(radiant: bool) -> Scenario {
         scenario(json!({
-            "p1": { "mana": 10, "hand": [FILLER], "backrow": [{ "def": ID, "radiant": radiant }], "library": LIBRARY },
+            "p1": { "mana": 10, "hand": [FILLER], "backrow": [card_spec(ID, radiant)], "library": LIBRARY },
             "p2": { "hand": [FILLER], "library": LIBRARY },
         }))
     }

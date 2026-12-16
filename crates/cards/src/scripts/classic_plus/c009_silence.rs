@@ -107,7 +107,7 @@ mod tests {
             crate::register_all();
             let mut s = setup(
                 json!({ "hand": [{ "def": SILENCE }, SURGERY, FILLER] }),
-                json!({ "field": [{ "def": VANILLA, "radiant": true }] }),
+                json!({ "field": [card_spec(VANILLA, true)] }),
                 false,
             );
             let vanilla = s.card(VANILLA).clone();
@@ -146,7 +146,7 @@ mod tests {
         #[test]
         fn r4353001_r23_an_immutable_unit_in_play_may_be_its_target_and_keeps_its_text() {
             crate::register_all();
-            let mut s = setup(json!({}), json!({ "field": [{ "def": MENACE, "radiant": true }] }), false);
+            let mut s = setup(json!({}), json!({ "field": [card_spec(MENACE, true)] }), false);
             let menace = s.card(MENACE).clone();
 
             // Immutable bars no aim (R4353001), and it still refuses the Vanilla (R23).
@@ -196,7 +196,7 @@ mod tests {
         fn r407_a_vanilla_face_down_trap_never_fires_and_sits_inert_in_its_zone_still_face_down() {
             crate::register_all();
             let mut s = setup(
-                json!({ "hand": [{ "def": SILENCE, "radiant": true }, VANILLA, FILLER] }),
+                json!({ "hand": [card_spec(SILENCE, true), VANILLA, FILLER] }),
                 json!({ "backrow": [{ "def": SHEEPISH, "faceUp": false, "lane": 2 }] }),
                 true,
             );
@@ -232,7 +232,7 @@ mod tests {
         fn r407_r383_a_face_down_animated_trap_made_vanilla_never_fires_so_never_animates() {
             crate::register_all();
             let mut s = setup(
-                json!({ "hand": [{ "def": SILENCE, "radiant": true }, VANILLA, FILLER] }),
+                json!({ "hand": [card_spec(SILENCE, true), VANILLA, FILLER] }),
                 json!({ "backrow": [{ "def": TESLA, "faceUp": false, "lane": 3 }] }),
                 true,
             );

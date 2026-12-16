@@ -1,5 +1,5 @@
 //! Meditative #42 CN Flea Market (SPEC §8.8 row 42, §7; ME-MARKET, R97, R113, R386, R387, R1000–R1002, R1001,
-//! R831002, R380, R382, R60, R65, R185, R79). The whole card is the engine's night market
+//! R831002, R380, R382, R60, R65, R185, R79, R1421). The whole card is the engine's night market
 //! (`subsystems/night_market.rs`): stall, prices, prompt and the Radiant barter (it reads the face that cast
 //! it). This file hands it the shelves: three different random CN cards (never this one, R387), two
 //! Auspicious Rocks (M #39.1) and one random AI generated card (the fourteen C+ #78 names, read off their AI
@@ -62,7 +62,7 @@ mod tests {
 
     fn opened(seed: &str, radiant: bool, hand: &[Value]) -> Scenario {
         crate::register_all();
-        let mut cards = vec![json!({ "def": ID, "radiant": radiant })];
+        let mut cards = vec![json!(card_spec(ID, radiant))];
         cards.extend(hand.iter().cloned());
         let mut s = scenario(json!({
             "seed": seed,
@@ -162,7 +162,7 @@ mod tests {
         fn r1000_leave_loses_the_yuan_and_the_spell_is_played() {
             let mut s = opened("market-leave", false, &[]);
             s.answer(json!(["none"]));
-            assert!(s.state().pending.is_none());
+            assert_no_prompt(&s);
             s.expect_in_zone(ID, "graveyard");
             assert!(s.hand(P1).is_empty(), "nothing bought");
         }
@@ -369,7 +369,7 @@ mod tests {
             s.answer(json!([format!("mode:{ROCK}")]));
             assert_eq!(pending(&s).budget, Some(40));
             s.answer(json!(["none"]));
-            assert!(s.state().pending.is_none());
+            assert_no_prompt(&s);
             s.play(&markets[1], json!({}));
             assert_eq!(pending(&s).budget, Some(50));
         }
@@ -412,7 +412,7 @@ mod tests {
             let mut s = opened(
                 "market-barter",
                 true,
-                &[json!({ "def": FILLER, "radiant": true })],
+                &[json!(card_spec(FILLER, true))],
             );
             let traded = s.hand(P1)[0].clone();
             let price = subsystems::yuan_price(&crate::card_def(FILLER), true);

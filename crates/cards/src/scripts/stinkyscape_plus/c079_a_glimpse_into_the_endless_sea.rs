@@ -93,7 +93,7 @@ mod tests {
         let mut s = scenario(json!({
             "seed": seed,
             "p1": {
-                "hand": [{ "def": ID, "radiant": radiant }],
+                "hand": [card_spec(ID, radiant)],
                 "library": filler(5),
                 // The empty deck is fatigue each turn (§2.4): a hero that outlasts a dozen of them.
                 "health": 200,
@@ -279,7 +279,7 @@ mod tests {
             let mut s = scenario(json!({
                 "seed": seed,
                 "p1": {
-                    "hand": [{ "def": ID, "radiant": radiant }],
+                    "hand": [card_spec(ID, radiant)],
                     "library": filler(5),
                     "field": [UNIT],
                     "backrow": [{ "def": TRAP, "lane": 2 }],

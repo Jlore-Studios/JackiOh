@@ -56,7 +56,7 @@ mod tests {
 
         #[test]
         fn r1870003_caster_takes_the_next_turn_whole() {
-            let mut s = board(json!([{ "def": HORIZON, "radiant": false }]));
+            let mut s = board(json!([card_spec(HORIZON, false)]));
             let library = s.state().players.p1.library.len();
             s.play(HORIZON, json!({}));
             assert_eq!(s.state().players.p1.extra_turns, Some(1));
@@ -86,7 +86,7 @@ mod tests {
 
         #[test]
         fn r1870003_radiant_owes_two() {
-            let mut s = board(json!([{ "def": HORIZON, "radiant": true }]));
+            let mut s = board(json!([card_spec(HORIZON, true)]));
             s.play(HORIZON, json!({}));
             assert_eq!(s.state().players.p1.extra_turns, Some(2), "Echo 1: it resolves twice");
             assert_eq!(next_turns(&mut s, 3), vec![P1, P1, P2], "two extra turns in a row");

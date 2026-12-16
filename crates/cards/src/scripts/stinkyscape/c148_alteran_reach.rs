@@ -73,7 +73,7 @@ mod tests {
     fn board_with(seed: &str, faces: &[bool]) -> Scenario {
         let reaches: Vec<Value> = faces
             .iter()
-            .map(|radiant| json!({ "def": ID, "radiant": radiant }))
+            .map(|radiant| card_spec(ID, *radiant))
             .collect();
         let mut s = crate::scenario(json!({
             "seed": seed,
@@ -160,7 +160,7 @@ mod tests {
         let mut s = crate::scenario(json!({
             "seed": "s148-indestructible",
             "p1": {
-                "backrow": [{ "def": ID, "radiant": radiant }],
+                "backrow": [card_spec(ID, radiant)],
                 "hand": [JAMMED, FILLER],
                 "library": crate::filler(4),
                 "mana": 4,

@@ -139,7 +139,7 @@ mod tests {
         #[test]
         fn adds_a_radiant_triscuit_and_shuffles_a_radiant_wardrum() {
             crate::register_all();
-            let mut s = conjuring(json!([{ "def": CONJURE, "radiant": true }, FILLER]));
+            let mut s = conjuring(json!([card_spec(CONJURE, true), FILLER]));
 
             s.play(CONJURE, json!({}));
 

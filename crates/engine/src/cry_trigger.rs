@@ -26,7 +26,7 @@ use crate::state::{
 };
 use crate::state_check::state_check;
 use crate::stays::{exit_mark, left_field_after};
-use crate::wire::{CardType, PlayerId, PromptKind, Row, Selection, TargetAim, Zone};
+use crate::wire::{CardType, PlayerId, PromptKind, Row, Selection, TargetAim, Zone, is_player_id};
 use crate::work::{RUN_MARKS_KEY, begin_work_cascade, drain_work, engine_resume, paused, push_work};
 
 /// `resume.hook` of this sequence's own prompts.
@@ -621,11 +621,7 @@ fn run_cry_once(sink: &mut EngineSink, run: &CryRun, card: &CardInstance, exits_
 fn run_of(data: &IndexMap<String, Value>) -> Option<CryRun> {
     let raw = data.get(RUN_KEY)?.as_object()?;
     let instance_id = raw.get("instanceId")?.as_str()?.to_string();
-    let controller = match raw.get("controller").and_then(Value::as_str) {
-        Some("p1") => PlayerId::P1,
-        Some("p2") => PlayerId::P2,
-        _ => return None,
-    };
+    let controller = is_player_id(raw.get("controller"))?;
     let place = match raw.get("place").and_then(Value::as_str) {
         Some("field") => CryPlace::Field,
         Some("graveyard") => CryPlace::Graveyard,

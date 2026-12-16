@@ -84,6 +84,12 @@ fn trio(owner: &str) -> FrozenTrio {
     serde_json::from_value(trio_json(owner)).expect("a FrozenTrio")
 }
 
+#[track_caller]
+fn decks_picked(series: &SeriesRow, slot: i64) -> SeriesRow {
+    pick_deck(&pick_deck(series, P1, int(slot), NOW, None).expect("p1 picks"), P2, int(slot), NOW, None)
+        .expect("p2 picks")
+}
+
 fn fresh() -> SeriesRow {
     let input: NewSeriesInput = serde_json::from_value(json!({
         "seriesId": "series-1",
@@ -453,9 +459,7 @@ mod r331_the_sealed_pick {
         assert_eq!(refusal_of(pick_deck(&after_game1, P1, int(0), NOW, None)), None);
         assert_eq!(refusal_of(pick_deck(&after_game1, P1, int(1), NOW, None)), None);
 
-        let playing =
-            pick_deck(&pick_deck(&series, P1, int(0), NOW, None).expect("p1 picks"), P2, int(0), NOW, None)
-                .expect("p2 picks");
+        let playing = decks_picked(&series, 0);
         assert_eq!(
             refusal_of(pick_deck(&playing, P1, int(1), NOW, None)),
             Some(SeriesRefusalReason::NotPicking)
@@ -526,9 +530,7 @@ mod r333_the_pick_clock {
     #[test]
     fn r333_each_pick_phase_runs_series_pick_seconds_from_when_it_opens() {
         assert_eq!(to_json(&fresh())["pickDeadline"].as_i64(), Some(NOW + PICK_MS));
-        let playing =
-            pick_deck(&pick_deck(&fresh(), P1, int(0), NOW, None).expect("p1 picks"), P2, int(0), NOW, None)
-                .expect("p2 picks");
+        let playing = decks_picked(&fresh(), 0);
         let later = NOW + 10 * PICK_MS;
         let next = game_ended(&playing, Winner::P1, GameOverReason::HeroDeath, later, "match-2")
             .expect("the game ends");
@@ -599,9 +601,7 @@ mod r333_the_pick_clock {
             refusal_of(timeout_picks(&fresh(), NOW + PICK_MS - 1)),
             Some(SeriesRefusalReason::PickOpen)
         );
-        let playing =
-            pick_deck(&pick_deck(&fresh(), P1, int(0), NOW, None).expect("p1 picks"), P2, int(0), NOW, None)
-                .expect("p2 picks");
+        let playing = decks_picked(&fresh(), 0);
         assert_eq!(
             refusal_of(timeout_picks(&playing, NOW + 10 * PICK_MS)),
             Some(SeriesRefusalReason::NotPicking),
@@ -670,16 +670,12 @@ mod r334_draws_the_game_cap_and_forfeits {
 
     #[test]
     fn r334_a_concede_or_a_disconnect_loses_the_game_not_the_series_r261() {
-        let playing =
-            pick_deck(&pick_deck(&fresh(), P1, int(0), NOW, None).expect("p1 picks"), P2, int(0), NOW, None)
-                .expect("p2 picks");
+        let playing = decks_picked(&fresh(), 0);
         let conceded =
             game_ended(&playing, Winner::P2, GameOverReason::Concede, NOW, "m2").expect("the game ends");
         assert_eq!(to_json(&conceded)["status"], "picking");
         assert!(to_json(&conceded)["winner"].is_null());
-        let playing =
-            pick_deck(&pick_deck(&conceded, P1, int(1), NOW, None).expect("p1 picks"), P2, int(1), NOW, None)
-                .expect("p2 picks");
+        let playing = decks_picked(&conceded, 1);
         let disconnected =
             game_ended(&playing, Winner::P1, GameOverReason::Disconnect, NOW, "m3").expect("the game ends");
         assert_eq!(to_json(&disconnected)["status"], "picking");
@@ -720,9 +716,7 @@ mod r334_draws_the_game_cap_and_forfeits {
 
     #[test]
     fn r334_a_forfeit_is_refused_while_a_game_is_being_played_and_after_the_series() {
-        let playing =
-            pick_deck(&pick_deck(&fresh(), P1, int(0), NOW, None).expect("p1 picks"), P2, int(0), NOW, None)
-                .expect("p2 picks");
+        let playing = decks_picked(&fresh(), 0);
         assert_eq!(refusal_of(forfeit_series(&playing, P1, NOW)), Some(SeriesRefusalReason::NotPicking));
         let over = forfeit_series(&fresh(), P1, NOW).expect("the forfeit applies");
         assert_eq!(refusal_of(forfeit_series(&over, P2, NOW)), Some(SeriesRefusalReason::Over));
@@ -1009,9 +1003,7 @@ mod r259_r260_r261_what_stands_of_the_best_of_3_rulings {
 
     #[test]
     fn r261_a_concede_loses_the_game_and_never_the_series_by_itself_now_r334() {
-        let playing =
-            pick_deck(&pick_deck(&fresh(), P1, int(0), NOW, None).expect("p1 picks"), P2, int(0), NOW, None)
-                .expect("p2 picks");
+        let playing = decks_picked(&fresh(), 0);
         let row =
             game_ended(&playing, Winner::P1, GameOverReason::Concede, NOW, "m2").expect("the game ends");
         assert_eq!(to_json(&row)["status"], "picking");
@@ -1024,9 +1016,7 @@ mod r262_how_a_series_is_rated {
     #[test]
     fn r262_a_series_scores_once_for_series_p1_1_0_5_or_0_and_not_at_all_while_it_runs() {
         assert_eq!(score(&fresh()), None);
-        let playing =
-            pick_deck(&pick_deck(&fresh(), P1, int(0), NOW, None).expect("p1 picks"), P2, int(0), NOW, None)
-                .expect("p2 picks");
+        let playing = decks_picked(&fresh(), 0);
         assert_eq!(score(&playing), None);
         assert_eq!(score(&forfeit_series(&fresh(), P1, NOW).expect("the forfeit applies")), Some(0.0));
         assert_eq!(score(&forfeit_series(&fresh(), P2, NOW).expect("the forfeit applies")), Some(1.0));
@@ -1115,9 +1105,7 @@ mod r263_a_series_is_written_by_compare_and_set {
             &to_json(&forfeit_series(&fresh(), P1, NOW + 9).expect("the forfeit applies")),
             &json!({ "version": 2, "updatedAt": NOW + 9 }),
         );
-        let picked =
-            pick_deck(&pick_deck(&fresh(), P1, int(0), NOW, None).expect("p1 picks"), P2, int(0), NOW, None)
-                .expect("p2 picks");
+        let picked = decks_picked(&fresh(), 0);
         assert_eq!(to_json(&picked)["version"], json!(3));
     }
 
@@ -1126,9 +1114,7 @@ mod r263_a_series_is_written_by_compare_and_set {
         let next = play(&fresh(), [0, 0], Winner::P1, "match-2");
         assert_eq!(to_json(&next)["nextMatchId"], "match-2");
         assert!(view_of(&next, ALICE)["currentMatchId"].is_null());
-        let playing =
-            pick_deck(&pick_deck(&next, P1, int(1), NOW, None).expect("p1 picks"), P2, int(1), NOW, None)
-                .expect("p2 picks");
+        let playing = decks_picked(&next, 1);
         assert_eq!(to_json(&playing)["games"][1]["matchId"], "match-2");
         assert_eq!(view_of(&playing, ALICE)["currentMatchId"], "match-2");
     }

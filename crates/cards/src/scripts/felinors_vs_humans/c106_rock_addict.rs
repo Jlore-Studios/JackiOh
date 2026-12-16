@@ -38,7 +38,7 @@ mod tests {
 
     fn added(radiant: bool) -> Vec<CardInstance> {
         let mut s = scenario(json!({
-            "p1": { "hand": [{ "def": ID, "radiant": radiant }, KEEPER], "library": filler(4) },
+            "p1": { "hand": [card_spec(ID, radiant), KEEPER], "library": filler(4) },
             "p2": { "hand": [KEEPER], "library": filler(4) },
         }));
         s.play(ID, json!({ "zone": 1 }));

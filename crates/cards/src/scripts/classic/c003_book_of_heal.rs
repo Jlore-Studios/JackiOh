@@ -153,7 +153,7 @@ mod tests {
             #[test]
             fn heals_a_target_18_a_hero_at_30_reaches_48() {
                 let mut s = scenario(json!({
-                    "p1": { "hand": [{ "def": BOOK, "radiant": true }, FILLER] },
+                    "p1": { "hand": [card_spec(BOOK, true), FILLER] },
                     "p2": { "hand": [FILLER] },
                 }));
 
@@ -166,7 +166,7 @@ mod tests {
             fn r19_heals_a_unit_18_still_never_past_its_max_health() {
                 let mut s = scenario(json!({
                     "p1": {
-                        "hand": [{ "def": BOOK, "radiant": true }, FILLER],
+                        "hand": [card_spec(BOOK, true), FILLER],
                         "field": [{ "def": TEMPO, "radiant": true, "statsOverride": { "attack": 18, "health": 18 }, "damage": 17 }, { "def": MENACE, "damage": 8 }],
                     },
                     "p2": { "hand": [FILLER] },
@@ -184,7 +184,7 @@ mod tests {
             #[test]
             fn r386_an_upgrade_on_the_radiant_face_steps_from_18_it_heals_20() {
                 let mut s = scenario(json!({
-                    "p1": { "hand": [{ "def": BOOK, "radiant": true }, FILLER], "health": 10 },
+                    "p1": { "hand": [card_spec(BOOK, true), FILLER], "health": 10 },
                     "p2": { "hand": [FILLER] },
                 }));
                 step_param(s.card_mut(BOOK), "heal", 1);

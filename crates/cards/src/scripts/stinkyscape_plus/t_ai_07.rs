@@ -52,7 +52,7 @@ mod tests {
     fn bot_in(radiant: bool, p2: Value) -> Scenario {
         let mut s = weapon_board(
             "s-t-ai-07",
-            json!({ "hand": [{ "def": ID, "radiant": radiant }], "mana": 10 }),
+            json!({ "hand": [card_spec(ID, radiant)], "mana": 10 }),
             p2,
         );
         s.play(ID, json!({ "zone": 1 }));

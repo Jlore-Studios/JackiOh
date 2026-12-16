@@ -17,7 +17,7 @@ mod tests {
     use crate::testing::*;
 
     fn board(radiant: bool) -> Scenario {
-        scenario(json!({ "p1": { "field": [{ "def": ID, "radiant": radiant }] } }))
+        scenario(json!({ "p1": { "field": [card_spec(ID, radiant)] } }))
     }
 
     mod base {

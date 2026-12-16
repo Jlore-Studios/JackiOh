@@ -7,7 +7,7 @@ import { useState, type ReactElement } from "react";
 import { FormatBadge } from "../game/FormatPicker.tsx";
 import { useVisibleNow } from "../game/visibleNow.ts";
 import { dequeue, type QueueMode } from "../net/api.ts";
-import { attempt } from "../net/errors.ts";
+import { attempt, messageOf } from "../net/errors.ts";
 import { MODE_LABEL, forgetQueued, readQueuedFormat, readQueuedSince } from "../net/liveGame.ts";
 import { useQueueReadout, waitWords } from "../net/queueReadout.ts";
 import { formatNumber, t } from "../i18n/i18n.ts";
@@ -34,6 +34,8 @@ export function queueClock(elapsedMs: number): string {
 /** R3728002, R3729001: this tab's queue search, and the way out of it. */
 export function QueueBanner({ mode, token }: { mode: QueueMode; token: string }): ReactElement {
   const [leaving, setLeaving] = useState(false);
+  // The server's or the transport's words for a refused leave; null while nothing has failed.
+  const [failure, setFailure] = useState<string | null>(null);
   // Storage that kept no moment counts from here.
   const [mounted] = useState(() => Date.now());
   // R3205000: this clock holds no ticket, unlike the queue wait on `/play`, so a hidden tab draws nothing.
@@ -47,9 +49,12 @@ export function QueueBanner({ mode, token }: { mode: QueueMode; token: string })
   const onPress = (): void => {
     if (leaving) return;
     setLeaving(true);
-    // A refusal keeps the search on screen; `/play` says why.
+    setFailure(null);
+    // A refusal keeps the search on screen and says why here, as `/play` words it (`messageOf`).
     attempt(() => dequeue(token))
-      .then(forgetQueued, () => undefined)
+      .then(forgetQueued, (cause: unknown) => {
+        setFailure(messageOf(cause));
+      })
       .finally(() => {
         setLeaving(false);
       });
@@ -68,6 +73,14 @@ export function QueueBanner({ mode, token }: { mode: QueueMode; token: string })
         <>
           {" · "}
           <span data-testid={menuShellTestid.queueWait}>{waitWords(expected)}</span>
+        </>
+      )}
+      {failure === null ? null : (
+        <>
+          {" "}
+          <span className="game-banner__failed" data-testid={menuShellTestid.queueFailed} role="alert">
+            {t("Leaving the queue did not go through.")} {t(failure)}
+          </span>
         </>
       )}
     </GameBanner>

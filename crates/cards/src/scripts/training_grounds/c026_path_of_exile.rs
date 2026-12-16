@@ -53,7 +53,7 @@ mod tests {
     /// `board` with `backrow` set in p2's backrow.
     fn board_with(radiant: bool, mine: Value, theirs: Value, backrow: Value) -> Scenario {
         scenario(json!({
-            "p1": { "hand": [{ "def": PATH, "radiant": radiant }], "field": mine, "mana": 10, "library": filler(6) },
+            "p1": { "hand": [card_spec(PATH, radiant)], "field": mine, "mana": 10, "library": filler(6) },
             "p2": { "hand": filler(1), "field": theirs, "backrow": backrow, "library": filler(6) },
         }))
     }

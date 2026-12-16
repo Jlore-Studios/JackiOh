@@ -49,7 +49,7 @@ mod tests {
     fn holding(seed: &str, radiant: bool) -> Scenario {
         weapon_board(
             seed,
-            json!({ "hand": [{ "def": ID, "radiant": radiant }, FILLER] }),
+            json!({ "hand": [card_spec(ID, radiant), FILLER] }),
             json!({ "hand": [FILLER] }),
         )
     }

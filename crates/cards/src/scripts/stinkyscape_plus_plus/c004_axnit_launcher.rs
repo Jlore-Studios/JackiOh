@@ -71,7 +71,7 @@ mod tests {
     fn board(radiant: bool) -> Scenario {
         crate::weapon_board(
             "spp-004",
-            json!({ "field": [{ "def": ID, "radiant": radiant }, BODY], "health": OWN_HEALTH }),
+            json!({ "field": [card_spec(ID, radiant), BODY], "health": OWN_HEALTH }),
             json!({ "field": [TOUGH], "health": ENEMY_HEALTH }),
         )
     }

@@ -60,7 +60,7 @@ mod tests {
             options["seed"] = seed.clone();
         }
         let mut p1 = side(setup, "p1");
-        let mut hand = vec![json!({ "def": ZEALOTISM, "radiant": radiant })];
+        let mut hand = vec![json!(card_spec(ZEALOTISM, radiant))];
         if let Some(rest) = setup.get("p1").and_then(|p1| p1.get("hand")).and_then(Value::as_array) {
             hand.extend(rest.iter().cloned());
         }

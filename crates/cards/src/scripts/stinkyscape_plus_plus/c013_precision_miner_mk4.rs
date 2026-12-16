@@ -88,7 +88,7 @@ mod tests {
     fn board(seed: &str, radiant: bool) -> Scenario {
         crate::weapon_board(
             seed,
-            json!({ "field": [{ "def": ID, "radiant": radiant }] }),
+            json!({ "field": [card_spec(ID, radiant)] }),
             json!({}),
         )
     }
@@ -134,7 +134,7 @@ mod tests {
             assert!(gained(&s).is_empty(), "nothing is gained before the pick");
             let chosen = offer[1].clone();
             s.answer(pick::mode(&chosen));
-            assert!(s.state().pending.is_none());
+            assert_no_prompt(&s);
             let hand = gained(&s);
             assert_eq!(
                 crate::def_ids(&hand),
@@ -152,7 +152,7 @@ mod tests {
             let offer = offered(&s, "spp-013-once");
             s.answer(pick::mode(&offer[0]));
             s.expect_refused_with(|s| s.activate(ID, json!({})), "already been used");
-            assert!(s.state().pending.is_none());
+            assert_no_prompt(&s);
             assert_eq!(gained(&s).len(), 1);
         }
 

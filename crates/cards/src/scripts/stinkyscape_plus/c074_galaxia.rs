@@ -104,7 +104,7 @@ mod tests {
         scenario(json!({
             "p1": {
                 "hand": hand,
-                "field": [{ "def": ID, "radiant": radiant }],
+                "field": [card_spec(ID, radiant)],
                 "mana": 10,
                 "library": [FILLER, FILLER, FILLER],
             },
@@ -148,7 +148,7 @@ mod tests {
         for radiant in [false, true] {
             let mut s = scenario(json!({
                 "p1": {
-                    "hand": [FIRST, { "def": ID, "radiant": radiant }, SECOND, FILLER],
+                    "hand": [FIRST, card_spec(ID, radiant), SECOND, FILLER],
                     "mana": 10,
                     "library": [FILLER, FILLER, FILLER],
                 },

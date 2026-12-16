@@ -102,7 +102,7 @@ mod tests {
     fn played(radiant: bool, seed: &str, theirs: usize) -> (Scenario, Vec<String>, Vec<String>) {
         let mut s = scenario(json!({
             "seed": seed,
-            "p1": { "hand": [{ "def": ID, "radiant": radiant }, FILLER, VANILLA], "library": filler(6), "mana": 10 },
+            "p1": { "hand": [card_spec(ID, radiant), FILLER, VANILLA], "library": filler(6), "mana": 10 },
             "p2": { "hand": vec![FILLER; theirs], "library": filler(6) },
         }));
         s.state_mut().players.p1.auto_end_turn = Some(false);

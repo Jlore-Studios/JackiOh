@@ -38,8 +38,8 @@ mod tests {
         scenario(json!({
             "seed": "redline",
             "active": active,
-            "p1": { "field": [{ "def": ID, "radiant": radiant }], "hand": [STOCKPILE], "library": crate::filler(4) },
-            "p2": { "hand": [STOCKPILE], "library": crate::filler(4) },
+            "p1": { "field": [card_spec(ID, radiant)], "hand": [STOCKPILE], "library": crate::filler(4) },
+            "p2": idle(),
         }))
     }
 

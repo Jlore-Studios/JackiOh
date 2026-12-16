@@ -78,7 +78,7 @@ mod tests {
         scenario(json!({
             "active": "p2",
             "p1": {
-                "backrow": [{ "def": ID, "radiant": radiant }],
+                "backrow": [card_spec(ID, radiant)],
                 "hand": [FILLER],
                 "library": crate::filler(4),
             },

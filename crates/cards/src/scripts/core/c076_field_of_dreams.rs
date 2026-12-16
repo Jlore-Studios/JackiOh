@@ -90,7 +90,7 @@ mod tests {
     /// Costs (0) and its play spends none of 5 mana.
     fn spends_0(radiant: bool) {
         assert_eq!(crate::card_def(FIELD_OF_DREAMS).cost, CardCost::Fixed(0));
-        let mut p1 = busy_with_hand(hand_of(json!({ "def": FIELD_OF_DREAMS, "radiant": radiant }), &FILLER));
+        let mut p1 = busy_with_hand(hand_of(json!(card_spec(FIELD_OF_DREAMS, radiant)), &FILLER));
         p1["mana"] = json!(5);
         let mut s = setup(json!({ "p1": p1, "p2": keep_busy() }));
         s.play(FIELD_OF_DREAMS, json!({}));
@@ -189,7 +189,7 @@ mod tests {
         #[test]
         fn gives_radiant_reminisce_and_still_buries_the_replaced_hand_r31() {
             let mut s = setup(json!({
-                "p1": busy_with_hand(hand_of(json!({ "def": FIELD_OF_DREAMS, "radiant": true }), &FILLER)),
+                "p1": busy_with_hand(hand_of(json!(card_spec(FIELD_OF_DREAMS, true)), &FILLER)),
                 "p2": keep_busy(),
             }));
 
@@ -207,7 +207,7 @@ mod tests {
         #[test]
         fn radiant_still_exiles_itself_and_n_0_still_creates_nothing() {
             let mut s = setup(json!({
-                "p1": busy_with_hand(json!([{ "def": FIELD_OF_DREAMS, "radiant": true }])),
+                "p1": busy_with_hand(json!([card_spec(FIELD_OF_DREAMS, true)])),
                 "p2": keep_busy(),
             }));
             let self_ = s.card(FIELD_OF_DREAMS).clone();

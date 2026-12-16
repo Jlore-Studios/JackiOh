@@ -34,7 +34,7 @@ mod tests {
     fn turn_starts(radiant: bool) -> Scenario {
         let mut s = scenario(json!({
             "p1": {
-                "backrow": [{ "def": ID, "radiant": radiant }],
+                "backrow": [card_spec(ID, radiant)],
                 "library": crate::filler(2),
             },
             "p2": { "library": crate::filler(2) },

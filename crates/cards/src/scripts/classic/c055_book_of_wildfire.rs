@@ -72,7 +72,7 @@ mod tests {
     }
 
     fn holding(seed: &str, radiant: bool) -> Scenario {
-        scenario(json!({ "seed": seed, "p1": { "hand": [{ "def": WILDFIRE, "radiant": radiant }, FILLER] }, "p2": { "hand": [FILLER] } }))
+        scenario(json!({ "seed": seed, "p1": { "hand": [card_spec(WILDFIRE, radiant), FILLER] }, "p2": { "hand": [FILLER] } }))
     }
 
     /// p1's first hand card: where the Wildfire sits, and where what it became sits (R671).
@@ -163,7 +163,7 @@ mod tests {
             fn e35_a_unit_immune_to_spells_is_never_offered_and_a_play_naming_it_is_refused() {
                 let mut s = scenario(json!({
                     "p1": { "hand": [WILDFIRE, FILLER] },
-                    "p2": { "field": [{ "def": TOP_LOSER, "radiant": true }] },
+                    "p2": { "field": [card_spec(TOP_LOSER, true)] },
                 }));
                 let loser = s.card(TOP_LOSER).id.clone();
                 assert!(!wildfire_plays(&s, P1).contains(&json!([{ "pick": "instance", "instanceId": loser }])));
@@ -210,7 +210,7 @@ mod tests {
                 let mut s = scenario(json!({ "p1": { "hand": [WILDFIRE, FILLER] }, "p2": { "backrow": [PALANTIR], "hand": [FILLER] } }));
                 let wildfire = s.card(WILDFIRE).clone();
                 s.play(&wildfire, json!({ "targets": [hero("p2")] }));
-                assert!(s.state().pending.is_none());
+                assert_no_prompt(&s);
                 s.expect_in_zone(PALANTIR, "graveyard");
                 // Cast by p2, its random hit is aimed at p2's opponent (R656): p1 has no Unit, so p1's hero.
                 assert!(matches_object(
@@ -410,7 +410,7 @@ mod tests {
 
             #[test]
             fn deals_8_damage_to_a_target() {
-                let mut s = scenario(json!({ "p1": { "hand": [{ "def": WILDFIRE, "radiant": true }, FILLER] }, "p2": { "field": [MENACE] } }));
+                let mut s = scenario(json!({ "p1": { "hand": [card_spec(WILDFIRE, true), FILLER] }, "p2": { "field": [MENACE] } }));
                 let target = at(&s, MENACE);
                 s.play(WILDFIRE, json!({ "targets": [target] }));
                 s.expect_stats(MENACE, json!({ "health": 1 }));
@@ -418,13 +418,13 @@ mod tests {
 
             #[test]
             fn deals_8_to_a_hero_either_side() {
-                let mut s = scenario(json!({ "p1": { "hand": [{ "def": WILDFIRE, "radiant": true }, FILLER] } }));
+                let mut s = scenario(json!({ "p1": { "hand": [card_spec(WILDFIRE, true), FILLER] } }));
                 s.play(WILDFIRE, json!({ "targets": [hero("p1")] })).expect_health(P1, 22);
             }
 
             #[test]
             fn r386_its_declared_damage_steps_from_8_an_upgrade_makes_it_9_enough_to_kill_the_9_9() {
-                let mut s = scenario(json!({ "p1": { "hand": [{ "def": WILDFIRE, "radiant": true }, FILLER] }, "p2": { "field": [MENACE] } }));
+                let mut s = scenario(json!({ "p1": { "hand": [card_spec(WILDFIRE, true), FILLER] }, "p2": { "field": [MENACE] } }));
                 step_param(s.card_mut(WILDFIRE), "damage", 1);
                 let target = at(&s, MENACE);
                 s.play(WILDFIRE, json!({ "targets": [target] }));
@@ -433,7 +433,7 @@ mod tests {
 
             #[test]
             fn s4_4_the_spell_damage_of_your_side_raises_the_radiant_hit_too_8_2() {
-                let mut s = scenario(json!({ "p1": { "hand": [{ "def": WILDFIRE, "radiant": true }, FILLER], "field": [SOLARIUS] } }));
+                let mut s = scenario(json!({ "p1": { "hand": [card_spec(WILDFIRE, true), FILLER], "field": [SOLARIUS] } }));
                 s.play(WILDFIRE, json!({ "targets": [hero("p2")] }));
                 assert_eq!(hits_on(&s, "hero-p2"), vec![json!(10)]);
             }
@@ -467,8 +467,8 @@ mod tests {
             #[test]
             fn r671_not_at_the_opponents_end_of_turn_nor_outside_the_hand() {
                 let mut s = scenario(json!({
-                    "p1": { "hand": [FILLER], "library": [FILLER, { "def": WILDFIRE, "radiant": true }] },
-                    "p2": { "hand": [{ "def": WILDFIRE, "radiant": true }, FILLER] },
+                    "p1": { "hand": [FILLER], "library": [FILLER, card_spec(WILDFIRE, true)] },
+                    "p2": { "hand": [card_spec(WILDFIRE, true), FILLER] },
                 }));
                 s.end_turn();
                 assert!(!s.events().iter().map(js).any(|event| event["type"] == "transformed"));

@@ -50,7 +50,7 @@ mod tests {
 
     fn dies_attacking(radiant: bool, hand: Vec<&str>) -> Scenario {
         let mut s = scenario(json!({
-            "p1": { "hand": hand, "field": [{ "def": MOMMY, "radiant": radiant }], "library": [FILLER] },
+            "p1": { "hand": hand, "field": [card_spec(MOMMY, radiant)], "library": [FILLER] },
             "p2": { "hand": [FILLER], "field": [MENACE] },
         }));
         s.attack(MOMMY, MENACE);
@@ -126,7 +126,7 @@ mod tests {
         #[test]
         fn four_2_with_reborn_a_token_on_each_of_both_deaths_r8() {
             let mut s = scenario(json!({
-                "p1": { "hand": [FILLER], "field": [{ "def": MOMMY, "radiant": true }], "library": [FILLER] },
+                "p1": { "hand": [FILLER], "field": [card_spec(MOMMY, true)], "library": [FILLER] },
                 "p2": { "hand": [FILLER], "field": [MENACE] },
             }));
             s.expect_stats(MOMMY, json!({ "attack": 4, "health": 2 }));

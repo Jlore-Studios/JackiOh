@@ -45,7 +45,7 @@ mod tests {
     }
 
     fn radiant_argusland() -> Value {
-        json!({ "def": ARGUSLAND, "radiant": true })
+        json!(card_spec(ARGUSLAND, true))
     }
 
     fn attack_on_guarded(attacker: &str, backrow: Vec<Value>, health: i32) -> Scenario {
@@ -144,7 +144,7 @@ mod tests {
         fn it_guards_its_controllers_hero_stolen_by_a_radiant_magic_jammed_it_halves_hits_on_the_thiefs_hero() {
             let mut s = scenario(json!({
                 "p1": { "hand": [FILLER], "field": [VANILLA], "backrow": [ARGUSLAND], "library": [FILLER] },
-                "p2": { "hand": [{ "def": MAGIC_JAMMED, "radiant": true }, FILLER], "field": [PANTHER], "mana": 1 },
+                "p2": { "hand": [card_spec(MAGIC_JAMMED, true), FILLER], "field": [PANTHER], "mana": 1 },
                 "active": "p2",
             }));
             let argusland = s.card(ARGUSLAND).id.clone();

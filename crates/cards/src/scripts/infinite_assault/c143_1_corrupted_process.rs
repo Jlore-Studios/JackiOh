@@ -21,7 +21,7 @@ mod tests {
         scenario(json!({
             "seed": seed,
             "active": "p2",
-            "p2": { "field": [{ "def": ID, "radiant": radiant }, { "def": ID, "radiant": radiant }] },
+            "p2": { "field": [card_spec(ID, radiant), card_spec(ID, radiant)] },
         }))
     }
 

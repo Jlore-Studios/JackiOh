@@ -404,7 +404,7 @@ mod tests {
             fn r4238000_the_newest_permanent_with_no_open_zone_is_passed_over_for_an_older_one_that_lands() {
                 let mut s = scenario(json!({
                     "p1": {
-                        "hand": [{ "def": CURSE, "radiant": true }, STOCKPILE],
+                        "hand": [card_spec(CURSE, true), STOCKPILE],
                         "library": [VANILLA],
                         "backrow": [MANA_WELL, MANA_WELL, MANA_WELL, MANA_WELL, MANA_WELL],
                     },
@@ -421,7 +421,7 @@ mod tests {
             #[test]
             fn r4238000_r690_the_unit_taken_past_a_newer_x_cost_one_is_the_one_that_attacks() {
                 let mut s = scenario(json!({
-                    "p1": { "hand": [{ "def": CURSE, "radiant": true }, STOCKPILE], "library": [STOCKPILE] },
+                    "p1": { "hand": [card_spec(CURSE, true), STOCKPILE], "library": [STOCKPILE] },
                     "p2": { "hand": [STOCKPILE], "exile": [VANILLA, BILLY], "library": [STOCKPILE] },
                 }));
                 s.play(CURSE, json!({}));
@@ -434,7 +434,7 @@ mod tests {
             fn r767000_the_script_kept_for_v0_6_7e_names_the_newest_permanent_so_the_unit_taken_past_it_stays() {
                 crate::under_kept(CURSE, super::super::super::script_v0_6_7e(), || {
                     let mut s = scenario(json!({
-                        "p1": { "hand": [{ "def": CURSE, "radiant": true }, STOCKPILE], "library": [STOCKPILE] },
+                        "p1": { "hand": [card_spec(CURSE, true), STOCKPILE], "library": [STOCKPILE] },
                         "p2": { "hand": [STOCKPILE], "exile": [VANILLA, BILLY], "library": [STOCKPILE] },
                     }));
                     s.play(CURSE, json!({}));

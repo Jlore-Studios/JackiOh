@@ -103,7 +103,7 @@ mod tests {
             assert!(s.state().pending.is_some());
             let pick = first_option(&s);
             s.answer(json!(pick));
-            assert!(s.state().pending.is_none());
+            assert_no_prompt(&s);
             assert_eq!(s.hand(P1).len(), 1);
             assert_eq!(s.state().players[P2].library.len(), 2);
         }

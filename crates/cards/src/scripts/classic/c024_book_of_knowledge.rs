@@ -71,7 +71,7 @@ mod tests {
         for n in 0..seeds {
             let mut s = scenario(json!({
                 "seed": format!("c024-roll-{radiant}-{n}"),
-                "p1": { "hand": [{ "def": BOOK, "radiant": radiant }], "library": [A, B, C, D, E, F, G] },
+                "p1": { "hand": [card_spec(BOOK, radiant)], "library": [A, B, C, D, E, F, G] },
                 "p2": { "hand": [FILLER] },
             }));
             let cursor = s.state().rng_cursor;
@@ -162,7 +162,7 @@ mod tests {
                 let book = s.card(BOOK).clone();
 
                 s.play(BOOK, json!({}));
-                assert!(s.state().pending.is_none());
+                assert_no_prompt(&s);
                 s.expect_in_zone(PALANTIR, "graveyard");
                 let stolen = s.card(book.id.as_str());
                 assert_eq!(stolen.owner, P2);
@@ -263,7 +263,7 @@ mod tests {
             #[test]
             fn s2_4_six_draws_from_a_deck_of_four_four_cards_then_fatigue_1_and_2() {
                 let mut s = scenario(json!({
-                    "p1": { "hand": [{ "def": BOOK, "radiant": true }], "library": [A, B, C, D] },
+                    "p1": { "hand": [card_spec(BOOK, true)], "library": [A, B, C, D] },
                     "p2": { "hand": [FILLER] },
                 }));
                 fixed(&mut s, 6);
@@ -277,7 +277,7 @@ mod tests {
             #[test]
             fn r386_its_ends_read_through_param() {
                 let mut s = scenario(json!({
-                    "p1": { "hand": [{ "def": BOOK, "radiant": true }], "library": [A, B, C, D, E, F, G] },
+                    "p1": { "hand": [card_spec(BOOK, true)], "library": [A, B, C, D, E, F, G] },
                     "p2": { "hand": [FILLER] },
                 }));
                 fixed(&mut s, 7);

@@ -65,7 +65,7 @@ mod tests {
     #[test]
     fn radiant_is_a_4_2_with_lifesteal() {
         let mut s = scenario(json!({
-            "p1": { "hand": [{ "def": VAMP, "radiant": true }, ANCHOR], "mana": 10, "library": filler(4) },
+            "p1": { "hand": [card_spec(VAMP, true), ANCHOR], "mana": 10, "library": filler(4) },
             "p2": { "hand": [ANCHOR], "library": filler(4) },
         }));
         s.play(VAMP, json!({ "zone": 1 }));

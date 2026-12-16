@@ -52,7 +52,7 @@ mod tests {
     fn board(seed: &str, radiant: bool) -> Scenario {
         scenario(json!({
             "seed": seed,
-            "p1": { "hand": [{ "def": ID, "radiant": radiant }, FILLER] },
+            "p1": { "hand": [card_spec(ID, radiant), FILLER] },
             "p2": { "field": [BODY] },
         }))
     }
@@ -68,7 +68,7 @@ mod tests {
     fn armored_play(seed: &str, radiant: bool, field: Value) -> Scenario {
         let mut s = scenario(json!({
             "seed": seed,
-            "p1": { "hand": [{ "def": ID, "radiant": radiant }, FILLER] },
+            "p1": { "hand": [card_spec(ID, radiant), FILLER] },
             "p2": { "field": field, "health": 30, "armor": HERO_ARMOR },
         }));
         play_resource(&mut s, P1, ID, Value::Null);

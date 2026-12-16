@@ -177,7 +177,7 @@ mod tests {
         weapon_board(
             seed,
             json!({
-                "field": [{ "def": ID, "radiant": radiant }, { "def": VANILLA, "damage": 2 }],
+                "field": [card_spec(ID, radiant), { "def": VANILLA, "damage": 2 }],
                 "health": 20,
             }),
             json!({ "field": [MENACE], "health": 20 }),

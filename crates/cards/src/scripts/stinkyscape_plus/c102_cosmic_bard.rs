@@ -133,7 +133,7 @@ mod tests {
         scenario(json!({
             "seed": "cosmic-bard",
             "p1": {
-                "hand": [CHEAP, { "def": ID, "radiant": radiant }, FILLER],
+                "hand": [CHEAP, card_spec(ID, radiant), FILLER],
                 "library": library,
                 "mana": 10,
             },

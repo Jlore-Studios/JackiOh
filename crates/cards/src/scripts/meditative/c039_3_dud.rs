@@ -64,7 +64,7 @@ mod tests {
     #[test]
     fn radiant_deals_4() {
         let mut s = scenario(json!({
-            "p1": { "hand": [{ "def": ID, "radiant": true }, FILLER], "field": [{ "def": MENACE, "lane": 1 }] },
+            "p1": { "hand": [card_spec(ID, true), FILLER], "field": [{ "def": MENACE, "lane": 1 }] },
             "p2": { "hand": [FILLER], "field": [{ "def": MENACE, "lane": 2 }] },
         }));
         let prey_id = s.unit(P2, 2).expect("p2's menace").id.clone();

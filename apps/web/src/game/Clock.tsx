@@ -349,6 +349,9 @@ function GraceLine({ side, remainingMs }: { side: ClockSide; remainingMs: number
 
 /** R439: the ember fuse, on the viewer's own turn clock only and never under reduced motion. */
 function TurnFuse({ remainingMs, level }: { remainingMs: number; level: TurnClockUrgencyLevel }): ReactElement {
+  // #7552: the spark rides the standalone `translate` (compositor-only), never `left`/`top`: the fuse
+  // box is the viewport (`.clock-fuse` is `position: fixed; inset: 0`), so `fuseGeometry`'s 0–100
+  // numbers convert to viewport units, while `translate` percentages would resolve against the spark itself.
   const { edges, spark } = fuseGeometry(finalFraction(remainingMs));
   const edge = (name: string, lit: number): ReactElement => (
     <span className={`clock-fuse-edge clock-fuse-edge--${name}`} style={{ "--lit": lit } as CSSProperties} />
@@ -359,7 +362,10 @@ function TurnFuse({ remainingMs, level }: { remainingMs: number; level: TurnCloc
       {edge("right", edges[1])}
       {edge("bottom", edges[2])}
       {edge("left", edges[3])}
-      <span className="clock-fuse-spark" style={{ left: `${String(spark.x)}%`, top: `${String(spark.y)}%` }} />
+      <span
+        className="clock-fuse-spark"
+        style={{ left: 0, top: 0, translate: `${String(spark.x)}vw ${String(spark.y)}vh` }}
+      />
     </div>
   );
 }

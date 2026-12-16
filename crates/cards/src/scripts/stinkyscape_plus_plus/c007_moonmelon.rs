@@ -40,12 +40,12 @@ mod tests {
     const SEEDS: usize = 20;
 
     fn moonmelon(seed: &str, radiant: bool, fillers: usize) -> Scenario {
-        let mut hand = vec![json!({ "def": ID, "radiant": radiant })];
+        let mut hand = vec![json!(card_spec(ID, radiant))];
         hand.extend(vec![json!(FILLER); fillers]);
         let mut s = scenario(json!({
             "seed": seed,
             "p1": { "hand": hand, "library": filler(4) },
-            "p2": { "hand": [FILLER], "library": filler(4) },
+            "p2": idle(),
         }));
         for player in [P1, P2] {
             s.state_mut().players[player].auto_end_turn = Some(false);

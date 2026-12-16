@@ -247,7 +247,7 @@ mod tests {
         for radiant in [false, true] {
             for embiggened in [true, false] {
                 let mut s = scenario(json!({
-                    "p1": { "hand": [{ "def": POD, "radiant": radiant }, FILLER], "library": filler(6), "mana": 10 },
+                    "p1": { "hand": [card_spec(POD, radiant), FILLER], "library": filler(6), "mana": 10 },
                     "p2": { "hand": [FILLER], "library": filler(6) },
                 }));
                 s.play(POD, json!({ "zone": 1, "embiggen": embiggened }));
@@ -338,7 +338,7 @@ mod tests {
                 for radiant in [false, true] {
                     for (embiggened, lent) in [(true, true), (false, false)] {
                         let mut s = scenario(json!({
-                            "p1": { "hand": [{ "def": POD, "radiant": radiant }, FILLER], "library": filler(6), "mana": 10 },
+                            "p1": { "hand": [card_spec(POD, radiant), FILLER], "library": filler(6), "mana": 10 },
                             "p2": { "hand": [FILLER], "library": filler(6) },
                         }));
                         s.play(POD, json!({ "zone": 1, "embiggen": embiggened }));

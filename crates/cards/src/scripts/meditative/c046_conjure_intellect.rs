@@ -61,7 +61,7 @@ mod tests {
         let mut s = scenario(json!({
             "seed": seed,
             "p1": {
-                "hand": [{ "def": INTELLECT, "radiant": radiant }, FILLER],
+                "hand": [card_spec(INTELLECT, radiant), FILLER],
                 "library": [FILLER, FILLER, FILLER, FILLER],
                 "mana": 4,
             },

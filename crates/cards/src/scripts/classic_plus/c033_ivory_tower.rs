@@ -503,7 +503,7 @@ mod tests {
             #[test]
             fn a_unit_played_into_a_unit_zone_is_not_made_radiant() {
                 let mut s = scenario(json!({
-                    "p1": { "hand": [MENACE, FILLER], "backrow": [{ "def": TOWER, "radiant": true }], "mana": 8 },
+                    "p1": { "hand": [MENACE, FILLER], "backrow": [card_spec(TOWER, true)], "mana": 8 },
                     "p2": { "hand": [FILLER] },
                 }));
                 s.play(MENACE, json!({ "zone": 1 }));

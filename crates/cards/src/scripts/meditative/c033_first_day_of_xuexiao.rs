@@ -55,7 +55,7 @@ mod tests {
                 "hand": [{ "def": FIRST_DAY, "radiant": radiant_face }, FILLER],
                 "library": filler(4),
             },
-            "p2": { "hand": [FILLER], "library": filler(4) },
+            "p2": idle(),
         }))
     }
 
@@ -100,7 +100,7 @@ mod tests {
                         "hand": [{ "def": FIRST_DAY }, FILLER, FILLER, FILLER, FILLER, FILLER, FILLER, FILLER, FILLER, FILLER],
                         "library": filler(4),
                     },
-                    "p2": { "hand": [FILLER], "library": filler(4) },
+                    "p2": idle(),
                 }));
                 s.play(FIRST_DAY, json!({}));
                 assert_eq!(s.hand(P1).len(), 10);

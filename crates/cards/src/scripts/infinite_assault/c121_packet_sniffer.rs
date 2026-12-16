@@ -52,7 +52,7 @@ mod tests {
     fn board(radiant: bool, hand: Value) -> Scenario {
         scenario(json!({
             "seed": "packet-sniffer",
-            "p1": { "hand": [{ "def": ID, "radiant": radiant }], "library": crate::filler(3) },
+            "p1": { "hand": [card_spec(ID, radiant)], "library": crate::filler(3) },
             "p2": { "hand": hand, "library": crate::filler(3) },
         }))
     }
@@ -85,7 +85,7 @@ mod tests {
             assert_eq!(pending.max, 0);
             assert_eq!(offered(&s).len(), 2, "the opponent's hand, to look at");
             s.answer(json!([]));
-            assert!(s.state().pending.is_none());
+            assert_no_prompt(&s);
             assert!(degraded(&s).is_empty(), "the base face Nerfs nothing");
         }
 
@@ -93,7 +93,7 @@ mod tests {
         fn r4590006_an_empty_hand_asks_nothing() {
             let mut s = board(false, json!([]));
             s.play(ID, json!({ "zone": 1 }));
-            assert!(s.state().pending.is_none());
+            assert_no_prompt(&s);
         }
     }
 
@@ -106,7 +106,7 @@ mod tests {
             s.play(ID, json!({ "zone": 1 }));
             assert!(s.state().pending.is_some(), "the look still opens");
             s.answer(json!([]));
-            assert!(s.state().pending.is_none());
+            assert_no_prompt(&s);
             assert_eq!(degraded(&s).len(), 1, "one random card Nerfed");
         }
 
@@ -114,7 +114,7 @@ mod tests {
         fn r4590006_an_empty_hand_asks_nothing_and_nerfs_nothing() {
             let mut s = board(true, json!([]));
             s.play(ID, json!({ "zone": 1 }));
-            assert!(s.state().pending.is_none());
+            assert_no_prompt(&s);
             assert!(degraded(&s).is_empty());
         }
     }

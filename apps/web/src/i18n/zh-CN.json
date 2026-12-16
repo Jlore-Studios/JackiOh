@@ -1512,6 +1512,7 @@
   "Abandon this series?": "要放弃这场系列赛吗？",
   "You forfeit it, and your opponent wins it.": "你将弃权，对手赢得系列赛。",
   "It could not be abandoned, and it is still on.": "无法放弃，对局仍在进行。",
+  "Leaving the queue did not go through.": "未能退出排队。",
   "The server did not let this tab into the match.": "服务器没有让此标签页进入对局。",
   "The server did not end the match in time.": "服务器未能及时结束对局。",
   "the server refused this match socket": "服务器拒绝了此对局连接",

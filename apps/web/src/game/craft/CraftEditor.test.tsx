@@ -452,6 +452,45 @@ describe("R6169000 a scroll cancels the craft drag", () => {
   });
 });
 
+// #7542: the craft ghost follows the pointer on the compositor (`translate`), the same way the
+// board's drag ghost does (#7502), so a pointer move never lays the page out.
+describe("#7542 the craft ghost follows the pointer on translate", () => {
+  it("#7542 a moved craft drag writes translate and never left/top", () => {
+    const props = editorProps({ options: [presetOption(spellPreset(), 0)] });
+    render(<CraftEditor pending={props.pending} onAction={props.onAction} />);
+
+    const palette = screen.getByRole("button", { name: /^Heal your hero ·/ });
+    const hat = screen.getByLabelText("When cast hat");
+    const restore = pointAt(hat);
+    try {
+      fireEvent.pointerDown(palette, { pointerType: "mouse", pointerId: 1, clientX: 10, clientY: 10 });
+      // Inside the 8px threshold a press is still a click: no ghost yet.
+      fireEvent.pointerMove(window, { pointerId: 1, clientX: 14, clientY: 14 });
+      expect(document.querySelector(".craft-ghost")).toBeNull();
+      // Past the threshold the ghost shows at the pointer, on `translate`.
+      fireEvent.pointerMove(window, { pointerId: 1, clientX: 60, clientY: 60 });
+      const ghost = document.querySelector(".craft-ghost") as HTMLElement | null;
+      expect(ghost).not.toBeNull();
+      expect(ghost?.style.translate).toBe("60px 60px");
+      expect(ghost?.style.left).toBe("");
+      expect(ghost?.style.top).toBe("");
+      // Another move rewrites `translate`, still never `left`/`top`.
+      fireEvent.pointerMove(window, { pointerId: 1, clientX: 90, clientY: 40 });
+      const moved = document.querySelector(".craft-ghost") as HTMLElement | null;
+      expect(moved).not.toBeNull();
+      expect(moved?.style.translate).toBe("90px 40px");
+      expect(moved?.style.left).toBe("");
+      expect(moved?.style.top).toBe("");
+      fireEvent.pointerUp(window, { pointerId: 1, clientX: 90, clientY: 40 });
+    } finally {
+      restore();
+    }
+    // Release still drops as before.
+    expect(screen.getByLabelText("Heal your hero 1 under When cast")).toBeInTheDocument();
+    expect(screen.getByTestId("craft-points")).toHaveTextContent("9/10 pts");
+  });
+});
+
 // #552 (MN09, mobile): the card being crafted is read as any card is: a touch long-press on its face
 // opens the inspect sheet, and crafts nothing.
 describe("R880 the crafted card shows on a touch hold", () => {

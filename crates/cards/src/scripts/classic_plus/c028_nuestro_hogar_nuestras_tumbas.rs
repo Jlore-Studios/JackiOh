@@ -167,7 +167,7 @@ mod tests {
 
             #[test]
             fn is_a_6_8_with_taunt_reborn_and_divine_shield() {
-                let mut s = scenario(json!({ "p1": { "field": [{ "def": HOGAR, "radiant": true }] } }));
+                let mut s = scenario(json!({ "p1": { "field": [card_spec(HOGAR, true)] } }));
                 s.expect_stats(HOGAR, json!({ "attack": 6, "health": 8, "maxHealth": 8 }));
                 let mut kinds = keywords(&s, HOGAR);
                 kinds.sort();
@@ -186,7 +186,7 @@ mod tests {
             fn r386_an_upgrade_steps_from_6_it_heals_7() {
                 let mut s = scenario(json!({
                     "p1": { "hand": [FILLER], "field": [MENACE, MENACE] },
-                    "p2": { "hand": [FILLER], "field": [{ "def": HOGAR, "radiant": true }], "health": 20 },
+                    "p2": { "hand": [FILLER], "field": [card_spec(HOGAR, true)], "health": 20 },
                 }));
                 step_param(s.card_mut(HOGAR), "heal", 1);
                 let first = unit_or(&s, P1, 1, MENACE);

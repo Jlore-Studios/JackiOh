@@ -105,7 +105,7 @@ mod tests {
     fn a_felinor_attacking_it_deals_it_nothing(radiant: bool, health: i32) {
         let mut s = scenario(json!({
             "active": "p2",
-            "p1": { "hand": [FILLER], "field": [{ "def": ID, "radiant": radiant }], "library": filler(6) },
+            "p1": { "hand": [FILLER], "field": [card_spec(ID, radiant)], "library": filler(6) },
             "p2": { "hand": [FILLER], "field": [WALL], "library": filler(6) },
         }));
         let wall = s.unit_at(P2, 1);

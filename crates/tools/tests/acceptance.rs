@@ -2275,6 +2275,14 @@ const SHARED_TEST_HELPERS: &[SharedHelpers] = &[
         more_than: 40,
     },
     SharedHelpers {
+        home: "crates/cards/src/testing.rs",
+        names: &["card_spec", "idle", "assert_no_prompt"],
+        statics: &[],
+        structs: &[],
+        dirs: &[CARD_SCRIPTS],
+        more_than: CARD_SCRIPT_FILES,
+    },
+    SharedHelpers {
         home: "crates/ai/tests/ai/support.rs",
         names: &["det", "ai_options", "js", "unit", "ids"],
         statics: &[],
@@ -6875,12 +6883,12 @@ fn r5715000_the_scan_finds_a_logged_password_and_passes_a_clean_tree() {
 
 /// The bots' and the workflows' own.
 const SHELLCHECK_SKIPPED_DIRS: &[&str] = &["bot/", ".github/", ".harness/", ".squishy/"];
-/// The scripts shellcheck still flags, so `shell_scripts_pass_shellcheck` leaves them out
-/// (#6157, #6701). `scripts/mutants-runner.sh` used to be skipped too, but it passes shellcheck
-/// now, so its exemption is gone and the gate below covers it again (#6701).
+/// The scripts shellcheck flags, so `shell_scripts_pass_shellcheck` leaves them out (#6157,
+/// #6701). None is left: `scripts/mutants-runner.sh` (#6701) and `scripts/mutants.sh` now pass
+/// and the gate below covers every script. The list stays, empty, for the next exemption.
 /// `scripts/ci-scope.sh` runs `rust_tools_wasm` for each anyway: these tests read them,
 /// so none may join its skip list (#7244).
-const SHELLCHECK_SKIPPED: &[&str] = &["scripts/mutants.sh"];
+const SHELLCHECK_SKIPPED: &[&str] = &[];
 
 /// The `shellcheck --severity=warning` invocation both shellcheck tests share (#6701).
 fn shellcheck_command() -> Command {
@@ -7387,6 +7395,7 @@ const DUOS_AI: &str = "crates/ai/src/duos.rs";
 const DUOS_MATCHUP_COUNTS: &str = "the matchup's counts: the 1v1 gate prints wins, draws and search panics on its \
      `[gate <matchup>]` summary line and fails on any refusal, fallback or replay error in `check_clean`";
 const POOL_LOSS: &str = "the pool loss (§13) is Duos's alone";
+const PASSES: &str = "passing to a teammate (§13.5) is Duos's alone";
 
 const GATE_PARITY_LINES: &[GateParityLine] = &[
     GateParityLine {
@@ -7439,6 +7448,8 @@ const GATE_PARITY_LINES: &[GateParityLine] = &[
             ),
             ("pool_panics", POOL_LOSS),
             ("first_pool_panic", POOL_LOSS),
+            ("pass_panics", PASSES),
+            ("first_pass_panic", PASSES),
             (
                 "decision_ms_total",
                 "a 1v1 game's total reaches only the matchup line's mean (`TimedGateGame::decision_ms_total`)",
@@ -7488,6 +7499,7 @@ const GATE_PARITY_LINES: &[GateParityLine] = &[
             ("fallbacks", DUOS_MATCHUP_COUNTS),
             ("sim_panics", DUOS_MATCHUP_COUNTS),
             ("pool_panics", POOL_LOSS),
+            ("pass_panics", PASSES),
             ("replay_errors", DUOS_MATCHUP_COUNTS),
         ],
     },

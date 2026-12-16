@@ -64,7 +64,7 @@ mod tests {
         crate::scenario(json!({
             "active": "p2",
             "p1": {
-                "field": [{ "def": ID, "radiant": radiant }],
+                "field": [card_spec(ID, radiant)],
                 "hand": [FILLER],
                 "library": DECK[..deck].to_vec(),
             },
@@ -210,7 +210,7 @@ mod tests {
         #[test]
         fn is_20_20_with_rush_and_attacks_a_unit_the_turn_it_lands() {
             let mut s = crate::scenario(json!({
-                "p1": { "hand": [{ "def": ID, "radiant": true }, FILLER], "library": DECK.to_vec() },
+                "p1": { "hand": [card_spec(ID, true), FILLER], "library": DECK.to_vec() },
                 "p2": { "field": [VANILLA], "hand": [FILLER], "library": [VANILLA, VANILLA] },
             }));
             s.play(ID, json!({}));

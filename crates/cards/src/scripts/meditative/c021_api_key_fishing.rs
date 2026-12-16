@@ -85,7 +85,7 @@ mod tests {
     fn radiant_return() -> Scenario {
         scenario(json!({
             "seed": "meditative-021-radiant-return",
-            "p1": { "hand": [{ "def": FISHING, "radiant": true }, TIMMY], "field": [TIMMY] },
+            "p1": { "hand": [card_spec(FISHING, true), TIMMY], "field": [TIMMY] },
             "p2": { "hand": [FILLER], "field": [TIMMY] },
         }))
     }
@@ -156,7 +156,7 @@ mod tests {
         fn fished(seed: &str, cursor: u32, radiant: bool, embiggen: bool) -> (bool, u32) {
             let mut s = scenario(json!({
                 "seed": seed,
-                "p1": { "hand": [{ "def": FISHING, "radiant": radiant }, TIMMY], "mana": 9, "field": [TIMMY] },
+                "p1": { "hand": [card_spec(FISHING, radiant), TIMMY], "mana": 9, "field": [TIMMY] },
                 "p2": { "hand": [FILLER, VANILLA], "field": [TIMMY] },
             }));
             s.state_mut().rng_cursor = cursor;
@@ -266,7 +266,7 @@ mod tests {
             let takes = |cursor: u32, embiggen: bool| {
                 let mut s = scenario(json!({
                     "seed": SEED,
-                    "p1": { "hand": [{ "def": FISHING, "radiant": true }, TIMMY], "mana": 9, "field": [TIMMY] },
+                    "p1": { "hand": [card_spec(FISHING, true), TIMMY], "mana": 9, "field": [TIMMY] },
                     "p2": { "hand": [FILLER, VANILLA], "field": [TIMMY] },
                 }));
                 s.state_mut().rng_cursor = cursor;

@@ -91,8 +91,8 @@ mod tests {
     fn summoned(seed: &str, radiant: bool) -> (Scenario, String) {
         let mut s = scenario(json!({
             "seed": seed,
-            "p1": { "hand": [{ "def": CORE_II, "radiant": radiant }, FILLER], "library": filler(4) },
-            "p2": { "hand": [FILLER], "library": filler(4) },
+            "p1": { "hand": [card_spec(CORE_II, radiant), FILLER], "library": filler(4) },
+            "p2": idle(),
         }));
         s.play(CORE_II, json!({}));
         let id = s.unit(P1, 1).expect("the Interceptor").id;
@@ -116,7 +116,7 @@ mod tests {
         let mut s = scenario(json!({
             "seed": seed,
             "p1": { "hand": [CORE_II, card, FILLER], "library": filler(4), "mana": 10 },
-            "p2": { "hand": [FILLER], "library": filler(4) },
+            "p2": idle(),
         }));
         s.play(CORE_II, json!({}));
         let id = s.unit(P1, 1).expect("the drone").id;
@@ -177,7 +177,7 @@ mod tests {
         let mut s = scenario(json!({
             "seed": "interceptor-param",
             "p1": { "hand": [INTERCEPTOR, FILLER], "library": filler(4) },
-            "p2": { "hand": [FILLER], "library": filler(4) },
+            "p2": idle(),
         }));
         set_param(s.card_mut(INTERCEPTOR), "keywords", 3);
         s.play(INTERCEPTOR, json!({ "zone": 1 }));
@@ -221,7 +221,7 @@ mod tests {
 
     #[test]
     fn r3778000_made_radiant_on_the_field_it_draws_the_radiant_faces_rest() {
-        let (mut s, id) = with_in_hand("interceptor-3778-radiant", json!({ "def": NEW_WRAPS, "radiant": true }));
+        let (mut s, id) = with_in_hand("interceptor-3778-radiant", json!(card_spec(NEW_WRAPS, true)));
         let old = drawn(&s, &id);
         assert_eq!(old.len(), 1);
 
@@ -243,7 +243,7 @@ mod tests {
             assert_eq!(crate::degrade_number(&mut s, &id, "keywords"), 1);
             assert_eq!(aura(&s, &id), list, "it kept all 2 through v0.6.0c");
 
-            let (mut s, id) = with_in_hand("interceptor-kept-radiant", json!({ "def": NEW_WRAPS, "radiant": true }));
+            let (mut s, id) = with_in_hand("interceptor-kept-radiant", json!(card_spec(NEW_WRAPS, true)));
             let list = drawn(&s, &id);
             wrapped(&mut s, &id);
             assert_eq!(drawn(&s, &id), list, "made Radiant, it drew none more");

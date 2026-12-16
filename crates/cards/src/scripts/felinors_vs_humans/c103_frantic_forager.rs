@@ -43,8 +43,8 @@ mod tests {
     fn forage(radiant: bool, mana: i32, seed: &str) -> (Scenario, CardInstance) {
         let mut s = scenario(json!({
             "seed": seed,
-            "p1": { "hand": [{ "def": ID, "radiant": radiant }, KEEPER], "mana": mana, "library": filler(4) },
-            "p2": { "hand": [FILLER], "library": filler(4) },
+            "p1": { "hand": [card_spec(ID, radiant), KEEPER], "mana": mana, "library": filler(4) },
+            "p2": idle(),
         }));
         s.play(ID, json!({ "zone": 1 }));
         let added = must(s.hand(P1).into_iter().find(|card| card.def_id != KEEPER), "the added Spell");

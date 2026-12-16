@@ -72,7 +72,7 @@ mod tests {
             "seed": "quarantine",
             "active": "p2",
             "p1": {
-                "backrow": [{ "def": QUARANTINE, "radiant": radiant }],
+                "backrow": [card_spec(QUARANTINE, radiant)],
                 "field": [VANILLA],
                 "hand": filler(1),
                 "library": filler(6),

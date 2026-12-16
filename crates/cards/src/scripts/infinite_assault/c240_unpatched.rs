@@ -74,7 +74,7 @@ mod tests {
             "active": "p2",
             "p1": {
                 "field": [VANILLA],
-                "backrow": [{ "def": ID, "radiant": radiant }],
+                "backrow": [card_spec(ID, radiant)],
                 "hand": p1_extra,
                 "library": crate::filler(6),
                 "health": 20,
@@ -137,7 +137,7 @@ mod tests {
                 true,
                 "unpatched-radiant",
                 json!([STOCKPILE]),
-                json!([{ "def": STOCKPILE, "radiant": true }]),
+                json!([card_spec(STOCKPILE, true)]),
             );
             s.play(STOCKPILE, json!({}));
             // The countered card is cast (a Radiant Stockpile draws four), and the Radiant face

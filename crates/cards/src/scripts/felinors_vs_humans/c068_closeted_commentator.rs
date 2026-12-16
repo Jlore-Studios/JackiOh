@@ -137,7 +137,7 @@ mod tests {
         #[test]
         fn played_it_evolves_at_once_into_a_felinor_that_allures_every_enemy_unit() {
             let mut s = scenario(json!({
-                "p1": { "hand": [{ "def": ID, "radiant": true }, FILLER] },
+                "p1": { "hand": [card_spec(ID, true), FILLER] },
                 "p2": { "field": [OTHER, OTHER], "hand": [FILLER] },
             }));
             s.play(ID, json!({}));
@@ -152,7 +152,7 @@ mod tests {
         #[test]
         fn r3536000_it_evolves_once_however_many_state_checks_follow() {
             let mut s = scenario(json!({
-                "p1": { "hand": [{ "def": ID, "radiant": true }, SPELL, FILLER], "library": filler(4) },
+                "p1": { "hand": [card_spec(ID, true), SPELL, FILLER], "library": filler(4) },
                 "p2": { "field": [OTHER], "hand": [FILLER], "library": filler(4) },
             }));
             s.play(ID, json!({}));

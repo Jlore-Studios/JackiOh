@@ -25,7 +25,7 @@ mod tests {
     fn standing(radiant: bool, seed: &str, enemies: Value) -> Scenario {
         weapon_board(
             seed,
-            json!({ "field": [{ "def": ID, "radiant": radiant }] }),
+            json!({ "field": [card_spec(ID, radiant)] }),
             json!({ "field": enemies }),
         )
     }
@@ -35,7 +35,7 @@ mod tests {
         for radiant in [false, true] {
             let s = weapon_board(
                 &format!("s106-anchors-{radiant}"),
-                json!({ "hand": [{ "def": ID, "radiant": radiant }], "mana": 10 }),
+                json!({ "hand": [card_spec(ID, radiant)], "mana": 10 }),
                 json!({}),
             );
             let mut pairs: Vec<(Row, i32)> = s

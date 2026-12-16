@@ -67,7 +67,7 @@ mod tests {
 
         #[test]
         fn the_other_unit_gets_4_4() {
-            let mut s = after_its_death(json!([{ "def": ID, "radiant": true }, UNIT]));
+            let mut s = after_its_death(json!([card_spec(ID, true), UNIT]));
             let other = other_unit(&s);
             s.expect_stats(&other, json!({ "attack": 6, "health": 6 }));
         }

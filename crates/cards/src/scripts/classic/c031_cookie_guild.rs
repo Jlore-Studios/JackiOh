@@ -214,7 +214,7 @@ mod tests {
             fn makes_two_top_down_scans_each_taking_the_next_match() {
                 let mut s = scenario(json!({
                     "p1": {
-                        "hand": [{ "def": GUILD, "radiant": true }, ANCHOR],
+                        "hand": [card_spec(GUILD, true), ANCHOR],
                         "library": [FELINORS, MENACE, TEMPO, STOCKPILE, BIG_D, VANILLA],
                     },
                     "p2": { "hand": [ANCHOR] },
@@ -232,7 +232,7 @@ mod tests {
             #[test]
             fn fewer_matches_than_two_it_recruits_what_there_is() {
                 let mut s = scenario(json!({
-                    "p1": { "hand": [{ "def": GUILD, "radiant": true }, ANCHOR], "library": [MENACE, TEMPO] },
+                    "p1": { "hand": [card_spec(GUILD, true), ANCHOR], "library": [MENACE, TEMPO] },
                     "p2": { "hand": [ANCHOR] },
                 }));
 
@@ -245,7 +245,7 @@ mod tests {
             fn stops_when_the_row_fills_the_second_match_stays_in_the_deck() {
                 let mut s = scenario(json!({
                     "p1": {
-                        "hand": [{ "def": GUILD, "radiant": true }, ANCHOR],
+                        "hand": [card_spec(GUILD, true), ANCHOR],
                         "library": [TEMPO, VANILLA, BIG_D],
                         "field": [MENACE, MENACE, MENACE],
                     },
@@ -264,7 +264,7 @@ mod tests {
             #[test]
             fn r386_a_degrade_of_units_makes_one_scan() {
                 let mut s = scenario(json!({
-                    "p1": { "hand": [{ "def": GUILD, "radiant": true }, ANCHOR], "library": [TEMPO, VANILLA, BIG_D] },
+                    "p1": { "hand": [card_spec(GUILD, true), ANCHOR], "library": [TEMPO, VANILLA, BIG_D] },
                     "p2": { "hand": [ANCHOR] },
                 }));
                 step_param(s.card_mut(GUILD), "units", -1);

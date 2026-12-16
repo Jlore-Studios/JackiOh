@@ -46,7 +46,7 @@ mod tests {
     fn board(radiant: bool) -> Scenario {
         scenario(json!({
             "seed": "admin-override",
-            "p1": { "hand": [{ "def": ID, "radiant": radiant }], "mana": 10 },
+            "p1": { "hand": [card_spec(ID, radiant)], "mana": 10 },
             // The second Unit outlives the stolen one's hit, so its damage stays to read.
             "p2": { "hand": ["core-005"], "field": [VANILLA, "stand-in (1) 4/8"] },
         }))

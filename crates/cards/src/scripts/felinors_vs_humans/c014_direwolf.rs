@@ -25,7 +25,7 @@ mod tests {
     /// p1 plays the Direwolf into lane 1, facing two Biters.
     fn played(radiant: bool) -> Scenario {
         let mut s = scenario(json!({
-            "p1": { "hand": [{ "def": ID, "radiant": radiant }, FILLER], "library": filler(4), "mana": 10 },
+            "p1": { "hand": [card_spec(ID, radiant), FILLER], "library": filler(4), "mana": 10 },
             "p2": { "hand": [FILLER], "field": [BITER, BITER], "library": filler(4) },
         }));
         s.play(ID, json!({ "zone": 1 }));

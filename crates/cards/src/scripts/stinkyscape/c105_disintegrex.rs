@@ -39,7 +39,7 @@ mod tests {
     const BAUBLE: &str = "classicplus-061";
 
     fn board(radiant: bool, p1_hand: Value, p1_field: Value, p2_field: Value) -> Scenario {
-        let mut field = vec![json!({ "def": ID, "radiant": radiant })];
+        let mut field = vec![json!(card_spec(ID, radiant))];
         field.extend(p1_field.as_array().cloned().unwrap_or_default());
         let mut hand = p1_hand.as_array().cloned().unwrap_or_default();
         hand.push(json!(FILLER));
@@ -66,7 +66,7 @@ mod tests {
         let mut s = crate::scenario(json!({
             "p1": {
                 "hand": [SHATTER, FILLER],
-                "field": [{ "def": ID, "radiant": radiant }],
+                "field": [card_spec(ID, radiant)],
                 "library": crate::filler(4),
             },
             "p2": { "hand": [FILLER], "backrow": [BAUBLE], "library": crate::filler(4) },

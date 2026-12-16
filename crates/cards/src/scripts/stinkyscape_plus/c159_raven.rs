@@ -59,7 +59,7 @@ mod tests {
     fn arms(radiant: bool, pool: &[&str]) -> (Scenario, String, String) {
         let mut s = weapon_board(
             "s159",
-            json!({ "hand": [{ "def": ID, "radiant": radiant }], "field": [VANILLA, VANILLA] }),
+            json!({ "hand": [card_spec(ID, radiant)], "field": [VANILLA, VANILLA] }),
             json!({ "field": [VANILLA] }),
         );
         let tributes = [1, 2].map(|lane| s.unit_at(P1, lane).id);
@@ -98,14 +98,14 @@ mod tests {
             for radiant in [false, true] {
                 let mut s = weapon_board(
                     "s159-tribute",
-                    json!({ "hand": [{ "def": ID, "radiant": radiant }], "field": [VANILLA, VANILLA] }),
+                    json!({ "hand": [card_spec(ID, radiant)], "field": [VANILLA, VANILLA] }),
                     json!({}),
                 );
                 assert_eq!(tribute_cost_of(s.state(), s.card(ID)), TRIBUTE);
                 let [first, second] = [1, 2].map(|lane| s.unit_at(P1, lane).id);
                 s.expect_refused(|s| s.play(ID, json!({ "zone": 3 })));
                 s.expect_refused(|s| s.play(ID, json!({ "zone": 3, "tributes": [first.as_str()] })));
-                assert!(s.state().pending.is_none());
+                assert_no_prompt(&s);
                 s.play(ID, json!({ "zone": 1, "tributes": [first.as_str(), second.as_str()] }));
                 assert!(s.state().pending.is_some(), "radiant {radiant}: the Cry opens its Discover");
                 s.expect_in_zone(first.as_str(), "graveyard");

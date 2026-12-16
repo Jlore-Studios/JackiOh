@@ -169,7 +169,7 @@ mod tests {
         #[test]
         fn deals_8_in_one_hit_and_heals_your_hero_8() {
             let mut s = scenario(json!({
-                "p1": { "hand": [{ "def": BOOK, "radiant": true }, FILLER], "health": 20 },
+                "p1": { "hand": [card_spec(BOOK, true), FILLER], "health": 20 },
                 "p2": { "hand": [FILLER], "field": [{ "def": TEMPO, "radiant": true, "statsOverride": { "attack": 18, "health": 18 } }] },
             }));
 
@@ -184,7 +184,7 @@ mod tests {
         #[test]
         fn r63_a_divine_shield_still_leaves_the_radiant_heal_at_0() {
             let mut s = scenario(json!({
-                "p1": { "hand": [{ "def": BOOK, "radiant": true }, FILLER], "health": 20 },
+                "p1": { "hand": [card_spec(BOOK, true), FILLER], "health": 20 },
                 "p2": { "hand": [FILLER], "field": [SHIELDED] },
             }));
 
@@ -197,7 +197,7 @@ mod tests {
         #[test]
         fn r386_an_upgrade_steps_the_radiant_8_to_9() {
             let mut s = scenario(json!({
-                "p1": { "hand": [{ "def": BOOK, "radiant": true }, FILLER], "health": 10 },
+                "p1": { "hand": [card_spec(BOOK, true), FILLER], "health": 10 },
                 "p2": { "hand": [FILLER], "field": [{ "def": TEMPO, "radiant": true, "statsOverride": { "attack": 18, "health": 18 } }] },
             }));
             step_param(s.card_mut(BOOK), "damage", 1);
