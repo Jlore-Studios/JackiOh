@@ -3,18 +3,17 @@
 //! Traps and Field Spells, and the first play of one whose price it changed spends it, on any turn. R65
 //! floors at (0); a cast pays nothing, so never uses it (R70). The Radiant `setTo` beats every add.
 
+use crate::query::BACKROW_TYPES;
 use jackioh_engine::effects::add_cost_rule;
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "classic-002";
 
-const REACHES: &[CardType] = &[CardType::Trap, CardType::FieldTrap, CardType::FieldSpell];
-
 pub fn script() -> CardScripts {
     let base = Script {
         cry: Some(hook(|ctx| {
             vec![add_cost_rule(json_as(json!({
-                "rule": { "types": REACHES, "amount": -param(&*ctx, "discount") },
+                "rule": { "types": BACKROW_TYPES, "amount": -param(&*ctx, "discount") },
                 "lasts": "used",
             })))]
         })),
@@ -25,7 +24,7 @@ pub fn script() -> CardScripts {
         // R386: the declared `setCost`.
         cry: Some(hook(|ctx| {
             vec![add_cost_rule(json_as(json!({
-                "rule": { "types": REACHES, "setTo": param(&*ctx, "setCost") },
+                "rule": { "types": BACKROW_TYPES, "setTo": param(&*ctx, "setCost") },
                 "lasts": "used",
             })))]
         })),

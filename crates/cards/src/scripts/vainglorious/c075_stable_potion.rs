@@ -1,4 +1,4 @@
-//! SPEC §8.16 VG #75 Stable Potion (R59, R5865303, R5865304, R5865935).
+//! SPEC §8.16 VG #75 Stable Potion (R59, R1320, R1848000, R5238008, R5865303, R5865304, R5865935).
 //! Its extra effect is stamped once under `effect` (R5865304): as it enters a hand, else at resolution.
 //! `damage` to the declared enemy, then, past the state check, the effect: Freeze, Nerf, Allure pass a hero
 //! by and a Unit the hit destroyed takes nothing (R5865935, R59).
@@ -162,7 +162,7 @@ mod tests {
     }
 
     #[test]
-    fn radiant_deals_4_then_freezes_forever() {
+    fn r1848000_radiant_deals_4_then_freezes_forever() {
         let mut s = potion(true, FREEZE);
         let unit = at_unit(&mut s);
         assert_eq!(damage_taken(&s, &unit), 4);
@@ -191,40 +191,48 @@ mod tests {
     }
 
     #[test]
-    fn base_one_more_damage_with_lifesteal_heals_the_caster() {
-        let mut s = potion(false, LIFESTEAL);
-        s.state_mut().players[P1].hero.health -= 5;
-        let before = s.state().players[P1].hero.health;
-        let unit = at_unit(&mut s);
-        assert_eq!(damage_taken(&s, &unit), 3);
-        assert_eq!(s.state().players[P1].hero.health, before + 1);
+    fn either_face_one_more_damage_with_lifesteal_heals_the_caster() {
+        for (radiant, damage) in [(false, 2), (true, 4)] {
+            let mut s = potion(radiant, LIFESTEAL);
+            s.state_mut().players[P1].hero.health -= 5;
+            let before = s.state().players[P1].hero.health;
+            let unit = at_unit(&mut s);
+            assert_eq!(damage_taken(&s, &unit), damage + 1);
+            assert_eq!(s.state().players[P1].hero.health, before + 1);
+        }
     }
 
     #[test]
-    fn base_nerf_degrades_the_unit() {
-        let mut s = potion(false, NERF);
-        let unit = at_unit(&mut s);
-        assert!(
-            s.events().iter().any(|event| matches!(event, GameEvent::Degraded { .. })),
-            "a Degrade landed on {unit}"
-        );
+    fn r1320_either_face_nerf_degrades_the_unit() {
+        for radiant in [false, true] {
+            let mut s = potion(radiant, NERF);
+            let unit = at_unit(&mut s);
+            assert!(
+                s.events().iter().any(|event| matches!(event, GameEvent::Degraded { .. })),
+                "a Degrade landed on {unit}"
+            );
+        }
     }
 
     #[test]
-    fn base_allure_marks_the_unit() {
-        let mut s = potion(false, ALLURE);
-        let unit = at_unit(&mut s);
-        assert!(marks_on(s.state(), &unit).iter().any(|mark| mark.mark == jackioh_engine::effects::ALLURE_MARK));
+    fn r5238008_either_face_allure_marks_the_unit() {
+        for radiant in [false, true] {
+            let mut s = potion(radiant, ALLURE);
+            let unit = at_unit(&mut s);
+            let marks = marks_on(s.state(), &unit);
+            assert!(marks.iter().any(|mark| mark.mark == jackioh_engine::effects::ALLURE_MARK));
+        }
     }
 
     #[test]
     fn r5865935_freeze_nerf_and_allure_pass_a_hero_by_after_the_damage() {
-        for effect in [FREEZE, NERF, ALLURE] {
-            let mut s = potion(false, effect);
+        let faces = [FREEZE, NERF, ALLURE].into_iter().flat_map(|effect| [(false, effect), (true, effect)]);
+        for (radiant, effect) in faces {
+            let mut s = potion(radiant, effect);
             let before = s.state().players[P2].hero.health;
             let delayed = s.state().delayed.len();
             at_hero(&mut s);
-            assert_eq!(s.state().players[P2].hero.health, before - 2);
+            assert_eq!(s.state().players[P2].hero.health, before - if radiant { 4 } else { 2 });
             let unit = s.unit(P2, 1).expect("the Unit beside it").id.clone();
             assert!(s.card(unit.as_str()).frozen.is_none(), "no Unit frozen in the hero's place");
             assert!(!s.events().iter().any(|event| matches!(event, GameEvent::Degraded { .. })), "no Nerf");
@@ -235,10 +243,12 @@ mod tests {
 
     #[test]
     fn r5865935_the_lifesteal_hit_reaches_a_hero() {
-        let mut s = potion(false, LIFESTEAL);
-        let before = s.state().players[P2].hero.health;
-        at_hero(&mut s);
-        assert_eq!(s.state().players[P2].hero.health, before - 3);
+        for (radiant, damage) in [(false, 2), (true, 4)] {
+            let mut s = potion(radiant, LIFESTEAL);
+            let before = s.state().players[P2].hero.health;
+            at_hero(&mut s);
+            assert_eq!(s.state().players[P2].hero.health, before - damage - 1);
+        }
     }
 
     fn effects_seen(s: &Scenario, unit: &str) -> Vec<&'static str> {

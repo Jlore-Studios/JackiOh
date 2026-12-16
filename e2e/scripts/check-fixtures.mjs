@@ -10,6 +10,10 @@
 // smoke selection reads, shared here by importing its `fixtureSpecs` so the two can never disagree
 // about what "quoted" means — unless the fixture is marked `"base": true` with its `description`
 // saying what it is a base for: a deck kept on purpose as a building block that no spec deals.
+// And since #7730 the reverse: a spec or support file quoting a deck key with no fixture file
+// fails too, naming the spec and the key (`decks/<key>.json` paths anywhere, key-shaped quoted
+// literals inside `seedGame(...)`/`asDeck(...)` argument lists — bare words elsewhere, and the
+// `seed:`/`preview:` values inside a `seedGame` list, never count, since seeds share the shape).
 //
 // A fixture may carry a `handicap` (R180), the seat's resources when a scenario needs other than
 // SPEC's own (spec 25: a 5-card library, a 9-card opening hand, a 60-card library). It is checked as
@@ -18,20 +22,29 @@
 //
 //   pnpm --dir e2e check:fixtures
 //   node e2e/scripts/check-fixtures.mjs [decks-dir]   # a directory of fixtures to check instead
+// (`JACKIOH_CHECK_FIXTURES_SPECS_DIR` and `JACKIOH_CHECK_FIXTURES_SUPPORT_DIR` override the
+// spec and support dirs the same way, for tests planting scratch specs; unset, both stay the
+// repo's own dirs and the run is unchanged)
 
 import { readFileSync, readdirSync, existsSync } from "node:fs";
 import path from "node:path";
 import process from "node:process";
 import { isFixtureDeckableDef } from "./fixture-deckable.mjs";
 import { BEGIN_MARKER, catalogSegments, END_MARKER } from "./refresh-e2e-prefixes.mjs";
-import { fixtureSpecs } from "./shard-specs.mjs";
+import { fixtureSpecs, namesDeck } from "./shard-specs.mjs";
 
 const here = path.dirname(new URL(import.meta.url).pathname);
 const decksDir = process.argv[2] === undefined ? path.join(here, "..", "fixtures", "decks") : path.resolve(process.argv[2]);
 const catalogPath = path.join(here, "..", "..", "crates", "cards", "catalog.json");
 const engineConfigPath = path.join(here, "..", "..", "apps", "web", "src", "wire", "engineConfig.ts");
-const specsDir = path.join(here, "..", "cypress", "e2e");
-const supportDir = path.join(here, "..", "support");
+const specsDir =
+  process.env.JACKIOH_CHECK_FIXTURES_SPECS_DIR === undefined
+    ? path.join(here, "..", "cypress", "e2e")
+    : path.resolve(process.env.JACKIOH_CHECK_FIXTURES_SPECS_DIR);
+const supportDir =
+  process.env.JACKIOH_CHECK_FIXTURES_SUPPORT_DIR === undefined
+    ? path.join(here, "..", "support")
+    : path.resolve(process.env.JACKIOH_CHECK_FIXTURES_SUPPORT_DIR);
 
 const engineConfig = readFileSync(engineConfigPath, "utf8");
 
@@ -227,6 +240,169 @@ for (const file of files) {
       } else {
         problems.push(`${where}: "${card}" (${def.name}) is made only by a rule and no deck holds it (L3, R674, R1857001)`);
       }
+    }
+  }
+}
+
+/**
+ * #7730, the inverse of `quotedDeckKeys`: the deck keys a spec quotes that name no
+ * fixture file (a misspelled `seedGame` id, a `cy.fixture("decks/nope.json")`), which
+ * the file-side pass above cannot see and `cy.fixture` would only refuse at run time.
+ * The extraction mirrors the two arms of `namesDeck` (shard-specs.mjs): `decks/<key>.json`
+ * paths anywhere in a spec or support source, and key-shaped quoted literals inside
+ * `seedGame(...)`/`asDeck(...)` argument lists. Bare words elsewhere stay out of scope:
+ * seeds and spec slugs share the key shape. The `seed:`/`preview:` values inside a
+ * `seedGame` list are excluded by name for the same reason (`seedFor("03-sheep-19")`).
+ * Support sources count through the spec importing them, as `fixtureSpecs` resolves them
+ * (its `importedSupport` mapping is repeated below); every spec file counts, including
+ * the daily-only ones smoke selection skips, since a dangling reference still fails the
+ * run. Each reported key is re-checked with the shared `namesDeck`, so the pass can never
+ * name a reference the smoke selection would not count as quoted.
+ */
+function importedSupport(text, support) {
+  const found = [];
+  for (const match of text.matchAll(/from\s*["']\.\.\/\.\.\/support\/([\w.-]+?)(?:\.ts)?["']/g)) {
+    const source = support[`${match[1]}.ts`];
+    if (source !== undefined) found.push(source);
+  }
+  return found;
+}
+
+/** A deck key's shape: the spec number, the slug, the seat (`01-aggro-a`). */
+const DECK_KEY_SHAPE = /^\d{2}-[A-Za-z0-9-]+$/;
+
+/**
+ * The argument-list spans of every `seedGame(...)`/`asDeck(...)` call in `text`, without
+ * the parens. Strings and comments are skipped, so a paren inside one never opens, closes
+ * or ends a span; an unclosed call contributes nothing.
+ */
+function callArgSpans(text) {
+  const spans = [];
+  for (const match of text.matchAll(/\b(?:seedGame|asDeck)\s*\(/g)) {
+    let depth = 0;
+    let quote = null;
+    let lineComment = false;
+    let blockComment = false;
+    let escaped = false;
+    const start = match.index + match[0].length - 1;
+    let i = start;
+    for (; i < text.length; i += 1) {
+      const char = text[i];
+      const next = text[i + 1];
+      if (lineComment) {
+        if (char === "\n") lineComment = false;
+        continue;
+      }
+      if (blockComment) {
+        if (char === "*" && next === "/") {
+          blockComment = false;
+          i += 1;
+        }
+        continue;
+      }
+      if (quote !== null) {
+        if (escaped) escaped = false;
+        else if (char === "\\") escaped = true;
+        else if (char === quote) quote = null;
+        continue;
+      }
+      if (char === "/" && next === "/") {
+        lineComment = true;
+        i += 1;
+        continue;
+      }
+      if (char === "/" && next === "*") {
+        blockComment = true;
+        i += 1;
+        continue;
+      }
+      if (char === '"' || char === "'" || char === "`") {
+        quote = char;
+        continue;
+      }
+      if (char === "(") depth += 1;
+      else if (char === ")") {
+        depth -= 1;
+        if (depth === 0) {
+          spans.push(text.slice(start + 1, i));
+          break;
+        }
+      }
+    }
+  }
+  return spans;
+}
+
+/**
+ * `span` with its `seed:`/`preview:` values blanked, so a key-shaped seed never counts as
+ * a deck. Each value runs to the next top-level comma (or the span's end), over balanced
+ * brackets with strings skipped.
+ */
+function withoutSeedPreview(span) {
+  const ranges = [];
+  for (const match of span.matchAll(/(^|[^\w$])(seed|preview)\s*:/g)) {
+    const keyAt = match.index + match[1].length;
+    let i = match.index + match[0].length;
+    while (i < span.length && /\s/.test(span[i])) i += 1;
+    let depth = 0;
+    let quote = null;
+    let escaped = false;
+    let j = i;
+    for (; j < span.length; j += 1) {
+      const char = span[j];
+      if (quote !== null) {
+        if (escaped) escaped = false;
+        else if (char === "\\") escaped = true;
+        else if (char === quote) quote = null;
+        continue;
+      }
+      if (char === '"' || char === "'" || char === "`") {
+        quote = char;
+        continue;
+      }
+      if (char === "(" || char === "[" || char === "{") depth += 1;
+      else if (char === ")" || char === "]" || char === "}") {
+        if (depth === 0) break;
+        depth -= 1;
+      } else if (char === "," && depth === 0) break;
+    }
+    ranges.push([keyAt, j]);
+  }
+  let out = span;
+  for (const [from, to] of ranges.sort((a, b) => b[0] - a[0])) out = out.slice(0, from) + out.slice(to);
+  return out;
+}
+
+/** The deck keys `text` quotes through `namesDeck`'s two arms (see above). */
+function quotedKeys(text) {
+  const keys = new Set();
+  for (const match of text.matchAll(/decks\/([A-Za-z0-9_-]+)\.json/g)) keys.add(match[1]);
+  for (const span of callArgSpans(text)) {
+    for (const match of withoutSeedPreview(span).matchAll(/["'`]([^"'`]*?)["'`]/g)) {
+      if (DECK_KEY_SHAPE.test(match[1])) keys.add(match[1]);
+    }
+  }
+  return keys;
+}
+
+{
+  const have = new Set(files);
+  const supportSources = {};
+  if (existsSync(supportDir)) {
+    for (const name of readdirSync(supportDir).filter((name) => name.endsWith(".ts"))) {
+      supportSources[name] = readFileSync(path.join(supportDir, name), "utf8");
+    }
+  }
+  for (const spec of [...specFiles].sort()) {
+    const text = readFileSync(path.join(specsDir, spec), "utf8");
+    const missing = new Set();
+    for (const source of [text, ...importedSupport(text, supportSources)]) {
+      for (const key of quotedKeys(source)) {
+        if (!have.has(`${key}.json`) && namesDeck(source, key)) missing.add(key);
+      }
+    }
+    for (const key of [...missing].sort()) {
+      problems.push(`${spec} quotes decks/${key}.json, which is no fixture file`);
     }
   }
 }
