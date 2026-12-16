@@ -51605,7 +51605,8 @@
     "7642": {
       "owner": "muse-1",
       "owner_since": "2026-12-16T02:32:47Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "0aed8839a3551c80",
@@ -78108,13 +78109,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-23T07:55:18Z",
-        "number": 4560,
-        "title": "Patch: every e2e spec carries a measured shard weight",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-23T07:55:21Z",
         "number": 4559,
         "title": "Patch: handicap-wave fuzz failures are pinned in the regression corpus",
@@ -79506,6 +79500,13 @@
         "title": "Patch: a reported chat message is kept until its report has had time to be read",
         "verdict": "came to nothing",
         "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-16T02:42:26Z",
+        "number": 7642,
+        "title": "Patch: an expired lobby takes its invites with it, like a closed one",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
       }
     ],
     "declined": [
