@@ -1087,6 +1087,18 @@ pub const ACTIVATION_LINE_WAIVED: &[(&str, &str)] = &[
         "vainglorious-089",
         "Hard plays it: #5865's sweep of 2026-12-15 (pass 1, 8 seeds a face), its Activate used 9 times in 5 plays and 12 playable turns (Radiant 1 in 1 and 3)",
     ),
+    (
+        "vainglorious-180",
+        "unjudged: its Activate came in #7776 (2026-12-16), after its last sweep (#5865's of 2026-12-15), so no sweep flag lists it yet",
+    ),
+    (
+        "vainglorious-183",
+        "unjudged: its Activate came in #7776 (2026-12-16), after its last sweep (#5865's of 2026-12-15), so no sweep flag lists it yet",
+    ),
+    (
+        "vainglorious-191",
+        "unjudged: its Activate came in #7776 (2026-12-16), after its last sweep (#5865's of 2026-12-15), so no sweep flag lists it yet",
+    ),
 ];
 
 /// #6879: the cards with a `starshipLaunched` trigger on both faces (a Piece's "When launched" or an answer
@@ -2086,6 +2098,10 @@ const CLEAR_NO_REMOVAL: &str =
 const CLEAR_UNLISTED: &str = "a clear R5858000 leaves unlisted: its keep is Dark Skies' alone, on that card's \
      sweep and scene evidence";
 
+/// #7776: a token Spell only VG #191 Vain Crystal casts, no sweep having dealt it.
+const CLEAR_UNJUDGED_VG_N: &str = "unjudged: a token Spell that only VG #191 Vain Crystal's Activate casts (#7776, \
+     2026-12-16); no sweep deals it, so no sweep flag can list it";
+
 /// R5865662: a sure clear, scored as it lands.
 const VG_B_CLEAR: &str = "a sure clear, its board scored one step in: vainglorious_b.rs's scenes cast and hold it \
      unlisted (R5865662)";
@@ -2212,6 +2228,8 @@ pub const CLEAR_WAIVED: &[(&str, &str)] = &[
     ("vainglorious-054-2", CLEAR_UNLISTED),
     ("vainglorious-078-2", CLEAR_UNLISTED),
     ("vainglorious-091", CLEAR_NO_REMOVAL),
+    ("vainglorious-191-1", CLEAR_UNJUDGED_VG_N),
+    ("vainglorious-191-2", CLEAR_UNJUDGED_VG_N),
 ];
 
 /// #7155: the cards of the test module's `perfect` shape that `AI_SEARCH.expensive_def_ids` leaves out. The

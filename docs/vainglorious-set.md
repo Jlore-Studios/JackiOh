@@ -968,7 +968,8 @@ Carried from #7316 (v5's questions) where the complete list did not settle them,
 the build's reading until the designer answers; an answer that changes one is a change to its card (and its ruling).
 
 1. **Text the list names but never writes**: **Book of Healing** (#56 Healing Flask): still no card; read as Classic #3
-   **Book of Heal**. **Rupture Cascade** and **Halcyon Missiles** (#191 Vain Crystal): ours, #191.1 and #191.2 (VG1).
+   **Book of Heal**. **Rupture Cascade** and **Halcyon Missiles** (#191 Vain Crystal): ours, #191.1 and #191.2 (VG1): 2 damage to every
+   enemy Unit (Radiant 4), and 1 damage to a random enemy 3 times (Radiant 6) (R7776004).
    **Echoes of the Forgotten** (#220 The Forgotten): ours, #220.1. **Scout Cam** (#216, #116): read as #114 **Scout
    Trap**. **Sheeple** (#123): Core's **Sheep Token**. **#171 Swear Roll** has only a note: read as S #163's shape (VG2).
 2. **The owner's call on ICE** (#98): its "You keep them if you win the game" grants collection cards and its Radiant
@@ -987,7 +988,9 @@ the build's reading until the designer answers; an answer that changes one is a 
    stage; #137's "intelligently"; #149's and #189's lane attack ignoring Can't attack; #154's "excess burned"; #155 to
    #159's "X" cost; #170's "sometimes" (half the time); #190's random option (its "{choose one}" note read as the
    random outcome its header names); #194's "falls below half"; #200's "anything else"; #209's tie; #211's highest-rank
-   tie; the rank system's natural rank (VG2).
+   tie; the rank system's natural rank (VG2); every Minion roll luck-based, at its card's Lucky and its controller's
+   Luck (R7776000); #182's 33% one luck-based roll (R7776002); #191's Health lost rounded down, and a Crystal summoned
+   without its Cry at None (R7776003).
 6. **v5's confirmations still open** (#7316), part 2's to settle where the list now does: #44 Catherine's Radiant 4/24, #46
    Midnight Drake's Radiant 2/8, #49 Drake Breeder's Radiant 8/8, #19's Radiant Activate ♾️, #18 Celeste's target zones,
    #25's Radiant aura, #13's Radiant stats, #9's Radiant cap, #50's four Drakes, #71 Mr. Wide's Radiant 15/33.
