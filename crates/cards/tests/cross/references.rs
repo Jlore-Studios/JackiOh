@@ -44,6 +44,9 @@ const RULES_WORDS: &[&str] = &["Exile", "Burn", "Echo", "Recycle", "Fuse", "Duo"
 /// Spacemine" holds S #49 Spacemine's; R6510008: "Weakened Shrinking Felinors" hold M #94 Shrinking Felinor's.
 /// R5865931: "VG Flare", which VG #41 Flare Gun casts, holds S+ #115 Flare's.
 const RULES_PHRASES: &[&str] = &[
+    // R7758000: they hold IA #4.1 Drone and VG #99 Glory.
+    "Drone Battleship",
+    "Glory Golem",
     "Jade Counter",
     "Fortify Mind",
     "Ocean Tsunami",

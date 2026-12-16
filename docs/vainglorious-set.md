@@ -54,11 +54,11 @@
 | | Count | Notes |
 | --- | ---: | --- |
 | Numbered cards | 219 | #1 to #220 but #175, which is unused; every one has an entry |
-| Tokens | 48 | on the sub-numbers of the cards that make them; #91.1 to #91.4 are retired |
+| Tokens | 47 | on the sub-numbers of the cards that make them; #91.1 to #91.4 are retired |
 
 Its 219 cards are **48 Common, 72 Rare, 59 Epic, 30 Legendary and 10 Mythic**, the tokens apart. #1 to #91 and
 #214 Capacitor Plate (91 cards, #4 counted) were v5's and are built (wave 0, #5865); #4 Mobile Losers, its four tokens
-#4.2 to #4.5, and #92 to #220 (154 entries with #4) are new, written by part 1's foundation (#7758) with stub scripts
+#4.2 to #4.5, and #92 to #220 (153 entries with #4) are new, written by part 1's foundation (#7758) with stub scripts
 that the slices (VG5) replace.
 
 **Ids.** `SetName::Vainglorious`, written `"Vainglorious"`, segment `vainglorious`, abbreviation `VG`,
@@ -92,9 +92,9 @@ order:
 | #180.3 | Big Minion | `#Token` | as #180.1 |
 | #180.4 | Minion Captain | `#Token` | as #180.1 |
 
-Three tokens the list names but never writes out are ours to design until the designer writes them (VG4), each
-numbered under its maker: **#191.1 Rupture Cascade** and **#191.2 Halcyon Missiles** (#191 Vain Crystal's Activate
-casts them) and **#220.1 Echoes of the Forgotten** (#220 The Forgotten's Death).
+Two tokens the list names but never writes out are ours to design until the designer writes them (VG4), numbered
+under their maker: **#191.1 Rupture Cascade** and **#191.2 Halcyon Missiles** (#191 Vain Crystal's Activate casts
+them). #220 The Forgotten's "Echoes of the Forgotten" is Core #40, a Field Spell its Death summons.
 
 Every sub-numbered entry is a token, with `"token": true`, `"rarity": "Token"`, the `Token` tag and its printed rarity
 as `printedRarity`: #192.1 Vain Golem and #192.2 Glory Golem print Legendary with no Token, and are read as tokens.
@@ -303,7 +303,7 @@ the card sets):
 | 147 | `vainglorious-147` | Treant Summoning | Spell | 3 | Epic | — |  |
 | 148 | `vainglorious-148` | Gold Miner | Unit | 4 | Epic | — |  |
 | 149 | `vainglorious-149` | The Kraken | Unit | 4 | Epic | — |  |
-| 150 | `vainglorious-150` | Munion Seed | Field Spell | 1 | Common | Fruit |  |
+| 150 | `vainglorious-150` | Munion Seed | Field Spell | 1 | Common | — |  |
 | 151 | `vainglorious-151` | Skaarf | Unit | 2 | Rare | — |  |
 | 151.1 | `vainglorious-151-1` | Goo Puddle | Field Spell | 1 | Rare | — | yes |
 | 152 | `vainglorious-152` | Lorelai | Unit | 3 | Rare | — |  |
@@ -349,13 +349,13 @@ the card sets):
 | 188 | `vainglorious-188` | Ghostwing | Unit | 2 | Epic | — |  |
 | 189 | `vainglorious-189` | Blackclaw | Unit | 4 | Epic | — |  |
 | 190 | `vainglorious-190` | Deal with the Devil | Spell | 0 | Mythic | Quickdraw |  |
-| 191 | `vainglorious-191` | Vain Crystal | Unit | 4 | Legendary | Losecon |  |
+| 191 | `vainglorious-191` | Vain Crystal | Unit | 4 | Legendary | — |  |
 | 191.1 | `vainglorious-191-1` | Rupture Cascade | Spell | 2 | Legendary | — | yes |
 | 191.2 | `vainglorious-191-2` | Halcyon Missiles | Spell | 2 | Legendary | — | yes |
-| 192 | `vainglorious-192` | Call to Chaos (Vain Edition) | Spell | 4 | Legendary | Call to Chaos |  |
+| 192 | `vainglorious-192` | Call to Chaos (Vain Edition) | Spell | 4 | Legendary | — |  |
 | 192.1 | `vainglorious-192-1` | Vain Golem | Unit | 4 | Legendary | Golem | yes |
 | 192.2 | `vainglorious-192-2` | Glory Golem | Unit | 4 | Legendary | Golem | yes |
-| 193 | `vainglorious-193` | Call to Chaos (Glorious Edition) | Spell | 4 | Legendary | Call to Chaos |  |
+| 193 | `vainglorious-193` | Call to Chaos (Glorious Edition) | Spell | 4 | Legendary | — |  |
 | 194 | `vainglorious-194` | Diamond Hands | Field Spell | 3 | Rare | — |  |
 | 195 | `vainglorious-195` | Black Hands | Field Trap | 2 | Rare | — |  |
 | 196 | `vainglorious-196` | Certified Throwcon | Field Spell | 4 | Legendary | — |  |
@@ -390,7 +390,6 @@ the card sets):
 | 218 | `vainglorious-218` | Weighted Trace | Spell | 2 | Epic | — |  |
 | 219 | `vainglorious-219` | Sovereigns Rise | Spell | 16 | Epic | — |  |
 | 220 | `vainglorious-220` | The Forgotten | Unit | 3 | Epic | — |  |
-| 220.1 | `vainglorious-220-1` | Echoes of the Forgotten | Unit | 2 | Epic | — | yes |
 
 ## VG2. Readings
 
@@ -603,7 +602,7 @@ reviews against the complete list; #214 Capacitor Plate's are v5's #92's.
 | 87.1 | Reforger: one chosen hand card is transformed into a random card that shares a tag with it (Radiant: Discover one of three), keeping Radiant. A card with no tag gets nothing. |
 | 91 | Coronation: a random non-token Heroic card (VG2's pool), Radiant on the Radiant face; its Disciple (E5) is added by slice VG-T (R5865453). Until then it adds the Heroic card alone; v5's assistants #91.1 to #91.4 are retired. |
 | 92 | Weapon Infusion. An aura on its controller's Units: +1 Attack, First Strike and Crit +25 (Radiant +2, +50). Brittle 2. |
-| 93 | Crystal Infusion. Spell Damage +1, Brittle 2. "The first damaging Spell you play each turn" (`dealsDamage`) returns to its caster's hand after it resolves, costing (1) less (Radiant: made Radiant, (2) less) for good. |
+| 93 | Crystal Infusion. Spell Damage +1, Brittle 2. "The first damaging Spell you play each turn" (`dealsDamage`) "is returned to your hand": after it resolves, a copy of it is added to its caster's hand (the house wording, R692: only Bounce returns a card from the field, and a resolved Spell is in the graveyard), costing (1) less (Radiant: a Radiant copy, (2) less) for good. |
 | 94 | Phinn: keywords only. |
 | 95 | Craft an Item. Meditative #17 True Craft a Card's crafting (`subsystems/craft.rs`, E18) over Items: choose a kind (Consumable, Utility, Crystal, Power or Defense; "weapon" is Power), then one of 5 offers for each step, its cost among them, and add the Item (Radiant: Radiant). |
 | 96 | Hero's Journey. Cry adds a random Epic Disciple; each stage's quest is "play the Heroic card the Disciple last added is Disciple of" (any copy, from anywhere); the rewards add an Epic Disciple, a Legendary Disciple, then #96.1 The Last Hero, in turn. Radiant: every card it adds is Radiant. A Disciple added by "take it from wherever" (E5) is still the one it added. |
@@ -660,7 +659,7 @@ reviews against the complete list; #214 Capacitor Plate's are v5's #92's.
 | 147 | Treant Summoning. One of each Treant on its caster's side. Radiant: Radiant Treants on its caster's side; the list's "for your opponent" is read as a copy of #146's line (VG4). |
 | 148 | Gold Miner. End of its controller's turn: its Death's Credits +20 (kept on it). "Past turn 10": from turn 11 (the game's turn count), it transforms into #149 The Kraken (Radiant: Radiant) at once. |
 | 149 | The Kraken. Tribute 2 (§10.5). At the end of each player's turn it "attacks down this lane" (E23): one hit of its Attack on the enemy Unit across, else the enemy backrow card in its lane, else the enemy hero, ignoring Taunt; Can't attack and Can't Defend do not stop it. |
-| 150 | Munion Seed. A Fruit Field Spell, Animated (an Animated Field Spell has stats): the list prints none, read as 1/1 (Radiant 2/2) (VG4). Start of its controller's turn, in hand or in play: +2/+2 for good (E12). |
+| 150 | Munion Seed. The list tags it Fruit, but no Field Spell is a Fruit (R1837000): it carries no tag (VG4). A Field Spell, Animated (an Animated Field Spell has stats): the list prints none, read as 1/1 (Radiant 2/2) (VG4). Start of its controller's turn, in hand or in play: +2/+2 for good (E12). |
 | 151, 151.1 | Skaarf summons a #151.1 Goo Puddle into an empty enemy backrow zone its controller picks. Goo Puddle: its printed Flexible is a Unit's keyword, which a Field Spell prints none of (R3828000), so it is dropped (VG4); a Unit may be Stacked on it (E25); when a Unit Stacked on it is attacked, that Unit gets Burn 3 (Radiant 6). |
 | 152 | Lorelai. Durability 2 (Radiant 4). Activate: Bounce a Unit, spending 2 Durability; Activate: Divine Shield, spending 1. Each once a turn. |
 | 153, 153.1 | Rona. After it destroys a Unit, a #153.1 Ruptured Ground is summoned into the zone that Unit stood in, on its side. Ruptured Ground: any Unit may be Stacked on it (E25), taking 3 damage (Radiant 6) as it is. |
@@ -688,11 +687,11 @@ reviews against the complete list; #214 Capacitor Plate's are v5's #92's.
 | 188 | Ghostwing. Played only into lane 2 or 4 (E24). Death: the Unit credited with destroying it (`kill_credit`) becomes Radiant. |
 | 189 | Blackclaw. Tribute 3; played only into lane 3 (E24). "Damage dealt also burns": each hit it deals Burns its target by that amount too (E30). Attacks down its lane at each end of turn (E23). |
 | 190 | Deal with the Devil. A **Spell** (VG1) with Cast on Discard (E2) and "End of turn: Discard this" (a hand trigger, E14). Its four options: one at random ("{Random outcome}"). Metal Flesh: its controller's hero Health is set to 1 and gains Armor 15 (Radiant 30). Midas's Touch: its controller's Units become Radiant and gain Fragile (Radiant: every card of theirs becomes Radiant). Crowdsourced Help: S #147.2 Wardrum Blob summoned, whose each helpful act after the first has a 20% chance (Radiant 10%) more each time to be a harmful one. Payday Loan: max mana set to 8 (Radiant 10), then one less at the end of each of their turns (E15). |
-| 191 | Vain Crystal. Can't attack. Cry: its controller chooses an Infusion: none, 40%, 80% or all of their hero's current Health lost (rounded down; "all" is Losecon: it loses them the game), and the Crystal takes that level's stats, Armor and keywords. Activate: casts #191.1 or #191.2 (the none level), both (40% and 80%), or both with Activate 2 (all). |
+| 191 | Vain Crystal. Its Losecon tag comes with its win animation (R7053000), slice VG-N's. Can't attack. Cry: its controller chooses an Infusion: none, 40%, 80% or all of their hero's current Health lost (rounded down; "all" is Losecon: it loses them the game), and the Crystal takes that level's stats, Armor and keywords. Activate: casts #191.1 or #191.2 (the none level), both (40% and 80%), or both with Activate 2 (all). |
 | 191.1, 191.2 | Rupture Cascade and Halcyon Missiles, **ours** until the designer writes them (VG4): 2 damage to every enemy Unit (Radiant 4); 1 damage to a random enemy 3 times (Radiant 6). |
-| 192 | Call to Chaos (Vain Edition). One of its ten at random (Radiant: three different ones). 1: #191 summoned at the 40% level with no Cry and no health lost. 4: the hand size 15 (`set_hand_cap`), then #45 to #48. 6: #149 or #189 into lane 3, the card there exiled first. 7: Traces whose cards always cost (0). 8: #192.1 or #192.2. 9: grants Disenchant, and each later Disenchant of its caster's casts a random Call to Chaos 25% of the time. 10: a random Call to Chaos card of any set, cast. |
+| 192 | Call to Chaos (Vain Edition). Its Call to Chaos tag comes with its table (R5698000: every tagged card names a Call to Chaos table in the engine), which slice VG-V writes; the foundation leaves it off. One of its ten at random (Radiant: three different ones). 1: #191 summoned at the 40% level with no Cry and no health lost. 4: the hand size 15 (`set_hand_cap`), then #45 to #48. 6: #149 or #189 into lane 3, the card there exiled first. 7: Traces whose cards always cost (0). 8: #192.1 or #192.2. 9: grants Disenchant, and each later Disenchant of its caster's casts a random Call to Chaos 25% of the time. 10: a random Call to Chaos card of any set, cast. |
 | 192.1, 192.2 | Vain Golem: after each attack, its Death summons one Minion more and it gains Lucky +1. Glory Golem: whenever it attacks, a random backrow Item summoned (Radiant: Radiant). |
-| 193 | Call to Chaos (Glorious Edition). As #192. 1: a random Heroic card made Mighty (its terms held met) costing (0). 3: two random Disciples costing (0). 4: random backrow Items into every open backrow zone. 7: a Cast of a random Vainglorious card costing (5) or more. 8: a random Quest (as #122) and S #6 Tylannt to hand. 9: Crit +10 on its caster's cards for good, and each crit of theirs casts a random Call to Chaos (bounded per action). |
+| 193 | Call to Chaos (Glorious Edition). As #192, its tag and table slice VG-T's. 1: a random Heroic card made Mighty (its terms held met) costing (0). 3: two random Disciples costing (0). 4: random backrow Items into every open backrow zone. 7: a Cast of a random Vainglorious card costing (5) or more. 8: a random Quest (as #122) and S #6 Tylannt to hand. 9: Crit +10 on its caster's cards for good, and each crit of theirs casts a random Call to Chaos (bounded per action). |
 | 194 | Diamond Hands. The first time each of its controller's Units would be dealt damage that takes it below half its max Health, rounded down, that hit is cut to leave it at half and its controller gains 1 Credit (Radiant 10); once per Unit while it stands (E30). Radiant: Draw 1 is its Cry. |
 | 195 | Black Hands. A **Field Trap**. It reveals as the opponent plays their second Unit in a turn; from then, the first two Units the opponent plays each turn attack each other (the second attacks the first, a forced attack, §6.3) as the second lands (E31); Radiant gives both Fragile first. The turn it reveals, those two fight at once. |
 | 196 | Certified Throwcon. Cry: a #116 Contraption into each backrow zone beside it (if open), each with Durability 3. Aura: each Unit or Field Spell its controller plays is replaced, as it is played, by a #114 Scout Trap with Stack and Flexible (E32; Radiant: Radiant, and "Activate: Tribute this"). |
@@ -715,8 +714,7 @@ reviews against the complete list; #214 Capacitor Plate's are v5's #92's.
 | 215.7 | Fimbulwinter. Indestructible. Activate (once a turn): #59 Frostburn and a Hrimthurr summoned (Radiant: Radiant Frostburn and two). Activate (once a turn): a random card (Radiant two) of the opponent's hand becomes Permafrost, and #215.4 Coldsnap is cast for the opponent (E10; Radiant: Radiant). |
 | 216 | Superscout 2000 (the list's second #115). Activate: a #115 Scout Mine or #114 Scout Trap, its controller's choice, summoned face-down. |
 | 217 | KY's Archive (the list's second #118). E17: three cards of the pool's sets whose shipped history holds 3 or more changes to their text or numbers (a change every card met at once, a `--rule` patch's, is not counted), then three of that card's past versions whose effects differ, the card added as that version (`past_ids_of`; Radiant: Radiant). |
-| 220 | The Forgotten (the list's second #198). Disenchant (E7) and "Summon when Discarded", read as Cast on Discard (E2): a Unit cast from the graveyard into an open zone. When Disenchanted: the opponent discards 2 random cards (Radiant 4). End of its controller's turn: a card in their graveyard exiled (the oldest). Death: #220.1. |
-| 220.1 | Echoes of the Forgotten, **ours** until the designer writes it (VG4): a 3/3 (Radiant 6/6) whose Cry makes the opponent discard a random card (Radiant 2). |
+| 220 | The Forgotten (the list's second #198). Disenchant (E7) and "Summon when Discarded", read as Cast on Discard (E2): a Unit cast from the graveyard into an open zone. When Disenchanted: the opponent discards 2 random cards (Radiant 4). End of its controller's turn: a card in their graveyard exiled (the oldest). Death: Core #40 Echoes of the Forgotten, the Field Spell of that name, summoned into an open backrow zone (Radiant: Radiant). |
 
 ## VG3. The engine surface
 
@@ -986,7 +984,7 @@ the build's reading until the designer answers; an answer that changes one is a 
 
 1. **Text the list names but never writes**: **Book of Healing** (#56 Healing Flask): still no card; read as Classic #3
    **Book of Heal**. **Rupture Cascade** and **Halcyon Missiles** (#191 Vain Crystal): ours, #191.1 and #191.2 (VG1).
-   **Echoes of the Forgotten** (#220 The Forgotten): ours, #220.1. **Scout Cam** (#216, #116): read as #114 **Scout
+   **Echoes of the Forgotten** (#220 The Forgotten) is read as Core #40, the card of that name. **Scout Cam** (#216, #116): read as #114 **Scout
    Trap**. **Sheeple** (#123): Core's **Sheep Token**. **#171 Swear Roll** has only a note: read as S #163's shape (VG2).
 2. **The owner's call on ICE** (#98): its "You keep them if you win the game" grants collection cards and its Radiant
    face bumps pity, which is the economy's (§14), not a game's. The build reads it as VG2 says: a pack rolled in game
@@ -994,12 +992,14 @@ the build's reading until the designer answers; an answer that changes one is a 
    owner confirms the grant, or the build drops it to the game alone.
 3. **Types the type line contradicts** (VG1): #131 Brazen Billy, #185 Armory and #215.6 Hrimthurr Units; #190 Deal with the
    Devil a Spell; #192.1 and #192.2 tokens.
-4. **Numbers the list leaves out or repeats**: #150 Munion Seed's stats (1/1, Radiant 2/2) and its Radiant face (the same
+4. **Tags the rules refuse**: #150 Munion Seed's Fruit (no Field Spell is a Fruit, R1837000) and #151.1 Goo Puddle's Flexible (a Unit's keyword, R3828000) are left off. #192's and #193's Call to Chaos tag waits for their tables (VG2), and #191's Losecon for its win animation
+   (R7053000: a Losecon card has a win piece in `apps/web/src/fx/wins/`), which slice VG-N adds with the tag.
+5. **Numbers the list leaves out or repeats**: #150 Munion Seed's stats (1/1, Radiant 2/2) and its Radiant face (the same
    text as its base); #107 Professor's Pet's rarity (Epic) and its Radiant text; #105 High Rolling Initiate's Radiant
    "spell damage +3" (read Lucky +3); #147 Treant Summoning's Radiant "for your opponent" (read for its caster); #174 Two
    Trick's Radiant "a Roll Locked units" (read two); #140 Scrappy Inventor's Radiant face (only its stats change); #4.4
    Support Mobile Loser's Radiant stats (none printed: 2/2, as its siblings').
-5. **Readings that change how a card plays**: #4.3's "spend ICE on the game" (adds #98 or #99); #96.2 Heir made by
+6. **Readings that change how a card plays**: #4.3's "spend ICE on the game" (adds #98 or #99); #96.2 Heir made by
    Static Lullaby; #98's "set of the last card you played"; #101's barter; #109's "alternate resource"; #113's Shawarma
    stage; #137's "intelligently"; #149's and #189's lane attack ignoring Can't attack; #154's "excess burned"; #155 to
    #159's "X" cost; #170's "sometimes" (half the time); #190's random option (its "{choose one}" note read as the
@@ -1008,10 +1008,10 @@ the build's reading until the designer answers; an answer that changes one is a 
    (R7781005); "permanent" read as Unit wherever a Freeze lands or is counted (#215.4, #215.6; R7781001); #215.6's
    random Freeze among the Units it would change (R7781003); #199's "you" as each crit roll of its controller's
    cards, its misses counted on it (R7781011); #96's Disciples taken from wherever (R7781007).
-6. **v5's confirmations still open** (#7316), part 2's to settle where the list now does: #44 Catherine's Radiant 4/24, #46
+7. **v5's confirmations still open** (#7316), part 2's to settle where the list now does: #44 Catherine's Radiant 4/24, #46
    Midnight Drake's Radiant 2/8, #49 Drake Breeder's Radiant 8/8, #19's Radiant Activate ♾️, #18 Celeste's target zones,
    #25's Radiant aura, #13's Radiant stats, #9's Radiant cap, #50's four Drakes, #71 Mr. Wide's Radiant 15/33.
-7. **Readings #7760 took** (rulings to confirm): only Temporal Rift among the shipped cards prints Once Per Game (the
+8. **Readings #7760 took** (rulings to confirm): only Temporal Rift among the shipped cards prints Once Per Game (the
    "first time this" cards are a copy's own stay, R7619000); a Once Per Game card still plays once spent; a Disenchant
    is no discard (VG #198 prints both), costs nothing and has no limit a turn, and a unit token cannot be
    Disenchanted; "Add X to your hand" takes X from the deck before the graveyard.
@@ -1047,7 +1047,7 @@ the build's reading until the designer answers; an answer that changes one is a 
 | VG-M | Treants, Credits and the miners | #109 Super Evil GIGAcorp, #120 Rivershop, #121 Cull, #141 Gold Treant, #142 Healing Treant, #143 Crystal Treant, #144 Weapon Treant, #145 Book of Treants, #146 Living Forest, #147 Treant Summoning, #148 Gold Miner, #149 The Kraken, #172 Crystal Miner, #194 Diamond Hands (14) | E10, E20, E23, E30 |
 | VG-N | Minions, Armories and the Vain Crystal | #180 Minion Miner, #180.1 Stabby Minion, #180.2 Shooty Minion, #180.3 Big Minion, #180.4 Minion Captain, #181 Minion Trickle, #182 Minion Wave, #183 Minion Cave, #184 Minion Tower, #185 Armory, #186 Armory Buildout, #191 Vain Crystal, #191.1 Rupture Cascade, #191.2 Halcyon Missiles (14) | E25, E30 |
 | VG-O | The arena's lanes | #126 Entrench, #127 Silvernail, #132 Turret, #151 Skaarf, #151.1 Goo Puddle, #153 Rona, #153.1 Ruptured Ground, #162 Joule, #187 Halcyon Fold, #188 Ghostwing, #189 Blackclaw, #195 Black Hands, #196 Certified Throwcon, #208 Rolling Fireball, #219 Sovereigns Rise (15) | E23, E24, E25, E26, E30, E31, E32 |
-| VG-P | Traces and the hand | #113 Pound Packer, #150 Munion Seed, #154 Petal, #155 Common Trace, #156 Rare Trace, #157 Epic Trace, #158 Legendary Trace, #159 Mythic Trace, #160 Pair of Traces, #161 Ocean Tracenami, #197 Tempo Discard, #198 Stinky Coder, #218 Weighted Trace, #220 The Forgotten, #220.1 Echoes of the Forgotten (15) | E7 (#220), E12, E13, E14 |
+| VG-P | Traces and the hand | #113 Pound Packer, #150 Munion Seed, #154 Petal, #155 Common Trace, #156 Rare Trace, #157 Epic Trace, #158 Legendary Trace, #159 Mythic Trace, #160 Pair of Traces, #161 Ocean Tracenami, #197 Tempo Discard, #198 Stinky Coder, #218 Weighted Trace, #220 The Forgotten (14) | E7 (#220), E12, E13, E14 |
 | VG-Q | Roll Locks | #125 Blackfeather, #163 Roll Lock: Top, #164 Roll Lock: Jungle, #165 Roll Lock: Mid, #166 Roll Lock: Support, #167 Roll Lock: Bot, #168 Roll Queue Enabled, #169 Meta Plays, #171 Swear Roll, #173 One Trick, #174 Two Trick, #176 Release a Beast (12) | E27 |
 | VG-R | The Mobile Losers, ICE, Glory and the shop | #4 Mobile Losers, #4.2 Jungle Mobile Loser, #4.3 Mid Mobile Loser, #4.4 Support Mobile Loser, #4.5 Bot Mobile Loser, #95 Craft an Item, #98 ICE, #99 Glory, #101 VG Item Shop, #111 Jacobi Trash Plebian, #217 KY's Archive (11) | E6, E7, E17, E18, E21, E22 |
 | VG-S | Quests and the long winter | #96 Hero's Journey, #96.1 The Last Hero, #96.2 Heir of the Last Light, #122 Questing Adventurer, #199 A Dance with Fate, #215 Frozen Through Time, #215.1 The First Winter, #215.2 The Second Winter, #215.3 The Third Winter, #215.4 Coldsnap, #215.5 Permafrost, #215.6 Hrimthurr, #215.7 Fimbulwinter (13) | E5, E9, E10, E11 |
@@ -1055,7 +1055,7 @@ the build's reading until the designer answers; an answer that changes one is a 
 | VG-U | Disenchant, luck and Spell Damage | #104 Spell Casting Initiate, #105 High Rolling Initiate, #119 Soulfire, #129 5v5 ARAM, #130 3v3 ARAM, #133 Disenchant Button, #170 Gachaholics Anonymous, #200 In Pursuit of Arcane Dust, #201 Learning to Spell, #202 Paper Weights (10) | E7, E19, E20 |
 | VG-V | Ranks and the Devil's chaos | #112 Level Juice, #190 Deal with the Devil, #192 Call to Chaos (Vain Edition), #192.1 Vain Golem, #192.2 Glory Golem, #209 Skill Based Match Making, #210 Unit Mastery, #211 Unbalanced 5-Stack, #212 Boosting Session, #213 Ranked Lobby (10) | E7, E13, E14, E15, E16, E29 |
 
-The twelve slices hold 155 entries: the 154 new ones and #91 Coronation, whose Disciple VG-T adds (R5865453). Then: the
+The twelve slices hold 154 entries: the 153 new ones and #91 Coronation, whose Disciple VG-T adds (R5865453). Then: the
 AI's pass over the set (its keyword weights, the Heroic and Disciple choices, Disenchant, the new pieces' scene tests),
 the look-and-sound pass (the Mighty look's unique effects, the FX signatures, the "For AI" looks), and the release.
 
