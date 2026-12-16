@@ -59340,6 +59340,13 @@
     "7836": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-16T16:56:36Z",
+        "difficulty": "medium",
+        "provider": "claude-7",
+        "tier": "medium",
+        "why": "No hard line holds: a web-only change to one hook's subscribe path in apps/web/src/auth/cooldown.ts plus one new test file, with no engine, AI, cross-crate, migration or 40-file change."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
