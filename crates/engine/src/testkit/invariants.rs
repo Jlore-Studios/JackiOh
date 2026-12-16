@@ -5008,9 +5008,9 @@ impl InvariantMonitor {
         self.unsettled_credits.insert(id.to_string());
     }
 
-    /// R1869002: a credited attacker still on the field with each exertion half spent, past what the action's
-    /// later attacks spent (R7721500), was readied by nothing: its credit goes (only a reset proves
-    /// `mayAttackAgain` ran, a forced attack's kill too, R7167000). Settled
+    /// R1869002: a credited attacker still on the field with each exertion half spent was readied by nothing:
+    /// its credit goes (only a reset proves `mayAttackAgain` ran, a forced attack's kill too, R7167000; the
+    /// action's later attacks may spend some of it, R7721500). Settled
     /// once nothing is owed, as a paused `afterAttack` runs later (R113).
     fn settle_kill_credits(&mut self, state: &GameState) {
         if state.pending.is_some() || !state.work.is_empty() {
@@ -5025,16 +5025,21 @@ impl InvariantMonitor {
                 .last_switch
                 .get(&id)
                 .is_some_and(|mark| mark.turn == credit.turn && mark.stint == credit.stint);
-            // R7721500: the action's attacks after the kill spend the fresh exertion, so it shows no more spent.
-            let after_kill = self
+            // R7721500: the action's attacks after the kill spend the fresh exertion; a refresh shows fewer
+            // spent than none would, each held to the allowance (R7167000). A tie proves nothing.
+            let counted = self
                 .last_attack
                 .get(&id)
                 .filter(|mark| mark.turn == credit.turn && mark.stint == credit.stint)
-                .map_or(0, |mark| mark.count - credit.at.unwrap_or(0));
+                .map_or(credit.at.unwrap_or(0), |mark| mark.count);
             let refreshed = find_instance(state, &id).is_some_and(|card| {
                 let spent = card.exertion.attacks.unwrap_or(i32::from(card.exertion.attacked));
+                let unrefreshed =
+                    (counted - credit.before.unwrap_or(0)).min(crate::combat::attacks_per_turn(state, card));
                 card.zone.z() == ZoneName::Field
-                    && ((attack_was_spent && spent <= after_kill)
+                    && ((attack_was_spent
+                        && spent <= counted - credit.at.unwrap_or(0)
+                        && spent < unrefreshed)
                         || (switch_was_spent && !card.exertion.switched))
             });
             if refreshed {
