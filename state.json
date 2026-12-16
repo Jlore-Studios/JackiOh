@@ -79641,7 +79641,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "7680": {
+        "at": "2026-12-16T05:28:23Z",
+        "why": "Confirmed on main: wasm/index.ts:82 bare fetch hangs EngineGate (main.tsx:281-290) with no timeout, and audio/engine.ts:163-167 plus prefetch slot 884-893 at concurrency 2 stalls later voice; api/auth already time out."
+      }
+    },
     "auto_approved": [
       "2026-12-15T06:41:42Z",
       "2026-12-15T06:47:31Z",
