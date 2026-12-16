@@ -53037,6 +53037,21 @@
         "why": "Rule line 2 (the AI): the change edits AI_LOST_EXTRA_WORLDS in crates/ai/src/ (decide.rs's search) and, if the screen keeps the removal, amends R7066000; the bot already rated it hard"
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          7599,
+          7853
+        ],
+        "building": [
+          7599,
+          7853
+        ],
+        "ends": "2026-12-17T00:54:18Z",
+        "paths": [
+          "crates/ai/README.md"
+        ],
+        "since": "2026-12-16T22:54:18Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-16T22:31:56Z",
