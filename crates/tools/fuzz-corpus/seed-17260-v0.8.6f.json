@@ -182,5 +182,5 @@
     ]
   },
   "endings": false,
-  "found": "The daily-size fuzz on #7721 (`rust (fuzz, daily size 5/5)`): I23 named VG #37 Ardan, whose Gauntlet crumbled so his conditional Indestructible (and with it his Immutable) lapsed, the engine lawfully tuned him and he then left the field, and I23 judged the gone card by the step-start conditional keyword; fixed by R5865032 (the Immutable invariant judges a gone card by no conditional keyword, #5865)."
+  "found": "The daily-size fuzz on #7721 (`rust (fuzz, daily size 5/5)`), and Duos seed 1707 with it: I23 named VG #37 Ardan, whose Gauntlet crumbled, so his \"while\" Indestructible (and with it his Immutable) lapsed, the engine lawfully tuned him and he then left the field, and I23 judged the gone card by its step-start reading; the same seeds failed on #7637, and R7619010 (I23 judges a gone card's \"while\" keywords where it now is, #7619) fixed it there."
 }
