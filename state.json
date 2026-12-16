@@ -60169,15 +60169,8 @@
       "taken_asks": []
     },
     "7855": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "49872573779",
-        "model": "sonnet",
-        "provider": "claude-7",
-        "since": "2026-12-16T18:34:27Z",
-        "until": "2026-12-16T19:04:27Z"
-      },
       "difficulty_by": {
         "at": "2026-12-16T18:34:16Z",
         "difficulty": "medium",
@@ -60196,10 +60189,9 @@
         "reason": "planned on sonnet",
         "trail": "- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7855/spec/08-catalog.md\"}\n- Bash: {\"command\": \"sed -n 1,20p spec/rulings/R0035.md; sed -n 1,20p spec/rulings/R0061.md; grep -rn \\\"\\\\[\\\\[R\\\" spec/08-catalog.md | head -5; grep -n \\\"Field Trap\\\" spec/08-catalog/8.3-core-51-80.md | head\u2026\n- Bash: {\"command\": \"grep -n \\\"^| 51 \\\" spec/08-catalog/8.3-core-51-80.md | grep -o \\\"[^.;|]*Field Trap[^.;|]*\\\" | head -3; grep -n \\\"^| 85 \\\" spec/08-catalog/8.4-core-81-95.md | grep -o \\\"[^.;|]*Field Trap[\u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-7855/.bot-plan.md\", \"content\": \"## Decisions\\n\\n- **Where the sentence goes.** Line 5 of `spec/08-catalog.md` (the `Conventions:` paragraph) is one lo\u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"None of the five hard lines holds: it is one sentence in one spec file (spec/08-catalog.md), with no engine, AI, cross-crate, migration or size change.\"} -->"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-7",
       "owner_since": "2026-12-16T18:30:09Z",
       "owner_why": "handed off from `muse-4`: `muse-4` is busy: its lanes are all taken",
@@ -60212,9 +60204,9 @@
       "provider": "claude-7",
       "queued_at": "2026-12-16T18:26:35Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "49872573779",
+      "run_id": "pending:44ce59f7-1797446199",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-16T18:30:09Z",
+      "started_at": "2026-12-16T18:37:34Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -60222,9 +60214,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-16T18:32:38Z",
+    "at": "2026-12-16T18:37:34Z",
     "url": "",
-    "what": "spot-check #7830 on claude-4"
+    "what": "build #7855 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-16T18:23:15Z",
