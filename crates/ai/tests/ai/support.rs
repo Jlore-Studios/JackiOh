@@ -63,11 +63,29 @@ pub fn register_cards() {
 /// R767000, R7619000: the last shipped version whose cards evolved, before issue #7619 took Evolve off them.
 pub const LAST_EVOLVE_VERSION: &str = "v0.8.5l";
 
-/// R4648000, R7619000: runs `run` on `LAST_EVOLVE_VERSION`'s catalog, its kept scripts registered, so the
-/// AI's Evolve price, kept for a game of that version, still meets cards that evolve.
+/// R7619000: the `KEPT_SCRIPTS` key of the scripts issue #7619 replaced.
+const EVOLVE_KEPT_KEY: &str = "fragment:remove-evolve-and-the-swarm-tag";
+
+/// R4648000, R7619000: runs `run` on today's catalog with the cards issue #7619 changed as they were in
+/// `LAST_EVOLVE_VERSION` (their definitions and kept scripts), so the AI's Evolve price, kept for a game of
+/// that version, still meets cards that evolve.
 pub fn with_evolve_cards<T>(run: impl FnOnce() -> T) -> T {
     register_cards();
-    let shipped = jackioh_cards::catalog_at(LAST_EVOLVE_VERSION).expect("the last Evolve version is carried");
+    let old =
+        jackioh_cards::catalog_defs_at(LAST_EVOLVE_VERSION).expect("the last Evolve version is carried");
+    let mut defs = jackioh_cards::CATALOG.clone();
+    let mut scripts = indexmap::IndexMap::new();
+    for (id, key, kept) in jackioh_cards::KEPT_SCRIPTS {
+        if *key == EVOLVE_KEPT_KEY {
+            if let Some(def) = old.get(*id) {
+                defs.insert((*id).to_string(), def.clone());
+            }
+            scripts.insert((*id).to_string(), kept());
+        }
+    }
+    let shipped: &'static jackioh_engine::ShippedCatalog = Box::leak(Box::new(
+        jackioh_engine::ShippedCatalog::new("before-7619", defs, scripts),
+    ));
     jackioh_engine::with_shipped(Some(shipped), run)
 }
 

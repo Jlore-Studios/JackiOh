@@ -19,7 +19,7 @@ use jackioh_ai::*;
 use jackioh_engine::testkit::*;
 
 use super::support::{
-    AI, HUMAN, ai_options, budget_counter, close, decision_prices_at, register_cards, unit,
+    AI, HUMAN, ai_options, budget_counter, close, decision_prices_at, register_cards, unit, with_evolve_cards,
 };
 
 const MIND: &str = "infiniteassault-084";
@@ -275,13 +275,15 @@ fn r5247000_an_event_the_probe_cannot_stage_prices_nothing() {
 
 #[test]
 fn r5247000_a_card_that_can_still_evolve_is_left_to_its_evolution() {
-    // A death trigger, priced by R4648000.
-    let state = board(
-        "ai-trigger-evolve",
-        json!({ "field": [WHELP] }),
-        json!({ "field": [WHELP] }),
-    );
-    assert_eq!(priced(&state), (vec![], 0));
+    // A death trigger, priced by R4648000; R7619000: on the kept Whelp of before issue #7619, which evolved.
+    with_evolve_cards(|| {
+        let state = board(
+            "ai-trigger-evolve",
+            json!({ "field": [WHELP] }),
+            json!({ "field": [WHELP] }),
+        );
+        assert_eq!(priced(&state), (vec![], 0));
+    });
 }
 
 #[test]
