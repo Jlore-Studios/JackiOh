@@ -56292,6 +56292,13 @@
     "7737": {
       "action": "plan",
       "asks": [],
+      "build_next": {
+        "from_run": "49782990555",
+        "model": "opus",
+        "provider": "claude-3",
+        "since": "2026-12-16T11:22:20Z",
+        "until": "2026-12-16T11:52:20Z"
+      },
       "difficulty_by": {
         "at": "2026-12-16T11:22:06Z",
         "difficulty": "hard",
