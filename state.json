@@ -58605,6 +58605,13 @@
     "7827": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-16T16:10:12Z",
+        "difficulty": "medium",
+        "provider": "claude-6",
+        "tier": "medium",
+        "why": "Rule 3 does not hold: all changes sit in one crate's api/ files (server, no engine, AI, migration or cross-crate contract), and about 5 files change."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
