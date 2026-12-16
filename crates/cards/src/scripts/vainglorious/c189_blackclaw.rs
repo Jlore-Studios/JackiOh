@@ -73,7 +73,7 @@ mod tests {
 
     fn attacks_the_unit_across_at_each_turns_end_and_burns_it(radiant: bool) {
         let mut s = board(radiant, json!([{ "def": WALL, "lane": 3 }]), json!([]));
-        let attack = s.stats(&s.card(ID).id.clone()).attack;
+        let attack = s.stats(s.card(ID).id.clone()).attack;
         let wall = s.unit_at(P2, 3).id;
         s.end_turn();
         // Its hit, and a Burn of what it dealt (on the Wall, or already ticked).
