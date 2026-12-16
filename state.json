@@ -59255,7 +59255,7 @@
       "taken_asks": []
     },
     "7840": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
       "difficulty_by": {
         "at": "2026-12-16T17:27:35Z",
@@ -59289,10 +59289,9 @@
         "reason": "planned on sonnet",
         "trail": "- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7840/apps/web/src/routes/stats.tsx\", \"offset\": 2380, \"limit\": 90}\n- Grep: {\"pattern\": \"stats\\\\.tsx\", \"path\": \"/home/runner/work/_temp/work/item-7840/apps/web/src/test/touchTitles.registry.ts\", \"output_mode\": \"content\", \"-B\": 1, \"-A\": 3, \"head_limit\": 60}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7840/apps/web/src; sed -n 1,80p test/touchTitles.test.ts; grep -n \\\"printed\\\" test/touchTitles.test.ts | head -30; grep -n \\\"stats-footnote\\\\|stats-n\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7840/apps/web/src; find . -name \\\"touchTitles*\\\"; sed -n 2560,2640p routes/stats.tsx; grep -n \\\"className=\\\\\\\"stats-[a-z-]*\\\\(foot\\\\|note\\\\|caption\\\\\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7840/apps/web/src; sed -n 1,200p game/touchTitles.test.ts | cut -c1-220; sed -n 2300,2345p routes/stats.tsx | cut -c1-200; grep -rn \\\"decisivenessTex\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7840/apps/web/src; grep -rln \\\"S needs a nerf and F a buff\\\" /home/runner/work/_temp/work/item-7840 --include=* --exclude-dir=node_modules --exclude-\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7840/apps/web/src; ls i18n; grep -n \\\"t(\\\" i18n/*.test.ts | head -20; grep -n \\\"S needs a nerf\\\" i18n/zh-CN.json | cut -c1-120; sed -n 545,560p route\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7840/apps/web/src; sed -n 60,100p i18n/i18n.test.ts; sed -n 520,548p routes/stats.css; grep -n \\\"R4552003\\\\|R654\\\\b\\\" -r ../../../spec/rulings/R45520\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7840; git show --stat 5ba8e25a8 | head -20; git show --stat 2fa847263 | head -5; sed -n 1,12p spec/pending/7600.md | cut -c1-200\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7840/apps/web/src; grep -n \\\"title\\\\b\\\\|getAttribute(\\\\\\\"title\\\\\\\")\\\\|S needs a nerf\\\\|cardsTable\\\" routes/stats.test.tsx | head -20; ls ../../../doc\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7840; cat > .bot-plan.md <<'EOF'\\n## Decisions\\n\\n- **Share through functions, not module constants.** `apps/web/src/i18n/i18n.test.ts` only counts a\u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"Rule 1\u20135 do not hold: the change is confined to apps/web (stats.tsx, the touch-title registry and tests), about 3\u20134 files, with no engine, AI, cross-crate or migration work.\"} -->"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-4",
       "owner_since": "2026-12-16T17:06:51Z",
       "owner_why": "handed off from `muse-2`: `muse-2` is busy: its lanes are all taken",
@@ -59305,9 +59304,9 @@
       "provider": "claude-4",
       "queued_at": "2026-12-16T16:59:58Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "49854824440",
+      "run_id": "pending:4d4f6787-1797452363",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-16T17:06:51Z",
+      "started_at": "2026-12-16T20:20:14Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -60320,9 +60319,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-16T20:19:06Z",
+    "at": "2026-12-16T20:20:14Z",
     "url": "",
-    "what": "build #7839 on muse-1"
+    "what": "build #7840 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-16T18:23:15Z",
