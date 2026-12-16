@@ -51926,6 +51926,13 @@
     "7654": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-16T03:49:36Z",
+        "difficulty": "medium",
+        "provider": "claude-3",
+        "tier": "medium",
+        "why": "None of rules 1-5 holds: a client-only change in apps/web/src/net/update.ts, its test and one ruling note, about 3 files, with no engine, AI, cross-crate or migration work."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
