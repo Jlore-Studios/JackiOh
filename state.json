@@ -59638,6 +59638,7 @@
       "queued_at": "2026-12-16T17:29:58Z",
       "run_id": "49860267858",
       "runs_on": "ubuntu-latest",
+      "spot_check_n": 1095,
       "started_at": "2026-12-16T17:31:50Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -87279,9 +87280,33 @@
         "title": "Patch: the Stinkyscape family tests read their shared card names from the testing prelude",
         "tries": 1,
         "verdict": "clean"
+      },
+      {
+        "approver": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-1",
+          "tier": "strong"
+        },
+        "builder": {
+          "family": "claude",
+          "provider": "claude-1"
+        },
+        "difficulty": "hard",
+        "every": 5,
+        "head": "fb61cb68edc1f89e8c812675b111f065595eebad",
+        "issue": 7793,
+        "merged_at": "2026-12-16T21:03:37Z",
+        "n": 1095,
+        "pr": 7847,
+        "queued_at": "2026-12-16T21:03:37Z",
+        "sha": "0495319503c34700fdb78da45f3bc2f88e400d06",
+        "status": "queued",
+        "title": "Patch: hold the AI's decision-path panic catches to counting what they swallow",
+        "tries": 0
       }
     ],
-    "count": 1094
+    "count": 1095
   },
   "statistics": {
     "at": "2026-12-16T20:52:26Z"
