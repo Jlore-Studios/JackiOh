@@ -54035,6 +54035,13 @@
     "7901": {
       "action": "plan",
       "asks": [],
+      "build_next": {
+        "from_run": "49932068434",
+        "model": "sonnet",
+        "provider": "claude-4",
+        "since": "2026-12-16T23:36:32Z",
+        "until": "2026-12-17T00:06:32Z"
+      },
       "difficulty_by": {
         "at": "2026-12-16T23:36:20Z",
         "difficulty": "medium",
