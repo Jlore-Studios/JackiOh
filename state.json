@@ -56062,8 +56062,16 @@
     "what": "spot-check #7725 on claude-7"
   },
   "last_sweep": {
-    "at": "2026-12-16T10:15:46Z",
-    "notes": [],
+    "at": "2026-12-16T10:22:57Z",
+    "notes": [
+      "delivered build #7700 on claude-1 (run 49763401572): built",
+      "delivered build #7717 on muse-2 (run 49760662614): built",
+      "started review #7728 on claude-1 (run 49774971452)",
+      "started review #7729 on muse-2 (run 49775113058)",
+      "started review #7725 on claude-7 (run 49775256077)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` is busy; `claude-4` is idle, but nothing queued is for it; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #7713 behind #7724 (`crates/ai/src/config.rs`), until 05:09 at most",
+      "pruned 2 plan file(s) older than 7 days"
+    ],
     "since": "2026-09-30T11:21:05Z"
   },
   "loop_deliveries": {
@@ -56766,7 +56774,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-16T10:15:46Z",
+  "loop_tick": "2026-12-16T10:22:57Z",
   "machine_disk": {
     "issue": null,
     "reading": {
