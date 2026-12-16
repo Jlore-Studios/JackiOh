@@ -54059,11 +54059,11 @@
       "action": "plan",
       "asks": [],
       "difficulty_by": {
-        "at": "2026-12-16T06:47:24Z",
+        "at": "2026-12-16T07:07:56Z",
         "difficulty": "hard",
-        "provider": "muse-4",
-        "tier": "medium",
-        "why": "Rule 5 Big: 117 scripts in crates/cards/src/scripts/vainglorious/ plus spec rows, headers and tests for each exceeds ~40 files."
+        "provider": "claude-4",
+        "tier": "strong",
+        "why": "Rule 5 (Big): the audit spans 117 Vainglorious scripts; the plan names about 46 files to change (about 42 card scripts plus acceptance.rs, the \u00a78.16 note and a possible ruling and pending note), well past 40"
       },
       "failures": 0,
       "forced": false,
