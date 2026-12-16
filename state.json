@@ -60093,13 +60093,6 @@
     "7853": {
       "action": "plan",
       "asks": [],
-      "build_next": {
-        "from_run": "49893960981",
-        "model": "opus",
-        "provider": "claude-3",
-        "since": "2026-12-16T20:26:20Z",
-        "until": "2026-12-16T20:56:20Z"
-      },
       "difficulty_by": {
         "at": "2026-12-16T20:26:07Z",
         "difficulty": "hard",
@@ -60108,6 +60101,22 @@
         "why": "Rule 2, the AI (crates/ai/src/): it rewrites the Duos gate game loop in duos.rs (catch_unwind around every seat's choice and duos_reduce, plus new thrown breaks), and the bot already rated it hard"
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          7847,
+          7846,
+          7599
+        ],
+        "building": [
+          7599
+        ],
+        "ends": "2026-12-16T22:30:18Z",
+        "paths": [
+          "crates/ai/README.md",
+          "crates/tools/README.md"
+        ],
+        "since": "2026-12-16T20:30:18Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-16T20:21:57Z",
