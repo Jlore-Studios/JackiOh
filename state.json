@@ -55813,11 +55813,11 @@
       "action": "plan",
       "asks": [],
       "difficulty_by": {
-        "at": "2026-12-16T10:35:23Z",
+        "at": "2026-12-16T10:49:12Z",
         "difficulty": "medium",
-        "provider": "claude-7",
-        "tier": "strong",
-        "why": "the after-merge spot-check's follow-up of #7725, a medium change"
+        "provider": "muse-4",
+        "tier": "medium",
+        "why": "No hard line holds: the change is one app's autosave store plus a ruling note, not engine rules, AI, cross-crate design, a migration, or a big change."
       },
       "failures": 0,
       "forced": false,
