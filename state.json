@@ -59380,6 +59380,13 @@
     "7842": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-16T17:25:43Z",
+        "difficulty": "medium",
+        "provider": "claude-6",
+        "tier": "medium",
+        "why": "Only crates/tools/src/fuzz.rs (a test-only filter and its unit test) and one README paragraph change. No engine, AI, migration or cross-crate agreement is involved, and the change is about 2 files."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
