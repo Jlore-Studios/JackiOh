@@ -6,8 +6,9 @@
 //! that permanent for its first target where it may take it (R946), every other choice random.
 //!
 //! The pool (R2521006): every Fruit-tagged card of the shipped sets, tokens included (`withTokens`, R382):
-//! the Fruits and the five Grapes, C+ #65.1 to #65.5; Organic Produce and Fruit Tree are out (R1837000). A
-//! Grape picked is rolled again on `GRAPE_ODDS`, as R382 rolls every pool Grape.
+//! the Fruits, the five Grapes, C+ #65.1 to #65.5, and S+'s three Fruit tokens (R7372000); Organic Produce
+//! and Fruit Tree are out (R1837000). A Grape picked is rolled again on `GRAPE_ODDS`, as R382 rolls every
+//! pool Grape.
 
 use jackioh_engine::effects::cast_random_at;
 use jackioh_engine::prelude::*;
@@ -67,7 +68,7 @@ mod tests {
         "classicplus-065-4",
         "classicplus-065-5",
     ];
-    /// The other Fruit-tagged tokens, taken by the Fruit tag (R2521006): Stinkyscape+ #6.1 and T-AI-1, T-AI-2.
+    /// The other Fruit-tagged tokens, taken by the Fruit tag (R7372000): Stinkyscape+ #6.1 and T-AI-1, T-AI-2.
     const OTHER_FRUIT_TOKENS: [&str; 3] =
         ["stinkyscapeplus-006-1", "stinkyscapeplus-t-ai-01", "stinkyscapeplus-t-ai-02"];
 
@@ -178,6 +179,20 @@ mod tests {
                     "{id}"
                 );
             }
+        }
+
+        #[test]
+        fn r7372000_its_pool_takes_the_stinkyscape_plus_fruit_tokens() {
+            let seed = seed_where("s141-s-plus-token", |seed| {
+                fire(seed, false)
+                    .2
+                    .first()
+                    .is_some_and(|(_, def_id, _)| OTHER_FRUIT_TOKENS.contains(&def_id.as_str()))
+            });
+            let (_, _, cast) = fire(&seed, false);
+            let (player, def_id, paid) = cast.first().cloned().expect("a cast");
+            assert!(OTHER_FRUIT_TOKENS.contains(&def_id.as_str()), "{def_id}");
+            assert_eq!((player, paid), (P1, 0));
         }
 
         #[test]

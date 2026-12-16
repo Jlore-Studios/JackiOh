@@ -1,7 +1,7 @@
 //! S #177 Cloaking Module (SPEC §8.10 row 177; §6.1; R1086, R77, R1852001, R783004–R783006, R23, R4353001,
 //! R1852000, R2521000, R767000, R102). Keywords only, empty script. It prints no Equip (R4285001): an Equip
 //! pick, a lent Equip (S #16) or a granted one fuses it into a Unit (Starship Piece only into a piece);
-//! random-piece pools offer it (R1878000). Immutable bars no targeting, so a Spell may aim at it. Played
+//! random-piece pools offer it (R1878000). Not Immutable since #7372, so a granted Equip lands. Played
 //! alone, its death fuses its base version into its owner's Dormant Starship. Immune to Spells (E35).
 
 use jackioh_engine::prelude::*;
@@ -78,7 +78,6 @@ mod tests {
 
         #[test]
         fn r1852000_played_alone_its_death_fuses_it_into_a_dormant_starship() {
-            // Immutable stops no destroy (R4353001): a sweep destroys it.
             let mut s = standing(false, json!([NETHER, ANCHOR]), json!([ANCHOR]));
             let me = s.unit_at(P1, 1);
             assert!(has_keyword(&s.stats(&me).keywords, KeywordKind::StarshipPiece));
@@ -95,7 +94,7 @@ mod tests {
             let mut s = standing(false, json!([HIT_JOB, ANCHOR]), json!([ANCHOR]));
             let me = s.unit_at(P1, 1);
             assert!(!immune_to_spells(s.state(), &me), "the base face is not Immune to Spells");
-            // Immutable bars no aim: its own controller's Hit Job destroys it as any Unit.
+            // Its own controller's Hit Job destroys it as any Unit.
             s.play(HIT_JOB, json!({ "targets": pick::instance(&me) }));
             s.expect_in_zone(&me, "graveyard");
         }
