@@ -60090,6 +60090,13 @@
         "sha": "406a1fc7f6055d50f676b504b0abd6fbd02d5ddd",
         "tiers": {}
       }
+    },
+    "7850": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-16T17:18:14Z",
+      "issue": 7838,
+      "kind": "revise"
     }
   },
   "labels_synced": "0aed8839a3551c80",
