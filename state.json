@@ -56617,12 +56617,13 @@
       "merge_owner": "claude-4",
       "merged": true,
       "pending_request": false,
-      "provider": "claude-4",
+      "provider": "claude-3",
       "queued_at": "2026-12-16T11:13:50Z",
-      "run_id": "49783629757",
+      "run_id": "pending:7c7a490f-1797423284",
       "runs_on": "ubuntu-latest",
+      "spot_check": true,
       "spot_check_n": 1065,
-      "started_at": "2026-12-16T11:15:02Z",
+      "started_at": "2026-12-16T12:15:18Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -57087,9 +57088,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-16T12:14:27Z",
+    "at": "2026-12-16T12:15:18Z",
     "url": "",
-    "what": "review #7734 on claude-1"
+    "what": "spot-check #7739 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-16T11:54:54Z",
@@ -83480,7 +83481,15 @@
         "n": 1065,
         "pr": 7739,
         "queued_at": "2026-12-16T12:15:02Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-3",
+          "tier": "strong"
+        },
+        "run_id": "pending:7c7a490f-1797423284",
         "sha": "8a4c6497f45f2762c4430919af7997fb7cc202ec",
+        "started_at": "2026-12-16T12:15:18Z",
         "status": "queued",
         "title": "Patch: card audit wave holds Vainglorious rows, headers and tests to SPEC \u00a78",
         "tries": 0
