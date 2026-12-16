@@ -7,8 +7,7 @@
 
 use std::sync::Arc;
 
-use indexmap::IndexSet;
-use jackioh_engine::echo::{aura_echo, echo_grant_of, printed_echo};
+use jackioh_engine::echo::{aura_echo, pending_echo_grant, printed_echo};
 use jackioh_engine::effects::{TrackPlayArgs, clear_tracked_plays, remember, track_play, tracked_plays_of};
 use jackioh_engine::prelude::*;
 
@@ -45,7 +44,7 @@ fn memory_i32(card: &CardInstance, key: &str) -> i32 {
 }
 
 fn immune_now(state: &GameState, card: &CardInstance) -> bool {
-    state.players[card.controller].turns_started < memory_i32(card, IMMUNE_KEY)
+    turns_started_of(state, card.controller) < memory_i32(card, IMMUNE_KEY)
 }
 
 fn guard() -> HeroGuardHook {
@@ -78,7 +77,7 @@ fn add_note(def_id: &str, radiant: bool, free: bool) -> Effect {
 }
 
 fn cry(ctx: &mut EffectContext<'_>, radiant: bool) -> Vec<Effect> {
-    let until = ctx.sink.state.players[ctx.controller].turns_started + IMMUNE_TURNS;
+    let until = turns_started_of(ctx.state, ctx.controller) + IMMUNE_TURNS;
     let mut effects = vec![remember(json_as(json!({ "key": IMMUNE_KEY, "value": until })))];
     if radiant {
         for (def_id, radiant_note) in
@@ -105,27 +104,6 @@ fn own_resolution<'e>(ctx: &EffectContext<'_>, event: &'e GameEvent) -> Option<(
     }
 }
 
-/// R30, R209: the one-shot Echo grants waiting for `player`'s next Spell, one per source.
-fn pending_grants(state: &GameState, player: PlayerId) -> i32 {
-    let mut sources: IndexSet<&str> = IndexSet::new();
-    let mut total = 0;
-    for modifier in &state.players[player].mods {
-        let ModifierKind::EchoNextSpell { source_id, .. } = &modifier.kind else {
-            continue;
-        };
-        if !modifier_is_live(state, modifier) {
-            continue;
-        }
-        let amount = echo_grant_of(state, player, modifier);
-        match source_id {
-            None => total += amount,
-            Some(source) if amount > 0 && sources.insert(source.as_str()) => total += amount,
-            Some(_) => {}
-        }
-    }
-    total
-}
-
 /// The Note `event` announces for her controller, if one.
 fn announced_note<'e>(ctx: &EffectContext<'_>, event: &'e GameEvent) -> Option<&'e str> {
     match event {
@@ -144,7 +122,7 @@ fn note_grant_watcher() -> TriggerDef {
         let Some(note) = announced_note(ctx, event) else {
             return vec![];
         };
-        let grant = pending_grants(ctx.state, ctx.controller);
+        let grant = pending_echo_grant(ctx.state, ctx.controller);
         vec![remember(json_as(json!({ "key": GRANT_KEY, "value": { "id": note, "grant": grant } })))]
     })
     .with_when(|ctx, event| announced_note(ctx, event).is_some())
