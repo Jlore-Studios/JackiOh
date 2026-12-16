@@ -57005,13 +57005,6 @@
     "7751": {
       "action": "plan",
       "asks": [],
-      "build_next": {
-        "from_run": "49798010033",
-        "model": "sonnet",
-        "provider": "claude-6",
-        "since": "2026-12-16T12:40:29Z",
-        "until": "2026-12-16T13:10:29Z"
-      },
       "difficulty_by": {
         "at": "2026-12-16T12:40:18Z",
         "difficulty": "medium",
@@ -57020,6 +57013,23 @@
         "why": "Fixtures and their checks in crates/tools only (about 6 files); no engine rules, AI, cross-crate design, migration or 40-file change."
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          7749,
+          7693,
+          7636,
+          7599
+        ],
+        "building": [
+          7599
+        ],
+        "ends": "2026-12-16T14:41:34Z",
+        "paths": [
+          "docs/v0.3.0/SURFACE.md",
+          "crates/tools/README.md"
+        ],
+        "since": "2026-12-16T12:41:34Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-16T12:38:43Z",
