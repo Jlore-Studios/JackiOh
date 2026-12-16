@@ -57082,6 +57082,13 @@
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
+    },
+    "7761": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-16T12:23:25Z",
+      "issue": 7743,
+      "kind": "revise"
     }
   },
   "labels_synced": "0aed8839a3551c80",
