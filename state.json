@@ -54058,6 +54058,13 @@
     "7902": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-16T23:35:22Z",
+        "difficulty": "medium",
+        "provider": "claude-1",
+        "tier": "medium",
+        "why": "a web-only refactor of two identical lines in Prompt.tsx into one helper plus a unit test; it touches no engine, AI, migration or cross-crate contract and about 3 files."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
