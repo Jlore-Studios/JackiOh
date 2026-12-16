@@ -57650,11 +57650,14 @@
         ],
         "building": [],
         "ends": "2026-12-16T16:06:23Z",
+        "lifted": true,
+        "lifted_at": "2026-12-16T14:32:35Z",
         "paths": [
           "apps/web/src/duos/socket.ts",
           "apps/web/src/duos/socket.test.ts"
         ],
-        "since": "2026-12-16T14:06:23Z"
+        "since": "2026-12-16T14:06:23Z",
+        "why": "#7762, which it waited behind, no longer shares a file with it, so it may be built"
       },
       "forced": false,
       "handoff": {
