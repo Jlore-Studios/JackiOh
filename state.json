@@ -58327,6 +58327,8 @@
       "taken_asks": []
     },
     "7818": {
+      "action": "review",
+      "asks": [],
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-16T14:40:02Z",
@@ -58340,8 +58342,11 @@
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md | head -80; grep -n \\\"pointermove\\\\|SETTLE_TIMEOUT_MS\\\\|HOST\\\\b\\\\|const HOST\\\\|STOPS\\\" e2e/cypress/component/card-diorama.cy.tsx | head -60\", \"description\": \"Read notes\u2026\n- Bash: {\"command\": \"sed -n 1,130p e2e/cypress/component/card-diorama.cy.tsx; sed -n 290,335p apps/web/src/cards/tilt.ts; sed -n 385,400p apps/web/src/cards/tilt.test.tsx\", \"description\": \"Read spec, tilt at\u2026\n- Bash: {\"command\": \"grep -rn \\\"useCardTilt\\\\|parentElement\\\\|function attach\\\" apps/web/src/cards/tilt.ts | head; grep -rn \\\"useCardTilt\\\" apps/web/src/cards/*.tsx | head; grep -n \\\"touch-action\\\\|touchActi\u2026\n- Bash: {\"command\": \"sed -n 340,380p apps/web/src/cards/tilt.ts; sed -n 485,560p apps/web/src/cards/CardFace.tsx | grep -n \\\"faceRef\\\\|className=\\\\\\\"cf\\\\|<div\\\\|return\\\" | head -20; sed -n 350,358p apps/web/\u2026\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-7800/e2e/cypress/component/card-diorama.cy.tsx\", \"old_string\": \" });\\n for (const stop of STOPS) {\", \"new_string\": \" });\\n // R3\u2026\n- said: I added the wait to `card-diorama.cy.tsx`. Next I'll check the cited ruling exists, update the notes, and run the lint, typecheck and spec checks.\n- Bash: {\"command\": \"ls spec/rulings/R3344001.md spec/rulings/R3350000.md; python3 - <<'EOF'\\nimport re\\np='.bot-notes.md'\\ns=open(p).read()\\nstate=\\\"\\\"\\\"## State\\n\\n- Done (run 2, build): added the touch-ac\u2026\n- Bash: {\"command\": \"ls apps/web/node_modules >/dev/null 2>&1 && echo web-nm-ok; ls node_modules >/dev/null 2>&1 && echo root-nm-ok; ls apps/web/src/wasm/pkg 2>/dev/null | head -3\", \"description\": \"Check ins\u2026\n- Bash: {\"command\": \"pnpm exec eslint e2e/cypress/component/card-diorama.cy.tsx && echo ESLINT_OK; pnpm --dir e2e typecheck:component 2>&1 | tail -5 && echo TC_DONE\", \"description\": \"Lint and typecheck the c\u2026\n- Bash: {\"command\": \"sh scripts/build-wasm.sh > /tmp/wasm-7800.log 2>&1; echo exit=$?; tail -3 /tmp/wasm-7800.log\", \"description\": \"Build the WASM engine for component tests\", \"timeout\": 600000}\n- said: The typecheck errors only came from the WASM package not being built yet. It's built now, so I'll rerun the typecheck alongside spec check.\n- Bash: {\"command\": \"pnpm --dir e2e typecheck:component 2>&1 | tail -3; echo tc=${PIPESTATUS[0]}; cargo jackioh spec check 2>&1 | tail -3\", \"description\": \"Rerun typecheck and spec check\", \"timeout\": 900000}\n- said: Typecheck, eslint and spec check pass. Now I'll start the job's own Cypress command (about 11 minutes) in the background.\n- Bash: {\"command\": \"echo \\\"- $(date -u +%H:%M) running job's cypress command on card-diorama.cy.tsx (~11 min)\\\" >> .bot-notes.md; mkdir -p /tmp/e2e-art-7800; E2E_ARTIFACTS=/tmp/e2e-art-7800 E2E_COMPONENT_PO\u2026\n- Bash: {\"command\": \"tail -c 1500 /tmp/cy-7800.log\", \"description\": \"Check early Cypress progress\"}\n- said: I'll wait for the run to finish.\n- Bash: {\"command\": \"tail -c 2500 /tmp/cy-7800.log | grep -v \\\"^\\\\s*$\\\" | tail -25\", \"description\": \"Check Cypress progress\"}\n- Bash: {\"command\": \"timeout 590 sh -c 'until grep -q \\\"^exit=\\\" /tmp/cy-7800.log; do sleep 15; done'; grep -E \\\"passing|failing|exit=|Running:\\\" /tmp/cy-7800.log | tail\", \"description\": \"Wait for Cypress ru\u2026\n- Bash: {\"command\": \"timeout 590 sh -c 'until grep -q \\\"^exit=\\\" /tmp/cy-7800.log; do sleep 15; done'; grep -E \\\"passing|failing|exit=|pending\\\" /tmp/cy-7800.log | tail; grep -c \\\"\\u2713\\\" /tmp/cy-7800.log\",\u2026\n- Bash: {\"command\": \"grep -B2 -A2 \\\"felinorsvshumans-074-1's diorama, radiant\\\" /tmp/cy-7800.log | sed 's/\\\\x1b\\\\[[0-9;]*m//g' | head; python3 - <<'EOF'\\np='.bot-notes.md'\\ns=open(p).read()\\ns=s.replace(\\\"- \u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"CI: daily super run failed\"} --> This should fix `e2e component (2/4)`: the test `card-diorama.cy.tsx: R3350000 felinorsvshumans-074-1's diorama, radiant, turns to 25 degrees each way` at phone size was timing out after 8 s waiting for `data-tilt`. The race co\u2026"
       },
       "issue": 7800,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-16T15:22:15Z",
         "from_run": "49822458920",
         "gates": [
           {
@@ -58465,7 +58470,11 @@
         "source": "build",
         "until": "2026-12-16T15:48:00Z"
       },
+      "pending_request": false,
+      "provider": "claude-6",
       "queued_at": "2026-12-16T15:18:00Z",
+      "run_id": "pending:dc4c74a5-1797434470",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17015017096,
@@ -58483,6 +58492,9 @@
         "provider": "claude-6",
         "run": "49822458920"
       },
+      "started_at": "2026-12-16T15:22:15Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -58646,9 +58658,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-16T15:16:25Z",
-    "url": "https://github.com/Jlore-Studios/JackiOh/actions/runs/49828768709",
-    "what": "build #7812 on muse-3"
+    "at": "2026-12-16T15:22:15Z",
+    "url": "",
+    "what": "review #7818 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-16T15:07:33Z",
