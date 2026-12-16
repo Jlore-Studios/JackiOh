@@ -78240,6 +78240,10 @@
       "7654": {
         "at": "2026-12-16T03:36:57Z",
         "why": "Confirmed update.ts fetches /version.json with no timeout (:24-35) and stamps lastCheckMs before awaiting (:46) while api.ts races fetches against a timer (:176-181), so a ~10s abort returning null like today's failures is a safe small fix."
+      },
+      "7655": {
+        "at": "2026-12-16T03:37:01Z",
+        "why": "Confirmed engine.ts caches a failed voice fetch as null for the page (:808-822, comment :879), silencing that line until reload, so evicting failures while keeping successes and the 32-decode cap is a real player-facing fix."
       }
     },
     "auto_approved": [
