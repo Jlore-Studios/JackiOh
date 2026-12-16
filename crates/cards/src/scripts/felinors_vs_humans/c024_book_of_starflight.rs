@@ -4,7 +4,7 @@
 //! draw through the run's tally (R3563000); nothing pauses this list, so the hook draws them. No empty zone
 //! (an empty Locked one counts, R5380001): nothing summoned, nothing drawn (R129). It launches by hand at
 //! its usual price (R1852003). Radiant: hull and pieces Radiant (the hull's faces alike, R349). R5344000:
-//! the hull takes both pieces when the first, S #177, makes it Immutable, since the summon made the hull.
+//! the hull takes both pieces when the first, S++ #32, makes it Immutable, since the summon made the hull.
 
 use jackioh_engine::prelude::*;
 
@@ -55,7 +55,7 @@ mod tests {
 
     const TRAP: &str = "stand-in (1) Trap";
     const BODY: &str = "stand-in (1) 1/1";
-    const CLOAKING_MODULE: &str = "stinkyscape-177";
+    const STABILIZER: &str = "stinkyscapeplusplus-032";
 
     fn holding(radiant: bool, seed: &str) -> Scenario {
         scenario(json!({
@@ -122,21 +122,21 @@ mod tests {
         }
 
         #[test]
-        fn r5344000_cloaking_module_drawn_first_still_leaves_the_second_piece() {
-            let seed = seed_where("starflight-cloak", |seed| {
+        fn r5344000_an_immutable_piece_drawn_first_still_leaves_the_second_piece() {
+            let seed = seed_where("starflight-stabilizer", |seed| {
                 let mut s = holding(false, seed);
                 s.play(ID, json!({}));
                 starship_pieces_of(&the_ship(&s))
                     .first()
-                    .is_some_and(|piece| piece.def_id == CLOAKING_MODULE)
+                    .is_some_and(|piece| piece.def_id == STABILIZER)
             });
             let mut s = holding(false, &seed);
             s.play(ID, json!({}));
             let ship = the_ship(&s);
-            assert!(is_immutable(s.state(), &ship), "Cloaking Module made the hull Immutable");
+            assert!(is_immutable(s.state(), &ship), "Reality Stabilizer made the hull Immutable");
             let pieces = starship_pieces_of(&ship);
             assert_eq!(pieces.len(), 2, "{seed}: {pieces:?}");
-            assert_eq!(pieces[0].def_id, CLOAKING_MODULE);
+            assert_eq!(pieces[0].def_id, STABILIZER);
             assert!(prints_piece(&pieces[1].def_id), "{}", pieces[1].def_id);
         }
 

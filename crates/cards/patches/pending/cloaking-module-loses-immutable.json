@@ -1,0 +1,19 @@
+{
+  "title": "Patch: Cloaking Module loses Immutable",
+  "sources": "issue #7372",
+  "notes": "Issue #7372 (the Stinkyscape card audit, #177): the owner removed Immutable from S #177 Cloaking Module on both faces on 2026-12-16, so an Equip given to it in hand (S #16's lend, a granted Equip) and another card's buffs reach it, as its row already said. Book of Starflight's Immutable-piece test now draws S++ #32 Reality Stabilizer (R5344000).",
+  "player": {
+    "title": "Cloaking Module is no longer Immutable",
+    "new": [],
+    "balance": [],
+    "changes": [
+      "Cloaking Module: no longer Immutable (Radiant too)."
+    ],
+    "text": [],
+    "fixes": []
+  },
+  "cards": [
+    "stinkyscape-177"
+  ],
+  "plays": []
+}

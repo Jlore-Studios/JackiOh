@@ -1014,7 +1014,7 @@ fn b14_cloaking_module_is_a_1_cost_3_2_rare_unit_whose_radiant_6_4_adds_immune_t
     assert_eq!(def.rarity, Rarity::Rare);
     assert_eq!(query_cost(&def), 1);
     // R4285001: no Equip.
-    let printed = vec![KeywordKind::StarshipPiece, KeywordKind::Cloaked, KeywordKind::Immutable];
+    let printed = vec![KeywordKind::StarshipPiece, KeywordKind::Cloaked];
     let base: Vec<KeywordKind> = def.base.keywords.iter().map(Keyword::kind).collect();
     let radiant: Vec<KeywordKind> = def.radiant.keywords.iter().map(Keyword::kind).collect();
     assert_eq!(base, printed);
