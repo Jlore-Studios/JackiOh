@@ -76462,7 +76462,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "7620": {
+        "at": "2026-12-16T00:47:38Z",
+        "why": "Confirmed the failed screen at apps/web/src/routes/practice.tsx:1099 offers only New game while dungeon/assault share the Try-again helper, with no open issue or ruling against a retry."
+      }
+    },
     "auto_approved": [
       "2026-12-15T01:49:49Z",
       "2026-12-15T01:49:49Z",
