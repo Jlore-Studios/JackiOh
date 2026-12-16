@@ -78249,6 +78249,10 @@
       "7655": {
         "at": "2026-12-16T03:37:01Z",
         "why": "Confirmed engine.ts caches a failed voice fetch as null for the page (:808-822, comment :879), silencing that line until reload, so evicting failures while keeping successes and the 32-decode cap is a real player-facing fix."
+      },
+      "7656": {
+        "at": "2026-12-16T03:37:08Z",
+        "why": "Confirmed main.tsx:281 and useEngineReady.ts:36 run the same Promise.all boot with the same log behind their own extras, so one shared loader is a sound dedup provided its new ready/failed/retry tests stay small."
       }
     },
     "auto_approved": [
