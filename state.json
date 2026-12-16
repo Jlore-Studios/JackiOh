@@ -53419,11 +53419,8 @@
     "what": "suggestions (tests) on muse-1"
   },
   "last_sweep": {
-    "at": "2026-12-16T05:39:42Z",
-    "notes": [
-      "delivered plan #7683 on claude-1 (run 49727604797): planned",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is idle, but nothing queued is for it; `claude-8` is busy; `claude-1` is idle, but nothing queued is for it; `claude-4` is busy; `claude-6` is idle, but nothing queued is for it; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #7663 behind #7633 (`crates/cards/src/scripts/core/c083_transmogulate.rs`), until Wed 00:15 at most; #7672 behind #7599 (being built now), #7600 (being built now), #7635 (being built now), #7636, #7646 (being built now) and #7684 (`crates/tools/README.md`, `crates/ai/README.md`, `docs/v0.3.0/SURFACE.md`), until Wed 01:17 at most; #7673 behind #7599 (being built now), #7600 (being built now), #7635 (being built now), #7636, #7646 (being built now) and #7684 (`crates/tools/README.md`, `docs/v0.3.0/SURFACE.md`), until Wed 01:26 at most; #7679 behind #7599 (being built now) (`apps/web/src/game/faces.ts`), until Wed 01:42 at most; #7681 behind #7600 (being built now) (`apps/web/src/i18n/zh-CN.json`), until Wed 01:43 at most; #7683 behind #7633 and #7684 (`crates/tools/tests/acceptance.rs`), until Wed 01:46 at most"
-    ],
+    "at": "2026-12-16T05:52:48Z",
+    "notes": [],
     "since": "2026-09-30T11:21:05Z"
   },
   "loop_deliveries": {
@@ -54128,7 +54125,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-16T05:39:42Z",
+  "loop_tick": "2026-12-16T05:52:48Z",
   "machine_disk": {
     "issue": null,
     "reading": {
