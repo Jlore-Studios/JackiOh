@@ -1,7 +1,7 @@
 //! SPEC §8.13 IA #157 Containment Field (R4577000).
 //! Each chosen enemy Unit (R81, aimed to harm) is Contained (R4591001): neither attack nor be
 //! attacked, declared and forced alike, until the caster's next turn begins or it leaves the field.
-//! R7785000: the Radiant face takes exactly two picks (the one Unit standing when only one is), as IA #122's.
+//! R7785000: the Radiant face takes exactly two picks, the one Unit standing when only one is (R90), as IA #122's.
 
 use jackioh_engine::effects::contain_until_next_turn;
 use jackioh_engine::prelude::*;
