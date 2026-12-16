@@ -51369,7 +51369,8 @@
     "7640": {
       "owner": "muse-4",
       "owner_since": "2026-12-16T02:30:40Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "0aed8839a3551c80",
@@ -77832,13 +77833,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-06T14:50:41Z",
-        "number": 3284,
-        "title": "Patch: a choice from a hand says what the choice does, as an answer prompt already does",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-06T14:47:22Z",
         "number": 3282,
         "title": "Patch: a reported chat message is kept until its report has had time to be read",
@@ -79230,6 +79224,13 @@
         "title": "Patch: practice offers a Beginner opponent below Easy, one that starts behind",
         "verdict": "came to nothing",
         "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-16T02:30:47Z",
+        "number": 7640,
+        "title": "Patch: the joining-match waits draw a skeleton panel like every other full-screen wait",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
       }
     ],
     "declined": [
