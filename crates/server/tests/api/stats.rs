@@ -6299,8 +6299,7 @@ mod r7809000_renewed_snapshot {
         Duration::from_secs(u64::try_from(CARD_STATS_CACHE_TTL_SECONDS).expect("a TTL"))
     }
 
-    /// The totals reads a load makes: the records' and the card totals'. With `failing`, the generation's
-    /// read fails.
+    /// A load's totals reads; with `failing`, the generation's read fails.
     struct Reads {
         records: Arc<AtomicUsize>,
         cards: Arc<AtomicUsize>,

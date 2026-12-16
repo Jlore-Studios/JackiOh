@@ -1377,8 +1377,7 @@ impl SnapshotSource {
                 tracing::warn!(event = "stats.answers.write_failed", message = %error.message);
             })
             .ok();
-        // R7809000: no fold since the snapshot it replaces loaded, so the totals read the same: kept from now,
-        // read again from nowhere. Its kept answers stand: the same generation and build.
+        // R7809000: no fold since the snapshot it replaces loaded: kept from now. Its kept answers stand.
         if let Some(renewed) = renews.and_then(|held| held.renewed(generation, now_ms())) {
             tracing::info!(event = "stats.snapshot.renewed", generation = renewed.generation);
             ticket.done = true;
@@ -2124,8 +2123,7 @@ impl Snapshot {
     }
 
     /// SPEC §11 R7809000: this snapshot's figures kept from `now`, when the totals' `generation` read now
-    /// is the one read before its own load: no fold since, so a load would read the same totals. None when
-    /// either read failed or a fold moved it.
+    /// is the one read before its own load. None when either read failed or a fold moved it.
     fn renewed(&self, generation: Option<i64>, now: i64) -> Option<Snapshot> {
         let generation = generation?;
         (self.generation? == generation).then(|| Snapshot {
@@ -4110,9 +4108,8 @@ mod tests {
         Arc::new(Snapshot::new(StatsTotals::default(), "x", loaded_at))
     }
 
-    /// R7809000: a snapshot renews only at the generation read before its own load, keeping its totals
-    /// (the same allocation) and its shared window from the renewal; a failed read on either side renews
-    /// nothing.
+    /// R7809000: a snapshot renews only at the generation read before its own load, sharing its totals; a
+    /// failed read on either side renews nothing.
     #[test]
     fn r7809000_a_snapshot_renews_only_at_the_generation_its_load_read() {
         let mut held = Snapshot::new(StatsTotals::default(), "x", 0);
