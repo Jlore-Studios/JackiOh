@@ -49521,7 +49521,7 @@
       "verdict_rounds": 0
     },
     "7604": {
-      "action": "revise",
+      "action": "review",
       "asks": [],
       "ci_early": true,
       "ci_fixes": 0,
@@ -49560,18 +49560,18 @@
       },
       "interruptions": 0,
       "issue": 7595,
-      "kind": "revise",
+      "kind": "review",
       "last_findings": [],
-      "live": "fixing-ci",
+      "live": "reviewing",
       "merge_owner": "claude-8",
       "merged": true,
       "pending_request": false,
-      "provider": "claude-3",
+      "provider": "claude-1",
       "question": "",
       "queued_at": "2026-12-15T23:56:02Z",
       "requested_by": "jgoetzmann-bot",
       "round_tier": "medium",
-      "run_id": "49679242881",
+      "run_id": "pending:ffb6c724-1797383102",
       "runs_on": "ubuntu-latest",
       "session": {
         "action": "revise",
@@ -49591,8 +49591,9 @@
         "run": "49679242881"
       },
       "source": "",
+      "spot_check": true,
       "spot_check_n": 1025,
-      "started_at": "2026-12-16T00:00:22Z",
+      "started_at": "2026-12-16T01:05:27Z",
       "stop_requested": false,
       "taken_asks": [],
       "verdict_rounds": 0,
@@ -50637,9 +50638,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-16T01:04:50Z",
+    "at": "2026-12-16T01:05:27Z",
     "url": "",
-    "what": "review #7625 on claude-4"
+    "what": "spot-check #7604 on claude-1"
   },
   "last_sweep": {
     "at": "2026-12-16T00:52:32Z",
@@ -77030,7 +77031,15 @@
         "n": 1025,
         "pr": 7604,
         "queued_at": "2026-12-16T01:04:16Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-1",
+          "tier": "strong"
+        },
+        "run_id": "pending:ffb6c724-1797383102",
         "sha": "7a0310ee4c5b38e1c98b8baaca2adf87b264ae78",
+        "started_at": "2026-12-16T01:05:27Z",
         "status": "queued",
         "title": "Patch: the deck editor's drag ghost rides translate, like the board's",
         "tries": 0
