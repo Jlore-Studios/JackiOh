@@ -61806,24 +61806,10 @@
     "what": "plan #7893 on claude-3"
   },
   "last_sweep": {
-    "at": "2026-12-16T22:13:57Z",
+    "at": "2026-12-16T22:38:58Z",
     "notes": [
-      "delivered suggest on muse-2 (run 49916141376): suggested",
-      "delivered suggest on muse-1 (run 49915873574): suggested",
-      "delivered build #7858 on claude-6 (run 49898947156): built",
-      "started review #7894 on claude-6 (run 49920712857)",
-      "started plan #7890 on muse-2 (run 49920937893)",
-      "started plan #7891 on muse-1 (run 49921166904)",
-      "started build #7853 on claude-7 (run 49921414254)",
-      "started plan #7892 on muse-3 (run 49921670294)",
-      "started plan #7893 on claude-3 (run 49921919926)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` is busy; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #7880 behind #7599 (being built now) (`apps/web/src/game/Board.tsx`), until 17:41 at most; #7883 behind #7850, #7873, #7875 and #7878 (`apps/web/src/test/touchTitles.registry.ts`), until 17:50 at most; #7886 behind #7599 (being built now) and #7853 (being built now) (`crates/tools/README.md`, `crates/tools/src/gate.rs`, `analysis/README.md`), until 18:19 at most",
-      "pruned 1 plan file(s) older than 7 days",
-      "#7893: typed it Task",
-      "#7892: typed it Task",
-      "#7891: typed it Task",
-      "#7890: typed it Bug",
-      "runner gate: started 0 of 9 waiting run(s); 9 wait for room (100 of 57 runner(s) held or promised); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.), nor by force (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/force-cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
+      "started a night run, as a lane was free: #7895 (hard) is queued to review, for `claude-1`: build on `claude-1` (claude, `opus`, strong); review on `claude-1` (claude, `opus`, strong)",
+      "runner gate: started 0 of 9 waiting run(s); 9 wait for room (74 of 57 runner(s) held or promised); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.), nor by force (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/force-cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
