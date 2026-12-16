@@ -2079,11 +2079,33 @@ pub const DISCOUNT_WAIVED: &[(&str, &str)] = &[
     ("vainglorious-065", DISCOUNT_OFF_PLAY),
     ("vainglorious-079-1", DISCOUNT_UNFOUND),
     ("vainglorious-081-4", DISCOUNT_OFF_PLAY),
+    ("vainglorious-093", VG_STUB_UNJUDGED),
+    ("vainglorious-097-1", VG_STUB_UNJUDGED),
+    ("vainglorious-097-2", VG_STUB_UNJUDGED),
+    ("vainglorious-099", VG_STUB_UNJUDGED),
+    ("vainglorious-100", VG_STUB_UNJUDGED),
+    ("vainglorious-102", VG_STUB_UNJUDGED),
+    ("vainglorious-124", VG_STUB_UNJUDGED),
+    ("vainglorious-128", VG_STUB_UNJUDGED),
+    ("vainglorious-129", VG_STUB_UNJUDGED),
+    ("vainglorious-136", VG_STUB_UNJUDGED),
+    ("vainglorious-139", VG_STUB_UNJUDGED),
+    ("vainglorious-145", VG_STUB_UNJUDGED),
     ("vainglorious-173", DISCOUNT_UNFOUND),
     ("vainglorious-174", DISCOUNT_UNFOUND),
+    ("vainglorious-178", VG_STUB_UNJUDGED),
+    ("vainglorious-192", VG_STUB_UNJUDGED),
+    ("vainglorious-193", VG_STUB_UNJUDGED),
+    ("vainglorious-218", VG_STUB_UNJUDGED),
 ];
 
 /// #7155: a clear that removes nothing.
+/// R7758000: a Vainglorious complete-list card (#7758's foundation), held with a stub script its slice
+/// (docs/vainglorious-set.md VG5) replaces; no sweep has judged it, so it is waived until its slice or the AI's
+/// pass over the set lists it or gives the reason it is not listed.
+const VG_STUB_UNJUDGED: &str = "unjudged: a held Vainglorious stub (#7758), whose script and AI judgment its slice \
+     owes (docs/vainglorious-set.md VG5)";
+
 const CLEAR_NO_REMOVAL: &str =
     "it takes no Unit off the board and damages none, so no clear is read one step in";
 /// #7155: a clear R5858000 leaves alone.
@@ -2216,9 +2238,21 @@ pub const CLEAR_WAIVED: &[(&str, &str)] = &[
     ("vainglorious-054-2", CLEAR_UNLISTED),
     ("vainglorious-078-2", CLEAR_UNLISTED),
     ("vainglorious-091", CLEAR_NO_REMOVAL),
+    ("vainglorious-110", VG_STUB_UNJUDGED),
+    ("vainglorious-129", VG_STUB_UNJUDGED),
+    ("vainglorious-130", VG_STUB_UNJUDGED),
+    ("vainglorious-155", VG_STUB_UNJUDGED),
+    ("vainglorious-156", VG_STUB_UNJUDGED),
+    ("vainglorious-157", VG_STUB_UNJUDGED),
+    ("vainglorious-158", VG_STUB_UNJUDGED),
+    ("vainglorious-159", VG_STUB_UNJUDGED),
     ("vainglorious-168", CLEAR_NO_REMOVAL),
     ("vainglorious-169", CLEAR_NO_REMOVAL),
     ("vainglorious-176", CLEAR_UNLISTED),
+    ("vainglorious-191-1", VG_STUB_UNJUDGED),
+    ("vainglorious-191-2", VG_STUB_UNJUDGED),
+    ("vainglorious-193", VG_STUB_UNJUDGED),
+    ("vainglorious-215-3", VG_STUB_UNJUDGED),
 ];
 
 /// #7155: the cards of the test module's `perfect` shape that `AI_SEARCH.expensive_def_ids` leaves out. The
@@ -2318,6 +2352,8 @@ pub const LAST_RESORT_WAIVED: &[(&str, &str)] = &[
          is played for the Terminus Starships it summons and launches one a turn, so whether to hold it is a \
          ruling of its own",
     ),
+    ("vainglorious-096-1", VG_STUB_UNJUDGED),
+    ("vainglorious-096-2", VG_STUB_UNJUDGED),
 ];
 
 /// R4783040: the cards of `AI_LAST_RESORT` the seat may also play while it holds a way to put cards back into
@@ -2387,6 +2423,8 @@ pub const HELD_UNSUPPORTED_WAIVED: &[(&str, &str)] = &[
     ("stinkyscapeplus-123", UNSUPPORTED_END_OF_TURN),
     ("stinkyscapeplus-126", UNSUPPORTED_ACTIVATE),
     ("stinkyscapeplus-127", UNSUPPORTED_ACTIVATE),
+    ("vainglorious-149", VG_STUB_UNJUDGED),
+    ("vainglorious-153-1", VG_STUB_UNJUDGED),
 ];
 
 /// #7209: an unsupported Unit whose Activate pays it off alone.
