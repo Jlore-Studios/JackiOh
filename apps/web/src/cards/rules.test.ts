@@ -179,6 +179,10 @@ const RULES_ONLY_ROWS: Readonly<Record<TableSection, readonly string[]>> = {
     // R7770000, R7770007: Vainglorious's verbs, printed in plain words by cards of a set that has not shipped.
     "Attack down this lane",
     "Linked pair",
+    // R7770009 to R7770011: Lyra's (VG #106) Heroic options, likewise.
+    "Move to a zone",
+    "Lane sigil",
+    "Bulwark",
     "Grant an ability",
     "Do N at random",
     "Immune to damage",
