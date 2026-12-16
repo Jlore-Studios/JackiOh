@@ -3,7 +3,7 @@
 // analytics beacon on purpose (the privacy page promises no third-party trackers), and Cloudflare still
 // counts everything that passes through it, which is what this reports.
 
-import { SECURITY_HEADERS } from "./headers.ts";
+import { SECURITY_HEADERS, UPSTREAM_TIMEOUT_MS } from "./headers.ts";
 
 /** The GraphQL endpoint. */
 export const ANALYTICS_URL = "https://api.cloudflare.com/client/v4/graphql";
@@ -458,6 +458,7 @@ export async function trafficResponse(
     answer = await fetch(ANALYTICS_URL, {
       method: "POST",
       headers: { authorization: `Bearer ${env.CF_ANALYTICS_TOKEN}`, "content-type": "application/json" },
+      signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
       body: JSON.stringify({
         query: trafficQuery(bucket),
         variables: {

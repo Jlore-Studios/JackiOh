@@ -9,7 +9,8 @@ use crate::determinize::{DeterminizeOptions, determinize};
 use crate::evaluate::{NextSwing, Prices, evaluate};
 use crate::mulligan::mulligan_keep;
 use crate::observe::{ai_to_act, redact, unanswered_draw_offer};
-use crate::simulate::one_ply_step;
+use crate::simulate::{create_tally_counter, one_ply_step};
+use crate::types::NodeCounter;
 
 /// §10.7's random policy for `seat` (`subsystems::choose_action` with AI_SKIPPED_ACTIONS, its default
 /// skip set).
@@ -21,6 +22,17 @@ pub fn random_action(state: &GameState, seat: PlayerId, rng: &mut Rng) -> Option
 /// decline; else the candidate (not endTurn) with the highest `evaluate` (frozen GREEDY_EVAL weights) after
 /// `simulate_first_answers`, or endTurn when none beats standing still. `None` if !ai_to_act.
 pub fn greedy_action(state: &GameState, seat: PlayerId, rng: &mut Rng) -> Option<ActionBody> {
+    greedy_action_counted(state, seat, rng, &create_tally_counter())
+}
+
+/// R7672000: `greedy_action`, counting each panic its one-ply probes caught on `tally`; a panicking probe is
+/// still skipped, so it picks and draws as `greedy_action` does.
+pub fn greedy_action_counted(
+    state: &GameState,
+    seat: PlayerId,
+    rng: &mut Rng,
+    tally: &dyn NodeCounter,
+) -> Option<ActionBody> {
     if !ai_to_act(state, seat) {
         return None;
     }
@@ -65,7 +77,7 @@ pub fn greedy_action(state: &GameState, seat: PlayerId, rng: &mut Rng) -> Option
         if matches!(action, ActionBody::EndTurn) {
             continue;
         }
-        let Some(Ok(next)) = one_ply_step(&det, seat, action) else {
+        let Some(Ok(next)) = one_ply_step(&det, seat, action, tally) else {
             continue;
         };
         let score = evaluate(&next, seat, NextSwing::Enemy, &GREEDY_EVAL);

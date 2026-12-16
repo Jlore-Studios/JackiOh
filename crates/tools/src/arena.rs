@@ -26,8 +26,9 @@ use std::time::{Instant, SystemTime, UNIX_EPOCH};
 
 use anyhow::{Context, anyhow, bail};
 use jackioh_ai::{
-    AI_GATE_BUDGET, AI_SKILL_MAX, AI_SKILL_MIN, AiDeckOptions, Decision, DecisionReason, RejectedAction,
-    SearchBudget, SimPanic, build_ai_deck, plays_best, random_action, redact, skill_miss_action,
+    AI_GATE_BUDGET, AI_SKILL_MAX, AI_SKILL_MIN, AiDeckOptions, Decision, DecisionReason, NodeCounter,
+    RejectedAction, SearchBudget, SimPanic, build_ai_deck, create_tally_counter, plays_best, random_action,
+    redact, skill_miss_action_counted,
 };
 use jackioh_engine::{
     AI_DIFFICULTY, Action, ActionBody, CreateGameOptions, DEV_RECORD_ID_PREFIX, FoldArgs, Format, GameRecord,
@@ -429,8 +430,9 @@ pub(crate) struct ArenaOutcome {
     /// decisions off the fallback path (`DecisionReason::Fallback`, R1489000).
     pub fallbacks: PerPlayer<i32>,
     /// R1489000: each seat's AI `stats.sim_panics`, summed; a `bin:` seat's as its verbose answers tell.
+    /// R7672000: with the panics its skill miss's one-ply probes caught.
     pub sim_panics: PerPlayer<usize>,
-    /// The first that kept its message (a `self` seat's), by seat.
+    /// The first that kept its message (a `self` seat's, or any seat's skill miss), by seat.
     pub first_sim_panic: Option<SimPanic>,
     /// R7673000: each seat's decisions its skill roll gave to the skill miss.
     pub misses: PerPlayer<usize>,
@@ -732,8 +734,16 @@ impl BinAgent {
     ) -> Result<Choice, String> {
         let view = redact(state, seat);
         let request = DecideRequest::miss(&view, seat, rng_seed, rng.cursor());
-        self.ask(&request, rng_seed, rng)
-            .map(|(action, _)| Choice::plain(action))
+        let (action, answer) = self.ask(&request, rng_seed, rng)?;
+        // R7672000: its probes' panics, as the agent counted them.
+        let (_, sim_panics) = told_of(&answer);
+        let first = answer.get("firstSimPanic").and_then(Value::as_str);
+        Ok(Choice {
+            action,
+            sim_panics,
+            first_sim_panic: first.map(str::to_string),
+            ..Choice::default()
+        })
     }
 
     /// Sends `request` and reads the answer's action, moving `rng` to the cursor it hands back.
@@ -779,7 +789,7 @@ pub(crate) struct Choice {
 }
 
 impl Choice {
-    /// An answer that is only its action: the random policy's, or a skill miss's (R2214000).
+    /// An answer that is only its action: the random policy's.
     pub(crate) fn plain(action: Option<ActionBody>) -> Choice {
         Choice {
             action,
@@ -815,8 +825,9 @@ fn told_of(answer: &Value) -> (bool, usize) {
 
 /// One controller call: the agent's action, `None` for "no move", or what it threw. `self` decides on
 /// `redact(state, seat)`; `random` on the referee's state. R747000: a decision the seat's roll does not
-/// give the AI is the skill miss (R2214000), on the same stream: `jackioh_ai::skill_miss_action` for `self`,
-/// the agent's own `miss` for `bin:` (R7673000). `pub(crate)` for the fork screen's probe (R4397000).
+/// give the AI is the skill miss (R2214000), on the same stream: `jackioh_ai::skill_miss_action_counted`
+/// for `self` (R7672000), the agent's own `miss` for `bin:` (R7673000). `pub(crate)` for the fork screen's
+/// probe (R4397000).
 pub(crate) fn choose_for(
     live: &mut Live,
     skill: f64,
@@ -829,9 +840,20 @@ pub(crate) fn choose_for(
     if !matches!(live, Live::Random) && !plays_best(skill, rng) {
         let missed = match live {
             Live::Bin(bin) => bin.miss(state, seat, rng_seed, rng),
-            _ => catch_unwind(AssertUnwindSafe(|| skill_miss_action(state, seat, rng)))
-                .map(Choice::plain)
-                .map_err(|panic| agent::panic_message(&*panic)),
+            // R7672000: the miss's one-ply probes count their panics on this seat.
+            _ => {
+                let tally = create_tally_counter();
+                catch_unwind(AssertUnwindSafe(|| {
+                    skill_miss_action_counted(state, seat, rng, &tally)
+                }))
+                .map(|action| Choice {
+                    action,
+                    sim_panics: tally.sim_panics(),
+                    first_sim_panic: tally.first_sim_panic(),
+                    ..Choice::default()
+                })
+                .map_err(|panic| agent::panic_message(&*panic))
+            }
         };
         return missed.map(|choice| Choice {
             missed: true,
@@ -2259,6 +2281,52 @@ mod tests {
         mute.finish();
     }
 
+    /// R7673000, R7672000: a `bin:` seat's miss counts the probe panics its agent's `miss` answer tells.
+    #[test]
+    fn r7673000_a_bin_seats_miss_counts_the_panics_its_agent_tells() {
+        use std::os::unix::fs::PermissionsExt;
+        jackioh_cards::register_all();
+        let a = self_entrant();
+        let game = setups(&a, &a, 1, false, |n| format!("r7673000-told:{n}"), None)
+            .unwrap()
+            .remove(0);
+        let options = CreateGameOptions {
+            seed: game.seed.clone(),
+            decks: game.decks.clone(),
+            ..Default::default()
+        };
+        let state = begin_game(&create_game(&options)).state;
+        let seat = seat_to_act(&state).unwrap();
+        let dir = std::env::temp_dir().join(format!("r7673000-told-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("agent.sh");
+        let answer = r#"{"action":null,"rngCursor":5,"stats":{"simPanics":2},"firstSimPanic":"boom"}"#;
+        std::fs::write(&path, format!("#!/bin/sh\nread line\necho '{answer}'\n")).unwrap();
+        std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o755)).unwrap();
+        // A spawn racing another test's fork can find the fresh file busy (ETXTBSY): try again.
+        let bin = (0..5)
+            .find_map(|_| BinAgent::spawn(&path).ok())
+            .expect("the stand-in agent starts");
+        let mut told = Live::Bin(bin);
+        let mut rng = Rng::new("r7673000-told", 0);
+        let choice = choose_for(
+            &mut told,
+            AI_SKILL_MIN,
+            &state,
+            seat,
+            "r7673000-told",
+            &mut rng,
+            TEST_BUDGET,
+        )
+        .unwrap();
+        told.finish();
+        let _ = std::fs::remove_dir_all(&dir);
+        assert!(choice.missed && choice.action.is_none());
+        assert_eq!(rng.cursor(), 5);
+        assert_eq!(choice.sim_panics, 2);
+        assert_eq!(choice.first_sim_panic.as_deref(), Some("boom"));
+    }
+
     /// R7673000: an agent whose `info` lacks `skillMiss` (an older build) plays only at full skill.
     #[test]
     fn r7673000_an_agent_without_its_own_miss_is_refused_below_full_skill() {
@@ -2392,6 +2460,68 @@ mod tests {
                 &json!({"action":{"type":"endTurn"},"rngCursor":3,"reason":"search","line":[],"stats":{"nodes":1}})
             ),
             (false, 0)
+        );
+    }
+
+    #[test]
+    fn r7672000_an_arena_seats_skill_miss_counts_its_probe_panics_in_its_faults() {
+        use jackioh_engine::testkit::{CardScripts, Script, hook, register_scripts, registered_scripts};
+        const COIN_PANIC: &str = "arena-test R7672000: The Coin's play panicked";
+        jackioh_cards::register_all();
+        let missing = entrant_at(&AgentSpec::SelfAi, AI_SKILL_MIN).unwrap();
+        let game = setups(
+            &missing,
+            &missing,
+            1,
+            false,
+            |n| format!("r7672000-miss:{n}"),
+            None,
+        )
+        .unwrap()
+        .remove(0);
+        assert_eq!(game.skills, PerPlayer::new(AI_SKILL_MIN, AI_SKILL_MIN));
+        // The seat going second is dealt The Coin (R244), whose play now panics; `register_scripts` holds
+        // for this thread only, and `play_game` plays on it.
+        let script = Script {
+            cry: Some(hook(|_ctx| -> Vec<jackioh_engine::Effect> {
+                panic!("{COIN_PANIC}")
+            })),
+            ..Script::default()
+        };
+        let mut scripts = registered_scripts();
+        scripts.insert(
+            jackioh_engine::COIN_DEF_ID.to_string(),
+            CardScripts {
+                base: script.clone(),
+                radiant: script,
+            },
+        );
+        register_scripts(scripts);
+
+        let outcome = play_game(&game).unwrap();
+        assert!(
+            outcome.sim_panics.p1 + outcome.sim_panics.p2 >= 1,
+            "{:?}",
+            outcome.sim_panics
+        );
+        let first = outcome
+            .first_sim_panic
+            .clone()
+            .expect("the first panic keeps its message");
+        assert_eq!(first.message, COIN_PANIC);
+        assert!(
+            outcome.faults().contains(&format!(
+                "{}: {} search panics, the first: {COIN_PANIC}",
+                first.seat.as_str(),
+                outcome.sim_panics[first.seat]
+            )),
+            "{:?}",
+            outcome.faults()
+        );
+        let line: Value = serde_json::from_str(&duel_line(&outcome, true).unwrap()).unwrap();
+        assert_eq!(
+            line["simPanics"],
+            json!(outcome.sim_panics.p1 + outcome.sim_panics.p2)
         );
     }
 

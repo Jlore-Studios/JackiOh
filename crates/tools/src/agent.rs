@@ -11,7 +11,7 @@
 //! → {"op":"decide", …, "verbose":true}
 //! ← {"action":<ActionBody JSON>,"rngCursor":3,"reason":"search","line":[<ActionBody JSON>, …],"stats":{…}}
 //! → {"op":"miss","state":<redact(state, seat) JSON>,"seat":"p1","rngSeed":"…","rngCursor":2}
-//! ← {"action":<ActionBody JSON>,"rngCursor":4}
+//! ← {"action":<ActionBody JSON>,"rngCursor":4}   (+ "stats":{"simPanics":n},"firstSimPanic":"…" if n > 0)
 //! → {"op":"quit"}
 //! ```
 //!
@@ -27,8 +27,8 @@ use std::io::{BufRead, Write};
 
 use anyhow::Context;
 use jackioh_ai::{
-    AI_GATE_BUDGET, AiOptions, Decision, DecisionReason, SHADOW_BAN_IDS, SearchBudget, SearchStats, decide,
-    skill_miss_action,
+    AI_GATE_BUDGET, AiOptions, Decision, DecisionReason, NodeCounter, SHADOW_BAN_IDS, SearchBudget,
+    SearchStats, create_tally_counter, decide, skill_miss_action_counted,
 };
 use jackioh_engine::{ActionBody, GameState, PlayerId, Rng};
 use serde::{Deserialize, Serialize};
@@ -162,15 +162,26 @@ fn answer_miss(mut request: Request) -> Value {
         Ok(position) => position,
         Err(error) => return error,
     };
+    let tally = create_tally_counter();
     match std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-        skill_miss_action(&state, seat, &mut rng)
+        skill_miss_action_counted(&state, seat, &mut rng, &tally)
     })) {
-        Ok(action) => serde_json::to_value(DecideAnswer {
-            action,
-            rng_cursor: rng.cursor(),
-            detail: None,
-        })
-        .unwrap_or_else(|error| json!({ "error": format!("agent: answer did not serialize: {error}") })),
+        Ok(action) => {
+            let answer = serde_json::to_value(DecideAnswer {
+                action,
+                rng_cursor: rng.cursor(),
+                detail: None,
+            });
+            let mut answer = answer.unwrap_or_else(
+                |error| json!({ "error": format!("agent: answer did not serialize: {error}") }),
+            );
+            // R7672000: its probes' panics, for the referee to count on the seat.
+            if let (1.., Some(fields)) = (tally.sim_panics(), answer.as_object_mut()) {
+                fields.insert("stats".into(), json!({ "simPanics": tally.sim_panics() }));
+                fields.insert("firstSimPanic".into(), json!(tally.first_sim_panic()));
+            }
+            answer
+        }
         Err(panic) => json!({ "error": format!("agent: miss panicked: {}", panic_message(&*panic)) }),
     }
 }
