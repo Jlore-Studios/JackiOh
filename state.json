@@ -53096,6 +53096,13 @@
     "7679": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-16T05:38:46Z",
+        "difficulty": "medium",
+        "provider": "muse-1",
+        "tier": "medium",
+        "why": "client-only refactor in 4 files under apps/web, so none of the hard triggers (engine rules, AI, cross-crate, migration, ~40 files) holds"
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
