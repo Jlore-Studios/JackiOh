@@ -9,6 +9,8 @@ use jackioh_engine::effects::{
     watch_crits,
 };
 use jackioh_engine::prelude::*;
+use jackioh_engine::query::zone_count;
+use jackioh_engine::zones::{OffFieldZone, card_at, slots_of};
 use jackioh_engine::{EffectPart, lazy_part};
 
 use crate::query::{BACKROW_TYPES, disciples, heroic_cards};
@@ -67,7 +69,7 @@ fn build_disciples() -> Effect {
 /// 4. A backrow Item summoned for each open backrow zone (VG2's "summon a random Item").
 fn build_items() -> Effect {
     part("callToChaosGlorious:items", |ctx| {
-        let open = ctx.state.players[ctx.controller].backrow.iter().filter(|zone| zone.is_none()).count();
+        let open = slots_of(ctx.controller, Row::Backrow).into_iter().filter(|slot| card_at(ctx.state, slot).is_none()).count();
         (0..open)
             .map(|_| {
                 summon_random(json_as(json!({ "query": { "tags": ["Item"], "type": BACKROW_TYPES } })))
@@ -91,7 +93,7 @@ fn build_pair() -> Effect {
 fn build_consumables() -> Effect {
     part("callToChaosGlorious:consumables", |ctx| {
         let room = jackioh_engine::query::hand_cap_of(ctx.state, ctx.controller)
-            - ctx.state.players[ctx.controller].hand.len() as i32;
+            - zone_count(ctx.state, ctx.controller, OffFieldZone::Hand);
         if room <= 0 {
             return vec![];
         }

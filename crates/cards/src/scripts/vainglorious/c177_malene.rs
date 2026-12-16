@@ -9,6 +9,8 @@
 use indexmap::IndexMap;
 use jackioh_engine::effects::{HitHandUnitArgs, chosen_options, choose_mode, hit_hand_unit, remember};
 use jackioh_engine::prelude::*;
+use jackioh_engine::query::zone_cards;
+use jackioh_engine::zones::OffFieldZone;
 
 pub const ID: &str = "vainglorious-177";
 
@@ -35,8 +37,7 @@ fn hits(ctx: &mut EffectContext<'_>, freeze_them: bool) -> Vec<Effect> {
     let mut pool: Vec<(String, bool)> =
         active_units_of(ctx.state, enemy).into_iter().map(|card| (card.id.clone(), false)).collect();
     pool.extend(
-        ctx.state.players[enemy]
-            .hand
+        zone_cards(ctx.state, enemy, OffFieldZone::Hand)
             .iter()
             .filter(|card| jackioh_engine::faces::card_type_of(ctx.state, card) == CardType::Unit)
             .map(|card| (card.id.clone(), true)),

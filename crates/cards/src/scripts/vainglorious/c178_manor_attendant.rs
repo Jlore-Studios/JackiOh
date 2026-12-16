@@ -5,6 +5,8 @@
 //! price lasts, R766).
 
 use jackioh_engine::prelude::*;
+use jackioh_engine::query::zone_cards;
+use jackioh_engine::zones::OffFieldZone;
 
 pub const ID: &str = "vainglorious-178";
 
@@ -20,8 +22,8 @@ fn amount(radiant: bool) -> i32 {
 }
 
 fn cry(ctx: &mut EffectContext<'_>, radiant: bool) -> Vec<Effect> {
-    let side = &ctx.state.players[ctx.controller];
-    if side.graveyard.iter().any(|card| card.def_id == MALENE) {
+    let graveyard = zone_cards(ctx.state, ctx.controller, OffFieldZone::Graveyard);
+    if graveyard.iter().any(|card| card.def_id == MALENE) {
         return vec![add_cost_rule(json_as(json!({
             "player": "enemy",
             "rule": { "types": ["Unit"], "amount": amount(radiant) },
@@ -40,10 +42,12 @@ fn death(ctx: &mut EffectContext<'_>, radiant: bool) -> Vec<Effect> {
     if !gained {
         return vec![];
     }
-    let side = &ctx.state.players[ctx.controller];
-    side.hand
-        .iter()
-        .chain(side.library.iter())
+    let (hand, library) = (
+        zone_cards(ctx.state, ctx.controller, OffFieldZone::Hand),
+        zone_cards(ctx.state, ctx.controller, OffFieldZone::Library),
+    );
+    hand.iter()
+        .chain(library.iter())
         .filter(|card| card.def_id == MALENE)
         .map(|card| {
             set_cost_mod(json_as(json!({

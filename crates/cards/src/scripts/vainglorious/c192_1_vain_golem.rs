@@ -13,14 +13,14 @@ pub const ID: &str = "vainglorious-192-1";
 const DEATH_MINIONS: i64 = 3;
 const ATTACKS: &str = "attacks";
 
-fn attacks_of(card: Option<&CardInstance>) -> i64 {
+fn golem_attacks(card: Option<&CardInstance>) -> i64 {
     card.and_then(|card| card.memory.get(ATTACKS)).and_then(Value::as_i64).unwrap_or(0)
 }
 
 fn golem(radiant: bool) -> Script {
     Script {
         after_attack: Some(hook(|ctx| {
-            let attacks = attacks_of(ctx.live_self()) + 1;
+            let attacks = golem_attacks(ctx.live_self()) + 1;
             vec![
                 remember(json_as(json!({ "key": ATTACKS, "value": attacks }))),
                 grant_keyword(json_as(json!({ "target": { "of": "self" }, "keyword": { "kind": "Lucky", "n": 1 } }))),
@@ -30,7 +30,7 @@ fn golem(radiant: bool) -> Script {
             let Some(golem) = ctx.self_.clone() else {
                 return vec![];
             };
-            let count = DEATH_MINIONS + attacks_of(Some(&golem));
+            let count = DEATH_MINIONS + golem_attacks(Some(&golem));
             let lucky = lucky_on(&*ctx.state, &golem) + luck_of(&*ctx.state, ctx.controller);
             (0..count)
                 .map(|_| roll_minion(&mut *ctx.sink.rng, lucky))
