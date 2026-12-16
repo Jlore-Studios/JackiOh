@@ -50435,6 +50435,13 @@
         "sha": "3158360228ca54627430afaf0c43e093c2bdf440",
         "tiers": {}
       }
+    },
+    "7625": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-16T00:45:39Z",
+      "issue": 7616,
+      "kind": "revise"
     }
   },
   "labels_synced": "0aed8839a3551c80",
