@@ -56621,6 +56621,7 @@
       "queued_at": "2026-12-16T11:13:50Z",
       "run_id": "49783629757",
       "runs_on": "ubuntu-latest",
+      "spot_check_n": 1065,
       "started_at": "2026-12-16T11:15:02Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -83459,9 +83460,33 @@
         "title": "Patch: deck edits during a rate-limit wait ride the wait instead of firing a refused pass",
         "tries": 0,
         "verdict": "findings"
+      },
+      {
+        "approver": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-4",
+          "tier": "strong"
+        },
+        "builder": {
+          "family": "claude",
+          "provider": "claude-4"
+        },
+        "difficulty": "hard",
+        "every": 5,
+        "head": "ccfdf30ffb74d9bb0563d682b31a0f77995aa4dc",
+        "issue": 7694,
+        "merged_at": "2026-12-16T12:15:02Z",
+        "n": 1065,
+        "pr": 7739,
+        "queued_at": "2026-12-16T12:15:02Z",
+        "sha": "8a4c6497f45f2762c4430919af7997fb7cc202ec",
+        "status": "queued",
+        "title": "Patch: card audit wave holds Vainglorious rows, headers and tests to SPEC \u00a78",
+        "tries": 0
       }
     ],
-    "count": 1064
+    "count": 1065
   },
   "statistics": {
     "at": "2026-12-16T12:07:29Z"
