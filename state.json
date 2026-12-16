@@ -54507,6 +54507,8 @@
       }
     },
     "7706": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-16T07:17:16Z",
@@ -54520,8 +54522,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the dev dashboard's Worker gives up on a slow answer instead of hanging\"} -->\n- The dashboard Worker now bounds all four unfenced outbound reads with a shared 10 s timeout.\n- **Changed**\n- - [headers.ts](/home/runner/work/_temp/work/item-7697/apps/admin/worker/headers.ts): added `UPSTREAM_TIMEOUT_MS = 10_000`, matching the site Worker's `ALERT_TIMEOUT_MS`, with the value's source cited.\n- - [pipeline.ts](/home/runner/work/_temp/work/item-7697/apps/admin/worker/pipeline.ts), [traffic.ts](/home/runner/work/_temp/work/item-7697/apps/admin/worker/traffic.ts), [access.ts](/home/runner/work/_temp/work/item-7697/apps/admin/worker/access.ts): each of the four fetches passes `signal: AbortSi\u2026\n- **Tests**\n- - [pipeline.test.ts](/home/runner/work/_temp/work/item-7697/apps/admin/worker/pipeline.test.ts): spies on `AbortSignal.timeout` over the canned routes (asserts one call with the constant per fetch and a signal on every request), plus a test that a `TimeoutError` abort answers byte-identical unavail\u2026\n- - [traffic.test.ts](/home/runner/work/_temp/work/item-7697/apps/admin/worker/traffic.test.ts): aborting the analytics stub answers the existing 502 `upstream`, with the spy and signal asserted.\n- - [index.test.ts](/home/runner/work/_temp/work/item-7697/apps/admin/worker/index.test.ts): an aborted certs download refuses as the existing 403; also updated the one pre-existing exact `fetch` assertion to expect the new signal argument (a contract update, not a weakening).\n- **How I checked it**\n- - `pnpm --dir apps/admin typecheck` \u2014 clean.\n- - `pnpm --dir apps/admin test` \u2014 29 files, 522 tests passed.\n- - `pnpm exec eslint` on all seven touched files \u2014 clean; `cargo fmt --check` \u2014 clean.\n- - No Rust or spec changes, so clippy and `spec check` are untouched by this diff (no ruling added or cited).\n- **Decisions the issue didn't settle**\n- - Kept the constant in `worker/headers.ts` per the plan rather than wiring the server's generated `alertConstants.ts` into the admin Worker; the two Workers stay decoupled with a comment citing the value's source.\n- - The mid-run failure of the single-arg fetch assertion was fixed by asserting the new signal argument, since the new behavior is the intended contract \u2014 the alternative (leaving the old assertion) would have contradicted the issue's first acceptance criterion.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-7697 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-7697/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 7697,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-16T07:42:40Z",
         "from_run": "49742358318",
         "gates": [
           {
@@ -54645,7 +54650,14 @@
         "source": "build",
         "until": "2026-12-16T08:11:28Z"
       },
+      "pending_request": false,
+      "provider": "muse-3",
       "queued_at": "2026-12-16T07:41:28Z",
+      "run_id": "pending:cbe1aaf6-1797406928",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-16T07:42:40Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -54659,9 +54671,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-16T07:28:52Z",
+    "at": "2026-12-16T07:42:40Z",
     "url": "",
-    "what": "build #7673 on claude-3"
+    "what": "review #7706 on muse-3"
   },
   "last_sweep": {
     "at": "2026-12-16T07:35:40Z",
