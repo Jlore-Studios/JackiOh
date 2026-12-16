@@ -78142,13 +78142,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-23T07:55:21Z",
-        "number": 4559,
-        "title": "Patch: handicap-wave fuzz failures are pinned in the regression corpus",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-23T01:09:52Z",
         "number": 4539,
         "title": "Patch: the settings panel loads when the gear is first opened, not in the first page load",
@@ -79540,15 +79533,17 @@
         "title": "Patch: an expired lobby takes its invites with it, like a closed one",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-16T02:45:20Z",
+        "number": 7645,
+        "reason": "No bug happened: the script's paths both exist and no drift incident is cited, so pinning one script's --spec path is a guard against nothing plus one more case of the spec-map hold",
+        "title": "Patch: a test holds the frame probe's spec path to the spec it runs",
+        "verdict": "auto-rejected",
+        "why": "rejected by the judge"
       }
     ],
     "declined": [
-      {
-        "at": "2026-11-23T08:12:45Z",
-        "number": 4564,
-        "title": "Patch: the replay listing reads its counts, ticket modes and series flags without a subquery per row",
-        "why": "closed unbuilt by a person (not planned)"
-      },
       {
         "at": "2026-11-23T07:55:24Z",
         "number": 4563,
@@ -80742,6 +80737,13 @@
         "number": 3282,
         "title": "Patch: a reported chat message is kept until its report has had time to be read",
         "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-16T02:45:20Z",
+        "number": 7645,
+        "reason": "No bug happened: the script's paths both exist and no drift incident is cited, so pinning one script's --spec path is a guard against nothing plus one more case of the spec-map hold",
+        "title": "Patch: a test holds the frame probe's spec path to the spec it runs",
+        "why": "rejected by the judge"
       }
     ],
     "idle_since": null,
