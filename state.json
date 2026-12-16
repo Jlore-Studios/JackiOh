@@ -58445,6 +58445,13 @@
     "7812": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-16T15:15:46Z",
+        "difficulty": "medium",
+        "provider": "muse-3",
+        "tier": "medium",
+        "why": "Not engine rules/AI/cross-crate/migration/big: a 2-file private refactor inside crates/run, so medium by elimination."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
