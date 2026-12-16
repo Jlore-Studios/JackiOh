@@ -740,6 +740,11 @@ pub struct StaticFlags {
     /// R1844001 (Stinkyscape #147.2): while it acts, its controller sees the Pareto hint each turn.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub hints_plays: Option<bool>,
+    /// R7774010 (VG #114 Scout Trap, #115 Scout Mine): while it stands face-down, its controller sees the
+    /// opponent's hand cards the Pareto judge calls optimal, and each opponent play is judged
+    /// (`subsystems::pareto::scouting`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub scouts_plays: Option<bool>,
     // Stinkyscape S16 (#1869)
     /// R1869000 (Stinkyscape #16): while no fusion, any Unit may be played onto it as an Equip play (R1086).
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -1464,6 +1469,10 @@ pub struct ActivationCost {
     /// R5865208: "Activate Attack": used in place of an attack, it needs one and spends one.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub attack: Option<bool>,
+    /// R7774000 (VG #152 Lorelai's "Activate (2 Durability)"): the Durability one use spends, in place of
+    /// `DURABILITY_PER_USE`; the Activate is refused with less left. Absent, one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub durability: Option<i32>,
     /// The declared number the mana price reads, so a Buffed price reaches the cost (B3.4); data, not JSON.
     #[serde(skip)]
     pub mana_param: Option<&'static str>,

@@ -1289,7 +1289,11 @@ fn modifier_label(state: &GameState, player: PlayerId, modifier: &PlayerModifier
             _ => "Your hero is immune to damage until your next turn".to_string(),
         },
         // R4591004: Impenetrable's immunity badge.
-        ModifierKind::UnitsImmune => "Your Units are immune to damage until your next turn".to_string(),
+        // R7774001: VG #108 War Treads' lasts this turn.
+        ModifierKind::UnitsImmune => match modifier.expiry {
+            ModifierExpiry::ThisTurn { .. } => "Your Units are immune to damage this turn".to_string(),
+            _ => "Your Units are immune to damage until your next turn".to_string(),
+        },
         // R4353020: S+ #79's, for the rest of the game.
         ModifierKind::FatigueImmune => "You are immune to fatigue damage".to_string(),
         // R5700060: FvH #100's, read from the affected side.

@@ -785,6 +785,8 @@ fn reduce_held(state: &GameState, action: &Action, drive_autopilot: bool) -> Red
         }
         loop_cap::end_interaction(&sink);
     }
+    // R7774010: a Scout's reveal, once the action has settled.
+    crate::subsystems::pareto::reveal_scouted(&mut next);
 
     next.rng_cursor = rng.cursor();
     #[cfg(feature = "testkit")]

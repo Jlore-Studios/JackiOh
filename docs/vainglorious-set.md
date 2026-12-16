@@ -621,16 +621,16 @@ reviews against the complete list; #214 Capacitor Plate's are v5's #92's.
 | 105 | High Rolling Initiate. Lucky +2 for good (a player-level Lucky its cards roll with). Radiant: **Lucky +3**; the list's "spell damage +3" repeats #104's line (VG4). Death: 2 random luck-based cards (E19). |
 | 106 | Lyra. Heroic (E3) with four options, Mighty by E9's Books count. Arcane Passage: moves to any open zone of either side's unit row, as Flexible may (`move_to_lane` widened, E28). Principal Arcanum: Windfury and "this Freezes the Unit it attacks". Imperial Sigil: a lane, for 3 turns, at the end of each turn: 4 damage to each enemy in it and heal 4 to each of its controller's Units in it (E28). Bright Bulwark: for 3 turns, every other card in the zones around Lyra (N−1 and N+1, both rows) is Vanilla (E28). |
 | 107 | Professor's Pet. Disciple of #106 Lyra; no printed rarity, read as **Epic** (the Disciples' Epic), and its Radiant face (printing 2/8 alone) as its base text with Radiant Lyra and 6 Books (the list's "3%6"). "Beneficial Cast on Draw Books": random Book-tagged Spells with no harm to their caster, each given Cast on draw. "Cast %Radiant% Culture at (4) cost": a Cast of C+ #40 Appropriations choosing Culture with X = 4, paid nothing. |
-| 108 | War Treads. Activate: its controller's Units gain Rush (Radiant Charge) and Immune until end of turn, spending Durability. |
+| 108 | War Treads. Activate: its controller's Units gain Rush (Radiant Charge) and Immune until end of turn, spending Durability: two this-turn lends, later arrivals too (R7774001). |
 | 109 | Super Evil GIGAcorp. "An alternate resource" is any resource but mana: Credits, Jade, Resources, yuan, gold (E20's watcher). Activate: 3 random Vainglorious Units summoned (Radiant: Radiant). |
 | 110 | Baron's Power Play. Overload (1): its caster's next turn has a mana less (`next_turn_mana`). |
 | 111 | Jacobi Trash Plebian. "Immune to Teleport Beans": #14 Teleport Beans passes it by. Cry: a Cast of #14 at each other Unit, both sides (Radiant: Radiant at its allies). |
 | 112 | Level Juice. "Better in every way" (E16): a non-token Unit costing (1) more, with higher Attack and Health, more lines of code (`loc`) and a higher rarity where one exists, at random; none found, nothing happens. A hand Unit keeps its place. |
 | 113 | Pound Packer. Its own next stage of S+ #61.1 Shawarma Law's three Shawarmas (the stage function made public), at its controller's turn start (Radiant: an Activate, once a turn). |
-| 114 | Scout Trap. While it stands face-down, its controller sees the opponent's hand card the Pareto scorer ranks best (a per-card reveal, v5's B1). It reveals when that card is played, if it is a Unit: 7 damage (Radiant 14 with Cleave). #114 is the list's "Scout Cam" (#216, #116; VG4). |
+| 114 | Scout Trap. While it stands face-down, its controller sees the opponent's hand cards the Pareto judge calls optimal, in their main phase (R7774010), and each opponent play is judged as made. It reveals when that card is played, if it is a Unit: 7 damage (Radiant 14 with Cleave). #114 is the list's "Scout Cam" (#216, #116; VG4). |
 | 115 | Scout Mine. As #114; reveals when that card is played if it is a Field Spell or a Trap: Brittle 1 (Radiant: every backrow card of theirs). |
 | 116 | Contraption. Activate: Discover a (2) Cost Trap, then choose #115 Scout Mine or #114 Scout Trap and fuse it (R77) into one hand card. |
-| 117 | Aftershock. After a friendly Unit attacks: Spell Damage +1 (Radiant +2) this turn. Activate: 2 damage to a random enemy, 1 + its controller's Spell Damage times (each a separate hit, not raised). |
+| 117 | Aftershock. After a friendly Unit attacks: Spell Damage +1 (Radiant +2) this turn. Activate: 2 damage to a random enemy, 1 + its controller's Spell Damage times (each a separate hit, not raised, R7774006). |
 | 118 | Eve of Harvest. Spells have Lifesteal while it stands; the health they heal is counted (#29 Serpent Mask's count, A7), and at 15 (Radiant 10) it Tributes itself and a random non-Radiant hand card becomes Radiant. |
 | 119 | Soulfire. Disenchant (E7) and Flashback: its Flashback cast (from the graveyard) deals twice. |
 | 120 | Rivershop. The Marketplace's offers (R1853000) reroll from Items and Vainglorious cards, one Item guaranteed, the other offers Vainglorious or Stinkyscape cards at equal odds, Items priced 25% under their mana's Credit quote (E20): for both players (Radiant: its controller only). Each player gains 10 Credits at the start of their turn and 7 when they destroy a Unit (`kill_credit`). Radiant: its controller gains 40% more Credits, rounded down. |
@@ -648,8 +648,8 @@ reviews against the complete list; #214 Capacitor Plate's are v5's #92's.
 | 133 | Disenchant Button. For the rest of the game, its caster's cards have Disenchant (E7); each Disenchant gains Credits by the card's printed rarity, 5/10/15/20/25 (Radiant 10/20/30/40/50) from Common to Mythic, a token by its `printedRarity`. Its Disenchant effect is only that gain. |
 | 134 | Travel Boots. Aura: Units of its controller with 3 (Radiant 6) or less Attack have Rush. Activate: transforms a friendly Unit into Core's Rush Token (Radiant: Radiant). |
 | 135 | Journey Boots. Three Activates, each once a turn, each spending a Durability. |
-| 136 | Shoe Seller. "A Boots card" from the Boots pool (VG2). |
-| 137 | Small Shopper. Overload (1). "Cast intelligently": a Cast of a random Consumable-Item whose targets the Pareto scorer picks for its caster, as S #147.2 Wardrum Blob's helpful choices, not at random. |
+| 136 | Shoe Seller. "A Boots card" from the Boots pool (VG2, `query::boots`, R7774002). |
+| 137 | Small Shopper. Overload (1). "Cast intelligently": a random Cast of a Consumable-Item whose targets are aimed by their declarations (`targetEnemies`, R656: harm at enemies, help at home), not at random among all (R7774003). |
 | 138 | Big Haul. Temporary 1 (base only) on the three cards. |
 | 139 | Consumable Subscription. As #102, every turn, from now. |
 | 140 | Scrappy Inventor. A random Utility-Item Field Spell or Trap summoned into an open backrow zone, given Brittle 2. |
@@ -661,7 +661,7 @@ reviews against the complete list; #214 Capacitor Plate's are v5's #92's.
 | 149 | The Kraken. Tribute 2 (§10.5). At the end of each player's turn it "attacks down this lane" (E23): one hit of its Attack on the enemy Unit across, else the enemy backrow card in its lane, else the enemy hero, ignoring Taunt; Can't attack and Can't Defend do not stop it. |
 | 150 | Munion Seed. The list tags it Fruit, but no Field Spell is a Fruit (R1837000): it carries no tag (VG4). A Field Spell, Animated (an Animated Field Spell has stats): the list prints none, read as 1/1 (Radiant 2/2) (VG4). Start of its controller's turn, in hand or in play: +2/+2 for good (E12). |
 | 151, 151.1 | Skaarf summons a #151.1 Goo Puddle into an empty enemy backrow zone its controller picks. Goo Puddle: its printed Flexible is a Unit's keyword, which a Field Spell prints none of (R3828000), so it is dropped (VG4); a Unit may be Stacked on it (E25); when a Unit Stacked on it is attacked, that Unit gets Burn 3 (Radiant 6). |
-| 152 | Lorelai. Durability 2 (Radiant 4). Activate: Bounce a Unit, spending 2 Durability; Activate: Divine Shield, spending 1. Each once a turn. |
+| 152 | Lorelai. Durability 2 (Radiant 4). Activate: Bounce a Unit, spending 2 Durability (`ActivationCost.durability`, R7774000); Activate: Divine Shield, spending 1. Each once a turn. |
 | 153, 153.1 | Rona. After it destroys a Unit, a #153.1 Ruptured Ground is summoned into the zone that Unit stood in, on its side. Ruptured Ground: any Unit may be Stacked on it (E25), taking 3 damage (Radiant 6) as it is. |
 | 154 | Petal. 4 #150 Munion Seeds. "Each excess burned": each card its controller burns from a full hand (overdraw) makes every Munion Seed in their hand take its start-of-turn growth once more, now (E12). |
 | 155 to 159 | Traces (VG2, E13). |
@@ -1002,7 +1002,7 @@ the build's reading until the designer answers; an answer that changes one is a 
    Support Mobile Loser's Radiant stats (none printed: 2/2, as its siblings').
 6. **Readings that change how a card plays**: #4.3's "spend ICE on the game" (adds #98 or #99); #96.2 Heir made by
    Static Lullaby; #98's "set of the last card you played"; #101's barter; #109's "alternate resource"; #113's Shawarma
-   stage; #137's "intelligently"; #149's and #189's lane attack ignoring Can't attack; #154's "excess burned"; #155 to
+   stage; #137's "intelligently" (aimed by declaration, R7774003); #108's "Your Units gain" (later arrivals too, R7774001); #114 and #115's reveal (the judge's optimal cards in the opponent's main phase only, R7774010); #134's Attack (read before auras, R7774004); #149's and #189's lane attack ignoring Can't attack; #154's "excess burned"; #155 to
    #159's "X" cost; #93's "first damaging Spell" (the first it hears, and a copy, R7773002); #203's copy (its caster's, fresh, R7773000); #168's Cries, their choices at random (R7779002); #170's "sometimes" (half the time); #190's random option (its "{choose one}" note read as the
    random outcome its header names); #194's "falls below half"; #200's "anything else"; #209's tie; #211's highest-rank
    tie; #176's "no enemies left" (no enemy Unit, the hero never attacked, R7779005); the rank system's natural rank (VG2).

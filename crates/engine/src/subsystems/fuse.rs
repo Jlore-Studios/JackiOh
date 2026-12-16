@@ -1145,6 +1145,7 @@ fn combine_static_flags(records: &[Script]) -> Option<StaticFlags> {
                 pilots_actions: numbers(|f| f.pilots_actions),
                 pilots_turn: flags(|f| f.pilots_turn),
                 hints_plays: flags(|f| f.hints_plays),
+                scouts_plays: flags(|f| f.scouts_plays),
                 lends_equip: flags(|f| f.lends_equip),
                 burns_on_damage: sum_defined(defined.iter().map(|f| f.burns_on_damage)),
                 toxic_on_damage: sum_defined(defined.iter().map(|f| f.toxic_on_damage)),

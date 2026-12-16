@@ -309,6 +309,19 @@ pub fn frenzy_units() -> CardQuery {
     }
 }
 
+/// R7774002 (VG #136 Shoe Seller): the Boots, every non-token Item whose name holds "Boots", from the sets
+/// that ship (R380, R1420).
+pub fn boots() -> CardQuery {
+    CardQuery {
+        tags: Some(vec![Tag::Item]),
+        name_contains: Some(BOOTS_NAME.to_string()),
+        ..CardQuery::default()
+    }
+}
+
+/// R7774002: the word a Boots card's name holds.
+pub const BOOTS_NAME: &str = "Boots";
+
 /// R1881000: "Common or Rare".
 pub const COMMON_OR_RARE: [PrintedRarity; 2] = [PrintedRarity::Common, PrintedRarity::Rare];
 
@@ -664,6 +677,12 @@ pub const POOLS: &[NamedPool] = &[
         rule: "The Traces (R7778003): the Trace-tagged cards of the Vainglorious set, VG #155 to #159, the pool naming its set (R1420).",
         call: "traces",
         parts: || whole(traces()),
+    },
+    NamedPool {
+        name: "boots",
+        rule: "The Boots (R7774002): every non-token Item whose name holds \"Boots\", from the sets that ship (R380, R1420).",
+        call: "boots",
+        parts: || whole(boots()),
     },
     NamedPool {
         name: "common-or-rare-stinkyscape-resources",

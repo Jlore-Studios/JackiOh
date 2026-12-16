@@ -1,23 +1,130 @@
-//! SPEC §8.16 VG #115 Scout Mine (R7758000): STUB (#7758), slice VG-L.
+//! SPEC §8.16 VG #115 Scout Mine (R5865100, R7774010, R1125, R427, R385, R61).
+//! `scoutsPlays` as VG #114 Scout Trap (R7774010). It answers §10.5 step 7's `cardResolved` (R427) of an
+//! opponent's backrow card (a Field Spell, Trap or Field Trap) the Pareto judge called optimal, still on
+//! the field: it is given Brittle 1 (R385); the Radiant face gives every backrow card of theirs Brittle 1.
+//! Every other play leaves it armed (R61).
 
+use jackioh_engine::effects::give_brittle;
 use jackioh_engine::prelude::*;
+
+use crate::query::BACKROW_TYPES;
+use crate::scripts::vainglorious::c114_scout_trap::scouted_play;
 
 pub const ID: &str = "vainglorious-115";
 
+const BRITTLE: i32 = 1;
+
+fn brittle(id: &str) -> Effect {
+    give_brittle(json_as(json!({ "instanceId": id, "n": BRITTLE })))
+}
+
+fn scout_mine(every: bool) -> Script {
+    let trigger = TriggerDef::new("scout-mine", &[GameEventType::CardResolved], move |ctx, event| {
+        let GameEvent::CardResolved { instance_id, player, .. } = event else {
+            return Vec::new();
+        };
+        if every {
+            ctx.state.players[*player]
+                .backrow
+                .iter()
+                .flatten()
+                .map(|card| brittle(&card.id))
+                .collect()
+        } else {
+            vec![brittle(instance_id)]
+        }
+    })
+    .with_when(|ctx, event| scouted_play(ctx, event, BACKROW_TYPES));
+    Script {
+        static_flags: Some(StaticFlags {
+            scouts_plays: Some(true),
+            ..StaticFlags::default()
+        }),
+        triggers: vec![trigger],
+        ..Script::default()
+    }
+}
+
 pub fn script() -> CardScripts {
-    let base = Script::default();
-    let radiant = base.clone();
-    CardScripts { base, radiant }
+    CardScripts {
+        base: scout_mine(false),
+        radiant: scout_mine(true),
+    }
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{ID, script};
+    use super::ID;
+    use crate::testing::*;
+    use jackioh_engine::brittle_count::active_brittle_count;
 
-    #[test]
-    fn r7758000_the_stub_holds_its_entry_and_runs_no_cry() {
-        let scripts = script();
-        assert!(scripts.base.cry.is_none() && scripts.radiant.cry.is_none());
-        assert_eq!(crate::card_def(ID).id, ID);
+    const FIELD_SPELL: &str = "stand-in (1) Field Spell";
+    const STANDING: &str = "stand-in (1) Trap";
+
+    fn mined(radiant: bool, hand: Value) -> Scenario {
+        let mut s = scenario(json!({
+            "active": "p2",
+            "p1": {
+                "hand": [FILLER],
+                "backrow": [{ "def": ID, "radiant": radiant, "faceUp": false }],
+                "library": filler(6),
+            },
+            "p2": {
+                "hand": hand,
+                "backrow": [{ "def": STANDING, "faceUp": false, "lane": 1 }],
+                "library": filler(6),
+            },
+        }));
+        s.state_mut().players[P2].auto_end_turn = Some(false);
+        s
+    }
+
+    fn set(s: &Scenario) -> bool {
+        s.backrow(P1, 1).is_some_and(|card| card.def_id == ID && card.face_up != Some(true))
+    }
+
+    fn brittle_at(s: &Scenario, lane: i32) -> Option<i32> {
+        s.backrow(P2, lane).and_then(|card| active_brittle_count(&card))
+    }
+
+    mod base {
+        use super::*;
+
+        #[test]
+        fn r7774010_r385_the_optimal_backrow_card_played_is_given_brittle_1() {
+            let mut s = mined(false, json!([FIELD_SPELL]));
+            s.play(FIELD_SPELL, json!({ "zone": 2 }));
+            assert!(!set(&s), "it fired");
+            assert_eq!(brittle_at(&s, 2), Some(super::super::BRITTLE));
+            assert_eq!(brittle_at(&s, 1), None, "only the card played");
+        }
+
+        #[test]
+        fn r7774010_r227_the_optimal_trap_set_face_down_is_given_brittle_1() {
+            let mut s = mined(false, json!([STANDING]));
+            s.play(STANDING, json!({ "zone": 3 }));
+            assert!(!set(&s), "it fired");
+            assert_eq!(brittle_at(&s, 3), Some(super::super::BRITTLE));
+        }
+
+        #[test]
+        fn r61_a_unit_played_leaves_it_armed() {
+            let mut s = mined(false, json!([VANILLA]));
+            s.play(VANILLA, json!({ "zone": 1 }));
+            assert!(set(&s));
+        }
+    }
+
+    mod radiant {
+        use super::*;
+
+        #[test]
+        fn r7774010_r385_every_backrow_card_of_theirs_is_given_brittle_1() {
+            let mut s = mined(true, json!([FIELD_SPELL]));
+            s.play(FIELD_SPELL, json!({ "zone": 2 }));
+            assert!(!set(&s), "it fired");
+            assert_eq!(brittle_at(&s, 1), Some(super::super::BRITTLE));
+            assert_eq!(brittle_at(&s, 2), Some(super::super::BRITTLE));
+        }
     }
 }
