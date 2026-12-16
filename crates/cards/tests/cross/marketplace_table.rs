@@ -86,7 +86,7 @@ const DRONE_CORES_V0_6_2B: [&str; 10] = [
 const LAUNCHERS_V0_6_2B: [&str; 4] =
     ["stinkyscape-140", "stinkyscape-141", "stinkyscape-142", "stinkyscape-143"];
 
-fn ids(list: &[&str]) -> Vec<String> {
+fn owned(list: &[&str]) -> Vec<String> {
     list.iter().map(|id| (*id).to_string()).collect()
 }
 
@@ -99,11 +99,11 @@ fn stinkyscapes(ids: Vec<String>) -> Vec<String> {
 fn r3869004_the_tagged_lots_read_the_cards_they_named_in_the_same_order() {
     register_all();
     // R7580000 adds the later sets' after them.
-    assert_eq!(stinkyscapes(pool(MARKETPLACE_WEAPONS)), ids(&WEAPONS_V0_6_2B));
-    assert!(pool(MARKETPLACE_WEAPONS).starts_with(&ids(&WEAPONS_V0_6_2B)));
-    assert_eq!(pool(MARKETPLACE_DRONE_CORES), ids(&DRONE_CORES_V0_6_2B));
-    assert_eq!(stinkyscapes(pool(MARKETPLACE_LAUNCHERS)), ids(&LAUNCHERS_V0_6_2B));
-    assert!(pool(MARKETPLACE_LAUNCHERS).starts_with(&ids(&LAUNCHERS_V0_6_2B)));
+    assert_eq!(stinkyscapes(pool(MARKETPLACE_WEAPONS)), owned(&WEAPONS_V0_6_2B));
+    assert!(pool(MARKETPLACE_WEAPONS).starts_with(&owned(&WEAPONS_V0_6_2B)));
+    assert_eq!(pool(MARKETPLACE_DRONE_CORES), owned(&DRONE_CORES_V0_6_2B));
+    assert_eq!(stinkyscapes(pool(MARKETPLACE_LAUNCHERS)), owned(&LAUNCHERS_V0_6_2B));
+    assert!(pool(MARKETPLACE_LAUNCHERS).starts_with(&owned(&LAUNCHERS_V0_6_2B)));
     let ai: Vec<String> = (1..=10)
         .map(|n| format!("stinkyscape-t-ai-{n:02}"))
         .chain((1..=7).map(|n| format!("stinkyscapeplus-t-ai-{n:02}")))
@@ -161,7 +161,7 @@ fn r1881006_r7580000_each_named_pool_is_the_kind_it_names() {
         registered_catalog().values().filter(|def| def.tags.contains(&Tag::DroneCore)).count(),
         "every Drone Core"
     );
-    named(&ids(MARKETPLACE_DISRUPTORS_AND_PROBES), "a Warp Disruptor or Scanning Probe", &|def| {
+    named(&owned(MARKETPLACE_DISRUPTORS_AND_PROBES), "a Warp Disruptor or Scanning Probe", &|def| {
         def.name.starts_with("Warp Disruptor") || def.name.starts_with("Scanning Probe mk")
     });
     named(&pool(MARKETPLACE_AI_CARDS), "an AI card of Stinkyscape or Stinkyscape+", &|def| {
