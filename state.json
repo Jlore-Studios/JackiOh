@@ -49955,7 +49955,8 @@
     "7615": {
       "owner": "muse-3",
       "owner_since": "2026-12-16T00:38:55Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "7616": {
       "owner": "muse-3",
@@ -76444,13 +76445,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-09T14:51:54Z",
-        "number": 6226,
-        "title": "Patch: the empty held-packs shelf's Card packs button shows the packs for sale instead of doing nothing",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-09T10:36:36Z",
         "number": 6197,
         "title": "Patch: a forced-card comparison can deal the card on its Radiant face",
@@ -77842,6 +77836,13 @@
         "title": "Patch: renumber colliding e2e spec 56 and hold spec prefixes unique in shard-specs",
         "verdict": "came to nothing",
         "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-16T00:39:16Z",
+        "number": 7615,
+        "title": "Patch: 1v1 and co-op room creates refuse each other's codes",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
       }
     ],
     "declined": [
