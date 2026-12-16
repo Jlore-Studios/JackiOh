@@ -52449,17 +52449,12 @@
     "what": "review #7665 on claude-7"
   },
   "last_sweep": {
-    "at": "2026-12-16T04:00:50Z",
+    "at": "2026-12-16T04:11:44Z",
     "notes": [
-      "delivered review #7647 on claude-6 (run 49713790188): reviewed",
-      "delivered suggest on muse-1 (run 49712823880): suggested",
-      "started plan #7660 on muse-1 (run 49715104333)",
-      "started plan #7662 on muse-2 (run 49715213686)",
-      "started plan #7663 on claude-6 (run 49715307324)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` is busy; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #7635 behind #7599 (being built now), #7600 (being built now), #7633 and #7636 (`crates/engine/src/testkit/invariants.rs`, `crates/tools/README.md`, `crates/tools/src/fuzz.rs`), until 22:33 at most; #7643 behind #7599 (being built now), #7633 and #7636 (`crates/tools/README.md`, `crates/tools/tests/acceptance.rs`), until 23:00 at most; #7646 behind #7599 (being built now), #7600 (being built now) and #7636 (`crates/tools/README.md`, `docs/v0.3.0/SURFACE.md`), until 23:00 at most; #7653 behind #7649 (`apps/web/src/i18n/i18n.ts`, `apps/web/src/i18n/i18n.test.ts`), until 23:44 at most; #7657 behind #7651 (`crates/server/src/actor/rooms.rs`, `crates/server/src/duos/rooms.rs`), until 23:55 at most",
-      "#7663: typed it Task",
-      "#7662: typed it Task",
-      "#7660: typed it Task"
+      "delivered build #7655 on claude-7 (run 49713601048): built",
+      "started review #7665 on claude-7 (run 49717064675)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` is busy; `claude-4` is busy; `claude-6` is idle, but nothing queued is for it; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #7635 behind #7599 (being built now), #7600 (being built now), #7633 and #7636 (`crates/engine/src/testkit/invariants.rs`, `crates/tools/README.md`, `crates/tools/src/fuzz.rs`), until 22:33 at most; #7643 behind #7599 (being built now), #7633 and #7636 (`crates/tools/README.md`, `crates/tools/tests/acceptance.rs`), until 23:00 at most; #7646 behind #7599 (being built now), #7600 (being built now) and #7636 (`crates/tools/README.md`, `docs/v0.3.0/SURFACE.md`), until 23:00 at most; #7657 behind #7651 (`crates/server/src/actor/rooms.rs`, `crates/server/src/duos/rooms.rs`), until 23:55 at most; #7663 behind #7633 (`crates/cards/src/scripts/core/c083_transmogulate.rs`), until Wed 00:15 at most",
+      "runner gate: started 0 of 2 waiting run(s); 2 wait for room (81 of 57 runner(s) held or promised); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.), nor by force (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/force-cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -53165,7 +53160,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-16T04:00:50Z",
+  "loop_tick": "2026-12-16T04:11:44Z",
   "machine_disk": {
     "issue": null,
     "reading": {
