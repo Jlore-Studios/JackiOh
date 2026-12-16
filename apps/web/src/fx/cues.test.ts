@@ -562,6 +562,17 @@ describe("B11 damage splats and tier particles", () => {
   });
 });
 
+describe("R5865550 a critical strike's splat", () => {
+  it("R5865550 a crit's damage plans its splat marked crit, a combat hit's and a spell's alike, and a plain hit's unmarked", () => {
+    const splats = (event: GameEvent): Loose[] => plan([event], 300).filter((cue) => cue.kind === "splat").map(shape);
+    const crit = (event: GameEvent): GameEvent => ({ ...event, crit: true }) as GameEvent;
+    expect(splats(crit(dmg(MINE, ENEMY, 6, true)))).toEqual([{ ...splat("damage", 6, cardT(ENEMY), 0, 300), crit: true }]);
+    expect(splats(crit(dmg(null, "hero-p2", 4, false)))).toEqual([{ ...splat("damage", 4, heroT("opponent"), 0, 300), crit: true }]);
+    expect(splats(dmg(MINE, ENEMY, 6, true))).toEqual([splat("damage", 6, cardT(ENEMY), 0, 300)]);
+    expect(splats(dmg(MINE, ENEMY, 6, true))[0]).not.toHaveProperty("crit");
+  });
+});
+
 describe("B12 poison", () => {
   it("B12 the fixture's second unit is Poisonous and the first is not", () => {
     const [first, second] = VIEW.you.units;

@@ -1,0 +1,286 @@
+//! SPEC §8.16 VG #38 Miho (R5865100, R5865020, R5865313, R5865401, R5865402, R5865403, R5865457, R5865754;
+//! §6.3, R437, R963, R1140, R5238008).
+//! Heroic, in printed order when Mighty, which costs no mana but opens once its holder has been Unlucky 5
+//! times (Radiant once, the tuned `unlucky`, R5865754) with Miho in hand. Options: Reizan, Charge and Divine
+//! Shield; Shingetsu marks 4 random cards of the opponent's hand, stolen at her controller's next turn start;
+//! Tsukuyomi Allures an enemy Unit and those beside it; Unguarded brings each delayed effect a turn closer,
+//! last when Mighty, so they come due.
+
+use jackioh_engine::prelude::*;
+
+pub const ID: &str = "vainglorious-038";
+
+const REIZAN: &str = "reizan";
+const SHINGETSU: &str = "shingetsu";
+const TSUKUYOMI: &str = "tsukuyomi";
+const UNGUARDED: &str = "unguarded";
+const OPTIONS: [&str; 4] = [REIZAN, SHINGETSU, TSUKUYOMI, UNGUARDED];
+
+const UNLUCKY: i32 = 5;
+const RADIANT_UNLUCKY: i32 = 1;
+const MARKS: usize = 4;
+const STEAL_STEP: &str = "shingetsu";
+
+/// R437: the pending steal's purple mark, as Meditative #76's.
+fn steal_mark() -> Value {
+    json!({ "mark": "steal", "color": "purple" })
+}
+
+fn still_watched(ctx: &EffectContext<'_>) -> Vec<String> {
+    ctx.data
+        .get(HAND_WATCH_KEY)
+        .and_then(Value::as_array)
+        .map(|ids| ids.iter().filter_map(Value::as_str).map(str::to_string).collect())
+        .unwrap_or_default()
+}
+
+/// Each marked card still in the opponent's hand becomes her controller's (R1140).
+fn steal_step(ctx: &mut EffectContext<'_>) -> Vec<Effect> {
+    let ids = still_watched(ctx);
+    if ids.is_empty() {
+        return vec![];
+    }
+    vec![give_from_hand(json_as(json!({ "from": "enemy", "ids": ids })))]
+}
+
+fn shingetsu(picked: &[String]) -> Vec<Effect> {
+    if picked.is_empty() {
+        return vec![];
+    }
+    vec![delay(json_as(json!({
+        "at": { "phase": "start", "player": "self" },
+        "step": STEAL_STEP,
+        "hook": RESUME_HOOK,
+        "handWatch": picked,
+        "mark": steal_mark(),
+    })))]
+}
+
+fn tsukuyomi(allured: &[String]) -> Vec<Effect> {
+    allured
+        .iter()
+        .map(|id| allure_unit(AllureUnitArgs { instance_id: Some(id.clone()), random_enemy: None }))
+        .collect()
+}
+
+fn cry(ctx: &mut EffectContext<'_>) -> Vec<Effect> {
+    let running = heroic_options(ctx, &OPTIONS);
+    let picked: Vec<String> = if running.iter().any(|option| option == SHINGETSU) {
+        let hand: Vec<String> = zone_cards(ctx.state, opponent_of(ctx.controller), OffFieldZone::Hand)
+            .into_iter()
+            .map(|card| card.id)
+            .collect();
+        ctx.rng.shuffle(&hand).into_iter().take(MARKS).collect()
+    } else {
+        Vec::new()
+    };
+    let allured: Vec<String> = if running.iter().any(|option| option == TSUKUYOMI) {
+        let chosen = json_as(json!({ "of": "chosen" }));
+        match instance_of(ctx, &chosen) {
+            Some(unit) => std::iter::once(unit.id.clone())
+                .chain(
+                    adjacent_to(ctx, &chosen, &json_as(json!({ "side": "enemy" })))
+                        .into_iter()
+                        .map(|card| card.id),
+                )
+                .collect(),
+            None => Vec::new(),
+        }
+    } else {
+        Vec::new()
+    };
+    heroic_option_effects(ctx, &OPTIONS, |option| match option {
+        SHINGETSU => shingetsu(&picked),
+        TSUKUYOMI => tsukuyomi(&allured),
+        UNGUARDED => vec![bring_effects_forward()],
+        _ => vec![],
+    })
+}
+
+fn face(unlucky: i32) -> Script {
+    let mut tsukuyomi_target = TargetDecl::target(1, 1, json!({ "side": "enemy", "of": ["unit"] }));
+    tsukuyomi_target.for_modes = Some(vec![TSUKUYOMI.to_string(), MIGHTY.to_string()]);
+    Script {
+        modes: vec![heroic_modes(&OPTIONS)],
+        targets: vec![tsukuyomi_target],
+        static_flags: Some(json_as(json!({ "mighty": { "unlucky": unlucky } }))),
+        conditional_keywords: Some(keywords_by_option(vec![(REIZAN, vec![Keyword::Charge, Keyword::DivineShield])])),
+        cry: Some(hook(cry)),
+        resume: IndexMap::from([(STEAL_STEP, hook(steal_step))]),
+        ..Script::default()
+    }
+}
+
+pub fn script() -> CardScripts {
+    CardScripts {
+        base: face(UNLUCKY),
+        radiant: face(RADIANT_UNLUCKY),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::testing::*;
+    use jackioh_engine::heroic::HeroicMemory;
+
+    use super::*;
+
+    fn board(radiant: bool, theirs: Value, their_hand: Value) -> Scenario {
+        let mut s = scenario(json!({
+            "seed": "miho",
+            "p1": { "hand": [{ "def": ID, "radiant": radiant }, FILLER], "mana": 10, "library": filler(6) },
+            "p2": { "hand": their_hand, "field": theirs, "mana": 10, "library": filler(6) },
+        }));
+        for player in [P1, P2] {
+            s.state_mut().players[player].auto_end_turn = Some(false);
+        }
+        s
+    }
+
+    fn miho(s: &Scenario) -> CardInstance {
+        s.card(ID).clone()
+    }
+
+    fn unlucky_in_hand(s: &mut Scenario, times: i32) {
+        s.card_mut(ID).heroic = Some(HeroicMemory { unlucky: Some(times), ..HeroicMemory::default() });
+    }
+
+    fn back_to_p1(s: &mut Scenario) {
+        s.end_turn();
+        s.end_turn();
+        assert_eq!(s.state().active, P1);
+    }
+
+    #[test]
+    fn the_unlucky_constants_are_the_catalogs_param() {
+        let def = card_def(ID);
+        let param = def.params.iter().flatten().find(|param| param.key == "unlucky").expect("an unlucky param");
+        assert_eq!((param.base, param.radiant), (UNLUCKY, RADIANT_UNLUCKY));
+    }
+
+    #[test]
+    fn reizan_gives_charge_and_divine_shield() {
+        let mut s = board(false, json!([]), json!(filler(1)));
+        s.play(ID, json!({ "modes": [REIZAN] }));
+        let keywords = s.stats(miho(&s)).keywords;
+        assert!(keywords.contains(&Keyword::Charge));
+        assert!(keywords.contains(&Keyword::DivineShield));
+    }
+
+    /// Shingetsu: 4 of the opponent's 5 hand cards are marked and stolen at p1's next turn start.
+    #[test]
+    fn shingetsu_steals_four_marked_hand_cards_next_turn() {
+        let mut s = board(false, json!([]), json!(filler(5)));
+        let theirs: Vec<String> = s.hand(P2).into_iter().map(|card| card.id).collect();
+        s.play(ID, json!({ "modes": [SHINGETSU] }));
+        let watched = s.state().delayed[0].hand_watch.clone().expect("a hand watch");
+        assert_eq!(watched.len(), MARKS);
+        back_to_p1(&mut s);
+        let mine: Vec<String> = s.hand(P1).into_iter().map(|card| card.id).collect();
+        let stolen = theirs.iter().filter(|id| mine.contains(id)).count();
+        assert_eq!(stolen, MARKS);
+    }
+
+    /// Shingetsu: a marked card that left the opponent's hand before the steal stays theirs.
+    #[test]
+    fn shingetsu_leaves_a_marked_card_that_left_the_hand() {
+        let mut s = board(false, json!([]), json!(filler(4)));
+        let theirs: Vec<String> = s.hand(P2).into_iter().map(|card| card.id).collect();
+        s.play(ID, json!({ "modes": [SHINGETSU] }));
+        s.end_turn();
+        let played = theirs[0].clone();
+        s.play(played.as_str(), json!({}));
+        assert!(!s.hand(P2).iter().any(|card| card.id == played), "it left the hand");
+        s.end_turn();
+        assert_eq!(s.state().active, P1);
+        let mine: Vec<String> = s.hand(P1).into_iter().map(|card| card.id).collect();
+        assert!(!mine.contains(&played), "the played card is not stolen");
+        assert_eq!(theirs.iter().filter(|id| mine.contains(id)).count(), MARKS - 1, "the three still held");
+    }
+
+    /// Unguarded alone brings an earlier Miho's pending Shingetsu steal forward to now.
+    #[test]
+    fn unguarded_alone_brings_a_pending_steal_forward() {
+        let mut s = scenario(json!({
+            "seed": "miho",
+            "p1": { "hand": [ID, ID, FILLER], "mana": 10, "library": filler(6) },
+            "p2": { "hand": filler(4), "mana": 10, "library": filler(6) },
+        }));
+        for player in [P1, P2] {
+            s.state_mut().players[player].auto_end_turn = Some(false);
+        }
+        let theirs: Vec<String> = s.hand(P2).into_iter().map(|card| card.id).collect();
+        let mihos: Vec<String> = s.hand(P1).into_iter().filter(|card| card.def_id == ID).map(|card| card.id).collect();
+        s.play(mihos[0].as_str(), json!({ "modes": [SHINGETSU] }));
+        assert_eq!(s.state().delayed.len(), 1, "the steal waits for p1's next turn");
+        s.play(mihos[1].as_str(), json!({ "modes": [UNGUARDED] }));
+        assert!(s.state().delayed.is_empty(), "the steal came due");
+        let mine: Vec<String> = s.hand(P1).into_iter().map(|card| card.id).collect();
+        assert_eq!(theirs.iter().filter(|id| mine.contains(id)).count(), MARKS, "stolen now");
+    }
+
+    /// Tsukuyomi: the declared enemy Unit and both beside it are Allured, stolen at p1's next turn start.
+    #[test]
+    fn tsukuyomi_allures_a_unit_and_those_beside_it() {
+        let mut s = board(false, json!([VANILLA, VANILLA, VANILLA, VANILLA]), json!(filler(1)));
+        let (left, middle, right, far) = (s.unit_at(P2, 1), s.unit_at(P2, 2), s.unit_at(P2, 3), s.unit_at(P2, 4));
+        s.play(ID, json!({ "modes": [TSUKUYOMI], "targets": pick::instance(&middle) }));
+        assert_eq!(s.state().delayed.len(), 3);
+        back_to_p1(&mut s);
+        for unit in [&left, &middle, &right] {
+            assert_eq!(s.card(unit).controller, P1, "{} stolen", unit.id);
+        }
+        assert_eq!(s.card(&far).controller, P2);
+    }
+
+    /// R5865401: Mighty is closed until its holder has been Unlucky 5 times with Miho in hand.
+    #[test]
+    fn mighty_opens_after_five_unlucky_outcomes_in_hand() {
+        let mut s = board(false, json!([]), json!(filler(1)));
+        let id = miho(&s).id;
+        let offers = |s: &Scenario| {
+            plays_in(s.state(), P1, &id)
+                .into_iter()
+                .any(|action| matches!(action, ActionBody::Play { embiggen: Some(true), .. }))
+        };
+        unlucky_in_hand(&mut s, UNLUCKY - 1);
+        assert!(!offers(&s));
+        unlucky_in_hand(&mut s, UNLUCKY);
+        assert!(offers(&s));
+    }
+
+    /// R5865754: a tuned `unlucky` moves the count Mighty waits for, down and up.
+    #[test]
+    fn r5865754_mighty_waits_for_the_tuned_unlucky_count() {
+        for (steps, need) in [(-2, UNLUCKY - 2), (1, UNLUCKY + 1)] {
+            let mut s = board(false, json!([]), json!(filler(1)));
+            let id = miho(&s).id;
+            jackioh_engine::params::step_param(s.card_mut(ID), "unlucky", steps);
+            let offers = |s: &Scenario| {
+                plays_in(s.state(), P1, &id)
+                    .into_iter()
+                    .any(|action| matches!(action, ActionBody::Play { embiggen: Some(true), .. }))
+            };
+            unlucky_in_hand(&mut s, need - 1);
+            assert!(!offers(&s), "steps {steps}: closed at {}", need - 1);
+            unlucky_in_hand(&mut s, need);
+            assert!(offers(&s), "steps {steps}: open at {need}");
+        }
+    }
+
+    /// R5865457: Mighty runs Unguarded last, so Shingetsu's steal and Tsukuyomi's Allure happen now.
+    #[test]
+    fn r5865457_mighty_unguarded_brings_the_steals_forward_to_now() {
+        let mut s = board(true, json!([VANILLA]), json!(filler(4)));
+        let theirs: Vec<String> = s.hand(P2).into_iter().map(|card| card.id).collect();
+        let target = s.unit_at(P2, 1);
+        unlucky_in_hand(&mut s, RADIANT_UNLUCKY);
+        s.play(ID, json!({ "embiggen": true, "modes": [MIGHTY], "targets": pick::instance(&target) }));
+        assert_eq!(s.card(&target).controller, P1, "Allured now");
+        let mine: Vec<String> = s.hand(P1).into_iter().map(|card| card.id).collect();
+        assert_eq!(theirs.iter().filter(|id| mine.contains(id)).count(), MARKS, "stolen now");
+        let keywords = s.stats(miho(&s)).keywords;
+        assert!(keywords.contains(&Keyword::Charge));
+        assert!(s.state().delayed.is_empty());
+    }
+}

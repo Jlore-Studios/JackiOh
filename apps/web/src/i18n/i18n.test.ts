@@ -530,6 +530,17 @@ describe("R711000 internationalisation and reader language", () => {
     expect(failures).toEqual([]);
   });
 
+  // Core #65's prompts are built from its catalog name (`def_of`), out of the literal scan's reach; a rename needs their entries.
+  it("R711000 Core #65's prompts, named as the catalog names it, read with its Chinese name", async () => {
+    await setLocale("zh-CN");
+    const name = CATALOG["core-065"]?.name ?? "";
+    const zhName = (chineseJson as unknown as Record<string, { name?: string }>)["core-065"]?.name ?? "";
+    expect(name).toBe("Anguish Amulet");
+    expect(t(`${name}: choose one`)).toBe(`${zhName}：选择一项`);
+    expect(t(`${name}: choose twice (1 of 2)`)).toBe(`${zhName}：选择两次（第1次，共2次）`);
+    expect(t(`${name}: choose twice (2 of 2)`)).toBe(`${zhName}：选择两次（第2次，共2次）`);
+  });
+
   it("R711000 the t() guard names the file and line of a literal with no entry, in either branch of a conditional", () => {
     const probe = join(SRC, "probe.tsx");
     const text = [

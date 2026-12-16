@@ -278,6 +278,9 @@ const SAMPLES: { [K in GameEventType]: Extract<GameEvent, { type: K }> } = {
   rolled: { type: "rolled", player: "p1", instanceId: "c4", defId: "core-004", kind: "coin", sides: 2, rolls: [{ faces: [1], kept: 0 }, { faces: [2, 1], kept: 1 }] },
   // Issue #2783 (R2783000).
   hookResolving: { type: "hookResolving", sourceId: "c1", defId: "core-001", controller: "p1", hook: "cry" },
+  heroicOption: { type: "heroicOption", player: "p1", instanceId: "c1", defId: "core-001", option: "one" },
+  unlucky: { type: "unlucky", player: "p1", instanceId: "c4", defId: "core-004", count: 1 },
+  unitMoved: { type: "unitMoved", instanceId: "c4", player: "p1", row: "units", fromLane: 1, toLane: 2 },
 };
 
 /** The design's sfx column, row by row (null is an explicit silence). */
@@ -389,6 +392,9 @@ const HEADLINE: Record<GameEventType, SfxId | null> = {
   rolled: "chaosRoll",
   // R2783000: a marker; the hook's own events sound.
   hookResolving: null,
+  heroicOption: null,
+  unlucky: null,
+  unitMoved: "whoosh",
 };
 
 /** Rows that return exactly their headline sound, whatever the payload (summoned: B56, below). */

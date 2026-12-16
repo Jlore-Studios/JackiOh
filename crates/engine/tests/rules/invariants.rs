@@ -1757,6 +1757,41 @@ fn r5238001_i18_judges_no_attack_on_a_disguised_unit_of_the_other_side() {
     assert_eq!(monitor.forecast_judged(), 1);
 }
 
+/// `drifted`, its hit on `target` marked a crit as well (R5865000).
+fn critted(events: &[GameEvent], target: &str) -> Vec<GameEvent> {
+    tampered(&drifted(events, target), |event| match event {
+        GameEvent::Damage {
+            source_id,
+            target_id,
+            amount,
+            combat,
+            absorbed,
+            via,
+            ..
+        } if target_id == target => Some(GameEvent::Damage {
+            source_id: source_id.clone(),
+            target_id: target_id.clone(),
+            amount: *amount,
+            combat: *combat,
+            absorbed: *absorbed,
+            via: *via,
+            crit: Some(true),
+        }),
+        _ => None,
+    })
+}
+
+#[test]
+fn r5865607_i18_a_combat_with_a_crit_is_not_judged_against_the_forecast() {
+    let (state, attacker, defender) = i18_board("r5865607-i18-crit");
+    let (mut monitor, result) = i18_attack(&state, &attacker, &defender);
+    assert_eq!(
+        i18(&mut monitor, &critted(&result.events, &defender), &result.state),
+        Vec::<String>::new()
+    );
+    assert_eq!(monitor.forecast_judged(), 0);
+}
+
 #[test]
 fn r4111000_i18_a_hit_one_off_the_forecast_names_both_cards_the_turn_and_both_sets_of_numbers() {
     let (state, attacker, defender) = i18_board("r4111000-i18-drift");
@@ -2507,6 +2542,32 @@ fn r4555001_i18_an_attack_on_a_unit_by_a_reflector_is_not_judged() {
     );
 }
 
+/// R5865854: an attack whose damage is set aside (Vainglorious #66 Baron, R5865213) is not judged by I18,
+/// nor one on a side that chains its Units (Vainglorious #61 Churnwalker, R5865211, R5865212).
+#[test]
+fn r5865854_i18_an_attack_on_new_vg_combat_is_not_judged() {
+    for flags in [
+        StaticFlags {
+            delays_attack_damage: Some(true),
+            ..StaticFlags::default()
+        },
+        StaticFlags {
+            chains_allies: Some(AllySplit::Even),
+            ..StaticFlags::default()
+        },
+    ] {
+        let (state, attacker, defender) = i18_board("r5865854-i18-vg-combat");
+        register_i18_script(
+            &plain.id,
+            Script {
+                static_flags: Some(flags),
+                ..Script::default()
+            },
+        );
+        assert_eq!(judged_drift(&state, &attacker, &defender), (0, Vec::new()));
+    }
+}
+
 /// R5344005 (fuzz seed 15235): a Prime's attack summons joiners from its side's hand and deck (R1203), one
 /// of which may stay and change the combat by its aura, and the forecast reads no hand or deck, so I18 skips
 /// it; the same attack with no joiners is judged.
@@ -2533,6 +2594,32 @@ fn r5344005_i18_an_attack_that_summons_joiners_is_not_judged() {
         (0, Vec::new()),
         "an attack that draws joiners from the hand and deck"
     );
+}
+
+/// R5865530 (fuzz seeds 65, 123, 200): a striking card's Crit rolls as the hit lands, and the forecast reads
+/// no roll, so I18 skips a combat where the attacker or the Unit it attacks has Crit; the plain one is judged.
+#[test]
+fn r5865530_i18_a_combat_where_a_striking_card_has_crit_is_not_judged() {
+    let (state, attacker, defender) = i18_board("r5865530-i18-crit");
+    assert_eq!(
+        judged_drift(&state, &attacker, &defender).0,
+        1,
+        "the plain attack is judged"
+    );
+    for crits in [0, 1] {
+        let (mut state, attacker, defender) = i18_board("r5865530-i18-crit");
+        let id = if crits == 0 { &attacker } else { &defender };
+        find_instance_mut(&mut state, id)
+            .expect("on the field")
+            .granted_keywords
+            .push(json_as(json!({ "kind": "Crit", "n": 25 })));
+        assert_eq!(
+            judged_drift(&state, &attacker, &defender),
+            (0, Vec::new()),
+            "a Crit on the {}",
+            if crits == 0 { "attacker" } else { "defender" }
+        );
+    }
 }
 
 /// R4318000, R4379000: a Unit the post-combat state check takes off brings in the card dormant beneath it

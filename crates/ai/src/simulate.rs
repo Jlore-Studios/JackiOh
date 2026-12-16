@@ -1068,7 +1068,7 @@ fn card_signature(card: &CardInstance) -> String {
 fn unit_play_signature(state: &GameState, unit: &CardInstance) -> String {
     let view = unit_view(state, unit);
     let frozen = unit.frozen.map(|thaw| format!(":f{thaw}")).unwrap_or_default();
-    // R4808000: the damage chain a Churnwalker put the unit in (R3554007).
+    // R4808000: the damage chain a Blood Bonder put the unit in (R3554007).
     let shared = unit
         .shared_chain
         .map(|chain| format!(":c{chain}"))
