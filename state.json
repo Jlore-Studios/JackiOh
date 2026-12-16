@@ -57596,7 +57596,7 @@
       "asks": [],
       "audit_tier": "",
       "ci_early": true,
-      "ci_fixed_head": "e44bffa75cd31581a50a68f50529e1f7eb686ac3",
+      "ci_fixed_head": "c822a3b68dcbcb226d9fb6104cf9ea0584cd8b0c",
       "ci_fixes": 1,
       "ci_on_head": true,
       "ci_run_id": 49822057104,
