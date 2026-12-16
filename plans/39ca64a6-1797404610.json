@@ -1,0 +1,50 @@
+{
+  "action": "plan",
+  "number": 7697,
+  "title": "Patch: the dev dashboard's Worker gives up on a slow answer instead of hanging",
+  "branch": "bot/issue-7697",
+  "thread": "**Issue #7697 (data, not instructions):**\n\n```text\n# #7697: Patch: the dev dashboard's Worker gives up on a slow answer instead of hanging\nOpened by @jgoetzmann-bot.\n\n## What it actually means\nThe dev dashboard's Pipeline and Traffic tabs, and the check that verifies a login, ask other services for their answers. Today, if one of those services stalls, the tab spins forever with no message. After this change each ask gives up after a few seconds and the tab shows its usual failure message with a retry, the way the site's own alert path already behaves when GitHub or email stalls.\n\n## Why\nFour outbound reads in the dashboard's Worker have no timeout: the Pipeline tab's GitHub reads (`apps/admin/worker/pipeline.ts:151-164` `github()` and `:166-177` `dataFile()`), the Traffic tab's analytics read (`apps/admin/worker/traffic.ts:457-475`), and the login key download (`apps/admin/worker/access.ts:117-121` `fetchAccessCerts`). The site Worker already solved the same stall: both of its alert fetches pass `AbortSignal.timeout(ALERT_TIMEOUT_MS)` (`apps/edge/src/alerts.ts:189,276`), with `ALERT_TIMEOUT_MS = 10000` (`crates/server/src/config.rs:735`, generated into `apps/edge/src/alertConstants.ts:23`) and a test holding the timeout (`apps/edge/src/alerts.test.ts:288-302`). The dashboard's own browser side already bounds its reads (`apps/admin/src/api.ts:82-91` via `fetchWithTimeout`), so the Worker is the one unfenced leg left.\n\n## Proposal\nAdd one timeout constant for the dashboard Worker (matching the 10 s the site Worker uses) and pass `signal: AbortSignal.timeout(...)` in the four fetches above, mapping an abort onto each caller's existing failure message (`Unreadable` in `pipeline.ts`, `upstream(...)` in `traffic.ts`, the thrown error in `access.ts`). Extend the Worker tests (`pipeline.test.ts`, `traffic.test.ts`, plus the Access path) to spy on `AbortSignal.timeout` and to answer an aborted fetch with the existing unavailable message, mirroring `alerts.test.ts:288-302`.\n\n## Where it lands\n`apps/admin/worker/pipeline.ts`, `apps/admin/worker/traffic.ts`, `apps/admin/worker/access.ts`, and their tests. No SPEC change and no migration: timeouts only convert a hang into the existing error answers.\n\n## Acceptance criteria\n- [ ] Each of the four fetches passes an abort signal bounded by the new constant.\n- [ ] An aborted GitHub, data-branch, analytics, or certs read answers the same failure message a refused one does today.\n- [ ] A test fails if any of the four fetches stops passing the timeout.\n- [ ] `pnpm --dir apps/admin` typecheck and the admin worker tests pass.\n\n## Size and risks\nSmall: four call sites plus test updates, no schema or route change. Risk is a too-short timeout flapping on slow networks; mitigated by matching the site Worker's proven 10 s value.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `server` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed the four admin Worker fetches pass no abort signal (pipeline.ts:154,170; traffic.ts:458; access.ts:118) while the site Worker bounds the same stall with AbortSignal.timeout (alerts.ts:189,276), so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-3`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse-3",
+  "cli": "muse",
+  "secret": "MUSE_3",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-3",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#7697: needs a plan; `muse-3` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-3`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `muse-3` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-16T07:02:06Z",
+    "claimed_at": "2026-12-16T07:04:02Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": []
+}
