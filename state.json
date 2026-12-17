@@ -54797,7 +54797,8 @@
     "7918": {
       "owner": "muse-4",
       "owner_since": "2026-12-17T01:08:07Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "0aed8839a3551c80",
@@ -81285,13 +81286,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-23T01:10:12Z",
-        "number": 4534,
-        "title": "Patch: pin probe-heavy AI positions as node-budget regression tests",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-23T01:09:50Z",
         "number": 4533,
         "title": "Patch: the AI's reply spends the opponent's Credits and Trades away its dead Tradables",
@@ -82681,6 +82675,13 @@
         "at": "2026-12-17T01:08:15Z",
         "number": 7917,
         "title": "Patch: the queue population readout counts its two aggregates in one database round trip",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-17T01:08:27Z",
+        "number": 7918,
+        "title": "Patch: the daily settings read counts push devices without fetching their secrets",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
