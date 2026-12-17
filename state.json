@@ -58254,6 +58254,13 @@
     "8031": {
       "action": "plan",
       "asks": [],
+      "build_next": {
+        "from_run": "50016562815",
+        "model": "sonnet",
+        "provider": "claude-3",
+        "since": "2026-12-17T09:13:33Z",
+        "until": "2026-12-17T09:43:33Z"
+      },
       "difficulty_by": {
         "at": "2026-12-17T09:13:22Z",
         "difficulty": "medium",
