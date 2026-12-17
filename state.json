@@ -57571,33 +57571,30 @@
       "action": "build",
       "asks": [],
       "decision": {
-        "answer": "1",
-        "answer_url": "https://github.com/Jlore-Studios/JackiOh/issues/7976#issuecomment-7820474702",
-        "answered_at": "2026-12-17T20:51:22Z",
-        "answered_by": "MaxGoetzmann",
-        "asked_at": "2026-12-17T12:11:57Z",
+        "asked_at": "2026-12-17T21:28:41Z",
         "assigned": [
           "jgoetzmann",
           "MaxGoetzmann"
         ],
         "default": 1,
+        "ends": "2026-12-18T21:28:41Z",
         "hours": 24,
         "kind": "build",
         "model": "muse-spark-1.3-contributor",
         "options": [
           {
-            "change": "Resume the same fork-screen command to completion, then keep 0.75 only if forkEdgeLow is above 0 with at least 20 live forks (else revert), record the tally in the knob comment, delete the save file, and run the proving checks.",
-            "tradeoff": "Costs the remaining core-hours (roughly an hour plus forks) but delivers exactly what the issue asks with the edge read once at the end."
+            "change": "Continue the same resume command in fresh passes until the 200-deal tally exists, then keep 0.75 only if forkEdgeLow is above 0 with at least 20 live forks, else revert.",
+            "tradeoff": "Costs the remaining core-hours across passes, but delivers exactly what the issue asks with the edge read once at the end."
           },
           {
             "change": "Abandon the screen now and revert evolve to 0.5 with a comment recording the abandoned attempt.",
             "tradeoff": "Cheaper, but the screen the issue asks for never reads, so the 0.5-vs-0.75 question stays open."
           }
         ],
-        "problem": "The fork screen for #7976 is only partway done and this pass is out of time. The candidate (evolve 0.75 vs the 0.5 control) is built and the improve-dev fork screen reached 36 of 200 trunk deals before the run limit stopped it. The save file keeps every finished deal, so a fresh run resumes where this one stopped, but the tally does not exist yet and nothing may be kept or reverted until it does.",
-        "provider": "muse-1",
-        "question": "How should the next pass finish this?",
-        "why": "the save file already holds 36 finished deals and the resume path is designed for exactly this, so the screen can be completed honestly without redoing finished work."
+        "problem": "The fork screen is resumable but unfinished, and this pass was cut before the tally existed. The resume ran in a pre-merge worktree (the delivery tree's base drifted in crates/ai, which the arena's identity check refuses) and completed 15 more deals, reaching 52 of 200, before the exec wait limit stopped it. At ~68 s/deal the remaining ~148 deals need roughly 3 more core-hours, more than a pass allows. Nothing may be kept or reverted until the tally exists, so 0.75 stays provisional.",
+        "provider": "muse-2",
+        "question": "the builder needs a person to decide something",
+        "why": "Maxime already chose option 1 for this pass, progress survives in the save file deal by deal, and the screen is the issue's core acceptance item."
       },
       "died": 0,
       "difficulty_by": {
@@ -57632,7 +57629,7 @@
       "planned_model": "sonnet",
       "planned_tier": "medium",
       "provider": "muse-2",
-      "question": "How should the next pass finish this?",
+      "question": "the builder needs a person to decide something",
       "queued_at": "2026-12-17T20:51:22Z",
       "requested_by": "jgoetzmann-bot",
       "run_id": "50155663748",
