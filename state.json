@@ -89393,6 +89393,10 @@
       "8112": {
         "at": "2026-12-17T19:30:54Z",
         "why": "Confirmed the unclamped from + count at admin.rs:791 with count up to usize::MAX from replays.rs:602-609 while the 1v1 path clamps at replays.rs:673, so build the saturating_add panic fix only without the named-maximum clamp."
+      },
+      "8114": {
+        "at": "2026-12-17T19:31:09Z",
+        "why": "Confirmed is_digits takes a bound it never enforces at both port call sites passing usize::MAX in http.rs:467,477, so dropping the dead parameter keeps behavior identical."
       }
     },
     "auto_approved": [
