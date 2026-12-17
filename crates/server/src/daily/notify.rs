@@ -281,11 +281,7 @@ fn subject_of(plan: &NotifyPlan) -> String {
     }
 }
 
-/// Resend `Idempotency-Key` for one email (§9.13): stable across retries of the same plan, and
-/// different after every send that landed. A failed or crashed send marks nothing, so a retry reads
-/// the same `last_email_at` and reuses the key (Resend replays a delivered send instead of sending
-/// twice); a successful send moves `last_email_at`, so the next email, the deadline reminder on the
-/// same UTC day included, keys differently and is not swallowed as a replay of the first.
+/// Resend `Idempotency-Key` (§9.13): the previous mark, so a retry reuses the key and the reminder is new.
 fn email_key(profile_id: &str, last_email_at: Option<i64>, plan: &NotifyPlan) -> String {
     let mut pairs: Vec<(&str, i64)> = plan
         .games
@@ -296,7 +292,6 @@ fn email_key(profile_id: &str, last_email_at: Option<i64>, plan: &NotifyPlan) ->
     let mut hasher = Sha256::new();
     hasher.update(profile_id.as_bytes());
     hasher.update([0x1f]);
-    // `None` carries its own tag, so it never collides with a real `Some(0)`.
     match last_email_at {
         None => hasher.update([0]),
         Some(at) => {
@@ -882,7 +877,6 @@ mod tests {
         let passed = 1_769_472_000_000 + 2 * HOUR_MS;
         let games = vec![game("match-a", passed)];
         let first = email_key("profile-1", None, &plan(games.clone()));
-        // The first email landed at `passed`; the reminder is due 12 hours later, the same UTC day.
         let reminder = email_key("profile-1", Some(passed), &plan(games.clone()));
         assert_ne!(
             reminder, first,
