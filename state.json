@@ -60189,12 +60189,13 @@
       "merge_owner": "muse-4",
       "merged": true,
       "pending_request": false,
-      "provider": "muse-4",
+      "provider": "claude-6",
       "queued_at": "2026-12-17T13:14:10Z",
-      "run_id": "50061617906",
+      "run_id": "pending:ec743c54-1797518306",
       "runs_on": "ubuntu-latest",
+      "spot_check": true,
       "spot_check_n": 1150,
-      "started_at": "2026-12-17T13:15:46Z",
+      "started_at": "2026-12-17T14:39:18Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -60993,9 +60994,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-17T14:38:11Z",
+    "at": "2026-12-17T14:39:18Z",
     "url": "",
-    "what": "review #8046 on muse-2"
+    "what": "spot-check #8065 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-17T14:19:00Z",
@@ -87382,7 +87383,15 @@
         "n": 1150,
         "pr": 8065,
         "queued_at": "2026-12-17T14:35:20Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-6",
+          "tier": "strong"
+        },
+        "run_id": "pending:ec743c54-1797518306",
         "sha": "7eb41c3f3ac31b8db8b6332960d4bb16f4eb7a51",
+        "started_at": "2026-12-17T14:39:18Z",
         "status": "queued",
         "title": "Patch: fuzz_full watches both fuzz wave drivers above their test modules",
         "tries": 0
