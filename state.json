@@ -59477,6 +59477,19 @@
       "action": "plan",
       "asks": [],
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          7894
+        ],
+        "building": [],
+        "ends": "2026-12-17T13:37:34Z",
+        "paths": [
+          "crates/server/src/db/fake.rs",
+          "crates/server/src/config.rs",
+          "crates/server/README.md"
+        ],
+        "since": "2026-12-17T11:37:34Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-17T11:25:43Z",
