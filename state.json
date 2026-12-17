@@ -54739,7 +54739,7 @@
       "taken_asks": []
     },
     "7919": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
       "difficulty_by": {
         "at": "2026-12-17T02:00:31Z",
@@ -54778,25 +54778,24 @@
         "reason": "planned on opus",
         "trail": "- said: Rating first: **hard**, by line 2 of the rule (\"The AI\"). The change is in `crates/ai/src/unstoppable.rs`, the check behind the ladder bots' concession decision. Now the reading.\n- Bash: {\"command\": \"cat .bot-notes.md 2>/dev/null | head -40; ls -la .bot-plan.md 2>/dev/null; cat crates/ai/src/unstoppable.rs | head -120\", \"description\": \"Read prior notes and the unstoppable module\"}\n- Bash: {\"command\": \"sed -n 60,160p crates/shared/src/bots/decide.rs\", \"description\": \"Read the bots decide caller\"}\n- Bash: {\"command\": \"sed -n 740,800p crates/ai/src/lethal.rs; echo ----; sed -n 30,120p crates/ai/src/skill.rs\", \"description\": \"Read the _counted precedents in lethal.rs and skill.rs\"}\n- Grep: {\"pattern\": \"fn note_sim_panic|struct SimPanicTally|SimPanics|PanicTally|sim_panics\", \"path\": \"crates/ai/src\", \"output_mode\": \"content\", \"head_limit\": 60}\n- Bash: {\"command\": \"sed -n 800,815p crates/ai/src/lethal.rs; echo ----; sed -n 190,240p crates/ai/src/simulate.rs; echo ---; sed -n 300,400p crates/ai/src/simulate.rs; echo ---; sed -n 680,720p crates/ai/sr\u2026\n- Bash: {\"command\": \"git log --oneline -300 | grep -E '#7805|#7847|#7622|7805|7847|7622' | head; echo ---; grep -rn \\\"unstoppable_lethal\\\" --include=*.rs --include=*.ts --include=*.md . 2>/dev/null | grep -v\u2026\n- Grep: {\"pattern\": \"catch_unwind\", \"path\": \"crates/ai/src\", \"output_mode\": \"content\"}\n- Bash: {\"command\": \"for spec in decide.rs:78:105 decide.rs:1000:1030 decide.rs:1135:1185 duos.rs:568:600 match_.rs:405:425 match_.rs:518:540 simulate.rs:925:960 unstoppable.rs:120:260; do f=${spec%%:*}; r=$\u2026\n- Bash: {\"command\": \"grep -n \\\"TRIAL_PANIC\\\\|PANIC\\\" crates/ai/tests/ai/decide.rs | head -30; echo ---; grep -rn \\\"lethal_hint_counted\\\\|skill_miss_action_counted\\\\|create_tally_counter\\\" crates --include=*.\u2026\n- Bash: {\"command\": \"grep -rn \\\"TRIAL_PANIC\\\\|trial_panic\\\" crates | head -10; echo ---; sed -n 430,520p crates/ai/tests/ai/lethal_hint.rs\", \"description\": \"Locate TRIAL_PANIC and read the lethal_hint_counte\u2026\n- Bash: {\"command\": \"grep -n \\\"fn install_panicking_coin\\\\|COIN_PANIC\\\\|fn \\\\|^use\\\\|^mod\\\\|^pub\\\" crates/ai/tests/ai/sim_panics.rs | head -40; echo; sed -n \\\"$(grep -n 'fn install_panicking_coin' crates/ai/\u2026\n- Bash: {\"command\": \"sed -n 1,200p crates/ai/tests/ai/catch_scan.rs; sed -n 20,38p crates/ai/tests/ai/sim_panics.rs\", \"description\": \"Read the catch_scan test and install_with helper\"}\n- Bash: {\"command\": \"grep -rn \\\"sim_panics\\\\|first_sim_panic\\\\|tally\\\" crates/server/src crates/shared/src crates/wasm* 2>/dev/null | head -20; echo ---; grep -n \\\"unstoppable\\\\|create_tally_counter\\\\|lethal\u2026\n- Bash: {\"command\": \"grep -rln \\\"bots::decide\\\\|bots::{decide\\\\|BotChoice\\\" crates apps/web/src 2>/dev/null | grep -v target | head; echo ---; grep -n \\\"pub struct BotChoice\\\" -A 18 crates/shared/src/bots/de\u2026\n- Bash: {\"command\": \"grep -rn \\\"pub fn register_scripts\\\" -A 12 crates/engine/src | head -30\", \"description\": \"Check whether register_scripts is thread-local\"}\n- Bash: {\"command\": \"git show --stat 02f405a63 | head -30; echo; git show --stat 049531950 | head -30\", \"description\": \"See which files the #7805 and #7847 fixes touched\"}\n- Bash: {\"command\": \"git show 02f405a63 -- crates/ai/README.md docs/v0.3.0/SURFACE.md crates/ai/src/simulate.rs | grep '^[-+]' ; echo ---; grep -n \\\"unstoppable\\\" crates/ai/README.md docs/v0.3.0/SURFACE.md s\u2026\n- Bash: {\"command\": \"sed -n 600,625p crates/ai/README.md; echo ---; sed -n 896,910p crates/ai/src/simulate.rs; echo ---; grep -n \\\"comments check\\\" -A 8 crates/tools/README.md | head -25\", \"description\": \"Re\u2026\n- Bash: {\"command\": \"grep -n \\\"unstoppable\\\\|catch_scan\\\\|\\\\\\\"crates/ai/src/lethal.rs\\\\|crates/ai/README\\\\|SURFACE\\\" crates/tools/comment-density.json | head; head -c 600 crates/tools/comment-density.json; e\u2026\n- Bash: {\"command\": \"ls -la target/release/jackioh 2>/dev/null; ls target 2>/dev/null | head\", \"description\": \"Check whether the jackioh tool binary is already built\"}\n- Bash: {\"command\": \"python3 -I - <<'EOF'\\nimport os,re\\ntot=0;com=0\\nfor root,dirs,files in os.walk('crates/ai'):\\n if 'target' in root: continue\\n for f in files:\\n if not f.endswith('.rs'): continue\\n s=o\u2026\n- Bash: {\"command\": \"git show --stat 8291337c1 | sed -n 1,30p; ls spec/rulings/R2660000.md spec/rulings/R7672000.md; grep -n \\\"panic\\\" spec/rulings/R2660000.md | head\", \"description\": \"Check #7622's files an\u2026\n- Bash: {\"command\": \"sed -n 906,930p crates/ai/src/simulate.rs; grep -n \\\"fn take\\\" -A 25 crates/ai/src/simulate.rs | grep -n \\\"should_stop\\\" | head\", \"description\": \"Check where simulate polls the node coun\u2026\n- Bash: {\"command\": \"grep -n \\\"SURFACE\\\" crates/tools/tests/acceptance.rs | head -8; grep -rn \\\"README.md\\\" crates/ai/tests/*.rs crates/ai/tests/ai/*.rs 2>/dev/null | head -5; sed -n 824,830p docs/v0.3.0/SUR\u2026\n- Bash: {\"command\": \"ls crates/ai/tests/; grep -n \\\"\\\\[\\\\[test\\\\]\\\\]\\\" -A 4 crates/ai/Cargo.toml; grep -n \\\"^\\\\[features\\\\]\\\" -A 6 crates/ai/Cargo.toml; grep -n \\\"^ai\\\\b\\\\|jackioh-ai\\\\|\\\\[ai\\\\]\\\\|name = \\\\\\\"\u2026\n- Bash: {\"command\": \"sed -n 1,40p crates/ai/Cargo.toml\", \"description\": \"Read the AI crate manifest\"}\n- said: I have what I need. Writing the plan draft now.\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-7919/.bot-plan.md\", \"content\": \"## Goal\\n\\nThe plan narrows the issue in one place: `crates/shared/src/bots/decide.rs` stays unchanged, by the issue's\u2026\n- said: <!-- bot: {\"difficulty\": \"hard\", \"why\": \"Line 2, the AI: the change is in crates/ai/src/unstoppable.rs, the ladder bots' concession check (R2660000)\"} -->"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
-      "owner": "claude-6",
-      "owner_since": "2026-12-17T01:50:20Z",
-      "owner_why": "handed off from `muse-3`: its owner `muse-3` has no strong seat, which it needs",
+      "live": "building",
+      "owner": "claude-1",
+      "owner_since": "2026-12-17T04:20:00Z",
+      "owner_why": "handed off from `claude-6`: `claude-6` is busy: its lanes are all taken",
       "pending_request": false,
       "planned_at": "2026-12-17T02:00:34Z",
       "planned_by": "`claude-6` (claude, `opus`, strong)",
       "planned_by_id": "claude-6",
       "planned_model": "opus",
       "planned_tier": "strong",
-      "provider": "claude-6",
+      "provider": "claude-1",
       "queued_at": "2026-12-17T01:09:34Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "49954117743",
+      "run_id": "pending:9f4bedb2-1797481162",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-17T01:50:20Z",
+      "started_at": "2026-12-17T04:20:00Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -55554,9 +55553,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-17T04:08:45Z",
+    "at": "2026-12-17T04:20:00Z",
     "url": "",
-    "what": "review #7938 on claude-1"
+    "what": "build #7919 on claude-1"
   },
   "last_sweep": {
     "at": "2026-12-17T04:10:36Z",
