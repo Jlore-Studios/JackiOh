@@ -30,6 +30,7 @@ use indexmap::{IndexMap, IndexSet};
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use tokio::sync::{mpsc, watch};
+use tokio::task::JoinSet;
 
 use jackioh_shared::economy::rewards::utc_day_bounds;
 use jackioh_shared::notify::{NotifyInput, NotifyPlan, WaitingGame, decide_notify, next_notify_at};
@@ -40,8 +41,8 @@ use crate::api::queue::new_uuid;
 use crate::app::App;
 use crate::config::{
     DAILY_NOTIFY_QUEUE, DAILY_PLAYER_EMAILS_PER_DAY, DAILY_SWEEP_MINUTES, MS_PER_DAY,
-    NOTIFICATIONS_KEEP_DAYS, PLAYER_EMAIL_FROM, PLAYER_EMAIL_TIMEOUT_MS, PUSH_FIELD_MAX_LENGTH,
-    PUSH_MAX_DEVICES,
+    NOTIFICATIONS_KEEP_DAYS, PLAYER_EMAIL_FROM, PLAYER_EMAIL_TIMEOUT_MS, PUSH_ACCOUNT_DEADLINE_MS,
+    PUSH_FIELD_MAX_LENGTH, PUSH_MAX_DEVICES,
 };
 use crate::daily::games::{load, settle, waiting_of};
 use crate::daily::webpush::{self, PushOutcome, Subscription};
@@ -378,35 +379,77 @@ pub fn push_payload(plan: &NotifyPlan) -> Value {
     })
 }
 
-async fn send_pushes(app: &App, subscriptions: &[PushSubRow], plan: &NotifyPlan, now: i64) -> bool {
-    let Some(keys) = &app.daily.push else {
+async fn send_pushes(app: &Arc<App>, subscriptions: &[PushSubRow], plan: &NotifyPlan, now: i64) -> bool {
+    if app.daily.push.is_none() {
         return false;
-    };
+    }
     let payload = push_payload(plan);
+    // One task per device, all at once: a hanging push service stalls only its own send, never the
+    // account's other devices (§9.13). Each task owns an `Arc<App>` clone and its row's fields, so
+    // the fan-out needs no `'static` borrow of the caller; `subscriptions.len()` is already capped
+    // at `PUSH_MAX_DEVICES`, so it is bounded without a new limit.
+    let mut sending = JoinSet::new();
+    for (index, row) in subscriptions.iter().enumerate() {
+        let app = Arc::clone(app);
+        let endpoint = row.endpoint.clone();
+        let p256dh = row.p256dh.clone();
+        let auth = row.auth.clone();
+        let payload = payload.clone();
+        sending.spawn(async move {
+            let subscription = Subscription {
+                endpoint: &endpoint,
+                p256dh: &p256dh,
+                auth: &auth,
+            };
+            let outcome = match app.daily.push.as_ref() {
+                Some(keys) => webpush::send(&app.daily.http, keys, &subscription, &payload, now / 1000).await,
+                None => PushOutcome::Failed("the server has no VAPID keys".to_string()),
+            };
+            (index, outcome)
+        });
+    }
+    // The per-send `PUSH_TIMEOUT_MS` caps each device; this deadline is only a backstop so one slow
+    // host cannot stall the sweep. Sends finished before it keep their outcomes; the rest count as
+    // failed, and dropping the set aborts their tasks.
+    let mut outcomes: Vec<Option<PushOutcome>> = (0..subscriptions.len()).map(|_| None).collect();
+    let drained = async {
+        while let Some(joined) = sending.join_next().await {
+            match joined {
+                Ok((index, outcome)) => outcomes[index] = Some(outcome),
+                Err(error) => tracing::warn!(event = "daily.push.failed", reason = %error),
+            }
+        }
+    };
+    let _ = tokio::time::timeout(Duration::from_millis(PUSH_ACCOUNT_DEADLINE_MS), drained).await;
+    // In subscription order, so concurrency does not interleave the logs.
     let mut any = false;
-    for row in subscriptions {
-        let subscription = Subscription {
-            endpoint: &row.endpoint,
-            p256dh: &row.p256dh,
-            auth: &row.auth,
-        };
-        match webpush::send(&app.daily.http, keys, &subscription, &payload, now / 1000).await {
+    let mut gone: Vec<&str> = Vec::new();
+    for (row, outcome) in subscriptions.iter().zip(outcomes.iter_mut()) {
+        match outcome
+            .take()
+            .unwrap_or_else(|| PushOutcome::Failed("the per-account push deadline passed".to_string()))
+        {
             PushOutcome::Sent => any = true,
             PushOutcome::Gone => {
                 tracing::info!(event = "daily.push.gone", profileId = %row.profile_id);
-                let deleted = async {
-                    let mut tx = app.db.begin(None).await?;
-                    tx.push_subs_delete(&row.endpoint, None).await?;
-                    tx.commit().await
-                }
-                .await;
-                if let Err(error) = deleted {
-                    tracing::warn!(event = "daily.push.delete_failed", message = %error);
-                }
+                gone.push(row.endpoint.as_str());
             }
             PushOutcome::Failed(reason) => {
                 tracing::warn!(event = "daily.push.failed", profileId = %row.profile_id, reason = %reason);
             }
+        }
+    }
+    if !gone.is_empty() {
+        let deleted = async {
+            let mut tx = app.db.begin(None).await?;
+            for endpoint in &gone {
+                tx.push_subs_delete(endpoint, None).await?;
+            }
+            tx.commit().await
+        }
+        .await;
+        if let Err(error) = deleted {
+            tracing::warn!(event = "daily.push.delete_failed", message = %error);
         }
     }
     any
