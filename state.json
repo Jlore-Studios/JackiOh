@@ -60084,12 +60084,9 @@
           8056,
           8051,
           8049,
-          8019,
-          7599
+          8019
         ],
-        "building": [
-          7599
-        ],
+        "building": [],
         "ends": "2026-12-17T15:16:46Z",
         "paths": [
           "crates/engine/src/testkit/invariants.rs",
