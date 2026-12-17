@@ -86777,7 +86777,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "8067": {
+        "at": "2026-12-17T13:42:29Z",
+        "why": "Confirmed: ?page= runs to ~43M (config.rs:979) with OFFSET on all four list statements (db/pg.rs:8087) against a 10-connection pool (db/pg.rs:1689), the edge keys the full URL (edge/routing.ts:195), and the client already walks nextBefore cursors, so the plan measures and sets a small bound."
+      }
+    },
     "auto_approved": [
       "2026-12-16T13:09:00Z",
       "2026-12-16T13:33:16Z",
