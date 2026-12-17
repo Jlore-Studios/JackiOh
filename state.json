@@ -60739,6 +60739,8 @@
       }
     },
     "8078": {
+      "action": "review",
+      "asks": [],
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-17T11:55:21Z",
@@ -60752,8 +60754,11 @@
         "trail": "\"command\": \"sleep 590; wc -l fork-screen-7951.jsonl; grep -E '^test result|FAILED|panicked' /tmp/aitest-7951.out | head; tail -2 /tmp/aitest-7951.out\", \"timeout\": 600000}\n- said: All `jackioh-ai` tests pass at 1.0 (lib 175, `ai` 1579, `ai_slow` 156 with 15 daily-ignored), so 1.0 is keepable if the screen says so. Checking screen progress:\n- Bash: {\"command\": \"pgrep -fa cand-jackioh | head -3; wc -l fork-screen-7951.jsonl; cat /tmp/screen-7951.out | head; cut -c1-20 fork-screen-7951.jsonl | tail -17 | tr '\\\\n' ' '\\ncat >> .bot-notes.md <<EOF\\n\u2026\n- Bash: {\"command\": \"grep -n -i 'continued run\\\\|\\\"continue\\\"\\\\|unfinished\\\\|cut off\\\\|status.*partial\\\\|in_progress\\\\|\\\"status\\\"' bot/README.md | head -30\"}\n- Bash: {\"command\": \"sed -n 1225,1260p bot/README.md; sed -n 1465,1480p bot/README.md; grep -n -i 'long-running\\\\|screen\\\\|wall time\\\\|hours' bot/README.md | head -20\"}\n- Bash: {\"command\": \"grep -rn '\\\"status\\\"' bot/go/internal --include=*.go -l | head; grep -rn 'case \\\"done\\\"\\\\|\\\"continue\\\"\\\\|\\\"partial\\\"\\\\|StatusContinue\\\\|\\\"cut\\\"' bot/go/internal --include=*.go | grep -v \u2026\n- Bash: {\"command\": \"grep -rln 'human_required' bot/go/internal --include=*.go | grep -v _test; grep -rn 'Status *string\\\\|status == \\\"\\\\|Status == \\\"' bot/go/internal --include=*.go | grep -v _test | head -\u2026\n- Bash: {\"command\": \"sed -n 160,230p bot/go/internal/verdicts/verdicts.go; grep -n 'interrupted' bot/go/internal/work/*.go | grep -v _test | head -20\"}\n- Bash: {\"command\": \"sed -n 1,80p bot/go/internal/work/endings.go; grep -n '\\\"unknown\\\"' bot/go/internal/work/*.go | grep -v _test | head\"}\n- Bash: {\"command\": \"grep -n 'budget\\\\|Budget' bot/go/internal/work/item.go | head -30; sed -n 1230,1260p bot/go/internal/work/item.go\"}\n- Bash: {\"command\": \"grep -rn 'TimedOut' bot/go/internal/work/*.go | grep -v _test | head -20\"}\n- Bash: {\"command\": \"sed -n 270,310p bot/go/internal/work/work.go; sed -n 1260,1330p bot/go/internal/work/item.go\"}\n- Bash: {\"command\": \"git log --oneline -300 | grep -i -E 'screen|work in progress' | head -20; grep -rn 'fork screen\\\\|fork-screen' bot/README.md bot/go/internal/prompts 2>/dev/null | head\"}\n- Bash: {\"command\": \"git show 2b59e0794 --stat | head -30; git show 2b59e0794 | sed -n '/^Pull\\\\|^ /p' | head -60\"}\n- Bash: {\"command\": \"git show 2b59e0794 -- crates/ai/src/config.rs | head -30\"}\n- Bash: {\"command\": \"sed -n 975,1000p bot/go/internal/work/work.go; sed -n 1085,1100p bot/go/internal/work/work.go; sed -n 245,275p bot/go/internal/work/endings.go\"}\n- Bash: {\"command\": \"grep -rln 'R4607000' crates/tools/src | head; grep -rn 'torn\\\\|truncated\\\\|partial line\\\\|half-written\\\\|last line' $(grep -rln 'R4607000' crates/tools/src) | head\"}\n- Bash: {\"command\": \"echo \\\"- $(date -u +%H:%M) screen at $(($(wc -l < fork-screen-7951.jsonl)-1)) deals; running fmt + clippy -p jackioh-ai\\\" >> .bot-notes.md; cargo fmt --check && echo FMT_OK; cargo clippy\u2026\n- said: fmt and clippy are clean at 1.0. Now I'll update the State in the notes before the long wait.\n- Bash: {\"command\": \"python3 - <<'EOF'\\nimport re\\np='.bot-notes.md'\\ns=open(p).read()\\ni=s.index('## State'); j=s.index('## Log')\\nstate='''## State\\n- Control = base 8e1371942 (the branch's base now; the p\u2026\n- Bash: {\"command\": \"date -u +%H:%M; pgrep -fa 'jackioh' | head; ls -la --time-style=+%H:%M fork-screen-7951.jsonl\"}\n- said: Screen is running (16 deals in, about 20 deals/hour), so it will take several more hours. I'll keep waiting and updating the notes.\n- Bash: {\"command\": \"sleep 590; date -u +%H:%M; echo $(( $(wc -l < fork-screen-7951.jsonl) - 1 )) deals\", \"timeout\": 600000}\n- Bash: {\"command\": \"sleep 590; date -u +%H:%M; echo $(( $(wc -l < fork-screen-7951.jsonl) - 1 )) deals; top -bn1 | sed -n 7,12p\", \"timeout\": 600000}\n- Bash: {\"command\": \"sleep 595; date -u +%H:%M; echo $(( $(wc -l < fork-screen-7951.jsonl) - 1 )) deals\", \"timeout\": 600000}\n- Bash: {\"command\": \"python3 -c \\\"\\nimport json\\nfor l in open('fork-screen-7951.jsonl').readlines()[1:]:\\n d=json.loads(l); print(d['deal'], [k for k in d.keys()], str(d.get('forks',''))[:200])\\n\\\" | head -\u2026\n- Bash: {\"command\": \"sed -n 1425,1460p bot/go/internal/work/item.go; grep -n 'report.Status\\\\b\\\\|Status == \\\"unknown\\\"\\\\|\\\"unknown\\\"' bot/go/internal/work/*.go bot/go/internal/deliver/*.go | grep -v _test | \u2026\n- Bash: {\"command\": \"echo \\\"- $(date -u +%H:%M) waiting on screen; plan to end this pass with an honest in-progress report (save file kept in tree so the next pass/run resumes)\\\" >> .bot-notes.md; sleep 580;\u2026\n- Bash: {\"command\": \"sleep 595; date -u +%H:%M; echo $(( $(wc -l < fork-screen-7951.jsonl) - 1 )) deals\", \"timeout\": 600000}\n- Bash: {\"command\": \"sleep 595; date -u +%H:%M; echo $(( $(wc -l < fork-screen-7951.jsonl) - 1 )) deals\", \"timeout\": 600000}\n- Bash: {\"command\": \"sleep 595; date -u +%H:%M; echo $(( $(wc -l < fork-screen-7951.jsonl) - 1 )) deals\", \"timeout\": 600000}\n- Bash: {\"command\": \"python3 -c \\\"\\nimport json\\nL=open('fork-screen-7951.jsonl').readlines()[1:]\\nf=sum(len(json.loads(l)['forks']) for l in L); print(len(L),'deals',f,'forks')\\nd=json.loads(L[-1]); print({\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='.bot-notes.md'\\ns=open(p).read()\\ns=s.replace(\\\"About 16-20 deals/hour on 4 cores, so ~10 h for 200 deals: it crosses calls and runs.\\\",\\\"Measured: 21 deals (7 fork\u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/.logins/claude-3/claude/projects/-home-runner-work-JackiOh-JackiOh/memory/fork-screen-in-bot-runs.md\", \"content\": \"---\\nname: fork-screen-in-bot-runs\\ndesc\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/.logins/claude-3/claude/projects/-home-runner-work-JackiOh-JackiOh/memory/ && echo \\\"- [Fork screens in bot runs](fork-screen-in-bot-runs.md) \\u2014 share\u2026\n- said: <!-- bot: {\"status\": \"in_progress\", \"title\": \"Patch: fork-screen the AI's stay-turn share on the improve-dev fork screen\", \"next_model\": \"opus\"} --> ## This change isn't finished yet. Do not approve or merge it until the screen has printed its tally. The fork screen needs far longer than one call. \u2026"
       },
       "issue": 7951,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-17T14:26:55Z",
         "from_run": "50046957502",
         "gates": [
           {
@@ -60882,7 +60887,11 @@
         "source": "build",
         "until": "2026-12-17T14:55:06Z"
       },
+      "pending_request": false,
+      "provider": "claude-3",
       "queued_at": "2026-12-17T14:25:06Z",
+      "run_id": "pending:c43a45c2-1797517558",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17124808676,
@@ -60900,6 +60909,9 @@
         "provider": "claude-3",
         "run": "50046957502"
       },
+      "started_at": "2026-12-17T14:26:55Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -60913,9 +60925,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-17T14:21:43Z",
+    "at": "2026-12-17T14:26:55Z",
     "url": "",
-    "what": "plan #8076 on muse-1"
+    "what": "review #8078 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-17T14:03:08Z",
