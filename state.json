@@ -60270,6 +60270,18 @@
     "8070": {
       "action": "review",
       "asks": [],
+      "cleared": {
+        "approver": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-6",
+          "tier": "strong"
+        },
+        "at": "2026-12-17T20:31:12Z",
+        "built_by": "claude-6",
+        "by": "`claude` (strong)",
+        "sha": "b60364d8a38bcc7c76120f2df65d341536d8b0ff"
+      },
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-17T10:36:25Z",
@@ -60285,6 +60297,7 @@
       "issue": 7975,
       "kind": "review",
       "live": "reviewing",
+      "merge_owner": "claude-6",
       "pending_request": false,
       "provider": "claude-6",
       "queued_at": "2026-12-17T13:43:54Z",
