@@ -999,8 +999,10 @@ describe("Audit", () => {
     fireEvent.change(screen.getByTestId(testids.auditUntil), { target: { value: "2026-11-01T02:00" } });
     await user.click(screen.getByTestId(testids.auditApply));
     expect(screen.getByTestId(testids.auditDateError)).toHaveTextContent("since must not be after until");
+    // Let a request a reversed Apply wrongly sent reach the fake; every audit call counts, whatever its query.
+    await act(async () => {});
+    expect(fake.calls.filter((call) => call.url.startsWith("/api/admin/audit"))).toHaveLength(1);
     expect(fake.sent("GET", "/api/admin/audit")).toHaveLength(1);
-    expect(fake.sent("GET", `/api/admin/audit?since=${Date.parse("2026-11-01T04:00")}`)).toHaveLength(0);
     expect(screen.getAllByTestId(testids.auditRow)).toHaveLength(2);
   });
 
@@ -1018,6 +1020,8 @@ describe("Audit", () => {
     fireEvent.change(screen.getByTestId(testids.auditUntil), { target: { value: since } });
     await user.click(screen.getByTestId(testids.auditApply));
     expect(screen.getByTestId(testids.auditDateError)).toBeInTheDocument();
+    await act(async () => {});
+    expect(fake.calls.filter((call) => call.url.startsWith("/api/admin/audit"))).toHaveLength(1);
     fireEvent.change(screen.getByTestId(testids.auditSince), { target: { value: since } });
     fireEvent.change(screen.getByTestId(testids.auditUntil), { target: { value: until } });
     await user.click(screen.getByTestId(testids.auditApply));
