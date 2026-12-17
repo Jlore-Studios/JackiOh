@@ -56202,7 +56202,7 @@
       }
     },
     "7948": {
-      "action": "revise",
+      "action": "review",
       "asks": [],
       "audit_tier": "",
       "cross_rounds": 1,
@@ -56222,10 +56222,12 @@
       },
       "interruptions": 0,
       "issue": 7906,
-      "kind": "revise",
+      "kind": "review",
       "last_findings": [],
-      "live": "revising",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-17T09:17:52Z",
         "from_run": "50012230213",
         "gates": [
           {
@@ -56356,7 +56358,7 @@
       "review_floor": "",
       "review_notes": "",
       "round_tier": "medium",
-      "run_id": "50012230213",
+      "run_id": "pending:ec42d1b1-1797499027",
       "runs_on": "ubuntu-latest",
       "session": {
         "action": "revise",
@@ -56376,7 +56378,7 @@
         "run": "50012230213"
       },
       "source": "",
-      "started_at": "2026-12-17T08:39:11Z",
+      "started_at": "2026-12-17T09:17:52Z",
       "stop_requested": false,
       "taken_asks": [],
       "verdict_rounds": 0,
@@ -58614,9 +58616,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-17T09:11:17Z",
+    "at": "2026-12-17T09:17:52Z",
     "url": "",
-    "what": "suggestions (rules) on muse-3"
+    "what": "review #7948 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-17T09:02:53Z",
