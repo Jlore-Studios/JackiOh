@@ -62044,6 +62044,8 @@
       "taken_asks": []
     },
     "8101": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-17T17:21:27Z",
@@ -62057,8 +62059,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the remaining numeric query-string parsers share one helper\"} -->\n- ## What changed\n- The four hand-rolled numeric query-string parsers now share one generic helper, `query_number`, beside `query_trimmed` in `crates/server/src/api/http.rs`. It trims a present value, parses it, range-checks it, and builds the 400 from caller-supplied messages; absent stays `None` so callers keep thei\u2026\n- The only behavior change is the intended one: leading/trailing spaces (e.g. `?from= 5`, `?before_id= 5`) now parse everywhere instead of 400ing on three of the four sites. Empty still 400s; `?count=0` still says `count must be at least 1`; huge `?count=` still parses and is clamped downstream; all \u2026\n- ## How I tested it\n- - `cargo test -p jackioh-server --lib -- query_number page_query`: 3 new tests pass \u2014 trim/absent/empty handling and a table asserting each caller's exact 400 text (including the quoted `\"before\"`/`\"limit\"` texts with `i64::MAX` and the separate `count must be at least 1` range text), plus `page_qu\u2026\n- - `cargo test -p jackioh-server --lib`: all 215 pass, 0 failed.\n- - `cargo fmt --check` clean (after one `cargo fmt` pass over my own lines), `cargo clippy -p jackioh-server --all-targets -- -D warnings` clean, `cargo jackioh spec check` green (3577 rulings, no new ruling cited).\n- ## Decisions the issue didn't settle\n- - Notifications got a `notification_page_bound(req, name, max)` wrapper instead of two inline message builds, since both params share the min (1) and the single parse-and-range message; rejected the inline duplication.\n- - Rejected giving the helper a `default` parameter (per the plan): notifications' `?before=` must stay `None` when absent, which no `default: T` can express.\n- - No new tests for `list`, `get_audit` or `get_daily` beyond the message table in `http.rs`: those handlers need an app/db to call, while the table pins their exact argument sets and messages, which is where the byte-identical contract lives.\n- Reviewers should look twice at the `page_query` rewrite: the old `count == 0` check folded into `min = 1`, and `from`'s range (`0..=usize::MAX`) deliberately never fires so huge offsets still reach the existing `from >= total` refusal.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-8094 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-8094/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 8094,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-17T18:08:51Z",
         "from_run": "50112678337",
         "gates": [
           {
@@ -62183,7 +62188,14 @@
         "source": "build",
         "until": "2026-12-17T18:35:54Z"
       },
+      "pending_request": false,
+      "provider": "muse-3",
       "queued_at": "2026-12-17T18:05:54Z",
+      "run_id": "pending:a62aa692-1797530877",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-17T18:08:51Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -62197,9 +62209,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-17T18:02:49Z",
+    "at": "2026-12-17T18:08:51Z",
     "url": "",
-    "what": "plan #8100 on muse-1"
+    "what": "review #8101 on muse-3"
   },
   "last_sweep": {
     "at": "2026-12-17T17:47:39Z",
