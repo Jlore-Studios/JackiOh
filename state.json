@@ -62308,9 +62308,11 @@
         "by": "`claude` (strong)",
         "sha": "5fd14697e3d162a9e695ecb7d6b9db21b32094cb"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-17T17:51:38Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-17T18:37:37Z",
         "family": "claude",
@@ -62320,6 +62322,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-8085/crates/engine/src/testkit/invariants.rs\", \"offset\": 38, \"limit\": 14}\n- said: Line 44 is 109 wide; adding \", I24\" gives ~114. Fits within ~118, but I'll move \"I21,\" conservatively? Check max width first.\n- Bash: {\"command\": \"awk 'NR<120 && /^\\\\/\\\\/!/ {if(length>m)m=length} END{print m}' crates/engine/src/testkit/invariants.rs\"}\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-8085/crates/engine/src/testkit/invariants.rs\", \"old_string\": \"stateless invariants (I5, I7, I10, I11, I16, I17) and to I19, I21,\u2026\n- Bash: {\"command\": \"cargo fmt --check && cargo jackioh comments check 2>&1 | tail -5; cargo test -p jackioh-engine --features testkit --test rules invariants 2>&1 | tail -5\", \"timeout\": 600000}\n- Bash: {\"command\": \"sleep 540; tail -5 /tmp/claude-1001/-home-runner-work--temp-work-item-8085/586bea06-ccf0-474b-9cde-62117c55ac31/tasks/b31gxpl31.output\", \"timeout\": 600000}\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the I14 module doc names I24 among the branch checks\"} --> The I14 entry in the module doc of `crates/engine/src/testkit/invariants.rs` now lists I24 among the stateless invariants that I14's sampled branches are held to. The list reads `(I5, I7, I10, I\u2026"
       },
+      "interruptions": 0,
       "issue": 8085,
       "kind": "review",
       "live": "reviewing",
