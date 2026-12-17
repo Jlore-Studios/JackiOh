@@ -54802,6 +54802,13 @@
     "7916": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-17T01:32:28Z",
+        "difficulty": "medium",
+        "provider": "claude-4",
+        "tier": "medium",
+        "why": "Rule lines 1-5 don't hold: the change is confined to `send_pushes` in crates/server/src/daily/notify.rs plus a new config constant and tests, with no engine, AI, cross-crate, migration or 40-file change."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
