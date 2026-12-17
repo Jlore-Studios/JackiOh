@@ -86932,12 +86932,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "8076": {
-        "at": "2026-12-17T14:18:24Z",
-        "why": "Confirmed failures.py:177-380 leaves four readers unpinned with no test naming them, while fuzz.rs:6451 and pool_probe.rs:415 prove the live-read pin and gate.rs:356 can drift from GATE_WINS, so keep it to one small test file."
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-12-16T14:28:27Z",
       "2026-12-16T15:07:05Z",
@@ -87014,7 +87009,8 @@
       "2026-12-17T13:42:47Z",
       "2026-12-17T13:50:15Z",
       "2026-12-17T13:57:46Z",
-      "2026-12-17T13:57:46Z"
+      "2026-12-17T13:57:46Z",
+      "2026-12-17T14:18:28Z"
     ],
     "decided": [
       {
