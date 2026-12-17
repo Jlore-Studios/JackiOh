@@ -81527,7 +81527,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "7931": {
+        "at": "2026-12-17T02:56:54Z",
+        "why": "Confirmed the live 1 more effects singular bug at apps/web/src/game/HeroTray.tsx:217 and the inline ternaries the scan explicitly passes at apps/web/src/writing.test.ts:592-597, sweeping all remaining sites for one-import upkeep."
+      }
+    },
     "auto_approved": [
       "2026-12-16T03:37:10Z",
       "2026-12-16T03:37:10Z",
