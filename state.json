@@ -58078,7 +58078,8 @@
     "8028": {
       "owner": "muse-2",
       "owner_since": "2026-12-17T08:51:40Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "8029": {
       "owner": "muse-2",
@@ -84557,13 +84558,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-09T20:40:29Z",
-        "number": 6263,
-        "title": "Patch: the hourly daily-games sweep reads the server's answer, so the Worker stops counting it as open forever",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-09T19:21:47Z",
         "number": 6253,
         "title": "Patch: a Defense Position card shakes sideways when it is hit instead of standing upright mid-shake",
@@ -85957,6 +85951,13 @@
         "title": "Patch: Start disconnect grace for an absent seat after a restart or no-show",
         "verdict": "came to nothing",
         "why": "closed unbuilt by a person (completed)"
+      },
+      {
+        "at": "2026-12-17T08:51:53Z",
+        "number": 8028,
+        "title": "Patch: the board's place words read one way",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
       }
     ],
     "declined": [
