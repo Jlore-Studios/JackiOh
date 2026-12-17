@@ -81210,6 +81210,10 @@
       "7920": {
         "at": "2026-12-17T01:09:21Z",
         "why": "No whole-set check exists since crates/ai/tests/ai/catch_scan.rs:5-13 holds only the decision path while unstoppable.rs:40 stays silent and acceptance scans are established so keep upkeep to allow-list lines."
+      },
+      "7921": {
+        "at": "2026-12-17T01:09:26Z",
+        "why": "AI_EVAL trap_reveal stays 0.5 untuned Unscreened at crates/ai/src/config.rs:1801-1802 with r7322000 scenes holding it and training/improve.md:44-46 assigns this rare trigger to the fork screen unlike #7885 and #7872."
       }
     },
     "auto_approved": [
