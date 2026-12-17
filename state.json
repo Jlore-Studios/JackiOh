@@ -60718,6 +60718,7 @@
     "8076": {
       "action": "build",
       "asks": [],
+      "died": 0,
       "difficulty_by": {
         "at": "2026-12-17T14:29:55Z",
         "difficulty": "medium",
