@@ -49,7 +49,7 @@ fn same_type_legendaries(type_: CardType) -> Vec<&'static CardDef> {
 /// §3.2, R13: "your board" is each zone pile's top. R35, R23, R129: an Immutable board card stays and
 /// draws no random number; R4424000: a Dormant one stays too.
 fn board_cards(ctx: &EffectContext<'_>, kept: bool) -> Vec<CardInstance> {
-    [Row::Units, Row::Backrow]
+    BOTH_ROWS
         .into_iter()
         .flat_map(|row| {
             slots_of(ctx.controller, row)
