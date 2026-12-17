@@ -59306,7 +59306,7 @@
       }
     },
     "8049": {
-      "action": "revise",
+      "action": "review",
       "asks": [],
       "audit_tier": "",
       "ci_early": true,
@@ -59343,11 +59343,13 @@
       },
       "interruptions": 0,
       "issue": 7965,
-      "kind": "revise",
+      "kind": "review",
       "last_findings": [],
-      "live": "fixing-ci",
+      "live": "reviewing",
       "merge_owner": "claude-7",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-17T16:12:50Z",
         "from_run": "50081078003",
         "gates": [
           {
@@ -59483,10 +59485,10 @@
       "queued_at": "2026-12-17T16:11:05Z",
       "requested_by": "jgoetzmann-bot",
       "round_tier": "medium",
-      "run_id": "50081078003",
+      "run_id": "pending:7729752d-1797523915",
       "runs_on": "ubuntu-latest",
       "source": "",
-      "started_at": "2026-12-17T14:52:55Z",
+      "started_at": "2026-12-17T16:12:50Z",
       "stop_requested": false,
       "taken_asks": [],
       "verdict_rounds": 0,
@@ -61575,9 +61577,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-17T16:07:59Z",
+    "at": "2026-12-17T16:12:50Z",
     "url": "",
-    "what": "build #8087 on muse-3"
+    "what": "review #8049 on muse-2"
   },
   "last_sweep": {
     "at": "2026-12-17T16:02:26Z",
