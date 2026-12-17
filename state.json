@@ -61211,6 +61211,13 @@
         "sha": "a152df3902762c0b4b7222983bfc4d6965620303",
         "tiers": {}
       }
+    },
+    "8081": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-17T14:20:27Z",
+      "issue": 8073,
+      "kind": "revise"
     }
   },
   "labels_synced": "0aed8839a3551c80",
