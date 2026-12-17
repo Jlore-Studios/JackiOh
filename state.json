@@ -84136,6 +84136,10 @@
       "8153": {
         "at": "2026-12-17T23:53:09Z",
         "why": "Confirmed on main: record_sweep_turn counts only when sweep_turn_starts fires (sweep.rs:718,811) while record_sweep_action counts every Play (sweep.rs:675), so a mid-turn tutored-and-played card can show plays yet read unswept via never_swept (sweep.rs:805)."
+      },
+      "8155": {
+        "at": "2026-12-17T23:53:23Z",
+        "why": "Confirmed on main: notebook cell 19 maps only improve and unban so meditative, hand, learn and port all fall back to AQUA, no open issue or PR touches the palette, so map each lane distinctly including learn while keeping improve blue and unban orange."
       }
     },
     "auto_approved": [
