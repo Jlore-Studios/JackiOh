@@ -57368,7 +57368,8 @@
     "7970": {
       "owner": "muse-1",
       "owner_since": "2026-12-17T07:35:17Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "7971": {
       "owner": "muse-1",
@@ -83837,13 +83838,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-22T16:02:25Z",
-        "number": 4471,
-        "title": "Patch: an e2e test that passes only on its retry is named in every run, and fails the daily run",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-22T06:18:47Z",
         "number": 4467,
         "title": "Patch: a daily test holds the ladder skill knob's order, full skill over mid over miss",
@@ -85237,6 +85231,13 @@
         "title": "Patch: practice offers a Beginner opponent below Easy, one that starts behind",
         "verdict": "came to nothing",
         "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-17T07:35:28Z",
+        "number": 7970,
+        "title": "Patch: every hand-written Units-plus-Backrow row pair reads one shared BOTH_ROWS, held by a scan",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
       }
     ],
     "declined": [
