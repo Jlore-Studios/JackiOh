@@ -53358,10 +53358,12 @@
           "provider": "claude-6",
           "tier": "strong"
         },
-        "at": "2026-12-17T01:21:12Z",
-        "built_by": "",
+        "at": "2026-12-17T13:05:03Z",
+        "built_by": "claude-6",
         "by": "`claude` (strong)",
-        "sha": "fe632ebfb47be70ca9f9dfeb2b3ec0d1e3a881dc"
+        "carried_from": "fe632ebfb47be70ca9f9dfeb2b3ec0d1e3a881dc",
+        "resolved_by": "`claude` (strong)",
+        "sha": "e2959ca2f11b0981a4efb06853d16c080aa2f7a0"
       },
       "died": 0,
       "difficulty": "hard",
@@ -53373,6 +53375,7 @@
       "kind": "revise",
       "last_findings": [],
       "live": "resolving",
+      "merge_owner": "claude-6",
       "merge_owner_gave_up": {
         "at": "2026-12-17T01:42:40Z",
         "provider": "claude-6",
