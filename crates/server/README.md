@@ -662,7 +662,12 @@ each under its first version (`api::stats::window_folds`, `CardRows::Folds`, R77
 any other patch reads its own two windows folded the same way when asked, and the play rates keep one
 total per card and key. Only the play versions' table and the Hall of Fame read every version's rows, each
 deck card's held as one total per play version cut at the newest major and the build's windows, and only
-when asked (R5174000, R7748000). The snapshot every other figure reads, the win-rate snapshot each match starts with among them,
+when asked (R5174000, R7748000). Each other patch's window is kept beside the snapshot with each card's
+Decisiveness worked out when it is cut and its turn rows let go, and those windows weigh at most
+`CARD_STATS_KEPT_WINDOWS_BYTES` together, by their JSON's bytes; past it the one kept longest ago goes, to be
+cut again when next read (R8053000). After each load of the totals the server hands what it let go back to
+the system (glibc's `malloc_trim`, `api::stats::give_back`), which glibc otherwise keeps: a staging server
+held 827 MiB for two hours after a few patches' loads (#8053). The snapshot every other figure reads, the win-rate snapshot each match starts with among them,
 names its patches (`CardRows::patches`) and reads their rows alone, through the primary key, since the
 gather lane files a version's worth of rows into both databases for every version main ships. Each read of the
 totals builds its `where` from the filters it was given, a statement per shape (`StatsFilters`, R5369000). `stats-import` writes and
@@ -1778,6 +1783,7 @@ cargo test -p jackioh-server                          # the whole suite, on the 
 cargo test -p jackioh-server --test server actor::    # one area of the general binary: api::, actor::, bots::, loops::
 cargo test -p jackioh-server --test server_store store::   # the store suite, on the in-memory store
 cargo test -p jackioh-server --test stats_memory           # what one kept card total costs, heap included (#5129)
+cargo test -p jackioh-server --test stats_memory_sequence  # the card statistics' memory on a production-sized store (#8053)
 sh crates/server/tests/sql/run.sh                     # schema, RLS and trigger invariants (Docker)
 sh crates/server/tests/db/run.sh                      # the store contract against Postgres (Docker; KEEP_DB=1 keeps it; DB_SHARDS=n databases at once, 3 by default)
 sh crates/server/tests/deploy/rehearse.sh             # the container's boot rehearsed: the image, a non-superuser migration, a production boot (Docker)
@@ -1790,7 +1796,12 @@ Two main binaries: `tests/server.rs` is the general one over `tests/{api,actor,b
 `build.rs` hashes exists (CI's `db (store contract)` job stays under five minutes, #3162, #3410, #3436). A
 `store::` test lives in `server_store` only, and every other area in `server` only. `tests/stats_memory.rs`
 (#5129) stands alone because its allocator counts what each thread holds: it holds a kept card total's cost,
-heap included, to a budget, and the count would slow every other test in the binary that holds it. CI's four
+heap included, to a budget, and the count would slow every other test in the binary that holds it. So does
+`tests/stats_memory_sequence.rs` (#8053), one test, whose allocator counts every thread's bytes, as the loads
+cross threads: it seeds about 630,000 card totals into the fake store, reads what the bot's card-sets reader
+and a `/stats` reader read, and holds what the statistics hold and peak at above the store under
+`CARD_STATS_MEMORY_BUDGET_BYTES`. The fake store shares its statistics totals with a transaction's snapshot
+(`Arc`), and its load files each row as it reads it, as Postgres does, so neither copies the table. CI's four
 server groups split the suite by test name (.github/ci/rust-test.toml says how), so only
 the lib and `server` hold tests whose path has `api::`, and only `server` ones with `api::practice::`.
 `support/test_app.rs` builds a test `App` on `Db::Fake` and `Auth::E2e`; `support/deps.rs` re-exports it and calls the router with

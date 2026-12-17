@@ -13,6 +13,7 @@ import type { DuosSeat } from "../wire/generated/DuosSeat.ts";
 import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
 import { PING_KINDS, type PingKind, type PingTarget } from "../net/duos.ts";
 import { CARD_BAR_HOVER_GRACE_MS, useBarCenter, useBoxes, useCardBarFocus } from "../game/cardBar.ts";
+import "../game/cardBarButton.css";
 import { TradeButton, offersTrade, type TradeOffer } from "../game/TradeControl.tsx";
 import { PING_GLYPH, PING_LABEL } from "./pings.ts";
 import { seatLabel } from "./seats.ts";
@@ -138,7 +139,7 @@ export function CardActions({
           {pass === null || passCard === null ? null : (
             <button
               type="button"
-              className="duos-pass"
+              className="duos-pass card-bar-button"
               data-testid={duosTestid.pass}
               data-instance-id={passCard}
               data-legal={pass.legal.has(passCard) ? "true" : "false"}
@@ -149,8 +150,8 @@ export function CardActions({
                 close();
               }}
             >
-              <span className="duos-pass__label">{t("Pass to teammate")}</span>
-              <span className="duos-pass__meta">{t("{cost} mana · {left} left", { cost: formatNumber(pass.cost), left: formatNumber(pass.left) })}</span>
+              <span className="card-bar-button__label">{t("Pass to teammate")}</span>
+              <span className="card-bar-button__meta">{t("{cost} mana · {left} left", { cost: formatNumber(pass.cost), left: formatNumber(pass.left) })}</span>
             </button>
           )}
           {trade === null || tradeCard === null ? null : (
