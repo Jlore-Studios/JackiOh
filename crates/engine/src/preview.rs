@@ -120,11 +120,37 @@ pub fn preview_of(
     if copied.is_empty() { None } else { Some(copied) }
 }
 
+/// R7203050, R419: where a redaction that drops the board history (the AI's observation) keeps an own hand
+/// card's previews, in its memory, which no view shows.
+pub const MODE_PREVIEW_KEY: &str = "@modePreview";
+
+/// R7203050, R419: before a redaction drops `state`'s board history, keep each of `seat`'s hand cards'
+/// previews in `next`, so the seat's view of it still shows what `state`'s does (§10.8).
+pub fn keep_mode_previews(state: &GameState, next: &mut GameState, seat: PlayerId) {
+    for card in &state.players[seat].hand {
+        let Some(boards) = mode_preview_of(state, card, seat) else {
+            continue;
+        };
+        let Ok(value) = serde_json::to_value(&boards) else {
+            continue;
+        };
+        if let Some(kept) = next.players[seat].hand.iter_mut().find(|held| held.id == card.id) {
+            kept.memory.insert(MODE_PREVIEW_KEY.to_string(), value);
+        }
+    }
+}
+
 /// R7203050: what the viewer's own hand card's `mode_preview` hook says each set of choices declared with its
 /// play would leave (R81), read as its controller on its face now; none where it says nothing.
 pub fn mode_preview_of(state: &GameState, card: &CardInstance, viewer: PlayerId) -> Option<Vec<ModePreview>> {
     if card.controller != viewer {
         return None;
+    }
+    // R419: a redaction without the history reads what `keep_mode_previews` kept.
+    if state.board_history.is_none()
+        && let Some(kept) = card.memory.get(MODE_PREVIEW_KEY)
+    {
+        return serde_json::from_value(kept.clone()).ok();
     }
     let script = crate::subsystems::copied_text::running_script_of(state, card);
     let hook = script.mode_preview.as_ref()?;
