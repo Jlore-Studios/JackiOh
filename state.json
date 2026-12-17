@@ -56209,6 +56209,8 @@
     "7948": {
       "action": "review",
       "asks": [],
+      "audit_tier": "medium",
+      "cross_rounds": 1,
       "died": 0,
       "difficulty": "medium",
       "failures": 0,
@@ -56225,11 +56227,19 @@
       },
       "interruptions": 0,
       "issue": 7906,
-      "kind": "review",
+      "kind": "revise",
+      "last_findings": [
+        {
+          "claim": "The issue's items 7 (collapsed lesson coach panel, phones) and 8 (lesson HUD) are not done, yet the PR says `Closes #7906`.",
+          "evidence": "The tutorial diff touches only the expanded state (`.coach-slot`, `.coach.coach--panel[data-expanded=\"true\"]` set to `position: absolute`). The collapsed panel keeps `.coach.coach--panel { position: relative; flex: 0 0 auto }` (tutorial.css:693-696) and still takes its row in the page. `.practice-hud` and the HUD in practice.css are not changed. The issue's 'each element below draws in an overlay' and its 'How to fix' (Coach and HUD 6-8) both name these two, and the plan's table lists the HUD overlay strip and the phone panel overlay. The PR's 'Not verified' section says it never checked whether 7 and 8 are out of flow. By the diff they are not. This is not recorded under 'Decisions the task did not settle', so the issue would close with two of its ten items undone. Either do them (float the phone panel and fold the HUD into a strip, then re-budget the phone `--card-h`) or record a decision to defer them and take 'Closes' off.",
+          "severity": "blocking",
+          "where": "task"
+        }
+      ],
       "live": "reviewing",
       "pending_request": false,
       "provider": "claude-7",
-      "queued_at": "2026-12-17T08:21:20Z",
+      "queued_at": "2026-12-17T08:33:56Z",
       "review_floor": "",
       "review_notes": "",
       "run_id": "50009637978",
@@ -56251,6 +56261,7 @@
         "provider": "claude-6",
         "run": "49984461466"
       },
+      "source": "cross-review",
       "started_at": "2026-12-17T08:23:49Z",
       "stop_requested": false,
       "taken_asks": [],
