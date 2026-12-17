@@ -56615,6 +56615,13 @@
     "7951": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-17T06:15:20Z",
+        "difficulty": "hard",
+        "provider": "muse-4",
+        "tier": "medium",
+        "why": "Rule 2 (The AI): fork-screens stay_turn_share in crates/ai/src/, which prices the AI's staying-card decisions"
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
