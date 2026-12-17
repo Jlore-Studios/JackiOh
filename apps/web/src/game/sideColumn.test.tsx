@@ -10,7 +10,7 @@ import Board from "./Board.tsx";
 import { TURN_PLATE_QUERY } from "./config.ts";
 import { NO_HIGHLIGHT, testid, type Highlight } from "./contract.ts";
 import { fullBoardView } from "../test/fixtures.ts";
-import { stubPhoneBar, stubTurnPlate } from "../test/phoneBar.ts";
+import { stubPhoneBar, stubPhonePortrait, stubTurnPlate } from "../test/phoneBar.ts";
 import { readSheet } from "../test/setup.ts";
 
 const LEGAL: Highlight = { legal: new Set([testid.endTurn, testid.offerDraw, testid.concede]), selected: new Set() };
@@ -90,6 +90,29 @@ describe("R7329000 the side column", () => {
   it("R7329000 no note, no line: the plate draws none for a route that passes nothing", () => {
     render(<Board view={fullBoardView()} highlight={LEGAL} />);
     expect(bar().querySelector(".turn-plate-note")).toBeNull();
+  });
+
+  it("#7906 upright on a phone the status line and the note float over the board's top in `.board-float`, and the bar, which ⋯'s menu opens from, keeps neither", () => {
+    restore.push(stubPhonePortrait(true));
+    render(
+      <Board
+        view={fullBoardView()}
+        highlight={LEGAL}
+        matchStatus={<span data-testid="route-status">Modifiers</span>}
+        turnNote={<span data-testid="route-note">AI is thinking…</span>}
+      />,
+    );
+
+    const float = screen.getByTestId(testid.board).querySelector(":scope > .board-float");
+    expect(float?.firstElementChild).toHaveClass("board-status");
+    expect(float?.lastElementChild).toHaveClass("turn-plate-note");
+    expect(float).toContainElement(screen.getByTestId("route-status"));
+    expect(float).toContainElement(screen.getByTestId("route-note"));
+    expect(bar().querySelector(".board-status, .turn-plate-note")).toBeNull();
+    // The bar is still the box the menu and the shop are placed in: a phone's block never takes its `position` away.
+    const portrait = block(readSheet("src/game/board.css"), "(max-width: 600px)");
+    expect(portrait).toMatch(/\.board > \.board-float\s*\{[^}]*position:\s*absolute;/);
+    expect(portrait).not.toMatch(/\.control-bar\s*\{[^}]*position:\s*static/);
   });
 
   it("R7329000 nothing that ends the game sits beside End turn: Offer draw and Concede are rows of ⋯'s closed menu, Concede last and drawn as the act that cannot be taken back, on a desktop as on a phone", () => {

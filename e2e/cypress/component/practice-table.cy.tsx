@@ -9,6 +9,7 @@ import type { PlayerView } from "@jackioh/shared";
 
 import { INSPECT_LIST_SHEET } from "../../../apps/web/src/cards/inspect/testids.ts";
 import Game from "../../../apps/web/src/game/Game.tsx";
+import { PHONE_PORTRAIT_QUERY } from "../../../apps/web/src/game/config.ts";
 import { ModifierList } from "../../../apps/web/src/game/ModifierList.tsx";
 import "../../../apps/web/src/practice/practice.css";
 import { PracticeResult } from "../../../apps/web/src/practice/PracticeResult.tsx";
@@ -38,6 +39,11 @@ const EPSILON = 1;
 
 /** board.css's phone-on-its-side layout. */
 const LANDSCAPE_PHONE_QUERY = "(orientation: landscape) and (max-height: 500px)";
+
+/** #7906: where the status line and the turn note are drawn: over the board's top (`.board-float`) on a phone held upright, the control bar elsewhere. */
+function lineHost($el: JQuery): string {
+  return $el.get(0)!.ownerDocument.defaultView!.matchMedia(PHONE_PORTRAIT_QUERY).matches ? ".board > .board-float" : ".control-bar";
+}
 
 /** How far below the shell's content top the enemy's topmost plate may start. */
 const ENEMY_TOP_MAX_PX = 24;
@@ -305,11 +311,11 @@ describe("#2878 mid-game: no HUD above the board", () => {
       cy.get('[data-testid="hero-opponent"]').should("contain.text", "AI · Easy");
       cy.get('[data-testid="hero-you"]').should("contain.text", "You");
 
-      // The modifier chip rides the control bar's status row.
+      // The modifier chip rides the status row: the control bar's, or the layer over the board's top on a phone held upright (#7906).
       cy.get('[data-testid="modifier-list"]')
         .should("be.visible")
         .and(($chip) => {
-          expect($chip.closest(".control-bar").length, "the modifier chip is in the control bar").to.be.greaterThan(0);
+          expect($chip.closest(lineHost($chip)).length, "the modifier chip is in its status row").to.be.greaterThan(0);
         });
 
       // B28: the document fits the viewport.
@@ -353,7 +359,7 @@ describe("#2878 mid-game thinking rides the control bar", () => {
         .should("be.visible")
         .and("have.attr", "role", "status")
         .and(($pill) => {
-          expect($pill.closest(".control-bar").length, "the thinking pill is in the control bar").to.be.greaterThan(0);
+          expect($pill.closest(lineHost($pill)).length, "the thinking pill is in the control bar, or over the board's top upright on a phone").to.be.greaterThan(0);
           // R7329000: the plate's last line, not a second box in the status row (upright on a phone the plate's box steps aside).
           expect($pill.closest(".turn-plate-note").length, "the thinking pill is the turn plate's note").to.be.greaterThan(0);
           expect($pill.closest(".board-status").length, "the thinking pill is not in the status row").to.eq(0);

@@ -35,7 +35,7 @@ import Hero from "./Hero.tsx";
 import Log from "./Log.tsx";
 import Marketplace from "./Marketplace.tsx";
 import MatchMenu from "./MatchMenu.tsx";
-import { usePhoneBar, useTurnPlate } from "./phoneBar.ts";
+import { usePhoneBar, usePhonePortrait, useTurnPlate } from "./phoneBar.ts";
 import { offerDrawControlText } from "./DrawOffer.tsx";
 import CornerProps from "./arena/CornerProps.tsx";
 import SandSurface from "./SandSurface.tsx";
@@ -748,6 +748,17 @@ export default function Board({
   const offerDrawText = offerDrawControlText(view);
   // #2645: on a phone Friends is a row of ⋯'s menu (MatchMenu.tsx).
   const phoneBar = usePhoneBar();
+  // #7906: upright on a phone the status line and the turn note float over the board's top edge (`.board-float`), so neither's
+  // arrival takes a row of the bar; the bar stays the box ⋯'s menu and the shop open from.
+  const upright = usePhonePortrait();
+  // #7906: `null` is a route whose status comes and goes (practice's modifier chip) and is not there now: the row is kept, empty.
+  const statusLine =
+    matchStatus === undefined ? null : (
+      <div className="board-status" data-empty={matchStatus === null ? "true" : undefined}>
+        {matchStatus}
+      </div>
+    );
+  const turnLine = turnNote === undefined ? null : <span className="turn-plate-note">{turnNote}</span>;
   // The menu is the seat's that opened it (a hotseat hand-over closes it); it and the shop are never open together.
   const [menuFor, setMenuFor] = useState<PlayerId | null>(null);
   const [marketOpen, setMarketOpen] = useState(false);
@@ -909,13 +920,20 @@ export default function Board({
           <Hand side="you" seat={view.you.player} hand={yourHand} cap={view.you.handCap} view={view} highlight={highlight} animating={animating} onClick={onClick} notice={burnNotice("you")} />
         </HoveredHandCardProvider>
 
+        {upright && (statusLine !== null || turnLine !== null) ? (
+          <div className="board-float">
+            {statusLine}
+            {turnLine}
+          </div>
+        ) : null}
+
         <div className="control-bar" aria-label={t("Controls")}>
           {boardRail === undefined ? null : <div className="board-rail">{boardRail}</div>}
           {/* Whose turn, above End turn wherever the controls have a column of their own (board.css
               hides it on a phone held upright, where the shell's banner says it). The banner is the
               live region, so the turn's words stay out of the accessibility tree. R7329000: the
               route's note (practice's "AI is thinking…", its own live region) is the plate's last
-              line, and on a phone held upright it stands alone in the bar's row. */}
+              line, and on a phone held upright it floats over the board's top edge (`.board-float`, #7906). */}
           <div
             className="turn-plate"
             data-side={view.result !== null ? "over" : view.phase === "mulligan" ? "mulligan" : sideOf(view, view.active)}
@@ -929,16 +947,11 @@ export default function Board({
               {whose}
             </span>
             {/* #7906: `null` is a route that sometimes has a note (practice's) and has none now: the line is kept, empty. */}
-            {turnNote === undefined ? null : <span className="turn-plate-note">{turnNote}</span>}
+            {upright ? null : turnLine}
             {/* #7906: where the result chip draws wherever the plate shows (Result.tsx): out of flow, over the plate, whose words it repeats. */}
             {plate ? <div className="turn-over" ref={chipHostRef} /> : null}
           </div>
-          {/* #7906: `null` is a route whose status comes and goes (practice's modifier chip) and is not there now: the row is kept, empty. */}
-          {matchStatus === undefined ? null : (
-            <div className="board-status" data-empty={matchStatus === null ? "true" : undefined}>
-              {matchStatus}
-            </div>
-          )}
+          {upright ? null : statusLine}
           {/* R1200: while a Mayor acts every target is drawn at random, so the board says so. */}
           {view.randomTargets === true ? (
             <div className="random-targets" data-testid="random-targets" role="status">

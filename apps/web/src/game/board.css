@@ -3698,7 +3698,7 @@ button.modifier-badge[data-open="true"] {
   /* An online match's status line says only "Online match · Connected" while all is well, which a
      phone has no room for: it steps aside then, and is back the moment the connection is anything
      else, with Reconnect now. */
-  .board .control-bar .board-status:has(> [data-testid="match-status"][data-connection="open"]) {
+  .board .board-status:has(> [data-testid="match-status"][data-connection="open"]) {
     display: none;
   }
 }
@@ -3861,35 +3861,30 @@ button.modifier-badge[data-open="true"] {
   }
 
   /* #7906: the status line ("Reconnecting…", practice's modifier chip) and the turn note ("AI is thinking…") come and
-     go, and in the bar's one row they took End turn's width each time. They float over the board's top edge instead
-     (the opponent's side: the bar's own top edge is your hand's bottom, which a button of the line would take clicks
-     from), out of flow, blind to the pointer but for their own buttons (Reconnect), so neither's arrival moves a box on
-     the board. The bar steps out of the way as their positioning context: the board holds it. */
-  .board .control-bar {
-    position: static;
-  }
-
-  .board .control-bar > .board-status,
-  .board .control-bar .turn-plate-note {
+     go, and in the bar's one row they took End turn's width each time. Board.tsx draws them here in `.board-float`
+     instead, over the board's top edge (the opponent's side: the bar's own top edge is your hand's bottom, which a
+     button of the line would take clicks from), out of flow, blind to the pointer but for their own buttons (Reconnect),
+     so neither's arrival moves a box on the board. The status line stands above the note where both show. The bar keeps
+     its own `position: relative`: ⋯'s menu and the shop open from its top edge. */
+  .board > .board-float {
     position: absolute;
     top: var(--space-2);
     left: 50%;
     z-index: var(--z-strip);
-    translate: -50% 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-2);
     max-width: calc(100% - var(--space-9));
+    translate: -50% 0;
     pointer-events: none;
   }
 
-  /* The note stands under the status line where both show. */
-  .board .control-bar .turn-plate-note {
-    top: calc(var(--space-2) * 2 + 34px);
-  }
-
-  .board .control-bar > .board-status :is(button, a) {
+  .board > .board-float :is(button, a) {
     pointer-events: auto;
   }
 
-  /* A phone's status row has no room in the one row of the bar: kept empty it takes none, until it has something to say. */
+  /* A route's status kept empty says nothing yet, and draws nothing until it does. */
   .board-status[data-empty="true"] {
     display: none;
   }

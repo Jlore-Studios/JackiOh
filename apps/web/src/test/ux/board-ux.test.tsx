@@ -902,8 +902,8 @@ describe("#990 an online match's rail on a phone", () => {
     // The rail squeezed End turn to its 44px floor and stood the controls 130px tall.
     expect(portrait).toMatch(/\.board \.control-bar:has\(> \.board-rail\)\s*\{\s*flex-wrap:\s*wrap;/);
     // #7906: the status line no longer takes a row of its own there (it came and went, and took the board's height each
-    // time): it floats over the bar's top edge, out of flow, as the turn note does.
-    expect(portrait).toMatch(/\.board \.control-bar > \.board-status,\s*\.board \.control-bar \.turn-plate-note\s*\{[^}]*position:\s*absolute;/);
+    // time): Board.tsx draws it over the board's top edge, out of flow, as it does the turn note.
+    expect(portrait).toMatch(/\.board > \.board-float\s*\{[^}]*position:\s*absolute;/);
     expect(portrait).toMatch(/\.board \.control-bar:has\(> \.board-rail\) \.turn-mechanism\s*\{\s*flex-basis:\s*0;/);
     // `:where`, so duos.css's own budget for its taller rail still wins.
     const budget = portrait.match(/\.board:where\(:has\(> \.control-bar > \.board-rail\)\)\s*\{([^}]*)\}/);
@@ -925,7 +925,7 @@ describe("#990 an online match's rail on a phone", () => {
     expect(line).not.toBeNull();
     expect(line?.[1]).toMatch(/flex:\s*1 1 0;/);
     expect(line?.[1]).not.toMatch(/white-space:\s*nowrap|text-overflow/);
-    expect(phones).toMatch(/\.board \.control-bar \.board-status:has\(> \[data-testid="match-status"\]\[data-connection="open"\]\)\s*\{\s*display:\s*none;/);
+    expect(phones).toMatch(/\.board \.board-status:has\(> \[data-testid="match-status"\]\[data-connection="open"\]\)\s*\{\s*display:\s*none;/);
   });
 
   it("#7838 board.css keeps the tap-wrapped username shrinking at its ellipsis in the rail-top rank line", () => {

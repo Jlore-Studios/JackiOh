@@ -44,7 +44,7 @@ const LONG_NOTE = "Watching: 12 · This game started on an older catalog, so som
 type Chrome = {
   name: string;
   /** Before the baseline is measured: what the board has already (a route's rail, one row of it). */
-  prepare?: (doc: Document) => void;
+  prepare?: (doc: Document, viewport: Viewport) => void;
   /** Draw the element, with the real markup and classes it has in its real place. */
   show: (doc: Document) => void;
   /** Take it away again. */
@@ -101,6 +101,15 @@ function isPhonePortrait(viewport: Viewport): boolean {
   return viewport.label === "phone-portrait";
 }
 
+/** Where Board.tsx draws the two lines on a phone held upright: `.board-float`, the board's child before the control bar. */
+function floatLayer(doc: Document): HTMLElement {
+  const found = doc.querySelector<HTMLElement>(".board > .board-float");
+  if (found !== null) return found;
+  const layer = el(doc, '<div class="board-float"></div>');
+  doc.querySelector(".board")!.insertBefore(layer, doc.querySelector(".board > .control-bar"));
+  return layer;
+}
+
 function holds(flag: boolean | ((viewport: Viewport) => boolean) | undefined, viewport: Viewport): boolean {
   return typeof flag === "function" ? flag(viewport) : (flag ?? true);
 }
@@ -114,8 +123,8 @@ const CHROME: readonly Chrome[] = [
     selector: ".turn-plate-note .practice-thinking",
     overlay: isPhonePortrait,
     budgeted: isPhonePortrait,
-    prepare(doc) {
-      doc.querySelector(".turn-plate")!.append(el(doc, '<span class="turn-plate-note"></span>'));
+    prepare(doc, viewport) {
+      (isPhonePortrait(viewport) ? floatLayer(doc) : doc.querySelector(".turn-plate")!).append(el(doc, '<span class="turn-plate-note"></span>'));
     },
     show(doc) {
       doc.querySelector(".turn-plate-note")!.append(el(doc, '<span class="practice-thinking" role="status">AI is thinking…</span>'));
@@ -130,9 +139,11 @@ const CHROME: readonly Chrome[] = [
     selector: ".board-status .modifier-list",
     overlay: isPhonePortrait,
     budgeted: isPhonePortrait,
-    prepare(doc) {
+    prepare(doc, viewport) {
       // A route whose status comes and goes keeps the row, empty (`matchStatus={null}`).
-      doc.querySelector(".control-bar")!.insertBefore(el(doc, '<div class="board-status" data-empty="true"></div>'), doc.querySelector(".turn-mechanism"));
+      const status = el(doc, '<div class="board-status" data-empty="true"></div>');
+      if (isPhonePortrait(viewport)) floatLayer(doc).prepend(status);
+      else doc.querySelector(".control-bar")!.insertBefore(status, doc.querySelector(".turn-mechanism"));
     },
     show(doc) {
       const status = doc.querySelector(".board-status")!;
@@ -249,7 +260,7 @@ describe("63 — in-game chrome takes no board space (#7906)", () => {
           seedBoard();
           if (chrome.prepare !== undefined) {
             cy.document().then((doc) => {
-              chrome.prepare?.(doc);
+              chrome.prepare?.(doc, viewport);
             });
           }
           measureBoxes().then((baseline) => {
@@ -275,6 +286,33 @@ describe("63 — in-game chrome takes no board space (#7906)", () => {
           });
         });
       }
+
+      it("⋯'s menu opens beside its toggle and inside the screen, with the status line and the note showing", () => {
+        seedBoard();
+        cy.document().then((doc) => {
+          // The two lines as a practice game draws them: on a phone held upright they float in `.board-float`.
+          for (const chrome of CHROME.filter((each) => each.selector.includes("board-status") || each.selector.includes("turn-plate-note"))) {
+            chrome.prepare?.(doc, viewport);
+            chrome.show(doc);
+          }
+        });
+        cy.get(ts(gameTestid.matchMenu)).click();
+        cy.get(ts(gameTestid.matchMenuPanel)).should("be.visible");
+        cy.document().then((doc) => {
+          const toggle = toRect(doc.querySelector(ts(gameTestid.matchMenu))!.getBoundingClientRect());
+          const panel = toRect(doc.querySelector(ts(gameTestid.matchMenuPanel))!.getBoundingClientRect());
+          expect(panel.top, "the menu's top is on the screen").to.be.at.least(0);
+          expect(panel.bottom, "the menu's bottom is on the screen").to.be.at.most(viewport.height);
+          expect(panel.left, "the menu's left is on the screen").to.be.at.least(0);
+          expect(panel.right, "the menu's right is on the screen").to.be.at.most(viewport.width);
+          // A few pixels off the toggle's edge or the control bar's, whichever it opens from (the bar is its box, never the
+          // board: a phone held upright once opened it 730px above its toggle, half off the screen).
+          const bar = toRect(doc.querySelector(".board > .control-bar")!.getBoundingClientRect());
+          const gapTo = (edge: Rect): number => Math.max(edge.top - panel.bottom, panel.top - edge.bottom);
+          expect(Math.min(gapTo(toggle), gapTo(bar)), "the menu opens next to its toggle or its bar").to.be.within(-1, 16);
+        });
+        cy.get(ts(gameTestid.concede)).should("be.visible");
+      });
 
       it("the result chip and the revealed hand take no board space: the boxes are the last live frame's", () => {
         seedBoard();
