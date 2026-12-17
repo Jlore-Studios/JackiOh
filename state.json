@@ -56644,16 +56644,16 @@
       "interruptions": 0,
       "kind": "build",
       "live": "planning",
-      "owner": "muse-4",
-      "owner_since": "2026-12-17T06:07:47Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "owner": "claude-3",
+      "owner_since": "2026-12-17T06:20:22Z",
+      "owner_why": "handed off from `muse-4`: its owner `muse-4` has no strong seat, which it needs",
       "pending_request": false,
-      "provider": "muse-4",
+      "provider": "claude-3",
       "queued_at": "2026-12-17T06:08:08Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "49989569738",
+      "run_id": "pending:b9e11322-1797488383",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-17T06:09:39Z",
+      "started_at": "2026-12-17T06:20:22Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -56900,9 +56900,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-17T06:19:29Z",
+    "at": "2026-12-17T06:20:22Z",
     "url": "",
-    "what": "build #7952 on claude-1"
+    "what": "plan #7951 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-17T06:02:42Z",
