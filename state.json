@@ -60170,12 +60170,15 @@
         ],
         "building": [],
         "ends": "2026-12-17T16:00:43Z",
+        "lifted": true,
+        "lifted_at": "2026-12-17T16:07:34Z",
         "paths": [
           "crates/server/src/config.rs",
           "crates/server/src/api/stats.rs",
           "crates/server/README.md"
         ],
-        "since": "2026-12-17T14:00:43Z"
+        "since": "2026-12-17T14:00:43Z",
+        "why": "it waited 120 minutes behind #8082, the most an item waits for files it shares (`hold_minutes`), so it is built anyway"
       },
       "forced": false,
       "handoff": {
