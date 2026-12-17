@@ -54379,13 +54379,6 @@
     "7911": {
       "action": "plan",
       "asks": [],
-      "build_next": {
-        "from_run": "49943920795",
-        "model": "opus",
-        "provider": "claude-4",
-        "since": "2026-12-17T01:00:01Z",
-        "until": "2026-12-17T01:30:01Z"
-      },
       "difficulty_by": {
         "at": "2026-12-17T00:59:49Z",
         "difficulty": "hard",
@@ -54394,6 +54387,21 @@
         "why": "Rule 1 (engine rules): the edits land in crates/engine/src game logic (marketplace, call_to_chaos, card_on_card, delayed discard), and rule 3 (across crates): jackioh-run must call a new pub engine helper; the bot already rated it hard"
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          7915,
+          7599
+        ],
+        "building": [
+          7599
+        ],
+        "ends": "2026-12-17T03:01:58Z",
+        "paths": [
+          "crates/engine/src/subsystems/call_to_chaos.rs",
+          "crates/engine/src/view_for.rs"
+        ],
+        "since": "2026-12-17T01:01:58Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-17T00:54:57Z",
