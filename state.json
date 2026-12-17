@@ -54422,10 +54422,13 @@
           7599
         ],
         "ends": "2026-12-17T03:01:58Z",
+        "lifted": true,
+        "lifted_at": "2026-12-17T03:02:24Z",
         "paths": [
           "crates/engine/src/view_for.rs"
         ],
-        "since": "2026-12-17T01:01:58Z"
+        "since": "2026-12-17T01:01:58Z",
+        "why": "it waited 120 minutes behind #7599, the most an item waits for files it shares (`hold_minutes`), so it is built anyway"
       },
       "forced": false,
       "handoff": {
