@@ -58517,6 +58517,13 @@
     "8035": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-17T09:42:36Z",
+        "difficulty": "medium",
+        "provider": "claude-3",
+        "tier": "medium",
+        "why": "Tests-only refactor inside crates/cards (a shared helper in stinkyscape_family.rs plus eight call sites); no engine, AI, cross-crate design, migration, and about 8 files."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
