@@ -54156,9 +54156,11 @@
         "by": "`claude` (strong)",
         "sha": "6abdd344031d2b5eb7871e01c4c11edebb30e49b"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-16T23:40:23Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-17T00:00:44Z",
         "family": "claude",
@@ -54168,6 +54170,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- Grep: {\"pattern\": \"min === \", \"path\": \"/home/runner/work/_temp/work/item-7902/apps/web/src\", \"output_mode\": \"content\"}\n- Bash: {\"command\": \"head -20 apps/web/src/game/promptOver.ts; grep -n \\\"formatNumber\\\\|^import\\\" apps/web/src/game/Prompt.tsx | head -60\"}\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-7902/apps/web/src/game/promptRange.ts\", \"content\": \"// How the choice dialog writes its pick count: \\\"2\\\" or \\\"1\\u20133\\\" (\\u00a710.6). Pure: two boun\u2026\n- Bash: {\"command\": \"cd apps/web/src/game && sed -i 's|^\\\\( *\\\\)const range = picker.min === picker.max .*$|\\\\1const range = pickRange(picker.min, picker.max);|' Prompt.tsx && sed -i 's|^import { useKept } f\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7902/apps/web/src && grep -n \\\"resetLocaleForTests\\\\|setLocale\\\" game/PromptE18.test.tsx | head -5; grep -n \\\"export function \\\\(setLocale\\\\|resetLoc\u2026\n- said: `setLocale` is async, so the test awaits it.\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-7902/apps/web/src/game/promptRange.test.ts\", \"content\": \"// pickRange: the choice dialog's pick count, \\\"2\\\" or \\\"1\\u20133\\\", in the reader's digits (\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7902 && pnpm --dir apps/web test src/game/promptRange.test.ts src/game/PromptBoardZone.test.tsx src/game/Prompt.test.tsx src/game/PromptCards.test.ts\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the prompt's two pick-count ranges share one range helper\"} --> The choice dialog's two pickers now build their \"Choose {range}: {count} chosen\" range from one helper, `pickRange(min, max)`. Nothing the player sees changes. - **Helper:** `apps/web/src/g\u2026"
       },
+      "interruptions": 0,
       "issue": 7902,
       "kind": "review",
       "live": "reviewing",
