@@ -82990,7 +82990,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "7951": {
+        "at": "2026-12-17T06:07:50Z",
+        "why": "Confirmed stay_turn_share 0.75 Unscreened at crates/ai/src/config.rs:1780-1782, priced via evaluate.rs:556-575 with r7319000_ scenes, and no open screen covers it."
+      }
+    },
     "auto_approved": [
       "2026-12-16T05:27:34Z",
       "2026-12-16T05:27:34Z",
