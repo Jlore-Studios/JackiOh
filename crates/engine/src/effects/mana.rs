@@ -175,7 +175,7 @@ pub struct RaiseManaCapArgs {
 
 /// R5237003 (FvH #18): "Your mana cap rises by N for the rest of the game": `mana_cap_bonus` rises by
 /// `amount` (§2.3, `mana::mana_cap_of`), max recomputed now, crystals earned past the old cap arriving empty;
-/// never above `MANA_CEILING` (R5148000). 0 or less does nothing; no change, no announcement.
+/// with no ceiling (R7372001). 0 or less does nothing; no change, no announcement.
 pub fn raise_mana_cap(args: RaiseManaCapArgs) -> Effect {
     Effect::new("raiseManaCap", move |ctx| {
         if args.amount <= 0 {
