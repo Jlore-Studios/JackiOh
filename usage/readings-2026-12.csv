@@ -18769,3 +18769,4 @@ observed_at,subscription,source,during,run_id,util_5h,resets_5h,util_7d,resets_7
 2026-12-17T23:20:04Z,muse-2,usage-command,after,50179065251,2,2026-12-18T02:16:00Z,28,2026-12-21T00:00:00Z,allowed,100,100,
 2026-12-17T22:32:05Z,muse-1,usage-command,call,50171375195,1,2026-12-18T02:16:00Z,28,2026-12-21T00:00:00Z,allowed,100,100,
 2026-12-17T23:21:17Z,muse-1,usage-command,call,50171375195,2,2026-12-18T02:16:00Z,28,2026-12-21T00:00:00Z,allowed,100,100,
+2026-12-17T23:35:38Z,muse-3,usage-command,before,50184155538,2,2026-12-18T02:16:00Z,28,2026-12-21T00:00:00Z,allowed,100,100,
