@@ -58872,9 +58872,11 @@
         "by": "`muse` (medium)",
         "sha": "2fd5bafb308e09a60767020e45936415ac891dad"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-17T09:19:52Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-17T10:02:30Z",
         "family": "muse",
@@ -58884,6 +58886,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the tools tests' one-shot binary drivers read the shared jackioh helper\"} -->\n- What changed: the five plain one-shot launches now call the shared runner, and a new scan holds that contract.\n- - [fuzz_daily.rs](/home/runner/work/_temp/work/item-8030/crates/tools/tests/fuzz_daily.rs): both launches became `support::jackioh(&[...])` with `support::stdout`/`stderr` readers; the `Command` import is gone.\n- - [fuzz_json.rs](/home/runner/work/_temp/work/item-8030/crates/tools/tests/fuzz_json.rs): `play()` builds its borrowed arg slice (including the runtime `seeds_arg`) and calls `jackioh(&args)`; the stalled-wave test with its `.env` settings is untouched.\n- - [sweep_output.rs](/home/runner/work/_temp/work/item-8030/crates/tools/tests/sweep_output.rs): both helpers call `jackioh(&[...])`; `BIN` import dropped.\n- - [acceptance.rs](/home/runner/work/_temp/work/item-8030/crates/tools/tests/acceptance.rs): new `oneshot_plain_drivers` scan (statement-level, `//` comments stripped) with `oneshot_each_plain_driver_uses_the_shared_runner` and `oneshot_the_scan_flags_a_plain_driver_and_passes_each_carve_out`, plus \u2026\n- How I tested it: `cargo test -p jackioh-tools --test fuzz_daily --test fuzz_json --test sweep_output` gave 8/8, the two `oneshot` tests pass, the full acceptance suite passes 156/156, and `cargo fmt --check` plus `cargo clippy -p jackioh-tools --all-targets -- -D warnings` are clean. No `spec check\u2026\n- Decisions the issue didn't settle: the scan takes `(path, text)` so the `acceptance.rs` file rule lives in the function the metatest feeds, rather than splitting file rules into the tree test. The `support.rs` exclusion came from a real failure \u2014 its doc comment quotes the `#[path]` include line an\u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-8030 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-8030/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 8030,
       "kind": "review",
       "live": "reviewing",
