@@ -88775,7 +88775,7 @@
         "why": "closed unbuilt by a person (not planned)"
       }
     ],
-    "idle_since": null,
+    "idle_since": "2026-12-17T11:26:36Z",
     "last_area": "client",
     "last_run": "2026-12-17T09:32:31Z",
     "provider": null,
