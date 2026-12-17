@@ -81201,6 +81201,10 @@
       "7919": {
         "at": "2026-12-17T01:09:14Z",
         "why": "Confirmed the last silent swallow at crates/ai/src/unstoppable.rs:40-50 with caller at crates/shared/src/bots/decide.rs:103 while peers count via note_sim_panic and git shows #7622 #7805 #7847 fixed the same class."
+      },
+      "7920": {
+        "at": "2026-12-17T01:09:21Z",
+        "why": "No whole-set check exists since crates/ai/tests/ai/catch_scan.rs:5-13 holds only the decision path while unstoppable.rs:40 stays silent and acceptance scans are established so keep upkeep to allow-list lines."
       }
     },
     "auto_approved": [
