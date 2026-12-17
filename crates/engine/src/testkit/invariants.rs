@@ -3838,7 +3838,7 @@ type PlayZoneGroup = (
 pub fn unlisted_accepted(state: &GameState, player: PlayerId, legal: &[ActionBody]) -> Vec<String> {
     let mut probed = state.clone();
     probed.applied = Vec::new();
-    unlisted_forged(state, player, legal, "legalActions", |body| {
+    unlisted_forged(state, player, &player, legal, "legalActions", |body| {
         crate::reduce::reduce(&probed, &Action::new(body, player, I8_NONCE))
             .error
             .is_none()
@@ -3868,21 +3868,29 @@ pub fn duos_unlisted_accepted(
     for duel in &mut probed.duels {
         duel.applied = Vec::new();
     }
-    unlisted_forged(game, seat.player(), &duel_legal, "duos_legal_actions", |body| {
-        let action = DuosAction {
-            seat,
-            nonce: I8_NONCE.to_string(),
-            body: DuosActionBody::Duel { body },
-        };
-        reducer(&probed, &action).error.is_none()
-    })
+    unlisted_forged(
+        game,
+        seat.player(),
+        &seat,
+        &duel_legal,
+        "duos_legal_actions",
+        |body| {
+            let action = DuosAction {
+                seat,
+                nonce: I8_NONCE.to_string(),
+                body: DuosActionBody::Duel { body },
+            };
+            reducer(&probed, &action).error.is_none()
+        },
+    )
 }
 
 /// I8's forges for `player` of `state`, each held to `legal` and sent through `reduces` (true when accepted);
-/// the findings name `listing` as the list that lacks it.
+/// the findings name `actor` (the player, or the Duos seat) and `listing` as the list that lacks it.
 fn unlisted_forged(
     state: &GameState,
     player: PlayerId,
+    actor: &dyn std::fmt::Display,
     legal: &[ActionBody],
     listing: &str,
     reduces: impl Fn(ActionBody) -> bool,
@@ -3902,7 +3910,7 @@ fn unlisted_forged(
             instance_id: card.id.clone(),
         }) {
             found.push(format!(
-                "I8 unlisted switch accepted: {player} may switch {} on turn {}, though {listing} does not \
+                "I8 unlisted switch accepted: {actor} may switch {} on turn {}, though {listing} does not \
                  list it (§4.1, §9.1)",
                 name_of(card),
                 state.turn
@@ -3922,7 +3930,7 @@ fn unlisted_forged(
                 target_id: target_id.clone(),
             }) {
                 found.push(format!(
-                    "I8 unlisted attack accepted: {player} may attack {target_id} with {} on turn {}, though \
+                    "I8 unlisted attack accepted: {actor} may attack {target_id} with {} on turn {}, though \
                      {listing} does not list it (§4.2, §9.1)",
                     name_of(attacker),
                     state.turn
@@ -3934,7 +3942,7 @@ fn unlisted_forged(
         for (forged, listed) in forged_activations(state, player, card) {
             if accepts_as(forged.clone(), &listed) {
                 found.push(format!(
-                    "I8 unlisted activation accepted: {player} may send {} for {} on turn {}, though \
+                    "I8 unlisted activation accepted: {actor} may send {} for {} on turn {}, though \
                      {listing} does not list it (§10.2, R384)",
                     serde_json::to_string(&forged).unwrap_or_default(),
                     name_of(card),
@@ -3950,7 +3958,7 @@ fn unlisted_forged(
             instance_id: card.id.clone(),
         }) {
             found.push(format!(
-                "I8 unlisted trade accepted: {player} may trade {} on turn {}, though {listing} does not \
+                "I8 unlisted trade accepted: {actor} may trade {} on turn {}, though {listing} does not \
                  list it (§10.2, R1838000)",
                 name_of(card),
                 state.turn
@@ -3960,7 +3968,7 @@ fn unlisted_forged(
             instance_id: card.id.clone(),
         }) {
             found.push(format!(
-                "I8 unlisted marketSell accepted: {player} may sell {} on turn {}, though {listing} does \
+                "I8 unlisted marketSell accepted: {actor} may sell {} on turn {}, though {listing} does \
                  not list it (§10.2, R1853003, R1861000)",
                 name_of(card),
                 state.turn
@@ -3976,7 +3984,7 @@ fn unlisted_forged(
                 .and_then(|market| crate::marketplace::offered_to(market, player).nth(offer as usize))
                 .map_or("no such offer", |(_, lot)| lot.def_id.as_str());
             found.push(format!(
-                "I8 unlisted marketBuy accepted: {player} may buy offer {offer} ({lot}) on turn {}, though \
+                "I8 unlisted marketBuy accepted: {actor} may buy offer {offer} ({lot}) on turn {}, though \
                  {listing} does not list it (§10.2, R1853003, R2250002)",
                 state.turn
             ));
@@ -4020,7 +4028,7 @@ fn unlisted_forged(
             let forged = forged.into_body();
             if accepts(forged.clone()) {
                 found.push(format!(
-                    "I8 unlisted play accepted: {player} may play {} for {} on turn {}, though \
+                    "I8 unlisted play accepted: {actor} may play {} for {} on turn {}, though \
                      {listing} does not list it (§10.2, §10.5)",
                     serde_json::to_string(&forged).unwrap_or_default(),
                     name_of(card),
@@ -4076,8 +4084,8 @@ fn unlisted_forged(
                 if accepts(forged.clone()) {
                     let name = card.map(name_of).unwrap_or_else(|| template.instance_id.clone());
                     found.push(format!(
-                        "I8 unlisted play accepted: {player} may play {} for {} on turn {}, though \
-                         legalActions does not list it (§10.2, §10.5)",
+                        "I8 unlisted play accepted: {actor} may play {} for {} on turn {}, though \
+                         {listing} does not list it (§10.2, §10.5)",
                         serde_json::to_string(&forged).unwrap_or_default(),
                         name,
                         state.turn

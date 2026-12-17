@@ -12,7 +12,8 @@
 //!   5. LISTED (I14, R7358000): at setup and every `listed_stride()`-th state, each seat's listed actions (up
 //!      to `I14_ACTION_CAP`) reduced on a copy, never logged, each owed acceptance and a branch the
 //!      invariants hold (`DuosInvariantMonitor::listed`), as the 1v1 waves hold theirs.
-//!   6. UNLISTED (I8, §10.7): at setup and every `unlisted_stride()`-th state, each duel's forged actions
+//!   6. UNLISTED (I8, §10.7): at setup and every `unlisted_stride()`-th state (every `I14_GATE_STRIDE`-th
+//!      under `cargo test`, as the listed check), each duel's forged actions
 //!      from each of its seats, sent as `Duel` bodies to the wave's reducer on a copy, each owed a refusal
 //!      unless that seat's `duos_legal_actions` lists it (`DuosInvariantMonitor::unlisted`), as the 1v1
 //!      waves hold theirs.
@@ -3013,7 +3014,13 @@ mod tests {
             assert!(line.starts_with("seed 7: at step "), "{line}");
             assert!(line.contains(": duel "), "{line}");
             assert!(line.contains("I8 unlisted attack accepted: "), "{line}");
-            assert!(line.contains(" may attack "), "{line}");
+            // The Duos seat (`a1`, `b2`, ...), not the duel's `p1` or `p2`.
+            assert!(
+                DUOS_SEATS
+                    .into_iter()
+                    .any(|seat| line.contains(&format!("accepted: {seat} may attack "))),
+                "{line}"
+            );
             assert!(
                 line.contains("though duos_legal_actions does not list it"),
                 "{line}"
