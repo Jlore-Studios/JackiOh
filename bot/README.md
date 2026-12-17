@@ -936,7 +936,7 @@ alone counted 51.
   `gate` job after it carries it in its name, `runner gate (N jobs)` (`cigate.GateJob`,
   `cigate.Sizes`). The count takes the sharded jobs' matrices from the same files the `matrix` step
   reads, whatever lines it is handed. A run whose `gate` job was skipped has only bot selftest to do
-  (`SelftestJobs`, 1). A run with no such job yet counts by its kind: CI's `FullJobs` (46, a pull
+  (`SelftestJobs`, 1). A run with no such job yet counts by its kind: CI's `FullJobs` (47, a pull
   request's full run, which `bot/tests/test_ci_matrix.py` holds to the count), a merge-queue
   build's `QueueJobs` (17), a super run's `SuperJobs` (20), a deploy's `DeployJobs` (2).
 - **What a CI or CD run going holds** (`cigate.Holds`): its jobs on a hosted runner or queued for

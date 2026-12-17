@@ -56,10 +56,12 @@ export function useGameAudio(
   const lookup = useContext(CatalogContext);
   const lookupRef = useRef(lookup);
   const viewRef = useRef(view);
+  const tablesRef = useRef(soundTables);
   useLayoutEffect(() => {
     lookupRef.current = lookup;
     viewRef.current = view;
-  }, [lookup, view]);
+    tablesRef.current = soundTables;
+  }, [lookup, view, soundTables]);
 
   // The board's music director (R631), reached through this ref by the sound director.
   const musicRef = useRef<MusicDirector | null>(null);
@@ -195,6 +197,20 @@ export function useGameAudio(
       if (engine.state() === "running") engine.preloadVoices(voiceKeysForView(view, soundTables.cardAudio));
     });
   }, [view, soundTables, silent]);
+
+  // A view that arrived while locked preloads once the engine runs, with no second view change.
+  useEffect(() => {
+    if (silent) return undefined;
+    const engine = getAudioEngine();
+    return engine.subscribeState(() => {
+      quietly(() => {
+        if (engine.state() !== "running") return;
+        const tables = tablesRef.current;
+        if (tables === null) return;
+        engine.preloadVoices(voiceKeysForView(viewRef.current, tables.cardAudio));
+      });
+    });
+  }, [silent]);
 
   // R5633000: a leaving board cuts what it started; re-run recreates after StrictMode's unmount.
   useEffect(() => {

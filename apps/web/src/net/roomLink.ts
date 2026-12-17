@@ -9,7 +9,7 @@ import { t } from "../i18n/i18n.ts";
 import { isQueueMode, type QueueMode } from "./api.ts";
 import type { Account } from "./gate.ts";
 import { currentPath, lobbyCodeOf, navigate, paths, stripTrailingSlashes } from "./navigate.ts";
-import { getStored, removeStored, sessionStorageOrNull, setStored } from "./storage.ts";
+import { readStoredJson, removeStored, sessionStorageOrNull, setStored } from "./storage.ts";
 
 const ROOM_PARAM = "room";
 const MODE_PARAM = "mode";
@@ -80,18 +80,16 @@ export function adoptRoomLink(): boolean {
 /** Consumes neither, so StrictMode gets the same result. */
 export function readRoomLink(): RoomLink | null {
   adoptRoomLink();
-  try {
-    const raw = getStored(ROOM_LINK_STORAGE_KEY, sessionStorageOrNull());
-    if (raw === null) return null;
-    const parsed: unknown = JSON.parse(raw);
-    if (typeof parsed !== "object" || parsed === null) return null;
-    const { code, mode } = parsed as { code?: unknown; mode?: unknown };
-    const canonical = typeof code === "string" ? canonicalCode(code, ROOM_CODE_FORMAT) : null;
-    if (canonical === null) return null;
-    return { code: canonical, mode: isQueueMode(mode) ? mode : null };
-  } catch {
-    return null;
-  }
+  return readStoredJson<RoomLink | null>(
+    ROOM_LINK_STORAGE_KEY,
+    ({ code, mode }) => {
+      const canonical = typeof code === "string" ? canonicalCode(code, ROOM_CODE_FORMAT) : null;
+      if (canonical === null) return null;
+      return { code: canonical, mode: isQueueMode(mode) ? mode : null };
+    },
+    () => null,
+    sessionStorageOrNull(),
+  );
 }
 
 export function forgetRoomLink(): void {
@@ -136,16 +134,12 @@ export function adoptCoopLink(): boolean {
 /** R2094000: `readRoomLink`'s twin. */
 export function readCoopLink(): string | null {
   adoptCoopLink();
-  try {
-    const raw = getStored(COOP_LINK_STORAGE_KEY, sessionStorageOrNull());
-    if (raw === null) return null;
-    const parsed: unknown = JSON.parse(raw);
-    if (typeof parsed !== "object" || parsed === null) return null;
-    const { code } = parsed as { code?: unknown };
-    return typeof code === "string" ? canonicalCode(code, ROOM_CODE_FORMAT) : null;
-  } catch {
-    return null;
-  }
+  return readStoredJson<string | null>(
+    COOP_LINK_STORAGE_KEY,
+    ({ code }) => (typeof code === "string" ? canonicalCode(code, ROOM_CODE_FORMAT) : null),
+    () => null,
+    sessionStorageOrNull(),
+  );
 }
 
 export function forgetCoopLink(): void {

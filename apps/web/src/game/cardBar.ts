@@ -67,7 +67,7 @@ const MOTION_ENDS = ["transitionend", "transitioncancel", "animationend", "anima
 /**
  * The boxes of the elements `idsKey` names ("|"-joined testids) inside `host`: relative to `host`
  * (`origin: "host"`, for a bar positioned inside it), or to the viewport (`"viewport"`, for a fixed
- * one). They are measured when something can have moved them, as `GigaPlacement.tsx` does: after
+ * one). They are measured when something can have moved them: after
  * every commit, on a window `resize` or `orientationchange`, when the fx layer's board shake moves the board (`BOARD_MOVED_EVENT`), on a `scroll` of any ancestor (capture
  * phase), when `host` is resized, and when a CSS animation or transition starts or ends. Only while
  * such an animation runs does a frame follow it, and the frames stop with it: an idle board

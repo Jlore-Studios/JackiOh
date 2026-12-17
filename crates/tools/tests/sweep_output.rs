@@ -1,21 +1,18 @@
 //! #6849: `sweep --due` shape the workflow reads with `jq`.
 
-use std::process::{Command, Output};
+use std::process::Output;
 
 use serde_json::{Map, Value};
 
 #[path = "support.rs"]
 pub mod support;
 
-use support::BIN;
+use support::{jackioh, stderr, stdout};
 
 fn due_empty_base() -> Map<String, Value> {
-    let output: Output = Command::new(BIN)
-        .args(["sweep", "--due", ""])
-        .output()
-        .expect("jackioh runs");
-    let out = String::from_utf8_lossy(&output.stdout).into_owned();
-    let err = String::from_utf8_lossy(&output.stderr).into_owned();
+    let output: Output = jackioh(&["sweep", "--due", ""]);
+    let out = stdout(&output);
+    let err = stderr(&output);
     assert!(
         output.status.success(),
         "exit {:?}:\n{out}{err}",
@@ -54,12 +51,9 @@ fn strings<'a>(object: &'a Map<String, Value>, key: &str) -> Vec<&'a str> {
 }
 
 fn due_with_base(base: &str) -> Map<String, Value> {
-    let output: Output = Command::new(BIN)
-        .args(["sweep", "--due", base])
-        .output()
-        .expect("jackioh runs");
-    let out = String::from_utf8_lossy(&output.stdout).into_owned();
-    let err = String::from_utf8_lossy(&output.stderr).into_owned();
+    let output: Output = jackioh(&["sweep", "--due", base]);
+    let out = stdout(&output);
+    let err = stderr(&output);
     assert!(
         output.status.success(),
         "exit {:?}:\n{out}{err}",
