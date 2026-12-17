@@ -54815,7 +54815,7 @@
       "taken_asks": []
     },
     "7920": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
       "difficulty_by": {
         "at": "2026-12-17T02:01:23Z",
@@ -54855,25 +54855,24 @@
         "reason": "planned on opus",
         "trail": "ournal.md; echo ----; cat crates/ai/tests/ai/catch_scan.rs\", \"description\": \"Read journal and existing catch scan test\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7920; sed -n 1,80p crates/ai/src/unstoppable.rs; echo ----; grep -rn \\\"note_sim_panic\\\\|record_sim_panic\\\\|fn panic_message\\\\|sim_panic\\\" crates/ai/s\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7920; grep -n \\\"fn note_sim_panic\\\\|fn panic_message\\\\|panic_message\\\" -r crates/ai/src crates/*/src | head -20; echo ---; sed -n 685,710p crates/ai/\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7920; git log --oneline -12 -i --grep=\\\"concession\\\\|unstoppable\\\\|panic\\\" | cat; echo ---; ls spec/pending | tail -20; grep -rln \\\"unstoppable\\\\|con\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7920; git log --oneline -30 | cat; echo ---; git log --oneline --all -i --grep=\\\"7847\\\\|7805\\\\|7793\\\" | head | cat\", \"description\": \"Recent commits a\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7920; git show --stat 02f405a63 | head -30; echo ---; sed -n 770,815p crates/ai/src/lethal.rs\", \"description\": \"Show #7805 and lethal.rs catch site\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7920; grep -rn \\\"unstoppable_lethal\\\\|lethal_hint(\\\" crates apps --include=*.rs --include=*.ts | grep -v \\\"^crates/ai/src/unstoppable.rs\\\" | grep -v \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7920; sed -n 740,770p crates/ai/src/lethal.rs; echo ----; sed -n 80,130p crates/shared/src/bots/decide.rs; echo; grep -n \\\"unstoppable\\\\|lethal_hint\\\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7920; grep -rn \\\"lethal_hint_counted\\\\|create_tally_counter\\\" crates --include=*.rs | grep -v \\\"^\\\\s*//\\\" | head -20; git show 02f405a63 -- crates/ai\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7920; wc -l crates/tools/tests/acceptance.rs; grep -n \\\"^fn \\\\|^#\\\\[test\\\\]\\\\|^const \\\\|^static \\\\|^mod \\\\|^use \\\" crates/tools/tests/acceptance.rs |\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7920; grep -n \\\"fn blank\\\\|fn strip_comments\\\\|fn without_comments\\\\|fn code_only\\\\|fn lex\\\\|fn blanked\\\\|fn mask\\\" crates/tools/tests/acceptance.rs \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7920; sed -n 8620,8720p crates/tools/tests/acceptance.rs; sed -n 1,83p crates/tools/tests/acceptance.rs | head -90\", \"description\": \"Read the Duos AI\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7920; sed -n 1370,1600p crates/tools/tests/acceptance.rs\", \"description\": \"Read the CI-scope outside-read scan\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7920; cat .github/ci/rust-test.toml | head -60; grep -n \\\"crates/ai\\\" scripts/ci-scope.sh | head\", \"description\": \"Check CI rust test groups and AI s\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7920; ls -R crates/ai/src | head -60; sed -n 1625,1660p crates/tools/tests/acceptance.rs; sed -n 1808,1830p crates/tools/tests/acceptance.rs\", \"descr\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7920; for spec in duos.rs:145:160 duos.rs:248:258 duos.rs:446:458 duos.rs:570:585 match_.rs:408:440 match_.rs:518:566 sweep.rs:830:852 sweep.rs:918:9\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7920; sed -n 880,900p crates/ai/src/sweep.rs; echo ...; sed -n 1000,1016p crates/ai/src/decide.rs; echo ...; sed -n 80,95p crates/ai/src/decide.rs; e\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7920; cat spec/rulings/R7672000.md | head -30; echo ....; sed -n 440,515p crates/ai/tests/ai/lethal_hint.rs; grep -n \\\"unstoppable\\\" crates/ai/README\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7920; sed -n 1,8p spec/rulings/R2660000.md; sed -n 1,8p spec/rulings/R2102000.md; grep -n \\\"proven_in\\\" spec/README.md | head; grep -rln \\\"fn r266000\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7920; cat crates/tools/comment-density.json | head -40; sed -n 600,625p crates/ai/README.md\", \"description\": \"Comment density ceilings and the README\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7920/crates/ai/src; for f in *.rs; do first=$(grep -n \\\"#\\\\[cfg(test)\\\\]\\\" $f | head -1 | cut -d: -f1); count=$(grep -c \\\"#\\\\[cfg(test)\\\\]\\\" $f); las\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7920/crates/ai/src; for f in decide.rs duos.rs evaluate.rs lethal.rs match_.rs reply.rs simulate.rs sweep.rs unstoppable.rs; do grep -n \\\"catch_unwin\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7920; grep -n \\\"^fn \\\\|^const \\\\|^use \\\\|^#\\\\[test\\\\]\\\" crates/ai/tests/ai/unstoppable_lethal.rs | head -40; grep -n \\\"COIN_PANIC\\\\|pub const\\\\|pub f\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7920; grep -n \\\"\\\\[\\\\[test\\\\]\\\\]\\\" -A3 crates/ai/Cargo.toml | head -20; ls crates/ai/tests/ | head; grep -n \\\"mod catch_scan\\\\|mod unstoppable_lethal\u2026\n- said: I have the shape of the change: the scan in `acceptance.rs`, plus the small concession-check counting fix it depends on, since that fix isn't on this base. Writing the draft now.\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-7920/.bot-plan.md\", \"content\": \"## Goal\\n\\nThe issue expects a separate concession-check fix to land first. That fix is not on this base: `unstoppable\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7920; grep -n \\\"\\\\[\\\\[test\\\\]\\\\]\\\" -A3 crates/shared/Cargo.toml | head; grep -rln \\\"mod bots_decide\\\" crates/shared/tests\", \"description\": \"Find the \u2026\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-7920/.bot-plan.md\", \"old_string\": \"`cargo test -p jackioh-shared --test bots_decide r2660000`\", \"new_string\": \"`cargo test -p ja\u2026\n- said: <!-- bot: {\"difficulty\": \"hard\", \"why\": \"Rule 2 (the AI, crates/ai/src/): the scan passes only if the concession check's catch_unwind (crates/ai/src/unstoppable.rs:40) counts its panics, and that fix is not on this base, so the item has to change the AI's source as well as the test\"} -->"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
-      "owner": "claude-4",
-      "owner_since": "2026-12-17T01:37:41Z",
-      "owner_why": "handed off from `muse-2`: `muse-2` is busy: its lanes are all taken",
+      "live": "building",
+      "owner": "claude-3",
+      "owner_since": "2026-12-17T04:54:36Z",
+      "owner_why": "handed off from `claude-4`: `claude-4` is busy: its lanes are all taken",
       "pending_request": false,
       "planned_at": "2026-12-17T02:01:26Z",
       "planned_by": "`claude-4` (claude, `opus`, strong)",
       "planned_by_id": "claude-4",
       "planned_model": "opus",
       "planned_tier": "strong",
-      "provider": "claude-4",
+      "provider": "claude-3",
       "queued_at": "2026-12-17T01:09:42Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "49953811088",
+      "run_id": "pending:132dc38e-1797483236",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-17T01:48:13Z",
+      "started_at": "2026-12-17T04:54:36Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -56203,9 +56202,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-17T04:48:46Z",
+    "at": "2026-12-17T04:54:36Z",
     "url": "",
-    "what": "review #7942 on claude-3"
+    "what": "build #7920 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-17T04:47:22Z",
