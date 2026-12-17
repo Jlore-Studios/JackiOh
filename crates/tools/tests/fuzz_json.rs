@@ -7,16 +7,16 @@ use serde_json::Value;
 #[path = "support.rs"]
 pub mod support;
 
-use support::BIN;
+use support::{BIN, jackioh, stderr, stdout};
 
 fn play(flags: &[&str], seeds: u64) -> Value {
     let mut args = vec!["fuzz"];
     args.extend_from_slice(flags);
     let seeds_arg = seeds.to_string();
     args.extend_from_slice(&["--from", "1", "--seeds", &seeds_arg, "--json"]);
-    let output: Output = Command::new(BIN).args(&args).output().expect("jackioh runs");
-    let out = String::from_utf8_lossy(&output.stdout).into_owned();
-    let err = String::from_utf8_lossy(&output.stderr).into_owned();
+    let output: Output = jackioh(&args);
+    let out = stdout(&output);
+    let err = stderr(&output);
     let report: Value = serde_json::from_str(&out)
         .unwrap_or_else(|e| panic!("stdout is not one JSON object ({e}):\n{out}\nstderr:\n{err}"));
     assert!(report.is_object(), "stdout is not an object:\n{out}");
