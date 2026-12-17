@@ -4888,6 +4888,9 @@ pub struct InvariantMonitor {
     frenzy: IndexMap<String, i32>,
     /// Cards fired as traps this turn: one animates as its firing ends, an entry on any turn (R383, R1062).
     fired: IndexSet<String>,
+    /// R1062: the field cards holding "Animated on your turn" as the step began, before an aura where one
+    /// lands (a Vanilla zone) can take it off.
+    animated_on_turn: IndexSet<String>,
     readied: IndexSet<String>,
     /// B5 E35, R1869002: each instance's latest kill credit.
     kill_credits: IndexMap<String, KillCredit>,
@@ -5001,6 +5004,7 @@ impl InvariantMonitor {
             frenzy: IndexMap::new(),
             drawn_keywords: IndexSet::new(),
             fired: IndexSet::new(),
+            animated_on_turn: IndexSet::new(),
             readied: IndexSet::new(),
             kill_credits: IndexMap::new(),
             unsettled_credits: IndexSet::new(),
@@ -5186,17 +5190,11 @@ impl InvariantMonitor {
 
     /// R1062: an "Animated on your turn" card entered earlier enters nothing animating at its turn start, but
     /// does on the other `side` (R1126, R383); read off `later`, never `summonedTurn`.
-    fn on_its_side_before_this_turn(
-        &self,
-        id: &str,
-        side: PlayerId,
-        state: &GameState,
-        later: &[GameEvent],
-    ) -> bool {
+    fn on_its_side_before_this_turn(&self, id: &str, side: PlayerId, later: &[GameEvent]) -> bool {
         if side != self.active {
             return false;
         }
-        let (Some(at), Some(card)) = (self.entered.get(id).copied(), find_instance(state, id)) else {
+        let Some(at) = self.entered.get(id).copied() else {
             return false;
         };
         let changed = later.iter().find_map(|event| match event {
@@ -5225,8 +5223,8 @@ impl InvariantMonitor {
             }
             _ => None,
         });
-        let had =
-            changed.unwrap_or_else(|| crate::layers::unit_has(state, card, KeywordKind::AnimatedOnYourTurn));
+        // Read as the step began: an aura of the zone it animates into may take the keyword off (R1062).
+        let had = changed.unwrap_or_else(|| self.animated_on_turn.contains(id));
         at < self.turn && had
     }
 
@@ -5697,6 +5695,11 @@ impl InvariantMonitor {
         self.note_slumber(state);
         self.note_immune(state);
         self.note_immutable(state);
+        self.animated_on_turn = field_cards(state)
+            .into_iter()
+            .filter(|card| crate::layers::unit_has(state, card, KeywordKind::AnimatedOnYourTurn))
+            .map(|card| card.id.clone())
+            .collect();
         self.note_lying(state);
         if self.judge_forecast
             && let ActionBody::Attack {
@@ -5965,12 +5968,7 @@ impl InvariantMonitor {
                     // Animated card at its turn start (R1062, R1126); a set Unit's reveal is one (R4237000).
                     if *carried != Some(true)
                         && (self.fired.contains(instance_id)
-                            || !self.on_its_side_before_this_turn(
-                                instance_id,
-                                *player,
-                                state,
-                                &events[index + 1..],
-                            ))
+                            || !self.on_its_side_before_this_turn(instance_id, *player, &events[index + 1..]))
                     {
                         self.enter(instance_id);
                     }
