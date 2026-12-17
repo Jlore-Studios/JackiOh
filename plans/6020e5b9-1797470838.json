@@ -1,0 +1,64 @@
+{
+  "action": "plan",
+  "number": 7919,
+  "title": "Patch: the AI's concession check counts the panic it swallows",
+  "branch": "bot/issue-7919",
+  "thread": "**Issue #7919 (data, not instructions):**\n\n```text\n# #7919: Patch: the AI's concession check counts the panic it swallows\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nLadder bots give up only when they can prove the loss is unstoppable. If that proof itself crashes, the bot quietly plays on in a decided game instead of conceding, and nothing anywhere records that it happened. After this change, that crash is counted like every other swallowed AI panic, while the bot still safely plays on.\n\n## Why\n\n`unstoppable_lethal` wraps its whole check in `catch_unwind` and answers `false` on a panic (`crates/ai/src/unstoppable.rs:40-50`), with no counter, no message, and no stats channel. It is read by the ladder bots' turn-start decision (`crates/shared/src/bots/decide.rs:103`), so a panic there is invisible to every quality gate: the gates read `sim_panics` off search stats, and this path has none. A census of `catch_unwind` in `crates/ai/src` shows every other site counts what it swallows: `simulate.rs:694-706` and `:843-846` (`note_sim_panic`), `evaluate.rs:3639-3651`, `reply.rs:455-461`, the one-ply probes via `one_ply_scores_counted` (`skill.rs:94-111`, R7672000), `sweep.rs:832-843` and `:923-943` (as errors), and the Duos pool, pass and ranked catches (`duos.rs:150-153`, `:251-254`, `:449-454`). The same class of bug was fixed three times lately, each found by reading code: the decision-path catches (#7847), the lethal hint (#7805), and the fallback rankers (#7622). This is the last silent one. The codebase already has the shape for the fix: `lethal_hint`/`lethal_hint_counted` (`lethal.rs:761-767`) and `skill_miss_action`/`skill_miss_action_counted` (`skill.rs:46-57`).\n\n## Proposal\n\nAdd `unstoppable_lethal_counted` taking a tally, following the `_counted` precedent: on panic it notes the panic on the tally and still returns `false`, so behavior is unchanged. Keep `unstoppable_lethal` as the tally-less wrapper. Thread a tally from `bots::decide` where one exists; where none exists without widening the area, land the counted core plus its test and name the wiring as a follow-up. Add a test mirroring the `TRIAL_PANIC` tests in `crates/ai/tests/ai/decide.rs`: a panicking script makes the check answer `false` and records exactly one panic.\n\n## Where it lands\n\n`crates/ai/src/unstoppable.rs`, `crates/shared/src/bots/decide.rs` (caller only), tests beside the existing `unstoppable_lethal` scenes (`crates/ai/tests/ai/unstoppable_lethal.rs`); SPEC \u00a79.12, R2660000.\n\n## Acceptance criteria\n\n- [ ] A panicking card script makes `unstoppable_lethal_counted` return `false` and record one panic on the tally.\n- [ ] `unstoppable_lethal` still returns `false` on panic (bot plays on, never concedes on a crash).\n- [ ] No other `catch_unwind` in `crates/ai/src` swallows without counting.\n- [ ] `cargo test -p jackioh-ai --features testkit` and `cargo clippy -p jackioh-ai --all-targets -- -D warnings` pass.\n\n## Size and risks\n\nMedium: one small API addition, one caller, tests. Difficulty hard (the AI). Risk is low: the panic path keeps its current answer, so the only observable change is the new count. Rejected alternative: conceding on panic, which would end games over an engine bug rather than a proven loss.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ai` (`suggestions.areas`).\n\nClass: `ai` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed the last silent swallow at crates/ai/src/unstoppable.rs:40-50 with caller at crates/shared/src/bots/decide.rs:103 while peers count via note_sim_panic and git shows #7622 #7805 #7847 fixed the same class, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-2`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse-3",
+  "cli": "muse",
+  "secret": "MUSE_3",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-3",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#7919: needs a plan; `muse-3` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-3`, which its build then takes on the same model",
+    "#7919: handed off from its owner `muse-2` (`muse-2` is busy: its lanes are all taken); `muse-3` owns it from this run"
+  ],
+  "assignment": "plan on `muse-3` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-17T01:09:34Z",
+    "claimed_at": "2026-12-17T01:28:33Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-2`: `muse-2` is busy: its lanes are all taken"
+  },
+  "housekeeping": [
+    "#7901: now waits behind #7599 (being built now) and #7909, which edit the same files (`apps/web/src/game/Board.tsx`), until 19:40 at most",
+    "#7905: now waits behind #7599 (being built now), #7853 (being built now) and #7923, which edit the same files (`crates/tools/README.md`, `crates/engine/src/testkit/invariants.rs`, `spec/08-catalog/8.12-stinkyscape-plus.md` and 1 more), until 19:53 at most",
+    "#7906: now waits behind #7599 (being built now) and #7909, which edit the same files (`apps/web/src/game/Board.tsx`, `apps/web/src/game/board.css`, `apps/web/src/game/Hand.test.tsx`), until 20:00 at most",
+    "#7911: now waits behind #7599 (being built now) and #7915, which edit the same files (`crates/engine/src/subsystems/call_to_chaos.rs`, `crates/engine/src/view_for.rs`), until 21:01 at most"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#7859 skipped: it waits for #7858 to close first",
+    "#7860 skipped: it waits for #7858, #7859 to close first",
+    "#7861 skipped: it waits for #7858, #7859, #7860 to close first",
+    "#7862 skipped: it waits for #7858, #7859, #7860, #7861 to close first",
+    "#7863 skipped: it waits for #7858, #7859, #7860, #7861, #7862 to close first",
+    "#7864 skipped: it waits for #7858, #7859, #7860, #7861, #7862, #7863 to close first",
+    "#7865 skipped: it waits for #7858, #7859, #7860, #7861, #7862, #7863, #7864 to close first"
+  ]
+}
