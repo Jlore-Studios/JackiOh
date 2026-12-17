@@ -1,0 +1,59 @@
+{
+  "action": "plan",
+  "number": 7916,
+  "title": "Patch: daily \u201cyour move\u201d pushes go out together, so one slow device never holds up the rest",
+  "branch": "bot/issue-7916",
+  "thread": "**Issue #7916 (data, not instructions):**\n\n```text\n# #7916: Patch: daily \u201cyour move\u201d pushes go out together, so one slow device never holds up the rest\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nSome players get their daily-game reminder on two devices, such as a phone and a desktop. Today the server tells each device one after another, waiting for each answer before trying the next. If the first device's push service hangs, the second device's buzz arrives late, and the hourly reminder round for everyone else waits behind it. After this change all of a player's devices are told at once, so every device buzzes promptly even when one push service is slow. A player who turned reminders on for two browsers is the example: both buzz together.\n\n## Why\n\n`send_pushes` in `crates/server/src/daily/notify.rs:381` loops `for row in subscriptions` (`notify.rs:387`) and awaits `webpush::send` per device, each with a 10 s timeout (`crates/server/src/config.rs:1446`, applied in `crates/server/src/daily/webpush.rs:267`), for up to 10 devices (`config.rs:1452`). A hanging push-service host therefore delays each later device by up to 10 s, and the sweep notifies accounts one by one (`notify.rs:574-589`) after `notify_one` takes the per-profile lock across decide, send and mark-sent (`notify.rs:69-75`, lock at `notify.rs:74-75`, send at `notify.rs:137`). Dead subscriptions are also deleted one transaction each (`notify.rs:395-403`). This is SPEC \u00a79.13 reminder delivery. It is distinct from open issue #7892 (a push never arriving twice, i.e. duplicates): this proposal changes nothing about what counts as sent, only how fast the fan-out finishes.\n\n## Proposal\n\nSend to all of an account's devices concurrently with a bounded `JoinSet`, keeping the existing per-send 10 s timeout and adding an overall per-account deadline so one slow host cannot stall the sweep. Collect the endpoints answered gone and delete them in a single transaction instead of one per device. Keep every observable rule: any sent device marks the round sent, gone rows are removed, failures are only logged, and the per-profile lock still covers decide, send and mark-sent.\n\n## Where it lands\n\n- `crates/server/src/daily/notify.rs` (`send_pushes`, sweep loop)\n- `crates/server/src/daily/webpush.rs` (timeout unchanged, test hooks as needed)\n- `crates/server/src/config.rs` (constants unchanged)\n- SPEC \u00a79.13 (no ruling change; no `spec check` wording change)\n\n## Acceptance criteria\n\n- [ ] A regression test with one hanging and one fast push endpoint shows the fast device is notified without waiting out the slow one's timeout\n- [ ] Gone subscriptions for one account are removed in a single commit\n- [ ] No duplicate pushes: the exactly-once marking behavior is unchanged (no overlap with #7892)\n- [ ] `cargo fmt --check` and `cargo clippy -p server --all-targets -- -D warnings` pass; touched crate tests pass with `--features testkit` where required\n\n## Size and risks\n\nSmall to medium (`difficulty:medium`). Risk is log interleaving from concurrency and the new deadline choice; the plan measures worst-case per-account send time before and after with a slow-endpoint fixture and keeps per-device failure logs.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `server` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Sequential per-device push sends with 10s timeout confirmed at notify.rs:387 and webpush.rs:267, so concurrent fan-out keeps exactly-once marking while the plan measures worst-case per-account time before and after, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-4`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-4",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_4",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-4",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#7916: needs a plan; `claude-4` (claude, `sonnet`, medium) rates and plans it in a lane of `claude-4`, which its build then takes on the same model",
+    "#7916: handed off from its owner `muse-4` (`muse-4` is busy: its lanes are all taken); `claude-4` owns it from this run"
+  ],
+  "assignment": "plan on `claude-4` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-17T01:08:13Z",
+    "claimed_at": "2026-12-17T01:14:26Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-4`: `muse-4` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#7859 skipped: it waits for #7858 to close first",
+    "#7860 skipped: it waits for #7858, #7859 to close first",
+    "#7861 skipped: it waits for #7858, #7859, #7860 to close first",
+    "#7862 skipped: it waits for #7858, #7859, #7860, #7861 to close first",
+    "#7863 skipped: it waits for #7858, #7859, #7860, #7861, #7862 to close first",
+    "#7864 skipped: it waits for #7858, #7859, #7860, #7861, #7862, #7863 to close first",
+    "#7865 skipped: it waits for #7858, #7859, #7860, #7861, #7862, #7863, #7864 to close first"
+  ]
+}
