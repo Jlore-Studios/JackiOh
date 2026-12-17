@@ -59922,10 +59922,17 @@
     "what": "plan #8063 on muse-2"
   },
   "last_sweep": {
-    "at": "2026-12-17T12:33:21Z",
+    "at": "2026-12-17T12:44:43Z",
     "notes": [
-      "#8061: typed it Task",
-      "runner gate: started 0 of 7 waiting run(s); 7 wait for room (78 of 57 runner(s) held or promised); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.), nor by force (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/force-cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
+      "delivered review #8060 on muse-2 (run 50052921413): approved",
+      "delivered suggest on muse-1 (run 50050345362): suggested",
+      "started build #7962 on claude-4 (run 50056647271)",
+      "started revise #8046 on muse-1 (run 50056882905)",
+      "started build #8038 on claude-3 (run 50057081358)",
+      "started plan #8063 on muse-2 (run 50057280871)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is idle, but nothing queued is for it; `claude-8` is busy; `claude-1` is idle, but nothing queued is for it; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #8053 behind #7894 (`crates/server/src/db/fake.rs`, `crates/server/src/config.rs`, `crates/server/README.md`), until 07:37 at most",
+      "#8063: typed it Task",
+      "runner gate: started 0 of 5 waiting run(s); 5 wait for room (71 of 57 runner(s) held or promised); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.), nor by force (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/force-cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -60631,7 +60638,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-17T12:33:21Z",
+  "loop_tick": "2026-12-17T12:44:43Z",
   "machine_disk": {
     "issue": null,
     "reading": {
