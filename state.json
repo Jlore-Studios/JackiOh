@@ -60588,7 +60588,8 @@
     "8074": {
       "owner": "muse-3",
       "owner_since": "2026-12-17T13:57:41Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "0aed8839a3551c80",
@@ -87054,13 +87055,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-09T18:07:11Z",
-        "number": 6239,
-        "title": "Patch: the ladder bots are calibrated again now that the AI deals itself Stinkyscape++",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-09T16:49:12Z",
         "number": 6237,
         "title": "Patch: Felinors vs Humans cards sound when they are hit and when their turn hooks and Activates fire, as every other set's cards do",
@@ -88451,6 +88445,13 @@
         "at": "2026-12-17T13:57:49Z",
         "number": 8073,
         "title": "Patch: a backrow pile builds its wheel's top face only when the wheel opens",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-17T13:57:58Z",
+        "number": 8074,
+        "title": "Patch: the Trade button and the Duos pass button share one style block",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
