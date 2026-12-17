@@ -82739,7 +82739,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "7946": {
+        "at": "2026-12-17T05:21:12Z",
+        "why": "Confirmed the drift on main: Game.tsx:169 banners the long sentence while fx/constants.ts:536 and cues.ts:817 paint the short one, against R3910000's own-words principle; unify on the short sentence behind one small table."
+      }
+    },
     "auto_approved": [
       "2026-12-16T05:27:34Z",
       "2026-12-16T05:27:34Z",
