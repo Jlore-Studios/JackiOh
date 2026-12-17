@@ -56628,6 +56628,13 @@
     "7951": {
       "action": "plan",
       "asks": [],
+      "build_next": {
+        "from_run": "49991104744",
+        "model": "opus",
+        "provider": "claude-3",
+        "since": "2026-12-17T06:29:08Z",
+        "until": "2026-12-17T06:59:08Z"
+      },
       "difficulty_by": {
         "at": "2026-12-17T06:28:59Z",
         "difficulty": "hard",
