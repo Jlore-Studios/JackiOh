@@ -1,6 +1,5 @@
-// R7053000, VG #191 Vain Crystal (`vainInfusion`): its controller pours the last of their life into it. The board
-// darkens, motes of life rise from the losing hero one after another along a siphon into a crystal over the
-// board, and the crystal flares as the last one lands.
+// R7053000, VG #191 Vain Crystal (`vainInfusion`): motes of life rise from the losing hero up a siphon into a
+// crystal, which flares as the last lands.
 
 import { frac, ringCue, shakeCues, tunedBurst } from "../build.ts";
 import type { FxCue } from "../types.ts";
