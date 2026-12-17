@@ -58869,6 +58869,13 @@
     "8042": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-17T10:32:20Z",
+        "difficulty": "medium",
+        "provider": "muse-1",
+        "tier": "medium",
+        "why": "Web-only refactor of five readers onto one helper: no engine rules, AI, cross-crate design, migration, or ~40-file scope."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
