@@ -80846,7 +80846,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "7912": {
+        "at": "2026-12-17T00:30:07Z",
+        "why": "Confirmed duplicated jackioh/stdout/stderr helpers in crates/tools/tests (classify.rs:76-86, think.rs:34-44 and others) plus the shared BIN const, with the #[path] precedent at golden.rs:16; test-only refactor adding no check."
+      }
+    },
     "auto_approved": [
       "2026-12-16T00:39:13Z",
       "2026-12-16T00:39:13Z",
