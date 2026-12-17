@@ -83552,15 +83552,8 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "7965": {
-        "at": "2026-12-17T07:04:34Z",
-        "why": "Confirmed on main that DuosInvariantMonitor has listed (invariants.rs:6596) and hidden (6610) but no unlisted while 1v1 has unlisted (6429), and duos_fuzz.rs:12-14 lists five assertions with no unlisted."
-      }
-    },
+    "auto": {},
     "auto_approved": [
-      "2026-12-16T07:02:00Z",
-      "2026-12-16T07:02:00Z",
       "2026-12-16T07:06:08Z",
       "2026-12-16T07:07:06Z",
       "2026-12-16T07:07:06Z",
@@ -83639,7 +83632,8 @@
       "2026-12-17T06:23:05Z",
       "2026-12-17T06:34:11Z",
       "2026-12-17T06:51:14Z",
-      "2026-12-17T06:51:14Z"
+      "2026-12-17T06:51:14Z",
+      "2026-12-17T07:04:44Z"
     ],
     "decided": [
       {
