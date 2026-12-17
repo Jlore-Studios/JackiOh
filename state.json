@@ -87015,16 +87015,8 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "8071": {
-        "at": "2026-12-17T13:50:13Z",
-        "why": "Confirmed update.ts:36-53 hand-rolls its fetch timeout and :75-83 touches sessionStorage directly while fetchWithTimeout.ts and storage.ts cover both with behavior pinned, so migrate update.ts only and drop the repo-wide no-race criterion since net/auth.ts:430-466 still hand-rolls its own."
-      }
-    },
+    "auto": {},
     "auto_approved": [
-      "2026-12-16T13:48:28Z",
-      "2026-12-16T13:48:28Z",
-      "2026-12-16T13:48:28Z",
       "2026-12-16T14:28:27Z",
       "2026-12-16T15:07:05Z",
       "2026-12-16T15:07:05Z",
@@ -87097,7 +87089,8 @@
       "2026-12-17T12:32:25Z",
       "2026-12-17T12:47:27Z",
       "2026-12-17T13:42:47Z",
-      "2026-12-17T13:42:47Z"
+      "2026-12-17T13:42:47Z",
+      "2026-12-17T13:50:15Z"
     ],
     "decided": [
       {
