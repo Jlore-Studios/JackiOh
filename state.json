@@ -56928,6 +56928,8 @@
       "owner_why": "it suggested it (`suggestions.survey_on`)"
     },
     "7958": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-17T05:33:14Z",
@@ -56941,8 +56943,11 @@
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md 2>/dev/null | head -30; grep -n \\\"settle\\\" apps/web/src/stats/sync.test.ts; grep -n \\\"settle\\\" apps/web/src/test/settle.ts | head; sed -n 60,90p apps/web/src/test/helpe\u2026\n- Bash: {\"command\": \"sed -n 1,40p apps/web/src/test/settle.ts; sed -n 295,330p apps/web/src/stats/sync.test.ts; sed -n 1,30p apps/web/src/stats/sync.test.ts\"}\n- Bash: {\"command\": \"cd apps/web/src/stats && python3 - <<'E'\\np='sync.test.ts'\\ns=open(p).read()\\ns=s.replace(''' const settle = async (): Promise<void> => {\\n await Promise.resolve();\\n await Promise.resol\u2026\n- Bash: {\"command\": \"sleep 100; cat /tmp/claude-1001/-home-runner-work--temp-work-item-7945/51254b8e-eb19-425a-9ded-81caf942fd07/tasks/bcuw3bsi2.output | tail -20\", \"timeout\": 200000}\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a game that ends offline syncs its player stats on the next reconnect\"} --> ## What changed A game that ends offline now syncs its player stats on the next wake. Before, `syncPlayerStats` swallowed the failed upload and nothing sent it again until anoth\u2026"
       },
       "issue": 7945,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-17T06:25:28Z",
         "from_run": "49984594012",
         "gates": [
           {
@@ -57064,7 +57069,11 @@
         "source": "build",
         "until": "2026-12-17T06:53:59Z"
       },
+      "pending_request": false,
+      "provider": "claude-1",
       "queued_at": "2026-12-17T06:23:59Z",
+      "run_id": "pending:c63c83c1-1797488686",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17086552300,
@@ -57082,6 +57091,9 @@
         "provider": "claude-1",
         "run": "49984594012"
       },
+      "started_at": "2026-12-17T06:25:28Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -57095,9 +57107,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-17T06:21:18Z",
+    "at": "2026-12-17T06:25:28Z",
     "url": "",
-    "what": "suggestions (client) on muse-4"
+    "what": "review #7958 on claude-1"
   },
   "last_sweep": {
     "at": "2026-12-17T06:12:41Z",
