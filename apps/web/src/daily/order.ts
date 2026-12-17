@@ -2,6 +2,7 @@
 // order out. Rule 7: who holds the move and its deadline are the server's; the numbers are the module's (rule 9).
 
 import { formatNumber, t } from "../i18n/i18n.ts";
+import { daysPerMoveWord, daysWord } from "../game/countWords.ts";
 import type { DailyGameSummary, DailyInvite, DailyList } from "../net/daily.ts";
 import { dailyConstants } from "../wasm/index.ts";
 
@@ -72,12 +73,12 @@ export function isUrgent(ms: number): boolean {
 
 /** "1 day", "3 days". */
 export function perMoveText(days: number): string {
-  return days === 1 ? t("{count} day", { count: formatNumber(1) }) : t("{count} days", { count: formatNumber(days) });
+  return daysWord(days);
 }
 
 /** "1 day per move". */
 export function perMoveRowText(days: number): string {
-  return days === 1 ? t("{count} day per move", { count: formatNumber(1) }) : t("{count} days per move", { count: formatNumber(days) });
+  return daysPerMoveWord(days);
 }
 
 /** Anything not a count reads as none. */

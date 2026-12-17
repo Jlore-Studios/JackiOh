@@ -1451,7 +1451,7 @@ fn revealed_hand_view(
         .enumerate()
         .filter(|(_, card)| crate::revealed_hand::hand_card_revealed_to(state, card, viewer))
         .map(|(index, card)| RevealedHandCard {
-            index: i32::try_from(index).unwrap_or(i32::MAX),
+            index: crate::capped_i32(index),
             card: hand_card_view(state, judging, card, viewer),
         })
         .collect();

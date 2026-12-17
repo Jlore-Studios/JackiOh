@@ -13,6 +13,7 @@ import { rereadOwnedCosmetics } from "../cards/ownedFullArt.ts";
 import GrantReveal, { type GrantItem } from "../economy/GrantReveal.tsx";
 import { Dialog } from "../game/Dialog.tsx";
 import { formatNumber, t } from "../i18n/i18n.ts";
+import { copiesWord } from "../game/countWords.ts";
 import { buyChase, getCosmeticPacks, redeemCosmeticToken, type CosmeticTokenTier, type TokenBarState } from "../net/api.ts";
 import { Segmented } from "../tabs/index.ts";
 import { messageOf } from "../net/errors.ts";
@@ -43,9 +44,7 @@ export function payWays(
 export function missingWords(cosmetic: RegistryCosmetic | undefined, copies: number): string {
   if (copies < MAX_COPIES) {
     const needed: number = MAX_COPIES;
-    return needed === 1
-      ? t("Collect {count} copy of this card to buy its looks", { count: formatNumber(needed) })
-      : t("Collect {count} copies of this card to buy its looks", { count: formatNumber(needed) });
+    return copiesWord(needed);
   }
   return cosmetic?.chase === true ? t("No token you hold covers it, and the Chase Shard bar isn't full") : t("No token you hold covers it");
 }

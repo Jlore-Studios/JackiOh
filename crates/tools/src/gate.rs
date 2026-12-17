@@ -56,8 +56,9 @@ pub struct Args {
     pub out: Option<PathBuf>,
     /// Play the Duos gate instead (#936 B32, `duos_gate.rs`): the Easy AI team against a
     /// random-policy team and against a greedy team (#1760); prints both reports and fails under
-    /// either's floor (DUOS_GATE_WIN_FLOOR, DUOS_GATE_GREEDY_WIN_FLOOR), on any refused action, on any
-    /// AI action off a fallback path, or past DUOS_GATE_MAX_DECISION_MS (R6833000).
+    /// either's floor (DUOS_GATE_WIN_FLOOR, DUOS_GATE_GREEDY_WIN_FLOOR), on any refused action, AI
+    /// action off a fallback path, panic caught in a search, pool-loss or pass count, replay error or
+    /// thrown error, or past DUOS_GATE_MAX_DECISION_MS (R6833000).
     #[arg(long, conflicts_with_all = ["full", "shard", "out", "measure"])]
     pub duos: bool,
     /// Measure the AI's win rates across all three matchups on tuning deals (AI_TUNING_SERIES).

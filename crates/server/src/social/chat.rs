@@ -59,13 +59,13 @@ fn not_a_friend() -> crate::api::http::ApiError {
     not_found("that player is not your friend")
 }
 
-fn cursor_text(cursor: &ChatCursor) -> String {
+pub(crate) fn cursor_text(cursor: &ChatCursor) -> String {
     join_parts(&[&cursor.created_at, &cursor.id])
 }
 
 /// R1384000: a cursor exactly as `cursor_text` writes one (a time in `0..=now +
 /// CHAT_CURSOR_FUTURE_MAX_MS`, a lowercase hyphenated uuid), or `None`.
-fn parse_cursor(text: &str, now: i64) -> Option<ChatCursor> {
+pub(crate) fn parse_cursor(text: &str, now: i64) -> Option<ChatCursor> {
     let [time, id] = split_parts(text)?;
     let cursor = ChatCursor {
         created_at: time_part(time, now, CHAT_CURSOR_FUTURE_MAX_MS)?,

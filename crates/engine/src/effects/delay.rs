@@ -795,7 +795,7 @@ pub fn run_engine_delayed(sink: &mut EngineSink<'_>, effect: &DelayedEffect) -> 
             // whole hand.
             let discard = match data.get(DISCARD_COUNT_KEY).and_then(Value::as_i64) {
                 Some(count) => discard_random(DiscardRandomArgs {
-                    count: Some(i32::try_from(count).unwrap_or(i32::MAX)),
+                    count: Some(crate::capped_i32(count)),
                     player: Some(PlayerSpec::SelfSide),
                 }),
                 None => discard_hand(DiscardHandArgs {

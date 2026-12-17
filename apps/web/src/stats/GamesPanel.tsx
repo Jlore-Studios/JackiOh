@@ -5,6 +5,7 @@
 import { useEffect, useState, type ReactElement } from "react";
 import { LoadFailed } from "../failed/LoadFailed.tsx";
 import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
+import { medianTurnsWord } from "../game/countWords.ts";
 import { getGameStats, type PublicStatsGamesResponse } from "../net/api.ts";
 import { readFailureOf, type ReadFailure } from "../net/gate.ts";
 import { readSession } from "../net/session.ts";
@@ -92,9 +93,7 @@ export function GamesPanel({ patch, mode }: { patch: string; mode: string }): Re
                     })}
               </li>
               <li>
-              {shown.turnQuartiles[1] === 1
-                ? t("Median {turns} turn", { turns: formatNumber(1) })
-                : t("Median {turns} turns", { turns: formatNumber(shown.turnQuartiles[1]) })}
+              {medianTurnsWord(shown.turnQuartiles[1])}
             </li>
               {shown.fatigueShare !== null && (
                 <li>{t("{share}% of games reach fatigue", { share: formatNumber(Math.round(shown.fatigueShare * PERCENT)) })}</li>

@@ -25,7 +25,10 @@ use crate::determinize::{DeterminizeOptions, det_ground, determinize_on};
 use crate::evaluate::Prices;
 use crate::lethal::find_lethal;
 use crate::observe::{HIDDEN_DEF_ID, redact};
-use crate::simulate::{LineStatus, create_node_counter, line_status, position_key, simulate};
+use crate::simulate::{
+    LineStatus, create_node_counter, create_tally_counter, line_status, note_sim_panic, position_key,
+    simulate,
+};
 use crate::types::NodeCounter;
 
 /// R2660000: whether `seat`, at its own turn, faces a lethal showing on the opponent's board that nothing
@@ -33,21 +36,40 @@ use crate::types::NodeCounter;
 /// (`showing_only`), within `UNSTOPPABLE_LETHAL_NODES` nodes in all. False outside the seat's own main
 /// phase, with a prompt open, after the game is over, on a panic, and when the walk is cut short.
 pub fn unstoppable_lethal(state: &GameState, seat: PlayerId, should_stop: Option<&dyn Fn() -> bool>) -> bool {
+    unstoppable_lethal_counted(state, seat, should_stop, &create_tally_counter())
+}
+
+/// `unstoppable_lethal`, each panic it caught (in a simulation or around the walk) counted on `tally` as
+/// `lethal_hint_counted` counts (R7672000); it reads nothing of `tally`, so it answers the same.
+pub fn unstoppable_lethal_counted(
+    state: &GameState,
+    seat: PlayerId,
+    should_stop: Option<&dyn Fn() -> bool>,
+    tally: &dyn NodeCounter,
+) -> bool {
     let own_main = state.active == seat && state.phase == Phase::Main;
     if state.result.is_some() || state.pending.is_some() || !own_main {
         return false;
     }
-    catch_unwind(AssertUnwindSafe(|| {
+    let counter = create_node_counter(UNSTOPPABLE_LETHAL_NODES, should_stop);
+    let run = catch_unwind(AssertUnwindSafe(|| {
         let public = showing_only(redact(state, seat), seat);
         let ground = det_ground(&public, seat);
         let mut rng = Rng::new(UNSTOPPABLE_LETHAL_SEED, 0);
-        let counter = create_node_counter(UNSTOPPABLE_LETHAL_NODES, should_stop);
         (0..UNSTOPPABLE_LETHAL_DETERMINIZATIONS).all(|_| {
             let world = determinize_on(&public, seat, &mut rng, DeterminizeOptions::default(), &ground);
             doomed_on(&world, seat, &counter)
         })
-    }))
-    .unwrap_or(false)
+    }));
+    let message = counter.first_sim_panic().unwrap_or_default();
+    for _ in 0..counter.sim_panics() {
+        tally.note_sim_error();
+        tally.record_sim_panic(&message);
+    }
+    run.unwrap_or_else(|payload| {
+        note_sim_panic(tally, payload.as_ref());
+        false
+    })
 }
 
 /// R2660000: the redacted state with only what shows on the opponent's side: no hand, no face-down card

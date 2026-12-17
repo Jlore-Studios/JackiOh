@@ -282,6 +282,36 @@ def test_load_duos_gate_reads_first_pass_panic_into_seat_and_message_columns(tmp
     assert (committed["first_pass_panic_message"] == "").all()
 
 
+def test_load_duos_gate_reads_first_thrown_into_thrown_seat_and_message_columns(tmp_path):
+    """#7853: a game a thrown error stopped reads thrown 1 with its seat and message; one with none, 0, "" and ""."""
+    message = "the AI decider threw (round 3): a planted decider bug"
+    path = write(
+        tmp_path / "gate.jsonl",
+        [
+            "[gate duos] "
+            + json.dumps(game("duos-gate:v1:1", [row(0)], won=False, reason=None, firstThrown={"seat": "a2", "message": message})),
+            json.dumps(game("duos-gate:v1:2", [row(0)], firstThrown=None)),
+            json.dumps(game("duos-gate:v1:3", [row(0)])),
+        ],
+    )
+    games = load_duos_gate(path).games
+    assert str(games["thrown"].dtype) == "int64"
+    games = games.set_index("seed")
+
+    assert games.loc["duos-gate:v1:1", "thrown"] == 1
+    assert games.loc["duos-gate:v1:1", "first_thrown_seat"] == "a2"
+    assert games.loc["duos-gate:v1:1", "first_thrown_message"] == message
+    for seed in ("duos-gate:v1:2", "duos-gate:v1:3"):
+        assert games.loc[seed, "thrown"] == 0
+        assert games.loc[seed, "first_thrown_seat"] == ""
+        assert games.loc[seed, "first_thrown_message"] == ""
+
+    committed = load_duos_gate(DUOS_GATE).games
+    assert (committed["thrown"] == 0).all()
+    assert (committed["first_thrown_seat"] == "").all()
+    assert (committed["first_thrown_message"] == "").all()
+
+
 def test_the_games_table_reads_each_lines_slowest_decision_and_leaves_it_na_on_an_older_line(tmp_path):
     """R6654000's timing: loaded when the line has it, NaN and NA when it is null or absent (the fixture predates it)."""
     timed = game("duos-gate:v1:1", [row(0)], slowestDecisionMs=812.5, slowestDecisionAt=0, slowestDecisionOrdinal=0)

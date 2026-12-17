@@ -6,9 +6,9 @@
 //! in their opponent and number, so they run in parallel. A matchup passes when the AI team wins at least
 //! `DuosOpponent::win_floor` of them (a draw counts for nothing) with no refused action, AI fallback,
 //! caught search panic (#1429), caught pool-loss or pass-count panic (`DuosGateGame::pool_panics`,
-//! `pass_panics`, B32, #1429) or game
+//! `pass_panics`, B32, #1429), game
 //! that does not fold from its own action log to its live end state
-//! (`DuosGateGame::replay_errors`); else the gate exits 1, one message per failed matchup. Each game prints as
+//! (`DuosGateGame::replay_errors`) or game stopped by a thrown error (`first_thrown`, #7853); else the gate exits 1, one message per failed matchup. Each game prints as
 //! one `[gate duos]` JSON line, its AI team's per-decision rows included (`DuosGateGame::decisions`,
 //! R6382000), and each matchup's report after its games, with each game line's slowest AI-team
 //! decision in milliseconds and each report's slowest and mean (R6654000), the slowest re-timed
@@ -421,12 +421,22 @@ fn verdict(report: &DuosGateReport, played: &[DuosGateGame]) -> Result<()> {
             )
         })
         .collect();
+    let threw: Vec<String> = played
+        .iter()
+        .filter_map(|game| {
+            let first = game.first_thrown.as_ref()?;
+            Some(format!(
+                "{} (AI team {}, {}: {})",
+                game.seed, game.subject, first.seat, first.message
+            ))
+        })
+        .collect();
     Err(anyhow!(
         "the Duos gate failed against the {} team: {} wins and {} draws in {} games ({:.3}), {} needed; \
          {} actions refused, none allowed; {} fallback actions, none allowed; {} search panics, none \
          allowed; {} pool-loss panics, none allowed; {} pass-count panics, none allowed; {} replay errors, \
-         none allowed; not won: {}; refused: {}; fell back: {}; panicked: {}; pool loss failed: {}; pass \
-         count failed: {}; did not replay: {}",
+         none allowed; {} thrown errors, none allowed; not won: {}; refused: {}; fell back: {}; panicked: {}; \
+         pool loss failed: {}; pass count failed: {}; did not replay: {}; threw: {}",
         report.opponent,
         report.wins,
         report.draws,
@@ -439,13 +449,15 @@ fn verdict(report: &DuosGateReport, played: &[DuosGateGame]) -> Result<()> {
         report.pool_panics,
         report.pass_panics,
         report.replay_errors,
+        report.thrown,
         listed(&not_won),
         listed(&refused),
         listed(&fell_back),
         listed(&panicked),
         listed(&pool_panicked),
         listed(&pass_panicked),
-        listed(&did_not_replay)
+        listed(&did_not_replay),
+        listed(&threw)
     ))
 }
 
@@ -463,7 +475,7 @@ mod tests {
     use super::*;
     use jackioh_ai::{
         DUOS_GATE_GREEDY_WIN_FLOOR, DUOS_GATE_MAX_DECISION_ROWS, DUOS_GATE_WIN_FLOOR, DecisionReason,
-        DuosDecisionRow, DuosSimPanic, SearchStats,
+        DuosDecisionRow, DuosSimPanic, DuosThrownError, SearchStats,
     };
     use jackioh_engine::ActionBody;
     use jackioh_engine::wire::{DuosActionBody, DuosSeat, Team};
@@ -490,6 +502,7 @@ mod tests {
             decisions_cut: 0,
             replay_hash: "00000000".to_string(),
             replay_errors: 0,
+            first_thrown: None,
         }
     }
 
@@ -675,6 +688,66 @@ mod tests {
         assert!(error.contains("0 pool-loss panics, none allowed"), "{error}");
         assert!(error.contains("; pool loss failed: none"), "{error}");
         assert!(error.contains("; panicked: none"), "{error}");
+    }
+
+    #[test]
+    fn b32_a_thrown_error_fails_the_duos_gate_with_every_game_won_and_names_its_seed_seat_and_message() {
+        let mut played: Vec<DuosGateGame> = (1..=DUOS_GATE_GAMES_SMOKE).map(|n| game(n, true)).collect();
+        assert!(verdict(&duos_gate_report(DuosOpponent::Random, &played), &played).is_ok());
+
+        played[1].first_thrown = Some(DuosThrownError {
+            seat: DuosSeat::B1,
+            message: "reducing a \"play\" threw (round 3): broke".into(),
+        });
+        let error = verdict(&duos_gate_report(DuosOpponent::Random, &played), &played)
+            .unwrap_err()
+            .to_string();
+        assert!(
+            error.contains(&format!(
+                "threw: {DUOS_GATE_SERIES}:2 (AI team b, b1: reducing a \"play\" threw (round 3): broke)"
+            )),
+            "{error}"
+        );
+        assert!(error.contains("1 thrown errors, none allowed"), "{error}");
+        assert!(error.contains("did not replay: none"), "{error}");
+        assert!(error.contains("; panicked: none"), "{error}");
+    }
+
+    /// A stand-in AI team whose decider panics on its first decision (#7853).
+    fn panicking_team(_: &DuosState, _: DuosSeat, _: &mut AiOptions<'_>) -> Option<DuosDecision> {
+        panic!("a planted decider bug");
+    }
+
+    #[test]
+    fn b32_a_run_whose_ai_decider_panics_plays_every_game_and_fails_naming_each_seed_and_the_message() {
+        jackioh_cards::register_all();
+        let played: Vec<DuosGateGame> = (1..=2)
+            .map(|n| {
+                jackioh_ai::duos_gate_game_with(
+                    n,
+                    DUOS_GATE_SERIES,
+                    DuosOpponent::Random,
+                    DUOS_GATE_BUDGET,
+                    panicking_team,
+                )
+            })
+            .collect();
+        let report = duos_gate_report(DuosOpponent::Random, &played);
+        assert_eq!((report.games, report.thrown), (2, 2), "{report:?}");
+        let error = verdict(&report, &played).unwrap_err().to_string();
+        for game in &played {
+            let thrown = game.first_thrown.as_ref().expect("the panic is recorded");
+            assert_eq!(thrown.seat.team(), game.subject);
+            assert!(thrown.message.ends_with("a planted decider bug"), "{thrown:?}");
+            assert!(
+                error.contains(&format!(
+                    "{} (AI team {}, {}: {})",
+                    game.seed, game.subject, thrown.seat, thrown.message
+                )),
+                "{error}"
+            );
+        }
+        assert!(error.contains("2 thrown errors, none allowed"), "{error}");
     }
 
     #[test]

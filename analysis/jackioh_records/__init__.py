@@ -898,6 +898,9 @@ DUOS_GAMES_COLUMNS = {
     "first_pass_panic_message": "str",
     "pass_panics": "int64",
     "replay_errors": "int64",
+    "thrown": "int64",
+    "first_thrown_seat": "str",
+    "first_thrown_message": "str",
     "slowest_decision_ms": "float64",
     "slowest_decision_at": "Int64",
     "slowest_decision_ordinal": "Int64",
@@ -947,6 +950,8 @@ def _duos_game_row(line: dict) -> dict:
     pool_panic = line.get("firstPoolPanic") or {}
     # `firstPassPanic` likewise for a game with no caught pass panic (tolerated missing on old lines).
     pass_panic = line.get("firstPassPanic") or {}
+    # `firstThrown` is absent or null for a game no thrown error stopped (#7853).
+    thrown = line.get("firstThrown") or {}
     return {
         "seed": line["seed"],
         "opponent": line["opponent"],
@@ -969,6 +974,10 @@ def _duos_game_row(line: dict) -> dict:
         "first_pass_panic_message": pass_panic.get("message") or "",
         "pass_panics": line.get("passPanics", 0),
         "replay_errors": line.get("replayErrors", 0),
+        # A game a thrown error stopped reads 1, as the 1v1 loader's `thrown` does.
+        "thrown": int(bool(thrown)),
+        "first_thrown_seat": thrown.get("seat") or "",
+        "first_thrown_message": thrown.get("message") or "",
         # R6654000's timing, null on a game with no timed decision and absent on a line that predates it.
         "slowest_decision_ms": line.get("slowestDecisionMs"),
         "slowest_decision_at": line.get("slowestDecisionAt"),
@@ -1016,7 +1025,9 @@ def load_duos_gate(paths: str | Path | Iterable[str | Path]) -> DuosGate:
     with none or a line that predates it), first_pass_panic_seat and first_pass_panic_message (the game's first
     panic caught in the pass computation, `duos_passes`, as its `firstPassPanic` writes it, likewise),
     pool_panics, pass_panics and replay_errors (0 for a line that predates them; the gate's verdict fails on
-    any), and slowest_decision_ms, slowest_decision_at and slowest_decision_ordinal (R6654000's timing of the
+    any), thrown, first_thrown_seat and first_thrown_message (1 and the error's seat and message for a game a
+    thrown error stopped, as its `firstThrown` writes it, which the verdict fails on; 0, "" and "" for a game
+    with none or a line that predates it, #7853), and slowest_decision_ms, slowest_decision_at and slowest_decision_ordinal (R6654000's timing of the
     game's slowest AI-team decision, for triage only: NaN and NA for a game with no timed decision and for a line
     that predates it).
     `decisions` is one row per AI-team decision a line keeps: seed, at (the game's action number), seat, sent

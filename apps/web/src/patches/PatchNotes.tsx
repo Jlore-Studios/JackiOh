@@ -17,6 +17,7 @@ import { CardDetail } from "../cards/inspect/CardDetail.tsx";
 import { CardDefsProvider } from "../cards/refContext.tsx";
 import { Dialog } from "../game/Dialog.tsx";
 import { formatDay, formatNumber, t } from "../i18n/i18n.ts";
+import { patchCountWord, snapshotCountWord } from "../game/countWords.ts";
 import { Skeleton, useShownAfterDelay } from "../skeleton/Skeleton.tsx";
 import { ChangeList, changeSummary } from "./ChangeList.tsx";
 import { PATCHES_OPEN_ON_LOAD, PATCH_LEGEND_BAND_MARGIN, RELEASES_OPEN_ON_LOAD } from "./constants.ts";
@@ -51,12 +52,12 @@ type OpenCard = (id: string) => void;
 const NO_DEFS: CardDefs = {};
 
 function patchCount(count: number): string {
-  return count === 1 ? t("{n} patch", { n: formatNumber(1) }) : t("{n} patches", { n: formatNumber(count) });
+  return patchCountWord(count);
 }
 
 /** R3944001 */
 function snapshotCount(count: number): string {
-  return count === 1 ? t("{n} snapshot", { n: formatNumber(1) }) : t("{n} snapshots", { n: formatNumber(count) });
+  return snapshotCountWord(count);
 }
 
 /** `link-button` keeps the bare-button size rule off it (patches.css draws the gold link). */

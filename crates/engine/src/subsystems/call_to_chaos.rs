@@ -619,7 +619,7 @@ pub(crate) fn announce_chaos(
 
 /// R4707000: an `i32`; no table outgrows it.
 fn place(at: usize) -> i32 {
-    i32::try_from(at).unwrap_or(i32::MAX)
+    crate::capped_i32(at)
 }
 
 /// `callToChaos(args)`: `radiant` defaults to the context's face, `table` to Core #95's.

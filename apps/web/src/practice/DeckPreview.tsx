@@ -10,6 +10,7 @@ import { useInspectTrigger } from "../cards/index.ts";
 import { faceModelIn } from "../game/faces.ts";
 import { readerName } from "../cards/chinese.ts";
 import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
+import { pileCountWord } from "../game/countWords.ts";
 import { Skeleton } from "../skeleton/Skeleton.tsx";
 import { practiceTestid } from "./testids.ts";
 import { printedPrice } from "../game/deckbuilder/filters.ts";
@@ -89,11 +90,7 @@ export function DeckPreview({ title, identity, cards, defs, defsFailed, onRetry 
         </div>
         <ol
         className="deck-preview__cards"
-        aria-label={
-          list.length === 1
-            ? t("{title}: {count} card", { title, count: formatNumber(list.length) })
-            : t("{title}: {count} cards", { title, count: formatNumber(list.length) })
-        }
+        aria-label={pileCountWord(title, list.length)}
       >
           {list.map((card) => (
             <PreviewRow key={card.id} card={card} />

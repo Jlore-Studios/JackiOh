@@ -2,7 +2,7 @@
 //! random-policy team must win at least DUOS_GATE_WIN_FLOOR of DUOS_GATE_GAMES_SMOKE games, and against a
 //! greedy team (each seat on the 1v1 greedy baseline) at least DUOS_GATE_GREEDY_WIN_FLOOR. No action may be
 //! refused, none may come off a fallback path (#1385), no AI seat's search or pool-loss count may catch a
-//! panic (#1429), and
+//! panic (#1429), no game may stop on a thrown error (#7853), and
 //! every game must fold from its own action log to its live end state; a failure names each game's seed, which `duos_gate_game(n, "gate", opponent)` replays. A seat that passes
 //! its first card first still clears the random floor and fails the greedy one, the greedy matchup's reason.
 //! Every game here plays the AI team at DUOS_GATE_BUDGET, the gate's own (R6467000).
@@ -12,8 +12,8 @@ use std::collections::BTreeSet;
 
 use jackioh_ai::{
     AiOptions, DUOS_GATE_BUDGET, DUOS_GATE_GAMES_SMOKE, DUOS_GATE_GREEDY_WIN_FLOOR, DecisionReason,
-    DuosDecision, DuosDecisionRow, DuosGateGame, DuosGateReport, DuosOpponent, SearchBudget, SearchStats,
-    duos_decision, duos_gate_game, duos_gate_game_with, duos_gate_report, duos_gate_subject,
+    DuosDecision, DuosDecisionRow, DuosGateGame, DuosGateReport, DuosOpponent, DuosThrownError, SearchBudget,
+    SearchStats, duos_decision, duos_gate_game, duos_gate_game_with, duos_gate_report, duos_gate_subject,
 };
 use jackioh_engine::duos::{DuosState, duos_legal_actions};
 use jackioh_engine::testkit::ActionBody;
@@ -119,6 +119,14 @@ fn assert_the_gate_passes(opponent: DuosOpponent) {
         .map(|game| format!("{} ({} replay errors)", game.seed, game.replay_errors))
         .collect();
     assert_eq!(report.replay_errors, 0, "did not replay: {}", diverged.join(", "));
+    let threw: Vec<String> = played
+        .iter()
+        .filter_map(|game| {
+            let thrown = game.first_thrown.as_ref()?;
+            Some(format!("{} ({}: {})", game.seed, thrown.seat, thrown.message))
+        })
+        .collect();
+    assert_eq!(report.thrown, 0, "threw: {}", threw.join(", "));
     assert!(report.passes());
 }
 
@@ -178,9 +186,10 @@ fn b32_a_seat_that_passes_its_first_card_first_fails_the_greedy_floor() {
             report.sim_panics,
             report.pool_panics,
             report.pass_panics,
-            report.replay_errors
+            report.replay_errors,
+            report.thrown
         ),
-        (0, 0, 0, 0, 0, 0),
+        (0, 0, 0, 0, 0, 0, 0),
         "it fails on wins alone: {report:?}"
     );
     assert!(!report.passes(), "{report:?}");
@@ -210,6 +219,7 @@ fn every_game_won(opponent: DuosOpponent) -> Vec<DuosGateGame> {
             decisions_cut: 0,
             replay_hash: "00000000".to_string(),
             replay_errors: 0,
+            first_thrown: None,
         })
         .collect()
 }
@@ -347,8 +357,62 @@ fn b32_a_gate_game_replays_to_its_own_end_hash() {
     assert_eq!(game.replay_errors, 0, "{game:?}");
     assert_eq!(game.replay_hash.len(), 8, "{game:?}");
     assert!(game.actions > 0, "{game:?}");
+    assert_eq!(game.first_thrown, None, "{game:?}");
     let report = duos_gate_report(DuosOpponent::Random, std::slice::from_ref(&game));
     assert_eq!(report.replay_errors, 0, "{report:?}");
+}
+
+#[test]
+fn b32_a_thrown_error_fails_the_duos_gate_report_even_with_every_game_won() {
+    let clean = every_game_won(DuosOpponent::Random);
+    assert_eq!(duos_gate_report(DuosOpponent::Random, &clean).thrown, 0);
+    assert!(duos_gate_report(DuosOpponent::Random, &clean).passes());
+
+    let mut threw = clean.clone();
+    threw[3].first_thrown = Some(DuosThrownError {
+        seat: DuosSeat::B2,
+        message: "the AI decider threw (round 4): broke".to_string(),
+    });
+    let report = duos_gate_report(DuosOpponent::Random, &threw);
+    assert_eq!(report.wins, DUOS_GATE_GAMES_SMOKE);
+    assert_eq!(
+        (
+            report.rejected,
+            report.fallbacks,
+            report.sim_panics,
+            report.pool_panics,
+            report.pass_panics,
+            report.replay_errors
+        ),
+        (0, 0, 0, 0, 0, 0)
+    );
+    assert_eq!(report.thrown, 1);
+    assert!(!report.passes(), "{report:?}");
+}
+
+#[test]
+fn b32_a_gate_game_line_without_thrown_fields_reads_back_as_none() {
+    let mut game = every_game_won(DuosOpponent::Random).remove(0);
+    game.first_thrown = Some(DuosThrownError {
+        seat: DuosSeat::A1,
+        message: "no action for any seat while the game is live (round 3; a1 listed first)".to_string(),
+    });
+    let mut value = serde_json::to_value(&game).expect("serializes");
+    assert_eq!(value["firstThrown"]["seat"], "a1");
+    assert_eq!(
+        value["firstThrown"]["message"],
+        "no action for any seat while the game is live (round 3; a1 listed first)"
+    );
+    value.as_object_mut().expect("an object").remove("firstThrown");
+    let back: DuosGateGame = serde_json::from_value(value).expect("reads back");
+    assert_eq!(back.first_thrown, None);
+
+    let report = duos_gate_report(DuosOpponent::Random, std::slice::from_ref(&game));
+    let mut value = serde_json::to_value(report).expect("serializes");
+    assert_eq!(value["thrown"], 1);
+    value.as_object_mut().expect("an object").remove("thrown");
+    let back: DuosGateReport = serde_json::from_value(value).expect("reads back");
+    assert_eq!(back.thrown, 0);
 }
 
 #[test]

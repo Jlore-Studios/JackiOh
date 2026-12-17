@@ -8,9 +8,10 @@
 //! never exact scores: `think_is_deterministic_mid_game` pins determinism at
 //! the unit level.
 
-use std::process::{Command, Output};
+#[path = "support.rs"]
+pub mod support;
 
-const BIN: &str = env!("CARGO_BIN_EXE_jackioh");
+use support::{jackioh, stderr, stdout};
 
 /// The hotseat game e2e spec 01 recorded, read by the `think.rs` unit tests.
 const HOTSEAT: &str = concat!(
@@ -30,18 +31,6 @@ const RUN_START_GAME: &str = concat!(
 );
 /// The pinned co-op game read by the `think.rs` Duos unit tests.
 const DUOS_GAME: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/duos-think-pass.json");
-
-fn jackioh(args: &[&str]) -> Output {
-    Command::new(BIN).args(args).output().expect("jackioh runs")
-}
-
-fn stdout(output: &Output) -> String {
-    String::from_utf8_lossy(&output.stdout).into_owned()
-}
-
-fn stderr(output: &Output) -> String {
-    String::from_utf8_lossy(&output.stderr).into_owned()
-}
 
 #[test]
 fn think_hotseat_at_11_reports_position_and_decision() {

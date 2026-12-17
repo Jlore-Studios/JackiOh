@@ -179,7 +179,7 @@ fn radiant_by_keywords(sink: &mut EngineSink<'_>, rising: &[(String, i32)]) -> b
                 kinds.push(keyword.kind());
             }
         }
-        if i32::try_from(kinds.len()).unwrap_or(i32::MAX) < *needed {
+        if crate::capped_i32(kinds.len()) < *needed {
             continue;
         }
         let mut ctx = make_context(sink, Some(&card), HookOptions::default());

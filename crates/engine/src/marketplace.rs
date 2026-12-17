@@ -94,7 +94,7 @@ pub fn tuned_price(price: i32, buffs: i32) -> i32 {
         scaled *= i128::from(MARKETPLACE_BUFF_PRICE_PERCENT);
         whole *= i128::from(PERCENT);
     }
-    i32::try_from(scaled / whole).unwrap_or(i32::MAX)
+    crate::capped_i32(scaled / whole)
 }
 
 /// R3047002: rolls at `chance` landed in a row, at most `MARKETPLACE_TUNE_MAX`, one draw each.

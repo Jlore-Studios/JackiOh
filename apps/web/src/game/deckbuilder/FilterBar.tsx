@@ -16,6 +16,7 @@ import type { CardType, KeywordKind, Rarity, SetName, Tag } from "@jackioh/share
 
 import { readerTerms } from "../../cards/chinese.ts";
 import { formatNumber, t } from "../../i18n/i18n.ts";
+import { cardsWord } from "../countWords.ts";
 import {
   COST_BUCKETS,
   DECK_CHIP_TAGS,
@@ -331,7 +332,7 @@ export default function FilterBar(props: FilterBarProps): ReactElement {
               role="status"
               aria-live="polite"
             >
-              {count === 1 ? t("{count} card", { count: formatNumber(count) }) : t("{count} cards", { count: formatNumber(count) })}
+              {cardsWord(count)}
             </span>
             <button
               type="button"

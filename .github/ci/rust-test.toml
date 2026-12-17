@@ -215,7 +215,7 @@ test = "-p jackioh-ai --test ai_slow"
 # The tools' unit tests, the `jackioh` binary's (about 160 s of games on four threads), in three
 # groups by test name, all on the `rust_tools_wasm` line and in one build: in one group they took
 # the job past seven minutes (#1929). A name filter matches anywhere
-# in a test's path, so `tools, wasm` skips exactly what the other two run (`fuzz::` matches
+# in a test's path, so `tools, wasm` skips exactly what the other three run (`fuzz::` matches
 # `duos_fuzz::` too). Those two run the binary alone (`--bin jackioh`), so a test elsewhere (an
 # integration test, a doc test) whose path held `fuzz::` or `selfplay::` would run in no group: name
 # none so. They select the packages `tools, wasm` does, so the binary they run is the one it compiles,
@@ -235,8 +235,21 @@ job = "tools"
 scope = "tools_wasm"
 test = "--workspace --exclude jackioh-engine --exclude jackioh-cards --exclude jackioh-server --exclude jackioh-ai --bin jackioh -- duos_fuzz:: selfplay::"
 
+# assault_sim's tests (#7788), its r4583000 bands each a rayon fan-out over every core, in a job of
+# their own: in `tools, wasm`'s three shards they ran beside fork_screen's, arena's and run_sim's slow
+# tests and slowed them all, and shard 3/3, which held the level-1 and rank-3 Commander bands, ran
+# 697 s in queue run 50006665202 (median 10m 52s over ten queue builds, #7788). Its own job runs the
+# binary alone, as `tools fuzz` does, with `tools, wasm`'s packages; a test named `assault_sim::`
+# outside the binary would run in no group: name none so.
+[[group]]
+group = "tools assault"
+build = "tools"
+job = "tools assault"
+scope = "tools_wasm"
+test = "--workspace --exclude jackioh-engine --exclude jackioh-cards --exclude jackioh-server --exclude jackioh-ai --bin jackioh -- assault_sim::"
+
 [[group]]
 group = "tools, wasm"
 build = "tools"
 scope = "tools_wasm"
-test = "--workspace --exclude jackioh-engine --exclude jackioh-cards --exclude jackioh-server --exclude jackioh-ai -- --skip fuzz:: --skip selfplay::"
+test = "--workspace --exclude jackioh-engine --exclude jackioh-cards --exclude jackioh-server --exclude jackioh-ai -- --skip fuzz:: --skip selfplay:: --skip assault_sim::"

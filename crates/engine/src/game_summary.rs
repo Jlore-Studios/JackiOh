@@ -347,7 +347,7 @@ fn rolled_outcome(
     rolls: &[crate::wire::RollResult],
     hit: Option<crate::wire::RollHit>,
 ) -> Option<RolledOutcome> {
-    let count = |n: usize| i32::try_from(n).unwrap_or(i32::MAX);
+    let count = |n: usize| crate::capped_i32(n);
     // One Lucky per batch, 1 + X draws each (R1440).
     let lucky = rolls
         .first()
