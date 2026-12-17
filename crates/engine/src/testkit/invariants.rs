@@ -77,7 +77,7 @@
 //!   I23 nothing changes an Immutable card's text (§6.1 Immutable, §6.3, R23, R386, R4353000, R4609000): no
 //!      `transformed`, `degraded`, `upgraded`, `fused` onto it or silent change (R1185002), and no grant of
 //!      another card's ability (R5653000), keyword or stored buff (R5113000, R6620000) onto it; lawful:
-//!      R4609001, R4353003, R4609002, R4609003, R6620001 (`immutable_text_findings`); Radiant is never read
+//!      R4609001, R4353003, R4609002, R4609003, R6620001, R7767009 (`immutable_text_findings`); Radiant is never read
 //!      (R23). Never via `layers::is_immutable` or `restrictions`; I14's branches and each Duos duel run it.
 //!   I24 an option captioned as a lane or zone has a place (R5718000, `prompt_place_findings`).
 //!   I25 no listed play names a zone in an open Black Hole's lane (R3554000, `hole_play_findings`).
@@ -2397,7 +2397,15 @@ fn immutable_text_findings(
             .collect();
         // R6620000: a buff is backed only if every event naming it is its own run's.
         let foreign = naming.iter().find(|(.., own)| !*own).map(|(at, ..)| *at);
-        let backed = !naming.is_empty() && foreign.is_none();
+        // R7767009: a hand card's own growth is silent (R440), so its own run in the step backs it.
+        let grew_in_hand = naming.is_empty()
+            && card.zone.z() == ZoneName::Hand
+            && crate::hand_growth::hand_growth_of(after, card).is_some()
+            && log
+                .spans
+                .iter()
+                .any(|span| matches!(&span.by, SpanBy::Card(run) if run.instance_id.as_deref() == Some(id)));
+        let backed = (!naming.is_empty() && foreign.is_none()) || grew_in_hand;
         let mut changed = mark.text.differing(&TextRecord::of(card), &kept, &card.def_id);
         changed.extend(mark.stats.differing(&StatRecord::of(card), backed));
         if !changed.is_empty() {
