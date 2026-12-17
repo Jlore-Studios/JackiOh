@@ -118,7 +118,9 @@ pub const AI_FINALIST_RESERVE_DIVISOR: usize = 2;
 /// roll or move the seat's library once every finalist loses on every world it was scored on; each is paid
 /// from the nodes left, so the decision's budget binds first (at `AI_BUDGET`, 12 worlds in all). Without a
 /// cap, a "no limit" budget would sample forever. A plain const since `AiSearch` derives `Eq`. Deal screen
-/// (400 games): inconclusive, edge 0.01 (−0.004 to 0.024), 2 decided; the scene tests settle it (R4319000).
+/// of R7066000 as a whole (400 games): inconclusive, edge 0.01 (−0.004 to 0.024), 2 decided. #7885, the
+/// extra worlds alone at 0: fork screen on improve-dev, 200 trunk games, 9 forks, 4 live, edge 0.0 (-0.053
+/// to +0.053) vs control a48ea080a: inconclusive (R4319000). So it stays 9, settled by the scene tests.
 pub const AI_LOST_EXTRA_WORLDS: usize = 9;
 
 /// R5865501: the reseeded copies of each world a lethal line must also win on when a chance crit could roll
