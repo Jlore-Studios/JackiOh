@@ -60563,7 +60563,16 @@
       "failures": 0,
       "feedback_since": "2026-12-17T14:00:59Z",
       "issue": 8069,
-      "kind": "revise"
+      "kind": "revise",
+      "votes": {
+        "approvals": [],
+        "builder": "claude",
+        "built_by": "claude-6",
+        "rejections": [],
+        "reviews": [],
+        "sha": "2f12c241d08c7379f8c8569bcf6d4769a3d0c72a",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "0aed8839a3551c80",
