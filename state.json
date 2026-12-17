@@ -62235,7 +62235,8 @@
     "8096": {
       "owner": "muse-4",
       "owner_since": "2026-12-17T17:24:29Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "8097": {
       "owner": "muse-4",
@@ -88693,13 +88694,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-22T06:18:47Z",
-        "number": 4467,
-        "title": "Patch: a daily test holds the ladder skill knob's order, full skill over mid over miss",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-22T16:01:54Z",
         "number": 4450,
         "title": "Patch: the engine module and the scene data that load before any card shows have a download budget, held on every pull request as the first load's is",
@@ -90089,6 +90083,13 @@
         "at": "2026-12-17T17:09:03Z",
         "number": 8094,
         "title": "Patch: the remaining numeric query-string parsers share one helper",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-17T17:24:42Z",
+        "number": 8096,
+        "title": "Patch: the session's stored reads share the one validated storage read",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
