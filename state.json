@@ -62082,7 +62082,16 @@
       "failures": 0,
       "feedback_since": "2026-12-17T15:20:29Z",
       "issue": 8035,
-      "kind": "revise"
+      "kind": "revise",
+      "votes": {
+        "approvals": [],
+        "builder": "claude",
+        "built_by": "claude-6",
+        "rejections": [],
+        "reviews": [],
+        "sha": "f485bbbe77f0f3d99bcd820bcaf363e349455a05",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "0aed8839a3551c80",
