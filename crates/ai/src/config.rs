@@ -1781,8 +1781,9 @@ pub const AI_EVAL: EvalWeights = EvalWeights {
     // R2477000: an untuned start, as R2424000's. At 1.0 Hard against Easy sat on its smoke floor of 16,
     // and #4448's screen at 1.0 was reverted.
     turn_hook: 0.5,
-    // R7319000: R5419000's three quarters a turn, read the other way (four firings at most). Unscreened; the
-    // r7319000_ scenes hold it.
+    // R7319000: R5419000's three quarters a turn, read the other way (four firings at most). #7951 at 1.0:
+    // reverted, as the backrow lesson's enemy-backrow then went unfound; its fork screen on improve-dev vs
+    // control 8e1371942 stopped unread at 21 of 200 trunk games. The r7319000_ scenes hold it.
     stay_turn_share: 0.75,
     // R5868000: 4 left the open-board scene at 4 of 6 seeds. With `yard_lines` and `AI_YARD_PROBES`: 400 games
     // on improve-dev, 199-201, edge -0.005 (-0.015 to 0.005), 1 decided (0-1), 4 diverged vs control 4e8e2fcc6:
