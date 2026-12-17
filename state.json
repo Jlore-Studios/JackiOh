@@ -57250,6 +57250,7 @@
       "queued_at": "2026-12-17T22:34:47Z",
       "run_id": "50174557874",
       "runs_on": "ubuntu-latest",
+      "spot_check_n": 1180,
       "started_at": "2026-12-17T22:36:27Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -84179,9 +84180,33 @@
         "title": "Patch: the prompt's set glyph and the pack's emblem no longer start a native drag",
         "tries": 0,
         "verdict": "clean"
+      },
+      {
+        "approver": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-6",
+          "tier": "strong"
+        },
+        "builder": {
+          "family": "claude",
+          "provider": "claude-6"
+        },
+        "difficulty": "medium",
+        "every": 5,
+        "head": "3e816c4670da0d9976a3e5b4e6ba8f56f7eb48c2",
+        "issue": 8130,
+        "merged_at": "2026-12-17T23:15:08Z",
+        "n": 1180,
+        "pr": 8138,
+        "queued_at": "2026-12-17T23:15:08Z",
+        "sha": "caf87ef1c944ba1bf63008631a225dd37ddc7d19",
+        "status": "queued",
+        "title": "Patch: the admin Audit filter names a since-after-until range before sending it",
+        "tries": 0
       }
     ],
-    "count": 1179
+    "count": 1180
   },
   "statistics": {
     "at": "2026-12-17T23:09:35Z"
