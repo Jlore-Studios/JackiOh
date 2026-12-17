@@ -55763,7 +55763,7 @@
       "pending_request": false,
       "provider": "claude-6",
       "question": "",
-      "queued_at": "2026-12-17T13:05:35Z",
+      "queued_at": "2026-12-17T15:44:43Z",
       "requested_by": "jgoetzmann-bot",
       "round_tier": "strong",
       "run_id": "50059925300",
@@ -55785,7 +55785,7 @@
         "provider": "claude-6",
         "run": "50059925300"
       },
-      "source": "",
+      "source": "conflict",
       "started_at": "2026-12-17T13:06:51Z",
       "stop_requested": false,
       "taken_asks": [],
