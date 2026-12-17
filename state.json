@@ -60990,6 +60990,13 @@
         "sha": "d251221aba96dd8db0e4bb5d2a050ccccf16a278",
         "tiers": {}
       }
+    },
+    "8079": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-17T14:13:53Z",
+      "issue": 8074,
+      "kind": "revise"
     }
   },
   "labels_synced": "0aed8839a3551c80",
