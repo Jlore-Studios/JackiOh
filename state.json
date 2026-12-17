@@ -56250,15 +56250,11 @@
       "votes": {
         "approvals": [],
         "builder": "claude",
-        "built_by": "claude-6",
-        "rejections": [
-          "claude"
-        ],
+        "built_by": "claude-7",
+        "rejections": [],
         "reviews": [],
-        "sha": "8dd3111431562905801c4ea6f1cf67afb8404bd0",
-        "tiers": {
-          "claude": "medium"
-        }
+        "sha": "a8266c04107172b64204662ab86c42037d66aba1",
+        "tiers": {}
       }
     },
     "7949": {
