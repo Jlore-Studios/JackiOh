@@ -85683,15 +85683,6 @@
     "requested": false,
     "run_id": null,
     "running": {
-      "1": {
-        "area": "ai",
-        "count": 4,
-        "last_run": "2026-12-17T05:52:13Z",
-        "provider": "muse-4",
-        "rejudge": [],
-        "run_id": "49987164150",
-        "taken_asks": []
-      },
       "2": {
         "area": "server",
         "count": 4,
