@@ -62572,7 +62572,16 @@
       "failures": 0,
       "feedback_since": "2026-12-17T18:38:27Z",
       "issue": 8103,
-      "kind": "revise"
+      "kind": "revise",
+      "votes": {
+        "approvals": [],
+        "builder": "muse",
+        "built_by": "muse-2",
+        "rejections": [],
+        "reviews": [],
+        "sha": "149a6544c7ef694de77df8fdbbf4cc852afda659",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "0aed8839a3551c80",
