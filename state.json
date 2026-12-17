@@ -59486,6 +59486,13 @@
           "muse": "medium"
         }
       }
+    },
+    "8056": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-17T09:53:25Z",
+      "issue": 7970,
+      "kind": "revise"
     }
   },
   "labels_synced": "0aed8839a3551c80",
