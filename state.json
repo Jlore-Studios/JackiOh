@@ -56832,6 +56832,13 @@
     "7956": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-17T06:33:10Z",
+        "difficulty": "medium",
+        "provider": "muse-3",
+        "tier": "medium",
+        "why": "No hard line holds: single-crate server refactor, not engine rules, AI, cross-crate design, migration, or big."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
