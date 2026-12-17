@@ -62471,15 +62471,8 @@
       "taken_asks": []
     },
     "8107": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "50133240718",
-        "model": "sonnet",
-        "provider": "claude-7",
-        "since": "2026-12-17T19:10:26Z",
-        "until": "2026-12-17T19:40:26Z"
-      },
       "difficulty_by": {
         "at": "2026-12-17T19:10:13Z",
         "difficulty": "medium",
@@ -62498,10 +62491,9 @@
         "reason": "planned on sonnet",
         "trail": "- Bash: {\"command\": \"grep -n \\\"fn numbers_of\\\" -A40 crates/ai/src/sweep.rs | head -80; grep -n \\\"numbers_of\\\\|draw_cast_games\\\" crates/ai/src/sweep.rs | head -50\"}\n- Bash: {\"command\": \"grep -rn \\\"affordable on\\\" --include=*.rs --include=*.md --include=*.ts --include=*.json . 2>/dev/null | grep -v target | head -20; grep -n \\\"TABLE_HEAD\\\\|fn row\\\\|drawCastGames\\\\|draw_c\u2026\n- Bash: {\"command\": \"sed -n 200,212p crates/ai/src/sweep.rs; sed -n 280,325p crates/tools/src/sweep.rs; grep -rn \\\"draw-cast\\\\|draw_cast\\\\|drawCast\\\" crates/tools/src crates/ai/tests spec/09*.md spec/*sweep*\u2026\n- Bash: {\"command\": \"grep -rn \\\"affordable turns\\\\|never played\\\" --include=*.py --include=*.rs --include=*.ts --include=*.ipynb --include=*.md --include=*.yml --include=*.sh . 2>/dev/null | grep -v \\\"^./tar\u2026\n- Bash: {\"command\": \"sed -n 2300,2330p crates/tools/src/sweep.rs; grep -rn \\\"pass 1 affordable\\\\|at risk: \\\" crates --include=*.rs -l | head; grep -rn \\\"drawCastGames\\\" analysis/jackioh_records/__init__.py |\u2026\n- Bash: {\"command\": \"cat > .bot-plan.md <<'EOF'\\n## Decisions\\n\\n- **Print the phrase only when the count is above 0.** The issue's example is `affordable on 0 turns (draw-cast in 3 games) and playable on 0 \u2026\n- Bash: {\"command\": \"sed -i 's/^| File | | What changes |/| File | new or change | What changes |/; s/| change (optional) |/| change |/; s/^|---|---|---|$/|---|---|---|/' .bot-plan.md; grep -n \\\"^| File\\\" .b\u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"Display-only change: a verdict sentence in crates/ai/src/sweep.rs (no decision or search, no flag, ban or watch changes) and one table column in crates/tools/src/sweep.rs, so no rule 1-5 line holds.\"} -->"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-7",
       "owner_since": "2026-12-17T19:02:30Z",
       "owner_why": "handed off from `muse-4`: `muse-4` is busy: its lanes are all taken",
@@ -62514,9 +62506,9 @@
       "provider": "claude-7",
       "queued_at": "2026-12-17T18:58:35Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "50133240718",
+      "run_id": "pending:2afe5e61-1797534739",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-17T19:02:30Z",
+      "started_at": "2026-12-17T19:13:20Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -62578,9 +62570,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-17T19:06:12Z",
+    "at": "2026-12-17T19:13:20Z",
     "url": "",
-    "what": "build #8106 on muse-4"
+    "what": "build #8107 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-17T18:57:44Z",
