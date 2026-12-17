@@ -89463,13 +89463,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-09T18:08:41Z",
-        "number": 6241,
-        "title": "Patch: the daily scene and Alt art component specs read each set's pass and counts from the module the per-pull-request art tests hold, as set-scenes now does",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-09T18:07:11Z",
         "number": 6239,
         "title": "Patch: the ladder bots are calibrated again now that the AI deals itself Stinkyscape++",
@@ -90861,15 +90854,17 @@
         "title": "Patch: Start disconnect grace for an absent seat after a restart or no-show",
         "verdict": "came to nothing",
         "why": "closed unbuilt by a person (completed)"
+      },
+      {
+        "at": "2026-12-17T19:31:03Z",
+        "number": 8113,
+        "reason": "R8067000 deliberately keeps the ceiling check as the backstop below the bound (ruling lines 9-13, code at stats.rs:3918-3920), so deleting the arm undoes a decision made on purpose",
+        "title": "Patch: the players page parser drops its unreachable ceiling branch",
+        "verdict": "auto-rejected",
+        "why": "rejected by the judge"
       }
     ],
     "declined": [
-      {
-        "at": "2026-12-09T19:21:47Z",
-        "number": 6253,
-        "title": "Patch: a Defense Position card shakes sideways when it is hit instead of standing upright mid-shake",
-        "why": "closed unbuilt by a person (not planned)"
-      },
       {
         "at": "2026-12-09T19:20:55Z",
         "number": 6251,
@@ -92063,6 +92058,13 @@
         "number": 347,
         "title": "Patch: Start disconnect grace for an absent seat after a restart or no-show",
         "why": "closed unbuilt by a person (completed)"
+      },
+      {
+        "at": "2026-12-17T19:31:03Z",
+        "number": 8113,
+        "reason": "R8067000 deliberately keeps the ceiling check as the backstop below the bound (ruling lines 9-13, code at stats.rs:3918-3920), so deleting the arm undoes a decision made on purpose",
+        "title": "Patch: the players page parser drops its unreachable ceiling branch",
+        "why": "rejected by the judge"
       }
     ],
     "idle_since": "2026-12-17T19:14:32Z",
