@@ -53547,6 +53547,15 @@
       "failures": 0,
       "feedback_since": "2026-12-17T01:11:50Z",
       "forced": false,
+      "handoff": {
+        "at": "2026-12-17T01:46:36Z",
+        "family": "muse",
+        "kind": "work",
+        "notes": "",
+        "provider": "muse-2",
+        "reason": "built and checked; its own review run, on this subscription, reviews it next",
+        "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: follow-up to #7849 from the after-merge spot-check\"} -->\n- CI's `comments_density_stays_under_each_ceiling` failure was this branch's doing, and it's fixed by trimming comments only.\n- **What failed and why:** CI reported `crates/server` at 1,061,844 comment bytes of 8,394,020, above the 126,495 ppm ceiling (over by ~43 bytes) with the instruction to remove comments, never raise the ceiling. The branch's `email_key` change had added roughly 550 comment bytes: a five-line doc comm\u2026\n- **What I changed** (only [crates/server/src/daily/notify.rs](/home/runner/work/_temp/work/item-7896/crates/server/src/daily/notify.rs)): collapsed the five-line `email_key` doc to one line keeping the substance (previous mark in the key, so a retry reuses it and the same-day reminder keys new), and\u2026\n- **How I checked it:**\n- - `cargo jackioh comments check` \u2192 `comment density: 11 units under their ceilings`, exit 0.\n- - `cargo fmt --check` \u2192 clean.\n- - `cargo test -p jackioh-server --lib daily::notify` \u2192 both key tests pass (`daily_email_key_is_stable_for_a_retry_and_splits_on_plan_or_mark`, `daily_reminder_on_the_day_of_the_first_email_keys_differently`).\n- - `cargo clippy -p jackioh-server --all-targets -- -D warnings` \u2192 no warnings.\n- **Decision the task didn't settle:** I shortened this branch's own comments rather than unrelated ones elsewhere in `crates/server`, since the branch caused the overage. The rejected alternatives were raising the ceiling (explicitly forbidden) and leaving the verbose doc in place.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-7896 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-7896/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
+      },
       "interruptions": 0,
       "issue": 7884,
       "kind": "revise",
