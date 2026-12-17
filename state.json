@@ -60550,6 +60550,13 @@
     "8076": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-17T14:29:55Z",
+        "difficulty": "medium",
+        "provider": "muse-1",
+        "tier": "medium",
+        "why": "Rule line: hard needs engine rules, the AI, cross-crate design, a migration, or ~40 files \u2014 this is a tests-only pin in crates/tools (one new test file plus a gate.rs test extension)."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
