@@ -81169,6 +81169,10 @@
       "7917": {
         "at": "2026-12-17T01:08:01Z",
         "why": "Two sequential aggregate queries per cache miss confirmed at queue.rs:1548-1549 with the 5s cache at config.rs:536, so a single combined read keeps bodies identical while the plan records round trips before and after."
+      },
+      "7918": {
+        "at": "2026-12-17T01:08:10Z",
+        "why": "Settings counts devices from full secret rows confirmed at notify.rs:667 with PushSubRow secrets at store.rs:3325 and no count method, so a COUNT(*) keeps the same number while moving fewer secrets for one small store method."
       }
     },
     "auto_approved": [
