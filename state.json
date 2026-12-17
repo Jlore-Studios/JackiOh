@@ -85095,41 +85095,6 @@
           "provider": "claude-4"
         },
         "difficulty": "hard",
-        "done_at": "2026-11-29T09:02:41Z",
-        "every": 5,
-        "findings": 0,
-        "head": "26c557be218471c5e4bd6f8760e46d2952358a6f",
-        "issue": 5353,
-        "merged_at": "2026-11-29T08:17:43Z",
-        "n": 660,
-        "pr": 5393,
-        "queued_at": "2026-11-29T08:17:43Z",
-        "reviewer": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-7",
-          "tier": "strong"
-        },
-        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/46244860024",
-        "sha": "b5f64a3db3eb0b7aaf23beef37cdbbfce152e956",
-        "started_at": "2026-11-29T08:55:05Z",
-        "status": "done",
-        "title": "Patch: the AI counts the Locks on the opponent's empty unit zones as plays their next turn loses, so it casts Showdown",
-        "tries": 0,
-        "verdict": "clean"
-      },
-      {
-        "approver": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-4",
-          "tier": "strong"
-        },
-        "builder": {
-          "family": "claude",
-          "provider": "claude-4"
-        },
-        "difficulty": "hard",
         "done_at": "2026-11-29T11:47:08Z",
         "every": 5,
         "findings": 0,
@@ -88595,7 +88560,9 @@
           "provider": "claude-7"
         },
         "difficulty": "medium",
+        "done_at": "2026-12-17T17:42:48Z",
         "every": 5,
+        "findings": 0,
         "head": "8d41216efb25aaf0d55312765c6201f50114ba32",
         "issue": 8073,
         "merged_at": "2026-12-17T17:29:18Z",
@@ -88608,12 +88575,13 @@
           "provider": "claude-1",
           "tier": "strong"
         },
-        "run_id": "pending:d010e7a5-1797529083",
+        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/50116326588",
         "sha": "5d06ba7d1c9349ee762e1ccd815b20ae69dc4a23",
         "started_at": "2026-12-17T17:39:01Z",
-        "status": "queued",
+        "status": "done",
         "title": "Patch: a backrow pile builds its wheel's top face only when the wheel opens",
-        "tries": 0
+        "tries": 0,
+        "verdict": "clean"
       }
     ],
     "count": 1160
