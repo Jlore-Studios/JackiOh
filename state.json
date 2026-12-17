@@ -52533,7 +52533,7 @@
       }
     },
     "7877": {
-      "action": "revise",
+      "action": "review",
       "asks": [],
       "ci_early": true,
       "ci_fixes": 0,
@@ -52573,24 +52573,25 @@
       },
       "interruptions": 0,
       "issue": 7842,
-      "kind": "revise",
+      "kind": "review",
       "last_findings": [],
-      "live": "fixing-ci",
+      "live": "reviewing",
       "merge_owner": "muse-4",
       "merged": true,
       "pending_request": false,
-      "provider": "muse-4",
+      "provider": "claude-4",
       "question": "",
       "queued_at": "2026-12-16T23:19:12Z",
       "requested_by": "jgoetzmann-bot",
       "review_floor": "",
       "review_notes": "",
       "round_tier": "medium",
-      "run_id": "49930440234",
+      "run_id": "pending:cd03d449-1797469360",
       "runs_on": "ubuntu-latest",
       "source": "",
+      "spot_check": true,
       "spot_check_n": 1110,
-      "started_at": "2026-12-16T23:20:17Z",
+      "started_at": "2026-12-17T01:03:48Z",
       "stop_requested": false,
       "taken_asks": [],
       "verdict_rounds": 0,
@@ -54795,9 +54796,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-17T01:02:19Z",
+    "at": "2026-12-17T01:03:48Z",
     "url": "",
-    "what": "suggestions (client) on muse-3"
+    "what": "spot-check #7877 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-17T00:48:03Z",
@@ -81188,7 +81189,15 @@
         "n": 1110,
         "pr": 7877,
         "queued_at": "2026-12-17T01:00:45Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-4",
+          "tier": "strong"
+        },
+        "run_id": "pending:cd03d449-1797469360",
         "sha": "094be3ffbcf1033d61723694521fea69503c3252",
+        "started_at": "2026-12-17T01:03:48Z",
         "status": "queued",
         "title": "Patch: the fuzz-corpus pull-request test lints every record",
         "tries": 0
