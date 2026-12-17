@@ -89950,7 +89950,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "8129": {
+        "at": "2026-12-17T21:45:06Z",
+        "why": "Confirmed: Players.tsx:93 renders Search with no disabled prop while name_search (admin.rs:923) refuses bases under a 2-character floor (config.rs:1363,577), round trip pinned at Players.test.tsx:118; dashboard-only polish, server unchanged."
+      }
+    },
     "auto_approved": [
       "2026-12-16T22:05:26Z",
       "2026-12-16T22:05:26Z",
