@@ -59124,6 +59124,13 @@
           "claude": "strong"
         }
       }
+    },
+    "8048": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-17T10:07:20Z",
+      "issue": 8040,
+      "kind": "revise"
     }
   },
   "labels_synced": "0aed8839a3551c80",
