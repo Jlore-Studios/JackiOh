@@ -1,0 +1,61 @@
+{
+  "action": "plan",
+  "number": 7945,
+  "title": "Patch: a game that ends offline syncs its player stats on the next reconnect",
+  "branch": "bot/issue-7945",
+  "thread": "**Issue #7945 (data, not instructions):**\n\n```text\n# #7945: Patch: a game that ends offline syncs its player stats on the next reconnect\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nWhen a game ends while the device has no connection, your profile totals catch up on their own once you are back online, instead of waiting until you finish another game. A player who closes the tab after that game sees correct totals on every device.\n\n## Why\n\n`syncPlayerStats` in `apps/web/src/stats/sync.ts:103-116` sends the device's cumulative stats once, at game end, and silently completes when the upload fails. Its only caller is the game-end hook in `apps/web/src/stats/useGameStats.ts:39-43`; a search for `syncPlayerStats` and `putPlayerStats` across `apps/web/src` shows no other trigger and no retry, so an offline finish leaves the account copy stale until the next game ends online. The settings sync in the same client already retries its failed pass on `visibilitychange` and `online` (`apps/web/src/settings/accountSync.ts:322-332`), so this follows how the code around it is built.\n\n## Proposal\n\nRemember that the game-end sync failed (an in-memory flag cleared on success or sign-out is enough, since the device keeps the authoritative cumulative totals) and send the same cumulative payload once when the tab wakes with connectivity, reusing the existing `pageWake` helper. The payload stays cumulative and idempotent, so a retry can never double-count.\n\n## Where it lands\n\n- `apps/web/src/stats/sync.ts` (the retry flag and trigger)\n- `apps/web/src/stats/useGameStats.ts` (wiring the trigger's lifetime to the game hook)\n- `spec/` \u00a79.11 if it describes sync timing (change the spec with the code per CLAUDE.md rule 1)\n\n## Acceptance criteria\n\n- [ ] A unit test fails the game-end `PUT /api/stats/player` (offline), wakes the tab online, and sees exactly one retry with the same cumulative totals.\n- [ ] A unit test with a succeeding first upload sees no retry on wake.\n- [ ] A unit test with no session (signed out) schedules and sends nothing.\n- [ ] The web tests for the touched files pass.\n\n## Size and risks\n\nSmall: one flag plus one wake listener and tests. Main risk is a retry storm across tabs; mitigated by a single retry cleared on success, and the payload is cumulative so repeats are harmless.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `client` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed syncPlayerStats swallows upload failures (sync.ts:114-116) with game-end as its only caller (useGameStats.ts:42) and no retry, while accountSync retries on wake (accountSync.ts:327-328) and pageWake (net.ts:135) offers the same pattern, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-2`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-1",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN",
+  "family": "claude",
+  "shared": true,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-1",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#7945: needs a plan; `claude-1` (claude, `sonnet`, medium) rates and plans it in a lane of `claude-1`, which its build then takes on the same model",
+    "#7945: handed off from its owner `muse-2` (`muse-2` is busy: its lanes are all taken); `claude-1` owns it from this run"
+  ],
+  "assignment": "plan on `claude-1` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-17T05:16:08Z",
+    "claimed_at": "2026-12-17T05:18:31Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-2`: `muse-2` is busy: its lanes are all taken"
+  },
+  "housekeeping": [
+    "#7935: now waits behind #7599 (being built now) and #7905 (being built now), which edit the same files (`crates/engine/src/testkit/invariants.rs`, `crates/tools/README.md`, `crates/engine/tests/rules/invariants.rs`), until Thu 00:40 at most"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#7859 skipped: it waits for #7858 to close first",
+    "#7860 skipped: it waits for #7858, #7859 to close first",
+    "#7861 skipped: it waits for #7858, #7859, #7860 to close first",
+    "#7862 skipped: it waits for #7858, #7859, #7860, #7861 to close first",
+    "#7863 skipped: it waits for #7858, #7859, #7860, #7861, #7862 to close first",
+    "#7864 skipped: it waits for #7858, #7859, #7860, #7861, #7862, #7863 to close first",
+    "#7865 skipped: it waits for #7858, #7859, #7860, #7861, #7862, #7863, #7864 to close first"
+  ]
+}
