@@ -57573,6 +57573,8 @@
       }
     },
     "7973": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-17T06:45:28Z",
@@ -57586,8 +57588,11 @@
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md | head -50; grep -n \\\"judge_forecast\\\" crates/engine/src/testkit/invariants.rs | head -40\"}\n- Bash: {\"command\": \"sed -n 50,64p crates/engine/src/testkit/invariants.rs; sed -n 4875,4895p crates/engine/src/testkit/invariants.rs; sed -n 5660,5700p crates/engine/src/testkit/invariants.rs; sed -n 6490,6\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='crates/engine/src/testkit/invariants.rs'\\ns=open(p).read()\\ns=s.replace(\\\"\\\"\\\"//! I18 every plain attack does what its seat's forecast said (R3100000, R4111000; R42\u2026\n- Bash: {\"command\": \"cd crates/engine/tests/rules; sed -n 1775,1900p invariants.rs; grep -n \\\"drift\\\" invariants.rs | head -20; sed -n 8900,9000p invariants.rs; sed -n 1,60p invariants.rs | grep -n \\\"^use\\\\|\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7935; f=crates/engine/tests/rules/invariants.rs; sed -n 8840,8900p $f; grep -n \\\"fn tampered\\\\|fn put_at\\\\|fn unit_slot\\\\|fn act_ok\\\\|fn invariant(\\\"\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7935; cat >> .bot-notes.md <<'EOF'\\n\\n## State (run 2, sonnet)\\nDone: invariants.rs edits (docs, `new` no longer clears judge_forecast, `DuosInvarian\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7935; grep -n \\\"pub struct DuosState\\\" -B2 -A30 -r crates/engine/src | head -60; grep -n \\\"fn duos_duel_events\\\" -A25 -r crates/engine/src | head -40\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7935; sed -n 60,135p crates/engine/tests/rules/fixtures/harness.rs; grep -n \\\"pub fn new_game\\\" -A25 crates/engine/tests/rules/fixtures/harness.rs; g\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7935; sed -n 415,445p crates/engine/tests/rules/fixtures/combat.rs; grep -n \\\"fn setup_catalog\\\" -A12 crates/engine/tests/rules/fixtures/*.rs | head \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7935; python3 - <<'EOF'\\np='crates/engine/tests/rules/invariants.rs'\\ns=open(p).read()\\nmarker=\\\"/// I14 on a Duos listing (R7358000)\\\"\\nnew='''/// I\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7935; until grep -q \\\"test result\\\\|error\\\\[\\\" /tmp/claude-1001/-home-runner-work--temp-work-item-7935/2853941c-998e-4e88-87d5-33f0d3275fa8/tasks/bqn\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7935; grep -n \\\"enum PlayerId\\\" -A12 -r crates/engine/src | head -20; grep -n \\\"fn opponent\\\\|fn opp\\\" crates/engine/src/wire/*.rs crates/engine/src/\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7935; sed -i 's/seat.player().other()/seat.player().opponent()/' crates/engine/tests/rules/invariants.rs\\npython3 - <<'EOF'\\np='crates/engine/tests/r\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7935; grep -n \\\"silent arrival\\\" crates/engine/src/testkit/invariants.rs | head; \"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7935; sed -n 5725,5765p crates/engine/src/testkit/invariants.rs; grep -n \\\"fn new(start\\\" -A30 crates/engine/src/testkit/invariants.rs | sed -n 1,50p\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7935; python3 - <<'EOF'\\np='crates/engine/tests/rules/invariants.rs'\\ns=open(p).read()\\ns=s.replace(''' assert_eq!(monitor.before(state, seat, &body)\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7935; cargo fmt; git diff --stat; (cargo run --release -p jackioh-tools -- fuzz --duos --seeds 200 > /tmp/duosfuzz.log 2>&1 &) ; sleep 1; echo starte\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7935; grep -n -i \\\"duos\\\\|forecast\\\" crates/tools/README.md | head; sed -n 25,35p crates/tools/src/fuzz.rs; grep -n \\\"forecast_judged\\\\|create_duos_i\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7935; sed -n 15p crates/tools/README.md | grep -o \\\".\\\\{200\\\\}forecast attacks judged.\\\\{300\\\\}\\\"; sed -n 15p crates/tools/README.md | grep -o \\\"Duos\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7935; sed -n 15p crates/tools/README.md | grep -o \\\"Duos co-op games (\\u00a713, #936 B25).\\\\{900\\\\}\\\"; grep -n \\\"coverage\\\\|struct DuosSummary\\\\|judg\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7935; sleep 240; tail -5 /tmp/duosfuzz.log\", \"timeout\": 300000}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7935; until grep -q \\\"passed\\\\|failed\\\\|FAIL\\\\|error\\\" /tmp/duosfuzz.log 2>/dev/null && ! pgrep -f \\\"jackioh fuzz|jackioh-tools -- fuzz\\\" >/dev/null;\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7935; grep -n \\\"monitor\\\\.\\\\(before\\\\|after\\\\)\\\\|DuosInvariantMonitor\\\\|invariant_monitor\\\" crates/tools/src/duos_fuzz.rs | head\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7935; cargo fmt --check && echo fmt ok; timeout 580 cargo test -p jackioh-engine --features testkit --lib i18_ 2>&1 | grep -E \\\"^test |test result\\\" \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7935; (timeout 590 cargo clippy -p jackioh-engine -p jackioh-tools --all-targets -- -D warnings 2>&1 | tail -15) ; cargo run --release -q -p jackioh-\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7935; timeout 590 cargo test -p jackioh-engine --features testkit --test 'rules*' i18 2>&1 | grep -E \\\"test result|FAILED\\\" | head; git status --shor\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the Duos fuzz holds each duel's attacks to its duel forecast\"} --> The Duos fuzz now judges each duel's plain attacks against the full forecast of that duel (I18). I did not wire a coverage count into the Duos fuzz summary. I18 findings can't be proven \u2026"
       },
       "issue": 7935,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-17T07:39:36Z",
         "from_run": "49994716622",
         "gates": [
           {
@@ -57718,7 +57723,11 @@
         "source": "build",
         "until": "2026-12-17T08:07:29Z"
       },
+      "pending_request": false,
+      "provider": "claude-3",
       "queued_at": "2026-12-17T07:37:29Z",
+      "run_id": "pending:e286aaee-1797493142",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17091707585,
@@ -57736,6 +57745,9 @@
         "provider": "claude-3",
         "run": "49994716622"
       },
+      "started_at": "2026-12-17T07:39:36Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -57749,9 +57761,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-17T07:38:47Z",
+    "at": "2026-12-17T07:39:36Z",
     "url": "",
-    "what": "review #7972 on muse-4"
+    "what": "review #7973 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-17T07:28:38Z",
