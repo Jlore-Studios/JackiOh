@@ -13,7 +13,7 @@ import { manualClock, type ManualClock } from "../game/deckbuilder/testkit.ts";
 import { __resetSettingsForTests, writeSettings } from "../settings/store.ts";
 import { resetVisibility, setReducedMotion, setVisibility } from "../test/setup.ts";
 import { UNDO_REPEAT_MS, UNDO_WINDOW_MS, useUndoHold, type HeldDeletion, type UndoTimer } from "./hold.ts";
-import { UNDO_TOAST, UNDO_TOAST_UNDO, UndoToast } from "./UndoToast.tsx";
+import { UNDO_TOAST, UNDO_TOAST_DISMISS, UNDO_TOAST_UNDO, UndoToast } from "./UndoToast.tsx";
 
 /** Two deletions to hold and a "now" that sends the held one, each logging what it does. */
 function Harness({ timer, log }: { timer: UndoTimer; log: string[] }): ReactElement {
@@ -87,6 +87,16 @@ describe("R2119000 the undo hold", () => {
     await tick(UNDO_WINDOW_MS - 1);
     expect(log).toEqual([]);
     await tick(1);
+    expect(log).toEqual(["send first false"]);
+    expect(screen.queryByTestId(UNDO_TOAST)).toBeNull();
+    await tick(UNDO_WINDOW_MS * 2);
+    expect(log).toEqual(["send first false"]);
+  });
+
+  it("R2119000 R7325000 the toast's dismiss sends the held deletion at once, and Undo goes with it", async () => {
+    const { log, tick } = mount();
+    fireEvent.click(screen.getByText("first"));
+    fireEvent.click(screen.getByTestId(UNDO_TOAST_DISMISS));
     expect(log).toEqual(["send first false"]);
     expect(screen.queryByTestId(UNDO_TOAST)).toBeNull();
     await tick(UNDO_WINDOW_MS * 2);

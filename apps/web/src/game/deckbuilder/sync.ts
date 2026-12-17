@@ -890,6 +890,8 @@ export function createDeckStore(options: DeckStoreOptions): DeckStore {
 
   async function importTrio(init: TrioImport): Promise<TrioImportResult> {
     await flush();
+    // R7340000: a stale store sends nothing, so an import waits for the reload too.
+    if (staleCatalog) return { ok: false, message: STALE_CATALOG_MESSAGE };
     // What the caps are checked against must be what the server holds: a deletion made to make
     // room that has not landed would pass here and be refused there, after the player had deleted.
     if (hasWork()) {
@@ -1000,6 +1002,7 @@ export function createDeckStore(options: DeckStoreOptions): DeckStore {
     await flush();
     const entry = decks.find((candidate) => candidate.item.id === deckId);
     if (entry === undefined) return { ok: false, message: NO_SUCH_DECK_MESSAGE };
+    if (staleCatalog) return { ok: false, message: STALE_CATALOG_MESSAGE };
     if (entry.dirty) return { ok: false, message: offline ? RESTORE_OFFLINE_MESSAGE : RESTORE_UNSAVED_MESSAGE };
     const rev = entry.rev;
 

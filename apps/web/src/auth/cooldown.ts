@@ -58,6 +58,12 @@ export function useSecondsUntil(deadline: number | null): number {
   return useSyncExternalStore(subscribe, () => secondsUntil(deadline, Date.now()));
 }
 
+/** `useSecondsUntil`'s whole seconds as ms, null with no deadline. */
+export function useMsUntil(deadline: number | null): number | null {
+  const seconds = useSecondsUntil(deadline);
+  return deadline === null ? null : seconds * MS_PER_SECOND;
+}
+
 /** An address as the auth provider compares it: trimmed, case-insensitive. */
 export function addressKey(address: string): string {
   return address.trim().toLowerCase();

@@ -44,6 +44,11 @@ import { testid, type ClickTarget, type Highlight } from "../contract.ts";
 /** Pointer travel, in CSS px, before a press becomes a drag. Below it the press is a click. */
 export const DRAG_THRESHOLD_PX = 8;
 
+/** #7502: a ghost's position as the standalone `translate`, from its layer's origin (the ghost sits at 0, 0). */
+export function ghostTranslate(at: { x: number; y: number }): string {
+  return `${at.x}px ${at.y}px`;
+}
+
 export type DragKind = "play" | "attack" | "activate";
 export type DragSource = Extract<ClickTarget, { on: "hand" } | { on: "unit" } | { on: "backrow" } | { on: "activate" }>;
 

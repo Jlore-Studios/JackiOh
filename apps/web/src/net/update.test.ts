@@ -127,6 +127,47 @@ describe("R4605000 the tab checks the deployed build", () => {
   it("R4605000 the running entry is the document's module script", () => {
     expect(runningEntry()).toBe(RUNNING);
   });
+
+  it("R4605000 two wakes inside the window send one read", async () => {
+    let answer: (entry: unknown) => void = () => {};
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(
+        () =>
+          new Promise((resolve) => {
+            answer = (entry) => {
+              resolve({ ok: true, json: async () => entry });
+            };
+          }),
+      ),
+    );
+    const first = checkForUpdate(UPDATE_CHECK_MIN_MS, "production");
+    expect(await checkForUpdate(UPDATE_CHECK_MIN_MS + 1, "production")).toBe(false);
+    expect(fetchCalls()).toBe(1);
+    answer({ entry: NEWER });
+    expect(await first).toBe(true);
+    expect(fetchCalls()).toBe(1);
+  });
+
+  it("R4605000 a second newer build replaces the one waiting", async () => {
+    deployed({ entry: NEWER });
+    expect(await checkForUpdate(UPDATE_CHECK_MIN_MS, "production")).toBe(true);
+    vi.unstubAllGlobals();
+    deployed({ entry: "/assets/index-newer.js" });
+    expect(await checkForUpdate(UPDATE_CHECK_MIN_MS * 2, "production")).toBe(true);
+    expect(fetchCalls()).toBe(1);
+    expect(updateWaiting()).toBe(true);
+  });
+
+  it("R4605000 a rollback to the running entry leaves the update waiting", async () => {
+    deployed({ entry: NEWER });
+    expect(await checkForUpdate(UPDATE_CHECK_MIN_MS, "production")).toBe(true);
+    vi.unstubAllGlobals();
+    deployed({ entry: RUNNING });
+    expect(await checkForUpdate(UPDATE_CHECK_MIN_MS * 2, "production")).toBe(true);
+    expect(fetchCalls()).toBe(1);
+    expect(updateWaiting()).toBe(true);
+  });
 });
 
 describe("R4605000 a check that gets no answer gives up", () => {

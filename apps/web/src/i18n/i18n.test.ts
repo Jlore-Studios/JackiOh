@@ -44,6 +44,7 @@ import {
   getLocale,
   getLocaleSwitch,
   isLocaleUnsaved,
+  resetLocale,
   resetLocaleForTests,
   retryLocalePersist,
   seenTranslationCountForTests,
@@ -1308,5 +1309,38 @@ describe("R7681000 the language switch answers while its dictionary loads", () =
     await vi.advanceTimersByTimeAsync(LOCALE_LOAD_TIMEOUT_MS);
     await stalled;
     expect(isLocaleUnsaved()).toBe(false);
+  });
+
+  it("R7681000 a reset during a switch drops the switch and clears its busy state", async () => {
+    const calls = stalledLoad();
+    const switched = setLocale("zh-CN");
+    await expect(resetLocale()).resolves.toBe("en");
+    expect(getLocaleSwitch()).toEqual({ switching: null, failed: null });
+    calls[0]?.resolve({ Back: "返回" });
+    await expect(switched).resolves.toBe("en");
+    expect(getLocale()).toBe("en");
+    expect(getLocaleSwitch()).toEqual({ switching: null, failed: null });
+    expect(window.localStorage.getItem("jackioh.locale")).toBeNull();
+  });
+
+  it("R6984000 R7681000 a failed switch leaves an earlier refused persist owed, and Try again keeps the language in force", async () => {
+    const calls = stalledLoad();
+    const setItem = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new Error("storage setItem is unavailable");
+    });
+    const kept = setLocale("zh-CN");
+    calls[0]?.resolve({});
+    await kept;
+    await setLocale("en");
+    expect(isLocaleUnsaved()).toBe(true);
+    const stalled = setLocale("zh-CN");
+    await vi.advanceTimersByTimeAsync(LOCALE_LOAD_TIMEOUT_MS);
+    await expect(stalled).resolves.toBe("en");
+    expect(getLocaleSwitch()).toEqual({ switching: null, failed: "zh-CN" });
+    expect(isLocaleUnsaved()).toBe(true);
+    setItem.mockRestore();
+    expect(retryLocalePersist()).toBe(true);
+    expect(window.localStorage.getItem("jackioh.locale")).toBe("en");
+    expect(getLocaleSwitch().failed).toBe("zh-CN");
   });
 });

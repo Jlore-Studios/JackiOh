@@ -2007,6 +2007,23 @@ describe("R668 resuming a practice game after a reload", () => {
     expect(readPracticeResumeState()?.config ?? null, "still the game to come back to").toEqual(LEFT);
   });
 
+  it("#7620 a resumed game that fails on its board starts again from its first turn on Try again", async () => {
+    keep(LEFT);
+    const host = routeHost({ act: "failed" });
+    renderRoute(host);
+    await screen.findByTestId("game");
+    concedeOnBoard();
+    await screen.findByTestId(T.error);
+    fireEvent.click(screen.getByTestId(practiceTestid.retry));
+    await screen.findByTestId("game");
+    await waitFor(() => {
+      expect(host.starts()).toHaveLength(1);
+    });
+    expect(host.starts()[0]).toMatchObject({ seed: "resume1", difficulty: "hard", humanSeat: "p2" });
+    expect(host.requests.filter((body) => body.type === "resume")).toEqual([{ type: "resume", config: LEFT }]);
+    expect(readPracticeResumeState()?.config.seed).toBe("resume1");
+  });
+
   it("R3976000 a resumed game wears the portraits it kept", async () => {
     const kept: PracticeStartConfig = { ...LEFT, portraits: { p1: "gary", p2: "shredder" } };
     keep(kept);

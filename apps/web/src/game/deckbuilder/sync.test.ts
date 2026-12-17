@@ -1732,6 +1732,19 @@ describe("R7340000 a stale catalog (#7340)", () => {
     expect(parseMirror(storage.getItem(mirrorKey(PROFILE)))?.decks.map((entry) => entry.item.id)).toContain(id);
   });
 
+  it("R7340000 a stale store sends no import and no restore, with edits unsaved or none", async () => {
+    const server = fakeServer();
+    const deck = savedDeck("d1", "Aggro", [], 1);
+    server.decks.set(deck.id, { name: deck.name, cards: deck.cards, catalogVersion: CATALOG_VERSION });
+    const store = open({ api: server.api, server: staleServer([deck]) });
+    const slots = [{ name: "One", cards: [fixtureCardId(1)] }, null, null] as const;
+    expect(await store.restoreDeckVersion("d1", "v1")).toEqual({ ok: false, message: STALE_CATALOG_MESSAGE });
+    expect(await store.importTrio({ name: "Clean", slots })).toEqual({ ok: false, message: STALE_CATALOG_MESSAGE });
+    store.createDeck({ name: "After the patch" });
+    expect(await store.importTrio({ name: "Unsaved", slots })).toEqual({ ok: false, message: STALE_CATALOG_MESSAGE });
+    expect(server.calls.map((call) => call.op)).toEqual([]);
+  });
+
   it("R7340000 a per-item 409 update_required marks the store stale and schedules no retry", async () => {
     const server = fakeServer();
     const clock = manualClock();

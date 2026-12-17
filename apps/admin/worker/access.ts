@@ -91,15 +91,14 @@ export function forgetAccessCerts(): void {
   held = null;
 }
 
-/** #6691: the keys, fresh for `ACCESS_CERTS_TTL_SECONDS`; a failed refetch falls back to the held set. */
-export async function cachedAccessCerts(nowMs: number = Date.now(), refresh = false): Promise<unknown> {
+/**
+ * #6691: the keys, fresh for `ACCESS_CERTS_TTL_SECONDS`; a failed refetch falls back to the held set, for
+ * every request that waited on it (#7929).
+ */
+export function cachedAccessCerts(nowMs: number = Date.now(), refresh = false): Promise<unknown> {
   if (!refresh && held !== null && nowMs - held.at < ACCESS_CERTS_TTL_SECONDS * MS_PER_SECOND) return held.certs;
   const warm = held;
-  const fresh = fetchAccessCerts();
-  held = { at: nowMs, certs: fresh };
-  try {
-    return await fresh;
-  } catch (error) {
+  const certs = fetchAccessCerts().catch(async (error: unknown) => {
     if (warm !== null) {
       try {
         const value = await warm.certs;
@@ -111,7 +110,9 @@ export async function cachedAccessCerts(nowMs: number = Date.now(), refresh = fa
     }
     held = null;
     throw error;
-  }
+  });
+  held = { at: nowMs, certs };
+  return certs;
 }
 
 /** The keys, one download. */

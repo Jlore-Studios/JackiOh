@@ -6,7 +6,7 @@ import type { SeasonRank } from "./SeasonRank";
 import type { Standing } from "./Standing";
 
 /**
- * One call of this module as a host makes it through `jackioh-wasm-core`'s `ranked` body: the function and
+ * One call of this module as a host makes it through [`apply`]: the function and
  * its arguments as one JSON object, `{ "call": "rateGame", "standings": …, "sides": …, … }`. The host holds
  * the records (standings, seasons), hands them back on every call and passes `nowMs` (epoch ms). The
  * server calls the functions themselves.
