@@ -83738,7 +83738,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "7970": {
+        "at": "2026-12-17T07:35:19Z",
+        "why": "Confirmed the duplicated pair at locks.rs:27, swap.rs:29 and history.rs:2991 plus inline pairs (choose.rs:754); one shared constant with a scan is the small upkeep the tree already accepts."
+      }
+    },
     "auto_approved": [
       "2026-12-16T07:06:08Z",
       "2026-12-16T07:07:06Z",
