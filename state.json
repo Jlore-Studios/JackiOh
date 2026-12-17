@@ -63862,13 +63862,24 @@
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
-        "approvals": [],
+        "approvals": [
+          "muse"
+        ],
         "builder": "muse",
         "built_by": "muse-2",
         "rejections": [],
-        "reviews": [],
+        "reviews": [
+          {
+            "family": "muse",
+            "provider": "muse-2",
+            "run": "50173293693",
+            "tier": "medium"
+          }
+        ],
         "sha": "d6d1546a44b0af1203190d20a0e774001e456a7c",
-        "tiers": {}
+        "tiers": {
+          "muse": "medium"
+        }
       }
     },
     "8138": {
