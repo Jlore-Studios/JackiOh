@@ -61192,7 +61192,7 @@
       "verdict_rounds": 1
     },
     "8085": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
       "difficulty_by": {
         "at": "2026-12-17T15:48:38Z",
@@ -61229,10 +61229,9 @@
         "reason": "planned on sonnet",
         "trail": "- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-8085/crates/engine/src/testkit/invariants.rs\", \"offset\": 38, \"limit\": 14}\n- Grep: {\"pattern\": \"prompt_place_findings\", \"path\": \"/home/runner/work/_temp/work/item-8085/crates/engine/src/testkit/invariants.rs\", \"output_mode\": \"content\", \"head_limit\": 10}\n- Bash: {\"command\": \"sed -n 1038,1056p crates/engine/src/testkit/invariants.rs; grep -rn \\\"I24\\\" crates/engine/src/testkit/invariants.rs | head -20; grep -n \\\"comments\\\" crates/tools/README.md | head\"}\n- Bash: {\"command\": \"cat crates/tools/comment-density.json | head -30; cargo run --release -q -p jackioh-tools -- comments report 2>&1 | head -20\", \"timeout\": 600000}\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-8085/.bot-plan.md\", \"content\": \"## Decisions\\n\\n- **Edit the I14 entry, lines 43-46 of `crates/engine/src/testkit/invariants.rs`, and nothing else.** \u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"A doc-comment-only edit in crates/engine/src/testkit/invariants.rs changes no rules, no AI, no other crate, no migration, and one file, so none of the five hard lines holds.\"} -->"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-7",
       "owner_since": "2026-12-17T15:35:18Z",
       "owner_why": "handed off from `muse-4`: `muse-4` is busy: its lanes are all taken",
@@ -61245,9 +61244,9 @@
       "provider": "claude-7",
       "queued_at": "2026-12-17T15:32:33Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "50090230523",
+      "run_id": "pending:235436fe-1797529842",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-17T15:35:18Z",
+      "started_at": "2026-12-17T17:51:38Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -62290,9 +62289,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-17T17:50:26Z",
+    "at": "2026-12-17T17:51:38Z",
     "url": "",
-    "what": "review #8099 on muse-2"
+    "what": "build #8085 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-17T17:36:26Z",
