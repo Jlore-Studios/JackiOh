@@ -57507,6 +57507,13 @@
     "7977": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-17T08:26:32Z",
+        "difficulty": "medium",
+        "provider": "muse-4",
+        "tier": "medium",
+        "why": "None of the hard lines hold (not engine rules, AI, cross-crate design, migration, or ~40 files): two files in jackioh-server, so medium."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
