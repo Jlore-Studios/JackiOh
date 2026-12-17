@@ -61042,18 +61042,19 @@
       "merge_owner": "claude-3",
       "merged": true,
       "pending_request": false,
-      "provider": "claude-3",
+      "provider": "claude-1",
       "question": "",
       "queued_at": "2026-12-17T16:52:00Z",
       "requested_by": "jgoetzmann-bot",
       "review_floor": "",
       "review_notes": "",
       "round_tier": "medium",
-      "run_id": "50106716158",
+      "run_id": "pending:d010e7a5-1797529083",
       "runs_on": "ubuntu-latest",
       "source": "",
+      "spot_check": true,
       "spot_check_n": 1160,
-      "started_at": "2026-12-17T16:53:42Z",
+      "started_at": "2026-12-17T17:39:01Z",
       "stop_requested": false,
       "taken_asks": [],
       "verdict_rounds": 0,
@@ -62224,9 +62225,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-17T17:37:46Z",
+    "at": "2026-12-17T17:39:01Z",
     "url": "",
-    "what": "build #8096 on muse-4"
+    "what": "spot-check #8081 on claude-1"
   },
   "last_sweep": {
     "at": "2026-12-17T17:18:38Z",
@@ -88611,7 +88612,15 @@
         "n": 1160,
         "pr": 8081,
         "queued_at": "2026-12-17T17:29:18Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-1",
+          "tier": "strong"
+        },
+        "run_id": "pending:d010e7a5-1797529083",
         "sha": "5d06ba7d1c9349ee762e1ccd815b20ae69dc4a23",
+        "started_at": "2026-12-17T17:39:01Z",
         "status": "queued",
         "title": "Patch: a backrow pile builds its wheel's top face only when the wheel opens",
         "tries": 0
