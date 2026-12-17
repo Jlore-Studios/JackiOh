@@ -60473,15 +60473,8 @@
       "taken_asks": []
     },
     "8074": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "50071340658",
-        "model": "sonnet",
-        "provider": "claude-7",
-        "since": "2026-12-17T14:11:59Z",
-        "until": "2026-12-17T14:41:59Z"
-      },
       "difficulty_by": {
         "at": "2026-12-17T14:11:47Z",
         "difficulty": "medium",
@@ -60500,10 +60493,9 @@
         "reason": "planned on sonnet",
         "trail": "- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-8074/apps/web/src/game/trade.css\"}\n- Bash: {\"command\": \"cd apps/web/src && sed -n 355,395p duos/duos.css; sed -n 745,770p duos/duos.css; sed -n 50,80p game/TradeControl.tsx; grep -n \\\"duos-pass\\\" -r . | grep -v \\\"duos.css\\\"\"}\n- Bash: {\"command\": \"grep -rn \\\"duos.css\\\\|trade.css\\\" --include=*.ts --include=*.tsx --include=*.css . | head; sed -n 1,30p spacing.test.ts; grep -n \\\"UNMIGRATED\\\" -A30 spacing.test.ts | grep -n \\\"duos\\\\|tr\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8074/apps/web/src; grep -rn \\\"import.*duos\\\\.css\\\\|import.*buttons\\\\.css\\\\|import.*trade\\\\.css\\\" . ; sed -n 50,75p spacing.test.ts; grep -n \\\"duos-pa\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8074/apps/web/src; grep -rn \\\"DuosBoard\\\\|CardActions\\\" --include=*.tsx --include=*.ts . | grep -v \\\"test\\\\|^./duos/\\\" | head; grep -n \\\"^import\\\" ga\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8074/apps/web/src; grep -rn \\\"DuosBoard\\\\b\\\" --include=*.tsx --include=*.ts . | grep -v \\\"test\\\\.\\\\|^./duos/DuosBoard.tsx\\\" | head; grep -rn \\\"lazy(\\\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8074/apps/web/src; grep -rn \\\"DuosRoute\\\\|DuosReplay\\\" --include=*.tsx --include=*.ts . | grep -i \\\"lazy\\\\|import(\\\" | head -5; grep -n \\\"UNMIGRATED\\\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8074/apps/web/src; sed -n 76,130p spacing.test.ts; sed -n 1,25p duos/CardActions.tsx | grep -n import; grep -n \\\"duos-pass\\\\|trade\\\" test/ux/*.tsx du\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8074/apps/web/src; grep -n \\\"type-xs-em\\\" typescale.css; grep -n \\\"duos-pass\\\" duos/duos.css; grep -n \\\"UNMIGRATED\\\\b\\\" spacing.test.ts | head; grep \u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-8074/.bot-plan.md\", \"content\": \"## Decisions\\n\\n- **The shared block cannot live in `duos.css`.** `duos.css` is imported only by `DuosBoard.tsx` and `\u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"Web-only stylesheet and class wiring in apps/web (4 source files plus one test table); no engine, AI, migration or cross-crate change, and far under 40 files.\"} -->"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-7",
       "owner_since": "2026-12-17T14:06:00Z",
       "owner_why": "handed off from `muse-3`: `muse-3` is busy: its lanes are all taken",
@@ -60516,9 +60508,9 @@
       "provider": "claude-7",
       "queued_at": "2026-12-17T13:58:02Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "50071340658",
+      "run_id": "pending:666b286c-1797516767",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-17T14:06:00Z",
+      "started_at": "2026-12-17T14:13:53Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -60526,9 +60518,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-17T14:09:46Z",
+    "at": "2026-12-17T14:13:53Z",
     "url": "",
-    "what": "build #8071 on muse-4"
+    "what": "build #8074 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-17T14:03:08Z",
