@@ -63298,12 +63298,13 @@
       "merge_owner": "muse-3",
       "merged": true,
       "pending_request": false,
-      "provider": "muse-3",
+      "provider": "claude-6",
       "queued_at": "2026-12-17T21:03:16Z",
-      "run_id": "50157385776",
+      "run_id": "pending:c2674c90-1797543255",
       "runs_on": "ubuntu-latest",
+      "spot_check": true,
       "spot_check_n": 1175,
-      "started_at": "2026-12-17T21:04:59Z",
+      "started_at": "2026-12-17T21:34:59Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -63353,9 +63354,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-17T21:32:43Z",
+    "at": "2026-12-17T21:34:59Z",
     "url": "",
-    "what": "suggestions (server) on muse-2"
+    "what": "spot-check #8125 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-17T21:17:47Z",
@@ -89733,7 +89734,15 @@
         "n": 1175,
         "pr": 8125,
         "queued_at": "2026-12-17T21:33:44Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-6",
+          "tier": "strong"
+        },
+        "run_id": "pending:c2674c90-1797543255",
         "sha": "72a8479d6750d7ed17ad27c2cbc86725c32f6135",
+        "started_at": "2026-12-17T21:34:59Z",
         "status": "queued",
         "title": "Patch: the prompt's set glyph and the pack's emblem no longer start a native drag",
         "tries": 0
