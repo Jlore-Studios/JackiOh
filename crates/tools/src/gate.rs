@@ -1927,9 +1927,6 @@ mod tests {
             line,
             "[gate ai-vs-random] 7 wins and 1 turn-cap draws of 10; 6 wins needed"
         );
-        // #8076: `scripts/failures.py` files a gate failure by `GATE_WINS`, read live out of the
-        // file the way `fuzz.rs` reads `FUZZ_INVARIANT` (#7606): whoever rewords the line or the
-        // reader updates the other in the same pull request.
         let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
         let triage = std::fs::read_to_string(root.join("scripts/failures.py")).expect("failures.py reads");
         let pattern = triage
@@ -1940,8 +1937,6 @@ mod tests {
             .and_then(|rest| rest.strip_suffix("\")"))
             .expect("GATE_WINS is one raw pattern");
         let reader = regex::Regex::new(pattern).expect("GATE_WINS compiles");
-        // The merge line, and the same prefix with this file's search-panics tail: the reader
-        // holds only the prefix, so the tail must still match.
         for sample in [
             line.as_str(),
             "[gate ai-vs-random] 7 wins and 1 turn-cap draws of 10; 6 wins needed; 0 search panics (12.3s)",

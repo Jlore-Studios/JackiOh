@@ -1,26 +1,10 @@
-//! Pins for `scripts/failures.py`'s cargo, Cypress and Vitest readers (#8076): each reader's
-//! patterns read live out of the file and matched against the producer's canonical lines, the way
-//! `fuzz.rs`'s `invariant_triage_key_comes_from_the_message_id` pins `FUZZ_INVARIANT` (#7606) and
-//! `pool_probe.rs`'s report test pins `PROBE_START`/`PROBE_END` (#6889). Whoever rewords a line or
-//! a pattern updates the parser or this pin in the same pull request. The gate reader's pin lives
-//! beside its producer (`gate.rs`'s `merge_report_line_matches_gate_wins_reader`): the producer is
-//! private to the `jackioh` binary, so an integration test cannot call it.
-//!
-//! Cypress samples are Cypress 16.5.1's lines (`e2e/package.json`), Vitest's Vitest 5.1.2's
-//! (`package.json`), as the readers' own comments describe them. `cargo()`'s two `Running` shapes
-//! are cargo's own output and `.github/ci/rust_tests.py`'s `run()` label (`#6040`).
-
 use std::path::Path;
 
-/// The whole triage, read live so a pin fails when its pattern moves or is reworded.
 fn triage() -> String {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
     std::fs::read_to_string(root.join("scripts/failures.py")).expect("failures.py reads")
 }
 
-/// The payload of a single-line `NAME = re.compile(r"…")` pattern, the way `fuzz.rs` slices
-/// `FUZZ_INVARIANT`: a copy would not fail when the reader changes, and comparing pattern text
-/// would fail on cosmetic edits that still match.
 fn live_pattern(triage: &str, name: &str) -> String {
     let line = triage
         .lines()
@@ -32,7 +16,6 @@ fn live_pattern(triage: &str, name: &str) -> String {
         .to_string()
 }
 
-/// The live pattern's capture groups for a sample it must match, group 1 first.
 fn matched_groups(pattern: &str, sample: &str) -> Vec<Option<String>> {
     let reader = regex::Regex::new(pattern).expect("the live pattern compiles");
     reader
@@ -44,7 +27,6 @@ fn matched_groups(pattern: &str, sample: &str) -> Vec<Option<String>> {
         .collect()
 }
 
-/// Assert the live pattern matches none of the samples.
 fn assert_no_match(pattern: &str, samples: &[&str]) {
     let reader = regex::Regex::new(pattern).expect("the live pattern compiles");
     for sample in samples {
@@ -52,16 +34,9 @@ fn assert_no_match(pattern: &str, samples: &[&str]) {
     }
 }
 
-/// `COMPILE_ERROR`'s `(?!test failed|…)` guard, which the `regex` crate rejects: the test asserts
-/// the live pattern still carries the guard, then matches this guard-free translation and checks
-/// the guard by hand on what follows the match.
 const COMPILE_ERROR_WITHOUT_GUARD: &str = r"^error(\[E\d+\])?: ";
-/// The guard itself, as Python checks it where the translation stopped matching.
 const COMPILE_ERROR_GUARDED: &str = r"^(test failed|\d+ targets failed)";
 
-/// `cargo()`'s match on a compile-error line, emulating the live `COMPILE_ERROR`: `Some` groups
-/// when the line is a real compile error, `None` for the `test failed` / `N targets failed`
-/// summaries the guard excludes.
 fn compile_error_match(live: &str, sample: &str) -> Option<Vec<Option<String>>> {
     assert!(
         live.contains("(?!test failed"),
@@ -89,16 +64,9 @@ fn compile_error_match(live: &str, sample: &str) -> Option<Vec<Option<String>>> 
     )
 }
 
-/// `VI_FAIL`'s `(?=\S*[/.])` guard, which the `regex` crate rejects: the test asserts the live
-/// pattern still carries the guard, then matches this guard-free translation and checks the guard
-/// by hand. The guard only sees the file token (`\S*` never crosses a space), so the emulation
-/// rejects a bare-word project whose file holds neither `/` nor `.`, exactly what the guard
-/// excludes.
 const VI_FAIL_WITHOUT_GUARD: &str =
     r"^\s*FAIL\s+(?:\|([^|]+)\|\s+|([\w-]+)\s+)?(\S+)(?: > (.+?))?(?:\s+\[.*\])?\s*$";
 
-/// `vitest()`'s match on a `FAIL` line, emulating the live `VI_FAIL`: `Some` groups (pipe project,
-/// bare-word project, file, title) when Python would match, `None` for what its guard excludes.
 fn vi_fail_match(live: &str, sample: &str) -> Option<Vec<Option<String>>> {
     assert!(live.contains("(?="), "VI_FAIL keeps its (?=…) guard: {live:?}");
     let reader = regex::Regex::new(VI_FAIL_WITHOUT_GUARD).expect("the translation compiles");
@@ -120,7 +88,6 @@ fn vi_fail_match(live: &str, sample: &str) -> Option<Vec<Option<String>>> {
 fn cargo_running_shapes_match_both_producers() {
     let source = triage();
     let running = live_pattern(&source, "RUNNING");
-    // Cargo's own lines (`cargo test` prints `Running unittests …` / `Running tests/…`).
     for (sample, target, binary) in [
         (
             "     Running unittests src/lib.rs (target/debug/deps/jackioh_engine-0f2a1b3c4d5e6f78)",
@@ -139,8 +106,6 @@ fn cargo_running_shapes_match_both_producers() {
             "{sample}"
         );
     }
-    // `.github/ci/rust_tests.py`'s `run()` label (`Running <kind> <target> (<binary>)`, #6040),
-    // which `RUNNING` cannot match: one sample per `built_target` kind.
     let built = live_pattern(&source, "BUILT");
     for (sample, kind, name, binary) in [
         (
@@ -192,7 +157,6 @@ fn cargo_failure_markers_match_and_extract() {
         matched_groups(&doc_tests, "   Doc-tests jackioh-engine"),
         [Some("jackioh-engine".to_string())],
     );
-    // `COMPILE_ERROR` needs its guard emulated: the two summaries it excludes must not match.
     let live = live_pattern(&source, "COMPILE_ERROR");
     assert_eq!(
         compile_error_match(&live, "error[E0308]: mismatched types").expect("a rustc error matches"),
@@ -236,8 +200,6 @@ fn cypress_markers_match_pinned_runner() {
             Some("hotseat plays a full game:".to_string())
         ],
     );
-    // Every `CY_END` shape: the two parenthesized markers, a `Running:` line (which also ends a
-    // block) and each box-drawing character the runner draws its tables with.
     let end = live_pattern(&source, "CY_END");
     let end_reader = regex::Regex::new(&end).expect("CY_END compiles");
     for sample in [
@@ -262,7 +224,6 @@ fn cypress_markers_match_pinned_runner() {
         matched_groups(&error, "      Error: the board never rendered"),
         [Some("Error".to_string()), Some("Error".to_string())],
     );
-    // An ordinary passing line is none of the five.
     for pattern in [&running, &failing, &numbered, &end, &error] {
         assert_no_match(pattern, &["      ✓ renders the board (120ms)"]);
     }
@@ -271,7 +232,6 @@ fn cypress_markers_match_pinned_runner() {
 #[test]
 fn vitest_markers_match_pinned_runner() {
     let source = triage();
-    // Pipe project, bare-word project (coloured output) and no project: project is group 1 or 2.
     let live = live_pattern(&source, "VI_FAIL");
     assert_eq!(
         vi_fail_match(
@@ -306,7 +266,6 @@ fn vitest_markers_match_pinned_runner() {
             Some("setup > places traps".to_string())
         ],
     );
-    // The guard's exclusion: a bare word before a file-less continuation is no failure line.
     assert!(
         vi_fail_match(&live, " FAIL  web scratch").is_none(),
         "a bare word with no file is not a failure line"
