@@ -13966,6 +13966,30 @@ mod daily {
         assert_eq!(claimed.map(|row| row.id), Some(classic_seek.id.clone()), "{}", harness.name);
     }
 
+    async fn s913_push_claim_and_release(harness: &StoreHarness) {
+        let [a, b] = active_profiles(harness).await;
+        let now = harness.now();
+        assert!(q!(harness, daily_notify_push_claim(&a.id, None, now)), "{}", harness.name);
+        assert_eq!(q!(harness, daily_notify_get(&a.id)).last_push_at, Some(now), "{}", harness.name);
+        assert!(!q!(harness, daily_notify_push_claim(&a.id, None, now + 1)), "{}", harness.name);
+        assert!(!q!(harness, daily_notify_push_claim(&a.id, Some(now + 1), now + 1)), "{}", harness.name);
+        assert_eq!(q!(harness, daily_notify_get(&a.id)).last_push_at, Some(now), "{}", harness.name);
+        assert!(q!(harness, daily_notify_push_claim(&a.id, Some(now), now + 1)), "{}", harness.name);
+        assert_eq!(q!(harness, daily_notify_get(&a.id)).last_push_at, Some(now + 1), "{}", harness.name);
+        assert!(!q!(harness, daily_notify_push_release(&a.id, now, Some(now))), "{}", harness.name);
+        assert!(q!(harness, daily_notify_push_release(&a.id, now + 1, Some(now))), "{}", harness.name);
+        assert_eq!(q!(harness, daily_notify_get(&a.id)).last_push_at, Some(now), "{}", harness.name);
+        assert!(q!(harness, daily_notify_push_claim(&b.id, None, now)), "{}", harness.name);
+        assert!(q!(harness, daily_notify_push_release(&b.id, now, None)), "{}", harness.name);
+        assert_eq!(q!(harness, daily_notify_get(&b.id)).last_push_at, None, "{}", harness.name);
+        assert!(!q!(harness, daily_notify_push_release(&b.id, now, None)), "{}", harness.name);
+        assert!(
+            call!(harness, daily_notify_push_claim(&id(), None, now)).is_err(),
+            "{}: a claim for no account",
+            harness.name
+        );
+    }
+
     both_stores!(
         r6370000_a_seek_pairs_only_with_a_seek_whose_format_pairs,
         s913_daily_games_round_trip_list_and_end,
@@ -13984,6 +14008,7 @@ mod daily {
         s913_a_voided_match_takes_its_daily_game,
         s913_daily_email_claims_stop_at_each_days_cap,
         r4390000_daily_invites_lapsed_by_now_are_purged_whatever_their_state,
+        s913_push_claim_and_release,
     );
 }
 

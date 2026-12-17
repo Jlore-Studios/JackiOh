@@ -10133,6 +10133,54 @@ pub async fn daily_notify_sent(
     Ok(())
 }
 
+pub async fn daily_notify_push_claim(
+    t: &mut PgTx<'_>,
+    profile_id: &str,
+    old: Option<i64>,
+    claimed: i64,
+) -> Result<bool, StoreError> {
+    run_as(t, Some(profile_id)).await?;
+    sqlx::query(
+        "insert into public.daily_notify (profile_id) values ($1::uuid)
+         on conflict (profile_id) do nothing",
+    )
+    .bind(profile_id)
+    .execute(&mut **t)
+    .await
+    .map_err(db_error)?;
+    let done = sqlx::query(
+        "update public.daily_notify set last_push_at = $2::bigint
+          where profile_id = $1::uuid and last_push_at is not distinct from $3::bigint",
+    )
+    .bind(profile_id)
+    .bind(claimed)
+    .bind(old)
+    .execute(&mut **t)
+    .await
+    .map_err(db_error)?;
+    Ok(done.rows_affected() == 1)
+}
+
+pub async fn daily_notify_push_release(
+    t: &mut PgTx<'_>,
+    profile_id: &str,
+    claimed: i64,
+    old: Option<i64>,
+) -> Result<bool, StoreError> {
+    run_as(t, Some(profile_id)).await?;
+    let done = sqlx::query(
+        "update public.daily_notify set last_push_at = $3::bigint
+          where profile_id = $1::uuid and last_push_at = $2::bigint",
+    )
+    .bind(profile_id)
+    .bind(claimed)
+    .bind(old)
+    .execute(&mut **t)
+    .await
+    .map_err(db_error)?;
+    Ok(done.rows_affected() == 1)
+}
+
 /// A token that is no uuid is no token: false, not the cast's error.
 pub async fn daily_notify_unsubscribe(t: &mut PgTx<'_>, token: &str) -> Result<bool, StoreError> {
     if !is_uuid(token) {

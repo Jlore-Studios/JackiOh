@@ -5717,6 +5717,36 @@ pub fn daily_notify_sent(
     Ok(())
 }
 
+pub fn daily_notify_push_claim(
+    f: &mut FakeTx<'_>,
+    profile_id: &str,
+    old: Option<i64>,
+    claimed: i64,
+) -> Result<bool, StoreError> {
+    call(f, "dailyNotify.pushClaim")?;
+    let row = daily_notify_row(f.tables(), profile_id)?;
+    if row.last_push_at != old {
+        return Ok(false);
+    }
+    row.last_push_at = Some(claimed);
+    Ok(true)
+}
+
+pub fn daily_notify_push_release(
+    f: &mut FakeTx<'_>,
+    profile_id: &str,
+    claimed: i64,
+    old: Option<i64>,
+) -> Result<bool, StoreError> {
+    call(f, "dailyNotify.pushRelease")?;
+    let row = daily_notify_row(f.tables(), profile_id)?;
+    if row.last_push_at != Some(claimed) {
+        return Ok(false);
+    }
+    row.last_push_at = old;
+    Ok(true)
+}
+
 pub fn daily_notify_unsubscribe(f: &mut FakeTx<'_>, token: &str) -> Result<bool, StoreError> {
     call(f, "dailyNotify.unsubscribe")?;
     if !crate::auth::is_uuid(token) {

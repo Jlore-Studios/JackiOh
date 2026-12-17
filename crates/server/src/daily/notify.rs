@@ -66,10 +66,11 @@ struct Sent {
 
 /// Decides for `profile_id` at `now` and sends what is due, marking each channel that went.
 ///
-/// Holds `DailyState::notify_lock` across decide, send and mark-sent, so the after-move task and the
-/// sweep never decide for one account at once: the second waits, re-reads `last_email_at`/`last_push_at`
-/// and finds nothing due (§9.13). Each sent channel is marked with the later of `now` and the newest
-/// `since` among the games listed, so a game whose move landed after `now` counts as announced (R5548000).
+/// Holds `DailyState::notify_lock` across decide, claim, send and mark-sent, so the after-move task
+/// and the sweep never decide for one account at once: the second waits, re-reads
+/// `last_email_at`/`last_push_at` and finds nothing due (§9.13). Each sent channel is marked with
+/// the later of `now` and the newest `since` among the games listed, so a game whose move landed
+/// after `now` counts as announced (R5548000).
 async fn notify_one(app: &Arc<App>, profile_id: &str, now: i64) -> Result<Sent, ApiError> {
     let guard = app.daily.notify_lock(profile_id);
     let _held = guard.lock().await;
@@ -104,8 +105,28 @@ async fn notify_one(app: &Arc<App>, profile_id: &str, now: i64) -> Result<Sent, 
             })
             .collect()
     };
+    let mut plan = decide_notify(&input, now);
+    let covered = (plan.email || plan.push).then(|| {
+        plan.games
+            .iter()
+            .map(|game| game.since)
+            .max()
+            .unwrap_or(now)
+            .max(now)
+    });
+    let mut push_claim: Option<(Option<i64>, i64)> = None;
+    if plan.push {
+        let covered = covered.expect("a push plan lists its games");
+        if tx
+            .daily_notify_push_claim(profile_id, settings.last_push_at, covered)
+            .await?
+        {
+            push_claim = Some((settings.last_push_at, covered));
+        } else {
+            plan.push = false;
+        }
+    }
     tx.commit().await?;
-    let plan = decide_notify(&input, now);
     let mut sent = Sent::default();
     if plan.email {
         // #3843: one of the UTC day's `DAILY_PLAYER_EMAILS_PER_DAY`, taken before the send, so player
@@ -135,22 +156,25 @@ async fn notify_one(app: &Arc<App>, profile_id: &str, now: i64) -> Result<Sent, 
     }
     if plan.push {
         sent.pushed = send_pushes(app, &subscriptions, &plan, now).await;
+        if !sent.pushed
+            && let Some((old, claimed)) = push_claim
+        {
+            let released = async {
+                let mut tx = app.db.begin(None).await?;
+                let released = tx.daily_notify_push_release(profile_id, claimed, old).await?;
+                tx.commit().await?;
+                Ok::<bool, ApiError>(released)
+            }
+            .await;
+            if let Err(error) = released {
+                tracing::warn!(event = "daily.push.release_failed", message = %error);
+            }
+        }
     }
-    if sent.emailed || sent.pushed {
-        let covered = plan
-            .games
-            .iter()
-            .map(|game| game.since)
-            .max()
-            .unwrap_or(now)
-            .max(now);
+    if sent.emailed {
+        let covered = covered.expect("an email plan lists its games");
         let mut tx = app.db.begin(None).await?;
-        tx.daily_notify_sent(
-            profile_id,
-            sent.emailed.then_some(covered),
-            sent.pushed.then_some(covered),
-        )
-        .await?;
+        tx.daily_notify_sent(profile_id, Some(covered), None).await?;
         tx.commit().await?;
     }
     Ok(sent)

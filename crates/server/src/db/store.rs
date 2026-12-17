@@ -3520,6 +3520,24 @@ impl Tx<'_> {
         dispatch!(self, daily_notify_sent(profile_id, email_at, push_at))
     }
 
+    pub async fn daily_notify_push_claim(
+        &mut self,
+        profile_id: &str,
+        old: Option<i64>,
+        claimed: i64,
+    ) -> StoreResult<bool> {
+        dispatch!(self, daily_notify_push_claim(profile_id, old, claimed))
+    }
+
+    pub async fn daily_notify_push_release(
+        &mut self,
+        profile_id: &str,
+        claimed: i64,
+        old: Option<i64>,
+    ) -> StoreResult<bool> {
+        dispatch!(self, daily_notify_push_release(profile_id, claimed, old))
+    }
+
     /// RFC 8058: turns email off for the token's account: false for an unknown or malformed token, else true.
     pub async fn daily_notify_unsubscribe(&mut self, token: &str) -> StoreResult<bool> {
         dispatch!(self, daily_notify_unsubscribe(token))

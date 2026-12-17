@@ -2201,6 +2201,81 @@ async fn r5548000_a_sweep_started_before_the_move_marks_the_push_it_sends() {
     assert_eq!(seen.lock().expect("the requests").len(), 1);
 }
 
+#[tokio::test]
+async fn retry_after_push_claim_sends_no_second_push() {
+    let (quiet, ada, bo) = two_friends().await;
+    daily_game(&quiet, &ada, &bo, 3).await;
+    notifier_idle(&quiet).await;
+    let (push_api, seen) = fake_service(StatusCode::OK).await;
+    subscribe(&quiet, &ada, 1, format!("{push_api}/push/1/ada")).await;
+    let app = app_with(
+        Some(quiet.db.clone()),
+        TestAppOptions { push_keys: Some(vapid_pair()), ..TestAppOptions::default() },
+    )
+    .await;
+    let now = app.daily.now();
+    let swept = sweep(&app, now).await.expect("a sweep");
+    assert_eq!((swept.emailed, swept.pushed), (0, 1), "emailed={} pushed={}", swept.emailed, swept.pushed);
+    assert_eq!(seen.lock().expect("the requests").len(), 1);
+    assert_eq!(notify_row(&app, &ada).await.last_push_at, Some(now));
+
+    let again = sweep(&app, now).await.expect("a sweep");
+    assert_eq!((again.emailed, again.pushed), (0, 0), "emailed={} pushed={}", again.emailed, again.pushed);
+    assert_eq!(seen.lock().expect("the requests").len(), 1);
+}
+
+#[tokio::test]
+async fn retry_with_same_plan_sends_once_and_prunes_gone() {
+    let (quiet, ada, bo) = two_friends().await;
+    daily_game(&quiet, &ada, &bo, 3).await;
+    notifier_idle(&quiet).await;
+    let (push_api, seen) = fake_service(StatusCode::GONE).await;
+    subscribe(&quiet, &ada, 1, format!("{push_api}/push/1/gone")).await;
+    subscribe(&quiet, &ada, 2, format!("{push_api}/push/2/live")).await;
+    let app = app_with(
+        Some(quiet.db.clone()),
+        TestAppOptions { push_keys: Some(vapid_pair()), ..TestAppOptions::default() },
+    )
+    .await;
+    let now = app.daily.now();
+    let swept = sweep(&app, now).await.expect("a sweep");
+    assert_eq!((swept.emailed, swept.pushed), (0, 1), "emailed={} pushed={}", swept.emailed, swept.pushed);
+    assert_eq!(seen.lock().expect("the requests").len(), 2);
+    assert_eq!(requests_to(&seen, "/push/2/live"), 1);
+    assert_eq!(push_endpoints(&app, &ada).await, vec![format!("{push_api}/push/2/live")]);
+    assert_eq!(notify_row(&app, &ada).await.last_push_at, Some(now));
+
+    let again = sweep(&app, now).await.expect("a sweep");
+    assert_eq!((again.emailed, again.pushed), (0, 0), "emailed={} pushed={}", again.emailed, again.pushed);
+    assert_eq!(seen.lock().expect("the requests").len(), 2);
+    assert_eq!(requests_to(&seen, "/push/2/live"), 1);
+    assert_eq!(push_endpoints(&app, &ada).await, vec![format!("{push_api}/push/2/live")]);
+}
+
+#[tokio::test]
+async fn push_send_failing_everywhere_leaves_next_sweep_due() {
+    let (quiet, ada, bo) = two_friends().await;
+    daily_game(&quiet, &ada, &bo, 3).await;
+    notifier_idle(&quiet).await;
+    let (push_api, seen) = fake_service(StatusCode::INTERNAL_SERVER_ERROR).await;
+    subscribe(&quiet, &ada, 1, format!("{push_api}/push/1/gone")).await;
+    let app = app_with(
+        Some(quiet.db.clone()),
+        TestAppOptions { push_keys: Some(vapid_pair()), ..TestAppOptions::default() },
+    )
+    .await;
+    let now = app.daily.now();
+    let swept = sweep(&app, now).await.expect("a sweep");
+    assert_eq!((swept.emailed, swept.pushed), (0, 0), "emailed={} pushed={}", swept.emailed, swept.pushed);
+    assert_eq!(seen.lock().expect("the requests").len(), 1);
+    assert_eq!(notify_row(&app, &ada).await.last_push_at, None);
+
+    let again = sweep(&app, now).await.expect("a sweep");
+    assert_eq!((again.emailed, again.pushed), (0, 0), "emailed={} pushed={}", again.emailed, again.pushed);
+    assert_eq!(seen.lock().expect("the requests").len(), 2);
+    assert_eq!(notify_row(&app, &ada).await.last_push_at, None);
+}
+
 /// R5548000 (§9.13): a game already emailed gets no second email; a newly waiting game does.
 #[tokio::test]
 async fn r5548000_an_email_lists_a_game_once_until_a_new_game_waits() {
@@ -2271,7 +2346,7 @@ async fn a_stalled_send_for_one_account_never_delays_another() {
     tokio::time::sleep(Duration::from_secs(1)).await;
     assert_eq!(quick_seen.lock().expect("the requests").len(), 1, "Bo is pushed while Ada's send is held");
     assert_eq!(held_seen.lock().expect("the requests").len(), 1, "Ada is pushed once, not once per caller");
-    assert!(!sweep.is_finished(), "the sweep waits on Ada's lock");
+    assert!(sweep.is_finished(), "the sweep skips Ada's claimed push instead of waiting on its lock");
 
     held_gate.add_permits(1);
     let swept = sweep.await.expect("the sweep").expect("a sweep");
