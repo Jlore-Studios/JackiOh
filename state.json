@@ -63580,6 +63580,13 @@
     "8132": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-17T22:26:35Z",
+        "difficulty": "medium",
+        "provider": "muse-3",
+        "tier": "medium",
+        "why": "none of the five hard lines holds: single-app UI prop plumbing in Prompt.tsx plus tests, not engine rules, AI, cross-crate, migration, or ~40 files"
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
