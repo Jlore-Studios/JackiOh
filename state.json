@@ -52845,6 +52845,7 @@
     "7883": {
       "action": "build",
       "asks": [],
+      "died": 0,
       "difficulty_by": {
         "at": "2026-12-16T21:48:49Z",
         "difficulty": "medium",
