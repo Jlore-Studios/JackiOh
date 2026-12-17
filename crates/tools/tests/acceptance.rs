@@ -81,6 +81,8 @@
 //!    gate's, or is named one-sided with its reason, and both gates reach each shared emitter.
 //!  - Trap types (#7584): no pure crate's code spells out the two kinds `TRAP_TYPES` lists but its home.
 //!  - Backrow types (#7854): nor the three `BACKROW_TYPES` lists.
+//!  - Format coverage (#7930): every `Format::ALL` variant holds one `START_FIXTURE_LABELS` entry and
+//!    one `START_FIXTURES` row, so the next format ships its golden fixture in the same patch.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
@@ -9083,4 +9085,159 @@ fn gate_parity_scanner_finds_a_one_sided_line_and_passes_a_paired_one() {
         converged.iter().any(|problem| problem.contains("on both lines")),
         "{converged:?}"
     );
+}
+
+/// #7930: the wire ids `format_table!` pins in `crates/engine/src/wire/catalog_types.rs`, one per
+/// `Variant = "id"` row head, in order.
+fn format_table_variants(source: &str) -> Vec<String> {
+    let Some(table) = source.split("format_table![").nth(1) else {
+        return Vec::new();
+    };
+    let table = table.split("];").next().unwrap_or("");
+    table
+        .lines()
+        .filter_map(|line| {
+            let (_, id) = line.split_once('=')?;
+            let id = id.trim().strip_prefix('"')?;
+            id.split_once('"').map(|(id, _)| id.to_string())
+        })
+        .collect()
+}
+
+/// #7930: the entries of `START_FIXTURE_LABELS` in `crates/tools/src/golden.rs`, in order.
+fn start_fixture_labels(source: &str) -> Vec<String> {
+    let Some(labels) = source.split("const START_FIXTURE_LABELS").nth(1) else {
+        return Vec::new();
+    };
+    let Some(array) = labels.split("= [").nth(1) else {
+        return Vec::new();
+    };
+    let array = array.split("];").next().unwrap_or("");
+    array.split('"').skip(1).step_by(2).map(str::to_string).collect()
+}
+
+/// #7930: the `label:` of each `START_FIXTURES` row in `crates/tools/tests/golden.rs`, in order.
+fn start_fixture_rows(source: &str) -> Vec<String> {
+    let Some(rows) = source.split("const START_FIXTURES").nth(1) else {
+        return Vec::new();
+    };
+    let Some(array) = rows.split("= [").nth(1) else {
+        return Vec::new();
+    };
+    let array = array.split("];").next().unwrap_or("");
+    array
+        .lines()
+        .filter_map(|line| {
+            let (_, label) = line.split_once("label:")?;
+            let label = label.trim().strip_prefix('"')?;
+            label.split_once('"').map(|(label, _)| label.to_string())
+        })
+        .collect()
+}
+
+/// #7930: each format the golden fixtures do not pin exactly once. A format with no
+/// `START_FIXTURE_LABELS` entry or no `START_FIXTURES` row runs daily with no golden pin, as Core
+/// did; one wired twice folds twice.
+fn format_coverage_gaps(formats: &[&str], labels: &[&str], rows: &[&str]) -> Vec<String> {
+    let mut gaps = Vec::new();
+    for name in formats.iter().copied() {
+        let held = |list: &[&str]| list.iter().copied().filter(|entry| *entry == name).count();
+        match held(labels) {
+            1 => {}
+            0 => gaps.push(format!(
+                "format `{name}` holds no entry in `START_FIXTURE_LABELS` (crates/tools/src/golden.rs), so its games run with no golden pin (#7930)"
+            )),
+            n => gaps.push(format!(
+                "format `{name}` holds {n} entries in `START_FIXTURE_LABELS` (crates/tools/src/golden.rs), not one (#7930)"
+            )),
+        }
+        match held(rows) {
+            1 => {}
+            0 => gaps.push(format!(
+                "format `{name}` holds no row in `START_FIXTURES` (crates/tools/tests/golden.rs), so its games run with no golden pin (#7930)"
+            )),
+            n => gaps.push(format!(
+                "format `{name}` holds {n} rows in `START_FIXTURES` (crates/tools/tests/golden.rs), not one (#7930)"
+            )),
+        }
+    }
+    gaps
+}
+
+#[test]
+fn every_format_holds_one_start_fixture_label_and_one_start_fixture_row() {
+    let catalog = fs::read_to_string(repo().join("crates/engine/src/wire/catalog_types.rs"))
+        .expect("crates/engine/src/wire/catalog_types.rs");
+    let golden =
+        fs::read_to_string(repo().join("crates/tools/src/golden.rs")).expect("crates/tools/src/golden.rs");
+    let tests = fs::read_to_string(repo().join("crates/tools/tests/golden.rs"))
+        .expect("crates/tools/tests/golden.rs");
+    let formats = format_table_variants(&catalog);
+    assert!(
+        !formats.is_empty(),
+        "the format table moved out of `format_table![...]` in crates/engine/src/wire/catalog_types.rs: update `format_table_variants`"
+    );
+    let labels = start_fixture_labels(&golden);
+    let rows = start_fixture_rows(&tests);
+    let formats: Vec<&str> = formats.iter().map(String::as_str).collect();
+    let labels: Vec<&str> = labels.iter().map(String::as_str).collect();
+    let rows: Vec<&str> = rows.iter().map(String::as_str).collect();
+    let gaps = format_coverage_gaps(&formats, &labels, &rows);
+    assert!(
+        gaps.is_empty(),
+        "a format with no golden fixture: each `Format::ALL` variant holds one `START_FIXTURE_LABELS` entry and one `START_FIXTURES` row (#7930): {gaps:#?}"
+    );
+}
+
+#[test]
+fn the_format_coverage_scan_finds_each_gap() {
+    let table = "\
+format_table![
+    Core = \"core\" { name: \"Core\", sets: [Core] },
+    Classic = \"classic\" { name: \"Classic\", sets: [Core, Classic, ClassicPlus] },
+];
+";
+    assert_eq!(format_table_variants(table), ["core", "classic"]);
+    assert!(format_table_variants("no table here").is_empty());
+    let labels = "\
+const START_FIXTURE_LABELS: [&str; 2] = [
+    \"core\",
+    \"classic\",
+];
+";
+    assert_eq!(start_fixture_labels(labels), ["core", "classic"]);
+    let rows = "\
+const START_FIXTURES: [StartFixture; 2] = [
+    StartFixture {
+        label: \"core\",
+        flags: &[\"--format\", \"core\"],
+    },
+    StartFixture {
+        label: \"classic\",
+        flags: &[\"--format\", \"classic\", \"--core\"],
+    },
+];
+";
+    assert_eq!(start_fixture_rows(rows), ["core", "classic"]);
+    let formats = ["core", "classic"];
+    let wired = ["core", "classic"];
+    assert!(format_coverage_gaps(&formats, &wired, &wired).is_empty());
+    let gaps = format_coverage_gaps(&formats, &["classic"], &wired);
+    assert_eq!(gaps.len(), 1, "{gaps:?}");
+    assert!(
+        gaps[0].contains("`core`") && gaps[0].contains("START_FIXTURE_LABELS"),
+        "{gaps:?}"
+    );
+    let gaps = format_coverage_gaps(&formats, &wired, &["classic"]);
+    assert_eq!(gaps.len(), 1, "{gaps:?}");
+    assert!(
+        gaps[0].contains("`core`") && gaps[0].contains("START_FIXTURES"),
+        "{gaps:?}"
+    );
+    let gaps = format_coverage_gaps(&["core", "fifth"], &["core"], &["core"]);
+    assert_eq!(gaps.len(), 2, "{gaps:?}");
+    assert!(gaps.iter().all(|gap| gap.contains("`fifth`")), "{gaps:?}");
+    let gaps = format_coverage_gaps(&["core"], &["core", "core"], &["core"]);
+    assert_eq!(gaps.len(), 1, "{gaps:?}");
+    assert!(gaps[0].contains("not one"), "{gaps:?}");
 }
