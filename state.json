@@ -56204,30 +56204,25 @@
     "7948": {
       "action": "revise",
       "asks": [],
-      "audit_tier": "medium",
+      "audit_tier": "",
       "cross_rounds": 1,
       "died": 0,
       "difficulty": "medium",
       "failures": 0,
-      "feedback_since": "2026-12-17T02:05:18Z",
+      "feedback_since": "2026-12-17T08:39:11Z",
       "forced": false,
       "interruptions": 0,
       "issue": 7906,
       "kind": "revise",
-      "last_findings": [
-        {
-          "claim": "The issue's items 7 (collapsed lesson coach panel, phones) and 8 (lesson HUD) are not done, yet the PR says `Closes #7906`.",
-          "evidence": "The tutorial diff touches only the expanded state (`.coach-slot`, `.coach.coach--panel[data-expanded=\"true\"]` set to `position: absolute`). The collapsed panel keeps `.coach.coach--panel { position: relative; flex: 0 0 auto }` (tutorial.css:693-696) and still takes its row in the page. `.practice-hud` and the HUD in practice.css are not changed. The issue's 'each element below draws in an overlay' and its 'How to fix' (Coach and HUD 6-8) both name these two, and the plan's table lists the HUD overlay strip and the phone panel overlay. The PR's 'Not verified' section says it never checked whether 7 and 8 are out of flow. By the diff they are not. This is not recorded under 'Decisions the task did not settle', so the issue would close with two of its ten items undone. Either do them (float the phone panel and fold the HUD into a strip, then re-budget the phone `--card-h`) or record a decision to defer them and take 'Closes' off.",
-          "severity": "blocking",
-          "where": "task"
-        }
-      ],
+      "last_findings": [],
       "live": "revising",
       "pending_request": false,
       "provider": "claude-7",
+      "question": "",
       "queued_at": "2026-12-17T08:33:56Z",
       "review_floor": "",
       "review_notes": "",
+      "round_tier": "medium",
       "run_id": "50012230213",
       "runs_on": "ubuntu-latest",
       "session": {
@@ -56247,10 +56242,11 @@
         "provider": "claude-6",
         "run": "49984461466"
       },
-      "source": "cross-review",
+      "source": "",
       "started_at": "2026-12-17T08:39:11Z",
       "stop_requested": false,
       "taken_asks": [],
+      "verdict_rounds": 0,
       "votes": {
         "approvals": [],
         "builder": "claude",
