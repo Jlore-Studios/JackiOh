@@ -2153,7 +2153,8 @@ Each reads an older record; nothing is removed.
 - **#7929's dead code kept, for a person:** `crates/shared`'s `series::apply`, `loadout::apply`, `ranked::apply`,
   `economy::boundary::apply` and `host::boundary::decide` with `DecideCall`, and their ts-rs types: since #7449 dropped
   their WebAssembly bindings and #7929 the `crates/wasm/core` bodies that called them, only their own tests call them,
-  but `crates/shared/README.md` names them as the host contract and R3498000 names `boundary::decide`. The three
+  but `crates/shared/README.md` keeps them in the host contract (its boundary sections now say no body binds them, so
+  a host that needs one adds it back) and R3498000 names `boundary::decide`. The three
   `*Unsaved` hooks #7207 named stand, for the same `classify` reason.
 - **The next audit's candidate:** a daily game's reminder email (`crates/server/src/daily/notify.rs`: the sweep's batched
   reads and #7849's idempotency key).
