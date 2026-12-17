@@ -89966,6 +89966,10 @@
       "8132": {
         "at": "2026-12-17T22:15:11Z",
         "why": "Confirmed Prompt.tsx:1072 renders picker art eager with no fetchPriority while Card.tsx:598 gives in-hand art high, so scope high priority to mulligan only."
+      },
+      "8133": {
+        "at": "2026-12-17T22:15:17Z",
+        "why": "Confirmed prompt.css:548-552 leaves .prompt-streak without tabular-nums while clock 555-559 and budget 623-629 have it, so add it to the streak only."
       }
     },
     "auto_approved": [
