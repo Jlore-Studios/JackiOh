@@ -55181,7 +55181,7 @@
       "verdict_rounds": 0
     },
     "7930": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
       "difficulty_by": {
         "at": "2026-12-17T03:12:02Z",
@@ -55218,25 +55218,24 @@
         "reason": "planned on muse-spark-1.3-contributor",
         "trail": "- <!-- bot: {\"difficulty\": \"medium\", \"why\": \"No hard line holds: single-crate golden fixture wiring across ~4 files, not engine rules, AI, cross-crate design, a migration, or 40+ files.\"} -->\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-7930 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-7930/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
-      "owner": "muse-3",
-      "owner_since": "2026-12-17T02:55:59Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "live": "building",
+      "owner": "muse-2",
+      "owner_since": "2026-12-17T05:17:32Z",
+      "owner_why": "handed off from `muse-3`: `muse-3` is busy: its lanes are all taken",
       "pending_request": false,
       "planned_at": "2026-12-17T03:12:06Z",
       "planned_by": "`muse-3` (muse, `muse-spark-1.3-contributor`, medium)",
       "planned_by_id": "muse-3",
       "planned_model": "muse-spark-1.3-contributor",
       "planned_tier": "medium",
-      "provider": "muse-3",
+      "provider": "muse-2",
       "queued_at": "2026-12-17T02:56:09Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "49964442247",
+      "run_id": "pending:060245ea-1797484604",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-17T03:03:47Z",
+      "started_at": "2026-12-17T05:17:32Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -56328,9 +56327,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-17T05:13:29Z",
+    "at": "2026-12-17T05:17:32Z",
     "url": "",
-    "what": "review #7944 on muse-1"
+    "what": "build #7930 on muse-2"
   },
   "last_sweep": {
     "at": "2026-12-17T04:56:38Z",
