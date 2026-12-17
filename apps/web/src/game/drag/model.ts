@@ -65,7 +65,7 @@ export type TradeDrop = { action: TradeBody } | { reason: string };
 /** R7760023: the viewer's own Graveyard pile, where a hand card's Disenchant is dropped. Never the opponent's. */
 export const DISENCHANT_DROP_TESTID = animTestid.graveyard("you");
 
-/** R7760023: a lifted hand card's Disenchant: the `disenchant` `legal` lists for it, else the engine's reason it has none. */
+/** R7760023: a lifted hand card's listed Disenchant, else the engine's reason it has none. */
 export type DisenchantDrop = { action: DisenchantBody } | { reason: string };
 
 export type DragPlan = {

@@ -17,7 +17,7 @@ import type { FxCue } from "../types.ts";
 import { WIN_CARDS, WIN_HOLD_MS, WIN_KEYS, WIN_PIECES, WIN_PLANNERS, isWinKey, planWin, winClaim, winKeyOf, winShapeOf, type WinKey } from "./index.ts";
 import WIN_CARDS_JSON from "./winCards.json";
 
-/** The issue's 11 cards (#7053) and VG #191 Vain Crystal (#7776), each with the ending its `gameOver` gives (Edge of the Universe both of its faces'). */
+/** #7053's 11 cards and VG #191 (#7776), each with its `gameOver` ending. */
 const WINNERS: readonly (readonly [string, GameEvent & { type: "gameOver" }])[] = [
   ["meditative-008", { type: "gameOver", winner: "p1", reason: "won-by-effect" }],
   ["meditative-020", { type: "gameOver", winner: "p1", reason: "alt-win" }],

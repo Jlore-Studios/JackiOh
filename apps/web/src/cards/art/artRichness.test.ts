@@ -92,7 +92,6 @@ describe("R3331001 the detail floor", () => {
     expect(Object.keys(ART_DETAIL_MIN).sort()).toEqual([...rarities].sort());
   });
 
-  // Measures every catalog entry twice, so its time grows with the catalog.
   it("R3331001 every picture, base and Radiant, stays under ART_DETAIL_MAX_BYTES", { timeout: 30_000 }, () => {
     let longest = 0;
     for (const card of MEASURED) {
