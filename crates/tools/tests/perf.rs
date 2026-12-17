@@ -4,13 +4,15 @@
 
 use std::fs;
 use std::io::Write as _;
-use std::process::{Command, Output};
 
 use serde_json::Value;
 
 use jackioh_engine::testkit::golden::HOTSEAT;
 
-const BIN: &str = env!("CARGO_BIN_EXE_jackioh");
+#[path = "support.rs"]
+pub mod support;
+
+use support::{jackioh, stderr, stdout};
 /// The pinned games' records (#4924).
 const PERF_CORPUS: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/perf-corpus");
 
@@ -28,18 +30,6 @@ const MEASURES: [&str; 12] = [
     "duos_fold",
     "view_for bytes",
 ];
-
-fn jackioh(args: &[&str]) -> Output {
-    Command::new(BIN).args(args).output().expect("jackioh runs")
-}
-
-fn stdout(output: &Output) -> String {
-    String::from_utf8_lossy(&output.stdout).into_owned()
-}
-
-fn stderr(output: &Output) -> String {
-    String::from_utf8_lossy(&output.stderr).into_owned()
-}
 
 fn pinned_records() -> (Vec<(String, Value)>, Vec<String>) {
     let mut names: Vec<String> = fs::read_dir(PERF_CORPUS)

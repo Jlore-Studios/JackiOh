@@ -6,8 +6,7 @@
 //! (#7332); and `golden bless`, retired, fails pointing to `golden record`.
 
 use std::fs;
-use std::path::{Path, PathBuf};
-use std::process::{Command, Output};
+use std::path::Path;
 
 use serde_json::Value;
 
@@ -16,34 +15,17 @@ use jackioh_engine::testkit::golden::{DUOS_HASH, HOTSEAT_HASH};
 #[path = "fixtures/hashes.rs"]
 mod hashes;
 
-use hashes::{HANDICAP_HASH, HANDICAP_SEED};
+#[path = "support.rs"]
+pub mod support;
 
-const BIN: &str = env!("CARGO_BIN_EXE_jackioh");
+use hashes::{HANDICAP_HASH, HANDICAP_SEED};
+use support::{jackioh, scratch, stderr, stdout};
 
 const FORCED: [&str; 2] = ["core-055", "core-024"];
 
-fn scratch(test: &str) -> PathBuf {
-    let dir = std::env::temp_dir().join(format!("jackioh-golden-{test}-{}", std::process::id()));
-    let _ = fs::remove_dir_all(&dir);
-    fs::create_dir_all(&dir).unwrap();
-    dir
-}
-
-fn jackioh(args: &[&str]) -> Output {
-    Command::new(BIN).args(args).output().expect("jackioh runs")
-}
-
-fn stdout(output: &Output) -> String {
-    String::from_utf8_lossy(&output.stdout).into_owned()
-}
-
-fn stderr(output: &Output) -> String {
-    String::from_utf8_lossy(&output.stderr).into_owned()
-}
-
 #[test]
 fn golden_record_then_check_file_replays_clean_and_a_doctored_state_hash_is_named_and_exits_1() {
-    let dir = scratch("doctored");
+    let dir = scratch("golden", "doctored");
     let file = dir.join("recorded.jsonl");
     let path = file.to_str().unwrap();
 
@@ -109,7 +91,7 @@ fn record(seeds: &str, force: &str, out: &Path) {
 
 #[test]
 fn golden_record_forces_the_cards_into_both_decks_of_every_game_and_replays_clean() {
-    let dir = scratch("record");
+    let dir = scratch("golden", "record");
     let file = dir.join("forced.jsonl");
     record("200..202", &FORCED.join(","), &file);
 
@@ -163,7 +145,7 @@ fn golden_record_forces_the_cards_into_both_decks_of_every_game_and_replays_clea
 
 #[test]
 fn r4850000_golden_record_radiant_pins_the_forced_cards_and_replays_clean() {
-    let dir = scratch("radiant");
+    let dir = scratch("golden", "radiant");
     let file = dir.join("radiant.jsonl");
     let path = file.to_str().unwrap();
     let recorded = jackioh(&[
@@ -214,7 +196,7 @@ fn r4850000_golden_record_radiant_pins_the_forced_cards_and_replays_clean() {
 
 #[test]
 fn golden_check_names_a_record_outside_the_golden_seed_range_and_exits_1() {
-    let dir = scratch("outside-range");
+    let dir = scratch("golden", "outside-range");
     let file = dir.join("recorded.jsonl");
     let path = file.to_str().unwrap();
     record("1..2", &FORCED.join(","), &file);
@@ -291,7 +273,7 @@ fn golden_check_file_replays_the_run_start_fixture_identically() {
 
 #[test]
 fn golden_record_run_start_core_regenerates_the_run_start_fixture_byte_for_byte() {
-    let dir = scratch("run-start-core");
+    let dir = scratch("golden", "run-start-core");
     let file = dir.join("runstart.json");
     let range = format!("{RUN_START_SEED}..{RUN_START_SEED}");
     let output = jackioh(&[
@@ -418,7 +400,7 @@ fn golden_check_file_replays_each_start_fixture_identically() {
 #[test]
 fn golden_record_each_start_core_regenerates_its_fixture_byte_for_byte() {
     for fixture in &START_FIXTURES {
-        let dir = scratch(&format!("start-fixture-{}", fixture.label));
+        let dir = scratch("golden", &format!("start-fixture-{}", fixture.label));
         let file = dir.join(fixture.file);
         let range = format!("{}..{}", fixture.seed, fixture.seed);
         let mut args = vec!["golden", "record", "--seeds", &range];
@@ -512,7 +494,7 @@ fn record_case(case: &StartCase, out: &Path) {
 #[test]
 fn golden_record_each_start_replays_clean_and_carries_only_its_own_inputs() {
     for case in &START_CASES {
-        let dir = scratch(&format!("start-{}", case.name));
+        let dir = scratch("golden", &format!("start-{}", case.name));
         let file = dir.join("start.jsonl");
         record_case(case, &file);
         let text = fs::read_to_string(&file).unwrap();
@@ -553,7 +535,7 @@ fn golden_record_each_start_replays_clean_and_carries_only_its_own_inputs() {
 
 #[test]
 fn golden_record_a_plain_game_carries_none_of_the_start_inputs() {
-    let dir = scratch("plain-keys");
+    let dir = scratch("golden", "plain-keys");
     let file = dir.join("plain.jsonl");
     let output = jackioh(&[
         "golden",
@@ -575,7 +557,7 @@ fn golden_record_a_plain_game_carries_none_of_the_start_inputs() {
 #[test]
 fn golden_check_names_the_seed_step_hash_and_action_of_a_doctored_hash_in_each_start() {
     for case in &START_CASES {
-        let dir = scratch(&format!("doctor-{}", case.name));
+        let dir = scratch("golden", &format!("doctor-{}", case.name));
         let file = dir.join("start.jsonl");
         record_case(case, &file);
         let mut game: Value = serde_json::from_str(fs::read_to_string(&file).unwrap().trim()).unwrap();
@@ -604,7 +586,7 @@ fn golden_check_names_the_seed_step_hash_and_action_of_a_doctored_hash_in_each_s
 
 #[test]
 fn golden_record_start_conflicts_with_duos_and_radiant_and_a_bad_start_or_format_names_the_choices() {
-    let dir = scratch("start-conflicts");
+    let dir = scratch("golden", "start-conflicts");
     let file = dir.join("x.json");
     let out = file.to_str().unwrap();
     for stray in [
@@ -654,7 +636,7 @@ fn golden_check_file_replays_the_handicap_fixture_identically() {
 
 #[test]
 fn golden_record_core_regenerates_the_handicap_fixture_byte_for_byte() {
-    let dir = scratch("handicap-core");
+    let dir = scratch("golden", "handicap-core");
     let file = dir.join("handicap.json");
     let range = format!("{HANDICAP_SEED}..{HANDICAP_SEED}");
     let output = jackioh(&[
@@ -680,7 +662,7 @@ const DUOS_FIXTURE: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/
 
 #[test]
 fn golden_record_duos_regenerates_the_duos_fixture_byte_for_byte() {
-    let dir = scratch("duos-record");
+    let dir = scratch("golden", "duos-record");
     let file = dir.join("duos.json");
     let output = jackioh(&["golden", "record", "--duos", "--out", file.to_str().unwrap()]);
     assert!(output.status.success(), "{}{}", stdout(&output), stderr(&output));
@@ -695,7 +677,7 @@ fn golden_record_duos_regenerates_the_duos_fixture_byte_for_byte() {
 
 #[test]
 fn golden_record_duos_conflicts_with_the_1v1_flags_and_a_record_needs_one_of_seeds_or_duos() {
-    let dir = scratch("duos-conflicts");
+    let dir = scratch("golden", "duos-conflicts");
     let file = dir.join("x.json");
     let out = file.to_str().unwrap();
     for stray in [
