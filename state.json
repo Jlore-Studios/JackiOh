@@ -58674,6 +58674,15 @@
       },
       "failures": 0,
       "forced": false,
+      "handoff": {
+        "at": "2026-12-17T09:49:14Z",
+        "family": "claude",
+        "kind": "plan",
+        "notes": "# Plan (sonnet, medium)\n\nRating: the issue changes the AI's decisions and search in `crates/ai/src/` (rule 2), so it is hard.\n\n<!-- bot: {\"difficulty\": \"hard\", \"why\": \"Rule 2 (The AI): it changes the AI's candidate pool, evaluation or search lines in crates/ai/src/, and each fix needs its own forced-pair screen.\"} -->\n\n# Notes\n\n",
+        "provider": "claude-6",
+        "reason": "planned on sonnet",
+        "trail": "- said: Rating: the issue changes the AI's decisions and search in `crates/ai/src/` (rule 2), so it is hard. <!-- bot: {\"difficulty\": \"hard\", \"why\": \"Rule 2 (The AI): it changes the AI's candidate pool, evaluation or search lines in crates/ai/src/, and each fix needs its own forced-pair screen.\"} -->"
+      },
       "in_lane": true,
       "interruptions": 0,
       "kind": "build",
