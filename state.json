@@ -93228,7 +93228,7 @@
         "why": "closed unbuilt by a person (not planned)"
       }
     ],
-    "idle_since": "2026-12-17T22:33:14Z",
+    "idle_since": null,
     "last_area": "ui",
     "last_run": "2026-12-17T21:56:49Z",
     "provider": null,
