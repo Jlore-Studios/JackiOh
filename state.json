@@ -62401,7 +62401,8 @@
     "8106": {
       "owner": "muse-4",
       "owner_since": "2026-12-17T18:52:51Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "8107": {
       "owner": "muse-4",
@@ -88862,13 +88863,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-25T02:04:31Z",
-        "number": 4830,
-        "title": "Patch: the perf budgets hold a Duos seat's view size, as they hold a 1v1 seat's",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-25T02:04:29Z",
         "number": 4829,
         "title": "Patch: the C module's tests preview a set that has not shipped, pinning the accept and refusal paths",
@@ -90258,6 +90252,13 @@
         "at": "2026-12-17T18:47:33Z",
         "number": 8105,
         "title": "Patch: the card-script guide names the six hooks it leaves out",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-17T18:53:03Z",
+        "number": 8106,
+        "title": "Patch: the extended deal screen resumes from a save file, as the fork screen does",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
