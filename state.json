@@ -57130,6 +57130,13 @@
     "7965": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-17T07:19:02Z",
+        "difficulty": "medium",
+        "provider": "muse-1",
+        "tier": "medium",
+        "why": "Not engine rules (testkit monitor plus fuzz wave; reduce/legal untouched), not AI, one call-site across two crates, no migration, four files"
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
