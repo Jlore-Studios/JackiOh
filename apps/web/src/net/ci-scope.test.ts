@@ -798,14 +798,20 @@ describe("scripts/ci-scope.sh", () => {
   });
 
   const FUZZ = "crates/tools/src/fuzz.rs";
+  const DUOS = "crates/tools/src/duos_fuzz.rs";
   const fuzzFile = (monitor: string, tests: string): string =>
     `//! The fuzz driver.\nfn monitor() -> u32 { ${monitor} }\n\n#[cfg(test)]\nmod tests {\n    #[test]\n    fn top_up_draws_to_the_hand_size() { assert_eq!(${tests}, ${tests}); }\n}\n`;
+  const duosFile = (monitor: string, tests: string): string =>
+    `//! The Duos fuzz driver.\nfn monitor() -> u32 { ${monitor} }\n\n#[cfg(test)]\nmod tests {\n    #[test]\n    fn top_up_draws_to_the_hand_size() { assert_eq!(${tests}, ${tests}); }\n}\n`;
+  // The real drivers' layout: a test-only helper above the driver code, the boundary at `mod tests`.
+  const interleavedFile = (driver: string, tests: string): string =>
+    `//! The fuzz driver.\nfn monitor() -> u32 { 1 }\n\n#[cfg(test)]\npub fn decks_for_seed(seed: u32) -> u32 { seed }\n\nfn play_wave() -> u32 { ${driver} }\n\n#[cfg(test)]\nmod tests {\n    #[test]\n    fn top_up_draws_to_the_hand_size() { assert_eq!(${tests}, ${tests}); }\n}\n`;
 
   it("#6014 runs the daily fuzz for a diff that touches an invariant, a seam or the fuzz monitor", () => {
     expect(answerFor("crates/engine/src/testkit/invariants.rs").fuzz_full).toBe(true);
     expect(answerFor("crates/engine/src/testkit/seams.rs").fuzz_full).toBe(true);
     expect(answerFor("crates/cards/src/scripts/core/c002_speciesist.rs", "crates/engine/src/testkit/invariants.rs").fuzz_full).toBe(true);
-    // What `jackioh fuzz` runs: fuzz.rs above its test module.
+    // What `jackioh fuzz` runs: each driver above its test module.
     expect(editFor({ [FUZZ]: fuzzFile("1", "1") }, { [FUZZ]: fuzzFile("2", "1") }).fuzz_full).toBe(true);
     // Lines added above the tests, and a change on both sides.
     expect(editFor({ [FUZZ]: fuzzFile("1", "1") }, { [FUZZ]: `fn added() {}\n${fuzzFile("1", "1")}` }).fuzz_full).toBe(true);
@@ -826,6 +832,51 @@ describe("scripts/ci-scope.sh", () => {
     // A test appended to the module.
     const longer = fuzzFile("1", "1").replace(/}\n$/, "    #[test]\n    fn another() {}\n}\n");
     expect(editFor({ [FUZZ]: fuzzFile("1", "1") }, { [FUZZ]: longer }).fuzz_full).toBe(false);
+  });
+
+  it("#8061 runs the daily fuzz for a Duos driver edit, and leaves it off for a Duos test-only edit", () => {
+    expect(editFor({ [DUOS]: duosFile("1", "1") }, { [DUOS]: duosFile("2", "1") }).fuzz_full).toBe(true);
+    // Lines added above the tests, and a change on both sides.
+    expect(editFor({ [DUOS]: duosFile("1", "1") }, { [DUOS]: `fn added() {}\n${duosFile("1", "1")}` }).fuzz_full).toBe(true);
+    expect(editFor({ [DUOS]: duosFile("1", "1") }, { [DUOS]: duosFile("2", "2") }).fuzz_full).toBe(true);
+    const edited = editFor({ [DUOS]: duosFile("1", "1") }, { [DUOS]: duosFile("1", "2") });
+    expect(edited.fuzz_full).toBe(false);
+    // The tools' own tests still run for it.
+    expect(edited.rust_tools_wasm).toBe(true);
+    // A file with no test module on a side counts whole.
+    expect(changeFilesAnswer({ [DUOS]: duosFile("1", "1") }).fuzz_full).toBe(true);
+    expect(editFor({ [DUOS]: duosFile("1", "1") }, { [DUOS]: "fn monitor() -> u32 { 1 }\n" }).fuzz_full).toBe(true);
+  });
+
+  it("#8061 trips the daily fuzz for a driver edit below an early test helper, and not for one inside the test module", () => {
+    // The real fuzz.rs layout behind #8061: a #[cfg(test)] helper above the driver, the
+    // boundary at `mod tests`. A test-only helper edit trips conservatively, the safe direction.
+    const helperEdited = interleavedFile("1", "1").replace("{ seed }", "{ seed + 1 }");
+    expect(editFor({ [FUZZ]: interleavedFile("1", "1") }, { [FUZZ]: helperEdited }).fuzz_full).toBe(true);
+    // A driver edit below the helper (past the old first-#[cfg(test)] boundary) still trips.
+    const driverEdited = interleavedFile("1", "1").replace("fn play_wave() -> u32 { 1 }", "fn play_wave() -> u32 { 2 }");
+    expect(editFor({ [FUZZ]: interleavedFile("1", "1") }, { [FUZZ]: driverEdited }).fuzz_full).toBe(true);
+    // An edit confined to the test module stays off.
+    expect(editFor({ [FUZZ]: interleavedFile("1", "1") }, { [FUZZ]: interleavedFile("1", "2") }).fuzz_full).toBe(false);
+  });
+
+  it("#8061 pins each wave driver's computed boundary to its mod tests line", () => {
+    for (const [path, module] of [
+      [FUZZ, "pub(crate) mod tests {"],
+      [DUOS, "mod tests {"],
+    ] as const) {
+      const lines = readFileSync(join(ROOT, path), "utf8").split("\n");
+      // The same pattern scripts/ci-scope.sh's tests_at() greps for.
+      const boundary = lines.findIndex((line) => /^(pub[^ ]* )?mod tests \{/.test(line)) + 1;
+      expect(boundary, `${path} has a top-level mod tests`).toBeGreaterThan(0);
+      expect(lines[boundary - 1], `${path}'s boundary`).toBe(module);
+      // The trap: a #[cfg(test)] helper still sits above it, where the old first-marker
+      // boundary would have narrowed coverage.
+      expect(
+        lines.slice(0, boundary - 1).some((line) => line === "#[cfg(test)]"),
+        `${path} keeps a helper above its tests`,
+      ).toBe(true);
+    }
   });
 
   it("#6014 runs a spec three times when the diff adds it, e2e or component, and not when it edits one", () => {
