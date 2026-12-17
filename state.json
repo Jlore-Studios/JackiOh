@@ -57148,9 +57148,9 @@
       "kind": "build",
       "last_findings": [],
       "live": "building",
-      "owner": "claude-3",
-      "owner_since": "2026-12-17T20:43:01Z",
-      "owner_why": "its turn came (it waited 120 minutes for #8095, the most a pull request waits its turn (`hold_minutes`), so it goes ahead anyway), and the lane that approved it resolves it",
+      "owner": "muse-1",
+      "owner_since": "2026-12-17T20:43:56Z",
+      "owner_why": "handed off from `claude-3`: `claude-3` is busy: its lanes are all taken",
       "pending_request": false,
       "planned_at": "2026-12-17T07:19:05Z",
       "planned_by": "`muse-1` (muse, `muse-spark-1.3-contributor`, medium)",
@@ -59272,7 +59272,7 @@
       }
     },
     "8049": {
-      "action": "review",
+      "action": "revise",
       "asks": [],
       "audit_tier": "",
       "ci_early": false,
@@ -59302,15 +59302,15 @@
       "issue": 7965,
       "kind": "revise",
       "last_findings": [],
-      "live": "reviewing",
+      "live": "resolving",
       "merge_owner": "claude-3",
       "pending_request": false,
-      "provider": "claude-3",
+      "provider": "muse-1",
       "question": "",
       "queued_at": "2026-12-17T20:43:01Z",
       "requested_by": "jgoetzmann-bot",
       "round_tier": "medium",
-      "run_id": "50124077817",
+      "run_id": "pending:e330e520-1797540175",
       "runs_on": "ubuntu-latest",
       "session": {
         "action": "revise",
@@ -59330,16 +59330,9 @@
         "run": "50108254097"
       },
       "source": "conflict",
-      "started_at": "2026-12-17T18:16:54Z",
+      "started_at": "2026-12-17T20:43:56Z",
       "stop_requested": false,
       "taken_asks": [],
-      "turn": {
-        "model": "sonnet",
-        "provider": "claude-3",
-        "since": "2026-12-17T20:43:01Z",
-        "until": "2026-12-17T21:13:01Z",
-        "why": "it waited 120 minutes for #8095, the most a pull request waits its turn (`hold_minutes`), so it goes ahead anyway"
-      },
       "verdict_rounds": 2,
       "votes": {
         "approvals": [
@@ -63350,9 +63343,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-17T20:39:12Z",
+    "at": "2026-12-17T20:43:56Z",
     "url": "",
-    "what": "build #7962 on claude-4"
+    "what": "revise #8049 on muse-1"
   },
   "last_sweep": {
     "at": "2026-12-17T20:29:43Z",
