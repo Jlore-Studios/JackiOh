@@ -62294,9 +62294,9 @@
     "what": "build #8085 on claude-7"
   },
   "last_sweep": {
-    "at": "2026-12-17T17:36:26Z",
+    "at": "2026-12-17T17:47:39Z",
     "notes": [
-      "#7940: green and waiting for a person to merge it, so `claude-7` gives up its claim on it"
+      "#8049: approved and green, so its strikes are cleared"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -63002,7 +63002,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-17T17:36:26Z",
+  "loop_tick": "2026-12-17T17:47:39Z",
   "machine_disk": {
     "issue": null,
     "reading": {
