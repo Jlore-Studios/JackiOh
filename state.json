@@ -61043,24 +61043,13 @@
       "taken_asks": [],
       "verdict_rounds": 0,
       "votes": {
-        "approvals": [
-          "muse"
-        ],
-        "builder": "muse",
-        "built_by": "muse-3",
+        "approvals": [],
+        "builder": "claude",
+        "built_by": "claude-7",
         "rejections": [],
-        "reviews": [
-          {
-            "family": "muse",
-            "provider": "muse-3",
-            "run": "50083810707",
-            "tier": "medium"
-          }
-        ],
-        "sha": "542ea88d0e7b194c044a856b95c0504510b54396",
-        "tiers": {
-          "muse": "medium"
-        }
+        "reviews": [],
+        "sha": "8d41216efb25aaf0d55312765c6201f50114ba32",
+        "tiers": {}
       }
     },
     "8082": {
