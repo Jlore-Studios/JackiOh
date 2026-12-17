@@ -56887,6 +56887,13 @@
     "7960": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-17T06:48:01Z",
+        "difficulty": "medium",
+        "provider": "muse-4",
+        "tier": "medium",
+        "why": "Rule line 3 (design across crates) does not trigger: the change stays inside apps/web across one helper and two call sites, with no engine, AI, migration, or 40-file scope, so it is medium."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
