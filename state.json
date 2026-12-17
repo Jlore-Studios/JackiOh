@@ -88776,7 +88776,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "8106": {
+        "at": "2026-12-17T18:52:54Z",
+        "why": "Confirmed: crates/tools/src/arena.rs:1626 refuses --save without --forks while fork_screen.rs appends deal lines and resumes them, with --extend batching to 20 decided/2000 games; nothing open or ruled covers deal-screen resume, so approve with the planner retiring the save-needs-forks test."
+      }
+    },
     "auto_approved": [
       "2026-12-16T21:27:53Z",
       "2026-12-16T21:27:53Z",
