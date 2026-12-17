@@ -88843,7 +88843,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "8105": {
+        "at": "2026-12-17T18:47:28Z",
+        "why": "Confirmed all six hooks live on Script (script.rs:1214-1292) and in the registry fingerprint (registry.rs:73-85) but are absent from \u00a710.9, with the cited rulings present, so the prose-only fix is sound."
+      }
+    },
     "auto_approved": [
       "2026-12-16T21:27:53Z",
       "2026-12-16T21:27:53Z",
