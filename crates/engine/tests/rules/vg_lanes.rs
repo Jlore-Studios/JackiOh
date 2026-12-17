@@ -749,6 +749,36 @@ mod r7770009_a_move_to_any_open_zone {
         assert_eq!(s.unit_at(P2, 3).id, wall.id);
         assert_eq!(s.card(wall.id.as_str()).controller, P2);
     }
+
+    /// R7770009, R171: a move across enters its new side this turn, as a steal does; one on its side does not.
+    #[test]
+    fn r7770009_r171_a_move_across_enters_the_new_side_this_turn() {
+        let mut s = stack_board("r7770009-enters", &[], &[(WALL, "units", 1)], &[]);
+        let wall = s.unit_at(P1, 1);
+        let earlier = s.state().turn - 1;
+        s.card_mut(wall.id.as_str()).summoned_turn = Some(earlier);
+        let move_to = |at: ZoneRef| {
+            effects::move_to_any_zone(effects::MoveToAnyZoneArgs {
+                target: TargetSpec::Instance {
+                    instance_id: wall.id.clone(),
+                },
+                zone: Some(at),
+            })
+        };
+        run_effect(s.state_mut(), move_to(zone(P1, 4)), P1);
+        assert_eq!(
+            s.card(wall.id.as_str()).summoned_turn,
+            Some(earlier),
+            "no entry on its own side"
+        );
+        run_effect(s.state_mut(), move_to(zone(P2, 3)), P1);
+        let turn = s.state().turn;
+        assert_eq!(
+            s.card(wall.id.as_str()).summoned_turn,
+            Some(turn),
+            "it entered its new side"
+        );
+    }
 }
 
 mod r7770010_a_lane_sigil {
