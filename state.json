@@ -63577,7 +63577,8 @@
     "8129": {
       "owner": "muse-2",
       "owner_since": "2026-12-17T21:45:04Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "8130": {
       "owner": "muse-2",
@@ -90052,13 +90053,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-09T18:08:48Z",
-        "number": 6242,
-        "title": "Patch: the seven Alt art and four scene component specs share one body each, and their copied pixel helpers live once in e2e/support",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-09T18:08:41Z",
         "number": 6241,
         "title": "Patch: the daily scene and Alt art component specs read each set's pass and counts from the module the per-pull-request art tests hold, as set-scenes now does",
@@ -91448,6 +91442,13 @@
         "at": "2026-12-17T21:37:47Z",
         "number": 8127,
         "title": "Patch: the AI stops timing out on Half-True Craft a Card",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-17T21:45:24Z",
+        "number": 8129,
+        "title": "Patch: the admin Players search waits until the name meets the server minimum",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
