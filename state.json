@@ -84547,18 +84547,8 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "8030": {
-        "at": "2026-12-17T08:59:52Z",
-        "why": "Confirmed: support.rs:22 is the shared one-shot runner while fuzz_daily.rs:12, fuzz_json.rs:17 and sweep_output.rs:13 still spell out Command::new(BIN), and five sibling files already use support::jackioh, so the scan holds that existing contract at the small upkeep cost the proposal names."
-      },
-      "8031": {
-        "at": "2026-12-17T08:59:57Z",
-        "why": "Confirmed restart-server.sh:27-30 kills and waits on a bare pid from the fixed pid file with no ownership check, so a reused pid signals a stranger and hangs while concurrent hunts share the file, and the fix adds the check the header already promises."
-      }
-    },
+    "auto": {},
     "auto_approved": [
-      "2026-12-16T08:51:59Z",
       "2026-12-16T09:10:53Z",
       "2026-12-16T09:16:41Z",
       "2026-12-16T09:16:41Z",
@@ -84636,7 +84626,9 @@
       "2026-12-17T07:58:40Z",
       "2026-12-17T08:12:16Z",
       "2026-12-17T08:51:49Z",
-      "2026-12-17T08:51:49Z"
+      "2026-12-17T08:51:49Z",
+      "2026-12-17T08:59:58Z",
+      "2026-12-17T08:59:58Z"
     ],
     "decided": [
       {
