@@ -86961,6 +86961,10 @@
       "8073": {
         "at": "2026-12-17T13:57:38Z",
         "why": "Confirmed Backrow.tsx:37/:43-49 builds a WASM faceModel (model.ts:43-44) every render for a top PileDepth (CardStates.tsx:102-104) shows only when open, so build it on open and measure redraws before/after."
+      },
+      "8074": {
+        "at": "2026-12-17T13:57:43Z",
+        "why": "Confirmed trade.css:19-52 copies duos.css:367-390/757-761 (TradeControl.tsx:60/:69 wears both classes) with identical computed values, so share one block while keeping the R3768000 disable semantics and font-size per side."
       }
     },
     "auto_approved": [
