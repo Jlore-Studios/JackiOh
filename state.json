@@ -59168,7 +59168,7 @@
       }
     },
     "8046": {
-      "action": "revise",
+      "action": "review",
       "asks": [],
       "audit_tier": "",
       "ci_early": false,
@@ -59205,11 +59205,13 @@
       },
       "interruptions": 0,
       "issue": 8035,
-      "kind": "revise",
+      "kind": "review",
       "last_findings": [],
-      "live": "fixing-ci",
+      "live": "reviewing",
       "merge_owner": "muse-1",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-17T14:38:11Z",
         "from_run": "50070612495",
         "gates": [
           {
@@ -59353,10 +59355,10 @@
         "59ccc35b4d83ab9972078b51d55eeff1aeb97249": "91cfd8981bf420e7d399f97222238e19edbee3eb"
       },
       "round_tier": "medium",
-      "run_id": "50070612495",
+      "run_id": "pending:e7f900b8-1797518239",
       "runs_on": "ubuntu-latest",
       "source": "",
-      "started_at": "2026-12-17T14:02:26Z",
+      "started_at": "2026-12-17T14:38:11Z",
       "stop_requested": false,
       "taken_asks": [],
       "verdict_rounds": 2,
@@ -60991,9 +60993,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-17T14:32:06Z",
+    "at": "2026-12-17T14:38:11Z",
     "url": "",
-    "what": "build #8076 on muse-1"
+    "what": "review #8046 on muse-2"
   },
   "last_sweep": {
     "at": "2026-12-17T14:19:00Z",
