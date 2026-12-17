@@ -62629,9 +62629,11 @@
         "by": "`muse` (medium)",
         "sha": "4b3b9a75fec2c0582b44d502c8da5501a2daee84"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-17T19:01:21Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-17T19:18:48Z",
         "family": "muse",
@@ -62641,6 +62643,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- Edit's in and the diff touches only the guide. I'll report the spec-check result once it lands.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-8105 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-8105/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files\n- muse: stopping 1 background process still running after the run ended"
       },
+      "interruptions": 0,
       "issue": 8105,
       "kind": "review",
       "live": "reviewing",
