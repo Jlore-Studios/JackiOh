@@ -83534,13 +83534,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-26T00:47:48Z",
-        "number": 4971,
-        "title": "Patch: renumber colliding e2e spec 56 and hold spec prefixes unique in shard-specs",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-26T00:47:45Z",
         "number": 4970,
         "title": "Patch: check-fixtures reads MAX_COPIES from engine config and accepts valid handicap fields",
@@ -84935,15 +84928,17 @@
         "title": "Patch: a card extracted in a dungeon run is never dealt back into that run by a pack, a shop or an event",
         "verdict": "came to nothing",
         "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-17T06:34:03Z",
+        "number": 7959,
+        "reason": "It flips behavior a test pins on purpose: readClock with frame:null must stay paused:false ('decides nothing itself', Clock.test.tsx:138), which the proposal wrongly claims is unheld",
+        "title": "Patch: the turn clock reads paused until its first clock frame is paired",
+        "verdict": "auto-rejected",
+        "why": "rejected by the judge"
       }
     ],
     "declined": [
-      {
-        "at": "2026-11-27T20:35:18Z",
-        "number": 5151,
-        "title": "Patch: Low graphics stills the idle loops the motion budget's revert brought back, and keeps the ones that mark a move",
-        "why": "closed unbuilt by a person (not planned)"
-      },
       {
         "at": "2026-11-26T04:59:03Z",
         "number": 4998,
@@ -86141,6 +86136,13 @@
         "number": 4190,
         "title": "Patch: a card extracted in a dungeon run is never dealt back into that run by a pack, a shop or an event",
         "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-17T06:34:03Z",
+        "number": 7959,
+        "reason": "It flips behavior a test pins on purpose: readClock with frame:null must stay paused:false ('decides nothing itself', Clock.test.tsx:138), which the proposal wrongly claims is unheld",
+        "title": "Patch: the turn clock reads paused until its first clock frame is paired",
+        "why": "rejected by the judge"
       }
     ],
     "idle_since": "2026-12-17T06:31:40Z",
