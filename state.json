@@ -54099,9 +54099,11 @@
         "by": "`muse` (medium)",
         "sha": "a97b617811a7fa2865a200d3be5d93248b39ec20"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-16T23:05:40Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-16T23:41:50Z",
         "family": "muse",
@@ -54111,6 +54113,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- The diff matches the plan exactly and touches only the two intended files. I'll continue once the engine test suite delivers its result.\n- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: fetchAudioBytes keeps one timeout for an audio download instead of two\"} -->\n- ## What changed\n- `fetchAudioBytes` ([engine.ts](/home/runner/work/_temp/work/item-7891/apps/web/src/audio/engine.ts)) armed two timers for the same deadline: its own `timedOut` race plus `fetchWithTimeout`'s internal timer, both firing at `timeoutMs` and both aborting. It now calls plain `fetch` with the outer cont\u2026\n- A regression test was added ([engine.test.ts](/home/runner/work/_temp/work/item-7891/apps/web/src/audio/engine.test.ts)): a slow body after fast headers (headers resolve at once, `arrayBuffer()` never settles) still rejects with `FetchTimeoutError` naming the URL at `AUDIO_FETCH_TIMEOUT_MS` with th\u2026\n- ## How I tested it\n- - `pnpm --dir apps/web test src/audio/engine.test.ts` \u2014 154 passed, including the new `#7891` test and the existing `#7680` timeout/abort cover\n- - `pnpm --dir apps/web test src/audio/music.test.ts` \u2014 52 passed, including the stall-and-refetch test\n- - `pnpm --dir apps/web typecheck` \u2014 clean; `eslint` on both touched files \u2014 clean; `cargo fmt --check` \u2014 clean\n- - `git status` confirms only the two intended files are modified; no spec, ruling, or catalog work (behavior-identical refactor, per plan)\n- ## Decisions the issue left open\n- None material \u2014 the plan settled the shape (plain `fetch` in the header race, body still racing the same entry-created `timedOut`, timer cleared in `finally`). The only judgment call was test style: the new test asserts `instanceof FetchTimeoutError` plus the `url` field rather than just the messag\u2026\n- A reviewer should look twice at the signal identity change: the `fetch` spy now sees `fetchAudioBytes`' own controller signal directly instead of `fetchWithTimeout`'s inner one. The existing test asserting exactly one observed signal with `aborted === true` still holds and was left unchanged.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-7891 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-7891/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 7891,
       "kind": "review",
       "live": "reviewing",
