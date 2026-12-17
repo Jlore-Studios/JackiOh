@@ -61056,6 +61056,8 @@
       }
     },
     "8080": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-17T14:09:46Z",
@@ -61069,8 +61071,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the update check reads the shared fetch and storage helpers\"} -->\n- `apps/web/src/net/update.ts` no longer hand-rolls its timeout race or touches `window.sessionStorage` directly. `readDeployedEntry` runs on the `fetchWithTimeout` `readBody` overload, so headers and a mid-body stall share the single 10s deadline and every throw (stall included) still maps to `null`\u2026\n- How I tested it: `pnpm --dir apps/web test src/net/` passes (64 files, 1633 passed, 18 skipped), including the pinned timeout, stalled-body, no-pending-timer, aborted-signal, and storage-refusal cases plus one new test; `pnpm --dir apps/web typecheck`, `eslint` on both touched files, and `cargo fmt\u2026\n- Decisions the issue didn't settle, and what I rejected:\n- - The read leg doesn't use `getStored`. My first cut did, and the existing storage-refusal test failed: when `getItem` throws but `setItem` would succeed, `getStored` folds \"threw\" into \"missing\", so the code wrote and returned `false` (reload) instead of the pinned `true` (panel). I kept a guarded\u2026\n- - I added one test, `R4605000 missing session storage shows the panel instead of reloading`, for the getter-throws leg (a blocked frame where `window.sessionStorage` itself throws) that nothing pinned. Everything else in the test file is unmodified.\n- - Left alone and still present, as the plan directs: the second hand-rolled fetch race in `net/auth.ts:430-466` and the `compileStreaming` cover in `wasm/index.ts:145-154`.\n- A reviewer should look twice at the `noteReloadedEntry` read path: it deliberately bypasses `getStored`, with the reason in the comment, so a future cleanup doesn't \"simplify\" it back and reintroduce the reload loop.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-8071 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-8071/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 8071,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-17T14:56:41Z",
         "from_run": "50072106379",
         "gates": [
           {
@@ -61195,7 +61200,14 @@
         "source": "build",
         "until": "2026-12-17T15:25:02Z"
       },
+      "pending_request": false,
+      "provider": "muse-4",
       "queued_at": "2026-12-17T14:55:02Z",
+      "run_id": "pending:61659c50-1797519347",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-17T14:56:41Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -61209,9 +61221,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-17T14:52:55Z",
+    "at": "2026-12-17T14:56:41Z",
     "url": "",
-    "what": "revise #8049 on muse-2"
+    "what": "review #8080 on muse-4"
   },
   "last_sweep": {
     "at": "2026-12-17T14:36:33Z",
