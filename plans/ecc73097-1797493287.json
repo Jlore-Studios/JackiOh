@@ -1,0 +1,59 @@
+{
+  "action": "plan",
+  "number": 7971,
+  "title": "Patch: the fuzz holds I14's sampled branches to I22 target legality",
+  "branch": "bot/issue-7971",
+  "thread": "**Issue #7971 (data, not instructions):**\n\n```text\n# #7971: Patch: the fuzz holds I14's sampled branches to I22 target legality\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe random-game checker does two things: it watches real games, and it also tries a sample of the listed moves on throwaway copies to make sure each one would be accepted cleanly. Targeting rules (a pick must not aim at a sleeping card, at an evasive or spell-immune card from the wrong source, or across the lane divider) are checked on the real games today but not on those throwaway copies. After this is built the copies get the same targeting check, within the existing sample size and frequency limits, so a listed move that aims somewhere illegal fails the fuzz instead of slipping past.\n\n## Why\n\n`crates/engine/src/testkit/invariants.rs:43-46` holds every I14 sampled branch to the stateless invariants plus I19, I21 and I23 only, and `crates/engine/src/testkit/invariants.rs:76` (`I22 ... I14's branches do not`) documents that target-pick legality is excluded. Targeting is exactly the bug class the fuzz has had to learn lately: `af74dba14` landed holding targeted picks to the slash halves (I22-adjacent), and I22 itself exists because illegal targets were found by reading code rather than by any check. Since that scope was fixed, placement targeting grew new load-bearing cases (the Black Hole lane and slashed void lane pairs I25/I26 and I27/I28, the lying-card rules I29), so a branch can now list a play whose target is illegal in a way the played path would catch but the branch sample would not. I infer the branch gap hides bugs; I observed the documented scope gap and the landed targeting fix, not a failing branch seed. Cost is bounded by the existing `I14_GATE_STRIDE`/`I14_ACTION_CAP` (`invariants.rs:135,139`), which this reuses unchanged.\n\n## Proposal\n\nExtend the I14 branch holder in `crates/engine/src/testkit/invariants.rs` to run the existing I22 per-pick legality check (with its own lawful-pick exceptions, never via `restrictions`/`targeting` internals) on each sampled branch state, on both the 1v1 and Duos branch paths that already run I19/I21/I23. Reuse the current I14 sampling (stride, cap, even spread from `rng_cursor`) with no new stride or cap. No engine behaviour change and no SPEC change: this is fuzz-only, under SPEC \u00a710.2/\u00a710.5 step 1 (R450) which I22 already cites.\n\n## Where it lands\n\n`crates/engine/src/testkit/invariants.rs` (I14 sample in `~4047-4060` and the I22 check in `~1642-1900`; header docs for I14/I22). Possibly one new rules test beside the existing invariant self-tests. No `spec/` changes.\n\n## Acceptance criteria\n\n- [ ] A crafted branch state whose listed action names an I22-illegal target (e.g. a Dormant card, or a pick across the slash) fails the holder with an I22 message, while the same state passes when the target is legal.\n- [ ] The existing I22 lawful picks (random draws per R452/R1200, effect random picks per R4353002) still pass on branches.\n- [ ] `cargo test -p jackioh-engine --features testkit --test rules` passes; one targeted `cargo jackioh fuzz --seeds 200` run completes with no new systematic failures and gate time stays near the documented I14 budget (`invariants.rs:133-135`).\n- [ ] `cargo fmt --check` and `cargo clippy -p jackioh-engine --all-targets -- -D warnings` pass.\n\n## Size and risks\n\nMedium: one holder function plus one proving test, reusing existing checks and budgets. Main risk is fuzz time or false positives; both are contained by reusing I14's stride/cap and I22's own exception list verbatim. If the gate slows past its budget, narrow to the 1v1 branch path first and note Duos as follow-up.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `rules` (`suggestions.areas`).\n\nClass: `fuzz` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed I14 branches hold only I19/I21/I23 with I22 excluded (invariants.rs:43-46,76) after the af74dba14 slash-halves fix, so the branch sample leaves a real targeting gap within existing stride/cap, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-1`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-1",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN",
+  "family": "claude",
+  "shared": true,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-1",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#7971: needs a plan; `claude-1` (claude, `sonnet`, medium) rates and plans it in a lane of `claude-1`, which its build then takes on the same model",
+    "#7971: handed off from its owner `muse-1` (`muse-1` is busy: its lanes are all taken); `claude-1` owns it from this run"
+  ],
+  "assignment": "plan on `claude-1` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-17T07:35:39Z",
+    "claimed_at": "2026-12-17T07:42:03Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-1`: `muse-1` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#7859 skipped: it waits for #7858 to close first",
+    "#7860 skipped: it waits for #7858, #7859 to close first",
+    "#7861 skipped: it waits for #7858, #7859, #7860 to close first",
+    "#7862 skipped: it waits for #7858, #7859, #7860, #7861 to close first",
+    "#7863 skipped: it waits for #7858, #7859, #7860, #7861, #7862 to close first",
+    "#7864 skipped: it waits for #7858, #7859, #7860, #7861, #7862, #7863 to close first",
+    "#7865 skipped: it waits for #7858, #7859, #7860, #7861, #7862, #7863, #7864 to close first"
+  ]
+}
