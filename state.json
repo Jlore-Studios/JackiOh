@@ -88679,13 +88679,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-25T02:04:29Z",
-        "number": 4829,
-        "title": "Patch: the C module's tests preview a set that has not shipped, pinning the accept and refusal paths",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-25T02:18:47Z",
         "number": 4819,
         "title": "Patch: a 1v1 replay's viewer offers Download JSON for the game's own replays, as its list rows and the Duos viewer already do",
@@ -90077,15 +90070,16 @@
         "title": "Patch: a card extracted in a dungeon run is never dealt back into that run by a pack, a shop or an event",
         "verdict": "came to nothing",
         "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-17T18:00:14Z",
+        "number": 8039,
+        "title": "Patch: the AI plays the cards its sweep found it never plays",
+        "verdict": "came to nothing",
+        "why": "the bot could not build it: Close issue #8039 as won't-fix. You answered \"1\" to the earlier question, which means no AI code change and no SHADOW_BAN edit. There is nothing left for the bot to build or deliver. Closing it also stops the loop where the harness keeps sending back the empty diff. The d"
       }
     ],
     "declined": [
-      {
-        "at": "2026-11-26T00:47:48Z",
-        "number": 4971,
-        "title": "Patch: renumber colliding e2e spec 56 and hold spec prefixes unique in shard-specs",
-        "why": "closed unbuilt by a person (not planned)"
-      },
       {
         "at": "2026-11-26T00:47:45Z",
         "number": 4970,
@@ -91279,6 +91273,12 @@
         "number": 4190,
         "title": "Patch: a card extracted in a dungeon run is never dealt back into that run by a pack, a shop or an event",
         "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-17T18:00:14Z",
+        "number": 8039,
+        "title": "Patch: the AI plays the cards its sweep found it never plays",
+        "why": "the bot could not build it: Close issue #8039 as won't-fix. You answered \"1\" to the earlier question, which means no AI code change and no SHADOW_BAN edit. There is nothing left for the bot to build or deliver. Closing it also stops the loop where the harness keeps sending back the empty diff. The d"
       }
     ],
     "idle_since": "2026-12-17T17:45:36Z",
