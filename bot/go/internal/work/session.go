@@ -140,6 +140,8 @@ func (x *Worker) runCall(request *runner.RunRequest, step *pyjson.Object, reader
 	}
 	before := ""
 	if request.Resume != "" {
+		// A chained or resumed call's prompt replaces the fresh one, so it is told its budget again (#8032).
+		request.Prompt += x.budgetAsk(request.TimeoutS, request.MaxTurns)
 		before = x.worktreeNow()
 	}
 	result := x.Runner.(modelRunner).Run(request)

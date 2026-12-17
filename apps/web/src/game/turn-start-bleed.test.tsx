@@ -11,6 +11,7 @@ import { ANIMATIONS, type AnimationEntry } from "./animations.ts";
 import Game from "./Game.tsx";
 import { promptOver } from "./promptOver.ts";
 import { FX_TEXT } from "../fx/constants.ts";
+import { resetLocaleForTests, setLocale } from "../i18n/i18n.ts";
 import { __resetSettingsForTests } from "../settings/store.ts";
 import { baseView, card, emptySide, pendingFor, withEvents } from "../test/fixtures.ts";
 
@@ -23,6 +24,7 @@ afterEach(() => {
   vi.useRealTimers();
   localStorage.clear();
   __resetSettingsForTests();
+  resetLocaleForTests();
 });
 
 const advance = (ms: number): void => {
@@ -79,6 +81,7 @@ describe("#37 the turn banner names the turn it announces", () => {
 
 describe("R3910000 the turn banner says when a turn was cut short or the AI took it", () => {
   const started: GameEvent = { type: "turnStarted", player: "p1", turn: 3 };
+  const auto: GameEvent = { type: "turnAutoEnded", player: "p1", turn: 3 };
   const cut: GameEvent = { type: "turnCutShort", player: "p1", byInstanceId: null };
   const engaged: GameEvent = { type: "autopilotEngaged", player: "p1", turn: 3 };
   const mana: GameEvent = { type: "manaChanged", player: "p1", current: 2, max: 4 };
@@ -110,6 +113,41 @@ describe("R3910000 the turn banner says when a turn was cut short or the AI took
     advance(ANIMATIONS.turnStarted.durationMs);
     expect(queue()).toBeNull();
     expect(banner()).toHaveTextContent("Opponent's turn");
+  });
+
+  it("R3910000 reads No moves left while its entry plays and after the burst", () => {
+    const before = withEvents(baseView({ active: "p1", turn: 3 }), [started]);
+    const after = withEvents(baseView({ active: "p2", turn: 4 }), [started, auto, ended, theirs]);
+    const { rerender } = render(<Game view={before} legal={[]} onAction={vi.fn()} />);
+    expect(banner()).toHaveTextContent("Your turn");
+    rerender(<Game view={after} legal={[]} onAction={vi.fn()} />);
+
+    expect(queue()).toBe("turnAutoEnded");
+    expect(banner()).toHaveAttribute("data-animating", "turnAutoEnded");
+    expect(banner()).toHaveTextContent(FX_TEXT.autoEnded);
+
+    // The words stay while the turn's end plays, since no later turn event has started.
+    advance(ANIMATIONS.turnAutoEnded.durationMs);
+    expect(queue()).toBe("turnEnded");
+    expect(banner()).not.toHaveAttribute("data-animating");
+    expect(banner()).toHaveTextContent(FX_TEXT.autoEnded);
+
+    advance(ANIMATIONS.turnEnded.durationMs);
+    expect(queue()).toBe("turnStarted");
+    expect(banner()).toHaveTextContent("Opponent's turn");
+
+    advance(ANIMATIONS.turnStarted.durationMs);
+    expect(queue()).toBeNull();
+    expect(banner()).toHaveTextContent("Opponent's turn");
+  });
+
+  it("R3910000 says No moves left in Chinese with effects off", async () => {
+    await act(async () => {
+      await setLocale("zh-CN");
+    });
+    const view = withEvents(baseView({ active: "p1", turn: 3 }), [started, auto]);
+    render(<Game view={view} legal={[]} onAction={vi.fn()} />);
+    expect(banner()).toHaveTextContent("无事可做");
   });
 
   it("R3910000 reads The AI takes the turn from its entry until the next turnStarted", () => {
