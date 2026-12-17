@@ -57662,7 +57662,16 @@
       "failures": 0,
       "feedback_since": "2026-12-17T22:31:54Z",
       "issue": 8134,
-      "kind": "revise"
+      "kind": "revise",
+      "votes": {
+        "approvals": [],
+        "builder": "muse",
+        "built_by": "muse-3",
+        "rejections": [],
+        "reviews": [],
+        "sha": "1187e166486de8aeac59954c8dc789dabd2cf5cf",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "0aed8839a3551c80",
