@@ -80023,42 +80023,6 @@
         "approver": {
           "family": "claude",
           "model": "opus",
-          "provider": "claude-8",
-          "tier": "strong"
-        },
-        "builder": {
-          "family": "claude",
-          "provider": "claude-8"
-        },
-        "difficulty": "medium",
-        "done_at": "2026-11-27T23:47:54Z",
-        "every": 5,
-        "findings": 2,
-        "follow_up": 5217,
-        "head": "51b68e85d4b6555846eb1c5b7b3b2a67a85adc46",
-        "issue": 5190,
-        "merged_at": "2026-11-27T23:39:48Z",
-        "n": 630,
-        "pr": 5213,
-        "queued_at": "2026-11-27T23:39:48Z",
-        "reviewer": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-4",
-          "tier": "strong"
-        },
-        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/46083857679",
-        "sha": "6190f42276b26abf99956b93c03d6dbb1bef3635",
-        "started_at": "2026-11-27T23:41:05Z",
-        "status": "done",
-        "title": "Patch: spell sound effects: new procedural recipes and effects-bank entries for what Spells, Field Spells and Traps do",
-        "tries": 0,
-        "verdict": "findings"
-      },
-      {
-        "approver": {
-          "family": "claude",
-          "model": "opus",
           "provider": "claude-7",
           "tier": "strong"
         },
@@ -83533,7 +83497,9 @@
           "provider": "claude-1"
         },
         "difficulty": "medium",
+        "done_at": "2026-12-17T07:08:59Z",
         "every": 5,
+        "findings": 0,
         "head": "14aab4e991ebdc190b98e819084b615a2739ccf4",
         "issue": 7952,
         "merged_at": "2026-12-17T06:47:45Z",
@@ -83546,12 +83512,13 @@
           "provider": "claude-7",
           "tier": "strong"
         },
-        "run_id": "pending:bd20c7ba-1797490942",
+        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/49997204901",
         "sha": "bbb0892da5b999a0187e261cc389e61f97a257fd",
         "started_at": "2026-12-17T07:03:03Z",
-        "status": "queued",
+        "status": "done",
         "title": "Patch: the Duos triage names the AI team's share of refusals",
-        "tries": 0
+        "tries": 0,
+        "verdict": "clean"
       }
     ],
     "count": 1132
