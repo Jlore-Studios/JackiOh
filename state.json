@@ -52246,7 +52246,7 @@
       "provider": "claude-3",
       "question": "How should the two screens finish: stop arm 2 where it stands and give arm 6 a plain 200-trunk-game fork screen, keep both `--extend` screens running across more runs, or stop both now and leave the knob at 4?",
       "queued_at": "2026-12-16T23:19:08Z",
-      "run_id": "49930869131",
+      "run_id": "pending:6bef293e-1797474172",
       "runs_on": "ubuntu-latest",
       "session": {
         "action": "review",
@@ -52266,7 +52266,7 @@
         "run": "49897442968"
       },
       "source": "decision",
-      "started_at": "2026-12-16T23:22:41Z",
+      "started_at": "2026-12-17T02:23:40Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -55333,9 +55333,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-17T02:22:38Z",
+    "at": "2026-12-17T02:23:40Z",
     "url": "",
-    "what": "revise #7896 on muse-2"
+    "what": "revise #7872 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-17T02:01:26Z",
