@@ -63125,7 +63125,8 @@
     "8116": {
       "owner": "muse-3",
       "owner_since": "2026-12-17T20:01:47Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "8117": {
       "owner": "muse-3",
@@ -89586,13 +89587,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-22T01:20:38Z",
-        "number": 4425,
-        "title": "Patch: the fuzz plays practice sandbox games, using the sandbox's tools at random mid-game",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-21T04:25:04Z",
         "number": 4377,
         "title": "Patch: card controls announce the card's full rules text to screen readers",
@@ -90985,6 +90979,13 @@
         "title": "Patch: practice offers a Beginner opponent below Easy, one that starts behind",
         "verdict": "came to nothing",
         "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-17T20:02:01Z",
+        "number": 8116,
+        "title": "Patch: the board's live tallies read in tabular numerals",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
       }
     ],
     "declined": [
