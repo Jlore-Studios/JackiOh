@@ -57023,7 +57023,8 @@
     "7964": {
       "owner": "muse-2",
       "owner_since": "2026-12-17T06:51:10Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "0aed8839a3551c80",
@@ -83516,13 +83517,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-15T20:27:54Z",
-        "number": 7568,
-        "title": "Patch: the pile preview says tap, not click, to see them all",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-15T13:28:27Z",
         "number": 7508,
         "title": "Patch: the fixture pre-flight check learns the handicap fields the engine accepts",
@@ -84915,6 +84909,13 @@
         "at": "2026-12-17T06:51:18Z",
         "number": 7963,
         "title": "Patch: the holy-light shaft's height cap reads the visible viewport",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-17T06:51:27Z",
+        "number": 7964,
+        "title": "Patch: the hero power's cost reads in tabular numerals",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
