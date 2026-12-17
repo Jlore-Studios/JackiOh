@@ -51,7 +51,7 @@ the Terminus tokens and the Dormant Starship are not in its table and stay on th
 | `stinkyscape-008` | Conjure Rosemary Triscuit | Spell | cast send | 1.28 | none: no motif reads addedToHand | cast: it adds one card and shuffles another in, both of which send reads; the census predates send |
 | `stinkyscape-008-1` | Rosemary Triscuit | Spell | cast mana | 0.90 | bolt | cast: a mana refresh (`manaChanged`), which mana reads; the census's families read damage, removals, counters, costs and returns only |
 | `stinkyscape-009` | Ticketed | Field Spell | cast tether; aura void zone | 1.16 | none: no motif reads held | cast: its Cry holds a permanent beneath it (`held`), which tether (#2786) reads; aura: void on its zone; the census's vocabulary has no motif for held |
-| `stinkyscape-010` | Otherworldly Endurance | Spell | cast send | 1.45 | none: no motif reads addedToHand | cast: it adds three cards to the hand, which send reads; the census predates send |
+| `stinkyscape-010` | Otherworldly Endurance | Spell | cast send | 1.35 | none: no motif reads addedToHand | cast: it adds three cards to the hand, which send reads; the census predates send |
 | `stinkyscape-010-1` | Inner Fire | Spell | cast bless | 0.97 | none: no motif reads buffed | cast: a Unit's Attack set up (`buffed`), which bless reads; the census's vocabulary has no motif for buffed |
 | `stinkyscape-010-2` | Divine Spirit | Spell | cast bless | 1.04 | none: no motif reads buffed | cast: a Unit's Health doubled (`buffed`), which bless reads; the census's vocabulary has no motif for buffed |
 | `stinkyscape-010-3` | Power Word Shield | Spell | cast bless | 0.90 | bolt | cast: +Health is a `buffed`, which bless reads; its draw plays its own row; the census's bolt is noise in the window |
