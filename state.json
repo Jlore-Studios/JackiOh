@@ -55382,10 +55382,10 @@
       "votes": {
         "approvals": [],
         "builder": "claude",
-        "built_by": "claude-7",
+        "built_by": "claude-1",
         "rejections": [],
         "reviews": [],
-        "sha": "c78867c926133c22dea3a375a8a98575d4c0bcee",
+        "sha": "e9fa32dfa4332dd8b462a451d4d6f22b56642085",
         "tiers": {}
       }
     },
