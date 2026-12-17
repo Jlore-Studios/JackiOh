@@ -89686,7 +89686,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "8119": {
+        "at": "2026-12-17T20:24:18Z",
+        "why": "Confirmed on main: ChoiceCard.tsx:57 and PackObject.tsx:155 lack draggable={false} while CardFace.tsx:344 and CardArt.tsx:247 set it; tiny fix for a mis-press players hit."
+      }
+    },
     "auto_approved": [
       "2026-12-16T21:27:53Z",
       "2026-12-16T21:27:53Z",
