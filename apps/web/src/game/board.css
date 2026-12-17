@@ -452,6 +452,7 @@ button.modifier-badge[data-open="true"] {
 }
 
 .hero-tray .hero-counter .hero-counter-n {
+  font-variant-numeric: tabular-nums;
   font-weight: 700;
 }
 
