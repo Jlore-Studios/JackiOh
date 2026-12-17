@@ -62337,13 +62337,24 @@
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
-        "approvals": [],
+        "approvals": [
+          "claude"
+        ],
         "builder": "claude",
         "built_by": "claude-7",
         "rejections": [],
-        "reviews": [],
+        "reviews": [
+          {
+            "family": "claude",
+            "provider": "claude-7",
+            "run": "50129874386",
+            "tier": "strong"
+          }
+        ],
         "sha": "5fd14697e3d162a9e695ecb7d6b9db21b32094cb",
-        "tiers": {}
+        "tiers": {
+          "claude": "strong"
+        }
       }
     },
     "8105": {
