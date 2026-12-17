@@ -130,6 +130,14 @@ random pools prefer the format's sets and fall back to every set when none fits 
   `Script.death_extra` and `Script.reborn_extra` are IA #118's Death-only and Reborn multipliers, and
   `reset_side_keeping_self` is IA #119's reset that leaves its own card standing.
 - `prelude` is what a card file names: `use jackioh_engine::prelude::*;`.
+- `damage_rules.rs` is Vainglorious engine I's damage rules (issue #7772, E30), static flags read at §4.4's
+  steps: the half-Health hold (`holdsAtHalf`, step 3, in `unit_damage_cap`, R7772000), the lane ward
+  (`laneWard`, read by `firewall::units_immune_now`, R7772001), near-attack Armor (`nearAttackArmor`, step 2;
+  `damage::project_strike` projects an attacker's strike with it, R7772002) and `TrampleOnto::Right`
+  (R7772003), with the reads `standing_named` and `no_enemy_unit_across` for a hero guard and
+  `conditional_keywords`. `play_rules.rs` is its play rules (E31, E32): `pit_first_two_units`, a Field Trap's
+  trigger over `second_unit_play` and `units_played_this_turn` (R7772004), and `StaticFlags.replaces_plays`,
+  an aura form of C #23's step-3 replacement (`PlayReplacement`, R7772005).
 - `subsystems/` holds the card-specific systems (fuse, rotation, scorer, the random policy
   `ai_policy`, the scorer-driven `autopilot` that `reduce` drives through a turn, R1183002, heroic
   power, combo index, Call to Chaos, quests, …), each tested through fixture scripts in

@@ -1088,7 +1088,7 @@ fn holds_placeholder(state: &GameState) -> bool {
     })
 }
 
-/// The AI's one entry point. `None` when !ai_to_act(state, seat).
+/// The AI's one entry point. `None` when !ai_to_act(state, seat); a panic there is a counted fallback.
 pub fn decide(state: &GameState, seat: PlayerId, options: &mut AiOptions) -> Option<Decision> {
     decide_styled(state, seat, options, &AI_STYLE_EXACT)
 }
@@ -1122,13 +1122,45 @@ fn decide_in(
     style: &AiStyle,
     pool_loss: Option<i32>,
 ) -> Option<Decision> {
-    match catch_unwind(AssertUnwindSafe(|| ai_to_act(state, seat))) {
-        Ok(true) => {}
-        _ => return None,
-    }
+    decide_checked(state, seat, options, style, pool_loss, || ai_to_act(state, seat))
+}
 
+/// `decide_in` with its to-act check passed in, the seam a panicking check is tested through.
+fn decide_checked(
+    state: &GameState,
+    seat: PlayerId,
+    options: &mut AiOptions,
+    style: &AiStyle,
+    pool_loss: Option<i32>,
+    to_act: impl FnOnce() -> bool,
+) -> Option<Decision> {
     let budget = options.budget;
     let counter = create_node_counter(budget.nodes, options.should_stop);
+    match catch_unwind(AssertUnwindSafe(to_act)) {
+        Ok(true) => {}
+        Ok(false) => return None,
+        Err(payload) => {
+            // An unreadable turn is the fallback, counted (#7793), and untried: `submitted`'s replacements
+            // would read the state that just panicked, and `decide` never panics out.
+            note_sim_panic(&counter, payload.as_ref());
+            let planned = Plan::fallback(&[], None);
+            return Some(Decision {
+                action: planned.action,
+                reason: planned.reason,
+                line: planned.line,
+                stats: SearchStats {
+                    nodes: counter.used(),
+                    sim_errors: counter.sim_errors(),
+                    sim_panics: counter.sim_panics(),
+                    stopped_by: counter.stopped_by(),
+                    score: planned.score,
+                    ..SearchStats::default()
+                },
+                first_sim_panic: counter.first_sim_panic(),
+            });
+        }
+    }
+
     let mut scratch = Scratch::default();
 
     let outcome = catch_unwind(AssertUnwindSafe(|| {
@@ -1799,5 +1831,36 @@ mod tests {
         );
         assert_eq!((root.sim_panics(), root.sim_errors()), (panicking, panicking));
         assert_eq!(root.first_sim_panic().as_deref(), Some(TRIAL_PANIC));
+    }
+
+    /// #7793: a to-act check that panics falls back to endTurn, counting the panic, before any node or draw.
+    #[test]
+    fn an_unreadable_turn_falls_back_counting_its_panic() {
+        let scenario = board(false);
+        let mut options = AiOptions::with_budget(Rng::new("decide-7793", 0), AI_BUDGET);
+        let cursor = options.rng.cursor();
+        let decision = decide_checked(scenario.state(), AI, &mut options, &AI_STYLE_EXACT, None, || {
+            panic!("to-act invariant")
+        })
+        .expect("a counted fallback, not None");
+        assert_eq!(decision.action, ActionBody::EndTurn);
+        assert_eq!(decision.line, vec![ActionBody::EndTurn]);
+        assert_eq!(decision.reason, DecisionReason::Fallback);
+        assert_eq!(
+            decision.stats,
+            SearchStats {
+                sim_errors: 1,
+                sim_panics: 1,
+                stopped_by: StoppedBy::Exhausted,
+                ..SearchStats::default()
+            }
+        );
+        assert_eq!(decision.first_sim_panic.as_deref(), Some("to-act invariant"));
+        assert_eq!(options.rng.cursor(), cursor);
+
+        let not_to_act = decide_checked(scenario.state(), AI, &mut options, &AI_STYLE_EXACT, None, || {
+            false
+        });
+        assert_eq!(not_to_act, None);
     }
 }

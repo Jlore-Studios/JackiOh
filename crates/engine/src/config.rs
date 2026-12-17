@@ -30,9 +30,10 @@ pub const MAX_COPIES: i32 = 1;
 pub const LOADOUT_DECKS: usize = 3;
 /// §2.3
 pub const MAX_MANA: i32 = 4;
-/// §2.3, R5148000: most mana held (current, max, temporary) or X chosen; costs are uncapped, paid past it
-/// only by infinite mana (R3548004) or credit (R1223).
-pub const MANA_CEILING: i32 = 15;
+/// §2.3, R7372001: the most X a player chooses, or an X-cost card counts; costs are uncapped.
+pub const X_CEILING: i32 = 10;
+/// R7372001: no game rule caps mana held; this only keeps its arithmetic from overflowing.
+pub const MANA_OVERFLOW_GUARD: i32 = 1_000_000_000;
 /// §2
 pub const HERO_HEALTH: i32 = 30;
 
@@ -2339,6 +2340,13 @@ pub const ACTIVATE_BASE_COOLDOWN: i32 = 1;
 
 /// R1841001: "half damage to heroes": a hero hit's divisor, rounded down, before Armor (§4.4 step 2).
 pub const HALF_DAMAGE_TO_HEROES_DIVISOR: i32 = 2;
+
+/// R7772000 (VG #194): a half-Health hold leaves its Unit at its max Health over this, rounded down.
+pub const HALF_HOLD_DIVISOR: i32 = 2;
+
+/// R7772002 (VG #162): how many lanes from its own an attacker may stand for near-attack Armor (1: its own and
+/// the lanes beside it).
+pub const NEAR_ATTACK_LANES: i32 = 1;
 
 /// R1841003: what each owner's Float takes off the card's Tribute X (`float::float_lowers_tribute`).
 pub const FLOAT_TRIBUTE_REDUCTION: i32 = 1;

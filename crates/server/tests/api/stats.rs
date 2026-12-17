@@ -1494,13 +1494,13 @@ mod r2491000_kept_card_history {
     /// What the fake store read: every `statsTotals.load`; all-patch loads (R3067000) also count as
     /// `statsTotals.loadAllPatches`. R5174000: unbounded ones also as `statsTotals.loadWholeTable`.
     #[derive(Default)]
-    struct Loads {
-        all: AtomicUsize,
-        full: AtomicUsize,
-        whole: AtomicUsize,
+    pub(super) struct Loads {
+        pub(super) all: AtomicUsize,
+        pub(super) full: AtomicUsize,
+        pub(super) whole: AtomicUsize,
     }
 
-    async fn count_loads(app: &App) -> Arc<Loads> {
+    pub(super) async fn count_loads(app: &App) -> Arc<Loads> {
         let loads = Arc::new(Loads::default());
         let counter = Arc::clone(&loads);
         match &app.db {
@@ -1532,7 +1532,7 @@ mod r2491000_kept_card_history {
         reads_of(app, loads, path).await.0
     }
 
-    fn game(id: String, patch: &str, mode: &'static str, winner: &'static str) -> Value {
+    pub(super) fn game(id: String, patch: &str, mode: &'static str, winner: &'static str) -> Value {
         make_game_record(
             &id,
             RecordOptions {
@@ -1644,7 +1644,8 @@ mod r2491000_kept_card_history {
             }
         }
         assert!(paths.len() >= 30, "{} keys", paths.len());
-        for mode in ["all", "bo1"] {
+        let past_modes = ["all", "bo1"];
+        for mode in past_modes {
             paths.push(format!("/api/stats/cards?patch={past}&mode={mode}"));
         }
         for source in ["all", "live", "dev"] {
@@ -1661,12 +1662,16 @@ mod r2491000_kept_card_history {
             assert_eq!(status, 200, "{path}");
             bodies.push(body);
         }
+        // R7748000: the snapshot holds the build's windows alone, so each key of a past patch loads that
+        // patch's own windows once; every other key is cut from the snapshot.
         assert_eq!(
             (loads.all.load(Ordering::SeqCst), loads.full.load(Ordering::SeqCst)),
-            (0, 0),
+            (past_modes.len(), past_modes.len()),
             "{} keys",
             paths.len()
         );
+        loads.all.store(0, Ordering::SeqCst);
+        loads.full.store(0, Ordering::SeqCst);
 
         for path in ["/api/stats/cards/core-001", "/api/stats/cards/core-001?mode=bo1&pilot=ai"] {
             assert_eq!(reads_of(&app, &loads, path).await, (1, 0), "{path}");
@@ -1689,6 +1694,15 @@ mod r2491000_kept_card_history {
 
         // Within the TTL a new key is cut from the held snapshot; at the TTL it reloads beside the read
         // (R5245000).
+        // R7809000: a fold, so no renewal.
+        insert_records(
+            &app,
+            vec![make_game_record(
+                "ttl-fold",
+                RecordOptions { source: Some("live"), ..RecordOptions::default() },
+            )],
+        )
+        .await;
         tokio::time::advance(Duration::from_millis(ttl_ms() - 1)).await;
         assert_eq!(reads_of(&app, &loads, &late).await, (0, 0), "{late}");
         tokio::time::advance(Duration::from_millis(1)).await;
@@ -1747,6 +1761,15 @@ mod r2491000_kept_card_history {
             assert_eq!(ours, theirs, "{path}");
         }
 
+        // R7809000: a fold, so no renewal.
+        insert_records(
+            &app,
+            vec![make_game_record(
+                "ttl-fold",
+                RecordOptions { source: Some("live"), ..RecordOptions::default() },
+            )],
+        )
+        .await;
         tokio::time::advance(Duration::from_millis(ttl_ms())).await;
         assert_eq!(reads_of(&app, &loads, "/api/stats/cards?mode=all").await, (1, 1));
         assert_eq!(loads.whole.load(Ordering::SeqCst), 0);
@@ -1814,6 +1837,15 @@ mod r2491000_kept_card_history {
         let (_, _, own) = get_public(&reference, "/api/stats/versions?mode=bo1&pilot=human").await;
         assert_eq!(kept, own);
 
+        // R7809000: a fold, so no renewal.
+        insert_records(
+            &app,
+            vec![make_game_record(
+                "ttl-fold",
+                RecordOptions { source: Some("live"), ..RecordOptions::default() },
+            )],
+        )
+        .await;
         tokio::time::advance(Duration::from_millis(ttl_ms())).await;
         assert_eq!(reads_of(&app, &loads, "/api/stats/versions").await, (1, 1));
     }
@@ -4783,6 +4815,15 @@ mod r4681001_hall_of_fame {
         assert_eq!(reads_of(&app, &loads, "/api/stats/hall-of-fame").await, (0, 0));
         assert_eq!(reads_of(&app, &loads, "/api/stats/hall-of-fame?mode=bo1").await, (0, 0));
         assert_eq!(reads_of(&app, &loads, "/api/stats/versions").await, (0, 0));
+        // R7809000: a fold, so no renewal.
+        insert_records(
+            &app,
+            vec![make_game_record(
+                "ttl-fold",
+                RecordOptions { source: Some("live"), ..RecordOptions::default() },
+            )],
+        )
+        .await;
         tokio::time::advance(Duration::from_millis(ttl_ms())).await;
         assert_eq!(reads_of(&app, &loads, "/api/stats/hall-of-fame").await, (1, 1));
     }
@@ -5399,7 +5440,7 @@ mod r4965000_bounded_snapshot {
 
     /// Every shipped version's totals: two games each of every source, mode and pilot, on the first version's
     /// deck cards (one a version lacked counts too), plus a card no deck can hold.
-    fn every_version_totals(history: &[PatchStep], plays: &[PlayVersion]) -> StatsTotals {
+    pub(super) fn every_version_totals(history: &[PatchStep], plays: &[PlayVersion]) -> StatsTotals {
         let first = history[0].version.as_str();
         let mut cards: Vec<&str> =
             plays.iter().filter(|play| play.first() == first).map(|play| play.card.as_str()).collect();
@@ -5421,7 +5462,7 @@ mod r4965000_bounded_snapshot {
         patch_windows(history, |version| totals.games(version), |version| totals.live_games(version))
     }
 
-    fn same_play_versions(
+    pub(super) fn same_play_versions(
         filed: &StatsTotals,
         whole: &StatsTotals,
         history: &[PatchStep],
@@ -5451,7 +5492,7 @@ mod r4965000_bounded_snapshot {
         }
     }
 
-    fn same_windows(filed: &StatsTotals, whole: &StatsTotals, history: &[PatchStep], at: &str) {
+    pub(super) fn same_windows(filed: &StatsTotals, whole: &StatsTotals, history: &[PatchStep], at: &str) {
         for live_pilot in [PilotFilter::Unified, PilotFilter::Human] {
             for mode in [ModeFilter::All, ModeFilter::Only(GameMode::Bo3)] {
                 let query = WindowQuery { history, at, live_pilot, mode, request: WindowRequest::Gated };
@@ -5551,6 +5592,307 @@ mod r4965000_bounded_snapshot {
             assert_eq!(own.records, whole.records);
             same_windows(&own, &whole, &history, at);
         }
+    }
+}
+
+mod r7748000_snapshot_by_windows {
+    use super::r2491000_kept_card_history::{Loads, count_loads, game};
+    use super::r4965000_bounded_snapshot::{every_version_totals, same_play_versions, same_windows};
+    use super::*;
+    use std::sync::atomic::Ordering;
+
+    use indexmap::{IndexMap, IndexSet};
+    use jackioh_cards::{deck_play_versions, patch_history};
+    use jackioh_engine::wire::stats::{
+        GameMode, GameSource, ModeFilter, PatchStep, PatchTier, PatchWindow, Pilot, PilotFilter, PlayVersion,
+        RecordsKey, StatsTotals, WindowQuery, WindowRequest, card_family, major_line_versions, patch_windows,
+        play_version_id, windowed_card_stats,
+    };
+    use jackioh_server::api::catalog::load_patch_versions;
+    use jackioh_server::api::stats::window_folds;
+    use jackioh_server::db::store::{CardRows, file_card_totals};
+
+    fn windows_of(history: &[PatchStep], totals: &StatsTotals) -> Vec<PatchWindow> {
+        patch_windows(history, |version| totals.games(version), |version| totals.live_games(version))
+    }
+
+    /// Lifts `version`'s live games past R654's gate, so a window holding it clears and the one after it
+    /// can read it (`WindowSource::Previous`).
+    fn gate(totals: &mut StatsTotals, version: &str) {
+        let key = RecordsKey {
+            patch: version.to_string(),
+            source: GameSource::Live,
+            mode: GameMode::Bo1,
+            pilots: (Pilot::Human, Pilot::Human),
+        };
+        *totals.records.entry(key).or_default() += PUBLIC_STATS_MIN_LIVE_GAMES;
+    }
+
+    /// Every request, pilot and mode's windows at `at` over `filed` are those over `whole`.
+    fn same_every_window(filed: &StatsTotals, whole: &StatsTotals, history: &[PatchStep], at: &str) {
+        same_windows(filed, whole, history, at);
+        for request in [WindowRequest::Gated, WindowRequest::Live, WindowRequest::Dev] {
+            for live_pilot in [PilotFilter::Unified, PilotFilter::Human, PilotFilter::Ai] {
+                for mode in [ModeFilter::All, ModeFilter::Only(GameMode::Random), ModeFilter::Constructed] {
+                    let query = WindowQuery { history, at, live_pilot, mode, request };
+                    assert_eq!(
+                        windowed_card_stats(filed, &query),
+                        windowed_card_stats(whole, &query),
+                        "{at} {request:?} {live_pilot:?} {mode:?}"
+                    );
+                }
+            }
+        }
+    }
+
+    /// The most patches one card's totals are held under in one source, mode and pilot.
+    fn most_held(totals: &StatsTotals) -> usize {
+        let mut held: IndexMap<(GameSource, GameMode, Pilot, &str), usize> = IndexMap::new();
+        for (key, cards) in &totals.cards {
+            for card in cards.keys() {
+                *held.entry((key.source, key.mode, key.pilot, card.as_str())).or_default() += 1;
+            }
+        }
+        held.into_values().max().unwrap_or(0)
+    }
+
+    #[test]
+    fn r7748000_the_snapshot_folds_each_card_into_its_window_and_the_one_before_as_the_whole_totals_give() {
+        let history = patch_history();
+        let plays = deck_play_versions();
+        let mut whole = every_version_totals(&history, &plays);
+        let at = current_patch();
+        let windows = windows_of(&history, &whole);
+        assert!(windows.len() > 3, "patches older than the build's reach");
+        // The window before the build's clears, so the build's reads it under R654's gate.
+        gate(&mut whole, windows[1].versions.last().expect("a version"));
+
+        let folds = window_folds(&history, &whole, None, &at);
+        let reach: Vec<String> = windows[1].versions.iter().chain(&windows[0].versions).cloned().collect();
+        assert_eq!(folds.patches(), Some(reach), "the build's window and the one before, read by key");
+        let rows = CardRows::Folds(folds);
+        assert!(!rows.reads_rollups(None));
+        let filed = file_card_totals(whole.clone(), &rows);
+        assert_eq!(filed.records, whole.records);
+        assert!(most_held(&filed) <= 2, "a card is held under {} patches in one key", most_held(&filed));
+        let rows_of = |totals: &StatsTotals| totals.cards.values().map(IndexMap::len).sum::<usize>();
+        assert!(
+            rows_of(&filed) * 4 < rows_of(&whole),
+            "{} totals folded into {}",
+            rows_of(&whole),
+            rows_of(&filed)
+        );
+        same_every_window(&filed, &whole, &history, &at);
+    }
+
+    /// A synthetic line: micros playing families, a patch shipped with its micro before any game
+    /// (R1973001), and two majors.
+    fn synthetic(cards: &[&str]) -> Vec<PatchStep> {
+        let fam = |n: usize| vec![card_family(cards[n]).to_string()];
+        let step = |version: &str, tier: PatchTier, plays: Vec<String>| PatchStep {
+            version: version.to_string(),
+            tier,
+            plays,
+        };
+        vec![
+            step("v9.0.0", PatchTier::Major, Vec::new()),
+            step("v9.0.0a", PatchTier::Micro, fam(0)),
+            step("v9.0.1", PatchTier::Patch, Vec::new()),
+            step("v9.0.1a", PatchTier::Micro, fam(1)),
+            step("v9.0.2", PatchTier::Patch, fam(2)),
+            step("v9.0.2a", PatchTier::Micro, fam(2)),
+            step("v9.0.3", PatchTier::Patch, Vec::new()),
+            step("v9.0.3a", PatchTier::Micro, [fam(0), fam(3)].concat()),
+            step("v9.0.3b", PatchTier::Micro, fam(1)),
+            step("v9.1.0", PatchTier::Major, Vec::new()),
+            step("v9.1.0a", PatchTier::Micro, fam(0)),
+            step("v9.1.1", PatchTier::Patch, Vec::new()),
+            step("v9.1.1a", PatchTier::Micro, fam(2)),
+            step("v9.1.1b", PatchTier::Micro, fam(5)),
+        ]
+    }
+
+    /// Each card's play versions on `history`, a new one where a micro plays its family.
+    fn plays_on(history: &[PatchStep], cards: &[&str]) -> Vec<PlayVersion> {
+        let mut plays = Vec::new();
+        for card in cards {
+            let starts: Vec<usize> = history
+                .iter()
+                .enumerate()
+                .filter(|(at, step)| {
+                    *at == 0
+                        || (step.tier == PatchTier::Micro
+                            && step.plays.iter().any(|f| f == card_family(card)))
+                })
+                .map(|(at, _)| at)
+                .collect();
+            for (n, from) in starts.iter().enumerate() {
+                let to = starts.get(n + 1).copied().unwrap_or(history.len());
+                let versions: Vec<String> =
+                    history[*from..to].iter().map(|step| step.version.clone()).collect();
+                plays.push(PlayVersion {
+                    id: play_version_id(card, &versions[0]),
+                    card: card.to_string(),
+                    name: card.to_string(),
+                    live: to == history.len(),
+                    versions,
+                    iteration: 1,
+                    iteration_letters: String::new(),
+                });
+            }
+        }
+        plays
+    }
+
+    #[test]
+    fn r7748000_a_micro_playing_a_family_moves_its_fold_as_it_moves_its_window() {
+        let catalog = deck_play_versions();
+        let cards: Vec<&str> = catalog
+            .iter()
+            .map(|play| play.card.as_str())
+            .collect::<IndexSet<&str>>()
+            .into_iter()
+            .take(8)
+            .collect();
+        let families: IndexSet<&str> = cards.iter().map(|card| card_family(card)).collect();
+        assert_eq!(families.len(), cards.len(), "eight cards of eight families");
+        let history = synthetic(&cards);
+        let plays = plays_on(&history, &cards);
+        // v9.0.2 and its micro have no game, so the patch reads as a micro playing its family (R1973001).
+        let played: Vec<PatchStep> =
+            history.iter().filter(|step| !step.version.starts_with("v9.0.2")).cloned().collect();
+        let mut whole = every_version_totals(&played, &plays);
+        for version in ["v9.0.1a", "v9.0.3", "v9.1.0a"] {
+            gate(&mut whole, version);
+        }
+
+        for step in &history {
+            let at = step.version.as_str();
+            let rows = CardRows::Folds(window_folds(&history, &whole, None, at));
+            let filed = file_card_totals(whole.clone(), &rows);
+            assert!(most_held(&filed) <= 2, "{at}: a card is held under {} patches", most_held(&filed));
+            same_every_window(&filed, &whole, &history, at);
+
+            let folded = file_card_totals(
+                whole.clone(),
+                &CardRows::Folds(window_folds(&history, &whole, Some(&plays), at)),
+            );
+            same_windows(&folded, &whole, &history, at);
+        }
+        let newest = history.last().expect("a version").version.as_str();
+        let folded = file_card_totals(
+            whole.clone(),
+            &CardRows::Folds(window_folds(&history, &whole, Some(&plays), newest)),
+        );
+        same_play_versions(&folded, &whole, &history, &plays);
+        same_play_versions(&folded, &whole, &history, &major_line_versions(&plays, &history));
+    }
+
+    #[test]
+    fn r7748000_the_folded_snapshot_gives_every_play_version_and_its_major_line_cut() {
+        let history = patch_history();
+        let plays = deck_play_versions();
+        let whole = every_version_totals(&history, &plays);
+        let at = current_patch();
+        let folds = window_folds(&history, &whole, Some(&plays), &at);
+        let rows = CardRows::Folds(folds.clone());
+        assert_eq!(rows.patches(), None, "the play versions read every patch");
+        assert!(rows.reads_rollups(None), "and take the rolled-up play versions whole");
+        let filed = file_card_totals(whole.clone(), &rows);
+
+        // At most one total per span and key: a card's play versions cut at the newest major and the
+        // windows, and the build's two windows for the rest.
+        let mut held: IndexMap<(GameSource, GameMode, Pilot, &str), usize> = IndexMap::new();
+        for (key, cards) in &filed.cards {
+            for card in cards.keys() {
+                *held.entry((key.source, key.mode, key.pilot, card.as_str())).or_default() += 1;
+            }
+        }
+        for ((.., card), patches) in held {
+            let spans = folds.cards.get(card).map_or(0, Vec::len) + 2;
+            assert!(patches <= spans, "{card} under {patches} patches, {spans} spans");
+        }
+        let rows_of = |totals: &StatsTotals| totals.cards.values().map(IndexMap::len).sum::<usize>();
+        assert!(
+            rows_of(&filed) * 2 < rows_of(&whole),
+            "{} totals folded into {}",
+            rows_of(&whole),
+            rows_of(&filed)
+        );
+
+        same_play_versions(&filed, &whole, &history, &plays);
+        same_play_versions(&filed, &whole, &history, &major_line_versions(&plays, &history));
+        same_every_window(&filed, &whole, &history, &at);
+    }
+
+    /// The loads one request made, as (all, all-patch, whole-table); the counts reset after it.
+    async fn reads_of(
+        app: &Arc<App>,
+        loads: &Loads,
+        path: &str,
+        token: Option<&str>,
+    ) -> (usize, usize, usize) {
+        let (status, _, _) = request(app, "GET", path, token, None).await;
+        assert_eq!(status, 200, "{path}");
+        settle().await;
+        (
+            loads.all.swap(0, Ordering::SeqCst),
+            loads.full.swap(0, Ordering::SeqCst),
+            loads.whole.swap(0, Ordering::SeqCst),
+        )
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn r7748000_another_patch_reads_its_own_reach_and_the_history_each_listed_patch_alone() {
+        let gated = count(PUBLIC_STATS_MIN_LIVE_GAMES);
+        let current = current_patch();
+        let versions = load_patch_versions().await;
+        let mut past = versions.iter().rev().filter(|version| **version != current);
+        let short = past.next().expect("a past patch").clone();
+        let old = past.next().expect("a second past patch").clone();
+        let oldest = versions.first().expect("a first patch").clone();
+        let mut records: Vec<Value> =
+            (0..gated).map(|i| game(format!("r7748-old-{i}"), &old, "bo1", "p1")).collect();
+        records.push(game("r7748-short".to_string(), &short, "bo3", "p2"));
+        records.extend((0..gated).map(|i| game(format!("r7748-now-{i}"), &current, "bo3", "p2")));
+        records.extend((0..2).map(|i| game(format!("r7748-oldest-{i}"), &oldest, "bo1", "p1")));
+        let app = test_app().await;
+        insert_records(&app, records.clone()).await;
+        let loads = count_loads(&app).await;
+
+        // The snapshot (one bounded load of every patch), the current drills, then each listed patch past
+        // R654's gate read alone: `old` and the current one, never `short`.
+        let drill = "/api/stats/cards/core-001";
+        assert_eq!(reads_of(&app, &loads, drill, None).await, (4, 1, 0), "{drill}");
+        assert_eq!(reads_of(&app, &loads, &format!("{drill}?face=radiant"), None).await, (0, 0, 0));
+        assert_eq!(reads_of(&app, &loads, &format!("{drill}?mode=bo1"), None).await, (3, 0, 0));
+
+        // Another patch, for anyone or a dev account, loads its own reach once per key, never the whole table.
+        for (path, token) in [
+            (format!("/api/stats/cards?patch={short}"), None),
+            (format!("/api/stats/cards?patch={short}&mode=bo3"), None),
+            (format!("/api/stats/games?patch={old}"), None),
+            (format!("/api/stats/cards?patch={oldest}"), Some(DEV_TOKEN)),
+        ] {
+            assert_eq!(reads_of(&app, &loads, &path, token).await, (1, 1, 0), "{path}");
+            assert_eq!(reads_of(&app, &loads, &path, token).await, (0, 0, 0), "{path} again");
+        }
+
+        let reference = test_app().await;
+        insert_records(&reference, records).await;
+        for (path, token) in [
+            (drill.to_string(), None),
+            (format!("{drill}?mode=bo1&face=normal"), None),
+            (format!("/api/stats/cards?patch={short}&mode=bo3"), None),
+            (format!("/api/stats/cards?patch={oldest}"), Some(DEV_TOKEN)),
+        ] {
+            let (_, _, theirs) = request(&reference, "GET", &path, token, None).await;
+            let (_, _, ours) = request(&app, "GET", &path, token, None).await;
+            assert_eq!(ours, theirs, "{path}");
+        }
+        let row = |patch: &str, games: usize, rate: Value| json!({ "patch": patch, "games": games, "winRate": rate });
+        let (_, _, body) = get_public(&app, drill).await;
+        assert_eq!(body["patches"], json!([row(&old, gated, json!(1.0)), row(&current, gated, json!(0.0))]));
     }
 }
 
@@ -5891,6 +6233,8 @@ mod r5245000_kept_while_they_refresh {
             }
             Db::Pg(..) => panic!("the API tests run on the fake store"),
         }
+        // R7809000: a fold, so no renewal.
+        insert_records(&app, vec![live_game("aged-2")]).await;
         tokio::time::advance(Duration::from_secs(
             u64::try_from(CARD_STATS_CACHE_TTL_SECONDS).expect("a TTL"),
         ))
@@ -5922,6 +6266,147 @@ mod r5245000_kept_while_they_refresh {
         let (status, _, after_idle) = get_public(&app, PATH).await;
         assert_eq!(status, 200);
         assert_eq!(after_idle["totalGames"], json!(2), "a figure let go past its idle time was answered");
+    }
+}
+
+// R7809000: a refresh with no fold since the held snapshot's load reads no totals.
+mod r7809000_renewed_snapshot {
+    use super::*;
+    use crate::support::deps::{TestAppOptions, add_user, test_app_with};
+    use crate::support::store::fake;
+    use jackioh_server::db::store::{Db, StoreError};
+    use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+    use std::time::Duration;
+
+    const PATH: &str = "/api/stats/cards?mode=all";
+
+    const DEV_ID: &str = "d0000000-0000-4000-8000-000000007809";
+
+    fn live_game(id: &str) -> Value {
+        make_game_record(
+            id,
+            RecordOptions {
+                source: Some("live"),
+                p1_deck: Some(vec!["core-001", "core-002"]),
+                ..RecordOptions::default()
+            },
+        )
+    }
+
+    fn ttl() -> Duration {
+        Duration::from_secs(u64::try_from(CARD_STATS_CACHE_TTL_SECONDS).expect("a TTL"))
+    }
+
+    /// A load's totals reads; with `failing`, the generation's read fails.
+    struct Reads {
+        records: Arc<AtomicUsize>,
+        cards: Arc<AtomicUsize>,
+        failing: Arc<AtomicBool>,
+    }
+
+    async fn count_reads(app: &App) -> Reads {
+        let reads = Reads { records: Arc::default(), cards: Arc::default(), failing: Arc::default() };
+        let (records, cards, failing) =
+            (Arc::clone(&reads.records), Arc::clone(&reads.cards), Arc::clone(&reads.failing));
+        match &app.db {
+            Db::Fake(data) => {
+                data.lock().await.on_call = Some(Arc::new(move |method: &str| -> Result<(), StoreError> {
+                    match method {
+                        "statsTotals.loadRecords" => {
+                            records.fetch_add(1, Ordering::SeqCst);
+                        }
+                        "statsTotals.loadAllPatches" => {
+                            cards.fetch_add(1, Ordering::SeqCst);
+                        }
+                        "statsTotals.generation" if failing.load(Ordering::SeqCst) => {
+                            return Err(StoreError::Other("the store is down".to_string()));
+                        }
+                        _ => {}
+                    }
+                    Ok(())
+                }));
+            }
+            Db::Pg(..) => panic!("the API tests run on the fake store"),
+        }
+        reads
+    }
+
+    fn totals_reads(reads: &Reads) -> (usize, usize) {
+        (reads.records.load(Ordering::SeqCst), reads.cards.load(Ordering::SeqCst))
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn r7809000_a_refresh_with_no_fold_since_reads_no_totals_and_keeps_the_figures_from_then() {
+        let app = test_app().await;
+        insert_records(&app, vec![live_game("renew-1")]).await;
+        let (status, _, first) = get_public(&app, PATH).await;
+        assert_eq!(status, 200);
+        assert_eq!(first["totalGames"], json!(1));
+        let reads = count_reads(&app).await;
+
+        tokio::time::advance(ttl()).await;
+        let after = refreshed(&app, PATH).await;
+        assert_eq!(after, first);
+        assert_eq!(totals_reads(&reads), (0, 0), "a refresh with no fold since read the totals again");
+        let (status, _, loading) = get_public(&app, "/api/stats/loading").await;
+        assert_eq!(status, 200, "{loading}");
+        assert_eq!(loading["loadedAgoMs"], json!(0), "the renewed snapshot is not kept from its renewal");
+
+        tokio::time::advance(ttl() - Duration::from_millis(1)).await;
+        let (_, _, within) = get_public(&app, PATH).await;
+        assert_eq!(within, first);
+        settle().await;
+        assert_eq!(totals_reads(&reads), (0, 0));
+
+        insert_records(&app, vec![live_game("renew-2")]).await;
+        tokio::time::advance(Duration::from_millis(1)).await;
+        let fresh = refreshed(&app, PATH).await;
+        assert_eq!(fresh["totalGames"], json!(2), "a refresh after a fold renewed the old figures");
+        assert_eq!(totals_reads(&reads), (1, 1), "a refresh after a fold did not load the totals once");
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn r7809000_a_refresh_that_cannot_read_the_generation_loads_the_totals() {
+        let app = test_app().await;
+        insert_records(&app, vec![live_game("unread-1")]).await;
+        let (status, _, first) = get_public(&app, PATH).await;
+        assert_eq!(status, 200);
+        assert_eq!(first["totalGames"], json!(1));
+        let reads = count_reads(&app).await;
+        reads.failing.store(true, Ordering::SeqCst);
+
+        tokio::time::advance(ttl()).await;
+        let after = refreshed(&app, PATH).await;
+        assert_eq!(after, first);
+        assert_eq!(totals_reads(&reads), (1, 1), "a refresh with no generation read did not load");
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn r7809000_fetch_live_loads_the_totals_though_no_fold_moved_them() {
+        let app = test_app_with(TestAppOptions {
+            env: vec![("DEV_PROFILE_IDS".to_string(), DEV_ID.to_string())],
+            ..TestAppOptions::default()
+        })
+        .await;
+        fake(&app).lock().await.seed_profile(json!({
+            "id": DEV_ID,
+            "userId": "user-7809",
+            "status": "active",
+            "username": "Dev7809",
+            "usernamePrompted": true,
+        }));
+        let dev = add_user(&app, "user-7809", "user-7809@example.test", true);
+        insert_records(&app, vec![live_game("live-1")]).await;
+        let (status, _, first) = get_public(&app, PATH).await;
+        assert_eq!(status, 200);
+        let reads = count_reads(&app).await;
+
+        let (status, _, loading) = request(&app, "POST", "/api/dev/stats-refresh", Some(&dev), None).await;
+        assert_eq!(status, 200, "{loading}");
+        let (status, _, live) = get_public(&app, PATH).await;
+        assert_eq!(status, 200);
+        assert_eq!(live, first);
+        assert_eq!(totals_reads(&reads), (1, 1), "Fetch live renewed the held figures");
     }
 }
 

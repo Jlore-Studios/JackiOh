@@ -736,4 +736,38 @@ describe("e2e-smoke-selection", () => {
     expect(failRun1.stderr).toContain("the list stays SMOKE");
     runWith(failStub);
   });
+
+  it("#7814 --smoke logs the changed-cards warning alongside extras", () => {
+    const warning = "could not read the base abc: no such commit; only the pending patches' cards are played";
+    const stub = makeStub(
+      `#!/bin/sh\ncat <<'JSON'\n${JSON.stringify({ ids: ["core-077"], specs: [], fixtures: [], notes: [], warning })}\nJSON\n`,
+    );
+    const { JACKIOH_SMOKE_DIFF: _diff, ...rest } = process.env;
+    const res = spawnSync(process.execPath, [SCRIPT, "--smoke", "1", "4"], {
+      cwd: E2E,
+      env: { ...rest, JACKIOH_BIN: stub },
+      encoding: "utf8",
+    });
+    expect(res.status, res.stderr).toBe(0);
+    expect(res.stderr).toContain("smoke: + 29-animated-trap.cy.ts");
+    expect(res.stderr).toContain(`smoke: warning: ${warning}`);
+  });
+
+  it("#7814 --smoke fails when the binary exists but errors under JACKIOH_SMOKE_DIFF, and stays SMOKE without a binary", () => {
+    const failStub = makeStub(`#!/bin/sh\nexit 1\n`);
+    const rest = process.env;
+    // An empty path list keeps the real checkout's diff (CI's merge ref) out of the selection.
+    const run = (bin: string) =>
+      spawnSync(process.execPath, [SCRIPT, "--smoke", "1", "4"], {
+        cwd: E2E,
+        env: { ...rest, JACKIOH_SMOKE_DIFF: "1", JACKIOH_BIN: bin, JACKIOH_CHANGED_PATHS: "" },
+        encoding: "utf8",
+      });
+    const failed = run(failStub);
+    expect([failed.status, failed.stdout]).toEqual([1, ""]);
+    expect(failed.stderr).toContain("could not read which cards the pull request changes");
+    const missing = run(join(tmpdir(), "nonexistent-jackioh-bin"));
+    expect(missing.status, missing.stderr).toBe(0);
+    expect(missing.stdout.trim()).toBe("cypress/e2e/01-hotseat-full-game.cy.ts");
+  });
 });

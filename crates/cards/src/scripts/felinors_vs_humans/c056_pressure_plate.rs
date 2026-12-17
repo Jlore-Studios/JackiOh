@@ -111,6 +111,24 @@ mod tests {
         }
 
         #[test]
+        fn a_unit_immune_to_spells_is_still_destroyed() {
+            let mut s = armed(false, json!([WALL]));
+            let wall = s.unit_at(P2, 1).id;
+            s.card_mut(&wall).granted_keywords.push(Keyword::ImmuneToSpells);
+            cast_stockpile(&mut s);
+            assert_eq!(s.count("trapFired"), 1);
+            assert_eq!(enemy_count(&s), 0, "the Plate's destroy is no Spell's");
+        }
+
+        #[test]
+        fn r1839000_a_dormant_enemy_unit_is_no_enemy_unit_so_it_stays_set() {
+            let mut s = armed(false, json!([{ "def": WALL, "slumber": { "turns": 2 } }]));
+            cast_stockpile(&mut s);
+            assert_eq!(s.count("trapFired"), 0);
+            s.expect_in_zone(ID, "field");
+        }
+
+        #[test]
         fn a_unit_play_does_not_spring_it() {
             let mut s = armed(false, json!([WALL]));
             let wall = must(s.hand(P2).into_iter().find(|card| card.def_id == WALL), "p2's Wall");

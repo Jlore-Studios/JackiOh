@@ -82,7 +82,7 @@ import { CardBack, CardFace, useInspectTrigger, type FaceModel } from "../cards/
 import { OwnCopy } from "../cards/fullArt.ts";
 import { chineseName, drawnInChinese } from "../cards/chinese.ts";
 import { setMarkOf } from "../cards/setMark.ts";
-import { formatNumber, isZhCn, t, useLocale } from "../i18n/i18n.ts";
+import { formatNumber, formatSeconds, isZhCn, t, useLocale } from "../i18n/i18n.ts";
 import {
   CatalogContext,
   MatchCardsProvider,
@@ -95,6 +95,7 @@ import { CraftEditor } from "./craft/CraftEditor.tsx";
 import { closeSequence, useSequenceSecondsLeft } from "./sequenceClock.ts";
 import MarketPrompt from "./MarketPrompt.tsx";
 import { faceModelIn, liveFace, sameFaceInfo } from "./faces.ts";
+import { pickRange } from "./promptRange.ts";
 import { useKept } from "./useKept.ts";
 import { lastInputWasKey } from "./focusKeeper.ts";
 import { DISCOVER_OPTION_LIMIT, X_CARD_LIMIT, sideOf, testid } from "./contract.ts";
@@ -945,7 +946,7 @@ function SequenceCountdown(props: { choiceId: string; streak: number }) {
   if (left === null) return null;
   return (
     <p className="prompt-sequence-clock" data-testid="prompt-sequence-clock" data-seconds={left} aria-live="off">
-      {t("Time left: {seconds} s", { seconds: formatNumber(left) })}
+      {t("Time left: {seconds}", { seconds: formatSeconds(left) })}
     </p>
   );
 }
@@ -1806,7 +1807,7 @@ function PromptModal(props: {
         ? picker.items.filter((item) => !named.has(item.key) || (confirms && selected.includes(item.key)))
         : [];
     const cancels = !readOnly && props.onCancel !== undefined;
-    const range = picker.min === picker.max ? formatNumber(picker.min) : `${formatNumber(picker.min)}–${formatNumber(picker.max)}`;
+    const range = pickRange(picker.min, picker.max);
     return (
       <div className="prompt-scrim" data-testid="prompt-scrim" data-read-only={readOnly ? "true" : undefined}>
         {picker.lanes === undefined ? null : <LanePick lanes={picker.lanes} readOnly={readOnly} />}
@@ -1863,7 +1864,7 @@ function PromptModal(props: {
     );
   }
 
-  const range = picker.min === picker.max ? formatNumber(picker.min) : `${formatNumber(picker.min)}–${formatNumber(picker.max)}`;
+  const range = pickRange(picker.min, picker.max);
 
   return (
     <div

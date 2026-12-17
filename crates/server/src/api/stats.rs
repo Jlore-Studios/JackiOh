@@ -5,8 +5,8 @@
 //! `CARD_STATS_CACHE_TTL_SECONDS`, per patch, `?source=`, `?pilot=` and `?mode=` (`KeptReports`).
 //! R1044000: totals are the records folded as written (`db::store::Tx::stats_totals_load`). R2491000: one
 //! drill-down history per `?pilot=` and `?mode=` (`KeptHistory`). R3067000 (amends R978000, R1367000,
-//! R2491000): all are cut from one snapshot of every patch's totals (`kept_snapshot`); a patch the server
-//! does not ship reads its own totals, never kept.
+//! R2491000): the build's windows are cut from one snapshot (`kept_snapshot`); a patch the server does not
+//! ship reads its own totals, never kept.
 //!
 //! R1583000: `GET /api/stats/play-rates`, kept `PLAY_RATES_REFRESH_SECONDS`. R1771000: `PUT /api/stats/player`
 //! keeps R1142000's summary inputs for catalog cards alone (`account_copy`). R1994000: `GET /api/stats/games`,
@@ -41,6 +41,8 @@
 //!
 //! R5368000 (amends R4965000, R5174000): the retention loop rolls up the card totals of every shipped
 //! version before the run kept as filed (`roll_up_totals`, `CardRows::reads_rollups`), then deletes them.
+//!
+//! R7748000: the snapshot folds the build's windows (`window_folds`); another patch loads its own.
 
 use std::cmp::Ordering;
 use std::future::Future;
@@ -55,7 +57,7 @@ use indexmap::{IndexMap, IndexSet};
 use serde::Serialize;
 use serde_json::{Map, Value, json};
 use tokio::runtime::{Handle, RuntimeFlavor};
-use tokio::sync::OnceCell;
+use tokio::sync::{OnceCell, OwnedSemaphorePermit, Semaphore};
 
 use jackioh_cards::{
     change_totals_since, deck_play_versions, patch_balance_lines, patch_history, patch_ship_dates,
@@ -65,17 +67,17 @@ use jackioh_engine::subsystems::{ChaosGroup, chaos_table_of};
 use jackioh_engine::wire::stats::PlayVersion;
 use jackioh_engine::wire::stats::{
     CardDrill, CardStats, CardStatsFilter, CardStatsReport, CardTier, CardWindow, CreatedStats, GameFigures,
-    GameMode, GameSource, HallPair, ModeFilter, PatchStep, PatchWindow, PilotFilter, PilotPairFigures,
-    PlayVersionFigures, PlayVersionQuery, PlayVersionTable, RolledKind, SourceFilter, StatsFace, StatsField,
-    StatsTotals, SwingReport, SwingRows, SwingTally, Tally, TotalsKey, VariantKind, WindowQuery,
-    WindowRequest, WindowSource, WindowedCreated, WindowedGames, WindowedReport, add_created, add_stats,
-    card_family, card_stats_of, card_window, collapse_gameless, created_face_adjusted, created_face_field,
-    created_face_side, face_adjusted, face_drills_of, face_side, face_stats_field, hall_of_fame,
-    held_adjusted, major_line_versions, output_field, output_figures, patch_windows, play_rate,
+    GameMode, GameSource, HallPair, ModeFilter, PatchStep, PatchTier, PatchWindow, PilotFilter,
+    PilotPairFigures, PlayVersionFigures, PlayVersionQuery, PlayVersionTable, RolledKind, SourceFilter,
+    StatsFace, StatsField, StatsTotals, SwingReport, SwingRows, SwingTally, Tally, TotalsKey, VariantKind,
+    WindowQuery, WindowRequest, WindowSource, WindowedCreated, WindowedGames, WindowedReport, add_created,
+    add_stats, card_family, card_stats_of, card_window, collapse_gameless, created_face_adjusted,
+    created_face_field, created_face_side, face_adjusted, face_drills_of, face_side, face_stats_field,
+    hall_of_fame, held_adjusted, major_line_versions, output_field, output_figures, patch_windows, play_rate,
     play_version_figures, radiant_gap, rolled_field, rolled_figures, round_share, seen, sources_of,
     stats_field, swing_baseline, swing_report, tier_in, variant_field, variant_figures, variant_rows,
-    variant_sides, wilson_interval, win_rate, windowed_card_stats, windowed_game_figures,
-    windowed_swing_rows,
+    variant_sides, versions_before_newest_major, wilson_interval, win_rate, windowed_card_stats,
+    windowed_game_figures, windowed_swing_rows,
 };
 use jackioh_engine::wire::stats::{CardTrait, card_traits};
 use jackioh_engine::{
@@ -84,6 +86,7 @@ use jackioh_engine::{
 
 use crate::api::catalog::load_patch_versions;
 use crate::api::collection::caller_profile;
+use crate::api::cursor::{bad_before, count_part, join_parts, split_parts, time_part, uuid_part};
 use crate::api::dev::{dev_caller, is_dev};
 use crate::api::http::{
     ApiError, ApiErrorCode, ApiResult, Req, bad_request, lock, now_ms, ok_of, open_route_profile,
@@ -92,16 +95,16 @@ use crate::api::http::{
 use crate::app::App;
 use crate::config::{
     CARD_STATS_CACHE_TTL_SECONDS, CARD_STATS_CO_PLAYED_TOP, CARD_STATS_CURVE_TOP,
-    CARD_STATS_KEPT_IDLE_SECONDS, CARD_STATS_KEPT_REPORTS, CARD_STATS_MAX_AGE_SECONDS, CARD_STATS_MIN_SAMPLE,
-    HALL_OF_FAME_LIST_LEN, MS_PER_SECOND, PLAY_RATES_MIN_GAMES, PLAY_RATES_REFRESH_SECONDS,
-    PLAYER_SEARCH_MAX_CHARS, PLAYER_STATS_BYTES_MAX, PLAYER_STATS_CACHE_TTL_SECONDS,
-    PLAYER_STATS_CURSOR_FUTURE_MAX_MS, PLAYER_STATS_PAGE_LIMIT, PLAYER_STATS_PAGE_MAX,
-    PUBLIC_STATS_MIN_LIVE_GAMES, PUBLIC_STATS_PATCHES_LINE_BEFORE, PUBLIC_STATS_PATCHES_NEWEST,
-    STATS_ROLL_UP_VERSIONS_PER_PASS,
+    CARD_STATS_KEPT_IDLE_SECONDS, CARD_STATS_KEPT_REPORTS, CARD_STATS_LOADS_AT_ONCE,
+    CARD_STATS_MAX_AGE_SECONDS, CARD_STATS_MIN_SAMPLE, HALL_OF_FAME_LIST_LEN, MS_PER_SECOND,
+    PLAY_RATES_MIN_GAMES, PLAY_RATES_REFRESH_SECONDS, PLAYER_SEARCH_MAX_CHARS, PLAYER_STATS_BYTES_MAX,
+    PLAYER_STATS_CACHE_TTL_SECONDS, PLAYER_STATS_CURSOR_FUTURE_MAX_MS, PLAYER_STATS_PAGE_LIMIT,
+    PLAYER_STATS_PAGE_MAX, PUBLIC_STATS_MIN_LIVE_GAMES, PUBLIC_STATS_PATCHES_LINE_BEFORE,
+    PUBLIC_STATS_PATCHES_NEWEST, STATS_ROLL_UP_VERSIONS_PER_PASS,
 };
 use crate::db::store::{
-    CardFiling, CardRows, Db, PlayerStatsCursor, PlayerStatsListOptions, StatsAnswerRow, StatsTotalsQuery,
-    StoreError,
+    CardFiling, CardFolds, CardRows, Db, PlayerStatsCursor, PlayerStatsListOptions, StatsAnswerRow,
+    StatsTotalsQuery, StoreError,
 };
 use crate::env::js_number;
 use crate::username::username_key;
@@ -1176,9 +1179,10 @@ async fn totals_in(
     Ok(totals)
 }
 
-/// R3067000: every patch's totals as kept: one load when none finished in the last
+/// R3067000: the snapshot as kept: one load when none finished in the last
 /// `CARD_STATS_CACHE_TTL_SECONDS`, however many requests miss it; a failed load is kept for no one.
-/// R4965000: the records and game totals first, then the card totals as `snapshot_filing` files them.
+/// R4965000: the records and game totals first, then the card totals as `window_folds` folds them
+/// (R7748000).
 /// R5174000: only the versions kept as filed unless `reach` asks for the older ones too. R5186000: the load
 /// runs on its own task, so a read that gives up leaves it for the next to join. R5245000: the one past its
 /// time is let go as its next loads, so one is held at a time; meanwhile the figure `held` finds answers at
@@ -1196,7 +1200,7 @@ async fn kept_snapshot<T>(
             held: Arc::clone(snapshot),
         }));
     }
-    let source = SnapshotSource::of(app, folds);
+    let source = SnapshotSource::of(app, &keep, folds);
     if let Some(figure) = held(now) {
         refresh(keep, async move { source.load().await });
         return Ok(CutFrom::Held(figure));
@@ -1343,16 +1347,19 @@ struct SnapshotSource {
     load: Arc<Mutex<SnapshotLoad>>,
     folds: bool,
     answers: Arc<AnswerSource>,
+    /// R7809000.
+    renews: RenewSlot,
 }
 
 impl SnapshotSource {
-    fn of(app: &App, folds: bool) -> SnapshotSource {
+    fn of(app: &App, keep: &KeptTotalsCell, folds: bool) -> SnapshotSource {
         SnapshotSource {
             db: app.db.clone(),
             version: app.catalog.version.clone(),
             load: Arc::clone(&app.card_stats.load),
             folds,
             answers: app.card_stats.answer_source(app),
+            renews: app.card_stats.renew_slot(keep),
         }
     }
 
@@ -1361,6 +1368,7 @@ impl SnapshotSource {
     /// public answers written with it in the last step.
     async fn load(&self) -> Result<Arc<Snapshot>, ApiError> {
         let mut ticket = LoadTicket::begin(Arc::clone(&self.load));
+        let renews = lock(&self.renews).take();
         // R5364000: before any totals, so a kept answer never claims a fold its figures lack. A failure keeps
         // no answer and fails no load.
         let generation = generation_in(&self.db)
@@ -1369,16 +1377,22 @@ impl SnapshotSource {
                 tracing::warn!(event = "stats.answers.write_failed", message = %error.message);
             })
             .ok();
+        // R7809000: no fold since, so kept from now.
+        if let Some(renewed) = renews.and_then(|held| held.renewed(generation, now_ms())) {
+            tracing::info!(event = "stats.snapshot.renewed", generation = renewed.generation);
+            ticket.done = true;
+            return Ok(Arc::new(renewed));
+        }
         let history = patch_history();
         let records = totals_in(&self.db, None, false, CardRows::None).await?;
-        let mut filing = snapshot_filing(&history, &records, &deck_play_versions(), &self.version);
-        if !self.folds {
-            filing.folded.clear();
-        }
+        let plays = self.folds.then(deck_play_versions);
+        let folds = window_folds(&history, &records, plays.as_deref(), &self.version);
+        drop(records);
         ticket.step(LoadStep::CardTotals);
-        let totals = totals_in(&self.db, None, false, CardRows::Filed(filing.clone())).await?;
+        let totals = totals_in(&self.db, None, false, CardRows::Folds(folds)).await?;
         ticket.step(LoadStep::Snapshot);
-        let mut snapshot = blocking(|| Snapshot::new(&history, totals, filing, now_ms()));
+        let mut snapshot = Snapshot::new(totals, &self.version, now_ms());
+        snapshot.generation = generation;
         // R5271001: the first-read window is cut here, in the last step, so a read that gave up before the
         // snapshot landed leaves no cut for the next to wait on.
         let key = shared_key(&self.version);
@@ -1630,7 +1644,7 @@ fn refresh_snapshot(app: &App, reach: Reach) {
     if keep.cell.get().is_some() {
         return;
     }
-    let source = SnapshotSource::of(app, folds);
+    let source = SnapshotSource::of(app, &keep, folds);
     refresh(keep, async move { source.load().await });
 }
 
@@ -1696,18 +1710,21 @@ struct WindowCut {
     pilot: PublicStatsPilot,
     mode: PublicStatsMode,
     load: Arc<Mutex<SnapshotLoad>>,
+    permits: LoadPermits,
 }
 
 impl WindowCut {
-    /// The window's figures, cut off the worker threads (`blocking`) from the snapshot's totals or, for a
-    /// patch past it, its own reach loaded now (R4965000). The cut is the load's last step, which
+    /// The window's figures, cut off the worker threads (`blocking`) from the snapshot's totals or, for
+    /// another patch, its own reach loaded now (R4965000, R7748000). The cut is the load's last step, which
     /// `GET /api/stats/loading` reports.
     async fn window(&self) -> Result<Arc<KeptWindow>, ApiError> {
         let _ticket = LoadTicket::begin_at(Arc::clone(&self.load), LoadStep::Snapshot);
-        let own = if self.held.holds(&self.at) {
-            None
+        let (own, _permit) = if self.held.holds(&self.at) {
+            (None, None)
         } else {
-            Some(totals_in(&self.db, None, false, self.held.reach_rows(&self.at)).await?)
+            let permit = self.permits.take().await?;
+            let rows = self.held.reach_rows(&self.history, &self.at);
+            (Some(totals_in(&self.db, None, false, rows).await?), Some(permit))
         };
         let totals = own.as_ref().unwrap_or(&self.held.totals);
         let window = blocking(|| {
@@ -1796,6 +1813,92 @@ pub fn reach_of(windows: &[PatchWindow], versions: &IndexSet<String>, at: &str) 
     let oldest = windows.get(own + 1).unwrap_or(&windows[own]);
     let from = versions.get_index_of(oldest.versions.first()?)?;
     Some((from, to))
+}
+
+/// SPEC §11 R7748000: the card totals' folds for `at`: each family's window and the one before over the
+/// collapsed history (R1973001); with `plays`, every patch, each play version cut at the newest major and
+/// those windows. A version `history` lacks is kept as filed.
+pub fn window_folds(
+    history: &[PatchStep],
+    records: &StatsTotals,
+    plays: Option<&[PlayVersion]>,
+    at: &str,
+) -> CardFolds {
+    let collapsed = collapse_gameless(history, |version| records.games(version));
+    let mut folds = CardFolds {
+        versions: history.iter().map(|step| step.version.clone()).collect(),
+        every_patch: plays.is_some(),
+        ..CardFolds::default()
+    };
+    match collapsed.iter().position(|step| step.version == at) {
+        Some(to) => {
+            let start = |place: usize, family: Option<&str>| {
+                let window = card_window(
+                    &collapsed,
+                    &collapsed[place].version,
+                    family,
+                    WindowRequest::Live,
+                    |_| 0,
+                );
+                place + 1 - window.versions.len().clamp(1, place + 1)
+            };
+            let spans = |family: Option<&str>| {
+                let own = start(to, family);
+                let before = own.checked_sub(1).map(|last| (start(last, family), last));
+                before
+                    .into_iter()
+                    .chain([(own, to)])
+                    .collect::<Vec<(usize, usize)>>()
+            };
+            folds.shared = spans(None);
+            let from = folds.shared.first().map_or(to, |(first, _)| *first);
+            for step in &collapsed[from..=to] {
+                if step.tier != PatchTier::Micro {
+                    continue;
+                }
+                for family in &step.plays {
+                    if folds.families.contains_key(family) {
+                        continue;
+                    }
+                    let own = spans(Some(family));
+                    if own != folds.shared {
+                        folds.families.insert(family.clone(), own);
+                    }
+                }
+            }
+        }
+        None => folds.also_kept.push(at.to_string()),
+    }
+    let newest_major = versions_before_newest_major(history).len();
+    for play in plays.unwrap_or_default() {
+        let (Some(first), Some(last)) = (
+            folds.versions.get_index_of(play.first()),
+            folds.versions.get_index_of(play.last()),
+        ) else {
+            continue;
+        };
+        let windows = folds
+            .families
+            .get(card_family(&play.card))
+            .unwrap_or(&folds.shared);
+        let mut cuts: Vec<usize> = windows
+            .iter()
+            .flat_map(|(first, last)| [*first, last + 1])
+            .chain([newest_major])
+            .filter(|cut| first < *cut && *cut <= last)
+            .collect();
+        cuts.sort_unstable();
+        cuts.dedup();
+        let mut spans = Vec::new();
+        let mut begin = first;
+        for cut in cuts {
+            spans.push((begin, cut - 1));
+            begin = cut;
+        }
+        spans.push((begin, last));
+        folds.cards.entry(play.card.clone()).or_default().extend(spans);
+    }
+    folds
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -1967,11 +2070,11 @@ type KeptTotalsCell = Keep<Arc<Snapshot>>;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Reach {
-    /// The versions kept as filed (R4965000) alone: what the cards, games, drill-down and win-rate
-    /// snapshot read.
+    /// The build's window and the one before, folded per card (R7748000) and read alone: what the cards,
+    /// games, drill-down and win-rate snapshot read.
     Kept,
-    /// Those, and every deck card's earlier play versions folded in (R4965000): what the play versions'
-    /// table (R4675001) and the Hall of Fame cut from it (R4681001) read.
+    /// Every version read, each deck card's play versions folded in too (R4965000, R7748000): what the
+    /// play versions' table (R4675001) and the Hall of Fame cut from it (R4681001) read.
     Folded,
 }
 
@@ -1982,73 +2085,80 @@ struct TotalsCells {
     /// The cell that folds them in, made when the play versions' table asks after a read of `kept` that
     /// does not.
     folded: Option<KeptTotalsCell>,
+    /// R7809000: the snapshot `kept` replaces, until its load takes it.
+    renews: RenewSlot,
 }
 
-/// R3067000: every patch's totals, and when their load finished (R5245000), which the windows and histories
-/// cut from them are kept by.
+/// SPEC §11 R7809000: taken by the load before any read, so one snapshot is held at a time (R5245000).
+type RenewSlot = Arc<Mutex<Option<Arc<Snapshot>>>>;
+
+/// R3067000: the snapshot, and when its load finished (R5245000).
 struct KeptTotals {
     made_at: i64,
     held: Arc<Snapshot>,
 }
 
-/// R4965000: the kept snapshot: the totals, how their card totals were filed (`snapshot_filing`), and the
-/// shared windows (`patch_windows`).
+/// R7748000: every patch's records, and the card totals folded for `at` (`window_folds`).
 struct Snapshot {
-    totals: StatsTotals,
-    filing: CardFiling,
-    windows: Vec<PatchWindow>,
+    totals: Arc<StatsTotals>,
+    at: String,
     loaded_at: i64,
-    /// R5271001: the window at `shared_key`, cut by the load; none for a version the snapshot does not hold
-    /// as filed.
+    /// R7809000: the generation read before its load.
+    generation: Option<i64>,
+    /// R5271001: the window at `shared_key`, cut by the load; none for a version the snapshot does not hold.
     shared: Option<(ReportKey, Arc<KeptWindow>)>,
 }
 
 impl Snapshot {
-    fn new(history: &[PatchStep], totals: StatsTotals, filing: CardFiling, loaded_at: i64) -> Snapshot {
-        let windows = patch_windows(
-            history,
-            |version| totals.games(version),
-            |version| totals.live_games(version),
-        );
+    fn new(totals: StatsTotals, at: &str, loaded_at: i64) -> Snapshot {
         Snapshot {
-            totals,
-            filing,
-            windows,
+            totals: Arc::new(totals),
+            at: at.to_string(),
             loaded_at,
+            generation: None,
             shared: None,
         }
     }
 
-    fn holds_patch(&self, version: &str) -> bool {
-        self.filing.also_kept.iter().any(|kept| kept == version)
-            || self
-                .filing
-                .versions
-                .get_index_of(version)
-                .is_some_and(|at| (self.filing.kept_from..=self.filing.kept_to).contains(&at))
-    }
-
-    /// R4965000: whether the figures at `at` can be cut from the snapshot: every version they read
-    /// (`reach_of`) is held as filed. A version no window holds reads its own totals (R1367000).
-    fn holds(&self, at: &str) -> bool {
-        match reach_of(&self.windows, &self.filing.versions, at) {
-            Some((from, to)) => from >= self.filing.kept_from && to <= self.filing.kept_to,
-            None => self.holds_patch(at),
-        }
-    }
-
-    /// R4965000: the card totals the figures at `at` read, for a patch past the snapshot's (a dev account's,
-    /// R4677000): every patch's records and game totals, and the card totals of `at`'s reach alone.
-    fn reach_rows(&self, at: &str) -> CardRows {
-        let (kept_from, kept_to) =
-            reach_of(&self.windows, &self.filing.versions, at).unwrap_or((usize::MAX, usize::MAX));
-        CardRows::Filed(CardFiling {
-            versions: self.filing.versions.clone(),
-            kept_from,
-            kept_to,
-            also_kept: Vec::new(),
-            folded: IndexMap::new(),
+    /// SPEC §11 R7809000: kept from `now` when `generation` is the one read before its load.
+    fn renewed(&self, generation: Option<i64>, now: i64) -> Option<Snapshot> {
+        let generation = generation?;
+        (self.generation? == generation).then(|| Snapshot {
+            totals: Arc::clone(&self.totals),
+            at: self.at.clone(),
+            loaded_at: now,
+            generation: Some(generation),
+            shared: self.shared.clone(),
         })
+    }
+
+    /// R7748000: only the version it folds for.
+    fn holds(&self, at: &str) -> bool {
+        self.at == at
+    }
+
+    /// R7748000: another patch's own folds.
+    fn reach_rows(&self, history: &[PatchStep], at: &str) -> CardRows {
+        CardRows::Folds(window_folds(history, &self.totals, None, at))
+    }
+}
+
+/// SPEC §11 R7748000: `CARD_STATS_LOADS_AT_ONCE` loads at once, none held awaiting a kept value.
+#[derive(Clone)]
+struct LoadPermits(Arc<Semaphore>);
+
+impl Default for LoadPermits {
+    fn default() -> LoadPermits {
+        LoadPermits(Arc::new(Semaphore::new(CARD_STATS_LOADS_AT_ONCE)))
+    }
+}
+
+impl LoadPermits {
+    async fn take(&self) -> Result<OwnedSemaphorePermit, ApiError> {
+        Arc::clone(&self.0)
+            .acquire_owned()
+            .await
+            .map_err(|error| ApiError::internal(format!("the card statistics' loads stopped: {error}")))
     }
 }
 
@@ -2058,15 +2168,15 @@ impl Snapshot {
 pub struct KeptReports {
     entries: Kept<ReportKey, Arc<PatchReport>>,
     windows: Kept<ReportKey, Arc<KeptWindow>>,
-    /// R2491000: the card drill-downs' patch histories, per `?pilot=` and `?mode=` (R4673001: and `?face=`).
-    histories: Kept<(PublicStatsPilot, PublicStatsMode, StatsFace), Arc<KeptHistory>>,
+    /// R2491000: the card drill-downs' patch histories, per `?pilot=` and `?mode=`.
+    histories: Kept<(PublicStatsPilot, PublicStatsMode), Arc<KeptHistory>>,
     /// R4675001: the play versions' tables `GET /api/stats/versions` reads, per `?pilot=` and `?mode=`
     /// (R5040000: and `?scope=`).
     versions: Kept<(PublicStatsPilot, PublicStatsMode, PublicStatsScope), Arc<PlayVersionTable>>,
     hall: Kept<PublicStatsMode, Arc<HallOfFameBody>>,
-    /// R3067000: every patch's totals, which every kept window and history is cut from. R5174000: beside
-    /// them, the same with the older play versions folded in, when the play versions' table asked after.
+    /// R3067000: the snapshot. R5174000: beside it, one folding the play versions in.
     totals: Mutex<Option<TotalsCells>>,
+    permits: LoadPermits,
     play_rates: Kept<(), Arc<PlayRatesResponse>>,
     load: Arc<Mutex<SnapshotLoad>>,
     stored: Kept<StatsAnswer, Option<Arc<StoredAnswer>>>,
@@ -2123,11 +2233,7 @@ impl KeptReports {
         held(&self.windows, key, now, CARD_STATS_CACHE_TTL_SECONDS)
     }
 
-    fn held_history(
-        &self,
-        key: &(PublicStatsPilot, PublicStatsMode, StatsFace),
-        now: i64,
-    ) -> Option<Arc<KeptHistory>> {
+    fn held_history(&self, key: &(PublicStatsPilot, PublicStatsMode), now: i64) -> Option<Arc<KeptHistory>> {
         held(&self.histories, key, now, CARD_STATS_CACHE_TTL_SECONDS)
     }
 
@@ -2184,7 +2290,7 @@ impl KeptReports {
         kept_cell(&self.windows, key, now, CARD_STATS_CACHE_TTL_SECONDS)
     }
 
-    fn history_cell(&self, key: (PublicStatsPilot, PublicStatsMode, StatsFace), now: i64) -> KeptHistoryCell {
+    fn history_cell(&self, key: (PublicStatsPilot, PublicStatsMode), now: i64) -> KeptHistoryCell {
         kept_cell(&self.histories, key, now, CARD_STATS_CACHE_TTL_SECONDS)
     }
 
@@ -2232,7 +2338,7 @@ impl KeptReports {
         })
     }
 
-    /// R3067000: the cell of every patch's totals, and whether it folds the older play versions in
+    /// R3067000: the snapshot's cell, and whether it folds the play versions in
     /// (R5174000). A read that needs them takes a cell that does, so everything cut from either is kept and
     /// dropped together. R5245000: the cells are made again once the held snapshot's load finished
     /// `CARD_STATS_CACHE_TTL_SECONDS` before `now`, never while it loads; a folding load under way is joined.
@@ -2250,8 +2356,12 @@ impl KeptReports {
             // load still under way is kept, to be joined, so no second folding load starts beside it
             // (R5174000).
             let folds = reach == Reach::Folded;
-            let folding = kept
-                .take()
+            let old = kept.take();
+            let held = old
+                .as_ref()
+                .filter(|cells| cells.kept_folds == folds)
+                .and_then(|cells| cells.kept.cell.get().cloned());
+            let folding = old
                 .and_then(|cells| cells.folded)
                 .filter(|folded| folded.cell.get().is_none());
             *kept = Some(match folding {
@@ -2259,11 +2369,13 @@ impl KeptReports {
                     kept: folding,
                     kept_folds: true,
                     folded: None,
+                    renews: RenewSlot::default(),
                 },
                 folded => TotalsCells {
                     kept: Keep::new(None),
                     kept_folds: folds,
                     folded,
+                    renews: Arc::new(Mutex::new(held)),
                 },
             });
         }
@@ -2275,6 +2387,14 @@ impl KeptReports {
         (folded.clone(), true)
     }
 
+    /// R7809000: what a load filling `keep` may renew; none but for the kept cell.
+    fn renew_slot(&self, keep: &KeptTotalsCell) -> RenewSlot {
+        lock(&self.totals)
+            .as_ref()
+            .filter(|cells| Arc::ptr_eq(&cells.kept.cell, &keep.cell))
+            .map_or_else(RenewSlot::default, |cells| Arc::clone(&cells.renews))
+    }
+
     /// R1583000: the play rates' cell made less than `PLAY_RATES_REFRESH_SECONDS` before `now`, or a new
     /// empty one (R5245000: serving the rates it replaces while it fills).
     fn play_rates_cell(&self, now: i64) -> PlayRatesCell {
@@ -2284,7 +2404,7 @@ impl KeptReports {
     /// R5274000: a dev account's Fetch live. Every figure kept is let go, and the snapshot with them, so the
     /// next read loads the totals again and waits; R5364000: and what was read of the kept answers, which
     /// `post_refresh` drops first. A load under way is kept, to be joined, and so is a folding load
-    /// (R5174000). The play rates are kept (`PLAY_RATES_REFRESH_SECONDS`).
+    /// (R5174000). The play rates are kept (`PLAY_RATES_REFRESH_SECONDS`). Nothing renews (R7809000).
     pub fn let_go(&self) {
         lock(&self.stored).clear();
         lock(&self.entries).clear();
@@ -2293,6 +2413,9 @@ impl KeptReports {
         lock(&self.versions).clear();
         lock(&self.hall).clear();
         let mut totals = lock(&self.totals);
+        if let Some(cells) = totals.as_ref() {
+            lock(&cells.renews).take();
+        }
         if totals
             .as_ref()
             .is_some_and(|cells| cells.kept.cell.get().is_some())
@@ -2305,6 +2428,7 @@ impl KeptReports {
                 kept: folding,
                 kept_folds: true,
                 folded: None,
+                renews: RenewSlot::default(),
             });
         }
     }
@@ -2416,11 +2540,12 @@ async fn shipped_window(
         pilot,
         mode,
         load: Arc::clone(&app.card_stats.load),
+        permits: app.card_stats.permits.clone(),
     };
     kept_value(keep, async move { cut.window().await }).await
 }
 
-/// R1367000: the windowed report at `at`, as kept: cut from every patch's totals (`kept_snapshot`).
+/// R1367000: the windowed report at `at`, as kept (`kept_snapshot`).
 /// R978000, amended by R3067000: a patch the server does not ship is never kept, and its window is that
 /// patch alone (the engine's `resolve`); the patch lists come from the kept window of the current patch.
 async fn kept_window(
@@ -2444,8 +2569,11 @@ async fn kept_window(
         PublicStatsMode::All,
     )
     .await?;
+    let permit = app.card_stats.permits.take().await?;
     let own = totals_for(app, Some(at), false, CardRows::All).await?;
     let mut window = blocking(|| window_over(&own, history, at, source, pilot, mode));
+    drop(own);
+    drop(permit);
     window.history.clone_from(&shared.history);
     window.patches.clone_from(&shared.patches);
     Ok(Arc::new(window))
@@ -2527,7 +2655,9 @@ async fn kept_report(
     let compute = {
         let db = app.db.clone();
         let patch = patch.to_string();
+        let permits = app.card_stats.permits.clone();
         async move {
+            let _permit = permits.take().await?;
             let totals = totals_in(&db, Some(&patch), with_drills, CardRows::All).await?;
             Ok::<_, ApiError>(Arc::new(patch_report(
                 &totals,
@@ -2556,58 +2686,58 @@ async fn kept_report(
 /// `patch_report` counts it (R2777002: under All Random, its seen tally; R4673001: on a face, the seats
 /// that played it on that face).
 struct KeptHistory {
-    patches: Vec<(String, IndexMap<String, Tally>)>,
+    faces: IndexMap<StatsFace, Vec<HistoryPatch>>,
+}
+
+type HistoryPatch = (String, IndexMap<String, Tally>);
+
+impl KeptHistory {
+    fn patches(&self, face: StatsFace) -> &[HistoryPatch] {
+        self.faces.get(&face).map_or(&[], Vec::as_slice)
+    }
 }
 
 type KeptHistoryCell = Keep<Arc<KeptHistory>>;
 
-/// R2491000: the patch history of `versions` for `pilot` and `mode` over `totals`, each version cut by
-/// `patch_report` as its own load was (R978000).
-fn history_over(
+/// R2491000: `version`'s history row on every face, none short of R654's gate.
+fn history_row(
     totals: &StatsTotals,
-    versions: &[String],
+    version: &str,
     pilot: PublicStatsPilot,
     mode: PublicStatsMode,
-    face: StatsFace,
-) -> KeptHistory {
-    let patches = versions
-        .iter()
-        .filter_map(|version| {
-            let kept = patch_report(
-                totals,
-                version,
-                SourceParam::Default,
-                pilot.filter(),
-                mode.filter(),
-                false,
-            );
-            (kept.live_games >= PUBLIC_STATS_MIN_LIVE_GAMES).then(|| {
-                let cards: IndexMap<String, Tally> = kept
+) -> Option<IndexMap<StatsFace, IndexMap<String, Tally>>> {
+    let kept = patch_report(
+        totals,
+        version,
+        SourceParam::Default,
+        pilot.filter(),
+        mode.filter(),
+        false,
+    );
+    (kept.live_games >= PUBLIC_STATS_MIN_LIVE_GAMES).then(|| {
+        StatsFace::ALL
+            .iter()
+            .map(|&face| {
+                let cards = kept
                     .report
                     .cards
-                    .into_iter()
-                    .map(|stat| {
-                        let counted = mode.counted_on(&stat, face);
-                        (stat.card, counted)
-                    })
+                    .iter()
+                    .map(|stat| (stat.card.clone(), mode.counted_on(stat, face)))
                     .collect();
-                (version.clone(), cards)
+                (face, cards)
             })
-        })
-        .collect();
-    KeptHistory { patches }
+            .collect()
+    })
 }
 
-/// R2491000: the patch history of `versions` for `pilot` and `mode`, as kept: off every patch's totals
-/// (R3067000: `kept_snapshot`), kept as long as that snapshot.
+/// R2491000: the patch history of `versions`, as kept. R7748000: each listed patch read alone.
 async fn kept_history(
     app: &App,
     versions: &[String],
     pilot: PublicStatsPilot,
     mode: PublicStatsMode,
-    face: StatsFace,
 ) -> Result<Arc<KeptHistory>, ApiError> {
-    let key = (pilot, mode, face);
+    let key = (pilot, mode);
     let snapshot = match kept_snapshot(app, Reach::Kept, |now| app.card_stats.held_history(&key, now)).await?
     {
         CutFrom::Snapshot(snapshot) => snapshot,
@@ -2615,29 +2745,45 @@ async fn kept_history(
     };
     let keep = app.card_stats.history_cell(key, snapshot.made_at);
     let versions = versions.to_vec();
+    let db = app.db.clone();
+    let build = app.catalog.version.clone();
+    let permits = app.card_stats.permits.clone();
     kept_value(keep, async move {
-        let held: Vec<String> = versions
+        let records = &snapshot.held.totals;
+        let mut filing =
+            blocking(|| snapshot_filing(&patch_history(), records, &deck_play_versions(), &build));
+        filing.folded.clear();
+        let run: IndexSet<String> = filing.patches().unwrap_or_default().into_iter().collect();
+        let listed: Vec<String> = versions
             .into_iter()
-            .filter(|version| snapshot.held.holds_patch(version))
+            .filter(|version| {
+                run.contains(version) && records.live_games(version) >= PUBLIC_STATS_MIN_LIVE_GAMES
+            })
             .collect();
-        Ok::<_, ApiError>(Arc::new(history_over(
-            &snapshot.held.totals,
-            &held,
-            pilot,
-            mode,
-            face,
-        )))
+        let mut faces: IndexMap<StatsFace, Vec<HistoryPatch>> =
+            StatsFace::ALL.iter().map(|&face| (face, Vec::new())).collect();
+        for version in listed {
+            let _permit = permits.take().await?;
+            let totals = totals_in(&db, Some(&version), false, CardRows::All).await?;
+            let Some(row) = blocking(|| history_row(&totals, &version, pilot, mode)) else {
+                continue;
+            };
+            drop(totals);
+            for (face, cards) in row {
+                faces.entry(face).or_default().push((version.clone(), cards));
+            }
+        }
+        Ok::<_, ApiError>(Arc::new(KeptHistory { faces }))
     })
     .await
 }
 
 type KeptVersionsCell = Keep<Arc<PlayVersionTable>>;
 
-/// R4675001: every deck card's play versions' figures for `pilot` and `mode`, as kept: off every patch's
-/// totals (R3067000: `kept_snapshot`; R5174000: with the older play versions folded in), kept as long as
-/// that snapshot. R5040000: under `PublicStatsScope::Major`, the live ones alone, each cut to the newest
-/// major's line, read against their own field. R4965000's snapshot keeps the whole newest line as filed
-/// (`public_patch_count`), so a cut span reads its own versions' totals.
+/// R4675001: every deck card's play versions' figures for `pilot` and `mode`, as kept: off the snapshot
+/// (R3067000: `kept_snapshot`; R5174000: with the play versions folded in), kept as long as it. R5040000:
+/// under `PublicStatsScope::Major`, the live ones alone, each cut to the newest major's line, read against
+/// their own field.
 async fn kept_versions(
     app: &App,
     pilot: PublicStatsPilot,
@@ -3284,9 +3430,9 @@ pub async fn get_card(app: &Arc<App>, req: Req) -> ApiResult {
     // R2491000: every shipped patch's history reads one kept history, and R978000: the current patch's turn
     // and co-played figures its kept report.
     let versions = load_patch_versions().await;
-    let history = kept_history(app, &versions, pilot, mode, face).await?;
+    let history = kept_history(app, &versions, pilot, mode).await?;
     let patch_history: Vec<PatchRate> = history
-        .patches
+        .patches(face)
         .iter()
         .filter(|(patch, _)| !past_readable(&listed.patches, readable, patch))
         .map(|(patch, cards)| {
@@ -3613,30 +3759,19 @@ pub async fn put_player(app: &Arc<App>, req: Req) -> ApiResult {
     ok_of(&json!({ "stats": Value::Object(stats_json), "isPrivate": is_private, "updatedAt": now }))
 }
 
-const PLAYERS_CURSOR_SEPARATOR: char = '_';
-
 /// R6388000: a page edge on the wire: `<games>_<updatedAt>_<profileId>`.
-fn players_cursor_text(cursor: &PlayerStatsCursor) -> String {
-    format!(
-        "{}{PLAYERS_CURSOR_SEPARATOR}{}{PLAYERS_CURSOR_SEPARATOR}{}",
-        cursor.games, cursor.updated_at, cursor.profile_id
-    )
+pub(super) fn players_cursor_text(cursor: &PlayerStatsCursor) -> String {
+    join_parts(&[&cursor.games, &cursor.updated_at, &cursor.profile_id])
 }
 
 /// R6388000: a page edge exactly as written, or `None`; the id is validated here, as replays' is
 /// (R768), so both stores answer one page with the same status.
-fn parse_players_cursor(text: &str, now: i64) -> Option<PlayerStatsCursor> {
-    let mut parts = text.splitn(3, PLAYERS_CURSOR_SEPARATOR);
-    let games = parts.next()?.parse::<i64>().ok()?;
-    let updated_at = parts.next()?.parse::<i64>().ok()?;
-    let profile_id = parts.next()?;
-    if games < 0 || updated_at < 0 || updated_at > now.saturating_add(PLAYER_STATS_CURSOR_FUTURE_MAX_MS) {
-        return None;
-    }
+pub(super) fn parse_players_cursor(text: &str, now: i64) -> Option<PlayerStatsCursor> {
+    let [games, updated_at, profile_id] = split_parts(text)?;
     let cursor = PlayerStatsCursor {
-        games,
-        updated_at,
-        profile_id: uuid::Uuid::parse_str(profile_id).ok()?.to_string(),
+        games: count_part(games)?,
+        updated_at: time_part(updated_at, now, PLAYER_STATS_CURSOR_FUTURE_MAX_MS)?,
+        profile_id: uuid_part(profile_id)?,
     };
     (players_cursor_text(&cursor) == text).then_some(cursor)
 }
@@ -3683,10 +3818,7 @@ pub async fn get_players(app: &Arc<App>, req: Req) -> ApiResult {
     // R6388000: a present `before` wins over `page`.
     let before = match query_trimmed(&req, "before") {
         None => None,
-        Some(text) => Some(
-            parse_players_cursor(&text, now_ms())
-                .ok_or_else(|| bad_request("\"before\" must be the nextBefore a page answered"))?,
-        ),
+        Some(text) => Some(parse_players_cursor(&text, now_ms()).ok_or_else(bad_before)?),
     };
     // R7617000: a present `page` that is not a usable number is refused, as a bad `before` is; only a
     // present `before` skips the judgment (it wins over `page`).
@@ -3855,6 +3987,7 @@ mod tests {
                 defs: CardDefs::default(),
                 build: None,
             }),
+            renews: RenewSlot::default(),
         };
         let snapshot = source.load().await.expect("the snapshot loaded");
         let (key, window) = snapshot.shared.as_ref().expect("the load cut no shared window");
@@ -3952,10 +4085,83 @@ mod tests {
     }
 
     fn snapshot_at(loaded_at: i64) -> Arc<Snapshot> {
-        let history = patch_history();
-        let totals = StatsTotals::default();
-        let filing = snapshot_filing(&history, &totals, &deck_play_versions(), "x");
-        Arc::new(Snapshot::new(&history, totals, filing, loaded_at))
+        Arc::new(Snapshot::new(StatsTotals::default(), "x", loaded_at))
+    }
+
+    /// R7809000.
+    #[test]
+    fn r7809000_a_snapshot_renews_only_at_the_generation_its_load_read() {
+        let mut held = Snapshot::new(StatsTotals::default(), "x", 0);
+        assert!(
+            held.renewed(Some(7), LOADED).is_none(),
+            "a snapshot with no generation renewed"
+        );
+        held.generation = Some(7);
+        assert!(
+            held.renewed(None, LOADED).is_none(),
+            "an unread generation renewed"
+        );
+        assert!(held.renewed(Some(8), LOADED).is_none(), "a fold since renewed");
+        let renewed = held
+            .renewed(Some(7), LOADED)
+            .expect("no fold since, so it renews");
+        assert_eq!(renewed.loaded_at, LOADED);
+        assert_eq!(renewed.generation, Some(7));
+        assert_eq!(renewed.at, held.at);
+        assert!(
+            Arc::ptr_eq(&renewed.totals, &held.totals),
+            "the renewal copied the totals"
+        );
+    }
+
+    /// R7809000: only the kept cell past its time hands its load the held snapshot, once.
+    #[test]
+    fn r7809000_only_the_kept_cell_past_its_time_hands_its_load_the_held_snapshot() {
+        let reports = KeptReports::default();
+        let (first, _) = reports.totals_cell(0, Reach::Kept);
+        let held = snapshot_at(0);
+        assert!(first.cell.set(Arc::clone(&held)).is_ok());
+        assert!(
+            lock(&reports.renew_slot(&first)).is_none(),
+            "the first load had one to renew"
+        );
+
+        let (next, folds) = reports.totals_cell(ttl_ms(), Reach::Kept);
+        assert!(!folds);
+        let slot = reports.renew_slot(&next);
+        let renews = lock(&slot).take().expect("the next load had nothing to renew");
+        assert!(Arc::ptr_eq(&renews, &held));
+        assert!(
+            lock(&reports.renew_slot(&next)).is_none(),
+            "a second load took the snapshot again"
+        );
+
+        let (folded, folds) = reports.totals_cell(ttl_ms() + 1, Reach::Folded);
+        assert!(folds);
+        assert!(
+            !Arc::ptr_eq(&folded.cell, &next.cell),
+            "PREMISE: the folding cell is the one beside"
+        );
+        assert!(
+            lock(&reports.renew_slot(&folded)).is_none(),
+            "the folding cell renews the kept snapshot"
+        );
+
+        assert!(next.cell.set(snapshot_at(ttl_ms())).is_ok());
+        assert!(folded.cell.set(snapshot_at(ttl_ms())).is_ok());
+        let (again, _) = reports.totals_cell(2 * ttl_ms(), Reach::Folded);
+        assert!(
+            lock(&reports.renew_slot(&again)).is_none(),
+            "a folding load renews a snapshot that does not fold"
+        );
+
+        assert!(again.cell.set(snapshot_at(2 * ttl_ms())).is_ok());
+        reports.let_go();
+        let (after, _) = reports.totals_cell(4 * ttl_ms(), Reach::Kept);
+        assert!(
+            lock(&reports.renew_slot(&after)).is_none(),
+            "a load after Fetch live renews"
+        );
     }
 
     async fn settle<T>(keep: &Keep<T>) {
@@ -4003,6 +4209,13 @@ mod tests {
         assert!(!folds);
         assert!(next.cell.get().is_none(), "no next snapshot was asked for");
         assert!(next.last.is_none());
+        // R7809000: and its renew slot.
+        assert_eq!(
+            Arc::strong_count(&held),
+            2,
+            "the snapshot past its time is held by more than its renew slot"
+        );
+        drop(lock(&reports.renew_slot(&next)).take());
         assert_eq!(
             Arc::strong_count(&held),
             1,
