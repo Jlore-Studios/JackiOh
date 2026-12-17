@@ -63,8 +63,11 @@ pub struct Args {
     /// Measure the AI's win rates across all three matchups on tuning deals (AI_TUNING_SERIES).
     #[arg(long, conflicts_with_all = ["full", "shard", "out", "duos"])]
     pub measure: bool,
-    /// With `--duos` or `--measure`: the games to play per matchup (defaults: DUOS_GATE_GAMES_SMOKE for duos, 300 for measure).
-    #[arg(long, value_name = "N")]
+    /// The games to play per matchup (defaults: DUOS_GATE_GAMES_SMOKE for duos, 300 for measure). Alone,
+    /// it plays games 1 to N of each 1v1 matchup, writing their game, slowest and report lines, the
+    /// matchup headers to stderr and no perf gate (`analysis/fixtures/1v1-gate-small.jsonl`'s recipe);
+    /// it is refused with `--full`, `JACKIOH_AI_GATE=full`, a shard, `--out` and `merge`, and N is at least 1.
+    #[arg(long, value_name = "N", conflicts_with_all = ["full", "shard", "out"])]
     pub games: Option<usize>,
 }
 
@@ -853,21 +856,46 @@ fn config_checks(matchup: Matchup) -> Vec<Result<()>> {
     }
 }
 
+/// The games a matchup plays: `--games N` if given, else the full size, else the smoke size.
+fn matchup_games(matchup: Matchup, full: bool, games: Option<i32>) -> i32 {
+    match games {
+        Some(games) => games,
+        None if full => full_seeds(matchup),
+        None => smoke_seeds(),
+    }
+}
+
 /// One matchup's gate file: its checks, then its run of `games` games (or its shard's share), judged
 /// against `gateNeeded` unless sharded, and B31 over every game. Answers the problems found.
-fn gate_matchup(matchup: Matchup, full: bool, shard: Option<GateShard>, out: &Path) -> Vec<String> {
+fn gate_matchup(
+    matchup: Matchup,
+    full: bool,
+    games_flag: Option<i32>,
+    shard: Option<GateShard>,
+    out: &Path,
+) -> Vec<String> {
     let name = matchup_name(matchup);
-    let games = if full { full_seeds(matchup) } else { smoke_seeds() };
+    let games = matchup_games(matchup, full, games_flag);
     let needed = needed(matchup, games);
     let played = games_to_play(games, shard);
     let shard_label = match shard {
         None => String::new(),
         Some(shard) => format!(", shard {}/{}: {} played", shard.index, shard.count, played.len()),
     };
-    println!(
+    let header = format!(
         "gate {name} ({}: {games} games{shard_label})",
-        if full { "full" } else { "smoke" }
+        match (full, games_flag) {
+            (true, _) => "full",
+            (false, None) => "smoke",
+            (false, Some(_)) => "games",
+        }
     );
+    // `--games` writes a fixture to stdout (`load_1v1_gate` reads only JSON and `[gate ` lines).
+    if games_flag.is_some() {
+        eprintln!("{header}");
+    } else {
+        println!("{header}");
+    }
 
     let mut problems: Vec<String> = config_checks(matchup)
         .into_iter()
@@ -1454,16 +1482,24 @@ pub fn run(args: Args) -> Result<()> {
         let games = args.games.unwrap_or(DEFAULT_MEASURE_GAMES);
         return measure_matchups(games);
     }
-    if args.games.is_some() {
-        bail!("--games requires either --duos or --measure");
-    }
     if let Some(GateCommand::Merge { dir }) = args.command {
+        if args.games.is_some() {
+            bail!("--games does not apply to `gate merge`");
+        }
         return merge(&dir);
     }
+    let games = match args.games {
+        None => None,
+        Some(0) => bail!("--games must be at least 1"),
+        Some(games) => Some(i32::try_from(games).map_err(|_| anyhow!("--games {games} is too large"))?),
+    };
     jackioh_cards::register_all();
 
     let full = args.full || std::env::var("JACKIOH_AI_GATE").is_ok_and(|value| value == "full");
     let shard = gate_shard(flag_or_env(args.shard, "JACKIOH_AI_GATE_SHARD").as_deref())?;
+    if games.is_some() && (full || shard.is_some()) {
+        bail!("--games does not combine with JACKIOH_AI_GATE=full or JACKIOH_AI_GATE_SHARD");
+    }
     let out = args
         .out
         .or_else(|| std::env::var("JACKIOH_AI_GATE_OUT").ok().map(PathBuf::from))
@@ -1471,9 +1507,12 @@ pub fn run(args: Args) -> Result<()> {
 
     let mut problems: Vec<String> = Vec::new();
     for matchup in matchups() {
-        problems.extend(gate_matchup(matchup, full, shard, &out));
+        problems.extend(gate_matchup(matchup, full, games, shard, &out));
     }
-    problems.extend(perf_gate(full, shard, true));
+    // `--games` asks for the matchups' lines only; the perf gate has its own sizes.
+    if games.is_none() {
+        problems.extend(perf_gate(full, shard, true));
+    }
 
     if problems.is_empty() {
         Ok(())
@@ -1527,6 +1566,66 @@ mod tests {
             run.turn_cap_draws,
             losing_seeds(&run)
         );
+    }
+
+    #[derive(clap::Parser, Debug)]
+    struct GateCli {
+        #[command(flatten)]
+        gate: Args,
+    }
+
+    #[test]
+    fn games_flag_plays_games_one_to_n_on_the_1v1_path() {
+        for matchup in matchups() {
+            assert_eq!(matchup_games(matchup, false, None), smoke_seeds());
+            assert_eq!(matchup_games(matchup, true, None), full_seeds(matchup));
+            assert_eq!(matchup_games(matchup, false, Some(1)), 1);
+            assert_eq!(
+                games_to_play(matchup_games(matchup, false, Some(1)), None),
+                vec![1]
+            );
+            assert_eq!(
+                games_to_play(matchup_games(matchup, false, Some(3)), None),
+                vec![1, 2, 3]
+            );
+            assert!(needed(matchup, 1) <= 1, "{}", matchup_name(matchup));
+        }
+    }
+
+    #[test]
+    fn games_flag_conflicts_with_full_shard_and_out() {
+        use clap::Parser;
+        let parse =
+            |args: &[&str]| GateCli::try_parse_from(std::iter::once("gate").chain(args.iter().copied()));
+        assert_eq!(parse(&["--games", "1"]).unwrap().gate.games, Some(1));
+        assert_eq!(parse(&[]).unwrap().gate.games, None);
+        assert!(parse(&["--full"]).is_ok());
+        assert!(parse(&["--duos", "--games", "2"]).is_ok());
+        assert!(parse(&["--measure", "--games", "2"]).is_ok());
+        for other in [&["--full"][..], &["--shard", "1/2"], &["--out", "dir"]] {
+            let mut args = vec!["--games", "1"];
+            args.extend_from_slice(other);
+            assert!(parse(&args).is_err(), "{other:?}");
+        }
+    }
+
+    #[test]
+    fn games_flag_refuses_zero_and_merge_without_playing() {
+        let run_with = |args: Args| run(args).unwrap_err().to_string();
+        let args = |games: usize, command: Option<GateCommand>| Args {
+            command,
+            full: false,
+            shard: None,
+            out: None,
+            duos: false,
+            measure: false,
+            games: Some(games),
+        };
+        assert!(run_with(args(0, None)).contains("at least 1"));
+        let merge = GateCommand::Merge {
+            dir: PathBuf::from("nowhere"),
+        };
+        assert!(run_with(args(1, Some(merge))).contains("gate merge"));
     }
 
     #[test]
