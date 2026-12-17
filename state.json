@@ -57128,18 +57128,27 @@
       "taken_asks": []
     },
     "7965": {
+      "action": "plan",
+      "asks": [],
       "failures": 0,
       "forced": false,
+      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
+      "live": "planning",
       "owner": "muse-1",
       "owner_since": "2026-12-17T07:04:32Z",
       "owner_why": "it suggested it (`suggestions.survey_on`)",
       "pending_request": false,
+      "provider": "muse-1",
       "queued_at": "2026-12-17T07:04:48Z",
       "requested_by": "jgoetzmann-bot",
+      "run_id": "pending:b94aadeb-1797491125",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-17T07:06:07Z",
       "stop_requested": false,
-      "suggestion": true
+      "suggestion": true,
+      "taken_asks": []
     },
     "7966": {
       "owner": "muse-1",
@@ -57149,9 +57158,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-17T07:03:03Z",
+    "at": "2026-12-17T07:06:07Z",
     "url": "",
-    "what": "spot-check #7961 on claude-7"
+    "what": "plan #7965 on muse-1"
   },
   "last_sweep": {
     "at": "2026-12-17T06:56:44Z",
