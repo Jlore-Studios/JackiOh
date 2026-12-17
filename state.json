@@ -89496,7 +89496,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "8116": {
+        "at": "2026-12-17T20:01:49Z",
+        "why": "Confirmed on main: turn plate (board.css:2797), prompt count and streak (prompt.css:78,548), trade meta, market and pile tags have no tabular rule and TABULAR (typography.test.ts:182) covers none, so add only those eight selectors."
+      }
+    },
     "auto_approved": [
       "2026-12-16T21:27:53Z",
       "2026-12-16T21:27:53Z",
