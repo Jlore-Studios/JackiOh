@@ -60,9 +60,9 @@ LOOKBACK = 3 * WINDOW
 # An open issue gets at most one comment in this many hours.
 COMMENT_HOURS = 24
 # A full build's ceilings (#5998's acceptance): fewer jobs than the 55 a full run ran on 12-08, and
-# under 170 runner-minutes (235 on 12-08).
+# at most 240 runner-minutes (235 on 12-08; the owner raised it from 170 on 12-17, #6325).
 RUN_JOBS_CEILING = 54
-RUNNER_MINUTES_CEILING = 170
+RUNNER_MINUTES_CEILING = 240
 # The `ci-scope` lines that make a build full: every Rust test group, the web and the e2e, the
 # pieces that make up most of a build's jobs. `full` itself must be on too.
 FULL_SCOPE_PREFIXES = ("rust_",)
