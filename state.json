@@ -54386,6 +54386,13 @@
     "7911": {
       "action": "plan",
       "asks": [],
+      "build_next": {
+        "from_run": "49943920795",
+        "model": "opus",
+        "provider": "claude-4",
+        "since": "2026-12-17T01:00:01Z",
+        "until": "2026-12-17T01:30:01Z"
+      },
       "difficulty_by": {
         "at": "2026-12-17T00:59:49Z",
         "difficulty": "hard",
