@@ -62432,6 +62432,13 @@
     "8106": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-17T19:04:17Z",
+        "difficulty": "medium",
+        "provider": "muse-4",
+        "tier": "medium",
+        "why": "Not engine rules, AI, cross-crate design, migration, or ~40 files: one crate's CLI plus docs, so medium."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
