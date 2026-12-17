@@ -62391,6 +62391,8 @@
       }
     },
     "8102": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-17T17:37:46Z",
@@ -62404,8 +62406,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the session's stored reads share the one validated storage read\"} -->\n- ## What changed\n- `apps/web/src/net/session.ts` is the only file changed. `parse` and `rememberedEntry` no longer hand-roll `JSON.parse` plus shape checks; both go through `readStoredJson` from `apps/web/src/net/storage.ts`:\n- - `parse(key, store)` now projects via `readStoredJson`, throwing into the `null` fallback only on a missing/empty/non-string `accessToken`. A wrong-typed `refreshToken`/`expiresAt` is still dropped, not a failure, exactly as before.\n- - `rememberedEntry(key)` now projects via `readStoredJson` with the default local store, closing over `key` so the TTL breach still calls `forgetAddress(key)` before falling back to `null`. Malformed JSON, non-object JSON, shape mismatch, and blank-after-trim read as absent but stay in storage, as \u2026\n- - The three `readSession` call sites pass stores through (`tab`, then `shared` with the existing migrate `try/catch`, then the E2E fixture behind the unchanged `MODE !== \"production\"` gate). `writeSession`/`clearSession`, the key names, the TTL, and the `typeof window === \"undefined\"` early returns\u2026\n- ## How it was tested\n- - `sh scripts/build-wasm.sh` \u2014 needed first; the initial `typecheck` failed only on the missing generated `wasm/pkg` module.\n- - `pnpm --dir apps/web typecheck` \u2014 passes.\n- - `pnpm --dir apps/web test src/net/session.test.ts` \u2014 1 file, 17 tests, all passed (garbage session reads as absent, blocked storage, migrate/refused-write order).\n- - `pnpm --dir apps/web test src/routes/login-flows.test.tsx -t \"R193\"` \u2014 47 passed, 61 skipped (malformed pending address arms nothing; expired pending address arms nothing).\n- - A throwaway probe test (removed afterwards) confirmed the drift-prone edge directly: an expired pending entry reads absent **and** is removed from storage, while malformed and non-object entries read absent but are left in place. It passed 1/1.\n- - `pnpm exec eslint apps/web/src/net/session.ts` \u2014 clean. `cargo fmt --check` \u2014 clean (no Rust touched). `git status` shows only `apps/web/src/net/session.ts` modified.\n- ## Decisions the issue did not settle\n- - On TTL breach the projection calls `forgetAddress(key)` and then **throws** into the fallback rather than returning `null`. Both yield the same `null`, so I chose the single throw path to keep expiry visibly on the failure path; returning `null` would have been equivalent.\n- - `parse` keeps its name but changed signature from `(raw: string | null)` to `(key: string, store: Storage | null)`. It is module-private with only the three `readSession` call sites, so no other file needed changes; renaming it would have churned the diff for no benefit.\n- ## For the reviewer\n- Worth a second look: the `linkAfterSignIn` reader shares `rememberedEntry`, so it inherits the same TTL-and-forget path it always had \u2014 no behavior change, but it now also flows through `readStoredJson`.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-8096 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-8096/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 8096,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-17T18:15:49Z",
         "from_run": "50116084077",
         "gates": [
           {
@@ -62530,7 +62535,14 @@
         "source": "build",
         "until": "2026-12-17T18:42:54Z"
       },
+      "pending_request": false,
+      "provider": "muse-4",
       "queued_at": "2026-12-17T18:12:54Z",
+      "run_id": "pending:610989cd-1797531288",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-17T18:15:49Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -62544,9 +62556,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-17T18:10:02Z",
+    "at": "2026-12-17T18:15:49Z",
     "url": "",
-    "what": "suggestions (tests) on muse-2"
+    "what": "review #8102 on muse-4"
   },
   "last_sweep": {
     "at": "2026-12-17T17:59:41Z",
