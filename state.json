@@ -58241,6 +58241,8 @@
           7962
         ],
         "ends": "2026-12-17T11:08:59Z",
+        "lifted": true,
+        "lifted_at": "2026-12-17T11:10:46Z",
         "paths": [
           "apps/web/src/game/Board.tsx",
           "apps/web/src/game/Hand.test.tsx",
@@ -58248,7 +58250,8 @@
           "apps/web/src/game/Prompt.tsx",
           "apps/web/src/i18n/zh-CN.json"
         ],
-        "since": "2026-12-17T09:08:59Z"
+        "since": "2026-12-17T09:08:59Z",
+        "why": "it waited 120 minutes behind #7599, #7948 and #7962, the most an item waits for files it shares (`hold_minutes`), so it is built anyway"
       },
       "forced": false,
       "handoff": {
