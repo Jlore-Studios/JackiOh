@@ -54978,15 +54978,8 @@
       }
     },
     "7925": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "49956415633",
-        "model": "sonnet",
-        "provider": "claude-4",
-        "since": "2026-12-17T02:13:52Z",
-        "until": "2026-12-17T02:43:52Z"
-      },
       "difficulty_by": {
         "at": "2026-12-17T02:13:41Z",
         "difficulty": "medium",
@@ -55005,10 +54998,9 @@
         "reason": "planned on sonnet",
         "trail": "- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7925/apps/web/src/audio/engine.ts\", \"offset\": 140, \"limit\": 80}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7925/apps/web/src; grep -rn \\\"fetchWithTimeout\\\\|FetchTimeoutError\\\" --include=*.ts --include=*.tsx . | grep -v \\\"^./audio/engine.ts\\\" | head -30; ca\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7925/apps/web/src; cat net/fetchWithTimeout.ts; sed -n 30,110p net/fetchWithTimeout.test.ts; sed -n 130,175p wasm/index.ts; sed -n 265,335p audio/eng\u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-7925/.bot-plan.md\", \"content\": \"## Decisions\\n\\n- **The fix is an order swap, in every copy of the pattern.** Rejecting `timedOut` first and calling `\u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"Only the web client changes (timer ordering in three small fetch-timeout helpers plus tests). No engine, AI, migration, cross-crate design, or ~40 files, so no hard line holds.\"} -->"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-4",
       "owner_since": "2026-12-17T02:06:21Z",
       "owner_why": "it plans it",
@@ -55021,10 +55013,10 @@
       "provider": "claude-4",
       "queued_at": "2026-12-17T01:59:56Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "49956415633",
+      "run_id": "pending:0dd962fe-1797473677",
       "runs_on": "ubuntu-latest",
       "spot_check_of": 7907,
-      "started_at": "2026-12-17T02:06:21Z",
+      "started_at": "2026-12-17T02:15:32Z",
       "stop_requested": false,
       "taken_asks": []
     },
@@ -55188,9 +55180,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-17T02:11:44Z",
+    "at": "2026-12-17T02:15:32Z",
     "url": "",
-    "what": "revise #7873 on muse-2"
+    "what": "build #7925 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-17T02:01:26Z",
