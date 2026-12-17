@@ -57652,7 +57652,8 @@
     "7976": {
       "owner": "muse-2",
       "owner_since": "2026-12-17T07:58:36Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "0aed8839a3551c80",
@@ -84115,13 +84116,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-09T20:40:29Z",
-        "number": 6263,
-        "title": "Patch: the hourly daily-games sweep reads the server's answer, so the Worker stops counting it as open forever",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-09T19:21:47Z",
         "number": 6253,
         "title": "Patch: a Defense Position card shakes sideways when it is hit instead of standing upright mid-shake",
@@ -85511,6 +85505,13 @@
         "at": "2026-12-17T07:58:42Z",
         "number": 7975,
         "title": "Patch: fork-screen the AI's death share on the improve-dev fork screen",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-17T07:58:49Z",
+        "number": 7976,
+        "title": "Patch: fork-screen the AI's evolve share on the improve-dev fork screen",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
