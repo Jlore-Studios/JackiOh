@@ -7,6 +7,7 @@
 use std::future::Future;
 use std::net::{Ipv4Addr, Ipv6Addr, SocketAddr};
 use std::pin::Pin;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, OnceLock};
 use std::time::Duration;
 
@@ -26,6 +27,12 @@ use crate::auth::{Auth, E2eAuth, SupabaseAuth, SupabaseAuthInput};
 use crate::db;
 use crate::env::{self, Env};
 use crate::loops;
+
+static NEXT_UPGRADE_SCOPE: AtomicU64 = AtomicU64::new(1);
+
+pub fn mint_upgrade_scope() -> u64 {
+    NEXT_UPGRADE_SCOPE.fetch_add(1, Ordering::Relaxed)
+}
 
 /// The server (SURFACE §11.2); its memory is per app, so tests never share it.
 pub struct App {
@@ -92,6 +99,7 @@ pub struct App {
     pub bot_api_live: bool,
     /// R7858005: each bot token's own allowance, beside its account's in `limiter`.
     pub bot_limiter: api::http::RateLimiter,
+    pub upgrade_scope: u64,
 }
 
 // The clock
@@ -1298,6 +1306,13 @@ pub static ROUTES: &[Route] = &[
         AuthLevel::None,
         h!(api::e2e::post_reseed),
     ),
+    // R7887000, E2E mode only.
+    (
+        "POST",
+        api::e2e::E2E_RATE_LIMITS_RESET_PATH,
+        AuthLevel::None,
+        h!(api::e2e::post_reset_rate_limits),
+    ),
     // The daily clock's offset, E2E mode only, so a spec can watch a move run out.
     (
         "POST",
@@ -1407,6 +1422,7 @@ pub async fn build(env: Env) -> anyhow::Result<Arc<App>> {
             crate::config::BOT_REQUESTS_PER_MINUTE,
             API_RATE_WINDOW_MS as _,
         ),
+        upgrade_scope: mint_upgrade_scope(),
     });
 
     if app.env.e2e {

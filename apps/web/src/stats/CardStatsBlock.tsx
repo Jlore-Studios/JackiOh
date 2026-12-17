@@ -1,6 +1,7 @@
 // Card statistics block for CardDetail (§9.11, R654), naming no data source (R661): Tier, Adjusted win rate,
 // Decisiveness, Win rate and Play rate, with Games as their sample, as /stats prints them, and nothing else of the
-// server's (R3185000) but the patch they were collected on (R3447000). R4082000: a token reads its Created figures
+// server's (R3185000) but the patch they were collected on (R3447000). A tap on the AI competence or
+// Decisiveness label opens the same words its hover title holds (#7841). R4082000: a token reads its Created figures
 // the same way; R4083000: with no Win rate or Play rate, as /stats' Created tables do. R6823000: beside them, every
 // card's AI competence (how well the AI can be expected to use it), which the AI crate reads off its complexity level
 // and shadow-ban sweep verdict through the WebAssembly module: no server figure, so it shows while the server's
@@ -8,6 +9,7 @@
 
 import { useEffect, useState, type ReactElement } from "react";
 import { INSPECT_STATS } from "../cards/inspect/testids.ts";
+import { BadgeBubble } from "../game/badgeBubble.tsx";
 import { complexityWords } from "../cards/inspect/complexityWords.ts";
 import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
 import { getCardStats, type PublicCardStat, type PublicCreatedStat } from "../net/api.ts";
@@ -83,15 +85,17 @@ export function competenceText(competence: AiCompetence | null): string {
 
 /**
  * R6823000: the card's AI competence, a percentage the AI crate reads off its complexity level and the sweep's
- * verdict; "—" for a definition with no figure (a fused or crafted one). Its title names what lowered it.
+ * verdict; "—" for a definition with no figure (a fused or crafted one). Its title names what lowered it, and a
+ * tap on the label opens the same words in a bubble (#7841).
  */
 export function AiCompetenceMetric({ cardId }: CardStatsBlockProps): ReactElement {
   const competence = competenceOf(cardId);
+  const note = competenceTitle(competence);
   return (
     <div className="inspect-stats-metric">
-      <span className="inspect-stats-metric-label" title={competenceTitle(competence)}>
+      <BadgeBubble className="inspect-stats-metric-label" title={note} note={note}>
         {t("AI competence")}
-      </span>
+      </BadgeBubble>
       <span className="inspect-stats-metric-value" data-testid={statsTestid.cardStatsAiCompetence}>
         {competenceText(competence)}
       </span>
@@ -190,6 +194,12 @@ export function CardStatsBlock({ cardId }: CardStatsBlockProps): ReactElement {
 
   const { rates } = stat;
 
+  // R4552003: the Decisiveness label's title, shown on hover and on a tap's bubble (#7841).
+  const decisivenessTitle = t(
+    "Decisiveness: playing this card typically moves your chance of winning by {value}, one way or the other; ± is the swing itself, not a margin of error. A typical card: {typical}.",
+    { value: decisivenessText(stat.decisiveness), typical: decisivenessText(typical) },
+  );
+
   return (
     <div className="inspect-stats" data-testid={INSPECT_STATS}>
       <div className="inspect-stats-header">
@@ -220,17 +230,11 @@ export function CardStatsBlock({ cardId }: CardStatsBlockProps): ReactElement {
             {stat.hasEnoughGames ? adjustedText(stat.adjustedWinRate) : "—"}
           </span>
         </div>
-        {/* R4552003: how far playing the card typically moves its player's chance of winning; the ± is the swing, no margin of error */}
+        {/* R4552003: how far playing the card typically moves its player's chance of winning; the ± is the swing, no margin of error. A tap on the label opens the same words in a bubble (#7841). */}
         <div className="inspect-stats-metric">
-          <span
-            className="inspect-stats-metric-label"
-            title={t(
-              "Decisiveness: playing this card typically moves your chance of winning by {value}, one way or the other; ± is the swing itself, not a margin of error. A typical card: {typical}.",
-              { value: decisivenessText(stat.decisiveness), typical: decisivenessText(typical) },
-            )}
-          >
+          <BadgeBubble className="inspect-stats-metric-label" title={decisivenessTitle} note={decisivenessTitle}>
             {t("Decisiveness")}
-          </span>
+          </BadgeBubble>
           <span className="inspect-stats-metric-value" data-testid={statsTestid.cardStatsDecisiveness}>
             {stat.hasEnoughGames ? decisivenessText(stat.decisiveness) : t("not enough games")}
           </span>

@@ -54,6 +54,13 @@ mod tests {
         use super::*;
 
         #[test]
+        fn the_base_face_has_no_lifesteal() {
+            let s = played(false, "specter-no-lifesteal");
+            let specter = s.unit(P1, 1).expect("the Specter");
+            assert!(!unit_has(s.state(), &specter, KeywordKind::Lifesteal));
+        }
+
+        #[test]
         fn r4586001_without_a_face_down_card_it_is_no_evasive() {
             let s = played(false, "specter-bare");
             assert!(!evasive(&s));
@@ -78,6 +85,13 @@ mod tests {
 
     mod radiant {
         use super::*;
+
+        #[test]
+        fn the_radiant_face_has_lifesteal_from_the_catalog() {
+            let s = played(true, "specter-lifesteal");
+            let specter = s.unit(P1, 1).expect("the Specter");
+            assert!(unit_has(s.state(), &specter, KeywordKind::Lifesteal));
+        }
 
         #[test]
         fn r4586001_the_condition_holds_on_the_radiant_face_too() {

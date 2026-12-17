@@ -3,12 +3,15 @@
 // Rebase `pickDeadline` from server `now` at view arrival (R333); open each newly running game once.
 
 import { useCallback, useEffect, useRef, useState, type ReactElement } from "react";
+import { createPortal } from "react-dom";
 
 import { LOADOUT_DECKS } from "@jackioh/engine/config";
 import { SERIES_POLL_SECONDS } from "@jackioh/server-config";
 import { useSecondsUntil } from "../auth/cooldown.ts";
 import { formatNumber, t } from "../i18n/i18n.ts";
+import { BADGE_BUBBLE_TESTID } from "../game/badgeBubble.tsx";
 import { pageWake } from "../game/net.ts";
+import { useBubble } from "../game/useBubble.ts";
 import { forfeitSeries, getSeries, pickSeriesDeck, type SeriesView } from "../net/api.ts";
 import { navigate, paths } from "../net/navigate.ts";
 import { Skeleton } from "../skeleton/Skeleton.tsx";
@@ -110,6 +113,43 @@ export function localDeadline(received: Received): number | null {
   const { view, receivedAt } = received;
   if (view.status !== "picking" || view.pickDeadline === null) return null;
   return receivedAt + (view.pickDeadline - view.now);
+}
+
+/**
+ * One of your decks in the standing list. The picked row prints "your pick" where its standing
+ * used to be, so a tap on it opens the `title`'s own words in a bubble (#7839); every other row
+ * prints its standing already and takes no tap behaviour. The row has no link or button around
+ * it, so the tap navigates nowhere and sends nothing.
+ */
+function YourDeckRow({ deck, isPick }: { deck: SeriesView["you"]["decks"][number]; isPick: boolean }): ReactElement {
+  const { at, open, bubbleId, badge, bubble, toggle } = useBubble<HTMLLIElement>();
+  const standing = deckStanding(deck);
+  return (
+    <>
+      <li
+        ref={isPick ? badge : undefined}
+        className="play-trio-deck series-deck"
+        data-testid={seriesTestid.deck(deck.slot)}
+        data-won={deck.won ? "true" : "false"}
+        data-picked={isPick ? "true" : "false"}
+        title={deckStanding(deck)}
+        data-tap-note={isPick ? "true" : undefined}
+        data-open={isPick && open ? "true" : undefined}
+        onClick={isPick ? toggle : undefined}
+      >
+        <span className="series-deck__name">{deck.name}</span>
+        <span className="series-deck__standing">{deck.won ? t("won · locked") : isPick ? t("your pick") : deckStanding(deck).toLowerCase()}</span>
+      </li>
+      {isPick && at !== null
+        ? createPortal(
+            <span ref={bubble} id={bubbleId} className="modifier-full" data-testid={BADGE_BUBBLE_TESTID} role="note" style={at}>
+              {standing}
+            </span>,
+            document.body,
+          )
+        : null}
+    </>
+  );
 }
 
 function SeriesHero(): ReactElement {
@@ -372,22 +412,9 @@ export default function SeriesRoute({ seriesId, token }: SeriesRouteProps): Reac
                 {t("Your decks")} · {you.trioName}
               </h3>
               <ul className="play-trio-decks" aria-label={t("Your decks")}>
-                {yourDecks.map((deck) => {
-                  const isPick = you.pick === deck.slot;
-                  return (
-                    <li
-                      key={deck.slot}
-                      className="play-trio-deck series-deck"
-                      data-testid={seriesTestid.deck(deck.slot)}
-                      data-won={deck.won ? "true" : "false"}
-                      data-picked={isPick ? "true" : "false"}
-                      title={deckStanding(deck)}
-                    >
-                      <span className="series-deck__name">{deck.name}</span>
-                      <span className="series-deck__standing">{deck.won ? t("won · locked") : isPick ? t("your pick") : deckStanding(deck).toLowerCase()}</span>
-                    </li>
-                  );
-                })}
+                {yourDecks.map((deck) => (
+                  <YourDeckRow key={deck.slot} deck={deck} isPick={you.pick === deck.slot} />
+                ))}
               </ul>
               <p className="lobby-note">{t("A deck that wins a game is locked for the rest of the series.")}</p>
 

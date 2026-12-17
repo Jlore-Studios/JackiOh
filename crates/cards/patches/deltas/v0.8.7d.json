@@ -1,0 +1,5 @@
+{
+  "set": {
+    "stinkyscapeplus-t-terminus-starship-cold-sun": {"id":"stinkyscapeplus-t-terminus-starship-cold-sun","index":"T-terminus-starship-cold-sun","name":"Cold Sun","set":"Stinkyscape+","type":"Unit","tags":["Starship","Token"],"rarity":"Token","token":true,"cost":3,"loc":7,"base":{"keywords":[{"kind":"Flying"},{"kind":"Ranged"}],"text":"Flying, Ranged\nDormant until it launches. It comes holding Chancemaker and Beam mk5, and can't be launched by hand.","attack":0,"health":0},"radiant":{"keywords":[{"kind":"Flying"},{"kind":"Ranged"}],"text":"Flying, Ranged\nDormant until it launches. It comes holding Radiant Chancemaker and Radiant Beam mk5, and can't be launched by hand.","attack":0,"health":0},"refs":["stinkyscape-058","stinkyscapeplusplus-038"]}
+  }
+}

@@ -3,7 +3,8 @@
 import { SHIPPED_SETS, type CardDef, type SetName } from "@jackioh/shared";
 
 import { isGlitch } from "../cards/glitch.ts";
-import { formatNumber, t } from "../i18n/i18n.ts";
+import { t } from "../i18n/i18n.ts";
+import { cardsWord } from "../game/countWords.ts";
 import { foldForSearch } from "../i18n/searchFold.ts";
 import { dataOnly, diffCard, type CardDelta } from "./diff.ts";
 import type { HistoryIndex, Patch, Snapshot } from "./source.ts";
@@ -72,7 +73,7 @@ export function nameMatches(name: string, query: string): boolean {
 }
 
 export function cardCount(count: number): string {
-  return count === 1 ? t("{n} card", { n: formatNumber(1) }) : t("{n} cards", { n: formatNumber(count) });
+  return cardsWord(count);
 }
 
 /** Empty when it changed no card. */

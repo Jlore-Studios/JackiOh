@@ -111,6 +111,16 @@ mod tests {
     mod base {
         use super::*;
 
+        /// §6.1, R1748001, R2657003: both faces print Tradable and Indestructible (issue #3951), catalog data.
+        #[test]
+        fn issue_3951_both_faces_print_tradable_and_indestructible() {
+            let def = crate::card_def(ID);
+            for face in [def.base, def.radiant] {
+                assert!(face.keywords.contains(&Keyword::Tradable), "{}", face.text);
+                assert!(face.keywords.contains(&Keyword::Indestructible), "{}", face.text);
+            }
+        }
+
         #[test]
         fn r826_the_first_card_is_copied_at_zero_not_radiant() {
             let mut s = scenario(json!({

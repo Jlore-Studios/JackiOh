@@ -6,7 +6,8 @@ import { useRef, type ReactElement } from "react";
 import { createPortal } from "react-dom";
 
 import { DialogClose } from "../../game/Dialog.tsx";
-import { formatNumber, t } from "../../i18n/i18n.ts";
+import { t } from "../../i18n/i18n.ts";
+import { cardsWord } from "../../game/countWords.ts";
 import type { FaceModel } from "../model.ts";
 import { INSPECT_CLOSE, INSPECT_SCRIM } from "../inspect/testids.ts";
 import { useModalOverlay } from "../inspect/store.ts";
@@ -72,7 +73,7 @@ export default function StackSheet({ title, top, topName, buried, onClose }: Sta
             {title}
           </h2>
           <span className="inspect-list-count" data-testid={stackTestid.count} data-count={items.length}>
-            {items.length === 1 ? t("{n} card", { n: formatNumber(items.length) }) : t("{n} cards", { n: formatNumber(items.length) })}
+            {cardsWord(items.length)}
           </span>
         </header>
         <CardWheel items={items} ariaLabel={title} />

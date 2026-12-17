@@ -1,6 +1,6 @@
 //! S #4.4 Last Word (SPEC §8.10 row S 4.4, SPEC §7; §3.2, §4.4 step 4a, §6.1 Charge, §6.2
 //! Replacement, §2.2 End the turn, Extra turn, Mana, R456, R845, R846, R850, R1181000, R1204,
-//! R1704001, R1857002, R1870004, R5382000, R767000, R824000).
+//! R1704001, R1857002, R1870004, R5382000, R767000, R824000, R7372001).
 //! A Replacement on hero lethal damage (C #52, R1204, R1704001) cancels the hit and ends the turn (R456),
 //! owing an extra turn on its controller's own (R845, R846). Their Units have Charge then
 //! (`give_units_keyword_next_turn`, R1859007); a delayed step at its end wins for the opponent (R1181000,
@@ -90,7 +90,6 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use super::ID;
-    use jackioh_engine::config::MANA_CEILING;
     use jackioh_engine::params::{ParamValueOptions, param_value, step_param};
     use crate::testing::*;
 
@@ -248,12 +247,12 @@ mod tests {
         }
 
         #[test]
-        fn r1870004_radiant_has_param_mana_that_turn() {
+        fn r1870004_r7372001_radiant_has_param_mana_that_turn() {
             let s = lethal_attack(4, true);
-            // R5148000: 100 mana, past MAX_MANA, held at the ceiling.
-            assert_eq!(s.state().players.p1.mana.current, MANA_CEILING);
+            // R7372001: 100 mana, past MAX_MANA, with no ceiling.
+            assert_eq!(s.state().players.p1.mana.current, MANA);
             let s = lethal_attack(4, false);
-            assert!(s.state().players.p1.mana.current < MANA_CEILING);
+            assert!(s.state().players.p1.mana.current < MANA);
         }
 
         #[test]
@@ -273,8 +272,8 @@ mod tests {
             let declared = param_value(s.state(), Some(s.card(set.id.as_str())), "mana", ParamValueOptions::default());
             assert_eq!(declared, MANA - 25);
             s.attack(VANILLA, "hero");
-            // R5148000: 75 mana, minimum 25 included, held at the ceiling.
-            assert_eq!(s.state().players.p1.mana.current, MANA_CEILING);
+            // R7372001: the declared 75, nothing holding it lower.
+            assert_eq!(s.state().players.p1.mana.current, declared);
         }
     }
 }

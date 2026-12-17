@@ -91,6 +91,17 @@ mod tests {
         }
 
         #[test]
+        fn r23_an_immutable_unit_refuses_the_set() {
+            let mut s = scenario(json!({
+                "p1": { "hand": [card_spec(ID, false)], "field": ["stand-in (1) 1/1 Immutable"] },
+                "p2": { "field": ["stand-in (1) 5/7"] },
+            }));
+            let mine = s.unit_at(P1, 1);
+            s.play(ID, pick::targets(pick::instance(&mine)));
+            s.expect_stats(&mine, json!({ "attack": 1, "health": 1 }));
+        }
+
+        #[test]
         fn r4577007_with_no_enemy_unit_no_stat_changes() {
             let (mut s, mine) = benchmarked(false, json!([]));
             s.expect_stats(&mine, json!({ "attack": 1, "health": 1 }));

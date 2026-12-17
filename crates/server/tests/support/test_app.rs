@@ -151,6 +151,7 @@ pub async fn test_app_with(options: TestAppOptions) -> Arc<App> {
             jackioh_server::config::BOT_REQUESTS_PER_MINUTE,
             API_RATE_WINDOW_MS as _,
         ),
+        upgrade_scope: jackioh_server::app::mint_upgrade_scope(),
     });
     if options.e2e && !options.skip_fixtures && !restarted {
         jackioh_server::api::e2e::seed_e2e_fixtures(&app)

@@ -55,6 +55,26 @@ mod tests {
         }
     }
 
+    /// First Strike on both faces (patch v0.3.10, #831): a 4/3 stand-in that would kill either face's Waraxe
+    /// (3/2, 6/4) back dies first and strikes nothing.
+    #[test]
+    fn first_strike_on_both_faces_the_defender_dies_before_it_strikes() {
+        crate::register_all();
+        for radiant in [false, true] {
+            let mut s = scenario(json!({
+                "p1": { "hand": [card_spec(WARAXE, radiant), FILLER, FILLER] },
+                "p2": { "hand": [FILLER], "field": ["stand-in (2) 4/3"] },
+            }));
+            s.play(WARAXE, json!({ "zone": 1 }));
+            let defender = s.unit(PlayerId::P2, 1).unwrap().id;
+            s.attack(WARAXE, &defender);
+            s.expect_in_zone(&defender, "graveyard");
+            // A Waraxe struck back would die (and its damage reset), so it must still stand, unhurt.
+            s.expect_in_zone(WARAXE, "field");
+            assert_eq!(s.card(WARAXE).damage, 0, "radiant {radiant}");
+        }
+    }
+
     #[test]
     fn r1062_at_your_next_start_of_turn_it_attacks_the_hero() {
         crate::register_all();

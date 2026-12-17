@@ -33,6 +33,7 @@ use crate::admin::store::{
     AdminActionFilter, HandSetRating, NEWS_POST_ID_PREFIX, NewAdminAction, NewsPost, RatingChange,
     RatingGrant,
 };
+use crate::api::cursor::bad_before;
 use crate::api::dev::dev_caller;
 use crate::api::http::{
     ApiError, ApiErrorCode, ApiResult, Req, bad_request, caller_of, json, ok_of, query_trimmed,
@@ -1017,10 +1018,7 @@ pub async fn get_player_matches(app: &Arc<App>, req: Req) -> ApiResult {
     let before_text = query_trimmed(&req, "before");
     let before: Option<ReplayCursor> = before_text
         .as_deref()
-        .map(|text| {
-            parse_cursor(text, now)
-                .ok_or_else(|| bad_request("\"before\" must be the nextBefore a page answered"))
-        })
+        .map(|text| parse_cursor(text, now).ok_or_else(bad_before))
         .transpose()?;
     let no_account = || ApiError::new(ApiErrorCode::NotFound, "No account has that id.");
     if !is_uuid(&profile_id) {

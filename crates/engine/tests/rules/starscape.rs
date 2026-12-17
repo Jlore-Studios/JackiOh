@@ -262,9 +262,9 @@ fn r1847001_each_reward_does_what_its_node_says() {
 #[test]
 fn r1847001_twenty_travels_reach_the_edge_and_no_travel_goes_past_it() {
     let mut s = board("starscape-edge", false);
-    // R5148000: twenty travels cost past the mana ceiling, so each starts at a full 15.
+    // Each travel starts with its own price in mana, so mana never runs out.
     for _ in 0..STARSCAPE_EDGE_TRAVELS {
-        s.state_mut().players.p1.mana.current = jackioh_engine::config::MANA_CEILING;
+        s.state_mut().players.p1.mana.current = STARSCAPE_TRAVEL_MANA;
         travel(&mut s);
     }
     let nodes: Vec<i32> = traveled(s.events())

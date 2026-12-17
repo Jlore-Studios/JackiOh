@@ -8,6 +8,18 @@ import { hasKeyword, type CardDefs, type KeywordKind } from "@jackioh/shared";
 
 import { currentCatalog } from "../game/currentCatalog.ts";
 import { formatNumber, t, type Params } from "../i18n/i18n.ts";
+import {
+  differentCardsWord,
+  enemiesDownWord,
+  enemiesFrozenWord,
+  enemiesShatteredWord,
+  familiarGamesWord,
+  marathonWord,
+  playsColdWord,
+  recordGamesWord,
+  starshipsWord,
+  streakWord,
+} from "../game/countWords.ts";
 import type { Side } from "../game/contract.ts";
 import { below, shippedPool, shuffled, type RandomSource } from "../routes/landingFan.ts";
 import { SHOWCASE_MIN_PLAYS } from "./config.ts";
@@ -101,7 +113,7 @@ export type ShowcaseStat = {
 
 export function recordLine(stats: PlayerStats): string {
   const percent = winPercent(stats);
-  const games = stats.games === 1 ? t("{n} game", { n: formatNumber(stats.games) }) : t("{n} games", grouped({ n: stats.games }));
+  const games = recordGamesWord(stats.games);
   const counts = { games, ...grouped({ won: stats.wins, lost: stats.losses, drawn: stats.draws, percent: percent ?? 0 }) };
   if (stats.draws > 0) {
     return percent === null
@@ -330,7 +342,7 @@ export function showcaseStats(stats: PlayerStats, pocket: PocketPick | null, ran
       (n, m) => t("still standing at the end of {n} of the {m} wins you played it in", grouped({ n, m })),
     ),
     ...tallied(seen, { key: "familiarFace", title: () => t("Familiar face"), animation: "radiant", side: "you" }, (n) =>
-      stats.games === 1 ? t("in {n} of your {m} game", grouped({ n, m: stats.games })) : t("in {n} of your {m} games", grouped({ n, m: stats.games })),
+      familiarGamesWord(n, stats.games),
     ),
     ...about(
       drawOne(ids((c) => c.played === 1), random),
@@ -344,7 +356,7 @@ export function showcaseStats(stats: PlayerStats, pocket: PocketPick | null, ran
       t("your #3, played {n}×", grouped({ n })),
     ),
     ...about(drawOne(explored, random), { key: "explorer", title: () => t("Explorer"), animation: "entrance", side: "you" }, () =>
-      explored.length === 1 ? t("{n} different card played", grouped({ n: 1 })) : t("{n} different cards played", grouped({ n: explored.length })),
+      differentCardsWord(explored.length),
     ),
     ...about(
       drawOne(seenInPool, random),
@@ -389,18 +401,12 @@ export function showcaseStats(stats: PlayerStats, pocket: PocketPick | null, ran
     ...about(
       stats.bestStreak > 0 ? topCard(stats, "playedInWin")?.id : undefined,
       { key: "hotStreak", title: () => t("Hot streak"), animation: "radiant", side: "you" },
-      () =>
-        stats.bestStreak === 1
-          ? t("best streak: {n} win", grouped({ n: stats.bestStreak }))
-          : t("best streak: {n} wins", grouped({ n: stats.bestStreak })),
+      () => streakWord(stats.bestStreak),
     ),
     ...about(
       stats.longestGame > 0 ? longest?.id : undefined,
       { key: "marathon", title: () => t("Marathon"), animation: "entrance", side: "you" },
-      () =>
-        stats.longestGame === 1
-          ? t("longest game: {n} turn", grouped({ n: stats.longestGame }))
-          : t("longest game: {n} turns", grouped({ n: stats.longestGame })),
+      () => marathonWord(stats.longestGame),
     ),
     // R2649000: the game's own mechanics.
     ...counted(stats, "tempExpired", { key: "useItOrLoseIt", title: () => t("Use it or lose it"), animation: "expire", side: "you" }, (n) =>
@@ -433,7 +439,7 @@ export function showcaseStats(stats: PlayerStats, pocket: PocketPick | null, ran
       t("created {n}×", grouped({ n })),
     ),
     ...counted(stats, "kills", { key: "executioner", title: () => t("Executioner"), animation: "lunge", side: "you" }, (n) =>
-      n === 1 ? t("took down {n} enemy", grouped({ n })) : t("took down {n} enemies", grouped({ n })),
+      enemiesDownWord(n),
     ),
     ...counted(stats, "biggestKill", { key: "giantSlayer", title: () => t("Giant slayer"), animation: "lunge", side: "you" }, (n) =>
       t("felled a {n}-health giant", grouped({ n })),
@@ -460,7 +466,7 @@ export function showcaseStats(stats: PlayerStats, pocket: PocketPick | null, ran
       t("gave itself up {n}×", grouped({ n })),
     ),
     ...counted(stats, "froze", { key: "coldSnap", title: () => t("Cold snap"), animation: "lunge", side: "you" }, (n) =>
-      n === 1 ? t("froze {n} enemy", grouped({ n })) : t("froze {n} enemies", grouped({ n })),
+      enemiesFrozenWord(n),
     ),
     ...counted(stats, "frozen", { key: "brainFreeze", title: () => t("Brain Freeze"), animation: "freeze", side: "you" }, (n) =>
       t("frozen {n}×", grouped({ n })),
@@ -469,7 +475,7 @@ export function showcaseStats(stats: PlayerStats, pocket: PocketPick | null, ran
       t("thawed out {n}×", grouped({ n })),
     ),
     ...counted(stats, "shattered", { key: "shatter", title: () => t("Shatter"), animation: "lunge", side: "you" }, (n) =>
-      n === 1 ? t("shattered {n} frozen enemy", grouped({ n })) : t("shattered {n} frozen enemies", grouped({ n })),
+      enemiesShatteredWord(n),
     ),
     ...counted(stats, "flashback", { key: "encore", title: () => t("Encore"), animation: "reborn", side: "you" }, (n) =>
       t("played from the graveyard {n}×", grouped({ n })),
@@ -483,7 +489,7 @@ export function showcaseStats(stats: PlayerStats, pocket: PocketPick | null, ran
     ...tallied(
       nope,
       { key: "nope", title: () => t("Nope"), animation: nope !== undefined && isSpell(nope.id) ? "cast" : "trap", side: "you" },
-      (n) => (n === 1 ? t("stopped {n} play cold", grouped({ n })) : t("stopped {n} plays cold", grouped({ n }))),
+      (n) => playsColdWord(n),
     ),
     ...counted(stats, "burned", { key: "burntToast", title: () => t("Burnt toast"), animation: "death", side: "you" }, (n) =>
       t("burned from a full hand {n}×", grouped({ n })),
@@ -492,7 +498,7 @@ export function showcaseStats(stats: PlayerStats, pocket: PocketPick | null, ran
       t("bounced back to hand {n}×", grouped({ n })),
     ),
     ...counted(stats, "launched", { key: "liftoff", title: () => t("Liftoff"), animation: "launch", side: "you" }, (n) =>
-      n === 1 ? t("flew in {n} launched Starship", grouped({ n })) : t("flew in {n} launched Starships", grouped({ n })),
+      starshipsWord(n),
     ),
     ...about(brick?.id, { key: "brick", title: () => t("Brick"), animation: "exile", side: "you" }, () =>
       t("drawn {n}×, played {m}×", grouped({ n: bricked.drawn, m: bricked.played })),

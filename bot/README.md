@@ -716,6 +716,12 @@ before.
   night bot's figures are on #5993; Squishy's 13 journaled plans ran 3.8 to 31.4 minutes). A plan
   call stopped by its limit fails its run with a reason that names the call limit, not a usage
   cap, and its draft is kept for the next planner.
+- **Every call is told its budget** (#8032, `work.BudgetAsk`). The harness ends each prompt, a
+  resumed or chained one included, with "Your budget": the call's minutes (its own limit, or what
+  is left of the run's time budget when that ends first) and, on a CLI that counts them (Claude's
+  `--max-turns`, Muse's `--max-model-steps`, `work.TurnCappedCLIs`), its `max_turns`. A model that
+  cannot see its budget holds back or rushes for a stop it cannot see; the notes and draft asks
+  still say that a usage cap or a cancel can end a call sooner.
 
 ### The own review run
 
@@ -760,7 +766,10 @@ drops the wait, and the queue's waiting column says what each waits behind.
    (the reservation's `model`) fixes, and the subscription's strongest seat at or above the item's
    tier reviews (`plan.RunReviewer`), Opus on a Claude account; with no `model` recorded, its
    weakest seat at the item's tier fixes. A one-seat subscription (Muse, agy, Codex) does both.
-   Every review and fix is a new instance (`work.Worker`'s `resumes`). The first round builds
+   Every review and fix is a new instance (`work.Worker`'s `resumes`). A strong reviewer chooses
+   whether to split its review across subagents; a medium one (Muse, agy, Codex reviewing their own
+   builds) is told to read through the lenses in parallel, as every reviewer was before #8032
+   (`work.ReviewSubagents`): its approvals are the ones the after-merge spot-check finds weakest. The first round builds
    nothing (`work.Worker.OwnReview`): a fresh session reviews run 1's head with its checks and the
    pull request's CI, read with the job's read-only token (`actions: read`, `work/ci.go`); a
    required check red there is a blocking finding, with the job's log tail. On blocking findings
@@ -927,7 +936,7 @@ alone counted 51.
   `gate` job after it carries it in its name, `runner gate (N jobs)` (`cigate.GateJob`,
   `cigate.Sizes`). The count takes the sharded jobs' matrices from the same files the `matrix` step
   reads, whatever lines it is handed. A run whose `gate` job was skipped has only bot selftest to do
-  (`SelftestJobs`, 1). A run with no such job yet counts by its kind: CI's `FullJobs` (49, a pull
+  (`SelftestJobs`, 1). A run with no such job yet counts by its kind: CI's `FullJobs` (46, a pull
   request's full run, which `bot/tests/test_ci_matrix.py` holds to the count), a merge-queue
   build's `QueueJobs` (17), a super run's `SuperJobs` (20), a deploy's `DeployJobs` (2).
 - **What a CI or CD run going holds** (`cigate.Holds`): its jobs on a hosted runner or queued for
@@ -1843,7 +1852,7 @@ the night bot's, and it spot-checks nothing (`spot_check_every: 0`).
 | Label | Command | What it does |
 |---|---|---|
 | `squishy:build` | `/squishy build` | a plain build (an explicit `build` takes a mode label off) |
-| `squishy:split` | `/squishy split` | an Opus session answers with sub-issues (`prompts/split.md`, `go/internal/split/`), opened as GitHub sub-issues linked by "blocked by", each with its **Plan**, difficulty and the parent's priority, queued `squishy:build` |
+| `squishy:split` | `/squishy split` | an Opus session answers with sub-issues (`prompts/split.md`, `go/internal/split/`), opened as GitHub sub-issues linked by "blocked by", each with its **Plan** (Decisions, **Files to touch** and Acceptance, as a planner's, so the overlap hold and the forbidden-paths hand-over read it, #8032), difficulty and the parent's priority, queued `squishy:build` |
 | `squishy:split-bot` | `/squishy split bot` | the same, queued `bot:build`; the Plan counts as a strong plan |
 
 A split leaves the parent `squishy:tree` with a checklist; once every sub-issue closes, the sweep

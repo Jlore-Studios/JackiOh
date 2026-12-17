@@ -1,10 +1,11 @@
 // The board's series banner (R336): the score and each side's won decks while a series game is on,
 // and once it is over the way on to the next game or the series' result.
 
-import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { SERIES_MAX_GAMES, SERIES_POLL_SECONDS, SERIES_WINS_NEEDED } from "@jackioh/server-config";
+import { BADGE_BUBBLE_TESTID } from "../game/badgeBubble.tsx";
 import { getSeriesForMatch, type SeriesView } from "../net/api.ts";
 import { arabicDigits, writeArabicDigits } from "../test/otherDigits.ts";
 import { settle } from "../test/settle.ts";
@@ -98,6 +99,78 @@ describe("the series banner", () => {
     expect(screen.getByLabelText("Your decks: 1 of 3 have won a game")).toBeInTheDocument();
     expect(screen.getByLabelText("Their decks: 1 of 3 have won a game")).toBeInTheDocument();
     expect(screen.queryByTestId(seriesBannerTestid.continue)).toBeNull();
+  });
+
+  it("R336 tapping one of your pips opens its deck's name and standing, and a tap elsewhere closes it", async () => {
+    vi.stubGlobal("innerWidth", 390);
+    vi.stubGlobal("innerHeight", 800);
+    try {
+      const you = series().you;
+      vi.mocked(getSeriesForMatch).mockResolvedValue({
+        series: series({
+          you: { ...you, decks: you.decks.map((deck) => (deck.slot === 0 ? { ...deck, won: true } : deck)) },
+        }),
+      });
+      render(<Harness gameOver={false} />);
+      await screen.findByTestId(seriesBannerTestid.banner);
+
+      const won = screen.getByTestId(seriesBannerTestid.yourDeck(0));
+      expect(won).toHaveAttribute("title", "Aggro: won");
+      fireEvent.click(won);
+      expect(screen.getByTestId(BADGE_BUBBLE_TESTID)).toHaveTextContent("Aggro: won");
+      expect(won).toHaveAttribute("data-open", "true");
+      // A second tap on the same pip closes it.
+      fireEvent.click(won);
+      expect(screen.queryByTestId(BADGE_BUBBLE_TESTID)).toBeNull();
+
+      // A pip not yet won reads its own words too.
+      const fresh = screen.getByTestId(seriesBannerTestid.yourDeck(1));
+      expect(fresh).toHaveAttribute("title", "Control: not won yet");
+      fireEvent.click(fresh);
+      expect(screen.getByTestId(BADGE_BUBBLE_TESTID)).toHaveTextContent("Control: not won yet");
+      // A tap elsewhere closes it.
+      fireEvent.pointerDown(document.body);
+      expect(screen.queryByTestId(BADGE_BUBBLE_TESTID)).toBeNull();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("R336 tapping an opposing pip opens 'Deck {slot}: …' in the reader's digits and sends nothing", async () => {
+    const restore = writeArabicDigits();
+    vi.stubGlobal("innerWidth", 390);
+    vi.stubGlobal("innerHeight", 800);
+    try {
+      const base = series();
+      vi.mocked(getSeriesForMatch).mockResolvedValue({
+        series: series({
+          opponent: { ...base.opponent, decks: [{ slot: 0, won: true }, { slot: 1, won: false }, { slot: 2, won: false }] },
+        }),
+      });
+      const href = window.location.href;
+      render(<Harness gameOver={false} />);
+      await screen.findByTestId(seriesBannerTestid.banner);
+      expect(vi.mocked(getSeriesForMatch)).toHaveBeenCalledTimes(1);
+
+      const pip = screen.getByTestId(seriesBannerTestid.opponentDeck(0));
+      const words = `Deck ${arabicDigits(1)}: won`;
+      expect(pip).toHaveAttribute("title", words);
+      expect(pip).toHaveAttribute("data-won", "true");
+      fireEvent.click(pip);
+      const bubble = screen.getByTestId(BADGE_BUBBLE_TESTID);
+      // The bubble carries the title's own words, and the pip keeps them too.
+      expect(bubble).toHaveTextContent(words);
+      expect(bubble).toHaveTextContent(pip.getAttribute("title") ?? "");
+      // The tap sends nothing and navigates nowhere.
+      expect(vi.mocked(getSeriesForMatch)).toHaveBeenCalledTimes(1);
+      expect(window.location.href).toBe(href);
+      fireEvent.pointerDown(document.body);
+      expect(screen.queryByTestId(BADGE_BUBBLE_TESTID)).toBeNull();
+      expect(vi.mocked(getSeriesForMatch)).toHaveBeenCalledTimes(1);
+    } finally {
+      restore();
+      vi.unstubAllGlobals();
+    }
   });
 
   it("R711000 the score and the decks' standing print in the reader's digits", async () => {

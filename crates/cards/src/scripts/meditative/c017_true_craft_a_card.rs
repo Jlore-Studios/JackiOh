@@ -13,7 +13,6 @@
 //! so it runs once the card is minted.
 //! The clock runs while crafting, as for Classic+ #42 KY's Test (R420, R79): no prompt of its own. The
 //! opponent sees only that a prompt is open, then a hidden card (R97).
-//! Voice audio is owed: a person with macOS renders it (`docs/ADDING_CARDS.md` §7).
 //! `CRAFT_MAX_COST` lives in `config.rs` (rule 9).
 
 use jackioh_engine::effects::{choose_craft, choose_number, chosen_number, chosen_recipe, craft_card, exile};

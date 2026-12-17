@@ -91,7 +91,7 @@ mod tests {
         use super::*;
 
         #[test]
-        fn r4590001_the_radiant_aura_hikes_and_draws_and_its_cry_nerfs_the_hand() {
+        fn r4590001_the_radiant_cry_nerfs_the_hand_and_its_aura_still_hikes_and_randomizes() {
             let mut s = scenario(json!({
                 "seed": "the-jailbreaker-radiant",
                 "p1": { "hand": [card_spec(JAILBREAKER, true), "core-005"], "mana": 10, "library": crate::filler(3) },

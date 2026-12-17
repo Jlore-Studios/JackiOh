@@ -1,6 +1,8 @@
-//! S+ #80 The Last Voyage (SPEC §8.12 row S+ #80; §6.1, §6.3; R3539000–R3539002, R6216004, R1).
+//! S+ #80 The Last Voyage (SPEC §8.12 row S+ #80; §6.1, §6.3; R3539000–R3539002, R6216004, R7203020, R1).
 //! Since #6216 the blueprints are twenty and each launch takes the weakest Dormant one (R6216004);
-//! `script_before_6216` keeps the ten and the random launch, `script_before_7368` Cold Sun's (6) (R7368001).
+//! `script_before_6216` keeps the ten and the random launch, `script_before_7368` Cold Sun's (6)
+//! (R6510000, R7368001), `script_before_7203` the five each of (4) to (7) before #7203 gave eight hulls
+//! Stinkyscape+ pieces (R7203020).
 //! The board exile reaches Dormant cards (`exile_board`, R3539002) and spares only a card no effect
 //! reaches; ten of the twenty Terminus Starships are summoned holding fixed loadouts (`summon_starships`,
 //! R3539001), sealed against a launch by hand (R3539000). One free launch (R1852006) comes at once, and
@@ -19,10 +21,10 @@ use crate::scripts::stinkyscape_plus::t_terminus_starship_ark_of_ashes::{
     ID as ARK_ID, PIECES as ARK_PIECES,
 };
 use crate::scripts::stinkyscape_plus::t_terminus_starship_ashen_skiff::{
-    ID as SKIFF_ID, PIECES as SKIFF_PIECES,
+    ID as SKIFF_ID, PIECES as SKIFF_PIECES, PIECES_BEFORE_7203 as SKIFF_PIECES_BEFORE_7203,
 };
 use crate::scripts::stinkyscape_plus::t_terminus_starship_cinder_barge::{
-    ID as BARGE_ID, PIECES as BARGE_PIECES,
+    ID as BARGE_ID, PIECES as BARGE_PIECES, PIECES_BEFORE_7203 as BARGE_PIECES_BEFORE_7203,
 };
 use crate::scripts::stinkyscape_plus::t_terminus_starship_cold_exodus::{
     ID as EXODUS_ID, PIECES as EXODUS_PIECES,
@@ -31,19 +33,19 @@ use crate::scripts::stinkyscape_plus::t_terminus_starship_cold_sun::{
     ID as SUN_ID, PIECES as SUN_PIECES, PIECES_BEFORE_7368 as SUN_PIECES_BEFORE_7368,
 };
 use crate::scripts::stinkyscape_plus::t_terminus_starship_dusk_tender::{
-    ID as TENDER_ID, PIECES as TENDER_PIECES,
+    ID as TENDER_ID, PIECES as TENDER_PIECES, PIECES_BEFORE_7203 as TENDER_PIECES_BEFORE_7203,
 };
 use crate::scripts::stinkyscape_plus::t_terminus_starship_dying_ember::{
     ID as EMBER_ID, PIECES as EMBER_PIECES,
 };
 use crate::scripts::stinkyscape_plus::t_terminus_starship_entropys_wake::{
-    ID as ENTROPY_ID, PIECES as ENTROPY_PIECES,
+    ID as ENTROPY_ID, PIECES as ENTROPY_PIECES, PIECES_BEFORE_7203 as ENTROPY_PIECES_BEFORE_7203,
 };
 use crate::scripts::stinkyscape_plus::t_terminus_starship_farthest_shore::{
     ID as SHORE_ID, PIECES as SHORE_PIECES,
 };
 use crate::scripts::stinkyscape_plus::t_terminus_starship_final_ferry::{
-    ID as FERRY_ID, PIECES as FERRY_PIECES,
+    ID as FERRY_ID, PIECES as FERRY_PIECES, PIECES_BEFORE_7203 as FERRY_PIECES_BEFORE_7203,
 };
 use crate::scripts::stinkyscape_plus::t_terminus_starship_final_harvest::{
     ID as HARVEST_ID, PIECES as HARVEST_PIECES,
@@ -55,19 +57,19 @@ use crate::scripts::stinkyscape_plus::t_terminus_starship_heat_death_pilgrim::{
     ID as PILGRIM_ID, PIECES as PILGRIM_PIECES,
 };
 use crate::scripts::stinkyscape_plus::t_terminus_starship_last_light::{
-    ID as LIGHT_ID, PIECES as LIGHT_PIECES,
+    ID as LIGHT_ID, PIECES as LIGHT_PIECES, PIECES_BEFORE_7203 as LIGHT_PIECES_BEFORE_7203,
 };
 use crate::scripts::stinkyscape_plus::t_terminus_starship_long_goodbye::{
     ID as GOODBYE_ID, PIECES as GOODBYE_PIECES,
 };
 use crate::scripts::stinkyscape_plus::t_terminus_starship_nightfall_covenant::{
-    ID as COVENANT_ID, PIECES as COVENANT_PIECES,
+    ID as COVENANT_ID, PIECES as COVENANT_PIECES, PIECES_BEFORE_7203 as COVENANT_PIECES_BEFORE_7203,
 };
 use crate::scripts::stinkyscape_plus::t_terminus_starship_omega_drift::{
     ID as DRIFT_ID, PIECES as DRIFT_PIECES,
 };
 use crate::scripts::stinkyscape_plus::t_terminus_starship_red_giant_requiem::{
-    ID as REQUIEM_ID, PIECES as REQUIEM_PIECES,
+    ID as REQUIEM_ID, PIECES as REQUIEM_PIECES, PIECES_BEFORE_7203 as REQUIEM_PIECES_BEFORE_7203,
 };
 use crate::scripts::stinkyscape_plus::t_terminus_starship_starless_hymn::{
     ID as HYMN_ID, PIECES as HYMN_PIECES,
@@ -78,21 +80,46 @@ use crate::scripts::stinkyscape_plus::t_terminus_starship_vacuum_psalm::{
 
 pub const ID: &str = "stinkyscapeplus-080";
 
-/// R3539001, R6216004: the twenty Terminus Starships, each hull with its fixed loadout, weakest first: five of
-/// (4) mana of Pieces, five of (5), five of (6) and five of (7). From issue #6510's (3) Chancemaker (R6510000)
-/// until issue #7368 gave it Beam mk5 (R7368001), Cold Sun held (6); the launch reads the mana each hull holds
-/// (`weakest`).
+/// R3539001, R6216004, R7203020: the twenty Terminus Starships, each hull with its fixed loadout, weakest first:
+/// two of (5) mana of Pieces, six of (6), eight of (7) and four of (8). Issue #7203 added Stinkyscape+ pieces
+/// to eight hulls, the five (4)s among them; the launch reads the mana each hull holds (`weakest`).
 pub const TERMINUS_STARSHIPS: [(&str, &[&str]); 20] = [
+    (ARK_ID, ARK_PIECES),
+    (DRIFT_ID, DRIFT_PIECES),
+    (EXODUS_ID, EXODUS_PIECES),
+    (EMBER_ID, EMBER_PIECES),
+    (PILGRIM_ID, PILGRIM_PIECES),
+    (SHORE_ID, SHORE_PIECES),
+    (PSALM_ID, PSALM_PIECES),
+    (ENTROPY_ID, ENTROPY_PIECES),
+    (REQUIEM_ID, REQUIEM_PIECES),
+    (COVENANT_ID, COVENANT_PIECES),
     (LIGHT_ID, LIGHT_PIECES),
+    (HORIZON_ID, HORIZON_PIECES),
+    (GOODBYE_ID, GOODBYE_PIECES),
+    (SUN_ID, SUN_PIECES),
+    (HARVEST_ID, HARVEST_PIECES),
+    (HYMN_ID, HYMN_PIECES),
     (SKIFF_ID, SKIFF_PIECES),
     (FERRY_ID, FERRY_PIECES),
     (TENDER_ID, TENDER_PIECES),
     (BARGE_ID, BARGE_PIECES),
+];
+
+/// R767000, R6216004: the twenty from issue #6216 until issue #7203, five each of (4) to (7) (Cold Sun's (6)
+/// until #7368 is `blueprints_before_7368`'s); the kept scripts here and in `c155_the_far_vagabond` summon
+/// from it.
+pub const TERMINUS_STARSHIPS_BEFORE_7203: [(&str, &[&str]); 20] = [
+    (LIGHT_ID, LIGHT_PIECES_BEFORE_7203),
+    (SKIFF_ID, SKIFF_PIECES_BEFORE_7203),
+    (FERRY_ID, FERRY_PIECES_BEFORE_7203),
+    (TENDER_ID, TENDER_PIECES_BEFORE_7203),
+    (BARGE_ID, BARGE_PIECES_BEFORE_7203),
     (ARK_ID, ARK_PIECES),
-    (ENTROPY_ID, ENTROPY_PIECES),
-    (REQUIEM_ID, REQUIEM_PIECES),
+    (ENTROPY_ID, ENTROPY_PIECES_BEFORE_7203),
+    (REQUIEM_ID, REQUIEM_PIECES_BEFORE_7203),
     (DRIFT_ID, DRIFT_PIECES),
-    (COVENANT_ID, COVENANT_PIECES),
+    (COVENANT_ID, COVENANT_PIECES_BEFORE_7203),
     (EMBER_ID, EMBER_PIECES),
     (PILGRIM_ID, PILGRIM_PIECES),
     (EXODUS_ID, EXODUS_PIECES),
@@ -111,12 +138,12 @@ pub const TERMINUS_STARSHIPS_BEFORE_6216: [(&str, &[&str]); 10] = [
     (ARK_ID, ARK_PIECES),
     (EMBER_ID, EMBER_PIECES),
     (PILGRIM_ID, PILGRIM_PIECES),
-    (ENTROPY_ID, ENTROPY_PIECES),
-    (REQUIEM_ID, REQUIEM_PIECES),
+    (ENTROPY_ID, ENTROPY_PIECES_BEFORE_7203),
+    (REQUIEM_ID, REQUIEM_PIECES_BEFORE_7203),
     (EXODUS_ID, EXODUS_PIECES),
     (DRIFT_ID, DRIFT_PIECES),
     (SHORE_ID, SHORE_PIECES),
-    (COVENANT_ID, COVENANT_PIECES),
+    (COVENANT_ID, COVENANT_PIECES_BEFORE_7203),
     (PSALM_ID, PSALM_PIECES),
 ];
 
@@ -200,9 +227,14 @@ pub fn blueprints_before_6216() -> Vec<StarshipBlueprint> {
     blueprints_of(&TERMINUS_STARSHIPS_BEFORE_6216)
 }
 
+/// R767000: the twenty until issue #7203 (R7203020).
+pub fn blueprints_before_7203() -> Vec<StarshipBlueprint> {
+    blueprints_of(&TERMINUS_STARSHIPS_BEFORE_7203)
+}
+
 /// R767000: the twenty until issue #7368, Cold Sun holding Beam mk4.
 pub fn blueprints_before_7368() -> Vec<StarshipBlueprint> {
-    let mut table = TERMINUS_STARSHIPS;
+    let mut table = TERMINUS_STARSHIPS_BEFORE_7203;
     for entry in &mut table {
         if entry.0 == SUN_ID {
             entry.1 = SUN_PIECES_BEFORE_7368;
@@ -221,7 +253,7 @@ pub fn blueprints_of(table: &[(&str, &[&str])]) -> Vec<StarshipBlueprint> {
         .collect()
 }
 
-/// Every hull of the twenty, which holds the ten before #6216 too.
+/// Every hull of the twenty, which holds the ten before #6216 too; the twenty before #7203 are the same hulls.
 fn hull_ids() -> Vec<String> {
     TERMINUS_STARSHIPS
         .iter()
@@ -342,6 +374,14 @@ pub fn script() -> CardScripts {
         // R6216004: of the twenty, the weakest each time.
         base: voyage(false, true, true, Launches::StartOfTurn, blueprints, true),
         radiant: voyage(true, true, true, Launches::EndOfTurn, blueprints, true),
+    }
+}
+
+/// R767000: until issue #7203, five hulls each of (4) to (7) (R7203020).
+pub fn script_before_7203() -> CardScripts {
+    CardScripts {
+        base: voyage(false, true, true, Launches::StartOfTurn, blueprints_before_7203, true),
+        radiant: voyage(true, true, true, Launches::EndOfTurn, blueprints_before_7203, true),
     }
 }
 
@@ -558,8 +598,9 @@ pub(crate) fn assert_terminus(id: &str, pieces: &[&str], radiant: bool) {
 mod tests {
     use super::{
         BADGE, BADGE_V0_6_9G, BADGE_WEAKEST, BADGE_WEAKEST_START, ID, TERMINUS_STARSHIPS,
-        TERMINUS_STARSHIPS_BEFORE_6216, blueprints, script_before_5482, script_before_5691,
-        script_before_6216, script_v0_6_6h, script_v0_6_9n, script_v0_6_13h,
+        TERMINUS_STARSHIPS_BEFORE_6216, TERMINUS_STARSHIPS_BEFORE_7203, blueprints, script_before_5482,
+        script_before_5691, script_before_6216, script_before_7203, script_v0_6_6h, script_v0_6_9n,
+        script_v0_6_13h,
     };
     use crate::testing::*;
 
@@ -648,11 +689,12 @@ mod tests {
         }
     }
 
-    /// R3539001, R6216004, R7368001: the twenty loadouts are of (4) to (7) mana of shipped Stinkyscape and
-    /// Stinkyscape++ Starship Pieces, five of each, and the ten new ones hold some of Stinkyscape++'s.
+    /// R3539001, R6216004, R7368001, R7203020: the twenty loadouts are of (5) to (8) mana of shipped
+    /// Stinkyscape, Stinkyscape+ and Stinkyscape++ Starship Pieces, two of (5), six of (6), eight of (7) and
+    /// four of (8), listed weakest first, and the ten #6216 added hold some of Stinkyscape++'s.
     #[test]
-    fn r3539001_r6216004_the_twenty_loadouts_hold_4_to_7_mana_of_shipped_starship_pieces() {
-        const LADDER: [(i32, usize); 4] = [(4, 5), (5, 5), (6, 5), (7, 5)];
+    fn r3539001_r6216004_r7203020_the_twenty_loadouts_hold_5_to_8_mana_of_shipped_starship_pieces() {
+        const LADDER: [(i32, usize); 4] = [(5, 2), (6, 6), (7, 8), (8, 4)];
         let totals: Vec<i32> = TERMINUS_STARSHIPS
             .iter()
             .map(|(_, pieces)| loadout_mana(pieces))
@@ -669,12 +711,19 @@ mod tests {
             .position(|(id, _)| *id == crate::scripts::stinkyscape_plus::t_terminus_starship_cold_sun::ID)
             .expect("Cold Sun");
         assert_eq!(totals[sun], 7, "Cold Sun, Chancemaker (3) and Beam mk5 (4)");
+        assert!(
+            totals.windows(2).all(|pair| pair[0] <= pair[1]),
+            "weakest first: {totals:?}"
+        );
         for (id, pieces) in TERMINUS_STARSHIPS {
             for piece in pieces {
                 let def = crate::card_def(piece);
                 assert!(
-                    matches!(def.set, SetName::Stinkyscape | SetName::StinkyscapePlusPlus),
-                    "{id}: {piece} is Stinkyscape's or Stinkyscape++'s"
+                    matches!(
+                        def.set,
+                        SetName::Stinkyscape | SetName::StinkyscapePlus | SetName::StinkyscapePlusPlus
+                    ),
+                    "{id}: {piece} is a Stinkyscape set's"
                 );
                 assert!(!def.token, "{piece} is no token");
                 assert!(
@@ -697,6 +746,61 @@ mod tests {
         hulls.sort_unstable();
         hulls.dedup();
         assert_eq!(hulls.len(), 20, "twenty different hulls");
+    }
+
+    /// R767000, R7203020: from #6216 until #7203 the twenty were five each of (4) to (7), the same hulls as now,
+    /// and the eight #7203 filled out kept their pieces of then first.
+    #[test]
+    fn r7203020_the_twenty_before_issue_7203_were_five_each_of_4_to_7() {
+        for mana in 4..=7 {
+            let count = TERMINUS_STARSHIPS_BEFORE_7203
+                .iter()
+                .filter(|(_, pieces)| loadout_mana(pieces) == mana)
+                .count();
+            assert_eq!(count, 5, "five of ({mana})");
+        }
+        let mut grown = 0;
+        for (id, old) in TERMINUS_STARSHIPS_BEFORE_7203 {
+            let (_, now) = TERMINUS_STARSHIPS
+                .iter()
+                .find(|(hull, _)| *hull == id)
+                .expect("the same twenty hulls");
+            assert!(now.starts_with(old), "{id} keeps its pieces of then");
+            if now.len() > old.len() {
+                grown += 1;
+                for piece in &now[old.len()..] {
+                    assert_eq!(
+                        crate::card_def(piece).set,
+                        SetName::StinkyscapePlus,
+                        "{id}: {piece}"
+                    );
+                }
+            }
+        }
+        assert_eq!(grown, 8, "eight hulls gained pieces");
+    }
+
+    /// R767000, R7203020: the script kept before #7203 summons each hull holding its loadout of then.
+    #[test]
+    fn r7203020_the_script_kept_before_issue_7203_summons_the_loadouts_of_then() {
+        crate::under_kept(ID, script_before_7203(), || {
+            let (mut s, _, _, _, _, _, _) = voyaging(false);
+            s.play(VOYAGE, json!({}));
+            let dormant = dormant_starships_of(s.state(), P1);
+            assert_eq!(dormant.len(), 9, "ten summoned, one launched");
+            for ship in dormant {
+                let hull = hull_def_of(s.state(), &ship.def_id);
+                let (_, pieces) = TERMINUS_STARSHIPS_BEFORE_7203
+                    .iter()
+                    .find(|(id, _)| *id == hull)
+                    .expect("a hull of then");
+                let held: Vec<String> = starship_pieces_of(ship)
+                    .iter()
+                    .map(|record| record.def_id.clone())
+                    .collect();
+                assert_eq!(held, *pieces, "{hull}");
+            }
+        });
     }
 
     /// R767000, R3539001: the ten before #6216 were 5 or 6 mana each.

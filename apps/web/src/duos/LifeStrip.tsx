@@ -15,6 +15,7 @@ import type { DuosView } from "../wire/generated/DuosView.ts";
 import { formatClock } from "../game/Clock.tsx";
 import { PERCENT } from "../game/clockConstants.ts";
 import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
+import { handCardsWord } from "../game/countWords.ts";
 import { acrossOf, duelOf, seatLabel, teammateOf } from "./seats.ts";
 import { duosTestid } from "./testids.ts";
 
@@ -161,9 +162,7 @@ export function TeammateStrip({ view, link }: { view: DuosView; link: TeammateLi
         {t("{current}/{max} mana", { current: formatNumber(side.mana.current), max: formatNumber(side.mana.max) })}
       </span>{" "}
       <span className="duos-teammate__hand">
-        {hand === 1
-          ? t("{count} card in hand", { count: formatNumber(hand) })
-          : t("{count} cards in hand", { count: formatNumber(hand) })}
+        {handCardsWord(hand)}
       </span>{" "}
       <span className="duos-teammate__turn" data-state={turnState}>
         {turnWord}

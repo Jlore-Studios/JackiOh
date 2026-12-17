@@ -48,6 +48,7 @@ import {
   type AudioEngineOptions,
   type MatchFeelAudioEngine,
 } from "./engine.ts";
+import { FetchTimeoutError } from "../net/fetchWithTimeout.ts";
 import { LIMITER } from "./mix.ts";
 import { resetAudioSettingsForTests, writeAudioSettings } from "./settings.ts";
 import { SFX, SFX_IDS } from "./sfx.ts";
@@ -288,6 +289,57 @@ describe("fetchAudioBytes", () => {
     await vi.advanceTimersByTimeAsync(AUDIO_FETCH_TIMEOUT_MS);
     const error = (await outcome) as Error;
     expect(error.message).toContain("timed out");
+    expect(signals).toHaveLength(1);
+    expect(signals[0]?.aborted).toBe(true);
+  });
+
+  it("#7925 a download that sends no headers rejects with FetchTimeoutError, not the fetch's AbortError", async () => {
+    const signals: AbortSignal[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((_input: string | URL, init?: RequestInit) => {
+        const signal = init?.signal;
+        if (signal == null) throw new Error("no signal");
+        signals.push(signal);
+        // A browser rejects the fetch's promise synchronously inside `abort()`, with the signal's reason.
+        return new Promise<Response>((_resolve, reject) => {
+          signal.addEventListener("abort", () => {
+            reject(signal.reason);
+          });
+        });
+      }),
+    );
+    const outcome = fetchAudioBytes("/a.ogg").then(
+      () => "resolved",
+      (cause: unknown) => cause,
+    );
+    await vi.advanceTimersByTimeAsync(AUDIO_FETCH_TIMEOUT_MS);
+    const error = (await outcome) as FetchTimeoutError;
+    expect(error).toBeInstanceOf(FetchTimeoutError);
+    expect(error.url).toBe("/a.ogg");
+    expect(signals[0]?.aborted).toBe(true);
+  });
+
+  it("#7891 a slow body after fast headers still rejects at the same overall deadline", async () => {
+    const signals: AbortSignal[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((_input: string | URL, init?: RequestInit) => {
+        if (init?.signal != null) signals.push(init.signal);
+        const response = new Response(new ArrayBuffer(4), { status: 200 });
+        vi.spyOn(response, "arrayBuffer").mockReturnValue(new Promise<ArrayBuffer>(() => {}));
+        return Promise.resolve(response);
+      }),
+    );
+    const pending = fetchAudioBytes("/a.ogg");
+    const outcome = pending.then(
+      () => "resolved",
+      (cause: unknown) => cause,
+    );
+    await vi.advanceTimersByTimeAsync(AUDIO_FETCH_TIMEOUT_MS);
+    const error = (await outcome) as FetchTimeoutError;
+    expect(error).toBeInstanceOf(FetchTimeoutError);
+    expect(error.url).toBe("/a.ogg");
     expect(signals).toHaveLength(1);
     expect(signals[0]?.aborted).toBe(true);
   });

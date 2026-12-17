@@ -19,7 +19,7 @@ import { resetFxSettingsForTests, setFxSettings } from "../fx/settings.ts";
 import { __resetSettingsForTests, writeSettings } from "../settings/index.ts";
 import { baseView, emptySide, unit } from "../test/fixtures.ts";
 import { arabicDigits, writeArabicDigits } from "../test/otherDigits.ts";
-import { ATTACK_OUTCOME_NOTE } from "./AttackOutcome.tsx";
+import { ATTACK_OUTCOME_NOTE, tentativeMarkerProps } from "./AttackOutcome.tsx";
 import { DRAG_THRESHOLD_PX } from "./drag/model.ts";
 import Game from "./Game.tsx";
 import { rulePairs } from "../test/cssSheet.ts";
@@ -401,6 +401,38 @@ describe("R3615000 a hovered attack's preview wears each number on the card that
     hover(screen.getByTestId("card-e1"));
 
     expect(markers()).toEqual([]);
+  });
+});
+
+describe("R3615000 the two tentative markers share one label helper", () => {
+  const variants: ReadonlyArray<[string, string[]]> = [
+    ["dealt", ["Deals 3"]],
+    ["dealt and kills", ["Deals 3", "Destroys it"]],
+    ["dealt and pops", ["Deals 3", "Breaks its shield"]],
+    ["dealt, kills and pops", ["Deals 3", "Destroys it", "Breaks its shield"]],
+    ["taken, survives", ["Takes 2 back"]],
+    ["taken, falls", ["Takes 2 back", "Your Unit is destroyed"]],
+  ];
+
+  it.each(variants)("R3615000 tentativeMarkerProps(%s) titles with the note and names the words then the note", (_name, words) => {
+    const props = tentativeMarkerProps(words);
+    expect(props.title).toBe(ATTACK_OUTCOME_NOTE);
+    expect(props.label).toBe([...words, ATTACK_OUTCOME_NOTE].join(". "));
+    expect(props.label.endsWith(`. ${ATTACK_OUTCOME_NOTE}`)).toBe(true);
+  });
+
+  it("R3615000 the target marker and the taken marker carry the helper's title and name", () => {
+    renderGame(FORECAST);
+    fireEvent.click(screen.getByTestId("card-u1"));
+    hover(screen.getByTestId("card-e1"));
+
+    const target = marker("card-e1");
+    const taken = takenMarker("card-u1");
+    expect(target.getAttribute("title")).toBe(taken.getAttribute("title"));
+    for (const element of [target, taken]) {
+      const label = element.getAttribute("aria-label") ?? "";
+      expect(label).toBe(tentativeMarkerProps(label.slice(0, label.length - ATTACK_OUTCOME_NOTE.length - 2).split(". ")).label);
+    }
   });
 });
 

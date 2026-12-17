@@ -1,7 +1,7 @@
-//! FvH #72.1 Wild Growth (SPEC §8.14 row 72.1; §2.3, R3538006, R5148000, R5255001, R1837000, R386).
+//! FvH #72.1 Wild Growth (SPEC §8.14 row 72.1; §2.3, R3538006, R7372001, R5255001, R1837000, R386).
 //! `changeMaxMana` of `crystals` (R3538006's verb, which S+ #95 lowers with): the crystals stand past the
 //! mana cap for the rest of the game, empty, current mana untouched (R5255001), every refresh filling to
-//! the higher maximum; never past `MANA_CEILING` (R5148000).
+//! the higher maximum, with no ceiling (R7372001).
 
 use jackioh_engine::prelude::*;
 
@@ -33,6 +33,7 @@ mod tests {
     use crate::testing::*;
 
     const FILLER: &str = "stand-in (0) Spell";
+    const HIGH_MAX: i32 = 15;
 
     fn board(radiant: bool) -> Scenario {
         scenario(json!({
@@ -67,25 +68,21 @@ mod tests {
         assert_eq!(mana(&s), (MAX_MANA + crystals, MAX_MANA + crystals));
     }
 
-    /// R5148000: played one crystal short of `MANA_CEILING`, the maximum stops there.
-    fn stops_at_the_ceiling(radiant: bool) {
+    /// R7372001: played at a maximum of 15, the crystals take it past 15.
+    fn passes_fifteen(radiant: bool, crystals: i32) {
         let mut s = board(radiant);
         let side = &mut s.state_mut().players[P1];
-        side.mana.perm_mod += MANA_CEILING - 1 - MAX_MANA;
+        side.mana.perm_mod += HIGH_MAX - MAX_MANA;
         side.mana.max = jackioh_engine::mana::max_mana_for(side);
-        assert_eq!(
-            mana(&s).0,
-            MANA_CEILING - 1,
-            "radiant {radiant}: one short of the ceiling"
-        );
+        assert_eq!(mana(&s).0, HIGH_MAX, "radiant {radiant}");
         s.play(ID, json!({}));
-        assert_eq!(mana(&s).0, MANA_CEILING, "radiant {radiant}");
+        assert_eq!(mana(&s).0, HIGH_MAX + crystals, "radiant {radiant}");
     }
 
     #[test]
-    fn r5148000_the_maximum_never_passes_the_mana_ceiling() {
-        stops_at_the_ceiling(false);
-        stops_at_the_ceiling(true);
+    fn r7372001_the_maximum_passes_15() {
+        passes_fifteen(false, 1);
+        passes_fifteen(true, 2);
     }
 
     mod base {

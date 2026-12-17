@@ -98,11 +98,13 @@ mod tests {
         #[test]
         fn an_attack_on_your_hero_exiles_the_attacker_with_no_combat() {
             let mut s = set(false);
+            let hand = s.hand(P2).len();
             let attacker = s.unit_at(P2, 1);
             s.attack(&attacker, "hero");
             s.expect_in_zone(&attacker, "exile");
             s.expect_health(P1, 30);
             assert_eq!(s.count("damage"), 0);
+            assert_eq!(s.hand(P2).len(), hand, "the base face discards nothing");
             s.expect_in_zone(BLACKHOLE, "graveyard");
         }
 

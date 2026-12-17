@@ -197,9 +197,9 @@ mod tests {
         }
 
         /// R3563000: one Activate is one run, so its four picks are four different Jlockeed Units while the
-        /// pool of nine lasts (R60's repeats no longer stand for generated cards), over the seeds all nine.
+        /// pool lasts (R60's repeats no longer stand for generated cards), over the seeds every Unit of the pool.
         #[test]
-        fn r1261_r3563000_the_picks_are_distinct_until_the_pool_runs_out_and_all_nine_reached() {
+        fn r1261_r3563000_the_picks_are_distinct_until_the_pool_runs_out_and_every_unit_of_the_pool_reached() {
             let mut seen: Vec<String> = Vec::new();
             for n in 0..20 {
                 let mut s = setup(&format!("hq-{n}"), false, &[]);

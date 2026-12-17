@@ -6,9 +6,11 @@ import { useMemo, type ReactElement } from "react";
 import { DECK_SIZE } from "@jackioh/engine/config";
 import type { AssaultDeckSource } from "@jackioh/run";
 
+import { TryAgainButton } from "../../auth/AccountError.tsx";
 import { readerName } from "../../cards/chinese.ts";
 import { printedPrice } from "../../game/deckbuilder/filters.ts";
 import { formatNumber, t, useLocale } from "../../i18n/i18n.ts";
+import { deckCardsWord } from "../../game/countWords.ts";
 import {
   PRACTICE_PRESETS,
   isPlayableSavedDeck,
@@ -114,7 +116,19 @@ function SavedChoices({ saved, choice, onChange }: Omit<DeckPickerProps, "date">
       body = <p>{t("You have no saved decks yet.")}</p>;
       break;
     case "unavailable":
-      body = <p>{t("Your saved decks could not be loaded just now. The other decks still play.")}</p>;
+      body =
+        saved.retry === undefined ? (
+          <p>{t("Your saved decks could not be loaded just now. The other decks still play.")}</p>
+        ) : (
+          <p>
+            {t("Your saved decks could not be loaded just now. The other decks still play.")}{" "}
+            <TryAgainButton
+              retryAfterMs={saved.retryAfterMs}
+              onRetry={saved.retry}
+              testId={assaultTestid.savedRetry}
+            />
+          </p>
+        );
       break;
   }
   return (
@@ -162,11 +176,7 @@ function DeckPreview({ choice, saved }: { choice: AssaultDeckChoice; saved: Save
       </div>
       <ol
         className="assault-card-list"
-        aria-label={
-          choice.cards.length === 1
-            ? t("{name}: {count} card", { name, count: formatNumber(choice.cards.length) })
-            : t("{name}: {count} cards", { name, count: formatNumber(choice.cards.length) })
-        }
+        aria-label={deckCardsWord(name, choice.cards.length)}
       >
         {preview.cards.map((card) => (
           <li key={card.key}>

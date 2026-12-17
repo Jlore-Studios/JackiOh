@@ -65,7 +65,7 @@ pub fn do_random_entries(args: DoRandomEntriesArgs) -> Effect {
             }
         };
         // R436: announced first; R4707000: with the picks' places, unless all were done.
-        let place = |at: usize| i32::try_from(at).unwrap_or(i32::MAX);
+        let place = |at: usize| crate::capped_i32(at);
         let roll = (picked.len() < args.entries.len()).then(|| {
             (
                 picked.iter().map(|at| place(*at)).collect(),

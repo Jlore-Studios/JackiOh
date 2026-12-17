@@ -1,0 +1,5 @@
+{
+  "set": {
+    "stinkyscape-177": {"id":"stinkyscape-177","index":"177","name":"Cloaking Module","set":"Stinkyscape","type":"Unit","tags":[],"rarity":"Rare","token":false,"cost":1,"loc":6,"base":{"attack":3,"health":2,"keywords":[{"kind":"Starship Piece"},{"kind":"Cloaked"}],"text":"Cloaked, Starship Piece"},"radiant":{"attack":6,"health":4,"keywords":[{"kind":"Starship Piece"},{"kind":"Cloaked"},{"kind":"Immune to Spells"}],"text":"Cloaked, Immune to Spells, Starship Piece"}}
+  }
+}

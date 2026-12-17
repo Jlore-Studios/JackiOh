@@ -14,10 +14,11 @@ import { CardBack, CardFace, CardListSheet, useInspectTrigger, type CardListEntr
 import { DEFAULT_CARD_COSMETICS } from "../cards/cosmetics.ts";
 import { TheirCopy } from "../cards/loadouts.ts";
 import { CatalogContext, type CardLookup } from "./catalog.ts";
+import { cardsWord } from "./countWords.ts";
 import { listedFace } from "./faces.ts";
 import { revealTestid } from "./reveal.ts";
 import { useSeatDeckCosmetics, useTheirLoadout } from "./wearer.ts";
-import { formatNumber, t } from "../i18n/i18n.ts";
+import { t } from "../i18n/i18n.ts";
 import "./reveal.css";
 
 /** R434: what the section and the dialog are called. */
@@ -37,10 +38,6 @@ export function theirHandEntries(lookup: CardLookup | null, view: PlayerView, ca
 function useTheirBack(view: PlayerView): string | undefined {
   const { cardBack } = useSeatDeckCosmetics(view.opponent.player);
   return cardBack === DEFAULT_CARD_COSMETICS.cardBack ? undefined : cardBack;
-}
-
-function cardsWord(count: number): string {
-  return count === 1 ? t("· {count} card", { count: formatNumber(count) }) : t("· {count} cards", { count: formatNumber(count) });
 }
 
 function TheirCard({
@@ -96,7 +93,7 @@ export function TheirHand({ view, cards }: TheirHandProps): ReactElement {
     <TheirCopy loadout={theirs}>
       <section className="their-hand" data-testid={revealTestid.theirHand} data-count={cards.length} aria-label={t(THEIR_HAND_TITLE)}>
         <h3 className="their-hand__title">
-          {t(THEIR_HAND_TITLE)} <span className="their-hand__count">{cardsWord(cards.length)}</span>
+          {t(THEIR_HAND_TITLE)} <span className="their-hand__count">{cardsWord(cards.length, { dot: true })}</span>
         </h3>
         {cards.length === 0 ? (
           <p className="their-hand__empty">{t("Their hand was empty.")}</p>

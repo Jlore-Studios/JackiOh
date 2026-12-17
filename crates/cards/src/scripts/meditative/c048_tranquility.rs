@@ -125,6 +125,15 @@ mod tests {
         mod base {
             use super::*;
 
+            /// Issue #4665: both faces print Tradable, a catalog keyword.
+            #[test]
+            fn issue_4665_both_faces_print_tradable() {
+                let def = crate::card_def(TRANQUILITY);
+                for face in [def.base, def.radiant] {
+                    assert!(face.keywords.contains(&Keyword::Tradable), "{}", face.text);
+                }
+            }
+
             #[test]
             fn r456_it_ends_your_turn_after_the_rest_of_its_list() {
                 let s = cast("tranquility-base", false);

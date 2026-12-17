@@ -4,6 +4,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testi
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { INSPECT_STATS } from "../cards/inspect/testids.ts";
+import { BADGE_BUBBLE_TESTID } from "../game/badgeBubble.tsx";
 import { formatNumber } from "../i18n/i18n.ts";
 import { clearSession, writeSession } from "../net/session.ts";
 import { expectSkeleton } from "../test/skeleton.ts";
@@ -468,5 +469,103 @@ describe("R6823000 AI competence", () => {
     expect(await screen.findByText("Statistics unavailable", undefined, SLOW)).toBeInTheDocument();
     expect(aiCompetence("no-such-card")).toBeNull();
     expect(screen.getByTestId(statsTestid.cardStatsAiCompetence)).toHaveTextContent("—");
+  });
+});
+
+describe("#7841 a tap on either label opens its hover title", () => {
+  it("R6823000 a tap on AI competence opens what lowered it", async () => {
+    serve(SPARK_PUP);
+    render(<CardStatsBlock cardId="core-001" />);
+
+    await screen.findByText("Adjusted win rate", undefined, SLOW);
+    // No bubble before the tap: the rows draw exactly as they did.
+    expect(screen.queryByTestId(BADGE_BUBBLE_TESTID)).toBeNull();
+    expect(figures()).toEqual([
+      ["Games", "60"],
+      ["Tier", "A"],
+      ["Adjusted win rate", "56.1%"],
+      ["Decisiveness", "±14.2%"],
+      ["Win rate", "60%"],
+      ["Play rate", "50%"],
+    ]);
+
+    const label = screen.getByText("AI competence");
+    const title = label.getAttribute("title") ?? "";
+    const competence = aiCompetence("core-001");
+    expect(competence).not.toBeNull();
+    if (competence === null) return;
+    expect(title).toContain(`Script: ${complexityWords(competence.level)}, −${competence.levelPenalty}.`);
+    expect(title).toContain("AI sweep:");
+    expect(title).toContain(`, −${competence.sweepPenalty}.`);
+
+    fireEvent.click(label);
+    const bubble = screen.getByTestId(BADGE_BUBBLE_TESTID);
+    // The bubble holds exactly the hover title.
+    expect(bubble.textContent).toBe(title);
+    // Hover behavior is unchanged: the title stays on the label.
+    expect(label.getAttribute("title")).toBe(title);
+  });
+
+  it("R6823000 a tap on AI competence opens its bubble while the server's figures load and when it has none for the card", async () => {
+    serve(SPARK_PUP);
+    render(<CardStatsBlock cardId="core-008" />);
+
+    // Loading: no server figure yet, the AI crate's label already.
+    expect(screen.getByText("Loading stats…")).toBeInTheDocument();
+    const loadingLabel = screen.getByText("AI competence");
+    const loadingTitle = loadingLabel.getAttribute("title") ?? "";
+    expect(loadingTitle).toContain("100% for a plain unit");
+    fireEvent.click(loadingLabel);
+    expect(screen.getByTestId(BADGE_BUBBLE_TESTID).textContent).toBe(loadingTitle);
+
+    // The server has no row for the card: Statistics unavailable, AI competence still.
+    expect(await screen.findByText("Statistics unavailable", undefined, SLOW)).toBeInTheDocument();
+    const label = screen.getByText("AI competence");
+    const title = label.getAttribute("title") ?? "";
+    fireEvent.click(label);
+    expect(screen.getByTestId(BADGE_BUBBLE_TESTID).textContent).toBe(title);
+    expect(title).toContain("AI sweep: nothing found, −0.");
+  });
+
+  it("R4552003 a tap on Decisiveness opens the ± sentence with the typical-card comparison", async () => {
+    const body = { ...mockStatsResponse(SPARK_PUP), tiers: { center: 0, spread: 0.03, cards: 100, bandLow: 0.45, bandHigh: 0.55, decisiveness: 0.137 } };
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify(body), { status: 200 })));
+    render(<CardStatsBlock cardId="core-001" />);
+
+    await screen.findByText("Adjusted win rate", undefined, SLOW);
+    expect(screen.queryByTestId(BADGE_BUBBLE_TESTID)).toBeNull();
+
+    const label = screen.getByText("Decisiveness");
+    const title = label.getAttribute("title") ?? "";
+    expect(title).toContain("by ±14.2%");
+    expect(title).toContain("A typical card: ±13.7%.");
+    expect(title).toContain("not a margin of error");
+
+    fireEvent.click(label);
+    const bubble = screen.getByTestId(BADGE_BUBBLE_TESTID);
+    expect(bubble.textContent).toBe(title);
+    expect(label.getAttribute("title")).toBe(title);
+  });
+
+  it("#7841 a tap elsewhere closes the bubble, and a second tap on the label closes it", async () => {
+    serve(SPARK_PUP);
+    render(<CardStatsBlock cardId="core-001" />);
+
+    await screen.findByText("Adjusted win rate", undefined, SLOW);
+    const label = screen.getByText("AI competence");
+
+    fireEvent.click(label);
+    expect(screen.getByTestId(BADGE_BUBBLE_TESTID)).toBeInTheDocument();
+
+    // A press on the bubble itself keeps it open; a press elsewhere closes it.
+    fireEvent.pointerDown(screen.getByTestId(BADGE_BUBBLE_TESTID));
+    expect(screen.queryByTestId(BADGE_BUBBLE_TESTID)).not.toBeNull();
+    fireEvent.pointerDown(document.body);
+    expect(screen.queryByTestId(BADGE_BUBBLE_TESTID)).toBeNull();
+
+    fireEvent.click(label);
+    expect(screen.getByTestId(BADGE_BUBBLE_TESTID)).toBeInTheDocument();
+    fireEvent.click(label);
+    expect(screen.queryByTestId(BADGE_BUBBLE_TESTID)).toBeNull();
   });
 });

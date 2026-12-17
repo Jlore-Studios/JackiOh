@@ -86,6 +86,12 @@ mod tests {
         }
 
         #[test]
+        fn r23_an_immutable_unit_refuses_the_transform() {
+            let (_, after) = recompiled(false, json!("stand-in (1) 1/1 Immutable"), "recompile-immutable");
+            assert_eq!(after.def_id, "stand-in (1) 1/1 Immutable");
+        }
+
+        #[test]
         fn r4577006_the_new_unit_keeps_the_radiant_face() {
             let (_, after) = recompiled(false, json!(card_spec(SEED_DRONE, true)), "recompile");
             assert_ne!(after.def_id, SEED_DRONE);

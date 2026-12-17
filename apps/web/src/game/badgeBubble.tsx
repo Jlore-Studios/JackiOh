@@ -17,6 +17,7 @@
 import { type HTMLAttributes, type ReactElement } from "react";
 import { createPortal } from "react-dom";
 
+import "./badgeBubble.css";
 import { useBubble } from "./useBubble.ts";
 
 type BadgeProps = Omit<HTMLAttributes<HTMLSpanElement>, "onClick"> & {

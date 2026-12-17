@@ -115,33 +115,28 @@ export function createHaptics(options: HapticsOptions = {}): Haptics {
   const vibrate = options.vibrate === undefined ? browserVibrate() : options.vibrate;
   const now = options.now ?? (() => performance.now());
   const reduced = options.reducedMotion ?? (() => reducedMotionNow());
-  let last: number | null = null;
-  function play(moment: HapticMoment): void {
+  const eventGap: { at: number | null } = { at: null };
+  const pressGap: { at: number | null } = { at: null };
+  function fire(moment: HapticMoment, slot: { at: number | null }): void {
     try {
       if (vibrate === null) return;
       if (!readHapticsSettings().vibration || reduced()) return;
       const t = now();
-      if (last !== null && t - last < HAPTIC_MIN_GAP_MS) return;
-      last = t;
+      if (slot.at !== null && t - slot.at < HAPTIC_MIN_GAP_MS) return;
+      slot.at = t;
       vibrate([...HAPTIC_PATTERNS[moment]]);
     } catch {
       // Must not interrupt the game.
     }
   }
-  let lastTap: number | null = null;
+  function play(moment: HapticMoment): void {
+    fire(moment, eventGap);
+  }
+  function buzz(moment: HapticMoment): void {
+    fire(moment, pressGap);
+  }
   return {
-    buzz(moment) {
-      try {
-        if (vibrate === null) return;
-        if (!readHapticsSettings().vibration || reduced()) return;
-        const t = now();
-        if (lastTap !== null && t - lastTap < HAPTIC_MIN_GAP_MS) return;
-        lastTap = t;
-        vibrate([...HAPTIC_PATTERNS[moment]]);
-      } catch {
-        // Must not interrupt the game.
-      }
-    },
+    buzz,
     onEvent(event, view) {
       try {
         const moment = hapticFor(event, view);
@@ -165,7 +160,7 @@ export function touchHaptic(): void {
 
 /**
  * #3347: the page's one player, so events and the pick-up share a gap clock. R3348000: a press's `buzz` comes
- * from it too, on its own gap (`lastTap`).
+ * from it too, on its own gap (`pressGap`).
  */
 export function sharedHaptics(): Haptics {
   // The vibrate hook looks `navigator.vibrate` up at each buzz, as a device may gain it after this is made.

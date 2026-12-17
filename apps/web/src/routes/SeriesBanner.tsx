@@ -4,6 +4,7 @@
 import { useEffect, useState, type ReactElement } from "react";
 
 import { SERIES_POLL_SECONDS } from "@jackioh/server-config";
+import { BadgeBubble } from "../game/badgeBubble.tsx";
 import { pollWhileVisible } from "../game/net.ts";
 import { formatNumber, t } from "../i18n/i18n.ts";
 import { getSeriesForMatch, type SeriesView } from "../net/api.ts";
@@ -37,6 +38,16 @@ export const SERIES_OUTCOME_HEADLINE: Readonly<Record<SeriesResult["outcome"], s
   draw: "The series is a draw",
   abandoned: "The series was called off",
 };
+
+/** One of your pips' standing words: the `title` and the tap bubble share them (#7839). */
+function yourPipStanding(deck: SeriesView["you"]["decks"][number]): string {
+  return t(deck.won ? "{name}: won" : "{name}: not won yet", { name: deck.name });
+}
+
+/** An opposing pip's standing words: the slot, never a name (CLAUDE.md rule 7), shared the same way. */
+function theirPipStanding(deck: SeriesView["opponent"]["decks"][number]): string {
+  return t(deck.won ? "Deck {slot}: won" : "Deck {slot}: not won yet", { slot: formatNumber(deck.slot + 1) });
+}
 
 function seriesOf(answer: unknown): SeriesView | null {
   if (typeof answer !== "object" || answer === null) return null;
@@ -148,27 +159,35 @@ export function SeriesBanner({ series, matchId, gameOver }: SeriesBannerProps): 
       </span>
       <span className="series-banner__decks" aria-label={t("Your decks: {standing}", { standing: wonWords(yours) })}>
         {t("You")}
-        {yours.map((deck) => (
-          <span
-            key={deck.slot}
-            className="series-banner__pip"
-            data-testid={seriesBannerTestid.yourDeck(deck.slot)}
-            data-won={deck.won ? "true" : "false"}
-            title={t(deck.won ? "{name}: won" : "{name}: not won yet", { name: deck.name })}
-          />
-        ))}
+        {yours.map((deck) => {
+          const words = yourPipStanding(deck);
+          return (
+            <BadgeBubble
+              key={deck.slot}
+              className="series-banner__pip"
+              data-testid={seriesBannerTestid.yourDeck(deck.slot)}
+              data-won={deck.won ? "true" : "false"}
+              title={words}
+              note={words}
+            />
+          );
+        })}
       </span>
       <span className="series-banner__decks" aria-label={t("Their decks: {standing}", { standing: wonWords(theirs) })}>
         {t("Them")}
-        {theirs.map((deck) => (
-          <span
-            key={deck.slot}
-            className="series-banner__pip"
-            data-testid={seriesBannerTestid.opponentDeck(deck.slot)}
-            data-won={deck.won ? "true" : "false"}
-            title={t(deck.won ? "Deck {slot}: won" : "Deck {slot}: not won yet", { slot: formatNumber(deck.slot + 1) })}
-          />
-        ))}
+        {theirs.map((deck) => {
+          const words = theirPipStanding(deck);
+          return (
+            <BadgeBubble
+              key={deck.slot}
+              className="series-banner__pip"
+              data-testid={seriesBannerTestid.opponentDeck(deck.slot)}
+              data-won={deck.won ? "true" : "false"}
+              title={words}
+              note={words}
+            />
+          );
+        })}
       </span>
       {gameOver && result !== null ? (
         <span data-testid={seriesBannerTestid.result} data-outcome={result.outcome}>

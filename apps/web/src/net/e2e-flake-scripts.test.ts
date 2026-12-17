@@ -48,6 +48,8 @@ interface Refresh {
   replaceTable: (source: string, name: string, table: string) => string;
   renderProvenance: (runInfos: RunInfo[], branch: string) => string;
   replaceProvenance: (source: string, name: string, provenance: string) => string;
+  readProvenance: (source: string, name: string) => string;
+  provenanceDrift: (source: string) => string | undefined;
   shardLoads: (
     every: string[],
     count: number,
@@ -322,6 +324,58 @@ describe("#6015 refresh-weights.mjs: the shard tables from the super runs' logs"
     expect(apply(once)).toBe(once);
   });
 
+  it("#7845 shard-specs.mjs stamps WEIGHTS and COMPONENT_WEIGHTS with the same super runs", () => {
+    const source = readFileSync(join(E2E, "scripts/shard-specs.mjs"), "utf8");
+    // Red while the tables name different runs: the message shows both provenances and the refresh command.
+    expect(refresh.provenanceDrift(source)).toBeUndefined();
+  });
+
+  it("#7845 the drift check passes when both blocks are stamped together and fails when only one is", () => {
+    const source = readFileSync(join(E2E, "scripts/shard-specs.mjs"), "utf8");
+    const older = refresh.renderProvenance(
+      [
+        { id: "46357766231", createdAt: "2026-11-30T09:12:00Z" },
+        { id: "48093893129", createdAt: "2026-12-08T15:50:00Z" },
+      ],
+      "_staging",
+    );
+    const newer = refresh.renderProvenance(
+      [
+        { id: "49619668446", createdAt: "2026-12-15T09:00:00Z" },
+        { id: "49784291429", createdAt: "2026-12-16T09:00:00Z" },
+      ],
+      "_staging",
+    );
+    const both = (text: string, provenance: string): string =>
+      refresh.replaceProvenance(refresh.replaceProvenance(text, "WEIGHTS", provenance), "COMPONENT_WEIGHTS", provenance);
+    const together = both(source, newer);
+    expect(refresh.readProvenance(together, "WEIGHTS")).toBe(newer);
+    expect(refresh.readProvenance(together, "COMPONENT_WEIGHTS")).toBe(newer);
+    expect(refresh.provenanceDrift(together)).toBeUndefined();
+    // Whatever the date, two blocks stamped alike agree.
+    expect(refresh.provenanceDrift(both(source, older))).toBeUndefined();
+
+    const onlyWeights = refresh.replaceProvenance(both(source, older), "WEIGHTS", newer);
+    const onlyComponent = refresh.replaceProvenance(both(source, newer), "COMPONENT_WEIGHTS", older);
+    for (const drifted of [onlyWeights, onlyComponent]) {
+      const message = refresh.provenanceDrift(drifted);
+      expect(message).toContain(older);
+      expect(message).toContain(newer);
+      expect(message).toContain("node scripts/refresh-weights.mjs --write");
+    }
+    expect(refresh.provenanceDrift(onlyWeights)).toContain(`WEIGHTS: ${newer}`);
+    expect(refresh.provenanceDrift(onlyWeights)).toContain(`COMPONENT_WEIGHTS: ${older}`);
+  });
+
+  it("#7845 the drift check throws on a missing or empty provenance block, so deleting one cannot pass as equal", () => {
+    const source = readFileSync(join(E2E, "scripts/shard-specs.mjs"), "utf8");
+    const lines = source.split("\n");
+    const without = lines.filter((line) => !line.includes("[COMPONENT_WEIGHTS provenance begin]")).join("\n");
+    expect(() => refresh.provenanceDrift(without)).toThrow(/0 begins and 1 ends named COMPONENT_WEIGHTS/);
+    const emptied = refresh.replaceProvenance(source, "WEIGHTS", "").replace(/^ \* $/m, "");
+    expect(() => refresh.provenanceDrift(emptied)).toThrow(/WEIGHTS provenance block is empty/);
+  });
+
   it("#6320 hand-written comment text outside the delimiters is byte-identical after --write", () => {
     const runs: RunInfo[] = [
       { id: "48100000000", createdAt: "2026-12-09T10:00:00Z" },
@@ -359,7 +413,7 @@ describe("#6015 refresh-weights.mjs: the shard tables from the super runs' logs"
     };
     expect(outsideOf(after)).toBe(outsideOf(tables));
     expect(outsideOf(after)).toContain("were estimates until these runs measured them");
-    expect(outsideOf(after)).toContain("card-faces ran from 536 to 1858 s across them");
+    expect(outsideOf(after)).toContain("card-faces ran from 519 to 886 s across them");
   });
 
   it("the shard count it starts from is scripts/super-limits.toml's, which super.yml's component matrix reads and ci.yml's e2e-component matches", () => {

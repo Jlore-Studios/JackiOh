@@ -60,9 +60,9 @@ function substitute(text: string, vars: Ctx["vars"]): string {
   return out;
 }
 
-const UNIT = /^(-?(?:\d+\.?\d*|\.\d+)(?:e-?\d+)?)(px|%|vw|vh|vmin|vmax|em|rem)?/i;
+const UNIT = /^(-?(?:\d+\.?\d*|\.\d+)(?:e-?\d+)?)(px|%|vw|vh|dvh|vmin|vmax|em|rem)?/i;
 
-/** calc, min, max, clamp; px, %, vw, vh, vmin, vmax, em, rem. */
+/** calc, min, max, clamp; px, %, vw, vh, dvh (as vh: jsdom lays nothing out), vmin, vmax, em, rem. */
 function evaluate(source: string, ctx: Ctx): Val {
   const text = substitute(source, ctx.vars).trim();
   let i = 0;
@@ -85,6 +85,7 @@ function evaluate(source: string, ctx: Ctx): Val {
       case "vw":
         return { n: (n * width) / PERCENT, len: true };
       case "vh":
+      case "dvh":
         return { n: (n * height) / PERCENT, len: true };
       case "vmin":
         return { n: (n * Math.min(width, height)) / PERCENT, len: true };

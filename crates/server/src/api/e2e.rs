@@ -326,6 +326,18 @@ pub async fn post_reseed(app: &Arc<App>, _req: Req) -> ApiResult {
     ok_of(&seed_e2e_fixtures(app).await?)
 }
 
+pub const E2E_RATE_LIMITS_RESET_PATH: &str = "/api/e2e/rate-limits/reset";
+
+/// R7887000: empties `app.limiter` before each e2e spec file; 404 outside end-to-end mode.
+pub async fn post_reset_rate_limits(app: &Arc<App>, _req: Req) -> ApiResult {
+    if !app.env.e2e {
+        return Err(ApiError::new(ApiErrorCode::NotFound, "no such endpoint"));
+    }
+    let cleared = app.limiter.clear();
+    log_info("e2e.rate_limits.reset", json!({ "cleared": cleared }));
+    ok_of(&json!({ "cleared": cleared }))
+}
+
 pub const E2E_DAILY_CLOCK_PATH: &str = "/api/e2e/daily-clock";
 
 /// `POST /api/e2e/daily-clock` `{offsetMs}` (`AuthLevel::None`, #3727): the daily games' clock reads

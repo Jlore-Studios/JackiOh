@@ -1,7 +1,8 @@
-// Player statistics sync with the account (§9.11, R654, R1142000): with an active session, the device's
+// Player statistics sync with the account (§9.11, R654, R1142000, R7945000): with an active session, the device's
 // statistics go to PUT /api/stats/player with no privacy flag (R2000000), pruned to the summary's inputs
 // and bounded by PLAYER_STATS_BYTES_MAX.
 
+import { pageWake } from "../game/net.ts";
 import { putPlayerStats } from "../net/api.ts";
 import { readSession } from "../net/session.ts";
 import { PLAYER_STATS_BYTES_MAX } from "../wire/serverConfig.ts";
@@ -100,18 +101,70 @@ export function syncPayload(
   };
 }
 
-/** Sends the device's player stats, never `isPrivate` (R2000000); signed out or offline, it silently completes. */
+// R7945000: a game-end upload that failed is sent once more when the tab wakes (it turns visible or the
+// network comes back). Per-tab state: the payload is the device's cumulative totals, read afresh at the
+// wake, so a repeat from this or another tab only restates them.
+let retryPending = false;
+let inFlight = false;
+let unwatch: (() => void) | null = null;
+
+function disarm(): void {
+  retryPending = false;
+  if (unwatch !== null) unwatch();
+  unwatch = null;
+}
+
+/** Puts the device's cumulative stats; true when the server took them. */
+async function upload(token: string): Promise<boolean> {
+  try {
+    await putPlayerStats(token, {
+      stats: syncPayload(readPlayerStats()) as unknown as Record<string, unknown>,
+    });
+    return true;
+  } catch {
+    // Network or server unreachable: device retains authoritative local stats
+    return false;
+  }
+}
+
+function arm(): void {
+  retryPending = true;
+  if (unwatch === null) unwatch = pageWake(() => void retry());
+}
+
+async function retry(): Promise<void> {
+  if (!retryPending || inFlight) return;
+  // The session now, not the one at game end: it may have refreshed, ended or changed account.
+  const token = readSession()?.accessToken;
+  if (!token) {
+    disarm();
+    return;
+  }
+  inFlight = true;
+  try {
+    if (await upload(token)) disarm();
+  } finally {
+    inFlight = false;
+  }
+}
+
+/** Test hook: forgets a pending retry and removes its wake listener. */
+export function __resetStatsSyncForTests(): void {
+  disarm();
+  inFlight = false;
+}
+
+/**
+ * Sends the device's player stats, never `isPrivate` (R2000000); signed out or offline, it silently
+ * completes. R7945000: a failed upload (with a session) is retried once on the next page wake.
+ */
 export async function syncPlayerStats(tokenOverride?: string): Promise<void> {
   const token = tokenOverride ?? readSession()?.accessToken;
   if (!token) return;
 
-  const stats = readPlayerStats();
-
-  try {
-    await putPlayerStats(token, {
-      stats: syncPayload(stats) as unknown as Record<string, unknown>,
-    });
-  } catch {
-    // Network or server unreachable: device retains authoritative local stats
+  if (await upload(token)) {
+    disarm();
+  } else {
+    arm();
   }
 }

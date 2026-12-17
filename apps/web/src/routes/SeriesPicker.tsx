@@ -4,6 +4,7 @@
 import { useId, useState, type ReactElement } from "react";
 
 import { formatNumber, formatSeconds, t, useLocale } from "../i18n/i18n.ts";
+import { cardsWord } from "../game/countWords.ts";
 import type { SeriesView } from "../net/api.ts";
 import { conquestText } from "./conquestCopy.ts";
 import "../auth/tavern.css";
@@ -168,9 +169,7 @@ export default function SeriesPicker({ view, secondsLeft, busy, onLockIn, onSele
               <span className="lobby-mode__text">
                 <span className="lobby-mode__name">{deck.name}</span>
                 <span className="lobby-mode__hint">
-                  {deck.cards.length === 1
-                    ? t("{count} card", { count: formatNumber(deck.cards.length) })
-                    : t("{count} cards", { count: formatNumber(deck.cards.length) })}
+                  {cardsWord(deck.cards.length)}
                 </span>
               </span>
               <span className="play-mode-tile__waiting series-picker__standing" data-won={deck.won ? "true" : "false"}>

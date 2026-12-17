@@ -1694,6 +1694,15 @@ mod r2491000_kept_card_history {
 
         // Within the TTL a new key is cut from the held snapshot; at the TTL it reloads beside the read
         // (R5245000).
+        // R7809000: a fold, so no renewal.
+        insert_records(
+            &app,
+            vec![make_game_record(
+                "ttl-fold",
+                RecordOptions { source: Some("live"), ..RecordOptions::default() },
+            )],
+        )
+        .await;
         tokio::time::advance(Duration::from_millis(ttl_ms() - 1)).await;
         assert_eq!(reads_of(&app, &loads, &late).await, (0, 0), "{late}");
         tokio::time::advance(Duration::from_millis(1)).await;
@@ -1752,6 +1761,15 @@ mod r2491000_kept_card_history {
             assert_eq!(ours, theirs, "{path}");
         }
 
+        // R7809000: a fold, so no renewal.
+        insert_records(
+            &app,
+            vec![make_game_record(
+                "ttl-fold",
+                RecordOptions { source: Some("live"), ..RecordOptions::default() },
+            )],
+        )
+        .await;
         tokio::time::advance(Duration::from_millis(ttl_ms())).await;
         assert_eq!(reads_of(&app, &loads, "/api/stats/cards?mode=all").await, (1, 1));
         assert_eq!(loads.whole.load(Ordering::SeqCst), 0);
@@ -1819,6 +1837,15 @@ mod r2491000_kept_card_history {
         let (_, _, own) = get_public(&reference, "/api/stats/versions?mode=bo1&pilot=human").await;
         assert_eq!(kept, own);
 
+        // R7809000: a fold, so no renewal.
+        insert_records(
+            &app,
+            vec![make_game_record(
+                "ttl-fold",
+                RecordOptions { source: Some("live"), ..RecordOptions::default() },
+            )],
+        )
+        .await;
         tokio::time::advance(Duration::from_millis(ttl_ms())).await;
         assert_eq!(reads_of(&app, &loads, "/api/stats/versions").await, (1, 1));
     }
@@ -4788,6 +4815,15 @@ mod r4681001_hall_of_fame {
         assert_eq!(reads_of(&app, &loads, "/api/stats/hall-of-fame").await, (0, 0));
         assert_eq!(reads_of(&app, &loads, "/api/stats/hall-of-fame?mode=bo1").await, (0, 0));
         assert_eq!(reads_of(&app, &loads, "/api/stats/versions").await, (0, 0));
+        // R7809000: a fold, so no renewal.
+        insert_records(
+            &app,
+            vec![make_game_record(
+                "ttl-fold",
+                RecordOptions { source: Some("live"), ..RecordOptions::default() },
+            )],
+        )
+        .await;
         tokio::time::advance(Duration::from_millis(ttl_ms())).await;
         assert_eq!(reads_of(&app, &loads, "/api/stats/hall-of-fame").await, (1, 1));
     }
@@ -6197,6 +6233,8 @@ mod r5245000_kept_while_they_refresh {
             }
             Db::Pg(..) => panic!("the API tests run on the fake store"),
         }
+        // R7809000: a fold, so no renewal.
+        insert_records(&app, vec![live_game("aged-2")]).await;
         tokio::time::advance(Duration::from_secs(
             u64::try_from(CARD_STATS_CACHE_TTL_SECONDS).expect("a TTL"),
         ))
@@ -6228,6 +6266,147 @@ mod r5245000_kept_while_they_refresh {
         let (status, _, after_idle) = get_public(&app, PATH).await;
         assert_eq!(status, 200);
         assert_eq!(after_idle["totalGames"], json!(2), "a figure let go past its idle time was answered");
+    }
+}
+
+// R7809000: a refresh with no fold since the held snapshot's load reads no totals.
+mod r7809000_renewed_snapshot {
+    use super::*;
+    use crate::support::deps::{TestAppOptions, add_user, test_app_with};
+    use crate::support::store::fake;
+    use jackioh_server::db::store::{Db, StoreError};
+    use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+    use std::time::Duration;
+
+    const PATH: &str = "/api/stats/cards?mode=all";
+
+    const DEV_ID: &str = "d0000000-0000-4000-8000-000000007809";
+
+    fn live_game(id: &str) -> Value {
+        make_game_record(
+            id,
+            RecordOptions {
+                source: Some("live"),
+                p1_deck: Some(vec!["core-001", "core-002"]),
+                ..RecordOptions::default()
+            },
+        )
+    }
+
+    fn ttl() -> Duration {
+        Duration::from_secs(u64::try_from(CARD_STATS_CACHE_TTL_SECONDS).expect("a TTL"))
+    }
+
+    /// A load's totals reads; with `failing`, the generation's read fails.
+    struct Reads {
+        records: Arc<AtomicUsize>,
+        cards: Arc<AtomicUsize>,
+        failing: Arc<AtomicBool>,
+    }
+
+    async fn count_reads(app: &App) -> Reads {
+        let reads = Reads { records: Arc::default(), cards: Arc::default(), failing: Arc::default() };
+        let (records, cards, failing) =
+            (Arc::clone(&reads.records), Arc::clone(&reads.cards), Arc::clone(&reads.failing));
+        match &app.db {
+            Db::Fake(data) => {
+                data.lock().await.on_call = Some(Arc::new(move |method: &str| -> Result<(), StoreError> {
+                    match method {
+                        "statsTotals.loadRecords" => {
+                            records.fetch_add(1, Ordering::SeqCst);
+                        }
+                        "statsTotals.loadAllPatches" => {
+                            cards.fetch_add(1, Ordering::SeqCst);
+                        }
+                        "statsTotals.generation" if failing.load(Ordering::SeqCst) => {
+                            return Err(StoreError::Other("the store is down".to_string()));
+                        }
+                        _ => {}
+                    }
+                    Ok(())
+                }));
+            }
+            Db::Pg(..) => panic!("the API tests run on the fake store"),
+        }
+        reads
+    }
+
+    fn totals_reads(reads: &Reads) -> (usize, usize) {
+        (reads.records.load(Ordering::SeqCst), reads.cards.load(Ordering::SeqCst))
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn r7809000_a_refresh_with_no_fold_since_reads_no_totals_and_keeps_the_figures_from_then() {
+        let app = test_app().await;
+        insert_records(&app, vec![live_game("renew-1")]).await;
+        let (status, _, first) = get_public(&app, PATH).await;
+        assert_eq!(status, 200);
+        assert_eq!(first["totalGames"], json!(1));
+        let reads = count_reads(&app).await;
+
+        tokio::time::advance(ttl()).await;
+        let after = refreshed(&app, PATH).await;
+        assert_eq!(after, first);
+        assert_eq!(totals_reads(&reads), (0, 0), "a refresh with no fold since read the totals again");
+        let (status, _, loading) = get_public(&app, "/api/stats/loading").await;
+        assert_eq!(status, 200, "{loading}");
+        assert_eq!(loading["loadedAgoMs"], json!(0), "the renewed snapshot is not kept from its renewal");
+
+        tokio::time::advance(ttl() - Duration::from_millis(1)).await;
+        let (_, _, within) = get_public(&app, PATH).await;
+        assert_eq!(within, first);
+        settle().await;
+        assert_eq!(totals_reads(&reads), (0, 0));
+
+        insert_records(&app, vec![live_game("renew-2")]).await;
+        tokio::time::advance(Duration::from_millis(1)).await;
+        let fresh = refreshed(&app, PATH).await;
+        assert_eq!(fresh["totalGames"], json!(2), "a refresh after a fold renewed the old figures");
+        assert_eq!(totals_reads(&reads), (1, 1), "a refresh after a fold did not load the totals once");
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn r7809000_a_refresh_that_cannot_read_the_generation_loads_the_totals() {
+        let app = test_app().await;
+        insert_records(&app, vec![live_game("unread-1")]).await;
+        let (status, _, first) = get_public(&app, PATH).await;
+        assert_eq!(status, 200);
+        assert_eq!(first["totalGames"], json!(1));
+        let reads = count_reads(&app).await;
+        reads.failing.store(true, Ordering::SeqCst);
+
+        tokio::time::advance(ttl()).await;
+        let after = refreshed(&app, PATH).await;
+        assert_eq!(after, first);
+        assert_eq!(totals_reads(&reads), (1, 1), "a refresh with no generation read did not load");
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn r7809000_fetch_live_loads_the_totals_though_no_fold_moved_them() {
+        let app = test_app_with(TestAppOptions {
+            env: vec![("DEV_PROFILE_IDS".to_string(), DEV_ID.to_string())],
+            ..TestAppOptions::default()
+        })
+        .await;
+        fake(&app).lock().await.seed_profile(json!({
+            "id": DEV_ID,
+            "userId": "user-7809",
+            "status": "active",
+            "username": "Dev7809",
+            "usernamePrompted": true,
+        }));
+        let dev = add_user(&app, "user-7809", "user-7809@example.test", true);
+        insert_records(&app, vec![live_game("live-1")]).await;
+        let (status, _, first) = get_public(&app, PATH).await;
+        assert_eq!(status, 200);
+        let reads = count_reads(&app).await;
+
+        let (status, _, loading) = request(&app, "POST", "/api/dev/stats-refresh", Some(&dev), None).await;
+        assert_eq!(status, 200, "{loading}");
+        let (status, _, live) = get_public(&app, PATH).await;
+        assert_eq!(status, 200);
+        assert_eq!(live, first);
+        assert_eq!(totals_reads(&reads), (1, 1), "Fetch live renewed the held figures");
     }
 }
 

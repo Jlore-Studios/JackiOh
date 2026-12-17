@@ -1,5 +1,5 @@
 //! C+ #40 Appropriations (SPEC §8.7 row 40, E38, E39, R58, R60, R80, R81, R177, R311, R348, R380, R581,
-//! R3135002, R3563000, R3996201, R4154105, R4666000, R5700000, R656, R767000, R70, R4453000, R13, R1081000, R97, R5148000).
+//! R3135002, R3563000, R3996201, R4154105, R4666000, R5700000, R656, R767000, R70, R4453000, R13, R1081000, R97, R7372001).
 //! The mode is chosen with the play (R81); X is at least 1 (R348), no number below 1. `script_before_5700`,
 //! `script_v0_6_12b`, `script_v0_6_6h` and `script_v0_6_5b` keep the numbers before #5700 (R5700000), #4666
 //! (R4666000), #4154 (R4154105) and #3996 (R3996201) for replays.
@@ -639,7 +639,7 @@ mod tests {
 
     mod culture {
         use super::*;
-        use jackioh_engine::config::MANA_CEILING;
+        use jackioh_engine::config::X_CEILING;
 
         #[test]
         fn r60_r3996201_each_card_on_your_field_in_your_hand_and_in_your_deck_rolls_its_own_culture_chance_over_seeds_some_turn_and_some_do_not() {
@@ -689,20 +689,19 @@ mod tests {
             (turned, cards.len() - turned)
         }
 
-        /// R5148000: X stops at the mana ceiling, 15, where 6X was 90, so some card could stay.
+        /// R7372001: X stops at 10, where the base's 8X is 80 and the kept 6X 60, so some card stays.
         #[test]
-        fn r5700000_r5148000_base_8x_is_96_at_x_12_so_some_card_stays_over_seeds_and_x_16_is_refused() {
-            assert!((0..200).any(|n| culture(false, 12, n).1 > 0));
-            assert_eq!(culture(false, 13, 0), (5, 0));
+        fn r5700000_r7372001_base_8x_is_80_at_x_10_so_some_card_stays_over_seeds_and_x_11_is_refused() {
+            assert!((0..200).any(|n| culture(false, X_CEILING, n).1 > 0));
             crate::under_kept(APPROPRIATIONS, super::super::script_before_5700(), || {
-                assert!((0..200).any(|n| culture(false, MANA_CEILING, n).1 > 0));
+                assert!((0..200).any(|n| culture(false, X_CEILING, n).1 > 0));
             });
             let mut s = scenario(json!({
                 "seed": "culture-ceiling",
-                "p1": { "hand": [APPROPRIATIONS, VANILLA, ECLIPSE], "field": [TIMMY], "mana": MANA_CEILING },
+                "p1": { "hand": [APPROPRIATIONS, VANILLA, ECLIPSE], "field": [TIMMY], "mana": X_CEILING + 1 },
                 "p2": { "hand": [VANILLA], "field": [TIMMY] },
             }));
-            s.expect_refused(|s| s.play(APPROPRIATIONS, json!({ "x": MANA_CEILING + 1, "modes": ["Culture"] })));
+            s.expect_refused(|s| s.play(APPROPRIATIONS, json!({ "x": X_CEILING + 1, "modes": ["Culture"] })));
         }
 
         #[test]
@@ -715,11 +714,11 @@ mod tests {
             });
         }
 
-        /// R5148000: the base face's 17X/4 never reaches 100 below the mana ceiling.
+        /// R7372001: the base face's 17X/4 never reaches 100 at an X of 10 or less.
         #[test]
-        fn r767000_r4154105_the_kept_v0_6_12b_script_rolls_17x_over_4_and_12x_so_some_card_stays_at_x_15_and_x_8() {
+        fn r767000_r4154105_the_kept_v0_6_12b_script_rolls_17x_over_4_and_12x_so_some_card_stays_at_x_10_and_x_8() {
             crate::under_kept(APPROPRIATIONS, super::super::script_v0_6_12b(), || {
-                assert!((0..200).any(|n| culture(false, MANA_CEILING, n).1 > 0));
+                assert!((0..200).any(|n| culture(false, X_CEILING, n).1 > 0));
                 assert!((0..200).any(|n| culture(true, 8, n).1 > 0));
                 assert_eq!(culture(true, 9, 0), (5, 0));
             });
@@ -739,13 +738,16 @@ mod tests {
             });
         }
 
+        /// R7372001: X stops at 10, so the faces part at the Radiant 17X, which reaches 100 at X = 6.
         #[test]
-        fn r767000_r3135002_the_kept_v0_5_11o_script_rolls_7x_so_every_card_turns_at_x_15_where_6x_leaves_some() {
+        fn r767000_r3135002_the_kept_v0_5_11o_script_rolls_17x_radiant_so_every_card_turns_at_x_6_where_16x_leaves_some() {
             crate::under_kept(APPROPRIATIONS, super::super::script_v0_5_11o(), || {
-                assert_eq!(culture(false, 15, 0), (5, 0));
+                assert_eq!(culture(true, 6, 0), (5, 0));
+                assert!((0..200).any(|n| culture(true, 5, n).1 > 0));
+                assert!((0..200).any(|n| culture(false, X_CEILING, n).1 > 0));
             });
             crate::under_kept(APPROPRIATIONS, super::super::script_before_5700(), || {
-                assert!((0..80).any(|n| culture(false, 15, n).1 > 0));
+                assert!((0..200).any(|n| culture(true, 6, n).1 > 0));
             });
         }
 

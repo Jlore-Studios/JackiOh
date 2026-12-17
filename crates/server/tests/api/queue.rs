@@ -1306,8 +1306,7 @@ mod r640002_the_queue_readout {
         let calls = record_calls(&mut *fake_lock(&app).await, |_, _| false);
         let reads = || {
             let seen = calls.lock().expect("calls");
-            let n = |name: &str| seen.iter().filter(|method| *method == name).count();
-            (n("tickets.recentWaits"), n("results.countSince"))
+            seen.iter().filter(|method| *method == "queue.readoutCounts").count()
         };
         let empty = json!({
             "gamesLastHour": 0,
@@ -1317,7 +1316,7 @@ mod r640002_the_queue_readout {
         let (status, first) = request(&app, "GET", "/api/queue/population", &token, None).await;
         assert_eq!(status, 200);
         assert_eq!(first, empty);
-        assert_eq!(reads(), (1, 1));
+        assert_eq!(reads(), 1);
 
         // A game ends, but the next readout inside the TTL answers what was kept.
         claimed_pair(&app, ["t-1", "t-2"], "bo1", [4_000, 8_000]).await;
@@ -1329,7 +1328,7 @@ mod r640002_the_queue_readout {
         let (status, kept) = request(&app, "GET", "/api/queue/population", &token, None).await;
         assert_eq!(status, 200);
         assert_eq!(kept, empty);
-        assert_eq!(reads(), (1, 1));
+        assert_eq!(reads(), 1);
 
         tokio::time::advance(Duration::from_millis(1)).await;
         let (status, recounted) = request(&app, "GET", "/api/queue/population", &token, None).await;
@@ -1341,7 +1340,27 @@ mod r640002_the_queue_readout {
                 "expectedWaitSeconds": { "bo1": null, "bo3": null, "random": null },
             })
         );
-        assert_eq!(reads(), (2, 2));
+        assert_eq!(reads(), 2);
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn r640002_reports_a_game_count_with_null_waits_when_no_ticket_is_in_the_window() {
+        let app = test_app().await;
+        let token = active_profile(&app, "watcher", 1000.0).await;
+        // A claimed pair from before the window, and one game that ended in it.
+        claimed_pair(&app, ["t-old-1", "t-old-2"], "bo1", [4_000, 8_000]).await;
+        tokio::time::advance(Duration::from_secs(QUEUE_READOUT_WINDOW_SECONDS as u64 + 1)).await;
+        ended(&app, "m-1", ["t-old-1", "t-old-2"]).await;
+
+        let (status, body) = request(&app, "GET", "/api/queue/population", &token, None).await;
+        assert_eq!(status, 200);
+        assert_eq!(
+            body,
+            json!({
+                "gamesLastHour": 1,
+                "expectedWaitSeconds": { "bo1": null, "bo3": null, "random": null },
+            })
+        );
     }
 
     #[tokio::test(start_paused = true)]

@@ -5,8 +5,17 @@
 // its own countdown, and the mulligan is nobody's turn (§2.1, R268).
 
 import type { ClockLine, ClockReadout, ClockSide } from "./Clock.tsx";
-import { FUSE_EDGES, MS_PER_SECOND, PERCENT, TURN_CLOCK_FINAL_MS, TURN_CLOCK_LAST_MS } from "./clockConstants.ts";
-import { formatNumber, t } from "../i18n/i18n.ts";
+import {
+  CLOCK_FAST_TICK_MS,
+  CLOCK_SLOW_TICK_MS,
+  FUSE_EDGES,
+  MS_PER_SECOND,
+  PERCENT,
+  TURN_CLOCK_FINAL_MS,
+  TURN_CLOCK_LAST_MS,
+  TURN_CLOCK_LEAD_MS,
+} from "./clockConstants.ts";
+import { turnEndsWord } from "./countWords.ts";
 
 /** R439: none, the final 30 seconds, or the last 10 of them. */
 export type TurnClockUrgencyLevel = "none" | "final" | "last10";
@@ -52,6 +61,21 @@ export function readUrgency(readout: ClockReadout): TurnClockUrgency {
   return { level, side: line.side, secondsLeft: secondsLeft(line.remainingMs) };
 }
 
+/**
+ * R439, R506: how often the clock repaints this render. Fast while the fuse shows, while any prompt
+ * or mulligan line shows, and while a running turn clock has 35 seconds or fewer left (the final
+ * stretch and a lead-in, so its first beat is never late); once a second otherwise, as the text
+ * changes no faster. A paused turn clock does not move, so it stays slow.
+ */
+export function tickMsFor(readout: ClockReadout, fuseMs: number | null): number {
+  if (fuseMs !== null || readout.prompt !== null) return CLOCK_FAST_TICK_MS;
+  const line = readout.turn;
+  if (line !== null && line.kind === "turn" && !line.paused && line.remainingMs !== null && line.remainingMs <= TURN_CLOCK_FINAL_MS + TURN_CLOCK_LEAD_MS) {
+    return CLOCK_FAST_TICK_MS;
+  }
+  return CLOCK_SLOW_TICK_MS;
+}
+
 /** How much of the final stretch is left, 1 at its start and 0 at the deadline. */
 export function finalFraction(remainingMs: number): number {
   return Math.min(1, Math.max(0, remainingMs / TURN_CLOCK_FINAL_MS));
@@ -92,8 +116,5 @@ export function urgencyLabel(side: ClockSide): string {
 }
 
 export function urgencyAccessibleName(side: ClockSide, seconds: number): string {
-  if (side === "you") {
-    return seconds === 1 ? t("Your turn ends in {count} second", { count: formatNumber(seconds) }) : t("Your turn ends in {count} seconds", { count: formatNumber(seconds) });
-  }
-  return seconds === 1 ? t("Their turn ends in {count} second", { count: formatNumber(seconds) }) : t("Their turn ends in {count} seconds", { count: formatNumber(seconds) });
+  return turnEndsWord(side, seconds);
 }

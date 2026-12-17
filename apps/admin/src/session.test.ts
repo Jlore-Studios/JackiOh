@@ -180,6 +180,8 @@ describe("dueForRenewal", () => {
     expect(dueForRenewal(session, NOW - 1, null)).toBe(false);
     expect(dueForRenewal(session, NOW, NOW - FLOOR_MS + 1)).toBe(false);
     expect(dueForRenewal(session, NOW, NOW - FLOOR_MS)).toBe(true);
+    // A failed attempt, stamped as the success is, holds the next one back the same way.
+    expect(dueForRenewal(session, NOW + FLOOR_MS - 1, NOW)).toBe(false);
     expect(dueForRenewal({ ...session, refreshToken: null }, NOW, null)).toBe(false);
     expect(dueForRenewal({ ...session, expiresAt: null }, NOW, null)).toBe(false);
   });
@@ -230,6 +232,81 @@ describe("useSession", () => {
     expect(result.current.session).toBeNull();
     expect(result.current.notice).toBe(AUTH_MESSAGES.sessionEnded);
     expect(window.sessionStorage.getItem(SESSION_STORAGE_KEY)).toBeNull();
+  });
+
+  it("retries a failing renewal at most once per floor window, holding the token meanwhile", async () => {
+    stubSupabaseEnv();
+    vi.useFakeTimers({ now: NOW });
+    const fake = fakeFetch({ [refresh]: { status: 500 } });
+    storeSession({ ...stored, expiresAt: NOW + MARGIN_MS });
+    const { result } = renderHook(() => useSession());
+    await act(() => vi.advanceTimersByTimeAsync(0));
+    expect(fake.sent("POST", `${SUPABASE}/auth/v1/token?grant_type=refresh_token`)).toHaveLength(1);
+
+    const asked: string[] = [];
+    await act(async () => {
+      for (let i = 0; i < 5; i += 1) asked.push(await result.current.token());
+    });
+    expect(asked).toEqual(Array<string>(5).fill("tab-token"));
+    expect(fake.calls).toHaveLength(1);
+
+    await act(() => vi.advanceTimersByTimeAsync(FLOOR_MS - 1));
+    await act(async () => {
+      await result.current.token();
+    });
+    expect(fake.calls).toHaveLength(1);
+
+    await act(() => vi.advanceTimersByTimeAsync(1));
+    await act(async () => {
+      asked.push(await result.current.token());
+      asked.push(await result.current.token());
+    });
+    expect(fake.calls).toHaveLength(2);
+    expect(asked.at(-1)).toBe("tab-token");
+  });
+
+  it("keeps the session held and signed in after a failed renewal", async () => {
+    stubSupabaseEnv();
+    vi.useFakeTimers({ now: NOW });
+    fakeFetch({ [refresh]: { status: 500 } });
+    const held = { ...stored, expiresAt: NOW + MARGIN_MS };
+    storeSession(held);
+    const { result } = renderHook(() => useSession());
+    await act(() => vi.advanceTimersByTimeAsync(0));
+    expect(result.current.session).toEqual(held);
+    expect(result.current.notice).toBeNull();
+    expect(parseSession(window.sessionStorage.getItem(SESSION_STORAGE_KEY))).toEqual(held);
+  });
+
+  it("still renews after a failure once the floor has passed, and a new sign-in clears the pacing", async () => {
+    stubSupabaseEnv();
+    vi.useFakeTimers({ now: NOW });
+    const fake = fakeFetch({ [refresh]: { status: 500 } });
+    storeSession({ ...stored, expiresAt: NOW + MARGIN_MS });
+    const { result } = renderHook(() => useSession());
+    await act(() => vi.advanceTimersByTimeAsync(0));
+    expect(fake.calls).toHaveLength(1);
+
+    fake.routes[refresh] = tokens(renewed, "refresh-2");
+    await act(() => vi.advanceTimersByTimeAsync(FLOOR_MS));
+    let token = "";
+    await act(async () => {
+      token = await result.current.token();
+    });
+    expect(token).toBe(renewed);
+    expect(fake.calls).toHaveLength(2);
+    expect(result.current.session?.refreshToken).toBe("refresh-2");
+
+    const next = { accessToken: "next-token", refreshToken: "next-refresh", expiresAt: Date.now() + MARGIN_MS };
+    act(() => {
+      result.current.adopt(next);
+    });
+    await act(async () => {
+      token = await result.current.token();
+    });
+    expect(token).toBe(renewed);
+    expect(fake.calls).toHaveLength(3);
+    expect(fake.calls[2]?.body).toEqual({ refresh_token: "next-refresh" });
   });
 
   it("never renews the e2e fixture's session", async () => {

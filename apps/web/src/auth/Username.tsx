@@ -5,13 +5,17 @@
 // ISOLATED: a name written right to left would reorder the text around it, or pull its own `#n` into
 // its run. So the whole name sits in a left-to-right `<bdi>`, the base in an inner `dir="auto"` one and
 // the tag apart. The full name rides on `title`, since a long one is cut with an ellipsis
-// (`username.css`) at the base's own end, never in the tag.
+// (`username.css`) at the base's own end, never in the tag. A tap opens the same full name
+// in a bubble beside it (BadgeBubble, #7838: a finger has no hover), closed by a tap elsewhere,
+// a resize or a scroll; the tap still reaches the row, link or panel the name sits in, and the
+// keyboard gains no tab stop.
 //
 // A server from before usernames sends no `username` (the client can go out ahead of the server):
 // the row then shows no name rather than the screen failing to load.
 
 import type { ReactElement } from "react";
 
+import { BadgeBubble } from "../game/badgeBubble.tsx";
 import "./username.css";
 
 const TAG = /^[0-9]+$/;
@@ -26,11 +30,13 @@ export default function Username({ name }: { name: string | undefined }): ReactE
   if (typeof name !== "string") return null;
   const { base, tag } = splitUsername(name);
   return (
-    <bdi className="username" dir="ltr" title={name}>
-      <bdi className="username__base" dir="auto">
-        {base}
+    <BadgeBubble note={name}>
+      <bdi className="username" dir="ltr" title={name}>
+        <bdi className="username__base" dir="auto">
+          {base}
+        </bdi>
+        {tag === null ? null : <span className="username__tag">#{tag}</span>}
       </bdi>
-      {tag === null ? null : <span className="username__tag">#{tag}</span>}
-    </bdi>
+    </BadgeBubble>
   );
 }

@@ -8,6 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { LOADOUT_DECKS } from "@jackioh/engine/config";
 import { SERIES_MAX_GAMES, SERIES_PICK_SECONDS, SERIES_POLL_SECONDS, SERIES_WINS_NEEDED } from "@jackioh/server-config";
 import { formatNumber, formatSeconds } from "../i18n/i18n.ts";
+import { BADGE_BUBBLE_TESTID } from "../game/badgeBubble.tsx";
 import { ApiRequestError, forfeitSeries, getSeries, pickSeriesDeck, type SeriesView } from "../net/api.ts";
 import { navigate } from "../net/navigate.ts";
 import { arabicDigits, writeArabicDigits } from "../test/otherDigits.ts";
@@ -187,6 +188,44 @@ describe("the series screen", () => {
     expect(game).toHaveAttribute("data-result", "win");
     expect(game).toHaveTextContent("Game 1: Aggro vs their deck 2");
     expect(game).toHaveTextContent("you went first");
+  });
+
+  it("R336 tapping the picked deck's row opens its standing words, and a deck that is not picked opens nothing", async () => {
+    vi.stubGlobal("innerWidth", 390);
+    vi.stubGlobal("innerHeight", 800);
+    try {
+      const base = view();
+      vi.mocked(getSeries).mockResolvedValue(view({ you: { ...base.you, pick: 1 } }));
+      await renderSeries();
+      expect(vi.mocked(getSeries)).toHaveBeenCalledTimes(1);
+
+      // A deck that is not picked opens nothing on a tap.
+      fireEvent.click(screen.getByTestId(seriesTestid.deck(0)));
+      expect(screen.queryByTestId(BADGE_BUBBLE_TESTID)).toBeNull();
+
+      const picked = screen.getByTestId(seriesTestid.deck(1));
+      expect(picked).toHaveAttribute("data-picked", "true");
+      expect(picked).toHaveAttribute("title", "Not played yet");
+      expect(picked).toHaveTextContent("your pick");
+      fireEvent.click(picked);
+      // The bubble carries the title's own standing words.
+      expect(screen.getByTestId(BADGE_BUBBLE_TESTID)).toHaveTextContent("Not played yet");
+      expect(screen.getByTestId(BADGE_BUBBLE_TESTID)).toHaveTextContent(picked.getAttribute("title") ?? "");
+      expect(picked).toHaveAttribute("data-open", "true");
+      // A second tap on the row closes it, and so does a tap elsewhere.
+      fireEvent.click(picked);
+      expect(screen.queryByTestId(BADGE_BUBBLE_TESTID)).toBeNull();
+      fireEvent.click(picked);
+      fireEvent.pointerDown(document.body);
+      expect(screen.queryByTestId(BADGE_BUBBLE_TESTID)).toBeNull();
+
+      // The taps send nothing and navigate nowhere.
+      expect(vi.mocked(getSeries)).toHaveBeenCalledTimes(1);
+      expect(vi.mocked(pickSeriesDeck)).not.toHaveBeenCalled();
+      expect(vi.mocked(navigate)).not.toHaveBeenCalled();
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it("R3223000 the screen has one visible h1, the PageTitle, while it loads and once it has loaded", async () => {

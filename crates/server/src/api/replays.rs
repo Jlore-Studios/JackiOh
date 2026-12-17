@@ -35,6 +35,7 @@ use tokio::time::{Instant, timeout_at};
 use crate::actor::engine::{self, EngineState, Pinned};
 use crate::actor::registry::stored_fold_args;
 use crate::api::collection::caller_profile;
+use crate::api::cursor::{bad_before, join_parts, split_parts, time_part, uuid_part};
 use crate::api::http::{
     ApiError, ApiErrorCode, ApiResult, RateLimiter, Req, account_key, bad_request, create_rate_limiter, lock,
     log_warn, now_ms, ok_of, rate_limited,
@@ -259,10 +260,8 @@ fn query_number(req: &Req, name: &str, default: usize) -> Result<usize, ApiError
     }
 }
 
-const CURSOR_SEPARATOR: char = '_';
-
 pub(crate) fn cursor_text(cursor: &ReplayCursor) -> String {
-    format!("{}{CURSOR_SEPARATOR}{}", cursor.ended_at, cursor.id)
+    join_parts(&[&cursor.ended_at, &cursor.id])
 }
 
 /// R768: a page edge exactly as `cursor_text` writes one (an `ended_at` in `0..=now +
@@ -271,14 +270,10 @@ pub(crate) fn cursor_text(cursor: &ReplayCursor) -> String {
 /// `m.id < $4::uuid` cast error while the memory store filters lexically, answering different statuses
 /// for the same page. The time is bounded the same way, before `to_timestamp` errors the same way.
 pub(crate) fn parse_cursor(text: &str, now: i64) -> Option<ReplayCursor> {
-    let (time, id) = text.split_once(CURSOR_SEPARATOR)?;
-    let parsed_time = time.parse::<i64>().ok()?;
-    if parsed_time < 0 || parsed_time > now.saturating_add(REPLAY_CURSOR_FUTURE_MAX_MS) {
-        return None;
-    }
+    let [time, id] = split_parts(text)?;
     let cursor = ReplayCursor {
-        ended_at: parsed_time,
-        id: uuid::Uuid::parse_str(id).ok()?.to_string(),
+        ended_at: time_part(time, now, REPLAY_CURSOR_FUTURE_MAX_MS)?,
+        id: uuid_part(id)?,
     };
     (cursor_text(&cursor) == text).then_some(cursor)
 }
@@ -524,10 +519,7 @@ pub async fn list_replays(app: &Arc<App>, req: Req) -> ApiResult {
     let now = now_ms();
     let before = match req.query.get("before").map(|text| text.trim()) {
         None | Some("") => None,
-        Some(text) => Some(
-            parse_cursor(text, now)
-                .ok_or_else(|| bad_request("\"before\" must be the nextBefore a page answered"))?,
-        ),
+        Some(text) => Some(parse_cursor(text, now).ok_or_else(bad_before)?),
     };
     let page = REPLAY_LIST_PAGE as i64;
 
