@@ -86441,41 +86441,6 @@
         "approver": {
           "family": "claude",
           "model": "opus",
-          "provider": "claude-1",
-          "tier": "strong"
-        },
-        "builder": {
-          "family": "claude",
-          "provider": "claude-1"
-        },
-        "difficulty": "medium",
-        "done_at": "2026-11-29T18:22:32Z",
-        "every": 5,
-        "findings": 0,
-        "head": "a6047703e4c7b0f68ca4a07cc9d2952a45ce2e1b",
-        "issue": 5440,
-        "merged_at": "2026-11-29T18:11:22Z",
-        "n": 675,
-        "pr": 5446,
-        "queued_at": "2026-11-29T18:11:22Z",
-        "reviewer": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-3",
-          "tier": "strong"
-        },
-        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/46294110189",
-        "sha": "1efa9d387ee4c9a81970dda98f15e295944e9771",
-        "started_at": "2026-11-29T18:14:39Z",
-        "status": "done",
-        "title": "Patch: a daily seek that pairs takes the waiting seek in the same transaction that writes their game, so a cut-off request never loses it",
-        "tries": 0,
-        "verdict": "clean"
-      },
-      {
-        "approver": {
-          "family": "claude",
-          "model": "opus",
           "provider": "claude-6",
           "tier": "strong"
         },
@@ -89949,7 +89914,9 @@
           "provider": "muse-3"
         },
         "difficulty": "medium",
+        "done_at": "2026-12-17T21:44:27Z",
         "every": 5,
+        "findings": 0,
         "head": "c29d7e865b77568c98d1e7b59b549857d62d3f63",
         "issue": 8119,
         "merged_at": "2026-12-17T21:33:44Z",
@@ -89962,12 +89929,13 @@
           "provider": "claude-6",
           "tier": "strong"
         },
-        "run_id": "pending:c2674c90-1797543255",
+        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/50163168719",
         "sha": "72a8479d6750d7ed17ad27c2cbc86725c32f6135",
         "started_at": "2026-12-17T21:34:59Z",
-        "status": "queued",
+        "status": "done",
         "title": "Patch: the prompt's set glyph and the pack's emblem no longer start a native drag",
-        "tries": 0
+        "tries": 0,
+        "verdict": "clean"
       }
     ],
     "count": 1175
