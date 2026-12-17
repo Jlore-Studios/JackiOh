@@ -87620,6 +87620,10 @@
       "8084": {
         "at": "2026-12-17T15:32:09Z",
         "why": "Confirmed walk_attempt takes only legal actions (walk_tests.rs:41-65) while assault_reduce refuses wrong-phase pairs (attempt.rs:69-116), and #6733/#6918/#6942 show repeated step-check hardening, so per-step probes match map_fuzz_tests.rs:102-106."
+      },
+      "8085": {
+        "at": "2026-12-17T15:32:16Z",
+        "why": "Confirmed the module doc at invariants.rs:43-46 omits I24 while branch_state_findings at :1042-1045 runs prompt_place_findings, matching crates/tools/README.md:15, so the one-line doc fix aligns the list with the code."
       }
     },
     "auto_approved": [
