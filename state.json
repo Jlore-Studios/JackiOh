@@ -61200,6 +61200,13 @@
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
+    },
+    "8086": {
+      "difficulty": "hard",
+      "failures": 0,
+      "feedback_since": "2026-12-17T12:51:29Z",
+      "issue": 8038,
+      "kind": "revise"
     }
   },
   "labels_synced": "0aed8839a3551c80",
