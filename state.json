@@ -86952,7 +86952,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "8073": {
+        "at": "2026-12-17T13:57:38Z",
+        "why": "Confirmed Backrow.tsx:37/:43-49 builds a WASM faceModel (model.ts:43-44) every render for a top PileDepth (CardStates.tsx:102-104) shows only when open, so build it on open and measure redraws before/after."
+      }
+    },
     "auto_approved": [
       "2026-12-16T14:28:27Z",
       "2026-12-16T15:07:05Z",
