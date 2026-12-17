@@ -60475,6 +60475,13 @@
     "8074": {
       "action": "plan",
       "asks": [],
+      "build_next": {
+        "from_run": "50071340658",
+        "model": "sonnet",
+        "provider": "claude-7",
+        "since": "2026-12-17T14:11:59Z",
+        "until": "2026-12-17T14:41:59Z"
+      },
       "difficulty_by": {
         "at": "2026-12-17T14:11:47Z",
         "difficulty": "medium",
