@@ -90453,7 +90453,8 @@
     ],
     "runs": [
       "2026-12-17T15:03:21Z,50081867138,muse-4,muse-spark-1.3-contributor,review,8080,medium,approved,,5.2,0,0,0,,3,3,26,26,1.6,,none,,1,,,",
-      "2026-12-17T15:16:29Z,50084078020,claude-6,opus,plan,8035,hard,planned,,8.1,74,20721,2036026,1.4458,10,13,,,8,claude-3,fresh,other,1,,,"
+      "2026-12-17T15:16:29Z,50084078020,claude-6,opus,plan,8035,hard,planned,,8.1,74,20721,2036026,1.4458,10,13,,,8,claude-3,fresh,other,1,,,",
+      "2026-12-17T15:16:38Z,50083537356,claude-7,opus,review,8082,hard,approved,,10.7,62,16856,2709619,1.649,23,26,,,1.9,,none,,1,,,"
     ]
   },
   "version": 1
