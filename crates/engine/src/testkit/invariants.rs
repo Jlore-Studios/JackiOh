@@ -56,7 +56,8 @@
 //!      (R63, R1361, R1362).
 //!   I18 every plain attack does what its seat's forecast said (R3100000, R4111000; R4290000, R5453000,
 //!      R5238001), bar what `foreseeable_attack` and `plain_combat` exclude (a Prime's joiners among them,
-//!      R5344005). 1v1 only.
+//!      R5344005). Each Duos duel monitor holds it to the full forecast of its duel's state, never the
+//!      partial one `duos_view_for` shows its seat.
 //!   I19 nothing reaches a Dormant card before it wakes (§6.1 Dormant, §3.2, R1839000; R1839001, R1839002),
 //!      each event's card read off `seams`' run record (R5432000, R5500000); lawful: R1852000, R3539004,
 //!      R3539002, R3554002, R3567000, R4454000, R4454002, R5359001, R5575003, R5575002, R4454001
@@ -4886,7 +4887,8 @@ pub struct InvariantMonitor {
     unit_damage: IndexMap<String, i32>,
     /// R1829000: the cards dormant beneath a pile's top, either row, in the last state read.
     dormant: IndexSet<String>,
-    /// I18: whether attacks are held to their forecast; the Duos monitor clears it.
+    /// I18: whether attacks are held to their forecast; on for 1v1 and for each Duos duel monitor, which
+    /// keeps the duel state's full forecast, not the seat's partial view.
     judge_forecast: bool,
     /// I18: the forecast of the attack `before` saw chosen, for `after` to judge.
     forecast_kept: Option<KeptForecast>,
@@ -6522,15 +6524,21 @@ pub fn create_duos_invariant_monitor(start: &DuosState) -> DuosInvariantMonitor 
 
 impl DuosInvariantMonitor {
     pub fn new(start: &DuosState) -> DuosInvariantMonitor {
-        // I18 judges no Duos attack: a Duos seat is shown only some of its duel's forecast.
-        let duel = |index: usize| InvariantMonitor {
-            judge_forecast: false,
-            ..InvariantMonitor::new(&start.duels[index])
-        };
+        // I18 judges each Duos attack by its duel state's forecast (`combat_forecast(&state.duels[duel],
+        // seat.player())`, as `before` passes it), never by the partial one the seat's `duos_view_for` shows.
         DuosInvariantMonitor {
-            monitors: [duel(0), duel(1)],
+            monitors: [
+                InvariantMonitor::new(&start.duels[0]),
+                InvariantMonitor::new(&start.duels[1]),
+            ],
             view_tamper: None,
         }
+    }
+
+    /// I18: how many attacks both duels' monitors held to their forecast, so a Duos filter that judges
+    /// nothing shows.
+    pub fn forecast_judged(&self) -> usize {
+        self.monitors.iter().map(|monitor| monitor.forecast_judged).sum()
     }
 
     pub fn duel_monitor_mut(&mut self, duel: usize) -> &mut InvariantMonitor {
@@ -6866,13 +6874,15 @@ mod tests {
         );
     }
 
-    /// I18: a Duos seat sees part of its duel's forecast, so no duel monitor judges by it; a 1v1 one does.
+    /// I18: each Duos duel monitor judges attacks by its duel's forecast, as a 1v1 monitor does.
     #[test]
-    fn i18_a_duos_duel_monitor_judges_no_forecast() {
+    fn i18_a_duos_duel_monitor_judges_the_forecast() {
         let state = crate::testkit::duos_scenario::duos_scenario("i18-duos", test_decks(), None);
         let monitor = create_duos_invariant_monitor(&state);
-        assert!(monitor.monitors.iter().all(|duel| !duel.judge_forecast));
+        assert_eq!(monitor.monitors.len(), DUOS_DUELS);
+        assert!(monitor.monitors.iter().all(|duel| duel.judge_forecast));
         assert!(create_invariant_monitor(&state.duels[0]).judge_forecast);
+        assert_eq!(monitor.forecast_judged(), 0);
     }
 
     /// R7372001: I17 holds no mana ceiling: 100 held, current or maximum, is no fault; below 0 still is.
