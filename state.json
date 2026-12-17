@@ -55557,6 +55557,8 @@
       }
     },
     "7939": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-17T03:46:52Z",
@@ -55570,8 +55572,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the daily settings read counts push devices without fetching their secrets\"} -->\n- Settings now asks the database for just the push-device count instead of loading every subscription's secret keys to count the rows. `Tx::push_subs_count` (`SELECT COUNT(*)`) lives in the [store](crates/server/src/db/store.rs), [Postgres](crates/server/src/db/pg.rs), and [fake](crates/server/src/db\u2026\n- How I checked it: `cargo fmt --check` clean (after one `cargo fmt` pass over the new fns), `cargo clippy -p jackioh-server --all-targets -- -D warnings` clean, new contract test `s913_push_subs_count_matches_the_single_reads` passes on both memory and Postgres harnesses, new API test `s913_settings\u2026\n- Decisions the issue didn't settle: the Postgres negative-count conversion maps to `StoreError::from(\"push_subscriptions count is negative\")`, following the `to_bot_row` `usize::try_from` style rather than a silent saturating cast, because a negative `COUNT(*)` means corruption worth surfacing. I wr\u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-7918 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-7918/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 7918,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-17T04:28:46Z",
         "from_run": "49970421722",
         "gates": [
           {
@@ -55695,7 +55700,14 @@
         "source": "build",
         "until": "2026-12-17T04:57:16Z"
       },
+      "pending_request": false,
+      "provider": "muse-2",
       "queued_at": "2026-12-17T04:27:16Z",
+      "run_id": "pending:a3c919ea-1797481683",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-17T04:28:46Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -55709,9 +55721,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-17T04:20:00Z",
+    "at": "2026-12-17T04:28:46Z",
     "url": "",
-    "what": "build #7919 on claude-1"
+    "what": "review #7939 on muse-2"
   },
   "last_sweep": {
     "at": "2026-12-17T04:17:27Z",
