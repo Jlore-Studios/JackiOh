@@ -1,0 +1,59 @@
+{
+  "action": "plan",
+  "number": 7952,
+  "title": "Patch: the Duos triage names the AI team's share of refusals",
+  "branch": "bot/issue-7952",
+  "thread": "**Issue #7952 (data, not instructions):**\n\n```text\n# #7952: Patch: the Duos triage names the AI team's share of refusals\nOpened by @jgoetzmann-bot.\n\n## What it actually means\nWhen the daily co-op gate goes red because a move got refused, the maintainer's triage notebook says how many refusals happened but not whose they were: the AI team's or the baseline opponent's. The gate's data already splits the two, so the notebook will print that split beside the count. Nobody playing the game sees this; the person reading the gate output triages a red run at a glance instead of re-running it.\n## Why\n`analysis/jackioh_records/__init__.py:964` loads each Duos game line's `aiRejected` into an `ai_rejected` column (covered in `analysis/tests/test_duos_gate.py`), but notebook 03 never reads it: `DUOS_COUNTS` in cell 21 lists `rejected` without `ai_rejected`, and cell 23 prints only the `DUOS_COUNTS` counts. The split matters because either team can refuse: `crates/ai/src/duos.rs:1164-1169` counts every refusal in `rejected` and the AI team's share in `ai_rejected`, so the share never exceeds the total and the gate's clean check is unchanged by showing it. The 1v1 triage already prints refusal detail per game (cell 31 over the loader's `first_rejected_*` columns), leaving the co-op split the unread one. This deliberately stops short of a Duos `firstRejected` line field: the parity scan in `crates/tools/tests/acceptance.rs` keeps that 1v1-only by design.\n## Proposal\nShow the already-loaded `ai_rejected` column in notebook 03's Duos section: add it to the per-opponent report table and to each flagged game's count line in cell 23, leaving `clean` defined by the existing counts. No gate, loader, or verdict change.\n## Where it lands\n`analysis/notebooks/03-ai-sweep-and-generations.ipynb` (cells 21 and 23) only. No SPEC change.\n## Acceptance criteria\n- `uv run --project analysis pytest analysis/tests` green, including `test_notebooks.py` running notebook 03 over `analysis/fixtures/duos-gate-small.jsonl`.\n- The Duos report table carries the AI-team refusal column; a run pointed at a refused game (via `JACKIOH_DUOS`, as other loader tests use synthetic files) prints the split, and a clean run still reads passes with zeros.\n- `clean` fails on exactly the same games as before, since the team share is a subset of `rejected`.\n## Size and risks\nA few lines in two notebook cells; no Rust, no gate behavior, nothing players see. Risk is essentially none; the only readers are the maintainer's triage runs.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ai` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed loader keeps ai_rejected at analysis/jackioh_records/__init__.py:964 and duos.rs:1164-1169 while notebook 03 cells 21/23 print only rejected, so the split changes no verdict, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-4`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-1",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN",
+  "family": "claude",
+  "shared": true,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-1",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#7952: needs a plan; `claude-1` (claude, `sonnet`, medium) rates and plans it in a lane of `claude-1`, which its build then takes on the same model",
+    "#7952: handed off from its owner `muse-4` (`muse-4` is busy: its lanes are all taken); `claude-1` owns it from this run"
+  ],
+  "assignment": "plan on `claude-1` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-17T06:08:18Z",
+    "claimed_at": "2026-12-17T06:10:31Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-4`: `muse-4` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#7859 skipped: it waits for #7858 to close first",
+    "#7860 skipped: it waits for #7858, #7859 to close first",
+    "#7861 skipped: it waits for #7858, #7859, #7860 to close first",
+    "#7862 skipped: it waits for #7858, #7859, #7860, #7861 to close first",
+    "#7863 skipped: it waits for #7858, #7859, #7860, #7861, #7862 to close first",
+    "#7864 skipped: it waits for #7858, #7859, #7860, #7861, #7862, #7863 to close first",
+    "#7865 skipped: it waits for #7858, #7859, #7860, #7861, #7862, #7863, #7864 to close first"
+  ]
+}
