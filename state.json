@@ -56943,12 +56943,13 @@
       "merge_owner": "claude-1",
       "merged": true,
       "pending_request": false,
-      "provider": "claude-1",
+      "provider": "claude-7",
       "queued_at": "2026-12-17T06:35:02Z",
-      "run_id": "49993424425",
+      "run_id": "pending:bd20c7ba-1797490942",
       "runs_on": "ubuntu-latest",
+      "spot_check": true,
       "spot_check_n": 1130,
-      "started_at": "2026-12-17T06:36:26Z",
+      "started_at": "2026-12-17T07:03:03Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -57129,9 +57130,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-17T07:02:08Z",
+    "at": "2026-12-17T07:03:03Z",
     "url": "",
-    "what": "build #7963 on muse-2"
+    "what": "spot-check #7961 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-17T06:46:32Z",
@@ -83515,7 +83516,15 @@
         "n": 1130,
         "pr": 7961,
         "queued_at": "2026-12-17T06:47:45Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-7",
+          "tier": "strong"
+        },
+        "run_id": "pending:bd20c7ba-1797490942",
         "sha": "bbb0892da5b999a0187e261cc389e61f97a257fd",
+        "started_at": "2026-12-17T07:03:03Z",
         "status": "queued",
         "title": "Patch: the Duos triage names the AI team's share of refusals",
         "tries": 0
