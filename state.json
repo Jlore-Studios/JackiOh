@@ -63359,6 +63359,13 @@
     "8127": {
       "action": "plan",
       "asks": [],
+      "build_next": {
+        "from_run": "50166869313",
+        "model": "opus",
+        "provider": "claude-7",
+        "since": "2026-12-17T22:06:16Z",
+        "until": "2026-12-17T22:36:16Z"
+      },
       "difficulty_by": {
         "at": "2026-12-17T22:06:03Z",
         "difficulty": "hard",
