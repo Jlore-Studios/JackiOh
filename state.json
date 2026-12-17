@@ -46436,6 +46436,7 @@
       "run_id": "49848828349",
       "runs_on": "ubuntu-latest",
       "source": "",
+      "spot_check_n": 1185,
       "started_at": "2026-12-16T16:39:14Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -84060,9 +84061,33 @@
         "title": "Patch: the admin Audit filter names a since-after-until range before sending it",
         "tries": 0,
         "verdict": "findings"
+      },
+      {
+        "approver": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-6",
+          "tier": "strong"
+        },
+        "builder": {
+          "family": "claude",
+          "provider": "claude-6"
+        },
+        "difficulty": "medium",
+        "every": 5,
+        "head": "c822a3b68dcbcb226d9fb6104cf9ea0584cd8b0c",
+        "issue": 7765,
+        "merged_at": "2026-12-17T23:44:32Z",
+        "n": 1185,
+        "pr": 7799,
+        "queued_at": "2026-12-17T23:44:32Z",
+        "sha": "cb97bdb825525ae516c742492ef1e1618a47ed9d",
+        "status": "queued",
+        "title": "Patch: a wake only the hourly daily-games sweep caused sleeps once the sweep is done",
+        "tries": 0
       }
     ],
-    "count": 1184
+    "count": 1185
   },
   "statistics": {
     "at": "2026-12-17T23:32:11Z"
