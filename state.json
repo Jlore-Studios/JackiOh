@@ -60173,6 +60173,13 @@
         "sha": "e8005e08d4a3e6fb252b9c8abf5fd0666fd86311",
         "tiers": {}
       }
+    },
+    "8066": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-17T12:34:04Z",
+      "issue": 8042,
+      "kind": "revise"
     }
   },
   "labels_synced": "0aed8839a3551c80",
