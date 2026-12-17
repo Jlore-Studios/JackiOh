@@ -59564,9 +59564,11 @@
         "by": "`muse` (medium)",
         "sha": "ecbbb34b68aad9ec7a0ff1a46dd28a06521e63c8"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-17T10:47:13Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-17T11:05:03Z",
         "family": "muse",
@@ -59576,6 +59578,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the admin dashboard's figures read in tabular numerals\"} -->\n- ## What changed\n- - [styles.css](/home/runner/work/_temp/work/item-8043/apps/admin/src/styles.css): one new `body { font-variant-numeric: tabular-nums; }` block. The property inherits, so every current and future `count()` figure, Live age, chart maximum and readout steadies without touching any component. No text, \u2026\n- - [tabular-nums.test.ts](/home/runner/work/_temp/work/item-8043/apps/admin/src/tabular-nums.test.ts) (new): scan test asserting the sheet carries the declaration on an app-wide selector (`body`, `html`, `:root`, `#root`, `*`), so narrowing it to `td` or one tab's nodes fails. Patterns are built fro\u2026\n- ## How I tested it\n- - `pnpm --dir apps/admin test src/tabular-nums.test.ts` \u2014 3/3 pass.\n- - Removed the rule temporarily and re-ran: the guard test fails as designed, then I restored the rule and it passes again.\n- - `pnpm --dir apps/admin test src/Live.test.tsx src/Chart.test.tsx src/Dashboard.test.tsx` \u2014 135/135 pass.\n- - `pnpm --dir apps/admin test` \u2014 33 files, 544 tests, all pass.\n- - `pnpm --dir apps/admin typecheck` \u2014 clean. No other app touched; no SPEC or ruling change, so `spec check` has nothing to prove here.\n- ## Decisions the issue didn't settle\n- - **Rule placement: separate `body` block after the existing one**, rather than folding the declaration into the existing `body` rule \u2014 keeps the diff a pure addition. Rejected alternative stands as the plan stated (no per-component classes).\n- - **Test reads the sheet with `readFileSync`, not `?raw`**: a probe showed Vitest stubs the `?raw` CSS import to `\"\"` (the web client's typography test notes the same), so the test follows the admin's existing file-scan tests instead.\n- - **Scope check accepts only true ancestors** (`body`, `html`, `:root`, `#root`, `*`); `main` doesn't count, because not every dashboard line is guaranteed to sit inside it.\n- The 10-second Live poll shift is verified by inspection (polled values sit inside the inherited rule), since jsdom has no font metrics \u2014 the test guards the rule's presence and scope instead.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-8043 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-8043/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 8043,
       "kind": "review",
       "live": "reviewing",
