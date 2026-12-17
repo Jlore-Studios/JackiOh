@@ -62251,6 +62251,13 @@
     "8097": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-17T17:30:56Z",
+        "difficulty": "medium",
+        "provider": "claude-7",
+        "tier": "medium",
+        "why": "a few-line useMemo in one web file (apps/web/src/game/Prompt.tsx); no engine, AI, cross-crate, migration or 40-file change"
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
