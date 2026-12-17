@@ -61653,7 +61653,7 @@
       }
     },
     "8092": {
-      "action": "revise",
+      "action": "review",
       "asks": [],
       "ci_early": false,
       "ci_fixed_head": "114c38613a6f393f68365bfda0b468be48f99407",
@@ -61693,22 +61693,23 @@
       },
       "interruptions": 0,
       "issue": 8035,
-      "kind": "revise",
+      "kind": "review",
       "last_findings": [],
-      "live": "fixing-ci",
+      "live": "reviewing",
       "merge_owner": "claude-6",
       "merged": true,
       "pending_request": false,
-      "provider": "claude-6",
+      "provider": "claude-1",
       "question": "",
       "queued_at": "2026-12-17T18:17:22Z",
       "requested_by": "jgoetzmann-bot",
       "round_tier": "strong",
-      "run_id": "50125034117",
+      "run_id": "pending:ae1c7179-1797535618",
       "runs_on": "ubuntu-latest",
       "source": "",
+      "spot_check": true,
       "spot_check_n": 1165,
-      "started_at": "2026-12-17T18:21:36Z",
+      "started_at": "2026-12-17T19:27:55Z",
       "stop_requested": false,
       "taken_asks": [],
       "verdict_rounds": 0,
@@ -63074,9 +63075,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-17T19:26:40Z",
+    "at": "2026-12-17T19:27:55Z",
     "url": "",
-    "what": "review #8110 on muse-3"
+    "what": "spot-check #8092 on claude-1"
   },
   "last_sweep": {
     "at": "2026-12-17T19:10:03Z",
@@ -89457,7 +89458,15 @@
         "n": 1165,
         "pr": 8092,
         "queued_at": "2026-12-17T19:23:30Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-1",
+          "tier": "strong"
+        },
+        "run_id": "pending:ae1c7179-1797535618",
         "sha": "163b8b7004b4dca57cd4b9ee27a58973863c2249",
+        "started_at": "2026-12-17T19:27:55Z",
         "status": "queued",
         "title": "Patch: the six new miners share one pool-membership test helper",
         "tries": 0
