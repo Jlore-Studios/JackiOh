@@ -63643,13 +63643,6 @@
     "8133": {
       "action": "plan",
       "asks": [],
-      "build_next": {
-        "from_run": "50171779011",
-        "model": "sonnet",
-        "provider": "claude-7",
-        "since": "2026-12-17T22:25:53Z",
-        "until": "2026-12-17T22:55:53Z"
-      },
       "difficulty_by": {
         "at": "2026-12-17T22:25:42Z",
         "difficulty": "medium",
@@ -63658,6 +63651,22 @@
         "why": "None of the five hard lines holds: the change is one CSS declaration in apps/web/src/game/prompt.css plus one assertion in apps/web/src/typography.test.ts, with no engine, AI, cross-crate, migration or size impact."
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          7962,
+          8116
+        ],
+        "building": [
+          7962,
+          8116
+        ],
+        "ends": "2026-12-18T00:30:38Z",
+        "paths": [
+          "apps/web/src/game/prompt.css",
+          "apps/web/src/typography.test.ts"
+        ],
+        "since": "2026-12-17T22:30:38Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-17T22:22:40Z",
