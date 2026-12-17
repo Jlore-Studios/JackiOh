@@ -56661,6 +56661,13 @@
     "7953": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-17T06:13:47Z",
+        "difficulty": "hard",
+        "provider": "claude-6",
+        "tier": "medium",
+        "why": "Rule 2 (The AI): the change edits an AI evaluation weight, `slumber_waiting_share` in crates/ai/src/config.rs, which changes the AI's decisions, and it can re-record a practice fixture."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
