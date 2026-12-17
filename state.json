@@ -56200,9 +56200,11 @@
     "7948": {
       "action": "review",
       "asks": [],
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-17T02:05:18Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-17T05:27:42Z",
         "family": "claude",
@@ -56212,6 +56214,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md 2>/dev/null | head -50; grep -rn \\\"5312\\\" crates/tools/README.md | head; ls crates/tools/src | head -50\"}\n- Bash: {\"command\": \"cargo jackioh comments check 2>&1 | tail -5; grep -n '\\\"apps/web\\\"' -A1 crates/tools/comment-density.json; git diff e3d29650f...HEAD --stat | tail -1; git status --short | head\"}\n- said: Meanwhile, measure the comment bytes the diff added.\n- Bash: {\"command\": \"grep -n 'apps/web' crates/tools/comment-density.json; git diff e3d29650f...HEAD -U0 -- apps/web | grep -E '^\\\\+' | grep -vE '^\\\\+\\\\+\\\\+' | grep -E '^\\\\+\\\\s*(//|/\\\\*|\\\\*)' | wc -c; git di\u2026\n- Bash: {\"command\": \"python3 -c \\\"print(0.148204*28179197, 4176290/28179197*1e6)\\\"; git diff e3d29650f...HEAD -U0 -- 'apps/web/*.css' | grep -E '^\\\\+' | grep -c '' \"}\n- Bash: {\"command\": \"git diff e3d29650f...HEAD -U0 -- apps/web | grep -E '^(\\\\+\\\\+\\\\+|\\\\+\\\\s*(//|/\\\\*|\\\\*))' | head -150\"}\n- Bash: {\"command\": \"grep -n -B2 -A2 'jsdom lays nothing out (see the file' apps/web/src/game/Hand.test.tsx; grep -n -B1 -A1 'It once shrank the tablet' apps/web/src/game/Hand.test.tsx; grep -n -B1 -A1 'Insi\u2026\n- Bash: {\"command\": \"sed -i '149,151d' apps/web/src/game/Hand.test.tsx && sed -i '/It once shrank the tablet.s field rows by 6.6/d' apps/web/src/game/Hand.test.tsx\\nsed -i \\\"/Inside the board (the turn plate\u2026\n- Bash: {\"command\": \"sleep 60; cat /tmp/claude-1001/-home-runner-work--temp-work-item-7906/88ff4355-235f-4f52-b421-b9acdc8d0a47/tasks/baej0aqaj.output | tail -5\"}\n- Bash: {\"command\": \"sleep 90; cat /tmp/claude-1001/-home-runner-work--temp-work-item-7906/88ff4355-235f-4f52-b421-b9acdc8d0a47/tasks/baej0aqaj.output | tail -5; pgrep -fa 'jackioh' | head\"}\n- Bash: {\"command\": \"timeout 110 target/release/jackioh comments check 2>&1 | tail -5; echo rc=$?\"}\n- Bash: {\"command\": \"cd apps/web && timeout 115 pnpm exec vitest run src/game/Hand.test.tsx src/game/reveal.test.tsx src/game/Game.test.tsx 2>&1 | tail -8\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7906 && ls e2e/cypress/e2e | grep -E '^(57|63|zz)'; git status --short; sed -i '1,3s/^## State$/## State\\\\n\\\\nPass 2: only red check was comments den\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: in-game chrome draws over the board and never resizes it\"} --> ## What the pull request does The in-game elements that took height from the board now draw out of its layout flow, so the field, seats, hands and `--card-h` stop jumping. It follows #3868's\u2026"
       },
+      "interruptions": 0,
       "issue": 7906,
       "kind": "review",
       "live": "reviewing",
