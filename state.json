@@ -86321,16 +86321,8 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "8058": {
-        "at": "2026-12-17T11:44:42Z",
-        "why": "Confirmed on main: GigaPlacement.tsx:217-218 re-measures only on resize/scroll while cardBar.ts:117-120 also follows BOARD_MOVED_EVENT, orientationchange, animations and ResizeObserver, so pads sit stale through a shake the bars follow."
-      }
-    },
+    "auto": {},
     "auto_approved": [
-      "2026-12-16T10:31:27Z",
-      "2026-12-16T10:36:10Z",
-      "2026-12-16T11:03:10Z",
       "2026-12-16T12:04:17Z",
       "2026-12-16T12:05:30Z",
       "2026-12-16T12:05:30Z",
@@ -86411,7 +86403,8 @@
       "2026-12-17T09:50:11Z",
       "2026-12-17T09:50:11Z",
       "2026-12-17T09:50:11Z",
-      "2026-12-17T09:51:53Z"
+      "2026-12-17T09:51:53Z",
+      "2026-12-17T11:44:44Z"
     ],
     "decided": [
       {
