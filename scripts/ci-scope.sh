@@ -151,7 +151,8 @@
 #    (radiant_standard.rs), spec/07-tokens.md (the catalog test's table of tokens, R1177001, and its totals with spec/01-overview.md's) and
 #    spec/08-catalog/ (radiant_stats.rs, a row's two Radiant stats cells, #3804) cards, the folder tools, wasm too
 #    (acceptance.rs holds radiant_stats.rs's list of its notes to it); docs/'s set briefs (acceptance.rs reads
-#    each one's banner, #6054) tools, wasm; e2e/support/config.ts (the server's tests/api/e2e.rs) server;
+#    each one's banner, #6054) tools, wasm; e2e/support/config.ts, and e2e/support/tasks/'s index.ts and
+#    rateLimits.ts (R7887000) (the server's tests/api/e2e.rs) server;
 #    crates/server/.env.example and apps/web/.env.production (the catalog version's sites, which the
 #    tools' patches tests read; the ship case above takes precedence) tools, wasm, the first as well as server; crates/server/tests/'s
 #    actor/, api/, bots/, loops/ and support/ run server only because the server binary checks their
@@ -500,7 +501,7 @@ for file in $files; do
     # §8 is one note a subsection: radiant_stats.rs reads each, and the tools' acceptance test holds its
     # list to the folder.
     spec/08-catalog/*) on rust_cards rust_tools_wasm ;;
-    e2e/support/config.ts) on rust_server ;;
+    e2e/support/config.ts | e2e/support/tasks/index.ts | e2e/support/tasks/rateLimits.ts) on rust_server ;;
     e2e/cypress/e2e/01-* | e2e/cypress/e2e/13-*) on rust_tools_wasm ;;
     # The tools' acceptance test holds e2e's list of specs to e2e/cypress/e2e (#7631).
     e2e/README.md) on rust_tools_wasm ;;
