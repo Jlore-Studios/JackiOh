@@ -52288,7 +52288,7 @@
       }
     },
     "7873": {
-      "action": "revise",
+      "action": "review",
       "asks": [],
       "audit_tier": "",
       "ci_early": true,
@@ -52319,22 +52319,23 @@
       "forced": false,
       "interruptions": 0,
       "issue": 7840,
-      "kind": "revise",
+      "kind": "review",
       "last_findings": [],
-      "live": "resolving",
+      "live": "reviewing",
       "merge_owner": "claude-7",
       "merged": true,
       "pending_request": false,
-      "provider": "claude-7",
+      "provider": "claude-1",
       "question": "",
       "queued_at": "2026-12-17T02:20:49Z",
       "requested_by": "jgoetzmann-bot",
       "round_tier": "medium",
-      "run_id": "49959052815",
+      "run_id": "pending:cc0ed6d6-1797477676",
       "runs_on": "ubuntu-latest",
       "source": "",
+      "spot_check": true,
       "spot_check_n": 1120,
-      "started_at": "2026-12-17T02:24:43Z",
+      "started_at": "2026-12-17T03:21:58Z",
       "stop_requested": false,
       "taken_asks": [],
       "verdict_rounds": 1,
@@ -55651,9 +55652,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-17T03:21:01Z",
+    "at": "2026-12-17T03:21:58Z",
     "url": "",
-    "what": "review #7934 on muse-4"
+    "what": "spot-check #7873 on claude-1"
   },
   "last_sweep": {
     "at": "2026-12-17T02:55:31Z",
@@ -82041,7 +82042,15 @@
         "n": 1120,
         "pr": 7873,
         "queued_at": "2026-12-17T03:18:47Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-1",
+          "tier": "strong"
+        },
+        "run_id": "pending:cc0ed6d6-1797477676",
         "sha": "75cbea440f21315d4da2bfd794d91afdbda870d9",
+        "started_at": "2026-12-17T03:21:58Z",
         "status": "queued",
         "title": "Patch: the /stats table headers explain themselves on touch",
         "tries": 0
