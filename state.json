@@ -85282,17 +85282,7 @@
     "provider": null,
     "requested": false,
     "run_id": null,
-    "running": {
-      "1": {
-        "area": "server",
-        "count": 4,
-        "last_run": "2026-12-17T04:43:50Z",
-        "provider": "muse-2",
-        "rejudge": [],
-        "run_id": "49977983926",
-        "taken_asks": []
-      }
-    },
+    "running": {},
     "survey_on_at": "2026-12-17T04:43:50Z",
     "taken_asks": []
   },
