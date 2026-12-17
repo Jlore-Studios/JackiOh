@@ -58646,7 +58646,7 @@
       "planned_at": "2026-12-17T15:17:16Z",
       "planned_by": "`claude-6` (claude, `opus`, strong)",
       "planned_by_id": "claude-6",
-      "planned_model": "sonnet",
+      "planned_model": "opus",
       "planned_tier": "strong",
       "previous_branch": "bot/old/issue-8035-20261217-1458",
       "previous_pr": 8046,
