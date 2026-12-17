@@ -788,7 +788,7 @@ pub async fn get_duos_replay(app: &Arc<App>, req: Req) -> ApiResult {
     if from >= total {
         return Err(bad_request(format!("no step {from}: this replay has {total}")));
     }
-    let end = (from + count).min(total);
+    let end = from.saturating_add(count).min(total);
     let page: Vec<Value> = views[from..end]
         .iter()
         .enumerate()
