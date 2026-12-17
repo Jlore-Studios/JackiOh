@@ -54059,6 +54059,7 @@
       "queued_at": "2026-12-16T23:47:50Z",
       "run_id": "49935757090",
       "runs_on": "ubuntu-latest",
+      "spot_check_n": 1115,
       "started_at": "2026-12-16T23:51:59Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -81323,9 +81324,33 @@
         "title": "Patch: the fuzz-corpus pull-request test lints every record",
         "tries": 0,
         "verdict": "clean"
+      },
+      {
+        "approver": {
+          "family": "muse",
+          "model": "muse-spark-1.3-contributor",
+          "provider": "muse-1",
+          "tier": "medium"
+        },
+        "builder": {
+          "family": "muse",
+          "provider": "muse-1"
+        },
+        "difficulty": "medium",
+        "every": 5,
+        "head": "a97b617811a7fa2865a200d3be5d93248b39ec20",
+        "issue": 7891,
+        "merged_at": "2026-12-17T01:52:10Z",
+        "n": 1115,
+        "pr": 7907,
+        "queued_at": "2026-12-17T01:52:10Z",
+        "sha": "23cf05bb0c66e5fec4a99e5f91880bd7653953a8",
+        "status": "queued",
+        "title": "Patch: fetchAudioBytes keeps one timeout for an audio download instead of two",
+        "tries": 0
       }
     ],
-    "count": 1114
+    "count": 1115
   },
   "statistics": {
     "at": "2026-12-17T01:45:27Z"
