@@ -55950,6 +55950,13 @@
         "sha": "e15506f64b1fbc097e274c563a36ac9f5c5591fe",
         "tiers": {}
       }
+    },
+    "7941": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-17T03:37:22Z",
+      "issue": 7916,
+      "kind": "revise"
     }
   },
   "labels_synced": "0aed8839a3551c80",
