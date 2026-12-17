@@ -42,7 +42,7 @@ Generation 14 is no lane's either. R4159000's retirement of the learned evaluati
 2026-11-19 without moving the number, so the sweep of record, the ladder bots' re-settling and the
 records' builds read 13 for another AI. It is recorded by hand in lane `hand`
 (`training/history/hand.jsonl`), its parent the last commit that held the evaluation. It has no
-`vsRandom` and no `vsParent`, and its `shadowBan` and `parentShadowBan` are 0 (R4921000).
+`vsRandom` and no `vsParent`, and its `shadowBan` and `parentShadowBan` are 0 at promotion time (R4921000): each sweep of record rewrites `crates/ai/generation.json`'s `shadowBan` alone, so the live count is that file's.
 
 ## The practice-claim fixture
 
@@ -248,7 +248,7 @@ that measured them (`promote`) is gone since #4702 (R4702000), in git history:
   400 for the improve lane since issue #850 (R850000), out of 100 for the unban lane and every
   promotion before. `vsRandom` is `null` from generation 10 on: the lanes play no random games
   (R732001).
-- `shadowBan`, `parentShadowBan`: how many cards each AI keeps out of its own decks (R186).
+- `shadowBan`, `parentShadowBan`: how many cards each AI kept out of its own decks at promotion time (R186); the live count is `crates/ai/generation.json`'s, rewritten by each sweep of record.
 
 ```sh
 jq -r '[.generation, .date, .vsRandom, .vsParent, .shadowBan] | @tsv' training/history/*.jsonl
