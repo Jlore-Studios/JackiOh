@@ -58087,6 +58087,13 @@
     "8028": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-17T09:06:15Z",
+        "difficulty": "medium",
+        "provider": "muse-3",
+        "tier": "medium",
+        "why": "UI-only place-word helper in apps/web with ~8 call sites: no engine rules, AI, cross-crate design, migration, or 40-file scope, so the rule's medium line decides it."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
