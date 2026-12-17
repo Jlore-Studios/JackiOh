@@ -53587,24 +53587,13 @@
       "taken_asks": [],
       "verdict_rounds": 0,
       "votes": {
-        "approvals": [
-          "claude"
-        ],
-        "builder": "claude",
-        "built_by": "claude-3",
+        "approvals": [],
+        "builder": "muse",
+        "built_by": "muse-2",
         "rejections": [],
-        "reviews": [
-          {
-            "family": "claude",
-            "provider": "claude-3",
-            "run": "49927334798",
-            "tier": "strong"
-          }
-        ],
-        "sha": "357aa809e6d0f4a6055476b32747f46597d9ca51",
-        "tiers": {
-          "claude": "strong"
-        }
+        "reviews": [],
+        "sha": "3d2ea81a30f4ed1600339c686eea05fe9a5cebf4",
+        "tiers": {}
       }
     },
     "7897": {
