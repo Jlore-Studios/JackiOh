@@ -63278,6 +63278,8 @@
       "owner_why": "it suggested it (`suggestions.survey_on`)"
     },
     "8123": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-17T19:06:12Z",
@@ -63291,8 +63293,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the extended deal screen resumes from a save file, as the fork screen does\"} -->\n- ## What changed\n- The R4607000 save file is now shared by both screens. `crates/tools/src/fork_screen.rs` generalizes `SaveHeader` with a `screen` kind plus the deal run's own fields (`seed`, `paired`, both skills, `format`); old fork files without the new fields still parse as fork screens. The header check compare\u2026\n- `crates/tools/src/arena.rs` drops the `--save`-needs-`--forks` bail. With `--save`, a deal screen writes one JSON line per finished deal holding both games' duel strings, hashes, results, seats, miss counts and records, replays the first saved deal's games as an identity check, then plays only the \u2026\n- ## How tested\n- - `cargo test -p jackioh-tools --bin jackioh deal_save`: 6/6 pass (append + finished rerun, cut resume with identical tally, torn-tail replay, 14-field header refusal with zero plays, unpaired seed base, extend-batch planner).\n- - `cargo test -p jackioh-tools --bin jackioh arena::`: 36 pass; `fork_screen::`: 22 pass, all `r4607000_*` green.\n- - `cargo fmt --check`, `cargo clippy -p jackioh-tools --all-targets -- -D warnings`, and `cargo jackioh spec check` (3578 rulings, ok) all pass.\n- - End to end with the debug binary: a `--seed` run prints 4 duels, the tally and \"4 records appended\"; a cut resume prints a byte-identical tally; a finished rerun plays nothing; a changed agent is refused (`is for candidate random, not self`, exit 1). A real `--set improve-dev --save` run killed a\u2026\n- ## Decisions the issue left open\n- - Cross-screen misuse is refused by the header `screen` before any line parses, rather than by a line-2 parse error; a same-screen foreign config is refused by field name as forks are today. Rejected: separate header structs, which would have forced fixture churn on every existing fork test.\n- - The save run prints duels plus tally on stdout and appends all records when `--out` resolves; records never go to stdout on the save path. A finished-save rerun re-appends records, same as rerunning without `--save` does today.\n- - No cross-process file locking: one file per run, documented in `improve.md`; concurrent same-header writers can only duplicate a deal, which resume refuses as a repeat.\n- Reviewers should look twice at the `tally_of` split (behavior must stay identical for all existing callers) and at the parallel-order assumption: deal lines land in completion order and are sorted only on read.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-8106 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-8106/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 8106,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-17T20:52:18Z",
         "from_run": "50133998916",
         "gates": [
           {
@@ -63413,7 +63418,14 @@
         "source": "build",
         "until": "2026-12-17T21:20:24Z"
       },
+      "pending_request": false,
+      "provider": "muse-4",
       "queued_at": "2026-12-17T20:50:24Z",
+      "run_id": "pending:ea88b65a-1797540676",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-17T20:52:18Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -63427,9 +63439,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-17T20:45:04Z",
+    "at": "2026-12-17T20:52:18Z",
     "url": "",
-    "what": "plan #8121 on claude-1"
+    "what": "review #8123 on muse-4"
   },
   "last_sweep": {
     "at": "2026-12-17T20:29:43Z",
