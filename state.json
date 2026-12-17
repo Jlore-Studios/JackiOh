@@ -58811,39 +58811,6 @@
     "8039": {
       "action": "build",
       "asks": [],
-      "decision": {
-        "answer": "1",
-        "answer_url": "https://github.com/Jlore-Studios/JackiOh/issues/8039#issuecomment-7814448835",
-        "answered_at": "2026-12-17T17:21:46Z",
-        "answered_by": "MaxGoetzmann",
-        "asked_at": "2026-12-17T11:33:47Z",
-        "assigned": [
-          "jgoetzmann",
-          "MaxGoetzmann"
-        ],
-        "default": 1,
-        "hours": 24,
-        "kind": "build",
-        "model": "sonnet",
-        "options": [
-          {
-            "change": "Change no AI code. The daily lane's `sweep --write` will clear or keep each ban on its own, and #8039 is closed with the traced reasons above.",
-            "tradeoff": "Practice players still never see Doomsayer, the drills or Radiant Olivian Expanse, and the bans stay until a sweep clears them. Nothing weakens the AI."
-          },
-          {
-            "change": "Build one narrow fix per card where there is a case for underpricing: the drills' hand-room pricing (`stinkyscapeplus-052`, `-053` Radiant) and Radiant Olivian Expanse (`stinkyscape-004`). Each gets its own scene test and a forced-pair screen run by a person or a session with several hours, and an inconclusive screen means the fix is reverted.",
-            "tradeoff": "It takes hours of compute per fix and may end in reverts. Even a kept fix only nudges how often the card is played."
-          },
-          {
-            "change": "Change what the sweep counts as `neverPlayed`, for example by excluding cards whose play harms their owner by design, such as Doomsayer.",
-            "tradeoff": "It edits the ban criteria (SPEC \u00a79.9 R390/R2425000) instead of the AI, which `training/improve.md` and the issue rule out as a fix. A person must decide it."
-          }
-        ],
-        "problem": "I traced all seven banned cards and found no pricing or candidate-pool bug I can fix narrowly. I changed nothing, and the worktree is clean.\n\nThe issue's premise is partly out of date. I re-ran the targeted sweep (`cargo jackioh sweep <ids>`) on this base, and it already clears some of the flags. In pass 2 at the hard tier, `meditative-026` (both faces), `stinkyscapeplus-069` (both), `felinorsvshumans-173` (both), `stinkyscape-004` (base) and `stinkyscapeplus-053` (base) read `cleared`. The AI plays them rarely (about 1 play in 30 playable turns), but not never. The banned counts in `shadow_ban.rs` came from a different mix of games. Still `neverPlayed` here: `stinkyscape-004` Radiant (27 playable turns), `stinkyscapeplus-052` on both faces (15 and 32), `stinkyscapeplus-053` Radiant (6 of 19 affordable), and `stinkyscapeplus-081` on both faces (38 and 31).\n\nI also traced sweep-style games turn by turn for 069, 053, 026, 081 and 173 and saw the AI's chosen line each time the card was playable. It spends its mana on other cards every time. That looks correct for several of them. Doomsayer exiles its owner's whole board at every start of turn, so not playing it is right. Alternate Fate stops natural mana for both seats. The drills add cards to hands that are already 9 or 10 cards full, so the extra cards burn. Ego Death only helps when the opponent's hand is better. Making the AI play these more would likely weaken it, which is the risk the issue names.\n\nThe issue's own rule (keep a fix only if `edgeLow` is above 0 on a forced-pair screen) also can't be met in a bot run. A 400-game screen takes 25 to 45 minutes on two cores. The sweep alone took about 25 minutes a card here, and the effects of these rare cards are too small to read from a few hundred games.",
-        "provider": "claude-6",
-        "question": "Should the night bot leave the AI as it is for these cards, or should a person pick which cards are worth a priced fix and screen it in a longer session?",
-        "why": "the traces show the AI declining these cards for sound reasons, and no screen that fits a bot run could show a stronger AI, so changing prices now would risk a weaker one with nothing to show for it"
-      },
       "died": 0,
       "difficulty_by": {
         "at": "2026-12-17T09:57:21Z",
