@@ -62430,15 +62430,8 @@
       "taken_asks": []
     },
     "8106": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "50132068039",
-        "model": "muse-spark-1.3-contributor",
-        "provider": "muse-4",
-        "since": "2026-12-17T19:04:30Z",
-        "until": "2026-12-17T19:34:30Z"
-      },
       "difficulty_by": {
         "at": "2026-12-17T19:04:17Z",
         "difficulty": "medium",
@@ -62457,10 +62450,9 @@
         "reason": "planned on muse-spark-1.3-contributor",
         "trail": "- <!-- bot: {\"difficulty\": \"medium\", \"why\": \"Not engine rules, AI, cross-crate design, migration, or ~40 files: one crate's CLI plus docs, so medium.\"} -->\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-8106 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-8106/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "muse-4",
       "owner_since": "2026-12-17T18:52:51Z",
       "owner_why": "it suggested it (`suggestions.survey_on`)",
@@ -62473,9 +62465,9 @@
       "provider": "muse-4",
       "queued_at": "2026-12-17T18:53:06Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "50132068039",
+      "run_id": "pending:fd77776e-1797534317",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-17T18:56:40Z",
+      "started_at": "2026-12-17T19:06:12Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -62669,9 +62661,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-17T19:02:30Z",
+    "at": "2026-12-17T19:06:12Z",
     "url": "",
-    "what": "plan #8107 on claude-7"
+    "what": "build #8106 on muse-4"
   },
   "last_sweep": {
     "at": "2026-12-17T18:57:44Z",
