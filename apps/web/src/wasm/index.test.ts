@@ -332,6 +332,32 @@ describe("loading", () => {
     }
   });
 
+  it("#7925 a download that sends no headers rejects with FetchTimeoutError even when fetch rejects on abort", async () => {
+    vi.useFakeTimers();
+    try {
+      vi.stubGlobal(
+        "fetch",
+        vi.fn((_input: URL, init?: RequestInit) => {
+          const signal = init?.signal;
+          if (signal == null) throw new Error("no signal");
+          return new Promise<Response>((_resolve, reject) => {
+            signal.addEventListener("abort", () => {
+              reject(signal.reason);
+            });
+          });
+        }),
+      );
+      const wasm = await fresh({ default: initFrom() });
+
+      const first = failure(wasm.loadWasm());
+      await vi.advanceTimersByTimeAsync(ENGINE_DOWNLOAD_TIMEOUT_MS);
+      // `fresh` reloads the modules, so the class is not the one imported here: the name tells it from an AbortError.
+      expect((await first).name).toBe("FetchTimeoutError");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("#7680 a fast download compiles exactly as before, with one fetch and no timer left", async () => {
     vi.useFakeTimers();
     try {

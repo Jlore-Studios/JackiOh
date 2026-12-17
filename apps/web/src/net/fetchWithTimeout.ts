@@ -39,8 +39,8 @@ export async function fetchWithTimeout(
     rejectAborted = reject;
   });
   const onAbort = (): void => {
-    controller.abort();
     rejectAborted(outer?.reason);
+    controller.abort();
   };
   if (outer !== undefined && outer !== null) {
     outer.addEventListener("abort", onAbort, { once: true });
@@ -48,8 +48,9 @@ export async function fetchWithTimeout(
   let timer: ReturnType<typeof setTimeout> | undefined;
   const timedOut = new Promise<never>((_resolve, reject) => {
     timer = setTimeout(() => {
-      controller.abort();
+      // Reject first: aborting rejects `fetch()` at once with an AbortError, which would win the race.
       reject(new FetchTimeoutError(urlOf(input), timeoutMs));
+      controller.abort();
     }, timeoutMs);
   });
   try {
