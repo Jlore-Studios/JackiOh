@@ -57094,6 +57094,19 @@
         "why": "the planner gave no rating line"
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          8135
+        ],
+        "building": [
+          8135
+        ],
+        "ends": "2026-12-18T00:55:51Z",
+        "paths": [
+          "apps/web/src/haptics/settings.ts"
+        ],
+        "since": "2026-12-17T22:55:51Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-17T22:36:42Z",
