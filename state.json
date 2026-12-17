@@ -54923,13 +54923,6 @@
     "7920": {
       "action": "plan",
       "asks": [],
-      "build_next": {
-        "from_run": "49953811088",
-        "model": "opus",
-        "provider": "claude-4",
-        "since": "2026-12-17T02:01:33Z",
-        "until": "2026-12-17T02:31:33Z"
-      },
       "difficulty_by": {
         "at": "2026-12-17T02:01:23Z",
         "difficulty": "hard",
@@ -54938,6 +54931,25 @@
         "why": "Rule 2 (the AI, crates/ai/src/): the scan passes only if the concession check's catch_unwind (crates/ai/src/unstoppable.rs:40) counts its panics, and that fix is not on this base, so the item has to change the AI's source as well as the test"
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          7915,
+          7599,
+          7853,
+          7885
+        ],
+        "building": [
+          7599,
+          7853,
+          7885
+        ],
+        "ends": "2026-12-17T04:04:11Z",
+        "paths": [
+          "crates/tools/tests/acceptance.rs",
+          "crates/ai/README.md"
+        ],
+        "since": "2026-12-17T02:04:11Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-17T01:54:47Z",
