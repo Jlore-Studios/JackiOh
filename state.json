@@ -59909,7 +59909,16 @@
       "failures": 0,
       "feedback_since": "2026-12-17T11:54:21Z",
       "issue": 8058,
-      "kind": "revise"
+      "kind": "revise",
+      "votes": {
+        "approvals": [],
+        "builder": "muse",
+        "built_by": "muse-2",
+        "rejections": [],
+        "reviews": [],
+        "sha": "374577d9f4acd256072215c863352532c411c1c9",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "0aed8839a3551c80",
