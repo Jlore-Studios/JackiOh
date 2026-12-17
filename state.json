@@ -81522,22 +81522,8 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "7930": {
-        "at": "2026-12-17T02:56:01Z",
-        "why": "Core runs daily with no pin: Format::ALL holds four formats at catalog_types.rs:563-568 drawn in fuzz.rs:1699 yet fixtures lack core-golden.json and golden.rs:382 folds six without Core after two formats shipped unpinned, so add Core plus the one-row-per-format scan."
-      }
-    },
+    "auto": {},
     "auto_approved": [
-      "2026-12-16T01:28:02Z",
-      "2026-12-16T01:43:51Z",
-      "2026-12-16T02:05:08Z",
-      "2026-12-16T02:30:44Z",
-      "2026-12-16T02:31:26Z",
-      "2026-12-16T02:42:23Z",
-      "2026-12-16T02:45:27Z",
-      "2026-12-16T02:45:27Z",
-      "2026-12-16T02:45:27Z",
       "2026-12-16T03:37:10Z",
       "2026-12-16T03:37:10Z",
       "2026-12-16T03:37:10Z",
