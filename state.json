@@ -55728,6 +55728,8 @@
       }
     },
     "7940": {
+      "action": "review",
+      "asks": [],
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-17T02:51:53Z",
@@ -55741,8 +55743,11 @@
         "trail": "ge/src/serverRoutes.ts; python3 - <<'EOF'\\nexec(open('/tmp/doc/census.py').read().split('print(\\\"---- strict\\\")')[0].replace('print(len(routes),\\\"routes\\\")','').replace('\u2026\n- Bash: {\"command\": \"grep -rn \\\"lobbies/\\\\${\\\\|/api/lobbies\\\\|\\\\`/api/lobbies\\\" apps/web/src/net/*.ts apps/web/src/lobby/*.ts 2>/dev/null | grep -v test | head -8; grep -rn \\\"daily/unsubscribe\\\\|unsubscribe\\\u2026\n- Bash: {\"command\": \"sed -n 76,86p apps/web/src/lobby/api.ts; grep -rn \\\"daily/unsubscribe\\\" crates/server/src --include=*.rs | grep -v \\\"^crates/server/src/app.rs\\\" | head -5\"}\n- Bash: {\"command\": \"grep -rn \\\"unsubscribe\\\" crates/server/src/daily/*.rs crates/server/src/*.rs 2>/dev/null | grep -i \\\"url\\\\|link\\\\|path\\\\|List-Unsubscribe\\\" | head -6\"}\n- Bash: {\"command\": \"python3 - <<'EOF'\\nimport re,subprocess\\nsrc=open('crates/wasm/src/lib.rs').read()\\nitems=re.findall(r'#\\\\[wasm_bindgen(?:\\\\(([^)]*)\\\\))?\\\\]\\\\s*(?:#\\\\[[^\\\\]]*\\\\]\\\\s*)*pub fn ([a-z_0-9]+)\u2026\n- Bash: {\"command\": \"grep -n \\\"pub fn ai_decide\\\" -B4 crates/wasm/src/lib.rs | head; grep -rn \\\"aiDecide\\\\|ai_decide\\\\|\\\\.decide(\\\" apps/web/src --include=*.ts | grep -v \\\"test\\\\.\\\" | head -5\"}\n- Bash: {\"command\": \"grep -n \\\"ws/\\\\|WS_PATH\\\\|/ws\\\" apps/web/src/game/net.ts apps/web/src/together/socialSocket.ts apps/web/src/duos/socket.ts apps/web/src/net/*.ts 2>/dev/null | grep -v test | grep -E \\\"\\\\\u2026\n- Bash: {\"command\": \"grep -rn '\\\"/ws/watch\\\"\\\\|ws/watch' apps/web/src --include=*.ts --include=*.tsx | grep -v test | head -2; grep -oE 'path: \\\"[^\\\"]+\\\"' apps/web/src/main.tsx | sort -u | wc -l; grep -oE 'p\u2026\n- Bash: {\"command\": \"grep -nE 'path=|<Route|\\\"/[a-z-]+(/:[a-zA-Z]+)?\\\"' apps/web/src/main.tsx | head -20\"}\n- Bash: {\"command\": \"sed -n 480,500p apps/web/src/main.tsx; grep -cE 'case \\\"/|path === \\\"/|startsWith\\\\(\\\"/' apps/web/src/main.tsx\"}\n- Bash: {\"command\": \"grep -rn \\\"export const paths\\\" apps/web/src | head -2\"}\n- Bash: {\"command\": \"python3 - <<'EOF'\\nimport re,subprocess\\nsrc=open('apps/web/src/net/navigate.ts').read()\\nblk=src[src.index('export const paths = {'):]\\nblk=blk[:blk.index('\\\\n};')]\\nkeys=re.findall(r'^\u2026\n- tool error: Exit code 1 Traceback (most recent call last): File \"<stdin>\", line 4, in <module> ValueError: substring not found\n- Bash: {\"command\": \"sed -n 253,262p apps/web/src/navigate.ts 2>/dev/null; sed -n 253,262p apps/web/src/net/navigate.ts; awk 'NR>253 && /^}/{print NR; exit}' apps/web/src/net/navigate.ts\"}\n- Bash: {\"command\": \"python3 - <<'EOF'\\nimport re,subprocess\\nsrc=open('apps/web/src/net/navigate.ts').read().split('\\\\n')\\nblk='\\\\n'.join(src[252:313])\\nkeys=re.findall(r'^\\\\s+([a-zA-Z]+):',blk,re.M)\\nfiles\u2026\n- Bash: {\"command\": \"ls apps/web/src/wire/generated | grep -i \\\"client\\\\|frame\\\\|message\\\" | head; \"}\n- Bash: {\"command\": \"cat apps/web/src/wire/generated/SeatMessage.ts | tail -3 | cut -c1-600; grep -c . apps/web/src/wire/generated/DuosSeatMessage.ts\"}\n- Bash: {\"command\": \"grep -n 'Some(\\\"[a-zA-Z]*\\\") =>' crates/server/src/actor/match_actor.rs crates/server/src/duos/actor.rs crates/server/src/actor/ws_server.rs crates/server/src/social/*.rs 2>/dev/null | h\u2026\n- Bash: {\"command\": \"grep -n \\\"fn on_frame\\\" -A30 crates/server/src/actor/match_actor.rs | grep -nE '\\\"[a-zA-Z]+\\\"' | head -20\"}\n- Bash: {\"command\": \"grep -rn \\\"enum ClientFrame\\\\|enum SeatFrame\\\\|enum IncomingFrame\\\\|#\\\\[serde(tag = \\\\\\\"type\\\\\\\"\\\" crates/server/src crates/shared/src | head -8\"}\n- Bash: {\"command\": \"python3 - <<'EOF'\\nimport re,subprocess\\ndef variants(path,line):\\n src=open(path).read().split('\\\\n')\\n i=line\\n out=[]; depth=0; started=False\\n for l in src[i:]:\\n if 'enum ' in l and\u2026\n- Bash: {\"command\": \"grep -n \\\"pub enum\\\\|pub fn parse\\\\|fn client_message\\\\|\\\\\\\"hello\\\\\\\"\\\\|\\\\\\\"action\\\\\\\"\\\" crates/server/src/actor/protocol.rs crates/server/src/duos/protocol.rs | head -20\"}\n- Bash: {\"command\": \"grep -rn \\\"pub enum ClientMessage\\\" -A40 crates/shared/src/host/*.rs | grep -E \\\"^\\\\S+-\\\\s{4}[A-Z][A-Za-z]+\\\" | head -20\"}\n- Bash: {\"command\": \"sed -n 746,760p crates/server/src/actor/protocol.rs; awk 'NR>=760 && NR<=850' crates/server/src/actor/protocol.rs | grep -oE '^\\\\s+\\\"[a-zA-Z]+\\\"( \\\\| \\\"[a-zA-Z]+\\\")* =>' ; grep -n '^ \\\"[\u2026\n- Bash: {\"command\": \"for t in hello joinRoom action emote aim choiceHover; do n=$(git grep -nE \\\"type: \\\\\\\"$t\\\\\\\"|\\\\\\\"type\\\\\\\": *\\\\\\\"$t\\\\\\\"|type: '$t'\\\" -- 'apps/web/src/*.ts' 'apps/web/src/*.tsx' | grep -v \u2026\n- Bash: {\"command\": \"git grep -n \\\"joinRoom\\\" -- apps e2e crates/server/src | grep -v \\\"^crates/server/src/actor/protocol.rs\\\" | head -8\"}\n- Bash: {\"command\": \"grep -n '\\\"joinRoom\\\" =>' -A12 crates/server/src/actor/protocol.rs | head -16; git grep -n '\\\"joinRoom\\\"' -- crates/server/tests e2e crates/server/src | head -5\"}\n- Bash: {\"command\": \"for t in hello action ping; do echo \\\"$t: $(grep -cE \\\"type: \\\\\\\"$t\\\\\\\"\\\" apps/web/src/duos/socket.ts apps/web/src/net/duos.ts 2>/dev/null | tr '\\\\n' ' ')\\\"; done; grep -rn 'type: \\\"' ap\u2026\n- Bash: {\"command\": \"echo \\\"- $(date -u +%H:%M) census done: 176 routes all have callers (12 via lobbyPath/email link), 4 WS paths, 36 pages, 68 bindings ok; WS frame joinRoom = refusal arm only (flag). Next\u2026\n- Bash: {\"command\": \"git grep -n \\\"implicit-states\\\" -- apps/web/src/game/deckbuilder/sync.test.ts apps/admin/src/poll.test.tsx | head -4; git grep -ln \\\"implicit-states.md\\\" -- crates/tools | head\"}\n- Bash: {\"command\": \"python3 - <<'EOF'\\nimport re\\nfor i,l in enumerate(open('docs/implicit-states.md').read().split('\\\\n'),1):\\n if re.match(r'^\\\\| (LS|AU|AK|X1[7-9]|X20|N23|K26|P22|DW1[5-8])\\\\d* \\\\|',l) or\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='.bot-notes.md'; s=open(p).read()\\na=s.index('## State'); b=s.index('## Log')\\ns=s[:a]+\\\"\\\"\\\"## State\\n\\n- Build pass 1 (opus) DONE everything in the plan except the\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: audit the codebase for dead code, duplicates and zombie routes, 2026-12-17\"} --> ## Summary This audit removes seven dead WebAssembly bodies and merges five duplicated helpers. It fixes two state mismatches outside the engine, each with a test that fail\u2026"
       },
       "issue": 7929,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-17T04:33:26Z",
         "from_run": "49962827253",
         "gates": [
           {
@@ -55866,7 +55871,11 @@
         "source": "build",
         "until": "2026-12-17T05:01:58Z"
       },
+      "pending_request": false,
+      "provider": "claude-7",
       "queued_at": "2026-12-17T04:31:58Z",
+      "run_id": "pending:fb173536-1797481964",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17079594542,
@@ -55884,6 +55893,9 @@
         "provider": "claude-7",
         "run": "49962827253"
       },
+      "started_at": "2026-12-17T04:33:26Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -55897,9 +55909,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-17T04:28:46Z",
+    "at": "2026-12-17T04:33:26Z",
     "url": "",
-    "what": "review #7939 on muse-2"
+    "what": "review #7940 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-17T04:27:13Z",
