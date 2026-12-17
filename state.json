@@ -62994,7 +62994,8 @@
     "8114": {
       "owner": "muse-1",
       "owner_since": "2026-12-17T19:31:06Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "0aed8839a3551c80",
@@ -89481,13 +89482,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-09T16:49:12Z",
-        "number": 6237,
-        "title": "Patch: Felinors vs Humans cards sound when they are hit and when their turn hooks and Activates fire, as every other set's cards do",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-09T14:51:54Z",
         "number": 6226,
         "title": "Patch: the empty held-packs shelf's Card packs button shows the packs for sale instead of doing nothing",
@@ -90878,6 +90872,13 @@
         "at": "2026-12-17T19:31:16Z",
         "number": 8112,
         "title": "Patch: the admin Duos replay page cannot overflow its step window",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-17T19:31:24Z",
+        "number": 8114,
+        "title": "Patch: the digit check stops taking a bound it never enforces",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
