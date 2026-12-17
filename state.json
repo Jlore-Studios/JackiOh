@@ -56544,10 +56544,8 @@
     "what": "suggestions (rules) on muse-3"
   },
   "last_sweep": {
-    "at": "2026-12-17T05:41:21Z",
-    "notes": [
-      "#7948: `web (unit 1/6)`, `web` red in CI run 49984234014; its other early jobs have until 2026-12-17T05:42:04Z to report"
-    ],
+    "at": "2026-12-17T05:48:44Z",
+    "notes": [],
     "since": "2026-09-30T11:21:05Z"
   },
   "loop_deliveries": {
@@ -57252,7 +57250,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-17T05:41:21Z",
+  "loop_tick": "2026-12-17T05:48:44Z",
   "machine_disk": {
     "issue": null,
     "reading": {
