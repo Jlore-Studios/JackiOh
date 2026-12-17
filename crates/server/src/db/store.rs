@@ -3550,6 +3550,11 @@ impl Tx<'_> {
         dispatch!(self, push_subs_of(profile_id))
     }
 
+    /// How many subscriptions [`Tx::push_subs_of`] would return, without reading their secrets.
+    pub async fn push_subs_count(&mut self, profile_id: &str) -> StoreResult<usize> {
+        dispatch!(self, push_subs_count(profile_id))
+    }
+
     /// [`Tx::push_subs_of`] for every id in one select; an empty [`Vec`] where none, no entry for an
     /// id that is no uuid and names no profile.
     pub async fn push_subs_of_many(

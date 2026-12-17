@@ -10222,6 +10222,22 @@ pub async fn push_subs_of(t: &mut PgTx<'_>, profile_id: &str) -> Result<Vec<Push
     rows.iter().map(push_sub_of).collect()
 }
 
+/// How many subscriptions [`push_subs_of`] would return, without reading their secrets.
+pub async fn push_subs_count(t: &mut PgTx<'_>, profile_id: &str) -> Result<usize, StoreError> {
+    if !is_uuid(profile_id) {
+        return Ok(0);
+    }
+    run_as(t, Some(profile_id)).await?;
+    let row =
+        sqlx::query("select count(*)::int as n from public.push_subscriptions where profile_id = $1::uuid")
+            .bind(profile_id)
+            .fetch_optional(&mut **t)
+            .await
+            .map_err(db_error)?;
+    let count = row.map_or(Ok(0), |row| get::<i32>(&row, "n"))?;
+    usize::try_from(count).map_err(|_| StoreError::from("push_subscriptions count is negative"))
+}
+
 /// [`push_subs_of`] for every uuid in one select; non-uuid ids are skipped.
 pub async fn push_subs_of_many(
     t: &mut PgTx<'_>,

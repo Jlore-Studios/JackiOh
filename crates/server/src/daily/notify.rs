@@ -670,7 +670,7 @@ pub async fn run_sweeper(app: Arc<App>) {
 async fn settings_json(app: &App, profile_id: &str, email: &str) -> Result<Value, ApiError> {
     let mut tx = app.db.begin(None).await?;
     let settings = tx.daily_notify_get(profile_id).await?;
-    let devices = tx.push_subs_of(profile_id).await?.len();
+    let devices = tx.push_subs_count(profile_id).await?;
     tx.commit().await?;
     Ok(json!({
         "emailOn": settings.email_on,
