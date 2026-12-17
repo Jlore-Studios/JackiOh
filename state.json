@@ -54028,7 +54028,7 @@
       "started_at": "2026-12-17T02:05:18Z",
       "stop_requested": false,
       "taken_asks": [],
-      "verdict_rounds": 0
+      "verdict_rounds": 4
     },
     "7907": {
       "action": "review",
