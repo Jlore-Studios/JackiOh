@@ -56683,9 +56683,12 @@
         "behind": [
           8111,
           8091,
-          7942
+          7942,
+          7953
         ],
-        "building": [],
+        "building": [
+          7953
+        ],
         "ends": "2026-12-18T00:09:01Z",
         "paths": [
           "crates/ai/src/config.rs",
