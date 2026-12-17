@@ -59941,25 +59941,34 @@
       }
     },
     "8061": {
+      "action": "plan",
+      "asks": [],
       "failures": 0,
       "forced": false,
+      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "owner": "muse-3",
-      "owner_since": "2026-12-17T12:32:21Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "live": "planning",
+      "owner": "muse-4",
+      "owner_since": "2026-12-17T12:35:07Z",
+      "owner_why": "handed off from `muse-3`: `muse-3` is busy: its lanes are all taken",
       "pending_request": false,
+      "provider": "muse-4",
       "queued_at": "2026-12-17T12:32:33Z",
       "requested_by": "jgoetzmann-bot",
+      "run_id": "pending:7492d50f-1797510859",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-17T12:35:07Z",
       "stop_requested": false,
-      "suggestion": true
+      "suggestion": true,
+      "taken_asks": []
     }
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-17T12:34:04Z",
+    "at": "2026-12-17T12:35:07Z",
     "url": "",
-    "what": "build #8042 on muse-3"
+    "what": "plan #8061 on muse-4"
   },
   "last_sweep": {
     "at": "2026-12-17T12:22:12Z",
