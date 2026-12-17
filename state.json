@@ -60571,6 +60571,8 @@
       "taken_asks": []
     },
     "8077": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-17T14:00:59Z",
@@ -60584,8 +60586,11 @@
         "trail": "- Bash: {\"command\": \"cd apps/admin/src && grep -n \\\"parsedOrNull\\\\|fetchWithTimeout\\\" api.ts auth.ts fetchWithTimeout.ts; sed -n 100,115p api.ts; cat fetchWithTimeout.ts | head -40; head -30 /home/runner/wor\u2026\n- Bash: {\"command\": \"sed -n 100,116p auth.ts; tail -5 fetchWithTimeout.ts\"}\n- Bash: {\"command\": \"python3 - <<'E'\\nimport re\\nfn='''function parsedOrNull(text: string): unknown {\\n if (text.length === 0) return null;\\n try {\\n return JSON.parse(text) as unknown;\\n } catch {\\n return \u2026\n- Bash: {\"command\": \"pnpm exec vitest run --project admin 2>&1 | tail -8; git diff apps/admin/src/api.ts | head -40\"}\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the admin dashboard's two response parsers share one helper\"} --> `apps/admin/src/api.ts` and `auth.ts` each had their own copy of `parsedOrNull`. There is now one, exported from `apps/admin/src/fetchWithTimeout.ts`, and both files import it. The functi\u2026"
       },
       "issue": 8069,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-17T14:28:10Z",
         "from_run": "50070317755",
         "gates": [
           {
@@ -60710,7 +60715,11 @@
         "source": "build",
         "until": "2026-12-17T14:53:54Z"
       },
+      "pending_request": false,
+      "provider": "claude-6",
       "queued_at": "2026-12-17T14:23:54Z",
+      "run_id": "pending:7cc9fdab-1797517632",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17125788201,
@@ -60728,6 +60737,9 @@
         "provider": "claude-6",
         "run": "50070317755"
       },
+      "started_at": "2026-12-17T14:28:10Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -60925,9 +60937,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-17T14:26:55Z",
+    "at": "2026-12-17T14:28:10Z",
     "url": "",
-    "what": "review #8078 on claude-3"
+    "what": "review #8077 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-17T14:03:08Z",
