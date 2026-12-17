@@ -14,9 +14,11 @@ use serde_json::{Value, json};
 #[path = "fixtures/hashes.rs"]
 mod hashes;
 
-use hashes::{HANDICAP_HASH, HANDICAP_SEED};
+#[path = "support.rs"]
+pub mod support;
 
-const BIN: &str = env!("CARGO_BIN_EXE_jackioh");
+use hashes::{HANDICAP_HASH, HANDICAP_SEED};
+use support::{BIN, stderr, stdout};
 
 /// The hotseat game e2e spec 01 recorded.
 const HOTSEAT: &str = concat!(
@@ -45,14 +47,6 @@ fn replay(stdin: &str) -> Output {
         .write_all(stdin.as_bytes())
         .expect("write the game to replay");
     child.wait_with_output().expect("wait on replay")
-}
-
-fn stdout(output: &Output) -> String {
-    String::from_utf8_lossy(&output.stdout).into_owned()
-}
-
-fn stderr(output: &Output) -> String {
-    String::from_utf8_lossy(&output.stderr).into_owned()
 }
 
 /// Pipes a fixture to `replay` and parses stdout as exactly one JSON object whose key set is

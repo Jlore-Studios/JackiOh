@@ -45,7 +45,7 @@ import {
 import { buildMix, mixLevels, type Mix } from "./mix.ts";
 import { readAudioSettings, subscribeAudioSettings } from "./settings.ts";
 import { loadSfx, onSfxLoaded, sfxNow, type SfxRecipes } from "./sfxLoader.ts";
-import { FetchTimeoutError, fetchWithTimeout } from "../net/fetchWithTimeout.ts";
+import { FetchTimeoutError } from "../net/fetchWithTimeout.ts";
 import type {
   AudioEngine,
   AudioScope,
@@ -176,13 +176,14 @@ export async function fetchAudioBytes(
   let timer: ReturnType<typeof setTimeout> | undefined;
   const timedOut = new Promise<never>((_resolve, reject) => {
     timer = setTimeout(() => {
-      controller.abort();
+      // Reject first: aborting rejects `fetch()` at once with an AbortError, which would win the race.
       reject(new FetchTimeoutError(url, timeoutMs));
+      controller.abort();
     }, timeoutMs);
   });
   try {
     const response = await Promise.race([
-      fetchWithTimeout(url, { signal: controller.signal }, timeoutMs),
+      fetch(url, { signal: controller.signal }),
       timedOut,
     ]);
     if (!response.ok) throw new Error(`${what}: GET ${url} answered ${response.status}`);

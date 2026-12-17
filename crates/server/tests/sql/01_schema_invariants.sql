@@ -1134,25 +1134,34 @@ begin
 end $$;
 
 \echo '=== CHECK 20 (#1996): the queue readout and the refile sweep read only their window, each through its own index ==='
--- GET /api/queue/population runs tickets_recent_waits and results_count_since (src/db/pg.rs) on
--- every waiting client's poll, over the last QUEUE_READOUT_WINDOW_SECONDS, and the refile sweep
--- (api/retention.rs) runs game_records_unfiled over the last GAME_RECORD_REFILE_WINDOW_SECONDS. No
--- purge shortens the three tables, so each must reach its rows through an index on its time bound
--- (migration 0062). With sequential scans priced out, each plan must read none of the three whole
--- and must use its own index. The name is what matters: without 0062 the planner still avoids a
--- Seq Scan, through an index that only filters (tickets_pairing_scan_idx on status, which holds
--- every claimed ticket ever written) or one it reads whole (results_p2_ended_at_idx). Each probe is
--- pg.rs's query with its bounds as literals, the values a call binds.
+-- GET /api/queue/population runs queue_readout_counts (src/db/pg.rs), the one statement that answers
+-- what tickets_recent_waits and results_count_since did, on every waiting client's poll, over the
+-- last QUEUE_READOUT_WINDOW_SECONDS, and the refile sweep (api/retention.rs) runs game_records_unfiled
+-- over the last GAME_RECORD_REFILE_WINDOW_SECONDS. No purge shortens the three tables, so each must
+-- reach its rows through an index on its time bound (migration 0062). With sequential scans priced
+-- out, each plan must read none of the three whole and must use its own index. The name is what
+-- matters: without 0062 the planner still avoids a Seq Scan, through an index that only filters
+-- (tickets_pairing_scan_idx on status, which holds every claimed ticket ever written) or one it reads
+-- whole (results_p2_ended_at_idx). Each probe is pg.rs's query with its bounds as literals, the values
+-- a call binds; the combined readout statement is probed once per index it must use.
 do $$
 declare
   now_ms   constant bigint := (extract(epoch from clock_timestamp()) * 1000)::bigint;
   hour_ms  constant bigint := 3600 * 1000;      -- QUEUE_READOUT_WINDOW_SECONDS
   day_ms   constant bigint := 24 * 3600 * 1000; -- GAME_RECORD_REFILE_WINDOW_SECONDS
   grace_ms constant bigint := 10 * 60 * 1000;   -- GAME_RECORD_REFILE_GRACE_SECONDS
+  readout  text;
   probes    text[];
   plan_text text;
   line      text;
 begin
+  readout := format(
+    'select g.games, t.mode, t.enqueued_at, t.claimed_at
+       from (select count(*) as games from public.results
+             where ended_at >= to_timestamp(%s::double precision / 1000.0)) g
+       left join public.tickets t
+         on t.status = ''claimed'' and t.claimed_at >= to_timestamp(%s::double precision / 1000.0)
+       order by t.claimed_at, t.id', now_ms - hour_ms, now_ms - hour_ms);
   probes := array[
     array['tickets_claimed_at_idx', format(
       'select mode, enqueued_at, claimed_at from public.tickets
@@ -1161,6 +1170,8 @@ begin
     array['results_ended_at_idx', format(
       'select count(*) as games from public.results
         where ended_at >= to_timestamp(%s::double precision / 1000.0)', now_ms - hour_ms)],
+    array['tickets_claimed_at_idx', readout],
+    array['results_ended_at_idx', readout],
     array['matches_over_ended_at_idx', format(
       'select m.id from public.matches m
         where m.status = ''over'' and m.final_hash is not null
@@ -1184,7 +1195,7 @@ begin
       raise exception E'FAIL (CHECK 20): the query % serves does not use it:\n%', probes[i][1], plan_text;
     end if;
   end loop;
-  raise notice 'OK (CHECK 20): the readout''s two queries and the refile scan each read their window through % and read no table whole',
+  raise notice 'OK (CHECK 20): the readout''s combined statement, its two older queries and the refile scan each read their window through % and read no table whole',
     'tickets_claimed_at_idx, results_ended_at_idx and matches_over_ended_at_idx';
 end $$;
 

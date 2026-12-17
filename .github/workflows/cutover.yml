@@ -648,6 +648,9 @@ jobs:
             check+=" if (select count(*) from public.$t where $(dev "$t")) <> $n then raise exception '$t holds a different count'; end if;"
           done
           check+=" end \$\$"
+          # R7809000: the rows moved outside a fold, so the totals' generation moves too, or a running
+          # server would keep its held figures past them.
+          load+=(-c "insert into public.stats_totals_generation (singleton, generation) values (true, 1) on conflict (singleton) do update set generation = public.stats_totals_generation.generation + 1")
           last=()
           [ "$DRY_RUN" = true ] && last=(-c rollback)
           psql "$production" -X -q --single-transaction -v ON_ERROR_STOP=1 "${load[@]}" -c "$check" "${last[@]}"

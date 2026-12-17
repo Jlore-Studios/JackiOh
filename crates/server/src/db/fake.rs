@@ -39,11 +39,11 @@ use crate::db::store::{
     MatchClocks, MatchPhase, MatchPortraits, MatchRow, MatchSeats, MatchSignalRow, MatchStatus, NewBot,
     PlayTelemetry, PlayerSettingsLimits, PlayerSettingsMergeInput, PlayerSettingsMergeOutcome,
     PlayerSettingsRow, PlayerStatsListOptions, PlayerStatsRow, Profile, ProfileCreateInput, ProfileKind,
-    ProfileRecord, ProfileStatus, PublicPlayerSummary, QueueMode, RatedGameRow, RedeemInviteCodeInput,
-    RedeemResult, ReplayCursor, ReplayListRow, ReplayRow, ResultRow, RetentionPurgeInput,
-    RetentionPurgeResult, Room, SavedDeck, SavedTrio, Season, SeasonStanding, SeatedProfile, SeriesRow,
-    SeriesStatus, SignalOutcomeRow, StatsAnswerRow, StatsTotalsQuery, StoreError, TermsAcceptanceRow,
-    TermsSource, Ticket, TicketStatus, TicketWait, TrioUpsertOutcome, TutorialMergeInput,
+    ProfileRecord, ProfileStatus, PublicPlayerSummary, QueueMode, QueueReadout, RatedGameRow,
+    RedeemInviteCodeInput, RedeemResult, ReplayCursor, ReplayListRow, ReplayRow, ResultRow,
+    RetentionPurgeInput, RetentionPurgeResult, Room, SavedDeck, SavedTrio, Season, SeasonStanding,
+    SeatedProfile, SeriesRow, SeriesStatus, SignalOutcomeRow, StatsAnswerRow, StatsTotalsQuery, StoreError,
+    TermsAcceptanceRow, TermsSource, Ticket, TicketStatus, TicketWait, TrioUpsertOutcome, TutorialMergeInput,
     TutorialMergeOutcome, TutorialProgressRow, UnreadableGameRecord, UpsertOutcome, UsernameClaim,
     UsernameClaimOutcome, add_card_total, deck_version_step, file_card_totals, rollable, thin_stats,
 };
@@ -1802,9 +1802,7 @@ pub fn tickets_count_open(f: &mut FakeTx<'_>) -> Result<i64, StoreError> {
         .count() as i64)
 }
 
-pub fn tickets_recent_waits(f: &mut FakeTx<'_>, since: i64) -> Result<Vec<TicketWait>, StoreError> {
-    call(f, "tickets.recentWaits")?;
-    let tables = f.tables();
+fn recent_waits_since(tables: &FakeTables, since: i64) -> Vec<TicketWait> {
     let mut claimed: Vec<(i64, &Ticket)> = tables
         .tickets
         .iter()
@@ -1815,13 +1813,33 @@ pub fn tickets_recent_waits(f: &mut FakeTx<'_>, since: i64) -> Result<Vec<Ticket
         })
         .collect();
     claimed.sort_by(|(a_at, a), (b_at, b)| a_at.cmp(b_at).then_with(|| a.id.cmp(&b.id)));
-    Ok(claimed
+    claimed
         .into_iter()
         .map(|(claimed_at, ticket)| TicketWait {
             mode: ticket.mode,
             waited_ms: (claimed_at - ticket.enqueued_at).max(0),
         })
-        .collect())
+        .collect()
+}
+
+fn results_since(tables: &FakeTables, since: i64) -> i64 {
+    tables.results.iter().filter(|row| row.ended_at >= since).count() as i64
+}
+
+pub fn tickets_recent_waits(f: &mut FakeTx<'_>, since: i64) -> Result<Vec<TicketWait>, StoreError> {
+    call(f, "tickets.recentWaits")?;
+    Ok(recent_waits_since(f.tables(), since))
+}
+
+/// R640002: the queue readout's two figures in one `call`: what
+/// `tickets_recent_waits` and `results_count_since` answer for `since`.
+pub fn queue_readout_counts(f: &mut FakeTx<'_>, since: i64) -> Result<QueueReadout, StoreError> {
+    call(f, "queue.readoutCounts")?;
+    let tables = f.tables();
+    Ok(QueueReadout {
+        waits: recent_waits_since(tables, since),
+        games: results_since(tables, since),
+    })
 }
 
 pub fn tickets_claim_pair(
@@ -4237,11 +4255,7 @@ pub fn results_count_active_humans(f: &mut FakeTx<'_>, since: i64) -> Result<i64
 
 pub fn results_count_since(f: &mut FakeTx<'_>, since: i64) -> Result<i64, StoreError> {
     call(f, "results.countSince")?;
-    Ok(f.tables()
-        .results
-        .iter()
-        .filter(|row| row.ended_at >= since)
-        .count() as i64)
+    Ok(results_since(f.tables(), since))
 }
 
 pub fn ranked_record_game(f: &mut FakeTx<'_>, row: &RatedGameRow) -> Result<(), StoreError> {
@@ -5717,6 +5731,36 @@ pub fn daily_notify_sent(
     Ok(())
 }
 
+pub fn daily_notify_push_claim(
+    f: &mut FakeTx<'_>,
+    profile_id: &str,
+    old: Option<i64>,
+    claimed: i64,
+) -> Result<bool, StoreError> {
+    call(f, "dailyNotify.pushClaim")?;
+    let row = daily_notify_row(f.tables(), profile_id)?;
+    if row.last_push_at != old {
+        return Ok(false);
+    }
+    row.last_push_at = Some(claimed);
+    Ok(true)
+}
+
+pub fn daily_notify_push_release(
+    f: &mut FakeTx<'_>,
+    profile_id: &str,
+    claimed: i64,
+    old: Option<i64>,
+) -> Result<bool, StoreError> {
+    call(f, "dailyNotify.pushRelease")?;
+    let row = daily_notify_row(f.tables(), profile_id)?;
+    if row.last_push_at != Some(claimed) {
+        return Ok(false);
+    }
+    row.last_push_at = old;
+    Ok(true)
+}
+
 pub fn daily_notify_unsubscribe(f: &mut FakeTx<'_>, token: &str) -> Result<bool, StoreError> {
     call(f, "dailyNotify.unsubscribe")?;
     if !crate::auth::is_uuid(token) {
@@ -5799,6 +5843,17 @@ pub fn push_subs_of(f: &mut FakeTx<'_>, profile_id: &str) -> Result<Vec<PushSubR
         .collect();
     rows.sort_by(|a, b| (a.created_at, &a.id).cmp(&(b.created_at, &b.id)));
     Ok(rows)
+}
+
+/// How many subscriptions [`push_subs_of`] would return, without reading their secrets.
+pub fn push_subs_count(f: &mut FakeTx<'_>, profile_id: &str) -> Result<usize, StoreError> {
+    call(f, "pushSubs.count")?;
+    Ok(f.tables()
+        .daily
+        .push_subs
+        .iter()
+        .filter(|row| row.profile_id == profile_id)
+        .count())
 }
 
 /// [`push_subs_of`] for every kept id in one call.

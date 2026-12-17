@@ -84,11 +84,17 @@ PRUNE_LIMIT = 100
 #: Where a branch's workflow files are: a workflow GitHub still lists with no file on the default
 #: branch may have its file on one (#6056).
 WORKFLOWS_DIR = ".github/workflows"
+#: Branches one page of the survey's query asks for, and the fewest it falls back to. Each branch reads
+#: its tip's workflow tree and its pull requests, and a hundred a page failed the weekly run's first
+#: survey with them (2026-12-16, run 49767416394, #6035). A refused page is asked again at half the
+#: size, the smaller size kept for the pages after it, and only a refusal at PAGE_MIN stops the run.
+PAGE_SIZE = 25
+PAGE_MIN = 5
 
 QUERY = """
-query($owner: String!, $name: String!, $endCursor: String) {
+query($owner: String!, $name: String!, $first: Int!, $endCursor: String) {
   repository(owner: $owner, name: $name) {
-    refs(refPrefix: "refs/heads/", first: 100, after: $endCursor) {
+    refs(refPrefix: "refs/heads/", first: $first, after: $endCursor) {
       pageInfo { hasNextPage endCursor }
       nodes {
         name
@@ -155,27 +161,47 @@ def gh_json(*args: str) -> Any:
     return json.loads(gh(*args))
 
 
+def ref_nodes(owner: str, name: str, run: Callable[..., str] = gh) -> list[dict[str, Any]]:
+    """Every branch the survey's query returns, a page at a time. A refused page is asked again at half
+    its size, down to PAGE_MIN; a refusal there stops the run, naming what gh said, since `gh` keeps a
+    failed call's message out of the log (#6035)."""
+    nodes: list[dict[str, Any]] = []
+    cursor, size = None, PAGE_SIZE
+    while True:
+        args = ["api", "graphql", "-f", f"query={QUERY}", "-F", f"owner={owner}", "-F", f"name={name}",
+                "-F", f"first={size}"]
+        if cursor:
+            args += ["-F", f"endCursor={cursor}"]
+        try:
+            refs = json.loads(run(*args))["data"]["repository"]["refs"]
+        except subprocess.CalledProcessError as err:
+            said = " ".join(part.strip() for part in (err.stderr, err.stdout) if part and part.strip())
+            if size <= PAGE_MIN:
+                raise RuntimeError(f"the branch survey's query was refused at {size} branches a page:"
+                                   f" {said or 'gh said nothing'}") from err
+            print(f"the branch survey's query was refused at {size} branches a page, asking for"
+                  f" {max(PAGE_MIN, size // 2)}: {said or 'gh said nothing'}", file=sys.stderr)
+            size = max(PAGE_MIN, size // 2)
+            continue
+        nodes += refs["nodes"]
+        if not refs["pageInfo"]["hasNextPage"]:
+            return nodes
+        cursor = refs["pageInfo"]["endCursor"]
+
+
 def survey(repo: str, now: datetime) -> dict[str, Any]:
     owner, name = repo.split("/", 1)
     default = gh_json("api", f"repos/{repo}", "--jq", "{d: .default_branch}")["d"]
     pages = gh_json("api", "--paginate", "--slurp", f"repos/{repo}/branches?protected=true&per_page=100")
     protected = {branch["name"] for page in pages for branch in page}
-    branches, cursor = [], None
-    while True:
-        args = ["api", "graphql", "-f", f"query={QUERY}", "-F", f"owner={owner}", "-F", f"name={name}"]
-        if cursor:
-            args += ["-F", f"endCursor={cursor}"]
-        refs = gh_json(*args)["data"]["repository"]["refs"]
-        for node in refs["nodes"]:
-            commit = node.get("target") or {}
-            branches.append({"name": node["name"], "sha": commit.get("oid", ""),
-                             "date": commit.get("committedDate", "1970-01-01T00:00:00Z"),
-                             "headline": commit.get("messageHeadline", ""),
-                             "workflows": workflow_files(commit),
-                             "prs": node["associatedPullRequests"]["nodes"]})
-        if not refs["pageInfo"]["hasNextPage"]:
-            break
-        cursor = refs["pageInfo"]["endCursor"]
+    branches = []
+    for node in ref_nodes(owner, name):
+        commit = node.get("target") or {}
+        branches.append({"name": node["name"], "sha": commit.get("oid", ""),
+                         "date": commit.get("committedDate", "1970-01-01T00:00:00Z"),
+                         "headline": commit.get("messageHeadline", ""),
+                         "workflows": workflow_files(commit),
+                         "prs": node["associatedPullRequests"]["nodes"]})
     for branch in branches:
         number = named(branch["name"])
         if number is not None:

@@ -30,6 +30,7 @@ use indexmap::{IndexMap, IndexSet};
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use tokio::sync::{mpsc, watch};
+use tokio::task::JoinSet;
 
 use jackioh_shared::economy::rewards::utc_day_bounds;
 use jackioh_shared::notify::{NotifyInput, NotifyPlan, WaitingGame, decide_notify, next_notify_at};
@@ -40,8 +41,8 @@ use crate::api::queue::new_uuid;
 use crate::app::App;
 use crate::config::{
     DAILY_NOTIFY_QUEUE, DAILY_PLAYER_EMAILS_PER_DAY, DAILY_SWEEP_MINUTES, MS_PER_DAY,
-    NOTIFICATIONS_KEEP_DAYS, PLAYER_EMAIL_FROM, PLAYER_EMAIL_TIMEOUT_MS, PUSH_FIELD_MAX_LENGTH,
-    PUSH_MAX_DEVICES,
+    NOTIFICATIONS_KEEP_DAYS, PLAYER_EMAIL_FROM, PLAYER_EMAIL_TIMEOUT_MS, PUSH_ACCOUNT_DEADLINE_MS,
+    PUSH_FIELD_MAX_LENGTH, PUSH_MAX_DEVICES,
 };
 use crate::daily::games::{load, settle, waiting_of};
 use crate::daily::webpush::{self, PushOutcome, Subscription};
@@ -66,10 +67,11 @@ struct Sent {
 
 /// Decides for `profile_id` at `now` and sends what is due, marking each channel that went.
 ///
-/// Holds `DailyState::notify_lock` across decide, send and mark-sent, so the after-move task and the
-/// sweep never decide for one account at once: the second waits, re-reads `last_email_at`/`last_push_at`
-/// and finds nothing due (§9.13). Each sent channel is marked with the later of `now` and the newest
-/// `since` among the games listed, so a game whose move landed after `now` counts as announced (R5548000).
+/// Holds `DailyState::notify_lock` across decide, claim, send and mark-sent, so the after-move task
+/// and the sweep never decide for one account at once: the second waits, re-reads
+/// `last_email_at`/`last_push_at` and finds nothing due (§9.13). Each sent channel is marked with
+/// the later of `now` and the newest `since` among the games listed, so a game whose move landed
+/// after `now` counts as announced (R5548000).
 async fn notify_one(app: &Arc<App>, profile_id: &str, now: i64) -> Result<Sent, ApiError> {
     let guard = app.daily.notify_lock(profile_id);
     let _held = guard.lock().await;
@@ -104,8 +106,28 @@ async fn notify_one(app: &Arc<App>, profile_id: &str, now: i64) -> Result<Sent, 
             })
             .collect()
     };
+    let mut plan = decide_notify(&input, now);
+    let covered = (plan.email || plan.push).then(|| {
+        plan.games
+            .iter()
+            .map(|game| game.since)
+            .max()
+            .unwrap_or(now)
+            .max(now)
+    });
+    let mut push_claim: Option<(Option<i64>, i64)> = None;
+    if plan.push {
+        let covered = covered.expect("a push plan lists its games");
+        if tx
+            .daily_notify_push_claim(profile_id, settings.last_push_at, covered)
+            .await?
+        {
+            push_claim = Some((settings.last_push_at, covered));
+        } else {
+            plan.push = false;
+        }
+    }
     tx.commit().await?;
-    let plan = decide_notify(&input, now);
     let mut sent = Sent::default();
     if plan.email {
         // #3843: one of the UTC day's `DAILY_PLAYER_EMAILS_PER_DAY`, taken before the send, so player
@@ -116,7 +138,7 @@ async fn notify_one(app: &Arc<App>, profile_id: &str, now: i64) -> Result<Sent, 
             sent.emailed = send_email(
                 app,
                 profile_id,
-                day,
+                input.last_email_at,
                 &email,
                 &settings.unsubscribe_token,
                 &plan,
@@ -135,22 +157,25 @@ async fn notify_one(app: &Arc<App>, profile_id: &str, now: i64) -> Result<Sent, 
     }
     if plan.push {
         sent.pushed = send_pushes(app, &subscriptions, &plan, now).await;
+        if !sent.pushed
+            && let Some((old, claimed)) = push_claim
+        {
+            let released = async {
+                let mut tx = app.db.begin(None).await?;
+                let released = tx.daily_notify_push_release(profile_id, claimed, old).await?;
+                tx.commit().await?;
+                Ok::<bool, ApiError>(released)
+            }
+            .await;
+            if let Err(error) = released {
+                tracing::warn!(event = "daily.push.release_failed", message = %error);
+            }
+        }
     }
-    if sent.emailed || sent.pushed {
-        let covered = plan
-            .games
-            .iter()
-            .map(|game| game.since)
-            .max()
-            .unwrap_or(now)
-            .max(now);
+    if sent.emailed {
+        let covered = covered.expect("an email plan lists its games");
         let mut tx = app.db.begin(None).await?;
-        tx.daily_notify_sent(
-            profile_id,
-            sent.emailed.then_some(covered),
-            sent.pushed.then_some(covered),
-        )
-        .await?;
+        tx.daily_notify_sent(profile_id, Some(covered), None).await?;
         tx.commit().await?;
     }
     Ok(sent)
@@ -281,8 +306,8 @@ fn subject_of(plan: &NotifyPlan) -> String {
     }
 }
 
-/// Resend `Idempotency-Key` for one reminder (§9.13): stable across retries of the same plan.
-fn email_key(profile_id: &str, day: i64, plan: &NotifyPlan) -> String {
+/// Resend `Idempotency-Key` (§9.13): the previous mark, so a retry reuses the key and the reminder is new.
+fn email_key(profile_id: &str, last_email_at: Option<i64>, plan: &NotifyPlan) -> String {
     let mut pairs: Vec<(&str, i64)> = plan
         .games
         .iter()
@@ -292,7 +317,13 @@ fn email_key(profile_id: &str, day: i64, plan: &NotifyPlan) -> String {
     let mut hasher = Sha256::new();
     hasher.update(profile_id.as_bytes());
     hasher.update([0x1f]);
-    hasher.update(day.to_le_bytes());
+    match last_email_at {
+        None => hasher.update([0]),
+        Some(at) => {
+            hasher.update([1]);
+            hasher.update(at.to_le_bytes());
+        }
+    }
     for (match_id, since) in pairs {
         hasher.update([0x1f]);
         hasher.update(match_id.as_bytes());
@@ -305,7 +336,7 @@ fn email_key(profile_id: &str, day: i64, plan: &NotifyPlan) -> String {
 async fn send_email(
     app: &App,
     profile_id: &str,
-    day: i64,
+    last_email_at: Option<i64>,
     to: &str,
     token: &str,
     plan: &NotifyPlan,
@@ -336,7 +367,7 @@ async fn send_email(
         .post(&mailer.api)
         .bearer_auth(&mailer.key)
         .header("user-agent", "jackioh-server")
-        .header("idempotency-key", email_key(profile_id, day, plan))
+        .header("idempotency-key", email_key(profile_id, last_email_at, plan))
         .timeout(Duration::from_millis(PLAYER_EMAIL_TIMEOUT_MS))
         .json(&json!({
             "from": PLAYER_EMAIL_FROM,
@@ -378,35 +409,77 @@ pub fn push_payload(plan: &NotifyPlan) -> Value {
     })
 }
 
-async fn send_pushes(app: &App, subscriptions: &[PushSubRow], plan: &NotifyPlan, now: i64) -> bool {
-    let Some(keys) = &app.daily.push else {
+async fn send_pushes(app: &Arc<App>, subscriptions: &[PushSubRow], plan: &NotifyPlan, now: i64) -> bool {
+    if app.daily.push.is_none() {
         return false;
-    };
+    }
     let payload = push_payload(plan);
+    // One task per device, all at once: a hanging push service stalls only its own send, never the
+    // account's other devices (§9.13). Each task owns an `Arc<App>` clone and its row's fields, so
+    // the fan-out needs no `'static` borrow of the caller; `subscriptions.len()` is already capped
+    // at `PUSH_MAX_DEVICES`, so it is bounded without a new limit.
+    let mut sending = JoinSet::new();
+    for (index, row) in subscriptions.iter().enumerate() {
+        let app = Arc::clone(app);
+        let endpoint = row.endpoint.clone();
+        let p256dh = row.p256dh.clone();
+        let auth = row.auth.clone();
+        let payload = payload.clone();
+        sending.spawn(async move {
+            let subscription = Subscription {
+                endpoint: &endpoint,
+                p256dh: &p256dh,
+                auth: &auth,
+            };
+            let outcome = match app.daily.push.as_ref() {
+                Some(keys) => webpush::send(&app.daily.http, keys, &subscription, &payload, now / 1000).await,
+                None => PushOutcome::Failed("the server has no VAPID keys".to_string()),
+            };
+            (index, outcome)
+        });
+    }
+    // The per-send `PUSH_TIMEOUT_MS` caps each device; this deadline is only a backstop so one slow
+    // host cannot stall the sweep. Sends finished before it keep their outcomes; the rest count as
+    // failed, and dropping the set aborts their tasks.
+    let mut outcomes: Vec<Option<PushOutcome>> = (0..subscriptions.len()).map(|_| None).collect();
+    let drained = async {
+        while let Some(joined) = sending.join_next().await {
+            match joined {
+                Ok((index, outcome)) => outcomes[index] = Some(outcome),
+                Err(error) => tracing::warn!(event = "daily.push.failed", reason = %error),
+            }
+        }
+    };
+    let _ = tokio::time::timeout(Duration::from_millis(PUSH_ACCOUNT_DEADLINE_MS), drained).await;
+    // In subscription order, so concurrency does not interleave the logs.
     let mut any = false;
-    for row in subscriptions {
-        let subscription = Subscription {
-            endpoint: &row.endpoint,
-            p256dh: &row.p256dh,
-            auth: &row.auth,
-        };
-        match webpush::send(&app.daily.http, keys, &subscription, &payload, now / 1000).await {
+    let mut gone: Vec<&str> = Vec::new();
+    for (row, outcome) in subscriptions.iter().zip(outcomes.iter_mut()) {
+        match outcome
+            .take()
+            .unwrap_or_else(|| PushOutcome::Failed("the per-account push deadline passed".to_string()))
+        {
             PushOutcome::Sent => any = true,
             PushOutcome::Gone => {
                 tracing::info!(event = "daily.push.gone", profileId = %row.profile_id);
-                let deleted = async {
-                    let mut tx = app.db.begin(None).await?;
-                    tx.push_subs_delete(&row.endpoint, None).await?;
-                    tx.commit().await
-                }
-                .await;
-                if let Err(error) = deleted {
-                    tracing::warn!(event = "daily.push.delete_failed", message = %error);
-                }
+                gone.push(row.endpoint.as_str());
             }
             PushOutcome::Failed(reason) => {
                 tracing::warn!(event = "daily.push.failed", profileId = %row.profile_id, reason = %reason);
             }
+        }
+    }
+    if !gone.is_empty() {
+        let deleted = async {
+            let mut tx = app.db.begin(None).await?;
+            for endpoint in &gone {
+                tx.push_subs_delete(endpoint, None).await?;
+            }
+            tx.commit().await
+        }
+        .await;
+        if let Err(error) = deleted {
+            tracing::warn!(event = "daily.push.delete_failed", message = %error);
         }
     }
     any
@@ -664,7 +737,7 @@ pub async fn run_sweeper(app: Arc<App>) {
 async fn settings_json(app: &App, profile_id: &str, email: &str) -> Result<Value, ApiError> {
     let mut tx = app.db.begin(None).await?;
     let settings = tx.daily_notify_get(profile_id).await?;
-    let devices = tx.push_subs_of(profile_id).await?.len();
+    let devices = tx.push_subs_count(profile_id).await?;
     tx.commit().await?;
     Ok(json!({
         "emailOn": settings.email_on,
@@ -815,48 +888,71 @@ mod tests {
     }
 
     #[test]
-    fn daily_email_key_is_stable_for_a_retry_and_splits_on_plan_or_day() {
-        let day = 1_769_472_000_000;
+    fn daily_email_key_is_stable_for_a_retry_and_splits_on_plan_or_mark() {
+        let mark = Some(1_769_472_000_000);
         let games = vec![game("match-b", 1_000), game("match-a", 2_000)];
-        let key = email_key("profile-1", day, &plan(games.clone()));
+        let key = email_key("profile-1", mark, &plan(games.clone()));
         assert_eq!(
-            email_key("profile-1", day, &plan(games.clone())),
+            email_key("profile-1", mark, &plan(games.clone())),
             key,
             "a retry of the same plan reuses its key",
         );
         assert_eq!(
             email_key(
                 "profile-1",
-                day,
+                mark,
                 &plan(vec![game("match-a", 2_000), game("match-b", 1_000)])
             ),
             key,
             "the key does not depend on the plan's listing order",
         );
         assert_ne!(
-            email_key("profile-1", day, &plan(vec![game("match-a", 2_000)])),
+            email_key("profile-1", mark, &plan(vec![game("match-a", 2_000)])),
             key,
             "a changed game set keys differently",
         );
         assert_ne!(
             email_key(
                 "profile-1",
-                day,
+                mark,
                 &plan(vec![game("match-a", 2_000), game("match-b", 3_000)])
             ),
             key,
             "a new move (a new `since`) keys differently",
         );
         assert_ne!(
-            email_key("profile-1", day + 1, &plan(games.clone())),
+            email_key("profile-1", mark.map(|at| at + 1), &plan(games.clone())),
             key,
-            "a new UTC day keys differently",
+            "a different previous mark keys differently",
         );
         assert_ne!(
-            email_key("profile-2", day, &plan(games)),
+            email_key("profile-2", mark, &plan(games.clone())),
             key,
             "another profile keys differently",
         );
+        assert_ne!(
+            email_key("profile-1", None, &plan(games.clone())),
+            email_key("profile-1", Some(0), &plan(games)),
+            "no mark differs from a mark at zero",
+        );
         assert!(key.len() <= 256, "Resend's longest key: {key}");
+    }
+
+    #[test]
+    fn daily_reminder_on_the_day_of_the_first_email_keys_differently() {
+        const HOUR_MS: i64 = 60 * 60 * 1000;
+        let passed = 1_769_472_000_000 + 2 * HOUR_MS;
+        let games = vec![game("match-a", passed)];
+        let first = email_key("profile-1", None, &plan(games.clone()));
+        let reminder = email_key("profile-1", Some(passed), &plan(games.clone()));
+        assert_ne!(
+            reminder, first,
+            "the reminder is a new send, not a replay of the first email",
+        );
+        assert_eq!(
+            email_key("profile-1", Some(passed), &plan(games)),
+            reminder,
+            "a retry of the reminder reuses its key",
+        );
     }
 }
