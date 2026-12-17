@@ -57216,7 +57216,7 @@
       }
     },
     "7970": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
       "difficulty_by": {
         "at": "2026-12-17T07:47:26Z",
@@ -57260,10 +57260,9 @@
         "reason": "planned on sonnet",
         "trail": "- Grep: {\"pattern\": \"Row::Units,\\\\s*Row::Backrow|Row::Backrow,\\\\s*Row::Units|BOTH_ROWS|SWAP_ROWS\", \"path\": \"crates\", \"output_mode\": \"content\", \"glob\": \"*.rs\"}\n- Grep: {\"pattern\": \"BACKROW_TYPES|TRAP_TYPES\", \"path\": \"crates/tools/tests/acceptance.rs\", \"output_mode\": \"content\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7970/crates/tools/tests/acceptance.rs\", \"offset\": 6700, \"limit\": 260}\n- Grep: {\"pattern\": \"row_size\", \"path\": \"crates/engine/src/zones.rs\", \"output_mode\": \"content\", \"-C\": 4}\n- Grep: {\"pattern\": \"ROTATION_ROWS|play_choices::ROWS|board_history|\\\\bROWS\\\\b\", \"path\": \"crates\", \"output_mode\": \"count\", \"glob\": \"*.rs\"}\n- Bash: {\"command\": \"grep -rn \\\"Row::Units\\\" crates/run/src | head; grep -rnE \\\"Row::Units,\\\\s*$\\\" crates/*/src | head; grep -n \\\"pub use\\\\|pub mod zones\\\\|mod zones\\\" crates/engine/src/lib.rs | head -20; gr\u2026\n- Bash: {\"command\": \"cd crates/engine/src; grep -n \\\"zones\\\" lib.rs prelude.rs 2>/dev/null | head; grep -rn \\\"zones::\\\" ../../cards/src/scripts/meditative/c098_showdown.rs ../../cards/src/history.rs | head -\u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-7970/.bot-plan.md\", \"content\": \"## Goal\\n\\nThe issue's list undercounts. A grep finds about 35 hand-written pairs in non-test `crates/engine/src`, `cr\u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"Behaviour-preserving swap of a literal for a shared constant at call sites, plus one scan in crates/tools; no rule changes and about 30 files, under the 40-file line.\"} -->"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-1",
       "owner_since": "2026-12-17T07:41:12Z",
       "owner_why": "handed off from `muse-1`: `muse-1` is busy: its lanes are all taken",
@@ -57276,9 +57275,9 @@
       "provider": "claude-1",
       "queued_at": "2026-12-17T07:35:31Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "50002938470",
+      "run_id": "pending:677737d9-1797501154",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-17T07:41:12Z",
+      "started_at": "2026-12-17T09:53:25Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -58739,9 +58738,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-17T09:47:32Z",
+    "at": "2026-12-17T09:53:25Z",
     "url": "",
-    "what": "plan #8039 on claude-6"
+    "what": "build #7970 on claude-1"
   },
   "last_sweep": {
     "at": "2026-12-17T09:36:52Z",
