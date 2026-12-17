@@ -59693,7 +59693,16 @@
       "failures": 0,
       "feedback_since": "2026-12-17T11:02:05Z",
       "issue": 8029,
-      "kind": "revise"
+      "kind": "revise",
+      "votes": {
+        "approvals": [],
+        "builder": "claude",
+        "built_by": "claude-7",
+        "rejections": [],
+        "reviews": [],
+        "sha": "99dcf66022945f014ed68765f96216204698896a",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "0aed8839a3551c80",
