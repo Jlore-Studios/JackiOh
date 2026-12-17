@@ -62279,9 +62279,14 @@
     "what": "plan #8097 on claude-7"
   },
   "last_sweep": {
-    "at": "2026-12-17T17:10:29Z",
+    "at": "2026-12-17T17:18:38Z",
     "notes": [
-      "#8094: typed it Task"
+      "delivered suggest on muse-4 (run 50109070427): suggested",
+      "started plan #8096 on muse-4 (run 50113753481)",
+      "started plan #8097 on claude-7 (run 50113979903)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` is busy; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #8085 behind #8019, #8049, #8091 and #8095 (`crates/engine/src/testkit/invariants.rs`), until 11:51 at most",
+      "#8097: typed it Task",
+      "#8096: typed it Task"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -62987,7 +62992,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-17T17:10:29Z",
+  "loop_tick": "2026-12-17T17:18:38Z",
   "machine_disk": {
     "issue": null,
     "reading": {
