@@ -6,8 +6,8 @@ use axum::http::HeaderMap;
 use jackioh_server::app::App;
 use jackioh_server::config::{
     CARD_STATS_CACHE_TTL_SECONDS, CARD_STATS_MAX_AGE_SECONDS, CARD_STATS_MIN_SAMPLE, PLAYER_SEARCH_MAX_CHARS,
-    PLAYER_STATS_BYTES_MAX, PLAYER_STATS_CACHE_TTL_SECONDS, PLAYER_STATS_PAGE_LIMIT, PLAYER_STATS_PAGE_MAX,
-    PUBLIC_STATS_MIN_LIVE_GAMES, USERNAME_CHANGE_COOLDOWN_MS,
+    PLAYER_STATS_BYTES_MAX, PLAYER_STATS_CACHE_TTL_SECONDS, PLAYER_STATS_PAGE_BOUND, PLAYER_STATS_PAGE_LIMIT,
+    PLAYER_STATS_PAGE_MAX, PUBLIC_STATS_MIN_LIVE_GAMES, USERNAME_CHANGE_COOLDOWN_MS,
 };
 use jackioh_server::db::store::{StatsAnswerRow, UsernameClaim, UsernameClaimOutcome};
 use jackioh_server::username::{normalize_username, username_key};
@@ -973,6 +973,8 @@ mod r654_public_card_and_player_stats {
         }
     }
 
+    /// R6745000, R8067000 (which subsumes the ceiling under the bound): a giant page past the
+    /// offset ceiling is a 400 without a store read; the highest usable page is the bound now.
     #[tokio::test]
     async fn r6745000_giant_page_past_the_offset_ceiling_is_a_400_without_a_store_read() {
         let app = test_app().await;
@@ -990,9 +992,9 @@ mod r654_public_card_and_player_stats {
         );
 
         let (status, _, bound) =
-            get_public(&app, &format!("/api/stats/players?page={PLAYER_STATS_PAGE_MAX}")).await;
+            get_public(&app, &format!("/api/stats/players?page={PLAYER_STATS_PAGE_BOUND}")).await;
         assert_eq!(status, 200);
-        assert_eq!(bound["page"], json!(PLAYER_STATS_PAGE_MAX));
+        assert_eq!(bound["page"], json!(PLAYER_STATS_PAGE_BOUND));
 
         let edge = "5_1000_00000000-0000-4000-8000-000000000000";
         let (status, _, _) =
@@ -1000,8 +1002,43 @@ mod r654_public_card_and_player_stats {
         assert_eq!(status, 200);
     }
 
-    /// R7617000: a present `page` that is not a usable number is a 400 naming `page` without a store
-    /// read; an absent one reads as 1, a present `before` wins over it and the over-max message stays.
+    /// R8067000: one past the bound is a 400 naming the bound and the `before` cursor, without a
+    /// store read; the bound itself still answers, and a present `before` still wins over `page`.
+    #[tokio::test]
+    async fn r8067000_players_page_past_the_bound_is_a_400() {
+        let app = test_app().await;
+        let alice_id = seed_profile(&app, "u-bound-page", "Alice_Bound").await;
+        put_player_stats(&app, &alice_id, json!({ "games": 5, "wins": 3 }), false, 1000).await;
+
+        let (status, _, bound) =
+            get_public(&app, &format!("/api/stats/players?page={PLAYER_STATS_PAGE_BOUND}")).await;
+        assert_eq!(status, 200);
+        assert_eq!(bound["page"], json!(PLAYER_STATS_PAGE_BOUND));
+
+        let calls = record_calls(&app).await;
+        let (status, _, refused) =
+            get_public(&app, &format!("/api/stats/players?page={}", PLAYER_STATS_PAGE_BOUND + 1)).await;
+        assert_eq!(status, 400);
+        let message = refused["error"]["message"].as_str().expect("a 400 names its cause");
+        assert!(message.contains("\"page\""), "{message:?}");
+        assert!(message.contains(&PLAYER_STATS_PAGE_BOUND.to_string()), "{message:?}");
+        assert!(message.contains("before"), "{message:?}");
+        assert!(
+            !calls.lock().expect("the call log").iter().any(|called| called == "playerStats.listPublic"),
+            "the refusal reads no players"
+        );
+
+        let edge = "5_1000_00000000-0000-4000-8000-000000000000";
+        let (status, _, wins) =
+            get_public(&app, &format!("/api/stats/players?page={}&before={edge}", PLAYER_STATS_PAGE_MAX + 1))
+                .await;
+        assert_eq!(status, 200, "a present before wins over page");
+        assert_eq!(wins["page"], 1);
+    }
+
+    /// R7617000, R8067000 (which moves the usable range's end to the bound): a present `page`
+    /// that is not a usable number is a 400 naming `page` without a store read; an absent one reads as 1,
+    /// a present `before` wins over it and the past-the-bound message names the bound and `before`.
     #[tokio::test]
     async fn r7617000_players_page_present_but_invalid_is_a_400() {
         let app = test_app().await;
@@ -1018,12 +1055,12 @@ mod r654_public_card_and_player_stats {
             );
         }
         let (status, _, over) =
-            get_public(&app, &format!("/api/stats/players?page={}", PLAYER_STATS_PAGE_MAX + 1)).await;
+            get_public(&app, &format!("/api/stats/players?page={}", PLAYER_STATS_PAGE_BOUND + 1)).await;
         assert_eq!(status, 400);
-        assert_eq!(
-            over["error"]["message"],
-            json!(format!("\"page\" must be at most {PLAYER_STATS_PAGE_MAX}"))
-        );
+        let over_message = over["error"]["message"].as_str().expect("a 400 names its cause");
+        assert!(over_message.contains("\"page\""), "{over_message:?}");
+        assert!(over_message.contains(&PLAYER_STATS_PAGE_BOUND.to_string()), "{over_message:?}");
+        assert!(over_message.contains("before"), "{over_message:?}");
         assert!(
             !calls.lock().expect("the call log").iter().any(|called| called == "playerStats.listPublic"),
             "the refusal reads no players"
