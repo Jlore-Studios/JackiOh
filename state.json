@@ -58544,9 +58544,11 @@
         "by": "`claude` (strong)",
         "sha": "2d97e09b694eb7bb97d46f08e8880919c6f7a4a6"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-17T09:02:40Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-17T09:19:48Z",
         "family": "claude",
@@ -58556,6 +58558,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- Grep: {\"pattern\": \"\\\\.power-x\", \"path\": \"apps/web/src/game/board.css\", \"output_mode\": \"content\", \"-A\": 5}\n- Grep: {\"pattern\": \"TABULAR\", \"path\": \"apps/web/src/typography.test.ts\", \"output_mode\": \"content\", \"-A\": 12}\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-7964/apps/web/src/game/board.css\", \"old_string\": \" color: var(--pal-ink-300);\\n font-weight: 700;\\n}\\n\\n/* R169's badge\", \"new_s\u2026\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-7964/apps/web/src/typography.test.ts\", \"old_string\": \" \\\"game/clock.css\\\": [\\\".clock-digits\\\"],\\n \\\"shop/shop.css\\\"\", \"new_strin\u2026\n- Bash: {\"command\": \"pnpm --dir apps/web test src/typography.test.ts src/game/Hero.test.tsx 2>&1 | tail -25; pnpm exec eslint apps/web/src/typography.test.ts 2>&1 | tail -5; cargo fmt --check 2>&1 | tail -3\"\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the hero power's cost reads in tabular numerals\"} --> The hero power's cost (`.power-x`) now uses tabular numerals, so its width no longer shifts when the cost changes. I didn't measure the width itself, because jsdom doesn't lay out text. The sibling r\u2026"
       },
+      "interruptions": 0,
       "issue": 7964,
       "kind": "review",
       "live": "reviewing",
