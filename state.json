@@ -58653,7 +58653,8 @@
     "8039": {
       "owner": "muse-2",
       "owner_since": "2026-12-17T09:43:45Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "0aed8839a3551c80",
@@ -85118,13 +85119,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-23T01:09:50Z",
-        "number": 4533,
-        "title": "Patch: the AI's reply spends the opponent's Credits and Trades away its dead Tradables",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-23T01:08:53Z",
         "number": 4514,
         "title": "Patch: the AI rules out the traps a face-down card cannot be, by the public events it has sat through without revealing",
@@ -86514,6 +86508,13 @@
         "at": "2026-12-17T09:43:52Z",
         "number": 8038,
         "title": "Patch: the AI stops timing out on Gatinsir and Call to Chaos (Stinky Edition)",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-17T09:44:01Z",
+        "number": 8039,
+        "title": "Patch: the AI plays the cards its sweep found it never plays",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
