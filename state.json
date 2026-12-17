@@ -56629,11 +56629,11 @@
       "action": "plan",
       "asks": [],
       "difficulty_by": {
-        "at": "2026-12-17T06:15:20Z",
+        "at": "2026-12-17T06:28:59Z",
         "difficulty": "hard",
-        "provider": "muse-4",
-        "tier": "medium",
-        "why": "Rule 2 (The AI): fork-screens stay_turn_share in crates/ai/src/, which prices the AI's staying-card decisions"
+        "provider": "claude-3",
+        "tier": "strong",
+        "why": "Rule 2 (The AI): the change sets AI_EVAL.stay_turn_share in crates/ai/src/config.rs, a weight in the AI's evaluation, and is decided by a fork screen of its decisions"
       },
       "failures": 0,
       "forced": false,
