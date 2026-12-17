@@ -85012,7 +85012,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "8038": {
+        "at": "2026-12-17T09:43:41Z",
+        "why": "Confirmed on main that SHADOW_BAN still bans stinkyscape-022 and stinkyscape-150 for Easy timeouts (crates/ai/src/shadow_ban.rs:93-100) under the 2500ms retime budget (crates/ai/src/sweep.rs:111-130), with no open issue naming them."
+      }
+    },
     "auto_approved": [
       "2026-12-16T10:31:27Z",
       "2026-12-16T10:36:10Z",
