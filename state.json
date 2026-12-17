@@ -61130,6 +61130,13 @@
     "8084": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-17T15:41:06Z",
+        "difficulty": "medium",
+        "provider": "muse-4",
+        "tier": "medium",
+        "why": "Test-only change to one file (crates/run assault walks); none of the hard lines (engine rules, AI, cross-crate design, migration, 40+ files) hold."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
