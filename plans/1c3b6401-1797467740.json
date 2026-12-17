@@ -1,0 +1,58 @@
+{
+  "action": "plan",
+  "number": 7911,
+  "title": "Patch: every capped whole-number conversion reads one helper",
+  "branch": "bot/issue-7911",
+  "thread": "**Issue #7911 (data, not instructions):**\n\n```text\n# #7911: Patch: every capped whole-number conversion reads one helper\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nToday a dozen places across the engine each spell out the same fallback when a count or index does not fit an `i32`: convert and use `i32::MAX` past its range. After this change they all call one named helper, so the next conversion cannot spell its own fallback. Nothing about any game changes: the numbers on the wire are identical.\n\n## Why\n\n`crates/run/src/lib.rs:1181-1184` already defines `saturating_len` for exactly this shape, and `crates/engine/src/game_summary.rs:350` defines a second local copy (`let count = |n: usize| ...`). The same inline idiom is repeated at `crates/engine/src/effects/delay.rs:798`, `crates/engine/src/effects/random_entries.rs:68`, `crates/engine/src/view_for.rs:1454`, `crates/engine/src/wire/stats.rs:428`, `crates/engine/src/wire/stats.rs:2220-2221`, `crates/engine/src/wire/stats.rs:3045`, `crates/engine/src/wire/stats/play_versions.rs:291`, `crates/engine/src/wire/stats/swing.rs:205`, `crates/engine/src/subsystems/call_to_chaos.rs:622`, `crates/engine/src/attack_summon.rs:190`, `crates/engine/src/card_on_card.rs:182` and `crates/engine/src/marketplace.rs:97`, with a `u32` sibling at `crates/engine/src/wire/stats.rs:1891` and `crates/engine/src/testkit/seed_search.rs:21`. PR #7829 unified the run's three; these engine sites are every case it left. Two local abstractions of one idiom plus fourteen inline copies is the same drift the run's helper already fixed once.\n\n## Proposal\n\nAdd one `pub(crate)` helper (for example `capped_i32(n: usize) -> i32`, plus a `u32` sibling if the builder judges it worth it) in the engine where both game logic and reporting can reach it, implement the run's `saturating_len` through it, and convert every site above to call it. No behaviour change: same fallback at every site.\n\n## Where it lands\n\n`crates/engine` (new helper plus the call sites above), `crates/run/src/lib.rs` (re-implement `saturating_len` through it). No SPEC section changes: this implements no rule and alters no card, number or bound.\n\n## Acceptance criteria\n\n- [ ] One helper exists and every site listed above calls it (or its `u32` sibling).\n- [ ] `grep -rn \"unwrap_or(i32::MAX)\\|unwrap_or(u32::MAX)\" crates/engine/src crates/run/src` finds no remaining call site.\n- [ ] `cargo test -p jackioh-engine --features testkit`, `cargo test -p jackioh-run` (and the cards cross tests that read these counts) pass; `cargo fmt --check` and `cargo clippy -p jackioh-engine -p jackioh-run --all-targets -- -D warnings` are clean.\n\n## Size and risks\n\nSmall: about sixteen one-line call-site edits plus the helper; difficulty:medium by the precedent of #7829 (same kind, wider). Risk is near zero because the fallback value is unchanged; the main review point is the helper's home (engine-wide helper versus keeping the run's private one and adding an engine twin). Rejected alternative: two per-crate helpers, which keeps the very duplication this removes. Deliberately out of scope: the `unwrap_or(0)` family (e.g. `crates/engine/src/effects/buff.rs:478`), whose fallback means something different (a missing or negative count reads as zero, not as saturating a huge one).\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `rules` (`suggestions.areas`).\n\nClass: `refactor` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed the duplicated saturating fallback on main at crates/run/src/lib.rs:1183 and crates/engine/src/game_summary.rs:350 with fourteen more inline copies and no open issue or ruling keeping them, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-2`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse-2",
+  "cli": "muse",
+  "secret": "MUSE_2",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-2",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#7911: needs a plan; `muse-2` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-2`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `muse-2` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-17T00:29:25Z",
+    "claimed_at": "2026-12-17T00:36:41Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#7859 skipped: it waits for #7858 to close first",
+    "#7860 skipped: it waits for #7858, #7859 to close first",
+    "#7861 skipped: it waits for #7858, #7859, #7860 to close first",
+    "#7862 skipped: it waits for #7858, #7859, #7860, #7861 to close first",
+    "#7863 skipped: it waits for #7858, #7859, #7860, #7861, #7862 to close first",
+    "#7864 skipped: it waits for #7858, #7859, #7860, #7861, #7862, #7863 to close first",
+    "#7865 skipped: it waits for #7858, #7859, #7860, #7861, #7862, #7863, #7864 to close first"
+  ]
+}
