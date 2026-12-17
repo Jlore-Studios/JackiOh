@@ -58174,15 +58174,6 @@
       "failures": 0,
       "feedback_since": "2026-12-17T09:09:15Z",
       "forced": false,
-      "handoff": {
-        "at": "2026-12-17T09:18:39Z",
-        "family": "muse",
-        "kind": "work",
-        "notes": "",
-        "provider": "muse-2",
-        "reason": "the failing CI check passed locally and nothing needed changing, so CI runs again on the same head, with no commit",
-        "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the socket-per-address count stops keying servers by their memory address\", \"ci_local\": \"passed\"} -->\n- No changes made \u2014 the failing check passes locally.\n- **CI failure:** `web (unit 3/6)` timed out on `src/writing.test.ts > every guarded singular/plural pair lives in a count-word helper module` (5s budget). The companion `web` job failure is just its gate on `UNIT=failure`, not a separate break.\n- **Why it's not this branch:** this branch touches only `crates/server` files (`ws_server.rs`, `app.rs`, server tests); no web source is changed, so nothing the scan flags could differ.\n- **Local replay:** after `sh scripts/build-wasm.sh`, ran the exact replay command:\n- ```\n- pnpm exec vitest run --project web src/writing.test.ts -t 'every guarded singular/plural pair lives in a count-word helper module'\n- ```\n- Result: `1 passed`, with the test itself taking ~3.3s of its 5s budget (11.5s total run). It passes here but sits close enough to the timeout that a loaded CI runner can trip it \u2014 a flaky timeout, not a branch regression. `git status` is clean, so no commit is needed.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-8025 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-8025/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
-      },
       "interruptions": 0,
       "issue": 7956,
       "kind": "review",
