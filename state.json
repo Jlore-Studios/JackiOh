@@ -57367,9 +57367,11 @@
         "by": "`muse` (medium)",
         "sha": "ee07cb63f5fbe5203d52ed615b7162f3c34d44d4"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-17T21:41:29Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-17T22:36:17Z",
         "family": "muse",
@@ -57379,6 +57381,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: pin the Assault day deal with a checksum\"} -->\n- The day deal now has a checksum pin, mirroring the run map's. A new test folds an FNV-1a hash over the dealt days for the three `ASSAULT_WALK_DAYS` plus a full year of 2027 dates (each day serialized exactly as the byte-for-byte test does, so order changes move it) and asserts the golden `0x0b75_b4\u2026\n- How I tested it: the new test passes on this base; a temporary mutation swapping two entries of the synthetic content's `doctrinal` pool counts failed it with a fresh `re-record: 0x\u2026` hash (then reverted). Full proving runs all passed: `cargo test -p jackioh-run` (296 passed, 0 failed, 1 ignored), \u2026\n- Decisions the task didn't settle, with rejected alternatives:\n- - The plan's inline `year().iter()` chain wouldn't compile (temporary borrow), so the test binds `let walked = year();` first and chains `walked.iter().map(String::as_str)` after the walk days. I rejected collecting into one vector because the chained iterator keeps the walk-days-first order with n\u2026\n- - The three walk days also occur inside the year sweep, so they're folded twice. I kept the plan's literal \"walk days first, then the year\" rather than deduplicating, since the overlap is harmless and matches the specified sweep shape.\n- - The plan's `cargo test -p jackioh-run --features testkit` doesn't work as written (the `testkit` feature lives on `jackioh-engine`, not `jackioh-run`); I ran the crate's tests without that flag, which is how this crate's suite runs.\n- - The golden constant lives inside the test function rather than at module scope, keeping the pin next to its only use; the map pin inlines its literal instead, but a named `GOLDEN` reads better beside the re-record comment.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-8126 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-8126/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 8126,
       "kind": "review",
       "live": "reviewing",
