@@ -93059,6 +93059,9 @@
     "readings": [
       "2026-12-17T22:25:19Z,claude-3,stream,call,50172172850,1,2026-12-18T03:00:00Z,,,allowed,,,",
       "2026-12-17T22:25:49Z,claude-3,stream,call,50172172850,2,2026-12-18T03:00:00Z,,,allowed,,,"
+    ],
+    "runs": [
+      "2026-12-17T22:26:03Z,50172172850,claude-3,opus,plan,8135,medium,planned,,1,12,7588,216711,0.2453,1,2,,,6.3,,fresh,other,1,,,"
     ]
   },
   "version": 1
