@@ -1,8 +1,9 @@
 //! S+ #155 The Far Vagabond (SPEC §8.12 row S+ #155; §6.3 Summon Starships; R3539000, R3539001, R5382013, R1,
 //! R1748003). One Terminus Starship summoned holding its fixed loadout (`summon_starships`, R3539001), priced
 //! for its launch by hand (R3539000); the Radiant face's Starship is Radiant, hull and Pieces (R5382013).
-//! It draws from the twenty since #6216 (R6216004). `script_before_7368` keeps Cold Sun's (6) (R7368001),
-//! `script_before_6216` the ten of before #6216,
+//! It draws from the twenty since #6216 (R6216004). `script_before_7203` keeps their loadouts of before
+//! #7203 (R7203020), `script_before_7368` Cold Sun's (6) (R7368001), `script_before_6216` the ten of before
+//! #6216,
 //! `script_before_5382` the (3) price and plain Radiant Starship, `script_v0_6_4c` the older loadouts
 //! (R767000). The prices are those `tests/cross/params.rs` r1748003 lists.
 
@@ -33,6 +34,14 @@ pub fn script() -> CardScripts {
     CardScripts {
         base: vagabond(LAUNCH_PRICE, voyage::blueprints, false),
         radiant: vagabond(RADIANT_LAUNCH_PRICE, voyage::blueprints, true),
+    }
+}
+
+/// R767000: until issue #7203, the twenty's loadouts of then (R7203020).
+pub fn script_before_7203() -> CardScripts {
+    CardScripts {
+        base: vagabond(LAUNCH_PRICE, voyage::blueprints_before_7203, false),
+        radiant: vagabond(RADIANT_LAUNCH_PRICE, voyage::blueprints_before_7203, true),
     }
 }
 
@@ -177,6 +186,26 @@ mod tests {
         crate::under_kept(ID, super::script_before_6216(), || {
             let then = hulls_summoned(CASTS);
             assert!(then.iter().all(|hull| ten.contains(hull)), "{then:?}");
+        });
+    }
+
+    /// R767000, R7203020: the script kept before #7203 summons its Starship holding that hull's loadout of then.
+    #[test]
+    fn r7203020_the_script_kept_before_issue_7203_summons_a_loadout_of_then() {
+        crate::under_kept(ID, super::script_before_7203(), || {
+            let mut s = vagabonding(false);
+            s.play(VAGABOND, json!({}));
+            let ship = dormant_starship_of(s.state(), P1).cloned().expect("a Terminus Starship");
+            let hull = hull_def_of(s.state(), &ship.def_id);
+            let (_, pieces) = voyage::TERMINUS_STARSHIPS_BEFORE_7203
+                .iter()
+                .find(|(id, _)| *id == hull)
+                .expect("a hull of then");
+            let held: Vec<String> = starship_pieces_of(&ship)
+                .iter()
+                .map(|record| record.def_id.clone())
+                .collect();
+            assert_eq!(held, *pieces, "{hull}");
         });
     }
 
