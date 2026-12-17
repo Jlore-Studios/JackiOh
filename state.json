@@ -89560,7 +89560,8 @@
       "2026-12-17T13:52:30Z,claude-7,stream,call,50066150048,14,2026-12-17T18:10:00Z,,,allowed,70,,"
     ],
     "runs": [
-      "2026-12-17T13:55:01Z,50066381646,muse-3,muse-spark-1.3-contributor,suggest,,,suggested,,12.8,0,0,0,,2,2,26,26,,,none,,2,2,2,4"
+      "2026-12-17T13:55:01Z,50066381646,muse-3,muse-spark-1.3-contributor,suggest,,,suggested,,12.8,0,0,0,,2,2,26,26,,,none,,2,2,2,4",
+      "2026-12-17T13:52:56Z,50066150048,claude-7,sonnet+opus,review,8057,medium,approved,,11.6,36,7450,743724,0.6252,11,14,,,1.6,claude-7,none,,1,,,"
     ]
   },
   "version": 1
