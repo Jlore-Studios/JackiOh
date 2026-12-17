@@ -54550,9 +54550,11 @@
         "by": "`muse` (medium)",
         "sha": "858f245118a6c057fd344ebbed5db2bacb03fa22"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-16T23:53:23Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-17T00:23:23Z",
         "family": "muse",
@@ -54562,6 +54564,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: fix BadgeBubble styling on non-board screens\"} -->\n- ## What changed\n- The username bubble (`BadgeBubble`'s body-portalled `.modifier-full` span) was styled only by `game/board.css`, which loads solely with the board's route chunks. On menu screens (leaderboard, account, stats, together, daily, inbox, `UsernamePrompt`) a cold load left it as unstyled inline text, sinc\u2026\n- - [badgeBubble.css](apps/web/src/game/badgeBubble.css) (new): verbatim copy of board.css's `.modifier-full` rule with an ownership comment, imported by the bubble module itself so every host chunk gets it.\n- - [badgeBubble.tsx](apps/web/src/game/badgeBubble.tsx): one added line, `import \"./badgeBubble.css\"`.\n- - [badgeBubble.test.tsx](apps/web/src/game/badgeBubble.test.tsx): two `#7900` source-level tests (jsdom has no layout engine): one asserts the tsx imports its own sheet, one asserts the sheet's single `.modifier-full` rule carries `position: fixed`, `z-index: var(--z-drag)`, padding, border and bac\u2026\n- `board.css` and `routes/lobby.css` are untouched: board-only `.modifier-full` renderers (`ModifierBadge`, `FoldedKeywords`, `HeroTray`) keep their existing styling.\n- ## How I tested it\n- - `pnpm --dir apps/web test src/game/badgeBubble.test.tsx`: 6/6 passed.\n- - `pnpm --dir apps/web test src/auth/Username.test.tsx src/surfaces.test.ts src/motion.test.ts src/buttons.test.ts`: 31/31 passed (censuses confirm the tokens-only copy adds no new surfaces, motion or button skins).\n- - `pnpm exec eslint` on both touched files: clean. `pnpm --dir apps/web typecheck`: clean.\n- No Rust crates touched, so no cargo gates apply; no spec ruling or catalog change, so no `spec check`.\n- ## Decisions\n- All settled by the plan, which I followed as written: copy-not-move (board-only users keep `board.css`, matching the `lobby.css` precedent); keep the `modifier-full` class name (avoids touching 9 render sites); sheet owned by `badgeBubble.tsx` rather than `username.css` (covers all bubble hosts tra\u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-7900 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-7900/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 7900,
       "kind": "review",
       "live": "reviewing",
