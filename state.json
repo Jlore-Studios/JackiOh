@@ -57237,6 +57237,8 @@
           8030
         ],
         "ends": "2026-12-17T09:48:54Z",
+        "lifted": true,
+        "lifted_at": "2026-12-17T09:53:07Z",
         "paths": [
           "crates/engine/src/effects/geometry.rs",
           "crates/cards/src/history.rs",
@@ -57245,7 +57247,8 @@
           "crates/engine/src/effects/choose.rs",
           "crates/tools/tests/acceptance.rs"
         ],
-        "since": "2026-12-17T07:48:54Z"
+        "since": "2026-12-17T07:48:54Z",
+        "why": "it waited 120 minutes behind #7599, #8019 and #8030, the most an item waits for files it shares (`hold_minutes`), so it is built anyway"
       },
       "forced": false,
       "handoff": {
