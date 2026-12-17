@@ -56093,7 +56093,16 @@
       "failures": 0,
       "feedback_since": "2026-12-17T03:41:35Z",
       "issue": 7917,
-      "kind": "revise"
+      "kind": "revise",
+      "votes": {
+        "approvals": [],
+        "builder": "muse",
+        "built_by": "muse-4",
+        "rejections": [],
+        "reviews": [],
+        "sha": "333af44332a6e0768e8cf989de367dc9e75de95f",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "0aed8839a3551c80",
