@@ -57709,9 +57709,11 @@
         "by": "`claude` (strong)",
         "sha": "7cb2d4ea9c96f94849d285cc01bf44e11dd40178"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-17T22:04:28Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-17T22:53:23Z",
         "family": "claude",
@@ -57721,6 +57723,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- Bash: {\"command\": \"head -40 .bot-notes.md; sed -n 630,675p crates/server/src/api/http.rs; sed -n 385,425p crates/server/src/api/admin.rs; sed -n 35,42p crates/server/src/api/admin.rs\"}\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='crates/server/src/api/http.rs'\\ns=open(p).read()\\nanchor=\\\"\\\"\\\" Ok(Some(value))\\n}\\n\\npub fn str(\\\"\\\"\\\"\\nnew=\\\"\\\"\\\" Ok(Some(value))\\n}\\n\\n/// Like [`query_number`],\u2026\n- Bash: {\"command\": \"sed -n 1505,1545p crates/server/src/api/http.rs; sed -n 1600,1640p crates/server/src/api/http.rs\"}\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='crates/server/src/api/http.rs'\\ns=open(p).read()\\nanchor=\\\"\\\"\\\" /// The guard the account, consent, code and room routes share\\\"\\\"\\\"\\nnew=''' #[test]\\n fn query_num\u2026\n- Bash: {\"command\": \"until grep -q \\\"test result\\\" /tmp/claude-1001/-home-runner-work--temp-work-item-8131/0b8cb6e6-c4ae-446d-a59f-c0a63b06749b/tasks/biw676ldq.output; do sleep 10; done; tail -20 /tmp/claude\u2026\n- Bash: {\"command\": \"cargo test -p jackioh-server --lib query_number 2>&1 | grep -E \\\"^test |test result\\\"; cargo fmt --check && echo fmt ok; cargo clippy -p jackioh-server --all-targets -- -D warnings 2>&1 \u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the admin audit's since and until share one empty-as-absent numeric helper\"} --> The audit's `since` and `until` filters now go through one shared helper, `query_number_or_empty`, instead of the local `moment` closure. Request and refusal behavior is un\u2026"
       },
+      "interruptions": 0,
       "issue": 8131,
       "kind": "review",
       "live": "reviewing",
