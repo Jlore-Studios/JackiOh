@@ -56920,6 +56920,13 @@
       "owner": "muse-3",
       "owner_since": "2026-12-17T06:23:00Z",
       "owner_why": "it suggested it (`suggestions.survey_on`)"
+    },
+    "7958": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-17T05:33:14Z",
+      "issue": 7945,
+      "kind": "revise"
     }
   },
   "labels_synced": "0aed8839a3551c80",
