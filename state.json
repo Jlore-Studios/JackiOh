@@ -88791,10 +88791,6 @@
   "suggest": {
     "asks": [],
     "auto": {
-      "8106": {
-        "at": "2026-12-17T18:52:54Z",
-        "why": "Confirmed: crates/tools/src/arena.rs:1626 refuses --save without --forks while fork_screen.rs appends deal lines and resumes them, with --extend batching to 20 decided/2000 games; nothing open or ruled covers deal-screen resume, so approve with the planner retiring the save-needs-forks test."
-      },
       "8107": {
         "at": "2026-12-17T18:52:59Z",
         "why": "Confirmed: numbers_of (ai/sweep.rs:1167) and the report table (tools/sweep.rs:307) omit draw-cast games the counter (ai/sweep.rs:764) and loader already read; nothing open or ruled rejects showing them, so approve as display-only for the #8039 triage."
@@ -88867,7 +88863,8 @@
       "2026-12-17T17:24:40Z",
       "2026-12-17T18:01:05Z",
       "2026-12-17T18:26:25Z",
-      "2026-12-17T18:47:30Z"
+      "2026-12-17T18:47:30Z",
+      "2026-12-17T18:53:01Z"
     ],
     "decided": [
       {
