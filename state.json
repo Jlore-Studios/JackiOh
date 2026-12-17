@@ -59889,6 +59889,13 @@
     "8063": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-17T12:57:01Z",
+        "difficulty": "hard",
+        "provider": "muse-2",
+        "tier": "medium",
+        "why": "Engine rules: the change edits crates/engine/src/testkit/invariants.rs lying-step findings"
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
