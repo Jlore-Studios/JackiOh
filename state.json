@@ -57425,13 +57425,6 @@
     "7975": {
       "action": "plan",
       "asks": [],
-      "build_next": {
-        "from_run": "50007315943",
-        "model": "opus",
-        "provider": "claude-1",
-        "since": "2026-12-17T08:28:53Z",
-        "until": "2026-12-17T08:58:53Z"
-      },
       "difficulty_by": {
         "at": "2026-12-17T08:28:42Z",
         "difficulty": "hard",
@@ -57440,6 +57433,21 @@
         "why": "Rule 2 (The AI: its decisions or its search) holds: the change retunes AI_EVAL.death in crates/ai/src/config.rs, the weight behind the practice AI's keep and trade decisions, by a fork screen spanning several runs"
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          7942,
+          7885
+        ],
+        "building": [
+          7885
+        ],
+        "ends": "2026-12-17T10:30:05Z",
+        "paths": [
+          "crates/ai/src/config.rs",
+          "spec/09-architecture/9.9-practice-ai.md"
+        ],
+        "since": "2026-12-17T08:30:05Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-17T08:21:14Z",
