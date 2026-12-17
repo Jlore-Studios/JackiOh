@@ -257,6 +257,18 @@ mod tests {
             );
         }
 
+        /// R7203032, R979000: unplayable for want of a unit, it says so, as the fuzz gate's I13 asks.
+        #[test]
+        fn r7203032_with_no_unit_to_tribute_its_play_reason_names_the_tribute() {
+            let s = weapon_board("s086-reason", json!({ "hand": [ID] }), json!({}));
+            let id = s.card(ID).id.clone();
+            let HandView::Cards(cards) = s.view(P1).you.hand else {
+                panic!("the viewer's own hand is a list");
+            };
+            let reason = cards.into_iter().find(|card| card.instance_id == id).and_then(|card| card.play_reason);
+            assert_eq!(reason.as_deref(), Some("Prototype-X2 needs Tribute 1"));
+        }
+
         #[test]
         fn its_death_fuses_nothing_it_is_no_starship_piece() {
             let mut s = crate::scenario(json!({
