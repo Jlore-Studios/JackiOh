@@ -62975,7 +62975,8 @@
     "8112": {
       "owner": "muse-1",
       "owner_since": "2026-12-17T19:30:52Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "8113": {
       "owner": "muse-1",
@@ -89472,13 +89473,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-09T18:07:11Z",
-        "number": 6239,
-        "title": "Patch: the ladder bots are calibrated again now that the AI deals itself Stinkyscape++",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-09T16:49:12Z",
         "number": 6237,
         "title": "Patch: Felinors vs Humans cards sound when they are hit and when their turn hooks and Activates fire, as every other set's cards do",
@@ -90871,6 +90865,13 @@
         "title": "Patch: the players page parser drops its unreachable ceiling branch",
         "verdict": "auto-rejected",
         "why": "rejected by the judge"
+      },
+      {
+        "at": "2026-12-17T19:31:16Z",
+        "number": 8112,
+        "title": "Patch: the admin Duos replay page cannot overflow its step window",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
       }
     ],
     "declined": [
