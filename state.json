@@ -59911,6 +59911,8 @@
       }
     },
     "8060": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-17T11:54:21Z",
@@ -59924,8 +59926,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: GIGA placement pads follow the board through the shared boxes follower\"} -->\n- The GIGA pads and oblongs now follow the board through the shared `useBoxes` follower instead of their own resize/scroll listeners.\n- What changed: [GigaPlacement.tsx](/home/runner/work/_temp/work/item-8058/apps/web/src/game/GigaPlacement.tsx) reads zone boxes from `useBoxes(document.body, idsKey, \"viewport\")` and renders each oblong and pad from that state (`translate`/size inline, `--giga-slop-*` vars from the untouched `hitSlo\u2026\n- How I tested it: `pnpm --dir apps/web test src/game/gigaPlacement.test.tsx src/game/cardBar.test.ts` \u2192 34 passed (23 + 11), including the new `#8058` test that opens a GIGA prompt, shifts the fake layout, and asserts both pads/oblongs re-split after `BOARD_MOVED_EVENT`, then again after a `resize` \u2026\n- Decisions the issue didn't settle: I left `LanePick.tsx` (and its now-unused `measureBoxes` export) untouched rather than widening the diff beyond the plan's file list, since removing a shared-module export is cleanup the reviewer can ask for separately. Inline styles deliberately omit `left`/`top`\u2026\n- Worth a second look: on the very first commit the `useBoxes` map is still empty, so the anchors render null until the layout effect measures \u2014 the same one-frame pattern `LanePick` already has, and the tests pin the settled state.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-8058 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-8058/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 8058,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-17T12:28:36Z",
         "from_run": "50046785779",
         "gates": [
           {
@@ -60050,7 +60055,14 @@
         "source": "build",
         "until": "2026-12-17T12:56:54Z"
       },
+      "pending_request": false,
+      "provider": "muse-2",
       "queued_at": "2026-12-17T12:26:54Z",
+      "run_id": "pending:89474228-1797510460",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-17T12:28:36Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -60064,9 +60076,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-17T12:14:20Z",
+    "at": "2026-12-17T12:28:36Z",
     "url": "",
-    "what": "suggestions (rules) on muse-1"
+    "what": "review #8060 on muse-2"
   },
   "last_sweep": {
     "at": "2026-12-17T12:22:12Z",
