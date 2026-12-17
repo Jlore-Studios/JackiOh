@@ -63515,6 +63515,13 @@
     "8131": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-17T21:58:27Z",
+        "difficulty": "medium",
+        "provider": "claude-3",
+        "tier": "medium",
+        "why": "Two server files with one new helper and unit tests; no engine, AI, cross-crate design, migration, or 40-file change, so none of the rule's lines hold."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
