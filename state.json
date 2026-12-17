@@ -89975,6 +89975,10 @@
       "8133": {
         "at": "2026-12-17T22:15:17Z",
         "why": "Confirmed prompt.css:548-552 leaves .prompt-streak without tabular-nums while clock 555-559 and budget 623-629 have it, so add it to the streak only."
+      },
+      "8134": {
+        "at": "2026-12-17T22:15:23Z",
+        "why": "Confirmed ConfirmConcede.tsx:31-39 and ConfirmLeaveMatch.tsx:49-62 duplicate the same Stay-primary alertdialog over Dialog, so share only those two with copy unchanged."
       }
     },
     "auto_approved": [
