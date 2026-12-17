@@ -61733,7 +61733,16 @@
       "failures": 0,
       "feedback_since": "2026-12-17T16:07:59Z",
       "issue": 8087,
-      "kind": "revise"
+      "kind": "revise",
+      "votes": {
+        "approvals": [],
+        "builder": "muse",
+        "built_by": "muse-3",
+        "rejections": [],
+        "reviews": [],
+        "sha": "c0afcfec7f2c61fba343a091b7ae4c6763e3aeeb",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "0aed8839a3551c80",
