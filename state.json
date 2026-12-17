@@ -55062,19 +55062,18 @@
       "failures": 0,
       "file_wait": {
         "behind": [
+          7933,
           7599,
-          7853,
           7885
         ],
         "building": [
           7599,
-          7853,
           7885
         ],
         "ends": "2026-12-17T04:04:11Z",
         "paths": [
-          "crates/ai/README.md",
-          "crates/tools/tests/acceptance.rs"
+          "crates/tools/tests/acceptance.rs",
+          "crates/ai/README.md"
         ],
         "since": "2026-12-17T02:04:11Z"
       },
