@@ -85059,6 +85059,10 @@
       "8040": {
         "at": "2026-12-17T09:49:58Z",
         "why": "Confirmed: apps/web/src/audio/useGameAudio.ts:195 preloads only when running, engine.ts:1253 drops locked keys while 1255-1263 holds the others, and unlock() at 486-500 flushes nothing, so the first line after unlock fetches late."
+      },
+      "8041": {
+        "at": "2026-12-17T09:50:03Z",
+        "why": "Confirmed: apps/web/src/net/liveGame.ts:330-339, ChallengeToast.tsx:170-179 and play.tsx:626-637 each hand-roll the same MATCH_FOUND_NAV_DELAY_MS timer from serverConfig.ts:51, so one tested hook removes three copies with no behavior change."
       }
     },
     "auto_approved": [
