@@ -54058,12 +54058,13 @@
       "merge_owner": "muse-1",
       "merged": true,
       "pending_request": false,
-      "provider": "muse-1",
+      "provider": "claude-1",
       "queued_at": "2026-12-16T23:47:50Z",
-      "run_id": "49935757090",
+      "run_id": "pending:c130249e-1797472307",
       "runs_on": "ubuntu-latest",
+      "spot_check": true,
       "spot_check_n": 1115,
-      "started_at": "2026-12-16T23:51:59Z",
+      "started_at": "2026-12-17T01:52:47Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -54945,9 +54946,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-17T01:51:32Z",
+    "at": "2026-12-17T01:52:47Z",
     "url": "",
-    "what": "build #7901 on muse-3"
+    "what": "spot-check #7907 on claude-1"
   },
   "last_sweep": {
     "at": "2026-12-17T01:06:49Z",
@@ -81347,7 +81348,15 @@
         "n": 1115,
         "pr": 7907,
         "queued_at": "2026-12-17T01:52:10Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-1",
+          "tier": "strong"
+        },
+        "run_id": "pending:c130249e-1797472307",
         "sha": "23cf05bb0c66e5fec4a99e5f91880bd7653953a8",
+        "started_at": "2026-12-17T01:52:47Z",
         "status": "queued",
         "title": "Patch: fetchAudioBytes keeps one timeout for an audio download instead of two",
         "tries": 0
