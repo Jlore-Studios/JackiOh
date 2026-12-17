@@ -55179,7 +55179,7 @@
       "started_at": "2026-12-17T02:51:53Z",
       "stop_requested": false,
       "taken_asks": [],
-      "verdict_rounds": 0
+      "verdict_rounds": 2
     },
     "7930": {
       "action": "build",
