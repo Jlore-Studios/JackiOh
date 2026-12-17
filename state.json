@@ -59447,12 +59447,15 @@
         ],
         "building": [],
         "ends": "2026-12-17T13:37:34Z",
+        "lifted": true,
+        "lifted_at": "2026-12-17T13:06:36Z",
         "paths": [
           "crates/server/src/db/fake.rs",
           "crates/server/src/config.rs",
           "crates/server/README.md"
         ],
-        "since": "2026-12-17T11:37:34Z"
+        "since": "2026-12-17T11:37:34Z",
+        "why": "#7894, which it waited behind, no longer shares a file with it, so it may be built"
       },
       "forced": false,
       "handoff": {
