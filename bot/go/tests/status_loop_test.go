@@ -98,6 +98,41 @@ func TestStatusLoop_ASlowSweepNeverHoldsUpTheIssue(t *testing.T) {
 	assertEqual(t, gates, every30)
 }
 
+// #7871: a tick still going past `--for` is waited on for at most `cli.LoopDrain` seconds, then the
+// loop ends, says so and leaves the tick to the process's end: bot-status's loop step times out at
+// LOOP_SECONDS plus that and a margin, so its hand-off always runs inside the job's timeout. A tick
+// that ends inside the drain is waited for, and the loop ends without the warning.
+func TestStatusLoop_ATickStillGoingPastTheDrainEndsTheLoop(t *testing.T) {
+	assertEqual(t, cli.LoopDrain, 180.0)
+	for _, c := range []struct {
+		slow     float64
+		ends     bool
+		lastSeen float64
+	}{
+		{slow: 400, ends: false, lastSeen: 400}, // started at 0, ended at 400, inside 300 + 180
+		{slow: 10000, ends: true, lastSeen: 480},
+	} {
+		now := statusLoopClock(t, c.slow)
+		patch(t, &cli.Sweep, func(*hctx.Context) []string { return nil })
+		patch[dashboardUpdateFunc](t, &dashboard.Update, func(*hctx.Context, []string, bool, func() []string, bool,
+			cardsets.Fetch) string {
+			return "rewrote #148"
+		})
+		dashboardOffline(t, nil)
+		out, _ := capture(t, &cli.Stdout)
+		assertEqual(t, cli.CmdDashboard(testsupport.MakeConfig(), &cli.Args{Every: 300, RewriteEvery: 120,
+			ForSeconds: 300, Sweep: true}), 0)
+		warned := strings.Contains(out.String(), "::warning::the status loop ended with a tick still going, "+
+			"180 seconds past its end")
+		assertEqual(t, []any{warned, *now <= 300+cli.LoopDrain+120}, []any{c.ends, true})
+		if c.ends {
+			assertEqual(t, *now > 300+cli.LoopDrain, true)
+		} else {
+			assertEqual(t, *now >= c.lastSeen, true)
+		}
+	}
+}
+
 // While the bot's token has fewer than 1,500 REST calls left this hour, the issue is rewritten
 // and its runners redrawn at the sweep's pace, and the loop says so; with the calls back, every
 // two minutes and every minute again (#3675, #3760). GraphQL's points are said beside REST's

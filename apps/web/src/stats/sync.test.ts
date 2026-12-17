@@ -7,11 +7,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { putPlayerStats } from "../net/api.ts";
 import { clearSession, writeSession } from "../net/session.ts";
 import { SETTINGS_STORAGE_KEY, __resetSettingsForTests, resetSettings } from "../settings/store.ts";
+import { settle } from "../test/settle.ts";
 import { PLAYER_STATS_BYTES_MAX } from "../wire/serverConfig.ts";
 import { PLAYER_STATS_KEY, PLAYER_STATS_VERSION } from "./config.ts";
 import { EMPTY_STATS, NO_COUNTS, type CardCounters, type PlayerStats } from "./model.ts";
 import { dropPlayerStatsCache } from "./store.ts";
-import { syncPayload, syncPlayerStats } from "./sync.ts";
+import { __resetStatsSyncForTests, syncPayload, syncPlayerStats } from "./sync.ts";
 
 vi.mock("../net/api.ts", async (importOriginal) => {
   const actual = await importOriginal<typeof import("../net/api.ts")>();
@@ -64,6 +65,7 @@ describe("R1142000 syncPlayerStats and syncPayload", () => {
   });
 
   afterEach(() => {
+    __resetStatsSyncForTests();
     vi.clearAllMocks();
   });
 
@@ -294,6 +296,121 @@ describe("R1142000 syncPlayerStats and syncPayload", () => {
   it("R1142000 syncPlayerStats does nothing when not signed in", async () => {
     await syncPlayerStats();
     expect(putPlayerStats).not.toHaveBeenCalled();
+  });
+
+  describe("R7945000 a failed game-end upload is sent again on the next wake", () => {
+    const signIn = (): void => {
+      writeSession({ accessToken: "wake-token", refreshToken: "refresh-1", expiresAt: Date.now() + 60000 });
+    };
+    const withGames = (games: number): void => {
+      setStoredStats({ ...EMPTY_STATS, games, wins: games, losses: 0, draws: 0, cards: { "core-001": { ...NO_COUNTS, played: games } } });
+    };
+    const settleWake = (): Promise<void> => settle({ act: false });
+    const online = (): void => {
+      window.dispatchEvent(new Event("online"));
+    };
+
+    it("R7945000 a failed game-end upload is sent once on the next online wake with the same cumulative totals", async () => {
+      signIn();
+      withGames(3);
+      vi.mocked(putPlayerStats).mockRejectedValueOnce(new Error("offline"));
+      await syncPlayerStats();
+      online();
+      await settleWake();
+      expect(putPlayerStats).toHaveBeenCalledTimes(2);
+      const [first, second] = vi.mocked(putPlayerStats).mock.calls;
+      expect(second?.[0]).toBe("wake-token");
+      expect(second?.[1]).toEqual(first?.[1]);
+      online();
+      await settleWake();
+      expect(putPlayerStats).toHaveBeenCalledTimes(2);
+    });
+
+    it("R7945000 a successful first upload schedules no retry", async () => {
+      signIn();
+      withGames(1);
+      vi.mocked(putPlayerStats).mockResolvedValue(undefined as never);
+      await syncPlayerStats();
+      online();
+      vi.spyOn(document, "visibilityState", "get").mockReturnValue("visible");
+      document.dispatchEvent(new Event("visibilitychange"));
+      await settleWake();
+      expect(putPlayerStats).toHaveBeenCalledTimes(1);
+      vi.restoreAllMocks();
+    });
+
+    it("R7945000 signed out, nothing is sent or scheduled", async () => {
+      withGames(1);
+      await syncPlayerStats();
+      online();
+      await settleWake();
+      expect(putPlayerStats).not.toHaveBeenCalled();
+    });
+
+    it("R7945000 a second failure does not stack a second listener", async () => {
+      signIn();
+      withGames(1);
+      vi.mocked(putPlayerStats).mockRejectedValueOnce(new Error("offline")).mockRejectedValueOnce(new Error("offline"));
+      await syncPlayerStats();
+      await syncPlayerStats();
+      expect(putPlayerStats).toHaveBeenCalledTimes(2);
+      online();
+      await settleWake();
+      expect(putPlayerStats).toHaveBeenCalledTimes(3);
+    });
+
+    it("R7945000 a failed retry stays armed for the next wake", async () => {
+      signIn();
+      withGames(1);
+      vi.mocked(putPlayerStats).mockRejectedValueOnce(new Error("offline")).mockRejectedValueOnce(new Error("offline"));
+      await syncPlayerStats();
+      online();
+      await settleWake();
+      expect(putPlayerStats).toHaveBeenCalledTimes(2);
+      online();
+      await settleWake();
+      expect(putPlayerStats).toHaveBeenCalledTimes(3);
+      online();
+      await settleWake();
+      expect(putPlayerStats).toHaveBeenCalledTimes(3);
+    });
+
+    it("R7945000 a sign-out between the failure and the wake sends nothing and disarms", async () => {
+      signIn();
+      withGames(1);
+      vi.mocked(putPlayerStats).mockRejectedValueOnce(new Error("offline"));
+      await syncPlayerStats();
+      clearSession();
+      online();
+      await settleWake();
+      signIn();
+      online();
+      await settleWake();
+      expect(putPlayerStats).toHaveBeenCalledTimes(1);
+    });
+
+    it("R7945000 the retry sends the totals read at the wake, not those of the failure", async () => {
+      signIn();
+      withGames(1);
+      vi.mocked(putPlayerStats).mockRejectedValueOnce(new Error("offline"));
+      await syncPlayerStats();
+      withGames(2);
+      online();
+      await settleWake();
+      const body = vi.mocked(putPlayerStats).mock.calls[1]?.[1] as { stats: { games: number } };
+      expect(body.stats.games).toBe(2);
+    });
+
+    it("R7945000 two wakes at once send one retry", async () => {
+      signIn();
+      withGames(1);
+      vi.mocked(putPlayerStats).mockRejectedValueOnce(new Error("offline"));
+      await syncPlayerStats();
+      online();
+      online();
+      await settleWake();
+      expect(putPlayerStats).toHaveBeenCalledTimes(2);
+    });
   });
 
   it("R1582000 the new counters stay on the device: the sync payload leaves them out", () => {

@@ -8,6 +8,7 @@ import { useEffect, useState, type ReactElement, type ReactNode } from "react";
 
 import { canWatchArt, whenNear } from "../cards/art/near.ts";
 import { formatNumber, t } from "../i18n/i18n.ts";
+import { changesWord } from "../game/countWords.ts";
 import type { PublicHallEntry, PublicHallOfFameResponse, PublicPlayVersion } from "../net/api.ts";
 import { RefsInteractive } from "../cards/refContext.tsx";
 import { ADJUSTED_RANGE_DIGITS } from "./config.ts";
@@ -170,9 +171,7 @@ export function HallPanel({
                         </span>
                         {entry.changesBetween !== null && (
                           <span className="hall-changes">
-                            {entry.changesBetween === 1
-                              ? t("{n} change", { n: formatNumber(1) })
-                              : t("{n} changes", { n: formatNumber(entry.changesBetween) })}
+                            {changesWord(entry.changesBetween)}
                           </span>
                         )}
                         {entry.balance !== null && (

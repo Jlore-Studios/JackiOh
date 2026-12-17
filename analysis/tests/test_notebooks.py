@@ -876,6 +876,8 @@ def test_the_sweep_notebook_triages_the_duos_gate_on_the_fixture(monkeypatch):
     assert "greedy: 1/1 won (100%; floor 70%), 0 drawn, passes" in text
     assert "Every game was won, and none was refused, fell back, panicked or failed its replay" in text
     assert "No game line carries a decision time" in text
+    assert any(line.split()[:6] == ["opponent", "games", "wins", "draws", "win_rate", "floor"] and "ai_rejected" in line.split() for line in text.splitlines())
+    assert not any("by the AI team" in line for line in text.splitlines())
 
 
 def failing_gate(tmp_path):
@@ -962,6 +964,31 @@ def test_the_sweep_notebook_names_a_thrown_error_for_a_bad_duos_game(monkeypatch
     assert "duos-gate:v1:7 (random, team A): won after 40 actions; 1 thrown" in text
     assert f"    thrown (a1): {message}" in text
     assert not any(line.startswith("random:") and "passes" in line for line in text.splitlines())
+
+
+def test_the_sweep_notebook_splits_a_duos_refusal_between_the_ai_team_and_the_baseline(monkeypatch, tmp_path):
+    """#7952: a refused Duos game prints the AI team's share of its refusals; `clean` still reads `rejected` alone."""
+    path = write(
+        tmp_path / "duos.jsonl",
+        [
+            "[gate duos] " + json.dumps(game("duos-gate:v1:7", [row(0)], rejected=2, aiRejected=1)),
+            "[gate duos] " + json.dumps(game("duos-gate:v1:8", [row(0)], rejected=1, aiRejected=0)),
+            "[gate duos] " + json.dumps(report()),
+        ],
+    )
+    executed = run(NOTEBOOKS[2], monkeypatch, {"JACKIOH_DUOS": path})
+    assert not [output for output in outputs_of(executed) if output.output_type == "error"]
+    text = text_of(executed)
+    lines = text.splitlines()
+    assert "random: 2/2 won (100%; floor 80%), 0 drawn, FAILS: 3 rejected" in text
+    assert "duos-gate:v1:7 (random, team A): won after 40 actions; 2 rejected (1 by the AI team)" in text
+    assert "duos-gate:v1:8 (random, team A): won after 40 actions; 1 rejected (0 by the AI team)" in text
+    header = next(line.split() for line in lines if line.split()[:2] == ["opponent", "games"])
+    assert header.index("ai_rejected") == header.index("rejected") + 1
+    row_of_random = next(line.split() for line in lines if line.split()[:2] == ["random", "2"])
+    assert row_of_random[header.index("rejected")] == "3"
+    assert row_of_random[header.index("ai_rejected")] == "1"
+    assert not any(line.startswith("random:") and "passes" in line for line in lines)
 
 
 def test_the_sweep_notebook_runs_on_an_empty_duos_gate(monkeypatch, tmp_path):

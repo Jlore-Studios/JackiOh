@@ -8,6 +8,7 @@ import type { QueueMode } from "../net/api.ts";
 import { MODE_LABEL } from "../net/liveGame.ts";
 import { paths } from "../net/navigate.ts";
 import { formatNumber, t } from "../i18n/i18n.ts";
+import { yourMoveWord } from "../game/countWords.ts";
 import { playTestid } from "./playTestids.ts";
 import { TUTORIAL_LESSONS } from "../tutorial/lessons.ts";
 import { dailyConstants } from "../wasm/index.ts";
@@ -199,9 +200,7 @@ export function playCards({ signedIn, dailyWaiting }: PlayCardsOptions): readonl
       name: t("Daily games"),
       line:
         dailyWaiting > 0
-          ? dailyWaiting === 1
-            ? t("Your move in {count} game", { count: formatNumber(1) })
-            : t("Your move in {count} games", { count: formatNumber(dailyWaiting) })
+          ? yourMoveWord(dailyWaiting)
           : t("A game played over days, one move at a time."),
       time: dailyTime(),
       needs: t("A deck, or nothing in All random"),

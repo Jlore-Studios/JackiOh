@@ -15,7 +15,7 @@ import {
   TURN_CLOCK_LAST_MS,
   TURN_CLOCK_LEAD_MS,
 } from "./clockConstants.ts";
-import { formatNumber, t } from "../i18n/i18n.ts";
+import { turnEndsWord } from "./countWords.ts";
 
 /** R439: none, the final 30 seconds, or the last 10 of them. */
 export type TurnClockUrgencyLevel = "none" | "final" | "last10";
@@ -116,8 +116,5 @@ export function urgencyLabel(side: ClockSide): string {
 }
 
 export function urgencyAccessibleName(side: ClockSide, seconds: number): string {
-  if (side === "you") {
-    return seconds === 1 ? t("Your turn ends in {count} second", { count: formatNumber(seconds) }) : t("Your turn ends in {count} seconds", { count: formatNumber(seconds) });
-  }
-  return seconds === 1 ? t("Their turn ends in {count} second", { count: formatNumber(seconds) }) : t("Their turn ends in {count} seconds", { count: formatNumber(seconds) });
+  return turnEndsWord(side, seconds);
 }

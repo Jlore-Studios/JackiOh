@@ -11,6 +11,7 @@ import type { PlayerView } from "@jackioh/shared";
 
 import { Icon } from "../icons/Icon.tsx";
 import { formatNumber, t } from "../i18n/i18n.ts";
+import { activeModifiersWord } from "./countWords.ts";
 import { BackLayer } from "../net/backLayers.ts";
 import "./modifierList.css";
 
@@ -65,11 +66,7 @@ export function ModifierList({ view, opponentLabel }: ModifierListProps): ReactE
         data-count={count}
         aria-expanded={open}
         aria-controls={panelId}
-        aria-label={
-          count === 1
-            ? t("{count} active modifier", { count: formatNumber(count) })
-            : t("{count} active modifiers", { count: formatNumber(count) })
-        }
+        aria-label={activeModifiersWord(count)}
         title={t("Active modifiers")}
         onClick={() => {
           setOpen((was) => !was);
