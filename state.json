@@ -58672,15 +58672,8 @@
       "taken_asks": []
     },
     "8039": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "50024247655",
-        "model": "sonnet",
-        "provider": "claude-6",
-        "since": "2026-12-17T09:57:32Z",
-        "until": "2026-12-17T10:27:32Z"
-      },
       "difficulty_by": {
         "at": "2026-12-17T09:57:21Z",
         "difficulty": "medium",
@@ -58699,10 +58692,9 @@
         "reason": "planned on sonnet",
         "trail": "- said: Rating: the issue changes the AI's decisions and search in `crates/ai/src/` (rule 2), so it is hard. <!-- bot: {\"difficulty\": \"hard\", \"why\": \"Rule 2 (The AI): it changes the AI's candidate pool, evaluation or search lines in crates/ai/src/, and each fix needs its own forced-pair screen.\"} -->"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-6",
       "owner_since": "2026-12-17T09:47:32Z",
       "owner_why": "handed off from `muse-2`: `muse-2` is busy: its lanes are all taken",
@@ -58715,9 +58707,9 @@
       "provider": "claude-6",
       "queued_at": "2026-12-17T09:44:03Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "50024247655",
+      "run_id": "pending:d35af26d-1797501528",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-17T09:47:32Z",
+      "started_at": "2026-12-17T09:59:31Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -58790,9 +58782,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-17T09:55:21Z",
+    "at": "2026-12-17T09:59:31Z",
     "url": "",
-    "what": "plan #8040 on muse-4"
+    "what": "build #8039 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-17T09:48:11Z",
