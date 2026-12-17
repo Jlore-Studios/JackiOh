@@ -87783,17 +87783,7 @@
     "provider": null,
     "requested": false,
     "run_id": null,
-    "running": {
-      "2": {
-        "area": "server",
-        "count": 4,
-        "last_run": "2026-12-17T09:29:11Z",
-        "provider": "muse-3",
-        "rejudge": [],
-        "run_id": "50020942990",
-        "taken_asks": []
-      }
-    },
+    "running": {},
     "survey_on_at": "2026-12-17T09:32:31Z",
     "taken_asks": []
   },
