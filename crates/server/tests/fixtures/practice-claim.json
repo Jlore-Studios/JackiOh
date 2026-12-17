@@ -387,20 +387,15 @@
       "type": "play",
       "instanceId": "c44",
       "zone": {
-        "row": "units",
-        "lane": 4
+        "row": "backrow",
+        "lane": 5
       },
-      "embiggen": true,
       "playerId": "p2",
       "nonce": "h18"
     },
     {
       "type": "play",
-      "instanceId": "c43",
-      "zone": {
-        "row": "units",
-        "lane": 1
-      },
+      "instanceId": "c31",
       "playerId": "p2",
       "nonce": "h19"
     },
@@ -411,10 +406,17 @@
     },
     {
       "type": "attack",
-      "attackerId": "c74",
+      "attackerId": "c57",
       "targetId": "hero-p2",
       "playerId": "p1",
       "nonce": "a26"
+    },
+    {
+      "type": "attack",
+      "attackerId": "c74",
+      "targetId": "hero-p2",
+      "playerId": "p1",
+      "nonce": "a27"
     }
   ]
 }
