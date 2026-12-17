@@ -57246,12 +57246,13 @@
       "merge_owner": "claude-6",
       "merged": true,
       "pending_request": false,
-      "provider": "claude-6",
+      "provider": "claude-3",
       "queued_at": "2026-12-17T22:34:47Z",
-      "run_id": "50174557874",
+      "run_id": "pending:c815f477-1797549369",
       "runs_on": "ubuntu-latest",
+      "spot_check": true,
       "spot_check_n": 1180,
-      "started_at": "2026-12-17T22:36:27Z",
+      "started_at": "2026-12-17T23:16:59Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -57708,9 +57709,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-17T23:13:23Z",
+    "at": "2026-12-17T23:16:59Z",
     "url": "",
-    "what": "suggestions (rules) on muse-4"
+    "what": "spot-check #8138 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-17T22:45:03Z",
@@ -84096,7 +84097,15 @@
         "n": 1180,
         "pr": 8138,
         "queued_at": "2026-12-17T23:15:08Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-3",
+          "tier": "strong"
+        },
+        "run_id": "pending:c815f477-1797549369",
         "sha": "caf87ef1c944ba1bf63008631a225dd37ddc7d19",
+        "started_at": "2026-12-17T23:16:59Z",
         "status": "queued",
         "title": "Patch: the admin Audit filter names a since-after-until range before sending it",
         "tries": 0
