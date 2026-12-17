@@ -377,3 +377,52 @@ fn r4796000_an_unrevealed_secret_neither_makes_nor_hides_the_lethal() {
         None
     ));
 }
+
+const STOP_PANIC: &str = "ai-test #7920: the concession check's clock panicked";
+
+/// R2660000: a panic in the concession check answers false, as every doubt does, and is counted on the tally
+/// (R7672000's telemetry)
+#[test]
+fn r2660000_a_panic_in_the_concession_check_answers_false_and_is_counted_on_the_tally() {
+    let state = facing(json!({ "health": 6 }), json!({}));
+    assert!(unstoppable_lethal(&state, AI, None));
+    let panicking = || -> bool { panic!("{STOP_PANIC}") };
+    let tally = create_tally_counter();
+    assert!(!unstoppable_lethal_counted(&state, AI, Some(&panicking), &tally));
+    assert_eq!((tally.sim_panics(), tally.sim_errors()), (1, 1));
+    assert_eq!(tally.first_sim_panic().as_deref(), Some(STOP_PANIC));
+    assert!(!unstoppable_lethal(&state, AI, Some(&panicking)));
+}
+
+/// R2660000: on boards where nothing panics the counted check answers as `unstoppable_lethal` and counts
+/// nothing
+#[test]
+fn r2660000_the_counted_check_answers_as_the_check_and_counts_nothing_on_calm_boards() {
+    let stop = || true;
+    let cases = [
+        ("doomed", facing(json!({ "health": 6 }), json!({})), false),
+        ("short", facing(json!({ "health": 8 }), json!({})), false),
+        (
+            "walled",
+            facing(json!({ "health": 6, "field": ["core-019"] }), json!({})),
+            false,
+        ),
+        (
+            "off turn",
+            board("unstoppable", HUMAN, json!({ "health": 6 }), seven(json!({}))),
+            false,
+        ),
+        ("stopped", facing(json!({ "health": 6 }), json!({})), true),
+    ];
+    let mut answers = Vec::new();
+    for (case, state, stopped) in &cases {
+        let should_stop: Option<&dyn Fn() -> bool> = stopped.then_some(&stop);
+        let tally = create_tally_counter();
+        let counted = unstoppable_lethal_counted(state, AI, should_stop, &tally);
+        assert_eq!(counted, unstoppable_lethal(state, AI, should_stop), "{case}");
+        assert_eq!((tally.sim_panics(), tally.sim_errors()), (0, 0), "{case}");
+        assert_eq!(tally.first_sim_panic(), None, "{case}");
+        answers.push(counted);
+    }
+    assert!(answers.contains(&true) && answers.contains(&false), "{answers:?}");
+}

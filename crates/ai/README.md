@@ -604,6 +604,7 @@ Spice the human holds stands beside their other moves rather than alone (R723400
 
 ```rust
 pub fn unstoppable_lethal(state: &GameState, seat: PlayerId, should_stop: Option<&dyn Fn() -> bool>) -> bool;
+pub fn unstoppable_lethal_counted(state: &GameState, seat: PlayerId, should_stop: Option<&dyn Fn() -> bool>, tally: &dyn NodeCounter) -> bool;
 pub const UNSTOPPABLE_LETHAL_SEED: &str;                // "ai:unstoppable-lethal"
 pub const UNSTOPPABLE_LETHAL_DETERMINIZATIONS: usize;   // AI_BUDGET.determinizations
 pub const UNSTOPPABLE_LETHAL_NODES: usize;              // 2 × AI_BUDGET.nodes, the whole check's
@@ -629,6 +630,9 @@ the seat, a panic, and every moment but the seat's own main phase with no prompt
 Marketplace open ends without it, so the opponent's turn start rolls no offers (R1853000), and a lethal
 that needs the opponent's turn to end is not counted: both err only towards playing on. `decide` never
 calls it; the ladder bots ask it before conceding.
+`unstoppable_lethal_counted` answers the same and counts each panic it caught, in a simulation or around
+the walk, on `tally` as the one-ply probes do (R7672000); `unstoppable_lethal` is it on a fresh tally,
+and the ladder bots keep calling that.
 
 ## Budgets
 
