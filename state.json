@@ -59343,7 +59343,7 @@
       }
     },
     "8052": {
-      "action": "revise",
+      "action": "review",
       "asks": [],
       "ci_early": false,
       "ci_fixes": 0,
@@ -59382,22 +59382,23 @@
       },
       "interruptions": 0,
       "issue": 8041,
-      "kind": "revise",
+      "kind": "review",
       "last_findings": [],
-      "live": "fixing-ci",
+      "live": "reviewing",
       "merge_owner": "muse-2",
       "merged": true,
       "pending_request": false,
-      "provider": "claude-3",
+      "provider": "claude-7",
       "question": "",
       "queued_at": "2026-12-17T12:02:50Z",
       "requested_by": "jgoetzmann-bot",
       "round_tier": "medium",
-      "run_id": "50048506815",
+      "run_id": "pending:fe8e73db-1797512351",
       "runs_on": "ubuntu-latest",
       "source": "",
+      "spot_check": true,
       "spot_check_n": 1145,
-      "started_at": "2026-12-17T12:04:13Z",
+      "started_at": "2026-12-17T13:00:06Z",
       "stop_requested": false,
       "taken_asks": [],
       "verdict_rounds": 0,
@@ -59923,9 +59924,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-17T12:58:58Z",
+    "at": "2026-12-17T13:00:06Z",
     "url": "",
-    "what": "revise #8057 on claude-7"
+    "what": "spot-check #8052 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-17T12:44:43Z",
@@ -86314,7 +86315,15 @@
         "n": 1145,
         "pr": 8052,
         "queued_at": "2026-12-17T12:57:30Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-7",
+          "tier": "strong"
+        },
+        "run_id": "pending:fe8e73db-1797512351",
         "sha": "b79a6fb270bebee0bf24c36aeeadcf1dd3ef7779",
+        "started_at": "2026-12-17T13:00:06Z",
         "status": "queued",
         "title": "Patch: the three match-found navigations share one delayed-navigation hook",
         "tries": 0
