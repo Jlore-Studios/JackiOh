@@ -63185,13 +63185,6 @@
     "8117": {
       "action": "plan",
       "asks": [],
-      "build_next": {
-        "from_run": "50145659283",
-        "model": "sonnet",
-        "provider": "claude-1",
-        "since": "2026-12-17T20:08:23Z",
-        "until": "2026-12-17T20:38:23Z"
-      },
       "difficulty_by": {
         "at": "2026-12-17T20:08:11Z",
         "difficulty": "medium",
@@ -63200,6 +63193,17 @@
         "why": "One web file (apps/web/src/game/Game.tsx) gets one memo shared by two call sites; none of the five hard lines applies (no engine, AI, cross-crate, migration, or ~40 files)."
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          7948
+        ],
+        "building": [],
+        "ends": "2026-12-17T22:11:01Z",
+        "paths": [
+          "apps/web/src/game/Game.tsx"
+        ],
+        "since": "2026-12-17T20:11:01Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-17T20:06:46Z",
