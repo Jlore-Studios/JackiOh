@@ -55080,9 +55080,11 @@
         "by": "`muse` (medium)",
         "sha": "1a3e8339b68997a3e2dc2962c4e0c87594e38e52"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-17T01:51:32Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-17T02:14:14Z",
         "family": "muse",
@@ -55092,6 +55094,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- The test command is still running (the web pretest builds the WASM engine first, which takes a while). I'll continue once its result arrives.\n- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the turn plate, the sunk End-turn label and the banner share one turn-words helper\"} -->\n- ## What changed\n- One helper now owns the \"Game over\" / \"Mulligan\" / \"Your turn\" / \"Opponent's turn\" choice:\n- - New [turnWords.ts](apps/web/src/game/turnWords.ts): `turnWords(view)` returns the four states from the view alone, in the same order the old `whose` used (result, then mulligan phase, then active-vs-viewer seat). It calls the same literal `t()` keys at render time, so no i18n key changes and loca\u2026\n- - [Board.tsx](apps/web/src/game/Board.tsx): `whose` is now `turnWords(view)`, and the sunk branch of `endTurnText` collapses its over/mulligan/enemy ternary into `turnWords(view)`. The armed/confirm and live \"End turn\" branches are untouched, and `endTurnState`/`data-turn-state` are untouched. The \u2026\n- - [Game.tsx](apps/web/src/game/Game.tsx): `bannerText` uses `turnWords(view)` for its result line and its mulligan/active fallbacks. The `turnAutoEnded`/`turnCutShort`/`autopilotEngaged`/`loopCapped` lines and the `startedFor` block (whose words depend on `startedFor`, not the view) are unchanged a\u2026\n- - New [turnWords.test.ts](apps/web/src/game/turnWords.test.ts): one case per state in English, result-beats-mulligan precedence, and a zh-CN case showing `t()` runs at call time.\n- ## How I tested it\n- - `pnpm --dir apps/web test src/game/turnWords.test.ts` \u2014 6 passed.\n- - `pnpm --dir apps/web test src/game/Board.test.tsx src/game/Board.render.test.tsx src/game/Game.test.tsx src/game/Game.render.test.tsx src/game/turn-start-bleed.test.tsx src/game/Game.opening.test.tsx` \u2014 136 passed, including the R4734000 finished-game End-turn test.\n- - `pnpm --dir apps/web typecheck` \u2014 clean; `pnpm exec eslint` on all four touched files \u2014 clean.\n- - Confirmed no second switch remains: the only \"Your turn\"/\"Opponent's turn\" literals left are the intentional `startedFor` branch. No visual change expected.\n- ## Decisions the issue didn't settle\n- None \u2014 I built exactly the plan's shape. The only judgment call was keeping the zh-CN locale case in the test (the plan listed it as optional); I kept it because it pins the call-time `t()` behavior the helper relies on. No spec or ruling changes, so no `spec check` work was needed.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-7901 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-7901/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 7901,
       "kind": "review",
       "live": "reviewing",
