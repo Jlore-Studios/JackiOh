@@ -2410,5 +2410,11 @@
     "commit": "493c9709aeccd17e211356e6dc79b757b5e03566",
     "blob": "a01cf8843776d8651a39b09749bf2b83538c83e3",
     "cardMetricsBlob": "3034b410f55dc7168188b6b3fb96a42fbc9d9aa9"
+  },
+  {
+    "version": "v0.8.8c",
+    "commit": "20e8f6d5dde4133a1c01401efa4f4d0a14e1e3e4",
+    "blob": "a01cf8843776d8651a39b09749bf2b83538c83e3",
+    "cardMetricsBlob": "3034b410f55dc7168188b6b3fb96a42fbc9d9aa9"
   }
 ]
