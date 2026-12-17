@@ -197,6 +197,7 @@ account, its presence to friends, written at most once a `PRESENCE_TOUCH_EVERY_M
 | --- | --- | --- | --- |
 | `POST` | `/api/auth/signin` | none | E2E mode only: a fixture account's session |
 | `POST` | `/api/e2e/reseed` | none | E2E mode only, elsewhere a path nobody serves (404): R144's reseed on demand, which spec 10 calls first; answers `{ profiles, grantedCards, codes }`. The fixtures: `e2e-p1` and `e2e-p2`, active and granted every card past their starter cards; `e2e-pending`, pending, for spec 10; and `e2e-econ`, pending and a dev account in E2E mode alone, for spec 45, the one that walks the economy (R1310004) |
+| `POST` | `/api/e2e/rate-limits/reset` | none | E2E mode only, elsewhere a path nobody serves (404): R7887000, the API's R109 limiter emptied, every key's counts and refusals; answers `{ cleared }`, the keys it held. The e2e suite's `before:spec` calls it, so each spec file starts with every fixture account's whole minute; the reseed leaves the limiter alone |
 | `POST` | `/api/auth/username-signin` | none | a username and password: the session, never the address; limited per address and per username (R1443) |
 | `GET` | `/api/auth/me` | user | profile status, whether a code is still needed, the current match, series and live co-op match (`currentDuosMatchId`, R1566000), the caller's `username: { name, nextChangeAt, promptOwed }` (R1435), `ageCheckOwed` and `termsOwed` (R757000, R757001), `queued` (R897000), and `isDev`, whether `DEV_PROFILE_IDS` lists the caller (R1300000) |
 | `GET` | `/api/profile` | active | the account screen: who the caller is, their record and when the account was made (`createdAt`, R3733000) |
@@ -714,7 +715,10 @@ tab's two tables (`versions?mode=all&scope=all`, `versions?mode=all&scope=major`
 when. A read of one of those answers by anyone but a dev account, while the server holds none of the figures
 it is cut from, answers the row kept under its catalog version at once (`Tx::stats_answers_get`); when the
 generation moved or the build changed since, it also starts one refresh beside it, whose load writes the row
-again. With no row it waits for a load, as before. A write or read that fails is logged
+again. With no row it waits for a load, as before. A load that replaces a snapshot past its time and reads the
+generation the held snapshot's own load read reads no totals: it keeps that snapshot's figures from then and
+writes no answers, theirs standing (R7809000, `stats.snapshot.renewed`); Fetch live never renews, and
+`cutover.yml`'s dev-stats step bumps the generation with the rows it replaces. A write or read that fails is logged
 (`stats.answers.write_failed`, `stats.answers.read_failed`) and fails no answer. Fetch live drops every row
 (`Tx::stats_answers_clear`). Each load also keeps the win-rate table a match's snapshot is cut from, under
 `win-rates`, which no route answers: the bot pool's refresh (R3049002) reads that row alone

@@ -55,8 +55,8 @@ against the live catalog with every set previewed (R1420). Then it creates, full
 runs the gate's checks: no panic, a real ending inside the cap, every invariant, and a log that folds back to the live hash. The tools'
 `cargo test` runs the same through
 `the_checked_in_corpus_lints_clean_and_every_record_replays`, but that test is `#[ignore = "daily: …"]` (#4093) and runs in the daily
-tests, so the daily run replays the whole corpus. A pull request replays only the records it adds or edits (#6824):
-`the_corpus_records_a_pull_request_adds_or_edits_lint_clean_and_replay` lints and replays each, failing by its name, and passes with a
+tests, so the daily run replays the whole corpus. A pull request lints every record and replays only the records it adds or edits (#6824):
+`the_corpus_records_a_pull_request_adds_or_edits_lint_clean_and_replay` fails on any record's lint and replays each touched live one, failing by its name, and passes with a
 note when the checkout reads no base.
 
 ## Scope

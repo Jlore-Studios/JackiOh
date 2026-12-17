@@ -95,6 +95,7 @@ import { CraftEditor } from "./craft/CraftEditor.tsx";
 import { closeSequence, useSequenceSecondsLeft } from "./sequenceClock.ts";
 import MarketPrompt from "./MarketPrompt.tsx";
 import { faceModelIn, liveFace, sameFaceInfo } from "./faces.ts";
+import { pickRange } from "./promptRange.ts";
 import { useKept } from "./useKept.ts";
 import { lastInputWasKey } from "./focusKeeper.ts";
 import { DISCOVER_OPTION_LIMIT, X_CARD_LIMIT, sideOf, testid } from "./contract.ts";
@@ -1806,7 +1807,7 @@ function PromptModal(props: {
         ? picker.items.filter((item) => !named.has(item.key) || (confirms && selected.includes(item.key)))
         : [];
     const cancels = !readOnly && props.onCancel !== undefined;
-    const range = picker.min === picker.max ? formatNumber(picker.min) : `${formatNumber(picker.min)}–${formatNumber(picker.max)}`;
+    const range = pickRange(picker.min, picker.max);
     return (
       <div className="prompt-scrim" data-testid="prompt-scrim" data-read-only={readOnly ? "true" : undefined}>
         {picker.lanes === undefined ? null : <LanePick lanes={picker.lanes} readOnly={readOnly} />}
@@ -1863,7 +1864,7 @@ function PromptModal(props: {
     );
   }
 
-  const range = picker.min === picker.max ? formatNumber(picker.min) : `${formatNumber(picker.min)}–${formatNumber(picker.max)}`;
+  const range = pickRange(picker.min, picker.max);
 
   return (
     <div

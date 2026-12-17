@@ -1,5 +1,5 @@
 //! M #87 Tatches the Totem (SPEC §8.8 row 87, §3.1, R464, R64, R1, R97, R4285004, R448, R440, R767000, R2179002,
-//! R1178000, R1857000, R1837000, R1162, R1382, R1424, R70, R386, R783005, R7203003). A deck trigger (C+ #37 Wardrum's)
+//! R1178000, R1857000, R1837000, R1162, R1382, R1424, R70, R386, R783005, R7203003, R7619000). A deck trigger (C+ #37 Wardrum's)
 //! on `cardResolved` of a `tribal_play`: `summon_this` into the leftmost open unit zone (R64), no Cry (R1),
 //! the first either player sees of it (R97); no open zone, it stays. A Tatches in the hand stays there
 //! (R4285004): `script_v0_6_7k` keeps the hand summon of v0.6.4c to v0.6.7k and `script_v0_6_4c` the
@@ -160,6 +160,17 @@ mod tests {
                 }));
                 s.play(VANILLA, json!({}));
                 assert_eq!(s.unit(P1, 2).map(|card| card.def_id), Some(TATCHES.to_string()), "radiant {radiant}");
+            }
+        }
+
+        /// R7203003: issue #7203 made both faces 0/3 (Radiant 0/6) with Can't Defend.
+        #[test]
+        fn r7203003_both_faces_are_0_3_and_0_6_with_cant_defend() {
+            crate::register_all();
+            let def = crate::card_def(ID);
+            for (face, health) in [(&def.base, 3), (&def.radiant, 6)] {
+                assert_eq!(face.keywords, vec![Keyword::CantDefend]);
+                assert_eq!((face.attack, face.health), (Some(0), Some(health)));
             }
         }
 

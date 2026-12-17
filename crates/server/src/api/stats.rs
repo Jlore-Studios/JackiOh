@@ -1200,7 +1200,7 @@ async fn kept_snapshot<T>(
             held: Arc::clone(snapshot),
         }));
     }
-    let source = SnapshotSource::of(app, folds);
+    let source = SnapshotSource::of(app, &keep, folds);
     if let Some(figure) = held(now) {
         refresh(keep, async move { source.load().await });
         return Ok(CutFrom::Held(figure));
@@ -1347,16 +1347,19 @@ struct SnapshotSource {
     load: Arc<Mutex<SnapshotLoad>>,
     folds: bool,
     answers: Arc<AnswerSource>,
+    /// R7809000.
+    renews: RenewSlot,
 }
 
 impl SnapshotSource {
-    fn of(app: &App, folds: bool) -> SnapshotSource {
+    fn of(app: &App, keep: &KeptTotalsCell, folds: bool) -> SnapshotSource {
         SnapshotSource {
             db: app.db.clone(),
             version: app.catalog.version.clone(),
             load: Arc::clone(&app.card_stats.load),
             folds,
             answers: app.card_stats.answer_source(app),
+            renews: app.card_stats.renew_slot(keep),
         }
     }
 
@@ -1365,6 +1368,7 @@ impl SnapshotSource {
     /// public answers written with it in the last step.
     async fn load(&self) -> Result<Arc<Snapshot>, ApiError> {
         let mut ticket = LoadTicket::begin(Arc::clone(&self.load));
+        let renews = lock(&self.renews).take();
         // R5364000: before any totals, so a kept answer never claims a fold its figures lack. A failure keeps
         // no answer and fails no load.
         let generation = generation_in(&self.db)
@@ -1373,6 +1377,12 @@ impl SnapshotSource {
                 tracing::warn!(event = "stats.answers.write_failed", message = %error.message);
             })
             .ok();
+        // R7809000: no fold since, so kept from now.
+        if let Some(renewed) = renews.and_then(|held| held.renewed(generation, now_ms())) {
+            tracing::info!(event = "stats.snapshot.renewed", generation = renewed.generation);
+            ticket.done = true;
+            return Ok(Arc::new(renewed));
+        }
         let history = patch_history();
         let records = totals_in(&self.db, None, false, CardRows::None).await?;
         let plays = self.folds.then(deck_play_versions);
@@ -1382,6 +1392,7 @@ impl SnapshotSource {
         let totals = totals_in(&self.db, None, false, CardRows::Folds(folds)).await?;
         ticket.step(LoadStep::Snapshot);
         let mut snapshot = Snapshot::new(totals, &self.version, now_ms());
+        snapshot.generation = generation;
         // R5271001: the first-read window is cut here, in the last step, so a read that gave up before the
         // snapshot landed leaves no cut for the next to wait on.
         let key = shared_key(&self.version);
@@ -1633,7 +1644,7 @@ fn refresh_snapshot(app: &App, reach: Reach) {
     if keep.cell.get().is_some() {
         return;
     }
-    let source = SnapshotSource::of(app, folds);
+    let source = SnapshotSource::of(app, &keep, folds);
     refresh(keep, async move { source.load().await });
 }
 
@@ -2074,7 +2085,12 @@ struct TotalsCells {
     /// The cell that folds them in, made when the play versions' table asks after a read of `kept` that
     /// does not.
     folded: Option<KeptTotalsCell>,
+    /// R7809000: the snapshot `kept` replaces, until its load takes it.
+    renews: RenewSlot,
 }
+
+/// SPEC §11 R7809000: taken by the load before any read, so one snapshot is held at a time (R5245000).
+type RenewSlot = Arc<Mutex<Option<Arc<Snapshot>>>>;
 
 /// R3067000: the snapshot, and when its load finished (R5245000).
 struct KeptTotals {
@@ -2084,9 +2100,11 @@ struct KeptTotals {
 
 /// R7748000: every patch's records, and the card totals folded for `at` (`window_folds`).
 struct Snapshot {
-    totals: StatsTotals,
+    totals: Arc<StatsTotals>,
     at: String,
     loaded_at: i64,
+    /// R7809000: the generation read before its load.
+    generation: Option<i64>,
     /// R5271001: the window at `shared_key`, cut by the load; none for a version the snapshot does not hold.
     shared: Option<(ReportKey, Arc<KeptWindow>)>,
 }
@@ -2094,11 +2112,24 @@ struct Snapshot {
 impl Snapshot {
     fn new(totals: StatsTotals, at: &str, loaded_at: i64) -> Snapshot {
         Snapshot {
-            totals,
+            totals: Arc::new(totals),
             at: at.to_string(),
             loaded_at,
+            generation: None,
             shared: None,
         }
+    }
+
+    /// SPEC §11 R7809000: kept from `now` when `generation` is the one read before its load.
+    fn renewed(&self, generation: Option<i64>, now: i64) -> Option<Snapshot> {
+        let generation = generation?;
+        (self.generation? == generation).then(|| Snapshot {
+            totals: Arc::clone(&self.totals),
+            at: self.at.clone(),
+            loaded_at: now,
+            generation: Some(generation),
+            shared: self.shared.clone(),
+        })
     }
 
     /// R7748000: only the version it folds for.
@@ -2325,8 +2356,12 @@ impl KeptReports {
             // load still under way is kept, to be joined, so no second folding load starts beside it
             // (R5174000).
             let folds = reach == Reach::Folded;
-            let folding = kept
-                .take()
+            let old = kept.take();
+            let held = old
+                .as_ref()
+                .filter(|cells| cells.kept_folds == folds)
+                .and_then(|cells| cells.kept.cell.get().cloned());
+            let folding = old
                 .and_then(|cells| cells.folded)
                 .filter(|folded| folded.cell.get().is_none());
             *kept = Some(match folding {
@@ -2334,11 +2369,13 @@ impl KeptReports {
                     kept: folding,
                     kept_folds: true,
                     folded: None,
+                    renews: RenewSlot::default(),
                 },
                 folded => TotalsCells {
                     kept: Keep::new(None),
                     kept_folds: folds,
                     folded,
+                    renews: Arc::new(Mutex::new(held)),
                 },
             });
         }
@@ -2350,6 +2387,14 @@ impl KeptReports {
         (folded.clone(), true)
     }
 
+    /// R7809000: what a load filling `keep` may renew; none but for the kept cell.
+    fn renew_slot(&self, keep: &KeptTotalsCell) -> RenewSlot {
+        lock(&self.totals)
+            .as_ref()
+            .filter(|cells| Arc::ptr_eq(&cells.kept.cell, &keep.cell))
+            .map_or_else(RenewSlot::default, |cells| Arc::clone(&cells.renews))
+    }
+
     /// R1583000: the play rates' cell made less than `PLAY_RATES_REFRESH_SECONDS` before `now`, or a new
     /// empty one (R5245000: serving the rates it replaces while it fills).
     fn play_rates_cell(&self, now: i64) -> PlayRatesCell {
@@ -2359,7 +2404,7 @@ impl KeptReports {
     /// R5274000: a dev account's Fetch live. Every figure kept is let go, and the snapshot with them, so the
     /// next read loads the totals again and waits; R5364000: and what was read of the kept answers, which
     /// `post_refresh` drops first. A load under way is kept, to be joined, and so is a folding load
-    /// (R5174000). The play rates are kept (`PLAY_RATES_REFRESH_SECONDS`).
+    /// (R5174000). The play rates are kept (`PLAY_RATES_REFRESH_SECONDS`). Nothing renews (R7809000).
     pub fn let_go(&self) {
         lock(&self.stored).clear();
         lock(&self.entries).clear();
@@ -2368,6 +2413,9 @@ impl KeptReports {
         lock(&self.versions).clear();
         lock(&self.hall).clear();
         let mut totals = lock(&self.totals);
+        if let Some(cells) = totals.as_ref() {
+            lock(&cells.renews).take();
+        }
         if totals
             .as_ref()
             .is_some_and(|cells| cells.kept.cell.get().is_some())
@@ -2380,6 +2428,7 @@ impl KeptReports {
                 kept: folding,
                 kept_folds: true,
                 folded: None,
+                renews: RenewSlot::default(),
             });
         }
     }
@@ -3938,6 +3987,7 @@ mod tests {
                 defs: CardDefs::default(),
                 build: None,
             }),
+            renews: RenewSlot::default(),
         };
         let snapshot = source.load().await.expect("the snapshot loaded");
         let (key, window) = snapshot.shared.as_ref().expect("the load cut no shared window");
@@ -4038,6 +4088,82 @@ mod tests {
         Arc::new(Snapshot::new(StatsTotals::default(), "x", loaded_at))
     }
 
+    /// R7809000.
+    #[test]
+    fn r7809000_a_snapshot_renews_only_at_the_generation_its_load_read() {
+        let mut held = Snapshot::new(StatsTotals::default(), "x", 0);
+        assert!(
+            held.renewed(Some(7), LOADED).is_none(),
+            "a snapshot with no generation renewed"
+        );
+        held.generation = Some(7);
+        assert!(
+            held.renewed(None, LOADED).is_none(),
+            "an unread generation renewed"
+        );
+        assert!(held.renewed(Some(8), LOADED).is_none(), "a fold since renewed");
+        let renewed = held
+            .renewed(Some(7), LOADED)
+            .expect("no fold since, so it renews");
+        assert_eq!(renewed.loaded_at, LOADED);
+        assert_eq!(renewed.generation, Some(7));
+        assert_eq!(renewed.at, held.at);
+        assert!(
+            Arc::ptr_eq(&renewed.totals, &held.totals),
+            "the renewal copied the totals"
+        );
+    }
+
+    /// R7809000: only the kept cell past its time hands its load the held snapshot, once.
+    #[test]
+    fn r7809000_only_the_kept_cell_past_its_time_hands_its_load_the_held_snapshot() {
+        let reports = KeptReports::default();
+        let (first, _) = reports.totals_cell(0, Reach::Kept);
+        let held = snapshot_at(0);
+        assert!(first.cell.set(Arc::clone(&held)).is_ok());
+        assert!(
+            lock(&reports.renew_slot(&first)).is_none(),
+            "the first load had one to renew"
+        );
+
+        let (next, folds) = reports.totals_cell(ttl_ms(), Reach::Kept);
+        assert!(!folds);
+        let slot = reports.renew_slot(&next);
+        let renews = lock(&slot).take().expect("the next load had nothing to renew");
+        assert!(Arc::ptr_eq(&renews, &held));
+        assert!(
+            lock(&reports.renew_slot(&next)).is_none(),
+            "a second load took the snapshot again"
+        );
+
+        let (folded, folds) = reports.totals_cell(ttl_ms() + 1, Reach::Folded);
+        assert!(folds);
+        assert!(
+            !Arc::ptr_eq(&folded.cell, &next.cell),
+            "PREMISE: the folding cell is the one beside"
+        );
+        assert!(
+            lock(&reports.renew_slot(&folded)).is_none(),
+            "the folding cell renews the kept snapshot"
+        );
+
+        assert!(next.cell.set(snapshot_at(ttl_ms())).is_ok());
+        assert!(folded.cell.set(snapshot_at(ttl_ms())).is_ok());
+        let (again, _) = reports.totals_cell(2 * ttl_ms(), Reach::Folded);
+        assert!(
+            lock(&reports.renew_slot(&again)).is_none(),
+            "a folding load renews a snapshot that does not fold"
+        );
+
+        assert!(again.cell.set(snapshot_at(2 * ttl_ms())).is_ok());
+        reports.let_go();
+        let (after, _) = reports.totals_cell(4 * ttl_ms(), Reach::Kept);
+        assert!(
+            lock(&reports.renew_slot(&after)).is_none(),
+            "a load after Fetch live renews"
+        );
+    }
+
     async fn settle<T>(keep: &Keep<T>) {
         for _ in 0..SETTLE_TURNS {
             tokio::task::yield_now().await;
@@ -4083,6 +4209,13 @@ mod tests {
         assert!(!folds);
         assert!(next.cell.get().is_none(), "no next snapshot was asked for");
         assert!(next.last.is_none());
+        // R7809000: and its renew slot.
+        assert_eq!(
+            Arc::strong_count(&held),
+            2,
+            "the snapshot past its time is held by more than its renew slot"
+        );
+        drop(lock(&reports.renew_slot(&next)).take());
         assert_eq!(
             Arc::strong_count(&held),
             1,

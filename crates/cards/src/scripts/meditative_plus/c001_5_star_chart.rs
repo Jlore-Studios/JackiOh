@@ -133,6 +133,16 @@ mod tests {
         }
 
         #[test]
+        fn r5347010_a_map_it_charts_holds_no_mana_node() {
+            for n in 0..20 {
+                let mut s = charting(&format!("star-chart-no-mana-{n}"), false, None);
+                s.play(ID, json!({}));
+                let map = s.state().players.p1.starscape.clone().expect("the first travel charts a map");
+                assert!(!map.nodes.contains(&StarscapeReward::Mana), "seed {n}: {:?}", map.nodes);
+            }
+        }
+
+        #[test]
         fn r2521008_it_stops_at_the_edge_adding_edge_of_the_universe() {
             let mut s = charting("star-chart-edge", false, Some(STARSCAPE_EDGE_TRAVELS - 1));
             s.play(ID, json!({}));

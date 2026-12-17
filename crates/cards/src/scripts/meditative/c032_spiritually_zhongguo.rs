@@ -299,7 +299,7 @@ mod tests {
             use super::*;
 
             #[test]
-            fn r920_learning_reaches_only_the_opponent_and_the_hand_cards_and_units_are_radiant() {
+            fn radiant_learning_reaches_only_the_opponent_and_the_hand_cards_and_units_are_radiant() {
                 let mut s = casting("spiritually-radiant", true);
                 s.play(SPIRITUALLY, json!({}));
                 assert!(!s.hand(P2).is_empty());
