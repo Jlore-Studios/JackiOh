@@ -63241,6 +63241,8 @@
       "taken_asks": []
     },
     "8120": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-17T19:49:12Z",
@@ -63254,8 +63256,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the admin Duos replay page cannot overflow its step window\"} -->\n- The overflow is fixed with a one-line change plus its regression test, and nothing else in the repo was touched.\n- What changed: `get_duos_replay` in [crates/server/src/api/admin.rs](/home/runner/work/_temp/work/item-8112/crates/server/src/api/admin.rs) now computes `from.saturating_add(count).min(total)` instead of `(from + count).min(total)`, so a huge `count` clamps to the bounded tail page instead of overfl\u2026\n- How I tested it: I wrote the test first and ran it against the unfixed code, and it failed with exactly the reported bug (`panicked at crates/server/src/api/admin.rs:791: attempt to add with overflow`). After the fix, all 3 `r7676001` tests pass, the full `api::admin::` suite passes (45 passed, 0 f\u2026\n- Decisions the task left open: none, really \u2014 the plan and the judge's narrowing settled everything (saturating fix only, no `REPLAY_PAGE_STEPS` cap so large admin tail pages stay uncapped, no SPEC change, error texts byte-identical). The one judgment call was where to assert the refusal message: I \u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-8112 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-8112/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 8112,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-17T20:33:06Z",
         "from_run": "50142622020",
         "gates": [
           {
@@ -63380,7 +63385,14 @@
         "source": "build",
         "until": "2026-12-17T20:59:55Z"
       },
+      "pending_request": false,
+      "provider": "muse-2",
       "queued_at": "2026-12-17T20:29:55Z",
+      "run_id": "pending:0251f14f-1797539528",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-17T20:33:06Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -63394,9 +63406,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-17T20:26:09Z",
+    "at": "2026-12-17T20:33:06Z",
     "url": "",
-    "what": "plan #8119 on muse-3"
+    "what": "review #8120 on muse-2"
   },
   "last_sweep": {
     "at": "2026-12-17T20:21:50Z",
