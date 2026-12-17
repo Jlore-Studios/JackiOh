@@ -58709,6 +58709,25 @@
         "why": "Rule 2 (The AI: its decisions or its search): the fix charges an AI root probe step in crates/ai/src/evaluate.rs, with a ruling and a screen of how the AI plays"
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          7942,
+          7885,
+          7951,
+          7975
+        ],
+        "building": [
+          7885,
+          7951,
+          7975
+        ],
+        "ends": "2026-12-17T12:44:30Z",
+        "paths": [
+          "crates/ai/src/config.rs",
+          "spec/09-architecture/9.9-practice-ai.md"
+        ],
+        "since": "2026-12-17T10:44:30Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-17T10:36:24Z",
