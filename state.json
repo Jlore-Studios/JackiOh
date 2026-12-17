@@ -61976,7 +61976,7 @@
       "verdict_rounds": 1
     },
     "8097": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
       "difficulty_by": {
         "at": "2026-12-17T17:30:56Z",
@@ -62012,25 +62012,24 @@
         "reason": "planned on sonnet",
         "trail": "- Bash: {\"command\": \"cd apps/web/src/game && sed -n 2075,2170p Prompt.tsx && grep -n \\\"useMemo\\\\|^import\\\" Prompt.tsx | head -50 && sed -n 985,1005p Game.tsx\"}\n- Bash: {\"command\": \"grep -n \\\"<Prompt$\\\\|<Prompt \\\" Game.tsx | head; grep -n \\\"<Prompt\\\" -A14 Game.tsx | grep -n \\\"legal\\\\|interaction\\\\|view\\\" ; ls Prompt*.test.tsx; grep -n \\\"react-hooks\\\" /home/runner/wo\u2026\n- Bash: {\"command\": \"cat > /home/runner/work/_temp/work/item-8097/.bot-plan.md <<'EOF'\\n## Decisions\\n\\n- **Hook placement.** `Prompt` (`apps/web/src/game/Prompt.tsx`, near `const readOnly`) has early return\u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"a few-line useMemo in one web file (apps/web/src/game/Prompt.tsx); no engine, AI, cross-crate, migration or 40-file change\"} -->"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
-      "owner": "claude-7",
-      "owner_since": "2026-12-17T17:27:39Z",
-      "owner_why": "handed off from `muse-4`: `muse-4` is busy: its lanes are all taken",
+      "live": "building",
+      "owner": "muse-1",
+      "owner_since": "2026-12-17T19:33:13Z",
+      "owner_why": "handed off from `claude-7`: `claude-7` is busy: its lanes are all taken",
       "pending_request": false,
       "planned_at": "2026-12-17T17:31:00Z",
       "planned_by": "`claude-7` (claude, `sonnet`, medium)",
       "planned_by_id": "claude-7",
       "planned_model": "sonnet",
       "planned_tier": "medium",
-      "provider": "claude-7",
+      "provider": "muse-1",
       "queued_at": "2026-12-17T17:24:55Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "50113979903",
+      "run_id": "pending:e37a9737-1797535930",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-17T17:27:39Z",
+      "started_at": "2026-12-17T19:33:13Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -63011,9 +63010,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-17T19:27:55Z",
+    "at": "2026-12-17T19:33:13Z",
     "url": "",
-    "what": "spot-check #8092 on claude-1"
+    "what": "build #8097 on muse-1"
   },
   "last_sweep": {
     "at": "2026-12-17T19:10:03Z",
