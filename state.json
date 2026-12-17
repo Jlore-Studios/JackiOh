@@ -56116,6 +56116,36 @@
     "7942": {
       "action": "review",
       "asks": [],
+      "decision": {
+        "asked_at": "2026-12-17T04:53:15Z",
+        "assigned": [
+          "jgoetzmann",
+          "MaxGoetzmann"
+        ],
+        "default": 1,
+        "ends": "2026-12-18T04:53:15Z",
+        "hours": 24,
+        "kind": "revise",
+        "model": "sonnet",
+        "options": [
+          {
+            "change": "Resume in a continued run, or on a person's machine with more than 150 minutes: rebuild the candidate (1.0) and the control (0.5), then rerun `arena --a self --b bin:<control> --set improve-dev --forks --save .forkscreen.save` in this worktree. Record the tally in the config comment, keep 1.0 only if `forkEdgeLow` is above 0, and delete the save file.",
+            "tradeoff": "It keeps the pre-registered design and the 74 deals already played, but it costs about 4 more hours of compute and one or more extra runs. The reviewer will keep blocking until the screen is read."
+          },
+          {
+            "change": "Close the issue and drop the branch (or merge a revert-only change that records the screen as abandoned), leaving `trap_reveal` at 0.5.",
+            "tradeoff": "It spends no more compute, but the knob stays untuned and the roughly 2.5 hours already spent on 74 deals are lost."
+          },
+          {
+            "change": "Rerun a smaller screen (for example `--games 100`) as a fresh pre-registered screen that ignores the 74 saved deals.",
+            "tradeoff": "It is cheaper, but it needs a new decision on the size. Fewer live forks make an inconclusive read much more likely, and it discards the deals already played."
+          }
+        ],
+        "problem": "The reviewer's blocking findings hold. Pass 1 left `AI_EVAL.trap_reveal` at 1.0 with the fork screen unfinished: `.forkscreen.save` has 74 of the 200 trunk deals. Nothing shows 1.0 wins, so it must not ship. I reverted the constant to 0.5 in this pass, so the branch no longer changes any AI behaviour.\n\nI cannot finish the screen inside a pass. The earlier control and candidate binaries and the build directory are gone, so both need a full release rebuild. The remaining 126 deals run at roughly 0.4 to 0.6 deals per minute on 4 cores, about 4 hours. A pass is limited to 150 minutes. The issue also requires that the candidate (1.0) and the size (200 trunk games, no `--extend`) were fixed before the run, and that there is no second read. So I cannot shrink the screen or rerun it from scratch. A person has to choose how the remaining compute gets spent.\n\nUntil the screen is read, the config comment cannot record a tally, so the acceptance items for the tally and the kept, reverted or inconclusive decision stay open. I left `.forkscreen.save` in the tree on purpose as the resume state. It must be deleted before this merges, as `training/improve.md` says.",
+        "provider": "claude-3",
+        "question": "How should the remaining 126 deals of the fork screen of `trap_reveal` 1.0 be played?",
+        "why": "it follows the issue's pre-registered design and reuses the 74 deals already played. The only open question is where the compute comes from."
+      },
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-17T01:49:16Z",
@@ -56133,6 +56163,7 @@
       "live": "reviewing",
       "pending_request": false,
       "provider": "claude-3",
+      "question": "How should the remaining 126 deals of the fork screen of `trap_reveal` 1.0 be played?",
       "queued_at": "2026-12-17T04:47:21Z",
       "run_id": "49978631438",
       "runs_on": "ubuntu-latest",
