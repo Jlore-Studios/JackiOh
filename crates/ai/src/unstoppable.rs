@@ -26,7 +26,8 @@ use crate::evaluate::Prices;
 use crate::lethal::find_lethal;
 use crate::observe::{HIDDEN_DEF_ID, redact};
 use crate::simulate::{
-    LineStatus, create_node_counter, create_tally_counter, line_status, note_sim_panic, position_key, simulate,
+    LineStatus, create_node_counter, create_tally_counter, line_status, note_sim_panic, position_key,
+    simulate,
 };
 use crate::types::NodeCounter;
 
