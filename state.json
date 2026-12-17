@@ -57426,11 +57426,11 @@
       "action": "plan",
       "asks": [],
       "difficulty_by": {
-        "at": "2026-12-17T08:08:35Z",
+        "at": "2026-12-17T08:28:42Z",
         "difficulty": "hard",
-        "provider": "muse-2",
-        "tier": "medium",
-        "why": "Rule 2 (The AI: its decisions or its search, crates/ai/src/) decides it: the change tunes the AI death-share weight in crates/ai/src/config.rs."
+        "provider": "claude-1",
+        "tier": "strong",
+        "why": "Rule 2 (The AI: its decisions or its search) holds: the change retunes AI_EVAL.death in crates/ai/src/config.rs, the weight behind the practice AI's keep and trade decisions, by a fork screen spanning several runs"
       },
       "failures": 0,
       "forced": false,
