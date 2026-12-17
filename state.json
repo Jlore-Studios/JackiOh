@@ -57213,9 +57213,11 @@
         "by": "`claude` (strong)",
         "sha": "3e816c4670da0d9976a3e5b4e6ba8f56f7eb48c2"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-17T22:03:15Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-17T22:24:36Z",
         "family": "claude",
@@ -57225,6 +57227,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- Bash: {\"command\": \"head -c 3000 .bot-notes.md | head -50; sed -n 60,175p apps/admin/src/Audit.tsx\"}\n- Bash: {\"command\": \"sed -n 45,80p apps/admin/src/section.ts; grep -n \\\"Apply\\\\|Older keeps\\\" apps/admin/src/Dashboard.test.tsx | sed -n 1,40p\"}\n- Bash: {\"command\": \"sed -n 905,1020p apps/admin/src/Dashboard.test.tsx\"}\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='apps/admin/src/Audit.tsx'\\ns=open(p).read()\\nold=\\\"\\\"\\\" setDateError(null);\\n setApplied({ profileId\\\"\\\"\\\"\\nnew=\\\"\\\"\\\" if (since.ms !== undefined && until.ms !== un\u2026\n- said: Whitespace mismatch in the first anchor (the `old` lacked the exact indentation of the following line).\n- Bash: {\"command\": \"grep -n \\\"setDateError(null)\\\" -A2 apps/admin/src/Audit.tsx | cat -A | head\"}\n- Bash: {\"command\": \"sed -i 's/setApplied({ profileId\\\"\\\"\\\"/setApplied({ profileId: profileInput\\\"\\\"\\\"/; s/^new=\\\"\\\"\\\" if/new=\\\"\\\"\\\" if/' /dev/null; python3 - <<'EOF'\\np='apps/admin/src/Audit.tsx'\\ns=open(p)\u2026\n- said: Now the tests.\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='apps/admin/src/Dashboard.test.tsx'\\ns=open(p).read()\\nmarker=' it(\\\"Clear empties the time window too\\\", async () => {'\\ntests=''' it(\\\"Apply with Since after Until\u2026\n- Bash: {\"command\": \"cp apps/admin/src/Audit.tsx /tmp/Audit.new && git checkout apps/admin/src/Audit.tsx && pnpm exec vitest run --project admin apps/admin/src/Dashboard.test.tsx 2>&1 | grep -E \\\"FAIL|Tests \u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the admin Audit filter names a since-after-until range before sending it\"} --> Apply on the admin Audit tab now refuses a Since later than Until before it sends anything. It shows `since must not be after until` in the existing date-error slot (`role=\"a\u2026"
       },
+      "interruptions": 0,
       "issue": 8130,
       "kind": "review",
       "live": "reviewing",
