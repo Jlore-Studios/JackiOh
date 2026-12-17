@@ -55402,6 +55402,13 @@
     "7930": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-17T03:12:02Z",
+        "difficulty": "medium",
+        "provider": "muse-3",
+        "tier": "medium",
+        "why": "No hard line holds: single-crate golden fixture wiring across ~4 files, not engine rules, AI, cross-crate design, a migration, or 40+ files."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
