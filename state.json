@@ -83383,13 +83383,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-23T01:09:50Z",
-        "number": 4533,
-        "title": "Patch: the AI's reply spends the opponent's Credits and Trades away its dead Tradables",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-23T01:08:53Z",
         "number": 4514,
         "title": "Patch: the AI rules out the traps a face-down card cannot be, by the public events it has sat through without revealing",
@@ -84783,15 +84776,17 @@
         "title": "Patch: the queue population readout shares one in-flight count",
         "verdict": "auto-rejected",
         "why": "rejected by the judge"
+      },
+      {
+        "at": "2026-12-17T06:23:03Z",
+        "number": 7957,
+        "reason": "R2092000 and the code chose rematch offers 'in memory, not rows' on purpose (spec/rulings/R2092000.md:12; rematch.rs:55), so a store table undoes that decision",
+        "title": "Patch: rematch offers survive a server restart",
+        "verdict": "auto-rejected",
+        "why": "rejected by the judge"
       }
     ],
     "declined": [
-      {
-        "at": "2026-11-23T01:24:44Z",
-        "number": 4537,
-        "title": "Patch: changing an audit filter cannot mix in an older page from the previous filter",
-        "why": "closed unbuilt by a person (not planned)"
-      },
       {
         "at": "2026-11-23T01:24:50Z",
         "number": 4536,
@@ -85987,6 +85982,13 @@
         "number": 7955,
         "reason": "R1996000 chose 'Not shared in flight' on purpose (spec/rulings/R1996000.md:11), so sharing one in-flight count undoes the owner's call",
         "title": "Patch: the queue population readout shares one in-flight count",
+        "why": "rejected by the judge"
+      },
+      {
+        "at": "2026-12-17T06:23:03Z",
+        "number": 7957,
+        "reason": "R2092000 and the code chose rematch offers 'in memory, not rows' on purpose (spec/rulings/R2092000.md:12; rematch.rs:55), so a store table undoes that decision",
+        "title": "Patch: rematch offers survive a server restart",
         "why": "rejected by the judge"
       }
     ],
