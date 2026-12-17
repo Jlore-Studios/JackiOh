@@ -452,7 +452,10 @@ pub fn choose_cost_in_hand(args: ChooseCostInHandArgs) -> Effect {
             resume,
         );
         asked.owner = Some(owner);
-        open_prompt(ctx, asked);
+        // R7599000: its groups name every card of that hand.
+        if open_prompt(ctx, asked).is_some() {
+            crate::revealed_hand::mark_hand_shown(ctx.state, whose);
+        }
     })
 }
 

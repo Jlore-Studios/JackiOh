@@ -98,11 +98,16 @@ fn mutate_hidden(state: &GameState, seat: PlayerId, seed: i64) -> GameState {
     let opp = seat.opponent();
     let pool = ai_pool();
     let traps = trap_pool();
-    // A hand revealed to the seat is known to it (`hidden_instance_ids`), so only an unrevealed one changes.
+    // A hand revealed to the seat is known to it (`hidden_instance_ids`), so only an unrevealed one changes;
+    // R7599000: so does a card revealed one at a time.
     let hand_hidden = !jackioh_engine::revealed_hand::hand_revealed_to(state, opp, seat);
+    let seen = state.players[opp].revealed_hand_cards.clone().unwrap_or_default();
     {
         let side = &mut out.players[opp];
-        let hand = side.hand.iter_mut().filter(|_| hand_hidden);
+        let hand = side
+            .hand
+            .iter_mut()
+            .filter(|card| hand_hidden && !seen.contains(&card.id));
         for card in hand.chain(side.library.iter_mut()) {
             card.def_id = rng.pick(&pool).cloned().unwrap_or_default();
             card.radiant = rng.coin();
@@ -1686,5 +1691,54 @@ mod r73_hidden_piles_sort_by_minted_number {
         assert!(!hidden_instance_ids(&state, AI).contains(&offered));
         let shown = card_by_id(&redact(&state, AI), &offered).map(|card| card.def_id.clone());
         assert_eq!(shown.as_deref(), Some("core-025"));
+    }
+}
+
+mod r7599000_seen_hand_cards {
+    use super::*;
+
+    #[test]
+    fn r7599000_a_card_the_seat_saw_stays_unredacted_and_keeps_its_place() {
+        let mut a = build(
+            "r7599000-observe",
+            spread(p2_a(), json!({ "hand": ["core-002", "core-011", "core-005"] })),
+            p1_side(),
+        );
+        let opp = PlayerId::P2;
+        // Highest id first, so the sort would move it.
+        a.players[opp].hand.reverse();
+        assert!(a.players[opp].hand.len() >= 3, "a hand to sort around");
+        let seen = a.players[opp].hand[0].clone();
+        a.players[opp].revealed_hand_cards = Some(vec![seen.id.clone()]);
+        assert!(!hidden_instance_ids(&a, AI).contains(&seen.id));
+        let public = redact(&a, AI);
+        let hand = &public.players[opp].hand;
+        assert_eq!(hand[0].id, seen.id, "the seen card keeps its place");
+        assert_eq!(hand[0].def_id, seen.def_id, "and its face");
+        let rest: Vec<i64> = hand[1..]
+            .iter()
+            .map(|card| {
+                assert_eq!(card.def_id, HIDDEN_DEF_ID);
+                card.id[1..].parse::<i64>().unwrap_or(i64::MAX)
+            })
+            .collect();
+        let mut ascending = rest.clone();
+        ascending.sort();
+        assert_eq!(rest, ascending, "the unseen cards sort into the places left");
+        assert_eq!(
+            hash_state(&redact(&public, AI)),
+            hash_state(&public),
+            "a second pass is a no-op"
+        );
+    }
+
+    #[test]
+    fn r7599000_the_seat_never_learns_which_of_its_cards_the_opponent_saw() {
+        let (a, _) = pair();
+        let mut seen = a.clone();
+        seen.players[AI].revealed_hand_cards = Some(vec![a.players[AI].hand[0].id.clone()]);
+        let public = redact(&seen, AI);
+        assert_eq!(public.players[AI].revealed_hand_cards, None);
+        assert_eq!(hash_state(&public), hash_state(&redact(&a, AI)));
     }
 }

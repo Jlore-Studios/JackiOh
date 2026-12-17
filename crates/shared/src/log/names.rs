@@ -2,9 +2,7 @@
 //! and the public board, so an unreadable card is never named; the sentinel names none.
 
 use indexmap::IndexMap;
-use jackioh_engine::wire::{
-    BackrowView, CardDef, GameEvent, HandView, PlayerId, PlayerView, QuestView, SideView,
-};
+use jackioh_engine::wire::{BackrowView, CardDef, GameEvent, PlayerId, PlayerView, QuestView, SideView};
 
 use crate::face::chinese::{chinese_name, is_glitch};
 use crate::face::fused::{DORMANT_STARSHIP_NAME, equipped_host, holds_dormant_starship};
@@ -55,10 +53,8 @@ pub fn find_card<'a>(view: &'a PlayerView, instance_id: &str, resolving: bool) -
         } else {
             &[&side.graveyard, &side.exile]
         };
-        let hand: &[_] = match &side.hand {
-            HandView::Cards(cards) => cards,
-            HandView::Count { .. } => &[],
-        };
+        // R7599000: a card revealed one at a time names itself too.
+        let hand = side.face_up_hand();
         for card in piles.iter().flat_map(|pile| pile.iter()).chain(hand) {
             if card.instance_id == instance_id {
                 return Some(Seen {

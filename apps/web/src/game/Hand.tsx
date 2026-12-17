@@ -12,11 +12,12 @@
 // played. R1297000, R1834004: the opponent's backs wear their seat's card back (`seat`), and a revealed card
 // or the lower hand of a watched or replayed game its seat's loadout (game/wearer.ts). #2267: the viewer's own
 // cards wear the hand hints that apply (HandHints.tsx, handHints.ts); backs and revealed cards (R434) wear none.
-// revealed cards (R434) wear none.
+// R7599000: while the game runs, each of the opponent's cards the viewer has seen (`SideView.revealedHand`) is
+// face up where it sits among the backs, read and never played, as R434's are.
 
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactElement, type ReactNode } from "react";
 
-import type { CardView, PlayerId, PlayerView } from "@jackioh/shared";
+import type { CardView, PlayerId, PlayerView, RevealedHandCard } from "@jackioh/shared";
 
 import { BadgeBubble } from "./badgeBubble.tsx";
 import Card, { isSelected } from "./Card.tsx";
@@ -40,6 +41,8 @@ export type HandProps = {
   cap?: number | undefined;
   /** R1141: on the opponent's seat, how many of their hand cards carry a mark. Never which. */
   marked?: number | undefined;
+  /** R7599000: on the opponent's seat while their hand is a count, each card in it the viewer has seen, at its place. */
+  seen?: RevealedHandCard[] | undefined;
   highlight?: Highlight;
   animating?: AnimatingMap;
   onClick?: (target: ClickTarget) => void;
@@ -78,6 +81,7 @@ function EmptyHand({ side }: { side: Side }): ReactElement {
 /**
  * R434: one of the opponent's cards at the game's end, a back turning over to its face. Both are
  * drawn; board.css shows the back first and flips to the face, and a reduced motion shows the face.
+ * R7599000: a card the viewer has seen turns over the same way as it is first seen.
  */
 function RevealedSlot({
   card,
@@ -107,6 +111,11 @@ export default function Hand(props: HandProps): ReactElement {
   const count = handCount(hand);
   const yours = side === "you";
   const revealed = !yours && Array.isArray(hand);
+  // R7599000: the opponent's seen cards by their place in a hand that is a count.
+  const seenAt = new Map<number, CardView>();
+  if (!yours && !Array.isArray(hand)) {
+    for (const shown of props.seen ?? []) seenAt.set(shown.index, shown.card);
+  }
   const hoverPreviews = useSetting("hoverPreviews");
   const landing = useLanding();
   // #3609: what the hint rows read of the view, one object while the viewer's Trades are one, so a new
@@ -122,7 +131,9 @@ export default function Hand(props: HandProps): ReactElement {
   // #3347: the fan springs where it reflows. A card's key is its instance id; a back has only its place.
   useHandSpring(
     rootRef,
-    Array.isArray(hand) && !revealed ? hand.map((card) => card.instanceId) : Array.from({ length: count }, (_unused, index) => `back-${index}`),
+    Array.isArray(hand) && !revealed
+      ? hand.map((card) => card.instanceId)
+      : Array.from({ length: count }, (_unused, index) => seenAt.get(index)?.instanceId ?? `back-${index}`),
   );
   /** The instance id tapped up, or null. Only ever set on the viewer's own hand. */
   const [tapped, setTapped] = useState<string | null>(null);
@@ -152,11 +163,15 @@ export default function Hand(props: HandProps): ReactElement {
 
   let cards: ReactNode;
   if (!Array.isArray(hand)) {
-    cards = Array.from({ length: hand.count }, (_unused, index) => (
-      <div key={`back-${index}`} className="hand-slot" style={{ "--i": index } as CSSProperties}>
-        <Card card={null} className="card-hand" backOf={props.seat} />
-      </div>
-    ));
+    cards = Array.from({ length: hand.count }, (_unused, index) => {
+      const seen = seenAt.get(index);
+      if (seen !== undefined) return <RevealedSlot key={seen.instanceId} card={seen} index={index} seat={props.seat} />;
+      return (
+        <div key={`back-${index}`} className="hand-slot" style={{ "--i": index } as CSSProperties}>
+          <Card card={null} className="card-hand" backOf={props.seat} />
+        </div>
+      );
+    });
   } else if (revealed) {
     cards = hand.map((card, index) => <RevealedSlot key={card.instanceId} card={card} index={index} seat={props.seat} />);
   } else {

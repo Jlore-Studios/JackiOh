@@ -232,6 +232,10 @@ export function cardInView(view: PlayerView, instanceId: string): CardView | nul
         if (card.instanceId === instanceId) return card;
       }
     }
+    // R7599000: a card seen in a hand that is a count.
+    for (const shown of seat.revealedHand ?? []) {
+      if (shown.card.instanceId === instanceId) return shown.card;
+    }
   }
   return null;
 }

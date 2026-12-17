@@ -11,6 +11,7 @@ pub mod sandbox;
 pub mod scorer;
 pub mod scraper;
 pub mod secrets;
+pub mod seen_hand;
 pub mod self_tribute;
 pub mod sets_not_shipped;
 pub mod setup;

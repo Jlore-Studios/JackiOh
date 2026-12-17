@@ -802,10 +802,15 @@ pub fn answer_targeting(
             .hand
             .iter()
             .position(|held| held.id == card.id);
+        let seen = crate::revealed_hand::is_marked(sink.state, defender, &card.id);
         crate::zones::remove_from_any_zone(sink.state, &mut card);
         if !crate::zones::place_on_field(sink.state, &mut card, slot, Default::default()) {
             // R4990000: a refused placement answers nothing; a card from the hand goes back.
             if let Some(at) = held_at {
+                // R7599000: seen where it was, it stays seen.
+                if seen {
+                    crate::revealed_hand::remark(sink.state, defender, &card.id);
+                }
                 sink.state.players[defender].hand.insert(at, card);
             }
             continue;

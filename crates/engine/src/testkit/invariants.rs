@@ -48,7 +48,7 @@
 //!      R384, R3061000).
 //!   I16 every card's record agrees with its pile (§3.2, R78, R766): `zone`, `owner` and `controller` (R747,
 //!      R2618000, R73, R12), and off the field no state R78's reset clears nor, in a graveyard or exile,
-//!      R766's price.
+//!      R766's price; each card a hand's `revealedHandCards` names sits in that hand (R5865300, R7599000).
 //!   I17 the state check ran (§4.5): no field unit at layered health 0 or less unless Indestructible with max
 //!      health above 0 (R69) or Dormant (R3539003), none in Defense that may not be (§4.5 step 1: R2179000,
 //!      R2657000, R3543002, R1849006), no losable hero (R2201000) at 0 or less (Duos: its pool, §13.4); mana
@@ -812,6 +812,18 @@ fn card_record_findings(state: &GameState) -> Vec<String> {
                         price.join(", ")
                     ));
                 }
+            }
+        }
+    }
+    // R5865300, R7599000: a card that left the hand is unseen, should it come back.
+    for player in PLAYER_IDS {
+        let side = &state.players[player];
+        for id in side.revealed_hand_cards.iter().flatten() {
+            if !side.hand.iter().any(|card| &card.id == id) {
+                found.push(format!(
+                    "I16 stale reveal: \"{id}\" is revealed in {player}'s hand but is not in it on turn {} (R7599000)",
+                    state.turn
+                ));
             }
         }
     }
@@ -3249,8 +3261,6 @@ fn concealed_copy_findings_of(state: &GameState, viewer: PlayerId, copy: &GameSt
     // §10.8: the viewer's own open prompt offers a rival's hand card by name ("Look at your opponent's hand and
     // choose"), which the hidden set reads. The copy keeps it blurred, under-sharing but never leaking, so that
     // one direction is no finding (the AI's answer scoring is the engine's to change, not this check's).
-    // R5865300 says the AI's sampled worlds do not yet read per-card reveals: the rival's cards revealed one at
-    // a time show in the hidden set while the copy still blurs them, the same under-sharing, so the same exception.
     let offered: IndexSet<&str> = state
         .pending
         .iter()
@@ -3260,11 +3270,6 @@ fn concealed_copy_findings_of(state: &GameState, viewer: PlayerId, copy: &GameSt
             Selection::Instance { instance_id } => Some(instance_id.as_str()),
             _ => None,
         })
-        .chain(
-            crate::revealed_hand::revealed_hand_of(state, opponent_of(viewer))
-                .into_iter()
-                .map(|card| card.id.as_str()),
-        )
         .collect();
     let mut judge = |where_: String, id: &str, copied: &CardInstance, hides: bool| {
         let stand_in = copied.def_id == HIDDEN_CARD_DEF_ID || copied.def_id == HIDDEN_TRAP_DEF_ID;
