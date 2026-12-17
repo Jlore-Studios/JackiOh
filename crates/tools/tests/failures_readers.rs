@@ -34,29 +34,57 @@ fn assert_no_match(pattern: &str, samples: &[&str]) {
     }
 }
 
-const COMPILE_ERROR_WITHOUT_GUARD: &str = r"^error(\[E\d+\])?: ";
-const COMPILE_ERROR_GUARDED: &str = r"^(test failed|\d+ targets failed)";
+fn split_negative_guard(live: &str) -> (String, Option<String>) {
+    let Some(start) = live.find("(?!") else {
+        return (live.to_string(), None);
+    };
+    let Some(close) = live[start + 3..].find(')') else {
+        return (live.to_string(), None);
+    };
+    let end = start + 3 + close;
+    let mut without = String::with_capacity(live.len());
+    without.push_str(&live[..start]);
+    without.push_str(&live[end + 1..]);
+    (without, Some(live[start + 3..end].to_string()))
+}
+
+fn split_positive_guard(live: &str) -> (String, Option<String>) {
+    let Some(start) = live.find("(?=") else {
+        return (live.to_string(), None);
+    };
+    let Some(close) = live[start + 3..].find(')') else {
+        return (live.to_string(), None);
+    };
+    let end = start + 3 + close;
+    let mut without = String::with_capacity(live.len());
+    without.push_str(&live[..start]);
+    without.push_str(&live[end + 1..]);
+    (without, Some(live[start + 3..end].to_string()))
+}
 
 fn compile_error_match(live: &str, sample: &str) -> Option<Vec<Option<String>>> {
+    let (without, guard) = split_negative_guard(live);
     assert!(
-        live.contains("(?!test failed"),
+        guard.is_some(),
         "COMPILE_ERROR keeps its (?!test failed|…) guard: {live:?}"
     );
-    let reader = regex::Regex::new(COMPILE_ERROR_WITHOUT_GUARD).expect("the translation compiles");
+    let reader = regex::Regex::new(&without).expect("the translation compiles");
     let matched = reader.find(sample)?;
     assert!(
         matched.start() == 0,
-        "{COMPILE_ERROR_WITHOUT_GUARD:?} matches {sample:?} at the start"
+        "{without:?} matches {sample:?} at the start"
     );
     let rest = &sample[matched.end()..];
-    let guarded = regex::Regex::new(COMPILE_ERROR_GUARDED).expect("the guard translation compiles");
-    if guarded.is_match(rest) {
-        return None;
+    if let Some(guarded) = guard {
+        let guarded = regex::Regex::new(&format!("^(?:{guarded})")).expect("the guard translation compiles");
+        if guarded.is_match(rest) {
+            return None;
+        }
     }
     Some(
         reader
             .captures(sample)
-            .unwrap_or_else(|| panic!("{COMPILE_ERROR_WITHOUT_GUARD:?} matches {sample:?}"))
+            .unwrap_or_else(|| panic!("{without:?} matches {sample:?}"))
             .iter()
             .skip(1)
             .map(|group| group.map(|matched| matched.as_str().to_string()))
@@ -64,22 +92,26 @@ fn compile_error_match(live: &str, sample: &str) -> Option<Vec<Option<String>>> 
     )
 }
 
-const VI_FAIL_WITHOUT_GUARD: &str =
-    r"^\s*FAIL\s+(?:\|([^|]+)\|\s+|([\w-]+)\s+)?(\S+)(?: > (.+?))?(?:\s+\[.*\])?\s*$";
-
 fn vi_fail_match(live: &str, sample: &str) -> Option<Vec<Option<String>>> {
-    assert!(live.contains("(?="), "VI_FAIL keeps its (?=…) guard: {live:?}");
-    let reader = regex::Regex::new(VI_FAIL_WITHOUT_GUARD).expect("the translation compiles");
-    let groups: Vec<Option<String>> = reader
-        .captures(sample)?
+    let (without, guard) = split_positive_guard(live);
+    assert!(guard.is_some(), "VI_FAIL keeps its (?=…) guard: {live:?}");
+    let reader = regex::Regex::new(&without).expect("the translation compiles");
+    let captures = reader.captures(sample)?;
+    let groups: Vec<Option<String>> = captures
         .iter()
         .skip(1)
         .map(|group| group.map(|matched| matched.as_str().to_string()))
         .collect();
     let bare = groups.get(1).and_then(|group| group.as_deref());
-    let file = groups.get(2).and_then(|group| group.as_deref()).unwrap_or("");
-    if bare.is_some() && !file.contains('/') && !file.contains('.') {
-        return None;
+    if bare.is_some()
+        && let Some(guarded_text) = guard.as_ref()
+    {
+        let guarded =
+            regex::Regex::new(&format!("^(?:{guarded_text})")).expect("the guard translation compiles");
+        let file_start = captures.get(3).expect("the file group matches").start();
+        if !guarded.is_match(&sample[file_start..]) {
+            return None;
+        }
     }
     Some(groups)
 }
@@ -253,6 +285,26 @@ fn vitest_markers_match_pinned_runner() {
             None,
             Some("web".to_string()),
             Some("src/game/board.test.ts".to_string()),
+            Some("setup > places traps".to_string())
+        ],
+    );
+    assert_eq!(
+        vi_fail_match(&live, " FAIL  web board.test.ts > setup > places traps")
+            .expect("the dot-only form matches"),
+        [
+            None,
+            Some("web".to_string()),
+            Some("board.test.ts".to_string()),
+            Some("setup > places traps".to_string())
+        ],
+    );
+    assert_eq!(
+        vi_fail_match(&live, " FAIL  web src/game/board > setup > places traps")
+            .expect("the slash-only form matches"),
+        [
+            None,
+            Some("web".to_string()),
+            Some("src/game/board".to_string()),
             Some("setup > places traps".to_string())
         ],
     );
