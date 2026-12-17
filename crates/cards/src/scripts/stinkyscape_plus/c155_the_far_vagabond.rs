@@ -1,7 +1,8 @@
 //! S+ #155 The Far Vagabond (SPEC §8.12 row S+ #155; §6.3 Summon Starships; R3539000, R3539001, R5382013, R1,
 //! R1748003). One Terminus Starship summoned holding its fixed loadout (`summon_starships`, R3539001), priced
 //! for its launch by hand (R3539000); the Radiant face's Starship is Radiant, hull and Pieces (R5382013).
-//! It draws from the twenty since #6216 (R6216004). `script_before_6216` keeps the ten of before it,
+//! It draws from the twenty since #6216 (R6216004). `script_before_7368` keeps Cold Sun's (6) (R7368001),
+//! `script_before_6216` the ten of before #6216,
 //! `script_before_5382` the (3) price and plain Radiant Starship, `script_v0_6_4c` the older loadouts
 //! (R767000). The prices are those `tests/cross/params.rs` r1748003 lists.
 
@@ -32,6 +33,14 @@ pub fn script() -> CardScripts {
     CardScripts {
         base: vagabond(LAUNCH_PRICE, voyage::blueprints, false),
         radiant: vagabond(RADIANT_LAUNCH_PRICE, voyage::blueprints, true),
+    }
+}
+
+/// R767000: until issue #7368, Cold Sun holding (6) (R7368001).
+pub fn script_before_7368() -> CardScripts {
+    CardScripts {
+        base: vagabond(LAUNCH_PRICE, voyage::blueprints_before_7368, false),
+        radiant: vagabond(RADIANT_LAUNCH_PRICE, voyage::blueprints_before_7368, true),
     }
 }
 

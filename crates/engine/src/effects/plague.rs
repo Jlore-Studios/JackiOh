@@ -176,13 +176,23 @@ fn label_of(state: &GameState, card: &CardInstance) -> String {
     def_of(Some(state), &card.def_id).name.clone()
 }
 
+/// R3554003: whether the placement's source (the resume's card) reaches `card` across the slash.
+fn source_reaches(state: &GameState, resume: &Resume, card: &CardInstance) -> bool {
+    let source = resume
+        .instance_id
+        .as_deref()
+        .and_then(|id| find_instance(state, id));
+    crate::geometry::reaches(state, source, card)
+}
+
 /// Open the placement prompt over reachable permanents (R68's order; not Dormant, R4322000, nor for a Spell
-/// Immune to Spells, R4453000), narrowed by the targeting point (R450, R4353002); false when none: fizzle, no
-/// draw (R129).
+/// Immune to Spells, R4453000, nor across the slash, R3554003), narrowed by the targeting point (R450,
+/// R4353002); false when none: fizzle, no draw (R129).
 fn ask_placement(sink: &mut EngineSink<'_>, player: PlayerId, resume: Resume, from_spell: bool) -> bool {
     let cards: Vec<CardInstance> = reachable_permanents_on_field(sink.state, player)
         .into_iter()
         .filter(|card| !(from_spell && crate::restrictions::immune_to_spells(sink.state, card)))
+        .filter(|card| source_reaches(sink.state, &resume, card))
         .cloned()
         .collect();
     if cards.is_empty() {
@@ -361,7 +371,8 @@ pub fn place_plague_tokens(args: PlacePlagueTokensArgs) -> Effect {
     })
 }
 
-/// R122, R689: the answer, via `prompts::take_answer` (R450); then the interrupted work resumes (R113).
+/// R122, R689: the answer, via `prompts::take_answer` (R450), placing nothing on a pick across the slash
+/// (R3554003); then the interrupted work resumes (R113).
 pub fn answer_placement(sink: &mut EngineSink<'_>, answer: &AnswerInput) -> Result<(), EngineError> {
     let Some(pending) = sink.state.pending.clone() else {
         return Err(EngineError::new("no prompt is open"));
@@ -377,7 +388,7 @@ pub fn answer_placement(sink: &mut EngineSink<'_>, answer: &AnswerInput) -> Resu
         Some(Selection::Instance { instance_id }) => find_instance(sink.state, instance_id).cloned(),
         _ => None,
     };
-    if let Some(card) = card {
+    if let Some(card) = card.filter(|card| source_reaches(sink.state, &resume, card)) {
         let times = data.count.max(1);
         for _ in 0..times {
             place_plague_on(sink, &card, data.amount);

@@ -21,12 +21,26 @@ fn felinor(ctx: &EffectContext<'_>, card: &CardInstance) -> bool {
     tags_of(ctx.state, card).contains(&Tag::Felinor)
 }
 
-fn veteran(radiant: bool) -> Script {
-    let label = if radiant {
+/// The Activate's words; `{summons|…}` reads the declared count (#7368).
+fn label(radiant: bool) -> &'static str {
+    if radiant {
+        "Discard a Felinor: add {summons|Radiant Warhero Token|Radiant Warhero Tokens} to your hand"
+    } else {
+        "Discard a Felinor: add {summons|Warhero Token|Warhero Tokens} to your hand"
+    }
+}
+
+/// Before #7368 both read a literal 2, whatever `summons` held.
+fn literal_label(radiant: bool) -> &'static str {
+    if radiant {
         "Discard a Felinor: add 2 Radiant Warhero Tokens to your hand"
     } else {
         "Discard a Felinor: add 2 Warhero Tokens to your hand"
-    };
+    }
+}
+
+fn veteran(radiant: bool, literal: bool) -> Script {
+    let label = if literal { literal_label(radiant) } else { label(radiant) };
     Script {
         activations: vec![ActivationDecl {
             id: "grind".to_string(),
@@ -41,11 +55,18 @@ fn veteran(radiant: bool) -> Script {
                     .any(|card| tags_of(c.state, card).contains(&Tag::Felinor))
             })),
             has: None,
-            run: hook(move |_ctx| {
+            run: hook(move |ctx| {
+                let prompt = if literal {
+                    label.to_string()
+                } else {
+                    let face = if radiant { FaceKind::Radiant } else { FaceKind::Base };
+                    let summons = IndexMap::from([("summons".to_string(), param(&*ctx, "summons"))]);
+                    fill_text(label, def_of(Some(&*ctx.state), ID), face, Some(&summons))
+                };
                 vec![choose_from_hand(ChooseFromHandArgs {
                     step: DISCARD.to_string(),
                     count: Some(1),
-                    prompt: Some(label.to_string()),
+                    prompt: Some(prompt),
                     where_: Some(Arc::new(felinor) as HandFilter),
                     ..Default::default()
                 })]
@@ -68,8 +89,16 @@ fn veteran(radiant: bool) -> Script {
 
 pub fn script() -> CardScripts {
     CardScripts {
-        base: veteran(false),
-        radiant: veteran(true),
+        base: veteran(false, false),
+        radiant: veteran(true, false),
+    }
+}
+
+/// R767000: before #7368 the label and prompt read a literal 2 (the prompt is hashed state).
+pub fn script_before_7368() -> CardScripts {
+    CardScripts {
+        base: veteran(false, true),
+        radiant: veteran(true, true),
     }
 }
 
@@ -247,6 +276,26 @@ mod tests {
             assert_eq!(warhero_tokens(&s).len(), 2);
             assert_eq!(s.state().warhero_worth, Some(0), "minting starts the worth (R3548002)");
             s.expect_events(json!(["activated", "discarded", "addedToHand", "addedToHand"]));
+        }
+
+        #[test]
+        fn the_label_reads_the_printed_count_as_before() {
+            crate::register_all();
+            for (radiant, face) in [(false, FaceKind::Base), (true, FaceKind::Radiant)] {
+                let filled = fill_text(label(radiant), &crate::card_def(ID), face, None);
+                assert_eq!(filled, literal_label(radiant));
+            }
+        }
+
+        #[test]
+        fn a_buffed_count_reaches_the_prompt_and_the_tokens() {
+            let mut s = veteran_board(false, "s29-buffed", two_felinors_and_filler());
+            jackioh_engine::params::step_param(s.card_mut(ID), "summons", 1);
+            activate(&mut s);
+            let pending = s.state().pending.clone().expect("a hand prompt is open");
+            assert_eq!(pending.prompt, "Discard a Felinor: add 3 Warhero Tokens to your hand");
+            s.answer(json!(offered(&s)[0]));
+            assert_eq!(warhero_tokens(&s).len(), 3);
         }
 
         #[test]

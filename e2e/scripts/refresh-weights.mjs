@@ -5,7 +5,7 @@
 // what the component job's shards would take with `--shards` (super-limits.toml's count) and one more, against
 // COMPONENT_SHARD_LIMIT_S, and each run's slowest shard dealt this way: whether the job needs another shard.
 // `--write` puts the tables into shard-specs.mjs and rewrites each table's delimited provenance block from the runs
-// read.
+// read: both blocks get the one same text, which `provenanceDrift` (#7845) holds them to.
 //
 // An unmeasured spec keeps its weight; a component spec under COMPONENT_LISTED_FROM_S is left out and counts the
 // default. Two e2e specs sharing a number (56) share its key, at the slower one's time.
@@ -164,6 +164,15 @@ export function renderProvenance(runInfos, branch) {
  */
 export function replaceProvenance(source, name, provenance) {
   const lines = source.split("\n");
+  const [begin, end] = provenanceBlock(lines, name, "stamp");
+  const body = String(provenance)
+    .split("\n")
+    .map((line) => ` * ${line}`);
+  return [...lines.slice(0, begin + 1), ...body, ...lines.slice(end)].join("\n");
+}
+
+/** The line numbers of `name`'s provenance begin and end markers in `lines`, one each and in order, else a throw. */
+function provenanceBlock(lines, name, verb) {
   const beginAt = [];
   const endAt = [];
   lines.forEach((line, at) => {
@@ -173,11 +182,41 @@ export function replaceProvenance(source, name, provenance) {
   if (beginAt.length !== 1 || endAt.length !== 1) {
     throw new Error(`${String(beginAt.length)} begins and ${String(endAt.length)} ends named ${name}, expected 1 each`);
   }
-  if (!(beginAt[0] < endAt[0])) throw new Error(`[${name} provenance begin] sits past its end: refusing to stamp provenance`);
-  const body = String(provenance)
-    .split("\n")
-    .map((line) => ` * ${line}`);
-  return [...lines.slice(0, beginAt[0] + 1), ...body, ...lines.slice(endAt[0])].join("\n");
+  if (!(beginAt[0] < endAt[0])) throw new Error(`[${name} provenance begin] sits past its end: refusing to ${verb} provenance`);
+  return [beginAt[0], endAt[0]];
+}
+
+/**
+ * #7845: the text inside `name`'s provenance block in `source`, its ` * ` line prefixes stripped, lines joined with a
+ * newline: what `replaceProvenance` stamped. Throws on a missing, misplaced or empty block.
+ */
+export function readProvenance(source, name) {
+  const lines = source.split("\n");
+  const [begin, end] = provenanceBlock(lines, name, "read");
+  const body = lines
+    .slice(begin + 1, end)
+    .map((line) => line.replace(/^\s*\* ?/, "").trim())
+    .join("\n")
+    .trim();
+  if (body.length === 0) throw new Error(`the ${name} provenance block is empty`);
+  return body;
+}
+
+/**
+ * #7845: `--write` stamps WEIGHTS and COMPONENT_WEIGHTS with one provenance, so two that differ in `source` mean a
+ * partial refresh: the message saying so (both provenances and the fix), or undefined when they agree. It compares
+ * the two blocks to each other, never to a date, and calls nothing.
+ */
+export function provenanceDrift(source) {
+  const weights = readProvenance(source, "WEIGHTS");
+  const component = readProvenance(source, "COMPONENT_WEIGHTS");
+  if (weights === component) return undefined;
+  return (
+    "shard-specs.mjs's WEIGHTS and COMPONENT_WEIGHTS name different super runs, a partial refresh:\n" +
+    `  WEIGHTS: ${weights}\n` +
+    `  COMPONENT_WEIGHTS: ${component}\n` +
+    "Rerun `node scripts/refresh-weights.mjs --write` (from e2e/) to measure and stamp both together."
+  );
 }
 
 /** The super run's component shards: `component` under `[shards]` in scripts/super-limits.toml's text. */

@@ -1,4 +1,4 @@
-//! Meditative+ #1.4 Leg Day (SPEC §8.9 row 1.4, §7, R1178002, R1563003).
+//! Meditative+ #1.4 Leg Day (SPEC §8.9 row 1.4, §7, R1178002, R1563003, R4453000, R386).
 //! Every Unit you control gains the stats (#43's `buff_all_units`, in lane order, one `buffed` each);
 //! no Unit, nothing. Both faces run this script: the Radiant ten is the declared `buff`.
 //! R4453000: the buff of every Unit it controls passes a Unit Immune to Spells by.
@@ -69,6 +69,19 @@ mod tests {
         let mut s = leg_day(true);
         s.play(ID, json!({}));
         s.expect_stats(s.unit(P1, 1).expect("Vanilla"), json!({ "attack": 14, "maxHealth": 14 }));
+    }
+
+    #[test]
+    fn r4453000_a_unit_immune_to_spells_is_passed_by_and_the_rest_are_buffed() {
+        let immune = "stand-in (1) 1/1 Immune to Spells";
+        let mut s = scenario(json!({
+            "seed": "leg-day-immune",
+            "p1": { "hand": [card_spec(ID, false), FILLER], "field": [immune, VANILLA] },
+            "p2": { "hand": [FILLER], "field": [VANILLA] },
+        }));
+        s.play(ID, json!({}));
+        s.expect_stats(s.unit(P1, 1).expect("the immune Unit"), json!({ "attack": 1, "maxHealth": 1 }));
+        s.expect_stats(s.unit(P1, 2).expect("Vanilla"), json!({ "attack": 9, "maxHealth": 9 }));
     }
 
     #[test]

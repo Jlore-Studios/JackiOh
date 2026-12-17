@@ -1,7 +1,8 @@
 //! SPEC §8.12 S+ #133.4 Sceptumbra (R101, R386, R1420, R3535000, R3540002, R3565003, R5382004, R4292000,
 //! R767000, R636, R5888009). The fusion of Scepter and Antumbra (S+ #113, #118), with art and a name of its
 //! own (R3565003). Tribute 1 is the one the two share (R101), through `crate::automa`; the Burns are the
-//! rider (R3540002), `burns` per face (R386). `script_before_5382` replays Tribute 2 (R767000).
+//! rider (R3540002), `burns` per face (R386), Scepter's and Antumbra's summed (R7368000).
+//! `script_before_5382` replays Tribute 2 and `script_before_7368` Burns 4 (8) (R767000).
 
 use jackioh_engine::prelude::*;
 
@@ -13,19 +14,30 @@ pub const ID: &str = "stinkyscapeplus-133-4";
 const TRIBUTE: i32 = 1;
 const TRIBUTE_BEFORE_5382: i32 = 2;
 
-const BASE_BURNS: i32 = 4;
-const RADIANT_BURNS: i32 = 8;
+/// R7368000: the sum of Scepter's Burns 3 (6) and Antumbra's 4 (8).
+const SCEPTER_BURNS: [i32; 2] = [3, 6];
+const ANTUMBRA_BURNS: [i32; 2] = [4, 8];
+/// Through issue #7368, kept as they were before Scepter burned too (R5382004).
+const BURNS_BEFORE_7368: [i32; 2] = [4, 8];
 
 pub fn script() -> CardScripts {
     CardScripts {
-        base: automa(Some(TRIBUTE), Some(BASE_BURNS), false),
-        radiant: automa(Some(TRIBUTE), Some(RADIANT_BURNS), false),
+        base: automa(Some(TRIBUTE), Some(SCEPTER_BURNS[0] + ANTUMBRA_BURNS[0]), false),
+        radiant: automa(Some(TRIBUTE), Some(SCEPTER_BURNS[1] + ANTUMBRA_BURNS[1]), false),
     }
 }
 
 /// R767000: the scripts through v0.7.0 (Tribute 2).
 pub fn script_before_5382() -> CardScripts {
-    before_5382(Some(TRIBUTE_BEFORE_5382), Some([BASE_BURNS, RADIANT_BURNS]))
+    before_5382(Some(TRIBUTE_BEFORE_5382), Some(BURNS_BEFORE_7368))
+}
+
+/// R767000: from v0.7.1 until issue #7368, Burns 4 (8).
+pub fn script_before_7368() -> CardScripts {
+    CardScripts {
+        base: automa(Some(TRIBUTE), Some(BURNS_BEFORE_7368[0]), false),
+        radiant: automa(Some(TRIBUTE), Some(BURNS_BEFORE_7368[1]), false),
+    }
 }
 
 #[cfg(test)]
@@ -38,8 +50,8 @@ mod tests {
     const FODDER: &str = "stand-in (0) 1/1";
     const WALL: &str = "stand-in (0) 40/60"; // strikes back for 40: only Ranged saves an attacker
     const ARMORED: &str = "stand-in (0) 40/60 Armor 5";
-    const ATTACK: [i32; 2] = [14, 28];
-    const HEALTH: [i32; 2] = [18, 36];
+    const ATTACK: [i32; 2] = [13, 26];
+    const HEALTH: [i32; 2] = [16, 32];
 
     fn on_field(radiant: bool, enemies: Value) -> Scenario {
         crate::weapon_board("s133-4", json!({ "field": [card_spec(ID, radiant)] }), json!({ "field": enemies }))
@@ -65,7 +77,32 @@ mod tests {
     }
 
     fn burns(radiant: bool) -> i32 {
-        if radiant { RADIANT_BURNS } else { BASE_BURNS }
+        let at = usize::from(radiant);
+        SCEPTER_BURNS[at] + ANTUMBRA_BURNS[at]
+    }
+
+    /// Stats, Burns follow Scepter's and Antumbra's as the catalog prints them now.
+    #[test]
+    fn r7368000_its_numbers_are_its_two_cards_numbers_summed() {
+        crate::register_all();
+        let numbers = |id: &str| -> Vec<i32> {
+            let def = crate::card_def(id);
+            let declared = |key: &str| -> [i32; 2] {
+                let params = def.params.clone().unwrap_or_default();
+                params.iter().find(|p| p.key == key).map_or([0, 0], |p| [p.base, p.radiant])
+            };
+            let mut numbers = vec![];
+            for face in [&def.base, &def.radiant] {
+                numbers.extend([face.attack.unwrap_or(0), face.health.unwrap_or(0)]);
+            }
+            numbers.extend(declared("burns"));
+            numbers
+        };
+        let [first, second, fused] = ["stinkyscapeplus-113", "stinkyscapeplus-118", ID].map(numbers);
+        let summed: Vec<i32> = first.iter().zip(&second).map(|(a, b)| a + b).collect();
+        assert_eq!(fused, summed);
+        assert_eq!(fused[4..6], [burns(false), burns(true)]);
+        assert_eq!(fused[..4], [ATTACK[0], HEALTH[0], ATTACK[1], HEALTH[1]]);
     }
 
     #[test]

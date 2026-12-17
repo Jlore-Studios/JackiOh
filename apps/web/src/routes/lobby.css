@@ -784,10 +784,40 @@
 
 .series-banner__pip {
   display: inline-block;
+  position: relative;
   width: 10px;
   height: 10px;
   border: 1px solid var(--line-bright);
   border-radius: var(--radius-round);
+}
+
+/* A tap target a finger can hit: the visible pip stays 10px and only the transparent hit
+   zone grows (#7839). Horizontally the inset stays inside the decks' 4px gap so neighbouring
+   zones meet rather than overlap; vertically a larger inset is fine. */
+.series-banner__pip::before {
+  content: "";
+  position: absolute;
+  inset: -8px -4px;
+  background: none;
+  border: none;
+}
+
+/* The series route never loads game/board.css, so a tap bubble this screen portals to
+   document.body would go unstyled: this is board.css's `.modifier-full`, copied for the one
+   bubble series.tsx opens (#7839). The one deliberate exception to this file's scoping: a
+   portal lives outside every scoped ancestor. */
+.modifier-full {
+  position: fixed;
+  z-index: var(--z-drag);
+  padding: var(--space-4) var(--space-6);
+  border: 1px solid color-mix(in srgb, var(--mana) 55%, var(--line-bright));
+  border-radius: var(--radius-md);
+  background: var(--bg-raised);
+  box-shadow: var(--shadow-3);
+  color: var(--text);
+  font-size: var(--type-sm);
+  line-height: 1.35;
+  overflow-wrap: anywhere;
 }
 
 .series-banner__pip[data-won="true"] {

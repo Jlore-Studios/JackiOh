@@ -35,7 +35,7 @@
 //!   R4609000).
 //! - I20: each field card's `damage` against the `damage` and `healed` events (§4.4, §10.3, R78). I22:
 //!   every random `target` draw, listed declaration and open prompt against what its source may aim at
-//!   (R450, R452, R1200, R1839000, R4353002); played path and each Duos duel.
+//!   (R450, R452, R1200, R1839000, R4353002, R3554003); played path and each Duos duel.
 //! - I24 (played path, I14's branches, each Duos duel): an option captioned as a lane or zone has a place
 //!   (R5718000).
 //! - I25, I27: no listed play names a zone in an open Black Hole's lane (I25, R3554000) or in the slashed
