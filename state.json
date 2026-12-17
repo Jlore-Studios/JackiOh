@@ -53712,24 +53712,13 @@
       "taken_asks": [],
       "verdict_rounds": 1,
       "votes": {
-        "approvals": [
-          "muse"
-        ],
+        "approvals": [],
         "builder": "muse",
         "built_by": "muse-2",
         "rejections": [],
-        "reviews": [
-          {
-            "family": "muse",
-            "provider": "muse-2",
-            "run": "49954992334",
-            "tier": "medium"
-          }
-        ],
-        "sha": "3d2ea81a30f4ed1600339c686eea05fe9a5cebf4",
-        "tiers": {
-          "muse": "medium"
-        }
+        "reviews": [],
+        "sha": "253b82e287557f338b7cd75e454433deba920a0a",
+        "tiers": {}
       }
     },
     "7897": {
