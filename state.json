@@ -61651,13 +61651,24 @@
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
-        "approvals": [],
+        "approvals": [
+          "claude"
+        ],
         "builder": "claude",
         "built_by": "claude-6",
         "rejections": [],
-        "reviews": [],
-        "sha": "f485bbbe77f0f3d99bcd820bcaf363e349455a05",
-        "tiers": {}
+        "reviews": [
+          {
+            "family": "claude",
+            "provider": "claude-6",
+            "run": "50102743100",
+            "tier": "strong"
+          }
+        ],
+        "sha": "114c38613a6f393f68365bfda0b468be48f99407",
+        "tiers": {
+          "claude": "strong"
+        }
       }
     },
     "8093": {
