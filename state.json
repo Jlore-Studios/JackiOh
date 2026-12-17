@@ -86259,7 +86259,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "8063": {
+        "at": "2026-12-17T12:47:18Z",
+        "why": "Confirmed on main that listed_findings chains only slumber/immune/immutable findings at invariants.rs:4121-4125 while the played path checks lying at :6349-6352, so branches skip I29 per R4665000."
+      }
+    },
     "auto_approved": [
       "2026-12-16T12:33:43Z",
       "2026-12-16T12:33:43Z",
