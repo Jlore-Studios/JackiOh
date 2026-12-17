@@ -82689,7 +82689,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "7945": {
+        "at": "2026-12-17T05:15:59Z",
+        "why": "Confirmed syncPlayerStats swallows upload failures (sync.ts:114-116) with game-end as its only caller (useGameStats.ts:42) and no retry, while accountSync retries on wake (accountSync.ts:327-328) and pageWake (net.ts:135) offers the same pattern."
+      }
+    },
     "auto_approved": [
       "2026-12-16T03:37:10Z",
       "2026-12-16T03:37:10Z",
