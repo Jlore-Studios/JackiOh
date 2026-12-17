@@ -95,7 +95,7 @@ export function CardActions({
             data-ping={marker.ping}
             data-from={marker.from}
             data-mine={marker.mine ? "true" : undefined}
-            style={{ left: `${at.left}px`, top: `${at.top}px`, width: `${at.width}px`, height: `${at.height}px` }}
+            style={{ left: 0, top: 0, translate: `${at.left}px ${at.top}px`, width: `${at.width}px`, height: `${at.height}px` }}
             role="img"
             aria-label={t("{seat}: {ping}", { seat: seatLabel(marker.from), ping: t(PING_LABEL[marker.ping]) })}
           >
@@ -111,7 +111,7 @@ export function CardActions({
           className={BAR_CLASS}
           data-testid={duosTestid.cardActions}
           data-spot={spotTestid(shownFocus)}
-          style={{ left: `${barCenter}px`, top: `${box.top}px` }}
+          style={{ left: 0, top: 0, translate: `${barCenter}px ${box.top}px` }}
         >
           <div className="duos-ping-wheel" data-testid={duosTestid.pingWheel} role="group" aria-label={t("Ping your teammate")}>
             {PING_KINDS.map((kind) => (
