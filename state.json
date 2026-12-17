@@ -58621,6 +58621,7 @@
     "8035": {
       "action": "build",
       "asks": [],
+      "audit_tier": "",
       "died": 0,
       "difficulty_by": {
         "at": "2026-12-17T14:58:42Z",
@@ -58631,15 +58632,6 @@
       },
       "failures": 0,
       "forced": false,
-      "handoff": {
-        "at": "2026-12-17T10:24:21Z",
-        "family": "claude",
-        "kind": "work",
-        "notes": "## Decisions\n\n- **Home: `crates/cards/src/stinkyscape_family.rs`** (already `#[cfg(test)] pub(crate) mod`, `lib.rs:212`; matches #3483). It already imports `jackioh_engine::prelude::*` (for `Tag`). Add two `pub(crate)` fns, e.g. `miner_pool_holds(id: &str)` and `miner_pool_never_holds(id: &str)`. Each calls `crate::register_all()` first, since `card_def` and `miner_ids` need the catalog.\n- **Helper names carry no `r<n>` token** (module header: `spec check` reads the thin wrappers as the proving tests). Keep every `#[test]` wrapper and its name in its own card file (`r5680001_\u2026`, rule 6). Only the body becomes a one-line call. Do not rename the tests: the acceptance command and `spec check` cite them.\n- **Keep both assertions in each helper**: the positive one checks `Tag::Miner` is in `card_def(id).tags` and `id` is in `crate::query::miner_ids()`. The negative one checks the tag is absent, `miners` is non-empty and `id` is not in it. Keep the `{miners:?}` failure message. The non-empty check in the launcher test stops the negative test passing vacuously, so it must not be dropped.\n- **c013 stays the one aggregate naming the six ids** (`NEW_MINERS`, `MINERAL_LAUNCHER`, c013:78 and :86). Rewrite `r5680001_the_miner_pool_holds_the_six_new_miners_and_not_the_mineral_launcher` as a loop over `NEW_MINERS` calling the positive helper, then the negative helper on `MINERAL_LAUNCHER`. Keep the constants, since only this test uses them. Do not add the id lists to the helper or to the other files. c013's own `ID` is already covered by this aggregate, so give it no extra test.\n- Pure tests-only change: no live code, no spec or ruling edits, no fragment under `spec/pending/`, no catalog change. `cargo jackioh classify` should report no behavior change. Do not touch `query.rs`.\n- Rustfmt: the helpers' signatures and the wrapper calls must be rustfmt-clean (`cargo fmt --check` is a harness check). Remove any import left unused in the card files (clippy `-D warnings`), e.g. `Tag` if a file's test module only used it there. Check each file's `use` lines, since `use super::*` may hide this.\n\n## Files to touch\n\n| File | Action | What changes |\n|---|---|---|\n| `crates/cards/src/stinkyscape_family.rs` | change | add the positive and negative miner-pool membership helpers (tests-only module) |\n| `crates/cards/src/scripts/stinkyscape_plus_plus/c013_precision_miner_mk4.rs` | change | aggregate test loops `NEW_MINERS` through the helper, plus the launcher negative |\n| `crates/cards/src/scripts/stinkyscape_plus_plus/c014_precision_miner_mk5.rs` | change | `r5680001_\u2026` body becomes one helper call |\n| `crates/cards/src/scripts/stinkyscape_plus_plus/c015_strip_miner_mk4.rs` | change | same |\n| `crates/cards/src/scripts/stinkyscape_plus_plus/c016_strip_miner_mk5.rs` | change | same |\n| `crates/cards/src/scripts/stinkyscape_plus_plus/c017_ice_miner_mk4.rs` | change | same |\n| `crates/cards/src/scripts/stinkyscape_plus_plus/c018_ice_miner_mk5.rs` | change | same |\n| `crates/cards/src/scripts/stinkyscape_plus_plus/c005_mineral_launcher.rs` | change | `r5680001_it_carries_no_miner_tag_\u2026` body calls the negative helper |\n\n## Acceptance\n\nNo new test. The eight existing tests keep their names and now prove the shared helper:\n- `cargo test -p jackioh-cards r5680001` runs all eight.\n- `cargo test -p jackioh-cards c013_precision_miner_mk4` (then c014 to c018 and c005_mineral_launcher). `cargo test` takes one name filter, so run them one at a time or use `r5680001` as above.\n- `cargo clippy -p jackioh-cards --all-targets -- -D warnings`, `cargo fmt --check`, `cargo jackioh spec check`.\n- Sanity check: temporarily making a helper assert the wrong way should fail the tests. Revert it before you stop.\n\n## State (build run)\nDone: helpers miner_pool_holds / miner_pool_never_holds in stinkyscape_family.rs; 7 files call them. fmt, clippy, r5680001 tests, spec check green. Nothing left.\n",
-        "provider": "claude-3",
-        "reason": "built and checked; its own review run, on this subscription, reviews it next",
-        "trail": "- Bash: {\"command\": \"head -40 .bot-notes.md; cat crates/cards/src/stinkyscape_family.rs | head -60; grep -n \\\"miner\\\" crates/cards/src/scripts/stinkyscape_plus_plus/c0{05,13,14,15,16,17,18}*.rs | grep -n \\\"r\u2026\n- Bash: {\"command\": \"cd crates/cards/src/scripts/stinkyscape_plus_plus; sed -n 160,185p c005_mineral_launcher.rs; sed -n 70,95p c013_precision_miner_mk4.rs; sed -n 200,225p c013_precision_miner_mk4.rs; sed -\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8035 && tail -15 crates/cards/src/stinkyscape_family.rs\"}\n- Bash: {\"command\": \"cat >> crates/cards/src/stinkyscape_family.rs <<'EOF'\\n\\n/// #8035: the card carries the Miner tag and the Miner pool (`miner_ids`) holds it.\\npub(crate) fn miner_pool_holds(id: &str) {\\\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8035; git status --short; until [ -s /tmp/claude-1001/-home-runner-work--temp-work-item-8035/d16784c9-60cb-4dff-847c-88fc70972c99/tasks/bcphuumvh.out\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8035; (cargo test -p jackioh-cards r5680001 2>&1 | tail -25) ; cargo jackioh spec check 2>&1 | tail -5\", \"timeout\": 600000}\n- Bash: {\"command\": \"until ! pgrep -f \\\"cargo (test|run)\\\" >/dev/null; do sleep 10; done; cat /tmp/claude-1001/-home-runner-work--temp-work-item-8035/d16784c9-60cb-4dff-847c-88fc70972c99/tasks/bxitgv6a4.outp\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8035; printf '\\\\n## State (build run)\\\\nDone: helpers miner_pool_holds / miner_pool_never_holds in stinkyscape_family.rs; 7 files call them. fmt, cli\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the six new miners share one pool-membership test helper\"} --> The eight copied miner-pool membership assertions now call two shared test helpers. This is a tests-only change, with no live code, spec, ruling or catalog edits. **What changed** - `crates/\u2026"
-      },
       "interruptions": 0,
       "kind": "build",
       "last_findings": [],
@@ -58653,12 +58645,14 @@
       "planned_by_id": "claude-3",
       "planned_model": "sonnet",
       "planned_tier": "medium",
-      "pr": 8046,
+      "previous_branch": "bot/old/issue-8035-20261217-1458",
+      "previous_pr": 8046,
+      "previous_why": "it failed 3 times at `difficulty:medium` (CI still failed after 1 fix(es); CI still failed after 2 fix(es); CI still failed after 3 fix(es)); it was raised to `difficulty:hard`",
       "provider": "claude-3",
       "question": "",
-      "queued_at": "2026-12-17T09:37:37Z",
+      "queued_at": "2026-12-17T14:58:54Z",
       "requested_by": "jgoetzmann-bot",
-      "round_tier": "medium",
+      "round_tier": "",
       "run_id": "50023883110",
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-17T09:45:31Z",
@@ -58667,7 +58661,7 @@
       "strikes": 0,
       "suggestion": true,
       "taken_asks": [],
-      "verdict_rounds": 1
+      "verdict_rounds": 0
     },
     "8036": {
       "action": "review",
