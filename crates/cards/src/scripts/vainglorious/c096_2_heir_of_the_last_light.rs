@@ -141,7 +141,18 @@ mod tests {
             s.play(SLASH, json!({}));
             s.answer(json!("3"));
             assert!(s.unit(P2, 3).is_none(), "radiant {radiant}: nothing stands in the void");
-            let held = must(s.hand(P2).into_iter().find(|card| card.def_id == ID), "the Heir in its owner's hand");
+            let held = s.hand(P2).into_iter().find(|card| card.def_id == ID).unwrap_or_else(|| {
+                panic!(
+                    "radiant {radiant}: the Heir in its owner's hand; hands {:?} {:?}, exiles {:?} {:?}, graveyards {:?} {:?}, events {:?}",
+                    def_ids(&s.hand(P1)),
+                    def_ids(&s.hand(P2)),
+                    def_ids(&s.pile(P1, "exile")),
+                    def_ids(&s.pile(P2, "exile")),
+                    def_ids(&s.pile(P1, "graveyard")),
+                    def_ids(&s.pile(P2, "graveyard")),
+                    events_json(&s)
+                )
+            });
             assert_eq!(held.radiant, radiant);
             assert!(s.events().iter().any(|event| matches!(event, GameEvent::Bounced { def_id, .. } if def_id == ID)));
             s.expect_in_zone(beside.as_str(), "exile");
