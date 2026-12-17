@@ -59992,6 +59992,13 @@
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
+    },
+    "8059": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-17T11:16:46Z",
+      "issue": 8028,
+      "kind": "revise"
     }
   },
   "labels_synced": "0aed8839a3551c80",
