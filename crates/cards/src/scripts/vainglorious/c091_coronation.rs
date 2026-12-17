@@ -92,8 +92,12 @@ mod tests {
         #[test]
         fn r5865453_every_heroic_card_of_the_pool_has_a_disciple() {
             let _preview = preview_sets(&[SetName::Vainglorious]);
+            // The pool as it is, not as the pool probe (#3117) rotates it.
             let pool: Vec<String> =
-                crate::query::query(&crate::query::heroic_cards()).iter().map(|def| def.id.clone()).collect();
+                jackioh_engine::testkit::with_pool_shift(0, || crate::query::query(&crate::query::heroic_cards()))
+                    .iter()
+                    .map(|def| def.id.clone())
+                    .collect();
             assert_eq!(pool, HEROES.map(str::to_string).to_vec());
             for (heroic, disciple) in DISCIPLE_OF {
                 assert!(card_def(heroic).tags.contains(&Tag::Heroic), "{heroic}");

@@ -628,11 +628,131 @@
       ]
     ]
   },
+  "vainglorious-096-1": {
+    "base": [
+      [
+        "verdantAria",
+        "starlightSonata",
+        "ironRequiem",
+        "staticLullaby",
+        "mighty"
+      ]
+    ],
+    "radiant": [
+      [
+        "verdantAria",
+        "starlightSonata",
+        "ironRequiem",
+        "staticLullaby",
+        "mighty"
+      ]
+    ]
+  },
+  "vainglorious-106": {
+    "base": [
+      [
+        "arcanePassage",
+        "principalArcanum",
+        "imperialSigil",
+        "brightBulwark",
+        "mighty"
+      ]
+    ],
+    "radiant": [
+      [
+        "arcanePassage",
+        "principalArcanum",
+        "imperialSigil",
+        "brightBulwark",
+        "mighty"
+      ]
+    ]
+  },
   "vainglorious-127": {
     "base": [
       [
         "unit zones",
         "backrow zones"
+      ]
+    ]
+  },
+  "vainglorious-171": {
+    "base": [
+      [
+        "Top",
+        "Jungle",
+        "Mid",
+        "Support",
+        "Bot"
+      ]
+    ],
+    "radiant": [
+      [
+        "Top",
+        "Jungle",
+        "Mid",
+        "Support",
+        "Bot"
+      ]
+    ]
+  },
+  "vainglorious-177": {
+    "base": [
+      [
+        "lightRibbons",
+        "shadowTendrils",
+        "royalAmnesty",
+        "wickedEscapade",
+        "mighty"
+      ]
+    ],
+    "radiant": [
+      [
+        "lightRibbons",
+        "shadowTendrils",
+        "royalAmnesty",
+        "wickedEscapade",
+        "mighty"
+      ]
+    ]
+  },
+  "vainglorious-191": {
+    "base": [
+      [
+        "None",
+        "40%",
+        "80%",
+        "All"
+      ],
+      [
+        "Rupture Cascade",
+        "Halcyon Missiles"
+      ]
+    ],
+    "radiant": [
+      [
+        "None",
+        "40%",
+        "80%",
+        "All"
+      ],
+      [
+        "Rupture Cascade",
+        "Halcyon Missiles"
+      ]
+    ]
+  },
+  "vainglorious-216": {
+    "base": [
+      [
+        "mine",
+        "trap"
+      ]
+    ],
+    "radiant": [
+      [
+        "mine",
+        "trap"
       ]
     ]
   }
