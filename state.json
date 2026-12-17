@@ -89994,23 +89994,8 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "8132": {
-        "at": "2026-12-17T22:15:11Z",
-        "why": "Confirmed Prompt.tsx:1072 renders picker art eager with no fetchPriority while Card.tsx:598 gives in-hand art high, so scope high priority to mulligan only."
-      },
-      "8133": {
-        "at": "2026-12-17T22:15:17Z",
-        "why": "Confirmed prompt.css:548-552 leaves .prompt-streak without tabular-nums while clock 555-559 and budget 623-629 have it, so add it to the streak only."
-      },
-      "8134": {
-        "at": "2026-12-17T22:15:23Z",
-        "why": "Confirmed ConfirmConcede.tsx:31-39 and ConfirmLeaveMatch.tsx:49-62 duplicate the same Stay-primary alertdialog over Dialog, so share only those two with copy unchanged."
-      }
-    },
+    "auto": {},
     "auto_approved": [
-      "2026-12-16T22:05:26Z",
-      "2026-12-16T22:05:26Z",
       "2026-12-16T22:22:06Z",
       "2026-12-16T22:22:06Z",
       "2026-12-16T22:23:22Z",
@@ -90085,7 +90070,10 @@
       "2026-12-17T21:37:45Z",
       "2026-12-17T21:45:21Z",
       "2026-12-17T21:45:21Z",
-      "2026-12-17T21:45:21Z"
+      "2026-12-17T21:45:21Z",
+      "2026-12-17T22:15:26Z",
+      "2026-12-17T22:15:26Z",
+      "2026-12-17T22:15:26Z"
     ],
     "decided": [
       {
