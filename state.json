@@ -62053,6 +62053,8 @@
       "taken_asks": []
     },
     "8095": {
+      "action": "review",
+      "asks": [],
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-17T15:21:41Z",
@@ -62066,8 +62068,11 @@
         "trail": ". Waiting on the rules tests.\n- Bash: {\"command\": \"grep -iE 'fail|violation|seeds' /tmp/fuzz-base.log /tmp/fuzz-base-duos.log | head; echo \\\"- Baseline fuzz (base bin, before edits): 1v1 --seeds 200 103.55 s, --duos --seeds 200 460.01 s\\\u2026\n- said: Meanwhile, the doc edits (tools README, fuzz.rs header, R7358000).\n- Bash: {\"command\": \"grep -n 'I19, I21 and I23\\\\|I19, I21, I22 and I23' crates/tools/README.md crates/tools/src/fuzz.rs spec/rulings/R7358000.md; sed -n 30,60p crates/tools/src/fuzz.rs; cat spec/rulings/R735\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\ndef rep(p,a,b):\\n s=open(p).read(); assert s.count(a)==1,(p,a); open(p,'w').write(s.replace(a,b))\\nrep('crates/tools/README.md',\\\"and I19, I21 and I23 against the stat\u2026\n- Bash: {\"command\": \"grep -rn 'I21 and I23\\\\|I21, I22 and I23\\\\|I19, I21, I23' crates/tools/src crates/engine/src docs/*.md 2>/dev/null | grep -v implicit-states | head\"}\n- said: Those are played-path comments, already correct. Checking the test run.\n- Bash: {\"command\": \"sleep 240; cat /tmp/claude-1001/-home-runner-work--temp-work-item-8063/89c8cad3-792d-48e4-abe9-4e12821e9846/tasks/bm4li3r01.output\", \"timeout\": 300000}\n- Bash: {\"command\": \"sed -n 9000,9008p crates/engine/tests/rules/invariants.rs; cargo test -p jackioh-engine --features testkit --test rules i29_i14 2>&1 | grep -A8 panicked\", \"timeout\": 900000}\n- Bash: {\"command\": \"grep -n 'fn invariant(' -A8 crates/engine/tests/rules/invariants.rs\"}\n- said: The test helper filters by prefix; branch findings start `I14 branch:`. Switching to a `contains` filter.\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='crates/engine/tests/rules/invariants.rs'\\ns=open(p).read()\\na=\\\"\\\"\\\" invariant(\\n \\\"I29\\\",\\n listed_refused(&state, P1, &[ActionBody::EndTurn], branch),\\n )\\n };\\\"\\\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='crates/engine/tests/rules/invariants.rs'\\ns=open(p).read()\\na=\\\"\\\"\\\" invariant(\\\"I29\\\", listed_refused(&state, P1, &[ActionBody::EndTurn], branch))\\n };\\\"\\\"\\\"\\nb=\\\"\u2026\n- said: Both new tests pass. Checking they fail without the engine change (temporarily dropping the two chains):\n- Bash: {\"command\": \"cp crates/engine/src/testkit/invariants.rs /tmp/inv.rs.keep && sed -i '/\\\\.chain(lying_step_findings(/d' crates/engine/src/testkit/invariants.rs && git diff --stat crates/engine/src && c\u2026\n- said: Both fail without the change and pass with it. Now the full rules suite, clippy, the spec and comment checks, then the fuzz wall time after.\n- Bash: {\"command\": \"cat >> .bot-notes.md <<'EOF'\\n- Both new tests pass; both FAIL with the two chains removed (mutation check). Docs edited (tools README, fuzz.rs header, R7358000). Next: full rules suite,\u2026\n- Bash: {\"command\": \"sleep 420; cat /tmp/claude-1001/-home-runner-work--temp-work-item-8063/89c8cad3-792d-48e4-abe9-4e12821e9846/tasks/bmh4rkz3r.output\", \"timeout\": 600000}\n- said: All 5,412 engine rules tests pass. Next: rebuilding the release tool, then the checks and fuzz.\n- Bash: {\"command\": \"cargo build --release -p jackioh-tools 2>&1 | tail -n 1 && cargo jackioh spec check 2>&1 | tail -n 3; cargo jackioh comments check 2>&1 | tail -n 5\", \"timeout\": 900000}\n- Bash: {\"command\": \"cp /home/runner/work/JackiOh/JackiOh/target/release/jackioh /tmp/jackioh-head && cd /tmp && ( /usr/bin/time -f \\\"1v1 head: %e s\\\" /tmp/jackioh-head fuzz --seeds 200 > /tmp/fuzz-head.log \u2026\n- Bash: {\"command\": \"echo \\\"- Rules suite green (3627/702/1083); spec check ok; comments check ok. Running clippy + fuzz after (head bin).\\\" >> .bot-notes.md; cargo clippy -p jackioh-engine -p jackioh-tools \u2026\n- said: Clippy is clean. While the fuzz runs, the final diff review:\n- Bash: {\"command\": \"git diff crates/engine/src crates/tools spec | grep -v '^ ' | cut -c1-220\"}\n- Bash: {\"command\": \"awk 'length>120{print FILENAME\\\": \\\"FNR\\\": \\\"length}' crates/engine/src/testkit/invariants.rs | head; grep -n max_width rustfmt.toml .rustfmt.toml 2>/dev/null\"}\n- tool error: Exit code 2 crates/engine/src/testkit/invariants.rs: 3205: 127 crates/engine/src/testkit/invariants.rs: 3278: 149 crates/engine/src/testkit/invariants.rs: 3665: 124 crates/engine/src/testkit/invarian\u2026\n- Bash: {\"command\": \"awk 'FNR>=43&&FNR<=47||FNR>=4205&&FNR<=4210{print FNR\\\": \\\"length\\\": \\\"$0}' crates/engine/src/testkit/invariants.rs\"}\n- said: Rewrapping the two lines I lengthened so they stay within 110 columns:\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='crates/engine/src/testkit/invariants.rs'\\ns=open(p).read()\\ndef rep(a,b):\\n global s; assert s.count(a)==1,a; s=s.replace(a,b)\\nrep(\\\"\\\"\\\"//! I22, I23 and I29. At s\u2026\n- Bash: {\"command\": \"sed -n 4207,4211p crates/engine/src/testkit/invariants.rs\"}\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='crates/engine/src/testkit/invariants.rs'\\ns=open(p).read()\\na=\\\"\\\"\\\"/// pools to \\u00a713.4. Never fed to a duel monitor, whose shadows (I2, I4, I12) follow the pla\u2026\n- Bash: {\"command\": \"grep -E 'seeds in|passed,|violation|head:' /tmp/fuzz-head.log /tmp/fuzz-head-duos.log; grep -E 'passed,|base:' /tmp/fuzz-base-duos.log\"}\n- Bash: {\"command\": \"grep -iE 'fail|invariant|ok\\\\b|seeds' /tmp/fuzz-head-duos.log | tail -n 5; grep -iE 'fail|invariant' /tmp/fuzz-base-duos.log | tail -n 3\"}\n- said: Both fuzz waves are green with the change. The 1v1 run overlapped with clippy compiling, so I'm re-timing it on an idle machine:\n- Bash: {\"command\": \"cd /tmp && /usr/bin/time -f \\\"1v1 head (idle): %e s\\\" /tmp/jackioh-head fuzz --seeds 200 > /tmp/fuzz-head2.log 2>&1; grep -E 'seeds in|passed,|idle' /tmp/fuzz-head2.log\", \"timeout\": 6000\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='.bot-notes.md'\\ns=open(p).read()\\ns=s.replace(\\\"\\\"\\\"## State\\n- Run 3 (builder, opus): starting the build from the plan. Nothing built yet.\\\"\\\"\\\",\\\"\\\"\\\"## State\\n- \u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the fuzz holds I14's sampled branches to the lying step (I29)\"} --> ## What changed The fuzz's what-if branches (I14) now check the I29 lying-card step, the same check moves that are actually played get. A card lying on a unit zone (R4665000, \u00a73.2) is n\u2026"
       },
       "issue": 8063,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-17T17:20:10Z",
         "from_run": "50087264279",
         "gates": [
           {
@@ -62197,7 +62202,11 @@
         "source": "build",
         "until": "2026-12-17T17:48:23Z"
       },
+      "pending_request": false,
+      "provider": "claude-1",
       "queued_at": "2026-12-17T17:18:23Z",
+      "run_id": "pending:f98f0261-1797527954",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17142157101,
@@ -62215,6 +62224,9 @@
         "provider": "claude-1",
         "run": "50087264279"
       },
+      "started_at": "2026-12-17T17:20:10Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -62228,9 +62240,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-17T17:10:37Z",
+    "at": "2026-12-17T17:20:10Z",
     "url": "",
-    "what": "plan #8094 on muse-3"
+    "what": "review #8095 on claude-1"
   },
   "last_sweep": {
     "at": "2026-12-17T17:10:29Z",
