@@ -83464,12 +83464,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "7960": {
-        "at": "2026-12-17T06:34:09Z",
-        "why": "Both call sites reimplement fetchWithTimeout's abortable timeout (api.ts:159-225, engine.ts:170-194) while wasm/index.ts:83 already uses the helper, so route them through it keeping each site's headers-plus-body total wait."
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-12-16T06:38:58Z",
       "2026-12-16T07:02:00Z",
@@ -83549,7 +83544,8 @@
       "2026-12-17T06:08:03Z",
       "2026-12-17T06:08:03Z",
       "2026-12-17T06:08:03Z",
-      "2026-12-17T06:23:05Z"
+      "2026-12-17T06:23:05Z",
+      "2026-12-17T06:34:11Z"
     ],
     "decided": [
       {
