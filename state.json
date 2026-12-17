@@ -56987,6 +56987,13 @@
     "7962": {
       "action": "plan",
       "asks": [],
+      "build_next": {
+        "from_run": "49993815392",
+        "model": "opus",
+        "provider": "claude-7",
+        "since": "2026-12-17T06:58:14Z",
+        "until": "2026-12-17T07:28:14Z"
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
