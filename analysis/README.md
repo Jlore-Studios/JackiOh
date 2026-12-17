@@ -138,7 +138,10 @@ its `[gate duos] ` prefix or without, into two tables. `duos.games` is one row p
 and likewise `first_pool_panic_seat` and `first_pool_panic_message` for its pool-loss count and
 `first_pass_panic_seat` and `first_pass_panic_message` for its pass computation (`duos_passes`, §13.5);
 `pool_panics`, `pass_panics` and `replay_errors`, the other counts the gate's verdict fails on, 0 on a line that
-predates them;
+predates them; `thrown`, 1 for a game a thrown error stopped (a seat's choice or `duos_reduce` panicking, no seat
+sending anything while the game is live, or a refused action no replacement survives, #7853), which the verdict
+fails on too, with `first_thrown_seat` and `first_thrown_message` as its `firstThrown` writes them (0, "" and "" for
+a game with none and on a line that predates it);
 and `slowest_decision_ms`, `slowest_decision_at` and `slowest_decision_ordinal`, the game's slowest AI-team decision
 as R6654000's timing writes it, NaN and NA on a game with no timed decision and on a line that predates it; the
 panic and timing columns are display only, no gate verdict reads them). `duos.decisions` is one

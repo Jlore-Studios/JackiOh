@@ -8640,7 +8640,7 @@ const DUOS_GATE: &str = "crates/tools/src/duos_gate.rs";
 const DUOS_AI: &str = "crates/ai/src/duos.rs";
 
 const DUOS_MATCHUP_COUNTS: &str = "the matchup's counts: the 1v1 gate prints wins, draws and search panics on its \
-     `[gate <matchup>]` summary line and fails on any refusal, fallback or replay error in `check_clean`";
+     `[gate <matchup>]` summary line and fails on any refusal, thrown error, fallback or replay error in `check_clean`";
 const POOL_LOSS: &str = "the pool loss (§13) is Duos's alone";
 const PASSES: &str = "passing to a teammate (§13.5) is Duos's alone";
 
@@ -8664,6 +8664,7 @@ const GATE_PARITY_LINES: &[GateParityLine] = &[
             ("decision_rows_cut", "decisions_cut"),
             ("replay_hash", "replay_hash"),
             ("replay_errors", "replay_errors"),
+            ("first_thrown", "first_thrown"),
             ("timed_decisions", "timed_decisions"),
             ("slowest_decision_ms", "slowest_decision_ms"),
             ("slowest_decision_at", "slowest_decision_at"),
@@ -8678,10 +8679,6 @@ const GATE_PARITY_LINES: &[GateParityLine] = &[
             (
                 "first_rejected",
                 "the first refusal by seat: a Duos game splits its refusals by team (`aiRejected`) and its verdict names the seed and team",
-            ),
-            (
-                "first_thrown",
-                "the engine's first thrown error: the Duos fold keeps no thrown errors, and its refusals and replay errors count instead",
             ),
         ],
         duos_only: &[
@@ -8748,6 +8745,7 @@ const GATE_PARITY_LINES: &[GateParityLine] = &[
             ("pool_panics", POOL_LOSS),
             ("pass_panics", PASSES),
             ("replay_errors", DUOS_MATCHUP_COUNTS),
+            ("thrown", DUOS_MATCHUP_COUNTS),
         ],
     },
 ];
@@ -8782,6 +8780,13 @@ const GATE_PARITY_CALLS: &[(&str, &str, &str, &str, &str)] = &[
         "first_sim_panic",
         DUOS_GATE,
         "first_sim_panic",
+    ),
+    (
+        "name a failure's thrown error",
+        ONE_V_ONE_GATE,
+        "record.thrown",
+        DUOS_GATE,
+        "first_thrown",
     ),
 ];
 
