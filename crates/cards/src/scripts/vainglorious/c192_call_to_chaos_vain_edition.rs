@@ -1,5 +1,5 @@
 //! SPEC §8.16 VG #192 Call to Chaos (Vain Edition) (R28, R64, R87, R423, R436, R1080, R1143, R7784002, R7784003,
-//! R7784004, R7784005, R7784007, R7784008, R7783003). Core #95's
+//! R7784004, R7784005, R7784007, R7784008, R7783003, R4453000). Core #95's
 //! subsystem (`subsystems::call_to_chaos`) with this edition's table (`CHAOS_VAIN_EFFECTS`,
 //! `subsystems/call_to_chaos_vain.rs`): the roll, the announcement both players read (R436), the chain cap
 //! counting casts of every edition (R28) and the Radiant's three in list order (R423) are shared by every
@@ -158,6 +158,21 @@ mod tests {
         assert!(s.pile(P1, "exile").iter().any(|card| card.def_id == WALL), "the card there is exiled");
         assert_eq!(s.unit_at(P1, 1).def_id, WALL);
         assert_eq!(s.unit_at(P1, 2).def_id, WALL);
+    }
+
+    /// R4453000 (E35): a Spell's run passes a card Immune to Spells by, so the pile there stays and the summon
+    /// fizzles, as on a Dormant pile (R7784004).
+    #[test]
+    fn r4453000_r7784004_a_card_immune_to_spells_in_the_middle_lane_stays_and_the_summon_fizzles() {
+        const IMMUNE: &str = "stand-in (1) 4/4 Immune to Spells";
+        let _open = preview_sets(&[SetName::Vainglorious]);
+        let s = chaos("giant", json!({ "field": [WALL, WALL, IMMUNE] }));
+        assert_eq!(s.unit_at(P1, 3).def_id, IMMUNE, "the immune card stays");
+        assert!(!s.pile(P1, "exile").iter().any(|card| card.def_id == IMMUNE));
+        assert!(
+            !units(&s).iter().any(|unit| GIANTS.contains(&unit.def_id.as_str())),
+            "no giant lands"
+        );
     }
 
     #[test]
