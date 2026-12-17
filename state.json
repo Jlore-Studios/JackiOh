@@ -84049,41 +84049,6 @@
         "approver": {
           "family": "claude",
           "model": "opus",
-          "provider": "claude-8",
-          "tier": "strong"
-        },
-        "builder": {
-          "family": "claude",
-          "provider": "claude-8"
-        },
-        "difficulty": "hard",
-        "done_at": "2026-11-28T21:05:38Z",
-        "every": 5,
-        "findings": 0,
-        "head": "e4b2f350cc6da629dac252c95af79a2942ddac39",
-        "issue": 5310,
-        "merged_at": "2026-11-28T20:41:32Z",
-        "n": 650,
-        "pr": 5343,
-        "queued_at": "2026-11-28T20:41:32Z",
-        "reviewer": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-1",
-          "tier": "strong"
-        },
-        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/46189009333",
-        "sha": "d988db2ea8b27f503eb857be48a8c9cfea8606b5",
-        "started_at": "2026-11-28T20:56:40Z",
-        "status": "done",
-        "title": "Patch: the AI counts the Armor a hit wears off a hero even when the Armor takes the hit whole, so it expects an armored hero to be chipped at",
-        "tries": 0,
-        "verdict": "clean"
-      },
-      {
-        "approver": {
-          "family": "claude",
-          "model": "opus",
           "provider": "claude-3",
           "tier": "strong"
         },
@@ -87557,7 +87522,9 @@
           "provider": "muse-4"
         },
         "difficulty": "medium",
+        "done_at": "2026-12-17T14:44:47Z",
         "every": 5,
+        "findings": 0,
         "head": "e8005e08d4a3e6fb252b9c8abf5fd0666fd86311",
         "issue": 8061,
         "merged_at": "2026-12-17T14:35:20Z",
@@ -87570,12 +87537,13 @@
           "provider": "claude-6",
           "tier": "strong"
         },
-        "run_id": "pending:ec743c54-1797518306",
+        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/50078250229",
         "sha": "7eb41c3f3ac31b8db8b6332960d4bb16f4eb7a51",
         "started_at": "2026-12-17T14:39:18Z",
-        "status": "queued",
+        "status": "done",
         "title": "Patch: fuzz_full watches both fuzz wave drivers above their test modules",
-        "tries": 0
+        "tries": 0,
+        "verdict": "clean"
       }
     ],
     "count": 1151
