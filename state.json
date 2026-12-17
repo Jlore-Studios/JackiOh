@@ -79295,41 +79295,6 @@
         "approver": {
           "family": "claude",
           "model": "opus",
-          "provider": "claude-7",
-          "tier": "strong"
-        },
-        "builder": {
-          "family": "claude",
-          "provider": "claude-7"
-        },
-        "difficulty": "hard",
-        "done_at": "2026-11-27T06:14:31Z",
-        "every": 5,
-        "findings": 0,
-        "head": "168615aca8a937b4520a12f1e535504d26dcab58",
-        "issue": 5109,
-        "merged_at": "2026-11-27T06:06:35Z",
-        "n": 625,
-        "pr": 5147,
-        "queued_at": "2026-11-27T06:06:35Z",
-        "reviewer": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-3",
-          "tier": "strong"
-        },
-        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/45949870749",
-        "sha": "49b908bc47893c2a2cf4f9bc8371c42e587ddd9d",
-        "started_at": "2026-11-27T06:07:37Z",
-        "status": "done",
-        "title": "Patch: an Embiggened version costs its normal price plus a premium, so every discount moves both prices alike",
-        "tries": 0,
-        "verdict": "clean"
-      },
-      {
-        "approver": {
-          "family": "claude",
-          "model": "opus",
           "provider": "claude-8",
           "tier": "strong"
         },
@@ -82805,7 +82770,9 @@
           "provider": "muse-3"
         },
         "difficulty": "medium",
+        "done_at": "2026-12-17T05:29:09Z",
         "every": 5,
+        "findings": 0,
         "head": "728c1aa973138587ff5a469d37edf91482d1a76b",
         "issue": 7916,
         "merged_at": "2026-12-17T05:18:54Z",
@@ -82818,12 +82785,13 @@
           "provider": "claude-3",
           "tier": "strong"
         },
-        "run_id": "pending:e14236a8-1797484726",
+        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/49982744123",
         "sha": "e391448739341c306ad232ad9541c49ad3ffd003",
         "started_at": "2026-12-17T05:19:32Z",
-        "status": "queued",
+        "status": "done",
         "title": "Patch: daily \"your move\" pushes go out together, so one slow device never holds up the rest",
-        "tries": 0
+        "tries": 0,
+        "verdict": "clean"
       }
     ],
     "count": 1126
