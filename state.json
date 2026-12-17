@@ -84426,41 +84426,6 @@
         "approver": {
           "family": "claude",
           "model": "opus",
-          "provider": "claude-3",
-          "tier": "strong"
-        },
-        "builder": {
-          "family": "claude",
-          "provider": "claude-4"
-        },
-        "difficulty": "hard",
-        "done_at": "2026-11-29T04:30:11Z",
-        "every": 5,
-        "findings": 0,
-        "head": "971ef8bb231124d4a9523cdb25eb41684484b109",
-        "issue": 5242,
-        "merged_at": "2026-11-29T04:13:25Z",
-        "n": 655,
-        "pr": 5330,
-        "queued_at": "2026-11-29T04:13:25Z",
-        "reviewer": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-6",
-          "tier": "strong"
-        },
-        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/46224487746",
-        "sha": "8cbc1bee9550d5b141aafec61285f57f0437318c",
-        "started_at": "2026-11-29T04:22:00Z",
-        "status": "done",
-        "title": "Patch: Zephrys and the autopilot count a hero's Armor wearing down hit by hit when they look for lethal, and a hit that takes a floored hero to its floor wears its Armor",
-        "tries": 0,
-        "verdict": "clean"
-      },
-      {
-        "approver": {
-          "family": "claude",
-          "model": "opus",
           "provider": "claude-4",
           "tier": "strong"
         },
@@ -87934,7 +87899,9 @@
           "provider": "muse-4"
         },
         "difficulty": "medium",
+        "done_at": "2026-12-17T16:16:57Z",
         "every": 5,
+        "findings": 0,
         "head": "a152df3902762c0b4b7222983bfc4d6965620303",
         "issue": 8071,
         "merged_at": "2026-12-17T16:07:23Z",
@@ -87947,12 +87914,13 @@
           "provider": "claude-8",
           "tier": "strong"
         },
-        "run_id": "pending:7c30c79e-1797523986",
+        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/50098112261",
         "sha": "f39ff116ed4ca073cf11f5da2d86378f778a1f9a",
         "started_at": "2026-12-17T16:13:56Z",
-        "status": "queued",
+        "status": "done",
         "title": "Patch: the update check reads the shared fetch and storage helpers",
-        "tries": 0
+        "tries": 0,
+        "verdict": "clean"
       }
     ],
     "count": 1156
