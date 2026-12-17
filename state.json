@@ -63273,7 +63273,16 @@
       "failures": 0,
       "feedback_since": "2026-12-17T19:06:12Z",
       "issue": 8106,
-      "kind": "revise"
+      "kind": "revise",
+      "votes": {
+        "approvals": [],
+        "builder": "muse",
+        "built_by": "muse-4",
+        "rejections": [],
+        "reviews": [],
+        "sha": "fcfd5e7c8cf9ee8725c3f37071cdb67e8abac3fc",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "0aed8839a3551c80",
