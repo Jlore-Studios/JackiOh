@@ -89999,7 +89999,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "8135": {
+        "at": "2026-12-17T22:16:36Z",
+        "why": "Confirmed on main: readStoredJson (net/storage.ts:36) is shared only by session.ts:32 and roomLink.ts:83, while about fifteen readers such as haptics/settings.ts:23 hand-roll the same get/parse/fallback skeleton."
+      }
+    },
     "auto_approved": [
       "2026-12-16T22:22:06Z",
       "2026-12-16T22:22:06Z",
