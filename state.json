@@ -54308,6 +54308,13 @@
         "sha": "6abdd344031d2b5eb7871e01c4c11edebb30e49b",
         "tiers": {}
       }
+    },
+    "7909": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-16T23:43:00Z",
+      "issue": 7880,
+      "kind": "revise"
     }
   },
   "labels_synced": "0aed8839a3551c80",
