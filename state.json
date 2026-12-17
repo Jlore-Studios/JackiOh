@@ -59361,7 +59361,7 @@
       "started_at": "2026-12-17T14:38:11Z",
       "stop_requested": false,
       "taken_asks": [],
-      "verdict_rounds": 2,
+      "verdict_rounds": 3,
       "votes": {
         "approvals": [],
         "builder": "muse",
