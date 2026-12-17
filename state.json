@@ -89957,7 +89957,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "8132": {
+        "at": "2026-12-17T22:15:11Z",
+        "why": "Confirmed Prompt.tsx:1072 renders picker art eager with no fetchPriority while Card.tsx:598 gives in-hand art high, so scope high priority to mulligan only."
+      }
+    },
     "auto_approved": [
       "2026-12-16T22:05:26Z",
       "2026-12-16T22:05:26Z",
