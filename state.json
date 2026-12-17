@@ -57103,12 +57103,15 @@
           7599
         ],
         "ends": "2026-12-17T09:20:20Z",
+        "lifted": true,
+        "lifted_at": "2026-12-17T09:20:37Z",
         "paths": [
           "crates/engine/src/testkit/invariants.rs",
           "crates/tools/src/fuzz.rs",
           "crates/tools/README.md"
         ],
-        "since": "2026-12-17T07:20:20Z"
+        "since": "2026-12-17T07:20:20Z",
+        "why": "it waited 120 minutes behind #7599, #7973 and #8019, the most an item waits for files it shares (`hold_minutes`), so it is built anyway"
       },
       "forced": false,
       "handoff": {
