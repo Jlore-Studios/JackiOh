@@ -97,6 +97,7 @@ import { useRootVars, useRootVarValues } from "./rootVars.ts";
 import { useKept } from "./useKept.ts";
 import { useGameStats } from "../stats/useGameStats.ts";
 import { t, useLocale } from "../i18n/i18n.ts";
+import { turnBannerWords } from "./turnBannerWords.ts";
 import { turnWords } from "./turnWords.ts";
 import { SidelineStrip } from "../sideline/SidelineStrip.tsx";
 import type { GameSideline } from "../sideline/useSideline.ts";
@@ -166,16 +167,15 @@ function bannerText(
   extra?: boolean,
 ): string | null {
   if (view.result !== null) return turnWords(view);
-  if (lastType === "turnAutoEnded") return t("No moves left. Turn ended.");
+  if (lastType === "turnAutoEnded") return turnBannerWords({ kind: "autoEnded" });
   // R3910000: the words the effects layer paints (fx/constants.ts), said by the board so they reach a player with the effects Off.
-  if (lastType === "turnCutShort") return t("Turn cut short");
-  if (lastType === "autopilotEngaged") return t("The AI takes the turn");
-  if (lastType === "loopCapped") return t("Loop stopped");
+  if (lastType === "turnCutShort") return turnBannerWords({ kind: "turnCutShort" });
+  if (lastType === "autopilotEngaged") return turnBannerWords({ kind: "autopilot" });
+  if (lastType === "loopCapped") return turnBannerWords({ kind: "loopCapped" });
   // #37: while a `turnStarted` entry plays, the board is still the view from before the turn began,
   // so its banner names the turn that is starting. R845: an extra turn's banner says so.
   if (startedFor !== undefined) {
-    if (extra === true) return startedFor === view.viewer ? t("Your extra turn") : t("Opponent's extra turn");
-    return startedFor === view.viewer ? t("Your turn") : t("Opponent's turn");
+    return turnBannerWords({ kind: "started", mine: startedFor === view.viewer, extra: extra === true });
   }
   return turnWords(view);
 }

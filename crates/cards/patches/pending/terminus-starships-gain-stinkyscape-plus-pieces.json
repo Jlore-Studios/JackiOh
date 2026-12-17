@@ -1,0 +1,48 @@
+{
+  "title": "Patch: The Last Voyage's Terminus Starships hold 5 to 8 mana of pieces",
+  "sources": "issue #7203",
+  "notes": "Issue #7203 (Stinkyscape++ Balance Changes III), the owner's answer of 2026-12-17 (R7203020): the twenty Terminus Starships of The Last Voyage and The Far Vagabond are two of (5) mana of Starship Pieces, six of (6), eight of (7) and four of (8), from five each of (4) to (7). Eight hulls keep their pieces and gain Stinkyscape+ ones: Entropy's Wake Flaming Rounds, Red Giant Requiem Scorching Rounds, Nightfall Covenant Venomous Rounds, Last Light Scourge Mortar mk4, Ashen Skiff Scourge Mortar mk5, Final Ferry Energy Booster and Shield Booster, Dusk Tender Noxious Rounds and Hull Repairer mk2, Cinder Barge Volcanic Rounds and Hull Repairer mk1. The Last Voyage's and The Far Vagabond's scripts until #7203 are kept (R767000).",
+  "player": {
+    "title": "Terminus Starships carry more",
+    "new": [],
+    "balance": [
+      "The Last Voyage and The Far Vagabond: their Terminus Starships now hold 5 to 8 mana of Starship Pieces, up from 4 to 7, and eight of them carry new Stinkyscape+ pieces."
+    ],
+    "changes": [],
+    "text": [],
+    "fixes": []
+  },
+  "cards": [
+    "stinkyscapeplus-t-terminus-starship-ashen-skiff",
+    "stinkyscapeplus-t-terminus-starship-cinder-barge",
+    "stinkyscapeplus-t-terminus-starship-dusk-tender",
+    "stinkyscapeplus-t-terminus-starship-entropys-wake",
+    "stinkyscapeplus-t-terminus-starship-final-ferry",
+    "stinkyscapeplus-t-terminus-starship-last-light",
+    "stinkyscapeplus-t-terminus-starship-nightfall-covenant",
+    "stinkyscapeplus-t-terminus-starship-red-giant-requiem"
+  ],
+  "plays": [
+    "classic-090",
+    "classicplus-031",
+    "classicplus-043",
+    "classicplus-065",
+    "felinorsvshumans-114",
+    "meditative-059",
+    "stinkyscape-109",
+    "stinkyscape-111",
+    "stinkyscape-140",
+    "stinkyscape-t-dormant-starship",
+    "stinkyscapeplus-005",
+    "stinkyscapeplus-006",
+    "stinkyscapeplus-014",
+    "stinkyscapeplus-017",
+    "stinkyscapeplus-018",
+    "stinkyscapeplus-080",
+    "stinkyscapeplus-155",
+    "stinkyscapeplus-156",
+    "stinkyscapeplusplus-027",
+    "stinkyscapeplusplus-038",
+    "stinkyscapeplusplus-042"
+  ]
+}
