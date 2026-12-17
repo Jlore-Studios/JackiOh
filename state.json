@@ -55369,9 +55369,11 @@
         "by": "`muse` (medium)",
         "sha": "0ff0b65273142a3bd392c292187c881e342ce479"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-17T01:13:09Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-17T03:10:55Z",
         "family": "muse",
@@ -55381,6 +55383,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the daily \u201cyour move\u201d push never arrives twice\"} -->\n- ## What changed and why\n- A retry landing between push delivery and its `last_push_at` mark re-sent the daily \"your move\" push. `notify_one` (`crates/server/src/daily/notify.rs`) now claims the push on the existing `last_push_at` column in the same transaction that decides, before `send_pushes` runs, so a concurrent or post\u2026\n- Files: `crates/server/src/daily/notify.rs` (claim in read tx, release on total failure, email-only mark), `crates/server/src/db/{store,pg,fake}.rs` (claim/release pair), `crates/server/tests/api/daily.rs` (3 retry tests + stalled-sweep assert update), `crates/server/tests/store/contract.rs` (`s913_\u2026\n- ## How it was tested\n- Commands I ran and saw pass:\n- - `cargo jackioh comments check` \u2192 `comment density: 11 units under their ceilings`\n- - `cargo fmt --check` \u2192 clean; `cargo clippy -p jackioh-server --all-targets -- -D warnings` \u2192 clean\n- - `cargo test -p jackioh-server --lib daily::notify` \u2192 email-key test ok (email path unchanged)\n- - `cargo test -p jackioh-server --test server api::daily::` \u2192 81 passed, including the new retry-no-second-push, retry-prunes-`Gone`, and total-failure-rollback tests\n- - `cargo test -p jackioh-server --test server_store daily::` \u2192 40 passed, including the claim/release contract on both stores\n- - `cargo jackioh spec check` \u2192 3568 rulings, 8164 proofs ok; `catalog check`, `patches check` \u2192 ok\n- ## Decisions\n- - Claim on the existing column, no migration; conditional write with NULL-aware compare, plus a release that writes `None` back; rollback only on total failure (a partial success keeps the claim); no ruling note. Alternatives rejected per the plan (extra column, post-send claim, reusing `daily_noti\u2026\n- - Pass 2 removed every comment pass 1 added rather than raising the ceiling, and collapsed a nested `if` into a let-chain instead of suppressing the lint.\n- ## Findings\n- - The one blocking finding held: pass 1's new comments pushed `crates/server` over its 126495 ppm ceiling (`comments check` exit 1). Fixed by deleting all added comments; the function and test names carry the meaning now. Verified green above.\n- - No other findings were red. While re-verifying I hit one latent `clippy::collapsible_if` error in the new release path and fixed it in code (let-chain + `cargo fmt`); no check was weakened, skipped, or suppressed.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-7892 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-7892/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 7892,
       "kind": "review",
       "live": "reviewing",
