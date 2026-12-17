@@ -63492,6 +63492,13 @@
     "8130": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-17T21:59:22Z",
+        "difficulty": "medium",
+        "provider": "claude-6",
+        "tier": "medium",
+        "why": "Touches none of the hard lines: one admin client file plus its tests, with no engine, AI, cross-crate, migration or size change."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
