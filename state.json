@@ -59943,6 +59943,13 @@
     "8061": {
       "action": "plan",
       "asks": [],
+      "build_next": {
+        "from_run": "50054115399",
+        "model": "muse-spark-1.3-contributor",
+        "provider": "muse-4",
+        "since": "2026-12-17T12:40:26Z",
+        "until": "2026-12-17T13:10:26Z"
+      },
       "difficulty_by": {
         "at": "2026-12-17T12:40:14Z",
         "difficulty": "medium",
