@@ -557,44 +557,61 @@ fn origin_allowed(allowed: &[String], headers: &HeaderMap) -> bool {
     allowed.iter().any(|entry| same_origin(entry, &origin))
 }
 
-/// Open sockets per client address (`rate_limit_address` form), and every live socket, per running `App`.
-/// Never logged.
+/// Open sockets per client address (`rate_limit_address` form), and every live socket, per running
+/// `App`'s upgrade scope. Never logged.
 #[derive(Default)]
 struct Upgrades {
     per_address: IndexMap<String, usize>,
     clients: Vec<Socket>,
 }
 
-static UPGRADES: LazyLock<Mutex<IndexMap<usize, Upgrades>>> = LazyLock::new(|| Mutex::new(IndexMap::new()));
+static UPGRADES: LazyLock<Mutex<IndexMap<u64, Upgrades>>> = LazyLock::new(|| Mutex::new(IndexMap::new()));
 
-fn app_key(app: &App) -> usize {
-    std::ptr::from_ref(app) as usize
+/// Drops the per-scope entry once its last slot and client are gone, so a dropped `App` leaves
+/// nothing behind in the process-wide map. Both release points call it under one `UPGRADES` lock:
+/// the slot's drop only shrinks `per_address` and `unregister_client` only shrinks `clients`, and
+/// the two interleave, so cleaning up in only one of them leaks whenever the other collection still
+/// holds the last item.
+fn release_scope_if_empty(upgrades: &mut IndexMap<u64, Upgrades>, scope: u64) {
+    let drained = upgrades
+        .get(&scope)
+        .is_some_and(|entry| entry.per_address.is_empty() && entry.clients.is_empty());
+    if drained {
+        upgrades.shift_remove(&scope);
+    }
+}
+
+/// Test hook: the scopes the process-wide upgrade map currently holds an entry for, so tests can
+/// assert a dropped `App` left none of its scopes behind. Not part of the surface contract.
+#[doc(hidden)]
+pub fn live_upgrade_scopes() -> Vec<u64> {
+    lock(&UPGRADES).keys().copied().collect()
 }
 
 /// One counted socket of an address. Dropping it releases the count, for a finished socket and for a
 /// handshake that never completed (axum drops the upgrade callback then).
 struct AddressSlot {
-    app: usize,
+    scope: u64,
     address: String,
 }
 
 impl AddressSlot {
-    fn claim(app: usize, address: String, max: usize) -> Option<AddressSlot> {
+    fn claim(scope: u64, address: String, max: usize) -> Option<AddressSlot> {
         let mut upgrades = lock(&UPGRADES);
-        let entry = upgrades.entry(app).or_default();
+        let entry = upgrades.entry(scope).or_default();
         let held = entry.per_address.get(&address).copied().unwrap_or(0);
         if held >= max {
             return None;
         }
         entry.per_address.insert(address.clone(), held + 1);
-        Some(AddressSlot { app, address })
+        Some(AddressSlot { scope, address })
     }
 }
 
 impl Drop for AddressSlot {
     fn drop(&mut self) {
         let mut upgrades = lock(&UPGRADES);
-        if let Some(entry) = upgrades.get_mut(&self.app) {
+        if let Some(entry) = upgrades.get_mut(&self.scope) {
             let left = entry
                 .per_address
                 .get(&self.address)
@@ -607,26 +624,29 @@ impl Drop for AddressSlot {
                 entry.per_address.insert(self.address.clone(), left);
             }
         }
+        release_scope_if_empty(&mut upgrades, self.scope);
     }
 }
 
-fn register_client(app: usize, socket: &Socket) {
+fn register_client(scope: u64, socket: &Socket) {
     lock(&UPGRADES)
-        .entry(app)
+        .entry(scope)
         .or_default()
         .clients
         .push(socket.clone());
 }
 
-fn unregister_client(app: usize, socket: &Socket) {
-    if let Some(entry) = lock(&UPGRADES).get_mut(&app) {
+fn unregister_client(scope: u64, socket: &Socket) {
+    let mut upgrades = lock(&UPGRADES);
+    if let Some(entry) = upgrades.get_mut(&scope) {
         entry.clients.retain(|client| client != socket);
     }
+    release_scope_if_empty(&mut upgrades, scope);
 }
 
 pub fn close_all(app: &App) {
     let clients: Vec<Socket> = lock(&UPGRADES)
-        .get(&app_key(app))
+        .get(&app.upgrade_scope)
         .map(|entry| entry.clients.clone())
         .unwrap_or_default();
     for socket in clients {
@@ -634,16 +654,16 @@ pub fn close_all(app: &App) {
     }
 }
 
-fn holds_sockets(app: usize) -> bool {
+fn holds_sockets(scope: u64) -> bool {
     lock(&UPGRADES)
-        .get(&app)
+        .get(&scope)
         .is_some_and(|entry| !entry.clients.is_empty())
 }
 
 /// Waits for the shutdown drain (#861).
 pub async fn all_closed(app: &App) {
     let poll = Duration::from_millis(u64::try_from(SHUTDOWN_SOCKETS_POLL_MS).unwrap_or(1));
-    while holds_sockets(app_key(app)) {
+    while holds_sockets(app.upgrade_scope) {
         tokio::time::sleep(poll).await;
     }
 }
@@ -704,7 +724,7 @@ struct Admitted {
     upgrade: WebSocketUpgrade,
     /// Held until the connection ends: the address keeps this socket counted.
     slot: AddressSlot,
-    key: usize,
+    key: u64,
     uri: Uri,
     token: Option<String>,
 }
@@ -730,7 +750,7 @@ async fn admit(app: &App, req: Request, options: &AttachOptions, door: Door) -> 
         .get::<ConnectInfo<SocketAddr>>()
         .map(|ConnectInfo(addr)| addr.ip().to_string());
     let address = upgrade_address(&parts.headers, peer.as_deref(), trusted_proxy_hops);
-    let key = app_key(app);
+    let key = app.upgrade_scope;
     let Some(slot) = AddressSlot::claim(key, door.counted_as(address), max_per_address) else {
         door.log_too_many(max_per_address);
         // No address in the log line: the count is the signal.

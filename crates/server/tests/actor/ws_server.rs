@@ -1032,3 +1032,90 @@ mod an_uppercase_match_id_in_the_query {
         assert_eq!(client.first_view().await["viewer"], "p1");
     }
 }
+
+mod upgrade_scopes_are_per_app_and_released {
+    //! The per-address counts are keyed by a per-`App` minted scope, never the `App`'s heap address,
+    //! and a scope's entry leaves the process-wide map once its last slot and client go, so dropped
+    //! `App`s leave nothing behind for a recycled address to inherit.
+    use super::*;
+
+    use jackioh_server::actor::ws_server::live_upgrade_scopes;
+
+    /// The server releases a slot and unregisters its client a moment after it sees the socket
+    /// close; the tests poll for it instead of guessing a sleep.
+    async fn scope_released(scope: u64) {
+        for _ in 0..500 {
+            if !live_upgrade_scopes().contains(&scope) {
+                return;
+            }
+            tokio::time::sleep(Duration::from_millis(20)).await;
+        }
+        panic!("scope {scope} lingered after its sockets closed");
+    }
+
+    /// Dropped `App`s with socket activity leave no upgrade entry behind.
+    #[tokio::test]
+    async fn upgrades_release_their_entry_when_the_last_slot_and_client_go_away() {
+        let _serial = SERIAL.lock().await;
+        let mut scopes = Vec::new();
+        for _ in 0..3 {
+            let app = test_app().await;
+            scopes.push(app.upgrade_scope);
+            let listening = listen_on(&app).await;
+            // A refused upgrade still claims a slot and registers its client, then releases both
+            // once the socket closes.
+            let mut refused =
+                open(listening.port, &query("match-1"), &[WS_SUBPROTOCOL, &bearer_protocol("not-a-token")])
+                    .await
+                    .open();
+            assert_eq!(refused.close_code().await, 4401);
+            drop(refused);
+            scope_released(app.upgrade_scope).await;
+            drop(listening);
+            drop(app);
+        }
+        let live = live_upgrade_scopes();
+        for scope in scopes {
+            assert!(!live.contains(&scope), "scope {scope} left an entry behind");
+        }
+    }
+
+    /// A fresh `App` starts from an empty per-address count: scopes are minted, never recycled.
+    #[tokio::test]
+    async fn sequential_apps_never_share_counts() {
+        let _serial = SERIAL.lock().await;
+        let cap = WS_MAX_CONNECTIONS_PER_ADDRESS;
+        let (first, tokens) = seed_matches(cap.div_ceil(2)).await;
+        let first_scope = first.upgrade_scope;
+        let listening = listen_on(&first).await;
+        let mut held = Vec::new();
+        for (k, token) in tokens.iter().enumerate().take(cap) {
+            let match_id = format!("match-{}", k / 2 + 1);
+            let mut client = open_as(listening.port, &match_id, token).await.open();
+            client.first_view().await;
+            held.push(client);
+        }
+        // The count is full: one more socket is refused.
+        assert_eq!(open_as(listening.port, "match-1", &tokens[0]).await.refused_status(), 429);
+
+        drop(held);
+        scope_released(first_scope).await;
+        drop(listening);
+        drop(first);
+
+        let (second, tokens) = seed_matches(cap.div_ceil(2)).await;
+        assert_ne!(second.upgrade_scope, first_scope, "scopes are never recycled");
+        assert!(!live_upgrade_scopes().contains(&second.upgrade_scope));
+        let listening = listen_on(&second).await;
+        // The full cap is available: nothing was inherited from the first `App`.
+        let mut held = Vec::new();
+        for (k, token) in tokens.iter().enumerate().take(cap) {
+            let match_id = format!("match-{}", k / 2 + 1);
+            let mut client = open_as(listening.port, &match_id, token).await.open();
+            client.first_view().await;
+            held.push(client);
+        }
+        drop(held);
+        scope_released(second.upgrade_scope).await;
+    }
+}

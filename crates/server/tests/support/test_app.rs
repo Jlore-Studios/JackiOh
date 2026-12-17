@@ -146,6 +146,7 @@ pub async fn test_app_with(options: TestAppOptions) -> Arc<App> {
         news: jackioh_server::economy::news::shipped().expect("news.json passes news::parse"),
         daily: jackioh_server::daily::DailyState::new(mailer, push),
         peaks: jackioh_server::admin::peaks::Peaks::default(),
+        upgrade_scope: jackioh_server::app::mint_upgrade_scope(),
     });
     if options.e2e && !options.skip_fixtures && !restarted {
         jackioh_server::api::e2e::seed_e2e_fixtures(&app)
