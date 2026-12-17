@@ -54825,6 +54825,13 @@
     "7917": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-17T01:31:36Z",
+        "difficulty": "medium",
+        "provider": "claude-3",
+        "tier": "medium",
+        "why": "Changes one server read path (queue.rs, store.rs, pg.rs, fake.rs, tests) with no engine, AI, migration or cross-crate contract change and about 8 files, so none of the five hard lines holds."
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
