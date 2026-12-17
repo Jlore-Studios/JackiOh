@@ -277,9 +277,16 @@ class Ceilings(unittest.TestCase):
         self.assertEqual(gh.posts[0][1]["title"], duration.ceiling_title())
 
     def test_a_full_build_over_the_runner_minute_ceiling_is_reported(self):
-        builds = [self.wide(100 - i, 20, 9, hours_ago=i) for i in range(3)]
+        builds = [self.wide(100 - i, 20, duration.RUNNER_MINUTES_CEILING // 20 + 1, hours_ago=i) for i in range(3)]
         gh = FakeGh(builds, scopes={r["id"]: True for r, _ in builds})
         self.assertIn(duration.ceiling_title(), duration.report(gh, 100))
+
+    def test_the_runner_minute_ceiling_is_the_owners_240_so_a_190_minute_build_passes(self):
+        # #6325: the owner raised it from 170 on 12-17; full builds then ran about 189 runner-minutes.
+        self.assertEqual(duration.RUNNER_MINUTES_CEILING, 240)
+        builds = [self.wide(100 - i, 19, 10, hours_ago=i) for i in range(3)]
+        gh = FakeGh(builds, scopes={r["id"]: True for r, _ in builds})
+        self.assertNotIn(duration.ceiling_title(), duration.report(gh, 100))
 
     def test_a_build_without_the_whole_scope_is_not_held_to_the_ceilings(self):
         builds = [self.wide(100 - i, duration.RUN_JOBS_CEILING + 1, 1, hours_ago=i) for i in range(3)]
