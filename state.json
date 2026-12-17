@@ -60435,7 +60435,16 @@
       "failures": 0,
       "feedback_since": "2026-12-17T10:36:25Z",
       "issue": 7975,
-      "kind": "revise"
+      "kind": "revise",
+      "votes": {
+        "approvals": [],
+        "builder": "claude",
+        "built_by": "claude-6",
+        "rejections": [],
+        "reviews": [],
+        "sha": "584ea4d30d654cfd32101a7d1ec22cb8639a7ddb",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "0aed8839a3551c80",
