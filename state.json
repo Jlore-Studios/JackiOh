@@ -61368,6 +61368,13 @@
         "sha": "542ea88d0e7b194c044a856b95c0504510b54396",
         "tiers": {}
       }
+    },
+    "8082": {
+      "difficulty": "hard",
+      "failures": 0,
+      "feedback_since": "2026-12-17T13:07:58Z",
+      "issue": 8053,
+      "kind": "revise"
     }
   },
   "labels_synced": "0aed8839a3551c80",
