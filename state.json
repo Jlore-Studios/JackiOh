@@ -62857,7 +62857,7 @@
       "taken_asks": []
     },
     "8117": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
       "difficulty_by": {
         "at": "2026-12-17T20:08:11Z",
@@ -62891,25 +62891,24 @@
         "reason": "planned on sonnet",
         "trail": "- Grep: {\"pattern\": \"highlightFor|computedHighlight|movesLeft|NO_HIGHLIGHT|IDLE|hasMovesLeft\", \"path\": \"/home/runner/work/_temp/work/item-8117/apps/web/src/game/Game.tsx\", \"output_mode\": \"content\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-8117/apps/web/src/game/Game.tsx\", \"offset\": 975, \"limit\": 35}\n- Grep: {\"pattern\": \"export const IDLE|export function highlightFor|export type Interaction|stage: \\\"idle\\\"\", \"path\": \"/home/runner/work/_temp/work/item-8117/apps/web/src/game/actions.ts\", \"output_mode\": \"co\u2026\n- Grep: {\"pattern\": \"function withTradeGlow\", \"path\": \"/home/runner/work/_temp/work/item-8117/apps/web/src\", \"output_mode\": \"content\", \"-A\": 12}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-8117/apps/web/src/game/actions.ts\", \"offset\": 775, \"limit\": 40}\n- Grep: {\"pattern\": \"highlightFor|movesLeft\", \"path\": \"/home/runner/work/_temp/work/item-8117/apps/web/src/game\", \"glob\": \"*.test.*\", \"output_mode\": \"files_with_matches\"}\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-8117/.bot-plan.md\", \"content\": \"## Decisions\\n\\n- **Idle check by stage, not identity.** Reuse the shared idle highlight when `interaction.stage === \\\u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"One web file (apps/web/src/game/Game.tsx) gets one memo shared by two call sites; none of the five hard lines applies (no engine, AI, cross-crate, migration, or ~40 files).\"} -->"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
-      "owner": "claude-1",
-      "owner_since": "2026-12-17T20:04:40Z",
-      "owner_why": "handed off from `muse-3`: `muse-3` is busy: its lanes are all taken",
+      "live": "building",
+      "owner": "claude-7",
+      "owner_since": "2026-12-17T22:12:39Z",
+      "owner_why": "handed off from `claude-1`: `claude-1` is busy: its lanes are all taken",
       "pending_request": false,
       "planned_at": "2026-12-17T20:08:15Z",
       "planned_by": "`claude-1` (claude, `sonnet`, medium)",
       "planned_by_id": "claude-1",
       "planned_model": "sonnet",
       "planned_tier": "medium",
-      "provider": "claude-1",
+      "provider": "claude-7",
       "queued_at": "2026-12-17T20:02:13Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "50145659283",
+      "run_id": "pending:dd129467-1797545512",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-17T20:04:40Z",
+      "started_at": "2026-12-17T22:12:39Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -63598,9 +63597,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-17T22:11:30Z",
+    "at": "2026-12-17T22:12:39Z",
     "url": "",
-    "what": "build #8116 on claude-1"
+    "what": "build #8117 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-17T21:57:04Z",
