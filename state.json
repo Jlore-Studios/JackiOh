@@ -56815,11 +56815,14 @@
         ],
         "building": [],
         "ends": "2026-12-17T08:59:45Z",
+        "lifted": true,
+        "lifted_at": "2026-12-17T09:01:17Z",
         "paths": [
           "apps/web/src/game/contract.ts",
           "e2e/scripts/spec-map.json"
         ],
-        "since": "2026-12-17T06:59:45Z"
+        "since": "2026-12-17T06:59:45Z",
+        "why": "it waited 120 minutes behind #7948, the most an item waits for files it shares (`hold_minutes`), so it is built anyway"
       },
       "forced": false,
       "handoff": {
