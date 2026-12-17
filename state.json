@@ -61419,6 +61419,13 @@
     "8087": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-17T15:56:51Z",
+        "difficulty": "medium",
+        "provider": "muse-3",
+        "tier": "medium",
+        "why": "Docs-only wording in training docs, one notebook markdown cell, and one Python docstring touches none of the hard lines: no engine rules, no AI logic, no cross-crate design, no migration, and three files."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
