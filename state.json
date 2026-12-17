@@ -63133,7 +63133,16 @@
       "failures": 0,
       "feedback_since": "2026-12-17T19:13:20Z",
       "issue": 8107,
-      "kind": "revise"
+      "kind": "revise",
+      "votes": {
+        "approvals": [],
+        "builder": "claude",
+        "built_by": "claude-7",
+        "rejections": [],
+        "reviews": [],
+        "sha": "cd22937109e19d52c6d46f2578cc4ccfa20b658a",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "0aed8839a3551c80",
