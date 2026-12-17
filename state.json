@@ -59194,6 +59194,15 @@
       "failures": 0,
       "feedback_since": "2026-12-17T14:02:26Z",
       "forced": false,
+      "handoff": {
+        "at": "2026-12-17T14:34:12Z",
+        "family": "muse",
+        "kind": "work",
+        "notes": "",
+        "provider": "muse-2",
+        "reason": "built and checked; its own review run, on this subscription, reviews it next",
+        "trail": "- Waiting on the local `comments check` result before judging the CI failure \u2014 nothing to report yet.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-8046 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-8046/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files\n- muse: stopping 1 background process still running after the run ended"
+      },
       "interruptions": 0,
       "issue": 8035,
       "kind": "revise",
