@@ -56439,7 +56439,7 @@
       "owner_why": "it suggested it (`suggestions.survey_on`)"
     },
     "7951": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
       "difficulty_by": {
         "at": "2026-12-17T06:28:59Z",
@@ -56477,10 +56477,9 @@
         "reason": "planned on opus",
         "trail": ".*kind\\\\|fragment\\\" crates/tools/README.md | head -30\", \"description\": \"Check classify claims rules for AI changes\"}\n- Bash: {\"command\": \"sed -n '1,20p' spec/rulings/R1370000.md | cut -c1-1500\", \"description\": \"Read classify claims ruling\"}\n- Bash: {\"command\": \"git log --oneline -8 -- crates/server/tests/fixtures/practice-claim.json; echo ----; for c in $(git log --format=%h -4 -- crates/server/tests/fixtures/practice-claim.json); do git show -\u2026\n- Bash: {\"command\": \"grep -n -i \\\"amend\\\\|edit.*ruling\\\\|existing note\\\\|a note's text\\\" spec/README.md | head -20\", \"description\": \"Find ruling amendment guidance in spec README\"}\n- Bash: {\"command\": \"sed -n '70,100p' spec/README.md\", \"description\": \"Read spec README Adding a ruling section\"}\n- Bash: {\"command\": \"grep -n \\\": kept\\\\|, kept\\\\|kept (R\\\\|forkEdgeLow\\\" crates/ai/src/config.rs | head -15\", \"description\": \"Find kept screen precedents in AI config\"}\n- Bash: {\"command\": \"ls spec/pending/ | head -20; git show f273f9ec0 -- spec/pending/7563.md spec/rulings/R5679005.md | head -50 | cut -c1-600\", \"description\": \"Inspect pending paragraphs and an in-place rul\u2026\n- Bash: {\"command\": \"sed -n '1,30p' spec/rulings/R4607000.md | cut -c1-2500; echo ----; cat .gitignore | grep -n -i \\\"bot\\\\|save\\\\|screen\\\\|arena\\\" | head\", \"description\": \"Read save-resume ruling and gitign\u2026\n- Bash: {\"command\": \"grep -n \\\"\\\\\\\"info\\\\\\\"\\\\|fn info\\\\|commit\\\\|tree\\\" crates/tools/src/agent.rs | head -20\", \"description\": \"Check what the agent info answer contains\"}\n- Bash: {\"command\": \"sed -n '110,135p' crates/tools/src/agent.rs; grep -n \\\"fn label\\\\|info\\\\b\\\" crates/tools/src/fork_screen.rs | head -15\", \"description\": \"Read agent info fields and fork-screen header use\u2026\n- Bash: {\"command\": \"grep -n -A12 \\\"pub fn own_info\\\" crates/tools/src/agent.rs; grep -rn \\\"pub struct AgentInfo\\\" -A10 crates/tools/src | head -15\", \"description\": \"Read own_info and AgentInfo fields\"}\n- Bash: {\"command\": \"grep -rn \\\"fn own_info\\\\|struct AgentInfo\\\" crates/ | head; \", \"description\": \"Locate own_info and AgentInfo definitions\"}\n- Bash: {\"command\": \"sed -n '40,60p;236,256p' crates/tools/src/agent.rs\", \"description\": \"Read AgentInfo struct and own_info body\"}\n- Bash: {\"command\": \"git check-ignore -v screen-7951.jsonl fork-screen-7951.jsonl .screen-7951.jsonl training/screen-7951.jsonl; echo \\\"exit $?\\\"; grep -n -i \\\"save\\\\b\\\\|--save\\\\|carries\\\\|carried\\\" bot/READ\u2026\n- Bash: {\"command\": \"grep -n -i \\\"cut-off run\\\\|cut off.*commit\\\\|keeps a cut\\\\|partial commit\\\\|wip\\\\b\\\" bot/README.md | head -10\", \"description\": \"Find how harness keeps cut-off run work\"}\n- Bash: {\"command\": \"sed -n '1215,1230p;1276,1290p' bot/README.md\", \"description\": \"Read harness handling of cut-off runs\"}\n- said: Next: the `comments check` ratchet. Adding a tally comment to `config.rs` could push its unit over the ceiling in `comment-density.json`.\n- Bash: {\"command\": \"grep -n \\\"crates/ai\\\" crates/tools/comment-density.json | head; sed -n '1,40p' crates/tools/src/comments.rs | cut -c1-300\", \"description\": \"Inspect comment-density ceilings for the AI cr\u2026\n- Bash: {\"command\": \"ls -la target/release/jackioh 2>/dev/null; ls target 2>/dev/null | head\", \"description\": \"Check for a prebuilt jackioh tools binary\"}\n- Bash: {\"command\": \"cat > /tmp/dens.py <<'EOF'\\nimport sys,os,re\\ntot=0;com=0\\nfor root,_,fs in os.walk('crates/ai'):\\n if '/target' in root: continue\\n for f in fs:\\n if not f.endswith('.rs'): continue\\n b\u2026\n- Bash: {\"command\": \"grep -n -A8 \\\"^\\\\[features\\\\]\\\" crates/ai/Cargo.toml; grep -n \\\"testkit\\\" crates/ai/Cargo.toml; grep -n \\\"ai\\\\b\\\\|jackioh-ai\\\\|rust_ai\\\" .github/ci/rust-test.toml | head\", \"description\":\u2026\n- Bash: {\"command\": \"wc -c spec/rulings/R7319000.md spec/rulings/R7391001.md; grep -n \\\"practice-claim\\\\|practice_claim\\\" crates/server/tests/*.rs crates/server/tests/**/*.rs 2>/dev/null | head -5; ls apps/w\u2026\n- Bash: {\"command\": \"sed -n '1,40p' crates/ai/Cargo.toml; sed -n '190,215p' .github/ci/rust-test.toml\", \"description\": \"Read AI Cargo manifest and CI ai test groups\"}\n- Bash: {\"command\": \"grep -n '\\\"~\\\\|~/\\\\|HOME' crates/tools/src/arena.rs | head; sed -n '275,290p' crates/ai/tests/ai/evaluate.rs\", \"description\": \"Check tilde expansion in arena bin paths\"}\n- said: The `~/` in `bin:` paths is handled by the arena itself. I have what I need, so I'm writing the draft plan now.\n- Bash: {\"command\": \"grep -rn \\\"pub const TURN_CAP_PLAYER_TURNS\\\" crates/engine/src/config.rs\", \"description\": \"Look up the turn cap constant\"}\n- Bash: {\"command\": \"grep -rn \\\"pending\\\" crates/tools/src/spec*.rs crates/tools/src/spec/*.rs 2>/dev/null | grep -i \\\"parse\\\\|\\\\*\\\\*\\\\[\\\\[\\\\|starts_with\\\\|bail\\\\|fail\\\" | head -12\", \"description\": \"Check ho\u2026\n- Grep: {\"pattern\": \"fn fold|pending/\", \"path\": \"crates/tools/src\", \"output_mode\": \"content\", \"head_limit\": 15}\n- Bash: {\"command\": \"sed -n '8,12p' spec/rulings/R1365000.md | cut -c1-2500\", \"description\": \"Read classify kind rules for AI changes\"}\n- Bash: {\"command\": \"ls crates/tools/src | grep -i spec; grep -rln \\\"spec/pending\\\\|\\\\\\\"pending\\\\\\\"\\\" crates/tools/src | head\", \"description\": \"Locate spec fold source files\"}\n- Bash: {\"command\": \"grep -n \\\"pending\\\" crates/tools/src/spec.rs | head -30\", \"description\": \"Find pending handling in spec.rs\"}\n- Bash: {\"command\": \"grep -rn \\\"stay_turn_share\\\\|stay share\\\" --include=*.md . 2>/dev/null | grep -v \\\"^./spec/history\\\\|node_modules\\\\|^./.bot\\\" | head\", \"description\": \"Find docs naming the stay share\"}\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-7951/.bot-plan.md\", \"content\": \"## Goal\\n\\nThe issue stands, with three corrections:\\n- **Cost.** By `training/improve.md` (A screen, step 3), #4448's\u2026\n- Bash: {\"command\": \"wc -w .bot-plan.md; git status --porcelain\", \"description\": \"Count plan words and confirm a clean tree\"}\n- said: <!-- bot: {\"difficulty\": \"hard\", \"why\": \"Rule 2 (The AI): the change sets AI_EVAL.stay_turn_share in crates/ai/src/config.rs, a weight in the AI's evaluation, and is decided by a fork screen of its decisions\"} -->"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-3",
       "owner_since": "2026-12-17T06:20:22Z",
       "owner_why": "handed off from `muse-4`: its owner `muse-4` has no strong seat, which it needs",
@@ -56493,9 +56492,9 @@
       "provider": "claude-3",
       "queued_at": "2026-12-17T06:08:08Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "49991104744",
+      "run_id": "pending:10207d56-1797496287",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-17T06:20:22Z",
+      "started_at": "2026-12-17T08:32:10Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -58207,9 +58206,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-17T08:31:13Z",
+    "at": "2026-12-17T08:32:10Z",
     "url": "",
-    "what": "suggestions (ui) on muse-2"
+    "what": "build #7951 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-17T08:08:47Z",
