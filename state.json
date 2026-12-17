@@ -61885,6 +61885,8 @@
       }
     },
     "8091": {
+      "action": "review",
+      "asks": [],
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-17T13:28:18Z",
@@ -61898,8 +61900,11 @@
         "trail": "ail -20\"\u2026\n- Bash: {\"command\": \"tail -40 /tmp/cls.log\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/jackioh-wt/classify7599 && timeout 3000 $CARGO_TARGET_DIR/release/jackioh classify --base origin/main --claims --parent-bin /home/runner/work/_temp/work/j\u2026\n- Bash: {\"command\": \"git diff crates/engine/src/effects crates/engine/src/triggers.rs crates/engine/src/view_for.rs crates/engine/src/subsystems/scorer.rs | head -200\"}\n- Bash: {\"command\": \"tail -40 /tmp/cls.log | cut -c1-1500\"}\n- Bash: {\"command\": \"wc -l /tmp/cls.log; head -30 /tmp/cls.log | cut -c1-600\"}\n- Bash: {\"command\": \"git worktree remove --force ../jackioh-wt/classify7599 && git worktree remove --force ../jackioh-wt/base7599 && git branch -D wt/classify7599 wt/base7599; rm -rf ../jackioh-wt/base-targe\u2026\n- Bash: {\"command\": \"echo \\\"- run 2: classify (in a throwaway worktree, with --parent-bin of base) printed 'classify: Internal', exit 0; worktrees and branches removed. Next: fuzz 200, cards tests (running),\u2026\n- Bash: {\"command\": \"timeout 3000 $CARGO_TARGET_DIR/release/jackioh fuzz --seeds 200 > /tmp/fuzz.log 2>&1; echo EXIT $? >> /tmp/fuzz.log\", \"timeout\": 3100000, \"run_in_background\": true}\n- Bash: {\"command\": \"grep -rln \\\"hotseat\\\" crates/*/tests/*.rs | head; ls e2e/fixtures 2>/dev/null | head\"}\n- Bash: {\"command\": \"sleep 240; grep -E \\\"^test result|FAILED|panicked|EXIT\\\" /tmp/cards.log | tail; tail -3 /tmp/fuzz.log\", \"timeout\": 400000}\n- Bash: {\"command\": \"grep -E \\\"passed|failed|FAIL|seeds in|changed cards:\\\" /tmp/fuzz.log | head -20\"}\n- Bash: {\"command\": \"timeout 1500 $CARGO_TARGET_DIR/release/jackioh fuzz --seeds 100 --cards classic-011,infiniteassault-121,infiniteassault-191,stinkyscapeplus-031,infiniteassault-048,infiniteassault-175,fe\u2026\n- Bash: {\"command\": \"grep -iE \\\"forced|coverage\\\" /tmp/fuzz2.log | cut -c1-400 | head\"}\n- Bash: {\"command\": \"sleep 60; grep -E \\\"^test result|FAILED|panicked|EXIT\\\" /tmp/cards.log | tail; tail -3 /tmp/cards.log\", \"timeout\": 200000}\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='.bot-notes.md'\\ns=open(p).read()\\nstart=s.index(\\\"## State\\\")\\nend=s.index(\\\"## Goal\\\")\\nstate=\\\"\\\"\\\"## State\\n\\n- Run 2 (opus, 2026-12-17) built the whole plan, wi\u2026\n- Bash: {\"command\": \"sleep 280; grep -E \\\"^test result|FAILED|panicked|EXIT\\\" /tmp/cards.log | tail; tail -2 /tmp/cards.log\", \"timeout\": 400000}\n- Bash: {\"command\": \"sed -n 1,20p crates/cards/src/scripts/classic/c011_mind_melt.rs; sed -n 180,240p crates/cards/src/scripts/classic/c011_mind_melt.rs; sed -n 295,340p crates/cards/src/scripts/classic/c011\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\ndef edit(p, old, new, count=1):\\n s=open(p).read()\\n assert s.count(old)==count, (p, old, s.count(old))\\n s=s.replace(old,new)\\n open(p,'w').write(s)\\np='crates/cards/\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\ndef edit(p, old, new, count=1):\\n s=open(p).read()\\n assert s.count(old)==count, (p, old, s.count(old))\\n s=s.replace(old,new)\\n open(p,'w').write(s)\\np='crates/cards/\u2026\n- Bash: {\"command\": \"export CARGO_TERM_COLOR=never; cargo test -p jackioh-cards c011_mind_melt > /tmp/c011.log 2>&1; grep -E \\\"^test |test result|panicked|^error\\\" -A5 /tmp/c011.log | head -40\", \"timeout\": 1\u2026\n- Bash: {\"command\": \"ls crates/cards/tests/*.rs; export CARGO_TERM_COLOR=never; cargo test -p jackioh-cards --tests > /tmp/cards2.log 2>&1; echo EXIT $? >> /tmp/cards2.log; grep -E \\\"test result|FAILED|panic\u2026\n- Bash: {\"command\": \"grep -n \\\"cfg(test)\\\\|mod tests\\\" crates/tools/src/classify.rs | head\"}\n- Bash: {\"command\": \"grep -rn \\\"cfg(test)\\\" crates/tools/src/classify*.rs crates/tools/src/changed.rs crates/tools/src/claims.rs 2>/dev/null | head; grep -n \\\"fn script_code\\\\|strip_tests\\\\|test module\\\\|tes\u2026\n- Bash: {\"command\": \"cargo fmt --check && echo FMT_OK; $CARGO_TARGET_DIR/release/jackioh spec check 2>&1 | tail -5; $CARGO_TARGET_DIR/release/jackioh comments check 2>&1 | tail -3\", \"timeout\": 600000}\n- Bash: {\"command\": \"echo \\\"- run 2: c011 Mind Melt card tests asserted the old rule; rewrote two as r7599000_ tests (header cites R7599000). cards suite green.\\\" >> .bot-notes.md; export CARGO_TERM_COLOR=ne\u2026\n- said: Clippy is clean across the workspace. Now the AI crate's full suite, which also covers the rest of the R185 property tests.\n- Bash: {\"command\": \"export CARGO_TERM_COLOR=never; timeout 1700 cargo test -p jackioh-ai > /tmp/ai.log 2>&1; echo EXIT $? >> /tmp/ai.log; grep -E \\\"test result|FAILED|panicked|EXIT\\\" /tmp/ai.log | tail\", \"t\u2026\n- Bash: {\"command\": \"export CARGO_TERM_COLOR=never; timeout 1200 cargo test -p jackioh-shared --features jackioh-engine/testkit > /tmp/sh.log 2>&1; echo EXIT $? >> /tmp/sh.log; grep -E \\\"test result|FAILED|p\u2026\n- Bash: {\"command\": \"timeout 1200 pnpm exec vitest run --project web --changed origin/main --exclude '**/src/audio/**' --exclude '**/src/fx/**' --exclude '**/src/cards/art/convention.test.ts' > /tmp/vit.log \u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='.bot-notes.md'\\ns=open(p).read()\\ns=s.replace(\\\"- Left: cards tests and AI full suite were running at the end of run 2 (check /tmp logs if same machine).\\\\n\\\",\\\"- A\u2026\n- Bash: {\"command\": \"sleep 240; grep -E \\\"Test Files|Tests |FAIL|EXIT\\\" /tmp/vit.log | tail -8\", \"timeout\": 300000}\n- Bash: {\"command\": \"sleep 180; grep -E \\\"Test Files|Tests |FAIL|EXIT|\\u2713|\\u00d7\\\" /tmp/vit.log | grep -v \\\"\\u2713\\\" | tail -8; grep -c \\\"\\u2713\\\" /tmp/vit.log\", \"timeout\": 300000}\n- Bash: {\"command\": \"grep -nE \\\"FAIL|AssertionError|Error:\\\" /tmp/vit.log | grep -v \\\"navigation\\\" | head -10; wc -l /tmp/vit.log\"}\n- Bash: {\"command\": \"echo \\\"- run 2: web vitest --changed origin/main hit my 20-min timeout (the wire/index.ts change selects most of the suite); no failure printed before the cut, so it is inconclusive. Han\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: cards seen in the opponent's hand stay face-up there\"} --> ## What changed A card that a player sees in the opponent's hand now stays face-up on that player's screen, at its place in the hand, until it leaves that hand. This lands ruling **R7599000**, w\u2026"
       },
       "issue": 7599,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-17T16:29:59Z",
         "from_run": "50063966917",
         "gates": [
           {
@@ -62025,7 +62030,11 @@
         "source": "build",
         "until": "2026-12-17T16:58:10Z"
       },
+      "pending_request": false,
+      "provider": "claude-8",
       "queued_at": "2026-12-17T16:28:10Z",
+      "run_id": "pending:75d4ae0c-1797524942",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17136514462,
@@ -62043,6 +62052,9 @@
         "provider": "claude-8",
         "run": "50063966917"
       },
+      "started_at": "2026-12-17T16:29:59Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -62056,9 +62068,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-17T16:25:02Z",
+    "at": "2026-12-17T16:29:59Z",
     "url": "",
-    "what": "review #8089 on muse-1"
+    "what": "review #8091 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-17T16:12:21Z",
