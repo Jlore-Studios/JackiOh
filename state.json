@@ -60311,13 +60311,24 @@
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
-        "approvals": [],
+        "approvals": [
+          "claude"
+        ],
         "builder": "claude",
         "built_by": "claude-6",
         "rejections": [],
-        "reviews": [],
-        "sha": "584ea4d30d654cfd32101a7d1ec22cb8639a7ddb",
-        "tiers": {}
+        "reviews": [
+          {
+            "family": "claude",
+            "provider": "claude-6",
+            "run": "50139714540",
+            "tier": "strong"
+          }
+        ],
+        "sha": "b60364d8a38bcc7c76120f2df65d341536d8b0ff",
+        "tiers": {
+          "claude": "strong"
+        }
       }
     },
     "8071": {
