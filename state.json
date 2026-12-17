@@ -59940,6 +59940,13 @@
     "8058": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-17T11:50:39Z",
+        "difficulty": "medium",
+        "provider": "muse-2",
+        "tier": "medium",
+        "why": "UI-only overlay change in apps/web (no engine, AI, migration, or multi-crate design), so the rule's hard lines do not hold."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
