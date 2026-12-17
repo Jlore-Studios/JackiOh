@@ -62574,6 +62574,8 @@
       }
     },
     "8109": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-17T18:38:27Z",
@@ -62587,8 +62589,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the one-shot driver scan holds its carve-outs to the drivers they name\"} -->\n- Changed `crates/tools/tests/acceptance.rs` only: the one-shot scan now holds its carve-outs to the drivers they name.\n- - Added `ONESHOT_ALLOWLIST`, the six exact (file, enclosing `fn`) custom drivers: `agent.rs`/`spawn_agent`, `replay.rs`/`replay`, `replay_check.rs`/`replay_check`, `changed_cards.rs`/`changed_cards_json`, `fuzz_json.rs`/`fuzz_json_stalled_wave_names_the_seed_and_exits_1`, `agent.rs`/`zero_skill_has\u2026\n- - Added `oneshot_enclosing_fn` (nearest preceding `fn <name>`), and rewrote `oneshot_plain_drivers` so a plain statement always fails, a custom-shaped statement passes only when its (file, fn) is allowlisted and the file carries the shared-module marker, and any `Command::new(BIN)` in a marker-less\u2026\n- - Extended `oneshot_the_scan_flags_a_plain_driver_and_passes_each_carve_out` with a planted extra-path driver outside the allowlist (fails), a planted marker-less driver (fails), per-site pass asserts for each of the six allowlisted sites, and exact site-list asserts.\n- How I tested it:\n- - `cargo test -p jackioh-tools --test acceptance oneshot` \u2014 2 passed.\n- - `cargo test -p jackioh-tools --test acceptance` \u2014 158 passed.\n- - `cargo fmt --check -p jackioh-tools` \u2014 clean (after one `cargo fmt` pass).\n- - `cargo clippy -p jackioh-tools --all-targets -- -D warnings` \u2014 clean.\n- - `cargo jackioh spec check` \u2014 ok (3578 rulings, 8191 proofs).\n- Decisions the issue didn't settle: the enclosing function is a plain text scan for the nearest preceding `fn `, so the stalled-wave closure matches its test fn without closure parsing (rejected a real parser as overkill for a scan); an allowlisted (file, fn) still fails without the shared-module ma\u2026\n- Worth a second look: the `fuzz_json.rs` allowlist entry keys on the outer test fn while the real `Command::new(BIN)` sits inside its `stalled` closure \u2014 that's intentional per the plan, and the live scan passing confirms the real file matches.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-8103 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-8103/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 8103,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-17T19:19:32Z",
         "from_run": "50128462290",
         "gates": [
           {
@@ -62707,7 +62712,14 @@
         "source": "build",
         "until": "2026-12-17T19:47:51Z"
       },
+      "pending_request": false,
+      "provider": "muse-2",
       "queued_at": "2026-12-17T19:17:51Z",
+      "run_id": "pending:fc752f02-1797535115",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-17T19:19:32Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -62721,9 +62733,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-17T19:14:32Z",
+    "at": "2026-12-17T19:19:32Z",
     "url": "",
-    "what": "suggestions (server) on muse-1"
+    "what": "review #8109 on muse-2"
   },
   "last_sweep": {
     "at": "2026-12-17T19:10:03Z",
