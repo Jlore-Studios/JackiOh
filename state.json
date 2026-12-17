@@ -88944,16 +88944,8 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "8103": {
-        "at": "2026-12-17T18:26:22Z",
-        "why": "Confirmed the shape skips at crates/tools/tests/acceptance.rs:9972-9976 and the marker-less file skip at :9954 let any new custom driver pass silently, and the six named drivers match, with upkeep of one allowlist entry per new shape."
-      }
-    },
+    "auto": {},
     "auto_approved": [
-      "2026-12-16T18:25:16Z",
-      "2026-12-16T18:26:14Z",
-      "2026-12-16T18:26:14Z",
       "2026-12-16T21:27:53Z",
       "2026-12-16T21:27:53Z",
       "2026-12-16T21:27:53Z",
@@ -89018,7 +89010,8 @@
       "2026-12-17T17:09:01Z",
       "2026-12-17T17:24:40Z",
       "2026-12-17T17:24:40Z",
-      "2026-12-17T18:01:05Z"
+      "2026-12-17T18:01:05Z",
+      "2026-12-17T18:26:25Z"
     ],
     "decided": [
       {
