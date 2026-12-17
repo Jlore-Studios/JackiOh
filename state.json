@@ -57407,6 +57407,8 @@
       "suggestion": true
     },
     "7972": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-17T06:49:35Z",
@@ -57420,8 +57422,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the two hand-rolled fetch timeouts read the shared fetchWithTimeout helper\"} -->\n- All three abortable-fetch-plus-timeout copies are now one. `fetchWithTimeout` grew an optional fourth `readBody` argument (via overloads, so existing three-argument callers like `wasm/index.ts` are untouched), and both `api.ts send` and `engine.ts fetchAudioBytes` call it with `(answer) => answer.t\u2026\n- How I tested it: `pnpm --dir apps/web test src/net/fetchWithTimeout.test.ts src/net/api.test.ts` (33 passed), `src/audio/engine.test.ts` (155 passed, including the existing #7891 and #7925 cases now running through the helper), the full `src/net/` dir plus `src/audio/music.test.ts` (1675 passed), `\u2026\n- Decisions the issue didn't settle, with rejected alternatives:\n- - Overload parameter instead of a companion export. The plan allowed either, but the acceptance criterion says no new helper beside `fetchWithTimeout`, so I extended the helper itself and added zero exports.\n- - The body leg also races the caller's abort. The old `send` body race didn't, so an outer abort during a body read hung until the body or timeout answered; now it rejects promptly. Same `ApiUnreachableError` type either way, so I took the helper's uniform contract over byte-for-byte stall behavior.\n- - Removed the now-dead `ApiTimeoutError` class (nothing else named it) and the unused `FetchTimeoutError` import in `engine.ts`; `FetchTimeoutError` still surfaces from the helper and `send` still converts everything to `ApiUnreachableError`.\n- Worth a second look: the \"late headers leave only the rest of the wait\" test pins the single deadline with fake timers at 600/999/1000 ms \u2014 it would hang to the vitest timeout rather than fail fast if someone reintroduces a per-leg timer.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-7960 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-7960/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 7960,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-17T07:38:47Z",
         "from_run": "49995296703",
         "gates": [
           {
@@ -57549,7 +57554,14 @@
         "source": "build",
         "until": "2026-12-17T08:06:28Z"
       },
+      "pending_request": false,
+      "provider": "muse-4",
       "queued_at": "2026-12-17T07:36:28Z",
+      "run_id": "pending:a0c87d23-1797493089",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-17T07:38:47Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -57737,9 +57749,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-17T07:32:44Z",
+    "at": "2026-12-17T07:38:47Z",
     "url": "",
-    "what": "review #7969 on muse-2"
+    "what": "review #7972 on muse-4"
   },
   "last_sweep": {
     "at": "2026-12-17T07:28:38Z",
