@@ -9,6 +9,7 @@
 
 use std::collections::VecDeque;
 use std::net::{Ipv4Addr, Ipv6Addr, SocketAddr};
+use std::str::FromStr;
 use std::sync::{Arc, Mutex, MutexGuard};
 
 use axum::body::Body;
@@ -638,6 +639,28 @@ pub(crate) fn query_trimmed(req: &Req, name: &str) -> Option<String> {
         .get(name)
         .map(|value| value.trim().to_string())
         .filter(|value| !value.is_empty())
+}
+
+/// A query parameter holding a whole number: absent answers `Ok(None)`; a present value (even an
+/// empty one) is trimmed, then parsed (`parse_msg` on failure) and range-checked (`range_msg`
+/// outside). The messages are the caller's own, kept byte-identical, and the caller applies its
+/// own default to the `None`.
+pub(crate) fn query_number<T: FromStr + PartialOrd>(
+    req: &Req,
+    name: &str,
+    min: T,
+    max: T,
+    parse_msg: &str,
+    range_msg: &str,
+) -> Result<Option<T>, ApiError> {
+    let Some(text) = req.query.get(name) else {
+        return Ok(None);
+    };
+    let value: T = text.trim().parse().map_err(|_| bad_request(parse_msg))?;
+    if value < min || value > max {
+        return Err(bad_request(range_msg));
+    }
+    Ok(Some(value))
 }
 
 pub fn str(body: &Value, key: &str) -> Result<String, ApiError> {
@@ -1454,6 +1477,131 @@ mod tests {
         assert_eq!(params.get("code").map(String::as_str), Some("A Bé"));
         let params = match_path("/api/rooms/:code", "/api/rooms/%ZZ").expect("it matches");
         assert_eq!(params.get("code").map(String::as_str), Some("%ZZ"));
+    }
+
+    fn req_with(query: &[(&str, &str)]) -> Req {
+        Req {
+            caller: None,
+            params: IndexMap::new(),
+            query: query
+                .iter()
+                .map(|(name, value)| (name.to_string(), value.to_string()))
+                .collect(),
+            body: json!({}),
+            address: String::new(),
+            headers: HeaderMap::new(),
+        }
+    }
+
+    #[test]
+    fn query_number_trims_then_parses() {
+        let req = req_with(&[("n", " 5 "), ("m", "5 ")]);
+        assert_eq!(
+            query_number::<i64>(&req, "n", 0, 10, "parse", "range").expect("it parses"),
+            Some(5)
+        );
+        assert_eq!(
+            query_number::<i64>(&req, "m", 0, 10, "parse", "range").expect("it parses"),
+            Some(5)
+        );
+        assert_eq!(
+            query_number::<i64>(&req, "missing", 0, 10, "parse", "range").expect("absent is none"),
+            None
+        );
+        for raw in ["", "   "] {
+            let req = req_with(&[("n", raw)]);
+            let refused =
+                query_number::<i64>(&req, "n", 0, 10, "parse", "range").expect_err("empty stays a 400");
+            assert_eq!(refused.message, "parse");
+            assert_eq!(refused.code, ApiErrorCode::BadRequest);
+        }
+        let req = req_with(&[("n", "abc")]);
+        let refused =
+            query_number::<i64>(&req, "n", 0, 10, "parse", "range").expect_err("unparseable is a 400");
+        assert_eq!(refused.message, "parse");
+        let req = req_with(&[("n", " 11 ")]);
+        let refused =
+            query_number::<i64>(&req, "n", 0, 10, "parse", "range").expect_err("out of range is a 400");
+        assert_eq!(refused.message, "range");
+    }
+
+    #[test]
+    fn query_number_keeps_each_caller_message() {
+        // Replays' `?from=`: no range, so parse and range texts coincide.
+        let req = req_with(&[("from", "x")]);
+        let refused = query_number::<usize>(
+            &req,
+            "from",
+            0,
+            usize::MAX,
+            "from must be a whole number",
+            "from must be a whole number",
+        )
+        .expect_err("`?from=x` is refused");
+        assert_eq!(refused.message, "from must be a whole number");
+        // Replays' `?count=`: one text for parsing, another for the range.
+        let req = req_with(&[("count", "abc")]);
+        let refused = query_number::<usize>(
+            &req,
+            "count",
+            1,
+            usize::MAX,
+            "count must be a whole number",
+            "count must be at least 1",
+        )
+        .expect_err("`?count=abc` is refused");
+        assert_eq!(refused.message, "count must be a whole number");
+        let req = req_with(&[("count", "0")]);
+        let refused = query_number::<usize>(
+            &req,
+            "count",
+            1,
+            usize::MAX,
+            "count must be a whole number",
+            "count must be at least 1",
+        )
+        .expect_err("`?count=0` is refused");
+        assert_eq!(refused.message, "count must be at least 1");
+        // Notifications' `?before=`/`?limit=`: the name is quoted, and one text covers both.
+        for name in ["before", "limit"] {
+            let message = format!("\"{name}\" must be a whole number from 1 to {}", i64::MAX);
+            for raw in ["abc", "0"] {
+                let req = req_with(&[(name, raw)]);
+                let refused = query_number::<i64>(&req, name, 1, i64::MAX, &message, &message)
+                    .expect_err("a bad value is refused");
+                assert_eq!(refused.message, message, "for `?{name}={raw}`");
+            }
+        }
+        // The audit's `?before_id=`: unquoted, no range.
+        let req = req_with(&[("before_id", "x")]);
+        let refused = query_number::<i64>(
+            &req,
+            "before_id",
+            i64::MIN,
+            i64::MAX,
+            "before_id must be a whole number",
+            "before_id must be a whole number",
+        )
+        .expect_err("`?before_id=x` is refused");
+        assert_eq!(refused.message, "before_id must be a whole number");
+        // The daily's `?days=`: one text for parsing and the range.
+        let message = format!(
+            "days must be a whole number from 1 to {}",
+            crate::config::ADMIN_DAILY_DAYS_MAX
+        );
+        for raw in ["x", "0"] {
+            let req = req_with(&[("days", raw)]);
+            let refused = query_number::<i64>(
+                &req,
+                "days",
+                1,
+                crate::config::ADMIN_DAILY_DAYS_MAX,
+                &message,
+                &message,
+            )
+            .expect_err("a bad value is refused");
+            assert_eq!(refused.message, message, "for `?days={raw}`");
+        }
     }
 
     /// The guard the account, consent, code and room routes share: a request that reached a handler
