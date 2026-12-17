@@ -89796,16 +89796,8 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "8127": {
-        "at": "2026-12-17T21:37:43Z",
-        "why": "Approve: the timeout ban is real (crates/ai/src/shadow_ban.rs:62), the fuse pool queries the whole catalog (crates/engine/src/effects/fuse.rs:248), R8038000 touches only loop-capped steps, and no open issue covers this card, so screen each variant by the sweep retime and keep only fuse/Discover cost."
-      }
-    },
+    "auto": {},
     "auto_approved": [
-      "2026-12-16T21:27:53Z",
-      "2026-12-16T21:27:53Z",
-      "2026-12-16T21:27:53Z",
       "2026-12-16T22:05:26Z",
       "2026-12-16T22:05:26Z",
       "2026-12-16T22:22:06Z",
@@ -89878,7 +89870,8 @@
       "2026-12-17T20:01:57Z",
       "2026-12-17T20:24:21Z",
       "2026-12-17T20:41:12Z",
-      "2026-12-17T21:27:42Z"
+      "2026-12-17T21:27:42Z",
+      "2026-12-17T21:37:45Z"
     ],
     "decided": [
       {
