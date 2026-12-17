@@ -288,7 +288,7 @@ pub fn play_version_figures(totals: &StatsTotals, query: &PlayVersionQuery) -> P
         .iter()
         .map(|version| summed(version, &parts))
         .collect();
-    let floor = i32::try_from(query.min_sample).unwrap_or(i32::MAX);
+    let floor = crate::capped_i32(query.min_sample);
     let field = stats_field(sums.iter().filter_map(|sum| sum.stats.as_ref()), floor);
     // R5036000: one baseline for every row.
     let empty = SwingTally::default();

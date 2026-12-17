@@ -18,7 +18,7 @@ pub fn seed_where(prefix: &str, accept: impl Fn(&str) -> bool) -> String {
 
 /// The first rng cursor below `SEED_SEARCH_BOUND` that `accept` takes.
 pub fn cursor_where(seed: &str, accept: impl Fn(u32) -> bool) -> u32 {
-    let bound = u32::try_from(SEED_SEARCH_BOUND).unwrap_or(u32::MAX);
+    let bound = crate::capped_u32(SEED_SEARCH_BOUND);
     (0..bound).find(|cursor| accept(*cursor)).unwrap_or_else(|| {
         panic!(
             "no cursor among the first {SEED_SEARCH_BOUND} (0 to {}) is accepted from seed \"{seed}\"",

@@ -9,9 +9,12 @@
 
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::process::{Command, Output};
+use std::process::Command;
 
-const BIN: &str = env!("CARGO_BIN_EXE_jackioh");
+#[path = "support.rs"]
+pub mod support;
+
+use support::{jackioh, scratch, stderr, stdout};
 
 /// What `side_at` reads from each side, as text only (never compiled): an
 /// empty catalog and an empty shipped list.
@@ -19,13 +22,6 @@ const CATALOG_PATH: &str = "crates/cards/catalog.json";
 const SETS_PATH: &str = "crates/engine/src/wire/catalog_types.rs";
 const CATALOG: &str = "{}\n";
 const SETS: &str = "pub const SHIPPED_SETS: &[SetName] = [];\n";
-
-fn scratch(test: &str) -> PathBuf {
-    let dir = std::env::temp_dir().join(format!("jackioh-classify-{test}-{}", std::process::id()));
-    let _ = fs::remove_dir_all(&dir);
-    fs::create_dir_all(&dir).expect("a scratch dir");
-    dir
-}
 
 fn git_in(dir: &Path, args: &[&str]) -> String {
     let output = Command::new("git")
@@ -59,7 +55,7 @@ fn write(dir: &Path, rel: &str, text: &str) {
 /// `Internal` change, so `unchecked` stays empty and both invocations exit 0
 /// (a script-touching fixture would fail the `--claims` run by design).
 fn fixture(test: &str) -> (PathBuf, String) {
-    let dir = scratch(test);
+    let dir = scratch("classify", test);
     git_in(&dir, &["init", "-q", "-b", "main"]);
     write(&dir, CATALOG_PATH, CATALOG);
     write(&dir, SETS_PATH, SETS);
@@ -71,18 +67,6 @@ fn fixture(test: &str) -> (PathBuf, String) {
     git_in(&dir, &["add", "-A"]);
     git_in(&dir, &["commit", "-q", "-m", "a docs-only change"]);
     (dir, base)
-}
-
-fn jackioh(args: &[&str]) -> Output {
-    Command::new(BIN).args(args).output().expect("jackioh runs")
-}
-
-fn stdout(output: &Output) -> String {
-    String::from_utf8_lossy(&output.stdout).into_owned()
-}
-
-fn stderr(output: &Output) -> String {
-    String::from_utf8_lossy(&output.stderr).into_owned()
 }
 
 /// The shapes `ci.yml`'s `rust (classify)` reads: three string arrays and a

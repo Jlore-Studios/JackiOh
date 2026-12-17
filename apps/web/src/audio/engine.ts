@@ -45,7 +45,7 @@ import {
 import { buildMix, mixLevels, type Mix } from "./mix.ts";
 import { readAudioSettings, subscribeAudioSettings } from "./settings.ts";
 import { loadSfx, onSfxLoaded, sfxNow, type SfxRecipes } from "./sfxLoader.ts";
-import { FetchTimeoutError } from "../net/fetchWithTimeout.ts";
+import { fetchWithTimeout } from "../net/fetchWithTimeout.ts";
 import type {
   AudioEngine,
   AudioScope,
@@ -172,24 +172,9 @@ export async function fetchAudioBytes(
   what: string = "audio",
   timeoutMs: number = AUDIO_FETCH_TIMEOUT_MS,
 ): Promise<ArrayBuffer> {
-  const controller = new AbortController();
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  const timedOut = new Promise<never>((_resolve, reject) => {
-    timer = setTimeout(() => {
-      controller.abort();
-      reject(new FetchTimeoutError(url, timeoutMs));
-    }, timeoutMs);
-  });
-  try {
-    const response = await Promise.race([
-      fetch(url, { signal: controller.signal }),
-      timedOut,
-    ]);
-    if (!response.ok) throw new Error(`${what}: GET ${url} answered ${response.status}`);
-    return await Promise.race([response.arrayBuffer(), timedOut]);
-  } finally {
-    clearTimeout(timer);
-  }
+  const { response, body } = await fetchWithTimeout(url, {}, timeoutMs, (answer) => answer.arrayBuffer());
+  if (!response.ok) throw new Error(`${what}: GET ${url} answered ${response.status}`);
+  return body;
 }
 
 function defaultNow(): number {

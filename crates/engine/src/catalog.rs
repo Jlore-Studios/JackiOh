@@ -631,6 +631,10 @@ pub fn def_of<'a>(state: Option<&'a GameState>, def_id: &str) -> &'a CardDef {
 /// "Trap" reads, lest #18 and #71 drop out. The pure crates' one list: acceptance.rs's
 /// `trap_types_no_pure_crate_spells_out_the_trap_pair` fails on a hand-written pair.
 pub const TRAP_TYPES: &[CardType] = &[CardType::Trap, CardType::FieldTrap];
+/// The types standing in a backrow, a Field Trap a Trap too (SPEC §8 #51, #85/R61, R35, R5865704), read as a
+/// set; the order is the badge's "Trap or Field Spell". acceptance.rs's
+/// `backrow_types_no_pure_crate_spells_out_the_backrow_triple` fails on a hand-written triple.
+pub const BACKROW_TYPES: &[CardType] = &[CardType::Trap, CardType::FieldTrap, CardType::FieldSpell];
 
 /// R65 outside play: an embiggen card costs its base price, an X-cost card 0. Every pool and filter on a
 /// *definition* reads this; in play, `mana::effective_cost`.

@@ -1,5 +1,6 @@
-//! #7793: every `catch_unwind` in the AI's decision path counts what it swallows (§9.9): its handler
-//! calls `note_sim_panic`, or the site is named in `EXEMPT` with its reason.
+//! #7793: every `catch_unwind` in the AI's decision path, the lethal hint and the concession check
+//! (#7919) counts what it swallows (§9.9): its handler calls `note_sim_panic`, or the site is named in
+//! `EXEMPT` with its reason.
 
 /// The decision-path modules, read at compile time (the crate is pure: no disk).
 const MODULES: &[(&str, &str)] = &[
@@ -10,10 +11,19 @@ const MODULES: &[(&str, &str)] = &[
     ("evaluate.rs", include_str!("../../src/evaluate.rs")),
     ("reply.rs", include_str!("../../src/reply.rs")),
     ("candidates.rs", include_str!("../../src/candidates.rs")),
+    ("lethal.rs", include_str!("../../src/lethal.rs")),
+    ("unstoppable.rs", include_str!("../../src/unstoppable.rs")),
 ];
 
 /// The modules that hold catches today, so the scan cannot pass by finding none.
-const HOLDING: &[&str] = &["decide.rs", "simulate.rs", "evaluate.rs", "reply.rs"];
+const HOLDING: &[&str] = &[
+    "decide.rs",
+    "simulate.rs",
+    "evaluate.rs",
+    "reply.rs",
+    "lethal.rs",
+    "unstoppable.rs",
+];
 
 /// (file, a fragment of the catch's line, why it may swallow uncounted). Each must match exactly one site.
 const EXEMPT: &[(&str, &str, &str)] = &[];

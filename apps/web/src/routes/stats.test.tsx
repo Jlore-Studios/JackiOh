@@ -892,6 +892,57 @@ describe("R654 public statistics route", () => {
     expect(gamesHeader).toHaveAttribute("aria-sort", "descending");
   });
 
+  it("R7840000 the Cards table legend prints the Tier, Adjusted and Decisiveness meanings, each equal to its header's title", async () => {
+    asDev();
+    render(<StatsRoute />);
+
+    const table = await screen.findByTestId(statsTestid.cardsTable, undefined, SLOW);
+    const legend = screen.getByTestId(statsTestid.cardsLegend);
+    const pairs: [RegExp, string][] = [
+      [/^Tier/, statsTestid.cardsLegendTier],
+      [/^Adjusted/, statsTestid.cardsLegendAdjusted],
+      [/^Decisiveness/, statsTestid.cardsLegendDecisiveness],
+    ];
+    for (const [name, id] of pairs) {
+      const title = within(table).getByRole("columnheader", { name }).getAttribute("title");
+      expect(title).toBeTruthy();
+      const entry = screen.getByTestId(id);
+      expect(legend).toContainElement(entry);
+      expect(entry.textContent).toContain(title);
+    }
+  });
+
+  it("R7840000 the legend leaves out the Decisiveness line when that column is hidden", async () => {
+    asDev();
+    const user = userEvent.setup();
+    render(<StatsRoute />);
+
+    await screen.findByTestId(statsTestid.cardsTable, undefined, SLOW);
+    await openAdvanced();
+    expect(screen.getByTestId(statsTestid.cardsLegendDecisiveness)).toBeInTheDocument();
+    await user.click(screen.getByTestId(statsTestid.columnDecisiveness));
+    expect(screen.queryByTestId(statsTestid.cardsLegendDecisiveness)).toBeNull();
+    expect(screen.getByTestId(statsTestid.cardsLegendTier)).toBeInTheDocument();
+    expect(screen.getByTestId(statsTestid.cardsLegendAdjusted)).toBeInTheDocument();
+  });
+
+  it("R7840000 tapping the Tier header still only sorts, in the same direction order, and the legend stays", async () => {
+    const user = userEvent.setup();
+    render(<StatsRoute />);
+
+    const table = await screen.findByTestId(statsTestid.cardsTable, undefined, SLOW);
+    const legendBefore = screen.getByTestId(statsTestid.cardsLegend).textContent;
+    const tier = within(table).getByRole("columnheader", { name: /^Tier/ });
+    expect(tier).toHaveAttribute("aria-sort", "none");
+    await user.click(tier);
+    expect(tier).toHaveAttribute("aria-sort", "descending");
+    expect(tier).toHaveTextContent("↓");
+    await user.click(tier);
+    expect(tier).toHaveAttribute("aria-sort", "ascending");
+    expect(tier).toHaveTextContent("↑");
+    expect(screen.getByTestId(statsTestid.cardsLegend).textContent).toBe(legendBefore);
+  });
+
   it("R654 grid view and toggle", async () => {
     asDev();
     const user = userEvent.setup();
@@ -1175,7 +1226,11 @@ describe("R377 public statistics match type", () => {
     render(<StatsRoute />);
 
     await screen.findByTestId(statsTestid.cardsTable, undefined, SLOW);
-    expect(document.body.textContent).not.toMatch(/swing/i);
+    // R7840000: the legend prints the Decisiveness sentence, which says "± is the swing itself, not a margin of error";
+    // that is the sentence R4552003 names, not a Swing column or figure, so the page is read without the legend.
+    const legend = screen.getByTestId(statsTestid.cardsLegend);
+    expect(legend.textContent).toMatch(/± is the swing itself, not a margin of error/);
+    expect(document.body.textContent!.replace(legend.textContent!, "")).not.toMatch(/swing/i);
     await user.click(screen.getByTestId(statsTestid.viewGrid));
     await screen.findByTestId(statsTestid.cardsGrid);
     expect(document.body.textContent).not.toMatch(/swing/i);

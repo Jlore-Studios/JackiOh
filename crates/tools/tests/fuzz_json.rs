@@ -4,7 +4,10 @@ use std::process::{Command, Output};
 
 use serde_json::Value;
 
-const BIN: &str = env!("CARGO_BIN_EXE_jackioh");
+#[path = "support.rs"]
+pub mod support;
+
+use support::BIN;
 
 fn play(flags: &[&str], seeds: u64) -> Value {
     let mut args = vec!["fuzz"];

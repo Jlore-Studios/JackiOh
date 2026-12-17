@@ -22,6 +22,7 @@ import {
   WORKSHOP_BACK,
 } from "./testids.ts";
 import { cardNames, cardsWord } from "./workshop.ts";
+import { extraCopiesWord } from "../countWords.ts";
 
 export type ImportPanelProps = {
   catalog: CatalogSnapshot;
@@ -46,11 +47,7 @@ export function droppedLines(dropped: DroppedCards, catalog: CatalogSnapshot): s
   if (dropped.duplicates.length > 0) {
     const count = dropped.duplicates.length;
     const names = cardNames([...new Set(dropped.duplicates)], catalog);
-    lines.push(
-      count === 1
-        ? t("Left out {count} extra copy (a deck holds {max} of each card): {names}.", { count: formatNumber(count), max: formatNumber(MAX_COPIES), names })
-        : t("Left out {count} extra copies (a deck holds {max} of each card): {names}.", { count: formatNumber(count), max: formatNumber(MAX_COPIES), names }),
-    );
+    lines.push(extraCopiesWord(count, MAX_COPIES, names));
   }
   if (dropped.overflow.length > 0) {
     lines.push(

@@ -1,10 +1,16 @@
 // #6988: a badge only a hover `title` explained opens its words on a tap, in the bubble ModifierBadge's
 // placement lays on the page, and a tap anywhere else closes it. The badge takes no tab stop.
 
+import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { BADGE_BUBBLE_TESTID, BadgeBubble } from "./badgeBubble.tsx";
+
+const HERE = dirname(fileURLToPath(import.meta.url));
 
 afterEach(() => {
   cleanup();
@@ -84,6 +90,29 @@ describe("#6988 BadgeBubble", () => {
     } finally {
       vi.unstubAllGlobals();
     }
+  });
+
+  it("#7900 badgeBubble imports its own bubble stylesheet", () => {
+    // board.css loads only with the board's route chunks, so a menu screen (leaderboard, account,
+    // stats, together, daily, inbox, UsernamePrompt) would leave the body-portalled bubble
+    // unstyled: the sheet must ride the bubble module itself. jsdom stubs CSS imports, so this is
+    // proved here at source level, the static-pages.test.ts import-assertion pattern.
+    expect(readFileSync(join(HERE, "badgeBubble.tsx"), "utf8")).toMatch(/^import "\.\/badgeBubble\.css";$/mu);
+  });
+
+  it("#7900 the bubble sheet styles .modifier-full as a fixed page bubble", () => {
+    // jsdom lays nothing out, so the five load-bearing declarations the inline left/top style
+    // needs are proved here as text: without position: fixed the placement style does nothing,
+    // and without the rest the bubble is plain inline text after the app root.
+    const css = readFileSync(join(HERE, "badgeBubble.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+    const bodies = [...css.matchAll(/\.modifier-full\s*\{([^}]*)\}/g)].map((match) => match[1] ?? "");
+    expect(bodies).toHaveLength(1);
+    const body = bodies[0] ?? "";
+    expect(body).toMatch(/position:\s*fixed/);
+    expect(body).toMatch(/z-index:\s*var\(--z-drag\)/);
+    expect(body).toMatch(/padding:/);
+    expect(body).toMatch(/border:/);
+    expect(body).toMatch(/background:/);
   });
 
   it("#6988 only one bubble is open: tapping a second badge closes the first", () => {

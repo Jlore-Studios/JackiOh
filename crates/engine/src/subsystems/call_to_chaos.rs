@@ -29,7 +29,7 @@ const TOKEN_SET: SetName = SetName::Core;
 
 /// §5.1: the backrow half of the catalog (§8).
 fn chaos_backrow_query() -> Value {
-    json!({ "type": ["Field Spell", "Trap", "Field Trap"] })
+    json!({ "type": crate::catalog::BACKROW_TYPES })
 }
 
 /// R28: this instance's place in the chain (the played #95 is 0), on its `memory` (§10.1).
@@ -619,7 +619,7 @@ pub(crate) fn announce_chaos(
 
 /// R4707000: an `i32`; no table outgrows it.
 fn place(at: usize) -> i32 {
-    i32::try_from(at).unwrap_or(i32::MAX)
+    crate::capped_i32(at)
 }
 
 /// `callToChaos(args)`: `radiant` defaults to the context's face, `table` to Core #95's.

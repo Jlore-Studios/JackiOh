@@ -1180,7 +1180,7 @@ fn route_fights(rows: &[Vec<Spot>]) -> (i32, i32) {
 
 /// A list length as a capped whole number: `i32::MAX` past its range.
 fn saturating_len(len: usize) -> i32 {
-    i32::try_from(len).unwrap_or(i32::MAX)
+    jackioh_engine::capped_i32(len)
 }
 
 /// R3583001: which nodes are fights, so every route to the final boss holds `RUN_ROUTE_FIGHTS_MIN` to

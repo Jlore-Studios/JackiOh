@@ -80,6 +80,9 @@
 //!  - Gate parity (#7183): every field of the 1v1 gate's game and matchup lines pairs with the Duos
 //!    gate's, or is named one-sided with its reason, and both gates reach each shared emitter.
 //!  - Trap types (#7584): no pure crate's code spells out the two kinds `TRAP_TYPES` lists but its home.
+//!  - Backrow types (#7854): nor the three `BACKROW_TYPES` lists.
+//!  - Format coverage (#7930): every `Format::ALL` variant holds one `START_FIXTURE_LABELS` entry and
+//!    one `START_FIXTURES` row, so the next format ships its golden fixture in the same patch.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
@@ -6681,7 +6684,8 @@ fn statics_the_scan_skips_test_items_and_keeps_the_lines() {
     );
 }
 
-/// Each `CardType::` path (under any prefix) or `"Trap"`/`"Field Trap"` literal in `code`: (start, end, kind).
+/// Each `CardType::` path (under any prefix) or `"Trap"`/`"Field Trap"`/`"Field Spell"` literal in `code`:
+/// (start, end, kind).
 fn trap_pair_items(code: &str) -> Vec<(usize, usize, String)> {
     let mut items: Vec<(usize, usize, String)> = code
         .match_indices("CardType::")
@@ -6698,7 +6702,11 @@ fn trap_pair_items(code: &str) -> Vec<(usize, usize, String)> {
             (start, end, variant)
         })
         .collect();
-    for (literal, kind) in [("\"Trap\"", "Trap"), ("\"Field Trap\"", "FieldTrap")] {
+    for (literal, kind) in [
+        ("\"Trap\"", "Trap"),
+        ("\"Field Trap\"", "FieldTrap"),
+        ("\"Field Spell\"", "FieldSpell"),
+    ] {
         items.extend(
             code.match_indices(literal)
                 .map(|(at, _)| (at, at + literal.len(), kind.to_string())),
@@ -6763,12 +6771,25 @@ fn trap_pair_closed(before: &str, separator: &str, after: &str) -> bool {
 /// The 1-based lines of `text` outside comments and `#[cfg(test)]` items that spell out exactly the two
 /// kinds `TRAP_TYPES` lists, less each one a `// Not TRAP_TYPES: <reason>` waives on its line or above.
 fn trap_pair_lines(text: &str) -> Vec<usize> {
+    kind_set_lines(text, &["Trap", "FieldTrap"], "// Not TRAP_TYPES:")
+}
+
+/// `trap_pair_lines` for the three kinds `BACKROW_TYPES` lists, waived by `// Not BACKROW_TYPES: <reason>`.
+fn backrow_triple_lines(text: &str) -> Vec<usize> {
+    kind_set_lines(
+        text,
+        &["Trap", "FieldTrap", "FieldSpell"],
+        "// Not BACKROW_TYPES:",
+    )
+}
+
+fn kind_set_lines(text: &str, set: &[&str], waiver: &str) -> Vec<usize> {
     let code = without_test_items(&without_line_comments(text));
     let items = trap_pair_items(&code);
     let raw: Vec<&str> = text.lines().collect();
     let waived = |line: usize| {
         raw[line.saturating_sub(2)..line.min(raw.len())].iter().any(|at| {
-            at.split_once("// Not TRAP_TYPES:")
+            at.split_once(waiver)
                 .is_some_and(|(_, reason)| !reason.trim().is_empty())
         })
     };
@@ -6786,7 +6807,7 @@ fn trap_pair_lines(text: &str) -> Vec<usize> {
             last += 1;
         }
         let kinds: BTreeSet<&str> = items[first..=last].iter().map(|item| item.2.as_str()).collect();
-        if kinds == BTreeSet::from(["Trap", "FieldTrap"])
+        if kinds == set.iter().copied().collect()
             && trap_pair_closed(&code[..items[first].0], &separator, &code[items[last].1..])
         {
             let line = code[..items[first].0].matches('\n').count() + 1;
@@ -6799,9 +6820,10 @@ fn trap_pair_lines(text: &str) -> Vec<usize> {
     lines
 }
 
-#[test]
-fn trap_types_no_pure_crate_spells_out_the_trap_pair() {
-    const HOME: &str = "crates/engine/src/catalog.rs";
+/// The `path:line` hits `scan` finds in the pure crates' `src`, `const_name`'s declaration in its home
+/// (asserted there once) excepted.
+fn pure_src_hits(home: &str, const_name: &str, scan: fn(&str) -> Vec<usize>) -> Vec<String> {
+    let declaration = format!("pub const {const_name}");
     let root = repo();
     let mut read = 0;
     let mut hits = Vec::new();
@@ -6821,27 +6843,44 @@ fn trap_types_no_pure_crate_spells_out_the_trap_pair() {
                 .to_string_lossy()
                 .replace('\\', "/");
             let text = fs::read_to_string(&file).unwrap_or_default();
-            let home: Vec<usize> = text
+            let declared: Vec<usize> = text
                 .lines()
                 .enumerate()
-                .filter(|(_, line)| line.starts_with("pub const TRAP_TYPES"))
+                .filter(|(_, line)| line.starts_with(&declaration))
                 .map(|(at, _)| at + 1)
                 .collect();
-            if relative == HOME {
-                assert_eq!(home.len(), 1, "{HOME} declares `TRAP_TYPES` once");
+            if relative == home {
+                assert_eq!(declared.len(), 1, "{home} declares `{const_name}` once");
             }
             hits.extend(
-                trap_pair_lines(&text)
+                scan(&text)
                     .into_iter()
-                    .filter(|line| relative != HOME || !home.contains(line))
+                    .filter(|line| relative != home || !declared.contains(line))
                     .map(|line| format!("{relative}:{line}")),
             );
         }
     }
     assert!(read > 1500, "only {read} files read under the pure crates' src");
+    hits
+}
+
+#[test]
+fn trap_types_no_pure_crate_spells_out_the_trap_pair() {
+    const HOME: &str = "crates/engine/src/catalog.rs";
+    let hits = pure_src_hits(HOME, "TRAP_TYPES", trap_pair_lines);
     assert!(
         hits.is_empty(),
         "a pure crate spells out the two trap kinds by hand (#7584): read `TRAP_TYPES` ({HOME}), or put `// Not TRAP_TYPES: <reason>` on the line or above it: {hits:#?}"
+    );
+}
+
+#[test]
+fn backrow_types_no_pure_crate_spells_out_the_backrow_triple() {
+    const HOME: &str = "crates/engine/src/catalog.rs";
+    let hits = pure_src_hits(HOME, "BACKROW_TYPES", backrow_triple_lines);
+    assert!(
+        hits.is_empty(),
+        "a pure crate spells out the three backrow kinds by hand (#7854): read `BACKROW_TYPES` ({HOME}), or put `// Not BACKROW_TYPES: <reason>` on the line or above it: {hits:#?}"
     );
 }
 
@@ -6884,6 +6923,34 @@ fn trap_types_the_scan_finds_each_hand_written_pair_and_passes_supersets() {
     ]
     .join("\n");
     assert_eq!(trap_pair_lines(&text), [1, 4, 7, 8, 9, 10, 11, 12, 14, 16]);
+}
+
+#[test]
+fn backrow_types_the_scan_finds_each_hand_written_triple_and_passes_supersets() {
+    let text = [
+        "    if matches!(",
+        "        def.type_,",
+        "        CardType::FieldSpell | CardType::Trap | CardType::FieldTrap",
+        "    ) {",
+        r#"    json!({ "type": ["Field Spell", "Trap", "Field Trap"] })"#,
+        "vec![CardType::Trap, CardType::FieldTrap, CardType::FieldSpell]",
+        "t == CardType::Trap || t == CardType::FieldTrap || t == CardType::FieldSpell",
+        "matches!(t, CardType::Trap | CardType::FieldTrap)",
+        "matches!(t, CardType::FieldSpell | CardType::FieldTrap)",
+        "[CardType::Unit, CardType::FieldSpell, CardType::Trap, CardType::FieldTrap]",
+        r#"["Unit", "Field Spell", "Trap", "Field Trap"]"#,
+        "// matches!(t, CardType::FieldSpell | CardType::Trap | CardType::FieldTrap)",
+        "// Not BACKROW_TYPES:",
+        "matches!(t, CardType::FieldSpell | CardType::Trap | CardType::FieldTrap)",
+        "// Not BACKROW_TYPES: an exhaustive match fails to compile on a new kind",
+        "    CardType::FieldSpell | CardType::Trap | CardType::FieldTrap => 3,",
+        "#[cfg(test)]",
+        "mod tests {",
+        "    const ALL: [CardType; 3] = [CardType::Trap, CardType::FieldTrap, CardType::FieldSpell];",
+        "}",
+    ]
+    .join("\n");
+    assert_eq!(backrow_triple_lines(&text), [3, 5, 6, 7, 14]);
 }
 
 #[test]
@@ -8640,7 +8707,7 @@ const DUOS_GATE: &str = "crates/tools/src/duos_gate.rs";
 const DUOS_AI: &str = "crates/ai/src/duos.rs";
 
 const DUOS_MATCHUP_COUNTS: &str = "the matchup's counts: the 1v1 gate prints wins, draws and search panics on its \
-     `[gate <matchup>]` summary line and fails on any refusal, fallback or replay error in `check_clean`";
+     `[gate <matchup>]` summary line and fails on any refusal, thrown error, fallback or replay error in `check_clean`";
 const POOL_LOSS: &str = "the pool loss (§13) is Duos's alone";
 const PASSES: &str = "passing to a teammate (§13.5) is Duos's alone";
 
@@ -8664,6 +8731,7 @@ const GATE_PARITY_LINES: &[GateParityLine] = &[
             ("decision_rows_cut", "decisions_cut"),
             ("replay_hash", "replay_hash"),
             ("replay_errors", "replay_errors"),
+            ("first_thrown", "first_thrown"),
             ("timed_decisions", "timed_decisions"),
             ("slowest_decision_ms", "slowest_decision_ms"),
             ("slowest_decision_at", "slowest_decision_at"),
@@ -8678,10 +8746,6 @@ const GATE_PARITY_LINES: &[GateParityLine] = &[
             (
                 "first_rejected",
                 "the first refusal by seat: a Duos game splits its refusals by team (`aiRejected`) and its verdict names the seed and team",
-            ),
-            (
-                "first_thrown",
-                "the engine's first thrown error: the Duos fold keeps no thrown errors, and its refusals and replay errors count instead",
             ),
         ],
         duos_only: &[
@@ -8748,6 +8812,7 @@ const GATE_PARITY_LINES: &[GateParityLine] = &[
             ("pool_panics", POOL_LOSS),
             ("pass_panics", PASSES),
             ("replay_errors", DUOS_MATCHUP_COUNTS),
+            ("thrown", DUOS_MATCHUP_COUNTS),
         ],
     },
 ];
@@ -8782,6 +8847,13 @@ const GATE_PARITY_CALLS: &[(&str, &str, &str, &str, &str)] = &[
         "first_sim_panic",
         DUOS_GATE,
         "first_sim_panic",
+    ),
+    (
+        "name a failure's thrown error",
+        ONE_V_ONE_GATE,
+        "record.thrown",
+        DUOS_GATE,
+        "first_thrown",
     ),
 ];
 
@@ -9013,4 +9085,159 @@ fn gate_parity_scanner_finds_a_one_sided_line_and_passes_a_paired_one() {
         converged.iter().any(|problem| problem.contains("on both lines")),
         "{converged:?}"
     );
+}
+
+/// #7930: the wire ids `format_table!` pins in `crates/engine/src/wire/catalog_types.rs`, one per
+/// `Variant = "id"` row head, in order.
+fn format_table_variants(source: &str) -> Vec<String> {
+    let Some(table) = source.split("format_table![").nth(1) else {
+        return Vec::new();
+    };
+    let table = table.split("];").next().unwrap_or("");
+    table
+        .lines()
+        .filter_map(|line| {
+            let (_, id) = line.split_once('=')?;
+            let id = id.trim().strip_prefix('"')?;
+            id.split_once('"').map(|(id, _)| id.to_string())
+        })
+        .collect()
+}
+
+/// #7930: the entries of `START_FIXTURE_LABELS` in `crates/tools/src/golden.rs`, in order.
+fn start_fixture_labels(source: &str) -> Vec<String> {
+    let Some(labels) = source.split("const START_FIXTURE_LABELS").nth(1) else {
+        return Vec::new();
+    };
+    let Some(array) = labels.split("= [").nth(1) else {
+        return Vec::new();
+    };
+    let array = array.split("];").next().unwrap_or("");
+    array.split('"').skip(1).step_by(2).map(str::to_string).collect()
+}
+
+/// #7930: the `label:` of each `START_FIXTURES` row in `crates/tools/tests/golden.rs`, in order.
+fn start_fixture_rows(source: &str) -> Vec<String> {
+    let Some(rows) = source.split("const START_FIXTURES").nth(1) else {
+        return Vec::new();
+    };
+    let Some(array) = rows.split("= [").nth(1) else {
+        return Vec::new();
+    };
+    let array = array.split("];").next().unwrap_or("");
+    array
+        .lines()
+        .filter_map(|line| {
+            let (_, label) = line.split_once("label:")?;
+            let label = label.trim().strip_prefix('"')?;
+            label.split_once('"').map(|(label, _)| label.to_string())
+        })
+        .collect()
+}
+
+/// #7930: each format the golden fixtures do not pin exactly once. A format with no
+/// `START_FIXTURE_LABELS` entry or no `START_FIXTURES` row runs daily with no golden pin, as Core
+/// did; one wired twice folds twice.
+fn format_coverage_gaps(formats: &[&str], labels: &[&str], rows: &[&str]) -> Vec<String> {
+    let mut gaps = Vec::new();
+    for name in formats.iter().copied() {
+        let held = |list: &[&str]| list.iter().copied().filter(|entry| *entry == name).count();
+        match held(labels) {
+            1 => {}
+            0 => gaps.push(format!(
+                "format `{name}` holds no entry in `START_FIXTURE_LABELS` (crates/tools/src/golden.rs), so its games run with no golden pin (#7930)"
+            )),
+            n => gaps.push(format!(
+                "format `{name}` holds {n} entries in `START_FIXTURE_LABELS` (crates/tools/src/golden.rs), not one (#7930)"
+            )),
+        }
+        match held(rows) {
+            1 => {}
+            0 => gaps.push(format!(
+                "format `{name}` holds no row in `START_FIXTURES` (crates/tools/tests/golden.rs), so its games run with no golden pin (#7930)"
+            )),
+            n => gaps.push(format!(
+                "format `{name}` holds {n} rows in `START_FIXTURES` (crates/tools/tests/golden.rs), not one (#7930)"
+            )),
+        }
+    }
+    gaps
+}
+
+#[test]
+fn every_format_holds_one_start_fixture_label_and_one_start_fixture_row() {
+    let catalog = fs::read_to_string(repo().join("crates/engine/src/wire/catalog_types.rs"))
+        .expect("crates/engine/src/wire/catalog_types.rs");
+    let golden =
+        fs::read_to_string(repo().join("crates/tools/src/golden.rs")).expect("crates/tools/src/golden.rs");
+    let tests = fs::read_to_string(repo().join("crates/tools/tests/golden.rs"))
+        .expect("crates/tools/tests/golden.rs");
+    let formats = format_table_variants(&catalog);
+    assert!(
+        !formats.is_empty(),
+        "the format table moved out of `format_table![...]` in crates/engine/src/wire/catalog_types.rs: update `format_table_variants`"
+    );
+    let labels = start_fixture_labels(&golden);
+    let rows = start_fixture_rows(&tests);
+    let formats: Vec<&str> = formats.iter().map(String::as_str).collect();
+    let labels: Vec<&str> = labels.iter().map(String::as_str).collect();
+    let rows: Vec<&str> = rows.iter().map(String::as_str).collect();
+    let gaps = format_coverage_gaps(&formats, &labels, &rows);
+    assert!(
+        gaps.is_empty(),
+        "a format with no golden fixture: each `Format::ALL` variant holds one `START_FIXTURE_LABELS` entry and one `START_FIXTURES` row (#7930): {gaps:#?}"
+    );
+}
+
+#[test]
+fn the_format_coverage_scan_finds_each_gap() {
+    let table = "\
+format_table![
+    Core = \"core\" { name: \"Core\", sets: [Core] },
+    Classic = \"classic\" { name: \"Classic\", sets: [Core, Classic, ClassicPlus] },
+];
+";
+    assert_eq!(format_table_variants(table), ["core", "classic"]);
+    assert!(format_table_variants("no table here").is_empty());
+    let labels = "\
+const START_FIXTURE_LABELS: [&str; 2] = [
+    \"core\",
+    \"classic\",
+];
+";
+    assert_eq!(start_fixture_labels(labels), ["core", "classic"]);
+    let rows = "\
+const START_FIXTURES: [StartFixture; 2] = [
+    StartFixture {
+        label: \"core\",
+        flags: &[\"--format\", \"core\"],
+    },
+    StartFixture {
+        label: \"classic\",
+        flags: &[\"--format\", \"classic\", \"--core\"],
+    },
+];
+";
+    assert_eq!(start_fixture_rows(rows), ["core", "classic"]);
+    let formats = ["core", "classic"];
+    let wired = ["core", "classic"];
+    assert!(format_coverage_gaps(&formats, &wired, &wired).is_empty());
+    let gaps = format_coverage_gaps(&formats, &["classic"], &wired);
+    assert_eq!(gaps.len(), 1, "{gaps:?}");
+    assert!(
+        gaps[0].contains("`core`") && gaps[0].contains("START_FIXTURE_LABELS"),
+        "{gaps:?}"
+    );
+    let gaps = format_coverage_gaps(&formats, &wired, &["classic"]);
+    assert_eq!(gaps.len(), 1, "{gaps:?}");
+    assert!(
+        gaps[0].contains("`core`") && gaps[0].contains("START_FIXTURES"),
+        "{gaps:?}"
+    );
+    let gaps = format_coverage_gaps(&["core", "fifth"], &["core"], &["core"]);
+    assert_eq!(gaps.len(), 2, "{gaps:?}");
+    assert!(gaps.iter().all(|gap| gap.contains("`fifth`")), "{gaps:?}");
+    let gaps = format_coverage_gaps(&["core"], &["core", "core"], &["core"]);
+    assert_eq!(gaps.len(), 1, "{gaps:?}");
+    assert!(gaps[0].contains("not one"), "{gaps:?}");
 }

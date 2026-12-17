@@ -2,7 +2,10 @@
 
 use std::process::Command;
 
-const BIN: &str = env!("CARGO_BIN_EXE_jackioh");
+#[path = "support.rs"]
+pub mod support;
+
+use support::BIN;
 
 #[test]
 fn fuzz_daily_prints_the_four_plan_lines_and_plays_nothing() {

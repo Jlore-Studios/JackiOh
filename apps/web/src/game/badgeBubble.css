@@ -1,0 +1,20 @@
+/* BadgeBubble.tsx's own bubble (badgeBubble.tsx imports this sheet, #7900): the portal lands on
+   document.body, outside every scoped ancestor, so the sheet must ride the bubble module itself —
+   board.css loads only with the board's route chunks, and on a menu screen (leaderboard, account,
+   stats, together, daily, inbox, UsernamePrompt) a cold load would leave the bubble unstyled. This
+   is board.css's `.modifier-full`, copied: ModifierBadge.tsx, FoldedKeywords.tsx and HeroTray.tsx
+   render `.modifier-full` without importing badgeBubble.tsx and run only on the board, where
+   Board.tsx already loads board.css, so that copy stays. */
+.modifier-full {
+  position: fixed;
+  z-index: var(--z-drag);
+  padding: var(--space-4) var(--space-6);
+  border: 1px solid color-mix(in srgb, var(--mana) 55%, var(--line-bright));
+  border-radius: var(--radius-md);
+  background: var(--bg-raised);
+  box-shadow: var(--shadow-3);
+  color: var(--text);
+  font-size: var(--type-sm);
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
