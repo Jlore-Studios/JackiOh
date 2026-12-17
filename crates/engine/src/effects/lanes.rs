@@ -457,6 +457,10 @@ pub fn move_to_any_zone(args: MoveToAnyZoneArgs) -> Effect {
                 to_lane: to.lane,
             });
         } else {
+            // R171, R73 (as a steal or a swap): each card of the moved pile enters its new side this turn.
+            for moved in crate::zones::zone_contents(ctx.state, to) {
+                crate::combat::enter_new_side(ctx, &moved, from.player);
+            }
             ctx.events.push(crate::wire::GameEvent::ControlChanged {
                 instance_id: card.id.clone(),
                 controller: to.player,
