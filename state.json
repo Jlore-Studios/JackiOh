@@ -63588,6 +63588,8 @@
       }
     },
     "8125": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-17T20:38:04Z",
@@ -63601,8 +63603,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the prompt's set glyph and the pack's emblem no longer start a native drag\"} -->\n- ## What changed and why\n- Desktop mousedown-plus-drift on the Discover prompt's set glyph or the pack emblem started the browser's image-drag ghost instead of picking the option, so a shaky press felt ignored. Both pictures now carry `draggable={false}` and `decoding=\"async\"`, matching the codebase's convention for decorati\u2026\n- - [ChoiceCard.tsx](apps/web/src/game/ChoiceCard.tsx): `prompt-set-mark` `<img>` gains both attributes; `title`, `data-open`, and the `onClick` stop-propagation bubble behavior are untouched.\n- - [PackObject.tsx](apps/web/src/packs/PackObject.tsx): `pack-object__emblem` `<img>` gains both attributes; `src`, `alt`, and testids unchanged.\n- - [PromptChoiceCards.test.tsx](apps/web/src/game/PromptChoiceCards.test.tsx): the R831004 Discover-of-sets test now asserts each set-mark image renders `draggable=\"false\"` and `decoding=\"async\"`.\n- - [PackObject.test.tsx](apps/web/src/packs/PackObject.test.tsx): the name-and-emblem test asserts both attributes on the initial `setMarkOf` render and on every rerendered pack in the loop (covering the `OWN_EMBLEMS` data-URI path too).\n- No SPEC or ruling change: this is pointer-initiation behavior of two decorative `<img>` tags, and the client never enforces rules.\n- ## How I tested it\n- - `pnpm --dir apps/web test src/game/PromptChoiceCards.test.tsx src/packs/PackObject.test.tsx` \u2014 27/27 pass.\n- - Revert probe: with the two attributes temporarily removed, exactly the two extended tests fail (`element.getAttribute(\"draggable\")` is `null`), then pass again after restoring \u2014 so each new assertion is load-bearing.\n- - `pnpm --dir apps/web typecheck`, `eslint` on all four touched files, `cargo fmt --check`, and `cargo jackioh spec check` (3578 rulings, 8191 proofs: ok) \u2014 all clean.\n- ## Decisions the issue didn't settle\n- - None beyond the plan's: both attributes (not `draggable` alone) per the issue's explicit `CardArt` convention; no `onDragStart` handler or CSS fix since the attribute is the codebase convention; no new test files \u2014 the existing harnesses already cover both images; no SPEC ruling for a presentatio\u2026\n- ## For the reviewer\n- Desktop ghost-drag confirmation (mousedown-plus-drift produces no drag ghost, plain click still picks/opens) needs a manual browser check \u2014 jsdom asserts the attributes, not the drag behavior.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-8119 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-8119/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 8119,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-17T21:04:59Z",
         "from_run": "50152220696",
         "gates": [
           {
@@ -63727,7 +63732,14 @@
         "source": "build",
         "until": "2026-12-17T21:33:16Z"
       },
+      "pending_request": false,
+      "provider": "muse-3",
       "queued_at": "2026-12-17T21:03:16Z",
+      "run_id": "pending:b71401ca-1797541447",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-17T21:04:59Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -63741,9 +63753,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-17T21:01:17Z",
+    "at": "2026-12-17T21:04:59Z",
     "url": "",
-    "what": "spot-check #8118 on claude-6"
+    "what": "review #8125 on muse-3"
   },
   "last_sweep": {
     "at": "2026-12-17T20:47:07Z",
