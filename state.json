@@ -55959,8 +55959,11 @@
     "what": "review #7933 on claude-1"
   },
   "last_sweep": {
-    "at": "2026-12-17T04:27:13Z",
-    "notes": [],
+    "at": "2026-12-17T04:37:20Z",
+    "notes": [
+      "delivered review #7939 on muse-2 (run 49975990796): approved",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` is busy; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is idle, but nothing queued is for it; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #7930 behind #7933 (`crates/tools/tests/acceptance.rs`), until 23:14 at most; #7935 behind #7599 (being built now), #7905 (being built now) and #7933 (`crates/tools/README.md`, `crates/engine/src/testkit/invariants.rs`, `crates/engine/tests/rules/invariants.rs`), until Thu 00:40 at most"
+    ],
     "since": "2026-09-30T11:21:05Z"
   },
   "loop_deliveries": {
@@ -56663,7 +56666,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-17T04:27:13Z",
+  "loop_tick": "2026-12-17T04:37:20Z",
   "machine_disk": {
     "issue": null,
     "reading": {
