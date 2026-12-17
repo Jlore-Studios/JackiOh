@@ -61727,6 +61727,13 @@
         "sha": "73be81284381f0f01f664b8195082fb46aa5ee48",
         "tiers": {}
       }
+    },
+    "8090": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-17T16:07:59Z",
+      "issue": 8087,
+      "kind": "revise"
     }
   },
   "labels_synced": "0aed8839a3551c80",
