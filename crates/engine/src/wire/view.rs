@@ -143,6 +143,11 @@ pub struct CardView {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub preview: Option<Vec<PreviewValue>>,
+    /// R7203050, §10.8: on the viewer's own hand card, the board each set of choices declared with its play
+    /// would leave, one per set its `mode_preview` hook returns.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub mode_preview: Option<Vec<ModePreview>>,
     // ---- B2.7, B3, B5 ----
     /// B2.7: the card's type now, only where it differs from its definition's.
     #[serde(rename = "type", default, skip_serializing_if = "Option::is_none")]
@@ -456,6 +461,20 @@ pub struct PreviewValue {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub ids: Option<Vec<String>>,
+}
+
+/// R7203050, §10.8: the board a play of the viewer's own hand card would leave with `modes` declared (R81),
+/// as both seats see it: what `view_for` shows either of them, face-down cards face-down.
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
+#[cfg_attr(
+    feature = "ts",
+    derive(ts_rs::TS),
+    ts(export, export_to = "../../../apps/web/src/wire/generated/")
+)]
+#[serde(rename_all = "camelCase")]
+pub struct ModePreview {
+    pub modes: Vec<String>,
+    pub board: String,
 }
 
 /// R2321000, §10.8: a count a field card keeps on this Unit (`Script.tallies`), `value` of `goal`, with the

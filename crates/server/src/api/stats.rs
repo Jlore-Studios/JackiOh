@@ -69,15 +69,15 @@ use jackioh_engine::wire::stats::{
     CardDrill, CardStats, CardStatsFilter, CardStatsReport, CardTier, CardWindow, CreatedStats, GameFigures,
     GameMode, GameSource, HallPair, ModeFilter, PatchStep, PatchTier, PatchWindow, PilotFilter,
     PilotPairFigures, PlayVersionFigures, PlayVersionQuery, PlayVersionTable, RolledKind, SourceFilter,
-    StatsFace, StatsField, StatsTotals, SwingReport, SwingRows, SwingTally, Tally, TotalsKey, VariantKind,
-    WindowQuery, WindowRequest, WindowSource, WindowedCreated, WindowedGames, WindowedReport, add_created,
-    add_stats, card_family, card_stats_of, card_window, collapse_gameless, created_face_adjusted,
-    created_face_field, created_face_side, face_adjusted, face_drills_of, face_side, face_stats_field,
-    hall_of_fame, held_adjusted, major_line_versions, output_field, output_figures, patch_windows, play_rate,
-    play_version_figures, radiant_gap, rolled_field, rolled_figures, round_share, seen, sources_of,
-    stats_field, swing_baseline, swing_report, tier_in, variant_field, variant_figures, variant_rows,
-    variant_sides, versions_before_newest_major, wilson_interval, win_rate, windowed_card_stats,
-    windowed_game_figures, windowed_swing_rows,
+    Sparse, StatsFace, StatsField, StatsTotals, SwingReport, SwingRows, SwingTally, Tally, TotalsKey,
+    VariantKind, WindowQuery, WindowRequest, WindowSource, WindowedCreated, WindowedGames, WindowedReport,
+    add_created, add_stats, card_family, card_stats_of, card_window, collapse_gameless,
+    created_face_adjusted, created_face_field, created_face_side, face_adjusted, face_drills_of, face_side,
+    face_stats_field, hall_of_fame, held_adjusted, major_line_versions, output_field, output_figures,
+    patch_windows, play_rate, play_version_figures, radiant_gap, rolled_field, rolled_figures, round_share,
+    seen, sources_of, stats_field, swing_baseline, swing_report, tier_in, variant_field, variant_figures,
+    variant_rows, variant_sides, versions_before_newest_major, wilson_interval, win_rate,
+    windowed_card_stats, windowed_game_figures, windowed_swing_rows,
 };
 use jackioh_engine::wire::stats::{CardTrait, card_traits};
 use jackioh_engine::{
@@ -95,12 +95,12 @@ use crate::api::http::{
 use crate::app::App;
 use crate::config::{
     CARD_STATS_CACHE_TTL_SECONDS, CARD_STATS_CO_PLAYED_TOP, CARD_STATS_CURVE_TOP,
-    CARD_STATS_KEPT_IDLE_SECONDS, CARD_STATS_KEPT_REPORTS, CARD_STATS_LOADS_AT_ONCE,
-    CARD_STATS_MAX_AGE_SECONDS, CARD_STATS_MIN_SAMPLE, HALL_OF_FAME_LIST_LEN, MS_PER_SECOND,
-    PLAY_RATES_MIN_GAMES, PLAY_RATES_REFRESH_SECONDS, PLAYER_SEARCH_MAX_CHARS, PLAYER_STATS_BYTES_MAX,
-    PLAYER_STATS_CACHE_TTL_SECONDS, PLAYER_STATS_CURSOR_FUTURE_MAX_MS, PLAYER_STATS_PAGE_LIMIT,
-    PLAYER_STATS_PAGE_MAX, PUBLIC_STATS_MIN_LIVE_GAMES, PUBLIC_STATS_PATCHES_LINE_BEFORE,
-    PUBLIC_STATS_PATCHES_NEWEST, STATS_ROLL_UP_VERSIONS_PER_PASS,
+    CARD_STATS_KEPT_IDLE_SECONDS, CARD_STATS_KEPT_REPORTS, CARD_STATS_KEPT_WINDOWS_BYTES,
+    CARD_STATS_LOADS_AT_ONCE, CARD_STATS_MAX_AGE_SECONDS, CARD_STATS_MIN_SAMPLE, HALL_OF_FAME_LIST_LEN,
+    MS_PER_SECOND, PLAY_RATES_MIN_GAMES, PLAY_RATES_REFRESH_SECONDS, PLAYER_SEARCH_MAX_CHARS,
+    PLAYER_STATS_BYTES_MAX, PLAYER_STATS_CACHE_TTL_SECONDS, PLAYER_STATS_CURSOR_FUTURE_MAX_MS,
+    PLAYER_STATS_PAGE_BOUND, PLAYER_STATS_PAGE_LIMIT, PLAYER_STATS_PAGE_MAX, PUBLIC_STATS_MIN_LIVE_GAMES,
+    PUBLIC_STATS_PATCHES_LINE_BEFORE, PUBLIC_STATS_PATCHES_NEWEST, STATS_ROLL_UP_VERSIONS_PER_PASS,
 };
 use crate::db::store::{
     CardFiling, CardFolds, CardRows, Db, PlayerStatsCursor, PlayerStatsListOptions, StatsAnswerRow,
@@ -1406,12 +1406,14 @@ impl SnapshotSource {
                     key.pilot,
                     key.mode,
                 )
+                .slim(&self.answers.defs)
             });
             snapshot.shared = Some((key, Arc::new(window)));
         }
         if let Some(generation) = generation {
             self.keep_answers(&snapshot, generation).await;
         }
+        blocking(give_back);
         ticket.done = true;
         Ok(Arc::new(snapshot))
     }
@@ -1701,6 +1703,18 @@ fn blocking<T>(work: impl FnOnce() -> T) -> T {
     }
 }
 
+/// R8053000: hands what a load let go back to the system, which glibc would keep (#8053).
+fn give_back() {
+    #[cfg(all(target_os = "linux", target_env = "gnu"))]
+    {
+        // `malloc_trim(3)` touches nothing the program holds, so any thread may call it.
+        unsafe extern "C" {
+            safe fn malloc_trim(pad: usize) -> std::ffi::c_int;
+        }
+        malloc_trim(0);
+    }
+}
+
 struct WindowCut {
     db: Db,
     held: Arc<Snapshot>,
@@ -1711,6 +1725,8 @@ struct WindowCut {
     mode: PublicStatsMode,
     load: Arc<Mutex<SnapshotLoad>>,
     permits: LoadPermits,
+    /// R8053000.
+    answers: Arc<AnswerSource>,
 }
 
 impl WindowCut {
@@ -1736,7 +1752,12 @@ impl WindowCut {
                 self.pilot,
                 self.mode,
             )
+            .slim(&self.answers.defs)
         });
+        if own.is_some() {
+            drop(own);
+            blocking(give_back);
+        }
         Ok(Arc::new(window))
     }
 }
@@ -2229,6 +2250,33 @@ fn held<K: Hash + Eq, T: Clone>(entries: &Kept<K, T>, key: &K, now: i64, ttl_sec
 }
 
 impl KeptReports {
+    /// SPEC §11 R8053000: the windows kept longest ago let go, but `spared` and any still being cut.
+    fn bound_windows(&self, spared: &[&ReportKey]) {
+        fn weight(keep: &KeptWindowCell) -> usize {
+            keep.cell
+                .get()
+                .or(keep.last.as_ref())
+                .map_or(0, |window| window.weight)
+        }
+        let mut windows = lock(&self.windows);
+        let mut weighs: usize = windows
+            .iter()
+            .filter(|(key, _)| !spared.contains(key))
+            .map(|(_, (_, keep))| weight(keep))
+            .sum();
+        let mut at = 0;
+        while weighs > CARD_STATS_KEPT_WINDOWS_BYTES
+            && let Some((key, (_, keep))) = windows.get_index(at)
+        {
+            if spared.contains(&key) || keep.cell.get().is_none() {
+                at += 1;
+                continue;
+            }
+            weighs -= weight(keep);
+            windows.shift_remove_index(at);
+        }
+    }
+
     fn held_window(&self, key: &ReportKey, now: i64) -> Option<Arc<KeptWindow>> {
         held(&self.windows, key, now, CARD_STATS_CACHE_TTL_SECONDS)
     }
@@ -2441,6 +2489,71 @@ struct KeptWindow {
     live_games: IndexMap<String, i64>,
     history: Vec<PatchStep>,
     patches: Vec<PatchWindow>,
+    /// R8053000.
+    swing: Option<SwingReport>,
+    weight: usize,
+}
+
+impl KeptWindow {
+    /// SPEC §11 R8053000: Decisiveness worked out once, the turns it reads let go, then weighed.
+    fn slim(mut self, defs: &CardDefs) -> KeptWindow {
+        self.swing = Some(swing_of(defs, &self.report, &self.swing_rows));
+        for card in &mut self.report.cards {
+            card.stats.swing = Sparse::default();
+            card.stats.created_swing = Sparse::default();
+        }
+        for row in &mut self.report.created {
+            row.stats.swing = SwingTally::default();
+        }
+        self.swing_rows = SwingRows::new();
+        self.weight = window_weight(&self);
+        self
+    }
+}
+
+fn swing_of(defs: &CardDefs, report: &WindowedReport, swing_rows: &SwingRows) -> SwingReport {
+    let empty = SwingTally::default();
+    swing_report(
+        defs.iter()
+            .filter(|(_, def)| !def.token)
+            .filter_map(|(id, _)| report.card(id))
+            .map(|card| (card.stats.card.as_str(), card.stats.swing.or(&empty))),
+        report
+            .created
+            .iter()
+            .filter(|row| defs.contains_key(&row.stats.card))
+            .map(|row| (row.stats.card.as_str(), &row.stats.swing)),
+        &swing_baseline(swing_rows),
+    )
+}
+
+struct Weighing(usize);
+
+impl std::io::Write for Weighing {
+    fn write(&mut self, bytes: &[u8]) -> std::io::Result<usize> {
+        self.0 += bytes.len();
+        Ok(bytes.len())
+    }
+
+    fn flush(&mut self) -> std::io::Result<()> {
+        Ok(())
+    }
+}
+
+fn json_bytes(value: &impl Serialize) -> usize {
+    let mut weighing = Weighing(0);
+    let _ = serde_json::to_writer(&mut weighing, value);
+    weighing.0
+}
+
+/// SPEC §11 R8053000.
+fn window_weight(window: &KeptWindow) -> usize {
+    json_bytes(&window.report)
+        + json_bytes(&window.games)
+        + json_bytes(&window.swing_rows)
+        + json_bytes(&window.live_games)
+        + json_bytes(&window.history)
+        + json_bytes(&window.patches)
 }
 
 impl KeptWindow {
@@ -2497,6 +2610,8 @@ fn window_over(
         live_games,
         history: collapse_gameless(history, games),
         patches: patch_windows(history, games, |version| totals.live_games(version)),
+        swing: None,
+        weight: 0,
     }
 }
 
@@ -2528,7 +2643,7 @@ async fn shipped_window(
         let keep = app.card_stats.window_cell(key, snapshot.made_at);
         return kept_value(keep, async move { Ok(window) }).await;
     }
-    let keep = app.card_stats.window_cell(key, snapshot.made_at);
+    let keep = app.card_stats.window_cell(key.clone(), snapshot.made_at);
     // R5225000: the cut runs on its own task, as the snapshot loads (R5186000), so a read that gives up
     // leaves it to finish for the next.
     let cut = WindowCut {
@@ -2541,8 +2656,12 @@ async fn shipped_window(
         mode,
         load: Arc::clone(&app.card_stats.load),
         permits: app.card_stats.permits.clone(),
+        answers: app.card_stats.answer_source(app),
     };
-    kept_value(keep, async move { cut.window().await }).await
+    let window = kept_value(keep, async move { cut.window().await }).await?;
+    app.card_stats
+        .bound_windows(&[&key, &shared_key(&app.catalog.version)]);
+    Ok(window)
 }
 
 /// R1367000: the windowed report at `at`, as kept (`kept_snapshot`).
@@ -2571,8 +2690,9 @@ async fn kept_window(
     .await?;
     let permit = app.card_stats.permits.take().await?;
     let own = totals_for(app, Some(at), false, CardRows::All).await?;
-    let mut window = blocking(|| window_over(&own, history, at, source, pilot, mode));
+    let mut window = blocking(|| window_over(&own, history, at, source, pilot, mode).slim(&app.catalog.defs));
     drop(own);
+    blocking(give_back);
     drop(permit);
     window.history.clone_from(&shared.history);
     window.patches.clone_from(&shared.patches);
@@ -2659,14 +2779,17 @@ async fn kept_report(
         async move {
             let _permit = permits.take().await?;
             let totals = totals_in(&db, Some(&patch), with_drills, CardRows::All).await?;
-            Ok::<_, ApiError>(Arc::new(patch_report(
+            let report = patch_report(
                 &totals,
                 &patch,
                 source,
                 pilot.filter(),
                 mode.filter(),
                 with_drills,
-            )))
+            );
+            drop(totals);
+            blocking(give_back);
+            Ok::<_, ApiError>(Arc::new(report))
         }
     };
     if !current && !versions.iter().any(|version| version == patch) {
@@ -2773,6 +2896,7 @@ async fn kept_history(
                 faces.entry(face).or_default().push((version.clone(), cards));
             }
         }
+        blocking(give_back);
         Ok::<_, ApiError>(Arc::new(KeptHistory { faces }))
     })
     .await
@@ -3155,19 +3279,15 @@ fn cards_body(
     let fields = face_fields(defs, report, face);
     // R4552001, R4552002: every card's Decisiveness, read off the same cards as All's two fields, beside
     // the turns of the records the window counts. R4673000: All's on every face: a turn row names no face.
-    let empty = SwingTally::default();
-    let swing = swing_report(
-        defs.iter()
-            .filter(|(_, def)| !def.token)
-            .filter_map(|(id, _)| report.card(id))
-            .map(|card| (card.stats.card.as_str(), card.stats.swing.or(&empty))),
-        report
-            .created
-            .iter()
-            .filter(|row| defs.contains_key(&row.stats.card))
-            .map(|row| (row.stats.card.as_str(), &row.stats.swing)),
-        &swing_baseline(&kept.swing_rows),
-    );
+    // R8053000.
+    let worked_out;
+    let swing = match &kept.swing {
+        Some(swing) => swing,
+        None => {
+            worked_out = swing_of(defs, report, &kept.swing_rows);
+            &worked_out
+        }
+    };
 
     let mut cards: Vec<PublicCardStat> = Vec::new();
     for (id, def) in defs {
@@ -3261,7 +3381,7 @@ fn cards_body(
             let def = defs.get(&row.stats.card)?;
             shown(&row.stats.card, def).then(|| {
                 let traits = card_trait_list(defs, report, &row.stats.card, def, face, &floor);
-                PublicCreatedStat::of(def, row, face, &fields.created, &fields.all, &swing, traits)
+                PublicCreatedStat::of(def, row, face, &fields.created, &fields.all, swing, traits)
             })
         })
         .collect();
@@ -3776,9 +3896,11 @@ pub(super) fn parse_players_cursor(text: &str, now: i64) -> Option<PlayerStatsCu
     (players_cursor_text(&cursor) == text).then_some(cursor)
 }
 
-/// R7617000, R6745000: the `page` of a players list that has no `before`. Absent reads as 1; a present
-/// one must be all ASCII digits (no sign, point or space) in `1..=PLAYER_STATS_PAGE_MAX`. Digits that
-/// overflow `u64` are past the maximum, not malformed. The `Err` is the 400's message.
+/// R7617000, R6745000, R8067000: the `page` of a players list that has no `before`. Absent reads
+/// as 1; a present one must be all ASCII digits (no sign, point or space) in `1..=PLAYER_STATS_PAGE_BOUND`.
+/// Digits that overflow `u64` are past the bound, not malformed. Past the bound the 400 names the bound
+/// and points at the `before` cursor, which is how the list is walked further. R6745000's ceiling stays
+/// below as the backstop its message names. The `Err` is the 400's message.
 fn parse_players_page(text: Option<&str>) -> Result<u64, String> {
     let Some(text) = text else {
         return Ok(1);
@@ -3787,17 +3909,26 @@ fn parse_players_page(text: Option<&str>) -> Result<u64, String> {
         return Err(players_page_malformed());
     }
     let page = text.parse::<u64>().unwrap_or(u64::MAX);
-    if page > PLAYER_STATS_PAGE_MAX {
-        return Err(format!("\"page\" must be at most {PLAYER_STATS_PAGE_MAX}"));
-    }
     if page == 0 {
         return Err(players_page_malformed());
+    }
+    if page > PLAYER_STATS_PAGE_BOUND {
+        return Err(players_page_past_bound());
+    }
+    if page > PLAYER_STATS_PAGE_MAX {
+        return Err(format!("\"page\" must be at most {PLAYER_STATS_PAGE_MAX}"));
     }
     Ok(page)
 }
 
 fn players_page_malformed() -> String {
-    format!("\"page\" must be a whole number from 1 to {PLAYER_STATS_PAGE_MAX}")
+    format!("\"page\" must be a whole number from 1 to {PLAYER_STATS_PAGE_BOUND}")
+}
+
+fn players_page_past_bound() -> String {
+    format!(
+        "\"page\" must be at most {PLAYER_STATS_PAGE_BOUND}; walk further with `before` (the `nextBefore` a full page answers)"
+    )
 }
 
 pub async fn get_players(app: &Arc<App>, req: Req) -> ApiResult {
@@ -3820,8 +3951,8 @@ pub async fn get_players(app: &Arc<App>, req: Req) -> ApiResult {
         None => None,
         Some(text) => Some(parse_players_cursor(&text, now_ms()).ok_or_else(bad_before)?),
     };
-    // R7617000: a present `page` that is not a usable number is refused, as a bad `before` is; only a
-    // present `before` skips the judgment (it wins over `page`).
+    // R7617000, R8067000: a present `page` that is not a usable number, or one past the bound, is
+    // refused, as a bad `before` is; only a present `before` skips the judgment (it wins over `page`).
     let page = if before.is_none() {
         parse_players_page(req.query.get("page").map(String::as_str)).map_err(bad_request)?
     } else {
@@ -3900,14 +4031,16 @@ mod tests {
     }
 
     /// R7617000: a present `page` that is not a usable number is refused; an absent one reads as 1.
+    /// R8067000 (amends R7617000): the usable range ends at the bound, so the malformed message and
+    /// the refusal name `PLAYER_STATS_PAGE_BOUND`.
     #[test]
     fn r7617000_page_parse_refuses_a_present_page_that_is_not_a_usable_number() {
         assert_eq!(parse_players_page(None), Ok(1));
         assert_eq!(parse_players_page(Some("1")), Ok(1));
         assert_eq!(parse_players_page(Some("007")), Ok(7));
         assert_eq!(
-            parse_players_page(Some(&PLAYER_STATS_PAGE_MAX.to_string())),
-            Ok(PLAYER_STATS_PAGE_MAX)
+            parse_players_page(Some(&PLAYER_STATS_PAGE_BOUND.to_string())),
+            Ok(PLAYER_STATS_PAGE_BOUND)
         );
         for bad in [
             "abc", "", "0", "00", "1.5", "-1", "+1", " 1", "1 ", "1e3", "\u{661}",
@@ -3917,15 +4050,38 @@ mod tests {
             assert!(message.contains("\"page\""), "{bad:?}");
         }
         for over in [
+            (PLAYER_STATS_PAGE_BOUND + 1).to_string(),
+            PLAYER_STATS_PAGE_MAX.to_string(),
             (PLAYER_STATS_PAGE_MAX + 1).to_string(),
             "99999999999999999999999".to_string(),
         ] {
             assert_eq!(
                 parse_players_page(Some(&over)),
-                Err(format!("\"page\" must be at most {PLAYER_STATS_PAGE_MAX}")),
+                Err(players_page_past_bound()),
                 "{over:?}"
             );
         }
+    }
+
+    /// R8067000: a page past the bound is refused with a 400 naming the bound and the `before` cursor;
+    /// the bound sits below the offset ceiling, so the worst accepted offset fits an `i32`.
+    #[test]
+    fn r8067000_page_parse_refuses_a_page_past_the_bound_before_any_store_read() {
+        assert_eq!(
+            parse_players_page(Some(&PLAYER_STATS_PAGE_BOUND.to_string())),
+            Ok(PLAYER_STATS_PAGE_BOUND)
+        );
+        let message = parse_players_page(Some(&(PLAYER_STATS_PAGE_BOUND + 1).to_string()))
+            .expect_err("one past the bound is refused");
+        assert_eq!(message, players_page_past_bound());
+        assert!(message.contains("\"page\""), "{message:?}");
+        assert!(
+            message.contains(&PLAYER_STATS_PAGE_BOUND.to_string()),
+            "{message:?}"
+        );
+        assert!(message.contains("before"), "{message:?}");
+        let limit = PLAYER_STATS_PAGE_LIMIT as u64;
+        assert!((PLAYER_STATS_PAGE_BOUND - 1).saturating_mul(limit) <= i32::MAX as u64);
     }
 
     #[test]
@@ -4086,6 +4242,63 @@ mod tests {
 
     fn snapshot_at(loaded_at: i64) -> Arc<Snapshot> {
         Arc::new(Snapshot::new(StatsTotals::default(), "x", loaded_at))
+    }
+
+    #[test]
+    fn r8053000_the_windows_past_their_weight_let_go_the_one_kept_longest_ago() {
+        let reports = KeptReports::default();
+        let key = |patch: &str| ReportKey {
+            patch: patch.to_string(),
+            source: SourceParam::Live,
+            pilot: PublicStatsPilot::Merged,
+            mode: PublicStatsMode::All,
+        };
+        let keep = |patch: &str, cut: bool| {
+            let keep = reports.window_cell(key(patch), LOADED);
+            if cut {
+                let mut window = window_over(
+                    &StatsTotals::default(),
+                    &patch_history(),
+                    patch,
+                    SourceParam::Live,
+                    PublicStatsPilot::Merged,
+                    PublicStatsMode::All,
+                );
+                window.weight = CARD_STATS_KEPT_WINDOWS_BYTES / 2;
+                assert!(keep.cell.set(Arc::new(window)).is_ok());
+            }
+        };
+        for (patch, cut) in [
+            ("shared", true),
+            ("a", true),
+            ("being cut", false),
+            ("c", true),
+            ("e", true),
+            ("read", true),
+        ] {
+            keep(patch, cut);
+        }
+        let kept = || {
+            lock(&reports.windows)
+                .keys()
+                .map(|key| key.patch.clone())
+                .collect::<Vec<_>>()
+        };
+
+        reports.bound_windows(&[&key("read"), &key("shared")]);
+        assert_eq!(kept(), ["shared", "being cut", "c", "e", "read"]);
+        reports.bound_windows(&[&key("read"), &key("shared")]);
+        assert_eq!(
+            kept(),
+            ["shared", "being cut", "c", "e", "read"],
+            "two windows at the weight are kept"
+        );
+        reports.bound_windows(&[&key("e")]);
+        assert_eq!(
+            kept(),
+            ["being cut", "c", "e", "read"],
+            "the window spared before is let go now"
+        );
     }
 
     /// R7809000.

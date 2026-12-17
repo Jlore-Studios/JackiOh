@@ -10,7 +10,7 @@ pub const ID: &str = "stinkyscapeplusplus-039";
 const USES: i32 = 1;
 
 fn field_is_empty(state: &GameState, player: PlayerId) -> bool {
-    [Row::Units, Row::Backrow]
+    BOTH_ROWS
         .into_iter()
         .flat_map(|row| slots_of(player, row))
         .all(|slot| zone_contents(state, slot).is_empty())

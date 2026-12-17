@@ -223,4 +223,22 @@ describe("R4605000 a reloaded entry is remembered for the tab", () => {
       setItem.mockRestore();
     }
   });
+
+  it("R4605000 missing session storage shows the panel instead of reloading", () => {
+    // True is the panel path in main.tsx's boundary: false would reload with no recourse.
+    // A blocked frame's `window.sessionStorage` getter itself throws, before any read or write.
+    const saved = Object.getOwnPropertyDescriptor(window, "sessionStorage");
+    Object.defineProperty(window, "sessionStorage", {
+      configurable: true,
+      get: (): never => {
+        throw new DOMException("denied");
+      },
+    });
+    try {
+      expect(noteReloadedEntry(NEWER)).toBe(true);
+    } finally {
+      if (saved !== undefined) Object.defineProperty(window, "sessionStorage", saved);
+      else delete (window as unknown as Record<string, unknown>).sessionStorage;
+    }
+  });
 });

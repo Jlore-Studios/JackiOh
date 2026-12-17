@@ -2051,6 +2051,39 @@ mod duos_opens {
     }
 
     #[tokio::test(start_paused = true)]
+    async fn r7676001_huge_count_answers_the_bounded_tail() {
+        let (app, tokens) = admin_app(false).await;
+        let (ada, bea) = (person(&app, 3, "Ada").await, person(&app, 4, "Bea").await);
+        let match_id = duos_match(&app, &ada, &bea).await;
+        finish_duos(&app, &match_id).await;
+
+        let (status, own) =
+            api(&app, "GET", &format!("/api/duos/matches/{match_id}/replay"), &ada.token, Value::Null).await;
+        assert_eq!(status, 200, "{own}");
+        let total = own["steps"].as_array().expect("the player's steps").len();
+        assert!(total > 1, "more than the opening step: {own}");
+
+        let huge = format!("/api/admin/duos/replays/{match_id}?seat=a1&from=1&count={}", usize::MAX);
+        let tail = expect(&app, "GET", &huge, &tokens.dev, Value::Null, 200).await;
+        assert_eq!(tail["from"], 1, "{tail}");
+        assert_eq!(tail["total"], total, "{tail}");
+        let steps = tail["steps"].as_array().expect("the bounded tail");
+        assert_eq!(steps.len(), total - 1, "{tail}");
+        for (offset, step) in steps.iter().enumerate() {
+            assert_eq!(step["step"], offset + 1, "{tail}");
+            assert_eq!(step["view"], own["steps"][offset + 1], "step {} is Ada's own: {tail}", offset + 1);
+        }
+
+        let past = format!("/api/admin/duos/replays/{match_id}?seat=a1&from={total}");
+        let refused = expect(&app, "GET", &past, &tokens.dev, Value::Null, 400).await;
+        let message = refused["error"]["message"].as_str().unwrap_or_default();
+        assert!(
+            message.contains(&format!("no step {total}")) && message.contains(&total.to_string()),
+            "the refusal names the step and the total: {refused}"
+        );
+    }
+
+    #[tokio::test(start_paused = true)]
     async fn r7676001_a_purged_duos_log_answers_410_expired() {
         let (app, tokens) = admin_app(false).await;
         let (ada, bea) = (person(&app, 3, "Ada").await, person(&app, 4, "Bea").await);

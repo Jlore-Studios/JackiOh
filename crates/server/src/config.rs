@@ -934,6 +934,14 @@ pub const CARD_STATS_KEPT_REPORTS: usize = 256;
 /// R7748000: how many on-demand card-totals loads and cuts run at once (`api::stats::LoadPermits`).
 pub const CARD_STATS_LOADS_AT_ONCE: usize = 1;
 
+/// R8053000: what `tests/stats_memory_sequence.rs` lets the card statistics hold and peak at, so a server
+/// booted at about 155 MiB stays under #6006's 512 MiB. Measured when set: 715 MiB held and a 782 MiB peak
+/// before, 93 and 196 after.
+pub const CARD_STATS_MEMORY_BUDGET_BYTES: usize = 256 * 1024 * 1024;
+
+/// SPEC §11 R8053000: the kept windows' weight, as JSON bytes; they held about 1.5 times this when set.
+pub const CARD_STATS_KEPT_WINDOWS_BYTES: usize = 24 * 1024 * 1024;
+
 /// R654: how many co-played cards a card's drill-down (`GET /api/stats/cards/:id`) lists, most games first.
 pub const CARD_STATS_CO_PLAYED_TOP: usize = 10;
 
@@ -976,7 +984,14 @@ pub const PLAYER_STATS_CACHE_TTL_SECONDS: i64 = 60;
 /// The most players a page of GET /api/stats/players returns.
 pub const PLAYER_STATS_PAGE_LIMIT: usize = 50;
 
+/// R8067000: the highest numbered page `GET /api/stats/players` answers without a `before` cursor.
+/// Twenty pages (1,000 rows) keep numbered browsing and bookmarks working while the worst accepted
+/// offset falls from ~2.1B rows to 950; anything deeper walks the `nextBefore` cursor instead.
+pub const PLAYER_STATS_PAGE_BOUND: u64 = 20;
+
 pub const PLAYER_STATS_PAGE_MAX: u64 = (i32::MAX as u64) / (PLAYER_STATS_PAGE_LIMIT as u64) + 1;
+
+const _: () = assert!(PLAYER_STATS_PAGE_BOUND < PLAYER_STATS_PAGE_MAX);
 
 /// R6388000: how far a players cursor's `updatedAt` may lead the clock (as `REPLAY_CURSOR_FUTURE_MAX_MS`).
 pub const PLAYER_STATS_CURSOR_FUTURE_MAX_MS: i64 = MS_PER_DAY;
