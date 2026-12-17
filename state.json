@@ -85899,41 +85899,6 @@
           "provider": "claude-4"
         },
         "difficulty": "hard",
-        "done_at": "2026-11-29T11:47:08Z",
-        "every": 5,
-        "findings": 0,
-        "head": "bea06e2b065edd213f84f4579c5c7ea0ce48ce32",
-        "issue": 5247,
-        "merged_at": "2026-11-29T11:37:53Z",
-        "n": 665,
-        "pr": 5354,
-        "queued_at": "2026-11-29T11:37:53Z",
-        "reviewer": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-6",
-          "tier": "strong"
-        },
-        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/46258217398",
-        "sha": "c891f7119a062d29fd464e1691c71f527f2328e3",
-        "started_at": "2026-11-29T11:38:05Z",
-        "status": "done",
-        "title": "Patch: the AI prices a unit's Whenever, After and When triggers, as it already prices its turn, attack, Activate, Death and Evolve text",
-        "tries": 0,
-        "verdict": "clean"
-      },
-      {
-        "approver": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-4",
-          "tier": "strong"
-        },
-        "builder": {
-          "family": "claude",
-          "provider": "claude-4"
-        },
-        "difficulty": "hard",
         "done_at": "2026-11-29T16:03:19Z",
         "every": 5,
         "findings": 0,
@@ -89399,7 +89364,9 @@
           "provider": "claude-6"
         },
         "difficulty": "hard",
+        "done_at": "2026-12-17T19:41:17Z",
         "every": 5,
+        "findings": 0,
         "head": "114c38613a6f393f68365bfda0b468be48f99407",
         "issue": 8035,
         "merged_at": "2026-12-17T19:23:30Z",
@@ -89412,12 +89379,13 @@
           "provider": "claude-1",
           "tier": "strong"
         },
-        "run_id": "pending:ae1c7179-1797535618",
+        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/50138383498",
         "sha": "163b8b7004b4dca57cd4b9ee27a58973863c2249",
         "started_at": "2026-12-17T19:27:55Z",
-        "status": "queued",
+        "status": "done",
         "title": "Patch: the six new miners share one pool-membership test helper",
-        "tries": 0
+        "tries": 0,
+        "verdict": "clean"
       }
     ],
     "count": 1166
