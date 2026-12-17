@@ -57509,7 +57509,7 @@
       }
     },
     "7975": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
       "difficulty_by": {
         "at": "2026-12-17T08:28:42Z",
@@ -57549,25 +57549,24 @@
         "reason": "planned on opus",
         "trail": " 162,200p training/improve.md; grep -n -E \\\"^mod |^#\\\\[path\\\" crates/ai/tests/ai_slow.rs | head -20\", \"description\": \"Read improve.md Beyond the screen and ai_slow modules\"}\n- Bash: {\"command\": \"grep -rn -i -E \\\"half (of )?(its|the) (death|price)|death.{0,40}(0\\\\.5|half)|(0\\\\.5|half).{0,40}death\\\" crates/ai/tests crates/ai/src --include=*.rs | grep -v \\\"config.rs:17\\\" | head -20\u2026\n- Bash: {\"command\": \"sed -n 425,500p crates/ai/tests/ai/attack_hooks.rs\", \"description\": \"Read the attack_hooks test assuming half\"}\n- Bash: {\"command\": \"grep -n -i -E \\\"generation\\\" crates/ai/README.md | head -10; cat crates/ai/generation.json | head -20; grep -n -i -E \\\"ai.*(fragment|patch)|kind.*ai\\\" docs/issues-and-patches.md | head -\u2026\n- Bash: {\"command\": \"sed -n 1,40p crates/ai/tests/ai/replay_versions.rs | grep -v \\\"^use\\\" | head -30\", \"description\": \"Check replay_versions test for AI fingerprints\"}\n- Bash: {\"command\": \"sed -n 118,132p docs/issues-and-patches.md\", \"description\": \"Read patch fragment rules by kind\"}\n- Bash: {\"command\": \"grep -n -E \\\"label: (format|match|path|spec)|label =|fn label\\\" crates/tools/src/arena.rs | head -10\", \"description\": \"Find how agent labels are formed\"}\n- Bash: {\"command\": \"grep -n -i -E \\\"cut off|cut-off|continued run|continues it|unfinished|draft\\\" bot/README.md | head -30\", \"description\": \"Find harness behavior for cut-off runs\"}\n- Bash: {\"command\": \"sed -n 1216,1245p bot/README.md\", \"description\": \"Read harness cut-off run section\"}\n- Bash: {\"command\": \"timeout 60 cargo test -p jackioh-ai --features testkit --no-run 2>&1 | tail -3\", \"description\": \"Verify jackioh-ai has no testkit feature\"}\n- said: Confirmed: the command fails with \"the package 'jackioh-ai' does not contain this feature: testkit\". Last lookup before writing the draft:\n- Bash: {\"command\": \"ls spec/rulings/ | grep -c \\\"^R7975\\\" ; ls spec/pending/7975.md 2>&1 | tail -1; grep -n -E \\\"^## |^### \\\" crates/ai/README.md | head -30\", \"description\": \"Check ruling block free and ai \u2026\n- Bash: {\"command\": \"grep -n -i -E \\\"AI_EVAL\\\\.death|death share|R2424000\\\" crates/ai/README.md | head\", \"description\": \"Check ai README mentions of death share\"}\n- Bash: {\"command\": \"wc -c spec/rulings/R2424000.md; grep -c \\\"R2424000\\\" crates/tools/ruling-notes-unrewritten.txt\", \"description\": \"Check R2424000 size against the 4 KB cap\"}\n- Bash: {\"command\": \"cat crates/tools/comment-density.json 2>/dev/null | head -20; grep -n -i -E \\\"\\\\\\\"check\\\\\\\"|Check =>|comments check|fn check\\\" crates/tools/src/comments.rs | head; grep -n -B2 -A12 \\\"fn \u2026\n- Bash: {\"command\": \"grep -n -A40 \\\"^fn run_check\\\" crates/tools/src/comments.rs | head -60\", \"description\": \"Read comments check implementation\"}\n- Bash: {\"command\": \"ls -la target/release/jackioh 2>&1 | tail -1; ls ../ 2>/dev/null | head\", \"description\": \"Check whether a tools release build exists\"}\n- said: No build of the tools exists, so I'm starting one in the background to measure `crates/ai`'s comment density against its ceiling (169969 ppm). Meanwhile I'll write the draft plan.\n- Bash: {\"command\": \"cargo build --release -p jackioh-tools 2>&1 | tail -3\", \"description\": \"Build the jackioh tools binary in release mode\", \"timeout\": 1800000, \"run_in_background\": true}\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-7975/.bot-plan.md\", \"content\": \"## Goal\\n\\nThe issue is the goal, with four corrections:\\n\\n- **The fork screen has no `decided` or `diverged` counts.\u2026\n- said: The draft is written. While the build runs, I'm checking two claims in it: that the fork screen honors `--out`, and how it runs `--extend`.\n- Bash: {\"command\": \"grep -n -E \\\"args\\\\.out|records_to|args\\\\.extend|SCREEN_EXTEND_DEALS\\\" crates/tools/src/fork_screen.rs | head\", \"description\": \"Check fork screen honors --out and --extend\"}\n- Bash: {\"command\": \"sed -n 1090,1140p crates/tools/src/fork_screen.rs\", \"description\": \"Read fork screen extend loop and output\"}\n- Bash: {\"command\": \"grep -n -A25 \\\"fn write_duel_output\\\" crates/tools/src/*.rs | head -40\", \"description\": \"Read write_duel_output to find where tally goes\"}\n- said: With `--out`, the tally still goes to stdout (the log) and only the game records go to the directory, so the draft is right. Waiting for the build to finish.\n- Bash: {\"command\": \"sleep 240; tail -3 /tmp/claude-1001/-home-runner-work--temp-work-item-7975/9c79074e-c2af-4b9f-94c7-564f4822fcdb/tasks/bzc30xlop.output; ls target/release/jackioh 2>&1\", \"description\": \"W\u2026\n- tool error: Exit code 2 \u001b[1m\u001b[92m Finished\u001b[0m `release` profile [optimized] target(s) in 4m 40s [exited with code 0] ls: cannot access 'target/release/jackioh': No such file or directory\n- Bash: {\"command\": \"cat .cargo/config.toml 2>/dev/null | head -20; echo $CARGO_TARGET_DIR; ls -d ../*/ 2>/dev/null\", \"description\": \"Find the cargo target directory\"}\n- Bash: {\"command\": \"$CARGO_TARGET_DIR/release/jackioh comments check 2>&1 | tail -3; $CARGO_TARGET_DIR/release/jackioh comments report --json 2>&1 | python3 -I -c \\\"import json,sys; d=json.load(sys.stdin); \u2026\n- Bash: {\"command\": \"$CARGO_TARGET_DIR/release/jackioh comments report 2>&1 | grep -E \\\"crates/ai|unit|density\\\" | head -5\", \"description\": \"Show crates/ai comment density line\"}\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-7975/.bot-plan.md\", \"old_string\": \"- **Comment density.** `cargo jackioh comments check` holds `crates/ai` under its ceiling, 16\u2026\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-7975/.bot-plan.md\", \"old_string\": \"copied out of `target/` to a fixed path such as `~/control-jackioh`. `--b` must never point a\u2026\n- Bash: {\"command\": \"wc -w .bot-plan.md; git status --porcelain\", \"description\": \"Count plan words and confirm tree is clean\"}\n- said: <!-- bot: {\"difficulty\": \"hard\", \"why\": \"Rule 2 (The AI: its decisions or its search) holds: the change retunes AI_EVAL.death in crates/ai/src/config.rs, the weight behind the practice AI's keep and trade decisions, by a fork screen spanning several runs\"} -->"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
-      "owner": "claude-1",
-      "owner_since": "2026-12-17T08:09:47Z",
-      "owner_why": "handed off from `muse-2`: its owner `muse-2` has no strong seat, which it needs",
+      "live": "building",
+      "owner": "claude-6",
+      "owner_since": "2026-12-17T10:36:25Z",
+      "owner_why": "handed off from `claude-1`: `claude-1` is busy: its lanes are all taken",
       "pending_request": false,
       "planned_at": "2026-12-17T08:28:45Z",
       "planned_by": "`claude-1` (claude, `opus`, strong)",
       "planned_by_id": "claude-1",
       "planned_model": "opus",
       "planned_tier": "strong",
-      "provider": "claude-1",
+      "provider": "claude-6",
       "queued_at": "2026-12-17T07:58:45Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "50007315943",
+      "run_id": "pending:f9db545b-1797503736",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-17T08:09:47Z",
+      "started_at": "2026-12-17T10:36:25Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -59185,9 +59184,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-17T10:30:43Z",
+    "at": "2026-12-17T10:36:25Z",
     "url": "",
-    "what": "build #8041 on muse-2"
+    "what": "build #7975 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-17T10:27:04Z",
