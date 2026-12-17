@@ -54578,11 +54578,14 @@
         ],
         "building": [],
         "ends": "2026-12-17T03:35:42Z",
+        "lifted": true,
+        "lifted_at": "2026-12-17T03:37:05Z",
         "paths": [
           "crates/server/src/daily/notify.rs",
           "crates/server/tests/api/daily.rs"
         ],
-        "since": "2026-12-17T01:35:42Z"
+        "since": "2026-12-17T01:35:42Z",
+        "why": "it waited 120 minutes behind #7896 and #7934, the most an item waits for files it shares (`hold_minutes`), so it is built anyway"
       },
       "forced": false,
       "handoff": {
