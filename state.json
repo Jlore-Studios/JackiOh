@@ -57272,6 +57272,13 @@
     "7970": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-17T07:47:26Z",
+        "difficulty": "medium",
+        "provider": "claude-1",
+        "tier": "medium",
+        "why": "Behaviour-preserving swap of a literal for a shared constant at call sites, plus one scan in crates/tools; no rule changes and about 30 files, under the 40-file line."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
