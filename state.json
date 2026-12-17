@@ -83417,6 +83417,10 @@
       "7963": {
         "at": "2026-12-17T06:51:07Z",
         "why": "Confirmed fx.css:428 caps the holy shaft at 100vh with no dvh twin while every other 100vh pairs, so approve with the plan also bumping the ROWS length/map and teaching layerEstimate.ts to read dvh as vh."
+      },
+      "7964": {
+        "at": "2026-12-17T06:51:12Z",
+        "why": "Confirmed .power-x at board.css:328 lacks tabular-nums while every listed sibling has it and both power readouts share that class (Hero.tsx:384,454), so approve the one-line fix."
       }
     },
     "auto_approved": [
