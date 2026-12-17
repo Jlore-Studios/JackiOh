@@ -58146,7 +58146,7 @@
       "owner_why": "it suggested it (`suggestions.survey_on`)"
     },
     "8025": {
-      "action": "revise",
+      "action": "review",
       "asks": [],
       "ci_early": true,
       "ci_fixes": 0,
@@ -58185,13 +58185,13 @@
       },
       "interruptions": 0,
       "issue": 7956,
-      "kind": "revise",
+      "kind": "review",
       "last_findings": [],
-      "live": "fixing-ci",
+      "live": "reviewing",
       "merge_owner": "muse-3",
       "merged": true,
       "pending_request": false,
-      "provider": "muse-2",
+      "provider": "claude-1",
       "question": "",
       "queued_at": "2026-12-17T09:06:50Z",
       "requested_by": "jgoetzmann-bot",
@@ -58199,11 +58199,12 @@
         "d1023464dee0e2a676bdddf79745658136c09eb6": "d3a55d3fd6cb392a69ac634696db7901a3687d4d"
       },
       "round_tier": "medium",
-      "run_id": "50017388586",
+      "run_id": "pending:a71142db-1797506624",
       "runs_on": "ubuntu-latest",
       "source": "",
+      "spot_check": true,
       "spot_check_n": 1140,
-      "started_at": "2026-12-17T09:09:15Z",
+      "started_at": "2026-12-17T11:24:32Z",
       "stop_requested": false,
       "taken_asks": [],
       "verdict_rounds": 0,
@@ -59678,9 +59679,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-17T11:23:31Z",
+    "at": "2026-12-17T11:24:32Z",
     "url": "",
-    "what": "review #8056 on claude-1"
+    "what": "spot-check #8025 on claude-1"
   },
   "last_sweep": {
     "at": "2026-12-17T11:04:10Z",
@@ -86065,7 +86066,15 @@
         "n": 1140,
         "pr": 8025,
         "queued_at": "2026-12-17T11:09:28Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-1",
+          "tier": "strong"
+        },
+        "run_id": "pending:a71142db-1797506624",
         "sha": "91cfd8981bf420e7d399f97222238e19edbee3eb",
+        "started_at": "2026-12-17T11:24:32Z",
         "status": "queued",
         "title": "Patch: the socket-per-address count stops keying servers by their memory address",
         "tries": 0
