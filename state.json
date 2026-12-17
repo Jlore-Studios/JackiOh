@@ -62429,6 +62429,8 @@
       "owner_why": "it suggested it (`suggestions.survey_on`)"
     },
     "8108": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-17T18:22:44Z",
@@ -62442,8 +62444,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the board's following overlays ride translate, not left/top\"} -->\n- All four overlays now ride the standalone `translate` property with `left: 0; top: 0` anchors, so repositioning them never costs a layout pass:\n- - [Reticle](apps/web/src/game/drag/DragLayer.tsx) in `DragLayer.tsx`: ring/frame/pad styles moved from `left: box.x; top: box.y` to `translate`, sizes and `transform` centering untouched.\n- - [BlockedMark](apps/web/src/game/drag/BlockedMark.tsx): same move, pop keyframes untouched.\n- - [Card bar and ping markers](apps/web/src/duos/CardActions.tsx) in `CardActions.tsx`: same move, bar centering untouched.\n- - Stylesheets ([drag.css](apps/web/src/game/drag/drag.css), [blocked.css](apps/web/src/game/drag/blocked.css), [duos.css](apps/web/src/duos/duos.css)): the four classes anchored at `0,0` with `will-change: translate`, matching the ghost precedent.\n- Tests updated to read `translate` (`reticleBox()` gains the property plus `0px` anchors, BlockedMark, bar center via a `barTranslate()` helper), and a new ping-marker test pins its `translate` position. No behavior change: same coordinates, same centering, same keyframes.\n- How I tested it: `pnpm --dir apps/web test` on the four named files passes 48/48; the untouched visual suites `src/test/ux/drag-blocked.test.tsx` (8) and `src/duos/DuosBoard.test.tsx` (114) pass unchanged; `pnpm --dir apps/web typecheck`, `eslint` on all touched files, and `cargo fmt --check` are c\u2026\n- Decisions the issue didn't settle: none \u2014 the plan fixed every coordinate mapping and I followed it exactly. The one judgment call was in my own new ping test: boxes from `useBoxes` are container-relative, so the marker's expected `translate` is the card's in-container offset (`145px`), not its pag\u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-8100 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-8100/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 8100,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-17T18:55:31Z",
         "from_run": "50125262361",
         "gates": [
           {
@@ -62568,7 +62573,14 @@
         "source": "build",
         "until": "2026-12-17T19:23:56Z"
       },
+      "pending_request": false,
+      "provider": "muse-1",
       "queued_at": "2026-12-17T18:53:56Z",
+      "run_id": "pending:355b13e6-1797533679",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-17T18:55:31Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -62582,9 +62594,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-17T18:50:03Z",
+    "at": "2026-12-17T18:55:31Z",
     "url": "",
-    "what": "plan #8105 on muse-3"
+    "what": "review #8108 on muse-1"
   },
   "last_sweep": {
     "at": "2026-12-17T18:42:08Z",
