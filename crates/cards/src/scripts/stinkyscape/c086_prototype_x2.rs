@@ -1,14 +1,9 @@
 //! Stinkyscape #86 Prototype-X2 (SPEC §8.10 row 86, §6.3, R101, R366, R2657002, R1841003, R1862002, R1841002,
 //! R1420, R1857000, R1751000, R77, R1852001, R1852000, R767000, R1878000, R1, R2657006, R129, R7203032).
-//! R7203032: since issue #7203 its Tribute is X, picked on the play from 1 up to the Tribute its player can pay
-//! (`staticFlags.tributeX`), and its Cry Discovers X-1 Weapons of the rarity (`equip_picks`, none at X = 1):
-//! Discovers of three in turn from the Weapon-tagged cards of the rarity, the pool naming its set so it
-//! reaches them whether or not the set ships. Each pick is a fresh copy, not made Radiant, fused into this
-//! with its Activate: no Cry, no hand, never a Weapon it holds. The fusion wears its kept host's face (R77),
-//! so a Radiant Prototype wields Radiant Weapons. No Starship Piece, and its Weapons, each a piece, leave it
-//! none, so its death fuses nothing. `arm` keeps the scripts before: Tribute 6 (5 before #5691, R5691002,
-//! R366) lowered 1 by each of its owner's Floats in hand (in hand or deck through v0.5.9f, R2657002), never
-//! below 0 (`float_lowers_tribute`, R1841003), and the declared `weapons` Discovers (R2657006).
+//! R7203032: since issue #7203 its Tribute is X, picked on the play from 1 up to what its player can pay
+//! (`staticFlags.tributeX`); its Cry Discovers X-1 Weapons of the rarity in turn (`equip_picks`), each a
+//! fresh copy fused in with its Activate, a Radiant face wielding Radiant ones (R77). Its death fuses
+//! nothing. `arm` keeps Tribute 6 (5 before #5691), lowered by Floats, and the declared `weapons`.
 
 use jackioh_engine::effects::equip_picks;
 use jackioh_engine::prelude::*;

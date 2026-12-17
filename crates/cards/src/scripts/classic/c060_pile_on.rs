@@ -1,6 +1,6 @@
 //! C #60 Pile On (SPEC §8.6 row 60; §6.2 Replacement, §6.3 Recruit, §2.3; R1, R11, R33, R80, R275, R766, R6510000, R7203031, R767000).
 //! `recruitAll`: the deck top down, each permanent into its row while it has an open zone, Traps face-down (R33), no Cry (R1); Spells and unit-token cards stay (R11).
-//! R7203031: since issue #7203 each Trade lowers its cost by 1 (Radiant 2) for the rest of the game, and the base face's return to the deck is gone; `script_before_7203` keeps that return, which replaced its own move to its graveyard, a full deck turning it away (R80), and Radiant dropping it (R275, R767000).
+//! R7203031: since issue #7203 each Trade lowers its cost by 1 (Radiant 2) for the game and the base face no longer returns to the deck; `script_before_7203` keeps that return (R80, R275).
 
 use jackioh_engine::effects::recruit_all;
 use jackioh_engine::prelude::*;
