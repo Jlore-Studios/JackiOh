@@ -62435,7 +62435,8 @@
     "8107": {
       "owner": "muse-4",
       "owner_since": "2026-12-17T18:52:57Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "8108": {
       "action": "review",
@@ -89053,13 +89054,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-25T02:04:29Z",
-        "number": 4829,
-        "title": "Patch: the C module's tests preview a set that has not shipped, pinning the accept and refusal paths",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-25T02:18:47Z",
         "number": 4819,
         "title": "Patch: a 1v1 replay's viewer offers Download JSON for the game's own replays, as its list rows and the Duos viewer already do",
@@ -90449,6 +90443,13 @@
         "at": "2026-12-17T18:53:03Z",
         "number": 8106,
         "title": "Patch: the extended deal screen resumes from a save file, as the fork screen does",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-17T18:58:32Z",
+        "number": 8107,
+        "title": "Patch: the sweep verdict names each card's draw-cast games beside its affordable turns",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
