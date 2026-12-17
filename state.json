@@ -53583,13 +53583,24 @@
       "taken_asks": [],
       "verdict_rounds": 1,
       "votes": {
-        "approvals": [],
+        "approvals": [
+          "muse"
+        ],
         "builder": "muse",
         "built_by": "muse-2",
         "rejections": [],
-        "reviews": [],
+        "reviews": [
+          {
+            "family": "muse",
+            "provider": "muse-2",
+            "run": "49954992334",
+            "tier": "medium"
+          }
+        ],
         "sha": "3d2ea81a30f4ed1600339c686eea05fe9a5cebf4",
-        "tiers": {}
+        "tiers": {
+          "muse": "medium"
+        }
       }
     },
     "7897": {
