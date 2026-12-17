@@ -60286,7 +60286,6 @@
       "kind": "review",
       "live": "reviewing",
       "own_review": {
-        "claimed": true,
         "claimed_at": "2026-12-17T13:45:36Z",
         "from_run": "50033127393",
         "gates": [
@@ -60404,7 +60403,7 @@
         "rounds_used": 0,
         "since": "2026-12-17T13:43:54Z",
         "source": "build",
-        "until": "2026-12-17T14:13:54Z"
+        "until": "2026-12-17T19:33:44Z"
       },
       "pending_request": false,
       "provider": "claude-6",
