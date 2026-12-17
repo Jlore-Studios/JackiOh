@@ -63083,6 +63083,7 @@
       "queued_at": "2026-12-17T20:17:24Z",
       "run_id": "50148754419",
       "runs_on": "ubuntu-latest",
+      "spot_check_n": 1170,
       "started_at": "2026-12-17T20:20:15Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -89960,9 +89961,33 @@
         "title": "Patch: the six new miners share one pool-membership test helper",
         "tries": 0,
         "verdict": "clean"
+      },
+      {
+        "approver": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-7",
+          "tier": "strong"
+        },
+        "builder": {
+          "family": "claude",
+          "provider": "claude-7"
+        },
+        "difficulty": "medium",
+        "every": 5,
+        "head": "cd22937109e19d52c6d46f2578cc4ccfa20b658a",
+        "issue": 8107,
+        "merged_at": "2026-12-17T21:00:26Z",
+        "n": 1170,
+        "pr": 8118,
+        "queued_at": "2026-12-17T21:00:26Z",
+        "sha": "dd7356f00f40bbf4ffd570929477bfcca282ed34",
+        "status": "queued",
+        "title": "Patch: the sweep verdict names each card's draw-cast games beside its affordable turns",
+        "tries": 0
       }
     ],
-    "count": 1169
+    "count": 1170
   },
   "statistics": {
     "at": "2026-12-17T20:59:07Z"
