@@ -60179,7 +60179,16 @@
       "failures": 0,
       "feedback_since": "2026-12-17T12:34:04Z",
       "issue": 8042,
-      "kind": "revise"
+      "kind": "revise",
+      "votes": {
+        "approvals": [],
+        "builder": "muse",
+        "built_by": "muse-3",
+        "rejections": [],
+        "reviews": [],
+        "sha": "935234b649e74dabfb8277f51915a8fbc2f694a5",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "0aed8839a3551c80",
