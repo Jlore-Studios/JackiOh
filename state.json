@@ -56334,14 +56334,14 @@
     "what": "spot-check #7941 on claude-3"
   },
   "last_sweep": {
-    "at": "2026-12-17T04:56:38Z",
+    "at": "2026-12-17T05:14:43Z",
     "notes": [
-      "delivered build #7917 on muse-4 (run 49969722409): built",
-      "started review #7943 on muse-4 (run 49980664569)",
-      "started suggest on muse-2 (run 49980807260)",
-      "started suggest on muse-3 (run 49980936970)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` is idle, but nothing queued is for it; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #7930 behind #7920 (being built now) and #7933 (`crates/tools/tests/acceptance.rs`), until 23:14 at most; #7935 behind #7599 (being built now), #7905 (being built now) and #7933 (`crates/tools/README.md`, `crates/engine/src/testkit/invariants.rs`, `crates/engine/tests/rules/invariants.rs`), until Thu 00:40 at most",
-      "runner gate: started 0 of 1 waiting run(s); 1 wait for room (75 of 57 runner(s) held or promised); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.), nor by force (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/force-cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
+      "delivered suggest on muse-2 (run 49980807260): suggested",
+      "started build #7930 on muse-2 (run 49982482305)",
+      "started plan #7945 on claude-1 (run 49982617010)",
+      "started review #7941 on claude-3 (run 49982744123)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` is busy; `claude-4` is busy; `claude-6` is idle, but nothing queued is for it; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #7935 behind #7599 (being built now) and #7905 (being built now) (`crates/engine/src/testkit/invariants.rs`, `crates/tools/README.md`, `crates/engine/tests/rules/invariants.rs`), until Thu 00:40 at most",
+      "#7945: typed it Task"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -57045,7 +57045,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-17T04:56:38Z",
+  "loop_tick": "2026-12-17T05:14:43Z",
   "machine_disk": {
     "issue": null,
     "reading": {
