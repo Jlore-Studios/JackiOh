@@ -62000,6 +62000,13 @@
     "8094": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-17T17:16:54Z",
+        "difficulty": "medium",
+        "provider": "muse-3",
+        "tier": "medium",
+        "why": "CLAUDE.md rule 11 rates hard for engine rules, the AI, cross-crate design, a migration, or ~40 files; this is one shared helper plus four call sites inside crates/server with no spec change, so medium"
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
