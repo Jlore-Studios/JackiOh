@@ -59180,6 +59180,7 @@
         "by": "`muse` (medium)",
         "sha": "ef6e61296ee978ecf33fa139aefd0ab42ff347f3"
       },
+      "closed_at": "2026-12-17T14:59:07Z",
       "died": 0,
       "difficulty": "hard",
       "failures": 0,
@@ -59191,6 +59192,7 @@
       "last_findings": [],
       "live": "reviewing",
       "merge_owner": "muse-2",
+      "merged": false,
       "pending_request": false,
       "provider": "muse-2",
       "question": "",
