@@ -22,6 +22,7 @@ type SecretView = NonNullable<SideView["secrets"]>[number];
 import { Icon } from "../cards/index.ts";
 import { formatNumber, t } from "../i18n/i18n.ts";
 import { animTestid } from "./animations.ts";
+import { moreEffectsWord } from "./countWords.ts";
 import { BadgeBubble } from "./badgeBubble.tsx";
 import { ModifierBadge } from "./ModifierBadge.tsx";
 import { useBubble } from "./useBubble.ts";
@@ -214,7 +215,7 @@ export default function HeroTray({
           className="modifier-badge tray-more"
           data-testid={`tray-more-${side}`}
           data-more={String(hidden)}
-          title={t("{count} more effects", { count: formatNumber(hidden) })}
+          title={moreEffectsWord(hidden)}
           aria-expanded={open}
           aria-controls={open ? bubbleId : undefined}
           onClick={(event) => {

@@ -27,6 +27,7 @@ import { baseView, emptySide } from "../test/fixtures.ts";
 import { arabicDigits, writeArabicDigits } from "../test/otherDigits.ts";
 import { readSheet } from "../test/setup.ts";
 import { BADGE_BUBBLE_TESTID } from "./badgeBubble.tsx";
+import { moreEffectsWord } from "./countWords.ts";
 import Hero from "./Hero.tsx";
 import { RIFT_SPENT_LABEL, RIFT_SPENT_NOTE } from "./HeroTray.tsx";
 import {
@@ -144,6 +145,22 @@ describe("#4251 the hero's counters", () => {
     } finally {
       restore();
     }
+  });
+
+  it("#7931 the tray overflow chip reads 1 more effect in the singular", () => {
+    // The chip only shows past the allowance, where two or more always hide, so the singular
+    // is covered at the helper the chip reads: the old title had no singular branch at all.
+    expect(moreEffectsWord(1)).toBe("1 more effect");
+    expect(moreEffectsWord(2)).toBe("2 more effects");
+  });
+
+  it("#7931 the tray overflow chip reads N more effects in the plural", () => {
+    mockDesktop();
+    render(withCatalog(<Hero view={bothCountered(8)} side="you" />));
+    const hidden = 8 - (HERO_TRAY_DESKTOP_COUNT - 1);
+    const more = screen.getByTestId("tray-more-you");
+    expect(more.getAttribute("data-more")).toBe(String(hidden));
+    expect(more.getAttribute("title")).toBe(`${String(hidden)} more effects`);
   });
 
   it("#4251 both heroes show the same six counters, with health and Armor still on the portrait", () => {

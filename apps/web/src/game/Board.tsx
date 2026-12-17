@@ -15,6 +15,7 @@ import { animTestid } from "./animations.ts";
 import Card, { cx, isLegal, isSelected, legalAttr, type Pops } from "./Card.tsx";
 import { blackHoleCount, laneMarkOf } from "./geometry.ts";
 import { CatalogContext, MatchCardsProvider, type CardLookup } from "./catalog.ts";
+import { pileCountWord, pileLabelWord } from "./countWords.ts";
 import { RIFFLE_LEAVES } from "./config.ts";
 import {
   LANES,
@@ -274,14 +275,7 @@ function playFor(plays: PilePlays | undefined, instanceId: string): CardListEntr
 
 /** A browsable pile's accessible name: "Your graveyard: 2 cards. Show them". */
 function pileLabel(title: string, count: number, order: string | undefined): string {
-  const shown = formatNumber(count);
-  if (order === undefined) {
-    return count === 1 ? t("{title}: {count} card. Show them", { title, count: shown }) : t("{title}: {count} cards. Show them", { title, count: shown });
-  }
-  const lower = order.toLowerCase();
-  return count === 1
-    ? t("{title}: {count} card, {order}. Show them", { title, count: shown, order: lower })
-    : t("{title}: {count} cards, {order}. Show them", { title, count: shown, order: lower });
+  return pileLabelWord(title, count, order);
 }
 
 /**
@@ -377,9 +371,7 @@ function Pile({
   // needs no entry), joined as a phrase list in the reader's language. Every number is in the
   // reader's digits (#6937). `title` is the pile's name: the browse title where the view lists one,
   // else the label (CLAUDE.md rule 7: the opponent's deck is a count, so no browse is read for it).
-  const counted = count === 1
-    ? t("{title}: {count} card", { title, count: formatNumber(count) })
-    : t("{title}: {count} cards", { title, count: formatNumber(count) });
+  const counted = pileCountWord(title, count);
   const note = fatigued === null ? counted : `${counted}${listSeparator()}${t("Fatigue {count}", { count: formatNumber(fatigued) })}`;
   const inspect = useInspectTrigger(
     listing === undefined

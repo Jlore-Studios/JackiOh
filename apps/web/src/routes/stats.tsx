@@ -51,6 +51,7 @@ import { currentCatalog } from "../game/currentCatalog.ts";
 import { faceModelIn, useFaceModel } from "../game/faces.ts";
 import { modeText } from "../game/modeText.ts";
 import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
+import { outcomesHiddenWord, outputsHiddenWord, parenGamesWord } from "../game/countWords.ts";
 import { foldForSearch } from "../i18n/searchFold.ts";
 import { Icon } from "../icons/Icon.tsx";
 import {
@@ -145,7 +146,7 @@ function catalog(): CardDefs {
 
 /** A drill-down row's game count, singular at 1. */
 function gamesParen(games: number): string {
-  return games === 1 ? t("({games} game)", { games: formatNumber(games) }) : t("({games} games)", { games: formatNumber(games) });
+  return parenGamesWord(games);
 }
 
 /** R711000: the players pager's label, the page grouped as every other amount the client prints. */
@@ -694,11 +695,7 @@ function OutputsTable({
       )}
       {hidden > 0 && (
         <HiddenRowsNote
-          text={
-            hidden === 1
-              ? t("{count} output hidden: not enough games", { count: formatNumber(1) })
-              : t("{count} outputs hidden: not enough games", { count: formatNumber(hidden) })
-          }
+          text={outputsHiddenWord(hidden)}
           onShowAll={() => onRows("all")}
         />
       )}
@@ -841,11 +838,7 @@ function OutcomesTables({
       ))}
       {hidden > 0 && (
         <HiddenRowsNote
-          text={
-            hidden === 1
-              ? t("{count} outcome from another edition hidden", { count: formatNumber(1) })
-              : t("{count} outcomes from other editions hidden", { count: formatNumber(hidden) })
-          }
+          text={outcomesHiddenWord(hidden)}
           onShowAll={() => onRows("all")}
         />
       )}

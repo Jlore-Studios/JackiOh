@@ -8,6 +8,7 @@ import { useLayoutEffect, useRef, useState } from "react";
 import type { ReactElement } from "react";
 import { createPortal } from "react-dom";
 import { formatNumber, t, useLocale } from "../../i18n/i18n.ts";
+import { cardsWord } from "../../game/countWords.ts";
 import { DialogClose } from "../../game/Dialog.tsx";
 import { POOL_FIRST_CARDS, mountedAt, poolCell, type PoolWindow } from "../../game/deckbuilder/poolWindow.ts";
 import { usePoolWindow } from "../../game/deckbuilder/usePoolWindow.ts";
@@ -84,10 +85,6 @@ export const DEFAULT_ORDER = "Newest first";
 
 /** What a card back in the list is called (R312). */
 const UNKNOWN_NAME = "Unknown card";
-
-function cardsWord(count: number): string {
-  return count === 1 ? t("{n} card", { n: formatNumber(count) }) : t("{n} cards", { n: formatNumber(count) });
-}
 
 function countOf(entry: CardListEntry): number {
   return entry.count ?? 1;

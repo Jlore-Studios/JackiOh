@@ -11,6 +11,7 @@ import { readerTerms } from "../../cards/chinese.ts";
 import { useFxSettings } from "../../fx/settings.ts";
 import { reducedMotionNow } from "../../game/animations.ts";
 import { formatNumber, t } from "../../i18n/i18n.ts";
+import { keepCardsWord } from "../../game/countWords.ts";
 import {
   DUNGEON_BOSS_PACK,
   DUNGEON_ENEMY_PACK,
@@ -186,9 +187,7 @@ type PackScreenProps = {
 };
 
 function packTitle(keep: number): string {
-  return keep === 1
-    ? t("Keep {count} card", { count: formatNumber(keep) })
-    : t("Keep {count} cards", { count: formatNumber(keep) });
+  return keepCardsWord(keep);
 }
 
 /** Exactly `keep` cards are kept, or none with a Skip passive. */
