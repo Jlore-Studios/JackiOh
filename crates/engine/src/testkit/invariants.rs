@@ -52,7 +52,7 @@
 //!   I17 the state check ran (§4.5): no field unit at layered health 0 or less unless Indestructible with max
 //!      health above 0 (R69) or Dormant (R3539003), none in Defense that may not be (§4.5 step 1: R2179000,
 //!      R2657000, R3543002, R1849006), no losable hero (R2201000) at 0 or less (Duos: its pool, §13.4); mana
-//!      and `damage` 0 or more (§2.3), mana at most `MANA_CEILING` (R5148000), each `damage` event above 0
+//!      and `damage` 0 or more (§2.3), with no mana ceiling (R7372001), each `damage` event above 0
 //!      (R63, R1361, R1362).
 //!   I18 every plain attack does what its seat's forecast said (R3100000, R4111000; R4290000, R5453000,
 //!      R5238001), bar what `foreseeable_attack` and `plain_combat` exclude (a Prime's joiners among them,
@@ -99,9 +99,7 @@ use indexmap::{IndexMap, IndexSet};
 use serde_json::{Map, Value};
 
 use crate::combat::{HERO_TARGET_PREFIX, hero_seat_of};
-use crate::config::{
-    BACKROW_ZONES, FATIGUE_DAMAGE, MANA_CEILING, MIN_CHOSEN_X, MIN_PLAGUE_PAYMENT, UNIT_ZONES,
-};
+use crate::config::{BACKROW_ZONES, FATIGUE_DAMAGE, MIN_CHOSEN_X, MIN_PLAGUE_PAYMENT, UNIT_ZONES};
 use crate::damage::DamageTarget;
 use crate::duos::{DuosReduceResult, DuosState, duos_legal_actions, duos_view_for};
 use crate::layers::AuraTable;
@@ -856,13 +854,6 @@ fn state_check_findings(events: &[GameEvent], state: &GameState) -> Vec<String> 
         if mana.current < 0 || mana.max < 0 {
             found.push(format!(
                 "I17 negative mana: {player} holds {} of {} mana on turn {turn} (§2.3)",
-                mana.current, mana.max
-            ));
-        }
-        if mana.current > MANA_CEILING || mana.max > MANA_CEILING {
-            found.push(format!(
-                "I17 mana past the ceiling: {player} holds {} of {} mana on turn {turn}, past {MANA_CEILING} \
-                 (§2.3, R5148000)",
                 mana.current, mana.max
             ));
         }
@@ -6884,27 +6875,25 @@ mod tests {
         assert!(create_invariant_monitor(&state.duels[0]).judge_forecast);
     }
 
-    /// R5148000: I17 holds each seat's mana, current and maximum, to `MANA_CEILING`.
+    /// R7372001: I17 holds no mana ceiling: 100 held, current or maximum, is no fault; below 0 still is.
     #[test]
-    fn r5148000_i17_finds_mana_past_the_ceiling() {
-        let duos = crate::testkit::duos_scenario::duos_scenario("r5148000-i17", test_decks(), None);
+    fn r7372001_i17_finds_no_fault_in_mana_past_15() {
+        let duos = crate::testkit::duos_scenario::duos_scenario("r7372001-i17", test_decks(), None);
         let mut state = duos.duels[0].clone();
         let monitor = create_invariant_monitor(&state);
-        let past = |state: &GameState| -> Vec<String> {
+        let mana_faults = |state: &GameState| -> Vec<String> {
             monitor
                 .clone()
                 .after(&[], state)
                 .into_iter()
-                .filter(|found| found.contains("I17 mana past the ceiling"))
+                .filter(|found| found.starts_with("I17") && found.contains("mana"))
                 .collect()
         };
-        state.players[PlayerId::P1].mana.current = MANA_CEILING;
-        assert_eq!(past(&state), Vec::<String>::new(), "15 is held");
-        state.players[PlayerId::P1].mana.current = MANA_CEILING + 1;
-        assert_eq!(past(&state).len(), 1, "16 is past it");
-        state.players[PlayerId::P1].mana.current = 0;
-        state.players[PlayerId::P2].mana.max = MANA_CEILING + 1;
-        assert_eq!(past(&state).len(), 1, "a maximum of 16 is past it");
+        state.players[PlayerId::P1].mana.current = 100;
+        state.players[PlayerId::P2].mana.max = 100;
+        assert_eq!(mana_faults(&state), Vec::<String>::new(), "100 is held");
+        state.players[PlayerId::P1].mana.current = -1;
+        assert_eq!(mana_faults(&state).len(), 1, "below 0 is a fault");
     }
 
     #[test]
