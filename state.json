@@ -62536,9 +62536,11 @@
         "by": "`muse` (medium)",
         "sha": "349da7dea30583ca6d4cc6be547fe55cadde999e"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-17T18:22:44Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-17T18:46:58Z",
         "family": "muse",
@@ -62548,6 +62550,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the board's following overlays ride translate, not left/top\"} -->\n- All four overlays now ride the standalone `translate` property with `left: 0; top: 0` anchors, so repositioning them never costs a layout pass:\n- - [Reticle](apps/web/src/game/drag/DragLayer.tsx) in `DragLayer.tsx`: ring/frame/pad styles moved from `left: box.x; top: box.y` to `translate`, sizes and `transform` centering untouched.\n- - [BlockedMark](apps/web/src/game/drag/BlockedMark.tsx): same move, pop keyframes untouched.\n- - [Card bar and ping markers](apps/web/src/duos/CardActions.tsx) in `CardActions.tsx`: same move, bar centering untouched.\n- - Stylesheets ([drag.css](apps/web/src/game/drag/drag.css), [blocked.css](apps/web/src/game/drag/blocked.css), [duos.css](apps/web/src/duos/duos.css)): the four classes anchored at `0,0` with `will-change: translate`, matching the ghost precedent.\n- Tests updated to read `translate` (`reticleBox()` gains the property plus `0px` anchors, BlockedMark, bar center via a `barTranslate()` helper), and a new ping-marker test pins its `translate` position. No behavior change: same coordinates, same centering, same keyframes.\n- How I tested it: `pnpm --dir apps/web test` on the four named files passes 48/48; the untouched visual suites `src/test/ux/drag-blocked.test.tsx` (8) and `src/duos/DuosBoard.test.tsx` (114) pass unchanged; `pnpm --dir apps/web typecheck`, `eslint` on all touched files, and `cargo fmt --check` are c\u2026\n- Decisions the issue didn't settle: none \u2014 the plan fixed every coordinate mapping and I followed it exactly. The one judgment call was in my own new ping test: boxes from `useBoxes` are container-relative, so the marker's expected `translate` is the card's in-container offset (`145px`), not its pag\u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-8100 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-8100/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 8100,
       "kind": "review",
       "live": "reviewing",
