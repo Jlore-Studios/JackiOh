@@ -63148,6 +63148,13 @@
     "8117": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-17T20:08:11Z",
+        "difficulty": "medium",
+        "provider": "claude-1",
+        "tier": "medium",
+        "why": "One web file (apps/web/src/game/Game.tsx) gets one memo shared by two call sites; none of the five hard lines applies (no engine, AI, cross-crate, migration, or ~40 files)."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
