@@ -57434,6 +57434,7 @@
       "queued_at": "2026-12-17T07:36:28Z",
       "run_id": "50002579774",
       "runs_on": "ubuntu-latest",
+      "spot_check_n": 1135,
       "started_at": "2026-12-17T07:38:47Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -84090,9 +84091,33 @@
         "title": "Patch: the Duos triage names the AI team's share of refusals",
         "tries": 0,
         "verdict": "clean"
+      },
+      {
+        "approver": {
+          "family": "muse",
+          "model": "muse-spark-1.3-contributor",
+          "provider": "muse-4",
+          "tier": "medium"
+        },
+        "builder": {
+          "family": "muse",
+          "provider": "muse-4"
+        },
+        "difficulty": "medium",
+        "every": 5,
+        "head": "17380d919128e6104328d6d95bc3d709a16f9237",
+        "issue": 7960,
+        "merged_at": "2026-12-17T08:11:59Z",
+        "n": 1135,
+        "pr": 7972,
+        "queued_at": "2026-12-17T08:11:59Z",
+        "sha": "a89457bf2a71b48fa2e2bdf8a521932e98d2fff3",
+        "status": "queued",
+        "title": "Patch: the two hand-rolled fetch timeouts read the shared fetchWithTimeout helper",
+        "tries": 0
       }
     ],
-    "count": 1134
+    "count": 1135
   },
   "statistics": {
     "at": "2026-12-17T08:11:51Z"
