@@ -61082,12 +61082,13 @@
       "merge_owner": "muse-4",
       "merged": true,
       "pending_request": false,
-      "provider": "muse-4",
+      "provider": "claude-8",
       "queued_at": "2026-12-17T14:55:02Z",
-      "run_id": "50081867138",
+      "run_id": "pending:7c30c79e-1797523986",
       "runs_on": "ubuntu-latest",
+      "spot_check": true,
       "spot_check_n": 1155,
-      "started_at": "2026-12-17T14:56:41Z",
+      "started_at": "2026-12-17T16:13:56Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -61577,9 +61578,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-17T16:12:50Z",
+    "at": "2026-12-17T16:13:56Z",
     "url": "",
-    "what": "review #8049 on muse-2"
+    "what": "spot-check #8080 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-17T16:02:26Z",
@@ -87959,7 +87960,15 @@
         "n": 1155,
         "pr": 8080,
         "queued_at": "2026-12-17T16:07:23Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-8",
+          "tier": "strong"
+        },
+        "run_id": "pending:7c30c79e-1797523986",
         "sha": "f39ff116ed4ca073cf11f5da2d86378f778a1f9a",
+        "started_at": "2026-12-17T16:13:56Z",
         "status": "queued",
         "title": "Patch: the update check reads the shared fetch and storage helpers",
         "tries": 0
