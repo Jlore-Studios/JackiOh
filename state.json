@@ -56740,6 +56740,13 @@
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
+    },
+    "7954": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-17T05:17:32Z",
+      "issue": 7930,
+      "kind": "revise"
     }
   },
   "labels_synced": "0aed8839a3551c80",
