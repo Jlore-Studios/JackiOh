@@ -60475,6 +60475,13 @@
     "8074": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-17T14:11:47Z",
+        "difficulty": "medium",
+        "provider": "claude-7",
+        "tier": "medium",
+        "why": "Web-only stylesheet and class wiring in apps/web (4 source files plus one test table); no engine, AI, migration or cross-crate change, and far under 40 files."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
