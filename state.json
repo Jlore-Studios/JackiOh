@@ -83368,13 +83368,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-23T01:10:12Z",
-        "number": 4534,
-        "title": "Patch: pin probe-heavy AI positions as node-budget regression tests",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-23T01:09:50Z",
         "number": 4533,
         "title": "Patch: the AI's reply spends the opponent's Credits and Trades away its dead Tradables",
@@ -84767,15 +84760,17 @@
         "title": "Patch: practice offers a Beginner opponent below Easy, one that starts behind",
         "verdict": "came to nothing",
         "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-17T06:22:52Z",
+        "number": 7955,
+        "reason": "R1996000 chose 'Not shared in flight' on purpose (spec/rulings/R1996000.md:11), so sharing one in-flight count undoes the owner's call",
+        "title": "Patch: the queue population readout shares one in-flight count",
+        "verdict": "auto-rejected",
+        "why": "rejected by the judge"
       }
     ],
     "declined": [
-      {
-        "at": "2026-11-23T01:24:37Z",
-        "number": 4538,
-        "title": "Patch: the fuzz monitor fails a game that offers a Spell or Field Spell an Evasive target, and a test offers every Spell and Field Spell at one",
-        "why": "closed unbuilt by a person (not planned)"
-      },
       {
         "at": "2026-11-23T01:24:44Z",
         "number": 4537,
@@ -85971,6 +85966,13 @@
         "number": 1990,
         "title": "Patch: practice offers a Beginner opponent below Easy, one that starts behind",
         "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-17T06:22:52Z",
+        "number": 7955,
+        "reason": "R1996000 chose 'Not shared in flight' on purpose (spec/rulings/R1996000.md:11), so sharing one in-flight count undoes the owner's call",
+        "title": "Patch: the queue population readout shares one in-flight count",
+        "why": "rejected by the judge"
       }
     ],
     "idle_since": "2026-12-17T06:21:18Z",
