@@ -81192,7 +81192,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "7919": {
+        "at": "2026-12-17T01:09:14Z",
+        "why": "Confirmed the last silent swallow at crates/ai/src/unstoppable.rs:40-50 with caller at crates/shared/src/bots/decide.rs:103 while peers count via note_sim_panic and git shows #7622 #7805 #7847 fixed the same class."
+      }
+    },
     "auto_approved": [
       "2026-12-16T01:28:02Z",
       "2026-12-16T01:43:51Z",
