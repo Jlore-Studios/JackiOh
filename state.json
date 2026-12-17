@@ -54143,7 +54143,16 @@
       "failures": 0,
       "feedback_since": "2026-12-16T23:40:23Z",
       "issue": 7902,
-      "kind": "revise"
+      "kind": "revise",
+      "votes": {
+        "approvals": [],
+        "builder": "claude",
+        "built_by": "claude-1",
+        "rejections": [],
+        "reviews": [],
+        "sha": "6abdd344031d2b5eb7871e01c4c11edebb30e49b",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "0aed8839a3551c80",
