@@ -838,8 +838,9 @@ def load_generations(repo_root: str | Path) -> pd.DataFrame:
 
     One row per generation: generation, lane, date, parent (the commit it was built from, None for the
     first), tree (the source tree's hash as the line stores it, NA where it has none), vs_random_wins and vs_random_games, vs_parent_wins and vs_parent_games (NA for a generation with
-    no parent) and shadow_ban and parent_shadow_ban (cards kept out of the AI's decks, R186; NA where the
-    line does not say). Generations count across every lane, so a number is one line: the history's line
+    no parent) and shadow_ban and parent_shadow_ban (cards kept out of the AI's decks at promotion time,
+    R186; NA where the line does not say; the live count is `crates/ai/generation.json`'s, rewritten by
+    each sweep of record). Generations count across every lane, so a number is one line: the history's line
     for a generation wins over `generation.json`'s, which holds the newest line again (and generation 0,
     which no history holds). A history directory that does not exist is no history; two history lines for
     one generation, or a line that cannot be read, raise a ValueError naming its file and line.
