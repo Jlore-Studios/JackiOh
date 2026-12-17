@@ -60888,6 +60888,7 @@
         "by": "`claude` (strong)",
         "sha": "949e019524b6fed5174d0f1e9474a7d3572729e7"
       },
+      "closed_at": "2026-12-17T16:07:07Z",
       "died": 0,
       "difficulty": "medium",
       "failures": 0,
@@ -60898,6 +60899,7 @@
       "kind": "review",
       "live": "reviewing",
       "merge_owner": "claude-7",
+      "merged": true,
       "pending_request": false,
       "provider": "claude-7",
       "queued_at": "2026-12-17T14:41:19Z",
