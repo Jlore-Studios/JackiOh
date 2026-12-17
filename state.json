@@ -58702,11 +58702,11 @@
       "action": "plan",
       "asks": [],
       "difficulty_by": {
-        "at": "2026-12-17T09:58:10Z",
+        "at": "2026-12-17T10:39:21Z",
         "difficulty": "hard",
-        "provider": "muse-2",
-        "tier": "medium",
-        "why": "Rule 2 (The AI: its decisions or its search) decides it: the fix lands in crates/ai/src/evaluate.rs or config.rs AI_SEARCH lists"
+        "provider": "claude-3",
+        "tier": "strong",
+        "why": "Rule 2 (The AI: its decisions or its search): the fix charges an AI root probe step in crates/ai/src/evaluate.rs, with a ruling and a screen of how the AI plays"
       },
       "failures": 0,
       "forced": false,
