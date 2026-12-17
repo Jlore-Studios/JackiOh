@@ -61053,6 +61053,7 @@
       "run_id": "50106716158",
       "runs_on": "ubuntu-latest",
       "source": "",
+      "spot_check_n": 1160,
       "started_at": "2026-12-17T16:53:42Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -88632,9 +88633,33 @@
         "title": "Patch: the update check reads the shared fetch and storage helpers",
         "tries": 0,
         "verdict": "clean"
+      },
+      {
+        "approver": {
+          "family": "claude",
+          "model": "sonnet",
+          "provider": "claude-3",
+          "tier": "medium"
+        },
+        "builder": {
+          "family": "claude",
+          "provider": "claude-7"
+        },
+        "difficulty": "medium",
+        "every": 5,
+        "head": "8d41216efb25aaf0d55312765c6201f50114ba32",
+        "issue": 8073,
+        "merged_at": "2026-12-17T17:29:18Z",
+        "n": 1160,
+        "pr": 8081,
+        "queued_at": "2026-12-17T17:29:18Z",
+        "sha": "5d06ba7d1c9349ee762e1ccd815b20ae69dc4a23",
+        "status": "queued",
+        "title": "Patch: a backrow pile builds its wheel's top face only when the wheel opens",
+        "tries": 0
       }
     ],
-    "count": 1159
+    "count": 1160
   },
   "statistics": {
     "at": "2026-12-17T17:17:37Z"
