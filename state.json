@@ -62960,6 +62960,8 @@
       "taken_asks": []
     },
     "8115": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-17T19:33:13Z",
@@ -62973,8 +62975,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the prompt memoizes the board testids it derives from the legal list\"} -->\n- ## What changed and why\n- `apps/web/src/game/Prompt.tsx` (only file changed): the `boardTestids` computation \u2014 `[...highlightFor(props.view, props.legal ?? [], interaction).legal].sort()` \u2014 now sits inside a `useMemo` keyed on `[readOnly, props.view, props.legal, interaction]`. Every hover-driven `Game` render re-rendered `\u2026\n- ## How I tested it\n- - Throwaway render-count probe (uncommitted colocated vitest test, deleted after): rendered `Prompt` with an aiming-heavy view (3-option target pending, 120-entry legal list), then rerendered twice with identical `view`/`legal`/`interaction` refs and only a new `onAction` identity, counting `highli\u2026\n- - `pnpm --dir apps/web exec vitest run` on all 9 `Prompt*.test.tsx` files, unmodified: 202 passed.\n- - `pnpm --dir apps/web typecheck`: clean. `pnpm exec eslint apps/web/src/game/Prompt.tsx`: clean, no suppressions.\n- - Behavior is identical by construction: same expression, same result, and the existing tests render changed views, legal lists, and interactions while asserting `data-board-testids` contents (e.g. the target test asserting `card-e1`/`hero-opponent`), so a stale memo would fail them.\n- ## Decisions the issue didn't settle\n- - First draft added an `eslint-disable-next-line react-hooks/exhaustive-deps` with a reason comment; I removed it immediately because suppressions are forbidden and the rule passes without it \u2014 `props.legal` itself is the dep. A plain (non-directive) comment explains why the `?? []` default must st\u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-8097 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-8097/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 8097,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-17T19:59:59Z",
         "from_run": "50139454273",
         "gates": [
           {
@@ -63099,7 +63104,14 @@
         "source": "build",
         "until": "2026-12-17T20:28:28Z"
       },
+      "pending_request": false,
+      "provider": "muse-1",
       "queued_at": "2026-12-17T19:58:28Z",
+      "run_id": "pending:9526158a-1797537553",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-17T19:59:59Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -63113,9 +63125,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-17T19:50:27Z",
+    "at": "2026-12-17T19:59:59Z",
     "url": "",
-    "what": "build #8114 on claude-3"
+    "what": "review #8115 on muse-1"
   },
   "last_sweep": {
     "at": "2026-12-17T19:47:55Z",
