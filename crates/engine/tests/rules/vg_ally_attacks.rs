@@ -3,6 +3,7 @@
 use jackioh_engine::combat::ally_attacks_attacker;
 use jackioh_engine::effects::{self, ForcedAttackArgs};
 use jackioh_engine::testkit::PlayerId::{P1, P2};
+use jackioh_engine::testkit::seams;
 use jackioh_engine::testkit::*;
 
 use crate::rules::fixtures::harness::{Bench, both, setup_catalog};
@@ -110,4 +111,22 @@ fn r7759004_an_enemy_attack_runs_nothing() {
     let theirs = s.unit_at(P2, 2);
     s.attack(&theirs, "hero");
     assert_eq!(s.stats(&theirs).attack, ATTACK);
+}
+
+/// R7759004, R5453000: each run is reported as an attack hook, so the fuzz's I18 reads its gain as no forecast
+/// drift.
+#[test]
+fn r7759004_r5453000_each_run_is_reported_as_an_attack_hook() {
+    let mut s = board("r7759004-reported");
+    let (mine, wall) = (s.unit_at(P1, 1), s.unit_at(P2, 1));
+    let banner = s.backrow(P1, 1).expect("the banner").id;
+    seams::start_hook_runs();
+    s.attack(&mine, &wall);
+    let runs = seams::take_hook_runs();
+    let attack_hook = seams::HookRunKind::AttackHook(jackioh_engine::combat::ALLY_ATTACKS_WORK);
+    assert!(
+        runs.iter()
+            .any(|run| run.card_id == banner && run.kind == attack_hook),
+        "{runs:?}"
+    );
 }
