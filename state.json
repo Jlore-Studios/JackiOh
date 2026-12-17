@@ -57130,7 +57130,8 @@
     "7965": {
       "owner": "muse-1",
       "owner_since": "2026-12-17T07:04:32Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "7966": {
       "owner": "muse-1",
@@ -83634,13 +83635,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-14T11:12:21Z",
-        "number": 7218,
-        "title": "Patch: the greedy baseline determinizes with the shown-cost match",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-14T11:12:15Z",
         "number": 7217,
         "title": "Patch: the sweep flags a card the AI plays but never Activates",
@@ -85036,6 +85030,13 @@
         "title": "Patch: the Duos fuzz holds each accepted listed branch to the branch checks",
         "verdict": "auto-rejected",
         "why": "rejected by the judge"
+      },
+      {
+        "at": "2026-12-17T07:04:46Z",
+        "number": 7965,
+        "title": "Patch: the Duos fuzz holds each duel's unlisted actions to its listing",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
       }
     ],
     "declined": [
