@@ -53953,9 +53953,9 @@
       "planned_model": "opus",
       "planned_tier": "strong",
       "provider": "claude-4",
-      "run_id": "49956108324",
+      "run_id": "pending:30e4bde3-1797487277",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-17T02:04:18Z",
+      "started_at": "2026-12-17T06:01:54Z",
       "stop_requested": false,
       "taken_asks": []
     },
@@ -56607,9 +56607,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-17T06:01:01Z",
+    "at": "2026-12-17T06:01:54Z",
     "url": "",
-    "what": "review #7949 on claude-3"
+    "what": "build #7905 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-17T05:55:45Z",
