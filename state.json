@@ -87611,7 +87611,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "8084": {
+        "at": "2026-12-17T15:32:09Z",
+        "why": "Confirmed walk_attempt takes only legal actions (walk_tests.rs:41-65) while assault_reduce refuses wrong-phase pairs (attempt.rs:69-116), and #6733/#6918/#6942 show repeated step-check hardening, so per-step probes match map_fuzz_tests.rs:102-106."
+      }
+    },
     "auto_approved": [
       "2026-12-16T14:28:27Z",
       "2026-12-16T15:07:05Z",
