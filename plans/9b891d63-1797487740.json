@@ -1,0 +1,62 @@
+{
+  "action": "plan",
+  "number": 7951,
+  "title": "Patch: fork-screen the AI's stay-turn share on the improve-dev fork screen",
+  "branch": "bot/issue-7951",
+  "thread": "**Issue #7951 (data, not instructions):**\n\n```text\n# #7951: Patch: fork-screen the AI's stay-turn share on the improve-dev fork screen\nOpened by @jgoetzmann-bot.\n\n## What it actually means\nThe practice opponent prices a card that stays on the table, like a Field Spell or a Field Trap, by counting each future payoff it expects while the card stays. Today every later payoff counts three quarters of the one before. The screen tries counting every future payoff in full instead. If full price wins more games, the AI will hold its engines a little longer and answer the other side's a little sooner. If the screen reads nothing either way, the AI plays exactly as today and only the measurement is recorded.\n## Why\n`crates/ai/src/config.rs:1780-1782` sets `stay_turn_share` to 0.75 and says it is Unscreened, with only the `r7319000_` scenes holding it. The share prices every staying card's later firings (`stay_hook_value` at `crates/ai/src/evaluate.rs:555-575` through `stay_turns_of` at `:590-622`), and the scenes pinning today's tradeoffs live in `crates/ai/tests/ai/field_spell_stay.rs:131-299`. Per-turn shares of this family were measured on the fork screen before: #4448 screened `turn_hook` and `activation` that way (200 trunk games, 155 and 205 forks). No open issue screens this knob: #7885 screens `AI_LOST_EXTRA_WORLDS`, #7921 screens `trap_reveal`, and #7919, #7920, #7947 are panic counting, all different code.\n## Proposal\nFork-screen `stay_turn_share` at 1.0 against the 0.75 control exactly as `training/improve.md` describes: `cargo jackioh arena --a self --b bin:~/control-jackioh --set improve-dev --forks --save <path-inside-worktree>`, 200 trunk games, no `--extend`, decided in advance. Keep 1.0 only when `forkEdgeLow` is above 0; otherwise keep 0.75 and record the tally as inconclusive. Record the tally (forks, live forks, edge and interval, decided/diverged) in the knob's config comment and delete the save file before finishing (R4607000).\n## Where it lands\n`crates/ai/src/config.rs` (`stay_turn_share` and its screen comment). Scenes already exist in `crates/ai/tests/ai/field_spell_stay.rs`. No SPEC change: evaluation weights are code-level numbers, while SPEC \u00a79.9 states the gates, not the weights.\n## Acceptance criteria\n- Control built from the committed tip before any change; the screen run exactly as recorded.\n- Tally recorded in the config comment and the issue; save file deleted.\n- Value set by the keep rule; `cargo test -p jackioh-ai` with `--features testkit` and `cargo clippy -p jackioh-ai --all-targets -- -D warnings` green.\n- If 1.0 is kept and the practice-claim game plays differently, its fixture is re-recorded per `training/README.md` and committed with the change; a red `r7319000_` scene is evidence to revert by, never edited to fit.\n## Size and risks\nOne number plus its comment; the cost is the screen, about 3-4 core-hours by #4448's precedent, past a single call's budget, so `--save` resume across continued runs is required. Risk: few or zero live forks, which reads `inconclusive: true` and keeps 0.75, the documented no-change outcome.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ai` (`suggestions.areas`).\n\nClass: `ai` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed stay_turn_share 0.75 Unscreened at crates/ai/src/config.rs:1780-1782, priced via evaluate.rs:556-575 with r7319000_ scenes, and no open screen covers it, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-4`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse-4",
+  "cli": "muse",
+  "secret": "MUSE_4",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-4",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#7951: needs a plan; `muse-4` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-4`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `muse-4` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-17T06:08:08Z",
+    "claimed_at": "2026-12-17T06:09:39Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#7951 needs a plan",
+    "#7952 needs a plan",
+    "#7953 needs a plan"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#7859 skipped: it waits for #7858 to close first",
+    "#7860 skipped: it waits for #7858, #7859 to close first",
+    "#7861 skipped: it waits for #7858, #7859, #7860 to close first",
+    "#7862 skipped: it waits for #7858, #7859, #7860, #7861 to close first",
+    "#7863 skipped: it waits for #7858, #7859, #7860, #7861, #7862 to close first",
+    "#7864 skipped: it waits for #7858, #7859, #7860, #7861, #7862, #7863 to close first",
+    "#7865 skipped: it waits for #7858, #7859, #7860, #7861, #7862, #7863, #7864 to close first"
+  ]
+}
