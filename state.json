@@ -52333,6 +52333,7 @@
       "run_id": "49959052815",
       "runs_on": "ubuntu-latest",
       "source": "",
+      "spot_check_n": 1120,
       "started_at": "2026-12-17T02:24:43Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -81856,9 +81857,33 @@
         "title": "Patch: fetchAudioBytes keeps one timeout for an audio download instead of two",
         "tries": 0,
         "verdict": "findings"
+      },
+      {
+        "approver": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-7",
+          "tier": "strong"
+        },
+        "builder": {
+          "family": "claude",
+          "provider": "claude-7"
+        },
+        "difficulty": "medium",
+        "every": 5,
+        "head": "5ab0cebc0486268f0f19eb2965632830cd7aa802",
+        "issue": 7840,
+        "merged_at": "2026-12-17T03:18:47Z",
+        "n": 1120,
+        "pr": 7873,
+        "queued_at": "2026-12-17T03:18:47Z",
+        "sha": "75cbea440f21315d4da2bfd794d91afdbda870d9",
+        "status": "queued",
+        "title": "Patch: the /stats table headers explain themselves on touch",
+        "tries": 0
       }
     ],
-    "count": 1119
+    "count": 1120
   },
   "statistics": {
     "at": "2026-12-17T03:10:30Z"
