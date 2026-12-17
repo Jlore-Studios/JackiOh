@@ -56458,11 +56458,14 @@
           7885
         ],
         "ends": "2026-12-17T08:31:28Z",
+        "lifted": true,
+        "lifted_at": "2026-12-17T08:31:54Z",
         "paths": [
           "crates/ai/src/config.rs",
           "crates/server/tests/fixtures/practice-claim.json"
         ],
-        "since": "2026-12-17T06:31:28Z"
+        "since": "2026-12-17T06:31:28Z",
+        "why": "it waited 120 minutes behind #7885 and #7942, the most an item waits for files it shares (`hold_minutes`), so it is built anyway"
       },
       "forced": false,
       "handoff": {
