@@ -84524,7 +84524,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "8030": {
+        "at": "2026-12-17T08:59:52Z",
+        "why": "Confirmed: support.rs:22 is the shared one-shot runner while fuzz_daily.rs:12, fuzz_json.rs:17 and sweep_output.rs:13 still spell out Command::new(BIN), and five sibling files already use support::jackioh, so the scan holds that existing contract at the small upkeep cost the proposal names."
+      }
+    },
     "auto_approved": [
       "2026-12-16T08:51:59Z",
       "2026-12-16T09:10:53Z",
