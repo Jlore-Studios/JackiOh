@@ -86,6 +86,7 @@ use jackioh_engine::{
 
 use crate::api::catalog::load_patch_versions;
 use crate::api::collection::caller_profile;
+use crate::api::cursor::{bad_before, count_part, join_parts, split_parts, time_part, uuid_part};
 use crate::api::dev::{dev_caller, is_dev};
 use crate::api::http::{
     ApiError, ApiErrorCode, ApiResult, Req, bad_request, lock, now_ms, ok_of, open_route_profile,
@@ -3709,30 +3710,19 @@ pub async fn put_player(app: &Arc<App>, req: Req) -> ApiResult {
     ok_of(&json!({ "stats": Value::Object(stats_json), "isPrivate": is_private, "updatedAt": now }))
 }
 
-const PLAYERS_CURSOR_SEPARATOR: char = '_';
-
 /// R6388000: a page edge on the wire: `<games>_<updatedAt>_<profileId>`.
-fn players_cursor_text(cursor: &PlayerStatsCursor) -> String {
-    format!(
-        "{}{PLAYERS_CURSOR_SEPARATOR}{}{PLAYERS_CURSOR_SEPARATOR}{}",
-        cursor.games, cursor.updated_at, cursor.profile_id
-    )
+pub(super) fn players_cursor_text(cursor: &PlayerStatsCursor) -> String {
+    join_parts(&[&cursor.games, &cursor.updated_at, &cursor.profile_id])
 }
 
 /// R6388000: a page edge exactly as written, or `None`; the id is validated here, as replays' is
 /// (R768), so both stores answer one page with the same status.
-fn parse_players_cursor(text: &str, now: i64) -> Option<PlayerStatsCursor> {
-    let mut parts = text.splitn(3, PLAYERS_CURSOR_SEPARATOR);
-    let games = parts.next()?.parse::<i64>().ok()?;
-    let updated_at = parts.next()?.parse::<i64>().ok()?;
-    let profile_id = parts.next()?;
-    if games < 0 || updated_at < 0 || updated_at > now.saturating_add(PLAYER_STATS_CURSOR_FUTURE_MAX_MS) {
-        return None;
-    }
+pub(super) fn parse_players_cursor(text: &str, now: i64) -> Option<PlayerStatsCursor> {
+    let [games, updated_at, profile_id] = split_parts(text)?;
     let cursor = PlayerStatsCursor {
-        games,
-        updated_at,
-        profile_id: uuid::Uuid::parse_str(profile_id).ok()?.to_string(),
+        games: count_part(games)?,
+        updated_at: time_part(updated_at, now, PLAYER_STATS_CURSOR_FUTURE_MAX_MS)?,
+        profile_id: uuid_part(profile_id)?,
     };
     (players_cursor_text(&cursor) == text).then_some(cursor)
 }
@@ -3779,10 +3769,7 @@ pub async fn get_players(app: &Arc<App>, req: Req) -> ApiResult {
     // R6388000: a present `before` wins over `page`.
     let before = match query_trimmed(&req, "before") {
         None => None,
-        Some(text) => Some(
-            parse_players_cursor(&text, now_ms())
-                .ok_or_else(|| bad_request("\"before\" must be the nextBefore a page answered"))?,
-        ),
+        Some(text) => Some(parse_players_cursor(&text, now_ms()).ok_or_else(bad_before)?),
     };
     // R7617000: a present `page` that is not a usable number is refused, as a bad `before` is; only a
     // present `before` skips the judgment (it wins over `page`).

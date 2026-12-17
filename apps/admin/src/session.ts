@@ -84,7 +84,7 @@ export function forgetSession(): void {
   if (import.meta.env.MODE !== "production") remove("localStorage", E2E_SESSION_STORAGE_KEY);
 }
 
-/** Close to expiry, renewable, and not just renewed. */
+/** Close to expiry, renewable, and not just tried: a failed renewal waits out the floor too. */
 export function dueForRenewal(session: Session, now: number, lastRenewal: number | null): boolean {
   if (session.refreshToken === null || session.expiresAt === null) return false;
   if (lastRenewal !== null && now - lastRenewal < RENEWAL_FLOOR_MS) return false;
@@ -158,6 +158,7 @@ export function useSession(): SessionKeeper {
       if (current.current === held) replace(next);
       return current.current ?? next;
     } catch (cause) {
+      lastRenewal.current = Date.now();
       if (cause instanceof AuthError && cause.failure === "sessionEnded" && current.current === held) end(cause.message);
       throw cause;
     }

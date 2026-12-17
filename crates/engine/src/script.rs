@@ -833,6 +833,18 @@ pub struct StaticFlags {
     /// R5865400, R5865401: a Heroic face's Mighty terms beyond a mana premium.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub mighty: Option<crate::heroic::MightyTerms>,
+    /// R7772000: Credits per hold (declared `credits`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub holds_at_half: Option<i32>,
+    /// R7772001.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub lane_ward: Option<bool>,
+    /// R7772002 (declared `nearArmor`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub near_attack_armor: Option<i32>,
+    /// R7772005.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub replaces_plays: Option<crate::play_rules::PlayReplacement>,
 }
 
 string_union! {
