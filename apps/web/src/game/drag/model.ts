@@ -88,7 +88,7 @@ export type DragPlan = {
   missed?: Interaction;
   /** R5705000: the lifted hand card's Trade, when it has one; `dropTestids` then holds `TRADE_DROP_TESTID`. */
   trade?: TradeDrop;
-  /** R7760023: the lifted hand card's Disenchant, when it has one; `dropTestids` then holds `DISENCHANT_DROP_TESTID`. */
+  /** R7760023: the lifted hand card's Disenchant, if any. */
   disenchant?: DisenchantDrop;
 };
 

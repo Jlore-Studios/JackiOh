@@ -603,7 +603,7 @@ function PlayDrag(props: DragLayerProps & { onBlocked: (blocked: Blocked) => voi
         const placed = result.action !== undefined || (result.interaction !== IDLE && result.interaction !== plan.missed);
         stopDragging(flight, result.action !== undefined || result.interaction !== IDLE);
         onInteraction(result.interaction);
-        // R5705000, R7760023: the only notice a drop gives is a refused Trade's or Disenchant's reason (`resolveDrop`).
+        // R5705000, R7760023: a drop notes only a refused Trade's or Disenchant's reason.
         if (result.notice !== undefined) onRefused?.(result.notice);
         if (refused !== null) {
           const rect = refused.zone.getBoundingClientRect();

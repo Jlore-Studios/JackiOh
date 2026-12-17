@@ -14,7 +14,7 @@ import { baseView, card, emptySide } from "../fixtures.ts";
 
 const REASON = "Only in your main phase";
 
-/** d1 has Disenchant (its disenchant listed, or refused with REASON); p1c plays alone; s1 has Disenchant and plays. */
+/** d1 has Disenchant (listed, or refused with REASON); p1c only plays; s1 does both. */
 function disenchantView(reason?: string): PlayerView {
   return baseView({
     you: emptySide("p1", {

@@ -994,7 +994,7 @@ export default function Game({
   const computedHighlight = useMemo(
     () =>
       withOutcomes(
-        // R5705000, R7760023: the Deck lit for a listed Trade, the Graveyard for a listed Disenchant, while its lift is in flight.
+        // R5705000, R7760023: a listed Trade lights the Deck, a listed Disenchant the Graveyard.
         replay ? NO_HIGHLIGHT : withDisenchantGlow(withTradeGlow(highlightFor(shown, legal, interaction), lifted, interaction), lifted, interaction),
         outcomes,
         hovered,
