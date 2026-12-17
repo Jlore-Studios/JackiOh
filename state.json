@@ -57049,13 +57049,6 @@
     "7964": {
       "action": "plan",
       "asks": [],
-      "build_next": {
-        "from_run": "49995896641",
-        "model": "sonnet",
-        "provider": "claude-1",
-        "since": "2026-12-17T06:57:23Z",
-        "until": "2026-12-17T07:27:23Z"
-      },
       "difficulty_by": {
         "at": "2026-12-17T06:57:11Z",
         "difficulty": "medium",
@@ -57064,6 +57057,22 @@
         "why": "Rule 1\u20135 don't hold: a one-declaration CSS change in apps/web/src/game/board.css plus one entry in a web test map, so two files and no engine, AI, cross-crate or migration work."
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          7948,
+          7599,
+          7905
+        ],
+        "building": [
+          7599,
+          7905
+        ],
+        "ends": "2026-12-17T08:59:52Z",
+        "paths": [
+          "apps/web/src/game/board.css"
+        ],
+        "since": "2026-12-17T06:59:52Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-17T06:56:29Z",
