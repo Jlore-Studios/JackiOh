@@ -55473,7 +55473,16 @@
       "failures": 0,
       "feedback_since": "2026-12-17T03:02:42Z",
       "issue": 7911,
-      "kind": "revise"
+      "kind": "revise",
+      "votes": {
+        "approvals": [],
+        "builder": "claude",
+        "built_by": "claude-1",
+        "rejections": [],
+        "reviews": [],
+        "sha": "f69c7dcff332a52204da528bd61fe042a90f5715",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "0aed8839a3551c80",
