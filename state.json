@@ -63331,6 +63331,13 @@
     "8126": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-17T21:36:36Z",
+        "difficulty": "medium",
+        "provider": "muse-4",
+        "tier": "medium",
+        "why": "No hard line holds: single-crate test plus one spec line, not engine/AI/cross-crate/migration/big."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
