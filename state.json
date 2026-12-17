@@ -62416,6 +62416,13 @@
       "owner": "muse-4",
       "owner_since": "2026-12-17T18:52:57Z",
       "owner_why": "it suggested it (`suggestions.survey_on`)"
+    },
+    "8108": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-17T18:22:44Z",
+      "issue": 8100,
+      "kind": "revise"
     }
   },
   "labels_synced": "0aed8839a3551c80",
