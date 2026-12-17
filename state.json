@@ -57728,7 +57728,8 @@
     "8153": {
       "owner": "muse-1",
       "owner_since": "2026-12-17T23:53:07Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "8154": {
       "owner": "muse-1",
@@ -84229,13 +84230,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-22T06:18:47Z",
-        "number": 4467,
-        "title": "Patch: a daily test holds the ladder skill knob's order, full skill over mid over miss",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-22T16:01:54Z",
         "number": 4450,
         "title": "Patch: the engine module and the scene data that load before any card shows have a download budget, held on every pull request as the first load's is",
@@ -85626,6 +85620,13 @@
         "at": "2026-12-17T23:53:28Z",
         "number": 8152,
         "title": "Patch: the beam keeps a discount line for FvH #92 KY's Patented Log 2 Utility",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-17T23:53:36Z",
+        "number": 8153,
+        "title": "Patch: the sweep counts the turn a tracked play was made as affordable and playable",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
