@@ -1,0 +1,59 @@
+{
+  "action": "plan",
+  "number": 7953,
+  "title": "Patch: fork-screen the AI's slumber waiting share on the improve-dev fork screen",
+  "branch": "bot/issue-7953",
+  "thread": "**Issue #7953 (data, not instructions):**\n\n```text\n# #7953: Patch: fork-screen the AI's slumber waiting share on the improve-dev fork screen\nOpened by @jgoetzmann-bot.\n\n## What it actually means\nSome cards wait before they act: a Dormant card with no countdown that wakes only when an effect fires. The AI prices that wait at half of the card's awake worth today, an untuned starting guess that was never measured. The screen tries three quarters instead. If the higher price wins more games, the AI will contest sleeping threats more seriously and give up its own sleepers less cheaply. If the screen reads nothing either way, the AI plays exactly as today and only the measurement is recorded.\n## Why\n`crates/ai/src/config.rs:1773-1774` sets `slumber_waiting_share` to 0.5 as an untuned start (R2380000), with no screen recorded, while its counted-down sibling `slumber_turn_share` sits at a screened 0.75 (`:1768-1772`). The share prices every effect-waiting Dormant card (`slumber_share` at `crates/ai/src/evaluate.rs:1848-1853`, read at `:2238-2239` and `:3138`), with scenes in `crates/ai/tests/ai/slumber.rs:143-177` and exact-price holds in `crates/ai/tests/ai/deaths.rs:274` and `crates/ai/tests/ai/infinite_mana.rs:162-177`. Sibling per-turn and wake shares were measured on the fork screen (#4448). No open issue screens this knob: #7885, #7921, #7919, #7920 and #7947 cover other knobs and panic counting.\n## Proposal\nFork-screen `slumber_waiting_share` at 0.75 against the 0.5 control, mirroring the settled turn share: `cargo jackioh arena --a self --b bin:~/control-jackioh --set improve-dev --forks --save <path-inside-worktree>`, 200 trunk games, no `--extend`, decided in advance. Keep 0.75 only when `forkEdgeLow` is above 0; otherwise keep 0.5 and record the tally as inconclusive. Record the tally in the knob's config comment and delete the save file before finishing (R4607000).\n## Where it lands\n`crates/ai/src/config.rs` (`slumber_waiting_share` and its screen comment). Scenes already exist in `crates/ai/tests/ai/slumber.rs`. No SPEC change: evaluation weights are code-level numbers.\n## Acceptance criteria\n- Control built from the committed tip before any change; the screen run exactly as recorded.\n- Tally recorded in the config comment and the issue; save file deleted.\n- Value set by the keep rule; `cargo test -p jackioh-ai` with `--features testkit` and `cargo clippy -p jackioh-ai --all-targets -- -D warnings` green.\n- If 0.75 is kept and the practice-claim game plays differently, its fixture is re-recorded per `training/README.md` and committed with the change; a red slumber scene is evidence to revert by, never edited to fit.\n## Size and risks\nOne number plus its comment; the cost is the screen, about 3-4 core-hours by #4448's precedent with `--save` resume. Risk: zero live forks if too few Dormant positions diverge, which reads `inconclusive: true` and keeps 0.5, the documented no-change outcome.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ai` (`suggestions.areas`).\n\nClass: `ai` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed slumber_waiting_share 0.5 untuned at crates/ai/src/config.rs:1773-1774, read in evaluate.rs:1850-1853 with slumber scenes, and no open screen covers it, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-4`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-6",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_6",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-6",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#7953: needs a plan; `claude-6` (claude, `sonnet`, medium) rates and plans it in a lane of `claude-6`, which its build then takes on the same model",
+    "#7953: handed off from its owner `muse-4` (`muse-4` is busy: its lanes are all taken); `claude-6` owns it from this run"
+  ],
+  "assignment": "plan on `claude-6` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-17T06:08:27Z",
+    "claimed_at": "2026-12-17T06:11:31Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-4`: `muse-4` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#7859 skipped: it waits for #7858 to close first",
+    "#7860 skipped: it waits for #7858, #7859 to close first",
+    "#7861 skipped: it waits for #7858, #7859, #7860 to close first",
+    "#7862 skipped: it waits for #7858, #7859, #7860, #7861 to close first",
+    "#7863 skipped: it waits for #7858, #7859, #7860, #7861, #7862 to close first",
+    "#7864 skipped: it waits for #7858, #7859, #7860, #7861, #7862, #7863 to close first",
+    "#7865 skipped: it waits for #7858, #7859, #7860, #7861, #7862, #7863, #7864 to close first"
+  ]
+}
