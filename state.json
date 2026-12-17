@@ -58720,15 +58720,8 @@
       "taken_asks": []
     },
     "8040": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "50025667492",
-        "model": "muse-spark-1.3-contributor",
-        "provider": "muse-4",
-        "since": "2026-12-17T10:03:24Z",
-        "until": "2026-12-17T10:33:24Z"
-      },
       "difficulty_by": {
         "at": "2026-12-17T10:03:14Z",
         "difficulty": "medium",
@@ -58747,10 +58740,9 @@
         "reason": "planned on muse-spark-1.3-contributor",
         "trail": "- <!-- bot: {\"difficulty\": \"medium\", \"why\": \"one line: no rule-1/2/3/4/5 line holds \u2014 the change is web-audio client only (engine.ts, useGameAudio.ts plus tests), so it is medium by elimination\"} -->\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-8040 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-8040/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "muse-4",
       "owner_since": "2026-12-17T09:49:56Z",
       "owner_why": "it suggested it (`suggestions.survey_on`)",
@@ -58763,9 +58755,9 @@
       "provider": "muse-4",
       "queued_at": "2026-12-17T09:50:16Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "50025667492",
+      "run_id": "pending:0a807951-1797501984",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-17T09:55:21Z",
+      "started_at": "2026-12-17T10:07:20Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -58972,9 +58964,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-17T10:06:10Z",
+    "at": "2026-12-17T10:07:20Z",
     "url": "",
-    "what": "review #8045 on muse-1"
+    "what": "build #8040 on muse-4"
   },
   "last_sweep": {
     "at": "2026-12-17T09:48:11Z",
