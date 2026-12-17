@@ -1,0 +1,60 @@
+{
+  "action": "plan",
+  "number": 7912,
+  "title": "Patch: the tools tests share one binary-driving helper module",
+  "branch": "bot/issue-7912",
+  "thread": "**Issue #7912 (data, not instructions):**\n\n```text\n# #7912: Patch: the tools tests share one binary-driving helper module\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nSeveral integration test files each carry their own identical copies of the tiny helpers that run the built `jackioh` binary and read its output. After this change there is one copy, and every test file uses it, so the next change to that plumbing (a flag, a timeout, a log line) lands in one place instead of seven.\n\n## Why\n\n`crates/tools/tests/` holds one copy of `fn jackioh`, `fn stdout` and `fn stderr` in each of `classify.rs` (lines 76-86), `golden.rs` (lines 32-43), `perf.rs` (lines 32-44), `replay.rs` (lines 50-58), `replay_check.rs` (lines 103-111), `think.rs` (lines 34-44) and `trace.rs` (lines 15-27), byte-identical in every file (`Command::new(BIN).args(args).output().expect(\"jackioh runs\")`, `String::from_utf8_lossy(...).into_owned()`), plus a second copy of `fn scratch` in `classify.rs` (lines 23-28) and `golden.rs` (lines 25-30), and a twelfth `const BIN: &str = env!(\"CARGO_BIN_EXE_jackioh\")` across `agent.rs`, `sweep_output.rs`, `changed_cards.rs`, `fuzz_daily.rs` and `fuzz_json.rs` on top of the seven. The repository already shares test code this way: `golden.rs`, `replay.rs` and `replay_check.rs` include `fixtures/hashes.rs` with `#[path]` (e.g. `golden.rs` line 16), and `export_card_text.rs` includes `../src/json_layout.rs` the same way (line 13). This is the `refactor` class: less code for the same behaviour, with no new check for any later change to satisfy. Unlike #6242 (sharing Cypress component spec bodies, closed unbuilt), this shares only test plumbing, not test content, and follows the tree's own `#[path]` precedent.\n\n## Proposal\n\nAdd `crates/tools/tests/support.rs` holding `BIN`, `scratch`, `jackioh`, `stdout` and `stderr`, and include it from each binary-driving test file with `#[path = \"support.rs\"]`, deleting the local copies. Keep every helper's body exactly as it is: no timeouts, no retries, no output changes. Files whose helpers genuinely differ (`agent.rs` drives a child process with piped stdin, `fuzz_json.rs` has its own `play` wrapper, `changed_cards.rs` has its `TempRepo`) keep their own and only take the shared `BIN`.\n\n## Where it lands\n\n- New: `crates/tools/tests/support.rs`.\n- Edited (helpers removed, `#[path]` include added, behaviour unchanged): `crates/tools/tests/classify.rs`, `golden.rs`, `perf.rs`, `replay.rs`, `replay_check.rs`, `think.rs`, `trace.rs`, plus the `BIN` line in `agent.rs`, `sweep_output.rs`, `changed_cards.rs`, `fuzz_daily.rs` and `fuzz_json.rs`.\n- Nothing else: no crate source, no script, no fixture and no `.github/` path is touched.\n\n## Acceptance criteria\n\n- [ ] `grep -rn \"fn jackioh\\|fn stdout\\|fn stderr\\|fn scratch\\|CARGO_BIN_EXE_jackioh\" crates/tools/tests/*.rs` shows each helper defined once, in `support.rs`, and each test file referring to it.\n- [ ] `cargo test -p jackioh-tools --features testkit` passes unchanged: the same tests run, with the same assertions, and no test is added, removed, ignored or renamed.\n- [ ] `cargo fmt --check` and `cargo clippy -p jackioh-tools --all-targets -- -D warnings` pass.\n\n## Size and risks\n\nSmall: about a dozen files, each edit a few deleted lines plus one include. Risk is a name clash if a test file already declares `support` or these names for another purpose; the patch renames at the clash site only. Decisions the task did not settle: the module lives in `tests/` via `#[path]` (rejected alternative: a shared test crate or lib target, which would restructure how the package's integration tests build, unlike the `hashes.rs` precedent); all twelve `BIN` copies move, not just the seven full sets (rejected alternative: move only the full sets, which would leave five copies behind); no scan mandates that future test files use it (rejected alternative: an `acceptance.rs` enforcement test, which would tax every later test file for no behavioural gain); strictly no behaviour change, so no new timeout is smuggled in with the move.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `tests` (`suggestions.areas`).\n\nClass: `refactor` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed duplicated jackioh/stdout/stderr helpers in crates/tools/tests (classify.rs:76-86, think.rs:34-44 and others) plus the shared BIN const, with the #[path] precedent at golden.rs:16; test-only refactor adding no check, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-1`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse-1",
+  "cli": "muse",
+  "secret": "MUSE_1",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-1",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#7912: needs a plan; `muse-1` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-1`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `muse-1` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-17T00:30:15Z",
+    "claimed_at": "2026-12-17T00:38:03Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#7896: back in the merge queue (taken out: manual)"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#7859 skipped: it waits for #7858 to close first",
+    "#7860 skipped: it waits for #7858, #7859 to close first",
+    "#7861 skipped: it waits for #7858, #7859, #7860 to close first",
+    "#7862 skipped: it waits for #7858, #7859, #7860, #7861 to close first",
+    "#7863 skipped: it waits for #7858, #7859, #7860, #7861, #7862 to close first",
+    "#7864 skipped: it waits for #7858, #7859, #7860, #7861, #7862, #7863 to close first",
+    "#7865 skipped: it waits for #7858, #7859, #7860, #7861, #7862, #7863, #7864 to close first"
+  ]
+}
