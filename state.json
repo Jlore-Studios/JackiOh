@@ -83761,20 +83761,8 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "7970": {
-        "at": "2026-12-17T07:35:19Z",
-        "why": "Confirmed the duplicated pair at locks.rs:27, swap.rs:29 and history.rs:2991 plus inline pairs (choose.rs:754); one shared constant with a scan is the small upkeep the tree already accepts."
-      },
-      "7971": {
-        "at": "2026-12-17T07:35:24Z",
-        "why": "Confirmed I14 branches hold only I19/I21/I23 with I22 excluded (invariants.rs:43-46,76) after the af74dba14 slash-halves fix, so the branch sample leaves a real targeting gap within existing stride/cap."
-      }
-    },
+    "auto": {},
     "auto_approved": [
-      "2026-12-16T07:06:08Z",
-      "2026-12-16T07:07:06Z",
-      "2026-12-16T07:07:06Z",
       "2026-12-16T07:57:19Z",
       "2026-12-16T08:05:42Z",
       "2026-12-16T08:05:42Z",
@@ -83851,7 +83839,9 @@
       "2026-12-17T06:34:11Z",
       "2026-12-17T06:51:14Z",
       "2026-12-17T06:51:14Z",
-      "2026-12-17T07:04:44Z"
+      "2026-12-17T07:04:44Z",
+      "2026-12-17T07:35:27Z",
+      "2026-12-17T07:35:27Z"
     ],
     "decided": [
       {
