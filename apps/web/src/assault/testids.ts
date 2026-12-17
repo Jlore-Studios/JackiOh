@@ -3,6 +3,8 @@
 export const assaultTestid = {
   page: "assault-page",
   deckSaved: "assault-deck-saved",
+  /** #7890: after the saved decks could not be read. */
+  savedRetry: "assault-saved-retry",
   deckPreset: "assault-deck-preset",
   deckDay: "assault-deck-day",
   start: "assault-start",
