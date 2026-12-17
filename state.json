@@ -58850,23 +58850,6 @@
       "round_tier": "medium",
       "run_id": "50112944181",
       "runs_on": "ubuntu-latest",
-      "session": {
-        "action": "build",
-        "artifact": 17110350272,
-        "artifact_bytes": 273897,
-        "artifact_name": "work",
-        "at": "2026-12-17T11:34:04Z",
-        "bytes": 356656,
-        "cwd": "/home/runner/work/_temp/work/item-8039",
-        "ended": "blocked: the builder needs a person to decide something",
-        "head": "3cd3a6740b0332f130cbd07f4945447512f6a7e1",
-        "id": "7b8d33dd-9bc7-4a99-a702-224ca5666251",
-        "kind": "build",
-        "model": "sonnet",
-        "project": "-home-runner-work--temp-work-item-8039",
-        "provider": "claude-6",
-        "run": "50026396591"
-      },
       "started_at": "2026-12-17T17:22:43Z",
       "stop_requested": false,
       "strike_log": [
