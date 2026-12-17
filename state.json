@@ -56836,15 +56836,8 @@
       "owner_why": "it suggested it (`suggestions.survey_on`)"
     },
     "7956": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "49991963718",
-        "model": "muse-spark-1.3-contributor",
-        "provider": "muse-3",
-        "since": "2026-12-17T06:33:20Z",
-        "until": "2026-12-17T07:03:20Z"
-      },
       "difficulty_by": {
         "at": "2026-12-17T06:33:10Z",
         "difficulty": "medium",
@@ -56863,10 +56856,9 @@
         "reason": "planned on muse-spark-1.3-contributor",
         "trail": "- <!-- bot: {\"difficulty\": \"medium\", \"why\": \"No hard line holds: single-crate server refactor, not engine rules, AI, cross-crate design, migration, or big.\"} -->\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-7956 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-7956/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "muse-3",
       "owner_since": "2026-12-17T06:22:55Z",
       "owner_why": "it suggested it (`suggestions.survey_on`)",
@@ -56879,9 +56871,9 @@
       "provider": "muse-3",
       "queued_at": "2026-12-17T06:23:10Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "49991963718",
+      "run_id": "pending:b36a870e-1797489399",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-17T06:26:19Z",
+      "started_at": "2026-12-17T06:37:25Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -57264,9 +57256,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-17T06:36:26Z",
+    "at": "2026-12-17T06:37:25Z",
     "url": "",
-    "what": "review #7961 on claude-1"
+    "what": "build #7956 on muse-3"
   },
   "last_sweep": {
     "at": "2026-12-17T06:12:41Z",
