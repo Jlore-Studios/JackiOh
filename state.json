@@ -57565,9 +57565,11 @@
         "by": "`muse` (medium)",
         "sha": "1187e166486de8aeac59954c8dc789dabd2cf5cf"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-17T22:31:54Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-17T23:04:09Z",
         "family": "muse",
@@ -57577,6 +57579,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the board's two Stay confirms share one dialog helper\"} -->\n- The board's two Stay confirms now share one dialog layer, with no behavior or copy change, and the three-file total is 104 lines (below the old 105).\n- What changed:\n- - New [StayConfirm.tsx](apps/web/src/game/StayConfirm.tsx) (33 lines): a narrow wrapper over `Dialog` fixing `role=\"alertdialog\"`, the Stay `primary` cancel, and a single `danger` act. It takes the caller-owned testids plus the translated title, description, and confirm label, with `onStay`/`onConf\u2026\n- - [ConfirmConcede.tsx](apps/web/src/game/ConfirmConcede.tsx) (27 lines) and [ConfirmLeaveMatch.tsx](apps/web/src/game/ConfirmLeaveMatch.tsx) (44 lines) render it with exactly the props they passed to `Dialog` before, so every title, body, testid, label, kind, and focus/Escape/Back/scrim mapping is \u2026\n- - New [StayConfirm.test.tsx](apps/web/src/game/StayConfirm.test.tsx): proves the shared contract on three renders (concede, leave with default testids, leave with custom testids) \u2014 Stay first, primary, focused; one danger act last; Escape, Stay click, and scrim click all mean Stay; the act sends on\u2026\n- - [touchTitles.registry.ts](apps/web/src/test/touchTitles.registry.ts): registered `StayConfirm`'s `title` prop.\n- - [Dialog.test.tsx](apps/web/src/game/Dialog.test.tsx): the \"five confirms\" source check now asserts `StayConfirm.tsx` draws through `<Dialog` and the two wrappers draw through `<StayConfirm`, keeping the no-own-Escape/scrim/key-hook assertions on all of them. The plan omitted this, but the old ass\u2026\n- How I tested it: the four focused files pass (56 tests), all six caller/consumer files pass (298 tests across match, Duos, Assault fight, board-ux, practice-tutorial, and dungeon FightScreen), and `typecheck`, `eslint`, `cargo fmt --check`, `cargo jackioh spec check`, and `cargo jackioh comments ch\u2026\n- Decisions the issue didn't settle: hitting 104 cost the per-prop TSDoc on the three files' prop types (bare types, as `ConfirmLeaveFightProps` already ships) plus a few ~100\u2013137-character single lines (the testids const, one signature, the testids mappings \u2014 long lines have repo precedent). Every h\u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-8134 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-8134/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 8134,
       "kind": "review",
       "live": "reviewing",
