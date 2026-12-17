@@ -15,6 +15,7 @@ use crate::state::{BoardPlace, CardInstance, PendingChoice, find_instance, find_
 use crate::wire::{
     CardType, GameEvent, KeywordKind, PLAYER_IDS, PromptKind, Row, Selection, Zone, ZoneRef, opponent_of,
 };
+use crate::zones::BOTH_ROWS;
 
 /// `openBlackHole`'s argument.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
@@ -71,7 +72,7 @@ pub fn slash_board(args: SlashBoardArgs) -> Effect {
         }
         let mut met: Vec<String> = Vec::new();
         for player in PLAYER_IDS {
-            for row in [Row::Units, Row::Backrow] {
+            for row in BOTH_ROWS {
                 let slot = crate::zones::ZoneSlot { player, row, lane };
                 // A covering GIGA goes once, by its anchor.
                 if let Some(found) = crate::giga::covering(ctx.state, slot).cloned()

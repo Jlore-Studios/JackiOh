@@ -1034,19 +1034,22 @@ function stopDistance(stop: ArrowStop, ux: number, uy: number): number {
 /** A frame keeps a targeted card's name and stats readable; a pad marks a placement zone. */
 function Reticle(props: { testid: string; box: Box | null; shape: ReticleShape }): ReactElement {
   const { box } = props;
+  // The position rides the standalone `translate` (compositor-only, the ghost/LanePick/GIGA
+  // pattern), apart from `transform`'s centering; `.drag-reticle` sits at the layer's origin.
   const style: CSSProperties =
     box === null
       ? { display: "none" }
       : props.shape === "ring"
-        ? { left: box.x, top: box.y, width: box.size, height: box.size }
+        ? { left: 0, top: 0, translate: `${box.x}px ${box.y}px`, width: box.size, height: box.size }
         : props.shape === "frame"
           ? {
-              left: box.x,
-              top: box.y,
+              left: 0,
+              top: 0,
+              translate: `${box.x}px ${box.y}px`,
               width: box.width + 2 * RETICLE_FRAME_OUTSET_PX,
               height: box.height + 2 * RETICLE_FRAME_OUTSET_PX,
             }
-          : { left: box.x, top: box.y, width: box.width, height: box.height };
+          : { left: 0, top: 0, translate: `${box.x}px ${box.y}px`, width: box.width, height: box.height };
   return (
     <div
       className="drag-reticle"

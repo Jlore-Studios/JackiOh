@@ -18,6 +18,7 @@ import type { FleetTrackView } from "../wire/generated/FleetTrackView.ts";
 import type { RolledKind } from "../wire/generated/RolledKind.ts";
 import type { StatsFace } from "../wire/generated/StatsFace.ts";
 import type { VariantKind } from "../wire/generated/VariantKind.ts";
+import { fetchWithTimeout } from "./fetchWithTimeout.ts";
 import { stripTrailingSlashes } from "./navigate.ts";
 import {
   forgetRead,
@@ -99,13 +100,6 @@ export class ApiUnreachableError extends Error {
   }
 }
 
-class ApiTimeoutError extends Error {
-  constructor() {
-    super(`no answer within ${String(API_REQUEST_TIMEOUT_SECONDS)} s`);
-    this.name = "ApiTimeoutError";
-  }
-}
-
 export type RequestOptions = {
   method?: "GET" | "POST" | "PUT" | "DELETE";
   /** The bearer token. Omitted for the two `auth: "none"` routes. */
@@ -165,51 +159,29 @@ async function send<T>(path: string, options: RequestOptions): Promise<T> {
   if (options.body !== undefined) headers["content-type"] = "application/json";
   if (options.idempotencyKey !== undefined) headers["idempotency-key"] = options.idempotencyKey;
 
-  // A request that never answers must not leave a screen on "Redeeming…" for ever. The race is against
-  // our own timer as well as the abort, so a `fetch` that ignores its signal still gives up.
-  const controller = new AbortController();
-  const outer = options.signal;
-  let onAbort: (() => void) | undefined;
-  if (outer !== undefined) {
-    if (outer.aborted) controller.abort();
-    else {
-      onAbort = () => controller.abort();
-      outer.addEventListener("abort", onAbort, { once: true });
-    }
-  }
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  const timedOut = new Promise<never>((_resolve, reject) => {
-    timer = setTimeout(() => {
-      controller.abort();
-      reject(new ApiTimeoutError());
-    }, API_REQUEST_TIMEOUT_SECONDS * 1000);
-  });
-
+  // A request that never answers must not leave a screen on "Redeeming…" for ever. Headers and body
+  // share the helper's one wait (and the caller's abort), so a `fetch` that ignores its signal still
+  // gives up, and a mid-body stall answers at the same overall deadline. Every transport failure
+  // still reads as unreachable; only a parsed refusal is an `ApiRequestError`.
   let response: Response;
   let text: string;
   try {
-    try {
-      response = await Promise.race([
-        fetch(`${apiBaseUrl()}${path}`, {
-          method: options.method ?? "GET",
-          headers,
-          ...(options.body === undefined ? {} : { body: JSON.stringify(options.body) }),
-          ...(options.keepalive === true ? { keepalive: true } : {}),
-          signal: controller.signal,
-        }),
-        timedOut,
-      ]);
-    } catch (cause) {
-      throw new ApiUnreachableError(cause);
-    }
-    try {
-      text = await Promise.race([response.text(), timedOut]);
-    } catch (cause) {
-      throw new ApiUnreachableError(cause);
-    }
-  } finally {
-    if (outer !== undefined && onAbort !== undefined) outer.removeEventListener("abort", onAbort);
-    clearTimeout(timer);
+    const fetched = await fetchWithTimeout(
+      `${apiBaseUrl()}${path}`,
+      {
+        method: options.method ?? "GET",
+        headers,
+        ...(options.body === undefined ? {} : { body: JSON.stringify(options.body) }),
+        ...(options.keepalive === true ? { keepalive: true } : {}),
+        ...(options.signal === undefined ? {} : { signal: options.signal }),
+      },
+      API_REQUEST_TIMEOUT_SECONDS * 1000,
+      (answer) => answer.text(),
+    );
+    response = fetched.response;
+    text = fetched.body;
+  } catch (cause) {
+    throw new ApiUnreachableError(cause);
   }
 
   let parsed: unknown = null;

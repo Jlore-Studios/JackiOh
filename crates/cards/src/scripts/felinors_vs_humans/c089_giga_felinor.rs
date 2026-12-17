@@ -31,7 +31,7 @@ mod tests {
         let felinor = s.unit_at(P1, 1);
         assert!(is_giga(&felinor), "it entered GIGA");
         assert_eq!(lanes_of(&felinor), vec![1, 2]);
-        for row in [Row::Units, Row::Backrow] {
+        for row in BOTH_ROWS {
             for lane in [1, 2] {
                 let slot = ZoneSlot { player: P1, row, lane };
                 assert!(!is_empty(s.state(), slot), "{row:?} {lane} is filled by it");

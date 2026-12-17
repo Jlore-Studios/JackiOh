@@ -3,7 +3,7 @@
 
 import { afterEach, describe, expect, it } from "vitest";
 
-import { getStored, removeStored, setStored } from "./storage.ts";
+import { getStored, readStoredJson, removeStored, setStored } from "./storage.ts";
 
 const KEY = "jackioh.test.storage";
 
@@ -49,5 +49,43 @@ describe("getStored, setStored and removeStored", () => {
     expect(getStored(KEY, null)).toBeNull();
     expect(setStored(KEY, "lost", null)).toBe(false);
     expect(() => removeStored(KEY, null)).not.toThrow();
+  });
+});
+
+describe("readStoredJson", () => {
+  const project = ({ mode }: Record<string, unknown>): { mode: string | null } => ({
+    mode: mode === "bo1" ? "bo1" : null,
+  });
+  const fallback = (): { mode: string | null } => ({ mode: null });
+
+  it("validated read falls back for absent, malformed and non-object storage", () => {
+    expect(readStoredJson(KEY, project, fallback)).toEqual({ mode: null });
+    window.localStorage.setItem(KEY, "{not json");
+    expect(readStoredJson(KEY, project, fallback)).toEqual({ mode: null });
+    window.localStorage.setItem(KEY, JSON.stringify("bo1"));
+    expect(readStoredJson(KEY, project, fallback)).toEqual({ mode: null });
+    window.localStorage.setItem(KEY, "null");
+    expect(readStoredJson(KEY, project, fallback)).toEqual({ mode: null });
+    expect(readStoredJson(KEY, project, fallback, refusing)).toEqual({ mode: null });
+    expect(readStoredJson(KEY, project, fallback, null)).toEqual({ mode: null });
+    // A fresh fallback every read, so no caller can mutate another's.
+    const first = readStoredJson(KEY, project, fallback);
+    const second = readStoredJson(KEY, project, fallback);
+    expect(first).toEqual(second);
+    expect(first).not.toBe(second);
+  });
+
+  it("validated read projects valid storage and falls back per-field", () => {
+    window.localStorage.setItem(KEY, JSON.stringify({ mode: "bo1", extra: 7 }));
+    expect(readStoredJson(KEY, project, fallback)).toEqual({ mode: "bo1" });
+    window.localStorage.setItem(KEY, JSON.stringify({ mode: "bo9" }));
+    expect(readStoredJson(KEY, project, fallback)).toEqual({ mode: null });
+    // A projection that throws reads as the fallback too.
+    window.localStorage.setItem(KEY, JSON.stringify({ mode: "bo1" }));
+    expect(
+      readStoredJson(KEY, () => {
+        throw new Error("refusing projection");
+      }, fallback),
+    ).toEqual({ mode: null });
   });
 });

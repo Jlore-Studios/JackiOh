@@ -108,6 +108,13 @@ const ROWS: readonly TwinRow[] = [
     vh: "80vh",
     dvh: "80dvh",
   },
+  {
+    file: "src/fx/fx.css",
+    selector: '.fx-rays[data-tone="holy"]',
+    property: "height",
+    vh: "min(max(240px, calc(var(--fx-h, 0px) * 3)), 100vh)",
+    dvh: "min(max(240px, calc(var(--fx-h, 0px) * 3)), 100dvh)",
+  },
 ];
 
 function escapeRegExp(text: string): string {
@@ -189,7 +196,7 @@ describe("#7144 viewport twins", () => {
 
   it("the table covers every site: one row per viewport-sized rule", () => {
     // A dropped row must fail loudly rather than silently narrow the cover.
-    expect(ROWS).toHaveLength(24);
+    expect(ROWS).toHaveLength(25);
     const perFile = new Map<string, number>();
     for (const row of ROWS) perFile.set(row.file, (perFile.get(row.file) ?? 0) + 1);
     expect([...perFile.entries()].sort()).toEqual(
@@ -198,6 +205,7 @@ describe("#7144 viewport twins", () => {
         ["src/dungeon/fight/fight.css", 1],
         ["src/dungeon/map/run.css", 1],
         ["src/dungeon/stats/dungeon-stats.css", 1],
+        ["src/fx/fx.css", 1],
         ["src/game/board.css", 1],
         ["src/game/craft/craft.css", 2],
         ["src/game/deckbuilder/deckbuilder.css", 2],

@@ -329,7 +329,7 @@ pub fn enemies_in_path(state: &GameState, unit: &CardInstance) -> Vec<DamageTarg
     let enemy = crate::wire::opponent_of(unit.controller);
     let mut out = Vec::new();
     for lane in crate::giga::lanes_of(unit) {
-        for row in [crate::wire::Row::Units, crate::wire::Row::Backrow] {
+        for row in crate::zones::BOTH_ROWS {
             let slot = crate::zones::ZoneSlot {
                 player: enemy,
                 row,

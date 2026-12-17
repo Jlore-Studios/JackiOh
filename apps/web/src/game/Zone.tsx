@@ -33,7 +33,8 @@ import { countedTestids, glowAttr } from "./glow.ts";
 import { useHoveredHandCard } from "./hoveredHandCard.tsx";
 import LockIcon from "./LockIcon.tsx";
 import { TileAura } from "../fx/aura/TileAura.tsx";
-import { formatNumber, t } from "../i18n/i18n.ts";
+import { t } from "../i18n/i18n.ts";
+import { zonePlace } from "./placeWords.ts";
 
 export type ZoneProps = {
   view: PlayerView;
@@ -46,9 +47,9 @@ export type ZoneProps = {
   pops?: ReadonlyMap<string, Pops>;
 };
 
+/** The zone's accessible name, the same place words the pickers use (#8028). */
 function zoneLabel(side: Side, row: Row, lane: number): string {
-  if (side === "you") return row === "units" ? t("Your units, lane {lane}", { lane: formatNumber(lane) }) : t("Your backrow, lane {lane}", { lane: formatNumber(lane) });
-  return row === "units" ? t("Enemy units, lane {lane}", { lane: formatNumber(lane) }) : t("Enemy backrow, lane {lane}", { lane: formatNumber(lane) });
+  return zonePlace(side, row, lane);
 }
 
 /**

@@ -1015,8 +1015,7 @@ impl CardFolds {
     }
 }
 
-/// R4965000: `totals` filed by `rows`, two under one patch summed: the fake's read (Postgres files each
-/// row as it arrives).
+/// R4965000: `totals` filed by `rows`, two under one patch summed.
 pub fn file_card_totals(totals: StatsTotals, rows: &CardRows) -> StatsTotals {
     if *rows == CardRows::All {
         return totals;

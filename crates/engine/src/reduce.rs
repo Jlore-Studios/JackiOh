@@ -39,9 +39,9 @@ use crate::triggers::{SettleOptions, settle};
 use crate::turn::{answer_draw, can_offer_draw, concede, end_turn, has_standing_draw_offer, offer_draw};
 use crate::wire::{
     Action, ActionBody, ActionType, GameEvent, GameOverReason, NON_ACTIVE_ACTION_TYPES,
-    PROMPT_OPEN_ACTION_TYPES, Phase, PlayerId, Row, Winner, opponent_of,
+    PROMPT_OPEN_ACTION_TYPES, Phase, PlayerId, Winner, opponent_of,
 };
-use crate::zones::{active_units_of, card_at, carried_units_of, slots_of, standing_units_of};
+use crate::zones::{BOTH_ROWS, active_units_of, card_at, carried_units_of, slots_of, standing_units_of};
 
 /// What `reduce` returns; on a refusal `error` is `Some`, `state` the unchanged input and `events` empty.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
@@ -948,7 +948,7 @@ pub(crate) fn each_legal_action(
     }
 
     // R43, R384: every card acting on the field: each unit pile's top, then the backrow, lane by lane.
-    for row in [Row::Units, Row::Backrow] {
+    for row in BOTH_ROWS {
         for zone_ref in slots_of(player, row) {
             if let Some(card) = card_at(state, zone_ref) {
                 for activation in activation_actions(state, player, card) {
@@ -959,7 +959,7 @@ pub(crate) fn each_legal_action(
     }
 
     // MD-D9: the opponent's cards' abilities either player may use; a card with none is skipped first.
-    for row in [Row::Units, Row::Backrow] {
+    for row in BOTH_ROWS {
         for zone_ref in slots_of(opponent_of(player), row) {
             let Some(card) = card_at(state, zone_ref) else {
                 continue;

@@ -50,6 +50,10 @@ fn ensure_len<T>(row: &mut Vec<Option<T>>, index: usize) {
     }
 }
 
+/// Both rows of a side's board, the unit row then the back row: the one spelling of that pair (#7970).
+/// The acceptance scan fails on a hand-written `[Row::Units, Row::Backrow]`.
+pub const BOTH_ROWS: [Row; 2] = [Row::Units, Row::Backrow];
+
 pub fn row_size(row: Row) -> i32 {
     if row == Row::Units {
         UNIT_ZONES

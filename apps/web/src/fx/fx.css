@@ -426,6 +426,7 @@
   width: max(96px, calc(var(--fx-w, 0px) * 1.5));
   /* R4493000: at most the window's height, so a shaft onto the whole board stays within FX_LAYER_MAX_SCREENS. */
   height: min(max(240px, calc(var(--fx-h, 0px) * 3)), 100vh);
+  height: min(max(240px, calc(var(--fx-h, 0px) * 3)), 100dvh);
   aspect-ratio: auto;
   translate: -50% -80%;
   border-radius: 0;
