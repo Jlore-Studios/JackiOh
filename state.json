@@ -59187,7 +59187,7 @@
         "sha": "ef6e61296ee978ecf33fa139aefd0ab42ff347f3"
       },
       "died": 0,
-      "difficulty": "medium",
+      "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-17T14:02:26Z",
       "forced": false,
