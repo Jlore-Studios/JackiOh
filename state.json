@@ -58254,6 +58254,13 @@
     "8031": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-17T09:13:22Z",
+        "difficulty": "medium",
+        "provider": "claude-3",
+        "tier": "medium",
+        "why": "Only a shell helper in e2e/scripts plus docs changes (about 3 files); no engine rules, AI, cross-crate design, migration, or 40+ files."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
