@@ -63603,6 +63603,13 @@
     "8133": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-17T22:25:42Z",
+        "difficulty": "medium",
+        "provider": "claude-7",
+        "tier": "medium",
+        "why": "None of the five hard lines holds: the change is one CSS declaration in apps/web/src/game/prompt.css plus one assertion in apps/web/src/typography.test.ts, with no engine, AI, cross-crate, migration or size impact."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
