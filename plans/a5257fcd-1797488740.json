@@ -1,0 +1,58 @@
+{
+  "action": "plan",
+  "number": 7956,
+  "title": "Patch: the socket-per-address count stops keying servers by their memory address",
+  "branch": "bot/issue-7956",
+  "thread": "**Issue #7956 (data, not instructions):**\n\n```text\n# #7956: Patch: the socket-per-address count stops keying servers by their memory address\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe server caps how many game connections one internet address may hold at once. Internally it files those counts under each running server's raw memory address and never throws the filing away. The live game runs one server, so players never notice; the cost lands on the test suite, which builds a fresh server per test and grows the filing cabinet forever, and a recycled memory address can inherit a dead server's counts.\n\n## Why\n\n`crates/server/src/actor/ws_server.rs:560-612`: `UPGRADES` (`ws_server.rs:568`) is a process-global map keyed by `app_key` (`ws_server.rs:570-572`), which is `std::ptr::from_ref(app) as usize`. `AddressSlot::drop` (`ws_server.rs:602-612`) only decrements the per-address count, `unregister_client` (`ws_server.rs:622-629`) only shrinks the client list, and nothing anywhere removes the per-`App` entry \u2014 not on last-socket close, not on `close_all` (`ws_server.rs:631-638`), not on drop. Each test builds its own `App` (`crates/server/tests/support/test_app.rs:129`), so a full server-test run leaves one dead entry per test behind, and `usize` key reuse after a drop can misattribute live counts to a new server.\n\n## Proposal\n\nKey `UPGRADES` by a per-`App` generated id (a process-wide atomic counter stored on `App`) instead of the pointer, and delete the entry when its last slot and client are gone. Per-address counting semantics stay identical.\n\n## Where it lands\n\n- `crates/server/src/actor/ws_server.rs` (`Upgrades`, `UPGRADES`, `app_key`, `AddressSlot`, `register_client`/`unregister_client`)\n- `crates/server/src/app.rs` (the id field, if that is where it fits best)\n\n## Acceptance criteria\n\n- [ ] A test creates and drops N `App`s with socket activity and asserts no `UPGRADES` entries remain\n- [ ] A test asserts two sequential `App`s never share counts (no key reuse)\n- [ ] Existing per-address limit tests (`ws_server` upgrade tests) pass unchanged\n\n## Size and risks\n\nSmall, behavior-neutral. Decision: a generated counter id rather than `Arc::as_ptr`, because a counter cannot be recycled while any old entry lingers, which is exactly the reuse hazard being removed. Rejected alternative: leaving production as-is on the grounds that one live `App` never leaks \u2014 true, but the test-process growth and reuse hazard are real and the fix is a few lines.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `server` (`suggestions.areas`).\n\nClass: `refactor` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed UPGRADES leaks dead per-App entries keyed by recycled pointer with no removal (crates/server/src/actor/ws_server.rs:568-596), so a generated id plus cleanup is sound, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-3`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse-3",
+  "cli": "muse",
+  "secret": "MUSE_3",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-3",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#7956: needs a plan; `muse-3` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-3`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `muse-3` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-17T06:23:10Z",
+    "claimed_at": "2026-12-17T06:26:19Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#7859 skipped: it waits for #7858 to close first",
+    "#7860 skipped: it waits for #7858, #7859 to close first",
+    "#7861 skipped: it waits for #7858, #7859, #7860 to close first",
+    "#7862 skipped: it waits for #7858, #7859, #7860, #7861 to close first",
+    "#7863 skipped: it waits for #7858, #7859, #7860, #7861, #7862 to close first",
+    "#7864 skipped: it waits for #7858, #7859, #7860, #7861, #7862, #7863 to close first",
+    "#7865 skipped: it waits for #7858, #7859, #7860, #7861, #7862, #7863, #7864 to close first"
+  ]
+}
