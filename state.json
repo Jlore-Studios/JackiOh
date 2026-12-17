@@ -86235,14 +86235,5 @@
     "issue": 2890,
     "pinned": true
   },
-  "usage_spool": {
-    "readings": [
-      "2026-12-17T07:04:18Z,claude-7,ping,before,49997204901,32,2026-12-17T08:10:00Z,,,allowed,70,,",
-      "2026-12-17T07:04:35Z,claude-7,stream,call,49997204901,33,2026-12-17T08:10:00Z,,,allowed,70,,"
-    ],
-    "runs": [
-      "2026-12-17T07:04:56Z,49997204901,claude-7,opus,review,7961,medium,reviewed,,0.6,10,3308,211313,0.4642,32,33,,,,,none,,1,,,"
-    ]
-  },
   "version": 1
 }
