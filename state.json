@@ -59903,13 +59903,6 @@
     "8063": {
       "action": "plan",
       "asks": [],
-      "build_next": {
-        "from_run": "50058872175",
-        "model": "opus",
-        "provider": "claude-1",
-        "since": "2026-12-17T13:13:06Z",
-        "until": "2026-12-17T13:43:06Z"
-      },
       "difficulty_by": {
         "at": "2026-12-17T13:12:54Z",
         "difficulty": "hard",
@@ -59918,6 +59911,26 @@
         "why": "Rule line 1 (engine rules): the change is in crates/engine/src/testkit/invariants.rs, the engine's invariant monitor, in listed_findings and duos_listed_refused"
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          8056,
+          8051,
+          8049,
+          8019,
+          7599
+        ],
+        "building": [
+          7599
+        ],
+        "ends": "2026-12-17T15:16:46Z",
+        "paths": [
+          "crates/engine/src/testkit/invariants.rs",
+          "crates/engine/tests/rules/invariants.rs",
+          "crates/tools/README.md",
+          "crates/tools/src/fuzz.rs"
+        ],
+        "since": "2026-12-17T13:16:46Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-17T13:11:06Z",
