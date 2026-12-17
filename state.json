@@ -56741,11 +56741,11 @@
       "action": "plan",
       "asks": [],
       "difficulty_by": {
-        "at": "2026-12-17T06:13:47Z",
+        "at": "2026-12-17T06:42:48Z",
         "difficulty": "hard",
         "provider": "claude-6",
-        "tier": "medium",
-        "why": "Rule 2 (The AI): the change edits an AI evaluation weight, `slumber_waiting_share` in crates/ai/src/config.rs, which changes the AI's decisions, and it can re-record a practice fixture."
+        "tier": "strong",
+        "why": "Rule 2 (The AI): it changes an evaluation weight in crates/ai/src/config.rs, which moves the AI's decisions, and keeping 0.75 also needs a new ruling plus amendments to R2380000 and R5419000"
       },
       "failures": 0,
       "forced": false,
