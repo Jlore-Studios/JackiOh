@@ -59810,6 +59810,7 @@
     "8058": {
       "action": "build",
       "asks": [],
+      "died": 0,
       "difficulty_by": {
         "at": "2026-12-17T11:50:39Z",
         "difficulty": "medium",
