@@ -54036,21 +54036,15 @@
       "asks": [],
       "file_wait": {
         "behind": [
-          7599,
-          7853,
-          7886
+          7923,
+          7853
         ],
         "building": [
-          7599,
-          7853,
-          7886
+          7853
         ],
         "ends": "2026-12-17T01:53:07Z",
         "paths": [
-          "crates/engine/src/testkit/invariants.rs",
-          "crates/tools/README.md",
-          "spec/08-catalog/8.12-stinkyscape-plus.md",
-          "apps/web/src/game/board.css"
+          "crates/tools/README.md"
         ],
         "since": "2026-12-16T23:53:07Z"
       },
