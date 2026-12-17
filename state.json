@@ -92480,15 +92480,6 @@
         "rejudge": [],
         "run_id": "50162731826",
         "taken_asks": []
-      },
-      "2": {
-        "area": "ai",
-        "count": 4,
-        "last_run": "2026-12-17T21:18:12Z",
-        "provider": "muse-3",
-        "rejudge": [],
-        "run_id": "50159961820",
-        "taken_asks": []
       }
     },
     "survey_on_at": "2026-12-17T21:32:43Z",
