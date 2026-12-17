@@ -256,7 +256,7 @@ exactly, means to three places).
 | `fixtures/sweep-verdict.jsonl` | **Made up** by hand: pass-2 lines, one forced card each at today's `AI_SWEEP` bounds (every number on a bound and one step either side, an error, a timeout, a Radiant face, a dormant card, and a card dealt only as filler whose summed entries reach a ban), so a comparison in `_pass2_flags` or `_pass2_half_flags` and the Rust's `judge_card` or `half_flags` cannot drift apart unseen. A retune of `AI_SWEEP` moves the rows with it |
 | `fixtures/sweep-verdict.expected.json` | The Rust verdict for each card, tier and face of it (`flags`, `halfFlags` and `status`, hand-written from R390): `crates/ai/tests/ai/shadow_ban.rs`'s `r390_sweep_verdict_rows_match_the_analysis_fixture` holds it to `sweep_verdict`, and `test_load_sweep_pass2_holds_flags_half_flags_and_status_to_the_rust_verdict_rows` holds `load_sweep_pass2` to it |
 | `fixtures/duos-gate-small.jsonl` | `cargo jackioh gate --duos --games 1`'s output, as it wrote it: one game against each opponent team, each with its AI team's decisions, and each matchup's report line |
-| `fixtures/1v1-gate-small.jsonl` | A smoke `cargo jackioh gate` run's first game of each matchup (kept decisions included) with each matchup's slowest line and report line, extracted by seed: the gate's `--games` flag needs `--duos` or `--measure`, so a one-game file cannot be written directly |
+| `fixtures/1v1-gate-small.jsonl` | `cargo jackioh gate --games 1`'s output, as it wrote it: game 1 of each matchup (kept decisions included), each matchup's slowest line and its report line |
 | `fixtures/repo/` | The files `load_generations` reads under a repository root: `crates/ai/generation.json` and `training/history/*.jsonl`. **Made up**: three promotions on two lanes, so the charts have a line |
 
 To remake them (after a change to the record's shape or to R377's arithmetic, never to quiet a failing test):
@@ -272,7 +272,7 @@ cargo jackioh sweep --json core-002 core-011 classic-020 classicplus-005 > analy
 # then append the two hand-added core-001 pass-1 lines (nonzero drawCastGames, uses, landedUses), kept in git, not remade
 cargo jackioh sweep --pass2 analysis/fixtures/sweep-small.jsonl core-001 >> analysis/fixtures/sweep-small.jsonl   # minutes; any id in SHADOW_WATCH (an id that is not at risk plays nothing)
 cargo jackioh gate --duos --games 1 > analysis/fixtures/duos-gate-small.jsonl   # exits 1 when a one-game matchup is lost; the lines are written all the same
-cargo jackioh gate > /tmp/gate-smoke.log   # the smoke run; then keep each matchup's game-1 line with its slowest and report lines: grep -E 'game] \{.*"gate:v3:[^:]+:1"|slowest\]|wins and' /tmp/gate-smoke.log > analysis/fixtures/1v1-gate-small.jsonl
+cargo jackioh gate --games 1 > analysis/fixtures/1v1-gate-small.jsonl   # exits 1 when a one-game matchup is lost; the lines are written all the same
 ```
 
 The fixture is a snapshot: it is a file, so a later change to the engine, the cards or the AI leaves it as it is,

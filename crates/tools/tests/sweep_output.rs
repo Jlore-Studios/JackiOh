@@ -4,7 +4,10 @@ use std::process::{Command, Output};
 
 use serde_json::{Map, Value};
 
-const BIN: &str = env!("CARGO_BIN_EXE_jackioh");
+#[path = "support.rs"]
+pub mod support;
+
+use support::BIN;
 
 fn due_empty_base() -> Map<String, Value> {
     let output: Output = Command::new(BIN)

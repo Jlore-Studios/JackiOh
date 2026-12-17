@@ -45,7 +45,7 @@ import {
 import { buildMix, mixLevels, type Mix } from "./mix.ts";
 import { readAudioSettings, subscribeAudioSettings } from "./settings.ts";
 import { loadSfx, onSfxLoaded, sfxNow, type SfxRecipes } from "./sfxLoader.ts";
-import { FetchTimeoutError, fetchWithTimeout } from "../net/fetchWithTimeout.ts";
+import { FetchTimeoutError } from "../net/fetchWithTimeout.ts";
 import type {
   AudioEngine,
   AudioScope,
@@ -182,7 +182,7 @@ export async function fetchAudioBytes(
   });
   try {
     const response = await Promise.race([
-      fetchWithTimeout(url, { signal: controller.signal }, timeoutMs),
+      fetch(url, { signal: controller.signal }),
       timedOut,
     ]);
     if (!response.ok) throw new Error(`${what}: GET ${url} answered ${response.status}`);

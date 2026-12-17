@@ -80,6 +80,7 @@
 //!  - Gate parity (#7183): every field of the 1v1 gate's game and matchup lines pairs with the Duos
 //!    gate's, or is named one-sided with its reason, and both gates reach each shared emitter.
 //!  - Trap types (#7584): no pure crate's code spells out the two kinds `TRAP_TYPES` lists but its home.
+//!  - Backrow types (#7854): nor the three `BACKROW_TYPES` lists.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
@@ -6681,7 +6682,8 @@ fn statics_the_scan_skips_test_items_and_keeps_the_lines() {
     );
 }
 
-/// Each `CardType::` path (under any prefix) or `"Trap"`/`"Field Trap"` literal in `code`: (start, end, kind).
+/// Each `CardType::` path (under any prefix) or `"Trap"`/`"Field Trap"`/`"Field Spell"` literal in `code`:
+/// (start, end, kind).
 fn trap_pair_items(code: &str) -> Vec<(usize, usize, String)> {
     let mut items: Vec<(usize, usize, String)> = code
         .match_indices("CardType::")
@@ -6698,7 +6700,11 @@ fn trap_pair_items(code: &str) -> Vec<(usize, usize, String)> {
             (start, end, variant)
         })
         .collect();
-    for (literal, kind) in [("\"Trap\"", "Trap"), ("\"Field Trap\"", "FieldTrap")] {
+    for (literal, kind) in [
+        ("\"Trap\"", "Trap"),
+        ("\"Field Trap\"", "FieldTrap"),
+        ("\"Field Spell\"", "FieldSpell"),
+    ] {
         items.extend(
             code.match_indices(literal)
                 .map(|(at, _)| (at, at + literal.len(), kind.to_string())),
@@ -6763,12 +6769,25 @@ fn trap_pair_closed(before: &str, separator: &str, after: &str) -> bool {
 /// The 1-based lines of `text` outside comments and `#[cfg(test)]` items that spell out exactly the two
 /// kinds `TRAP_TYPES` lists, less each one a `// Not TRAP_TYPES: <reason>` waives on its line or above.
 fn trap_pair_lines(text: &str) -> Vec<usize> {
+    kind_set_lines(text, &["Trap", "FieldTrap"], "// Not TRAP_TYPES:")
+}
+
+/// `trap_pair_lines` for the three kinds `BACKROW_TYPES` lists, waived by `// Not BACKROW_TYPES: <reason>`.
+fn backrow_triple_lines(text: &str) -> Vec<usize> {
+    kind_set_lines(
+        text,
+        &["Trap", "FieldTrap", "FieldSpell"],
+        "// Not BACKROW_TYPES:",
+    )
+}
+
+fn kind_set_lines(text: &str, set: &[&str], waiver: &str) -> Vec<usize> {
     let code = without_test_items(&without_line_comments(text));
     let items = trap_pair_items(&code);
     let raw: Vec<&str> = text.lines().collect();
     let waived = |line: usize| {
         raw[line.saturating_sub(2)..line.min(raw.len())].iter().any(|at| {
-            at.split_once("// Not TRAP_TYPES:")
+            at.split_once(waiver)
                 .is_some_and(|(_, reason)| !reason.trim().is_empty())
         })
     };
@@ -6786,7 +6805,7 @@ fn trap_pair_lines(text: &str) -> Vec<usize> {
             last += 1;
         }
         let kinds: BTreeSet<&str> = items[first..=last].iter().map(|item| item.2.as_str()).collect();
-        if kinds == BTreeSet::from(["Trap", "FieldTrap"])
+        if kinds == set.iter().copied().collect()
             && trap_pair_closed(&code[..items[first].0], &separator, &code[items[last].1..])
         {
             let line = code[..items[first].0].matches('\n').count() + 1;
@@ -6799,9 +6818,10 @@ fn trap_pair_lines(text: &str) -> Vec<usize> {
     lines
 }
 
-#[test]
-fn trap_types_no_pure_crate_spells_out_the_trap_pair() {
-    const HOME: &str = "crates/engine/src/catalog.rs";
+/// The `path:line` hits `scan` finds in the pure crates' `src`, `const_name`'s declaration in its home
+/// (asserted there once) excepted.
+fn pure_src_hits(home: &str, const_name: &str, scan: fn(&str) -> Vec<usize>) -> Vec<String> {
+    let declaration = format!("pub const {const_name}");
     let root = repo();
     let mut read = 0;
     let mut hits = Vec::new();
@@ -6821,27 +6841,44 @@ fn trap_types_no_pure_crate_spells_out_the_trap_pair() {
                 .to_string_lossy()
                 .replace('\\', "/");
             let text = fs::read_to_string(&file).unwrap_or_default();
-            let home: Vec<usize> = text
+            let declared: Vec<usize> = text
                 .lines()
                 .enumerate()
-                .filter(|(_, line)| line.starts_with("pub const TRAP_TYPES"))
+                .filter(|(_, line)| line.starts_with(&declaration))
                 .map(|(at, _)| at + 1)
                 .collect();
-            if relative == HOME {
-                assert_eq!(home.len(), 1, "{HOME} declares `TRAP_TYPES` once");
+            if relative == home {
+                assert_eq!(declared.len(), 1, "{home} declares `{const_name}` once");
             }
             hits.extend(
-                trap_pair_lines(&text)
+                scan(&text)
                     .into_iter()
-                    .filter(|line| relative != HOME || !home.contains(line))
+                    .filter(|line| relative != home || !declared.contains(line))
                     .map(|line| format!("{relative}:{line}")),
             );
         }
     }
     assert!(read > 1500, "only {read} files read under the pure crates' src");
+    hits
+}
+
+#[test]
+fn trap_types_no_pure_crate_spells_out_the_trap_pair() {
+    const HOME: &str = "crates/engine/src/catalog.rs";
+    let hits = pure_src_hits(HOME, "TRAP_TYPES", trap_pair_lines);
     assert!(
         hits.is_empty(),
         "a pure crate spells out the two trap kinds by hand (#7584): read `TRAP_TYPES` ({HOME}), or put `// Not TRAP_TYPES: <reason>` on the line or above it: {hits:#?}"
+    );
+}
+
+#[test]
+fn backrow_types_no_pure_crate_spells_out_the_backrow_triple() {
+    const HOME: &str = "crates/engine/src/catalog.rs";
+    let hits = pure_src_hits(HOME, "BACKROW_TYPES", backrow_triple_lines);
+    assert!(
+        hits.is_empty(),
+        "a pure crate spells out the three backrow kinds by hand (#7854): read `BACKROW_TYPES` ({HOME}), or put `// Not BACKROW_TYPES: <reason>` on the line or above it: {hits:#?}"
     );
 }
 
@@ -6884,6 +6921,34 @@ fn trap_types_the_scan_finds_each_hand_written_pair_and_passes_supersets() {
     ]
     .join("\n");
     assert_eq!(trap_pair_lines(&text), [1, 4, 7, 8, 9, 10, 11, 12, 14, 16]);
+}
+
+#[test]
+fn backrow_types_the_scan_finds_each_hand_written_triple_and_passes_supersets() {
+    let text = [
+        "    if matches!(",
+        "        def.type_,",
+        "        CardType::FieldSpell | CardType::Trap | CardType::FieldTrap",
+        "    ) {",
+        r#"    json!({ "type": ["Field Spell", "Trap", "Field Trap"] })"#,
+        "vec![CardType::Trap, CardType::FieldTrap, CardType::FieldSpell]",
+        "t == CardType::Trap || t == CardType::FieldTrap || t == CardType::FieldSpell",
+        "matches!(t, CardType::Trap | CardType::FieldTrap)",
+        "matches!(t, CardType::FieldSpell | CardType::FieldTrap)",
+        "[CardType::Unit, CardType::FieldSpell, CardType::Trap, CardType::FieldTrap]",
+        r#"["Unit", "Field Spell", "Trap", "Field Trap"]"#,
+        "// matches!(t, CardType::FieldSpell | CardType::Trap | CardType::FieldTrap)",
+        "// Not BACKROW_TYPES:",
+        "matches!(t, CardType::FieldSpell | CardType::Trap | CardType::FieldTrap)",
+        "// Not BACKROW_TYPES: an exhaustive match fails to compile on a new kind",
+        "    CardType::FieldSpell | CardType::Trap | CardType::FieldTrap => 3,",
+        "#[cfg(test)]",
+        "mod tests {",
+        "    const ALL: [CardType; 3] = [CardType::Trap, CardType::FieldTrap, CardType::FieldSpell];",
+        "}",
+    ]
+    .join("\n");
+    assert_eq!(backrow_triple_lines(&text), [3, 5, 6, 7, 14]);
 }
 
 #[test]

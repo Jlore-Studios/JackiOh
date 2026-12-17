@@ -8,7 +8,10 @@ use std::sync::atomic::{AtomicU32, Ordering};
 
 use serde_json::{Map, Value};
 
-const BIN: &str = env!("CARGO_BIN_EXE_jackioh");
+#[path = "support.rs"]
+pub mod support;
+
+use support::BIN;
 
 const SPEC: &str = "e2e/cypress/e2e/99-a-new-spec.cy.ts";
 

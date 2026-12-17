@@ -38,6 +38,15 @@ import "./attackOutcome.css";
 /** What each marker's title and accessible name end on: the forecast is no promise. */
 export const ATTACK_OUTCOME_NOTE = "What the face-up board predicts. A face-down trap can still change it.";
 
+/**
+ * The attributes both tentative markers share: the title is the note alone, the accessible name is the
+ * marker's words then the note, so a reader hears the forecast with its caveat.
+ */
+export function tentativeMarkerProps(words: readonly string[]): { title: string; label: string } {
+  const note = t(ATTACK_OUTCOME_NOTE);
+  return { title: note, label: [...words, note].join(". ") };
+}
+
 /** The chip's minus (U+2212), kept in every variant: color never carries meaning on its own. */
 const MINUS = "−";
 
@@ -103,7 +112,7 @@ function BlowPreview({
   const words = [t("Deals {n}", { n: formatNumber(dealt) })];
   if (kills) words.push(t("Destroys it"));
   if (pops) words.push(t("Breaks its shield"));
-  const note = t(ATTACK_OUTCOME_NOTE);
+  const marker = tentativeMarkerProps(words);
   return (
     <span
       className="attack-outcome-target"
@@ -113,8 +122,8 @@ function BlowPreview({
       data-dealt={dealt}
       data-kills={kills ? "true" : undefined}
       data-pops={pops ? "true" : undefined}
-      title={note}
-      aria-label={[...words, note].join(". ")}
+      title={marker.title}
+      aria-label={marker.label}
     >
       <PreviewMark amount={dealt} skull={kills ? "kills" : undefined} />
       {pops && <ShieldMark />}
@@ -151,7 +160,7 @@ export function AttackTakenPreview({
 }): ReactElement {
   const words = [t("Takes {n} back", { n: formatNumber(outcome.taken) })];
   if (!outcome.survives) words.push(t("Your Unit is destroyed"));
-  const note = t(ATTACK_OUTCOME_NOTE);
+  const marker = tentativeMarkerProps(words);
   return (
     <span
       className="attack-outcome-taken"
@@ -160,8 +169,8 @@ export function AttackTakenPreview({
       data-tentative="true"
       data-taken={outcome.taken}
       data-falls={!outcome.survives ? "true" : undefined}
-      title={note}
-      aria-label={[...words, note].join(". ")}
+      title={marker.title}
+      aria-label={marker.label}
     >
       <PreviewMark amount={outcome.taken} skull={!outcome.survives ? "falls" : undefined} />
     </span>

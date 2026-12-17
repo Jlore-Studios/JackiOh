@@ -53,7 +53,9 @@ import { SettingsButton, useSetting } from "../settings/index.ts";
 import AudioToggle from "../audio/AudioToggle.tsx";
 import { getAudioEngine } from "../audio/engine.ts";
 import { FriendsButton } from "../together/FriendsButton.tsx";
-import { formatNumber, formatSeconds, t } from "../i18n/i18n.ts";
+import { formatNumber, t } from "../i18n/i18n.ts";
+import { turnWords } from "./turnWords.ts";
+import { formatClock } from "./Clock.tsx";
 import { BadgeBubble } from "./badgeBubble.tsx";
 import { EventTag } from "./EventTag.tsx";
 import { FOCUS_HOME } from "./focusKeeper.ts";
@@ -720,14 +722,7 @@ export default function Board({
   // R5770000: nobody's turn has started in the mulligan, so End turn is its own state for both seats.
   const endTurnState = view.result !== null ? "over" : view.phase === "mulligan" ? "mulligan" : !ownTurn ? "enemy" : !endTurnLegal ? "locked" : actionsRemain ? "ready" : "waiting";
   // The plate's words, and End turn's housing's name (R7363002).
-  const whose =
-    view.result !== null
-      ? t("Game over")
-      : view.phase === "mulligan"
-        ? t("Mulligan")
-        : view.active === view.viewer
-          ? t("Your turn")
-          : t("Opponent's turn");
+  const whose = turnWords(view);
   // R7329001: beside the turn plate End turn names no turn; upright on a phone it does (R4734000, R5770000).
   const plate = useTurnPlate();
   const endTurnWords = endTurnLabel ?? t("End turn");
@@ -738,11 +733,7 @@ export default function Board({
       : endTurnWords
     : plate
       ? endTurnWords
-      : endTurnState === "over"
-        ? t("Game over")
-        : endTurnState === "mulligan"
-          ? t("Mulligan")
-          : t("Opponent's turn");
+      : turnWords(view);
   const offerDrawText = offerDrawControlText(view);
   // #2645: on a phone Friends is a row of ⋯'s menu (MatchMenu.tsx).
   const phoneBar = usePhoneBar();
@@ -948,7 +939,7 @@ export default function Board({
               pressed={pressed}
               onPress={pressEndTurn}
             />
-            {turnClock ?? (view.clockMs !== null && <span className="clock turn-mechanism-clock">{formatSeconds(Math.ceil(view.clockMs / 1000))}</span>)}
+            {turnClock ?? (view.clockMs !== null && <span className="clock turn-mechanism-clock">{formatClock(view.clockMs)}</span>)}
           </div>
           {market === undefined ? null : (
             <Marketplace view={view} legal={market.legal} onAction={market.onAction} open={marketOpen} onOpenChange={openMarket} />
