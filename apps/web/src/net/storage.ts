@@ -27,12 +27,7 @@ export function getStored(key: string, store: Pick<Storage, "getItem"> | null = 
   }
 }
 
-/**
- * The JSON text `raw` through `project`, or a fresh `fallback()` when it is null, malformed, or a
- * JSON value that is no object (#8042). Every per-reader validation stays in `project`, which also
- * throws into the fallback. Holds the skeleton for a value that arrives as text rather than from
- * a store read (a storage event's `newValue`).
- */
+/** `readStoredJson` for text already in hand (a storage event's `newValue`). */
 export function parseStoredJson<T>(
   raw: string | null,
   project: (parsed: Record<string, unknown>) => T,
@@ -52,8 +47,7 @@ export function parseStoredJson<T>(
 /**
  * `key`'s JSON value through `project`, or a fresh `fallback()` when the store holds nothing,
  * cannot be read, holds malformed JSON, or holds a JSON value that is no object (#8042). Every
- * per-reader validation stays in `project`, which also throws into the fallback; this owns only
- * the skeleton the stored-value readers each hand-rolled.
+ * per-reader validation stays in `project`, which also throws into the fallback.
  */
 export function readStoredJson<T>(
   key: string,

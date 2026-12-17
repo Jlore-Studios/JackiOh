@@ -135,10 +135,6 @@ function parseFile(raw: unknown, constants: AssaultConstants): AssaultFile | nul
   return { version: raw.version, setup, record, actions: actions as AssaultAction[] };
 }
 
-/**
- * The stored JSON object, or null when the key holds none, malformed text or a scalar. Each reader below
- * forgets the key when its projection of that comes out null, which also takes a malformed value off.
- */
 function readJson(key: string): unknown {
   return readStoredJson<unknown>(
     key,
