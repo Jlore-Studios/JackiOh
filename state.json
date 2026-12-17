@@ -59042,6 +59042,8 @@
       }
     },
     "8048": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-17T10:07:20Z",
@@ -59055,8 +59057,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: hold the board's voice preload across audio unlock\"} -->\n- ## What changed\n- The first spoken line after the player's first tap now starts on time. A board shown before the tap never preloaded its voices, so its first line was fetched late.\n- - [engine.ts](apps/web/src/audio/engine.ts): `preloadVoices` holds keys in memory when locked (audible only, after the `voiceWanted()` check, so muted calls still drop per R5284000), with no fetch and no context; `unlock()` flushes the held keys once after `createFresh()`.\n- - [useGameAudio.ts](apps/web/src/audio/useGameAudio.ts): new `subscribeState` effect re-preloads the current view's keys when the engine reaches `running`, reading the view and tables through refs; the existing running-only view effect is unchanged.\n- - Tests: two B11 cases in [engine.test.ts](apps/web/src/audio/engine.test.ts) (locked hold \u2192 unlock fetches once; muted locked preload stays dropped) and a new [useGameAudio.test.tsx](apps/web/src/audio/useGameAudio.test.tsx) (locked view preloads on unlock with no second view change).\n- ## How it was tested\n- - `pnpm --dir apps/web test src/audio/engine.test.ts` \u2014 157 passed, including the 2 new tests and the unchanged B1/B2/B3 suites.\n- - `pnpm --dir apps/web test src/audio/unlock.test.ts src/audio/useGameAudio.test.tsx` \u2014 17 passed.\n- - Full `pnpm --dir apps/web test src/audio` \u2014 1234 passed, 6 skipped (pre-existing skips).\n- - `pnpm --dir apps/web typecheck`, `eslint` on the four touched files, and `cargo fmt --check` \u2014 all clean. No Rust changes and no ruling added, so no `spec check` proving test and no clippy run beyond the untouched tree.\n- ## Decisions the issue left open\n- - The flush sits between `createFresh()` and the running-state early return, so it fires on every unlock with held keys, including a running context holding busy keys (which safely re-hold). Rejected: flushing after `resume()`, which would add nothing since `load()` only fetches and decodes and pre\u2026\n- - The hook's resync reads `tablesRef`/`viewRef` instead of closing over render values, so a view or tables object that arrives between renders is still the current one when the listener fires. Rejected: adding tables to the existing view effect's deps, which would not cover the view-arrived-while-l\u2026\n- - The engine test pins `VOICE_PRELOAD_MAX` exact fetches after unlock; a second `settle()` pins no further fetching. No spec change: the hold is in-memory keys, not a sound, so \u00a710.11 governs unchanged.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-8040 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-8040/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 8040,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-17T10:55:03Z",
         "from_run": "50027858432",
         "gates": [
           {
@@ -59180,7 +59185,14 @@
         "source": "build",
         "until": "2026-12-17T11:21:23Z"
       },
+      "pending_request": false,
+      "provider": "muse-4",
       "queued_at": "2026-12-17T10:51:23Z",
+      "run_id": "pending:95bf40e4-1797504855",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-17T10:55:03Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -59366,9 +59378,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-17T10:48:22Z",
+    "at": "2026-12-17T10:55:03Z",
     "url": "",
-    "what": "revise #7940 on claude-3"
+    "what": "review #8048 on muse-4"
   },
   "last_sweep": {
     "at": "2026-12-17T10:38:14Z",
