@@ -62468,7 +62468,8 @@
     "8105": {
       "owner": "muse-3",
       "owner_since": "2026-12-17T18:47:25Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "0aed8839a3551c80",
@@ -88919,13 +88920,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-26T00:47:45Z",
-        "number": 4970,
-        "title": "Patch: check-fixtures reads MAX_COPIES from engine config and accepts valid handicap fields",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-25T02:04:31Z",
         "number": 4830,
         "title": "Patch: the perf budgets hold a Duos seat's view size, as they hold a 1v1 seat's",
@@ -90317,6 +90311,13 @@
         "title": "Patch: a card extracted in a dungeon run is never dealt back into that run by a pack, a shop or an event",
         "verdict": "came to nothing",
         "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-17T18:47:33Z",
+        "number": 8105,
+        "title": "Patch: the card-script guide names the six hooks it leaves out",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
       }
     ],
     "declined": [
