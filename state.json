@@ -54981,11 +54981,11 @@
       "action": "plan",
       "asks": [],
       "difficulty_by": {
-        "at": "2026-12-17T01:59:56Z",
+        "at": "2026-12-17T02:13:41Z",
         "difficulty": "medium",
-        "provider": "claude-1",
-        "tier": "strong",
-        "why": "the after-merge spot-check's follow-up of #7907, a medium change"
+        "provider": "claude-4",
+        "tier": "medium",
+        "why": "Only the web client changes (timer ordering in three small fetch-timeout helpers plus tests). No engine, AI, migration, cross-crate design, or ~40 files, so no hard line holds."
       },
       "failures": 0,
       "forced": false,
