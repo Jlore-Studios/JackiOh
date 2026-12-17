@@ -1779,7 +1779,7 @@ pub const AI_EVAL: EvalWeights = EvalWeights {
     turn_hook: 0.5,
     // R7319000: R5419000's three quarters a turn, read the other way (four firings at most). Unscreened; the
     // r7319000_ scenes hold it.
-    stay_turn_share: 0.75,
+    stay_turn_share: 1.0,
     // R5868000: 4 left the open-board scene at 4 of 6 seeds. With `yard_lines` and `AI_YARD_PROBES`: 400 games
     // on improve-dev, 199-201, edge -0.005 (-0.015 to 0.005), 1 decided (0-1), 4 diverged vs control 4e8e2fcc6:
     // inconclusive (R4319000); the r5868000_ scene settles it.
