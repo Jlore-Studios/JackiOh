@@ -1,0 +1,59 @@
+{
+  "action": "plan",
+  "number": 7921,
+  "title": "Patch: fork-screen the AI's trap-reveal price on the improve-dev fork screen",
+  "branch": "bot/issue-7921",
+  "thread": "**Issue #7921 (data, not instructions):**\n\n```text\n# #7921: Patch: fork-screen the AI's trap-reveal price on the improve-dev fork screen\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe AI values answering enemy traps at a starting number nobody ever measured. This runs the standard experiment that decides whether a different number wins more games, using the fork screen built for exactly this kind of rarely-triggered change, and keeps the new number only if it clearly wins.\n\n## Why\n\n`AI_EVAL.trap_reveal` is `0.5`, documented as `an untuned start` and `Unscreened; the r7322000_ scenes hold it` (`crates/ai/src/config.rs:1801-1802`); the scenes are the `r7322000_*` tests (`crates/ai/tests/ai/trap_sets.rs:95-307`). Trap answers fire rarely relative to whole games, which is the case `training/improve.md` (How you measure, and A screen) assigns to the fork screen: `a change that acts in one game in ten is buried under the other nine on the deal screen and reads cleanly on the fork screen`. The two open knob screens cover different knobs (`AI_LOST_EXTRA_WORLDS` in #7885, `AI_CRIT_LETHAL_RESEEDS` in #7872), and no rejected suggestion prices traps, so there is no overlap.\n\n## Proposal\n\nOne change (a single candidate value for `trap_reveal`, chosen before the run), one fork screen per `training/improve.md`: 200 trunk games on improve-dev with `--save`, keep only when `forkEdgeLow` is above 0, read `inconclusive` below the live-fork floor without keeping or dropping. Record the tally and the decision in the knob's config comment and the pull request, as the standing procedure requires.\n\n## Where it lands\n\n`crates/ai/src/config.rs` (the `trap_reveal` comment, and the constant only if kept); procedure in `training/improve.md`; SPEC \u00a79.9, R7322000.\n\n## Acceptance criteria\n\n- [ ] Exactly one candidate value screened, decided before the run, with size (`--games`/`--extend`) decided before the run.\n- [ ] The config comment records the fork tally (forks, live forks, edge and interval) and kept, reverted, or inconclusive.\n- [ ] A kept value also keeps `cargo test -p jackioh-ai --features testkit` and the tutorial/practice suites green per improve.md Beyond the screen.\n- [ ] No second read on new seeds whatever the first read says.\n\n## Size and risks\n\nSmall code change (possibly none, if reverted or inconclusive); the cost is compute, about a dozen core-hours at the `#4448` sizes improve.md quotes. Difficulty hard (an AI screen). Main risk is an inconclusive read, which is a valid recorded outcome, not a failure; a compounding-across-moves gain reads low on the fork screen by design (R4397000), so a low-but-positive read still reverts.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ai` (`suggestions.areas`).\n\nClass: `ai` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: AI_EVAL trap_reveal stays 0.5 untuned Unscreened at crates/ai/src/config.rs:1801-1802 with r7322000 scenes holding it and training/improve.md:44-46 assigns this rare trigger to the fork screen unlike #7885 and #7872, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-2`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#7921: needs a plan; `claude-3` (claude, `sonnet`, medium) rates and plans it in a lane of `claude-3`, which its build then takes on the same model",
+    "#7921: handed off from its owner `muse-2` (`muse-2` is busy: its lanes are all taken); `claude-3` owns it from this run"
+  ],
+  "assignment": "plan on `claude-3` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-17T01:09:51Z",
+    "claimed_at": "2026-12-17T01:39:06Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-2`: `muse-2` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#7859 skipped: it waits for #7858 to close first",
+    "#7860 skipped: it waits for #7858, #7859 to close first",
+    "#7861 skipped: it waits for #7858, #7859, #7860 to close first",
+    "#7862 skipped: it waits for #7858, #7859, #7860, #7861 to close first",
+    "#7863 skipped: it waits for #7858, #7859, #7860, #7861, #7862 to close first",
+    "#7864 skipped: it waits for #7858, #7859, #7860, #7861, #7862, #7863 to close first",
+    "#7865 skipped: it waits for #7858, #7859, #7860, #7861, #7862, #7863, #7864 to close first"
+  ]
+}
