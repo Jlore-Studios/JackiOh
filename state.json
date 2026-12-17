@@ -63324,6 +63324,13 @@
     "8121": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-17T20:48:08Z",
+        "difficulty": "medium",
+        "provider": "claude-1",
+        "tier": "medium",
+        "why": "Test-only change in crates/tools/tests (4 files): no engine, AI, cross-crate design or migration, and nowhere near 40 files."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
