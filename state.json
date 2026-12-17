@@ -56975,14 +56975,22 @@
     "7962": {
       "action": "plan",
       "asks": [],
-      "build_next": {
-        "from_run": "49993815392",
-        "model": "opus",
-        "provider": "claude-7",
-        "since": "2026-12-17T06:58:14Z",
-        "until": "2026-12-17T07:28:14Z"
-      },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          7948,
+          7944
+        ],
+        "building": [],
+        "ends": "2026-12-17T08:59:45Z",
+        "paths": [
+          "apps/web/src/game/contract.ts",
+          "e2e/scripts/spec-map.json",
+          "apps/web/src/game/Prompt.tsx",
+          "apps/web/src/i18n/zh-CN.json"
+        ],
+        "since": "2026-12-17T06:59:45Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-17T06:56:12Z",
