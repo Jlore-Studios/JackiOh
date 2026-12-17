@@ -321,6 +321,8 @@ fn stamped_for_play(
     CardInstance {
         x: if chooses_x(state, card) {
             Some(x.unwrap_or(0))
+        } else if chooses_tribute_x(state, card) {
+            x.or(card.x)
         } else {
             card.x
         },
@@ -862,6 +864,18 @@ pub fn legal_x_values(state: &GameState, player: PlayerId, card: &CardInstance) 
         .collect()
 }
 
+/// R7203032: whether the player picks a "Tribute X" on the play (S #86), which prices nothing.
+pub fn chooses_tribute_x(state: &GameState, card: &CardInstance) -> bool {
+    crate::scripts::flags_of(state, card).tribute_x == Some(true)
+}
+
+/// R7203032: every Tribute X the player can pay, `MIN_CHOSEN_X` up to their units' Tribute worth, at most
+/// `X_CEILING`.
+pub fn tribute_x_values(state: &GameState, player: PlayerId, card: &CardInstance) -> Vec<i32> {
+    let worth = tribute_total(state, &legal_tribute_units(state, player, card));
+    (MIN_CHOSEN_X..=worth.min(X_CEILING)).collect()
+}
+
 /// §2.3: an "A embiggen B" card offers two prices, others none.
 pub fn has_embiggen_price(state: &GameState, card: &CardInstance) -> bool {
     matches!(
@@ -926,6 +940,10 @@ pub fn tribute_cost_of(state: &GameState, card: &CardInstance) -> i32 {
         .find(|decl| decl.kind == PromptKind::Tribute)
         .and_then(|decl| decl.amount);
     let flagged = crate::scripts::script_of(state, card).flags();
+    // R7203032: a chosen Tribute X is the play's X, its least before one is chosen.
+    if flagged.tribute_x == Some(true) {
+        return card.x.unwrap_or(MIN_CHOSEN_X).max(0);
+    }
     // R5865400: a Mighty play's Tribute premium joins it.
     let printed = tribute_set_on(card)
         .unwrap_or_else(|| declared.or(flagged.tribute).unwrap_or(0))
@@ -2095,8 +2113,13 @@ fn face_down_play_actions(
             if paid.is_empty() {
                 continue;
             }
-            // R783004: a Cloaked card pays its own price, Tribute included.
-            for tributes in &legal_tribute_sets(state, player, &probe) {
+            // R783004: a Cloaked card pays its own price, Tribute included; R7203032: at its Tribute X.
+            let tribute_probe = if chooses_tribute_x(state, card) {
+                &price.probe
+            } else {
+                &probe
+            };
+            for tributes in &legal_tribute_sets(state, player, tribute_probe) {
                 for zone in crate::alt_play::open_backrow_zones(state, player) {
                     for payment in &paid {
                         out.push(PlayAction {
@@ -2172,6 +2195,12 @@ struct PlayPrice {
 fn every_play_price(state: &GameState, player: PlayerId, card: &CardInstance) -> Vec<PlayPrice> {
     let x_values: Vec<Option<i32>> = if chooses_x(state, card) {
         legal_x_values(state, player, card)
+            .into_iter()
+            .map(Some)
+            .collect()
+    } else if chooses_tribute_x(state, card) {
+        // R7203032: one price per Tribute X.
+        tribute_x_values(state, player, card)
             .into_iter()
             .map(Some)
             .collect()
@@ -2548,9 +2577,9 @@ pub fn priced_play_actions(
         let bound = declares_bound_tribute(state, &face);
         // #1889: payable choices ignore Tribute set and zone, so list once per price that offers a zone.
         let mut payable: Option<Vec<PlayChoices>> = None;
-        // R5865400: a Mighty Tribute premium pays its own sets.
+        // R5865400: a Mighty Tribute premium pays its own sets; R7203032: so does each Tribute X.
         let premium_sets;
-        let sets = if crate::heroic::mighty_tribute(state, &probe) > 0 {
+        let sets = if crate::heroic::mighty_tribute(state, &probe) > 0 || chooses_tribute_x(state, card) {
             premium_sets = legal_tribute_sets(state, player, &probe);
             &premium_sets
         } else {
@@ -2820,6 +2849,15 @@ pub(crate) fn refuse_x(
             };
         }
         return why_x_refused(state, player, x.unwrap_or(0), Some(most_x(state, player, card)));
+    }
+    // R7203032: a Tribute X from 1 to the Tribute its player can pay.
+    if chooses_tribute_x(state, card) {
+        return match x {
+            Some(x) if tribute_x_values(state, player, card).contains(&x) => Ok(()),
+            _ => refuse(format!(
+                "{name}'s X must be from {MIN_CHOSEN_X} to the Tribute you can pay"
+            )),
+        };
     }
     if !crate::mana::is_x_cost(state, card) {
         return match x {
@@ -3102,7 +3140,16 @@ fn why_face_down_refused(
         ..card.clone()
     };
     refuse_embiggen(state, &set, action.embiggen)?;
-    refuse_tributes(state, player, card, action.tributes.as_deref())?;
+    // R7203032: at the chosen Tribute X.
+    let tributed = CardInstance {
+        x: if chooses_tribute_x(state, card) {
+            action.x
+        } else {
+            card.x
+        },
+        ..card.clone()
+    };
+    refuse_tributes(state, player, &tributed, action.tributes.as_deref())?;
     // B5 E5 discards still apply to a face-down play.
     let face = resolving_face(
         state,
@@ -3153,8 +3200,13 @@ pub fn why_choices_refused(
     }
     refuse_x(state, player, card, action.x)?;
     refuse_embiggen(state, card, action.embiggen)?;
-    // R5865400: stamped, so a Mighty premium's Tribute is asked.
-    refuse_tributes(state, player, &stamped, action.tributes.as_deref())?;
+    // R5865400: stamped, so a Mighty premium's Tribute is asked; R7203032: and the chosen Tribute X.
+    let tributed = if chooses_tribute_x(state, card) {
+        stamped_for_play(state, card, action.x, action.embiggen)
+    } else {
+        stamped
+    };
+    refuse_tributes(state, player, &tributed, action.tributes.as_deref())?;
     // R214: targets and modes against the resolving face; the Tribute, paid at step 2 before step 3 can
     // change the face, is the hand face's. R1868000: the face carries the X.
     let face = resolving_face(

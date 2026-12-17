@@ -3469,19 +3469,9 @@ mod r4609000_every_text_rewriting_card_leaves_an_immutable_card_as_it_is {
     const PLAIN: &str = "stand-in (1) 4/4";
     const ANSWER_CAP: usize = 8;
 
-    /// Faces of `TEXT_REWRITERS` the sweep's board lists no play of, each with why.
-    const UNPLAYED: &[(&str, bool, &str)] = &[
-        (
-            "stinkyscape-086",
-            false,
-            "Tribute 5 on a board of three Units of its side's; its Cry Equips its Weapons into itself, no stand-in",
-        ),
-        (
-            "stinkyscape-086",
-            true,
-            "Tribute 5 on a board of three Units of its side's; its Cry Equips its Weapons into itself, no stand-in",
-        ),
-    ];
+    /// Faces of `TEXT_REWRITERS` the sweep's board lists no play of, each with why: none since S #86's Tribute
+    /// became X (R7203032), which three Units pay.
+    const UNPLAYED: &[(&str, bool, &str)] = &[];
 
     fn faces() -> Vec<(String, bool)> {
         jackioh_cards::TEXT_REWRITERS
