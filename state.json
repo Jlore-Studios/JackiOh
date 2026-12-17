@@ -56620,8 +56620,12 @@
     "what": "suggestions (server) on muse-3"
   },
   "last_sweep": {
-    "at": "2026-12-17T05:55:45Z",
-    "notes": [],
+    "at": "2026-12-17T06:02:42Z",
+    "notes": [
+      "delivered suggest on muse-3 (run 49985558952): suggested",
+      "started suggest on muse-3 (run 49988899560)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is idle, but nothing queued is for it; `claude-7` is idle, but nothing queued is for it; `claude-8` is busy; `claude-1` is idle, but nothing queued is for it; `claude-4` is busy; `claude-6` is idle, but nothing queued is for it; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #7935 behind #7599 (being built now) and #7905 (being built now) (`crates/engine/src/testkit/invariants.rs`, `crates/tools/README.md`, `crates/engine/tests/rules/invariants.rs`), until 00:40 at most; #7946 behind #7948 (`apps/web/src/game/Game.tsx`), until 01:37 at most"
+    ],
     "since": "2026-09-30T11:21:05Z"
   },
   "loop_deliveries": {
@@ -57326,7 +57330,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-17T05:55:45Z",
+  "loop_tick": "2026-12-17T06:02:42Z",
   "machine_disk": {
     "issue": null,
     "reading": {
