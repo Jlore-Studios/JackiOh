@@ -53754,6 +53754,8 @@
       "spot_check_of": 7850,
       "started_at": "2026-12-16T23:53:23Z",
       "stop_requested": false,
+      "strike_log": [],
+      "strikes": 0,
       "taken_asks": [],
       "verdict_rounds": 1
     },
