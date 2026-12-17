@@ -63608,7 +63608,8 @@
     "8134": {
       "owner": "muse-3",
       "owner_since": "2026-12-17T22:15:20Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "0aed8839a3551c80",
@@ -90080,13 +90081,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-24T14:41:06Z",
-        "number": 4693,
-        "title": "Patch: a GIGA Unit with Crater locks all four of its spanned zones on arrival",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (completed)"
-      },
-      {
         "at": "2026-11-24T09:18:26Z",
         "number": 4688,
         "title": "Patch: spec 56's duplicate number in e2e resolves to spec 59 for board notices overlay",
@@ -91476,6 +91470,13 @@
         "at": "2026-12-17T22:15:41Z",
         "number": 8133,
         "title": "Patch: the prompt's answer streak reads in tabular numerals",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-17T22:15:50Z",
+        "number": 8134,
+        "title": "Patch: the board's two Stay confirms share one dialog helper",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
