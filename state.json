@@ -59013,6 +59013,9 @@
       "pending_request": false,
       "provider": "claude-3",
       "queued_at": "2026-12-17T10:25:49Z",
+      "requeued": {
+        "59ccc35b4d83ab9972078b51d55eeff1aeb97249": "91cfd8981bf420e7d399f97222238e19edbee3eb"
+      },
       "run_id": "50031499249",
       "runs_on": "ubuntu-latest",
       "session": {
