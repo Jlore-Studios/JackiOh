@@ -58823,6 +58823,13 @@
     "8041": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-17T10:28:56Z",
+        "difficulty": "medium",
+        "provider": "muse-2",
+        "tier": "medium",
+        "why": "no hard line holds: not engine rules, AI, cross-crate design, or a migration, and 5 web files is far from big, so it is medium"
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
