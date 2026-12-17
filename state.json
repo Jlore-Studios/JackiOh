@@ -59312,24 +59312,13 @@
       "taken_asks": [],
       "verdict_rounds": 1,
       "votes": {
-        "approvals": [
-          "muse"
-        ],
-        "builder": "muse",
-        "built_by": "muse-2",
+        "approvals": [],
+        "builder": "claude",
+        "built_by": "claude-3",
         "rejections": [],
-        "reviews": [
-          {
-            "family": "muse",
-            "provider": "muse-2",
-            "run": "50097868619",
-            "tier": "medium"
-          }
-        ],
-        "sha": "a434379c0e2ec3b8db7b9bcdb8a60b40ffec7367",
-        "tiers": {
-          "muse": "medium"
-        }
+        "reviews": [],
+        "sha": "df0065fe4cd8d7fc80904f0e422b2c28abebe170",
+        "tiers": {}
       }
     },
     "8051": {
