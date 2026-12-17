@@ -56203,15 +56203,8 @@
       }
     },
     "7945": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "49982617010",
-        "model": "sonnet",
-        "provider": "claude-1",
-        "since": "2026-12-17T05:29:53Z",
-        "until": "2026-12-17T05:59:53Z"
-      },
       "difficulty_by": {
         "at": "2026-12-17T05:29:42Z",
         "difficulty": "medium",
@@ -56230,10 +56223,9 @@
         "reason": "planned on sonnet",
         "trail": "- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7945/apps/web/src/stats/sync.ts\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7945/apps/web/src/stats/useGameStats.ts\"}\n- Grep: {\"pattern\": \"pageWake\", \"path\": \"/home/runner/work/_temp/work/item-7945/apps/web/src\", \"output_mode\": \"content\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7945/apps/web/src/game/net.ts\", \"offset\": 120, \"limit\": 30}\n- Bash: {\"command\": \"cd apps/web/src/stats; ls; grep -n \\\"mock\\\\|describe\\\\|it(\\\" sync.test.ts | head -40; grep -rn \\\"9.11\\\" /home/runner/work/_temp/work/item-7945/spec --include=*.md -l | head; grep -n \\\"ki\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7945; sed -n 300,345p apps/web/src/settings/accountSync.ts; grep -n \\\"export\\\" apps/web/src/net/session.ts | head -30; ls spec | head -40; grep -rln \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7945; grep -n -i \\\"sync\\\\|PUT\\\" spec/09-architecture/9.11-card-statistics.md | head -20; cat spec/pending/7887.md | head -8; ls spec/rulings | grep -\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7945; grep -n -o \\\".\\\\{200\\\\}stats/player.\\\\{300\\\\}\\\" spec/09-architecture/9.11-card-statistics.md | head -5; head -c 600 spec/pending/7887.md; echo;\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7945; cat spec/rulings/R7887000.md | head -20; grep -n -i \\\"adding a ruling\\\" -A25 spec/README.md | head -50\"}\n- said: Writing the plan.\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-7945/.bot-plan.md\", \"content\": \"## Decisions\\n\\n- **Rating: medium.** Web-only (stats sync + one spec note); no engine, AI, migration or cross-crate c\u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"Web-only change to stats/sync.ts, its tests and one spec sentence with a new ruling. It touches no engine, AI or migration, no cross-crate contract, and far fewer than 40 files.\"} -->\n- Bash: {\"command\": \"tail -3 /tmp/claude-1001/-home-runner-work--temp-work-item-7945/1e59ed5c-7f8b-4761-93c2-96b372123a0/tasks/bwqhy4b29.output\"}\n- tool error: Exit code 1 tail: cannot open '/tmp/claude-1001/-home-runner-work--temp-work-item-7945/1e59ed5c-7f8b-4761-93c2-96b372123a0/tasks/bwqhy4b29.output' for reading: No such file or directory\n- Bash: {\"command\": \"tail -3 /tmp/claude-1001/-home-runner-work--temp-work-item-7945/*/tasks/bwqhy4b29.output\"}\n- said: The `spec next` run printed R7945000, the id the plan names, so the draft stands as written. <!-- bot: {\"difficulty\": \"medium\", \"why\": \"Web-only change to stats/sync.ts, its tests and one spec sentence with a new ruling. It touches no engine, AI or migration, no cross-crate contract, and far fewer \u2026"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-1",
       "owner_since": "2026-12-17T05:18:31Z",
       "owner_why": "handed off from `muse-2`: `muse-2` is busy: its lanes are all taken",
@@ -56246,9 +56238,9 @@
       "provider": "claude-1",
       "queued_at": "2026-12-17T05:16:08Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "49982617010",
+      "run_id": "pending:c556e274-1797485551",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-17T05:18:31Z",
+      "started_at": "2026-12-17T05:33:14Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -56639,9 +56631,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-17T05:32:16Z",
+    "at": "2026-12-17T05:33:14Z",
     "url": "",
-    "what": "review #7948 on claude-6"
+    "what": "build #7945 on claude-1"
   },
   "last_sweep": {
     "at": "2026-12-17T05:14:43Z",
