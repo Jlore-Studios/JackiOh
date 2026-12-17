@@ -57638,7 +57638,8 @@
     "7975": {
       "owner": "muse-2",
       "owner_since": "2026-12-17T07:58:31Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "7976": {
       "owner": "muse-2",
@@ -84106,13 +84107,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-09T23:34:32Z",
-        "number": 6275,
-        "title": "Patch: the pool probe also rotates the shared and run suites on the daily run",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-09T20:40:29Z",
         "number": 6263,
         "title": "Patch: the hourly daily-games sweep reads the server's answer, so the Worker stops counting it as open forever",
@@ -85504,6 +85498,13 @@
         "title": "Patch: Start disconnect grace for an absent seat after a restart or no-show",
         "verdict": "came to nothing",
         "why": "closed unbuilt by a person (completed)"
+      },
+      {
+        "at": "2026-12-17T07:58:42Z",
+        "number": 7975,
+        "title": "Patch: fork-screen the AI's death share on the improve-dev fork screen",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
       }
     ],
     "declined": [
