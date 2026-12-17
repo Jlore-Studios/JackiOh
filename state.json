@@ -61172,6 +61172,13 @@
     "8085": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-17T15:48:38Z",
+        "difficulty": "medium",
+        "provider": "claude-7",
+        "tier": "medium",
+        "why": "A doc-comment-only edit in crates/engine/src/testkit/invariants.rs changes no rules, no AI, no other crate, no migration, and one file, so none of the five hard lines holds."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
