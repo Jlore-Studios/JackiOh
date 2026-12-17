@@ -53,7 +53,8 @@ import { SettingsButton, useSetting } from "../settings/index.ts";
 import AudioToggle from "../audio/AudioToggle.tsx";
 import { getAudioEngine } from "../audio/engine.ts";
 import { FriendsButton } from "../together/FriendsButton.tsx";
-import { formatNumber, formatSeconds, t } from "../i18n/i18n.ts";
+import { formatNumber, t } from "../i18n/i18n.ts";
+import { formatClock } from "./Clock.tsx";
 import { BadgeBubble } from "./badgeBubble.tsx";
 import { EventTag } from "./EventTag.tsx";
 import { FOCUS_HOME } from "./focusKeeper.ts";
@@ -948,7 +949,7 @@ export default function Board({
               pressed={pressed}
               onPress={pressEndTurn}
             />
-            {turnClock ?? (view.clockMs !== null && <span className="clock turn-mechanism-clock">{formatSeconds(Math.ceil(view.clockMs / 1000))}</span>)}
+            {turnClock ?? (view.clockMs !== null && <span className="clock turn-mechanism-clock">{formatClock(view.clockMs)}</span>)}
           </div>
           {market === undefined ? null : (
             <Marketplace view={view} legal={market.legal} onAction={market.onAction} open={marketOpen} onOpenChange={openMarket} />
