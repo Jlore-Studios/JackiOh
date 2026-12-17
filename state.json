@@ -57658,7 +57658,8 @@
     "8147": {
       "owner": "muse-2",
       "owner_since": "2026-12-17T23:29:44Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "0aed8839a3551c80",
@@ -84121,13 +84122,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-21T04:25:04Z",
-        "number": 4377,
-        "title": "Patch: card controls announce the card's full rules text to screen readers",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-21T04:24:04Z",
         "number": 4370,
         "title": "Patch: a Duos hotseat spec folds its log through the replay check",
@@ -85519,6 +85513,13 @@
         "title": "Patch: practice offers a Beginner opponent below Easy, one that starts behind",
         "verdict": "came to nothing",
         "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-17T23:29:51Z",
+        "number": 8147,
+        "title": "Patch: frame-probe stops only the preview it started",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
       }
     ],
     "declined": [
