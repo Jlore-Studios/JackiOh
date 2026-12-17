@@ -58635,6 +58635,13 @@
     "8038": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-17T09:58:10Z",
+        "difficulty": "hard",
+        "provider": "muse-2",
+        "tier": "medium",
+        "why": "Rule 2 (The AI: its decisions or its search) decides it: the fix lands in crates/ai/src/evaluate.rs or config.rs AI_SEARCH lists"
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
