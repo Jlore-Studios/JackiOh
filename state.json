@@ -62243,7 +62243,8 @@
     "8100": {
       "owner": "muse-1",
       "owner_since": "2026-12-17T18:00:59Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "0aed8839a3551c80",
@@ -88691,13 +88692,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-25T02:18:47Z",
-        "number": 4819,
-        "title": "Patch: a 1v1 replay's viewer offers Download JSON for the game's own replays, as its list rows and the Duos viewer already do",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-24T18:57:51Z",
         "number": 4769,
         "title": "Patch: the AI reads its Tipsy-blurred cards as blurred",
@@ -90089,6 +90083,13 @@
         "title": "Patch: the AI plays the cards its sweep found it never plays",
         "verdict": "came to nothing",
         "why": "the bot could not build it: Close issue #8039 as won't-fix. You answered \"1\" to the earlier question, which means no AI code change and no SHADOW_BAN edit. There is nothing left for the bot to build or deliver. Closing it also stops the loop where the harness keeps sending back the empty diff. The d"
+      },
+      {
+        "at": "2026-12-17T18:01:08Z",
+        "number": 8100,
+        "title": "Patch: the board's following overlays ride translate, not left/top",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
       }
     ],
     "declined": [
