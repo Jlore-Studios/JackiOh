@@ -55995,9 +55995,11 @@
         "by": "`muse` (medium)",
         "sha": "333af44332a6e0768e8cf989de367dc9e75de95f"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-17T03:41:35Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-17T04:58:24Z",
         "family": "muse",
@@ -56007,6 +56009,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- Full server suite still running in the background \u2014 I'll report once its result lands.\n- Verification so far, with the full suite still running:\n- - New `queue_readout_counts` read works on both stores, and the readout bodies are unchanged.\n- - `fmt`, `clippy -p jackioh-server`, and `spec check` pass; CHECK 20 passes against real Postgres in Docker, and the Postgres store suite (all 3 shards) passes including the new contract test.\n- I'll confirm the full `cargo test -p jackioh-server` result when it lands.\n- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the queue population readout counts its two aggregates in one database round trip\"} -->\n- `GET /api/queue/population` now answers both readout figures with one store call instead of two. New `Tx::queue_readout_counts(since) -> QueueReadout { waits, games }` in [store.rs](crates/server/src/db/store.rs) (next to `TicketWait`), implemented once in [pg.rs](crates/server/src/db/pg.rs) and on\u2026\n- Round trips per cache miss go from 5 to 4 (BEGIN, the once-per-tx `run_as` session stamp, the reads, COMMIT \u2014 the two middle reads merge into one). Nothing was timed, per the plan. Bodies are byte-identical: the existing `r640002_reports_each_mode_s_expected_wait_and_the_last_hour_s_games_and_nothi\u2026\n- How it was checked (all observed, nothing inferred):\n- - `cargo fmt --check` clean; `cargo clippy -p jackioh-server --all-targets -- -D warnings` clean.\n- - `cargo test -p jackioh-server`, exit 0: lib 210, `server` 2266, `server_store` 897 (fake half), exports and stats_memory all ok.\n- - `sh crates/server/tests/sql/run.sh` in Docker: `OK (CHECK 20)` with the new combined probes, which assert the statement uses both `tickets_claimed_at_idx` and `results_ended_at_idx` with no whole-table scan.\n- - `sh crates/server/tests/db/run.sh` (all 3 shards green), including `postgres::r640002_queue_readout_counts_match_the_two_reads`, so the real Postgres statement is verified too \u2014 including the empty-ticket-window left-join case.\n- - `cargo jackioh spec check`: 3572 rulings, 8173 proofs ok. No `spec/` change: behavior is unchanged.\n- Decisions the issue left open: kept the explicit transaction (the `Db` port has no implicit-statement entry point, so the other option meant a new API for no gain); recorded the 5\u21924 count statically rather than timing anything; left the migration-0062 history text in `crates/server/README.md` as wr\u2026\n- Two things for the reviewer: the fake's `queue.readoutCounts` log name is new (the `r1996000` test now counts `(1)` then `(2)` on it instead of the two old names \u2014 same TTL-boundary checks, not weaker); and the contract test re-seeds mid-test because one timeline cannot hold both an empty-ticket-wi\u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-7917 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-7917/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 7917,
       "kind": "review",
       "live": "reviewing",
