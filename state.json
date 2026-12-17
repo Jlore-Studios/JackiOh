@@ -82794,42 +82794,6 @@
         "approver": {
           "family": "claude",
           "model": "opus",
-          "provider": "claude-6",
-          "tier": "strong"
-        },
-        "builder": {
-          "family": "claude",
-          "provider": "claude-6"
-        },
-        "difficulty": "hard",
-        "done_at": "2026-11-28T15:28:07Z",
-        "every": 5,
-        "findings": 1,
-        "follow_up": 5308,
-        "head": "e93cb4fdf4d44a60d202959fa418918f0711b84c",
-        "issue": 5289,
-        "merged_at": "2026-11-28T15:14:38Z",
-        "n": 645,
-        "pr": 5303,
-        "queued_at": "2026-11-28T15:14:38Z",
-        "reviewer": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-3",
-          "tier": "strong"
-        },
-        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/46158891611",
-        "sha": "f5826243b0c72797a397e851dd714edc08e9f5e0",
-        "started_at": "2026-11-28T15:15:16Z",
-        "status": "done",
-        "title": "Patch: write the card data JSON one record per line, about 260k fewer lines",
-        "tries": 0,
-        "verdict": "findings"
-      },
-      {
-        "approver": {
-          "family": "claude",
-          "model": "opus",
           "provider": "claude-8",
           "tier": "strong"
         },
@@ -86303,7 +86267,9 @@
           "provider": "muse-2"
         },
         "difficulty": "medium",
+        "done_at": "2026-12-17T13:04:12Z",
         "every": 5,
+        "findings": 0,
         "head": "dceefa83d34e21b7fc3148eb2b878cc9fd5ab73c",
         "issue": 8041,
         "merged_at": "2026-12-17T12:57:30Z",
@@ -86316,12 +86282,13 @@
           "provider": "claude-7",
           "tier": "strong"
         },
-        "run_id": "pending:fe8e73db-1797512351",
+        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/50058634856",
         "sha": "b79a6fb270bebee0bf24c36aeeadcf1dd3ef7779",
         "started_at": "2026-12-17T13:00:06Z",
-        "status": "queued",
+        "status": "done",
         "title": "Patch: the three match-found navigations share one delayed-navigation hook",
-        "tries": 0
+        "tries": 0,
+        "verdict": "clean"
       }
     ],
     "count": 1145
