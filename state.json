@@ -54689,13 +54689,6 @@
     "7916": {
       "action": "plan",
       "asks": [],
-      "build_next": {
-        "from_run": "49948810753",
-        "model": "sonnet",
-        "provider": "claude-4",
-        "since": "2026-12-17T01:32:44Z",
-        "until": "2026-12-17T02:02:44Z"
-      },
       "difficulty_by": {
         "at": "2026-12-17T01:32:28Z",
         "difficulty": "medium",
@@ -54704,6 +54697,21 @@
         "why": "Rule lines 1-5 don't hold: the change is confined to `send_pushes` in crates/server/src/daily/notify.rs plus a new config constant and tests, with no engine, AI, cross-crate, migration or 40-file change."
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          7896,
+          7892
+        ],
+        "building": [
+          7892
+        ],
+        "ends": "2026-12-17T03:35:42Z",
+        "paths": [
+          "crates/server/src/daily/notify.rs",
+          "crates/server/tests/api/daily.rs"
+        ],
+        "since": "2026-12-17T01:35:42Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-17T01:20:38Z",
