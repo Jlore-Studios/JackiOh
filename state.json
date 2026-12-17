@@ -54387,11 +54387,11 @@
       "action": "plan",
       "asks": [],
       "difficulty_by": {
-        "at": "2026-12-17T00:39:59Z",
+        "at": "2026-12-17T00:59:49Z",
         "difficulty": "hard",
-        "provider": "muse-2",
-        "tier": "medium",
-        "why": "Engine rules (crates/engine/src/): call sites include game logic such as attack_summon, card_on_card, and call_to_chaos, so rule 1 holds."
+        "provider": "claude-4",
+        "tier": "strong",
+        "why": "Rule 1 (engine rules): the edits land in crates/engine/src game logic (marketplace, call_to_chaos, card_on_card, delayed discard), and rule 3 (across crates): jackioh-run must call a new pub engine helper; the bot already rated it hard"
       },
       "failures": 0,
       "forced": false,
