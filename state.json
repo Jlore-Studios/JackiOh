@@ -59116,12 +59116,12 @@
     "what": "plan #8043 on muse-1"
   },
   "last_sweep": {
-    "at": "2026-12-17T10:27:04Z",
+    "at": "2026-12-17T10:38:14Z",
     "notes": [
-      "delivered plan #8041 on muse-2 (run 50029868436): planned",
-      "started build #8041 on muse-2 (run 50032094479)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` is busy; `claude-4` is busy; `claude-6` is idle, but nothing queued is for it; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #8028 behind #7599 (being built now), #7948 and #7962 (being built now) (`apps/web/src/game/Board.tsx`, `apps/web/src/game/Hand.test.tsx`, `apps/web/src/game/Hand.tsx` and 2 more), until 05:08 at most; #8029 behind #7599 (being built now), #7948, #8019 and #8036 (`apps/web/src/game/board.css`, `apps/web/src/typography.test.ts`), until 05:01 at most; #8031 behind #7948 (`e2e/README.md`), until 05:20 at most",
-      "pruned 2 plan file(s) older than 7 days"
+      "delivered review #8046 on claude-3 (run 50031499249): approved",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is idle, but nothing queued is for it; `claude-7` is busy; `claude-8` is busy; `claude-1` is busy; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #8028 behind #7599 (being built now), #7948 and #7962 (being built now) (`apps/web/src/game/Board.tsx`, `apps/web/src/game/Hand.test.tsx`, `apps/web/src/game/Hand.tsx` and 2 more), until 05:08 at most; #8029 behind #7599 (being built now), #7948, #8019 and #8036 (`apps/web/src/game/board.css`, `apps/web/src/typography.test.ts`), until 05:01 at most; #8031 behind #7948 (`e2e/README.md`), until 05:20 at most; #8038 behind #7885 (being built now), #7942, #7951 (being built now) and #7975 (being built now) (`crates/ai/src/config.rs`, `spec/09-architecture/9.9-practice-ai.md`), until 06:44 at most; #8042 behind #7948 and #8041 (being built now) (`apps/web/src/routes/practice.tsx`, `apps/web/src/routes/play.tsx`), until 06:33 at most",
+      "merge queue: #8036: `web (unit 4/6)` red in its queue build (run 50031337629); waiting for the builds ahead of it to pass the same, since it holds their changes too",
+      "runner gate: started 0 of 1 waiting run(s); 1 wait for room (71 of 57 runner(s) held or promised); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.), nor by force (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/force-cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -59825,7 +59825,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-17T10:27:04Z",
+  "loop_tick": "2026-12-17T10:38:14Z",
   "machine_disk": {
     "issue": null,
     "reading": {
