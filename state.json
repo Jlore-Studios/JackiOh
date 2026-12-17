@@ -81159,6 +81159,10 @@
       "7916": {
         "at": "2026-12-17T01:07:56Z",
         "why": "Sequential per-device push sends with 10s timeout confirmed at notify.rs:387 and webpush.rs:267, so concurrent fan-out keeps exactly-once marking while the plan measures worst-case per-account time before and after."
+      },
+      "7917": {
+        "at": "2026-12-17T01:08:01Z",
+        "why": "Two sequential aggregate queries per cache miss confirmed at queue.rs:1548-1549 with the 5s cache at config.rs:536, so a single combined read keeps bodies identical while the plan records round trips before and after."
       }
     },
     "auto_approved": [
