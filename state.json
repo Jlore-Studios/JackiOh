@@ -77953,42 +77953,6 @@
     "checks": [
       {
         "approver": {
-          "family": "gemini",
-          "model": "gemini-3.8-flash-high",
-          "provider": "agy",
-          "tier": "medium"
-        },
-        "builder": {
-          "family": "gemini",
-          "provider": "agy"
-        },
-        "difficulty": "medium",
-        "done_at": "2026-11-26T21:05:00Z",
-        "every": 5,
-        "findings": 1,
-        "follow_up": 5120,
-        "head": "bfd67d26753e761e1fd28c60996aa9291b55d494",
-        "issue": 5099,
-        "merged_at": "2026-11-26T20:50:42Z",
-        "n": 615,
-        "pr": 5115,
-        "queued_at": "2026-11-26T20:50:42Z",
-        "reviewer": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-8",
-          "tier": "strong"
-        },
-        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/45894714262",
-        "sha": "cd5380f08472b80a439b9a85f31fa87d86a61167",
-        "started_at": "2026-11-26T20:57:17Z",
-        "status": "done",
-        "title": "Patch: a pull request that changes a card also runs the e2e specs whose seeded games deal or name that card, within a time cap",
-        "tries": 0,
-        "verdict": "findings"
-      },
-      {
-        "approver": {
           "family": "claude",
           "model": "opus",
           "provider": "claude-3",
@@ -81465,7 +81429,10 @@
           "provider": "muse-1"
         },
         "difficulty": "medium",
+        "done_at": "2026-12-17T01:59:55Z",
         "every": 5,
+        "findings": 1,
+        "follow_up": 7925,
         "head": "a97b617811a7fa2865a200d3be5d93248b39ec20",
         "issue": 7891,
         "merged_at": "2026-12-17T01:52:10Z",
@@ -81478,12 +81445,13 @@
           "provider": "claude-1",
           "tier": "strong"
         },
-        "run_id": "pending:c130249e-1797472307",
+        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/49954467906",
         "sha": "23cf05bb0c66e5fec4a99e5f91880bd7653953a8",
         "started_at": "2026-12-17T01:52:47Z",
-        "status": "queued",
+        "status": "done",
         "title": "Patch: fetchAudioBytes keeps one timeout for an audio download instead of two",
-        "tries": 0
+        "tries": 0,
+        "verdict": "findings"
       }
     ],
     "count": 1115
