@@ -56659,15 +56659,8 @@
       "taken_asks": []
     },
     "7952": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "49989702322",
-        "model": "sonnet",
-        "provider": "claude-1",
-        "since": "2026-12-17T06:14:39Z",
-        "until": "2026-12-17T06:44:39Z"
-      },
       "difficulty_by": {
         "at": "2026-12-17T06:14:27Z",
         "difficulty": "medium",
@@ -56686,10 +56679,9 @@
         "reason": "planned on sonnet",
         "trail": "- Bash: {\"command\": \"cd analysis/notebooks && python3 -c \\\"\\nimport json\\nnb=json.load(open('03-ai-sweep-and-generations.ipynb'))\\nfor i in (20,21,22,23,24):\\n c=nb['cells'][i]; print(i,c['cell_type'],c.get(\u2026\n- Bash: {\"command\": \"python3 -c \\\"\\nimport json\\nnb=json.load(open('03-ai-sweep-and-generations.ipynb'))\\nfor i in (21,22,23):\\n c=nb['cells'][i]; print(i,c['cell_type'],c.get('id'), c.get('outputs') and 'HA\u2026\n- Bash: {\"command\": \"cd notebooks; python3 -c \\\"\\nimport json\\nnb=json.load(open('03-ai-sweep-and-generations.ipynb'))\\nfor i in (22,23):\\n c=nb['cells'][i]; print(i,c['cell_type'],c.get('id')); print(''.joi\u2026\n- Bash: {\"command\": \"cd analysis 2>/dev/null; sed -n 860,1010p tests/test_notebooks.py; grep -n \\\"aiRejected\\\\|ai_rejected\\\\|def game\\\\|def report\\\" tests/test_duos_gate.py | head -20\"}\n- Bash: {\"command\": \"sed -n 50,100p tests/test_duos_gate.py; grep -n \\\"aiRejected\\\" -r ../crates/ai/src/duos.rs | head -5\"}\n- Bash: {\"command\": \"cd ..; grep -n \\\"ai_rejected\\\\|ai_rejected\\\" crates/ai/src/duos.rs | head -8\"}\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-7952/.bot-plan.md\", \"content\": \"## Decisions\\n\\n- **Keep `DUOS_COUNTS` unchanged.** Cell 21 uses it for `clean`, the `FAILS:` reasons and cell 23's `f\u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"None of the five hard lines holds: the change is a few lines in two cells of one analysis notebook plus a test, with no engine, AI, cross-crate, migration or large-diff work.\"} -->"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-1",
       "owner_since": "2026-12-17T06:10:31Z",
       "owner_why": "handed off from `muse-4`: `muse-4` is busy: its lanes are all taken",
@@ -56702,9 +56694,9 @@
       "provider": "claude-1",
       "queued_at": "2026-12-17T06:08:18Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "49989702322",
+      "run_id": "pending:697be39a-1797488325",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-17T06:10:31Z",
+      "started_at": "2026-12-17T06:19:29Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -56908,9 +56900,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-17T06:18:30Z",
+    "at": "2026-12-17T06:19:29Z",
     "url": "",
-    "what": "plan #7953 on claude-6"
+    "what": "build #7952 on claude-1"
   },
   "last_sweep": {
     "at": "2026-12-17T06:02:42Z",
