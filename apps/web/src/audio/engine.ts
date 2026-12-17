@@ -490,6 +490,12 @@ export function createAudioEngine(options: AudioEngineOptions = {}): MatchFeelAu
     void loadSfx().then(setSfx).catch(() => {});
     if (ctx !== null && ctx.state === "closed") teardownClosed();
     if (ctx === null) createFresh();
+    // A view that arrived while locked held its voice keys (B1); fetch them now a context exists.
+    if (ctx !== null && heldPreload !== null) {
+      const held = heldPreload;
+      heldPreload = null;
+      preloadVoices(held);
+    }
     if (ctx === null || ctx.state === "running") return;
     try {
       void ctx.resume().then(notifyState, () => {});
@@ -1250,8 +1256,13 @@ export function createAudioEngine(options: AudioEngineOptions = {}): MatchFeelAu
 
   function preloadVoices(keys: readonly VoiceKey[]): void {
     try {
-      if (ctx === null || disposed) return;
+      if (disposed) return;
       if (!voiceWanted()) return;
+      if (ctx === null) {
+        // Locked (B1): hold the keys in memory without fetching, so unlock() fetches them.
+        heldPreload = [...keys];
+        return;
+      }
       if (loadedManifest === null) {
         heldPreload = [...keys];
         void loadSoundTables().then(onTablesLoaded).catch(() => {});
