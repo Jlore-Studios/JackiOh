@@ -54812,6 +54812,7 @@
     "7920": {
       "action": "build",
       "asks": [],
+      "died": 0,
       "difficulty_by": {
         "at": "2026-12-17T02:01:23Z",
         "difficulty": "hard",
