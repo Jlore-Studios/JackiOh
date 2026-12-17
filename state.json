@@ -56806,7 +56806,7 @@
       }
     },
     "7962": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
       "failures": 0,
       "file_wait": {
@@ -56834,25 +56834,24 @@
         "reason": "planned on opus",
         "trail": "sys\\nd=json.load(sys.stdin)['units']\\nc=json.load(open('crates/tools/comment-density.json'))\\\u2026\n- Bash: {\"command\": \"timeout 300 cargo jackioh comments report --json 2>/dev/null | python3 -I -c \\\"\\nimport json,sys\\nd=json.load(sys.stdin)['units']\\nprint(json.dumps(d)[:800])\\n\\\"\", \"description\": \"Print \u2026\n- Bash: {\"command\": \"grep -n \\\"it(\\\\|describe(\\\\|count\\\" apps/web/src/game/OpponentChoice.test.tsx | head -40\", \"description\": \"Survey OpponentChoice tests\"}\n- Bash: {\"command\": \"sed -n 1,108p apps/web/src/game/OpponentChoice.test.tsx; sed -n 136,153p apps/web/src/game/OpponentChoice.test.tsx\", \"description\": \"Read OpponentChoice test details\"}\n- Bash: {\"command\": \"grep -rn \\\"optionCount\\\\|other_seats_option_count\\\" crates/cards/src crates/cards/tests crates/engine/tests crates/server 2>/dev/null | grep -v \\\"^crates/engine/tests/rules/view_for.rs\\\"\u2026\n- Bash: {\"command\": \"sed -n 60,90p crates/engine/tests/rules/prompt_kinds.rs; sed -n 345,365p crates/cards/src/scripts/classic_plus/c042_kys_test.rs; sed -n 360,380p crates/cards/src/scripts/classic_plus/c03\u2026\n- Bash: {\"command\": \"sed -n 30,58p crates/engine/tests/rules/prompt_kinds.rs; grep -rn \\\"sees_only\\\\|fn elsewhere\\\\|Some(4)\\\\|=> 4\\\\|<= 4\\\\|> 4\\\" crates/engine/tests/rules/prompt_kinds.rs | head\", \"descripti\u2026\n- Bash: {\"command\": \"grep -rn \\\"Vanguard\\\\|ETHICS\\\\|five options\\\\|5 options\\\\|past DISCOVER\\\\|past the limit\\\" e2e/cypress e2e/support apps/web/src --include=*.ts --include=*.tsx | grep -v \\\"stinkyscape91Re\u2026\n- Bash: {\"command\": \"python3 -I -c \\\"\\nimport json\\nd=json.load(open('crates/cards/chinese.json'))\\nfor k in ['vainglorious-038','vainglorious-044','vainglorious-054','vainglorious-069','stinkyscape-163']:\\n\u2026\n- Bash: {\"command\": \"grep -n \\\"component\\\" .github/workflows/ci.yml | head -20; grep -n \\\"component\\\" .github/workflows/super.yml | head -10\", \"description\": \"Check whether CI runs Cypress component specs\"}\n- Bash: {\"command\": \"sed -n 36,50p .github/workflows/ci.yml\", \"description\": \"Read CI header on changed component specs\"}\n- Bash: {\"command\": \"python3 -I -c \\\"\\nimport json\\nd=json.load(open('e2e/scripts/spec-map.json'))\\nprint(type(d), list(d)[:5] if isinstance(d,dict) else '')\\nfor k,v in (d.items() if isinstance(d,dict) else\u2026\n- Bash: {\"command\": \"python3 -I -c \\\"\\nimport json\\nd=json.load(open('e2e/scripts/spec-map.json'))['component']\\nprint(type(d))\\nitems = d.items() if isinstance(d,dict) else enumerate(d)\\nfor k,v in items:\\n\u2026\n- Bash: {\"command\": \"ls e2e/scripts/; grep -rln \\\"spec-map.json\\\" e2e/scripts scripts crates/tools/tests 2>/dev/null | head; grep -n \\\"spec-map\\\" e2e/README.md | head -5\", \"description\": \"Find how spec-map.j\u2026\n- Bash: {\"command\": \"sed -n 86,96p e2e/README.md\", \"description\": \"Read spec-map maintenance rules\"}\n- Bash: {\"command\": \"grep -n \\\"weight\\\" e2e/README.md | head -8; grep -rn \\\"component\\\" apps/web/src/net/e2e-smoke-selection.test.ts | head -10\", \"description\": \"Check spec weights and selection test require\u2026\n- Bash: {\"command\": \"sed -n 2976,3010p apps/web/src/game/board.css; grep -n \\\"grid-template-areas\\\" apps/web/src/game/board.css | head -5\", \"description\": \"Read the desktop board grid areas\"}\n- Bash: {\"command\": \"grep -rn 'className=\\\"field\\\\|className={`field\\\\|\\\"field\\\"' apps/web/src/game/Board.tsx | head -5; grep -rn \\\"data-testid=\\\\\\\"field\\\\\\\"\\\\|testid.field\\\\b\\\\|field: \\\\\\\"\\\" apps/web/src/ga\u2026\n- Bash: {\"command\": \"grep -n \\\"pub const OPENING_DRAW\\\\|pub const MULLIGAN\\\\|SECOND_PLAYER\\\" crates/engine/src/config.rs | head; grep -rn \\\"mulligan\\\" e2e/cypress/component/*.cy.tsx | grep -i \\\"width\\\\|row\\\\\u2026\n- Bash: {\"command\": \"sed -n 28,34p apps/web/README.md | cut -c1-1500; grep -n \\\"two by two\\\\|2\\u00d72\\\\|2x2\\\\|two rows\\\" apps/web/README.md | head\", \"description\": \"Read web README paragraph on the choice li\u2026\n- Bash: {\"command\": \"grep -n \\\"export const SHIPPED_SETS\\\" -A3 apps/web/src/wire/engineConfig.ts | cut -c1-400\", \"description\": \"Check SHIPPED_SETS length\"}\n- Bash: {\"command\": \"sed -n 1,15p crates/engine/tests/export_config.rs; grep -n \\\"export_config\\\" -A4 crates/engine/Cargo.toml\", \"description\": \"Check how engineConfig.ts is regenerated\"}\n- Bash: {\"command\": \"grep -rln \\\"prompt.css\\\" apps/web/src --include=*.test.* | head; grep -rn \\\"21vh\\\\|50% - 5px\\\\|prompt-card--choice {\\\" apps/web/src --include=*.test.* | head\", \"description\": \"Find tests\u2026\n- Bash: {\"command\": \"sed -n 1,40p apps/web/src/breakpoints.test.ts; sed -n 95,140p apps/web/src/breakpoints.test.ts\", \"description\": \"Read breakpoints test which audits media queries\"}\n- Bash: {\"command\": \"grep -n \\\"prompt.css\\\" apps/web/src/shell/viewportTwins.test.tsx apps/web/src/surfaces.test.ts apps/web/src/game/PromptBare.test.tsx apps/web/src/game/Prompt.test.tsx apps/web/src/test/u\u2026\n- Bash: {\"command\": \"sed -n 1,12p apps/web/src/shell/viewportTwins.test.tsx; sed -n 180,230p apps/web/src/shell/viewportTwins.test.tsx; sed -n 270,300p apps/web/src/surfaces.test.ts | head -5; sed -n 1,20p a\u2026\n- Bash: {\"command\": \"grep -rn \\\"four options\\\\|4 options\\\\|or fewer options\\\\|MODE_TEXT\\\" docs/ADDING_CARDS.md crates/cards/README.md 2>/dev/null | head -5\", \"description\": \"Check ADDING_CARDS for the option\u2026\n- Bash: {\"command\": \"grep -n \\\"prompt.css\\\\|prompt-card--choice\\\\|choice\\\" apps/web/src/test/ux/board-ux.test.tsx | head -10; grep -rn \\\"prompt-card--choice\\\\|choice-card-art\\\\|46%\\\" apps/web/src --include=*\u2026\n- Bash: {\"command\": \"ls ~/.cache/Cypress 2>/dev/null | head -3; which google-chrome chromium chromium-browser 2>/dev/null | head -2; grep -n \\\"test:component\\\" e2e/package.json\", \"description\": \"Check whethe\u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-7962/.bot-plan.md\", \"content\": \"## Decisions\\n\\n1. **Ruling.** `cargo jackioh spec next 7962` prints **R7962000**. Write a new note that amends R26460\u2026\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-7962/.bot-plan.md\", \"old_string\": \" - The Cypress binary is not cached here. If it cannot run, say so; CI's `e2e component (chan\u2026\n- said: Planned."
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
-      "owner": "claude-7",
-      "owner_since": "2026-12-17T06:39:17Z",
-      "owner_why": "it plans it",
+      "live": "building",
+      "owner": "claude-4",
+      "owner_since": "2026-12-17T09:01:42Z",
+      "owner_why": "handed off from `claude-7`: `claude-7` is busy: its lanes are all taken",
       "pending_request": false,
       "planned_at": "2026-12-17T06:58:08Z",
       "planned_by": "`claude-7` (claude, `opus`, strong)",
       "planned_by_id": "claude-7",
       "planned_model": "opus",
       "planned_tier": "strong",
-      "provider": "claude-7",
+      "provider": "claude-4",
       "queued_at": "2026-12-17T06:38:38Z",
       "requested_by": "MaxGoetzmann",
-      "run_id": "49993815392",
+      "run_id": "pending:d99bfd1d-1797498046",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-17T06:39:17Z",
+      "started_at": "2026-12-17T09:01:42Z",
       "stop_requested": false,
       "taken_asks": []
     },
@@ -58194,9 +58193,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-17T08:55:25Z",
+    "at": "2026-12-17T09:01:42Z",
     "url": "",
-    "what": "plan #8029 on claude-7"
+    "what": "build #7962 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-17T08:56:35Z",
