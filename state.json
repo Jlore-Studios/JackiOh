@@ -57712,9 +57712,17 @@
       "taken_asks": []
     },
     "8152": {
+      "failures": 0,
+      "forced": false,
+      "interruptions": 0,
+      "kind": "build",
       "owner": "muse-1",
       "owner_since": "2026-12-17T23:53:02Z",
       "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "pending_request": false,
+      "queued_at": "2026-12-17T23:53:31Z",
+      "requested_by": "jgoetzmann-bot",
+      "stop_requested": false,
       "suggestion": true
     },
     "8153": {
