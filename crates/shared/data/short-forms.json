@@ -223,6 +223,12 @@
         "en": "Reveals when your opponent's turn ends: Lock all lanes but one. Heroes go to 1 health. Spells in hands are discarded. Fill your hand with free Book of Buffs."
       }
     },
+    "stinkyscape-006": {
+      "base": {
+        "en": "Tradable\nCry: If you are on no Quest, embark on one. Then complete the current stage on all your Quests.",
+        "zh": "可交易\n战吼：如果你没有在进行任务，踏上一场任务。然后完成你所有任务的当前阶段。"
+      }
+    },
     "stinkyscape-007": {
       "radiant": "clamp"
     },
@@ -432,6 +438,16 @@
       },
       "radiant": {
         "en": "Set: Secretly pick a card in their hand.\nReveals if they play it: Take control of it."
+      }
+    },
+    "stinkyscapeplus-046": {
+      "base": {
+        "en": "Disenchant\nGive a Unit Immutable, Immune to Spells and Armor {armor}.\nDisenchanted: cast this on a random deck Unit.",
+        "zh": "分解\n使一个单位获得不可变、法术免疫和护甲{armor}。\n被分解时：对牌库中的随机单位施放此牌。"
+      },
+      "radiant": {
+        "en": "Disenchant\nGive a Unit Immutable, Immune to Spells, Armor {armor} and Evasive.\nDisenchanted: cast this on a random deck Unit.",
+        "zh": "分解\n使一个单位获得不可变、法术免疫、护甲{armor}和闪避。\n被分解时：对牌库中的随机单位施放此牌。"
       }
     },
     "stinkyscapeplus-055": {
