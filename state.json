@@ -56601,6 +56601,7 @@
         "question": "Should the fork screen run its full 200 deals (about 30 more hours, about 120 core-hours, over several runs), or stop now and record 0.5 as kept because 0.75 turns the two scenes red?",
         "why": "0.75 can't ship once a ruling's scene goes red, which the issue names as evidence to revert by. The full screen would cost about 30 times the issue's stated budget and could not change the result."
       },
+      "died": 0,
       "difficulty_by": {
         "at": "2026-12-17T06:42:48Z",
         "difficulty": "hard",
