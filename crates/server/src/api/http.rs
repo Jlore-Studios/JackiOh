@@ -442,14 +442,15 @@ fn is_ipv4(address: &str) -> bool {
     address.parse::<Ipv4Addr>().is_ok()
 }
 
-/// 1 to `max` ASCII digits.
-fn is_digits(text: &str, max: usize) -> bool {
-    !text.is_empty() && text.len() <= max && text.bytes().all(|byte| byte.is_ascii_digit())
+/// 1 or more ASCII digits.
+fn is_digits(text: &str) -> bool {
+    !text.is_empty() && text.bytes().all(|byte| byte.is_ascii_digit())
 }
 
+/// Four dot-separated runs of digits, each at most three long (an octet).
 fn is_dotted_quad_shape(text: &str) -> bool {
     let parts: Vec<&str> = text.split('.').collect();
-    parts.len() == 4 && parts.iter().all(|part| is_digits(part, 3))
+    parts.len() == 4 && parts.iter().all(|part| part.len() <= 3 && is_digits(part))
 }
 
 fn bracketed_host(address: &str) -> Option<&str> {
@@ -464,17 +465,13 @@ fn bracketed_host(address: &str) -> Option<&str> {
         return Some(host);
     }
     let port = after.strip_prefix(':')?;
-    if is_digits(port, usize::MAX) {
-        Some(host)
-    } else {
-        None
-    }
+    if is_digits(port) { Some(host) } else { None }
 }
 
 /// The IPv4 address without its port, when it has one.
 fn ipv4_without_port(address: &str) -> Option<&str> {
     let (host, port) = address.split_once(':')?;
-    if is_dotted_quad_shape(host) && is_digits(port, usize::MAX) {
+    if is_dotted_quad_shape(host) && is_digits(port) {
         Some(host)
     } else {
         None

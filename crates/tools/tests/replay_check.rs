@@ -12,7 +12,7 @@ use jackioh_engine::testkit::golden::HOTSEAT_HASH;
 use serde_json::{Value, json};
 
 #[path = "fixtures/hashes.rs"]
-mod hashes;
+pub mod hashes;
 
 #[path = "support.rs"]
 pub mod support;

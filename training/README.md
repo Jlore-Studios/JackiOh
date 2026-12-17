@@ -79,7 +79,7 @@ src/practice/claim.test.ts`, after `sh scripts/build-wasm.sh`) and commits it wi
   measures the change at the moves it changes; it keeps a change when `forkEdgeLow` is above 0 and
   reads `inconclusive: true` below `SCREEN_MIN_DECIDED` live forks. `--save <path>` (R4607000)
   appends each finished deal to the file as soon as it is done, and a rerun of the same command
-  plays only the deals still missing.
+  plays only the deals still missing; the deal screen takes it too, for its own deals.
 - `cargo jackioh agent` is this build's AI speaking JSON lines on stdin and stdout (`info`,
   `decide`, `miss`, `quit`; SURFACE §14.1). `bin:<path>` spawns `<path> agent`. The referee holds the true
   state and sends each agent only `redact(state, seat)` (R185). Below full skill a `bin:` seat's missed

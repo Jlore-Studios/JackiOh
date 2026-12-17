@@ -43,8 +43,9 @@
 //!      R1571000, R2975000); not for a tutorial seat (R2533000).
 //!   I14 every action `legal_actions` lists, `reduce` accepts (§10.2), I8's converse: up to `I14_ACTION_CAP`
 //!      per seat, on a copy, held to the stateless invariants (I5, I7, I10, I11, I16, I17) and to I19, I21,
-//!      I22 and I23. At setup and every `I14_GATE_STRIDE`-th state; in Duos on every seat's `duos_legal_actions`
-//!      through `duos_reduce`, each duel a branch changes held so, and the pools (§13.4, R7358000).
+//!      I22, I23 and I29. At setup and every `I14_GATE_STRIDE`-th state; in Duos on every seat's
+//!      `duos_legal_actions` through `duos_reduce`, each duel a branch changes held so, and the pools (§13.4,
+//!      R7358000).
 //!   I15 each Activate ability a seat may see is `usable` exactly when listed, else carries `reason` (§10.8,
 //!      R384, R3061000).
 //!   I16 every card's record agrees with its pile (§3.2, R78, R766): `zone`, `owner` and `controller` (R747,
@@ -92,7 +93,8 @@
 //!      exiles it too), either row, either seat, a GIGA met once (R3554002, `void_standing_findings`), the
 //!      settled-state complement of I27.
 //!   I29 a card lying on a unit zone, no Unit, is no attacker or target, takes no combat damage and switches
-//!      no position (R4665000, §3.2: `lying_step_findings`, `lying_listing_findings`).
+//!      no position (R4665000, §3.2: `lying_step_findings`, `lying_listing_findings`); I14's branches and each
+//!      Duos duel run the step.
 //!   I30 no settled card's keywords carry both Lucky and Unlucky (R6554000).
 
 use std::cell::Cell;
@@ -4114,7 +4116,7 @@ fn sampled<T>(legal: &[T], rotate: u32) -> Vec<&T> {
 }
 
 /// I14 for one seat (§10.2): each `sampled` action reduced on a copy; a refusal, panic, stateless violation,
-/// or I19, I21, I22 or I23 finding is a finding. Empty when clean.
+/// or I19, I21, I22, I23 or I29 finding is a finding. Empty when clean.
 pub fn listed_refused(
     state: &GameState,
     player: PlayerId,
@@ -4144,10 +4146,12 @@ pub fn listed_findings(
 ) -> Vec<ListedFinding> {
     let mut probed = state.clone();
     probed.applied = Vec::new();
-    // Each branch's starting Dormant cards (I19), Units Immune to Spells (I21) and Immutable cards (I23).
+    // Each branch's starting Dormant cards (I19), Units Immune to Spells (I21), Immutable cards (I23) and
+    // lying cards (I29).
     let slumber = slumber_step(&probed);
     let immune = immune_step(&probed);
     let immutable = immutable_step(&probed);
+    let lying = lying_step(&probed);
     let mut found: Vec<ListedFinding> = Vec::new();
     for body in sampled(legal, state.rng_cursor) {
         let action = Action::new(body.clone(), player, I14_NONCE);
@@ -4209,6 +4213,7 @@ pub fn listed_findings(
                             &result.state,
                             &log,
                         ))
+                        .chain(lying_step_findings(&lying, &result.events, &result.state))
                         .chain(listing)
                         .chain(draws.iter().flat_map(target_draw_findings))
                         .chain(offered_target_findings(&result.state));
@@ -4254,8 +4259,9 @@ pub fn listed_findings(
 
 /// I14 for one Duos seat (§10.2, R7358000): each `sampled` action of `legal` (its `duos_legal_actions`)
 /// reduced on a copy under `I14_NONCE`; a refusal or panic is a finding in the sender's duel, and each duel
-/// the branch changed is held to the stateless invariants and I19, I21, I22 and I23 in its own name, the pools to
-/// §13.4. Never fed to a duel monitor, whose shadows (I2, I4, I12) follow the played game. Empty when clean.
+/// the branch changed is held to the stateless invariants and I19, I21, I22, I23 and I29 in its own name, the
+/// pools to §13.4. Never fed to a duel monitor, whose shadows (I2, I4, I12) follow the played game. Empty when
+/// clean.
 pub fn duos_listed_refused(
     state: &DuosState,
     seat: DuosSeat,
@@ -4271,11 +4277,19 @@ pub fn duos_listed_refused(
     for duel in &mut probed.duels {
         duel.applied = Vec::new();
     }
-    // Each duel's starting Dormant cards (I19), Units Immune to Spells (I21) and Immutable cards (I23).
-    let steps: Vec<(SlumberStep, ImmuneStep, ImmutableStep)> = probed
+    // Each duel's starting Dormant cards (I19), Units Immune to Spells (I21), Immutable cards (I23) and lying
+    // cards (I29).
+    let steps: Vec<(SlumberStep, ImmuneStep, ImmutableStep, LyingStep)> = probed
         .duels
         .iter()
-        .map(|duel| (slumber_step(duel), immune_step(duel), immutable_step(duel)))
+        .map(|duel| {
+            (
+                slumber_step(duel),
+                immune_step(duel),
+                immutable_step(duel),
+                lying_step(duel),
+            )
+        })
         .collect();
     let at = format!(
         "round {}, duel turn {} (seed {})",
@@ -4316,7 +4330,7 @@ pub fn duos_listed_refused(
         }
         let duel_events = duos_duel_events(&result.events);
         for (duel, events) in duel_events.iter().enumerate() {
-            let (Some(before), Some(after), Some((slumber, immune, immutable))) = (
+            let (Some(before), Some(after), Some((slumber, immune, immutable, lying))) = (
                 probed.duels.get(duel),
                 result.state.duels.get(duel),
                 steps.get(duel),
@@ -4336,6 +4350,7 @@ pub fn duos_listed_refused(
                 .chain(slumber_reach_findings(slumber, events, after, &log))
                 .chain(immune_reach_findings(immune, events, after, &log))
                 .chain(immutable_text_findings(immutable, events, after, &log))
+                .chain(lying_step_findings(lying, events, after))
                 .chain(offered_target_findings(after));
             found.extend(branch.map(|finding| {
                 format!("duel {duel}: I14 branch: after {seat} sent {sent} (listed, not played) in {at}: {finding}")
@@ -4965,7 +4980,7 @@ fn plain_combat(
 /// snapshots (I12's chosen action, I18's forecast and hook record, I2's, I19's, I21's and I22's records);
 /// `after` feeds an action's events to the shadow and runs I2, I4, I5, I7, I9, I10, I11, I12, I16, I17, I18,
 /// I19, I20, I21 and I22's draws; `hidden` is I6, I13, I15, I22, I25, I27 and I29's listed targets and open prompt;
-/// `unlisted` is I8; `listed` is I14 (I19 and I21 on each branch).
+/// `unlisted` is I8; `listed` is I14 (I19, I21, I22, I23 and I29 on each branch).
 #[derive(Clone, Debug)]
 pub struct InvariantMonitor {
     turn: i32,
