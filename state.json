@@ -57765,6 +57765,8 @@
       "suggestion": true
     },
     "8156": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-17T23:31:21Z",
@@ -57778,8 +57780,11 @@
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md | head -50; grep -n \\\"since must not be after until\\\\|Since after Until\\\\|range put right\\\" apps/admin/src/*.tsx\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-8145/apps/admin/src/Dashboard.test.tsx\", \"offset\": 935, \"limit\": 110}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-8145/apps/admin/src/Audit.tsx\", \"offset\": 145, \"limit\": 40}\n- Bash: {\"command\": \"cd apps/admin/src && sed -n 1,30p Dashboard.test.tsx | grep -n \\\"import\\\"; grep -n \\\"calls\\\" test/fakes.ts | head\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8145 && python3 - <<'E'\\np='apps/admin/src/Dashboard.test.tsx'\\ns=open(p).read()\\nold=''' expect(fake.sent(\\\"GET\\\", \\\"/api/admin/audit\\\")).toHaveLeng\u2026\n- said: Now the mutation check.\n- Bash: {\"command\": \"cp apps/admin/src/Audit.tsx /tmp/Audit.bak && python3 - <<'E'\\np='apps/admin/src/Audit.tsx'\\ns=open(p).read()\\ns=s.replace(''' setDateError(\\\"since must not be after until\\\");\\n return;'\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: follow-up to #8138 from the after-merge spot-check\"} --> This change fixes the two \"nothing is sent\" assertions that the #8138 spot-check found were vacuous. Only `apps/admin/src/Dashboard.test.tsx` changed. `Audit.tsx` is untouched. - **Since after Unt\u2026"
       },
       "issue": 8145,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-17T23:56:18Z",
         "from_run": "50183813644",
         "gates": [
           {
@@ -57904,7 +57909,11 @@
         "source": "build",
         "until": "2026-12-18T00:24:37Z"
       },
+      "pending_request": false,
+      "provider": "claude-3",
       "queued_at": "2026-12-17T23:54:37Z",
+      "run_id": "pending:e1f14284-1797551727",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17177507021,
@@ -57922,6 +57931,9 @@
         "provider": "claude-3",
         "run": "50183813644"
       },
+      "started_at": "2026-12-17T23:56:18Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -57935,9 +57947,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-17T23:51:23Z",
+    "at": "2026-12-17T23:56:18Z",
     "url": "",
-    "what": "plan #8148 on claude-3"
+    "what": "review #8156 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-17T23:49:22Z",
