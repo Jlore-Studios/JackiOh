@@ -58092,7 +58092,8 @@
     "8029": {
       "owner": "muse-2",
       "owner_since": "2026-12-17T08:51:44Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "0aed8839a3551c80",
@@ -84566,13 +84567,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-09T19:21:47Z",
-        "number": 6253,
-        "title": "Patch: a Defense Position card shakes sideways when it is hit instead of standing upright mid-shake",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-09T19:20:55Z",
         "number": 6251,
         "title": "Patch: an edited e2e spec too heavy for one smoke shard fails the smoke list instead of sitting it out",
@@ -85964,6 +85958,13 @@
         "at": "2026-12-17T08:51:53Z",
         "number": 8028,
         "title": "Patch: the board's place words read one way",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-17T08:52:02Z",
+        "number": 8029,
+        "title": "Patch: keyword chips and hero counters read in tabular numerals",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
