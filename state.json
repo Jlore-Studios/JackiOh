@@ -63225,6 +63225,13 @@
     "8119": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-17T20:34:58Z",
+        "difficulty": "medium",
+        "provider": "muse-3",
+        "tier": "medium",
+        "why": "UI-only presentational rule: two pressed <img> tags gain draggable={false} plus decoding, no engine, AI, migration, cross-crate, or large change."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
