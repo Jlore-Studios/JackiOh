@@ -52562,15 +52562,6 @@
       "failures": 0,
       "feedback_since": "2026-12-16T23:20:17Z",
       "forced": false,
-      "handoff": {
-        "at": "2026-12-16T23:24:52Z",
-        "family": "muse",
-        "kind": "work",
-        "notes": "## State\n\n- CI revision for #7877 (reason: ci). The only failed job was `bot selftest` at the\n  `actionlint` step, which never ran the linter: `docker pull rhysd/actionlint:1.7.7`\n  failed with `429 Too Many Requests` from Docker Hub auth. Transient registry\n  rate-limit, unrelated to this branch (it touches only `crates/tools/src/fuzz.rs`\n  and `crates/tools/fuzz-corpus/README.md`; no workflow files).\n- Verified 2026-12-16: `docker pull` succeeded locally and the exact CI step\n  (`docker run ... rhysd/actionlint:1.7.7 -color $(ls .github/workflows/*.yml)`\n  under bash) exits 0 with no findings. No change made; `ci_local: passed`.\n\n## Log\n\n- Ran the failing actionlint step locally as ci.yml runs it: passes (exit 0).\n  Cause of the CI red was the Docker Hub 429 on image pull, not this branch.\n",
-        "provider": "muse-4",
-        "reason": "the failing CI check passed locally and nothing needed changing, so CI runs again on the same head, with no commit",
-        "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the fuzz-corpus pull-request test lints every record\", \"ci_local\": \"passed\"} -->\n- ## CI failure was a transient Docker Hub rate limit, not this branch\n- The only failed job in run 49906304861 was `bot selftest` at the `actionlint` step, and the linter never ran: the step died pulling its image with `docker: ... failed to fetch oauth token: 429 Too Many Requests` for `rhysd/actionlint:1.7.7`. This branch touches only [fuzz.rs](crates/tools/src/fuzz.\u2026\n- I ran the exact CI step locally on this head (main merged in):\n- ```\n- docker run --rm -v \"$PWD:/repo\" --workdir /repo rhysd/actionlint:1.7.7 -color $(ls .github/workflows/*.yml)\n- ```\n- The pull succeeded on retry and the lint exits 0 with no findings, so I changed nothing. The harness can re-run CI on this head as-is.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-7877 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-7877/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
-      },
       "interruptions": 0,
       "issue": 7842,
       "kind": "review",
