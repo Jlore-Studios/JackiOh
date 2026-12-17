@@ -1,4 +1,5 @@
-//! SPEC §8.16 VG #150 Munion Seed (R7767009, R7778006).
+//! SPEC §8.16 VG #150 Munion Seed (R7767009, R7778006). Its silent growth in hand is its own run's to the
+//! fuzz's I23 (R7767009).
 //! Engine C's hand growth (E12): `handGrowth` grows it at its holder's turn start while in hand, for good; on
 //! the field its own start-of-turn hook gives the same +{growth}/+{growth}. The flag holds the printed `growth`
 //! (R7778006); the Animated Field Spell's stats are catalog data.
@@ -83,4 +84,33 @@ mod tests {
             }
         }
     }
+
+    /// R7767009: an Immutable Seed's own growth in hand is silent (R440), and the fuzz's I23 reads it as its own.
+    #[test]
+    fn r7767009_an_immutable_seeds_own_silent_growth_in_hand_breaks_no_invariant() {
+        let mut s = scenario(json!({
+            "p1": { "hand": [FILLER], "library": filler(6) },
+            "p2": { "hand": [ID, FILLER], "library": filler(6) },
+        }));
+        let seed = must(s.hand(P2).into_iter().find(|card| card.def_id == ID), "the Seed in hand").id;
+        s.card_mut(seed.as_str()).tuning = Some(Tuning {
+            add_keywords: Some(vec![Keyword::Immutable]),
+            ..Tuning::default()
+        });
+        let mut monitor = create_invariant_monitor(s.state());
+        let body = ActionBody::EndTurn;
+        monitor.before(s.state(), P1, &body);
+        let action = Action {
+            body,
+            player_id: P1,
+            nonce: "i23".to_string(),
+        };
+        let result = jackioh_engine::reduce::reduce(s.state(), &action);
+        assert_eq!(result.error, None);
+        let grown = must(find_instance(&result.state, &seed).cloned(), "the Seed");
+        assert_eq!((grown.buffs.attack, grown.buffs.health), (GROWTH, GROWTH), "it grew in hand");
+        let found = monitor.after(&result.events, &result.state);
+        assert!(found.iter().all(|problem| !problem.contains("I23")), "{found:?}");
+    }
 }
+
