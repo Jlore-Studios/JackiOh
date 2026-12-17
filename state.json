@@ -55371,6 +55371,7 @@
         "by": "`muse` (medium)",
         "sha": "0ff0b65273142a3bd392c292187c881e342ce479"
       },
+      "closed_at": "2026-12-17T03:59:44Z",
       "died": 0,
       "difficulty": "medium",
       "failures": 0,
@@ -55381,6 +55382,7 @@
       "kind": "review",
       "live": "reviewing",
       "merge_owner": "muse-4",
+      "merged": true,
       "pending_request": false,
       "provider": "muse-4",
       "queued_at": "2026-12-17T03:19:21Z",
