@@ -15,7 +15,7 @@ use serde_json::{Value, json};
 use crate::animated::animate_on_entry;
 use crate::announce::{begin_announce, end_announce, is_announce_live};
 use crate::catalog::def_of;
-use crate::config::{FENG_SHUI_BRITTLE, MANA_CEILING, QUICKSTRIKER_COMBO_MULTIPLE};
+use crate::config::{FENG_SHUI_BRITTLE, QUICKSTRIKER_COMBO_MULTIPLE, X_CEILING};
 use crate::cost_rules::why_play_banned;
 use crate::damage::{DamageArgs, DamageTarget, deal_damage};
 use crate::draw::{add_to_hand, draw};
@@ -88,10 +88,10 @@ fn snapshot(state: &GameState, instance_id: &str) -> Option<CardInstance> {
     find_instance(state, instance_id).cloned()
 }
 
-/// R5148000: a cast's X, at most `MANA_CEILING`.
+/// R7372001: a cast's X, at most `X_CEILING`.
 fn set_x(state: &mut GameState, instance_id: &str, value: i32) {
     if let Some(card) = find_instance_mut(state, instance_id) {
-        card.x = Some(value.min(MANA_CEILING));
+        card.x = Some(value.min(X_CEILING));
     }
 }
 
@@ -2397,7 +2397,7 @@ fn cast_x_chosen(
     }
     // R5482005: from the card's least X.
     let least = crate::play_choices::least_x(sink.state, card);
-    let most = least.max(sink.state.players[run.player].mana.current.min(MANA_CEILING));
+    let most = least.max(sink.state.players[run.player].mana.current.min(X_CEILING));
     if let Some(cast_x) = run.cast_x {
         set_x(sink.state, &card.id, least.max(most.min(cast_x)));
         return true;
@@ -3315,7 +3315,7 @@ pub fn cast_through_pipeline(sink: &mut EngineSink<'_>, instance: &CardInstance,
     // R452, R453: a random cast's X is its caster's mana, at least MIN_CHOSEN_X (R348); else `cast_x_chosen`.
     if random && chooses_x(sink.state, &card) && card.x.is_none() {
         let least = crate::play_choices::least_x(sink.state, &card);
-        let x = least.max(sink.state.players[player].mana.current.min(MANA_CEILING));
+        let x = least.max(sink.state.players[player].mana.current.min(X_CEILING));
         set_x(sink.state, &card.id, x);
         card.x = Some(x);
     }

@@ -4555,7 +4555,7 @@ fn regress(dir: &Path) -> anyhow::Result<Regress> {
     Ok(out)
 }
 
-/// What fails the per-pull-request stand-in (#6824): the lint problems of the `touched` records, then each
+/// What fails the per-pull-request stand-in (#6824): every lint problem of every record, then each
 /// live touched record that `replay` fails, by its line; a retired record is listed and not replayed.
 #[cfg(test)]
 fn touched_record_failures(
@@ -4564,8 +4564,7 @@ fn touched_record_failures(
     problems: &[String],
     replay: impl Fn(&NamedRecord) -> Option<String>,
 ) -> Vec<String> {
-    let named = |line: &&String| touched.iter().any(|name| line.starts_with(&format!("{name}: ")));
-    let mut failed: Vec<String> = problems.iter().filter(named).cloned().collect();
+    let mut failed: Vec<String> = problems.to_vec();
     if failed.is_empty() {
         failed.extend(
             records
@@ -7399,7 +7398,11 @@ pub(crate) mod tests {
                     .err()
                     .map(|failure| regress_failure_line(name, record, &failure))
             });
-            println!("[fuzz regress] {} touched corpus record(s)", touched.len());
+            println!(
+                "[fuzz regress] {} touched corpus record(s), {} record(s) linted",
+                touched.len(),
+                records.len()
+            );
             assert_eq!(failed, Vec::<String>::new(), "{}", failed.join("\n"));
         }
 
@@ -7439,10 +7442,29 @@ pub(crate) mod tests {
             ];
             let failed = touched_record_failures(&touched, &records, &problems, refuse);
             assert_eq!(
-                failed,
-                [problems[0].clone()],
-                "only a touched record's lint fails it, before any replay"
+                failed, problems,
+                "a touched record's lint and an untouched record's lint both fail it, before any replay"
             );
+            assert!(replayed.borrow().is_empty());
+        }
+
+        #[test]
+        fn an_untouched_records_lint_fails_a_pull_request_that_touches_no_record() {
+            register_all();
+            let (records, _) = read_corpus(Path::new(CORPUS_DIR)).unwrap_or_else(|error| panic!("{error:#}"));
+            let records: Vec<NamedRecord> = records.into_iter().take(1).collect();
+            assert_eq!(records.len(), 1, "the checked-in corpus keeps a record");
+            let name = records[0].0.clone();
+            let replayed = RefCell::new(Vec::new());
+            let refuse = |(name, _): &NamedRecord| {
+                replayed.borrow_mut().push(name.clone());
+                Some(format!("{name}: no longer replays"))
+            };
+            let problems = [format!(
+                "{name}: \"core-gone\" names no catalog card: mark the record retired, never edit its decks"
+            )];
+            let failed = touched_record_failures(&BTreeSet::new(), &records, &problems, refuse);
+            assert_eq!(failed, problems);
             assert!(replayed.borrow().is_empty());
         }
 

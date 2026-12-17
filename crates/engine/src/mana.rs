@@ -1,7 +1,7 @@
 //! Mana refresh, temporary mana and the cost calculation (SPEC §2.3, §6.3 Cost, R65, R396, R455).
 
 use crate::catalog::def_of;
-use crate::config::{GLITCH_DEF_ID, MANA_CEILING};
+use crate::config::{GLITCH_DEF_ID, MANA_OVERFLOW_GUARD, X_CEILING};
 use crate::cost_rules::{climb_price_rules, cost_floor_of, price_rules_for};
 use crate::graveyard_play::playable_from_graveyard;
 use crate::script::{CostArgs, EngineSink};
@@ -13,10 +13,13 @@ use crate::wire::{CardCost, CardType, GameEvent, GameEventType, ManaSpentFor, PL
 
 /// §2.3, R181: min(turns started + seat mana bonus, mana cap) plus persistent modifiers, floor 0 (§2.3's
 /// rule, unhandicapped); `nextTurnMod` is the refresh's rider, never max. R1854003: moved crystals count in
-/// the cap; R4331001: stolen ones above it. R5148000: at most `MANA_CEILING`.
+/// the cap; R4331001: stolen ones above it. R7372001: no ceiling.
 pub fn max_mana_for(side: &PlayerState) -> i32 {
     let base = mana_crystal_count(side).min(mana_cap_of(side));
-    held_mana(base + stolen_mana_crystals_of(side) + side.mana.perm_mod)
+    held_mana(
+        base.saturating_add(stolen_mana_crystals_of(side))
+            .saturating_add(side.mana.perm_mod),
+    )
 }
 
 /// §2.3, R181, R5237003: the seat's `Handicap.mana_cap` plus effects' lasting raises (FvH #18).
@@ -24,9 +27,9 @@ pub fn mana_cap_of(side: &PlayerState) -> i32 {
     handicap_of(side).mana_cap + side.mana_cap_bonus.unwrap_or(0)
 }
 
-/// §2.3, R5148000: mana as held, clamped to 0..=`MANA_CEILING` (the excess lost, as in Hearthstone).
+/// §2.3, R7372001: mana as held, 0 or more; `MANA_OVERFLOW_GUARD` only keeps the sum from overflowing.
 pub fn held_mana(mana: i32) -> i32 {
-    mana.clamp(0, MANA_CEILING)
+    mana.clamp(0, MANA_OVERFLOW_GUARD)
 }
 
 /// R1854003: crystals before the cap: turns started plus the seat's bonus (R181), moved by steals.
@@ -84,7 +87,7 @@ pub fn move_mana_crystals(
             }
         }
         side.mana.max = max_mana_for(side);
-        side.mana.current = held_mana(side.mana.current + side.mana.max - held);
+        side.mana.current = held_mana(side.mana.current.saturating_add(side.mana.max - held));
     }
     (lost, gained)
 }
@@ -122,7 +125,7 @@ pub fn move_some_mana_crystals_filled(
         side.stolen_mana_crystals = Some(stolen_mana_crystals_of(side) + gained);
         side.mana.max = max_mana_for(side);
         if filled {
-            side.mana.current = held_mana(side.mana.current + side.mana.max - held);
+            side.mana.current = held_mana(side.mana.current.saturating_add(side.mana.max - held));
         }
     }
     (lost, gained)
@@ -168,7 +171,7 @@ pub fn refreshed_mana(side: &PlayerState, max: i32, natural: bool) -> i32 {
     refreshed_mana_with_bonus(side, max, natural, 0)
 }
 
-/// R4440052: plus `bonus`, counted as the rider is, within 0..=`MANA_CEILING` (R5148000).
+/// R4440052: plus `bonus`, counted as the rider is, 0 or more (R7372001).
 pub fn refreshed_mana_with_bonus(side: &PlayerState, max: i32, natural: bool, bonus: i32) -> i32 {
     let rider = side.mana.next_turn_mod.saturating_add(bonus);
     if refresh_is_lost(side) {
@@ -236,7 +239,7 @@ pub fn refresh_some_mana(side: &mut PlayerState, amount: i32) {
     side.mana.current = side.mana.max.min(side.mana.current.saturating_add(amount));
 }
 
-/// Temporary mana may take current above max (§2.3), never above `MANA_CEILING` (R5148000).
+/// Temporary mana may take current above max (§2.3), with no ceiling (R7372001).
 pub fn gain_mana(side: &mut PlayerState, amount: i32) {
     side.mana.current = held_mana(side.mana.current.saturating_add(amount));
 }
@@ -301,11 +304,11 @@ pub fn is_x_cost(state: &GameState, instance: &CardInstance) -> bool {
     def_of(Some(state), &instance.def_id).cost == CardCost::X
 }
 
-/// R5148000: the X a card counts (`tuning::x_of`), capped at `MANA_CEILING` only when the X is a price.
+/// R7372001: the X a card counts (`tuning::x_of`), capped at `X_CEILING` only when the X is a price.
 pub fn counted_x(state: &GameState, instance: &CardInstance) -> i32 {
     let x = crate::tuning::x_of(instance);
     if is_x_cost(state, instance) {
-        x.min(MANA_CEILING)
+        x.min(X_CEILING)
     } else {
         x
     }
@@ -640,8 +643,8 @@ pub fn cost_now(state: &GameState, card: &CardInstance) -> i32 {
         } else {
             card.fixed_x.unwrap_or(0)
         };
-        // R5148000: an X counts at most `MANA_CEILING`.
-        return x.clamp(0, MANA_CEILING).max(floor);
+        // R7372001: an X counts at most `X_CEILING`.
+        return x.clamp(0, X_CEILING).max(floor);
     }
     if card.embiggened == Some(true) && !matches!(card.zone, Zone::Resolving { .. }) {
         let unembiggened = CardInstance {

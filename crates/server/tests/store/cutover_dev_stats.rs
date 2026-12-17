@@ -97,3 +97,23 @@ fn cutover_dev_stats_copies_every_totals_table_the_migrations_create() {
          and to its column check's `table_name in (…)`, or to NOT_COPIED with the reason"
     );
 }
+
+/// R7809000: rows replaced outside a fold bump the generation.
+#[test]
+fn r7809000_cutover_dev_stats_bumps_the_totals_generation_with_its_load() {
+    let step = dev_stats_step();
+    let bump = step
+        .lines()
+        .map(str::trim)
+        .find(|line| line.starts_with("load+=(") && line.contains("stats_totals_generation"))
+        .expect("cutover.yml's dev-stats step loads rows without bumping the totals' generation");
+    assert!(
+        bump.contains("generation = public.stats_totals_generation.generation + 1"),
+        "the dev-stats step's generation line does not add one: {bump}"
+    );
+    let single = step
+        .lines()
+        .find(|line| line.contains("--single-transaction") && line.contains("\"${load[@]}\""))
+        .is_some();
+    assert!(single, "the dev-stats step no longer runs its load, the bump among it, in one transaction");
+}

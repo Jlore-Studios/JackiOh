@@ -3,11 +3,11 @@
 // accepts the challenge from the bell, landing on the board; and a friend request from seat two is accepted
 // from the bell at every one of `MENU_SIZES`, each shooting the open inbox for the pull request
 // (`3729-inbox-<size>.png`; a whole shot wants a window larger than the size, `E2E_WINDOW_SIZE` in e2e/README.md).
-// R109 (#7457): every size reloads a menu as its seat one, about 20 requests each, and the shard's spec before
-// this one (47) spends the same accounts' minutes, so the sizes take turns between two pairs, and each test names
-// any refusal (support/refusals.ts). The browser is seat one, and p1 is already the busiest account before this spec
-// (42 and 53 run as p1 and p2 just ahead of it, 275 of 300 spent when the three had run, measured), so p1 is the
-// pair's seat two, which only calls the API, and p2 and p4 are the browsers.
+// R109 (#7457): every size reloads a menu as its seat one, about 20 requests each, so the sizes take turns between
+// two pairs, and each test names any refusal (support/refusals.ts). The browser is seat one; p1 is the pair's seat
+// two, which only calls the API, and p2 and p4 are the browsers. Measured before R7887000 (#7887), when a spec still
+// met the minute the specs ahead of it in its shard had spent (42 and 53 as p1 and p2, 275 of 300 spent); since
+// then every spec file starts with each account's whole minute, and the pairs keep this spec's own sizes inside it.
 // Networked: it needs `E2E=1 cargo run --release -p jackioh-server`. Daily only, as every spec outside
 // scripts/shard-specs.mjs's SMOKE.
 

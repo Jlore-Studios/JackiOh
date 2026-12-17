@@ -1136,6 +1136,18 @@ impl RateLimiter {
         lock(&self.state).hits.len()
     }
 
+    /// R7887000: forgets every key's hits and refusals, answering how many keys held either.
+    pub fn clear(&self) -> usize {
+        let mut state = lock(&self.state);
+        let mut keys: Vec<&String> = state.hits.keys().chain(state.refusals.keys()).collect();
+        keys.sort_unstable();
+        keys.dedup();
+        let cleared = keys.len();
+        state.hits.clear();
+        state.refusals.clear();
+        cleared
+    }
+
     /// R1717000: counts one refused request against `key`, answering the count when it raises
     /// `api.rejections.unusual`: once the window holds more than `API_REJECTION_ALERT_THRESHOLD`
     /// refusals, then not until a whole `API_REJECTION_ALERT_WINDOW_MS` after its last alert. Each key's
