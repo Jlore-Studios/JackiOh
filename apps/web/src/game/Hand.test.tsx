@@ -146,9 +146,6 @@ describe("R434 the opponent's hand row turns face up at the game's end", () => {
   });
 
   it("R434 the revealed hand keeps the backs' row: its faces are scaled down to it (#7906)", () => {
-    // jsdom lays nothing out (see the file's header), so the row is proved off the stylesheet: the slots are the
-    // faces' width times the scale that takes a hand card's height to the backs', the flip box is the backs' height,
-    // and each face is laid out at hand-card size and scaled into it, so the row never grows when the game ends.
     const rules = boardRules();
     const fan = rules.find((rule) => rule.selectors.includes('.hand-opponent[data-revealed="true"] .hand-cards'));
     expect(fan?.body).toContain("--reveal-k: calc(var(--back-r) / var(--hand-k))");
@@ -166,7 +163,6 @@ describe("R434 the opponent's hand row turns face up at the game's end", () => {
   });
 
   it("R434 no layout re-budgets the card height for the face-up hand (#7906)", () => {
-    // It once shrank the tablet's field rows by 6.6 rows to make room for a hand card tall row (#4079); the row no longer grows.
     const css = readFileSync(join(HERE, "board.css"), "utf8");
     expect(css).not.toContain(".board:has(> .hand-opponent");
   });
