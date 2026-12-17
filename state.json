@@ -60199,15 +60199,8 @@
       "owner_why": "it suggested it (`suggestions.survey_on`)"
     },
     "8069": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "50067766898",
-        "model": "sonnet",
-        "provider": "claude-6",
-        "since": "2026-12-17T13:55:59Z",
-        "until": "2026-12-17T14:25:59Z"
-      },
       "difficulty_by": {
         "at": "2026-12-17T13:55:47Z",
         "difficulty": "medium",
@@ -60226,10 +60219,9 @@
         "reason": "planned on sonnet",
         "trail": "- Grep: {\"pattern\": \"parsedOrNull\", \"path\": \"/home/runner/work/_temp/work/item-8069/apps/admin\", \"output_mode\": \"content\", \"glob\": \"!node_modules\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-8069/apps/admin/src/fetchWithTimeout.ts\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-8069/apps/admin/src/api.ts\", \"offset\": 1, \"limit\": 125}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-8069/apps/admin/src/auth.ts\", \"offset\": 1, \"limit\": 120}\n- Grep: {\"pattern\": \"fetchWithTimeout\", \"path\": \"/home/runner/work/_temp/work/item-8069\", \"glob\": \"!{node_modules,target}/**\", \"output_mode\": \"files_with_matches\"}\n- Bash: {\"command\": \"grep -n \\\"fetchWithTimeout.ts\\\\|mock\\\" apps/admin/src/fetchWithTimeout.test.ts | head; grep -rn \\\"vi.mock\\\" apps/admin/src | head; cat apps/admin/README.md | grep -n -i \\\"fetchWithTimeou\u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-8069/.bot-plan.md\", \"content\": \"## Decisions\\n\\n- Both local copies of `parsedOrNull` (`api.ts:105`, `auth.ts:105`) are byte-identical in body. Move t\u2026\n- said: Rating: medium. The change touches only three files inside `apps/admin`. It has no engine, AI, cross-crate or migration work, and it is far below 40 files. <!-- bot: {\"difficulty\": \"medium\", \"why\": \"Rule 5 and rules 1-4 do not hold: moving one identical 8-line helper across three files in apps/admi\u2026"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-6",
       "owner_since": "2026-12-17T13:47:54Z",
       "owner_why": "handed off from `muse-2`: `muse-2` is busy: its lanes are all taken",
@@ -60242,9 +60234,9 @@
       "provider": "claude-6",
       "queued_at": "2026-12-17T13:43:00Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "50067766898",
+      "run_id": "pending:5cf2d80d-1797515982",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-17T13:47:54Z",
+      "started_at": "2026-12-17T14:00:59Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -60477,9 +60469,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-17T13:54:03Z",
+    "at": "2026-12-17T14:00:59Z",
     "url": "",
-    "what": "suggestions (tests) on muse-1"
+    "what": "build #8069 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-17T13:48:39Z",
