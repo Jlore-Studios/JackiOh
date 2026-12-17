@@ -63079,12 +63079,13 @@
       "merge_owner": "claude-7",
       "merged": true,
       "pending_request": false,
-      "provider": "claude-7",
+      "provider": "claude-6",
       "queued_at": "2026-12-17T20:17:24Z",
-      "run_id": "50148754419",
+      "run_id": "pending:fb1d243f-1797541224",
       "runs_on": "ubuntu-latest",
+      "spot_check": true,
       "spot_check_n": 1170,
-      "started_at": "2026-12-17T20:20:15Z",
+      "started_at": "2026-12-17T21:01:17Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -63595,9 +63596,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-17T20:59:59Z",
+    "at": "2026-12-17T21:01:17Z",
     "url": "",
-    "what": "review #8124 on claude-3"
+    "what": "spot-check #8118 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-17T20:29:43Z",
@@ -89981,7 +89982,15 @@
         "n": 1170,
         "pr": 8118,
         "queued_at": "2026-12-17T21:00:26Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-6",
+          "tier": "strong"
+        },
+        "run_id": "pending:fb1d243f-1797541224",
         "sha": "dd7356f00f40bbf4ffd570929477bfcca282ed34",
+        "started_at": "2026-12-17T21:01:17Z",
         "status": "queued",
         "title": "Patch: the sweep verdict names each card's draw-cast games beside its affordable turns",
         "tries": 0
