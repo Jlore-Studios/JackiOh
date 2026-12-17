@@ -945,6 +945,25 @@ def test_the_sweep_notebook_shows_a_failing_duos_gate_a_fallback_and_a_panic_row
     assert re.search(r"\d+ lines: \d+ cards", text) and "11 lines: 5 cards" not in text
 
 
+def test_the_sweep_notebook_names_a_thrown_error_for_a_bad_duos_game(monkeypatch, tmp_path):
+    """#7853: a won Duos game carrying only `firstThrown` fails its matchup and names the seat and message."""
+    message = "the AI decider threw (round 3): canned boom"
+    path = write(
+        tmp_path / "duos.jsonl",
+        [
+            "[gate duos] " + json.dumps(game("duos-gate:v1:7", [row(0)], firstThrown={"seat": "a1", "message": message})),
+            "[gate duos] " + json.dumps(report()),
+        ],
+    )
+    executed = run(NOTEBOOKS[2], monkeypatch, {"JACKIOH_DUOS": path})
+    assert not [output for output in outputs_of(executed) if output.output_type == "error"]
+    text = text_of(executed)
+    assert "random: 1/1 won (100%; floor 80%), 0 drawn, FAILS: 1 thrown" in text
+    assert "duos-gate:v1:7 (random, team A): won after 40 actions; 1 thrown" in text
+    assert f"    thrown (a1): {message}" in text
+    assert not any(line.startswith("random:") and "passes" in line for line in text.splitlines())
+
+
 def test_the_sweep_notebook_runs_on_an_empty_duos_gate(monkeypatch, tmp_path):
     empty = tmp_path / "empty.jsonl"
     empty.write_text("", encoding="utf-8")
