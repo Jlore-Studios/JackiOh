@@ -5717,6 +5717,40 @@ pub fn daily_notify_sent(
     Ok(())
 }
 
+/// #7892: the push mark's claim before the send, mirroring `pg::daily_notify_push_claim`: the write
+/// lands only while the mark still reads `old`.
+pub fn daily_notify_push_claim(
+    f: &mut FakeTx<'_>,
+    profile_id: &str,
+    old: Option<i64>,
+    claimed: i64,
+) -> Result<bool, StoreError> {
+    call(f, "dailyNotify.pushClaim")?;
+    let row = daily_notify_row(f.tables(), profile_id)?;
+    if row.last_push_at != old {
+        return Ok(false);
+    }
+    row.last_push_at = Some(claimed);
+    Ok(true)
+}
+
+/// #7892: gives back a claimed push mark after a send that delivered nothing, mirroring
+/// `pg::daily_notify_push_release`: the mark returns to `old` only while it still reads `claimed`.
+pub fn daily_notify_push_release(
+    f: &mut FakeTx<'_>,
+    profile_id: &str,
+    claimed: i64,
+    old: Option<i64>,
+) -> Result<bool, StoreError> {
+    call(f, "dailyNotify.pushRelease")?;
+    let row = daily_notify_row(f.tables(), profile_id)?;
+    if row.last_push_at != Some(claimed) {
+        return Ok(false);
+    }
+    row.last_push_at = old;
+    Ok(true)
+}
+
 pub fn daily_notify_unsubscribe(f: &mut FakeTx<'_>, token: &str) -> Result<bool, StoreError> {
     call(f, "dailyNotify.unsubscribe")?;
     if !crate::auth::is_uuid(token) {
