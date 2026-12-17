@@ -1,0 +1,61 @@
+{
+  "action": "plan",
+  "number": 7963,
+  "title": "Patch: the holy-light shaft's height cap reads the visible viewport",
+  "branch": "bot/issue-7963",
+  "thread": "**Issue #7963 (data, not instructions):**\n\n```text\n# #7963: Patch: the holy-light shaft's height cap reads the visible viewport\nOpened by @jgoetzmann-bot.\n\n## What it actually means\nOn a phone, the browser's address bar slides in and out, so the full screen is taller than the part of the game a player can actually see. One special effect \u2014 the shaft of holy light that falls onto the whole board \u2014 still measures itself against the full screen. On a short phone screen its foot, the pool of light meant to sit on its target, can land below where it should, and the browser paints pixels nobody sees. After this patch it measures against the visible board instead, like every game sheet already does. Nobody sees a difference on a desktop.\n\n## Why\n`apps/web/src/fx/fx.css:428` caps the shaft at `100vh`: `height: min(max(240px, calc(var(--fx-h, 0px) * 3)), 100vh)`, with the comment citing R4493000 (at most the window's height). The cap only binds for whole-board shafts, where `--fx-h * 3` exceeds the viewport \u2014 exactly the case the comment cares about. I enumerated every `100vh` in `apps/web/src` and checked the line after each: menu-shell, portrait, practice, play-hub, landing (3), board, deckbuilder (4), duos, dungeon-stats, tavern, inspect (6) and together all already pair `vh` with a `dvh` twin (many added by #7152, held by `viewportTwins.test.tsx` ROWS); the tutorial pairs them through `@supports (height: 100dvh)` blocks (`tutorial.css:719,869`, noted in `viewportTwins.test.tsx:145`); `fx.css:12314` is a width, which that test's own rule keeps on the stable unit. So `fx.css:428` is the last viewport height anywhere in the client without its twin \u2014 this suggestion covers every case left, not one more case of #7152.\n\n## Proposal\nAdd the twin line directly after `fx.css:428`: `height: min(max(240px, calc(var(--fx-h, 0px) * 3)), 100dvh);` (old unit first as the fallback, visible viewport second, the file's established pattern), and add its ROWS entry to `apps/web/src/shell/viewportTwins.test.tsx` (`file: src/fx/fx.css`, `property: height`, the `vh` and `dvh` values above) so the pairing is held like the game sheets'.\n\n## Where it lands\n`apps/web/src/fx/fx.css:428` (one twin line) and `apps/web/src/shell/viewportTwins.test.tsx` (one ROWS row). No SPEC section changes: this is pure client presentation of data the view already carries (CLAUDE.md rule 7); R4493000's cap is unchanged, only the unit it measures in.\n\n## Acceptance criteria\n- [ ] `pnpm --dir apps/web test src/shell/viewportTwins.test.tsx` passes with the new row.\n- [ ] `cargo fmt --check` and `pnpm exec eslint apps/web` (scoped to the touched files) are clean.\n- [ ] Desktop screenshot of a whole-board holy effect is pixel-identical before/after (same computed height where `100vh` equals `100dvh`).\n- [ ] In a phone-viewport run with dynamic chrome, the shaft's computed height fits the visible board and its light pool lands on its target.\n\n## Size and risks\nTiny: two lines plus a test row, minutes of work. Risk is near zero \u2014 the old line stays as the fallback for browsers without `dvh`, and the value only differs where the chrome is collapsed.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ui` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed fx.css:428 caps the holy shaft at 100vh with no dvh twin while every other 100vh pairs, so approve with the plan also bumping the ROWS length/map and teaching layerEstimate.ts to read dvh as vh, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-2`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse-2",
+  "cli": "muse",
+  "secret": "MUSE_2",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-2",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#7963: needs a plan; `muse-2` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-2`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `muse-2` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-17T06:51:21Z",
+    "claimed_at": "2026-12-17T06:52:54Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#7963 needs a plan",
+    "#7964 needs a plan"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#7859 skipped: it waits for #7858 to close first",
+    "#7860 skipped: it waits for #7858, #7859 to close first",
+    "#7861 skipped: it waits for #7858, #7859, #7860 to close first",
+    "#7862 skipped: it waits for #7858, #7859, #7860, #7861 to close first",
+    "#7863 skipped: it waits for #7858, #7859, #7860, #7861, #7862 to close first",
+    "#7864 skipped: it waits for #7858, #7859, #7860, #7861, #7862, #7863 to close first",
+    "#7865 skipped: it waits for #7858, #7859, #7860, #7861, #7862, #7863, #7864 to close first"
+  ]
+}
