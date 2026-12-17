@@ -448,20 +448,96 @@ pub struct RollBackArgs {
     pub sides: RollBackSides,
 }
 
+/// The seats `sides` names from `controller`'s.
+fn rolled_sides(controller: PlayerId, sides: RollBackSides) -> Vec<PlayerId> {
+    PLAYER_IDS
+        .into_iter()
+        .filter(|player| {
+            sides == RollBackSides::Both || (*player == controller) == (sides == RollBackSides::SelfSide)
+        })
+        .collect()
+}
+
 /// C+ #35's verb (R419).
 pub fn roll_back(args: RollBackArgs) -> Effect {
     Effect::new("rollBack", move |ctx| {
         let controller = ctx.controller;
-        let sides: Vec<PlayerId> = PLAYER_IDS
-            .into_iter()
-            .filter(|player| {
-                args.sides == RollBackSides::Both
-                    || (*player == controller) == (args.sides == RollBackSides::SelfSide)
-            })
-            .collect();
+        let sides = rolled_sides(controller, args.sides);
         restore_board(ctx, controller, args.turns_ago, &sides);
     })
 }
+
+/// R7203050: the board `roll_back` would leave for `by`, worked out on a copy: `state`, its Rng cursor and
+/// so its hash stay as they were. `None` with no snapshot to go back to (R562).
+pub fn roll_back_preview(state: &GameState, by: PlayerId, args: RollBackArgs) -> Option<GameState> {
+    let sides = rolled_sides(by, args.sides);
+    let mut copy = state.clone();
+    let mut events: Vec<GameEvent> = Vec::new();
+    let mut rng = crate::rng::Rng::new(&state.seed, state.rng_cursor);
+    let went = {
+        let mut sink = EngineSink::new(&mut copy, &mut events, &mut rng);
+        sink.dry_running = true;
+        restore_board(&mut sink, by, args.turns_ago, &sides)
+    };
+    went.map(|_| copy)
+}
+
+/// R7203050: how a face-down card reads in a preview, which shows only what both seats see (§10.8, R33).
+pub const FACE_DOWN_PREVIEW: &str = "?";
+
+/// R7203050: what both seats see of `player`'s side, lane by lane: each Unit atop its zone as
+/// "Name attack/health", a face-up backrow card by name, a face-down one as `FACE_DOWN_PREVIEW`; nothing is
+/// `preview::NOTHING_REMEMBERED`.
+pub fn public_side_text(state: &GameState, player: PlayerId) -> String {
+    let named = |card: &CardInstance| -> String {
+        let name = crate::catalog::find_def(Some(state), &card.def_id)
+            .map_or_else(|| card.def_id.clone(), |def| def.name.clone());
+        let name = if card.radiant {
+            format!("Radiant {name}")
+        } else {
+            name
+        };
+        match crate::numbers::current_stats(state, card) {
+            Some(stats) => format!("{name} {}/{}", stats.attack, stats.health),
+            None => name,
+        }
+    };
+    let mut seen: Vec<String> = Vec::new();
+    for slot in slots_of(player, Row::Units) {
+        if let Some(top) = zone_contents(state, slot).first() {
+            seen.push(named(top));
+        }
+    }
+    for slot in slots_of(player, Row::Backrow) {
+        for card in zone_contents(state, slot) {
+            if crate::zones::is_buried(state, &card) {
+                continue;
+            }
+            seen.push(if is_face_down(state, &card) {
+                FACE_DOWN_PREVIEW.to_string()
+            } else {
+                named(&card)
+            });
+        }
+    }
+    if seen.is_empty() {
+        crate::preview::NOTHING_REMEMBERED.to_string()
+    } else {
+        seen.join(", ")
+    }
+}
+
+/// R7203050: both sides as `viewer` reads them, theirs first, the opponent's after `ROLLBACK_PREVIEW_SIDES`.
+pub fn public_board_text(state: &GameState, viewer: PlayerId) -> String {
+    format!(
+        "{}{ROLLBACK_PREVIEW_SIDES}{}",
+        public_side_text(state, viewer),
+        public_side_text(state, viewer.opponent())
+    )
+}
+
+/// R7203050: between the two sides in `public_board_text`.
+pub const ROLLBACK_PREVIEW_SIDES: &str = " | ";
 
 /// R3550007 (Stinkyscape+ #84 Bogos Binted): a Cry's `{ turn, side }` snapshot, in instance memory, so no
 /// view or AI sees it (§10.8).

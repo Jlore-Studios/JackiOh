@@ -8,7 +8,7 @@
 use crate::ownership::readers_where_it_lies;
 use crate::script::{ConditionContext, ConditionZone};
 use crate::state::{CardInstance, GameState, find_instance};
-use crate::wire::{PlayerId, PreviewValue, Row, TallyView, Zone};
+use crate::wire::{ModePreview, PlayerId, PreviewValue, Row, TallyView, Zone};
 
 /// §10.8 ("traps show as unknown, Field Spells are public"), R33: a backrow Trap or Field Trap only its
 /// controller reads until it flips. `view_for` reads this too, so the two cannot drift.
@@ -118,6 +118,52 @@ pub fn preview_of(
         .collect();
     copied.extend(quote);
     if copied.is_empty() { None } else { Some(copied) }
+}
+
+/// R7203050, R419: where a redaction that drops the board history (the AI's observation) keeps an own hand
+/// card's previews, in its memory, which no view shows.
+pub const MODE_PREVIEW_KEY: &str = "@modePreview";
+
+/// R7203050, R419: before a redaction drops `state`'s board history, keep each of `seat`'s hand cards'
+/// previews in `next`, so the seat's view of it still shows what `state`'s does (§10.8).
+pub fn keep_mode_previews(state: &GameState, next: &mut GameState, seat: PlayerId) {
+    for card in &state.players[seat].hand {
+        let Some(boards) = mode_preview_of(state, card, seat) else {
+            continue;
+        };
+        let Ok(value) = serde_json::to_value(&boards) else {
+            continue;
+        };
+        if let Some(kept) = next.players[seat].hand.iter_mut().find(|held| held.id == card.id) {
+            kept.memory.insert(MODE_PREVIEW_KEY.to_string(), value);
+        }
+    }
+}
+
+/// R7203050: what the viewer's own hand card's `mode_preview` hook says each set of choices declared with its
+/// play would leave (R81), read as its controller on its face now; none where it says nothing.
+pub fn mode_preview_of(state: &GameState, card: &CardInstance, viewer: PlayerId) -> Option<Vec<ModePreview>> {
+    if card.controller != viewer {
+        return None;
+    }
+    // R419: a redaction without the history reads what `keep_mode_previews` kept.
+    if state.board_history.is_none()
+        && let Some(kept) = card.memory.get(MODE_PREVIEW_KEY)
+    {
+        return serde_json::from_value(kept.clone()).ok();
+    }
+    let script = crate::subsystems::copied_text::running_script_of(state, card);
+    let hook = script.mode_preview.as_ref()?;
+    let face = crate::subsystems::copied_text::text_face_of(state, card);
+    let boards = hook(ConditionContext {
+        state,
+        self_: &face,
+        controller: card.controller,
+        radiant: face.radiant,
+        zone: ConditionZone::Hand,
+        your_turn: state.active == card.controller,
+    });
+    if boards.is_empty() { None } else { Some(boards) }
 }
 
 /// R2321000, §10.8: the counts field cards keep on `unit` (`Script.tallies`), from cards `viewer` may read

@@ -1258,6 +1258,8 @@ fn combine_objects(records: &[Script]) -> Script {
         chaos_table: None,
         condition_met: None,
         preview: eager_condition(records.iter().map(|s| s.preview.clone()).collect()),
+        // R7203050: every ingredient's boards, in order.
+        mode_preview: eager_condition(records.iter().map(|s| s.mode_preview.clone()).collect()),
         // R2321000: every ingredient's counts, in order.
         tallies: eager_condition(records.iter().map(|s| s.tallies.clone()).collect()),
         activations: concat(records.iter().map(|s| s.activations.clone())),
