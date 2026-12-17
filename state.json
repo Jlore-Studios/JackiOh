@@ -189,9 +189,11 @@
     "what": "build #6175 on claude-squishy"
   },
   "last_sweep": {
-    "at": "2026-12-17T23:47:10Z",
+    "at": "2026-12-17T23:53:13Z",
     "notes": [
-      "#8148: typed it Task"
+      "#8155: typed it Task",
+      "#8153: typed it Task",
+      "#8152: typed it Task"
     ],
     "since": "2026-10-06T07:15:07Z"
   },
