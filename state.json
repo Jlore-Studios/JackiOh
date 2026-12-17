@@ -53897,6 +53897,7 @@
     "7902": {
       "action": "build",
       "asks": [],
+      "died": 0,
       "difficulty_by": {
         "at": "2026-12-16T23:35:22Z",
         "difficulty": "medium",
