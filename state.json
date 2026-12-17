@@ -62085,8 +62085,14 @@
     "what": "review #8090 on muse-3"
   },
   "last_sweep": {
-    "at": "2026-12-17T16:12:21Z",
-    "notes": [],
+    "at": "2026-12-17T16:22:22Z",
+    "notes": [
+      "delivered build #8087 on muse-3 (run 50096704169): built",
+      "delivered build #7599 on claude-8 (run 50063966917): built",
+      "started review #8091 on claude-8 (run 50101647341)",
+      "started review #8090 on muse-3 (run 50101922855)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` is busy; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #8085 behind #8019, #8049, #8063 (being built now) and #8091 (`crates/engine/src/testkit/invariants.rs`), until 11:51 at most"
+    ],
     "since": "2026-09-30T11:21:05Z"
   },
   "loop_deliveries": {
@@ -62789,7 +62795,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-17T16:12:21Z",
+  "loop_tick": "2026-12-17T16:22:22Z",
   "machine_disk": {
     "issue": null,
     "reading": {
