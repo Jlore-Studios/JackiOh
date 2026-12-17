@@ -56329,7 +56329,8 @@
     "7946": {
       "owner": "muse-3",
       "owner_since": "2026-12-17T05:21:09Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "0aed8839a3551c80",
@@ -82829,13 +82830,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-16T22:19:53Z",
-        "number": 4063,
-        "title": "Patch: spoken battle lines show as text bubbles",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-13T05:50:20Z",
         "number": 3825,
         "title": "Patch: a Mass Driver played into a unit zone arrives as a Unit for every card that answers one",
@@ -84227,6 +84221,13 @@
         "at": "2026-12-17T05:16:06Z",
         "number": 7945,
         "title": "Patch: a game that ends offline syncs its player stats on the next reconnect",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-17T05:21:18Z",
+        "number": 7946,
+        "title": "Patch: the board's fallback turn banner says the effects layer's words",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
