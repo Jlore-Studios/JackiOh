@@ -55490,6 +55490,13 @@
         "sha": "c1b5939b5e5239683f9388bd88abcd1ecce98cb5",
         "tiers": {}
       }
+    },
+    "7933": {
+      "difficulty": "hard",
+      "failures": 0,
+      "feedback_since": "2026-12-17T01:35:59Z",
+      "issue": 7853,
+      "kind": "revise"
     }
   },
   "labels_synced": "0aed8839a3551c80",
