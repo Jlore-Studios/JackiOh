@@ -62315,13 +62315,24 @@
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
-        "approvals": [],
+        "approvals": [
+          "muse"
+        ],
         "builder": "muse",
         "built_by": "muse-4",
         "rejections": [],
-        "reviews": [],
+        "reviews": [
+          {
+            "family": "muse",
+            "provider": "muse-4",
+            "run": "50123852874",
+            "tier": "medium"
+          }
+        ],
         "sha": "e7816b017ec0a8f90025793fc77aae157c70c9f2",
-        "tiers": {}
+        "tiers": {
+          "muse": "medium"
+        }
       }
     },
     "8103": {
