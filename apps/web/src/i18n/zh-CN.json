@@ -2119,6 +2119,7 @@
   "Time left: {seconds}": "剩余时间：{seconds}",
   "Stop": "停止",
   "Choose {range}: {count} chosen": "选择{range}：已选{count}项",
+  "The board this leaves: {board}": "此选择留下的场面：{board}",
   "{name}: kept": "{name}：保留",
   "{name}: going back": "{name}：放回",
   "You're ready. {count} card goes back and is redrawn once your opponent is ready too.": "你已准备就绪。对手也准备就绪后，{count}张牌将放回并重抽。",

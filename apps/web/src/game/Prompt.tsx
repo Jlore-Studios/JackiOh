@@ -244,6 +244,8 @@ type Picker = {
   submit: (keys: readonly string[]) => Submitted;
   /** R515: a `pick` prompt's budget, and what each option counts against it (its `cost`). */
   budget?: { limit: number; costs: ReadonlyMap<string, number> };
+  /** R7203050: the board each set of modes would leave, by `modesKey`, as the played card's `modePreview` says. */
+  boards?: ReadonlyMap<string, string>;
   /** R514: the board zones that answer a `cell` prompt, by testid, to the option each answers with. */
   boardKeys?: ReadonlyMap<string, string>;
   /** #2757: a Choose one of lanes, its lanes in board order: drawn on the board (`LanePick.tsx`), answered by `boardKeys`. */
@@ -866,20 +868,22 @@ function pickerForNeed(need: PlayNeed, interaction: Interaction, view: PlayerVie
       const numbers = need.options.length > 0 && need.options.every((option) => NUMBER_OPTION.test(option));
       const lanePick = needLaneOptions(need) !== null;
       const discover = !lanePick && !numbers && !isDirection(need.options) && need.options.length <= DISCOVER_OPTION_LIMIT;
+      // R7203050: the board each choice leaves, from the engine; a number that names one is listed with it.
+      const boards = new Map((played?.card.modePreview ?? []).map((entry) => [modesKey(entry.modes), entry.board]));
       const picker: Picker = {
         ...common,
-        chrome: numbers ? "number" : isDirection(need.options) ? "direction" : discover ? "discover" : "mode",
+        chrome: numbers && boards.size === 0 ? "number" : isDirection(need.options) ? "direction" : discover ? "discover" : "mode",
         title: numbers ? t("Choose a number") : isDirection(need.options) ? t("Choose a direction") : t("Choose one"),
         items: need.options.map((option): PickerItem => {
           const arrow = DIRECTIONS.find((d) => d === option);
           if (arrow !== undefined) return { key: option, label: t(option), arrow };
           const text = filledModeText(lookup, source, option, radiant, played?.card);
-          return text.detail === undefined
-            ? { key: option, label: text.label }
-            : { key: option, label: text.label, detail: text.detail };
+          const detail = boards.get(modesKey([option])) ?? text.detail;
+          return detail === undefined ? { key: option, label: text.label } : { key: option, label: text.label, detail };
         }),
         submit: (keys) => play({ modes: [...keys] }),
       };
+      if (boards.size > 0) picker.boards = boards;
       if (source !== undefined) picker.sourceDefId = source;
       if (played !== null) picker.sourceCard = played.card;
       if (lanePick) {
@@ -896,6 +900,11 @@ function pickerForNeed(need: PlayNeed, interaction: Interaction, view: PlayerVie
       return picker;
     }
   }
+}
+
+/** R7203050: a set of modes as one key in any order, as a play's modes are matched (`containsAll`). */
+function modesKey(modes: readonly string[]): string {
+  return [...modes].sort().join("\n");
 }
 
 // The modal.
@@ -1441,6 +1450,8 @@ function PromptModal(props: {
   }
 
   const pressed = (key: string): boolean => selected.includes(key);
+  // R7203050: the board the choices made so far would leave, where the engine names one for them.
+  const leaves = selected.length === 0 ? undefined : picker.boards?.get(modesKey(selected));
 
   const live = useRef({ pick, keys: picker.boardKeys, lanes: picker.lanes, boardOnly: picker.boardOnly === true, lit: props.boardTestids });
   useLayoutEffect(() => {
@@ -1909,6 +1920,11 @@ function PromptModal(props: {
             )}
             {props.status}
             {body()}
+            {leaves === undefined ? null : (
+              <p className="prompt-board-preview" data-testid="prompt-board-preview" role="status">
+                {t("The board this leaves: {board}", { board: leaves })}
+              </p>
+            )}
             {(picker.chrome === "target" || picker.chrome === "cell") && props.boardTestids.length > 0 ? (
               <p className="prompt-board-note">{t("Highlighted on the board as well.")}</p>
             ) : null}

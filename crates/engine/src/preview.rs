@@ -8,7 +8,7 @@
 use crate::ownership::readers_where_it_lies;
 use crate::script::{ConditionContext, ConditionZone};
 use crate::state::{CardInstance, GameState, find_instance};
-use crate::wire::{PlayerId, PreviewValue, Row, TallyView, Zone};
+use crate::wire::{ModePreview, PlayerId, PreviewValue, Row, TallyView, Zone};
 
 /// §10.8 ("traps show as unknown, Field Spells are public"), R33: a backrow Trap or Field Trap only its
 /// controller reads until it flips. `view_for` reads this too, so the two cannot drift.
@@ -118,6 +118,26 @@ pub fn preview_of(
         .collect();
     copied.extend(quote);
     if copied.is_empty() { None } else { Some(copied) }
+}
+
+/// R7203050: what the viewer's own hand card's `mode_preview` hook says each set of choices declared with its
+/// play would leave (R81), read as its controller on its face now; none where it says nothing.
+pub fn mode_preview_of(state: &GameState, card: &CardInstance, viewer: PlayerId) -> Option<Vec<ModePreview>> {
+    if card.controller != viewer {
+        return None;
+    }
+    let script = crate::subsystems::copied_text::running_script_of(state, card);
+    let hook = script.mode_preview.as_ref()?;
+    let face = crate::subsystems::copied_text::text_face_of(state, card);
+    let boards = hook(ConditionContext {
+        state,
+        self_: &face,
+        controller: card.controller,
+        radiant: face.radiant,
+        zone: ConditionZone::Hand,
+        your_turn: state.active == card.controller,
+    });
+    if boards.is_empty() { None } else { Some(boards) }
 }
 
 /// R2321000, §10.8: the counts field cards keep on `unit` (`Script.tallies`), from cards `viewer` may read
