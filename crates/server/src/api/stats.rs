@@ -99,7 +99,7 @@ use crate::config::{
     CARD_STATS_LOADS_AT_ONCE, CARD_STATS_MAX_AGE_SECONDS, CARD_STATS_MIN_SAMPLE, HALL_OF_FAME_LIST_LEN,
     MS_PER_SECOND, PLAY_RATES_MIN_GAMES, PLAY_RATES_REFRESH_SECONDS, PLAYER_SEARCH_MAX_CHARS,
     PLAYER_STATS_BYTES_MAX, PLAYER_STATS_CACHE_TTL_SECONDS, PLAYER_STATS_CURSOR_FUTURE_MAX_MS,
-    PLAYER_STATS_PAGE_LIMIT, PLAYER_STATS_PAGE_MAX, PUBLIC_STATS_MIN_LIVE_GAMES,
+    PLAYER_STATS_PAGE_BOUND, PLAYER_STATS_PAGE_LIMIT, PLAYER_STATS_PAGE_MAX, PUBLIC_STATS_MIN_LIVE_GAMES,
     PUBLIC_STATS_PATCHES_LINE_BEFORE, PUBLIC_STATS_PATCHES_NEWEST, STATS_ROLL_UP_VERSIONS_PER_PASS,
 };
 use crate::db::store::{
@@ -3896,9 +3896,11 @@ pub(super) fn parse_players_cursor(text: &str, now: i64) -> Option<PlayerStatsCu
     (players_cursor_text(&cursor) == text).then_some(cursor)
 }
 
-/// R7617000, R6745000: the `page` of a players list that has no `before`. Absent reads as 1; a present
-/// one must be all ASCII digits (no sign, point or space) in `1..=PLAYER_STATS_PAGE_MAX`. Digits that
-/// overflow `u64` are past the maximum, not malformed. The `Err` is the 400's message.
+/// R7617000, R6745000, R8067000: the `page` of a players list that has no `before`. Absent reads
+/// as 1; a present one must be all ASCII digits (no sign, point or space) in `1..=PLAYER_STATS_PAGE_BOUND`.
+/// Digits that overflow `u64` are past the bound, not malformed. Past the bound the 400 names the bound
+/// and points at the `before` cursor, which is how the list is walked further. R6745000's ceiling stays
+/// below as the backstop its message names. The `Err` is the 400's message.
 fn parse_players_page(text: Option<&str>) -> Result<u64, String> {
     let Some(text) = text else {
         return Ok(1);
@@ -3907,17 +3909,26 @@ fn parse_players_page(text: Option<&str>) -> Result<u64, String> {
         return Err(players_page_malformed());
     }
     let page = text.parse::<u64>().unwrap_or(u64::MAX);
-    if page > PLAYER_STATS_PAGE_MAX {
-        return Err(format!("\"page\" must be at most {PLAYER_STATS_PAGE_MAX}"));
-    }
     if page == 0 {
         return Err(players_page_malformed());
+    }
+    if page > PLAYER_STATS_PAGE_BOUND {
+        return Err(players_page_past_bound());
+    }
+    if page > PLAYER_STATS_PAGE_MAX {
+        return Err(format!("\"page\" must be at most {PLAYER_STATS_PAGE_MAX}"));
     }
     Ok(page)
 }
 
 fn players_page_malformed() -> String {
-    format!("\"page\" must be a whole number from 1 to {PLAYER_STATS_PAGE_MAX}")
+    format!("\"page\" must be a whole number from 1 to {PLAYER_STATS_PAGE_BOUND}")
+}
+
+fn players_page_past_bound() -> String {
+    format!(
+        "\"page\" must be at most {PLAYER_STATS_PAGE_BOUND}; walk further with `before` (the `nextBefore` a full page answers)"
+    )
 }
 
 pub async fn get_players(app: &Arc<App>, req: Req) -> ApiResult {
@@ -3940,8 +3951,8 @@ pub async fn get_players(app: &Arc<App>, req: Req) -> ApiResult {
         None => None,
         Some(text) => Some(parse_players_cursor(&text, now_ms()).ok_or_else(bad_before)?),
     };
-    // R7617000: a present `page` that is not a usable number is refused, as a bad `before` is; only a
-    // present `before` skips the judgment (it wins over `page`).
+    // R7617000, R8067000: a present `page` that is not a usable number, or one past the bound, is
+    // refused, as a bad `before` is; only a present `before` skips the judgment (it wins over `page`).
     let page = if before.is_none() {
         parse_players_page(req.query.get("page").map(String::as_str)).map_err(bad_request)?
     } else {
@@ -4020,14 +4031,16 @@ mod tests {
     }
 
     /// R7617000: a present `page` that is not a usable number is refused; an absent one reads as 1.
+    /// R8067000 (amends R7617000): the usable range ends at the bound, so the malformed message and
+    /// the refusal name `PLAYER_STATS_PAGE_BOUND`.
     #[test]
     fn r7617000_page_parse_refuses_a_present_page_that_is_not_a_usable_number() {
         assert_eq!(parse_players_page(None), Ok(1));
         assert_eq!(parse_players_page(Some("1")), Ok(1));
         assert_eq!(parse_players_page(Some("007")), Ok(7));
         assert_eq!(
-            parse_players_page(Some(&PLAYER_STATS_PAGE_MAX.to_string())),
-            Ok(PLAYER_STATS_PAGE_MAX)
+            parse_players_page(Some(&PLAYER_STATS_PAGE_BOUND.to_string())),
+            Ok(PLAYER_STATS_PAGE_BOUND)
         );
         for bad in [
             "abc", "", "0", "00", "1.5", "-1", "+1", " 1", "1 ", "1e3", "\u{661}",
@@ -4037,15 +4050,38 @@ mod tests {
             assert!(message.contains("\"page\""), "{bad:?}");
         }
         for over in [
+            (PLAYER_STATS_PAGE_BOUND + 1).to_string(),
+            PLAYER_STATS_PAGE_MAX.to_string(),
             (PLAYER_STATS_PAGE_MAX + 1).to_string(),
             "99999999999999999999999".to_string(),
         ] {
             assert_eq!(
                 parse_players_page(Some(&over)),
-                Err(format!("\"page\" must be at most {PLAYER_STATS_PAGE_MAX}")),
+                Err(players_page_past_bound()),
                 "{over:?}"
             );
         }
+    }
+
+    /// R8067000: a page past the bound is refused with a 400 naming the bound and the `before` cursor;
+    /// the bound sits below the offset ceiling, so the worst accepted offset fits an `i32`.
+    #[test]
+    fn r8067000_page_parse_refuses_a_page_past_the_bound_before_any_store_read() {
+        assert_eq!(
+            parse_players_page(Some(&PLAYER_STATS_PAGE_BOUND.to_string())),
+            Ok(PLAYER_STATS_PAGE_BOUND)
+        );
+        let message = parse_players_page(Some(&(PLAYER_STATS_PAGE_BOUND + 1).to_string()))
+            .expect_err("one past the bound is refused");
+        assert_eq!(message, players_page_past_bound());
+        assert!(message.contains("\"page\""), "{message:?}");
+        assert!(
+            message.contains(&PLAYER_STATS_PAGE_BOUND.to_string()),
+            "{message:?}"
+        );
+        assert!(message.contains("before"), "{message:?}");
+        let limit = PLAYER_STATS_PAGE_LIMIT as u64;
+        assert!((PLAYER_STATS_PAGE_BOUND - 1).saturating_mul(limit) <= i32::MAX as u64);
     }
 
     #[test]

@@ -317,6 +317,10 @@
 
 .duos-card-actions {
   position: absolute;
+  /* The position rides the standalone `translate` (CardActions.tsx), so this sits at the origin. */
+  left: 0;
+  top: 0;
+  will-change: translate;
   z-index: var(--z-toast);
   display: flex;
   flex-direction: column;
@@ -378,6 +382,10 @@
 
 .duos-ping-marker {
   position: absolute;
+  /* The position rides the standalone `translate` (CardActions.tsx), so this sits at the origin. */
+  left: 0;
+  top: 0;
+  will-change: translate;
   z-index: 65;
   border: 2px solid var(--radiant);
   border-radius: var(--radius-sm);

@@ -6,7 +6,7 @@
 
 import { AUTH_PENDING_ADDRESS_TTL_SECONDS } from "@jackioh/server-config";
 import { clearReadCache } from "./readCache.ts";
-import { getStored, localStorageOrNull, removeStored, sessionStorageOrNull, setStored } from "./storage.ts";
+import { localStorageOrNull, readStoredJson, removeStored, sessionStorageOrNull, setStored } from "./storage.ts";
 
 export const SESSION_STORAGE_KEY = "jackioh.session";
 
@@ -28,23 +28,22 @@ export type Session = {
 };
 
 /** Untrusted storage must not crash boot or become a session without a non-empty token. */
-function parse(raw: string | null): Session | null {
-  if (raw === null) return null;
-  let value: unknown;
-  try {
-    value = JSON.parse(raw);
-  } catch {
-    return null;
-  }
-  if (typeof value !== "object" || value === null) return null;
-  const token = (value as { accessToken?: unknown }).accessToken;
-  if (typeof token !== "string" || token.length === 0) return null;
-  const session: Session = { accessToken: token };
-  const refresh = (value as { refreshToken?: unknown }).refreshToken;
-  if (typeof refresh === "string" || refresh === null) session.refreshToken = refresh;
-  const expires = (value as { expiresAt?: unknown }).expiresAt;
-  if (typeof expires === "number" || expires === null) session.expiresAt = expires;
-  return session;
+function parse(key: string, store: Storage | null): Session | null {
+  return readStoredJson<Session | null>(
+    key,
+    (parsed) => {
+      const token = parsed.accessToken;
+      if (typeof token !== "string" || token.length === 0) throw new Error("no session without a token");
+      const session: Session = { accessToken: token };
+      const refresh = parsed.refreshToken;
+      if (typeof refresh === "string" || refresh === null) session.refreshToken = refresh;
+      const expires = parsed.expiresAt;
+      if (typeof expires === "number" || expires === null) session.expiresAt = expires;
+      return session;
+    },
+    () => null,
+    store,
+  );
 }
 
 // R6985000: a session this tab's storage refused, held for the page so the sign-in still works; a reload
@@ -57,11 +56,11 @@ export function readSession(): Session | null {
   const tab = sessionStorageOrNull();
   const shared = localStorageOrNull();
 
-  const current = parse(getStored(SESSION_STORAGE_KEY, tab));
+  const current = parse(SESSION_STORAGE_KEY, tab);
   if (current !== null) return current;
 
   // Migrate a shared session to this tab.
-  const older = parse(getStored(SESSION_STORAGE_KEY, shared));
+  const older = parse(SESSION_STORAGE_KEY, shared);
   if (older !== null) {
     try {
       tab?.setItem(SESSION_STORAGE_KEY, JSON.stringify(older));
@@ -73,7 +72,7 @@ export function readSession(): Session | null {
   }
 
   // R632: the end-to-end fixtures' session, outside a production build only.
-  if (import.meta.env.MODE !== "production") return parse(getStored(E2E_SESSION_STORAGE_KEY, shared));
+  if (import.meta.env.MODE !== "production") return parse(E2E_SESSION_STORAGE_KEY, shared);
   return null;
 }
 
@@ -127,24 +126,24 @@ export type PendingAddress = { readonly address: string; readonly at: number };
 
 function rememberedEntry(key: string): PendingAddress | null {
   if (typeof window === "undefined") return null;
-  const raw = getStored(key);
-  if (raw === null) return null;
-  let value: unknown;
-  try {
-    value = JSON.parse(raw);
-  } catch {
-    return null;
-  }
-  if (typeof value !== "object" || value === null) return null;
-  const { address, at } = value as { address?: unknown; at?: unknown };
-  if (typeof address !== "string" || typeof at !== "number" || !Number.isFinite(at)) return null;
-  const age = Date.now() - at;
-  if (age < 0 || age > AUTH_PENDING_ADDRESS_TTL_SECONDS * 1000) {
-    forgetAddress(key);
-    return null;
-  }
-  const trimmed = address.trim();
-  return trimmed.length === 0 ? null : { address: trimmed, at };
+  return readStoredJson<PendingAddress | null>(
+    key,
+    (parsed) => {
+      const { address, at } = parsed;
+      if (typeof address !== "string" || typeof at !== "number" || !Number.isFinite(at)) {
+        throw new Error("no pending address without a shaped entry");
+      }
+      const age = Date.now() - at;
+      if (age < 0 || age > AUTH_PENDING_ADDRESS_TTL_SECONDS * 1000) {
+        forgetAddress(key);
+        throw new Error("pending address expired");
+      }
+      const trimmed = address.trim();
+      if (trimmed.length === 0) throw new Error("pending address is blank");
+      return { address: trimmed, at };
+    },
+    () => null,
+  );
 }
 
 function rememberedAddress(key: string): string | null {
