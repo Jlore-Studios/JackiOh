@@ -63469,6 +63469,13 @@
     "8129": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-17T22:00:14Z",
+        "difficulty": "medium",
+        "provider": "muse-2",
+        "tier": "medium",
+        "why": "Two-file dashboard polish with no engine rules, AI, cross-crate design, migration, or large-scale change, so the hard rule's lines don't hold."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
