@@ -55481,6 +55481,8 @@
       "owner_why": "it suggested it (`suggestions.survey_on`)"
     },
     "7938": {
+      "action": "review",
+      "asks": [],
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-17T03:02:42Z",
@@ -55494,8 +55496,11 @@
         "trail": "- Bash: {\"command\": \"sed -n '/## State/,$p' .bot-notes.md | head -40; grep -rn \\\"unwrap_or(i32::MAX)\\\\|unwrap_or(u32::MAX)\\\" crates/engine/src crates/run/src\", \"description\": \"Read notes state and find sites\u2026\n- Bash: {\"command\": \"cat .bot-notes.md | head -20; sed -n 1,80p crates/engine/src/lib.rs; sed -n 200,210p crates/engine/src/wire/stats/swing.rs; sed -n 3040,3047p crates/engine/src/wire/stats.rs; sed -n 1176\u2026\n- Bash: {\"command\": \"sed -n 80,400p crates/engine/src/lib.rs | grep -n \\\"\\\" | sed -n '1,400p' | grep -n \\\"use\\\\|mod b\\\\|mod c\\\" | head -40; wc -l crates/engine/src/lib.rs; cat crates/engine/src/numbers.rs | \u2026\n- Bash: {\"command\": \"grep -rln \\\"lib.rs\\\" crates/tools/tests crates/tools/src | head; grep -n \\\"brittle_count\\\" docs/v0.3.0/SURFACE.md crates/engine/README.md | head\", \"description\": \"Check for module-list s\u2026\n- Bash: {\"command\": \"grep -n \\\"lib.rs\\\" crates/tools/tests/acceptance.rs crates/tools/src/comments.rs | head -20\", \"description\": \"See how tools read lib.rs\"}\n- said: Starting the edits now: the helper module, then the call sites.\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-7911/crates/engine/src/capped.rs\", \"content\": \"//! Capped whole-number conversions (#7911): one helper per target type, so every count, index or lengt\u2026\n- Bash: {\"command\": \"set -e\\nperl -0pi -e 's/pub mod brittle_count;\\\\n/pub mod brittle_count;\\\\npub mod capped;\\\\n/; s/pub use brittle_count::\\\\*;\\\\n/pub use brittle_count::*;\\\\npub use capped::*;\\\\n/' crate\u2026\n- Bash: {\"command\": \"git diff -U1 | grep \\\"^[-+]\\\" ; cat >> .bot-notes.md <<'EOF'\\n\\n## State\\n\\n- Done: `crates/engine/src/capped.rs` (capped_i32/capped_u32 + tests), lib.rs mod/use, all listed sites conver\u2026\n- Bash: {\"command\": \"cargo fmt --check && cargo clippy -p jackioh-engine -p jackioh-run --all-targets --features jackioh-engine/testkit -- -D warnings 2>&1 | tail -30\", \"description\": \"Run fmt check and clip\u2026\n- said: fmt and clippy are clean. Now the tests.\n- Bash: {\"command\": \"cargo test -p jackioh-engine --features testkit --lib capped 2>&1 | grep -E \\\"test result|test capped|error\\\" ; cargo test -p jackioh-run 2>&1 | grep -E \\\"test result|FAILED|error\\\\[\\\" \"\u2026\n- Bash: {\"command\": \"echo \\\"- run 3: capped unit tests and jackioh-run tests pass; running engine testkit + cards cross\\\" >> .bot-notes.md\\ncargo test -p jackioh-engine --features testkit 2>&1 | grep -E \\\"te\u2026\n- Bash: {\"command\": \"for m in cross::game_summary cross::stats_traits cross::chaos_groups cross::marketplace_table; do cargo test -p jackioh-cards --test cards $m 2>&1 | grep -E \\\"test result|FAILED|panicked\u2026\n- Bash: {\"command\": \"grep -rn \\\"fn capped_\\\\(i\\\\|u\\\\)32\\\\|capped_i32\\\\b\\\" crates --include=*.rs | grep -v \\\"crates/engine/src/capped.rs\\\" | grep \\\"fn \\\" ; cargo jackioh comments check 2>&1 | tail -5\", \"descr\u2026\n- Bash: {\"command\": \"perl -0pi -e 's/- Next: fmt, clippy, tests.*\\\\n/- Verified: fmt, clippy (engine+run, testkit), engine testkit suite, run suite, cards cross (game_summary, stats_traits, chaos_groups, mar\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: every capped whole-number conversion reads one helper\"} --> ## What changed - **New `crates/engine/src/capped.rs`** with two helpers: - `capped_i32<T: TryInto<i32>>(n: T) -> i32` - `capped_u32<T: TryInto<u32>>(n: T) -> u32` Each one returns `MAX` when t\u2026"
       },
       "issue": 7911,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-17T04:08:45Z",
         "from_run": "49964294148",
         "gates": [
           {
@@ -55624,7 +55629,11 @@
         "source": "build",
         "until": "2026-12-17T04:37:16Z"
       },
+      "pending_request": false,
+      "provider": "claude-1",
       "queued_at": "2026-12-17T04:07:16Z",
+      "run_id": "pending:23f7fb40-1797480479",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17079252599,
@@ -55642,6 +55651,9 @@
         "provider": "claude-1",
         "run": "49964294148"
       },
+      "started_at": "2026-12-17T04:08:45Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -55655,9 +55667,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-17T03:46:52Z",
+    "at": "2026-12-17T04:08:45Z",
     "url": "",
-    "what": "build #7918 on muse-2"
+    "what": "review #7938 on claude-1"
   },
   "last_sweep": {
     "at": "2026-12-17T04:03:29Z",
