@@ -54,6 +54,7 @@
 .market-price {
   color: var(--pal-gold-300);
   font-weight: 700;
+  font-variant-numeric: tabular-nums;
 }
 
 .market-purse {
@@ -262,6 +263,7 @@
   margin: 0;
   font-size: var(--type-md);
   opacity: 0.85;
+  font-variant-numeric: tabular-nums;
 }
 
 .marketplace-offers {
