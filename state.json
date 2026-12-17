@@ -63347,13 +63347,6 @@
     "8127": {
       "action": "plan",
       "asks": [],
-      "build_next": {
-        "from_run": "50166869313",
-        "model": "opus",
-        "provider": "claude-7",
-        "since": "2026-12-17T22:06:16Z",
-        "until": "2026-12-17T22:36:16Z"
-      },
       "difficulty_by": {
         "at": "2026-12-17T22:06:03Z",
         "difficulty": "hard",
@@ -63362,6 +63355,20 @@
         "why": "Rule line 2 (The AI): the fix changes the AI's search-cost accounting in crates/ai/src/simulate.rs and config.rs, and that changes how the AI plays wherever Half-True Craft a Card's lines are searched"
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          8111,
+          8091,
+          7942
+        ],
+        "building": [],
+        "ends": "2026-12-18T00:09:01Z",
+        "paths": [
+          "crates/ai/src/config.rs",
+          "crates/ai/README.md"
+        ],
+        "since": "2026-12-17T22:09:01Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-17T22:05:28Z",
