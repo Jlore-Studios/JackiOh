@@ -84155,20 +84155,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "8152": {
-        "at": "2026-12-17T23:53:04Z",
-        "why": "Confirmed on main: config.rs:3870 names FvH #92 as cheapens blind spot, its binary-digits text matches no cost wording, and felinorsvshumans-092 sits in neither discount_def_ids nor DISCOUNT_WAIVED, so no discount line covers it."
-      },
-      "8153": {
-        "at": "2026-12-17T23:53:09Z",
-        "why": "Confirmed on main: record_sweep_turn counts only when sweep_turn_starts fires (sweep.rs:718,811) while record_sweep_action counts every Play (sweep.rs:675), so a mid-turn tutored-and-played card can show plays yet read unswept via never_swept (sweep.rs:805)."
-      },
-      "8155": {
-        "at": "2026-12-17T23:53:23Z",
-        "why": "Confirmed on main: notebook cell 19 maps only improve and unban so meditative, hand, learn and port all fall back to AQUA, no open issue or PR touches the palette, so map each lane distinctly including learn while keeping improve blue and unban orange."
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-12-17T00:29:19Z",
       "2026-12-17T00:30:09Z",
@@ -84243,7 +84230,10 @@
       "2026-12-17T22:15:26Z",
       "2026-12-17T22:16:44Z",
       "2026-12-17T22:16:44Z",
-      "2026-12-17T23:29:48Z"
+      "2026-12-17T23:29:48Z",
+      "2026-12-17T23:53:26Z",
+      "2026-12-17T23:53:26Z",
+      "2026-12-17T23:53:26Z"
     ],
     "decided": [
       {
