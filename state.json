@@ -63444,7 +63444,8 @@
     "8121": {
       "owner": "muse-1",
       "owner_since": "2026-12-17T20:41:01Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "8122": {
       "owner": "muse-1",
@@ -89908,13 +89909,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-09T18:07:11Z",
-        "number": 6239,
-        "title": "Patch: the ladder bots are calibrated again now that the AI deals itself Stinkyscape++",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-09T16:49:12Z",
         "number": 6237,
         "title": "Patch: Felinors vs Humans cards sound when they are hit and when their turn hooks and Activates fire, as every other set's cards do",
@@ -91307,6 +91301,13 @@
         "title": "Patch: the mutation floor names the card areas it does not hold yet",
         "verdict": "auto-rejected",
         "why": "rejected by the judge"
+      },
+      {
+        "at": "2026-12-17T20:41:14Z",
+        "number": 8121,
+        "title": "Patch: the golden integration tests read every pinned seed and hash from the shared hashes module",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
       }
     ],
     "declined": [
