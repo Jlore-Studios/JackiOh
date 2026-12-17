@@ -62906,15 +62906,8 @@
       "owner_why": "it suggested it (`suggestions.survey_on`)"
     },
     "8114": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "50140712708",
-        "model": "sonnet",
-        "provider": "claude-3",
-        "since": "2026-12-17T19:46:36Z",
-        "until": "2026-12-17T20:16:36Z"
-      },
       "difficulty_by": {
         "at": "2026-12-17T19:46:25Z",
         "difficulty": "medium",
@@ -62933,10 +62926,9 @@
         "reason": "planned on sonnet",
         "trail": "- Grep: {\"pattern\": \"is_digits|is_dotted_quad_shape\", \"path\": \"/home/runner/work/_temp/work/item-8114/crates/server\", \"output_mode\": \"content\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-8114/crates/server/src/api/http.rs\", \"offset\": 435, \"limit\": 50}\n- Grep: {\"pattern\": \"is_digits|rate_limit_address\", \"path\": \"/home/runner/work/_temp/work/item-8114\", \"glob\": \"*.{rs,md}\", \"output_mode\": \"count\"}\n- Grep: {\"pattern\": \"fragment\", \"path\": \"/home/runner/work/_temp/work/item-8114/docs/issues-and-patches.md\", \"output_mode\": \"content\", \"head_limit\": 15}\n- Grep: {\"pattern\": \"over.?long|digits|\\\\[::1\\\\]:|:99999|port\", \"path\": \"/home/runner/work/_temp/work/item-8114/crates/server/tests/api/client_address.rs\", \"output_mode\": \"content\", \"-i\": true}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-8114/crates/server/tests/api/client_address.rs\", \"offset\": 820, \"limit\": 70}\n- Grep: {\"pattern\": \"cfg\\\\(test\\\\)|fn rate_limit_address|zone|%\", \"path\": \"/home/runner/work/_temp/work/item-8114/crates/server/src/api/http.rs\", \"output_mode\": \"content\"}\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-8114/.bot-plan.md\", \"content\": \"## Decisions\\n\\n- **The `3` bound belongs to the dotted-quad check, not to `is_digits`.** `is_dotted_quad_shape` (`htt\u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"Rule 3 is the nearest line: a two-file change to the server crate's private `is_digits` helper and its call sites, with no engine, AI, migration or cross-crate agreement involved.\"} -->"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-3",
       "owner_since": "2026-12-17T19:39:35Z",
       "owner_why": "handed off from `muse-1`: `muse-1` is busy: its lanes are all taken",
@@ -62949,9 +62941,9 @@
       "provider": "claude-3",
       "queued_at": "2026-12-17T19:31:27Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "50140712708",
+      "run_id": "pending:53bb8c25-1797536971",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-17T19:39:35Z",
+      "started_at": "2026-12-17T19:50:27Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -62959,9 +62951,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-17T19:49:12Z",
+    "at": "2026-12-17T19:50:27Z",
     "url": "",
-    "what": "build #8112 on muse-2"
+    "what": "build #8114 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-17T19:23:54Z",
