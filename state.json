@@ -55402,13 +55402,6 @@
     "7930": {
       "action": "plan",
       "asks": [],
-      "build_next": {
-        "from_run": "49964442247",
-        "model": "muse-spark-1.3-contributor",
-        "provider": "muse-3",
-        "since": "2026-12-17T03:12:13Z",
-        "until": "2026-12-17T03:42:13Z"
-      },
       "difficulty_by": {
         "at": "2026-12-17T03:12:02Z",
         "difficulty": "medium",
@@ -55417,6 +55410,19 @@
         "why": "No hard line holds: single-crate golden fixture wiring across ~4 files, not engine rules, AI, cross-crate design, a migration, or 40+ files."
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          7933,
+          7927
+        ],
+        "building": [],
+        "ends": "2026-12-17T05:14:33Z",
+        "paths": [
+          "crates/tools/tests/acceptance.rs",
+          "crates/tools/tests/golden.rs"
+        ],
+        "since": "2026-12-17T03:14:33Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-17T03:07:20Z",
