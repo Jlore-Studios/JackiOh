@@ -63520,6 +63520,7 @@
       },
       "interruptions": 0,
       "kind": "build",
+      "last_findings": [],
       "live": "building",
       "owner": "claude-6",
       "owner_since": "2026-12-17T21:48:13Z",
@@ -63530,15 +63531,19 @@
       "planned_by_id": "claude-6",
       "planned_model": "sonnet",
       "planned_tier": "medium",
+      "pr": 8138,
       "provider": "claude-6",
+      "question": "",
       "queued_at": "2026-12-17T21:45:37Z",
       "requested_by": "jgoetzmann-bot",
+      "round_tier": "medium",
       "run_id": "50168478792",
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-17T22:03:15Z",
       "stop_requested": false,
       "suggestion": true,
-      "taken_asks": []
+      "taken_asks": [],
+      "verdict_rounds": 0
     },
     "8131": {
       "action": "build",
