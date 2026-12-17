@@ -63112,6 +63112,7 @@
     "8119": {
       "action": "build",
       "asks": [],
+      "died": 0,
       "difficulty_by": {
         "at": "2026-12-17T20:34:58Z",
         "difficulty": "medium",
