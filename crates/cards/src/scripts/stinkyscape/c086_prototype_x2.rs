@@ -3,7 +3,7 @@
 //! R7203032: since issue #7203 its Tribute is X, picked on the play from 1 up to what its player can pay
 //! (`staticFlags.tributeX`); its Cry Discovers X-1 Weapons of the rarity in turn (`equip_picks`), each a
 //! fresh copy fused in with its Activate, a Radiant face wielding Radiant ones (R77). Its death fuses
-//! nothing. `arm` keeps Tribute 6 (5 before #5691), lowered by Floats, and the declared `weapons`.
+//! nothing. `arm` keeps Tribute 6 (5 before #5691, R5691002), lowered by Floats, and the declared `weapons`.
 
 use jackioh_engine::effects::equip_picks;
 use jackioh_engine::prelude::*;
