@@ -54,13 +54,13 @@ use crate::db::store::{
     MeReads, NewBot, PlayTelemetry, PlayerSettingsGroup, PlayerSettingsLimits, PlayerSettingsMergeInput,
     PlayerSettingsMergeOutcome, PlayerSettingsRow, PlayerStatsListOptions, PlayerStatsRow, Profile,
     ProfileCreateInput, ProfileKind, ProfileRecord, ProfileStatus, PublicPlayerSummary, PushSubRow,
-    QueueMode, RatedGameRow, RatedSide, RedeemInviteCodeInput, RedeemResult, ReplayCursor, ReplayListRow,
-    ReplayRow, ResultRow, RetentionPurgeInput, RetentionPurgeResult, Room, SavedDeck, SavedTrio, Season,
-    SeasonStanding, SeatedProfile, SeriesRow, SeriesSide, SignalOutcomeRow, StatsAnswerRow, StatsTotalsQuery,
-    StoreError, TermsAcceptanceRow, TermsSource, Ticket, TicketStatus, TicketWait, TrioUpsertOutcome,
-    TutorialHiddenChoice, TutorialMergeInput, TutorialMergeOutcome, TutorialProgressRow,
-    UnreadableGameRecord, UpsertOutcome, UsernameClaim, UsernameClaimOutcome, add_card_total,
-    deck_version_step, rollable,
+    QueueMode, QueueReadout, RatedGameRow, RatedSide, RedeemInviteCodeInput, RedeemResult, ReplayCursor,
+    ReplayListRow, ReplayRow, ResultRow, RetentionPurgeInput, RetentionPurgeResult, Room, SavedDeck,
+    SavedTrio, Season, SeasonStanding, SeatedProfile, SeriesRow, SeriesSide, SignalOutcomeRow,
+    StatsAnswerRow, StatsTotalsQuery, StoreError, TermsAcceptanceRow, TermsSource, Ticket, TicketStatus,
+    TicketWait, TrioUpsertOutcome, TutorialHiddenChoice, TutorialMergeInput, TutorialMergeOutcome,
+    TutorialProgressRow, UnreadableGameRecord, UpsertOutcome, UsernameClaim, UsernameClaimOutcome,
+    add_card_total, deck_version_step, rollable,
 };
 use crate::loadout::{DeckSlots, Loadout};
 use crate::ranked::glicko2::Glicko;
@@ -4137,6 +4137,46 @@ pub async fn tickets_recent_waits(t: &mut PgTx<'_>, since: i64) -> Result<Vec<Ti
             })
         })
         .collect()
+}
+
+/// R640002: the queue readout's two figures in one statement: the waits
+/// `tickets_recent_waits` answers for `since` and the games `results_count_since`
+/// counts for it. The count drives a left join, so an empty ticket window still
+/// answers its one row (whose null `mode` marks no ticket); a plain cross join
+/// would answer no rows and lose the count.
+pub async fn queue_readout_counts(t: &mut PgTx<'_>, since: i64) -> Result<QueueReadout, StoreError> {
+    run_as(t, None).await?;
+    let rows = sqlx::query(concat!(
+        "select g.games, t.mode, t.enqueued_at, t.claimed_at
+           from (select count(*) as games from public.results where ended_at >= ",
+        ts!("$1"),
+        ") g left join public.tickets t
+             on t.status = 'claimed' and t.claimed_at >= ",
+        ts!("$1"),
+        " order by t.claimed_at, t.id"
+    ))
+    .bind(since)
+    .fetch_all(&mut **t)
+    .await
+    .map_err(db_error)?;
+    let mut waits = Vec::with_capacity(rows.len());
+    let mut games = 0;
+    for row in &rows {
+        games = get(row, "games")?;
+        let Some(mode): Option<String> = get(row, "mode")? else {
+            continue;
+        };
+        let enqueued: Option<OffsetDateTime> = get(row, "enqueued_at")?;
+        let claimed: Option<OffsetDateTime> = get(row, "claimed_at")?;
+        let (Some(enqueued), Some(claimed)) = (enqueued, claimed) else {
+            continue;
+        };
+        waits.push(TicketWait {
+            mode: queue_mode_of(&mode)?,
+            waited_ms: (ms_of(claimed) - ms_of(enqueued)).max(0),
+        });
+    }
+    Ok(QueueReadout { waits, games })
 }
 
 /// §9.5's "both tickets are claimed in one atomic statement": `app.claim_ticket_pair` (0004), true only
@@ -10268,6 +10308,22 @@ pub async fn push_subs_of(t: &mut PgTx<'_>, profile_id: &str) -> Result<Vec<Push
     .await
     .map_err(db_error)?;
     rows.iter().map(push_sub_of).collect()
+}
+
+/// How many subscriptions [`push_subs_of`] would return, without reading their secrets.
+pub async fn push_subs_count(t: &mut PgTx<'_>, profile_id: &str) -> Result<usize, StoreError> {
+    if !is_uuid(profile_id) {
+        return Ok(0);
+    }
+    run_as(t, Some(profile_id)).await?;
+    let row =
+        sqlx::query("select count(*)::int as n from public.push_subscriptions where profile_id = $1::uuid")
+            .bind(profile_id)
+            .fetch_optional(&mut **t)
+            .await
+            .map_err(db_error)?;
+    let count = row.map_or(Ok(0), |row| get::<i32>(&row, "n"))?;
+    usize::try_from(count).map_err(|_| StoreError::from("push_subscriptions count is negative"))
 }
 
 /// [`push_subs_of`] for every uuid in one select; non-uuid ids are skipped.

@@ -40,7 +40,7 @@ pub fn unstoppable_lethal(state: &GameState, seat: PlayerId, should_stop: Option
 }
 
 /// `unstoppable_lethal`, each panic it caught (in a simulation or around the walk) counted on `tally` as
-/// `one_ply_step` counts (R7672000); it reads nothing of `tally`, so it answers as `unstoppable_lethal` does.
+/// `lethal_hint_counted` counts (R7672000); it reads nothing of `tally`, so it answers the same.
 pub fn unstoppable_lethal_counted(
     state: &GameState,
     seat: PlayerId,

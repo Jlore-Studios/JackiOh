@@ -1631,6 +1631,54 @@ async fn a_push_subscription_answered_410_is_deleted() {
     assert_eq!(left, vec![format!("{push_api}/push/2/live")]);
 }
 
+/// §9.13: a hanging push service stalls only its own device. The slow device is subscribed first,
+/// so a sequential loop would hang on it for its whole timeout; the fast device is still pushed
+/// without waiting that out.
+#[tokio::test]
+async fn a_hung_push_device_does_not_hold_up_the_fast_one() {
+    let (slow_api, slow_seen, gate) = held_service(StatusCode::CREATED).await;
+    let (fast_api, fast_seen) = fake_service(StatusCode::OK).await;
+    let app = push_app().await;
+    let (ada, bo) = friends(&app).await;
+    subscribe(&app, &ada, 1, format!("{slow_api}/push/1/slow")).await;
+    subscribe(&app, &ada, 2, format!("{fast_api}/push/2/fast")).await;
+
+    answers_at_once("the accept", daily_game(&app, &bo, &ada, 1)).await;
+    // The fast push arrives while the slow send is still held behind its closed gate.
+    answers_at_once("the fast push while the slow one is held", async {
+        eventually("the fast push reached its service", || {
+            fast_seen.lock().expect("the requests").len() == 1
+        })
+        .await;
+    })
+    .await;
+
+    gate.add_permits(1);
+    notifier_idle(&app).await;
+    // The fast device's send marked the round, and neither service was asked twice.
+    assert!(notify_row(&app, &ada).await.last_push_at.is_some());
+    assert_eq!(slow_seen.lock().expect("the requests").len(), 1);
+    assert_eq!(fast_seen.lock().expect("the requests").len(), 1);
+}
+
+/// §9.13: one account's gone subscriptions are all deleted together: two answered 410 plus one
+/// live, and only the live endpoint is left while the round is marked sent.
+#[tokio::test]
+async fn gone_push_subscriptions_of_one_account_are_all_deleted() {
+    let (push_api, seen) = fake_service(StatusCode::GONE).await;
+    let app = push_app().await;
+    let (ada, bo) = friends(&app).await;
+    for (n, path) in [(1, "gone"), (2, "gone"), (3, "live")] {
+        subscribe(&app, &ada, n, format!("{push_api}/push/{n}/{path}")).await;
+    }
+
+    daily_game(&app, &bo, &ada, 1).await;
+    notifier_idle(&app).await;
+    assert_eq!(seen.lock().expect("the requests").len(), 3);
+    assert_eq!(push_endpoints(&app, &ada).await, vec![format!("{push_api}/push/3/live")]);
+    assert!(notify_row(&app, &ada).await.last_push_at.is_some());
+}
+
 /// §9.13: a 403 (VAPID keys changed) deletes the subscription.
 #[tokio::test]
 async fn a_push_subscription_answered_403_is_deleted() {
@@ -1649,6 +1697,40 @@ async fn a_push_subscription_answered_404_is_deleted() {
 async fn a_push_subscription_answered_429_is_kept() {
     let (push_api, left) = push_answered(StatusCode::TOO_MANY_REQUESTS).await;
     assert_eq!(left, vec![format!("{push_api}/push/1/gone"), format!("{push_api}/push/2/live")]);
+}
+
+/// §9.13: the settings count the held push devices, and no one else's.
+#[tokio::test]
+async fn s913_settings_push_devices_counts_the_held_subscriptions() {
+    let app = app_with(None, TestAppOptions::default()).await;
+    let (ada, bo) = friends(&app).await;
+    let devices = |settings: &Value| settings["pushDevices"].as_u64().expect("a device count");
+    let held = |n: i64, who: &Account| PushSubRow {
+        id: format!("sub-{n}-{}", who.id.as_str()),
+        profile_id: who.id.clone(),
+        endpoint: format!("https://push.example.test/{}-{n}", who.id.as_str()),
+        p256dh: format!("p256dh-{n}"),
+        auth: format!("auth-{n}"),
+        created_at: n,
+    };
+    let settings = api_expect(200, &app, "GET", "/api/daily/settings", &ada.token, Value::Null).await;
+    assert_eq!(devices(&settings), 0, "{settings}");
+    q!(app, push_subs_add(&held(0, &ada)));
+    let settings = api_expect(200, &app, "GET", "/api/daily/settings", &ada.token, Value::Null).await;
+    assert_eq!(devices(&settings), 1, "{settings}");
+    for n in 1..10_i64 {
+        q!(app, push_subs_add(&held(n, &ada)));
+    }
+    q!(app, push_subs_add(&held(0, &bo)));
+    // The read counts without fetching the secrets: no full-row push read is logged.
+    let calls = record_store_calls(&app).await;
+    let settings = api_expect(200, &app, "GET", "/api/daily/settings", &ada.token, Value::Null).await;
+    assert_eq!(devices(&settings), 10, "{settings}");
+    let settings = api_expect(200, &app, "GET", "/api/daily/settings", &bo.token, Value::Null).await;
+    assert_eq!(devices(&settings), 1, "{settings}");
+    let seen = calls.lock().expect("the call log").clone();
+    assert!(seen.contains(&"pushSubs.count".to_string()), "{seen:?}");
+    assert!(!seen.iter().any(|call| call == "pushSubs.of" || call == "pushSubs.ofMany"), "{seen:?}");
 }
 
 /// R5725000: a push carries only `title`, `body` and `url`, never a seed or a hand's card.

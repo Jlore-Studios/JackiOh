@@ -123,7 +123,11 @@ pub const AI_LOST_EXTRA_WORLDS: usize = 9;
 
 /// R5865501: the reseeded copies of each world a lethal line must also win on when a chance crit could roll
 /// on its way (`lethal::wins_on`): a line that leans on a crit of odds p passes about p^(worlds × (1 + this)),
-/// at `AI_BUDGET`'s 3 worlds p^15, so a sure crit's lethal is taken and a coin flip's is not. Unscreened.
+/// at `AI_BUDGET`'s 3 worlds p^15, so a sure crit's lethal is taken and a coin flip's is not. #7713, at 2:
+/// fork screen on improve-dev (--extend), stopped at 472 of 2,000 trunk games, 0 forks, 0 live vs control
+/// 343272e49: inconclusive (R4319000). At 6: fork screen on improve-dev, 200 trunk games, 0 forks, 0 live,
+/// edge 0.0 (-1.0 to +1.0) vs control 343272e49: inconclusive (R4319000). So it stays 4, held by the
+/// `r5865501_` scenes in `tests/ai/crit.rs` (a sure crit's lethal taken, a coin flip's refused).
 pub const AI_CRIT_LETHAL_RESEEDS: usize = 4;
 
 /// R5865501: what a reseeded copy's seed adds to its world's before the copy's number.

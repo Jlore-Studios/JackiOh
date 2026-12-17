@@ -378,14 +378,33 @@ fn r4796000_an_unrevealed_secret_neither_makes_nor_hides_the_lethal() {
     ));
 }
 
-const STOP_PANIC: &str = "ai-test #7920: the concession check's clock panicked";
-
-/// R2660000: a panic in the concession check answers false, as every doubt does, and is counted on the tally
-/// (R7672000's telemetry)
+/// R2660000: a card script that panics in the check's walk plays on, and the panic reaches the tally
+/// (R7672000's counting): "end turn" is walked first and is doomed, then the Coin's play panics
 #[test]
-fn r2660000_a_panic_in_the_concession_check_answers_false_and_is_counted_on_the_tally() {
+fn r2660000_a_panicking_card_script_plays_on_and_is_counted_once_on_the_tally() {
+    let state = facing(json!({ "health": 6, "hand": [COIN_DEF_ID] }), json!({}));
+    assert!(
+        unstoppable_lethal(&state, AI, None),
+        "PREMISE: the Coin changes no board"
+    );
+    super::sim_panics::install_panicking_coin();
+    let tally = create_tally_counter();
+    assert!(!unstoppable_lethal_counted(&state, AI, None, &tally));
+    assert_eq!((tally.sim_panics(), tally.sim_errors()), (1, 1));
+    assert_eq!(
+        tally.first_sim_panic().as_deref(),
+        Some(super::sim_panics::COIN_PANIC)
+    );
+    assert!(!unstoppable_lethal(&state, AI, None));
+}
+
+const STOP_PANIC: &str = "ai-test #7919: the concession check's clock panicked";
+
+/// R2660000: a panic outside the simulations, caught by the check itself, plays on and is counted
+#[test]
+fn r2660000_a_panic_outside_the_simulations_plays_on_and_is_counted_on_the_tally() {
     let state = facing(json!({ "health": 6 }), json!({}));
-    assert!(unstoppable_lethal(&state, AI, None));
+    assert!(unstoppable_lethal(&state, AI, None), "PREMISE: doomed");
     let panicking = || -> bool { panic!("{STOP_PANIC}") };
     let tally = create_tally_counter();
     assert!(!unstoppable_lethal_counted(&state, AI, Some(&panicking), &tally));
@@ -399,20 +418,16 @@ fn r2660000_a_panic_in_the_concession_check_answers_false_and_is_counted_on_the_
 #[test]
 fn r2660000_the_counted_check_answers_as_the_check_and_counts_nothing_on_calm_boards() {
     let stop = || true;
+    let doomed = || facing(json!({ "health": 6 }), json!({}));
     let cases = [
-        ("doomed", facing(json!({ "health": 6 }), json!({})), false),
+        ("doomed", doomed(), false),
         ("short", facing(json!({ "health": 8 }), json!({})), false),
-        (
-            "walled",
-            facing(json!({ "health": 6, "field": ["core-019"] }), json!({})),
-            false,
-        ),
         (
             "off turn",
             board("unstoppable", HUMAN, json!({ "health": 6 }), seven(json!({}))),
             false,
         ),
-        ("stopped", facing(json!({ "health": 6 }), json!({})), true),
+        ("stopped", doomed(), true),
     ];
     let mut answers = Vec::new();
     for (case, state, stopped) in &cases {

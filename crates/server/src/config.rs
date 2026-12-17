@@ -1444,6 +1444,11 @@ pub const DAILY_NOTIFY_QUEUE: usize = 256;
 pub const PUSH_TTL_SECONDS: u64 = 86_400;
 /// How long a send to a push service may take, in milliseconds.
 pub const PUSH_TIMEOUT_MS: u64 = 10_000;
+/// §9.13: the whole per-account push fan-out's backstop, in milliseconds. Every send already stops
+/// at `PUSH_TIMEOUT_MS` and runs concurrently with the account's other sends, so this only bounds
+/// the sweep against a host that hangs past its own timeout. Never shorter than `PUSH_TIMEOUT_MS`,
+/// or sends still allowed to finish would be cut off.
+pub const PUSH_ACCOUNT_DEADLINE_MS: u64 = PUSH_TIMEOUT_MS + 5_000;
 /// RFC 8292's `sub`: how a push service reaches the operators.
 pub const VAPID_SUBJECT: &str = "mailto:no-reply@jackioh.com";
 /// RFC 8292: how long one VAPID token is good for, in seconds (the RFC caps it at 24 hours).

@@ -6,10 +6,10 @@
 //! `duos_passes` only the teammate's own side, so no opponent's hidden card reaches a decision.
 //!
 //! The gate (B32, `duos_gate_game`, `duos_gate_report`): the Easy AI team against a `DuosOpponent`
-//! (#1760); a refused action, a fallback (#1385) or a caught panic (#1429), in a search, the pool-loss or
-//! the pass count, fails it. Pure and seeded (CLAUDE.md rule 4): budgets count `reduce` calls, streams are
-//! seeded by game and seat. Each game keeps a row per AI-team decision, its reason, action and search stats
-//! (`DuosDecisionRow`, R6382000), which decide nothing.
+//! (#1760); a refused action, a fallback (#1385), a caught panic (#1429), in a search, the pool-loss or
+//! the pass count, or a thrown error stopping a game (#7853), fails it. Pure and seeded (CLAUDE.md rule
+//! 4): budgets count `reduce` calls, streams are seeded by game and seat. Each game keeps a row per AI-team
+//! decision, its reason, action and search stats (`DuosDecisionRow`, R6382000), which decide nothing.
 
 use std::cmp::Ordering;
 use std::panic::{AssertUnwindSafe, catch_unwind};
@@ -783,7 +783,7 @@ impl std::fmt::Display for DuosOpponent {
 }
 
 /// Gate: the Easy AI team against one opponent team (B32). `draws` counts for nothing; any `rejected`,
-/// `fallbacks`, `sim_panics`, `pool_panics`, `pass_panics` or `replay_errors` fails the gate.
+/// `fallbacks`, `sim_panics`, `pool_panics`, `pass_panics`, `replay_errors` or `thrown` fails the gate.
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq, Default)]
 #[serde(rename_all = "camelCase")]
 pub struct DuosGateReport {
@@ -806,6 +806,9 @@ pub struct DuosGateReport {
     pub pass_panics: usize,
     /// `DuosGateGame::replay_errors`, summed.
     pub replay_errors: usize,
+    /// The games with a `DuosGateGame::first_thrown` (#7853).
+    #[serde(default)]
+    pub thrown: usize,
 }
 
 impl DuosGateReport {
@@ -819,9 +822,9 @@ impl DuosGateReport {
 
     /// B32: at least one game, the opponent's `win_floor` won, and no action refused on either team (an AI
     /// bug or a gap between `duos_legal_actions` and `duos_reduce`), fallen back (#1385) or panicked
-    /// (#1429), in a search, the pool-loss or the pass count, as in the 1v1 gates (B31), and every game
-    /// folding from its own action log to its live end state (`DuosGateGame::replay_errors`, as the 1v1
-    /// gate's `replay_errors`).
+    /// (#1429), in a search, the pool-loss or the pass count, no game stopped by a thrown error (#7853), as
+    /// in the 1v1 gates (B31), and every game folding from its own action log to its live end state
+    /// (`DuosGateGame::replay_errors`, as the 1v1 gate's `replay_errors`).
     pub fn passes(&self) -> bool {
         self.games > 0
             && self.rejected == 0
@@ -830,6 +833,7 @@ impl DuosGateReport {
             && self.pool_panics == 0
             && self.pass_panics == 0
             && self.replay_errors == 0
+            && self.thrown == 0
             && self.wins as f64 >= self.opponent.win_floor() * self.games as f64
     }
 }
@@ -839,6 +843,15 @@ impl DuosGateReport {
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct DuosSimPanic {
+    pub seat: DuosSeat,
+    pub message: String,
+}
+
+/// What stopped a gate game (#7853), as 1v1's `ThrownError`: a seat's choice or `duos_reduce` panicking, no
+/// seat sending anything while it is live, or a refused action no replacement survives.
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct DuosThrownError {
     pub seat: DuosSeat,
     pub message: String,
 }
@@ -883,7 +896,7 @@ pub struct DuosGateGame {
     pub won: bool,
     pub drawn: bool,
     /// The result's reason ("poolEmptied", "turnCap", …); None when the game reached
-    /// DUOS_GATE_MAX_ACTIONS, or no seat owed an action before it ended.
+    /// DUOS_GATE_MAX_ACTIONS or a thrown error stopped it.
     pub reason: Option<String>,
     pub actions: usize,
     /// Actions `duos_reduce` refused, each replaced by the random policy's.
@@ -927,6 +940,9 @@ pub struct DuosGateGame {
     /// and 1 more when its end hash is not the live game's.
     #[serde(default)]
     pub replay_errors: usize,
+    /// The error that stopped the game, any failing the gate; None in a game it did not stop (#7853).
+    #[serde(default)]
+    pub first_thrown: Option<DuosThrownError>,
 }
 
 /// Game n (1-based): the AI is team A when n is odd and team B when n is even, so a run measures it
@@ -949,6 +965,7 @@ pub fn duos_gate_report(opponent: DuosOpponent, played: &[DuosGateGame]) -> Duos
         pool_panics: played.iter().map(|game| game.pool_panics).sum(),
         pass_panics: played.iter().map(|game| game.pass_panics).sum(),
         replay_errors: played.iter().map(|game| game.replay_errors).sum(),
+        thrown: played.iter().filter(|game| game.first_thrown.is_some()).count(),
     }
 }
 
@@ -968,7 +985,8 @@ pub type DuosGateDecider = fn(&DuosState, DuosSeat, &mut AiOptions<'_>) -> Optio
 
 /// Game n (1-based): seed `opponent.seed(series, n)`, every seat Easy with a `build_ai_deck` deck, the AI
 /// team on `ai` at `budget`, the other on `opponent`'s policy, each seat its own stream. A refused action
-/// is replaced by the random policy's and counted; a game where no seat sends anything stops unfinished.
+/// is replaced by the random policy's and counted; a panicking choice or reduce, no seat sending anything, or
+/// no replacement surviving stops the game with a thrown error (#7853).
 /// The accepted actions are logged and folded once after the game (`duos_fold`): a refusal, or an end
 /// hash that is not the live state's, is a replay error. The gate times this path from the tool side
 /// (`timed_decision` in `crates/tools`, R6654000), around the same `duos_decision` this game calls, and
@@ -1036,15 +1054,28 @@ fn duos_gate_game_capped(
     let mut first_pass_panic: Option<DuosSimPanic> = None;
     let mut decisions: Vec<DuosDecisionRow> = Vec::new();
     let mut decisions_cut = 0usize;
-    while state.result.is_none() && actions < DUOS_GATE_MAX_ACTIONS {
+    let mut first_thrown: Option<DuosThrownError> = None;
+    'game: while state.result.is_none() && actions < DUOS_GATE_MAX_ACTIONS {
         // The first listed seat with something to send acts; an AI seat waiting on a prompt lets the next go.
         let mut picked: Option<(DuosSeat, usize, DuosActionBody)> = None;
         for seat in duos_seats_to_act(&state) {
             let slot = gate_slot(seat);
             let chosen = if seat.team() == subject {
                 let mut options = AiOptions::with_budget(rngs[slot].clone(), budget);
-                let decided = ai(&state, seat, &mut options);
+                let decided = catch_unwind(AssertUnwindSafe(|| ai(&state, seat, &mut options)));
                 rngs[slot] = options.rng;
+                let decided = match decided {
+                    Ok(decided) => decided,
+                    Err(error) => {
+                        let message = format!(
+                            "the AI decider threw (round {}): {}",
+                            state.round,
+                            crate::simulate::panic_message(error.as_ref())
+                        );
+                        first_thrown = Some(DuosThrownError { seat, message });
+                        break 'game;
+                    }
+                };
                 decided.map(|decision| {
                     if decision.fallback {
                         fallbacks += 1;
@@ -1087,7 +1118,20 @@ fn duos_gate_game_capped(
                     decision.body
                 })
             } else {
-                opponent.action(&state, seat, &mut rngs[slot])
+                match catch_unwind(AssertUnwindSafe(|| {
+                    opponent.action(&state, seat, &mut rngs[slot])
+                })) {
+                    Ok(chosen) => chosen,
+                    Err(error) => {
+                        let message = format!(
+                            "the {opponent} policy threw (round {}): {}",
+                            state.round,
+                            crate::simulate::panic_message(error.as_ref())
+                        );
+                        first_thrown = Some(DuosThrownError { seat, message });
+                        break 'game;
+                    }
+                }
             };
             if let Some(chosen) = chosen {
                 picked = Some((seat, slot, chosen));
@@ -1095,41 +1139,45 @@ fn duos_gate_game_capped(
             }
         }
         let Some((seat, slot, chosen)) = picked else {
+            // The first seat listed owed it; none listed, a live game's impossible case, names A1.
+            let listed = duos_seats_to_act(&state).first().copied();
+            let seat = listed.unwrap_or(DUOS_SEATS[0]);
+            let owed = match listed {
+                Some(seat) => format!("{seat} listed first"),
+                None => "no seat listed".to_string(),
+            };
+            let message = format!(
+                "no action for any seat while the game is live (round {}; {owed})",
+                state.round
+            );
+            first_thrown = Some(DuosThrownError { seat, message });
             break;
         };
 
-        let nonce = format!("g{actions}");
         let sent = DuosAction {
             seat,
-            nonce: nonce.clone(),
+            nonce: format!("g{actions}"),
             body: chosen,
         };
-        let reduced = duos_reduce(&state, &sent);
-        let next = if reduced.error.is_none() {
-            log.push(sent);
-            reduced.state
-        } else {
+        let (refused, stepped) =
+            accept_or_replace(&state, sent, || duos_random_action(&state, seat, &mut rngs[slot]));
+        if refused {
             rejected += 1;
             if seat.team() == subject {
                 ai_rejected += 1;
             }
-            let Some(replacement) = duos_random_action(&state, seat, &mut rngs[slot]) else {
-                break;
-            };
-            let replaced = DuosAction {
-                seat,
-                nonce,
-                body: replacement,
-            };
-            let retried = duos_reduce(&state, &replaced);
-            if retried.error.is_some() {
+        }
+        match stepped {
+            Ok((accepted, next)) => {
+                log.push(accepted);
+                state = next;
+                actions += 1;
+            }
+            Err(message) => {
+                first_thrown = Some(DuosThrownError { seat, message });
                 break;
             }
-            log.push(replaced);
-            retried.state
-        };
-        state = next;
-        actions += 1;
+        }
     }
 
     let replayed = duos_fold(&DuosReplayInput { options, log });
@@ -1159,6 +1207,52 @@ fn duos_gate_game_capped(
         decisions_cut,
         replay_hash: replayed.hash,
         replay_errors,
+        first_thrown,
+    }
+}
+
+/// One gate step (#7853): `sent`, or on its refusal `replacement`'s answer, under one catch as 1v1's
+/// `play_match` does. Whether `sent` was refused, and the action and state accepted, else the thrown message.
+fn accept_or_replace(
+    state: &DuosState,
+    sent: DuosAction,
+    replacement: impl FnOnce() -> Option<DuosActionBody>,
+) -> (bool, Result<(DuosAction, DuosState), String>) {
+    let kind = body_kind(&sent.body);
+    let mut refused = false;
+    let stepped = catch_unwind(AssertUnwindSafe(|| {
+        let reduced = duos_reduce(state, &sent);
+        if reduced.error.is_none() {
+            return Some((sent, reduced.state));
+        }
+        refused = true;
+        let replaced = DuosAction {
+            body: replacement()?,
+            ..sent
+        };
+        let retried = duos_reduce(state, &replaced);
+        retried.error.is_none().then_some((replaced, retried.state))
+    }));
+    let round = state.round;
+    let accepted = match stepped {
+        Ok(Some(accepted)) => Ok(accepted),
+        Ok(None) => Err(format!(
+            "no legal replacement for a refused \"{kind}\" (round {round})"
+        )),
+        Err(error) => Err(format!(
+            "reducing a \"{kind}\" threw (round {round}): {}",
+            crate::simulate::panic_message(error.as_ref())
+        )),
+    };
+    (refused, accepted)
+}
+
+/// A body's kind, as the analysis loader's `sent` column names it: `pass`, `concede` or the duel action's.
+fn body_kind(body: &DuosActionBody) -> &'static str {
+    match body {
+        DuosActionBody::Duel { body } => body.action_type().as_str(),
+        DuosActionBody::Pass { .. } => "pass",
+        DuosActionBody::Concede => "concede",
     }
 }
 
@@ -1503,5 +1597,146 @@ mod tests {
             hooked,
             duos_gate_game_with(n, series, opponent, DUOS_GATE_BUDGET, greedy_team)
         );
+    }
+
+    /// `greedy_team` until round 2, where it panics: a stand-in AI team with a planted bug (#7853).
+    fn greedy_team_until_round_2(
+        state: &DuosState,
+        seat: DuosSeat,
+        options: &mut AiOptions<'_>,
+    ) -> Option<DuosDecision> {
+        if state.round >= 2 {
+            panic!("a planted decider bug");
+        }
+        greedy_team(state, seat, options)
+    }
+
+    /// A stand-in AI team that never answers (#7853).
+    fn silent_team(_: &DuosState, _: DuosSeat, _: &mut AiOptions<'_>) -> Option<DuosDecision> {
+        None
+    }
+
+    #[test]
+    fn b32_a_gate_game_whose_ai_decider_panics_records_the_seat_and_message_and_ends_there() {
+        jackioh_cards::register_all();
+        let opponent = DuosOpponent::Random;
+        let played: Vec<DuosGateGame> = (1..=2)
+            .map(|n| {
+                duos_gate_game_with(
+                    n,
+                    "b32-thrown",
+                    opponent,
+                    DUOS_GATE_BUDGET,
+                    greedy_team_until_round_2,
+                )
+            })
+            .collect();
+        for game in &played {
+            let thrown = game
+                .first_thrown
+                .as_ref()
+                .expect("the planted panic is a thrown error");
+            assert_eq!(
+                thrown.seat.team(),
+                game.subject,
+                "{}: an AI-team seat threw",
+                game.seed
+            );
+            assert!(
+                thrown.message.starts_with("the AI decider threw (round "),
+                "{}",
+                thrown.message
+            );
+            assert!(
+                thrown.message.ends_with("a planted decider bug"),
+                "{}",
+                thrown.message
+            );
+            assert_eq!(game.reason, None, "the game stops unfinished");
+            assert!(game.actions > 0);
+            assert_eq!(game.replay_errors, 0, "the thrown step leaves the log foldable");
+        }
+        let report = duos_gate_report(opponent, &played);
+        assert_eq!(report.thrown, 2, "the run played on past the first game's panic");
+        assert!(!report.passes());
+    }
+
+    #[test]
+    fn b32_a_gate_game_where_no_seat_sends_anything_records_a_thrown_error() {
+        jackioh_cards::register_all();
+        let game = duos_gate_game_with(
+            1,
+            "b32-silent",
+            DuosOpponent::Random,
+            DUOS_GATE_BUDGET,
+            silent_team,
+        );
+        let thrown = game
+            .first_thrown
+            .expect("a live game nobody acts in is a thrown error");
+        assert_eq!(thrown.seat, DuosSeat::A1);
+        assert!(
+            thrown
+                .message
+                .starts_with("no action for any seat while the game is live"),
+            "{}",
+            thrown.message
+        );
+        assert!(thrown.message.contains("a1 listed first"), "{}", thrown.message);
+        assert!(
+            game.actions > 0,
+            "team B, on the random policy, acts before the AI team is owed"
+        );
+        assert_eq!(game.replay_errors, 0);
+    }
+
+    #[test]
+    fn b32_a_refused_action_no_replacement_survives_is_a_thrown_error() {
+        jackioh_cards::register_all();
+        let state = duos_begin(&duos_create(&duos_gate_options("b32-step", Team::A))).state;
+        let seat = duos_seats_to_act(&state)[0];
+        let action = |body: DuosActionBody| DuosAction {
+            seat,
+            nonce: "g0".to_string(),
+            body,
+        };
+        let refused_body = DuosActionBody::Pass {
+            instance_id: "no-such-card".to_string(),
+        };
+        let legal =
+            duos_random_action(&state, seat, &mut Rng::new("b32-step", 0)).expect("a listed seat can act");
+
+        let (refused, stepped) = accept_or_replace(&state, action(refused_body.clone()), || None);
+        assert!(refused);
+        assert_eq!(
+            stepped.err().as_deref(),
+            Some("no legal replacement for a refused \"pass\" (round 0)")
+        );
+
+        let (refused, stepped) = accept_or_replace(&state, action(refused_body.clone()), || {
+            Some(refused_body.clone())
+        });
+        assert!(refused);
+        assert!(stepped.is_err_and(|message| message.starts_with("no legal replacement")));
+
+        let (refused, stepped) =
+            accept_or_replace(&state, action(refused_body.clone()), || panic!("a planted bug"));
+        assert!(refused);
+        assert_eq!(
+            stepped.err().as_deref(),
+            Some("reducing a \"pass\" threw (round 0): a planted bug")
+        );
+
+        let (refused, stepped) = accept_or_replace(&state, action(refused_body), || Some(legal.clone()));
+        assert!(refused);
+        let (accepted, _) = stepped.expect("a legal replacement is accepted");
+        assert_eq!(
+            (accepted.seat, accepted.nonce.as_str(), &accepted.body),
+            (seat, "g0", &legal)
+        );
+
+        let (refused, stepped) = accept_or_replace(&state, action(legal.clone()), || None);
+        assert!(!refused);
+        assert!(stepped.is_ok());
     }
 }

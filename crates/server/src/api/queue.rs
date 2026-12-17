@@ -1545,11 +1545,11 @@ async fn population_route(app: &App) -> ApiResult {
     }
     let since = now - QUEUE_READOUT_WINDOW_SECONDS * MS_PER_SECOND;
     let mut tx = app.db.begin(None).await?;
-    let waits = tx.tickets_recent_waits(since).await?;
-    let games = tx.results_count_since(since).await?;
+    // R640002: both figures in one round trip; the bucketing below is untouched.
+    let readout = tx.queue_readout_counts(since).await?;
     tx.commit().await?;
     let mut by_mode: PerMode<Vec<i64>> = PerMode::default();
-    for wait in &waits {
+    for wait in &readout.waits {
         by_mode[wait.mode].push(wait.waited_ms);
     }
     let expected = PerMode {
@@ -1557,7 +1557,7 @@ async fn population_route(app: &App) -> ApiResult {
         bo3: expected_wait_seconds(&by_mode.bo3),
         random: expected_wait_seconds(&by_mode.random),
     };
-    let body = json!({ "gamesLastHour": games, "expectedWaitSeconds": expected });
+    let body = json!({ "gamesLastHour": readout.games, "expectedWaitSeconds": expected });
     app.queue_readout.keep(now, body.clone());
     Ok(json(200, body))
 }
