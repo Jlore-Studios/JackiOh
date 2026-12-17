@@ -63603,18 +63603,15 @@
     "what": "build #8131 on claude-3"
   },
   "last_sweep": {
-    "at": "2026-12-17T21:43:07Z",
+    "at": "2026-12-17T21:57:04Z",
     "notes": [
-      "delivered review #8125 on claude-6 (run 50163168719): reviewed",
-      "delivered suggest on muse-2 (run 50162731826): suggested",
-      "started plan #8129 on muse-2 (run 50165481342)",
-      "started plan #8130 on claude-6 (run 50165674672)",
-      "started plan #8131 on claude-3 (run 50165873261)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is idle, but nothing queued is for it; `claude-7` is idle, but nothing queued is for it; `claude-8` is busy; `claude-1` is busy; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #8116 behind #7948, #7962 (being built now) and #8019 (`apps/web/src/game/board.css`, `apps/web/src/game/prompt.css`), until 16:10 at most; #8117 behind #7948 (`apps/web/src/game/Game.tsx`), until 16:11 at most",
-      "#8131: typed it Task",
-      "#8130: typed it Task",
-      "#8129: typed it Task",
-      "#8127: typed it Task"
+      "delivered plan #8131 on claude-3 (run 50165873261): planned",
+      "delivered plan #8130 on claude-6 (run 50165674672): planned",
+      "delivered plan #8129 on muse-2 (run 50165481342): planned",
+      "started build #8129 on muse-2 (run 50168269380)",
+      "started build #8130 on claude-6 (run 50168478792)",
+      "started build #8131 on claude-3 (run 50168707612)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is idle, but nothing queued is for it; `claude-7` is busy; `claude-8` is busy; `claude-1` is idle, but nothing queued is for it; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #8116 behind #7948, #7962 (being built now) and #8019 (`apps/web/src/game/board.css`, `apps/web/src/game/prompt.css`), until 16:10 at most; #8117 behind #7948 (`apps/web/src/game/Game.tsx`), until 16:11 at most"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -64318,7 +64315,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-17T21:43:07Z",
+  "loop_tick": "2026-12-17T21:57:04Z",
   "machine_disk": {
     "issue": null,
     "reading": {
