@@ -59745,6 +59745,8 @@
       }
     },
     "8057": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-17T11:02:05Z",
@@ -59758,8 +59760,11 @@
         "trail": "- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8029; head -40 .bot-notes.md; sed -n 2470,2525p apps/web/src/cards/cards.css; sed -n 448,460p apps/web/src/game/board.css\"}\n- Grep: {\"pattern\": \"FACE_NUMERIC|TABULAR|Card faces get neither|set before #2123\", \"path\": \"/home/runner/work/_temp/work/item-8029/apps/web/src/typography.test.ts\", \"output_mode\": \"content\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8029; sed -n 1,12p apps/web/src/typography.test.ts; sed -n 165,300p apps/web/src/typography.test.ts\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8029; python3 - <<'E'\\nimport re\\np='apps/web/src/cards/cards.css'\\ns=open(p).read()\\na=\\\" font-weight: 800;\\\\n letter-spacing: 0.02em;\\\\n text-align\u2026\n- Bash: {\"command\": \"sleep 110; tail -20 /tmp/claude-1001/-home-runner-work--temp-work-item-8029/2c920c1d-1660-4198-9e1c-d07b62ccd81e/tasks/bft5fdn5k.output\", \"timeout\": 130000}\n- said: Passing. Now the mutation check (remove each declaration, confirm the test fails), then lint.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8029; cp apps/web/src/cards/cards.css /tmp/cards.bak; cp apps/web/src/game/board.css /tmp/board.bak\\ncd apps/web\\nrun(){ pnpm exec vitest run src/typ\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8029; pnpm --dir apps/web typecheck 2>&1 | tail -3; pnpm exec eslint apps/web/src/typography.test.ts 2>&1 | tail; git status --short\", \"timeout\": 400\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: keyword chips and hero counters read in tabular numerals\"} --> Keyword chips and the hero-tray counter numbers now use `font-variant-numeric: tabular-nums`, so they no longer widen and narrow as their numbers change. I followed the plan with no departur\u2026"
       },
       "issue": 8029,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-17T11:35:26Z",
         "from_run": "50037631910",
         "gates": [
           {
@@ -59884,7 +59889,11 @@
         "source": "build",
         "until": "2026-12-17T12:02:48Z"
       },
+      "pending_request": false,
+      "provider": "claude-7",
       "queued_at": "2026-12-17T11:32:48Z",
+      "run_id": "pending:a64eb264-1797507278",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17109077553,
@@ -59902,6 +59911,9 @@
         "provider": "claude-7",
         "run": "50037631910"
       },
+      "started_at": "2026-12-17T11:35:26Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -59915,9 +59927,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-17T11:29:51Z",
+    "at": "2026-12-17T11:35:26Z",
     "url": "",
-    "what": "revise #8046 on muse-4"
+    "what": "review #8057 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-17T11:18:48Z",
