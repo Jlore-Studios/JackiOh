@@ -60163,9 +60163,11 @@
         "by": "`muse` (medium)",
         "sha": "e8005e08d4a3e6fb252b9c8abf5fd0666fd86311"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-17T12:41:58Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-17T13:12:03Z",
         "family": "muse",
@@ -60175,6 +60177,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: fuzz_full watches both fuzz wave drivers above their test modules\"} -->\n- ## What changed and why\n- The `fuzz_full` trip-wire in [scripts/ci-scope.sh](/home/runner/work/_temp/work/item-8061/scripts/ci-scope.sh) keyed each driver file on its first `#[cfg(test)]` line and watched only `fuzz.rs`. A test helper gained that marker in December, so driver edits below it stopped tripping the daily-size r\u2026\n- The mirror tests in [apps/web/src/net/ci-scope.test.ts](/home/runner/work/_temp/work/item-8061/apps/web/src/net/ci-scope.test.ts) gained a Duos driver stand-in plus cases where a driver edit below an early helper trips, a helper edit trips, in-module edits stay off, and a pin holding each real file\u2026\n- ## How it was tested\n- - `pnpm --dir apps/web test src/net/ci-scope.test.ts`: 458 passed, 0 failed.\n- - `sh -n` and `shellcheck -S warning` on the script, plus ESLint on the test file: clean.\n- - Manual probes against copies of the real drivers: a `fuzz.rs` driver edit at old line 3861 answers true, an insert inside its test module answers false, a `duos_fuzz.rs` driver edit answers true, an insert inside its test module answers false, and a helper edit at old line 702 answers true. No fi\u2026\n- ## Decisions not settled by the task\n- - Split the old inline block into `tests_at` (now takes a path), `above_tests`, and `driver_trips` helpers instead of duplicating the awk per file, since the hunk logic is identical and one copy is easier to keep in sync.\n- - Kept the whole-file fallback when a side has no `mod tests` line, matching the old behavior for added or removed files.\n- - Rejected moving the helpers below `mod tests`: churn for no behavior gain, as the issue notes.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-8061 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-8061/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 8061,
       "kind": "review",
       "live": "reviewing",
