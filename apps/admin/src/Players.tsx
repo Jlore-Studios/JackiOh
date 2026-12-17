@@ -9,10 +9,22 @@ import { messageOf, type AdminApi } from "./api.ts";
 import { shown, when } from "./section.ts";
 import { testids } from "./testids.ts";
 import type { AdminPlayer, AdminPlayerMatch, MatchOpponent, PlayersResponse } from "./types.ts";
+import { USERNAME_MIN_LENGTH } from "./wire.ts";
 
 function opponentName(opponent: MatchOpponent): string {
   if (opponent.username === "") return "an account that is gone";
   return opponent.kind === "bot" ? `${opponent.username} (bot)` : opponent.username;
+}
+
+const graphemes = new Intl.Segmenter(undefined, { granularity: "grapheme" });
+
+/** R6080000's short-base refusal, read the way `name_search` reads it: the trimmed input, NFKC, the base
+ * before the last `#`, counted in grapheme clusters. The longer refusals stay the server's alone. */
+function baseLongEnough(name: string): boolean {
+  const read = name.trim().normalize("NFKC");
+  const hash = read.lastIndexOf("#");
+  const base = hash === -1 ? read : read.slice(0, hash);
+  return [...graphemes.segment(base)].length >= USERNAME_MIN_LENGTH;
 }
 
 /** `initialName` only fills the search box (a Live seat's link, #6080): nothing is sent until a submit. */
@@ -29,8 +41,11 @@ export function Players({ api, initialName = "" }: { api: AdminApi; initialName?
   const searchGeneration = useRef(0);
   const matchesGeneration = useRef(0);
 
+  const ready = baseLongEnough(name);
+
   const search = (event: FormEvent<HTMLFormElement>): void => {
     event.preventDefault();
+    if (!ready) return;
     searchGeneration.current += 1;
     matchesGeneration.current += 1;
     const my = searchGeneration.current;
@@ -90,11 +105,14 @@ export function Players({ api, initialName = "" }: { api: AdminApi; initialName?
             setName(event.target.value);
           }}
         />
-        <button type="submit" data-testid={testids.playersSearch}>
+        <button type="submit" data-testid={testids.playersSearch} disabled={!ready}>
           Search
         </button>
       </form>
-      <p className="note">The start of a username, case ignored, or a whole one with its tag (Max#2). Each search is audited.</p>
+      <p className="note">
+        The start of a username, case ignored, or a whole one with its tag (Max#2). Each search is audited.
+        {ready ? null : <span>{` Type at least ${USERNAME_MIN_LENGTH} characters of the username.`}</span>}
+      </p>
       {error === null ? null : (
         <p className="error" data-testid={testids.playersError}>
           {error}
