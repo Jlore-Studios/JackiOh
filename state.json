@@ -56907,7 +56907,7 @@
       "verdict_rounds": 1
     },
     "7964": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
       "difficulty_by": {
         "at": "2026-12-17T06:57:11Z",
@@ -56945,10 +56945,9 @@
         "reason": "planned on sonnet",
         "trail": "- Grep: {\"pattern\": \"power-x|tabular-nums\", \"path\": \"apps/web/src\", \"output_mode\": \"content\", \"glob\": \"*.{css,tsx,ts}\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7964/apps/web/src/game/board.css\", \"offset\": 320, \"limit\": 16}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7964/apps/web/src/typography.test.ts\", \"offset\": 200, \"limit\": 60}\n- Grep: {\"pattern\": \"TABULAR|game/board.css\", \"path\": \"apps/web/src/typography.test.ts\", \"output_mode\": \"content\", \"-A\": 3}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7964/apps/web/src/typography.test.ts\", \"offset\": 170, \"limit\": 32}\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-7964/.bot-plan.md\", \"content\": \"## Decisions\\n\\n- **The fix is one declaration.** Add `font-variant-numeric: tabular-nums;` to `.power-x` (`apps/web/s\u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"Rule 1\u20135 don't hold: a one-declaration CSS change in apps/web/src/game/board.css plus one entry in a web test map, so two files and no engine, AI, cross-crate or migration work.\"} -->"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-1",
       "owner_since": "2026-12-17T06:53:51Z",
       "owner_why": "handed off from `muse-2`: `muse-2` is busy: its lanes are all taken",
@@ -56961,9 +56960,9 @@
       "provider": "claude-1",
       "queued_at": "2026-12-17T06:51:30Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "49995896641",
+      "run_id": "pending:881c3575-1797498115",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-17T06:53:51Z",
+      "started_at": "2026-12-17T09:02:40Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -58193,9 +58192,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-17T09:01:42Z",
+    "at": "2026-12-17T09:02:40Z",
     "url": "",
-    "what": "build #7962 on claude-4"
+    "what": "build #7964 on claude-1"
   },
   "last_sweep": {
     "at": "2026-12-17T08:56:35Z",
