@@ -56638,13 +56638,6 @@
     "7953": {
       "action": "plan",
       "asks": [],
-      "build_next": {
-        "from_run": "49990846360",
-        "model": "opus",
-        "provider": "claude-6",
-        "since": "2026-12-17T06:42:58Z",
-        "until": "2026-12-17T07:12:58Z"
-      },
       "difficulty_by": {
         "at": "2026-12-17T06:42:48Z",
         "difficulty": "hard",
@@ -56653,6 +56646,21 @@
         "why": "Rule 2 (The AI): it changes an evaluation weight in crates/ai/src/config.rs, which moves the AI's decisions, and keeping 0.75 also needs a new ruling plus amendments to R2380000 and R5419000"
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          7942,
+          7885
+        ],
+        "building": [
+          7885
+        ],
+        "ends": "2026-12-17T08:45:17Z",
+        "paths": [
+          "crates/ai/src/config.rs",
+          "crates/server/tests/fixtures/practice-claim.json"
+        ],
+        "since": "2026-12-17T06:45:17Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-17T06:34:16Z",
