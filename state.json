@@ -56638,6 +56638,13 @@
     "7952": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-17T06:14:27Z",
+        "difficulty": "medium",
+        "provider": "claude-1",
+        "tier": "medium",
+        "why": "None of the five hard lines holds: the change is a few lines in two cells of one analysis notebook plus a test, with no engine, AI, cross-crate, migration or large-diff work."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
