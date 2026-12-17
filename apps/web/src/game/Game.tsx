@@ -97,6 +97,7 @@ import { useRootVars, useRootVarValues } from "./rootVars.ts";
 import { useKept } from "./useKept.ts";
 import { useGameStats } from "../stats/useGameStats.ts";
 import { t, useLocale } from "../i18n/i18n.ts";
+import { turnWords } from "./turnWords.ts";
 import { SidelineStrip } from "../sideline/SidelineStrip.tsx";
 import type { GameSideline } from "../sideline/useSideline.ts";
 
@@ -164,7 +165,7 @@ function bannerText(
   startedFor?: PlayerId,
   extra?: boolean,
 ): string | null {
-  if (view.result !== null) return t("Game over");
+  if (view.result !== null) return turnWords(view);
   if (lastType === "turnAutoEnded") return t("No moves left. Turn ended.");
   // R3910000: the words the effects layer paints (fx/constants.ts), said by the board so they reach a player with the effects Off.
   if (lastType === "turnCutShort") return t("Turn cut short");
@@ -176,8 +177,7 @@ function bannerText(
     if (extra === true) return startedFor === view.viewer ? t("Your extra turn") : t("Opponent's extra turn");
     return startedFor === view.viewer ? t("Your turn") : t("Opponent's turn");
   }
-  if (view.phase === "mulligan") return t("Mulligan");
-  return view.active === view.viewer ? t("Your turn") : t("Opponent's turn");
+  return turnWords(view);
 }
 
 export type GameProps = {

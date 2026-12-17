@@ -916,7 +916,7 @@ pub fn duos_decision(state: &DuosState, seat: DuosSeat, options: &mut AiOptions)
 pub fn duos_passes(state: &DuosState, seat: DuosSeat) -> Vec<String>;
 pub fn duos_pool_loss(state: &DuosState, seat: DuosSeat) -> i32;   // R4188000
 pub fn duos_gate_game(n: usize, series: &str, opponent: DuosOpponent) -> DuosGateGame;
-pub fn duos_gate_report(opponent: DuosOpponent, played: &[DuosGateGame]) -> DuosGateReport;   // { opponent, games, wins, draws, rejected, fallbacks, sim_panics, pool_panics, pass_panics, replay_errors }
+pub fn duos_gate_report(opponent: DuosOpponent, played: &[DuosGateGame]) -> DuosGateReport;   // { opponent, games, wins, draws, rejected, fallbacks, sim_panics, pool_panics, pass_panics, replay_errors, thrown }
 pub fn duos_greedy_action(state: &DuosState, seat: DuosSeat, rng: &mut Rng) -> Option<DuosActionBody>;
 ```
 
@@ -981,7 +981,11 @@ pub fn duos_greedy_action(state: &DuosState, seat: DuosSeat, rng: &mut Rng) -> O
   (0.8) against random and `DUOS_GATE_GREEDY_WIN_FLOOR` (0.7) against greedy, of
   `DUOS_GATE_GAMES_SMOKE` (20) games with no action of either team refused, no AI action off a
   fallback path, no panic an AI seat's search, pool-loss or pass count caught (`DuosGateGame::sim_panics`,
-  `pool_panics`, `pass_panics`, each with its first seat and message) and no game that fails to replay (`cargo jackioh gate --duos` plays both).
+  `pool_panics`, `pass_panics`, each with its first seat and message), no game that fails to replay and no thrown
+  error (`cargo jackioh gate --duos` plays both). A seat's choice or `duos_reduce` panicking (caught as `match_.rs`
+  catches them), no seat sending anything while the game is live, or a refused action no replacement survives stops the
+  game with `first_thrown` (`DuosThrownError`: seat and message), the run playing on; the report counts such games in
+  `thrown` (#7853).
   Each game logs the actions `duos_reduce` accepted (a refused one's random replacement, not the refused one) and folds
   the log once with `duos_fold` after it ends: a refusal in the fold, or an end hash (`duos_hash`) that is not the live
   state's, counts in `replay_errors` (the fold's hash is `replay_hash`);

@@ -176,8 +176,9 @@ export async function fetchAudioBytes(
   let timer: ReturnType<typeof setTimeout> | undefined;
   const timedOut = new Promise<never>((_resolve, reject) => {
     timer = setTimeout(() => {
-      controller.abort();
+      // Reject first: aborting rejects `fetch()` at once with an AbortError, which would win the race.
       reject(new FetchTimeoutError(url, timeoutMs));
+      controller.abort();
     }, timeoutMs);
   });
   try {

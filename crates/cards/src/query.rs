@@ -807,11 +807,10 @@ pub fn roll_minion(rng: &mut Rng, lucky: i32) -> String {
     jackioh_engine::catalog::roll_weighted(rng, MINION_ODDS, lucky)
 }
 
+/// The backrow types, read as a set (SPEC §8 #51, #85/R61, R35): the engine's list.
+pub use jackioh_engine::catalog::BACKROW_TYPES;
 /// Both trap types, for a pool or filter saying "Trap" (SPEC §8 #51, #85/R61, R35): the engine's list.
 pub use jackioh_engine::catalog::TRAP_TYPES;
-/// The backrow types (a Field Trap is a Trap too, §8 Conventions), read as a set; the order is the badge's
-/// "Trap or Field Spell". Armed and Dangerous (R5865704), the Trickster and Gullible Treatler share it.
-pub const BACKROW_TYPES: &[CardType] = &[CardType::Trap, CardType::FieldTrap, CardType::FieldSpell];
 
 /// R65's out-of-play cost: 0 for X-cost, an embiggen card's base price, else its printed cost. `cost`
 /// and `costRange` compare it, and a script sorting, bracketing or counting costs out of play uses it;

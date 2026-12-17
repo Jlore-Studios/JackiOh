@@ -5717,6 +5717,36 @@ pub fn daily_notify_sent(
     Ok(())
 }
 
+pub fn daily_notify_push_claim(
+    f: &mut FakeTx<'_>,
+    profile_id: &str,
+    old: Option<i64>,
+    claimed: i64,
+) -> Result<bool, StoreError> {
+    call(f, "dailyNotify.pushClaim")?;
+    let row = daily_notify_row(f.tables(), profile_id)?;
+    if row.last_push_at != old {
+        return Ok(false);
+    }
+    row.last_push_at = Some(claimed);
+    Ok(true)
+}
+
+pub fn daily_notify_push_release(
+    f: &mut FakeTx<'_>,
+    profile_id: &str,
+    claimed: i64,
+    old: Option<i64>,
+) -> Result<bool, StoreError> {
+    call(f, "dailyNotify.pushRelease")?;
+    let row = daily_notify_row(f.tables(), profile_id)?;
+    if row.last_push_at != Some(claimed) {
+        return Ok(false);
+    }
+    row.last_push_at = old;
+    Ok(true)
+}
+
 pub fn daily_notify_unsubscribe(f: &mut FakeTx<'_>, token: &str) -> Result<bool, StoreError> {
     call(f, "dailyNotify.unsubscribe")?;
     if !crate::auth::is_uuid(token) {
@@ -5799,6 +5829,17 @@ pub fn push_subs_of(f: &mut FakeTx<'_>, profile_id: &str) -> Result<Vec<PushSubR
         .collect();
     rows.sort_by(|a, b| (a.created_at, &a.id).cmp(&(b.created_at, &b.id)));
     Ok(rows)
+}
+
+/// How many subscriptions [`push_subs_of`] would return, without reading their secrets.
+pub fn push_subs_count(f: &mut FakeTx<'_>, profile_id: &str) -> Result<usize, StoreError> {
+    call(f, "pushSubs.count")?;
+    Ok(f.tables()
+        .daily
+        .push_subs
+        .iter()
+        .filter(|row| row.profile_id == profile_id)
+        .count())
 }
 
 /// [`push_subs_of`] for every kept id in one call.

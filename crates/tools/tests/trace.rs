@@ -4,25 +4,14 @@
 //! the PR. The loop reads the matchup list from the tool's own refusal line, so
 //! a new matchup is covered with no test edit (#6616).
 
-use std::process::{Command, Output};
+#[path = "support.rs"]
+pub mod support;
 
-const BIN: &str = env!("CARGO_BIN_EXE_jackioh");
+use support::{jackioh, stderr, stdout};
 
 /// A name the tool must never accept as a matchup; the loop asserts it stays
 /// absent from the advertised list so the refusal probe stays unknown.
 const UNKNOWN_MATCHUP: &str = "bogus-matchup";
-
-fn jackioh(args: &[&str]) -> Output {
-    Command::new(BIN).args(args).output().expect("jackioh runs")
-}
-
-fn stdout(output: &Output) -> String {
-    String::from_utf8_lossy(&output.stdout).into_owned()
-}
-
-fn stderr(output: &Output) -> String {
-    String::from_utf8_lossy(&output.stderr).into_owned()
-}
 
 /// Every matchup the tool advertises, read from its own unknown-matchup refusal
 /// (`expected one of a, b, c`) rather than restated here, so adding a matchup

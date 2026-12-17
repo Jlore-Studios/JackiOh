@@ -10133,6 +10133,54 @@ pub async fn daily_notify_sent(
     Ok(())
 }
 
+pub async fn daily_notify_push_claim(
+    t: &mut PgTx<'_>,
+    profile_id: &str,
+    old: Option<i64>,
+    claimed: i64,
+) -> Result<bool, StoreError> {
+    run_as(t, Some(profile_id)).await?;
+    sqlx::query(
+        "insert into public.daily_notify (profile_id) values ($1::uuid)
+         on conflict (profile_id) do nothing",
+    )
+    .bind(profile_id)
+    .execute(&mut **t)
+    .await
+    .map_err(db_error)?;
+    let done = sqlx::query(
+        "update public.daily_notify set last_push_at = $2::bigint
+          where profile_id = $1::uuid and last_push_at is not distinct from $3::bigint",
+    )
+    .bind(profile_id)
+    .bind(claimed)
+    .bind(old)
+    .execute(&mut **t)
+    .await
+    .map_err(db_error)?;
+    Ok(done.rows_affected() == 1)
+}
+
+pub async fn daily_notify_push_release(
+    t: &mut PgTx<'_>,
+    profile_id: &str,
+    claimed: i64,
+    old: Option<i64>,
+) -> Result<bool, StoreError> {
+    run_as(t, Some(profile_id)).await?;
+    let done = sqlx::query(
+        "update public.daily_notify set last_push_at = $3::bigint
+          where profile_id = $1::uuid and last_push_at = $2::bigint",
+    )
+    .bind(profile_id)
+    .bind(claimed)
+    .bind(old)
+    .execute(&mut **t)
+    .await
+    .map_err(db_error)?;
+    Ok(done.rows_affected() == 1)
+}
+
 /// A token that is no uuid is no token: false, not the cast's error.
 pub async fn daily_notify_unsubscribe(t: &mut PgTx<'_>, token: &str) -> Result<bool, StoreError> {
     if !is_uuid(token) {
@@ -10220,6 +10268,22 @@ pub async fn push_subs_of(t: &mut PgTx<'_>, profile_id: &str) -> Result<Vec<Push
     .await
     .map_err(db_error)?;
     rows.iter().map(push_sub_of).collect()
+}
+
+/// How many subscriptions [`push_subs_of`] would return, without reading their secrets.
+pub async fn push_subs_count(t: &mut PgTx<'_>, profile_id: &str) -> Result<usize, StoreError> {
+    if !is_uuid(profile_id) {
+        return Ok(0);
+    }
+    run_as(t, Some(profile_id)).await?;
+    let row =
+        sqlx::query("select count(*)::int as n from public.push_subscriptions where profile_id = $1::uuid")
+            .bind(profile_id)
+            .fetch_optional(&mut **t)
+            .await
+            .map_err(db_error)?;
+    let count = row.map_or(Ok(0), |row| get::<i32>(&row, "n"))?;
+    usize::try_from(count).map_err(|_| StoreError::from("push_subscriptions count is negative"))
 }
 
 /// [`push_subs_of`] for every uuid in one select; non-uuid ids are skipped.

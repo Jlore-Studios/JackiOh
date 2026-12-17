@@ -250,10 +250,7 @@ fn draw_value(def: &CardDef, face: &CardFace) -> f64 {
     if has_keyword(&face.keywords, KeywordKind::DivineShield) {
         value += 0.5;
     }
-    if matches!(
-        def.type_,
-        CardType::FieldSpell | CardType::Trap | CardType::FieldTrap
-    ) {
+    if crate::catalog::BACKROW_TYPES.contains(&def.type_) {
         value += 0.5;
     }
     value

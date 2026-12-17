@@ -13618,6 +13618,54 @@ mod daily {
         assert_eq!(ids_of(&q!(harness, push_subs_of(&b.id))), vec![one.id.clone()]);
     }
 
+    /// §9.13: the device count answers what the subscription read holds, without its rows.
+    async fn s913_push_subs_count_matches_the_single_reads(harness: &StoreHarness) {
+        let [a, b] = active_profiles(harness).await;
+        let now = harness.now();
+        // None held yet, and neither a non-uuid id nor an unknown one holds any.
+        assert_eq!(q!(harness, push_subs_count(&a.id)), 0, "{}", harness.name);
+        assert_eq!(q!(harness, push_subs_count("not-a-uuid")), 0, "{}", harness.name);
+        assert_eq!(q!(harness, push_subs_count(&id())), 0, "{}", harness.name);
+        let mut held = Vec::new();
+        for n in 0..10 {
+            let row = push_sub(&a.id, &format!("https://push.example.test/{n}"), now + i64::from(n));
+            q!(harness, push_subs_add(&row));
+            held.push(row);
+            assert_eq!(
+                q!(harness, push_subs_count(&a.id)),
+                q!(harness, push_subs_of(&a.id)).len(),
+                "{}: {n} held",
+                harness.name
+            );
+        }
+        assert_eq!(q!(harness, push_subs_count(&a.id)), 10, "{}", harness.name);
+        // Another account's devices are not counted.
+        let other = push_sub(&b.id, "https://push.example.test/other", now);
+        q!(harness, push_subs_add(&other));
+        assert_eq!(q!(harness, push_subs_count(&a.id)), 10, "{}", harness.name);
+        assert_eq!(q!(harness, push_subs_count(&b.id)), 1, "{}", harness.name);
+        // An endpoint moving to another profile moves its count along.
+        let moved = PushSubRow { profile_id: b.id.clone(), ..held[0].clone() };
+        q!(harness, push_subs_add(&moved));
+        assert_eq!(q!(harness, push_subs_count(&a.id)), 9, "{}", harness.name);
+        assert_eq!(q!(harness, push_subs_count(&b.id)), 2, "{}", harness.name);
+        assert_eq!(
+            q!(harness, push_subs_count(&b.id)),
+            q!(harness, push_subs_of(&b.id)).len(),
+            "{}",
+            harness.name
+        );
+        // A delete takes its count away.
+        assert!(q!(harness, push_subs_delete(&held[1].endpoint, Some(&a.id))), "{}", harness.name);
+        assert_eq!(q!(harness, push_subs_count(&a.id)), 8, "{}", harness.name);
+        assert_eq!(
+            q!(harness, push_subs_count(&a.id)),
+            q!(harness, push_subs_of(&a.id)).len(),
+            "{}",
+            harness.name
+        );
+    }
+
     /// §9.13: the batch reads answer, for each profile, exactly what the single reads answer.
     async fn s913_daily_notify_and_push_subs_batch_reads_match_the_single_reads(harness: &StoreHarness) {
         let [a, b, c] = active_profiles(harness).await;
@@ -13966,6 +14014,30 @@ mod daily {
         assert_eq!(claimed.map(|row| row.id), Some(classic_seek.id.clone()), "{}", harness.name);
     }
 
+    async fn s913_push_claim_and_release(harness: &StoreHarness) {
+        let [a, b] = active_profiles(harness).await;
+        let now = harness.now();
+        assert!(q!(harness, daily_notify_push_claim(&a.id, None, now)), "{}", harness.name);
+        assert_eq!(q!(harness, daily_notify_get(&a.id)).last_push_at, Some(now), "{}", harness.name);
+        assert!(!q!(harness, daily_notify_push_claim(&a.id, None, now + 1)), "{}", harness.name);
+        assert!(!q!(harness, daily_notify_push_claim(&a.id, Some(now + 1), now + 1)), "{}", harness.name);
+        assert_eq!(q!(harness, daily_notify_get(&a.id)).last_push_at, Some(now), "{}", harness.name);
+        assert!(q!(harness, daily_notify_push_claim(&a.id, Some(now), now + 1)), "{}", harness.name);
+        assert_eq!(q!(harness, daily_notify_get(&a.id)).last_push_at, Some(now + 1), "{}", harness.name);
+        assert!(!q!(harness, daily_notify_push_release(&a.id, now, Some(now))), "{}", harness.name);
+        assert!(q!(harness, daily_notify_push_release(&a.id, now + 1, Some(now))), "{}", harness.name);
+        assert_eq!(q!(harness, daily_notify_get(&a.id)).last_push_at, Some(now), "{}", harness.name);
+        assert!(q!(harness, daily_notify_push_claim(&b.id, None, now)), "{}", harness.name);
+        assert!(q!(harness, daily_notify_push_release(&b.id, now, None)), "{}", harness.name);
+        assert_eq!(q!(harness, daily_notify_get(&b.id)).last_push_at, None, "{}", harness.name);
+        assert!(!q!(harness, daily_notify_push_release(&b.id, now, None)), "{}", harness.name);
+        assert!(
+            call!(harness, daily_notify_push_claim(&id(), None, now)).is_err(),
+            "{}: a claim for no account",
+            harness.name
+        );
+    }
+
     both_stores!(
         r6370000_a_seek_pairs_only_with_a_seek_whose_format_pairs,
         s913_daily_games_round_trip_list_and_end,
@@ -13978,12 +14050,14 @@ mod daily {
         r4019000_banned_seeks_and_challenges_wait_out_the_ban,
         s913_daily_notify_defaults_settings_and_unsubscribe,
         s913_push_subscriptions_are_one_per_endpoint,
+        s913_push_subs_count_matches_the_single_reads,
         s913_daily_notify_and_push_subs_batch_reads_match_the_single_reads,
         r4621000_a_deleted_profile_empties_its_daily_seats_and_takes_its_other_daily_rows,
         r3727008_a_profile_seated_in_a_running_daily_game_is_not_deleted,
         s913_a_voided_match_takes_its_daily_game,
         s913_daily_email_claims_stop_at_each_days_cap,
         r4390000_daily_invites_lapsed_by_now_are_purged_whatever_their_state,
+        s913_push_claim_and_release,
     );
 }
 
