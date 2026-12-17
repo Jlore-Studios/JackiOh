@@ -58828,13 +58828,13 @@
       },
       "forced": false,
       "handoff": {
-        "at": "2026-12-17T17:53:49Z",
+        "at": "2026-12-17T17:58:24Z",
         "family": "claude",
         "kind": "work",
         "notes": "# Notes for #8039\n\n## State\n- Decision (MaxGoetzmann, option 1): change no AI code; leave SHADOW_BAN to the daily `sweep --write`. Worktree is clean; nothing to deliver but the report.\n- Traces and targeted-sweep results are in the Log below. Done: report as status done with no diff.\n\n## Log\n- Traced (scratch_trace: sweep-style games, T_ID/T_RAD/T_GAMES env) 069, 053, 026, 081, 173 at HEAD: on every playable turn the AI's line spends its mana on other cards. Findings: 081 Doomsayer exiles its OWN board (0/14 body) every start of turn: not playing it is right. 026 Alternate Fate stops natural mana for both seats: AI's hand is full of cheaper plays. 053/052 drills add cards to a hand that is already 9-10 cards (burns). 173 Ego Death swaps hands: only good when opp's hand is better. 069 Bean: -0.6 eval delta, base plays 1/30 turns.\n- Direction: probably blocked/report; screens (25-45 min per 400 games, hours for a forced pair) not feasible and no clear pricing bug.\n- Targeted sweep at HEAD (hard, pass 2): CLEARED already: 026 (both faces), 069 (both), 173 (both), 004 base, 053 base. STILL neverPlayed: 004 Radiant (27 playable turns), 052 base+Radiant (15, 32), 053 Radiant (6 of 19 affordable), 081 base+Radiant (38, 31).\n- Scratch test removed; worktree clean. Concluded: blocked, asking a person (no code change; screens infeasible in a run, causes are valuation not bugs).\n- Run 3: carried out option 1, no code change.\n",
         "provider": "claude-7",
-        "reason": "built and checked; its own review run, on this subscription, reviews it next, with 1 finding(s) of its checks still open",
-        "trail": "- Bash: {\"command\": \"cat .bot-notes.md 2>/dev/null | head -80; git log --oneline -3; git diff f8d55fbcb...HEAD --stat | tail -3\"}\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the AI plays the cards its sweep found it never plays\"} --> ## Summary **This branch has no code change, on purpose.** The reviewer's one blocking finding (\"the branch has no change from main\") is accurate. It is the outcome the issue's person chose, so\u2026"
+        "reason": "only a person can do it, its builder says",
+        "trail": "- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8039; head -60 .bot-notes.md; git status --short | head; git log --oneline -3; tail -60 .bot-journal.md\"}\n- said: <!-- bot: {\"status\": \"blocked\", \"human_required\": true, \"question\": \"Close issue #8039 as won't-fix. You answered \\\"1\\\" to the earlier question, which means no AI code change and no SHADOW_BAN edit. There is nothing left for the bot to build or deliver. Closing it also stops the loop where the harn\u2026"
       },
       "interruptions": 0,
       "last_findings": [],
