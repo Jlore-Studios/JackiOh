@@ -63763,7 +63763,16 @@
       "failures": 0,
       "feedback_since": "2026-12-17T22:02:10Z",
       "issue": 8129,
-      "kind": "revise"
+      "kind": "revise",
+      "votes": {
+        "approvals": [],
+        "builder": "muse",
+        "built_by": "muse-2",
+        "rejections": [],
+        "reviews": [],
+        "sha": "d6d1546a44b0af1203190d20a0e774001e456a7c",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "0aed8839a3551c80",
