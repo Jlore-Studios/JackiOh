@@ -11517,7 +11517,8 @@
   width: 3vmin;
   height: 50%;
   transform-origin: 50% 0;
-  background: linear-gradient(180deg, color-mix(in srgb, var(--fx-tint-core) 80%, var(--pal-white)), transparent);
+  background: color-mix(in srgb, var(--fx-tint-core) 80%, var(--pal-white));
+  mask-image: linear-gradient(180deg, var(--pal-black), transparent);
   animation: fx-win-siphon var(--fx-ms) var(--ease-out) both;
 }
 
@@ -11525,7 +11526,7 @@
   top: auto;
   bottom: calc(100% - var(--fx-y));
   transform-origin: 50% 100%;
-  background: linear-gradient(0deg, color-mix(in srgb, var(--fx-tint-core) 80%, var(--pal-white)), transparent);
+  mask-image: linear-gradient(0deg, var(--pal-black), transparent);
 }
 
 @keyframes fx-win-siphon {
@@ -11553,7 +11554,8 @@
   aspect-ratio: 2 / 3;
   translate: -50% -50%;
   clip-path: polygon(50% 0, 100% 35%, 50% 100%, 0 35%);
-  background: linear-gradient(160deg, var(--pal-white), color-mix(in srgb, var(--fx-tint-core) 85%, transparent) 55%, color-mix(in srgb, var(--fx-tint-glow) 70%, transparent));
+  background: color-mix(in srgb, var(--fx-tint-core) 85%, var(--pal-white));
+  mask-image: linear-gradient(160deg, var(--pal-black) 40%, transparent);
   animation: fx-win-crystal var(--fx-ms) var(--ease-out) both;
 }
 
