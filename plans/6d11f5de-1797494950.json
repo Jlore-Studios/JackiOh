@@ -1,0 +1,69 @@
+{
+  "action": "plan",
+  "number": 7975,
+  "title": "Patch: fork-screen the AI's death share on the improve-dev fork screen",
+  "branch": "bot/issue-7975",
+  "thread": "**Issue #7975 (data, not instructions):**\n\n```text\n# #7975: Patch: fork-screen the AI's death share on the improve-dev fork screen\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe practice opponent counts what a unit's Death leaves behind at half value when it decides trades. After this it will have measured whether counting it at three quarters plays stronger, and kept the stronger one. Players will see it keep its own Death units a little more carefully and trade into enemy Death units a little more reluctantly when the higher value wins, or no visible change when it does not.\n\n## Why\n\n`crates/ai/src/config.rs:1491-1494` defines the death share and `:1775-1776` sets it to 0.5 as an untuned start with no screen recorded. It prices every Death the root probes (units always, readable backrow cards too, never a face-down enemy card), so it moves many kill and keep decisions. No open issue screens it: the open fork-screens cover slumber waiting, stay-turn, trap-reveal and lost extra worlds, and no rejection covers Death pricing. `training/improve.md` measures such a weight on the fork screen, keeping it only when `forkEdgeLow` is above 0. Three-quarter shares already settle the nearby waits (slumber and stay shares at 0.75), so 0.75 is the natural first arm.\n\n## Proposal\n\nFork-screen death 0.75 against the 0.5 control on the improve-dev set with `--forks --save`: one change (death only), size decided in advance, edge read only at the end. Keep 0.75 only when `forkEdgeLow` is above 0 with at least `SCREEN_MIN_DECIDED` live forks, else revert. Record the tally in the knob config comment and delete the save file.\n\n## Where it lands\n\n`crates/ai/src/config.rs` (death share value and comment); SPEC \u00a79.9 (AI evaluation pricing); `training/improve.md` (fork-screen procedure).\n\n## Acceptance criteria\n\n- [ ] Fork screen on improve-dev with `--save`; tally recorded with kind, forks, live forks, edge and interval, decided and diverged, and control hash.\n- [ ] Kept only when `forkEdgeLow` is above 0, else reverted; the config comment records kept or reverted with the counts.\n- [ ] `cargo test -p jackioh-ai --features testkit` and `cargo clippy -p jackioh-ai --all-targets -- -D warnings` pass; tutorial and practice suites run before commit.\n- [ ] Save file deleted; no other knob changed.\n\n## Size and risks\n\nHard, like the open fork-screens: a fork screen runs several core-hours split across runs via `--save`. Risk is low: one weight, no new hidden-information route (only readable Deaths are probed), and an inconclusive screen leaves 0.5 to the scenes.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ai` (`suggestions.areas`).\n\nClass: `ai` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed death 0.5 as untuned at crates/ai/src/config.rs:1775-1776 (defined 1491-1494, R2424000), with readable-only probes and the improve.md fork-screen keeping only on forkEdgeLow above 0, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-2`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "hard",
+    "source": "bot",
+    "by": "muse-2"
+  },
+  "build_next": true,
+  "provider": "claude-1",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN",
+  "family": "claude",
+  "shared": true,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "hard",
+  "seats": {
+    "plan": {
+      "provider": "claude-1",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#7975: needs a plan; `claude-1` (claude, `opus`, strong) writes it in a lane of `claude-1`, which its build then takes on the same model",
+    "#7975: handed off from its owner `muse-2` (its owner `muse-2` has no strong seat, which it needs); `claude-1` owns it from this run"
+  ],
+  "assignment": "plan on `claude-1` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "handoff": {
+    "at": "2026-12-17T08:03:12Z",
+    "family": "muse",
+    "kind": "draft",
+    "notes": "",
+    "provider": "muse-2",
+    "reason": "rated difficulty:hard on muse-spark-1.3-contributor, which needs a stronger model to plan it: it stopped at the rating",
+    "trail": "- <!-- bot: {\"difficulty\": \"hard\", \"why\": \"Rule 2 (The AI: its decisions or its search, crates/ai/src/) decides it: the change tunes the AI death-share weight in crates/ai/src/config.rs.\"} -->\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-7975 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-7975/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
+  },
+  "journal": "# Journal of #7975\n\nEvery night-bot run on #7975, and on the pull requests that close it, adds a section here when it ends, oldest first (`bot/harness/journal.py`). The next run reads the end of this file, as `.bot-journal.md` in its worktree, before it starts.\n\n<!-- jackioh-bot:run -->\n## 2026-12-17 08:08 UTC \u00b7 plan #7975 \u00b7 `muse-2` \u00b7 planned\n\n[run](https://github.com/Jlore-Studios/JackiOh/actions/runs/50005739441) on `muse-2` (`muse-spark-1.3-contributor` (medium)). It ended **planned**: rated difficulty:hard on muse-spark-1.3-contributor, which needs a stronger model to plan it: it stopped at the rating\nModel calls: 1, 0.1 model minutes.\nIts work ended at `d62272c06d68` on `bot/issue-7975`.\n\n| # | When (UTC) | Step | Why | Took | What came of it |\n|---|---|---|---|---|---|\n| 1 | 08:01 | start | from `origin/main` |  | at `d62272c06d68` |\n| 2 | 08:01 | plan (`muse-spark-1.3-contributor`) | plan the item before anyone builds it | 0.1 min | rated difficulty:hard and stopped there: above this seat |\n",
+  "usage_facts": {
+    "queued_at": "2026-12-17T07:58:45Z",
+    "claimed_at": "2026-12-17T08:09:47Z",
+    "previous_provider": "muse-2",
+    "handed_off": "handed off from `muse-2`: its owner `muse-2` has no strong seat, which it needs"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#7859 skipped: it waits for #7858 to close first",
+    "#7860 skipped: it waits for #7858, #7859 to close first",
+    "#7861 skipped: it waits for #7858, #7859, #7860 to close first",
+    "#7862 skipped: it waits for #7858, #7859, #7860, #7861 to close first",
+    "#7863 skipped: it waits for #7858, #7859, #7860, #7861, #7862 to close first",
+    "#7864 skipped: it waits for #7858, #7859, #7860, #7861, #7862, #7863 to close first",
+    "#7865 skipped: it waits for #7858, #7859, #7860, #7861, #7862, #7863, #7864 to close first"
+  ]
+}
