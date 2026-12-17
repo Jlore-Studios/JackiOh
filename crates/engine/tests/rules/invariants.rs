@@ -8888,6 +8888,141 @@ mod i29_lying_cards {
     }
 }
 
+/// I18 on a Duos attack: each duel monitor holds it to its duel's full forecast, and the finding names the duel.
+mod duos_i18 {
+    use super::*;
+
+    fn decks() -> DuosDecks {
+        DuosDecks {
+            a1: vanilla_deck(DECK_SIZE, 1),
+            a2: vanilla_deck(DECK_SIZE, 21),
+            b1: vanilla_deck(DECK_SIZE, 1),
+            b2: vanilla_deck(DECK_SIZE, 21),
+        }
+    }
+
+    /// Round 1 open with `plain` facing `big_body` in lane 1 of each duel (R345 keeps the turn open); returns
+    /// the state, the seat acting in `duel`, and the attacker and defender ids.
+    fn board(seed: &str, duel: usize) -> (DuosState, DuosSeat, String, String) {
+        setup_catalog();
+        let mut state = duos_scenario(seed, decks(), None);
+        let seat = state.round_seats[duel];
+        let mut ids = Vec::new();
+        for (index, lane) in state.duels.iter_mut().enumerate() {
+            lane.players[seat.player()].auto_end_turn = Some(false);
+            let attacker = put_at(lane, &plain.id, unit_slot(seat.player(), 1));
+            let defender = put_at(lane, &big_body.id, unit_slot(seat.player().opponent(), 1));
+            if index == duel {
+                ids = vec![attacker.id, defender.id];
+            }
+        }
+        let defender = ids.pop().expect("a defender");
+        let attacker = ids.pop().expect("an attacker");
+        (state, seat, attacker, defender)
+    }
+
+    /// The attack through the Duos monitor's `before`, `duos_reduce` and the events as `events` tampers them.
+    fn attack(
+        state: &DuosState,
+        seat: DuosSeat,
+        attacker: &str,
+        defender: &str,
+        tamper: impl Fn(&[DuosEvent]) -> Vec<DuosEvent>,
+    ) -> (DuosInvariantMonitor, Vec<String>) {
+        let mut monitor = create_duos_invariant_monitor(state);
+        let body = DuosActionBody::Duel {
+            body: ActionBody::Attack {
+                attacker_id: attacker.to_string(),
+                target_id: defender.to_string(),
+            },
+        };
+        // The planted cards have no entry events, so `before` holds I3 findings only: I18's start is silent.
+        let started = monitor.before(state, seat, &body);
+        assert_eq!(i18_findings(&started), Vec::<&String>::new());
+        let result = duos_reduce(
+            state,
+            &DuosAction {
+                seat,
+                nonce: "i18-duos-attack".to_string(),
+                body,
+            },
+        );
+        assert!(result.error.is_none(), "{:?}", result.error);
+        let found = monitor.after(&tamper(&result.events), &result.state);
+        (monitor, found)
+    }
+
+    fn untouched(events: &[DuosEvent]) -> Vec<DuosEvent> {
+        events.to_vec()
+    }
+
+    /// `drifted`, on each duel event.
+    fn drift(target: &str) -> impl Fn(&[DuosEvent]) -> Vec<DuosEvent> + '_ {
+        move |events| {
+            events
+                .iter()
+                .map(|event| match event {
+                    DuosEvent::Duel { duel, event } => DuosEvent::Duel {
+                        duel: *duel,
+                        event: drifted(std::slice::from_ref(event), target).remove(0),
+                    },
+                    other => other.clone(),
+                })
+                .collect()
+        }
+    }
+
+    fn i18_findings(found: &[String]) -> Vec<&String> {
+        found.iter().filter(|finding| finding.contains("I18")).collect()
+    }
+
+    #[test]
+    fn i18_duos_an_attack_that_did_what_its_duel_forecast_said_is_judged_and_clean() {
+        for duel in 0..DUOS_DUELS {
+            let (state, seat, attacker, defender) = board(&format!("i18-duos-clean-{duel}"), duel);
+            let (monitor, found) = attack(&state, seat, &attacker, &defender, untouched);
+            assert_eq!(
+                i18_findings(&found),
+                Vec::<&String>::new(),
+                "duel {duel}: {found:?}"
+            );
+            assert_eq!(monitor.forecast_judged(), 1, "duel {duel}");
+        }
+    }
+
+    #[test]
+    fn i18_duos_an_attack_that_drifts_from_its_duel_forecast_is_found_naming_its_duel() {
+        for duel in 0..DUOS_DUELS {
+            let (state, seat, attacker, defender) = board(&format!("i18-duos-drift-{duel}"), duel);
+            let (mut monitor, found) = attack(&state, seat, &attacker, &defender, drift(&defender));
+            let findings = i18_findings(&found);
+            assert_eq!(findings.len(), 1, "duel {duel}: {found:?}");
+            let finding = findings[0];
+            assert!(
+                finding.starts_with(&format!("duel {duel}: I18 forecast drift: ")),
+                "{finding}"
+            );
+            for part in [
+                attacker.as_str(),
+                "cb-plain",
+                defender.as_str(),
+                "cb-big-body",
+                "was forecast",
+                "but did",
+            ] {
+                assert!(finding.contains(part), "{part:?} in {finding}");
+            }
+            assert_eq!(monitor.forecast_judged(), 1, "duel {duel}");
+            assert_eq!(monitor.duel_monitor_mut(duel).forecast_judged(), 1, "duel {duel}");
+            assert_eq!(
+                monitor.duel_monitor_mut(1 - duel).forecast_judged(),
+                0,
+                "the other duel judged nothing"
+            );
+        }
+    }
+}
+
 /// I14 on a Duos listing (R7358000): every action `duos_legal_actions` lists for a seat, `duos_reduce`
 /// accepts, each branch held per duel it changes.
 mod duos_i14 {
