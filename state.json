@@ -63970,6 +63970,13 @@
         "sha": "d6d1546a44b0af1203190d20a0e774001e456a7c",
         "tiers": {}
       }
+    },
+    "8138": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-17T22:03:15Z",
+      "issue": 8130,
+      "kind": "revise"
     }
   },
   "labels_synced": "0aed8839a3551c80",
