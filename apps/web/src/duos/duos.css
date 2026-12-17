@@ -364,25 +364,10 @@
   background: color-mix(in srgb, var(--pal-white) 14%, transparent);
 }
 
+/* The pass control's look is `card-bar-button` (game/cardBarButton.css, shared with the Trade control); only
+   its font size and its disabled look are per side. */
 .duos-pass {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  min-height: 0;
-  padding: 2px 8px;
-  border-radius: var(--radius-sm);
   font-size: 0.72em;
-  line-height: 1.2;
-  white-space: nowrap;
-  pointer-events: auto;
-}
-
-.duos-pass__label {
-  font-weight: 700;
-}
-
-.duos-pass__meta {
-  color: var(--text-dim);
 }
 
 .duos-pass:disabled {
@@ -752,11 +737,5 @@
     font-size: var(--type-xs);
     line-height: 1.1;
     text-align: center;
-  }
-
-  .duos-pass {
-    min-height: 40px;
-    padding: 4px 12px;
-    justify-content: center;
   }
 }
