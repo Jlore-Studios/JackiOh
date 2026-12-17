@@ -55283,14 +55283,12 @@
       "failures": 0,
       "file_wait": {
         "behind": [
-          7933,
-          7927
+          7933
         ],
         "building": [],
         "ends": "2026-12-17T05:14:33Z",
         "paths": [
-          "crates/tools/tests/acceptance.rs",
-          "crates/tools/tests/golden.rs"
+          "crates/tools/tests/acceptance.rs"
         ],
         "since": "2026-12-17T03:14:33Z"
       },
