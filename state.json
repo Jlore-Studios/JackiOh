@@ -85081,16 +85081,8 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "8035": {
-        "at": "2026-12-17T09:24:11Z",
-        "why": "Confirmed the eight copied miner-pool assertions at c014:166, c015:174, c016:177, c017:188, c018:195, c005:169 and c013:208 against miner_ids() at crates/cards/src/query.rs:153, with no overlap or ruling against sharing them."
-      }
-    },
+    "auto": {},
     "auto_approved": [
-      "2026-12-16T09:10:53Z",
-      "2026-12-16T09:16:41Z",
-      "2026-12-16T09:16:41Z",
       "2026-12-16T10:31:27Z",
       "2026-12-16T10:36:10Z",
       "2026-12-16T11:03:10Z",
@@ -85167,7 +85159,8 @@
       "2026-12-17T08:51:49Z",
       "2026-12-17T08:51:49Z",
       "2026-12-17T08:59:58Z",
-      "2026-12-17T08:59:58Z"
+      "2026-12-17T08:59:58Z",
+      "2026-12-17T09:37:32Z"
     ],
     "decided": [
       {
