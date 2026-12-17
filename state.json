@@ -89691,7 +89691,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "8126": {
+        "at": "2026-12-17T21:27:39Z",
+        "why": "Verified on main: assault_day deals the whole day from one Rng in level order (day.rs:161) with only determinism and shape tests (tests.rs:148-278) and no checksum, while the run map carries exactly this pin (map_tests.rs:448-460)."
+      }
+    },
     "auto_approved": [
       "2026-12-16T21:27:53Z",
       "2026-12-16T21:27:53Z",
