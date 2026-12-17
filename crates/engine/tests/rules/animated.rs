@@ -755,6 +755,42 @@ mod r1062_animated_on_your_turn_at_start_of_turn_after_an_earlier_entry {
         assert!(attack_targets(sink.state, &now).contains(&DamageTarget::Hero { player: P2 }));
     }
 
+    /// R1062: the fuzz's I4 reads "Animated on your turn" as the step began, so a turn-start animation into a
+    /// zone whose aura takes the keyword off (a Vanilla zone) is still no entry.
+    #[test]
+    fn r1062_i4_reads_the_keyword_as_the_step_began() {
+        let mut state = playing("r1062-i4");
+        let card = put_at(&mut state, &spatula.id, back_slot(P1, 2));
+        let turn = state.turn;
+        live_mut(&mut state, &card.id).summoned_turn = Some(turn);
+        // Entered on its first turn, two turns before its next start of turn.
+        let mut monitor = create_invariant_monitor(&state);
+        monitor.enter(&card.id);
+        state.turn += 2;
+        monitor.before(&state, P1, &ActionBody::EndTurn);
+        let mut after = state.clone();
+        let mut events: Vec<GameEvent> = vec![json_as(
+            json!({ "type": "turnStarted", "player": "p1", "turn": state.turn }),
+        )];
+        {
+            let mut sink = sink_for(&mut after);
+            animate_at_turn_start(&mut sink, P1);
+            events.extend(sink.events.iter().cloned());
+        }
+        assert_eq!(
+            id_at(&after, unit_slot(P1, 2)),
+            Some(card.id.clone()),
+            "it animated"
+        );
+        // An aura of the zone it lands in (a Vanilla zone) takes the keyword off.
+        live_mut(&mut after, &card.id).vanilla = true;
+        let found = monitor.after(&events, &after);
+        assert!(
+            found.iter().all(|problem| !problem.starts_with("I4")),
+            "{found:?}"
+        );
+    }
+
     #[test]
     fn r1062_one_that_came_to_its_side_this_turn_is_still_sick() {
         let mut state = playing("r1062-still-sick");
