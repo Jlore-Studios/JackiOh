@@ -83408,7 +83408,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "7963": {
+        "at": "2026-12-17T06:51:07Z",
+        "why": "Confirmed fx.css:428 caps the holy shaft at 100vh with no dvh twin while every other 100vh pairs, so approve with the plan also bumping the ROWS length/map and teaching layerEstimate.ts to read dvh as vh."
+      }
+    },
     "auto_approved": [
       "2026-12-16T06:38:58Z",
       "2026-12-16T07:02:00Z",
