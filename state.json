@@ -77664,42 +77664,6 @@
     "checks": [
       {
         "approver": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-4",
-          "tier": "strong"
-        },
-        "builder": {
-          "family": "claude",
-          "provider": "claude-4"
-        },
-        "difficulty": "hard",
-        "done_at": "2026-11-26T19:28:22Z",
-        "every": 5,
-        "findings": 0,
-        "head": "c3bf6fe4cc8d3bc79cbc5277f821f7e20c00d04e",
-        "issue": 4707,
-        "last_why": "interrupted: `claude-7` stops mid-call: 5-hour usage is 51%, at or over its 50% cap outside its hours; it resets at 2026-11-26T22:50:00Z",
-        "merged_at": "2026-11-26T18:22:57Z",
-        "n": 610,
-        "pr": 5064,
-        "queued_at": "2026-11-26T18:22:57Z",
-        "reviewer": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-8",
-          "tier": "strong"
-        },
-        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/45881321188",
-        "sha": "480256e74e965e08681eaa41c940b9c0360e78ce",
-        "started_at": "2026-11-26T19:08:01Z",
-        "status": "done",
-        "title": "Patch: deeper card stats, S4, random-effect splits: each rolled outcome of Call to Chaos, coins and dice",
-        "tries": 0,
-        "verdict": "clean"
-      },
-      {
-        "approver": {
           "family": "gemini",
           "model": "gemini-3.8-flash-high",
           "provider": "agy",
@@ -81177,7 +81141,9 @@
           "provider": "muse-4"
         },
         "difficulty": "medium",
+        "done_at": "2026-12-17T01:07:15Z",
         "every": 5,
+        "findings": 0,
         "head": "e9db3b8a093ea004167e0369c0cb1a83f2554b95",
         "issue": 7842,
         "merged_at": "2026-12-17T01:00:45Z",
@@ -81190,12 +81156,13 @@
           "provider": "claude-4",
           "tier": "strong"
         },
-        "run_id": "pending:cd03d449-1797469360",
+        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/49947182136",
         "sha": "094be3ffbcf1033d61723694521fea69503c3252",
         "started_at": "2026-12-17T01:03:48Z",
-        "status": "queued",
+        "status": "done",
         "title": "Patch: the fuzz-corpus pull-request test lints every record",
-        "tries": 0
+        "tries": 0,
+        "verdict": "clean"
       }
     ],
     "count": 1111
