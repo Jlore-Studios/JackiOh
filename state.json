@@ -84225,17 +84225,7 @@
     "provider": null,
     "requested": false,
     "run_id": null,
-    "running": {
-      "1": {
-        "area": "ui",
-        "count": 4,
-        "last_run": "2026-12-17T02:35:53Z",
-        "provider": "muse-1",
-        "rejudge": [],
-        "run_id": "49960634870",
-        "taken_asks": []
-      }
-    },
+    "running": {},
     "survey_on_at": "2026-12-17T02:36:57Z",
     "taken_asks": []
   },
