@@ -57009,7 +57009,8 @@
     "7963": {
       "owner": "muse-2",
       "owner_since": "2026-12-17T06:51:04Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "7964": {
       "owner": "muse-2",
@@ -83507,13 +83508,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-16T05:28:33Z",
-        "number": 7682,
-        "title": "Patch: an identical repeat tap sends once per view",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-15T20:27:54Z",
         "number": 7568,
         "title": "Patch: the pile preview says tap, not click, to see them all",
@@ -84908,6 +84902,13 @@
         "title": "Patch: Start disconnect grace for an absent seat after a restart or no-show",
         "verdict": "came to nothing",
         "why": "closed unbuilt by a person (completed)"
+      },
+      {
+        "at": "2026-12-17T06:51:18Z",
+        "number": 7963,
+        "title": "Patch: the holy-light shaft's height cap reads the visible viewport",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
       }
     ],
     "declined": [
