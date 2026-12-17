@@ -88984,12 +88984,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "8107": {
-        "at": "2026-12-17T18:52:59Z",
-        "why": "Confirmed: numbers_of (ai/sweep.rs:1167) and the report table (tools/sweep.rs:307) omit draw-cast games the counter (ai/sweep.rs:764) and loader already read; nothing open or ruled rejects showing them, so approve as display-only for the #8039 triage."
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-12-16T21:27:53Z",
       "2026-12-16T21:27:53Z",
@@ -89058,7 +89053,8 @@
       "2026-12-17T18:01:05Z",
       "2026-12-17T18:26:25Z",
       "2026-12-17T18:47:30Z",
-      "2026-12-17T18:53:01Z"
+      "2026-12-17T18:53:01Z",
+      "2026-12-17T18:58:30Z"
     ],
     "decided": [
       {
