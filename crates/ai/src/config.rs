@@ -1771,7 +1771,7 @@ pub const AI_EVAL: EvalWeights = EvalWeights {
     // turns. Screen inconclusive (R4319000); its scene test holds at 0.75.
     slumber_turn_share: 0.75,
     // R2380000: an untuned start, as #1886's are: an effect's wake at half.
-    slumber_waiting_share: 0.5,
+    slumber_waiting_share: 0.75,
     // R2424000: an untuned start, as R2380000's shares are.
     death: 0.5,
     // R2477000: an untuned start, as R2424000's. At 1.0 Hard against Easy sat on its smoke floor of 16,
