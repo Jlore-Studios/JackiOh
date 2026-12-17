@@ -58935,6 +58935,8 @@
       }
     },
     "8046": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-17T09:45:31Z",
@@ -58948,8 +58950,11 @@
         "trail": "- Bash: {\"command\": \"head -40 .bot-notes.md; cat crates/cards/src/stinkyscape_family.rs | head -60; grep -n \\\"miner\\\" crates/cards/src/scripts/stinkyscape_plus_plus/c0{05,13,14,15,16,17,18}*.rs | grep -n \\\"r\u2026\n- Bash: {\"command\": \"cd crates/cards/src/scripts/stinkyscape_plus_plus; sed -n 160,185p c005_mineral_launcher.rs; sed -n 70,95p c013_precision_miner_mk4.rs; sed -n 200,225p c013_precision_miner_mk4.rs; sed -\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8035 && tail -15 crates/cards/src/stinkyscape_family.rs\"}\n- Bash: {\"command\": \"cat >> crates/cards/src/stinkyscape_family.rs <<'EOF'\\n\\n/// #8035: the card carries the Miner tag and the Miner pool (`miner_ids`) holds it.\\npub(crate) fn miner_pool_holds(id: &str) {\\\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8035; git status --short; until [ -s /tmp/claude-1001/-home-runner-work--temp-work-item-8035/d16784c9-60cb-4dff-847c-88fc70972c99/tasks/bcphuumvh.out\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8035; (cargo test -p jackioh-cards r5680001 2>&1 | tail -25) ; cargo jackioh spec check 2>&1 | tail -5\", \"timeout\": 600000}\n- Bash: {\"command\": \"until ! pgrep -f \\\"cargo (test|run)\\\" >/dev/null; do sleep 10; done; cat /tmp/claude-1001/-home-runner-work--temp-work-item-8035/d16784c9-60cb-4dff-847c-88fc70972c99/tasks/bxitgv6a4.outp\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8035; printf '\\\\n## State (build run)\\\\nDone: helpers miner_pool_holds / miner_pool_never_holds in stinkyscape_family.rs; 7 files call them. fmt, cli\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the six new miners share one pool-membership test helper\"} --> The eight copied miner-pool membership assertions now call two shared test helpers. This is a tests-only change, with no live code, spec, ruling or catalog edits. **What changed** - `crates/\u2026"
       },
       "issue": 8035,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-17T10:27:22Z",
         "from_run": "50023883110",
         "gates": [
           {
@@ -59083,7 +59088,11 @@
         "source": "build",
         "until": "2026-12-17T10:55:49Z"
       },
+      "pending_request": false,
+      "provider": "claude-3",
       "queued_at": "2026-12-17T10:25:49Z",
+      "run_id": "pending:76c7617d-1797503197",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17103402998,
@@ -59101,6 +59110,9 @@
         "provider": "claude-3",
         "run": "50023883110"
       },
+      "started_at": "2026-12-17T10:27:22Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -59114,9 +59126,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-17T10:22:03Z",
+    "at": "2026-12-17T10:27:22Z",
     "url": "",
-    "what": "plan #8042 on muse-1"
+    "what": "review #8046 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-17T10:15:12Z",
