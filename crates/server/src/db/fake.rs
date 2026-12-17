@@ -5717,8 +5717,6 @@ pub fn daily_notify_sent(
     Ok(())
 }
 
-/// #7892: the push mark's claim before the send, mirroring `pg::daily_notify_push_claim`: the write
-/// lands only while the mark still reads `old`.
 pub fn daily_notify_push_claim(
     f: &mut FakeTx<'_>,
     profile_id: &str,
@@ -5734,8 +5732,6 @@ pub fn daily_notify_push_claim(
     Ok(true)
 }
 
-/// #7892: gives back a claimed push mark after a send that delivered nothing, mirroring
-/// `pg::daily_notify_push_release`: the mark returns to `old` only while it still reads `claimed`.
 pub fn daily_notify_push_release(
     f: &mut FakeTx<'_>,
     profile_id: &str,

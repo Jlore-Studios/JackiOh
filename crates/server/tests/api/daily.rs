@@ -2201,8 +2201,6 @@ async fn r5548000_a_sweep_started_before_the_move_marks_the_push_it_sends() {
     assert_eq!(seen.lock().expect("the requests").len(), 1);
 }
 
-/// #7892: a retry between a delivered push and its mark sends no second push: the first sweep
-/// claims the mark before sending, so the second finds nothing due.
 #[tokio::test]
 async fn retry_after_push_claim_sends_no_second_push() {
     let (quiet, ada, bo) = two_friends().await;
@@ -2221,14 +2219,11 @@ async fn retry_after_push_claim_sends_no_second_push() {
     assert_eq!(seen.lock().expect("the requests").len(), 1);
     assert_eq!(notify_row(&app, &ada).await.last_push_at, Some(now));
 
-    // A retry with the same day and plan delivers nothing more.
     let again = sweep(&app, now).await.expect("a sweep");
     assert_eq!((again.emailed, again.pushed), (0, 0), "emailed={} pushed={}", again.emailed, again.pushed);
     assert_eq!(seen.lock().expect("the requests").len(), 1);
 }
 
-/// #7892: a retry with the same plan sends exactly one push per live device and still prunes
-/// `Gone` subscriptions: a partial success keeps the claim, and the deletions stay deleted.
 #[tokio::test]
 async fn retry_with_same_plan_sends_once_and_prunes_gone() {
     let (quiet, ada, bo) = two_friends().await;
@@ -2250,7 +2245,6 @@ async fn retry_with_same_plan_sends_once_and_prunes_gone() {
     assert_eq!(push_endpoints(&app, &ada).await, vec![format!("{push_api}/push/2/live")]);
     assert_eq!(notify_row(&app, &ada).await.last_push_at, Some(now));
 
-    // The retry sends nothing more, and the pruned endpoint stays gone.
     let again = sweep(&app, now).await.expect("a sweep");
     assert_eq!((again.emailed, again.pushed), (0, 0), "emailed={} pushed={}", again.emailed, again.pushed);
     assert_eq!(seen.lock().expect("the requests").len(), 2);
@@ -2258,8 +2252,6 @@ async fn retry_with_same_plan_sends_once_and_prunes_gone() {
     assert_eq!(push_endpoints(&app, &ada).await, vec![format!("{push_api}/push/2/live")]);
 }
 
-/// #7892: a push send failing everywhere rolls the claim back, so the next sweep is still due
-/// and a later success can still land.
 #[tokio::test]
 async fn push_send_failing_everywhere_leaves_next_sweep_due() {
     let (quiet, ada, bo) = two_friends().await;
@@ -2278,7 +2270,6 @@ async fn push_send_failing_everywhere_leaves_next_sweep_due() {
     assert_eq!(seen.lock().expect("the requests").len(), 1);
     assert_eq!(notify_row(&app, &ada).await.last_push_at, None);
 
-    // The next sweep is still due, so it tries the push again instead of skipping it.
     let again = sweep(&app, now).await.expect("a sweep");
     assert_eq!((again.emailed, again.pushed), (0, 0), "emailed={} pushed={}", again.emailed, again.pushed);
     assert_eq!(seen.lock().expect("the requests").len(), 2);
@@ -2355,8 +2346,6 @@ async fn a_stalled_send_for_one_account_never_delays_another() {
     tokio::time::sleep(Duration::from_secs(1)).await;
     assert_eq!(quick_seen.lock().expect("the requests").len(), 1, "Bo is pushed while Ada's send is held");
     assert_eq!(held_seen.lock().expect("the requests").len(), 1, "Ada is pushed once, not once per caller");
-    // #7892: Ada's push is claimed before its send, so the sweep's pre-read finds nothing due for
-    // her and finishes without touching her lock; the old send-then-mark order made it wait there.
     assert!(sweep.is_finished(), "the sweep skips Ada's claimed push instead of waiting on its lock");
 
     held_gate.add_permits(1);

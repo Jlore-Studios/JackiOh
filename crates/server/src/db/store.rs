@@ -3520,10 +3520,6 @@ impl Tx<'_> {
         dispatch!(self, daily_notify_sent(profile_id, email_at, push_at))
     }
 
-    /// #7892: claims the push mark before sending it: sets `last_push_at` to `claimed` only while it
-    /// still reads `old` (`None` for a first push, `IS NOT DISTINCT FROM` in Postgres), the default
-    /// row written first. True when the claim landed; false when another run claimed first, so the
-    /// retry sends nothing and the push goes once.
     pub async fn daily_notify_push_claim(
         &mut self,
         profile_id: &str,
@@ -3533,9 +3529,6 @@ impl Tx<'_> {
         dispatch!(self, daily_notify_push_claim(profile_id, old, claimed))
     }
 
-    /// #7892: gives back a push [`Tx::daily_notify_push_claim`] took, for a send that delivered
-    /// nothing: restores `last_push_at` to `old` (which may be `None`) only while it still reads
-    /// `claimed`, so a concurrent newer mark is never overwritten. True when the mark was restored.
     pub async fn daily_notify_push_release(
         &mut self,
         profile_id: &str,

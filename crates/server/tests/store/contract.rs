@@ -13966,32 +13966,23 @@ mod daily {
         assert_eq!(claimed.map(|row| row.id), Some(classic_seek.id.clone()), "{}", harness.name);
     }
 
-    /// #7892: the push mark is claimed before the send on the existing `last_push_at` column: a
-    /// claim wins once on the same `old`, loses on a stale `old`, and a release restores `Some`
-    /// and `None` only while the mark still reads `claimed`.
     async fn s913_push_claim_and_release(harness: &StoreHarness) {
         let [a, b] = active_profiles(harness).await;
         let now = harness.now();
-        // A first push claims from `None`.
         assert!(q!(harness, daily_notify_push_claim(&a.id, None, now)), "{}", harness.name);
         assert_eq!(q!(harness, daily_notify_get(&a.id)).last_push_at, Some(now), "{}", harness.name);
-        // A second claim on the same `None` loses once the mark moved on, as does a stale `Some`.
         assert!(!q!(harness, daily_notify_push_claim(&a.id, None, now + 1)), "{}", harness.name);
         assert!(!q!(harness, daily_notify_push_claim(&a.id, Some(now + 1), now + 1)), "{}", harness.name);
         assert_eq!(q!(harness, daily_notify_get(&a.id)).last_push_at, Some(now), "{}", harness.name);
-        // A claim on the current mark wins.
         assert!(q!(harness, daily_notify_push_claim(&a.id, Some(now), now + 1)), "{}", harness.name);
         assert_eq!(q!(harness, daily_notify_get(&a.id)).last_push_at, Some(now + 1), "{}", harness.name);
-        // A release restores `Some`, only while the mark still reads `claimed`.
         assert!(!q!(harness, daily_notify_push_release(&a.id, now, Some(now))), "{}", harness.name);
         assert!(q!(harness, daily_notify_push_release(&a.id, now + 1, Some(now))), "{}", harness.name);
         assert_eq!(q!(harness, daily_notify_get(&a.id)).last_push_at, Some(now), "{}", harness.name);
-        // A release restores `None` for a first-ever push, and only once.
         assert!(q!(harness, daily_notify_push_claim(&b.id, None, now)), "{}", harness.name);
         assert!(q!(harness, daily_notify_push_release(&b.id, now, None)), "{}", harness.name);
         assert_eq!(q!(harness, daily_notify_get(&b.id)).last_push_at, None, "{}", harness.name);
         assert!(!q!(harness, daily_notify_push_release(&b.id, now, None)), "{}", harness.name);
-        // No account: the claim errors, as the row's foreign key does.
         assert!(
             call!(harness, daily_notify_push_claim(&id(), None, now)).is_err(),
             "{}: a claim for no account",

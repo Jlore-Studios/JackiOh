@@ -68,12 +68,9 @@ struct Sent {
 ///
 /// Holds `DailyState::notify_lock` across decide, claim, send and mark-sent, so the after-move task
 /// and the sweep never decide for one account at once: the second waits, re-reads
-/// `last_email_at`/`last_push_at` and finds nothing due (§9.13). #7892: the push mark is claimed on
-/// the existing `last_push_at` column in the same transaction that decides, before the send, so a
-/// restart or a retry between the send and the mark finds nothing due and the push goes once. A
-/// claim whose send delivered nothing is rolled back, so the next sweep is still due. Each sent
-/// channel is marked with the later of `now` and the newest `since` among the games listed, so a
-/// game whose move landed after `now` counts as announced (R5548000).
+/// `last_email_at`/`last_push_at` and finds nothing due (§9.13). Each sent channel is marked with
+/// the later of `now` and the newest `since` among the games listed, so a game whose move landed
+/// after `now` counts as announced (R5548000).
 async fn notify_one(app: &Arc<App>, profile_id: &str, now: i64) -> Result<Sent, ApiError> {
     let guard = app.daily.notify_lock(profile_id);
     let _held = guard.lock().await;
@@ -109,8 +106,6 @@ async fn notify_one(app: &Arc<App>, profile_id: &str, now: i64) -> Result<Sent, 
             .collect()
     };
     let mut plan = decide_notify(&input, now);
-    // #7892: the moment the push covers, claimed before the send on the existing column, so a
-    // retry between the send and the mark finds nothing due.
     let covered = (plan.email || plan.push).then(|| {
         plan.games
             .iter()
@@ -128,7 +123,6 @@ async fn notify_one(app: &Arc<App>, profile_id: &str, now: i64) -> Result<Sent, 
         {
             push_claim = Some((settings.last_push_at, covered));
         } else {
-            // Another run claimed first: its send (or its coming send) owns this reminder.
             plan.push = false;
         }
     }
@@ -162,27 +156,22 @@ async fn notify_one(app: &Arc<App>, profile_id: &str, now: i64) -> Result<Sent, 
     }
     if plan.push {
         sent.pushed = send_pushes(app, &subscriptions, &plan, now).await;
-        if !sent.pushed {
-            // #7892: nothing was delivered (all failed, or every device is gone and pruned), so the
-            // claim goes back and the next sweep is still due. Any `Sent` keeps the claim, and `Gone`
-            // deletions stay deleted either way, so a retry still prunes.
-            if let Some((old, claimed)) = push_claim {
-                let released = async {
-                    let mut tx = app.db.begin(None).await?;
-                    let released = tx.daily_notify_push_release(profile_id, claimed, old).await?;
-                    tx.commit().await?;
-                    Ok::<bool, ApiError>(released)
-                }
-                .await;
-                if let Err(error) = released {
-                    tracing::warn!(event = "daily.push.release_failed", message = %error);
-                }
+        if !sent.pushed
+            && let Some((old, claimed)) = push_claim
+        {
+            let released = async {
+                let mut tx = app.db.begin(None).await?;
+                let released = tx.daily_notify_push_release(profile_id, claimed, old).await?;
+                tx.commit().await?;
+                Ok::<bool, ApiError>(released)
+            }
+            .await;
+            if let Err(error) = released {
+                tracing::warn!(event = "daily.push.release_failed", message = %error);
             }
         }
     }
     if sent.emailed {
-        // The push already sits at `covered` when its claim landed; only the email still needs its
-        // mark, leaving the push alone.
         let covered = covered.expect("an email plan lists its games");
         let mut tx = app.db.begin(None).await?;
         tx.daily_notify_sent(profile_id, Some(covered), None).await?;

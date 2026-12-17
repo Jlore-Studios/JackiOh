@@ -10133,10 +10133,6 @@ pub async fn daily_notify_sent(
     Ok(())
 }
 
-/// #7892: the push mark's claim before the send, on the existing `last_push_at` column. The write
-/// lands only while the mark still reads `old` (`IS NOT DISTINCT FROM`, so a first push's `None`
-/// matches), and two overlapping runs never both win: the second waits on the first's row, then
-/// finds the mark moved on and answers false.
 pub async fn daily_notify_push_claim(
     t: &mut PgTx<'_>,
     profile_id: &str,
@@ -10165,9 +10161,6 @@ pub async fn daily_notify_push_claim(
     Ok(done.rows_affected() == 1)
 }
 
-/// #7892: gives back a claimed push mark after a send that delivered nothing. The mark returns to
-/// `old` (which may be `None`) only while it still reads `claimed`, so a newer mark is never
-/// overwritten.
 pub async fn daily_notify_push_release(
     t: &mut PgTx<'_>,
     profile_id: &str,
