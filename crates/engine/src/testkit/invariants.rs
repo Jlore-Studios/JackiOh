@@ -120,6 +120,7 @@ use crate::wire::{
     PlayerId, PlayerView, Position, PromptKind, RedirectWhat, RevealAt, Row, Selection, SwapWhat, Team,
     Tuning, TuningChange, Zone, ZoneChoice, ZoneName, has_keyword, opponent_of,
 };
+use crate::zones::BOTH_ROWS;
 
 /// I6 in the 1,000-seed gate: every this-many-th state plus setup's and the last (a 25% time budget); the
 /// 100-seed waves check every state. The AI's concealed copy (R222) rides it (#7583): seeds 1–200, 4 cores,
@@ -3384,7 +3385,7 @@ fn sealed_lane_standing_findings(
     let mut found: Vec<String> = Vec::new();
     let mut met: IndexSet<String> = IndexSet::new();
     for player in PLAYER_IDS {
-        for row in [Row::Units, Row::Backrow] {
+        for row in BOTH_ROWS {
             let at = crate::zones::ZoneSlot { player, row, lane };
             let Some(top) = crate::giga::occupant_at(state, at) else {
                 continue;

@@ -81,6 +81,8 @@
 //!    gate's, or is named one-sided with its reason, and both gates reach each shared emitter.
 //!  - Trap types (#7584): no pure crate's code spells out the two kinds `TRAP_TYPES` lists but its home.
 //!  - Backrow types (#7854): nor the three `BACKROW_TYPES` lists.
+//!  - Row pair (#7970): no rules crate (engine, cards, run) spells out the Units-plus-Backrow pair but
+//!    `BOTH_ROWS`' home.
 //!  - Format coverage (#7930): every `Format::ALL` variant holds one `START_FIXTURE_LABELS` entry and
 //!    one `START_FIXTURES` row, so the next format ships its golden fixture in the same patch.
 //!  - AI catches (#7920): every `catch_unwind` under `crates/ai/src`, outside a `#[cfg(test)] mod`, has an
@@ -6822,14 +6824,17 @@ fn kind_set_lines(text: &str, set: &[&str], waiver: &str) -> Vec<usize> {
     lines
 }
 
-/// The `path:line` hits `scan` finds in the pure crates' `src`, `const_name`'s declaration in its home
+/// The five pure crates, whose `src` the type-list scans read.
+const PURE_CRATES: [&str; 5] = ["engine", "cards", "ai", "run", "shared"];
+
+/// The `path:line` hits `scan` finds in the `src` of `crates`, `const_name`'s declaration in its home
 /// (asserted there once) excepted.
-fn pure_src_hits(home: &str, const_name: &str, scan: fn(&str) -> Vec<usize>) -> Vec<String> {
+fn pure_src_hits(crates: &[&str], home: &str, const_name: &str, scan: fn(&str) -> Vec<usize>) -> Vec<String> {
     let declaration = format!("pub const {const_name}");
     let root = repo();
     let mut read = 0;
     let mut hits = Vec::new();
-    for crate_dir in ["engine", "cards", "ai", "run", "shared"] {
+    for crate_dir in crates {
         let mut files = Vec::new();
         rust_sources(&root.join("crates").join(crate_dir).join("src"), &mut files);
         files.sort();
@@ -6869,7 +6874,7 @@ fn pure_src_hits(home: &str, const_name: &str, scan: fn(&str) -> Vec<usize>) -> 
 #[test]
 fn trap_types_no_pure_crate_spells_out_the_trap_pair() {
     const HOME: &str = "crates/engine/src/catalog.rs";
-    let hits = pure_src_hits(HOME, "TRAP_TYPES", trap_pair_lines);
+    let hits = pure_src_hits(&PURE_CRATES, HOME, "TRAP_TYPES", trap_pair_lines);
     assert!(
         hits.is_empty(),
         "a pure crate spells out the two trap kinds by hand (#7584): read `TRAP_TYPES` ({HOME}), or put `// Not TRAP_TYPES: <reason>` on the line or above it: {hits:#?}"
@@ -6879,7 +6884,7 @@ fn trap_types_no_pure_crate_spells_out_the_trap_pair() {
 #[test]
 fn backrow_types_no_pure_crate_spells_out_the_backrow_triple() {
     const HOME: &str = "crates/engine/src/catalog.rs";
-    let hits = pure_src_hits(HOME, "BACKROW_TYPES", backrow_triple_lines);
+    let hits = pure_src_hits(&PURE_CRATES, HOME, "BACKROW_TYPES", backrow_triple_lines);
     assert!(
         hits.is_empty(),
         "a pure crate spells out the three backrow kinds by hand (#7854): read `BACKROW_TYPES` ({HOME}), or put `// Not BACKROW_TYPES: <reason>` on the line or above it: {hits:#?}"
@@ -6953,6 +6958,111 @@ fn backrow_types_the_scan_finds_each_hand_written_triple_and_passes_supersets() 
     ]
     .join("\n");
     assert_eq!(backrow_triple_lines(&text), [3, 5, 6, 7, 14]);
+}
+
+/// The 1-based lines of `text` outside comments and `#[cfg(test)]` items that spell out the Units-plus-Backrow
+/// pair, in either order, as a closed two-item list, less each one a `// Not BOTH_ROWS: <reason>` waives on
+/// its line or above. A longer list, a lone `Row::Units` and a pair in a comment are no hit.
+fn both_rows_pair_lines(text: &str) -> Vec<usize> {
+    let code = without_test_items(&without_line_comments(text));
+    let mut items: Vec<(usize, usize, &str)> = Vec::new();
+    for variant in ["Units", "Backrow"] {
+        let literal = format!("Row::{variant}");
+        for (at, _) in code.match_indices(&literal) {
+            let end = at + literal.len();
+            let named_alone = !code[..at].chars().next_back().is_some_and(is_identifier)
+                && !code[end..].chars().next().is_some_and(is_identifier);
+            if named_alone {
+                items.push((at, end, variant));
+            }
+        }
+    }
+    items.sort();
+    // `,` alone, or `,` and the second item's path prefix (`crate::wire::`).
+    let comma = |between: &str| {
+        collapsed(between)
+            .strip_prefix(',')
+            .is_some_and(|rest| rest.trim().is_empty() || rest.trim().ends_with("::"))
+    };
+    let raw: Vec<&str> = text.lines().collect();
+    let waived = |line: usize| {
+        raw[line.saturating_sub(2)..line.min(raw.len())].iter().any(|at| {
+            at.split_once("// Not BOTH_ROWS:")
+                .is_some_and(|(_, reason)| !reason.trim().is_empty())
+        })
+    };
+    let mut lines = Vec::new();
+    let mut first = 0;
+    while first + 1 < items.len() {
+        if !comma(&code[items[first].1..items[first + 1].0]) {
+            first += 1;
+            continue;
+        }
+        let mut last = first + 1;
+        while last + 1 < items.len() && comma(&code[items[last].1..items[last + 1].0]) {
+            last += 1;
+        }
+        if last == first + 1
+            && items[first].2 != items[last].2
+            && trap_pair_closed(&code[..items[first].0], ",", &code[items[last].1..])
+        {
+            let line = code[..items[first].0].matches('\n').count() + 1;
+            if !waived(line) {
+                lines.push(line);
+            }
+        }
+        first = last;
+    }
+    lines
+}
+
+#[test]
+fn both_rows_no_rules_crate_spells_out_the_row_pair() {
+    const HOME: &str = "crates/engine/src/zones.rs";
+    // The AI's one occurrence (`crates/ai/src/simulate.rs`) belongs to the AI survey, not this scan.
+    let hits = pure_src_hits(
+        &["engine", "cards", "run"],
+        HOME,
+        "BOTH_ROWS",
+        both_rows_pair_lines,
+    );
+    assert!(
+        hits.is_empty(),
+        "a rules crate spells out the Units-plus-Backrow pair by hand (#7970): read `BOTH_ROWS` ({HOME}), or put `// Not BOTH_ROWS: <reason>` on the line or above it: {hits:#?}"
+    );
+}
+
+#[test]
+fn both_rows_the_scan_finds_each_hand_written_pair_and_passes_supersets() {
+    let text = [
+        "for row in [Row::Units, Row::Backrow] {",
+        "for row in [Row::Backrow, Row::Units] {",
+        "let rows = [",
+        "    Row::Units,",
+        "    Row::Backrow,",
+        "];",
+        "let rows = vec![Row::Units, Row::Backrow];",
+        "let rows = [crate::wire::Row::Units, jackioh_engine::Row::Backrow];",
+        "let rows = [Row::Units, Row::Backrow,];",
+        "// Not BOTH_ROWS: the backrow is tried first",
+        "let rows = [Row::Backrow, Row::Units];",
+        "// Not BOTH_ROWS:",
+        "let rows = [Row::Backrow, Row::Units];",
+        "let rows = [Row::Units, Row::Backrow]; // Not BOTH_ROWS: spelled for a reason",
+        "let rows = [Row::Units, Row::Backrow, Row::Units];",
+        "let rows = [Row::Backrow, Row::Units, Row::Backrow];",
+        "let rows = [Row::Units, Row::Units];",
+        "let at = Slot { row: Row::Units, lane: 1 };",
+        "let at = (Row::Units, 2, Row::Backrow);",
+        "let at = [MyRow::Units, MyRow::Backrow];",
+        "// for row in [Row::Units, Row::Backrow] {",
+        "#[cfg(test)]",
+        "mod tests {",
+        "    const ROWS: [Row; 2] = [Row::Units, Row::Backrow];",
+        "}",
+    ]
+    .join("\n");
+    assert_eq!(both_rows_pair_lines(&text), [1, 2, 4, 7, 8, 9, 13]);
 }
 
 #[test]

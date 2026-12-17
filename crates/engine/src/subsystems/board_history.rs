@@ -22,11 +22,9 @@ use crate::state::{
 };
 use crate::wire::{GameEvent, PLAYER_IDS, PerPlayer, PlayerId, Row, RowFlags, Zone, ZoneName};
 use crate::zones::{
-    PlaceOnFieldOptions, RemoveFromFieldOptions, ZoneSlot, fresh_face_down_id, place_on_field,
+    BOTH_ROWS, PlaceOnFieldOptions, RemoveFromFieldOptions, ZoneSlot, fresh_face_down_id, place_on_field,
     place_standing_on_field, release_home, remove_from_any_zone, remove_from_field, slots_of, zone_contents,
 };
-
-const ROWS: [Row; 2] = [Row::Units, Row::Backrow];
 
 /// R419, §2.2: one side as plain data.
 pub(crate) fn side_snapshot_of(state: &GameState, player: PlayerId) -> SideSnapshot {
@@ -109,7 +107,7 @@ fn snapshot_carried<'a>(side: &'a SideSnapshot, slot: &ZoneSlot) -> Option<&'a C
 }
 
 fn zones_of(player: PlayerId) -> Vec<ZoneSlot> {
-    ROWS.iter().flat_map(|row| slots_of(player, *row)).collect()
+    BOTH_ROWS.iter().flat_map(|row| slots_of(player, *row)).collect()
 }
 
 fn same_slot(a: &ZoneSlot, b: &ZoneSlot) -> bool {

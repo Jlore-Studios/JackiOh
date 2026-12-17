@@ -181,6 +181,7 @@ fn starship_zone(state: &GameState, player: PlayerId) -> (ZoneSlot, bool) {
             .into_iter()
             .map(move |lane| ZoneSlot { player, row, lane })
     };
+    // Not BOTH_ROWS: a Starship looks in the backrow before the unit row, so the order is the rule.
     let rows = [Row::Backrow, Row::Units];
     let open = rows
         .iter()
@@ -371,6 +372,7 @@ pub fn hull_def_of(state: &GameState, def_id: &str) -> String {
 /// else the first empty Locked one (R688, R5380001); never a pile.
 pub fn open_starship_zone(state: &GameState, player: PlayerId) -> Option<ZoneSlot> {
     let in_order = || {
+        // Not BOTH_ROWS: the backrow is tried before the unit row (R3539001).
         [Row::Backrow, Row::Units].into_iter().flat_map(move |row| {
             STARSHIP_LANE_ORDER
                 .into_iter()

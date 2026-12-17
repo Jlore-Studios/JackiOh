@@ -22,7 +22,7 @@ use crate::resolve::lazy_part;
 use crate::script::{Effect, EffectPart};
 use crate::state::{CardInstance, GameState, find_instance_mut};
 use crate::wire::{CardType, GameEvent, PLAYER_IDS, Position, Row, TargetAim};
-use crate::zones::{ZoneSlot, card_at, exile_to_pile};
+use crate::zones::{BOTH_ROWS, ZoneSlot, card_at, exile_to_pile};
 
 use super::add_to_hand::{AddToHandArgs, add_to_hand};
 use super::summon::{SummonPlacement, row_of, summon_fresh, summon_fresh_standing};
@@ -99,7 +99,7 @@ pub fn replace_board(args: ReplaceBoardArgs) -> Effect {
             // R1855000: Dormant (R1839000) and immune (E35) cards stay; `seen` stops at one that stays.
             let scope = BoardScope {
                 side: Some(ScopeSide::SelfSide),
-                rows: Some(vec![Row::Units, Row::Backrow]),
+                rows: Some(BOTH_ROWS.to_vec()),
                 ..BoardScope::default()
             };
             let mut seen: IndexSet<String> = IndexSet::new();
