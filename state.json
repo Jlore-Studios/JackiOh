@@ -60400,7 +60400,8 @@
     "8067": {
       "owner": "muse-2",
       "owner_since": "2026-12-17T13:42:27Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "8068": {
       "owner": "muse-2",
@@ -86879,13 +86880,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-26T00:47:45Z",
-        "number": 4970,
-        "title": "Patch: check-fixtures reads MAX_COPIES from engine config and accepts valid handicap fields",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-25T02:04:31Z",
         "number": 4830,
         "title": "Patch: the perf budgets hold a Duos seat's view size, as they hold a 1v1 seat's",
@@ -88278,6 +88272,13 @@
         "title": "Patch: replay step pages clamp count to a named maximum",
         "verdict": "auto-rejected",
         "why": "rejected by the judge"
+      },
+      {
+        "at": "2026-12-17T13:42:50Z",
+        "number": 8067,
+        "title": "Patch: the public players list refuses pages past a shallow bound, keeping cursor paging",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
       }
     ],
     "declined": [
