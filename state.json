@@ -61959,6 +61959,7 @@
     "8097": {
       "action": "build",
       "asks": [],
+      "died": 0,
       "difficulty_by": {
         "at": "2026-12-17T17:30:56Z",
         "difficulty": "medium",
