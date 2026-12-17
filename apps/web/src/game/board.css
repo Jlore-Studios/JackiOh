@@ -3861,18 +3861,28 @@ button.modifier-badge[data-open="true"] {
   }
 
   /* #7906: the status line ("Reconnecting…", practice's modifier chip) and the turn note ("AI is thinking…") come and
-     go, and in the bar's rows they took a row of their own, or End turn's width, each time. They float over the bar's
-     top edge instead, out of flow, blind to the pointer but for their own buttons (Reconnect), so neither's
-     arrival moves a box on the board. */
+     go, and in the bar's one row they took End turn's width each time. They float over the board's top edge instead
+     (the opponent's side: the bar's own top edge is your hand's bottom, which a button of the line would take clicks
+     from), out of flow, blind to the pointer but for their own buttons (Reconnect), so neither's arrival moves a box on
+     the board. The bar steps out of the way as their positioning context: the board holds it. */
+  .board .control-bar {
+    position: static;
+  }
+
   .board .control-bar > .board-status,
   .board .control-bar .turn-plate-note {
     position: absolute;
-    bottom: calc(100% + var(--space-2));
+    top: var(--space-2);
     left: 50%;
     z-index: var(--z-strip);
     translate: -50% 0;
     max-width: calc(100% - var(--space-9));
     pointer-events: none;
+  }
+
+  /* The note stands under the status line where both show. */
+  .board .control-bar .turn-plate-note {
+    top: calc(var(--space-2) * 2 + 34px);
   }
 
   .board .control-bar > .board-status :is(button, a) {

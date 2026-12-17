@@ -52,12 +52,13 @@ type Chrome = {
   /** The selector of what `show` drew, for the visibility checks. */
   selector: string;
   /** An element that moved into an overlay: visible, inside the viewport, over the field, clear of End turn and your hand. */
-  overlay: boolean;
+  overlay: boolean | ((viewport: Viewport) => boolean);
   /**
    * False where the row belongs to a practice game, whose tablet budget keeps it (practice.css `practiceTablet`): this
-   * hotseat board has no such budget, so the kept row can run the content a few pixels past the board here.
+   * hotseat board has no such budget, so the kept row can run the content a few pixels past the board here. A phone
+   * held upright has no row for it: it floats there, and the board's content is the same with it or without.
    */
-  budgeted?: boolean;
+  budgeted?: boolean | ((viewport: Viewport) => boolean);
   /** Blind to the pointer: a click on what is under it reaches that (a card under the resolving card). */
   passThrough?: boolean;
   /** A control of the element that takes clicks: the point at its center hits it, not something laid over it. */
@@ -95,6 +96,15 @@ function resolvingChrome(side: "you" | "opponent"): Chrome {
   };
 }
 
+/** A phone held upright floats the turn note and the status line over the board's top edge; elsewhere the row is reserved. */
+function isPhonePortrait(viewport: Viewport): boolean {
+  return viewport.label === "phone-portrait";
+}
+
+function holds(flag: boolean | ((viewport: Viewport) => boolean) | undefined, viewport: Viewport): boolean {
+  return typeof flag === "function" ? flag(viewport) : (flag ?? true);
+}
+
 const CHROME: readonly Chrome[] = [
   resolvingChrome("you"),
   resolvingChrome("opponent"),
@@ -102,8 +112,8 @@ const CHROME: readonly Chrome[] = [
     // Item 4: practice's turn note, the turn plate's last line. A route whose note comes and goes keeps the line, empty.
     name: '"AI is thinking…" in the turn plate',
     selector: ".turn-plate-note .practice-thinking",
-    overlay: false,
-    budgeted: false,
+    overlay: isPhonePortrait,
+    budgeted: isPhonePortrait,
     prepare(doc) {
       doc.querySelector(".turn-plate")!.append(el(doc, '<span class="turn-plate-note"></span>'));
     },
@@ -118,8 +128,8 @@ const CHROME: readonly Chrome[] = [
     // Item 5: practice's modifier chip, in the control bar's status row (a match's connection line is the same row).
     name: "the board status line",
     selector: ".board-status .modifier-list",
-    overlay: false,
-    budgeted: false,
+    overlay: isPhonePortrait,
+    budgeted: isPhonePortrait,
     prepare(doc) {
       // A route whose status comes and goes keeps the row, empty (`matchStatus={null}`).
       doc.querySelector(".control-bar")!.insertBefore(el(doc, '<div class="board-status" data-empty="true"></div>'), doc.querySelector(".turn-mechanism"));
@@ -251,8 +261,8 @@ describe("63 — in-game chrome takes no board space (#7906)", () => {
               expectBoxesUnchanged(showing, baseline, `while ${chrome.name} shows`);
             });
             // A landscape phone's board already has 38px of content past its box before anything shows: not this issue's.
-            if (chrome.budgeted !== false && viewport.label !== "phone-landscape") expectNoOverflow(`while ${chrome.name} shows`);
-            if (chrome.overlay) expectOverlayPlaced(chrome, viewport, baseline);
+            if (holds(chrome.budgeted, viewport) && viewport.label !== "phone-landscape") expectNoOverflow(`while ${chrome.name} shows`);
+            if (holds(chrome.overlay, viewport)) expectOverlayPlaced(chrome, viewport, baseline);
             if (chrome.passThrough === true) expectPassesThrough(chrome.selector);
             if (chrome.clickable !== undefined) expectTakesClicks(chrome.clickable);
             cy.document().then((doc) => {
