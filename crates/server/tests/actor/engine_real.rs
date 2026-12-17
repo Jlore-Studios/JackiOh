@@ -241,8 +241,7 @@ mod r6370000_a_format_game {
     use jackioh_server::actor::registry::stored_fold_args;
     use jackioh_server::db::store::{MatchRow, QueueMode};
 
-    /// Every non-token card the game made (`created`), in any zone, by def id. A fused or crafted definition
-    /// (R179, R882) draws from no pool: a rule builds it from cards already checked.
+    /// Every non-token card the game made (`created`), by def id; no fused or crafted one (R179, R882).
     fn generated(state: &GameState) -> Vec<(String, jackioh_engine::SetName)> {
         let mut made = Vec::new();
         for seat in [PlayerId::P1, PlayerId::P2] {
@@ -272,8 +271,7 @@ mod r6370000_a_format_game {
         made
     }
 
-    /// Every card the format's text names (R279's `refs`, tokens' included), through the named cards' own
-    /// text: R6369000 (Leaves alone) does not narrow a named card to the format.
+    /// Every card the format's text names (R279), transitively, which R6369000 leaves alone.
     fn named_in(format: Format) -> BTreeSet<String> {
         let mut named = BTreeSet::new();
         let mut open: Vec<&CardDef> =
@@ -296,9 +294,8 @@ mod r6370000_a_format_game {
 
     /// What the walk never casts, as it lawfully generates outside the format (R6369000): KY's Trial (#82)
     /// a card of the set its player Discovers (R831004), and Transmogulate (#83) more distinct Legendaries
-    /// than the format holds (R35), topped up from the whole pool (#7441), as Conjure KY (#57) four Radiant
-    /// adds (R3563000) of Core's three KY cards and Bob's Plan (M+ #1) three of Meditative's two Wincons. My
-    /// Pawn (#96) can still cast one, so `made_outside` exempts what they make.
+    /// than the format holds (R35), topped up from the whole pool (#7441), as Conjure KY (#57) and Bob's Plan
+    /// (M+ #1) top up (R3563000).
     const GENERATES_OUTSIDE: [&str; 4] = ["core-057", "core-082", "core-083", "meditativeplus-001"];
 
     fn generates_outside_its_format(state: &GameState, player: PlayerId, body: &ActionBody) -> bool {
@@ -311,9 +308,8 @@ mod r6370000_a_format_game {
             .any(|card| card.id == *instance_id && GENERATES_OUTSIDE.contains(&card.def_id.as_str()))
     }
 
-    /// The def ids `reduced` may lawfully make outside the format (R6369000): a Marketplace buy, whose lots
-    /// name their set or ids (R1853001), and what it newly generates while a card of `GENERATES_OUTSIDE` or
-    /// one outside the format, whose pools the format may not hold, runs a hook or still resolves.
+    /// What `reduced` may make outside the format (R6369000): a Marketplace buy (R1853001), and what it newly
+    /// generates while a card of `GENERATES_OUTSIDE` or outside the format runs or resolves.
     fn made_outside(format: Format, before: &GameState, reduced: &ReduceResult) -> Vec<String> {
         let mut made: Vec<String> = reduced
             .events
@@ -410,7 +406,6 @@ mod r6370000_a_format_game {
                 exempt.extend(made_outside(*format, &state, &result));
                 state = result.state;
                 log.push(action);
-                // An exempt card proves no narrowing, so it is neither checked nor counted.
                 for (id, set) in generated(&state).into_iter().filter(|(id, _)| !exempt.contains(id)) {
                     assert!(format.holds(set), "{format}: generated {id} is of {set} after {:?}", log.last());
                     seen_generated += 1;
