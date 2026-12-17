@@ -1799,7 +1799,7 @@ pub const AI_EVAL: EvalWeights = EvalWeights {
     // diverged: inconclusive; its scenes hold it.
     trigger: 0.5,
     // R7322000: an untuned start, as R5247000's. Unscreened; the r7322000_ scenes hold it.
-    trap_reveal: 0.5,
+    trap_reveal: 1.0,
     // R3822000: untuned starts. A point of damage still to come at half a point of health now, a hero's
     // coming life at half its cost on the curve, and a unit a tick kills at Brittle's `brittle_discount`,
     // since both ends come at the same stage. #5006's screen of `unit_affliction` at 1.0 was inconclusive
