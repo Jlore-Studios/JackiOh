@@ -60452,6 +60452,13 @@
     "8073": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-17T14:17:17Z",
+        "difficulty": "medium",
+        "provider": "muse-3",
+        "tier": "medium",
+        "why": "UI-only change in apps/web (two components plus a test), so none of the hard lines (engine rules, AI, cross-crate design, migration, 40+ files) holds."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
