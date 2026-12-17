@@ -59332,6 +59332,15 @@
       "failures": 0,
       "feedback_since": "2026-12-17T14:52:55Z",
       "forced": false,
+      "handoff": {
+        "at": "2026-12-17T16:07:21Z",
+        "family": "muse",
+        "kind": "work",
+        "notes": "",
+        "provider": "muse-2",
+        "reason": "built and checked; its own review run, on this subscription, reviews it next",
+        "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the Duos fuzz holds each duel's unlisted actions to its listing\"} -->\n- CI's `comments_density_stays_under_each_ceiling` failure is fixed, with no check weakened and no test touched.\n- What failed: `crates/tools` sat at 420,035 comment bytes of 3,293,781, just over its 127,522 ppm ceiling, because the Duos I8 change added about 900 bytes of comments to `duos_fuzz.rs`. The rule there is to remove comments, never raise the ceiling, so that's what I did.\n- What I changed (all in [crates/tools/src/duos_fuzz.rs](/home/runner/work/_temp/work/item-8049/crates/tools/src/duos_fuzz.rs), comments only, 8 insertions, 12 deletions):\n- - Compressed the UNLISTED header item from five lines to three, keeping the I8/\u00a710.7 citation and the listed-stride-under-`cargo test` note.\n- - Shortened the two `play_duos_game_from` stride comments to one line each, keeping the 22 s \u2192 117 s measurement and the never-logged note.\n- - Shortened the `accepts_forged_attack` doc and the two test inline comments, keeping the \u00a74.2 citation and the Duos-seat-vs-duel-player note.\n- The rejected alternative was raising the ceiling in `comment-density.json` or trimming unrelated files; the failure message forbids the former, and the latter would hide what this change added.\n- How I checked (all observed, not assumed):\n- - `cargo run -p jackioh-tools -- comments check` \u2192 `comment density: 11 units under their ceilings`; `comments report` now shows `crates/tools` at 419,650 of 3,293,380, under the ceiling with about 330 bytes of margin.\n- - `cargo test -p jackioh-tools --bins duos_unlisted` \u2192 2 passed (planted-attack fails naming duel/seat/action; clean seed passes).\n- - `cargo test -p jackioh-tools --test acceptance readme_the_fuzz_row` \u2192 both scans pass.\n- - `cargo test -p jackioh-engine --features testkit --test 'rules*' i8` \u2192 pass.\n- - `cargo run -p jackioh-tools -- spec check` \u2192 ok (3575 rulings, 8186 proofs).\n- - `cargo fmt --check` \u2192 clean; `cargo clippy -p jackioh-engine -p jackioh-tools --all-targets -- -D warnings` \u2192 clean.\n- Not run: the full workspace suite and the 200-seed Duos timing run; the change since the last green is comments-only, and the harness's CI covers the rest.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-8049 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-8049/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
+      },
       "interruptions": 0,
       "issue": 7965,
       "kind": "revise",
