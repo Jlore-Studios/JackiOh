@@ -64250,7 +64250,16 @@
       "failures": 0,
       "feedback_since": "2026-12-17T21:41:29Z",
       "issue": 8126,
-      "kind": "revise"
+      "kind": "revise",
+      "votes": {
+        "approvals": [],
+        "builder": "muse",
+        "built_by": "muse-4",
+        "rejections": [],
+        "reviews": [],
+        "sha": "ee07cb63f5fbe5203d52ed615b7162f3c34d44d4",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "0aed8839a3551c80",
