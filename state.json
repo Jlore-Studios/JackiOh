@@ -63449,8 +63449,14 @@
     "what": "build #7962 on claude-4"
   },
   "last_sweep": {
-    "at": "2026-12-17T20:21:50Z",
-    "notes": [],
+    "at": "2026-12-17T20:29:43Z",
+    "notes": [
+      "delivered plan #8119 on muse-3 (run 50149908909): planned",
+      "delivered revise #8095 on claude-1 (run 50140483167): approved",
+      "started build #8119 on muse-3 (run 50152220696)",
+      "started build #7962 on claude-4 (run 50152436940)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` is idle, but nothing queued is for it; `claude-4` is busy; `claude-6` is idle, but nothing queued is for it; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #8116 behind #7948, #7962 (being built now) and #8019 (`apps/web/src/game/board.css`, `apps/web/src/game/prompt.css`), until 16:10 at most; #8117 behind #7948 (`apps/web/src/game/Game.tsx`), until 16:11 at most"
+    ],
     "since": "2026-09-30T11:21:05Z"
   },
   "loop_deliveries": {
@@ -64153,7 +64159,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-17T20:21:50Z",
+  "loop_tick": "2026-12-17T20:29:43Z",
   "machine_disk": {
     "issue": null,
     "reading": {
