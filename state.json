@@ -57645,6 +57645,13 @@
     "8147": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-17T23:42:26Z",
+        "difficulty": "medium",
+        "provider": "muse-3",
+        "tier": "medium",
+        "why": "no hard line holds: one shell script plus a README line, not engine/AI/cross-crate/migration/40-file work"
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
