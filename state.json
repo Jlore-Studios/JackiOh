@@ -83290,7 +83290,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "7956": {
+        "at": "2026-12-17T06:22:57Z",
+        "why": "Confirmed UPGRADES leaks dead per-App entries keyed by recycled pointer with no removal (crates/server/src/actor/ws_server.rs:568-596), so a generated id plus cleanup is sound."
+      }
+    },
     "auto_approved": [
       "2026-12-16T06:38:58Z",
       "2026-12-16T07:02:00Z",
