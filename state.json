@@ -57361,6 +57361,8 @@
       }
     },
     "8139": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-17T22:11:30Z",
@@ -57374,8 +57376,11 @@
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md | head -30; cd apps/web/src; grep -n \\\"turn-plate-number\\\" game/board.css; grep -n \\\"prompt-count\\\\|prompt-streak\\\" game/prompt.css; grep -n \\\"card-bar-button__meta\\\" g\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8116/apps/web/src/game; sed -n 2774,2815p board.css; sed -n 74,90p prompt.css; sed -n 544,556p prompt.css; sed -n 20,40p cardBarButton.css; sed -n 50\u2026\n- Bash: {\"command\": \"python3 - <<'E'\\nimport re\\ndef sub(p,old,new):\\n s=open(p).read(); assert s.count(old)==1,(p,old); open(p,'w').write(s.replace(old,new))\\nT=\\\"font-variant-numeric: tabular-nums;\\\"\\nsub(\u2026\n- Bash: {\"command\": \"sleep 100; tail -30 /tmp/claude-1001/-home-runner-work--temp-work-item-8116/60640a54-8759-4abc-b4c4-198cc7efaa07/tasks/biblufjib.output\"}\n- said: Still building the WASM; wait.\n- Bash: {\"command\": \"sleep 240; tail -20 /tmp/claude-1001/-home-runner-work--temp-work-item-8116/60640a54-8759-4abc-b4c4-198cc7efaa07/tasks/biblufjib.output\", \"timeout\": 300000}\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the board's live tallies read in tabular numerals\"} --> All eight live tallies now draw their digits in tabular numerals, and `typography.test.ts` pins each one. The test file passes (54 tests). I ran nothing else: no other web test files, eslint or typ\u2026"
       },
       "issue": 8116,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-17T22:53:45Z",
         "from_run": "50170058346",
         "gates": [
           {
@@ -57500,7 +57505,11 @@
         "source": "build",
         "until": "2026-12-17T23:11:32Z"
       },
+      "pending_request": false,
+      "provider": "claude-1",
       "queued_at": "2026-12-17T22:41:32Z",
+      "run_id": "pending:d6067987-1797547467",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17172480865,
@@ -57518,6 +57527,9 @@
         "provider": "claude-1",
         "run": "50170058346"
       },
+      "started_at": "2026-12-17T22:53:45Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -57681,9 +57693,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-17T22:37:36Z",
+    "at": "2026-12-17T22:53:45Z",
     "url": "",
-    "what": "build #8135 on claude-7"
+    "what": "review #8139 on claude-1"
   },
   "last_sweep": {
     "at": "2026-12-17T22:31:53Z",
