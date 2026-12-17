@@ -60136,13 +60136,6 @@
     "8067": {
       "action": "plan",
       "asks": [],
-      "build_next": {
-        "from_run": "50067548487",
-        "model": "muse-spark-1.3-contributor",
-        "provider": "muse-2",
-        "since": "2026-12-17T13:56:53Z",
-        "until": "2026-12-17T14:26:53Z"
-      },
       "difficulty_by": {
         "at": "2026-12-17T13:56:41Z",
         "difficulty": "medium",
@@ -60151,6 +60144,22 @@
         "why": "No engine, AI, cross-crate, migration, or large change: one server-crate bound plus tests and a ruling note."
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          8053
+        ],
+        "building": [
+          8053
+        ],
+        "ends": "2026-12-17T16:00:43Z",
+        "paths": [
+          "crates/server/src/config.rs",
+          "crates/server/src/api/stats.rs",
+          "crates/server/tests/api/stats.rs",
+          "crates/server/README.md"
+        ],
+        "since": "2026-12-17T14:00:43Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-17T13:51:32Z",
