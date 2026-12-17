@@ -139,6 +139,7 @@ mod tests {
             }));
             let beside = s.unit_at(P1, 3).id;
             s.play(SLASH, json!({}));
+            s.answer(json!("3"));
             assert!(s.unit(P2, 3).is_none(), "radiant {radiant}: nothing stands in the void");
             let held = must(s.hand(P2).into_iter().find(|card| card.def_id == ID), "the Heir in its owner's hand");
             assert_eq!(held.radiant, radiant);
