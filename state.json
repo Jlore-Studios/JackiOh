@@ -59216,13 +59216,24 @@
       "taken_asks": [],
       "verdict_rounds": 2,
       "votes": {
-        "approvals": [],
+        "approvals": [
+          "muse"
+        ],
         "builder": "muse",
         "built_by": "muse-1",
         "rejections": [],
-        "reviews": [],
+        "reviews": [
+          {
+            "family": "muse",
+            "provider": "muse-1",
+            "run": "50063734042",
+            "tier": "medium"
+          }
+        ],
         "sha": "6c8f9a189b36531aea691a89db811435759e1819",
-        "tiers": {}
+        "tiers": {
+          "muse": "medium"
+        }
       }
     },
     "8048": {
