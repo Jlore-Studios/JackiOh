@@ -61958,9 +61958,11 @@
         "by": "`muse` (medium)",
         "sha": "1805bed7f71db1360ab3c1cc211ed668f9a9346c"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-17T15:45:31Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-17T16:44:59Z",
         "family": "muse",
@@ -61970,6 +61972,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the Assault's walks fire one illegal action per step\"} -->\n- Added per-step refusal probes to the seeded Assault walks in [walk_tests.rs](crates/run/src/assault/walk_tests.rs).\n- **What changed:** a new `illegal_action` helper maps each live phase to the action it must refuse (`Briefing` \u2192 `FightOver { won: true, turns: 0 }`, `Fight` \u2192 `Fight`; ended phases are unreachable since the loop stops there). `walk_attempt` now fires that probe before every picked legal action and \u2026\n- **How I tested it:**\n- - `cargo test -p jackioh-run assault` \u2014 46 passed, 0 failed, including `walks_fold_random_assault_attempts_and_hold_each_step` with the new probes firing on every step.\n- - `cargo fmt --check` \u2014 clean.\n- - `cargo clippy -p jackioh-run --all-targets -- -D warnings` \u2014 clean.\n- - No `cargo jackioh spec check` run: no ruling or spec text was added or cited (spec \u00a716.6 untouched, test-only change).\n- **Decisions the issue didn't settle:** none beyond the plan \u2014 I built exactly the plan's mapping, including `turns: 0` (not `-1`) so the briefing probe isolates the wrong-phase path, and no `Abandon` probe since it's legal from both live phases.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-8084 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-8084/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 8084,
       "kind": "review",
       "live": "reviewing",
