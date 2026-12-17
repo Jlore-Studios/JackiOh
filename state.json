@@ -54657,6 +54657,8 @@
       }
     },
     "7914": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-16T23:53:23Z",
@@ -54670,8 +54672,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: fix BadgeBubble styling on non-board screens\"} -->\n- ## What changed\n- The username bubble (`BadgeBubble`'s body-portalled `.modifier-full` span) was styled only by `game/board.css`, which loads solely with the board's route chunks. On menu screens (leaderboard, account, stats, together, daily, inbox, `UsernamePrompt`) a cold load left it as unstyled inline text, sinc\u2026\n- - [badgeBubble.css](apps/web/src/game/badgeBubble.css) (new): verbatim copy of board.css's `.modifier-full` rule with an ownership comment, imported by the bubble module itself so every host chunk gets it.\n- - [badgeBubble.tsx](apps/web/src/game/badgeBubble.tsx): one added line, `import \"./badgeBubble.css\"`.\n- - [badgeBubble.test.tsx](apps/web/src/game/badgeBubble.test.tsx): two `#7900` source-level tests (jsdom has no layout engine): one asserts the tsx imports its own sheet, one asserts the sheet's single `.modifier-full` rule carries `position: fixed`, `z-index: var(--z-drag)`, padding, border and bac\u2026\n- `board.css` and `routes/lobby.css` are untouched: board-only `.modifier-full` renderers (`ModifierBadge`, `FoldedKeywords`, `HeroTray`) keep their existing styling.\n- ## How I tested it\n- - `pnpm --dir apps/web test src/game/badgeBubble.test.tsx`: 6/6 passed.\n- - `pnpm --dir apps/web test src/auth/Username.test.tsx src/surfaces.test.ts src/motion.test.ts src/buttons.test.ts`: 31/31 passed (censuses confirm the tokens-only copy adds no new surfaces, motion or button skins).\n- - `pnpm exec eslint` on both touched files: clean. `pnpm --dir apps/web typecheck`: clean.\n- No Rust crates touched, so no cargo gates apply; no spec ruling or catalog change, so no `spec check`.\n- ## Decisions\n- All settled by the plan, which I followed as written: copy-not-move (board-only users keep `board.css`, matching the `lobby.css` precedent); keep the `modifier-full` class name (avoids touching 9 render sites); sheet owned by `badgeBubble.tsx` rather than `username.css` (covers all bubble hosts tra\u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-7900 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-7900/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 7900,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-17T00:34:10Z",
         "from_run": "49935976075",
         "gates": [
           {
@@ -54795,7 +54800,14 @@
         "source": "build",
         "until": "2026-12-17T01:02:25Z"
       },
+      "pending_request": false,
+      "provider": "muse-3",
       "queued_at": "2026-12-17T00:32:25Z",
+      "run_id": "pending:c02bfd95-1797467587",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-17T00:34:10Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -54809,9 +54821,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-17T00:26:18Z",
+    "at": "2026-12-17T00:34:10Z",
     "url": "",
-    "what": "build #7886 on claude-6"
+    "what": "review #7914 on muse-3"
   },
   "last_sweep": {
     "at": "2026-12-17T00:05:48Z",
