@@ -58870,20 +58870,20 @@
       "kind": "build",
       "last_findings": [],
       "live": "building",
-      "owner": "claude-6",
-      "owner_since": "2026-12-17T17:21:46Z",
-      "owner_why": "a person answered its question, so the lane that asked carries the answer out",
+      "owner": "claude-7",
+      "owner_since": "2026-12-17T17:22:43Z",
+      "owner_why": "handed off from `claude-6`: `claude-6` is busy: its lanes are all taken",
       "pending_request": false,
       "planned_at": "2026-12-17T09:57:25Z",
       "planned_by": "`claude-6` (claude, `sonnet`, medium)",
       "planned_by_id": "claude-6",
       "planned_model": "sonnet",
       "planned_tier": "medium",
-      "provider": "claude-6",
+      "provider": "claude-7",
       "question": "Should the night bot leave the AI as it is for these cards, or should a person pick which cards are worth a priced fix and screen it in a longer session?",
       "queued_at": "2026-12-17T17:21:46Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "50026396591",
+      "run_id": "pending:3802e5e7-1797528102",
       "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
@@ -58902,7 +58902,7 @@
         "provider": "claude-6",
         "run": "50026396591"
       },
-      "started_at": "2026-12-17T09:59:31Z",
+      "started_at": "2026-12-17T17:22:43Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -62235,9 +62235,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-17T17:21:27Z",
+    "at": "2026-12-17T17:22:43Z",
     "url": "",
-    "what": "build #8094 on muse-3"
+    "what": "build #8039 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-17T17:10:29Z",
