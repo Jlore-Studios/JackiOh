@@ -116,7 +116,7 @@ async fn notify_one(app: &Arc<App>, profile_id: &str, now: i64) -> Result<Sent, 
             sent.emailed = send_email(
                 app,
                 profile_id,
-                day,
+                input.last_email_at,
                 &email,
                 &settings.unsubscribe_token,
                 &plan,
@@ -281,8 +281,8 @@ fn subject_of(plan: &NotifyPlan) -> String {
     }
 }
 
-/// Resend `Idempotency-Key` for one reminder (§9.13): stable across retries of the same plan.
-fn email_key(profile_id: &str, day: i64, plan: &NotifyPlan) -> String {
+/// Resend `Idempotency-Key` (§9.13): the previous mark, so a retry reuses the key and the reminder is new.
+fn email_key(profile_id: &str, last_email_at: Option<i64>, plan: &NotifyPlan) -> String {
     let mut pairs: Vec<(&str, i64)> = plan
         .games
         .iter()
@@ -292,7 +292,13 @@ fn email_key(profile_id: &str, day: i64, plan: &NotifyPlan) -> String {
     let mut hasher = Sha256::new();
     hasher.update(profile_id.as_bytes());
     hasher.update([0x1f]);
-    hasher.update(day.to_le_bytes());
+    match last_email_at {
+        None => hasher.update([0]),
+        Some(at) => {
+            hasher.update([1]);
+            hasher.update(at.to_le_bytes());
+        }
+    }
     for (match_id, since) in pairs {
         hasher.update([0x1f]);
         hasher.update(match_id.as_bytes());
@@ -305,7 +311,7 @@ fn email_key(profile_id: &str, day: i64, plan: &NotifyPlan) -> String {
 async fn send_email(
     app: &App,
     profile_id: &str,
-    day: i64,
+    last_email_at: Option<i64>,
     to: &str,
     token: &str,
     plan: &NotifyPlan,
@@ -336,7 +342,7 @@ async fn send_email(
         .post(&mailer.api)
         .bearer_auth(&mailer.key)
         .header("user-agent", "jackioh-server")
-        .header("idempotency-key", email_key(profile_id, day, plan))
+        .header("idempotency-key", email_key(profile_id, last_email_at, plan))
         .timeout(Duration::from_millis(PLAYER_EMAIL_TIMEOUT_MS))
         .json(&json!({
             "from": PLAYER_EMAIL_FROM,
@@ -815,48 +821,71 @@ mod tests {
     }
 
     #[test]
-    fn daily_email_key_is_stable_for_a_retry_and_splits_on_plan_or_day() {
-        let day = 1_769_472_000_000;
+    fn daily_email_key_is_stable_for_a_retry_and_splits_on_plan_or_mark() {
+        let mark = Some(1_769_472_000_000);
         let games = vec![game("match-b", 1_000), game("match-a", 2_000)];
-        let key = email_key("profile-1", day, &plan(games.clone()));
+        let key = email_key("profile-1", mark, &plan(games.clone()));
         assert_eq!(
-            email_key("profile-1", day, &plan(games.clone())),
+            email_key("profile-1", mark, &plan(games.clone())),
             key,
             "a retry of the same plan reuses its key",
         );
         assert_eq!(
             email_key(
                 "profile-1",
-                day,
+                mark,
                 &plan(vec![game("match-a", 2_000), game("match-b", 1_000)])
             ),
             key,
             "the key does not depend on the plan's listing order",
         );
         assert_ne!(
-            email_key("profile-1", day, &plan(vec![game("match-a", 2_000)])),
+            email_key("profile-1", mark, &plan(vec![game("match-a", 2_000)])),
             key,
             "a changed game set keys differently",
         );
         assert_ne!(
             email_key(
                 "profile-1",
-                day,
+                mark,
                 &plan(vec![game("match-a", 2_000), game("match-b", 3_000)])
             ),
             key,
             "a new move (a new `since`) keys differently",
         );
         assert_ne!(
-            email_key("profile-1", day + 1, &plan(games.clone())),
+            email_key("profile-1", mark.map(|at| at + 1), &plan(games.clone())),
             key,
-            "a new UTC day keys differently",
+            "a different previous mark keys differently",
         );
         assert_ne!(
-            email_key("profile-2", day, &plan(games)),
+            email_key("profile-2", mark, &plan(games.clone())),
             key,
             "another profile keys differently",
         );
+        assert_ne!(
+            email_key("profile-1", None, &plan(games.clone())),
+            email_key("profile-1", Some(0), &plan(games)),
+            "no mark differs from a mark at zero",
+        );
         assert!(key.len() <= 256, "Resend's longest key: {key}");
+    }
+
+    #[test]
+    fn daily_reminder_on_the_day_of_the_first_email_keys_differently() {
+        const HOUR_MS: i64 = 60 * 60 * 1000;
+        let passed = 1_769_472_000_000 + 2 * HOUR_MS;
+        let games = vec![game("match-a", passed)];
+        let first = email_key("profile-1", None, &plan(games.clone()));
+        let reminder = email_key("profile-1", Some(passed), &plan(games.clone()));
+        assert_ne!(
+            reminder, first,
+            "the reminder is a new send, not a replay of the first email",
+        );
+        assert_eq!(
+            email_key("profile-1", Some(passed), &plan(games)),
+            reminder,
+            "a retry of the reminder reuses its key",
+        );
     }
 }
