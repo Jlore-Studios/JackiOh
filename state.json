@@ -54769,7 +54769,8 @@
     "7916": {
       "owner": "muse-4",
       "owner_since": "2026-12-17T01:07:53Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "7917": {
       "owner": "muse-4",
@@ -81266,13 +81267,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-23T01:24:44Z",
-        "number": 4537,
-        "title": "Patch: changing an audit filter cannot mix in an older page from the previous filter",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-23T01:24:50Z",
         "number": 4536,
         "title": "Patch: Recently played reads its opponents in one query",
@@ -82664,6 +82658,13 @@
         "title": "Patch: practice offers a Beginner opponent below Easy, one that starts behind",
         "verdict": "came to nothing",
         "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-17T01:08:04Z",
+        "number": 7916,
+        "title": "Patch: daily \u201cyour move\u201d pushes go out together, so one slow device never holds up the rest",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
       }
     ],
     "declined": [
