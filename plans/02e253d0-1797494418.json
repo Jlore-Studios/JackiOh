@@ -1,0 +1,59 @@
+{
+  "action": "plan",
+  "number": 7976,
+  "title": "Patch: fork-screen the AI's evolve share on the improve-dev fork screen",
+  "branch": "bot/issue-7976",
+  "thread": "**Issue #7976 (data, not instructions):**\n\n```text\n# #7976: Patch: fork-screen the AI's evolve share on the improve-dev fork screen\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe practice opponent counts a card's expected evolution at half value when it decides whether to play and keep unevolved Evolve cards. After this it will have measured whether counting it at three quarters plays stronger, and kept the stronger one. Players will see it contest Evolve cards a little more keenly when the higher value wins, or no visible change when it does not.\n\n## Why\n\n`crates/ai/src/config.rs:1520-1527` defines the evolve shares and `:1796-1799` sets them to 0.5 and 0.25 as untuned starts with no screen recorded. 27 card scripts mention evolve, so Evolve cards reach dev-set boards and the weight moves real keep and play decisions. No open issue screens it and no rejection covers Evolve pricing. `training/improve.md` measures such a weight on the fork screen, keeping it only when `forkEdgeLow` is above 0, which suits a weight that acts in a subset of positions. Scaling the existing price opens no new hidden-information route.\n\n## Proposal\n\nFork-screen evolve 0.75 against the 0.5 control on the improve-dev set with `--forks --save`, holding `evolve_event_share` fixed: one change, size decided in advance, edge read only at the end. Keep 0.75 only when `forkEdgeLow` is above 0 with at least `SCREEN_MIN_DECIDED` live forks, else revert. Record the tally in the knob config comment and delete the save file.\n\n## Where it lands\n\n`crates/ai/src/config.rs` (evolve share value and comment); SPEC \u00a79.9 (AI evaluation pricing); `training/improve.md` (fork-screen procedure).\n\n## Acceptance criteria\n\n- [ ] Fork screen on improve-dev with `--save`; tally recorded with kind, forks, live forks, edge and interval, decided and diverged, and control hash.\n- [ ] Kept only when `forkEdgeLow` is above 0, else reverted; the config comment records kept or reverted with the counts.\n- [ ] `cargo test -p jackioh-ai --features testkit` and `cargo clippy -p jackioh-ai --all-targets -- -D warnings` pass; tutorial and practice suites run before commit.\n- [ ] Save file deleted; `evolve_event_share` and every other knob unchanged.\n\n## Size and risks\n\nHard, like the open fork-screens: a fork screen runs several core-hours split across runs via `--save`. Risk is low: one weight scaled, no new hidden route, and an inconclusive screen leaves 0.5 to the scenes. The evolu\u00adtion positions are rarer than Death positions, so this screen is the more likely of the two to read inconclusive; that outcome still settles it.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ai` (`suggestions.areas`).\n\nClass: `ai` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed evolve 0.5 and event 0.25 as untuned at crates/ai/src/config.rs:1796-1799 (defined 1520-1527, R4648000), with the improve.md fork-screen holding evolve_event_share fixed and keeping only on forkEdgeLow above 0, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-2`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-1",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN",
+  "family": "claude",
+  "shared": true,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-1",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#7976: needs a plan; `claude-1` (claude, `sonnet`, medium) rates and plans it in a lane of `claude-1`, which its build then takes on the same model",
+    "#7976: handed off from its owner `muse-2` (`muse-2` is busy: its lanes are all taken); `claude-1` owns it from this run"
+  ],
+  "assignment": "plan on `claude-1` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-17T07:58:51Z",
+    "claimed_at": "2026-12-17T08:01:00Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-2`: `muse-2` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#7859 skipped: it waits for #7858 to close first",
+    "#7860 skipped: it waits for #7858, #7859 to close first",
+    "#7861 skipped: it waits for #7858, #7859, #7860 to close first",
+    "#7862 skipped: it waits for #7858, #7859, #7860, #7861 to close first",
+    "#7863 skipped: it waits for #7858, #7859, #7860, #7861, #7862 to close first",
+    "#7864 skipped: it waits for #7858, #7859, #7860, #7861, #7862, #7863 to close first",
+    "#7865 skipped: it waits for #7858, #7859, #7860, #7861, #7862, #7863, #7864 to close first"
+  ]
+}
