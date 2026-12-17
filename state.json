@@ -83458,10 +83458,6 @@
       "refused_until": "2026-12-14T07:06:30Z",
       "spent": [
         {
-          "at": "2026-12-13T16:32:21Z",
-          "minutes": 11.8
-        },
-        {
           "at": "2026-12-13T16:51:10Z",
           "minutes": 5.1
         },
@@ -84256,14 +84252,18 @@
         {
           "at": "2026-12-17T19:17:31Z",
           "minutes": 10.9
+        },
+        {
+          "at": "2026-12-17T19:29:39Z",
+          "minutes": 4.5
         }
       ],
       "usage": {
         "five_hour": {
           "resets_at": "2026-12-17T21:16:00Z",
-          "utilization": 0.02
+          "utilization": 0.03
         },
-        "observed_at": "2026-12-17T19:17:31Z",
+        "observed_at": "2026-12-17T19:29:39Z",
         "seven_day": {
           "resets_at": "2026-12-21T00:00:00Z",
           "utilization": 0.27
@@ -92179,7 +92179,10 @@
     "pinned": true
   },
   "usage_spool": {
-    "readings": [],
+    "readings": [
+      "2026-12-17T19:21:04Z,muse-2,usage-command,before,50136700247,2,2026-12-17T21:16:00Z,27,2026-12-21T00:00:00Z,allowed,100,100,",
+      "2026-12-17T19:25:44Z,muse-2,usage-command,after,50136700247,3,2026-12-17T21:16:00Z,27,2026-12-21T00:00:00Z,allowed,100,100,"
+    ],
     "runs": [
       "2026-12-17T19:19:30Z,50099111004,claude-8,opus,build,7885,hard,built,,150,0,0,0,,21,7,,,1092.9,claude-8,fresh,,1,,,"
     ]
