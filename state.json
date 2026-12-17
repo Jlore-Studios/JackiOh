@@ -52383,9 +52383,9 @@
       "question": "the builder needs a person to decide something",
       "queued_at": "2026-12-17T23:22:27Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "50155663748",
+      "run_id": "pending:552357ee-1797550294",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-17T20:55:58Z",
+      "started_at": "2026-12-17T23:32:22Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -57664,9 +57664,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-17T23:31:21Z",
+    "at": "2026-12-17T23:32:22Z",
     "url": "",
-    "what": "build #8145 on claude-3"
+    "what": "build #7976 on muse-2"
   },
   "last_sweep": {
     "at": "2026-12-17T23:26:05Z",
