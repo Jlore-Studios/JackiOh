@@ -54561,7 +54561,7 @@
       }
     },
     "7916": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
       "difficulty_by": {
         "at": "2026-12-17T01:32:28Z",
@@ -54597,25 +54597,24 @@
         "reason": "planned on sonnet",
         "trail": "- said: I'll read the code before rating the issue.\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7916/crates/server/src/daily/notify.rs\", \"offset\": 50, \"limit\": 400}\n- Grep: {\"pattern\": \"PUSH_|push_send|PUSH\", \"path\": \"/home/runner/work/_temp/work/item-7916/crates/server/src/config.rs\", \"output_mode\": \"content\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7916/crates/server/src/daily/webpush.rs\", \"offset\": 200, \"limit\": 160}\n- Grep: {\"pattern\": \"send_pushes|webpush::|push_subs_delete|PushOutcome|push_subs\", \"path\": \"/home/runner/work/_temp/work/item-7916/crates/server\", \"output_mode\": \"content\", \"glob\": \"*.rs\", \"head_limit\": 80}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7916/crates/server/tests/api/daily.rs\", \"offset\": 1480, \"limit\": 200}\n- Bash: {\"command\": \"grep -n \\\"JoinSet\\\\|join_all\\\\|futures\\\" crates/server/Cargo.toml crates/server/src -r | head; grep -n \\\"http\\\" crates/server/src/daily/mod.rs | head -20; ls spec/pending | head -3; grep\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7916; grep -n \\\"fn fake_service\\\" -A40 crates/server/tests/api/*.rs | head -80; sed -n 560,600p crates/server/src/daily/notify.rs; grep -n \\\"PUSH_TIM\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7916; grep -n \\\"commits\\\\|commit_count\\\\|fn commit\\\" crates/server/src/db/fake.rs crates/server/src/db/store.rs | head; grep -n \\\"futures-util\\\" Carg\u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-7916/.bot-plan.md\", \"content\": \"## Decisions\\n\\n- **Scope is `send_pushes` only.** It is called once, from `notify_one` (`notify.rs:137`), which holds\u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"Rule lines 1-5 don't hold: the change is confined to `send_pushes` in crates/server/src/daily/notify.rs plus a new config constant and tests, with no engine, AI, cross-crate, migration or 40-file change.\"} -->"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
-      "owner": "claude-4",
-      "owner_since": "2026-12-17T01:14:26Z",
-      "owner_why": "handed off from `muse-4`: `muse-4` is busy: its lanes are all taken",
+      "live": "building",
+      "owner": "muse-3",
+      "owner_since": "2026-12-17T03:37:22Z",
+      "owner_why": "handed off from `claude-4`: `claude-4` is busy: its lanes are all taken",
       "pending_request": false,
       "planned_at": "2026-12-17T01:32:33Z",
       "planned_by": "`claude-4` (claude, `sonnet`, medium)",
       "planned_by_id": "claude-4",
       "planned_model": "sonnet",
       "planned_tier": "medium",
-      "provider": "claude-4",
+      "provider": "muse-3",
       "queued_at": "2026-12-17T01:08:13Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "49948810753",
+      "run_id": "pending:0aecb01c-1797478592",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-17T01:14:26Z",
+      "started_at": "2026-12-17T03:37:22Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -55546,9 +55545,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-17T03:29:14Z",
+    "at": "2026-12-17T03:37:22Z",
     "url": "",
-    "what": "suggestions (ai) on muse-2"
+    "what": "build #7916 on muse-3"
   },
   "last_sweep": {
     "at": "2026-12-17T03:17:24Z",
