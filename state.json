@@ -54314,6 +54314,8 @@
       }
     },
     "7909": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-16T23:43:00Z",
@@ -54327,8 +54329,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the board's fallback turn clock reads through formatClock\"} -->\n- The fallback now shares the match clock's helper, so a slightly past deadline clamps to zero instead of printing a negative.\n- **Changed**\n- - [Board.tsx](apps/web/src/game/Board.tsx): the hotseat/practice fallback beside End turn renders `{formatClock(view.clockMs)}` instead of `formatSeconds(Math.ceil(view.clockMs / 1000))`; the import swaps `formatSeconds` for `formatClock` from `./Clock.tsx` (`formatNumber` and `t` untouched, no imp\u2026\n- - [Board.clock.test.tsx](apps/web/src/game/Board.clock.test.tsx) (new): renders `Board` with `clockMs` of `-500`, `0`, `500`, and `59000` and asserts the `.turn-mechanism-clock` text equals `formatClock` of the same input with no `-` sign, plus a `null` case asserting nothing renders.\n- **Tested**\n- - `pnpm --dir apps/web test src/game/Board.clock.test.tsx` \u2014 5 passed.\n- - `pnpm --dir apps/web test src/game/PromptE18.test.tsx` \u2014 31 passed, including the R1563006 shared-formatter test.\n- - `pnpm --dir apps/web test src/routes/match.test.tsx` \u2014 96 passed.\n- - `cargo fmt --check`, web `typecheck`, and `eslint` on both touched files \u2014 all clean. `grep` confirms no `formatSeconds` remains in `Board.tsx`, and `git status` shows no `wire/` diff.\n- **Decisions**\n- - No new ruling or spec edit: presentation-only under SPEC \u00a710.8, sharing R79; the test comment references R79 the way `match.tsx` already does, and no `it(\"R\u2026\")` name claims a new id.\n- - Kept the `clockMs === null` guard exactly as is \u2014 `formatClock(null)` would print an em dash, but the fallback's contract is null-means-nothing.\n- - Compared against `formatClock(sameMs)` rather than a hardcoded `\"0s\"` so the test stays locale-safe.\n- No departures from the plan, and nothing left unfinished.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-7880 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-7880/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 7880,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-17T00:13:41Z",
         "from_run": "49934300154",
         "gates": [
           {
@@ -54452,7 +54457,14 @@
         "source": "build",
         "until": "2026-12-17T00:41:50Z"
       },
+      "pending_request": false,
+      "provider": "muse-4",
       "queued_at": "2026-12-17T00:11:50Z",
+      "run_id": "pending:16dae551-1797466357",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-17T00:13:41Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -54466,9 +54478,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-17T00:09:41Z",
+    "at": "2026-12-17T00:13:41Z",
     "url": "",
-    "what": "suggestions (rules) on muse-2"
+    "what": "review #7909 on muse-4"
   },
   "last_sweep": {
     "at": "2026-12-16T23:43:26Z",
