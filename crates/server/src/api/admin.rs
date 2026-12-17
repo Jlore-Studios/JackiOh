@@ -36,7 +36,8 @@ use crate::admin::store::{
 use crate::api::cursor::bad_before;
 use crate::api::dev::dev_caller;
 use crate::api::http::{
-    ApiError, ApiErrorCode, ApiResult, Req, bad_request, caller_of, json, ok_of, query_number, query_trimmed,
+    ApiError, ApiErrorCode, ApiResult, Req, bad_request, caller_of, json, ok_of, query_number,
+    query_number_or_empty, query_trimmed,
 };
 use crate::api::ranked::{dev_leaderboard, usernames_of};
 use crate::api::replays::{
@@ -404,13 +405,22 @@ pub async fn get_audit(app: &Arc<App>, req: Req) -> ApiResult {
         "before_id must be a whole number",
         "before_id must be a whole number",
     )?;
-    let moment = |name: &str, message: &str| match req.query.get(name) {
-        None => Ok(None),
-        Some(text) if text.trim().is_empty() => Ok(None),
-        Some(text) => Some(text.trim().parse::<i64>().map_err(|_| bad_request(message))).transpose(),
-    };
-    let since = moment("since", "since must be a whole number")?;
-    let until = moment("until", "until must be a whole number")?;
+    let since = query_number_or_empty(
+        &req,
+        "since",
+        i64::MIN,
+        i64::MAX,
+        "since must be a whole number",
+        "since must be a whole number",
+    )?;
+    let until = query_number_or_empty(
+        &req,
+        "until",
+        i64::MIN,
+        i64::MAX,
+        "until must be a whole number",
+        "until must be a whole number",
+    )?;
     if let (Some(since), Some(until)) = (since, until)
         && since > until
     {

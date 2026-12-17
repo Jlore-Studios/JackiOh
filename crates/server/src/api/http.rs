@@ -660,6 +660,24 @@ pub(crate) fn query_number<T: FromStr + PartialOrd>(
     Ok(Some(value))
 }
 
+/// Like [`query_number`], but a blank value is no value: absent, empty and whitespace-only all answer
+/// `Ok(None)`, so a form's empty box means no bound. Anything else is trimmed, parsed (`parse_msg`) and
+/// range-checked (`range_msg`) as `query_number` does. A caller that wants a blank value refused with a
+/// 400 uses `query_number`.
+pub(crate) fn query_number_or_empty<T: FromStr + PartialOrd>(
+    req: &Req,
+    name: &str,
+    min: T,
+    max: T,
+    parse_msg: &str,
+    range_msg: &str,
+) -> Result<Option<T>, ApiError> {
+    match req.query.get(name) {
+        Some(text) if text.trim().is_empty() => Ok(None),
+        _ => query_number(req, name, min, max, parse_msg, range_msg),
+    }
+}
+
 pub fn str(body: &Value, key: &str) -> Result<String, ApiError> {
     match body.get(key) {
         Some(Value::String(value)) if !value.is_empty() => Ok(value.clone()),
@@ -1599,6 +1617,53 @@ mod tests {
             .expect_err("a bad value is refused");
             assert_eq!(refused.message, message, "for `?days={raw}`");
         }
+    }
+
+    #[test]
+    fn query_number_or_empty_absent_and_blank_are_none() {
+        for raw in ["", "   ", " \t "] {
+            let req = req_with(&[("n", raw)]);
+            assert_eq!(
+                query_number_or_empty::<i64>(&req, "n", 0, 10, "parse", "range").expect("blank is no bound"),
+                None,
+                "for {raw:?}"
+            );
+        }
+        let req = req_with(&[]);
+        assert_eq!(
+            query_number_or_empty::<i64>(&req, "n", 0, 10, "parse", "range").expect("absent is none"),
+            None
+        );
+    }
+
+    #[test]
+    fn query_number_or_empty_trims_then_parses() {
+        let req = req_with(&[("n", " 5 "), ("m", "5 "), ("neg", "-3")]);
+        for name in ["n", "m"] {
+            assert_eq!(
+                query_number_or_empty::<i64>(&req, name, 0, 10, "parse", "range").expect("it parses"),
+                Some(5)
+            );
+        }
+        assert_eq!(
+            query_number_or_empty::<i64>(&req, "neg", i64::MIN, i64::MAX, "parse", "range")
+                .expect("a negative parses"),
+            Some(-3)
+        );
+    }
+
+    #[test]
+    fn query_number_or_empty_refuses_malformed_and_out_of_range() {
+        let req = req_with(&[("n", "abc")]);
+        let refused = query_number_or_empty::<i64>(&req, "n", 0, 10, "parse", "range")
+            .expect_err("unparseable is a 400");
+        assert_eq!(refused.message, "parse");
+        assert_eq!(refused.code, ApiErrorCode::BadRequest);
+        let req = req_with(&[("n", " 11 ")]);
+        let refused = query_number_or_empty::<i64>(&req, "n", 0, 10, "parse", "range")
+            .expect_err("out of range is a 400");
+        assert_eq!(refused.message, "range");
+        assert_eq!(refused.code, ApiErrorCode::BadRequest);
     }
 
     /// The guard the account, consent, code and room routes share: a request that reached a handler
