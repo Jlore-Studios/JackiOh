@@ -58951,6 +58951,13 @@
     "8043": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-17T10:45:18Z",
+        "difficulty": "medium",
+        "provider": "muse-1",
+        "tier": "medium",
+        "why": "Single admin stylesheet rule with no engine, AI, migration, or multi-crate design, so it is not hard by any line of the rule."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
