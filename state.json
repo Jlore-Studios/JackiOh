@@ -82007,13 +82007,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-23T01:24:44Z",
-        "number": 4537,
-        "title": "Patch: changing an audit filter cannot mix in an older page from the previous filter",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-23T01:24:50Z",
         "number": 4536,
         "title": "Patch: Recently played reads its opponents in one query",
@@ -83405,15 +83398,17 @@
         "title": "Patch: practice offers a Beginner opponent below Easy, one that starts behind",
         "verdict": "came to nothing",
         "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-17T03:35:59Z",
+        "number": 7936,
+        "reason": "Reject: no missing price row ever shipped or crashed, so pinning every CraftVerb and CraftHatKind to its price row (craft.rs:96-119) is a guard against something that hasn't happened, with upkeep on every later verb or hat",
+        "title": "Patch: a test holds every Craft verb and hat to its price row",
+        "verdict": "auto-rejected",
+        "why": "rejected by the judge"
       }
     ],
     "declined": [
-      {
-        "at": "2026-11-23T01:09:52Z",
-        "number": 4539,
-        "title": "Patch: the settings panel loads when the gear is first opened, not in the first page load",
-        "why": "closed unbuilt by a person (not planned)"
-      },
       {
         "at": "2026-11-23T01:24:37Z",
         "number": 4538,
@@ -84607,6 +84602,13 @@
         "number": 1990,
         "title": "Patch: practice offers a Beginner opponent below Easy, one that starts behind",
         "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-17T03:35:59Z",
+        "number": 7936,
+        "reason": "Reject: no missing price row ever shipped or crashed, so pinning every CraftVerb and CraftHatKind to its price row (craft.rs:96-119) is a guard against something that hasn't happened, with upkeep on every later verb or hat",
+        "title": "Patch: a test holds every Craft verb and hat to its price row",
+        "why": "rejected by the judge"
       }
     ],
     "idle_since": null,
