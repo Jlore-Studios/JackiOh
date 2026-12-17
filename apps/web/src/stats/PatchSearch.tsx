@@ -5,7 +5,8 @@
 import { useRef, useState, type ReactElement } from "react";
 
 import { Dialog } from "../game/Dialog.tsx";
-import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
+import { t, useLocale } from "../i18n/i18n.ts";
+import { patchGamesWord } from "../game/countWords.ts";
 import { isCollecting, patchLines, patchName, type PatchWindow } from "./patches.ts";
 import { statsTestid } from "./testids.ts";
 
@@ -20,9 +21,7 @@ export function olderPatchesLine(): string {
  */
 export function patchGamesLabel(games: number, collecting: boolean): string {
   if (collecting) return t("Collecting data");
-  return games === 1
-    ? t("{games} game", { games: formatNumber(games) })
-    : t("{games} games", { games: formatNumber(games) });
+  return patchGamesWord(games);
 }
 
 /** The magnifier the patch bar's Find a patch button wears. */
