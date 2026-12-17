@@ -54871,11 +54871,11 @@
       "action": "plan",
       "asks": [],
       "difficulty_by": {
-        "at": "2026-12-17T01:44:39Z",
+        "at": "2026-12-17T02:00:31Z",
         "difficulty": "hard",
-        "provider": "muse-3",
-        "tier": "medium",
-        "why": "The AI rule: change touches AI concession decision in crates/ai/src/unstoppable.rs"
+        "provider": "claude-6",
+        "tier": "strong",
+        "why": "Line 2, the AI: the change is in crates/ai/src/unstoppable.rs, the ladder bots' concession check (R2660000)"
       },
       "failures": 0,
       "forced": false,
