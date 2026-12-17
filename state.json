@@ -59998,6 +59998,8 @@
       "taken_asks": []
     },
     "8059": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-17T11:16:46Z",
@@ -60011,8 +60013,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the board's place words read one way\"} -->\n- ## What changed\n- Added `apps/web/src/game/placeWords.ts`, one leaf helper owning every board place-word (unit/backrow instance places, zone places, row groups, the `Lane {lane}` fallback, hand/graveyard/exile piles, hero), all lane numbers through `formatNumber`, all phrases as whole-phrase `t()` keys. Moved every \u2026\n- Added `apps/web/src/game/placeWords.test.ts`: exact-output unit tests per helper plus an Arabic-Indic digits case, and a TypeScript-parse source scan (the `touchTitles.test.ts` pattern) that fails any place-worded `t()` literal outside the helper with file:line and the allowlist line to add, plus a\u2026\n- ## How I tested it\n- - `pnpm --dir apps/web test src/game/placeWords.test.ts` \u2014 7 pass (the scan caught 4 literals on its first run; all triaged).\n- - `pnpm --dir apps/web test` on Prompt, PromptBoardZone, Zone, PileBrowser, Pile.bubble, Pile.lazy, Hero, Hand \u2014 152 pass; SandboxPanel, hero-counters, PromptCards, PromptChoiceCards, animation-targets, Game \u2014 122 pass; writing, i18n, touchTitles \u2014 55 pass.\n- - `pnpm --dir apps/web typecheck` clean; `eslint` clean on all touched files; `cargo fmt --check` clean (no Rust touched).\n- ## Decisions the issue didn't settle\n- - Player-less zone options read as the viewer's own (R5238002), so `zoneGroup` maps an absent player to `\"you\"` and groups are sided per item. Rejected: keeping a sideless wording.\n- - The scan matches broad word patterns (`lane|backrow|units|graveyard|exile|hero|hand`) with an exact file+text allowlist (~35 blessed non-place uses), not exact-label matching. Rejected: narrower patterns a rephrased variant would dodge.\n- - SandboxPanel's lowercase `hand`/`graveyard` target-picker shorthand is blessed, not moved \u2014 it's tool-internal terse style, and adding lowercase helpers would enshrine a second wording.\n- - `Hero.tsx`'s `t(\"Opponent\")` seat word and `Their hand` untouched: not place labels.\n- Reviewer look-twice: the allowlist in `placeWords.test.ts` \u2014 each entry claims its literal isn't a place label; the `rowGroup`/`zoneGroup` split in `Prompt.tsx` (group vs label for player-less zones).\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-8028 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-8028/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 8028,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-17T11:53:15Z",
         "from_run": "50040290879",
         "gates": [
           {
@@ -60137,7 +60142,14 @@
         "source": "build",
         "until": "2026-12-17T12:21:46Z"
       },
+      "pending_request": false,
+      "provider": "muse-3",
       "queued_at": "2026-12-17T11:51:46Z",
+      "run_id": "pending:348606a7-1797508348",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-17T11:53:15Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -60151,9 +60163,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-17T11:46:12Z",
+    "at": "2026-12-17T11:53:15Z",
     "url": "",
-    "what": "plan #8058 on muse-2"
+    "what": "review #8059 on muse-3"
   },
   "last_sweep": {
     "at": "2026-12-17T11:46:11Z",
