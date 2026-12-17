@@ -58823,6 +58823,13 @@
     "8041": {
       "action": "plan",
       "asks": [],
+      "build_next": {
+        "from_run": "50029868436",
+        "model": "muse-spark-1.3-contributor",
+        "provider": "muse-2",
+        "since": "2026-12-17T10:29:08Z",
+        "until": "2026-12-17T10:59:08Z"
+      },
       "difficulty_by": {
         "at": "2026-12-17T10:28:56Z",
         "difficulty": "medium",
