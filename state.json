@@ -89819,7 +89819,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "8121": {
+        "at": "2026-12-17T20:41:03Z",
+        "why": "Confirmed: tests/golden.rs:259-260, :311-314 and seven literals in :316-364 twin src/golden.rs:75-147, and hashes.rs already shares the handicap pair, so centralizing the rest is behavior-identical."
+      }
+    },
     "auto_approved": [
       "2026-12-16T21:27:53Z",
       "2026-12-16T21:27:53Z",
