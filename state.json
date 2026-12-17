@@ -85087,20 +85087,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "8040": {
-        "at": "2026-12-17T09:49:58Z",
-        "why": "Confirmed: apps/web/src/audio/useGameAudio.ts:195 preloads only when running, engine.ts:1253 drops locked keys while 1255-1263 holds the others, and unlock() at 486-500 flushes nothing, so the first line after unlock fetches late."
-      },
-      "8041": {
-        "at": "2026-12-17T09:50:03Z",
-        "why": "Confirmed: apps/web/src/net/liveGame.ts:330-339, ChallengeToast.tsx:170-179 and play.tsx:626-637 each hand-roll the same MATCH_FOUND_NAV_DELAY_MS timer from serverConfig.ts:51, so one tested hook removes three copies with no behavior change."
-      },
-      "8042": {
-        "at": "2026-12-17T09:50:08Z",
-        "why": "Confirmed: practice.tsx:199-223, play.tsx:126-141, challengeChoice.ts:55-71 and roomLink.ts:81-95 plus 137-149 repeat the same try-getStored-parse-validate shape with no shared helper in storage.ts:1-28."
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-12-16T10:31:27Z",
       "2026-12-16T10:36:10Z",
@@ -85181,7 +85168,10 @@
       "2026-12-17T08:59:58Z",
       "2026-12-17T09:37:32Z",
       "2026-12-17T09:43:50Z",
-      "2026-12-17T09:43:50Z"
+      "2026-12-17T09:43:50Z",
+      "2026-12-17T09:50:11Z",
+      "2026-12-17T09:50:11Z",
+      "2026-12-17T09:50:11Z"
     ],
     "decided": [
       {
