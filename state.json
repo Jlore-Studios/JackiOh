@@ -59080,6 +59080,15 @@
       "failures": 0,
       "feedback_since": "2026-12-17T11:29:51Z",
       "forced": false,
+      "handoff": {
+        "at": "2026-12-17T12:07:41Z",
+        "family": "muse",
+        "kind": "work",
+        "notes": "",
+        "provider": "muse-4",
+        "reason": "built and checked; its own review run, on this subscription, reviews it next",
+        "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the six new miners share one pool-membership test helper\"} -->\n- ## What CI reported\n- `comments_density_stays_under_each_ceiling` failed: `crates/cards` had 1,723,695 comment bytes of 17,032,755, above the 101,190 ppm ceiling. I reproduced it locally with `cargo jackioh comments check` before changing anything. The two `///` doc comments this branch added on the new helpers were the\u2026\n- ## What I changed\n- Removed both doc comments on `miner_pool_holds` and `miner_pool_never_holds` in [stinkyscape_family.rs](/home/runner/work/_temp/work/item-8046/crates/cards/src/stinkyscape_family.rs). That's the whole fix: 2 lines deleted, no code touched. The helpers keep their assertion messages with the card id,\u2026\n- ## Decisions\n- - **Removed the comments instead of keeping them shorter.** Any comment bytes count toward the ratchet, and the helpers are self-explanatory one-liners, so I rejected keeping a trimmed version.\n- - **Did not touch the ceiling file.** The failure message forbids raising it, and the removal was sufficient.\n- ## Checks I ran\n- - `cargo jackioh comments check`: was failing with the exact CI numbers, now passes (11 units under their ceilings).\n- - `cargo fmt --check`: clean.\n- - `cargo clippy -p jackioh-cards --all-targets -- -D warnings`: passed.\n- - `cargo test -p jackioh-cards r5680001`: 7 lib tests plus 2 `tests/cards.rs` tests passed.\n- - `cargo jackioh spec check`: ok (3574 rulings, 8184 proofs).\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-8046 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-8046/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
+      },
       "interruptions": 0,
       "issue": 8035,
       "kind": "revise",
