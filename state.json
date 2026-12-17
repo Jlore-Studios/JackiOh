@@ -59280,6 +59280,13 @@
         "sha": "eb21f3a0b238d2b4ea8063b2a275c8f3dfbd19e4",
         "tiers": {}
       }
+    },
+    "8049": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-17T09:21:04Z",
+      "issue": 7965,
+      "kind": "revise"
     }
   },
   "labels_synced": "0aed8839a3551c80",
