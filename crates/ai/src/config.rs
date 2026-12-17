@@ -1773,7 +1773,7 @@ pub const AI_EVAL: EvalWeights = EvalWeights {
     // R2380000: an untuned start, as #1886's are: an effect's wake at half.
     slumber_waiting_share: 0.5,
     // R2424000: an untuned start, as R2380000's shares are.
-    death: 0.5,
+    death: 0.75,
     // R2477000: an untuned start, as R2424000's. At 1.0 Hard against Easy sat on its smoke floor of 16,
     // and #4448's screen at 1.0 was reverted.
     turn_hook: 0.5,
