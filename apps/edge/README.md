@@ -27,7 +27,7 @@ custom domains and Access are `infra/cloudflare.tf`'s.
 - **One instance.** The server holds every live match, queue and series in memory, so every request
   reaches the same container (`INSTANCE`, `max_instances: 1`). It is placed in eastern North
   America (`constraints.regions`, `locationHint`), beside Supabase's us-east-2.
-- **It sleeps.** After `SLEEP_AFTER` (5 minutes) with no request, the container is stopped (SIGTERM,
+- **It sleeps.** After `SLEEP_AFTER` (2 minutes) with no request, the container is stopped (SIGTERM,
   so the server drains), and the next request starts it again; that request waits for the boot, up
   to `START_WAIT_MS` (60 seconds, where the library's own wait is 20 and a slower boot's first caller
   got a 500). An open WebSocket counts as a request in flight, so a live match, a watcher or a co-op room keeps it
@@ -45,7 +45,7 @@ custom domains and Access are `infra/cloudflare.tf`'s.
   `ACTIVITY_LOG_EVERY_MS` (a minute) per cause; each expiry logs `server.activity.expired` with
   `{ last, quietSeconds, open, causes }`. A cause that keeps renewing with no player on the site is
   what holds it. `src/activity.test.ts` holds, over a fake of the library's 0.3.7 timer and count
-  (`src/container.fake.ts`), that the container stops five minutes after the last answer is read, the
+  (`src/container.fake.ts`), that the container stops two minutes after the last answer is read, the
   last socket closes, or a client hangs up mid-boot.
 - **It ends every answer it asks for itself** (#6076). The library counts a request in flight until its
   answer's body has been piped through to a reader, and a counted request renews the idle timer for
@@ -58,7 +58,7 @@ custom domains and Access are `infra/cloudflare.tf`'s.
   is cancelled in `scheduled`, which reads its status alone. `src/index.test.ts` holds each to an
   answer whose body records how it ended (`watched`, `src/container.fake.ts`), and fails on a
   `containerFetch(` outside the helper or a `this.fetch(` anywhere but in it; `src/activity.test.ts`
-  holds, over the fake library's count, that the container stops five minutes after them.
+  holds, over the fake library's count, that the container stops two minutes after them.
 - **A deploy reaches the running server.** A container keeps the image and the settings it started
   with, so the first request after a deploy asks the running server's `/healthz` for its
   `x-deployed-commit`; if that is not the Worker's `DEPLOYED_COMMIT`, it stops the old server (giving
@@ -103,7 +103,9 @@ custom domains and Access are `infra/cloudflare.tf`'s.
   `DAILY_NEXT_TIMEOUT_MS`) when a sweep next has something due, and keeps the answer under
   `DAILY_NEXT_DUE_KEY` before the stop. `onStart` forgets it, so a server stopped any other way left
   none. A running server, a kept time that has come, no kept time, or a storage that cannot be read
-  all mean a sweep as before.
+  all mean a sweep as before. #7765: a wake the sweep itself caused stops once the sweep answers,
+  keeping the next due time first, instead of waiting out `SLEEP_AFTER`; a request or a socket in
+  between keeps it up for `SLEEP_AFTER` as before.
 - **A shipped patch's catalog comes from the edge** (R4691002, #4713). A query-less
   `GET /api/catalog/<version>` (`isEdgeCachedRead`) is answered from the data centre's cache when it
   holds it (`edgeCachedRead`, the Worker's one Cache API call), and a 200 the server marked `public`

@@ -43,7 +43,7 @@ import {
 } from "./routing.ts";
 
 /** Idle time before the server is stopped; the next request restarts it. */
-const SLEEP_AFTER = "5m";
+export const SLEEP_AFTER = "2m";
 
 /**
  * How long a request waits for a sleeping server to listen. The library's 20 s was outrun by a busy wake
@@ -268,9 +268,12 @@ export class Server extends Container<Env> {
   /**
    * R4691000: the hourly cron's daily sweep. A sleeping server with nothing due yet is left asleep (null);
    * otherwise resolves the sweep's status. Public: the cron calls it over Durable Object RPC.
+   * #7765: a wake only this sweep caused goes back to sleep once the sweep answers, keeping the next due
+   * time first, rather than waiting out `SLEEP_AFTER`; a request or socket in between keeps it up.
    */
   async sweepDaily(): Promise<number | null> {
-    if (!this.ctx.container?.running) {
+    const running = this.ctx.container?.running ?? false;
+    if (!running) {
       const at = await this.keptNextDue();
       // A time still to come, or nothing due until a request (null); none kept (undefined) wakes it.
       if (typeof at === "number" ? at > Date.now() : at === null) {
@@ -278,8 +281,24 @@ export class Server extends Container<Env> {
         return null;
       }
     }
+    const since = Date.now();
     const sweep = new Request(`http://container${DAILY_SWEEP_PATH}`, { method: "POST" });
-    return this.ask({ request: sweep }, (swept) => swept.status);
+    const status = await this.ask({ request: sweep }, (swept) => swept.status);
+    if (!running && this.ctx.container?.running === true && !this.activity.personSince(since)) {
+      // An explicit stop bypasses the expiry that keeps the next due time, so keep it first; the sweep's
+      // own status is the answer whatever the keep or the stop does.
+      await this.rememberNextDue();
+      // #7765: the keep is a container round-trip, so a person may have arrived during it; check again
+      // immediately before stopping, or a request in between would still be stopped.
+      if (this.ctx.container?.running === true && !this.activity.personSince(since)) {
+        try {
+          await this.stop();
+        } catch (error) {
+          console.warn("server.daily_sweep_stop_failed", error);
+        }
+      }
+    }
+    return status;
   }
 
   /** R4691000: undefined when none is kept or it cannot be read. */

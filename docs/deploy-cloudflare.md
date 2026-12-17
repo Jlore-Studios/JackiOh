@@ -22,9 +22,9 @@ a static file from the web build, served without running any Worker code, but on
 WebAssembly module, stored brotli-compressed (`/assets/*.wasm-*.br`, #3183), which the Worker serves
 from the `ASSETS` binding with its `Content-Encoding`, so the browser decodes it as it downloads. Those
 two prefixes go to the Worker, which hands them to one container running `crates/server/Dockerfile`'s image. The
-container sleeps after five minutes (`SLEEP_AFTER`) with no request and no open socket, and the next request starts
+container sleeps after two minutes (`SLEEP_AFTER`) with no request and no open socket, and the next request starts
 it again. A daily cron wakes it, and an hourly one wakes it for the daily games' sweep (#3727) once a sweep has
-something due (R4691000).
+something due (R4691000); a wake only the sweep caused stops once the sweep answers (#7765).
 
 Each deploy ships the web build and the server together, so a site's client and server are never
 from different commits, and production's server no longer runs a day ahead of its client.
@@ -445,10 +445,10 @@ until 2026-11-28, when both servers were killed loading the card statistics. Sta
 a month for the organization (jlore-studios), whose compute credit covers one project's smallest
 instance; the second project's instance is billed on top, and each project's disk past 8 GB
 (`db-size.yml` warns before then). GitHub Actions (a public repository) costs nothing. The levers are `SLEEP_AFTER`
-(`apps/edge/src/index.ts`, five minutes) and `instance_type` (`wrangler.jsonc`); a signed-in tab keeps its
+(`apps/edge/src/index.ts`, two minutes) and `instance_type` (`wrangler.jsonc`); a signed-in tab keeps its
 site's server awake through its presence beat and its social socket until it has been hidden for
 `HIDDEN_QUIET_MS` (two minutes, `apps/web/src/together/config.ts`, R3576000), so a tab left in the
-background lets the server sleep about seven minutes later.
+background lets the server sleep about four minutes later.
 
 `instance_type` never goes above `standard-1`, and goes below it only once a week's peak memory is under
 half the smaller type's (#6006). `apps/edge/src/config.test.ts` holds both: it fails on a larger or a custom
@@ -470,10 +470,9 @@ same billing figures, an issue once the period's spend, or its projection, reach
 are the whole account's, the Workers there that are not this project's included. Both write their
 day's figures to `hosts/usage.json` on the `_pipeline-data` branch.
 
-The daily games' hourly cron (#3727, `DAILY_SWEEP_CRON`) woke each site's container once an hour for a
-sweep that takes a moment, which then slept `SLEEP_AFTER` later: about a sixth of the hours awake on a
-quiet site, up to a dollar or so a month for each `basic` container. Since R4691000 (#4709) it wakes a
-sleeping container only in an hour when a sweep has something due (a deadline, a notification, a lapse
+The daily games' hourly cron (#3727, `DAILY_SWEEP_CRON`) wakes each site's container once an hour for a
+sweep that takes a moment, which then stops once the sweep answers (#7765): seconds awake an hour on a
+quiet site. Since R4691000 (#4709) it wakes a sleeping container only in an hour when a sweep has something due (a deadline, a notification, a lapse
 or a feed row's keep, as the server said going to sleep), so a site with no daily games running sleeps
 through the night.
 
@@ -486,7 +485,7 @@ through the night.
   protocol must keep accepting the previous client only that long, plus for in-flight sockets.
 - **One container is one point of failure** (`docs/architecture.md` §4.1), and no old instance is
   kept until the new one is healthy.
-- **Cold starts.** The first request after five idle minutes (`SLEEP_AFTER`) waits for the container and the
+- **Cold starts.** The first request after two idle minutes (`SLEEP_AFTER`) waits for the container and the
   server's boot, up to `START_WAIT_MS` (`apps/edge/src/index.ts`). A wake with nothing new reads the
   migration ledger once and writes the catalog in one statement that rewrites no unchanged row
   (#2926), a handful of round trips where it was about 1,100. Timed from the logs on 2026-11-04: the

@@ -288,7 +288,7 @@ notifications through Open Cloud, beside email and push.
   user with no link included. A request over either budget gets 429 `rate_limited` with its wait (R192). A
   universe refused too often raises `api.rejections.unusual` under its own key, as R1717000 does for an
   account or an address.
-- **Cost and the sleeping server.** The server sleeps after 5 minutes with no request
+- **Cost and the sleeping server.** The server sleeps after 2 minutes with no request
   ([`apps/edge/README.md`](../apps/edge/README.md)), and every read from Roblox wakes it. That is why the
   background interval is 15 minutes and not shorter. The first request after a sleep waits for the boot, up
   to `START_WAIT_MS` (60 seconds). The Roblox side must wait that long for it, and whether HttpService

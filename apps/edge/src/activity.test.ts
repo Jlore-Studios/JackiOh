@@ -1,6 +1,6 @@
 // #6002: the object's own count of what it has open with the container, the log line naming each renewal's
-// cause, and, with a fake library that keeps 0.3.7's idle timer and count, that the container stops five
-// minutes after the last client request.
+// cause, and, with a fake library that keeps 0.3.7's idle timer and count, that the container stops
+// `SLEEP_AFTER` after the last client request.
 
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from "vitest";
 
@@ -13,7 +13,7 @@ import {
   type ActivityLog,
 } from "./activity.ts";
 import { FAKE_SOCKETS, FakeContainer, FakeSocket, fakePair, socketAnswer } from "./container.fake.ts";
-import { Server } from "./index.ts";
+import { DAILY_NEXT_DUE_KEY, SLEEP_AFTER, Server } from "./index.ts";
 import { DAILY_NEXT_PATH, DAILY_SWEEP_PATH, HEALTH_PATH, READY_PATH, settingsFingerprint } from "./routing.ts";
 
 vi.mock("@cloudflare/containers", async () => ({ Container: (await import("./container.fake.ts")).FakeContainer }));
@@ -23,8 +23,15 @@ vi.mock("cloudflare:workers", () => ({
 }));
 
 const MINUTE = 60_000;
-/** `SLEEP_AFTER` in index.ts. */
-const SLEEP_AFTER_MS = 5 * MINUTE;
+/**
+ * `SLEEP_AFTER` in index.ts, in ms: derived from the export, so the tests follow it instead of a copied
+ * literal. The `#7765` suite below pins the export's value itself.
+ */
+const SLEEP_AFTER_MS = (() => {
+  const minutes = /^(\d+)m$/u.exec(SLEEP_AFTER)?.[1];
+  if (minutes === undefined) throw new Error(`SLEEP_AFTER names minutes: ${SLEEP_AFTER}`);
+  return Number(minutes) * MINUTE;
+})();
 /** The library's alarm comes at least every three minutes while the container runs. */
 const ALARM_EVERY_MS = 3 * MINUTE;
 
@@ -119,6 +126,39 @@ describe("Activity", () => {
     ]);
   });
 
+  it("#7765 says whether a person was here since a time, open now or since closed", () => {
+    const activity = new Activity(clock, recorder().log);
+    // The sweep's own cause and the object's own asks never count.
+    for (const cause of ["cron", "image-check", "next-due", "other", "none"] as const) {
+      const id = activity.begin(cause);
+      activity.end(id);
+    }
+    now += 1;
+    const since = now;
+    expect(activity.personSince(since)).toBe(false);
+
+    // A request that opened and closed in the window counts.
+    const api = activity.begin("api");
+    activity.end(api);
+    expect(activity.personSince(since)).toBe(true);
+
+    // Past it, nothing counts until the next person.
+    now += 1;
+    const later = now;
+    expect(activity.personSince(later)).toBe(false);
+
+    // A socket held open counts whatever the window, and its traffic renews it.
+    const socket = activity.begin("ws/match");
+    now += 1_000_000;
+    expect(activity.personSince(now)).toBe(true);
+    activity.touch(socket);
+    const traffic = now;
+    activity.end(socket);
+    now += 1;
+    expect(activity.personSince(traffic)).toBe(true);
+    expect(activity.personSince(traffic + 1)).toBe(false);
+  });
+
   it("says at expiry what closed last, how long ago, and what is still open", () => {
     const { lines, log } = recorder();
     const activity = new Activity(clock, log);
@@ -210,7 +250,12 @@ describe("track", () => {
 });
 
 /** A `Server` over the fake library, asleep, with storage in memory. */
-async function sleepingServer(): Promise<{ server: Server; library: FakeContainer; ctx: { container: { running: boolean } } }> {
+async function sleepingServer(): Promise<{
+  server: Server;
+  library: FakeContainer;
+  ctx: { container: { running: boolean } };
+  entries: Map<string, unknown>;
+}> {
   const settings = { DEPLOYED_COMMIT: "abc123" };
   const entries = new Map<string, unknown>([["jackioh:server.settings:fingerprint", await settingsFingerprint(settings)]]);
   const storage = {
@@ -232,7 +277,7 @@ async function sleepingServer(): Promise<{ server: Server; library: FakeContaine
     Promise.resolve(
       new URL(request.url).pathname === DAILY_NEXT_PATH ? Response.json({ nextDueAt: null }) : new Response("ok"),
     );
-  return { server, library, ctx };
+  return { server, library, ctx, entries };
 }
 
 /** Runs the library's alarms over `ms`, as it schedules them while the container runs. */
@@ -245,7 +290,7 @@ async function waitFor(library: FakeContainer, ms: number): Promise<void> {
   }
 }
 
-describe("the container sleeps five minutes after the last client request", () => {
+describe("the container sleeps SLEEP_AFTER after the last client request", () => {
   let log: MockInstance<typeof console.log>;
 
   beforeEach(() => {
@@ -279,7 +324,7 @@ describe("the container sleeps five minutes after the last client request", () =
     expect(events("server.activity.renewed").map((fields) => fields["cause"])).toEqual(
       expect.arrayContaining(["api", "next-due"]),
     );
-    expect(events("server.activity.expired")).toEqual([{ last: "api", quietSeconds: 300, open: 0, causes: {} }]);
+    expect(events("server.activity.expired")).toEqual([{ last: "api", quietSeconds: SLEEP_AFTER_MS / 1000, open: 0, causes: {} }]);
   });
 
   it("#6076 after the object's own asks, each left unread: the image check, the hourly sweep and a refresh", async () => {
@@ -306,7 +351,7 @@ describe("the container sleeps five minutes after the last client request", () =
     expect(events("server.activity.renewed").map((fields) => fields["cause"])).toEqual(
       expect.arrayContaining(["image-check", "cron", "api", "next-due"]),
     );
-    expect(events("server.activity.expired")).toEqual([{ last: "api", quietSeconds: 300, open: 0, causes: {} }]);
+    expect(events("server.activity.expired")).toEqual([{ last: "api", quietSeconds: SLEEP_AFTER_MS / 1000, open: 0, causes: {} }]);
   });
 
   it("after a socket closes, and not while it is open", async () => {
@@ -356,5 +401,61 @@ describe("the container sleeps five minutes after the last client request", () =
     await waitFor(library, SLEEP_AFTER_MS);
     expect(ctx.container.running).toBe(false);
     expect(library.stops).toEqual([hungUp + SLEEP_AFTER_MS]);
+  });
+});
+
+describe("#7765 a wake only the sweep caused stops once it answers", () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-08T12:00:00Z"));
+    vi.spyOn(console, "log").mockImplementation(() => undefined);
+    vi.spyOn(console, "warn").mockImplementation(() => undefined);
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+  });
+
+  it("pins SLEEP_AFTER to two minutes", () => {
+    expect(SLEEP_AFTER).toBe("2m");
+    expect(SLEEP_AFTER_MS).toBe(2 * MINUTE);
+  });
+
+  it("stops right after the sweep and keeps the next due time, without waiting out SLEEP_AFTER", async () => {
+    const { server, library, ctx, entries } = await sleepingServer();
+    const due = Date.now() + 3_600_000;
+    library.answer = (request) =>
+      Promise.resolve(
+        new URL(request.url).pathname === DAILY_NEXT_PATH
+          ? Response.json({ nextDueAt: due })
+          : new Response("swept", { status: 200 }),
+      );
+
+    const swept = Date.now();
+    expect(await server.sweepDaily()).toBe(200);
+    await settle();
+
+    expect(ctx.container.running).toBe(false);
+    expect(library.stops).toEqual([swept]);
+    expect(entries.get(DAILY_NEXT_DUE_KEY)).toEqual({ at: due });
+    await waitFor(library, SLEEP_AFTER_MS);
+    expect(library.stops).toHaveLength(1);
+  });
+
+  it("a wake that also served a request stays up for SLEEP_AFTER after the sweep", async () => {
+    const { server, library, ctx } = await sleepingServer();
+    const answer = await server.fetch(new Request("https://jackioh.com/api/catalog"));
+    expect(await answer.text()).toBe("ok");
+    await settle();
+    expect(await server.sweepDaily()).toBe(200);
+    await settle();
+    const swept = Date.now();
+
+    await waitFor(library, SLEEP_AFTER_MS - 1);
+    expect(ctx.container.running).toBe(true);
+    await waitFor(library, 1);
+    expect(ctx.container.running).toBe(false);
+    expect(library.stops).toEqual([swept + SLEEP_AFTER_MS]);
   });
 });
