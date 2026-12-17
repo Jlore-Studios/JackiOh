@@ -83431,18 +83431,8 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "7963": {
-        "at": "2026-12-17T06:51:07Z",
-        "why": "Confirmed fx.css:428 caps the holy shaft at 100vh with no dvh twin while every other 100vh pairs, so approve with the plan also bumping the ROWS length/map and teaching layerEstimate.ts to read dvh as vh."
-      },
-      "7964": {
-        "at": "2026-12-17T06:51:12Z",
-        "why": "Confirmed .power-x at board.css:328 lacks tabular-nums while every listed sibling has it and both power readouts share that class (Hero.tsx:384,454), so approve the one-line fix."
-      }
-    },
+    "auto": {},
     "auto_approved": [
-      "2026-12-16T06:38:58Z",
       "2026-12-16T07:02:00Z",
       "2026-12-16T07:02:00Z",
       "2026-12-16T07:06:08Z",
@@ -83521,7 +83511,9 @@
       "2026-12-17T06:08:03Z",
       "2026-12-17T06:08:03Z",
       "2026-12-17T06:23:05Z",
-      "2026-12-17T06:34:11Z"
+      "2026-12-17T06:34:11Z",
+      "2026-12-17T06:51:14Z",
+      "2026-12-17T06:51:14Z"
     ],
     "decided": [
       {
