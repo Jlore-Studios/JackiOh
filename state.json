@@ -62874,10 +62874,13 @@
         ],
         "building": [],
         "ends": "2026-12-17T22:11:01Z",
+        "lifted": true,
+        "lifted_at": "2026-12-17T22:11:14Z",
         "paths": [
           "apps/web/src/game/Game.tsx"
         ],
-        "since": "2026-12-17T20:11:01Z"
+        "since": "2026-12-17T20:11:01Z",
+        "why": "it waited 120 minutes behind #7948, the most an item waits for files it shares (`hold_minutes`), so it is built anyway"
       },
       "forced": false,
       "handoff": {
