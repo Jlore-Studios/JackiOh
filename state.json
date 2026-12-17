@@ -54810,18 +54810,16 @@
       "failures": 0,
       "file_wait": {
         "behind": [
-          7896,
-          7892
+          7934,
+          7896
         ],
-        "building": [
-          7892
-        ],
+        "building": [],
         "ends": "2026-12-17T03:37:32Z",
         "paths": [
-          "crates/server/src/daily/notify.rs",
           "crates/server/src/db/store.rs",
           "crates/server/src/db/pg.rs",
           "crates/server/src/db/fake.rs",
+          "crates/server/src/daily/notify.rs",
           "crates/server/tests/store/contract.rs",
           "crates/server/tests/api/daily.rs"
         ],
