@@ -58901,6 +58901,10 @@
       },
       "started_at": "2026-12-17T17:22:43Z",
       "stop_requested": false,
+      "strike_log": [
+        "the run failed: built and checked; its own review run, on this subscription, reviews it next, with 1 finding(s) of its checks still open"
+      ],
+      "strikes": 1,
       "suggestion": true,
       "taken_asks": []
     },
