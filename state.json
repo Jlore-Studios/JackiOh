@@ -84651,13 +84651,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-22T16:02:25Z",
-        "number": 4471,
-        "title": "Patch: an e2e test that passes only on its retry is named in every run, and fails the daily run",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-22T06:18:47Z",
         "number": 4467,
         "title": "Patch: a daily test holds the ladder skill knob's order, full skill over mid over miss",
@@ -86050,15 +86043,17 @@
         "title": "Patch: a background session renewal the device refused to keep is held and retried like a sign-in",
         "verdict": "auto-rejected",
         "why": "rejected by the judge"
+      },
+      {
+        "at": "2026-12-17T08:28:11Z",
+        "number": 8021,
+        "reason": "R7681000 chose this on purpose: boot and reset wait as long as the load takes (spec/rulings/R7681000.md:11), so bounding them undoes a deliberate decision",
+        "title": "Patch: boot stops waiting forever on a stalled language dictionary",
+        "verdict": "auto-rejected",
+        "why": "rejected by the judge"
       }
     ],
     "declined": [
-      {
-        "at": "2026-11-23T01:10:12Z",
-        "number": 4534,
-        "title": "Patch: pin probe-heavy AI positions as node-budget regression tests",
-        "why": "closed unbuilt by a person (not planned)"
-      },
       {
         "at": "2026-11-23T01:09:50Z",
         "number": 4533,
@@ -87252,6 +87247,13 @@
         "number": 8020,
         "reason": "R6985000 chose this on purpose: token renewal in the gate ignores the write answer and gains no UI (spec/rulings/R6985000.md:13), so the notice undoes a deliberate decision",
         "title": "Patch: a background session renewal the device refused to keep is held and retried like a sign-in",
+        "why": "rejected by the judge"
+      },
+      {
+        "at": "2026-12-17T08:28:11Z",
+        "number": 8021,
+        "reason": "R7681000 chose this on purpose: boot and reset wait as long as the load takes (spec/rulings/R7681000.md:11), so bounding them undoes a deliberate decision",
+        "title": "Patch: boot stops waiting forever on a stalled language dictionary",
         "why": "rejected by the judge"
       }
     ],
