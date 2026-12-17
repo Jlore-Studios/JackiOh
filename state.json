@@ -63757,6 +63757,13 @@
       "requested_by": "jgoetzmann-bot",
       "stop_requested": false,
       "suggestion": true
+    },
+    "8137": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-17T22:02:10Z",
+      "issue": 8129,
+      "kind": "revise"
     }
   },
   "labels_synced": "0aed8839a3551c80",
