@@ -55723,7 +55723,16 @@
       "failures": 0,
       "feedback_since": "2026-12-17T02:51:53Z",
       "issue": 7929,
-      "kind": "revise"
+      "kind": "revise",
+      "votes": {
+        "approvals": [],
+        "builder": "claude",
+        "built_by": "claude-7",
+        "rejections": [],
+        "reviews": [],
+        "sha": "e15506f64b1fbc097e274c563a36ac9f5c5591fe",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "0aed8839a3551c80",
