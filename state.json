@@ -53380,7 +53380,11 @@
       "issue": 7858,
       "kind": "review",
       "live": "reviewing",
-      "merge_owner": "claude-6",
+      "merge_owner_gave_up": {
+        "at": "2026-12-17T01:42:40Z",
+        "provider": "claude-6",
+        "sha": "fe632ebfb47be70ca9f9dfeb2b3ec0d1e3a881dc"
+      },
       "pending_request": false,
       "provider": "claude-6",
       "queued_at": "2026-12-16T22:24:47Z",
