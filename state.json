@@ -84646,13 +84646,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-23T01:08:53Z",
-        "number": 4514,
-        "title": "Patch: the AI rules out the traps a face-down card cannot be, by the public events it has sat through without revealing",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-22T16:02:25Z",
         "number": 4471,
         "title": "Patch: an e2e test that passes only on its retry is named in every run, and fails the daily run",
@@ -86044,15 +86037,17 @@
         "title": "Patch: the chat cursor reads the shared page-cursor helpers",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-17T08:28:04Z",
+        "number": 8020,
+        "reason": "R6985000 chose this on purpose: token renewal in the gate ignores the write answer and gains no UI (spec/rulings/R6985000.md:13), so the notice undoes a deliberate decision",
+        "title": "Patch: a background session renewal the device refused to keep is held and retried like a sign-in",
+        "verdict": "auto-rejected",
+        "why": "rejected by the judge"
       }
     ],
     "declined": [
-      {
-        "at": "2026-11-23T01:24:50Z",
-        "number": 4536,
-        "title": "Patch: Recently played reads its opponents in one query",
-        "why": "closed unbuilt by a person (not planned)"
-      },
       {
         "at": "2026-11-23T01:10:12Z",
         "number": 4534,
@@ -87246,6 +87241,13 @@
         "number": 1990,
         "title": "Patch: practice offers a Beginner opponent below Easy, one that starts behind",
         "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-17T08:28:04Z",
+        "number": 8020,
+        "reason": "R6985000 chose this on purpose: token renewal in the gate ignores the write answer and gains no UI (spec/rulings/R6985000.md:13), so the notice undoes a deliberate decision",
+        "title": "Patch: a background session renewal the device refused to keep is held and retried like a sign-in",
+        "why": "rejected by the judge"
       }
     ],
     "idle_since": "2026-12-17T08:10:41Z",
