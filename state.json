@@ -84111,7 +84111,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "8152": {
+        "at": "2026-12-17T23:53:04Z",
+        "why": "Confirmed on main: config.rs:3870 names FvH #92 as cheapens blind spot, its binary-digits text matches no cost wording, and felinorsvshumans-092 sits in neither discount_def_ids nor DISCOUNT_WAIVED, so no discount line covers it."
+      }
+    },
     "auto_approved": [
       "2026-12-17T00:29:19Z",
       "2026-12-17T00:30:09Z",
