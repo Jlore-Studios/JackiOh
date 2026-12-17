@@ -905,6 +905,19 @@ func dashboardOnce(cfg *config.Config, args *Args) int {
 	return 0
 }
 
+// LoopDrain is how many seconds past `--for` the loop waits at most for ticks still going on a
+// goroutine of their own (the sweep, the statistics, the starts, the gate) before it ends and leaves
+// them to the process's end (#7871): bot-status's loop step has `LOOP_SECONDS` plus this and a margin
+// as its own timeout, under the job's, so its hand-off step always runs. Run 49801896480
+// (2026-12-16) waited on a tick past the job's 345 minutes, was cancelled, and the next loop never
+// started.
+var LoopDrain = 180.0
+
+// drained says whether the loop stops waiting for ticks still going.
+func drained(now, deadline float64) bool {
+	return now > deadline+LoopDrain
+}
+
 // loopJob is one kind of the loop's work and its clock: due at `due`, then every `every` seconds
 // from when it started, or, with `rest`, after it ended. `away` runs it on a goroutine.
 type loopJob struct {
@@ -1111,6 +1124,12 @@ func dashboardLoop(cfg *config.Config, args *Args) int {
 		now := Monotonic()
 		if ended || (!busy && (wake > deadline || now > deadline)) {
 			break
+		}
+		if busy && drained(now, deadline) {
+			// #7871: a tick still going is left to the process's end, so the hand-off runs in time.
+			say("::warning::the status loop ended with a tick still going, " +
+				strconv.Itoa(int(LoopDrain)) + " seconds past its end")
+			return 0
 		}
 		if now > deadline {
 			wake = now + shortest // nothing new starts: wait for what is going to end

@@ -714,8 +714,15 @@ function liveTitleMoreFlags(): { at: string; key: string }[] {
 describe("WRITING.md a count that can be 1 reads in the singular", () => {
   // The pass over every source is setup, not an assertion: it runs here, once, so a loaded
   // runner does not spend the first test's own budget on it.
+  // One hook per pass, each with its own hook timeout.
   beforeAll(() => {
     livePluralFlags();
+  });
+  beforeAll(() => {
+    liveGuardedPairFlags();
+  });
+  beforeAll(() => {
+    liveTitleMoreFlags();
   });
 
   it("the scan flags a bare plural, names its file and line, and passes the fixed shapes", () => {
@@ -778,14 +785,10 @@ describe("WRITING.md a count that can be 1 reads in the singular", () => {
   });
 
   it("every guarded singular/plural pair lives in a count-word helper module", () => {
-    // The pass over every source is setup, not an assertion: it runs here, once, so a loaded
-    // runner does not spend the first test's own budget on it.
-    liveGuardedPairFlags();
     expect(liveGuardedPairFlags().map(flagText)).toEqual([]);
   });
 
   it('no title reads an unguarded "{token} more {plural}"', () => {
-    liveTitleMoreFlags();
     expect(liveTitleMoreFlags().map(({ at, key }) => `${at}: ${JSON.stringify(key)}`)).toEqual([]);
   });
 });

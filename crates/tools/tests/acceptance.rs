@@ -81,10 +81,14 @@
 //!    gate's, or is named one-sided with its reason, and both gates reach each shared emitter.
 //!  - Trap types (#7584): no pure crate's code spells out the two kinds `TRAP_TYPES` lists but its home.
 //!  - Backrow types (#7854): nor the three `BACKROW_TYPES` lists.
+//!  - Row pair (#7970): no rules crate (engine, cards, run) spells out the Units-plus-Backrow pair but
+//!    `BOTH_ROWS`' home.
 //!  - Format coverage (#7930): every `Format::ALL` variant holds one `START_FIXTURE_LABELS` entry and
 //!    one `START_FIXTURES` row, so the next format ships its golden fixture in the same patch.
 //!  - AI catches (#7920): every `catch_unwind` under `crates/ai/src`, outside a `#[cfg(test)] mod`, has an
 //!    `AI_CATCHES` entry for its `fn` naming the counting call its handler makes (CLAUDE.md rule 15).
+//!  - One-shot drivers (#8030): every plain one-shot `Command::new(BIN)` under `crates/tools/tests`
+//!    calls the shared `support::jackioh` runner instead of spelling out its own launch (CLAUDE.md rule 15).
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
@@ -6822,14 +6826,17 @@ fn kind_set_lines(text: &str, set: &[&str], waiver: &str) -> Vec<usize> {
     lines
 }
 
-/// The `path:line` hits `scan` finds in the pure crates' `src`, `const_name`'s declaration in its home
+/// The five pure crates, whose `src` the type-list scans read.
+const PURE_CRATES: [&str; 5] = ["engine", "cards", "ai", "run", "shared"];
+
+/// The `path:line` hits `scan` finds in the `src` of `crates`, `const_name`'s declaration in its home
 /// (asserted there once) excepted.
-fn pure_src_hits(home: &str, const_name: &str, scan: fn(&str) -> Vec<usize>) -> Vec<String> {
+fn pure_src_hits(crates: &[&str], home: &str, const_name: &str, scan: fn(&str) -> Vec<usize>) -> Vec<String> {
     let declaration = format!("pub const {const_name}");
     let root = repo();
     let mut read = 0;
     let mut hits = Vec::new();
-    for crate_dir in ["engine", "cards", "ai", "run", "shared"] {
+    for crate_dir in crates {
         let mut files = Vec::new();
         rust_sources(&root.join("crates").join(crate_dir).join("src"), &mut files);
         files.sort();
@@ -6869,7 +6876,7 @@ fn pure_src_hits(home: &str, const_name: &str, scan: fn(&str) -> Vec<usize>) -> 
 #[test]
 fn trap_types_no_pure_crate_spells_out_the_trap_pair() {
     const HOME: &str = "crates/engine/src/catalog.rs";
-    let hits = pure_src_hits(HOME, "TRAP_TYPES", trap_pair_lines);
+    let hits = pure_src_hits(&PURE_CRATES, HOME, "TRAP_TYPES", trap_pair_lines);
     assert!(
         hits.is_empty(),
         "a pure crate spells out the two trap kinds by hand (#7584): read `TRAP_TYPES` ({HOME}), or put `// Not TRAP_TYPES: <reason>` on the line or above it: {hits:#?}"
@@ -6879,7 +6886,7 @@ fn trap_types_no_pure_crate_spells_out_the_trap_pair() {
 #[test]
 fn backrow_types_no_pure_crate_spells_out_the_backrow_triple() {
     const HOME: &str = "crates/engine/src/catalog.rs";
-    let hits = pure_src_hits(HOME, "BACKROW_TYPES", backrow_triple_lines);
+    let hits = pure_src_hits(&PURE_CRATES, HOME, "BACKROW_TYPES", backrow_triple_lines);
     assert!(
         hits.is_empty(),
         "a pure crate spells out the three backrow kinds by hand (#7854): read `BACKROW_TYPES` ({HOME}), or put `// Not BACKROW_TYPES: <reason>` on the line or above it: {hits:#?}"
@@ -6953,6 +6960,111 @@ fn backrow_types_the_scan_finds_each_hand_written_triple_and_passes_supersets() 
     ]
     .join("\n");
     assert_eq!(backrow_triple_lines(&text), [3, 5, 6, 7, 14]);
+}
+
+/// The 1-based lines of `text` outside comments and `#[cfg(test)]` items that spell out the Units-plus-Backrow
+/// pair, in either order, as a closed two-item list, less each one a `// Not BOTH_ROWS: <reason>` waives on
+/// its line or above. A longer list, a lone `Row::Units` and a pair in a comment are no hit.
+fn both_rows_pair_lines(text: &str) -> Vec<usize> {
+    let code = without_test_items(&without_line_comments(text));
+    let mut items: Vec<(usize, usize, &str)> = Vec::new();
+    for variant in ["Units", "Backrow"] {
+        let literal = format!("Row::{variant}");
+        for (at, _) in code.match_indices(&literal) {
+            let end = at + literal.len();
+            let named_alone = !code[..at].chars().next_back().is_some_and(is_identifier)
+                && !code[end..].chars().next().is_some_and(is_identifier);
+            if named_alone {
+                items.push((at, end, variant));
+            }
+        }
+    }
+    items.sort();
+    // `,` alone, or `,` and the second item's path prefix (`crate::wire::`).
+    let comma = |between: &str| {
+        collapsed(between)
+            .strip_prefix(',')
+            .is_some_and(|rest| rest.trim().is_empty() || rest.trim().ends_with("::"))
+    };
+    let raw: Vec<&str> = text.lines().collect();
+    let waived = |line: usize| {
+        raw[line.saturating_sub(2)..line.min(raw.len())].iter().any(|at| {
+            at.split_once("// Not BOTH_ROWS:")
+                .is_some_and(|(_, reason)| !reason.trim().is_empty())
+        })
+    };
+    let mut lines = Vec::new();
+    let mut first = 0;
+    while first + 1 < items.len() {
+        if !comma(&code[items[first].1..items[first + 1].0]) {
+            first += 1;
+            continue;
+        }
+        let mut last = first + 1;
+        while last + 1 < items.len() && comma(&code[items[last].1..items[last + 1].0]) {
+            last += 1;
+        }
+        if last == first + 1
+            && items[first].2 != items[last].2
+            && trap_pair_closed(&code[..items[first].0], ",", &code[items[last].1..])
+        {
+            let line = code[..items[first].0].matches('\n').count() + 1;
+            if !waived(line) {
+                lines.push(line);
+            }
+        }
+        first = last;
+    }
+    lines
+}
+
+#[test]
+fn both_rows_no_rules_crate_spells_out_the_row_pair() {
+    const HOME: &str = "crates/engine/src/zones.rs";
+    // The AI's one occurrence (`crates/ai/src/simulate.rs`) belongs to the AI survey, not this scan.
+    let hits = pure_src_hits(
+        &["engine", "cards", "run"],
+        HOME,
+        "BOTH_ROWS",
+        both_rows_pair_lines,
+    );
+    assert!(
+        hits.is_empty(),
+        "a rules crate spells out the Units-plus-Backrow pair by hand (#7970): read `BOTH_ROWS` ({HOME}), or put `// Not BOTH_ROWS: <reason>` on the line or above it: {hits:#?}"
+    );
+}
+
+#[test]
+fn both_rows_the_scan_finds_each_hand_written_pair_and_passes_supersets() {
+    let text = [
+        "for row in [Row::Units, Row::Backrow] {",
+        "for row in [Row::Backrow, Row::Units] {",
+        "let rows = [",
+        "    Row::Units,",
+        "    Row::Backrow,",
+        "];",
+        "let rows = vec![Row::Units, Row::Backrow];",
+        "let rows = [crate::wire::Row::Units, jackioh_engine::Row::Backrow];",
+        "let rows = [Row::Units, Row::Backrow,];",
+        "// Not BOTH_ROWS: the backrow is tried first",
+        "let rows = [Row::Backrow, Row::Units];",
+        "// Not BOTH_ROWS:",
+        "let rows = [Row::Backrow, Row::Units];",
+        "let rows = [Row::Units, Row::Backrow]; // Not BOTH_ROWS: spelled for a reason",
+        "let rows = [Row::Units, Row::Backrow, Row::Units];",
+        "let rows = [Row::Backrow, Row::Units, Row::Backrow];",
+        "let rows = [Row::Units, Row::Units];",
+        "let at = Slot { row: Row::Units, lane: 1 };",
+        "let at = (Row::Units, 2, Row::Backrow);",
+        "let at = [MyRow::Units, MyRow::Backrow];",
+        "// for row in [Row::Units, Row::Backrow] {",
+        "#[cfg(test)]",
+        "mod tests {",
+        "    const ROWS: [Row; 2] = [Row::Units, Row::Backrow];",
+        "}",
+    ]
+    .join("\n");
+    assert_eq!(both_rows_pair_lines(&text), [1, 2, 4, 7, 8, 9, 13]);
 }
 
 #[test]
@@ -9790,4 +9902,133 @@ const START_FIXTURES: [StartFixture; 2] = [
     let gaps = format_coverage_gaps(&["core"], &["core", "core"], &["core"]);
     assert_eq!(gaps.len(), 1, "{gaps:?}");
     assert!(gaps[0].contains("not one"), "{gaps:?}");
+}
+
+/// Whether `statement` passes a non-literal path to a singular `.arg(`: the arena `--out`
+/// (`agent.rs`'s `zero_skill_hashes` passes `out: &Path`), beyond the literal args a one-shot
+/// `support::jackioh` call takes. A `//` comment aside.
+fn oneshot_has_extra_path_arg(statement: &str) -> bool {
+    let mut tail = statement;
+    while let Some(found) = tail.find(".arg(") {
+        let arg = &tail[found + ".arg(".len()..];
+        let mut depth = 1_usize;
+        let mut end = arg.len();
+        for (index, ch) in arg.char_indices() {
+            if ch == '(' {
+                depth += 1;
+            } else if ch == ')' {
+                depth -= 1;
+                if depth == 0 {
+                    end = index;
+                    break;
+                }
+            }
+        }
+        if !arg[..end].trim_start().starts_with('"') {
+            return true;
+        }
+        tail = &arg[end..];
+    }
+    false
+}
+
+/// Every plain one-shot `Command::new(BIN)` driver in the small binary-driving tests, as
+/// `<path>:<line>` of its `Command::new(BIN)` line (#8030): a statement to the next `;` that
+/// carries no piped stdin, no `.env(` and no extra path `.arg(`, so it could call the shared
+/// `support::jackioh` runner instead. `support.rs` says each binary-driving test file includes
+/// the shared module instead of carrying its own copies, so only files that include it are
+/// read; the genuinely different drivers stay as they are and are carved out here: a piped-stdin
+/// child (`agent.rs`, `replay.rs`, `replay_check.rs`), one setting its own environment
+/// (`changed_cards.rs`, `fuzz_json.rs`'s stalled wave), an extra path argument (`agent.rs`'s
+/// arena `--out`), and `acceptance.rs` with its own `BIN` and custom harnesses (the recursive
+/// help walk, the scratch-root, shellcheck, git and sh drivers). `support.rs` itself is not
+/// read either: its `Command::new(BIN)` is the shared runner's definition, not a copy.
+fn oneshot_plain_drivers(path: &str, text: &str) -> Vec<String> {
+    if Path::new(path).file_name().is_some_and(|name| {
+        // `acceptance.rs` drives the binary through its own harnesses, and `support.rs` is the
+        // shared runner's home: its `Command::new(BIN)` is the definition the scan holds, not a copy.
+        name == "acceptance.rs" || name == "support.rs"
+    }) {
+        return Vec::new();
+    }
+    if !text.contains("#[path = \"support.rs\"]") {
+        return Vec::new();
+    }
+    let code: Vec<&str> = text
+        .lines()
+        .map(|line| line.split("//").next().unwrap_or(""))
+        .collect();
+    let joined = code.join("\n");
+    const MARK: &str = "Command::new(BIN)";
+    let mut drivers = Vec::new();
+    let mut search = 0;
+    while let Some(found) = joined[search..].find(MARK) {
+        let start = search + found;
+        let end = joined[start..]
+            .find(';')
+            .map_or(joined.len(), |semi| start + semi);
+        let statement = &joined[start..end];
+        search = end;
+        let piped_stdin =
+            statement.contains(".stdin(") && (statement.contains("piped") || statement.contains("Stdio"));
+        if piped_stdin || statement.contains(".env(") || oneshot_has_extra_path_arg(statement) {
+            continue;
+        }
+        let line = joined[..start].matches('\n').count() + 1;
+        drivers.push(format!("{path}:{line}"));
+    }
+    drivers
+}
+
+#[test]
+fn oneshot_each_plain_driver_uses_the_shared_runner() {
+    let root = repo();
+    let mut files = Vec::new();
+    rust_sources(&root.join("crates/tools/tests"), &mut files);
+    assert!(!files.is_empty(), "no test files found under crates/tools/tests");
+    let mut drivers = Vec::new();
+    for file in &files {
+        let text = fs::read_to_string(file).unwrap_or_default();
+        let path = file.strip_prefix(&root).unwrap_or(file).display().to_string();
+        drivers.extend(oneshot_plain_drivers(&path, &text));
+    }
+    drivers.sort();
+    assert!(
+        drivers.is_empty(),
+        "a one-shot `Command::new(BIN)` driver that could call `support::jackioh` instead (#8030): each binary-driving test file includes the shared module so the next change to that plumbing lands in one place; genuinely different drivers (a piped-stdin child, one setting its own environment, an extra path argument, `acceptance.rs`'s own harnesses) stay as they are: {drivers:?}"
+    );
+}
+
+#[test]
+fn oneshot_the_scan_flags_a_plain_driver_and_passes_each_carve_out() {
+    let module = "#[path = \"support.rs\"]\nmod support;\nuse support::BIN;\n";
+    let plain = format!(
+        "{module}#[test]\nfn planted() {{\n    let output = Command::new(BIN)\n        .args([\"fuzz\", \"--daily\", \"1/1\"])\n        .output()\n        .expect(\"jackioh runs\");\n}}\n"
+    );
+    let piped = format!(
+        "{module}fn replay(stdin: &str) -> Output {{\n    let mut child = Command::new(BIN)\n        .arg(\"replay\")\n        .stdin(Stdio::piped())\n        .stdout(Stdio::piped())\n        .spawn()\n        .expect(\"start `jackioh replay`\");\n}}\n"
+    );
+    let env = format!(
+        "{module}fn stalled() {{\n    let output: Output = Command::new(BIN)\n        .args([\"fuzz\", \"--from\", \"1\"])\n        .env(\"JACKIOH_SEED_STALL_BOUND_SECS\", \"0\")\n        .output()\n        .expect(\"jackioh runs\");\n}}\n"
+    );
+    let path_arg = format!(
+        "{module}fn hashes(b: &str, out: &std::path::Path) -> Vec<Value> {{\n    let output = Command::new(BIN)\n        .args([\"arena\", \"--a\", \"self\", \"--b\", b])\n        .arg(out)\n        .output()\n        .expect(\"run `jackioh arena`\");\n}}\n"
+    );
+    let cases = [
+        ("crates/tools/tests/fuzz_daily.rs", plain.as_str()),
+        ("crates/tools/tests/replay.rs", piped.as_str()),
+        ("crates/tools/tests/changed_cards.rs", env.as_str()),
+        ("crates/tools/tests/agent.rs", path_arg.as_str()),
+        ("crates/tools/tests/acceptance.rs", plain.as_str()),
+        ("crates/tools/tests/support.rs", plain.as_str()),
+    ];
+    let mut drivers = Vec::new();
+    for (path, text) in &cases {
+        drivers.extend(oneshot_plain_drivers(path, text));
+    }
+    assert_eq!(
+        drivers,
+        ["crates/tools/tests/fuzz_daily.rs:6"],
+        "the scan flags only the planted plain driver, passing each carve-out (piped-stdin child, `.env(`, extra path `.arg(out)`, `acceptance.rs`, the shared runner's home): {drivers:?}"
+    );
 }

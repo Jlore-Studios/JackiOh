@@ -59,7 +59,8 @@ use crate::wire::{
     opponent_of,
 };
 use crate::zones::{
-    LibraryPosition, MoveResult, MoveToZoneOptions, OffFieldZone, PlaceOnFieldOptions, ZoneSlot, row_size,
+    BOTH_ROWS, LibraryPosition, MoveResult, MoveToZoneOptions, OffFieldZone, PlaceOnFieldOptions, ZoneSlot,
+    row_size,
 };
 
 pub const DEFAULT_SEED: &str = "jackioh-harness";
@@ -1049,7 +1050,7 @@ fn place_side(sink: &mut EngineSink<'_>, player: PlayerId, setup: &SideSetup) ->
             &format!("{seat}.backrow[{at}]"),
         )?);
     }
-    for row in [Row::Units, Row::Backrow] {
+    for row in BOTH_ROWS {
         let in_row: Vec<usize> = (0..placements.len())
             .filter(|&at| placements[at].row == row)
             .collect();

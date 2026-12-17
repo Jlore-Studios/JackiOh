@@ -42,8 +42,8 @@
 //!   I13 a card a seat may play with no listed play carries `playReason`, and only then (§10.8, R979000,
 //!      R1571000, R2975000); not for a tutorial seat (R2533000).
 //!   I14 every action `legal_actions` lists, `reduce` accepts (§10.2), I8's converse: up to `I14_ACTION_CAP`
-//!      per seat, on a copy, held to the stateless invariants (I5, I7, I10, I11, I16, I17) and to I19, I21
-//!      and I23. At setup and every `I14_GATE_STRIDE`-th state; in Duos on every seat's `duos_legal_actions`
+//!      per seat, on a copy, held to the stateless invariants (I5, I7, I10, I11, I16, I17) and to I19, I21,
+//!      I22 and I23. At setup and every `I14_GATE_STRIDE`-th state; in Duos on every seat's `duos_legal_actions`
 //!      through `duos_reduce`, each duel a branch changes held so, and the pools (§13.4, R7358000).
 //!   I15 each Activate ability a seat may see is `usable` exactly when listed, else carries `reason` (§10.8,
 //!      R384, R3061000).
@@ -57,7 +57,8 @@
 //!      (R63, R1361, R1362).
 //!   I18 every plain attack does what its seat's forecast said (R3100000, R4111000; R4290000, R5453000,
 //!      R5238001), bar what `foreseeable_attack` and `plain_combat` exclude (a Prime's joiners among them,
-//!      R5344005). 1v1 only.
+//!      R5344005). Each Duos duel monitor holds it to the full forecast of its duel's state, never the
+//!      partial one `duos_view_for` shows its seat.
 //!   I19 nothing reaches a Dormant card before it wakes (§6.1 Dormant, §3.2, R1839000; R1839001, R1839002),
 //!      each event's card read off `seams`' run record (R5432000, R5500000); lawful: R1852000, R3539004,
 //!      R3539002, R3554002, R3567000, R4454000, R4454002, R5359001, R5575003, R5575002, R4454001
@@ -73,8 +74,9 @@
 //!      no face-up Evasive one from a Spell or Field Spell (R781001, R4353002), no face-up card Immune to
 //!      Spells from a Spell (R450), none across the slash from its source but a play's (R3554003, via
 //!      `geometry::reaches`); never via `restrictions` or `targeting`. Random draws (R452, R1200) are
-//!      judged on their state; an effect's random pick is no targeting (R4353002). Each Duos duel runs it;
-//!      I14's branches do not.
+//!      judged on their state; an effect's random pick is no targeting (R4353002). Each Duos duel runs it,
+//!      and so does each I14 branch: the branch's draws, the open `target` prompt of the state it leaves,
+//!      and, in 1v1, its sampled listing.
 //!   I23 nothing changes an Immutable card's text (§6.1 Immutable, §6.3, R23, R386, R4353000, R4609000): no
 //!      `transformed`, `degraded`, `upgraded`, `fused` onto it or silent change (R1185002), and no grant of
 //!      another card's ability (R5653000), keyword or stored buff (R5113000, R6620000) onto it; lawful:
@@ -120,6 +122,7 @@ use crate::wire::{
     PlayerId, PlayerView, Position, PromptKind, RedirectWhat, RevealAt, Row, Selection, SwapWhat, Team,
     Tuning, TuningChange, Zone, ZoneChoice, ZoneName, has_keyword, opponent_of,
 };
+use crate::zones::BOTH_ROWS;
 
 /// I6 in the 1,000-seed gate: every this-many-th state plus setup's and the last (a 25% time budget); the
 /// 100-seed waves check every state. The AI's concealed copy (R222) rides it (#7583): seeds 1–200, 4 cores,
@@ -3384,7 +3387,7 @@ fn sealed_lane_standing_findings(
     let mut found: Vec<String> = Vec::new();
     let mut met: IndexSet<String> = IndexSet::new();
     for player in PLAYER_IDS {
-        for row in [Row::Units, Row::Backrow] {
+        for row in BOTH_ROWS {
             let at = crate::zones::ZoneSlot { player, row, lane };
             let Some(top) = crate::giga::occupant_at(state, at) else {
                 continue;
@@ -4111,7 +4114,7 @@ fn sampled<T>(legal: &[T], rotate: u32) -> Vec<&T> {
 }
 
 /// I14 for one seat (§10.2): each `sampled` action reduced on a copy; a refusal, panic, stateless violation,
-/// or I19, I21 or I23 finding is a finding. Empty when clean.
+/// or I19, I21, I22 or I23 finding is a finding. Empty when clean.
 pub fn listed_refused(
     state: &GameState,
     player: PlayerId,
@@ -4149,10 +4152,16 @@ pub fn listed_findings(
     for body in sampled(legal, state.rng_cursor) {
         let action = Action::new(body.clone(), player, I14_NONCE);
         let sent = serde_json::to_string(body).unwrap_or_default();
-        // I19 and I21: the branch's own run record (R5432000, R5500000), taken whatever the branch did.
+        // I22: the sampled listing names only targets its source may aim at (§10.5 step 1, R450),
+        // judged on the probed state whatever the branch does.
+        let listing = listed_target_findings(&probed, player, std::slice::from_ref(body));
+        // I19, I21 and I22: the branch's own run record and target draws (R5432000, R5500000, R452,
+        // R1200), taken whatever the branch did.
         crate::testkit::seams::start_run_record();
+        crate::testkit::seams::start_target_draws();
         let reduced = catch_unwind(AssertUnwindSafe(|| reducer(&probed, &action)));
         let record = crate::testkit::seams::take_run_record();
+        let draws = crate::testkit::seams::take_target_draws();
         match reduced {
             Ok(result) => {
                 if let Some(error) = result.error {
@@ -4165,6 +4174,16 @@ pub fn listed_findings(
                         action: action.clone(),
                         events: result.events.clone(),
                     });
+                    for finding in listing {
+                        found.push(ListedFinding {
+                            message: format!(
+                                "I14 branch: after {player} sent {sent} (listed, not played) on turn {} (seed {}): {finding}",
+                                state.turn, state.seed
+                            ),
+                            action: action.clone(),
+                            events: result.events.clone(),
+                        });
+                    }
                 } else {
                     let log = record
                         .as_ref()
@@ -4172,9 +4191,27 @@ pub fn listed_findings(
                         .unwrap_or_default();
                     let branch = branch_state_findings(&result.events, &result.state)
                         .into_iter()
-                        .chain(slumber_reach_findings(&slumber, &result.events, &result.state, &log))
-                        .chain(immune_reach_findings(&immune, &result.events, &result.state, &log))
-                        .chain(immutable_text_findings(&immutable, &result.events, &result.state, &log));
+                        .chain(slumber_reach_findings(
+                            &slumber,
+                            &result.events,
+                            &result.state,
+                            &log,
+                        ))
+                        .chain(immune_reach_findings(
+                            &immune,
+                            &result.events,
+                            &result.state,
+                            &log,
+                        ))
+                        .chain(immutable_text_findings(
+                            &immutable,
+                            &result.events,
+                            &result.state,
+                            &log,
+                        ))
+                        .chain(listing)
+                        .chain(draws.iter().flat_map(target_draw_findings))
+                        .chain(offered_target_findings(&result.state));
                     for finding in branch {
                         found.push(ListedFinding {
                             message: format!(
@@ -4187,17 +4224,29 @@ pub fn listed_findings(
                     }
                 }
             }
-            Err(payload) => found.push(ListedFinding {
-                message: format!(
-                    "I14 listed action panicked: {player} sent {sent} on turn {} (seed {}), though legalActions \
-                     lists it, and reduce threw: {} (§10.2)",
-                    state.turn,
-                    state.seed,
-                    panic_text(&*payload)
-                ),
-                action: action.clone(),
-                events: Vec::new(),
-            }),
+            Err(payload) => {
+                found.push(ListedFinding {
+                    message: format!(
+                        "I14 listed action panicked: {player} sent {sent} on turn {} (seed {}), though legalActions \
+                         lists it, and reduce threw: {} (§10.2)",
+                        state.turn,
+                        state.seed,
+                        panic_text(&*payload)
+                    ),
+                    action: action.clone(),
+                    events: Vec::new(),
+                });
+                for finding in listing {
+                    found.push(ListedFinding {
+                        message: format!(
+                            "I14 branch: after {player} sent {sent} (listed, not played) on turn {} (seed {}): {finding}",
+                            state.turn, state.seed
+                        ),
+                        action: action.clone(),
+                        events: Vec::new(),
+                    });
+                }
+            }
         }
     }
     found
@@ -4205,7 +4254,7 @@ pub fn listed_findings(
 
 /// I14 for one Duos seat (§10.2, R7358000): each `sampled` action of `legal` (its `duos_legal_actions`)
 /// reduced on a copy under `I14_NONCE`; a refusal or panic is a finding in the sender's duel, and each duel
-/// the branch changed is held to the stateless invariants and I19, I21 and I23 in its own name, the pools to
+/// the branch changed is held to the stateless invariants and I19, I21, I22 and I23 in its own name, the pools to
 /// §13.4. Never fed to a duel monitor, whose shadows (I2, I4, I12) follow the played game. Empty when clean.
 pub fn duos_listed_refused(
     state: &DuosState,
@@ -4240,10 +4289,13 @@ pub fn duos_listed_refused(
             body: body.clone(),
         };
         let sent = serde_json::to_string(body).unwrap_or_default();
-        // I19 and I21: the branch's own run record (R5432000, R5500000); each duel reads its seed's streams.
+        // I19, I21 and I22: the branch's own run record and target draws (R5432000, R5500000, R452,
+        // R1200); each duel reads its seed's streams.
         crate::testkit::seams::start_run_record();
+        crate::testkit::seams::start_target_draws();
         let reduced = catch_unwind(AssertUnwindSafe(|| reducer(&probed, &action)));
         let record = crate::testkit::seams::take_run_record();
+        let draws = crate::testkit::seams::take_target_draws();
         let result = match reduced {
             Ok(result) => result,
             Err(payload) => {
@@ -4283,9 +4335,26 @@ pub fn duos_listed_refused(
                 .into_iter()
                 .chain(slumber_reach_findings(slumber, events, after, &log))
                 .chain(immune_reach_findings(immune, events, after, &log))
-                .chain(immutable_text_findings(immutable, events, after, &log));
+                .chain(immutable_text_findings(immutable, events, after, &log))
+                .chain(offered_target_findings(after));
             found.extend(branch.map(|finding| {
                 format!("duel {duel}: I14 branch: after {seat} sent {sent} (listed, not played) in {at}: {finding}")
+            }));
+        }
+        // I22: each random `target` draw aimed where its source may (R452, R1200), in its duel's name.
+        for draw in &draws {
+            let duel = result
+                .state
+                .duels
+                .iter()
+                .position(|duel| duel.seed == draw.state.seed);
+            found.extend(target_draw_findings(draw).into_iter().map(|finding| match duel {
+                Some(duel) => format!(
+                    "duel {duel}: I14 branch: after {seat} sent {sent} (listed, not played) in {at}: {finding}"
+                ),
+                None => format!(
+                    "duel {sender}: I14 branch: after {seat} sent {sent} (listed, not played) in {at}: {finding}"
+                ),
             }));
         }
         found.extend(duos_pool_findings(&result.state).into_iter().map(|finding| {
@@ -4939,7 +5008,8 @@ pub struct InvariantMonitor {
     unit_damage: IndexMap<String, i32>,
     /// R1829000: the cards dormant beneath a pile's top, either row, in the last state read.
     dormant: IndexSet<String>,
-    /// I18: whether attacks are held to their forecast; the Duos monitor clears it.
+    /// I18: whether attacks are held to their forecast; on for 1v1 and for each Duos duel monitor, which
+    /// keeps the duel state's full forecast, not the seat's partial view.
     judge_forecast: bool,
     /// I18: the forecast of the attack `before` saw chosen, for `after` to judge.
     forecast_kept: Option<KeptForecast>,
@@ -6575,15 +6645,21 @@ pub fn create_duos_invariant_monitor(start: &DuosState) -> DuosInvariantMonitor 
 
 impl DuosInvariantMonitor {
     pub fn new(start: &DuosState) -> DuosInvariantMonitor {
-        // I18 judges no Duos attack: a Duos seat is shown only some of its duel's forecast.
-        let duel = |index: usize| InvariantMonitor {
-            judge_forecast: false,
-            ..InvariantMonitor::new(&start.duels[index])
-        };
+        // I18 judges each Duos attack by its duel state's forecast (`combat_forecast(&state.duels[duel],
+        // seat.player())`, as `before` passes it), never by the partial one the seat's `duos_view_for` shows.
         DuosInvariantMonitor {
-            monitors: [duel(0), duel(1)],
+            monitors: [
+                InvariantMonitor::new(&start.duels[0]),
+                InvariantMonitor::new(&start.duels[1]),
+            ],
             view_tamper: None,
         }
+    }
+
+    /// I18: how many attacks both duels' monitors held to their forecast, so a Duos filter that judges
+    /// nothing shows.
+    pub fn forecast_judged(&self) -> usize {
+        self.monitors.iter().map(|monitor| monitor.forecast_judged).sum()
     }
 
     pub fn duel_monitor_mut(&mut self, duel: usize) -> &mut InvariantMonitor {
@@ -6941,13 +7017,15 @@ mod tests {
         );
     }
 
-    /// I18: a Duos seat sees part of its duel's forecast, so no duel monitor judges by it; a 1v1 one does.
+    /// I18: each Duos duel monitor judges attacks by its duel's forecast, as a 1v1 monitor does.
     #[test]
-    fn i18_a_duos_duel_monitor_judges_no_forecast() {
+    fn i18_a_duos_duel_monitor_judges_the_forecast() {
         let state = crate::testkit::duos_scenario::duos_scenario("i18-duos", test_decks(), None);
         let monitor = create_duos_invariant_monitor(&state);
-        assert!(monitor.monitors.iter().all(|duel| !duel.judge_forecast));
+        assert_eq!(monitor.monitors.len(), DUOS_DUELS);
+        assert!(monitor.monitors.iter().all(|duel| duel.judge_forecast));
         assert!(create_invariant_monitor(&state.duels[0]).judge_forecast);
+        assert_eq!(monitor.forecast_judged(), 0);
     }
 
     /// R7372001: I17 holds no mana ceiling: 100 held, current or maximum, is no fault; below 0 still is.
