@@ -57103,9 +57103,11 @@
         "by": "`claude` (strong)",
         "sha": "14aab4e991ebdc190b98e819084b615a2739ccf4"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-17T06:19:29Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-17T06:28:52Z",
         "family": "claude",
@@ -57115,6 +57117,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7952; head -c 3000 .bot-notes.md; python3 - <<'E'\\nimport json\\nnb=json.load(open('analysis/notebooks/03-ai-sweep-and-generations.ipynb'))\\nfor i in \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7952; python3 - <<'E'\\np='analysis/notebooks/03-ai-sweep-and-generations.ipynb'\\ns=open(p).read()\\ndef rep(a,b):\\n global s\\n assert s.count(a)==1,a\\\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7952; python3 - <<'E'\\np='analysis/notebooks/03-ai-sweep-and-generations.ipynb'\\ns=open(p).read()\\ndef rep(a,b):\\n global s\\n assert s.count(a)==1,a\\\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7952; grep -n \\\"def test_the_sweep_notebook_triages_the_duos\\\" -A40 analysis/tests/test_notebooks.py | head -120; grep -n \\\"def test_the_sweep_notebo\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7952; python3 - <<'E'\\np='analysis/notebooks/03-ai-sweep-and-generations.ipynb'\\ns=open(p).read()\\ndef rep(a,b):\\n global s\\n assert s.count(a)==1,a\\\u2026\n- said: Now tests.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7952; python3 - <<'E'\\np='analysis/tests/test_notebooks.py'\\ns=open(p).read()\\na=''' assert \\\"No game line carries a decision time\\\" in text\\n\\n\\ndef\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7952; ls analysis; ls analysis/.venv 2>&1 | head -3; which python3 pytest; python3 -m pytest --version\"}\n- tool error: Exit code 1 README.md fixtures jackioh_records notebooks pyproject.toml tests uv.lock ls: cannot access 'analysis/.venv': No such file or directory /usr/bin/python3 /usr/bin/python3: No module named \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7952; pip --version; (python3 -m venv /tmp/v && /tmp/v/bin/pip install -q -e analysis pytest nbclient ipykernel 2>&1 | tail -5); grep -n \\\"dependenci\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7952; /tmp/v/bin/pip install -q pandas matplotlib nbconvert ipykernel pytest nbclient nbformat 2>&1 | tail -3; cd analysis && /tmp/v/bin/python -m py\u2026\n- Bash: {\"command\": \"/tmp/v/bin/python -m pytest tests -q 2>&1 | tail -4; cd ..; git status --short\"}\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the Duos triage names the AI team's share of refusals\"} --> Notebook 03's Duos section now shows how many of each opponent's refusals came from the AI team. The 137 tests in `analysis/tests` pass, including notebook 03 run over the Duos fixtures. `uv` i\u2026"
       },
+      "interruptions": 0,
       "issue": 7952,
       "kind": "review",
       "live": "reviewing",
