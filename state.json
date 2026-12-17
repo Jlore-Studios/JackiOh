@@ -60630,7 +60630,8 @@
     "8071": {
       "owner": "muse-4",
       "owner_since": "2026-12-17T13:50:09Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "0aed8839a3551c80",
@@ -87092,13 +87093,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-25T02:04:29Z",
-        "number": 4829,
-        "title": "Patch: the C module's tests preview a set that has not shipped, pinning the accept and refusal paths",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-25T02:18:47Z",
         "number": 4819,
         "title": "Patch: a 1v1 replay's viewer offers Download JSON for the game's own replays, as its list rows and the Duos viewer already do",
@@ -88489,6 +88483,13 @@
         "at": "2026-12-17T13:42:57Z",
         "number": 8069,
         "title": "Patch: the admin dashboard's two response parsers share one helper",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-17T13:50:18Z",
+        "number": 8071,
+        "title": "Patch: the update check reads the shared fetch and storage helpers",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
