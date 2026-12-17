@@ -62344,13 +62344,6 @@
       ],
       "tokens_spent": [
         {
-          "at": "2026-12-13T02:00:04Z",
-          "cache": 1250465,
-          "cost": 1.5077,
-          "input": 70,
-          "output": 22266
-        },
-        {
           "at": "2026-12-13T02:04:18Z",
           "cache": 251562,
           "cost": 0.3906,
@@ -63742,14 +63735,21 @@
           "cost": 0.6126,
           "input": 24,
           "output": 6474
+        },
+        {
+          "at": "2026-12-17T01:43:02Z",
+          "cache": 21962,
+          "cost": 0.0519,
+          "input": 2,
+          "output": 188
         }
       ],
       "usage": {
         "five_hour": {
           "resets_at": "2026-12-17T02:00:00Z",
-          "utilization": 0.17
+          "utilization": 0.18
         },
-        "observed_at": "2026-12-17T01:33:28Z",
+        "observed_at": "2026-12-17T01:43:02Z",
         "status": "allowed"
       }
     },
@@ -84214,6 +84214,11 @@
   "usage_issue": {
     "issue": 2890,
     "pinned": true
+  },
+  "usage_spool": {
+    "readings": [
+      "2026-12-17T01:40:54Z,claude-3,stream,call,49952469786,18,2026-12-17T02:00:00Z,,,allowed,,,"
+    ]
   },
   "version": 1
 }
