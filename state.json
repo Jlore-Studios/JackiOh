@@ -82566,41 +82566,6 @@
         "approver": {
           "family": "claude",
           "model": "opus",
-          "provider": "claude-8",
-          "tier": "strong"
-        },
-        "builder": {
-          "family": "claude",
-          "provider": "claude-8"
-        },
-        "difficulty": "medium",
-        "done_at": "2026-11-28T08:11:04Z",
-        "every": 5,
-        "findings": 0,
-        "head": "60039074ce46e2c7d142a95016df1dd68ff726ff",
-        "issue": 5265,
-        "merged_at": "2026-11-28T07:22:54Z",
-        "n": 640,
-        "pr": 5281,
-        "queued_at": "2026-11-28T07:22:54Z",
-        "reviewer": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-1",
-          "tier": "strong"
-        },
-        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/46124089905",
-        "sha": "11172e7925707e8a99db7775d066553eae1e2db6",
-        "started_at": "2026-11-28T08:04:21Z",
-        "status": "done",
-        "title": "Patch: a card change that outgrows the daily fuzz's seed count fails its own pull request, not the next daily run",
-        "tries": 0,
-        "verdict": "clean"
-      },
-      {
-        "approver": {
-          "family": "claude",
-          "model": "opus",
           "provider": "claude-6",
           "tier": "strong"
         },
@@ -86075,7 +86040,9 @@
           "provider": "muse-3"
         },
         "difficulty": "medium",
+        "done_at": "2026-12-17T11:31:52Z",
         "every": 5,
+        "findings": 0,
         "head": "d1023464dee0e2a676bdddf79745658136c09eb6",
         "issue": 7956,
         "merged_at": "2026-12-17T11:09:28Z",
@@ -86088,12 +86055,13 @@
           "provider": "claude-1",
           "tier": "strong"
         },
-        "run_id": "pending:a71142db-1797506624",
+        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/50041658853",
         "sha": "91cfd8981bf420e7d399f97222238e19edbee3eb",
         "started_at": "2026-12-17T11:24:32Z",
-        "status": "queued",
+        "status": "done",
         "title": "Patch: the socket-per-address count stops keying servers by their memory address",
-        "tries": 0
+        "tries": 0,
+        "verdict": "clean"
       }
     ],
     "count": 1142
