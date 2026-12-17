@@ -62159,7 +62159,16 @@
       "failures": 0,
       "feedback_since": "2026-12-17T17:21:27Z",
       "issue": 8094,
-      "kind": "revise"
+      "kind": "revise",
+      "votes": {
+        "approvals": [],
+        "builder": "muse",
+        "built_by": "muse-3",
+        "rejections": [],
+        "reviews": [],
+        "sha": "94ce7e139a5770acb890dc39d2c43251437d1564",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "0aed8839a3551c80",
