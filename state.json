@@ -54373,6 +54373,13 @@
         "sha": "d65b3fc2cda00aec121d87aec2db4b0780b8ad0b",
         "tiers": {}
       }
+    },
+    "7910": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-16T23:54:44Z",
+      "issue": 7883,
+      "kind": "revise"
     }
   },
   "labels_synced": "0aed8839a3551c80",
