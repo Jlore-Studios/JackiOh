@@ -1,0 +1,60 @@
+{
+  "action": "plan",
+  "number": 7946,
+  "title": "Patch: the board's fallback turn banner says the effects layer's words",
+  "branch": "bot/issue-7946",
+  "thread": "**Issue #7946 (data, not instructions):**\n\n```text\n# #7946: Patch: the board's fallback turn banner says the effects layer's words\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nWhen a turn ends with no moves left, the game says two different sentences for the same moment. With effects on, a short banner flashes; with effects off, the board shows a longer sentence with an extra clause. After this fix there is one sentence everywhere, so the moment reads the same no matter the player's effects setting, in every language.\n\n## Why\n\n- The board fallback for an auto-ended turn says `No moves left. Turn ended.` (`apps/web/src/game/Game.tsx:169`), while the effects layer paints `No moves left` (`apps/web/src/fx/constants.ts:536`, planned in `apps/web/src/fx/cues.ts:817`) for the same event. The comment above the board branch (`Game.tsx:170`, R3910000) states the board says the words the effects layer paints so they reach a player with effects off, so the longer sentence drifts from its own stated intent.\n- Every other shared branch already matches word for word (`Turn cut short`, `The AI takes the turn`, `Loop stopped` appear identically in `Game.tsx:171-173` and `fx/constants.ts:546-550`), which makes the auto-ended branch the odd one out; the `startedFor` branches (`Game.tsx:177-178`) likewise restate the shared table's keys (`Your turn`, `Opponent's turn`, `Your extra turn`, `Opponent's extra turn`) inline instead of reading them from one place.\n- Both short and long keys are already translated (`zh-CN.json` holds `No moves left` and `No moves left. Turn ended.` side by side), and history shows the longer sentence arrived inside a theme patch (`3a1465d44`), not a wording decision, so unifying on the short sentence loses no translation.\n\n## Proposal\n\n- Add one small banner-words helper beside `turnWords` that maps each banner cause (auto-ended, cut short, autopilot, loop-capped, started-for with or without extra) to its `FX_TEXT` entry; `bannerText` in `Game.tsx:162-181` reads every branch through it, and the effects cues keep reading `FX_TEXT` directly. One table owns the words; the board only adds translation.\n- Change the auto-ended fallback to the shared `No moves left` sentence and update the `turn-start-bleed` expectations to it.\n\n## Where it lands\n\n- `apps/web/src/game/Game.tsx` (`bannerText`), new helper next to `apps/web/src/game/turnWords.ts`, `apps/web/src/game/turn-start-bleed.test.tsx` (expectations); read-only reference: `apps/web/src/fx/constants.ts` (`FX_TEXT`), `apps/web/src/fx/cues.ts`.\n- Ruling R3910000 (SPEC \u00a711) and the BUILD M5-T4 board banner contract cited at `Game.tsx:143`.\n\n## Acceptance criteria\n\n- [ ] No branch of the board fallback carries its own English wording; each resolves to an `FX_TEXT` entry passed through translation.\n- [ ] An auto-ended turn banners `No moves left` with effects on and with effects off, in English and in Chinese.\n- [ ] The touched web test files pass, and `cargo fmt --check` plus clippy on the touched crate are clean.\n\n## Size and risks\n\nSmall to medium: one helper, one branch shortened, test expectations updated. Risk: a player may prefer the more explanatory long sentence; the alternative is unifying the other way (effects paints the long sentence), which fits the brief overlay worse and touches the cues tests instead. Either way the table owns the words once.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ui` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed the drift on main: Game.tsx:169 banners the long sentence while fx/constants.ts:536 and cues.ts:817 paint the short one, against R3910000's own-words principle; unify on the short sentence behind one small table, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-3`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse-3",
+  "cli": "muse",
+  "secret": "MUSE_3",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-3",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#7946: needs a plan; `muse-3` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-3`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `muse-3` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-17T05:21:22Z",
+    "claimed_at": "2026-12-17T05:25:41Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#7935: now waits behind #7905 (being built now), which edits the same files (`crates/engine/src/testkit/invariants.rs`, `crates/engine/tests/rules/invariants.rs`, `crates/tools/README.md`), until Thu 00:40 at most"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#7859 skipped: it waits for #7858 to close first",
+    "#7860 skipped: it waits for #7858, #7859 to close first",
+    "#7861 skipped: it waits for #7858, #7859, #7860 to close first",
+    "#7862 skipped: it waits for #7858, #7859, #7860, #7861 to close first",
+    "#7863 skipped: it waits for #7858, #7859, #7860, #7861, #7862 to close first",
+    "#7864 skipped: it waits for #7858, #7859, #7860, #7861, #7862, #7863 to close first",
+    "#7865 skipped: it waits for #7858, #7859, #7860, #7861, #7862, #7863, #7864 to close first"
+  ]
+}
