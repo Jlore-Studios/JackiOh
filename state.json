@@ -56980,7 +56980,6 @@
       "failures": 0,
       "file_wait": {
         "behind": [
-          8139,
           7962
         ],
         "building": [
@@ -56988,8 +56987,7 @@
         ],
         "ends": "2026-12-18T00:30:38Z",
         "paths": [
-          "apps/web/src/game/prompt.css",
-          "apps/web/src/typography.test.ts"
+          "apps/web/src/game/prompt.css"
         ],
         "since": "2026-12-17T22:30:38Z"
       },
