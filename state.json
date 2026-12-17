@@ -60419,7 +60419,8 @@
     "8069": {
       "owner": "muse-2",
       "owner_since": "2026-12-17T13:42:43Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "0aed8839a3551c80",
@@ -86888,13 +86889,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-25T02:04:31Z",
-        "number": 4830,
-        "title": "Patch: the perf budgets hold a Duos seat's view size, as they hold a 1v1 seat's",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-25T02:04:29Z",
         "number": 4829,
         "title": "Patch: the C module's tests preview a set that has not shipped, pinning the accept and refusal paths",
@@ -88285,6 +88279,13 @@
         "at": "2026-12-17T13:42:50Z",
         "number": 8067,
         "title": "Patch: the public players list refuses pages past a shallow bound, keeping cursor paging",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-17T13:42:57Z",
+        "number": 8069,
+        "title": "Patch: the admin dashboard's two response parsers share one helper",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
