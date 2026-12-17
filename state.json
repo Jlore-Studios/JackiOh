@@ -90297,15 +90297,6 @@
     "requested": false,
     "run_id": null,
     "running": {
-      "1": {
-        "area": "rules",
-        "count": 4,
-        "last_run": "2026-12-17T15:11:54Z",
-        "provider": "muse-4",
-        "rejudge": [],
-        "run_id": "50085144791",
-        "taken_asks": []
-      },
       "2": {
         "area": "ai",
         "count": 4,
