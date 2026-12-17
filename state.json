@@ -88947,17 +88947,7 @@
     "provider": null,
     "requested": false,
     "run_id": null,
-    "running": {
-      "2": {
-        "area": "rules",
-        "count": 4,
-        "last_run": "2026-12-17T12:14:20Z",
-        "provider": "muse-1",
-        "rejudge": [],
-        "run_id": "50050345362",
-        "taken_asks": []
-      }
-    },
+    "running": {},
     "survey_on_at": "2026-12-17T12:14:20Z",
     "taken_asks": []
   },
