@@ -58454,6 +58454,13 @@
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
+    },
+    "8033": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-17T08:30:16Z",
+      "issue": 7977,
+      "kind": "revise"
     }
   },
   "labels_synced": "0aed8839a3551c80",
