@@ -59394,6 +59394,8 @@
       }
     },
     "8051": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-17T09:54:23Z",
@@ -59407,8 +59409,11 @@
         "trail": "- The formatted-tree test run is still compiling. Once it lands, I'll proceed through clippy, the full rules suite, the cards cross check, and both fuzz gates.\n- Verification so far is green across the board: formatting, clippy, all 3625 engine rules tests, and all 108 cards cross-invariant tests. The 200-seed fuzz gate is running now, and the Duos gate plus notes update follow it.\n- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the fuzz holds I14's sampled branches to I22 target legality\"} -->\n- I14's branch holder now runs the existing I22 per-pick legality check on every sampled branch, reusing the current stride and cap with no engine or spec changes.\n- What changed, in [invariants.rs](/home/runner/work/_temp/work/item-7971/crates/engine/src/testkit/invariants.rs):\n- - `listed_findings` judges each sampled body's listing via `listed_target_findings` on the probed state, and each accepted branch's recorded `target` draws via `target_draw_findings` plus the end state's open prompt via `offered_target_findings`. The draw record opens beside the run record around e\u2026\n- - `duos_listed_refused` does the same per branch: draws are mapped to their duel by `draw.state.seed` and reported under `duel N:`, and each changed duel's end state runs `offered_target_findings`. It skips the listing check because Duos lists `DuosActionBody`, not `ActionBody`.\n- - Header docs for I14/I22 and both holder doc comments now name I22; no new R-ids, so `spec check` is unaffected.\n- How I tested it (all commands run, all output seen):\n- - Four new proving tests in [crates/engine/tests/rules/invariants.rs](/home/runner/work/_temp/work/item-7971/crates/engine/tests/rules/invariants.rs): `i22_runs_on_i14_s_branches` (Dormant, Evasive-for-Spell, and across-the-slash listings fail with `I22` under the `I14 branch:` prefix; the legal ta\u2026\n- - `cargo test -p jackioh-engine --features testkit --test rules` gives 3625 passed, and `cargo test -p jackioh-cards --test cards cross::invariants` gives 108 passed.\n- - `cargo fmt --check`, `cargo clippy -p jackioh-engine --all-targets -- -D warnings`, and `cargo jackioh spec check` are clean.\n- - `cargo jackioh fuzz --seeds 200` and `cargo jackioh fuzz --duos` both exit 0 with no failures. The 1v1 wave took about 6 minutes wall clock including the release build and the Duos wave about 3 minutes; the per-branch addition is one listing check per sampled body (which early-returns when no pic\u2026\n- Decisions the issue didn't settle, with the rejected alternatives:\n- - The listing check runs per sampled body inside the branch loop rather than once per call before it, because each `ListedFinding` needs its branch action for the fuzz trace and one shared prefix keeps the message shape. No `legal_actions` call per branch either way.\n- - The listing is judged whatever the branch does (refused or panicked branches included), so a forged listing fails even when `reduce` refuses the illegal target itself.\n- - New finding chains go after the existing I19/I21/I23 chains so current finding order is unchanged.\n- A reviewer should look twice at the per-body `listed_target_findings` placement (one `AuraTable` per sampled body, bounded by the existing cap) and at the Duos draw-to-duel mapping fallback to the sender's duel when a draw's seed matches no duel.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-7971 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-7971/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 7971,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-17T11:01:02Z",
         "from_run": "50025492942",
         "gates": [
           {
@@ -59539,7 +59544,14 @@
         "source": "build",
         "until": "2026-12-17T11:29:29Z"
       },
+      "pending_request": false,
+      "provider": "muse-3",
       "queued_at": "2026-12-17T10:59:29Z",
+      "run_id": "pending:1cad3413-1797505212",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-17T11:01:02Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -59553,9 +59565,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-17T10:56:08Z",
+    "at": "2026-12-17T11:01:02Z",
     "url": "",
-    "what": "review #8049 on claude-7"
+    "what": "review #8051 on muse-3"
   },
   "last_sweep": {
     "at": "2026-12-17T10:52:14Z",
