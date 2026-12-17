@@ -56936,6 +56936,7 @@
       "queued_at": "2026-12-17T06:35:02Z",
       "run_id": "49993424425",
       "runs_on": "ubuntu-latest",
+      "spot_check_n": 1130,
       "started_at": "2026-12-17T06:36:26Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -83353,9 +83354,33 @@
         "title": "Patch: daily \"your move\" pushes go out together, so one slow device never holds up the rest",
         "tries": 0,
         "verdict": "clean"
+      },
+      {
+        "approver": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-1",
+          "tier": "strong"
+        },
+        "builder": {
+          "family": "claude",
+          "provider": "claude-1"
+        },
+        "difficulty": "medium",
+        "every": 5,
+        "head": "14aab4e991ebdc190b98e819084b615a2739ccf4",
+        "issue": 7952,
+        "merged_at": "2026-12-17T06:47:45Z",
+        "n": 1130,
+        "pr": 7961,
+        "queued_at": "2026-12-17T06:47:45Z",
+        "sha": "bbb0892da5b999a0187e261cc389e61f97a257fd",
+        "status": "queued",
+        "title": "Patch: the Duos triage names the AI team's share of refusals",
+        "tries": 0
       }
     ],
-    "count": 1129
+    "count": 1130
   },
   "statistics": {
     "at": "2026-12-17T06:46:33Z"
