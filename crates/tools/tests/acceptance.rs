@@ -9932,17 +9932,69 @@ fn oneshot_has_extra_path_arg(statement: &str) -> bool {
     false
 }
 
-/// Every plain one-shot `Command::new(BIN)` driver in the small binary-driving tests, as
-/// `<path>:<line>` of its `Command::new(BIN)` line (#8030): a statement to the next `;` that
-/// carries no piped stdin, no `.env(` and no extra path `.arg(`, so it could call the shared
-/// `support::jackioh` runner instead. `support.rs` says each binary-driving test file includes
-/// the shared module instead of carrying its own copies, so only files that include it are
-/// read; the genuinely different drivers stay as they are and are carved out here: a piped-stdin
-/// child (`agent.rs`, `replay.rs`, `replay_check.rs`), one setting its own environment
-/// (`changed_cards.rs`, `fuzz_json.rs`'s stalled wave), an extra path argument (`agent.rs`'s
-/// arena `--out`), and `acceptance.rs` with its own `BIN` and custom harnesses (the recursive
-/// help walk, the scratch-root, shellcheck, git and sh drivers). `support.rs` itself is not
-/// read either: its `Command::new(BIN)` is the shared runner's definition, not a copy.
+/// The exact custom one-shot `Command::new(BIN)` drivers the scan excuses, as
+/// (repo-relative path, enclosing `fn`): line numbers shift, so the key is the site, not
+/// the line (#8103). A genuinely new driver shape adds one entry here with its reason;
+/// anything else carrying piped stdin, `.env(` or an extra path `.arg(` fails until it
+/// joins this list (CLAUDE.md rule 15).
+const ONESHOT_ALLOWLIST: &[(&str, &str)] = &[
+    // Piped-stdin children.
+    ("crates/tools/tests/agent.rs", "spawn_agent"),
+    ("crates/tools/tests/replay.rs", "replay"),
+    ("crates/tools/tests/replay_check.rs", "replay_check"),
+    // An extra root path plus `GIT_TERMINAL_PROMPT`: one statement, so one entry.
+    ("crates/tools/tests/changed_cards.rs", "changed_cards_json"),
+    // Stall, heartbeat and thread environments, driven from a closure inside this test.
+    (
+        "crates/tools/tests/fuzz_json.rs",
+        "fuzz_json_stalled_wave_names_the_seed_and_exits_1",
+    ),
+    // An extra path for the arena `--out`.
+    ("crates/tools/tests/agent.rs", "zero_skill_hashes"),
+];
+
+/// The nearest preceding `fn <name>` item before `before` (a `//`-stripped file
+/// prefix ending at a `Command::new(BIN)` line): the enclosing function, which is what
+/// makes a driver inside a closure (the `fuzz_json.rs` stalled wave's `stalled` closure
+/// inside its test) matchable without parsing closures. Empty when no `fn` precedes it.
+fn oneshot_enclosing_fn(before: &str) -> &str {
+    let bytes = before.as_bytes();
+    let mut last: Option<(usize, usize)> = None;
+    let mut index = 0;
+    while index + 3 <= bytes.len() {
+        let is_fn = before[index..].starts_with("fn ")
+            && (index == 0 || !(bytes[index - 1].is_ascii_alphanumeric() || bytes[index - 1] == b'_'));
+        if is_fn {
+            let rest = &before[index + 3..];
+            let len = rest
+                .find(|c: char| !(c.is_ascii_alphanumeric() || c == '_'))
+                .unwrap_or(rest.len());
+            if len > 0 {
+                last = Some((index, len));
+            }
+            index += 3;
+        } else {
+            index += before[index..].chars().next().map_or(1, |c| c.len_utf8());
+        }
+    }
+    match last {
+        Some((start, len)) => &before[start + 3..start + 3 + len],
+        None => "",
+    }
+}
+
+/// Every one-shot `Command::new(BIN)` driver in the small binary-driving tests that the
+/// shared runner does not cover, as `<path>:<line>` of its `Command::new(BIN)` line
+/// (#8030, #8103): a statement to the next `;` that either could call the shared
+/// `support::jackioh` runner (no piped stdin, no `.env(`, no extra path `.arg(`), or
+/// carries one of those three custom shapes without an allowlist entry naming its
+/// (file, enclosing `fn`). `support.rs` says each binary-driving test file includes the
+/// shared module instead of carrying its own copies, so a `Command::new(BIN)` statement
+/// in a file without `#[path = "support.rs"]` fails too: the next custom plumbing lands
+/// in the helper or the allowlist, never in a third copy. Only `acceptance.rs` (its own
+/// `BIN` and custom harnesses: the recursive help walk, the scratch-root, shellcheck,
+/// git and sh drivers) and `support.rs` (the shared runner's definition, not a copy)
+/// are carved out by name.
 fn oneshot_plain_drivers(path: &str, text: &str) -> Vec<String> {
     if Path::new(path).file_name().is_some_and(|name| {
         // `acceptance.rs` drives the binary through its own harnesses, and `support.rs` is the
@@ -9951,9 +10003,7 @@ fn oneshot_plain_drivers(path: &str, text: &str) -> Vec<String> {
     }) {
         return Vec::new();
     }
-    if !text.contains("#[path = \"support.rs\"]") {
-        return Vec::new();
-    }
+    let has_marker = text.contains("#[path = \"support.rs\"]");
     let code: Vec<&str> = text
         .lines()
         .map(|line| line.split("//").next().unwrap_or(""))
@@ -9969,9 +10019,13 @@ fn oneshot_plain_drivers(path: &str, text: &str) -> Vec<String> {
             .map_or(joined.len(), |semi| start + semi);
         let statement = &joined[start..end];
         search = end;
-        let piped_stdin =
-            statement.contains(".stdin(") && (statement.contains("piped") || statement.contains("Stdio"));
-        if piped_stdin || statement.contains(".env(") || oneshot_has_extra_path_arg(statement) {
+        let enclosing = oneshot_enclosing_fn(&joined[..start]);
+        let custom = {
+            let piped_stdin =
+                statement.contains(".stdin(") && (statement.contains("piped") || statement.contains("Stdio"));
+            piped_stdin || statement.contains(".env(") || oneshot_has_extra_path_arg(statement)
+        };
+        if custom && has_marker && ONESHOT_ALLOWLIST.contains(&(path, enclosing)) {
             continue;
         }
         let line = joined[..start].matches('\n').count() + 1;
@@ -9995,7 +10049,7 @@ fn oneshot_each_plain_driver_uses_the_shared_runner() {
     drivers.sort();
     assert!(
         drivers.is_empty(),
-        "a one-shot `Command::new(BIN)` driver that could call `support::jackioh` instead (#8030): each binary-driving test file includes the shared module so the next change to that plumbing lands in one place; genuinely different drivers (a piped-stdin child, one setting its own environment, an extra path argument, `acceptance.rs`'s own harnesses) stay as they are: {drivers:?}"
+        "a one-shot `Command::new(BIN)` driver outside the shared runner (#8030, #8103): each binary-driving test file includes the shared module so the next change to that plumbing lands in one place; a genuinely new driver shape adds one allowlist entry (file, enclosing `fn`, reason) to `ONESHOT_ALLOWLIST`: {drivers:?}"
     );
 }
 
@@ -10005,30 +10059,69 @@ fn oneshot_the_scan_flags_a_plain_driver_and_passes_each_carve_out() {
     let plain = format!(
         "{module}#[test]\nfn planted() {{\n    let output = Command::new(BIN)\n        .args([\"fuzz\", \"--daily\", \"1/1\"])\n        .output()\n        .expect(\"jackioh runs\");\n}}\n"
     );
-    let piped = format!(
-        "{module}fn replay(stdin: &str) -> Output {{\n    let mut child = Command::new(BIN)\n        .arg(\"replay\")\n        .stdin(Stdio::piped())\n        .stdout(Stdio::piped())\n        .spawn()\n        .expect(\"start `jackioh replay`\");\n}}\n"
+    // A custom shape outside the allowlist: an extra path `.arg(` in a new location.
+    let unlisted_path_arg = format!(
+        "{module}fn planted_extra(out: &std::path::Path) {{\n    let output = Command::new(BIN)\n        .args([\"arena\", \"--a\", \"self\"])\n        .arg(out)\n        .output()\n        .expect(\"jackioh runs\");\n}}\n"
     );
-    let env = format!(
-        "{module}fn stalled() {{\n    let output: Output = Command::new(BIN)\n        .args([\"fuzz\", \"--from\", \"1\"])\n        .env(\"JACKIOH_SEED_STALL_BOUND_SECS\", \"0\")\n        .output()\n        .expect(\"jackioh runs\");\n}}\n"
-    );
-    let path_arg = format!(
-        "{module}fn hashes(b: &str, out: &std::path::Path) -> Vec<Value> {{\n    let output = Command::new(BIN)\n        .args([\"arena\", \"--a\", \"self\", \"--b\", b])\n        .arg(out)\n        .output()\n        .expect(\"run `jackioh arena`\");\n}}\n"
-    );
-    let cases = [
+    // A `BIN` driver in a file that never adopted the shared module.
+    let marker_less = "fn driving_without_support() {\n    let output = Command::new(BIN)\n        .args([\"fuzz\", \"--daily\", \"1/1\"])\n        .output()\n        .expect(\"jackioh runs\");\n}\n";
+    let failing = [
         ("crates/tools/tests/fuzz_daily.rs", plain.as_str()),
-        ("crates/tools/tests/replay.rs", piped.as_str()),
-        ("crates/tools/tests/changed_cards.rs", env.as_str()),
-        ("crates/tools/tests/agent.rs", path_arg.as_str()),
-        ("crates/tools/tests/acceptance.rs", plain.as_str()),
-        ("crates/tools/tests/support.rs", plain.as_str()),
+        ("crates/tools/tests/fuzz_daily.rs", unlisted_path_arg.as_str()),
+        ("crates/tools/tests/think.rs", marker_less),
     ];
     let mut drivers = Vec::new();
-    for (path, text) in &cases {
+    for (path, text) in &failing {
         drivers.extend(oneshot_plain_drivers(path, text));
     }
+    drivers.sort();
     assert_eq!(
         drivers,
-        ["crates/tools/tests/fuzz_daily.rs:6"],
-        "the scan flags only the planted plain driver, passing each carve-out (piped-stdin child, `.env(`, extra path `.arg(out)`, `acceptance.rs`, the shared runner's home): {drivers:?}"
+        [
+            "crates/tools/tests/fuzz_daily.rs:5",
+            "crates/tools/tests/fuzz_daily.rs:6",
+            "crates/tools/tests/think.rs:2",
+        ],
+        "the scan flags the planted plain driver, the planted extra-path driver outside the allowlist, and the marker-less `BIN` driver: {drivers:?}"
     );
+
+    // Each of the six allowlisted sites passes unchanged, with the shared-module marker
+    // present and its exact (file, enclosing `fn`).
+    let spawn = format!(
+        "{module}fn spawn_agent() -> Session {{\n    let mut child = Command::new(BIN)\n        .arg(\"agent\")\n        .stdin(Stdio::piped())\n        .stdout(Stdio::piped())\n        .spawn()\n        .expect(\"start `jackioh agent`\");\n}}\n"
+    );
+    let replay = format!(
+        "{module}fn replay(stdin: &str) -> Output {{\n    let mut child = Command::new(BIN)\n        .arg(\"replay\")\n        .stdin(Stdio::piped())\n        .stdout(Stdio::piped())\n        .spawn()\n        .expect(\"start `jackioh replay`\");\n}}\n"
+    );
+    let replay_check = format!(
+        "{module}fn replay_check(stdin: &str) -> Output {{\n    let mut child = Command::new(BIN)\n        .arg(\"replay-check\")\n        .stdin(Stdio::piped())\n        .stdout(Stdio::piped())\n        .spawn()\n        .expect(\"start `jackioh replay-check`\");\n}}\n"
+    );
+    let changed_cards = format!(
+        "{module}fn changed_cards_json(root: &Path) -> Map<String, Value> {{\n    let output = Command::new(BIN)\n        .args([\"changed-cards\", \"--json\", \"--root\"])\n        .arg(root)\n        .env(\"GIT_TERMINAL_PROMPT\", \"0\")\n        .output()\n        .expect(\"jackioh runs\");\n}}\n"
+    );
+    let stalled = format!(
+        "{module}fn fuzz_json_stalled_wave_names_the_seed_and_exits_1() {{\n    let stalled = || {{\n        let output: Output = Command::new(BIN)\n            .args([\"fuzz\", \"--from\", \"1\"])\n            .env(\"JACKIOH_SEED_STALL_BOUND_SECS\", \"0\")\n            .env(\"JACKIOH_SEED_HEARTBEAT_SECS\", \"0.01\")\n            .env(\"RAYON_NUM_THREADS\", \"2\")\n            .output()\n            .expect(\"jackioh runs\");\n    }};\n}}\n"
+    );
+    let hashes = format!(
+        "{module}fn zero_skill_hashes(b: &str, out: &std::path::Path) -> Vec<Value> {{\n    let output = Command::new(BIN)\n        .args([\"arena\", \"--a\", \"self\", \"--b\", b])\n        .arg(out)\n        .output()\n        .expect(\"run `jackioh arena`\");\n}}\n"
+    );
+    let allowed = [
+        ("crates/tools/tests/agent.rs", spawn.as_str()),
+        ("crates/tools/tests/replay.rs", replay.as_str()),
+        ("crates/tools/tests/replay_check.rs", replay_check.as_str()),
+        ("crates/tools/tests/changed_cards.rs", changed_cards.as_str()),
+        ("crates/tools/tests/fuzz_json.rs", stalled.as_str()),
+        ("crates/tools/tests/agent.rs", hashes.as_str()),
+    ];
+    for (path, text) in &allowed {
+        let drivers = oneshot_plain_drivers(path, text);
+        assert!(
+            drivers.is_empty(),
+            "the allowlisted site `{path}` passes unchanged: {drivers:?}"
+        );
+    }
+
+    // The filename carve-outs stay silent.
+    assert!(oneshot_plain_drivers("crates/tools/tests/acceptance.rs", &plain).is_empty());
+    assert!(oneshot_plain_drivers("crates/tools/tests/support.rs", &plain).is_empty());
 }
