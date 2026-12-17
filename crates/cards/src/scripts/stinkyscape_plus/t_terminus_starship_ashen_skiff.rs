@@ -1,7 +1,8 @@
 //! S+ Ashen Skiff, a Terminus Starship (SPEC §8.12 row T-terminus-starship-ashen-skiff;
-//! §6.1 Dormant, Starship; R3539001, R6216004, R3539000).
-//! One of the ten #6216 added, 4 mana of pieces: The Last Voyage and The Far Vagabond summon it holding
-//! its loadout; its script is the shared Terminus hull (`c080_the_last_voyage::terminus_hull`).
+//! §6.1 Dormant, Starship; R3539001, R6216004, R3539000, R767000).
+//! One of the ten #6216 added, (4) of pieces until #7203 added Scourge Mortar mk5 for (8) (R7203020): The
+//! Last Voyage and The Far Vagabond summon it holding its loadout; its script is the shared Terminus hull
+//! (`c080_the_last_voyage::terminus_hull`).
 
 use jackioh_engine::prelude::*;
 
@@ -9,9 +10,13 @@ pub const ID: &str = "stinkyscapeplus-t-terminus-starship-ashen-skiff";
 
 const MINERAL: &str = "stinkyscapeplusplus-005"; // Mineral Launcher (2)
 const PATCHER: &str = "stinkyscape-093"; // Patcher Nanobots (2)
+const MORTAR: &str = "stinkyscapeplus-148"; // Scourge Mortar mk5 (4)
 
-/// R3539001: the fixed loadout it comes holding.
-pub const PIECES: &[&str] = &[MINERAL, PATCHER];
+/// R3539001, R7203020: the fixed loadout it comes holding, its old pieces with Scourge Mortar mk5.
+pub const PIECES: &[&str] = &[MINERAL, PATCHER, MORTAR];
+
+/// R767000: its (4) loadout until issue #7203.
+pub const PIECES_BEFORE_7203: &[&str] = &[MINERAL, PATCHER];
 
 pub fn script() -> CardScripts {
     crate::scripts::stinkyscape_plus::c080_the_last_voyage::terminus_hull()
@@ -19,8 +24,23 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use super::{ID, PIECES};
+    use super::{ID, PIECES, PIECES_BEFORE_7203};
     use crate::scripts::stinkyscape_plus::c080_the_last_voyage::assert_terminus;
+
+    fn mana(pieces: &[&str]) -> i32 {
+        crate::register_all();
+        pieces
+            .iter()
+            .map(|piece| jackioh_engine::prelude::query_cost(&crate::card_def(piece)))
+            .sum()
+    }
+
+    #[test]
+    fn r7203020_holds_8_mana_its_old_pieces_and_scourge_mortar_mk5() {
+        assert_eq!(mana(PIECES), 8);
+        assert_eq!(mana(PIECES_BEFORE_7203), 4, "until #7203");
+        assert!(PIECES.starts_with(PIECES_BEFORE_7203), "it keeps its old pieces");
+    }
 
     #[test]
     fn r3539001_comes_holding_its_pieces_dormant_with_no_launch_by_hand() {

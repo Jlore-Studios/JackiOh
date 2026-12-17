@@ -2706,6 +2706,17 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
         "fragment:cold-sun-holds-beam-mk5",
         crate::scripts::stinkyscape_plus::c155_the_far_vagabond::script_before_7368,
     ),
+    // #7203 (R7203020): the twenty's loadouts before eight hulls gained Stinkyscape+ pieces.
+    (
+        crate::scripts::stinkyscape_plus::c080_the_last_voyage::ID,
+        "fragment:terminus-starships-gain-stinkyscape-plus-pieces",
+        crate::scripts::stinkyscape_plus::c080_the_last_voyage::script_before_7203,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c155_the_far_vagabond::ID,
+        "fragment:terminus-starships-gain-stinkyscape-plus-pieces",
+        crate::scripts::stinkyscape_plus::c155_the_far_vagabond::script_before_7203,
+    ),
 ];
 
 /// R767000, R7373000: S #144 before #7373, a card made to fuse revealing it too, here to keep its file under
