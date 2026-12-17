@@ -63586,13 +63586,6 @@
     "8132": {
       "action": "plan",
       "asks": [],
-      "build_next": {
-        "from_run": "50171568035",
-        "model": "muse-spark-1.3-contributor",
-        "provider": "muse-3",
-        "since": "2026-12-17T22:26:49Z",
-        "until": "2026-12-17T22:56:49Z"
-      },
       "difficulty_by": {
         "at": "2026-12-17T22:26:35Z",
         "difficulty": "medium",
@@ -63601,6 +63594,19 @@
         "why": "none of the five hard lines holds: single-app UI prop plumbing in Prompt.tsx plus tests, not engine rules, AI, cross-crate, migration, or ~40 files"
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          7962
+        ],
+        "building": [
+          7962
+        ],
+        "ends": "2026-12-18T00:30:29Z",
+        "paths": [
+          "apps/web/src/game/Prompt.tsx"
+        ],
+        "since": "2026-12-17T22:30:29Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-17T22:23:10Z",
