@@ -83027,27 +83027,8 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "7951": {
-        "at": "2026-12-17T06:07:50Z",
-        "why": "Confirmed stay_turn_share 0.75 Unscreened at crates/ai/src/config.rs:1780-1782, priced via evaluate.rs:556-575 with r7319000_ scenes, and no open screen covers it."
-      },
-      "7952": {
-        "at": "2026-12-17T06:07:56Z",
-        "why": "Confirmed loader keeps ai_rejected at analysis/jackioh_records/__init__.py:964 and duos.rs:1164-1169 while notebook 03 cells 21/23 print only rejected, so the split changes no verdict."
-      },
-      "7953": {
-        "at": "2026-12-17T06:08:01Z",
-        "why": "Confirmed slumber_waiting_share 0.5 untuned at crates/ai/src/config.rs:1773-1774, read in evaluate.rs:1850-1853 with slumber scenes, and no open screen covers it."
-      }
-    },
+    "auto": {},
     "auto_approved": [
-      "2026-12-16T05:27:34Z",
-      "2026-12-16T05:27:34Z",
-      "2026-12-16T05:28:36Z",
-      "2026-12-16T05:28:36Z",
-      "2026-12-16T06:00:37Z",
-      "2026-12-16T06:00:37Z",
       "2026-12-16T06:38:58Z",
       "2026-12-16T07:02:00Z",
       "2026-12-16T07:02:00Z",
@@ -83122,7 +83103,10 @@
       "2026-12-17T02:56:56Z",
       "2026-12-17T03:35:59Z",
       "2026-12-17T05:16:01Z",
-      "2026-12-17T05:21:14Z"
+      "2026-12-17T05:21:14Z",
+      "2026-12-17T06:08:03Z",
+      "2026-12-17T06:08:03Z",
+      "2026-12-17T06:08:03Z"
     ],
     "decided": [
       {
