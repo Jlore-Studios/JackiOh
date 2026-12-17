@@ -57382,7 +57382,8 @@
     "7971": {
       "owner": "muse-1",
       "owner_since": "2026-12-17T07:35:22Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "0aed8839a3551c80",
@@ -83846,13 +83847,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-22T06:18:47Z",
-        "number": 4467,
-        "title": "Patch: a daily test holds the ladder skill knob's order, full skill over mid over miss",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-22T16:01:54Z",
         "number": 4450,
         "title": "Patch: the engine module and the scene data that load before any card shows have a download budget, held on every pull request as the first load's is",
@@ -85244,6 +85238,13 @@
         "at": "2026-12-17T07:35:28Z",
         "number": 7970,
         "title": "Patch: every hand-written Units-plus-Backrow row pair reads one shared BOTH_ROWS, held by a scan",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-17T07:35:36Z",
+        "number": 7971,
+        "title": "Patch: the fuzz holds I14's sampled branches to I22 target legality",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
