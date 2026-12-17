@@ -57712,11 +57712,11 @@
       "action": "plan",
       "asks": [],
       "difficulty_by": {
-        "at": "2026-12-17T23:20:22Z",
+        "at": "2026-12-17T23:27:18Z",
         "difficulty": "medium",
         "provider": "claude-3",
-        "tier": "strong",
-        "why": "the after-merge spot-check's follow-up of #8138, a medium change"
+        "tier": "medium",
+        "why": "Only two test assertions in apps/admin/src/Dashboard.test.tsx change, so none of the five hard lines (engine rules, AI, cross-crate design, migration, 40+ files) holds."
       },
       "failures": 0,
       "forced": false,
