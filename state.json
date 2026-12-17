@@ -57677,6 +57677,15 @@
       },
       "failures": 0,
       "forced": false,
+      "handoff": {
+        "at": "2026-12-17T08:02:21Z",
+        "family": "claude",
+        "kind": "plan",
+        "notes": "# Plan (sonnet, medium)\n\nRating: the change alters the AI's decisions (`crates/ai/src/config.rs`, an evolve weight in play and keep decisions). That is rule 2, so it is hard.\n\n<!-- bot: {\"difficulty\": \"hard\", \"why\": \"Rule 2: it changes the AI's decision weights in crates/ai/src/config.rs and rests on a multi-core-hour fork screen, so a strong model plans and builds it.\"} -->\n\n# Notes\n\n",
+        "provider": "claude-1",
+        "reason": "planned on sonnet",
+        "trail": "- said: Rating: the change alters the AI's decisions (`crates/ai/src/config.rs`, an evolve weight in play and keep decisions). That is rule 2, so it is hard. <!-- bot: {\"difficulty\": \"hard\", \"why\": \"Rule 2: it changes the AI's decision weights in crates/ai/src/config.rs and rests on a multi-core-hour fork \u2026"
+      },
       "in_lane": true,
       "interruptions": 0,
       "kind": "build",
