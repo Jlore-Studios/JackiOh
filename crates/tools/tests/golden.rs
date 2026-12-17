@@ -1,7 +1,7 @@
 //! `golden record` then `golden check` on the built `jackioh` (#1641, #2578): five recorded games replay
 //! clean, and a state hash doctored in the first is named by seed, step, hash and action, with exit 1;
 //! `--force` puts the cards named in both decks of every game recorded (#559); `golden check` with no file
-//! folds the hotseat, co-op, handicapped, run-start, dealt, last-boards, Glitch-boards, classic, meditative and stinkyscape fixtures alone; `--start` and `--format` record a dungeon
+//! folds the hotseat, co-op, handicapped, run-start, dealt, last-boards, Glitch-boards, core, classic, meditative and stinkyscape fixtures alone; `--start` and `--format` record a dungeon
 //! fight, dealt seats, last boards, Glitch boards or a format game that replays clean and names a doctored hash
 //! (#7332); and `golden bless`, retired, fails pointing to `golden record`.
 
@@ -225,7 +225,7 @@ fn golden_check_names_a_record_outside_the_golden_seed_range_and_exits_1() {
 }
 
 #[test]
-fn golden_check_with_no_file_folds_the_ten_pinned_fixtures_alone_and_exits_0() {
+fn golden_check_with_no_file_folds_the_eleven_pinned_fixtures_alone_and_exits_0() {
     let output = jackioh(&["golden", "check"]);
     let out = stdout(&output);
     assert!(output.status.success(), "{out}{}", stderr(&output));
@@ -313,7 +313,7 @@ const START_FIXTURE_SEED: &str = "1";
 /// golden.rs's `STINKYSCAPE_FIXTURE_SEED`.
 const STINKYSCAPE_FIXTURE_SEED: &str = "19";
 
-const START_FIXTURES: [StartFixture; 6] = [
+const START_FIXTURES: [StartFixture; 7] = [
     StartFixture {
         label: "dealt",
         file: "dealt-golden.json",
@@ -334,6 +334,13 @@ const START_FIXTURES: [StartFixture; 6] = [
         seed: START_FIXTURE_SEED,
         hash: "f06a77f3",
         flags: &["--start", "glitch-boards", "--core"],
+    },
+    StartFixture {
+        label: "core",
+        file: "core-golden.json",
+        seed: START_FIXTURE_SEED,
+        hash: "d4242deb",
+        flags: &["--format", "core"],
     },
     StartFixture {
         label: "classic",

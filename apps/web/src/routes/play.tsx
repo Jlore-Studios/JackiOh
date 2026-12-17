@@ -68,7 +68,8 @@ import { PlayHub } from "./PlayHub.tsx";
 import { playCards } from "./playModes.ts";
 import { QueuePanel, Verdict, type QueuePicks } from "./QueuePanel.tsx";
 import { playTestid, playWaitTestid } from "./playTestids.ts";
-import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
+import { t, useLocale } from "../i18n/i18n.ts";
+import { recentGamesWord } from "../game/countWords.ts";
 import { attempt, messageOf } from "../net/errors.ts";
 import { waitWords } from "../net/queueReadout.ts";
 import { getStored, setStored } from "../net/storage.ts";
@@ -107,9 +108,7 @@ export { waitWords };
 
 /** R640002: the games that ended in the last hour, bot games among them. */
 export function recentGamesWords(games: number): string {
-  return games === 1
-    ? t("{count} game played in the last hour", { count: formatNumber(1) })
-    : t("{count} games played in the last hour", { count: formatNumber(games) });
+  return recentGamesWord(games);
 }
 
 /** `net/liveGame.ts` names the modes, for the shell's queue banner too (R3728002); kept here for this file's importers. */

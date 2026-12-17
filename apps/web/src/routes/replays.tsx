@@ -20,6 +20,7 @@ import { CatalogContext, lookupFromDefs } from "../game/catalog.ts";
 import { FormatBadge } from "../game/FormatPicker.tsx";
 import type { CardLookup } from "../game/catalog.ts";
 import { formatDateTime, formatNumber, t, useLocale } from "../i18n/i18n.ts";
+import { turnsWord } from "../game/countWords.ts";
 import { getReplays } from "../net/api.ts";
 import type { OnlineReplayListing } from "../net/api.ts";
 import { BackLayer } from "../net/backLayers.ts";
@@ -111,7 +112,7 @@ function practiceKind(row: PracticeReplayListing): string {
 
 /** How long the game ran, in turns. */
 function turnsText(turns: number): string {
-  return turns === 1 ? t("{turns} turn", { turns: formatNumber(1) }) : t("{turns} turns", { turns: formatNumber(turns) });
+  return turnsWord(turns);
 }
 
 /**

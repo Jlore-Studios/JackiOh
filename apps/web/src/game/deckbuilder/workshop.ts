@@ -32,6 +32,7 @@ export function joinNames(names: readonly string[]): string {
 }
 
 export { cardsWord } from "../countWords.ts";
+import { copyNameWord } from "../countWords.ts";
 
 /** Card names as the reader reads them, listed as a sentence. */
 export function cardNames(ids: readonly string[], catalog: CatalogSnapshot): string {
@@ -88,7 +89,7 @@ export function copyName(name: string, taken: readonly string[], nameLength: num
   for (let number = 1; ; number += 1) {
     const candidate = fitName(
       name,
-      (base) => (number === 1 ? t("{name} (copy)", { name: base }) : t("{name} (copy {number})", { name: base, number })),
+      (base) => copyNameWord(base, number),
       nameLength,
     );
     if (!used.has(candidate.toLowerCase())) return candidate;
