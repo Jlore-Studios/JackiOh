@@ -1651,6 +1651,40 @@ async fn a_push_subscription_answered_429_is_kept() {
     assert_eq!(left, vec![format!("{push_api}/push/1/gone"), format!("{push_api}/push/2/live")]);
 }
 
+/// §9.13: the settings count the held push devices, and no one else's.
+#[tokio::test]
+async fn s913_settings_push_devices_counts_the_held_subscriptions() {
+    let app = app_with(None, TestAppOptions::default()).await;
+    let (ada, bo) = friends(&app).await;
+    let devices = |settings: &Value| settings["pushDevices"].as_u64().expect("a device count");
+    let held = |n: i64, who: &Account| PushSubRow {
+        id: format!("sub-{n}-{}", who.id.as_str()),
+        profile_id: who.id.clone(),
+        endpoint: format!("https://push.example.test/{}-{n}", who.id.as_str()),
+        p256dh: format!("p256dh-{n}"),
+        auth: format!("auth-{n}"),
+        created_at: n,
+    };
+    let settings = api_expect(200, &app, "GET", "/api/daily/settings", &ada.token, Value::Null).await;
+    assert_eq!(devices(&settings), 0, "{settings}");
+    q!(app, push_subs_add(&held(0, &ada)));
+    let settings = api_expect(200, &app, "GET", "/api/daily/settings", &ada.token, Value::Null).await;
+    assert_eq!(devices(&settings), 1, "{settings}");
+    for n in 1..10_i64 {
+        q!(app, push_subs_add(&held(n, &ada)));
+    }
+    q!(app, push_subs_add(&held(0, &bo)));
+    // The read counts without fetching the secrets: no full-row push read is logged.
+    let calls = record_store_calls(&app).await;
+    let settings = api_expect(200, &app, "GET", "/api/daily/settings", &ada.token, Value::Null).await;
+    assert_eq!(devices(&settings), 10, "{settings}");
+    let settings = api_expect(200, &app, "GET", "/api/daily/settings", &bo.token, Value::Null).await;
+    assert_eq!(devices(&settings), 1, "{settings}");
+    let seen = calls.lock().expect("the call log").clone();
+    assert!(seen.contains(&"pushSubs.count".to_string()), "{seen:?}");
+    assert!(!seen.iter().any(|call| call == "pushSubs.of" || call == "pushSubs.ofMany"), "{seen:?}");
+}
+
 /// R5725000: a push carries only `title`, `body` and `url`, never a seed or a hand's card.
 #[tokio::test]
 async fn r5725000_a_push_carries_only_its_title_body_and_url() {

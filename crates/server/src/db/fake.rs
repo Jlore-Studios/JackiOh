@@ -5831,6 +5831,17 @@ pub fn push_subs_of(f: &mut FakeTx<'_>, profile_id: &str) -> Result<Vec<PushSubR
     Ok(rows)
 }
 
+/// How many subscriptions [`push_subs_of`] would return, without reading their secrets.
+pub fn push_subs_count(f: &mut FakeTx<'_>, profile_id: &str) -> Result<usize, StoreError> {
+    call(f, "pushSubs.count")?;
+    Ok(f.tables()
+        .daily
+        .push_subs
+        .iter()
+        .filter(|row| row.profile_id == profile_id)
+        .count())
+}
+
 /// [`push_subs_of`] for every kept id in one call.
 pub fn push_subs_of_many(
     f: &mut FakeTx<'_>,
