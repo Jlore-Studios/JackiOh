@@ -59940,7 +59940,8 @@
     "8058": {
       "owner": "muse-2",
       "owner_since": "2026-12-17T11:44:39Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "0aed8839a3551c80",
@@ -86406,13 +86407,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-24T18:42:59Z",
-        "number": 4767,
-        "title": "Patch: seedGame checks the route resolved its fixture decks",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-24T13:50:10Z",
         "number": 4730,
         "title": "Patch: a banned account's open queue tickets pair with no one",
@@ -87804,6 +87798,13 @@
         "title": "Patch: a card extracted in a dungeon run is never dealt back into that run by a pack, a shop or an event",
         "verdict": "came to nothing",
         "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-17T11:44:47Z",
+        "number": 8058,
+        "title": "Patch: GIGA placement pads follow the board through the shared boxes follower",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
       }
     ],
     "declined": [
