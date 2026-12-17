@@ -55752,11 +55752,10 @@
       "kind": "revise",
       "last_findings": [],
       "live": "resolving",
-      "merge_owner": "claude-7",
       "merge_owner_gave_up": {
-        "at": "2026-12-17T13:49:42Z",
-        "provider": "claude-3",
-        "sha": "3294ba1d62e4e28c6ad5d35924b4c1bdb1d75d9d"
+        "at": "2026-12-17T17:37:26Z",
+        "provider": "claude-7",
+        "sha": "49be64feee44f1f2aa5b4433b2f7852a5bf12349"
       },
       "pending_request": false,
       "provider": "claude-7",
