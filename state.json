@@ -58810,6 +58810,13 @@
     },
     "8039": {
       "action": "build",
+      "archived": {
+        "at": "2026-12-17T18:00:10Z",
+        "branch": "",
+        "head": "",
+        "pr": null,
+        "why": "Close issue #8039 as won't-fix. You answered \"1\" to the earlier question, which means no AI code change and no SHADOW_BAN edit. There is nothing left for the bot to build or deliver. Closing it also stops the loop where the harness keeps sending back the empty diff. The daily `sweep --write` will settle the remaining bans, and a person can open a narrower issue for any card worth a priced fix, such as stinkyscapeplus-052/053 (the drills) or stinkyscape-004 Radiant."
+      },
       "asks": [],
       "died": 0,
       "difficulty_by": {
@@ -58819,8 +58826,6 @@
         "tier": "medium",
         "why": "the planner gave no rating line"
       },
-      "failures": 1,
-      "forced": false,
       "handoff": {
         "at": "2026-12-17T17:53:49Z",
         "family": "claude",
@@ -58831,34 +58836,25 @@
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md 2>/dev/null | head -80; git log --oneline -3; git diff f8d55fbcb...HEAD --stat | tail -3\"}\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the AI plays the cards its sweep found it never plays\"} --> ## Summary **This branch has no code change, on purpose.** The reviewer's one blocking finding (\"the branch has no change from main\") is accurate. It is the outcome the issue's person chose, so\u2026"
       },
       "interruptions": 0,
-      "kind": "build",
       "last_findings": [],
       "live": "building",
-      "owner": "claude-7",
-      "owner_since": "2026-12-17T17:22:43Z",
-      "owner_why": "handed off from `claude-6`: `claude-6` is busy: its lanes are all taken",
-      "pending_request": false,
+      "owner": "",
       "planned_at": "2026-12-17T09:57:25Z",
       "planned_by": "`claude-6` (claude, `sonnet`, medium)",
       "planned_by_id": "claude-6",
       "planned_model": "sonnet",
       "planned_tier": "medium",
       "provider": "claude-7",
-      "question": "Should the night bot leave the AI as it is for these cards, or should a person pick which cards are worth a priced fix and screen it in a longer session?",
-      "queued_at": "2026-12-17T17:21:46Z",
-      "requested_by": "jgoetzmann-bot",
-      "round_tier": "medium",
+      "question": "Close issue #8039 as won't-fix. You answered \"1\" to the earlier question, which means no AI code change and no SHADOW_BAN edit. There is nothing left for the bot to build or deliver. Closing it also stops the loop where the harness keeps sending back the empty diff. The daily `sweep --write` will settle the remaining bans, and a person can open a narrower issue for any card worth a priced fix, such as stinkyscapeplus-052/053 (the drills) or stinkyscape-004 Radiant.",
       "run_id": "50119865182",
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-17T17:56:28Z",
-      "stop_requested": false,
       "strike_log": [
         "the run failed: built and checked; its own review run, on this subscription, reviews it next, with 1 finding(s) of its checks still open"
       ],
       "strikes": 1,
       "suggestion": true,
-      "taken_asks": [],
-      "verdict_rounds": 0
+      "taken_asks": []
     },
     "8040": {
       "action": "build",
