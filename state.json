@@ -84031,18 +84031,8 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "7975": {
-        "at": "2026-12-17T07:58:33Z",
-        "why": "Confirmed death 0.5 as untuned at crates/ai/src/config.rs:1775-1776 (defined 1491-1494, R2424000), with readable-only probes and the improve.md fork-screen keeping only on forkEdgeLow above 0."
-      },
-      "7976": {
-        "at": "2026-12-17T07:58:38Z",
-        "why": "Confirmed evolve 0.5 and event 0.25 as untuned at crates/ai/src/config.rs:1796-1799 (defined 1520-1527, R4648000), with the improve.md fork-screen holding evolve_event_share fixed and keeping only on forkEdgeLow above 0."
-      }
-    },
+    "auto": {},
     "auto_approved": [
-      "2026-12-16T07:57:19Z",
       "2026-12-16T08:05:42Z",
       "2026-12-16T08:05:42Z",
       "2026-12-16T08:35:07Z",
@@ -84120,7 +84110,9 @@
       "2026-12-17T06:51:14Z",
       "2026-12-17T07:04:44Z",
       "2026-12-17T07:35:27Z",
-      "2026-12-17T07:35:27Z"
+      "2026-12-17T07:35:27Z",
+      "2026-12-17T07:58:40Z",
+      "2026-12-17T07:58:40Z"
     ],
     "decided": [
       {
