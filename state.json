@@ -57357,19 +57357,16 @@
       "file_wait": {
         "behind": [
           7942,
-          7885,
           7951,
           7953
         ],
         "building": [
-          7885,
           7951,
           7953
         ],
         "ends": "2026-12-17T10:30:05Z",
         "paths": [
-          "crates/ai/src/config.rs",
-          "spec/09-architecture/9.9-practice-ai.md"
+          "crates/ai/src/config.rs"
         ],
         "since": "2026-12-17T08:30:05Z"
       },
