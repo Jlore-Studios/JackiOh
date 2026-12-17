@@ -57747,7 +57747,8 @@
     "8155": {
       "owner": "muse-1",
       "owner_since": "2026-12-17T23:53:21Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "0aed8839a3551c80",
@@ -84238,13 +84239,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-22T16:01:54Z",
-        "number": 4450,
-        "title": "Patch: the engine module and the scene data that load before any card shows have a download budget, held on every pull request as the first load's is",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-22T01:20:38Z",
         "number": 4425,
         "title": "Patch: the fuzz plays practice sandbox games, using the sandbox's tools at random mid-game",
@@ -85635,6 +85629,13 @@
         "at": "2026-12-17T23:53:36Z",
         "number": 8153,
         "title": "Patch: the sweep counts the turn a tracked play was made as affordable and playable",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-17T23:53:45Z",
+        "number": 8155,
+        "title": "Patch: notebook 03 gives every AI lane its own color",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
