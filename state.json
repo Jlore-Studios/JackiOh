@@ -78520,41 +78520,6 @@
         "approver": {
           "family": "claude",
           "model": "opus",
-          "provider": "claude-3",
-          "tier": "strong"
-        },
-        "builder": {
-          "family": "claude",
-          "provider": "claude-3"
-        },
-        "difficulty": "hard",
-        "done_at": "2026-11-27T02:54:26Z",
-        "every": 5,
-        "findings": 0,
-        "head": "bede0539d54f392033596adb3198dbb2b7224a82",
-        "issue": 5036,
-        "merged_at": "2026-11-27T02:41:55Z",
-        "n": 620,
-        "pr": 5094,
-        "queued_at": "2026-11-27T02:41:55Z",
-        "reviewer": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-6",
-          "tier": "strong"
-        },
-        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/45930427985",
-        "sha": "9cafcdb7a9f6d4bc19202ec76644cf65551bc479",
-        "started_at": "2026-11-27T02:47:45Z",
-        "status": "done",
-        "title": "Patch: deeper card stats, X6, Decisiveness on the Experimental tab's Running and Versions",
-        "tries": 0,
-        "verdict": "clean"
-      },
-      {
-        "approver": {
-          "family": "claude",
-          "model": "opus",
           "provider": "claude-7",
           "tier": "strong"
         },
@@ -82030,7 +81995,9 @@
           "provider": "claude-7"
         },
         "difficulty": "medium",
+        "done_at": "2026-12-17T03:24:37Z",
         "every": 5,
+        "findings": 0,
         "head": "5ab0cebc0486268f0f19eb2965632830cd7aa802",
         "issue": 7840,
         "merged_at": "2026-12-17T03:18:47Z",
@@ -82043,12 +82010,13 @@
           "provider": "claude-1",
           "tier": "strong"
         },
-        "run_id": "pending:cc0ed6d6-1797477676",
+        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/49967021828",
         "sha": "75cbea440f21315d4da2bfd794d91afdbda870d9",
         "started_at": "2026-12-17T03:21:58Z",
-        "status": "queued",
+        "status": "done",
         "title": "Patch: the /stats table headers explain themselves on touch",
-        "tries": 0
+        "tries": 0,
+        "verdict": "clean"
       }
     ],
     "count": 1120
