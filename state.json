@@ -57296,9 +57296,11 @@
         "by": "`claude` (strong)",
         "sha": "aa3fc80651c508c145d25d3a57c6a20af53f3de6"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-17T22:11:30Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-17T22:38:10Z",
         "family": "claude",
@@ -57308,6 +57310,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md | head -30; cd apps/web/src; grep -n \\\"turn-plate-number\\\" game/board.css; grep -n \\\"prompt-count\\\\|prompt-streak\\\" game/prompt.css; grep -n \\\"card-bar-button__meta\\\" g\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8116/apps/web/src/game; sed -n 2774,2815p board.css; sed -n 74,90p prompt.css; sed -n 544,556p prompt.css; sed -n 20,40p cardBarButton.css; sed -n 50\u2026\n- Bash: {\"command\": \"python3 - <<'E'\\nimport re\\ndef sub(p,old,new):\\n s=open(p).read(); assert s.count(old)==1,(p,old); open(p,'w').write(s.replace(old,new))\\nT=\\\"font-variant-numeric: tabular-nums;\\\"\\nsub(\u2026\n- Bash: {\"command\": \"sleep 100; tail -30 /tmp/claude-1001/-home-runner-work--temp-work-item-8116/60640a54-8759-4abc-b4c4-198cc7efaa07/tasks/biblufjib.output\"}\n- said: Still building the WASM; wait.\n- Bash: {\"command\": \"sleep 240; tail -20 /tmp/claude-1001/-home-runner-work--temp-work-item-8116/60640a54-8759-4abc-b4c4-198cc7efaa07/tasks/biblufjib.output\", \"timeout\": 300000}\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the board's live tallies read in tabular numerals\"} --> All eight live tallies now draw their digits in tabular numerals, and `typography.test.ts` pins each one. The test file passes (54 tests). I ran nothing else: no other web test files, eslint or typ\u2026"
       },
+      "interruptions": 0,
       "issue": 8116,
       "kind": "review",
       "live": "reviewing",
