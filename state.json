@@ -63978,6 +63978,8 @@
       }
     },
     "8138": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-17T22:03:15Z",
@@ -63991,8 +63993,11 @@
         "trail": "- Bash: {\"command\": \"head -c 3000 .bot-notes.md | head -50; sed -n 60,175p apps/admin/src/Audit.tsx\"}\n- Bash: {\"command\": \"sed -n 45,80p apps/admin/src/section.ts; grep -n \\\"Apply\\\\|Older keeps\\\" apps/admin/src/Dashboard.test.tsx | sed -n 1,40p\"}\n- Bash: {\"command\": \"sed -n 905,1020p apps/admin/src/Dashboard.test.tsx\"}\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='apps/admin/src/Audit.tsx'\\ns=open(p).read()\\nold=\\\"\\\"\\\" setDateError(null);\\n setApplied({ profileId\\\"\\\"\\\"\\nnew=\\\"\\\"\\\" if (since.ms !== undefined && until.ms !== un\u2026\n- said: Whitespace mismatch in the first anchor (the `old` lacked the exact indentation of the following line).\n- Bash: {\"command\": \"grep -n \\\"setDateError(null)\\\" -A2 apps/admin/src/Audit.tsx | cat -A | head\"}\n- Bash: {\"command\": \"sed -i 's/setApplied({ profileId\\\"\\\"\\\"/setApplied({ profileId: profileInput\\\"\\\"\\\"/; s/^new=\\\"\\\"\\\" if/new=\\\"\\\"\\\" if/' /dev/null; python3 - <<'EOF'\\np='apps/admin/src/Audit.tsx'\\ns=open(p)\u2026\n- said: Now the tests.\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='apps/admin/src/Dashboard.test.tsx'\\ns=open(p).read()\\nmarker=' it(\\\"Clear empties the time window too\\\", async () => {'\\ntests=''' it(\\\"Apply with Since after Until\u2026\n- Bash: {\"command\": \"cp apps/admin/src/Audit.tsx /tmp/Audit.new && git checkout apps/admin/src/Audit.tsx && pnpm exec vitest run --project admin apps/admin/src/Dashboard.test.tsx 2>&1 | grep -E \\\"FAIL|Tests \u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the admin Audit filter names a since-after-until range before sending it\"} --> Apply on the admin Audit tab now refuses a Since later than Until before it sends anything. It shows `since must not be after until` in the existing date-error slot (`role=\"a\u2026"
       },
       "issue": 8130,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-17T22:36:27Z",
         "from_run": "50168478792",
         "gates": [
           {
@@ -64117,7 +64122,11 @@
         "source": "build",
         "until": "2026-12-17T23:04:47Z"
       },
+      "pending_request": false,
+      "provider": "claude-6",
       "queued_at": "2026-12-17T22:34:47Z",
+      "run_id": "pending:b5a93746-1797546938",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17171995483,
@@ -64135,6 +64144,9 @@
         "provider": "claude-6",
         "run": "50168478792"
       },
+      "started_at": "2026-12-17T22:36:27Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -64148,9 +64160,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-17T22:31:54Z",
+    "at": "2026-12-17T22:36:27Z",
     "url": "",
-    "what": "build #8134 on muse-3"
+    "what": "review #8138 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-17T22:11:48Z",
