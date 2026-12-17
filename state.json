@@ -55756,11 +55756,10 @@
       "kind": "revise",
       "last_findings": [],
       "live": "fixing-ci",
-      "merge_owner": "claude-3",
       "merge_owner_gave_up": {
-        "at": "2026-12-17T06:29:17Z",
-        "provider": "claude-7",
-        "sha": "e257f8cef67ffc1f9776c2ee275d0c983dbd27cc"
+        "at": "2026-12-17T13:49:42Z",
+        "provider": "claude-3",
+        "sha": "3294ba1d62e4e28c6ad5d35924b4c1bdb1d75d9d"
       },
       "pending_request": false,
       "provider": "claude-6",
