@@ -57541,6 +57541,8 @@
       }
     },
     "8140": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-17T21:41:29Z",
@@ -57554,8 +57556,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: pin the Assault day deal with a checksum\"} -->\n- The day deal now has a checksum pin, mirroring the run map's. A new test folds an FNV-1a hash over the dealt days for the three `ASSAULT_WALK_DAYS` plus a full year of 2027 dates (each day serialized exactly as the byte-for-byte test does, so order changes move it) and asserts the golden `0x0b75_b4\u2026\n- How I tested it: the new test passes on this base; a temporary mutation swapping two entries of the synthetic content's `doctrinal` pool counts failed it with a fresh `re-record: 0x\u2026` hash (then reverted). Full proving runs all passed: `cargo test -p jackioh-run` (296 passed, 0 failed, 1 ignored), \u2026\n- Decisions the task didn't settle, with rejected alternatives:\n- - The plan's inline `year().iter()` chain wouldn't compile (temporary borrow), so the test binds `let walked = year();` first and chains `walked.iter().map(String::as_str)` after the walk days. I rejected collecting into one vector because the chained iterator keeps the walk-days-first order with n\u2026\n- - The three walk days also occur inside the year sweep, so they're folded twice. I kept the plan's literal \"walk days first, then the year\" rather than deduplicating, since the overlap is harmless and matches the specified sweep shape.\n- - The plan's `cargo test -p jackioh-run --features testkit` doesn't work as written (the `testkit` feature lives on `jackioh-engine`, not `jackioh-run`); I ran the crate's tests without that flag, which is how this crate's suite runs.\n- - The golden constant lives inside the test function rather than at module scope, keeping the pin next to its only use; the map pin inlines its literal instead, but a named `GOLDEN` reads better beside the re-record comment.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-8126 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-8126/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 8126,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-17T22:54:48Z",
         "from_run": "50164398091",
         "gates": [
           {
@@ -57679,7 +57684,14 @@
         "source": "build",
         "until": "2026-12-17T23:13:42Z"
       },
+      "pending_request": false,
+      "provider": "muse-4",
       "queued_at": "2026-12-17T22:43:42Z",
+      "run_id": "pending:086b1d35-1797548038",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-17T22:54:48Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -57693,9 +57705,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-17T22:53:45Z",
+    "at": "2026-12-17T22:54:48Z",
     "url": "",
-    "what": "review #8139 on claude-1"
+    "what": "review #8140 on muse-4"
   },
   "last_sweep": {
     "at": "2026-12-17T22:31:53Z",
