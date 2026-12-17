@@ -59610,6 +59610,15 @@
       "failures": 0,
       "feedback_since": "2026-12-17T12:04:13Z",
       "forced": false,
+      "handoff": {
+        "at": "2026-12-17T12:13:51Z",
+        "family": "claude",
+        "kind": "work",
+        "notes": "## State\n- Revision (ci): e2e smoke red only because `e2e component (changed)` was cancelled at its 10-min timeout; all shards passed.\n- Ran the same 18 component specs locally (shard-specs.mjs --component-changed, cypress --component chrome): 465 passed, 0 failed, ~2 min run.\n- No code change needed; ci_local passed.\n## Log\n- built wasm (3.5 min), ran component specs: all passed.\n",
+        "provider": "claude-3",
+        "reason": "the failing CI check passed locally and nothing needed changing, so CI runs again on the same head, with no commit",
+        "trail": "- Bash: {\"command\": \"cat .bot-notes.md 2>/dev/null | head -40; git status --short | head\"}\n- Bash: {\"command\": \"grep -n \\\"component\\\" .github/workflows/ci.yml | head -30; ls .bot-journal.md\"}\n- Bash: {\"command\": \"sed -n 1749,1800p .github/workflows/ci.yml; cd e2e && node scripts/shard-specs.mjs --component-changed 2>&1 | head\"}\n- Bash: {\"command\": \"JACKIOH_SMOKE_DIFF=1 node scripts/shard-specs.mjs --component-changed 2>&1 | tail -5; git diff --name-only origin/main...HEAD 2>&1 | head; grep -n \\\"COMPONENT_CHANGED_BUDGET_S\\\" scripts/\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8052/e2e; which google-chrome chromium chrome 2>&1 | head -2; ls ~/.cache/Cypress 2>&1 | head -2; ls ../apps/web/src/wasm/pkg 2>&1 | head -2\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8052 && (time sh scripts/build-wasm.sh) > /tmp/wasm.log 2>&1; tail -5 /tmp/wasm.log\", \"timeout\": 600000}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8052/e2e && SPECS=$(JACKIOH_SMOKE_DIFF=1 node scripts/shard-specs.mjs --component-changed 2>/dev/null | tail -1) && (time timeout 560 pnpm exec cypre\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8052 && git status --short | head -3; cat > .bot-notes.md <<'EOF'\\n## State\\n- Revision (ci): e2e smoke red only because `e2e component (changed)` wa\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the three match-found navigations share one delayed-navigation hook\", \"ci_local\": \"passed\"} --> **CI revision: no code change.** The `e2e smoke` job failed because `e2e component (changed)` was cancelled when it ran out of its 10-minute `timeout-minutes\u2026"
+      },
       "interruptions": 0,
       "issue": 8041,
       "kind": "revise",
