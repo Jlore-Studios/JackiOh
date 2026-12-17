@@ -56140,6 +56140,13 @@
         "sha": "333af44332a6e0768e8cf989de367dc9e75de95f",
         "tiers": {}
       }
+    },
+    "7944": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-17T03:14:47Z",
+      "issue": 7931,
+      "kind": "revise"
     }
   },
   "labels_synced": "0aed8839a3551c80",
