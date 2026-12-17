@@ -59181,13 +59181,13 @@
         "approver": {
           "family": "muse",
           "model": "muse-spark-1.3-contributor",
-          "provider": "muse-1",
+          "provider": "muse-2",
           "tier": "medium"
         },
-        "at": "2026-12-17T13:51:04Z",
-        "built_by": "muse-1",
+        "at": "2026-12-17T14:51:02Z",
+        "built_by": "muse-2",
         "by": "`muse` (medium)",
-        "sha": "6c8f9a189b36531aea691a89db811435759e1819"
+        "sha": "ef6e61296ee978ecf33fa139aefd0ab42ff347f3"
       },
       "died": 0,
       "difficulty": "medium",
@@ -59208,7 +59208,7 @@
       "kind": "review",
       "last_findings": [],
       "live": "reviewing",
-      "merge_owner": "muse-1",
+      "merge_owner": "muse-2",
       "pending_request": false,
       "provider": "muse-2",
       "question": "",
