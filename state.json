@@ -61878,6 +61878,13 @@
         "sha": "c0afcfec7f2c61fba343a091b7ae4c6763e3aeeb",
         "tiers": {}
       }
+    },
+    "8091": {
+      "difficulty": "hard",
+      "failures": 0,
+      "feedback_since": "2026-12-17T13:28:18Z",
+      "issue": 7599,
+      "kind": "revise"
     }
   },
   "labels_synced": "0aed8839a3551c80",
