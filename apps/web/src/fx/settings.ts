@@ -9,7 +9,7 @@
 
 import { useSyncExternalStore } from "react";
 
-import { localStorageOrNull } from "../net/storage.ts";
+import { localStorageOrNull, readStoredJson } from "../net/storage.ts";
 import { readSettings as readPanelSettings, subscribeSettings as subscribePanelSettings } from "../settings/store.ts";
 import { isRecord, isSafeKey } from "../wire/json.ts";
 import { FX_INTENSITY_SCALE, FX_SETTINGS_KEY, FX_SPEED_DEFAULT, FX_SPEED_MAX, FX_SPEED_MIN } from "./constants.ts";
@@ -60,15 +60,7 @@ export function normalizeFxSettings(raw: unknown): FxSettings {
 
 /** Absent, throwing or unparsable storage gives the frozen `DEFAULT_FX_SETTINGS` itself; sharing it is safe. */
 export function loadFxSettings(storage?: Storage | null): FxSettings {
-  try {
-    const store = storage === undefined ? localStorageOrNull() : storage;
-    if (store === null) return DEFAULT_FX_SETTINGS;
-    const text = store.getItem(FX_SETTINGS_KEY);
-    if (text === null) return DEFAULT_FX_SETTINGS;
-    return normalizeFxSettings(JSON.parse(text));
-  } catch {
-    return DEFAULT_FX_SETTINGS;
-  }
+  return readStoredJson(FX_SETTINGS_KEY, normalizeFxSettings, () => DEFAULT_FX_SETTINGS, storage);
 }
 
 function persist(settings: FxSettings): void {

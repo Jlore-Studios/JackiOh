@@ -16,7 +16,7 @@ import { getDaily, type DailyList } from "../net/daily.ts";
 import { attempt } from "../net/errors.ts";
 import { readSession } from "../net/session.ts";
 import { getFriends, getSharedReplays, type FriendsList, type SharedReplay } from "../net/social.ts";
-import { getStored, setStored } from "../net/storage.ts";
+import { readStoredJson, setStored } from "../net/storage.ts";
 import { pollWhileVisible } from "../game/net.ts";
 import { noteFriends, onFriendsPush } from "../together/socialPoll.ts";
 import { INBOX_MIN_GAP_MS, INBOX_POLL_MS, INBOX_SEEN_KEY, INBOX_SEEN_MAX } from "./config.ts";
@@ -38,13 +38,14 @@ export type InboxReads = {
 
 /** Anything but a list of text reads as none. */
 function storedSeen(): string[] {
-  try {
-    const raw = getStored(INBOX_SEEN_KEY);
-    const parsed: unknown = raw === null ? [] : JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed.filter((key): key is string => typeof key === "string") : [];
-  } catch {
-    return [];
-  }
+  return readStoredJson(
+    INBOX_SEEN_KEY,
+    (parsed) => {
+      const list: unknown = parsed;
+      return Array.isArray(list) ? list.filter((key): key is string => typeof key === "string") : [];
+    },
+    () => [],
+  );
 }
 
 function freshReads(): InboxReads {

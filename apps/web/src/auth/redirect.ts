@@ -12,7 +12,7 @@ import {
 import { paths } from "../net/navigate.ts";
 import type { Session } from "../net/session.ts";
 import { tokenClaim } from "./claims.ts";
-import { getStored, removeStored, sessionStorageOrNull, setStored } from "../net/storage.ts";
+import { getStored, readStoredJson, removeStored, sessionStorageOrNull, setStored } from "../net/storage.ts";
 
 export type SessionLinkType = "signup" | "invite" | "magiclink" | "email_change";
 
@@ -206,23 +206,23 @@ function writeRecoveryMirror(value: HeldRecovery | null): void {
 
 /** Treat the storage mirror as untrusted: only a session with an access token survives. */
 function readRecoveryMirror(): HeldRecovery | null {
-  const raw = getStored(RECOVERY_STORAGE_KEY, sessionStorageOrNull());
-  if (raw === null) return null;
-  try {
-    const value = JSON.parse(raw) as { session?: unknown; email?: unknown } | null;
-    const session = value?.session as { accessToken?: unknown; refreshToken?: unknown; expiresAt?: unknown } | undefined;
-    if (typeof session?.accessToken !== "string" || session.accessToken.length === 0) return null;
-    return {
-      session: {
-        accessToken: session.accessToken,
-        refreshToken: typeof session.refreshToken === "string" ? session.refreshToken : null,
-        expiresAt: typeof session.expiresAt === "number" ? session.expiresAt : null,
-      },
-      email: typeof value?.email === "string" ? value.email : null,
-    };
-  } catch {
-    return null;
-  }
+  return readStoredJson(
+    RECOVERY_STORAGE_KEY,
+    (value) => {
+      const session = value.session as { accessToken?: unknown; refreshToken?: unknown; expiresAt?: unknown } | undefined;
+      if (typeof session?.accessToken !== "string" || session.accessToken.length === 0) return null;
+      return {
+        session: {
+          accessToken: session.accessToken,
+          refreshToken: typeof session.refreshToken === "string" ? session.refreshToken : null,
+          expiresAt: typeof session.expiresAt === "number" ? session.expiresAt : null,
+        },
+        email: typeof value.email === "string" ? value.email : null,
+      };
+    },
+    () => null,
+    sessionStorageOrNull(),
+  );
 }
 
 export function holdRecoverySession(session: Session, email: string | null): void {

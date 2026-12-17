@@ -1,7 +1,7 @@
 // The vibration switch (R669, issue #259), in this browser's `localStorage` only; nothing here throws.
 
 import { useSyncExternalStore } from "react";
-import { getStored, setStored } from "../net/storage.ts";
+import { readStoredJson, setStored } from "../net/storage.ts";
 import { isRecord } from "../wire/json.ts";
 
 export type HapticsSettings = { vibration: boolean };
@@ -18,12 +18,7 @@ export function parseHapticsSettings(raw: unknown): HapticsSettings {
 }
 
 function load(): HapticsSettings {
-  try {
-    const text = getStored(HAPTICS_SETTINGS_KEY);
-    return text === null ? { ...DEFAULT_HAPTICS_SETTINGS } : parseHapticsSettings(JSON.parse(text));
-  } catch {
-    return { ...DEFAULT_HAPTICS_SETTINGS };
-  }
+  return readStoredJson(HAPTICS_SETTINGS_KEY, parseHapticsSettings, () => ({ ...DEFAULT_HAPTICS_SETTINGS }));
 }
 
 let current: HapticsSettings | null = null;

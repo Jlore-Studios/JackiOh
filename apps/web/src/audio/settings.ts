@@ -8,7 +8,7 @@ import { useSyncExternalStore } from "react";
 import { isRecord, isSafeKey } from "../wire/json.ts";
 import { AUDIO_SETTINGS_KEY, MUSIC_STATIONS } from "./constants.ts";
 import type { AudioSettings, MusicStation } from "./types.ts";
-import { getStored, setStored } from "../net/storage.ts";
+import { readStoredJson, setStored } from "../net/storage.ts";
 
 export const DEFAULT_AUDIO_SETTINGS: Readonly<AudioSettings> = Object.freeze({
   master: 0.8,
@@ -77,17 +77,12 @@ const subscriptions = new Set<Subscription>();
 const unsavedSubscriptions = new Set<() => void>();
 let storageHandler: ((event: Event) => void) | null = null;
 
-function parseStored(text: string): Readonly<AudioSettings> {
-  try {
-    return Object.freeze(parseAudioSettings(JSON.parse(text)));
-  } catch {
-    return DEFAULT_AUDIO_SETTINGS;
-  }
-}
-
 function loadFromStorage(): Readonly<AudioSettings> {
-  const text = getStored(AUDIO_SETTINGS_KEY);
-  return text === null ? DEFAULT_AUDIO_SETTINGS : parseStored(text);
+  return readStoredJson(
+    AUDIO_SETTINGS_KEY,
+    (parsed): Readonly<AudioSettings> => Object.freeze(parseAudioSettings(parsed)),
+    () => DEFAULT_AUDIO_SETTINGS,
+  );
 }
 
 function notify(next: AudioSettings): void {
@@ -140,8 +135,7 @@ function installStorageListener(): void {
     const key = (event as StorageEvent).key;
     // A null key is `localStorage.clear()` in another tab; any other key is not ours.
     if (key != null && key !== AUDIO_SETTINGS_KEY) return;
-    const text = getStored(AUDIO_SETTINGS_KEY);
-    const next = text === null ? DEFAULT_AUDIO_SETTINGS : parseStored(text);
+    const next = loadFromStorage();
     cache = next;
     // R6984000: storage holds something else now, so nothing this page wrote is owed to it.
     unsaved = false;

@@ -3,7 +3,7 @@
 
 import { useSyncExternalStore } from "react";
 import { isRecord } from "../wire/json.ts";
-import { getStored, setStored } from "../net/storage.ts";
+import { parseStoredJson, readStoredJson, setStored } from "../net/storage.ts";
 
 export type Settings = {
   dragToPlay: boolean;
@@ -70,22 +70,26 @@ const subscriptions = new Set<() => void>();
 const unsavedSubscriptions = new Set<() => void>();
 
 export function parseSettings(raw: unknown): Settings {
-  const next: Settings = { ...DEFAULT_SETTINGS };
+  if (typeof raw === "string") return parseStoredJson(raw, pickSettings, () => ({ ...DEFAULT_SETTINGS }));
   try {
-    const value: unknown = typeof raw === "string" ? JSON.parse(raw) : raw;
-    if (!isRecord(value)) return next;
-    for (const key of SETTING_KEYS) {
-      const candidate = value[key];
-      if (typeof candidate === "boolean") next[key] = candidate;
-    }
-    return next;
+    return isRecord(raw) ? pickSettings(raw) : { ...DEFAULT_SETTINGS };
   } catch {
+    // A record whose field throws on read takes every default.
     return { ...DEFAULT_SETTINGS };
   }
 }
 
+function pickSettings(value: Record<string, unknown>): Settings {
+  const next: Settings = { ...DEFAULT_SETTINGS };
+  for (const key of SETTING_KEYS) {
+    const candidate = value[key];
+    if (typeof candidate === "boolean") next[key] = candidate;
+  }
+  return next;
+}
+
 function loadStored(): Settings {
-  return Object.freeze(parseSettings(getStored(SETTINGS_STORAGE_KEY)));
+  return Object.freeze(readStoredJson(SETTINGS_STORAGE_KEY, pickSettings, () => ({ ...DEFAULT_SETTINGS })));
 }
 
 /**

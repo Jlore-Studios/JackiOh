@@ -8,7 +8,7 @@ import { getPlayerSettings, putPlayerSettings, type PlayerSettingsAccountCopy, t
 import type { Account } from "../net/gate.ts";
 import { isCount, isRecord, isSafeKey } from "../wire/json.ts";
 import { SETTINGS_GROUPS, type SettingsGroup } from "./groups.ts";
-import { getStored, setStored } from "../net/storage.ts";
+import { readStoredJson, setStored } from "../net/storage.ts";
 
 /** Per group, when this device last changed it (epoch ms). Not a setting. */
 export const SETTINGS_SYNC_STORAGE_KEY = "jackioh.settings.sync.v1";
@@ -90,20 +90,20 @@ export function retrySettingsSync(): void {
 
 
 function readClock(): Record<string, number> {
-  try {
-    // Stryker disable next-line StringLiteral: with nothing stored, JSON.parse("") throws into the catch, which answers the same empty clock as a parsed null
-    const raw: unknown = JSON.parse(getStored(SETTINGS_SYNC_STORAGE_KEY) ?? "null");
-    if (!isRecord(raw)) return {};
-    const clock: Record<string, number> = {};
-    for (const [id, at] of Object.entries(raw)) {
-      // Issue #4015: a stored key from outside never becomes an object key.
-      if (!isSafeKey(id)) continue;
-      if (isCount(at) && at > 0) clock[id] = at;
-    }
-    return clock;
-  } catch {
-    return {};
-  }
+  return readStoredJson(
+    SETTINGS_SYNC_STORAGE_KEY,
+    (raw) => {
+      const clock: Record<string, number> = {};
+      if (!isRecord(raw)) return clock;
+      for (const [id, at] of Object.entries(raw)) {
+        // Issue #4015: a stored key from outside never becomes an object key.
+        if (!isSafeKey(id)) continue;
+        if (isCount(at) && at > 0) clock[id] = at;
+      }
+      return clock;
+    },
+    () => ({}),
+  );
 }
 
 function writeClock(clock: Record<string, number>): void {

@@ -9,7 +9,7 @@ import { TUTORIAL_PROGRESS_KEY, TUTORIAL_PROGRESS_VERSION } from "./config.ts";
 import { FIELD_GUIDE } from "./discoveries.ts";
 import { TUTORIAL_LESSONS, currentLessonId, type TutorialLesson } from "./lessons.ts";
 import { isRecord } from "../wire/json.ts";
-import { getStored, setStored } from "../net/storage.ts";
+import { parseStoredJson, readStoredJson, setStored } from "../net/storage.ts";
 
 export type TutorialHiddenChoice = {
   readonly hidden: boolean;
@@ -78,15 +78,11 @@ function normalize(
 
 /** Untrusted stored data must parse to the current shape or become no progress. */
 export function parseTutorialProgress(raw: unknown): TutorialProgress {
+  return typeof raw === "string" ? parseStoredJson(raw, progressFrom, () => EMPTY) : progressFrom(raw);
+}
+
+function progressFrom(value: unknown): TutorialProgress {
   try {
-    let value: unknown = raw;
-    if (typeof value === "string") {
-      try {
-        value = JSON.parse(value) as unknown;
-      } catch {
-        return EMPTY;
-      }
-    }
     if (!isRecord(value) || value.v !== TUTORIAL_PROGRESS_VERSION || !Array.isArray(value.completed)) return EMPTY;
     const found = Array.isArray(value.found) ? (value.found as unknown[]) : [];
     const lost = Array.isArray(value.lost) ? (value.lost as unknown[]) : [];
@@ -97,12 +93,7 @@ export function parseTutorialProgress(raw: unknown): TutorialProgress {
 }
 
 function loadStored(): TutorialProgress {
-  try {
-    const raw = getStored(TUTORIAL_PROGRESS_KEY);
-    return raw === null ? EMPTY : parseTutorialProgress(raw);
-  } catch {
-    return EMPTY;
-  }
+  return readStoredJson(TUTORIAL_PROGRESS_KEY, progressFrom, () => EMPTY);
 }
 
 function persist(progress: TutorialProgress): void {
