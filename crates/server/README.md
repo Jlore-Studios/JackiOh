@@ -714,7 +714,10 @@ tab's two tables (`versions?mode=all&scope=all`, `versions?mode=all&scope=major`
 when. A read of one of those answers by anyone but a dev account, while the server holds none of the figures
 it is cut from, answers the row kept under its catalog version at once (`Tx::stats_answers_get`); when the
 generation moved or the build changed since, it also starts one refresh beside it, whose load writes the row
-again. With no row it waits for a load, as before. A write or read that fails is logged
+again. With no row it waits for a load, as before. A load that replaces a snapshot past its time and reads the
+generation the held snapshot's own load read reads no totals: it keeps that snapshot's figures from then and
+writes no answers, theirs standing (R7809000, `stats.snapshot.renewed`); Fetch live never renews, and
+`cutover.yml`'s dev-stats step bumps the generation with the rows it replaces. A write or read that fails is logged
 (`stats.answers.write_failed`, `stats.answers.read_failed`) and fails no answer. Fetch live drops every row
 (`Tx::stats_answers_clear`). Each load also keeps the win-rate table a match's snapshot is cut from, under
 `win-rates`, which no route answers: the bot pool's refresh (R3049002) reads that row alone
