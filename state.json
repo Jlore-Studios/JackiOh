@@ -56211,6 +56211,15 @@
       "failures": 0,
       "feedback_since": "2026-12-17T08:39:11Z",
       "forced": false,
+      "handoff": {
+        "at": "2026-12-17T09:10:00Z",
+        "family": "claude",
+        "kind": "work",
+        "notes": "## State\n- #7948 (issue #7906): items 1-6, 9, 10 done in earlier runs (chip, revealed hand, resolving card, heroAside, thinking/status lines, rail, expanded coach in fixed slot). Spec 63 added.\n- Cross-review finding (pass 5, sonnet): items 7 (collapsed phone coach panel) and 8 (lesson HUD) are still in flow; PR said \"Closes #7906\".\n- Decision: DEFER 7 and 8, no code change this pass. Reason: floating them means re-budgeting the phone --card-h in a size-container board and placing a strip over the opponent's top rows (hand/hero); cannot be verified without a browser run here, and a wrong guess covers live controls. Report says: take \"Closes\" off, follow-up issue for 7+8 needed (no GitHub access from the bot).\n- Dead ends: none.\n## Log\n- pass 5: read Coach.tsx/tutorial.css/practice.css; no code edits.\n",
+        "provider": "claude-7",
+        "reason": "built and checked; its own review run, on this subscription, reviews it next",
+        "trail": "- Bash: {\"command\": \"sed -n '/^## State/,/^## Log/p' .bot-notes.md | head -60; git status --short | head\"}\n- Grep: {\"pattern\": \"coach--panel|practice-hud|tutorial-hud|coach-slot\", \"path\": \"/home/runner/work/_temp/work/item-7948/apps/web/src\", \"glob\": \"*.{css,tsx}\", \"output_mode\": \"content\", \"head_limit\": 60}\n- Bash: {\"command\": \"cd apps/web/src; sed -n 320,345p tutorial/tutorial.css; sed -n 640,760p tutorial/tutorial.css; sed -n 1415,1470p practice/practice.css; sed -n 290,360p tutorial/Coach.tsx\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7948; grep -n -i \\\"coach\\\\|hud\\\" apps/web/src/game/board.css | head -40; grep -n -i \\\"tutorial-hud\\\\|practice-hud\\\" apps/web/src/tutorial/tutorial.cs\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7948; git diff df55b570d...HEAD | grep -n -i \\\"7906\\\\|closes\\\" | head -20; ls .bot-journal.md 2>&1; git diff df55b570d...HEAD --stat -- patches docs \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7948; cat > .bot-notes.md <<'EOF'\\n## State\\n- #7948 (issue #7906): items 1-6, 9, 10 done in earlier runs (chip, revealed hand, resolving card, heroA\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: in-game chrome draws over the board and never resizes it (items 1-6, 9, 10 of #7906)\"} --> I changed no code in this pass. The finding holds: items 7 and 8 of #7906 are not done, so this pull request should not close #7906. ## The finding I checked the \u2026"
+      },
       "interruptions": 0,
       "issue": 7906,
       "kind": "revise",
