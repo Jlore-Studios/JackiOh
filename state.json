@@ -89242,17 +89242,7 @@
     "provider": null,
     "requested": false,
     "run_id": null,
-    "running": {
-      "1": {
-        "area": "ai",
-        "count": 4,
-        "last_run": "2026-12-17T13:02:28Z",
-        "provider": "muse-2",
-        "rejudge": [],
-        "run_id": "50059094660",
-        "taken_asks": []
-      }
-    },
+    "running": {},
     "survey_on_at": "2026-12-17T13:02:28Z",
     "taken_asks": []
   },
