@@ -12,9 +12,8 @@
 //!   5. LISTED (I14, R7358000): at setup and every `listed_stride()`-th state, each seat's listed actions (up
 //!      to `I14_ACTION_CAP`) reduced on a copy, never logged, each owed acceptance and a branch the
 //!      invariants hold (`DuosInvariantMonitor::listed`), as the 1v1 waves hold theirs.
-//!   6. UNLISTED (I8, §10.7): at setup and every `unlisted_stride()`-th state (listed stride under
-//!      `cargo test`), each seat's forged `Duel` bodies to the wave's reducer on a copy, each owed a
-//!      refusal unless listed (`DuosInvariantMonitor::unlisted`), as the 1v1 waves hold theirs.
+//!   6. UNLISTED (I8, §10.7): at setup and every `unlisted_stride()`-th state, each seat's forged `Duel`
+//!      bodies reduced on a copy, each owed a refusal unless listed (`DuosInvariantMonitor::unlisted`).
 //!
 //! A seed fixes the game: its setup rotates as a co-op match is made (§13.7, #1573), some seats on a dealt
 //! deck (R433), the four decks one seeded shuffle of `FUZZ_POOL` at each seat's size (R184), the policy's
@@ -820,7 +819,7 @@ where
     let stride = if cfg!(test) { 1 } else { I6_GATE_STRIDE };
     let probe_stride = probe_stride();
     let listed_stride = listed_stride();
-    // I8 forges per seat: under `cargo test` it takes the listed stride (seed 7: 22 s to 117 s).
+    // Under `cargo test` I8 takes the listed stride: stride 1 took seed 7 from 22 s to 117 s.
     let unlisted_stride = if cfg!(test) {
         listed_stride
     } else {
@@ -828,7 +827,6 @@ where
     };
     let mut setup = monitor.after(&begun.events, &state);
     setup.extend(monitor.hidden(&state));
-    // I8 forges through the wave's reducer on a copy (never logged).
     setup.extend(monitor.unlisted(&state, probe));
     // I14 (R7358000) after the step's own checks: its branches' run records would close the step's.
     setup.extend(monitor.listed(&state, probe));
@@ -2979,7 +2977,7 @@ mod tests {
 
         use super::*;
 
-        /// Accepts I8's forged attack (§4.2); the rest runs as `duos_reduce` does.
+        /// Accepts I8's forged attack; the rest is `duos_reduce`.
         fn accepts_forged_attack(state: &DuosState, action: &DuosAction) -> DuosReduceResult {
             if action.nonce == I8_NONCE
                 && matches!(
@@ -3001,7 +2999,6 @@ mod tests {
         #[test]
         fn i8_a_duos_seed_whose_unlisted_duel_attack_is_accepted_fails_naming_duel_seat_and_action() {
             let outcome = fuzz_duos_seed_with(7, accepts_forged_attack, |_, _, _, _| {});
-            // Filed as `invariant`, as 1v1 files I8.
             let error = outcome.error.clone().expect("seed 7 fails");
             assert!(duos_signature(&error).starts_with("[invariant] "), "{error}");
             let lines = failure_lines(&[outcome], &Forcing::default());
@@ -3010,7 +3007,6 @@ mod tests {
             assert!(line.starts_with("seed 7: at step "), "{line}");
             assert!(line.contains(": duel "), "{line}");
             assert!(line.contains("I8 unlisted attack accepted: "), "{line}");
-            // A Duos seat, not the duel's player.
             assert!(
                 DUOS_SEATS
                     .into_iter()
