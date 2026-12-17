@@ -4078,12 +4078,16 @@ button.modifier-badge[data-open="true"] {
     white-space: nowrap;
   }
 
-  .game[data-rail-top="true"] .match-ranks__short > .username {
+  /* #7838 wraps the name in BadgeBubble's tap span (data-tap-note), so the wrapper is the
+     line's direct child now, not the bdi: it shrinks the way the name did, and stays out of the
+     rule below, so a long name still gives way at its own ellipsis (username.css). */
+  .game[data-rail-top="true"] .match-ranks__short > .username,
+  .game[data-rail-top="true"] .match-ranks__short > [data-tap-note]:has(> .username) {
     flex: 0 1 auto;
     min-width: 0;
   }
 
-  .game[data-rail-top="true"] .match-ranks__short > :not(.username) {
+  .game[data-rail-top="true"] .match-ranks__short > :not(.username):not([data-tap-note]:has(> .username)) {
     flex: none;
   }
 
