@@ -55881,6 +55881,7 @@
       "queued_at": "2026-12-17T04:41:31Z",
       "run_id": "49977861655",
       "runs_on": "ubuntu-latest",
+      "spot_check_n": 1125,
       "started_at": "2026-12-17T04:42:52Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -82710,9 +82711,33 @@
         "title": "Patch: the /stats table headers explain themselves on touch",
         "tries": 0,
         "verdict": "clean"
+      },
+      {
+        "approver": {
+          "family": "muse",
+          "model": "muse-spark-1.3-contributor",
+          "provider": "muse-3",
+          "tier": "medium"
+        },
+        "builder": {
+          "family": "muse",
+          "provider": "muse-3"
+        },
+        "difficulty": "medium",
+        "every": 5,
+        "head": "728c1aa973138587ff5a469d37edf91482d1a76b",
+        "issue": 7916,
+        "merged_at": "2026-12-17T05:18:54Z",
+        "n": 1125,
+        "pr": 7941,
+        "queued_at": "2026-12-17T05:18:54Z",
+        "sha": "e391448739341c306ad232ad9541c49ad3ffd003",
+        "status": "queued",
+        "title": "Patch: daily \"your move\" pushes go out together, so one slow device never holds up the rest",
+        "tries": 0
       }
     ],
-    "count": 1124
+    "count": 1125
   },
   "statistics": {
     "at": "2026-12-17T05:16:26Z"
