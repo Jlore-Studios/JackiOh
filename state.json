@@ -63212,15 +63212,8 @@
       }
     },
     "8121": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "50153559988",
-        "model": "sonnet",
-        "provider": "claude-1",
-        "since": "2026-12-17T20:48:21Z",
-        "until": "2026-12-17T21:18:21Z"
-      },
       "difficulty_by": {
         "at": "2026-12-17T20:48:08Z",
         "difficulty": "medium",
@@ -63239,10 +63232,9 @@
         "reason": "planned on sonnet",
         "trail": "- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-8121/crates/tools/tests/fixtures/hashes.rs\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-8121/crates/tools/tests/golden.rs\", \"offset\": 230, \"limit\": 180}\n- Grep: {\"pattern\": \"hashes|fixtures\", \"path\": \"/home/runner/work/_temp/work/item-8121/crates/tools/tests\", \"output_mode\": \"content\", \"glob\": \"*.rs\", \"head_limit\": 40}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-8121/crates/tools/tests/golden.rs\", \"limit\": 40}\n- Grep: {\"pattern\": \"fixtures/hashes|hashes\\\\.rs|a3eb4b0b|8bd8bdd6\", \"path\": \"/home/runner/work/_temp/work/item-8121\", \"output_mode\": \"content\", \"glob\": \"!{target,node_modules,.git}/**\", \"head_limit\": 40}\n- Grep: {\"pattern\": \"const [A-Z_]*(HASH|SEED)\", \"path\": \"/home/runner/work/_temp/work/item-8121/crates/tools/src/golden.rs\", \"output_mode\": \"content\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8121/crates/tools/tests && sed -n 8,26p replay.rs; sed -n 8,26p replay_check.rs; grep -n \\\"hashes::\\\\|HANDICAP\\\" replay.rs replay_check.rs | head; gr\u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-8121/.bot-plan.md\", \"content\": \"## Decisions\\n\\n- **Dead-code trap (the one real risk).** `tests/fixtures/hashes.rs` is included by three integration-\u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"Test-only change in crates/tools/tests (4 files): no engine, AI, cross-crate design or migration, and nowhere near 40 files.\"} -->"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-1",
       "owner_since": "2026-12-17T20:45:04Z",
       "owner_why": "handed off from `muse-1`: `muse-1` is busy: its lanes are all taken",
@@ -63255,9 +63247,9 @@
       "provider": "claude-1",
       "queued_at": "2026-12-17T20:41:17Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "50153559988",
+      "run_id": "pending:86d56e8f-1797540826",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-17T20:45:04Z",
+      "started_at": "2026-12-17T20:54:48Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -63429,9 +63421,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-17T20:53:31Z",
+    "at": "2026-12-17T20:54:48Z",
     "url": "",
-    "what": "revise #8104 on claude-7"
+    "what": "build #8121 on claude-1"
   },
   "last_sweep": {
     "at": "2026-12-17T20:29:43Z",
