@@ -57204,6 +57204,8 @@
       "owner_why": "it suggested it (`suggestions.survey_on`)"
     },
     "7969": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-17T07:02:08Z",
@@ -57217,8 +57219,11 @@
         "trail": "- No change since last time \u2014 the twin test is still running, and the layer-budget run, fmt, and eslint remain queued behind it.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-7963 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-7963/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files\n- muse: stopping 1 background process still running after the run ended"
       },
       "issue": 7963,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-17T07:32:44Z",
         "from_run": "49997066579",
         "gates": [
           {
@@ -57342,7 +57347,14 @@
         "source": "build",
         "until": "2026-12-17T08:01:23Z"
       },
+      "pending_request": false,
+      "provider": "muse-2",
       "queued_at": "2026-12-17T07:31:23Z",
+      "run_id": "pending:6770968f-1797492724",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-17T07:32:44Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -57356,9 +57368,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-17T07:21:35Z",
+    "at": "2026-12-17T07:32:44Z",
     "url": "",
-    "what": "suggestions (rules) on muse-1"
+    "what": "review #7969 on muse-2"
   },
   "last_sweep": {
     "at": "2026-12-17T07:28:38Z",
