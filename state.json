@@ -60298,6 +60298,13 @@
     "8069": {
       "action": "plan",
       "asks": [],
+      "build_next": {
+        "from_run": "50067766898",
+        "model": "sonnet",
+        "provider": "claude-6",
+        "since": "2026-12-17T13:55:59Z",
+        "until": "2026-12-17T14:25:59Z"
+      },
       "difficulty_by": {
         "at": "2026-12-17T13:55:47Z",
         "difficulty": "medium",
