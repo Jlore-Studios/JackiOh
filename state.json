@@ -55715,9 +55715,11 @@
         "by": "`muse` (medium)",
         "sha": "2b6d12fc476b980bbe50cc0cd0835bfd8dadcedf"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-17T03:46:52Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-17T04:25:27Z",
         "family": "muse",
@@ -55727,6 +55729,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the daily settings read counts push devices without fetching their secrets\"} -->\n- Settings now asks the database for just the push-device count instead of loading every subscription's secret keys to count the rows. `Tx::push_subs_count` (`SELECT COUNT(*)`) lives in the [store](crates/server/src/db/store.rs), [Postgres](crates/server/src/db/pg.rs), and [fake](crates/server/src/db\u2026\n- How I checked it: `cargo fmt --check` clean (after one `cargo fmt` pass over the new fns), `cargo clippy -p jackioh-server --all-targets -- -D warnings` clean, new contract test `s913_push_subs_count_matches_the_single_reads` passes on both memory and Postgres harnesses, new API test `s913_settings\u2026\n- Decisions the issue didn't settle: the Postgres negative-count conversion maps to `StoreError::from(\"push_subscriptions count is negative\")`, following the `to_bot_row` `usize::try_from` style rather than a silent saturating cast, because a negative `COUNT(*)` means corruption worth surfacing. I wr\u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-7918 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-7918/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 7918,
       "kind": "review",
       "live": "reviewing",
