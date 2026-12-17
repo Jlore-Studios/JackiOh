@@ -58805,6 +58805,13 @@
       "requested_by": "jgoetzmann-bot",
       "stop_requested": false,
       "suggestion": true
+    },
+    "8045": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-17T09:19:52Z",
+      "issue": 8030,
+      "kind": "revise"
     }
   },
   "labels_synced": "0aed8839a3551c80",
