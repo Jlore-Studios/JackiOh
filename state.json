@@ -61380,13 +61380,24 @@
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
-        "approvals": [],
+        "approvals": [
+          "muse"
+        ],
         "builder": "muse",
         "built_by": "muse-1",
         "rejections": [],
-        "reviews": [],
-        "sha": "73be81284381f0f01f664b8195082fb46aa5ee48",
-        "tiers": {}
+        "reviews": [
+          {
+            "family": "muse",
+            "provider": "muse-1",
+            "run": "50100572780",
+            "tier": "medium"
+          }
+        ],
+        "sha": "94947b553a8b781d9939e5dba2afa107a246cef6",
+        "tiers": {
+          "muse": "medium"
+        }
       }
     },
     "8090": {
