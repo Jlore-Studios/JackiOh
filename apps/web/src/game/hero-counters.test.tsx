@@ -148,8 +148,6 @@ describe("#4251 the hero's counters", () => {
   });
 
   it("#7931 the tray overflow chip reads 1 more effect in the singular", () => {
-    // The chip only shows past the allowance, where two or more always hide, so the singular
-    // is covered at the helper the chip reads: the old title had no singular branch at all.
     expect(moreEffectsWord(1)).toBe("1 more effect");
     expect(moreEffectsWord(2)).toBe("2 more effects");
   });

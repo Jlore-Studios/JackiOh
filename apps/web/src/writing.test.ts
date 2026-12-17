@@ -469,13 +469,7 @@ function tCallLiterals(path: string, text: string): GuardedLiteral[] {
 
 type PluralFlag = { at: string; key: string; nouns: string[] };
 
-/**
- * The flagged calls in `text`: a counted plural noun after a `{token}`, neither guarded by a comparison
- * with 1 nor covered by its file's singular key. `cover` extends the cover to a helper module's singulars
- * for files that read their counts through it (#7931: the file holds the singular by import); keys in
- * `cover.always` (the `NEVER_ONE` rows below) always fail back to the file's own singulars, so their rows
- * never go stale behind an import.
- */
+/** The flagged calls in `text`: a counted plural noun after a `{token}`, neither guarded by a comparison with 1 nor covered by its file's singular key. */
 function pluralFlags(
   path: string,
   text: string,
@@ -507,23 +501,12 @@ function flagText(flag: PluralFlag): string {
   return `${flag.at}: ${JSON.stringify(flag.key)} (plural "${flag.nouns.join('", "')}")`;
 }
 
-/**
- * Modules allowed to hold a guarded singular/plural pair: the count-word helpers beside `cardsWord`
- * (#7931) and the earlier-unified connection words. Every other screen reads its counts through them,
- * so translators touch one place; `writing.test.ts` fails a pair anywhere else. Paths relative to `src/`.
- */
 const COUNT_WORD_MODULES = new Set(["game/countWords.ts", "game/connectionWords.ts"]);
-
-/** Whether `text` imports a count-word helper module (a `from "…countWords.ts"` or `connectionWords.ts"`). */
 function importsCountWords(text: string): boolean {
   return /from\s+["'][^"']*countWords\.ts["']/.test(text) || /from\s+["'][^"']*connectionWords\.ts["']/.test(text);
 }
 
-/**
- * The guarded calls' plural flags: like `pluralFlags` below but for the `count === 1 ? t(one) : t(other)`
- * branches, which `pluralFlags` passes. A file's own singular never covers a guarded pair: the pair
- * belongs in a helper module. The live test skips `COUNT_WORD_MODULES`, where the pairs live.
- */
+
 function guardedPairFlags(path: string, text: string, counted: ReadonlySet<string>): PluralFlag[] {
   const pattern = /\{[^{}]*\}\s+([A-Za-z]+)/g;
   const flags: PluralFlag[] = [];
@@ -541,12 +524,7 @@ function guardedPairFlags(path: string, text: string, counted: ReadonlySet<strin
   return flags.sort((a, b) => (a.at < b.at ? -1 : a.at > b.at ? 1 : 0));
 }
 
-/**
- * An unguarded `"{token} more {plural}"` hover title: the HeroTray shape (#7931), whose bubble read
- * "1 more effects" with no singular branch. Scoped to `title=` attributes, where a finger never reads
- * the words back; other attributes stay `pluralFlags`' domain. The plural needs no attested singular:
- * the bug is exactly that none stands anywhere.
- */
+
 function titleMoreFlags(path: string, text: string): { at: string; key: string }[] {
   const options = { languageVersion: ts.ScriptTarget.Latest, jsDocParsingMode: ts.JSDocParsingMode.ParseNone };
   const file = ts.createSourceFile(path, text, options, false, path.endsWith(".tsx") ? ts.ScriptKind.TSX : ts.ScriptKind.TS);
@@ -665,10 +643,8 @@ const NEVER_ONE: readonly { key: string; reason: string }[] = [
   { key: "{trio}, {count} of {size} decks, {status}", reason: "the noun agrees with {size}, the trio's 3 slots" },
 ];
 
-/** The `NEVER_ONE` keys, which always fail back to their file's own singulars (see `pluralFlags`). */
 const NEVER_ONE_KEYS: ReadonlySet<string> = new Set(NEVER_ONE.map((row) => row.key));
 
-/** The count-word helpers' singulars, covering the files that read their counts through them. */
 let cachedHelperSingulars: Set<string> | undefined;
 
 function helperSingulars(): Set<string> {
@@ -705,7 +681,6 @@ function livePluralFlags(): PluralFlag[] {
 
 let cachedGuardedPairs: PluralFlag[] | undefined;
 
-/** Every guarded singular/plural pair outside the helper modules, where the pairs live. */
 function liveGuardedPairFlags(): PluralFlag[] {
   if (cachedGuardedPairs !== undefined) return cachedGuardedPairs;
   const calls = sources(SRC).flatMap((path) => {
@@ -725,7 +700,6 @@ function liveGuardedPairFlags(): PluralFlag[] {
 
 let cachedMoreTitles: { at: string; key: string }[] | undefined;
 
-/** Every unguarded `"{token} more {plural}"` hover title, the HeroTray shape with no singular branch. */
 function liveTitleMoreFlags(): { at: string; key: string }[] {
   if (cachedMoreTitles !== undefined) return cachedMoreTitles;
   cachedMoreTitles = sources(SRC)
@@ -773,19 +747,15 @@ describe("WRITING.md a count that can be 1 reads in the singular", () => {
   it("the scan flags a guarded pair outside the helper modules, and an unguarded more title", () => {
     const counted = new Set([...singularsIn(["{n} game", "{n} enemy"]), ...SINGULAR_SEEDS]);
     const probe = join(SRC, "probe.tsx");
-    // A guarded pair fails, even with its singular branch beside it: the pair belongs in a helper module.
     expect(
       guardedPairFlags(probe, "const games = n === 1 ? t(`{n} game`, { n }) : t(`{n} games`, { n });", counted).map(flagText),
     ).toEqual(['probe.tsx:1: "{n} games" (plural "games")']);
-    // A verb after a name is no pair: its singular stands nowhere.
     expect(guardedPairFlags(probe, 'const line = t("{name} invites you to a lobby");', counted)).toEqual([]);
-    // An unguarded "{token} more {plural}" hover title fails, whatever the file holds.
     expect(
       titleMoreFlags(probe, 'const el = <b title={t("{count} more effects", { count })} />;').map(
         ({ at, key }) => `${at}: ${JSON.stringify(key)}`,
       ),
     ).toEqual(['probe.tsx:1: "{count} more effects"']);
-    // A guarded more pair and a non-title attribute stay the other scans' domain.
     expect(
       titleMoreFlags(
         probe,
