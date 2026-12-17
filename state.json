@@ -81052,41 +81052,6 @@
         "approver": {
           "family": "claude",
           "model": "opus",
-          "provider": "claude-7",
-          "tier": "strong"
-        },
-        "builder": {
-          "family": "claude",
-          "provider": "claude-7"
-        },
-        "difficulty": "medium",
-        "done_at": "2026-11-28T02:59:48Z",
-        "every": 5,
-        "findings": 0,
-        "head": "d7b1debfee8bfe325f0dca5078e087ab8db0c142",
-        "issue": 5230,
-        "merged_at": "2026-11-28T02:51:40Z",
-        "n": 635,
-        "pr": 5244,
-        "queued_at": "2026-11-28T02:51:40Z",
-        "reviewer": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-8",
-          "tier": "strong"
-        },
-        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/46100183733",
-        "sha": "593066692e79d8799c13ebaf96038ea151749896",
-        "started_at": "2026-11-28T02:52:41Z",
-        "status": "done",
-        "title": "Patch: End turn keeps reading a move as left while a card is picked up or an attacker is aimed, so it no longer pulses as if the turn is done and Confirm end turn still asks",
-        "tries": 0,
-        "verdict": "clean"
-      },
-      {
-        "approver": {
-          "family": "claude",
-          "model": "opus",
           "provider": "claude-8",
           "tier": "strong"
         },
@@ -84561,7 +84526,9 @@
           "provider": "muse-4"
         },
         "difficulty": "medium",
+        "done_at": "2026-12-17T08:27:24Z",
         "every": 5,
+        "findings": 0,
         "head": "17380d919128e6104328d6d95bc3d709a16f9237",
         "issue": 7960,
         "merged_at": "2026-12-17T08:11:59Z",
@@ -84574,12 +84541,13 @@
           "provider": "claude-7",
           "tier": "strong"
         },
-        "run_id": "pending:2ffe9518-1797495413",
+        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/50008592751",
         "sha": "a89457bf2a71b48fa2e2bdf8a521932e98d2fff3",
         "started_at": "2026-12-17T08:17:32Z",
-        "status": "queued",
+        "status": "done",
         "title": "Patch: the two hand-rolled fetch timeouts read the shared fetchWithTimeout helper",
-        "tries": 0
+        "tries": 0,
+        "verdict": "clean"
       }
     ],
     "count": 1135
