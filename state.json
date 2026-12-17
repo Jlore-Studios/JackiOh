@@ -58848,9 +58848,9 @@
       "queued_at": "2026-12-17T17:21:46Z",
       "requested_by": "jgoetzmann-bot",
       "round_tier": "medium",
-      "run_id": "50112944181",
+      "run_id": "pending:fed297cc-1797530137",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-17T17:22:43Z",
+      "started_at": "2026-12-17T17:56:28Z",
       "stop_requested": false,
       "strike_log": [
         "the run failed: built and checked; its own review run, on this subscription, reviews it next, with 1 finding(s) of its checks still open"
@@ -62245,9 +62245,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-17T17:51:38Z",
+    "at": "2026-12-17T17:56:28Z",
     "url": "",
-    "what": "build #8085 on claude-7"
+    "what": "build #8039 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-17T17:47:39Z",
