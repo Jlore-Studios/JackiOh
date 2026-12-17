@@ -237,9 +237,12 @@ pub fn linked_partner<'a>(state: &'a GameState, dead: &CardInstance) -> Option<&
     (mutual && partner.zone.z() == ZoneName::Field).then_some(partner)
 }
 
-/// R7770007: as `dead` dies, mark its linked partner destroyed.
+/// R7770007: as `dead` dies, mark its linked partner destroyed; R1839000: a Dormant partner is not reached.
 pub(crate) fn destroy_linked_partner(state: &mut GameState, dead: &CardInstance) {
-    if let Some(partner) = linked_partner(state, dead).cloned() {
+    if let Some(partner) = linked_partner(state, dead)
+        .filter(|partner| !crate::slumber::is_slumbering(partner))
+        .cloned()
+    {
         super::destroy::mark_destroyed(state, &partner);
     }
 }

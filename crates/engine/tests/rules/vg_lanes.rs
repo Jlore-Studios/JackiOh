@@ -570,6 +570,25 @@ mod r7770007_a_linked_pair {
         s.expect_in_zone(c.id.as_str(), "field");
     }
 
+    /// R1839000: nothing reaches a Dormant partner, so it stays when the other dies.
+    #[test]
+    fn r7770007_r1839000_a_dormant_partner_stays() {
+        let mut s = stack_board(
+            "r7770007-dormant",
+            &[],
+            &[(WALL, "units", 1), (WALL, "units", 2)],
+            &[(BRUTE, "units", 1)],
+        );
+        let (a, b) = (s.unit_at(P1, 1), s.unit_at(P1, 2));
+        link(&mut s, &a, &b);
+        s.card_mut(b.id.as_str()).slumber = Some(jackioh_engine::Slumber { turns: Some(3) });
+        s.end_turn();
+        let brute = s.unit_at(P2, 1);
+        s.attack(brute.id.as_str(), a.id.as_str());
+        s.expect_in_zone(a.id.as_str(), "graveyard");
+        s.expect_in_zone(b.id.as_str(), "field");
+    }
+
     #[test]
     fn r7770007_an_unlinked_neighbour_stays() {
         let mut s = stack_board(
