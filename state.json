@@ -57691,21 +57691,32 @@
       "taken_asks": []
     },
     "8148": {
+      "action": "plan",
+      "asks": [],
       "failures": 0,
       "forced": false,
       "interruptions": 0,
       "kind": "build",
+      "live": "planning",
+      "owner": "claude-3",
+      "owner_since": "2026-12-17T23:51:23Z",
+      "owner_why": "it plans it",
       "pending_request": false,
+      "provider": "claude-3",
       "queued_at": "2026-12-17T23:49:08Z",
       "requested_by": "MaxGoetzmann",
-      "stop_requested": false
+      "run_id": "pending:db52d0a8-1797551435",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-17T23:51:23Z",
+      "stop_requested": false,
+      "taken_asks": []
     }
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-17T23:45:46Z",
+    "at": "2026-12-17T23:51:23Z",
     "url": "",
-    "what": "suggestions (client) on muse-3"
+    "what": "plan #8148 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-17T23:42:01Z",
