@@ -44,7 +44,11 @@
 "ai slow" = 1
 "tools fuzz" = 1
 "tools duos, selfplay" = 1
-"tools assault" = 1
+# `tools assault` (#7788) ran its five r4583000 bands, each a rayon fan-out over every core, on
+# libtest's four threads, so the fifth (rank 3) waited for a free one: 634 s of job in queue run
+# 50022678115 (590 s of tests, rank 3 starting at 7m 26s), 497, 399 and 433 s in the next three (#8044).
+# At 2, shard 1/2 holds the level-1 and rank-1 bands and 2/2 rank 2, rank 3 and level 20, all at once.
+"tools assault" = 2
 # `tools, wasm` ran 14m 8s at 1 (#4441), most of it compiling, and runs in 8 shards (#4721), each of
 # which compiled 4 to 6 minutes and ran its tests in 77 to 270 s (run 48089455152), 1,143 s in all.
 # #6040 took the compile out of every shard and left this count as it was: a count other than 8 deals

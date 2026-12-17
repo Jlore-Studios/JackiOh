@@ -18,6 +18,7 @@ export { FACE_ASPECT } from "./constants.ts";
 
 // E21: a backrow pile's depth, which game/Backrow.tsx draws beside the card.
 export { PileDepth } from "./CardStates.tsx";
+export type { PileTopSource } from "./CardStates.tsx";
 
 export { CardFace, faceText } from "./CardFace.tsx";
 export { RulesText } from "./RulesText.tsx";

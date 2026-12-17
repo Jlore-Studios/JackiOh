@@ -12,7 +12,7 @@ const COIN: &str = "core-t-coin";
 /// Whether any zone both sides and both rows hold is Locked now.
 fn any_zone_locked(state: &GameState) -> bool {
     [PlayerId::P1, PlayerId::P2].into_iter().any(|player| {
-        [Row::Units, Row::Backrow]
+        BOTH_ROWS
             .into_iter()
             .any(|row| slots_of(player, row).into_iter().any(|slot| is_locked(state, slot)))
     })

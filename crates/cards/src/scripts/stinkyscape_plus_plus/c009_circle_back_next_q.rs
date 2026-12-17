@@ -11,7 +11,7 @@ fn circle_back(side: ScopeSide) -> Script {
             vec![dormant_all(DormantAllArgs {
                 scope: BoardScope {
                     side: Some(side),
-                    rows: Some(vec![Row::Units, Row::Backrow]),
+                    rows: Some(BOTH_ROWS.to_vec()),
                     ..BoardScope::default()
                 },
                 turns: param(&*ctx, "turns"),
