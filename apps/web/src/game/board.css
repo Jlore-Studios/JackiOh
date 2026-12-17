@@ -2634,15 +2634,16 @@ button.modifier-badge[data-open="true"] {
    (-42px at 390x844 and -34px at 768x1024, where the board is budgeted around one row of it), or grows the
    desktop's sidebar under End turn, or runs the content past the board (15px at 768x1024). Its lines are cut with
    an ellipsis instead (a long name gives way at its own, username.css); Back keeps its words. The Duos rail has a
-   budget of its own (duos.css). */
-.board .control-bar > .board-rail:not(.duos-board .board-rail) {
+   budget of its own (duos.css). A replay's rail is its player's toolbar (Back, the step buttons, the scrubber, Share as
+   GIF), not a line of words: cut to one row it would hide its own controls, so it wraps as before. */
+.board .control-bar > .board-rail:not(.duos-board .board-rail, .game[data-replay="true"] .board-rail) {
   flex-wrap: nowrap;
   overflow: hidden;
   /* Its words never size a column the bar stands in (a tablet's is as wide as its content). */
   contain: inline-size;
 }
 
-.board .control-bar > .board-rail:not(.duos-board .board-rail) > * {
+.board .control-bar > .board-rail:not(.duos-board .board-rail, .game[data-replay="true"] .board-rail) > * {
   flex: 0 1 auto;
   min-width: 0;
   overflow: hidden;

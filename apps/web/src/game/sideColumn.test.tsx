@@ -115,6 +115,14 @@ describe("R7329000 the side column", () => {
     expect(portrait).not.toMatch(/\.control-bar\s*\{[^}]*position:\s*static/);
   });
 
+  it("#7906 the rail's one row spares a replay's rail, its player's toolbar, which wraps so Back and the step buttons stay clickable", () => {
+    const css = readSheet("src/game/board.css");
+    const oneRow = /^(\.board \.control-bar > \.board-rail[^{]*)\{[^}]*flex-wrap:\s*nowrap;/m.exec(css);
+    expect(oneRow?.[1]).toContain('.game[data-replay="true"] .board-rail');
+    const clipped = /^(\.board \.control-bar > \.board-rail[^{]*) > \* \{[^}]*overflow:\s*hidden;/m.exec(css);
+    expect(clipped?.[1]).toContain('.game[data-replay="true"] .board-rail');
+  });
+
   it("R7329000 nothing that ends the game sits beside End turn: Offer draw and Concede are rows of ⋯'s closed menu, Concede last and drawn as the act that cannot be taken back, on a desktop as on a phone", () => {
     for (const phone of [false, true]) {
       const undo = stubPhoneBar(phone);
