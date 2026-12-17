@@ -2,6 +2,7 @@
 // Google-only account can sign in too), then TOTP when the account has one. Not the lock: the server checks
 // the token, `DEV_PROFILE_IDS` and, when strict, aal2 on every route. R160: never the provider's own words.
 
+import { parsedOrNull } from "./api.ts";
 import { fetchWithTimeout } from "./fetchWithTimeout.ts";
 import { AUTH_PROVIDER_TIMEOUT_SECONDS, MS_PER_SECOND, stripTrailingSlashes } from "./wire.ts";
 
@@ -100,15 +101,6 @@ async function send(config: AuthConfig, request: ProviderRequest): Promise<{ sta
     throw new AuthError("network");
   }
   return { status, json: parsedOrNull(text) };
-}
-
-function parsedOrNull(text: string): unknown {
-  if (text.length === 0) return null;
-  try {
-    return JSON.parse(text) as unknown;
-  } catch {
-    return null;
-  }
 }
 
 /** `refused` is what a 4xx means on that endpoint. */

@@ -17,6 +17,7 @@ use serde_json::{Value, json};
 use unicode_normalization::UnicodeNormalization;
 
 use crate::api::collection::caller_profile;
+use crate::api::cursor::{join_parts, split_parts, time_part, uuid_part};
 use crate::api::http::{
     ApiResult, Req, account_key, bad_request, log_info, now_ms, ok, rate_limited, str, to_json,
 };
@@ -58,23 +59,17 @@ fn not_a_friend() -> crate::api::http::ApiError {
     not_found("that player is not your friend")
 }
 
-const CURSOR_SEPARATOR: char = '_';
-
 fn cursor_text(cursor: &ChatCursor) -> String {
-    format!("{}{CURSOR_SEPARATOR}{}", cursor.created_at, cursor.id)
+    join_parts(&[&cursor.created_at, &cursor.id])
 }
 
 /// R1384000: a cursor exactly as `cursor_text` writes one (a time in `0..=now +
 /// CHAT_CURSOR_FUTURE_MAX_MS`, a lowercase hyphenated uuid), or `None`.
 fn parse_cursor(text: &str, now: i64) -> Option<ChatCursor> {
-    let (time, id) = text.split_once(CURSOR_SEPARATOR)?;
-    let parsed_time = time.parse::<i64>().ok()?;
-    if parsed_time < 0 || parsed_time > now.saturating_add(CHAT_CURSOR_FUTURE_MAX_MS) {
-        return None;
-    }
+    let [time, id] = split_parts(text)?;
     let cursor = ChatCursor {
-        created_at: parsed_time,
-        id: uuid::Uuid::parse_str(id).ok()?.to_string(),
+        created_at: time_part(time, now, CHAT_CURSOR_FUTURE_MAX_MS)?,
+        id: uuid_part(id)?,
     };
     (cursor_text(&cursor) == text).then_some(cursor)
 }

@@ -102,7 +102,7 @@ export async function apiRequest<T>(path: string, token: string, method: Method 
 }
 
 /** Empty or malformed is `null`. */
-function parsedOrNull(text: string): unknown {
+export function parsedOrNull(text: string): unknown {
   if (text.length === 0) return null;
   try {
     return JSON.parse(text) as unknown;
