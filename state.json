@@ -55013,7 +55013,7 @@
       "provider": "claude-4",
       "queued_at": "2026-12-17T01:59:56Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "pending:0dd962fe-1797473677",
+      "run_id": "49957737766",
       "runs_on": "ubuntu-latest",
       "spot_check_of": 7907,
       "started_at": "2026-12-17T02:15:32Z",
