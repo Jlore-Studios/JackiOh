@@ -88623,12 +88623,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "8100": {
-        "at": "2026-12-17T18:01:02Z",
-        "why": "Confirmed on main: Reticle uses left/top (DragLayer.tsx:1039), BlockedMark uses left/top (BlockedMark.tsx:38), Duos bar and pings use left/top (CardActions.tsx:98,114), while the ghost and LanePick already ride translate."
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-12-16T18:25:16Z",
       "2026-12-16T18:26:14Z",
@@ -88696,7 +88691,8 @@
       "2026-12-17T15:49:38Z",
       "2026-12-17T17:09:01Z",
       "2026-12-17T17:24:40Z",
-      "2026-12-17T17:24:40Z"
+      "2026-12-17T17:24:40Z",
+      "2026-12-17T18:01:05Z"
     ],
     "decided": [
       {
