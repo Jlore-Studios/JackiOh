@@ -20,3 +20,4 @@
 {"date":"2026-12-17","run":49936702926,"commit":"cd8a2a1f9254b39011b205a4899b7e1a87313fd6","halves":"gating","gating":"passed","findings":null,"oldest_days":null}
 {"date":"2026-12-17","run":49988139977,"commit":"118f0815b94d6a3ee519ab0c02d9579f16ef0aa3","halves":"gating","gating":"passed","findings":null,"oldest_days":null}
 {"date":"2026-12-17","run":50048931338,"commit":"8e1371942ea3f481e124fa673902ee6aafdc3e0f","halves":"gating","gating":"passed","findings":null,"oldest_days":null}
+{"date":"2026-12-17","run":50074055868,"commit":"8e1371942ea3f481e124fa673902ee6aafdc3e0f","halves":"report-only","gating":"not run","findings":2,"oldest_days":2}
