@@ -60217,9 +60217,11 @@
         "by": "`muse` (medium)",
         "sha": "935234b649e74dabfb8277f51915a8fbc2f694a5"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-17T12:34:04Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-17T13:17:27Z",
         "family": "muse",
@@ -60229,6 +60231,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the remembered pick and link readers share one validated storage read\"} -->\n- ## What changed\n- Added `readStoredJson(key, project, fallback, store)` beside `getStored` in [apps/web/src/net/storage.ts](/home/runner/work/_temp/work/item-8042/apps/web/src/net/storage.ts), and moved all five remembered pick/link readers onto it with their validation untouched: `readStoredSetup` in [practice.tsx]\u2026\n- ## How I tested it\n- - `sh scripts/build-wasm.sh`, then `pnpm --dir apps/web typecheck` \u2014 clean (the first typecheck run failed only because `src/wasm/pkg` wasn't built yet, unrelated to this change).\n- - `pnpm --dir apps/web test src/net/storage.test.ts src/together/challengeChoice.test.ts src/net/roomLink.test.ts` \u2014 37/37 pass, including the four new tests (helper: absent/malformed/non-object/refusing-store fallback plus freshness, valid projection with per-field and throwing-projection fallback\u2026\n- - `pnpm --dir apps/web test src/routes/practice.test.tsx src/routes/play.test.tsx` \u2014 263/263 pass, covering the practice, play, and room readers' existing shape cases byte-identically.\n- - `pnpm exec eslint` on all seven touched files \u2014 clean. `git status` shows exactly those seven files.\n- ## Decisions the issue didn't settle\n- - The store parameter goes last with a `localStorageOrNull()` default (same call-time timing as `getStored`) rather than the issue's literal `(key, store, validate, fallback)` order, because that order would force an explicit `undefined` at the three localStorage call sites for no benefit. Rejected\u2026\n- - The projection is typed `(parsed: Record<string, unknown>) => T` with the object/non-null guard inside the helper, and the try/catch wraps the projection too \u2014 so a throwing `canonicalCode` still reads as the fallback under blocked storage, exactly as before.\n- - `roomLink.test.ts` got no new tests: its planted bad-code/bad-JSON/blocked-storage cases already cover every shape gap, as the plan allowed.\n- - Fallbacks are factories called per read (with `not.toBe` freshness assertions), since `readStoredSetup`, `readStoredChoice`, and `readChallengeChoice` each returned a fresh object per call that a caller could mutate.\n- Nothing needs a reviewer's second look beyond the normal adversarial pass; the one thing worth knowing is that the typecheck requires the WASM build first in a fresh worktree.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-8042 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-8042/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 8042,
       "kind": "review",
       "live": "reviewing",
