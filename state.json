@@ -63431,9 +63431,11 @@
         "by": "`claude` (strong)",
         "sha": "39ec910a99064eb63fde4f72f814102bebd78851"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-17T20:54:48Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-17T21:36:03Z",
         "family": "claude",
@@ -63443,6 +63445,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md | head -30; cat crates/tools/tests/fixtures/hashes.rs; sed -n 60,150p crates/tools/src/golden.rs; sed -n 245,380p crates/tools/tests/golden.rs; grep -n \\\"mod hashes\\\\|h\u2026\n- Bash: {\"command\": \"cd crates/tools/tests; sed -n 8,24p golden.rs; sed -n 10,22p replay.rs; grep -n \\\"RUN_START_HASH\\\\|RUN_START_SEED\\\\|HOTSEAT_HASH\\\\|DUOS_HASH\\\" golden.rs\"}\n- said: Now the edits.\n- Bash: {\"command\": \"cat > fixtures/hashes.rs <<'EOF'\\n//! Every pinned golden seed and fold hash the integration tests assert, shared by the `golden`,\\n//! `replay_check` and `replay` tests. The bin's const\u2026\n- said: Clippy is clean. I'll apply rustfmt and wrap the long doc line, then run the tests.\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='crates/tools/tests/golden.rs'; s=open(p).read()\\ns=s.replace(\\\"/// A pinned start or format record: its seed and `*_HASH` from `hashes`, the file, and the flags of \u2026\n- Bash: {\"command\": \"sleep 240; cat /tmp/claude-1001/-home-runner-work--temp-work-item-8121/d4543cc9-7bf6-4473-b0f0-d2a4d4cc0f60/tasks/bv4lf3eva.output\"}\n- Bash: {\"command\": \"sleep 400; cat /tmp/claude-1001/-home-runner-work--temp-work-item-8121/d4543cc9-7bf6-4473-b0f0-d2a4d4cc0f60/tasks/*.output\", \"timeout\": 500000}\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the golden integration tests read every pinned seed and hash from the shared hashes module\"} --> The golden integration tests now read every pinned seed and hash from `crates/tools/tests/fixtures/hashes.rs`. No production code or fixture JSON changed, a\u2026"
       },
+      "interruptions": 0,
       "issue": 8121,
       "kind": "review",
       "live": "reviewing",
