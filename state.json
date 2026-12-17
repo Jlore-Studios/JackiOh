@@ -58830,6 +58830,8 @@
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-17T10:07:20Z",
       "stop_requested": false,
+      "strike_log": [],
+      "strikes": 0,
       "suggestion": true,
       "taken_asks": [],
       "verdict_rounds": 1
