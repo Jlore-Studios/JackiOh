@@ -60557,6 +60557,13 @@
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
+    },
+    "8077": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-17T14:00:59Z",
+      "issue": 8069,
+      "kind": "revise"
     }
   },
   "labels_synced": "0aed8839a3551c80",
