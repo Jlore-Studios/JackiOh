@@ -61172,6 +61172,13 @@
     "8085": {
       "action": "plan",
       "asks": [],
+      "build_next": {
+        "from_run": "50090230523",
+        "model": "sonnet",
+        "provider": "claude-7",
+        "since": "2026-12-17T15:48:49Z",
+        "until": "2026-12-17T16:18:49Z"
+      },
       "difficulty_by": {
         "at": "2026-12-17T15:48:38Z",
         "difficulty": "medium",
