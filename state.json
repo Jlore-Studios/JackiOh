@@ -89379,7 +89379,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "8112": {
+        "at": "2026-12-17T19:30:54Z",
+        "why": "Confirmed the unclamped from + count at admin.rs:791 with count up to usize::MAX from replays.rs:602-609 while the 1v1 path clamps at replays.rs:673, so build the saturating_add panic fix only without the named-maximum clamp."
+      }
+    },
     "auto_approved": [
       "2026-12-16T21:27:53Z",
       "2026-12-16T21:27:53Z",
