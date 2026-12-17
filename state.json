@@ -58725,6 +58725,7 @@
         "question": "Should the night bot leave the AI as it is for these cards, or should a person pick which cards are worth a priced fix and screen it in a longer session?",
         "why": "the traces show the AI declining these cards for sound reasons, and no screen that fits a bot run could show a stronger AI, so changing prices now would risk a weaker one with nothing to show for it"
       },
+      "died": 0,
       "difficulty_by": {
         "at": "2026-12-17T09:57:21Z",
         "difficulty": "medium",
