@@ -61740,6 +61740,8 @@
       }
     },
     "8090": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-17T16:07:59Z",
@@ -61753,8 +61755,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: generation 14's ban counts read as promotion-time where they are shown\"} -->\n- Changed the four wordings so every shown ban count reads as the promotion-time record, with no value, loader, ruling, table or fixture change:\n- - [training/README.md](/home/runner/work/_temp/work/item-8087/training/README.md): the generation-14 sentence now says its `shadowBan`/`parentShadowBan` are 0 **at promotion time**, with the live count in `crates/ai/generation.json`; the history field list now says the fields are the bans **at prom\u2026\n- - [notebook 03, generations intro cell](</home/runner/work/_temp/work/item-8087/analysis/notebooks/03-ai-sweep-and-generations.ipynb>): the row now reads as the cards kept out **at promotion time**, with the same live-file pointer. Markdown source only; no outputs re-executed.\n- - [`load_generations` docstring](</home/runner/work/_temp/work/item-8087/analysis/jackioh_records/__init__.py>): `shadow_ban`/`parent_shadow_ban` documented as promotion-time counts with the live-file pointer; the history-wins sentence is unchanged in meaning.\n- How I checked it: `git diff --exit-code` on `crates/ai/generation.json`, `training/history/hand.jsonl`, `crates/ai/src/shadow_ban.rs` and `spec/rulings/R4921000.md` is clean; the notebook is still valid JSON with a one-line source diff; `uv run --project analysis pytest analysis/tests/test_card_sta\u2026\n- Decisions the issue left open: none, really \u2014 the plan settled everything and I followed it. The only judgment call was phrasing each of the four wordings to do both jobs (promotion-time meaning plus live-file pointer) while keeping the existing `R186`/`R4921000` cites intact so `spec check` stays \u2026\n- Worth a second look: the notebook's generations chart still plots 0 for generation 14 beside its 14-row ban table, which is now correct-by-design but may still surprise a reader who skims the chart without reading the intro.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-8087 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-8087/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 8087,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-17T16:31:11Z",
         "from_run": "50096704169",
         "gates": [
           {
@@ -61873,7 +61878,14 @@
         "source": "build",
         "until": "2026-12-17T16:57:01Z"
       },
+      "pending_request": false,
+      "provider": "muse-3",
       "queued_at": "2026-12-17T16:27:01Z",
+      "run_id": "pending:bd5298fb-1797525016",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-17T16:31:11Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -62068,9 +62080,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-17T16:29:59Z",
+    "at": "2026-12-17T16:31:11Z",
     "url": "",
-    "what": "review #8091 on claude-8"
+    "what": "review #8090 on muse-3"
   },
   "last_sweep": {
     "at": "2026-12-17T16:12:21Z",
