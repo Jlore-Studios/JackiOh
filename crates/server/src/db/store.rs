@@ -789,6 +789,16 @@ pub struct TicketWait {
     pub waited_ms: i64,
 }
 
+/// R640002: the queue readout's two figures in one round trip: the waits
+/// `tickets_recent_waits` would answer for the same bound, oldest claim first
+/// and then by id, and the games `results_count_since` would count.
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct QueueReadout {
+    pub waits: Vec<TicketWait>,
+    pub games: i64,
+}
+
 // Results
 
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
@@ -2163,6 +2173,14 @@ impl Tx<'_> {
     /// R640002: waits of tickets claimed since `since` (people's and bots'), oldest claim first, then by id.
     pub async fn tickets_recent_waits(&mut self, since: i64) -> StoreResult<Vec<TicketWait>> {
         dispatch!(self, tickets_recent_waits(since))
+    }
+
+    /// R640002: the queue readout's two figures from one statement: the waits of
+    /// tickets claimed since `since` and the games that ended since it. Answers
+    /// exactly what `tickets_recent_waits(since)` and `results_count_since(since)`
+    /// would, in one round trip instead of two.
+    pub async fn queue_readout_counts(&mut self, since: i64) -> StoreResult<QueueReadout> {
+        dispatch!(self, queue_readout_counts(since))
     }
 
     /// §9.5: "both tickets are claimed in one atomic statement": false unless both were open, so two
