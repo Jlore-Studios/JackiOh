@@ -63125,6 +63125,13 @@
     "8116": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-17T20:09:09Z",
+        "difficulty": "medium",
+        "provider": "muse-3",
+        "tier": "medium",
+        "why": "the rest: six files of client CSS plus test-map entries, no engine rules, AI, cross-crate design, or migration"
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
