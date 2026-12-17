@@ -84482,19 +84482,8 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "8028": {
-        "at": "2026-12-17T08:51:42Z",
-        "why": "Confirmed the same zone reads four ways (Prompt.tsx:310 vs :343 vs :365, Zone.tsx:50-51) with piles/hero split too (Board.tsx:565 Opponent's vs Prompt.tsx:321 Enemy; Hero.tsx:132 Opponent vs Prompt.tsx:361 Enemy), and the scan upkeep is one helper holding existing wordings."
-      },
-      "8029": {
-        "at": "2026-12-17T08:51:46Z",
-        "why": "Confirmed the keyword-chip rule (cards.css:2479-2480) and hero-counter-n (board.css:454-456) lack tabular-nums while board.css:205,550,560,623 and cards.css:376 have it, with MinionFace.tsx:157 and HeroTray.tsx:79 rendering formatNumber, excluding #7964's power-x."
-      }
-    },
+    "auto": {},
     "auto_approved": [
-      "2026-12-16T08:35:07Z",
-      "2026-12-16T08:35:07Z",
       "2026-12-16T08:51:59Z",
       "2026-12-16T09:10:53Z",
       "2026-12-16T09:16:41Z",
@@ -84571,7 +84560,9 @@
       "2026-12-17T07:35:27Z",
       "2026-12-17T07:58:40Z",
       "2026-12-17T07:58:40Z",
-      "2026-12-17T08:12:16Z"
+      "2026-12-17T08:12:16Z",
+      "2026-12-17T08:51:49Z",
+      "2026-12-17T08:51:49Z"
     ],
     "decided": [
       {
