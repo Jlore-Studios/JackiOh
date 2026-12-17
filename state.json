@@ -62475,6 +62475,13 @@
     "8107": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-17T19:10:13Z",
+        "difficulty": "medium",
+        "provider": "claude-7",
+        "tier": "medium",
+        "why": "Display-only change: a verdict sentence in crates/ai/src/sweep.rs (no decision or search, no flag, ban or watch changes) and one table column in crates/tools/src/sweep.rs, so no rule 1-5 line holds."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
