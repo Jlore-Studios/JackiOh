@@ -62083,23 +62083,25 @@
           "claude"
         ],
         "builder": "claude",
-        "built_by": "claude-7",
+        "built_by": "claude-3",
         "carried": {
           "by": "`claude` (strong)",
-          "conflicts": [],
-          "from": "5fd14697e3d162a9e695ecb7d6b9db21b32094cb",
-          "main": "afd6bcda36e82d256d238e6bdaa72042ff9ad436"
+          "conflicts": [
+            "crates/engine/src/testkit/invariants.rs"
+          ],
+          "from": "a5096972d22b02952d14b507412ec975606f54a9",
+          "main": "535e9467165dff9fb5246031124d54b4667bf179"
         },
         "rejections": [],
         "reviews": [
           {
             "family": "claude",
-            "provider": "claude-7",
-            "run": "50155181328",
+            "provider": "claude-3",
+            "run": "50169630987",
             "tier": "strong"
           }
         ],
-        "sha": "a5096972d22b02952d14b507412ec975606f54a9",
+        "sha": "05fac87fcd1d34d43787d230074285e10975b19b",
         "tiers": {
           "claude": "strong"
         }
