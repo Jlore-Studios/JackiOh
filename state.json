@@ -62883,6 +62883,13 @@
     "8114": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-17T19:46:25Z",
+        "difficulty": "medium",
+        "provider": "claude-3",
+        "tier": "medium",
+        "why": "Rule 3 is the nearest line: a two-file change to the server crate's private `is_digits` helper and its call sites, with no engine, AI, migration or cross-crate agreement involved."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
