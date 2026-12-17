@@ -56239,6 +56239,8 @@
       "suggestion": true
     },
     "7947": {
+      "action": "review",
+      "asks": [],
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-17T04:20:00Z",
@@ -56252,8 +56254,11 @@
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md 2>/dev/null | head -50; git diff 02885c04638c5fa44352c4b01a99f204f5be954c...HEAD\"}\n- Bash: {\"command\": \"cargo fmt && cargo fmt --check && git diff --stat\"}\n- Bash: {\"command\": \"cat > .bot-notes.md <<'EOF'\\n## State\\nPass 2 of #7919. Pass 1 (commit 16be59883) built the whole plan (see the issue's plan section). Its only red\\ncheck was rustfmt: the `use crate::si\u2026\n- Bash: {\"command\": \"cargo clippy -p jackioh-ai --all-targets -- -D warnings 2>&1 | tail -3; cargo jackioh comments check 2>&1 | tail -5; cargo jackioh spec check 2>&1 | tail -3; cargo test -p jackioh-shared\u2026\n- Bash: {\"command\": \"cargo test -p jackioh-shared --test bots_decide 2>&1 | tail -5; cargo fmt --check && echo FMT_OK\", \"timeout\": 600000}\n- Bash: {\"command\": \"cargo test -p jackioh-shared --test shared bots 2>&1 | grep -E \\\"test result|FAILED\\\"\", \"timeout\": 600000}\n- Bash: {\"command\": \"cargo test -p jackioh-shared --test shared 2>&1 | grep -E \\\"test result|FAILED|error\\\" | head\", \"timeout\": 600000}\n- Bash: {\"command\": \"cargo test -p jackioh-shared --features jackioh-engine/testkit --test shared bots 2>&1 | grep -E \\\"test result|FAILED|^error\\\" | head\", \"timeout\": 600000}\n- Bash: {\"command\": \"cat >> .bot-notes.md <<'EOF'\\n- pass 2: ai lib+ai tests 172+1579 ok; clippy -p jackioh-ai ok; comments check ok; spec check ok; shared `bots` tests 151 ok; fmt --check ok. Done.\\nEOF\\ngi\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the AI's concession check counts the panic it swallows\"} --> ## What changed and why Ladder bots concede only when `unstoppable_lethal` (SPEC \u00a79.12, R2660000) proves the loss can't be stopped. The function wrapped its whole check in `catch_unwind` and a\u2026"
       },
       "issue": 7919,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-17T05:24:43Z",
         "from_run": "49974836373",
         "gates": [
           {
@@ -56381,7 +56386,11 @@
         "source": "build",
         "until": "2026-12-17T05:53:16Z"
       },
+      "pending_request": false,
+      "provider": "claude-1",
       "queued_at": "2026-12-17T05:23:16Z",
+      "run_id": "pending:bf0eb39f-1797485042",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17083187218,
@@ -56399,6 +56408,9 @@
         "provider": "claude-1",
         "run": "49974836373"
       },
+      "started_at": "2026-12-17T05:24:43Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -56412,9 +56424,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-17T05:19:32Z",
+    "at": "2026-12-17T05:24:43Z",
     "url": "",
-    "what": "spot-check #7941 on claude-3"
+    "what": "review #7947 on claude-1"
   },
   "last_sweep": {
     "at": "2026-12-17T05:14:43Z",
