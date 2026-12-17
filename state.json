@@ -54318,9 +54318,11 @@
         "by": "`claude` (strong)",
         "sha": "3967f4878477d981c3dfc68c927c86efb20b6686"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-16T23:54:44Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-17T00:15:31Z",
         "family": "claude",
@@ -54330,6 +54332,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7883/apps/web/src/game/AttackOutcome.tsx\", \"offset\": 30, \"limit\": 150}\n- Bash: {\"command\": \"head -30 .bot-notes.md; grep -n \\\"AttackOutcome\\\" -B2 -A4 apps/web/src/test/touchTitles.registry.ts\"}\n- said: Implement.\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='apps/web/src/game/AttackOutcome.tsx'\\ns=open(p).read()\\ns=s.replace('''/** The chip's minus''','''/**\\n * The attributes both tentative markers share: the title is \u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='apps/web/src/game/attackOutcome.test.tsx'\\ns=open(p).read()\\ns=s.replace('import { ATTACK_OUTCOME_NOTE } from','import { ATTACK_OUTCOME_NOTE, tentativeMarkerProps }\u2026\n- Bash: {\"command\": \"cargo jackioh spec check 2>&1 | tail -5; cargo jackioh patches check 2>&1 | tail -5; git status --short\", \"timeout\": 600000}\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the attack forecast's two tentative markers share one label helper\"} --> `BlowPreview` and `AttackTakenPreview` now build their `title` and accessible name through one exported helper, `tentativeMarkerProps(words)`. It returns `{ title, label }`. `title\u2026"
       },
+      "interruptions": 0,
       "issue": 7883,
       "kind": "review",
       "live": "reviewing",
