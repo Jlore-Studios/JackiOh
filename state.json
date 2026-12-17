@@ -58107,13 +58107,6 @@
     "8029": {
       "action": "plan",
       "asks": [],
-      "build_next": {
-        "from_run": "50014965293",
-        "model": "sonnet",
-        "provider": "claude-7",
-        "since": "2026-12-17T08:59:06Z",
-        "until": "2026-12-17T09:29:06Z"
-      },
       "difficulty_by": {
         "at": "2026-12-17T08:58:56Z",
         "difficulty": "medium",
@@ -58122,6 +58115,21 @@
         "why": "Two CSS declarations plus a web test extension in apps/web only; none of the hard lines (engine, AI, cross-crate design, migration, ~40 files) hold."
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          8019,
+          7948,
+          7599
+        ],
+        "building": [
+          7599
+        ],
+        "ends": "2026-12-17T11:01:32Z",
+        "paths": [
+          "apps/web/src/game/board.css"
+        ],
+        "since": "2026-12-17T09:01:32Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-17T08:57:44Z",
