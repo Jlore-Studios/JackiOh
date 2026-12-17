@@ -57624,6 +57624,8 @@
       }
     },
     "8141": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-17T22:12:39Z",
@@ -57637,8 +57639,11 @@
         "trail": "- Bash: {\"command\": \"head -40 .bot-notes.md; grep -n \\\"highlightFor\\\\|computedHighlight\\\\|movesLeft\\\\|hasMovesLeft\\\\|IDLE\\\\|NO_HIGHLIGHT\\\" apps/web/src/game/Game.tsx\"}\n- Bash: {\"command\": \"sed -n 985,1006p apps/web/src/game/Game.tsx; grep -n \\\"hasMovesLeft\\\" -A8 apps/web/src/game/glow.ts | head -20\"}\n- Bash: {\"command\": \"python3 - <<'E'\\np='apps/web/src/game/Game.tsx'\\ns=open(p).read()\\na=s.index(\\\" // A replay lights nothing: not even the cells an open prompt\\\")\\nb=s.index(\\\" // #3633: the highlight the\u2026\n- Bash: {\"command\": \"sleep 280; tail -20 /tmp/claude-1001/-home-runner-work--temp-work-item-8117/99b637a8-3988-479e-97a6-aec0e16c8ebd/tasks/bbl2jdoa7.output\", \"timeout\": 300000}\n- said: Typecheck failed earlier only because the wasm package wasn't built yet. It's built now, so I'll rerun typecheck and eslint.\n- Bash: {\"command\": \"pnpm --dir apps/web typecheck 2>&1 | tail -5; pnpm exec eslint apps/web/src/game/Game.tsx 2>&1 | tail; git status --short\", \"timeout\": 300000}\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: Game reuses one idle highlight for the board and End turn\"} --> `Game.tsx` now works out the idle highlight once and shares it between the board's highlight and End turn's \"moves left\" check. **What changed (`apps/web/src/game/Game.tsx` only)** - New `i\u2026"
       },
       "issue": 8117,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-17T23:00:18Z",
         "from_run": "50170275136",
         "gates": [
           {
@@ -57763,7 +57768,11 @@
         "source": "build",
         "until": "2026-12-17T23:27:56Z"
       },
+      "pending_request": false,
+      "provider": "claude-7",
       "queued_at": "2026-12-17T22:57:56Z",
+      "run_id": "pending:1fbcecec-1797548375",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17170714440,
@@ -57781,6 +57790,9 @@
         "provider": "claude-7",
         "run": "50170275136"
       },
+      "started_at": "2026-12-17T23:00:18Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -57962,9 +57974,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-17T22:54:48Z",
+    "at": "2026-12-17T23:00:18Z",
     "url": "",
-    "what": "review #8140 on muse-4"
+    "what": "review #8141 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-17T22:31:53Z",
