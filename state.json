@@ -57014,18 +57014,11 @@
     "what": "build #7960 on muse-4"
   },
   "last_sweep": {
-    "at": "2026-12-17T06:28:36Z",
+    "at": "2026-12-17T06:46:32Z",
     "notes": [
-      "#7940: green and waiting for a person to merge it, so `claude-7` gives up its claim on it",
-      "delivered plan #7956 on muse-3 (run 49991963718): planned",
-      "delivered suggest on muse-4 (run 49991237523): suggested",
-      "delivered build #7952 on claude-1 (run 49990978241): built",
-      "started review #7961 on claude-1 (run 49993424425)",
-      "started build #7956 on muse-3 (run 49993559794)",
-      "started plan #7960 on muse-4 (run 49993687966)",
-      "started plan #7962 on claude-7 (run 49993815392)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is idle, but nothing queued is for it; `claude-7` is busy; `claude-8` is busy; `claude-1` is busy; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #7935 behind #7599 (being built now), #7905 (being built now) and #7954 (`crates/tools/README.md`, `crates/engine/src/testkit/invariants.rs`, `crates/engine/tests/rules/invariants.rs`), until 00:40 at most; #7946 behind #7948 (`apps/web/src/game/Game.tsx`), until 01:37 at most; #7951 behind #7885 (being built now) and #7942 (`crates/ai/src/config.rs`, `crates/server/tests/fixtures/practice-claim.json`), until 02:31 at most",
-      "#7960: typed it Task"
+      "delivered plan #7960 on muse-4 (run 49993687966): planned",
+      "started build #7960 on muse-4 (run 49995296703)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` is idle, but nothing queued is for it; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #7946 behind #7948 (`apps/web/src/game/Game.tsx`), until 01:37 at most; #7951 behind #7885 (being built now) and #7942 (`crates/ai/src/config.rs`, `crates/server/tests/fixtures/practice-claim.json`), until 02:31 at most; #7953 behind #7885 (being built now) and #7942 (`crates/ai/src/config.rs`, `crates/server/tests/fixtures/practice-claim.json`), until 02:45 at most"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -57729,7 +57722,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-17T06:28:36Z",
+  "loop_tick": "2026-12-17T06:46:32Z",
   "machine_disk": {
     "issue": null,
     "reading": {
