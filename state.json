@@ -54866,6 +54866,13 @@
     "7919": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-17T01:44:39Z",
+        "difficulty": "hard",
+        "provider": "muse-3",
+        "tier": "medium",
+        "why": "The AI rule: change touches AI concession decision in crates/ai/src/unstoppable.rs"
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
