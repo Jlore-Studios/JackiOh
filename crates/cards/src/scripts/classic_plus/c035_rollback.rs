@@ -1,8 +1,10 @@
-//! C+ #35 Rollback (SPEC §8.7 row 35; R419, R562, R563, R566, R747, R78, R11, R227, R4, R97, R653, R1, R12, R171, R35, R175, R77, R33, R7203003).
+//! C+ #35 Rollback (SPEC §8.7 row 35; R419, R562, R563, R566, R747, R78, R11, R227, R4, R97, R653, R1, R12, R171, R35, R175, R77, R33, R7203003, R7203050).
 //! N, declared with the play (R81). The Radiant face also declares the part (your side, the opponent's
-//! or both). The history and the restore are E29's.
+//! or both). The history and the restore are E29's. R7203050: in hand it previews each choice's board.
 
-use jackioh_engine::effects::{chosen_number, roll_back};
+use jackioh_engine::effects::{
+    RollBackArgs, RollBackSides, chosen_number, public_board_text, roll_back, roll_back_preview,
+};
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "classicplus-035";
@@ -15,6 +17,38 @@ fn turns() -> ModeDecl {
 }
 
 const SIDES: [(&str, &str); 3] = [("your side", "self"), ("your opponent's side", "enemy"), ("both sides", "both")];
+
+fn sides_named(side: &str) -> RollBackSides {
+    match side {
+        "self" => RollBackSides::SelfSide,
+        "enemy" => RollBackSides::Enemy,
+        _ => RollBackSides::Both,
+    }
+}
+
+/// R7203050: for each N (on the Radiant face each N and part), the board the restore would leave, as both
+/// seats see it (`public_board_text`), worked out on a copy (`roll_back_preview`). A choice with nothing to
+/// go back to has none.
+fn preview() -> ModePreviewHook {
+    condition_hook(|ctx: ConditionContext<'_>| -> Vec<ModePreview> {
+        let mut out: Vec<ModePreview> = Vec::new();
+        for n in 1..=ROLLBACK_MAX_TURNS {
+            let choices: Vec<(Vec<String>, RollBackSides)> = if ctx.radiant {
+                let modes = |label: &str| vec![n.to_string(), label.to_string()];
+                SIDES.iter().map(|&(label, side)| (modes(label), sides_named(side))).collect()
+            } else {
+                vec![(vec![n.to_string()], RollBackSides::Both)]
+            };
+            for (modes, sides) in choices {
+                let args = RollBackArgs { turns_ago: n, sides };
+                if let Some(after) = roll_back_preview(ctx.state, ctx.controller, args) {
+                    out.push(ModePreview { modes, board: public_board_text(&after, ctx.controller) });
+                }
+            }
+        }
+        out
+    })
+}
 
 fn back(ctx: &EffectContext<'_>, sides: Option<&str>) -> Vec<Effect> {
     let turns_ago = chosen_number(ctx);
@@ -30,6 +64,7 @@ pub fn script() -> CardScripts {
     let base = Script {
         modes: vec![turns()],
         cry: Some(hook(|ctx| back(&*ctx, Some("both")))),
+        mode_preview: Some(preview()),
         ..Script::default()
     };
     let radiant = Script {
@@ -47,6 +82,7 @@ pub fn script() -> CardScripts {
                 .and_then(|label| SIDES.iter().find(|(name, _)| name == label).map(|(_, side)| *side));
             back(&*ctx, sides)
         })),
+        mode_preview: Some(preview()),
         ..Script::default()
     };
     CardScripts { base, radiant }
@@ -1120,6 +1156,95 @@ mod tests {
             }
             // The games did cast it: the property is about Rollback, not about games that never drew it.
             assert!(rolled_back > 0);
+        }
+    }
+
+    mod c_n35_rollback_previews_r7203050 {
+        use super::*;
+        use jackioh_engine::effects::{
+            FACE_DOWN_PREVIEW, RollBackArgs, RollBackSides, public_board_text, roll_back_preview,
+        };
+
+        /// The boards `viewer`'s view carries on hand card `id` as `modePreview`, `[(modes, board)]`.
+        fn boards_seen(s: &Scenario, viewer: PlayerId, id: &str) -> Vec<(Vec<String>, String)> {
+            let view = serde_json::to_value(s.view(viewer)).expect("a view serializes");
+            let hand = view["you"]["hand"].as_array().cloned().unwrap_or_default();
+            hand.iter()
+                .filter(|card| card["instanceId"].as_str() == Some(id))
+                .flat_map(|card| card["modePreview"].as_array().cloned().unwrap_or_default())
+                .map(|entry| {
+                    let modes = entry["modes"].as_array().cloned().unwrap_or_default();
+                    let modes = modes.iter().filter_map(|mode| mode.as_str().map(str::to_string)).collect();
+                    (modes, entry["board"].as_str().unwrap_or_default().to_string())
+                })
+                .collect()
+        }
+
+        /// Turn 13 with three snapshots that differ: Timmy joined lane 2 on turn 11, and each side holds a
+        /// face-down Sheepish all along.
+        fn three_boards_back() -> Scenario {
+            let mut s = on_turn_11(json!({
+                "p1": { "hand": [ROLLBACK, radiant_rollback(), TIMMY], "field": [VANILLA], "backrow": [SHEEPISH] },
+                "p2": { "field": [TIMMY], "backrow": [SHEEPISH] },
+            }));
+            s.play(TIMMY, json!({ "zone": 2 }));
+            to_turn_13(&mut s);
+            s
+        }
+
+        #[test]
+        fn r7203050_each_choice_previews_the_board_its_play_leaves_as_both_seats_see_it_face_down_cards_hidden() {
+            crate::register_all();
+            let s = three_boards_back();
+            let sheepish = crate::card_def(SHEEPISH).name.clone();
+            let rollbacks: Vec<CardInstance> = s.hand(P1).into_iter().filter(|card| card.def_id == ROLLBACK).collect();
+            assert_eq!(rollbacks.len(), 2);
+            for card in rollbacks {
+                let boards = boards_seen(&s, P1, &card.id);
+                let sides = if card.radiant { 3 } else { 1 };
+                assert_eq!(boards.len(), 3 * sides, "radiant {}: one board per N and side", card.radiant);
+                let mut distinct: Vec<String> = Vec::new();
+                for (modes, board) in boards {
+                    let action: Action = json_as(json!({
+                        "type": "play", "playerId": "p1", "instanceId": card.id, "modes": modes, "nonce": "preview",
+                    }));
+                    let played = reduce(s.state(), &action);
+                    assert!(played.error.is_none(), "{modes:?}: {:?}", played.error);
+                    assert_eq!(board, public_board_text(&played.state, P1), "{modes:?}: the board the play leaves");
+                    assert!(board.contains(FACE_DOWN_PREVIEW), "{modes:?}: a face-down card shows face-down");
+                    assert!(!board.contains(sheepish.as_str()), "{modes:?}: never by name");
+                    if !distinct.contains(&board) {
+                        distinct.push(board);
+                    }
+                }
+                assert!(distinct.len() > 1, "radiant {}: the choices leave different boards", card.radiant);
+            }
+        }
+
+        #[test]
+        fn r7203050_a_preview_reads_a_copy_the_state_its_hash_and_its_rng_cursor_stay_as_they_were() {
+            crate::register_all();
+            let s = three_boards_back();
+            let (hash, cursor) = (hash_state(s.state()), s.state().rng_cursor);
+            for viewer in [P1, P2] {
+                let _ = s.view(viewer);
+            }
+            let after = roll_back_preview(s.state(), P1, RollBackArgs { turns_ago: 3, sides: RollBackSides::Both });
+            assert!(after.is_some_and(|after| hash_state(&after) != hash));
+            assert_eq!(hash_state(s.state()), hash);
+            assert_eq!(s.state().rng_cursor, cursor);
+        }
+
+        #[test]
+        fn r7203050_only_the_holder_s_view_carries_the_boards_and_none_without_a_turn_to_go_back_to() {
+            crate::register_all();
+            let s = three_boards_back();
+            assert!(!serde_json::to_string(&s.view(P2)).unwrap().contains("modePreview"));
+            let fresh = scenario(json!({ "p1": { "hand": [ROLLBACK, radiant_rollback()] } }));
+            assert!(fresh.state().board_history.is_none());
+            for card in fresh.hand(P1) {
+                assert!(boards_seen(&fresh, P1, &card.id).is_empty(), "radiant {}", card.radiant);
+            }
         }
     }
 }
