@@ -82999,6 +82999,10 @@
       "7951": {
         "at": "2026-12-17T06:07:50Z",
         "why": "Confirmed stay_turn_share 0.75 Unscreened at crates/ai/src/config.rs:1780-1782, priced via evaluate.rs:556-575 with r7319000_ scenes, and no open screen covers it."
+      },
+      "7952": {
+        "at": "2026-12-17T06:07:56Z",
+        "why": "Confirmed loader keeps ai_rejected at analysis/jackioh_records/__init__.py:964 and duos.rs:1164-1169 while notebook 03 cells 21/23 print only rejected, so the split changes no verdict."
       }
     },
     "auto_approved": [
