@@ -58279,7 +58279,7 @@
       "taken_asks": []
     },
     "8029": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
       "difficulty_by": {
         "at": "2026-12-17T08:58:56Z",
@@ -58319,10 +58319,9 @@
         "reason": "planned on sonnet",
         "trail": "- said: Rating: medium, since it is CSS plus a test in the web app only and touches none of the hard lines. I'll find the numerals test and the two rules.\n- Grep: {\"pattern\": \"tabular-nums\", \"path\": \"apps/web/src\", \"glob\": \"*.{ts,tsx}\", \"output_mode\": \"content\"}\n- Grep: {\"pattern\": \"cf-kw-more|hero-counter-n\", \"path\": \"apps/web/src\", \"glob\": \"*.css\", \"output_mode\": \"content\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-8029/apps/web/src/typography.test.ts\", \"offset\": 150, \"limit\": 120}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-8029/apps/web/src/cards/cards.css\", \"offset\": 2465, \"limit\": 50}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-8029/apps/web/src/game/board.css\", \"offset\": 445, \"limit\": 20}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-8029/apps/web/src/cards/cards.css\", \"offset\": 2513, \"limit\": 26}\n- Grep: {\"pattern\": \"formatNumber|className\", \"path\": \"apps/web/src/game/HeroTray.tsx\", \"output_mode\": \"content\"}\n- Grep: {\"pattern\": \"font:|font-variant\", \"path\": \"apps/web/src/game/board.css\", \"output_mode\": \"content\", \"head_limit\": 40}\n- Grep: {\"pattern\": \"tray-more\", \"path\": \"apps/web/src\", \"glob\": \"*.css\", \"output_mode\": \"content\", \"-n\": true}\n- Grep: {\"pattern\": \"cf-kw-more|formatNumber|<button|<span\", \"path\": \"apps/web/src/game/FoldedKeywords.tsx\", \"output_mode\": \"content\"}\n- Grep: {\"pattern\": \"formatNumber|className\", \"path\": \"apps/web/src/cards/MinionFace.tsx\", \"output_mode\": \"content\", \"head_limit\": 30}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-8029/apps/web/src/typography.test.ts\", \"offset\": 1, \"limit\": 110}\n- Grep: {\"pattern\": \"FACE_NUMERIC|CARD_FACE\", \"path\": \"apps/web/src/typography.test.ts\", \"output_mode\": \"content\", \"-n\": true}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-8029/apps/web/src/typography.test.ts\", \"offset\": 268, \"limit\": 50}\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-8029/.bot-plan.md\", \"content\": \"## Decisions\\n\\n- **The folded \\\"+N\\\" is a `<button>`, and its rule resets the numerals.** `FoldedKeywords.tsx` render\u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"Two CSS declarations plus a web test extension in apps/web only; none of the hard lines (engine, AI, cross-crate design, migration, ~40 files) hold.\"} -->"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-7",
       "owner_since": "2026-12-17T08:55:25Z",
       "owner_why": "handed off from `muse-2`: `muse-2` is busy: its lanes are all taken",
@@ -58335,9 +58334,9 @@
       "provider": "claude-7",
       "queued_at": "2026-12-17T08:52:06Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "50014965293",
+      "run_id": "pending:b8cf2c9b-1797505276",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-17T08:55:25Z",
+      "started_at": "2026-12-17T11:02:05Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -59568,9 +59567,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-17T11:01:02Z",
+    "at": "2026-12-17T11:02:05Z",
     "url": "",
-    "what": "review #8051 on muse-3"
+    "what": "build #8029 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-17T10:52:14Z",
