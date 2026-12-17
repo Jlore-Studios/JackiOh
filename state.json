@@ -86790,6 +86790,10 @@
       "8067": {
         "at": "2026-12-17T13:42:29Z",
         "why": "Confirmed: ?page= runs to ~43M (config.rs:979) with OFFSET on all four list statements (db/pg.rs:8087) against a 10-connection pool (db/pg.rs:1689), the edge keys the full URL (edge/routing.ts:195), and the client already walks nextBefore cursors, so the plan measures and sets a small bound."
+      },
+      "8069": {
+        "at": "2026-12-17T13:42:45Z",
+        "why": "Confirmed verbatim: parsedOrNull sits in both apps/admin/src/api.ts:105 and auth.ts:105 while both files already import fetchWithTimeout from the same module, so one shared copy changes no behavior."
       }
     },
     "auto_approved": [
