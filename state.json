@@ -63636,7 +63636,8 @@
     "8136": {
       "owner": "muse-1",
       "owner_since": "2026-12-17T22:16:40Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "0aed8839a3551c80",
@@ -90105,13 +90106,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-24T09:30:52Z",
-        "number": 4687,
-        "title": "Patch: the fuzz monitor fails a game in which an attack targets a card barred by attack restrictions",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-24T09:30:59Z",
         "number": 4685,
         "title": "Patch: 2v2 spectator authorization and live revocation check both teams' players against blocks",
@@ -91501,6 +91495,13 @@
         "at": "2026-12-17T22:16:46Z",
         "number": 8135,
         "title": "Patch: the remaining stored-value JSON reads share the one validated storage read",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-17T22:16:58Z",
+        "number": 8136,
+        "title": "Patch: the vibration switch and the locale follow another tab's change",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
