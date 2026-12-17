@@ -85021,6 +85021,10 @@
       "8038": {
         "at": "2026-12-17T09:43:41Z",
         "why": "Confirmed on main that SHADOW_BAN still bans stinkyscape-022 and stinkyscape-150 for Easy timeouts (crates/ai/src/shadow_ban.rs:93-100) under the 2500ms retime budget (crates/ai/src/sweep.rs:111-130), with no open issue naming them."
+      },
+      "8039": {
+        "at": "2026-12-17T09:43:47Z",
+        "why": "Confirmed on main that SHADOW_BAN holds every remaining neverPlayed ban with the cited counts (crates/ai/src/shadow_ban.rs:73-115) per the R390/R2425000 rule (crates/ai/src/sweep.rs:390-402), so the plan should cover all seven ids, not six, with no open issue overlapping."
       }
     },
     "auto_approved": [
