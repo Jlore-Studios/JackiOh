@@ -54466,7 +54466,8 @@
     "7912": {
       "owner": "muse-1",
       "owner_since": "2026-12-17T00:30:04Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "0aed8839a3551c80",
@@ -80952,13 +80953,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-26T00:47:45Z",
-        "number": 4970,
-        "title": "Patch: check-fixtures reads MAX_COPIES from engine config and accepts valid handicap fields",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-25T02:04:31Z",
         "number": 4830,
         "title": "Patch: the perf budgets hold a Duos seat's view size, as they hold a 1v1 seat's",
@@ -82348,6 +82342,13 @@
         "at": "2026-12-17T00:29:21Z",
         "number": 7911,
         "title": "Patch: every capped whole-number conversion reads one helper",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-17T00:30:12Z",
+        "number": 7912,
+        "title": "Patch: the tools tests share one binary-driving helper module",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
