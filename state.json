@@ -81901,7 +81901,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "7935": {
+        "at": "2026-12-17T03:35:52Z",
+        "why": "Approve: I18 is 1v1-only with Duos judging cleared at invariants.rs:6527 (pinned :6874), perf already computes each duel's forecast at perf.rs:1159, and forecast-drift fixes recurred (#7693, #7636, #7347); judge against the duel state's forecast only, with solely seeded Duos exclusions."
+      }
+    },
     "auto_approved": [
       "2026-12-16T03:37:10Z",
       "2026-12-16T03:37:10Z",
