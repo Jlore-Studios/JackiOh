@@ -136,6 +136,26 @@ import "./stats.css";
 const PERCENT_PLACES = 2;
 
 /**
+ * #7840: what the Cards table's Tier, Adjusted and Decisiveness headers mean, one sentence each. A header's tap
+ * sorts, so the sentence is the header's `title` for the pointer and the legend under the table for a finger (R654,
+ * R7324001, R4552003); both read it from here, so they cannot disagree. Functions, not constants: `t` reads the locale.
+ */
+function tierMeaning(): string {
+  return t("S needs a nerf and F a buff: S is above the band and sure of it, F below it and sure of it, and A to D are the band's quarters");
+}
+
+function adjustedMeaning(): string {
+  return t("50% plus how far drawing the card moves its deck's win rate beyond the average card's, counted only as far as its games bear out");
+}
+
+function decisivenessMeaning(typical: string): string {
+  return t(
+    "Decisiveness: how far playing a card typically moves your chance of winning, one way or the other; ± is the swing itself, not a margin of error. A typical card: {typical}.",
+    { typical },
+  );
+}
+
+/**
  * #4180: the module's catalog (`game/currentCatalog.ts`), read in a call, never at import: the page
  * sits behind `EngineGate` (`main.tsx`), so the module is in before any of these run.
  */
@@ -2397,7 +2417,7 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
                       <th
                         scope="col"
                         className="stats-th stats-th--sortable"
-                        title={t("S needs a nerf and F a buff: S is above the band and sure of it, F below it and sure of it, and A to D are the band's quarters")}
+                        title={tierMeaning()}
                         aria-sort={cardsCol === "tier" ? (sortDir === "asc" ? "ascending" : "descending") : "none"}
                         onClick={() => handleSort("tier")}
                         onKeyDown={(e) => {
@@ -2413,7 +2433,7 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
                       <th
                         scope="col"
                         className="stats-th stats-th--sortable"
-                        title={t("50% plus how far drawing the card moves its deck's win rate beyond the average card's, counted only as far as its games bear out")}
+                        title={adjustedMeaning()}
                         aria-sort={cardsCol === "adjustedWinRate" ? (sortDir === "asc" ? "ascending" : "descending") : "none"}
                         onClick={() => handleSort("adjustedWinRate")}
                         onKeyDown={(e) => {
@@ -2430,10 +2450,7 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
                         <th
                           scope="col"
                           className="stats-th stats-th--sortable"
-                          title={t(
-                            "Decisiveness: how far playing a card typically moves your chance of winning, one way or the other; ± is the swing itself, not a margin of error. A typical card: {typical}.",
-                            { typical: decisivenessText(tiers?.decisiveness) },
-                          )}
+                          title={decisivenessMeaning(decisivenessText(tiers?.decisiveness))}
                           aria-sort={cardsCol === "decisiveness" ? (sortDir === "asc" ? "ascending" : "descending") : "none"}
                           onClick={() => handleSort("decisiveness")}
                           onKeyDown={(e) => {
@@ -2588,6 +2605,19 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
                   </tbody>
                 </table>
               </TableScroll>
+            )}
+            {!cardStatsLoading && !cardStatsError && filteredCards.length > 0 && view === "table" && (
+              <ul className="stats-sample-hint stats-cards-legend" data-testid={statsTestid.cardsLegend}>
+                <li data-testid={statsTestid.cardsLegendTier}>
+                  <strong>{t("Tier")}:</strong> {tierMeaning()}
+                </li>
+                <li data-testid={statsTestid.cardsLegendAdjusted}>
+                  <strong>{t("Adjusted")}:</strong> {adjustedMeaning()}
+                </li>
+                {visibleCols.decisiveness && (
+                  <li data-testid={statsTestid.cardsLegendDecisiveness}>{decisivenessMeaning(decisivenessText(tiers?.decisiveness))}</li>
+                )}
+              </ul>
             )}
           </>
         ),
