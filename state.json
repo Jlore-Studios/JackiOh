@@ -62422,7 +62422,16 @@
       "failures": 0,
       "feedback_since": "2026-12-17T18:22:44Z",
       "issue": 8100,
-      "kind": "revise"
+      "kind": "revise",
+      "votes": {
+        "approvals": [],
+        "builder": "muse",
+        "built_by": "muse-1",
+        "rejections": [],
+        "reviews": [],
+        "sha": "349da7dea30583ca6d4cc6be547fe55cadde999e",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "0aed8839a3551c80",
