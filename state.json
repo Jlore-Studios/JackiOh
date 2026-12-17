@@ -83634,13 +83634,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-15T13:28:27Z",
-        "number": 7508,
-        "title": "Patch: the fixture pre-flight check learns the handicap fields the engine accepts",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-14T11:12:21Z",
         "number": 7218,
         "title": "Patch: the greedy baseline determinizes with the shown-cost match",
@@ -85035,15 +85028,17 @@
         "title": "Patch: the hero power's cost reads in tabular numerals",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-17T07:04:41Z",
+        "number": 7966,
+        "reason": "The claim is wrong because duos_listed_refused already holds each changed duel to branch_state plus I19/I21/I23 (invariants.rs:4229-4233), proven by tests at invariants.rs:9107 and 9146",
+        "title": "Patch: the Duos fuzz holds each accepted listed branch to the branch checks",
+        "verdict": "auto-rejected",
+        "why": "rejected by the judge"
       }
     ],
     "declined": [
-      {
-        "at": "2026-12-16T07:07:03Z",
-        "number": 7703,
-        "title": "Patch: the failed chat send offers Try again, not Retry",
-        "why": "closed unbuilt by a person (not planned)"
-      },
       {
         "at": "2026-12-16T07:01:50Z",
         "number": 7698,
@@ -86240,6 +86235,13 @@
         "number": 347,
         "title": "Patch: Start disconnect grace for an absent seat after a restart or no-show",
         "why": "closed unbuilt by a person (completed)"
+      },
+      {
+        "at": "2026-12-17T07:04:41Z",
+        "number": 7966,
+        "reason": "The claim is wrong because duos_listed_refused already holds each changed duel to branch_state plus I19/I21/I23 (invariants.rs:4229-4233), proven by tests at invariants.rs:9107 and 9146",
+        "title": "Patch: the Duos fuzz holds each accepted listed branch to the branch checks",
+        "why": "rejected by the judge"
       }
     ],
     "idle_since": "2026-12-17T06:46:26Z",
