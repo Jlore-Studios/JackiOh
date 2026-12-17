@@ -61172,13 +61172,6 @@
     "8085": {
       "action": "plan",
       "asks": [],
-      "build_next": {
-        "from_run": "50090230523",
-        "model": "sonnet",
-        "provider": "claude-7",
-        "since": "2026-12-17T15:48:49Z",
-        "until": "2026-12-17T16:18:49Z"
-      },
       "difficulty_by": {
         "at": "2026-12-17T15:48:38Z",
         "difficulty": "medium",
@@ -61187,6 +61180,23 @@
         "why": "A doc-comment-only edit in crates/engine/src/testkit/invariants.rs changes no rules, no AI, no other crate, no migration, and one file, so none of the five hard lines holds."
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          8049,
+          8019,
+          7599,
+          8063
+        ],
+        "building": [
+          7599,
+          8063
+        ],
+        "ends": "2026-12-17T17:51:14Z",
+        "paths": [
+          "crates/engine/src/testkit/invariants.rs"
+        ],
+        "since": "2026-12-17T15:51:14Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-17T15:45:23Z",
