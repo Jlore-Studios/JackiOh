@@ -56549,16 +56549,9 @@
     "what": "suggestions (rules) on muse-3"
   },
   "last_sweep": {
-    "at": "2026-12-17T05:27:17Z",
+    "at": "2026-12-17T05:41:21Z",
     "notes": [
-      "delivered review #7941 on claude-3 (run 49982744123): reviewed",
-      "delivered plan #7945 on claude-1 (run 49982617010): planned",
-      "delivered build #7906 on claude-6 (run 49956264074): built",
-      "started review #7948 on claude-6 (run 49984461466)",
-      "started build #7945 on claude-1 (run 49984594012)",
-      "started build #7885 on claude-8 (run 49984720291)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is idle, but nothing queued is for it; `claude-7` is busy; `claude-8` is busy; `claude-1` is busy; `claude-4` is busy; `claude-6` is idle, but nothing queued is for it; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #7935 behind #7599 (being built now) and #7905 (being built now) (`crates/engine/src/testkit/invariants.rs`, `crates/tools/README.md`, `crates/engine/tests/rules/invariants.rs`), until Thu 00:40 at most",
-      "pruned 1 plan file(s) older than 7 days"
+      "#7948: `web (unit 1/6)`, `web` red in CI run 49984234014; its other early jobs have until 2026-12-17T05:42:04Z to report"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -57264,7 +57257,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-17T05:27:17Z",
+  "loop_tick": "2026-12-17T05:41:21Z",
   "machine_disk": {
     "issue": null,
     "reading": {
