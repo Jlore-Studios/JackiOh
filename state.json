@@ -62153,6 +62153,13 @@
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
+    },
+    "8101": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-17T17:21:27Z",
+      "issue": 8094,
+      "kind": "revise"
     }
   },
   "labels_synced": "0aed8839a3551c80",
