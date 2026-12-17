@@ -57714,15 +57714,11 @@
     "what": "spot-check #8138 on claude-3"
   },
   "last_sweep": {
-    "at": "2026-12-17T22:45:03Z",
+    "at": "2026-12-17T23:09:58Z",
     "notes": [
-      "delivered review #8138 on claude-6 (run 50174557874): approved",
-      "delivered build #8117 on claude-7 (run 50170275136): built",
-      "delivered build #8131 on claude-3 (run 50168707612): built",
-      "started review #8141 on claude-7 (run 50178661125)",
-      "started review #8142 on claude-3 (run 50178875613)",
-      "started suggest on muse-2 (run 50179065251)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is idle, but nothing queued is for it; `claude-7` is busy; `claude-8` is busy; `claude-1` is busy; `claude-4` is busy; `claude-6` is idle, but nothing queued is for it; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #8127 behind #7942, #8091 and #8111 (`crates/ai/src/config.rs`, `crates/ai/README.md`), until 18:09 at most; #8132 behind #7962 (being built now) (`apps/web/src/game/Prompt.tsx`), until 18:30 at most; #8133 behind #7962 (being built now) and #8139 (`apps/web/src/game/prompt.css`, `apps/web/src/typography.test.ts`), until 18:30 at most; #8136 behind #8135 (being built now) (`apps/web/src/haptics/settings.ts`), until 18:55 at most"
+      "delivered review #8141 on claude-7 (run 50178661125): approved",
+      "started review #8138 on claude-3 (run 50181478818)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is idle, but nothing queued is for it; `claude-7` is busy; `claude-8` is busy; `claude-1` is idle, but nothing queued is for it; `claude-4` is busy; `claude-6` is idle, but nothing queued is for it; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #8127 behind #7942, #8091 and #8111 (`crates/ai/src/config.rs`, `crates/ai/README.md`), until 18:09 at most; #8132 behind #7962 (being built now) (`apps/web/src/game/Prompt.tsx`), until 18:30 at most; #8133 behind #7962 (being built now) and #8139 (`apps/web/src/game/prompt.css`, `apps/web/src/typography.test.ts`), until 18:30 at most; #8136 behind #8135 (being built now) (`apps/web/src/haptics/settings.ts`), until 18:55 at most"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -58428,7 +58424,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-17T22:45:03Z",
+  "loop_tick": "2026-12-17T23:09:58Z",
   "machine_disk": {
     "issue": null,
     "reading": {
