@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { putPlayerStats } from "../net/api.ts";
 import { clearSession, writeSession } from "../net/session.ts";
 import { SETTINGS_STORAGE_KEY, __resetSettingsForTests, resetSettings } from "../settings/store.ts";
+import { settle } from "../test/settle.ts";
 import { PLAYER_STATS_BYTES_MAX } from "../wire/serverConfig.ts";
 import { PLAYER_STATS_KEY, PLAYER_STATS_VERSION } from "./config.ts";
 import { EMPTY_STATS, NO_COUNTS, type CardCounters, type PlayerStats } from "./model.ts";
@@ -304,11 +305,7 @@ describe("R1142000 syncPlayerStats and syncPayload", () => {
     const withGames = (games: number): void => {
       setStoredStats({ ...EMPTY_STATS, games, wins: games, losses: 0, draws: 0, cards: { "core-001": { ...NO_COUNTS, played: games } } });
     };
-    const settle = async (): Promise<void> => {
-      await Promise.resolve();
-      await Promise.resolve();
-      await Promise.resolve();
-    };
+    const settleWake = (): Promise<void> => settle({ act: false });
     const online = (): void => {
       window.dispatchEvent(new Event("online"));
     };
@@ -319,13 +316,13 @@ describe("R1142000 syncPlayerStats and syncPayload", () => {
       vi.mocked(putPlayerStats).mockRejectedValueOnce(new Error("offline"));
       await syncPlayerStats();
       online();
-      await settle();
+      await settleWake();
       expect(putPlayerStats).toHaveBeenCalledTimes(2);
       const [first, second] = vi.mocked(putPlayerStats).mock.calls;
       expect(second?.[0]).toBe("wake-token");
       expect(second?.[1]).toEqual(first?.[1]);
       online();
-      await settle();
+      await settleWake();
       expect(putPlayerStats).toHaveBeenCalledTimes(2);
     });
 
@@ -337,7 +334,7 @@ describe("R1142000 syncPlayerStats and syncPayload", () => {
       online();
       vi.spyOn(document, "visibilityState", "get").mockReturnValue("visible");
       document.dispatchEvent(new Event("visibilitychange"));
-      await settle();
+      await settleWake();
       expect(putPlayerStats).toHaveBeenCalledTimes(1);
       vi.restoreAllMocks();
     });
@@ -346,7 +343,7 @@ describe("R1142000 syncPlayerStats and syncPayload", () => {
       withGames(1);
       await syncPlayerStats();
       online();
-      await settle();
+      await settleWake();
       expect(putPlayerStats).not.toHaveBeenCalled();
     });
 
@@ -358,7 +355,7 @@ describe("R1142000 syncPlayerStats and syncPayload", () => {
       await syncPlayerStats();
       expect(putPlayerStats).toHaveBeenCalledTimes(2);
       online();
-      await settle();
+      await settleWake();
       expect(putPlayerStats).toHaveBeenCalledTimes(3);
     });
 
@@ -368,13 +365,13 @@ describe("R1142000 syncPlayerStats and syncPayload", () => {
       vi.mocked(putPlayerStats).mockRejectedValueOnce(new Error("offline")).mockRejectedValueOnce(new Error("offline"));
       await syncPlayerStats();
       online();
-      await settle();
+      await settleWake();
       expect(putPlayerStats).toHaveBeenCalledTimes(2);
       online();
-      await settle();
+      await settleWake();
       expect(putPlayerStats).toHaveBeenCalledTimes(3);
       online();
-      await settle();
+      await settleWake();
       expect(putPlayerStats).toHaveBeenCalledTimes(3);
     });
 
@@ -385,10 +382,10 @@ describe("R1142000 syncPlayerStats and syncPayload", () => {
       await syncPlayerStats();
       clearSession();
       online();
-      await settle();
+      await settleWake();
       signIn();
       online();
-      await settle();
+      await settleWake();
       expect(putPlayerStats).toHaveBeenCalledTimes(1);
     });
 
@@ -399,7 +396,7 @@ describe("R1142000 syncPlayerStats and syncPayload", () => {
       await syncPlayerStats();
       withGames(2);
       online();
-      await settle();
+      await settleWake();
       const body = vi.mocked(putPlayerStats).mock.calls[1]?.[1] as { stats: { games: number } };
       expect(body.stats.games).toBe(2);
     });
@@ -411,7 +408,7 @@ describe("R1142000 syncPlayerStats and syncPayload", () => {
       await syncPlayerStats();
       online();
       online();
-      await settle();
+      await settleWake();
       expect(putPlayerStats).toHaveBeenCalledTimes(2);
     });
   });
