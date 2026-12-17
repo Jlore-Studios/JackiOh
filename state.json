@@ -61126,9 +61126,11 @@
         "by": "`muse` (medium)",
         "sha": "542ea88d0e7b194c044a856b95c0504510b54396"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-17T14:20:27Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-17T14:58:54Z",
         "family": "muse",
@@ -61138,6 +61140,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a backrow pile builds its wheel's top face only when the wheel opens\"} -->\n- ## What changed\n- `Backrow` no longer builds the pile-top face on every render. It passes the pile's identity (`{ defId, radiant, chinese, type }`) to `PileDepth`, which resolves the catalog info cheaply every render but crosses WebAssembly (`faceModel`) only inside a memo that runs when the wheel opens. The memo ke\u2026\n- `faceModel` gained an optional explicit `locale` parameter (defaulting to the ambient locale, so all existing callers are unaffected) to give the open-build memo a genuine locale dependency.\n- ## How I tested it\n- - New [BackrowPile.lazy.test.tsx](/home/runner/work/_temp/work/item-8073/apps/web/src/game/BackrowPile.lazy.test.tsx): zero `faceModel` builds for the pile top while the wheel is closed (badge still shows the count), exactly one on open with `chinese: true` passed through, the wheel showing the Chi\u2026\n- - Regressions: `cardState.test.tsx`, `Card.test.tsx`, `Pile.lazy.test.tsx`, `StackSheet.test.tsx`, `backrow-suspense.test.tsx` (125 passed), `Board.test.tsx` + `Board.render.test.tsx` (48 passed), `model.test.tsx` re-run after the signature change. `tsc`, `eslint` on touched files, `cargo fmt --che\u2026\n- ## Decisions the issue didn't settle\n- - Mocked `../cards/model.ts` rather than the plan's `../cards/index.ts` barrel: `PileDepth` imports `faceModel` from `./model.ts` directly (the barrel rule forbids going through the barrel inside `cards/`), so a barrel mock would have missed the builds entirely. The barrel re-export follows the moc\u2026\n- - The B2.7 type is asserted on the wheel's `.cf[data-card-type]`, not the printed `.card-type` line: the line never carried the view's type override (before or after \u2014 the WASM computes it from the identical source), so the line assertion would have tested something the old code didn't do either.\n- - Reviewers should look twice at the `useCardInfo` import in `cards/CardStates.tsx` (game \u2192 cards direction). It follows the existing precedent of `cards/refContext.tsx` importing `CatalogContext` from the same module, and introduces no runtime cycle (the game module only pulls types and `glitch.ts\u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-8073 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-8073/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 8073,
       "kind": "review",
       "live": "reviewing",
