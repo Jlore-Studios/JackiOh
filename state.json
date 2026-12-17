@@ -55524,7 +55524,8 @@
     "7935": {
       "owner": "muse-3",
       "owner_since": "2026-12-17T03:35:50Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "7936": {
       "owner": "muse-3",
@@ -82004,13 +82005,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-23T01:24:50Z",
-        "number": 4536,
-        "title": "Patch: Recently played reads its opponents in one query",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-23T01:10:12Z",
         "number": 4534,
         "title": "Patch: pin probe-heavy AI positions as node-budget regression tests",
@@ -83403,6 +83397,13 @@
         "title": "Patch: a test holds every Craft verb and hat to its price row",
         "verdict": "auto-rejected",
         "why": "rejected by the judge"
+      },
+      {
+        "at": "2026-12-17T03:36:10Z",
+        "number": 7935,
+        "title": "Patch: the Duos fuzz holds each duel's attacks to its duel forecast",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
       }
     ],
     "declined": [
