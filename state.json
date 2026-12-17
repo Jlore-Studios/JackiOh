@@ -53411,18 +53411,27 @@
         "approvals": [
           "claude"
         ],
-        "builder": "",
-        "built_by": "",
+        "builder": "claude",
+        "built_by": "claude-6",
+        "carried": {
+          "by": "`claude` (strong)",
+          "conflicts": [
+            "crates/server/src/app.rs",
+            "crates/server/tests/support/test_app.rs"
+          ],
+          "from": "fe632ebfb47be70ca9f9dfeb2b3ec0d1e3a881dc",
+          "main": "157628f109886f9da7b3b84683f3b215972a865d"
+        },
         "rejections": [],
         "reviews": [
           {
             "family": "claude",
             "provider": "claude-6",
-            "run": "49940899660",
+            "run": "50043738465",
             "tier": "strong"
           }
         ],
-        "sha": "fe632ebfb47be70ca9f9dfeb2b3ec0d1e3a881dc",
+        "sha": "e2959ca2f11b0981a4efb06853d16c080aa2f7a0",
         "tiers": {
           "claude": "strong"
         }
