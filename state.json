@@ -59748,6 +59748,13 @@
       "queued_at": "2026-12-17T11:07:35Z",
       "requested_by": "jgoetzmann",
       "stop_requested": false
+    },
+    "8054": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-17T10:47:13Z",
+      "issue": 8043,
+      "kind": "revise"
     }
   },
   "labels_synced": "0aed8839a3551c80",
