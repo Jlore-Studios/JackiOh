@@ -105,6 +105,8 @@ fn rank_under(state: &GameState, sources: &[RankSource], card: &CardInstance) ->
 
 /// R7771000: a card's rank now, `None` while the system is off or before it is drawn.
 pub fn rank_of(state: &GameState, card: &CardInstance) -> Option<i32> {
+    // No card holds a natural rank until a ranked Field Spell has stood, so a game without one never scans.
+    card.rank?;
     rank_under(state, &rank_sources(state), card)
 }
 
@@ -156,6 +158,8 @@ impl RankBonusSet {
 
 /// R7771003: a Unit's bonus effect under a bonus aura.
 pub fn bonus_of(state: &GameState, card: &CardInstance) -> Option<RankBonusSet> {
+    // Every unit read comes here: no natural rank, no scan.
+    card.rank?;
     let sources = rank_sources(state);
     if !sources.iter().any(|source| source.text.bonus) || !is_unit_on_field(state, card) {
         return None;
@@ -293,6 +297,9 @@ pub enum FightCall {
 
 /// R7771002: the fight's call as `attacker` attacks `defender`.
 pub fn fight_call(state: &GameState, attacker: &CardInstance, defender: &CardInstance) -> FightCall {
+    if attacker.rank.is_none() || defender.rank.is_none() {
+        return FightCall::Unfought;
+    }
     let sources = rank_sources(state);
     let fighters: Vec<&RankSource> = sources.iter().filter(|source| source.text.fight).collect();
     if fighters.is_empty() {
