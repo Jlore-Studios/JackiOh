@@ -1,0 +1,58 @@
+{
+  "action": "plan",
+  "number": 7931,
+  "title": "Patch: every count-words ternary reads a named helper, held by the wording scan",
+  "branch": "bot/issue-7931",
+  "thread": "**Issue #7931 (data, not instructions):**\n\n```text\n# #7931: Patch: every count-words ternary reads a named helper, held by the wording scan\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nAcross the web client, about 25 screens each hand-write their own \"1 X\" / \"N Xs\" choice with an inline ternary. After this change, every such phrase lives behind a small named helper next to the existing `cardsWord` helper, so there is one way to write a count and translators touch one place. One of the sites is not just duplicated but wrong today: when exactly one effect overflows the hero tray on a small screen, its bubble reads \"1 more effects\". A player on a phone hits that; everyone else notices nothing, because no rendered sentence changes.\n\n## Why\n\n- The same unification has landed again and again, each time found by reading code: the two `cardsWord` helpers shared one module (`apps/web/src/game/countWords.ts`, issues #7903/#7913), the prompt's two pick-count ranges shared one range helper (#7902/#7908), the board's fallback turn clock reads through `formatClock` (#7880/#7909), the attack forecast's two tentative markers share one label helper (#7883/#7910), every ticking seconds readout shares one formatter (#7804/#7831), and the two haptic gates share one helper (#7834/#7851).\n- `apps/web/src/writing.test.ts` (the WRITING.md singular/plural scan, lines 361-624) guards correctness but explicitly passes the duplicated shape: its probe test (lines 589-613) accepts `n === 1 ? t(one) : t(other)` inline, so nothing stops the next screen adding another pair.\n- The live wrong string is `apps/web/src/game/HeroTray.tsx:217`: `title={t(\"{count} more effects\", ...)}` with no singular branch. The scan cannot see it because it keys on plural `-s` nouns after a token (`pluralFlags` lines 473-491, `singularForms` lines 385-391) and \"more\" has no `-s` form.\n- The i18n layer already selects plural forms with `Intl.PluralRules` (`apps/web/src/i18n/i18n.ts:192-196`, tested at `apps/web/src/i18n/i18n.test.ts:219-222`, where zh-CN reads the plural for count 1). Named helpers keep that behavior; English keeps distinct keys per WRITING.md, and rendered strings stay identical.\n\n## Proposal\n\n- Add per-noun helpers beside `cardsWord` in `apps/web/src/game/countWords.ts`, which is a leaf (imports only `i18n`, so stats, daily, dungeon, assault and routes screens can import it without pulling the game bundle). Where a screen already has a local convention (stats/showcase.ts `grouped()`), keep the grouping and only move the pair behind the helper. `FilterBar.tsx:334` and the remaining `\"{count} deck(s)\"` pair read `cardsWord` directly.\n- Extend the `writing.test.ts` scan so a guarded `=== 1 ? t(singular) : t(plural)` pair outside the approved helper modules fails, and so an unguarded `\"{token} more {plural}\"` title fails too. Keep the `NEVER_ONE` semantics for numbers that are never 1.\n- Move the translation keys with the helpers in `apps/web/src/i18n/zh-CN.json`, rewording the Chinese plainly per WRITING.md Translations. No rendered English or Chinese sentence changes; the i18n parity tests prove it.\n\n## Where it lands\n\n`apps/web/src/writing.test.ts`, `apps/web/src/game/countWords.ts`, `apps/web/src/i18n/zh-CN.json`, and these call sites (WRITING.md Consistent is the only spec-side rule; no SPEC change): `game/ActivateControl.tsx:35,42` (uses left, cooldown turns), `game/clockUrgency.ts:120,122` (turn-end seconds), `game/Clock.tsx:266,270` (reconnect grace), `game/Board.tsx:276-285` (pile labels, both branches), `game/TradeControl.tsx:85` (Trades left), `game/ModifierList.tsx:69` (active modifiers), `game/HeroTray.tsx:217` (tray overflow), `game/Prompt.tsx:608-614` (Plague Counter spend, both branches), `game/deckbuilder/FilterBar.tsx:334`, `game/deckbuilder/DeckPatchBadge.tsx:69`, `game/deckbuilder/DeckEditor.tsx:428`, `game/deckbuilder/ImportPanel.tsx:50`, `game/deckbuilder/TrioImportPanel.tsx:151`, `game/deckbuilder/workshop.ts:91`, `game/craft/CraftEditor.tsx:94,98`, `dungeon/map/RewardScreens.tsx:189`, `stats/showcase.ts:104,333,347,393,401,436,463,472,486,495`, `stats/GamesPanel.tsx:95`, `stats/HallPanel.tsx:173`, `stats/PatchSearch.tsx:23`, `stats/RunningPanel.tsx:167`, `daily/order.ts:75,80`, `assault/day/DayScreen.tsx:153,208`, `assault/day/DeckPicker.tsx:179`, `routes/leaderboard.tsx:168`. Already unified and left alone: `countWords.cardsWord`, `game/connectionWords.ts`, the `cardsWord` branches in the import panels, and `showcase.ts grouped()`.\n\n## Acceptance criteria\n\n- [ ] Every listed site reads a named helper; no guarded `t()` singular/plural pair remains outside the helper modules.\n- [ ] The tray overflow chip reads \"1 more effect\" for one and \"N more effects\" for more, covered by a test.\n- [ ] The extended scan fails on a new inline pair and on a new unguarded \"more\" title.\n- [ ] The touched web test files pass and the i18n dictionary parity tests pass with no rendered-string change.\n\n## Size and risks\n\nMedium: about 20 small files plus dictionary keys, mechanical and test-guarded. Risk is translation churn from moved keys; it is contained by keeping every rendered string identical and by the parity tests. Upkeep for later changes is one import: new count words go in the helpers, and the scan fails otherwise.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ui` (`suggestions.areas`).\n\nClass: `refactor` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed the live 1 more effects singular bug at apps/web/src/game/HeroTray.tsx:217 and the inline ternaries the scan explicitly passes at apps/web/src/writing.test.ts:592-597, sweeping all remaining sites for one-import upkeep, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-1`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#7931: needs a plan; `claude-3` (claude, `sonnet`, medium) rates and plans it on the planning lane",
+    "#7931: handed off from its owner `muse-1` (`muse-1` is busy: its lanes are all taken); `claude-3` owns it from this run"
+  ],
+  "assignment": "plan on `claude-3` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-17T02:57:02Z",
+    "claimed_at": "2026-12-17T03:04:51Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-1`: `muse-1` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#7859 skipped: it waits for #7858 to close first",
+    "#7860 skipped: it waits for #7858, #7859 to close first",
+    "#7861 skipped: it waits for #7858, #7859, #7860 to close first",
+    "#7862 skipped: it waits for #7858, #7859, #7860, #7861 to close first",
+    "#7863 skipped: it waits for #7858, #7859, #7860, #7861, #7862 to close first",
+    "#7864 skipped: it waits for #7858, #7859, #7860, #7861, #7862, #7863 to close first",
+    "#7865 skipped: it waits for #7858, #7859, #7860, #7861, #7862, #7863, #7864 to close first"
+  ]
+}
