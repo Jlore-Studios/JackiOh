@@ -52343,13 +52343,32 @@
       "taken_asks": [],
       "verdict_rounds": 1,
       "votes": {
-        "approvals": [],
-        "builder": "muse",
-        "built_by": "muse-2",
+        "approvals": [
+          "claude"
+        ],
+        "builder": "claude",
+        "built_by": "claude-7",
+        "carried": {
+          "by": "`claude` (strong)",
+          "conflicts": [
+            "spec/09-architecture/9.11-card-statistics.md"
+          ],
+          "from": "d1c117385e063f949bd78237d95626dcd47f7639",
+          "main": "ad7a202b58ab847ba49a2dbb0ac39ea30761e6fc"
+        },
         "rejections": [],
-        "reviews": [],
-        "sha": "d1c117385e063f949bd78237d95626dcd47f7639",
-        "tiers": {}
+        "reviews": [
+          {
+            "family": "claude",
+            "provider": "claude-7",
+            "run": "49959052815",
+            "tier": "strong"
+          }
+        ],
+        "sha": "5ab0cebc0486268f0f19eb2965632830cd7aa802",
+        "tiers": {
+          "claude": "strong"
+        }
       }
     },
     "7874": {
