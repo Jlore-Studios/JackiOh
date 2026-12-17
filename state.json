@@ -60270,6 +60270,13 @@
     "8067": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-17T13:56:41Z",
+        "difficulty": "medium",
+        "provider": "muse-2",
+        "tier": "medium",
+        "why": "No engine, AI, cross-crate, migration, or large change: one server-crate bound plus tests and a ruling note."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
