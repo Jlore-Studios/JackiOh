@@ -13,7 +13,8 @@ import { useId, useMemo, type ReactElement } from "react";
 import type { ActionBody, PlayerView } from "@jackioh/shared";
 
 import { spotTestid } from "../duos/spots.ts";
-import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
+import { t, useLocale } from "../i18n/i18n.ts";
+import { tradesLeftWord } from "./countWords.ts";
 import { CARD_BAR_HOVER_GRACE_MS, useBarCenter, useBoxes, useCardBarFocus } from "./cardBar.ts";
 import { testid } from "./contract.ts";
 import "./trade.css";
@@ -82,8 +83,7 @@ export function TradeButton({ offer, instanceId, onTrade, onRefused }: TradeButt
     >
       <span className="duos-pass__label">{t("Trade")}</span>
       <span className="duos-pass__meta">
-        {offer.left === 1 ? t("{left} Trade left", { left: formatNumber(offer.left) })
-          : t("{left} Trades left", { left: formatNumber(offer.left) })}
+        {tradesLeftWord(offer.left)}
       </span>
       {!live && reason !== undefined ? (
         <span id={reasonId} className="trade-reason" hidden>

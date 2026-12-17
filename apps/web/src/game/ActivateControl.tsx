@@ -14,6 +14,7 @@ import { useCardInfo, type CardInfo } from "./catalog.ts";
 import { NO_HIGHLIGHT, NOT_NOW, testid, type AnimatingMap, type ClickTarget, type Highlight } from "./contract.ts";
 import { glowAttr } from "./glow.ts";
 import { formatNumber, isZhCn, t } from "../i18n/i18n.ts";
+import { cooldownTurnsWord, usesLeftWord } from "./countWords.ts";
 
 import "./activate.css";
 
@@ -32,16 +33,12 @@ export function usesText(usesLeft: number | null): string {
 
 export function usesWords(usesLeft: number | null): string {
   if (usesLeft === null) return t("unlimited uses this turn");
-  return usesLeft === 1
-    ? t("{count} use left this turn", { count: formatNumber(usesLeft) })
-    : t("{count} uses left this turn", { count: formatNumber(usesLeft) });
+  return usesLeftWord(usesLeft);
 }
 
 /** R3550003: what a cooling-down ability's badge, title and label say while it sits out `turns` of its user's turns. */
 export function cooldownWords(turns: number): string {
-  return turns === 1
-    ? t("cooling down: {count} more turn", { count: formatNumber(turns) })
-    : t("cooling down: {count} more turns", { count: formatNumber(turns) });
+  return cooldownTurnsWord(turns);
 }
 
 /** `text` without its trailing spaces and full stops (#4009: `/[\s.。]+$/` scans super-linearly). */

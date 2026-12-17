@@ -99,6 +99,7 @@ import { pickRange } from "./promptRange.ts";
 import { useKept } from "./useKept.ts";
 import { lastInputWasKey } from "./focusKeeper.ts";
 import { DISCOVER_OPTION_LIMIT, X_CARD_LIMIT, sideOf, testid } from "./contract.ts";
+import { plagueCounterWord, readyBackWord } from "./countWords.ts";
 import { abilityLabel, usesWords } from "./ActivateControl.tsx";
 import { ChoiceCard, choiceSeed, type ChoiceArt } from "./ChoiceCard.tsx";
 import { useChoiceHoverEmitter, type ChoiceHover } from "./choiceHover.ts";
@@ -606,12 +607,9 @@ function isHandPick(need: PlayNeed, view: PlayerView): boolean {
 
 function plagueLabel(view: PlayerView, option: PlagueChoice, nameSource: boolean): string {
   if (option === "none") return t("Pay in mana only");
-  const n = formatNumber(option.tokens);
   const where = nameSource ? whereOf(view, option.from) : null;
-  if (where === null) return option.tokens === 1 ? t("Spend {n} Plague Counter", { n }) : t("Spend {n} Plague Counters", { n });
-  return option.tokens === 1
-    ? t("Spend {n} Plague Counter ({where})", { n, where })
-    : t("Spend {n} Plague Counters ({where})", { n, where });
+  if (where === null) return plagueCounterWord(option.tokens, null);
+  return plagueCounterWord(option.tokens, where);
 }
 
 function playedRef(interaction: Interaction, view: PlayerView): CardRef | null {
@@ -2058,9 +2056,7 @@ function MulliganWaiting(props: { view: PlayerView; mulligan: MulliganView }) {
         <p className="prompt-sub" role="status">
           {back === 0
             ? t("You're ready and keeping your whole hand.")
-            : back === 1
-              ? t("You're ready. {count} card goes back and is redrawn once your opponent is ready too.", { count: formatNumber(back) })
-              : t("You're ready. {count} cards go back and are redrawn once your opponent is ready too.", { count: formatNumber(back) })}
+            : readyBackWord(back)}
         </p>
         <MatchCardsProvider view={props.view}>
           <div className="prompt-cards">

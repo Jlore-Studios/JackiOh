@@ -1,0 +1,17 @@
+{
+  "title": "Patch: every count-words ternary reads a named helper, held by the wording scan",
+  "sources": "issue #7931",
+  "notes": "Issue #7931: about 25 screens each hand-wrote its own singular/plural choice, and the hero tray's overflow bubble had no singular branch. Every phrase now reads a small named helper beside cardsWord in game/countWords.ts, and the writing scan fails a new inline pair or an unguarded \"more\" title outside the helper modules. No card plays differently.",
+  "player": {
+    "title": "Hero tray overflow uses the singular",
+    "new": [],
+    "balance": [],
+    "changes": [],
+    "text": [],
+    "fixes": [
+      "The hero tray's overflow bubble now reads “1 more effect” when one effect overflows."
+    ]
+  },
+  "cards": [],
+  "visual": true
+}

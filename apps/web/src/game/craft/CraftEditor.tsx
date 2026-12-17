@@ -26,6 +26,7 @@ import { PHONE_SHEET_QUERY } from "../../breakpoints.ts";
 import { CardFace, faceModel, useInspectTrigger } from "../../cards/index.ts";
 import { readerTerms } from "../../cards/chinese.ts";
 import { formatNumber, t, useLocale } from "../../i18n/i18n.ts";
+import { linesWord, pointsWord } from "../countWords.ts";
 import { testid } from "../contract.ts";
 import { queryList } from "../mediaQuery.ts";
 
@@ -91,11 +92,11 @@ function keywordName(kind: Keyword["kind"]): string {
 }
 
 function linesText(lines: number): string {
-  return lines === 1 ? t("{lines} line", { lines }) : t("{lines} lines", { lines });
+  return linesWord(lines);
 }
 
 function pointsText(points: number | string): string {
-  return points === 1 ? t("{points} pt", { points }) : t("{points} pts", { points });
+  return pointsWord(points);
 }
 
 // The prices are read where they are drawn, never at module scope, so a language switch changes them.
@@ -116,7 +117,7 @@ function keywordPriceText(kind: Keyword["kind"]): string {
 function hatPriceText(hat: CraftHatKind): string {
   const row = CRAFT_HAT_PRICES.find((entry) => entry.hat === hat);
   if (row === undefined) return "";
-  return `${linesText(row.lines)}${row.multiplier > 1 ? ` · ${t("×{n} pts", { n: formatNumber(row.multiplier) })}` : ""}`;
+  return `${linesText(row.lines)}${row.multiplier > 1 ? ` · ×${pointsWord(row.multiplier)}` : ""}`;
 }
 
 function effectText(effect: CraftEffect): string {
