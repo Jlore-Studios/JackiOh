@@ -85092,7 +85092,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "8043": {
+        "at": "2026-12-17T09:51:51Z",
+        "why": "Confirmed zero tabular-nums under apps/admin/src against dozens across apps/web/src, with count() at apps/admin/src/count.ts:5 feeding Live ages refreshed on the 10-second poll at apps/admin/src/Live.tsx:25, so one stylesheet rule steadies the maintainer-only dashboard"
+      }
+    },
     "auto_approved": [
       "2026-12-16T10:31:27Z",
       "2026-12-16T10:36:10Z",
