@@ -2,9 +2,16 @@
 
 import { awaitServer, type AwaitServerCommand } from "./awaitServer.ts";
 import { tutorialLessons } from "./lessons.ts";
+import { resetRateLimits } from "./rateLimits.ts";
 import { replayHash, type ReplayHashPayload } from "./replay.ts";
 import { stayQueued, stopQueued, type StayQueuedCommand } from "./stayQueued.ts";
 import { wsPlayer, type WsPlayerCommand } from "./wsPlayer.ts";
+
+/** The API's origin, as specs read it (`server.http()` in support/config.ts, from cypress.config.ts's `expose`). */
+function apiOrigin(config: Cypress.PluginConfigOptions): string {
+  const value: unknown = config.expose.apiUrl;
+  return typeof value === "string" && value.length > 0 ? value : "http://localhost:8787";
+}
 
 export function registerTasks(
   on: Cypress.PluginEvents,
@@ -38,10 +45,12 @@ export function registerTasks(
     },
   });
 
-  // Every spec file starts from a clean set of sockets.
+  // Every spec file starts from a clean set of sockets, and (R7887000) with every fixture account's whole R109
+  // minute, once nothing of the last spec's is left to spend it.
   on("before:spec", async () => {
     stopQueued();
     await wsPlayer({ action: "reset" });
+    await resetRateLimits(apiOrigin(config));
   });
   on("after:spec", async () => {
     stopQueued();
