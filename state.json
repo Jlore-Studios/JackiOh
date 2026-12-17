@@ -62053,7 +62053,16 @@
       "failures": 0,
       "feedback_since": "2026-12-17T15:21:41Z",
       "issue": 8063,
-      "kind": "revise"
+      "kind": "revise",
+      "votes": {
+        "approvals": [],
+        "builder": "claude",
+        "built_by": "claude-1",
+        "rejections": [],
+        "reviews": [],
+        "sha": "883ccfe55cb5872632356766623883cfadfc3b56",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "0aed8839a3551c80",
