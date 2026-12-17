@@ -1,26 +1,28 @@
 //! SPEC §8.12 S+ #77 Black Hole (§3.1, §3.2, §6.3; R1, R386, R482, R1431, R1420, R3535000, R3554000,
-//! R3554001, R3561000, R3554004).
+//! R3554001, R3561000, R3554004, R7905000).
 //! The Cry (R1) is the engine's `open_black_hole`: the hole stands in lane 3, exiles what stood there,
 //! swallows what later enters, and draws each player's permanents one lane closer (R3554000, R3554001):
 //! base face `atEnd`, at the end of their turn, its caster's first (R4440050); through v0.6.9n at the start
 //! (`script_v0_6_9n`, R767000). The Radiant face is `opponentOnly`: only the opponent's permanents, at the
 //! start of their turn. The hole closes after `permanents` swallowed, the number the Spell resolved with,
 //! so a Degrade or Upgrade moves it (R3561000, R386, R482); the Radiant face closes at the printed 10,
-//! which nothing moves: `permanents` is tuned on the base face only (R1431).
+//! which nothing moves: `permanents` is tuned on the base face only (R1431). Both faces swallow and pull
+//! Dormant piles too (`swallowsDormant`, R7905000); before it, they passed them by (`script_kept_7905`).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscapeplus-077";
 
 /// One face: `opponent_only` pulls only the opponent's permanents; `at_end` pulls at the end of each turn,
-/// not the start (R4440050).
-fn black_hole(opponent_only: bool, at_end: bool) -> Script {
+/// not the start (R4440050); `dormant` swallows Dormant piles too (R7905000).
+fn black_hole(opponent_only: bool, at_end: bool, dormant: bool) -> Script {
     Script {
         cry: Some(hook(move |ctx| {
             vec![open_black_hole(json_as(json!({
                 "opponentOnly": opponent_only.then_some(true),
                 "capacity": param(ctx, "permanents"),
                 "atEnd": at_end.then_some(true),
+                "swallowsDormant": dormant.then_some(true),
             })))]
         })),
         ..Script::default()
@@ -29,16 +31,24 @@ fn black_hole(opponent_only: bool, at_end: bool) -> Script {
 
 pub fn script() -> CardScripts {
     CardScripts {
-        base: black_hole(false, true),
-        radiant: black_hole(true, false),
+        base: black_hole(false, true, true),
+        radiant: black_hole(true, false, true),
+    }
+}
+
+/// R7905000: replays before it, whose hole passed Dormant piles by (R4524000).
+pub fn script_kept_7905() -> CardScripts {
+    CardScripts {
+        base: black_hole(false, true, false),
+        radiant: black_hole(true, false, false),
     }
 }
 
 /// R767000: replays through v0.6.9n, whose base face pulled at the start of each turn.
 pub fn script_v0_6_9n() -> CardScripts {
     CardScripts {
-        base: black_hole(false, false),
-        radiant: black_hole(true, false),
+        base: black_hole(false, false, false),
+        radiant: black_hole(true, false, false),
     }
 }
 
@@ -47,7 +57,7 @@ mod tests {
     use jackioh_engine::subsystems::ai_policy::choose_action;
     use crate::testing::*;
 
-    use super::{ID, script_v0_6_9n};
+    use super::{ID, script_kept_7905, script_v0_6_9n};
 
     const BODY: &str = "stand-in (1) 1/3";
     const TRAP: &str = "stand-in (1) Trap";
@@ -79,6 +89,17 @@ mod tests {
 
     fn exiled(s: &Scenario, player: PlayerId) -> usize {
         s.pile(player, "exile").len()
+    }
+
+    /// R7905000: stamps the unit in `player`'s lane `lane` Dormant (white-box, as the engine's tests do).
+    fn dormant_at(s: &mut Scenario, player: PlayerId, lane: i32) -> String {
+        let id = s.unit_at(player, lane).id;
+        s.card_mut(&id).slumber = Some(Slumber { turns: Some(2) });
+        id
+    }
+
+    fn exiled_id(s: &Scenario, player: PlayerId, id: &str) -> bool {
+        s.pile(player, "exile").iter().any(|card| card.id == id)
     }
 
     fn lane_of(s: &Scenario, id: &str) -> Option<i32> {
@@ -231,5 +252,58 @@ mod tests {
             Some(10),
             "tuned on the base face only (R1431)"
         );
+    }
+
+    /// R7905000: the base face exiles a Dormant pile in lane 3 as it opens, and its turn-end pull swallows
+    /// one beside it, the lane beyond following in the same pull. Nothing awakens.
+    #[test]
+    fn r7905000_base_face_swallows_and_pulls_dormant_piles() {
+        let mut s = board(false, "c077-dormant", vec![lane(1), lane(2)], vec![lane(3)]);
+        let theirs = dormant_at(&mut s, P2, 3);
+        let beside = dormant_at(&mut s, P1, 2);
+        let behind = s.unit_at(P1, 1).id;
+        s.play(ID, json!({}));
+        assert!(s.state().black_hole.is_some_and(|hole| hole.swallows_dormant()));
+        assert!(exiled_id(&s, P2, &theirs), "the Dormant card in lane 3 went as it opened");
+        assert_eq!(s.state().black_hole.map(|hole| hole.swallowed_count()), Some(1));
+        s.end_turn();
+        assert!(exiled_id(&s, P1, &beside), "the pull swallowed the Dormant card beside it");
+        assert_eq!(lane_of(&s, &behind), Some(2), "lane 1 followed in the same pull");
+        assert_eq!(s.state().black_hole.map(|hole| hole.swallowed_count()), Some(2));
+        assert!(s.events_of("awakened").is_empty(), "exiled unawakened");
+    }
+
+    /// R7905000: the Radiant face exiles its caster's own Dormant pile in lane 3 and draws the opponent's
+    /// one lane closer at the start of their turn, still Dormant.
+    #[test]
+    fn r7905000_radiant_face_pulls_the_opponents_dormant_pile_and_swallows_lane_3s() {
+        let mut s = board(true, "c077-radiant-dormant", vec![lane(3)], vec![lane(1)]);
+        let mine = dormant_at(&mut s, P1, 3);
+        let theirs = dormant_at(&mut s, P2, 1);
+        s.play(ID, json!({}));
+        assert!(exiled_id(&s, P1, &mine), "lane 3's Dormant card went as it opened");
+        s.end_turn();
+        assert_eq!(lane_of(&s, &theirs), Some(2), "the pull drew it a lane closer");
+        assert!(s.card(&theirs).slumber.is_some(), "a move on the field wakes nothing (R1839000)");
+        s.end_turn();
+        s.end_turn();
+        assert!(exiled_id(&s, P2, &theirs), "the next pull swallowed it");
+        assert_eq!(s.state().black_hole.map(|hole| hole.swallowed_count()), Some(2));
+    }
+
+    #[test]
+    fn r7905000_the_kept_script_passes_a_dormant_pile_by() {
+        crate::under_kept(ID, script_kept_7905(), || {
+            let mut s = board(false, "c077-dormant-kept", vec![lane(2)], vec![lane(3)]);
+            let theirs = dormant_at(&mut s, P2, 3);
+            let beside = dormant_at(&mut s, P1, 2);
+            s.play(ID, json!({}));
+            let hole = s.state().black_hole.expect("the hole is open");
+            assert!(hole.pulls_at_end() && hole.swallows_dormant.is_none(), "{hole:?}");
+            s.end_turn();
+            assert_eq!(lane_of(&s, &theirs), Some(3), "passed by as it opened (R4524000)");
+            assert_eq!(lane_of(&s, &beside), Some(2), "and by its pull");
+            assert_eq!(s.state().black_hole.map(|hole| hole.swallowed_count()), Some(0));
+        });
     }
 }

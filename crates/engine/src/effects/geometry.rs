@@ -30,6 +30,9 @@ pub struct OpenBlackHoleArgs {
     /// R4440050: pulls at turn end instead.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub at_end: Option<bool>,
+    /// R7905000: swallows and pulls Dormant piles too.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub swallows_dormant: Option<bool>,
 }
 
 /// R3554000 (S+ #77): open a Black Hole mid-lane, replacing any open one.
@@ -43,6 +46,7 @@ pub fn open_black_hole(args: OpenBlackHoleArgs) -> Effect {
         ctx.state.black_hole = Some(BlackHole {
             capacity: args.capacity,
             at_end: (args.at_end == Some(true)).then_some(true),
+            swallows_dormant: (args.swallows_dormant == Some(true)).then_some(true),
             ..BlackHole::new(BLACK_HOLE_LANE, pulls)
         });
     })

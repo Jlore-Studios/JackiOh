@@ -66,6 +66,10 @@ pub struct BlackHole {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub at_end: Option<bool>,
+    /// R7905000: swallows and pulls Dormant piles too. Only ever `Some(true)`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub swallows_dormant: Option<bool>,
 }
 
 impl BlackHole {
@@ -77,12 +81,18 @@ impl BlackHole {
             pulls,
             capacity: None,
             at_end: None,
+            swallows_dormant: None,
         }
     }
 
     /// R4440050: pulls at turn end.
     pub fn pulls_at_end(&self) -> bool {
         self.at_end == Some(true)
+    }
+
+    /// R7905000: swallows and pulls Dormant piles too.
+    pub fn swallows_dormant(&self) -> bool {
+        self.swallows_dormant == Some(true)
     }
 
     /// Permanents swallowed.
@@ -217,14 +227,33 @@ pub fn exile_zone(sink: &mut EngineSink<'_>, slot: ZoneSlot) -> bool {
 }
 
 /// R4524000: a pile holding a Dormant card, on top or under a Stack card (R1839003), stays: nothing reaches
-/// it (R1839000) and a pile moves whole.
+/// it (R1839000) and a pile moves whole; a hole that `swallows_dormant` passes none by (R7905000).
 pub(crate) fn passes_by(state: &GameState, top: &CardInstance) -> bool {
+    if state.black_hole.is_some_and(|hole| hole.swallows_dormant()) {
+        return false;
+    }
     crate::slumber::is_slumbering(top)
         || crate::zones::slot_of(state, top).is_some_and(|at| {
             crate::zones::zone_contents(state, at)
                 .iter()
                 .any(crate::slumber::is_slumbering)
         })
+}
+
+/// R7905000: `exile_zone` for the hole; a hole swallowing Dormant piles opens the fuzz monitor's
+/// `GameStep::BlackHole` span around it, which I19 reads as lawful.
+fn swallow_zone(sink: &mut EngineSink<'_>, slot: ZoneSlot) -> bool {
+    #[cfg(feature = "testkit")]
+    let run_from = sink
+        .state
+        .black_hole
+        .is_some_and(|hole| hole.swallows_dormant())
+        .then(|| crate::testkit::seams::open_span(sink))
+        .flatten();
+    let swallowed = exile_zone(sink, slot);
+    #[cfg(feature = "testkit")]
+    crate::testkit::seams::close_game_span(sink, run_from, crate::testkit::seams::GameStep::BlackHole);
+    swallowed
 }
 
 /// Closes the hole at `closes_at`; false once closed.
@@ -243,7 +272,8 @@ fn count_swallowed(state: &mut GameState) -> bool {
 }
 
 /// R3554000: exile all in the hole's lane, Units row then backrow per side, `active_first`: a pile or GIGA
-/// once, a Dormant pile passed by (R4524000). True if it swallowed anything.
+/// once, a Dormant pile passed by unless the hole swallows them (R4524000, R7905000). True if it swallowed
+/// anything.
 pub fn swallow_standing(sink: &mut EngineSink<'_>) -> bool {
     if sink.state.black_hole.is_none() {
         return false;
@@ -261,7 +291,7 @@ pub fn swallow_standing(sink: &mut EngineSink<'_>) -> bool {
             let Some(top) = crate::giga::occupant_at(sink.state, slot).cloned() else {
                 continue;
             };
-            // R4524000: Dormant piles stay; GIGAs once.
+            // R4524000, R7905000: Dormant piles may stay; GIGAs once.
             if passes_by(sink.state, &top) || met.contains(&top.id) {
                 continue;
             }
@@ -269,7 +299,7 @@ pub fn swallow_standing(sink: &mut EngineSink<'_>) -> bool {
             let Some(at) = crate::zones::slot_of(sink.state, &top) else {
                 continue;
             };
-            if exile_zone(sink, at) {
+            if swallow_zone(sink, at) {
                 swallowed_any = true;
                 if !count_swallowed(sink.state) {
                     return true;
@@ -340,7 +370,7 @@ pub fn pull_at_turn_end(sink: &mut EngineSink<'_>, player: PlayerId) {
 
 /// R3554001: pull `player`'s permanents one lane toward the hole, nearest first: one reaching it is exiled
 /// and counted as in `swallow_standing`; one whose new slots all take the move steps whole; others stay. No
-/// state check. Dormant piles (R4524000) and covered zones stay.
+/// state check. Dormant piles (`passes_by`) and covered zones stay.
 fn pull(sink: &mut EngineSink<'_>, player: PlayerId) {
     if sink.state.result.is_some() {
         return;
@@ -389,7 +419,7 @@ fn pull(sink: &mut EngineSink<'_>, player: PlayerId) {
             let before: Vec<i32> = crate::giga::lanes_of(&top);
             let shifted: Vec<i32> = before.iter().map(|lane| lane + step).collect();
             if shifted.contains(&lane) {
-                if exile_zone(sink, from_slot) {
+                if swallow_zone(sink, from_slot) {
                     count_swallowed(sink.state);
                 }
                 continue;

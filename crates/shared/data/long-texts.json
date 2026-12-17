@@ -1343,10 +1343,10 @@
     },
     "stinkyscapeplus-077": {
       "base": {
-        "en": "Open a Black Hole in the middle lane, on both sides of the board. Whatever stands there is exiled, nothing can be played there, and any permanent that later enters it is swallowed and exiled. At the end of each player's turn, it pulls that player's permanents one lane toward it, nearest first; those that reach it are swallowed. It closes after swallowing {permanents|permanent|permanents}. A new Black Hole replaces an open one."
+        "en": "Open a Black Hole in the middle lane, on both sides of the board. Whatever stands there is exiled, Dormant cards included, nothing can be played there, and any permanent that later enters it is swallowed and exiled. At the end of each player's turn, it pulls that player's permanents one lane toward it, nearest first; those that reach it are swallowed. It closes after swallowing {permanents|permanent|permanents}. A new Black Hole replaces an open one."
       },
       "radiant": {
-        "en": "Open a Black Hole in the middle lane, on both sides of the board. Whatever stands there is exiled, nothing can be played there, and any permanent that later enters it is swallowed and exiled. At the start of each of your opponent's turns, it pulls their permanents one lane toward it, nearest first; those that reach it are swallowed. Your permanents are never pulled. It closes after swallowing {permanents|permanent|permanents}. A new Black Hole replaces an open one."
+        "en": "Open a Black Hole in the middle lane, on both sides of the board. Whatever stands there is exiled, Dormant cards included, nothing can be played there, and any permanent that later enters it is swallowed and exiled. At the start of each of your opponent's turns, it pulls their permanents one lane toward it, nearest first; those that reach it are swallowed. Your permanents are never pulled. It closes after swallowing {permanents|permanent|permanents}. A new Black Hole replaces an open one."
       }
     },
     "stinkyscapeplus-078": {

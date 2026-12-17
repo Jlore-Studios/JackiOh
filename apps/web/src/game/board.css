@@ -1423,10 +1423,21 @@ button.modifier-badge[data-open="true"] {
   background: transparent;
 }
 
+/* #7905: the count stands over the lane's centre line, between the two halves, out of its grid, so
+   the lane's four zones keep rows 1 to 4 as every other lane's do. */
 .black-hole-count {
-  align-self: center;
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: var(--z-raised);
+  translate: -50% -50%;
+  padding: 0 var(--space-1);
+  border-radius: var(--radius-xs);
+  background: color-mix(in srgb, var(--pal-black) 70%, transparent);
   color: var(--pal-amethyst-300);
   font-size: var(--type-sm);
+  white-space: nowrap;
+  pointer-events: none;
 }
 
 @keyframes jk-hole-breath {

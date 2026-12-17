@@ -41,7 +41,7 @@
 //! - I25, I27: no listed play names a zone in an open Black Hole's lane (I25, R3554000) or in the slashed
 //!   void lane (I27, R3554002).
 //! - I26, I28 ride I17's state check: a settled board holds no live card in an open Black Hole's lane (I26,
-//!   R3554000, R4524000) and no card at all in the slashed void lane (I28, R3554002).
+//!   R3554000, R4524000, R7905000) and no card at all in the slashed void lane (I28, R3554002).
 //! - I29: a card lying on a unit zone, no Unit, is no attacker or target, takes no combat damage and
 //!   switches no position (R4665000, §3.2).
 //! - I30 rides I17's state check: no settled card's keywords carry both Lucky and Unlucky (R6554000).
