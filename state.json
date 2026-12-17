@@ -57026,6 +57026,13 @@
     "7963": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-17T07:00:31Z",
+        "difficulty": "medium",
+        "provider": "muse-2",
+        "tier": "medium",
+        "why": "hard needs engine rules, the AI, cross-crate design, a migration, or ~40 files; this is a one-rule CSS twin plus test rows in three web files, so none of those lines hold"
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
