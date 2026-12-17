@@ -85,6 +85,8 @@
 //!    one `START_FIXTURES` row, so the next format ships its golden fixture in the same patch.
 //!  - AI catches (#7920): every `catch_unwind` under `crates/ai/src`, outside a `#[cfg(test)] mod`, has an
 //!    `AI_CATCHES` entry for its `fn` naming the counting call its handler makes (CLAUDE.md rule 15).
+//!  - One-shot drivers (#8030): every plain one-shot `Command::new(BIN)` under `crates/tools/tests`
+//!    calls the shared `support::jackioh` runner instead of spelling out its own launch (CLAUDE.md rule 15).
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
@@ -9790,4 +9792,133 @@ const START_FIXTURES: [StartFixture; 2] = [
     let gaps = format_coverage_gaps(&["core"], &["core", "core"], &["core"]);
     assert_eq!(gaps.len(), 1, "{gaps:?}");
     assert!(gaps[0].contains("not one"), "{gaps:?}");
+}
+
+/// Whether `statement` passes a non-literal path to a singular `.arg(`: the arena `--out`
+/// (`agent.rs`'s `zero_skill_hashes` passes `out: &Path`), beyond the literal args a one-shot
+/// `support::jackioh` call takes. A `//` comment aside.
+fn oneshot_has_extra_path_arg(statement: &str) -> bool {
+    let mut tail = statement;
+    while let Some(found) = tail.find(".arg(") {
+        let arg = &tail[found + ".arg(".len()..];
+        let mut depth = 1_usize;
+        let mut end = arg.len();
+        for (index, ch) in arg.char_indices() {
+            if ch == '(' {
+                depth += 1;
+            } else if ch == ')' {
+                depth -= 1;
+                if depth == 0 {
+                    end = index;
+                    break;
+                }
+            }
+        }
+        if !arg[..end].trim_start().starts_with('"') {
+            return true;
+        }
+        tail = &arg[end..];
+    }
+    false
+}
+
+/// Every plain one-shot `Command::new(BIN)` driver in the small binary-driving tests, as
+/// `<path>:<line>` of its `Command::new(BIN)` line (#8030): a statement to the next `;` that
+/// carries no piped stdin, no `.env(` and no extra path `.arg(`, so it could call the shared
+/// `support::jackioh` runner instead. `support.rs` says each binary-driving test file includes
+/// the shared module instead of carrying its own copies, so only files that include it are
+/// read; the genuinely different drivers stay as they are and are carved out here: a piped-stdin
+/// child (`agent.rs`, `replay.rs`, `replay_check.rs`), one setting its own environment
+/// (`changed_cards.rs`, `fuzz_json.rs`'s stalled wave), an extra path argument (`agent.rs`'s
+/// arena `--out`), and `acceptance.rs` with its own `BIN` and custom harnesses (the recursive
+/// help walk, the scratch-root, shellcheck, git and sh drivers). `support.rs` itself is not
+/// read either: its `Command::new(BIN)` is the shared runner's definition, not a copy.
+fn oneshot_plain_drivers(path: &str, text: &str) -> Vec<String> {
+    if Path::new(path).file_name().is_some_and(|name| {
+        // `acceptance.rs` drives the binary through its own harnesses, and `support.rs` is the
+        // shared runner's home: its `Command::new(BIN)` is the definition the scan holds, not a copy.
+        name == "acceptance.rs" || name == "support.rs"
+    }) {
+        return Vec::new();
+    }
+    if !text.contains("#[path = \"support.rs\"]") {
+        return Vec::new();
+    }
+    let code: Vec<&str> = text
+        .lines()
+        .map(|line| line.split("//").next().unwrap_or(""))
+        .collect();
+    let joined = code.join("\n");
+    const MARK: &str = "Command::new(BIN)";
+    let mut drivers = Vec::new();
+    let mut search = 0;
+    while let Some(found) = joined[search..].find(MARK) {
+        let start = search + found;
+        let end = joined[start..]
+            .find(';')
+            .map_or(joined.len(), |semi| start + semi);
+        let statement = &joined[start..end];
+        search = end;
+        let piped_stdin =
+            statement.contains(".stdin(") && (statement.contains("piped") || statement.contains("Stdio"));
+        if piped_stdin || statement.contains(".env(") || oneshot_has_extra_path_arg(statement) {
+            continue;
+        }
+        let line = joined[..start].matches('\n').count() + 1;
+        drivers.push(format!("{path}:{line}"));
+    }
+    drivers
+}
+
+#[test]
+fn oneshot_each_plain_driver_uses_the_shared_runner() {
+    let root = repo();
+    let mut files = Vec::new();
+    rust_sources(&root.join("crates/tools/tests"), &mut files);
+    assert!(!files.is_empty(), "no test files found under crates/tools/tests");
+    let mut drivers = Vec::new();
+    for file in &files {
+        let text = fs::read_to_string(file).unwrap_or_default();
+        let path = file.strip_prefix(&root).unwrap_or(file).display().to_string();
+        drivers.extend(oneshot_plain_drivers(&path, &text));
+    }
+    drivers.sort();
+    assert!(
+        drivers.is_empty(),
+        "a one-shot `Command::new(BIN)` driver that could call `support::jackioh` instead (#8030): each binary-driving test file includes the shared module so the next change to that plumbing lands in one place; genuinely different drivers (a piped-stdin child, one setting its own environment, an extra path argument, `acceptance.rs`'s own harnesses) stay as they are: {drivers:?}"
+    );
+}
+
+#[test]
+fn oneshot_the_scan_flags_a_plain_driver_and_passes_each_carve_out() {
+    let module = "#[path = \"support.rs\"]\nmod support;\nuse support::BIN;\n";
+    let plain = format!(
+        "{module}#[test]\nfn planted() {{\n    let output = Command::new(BIN)\n        .args([\"fuzz\", \"--daily\", \"1/1\"])\n        .output()\n        .expect(\"jackioh runs\");\n}}\n"
+    );
+    let piped = format!(
+        "{module}fn replay(stdin: &str) -> Output {{\n    let mut child = Command::new(BIN)\n        .arg(\"replay\")\n        .stdin(Stdio::piped())\n        .stdout(Stdio::piped())\n        .spawn()\n        .expect(\"start `jackioh replay`\");\n}}\n"
+    );
+    let env = format!(
+        "{module}fn stalled() {{\n    let output: Output = Command::new(BIN)\n        .args([\"fuzz\", \"--from\", \"1\"])\n        .env(\"JACKIOH_SEED_STALL_BOUND_SECS\", \"0\")\n        .output()\n        .expect(\"jackioh runs\");\n}}\n"
+    );
+    let path_arg = format!(
+        "{module}fn hashes(b: &str, out: &std::path::Path) -> Vec<Value> {{\n    let output = Command::new(BIN)\n        .args([\"arena\", \"--a\", \"self\", \"--b\", b])\n        .arg(out)\n        .output()\n        .expect(\"run `jackioh arena`\");\n}}\n"
+    );
+    let cases = [
+        ("crates/tools/tests/fuzz_daily.rs", plain.as_str()),
+        ("crates/tools/tests/replay.rs", piped.as_str()),
+        ("crates/tools/tests/changed_cards.rs", env.as_str()),
+        ("crates/tools/tests/agent.rs", path_arg.as_str()),
+        ("crates/tools/tests/acceptance.rs", plain.as_str()),
+        ("crates/tools/tests/support.rs", plain.as_str()),
+    ];
+    let mut drivers = Vec::new();
+    for (path, text) in &cases {
+        drivers.extend(oneshot_plain_drivers(path, text));
+    }
+    assert_eq!(
+        drivers,
+        ["crates/tools/tests/fuzz_daily.rs:6"],
+        "the scan flags only the planted plain driver, passing each carve-out (piped-stdin child, `.env(`, extra path `.arg(out)`, `acceptance.rs`, the shared runner's home): {drivers:?}"
+    );
 }

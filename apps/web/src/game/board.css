@@ -328,6 +328,7 @@
 .power-x {
   color: var(--pal-ink-300);
   font-weight: 700;
+  font-variant-numeric: tabular-nums;
 }
 
 /* R169's badge list beside the hero, and the element `modifierChanged` fades (BUILD M5-T4).
