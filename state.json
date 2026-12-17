@@ -57436,12 +57436,13 @@
       "merge_owner": "muse-4",
       "merged": true,
       "pending_request": false,
-      "provider": "muse-4",
+      "provider": "claude-7",
       "queued_at": "2026-12-17T07:36:28Z",
-      "run_id": "50002579774",
+      "run_id": "pending:2ffe9518-1797495413",
       "runs_on": "ubuntu-latest",
+      "spot_check": true,
       "spot_check_n": 1135,
-      "started_at": "2026-12-17T07:38:47Z",
+      "started_at": "2026-12-17T08:17:32Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -58077,9 +58078,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-17T08:16:40Z",
+    "at": "2026-12-17T08:17:32Z",
     "url": "",
-    "what": "review #7978 on muse-1"
+    "what": "spot-check #7972 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-17T07:59:04Z",
@@ -84463,7 +84464,15 @@
         "n": 1135,
         "pr": 7972,
         "queued_at": "2026-12-17T08:11:59Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-7",
+          "tier": "strong"
+        },
+        "run_id": "pending:2ffe9518-1797495413",
         "sha": "a89457bf2a71b48fa2e2bdf8a521932e98d2fff3",
+        "started_at": "2026-12-17T08:17:32Z",
         "status": "queued",
         "title": "Patch: the two hand-rolled fetch timeouts read the shared fetchWithTimeout helper",
         "tries": 0
