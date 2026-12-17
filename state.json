@@ -63359,8 +63359,12 @@
     "what": "spot-check #8125 on claude-6"
   },
   "last_sweep": {
-    "at": "2026-12-17T21:17:47Z",
-    "notes": [],
+    "at": "2026-12-17T21:27:09Z",
+    "notes": [
+      "started review #8125 on claude-6 (run 50163168719)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is idle, but nothing queued is for it; `claude-7` is idle, but nothing queued is for it; `claude-8` is busy; `claude-1` is busy; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #8116 behind #7948, #7962 (being built now) and #8019 (`apps/web/src/game/board.css`, `apps/web/src/game/prompt.css`), until 16:10 at most; #8117 behind #7948 (`apps/web/src/game/Game.tsx`), until 16:11 at most",
+      "#8126: typed it Task"
+    ],
     "since": "2026-09-30T11:21:05Z"
   },
   "loop_deliveries": {
@@ -64063,7 +64067,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-17T21:17:47Z",
+  "loop_tick": "2026-12-17T21:27:09Z",
   "machine_disk": {
     "issue": null,
     "reading": {
