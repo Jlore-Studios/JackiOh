@@ -63765,6 +63765,8 @@
       "suggestion": true
     },
     "8137": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-17T22:02:10Z",
@@ -63778,8 +63780,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: disable Players Search below the server minimum\"} -->\n- ## What changed\n- The dashboard Players tab no longer sends lookups the server would refuse for a short name:\n- - [Players.tsx](/home/runner/work/_temp/work/item-8129/apps/admin/src/Players.tsx): added `baseLongEnough`, which mirrors `name_search`'s short-base rule exactly (trim, NFKC, base before the last `#`, extended grapheme count via `Intl.Segmenter`) against the imported `USERNAME_MIN_LENGTH`. Search i\u2026\n- - [wire.ts](/home/runner/work/_temp/work/item-8129/apps/admin/src/wire.ts): re-exports `USERNAME_MIN_LENGTH` from the generated `serverConfig.ts` \u2014 no new constant, no `export_config.rs` churn.\n- - [Players.test.tsx](/home/runner/work/_temp/work/item-8129/apps/admin/src/Players.test.tsx): new disabled/hint test (empty box, then `m{Enter}`: disabled, hint shown, zero calls), new two-character test (enabled, exactly one lookup), and the refusal test reworked onto `Max#` so it still proves the\u2026\n- - [README.md](/home/runner/work/_temp/work/item-8129/apps/admin/README.md): Players bullet and test-list bullet updated.\n- ## How I tested it\n- - `pnpm --dir apps/admin typecheck` \u2014 clean.\n- - `pnpm exec vitest run --project admin apps/admin/src/Players.test.tsx` \u2014 9/9 pass (one initial failure: the hint string spans two text nodes, so I wrapped it in a `<span>` and it went green).\n- - `pnpm exec vitest run --project admin` \u2014 all 33 files, 546 tests pass, including the Dashboard Live-seat `Ada#3` flow.\n- - `pnpm exec eslint` on the three touched source files and `cargo fmt --check` \u2014 clean.\n- - Confirmed `spec/rulings/R6080000.md` exists; no new ruling was added, so no `spec check` build was needed (the harness runs it).\n- ## Decisions not settled by the issue\n- - The hint lives inside the existing `<p className=\"note\">` as a `<span>` rather than getting its own element or testid, per the plan's \"query by text, no new testid\" \u2014 rejected a separate error-styled line because that style is reserved for actual server answers.\n- - `[...graphemes.segment(base)].length` instead of a manual counter loop, to stay clear of unused-variable lint on the segment variable.\n- - README test-list bullet updated alongside the behavior bullet; the plan named only the latter, but the list enumerates the same file's cases and would otherwise lie.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-8129 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-8129/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 8129,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-17T22:29:30Z",
         "from_run": "50168269380",
         "gates": [
           {
@@ -63904,7 +63909,14 @@
         "source": "build",
         "until": "2026-12-17T22:57:50Z"
       },
+      "pending_request": false,
+      "provider": "muse-2",
       "queued_at": "2026-12-17T22:27:50Z",
+      "run_id": "pending:65de12f0-1797546522",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-17T22:29:30Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -63918,9 +63930,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-17T22:23:07Z",
+    "at": "2026-12-17T22:29:30Z",
     "url": "",
-    "what": "plan #8135 on claude-3"
+    "what": "review #8137 on muse-2"
   },
   "last_sweep": {
     "at": "2026-12-17T22:11:48Z",
