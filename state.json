@@ -84459,7 +84459,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "8028": {
+        "at": "2026-12-17T08:51:42Z",
+        "why": "Confirmed the same zone reads four ways (Prompt.tsx:310 vs :343 vs :365, Zone.tsx:50-51) with piles/hero split too (Board.tsx:565 Opponent's vs Prompt.tsx:321 Enemy; Hero.tsx:132 Opponent vs Prompt.tsx:361 Enemy), and the scan upkeep is one helper holding existing wordings."
+      }
+    },
     "auto_approved": [
       "2026-12-16T08:35:07Z",
       "2026-12-16T08:35:07Z",
