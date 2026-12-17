@@ -1306,6 +1306,9 @@ pub struct Script {
     // Stinkyscape's trade cards (#1864)
     /// R1864004: the Trades a turn this card gives its controller while it acts; the most holds.
     pub trades_per_turn: Option<TradesPerTurnHook>,
+    /// R7203031 (C #60 Pile On): how much each Trade of this card lowers its own cost for the rest of the
+    /// game, adding up across Trades and never below 0.
+    pub cost_drop_when_traded: Option<i32>,
     // Stinkyscape+ E8 (#3558)
     /// R3558001: what this card lends its hand neighbours while in a hand (`hand_order`).
     pub hand_aura: Option<HandAuraHook>,

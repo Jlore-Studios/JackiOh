@@ -189,6 +189,11 @@ pub fn apply_trade(
         count,
     });
     sink.events.push(GameEvent::Traded { player });
+    // R7203031: a Trade discount rides the card into the deck (R766), never pricing it below 0.
+    if let Some(drop) = crate::scripts::script_of(sink.state, &card).cost_drop_when_traded {
+        let left = (crate::mana::printed_cost(sink.state, &card) + card.cost_mod).max(0);
+        card.cost_mod -= drop.min(left);
+    }
     // R2657003: never on top, so the draw brings another card.
     crate::draw::shuffle_into_library_below_top(sink, &mut card);
     crate::draw::draw(sink, player, 1);

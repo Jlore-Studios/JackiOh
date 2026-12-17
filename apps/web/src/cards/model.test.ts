@@ -259,8 +259,8 @@ describe("R277: a Radiant face prints its whole text and marks what differs from
 
   it("R277 every catalog radiant face prints its catalog text and marks at least one stretch the base text lacks", () => {
     // #55 Lava Golem's Radiant face is its base text less the drawback, so its text adds nothing to
-    // mark; its doubled stats are what R277 marks on it. Classic #60, Classic+ #5 and Classic+ #34
-    // drop words too (Classic #28 did until issue #4440's "+2 mana per turn" gave it a mark), as do Meditative #89 Jlarna's (R1225), #22.1 Fortify Mind's (R862),
+    // mark; its doubled stats are what R277 marks on it. Classic+ #5 and Classic+ #34
+    // drop words too (Classic #28 did until issue #4440's "+2 mana per turn" gave it a mark, Classic #60 until issue #7203's "(2) less"), as do Meditative #89 Jlarna's (R1225), #22.1 Fortify Mind's (R862),
     // #47 饕餮's (less "then Freeze this.", issue #3996) (#48 Tranquility's did, R1021, until issue #4665's "Replenish 2
     // mana" marked it; Training Grounds #50 Legacy: Glowy Jelly Bean's did, issue #4665, until issue #6510's "Make 2 cards"
     // marked it), Classic #29 Book of Vital Kill's, Meditative+ #11, #12 and #13's
@@ -275,7 +275,6 @@ describe("R277: a Radiant face prints its whole text and marks what differs from
       "core-055",
       "core-079",
       "classic-029",
-      "classic-060",
       "classicplus-005",
       "classicplus-034",
       "meditative-022-1",

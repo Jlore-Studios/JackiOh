@@ -109,8 +109,8 @@ describe("R277 the word diff", () => {
       return radiant !== base && radiantMarks(base, radiant).length === 0;
     }).map((card) => card.id);
     // Faces with no marks: Core #55 Lava Golem's is its base text less the drawback, a pure deletion by design (its
-    // doubled stats carry its marks, R277), as are Classic #60 Pile On's and Classic+ #5 Guy Att's, the brief's own
-    // Radiant texts (docs/classic-sets.md, B6, B7), and Classic+ #34 Memory Leak's (less "Choose one."); Classic #28
+    // doubled stats carry its marks, R277), as is Classic+ #5 Guy Att's, the brief's own
+    // Radiant text (docs/classic-sets.md, B7), Classic #60 Pile On's was one (B6) until issue #7203's "(2) less" marked it, and Classic+ #34 Memory Leak's (less "Choose one."); Classic #28
     // Second Wind's was one (less "exile", issue #3951) until issue #4440's "+2 mana per turn" marked it. The designer's own:
     // Meditative #89 Jlarna's (less the end-of-turn Tribute, R1225), #22.1 Fortify Mind's (R862), #47 饕餮's (less
     // "then Freeze this.", issue #3996), Classic #29 Book of Vital Kill's, Meditative+ #11, #12 and #13's Living potions (less the Tribute they
@@ -137,7 +137,6 @@ describe("R277 the word diff", () => {
       "core-055",
       "core-079",
       "classic-029",
-      "classic-060",
       "classicplus-005",
       "classicplus-034",
       "meditative-022-1",

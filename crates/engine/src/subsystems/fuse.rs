@@ -1326,6 +1326,8 @@ fn combine_objects(records: &[Script]) -> Script {
         radiant_at_keywords: records.iter().find_map(|s| s.radiant_at_keywords),
         // R1864004: the most Trades a turn.
         trades_per_turn: largest_read(records.iter().map(|s| s.trades_per_turn.clone()).collect()),
+        // R7203031: the largest Trade discount.
+        cost_drop_when_traded: records.iter().filter_map(|s| s.cost_drop_when_traded).max(),
         // Stinkyscape+ E8 (#3558): every hand aura (R3558001); the deck-cast hook drops (R3558007).
         hand_aura: eager_read(records.iter().map(|s| s.hand_aura.clone()).collect()),
         cast_from_deck_when: None,
