@@ -54792,22 +54792,17 @@
     "what": "build #7885 on claude-8"
   },
   "last_sweep": {
-    "at": "2026-12-17T00:23:25Z",
+    "at": "2026-12-17T00:48:03Z",
     "notes": [
-      "delivered review #7909 on muse-4 (run 49939276016): approved",
-      "delivered suggest on muse-2 (run 49938619162): suggested",
-      "delivered suggest on muse-1 (run 49938416981): suggested",
-      "delivered build #7903 on claude-8 (run 49936424767): built",
-      "delivered build #7900 on muse-3 (run 49935976075): built",
-      "started review #7914 on muse-3 (run 49942553010)",
-      "started review #7913 on claude-8 (run 49942746834)",
-      "started plan #7911 on muse-2 (run 49942942233)",
-      "started plan #7912 on muse-1 (run 49943157446)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` is busy; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is idle, but nothing queued is for it; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #7885 behind #7599 (being built now) and #7853 (being built now) (`crates/ai/README.md`), until 18:54 at most; #7892 behind #7894 and #7896 (`crates/server/src/daily/notify.rs`, `crates/server/src/db/store.rs`, `crates/server/src/db/fake.rs` and 1 more), until 19:06 at most; #7901 behind #7599 (being built now) and #7909 (`apps/web/src/game/Board.tsx`), until 19:40 at most; #7905 behind #7599 (being built now), #7853 (being built now) and #7886 (being built now) (`crates/engine/src/testkit/invariants.rs`, `crates/tools/README.md`, `spec/08-catalog/8.12-stinkyscape-plus.md` and 1 more), until 19:53 at most; #7906 behind #7599 (being built now) and #7909 (`apps/web/src/game/Board.tsx`, `apps/web/src/game/board.css`, `apps/web/src/game/Hand.test.tsx`), until 20:00 at most",
-      "pruned 1 plan file(s) older than 7 days",
-      "#7912: typed it Task",
-      "#7911: typed it Task",
-      "runner gate: started 0 of 9 waiting run(s); 9 wait for room (103 of 57 runner(s) held or promised); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.), nor by force (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/force-cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
+      "delivered plan #7912 on muse-1 (run 49943157446): planned",
+      "delivered review #7913 on claude-8 (run 49942746834): approved",
+      "delivered review #7914 on muse-3 (run 49942553010): approved",
+      "delivered build #7854 on claude-3 (run 49925577362): built",
+      "started review #7915 on claude-3 (run 49945839711)",
+      "started build #7912 on muse-1 (run 49946064749)",
+      "started build #7885 on claude-8 (run 49946266350)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` is busy; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is idle, but nothing queued is for it; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #7892 behind #7894 and #7896 (`crates/server/src/daily/notify.rs`, `crates/server/src/db/store.rs`, `crates/server/src/db/fake.rs` and 1 more), until 19:06 at most; #7901 behind #7599 (being built now) and #7909 (`apps/web/src/game/Board.tsx`), until 19:40 at most; #7905 behind #7599 (being built now), #7853 (being built now) and #7886 (being built now) (`crates/engine/src/testkit/invariants.rs`, `crates/tools/README.md`, `spec/08-catalog/8.12-stinkyscape-plus.md` and 1 more), until 19:53 at most; #7906 behind #7599 (being built now) and #7909 (`apps/web/src/game/Board.tsx`, `apps/web/src/game/board.css`, `apps/web/src/game/Hand.test.tsx`), until 20:00 at most",
+      "runner gate: started 0 of 5 waiting run(s); 5 wait for room (114 of 57 runner(s) held or promised); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.), nor by force (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/force-cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -55511,7 +55506,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-17T00:23:25Z",
+  "loop_tick": "2026-12-17T00:48:03Z",
   "machine_disk": {
     "issue": null,
     "reading": {
