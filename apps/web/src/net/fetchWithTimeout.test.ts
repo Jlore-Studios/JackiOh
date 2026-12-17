@@ -17,6 +17,25 @@ function hung(): { fetch: ReturnType<typeof vi.fn>; signals: AbortSignal[] } {
   return { fetch, signals };
 }
 
+/** A browser's `fetch`: its promise rejects with the signal's reason from inside `abort()`. */
+function abortRejecting(): AbortSignal[] {
+  const signals: AbortSignal[] = [];
+  vi.stubGlobal(
+    "fetch",
+    vi.fn((_input: string | URL, init?: RequestInit) => {
+      const signal = init?.signal;
+      if (signal == null) throw new Error("no signal");
+      signals.push(signal);
+      return new Promise<Response>((_resolve, reject) => {
+        signal.addEventListener("abort", () => {
+          reject(signal.reason);
+        });
+      });
+    }),
+  );
+  return signals;
+}
+
 beforeEach(() => {
   vi.useFakeTimers();
 });
@@ -51,6 +70,30 @@ describe("fetchWithTimeout", () => {
     expect(fetch).toHaveBeenCalledTimes(1);
     expect(signals).toHaveLength(1);
     expect(signals[0]?.aborted).toBe(true);
+    expect(vi.getTimerCount(), "the timer is cleared").toBe(0);
+  });
+
+  it("#7925 a stall rejects with FetchTimeoutError even when fetch rejects on abort", async () => {
+    const signals = abortRejecting();
+
+    const cause = rejects(fetchWithTimeout("https://example.test/engine.br", {}, TIMEOUT_MS));
+    await vi.advanceTimersByTimeAsync(TIMEOUT_MS);
+    const error = await cause;
+
+    expect(error).toBeInstanceOf(FetchTimeoutError);
+    expect((error as FetchTimeoutError).url).toBe("https://example.test/engine.br");
+    expect(signals[0]?.aborted).toBe(true);
+  });
+
+  it("#7925 a caller abort rejects with the caller's reason even when fetch rejects on abort", async () => {
+    abortRejecting();
+    const controller = new AbortController();
+    const reason = new Error("the page went away");
+
+    const cause = rejects(fetchWithTimeout("https://example.test/engine.br", { signal: controller.signal }, TIMEOUT_MS));
+    controller.abort(reason);
+
+    expect(await cause).toBe(reason);
     expect(vi.getTimerCount(), "the timer is cleared").toBe(0);
   });
 
