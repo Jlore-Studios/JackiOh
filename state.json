@@ -58639,7 +58639,8 @@
     "8038": {
       "owner": "muse-2",
       "owner_since": "2026-12-17T09:43:39Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "8039": {
       "owner": "muse-2",
@@ -85109,13 +85110,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-23T01:10:12Z",
-        "number": 4534,
-        "title": "Patch: pin probe-heavy AI positions as node-budget regression tests",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-23T01:09:50Z",
         "number": 4533,
         "title": "Patch: the AI's reply spends the opponent's Credits and Trades away its dead Tradables",
@@ -86505,6 +86499,13 @@
         "at": "2026-12-17T09:37:34Z",
         "number": 8035,
         "title": "Patch: the six new miners share one pool-membership test helper",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-17T09:43:52Z",
+        "number": 8038,
+        "title": "Patch: the AI stops timing out on Gatinsir and Call to Chaos (Stinky Edition)",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
