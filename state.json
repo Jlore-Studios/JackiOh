@@ -55692,7 +55692,11 @@
       "issue": 7929,
       "kind": "review",
       "live": "reviewing",
-      "merge_owner": "claude-7",
+      "merge_owner_gave_up": {
+        "at": "2026-12-17T06:29:17Z",
+        "provider": "claude-7",
+        "sha": "e257f8cef67ffc1f9776c2ee275d0c983dbd27cc"
+      },
       "pending_request": false,
       "provider": "claude-7",
       "queued_at": "2026-12-17T04:31:58Z",
