@@ -58300,11 +58300,14 @@
           7599
         ],
         "ends": "2026-12-17T11:01:32Z",
+        "lifted": true,
+        "lifted_at": "2026-12-17T11:01:55Z",
         "paths": [
           "apps/web/src/game/board.css",
           "apps/web/src/typography.test.ts"
         ],
-        "since": "2026-12-17T09:01:32Z"
+        "since": "2026-12-17T09:01:32Z",
+        "why": "it waited 120 minutes behind #7599, #7948, #8019 and #8036, the most an item waits for files it shares (`hold_minutes`), so it is built anyway"
       },
       "forced": false,
       "handoff": {
