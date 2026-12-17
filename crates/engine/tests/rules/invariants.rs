@@ -8985,6 +8985,42 @@ mod i29_lying_cards {
     }
 
     #[test]
+    fn i29_i14_s_branches_judge_a_lying_card() {
+        let (state, lying, under, _) = board("i29-branch");
+        let mine = state.players[P1].units[1].as_ref().expect("a unit")[0].id.clone();
+        let on_branch = |planted: Vec<GameEvent>| {
+            let branch = |state: &GameState, action: &Action| -> ReduceResult {
+                let mut result = reduce(state, action);
+                result.events.extend(planted.iter().cloned());
+                result
+            };
+            listed_refused(&state, P1, &[ActionBody::EndTurn], branch)
+                .into_iter()
+                .filter(|finding| finding.contains("I29"))
+                .collect::<Vec<String>>()
+        };
+        let switched = GameEvent::PositionSwitched {
+            instance_id: lying.clone(),
+            position: Position::Def,
+        };
+        let found = on_branch(vec![declared(&mine, &lying), hit(&lying, true), switched]);
+        assert_eq!(found.len(), 3, "{found:?}");
+        for (finding, kind) in found.iter().zip([
+            "is named in an attack",
+            "takes combat damage",
+            "switches position",
+        ]) {
+            assert!(finding.starts_with("I14 branch:"), "{finding}");
+            for want in [lying.as_str(), "unit zone 2", "R4665000", kind] {
+                assert!(finding.contains(want), "{finding}");
+            }
+        }
+        assert_eq!(on_branch(Vec::new()), Vec::<String>::new());
+        assert_eq!(on_branch(vec![hit(&lying, false)]), Vec::<String>::new());
+        assert_eq!(on_branch(vec![hit(&under, true)]), Vec::<String>::new());
+    }
+
+    #[test]
     fn i29_a_card_that_is_a_unit_is_never_lying_even_with_no_position() {
         let mut state = playing("i29-unit");
         let bare = put_at(&mut state, "fx-1", unit_slot(P2, 2)).id;
@@ -9425,6 +9461,48 @@ mod duos_i14 {
             .listed(&state, duos_reduce)
             .into_iter()
             .filter(|finding| finding.contains("I19"))
+            .collect();
+        assert_eq!(clean, Vec::<String>::new());
+    }
+
+    #[test]
+    fn r7358000_i29_runs_on_a_duos_branch() {
+        let mut state = round_one("r7358000-i29", DUOS_HUMAN_TEAM);
+        put_at(&mut state.duels[1], "fx-1", unit_slot(P2, 1));
+        let lying = stack_on(&mut state.duels[1], "stand-in (2) Field Spell", unit_slot(P2, 1));
+        lie_down(&mut state.duels[1], &lying);
+        let attacker = put_at(&mut state.duels[1], "fx-1", unit_slot(P1, 1)).id;
+        let declared = GameEvent::AttackDeclared {
+            attacker_id: attacker,
+            target_id: lying.clone(),
+            forced: false,
+            instead_of: None,
+        };
+        let branch = |state: &DuosState, action: &DuosAction| -> DuosReduceResult {
+            let mut result = duos_reduce(state, action);
+            result.events.push(DuosEvent::Duel {
+                duel: 1,
+                event: declared.clone(),
+            });
+            result
+        };
+        let found: Vec<String> =
+            duos_listed_refused(&state, DuosSeat::A1, &[DuosActionBody::Concede], branch)
+                .into_iter()
+                .filter(|finding| finding.contains("I29"))
+                .collect();
+        assert_eq!(found.len(), 1, "{found:?}");
+        assert!(
+            found[0].starts_with("duel 1: I14 branch: after a1 sent"),
+            "{}",
+            found[0]
+        );
+        assert!(found[0].contains("is named in an attack"), "{}", found[0]);
+        assert!(found[0].contains(&lying), "{}", found[0]);
+        let clean: Vec<String> = create_duos_invariant_monitor(&state)
+            .listed(&state, duos_reduce)
+            .into_iter()
+            .filter(|finding| finding.contains("I29"))
             .collect();
         assert_eq!(clean, Vec::<String>::new());
     }
