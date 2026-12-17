@@ -53761,7 +53761,7 @@
       "verdict_rounds": 1
     },
     "7901": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
       "difficulty_by": {
         "at": "2026-12-16T23:36:20Z",
@@ -53798,25 +53798,24 @@
         "reason": "planned on sonnet",
         "trail": "- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7901/apps/web/src/game/Board.tsx\", \"offset\": 700, \"limit\": 80}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7901/apps/web/src/game/Game.tsx\", \"offset\": 150, \"limit\": 50}\n- Grep: {\"pattern\": \"whose|endTurnText|turnMechanism|R7329001\", \"path\": \"/home/runner/work/_temp/work/item-7901/apps/web/src/game/Board.tsx\", \"output_mode\": \"content\"}\n- Bash: {\"command\": \"cd apps/web/src/game && ls | grep -i -E \\\"turn|banner\\\" ; grep -n \\\"^import\\\" Game.tsx | grep -E \\\"i18n|\\\\\\\"\\\\./\\\" | head -20; grep -n \\\"import.*\\\\bt\\\\b\\\" Board.tsx; ls ../i18n* 2>/dev/n\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7901/apps/web/src && grep -n \\\"PlayerView\\\" game/Board.tsx | head -3; grep -n \\\"i18n.ts\\\" game/Game.tsx; cat game/promptOver.ts | head -20; ls game/*\u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-7901/.bot-plan.md\", \"content\": \"## Decisions\\n\\n- **The helper reads `view` only and calls `t()` per call.** `turnWords(view: PlayerView): string` in \u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"A web-only refactor: one new helper and call-site swaps in Board.tsx and Game.tsx, so none of the hard rule's five lines (engine, AI, cross-crate design, migration, about 40 files or more) holds.\"} -->"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
-      "owner": "claude-4",
-      "owner_since": "2026-12-16T23:29:47Z",
-      "owner_why": "handed off from `muse-3`: `muse-3` is busy: its lanes are all taken",
+      "live": "building",
+      "owner": "muse-3",
+      "owner_since": "2026-12-17T01:51:32Z",
+      "owner_why": "handed off from `claude-4`: `claude-4` is busy: its lanes are all taken",
       "pending_request": false,
       "planned_at": "2026-12-16T23:36:25Z",
       "planned_by": "`claude-4` (claude, `sonnet`, medium)",
       "planned_by_id": "claude-4",
       "planned_model": "sonnet",
       "planned_tier": "medium",
-      "provider": "claude-4",
+      "provider": "muse-3",
       "queued_at": "2026-12-16T23:26:41Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "49932068434",
+      "run_id": "pending:f55de1fa-1797472235",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-16T23:29:47Z",
+      "started_at": "2026-12-17T01:51:32Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -54933,9 +54932,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-17T01:50:20Z",
+    "at": "2026-12-17T01:51:32Z",
     "url": "",
-    "what": "plan #7919 on claude-6"
+    "what": "build #7901 on muse-3"
   },
   "last_sweep": {
     "at": "2026-12-17T01:06:49Z",
