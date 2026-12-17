@@ -76695,10 +76695,6 @@
       "refused_until": "2026-12-14T07:06:30Z",
       "spent": [
         {
-          "at": "2026-12-13T04:32:23Z",
-          "minutes": 2.2
-        },
-        {
           "at": "2026-12-13T04:53:48Z",
           "minutes": 10.3
         },
@@ -77493,6 +77489,10 @@
         {
           "at": "2026-12-17T04:57:04Z",
           "minutes": 10.0
+        },
+        {
+          "at": "2026-12-17T05:15:51Z",
+          "minutes": 7.4
         }
       ],
       "usage": {
@@ -77500,7 +77500,7 @@
           "resets_at": "2026-12-17T06:16:00Z",
           "utilization": 0.02
         },
-        "observed_at": "2026-12-17T04:57:04Z",
+        "observed_at": "2026-12-17T05:15:51Z",
         "seven_day": {
           "resets_at": "2026-12-21T00:00:00Z",
           "utilization": 0.23
@@ -85422,7 +85422,9 @@
     "pinned": true
   },
   "usage_spool": {
-    "readings": [],
+    "readings": [
+      "2026-12-17T05:06:41Z,muse-2,usage-command,before,49980807260,2,2026-12-17T06:16:00Z,23,2026-12-21T00:00:00Z,allowed,100,100,"
+    ],
     "runs": [
       "2026-12-17T05:09:30Z,49965993861,muse-1,muse-spark-1.3-contributor,build,7931,medium,built,,55.6,0,0,0,,1,2,22,23,17.8,claude-3,none,other,2,,,"
     ]
