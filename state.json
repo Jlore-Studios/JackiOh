@@ -87787,12 +87787,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "8087": {
-        "at": "2026-12-17T15:49:36Z",
-        "why": "Confirmed on main: generation.json:8 says shadowBan 14 while hand.jsonl:1 keeps 0 per R4921000:12, yet training/README.md:251 and notebook cell 17 present it as current; docs-only wording fix changes no values."
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-12-16T15:52:20Z",
       "2026-12-16T15:56:55Z",
@@ -87868,7 +87863,8 @@
       "2026-12-17T13:57:46Z",
       "2026-12-17T14:18:28Z",
       "2026-12-17T15:32:18Z",
-      "2026-12-17T15:32:18Z"
+      "2026-12-17T15:32:18Z",
+      "2026-12-17T15:49:38Z"
     ],
     "decided": [
       {
