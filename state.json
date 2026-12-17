@@ -58464,6 +58464,8 @@
       "taken_asks": []
     },
     "8033": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-17T08:30:16Z",
@@ -58477,8 +58479,11 @@
         "trail": "- Suite green and notes updated; waiting on clippy and the spec check now.\n- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the chat cursor reads the shared page-cursor helpers\"} -->\n- Chat's page cursor now reads the shared helpers in `crates/server/src/api/cursor.rs`, so all three list cursors (replays, player-statistics, chat) page through one codec.\n- **What changed**\n- - [`crates/server/src/social/chat.rs`](/home/runner/work/_temp/work/item-7977/crates/server/src/social/chat.rs): `cursor_text`/`parse_cursor` are rewritten onto `join_parts`, `split_parts`, `time_part` and `uuid_part`; the private `CURSOR_SEPARATOR` is deleted. Both functions are now `pub(crate)` s\u2026\n- - [`crates/server/src/api/cursor.rs`](/home/runner/work/_temp/work/item-7977/crates/server/src/api/cursor.rs): test only. `page_cursors_keep_their_wire_text` gains the chat cursor's wire text plus one rejection row per shape from the issue: uppercase uuid, signed time, leading-zero time, extra segm\u2026\n- **How I tested it**\n- - `cargo test -p jackioh-server --lib page_cursors_keep_their_wire_text` \u2014 passes, covering the new chat rows.\n- - `cargo test -p jackioh-server --lib r1384000` \u2014 the pre-existing chat cursor test passes unmodified.\n- - `cargo test -p jackioh-server` \u2014 full crate suite green (lib 2272 passed; integration suites 901 and 2 passed; 0 failed).\n- - `cargo fmt --check` \u2014 clean.\n- - `cargo clippy -p jackioh-server --all-targets -- -D warnings` \u2014 clean.\n- - `cargo jackioh spec check` \u2014 ok (3573 rulings, 8174 proofs). No new ruling: wire text and behavior are unchanged.\n- **Decisions the issue didn't settle**\n- None \u2014 every choice here follows the plan in the issue (keep chat's own refusal sentence and future bound, keep the round-trip guard, raise visibility to `pub(crate)`, leave the original chat test untouched). No departures from the plan.\n- **For the reviewer**\n- Worth a second look: `split_parts::<2>` puts any extra `_...` segment into the id part, where `uuid_part` plus the round-trip guard refuse it \u2014 behaviorally identical to the old `split_once`, since a uuid never holds `_`. The over-future test row is computed as `NOW + CHAT_CURSOR_FUTURE_MAX_MS + 1`\u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-7977 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-7977/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 7977,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-17T09:18:49Z",
         "from_run": "50010715422",
         "gates": [
           {
@@ -58602,7 +58607,14 @@
         "source": "build",
         "until": "2026-12-17T09:46:26Z"
       },
+      "pending_request": false,
+      "provider": "muse-4",
       "queued_at": "2026-12-17T09:16:26Z",
+      "run_id": "pending:8480626d-1797499086",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-17T09:18:49Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -58616,9 +58628,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-17T09:17:52Z",
+    "at": "2026-12-17T09:18:49Z",
     "url": "",
-    "what": "review #7948 on claude-7"
+    "what": "review #8033 on muse-4"
   },
   "last_sweep": {
     "at": "2026-12-17T09:02:53Z",
