@@ -80841,14 +80841,8 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "7911": {
-        "at": "2026-12-17T00:29:17Z",
-        "why": "Confirmed the duplicated saturating fallback on main at crates/run/src/lib.rs:1183 and crates/engine/src/game_summary.rs:350 with fourteen more inline copies and no open issue or ruling keeping them."
-      }
-    },
+    "auto": {},
     "auto_approved": [
-      "2026-12-15T23:38:41Z",
       "2026-12-16T00:39:13Z",
       "2026-12-16T00:39:13Z",
       "2026-12-16T00:39:13Z",
@@ -80943,7 +80937,8 @@
       "2026-12-16T22:23:22Z",
       "2026-12-16T23:26:34Z",
       "2026-12-16T23:26:34Z",
-      "2026-12-16T23:26:34Z"
+      "2026-12-16T23:26:34Z",
+      "2026-12-17T00:29:19Z"
     ],
     "decided": [
       {
