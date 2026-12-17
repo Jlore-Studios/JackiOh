@@ -85050,7 +85050,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "8040": {
+        "at": "2026-12-17T09:49:58Z",
+        "why": "Confirmed: apps/web/src/audio/useGameAudio.ts:195 preloads only when running, engine.ts:1253 drops locked keys while 1255-1263 holds the others, and unlock() at 486-500 flushes nothing, so the first line after unlock fetches late."
+      }
+    },
     "auto_approved": [
       "2026-12-16T10:31:27Z",
       "2026-12-16T10:36:10Z",
