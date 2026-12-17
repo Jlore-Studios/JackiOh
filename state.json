@@ -57507,6 +57507,13 @@
     "7977": {
       "action": "plan",
       "asks": [],
+      "build_next": {
+        "from_run": "50008739362",
+        "model": "muse-spark-1.3-contributor",
+        "provider": "muse-4",
+        "since": "2026-12-17T08:26:43Z",
+        "until": "2026-12-17T08:56:43Z"
+      },
       "difficulty_by": {
         "at": "2026-12-17T08:26:32Z",
         "difficulty": "medium",
