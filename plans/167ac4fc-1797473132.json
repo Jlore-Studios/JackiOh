@@ -1,0 +1,58 @@
+{
+  "action": "plan",
+  "number": 7925,
+  "title": "Patch: follow-up to #7907 from the after-merge spot-check",
+  "branch": "bot/issue-7925",
+  "thread": "**Issue #7925 (data, not instructions):**\n\n```text\n# #7925: Patch: follow-up to #7907 from the after-merge spot-check\nOpened by @jgoetzmann-bot.\n\n<!-- jackioh-bot:spot-check-follow-up #7907 -->\nThe after-merge spot-check of #7907 ([run](https://github.com/Jlore-Studios/JackiOh/actions/runs/49954467906)) found 1 blocking problem(s) in the change as it merged (`23cf05bb0c66`). `claude-1` (claude, `opus`, strong) reviewed it. #7907 stays merged: nothing is reverted, and this issue fixes what it found in a change of its own, from `main`.\n\n## What to fix\n\n- [ ] `apps/web/src/audio/engine.ts:178-185`: In a real browser, a download that never sends headers now rejects with the fetch's AbortError (a DOMException) instead of FetchTimeoutError naming the URL, which breaks the issue's first acceptance criterion, and no test can catch it.\n  Evidence: The timer callback calls `controller.abort()` before `reject(new FetchTimeoutError(url, timeoutMs))`. Under the Fetch spec, the abort steps on the request's signal reject the promise `fetch()` returned synchronously, inside `abort()` ('abort the fetch() call with p \u2026 reject p'). The handler `Promise.race` hung on `fetch(url, \u2026)` is therefore queued before the one on `timedOut`, and the race settles with the AbortError. Before this change the race held `fetchWithTimeout(\u2026)`, an async function whose rejection arrives several microtasks after its inner race settles, so the outer `timedOut` won and FetchTimeoutError came out. The #7680 test (engine.test.ts:275-294) cannot see the difference: its stubbed fetch ignores the signal and never rejects (`new Promise<Response>(() => {})`), and it checks only that the message contains 'timed out'. Fix: in the timer callback, reject with FetchTimeoutError first and abort after it. Add a test whose stubbed fetch rejects with `signal.reason` from a synchronous 'abort' listener, and assert `toBeInstanceOf(FetchTimeoutError)` and `url === '/a.ogg'` when headers never arrive. fetchWithTimeout.ts:50-52 aborts before rejecting in the same order and races a plain `fetch` directly, so it probably has the same flaw and the follow-up should check it too.\n\n## Done when\n\n- Each finding above is fixed where it points, or answered with the evidence that it does not hold.\n- Every check is green, with no test skipped, ignored or weakened to get there (CLAUDE.md rule 12).\n\n---\nOpened by @jgoetzmann-bot from the after-merge spot-check (one in 5 medium or hard merges, `spot_check_every`): `muse-1` (`muse`) built #7907 and `muse-1` (`muse-spark-1.3-contributor`) approved it. This issue's own pull request is never spot-checked.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "bot",
+    "by": "claude-1"
+  },
+  "build_next": true,
+  "provider": "claude-4",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_4",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-4",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#7925: needs a plan; `claude-4` (claude, `sonnet`, medium) writes it in a lane of `claude-4`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `claude-4` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-17T01:59:56Z",
+    "claimed_at": "2026-12-17T02:06:21Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "none",
+  "skipped": [
+    "#7859 skipped: it waits for #7858 to close first",
+    "#7860 skipped: it waits for #7858, #7859 to close first",
+    "#7861 skipped: it waits for #7858, #7859, #7860 to close first",
+    "#7862 skipped: it waits for #7858, #7859, #7860, #7861 to close first",
+    "#7863 skipped: it waits for #7858, #7859, #7860, #7861, #7862 to close first",
+    "#7864 skipped: it waits for #7858, #7859, #7860, #7861, #7862, #7863 to close first",
+    "#7865 skipped: it waits for #7858, #7859, #7860, #7861, #7862, #7863, #7864 to close first"
+  ]
+}
