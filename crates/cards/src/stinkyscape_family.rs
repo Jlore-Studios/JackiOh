@@ -1128,3 +1128,20 @@ pub(crate) fn shot_ship_hits(id: &str, seed: &str, ability: &str, radiant: bool,
     assert_eq!(hit, vec![(lanes[1].clone(), amount)], "radiant {radiant}");
     assert_eq!(shown, Some(amount), "radiant {radiant}");
 }
+
+/// #8035: the card carries the Miner tag and the Miner pool (`miner_ids`) holds it.
+pub(crate) fn miner_pool_holds(id: &str) {
+    crate::register_all();
+    assert!(card_def(id).tags.contains(&Tag::Miner), "{id}");
+    let miners = crate::query::miner_ids();
+    assert!(miners.contains(&id.to_string()), "{id}: {miners:?}");
+}
+
+/// #8035: the card carries no Miner tag, so the (non-empty) Miner pool never holds it.
+pub(crate) fn miner_pool_never_holds(id: &str) {
+    crate::register_all();
+    assert!(!card_def(id).tags.contains(&Tag::Miner), "{id}");
+    let miners = crate::query::miner_ids();
+    assert!(!miners.is_empty());
+    assert!(!miners.contains(&id.to_string()), "{id}: {miners:?}");
+}
