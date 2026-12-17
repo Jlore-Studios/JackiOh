@@ -61994,10 +61994,13 @@
           7962
         ],
         "ends": "2026-12-17T19:32:43Z",
+        "lifted": true,
+        "lifted_at": "2026-12-17T19:33:00Z",
         "paths": [
           "apps/web/src/game/Prompt.tsx"
         ],
-        "since": "2026-12-17T17:32:43Z"
+        "since": "2026-12-17T17:32:43Z",
+        "why": "it waited 120 minutes behind #7962, the most an item waits for files it shares (`hold_minutes`), so it is built anyway"
       },
       "forced": false,
       "handoff": {
