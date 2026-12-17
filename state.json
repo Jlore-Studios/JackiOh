@@ -61570,6 +61570,8 @@
       "taken_asks": []
     },
     "8089": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-17T14:32:06Z",
@@ -61583,8 +61585,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the failure triage's cargo, cypress, vitest and gate readers are held to their reports\"} -->\n- # Patch: the failure triage's cargo, cypress, vitest and gate readers are held to their reports\n- ## What changed and why\n- Pass 1 (committed as `d0c6c5bf0`) added the four missing live-read pins from the issue: `crates/tools/tests/failures_readers.rs` pins the cargo (`RUNNING`, `BUILT`, `DOC_TESTS`, `FAILED`, `STDOUT`, `COMPILE_ERROR`), Cypress (`CY_RUNNING`, `CY_FAILING`, `CY_NUMBERED`, `CY_END`, `CY_ERROR`) and Vites\u2026\n- Pass 2 (this pass, uncommitted in the worktree) makes zero code changes: it deletes all 46 comment lines pass 1 added (the new file's header and `///`/`//` explanations, two comment blocks in `gate.rs`). The blocking finding held \u2014 `comments check` was red on `crates/tools` density (422679 comment \u2026\n- ## How it was tested\n- - `cargo run --release -p jackioh-tools -- comments check` \u2192 `comment density: 11 units under their ceilings`\n- - `cargo fmt --check` \u2192 clean\n- - `cargo test -p jackioh-tools --test failures_readers` \u2192 4 passed, 0 failed\n- - `cargo test -p jackioh-tools --bins merge_report_line` \u2192 `gate::tests::merge_report_line_matches_gate_wins_reader ... ok`\n- - `cargo test -p jackioh-tools --test acceptance ci_scope_runs_a_crates_groups_for_every_file_it_includes_from_outside_it` \u2192 ok (the new `scripts/failures.py` read stays scope-covered)\n- - `cargo clippy -p jackioh-tools --all-targets -- -D warnings` \u2192 clean\n- ## Decisions\n- - Strip to zero comments rather than a short header: any header still counts against a ceiling the branch was already over, and the check forbids raising the ceiling (alternative rejected).\n- - Kept pass 1's translate-and-emulate for the two look-around patterns (`COMPILE_ERROR`'s `(?!\u2026)` , `VI_FAIL`'s `(?=\u2026)`) instead of adding a regex engine; the live pattern's guard presence is asserted, then a guard-free translation plus an explicit manual check does the matching (alternative reject\u2026\n- - Gate pin stays beside its producer in `gate.rs` rather than the new file, since `merge_report_line` is private to the binary-only crate (alternative rejected: making it `pub` or adding a lib target just for the test).\n- ## Finding disposition\n- - **blocking `checks` / `comments check` red on `crates/tools` density**: held. Fixed honestly by removing the added comments (46 deletions, no code change); no test skipped, no ceiling touched. Verified green above.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-8076 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-8076/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 8076,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-17T16:25:02Z",
         "from_run": "50076737989",
         "gates": [
           {
@@ -61705,7 +61710,14 @@
         "source": "build",
         "until": "2026-12-17T16:53:12Z"
       },
+      "pending_request": false,
+      "provider": "muse-1",
       "queued_at": "2026-12-17T16:23:12Z",
+      "run_id": "pending:6ee142bc-1797524648",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-17T16:25:02Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -61719,9 +61731,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-17T16:18:26Z",
+    "at": "2026-12-17T16:25:02Z",
     "url": "",
-    "what": "build #7885 on claude-8"
+    "what": "review #8089 on muse-1"
   },
   "last_sweep": {
     "at": "2026-12-17T16:12:21Z",
