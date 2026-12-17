@@ -12,6 +12,7 @@
 // panel lists it as "Their hand", and the chip's button opens it in the list dialog (TheirHand.tsx).
 
 import { createContext, useContext, useEffect, useRef, useState, type CSSProperties, type ReactElement, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 
 import type { GameOverReason, PlayerId, PlayerView } from "@jackioh/shared";
 
@@ -147,6 +148,8 @@ type GameResultProps = {
    * wait `resultRevealMs()`; absent or false, it comes in at once, since nothing plays.
    */
   arrived?: boolean;
+  /** #7906: End turn's housing in the board (`Board`'s `chipHostRef`), where the chip form is drawn. */
+  chipHost?: HTMLElement | null;
 };
 
 export function GameResult({
@@ -160,7 +163,8 @@ export function GameResult({
   onOpenResult,
   openResultTestId,
   arrived = false,
-}: GameResultProps): ReactElement {
+  chipHost = null,
+}: GameResultProps): ReactElement | null {
   useLocale();
   const outcome = outcomeFor(result, viewer);
   // Only the first appearance waits for the effects layer; a fold or an unfold is immediate.
@@ -191,60 +195,67 @@ export function GameResult({
     firstAction.current?.querySelector<HTMLElement>("button, a")?.focus({ preventScroll: true });
   }, [shownForm, revealed]);
 
-  return (
-    <>
+  // #7906: the chip is drawn in End turn's housing in the board (`chipHost`), out of flow, so it never takes height
+  // from the board; the panel is fixed over the screen. A chip with no housing yet waits for it.
+  if (shownForm === "chip" && chipHost === null) return null;
+
+  const overlay = (
+    <div
+      className="result-overlay"
+      data-testid={testid.result}
+      data-animating={animating}
+      data-form={shownForm}
+      data-outcome={outcome}
+      data-reason={result.reason}
+      data-revealed={revealedAttr}
+      role="status"
+      style={delay}
+    >
+      <strong className="result-overlay__word">{t(RESULT_WORD[outcome])}</strong>
+      <span className="result-overlay__reason">{reasonText ?? t(resultReason(outcome, result.reason, result.winner))}</span>
+      {shownForm === "panel" && theirHand !== null ? <TheirHand view={theirHand.view} cards={theirHand.cards} /> : null}
       {shownForm === "panel" ? (
-        <div className="result-scrim" style={delay} aria-hidden="true" />
-      ) : null}
-      <div
-        className="result-overlay"
-        data-testid={testid.result}
-        data-animating={animating}
-        data-form={shownForm}
-        data-outcome={outcome}
-        data-reason={result.reason}
-        data-revealed={revealedAttr}
-        role="status"
-        style={delay}
-      >
-        <strong className="result-overlay__word">{t(RESULT_WORD[outcome])}</strong>
-        <span className="result-overlay__reason">{reasonText ?? t(resultReason(outcome, result.reason, result.winner))}</span>
-        {shownForm === "panel" && theirHand !== null ? <TheirHand view={theirHand.view} cards={theirHand.cards} /> : null}
-        {shownForm === "panel" ? (
-          <div className="result-overlay__actions" ref={firstAction}>
-            <ResultRevealedContext.Provider value={revealed}>{actions}</ResultRevealedContext.Provider>
-            <button
-              type="button"
-              className="result-overlay__view"
-              data-testid="result-view-board"
-              onClick={() => {
-                setToggled(true);
-                setOpen(false);
-              }}
-            >
-              {t("View the board")}
-            </button>
-          </div>
-        ) : form === "panel" ? (
+        <div className="result-overlay__actions" ref={firstAction}>
+          <ResultRevealedContext.Provider value={revealed}>{actions}</ResultRevealedContext.Provider>
           <button
             type="button"
-            className="result-overlay__reopen"
-            data-testid="result-reopen"
+            className="result-overlay__view"
+            data-testid="result-view-board"
             onClick={() => {
               setToggled(true);
-              setOpen(true);
+              setOpen(false);
             }}
           >
-            {t("Result")}
+            {t("View the board")}
           </button>
-        ) : null}
-        {shownForm === "chip" && theirHand !== null ? <TheirHandButton view={theirHand.view} cards={theirHand.cards} /> : null}
-        {shownForm === "chip" && onOpenResult !== undefined && openResultTestId !== undefined ? (
-          <button type="button" className="result-overlay__open" data-testid={openResultTestId} onClick={onOpenResult}>
-            {t("Result")}
-          </button>
-        ) : null}
-      </div>
+        </div>
+      ) : form === "panel" ? (
+        <button
+          type="button"
+          className="result-overlay__reopen"
+          data-testid="result-reopen"
+          onClick={() => {
+            setToggled(true);
+            setOpen(true);
+          }}
+        >
+          {t("Result")}
+        </button>
+      ) : null}
+      {shownForm === "chip" && theirHand !== null ? <TheirHandButton view={theirHand.view} cards={theirHand.cards} /> : null}
+      {shownForm === "chip" && onOpenResult !== undefined && openResultTestId !== undefined ? (
+        <button type="button" className="result-overlay__open" data-testid={openResultTestId} onClick={onOpenResult}>
+          {t("Result")}
+        </button>
+      ) : null}
+    </div>
+  );
+  return shownForm === "chip" && chipHost !== null ? (
+    createPortal(overlay, chipHost)
+  ) : (
+    <>
+      <div className="result-scrim" style={delay} aria-hidden="true" />
+      {overlay}
     </>
   );
 }

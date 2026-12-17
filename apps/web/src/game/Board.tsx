@@ -669,6 +669,7 @@ export default function Board({
   endTurnLabel,
   matchStatus,
   turnNote,
+  chipHostRef,
   boardRail,
   heroAside,
   boardNotices,
@@ -927,9 +928,17 @@ export default function Board({
             <span className="turn-plate-whose" aria-hidden="true">
               {whose}
             </span>
-            {turnNote === undefined || turnNote === null ? null : <span className="turn-plate-note">{turnNote}</span>}
+            {/* #7906: `null` is a route that sometimes has a note (practice's) and has none now: the line is kept, empty. */}
+            {turnNote === undefined ? null : <span className="turn-plate-note">{turnNote}</span>}
+            {/* #7906: where the result chip draws wherever the plate shows (Result.tsx): out of flow, over the plate, whose words it repeats. */}
+            {plate ? <div className="turn-over" ref={chipHostRef} /> : null}
           </div>
-          {matchStatus === undefined ? null : <div className="board-status">{matchStatus}</div>}
+          {/* #7906: `null` is a route whose status comes and goes (practice's modifier chip) and is not there now: the row is kept, empty. */}
+          {matchStatus === undefined ? null : (
+            <div className="board-status" data-empty={matchStatus === null ? "true" : undefined}>
+              {matchStatus}
+            </div>
+          )}
           {/* R1200: while a Mayor acts every target is drawn at random, so the board says so. */}
           {view.randomTargets === true ? (
             <div className="random-targets" data-testid="random-targets" role="status">
@@ -950,6 +959,8 @@ export default function Board({
               onPress={pressEndTurn}
             />
             {turnClock ?? (view.clockMs !== null && <span className="clock turn-mechanism-clock">{formatClock(view.clockMs)}</span>)}
+            {/* #7906: where a phone's result chip draws once End turn does nothing (Result.tsx): out of flow, over the button. */}
+            {plate ? null : <div className="turn-over" ref={chipHostRef} />}
           </div>
           {market === undefined ? null : (
             <Marketplace view={view} legal={market.legal} onAction={market.onAction} open={marketOpen} onOpenChange={openMarket} />

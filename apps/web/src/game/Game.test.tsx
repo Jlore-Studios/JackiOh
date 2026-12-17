@@ -379,6 +379,16 @@ describe("the result overlay", () => {
     expect(document.querySelector(".result-scrim")).toBeNull();
   });
 
+  it("#7906 the chip is drawn into the board's out-of-flow layer, so it takes no height from the board", () => {
+    render(<Game view={finished()} legal={[]} onAction={vi.fn()} resultForm="chip" />);
+    const chip = screen.getByTestId("result-overlay");
+    // Inside the board (the turn plate where it shows, End turn's housing on a phone), never a row of the game's column.
+    expect(chip.closest(".board")).not.toBeNull();
+    expect(chip.parentElement).toHaveClass("turn-over");
+    expect(chip.closest(".game")?.contains(chip)).toBe(true);
+    expect(chip.parentElement?.parentElement).not.toHaveClass("game");
+  });
+
   it("says Game over where the turn was, and a hero past lethal reads 0", () => {
     const view = finished({
       you: { ...baseView().you, hero: { ...baseView().you.hero, health: -6 } },

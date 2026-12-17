@@ -418,7 +418,7 @@ describe("#2878 game over: one outcome, in the board's chip", () => {
         expect(words, `one visible outcome word at ${where}`).to.have.length(1);
       });
 
-      // The chip overlaps no visible control in the control bar.
+      // The chip overlaps no visible control in the control bar (End turn is hidden under it on a phone).
       cy.document().should((doc) => {
         const chip = doc.querySelector('[data-testid="result-overlay"]');
         expect(chip, "the chip is mounted").to.not.eq(null);
@@ -430,6 +430,10 @@ describe("#2878 game over: one outcome, in the board's chip", () => {
           const style = getComputedStyle(control);
           if (style.display === "none" || style.visibility === "hidden") return;
           if (control.closest("[hidden]") !== null) return;
+          // The chip's own buttons are the chip (#7906: it is drawn inside the control bar's turn plate).
+          if (control.closest('[data-testid="result-overlay"]') !== null) return;
+          // End turn does nothing once the game is over, and a phone's chip (it has no turn plate) stands over it (#7906).
+          if (control.getAttribute("data-testid") === "end-turn") return;
           const box = control.getBoundingClientRect();
           if (box.width === 0 || box.height === 0) return;
           const overlaps =

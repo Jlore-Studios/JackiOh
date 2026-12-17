@@ -17,7 +17,7 @@ import { baseView, card, emptyHandView, emptySide, fullBoardView, hiddenCardsVie
 import { arabicDigits, writeArabicDigits } from "../test/otherDigits.ts";
 import Board from "./Board.tsx";
 import { BADGE_BUBBLE_TESTID } from "./badgeBubble.tsx";
-import { BOARD_CARD_BUDGET, RIFFLE_LEAVES } from "./config.ts";
+import { RIFFLE_LEAVES } from "./config.ts";
 import Hand, { HAND_EMPTY_TEXT, handEmptyTestid } from "./Hand.tsx";
 import { revealTestid } from "./reveal.ts";
 import { rulePairs } from "../test/cssSheet.ts";
@@ -145,31 +145,30 @@ describe("R434 the opponent's hand row turns face up at the game's end", () => {
     expect(hand.querySelector("[data-def-id]")).toBeNull();
   });
 
-  it("R434 the revealed hand fans at face width, not squeezed to back width", () => {
-    // jsdom lays nothing out (see the file's header), so the width is proved off the stylesheet:
-    // a revealed row fans its slots at face width like the viewer's hand, and its faces stand at
-    // full card height with them.
+  it("R434 the revealed hand keeps the backs' row: its faces are scaled down to it (#7906)", () => {
+    // jsdom lays nothing out (see the file's header), so the row is proved off the stylesheet: the slots are the
+    // faces' width times the scale that takes a hand card's height to the backs', the flip box is the backs' height,
+    // and each face is laid out at hand-card size and scaled into it, so the row never grows when the game ends.
     const rules = boardRules();
     const fan = rules.find((rule) => rule.selectors.includes('.hand-opponent[data-revealed="true"] .hand-cards'));
-    expect(fan?.body).toContain("--slot-w: var(--hand-card-w)");
-    const face = rules.find((rule) => rule.selectors.includes('.hand-opponent[data-revealed="true"] .card-hand'));
+    expect(fan?.body).toContain("--reveal-k: calc(var(--back-r) / var(--hand-k))");
+    expect(fan?.body).toContain("--slot-w: calc(var(--hand-card-w) * var(--reveal-k))");
+    const flip = rules.find((rule) => rule.selectors.includes('.hand-opponent[data-revealed="true"] .hand-flip'));
+    expect(flip?.body).toContain("height: calc(var(--card-h) * var(--back-r))");
+    const face = rules.find((rule) => rule.selectors.includes('.hand-opponent[data-revealed="true"] .hand-flip-face'));
     expect(face?.body).toContain("height: var(--hand-card-h)");
-    expect(face?.body).toContain("max-width: var(--hand-card-w)");
+    expect(face?.body).toContain("transform: scale(var(--reveal-k))");
+    // The backs and the revealed row share one height, `--back-r` of the card, in every layout.
+    expect(rules.some((rule) => rule.selectors.includes(".hand-opponent .card-hand") && rule.body.includes("var(--card-h) * var(--back-r)"))).toBe(true);
     // And the row the board renders at the game's end is the one the rule selects.
     renderBoard(finished(), { onClick: vi.fn() });
     expect(screen.getByTestId("hand-opponent")).toHaveAttribute("data-revealed", "true");
   });
 
-  it("R434 at tablet portrait an ended board's field rows give the revealed hand its height", () => {
-    // #4079 (practice-table at 768x1024): the face-up hand is a hand card tall, so the four field rows shrink to
-    // leave both hands their 1.3 rows each; the rule is the tablet-portrait block's alone.
-    const rules = boardRules();
-    const ended = rules.filter((rule) => rule.selectors.includes('.board:has(> .hand-opponent[data-revealed="true"])'));
-    expect(ended).toHaveLength(1);
-    const { minPx, fixedPx, rows, maxPx } = BOARD_CARD_BUDGET.tabletEnded;
-    expect(ended[0]?.body).toContain(`--card-h: clamp(${minPx}px, calc((100cqh - ${fixedPx}px) / ${rows}), ${maxPx}px)`);
-    // The upright tablet's rows and the face-up hand's 1.3 more.
-    expect(rows).toBeCloseTo(BOARD_CARD_BUDGET.tablet.rows + 1.3);
+  it("R434 no layout re-budgets the card height for the face-up hand (#7906)", () => {
+    // It once shrank the tablet's field rows by 6.6 rows to make room for a hand card tall row (#4079); the row no longer grows.
+    const css = readFileSync(join(HERE, "board.css"), "utf8");
+    expect(css).not.toContain(".board:has(> .hand-opponent");
   });
 
   it("R434 the flip is scaled by --anim-scale and stopped under reduced motion, which leaves the face up", () => {

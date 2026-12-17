@@ -470,6 +470,8 @@ export default function Game({
   const osReducesMotion = useOsReducedMotion();
   // #2932: the rail rides the top strip on a phone held upright, when the route asks for it and has one.
   const portrait = usePhonePortrait();
+  // #7906: End turn's housing in the board, where the result chip is drawn (Result.tsx).
+  const [chipHost, setChipHost] = useState<HTMLElement | null>(null);
   const railTop = phoneRailTop && portrait && boardRail !== undefined && boardRail !== null;
   const reducedMotion = useSetting("reduceMotion") || osReducesMotion;
   // #3633: the board's drag setting, which prompt.css and drag.css read off the game root (Board draws `data-drag` too).
@@ -1142,6 +1144,7 @@ export default function Game({
         endTurnLabel={endTurnLabel}
         matchStatus={matchStatus}
         turnNote={turnNote}
+        chipHostRef={setChipHost}
         boardRail={railTop ? undefined : boardRail}
         heroAside={heroAside}
         market={replay ? undefined : { legal, onAction: dispatch }}
@@ -1257,6 +1260,7 @@ export default function Game({
             onOpenResult={onOpenResult}
             openResultTestId={openResultTestId}
             arrived={sawLive && !silent}
+            chipHost={chipHost}
           />
         </WearerProvider>
       ) : null}

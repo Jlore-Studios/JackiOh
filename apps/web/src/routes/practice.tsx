@@ -1243,8 +1243,9 @@ function PracticeScreen({
         lethalHint={lethalHintOn && snapshot.lethal === true}
         enemyLabel={config.lesson === undefined ? enemyLabel : undefined}
         controlExtras={config.lesson === undefined ? menuButtons : undefined}
-        matchStatus={config.lesson === undefined && showStatus ? <ModifierList view={snapshot.view} opponentLabel={t("AI")} /> : undefined}
-        turnNote={config.lesson === undefined && state.thinking ? <ThinkIndicator thinking /> : undefined}
+        // #7906: a game's status and note come and go; the board keeps their lines (null), so neither's arrival resizes it.
+        matchStatus={config.lesson !== undefined ? undefined : showStatus ? <ModifierList view={snapshot.view} opponentLabel={t("AI")} /> : null}
+        turnNote={config.lesson !== undefined ? undefined : state.thinking ? <ThinkIndicator thinking /> : null}
         boardNotice={
           config.lesson === undefined && (unearned !== null || startUnkept) ? (
             <>

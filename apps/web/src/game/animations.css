@@ -1857,8 +1857,8 @@
    sequence is gone after FX_RESULT_MS, and the overlay waits that long (an inline
    `animation-delay`, and `data-revealed="false"` takes it out of the pointer's way until then) to
    come in after the word rather than under it. It sits above the effects layer (38) and below
-   the prompt scrim (40). Two forms: the panel, over a dimmed board, and the chip at the foot of the
-   screen. */
+   the prompt scrim (40). Two forms: the panel, over a dimmed board, and the chip, in the board's own
+   chrome (below). */
 [data-testid="result-overlay"] {
   position: fixed;
   left: 50%;
@@ -1942,9 +1942,6 @@
 
 /* The route's first way on is the primary action, drawn by its place (buttons.css). */
 
-/* The chip: one line in-flow under the board, in the control bar's place once End turn does
-   nothing, so it overlaps no `.control-bar` control at any viewport. `.game` is a flex column, so
-   the board (`flex: 1 1 auto`) shrinks instead of being covered. */
 /* The panel scrolls rather than run past the screen: the XP reveal (#1664) can make it taller than a
    landscape phone, and its ways on must stay in reach. */
 [data-testid="result-overlay"][data-form="panel"] {
@@ -1952,40 +1949,55 @@
   overflow-y: auto;
 }
 
+/* The chip (#7906): the outcome, drawn over the turn plate (board.css `.turn-over`) wherever the plate shows, and over
+   End turn's housing on a phone, where the chip covers the button, which does nothing once the game is over. It
+   is out of flow (Result.tsx draws it into that absolute layer), so it takes no height from the board: the field,
+   the seats, the hands and `--card-h` stay as the last live frame left them. It covers the plate (or the housing)
+   alone, so the log toggle, the settings and the ⋯ menu stay reachable. Its words wrap when the plate is too narrow
+   for them on one row (a landscape phone's, a desktop sidebar's) and the chip grows up from the plate's foot, over
+   room the column has to spare, never down over a control. The reason is in the panel the chip's Result button
+   opens, and stays for a screen reader. */
 [data-testid="result-overlay"][data-form="chip"] {
-  position: static;
+  position: absolute;
+  inset: auto 0 0;
+  z-index: var(--z-strip);
   translate: none;
-  flex: 0 0 auto;
-  grid-auto-flow: column;
+  display: flex;
+  flex-wrap: wrap;
+  align-content: center;
   align-items: center;
-  gap: var(--space-6);
-  width: max-content;
-  max-width: calc(100% - 16px);
-  margin: var(--space-4) auto 0;
-  padding: var(--space-3) var(--space-4) var(--space-3) var(--space-7);
-  border-radius: var(--radius-pill);
+  justify-content: center;
+  gap: var(--space-2) var(--space-3);
+  box-sizing: border-box;
+  width: auto;
+  min-height: 100%;
+  max-width: none;
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-lg);
 }
 
 [data-form="chip"] > .result-overlay__word {
+  flex: 0 1 auto;
+  min-width: 0;
   font-size: var(--type-lg-em);
+  white-space: nowrap;
 }
 
 [data-form="chip"] > .result-overlay__reason {
-  font-size: var(--type-sm-em);
-  color: var(--text-dim);
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
-/* A chipless chip keeps its right padding. */
-[data-form="chip"]:not(:has(> button)) {
-  padding-right: var(--space-7);
-}
-
-/* A phone's control bar is one row: the chip keeps to the outcome and its button, clear of the log
-   and the gear at the bar's end. The reason is in the panel it opens. */
-@media (max-width: 600px) {
-  [data-form="chip"] > .result-overlay__reason {
-    display: none;
-  }
+/* The chip's buttons keep their words and a 44px target; they wrap, below, rather than shrink. */
+[data-form="chip"] > button {
+  flex: 0 0 auto;
+  padding: var(--space-3) var(--space-4);
+  white-space: nowrap;
 }
 
 [data-testid="result-overlay"][data-revealed="false"] {

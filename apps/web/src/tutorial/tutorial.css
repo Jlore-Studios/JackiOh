@@ -676,6 +676,9 @@
    it is a panel in the page's column, between the HUD and the board, and the board is laid out in
    the height that is left (practice.css, "the game screen"), so nothing on it is ever covered —
    least of all your hand and End turn, which a bubble docked to the bottom edge used to sit on.
+   The one thing that draws over the board is More's expanded text (#7906, `.coach-slot` below): the
+   panel keeps its folded height in the page, and the text opens over the board's top rows, so
+   expanding it, like moving to the next step, never resizes the board.
 
    The panel keeps one height whatever it shows (a step, a tip, the waiting line), so the board does
    not resize from one step to the next: a row as tall as its button (the eyebrow and the title
@@ -717,6 +720,37 @@
 @supports (height: 100dvh) {
   .coach.coach--panel {
     --coach-room: calc(100dvh - 624px);
+  }
+}
+
+/* #7906: the page's slot the panel stands in. Folded, the panel is the slot's height; expanded (below), it draws over the
+   board and Coach.tsx holds the slot at the height it had folded, so More and Less never move the board. */
+.coach-slot {
+  position: relative;
+  display: flow-root;
+  flex: 0 0 auto;
+}
+
+/* A floating bubble is fixed to the screen: its slot is no box of the page. */
+.coach-slot[data-dock="float"] {
+  display: contents;
+}
+
+/* More draws the whole text over the board, below the panel's first row, where it used to push the board down for it:
+   it leaves the slot's flow, at the width the folded panel had. Less folds it back into the slot. */
+.coach.coach--panel[data-expanded="true"] {
+  /* Over the board the text has more room than the page's column had: up to under half the screen. */
+  --coach-room: 45vh;
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  z-index: 56;
+}
+
+@supports (height: 100dvh) {
+  .coach.coach--panel[data-expanded="true"] {
+    --coach-room: 45dvh;
   }
 }
 
@@ -836,7 +870,7 @@
    and whose turn it is still shows on the seats' plates, in the HUD while the AI thinks, and in the
    panel's own waiting line. Its 28 px are what lets a 664 px-tall phone keep two lines of text. */
 @media (max-width: 600px) {
-  .practice--game:has(> .coach--panel) .game > .turn-banner {
+  .practice--game:has(.coach--panel) .game > .turn-banner {
     position: absolute;
     width: 1px;
     height: 1px;

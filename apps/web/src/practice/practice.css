@@ -1499,6 +1499,18 @@
   }
 }
 
+/* #7906: the upright tablet's control bar keeps the status row and the turn note's line whether they show or not (board.css,
+   `data-empty`), 74px that board.css's tablet budget (`BOARD_CARD_BUDGET.tablet`) does not know: the cards come down by them, so the
+   four field rows still fit and the content never runs past the board. A lesson has neither line. The same media query as the
+   tablet's block there. */
+@media (min-width: 761px) and (max-width: 899px) and (min-height: 501px),
+  (min-width: 900px) and (max-width: 1024px) and (min-height: 501px) and (orientation: portrait) {
+  .practice-table > .game > .board:has(> .control-bar .turn-plate-note) {
+    --card-h: clamp(60px, 11vh, 112px);
+    --card-h: clamp(60px, calc((100cqh - 429px) / 5.3), 113px);
+  }
+}
+
 /* R2379000: the "won't earn" line, dismissible, in the board's own notices. */
 .practice-table .practice-unearned {
   display: flex;
@@ -1521,10 +1533,10 @@
   padding: 6px 14px;
 }
 
-/* Once the game is over the board folds to its chip, which stands in flow under it (animations.css).
-   A phone has no height for the "won't earn" row above the controls as well: at 390x844 the board's
-   content spilled 46px over the chip, and at 390x664 the cards were already at their 44px floor, so the
-   control bar sat under the chip. The result dialog the chip's Result button reopens carries the same
+/* Once the game is over the board folds to its chip (animations.css; since #7906 it is drawn over End turn's housing, out
+   of flow, and takes no height). A phone has no height for the "won't earn" row above the controls as well: at 390x844
+   the board's content spilled 46px past the board with the chip in flow under it, and at 390x664 the cards were already at
+   their 44px floor. The result dialog the chip's Result button reopens carries the same
    line (practice-result-earning), so the board's own copy steps aside. Phones held upright only: a
    tablet and a phone on its side fit with it. The practice board's result is always its chip
    (`resultForm="chip"`), so Game's `data-game-over` says it is up (#3633: a `.game:has()` restyled the

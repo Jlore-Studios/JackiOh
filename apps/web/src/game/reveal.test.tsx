@@ -152,7 +152,7 @@ describe("R434 the game-over screen lists 'Their hand'", () => {
     const open = within(overlay).getByTestId(revealTestid.theirHandOpen);
     expect(open).toHaveAttribute("data-count", String(THEIRS.length));
     expect(open.tagName).toBe("BUTTON");
-    // The chip sits in-flow under the board (animations.css); its buttons are direct children.
+    // The chip is drawn in the board's own layer, out of flow (#7906, animations.css); its buttons are direct children.
     expect(open.parentElement).toBe(overlay);
     fireEvent.click(open);
     const sheet = screen.getByTestId(INSPECT_LIST_SHEET);

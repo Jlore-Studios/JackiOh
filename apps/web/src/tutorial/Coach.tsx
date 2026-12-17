@@ -201,6 +201,10 @@ export function Coach({ tracker, boardRoot }: CoachProps): ReactElement | null {
   const [geometry, setGeometry] = useState<Geometry>(NO_GEOMETRY);
   const [expandedFor, setExpandedFor] = useState<string | null>(null);
   const expanded = panel && expandedFor === key;
+  // #7906: the page's slot the panel stands in, and the height it held folded, which it keeps while the panel is
+  // expanded: More draws the whole text over the board (tutorial.css) instead of pushing the board down for it.
+  const slot = useRef<HTMLDivElement>(null);
+  const [held, setHeld] = useState<number | null>(null);
 
   // Re-measure as cards animate or fan on hover; neither resizes a page-observable element.
   useLayoutEffect(() => {
@@ -321,81 +325,91 @@ export function Coach({ tracker, boardRoot }: CoachProps): ReactElement | null {
           }}
         />
       )}
-      <section
-        ref={bubble}
-        className={className}
-        data-testid={tutorialTestid.coach}
-        data-coach-mode={display.mode}
-        data-coach-step={full ? display.id : undefined}
-        data-coach-anchor={targetKey}
-        data-coach-dock={dock}
-        data-coach-side={place?.side}
-        data-placed={panel || place !== null ? "true" : "false"}
-        data-expanded={panel ? (expanded ? "true" : "false") : undefined}
-        data-stale={stale ? "true" : undefined}
-        role="region"
-        aria-label={full ? undefined : t("Tutorial coach")}
-        aria-labelledby={full ? titleId : undefined}
-        tabIndex={-1}
-        style={style}
+      {/* The slot is the same element in either dock (a phone turning swaps the dock live and keeps the focus): a box of the
+          page's column for a panel, none for a bubble (`display: contents`, tutorial.css). */}
+      <div
+        ref={slot}
+        className="coach-slot"
+        data-dock={dock}
+        style={panel && expanded && held !== null ? { height: held } : undefined}
       >
-        <div key="heading" className="coach__heading">
-          <header className="coach__head">
-            <span className="coach__eyebrow">
-              {display.mode === "tip" ? t("Tip") : display.mode === "discovery" ? t("Discovery") : t("Coach")}
-            </span>
-            <span className="coach__count" aria-label={countLabel}>
-              {count}
-            </span>
-          </header>
-          {full ? (
-            <h2 className="coach__title" id={titleId}>
-              {display.title}
-            </h2>
-          ) : null}
-        </div>
-        <div key="body" className="coach__body">
-          <p ref={text} id={textId} className="coach__text" aria-live="polite">
-            {full ? display.text : waitingLine}
-          </p>
-          {full && display.hint !== null ? (
-            <p className="coach__hint-text" aria-live="polite">
-              {display.hint}
+        <section
+          ref={bubble}
+          className={className}
+          data-testid={tutorialTestid.coach}
+          data-coach-mode={display.mode}
+          data-coach-step={full ? display.id : undefined}
+          data-coach-anchor={targetKey}
+          data-coach-dock={dock}
+          data-coach-side={place?.side}
+          data-placed={panel || place !== null ? "true" : "false"}
+          data-expanded={panel ? (expanded ? "true" : "false") : undefined}
+          data-stale={stale ? "true" : undefined}
+          role="region"
+          aria-label={full ? undefined : t("Tutorial coach")}
+          aria-labelledby={full ? titleId : undefined}
+          tabIndex={-1}
+          style={style}
+        >
+          <div key="heading" className="coach__heading">
+            <header className="coach__head">
+              <span className="coach__eyebrow">
+                {display.mode === "tip" ? t("Tip") : display.mode === "discovery" ? t("Discovery") : t("Coach")}
+              </span>
+              <span className="coach__count" aria-label={countLabel}>
+                {count}
+              </span>
+            </header>
+            {full ? (
+              <h2 className="coach__title" id={titleId}>
+                {display.title}
+              </h2>
+            ) : null}
+          </div>
+          <div key="body" className="coach__body">
+            <p ref={text} id={textId} className="coach__text" aria-live="polite">
+              {full ? display.text : waitingLine}
             </p>
-          ) : null}
-          {more ? (
-            <button
-              type="button"
-              className="coach__more"
-              aria-expanded={expanded}
-              aria-controls={textId}
-              onClick={() => {
-                setExpandedFor(expanded ? null : key);
-              }}
-            >
-              {expanded ? t("Less") : t("More")}
-            </button>
-          ) : null}
-        </div>
-        <div key="actions" className="coach__actions">
-          {full && display.canHint ? (
-            <button type="button" className="coach__hint" data-testid={tutorialTestid.coachHint} onClick={askHint}>
-              {t("Hint")}
-            </button>
-          ) : null}
-          {full && display.ack ? (
-            <button
-              ref={ackButton}
-              type="button"
-              className="coach__ack"
-              data-testid={tutorialTestid.coachAck}
-              onClick={answer}
-            >
-              {t("Got it")}
-            </button>
-          ) : null}
-        </div>
-      </section>
+            {full && display.hint !== null ? (
+              <p className="coach__hint-text" aria-live="polite">
+                {display.hint}
+              </p>
+            ) : null}
+            {more ? (
+              <button
+                type="button"
+                className="coach__more"
+                aria-expanded={expanded}
+                aria-controls={textId}
+                onClick={() => {
+                  setHeld(expanded ? null : (slot.current?.offsetHeight ?? null));
+                  setExpandedFor(expanded ? null : key);
+                }}
+              >
+                {expanded ? t("Less") : t("More")}
+              </button>
+            ) : null}
+          </div>
+          <div key="actions" className="coach__actions">
+            {full && display.canHint ? (
+              <button type="button" className="coach__hint" data-testid={tutorialTestid.coachHint} onClick={askHint}>
+                {t("Hint")}
+              </button>
+            ) : null}
+            {full && display.ack ? (
+              <button
+                ref={ackButton}
+                type="button"
+                className="coach__ack"
+                data-testid={tutorialTestid.coachAck}
+                onClick={answer}
+              >
+                {t("Got it")}
+              </button>
+            ) : null}
+          </div>
+        </section>
+      </div>
     </>
   );
 }

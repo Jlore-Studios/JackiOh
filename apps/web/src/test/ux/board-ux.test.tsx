@@ -901,7 +901,9 @@ describe("#990 an online match's rail on a phone", () => {
     expect(start).toBeGreaterThan(-1);
     // The rail squeezed End turn to its 44px floor and stood the controls 130px tall.
     expect(portrait).toMatch(/\.board \.control-bar:has\(> \.board-rail\)\s*\{\s*flex-wrap:\s*wrap;/);
-    expect(portrait).toMatch(/\.board \.control-bar:has\(> \.board-rail\) > \.board-status\s*\{\s*flex:\s*1 1 100%;/);
+    // #7906: the status line no longer takes a row of its own there (it came and went, and took the board's height each
+    // time): it floats over the bar's top edge, out of flow, as the turn note does.
+    expect(portrait).toMatch(/\.board \.control-bar > \.board-status,\s*\.board \.control-bar \.turn-plate-note\s*\{[^}]*position:\s*absolute;/);
     expect(portrait).toMatch(/\.board \.control-bar:has\(> \.board-rail\) \.turn-mechanism\s*\{\s*flex-basis:\s*0;/);
     // `:where`, so duos.css's own budget for its taller rail still wins.
     const budget = portrait.match(/\.board:where\(:has\(> \.control-bar > \.board-rail\)\)\s*\{([^}]*)\}/);

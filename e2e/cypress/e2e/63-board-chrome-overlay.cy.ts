@@ -1,0 +1,380 @@
+// Spec 63 — in-game chrome takes no board space (issue #7906, after #3868's notices, spec 56).
+// The result chip, the opponent's revealed hand (R434), a card mid-resolution, "AI is thinking…", the board's status
+// line, the route's board rail and a hero's aside each come and go, and the board never resizes for them: the field,
+// both seats, both hands and End turn stay put to within a pixel, at every size the board is laid out for.
+//
+// The result chip and the revealed hand are real: a concede, then the panel folded to the chip. The rest are added
+// with their real markup and classes in their real place and removed again (the routes that draw them are not the
+// hotseat's), as the audit that opened the issue measured them.
+
+import { seedFor } from "../../support/config.ts";
+import { BOX_KEYS, expectBoxesUnchanged, measureBoxes, overlaps, toRect, type BoardBoxes, type Rect } from "../../support/boardBoxes.ts";
+import { ts } from "../../support/testids.ts";
+import { TUTORIAL_BOOT_TIMEOUT, lessonUrl, visitTutorial } from "../../support/tutorial.ts";
+import type { PlayerId } from "../../support/types.ts";
+import { testid as gameTestid } from "../../../apps/web/src/game/contract.ts";
+import { tutorialTestid } from "../../../apps/web/src/tutorial/testids.ts";
+
+const SEED = seedFor("32-tribute-18");
+
+const VIEWPORTS = [
+  { label: "desktop", width: 1280, height: 720 },
+  { label: "tablet-portrait", width: 768, height: 1024 },
+  { label: "phone-portrait", width: 390, height: 844 },
+  { label: "phone-landscape", width: 844, height: 390 },
+] as const;
+
+type Viewport = (typeof VIEWPORTS)[number];
+
+function ensureSeat(player: PlayerId): void {
+  cy.jackioh().then((handle) => {
+    if (handle.seat !== player) cy.handOver();
+  });
+}
+
+function seedBoard(): void {
+  cy.seedGame({ seed: SEED, a: "32-tribute-a", b: "30-quiet-b" });
+  ensureSeat("p1");
+  cy.settled();
+}
+
+/** A line wide enough to wrap in any column the board has, the longest note a rail or a status line carries. */
+const LONG_NOTE = "Watching: 12 · This game started on an older catalog, so some cards read differently here than in the lobby";
+
+type Chrome = {
+  name: string;
+  /** Before the baseline is measured: what the board has already (a route's rail, one row of it). */
+  prepare?: (doc: Document) => void;
+  /** Draw the element, with the real markup and classes it has in its real place. */
+  show: (doc: Document) => void;
+  /** Take it away again. */
+  hide: (doc: Document) => void;
+  /** The selector of what `show` drew, for the visibility checks. */
+  selector: string;
+  /** An element that moved into an overlay: visible, inside the viewport, over the field, clear of End turn and your hand. */
+  overlay: boolean;
+  /**
+   * False where the row belongs to a practice game, whose tablet budget keeps it (practice.css `practiceTablet`): this
+   * hotseat board has no such budget, so the kept row can run the content a few pixels past the board here.
+   */
+  budgeted?: boolean;
+  /** Blind to the pointer: a click on what is under it reaches that (a card under the resolving card). */
+  passThrough?: boolean;
+  /** A control of the element that takes clicks: the point at its center hits it, not something laid over it. */
+  clickable?: string;
+};
+
+function el(doc: Document, html: string): HTMLElement {
+  const holder = doc.createElement("div");
+  holder.innerHTML = html.trim();
+  return holder.firstElementChild as HTMLElement;
+}
+
+/** Item 3: a card mid-resolution, a hand card's markup in the seat's `.resolving`. */
+function resolvingChrome(side: "you" | "opponent"): Chrome {
+  const selector = `[data-testid="resolving-${side}"]`;
+  return {
+    name: `a card mid-resolution (${side})`,
+    selector,
+    overlay: true,
+    passThrough: true,
+    show(doc) {
+      const source = doc.querySelector<HTMLElement>(".hand-you .card");
+      if (source === null) throw new Error("no hand card to copy");
+      const card = source.cloneNode(true) as HTMLElement;
+      card.removeAttribute("data-testid");
+      card.classList.remove("card-hand");
+      card.classList.add("card-resolving");
+      const wrap = el(doc, `<span class="resolving" data-testid="resolving-${side}"></span>`);
+      wrap.append(card);
+      doc.querySelector(`.seat-${side}`)!.append(wrap);
+    },
+    hide(doc) {
+      doc.querySelector(selector)?.remove();
+    },
+  };
+}
+
+const CHROME: readonly Chrome[] = [
+  resolvingChrome("you"),
+  resolvingChrome("opponent"),
+  {
+    // Item 4: practice's turn note, the turn plate's last line. A route whose note comes and goes keeps the line, empty.
+    name: '"AI is thinking…" in the turn plate',
+    selector: ".turn-plate-note .practice-thinking",
+    overlay: false,
+    budgeted: false,
+    prepare(doc) {
+      doc.querySelector(".turn-plate")!.append(el(doc, '<span class="turn-plate-note"></span>'));
+    },
+    show(doc) {
+      doc.querySelector(".turn-plate-note")!.append(el(doc, '<span class="practice-thinking" role="status">AI is thinking…</span>'));
+    },
+    hide(doc) {
+      doc.querySelector(".turn-plate-note .practice-thinking")?.remove();
+    },
+  },
+  {
+    // Item 5: practice's modifier chip, in the control bar's status row (a match's connection line is the same row).
+    name: "the board status line",
+    selector: ".board-status .modifier-list",
+    overlay: false,
+    budgeted: false,
+    prepare(doc) {
+      // A route whose status comes and goes keeps the row, empty (`matchStatus={null}`).
+      doc.querySelector(".control-bar")!.insertBefore(el(doc, '<div class="board-status" data-empty="true"></div>'), doc.querySelector(".turn-mechanism"));
+    },
+    show(doc) {
+      const status = doc.querySelector(".board-status")!;
+      status.removeAttribute("data-empty");
+      status.append(el(doc, '<span class="modifier-list"><button type="button" class="modifier-list__chip" data-count="1" style="min-height:32px;padding:4px 10px">1 modifier</button></span>'));
+    },
+    hide(doc) {
+      const status = doc.querySelector(".board-status")!;
+      status.querySelector(".modifier-list")?.remove();
+      status.setAttribute("data-empty", "true");
+    },
+  },
+  {
+    // Item 9: a route's board rail: Back, the series line, then a watcher count, a daily game's catalog note.
+    name: "a board rail that wraps",
+    selector: ".board-rail .zz-extra",
+    overlay: false,
+    clickable: ".board-rail .screen-nav",
+    prepare(doc) {
+      doc.querySelector(".control-bar")!.prepend(el(doc, '<div class="board-rail"><a class="screen-nav" href="#">Back</a><span class="series-banner">Best of 3</span></div>'));
+    },
+    show(doc) {
+      doc.querySelector(".board-rail")!.append(el(doc, `<span class="zz-extra">${LONG_NOTE}</span>`), el(doc, `<span class="zz-extra">${LONG_NOTE}</span>`));
+    },
+    hide(doc) {
+      doc.querySelectorAll(".board-rail .zz-extra").forEach((node) => {
+        node.remove();
+      });
+    },
+  },
+  {
+    // Item 10: a dungeon run's relics beside each hero (`heroAside`).
+    name: "a hero's aside",
+    selector: ".hero-aside",
+    overlay: true,
+    clickable: ".hero-aside button",
+    show(doc) {
+      const pill =
+        '<div class="artifact-tray" style="position:relative;display:inline-flex;flex:none"><button type="button" style="display:inline-flex;align-items:center;gap:4px;min-height:32px;padding:4px 10px;border:1px solid #888;border-radius:999px;background:#222;color:#eee">●●●</button></div>';
+      for (const side of ["you", "opponent"] as const) {
+        const aside = el(doc, `<div class="hero-aside" data-side="${side}">${pill}</div>`);
+        doc.querySelector(`.seat-${side} .hero`)!.after(aside);
+      }
+    },
+    hide(doc) {
+      doc.querySelectorAll(".hero-aside").forEach((node) => {
+        node.remove();
+      });
+    },
+  },
+];
+
+/** An overlay is visible, in the viewport, over the field's edge and clear of End turn and your hand. */
+function expectOverlayPlaced(chrome: Chrome, viewport: Viewport, boxes: BoardBoxes): void {
+  cy.document().then((doc) => {
+    const nodes = [...doc.querySelectorAll<HTMLElement>(chrome.selector)];
+    expect(nodes.length, `${chrome.name} is drawn`).to.be.greaterThan(0);
+    for (const node of nodes) {
+      const rect: Rect = toRect(node.getBoundingClientRect());
+      expect(rect.width, `${chrome.name} has a box`).to.be.greaterThan(0);
+      expect(rect.top, `${chrome.name} top is in the viewport`).to.be.at.least(0);
+      expect(rect.left, `${chrome.name} left is in the viewport`).to.be.at.least(0);
+      expect(rect.bottom, `${chrome.name} bottom is in the viewport`).to.be.at.most(viewport.height);
+      expect(rect.right, `${chrome.name} right is in the viewport`).to.be.at.most(viewport.width);
+      expect(overlaps(rect, boxes.endTurn), `${chrome.name} stays off End turn`).to.eq(false);
+      expect(overlaps(rect, boxes.handYou), `${chrome.name} stays off your hand`).to.eq(false);
+      const style = doc.defaultView!.getComputedStyle(node);
+      expect(style.visibility, `${chrome.name} is drawn`).to.not.eq("hidden");
+    }
+  });
+}
+
+/** The element's center hits the element or what it holds, nothing laid over it. */
+function expectTakesClicks(selector: string): void {
+  cy.document().then((doc) => {
+    const nodes = [...doc.querySelectorAll<HTMLElement>(selector)];
+    expect(nodes.length, `${selector} is drawn`).to.be.greaterThan(0);
+    for (const node of nodes) {
+      const rect = node.getBoundingClientRect();
+      const hit = doc.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
+      expect(hit !== null && node.contains(hit), `${selector} takes a click at its center`).to.eq(true);
+    }
+  });
+}
+
+/** A click meant for what is under the overlay (a card of the field's edge row, or your hand's) is not caught by it. */
+function expectPassesThrough(selector: string): void {
+  cy.document().then((doc) => {
+    const node = doc.querySelector<HTMLElement>(selector)!;
+    expect(doc.defaultView!.getComputedStyle(node).pointerEvents, `${selector} is blind to the pointer`).to.eq("none");
+    const rect = node.getBoundingClientRect();
+    const hit = doc.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
+    expect(hit !== null && node.contains(hit), `${selector} catches no click`).to.eq(false);
+  });
+}
+
+/** The board's content fits the board: nothing is drawn past it (390x844 once ran 46px past with a card resolving). */
+function expectNoOverflow(context: string): void {
+  cy.get(".board").then(($board) => {
+    const board = $board[0]!;
+    expect(board.scrollHeight - board.clientHeight, `the board's content fits it ${context}`).to.be.at.most(1);
+  });
+}
+
+describe("63 — in-game chrome takes no board space (#7906)", () => {
+  for (const viewport of VIEWPORTS) {
+    describe(`viewport: ${viewport.label} (${viewport.width}x${viewport.height})`, () => {
+      beforeEach(() => {
+        cy.viewport(viewport.width, viewport.height);
+      });
+
+      for (const chrome of CHROME) {
+        it(`${chrome.name} leaves the board's boxes where they were, showing and gone`, () => {
+          seedBoard();
+          if (chrome.prepare !== undefined) {
+            cy.document().then((doc) => {
+              chrome.prepare?.(doc);
+            });
+          }
+          measureBoxes().then((baseline) => {
+            cy.document().then((doc) => {
+              chrome.show(doc);
+            });
+            cy.get(chrome.selector).should("exist");
+            measureBoxes().then((showing) => {
+              expectBoxesUnchanged(showing, baseline, `while ${chrome.name} shows`);
+            });
+            // A landscape phone's board already has 38px of content past its box before anything shows: not this issue's.
+            if (chrome.budgeted !== false && viewport.label !== "phone-landscape") expectNoOverflow(`while ${chrome.name} shows`);
+            if (chrome.overlay) expectOverlayPlaced(chrome, viewport, baseline);
+            if (chrome.passThrough === true) expectPassesThrough(chrome.selector);
+            if (chrome.clickable !== undefined) expectTakesClicks(chrome.clickable);
+            cy.document().then((doc) => {
+              chrome.hide(doc);
+            });
+            cy.get(chrome.selector).should("not.exist");
+            measureBoxes().then((after) => {
+              expectBoxesUnchanged(after, baseline, `after ${chrome.name} goes`);
+            });
+          });
+        });
+      }
+
+      it("the result chip and the revealed hand take no board space: the boxes are the last live frame's", () => {
+        seedBoard();
+        measureBoxes().then((live) => {
+          cy.concede();
+          // The panel first: fixed over the screen, so the board under it has not moved.
+          cy.get(ts(gameTestid.result)).should("be.visible").and("have.attr", "data-form", "panel");
+          measureBoxes().then((panel) => {
+            expectBoxesUnchanged(panel, live, "while the result panel shows");
+          });
+          // R434: the opponent's hand is face up where it lay, in the row the backs had.
+          cy.get(".hand-opponent").should("have.attr", "data-revealed", "true");
+          cy.get(".hand-opponent .hand-flip-face .card-hand").should("have.length.greaterThan", 0);
+          cy.get('[data-testid="result-view-board"]').click();
+          cy.get(`${ts(gameTestid.result)}[data-form="chip"]`).should("be.visible");
+          cy.settled();
+          measureBoxes().then((chip) => {
+            expectBoxesUnchanged(chip, live, "while the result chip shows");
+            // The chip is drawn in the board's chrome: inside the viewport, clear of your hand and your seat.
+            cy.get(ts(gameTestid.result)).then(($chip) => {
+              const rect = toRect($chip[0]!.getBoundingClientRect());
+              expect(rect.top).to.be.at.least(0);
+              expect(rect.left).to.be.at.least(0);
+              expect(rect.bottom).to.be.at.most(viewport.height);
+              expect(rect.right).to.be.at.most(viewport.width);
+              expect(overlaps(rect, chip.handYou), "the chip stays off your hand").to.eq(false);
+              // Over the turn plate where the plate shows, over End turn on a phone (which has none): clear of every control left.
+              expect(overlaps(rect, chip.seatYou), "the chip stays off your seat").to.eq(false);
+            });
+            // The control bar's other controls are still reachable: nothing under the chip answers to them.
+            cy.document().then((doc) => {
+              const chipRect = toRect(doc.querySelector(ts(gameTestid.result))!.getBoundingClientRect());
+              doc.querySelectorAll<HTMLElement>(".control-bar button").forEach((button) => {
+                if (button.closest(".turn-mechanism") !== null || button.closest(ts(gameTestid.result)) !== null) return;
+                const style = doc.defaultView!.getComputedStyle(button);
+                if (style.display === "none" || style.visibility === "hidden") return;
+                const rect = toRect(button.getBoundingClientRect());
+                if (rect.width === 0) return;
+                expect(overlaps(rect, chipRect), `${button.dataset["testid"] ?? button.className} stays clear of the chip`).to.eq(false);
+              });
+            });
+          });
+          // The chip's own buttons take clicks: Their hand opens the list, Result's reopen folds the panel back.
+          cy.get('[data-testid="result-their-hand-open"]').click();
+          cy.get("body").type("{esc}");
+          cy.get('[data-testid="result-reopen"]').click();
+          cy.get(`${ts(gameTestid.result)}[data-form="panel"]`).should("be.visible");
+          measureBoxes().then((again) => {
+            expectBoxesUnchanged(again, live, "with the panel reopened");
+          });
+          cy.get('[data-testid="result-view-board"]').click();
+          cy.get(`${ts(gameTestid.result)}[data-form="chip"]`).should("be.visible");
+          measureBoxes().then((after) => {
+            expectBoxesUnchanged(after, live, "with the chip back");
+          });
+          expect(BOX_KEYS.length).to.eq(6);
+        });
+      });
+    });
+  }
+});
+
+// The lesson coach on a phone (issue #7906, items 6-8): a step, the next step, More and Less change no box on the board.
+// 390x664 is a phone's visible viewport in Safari with its toolbars: the one where the first step's text is clamped and More shows.
+const PHONES = [...VIEWPORTS.filter((viewport) => viewport.label.startsWith("phone")), { label: "phone-short", width: 390, height: 664 }] as const;
+const COACH = ts(tutorialTestid.coach);
+
+/** Follow the coach a few steps with "Got it", opening and folding More where a step has one: no step moves a box. */
+function walkCoach(baseline: BoardBoxes, viewport: { width: number; height: number }, remaining: number): void {
+  cy.get(COACH).then(($coach) => {
+    const more = $coach.find(".coach__more");
+    if (more.length > 0) {
+      cy.get(`${COACH} .coach__more`).click();
+      cy.get(COACH).should("have.attr", "data-expanded", "true");
+      measureBoxes().then((expanded) => {
+        expectBoxesUnchanged(expanded, baseline, "with the coach expanded");
+      });
+      // Expanded, the text is drawn over the board: in the viewport, and its Less still takes the click.
+      cy.get(COACH).then(($open) => {
+        const rect = toRect($open[0]!.getBoundingClientRect());
+        expect(rect.top, "the coach is in the viewport").to.be.at.least(0);
+        expect(rect.bottom, "the coach is in the viewport").to.be.at.most(viewport.height);
+      });
+      cy.get(`${COACH} .coach__more`).click();
+      cy.get(COACH).should("have.attr", "data-expanded", "false");
+      measureBoxes().then((folded) => {
+        expectBoxesUnchanged(folded, baseline, "with the coach folded again");
+      });
+    }
+    const ack = $coach.find(ts(tutorialTestid.coachAck));
+    if (ack.length === 0 || remaining === 0) return;
+    const step = $coach.attr("data-coach-step") ?? "";
+    cy.get(ts(tutorialTestid.coachAck)).click();
+    cy.get(COACH).should("not.have.attr", "data-coach-step", step);
+    measureBoxes().then((next) => {
+      expectBoxesUnchanged(next, baseline, `on the coach's step after ${step}`);
+    });
+    walkCoach(baseline, viewport, remaining - 1);
+  });
+}
+
+describe("63 — the lesson coach takes no board space on /practice (#7906)", () => {
+  for (const viewport of PHONES) {
+    it(`moving between steps and More / Less move no box at ${viewport.width}x${viewport.height}`, () => {
+      cy.viewport(viewport.width, viewport.height);
+      visitTutorial(lessonUrl("basics"), { progress: null, reducedMotion: true });
+      cy.get(COACH, { timeout: TUTORIAL_BOOT_TIMEOUT }).should("be.visible").and("have.attr", "data-coach-dock", "panel");
+      measureBoxes().then((baseline) => {
+        walkCoach(baseline, viewport, 4);
+      });
+    });
+  }
+});
