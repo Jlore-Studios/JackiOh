@@ -57804,6 +57804,8 @@
       }
     },
     "8142": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-17T22:04:28Z",
@@ -57817,8 +57819,11 @@
         "trail": "- Bash: {\"command\": \"head -40 .bot-notes.md; sed -n 630,675p crates/server/src/api/http.rs; sed -n 385,425p crates/server/src/api/admin.rs; sed -n 35,42p crates/server/src/api/admin.rs\"}\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='crates/server/src/api/http.rs'\\ns=open(p).read()\\nanchor=\\\"\\\"\\\" Ok(Some(value))\\n}\\n\\npub fn str(\\\"\\\"\\\"\\nnew=\\\"\\\"\\\" Ok(Some(value))\\n}\\n\\n/// Like [`query_number`],\u2026\n- Bash: {\"command\": \"sed -n 1505,1545p crates/server/src/api/http.rs; sed -n 1600,1640p crates/server/src/api/http.rs\"}\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='crates/server/src/api/http.rs'\\ns=open(p).read()\\nanchor=\\\"\\\"\\\" /// The guard the account, consent, code and room routes share\\\"\\\"\\\"\\nnew=''' #[test]\\n fn query_num\u2026\n- Bash: {\"command\": \"until grep -q \\\"test result\\\" /tmp/claude-1001/-home-runner-work--temp-work-item-8131/0b8cb6e6-c4ae-446d-a59f-c0a63b06749b/tasks/biw676ldq.output; do sleep 10; done; tail -20 /tmp/claude\u2026\n- Bash: {\"command\": \"cargo test -p jackioh-server --lib query_number 2>&1 | grep -E \\\"^test |test result\\\"; cargo fmt --check && echo fmt ok; cargo clippy -p jackioh-server --all-targets -- -D warnings 2>&1 \u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the admin audit's since and until share one empty-as-absent numeric helper\"} --> The audit's `since` and `until` filters now go through one shared helper, `query_number_or_empty`, instead of the local `moment` closure. Request and refusal behavior is un\u2026"
       },
       "issue": 8131,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-17T23:01:28Z",
         "from_run": "50168707612",
         "gates": [
           {
@@ -57943,7 +57948,11 @@
         "source": "build",
         "until": "2026-12-17T23:28:59Z"
       },
+      "pending_request": false,
+      "provider": "claude-3",
       "queued_at": "2026-12-17T22:58:59Z",
+      "run_id": "pending:5def1b9c-1797548437",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17172658952,
@@ -57961,6 +57970,9 @@
         "provider": "claude-3",
         "run": "50168707612"
       },
+      "started_at": "2026-12-17T23:01:28Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -57974,9 +57986,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-17T23:00:18Z",
+    "at": "2026-12-17T23:01:28Z",
     "url": "",
-    "what": "review #8141 on claude-7"
+    "what": "review #8142 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-17T22:31:53Z",
