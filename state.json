@@ -84138,15 +84138,8 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "7977": {
-        "at": "2026-12-17T08:12:13Z",
-        "why": "Confirmed chat re-implements the shared codec at social/chat.rs:61-80 while replays and stats share api/cursor.rs:13-60, with no open issue or PR covering chat."
-      }
-    },
+    "auto": {},
     "auto_approved": [
-      "2026-12-16T08:05:42Z",
-      "2026-12-16T08:05:42Z",
       "2026-12-16T08:35:07Z",
       "2026-12-16T08:35:07Z",
       "2026-12-16T08:51:59Z",
@@ -84224,7 +84217,8 @@
       "2026-12-17T07:35:27Z",
       "2026-12-17T07:35:27Z",
       "2026-12-17T07:58:40Z",
-      "2026-12-17T07:58:40Z"
+      "2026-12-17T07:58:40Z",
+      "2026-12-17T08:12:16Z"
     ],
     "decided": [
       {
