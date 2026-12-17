@@ -54042,7 +54042,7 @@
       "verdict_rounds": 1
     },
     "7905": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
       "file_wait": {
         "behind": [
@@ -54075,24 +54075,23 @@
         "reason": "planned on opus",
         "trail": "iew.md | head; grep -rn \\\"Black Hole\\\" spec/08-catalog/ -l | head -3\", \"description\": \"Check overview and catalog for Dormant/hole lines\"}\n- Bash: {\"command\": \"grep -n \\\"Black Hole\\\" spec/08-catalog/8.12-stinkyscape-plus.md | head -5\", \"description\": \"Find S+ #77's \\u00a78 row\"}\n- Bash: {\"command\": \"grep -n \\\"c102_cosmic_bard\\\\|4832\\\\|fn kept_at\\\\|fn assert_kept_through\\\\|newest_shipped\\\\|fn r767000\\\" crates/cards/src/history.rs | head -30\", \"description\": \"Find kept-script tests fo\u2026\n- Bash: {\"command\": \"grep -n \\\"hole\\\\|geometry\\\\|R3554002\\\\|R4454002\\\\|pub fn is_slumbering\\\\|exception\\\" crates/engine/src/slumber.rs | head -20; sed -n 1,30p crates/engine/src/slumber.rs\", \"description\": \"\u2026\n- Bash: {\"command\": \"ls spec/rulings/ | grep \\\"^R7905\\\" ; ls spec/pending/; grep -n \\\"fn span_at\\\" -A15 crates/engine/src/testkit/seams.rs | head -20\", \"description\": \"Check free ruling ids and span lookup\"}\n- said: Writing a first draft of the plan now, then checking the fuzz-monitor details.\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-7905/.bot-plan.md\", \"content\": \"DRAFT (planner in progress)\\n\\nFound so far:\\n- Web bug: Board.tsx:878 puts `.black-hole-count` span before the 4 Zone\u2026\n- Bash: {\"command\": \"sed -n 645,660p crates/engine/src/work.rs; sed -n 1800,1815p crates/engine/src/testkit/invariants.rs; grep -rn \\\"GameStep::\\\" crates --include=*.rs | grep -v \\\"testkit/seams.rs\\\" | grep \u2026\n- Bash: {\"command\": \"grep -n \\\"fn r4454002\\\\|fn r4524001\\\\|fn r4524002\\\\|mod i19\\\\|fn i19_\\\" crates/engine/tests/rules/invariants.rs | head -20; grep -n \\\"fn under_kept\\\" -A5 crates/cards/src/*.rs | head\", \"\u2026\n- Bash: {\"command\": \"grep -n -i \\\"smoke\\\\|test:component\\\\|component spec\\\" e2e/README.md | head -15; grep -n \\\"black-hole\\\\|blackHole\\\" e2e/cypress -r | head -5\", \"description\": \"Check which e2e specs run p\u2026\n- Bash: {\"command\": \"sed -n 83,100p e2e/README.md\", \"description\": \"Read how edited specs join the smoke run\"}\n- Bash: {\"command\": \"awk '/^\\\\s*\\\\.lane\\\\s*\\\\{/{p=1;n=NR} p{print NR\\\": \\\"$0} /\\\\}/{if(p){p=0}}' apps/web/src/game/board.css | grep -v \\\"^\\\\s*$\\\" | head -60; grep -n \\\"^@media\\\" apps/web/src/game/board.css |\u2026\n- Bash: {\"command\": \"grep -rn \\\"\\\\.lane\\\\b\\\" apps/web/src --include=*.css | grep -v \\\"game/board.css\\\" | head; grep -rn \\\"\\\\.lane > \\\\*\\\\|\\\\.lane>\\\\*\\\\|lane.*children\\\\|querySelectorAll(\\\\\\\".lane\\\" apps/web/\u2026\n- Bash: {\"command\": \"grep -rln \\\"z-index\\\" apps/web/src/*.test.ts | head; grep -n \\\"z-index\\\" apps/web/src/surfaces.test.ts apps/web/src/spacing.test.ts 2>/dev/null | head -5\", \"description\": \"Check for test\u2026\n- Bash: {\"command\": \"grep -n \\\"pub fn place_standing_on_field\\\" -B6 -A25 crates/engine/src/zones.rs | head -50\", \"description\": \"Read place_standing_on_field\"}\n- Bash: {\"command\": \"sed -n 745,800p crates/engine/src/zones.rs\", \"description\": \"Read the rest of place_with\"}\n- Bash: {\"command\": \"sed -n 40,46p crates/tools/src/fuzz.rs; sed -n 80,90p crates/engine/src/testkit/invariants.rs; grep -rn \\\"comments check\\\\|fn comments\\\" crates/tools/README.md | head -3\", \"description\":\u2026\n- Bash: {\"command\": \"sed -n 1,40p crates/tools/src/comments.rs | grep -v \\\"^use\\\"; grep -n \\\"geometry\\\\|invariants\\\\|c077\\\\|board_geometry\\\\|history.rs\\\\|seams\\\" crates/tools/comment-density.json | head\", \"d\u2026\n- Bash: {\"command\": \"sed -n 285,296p crates/engine/src/turn.rs; grep -n \\\"^pub mod seams\\\\|mod seams\\\\|cfg(feature = \\\\\\\"testkit\\\\\\\")\\\" crates/engine/src/testkit/mod.rs | head -5; sed -n 1110,1121p crates/en\u2026\n- Bash: {\"command\": \"for f in R1839000 R3554000 R3554001 R4524000; do awk 'BEGIN{c=0} /^---$/{c++; next} c>=2{print}' spec/rulings/$f.md | wc -c | xargs echo $f; done; grep -n \\\"RULING_BODY_MAX_BYTES\\\" -r cr\u2026\n- Bash: {\"command\": \"awk '/#\\\\[cfg\\\\(test\\\\)\\\\]/{exit} {l=$0; gsub(/^[ \\\\t]+/,\\\"\\\",l); if(l==\\\"\\\" || l ~ /^\\\\/\\\\// || l ~ /^use /) next; n++} END{print n}' crates/cards/src/scripts/stinkyscape_plus/c077_blac\u2026\n- Bash: {\"command\": \"grep -rln \\\"atEnd\\\\b\\\\|\\\\\\\"atEnd\\\\\\\"\\\" --include=*.json --include=*.md --include=*.ts . 2>/dev/null | grep -v node_modules | grep -v \\\"^./spec/history\\\\|^./spec/INDEX\\\" | head\", \"descrip\u2026\n- Bash: {\"command\": \"grep -n \\\"openBlackHole\\\\|open_black_hole\\\" spec/06-keywords/6.3-actions-and-verbs.md spec/10-engine-guide/*.md spec/09-architecture/*.md 2>/dev/null | head -5; cat apps/web/src/wire/gen\u2026\n- Bash: {\"command\": \"sed -n 163,172p crates/cards/src/scripts/infinite_assault/c188_overfitting.rs; sed -n 6164,6172p crates/engine/tests/rules/invariants.rs; sed -n 250,258p crates/engine/tests/rules/board_\u2026\n- Bash: {\"command\": \"grep -rn \\\"HOLE\\\\b\\\" crates/engine/tests/rules/*.rs | grep -v \\\"board_geometry.rs\\\\|fixtures\\\" | head -5; grep -rln \\\"open_black_hole\\\\|openBlackHole\\\" crates --include=*.rs | head\", \"de\u2026\n- Bash: {\"command\": \"f=crates/cards/src/scripts/infinite_assault/c188_overfitting.rs; grep -o \\\"fn r[0-9]*_\\\" $f | sort -u; sed -n 1,6p $f\", \"description\": \"Check c188's header cites its test rulings\"}\n- Bash: {\"command\": \"grep -n \\\"\\\\-\\\\-cards\\\" crates/tools/README.md | head -5\", \"description\": \"Check the fuzz --cards flag syntax\"}\n- Bash: {\"command\": \"grep -o '\\\"stinkyscape-01[79]\\\": {\\\"id\\\":\\\"[^\\\"]*\\\",\\\"index\\\":\\\"[^\\\"]*\\\",\\\"name\\\":\\\"[^\\\"]*\\\"' crates/cards/catalog.json; grep -o '\\\"stinkyscapeplus-0\\\\(56\\\\|62\\\\|63\\\\)\\\": {\\\"id\\\":\\\"[^\\\"]\u2026\n- Bash: {\"command\": \"grep -rln \\\"R4524000\\\" --include=*.md . 2>/dev/null | grep -v \\\"node_modules\\\\|spec/history\\\\|spec/INDEX\\\\|spec/rulings\\\" ; grep -rn \\\"R4524000\\\" apps e2e scripts 2>/dev/null | head\", \"d\u2026\n- Bash: {\"command\": \"grep -n \\\"| \\\\`carried\\\" crates/tools/README.md | cut -c1-400\", \"description\": \"Check the carried command's flags\"}\n- said: Investigation is done; writing the plan to `.bot-plan.md`.\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-7905/.bot-plan.md\", \"content\": \"## Decisions\\n\\n**Engine: how to gate the change**\\n- **Gate the change with a flag on the hole, as R4440050 did with \u2026\n- Bash: {\"command\": \"wc -w -c .bot-plan.md\", \"description\": \"Count the plan's words and bytes\"}\n- said: Planned."
       },
-      "in_lane": true,
       "kind": "build",
-      "live": "planning",
-      "owner": "claude-1",
-      "owner_since": "2026-12-16T23:32:15Z",
-      "owner_why": "it plans it",
+      "live": "building",
+      "owner": "claude-4",
+      "owner_since": "2026-12-17T02:04:18Z",
+      "owner_why": "handed off from `claude-1`: `claude-1` is busy: its lanes are all taken",
       "pending_at": "2026-12-16T23:32:32Z",
       "pending_by": "MaxGoetzmann",
-      "pending_request": true,
+      "pending_request": false,
       "planned_at": "2026-12-16T23:45:49Z",
       "planned_by": "`claude-1` (claude, `opus`, strong)",
       "planned_by_id": "claude-1",
       "planned_model": "opus",
       "planned_tier": "strong",
-      "provider": "claude-1",
-      "run_id": "49932498949",
+      "provider": "claude-4",
+      "run_id": "pending:8f5ea227-1797473000",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-16T23:32:15Z",
+      "started_at": "2026-12-17T02:04:18Z",
       "stop_requested": false,
       "taken_asks": []
     },
@@ -55118,9 +55117,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-17T02:03:07Z",
+    "at": "2026-12-17T02:04:18Z",
     "url": "",
-    "what": "revise #7895 on claude-1"
+    "what": "build #7905 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-17T01:41:47Z",
