@@ -64,6 +64,14 @@ pub struct OpenedPacks {
 /// The unopened card packs held (§14.3), for the pack screen's batch opening: one `{ pack, count }` per
 /// kind held, the global pack first.
 fn unopened_from(inventory: &[InventoryEntry]) -> Vec<Value> {
+    unopened_counts(inventory)
+        .into_iter()
+        .map(|(pack, count)| json!({ "pack": pack, "count": count }))
+        .collect()
+}
+
+/// [`unopened_from`]'s kinds and counts, which the Bot API's wallet answers too.
+pub(crate) fn unopened_counts(inventory: &[InventoryEntry]) -> Vec<(&'static str, i64)> {
     std::iter::once(PackKind::Global)
         .chain(SHIPPED_SETS.into_iter().map(PackKind::Set))
         .filter_map(|pack| {
@@ -72,12 +80,12 @@ fn unopened_from(inventory: &[InventoryEntry]) -> Vec<Value> {
                 .iter()
                 .find(|entry| entry.item == item && entry.key == key)
                 .map_or(0, |entry| entry.count);
-            (count > 0).then(|| json!({ "pack": pack.name(), "count": count }))
+            (count > 0).then(|| (pack.name(), count))
         })
         .collect()
 }
 
-fn pack_of(body: &Value) -> Result<PackKind, ApiError> {
+pub(crate) fn pack_of(body: &Value) -> Result<PackKind, ApiError> {
     let name = str(body, "pack")?;
     PackKind::parse(&name).ok_or_else(|| bad_request(format!("no card pack is named \"{name}\"")))
 }

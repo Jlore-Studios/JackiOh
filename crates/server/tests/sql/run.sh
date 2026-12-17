@@ -1,5 +1,5 @@
 #!/bin/sh
-# Apply every migration (0001-0116) to a throwaway Postgres and assert the
+# Apply every migration (0001-0117) to a throwaway Postgres and assert the
 # invariants of SPEC §9.1, §9.4 and §9.5 against a real database.
 #
 #   sh crates/server/tests/sql/run.sh        # as CI's db job runs it
@@ -122,7 +122,7 @@ APPLIED="0001_profiles_and_invites 0002_collection 0003_loadouts 0004_matches \
   0101_slow_read_indexes 0102_felinors_vs_humans_tags 0103_losecon_tag 0104_cards_tags_open \
   0105_stats_answers 0106_card_tallies 0107_card_rollups 0108_run_daily 0109_sealed_engine_secrets \
   0110_drop_plain_engine_secrets 0111_admin_daily 0112_players_search_trgm 0113_formats 0114_admin_player_search \
-  0115_notifications_lobby_invite_idx 0116_quest_replaces_index"
+  0115_notifications_lobby_invite_idx 0116_quest_replaces_index 0117_bot_tokens"
 
 echo "--- migrations 0001-0006 ---"
 for f in $APPLIED; do
@@ -142,7 +142,7 @@ for f in $APPLIED; do
         echo "!!! 14b_profiles_before_usernames: the profiles could not be seeded"
         failed=1
       fi
-      echo "--- migrations 0028-0116 ---"
+      echo "--- migrations 0028-0117 ---"
       ;;
   esac
 done
@@ -169,7 +169,7 @@ for f in 01_schema_invariants 02_rls_as_client 03_match_lifecycle 04_decks_and_s
          47_card_proficiency 48_drop_custom_cards 49_variant_levels 50_match_win_rates 51_fleet_track \
          52_v0_5_13_retcon 53_daily_games 54_lobbies 55_two_v_two 56_daily_email_days 57_notifications \
          58_moderation_audit 59_stats_answers 60_card_tallies 61_card_rollups 62_run_daily \
-         63_admin_daily 64_formats; do
+         63_admin_daily 64_formats 65_bot_tokens; do
   echo "--- $f ---"
   status=0
   out=$(docker exec "$CONTAINER" psql -U postgres -q -v ON_ERROR_STOP=1 \

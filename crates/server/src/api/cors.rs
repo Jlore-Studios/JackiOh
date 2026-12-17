@@ -88,6 +88,10 @@ where
     F: FnOnce(Request) -> Fut,
     Fut: Future<Output = Response>,
 {
+    // R7858006: a bot's routes are no browser's, so they carry no CORS header and answer no preflight.
+    if request.uri().path().starts_with("/api/bot/") {
+        return handler(request).await;
+    }
     let origins: Vec<String> = options
         .origins
         .iter()

@@ -22,12 +22,13 @@ begin
     raise exception 'FAIL (R2875000): public.news_claims has no row level security';
   end if;
 
-  -- The columns, as the store reads and writes them.
+  -- The columns, as the store reads and writes them, and 0117's token behind a row (R7858000).
   select string_agg(format('%s %s %s', column_name, data_type, is_nullable), ', ' order by ordinal_position)
     into v_text
     from information_schema.columns
    where table_schema = 'public' and table_name = 'news_claims';
-  if v_text is distinct from 'profile_id uuid NO, news_id text NO, claimed_at timestamp with time zone NO' then
+  if v_text is distinct from 'profile_id uuid NO, news_id text NO, claimed_at timestamp with time zone NO, '
+                             'bot_token_id uuid YES' then
     raise exception 'FAIL (R2875000): public.news_claims has the columns [%]', coalesce(v_text, '(none)');
   end if;
 

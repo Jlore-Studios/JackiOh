@@ -69,16 +69,21 @@ fn quests_answer(app: &App, book: &QuestBook, replaces_left: i64) -> Value {
 /// ([[R2210000]]), 0 while the economy is off.
 pub async fn get_quests(app: &Arc<App>, req: Req) -> ApiResult {
     let profile = caller_profile(&req)?;
+    Ok(json(200, quests_now(app, &profile.id).await?))
+}
+
+/// `GET /api/quests`' answer, which `GET /api/bot/v1/quests` reads too.
+pub(crate) async fn quests_now(app: &App, profile_id: &str) -> Result<Value, ApiError> {
     let now = now_ms();
-    let mut tx = app.db.begin(Some(&profile.id)).await?;
-    let book = quests_at(app, &mut tx, &profile.id, now).await?;
+    let mut tx = app.db.begin(Some(profile_id)).await?;
+    let book = quests_at(app, &mut tx, profile_id, now).await?;
     let left = if app.economy_live {
-        replaces_left(&mut tx, &profile.id, now).await?
+        replaces_left(&mut tx, profile_id, now).await?
     } else {
         0
     };
     tx.commit().await?;
-    Ok(json(200, quests_answer(app, &book, left)))
+    Ok(quests_answer(app, &book, left))
 }
 
 /// `POST /api/quests/:questId/replace` (`AuthLevel::Active`): replaces a held quest ([`replace_locked`],
@@ -98,16 +103,28 @@ pub async fn post_replace_quest(app: &Arc<App>, req: Req) -> ApiResult {
     let not_held = || ApiError::new(ApiErrorCode::NotFound, "That quest is not held.");
     let quest_id = req.params.get("questId").cloned().ok_or_else(not_held)?;
     let request = RequestKey::of_target(app, &req, REPLACE_ROUTE, &quest_id)?;
+    replace_keyed(app, &profile.id, &quest_id, request.as_ref()).await
+}
+
+/// A replace under `request`'s key, which `POST /api/bot/v1/quests/:questId/replace` shares; the
+/// economy's switch is the caller's to check.
+pub(crate) async fn replace_keyed(
+    app: &App,
+    profile_id: &str,
+    quest_id: &str,
+    request: Option<&RequestKey>,
+) -> ApiResult {
+    let not_held = || ApiError::new(ApiErrorCode::NotFound, "That quest is not held.");
     // R2378000: the account's turn first, so a burst waits here holding no connection, not on the lock
     // the transaction takes.
-    let _turn = app.spends.claim(&profile.id).await?;
+    let _turn = app.spends.claim(profile_id).await?;
     let now = now_ms();
-    let mut tx = app.db.begin(Some(&profile.id)).await?;
-    tx.economy_lock_account(&profile.id).await?;
-    if let Some(before) = replayed::<Value>(&mut tx, &profile.id, request.as_ref()).await? {
+    let mut tx = app.db.begin(Some(profile_id)).await?;
+    tx.economy_lock_account(profile_id).await?;
+    if let Some(before) = replayed::<Value>(&mut tx, profile_id, request).await? {
         return before.answer();
     }
-    match replace_locked(&mut tx, &profile.id, &quest_id, now).await? {
+    match replace_locked(&mut tx, profile_id, quest_id, now).await? {
         ReplaceOutcome::Replaced(_) => {}
         ReplaceOutcome::Spent => {
             return Err(ApiError::new(
@@ -123,10 +140,10 @@ pub async fn post_replace_quest(app: &Arc<App>, req: Req) -> ApiResult {
             ));
         }
     }
-    let book = tx.economy_quests_get(&profile.id).await?;
-    let left = replaces_left(&mut tx, &profile.id, now).await?;
+    let book = tx.economy_quests_get(profile_id).await?;
+    let left = replaces_left(&mut tx, profile_id, now).await?;
     let answer = quests_answer(app, &book, left);
-    keep(&mut tx, &profile.id, request.as_ref(), &answer).await?;
+    keep(&mut tx, profile_id, request, &answer).await?;
     tx.commit().await?;
     Ok(json(200, answer))
 }
