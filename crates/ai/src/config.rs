@@ -1772,7 +1772,11 @@ pub const AI_EVAL: EvalWeights = EvalWeights {
     slumber_turn_share: 0.75,
     // R2380000: an untuned start, as #1886's are: an effect's wake at half.
     slumber_waiting_share: 0.5,
-    // R2424000: an untuned start, as R2380000's shares are.
+    // R2424000: an untuned start, as R2380000's shares are. #7975, at 0.75: miners.rs's
+    // `ice_miner_mk5_yields_to_float_where_floating_scores_higher` and search.rs's
+    // `glowy_jelly_bean_is_cast_on_the_hand_unit_whose_radiant_face_adds_most` scenes fail, so it stays 0.5
+    // whatever a screen says; its fork screen on improve-dev (--extend) vs control 4b0e8a977 was stopped
+    // unread at 27 of 200 trunk games.
     death: 0.5,
     // R2477000: an untuned start, as R2424000's. At 1.0 Hard against Easy sat on its smoke floor of 16,
     // and #4448's screen at 1.0 was reverted.
