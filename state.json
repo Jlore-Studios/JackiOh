@@ -57272,13 +57272,6 @@
     "7970": {
       "action": "plan",
       "asks": [],
-      "build_next": {
-        "from_run": "50002938470",
-        "model": "sonnet",
-        "provider": "claude-1",
-        "since": "2026-12-17T07:47:37Z",
-        "until": "2026-12-17T08:17:37Z"
-      },
       "difficulty_by": {
         "at": "2026-12-17T07:47:26Z",
         "difficulty": "medium",
@@ -57287,6 +57280,27 @@
         "why": "Behaviour-preserving swap of a literal for a shared constant at call sites, plus one scan in crates/tools; no rule changes and about 30 files, under the 40-file line."
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          7949,
+          7599,
+          7905
+        ],
+        "building": [
+          7599,
+          7905
+        ],
+        "ends": "2026-12-17T09:48:54Z",
+        "paths": [
+          "crates/tools/tests/acceptance.rs",
+          "crates/engine/src/zones.rs",
+          "crates/engine/src/effects/swap.rs",
+          "crates/engine/src/effects/choose.rs",
+          "crates/engine/src/effects/geometry.rs",
+          "crates/cards/src/history.rs"
+        ],
+        "since": "2026-12-17T07:48:54Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-17T07:43:30Z",
