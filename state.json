@@ -86322,16 +86322,8 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "8061": {
-        "at": "2026-12-17T12:32:23Z",
-        "why": "Confirmed on main: fuzz.rs's first #[cfg(test)] is at line 701 while mod tests is at 4691, and ci-scope.sh line 613 watches only fuzz.rs so duos_fuzz.rs is unwatched."
-      }
-    },
+    "auto": {},
     "auto_approved": [
-      "2026-12-16T12:04:17Z",
-      "2026-12-16T12:05:30Z",
-      "2026-12-16T12:05:30Z",
       "2026-12-16T12:33:43Z",
       "2026-12-16T12:33:43Z",
       "2026-12-16T13:09:00Z",
@@ -86410,7 +86402,8 @@
       "2026-12-17T09:50:11Z",
       "2026-12-17T09:50:11Z",
       "2026-12-17T09:51:53Z",
-      "2026-12-17T11:44:44Z"
+      "2026-12-17T11:44:44Z",
+      "2026-12-17T12:32:25Z"
     ],
     "decided": [
       {
