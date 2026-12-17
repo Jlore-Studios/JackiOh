@@ -81935,13 +81935,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-23T01:10:12Z",
-        "number": 4534,
-        "title": "Patch: pin probe-heavy AI positions as node-budget regression tests",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-23T01:09:50Z",
         "number": 4533,
         "title": "Patch: the AI's reply spends the opponent's Credits and Trades away its dead Tradables",
@@ -83334,15 +83327,17 @@
         "title": "Patch: the Duos fuzz holds each duel's attacks to its duel forecast",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-17T03:45:44Z",
+        "number": 7937,
+        "reason": "It undoes R7673000, which fixed every skill screen at 0.5 so no change picks its skill and explicitly rejected skill 0 (spec/rulings/R7673000.md:15,18), without saying what changed",
+        "title": "Patch: skill-screen a miss change at every shipped skill, not just 0.5",
+        "verdict": "auto-rejected",
+        "why": "rejected by the judge"
       }
     ],
     "declined": [
-      {
-        "at": "2026-11-23T01:24:37Z",
-        "number": 4538,
-        "title": "Patch: the fuzz monitor fails a game that offers a Spell or Field Spell an Evasive target, and a test offers every Spell and Field Spell at one",
-        "why": "closed unbuilt by a person (not planned)"
-      },
       {
         "at": "2026-11-23T01:24:44Z",
         "number": 4537,
@@ -84536,6 +84531,13 @@
         "number": 7936,
         "reason": "Reject: no missing price row ever shipped or crashed, so pinning every CraftVerb and CraftHatKind to its price row (craft.rs:96-119) is a guard against something that hasn't happened, with upkeep on every later verb or hat",
         "title": "Patch: a test holds every Craft verb and hat to its price row",
+        "why": "rejected by the judge"
+      },
+      {
+        "at": "2026-12-17T03:45:44Z",
+        "number": 7937,
+        "reason": "It undoes R7673000, which fixed every skill screen at 0.5 so no change picks its skill and explicitly rejected skill 0 (spec/rulings/R7673000.md:15,18), without saying what changed",
+        "title": "Patch: skill-screen a miss change at every shipped skill, not just 0.5",
         "why": "rejected by the judge"
       }
     ],
