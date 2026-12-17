@@ -1465,6 +1465,16 @@ jobs:
           path: ${{ runner.temp }}
       - name: unpack the WASM modules
         run: tar -xzf "$RUNNER_TEMP/web-build.tgz"
+      # TEMPORARY (#8026): record the practice claim fixture from this branch's WASM build and print it.
+      - name: TEMPORARY record the practice claim fixture
+        if: ${{ matrix.shard == 1 }}
+        continue-on-error: true
+        run: |
+          set -euo pipefail
+          JACKIOH_RECORD_PRACTICE_CLAIM=1 pnpm --dir apps/web exec vitest run src/practice/claim.test.ts
+          echo "=====FIXTURE-BEGIN====="
+          gzip -9c crates/server/tests/fixtures/practice-claim.json | base64 -w 76
+          echo "=====FIXTURE-END====="
       - name: vitest
         env:
           SHARD: ${{ matrix.shard }}
