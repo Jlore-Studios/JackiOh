@@ -57032,6 +57032,13 @@
     "7964": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-17T06:57:11Z",
+        "difficulty": "medium",
+        "provider": "claude-1",
+        "tier": "medium",
+        "why": "Rule 1\u20135 don't hold: a one-declaration CSS change in apps/web/src/game/board.css plus one entry in a web test map, so two files and no engine, AI, cross-crate or migration work."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
