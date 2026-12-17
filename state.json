@@ -59201,6 +59201,7 @@
       "provider": "muse-2",
       "question": "",
       "queued_at": "2026-12-17T14:36:36Z",
+      "rebuilt": true,
       "requested_by": "jgoetzmann-bot",
       "requeued": {
         "59ccc35b4d83ab9972078b51d55eeff1aeb97249": "91cfd8981bf420e7d399f97222238e19edbee3eb"
