@@ -58691,7 +58691,8 @@
     "8041": {
       "owner": "muse-4",
       "owner_since": "2026-12-17T09:50:01Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "8042": {
       "owner": "muse-4",
@@ -85167,13 +85168,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-22T16:02:25Z",
-        "number": 4471,
-        "title": "Patch: an e2e test that passes only on its retry is named in every run, and fails the daily run",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-22T06:18:47Z",
         "number": 4467,
         "title": "Patch: a daily test holds the ladder skill knob's order, full skill over mid over miss",
@@ -86563,6 +86557,13 @@
         "at": "2026-12-17T09:50:14Z",
         "number": 8040,
         "title": "Patch: hold the board's voice preload across audio unlock",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-17T09:50:24Z",
+        "number": 8041,
+        "title": "Patch: the three match-found navigations share one delayed-navigation hook",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
