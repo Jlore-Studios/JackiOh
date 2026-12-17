@@ -56112,7 +56112,16 @@
       "failures": 0,
       "feedback_since": "2026-12-17T01:49:16Z",
       "issue": 7921,
-      "kind": "revise"
+      "kind": "revise",
+      "votes": {
+        "approvals": [],
+        "builder": "claude",
+        "built_by": "claude-3",
+        "rejections": [],
+        "reviews": [],
+        "sha": "d69b9050c7a4a77906d693e994baa1342f41f709",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "0aed8839a3551c80",
