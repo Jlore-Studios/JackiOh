@@ -63380,6 +63380,13 @@
     "8127": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-17T21:50:57Z",
+        "difficulty": "hard",
+        "provider": "muse-3",
+        "tier": "medium",
+        "why": "The AI (rule 2): fixes AI search/simulation cost in crates/ai/src/simulate.rs and config"
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
