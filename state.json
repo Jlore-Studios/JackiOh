@@ -88606,7 +88606,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "8096": {
+        "at": "2026-12-17T17:24:31Z",
+        "why": "Confirmed session.ts:31-48 and :128-152 hand-roll the JSON/shape/TTL skeleton storage.ts:30-52 already owns and session.ts never uses, so reuse it with identical behavior and expiry-forget intact."
+      }
+    },
     "auto_approved": [
       "2026-12-16T17:12:18Z",
       "2026-12-16T17:12:18Z",
