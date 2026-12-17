@@ -62512,13 +62512,13 @@
     "what": "plan #8105 on muse-3"
   },
   "last_sweep": {
-    "at": "2026-12-17T18:26:08Z",
+    "at": "2026-12-17T18:42:08Z",
     "notes": [
-      "delivered review #8102 on muse-4 (run 50123852874): approved",
-      "started suggest on muse-4 (run 50127641384)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` is idle, but nothing queued is for it; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #8097 behind #7962 (being built now) (`apps/web/src/game/Prompt.tsx`), until 13:32 at most",
-      "pruned 1 plan file(s) older than 7 days",
-      "#8103: typed it Task"
+      "delivered suggest on muse-3 (run 50126796371): suggested",
+      "delivered revise #8092 on claude-6 (run 50125034117): built",
+      "started plan #8105 on muse-3 (run 50130760088)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is idle, but nothing queued is for it; `claude-7` is busy; `claude-8` is busy; `claude-1` is idle, but nothing queued is for it; `claude-4` is busy; `claude-6` is idle, but nothing queued is for it; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #8097 behind #7962 (being built now) (`apps/web/src/game/Prompt.tsx`), until 13:32 at most",
+      "#8105: typed it Task"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -63222,7 +63222,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-17T18:26:08Z",
+  "loop_tick": "2026-12-17T18:42:08Z",
   "machine_disk": {
     "issue": null,
     "reading": {
