@@ -1136,9 +1136,7 @@ impl RateLimiter {
         lock(&self.state).hits.len()
     }
 
-    /// SPEC §11 R7887000: forgets every key's counted requests and refusals, answering how many keys
-    /// held either, as a boot leaves the limiter. Only `E2E=1`'s `POST /api/e2e/rate-limits/reset`
-    /// calls it, so each spec file starts with every fixture account's whole minute.
+    /// R7887000: forgets every key's hits and refusals, answering how many keys held either.
     pub fn clear(&self) -> usize {
         let mut state = lock(&self.state);
         let mut keys: Vec<&String> = state.hits.keys().chain(state.refusals.keys()).collect();

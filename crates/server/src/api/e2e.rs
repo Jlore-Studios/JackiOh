@@ -1,9 +1,8 @@
 //! BUILD M8's `E2E=1` test server: the fixture accounts, invite codes and R144's reseed, at boot and on
-//! `POST /api/e2e/reseed`, and R7887000's `POST /api/e2e/rate-limits/reset`; `crate::auth::E2eAuth`
-//! (SURFACE §11.1), built from `E2E_ACCOUNTS`, honors the fixture tokens. `e2e-p1` to `e2e-p4` are active
-//! and own every card (a redemption grants only the starter cards, R1310000; spec 55, R3731000),
-//! `e2e-pending` is pending, and R1310004's `e2e-econ` is a dev account in end-to-end mode alone
-//! ([`is_e2e_dev`]).
+//! `POST /api/e2e/reseed`; `crate::auth::E2eAuth` (SURFACE §11.1), built from `E2E_ACCOUNTS`, honors the
+//! fixture tokens. `e2e-p1` to `e2e-p4` are active and own every card (a redemption grants only the
+//! starter cards, R1310000; spec 55, R3731000), `e2e-pending` is pending, and R1310004's `e2e-econ` is a
+//! dev account in end-to-end mode alone ([`is_e2e_dev`]).
 //!
 //! SPEC §11 R144: the reseed makes a spec that activates the pending account or spends a code repeatable
 //! with no restart. The values are a contract with `e2e/support/config.ts`. Nothing here is reachable in
@@ -329,11 +328,7 @@ pub async fn post_reseed(app: &Arc<App>, _req: Req) -> ApiResult {
 
 pub const E2E_RATE_LIMITS_RESET_PATH: &str = "/api/e2e/rate-limits/reset";
 
-/// `POST /api/e2e/rate-limits/reset` (`AuthLevel::None`, SPEC §11 R7887000): forgets every request the
-/// API's R109 limit (`app.limiter`) has counted and refused, answering `{cleared}`, the keys it held.
-/// `e2e/support/tasks/index.ts` calls it before every spec file, so a spec spends only its own minute,
-/// never the one its shard's earlier specs spent on the same fixture accounts. The reseed leaves the
-/// limiter alone. Outside end-to-end mode it answers as a path nobody serves, as the reseed does.
+/// R7887000: empties `app.limiter` before each e2e spec file; 404 outside end-to-end mode.
 pub async fn post_reset_rate_limits(app: &Arc<App>, _req: Req) -> ApiResult {
     if !app.env.e2e {
         return Err(ApiError::new(ApiErrorCode::NotFound, "no such endpoint"));

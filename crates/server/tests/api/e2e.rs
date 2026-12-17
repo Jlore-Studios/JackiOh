@@ -839,12 +839,11 @@ mod r144_the_reseed_on_demand {
     }
 }
 
-// R7887000: each spec file's fresh minute (POST /api/e2e/rate-limits/reset)
+// R7887000
 
 mod r7887000_the_rate_limits_reset {
     use super::*;
 
-    /// Spends `p1`'s whole R109 minute, then shows the next request refused.
     async fn spend_p1s_minute(app: &Arc<App>) {
         for _ in 0..API_REQUESTS_PER_MINUTE {
             let (status, _headers, body) =
@@ -861,7 +860,6 @@ mod r7887000_the_rate_limits_reset {
         seed_e2e_fixtures(&app).await.expect("the reseed at boot");
         spend_p1s_minute(&app).await;
 
-        // The reseed alone leaves the limiter as it was: the in-memory store gives p1 its profile id again.
         let (status, _headers, _body) = call(&app, "POST", E2E_RESEED_PATH, None, Value::Null).await;
         assert_eq!(status, 200);
         let (status, _headers, _body) =
@@ -875,7 +873,6 @@ mod r7887000_the_rate_limits_reset {
         assert_eq!(app.limiter.size(), 0, "every key forgotten");
         assert_eq!(app.limiter.rejected_keys(), 0, "every refusal forgotten");
 
-        // The whole minute, not one request of it.
         spend_p1s_minute(&app).await;
     }
 
@@ -896,7 +893,6 @@ mod r7887000_the_rate_limits_reset {
         assert_eq!(status, 429, "nothing was reset");
     }
 
-    /// The `before:spec` handler in `source`, from its registration to the first line that closes it.
     fn before_spec_handler(source: &str) -> Option<&str> {
         let start = source.find("on(\"before:spec\"")?;
         let rest = &source[start..];
@@ -906,8 +902,6 @@ mod r7887000_the_rate_limits_reset {
 
     #[test]
     fn r7887000_every_e2e_spec_file_starts_by_resetting_the_rate_limits_at_this_path() {
-        // The reset only helps if the suite calls it before each spec file: read as text, as the config's
-        // contract above is, since `e2e/` is its own pnpm root.
         let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../e2e/support/tasks/rateLimits.ts");
         let reset = std::fs::read_to_string(path).expect("e2e/support/tasks/rateLimits.ts");
         assert!(
