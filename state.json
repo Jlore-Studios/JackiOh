@@ -84008,7 +84008,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "7975": {
+        "at": "2026-12-17T07:58:33Z",
+        "why": "Confirmed death 0.5 as untuned at crates/ai/src/config.rs:1775-1776 (defined 1491-1494, R2424000), with readable-only probes and the improve.md fork-screen keeping only on forkEdgeLow above 0."
+      }
+    },
     "auto_approved": [
       "2026-12-16T07:57:19Z",
       "2026-12-16T08:05:42Z",
