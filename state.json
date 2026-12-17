@@ -62954,16 +62954,12 @@
       "file_wait": {
         "behind": [
           8019,
-          7948,
-          7962
+          7948
         ],
-        "building": [
-          7962
-        ],
+        "building": [],
         "ends": "2026-12-17T22:10:51Z",
         "paths": [
-          "apps/web/src/game/board.css",
-          "apps/web/src/game/prompt.css"
+          "apps/web/src/game/board.css"
         ],
         "since": "2026-12-17T20:10:51Z"
       },
