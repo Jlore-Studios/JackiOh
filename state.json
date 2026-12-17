@@ -83008,6 +83008,10 @@
       "7952": {
         "at": "2026-12-17T06:07:56Z",
         "why": "Confirmed loader keeps ai_rejected at analysis/jackioh_records/__init__.py:964 and duos.rs:1164-1169 while notebook 03 cells 21/23 print only rejected, so the split changes no verdict."
+      },
+      "7953": {
+        "at": "2026-12-17T06:08:01Z",
+        "why": "Confirmed slumber_waiting_share 0.5 untuned at crates/ai/src/config.rs:1773-1774, read in evaluate.rs:1850-1853 with slumber scenes, and no open screen covers it."
       }
     },
     "auto_approved": [
