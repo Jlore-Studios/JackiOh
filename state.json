@@ -55172,7 +55172,16 @@
       "failures": 0,
       "feedback_since": "2026-12-17T02:15:32Z",
       "issue": 7925,
-      "kind": "revise"
+      "kind": "revise",
+      "votes": {
+        "approvals": [],
+        "builder": "claude",
+        "built_by": "claude-4",
+        "rejections": [],
+        "reviews": [],
+        "sha": "c1b5939b5e5239683f9388bd88abcd1ecce98cb5",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "0aed8839a3551c80",
