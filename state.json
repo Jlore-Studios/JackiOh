@@ -55801,25 +55801,26 @@
           "claude"
         ],
         "builder": "claude",
-        "built_by": "claude-3",
+        "built_by": "claude-7",
         "carried": {
           "by": "`claude` (strong)",
           "conflicts": [
-            "crates/server/src/social/chat.rs"
+            "apps/admin/src/api.ts",
+            "apps/admin/src/auth.ts"
           ],
-          "from": "e257f8cef67ffc1f9776c2ee275d0c983dbd27cc",
-          "main": "70090a819896883793d307646c944880ab5248da"
+          "from": "3294ba1d62e4e28c6ad5d35924b4c1bdb1d75d9d",
+          "main": "fa0e15ab6203ccc28c07fa3c3203a4cc75292302"
         },
         "rejections": [],
         "reviews": [
           {
             "family": "claude",
-            "provider": "claude-3",
-            "run": "50035222717",
+            "provider": "claude-7",
+            "run": "50092702820",
             "tier": "strong"
           }
         ],
-        "sha": "3294ba1d62e4e28c6ad5d35924b4c1bdb1d75d9d",
+        "sha": "49be64feee44f1f2aa5b4433b2f7852a5bf12349",
         "tiers": {
           "claude": "strong"
         }
