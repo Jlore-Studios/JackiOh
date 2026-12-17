@@ -57643,6 +57643,13 @@
     "7975": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-17T08:08:35Z",
+        "difficulty": "hard",
+        "provider": "muse-2",
+        "tier": "medium",
+        "why": "Rule 2 (The AI: its decisions or its search, crates/ai/src/) decides it: the change tunes the AI death-share weight in crates/ai/src/config.rs."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
