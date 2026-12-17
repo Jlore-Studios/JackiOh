@@ -63360,11 +63360,11 @@
       "action": "plan",
       "asks": [],
       "difficulty_by": {
-        "at": "2026-12-17T21:50:57Z",
+        "at": "2026-12-17T22:06:03Z",
         "difficulty": "hard",
-        "provider": "muse-3",
-        "tier": "medium",
-        "why": "The AI (rule 2): fixes AI search/simulation cost in crates/ai/src/simulate.rs and config"
+        "provider": "claude-7",
+        "tier": "strong",
+        "why": "Rule line 2 (The AI): the fix changes the AI's search-cost accounting in crates/ai/src/simulate.rs and config.rs, and that changes how the AI plays wherever Half-True Craft a Card's lines are searched"
       },
       "failures": 0,
       "forced": false,
