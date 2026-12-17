@@ -57784,6 +57784,13 @@
         "sha": "0453ad21b2c6b26881a7435490fdcff35ba36446",
         "tiers": {}
       }
+    },
+    "8142": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-17T22:04:28Z",
+      "issue": 8131,
+      "kind": "revise"
     }
   },
   "labels_synced": "0aed8839a3551c80",
