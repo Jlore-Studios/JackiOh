@@ -83067,13 +83067,6 @@
     ],
     "decided": [
       {
-        "at": "2026-10-25T14:17:43Z",
-        "number": 1901,
-        "title": "Patch: the in-memory store refuses the deletes postgres refuses",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-10-25T13:04:16Z",
         "number": 1897,
         "title": "Patch: an under-age answer retries the owed account deletion",
@@ -84465,15 +84458,17 @@
         "title": "Patch: a static check that every game-playing e2e spec sets its seed",
         "verdict": "came to nothing",
         "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-17T06:03:51Z",
+        "number": 7950,
+        "reason": "Its exhaustive-search claim fails on main: c114_kethspiracy.rs:15 spells the same permanent quad and history.rs:2933 freezes another, so the six-site count is off",
+        "title": "Patch: every hand-written permanent quad reads PERMANENT_TYPES, held by a quad scan",
+        "verdict": "auto-rejected",
+        "why": "rejected by the judge"
       }
     ],
     "declined": [
-      {
-        "at": "2026-12-09T01:25:28Z",
-        "number": 6143,
-        "title": "Patch: a forced-card comparison measures what pricing team auras would gain Big D-fender and Ace Hunter Jay, and records it",
-        "why": "closed unbuilt by a person (not planned)"
-      },
       {
         "at": "2026-12-09T00:03:06Z",
         "number": 6139,
@@ -85667,6 +85662,14 @@
         "number": 4641,
         "title": "Patch: a static check that every game-playing e2e spec sets its seed",
         "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-17T06:03:51Z",
+        "number": 7950,
+        "reason": "Its exhaustive-search claim fails on main: c114_kethspiracy.rs:15 spells the same permanent quad and history.rs:2933 freezes another, so the six-site count is off",
+        "salvage": "Re-propose PERMANENT_TYPES covering all live quads including c114_kethspiracy.rs:15, with a waiver for history.rs:2933's frozen copy.",
+        "title": "Patch: every hand-written permanent quad reads PERMANENT_TYPES, held by a quad scan",
+        "why": "rejected by the judge"
       }
     ],
     "idle_since": "2026-12-17T05:52:13Z",
