@@ -88376,7 +88376,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "8094": {
+        "at": "2026-12-17T17:08:59Z",
+        "why": "Confirmed divergent parsers at replays.rs:254, notifications/mod.rs:167 and admin.rs:399/840 beside shared query_trimmed at http.rs:636, with #8067's players page cleanly excluded."
+      }
+    },
     "auto_approved": [
       "2026-12-16T15:52:20Z",
       "2026-12-16T15:56:55Z",
