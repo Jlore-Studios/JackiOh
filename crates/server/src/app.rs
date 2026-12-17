@@ -27,12 +27,8 @@ use crate::db;
 use crate::env::{self, Env};
 use crate::loops;
 
-/// The next socket upgrade scope (`App::upgrade_scope` below): a process-wide counter starting at 1.
-/// A monotonic id is the point of the fix: unlike a heap address it is never recycled while a stale
-/// map entry lingers, so a new `App` can never inherit a dead one's per-address socket counts.
 static NEXT_UPGRADE_SCOPE: AtomicU64 = AtomicU64::new(1);
 
-/// Mints one `App::upgrade_scope`.
 pub fn mint_upgrade_scope() -> u64 {
     NEXT_UPGRADE_SCOPE.fetch_add(1, Ordering::Relaxed)
 }
@@ -98,8 +94,6 @@ pub struct App {
     pub daily: crate::daily::DailyState,
     /// R6081000: the open days' peaks, in memory.
     pub peaks: crate::admin::peaks::Peaks,
-    /// The socket upgrade scope: keys `ws_server`'s process-wide per-address counts, minted once per
-    /// `App` so a recycled heap address can never inherit a dead server's counts.
     pub upgrade_scope: u64,
 }
 

@@ -557,8 +557,8 @@ fn origin_allowed(allowed: &[String], headers: &HeaderMap) -> bool {
     allowed.iter().any(|entry| same_origin(entry, &origin))
 }
 
-/// Open sockets per client address (`rate_limit_address` form), and every live socket, per running
-/// `App`'s upgrade scope. Never logged.
+/// Open sockets per client address (`rate_limit_address` form), and every live socket, per running `App`.
+/// Never logged.
 #[derive(Default)]
 struct Upgrades {
     per_address: IndexMap<String, usize>,
@@ -567,11 +567,6 @@ struct Upgrades {
 
 static UPGRADES: LazyLock<Mutex<IndexMap<u64, Upgrades>>> = LazyLock::new(|| Mutex::new(IndexMap::new()));
 
-/// Drops the per-scope entry once its last slot and client are gone, so a dropped `App` leaves
-/// nothing behind in the process-wide map. Both release points call it under one `UPGRADES` lock:
-/// the slot's drop only shrinks `per_address` and `unregister_client` only shrinks `clients`, and
-/// the two interleave, so cleaning up in only one of them leaks whenever the other collection still
-/// holds the last item.
 fn release_scope_if_empty(upgrades: &mut IndexMap<u64, Upgrades>, scope: u64) {
     let drained = upgrades
         .get(&scope)
@@ -581,8 +576,6 @@ fn release_scope_if_empty(upgrades: &mut IndexMap<u64, Upgrades>, scope: u64) {
     }
 }
 
-/// Test hook: the scopes the process-wide upgrade map currently holds an entry for, so tests can
-/// assert a dropped `App` left none of its scopes behind. Not part of the surface contract.
 #[doc(hidden)]
 pub fn live_upgrade_scopes() -> Vec<u64> {
     lock(&UPGRADES).keys().copied().collect()
