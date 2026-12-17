@@ -57610,6 +57610,13 @@
         "sha": "ee07cb63f5fbe5203d52ed615b7162f3c34d44d4",
         "tiers": {}
       }
+    },
+    "8141": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-17T22:12:39Z",
+      "issue": 8117,
+      "kind": "revise"
     }
   },
   "labels_synced": "0aed8839a3551c80",
