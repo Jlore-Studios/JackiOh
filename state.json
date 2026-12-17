@@ -59572,6 +59572,8 @@
       }
     },
     "8052": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-17T10:30:43Z",
@@ -59585,8 +59587,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the three match-found navigations share one delayed-navigation hook\"} -->\n- The three hand-written match-found timers are now one tested hook, with no player-visible change.\n- **What changed**\n- - New [useFoundNavigation.ts](/home/runner/work/_temp/work/item-8041/apps/web/src/net/useFoundNavigation.ts): `useFoundNavigation(target: string | null, onArrive?: () => void)` owns the single `window.setTimeout` at `MATCH_FOUND_NAV_DELAY_MS`. A new target supersedes a waiting one, and clearing the\u2026\n- - [liveGame.ts](/home/runner/work/_temp/work/item-8041/apps/web/src/net/liveGame.ts) (`useQueueFollow`), [ChallengeToast.tsx](/home/runner/work/_temp/work/item-8041/apps/web/src/together/ChallengeToast.tsx), and [play.tsx](/home/runner/work/_temp/work/item-8041/apps/web/src/routes/play.tsx) (`goFou\u2026\n- - New [useFoundNavigation.test.tsx](/home/runner/work/_temp/work/item-8041/apps/web/src/net/useFoundNavigation.test.tsx): fires once at the delay after its arrival work, unmount navigates nowhere, clearing the target before the beat navigates nowhere, second target supersedes the first.\n- **How I tested it**\n- - `pnpm --dir apps/web test src/net/useFoundNavigation.test.tsx` \u2014 4 passed.\n- - `pnpm --dir apps/web test src/net/liveGame.test.tsx src/net/navigate.test.tsx src/together/polling.test.tsx` \u2014 72 passed, unmodified (includes the held-move pin).\n- - `pnpm --dir apps/web test src/routes/play.test.tsx src/together/ChallengeToast.test.tsx` \u2014 108 passed, unmodified.\n- - `pnpm --dir apps/web typecheck` and `eslint` on all five touched files \u2014 clean.\n- - `git status` shows only the five intended files; no `wire/` generated diffs. No Rust or spec changes, so no ruling and no `spec check` delta.\n- **Decisions the issue didn't settle**\n- - The hook takes an optional `onArrive` callback instead of the plan's target-only signature, because the plan's code shows the two banner timers also clear their `found` state at fire time, and the existing tests assert the banner clears even when `navigate` is mocked. A target-only hook would hav\u2026\n- - The effect depends only on the target string (the callback rides a ref), so an inline closure at a call site can never silently re-arm the beat; the timer keying also means a re-created but equal `LiveGame` object no longer restarts the beat, as the plan asks.\n- - `liveGame.ts` now uses `window.setTimeout`/`clearTimeout` like the other two sites did, removing the bare-`setTimeout` inconsistency.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-8041 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-8041/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 8041,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-17T11:07:19Z",
         "from_run": "50032094479",
         "gates": [
           {
@@ -59711,7 +59716,14 @@
         "source": "build",
         "until": "2026-12-17T11:35:43Z"
       },
+      "pending_request": false,
+      "provider": "muse-2",
       "queued_at": "2026-12-17T11:05:43Z",
+      "run_id": "pending:8079ec01-1797505587",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-17T11:07:19Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -59725,9 +59737,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-17T11:02:05Z",
+    "at": "2026-12-17T11:07:19Z",
     "url": "",
-    "what": "build #8029 on claude-7"
+    "what": "review #8052 on muse-2"
   },
   "last_sweep": {
     "at": "2026-12-17T10:52:14Z",
