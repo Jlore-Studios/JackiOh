@@ -54911,11 +54911,11 @@
       "action": "plan",
       "asks": [],
       "difficulty_by": {
-        "at": "2026-12-17T01:44:00Z",
+        "at": "2026-12-17T02:01:23Z",
         "difficulty": "hard",
         "provider": "claude-4",
-        "tier": "medium",
-        "why": "Rule 2 (the AI, `crates/ai/src/`): the scan passes only once the concession check's `catch_unwind` (`crates/ai/src/unstoppable.rs:40`) counts its panic. That fix is not on this base, so building the item means editing the AI's source and probably its callers in `crates/shared`."
+        "tier": "strong",
+        "why": "Rule 2 (the AI, crates/ai/src/): the scan passes only if the concession check's catch_unwind (crates/ai/src/unstoppable.rs:40) counts its panics, and that fix is not on this base, so the item has to change the AI's source as well as the test"
       },
       "failures": 0,
       "forced": false,
