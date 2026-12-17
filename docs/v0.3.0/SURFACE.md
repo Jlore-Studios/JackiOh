@@ -826,6 +826,7 @@ pub fn ai_to_act(state: &GameState, seat: PlayerId) -> bool;
 pub fn lethal_hint(state: &GameState, seat: PlayerId, should_stop: Option<&dyn Fn() -> bool>) -> bool;   // R2102000: a sure win this turn by what `seat` sees
 pub fn lethal_hint_counted(state: &GameState, seat: PlayerId, should_stop: Option<&dyn Fn() -> bool>, tally: &dyn NodeCounter) -> bool;   // lethal_hint, each panic it caught counted on `tally` (as R7672000's probes)
 pub fn unstoppable_lethal(state: &GameState, seat: PlayerId, should_stop: Option<&dyn Fn() -> bool>) -> bool;   // R2660000: a lethal on the opponent's board that nothing the seat does this turn stops
+pub fn unstoppable_lethal_counted(state: &GameState, seat: PlayerId, should_stop: Option<&dyn Fn() -> bool>, tally: &dyn NodeCounter) -> bool;   // unstoppable_lethal, each panic it caught counted on `tally` (as R7672000's probes)
 pub fn random_action(state: &GameState, seat: PlayerId, rng: &mut Rng) -> Option<ActionBody>;   // §10.7's policy, via subsystems::choose_action
 pub fn greedy_action(state: &GameState, seat: PlayerId, rng: &mut Rng) -> Option<ActionBody>;
 pub fn greedy_action_counted(state: &GameState, seat: PlayerId, rng: &mut Rng, tally: &dyn NodeCounter) -> Option<ActionBody>;
