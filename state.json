@@ -56903,9 +56903,17 @@
       "owner_why": "it suggested it (`suggestions.survey_on`)"
     },
     "7956": {
+      "failures": 0,
+      "forced": false,
+      "interruptions": 0,
+      "kind": "build",
       "owner": "muse-3",
       "owner_since": "2026-12-17T06:22:55Z",
       "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "pending_request": false,
+      "queued_at": "2026-12-17T06:23:10Z",
+      "requested_by": "jgoetzmann-bot",
+      "stop_requested": false,
       "suggestion": true
     },
     "7957": {
