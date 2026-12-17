@@ -56425,6 +56425,8 @@
       }
     },
     "7949": {
+      "action": "review",
+      "asks": [],
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-17T04:54:36Z",
@@ -56438,8 +56440,11 @@
         "trail": "temp/work/item-7920; grep -n \\\"let played\\\" crates/ai/src/sweep.rs; grep -n \\\"^ #\\\\[test\\\\]\\\\|^#\\\\[test\\\\]\\\" crates/tools/tests/acceptance.rs | tail -2; grep -n \\\"B\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7920; python3 - <<'EOF'\\np='crates/tools/tests/acceptance.rs'\\ns=open(p).read()\\ns=s.replace(\\\"//! - Backrow types (#7854): nor the three `BACKROW_TY\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7920; python3 - <<'EOF'\\np='crates/ai/README.md'\\ns=open(p).read()\\nold=\\\"pub fn unstoppable_lethal(state: &GameState, seat: PlayerId, should_stop: O\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7920; python3 - <<'EOF'\\np='crates/ai/README.md'\\ns=open(p).read()\\nold=\\\"that needs the opponent's turn to end is not counted: both err only towards\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7920/crates/ai/src; sed -n 545,580p match_.rs; sed -n 3650,3660p evaluate.rs\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7920; cat rustfmt.toml; python3 - <<'EOF'\\np='crates/tools/tests/acceptance.rs'\\ns=open(p).read()\\nold=\\\"const AI_CATCHES: &[(&str, &str, usize, &str\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7920; cat >> crates/tools/tests/acceptance.rs <<'EOF'\\n\\n#[test]\\nfn ai_catches_the_scan_names_a_silent_catch_and_a_stale_entry() {\\n let one = |text\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7920; sed -i 's/ problems.len() == 3\\\\n/X/' crates/tools/tests/acceptance.rs; python3 - <<'EOF'\\np='crates/tools/tests/acceptance.rs'\\ns=open(p).read\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7920; cp crates/ai/src/decide.rs /tmp/decide.bak; cp crates/ai/src/unstoppable.rs /tmp/unst.bak\\npython3 - <<'EOF'\\np='crates/ai/src/decide.rs'\\ns=op\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7920; echo \\\"- scan green; mutation checked by hand (decide_checked count removal + main's unstoppable.rs both fail). Running fmt/clippy/comments/spe\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7920; timeout 1500 cargo jackioh comments check 2>&1 | tail -15; timeout 600 cargo jackioh spec check 2>&1 | tail -5\"}\n- said: While that runs, let me re-read the scan code as formatted.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7920; grep -n \\\"fn ai_catch_sites\\\" crates/tools/tests/acceptance.rs\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-7920/crates/tools/tests/acceptance.rs\", \"offset\": 9384, \"limit\": 135}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7920; grep -n \\\"} else if c == 'r' && starts\\\" -A16 crates/tools/tests/acceptance.rs\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7920; python3 - <<'EOF'\\np='crates/tools/tests/acceptance.rs'\\ns=open(p).read()\\nold=\\\"\\\"\\\" } else if c == 'r' && starts && {\\n let hashes = (i + 1..\u2026\n- Bash: {\"command\": \"sleep 120; cat /tmp/claude-1001/-home-runner-work--temp-work-item-7920/07b603ba-fe96-4a26-ba8c-325655dab9c2/tasks/bip8h031l.output | grep -v Compiling | tail\"}\n- Bash: {\"command\": \"cat /tmp/claude-1001/-home-runner-work--temp-work-item-7920/07b603ba-fe96-4a26-ba8c-325655dab9c2/tasks/bip8h031l.output | grep -v \\\"Compiling\\\" | tail -20\"}\n- said: Comments and spec checks pass. Now rerunning clippy after the tidy-up, plus the scan tests, the existing `catch_scan` test and the shared crate's `r2660000` tests.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7920; echo \\\"- comments check + spec check ok. rerun clippy + ai_catches + catch_scan + shared r2660000\\\" >> .bot-notes.md; timeout 1500 cargo clippy\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7920; sed -i 's/problem.contains(\\\"must be one of\\\")/problem.contains(\\\"must name one of\\\")/' crates/tools/tests/acceptance.rs; cargo fmt --check && \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7920; cargo fmt -p jackioh-tools && cargo fmt --check && echo FMT_OK && timeout 900 cargo test -p jackioh-tools --test acceptance ai_catches 2>&1 | g\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7920; echo \\\"- running full acceptance suite + catch_scan + shared r2660000\\\" >> .bot-notes.md; (timeout 1700 cargo test -p jackioh-tools --test acce\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7920; timeout 1100 cargo test -p jackioh-ai --test ai -- catch_scan r2660000 2>&1 | grep -E \\\"test result|FAILED\\\"; timeout 1100 cargo test -p jackio\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7920; cat /tmp/acc.out; ls crates/shared/tests | head; grep -n \\\"^\\\\[\\\\[test\\\\]\\\\]\\\" -A3 crates/shared/Cargo.toml | head\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7920; timeout 1100 cargo test -p jackioh-shared --test shared r2660000 2>&1 | tail -8\", \"timeout\": 1200000}\n- said: The full acceptance suite passes (152 tests). The shared crate's tests need the engine's `testkit` feature, so I'm rerunning them with it.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7920; timeout 1100 cargo test -p jackioh-shared --features jackioh-engine/testkit --test shared r2660000 2>&1 | grep -E \\\"test result|FAILED|error\\\"\"\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7920; grep -rln \\\"unstoppable_lethal\\\" crates apps --include=*.rs --include=*.ts | grep -v target; timeout 600 cargo jackioh patches check 2>&1 | tai\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7920; timeout 900 cargo jackioh classify --base origin/main --claims 2>&1 | tail -12\", \"timeout\": 1000000}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7920; python3 - <<'EOF'\\np='.bot-notes.md'\\ns=open(p).read()\\ni=s.index('## State')\\nj=s.index('## Log')\\ns=s[:i]+\\\"\\\"\\\"## State\\n\\n- DONE (run 3): `\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a scan holds every AI panic catch to counting what it swallows\"} --> ## What changed The new scan is in, and it passes on this tree. It needed the concession-check fix, which wasn't on `main` yet: `git log origin/main -- crates/ai/src/unstoppable.rs` sh\u2026"
       },
       "issue": 7920,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-17T06:01:01Z",
         "from_run": "49979378563",
         "gates": [
           {
@@ -56564,7 +56569,11 @@
         "source": "build",
         "until": "2026-12-17T06:29:20Z"
       },
+      "pending_request": false,
+      "provider": "claude-3",
       "queued_at": "2026-12-17T05:59:20Z",
+      "run_id": "pending:f3b9f21f-1797487218",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17085452596,
@@ -56582,6 +56591,9 @@
         "provider": "claude-3",
         "run": "49979378563"
       },
+      "started_at": "2026-12-17T06:01:01Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -56595,9 +56607,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-17T05:52:13Z",
+    "at": "2026-12-17T06:01:01Z",
     "url": "",
-    "what": "suggestions (ai) on muse-4"
+    "what": "review #7949 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-17T05:55:45Z",
