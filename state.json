@@ -55169,6 +55169,13 @@
         "sha": "5d3bb5196bef93b65310d904a24cab38567db1fa",
         "tiers": {}
       }
+    },
+    "7928": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-17T01:51:32Z",
+      "issue": 7901,
+      "kind": "revise"
     }
   },
   "labels_synced": "0aed8839a3551c80",
