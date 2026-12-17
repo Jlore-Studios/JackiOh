@@ -61571,10 +61571,8 @@
     "what": "spot-check #8080 on claude-8"
   },
   "last_sweep": {
-    "at": "2026-12-17T16:02:26Z",
-    "notes": [
-      "night_run: could not finish (StateConflict: state.json on _bot-state kept changing; gave up after 6 attempts)"
-    ],
+    "at": "2026-12-17T16:12:21Z",
+    "notes": [],
     "since": "2026-09-30T11:21:05Z"
   },
   "loop_deliveries": {
@@ -62279,7 +62277,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-17T16:02:26Z",
+  "loop_tick": "2026-12-17T16:12:21Z",
   "machine_disk": {
     "issue": null,
     "reading": {
