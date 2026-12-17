@@ -60432,18 +60432,27 @@
       "owner_why": "it suggested it (`suggestions.survey_on`)"
     },
     "8069": {
+      "action": "plan",
+      "asks": [],
       "failures": 0,
       "forced": false,
+      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "owner": "muse-2",
-      "owner_since": "2026-12-17T13:42:43Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "live": "planning",
+      "owner": "claude-6",
+      "owner_since": "2026-12-17T13:47:54Z",
+      "owner_why": "handed off from `muse-2`: `muse-2` is busy: its lanes are all taken",
       "pending_request": false,
+      "provider": "claude-6",
       "queued_at": "2026-12-17T13:43:00Z",
       "requested_by": "jgoetzmann-bot",
+      "run_id": "pending:6f78fea2-1797515220",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-17T13:47:54Z",
       "stop_requested": false,
-      "suggestion": true
+      "suggestion": true,
+      "taken_asks": []
     },
     "8070": {
       "action": "review",
@@ -60622,9 +60631,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-17T13:46:45Z",
+    "at": "2026-12-17T13:47:54Z",
     "url": "",
-    "what": "plan #8067 on muse-2"
+    "what": "plan #8069 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-17T13:32:28Z",
