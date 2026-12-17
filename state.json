@@ -58813,6 +58813,8 @@
       "suggestion": true
     },
     "8045": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-17T09:19:52Z",
@@ -58826,8 +58828,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the tools tests' one-shot binary drivers read the shared jackioh helper\"} -->\n- What changed: the five plain one-shot launches now call the shared runner, and a new scan holds that contract.\n- - [fuzz_daily.rs](/home/runner/work/_temp/work/item-8030/crates/tools/tests/fuzz_daily.rs): both launches became `support::jackioh(&[...])` with `support::stdout`/`stderr` readers; the `Command` import is gone.\n- - [fuzz_json.rs](/home/runner/work/_temp/work/item-8030/crates/tools/tests/fuzz_json.rs): `play()` builds its borrowed arg slice (including the runtime `seeds_arg`) and calls `jackioh(&args)`; the stalled-wave test with its `.env` settings is untouched.\n- - [sweep_output.rs](/home/runner/work/_temp/work/item-8030/crates/tools/tests/sweep_output.rs): both helpers call `jackioh(&[...])`; `BIN` import dropped.\n- - [acceptance.rs](/home/runner/work/_temp/work/item-8030/crates/tools/tests/acceptance.rs): new `oneshot_plain_drivers` scan (statement-level, `//` comments stripped) with `oneshot_each_plain_driver_uses_the_shared_runner` and `oneshot_the_scan_flags_a_plain_driver_and_passes_each_carve_out`, plus \u2026\n- How I tested it: `cargo test -p jackioh-tools --test fuzz_daily --test fuzz_json --test sweep_output` gave 8/8, the two `oneshot` tests pass, the full acceptance suite passes 156/156, and `cargo fmt --check` plus `cargo clippy -p jackioh-tools --all-targets -- -D warnings` are clean. No `spec check\u2026\n- Decisions the issue didn't settle: the scan takes `(path, text)` so the `acceptance.rs` file rule lives in the function the metatest feeds, rather than splitting file rules into the tree test. The `support.rs` exclusion came from a real failure \u2014 its doc comment quotes the `#[path]` include line an\u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-8030 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-8030/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 8030,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-17T10:06:10Z",
         "from_run": "50019284638",
         "gates": [
           {
@@ -58946,7 +58951,14 @@
         "source": "build",
         "until": "2026-12-17T10:34:42Z"
       },
+      "pending_request": false,
+      "provider": "muse-1",
       "queued_at": "2026-12-17T10:04:42Z",
+      "run_id": "pending:1658dbcd-1797501925",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-17T10:06:10Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -58960,9 +58972,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-17T10:00:33Z",
+    "at": "2026-12-17T10:06:10Z",
     "url": "",
-    "what": "plan #8038 on claude-3"
+    "what": "review #8045 on muse-1"
   },
   "last_sweep": {
     "at": "2026-12-17T09:48:11Z",
