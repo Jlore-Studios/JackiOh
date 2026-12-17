@@ -60598,6 +60598,18 @@
     "8077": {
       "action": "review",
       "asks": [],
+      "cleared": {
+        "approver": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-6",
+          "tier": "strong"
+        },
+        "at": "2026-12-17T14:35:26Z",
+        "built_by": "claude-6",
+        "by": "`claude` (strong)",
+        "sha": "2f12c241d08c7379f8c8569bcf6d4769a3d0c72a"
+      },
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-17T14:00:59Z",
@@ -60613,6 +60625,7 @@
       "issue": 8069,
       "kind": "review",
       "live": "reviewing",
+      "merge_owner": "claude-6",
       "pending_request": false,
       "provider": "claude-6",
       "queued_at": "2026-12-17T14:23:54Z",
