@@ -56632,13 +56632,6 @@
     "7951": {
       "action": "plan",
       "asks": [],
-      "build_next": {
-        "from_run": "49991104744",
-        "model": "opus",
-        "provider": "claude-3",
-        "since": "2026-12-17T06:29:08Z",
-        "until": "2026-12-17T06:59:08Z"
-      },
       "difficulty_by": {
         "at": "2026-12-17T06:28:59Z",
         "difficulty": "hard",
@@ -56647,6 +56640,21 @@
         "why": "Rule 2 (The AI): the change sets AI_EVAL.stay_turn_share in crates/ai/src/config.rs, a weight in the AI's evaluation, and is decided by a fork screen of its decisions"
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          7942,
+          7885
+        ],
+        "building": [
+          7885
+        ],
+        "ends": "2026-12-17T08:31:28Z",
+        "paths": [
+          "crates/ai/src/config.rs",
+          "crates/server/tests/fixtures/practice-claim.json"
+        ],
+        "since": "2026-12-17T06:31:28Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-17T06:26:24Z",
