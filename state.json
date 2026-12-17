@@ -62238,6 +62238,13 @@
         "sha": "94ce7e139a5770acb890dc39d2c43251437d1564",
         "tiers": {}
       }
+    },
+    "8102": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-17T17:37:46Z",
+      "issue": 8096,
+      "kind": "revise"
     }
   },
   "labels_synced": "0aed8839a3551c80",
