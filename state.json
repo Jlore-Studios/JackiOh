@@ -62028,6 +62028,13 @@
     "8100": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-17T18:11:43Z",
+        "difficulty": "medium",
+        "provider": "muse-1",
+        "tier": "medium",
+        "why": "UI-only compositor move across a few web files; none of the hard-item lines (engine rules, AI, cross-crate design, migration, ~40 files) hold."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
