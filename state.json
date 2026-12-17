@@ -52553,6 +52553,7 @@
         "by": "`muse` (medium)",
         "sha": "e9db3b8a093ea004167e0369c0cb1a83f2554b95"
       },
+      "closed_at": "2026-12-17T01:00:37Z",
       "cross_rounds": 0,
       "died": 0,
       "difficulty": "medium",
@@ -52574,6 +52575,7 @@
       "last_findings": [],
       "live": "fixing-ci",
       "merge_owner": "muse-4",
+      "merged": true,
       "pending_request": false,
       "provider": "muse-4",
       "question": "",
