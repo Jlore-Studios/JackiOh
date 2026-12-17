@@ -885,7 +885,6 @@
       "asked": 6758,
       "recent": [
         false,
-        false,
         true,
         true,
         true,
@@ -898,6 +897,7 @@
         true,
         true,
         true,
+        false,
         false,
         false,
         false,
@@ -1076,7 +1076,6 @@
     },
     "web tests": {
       "recent": [
-        true,
         false,
         false,
         false,
@@ -1089,6 +1088,7 @@
         true,
         false,
         true,
+        false,
         false,
         false,
         false,
