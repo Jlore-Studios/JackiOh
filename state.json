@@ -58092,12 +58092,17 @@
     "what": "plan #7977 on muse-4"
   },
   "last_sweep": {
-    "at": "2026-12-17T07:59:04Z",
+    "at": "2026-12-17T08:08:47Z",
     "notes": [
-      "#7975 needs a plan",
-      "#7976 needs a plan",
-      "#7976: typed it Feature",
-      "#7975: typed it Feature"
+      "delivered suggest on muse-4 (run 50005154275): suggested",
+      "delivered build #7946 on muse-1 (run 50002815835): built",
+      "delivered review #7973 on claude-3 (run 50002696395): approved",
+      "started review #7978 on muse-1 (run 50008452935)",
+      "started review #7972 on claude-7 (run 50008592751)",
+      "started plan #7977 on muse-4 (run 50008739362)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is idle, but nothing queued is for it; `claude-7` is idle, but nothing queued is for it; `claude-8` is busy; `claude-1` is busy; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #7951 behind #7885 (being built now) and #7942 (`crates/ai/src/config.rs`, `crates/server/tests/fixtures/practice-claim.json`), until 02:31 at most; #7953 behind #7885 (being built now) and #7942 (`crates/ai/src/config.rs`, `crates/server/tests/fixtures/practice-claim.json`), until 02:45 at most; #7962 behind #7948 (`apps/web/src/game/contract.ts`, `e2e/scripts/spec-map.json`), until 02:59 at most; #7964 behind #7599 (being built now), #7905 (being built now) and #7948 (`apps/web/src/game/board.css`), until 02:59 at most; #7965 behind #7599 (being built now), #7905 (being built now) and #7973 (`crates/engine/src/testkit/invariants.rs`, `crates/tools/README.md`), until 03:20 at most; #7970 behind #7599 (being built now), #7905 (being built now) and #7949 (`crates/tools/tests/acceptance.rs`, `crates/engine/src/zones.rs`, `crates/engine/src/effects/swap.rs` and 3 more), until 03:48 at most; #7971 behind #7599 (being built now), #7905 (being built now) and #7973 (`crates/engine/src/testkit/invariants.rs`, `crates/engine/tests/rules/invariants.rs`), until 03:49 at most",
+      "pruned 1 plan file(s) older than 7 days",
+      "#7977: typed it Feature"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -58801,7 +58806,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-17T07:59:04Z",
+  "loop_tick": "2026-12-17T08:08:47Z",
   "machine_disk": {
     "issue": null,
     "reading": {
