@@ -54479,9 +54479,11 @@
         "by": "`claude` (strong)",
         "sha": "c0a3ec7bc3e262060494cfdd626a8db39cb29aca"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-16T23:56:13Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-17T00:27:22Z",
         "family": "claude",
@@ -54491,6 +54493,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md | head -30; sed -n 1,60p apps/web/src/game/deckbuilder/workshop.ts; sed -n 1,70p apps/web/src/game/TheirHand.tsx; grep -n \\\"formatNumber\\\\|cardsWord\\\" apps/web/src/game\u2026\n- Bash: {\"command\": \"cd apps/web/src/game; grep -n \\\"import\\\\|7035\\\" -A0 deckbuilder/workshop.test.ts | head -30; sed -n 178,200p deckbuilder/workshop.test.ts\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7903/apps/web/src/game\\ncat > countWords.ts <<'EOF'\\n// The one singular/plural rule for \\\"N card(s)\\\" (#7903): the deck workshop's counts and the re\u2026\n- Bash: {\"command\": \"sleep 100; cat /tmp/claude-1001/-home-runner-work--temp-work-item-7903/6b658594-fae9-49f9-a260-64e919230368/tasks/bu3cm335n.output | tail -30\", \"timeout\": 200000}\n- Bash: {\"command\": \"sleep 240; tail -30 /tmp/claude-1001/-home-runner-work--temp-work-item-7903/6b658594-fae9-49f9-a260-64e919230368/tasks/bu3cm335n.output\", \"timeout\": 300000}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7903/apps/web; T=$(grep -rl \\\"TheirHand\\\\|their-hand\\\" src --include=*.test.ts --include=*.test.tsx | tr '\\\\n' ' '); echo $T; timeout 110 pnpm exec v\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the two cardsWord count helpers share one module\"} --> The deck workshop and \"Their hand\" now share one `cardsWord`, and the wording is unchanged. The touched web tests, typecheck and eslint pass. I did not run `cargo jackioh patches check` or the other\u2026"
       },
+      "interruptions": 0,
       "issue": 7903,
       "kind": "review",
       "live": "reviewing",
