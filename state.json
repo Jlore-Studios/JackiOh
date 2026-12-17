@@ -89968,6 +89968,10 @@
       "8130": {
         "at": "2026-12-17T21:45:13Z",
         "why": "Confirmed: Audit.tsx:149-164 flags invalid dates but never compares bounds while the server refuses since after until (admin.rs:414-418); dashboard-only polish reusing the dateError slot, server unchanged."
+      },
+      "8131": {
+        "at": "2026-12-17T21:45:18Z",
+        "why": "Confirmed: since/until share only a local moment closure (admin.rs:407-411) because query_number (http.rs:645-661) 400s on blank, while before_id/days already use it; small dedup with byte-identical messages, no behavior change."
       }
     },
     "auto_approved": [
