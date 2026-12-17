@@ -59217,24 +59217,13 @@
       "taken_asks": [],
       "verdict_rounds": 2,
       "votes": {
-        "approvals": [
-          "muse"
-        ],
+        "approvals": [],
         "builder": "muse",
-        "built_by": "muse-1",
+        "built_by": "muse-2",
         "rejections": [],
-        "reviews": [
-          {
-            "family": "muse",
-            "provider": "muse-1",
-            "run": "50063734042",
-            "tier": "medium"
-          }
-        ],
-        "sha": "6c8f9a189b36531aea691a89db811435759e1819",
-        "tiers": {
-          "muse": "medium"
-        }
+        "reviews": [],
+        "sha": "ef6e61296ee978ecf33fa139aefd0ab42ff347f3",
+        "tiers": {}
       }
     },
     "8048": {
