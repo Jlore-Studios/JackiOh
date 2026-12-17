@@ -62120,7 +62120,16 @@
       "failures": 0,
       "feedback_since": "2026-12-17T16:42:59Z",
       "issue": 8067,
-      "kind": "revise"
+      "kind": "revise",
+      "votes": {
+        "approvals": [],
+        "builder": "muse",
+        "built_by": "muse-2",
+        "rejections": [],
+        "reviews": [],
+        "sha": "318509aba57f541906d8576014d31d9e8accf639",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "0aed8839a3551c80",
