@@ -181,7 +181,7 @@ function declsFor(parsed: Sheet, selector: string): Map<string, string> {
 
 const TABULAR: Readonly<Record<string, readonly string[]>> = {
   "game/clock.css": [".clock-digits"],
-  "game/board.css": [".power-x"],
+  "game/board.css": [".power-x", ".hero-tray .hero-counter .hero-counter-n"],
   "shop/shop.css": [".shop-wallet"],
   "shop/cosmetics-tokens.css": [".token-held", ".cosmetic-packs-held"],
   "shop/pack-grid.css": [
@@ -203,7 +203,6 @@ const TABULAR: Readonly<Record<string, readonly string[]>> = {
     ":is(.cf, .field-badges) .cf-kw-more",
     ":is(.cf, .field-badges) button.cf-kw-more",
   ],
-  "game/board.css": [".hero-tray .hero-counter .hero-counter-n"],
 };
 
 const BALANCED = [
