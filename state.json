@@ -58852,7 +58852,7 @@
         "tier": "medium",
         "why": "the planner gave no rating line"
       },
-      "failures": 0,
+      "failures": 1,
       "forced": false,
       "handoff": {
         "at": "2026-12-17T11:28:16Z",
