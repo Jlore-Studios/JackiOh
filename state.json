@@ -58011,6 +58011,8 @@
       "owner_why": "it suggested it (`suggestions.survey_on`)"
     },
     "8025": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-17T06:37:25Z",
@@ -58024,8 +58026,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the socket-per-address count stops keying servers by their memory address\"} -->\n- ## What changed and why\n- The server caps how many game connections one internet address may hold, filing the counts in a process-wide `UPGRADES` map. That map was keyed by each running `App`'s raw memory address (`std::ptr::from_ref(app) as usize`) and nothing ever removed a per-`App` entry, so every test that built its ow\u2026\n- The fix keys `UPGRADES` by a per-`App` minted id instead of the pointer:\n- - [app.rs](/home/runner/work/_temp/work/item-7956/crates/server/src/app.rs): new `pub upgrade_scope: u64` on `App`, minted once per `App` from a process-wide `AtomicU64` (`mint_upgrade_scope()`, starting at 1) in `build()`. A monotonic counter is the point: unlike a heap address it is never recycle\u2026\n- - [ws_server.rs](/home/runner/work/_temp/work/item-7956/crates/server/src/actor/ws_server.rs): `UPGRADES` is now `IndexMap<u64, Upgrades>`; `AddressSlot::claim`/`register_client`/`unregister_client`/`holds_sockets` take the scope id, and `close_all`/`all_closed`/`admit` use `app.upgrade_scope`. A `\u2026\n- - [test_app.rs](/home/runner/work/_temp/work/item-7956/crates/server/tests/support/test_app.rs): the test `App` literal sets `upgrade_scope` from the same minter.\n- - [ws_server.rs tests](/home/runner/work/_temp/work/item-7956/crates/server/tests/actor/ws_server.rs): two new tests \u2014 one drops 3 socket-active `App`s and asserts none of their scopes linger, the other fills an `App`'s per-address count to the cap, drops it, and shows a fresh `App` gets the full c\u2026\n- Per-address counting semantics are byte-identical (`rate_limit_address` form, `/ws/social` counted apart, same `WS_MAX_CONNECTIONS_PER_ADDRESS` cap). No spec, ruling, config, or migration change: behavior-neutral refactor, so no ruling note.\n- ## How it was tested\n- - `cargo test -p jackioh-server --test server actor::ws_server::` \u2014 25/25 pass, including the 2 new scope tests and the 2 existing `sockets_per_client_address` limit tests unchanged.\n- - `cargo fmt --check` \u2014 clean.\n- - `cargo clippy -p jackioh-server --all-targets -- -D warnings` \u2014 clean.\n- - `cargo jackioh comments check` \u2014 `comment density: 11 units under their ceilings`, exit 0.\n- ## Decisions\n- - **Trimmed comments instead of touching the ceiling.** Pass 2's only change strips every comment pass 1 added, leaving code identical; raising the ceiling is forbidden and the gate exists to ratchet density down. The one struct doc reverted to its original wording since \"per running `App`\" stays a\u2026\n- - **Per-scope (not global-zero) test assertions.** The tests assert the dropped `App`s' own scopes are gone rather than a global entry count of zero, so concurrent socket tests in a full-suite run can't flake them.\n- ## Findings\n- - **Blocking: `comments` check red \u2014 held.** Pass 1 added roughly 1.5 KB of doc and inline comments, pushing `crates/server` about 50 comment bytes over its 126495 ppm ceiling (`1068797 comment bytes of 8448905 are above the ceiling`). Answered by removing all pass-1-added comments; the rerun passe\u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-7956 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-7956/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 7956,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-17T08:38:15Z",
         "from_run": "49993559794",
         "gates": [
           {
@@ -58148,7 +58153,14 @@
         "source": "build",
         "until": "2026-12-17T09:05:48Z"
       },
+      "pending_request": false,
+      "provider": "muse-3",
       "queued_at": "2026-12-17T08:35:48Z",
+      "run_id": "pending:f25a6eda-1797496653",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-17T08:38:15Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -58162,9 +58174,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-17T08:32:10Z",
+    "at": "2026-12-17T08:38:15Z",
     "url": "",
-    "what": "build #7951 on claude-3"
+    "what": "review #8025 on muse-3"
   },
   "last_sweep": {
     "at": "2026-12-17T08:08:47Z",
