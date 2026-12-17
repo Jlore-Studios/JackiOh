@@ -57652,6 +57652,15 @@
       },
       "failures": 0,
       "forced": false,
+      "handoff": {
+        "at": "2026-12-17T08:03:12Z",
+        "family": "muse",
+        "kind": "draft",
+        "notes": "",
+        "provider": "muse-2",
+        "reason": "rated difficulty:hard on muse-spark-1.3-contributor, which needs a stronger model to plan it: it stopped at the rating",
+        "trail": "- <!-- bot: {\"difficulty\": \"hard\", \"why\": \"Rule 2 (The AI: its decisions or its search, crates/ai/src/) decides it: the change tunes the AI death-share weight in crates/ai/src/config.rs.\"} -->\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-7975 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-7975/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
+      },
       "in_lane": true,
       "interruptions": 0,
       "kind": "build",
