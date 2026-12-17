@@ -59204,6 +59204,8 @@
       }
     },
     "8049": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-17T09:21:04Z",
@@ -59217,8 +59219,11 @@
         "trail": "|listed\\\\)\\\\|listed_stride\\\\|hidden_stride\\\u2026\n- Bash: {\"command\": \"sed -n 800,830p crates/tools/src/duos_fuzz.rs; sed -n 936,960p crates/tools/src/duos_fuzz.rs; sed -n 50,58p crates/tools/src/duos_fuzz.rs; grep -n \\\"unlisted\\\" crates/tools/src/fuzz.rs |\u2026\n- said: Now wire the wave, README, and docs.\n- Bash: {\"command\": \"python3 - <<'EOF'\\nimport re\\np='crates/tools/src/duos_fuzz.rs'\\ns=open(p).read()\\ns=s.replace(\\\"\\\"\\\" duos_growth_breach, duos_heaviest_lines, join_state_diff, listed_stride, probe_strid\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='crates/engine/src/testkit/invariants.rs'\\ns=open(p).read()\\nold=\\\"\\\"\\\"//! \\u00a74.2, \\u00a76.3, \\u00a79.1, \\u00a710.2, \\u00a710.5; R1838000, R1853003). Not probed: \u2026\n- Bash: {\"command\": \"f=crates/engine/src/testkit/invariants.rs && grep -c PROBE_NONCE $f && sed -i 's/\\\\bPROBE_NONCE\\\\b/I8_NONCE/g' $f && sed -i 's|^const I8_NONCE: &str|pub const I8_NONCE: \\\\&str|' $f && gr\u2026\n- said: Add the tests.\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='crates/tools/src/duos_fuzz.rs'\\ns=open(p).read()\\nanchor=\\\" mod duos_endings_emote {\\\\n\\\"\\nnew=''' mod duos_unlisted_stage {\\n use jackioh_engine::testkit::I8_NONCE\u2026\n- Bash: {\"command\": \"cat >> .bot-notes.md <<'EOF'\\n\\n## State (run 2, sonnet)\\nDone: invariants.rs (unlisted_forged refactor, duos_unlisted_accepted, DuosInvariantMonitor::unlisted, pub I8_NONCE), duos_fuzz.\u2026\n- Bash: {\"command\": \"sleep 110; cat /tmp/claude-1001/-home-runner-work--temp-work-item-7965/191aecb6-741d-43f2-9355-c755d057cf10/tasks/bcp1vxsqa.output | tail -20\", \"timeout\": 130000}\n- Bash: {\"command\": \"sleep 240; tail -20 /tmp/claude-1001/-home-runner-work--temp-work-item-7965/191aecb6-741d-43f2-9355-c755d057cf10/tasks/bcp1vxsqa.output\", \"timeout\": 270000}\n- Bash: {\"command\": \"grep -n \\\"duos_unlisted_stage\\\\|test result: ok. [1-9]\\\" /tmp/claude-1001/-home-runner-work--temp-work-item-7965/191aecb6-741d-43f2-9355-c755d057cf10/tasks/bcp1vxsqa.output | head\"}\n- Bash: {\"command\": \"git status --short; grep -n \\\"i8_a_duos\\\\|passed\\\" /tmp/claude-1001/-home-runner-work--temp-work-item-7965/191aecb6-741d-43f2-9355-c755d057cf10/tasks/bcp1vxsqa.output | head; grep -n \\\"o\u2026\n- said: The tail cut off the lib result; rerun with filter on the lib.\n- Bash: {\"command\": \"cargo test -p jackioh-tools --lib duos_unlisted 2>&1 | grep -v \\\"^\\\\s*$\\\" | tail -15\", \"timeout\": 600000}\n- Bash: {\"command\": \"cargo test -p jackioh-tools --bins duos_unlisted 2>&1 | grep -v \\\"^\\\\s*$\\\" | tail -15\", \"timeout\": 600000}\n- Bash: {\"command\": \"grep -n \\\"fn is_whole_suite_sweep\\\" -B6 -A10 crates/tools/src/fuzz.rs; grep -n \\\"fuzz_duos_seed_with\\\\|fn .*duos.*sweep\\\\|fn duos_wave\\\" crates/tools/src/duos_fuzz.rs | head -20\"}\n- Bash: {\"command\": \"sed -i 's/if log.len().is_multiple_of(unlisted_stride) {/if false \\\\&\\\\& log.len().is_multiple_of(unlisted_stride) {/' crates/tools/src/duos_fuzz.rs && (time cargo test -p jackioh-tools \u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='crates/tools/src/duos_fuzz.rs'\\ns=open(p).read()\\ns=s.replace(\\\"if false && log.len().is_multiple_of(unlisted_stride) {\\\",\\\"if log.len().is_multiple_of(unlisted_str\u2026\n- Bash: {\"command\": \"cargo fmt --check && cargo clippy -p jackioh-engine -p jackioh-tools --all-targets -- -D warnings 2>&1 | tail -15\", \"timeout\": 600000}\n- tool error: Exit code 1 Diff in /home/runner/work/_temp/work/item-7965/crates/tools/src/duos_fuzz.rs:823: let listed_stride = listed_stride(); // I8 forges per seat and duel, so under `cargo test` (every state f\u2026\n- Bash: {\"command\": \"cargo fmt && cargo clippy -p jackioh-engine -p jackioh-tools --all-targets -- -D warnings 2>&1 | tail -15\", \"timeout\": 600000}\n- said: Clippy clean. Now acceptance tests, engine invariants tests, and the timed fuzz runs.\n- Bash: {\"command\": \"cargo test -p jackioh-tools --test acceptance readme_the_fuzz 2>&1 | grep -E \\\"^test |test result\\\"; cargo test -p jackioh-engine --features testkit --test 'rules*' i8 2>&1 | grep -E \\\"t\u2026\n- Bash: {\"command\": \"cargo build --release -p jackioh-tools 2>&1 | tail -2; cp target/release/jackioh /tmp/jackioh-after; (time /tmp/jackioh-after fuzz --duos --seeds 200 2>&1 | tail -8) 2>&1 | tail -16\", \"t\u2026\n- Bash: {\"command\": \"sleep 500; cat /tmp/claude-1001/-home-runner-work--temp-work-item-7965/191aecb6-741d-43f2-9355-c755d057cf10/tasks/bmt7tsigk.output\", \"timeout\": 560000}\n- Bash: {\"command\": \"cargo metadata --format-version 1 --no-deps 2>/dev/null | python3 -c \\\"import json,sys;print(json.load(sys.stdin)['target_directory'])\\\"\"}\n- Bash: {\"command\": \"cp /home/runner/work/JackiOh/JackiOh/target/release/jackioh /tmp/jackioh-after && (time /tmp/jackioh-after fuzz --duos --seeds 200 2>&1 | tail -8) 2>&1 | tail -16\", \"timeout\": 590000, \"r\u2026\n- Bash: {\"command\": \"sleep 280; cat /tmp/claude-1001/-home-runner-work--temp-work-item-7965/191aecb6-741d-43f2-9355-c755d057cf10/tasks/b34titklb.output\", \"timeout\": 300000}\n- Bash: {\"command\": \"(time /tmp/jackioh-after fuzz --regress 2>&1 | tail -5) 2>&1 | tail -12\", \"timeout\": 590000}\n- said: Now the baseline: temporarily disable the two calls, build, time, restore.\n- Bash: {\"command\": \"cp crates/tools/src/duos_fuzz.rs /tmp/duos_fuzz.rs.keep && sed -i 's/setup.extend(monitor.unlisted(&state, probe));//; s/broken.extend(monitor.unlisted(&state, probe));//' crates/tools/s\u2026\n- Bash: {\"command\": \"(time /tmp/jackioh-before fuzz --duos --seeds 200 2>&1 | head -1) 2>&1 | tail -6\", \"timeout\": 590000}\n- Bash: {\"command\": \"(time /tmp/jackioh-after fuzz --duos --seeds 200 2>&1 | head -1) 2>&1 | tail -4\", \"timeout\": 590000}\n- Bash: {\"command\": \"for b in before after; do /usr/bin/time -f \\\"$b real %e user %U\\\" /tmp/jackioh-$b fuzz --duos --seeds 200 >/tmp/$b.out 2>/tmp/$b.err; tail -1 /tmp/$b.err; grep \\\"0 failed\\\" /tmp/$b.out |\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the Duos fuzz holds each duel's unlisted actions to its listing\"} --> The Duos fuzz wave now runs the I8 unlisted-action check on every duel. A planted unlisted attack fails the seed in the `invariant` stage, and the check adds about 12 s to a 200-seed \u2026"
       },
       "issue": 7965,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-17T10:56:08Z",
         "from_run": "50019509715",
         "gates": [
           {
@@ -59347,7 +59352,11 @@
         "source": "build",
         "until": "2026-12-17T11:22:45Z"
       },
+      "pending_request": false,
+      "provider": "claude-7",
       "queued_at": "2026-12-17T10:52:45Z",
+      "run_id": "pending:27a5e61f-1797504916",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17107605459,
@@ -59365,6 +59374,9 @@
         "provider": "claude-7",
         "run": "50019509715"
       },
+      "started_at": "2026-12-17T10:56:08Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -59378,9 +59390,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-17T10:55:03Z",
+    "at": "2026-12-17T10:56:08Z",
     "url": "",
-    "what": "review #8048 on muse-4"
+    "what": "review #8049 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-17T10:38:14Z",
