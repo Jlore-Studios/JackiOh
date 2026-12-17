@@ -55411,6 +55411,13 @@
     "7935": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-17T03:43:03Z",
+        "difficulty": "medium",
+        "provider": "claude-3",
+        "tier": "medium",
+        "why": "The change is confined to the engine's test-only fuzz monitor (crates/engine/src/testkit/invariants.rs) plus tests; it does not touch the rules, the resolution loop, the AI, a migration or other crates, and it is far under 40 files."
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
