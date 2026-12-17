@@ -18104,3 +18104,5 @@ observed_at,subscription,source,during,run_id,util_5h,resets_5h,util_7d,resets_7
 2026-12-17T06:54:54Z,muse-2,usage-command,before,49995760721,0,2026-12-17T11:16:00Z,24,2026-12-21T00:00:00Z,allowed,100,100,
 2026-12-17T06:47:51Z,muse-1,usage-command,before,49994855290,0,2026-12-17T11:16:00Z,24,2026-12-21T00:00:00Z,allowed,100,100,
 2026-12-17T06:57:57Z,muse-1,usage-command,call,49994855290,0,2026-12-17T11:16:00Z,24,2026-12-21T00:00:00Z,allowed,100,100,
+2026-12-17T07:04:18Z,claude-7,ping,before,49997204901,32,2026-12-17T08:10:00Z,,,allowed,70,,
+2026-12-17T07:04:35Z,claude-7,stream,call,49997204901,33,2026-12-17T08:10:00Z,,,allowed,70,,
