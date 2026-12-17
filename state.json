@@ -57605,9 +57605,11 @@
         "by": "`muse` (medium)",
         "sha": "bcc2b304686a3c637bfb4c667c14cdcb36ea2fb9"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-17T07:40:24Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-17T08:09:20Z",
         "family": "muse",
@@ -57617,6 +57619,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the board's turn banner says the effects layer's words\"} -->\n- What changed and why: the board fallback for an auto-ended turn said `No moves left. Turn ended.` while the effects layer paints `No moves left` for the same event, against R3910000's own-words principle. There is now one table owning the words: a new `turnBannerWords` helper in [apps/web/src/game/\u2026\n- How I tested it: `pnpm --dir apps/web test src/game/turnBannerWords.test.ts src/game/turn-start-bleed.test.tsx` \u2014 2 files, 20 tests, all passed, including the new burst test (`No moves left` during the `turnAutoEnded` entry, held through `turnEnded`, then the next turn's words) and the Chinese fall\u2026\n- Decisions the issue did not settle: the helper takes a single self-contained cause (`{ kind: \"started\", mine, extra }`) rather than the planned `(cause, view)` pair \u2014 same purity and call-time translation, less plumbing; rejected the two-arg form as needless. The unused `\"No moves left. Turn ended.\u2026\n- Reviewers should look twice at: the `startedFor` branch now collapses the extra/non-extra split into one helper call \u2014 R845 wording is preserved via flags and covered by the helper tests, but confirm the branch reads naturally.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-7946 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-7946/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 7946,
       "kind": "review",
       "live": "reviewing",
