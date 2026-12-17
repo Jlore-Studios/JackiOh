@@ -54452,7 +54452,8 @@
     "7911": {
       "owner": "muse-2",
       "owner_since": "2026-12-17T00:29:15Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "0aed8839a3551c80",
@@ -80938,13 +80939,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-26T00:47:48Z",
-        "number": 4971,
-        "title": "Patch: renumber colliding e2e spec 56 and hold spec prefixes unique in shard-specs",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-26T00:47:45Z",
         "number": 4970,
         "title": "Patch: check-fixtures reads MAX_COPIES from engine config and accepts valid handicap fields",
@@ -82336,6 +82330,13 @@
         "title": "Patch: a card extracted in a dungeon run is never dealt back into that run by a pack, a shop or an event",
         "verdict": "came to nothing",
         "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-17T00:29:21Z",
+        "number": 7911,
+        "title": "Patch: every capped whole-number conversion reads one helper",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
       }
     ],
     "declined": [
