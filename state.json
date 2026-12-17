@@ -58399,13 +58399,6 @@
     "8031": {
       "action": "plan",
       "asks": [],
-      "build_next": {
-        "from_run": "50016562815",
-        "model": "sonnet",
-        "provider": "claude-3",
-        "since": "2026-12-17T09:13:33Z",
-        "until": "2026-12-17T09:43:33Z"
-      },
       "difficulty_by": {
         "at": "2026-12-17T09:13:22Z",
         "difficulty": "medium",
@@ -58414,6 +58407,17 @@
         "why": "Only a shell helper in e2e/scripts plus docs changes (about 3 files); no engine rules, AI, cross-crate design, migration, or 40+ files."
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          7948
+        ],
+        "building": [],
+        "ends": "2026-12-17T11:20:53Z",
+        "paths": [
+          "e2e/README.md"
+        ],
+        "since": "2026-12-17T09:20:53Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-17T09:06:50Z",
