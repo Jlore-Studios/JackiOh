@@ -2092,7 +2092,12 @@ export default function Prompt(props: PromptProps) {
   const interaction = props.interaction ?? IDLE;
   const readOnly = props.readOnly === true;
   // R2211000: a replay lights nothing, so no prompt says "Highlighted on the board as well."
-  const boardTestids: string[] = readOnly ? [] : [...highlightFor(props.view, props.legal ?? [], interaction).legal].sort();
+  // Memoized on the inputs themselves: defaulting `props.legal ?? []` outside the memo would hand it a
+  // fresh array each render and defeat it.
+  const boardTestids: string[] = useMemo(
+    () => (readOnly ? [] : [...highlightFor(props.view, props.legal ?? [], interaction).legal].sort()),
+    [readOnly, props.view, props.legal, interaction],
+  );
   const pending = props.view.pending;
   const mulligan = props.view.mulligan;
 
