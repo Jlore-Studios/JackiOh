@@ -12,7 +12,7 @@ import { CATALOG } from "@jackioh/cards";
 import { DECK_SIZE, GLITCH_DEF_ID, HERO_HEALTH, MAX_MANA } from "@jackioh/engine/config";
 import type { CardDefs } from "@jackioh/shared";
 import { fillParams } from "@jackioh/shared";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
 import {
   ADDRESSED_PUBLIC_FILES,
@@ -135,9 +135,29 @@ function fixtureCatalog(): CardDefs {
 const attr = (doc: Document, selector: string, name: string): string | null | undefined =>
   doc.head.querySelector(selector)?.getAttribute(name);
 
+/** The real catalog's pages, written once in setup for the tests that only read them (each write takes
+ * seconds on a loaded runner), and removed after them. */
+let realPages: ((path: string) => { html: string; doc: Document }) | undefined;
+let realDir: string | undefined;
+beforeAll(() => {
+  const outDir = writeAll(CATALOG, REAL_PATCHES);
+  // Kept past `afterEach`, which removes each test's own directories.
+  dirs.splice(dirs.indexOf(outDir), 1);
+  realDir = outDir;
+  realPages = (path) => read(outDir, path);
+});
+afterAll(() => {
+  if (realDir !== undefined) rmSync(realDir, { recursive: true, force: true });
+});
+
+function real(): (path: string) => { html: string; doc: Document } {
+  if (realPages === undefined) throw new Error("the real pages are written in setup");
+  return realPages;
+}
+
 describe("the static pages", () => {
   it("give every public page its own title, canonical link, description and one heading", () => {
-    const page = build(CATALOG, REAL_PATCHES);
+    const page = real();
     for (const { path, description } of PUBLIC_PAGES) {
       const { doc } = page(path);
       const canonical = canonicalUrlFor(path);
@@ -158,7 +178,7 @@ describe("the static pages", () => {
   });
 
   it("hide their static text from a visitor whose script runs, show it without script, and keep the landing hero", () => {
-    const page = build(CATALOG, REAL_PATCHES);
+    const page = real();
     for (const { path } of PUBLIC_PAGES) {
       const { html, doc } = page(path);
       const head = html.slice(0, html.indexOf("</head>"));
@@ -324,7 +344,7 @@ describe("the static pages", () => {
   });
 
   it("describe the game on the landing page without script: its lanes, mana, traps, numbers and sets", () => {
-    const { doc } = build(CATALOG, REAL_PATCHES)(paths.landing);
+    const { doc } = real()(paths.landing);
     const text = doc.querySelector("#root .static-body")?.textContent ?? "";
     for (const want of [
       `${String(DECK_SIZE)}-card deck`,
@@ -344,7 +364,7 @@ describe("the static pages", () => {
   });
 
   it("give every public page text of its own beyond its title and description", () => {
-    const page = build(CATALOG, REAL_PATCHES);
+    const page = real();
     for (const { path, description } of PUBLIC_PAGES) {
       const { doc } = page(path);
       const body = doc.querySelector("#root .static-body");
@@ -363,7 +383,7 @@ describe("the static pages", () => {
   });
 
   it("quote /privacy, /terms and /copyright word for word from their own pages", () => {
-    const page = build(CATALOG, REAL_PATCHES);
+    const page = real();
     const cases = [
       [PrivacyRoute, paths.privacy],
       [TermsRoute, paths.terms],

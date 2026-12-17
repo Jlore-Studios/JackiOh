@@ -8,11 +8,11 @@ use crate::draw::add_to_hand as put_in_hand;
 use crate::prelude::json_as;
 use crate::script::{Effect, EffectContext};
 use crate::state::CardInstance;
+use crate::zones::BOTH_ROWS;
 use crate::zones::active_units_of;
 
 use super::buff::buff;
 use super::targets::{BoardScope, PlayerSpec, ScopeSide, cards_in_scope, player_of};
-use crate::wire::Row;
 
 /// The "random enemy permanent" pool (#4763): the opponent's permanents via `cards_in_scope`, in R68 order:
 /// pile tops (R13), carried and standing Units (R446, R1081000), the backrow. Passes Dormant cards
@@ -21,7 +21,7 @@ use crate::wire::Row;
 pub fn enemy_permanent_pool(ctx: &EffectContext<'_>) -> Vec<CardInstance> {
     let scope = BoardScope {
         side: Some(ScopeSide::Enemy),
-        rows: Some(vec![Row::Units, Row::Backrow]),
+        rows: Some(BOTH_ROWS.to_vec()),
         ..BoardScope::default()
     };
     cards_in_scope(ctx, &scope)

@@ -128,8 +128,9 @@ with "Paused. Click to refresh", never overlaps two reads, and stops when its vi
   (`?before=`). Every answered lookup writes an audit row on the server, so this tab reads only on a dev's
   own submit or click: never from an effect (StrictMode runs one twice in development and e2e builds) and
   never again when `revision` moves, unlike the other tabs. An answer a newer search or choice has
-  overtaken is dropped. The server's refusal (a name too short, a tag that is not a number) is shown word
-  for word; the tab checks no length itself. A match row shows its id until #6024's replay route lands. A
+  overtaken is dropped. The tab holds Search disabled while the base under the last `#` is shorter
+  than `USERNAME_MIN_LENGTH` (named under the box), and the server's refusal (a tag that is not a number, a
+  name too long) is shown word for word; the server still refuses the short bases too. A match row shows its id until #6024's replay route lands. A
   person seat's name on the Live tab links here (`#/players?name=<name#tag>`): the name fills the box, and
   the dev's own submit sends it, as an exact lookup since a seat's name carries its tag.
 - **News posts** (`src/tabs/news.tsx`, order 70; `src/News.tsx`): post (`POST /api/admin/news`), the
@@ -297,8 +298,9 @@ suite can drive at http://localhost:5174 (the fixture account must be in that se
 - `src/Dashboard.test.tsx`: every section from canned answers, and every button's request; each tab read's
   Check again (#7188), and none after a 401 or 403.
 - `src/Players.test.tsx`: a submitted name lists the accounts and choosing one lists its matches, typing
-  alone sends nothing, a handed-in name filling the box unsent, the refusal word for word, Older, and a
-  newer search dropping an older answer.
+  alone sends nothing, a handed-in name filling the box unsent, Search disabled under the server minimum
+  with its hint and sending nothing, a two-character base sending one lookup, the refusal word for word,
+  Older, and a newer search dropping an older answer.
 - `src/hash.test.ts`: the tab id and the Players `?name=` in the hash.
 - `src/Stats.test.tsx`: each group's chart and table from a canned answer, each range's `days`, a rebuild
   sent as typed and a refusal shown word for word (R6026000); each day's peaks, a day slept through as

@@ -43,6 +43,13 @@ body {
   color: var(--fg);
 }
 
+/* Every figure on the dashboard reads in fixed-width digits, so a poll that swaps in a new count
+   or age never shifts the line around it. The property inherits, so this one rule steadies the
+   facts lists, the queue lists, the tables, the chart text and the readouts together. */
+body {
+  font-variant-numeric: tabular-nums;
+}
+
 main {
   max-width: 1100px;
   margin: 0 auto;

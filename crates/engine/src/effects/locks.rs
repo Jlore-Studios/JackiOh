@@ -9,7 +9,7 @@ use crate::state::find_instance;
 use crate::stays::{event_mark, left_field_after};
 use crate::wire::{GameEvent, Row, ZoneName};
 use crate::work::EVENT_KEY;
-use crate::zones::{ZoneSlot, is_locked, lock_zone, row_size, slot_of, slots_of, unlock_zone};
+use crate::zones::{BOTH_ROWS, ZoneSlot, is_locked, lock_zone, row_size, slot_of, slots_of, unlock_zone};
 
 use super::targets::{ScopeSide, TargetSpec, instance_of, sides_of};
 
@@ -23,8 +23,6 @@ pub struct ZoneScope {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub rows: Option<Vec<Row>>,
 }
-
-const BOTH_ROWS: &[Row] = &[Row::Units, Row::Backrow];
 
 /// R68's walk: side by side, units then backrow, lane 1 upward.
 fn zones_in_scope(ctx: &EffectContext<'_>, scope: &ZoneScope) -> Vec<ZoneSlot> {

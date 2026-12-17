@@ -2446,6 +2446,62 @@ mod draw_casts_r6622000 {
         assert_eq!(js(&cast.stats)["drawCastGames"], json!(1));
     }
 
+    /// A Build Out result a half-strength self-harm puts at risk (so the verdict writes its numbers line),
+    /// with `extra` over it.
+    fn at_risk_build_out(extra: Value) -> SweepResult {
+        build_out_result(
+            "easy",
+            spread(
+                json!({ "plays": 4, "evalDeltaCount": 4, "evalDeltaSum": -400 }),
+                Some(&extra),
+            ),
+        )
+    }
+
+    #[test]
+    fn r6622000_the_verdict_names_draw_cast_games_beside_affordable_turns() {
+        let cast = at_risk_build_out(json!({ "drawCastGames": 3 }));
+        assert_eq!(cast.affordable_turns, 0);
+        let watch = sweep_verdict(&[cast], &[]).watch.unwrap_or_default();
+        assert!(
+            watch.contains("affordable on 0 turns (draw-cast in 3 games) and playable on 0 over"),
+            "{watch}"
+        );
+    }
+
+    #[test]
+    fn r6622000_a_line_without_draw_cast_games_reads_as_before() {
+        let older = at_risk_build_out(json!({}));
+        assert_eq!(older.draw_cast_games, 0);
+        let watch = sweep_verdict(&[older], &[]).watch.unwrap_or_default();
+        assert!(
+            watch.contains("affordable on 0 turns and playable on 0 over"),
+            "{watch}"
+        );
+        assert!(!watch.contains("draw-cast"), "{watch}");
+    }
+
+    #[test]
+    fn r6622000_the_draw_cast_phrase_changes_no_flag_ban_or_watch() {
+        let with = at_risk_build_out(json!({ "drawCastGames": 3 }));
+        let without = at_risk_build_out(json!({}));
+        let judged = sweep_verdict(std::slice::from_ref(&with), &[]);
+        let plain = sweep_verdict(std::slice::from_ref(&without), &[]);
+        assert_eq!(judged.flags, plain.flags);
+        assert_eq!(judged.reason, plain.reason);
+        // `unswept` reads the count as evidence already (`never_swept`); the display adds nothing to it.
+        assert!(!judged.unswept);
+        // Only the numbers line differs: the phrase out, the watch is the same text.
+        assert!(judged.watch.is_some());
+        assert_eq!(
+            judged
+                .watch
+                .unwrap_or_default()
+                .replace(" (draw-cast in 3 games)", ""),
+            plain.watch.unwrap_or_default()
+        );
+    }
+
     /// The most games Easy's check reads for one that draw-casts Build Out (game 1 did at #6622, game 6
     /// once #7619 changed the pool's cards).
     const BUILD_OUT_GAMES_BOUND: i32 = 6;
