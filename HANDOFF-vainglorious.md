@@ -22,7 +22,7 @@ Everything after the release is queued for the night bot.
 ### 1a. Land #7926
 
 - Head at handoff: **a8b2751f** (pushed 23:41 UTC). It holds main through caf87ef1 and all five of Balance V's daily-fuzz fixes (01d20b11, ecea3a41, 85606d7c, 5a893ebe, 8233a9c7), each checked by subject. That merge resolved `script.rs`'s imports and `view_for.rs`'s hand-view wrapper, keeping both sides: `with_mode_preview` wraps `with_disenchant`.
-- **Next step:** main has moved again (a0f73842), and #7926 is `dirty`, with one conflict in `apps/web/src/game/Game.tsx`. Merge main into `claude/vg-w1-bundle`, resolve it, push, and let CI run. Auto-merge is on, so a green head merges by itself. The bundle's own local checks on a8b2751f passed `cargo fmt` before it pushed; the rest were cut short at handoff, so CI is the first full run on this head.
+- **Next step:** main has moved again (a0f73842), and #7926 is `dirty`, with one conflict in `apps/web/src/game/Game.tsx`. Merge main into `claude/vg-w1-bundle`, resolve it, push, and let CI run. Auto-merge is on, so a green head merges by itself. Before it pushed, the bundle's local checks on a8b2751f passed `cargo fmt` and the engine's tests (testkit, ts), with no diff in the generated files. The checks, fuzz, cards, clippy and WASM were cut short at handoff, so CI is the first full run on this head. The bundle's own handoff is comment 7777756995 on #7753.
 - Comment density has tipped on every main merge. Main's commits add web comments, so check `jackioh comments check` after each merge and trim the bundle's own comments if it fails.
 - #7926 closes #7758 and #7773–#7784. It does not close #7753: that issue stays open for the release.
 - Three behaviour notes are in its body, all following existing rulings:
