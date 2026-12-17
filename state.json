@@ -52200,6 +52200,18 @@
       "action": "review",
       "asks": [],
       "audit_tier": "",
+      "cleared": {
+        "approver": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-3",
+          "tier": "strong"
+        },
+        "at": "2026-12-17T05:07:55Z",
+        "built_by": "claude-3",
+        "by": "`claude` (strong)",
+        "sha": "e9578c9da6a85550f55d4fb57d85bb875dae3231"
+      },
       "died": 0,
       "difficulty": "hard",
       "failures": 0,
@@ -52219,6 +52231,7 @@
       "kind": "review",
       "last_findings": [],
       "live": "reviewing",
+      "merge_owner": "claude-3",
       "pending_request": false,
       "provider": "claude-3",
       "question": "",
