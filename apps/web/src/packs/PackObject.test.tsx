@@ -48,6 +48,8 @@ describe("#1663 the pack object", () => {
     const { rerender } = render(<PackObject pack="Core" size="shelf" testid={ID} />);
     expect(screen.getByTestId(`${ID}-name`)).toHaveTextContent("Core pack");
     expect(screen.getByTestId(`${ID}-emblem`)).toHaveAttribute("src", setMarkOf("Core").src);
+    expect(screen.getByTestId(`${ID}-emblem`), "the emblem starts no native drag").toHaveAttribute("draggable", "false");
+    expect(screen.getByTestId(`${ID}-emblem`), "the emblem decodes off the critical path").toHaveAttribute("decoding", "async");
     expect(object()).toHaveAttribute("data-pack", "Core");
     expect(object()).toHaveAttribute("data-size", "shelf");
 
@@ -65,6 +67,8 @@ describe("#1663 the pack object", () => {
       expect(object(), pack).toHaveAttribute("data-size", "scene");
       const src = screen.getByTestId(`${ID}-emblem`).getAttribute("src") ?? "";
       expect(src, `${pack}'s emblem`).toMatch(/^data:image\/svg\+xml,/);
+      expect(screen.getByTestId(`${ID}-emblem`), `${pack} starts no native drag`).toHaveAttribute("draggable", "false");
+      expect(screen.getByTestId(`${ID}-emblem`), `${pack} decodes off the critical path`).toHaveAttribute("decoding", "async");
       emblems.add(src);
     }
     expect(emblems.size, "each pack wears its own emblem").toBe(5);

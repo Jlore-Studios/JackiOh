@@ -1,0 +1,36 @@
+/* The small button on a card bar (#8074): the Duos pass control (`duos/CardActions.tsx`) and the Trade
+   control (`TradeControl.tsx`, R1838000) are one control drawn for two boards, so their common look is
+   written here once and each wears `card-bar-button`. Per side stay the lines that differ: the font size
+   (`duos.css`'s `.duos-pass`, `trade.css`'s `.trade-control`) and the disable semantics (`.duos-pass:disabled`,
+   Trade's focusable `[aria-disabled]`, R3768000). No font size is set here, so no sheet order is added.
+   This sheet is loaded by both buttons, since duos.css loads only with the Duos board. */
+
+.card-bar-button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-height: 0;
+  padding: var(--space-1) var(--space-4);
+  border-radius: var(--radius-sm);
+  line-height: 1.2;
+  white-space: nowrap;
+  pointer-events: auto;
+}
+
+.card-bar-button__label {
+  font-weight: 700;
+}
+
+.card-bar-button__meta {
+  color: var(--text-dim);
+  font-variant-numeric: tabular-nums;
+}
+
+/* A finger's target grows to 40px on a touch screen (B29). */
+@media (pointer: coarse) {
+  .card-bar-button {
+    min-height: 40px;
+    padding: var(--space-2) var(--space-6);
+    justify-content: center;
+  }
+}

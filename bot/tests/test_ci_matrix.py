@@ -37,10 +37,11 @@ BUILDS = ["engine rules, cards lib", "engine", "cards, ai", "server", "server pr
 
 #: ci.yml's `rust (test <job>)` jobs since #6040, in order: the 26 jobs before it, each compiling its
 #: group again, ran these groups' parts; `server api` runs in two shards and `tools, wasm` in three
-#: (scripts/ci-shards.toml, #6284, #7612).
+#: (scripts/ci-shards.toml, #6284, #7612), and assault_sim's tests in two jobs of their own (#7788, #8044).
 JOBS = [
     "engine rules, cards lib", "engine", "cards, ai", "server",
-    "server api 1/2", "server api 2/2", "server practice", "ai slow", "tools",
+    "server api 1/2", "server api 2/2", "server practice", "ai slow", "tools", "tools assault 1/2",
+    "tools assault 2/2",
     "tools, wasm 1/3", "tools, wasm 2/3", "tools, wasm 3/3",
 ]
 
@@ -52,7 +53,7 @@ RUST_LINES = ("rust_engine_rules rust_engine rust_cards_lib rust_cards rust_serv
 PARTS = [
     "engine rules", "engine rules 2", "engine rules 3", "engine", "engine golden", "cards lib",
     "cards", "server", "server api", "server practice", "server practice rulings", "ai", "ai slow",
-    "tools fuzz", "tools duos, selfplay", "tools, wasm",
+    "tools fuzz", "tools duos, selfplay", "tools assault", "tools, wasm",
 ]
 
 RULES = ("-p jackioh-engine --features jackioh-engine/testkit --test {} "
@@ -111,11 +112,12 @@ class MatrixTests(unittest.TestCase):
         self.assertEqual(parts["cards"]["binaries"], "jackioh-cards cards")
         self.assertEqual(parts["ai"]["binaries"], "jackioh-ai ai ai_slow")
         self.assertEqual({name for name, part in parts.items() if part["doc"]}, {"engine", "cards", "ai"})
-        self.assertEqual(parts["tools, wasm"]["test"].split(" -- ")[1], "--skip fuzz:: --skip selfplay::")
+        self.assertEqual(parts["tools, wasm"]["test"].split(" -- ")[1],
+                         "--skip fuzz:: --skip selfplay:: --skip assault_sim::")
         # The tools' two groups that run the `jackioh` binary alone select the packages `tools, wasm`
         # does, so cargo unifies the same features and the build compiles each crate once (#6040).
         selection = parts["tools, wasm"]["test"].split(" -- ")[0]
-        for name in ("tools fuzz", "tools duos, selfplay"):
+        for name in ("tools fuzz", "tools duos, selfplay", "tools assault"):
             self.assertEqual(parts[name]["test"].split(" -- ")[0], f"{selection} --bin jackioh", name)
         # Every part runs: once in a job of count 1, or in each of its shards.
         ran = {}
@@ -128,7 +130,9 @@ class MatrixTests(unittest.TestCase):
         self.assertEqual(sorted(ran), sorted(PARTS))
         self.assertEqual(ran["server api"], [(k, 2) for k in range(1, 3)])
         self.assertEqual(ran["tools, wasm"], [(k, 3) for k in range(1, 4)])
-        self.assertEqual({tuple(v) for name, v in ran.items() if name not in ("server api", "tools, wasm")},
+        self.assertEqual(ran["tools assault"], [(k, 2) for k in range(1, 3)])
+        sharded = ("server api", "tools, wasm", "tools assault")
+        self.assertEqual({tuple(v) for name, v in ran.items() if name not in sharded},
                          {((1, 1),)})
         self.assertEqual([build["artifact"] for build in out["rust_test_build"]],
                          ["engine-rules-cards-lib", "engine", "cards-ai", "server", "server-practice", "tools"])

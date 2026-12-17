@@ -80,6 +80,7 @@
   margin: 0;
   color: var(--text-dim);
   font-size: var(--type-xs);
+  font-variant-numeric: tabular-nums;
 }
 
 /* The picker renders inside `.app-shell`, whose `p` rule (src/index.css) dims every paragraph and
@@ -549,6 +550,7 @@
   margin: 0;
   color: var(--pal-gold-300);
   font-weight: 700;
+  font-variant-numeric: tabular-nums;
 }
 
 /* R1563006: the seconds the sequence has left, beside its streak. */

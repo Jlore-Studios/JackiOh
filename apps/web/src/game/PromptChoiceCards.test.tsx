@@ -342,6 +342,8 @@ describe("#2646 route 1: an engine prompt's short choices are choice cards", () 
       const option = expectChoiceCard(`mode:${set}`, "set");
       expect(option).toHaveAttribute("data-set", set);
       expect(option.querySelector("img.prompt-set-mark")?.getAttribute("src")).toBe(setMarkOf(set).src);
+      expect(option.querySelector("img.prompt-set-mark"), `${set} starts no native drag`).toHaveAttribute("draggable", "false");
+      expect(option.querySelector("img.prompt-set-mark"), `${set} decodes off the critical path`).toHaveAttribute("decoding", "async");
       expect(option.querySelector(".choice-card-text")?.textContent).toContain(set);
     }
     fireEvent.click(screen.getByTestId("prompt-option-mode:Classic+"));
