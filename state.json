@@ -88629,20 +88629,8 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "8096": {
-        "at": "2026-12-17T17:24:31Z",
-        "why": "Confirmed session.ts:31-48 and :128-152 hand-roll the JSON/shape/TTL skeleton storage.ts:30-52 already owns and session.ts never uses, so reuse it with identical behavior and expiry-forget intact."
-      },
-      "8097": {
-        "at": "2026-12-17T17:24:37Z",
-        "why": "Confirmed Prompt.tsx:2095 recomputes highlightFor every render while Game.tsx:994-1001 memoizes the same call, so memoize on view/legal/interaction/readOnly and report before/after profiler numbers."
-      }
-    },
+    "auto": {},
     "auto_approved": [
-      "2026-12-16T17:12:18Z",
-      "2026-12-16T17:12:18Z",
-      "2026-12-16T17:12:18Z",
       "2026-12-16T18:25:16Z",
       "2026-12-16T18:26:14Z",
       "2026-12-16T18:26:14Z",
@@ -88707,7 +88695,9 @@
       "2026-12-17T15:32:18Z",
       "2026-12-17T15:32:18Z",
       "2026-12-17T15:49:38Z",
-      "2026-12-17T17:09:01Z"
+      "2026-12-17T17:09:01Z",
+      "2026-12-17T17:24:40Z",
+      "2026-12-17T17:24:40Z"
     ],
     "decided": [
       {
