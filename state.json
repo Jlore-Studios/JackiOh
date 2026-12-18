@@ -64580,6 +64580,13 @@
         "sha": "421ff45c3e656e94e63a6c67c8cb950617a61067",
         "tiers": {}
       }
+    },
+    "8284": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-18T13:44:21Z",
+      "issue": 8014,
+      "kind": "revise"
     }
   },
   "labels_synced": "0aed8839a3551c80",
