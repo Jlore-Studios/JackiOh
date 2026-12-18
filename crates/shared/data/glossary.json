@@ -366,6 +366,17 @@
       "aliases": []
     },
     {
+      "id": "Rank",
+      "label": "Rank",
+      "rule": "While a ranked Field Spell stands, every card in a hand, a graveyard or on the field has a rank, 0 or more. Ranked Field Spells use it: they BOOST your Units, make the lower-ranked Unit lose a fight, or give each Unit its rank's bonus",
+      "section": "§6.1",
+      "aliases": [
+        "Ranks",
+        "ranks",
+        "rank"
+      ]
+    },
+    {
       "id": "Combat keyword",
       "label": "Combat keyword",
       "rule": "One of the keywords Units fight with: Taunt, Rush, First Strike, Flying, Ranged, Poisonous, Reborn, Divine Shield, Windfury, Cleave, Deft, Lifesteal, Pierce, Trample, Frenzy",
