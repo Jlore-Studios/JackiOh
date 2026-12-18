@@ -1900,13 +1900,10 @@ pub const AI_EVAL: EvalWeights = EvalWeights {
     // probe at 0.5: 400 games vs 758a93038, 201-199, edge +0.005 (-0.005 to +0.015), 1 decided (1-0), 4
     // diverged: inconclusive; its scenes hold it.
     trigger: 0.5,
-    // R7322000: an untuned start, as R5247000's. #7921 screened one candidate, 1.0, on improve-dev's fork
-    // screen, and neither of its two runs read above 0, so it stays 0.5, held by the r7322000_ scenes. The
-    // run sized in advance, 200 trunk games vs control 8918cb8e4, was cut at 74 deals (16 forks, 11 forked
-    // deals, 8 live, edge -0.051, -0.177 to +0.074: inconclusive, R4319000, under 20 live forks) and its
-    // save could not be resumed once main's catalog moved. A second run on the same candidate, 50 trunk
-    // games vs control 4110d0653 (sized to fit one run), read 15 forks, 8 live, edge -0.091 (-0.214 to
-    // +0.032): inconclusive too. That second run is a second read of one candidate and decides nothing.
+    // R7322000: an untuned start, as R5247000's. #7921's fork screens of 1.0 on improve-dev were both
+    // inconclusive (R4319000), so it stays 0.5, held by the r7322000_ scenes: 200 games vs 8918cb8e4, cut at
+    // 74 deals, 16 forks, 8 live, edge -0.051 (-0.177 to +0.074); a second read, 50 games vs 4110d0653, 15
+    // forks, 8 live, -0.091 (-0.214 to +0.032), decides nothing.
     trap_reveal: 0.5,
     // R3822000: untuned starts. A point of damage still to come at half a point of health now, a hero's
     // coming life at half its cost on the curve, and a unit a tick kills at Brittle's `brittle_discount`,
