@@ -61952,7 +61952,7 @@
       "provider": "claude-1",
       "queued_at": "2026-12-18T08:43:32Z",
       "requested_by": "jgoetzmann",
-      "run_id": "pending:8265e6eb-1797592157",
+      "run_id": "50282931301",
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-18T11:10:00Z",
       "stop_requested": false,
