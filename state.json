@@ -64673,7 +64673,7 @@
       }
     },
     "8292": {
-      "action": "review",
+      "action": "revise",
       "asks": [],
       "audit_tier": "medium",
       "cross_rounds": 1,
@@ -64693,16 +64693,16 @@
           "where": "crates/tools/README.md (the `fuzz` table row, line 15) and crates/tools/src/fuzz.rs:47"
         }
       ],
-      "live": "reviewing",
+      "live": "revising",
       "pending_request": false,
       "provider": "claude-8",
       "queued_at": "2026-12-18T17:00:50Z",
       "review_floor": "",
       "review_notes": "",
-      "run_id": "50343810874",
+      "run_id": "pending:d45619a2-1797613483",
       "runs_on": "ubuntu-latest",
       "source": "cross-review",
-      "started_at": "2026-12-18T16:57:16Z",
+      "started_at": "2026-12-18T17:05:21Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -64787,9 +64787,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-18T17:04:28Z",
+    "at": "2026-12-18T17:05:21Z",
     "url": "",
-    "what": "revise #8271 on claude-3"
+    "what": "revise #8292 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-18T16:49:53Z",
