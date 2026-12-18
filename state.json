@@ -52777,7 +52777,7 @@
       "started_at": "2026-12-18T11:23:58Z",
       "stop_requested": false,
       "taken_asks": [],
-      "verdict_rounds": 0
+      "verdict_rounds": 1
     },
     "8004": {
       "action": "build",
