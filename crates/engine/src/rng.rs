@@ -24,6 +24,11 @@ fn value_at(seed_int: u32, n: u32) -> f64 {
     f64::from(a ^ (a >> 14)) / 4_294_967_296.0
 }
 
+/// R8190000: a rare roll off a side stream, moving no cursor.
+pub fn rare_side_roll(seed: &str, stream: &str, key: &str, odds: i32) -> bool {
+    Rng::new(&format!("{seed}{stream}:{key}"), 0).rare(odds)
+}
+
 /// Only seed and cursor: a clone forks; `Rng::new(seed, rng.cursor())` resumes.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Rng {
@@ -61,6 +66,11 @@ impl Rng {
             return 0;
         }
         (self.next() * f64::from(n)).floor() as i32 % n
+    }
+
+    /// R8190000: true once in `odds`, on the top value.
+    pub fn rare(&mut self, odds: i32) -> bool {
+        odds > 0 && self.int(odds) == odds - 1
     }
 
     /// Uniform; an empty list is `None`, no draw.
