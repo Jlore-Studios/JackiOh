@@ -4,7 +4,8 @@
 // (R3185000, R3950000), then Since; R5033000's Date sorts by when the version began. Every figure is the server's (rule 7);
 // the tier fit only measures its range against its band (R3184001). R4680000: the Versions view, one row per play
 // version, its Card as that version printed it; a row near the screen asks for its catalog. R5035000: Iteration
-// ("v1", "v1b", "v2"), sorted by the server's key (R5479000). R5036000: Decisiveness.
+// ("v1", "v1b", "v2"), sorted by the server's key (R5479000). R5036000: Decisiveness. R8228000: AI competence, the
+// card's own figure from the module (R7324001) on every row, a version's included, never the server's.
 
 import { useEffect, useState, type ReactElement, type ReactNode } from "react";
 import type { CardCost, CardDef } from "@jackioh/shared";
@@ -12,6 +13,8 @@ import { canWatchArt, whenNear } from "../cards/art/near.ts";
 import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
 import { acrossPatchesWord } from "../game/countWords.ts";
 import type { PublicCardStat, PublicPlayVersion, PublicStatsVersionsResponse } from "../net/api.ts";
+import { competenceText, competenceTitle } from "./CardStatsBlock.tsx";
+import { competenceOf } from "./competence.ts";
 import { ADJUSTED_RANGE_DIGITS } from "./config.ts";
 import { SortHeader, pressedSort, sortCreated, type CreatedColumn, type CreatedSort, type SortedRow } from "./CreatedPanel.tsx";
 import { RangeText, TierFitText } from "./RangeText.tsx";
@@ -31,6 +34,7 @@ export const RUNNING_SORT_COLUMNS: readonly CreatedColumn[] = [
   "adjustedWinRate",
   "decisiveness",
   "winRate",
+  "aiCompetence",
   "playRate",
   "date",
   "iteration",
@@ -331,6 +335,10 @@ export function RunningPanel({
                 <dd>
                   <WinRateText row={row} />
                 </dd>
+                <dt>{t("AI competence")}</dt>
+                <dd data-testid={statsTestid.aiCompetenceCell} title={competenceTitle(competenceOf(row.card))}>
+                  {competenceText(competenceOf(row.card))}
+                </dd>
                 <dt>{t("Games")}</dt>
                 <dd>{formatNumber(row.games)}</dd>
                 <dt>{t("Since")}</dt>
@@ -371,6 +379,7 @@ export function RunningPanel({
               {...header}
             />
             <SortHeader col="winRate" label={t("Win rate")} {...header} />
+            <SortHeader col="aiCompetence" label={t("AI competence")} title={competenceTitle(null)} {...header} />
             {visiblePlayRate && <SortHeader col="playRate" label={t("Play rate")} {...header} />}
             <SortHeader col="date" label={t("Since")} {...header} />
             <SortHeader col="iteration" label={t("Iteration")} title={iterationTitle()} {...header} />
@@ -431,6 +440,9 @@ export function RunningPanel({
                 </td>
                 <td className="stats-td stats-td--winrate" data-testid={statsTestid.winRateCell}>
                   <WinRateText row={row} />
+                </td>
+                <td className="stats-td" data-testid={statsTestid.aiCompetenceCell} title={competenceTitle(competenceOf(row.card))}>
+                  {competenceText(competenceOf(row.card))}
                 </td>
                 {visiblePlayRate && (
                   <td className="stats-td" data-testid={statsTestid.playRateCell}>

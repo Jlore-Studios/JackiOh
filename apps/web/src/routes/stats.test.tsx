@@ -62,6 +62,12 @@ import StatsRoute, { playersPageLabel } from "./stats.tsx";
 const { documentTitleFor } = await import("../main.tsx");
 
 const SLOW = { timeout: 10_000 } as const;
+
+/** R7324001, R8228000: a card's AI competence as a cell prints it, "—" for a card with none. */
+const aiOf = (id: string): string => {
+  const competence = aiCompetence(id);
+  return competence === null ? "—" : `${competence.percent}%`;
+};
 const HERE = dirname(fileURLToPath(import.meta.url));
 
 const MOCK_CARD_STATS_PROVISIONAL = {
@@ -4694,15 +4700,15 @@ describe("R4678000 R4678001 the Experimental tab and its Running view", () => {
     render(<StatsRoute />);
     const table = await screen.findByTestId(statsTestid.runningTable, undefined, SLOW);
     await openAdvanced();
-    expect(headers(table)).toEqual(["Card", "Name", "Games", "Tier", "Adjusted ↓", "Decisiveness", "Win rate", "Play rate", "Since", "Iteration"]);
+    expect(headers(table)).toEqual(["Card", "Name", "Games", "Tier", "Adjusted ↓", "Decisiveness", "Win rate", "AI competence", "Play rate", "Since", "Iteration"]);
     // Adjusted best first, the row below the floor last with no tier or rate; no closed version and no unlisted card.
     // This server sends no Win rate or Play rate (R5037000): "—" in both.
     expect(rowsOf(table)).toEqual({
       ids: ["core-001", "core-003", "core-002"],
       cells: [
-        ["1", "Spark Pup", "140", "B", "51.2%", "—", "—", "—", "v0.1.5 across 3 patches", "v1b"],
-        ["2", "Aqua Warden", "60", "F", "45.5%", "—", "—", "—", "v0.2.0 across 1 patch", "v2"],
-        ["4", "Lava Hound", "12", "—", "—", "—", "—", "—", "v0.0.1 across 7 patches", "v1"],
+        ["1", "Spark Pup", "140", "B", "51.2%", "—", "—", aiOf("core-001"), "—", "v0.1.5 across 3 patches", "v1b"],
+        ["2", "Aqua Warden", "60", "F", "45.5%", "—", "—", aiOf("core-003"), "—", "v0.2.0 across 1 patch", "v2"],
+        ["4", "Lava Hound", "12", "—", "—", "—", "—", aiOf("core-002"), "—", "v0.0.1 across 7 patches", "v1"],
       ],
     });
     // The cost badge wears the card's rarity, as a deck row's does.
@@ -4712,7 +4718,7 @@ describe("R4678000 R4678001 the Experimental tab and its Running view", () => {
 
     // Games is behind the Columns toggle, as Play rate is (R5037000).
     fireEvent.click(screen.getByTestId(statsTestid.columnGames));
-    expect(headers(table)).toEqual(["Card", "Name", "Tier", "Adjusted ↓", "Decisiveness", "Win rate", "Play rate", "Since", "Iteration"]);
+    expect(headers(table)).toEqual(["Card", "Name", "Tier", "Adjusted ↓", "Decisiveness", "Win rate", "AI competence", "Play rate", "Since", "Iteration"]);
     cleanup();
 
     // A server deployed before the patches were counted: the version alone.
@@ -4720,6 +4726,99 @@ describe("R4678000 R4678001 the Experimental tab and its Running view", () => {
     render(<StatsRoute />);
     const older = await screen.findByTestId(statsTestid.runningTable, undefined, SLOW);
     expect(within(older).getAllByTestId(statsTestid.runningSince).map((since) => since.textContent)).toEqual(["v0.1.5", "v0.2.0", "v0.0.1"]);
+  });
+
+  /** R8228000: Major patch running's cards and play versions with one more, a card the catalog lacks, which has no AI competence. */
+  function serveRunningWithNone(): void {
+    serveRunning();
+    const served = globalThis.fetch;
+    const none = { ...MOCK_CARD_STATS_PROVISIONAL.cards[0]!, id: "no-such-card", name: "Nobody's Card", games: 40 };
+    const version = playVersion("no-such-card", "Nobody's Card", "v0.2.0", true, { games: 40, adjustedWinRate: 0.5, tier: "C", hasEnoughGames: true });
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        const url = new URL(String(input), window.location.origin);
+        const answer = await served(input, init);
+        if (url.pathname === "/api/stats/cards") return json({ ...(await answer.json()), cards: [...MOCK_CARD_STATS_PROVISIONAL.cards, none] });
+        if (url.pathname === "/api/stats/versions") return json({ ...VERSIONS, versions: [...VERSIONS.versions, version] });
+        return answer;
+      }),
+    );
+  }
+
+  /** R8228000: a table's AI competence cells, top to bottom; a card with none as null. */
+  const competenceCells = (scope: HTMLElement): (number | null)[] =>
+    within(scope)
+      .getAllByTestId(statsTestid.aiCompetenceCell)
+      .map((cell) => (cell.textContent === "—" ? null : Number.parseFloat(cell.textContent ?? "")));
+
+  it("R8228000 Major patch running and Historical show the module's AI competence in each row, — for a card with none", async () => {
+    at("/stats?tab=experimental");
+    serveRunningWithNone();
+    render(<StatsRoute />);
+    for (const view of [null, statsTestid.experimentalHistorical]) {
+      if (view !== null) fireEvent.click(screen.getByTestId(view));
+      const table = await screen.findByTestId(statsTestid.runningTable, undefined, SLOW);
+      await waitFor(() => expect(rowsOf(table).ids).toContain("no-such-card"), SLOW);
+      expect(headers(table)).toEqual(["Card", "Name", "Games", "Tier", "Adjusted ↓", "Decisiveness", "Win rate", "AI competence", "Play rate", "Since", "Iteration"]);
+      const ids = rowsOf(table).ids;
+      expect(ids).toHaveLength(4);
+      for (const id of ids as string[]) {
+        const cell = within(table.querySelector<HTMLElement>(`tbody tr[data-card-id="${id}"]`)!).getByTestId(statsTestid.aiCompetenceCell);
+        expect(cell).toHaveTextContent(aiOf(id));
+        expect(cell.getAttribute("title") ?? "").toMatch(/^AI competence/);
+      }
+      expect(aiOf("core-001")).toMatch(/^\d+%$/);
+      expect(within(table.querySelector<HTMLElement>('tr[data-card-id="no-such-card"]')!).getByTestId(statsTestid.aiCompetenceCell)).toHaveTextContent("—");
+    }
+  });
+
+  it("R8228000 sorting by AI competence puts the highest first on the first press and a card with none last in both directions", async () => {
+    at("/stats?tab=experimental");
+    serveRunningWithNone();
+    render(<StatsRoute />);
+    const table = await screen.findByTestId(statsTestid.runningTable, undefined, SLOW);
+    await waitFor(() => expect(rowsOf(table).ids).toContain("no-such-card"), SLOW);
+    const percent = (id: string): number => aiCompetence(id)!.percent;
+    const known = ["core-001", "core-002", "core-003"];
+    expect(new Set(known.map(percent)).size).toBe(known.length);
+    const highestFirst = [...known].sort((a, b) => percent(b) - percent(a));
+
+    const header = within(table).getByRole("columnheader", { name: /^AI competence/ });
+    expect(header.getAttribute("title") ?? "").toMatch(/^AI competence/);
+    fireEvent.click(header);
+    expect(screen.getByTestId(statsTestid.sortSelect)).toHaveValue("aiCompetence");
+    await waitFor(() => expect(address().get("sort")).toBe("aiCompetence"), SLOW);
+    expect(rowsOf(table).ids).toEqual([...highestFirst, "no-such-card"]);
+    expect(competenceCells(table)).toEqual([...highestFirst.map(percent), null]);
+    fireEvent.click(within(table).getByRole("columnheader", { name: /^AI competence/ }));
+    await waitFor(() => expect(address().get("dir")).toBe("asc"), SLOW);
+    expect(rowsOf(table).ids).toEqual([...highestFirst].reverse().concat("no-such-card"));
+
+    // The Sort select sets the same sort, highest first, from another column.
+    fireEvent.change(screen.getByTestId(statsTestid.sortSelect), { target: { value: "name" } });
+    await waitFor(() => expect(address().get("sort")).toBe("name"), SLOW);
+    fireEvent.change(screen.getByTestId(statsTestid.sortSelect), { target: { value: "aiCompetence" } });
+    await waitFor(() => expect(address().get("sort")).toBe("aiCompetence"), SLOW);
+    expect(rowsOf(table).ids).toEqual([...highestFirst, "no-such-card"]);
+  });
+
+  it("R8228000 the grid shows AI competence before Games", async () => {
+    at("/stats?tab=experimental");
+    serveRunningWithNone();
+    render(<StatsRoute />);
+    await screen.findByTestId(statsTestid.runningTable, undefined, SLOW);
+    fireEvent.click(screen.getByTestId(statsTestid.viewGrid));
+    const grid = await screen.findByTestId(statsTestid.runningGrid, undefined, SLOW);
+    await waitFor(() => expect(grid.querySelector('[data-card-id="no-such-card"]')).not.toBeNull(), SLOW);
+    const first = grid.querySelector<HTMLElement>("li")!;
+    expect([...first.querySelectorAll("dt")].map((dt) => dt.textContent)).toEqual(["Tier", "Adjusted", "Decisiveness", "Win rate", "AI competence", "Games", "Since", "Iteration"]);
+    for (const id of ["core-001", "core-003", "no-such-card"]) {
+      const cell = within(grid.querySelector<HTMLElement>(`[data-card-id="${id}"]`)!).getByTestId(statsTestid.aiCompetenceCell);
+      expect(cell).toHaveTextContent(aiOf(id));
+      expect(cell.getAttribute("title") ?? "").toMatch(/^AI competence/);
+    }
+    expect(aiOf("no-such-card")).toBe("—");
   });
 
   const ITERATION_TIP =
@@ -4885,6 +4984,7 @@ describe("R4678000 R4678001 the Experimental tab and its Running view", () => {
       "adjustedWinRate",
       "decisiveness",
       "winRate",
+      "aiCompetence",
       "playRate",
       "date",
       "iteration",
@@ -5051,15 +5151,15 @@ describe("R4678000 R4678001 the Experimental tab and its Running view", () => {
     serveRunning(() => json(RATES));
     render(<StatsRoute />);
     const table = await screen.findByTestId(statsTestid.runningTable, undefined, SLOW);
-    expect(headers(table)).toEqual(["Card", "Name", "Games", "Tier", "Adjusted ↓", "Decisiveness", "Win rate", "Play rate", "Since", "Iteration"]);
+    expect(headers(table)).toEqual(["Card", "Name", "Games", "Tier", "Adjusted ↓", "Decisiveness", "Win rate", "AI competence", "Play rate", "Since", "Iteration"]);
     // The server's figures as the Cards tab prints them, whole percents: Lava Hound's 55% is below the floor and so
     // unread, its Play rate not (as on the Cards tab); Aqua Warden was never seen, so no Play rate and not 0%.
     expect(rowsOf(table)).toEqual({
       ids: ["core-001", "core-003", "core-002"],
       cells: [
-        ["1", "Spark Pup", "140", "B", "51.2%", "—", "51%", "62%", "v0.1.5 across 3 patches", "v1b"],
-        ["2", "Aqua Warden", "60", "F", "45.5%", "—", "46%", "—", "v0.2.0 across 1 patch", "v2"],
-        ["4", "Lava Hound", "12", "—", "—", "—", "not enough games", "40%", "v0.0.1 across 7 patches", "v1"],
+        ["1", "Spark Pup", "140", "B", "51.2%", "—", "51%", aiOf("core-001"), "62%", "v0.1.5 across 3 patches", "v1b"],
+        ["2", "Aqua Warden", "60", "F", "45.5%", "—", "46%", aiOf("core-003"), "—", "v0.2.0 across 1 patch", "v2"],
+        ["4", "Lava Hound", "12", "—", "—", "—", "not enough games", aiOf("core-002"), "40%", "v0.0.1 across 7 patches", "v1"],
       ],
     });
     expect(within(table).getAllByTestId(statsTestid.winRateCell)).toHaveLength(3);
@@ -5076,8 +5176,8 @@ describe("R4678000 R4678001 the Experimental tab and its Running view", () => {
     const items = [...grid.querySelectorAll("li")].map(figures);
     expect(items).toHaveLength(3);
     const [pup, warden, hound] = items as [Figures, Figures, Figures];
-    expect(pup.terms).toEqual(["Tier", "Adjusted", "Decisiveness", "Win rate", "Games", "Since", "Iteration"]);
-    expect(pup.values.slice(1, 5)).toEqual(["51.2%", "—", "51%", "140"]);
+    expect(pup.terms).toEqual(["Tier", "Adjusted", "Decisiveness", "Win rate", "AI competence", "Games", "Since", "Iteration"]);
+    expect(pup.values.slice(1, 6)).toEqual(["51.2%", "—", "51%", aiOf("core-001"), "140"]);
     expect(warden.values[3]).toBe("46%");
     expect(hound.values[3]).toBe("not enough games");
   });
@@ -5093,9 +5193,9 @@ describe("R4678000 R4678001 the Experimental tab and its Running view", () => {
     expect(screen.getByTestId(statsTestid.columnPlayRate)).toHaveAttribute("aria-pressed", "true");
     fireEvent.click(screen.getByTestId(statsTestid.columnPlayRate));
     expect(screen.getByTestId(statsTestid.columnPlayRate)).toHaveAttribute("aria-pressed", "false");
-    expect(headers(table)).toEqual(["Card", "Name", "Games", "Tier", "Adjusted ↓", "Decisiveness", "Win rate", "Since", "Iteration"]);
+    expect(headers(table)).toEqual(["Card", "Name", "Games", "Tier", "Adjusted ↓", "Decisiveness", "Win rate", "AI competence", "Since", "Iteration"]);
     expect(within(table).queryByTestId(statsTestid.playRateCell)).toBeNull();
-    expect(rowsOf(table).cells[0]).toEqual(["1", "Spark Pup", "140", "B", "51.2%", "—", "51%", "v0.1.5 across 3 patches", "v1b"]);
+    expect(rowsOf(table).cells[0]).toEqual(["1", "Spark Pup", "140", "B", "51.2%", "—", "51%", aiOf("core-001"), "v0.1.5 across 3 patches", "v1b"]);
 
     // Versions offers the same toggle, left as it was set, and takes its column back.
     fireEvent.click(screen.getByTestId(statsTestid.experimentalVersions));
@@ -5105,12 +5205,12 @@ describe("R4678000 R4678001 the Experimental tab and its Running view", () => {
       "Play rate",
     ]);
     expect(screen.getByTestId(statsTestid.columnPlayRate)).toHaveAttribute("aria-pressed", "false");
-    expect(headers(versions)).toEqual(["Card", "Name", "Games", "Tier", "Adjusted ↓", "Decisiveness", "Win rate", "Since", "Iteration"]);
+    expect(headers(versions)).toEqual(["Card", "Name", "Games", "Tier", "Adjusted ↓", "Decisiveness", "Win rate", "AI competence", "Since", "Iteration"]);
     fireEvent.click(screen.getByTestId(statsTestid.columnPlayRate));
-    expect(headers(versions)).toEqual(["Card", "Name", "Games", "Tier", "Adjusted ↓", "Decisiveness", "Win rate", "Play rate", "Since", "Iteration"]);
+    expect(headers(versions)).toEqual(["Card", "Name", "Games", "Tier", "Adjusted ↓", "Decisiveness", "Win rate", "AI competence", "Play rate", "Since", "Iteration"]);
     expect(within(versions).getAllByTestId(statsTestid.playRateCell).map((cell) => cell.textContent)).toEqual(["62%", "—", "40%"]);
     fireEvent.click(screen.getByTestId(statsTestid.columnGames));
-    expect(headers(versions)).toEqual(["Card", "Name", "Tier", "Adjusted ↓", "Decisiveness", "Win rate", "Play rate", "Since", "Iteration"]);
+    expect(headers(versions)).toEqual(["Card", "Name", "Tier", "Adjusted ↓", "Decisiveness", "Win rate", "AI competence", "Play rate", "Since", "Iteration"]);
 
     // The Hall of Fame's options keep only the ranges.
     fireEvent.click(screen.getByTestId(statsTestid.experimentalHall));
@@ -5491,7 +5591,7 @@ describe("R4678000 R4678001 the Experimental tab and its Running view", () => {
     const table = await screen.findByTestId(statsTestid.runningTable, undefined, SLOW);
     await waitFor(() => expect(rowsOf(table).ids).toHaveLength(3), SLOW);
     // R5035000: the cut row keeps its play version's iteration.
-    expect(rowsOf(table).cells[0]).toEqual(["1", "Spark Pup", "40", "B", "51.2%", "—", "—", "—", "v0.2.0 across 1 patch", "v1b"]);
+    expect(rowsOf(table).cells[0]).toEqual(["1", "Spark Pup", "40", "B", "51.2%", "—", "—", aiOf("core-001"), "—", "v0.2.0 across 1 patch", "v1b"]);
 
     fireEvent.click(screen.getByTestId(statsTestid.experimentalHistorical));
     await waitFor(
@@ -5504,6 +5604,7 @@ describe("R4678000 R4678001 the Experimental tab and its Running view", () => {
           "51.2%",
           "—",
           "—",
+          aiOf("core-001"),
           "—",
           "v0.1.5 across 3 patches",
           "v1b",
@@ -5533,7 +5634,7 @@ describe("R4678000 R4678001 the Experimental tab and its Running view", () => {
     serveRunning(() => json(DECISIVE));
     render(<StatsRoute />);
     const table = await screen.findByTestId(statsTestid.runningTable, undefined, SLOW);
-    expect(headers(table)).toEqual(["Card", "Name", "Games", "Tier", "Adjusted ↓", "Decisiveness", "Win rate", "Play rate", "Since", "Iteration"]);
+    expect(headers(table)).toEqual(["Card", "Name", "Games", "Tier", "Adjusted ↓", "Decisiveness", "Win rate", "AI competence", "Play rate", "Since", "Iteration"]);
     const header = within(table).getByRole("columnheader", { name: /^Decisiveness/ });
     expect(header).toHaveAttribute("title", decisivenessTip("±12.1%"));
     // Lava Hound is below the floor.
@@ -5552,14 +5653,14 @@ describe("R4678000 R4678001 the Experimental tab and its Running view", () => {
     fireEvent.click(screen.getByTestId(statsTestid.viewGrid));
     const grid = await screen.findByTestId(statsTestid.runningGrid, undefined, SLOW);
     const first = grid.querySelector<HTMLElement>("li")!;
-    expect([...first.querySelectorAll("dt")].map((dt) => dt.textContent)).toEqual(["Tier", "Adjusted", "Decisiveness", "Win rate", "Games", "Since", "Iteration"]);
+    expect([...first.querySelectorAll("dt")].map((dt) => dt.textContent)).toEqual(["Tier", "Adjusted", "Decisiveness", "Win rate", "AI competence", "Games", "Since", "Iteration"]);
     expect(decisivenessCells(grid)).toEqual(["±8.7%", "±14.2%", "not enough games"]);
 
     // Versions shows it too: Spark Pup's first version has its games but no turns, as every version before them.
     fireEvent.click(screen.getByTestId(statsTestid.viewTable));
     fireEvent.click(screen.getByTestId(statsTestid.experimentalVersions));
     const versions = await screen.findByTestId(statsTestid.versionsTable, undefined, SLOW);
-    expect(headers(versions)).toEqual(["Card", "Name", "Games", "Tier", "Adjusted", "Decisiveness ↑", "Win rate", "Play rate", "Since", "Iteration"]);
+    expect(headers(versions)).toEqual(["Card", "Name", "Games", "Tier", "Adjusted", "Decisiveness ↑", "Win rate", "AI competence", "Play rate", "Since", "Iteration"]);
     const old = versions.querySelector<HTMLElement>('tr[data-version-id="core-001~v0.1.0"]')!;
     expect(within(old).getByTestId(statsTestid.decisivenessCell)).toHaveTextContent(/^not enough games$/);
     cleanup();

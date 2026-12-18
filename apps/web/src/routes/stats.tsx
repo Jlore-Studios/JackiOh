@@ -16,7 +16,8 @@
 // says its data is still being collected (R3324000). The header names the current patch (R3324001) and how long ago
 // the figures loaded (R5481000, R7324003), and the patch they were collected on while it is another (R3447000).
 // R7324000: a dev account also gets the Experimental tab, Decisiveness, Win rate and an Advanced disclosure for the
-// rest (R1994000's games panel among them). R7324001: every card shows its AI competence. The
+// rest (R1994000's games panel among them). R7324001: every card shows its AI competence,
+// R8228000: and so does every Experimental row. The
 // Tokens tab holds the cards made during a game, the Tokens and the Other created cards, two sections that share
 // no row and show the deck table's columns, opening a row's drill-down as a deck row does, under the Cards tab's
 // filters (R2089000, R2370000, R3184002, R3324002, R4155000, R4279001); R4083000: Tier and Adjusted alone, sorted,
