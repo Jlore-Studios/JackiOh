@@ -61974,6 +61974,8 @@
           8227
         ],
         "ends": "2026-12-18T11:07:10Z",
+        "lifted": true,
+        "lifted_at": "2026-12-18T11:08:51Z",
         "paths": [
           "apps/web/src/routes/stats.tsx",
           "apps/web/src/stats/testids.ts",
@@ -61981,7 +61983,8 @@
           "apps/web/src/i18n/zh-CN.json",
           "apps/web/src/routes/stats.test.tsx"
         ],
-        "since": "2026-12-18T09:07:10Z"
+        "since": "2026-12-18T09:07:10Z",
+        "why": "it waited 120 minutes behind #7962, #8227 and #8239, the most an item waits for files it shares (`hold_minutes`), so it is built anyway"
       },
       "forced": false,
       "handoff": {
