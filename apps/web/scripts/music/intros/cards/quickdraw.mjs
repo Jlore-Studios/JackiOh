@@ -122,4 +122,21 @@ export const CARDS = [
       melody: [[0, 0.5], [4, 0.5], [2, 0.5], [4, 0.5], [5, 1], [7, 0.5], [5, 0.5], [4, 1.5], [2, 0.5], [2, 0.5], [0, 1.5]],
     },
   },
+  // ---- Vainglorious (#8014): derived ----
+  {
+    card: "vainglorious-091", family: "quickdraw", name: "Coronation", set: "Vainglorious", type: "Spell", tags: ["Quickdraw"], rarity: "Mythic",
+    // A crowning at high noon in A mixolydian: the whistle climbs to the crown and holds it, and the tune rides home.
+    tune: {
+      tonic: "A", mode: "mixolydian", bpm: 128, prog: ["I", ["VII", "I"]],
+      melody: [[0, 1], [4, 1], [5, 0.5], [7, 0.5], [5, 1], [4, 1], [2, 1], [0, 2]],
+    },
+  },
+  {
+    card: "vainglorious-096", family: "quickdraw", name: "Hero's Journey", set: "Vainglorious", type: "Field Spell", tags: ["Quickdraw", "Quest"], rarity: "Mythic",
+    // A quest met trial by trial in D mixolydian: the whistle climbs a stage at a time, turns back once, and reaches the octave.
+    tune: {
+      tonic: "D", mode: "mixolydian", bpm: 138, prog: ["I", ["VII", "I"]],
+      melody: [[0, 1], [2, 1], [1, 0.5], [2, 0.5], [4, 1], [5, 1], [4, 0.5], [5, 0.5], [7, 2]],
+    },
+  },
 ];

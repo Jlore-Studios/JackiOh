@@ -9,6 +9,8 @@ const PROG = {
   lydian: ["I", ["II", "I"]],
   mixolydian: ["I", ["VII", "I"]],
   minor: ["i", ["V+", "i"]],
+  phrygian: ["i", ["II", "i"]],
+  harmonic: ["i", ["V", "i"]],
 };
 
 /** The sanctum family's openings and closings: a bar of 4/4 each, the closing one landing on the tonic. */
@@ -183,5 +185,26 @@ export const CARDS = [
     card: "felinorsvshumans-115", family: "racket", name: "Chaos Vending Machine", set: "Felinors vs Humans", type: "Field Spell", tags: [], rarity: "Legendary",
     // Insert coin: two high notes drop in and the machine jerks into motion.
     tune: { tonic: "D", mode: "mixolydian", bpm: 138, prog: PROG.mixolydian, melody: [...HUSTLE.coin, ...HUSTLE_AFTER.a] },
+  },
+  // ---- Vainglorious (#8014): themed by hand ----
+  {
+    card: "vainglorious-081-1", family: "sanctum", name: "Mimicked Frost Lich", set: "Vainglorious", type: "Field Spell", tags: ["Other-Origins", "Token"], rarity: "Mythic",
+    // A lich's frozen keep, indestructible and sealed: the flute climbs in thirds to the seventh and settles back, cold.
+    tune: { tonic: "G", mode: "lydian", bpm: 100, prog: PROG.lydian, melody: [[0, 1], [2, 1], [4, 1], [6, 1], [4, 2], [2, 1], [0, 1]] },
+  },
+  {
+    card: "vainglorious-081-3", family: "snare", name: "Mimicked Shadowreaper", set: "Vainglorious", type: "Field Spell", tags: ["Other-Origins", "Token"], rarity: "Mythic",
+    // A reaper out of the shadows that destroys every great Unit at once: two stabs and a fall, the horror sting's scythe.
+    tune: { tonic: "Db", mode: "harmonic", bpm: 108, prog: PROG.harmonic, melody: [[0, 0.5], [1, 0.5], [0, 0.5], [1, 0.5], [4, 1], [2, 1], [1, 1], [0, 1], [-1, 1], [0, 1]] },
+  },
+  {
+    card: "vainglorious-081-4", family: "cosmos", name: "Mimicked The Hollow", set: "Vainglorious", type: "Field Spell", tags: ["Other-Origins", "Token"], rarity: "Mythic",
+    // An empty place that shields its hero and plays the last card again: the voice circles the tonic and sinks below it into the void.
+    tune: { tonic: "A", mode: "phrygian", bpm: 100, prog: PROG.phrygian, melody: [[0, 2], [-1, 1], [0, 1], [-2, 2], [-1, 1], [0, 1]] },
+  },
+  {
+    card: "vainglorious-081-5", family: "snare", name: "Mimicked Bloodreaver", set: "Vainglorious", type: "Field Spell", tags: ["Other-Origins", "Token"], rarity: "Mythic",
+    // A reaver that raises the dead and drinks what it deals: three slow beats on the tonic, the dead rising, and a drop back into the grave.
+    tune: { tonic: "G", mode: "harmonic", bpm: 118, prog: PROG.harmonic, melody: [[0, 1], [0, 1], [0, 1], [3, 0.5], [4, 0.5], [3, 1], [1, 1], [0, 2]] },
   },
 ];

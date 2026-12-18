@@ -29,4 +29,6 @@ export const CARDS = [
     // Its old theme's key, C phrygian; the family sets its own slow tempo.
     tune: { tonic: "C", mode: "phrygian" },
   },
+  // ---- Vainglorious (#8014): derived ----
+  { card: "vainglorious-096-2", family: "terminus", name: "Heir of the Last Light", set: "Vainglorious", type: "Unit", tags: ["Heroic", "Disciple", "Terminus", "Token"], rarity: "Mythic" },
 ];

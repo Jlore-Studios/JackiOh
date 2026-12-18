@@ -188,4 +188,9 @@ export const CARDS = [
   { card: "vainglorious-061", family: "monster", name: "Churnwalker", set: "Vainglorious", type: "Unit", tags: [], rarity: "Legendary" },
   // A fusing machine that exiles the small: the robot family's servo.
   { card: "vainglorious-080-6", family: "robot", name: "Fusatron-3000", set: "Vainglorious", type: "Unit", tags: ["Token"], rarity: "Mythic" },
+  // ---- Vainglorious (#8014): derived ----
+  // A frozen thing to fear, lifesteal and a freezing blow: the monster's low lurch.
+  { card: "vainglorious-081-2", family: "monster", name: "Mimicked Elemental", set: "Vainglorious", type: "Unit", tags: ["Other-Origins", "Token"], rarity: "Mythic" },
+  // The last hero, a 10/10 a crowd would cheer: the anthem family's stadium brass.
+  { card: "vainglorious-096-1", family: "anthem", name: "The Last Hero", set: "Vainglorious", type: "Unit", tags: ["Heroic", "Token"], rarity: "Mythic" },
 ];

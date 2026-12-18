@@ -50,6 +50,7 @@ const SUB_TRIBES = new Map(Object.entries({
 const UNFAMILIED_TAGS = [
   ...[...SUB_TRIBES.values()].flat(),
   "Token", "Prime", "Catalyst", "Wincon", "Quest", "Heroic", "Golem", "Swarm", "Paperclip", "Miner", "Resource",
+  "Otherworldly", "Other-Origins", "Disciple",
 ];
 
 interface IntroRow {

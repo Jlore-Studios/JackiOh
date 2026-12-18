@@ -444,6 +444,18 @@ attribution is required when they play in the game.
 | `intro-vainglorious-080-4` | `apps/web/public/audio/music/intro-vainglorious-080-4.m4a` | Intro of Vainglorious #80.4 Mechanic Break mk2 (token printed Mythic): music box, xylophone, acoustic bass, glockenspiel, marimba, Gb lydian, 4/4 at 124 | 10.9 s |
 | `intro-vainglorious-080-5` | `apps/web/public/audio/music/intro-vainglorious-080-5.m4a` | Intro of Vainglorious #80.5 Mechanic Break mk3 (token printed Mythic): music box, xylophone, acoustic bass, glockenspiel, marimba, Ab mixolydian, 4/4 at 132 | 10.3 s |
 | `intro-vainglorious-080-6` | `apps/web/public/audio/music/intro-vainglorious-080-6.m4a` | Intro of Vainglorious #80.6 Fusatron-3000 (token printed Mythic): square lead, polysynth, synth bass, crystal, saw, Gb minor, 4/4 at 138 | 9.9 s |
+| `intro-vainglorious-081` | `apps/web/public/audio/music/intro-vainglorious-081.m4a` | Intro of Vainglorious #81 The Mimicked Otherworld (Mythic): synth voice, halo pad, synth bass, crystal, marimba, sweep pad, F minor, 4/4 at 104 | 10.4 s |
+| `intro-vainglorious-081-1` | `apps/web/public/audio/music/intro-vainglorious-081-1.m4a` | Intro of Vainglorious #81.1 Mimicked Frost Lich (token printed Mythic): flute, harp, cello, choir, marimba, G lydian, 4/4 at 100 | 10.8 s |
+| `intro-vainglorious-081-2` | `apps/web/public/audio/music/intro-vainglorious-081-2.m4a` | Intro of Vainglorious #81.2 Mimicked Elemental (token printed Mythic): bassoon, trombone, contrabass, bass and lead, taiko, tuba, B-flat minor, 4/4 at 105 | 10.3 s |
+| `intro-vainglorious-081-3` | `apps/web/public/audio/music/intro-vainglorious-081-3.m4a` | Intro of Vainglorious #81.3 Mimicked Shadowreaper (token printed Mythic): shehnai, string tremolo, contrabass, piano, marimba, D-flat harmonic minor, 4/4 at 108 | 10.1 s |
+| `intro-vainglorious-081-4` | `apps/web/public/audio/music/intro-vainglorious-081-4.m4a` | Intro of Vainglorious #81.4 Mimicked The Hollow (token printed Mythic): synth voice, halo pad, synth bass, crystal, marimba, sweep pad, A phrygian, 4/4 at 100 | 10.8 s |
+| `intro-vainglorious-081-5` | `apps/web/public/audio/music/intro-vainglorious-081-5.m4a` | Intro of Vainglorious #81.5 Mimicked Bloodreaver (token printed Mythic): shehnai, string tremolo, contrabass, piano, marimba, G harmonic minor, 4/4 at 118 | 9.3 s |
+| `intro-vainglorious-082` | `apps/web/public/audio/music/intro-vainglorious-082.m4a` | Intro of Vainglorious #82 DC Glitch (Legendary): muted trumpet, pizzicato, fingered bass, vibraphone, marimba, E minor, 4/4 at 113 | 7.6 s |
+| `intro-vainglorious-091` | `apps/web/public/audio/music/intro-vainglorious-091.m4a` | Intro of Vainglorious #91 Coronation (Mythic): whistle, steel guitar, acoustic bass, banjo, marimba, A mixolydian, 4/4 at 128 | 10.6 s |
+| `intro-vainglorious-095` | `apps/web/public/audio/music/intro-vainglorious-095.m4a` | Intro of Vainglorious #95 Craft an Item (Mythic): music box, xylophone, acoustic bass, glockenspiel, marimba, E-flat lydian, 4/4 at 122 | 11.0 s |
+| `intro-vainglorious-096` | `apps/web/public/audio/music/intro-vainglorious-096.m4a` | Intro of Vainglorious #96 Hero's Journey (Mythic): whistle, steel guitar, acoustic bass, banjo, marimba, D mixolydian, 4/4 at 138 | 9.9 s |
+| `intro-vainglorious-096-1` | `apps/web/public/audio/music/intro-vainglorious-096-1.m4a` | Intro of Vainglorious #96.1 The Last Hero (token printed Mythic): trumpet, brass section, tuba, piccolo, whistle, A mixolydian, 4/4 at 118 | 9.3 s |
+| `intro-vainglorious-096-2` | `apps/web/public/audio/music/intro-vainglorious-096-2.m4a` | Intro of Vainglorious #96.2 Heir of the Last Light (token printed Mythic): church organ, choir pad, tubular bells, F phrygian, 4/4 at 114 | 10.8 s |
 
 ## Third-party material
 

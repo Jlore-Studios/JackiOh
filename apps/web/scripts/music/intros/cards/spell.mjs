@@ -297,4 +297,20 @@ export const CARDS = [
     // The third gadget, the finest: the music box runs up in sixteenths.
     tune: { tonic: "Ab", mode: "mixolydian", bpm: 132, prog: PROG.mixolydian, melody: [[0, 0.25], [2, 0.25], [4, 0.25], [7, 0.25], [9, 0.5], [7, 0.5], [11, 0.5], [9, 0.5], [7, 1], [9, 0.5], [7, 0.5], [4, 1], [2, 0.5], [0, 1.5]] },
   },
+  // ---- Vainglorious (#8014): themed by hand ----
+  {
+    card: "vainglorious-081", family: "cosmos", name: "The Mimicked Otherworld", set: "Vainglorious", type: "Spell", tags: ["Otherworldly"], rarity: "Mythic",
+    // Draws one of four mimicked beings out of another world: the voice leaps the octave out of the dark and comes down by thirds.
+    tune: { tonic: "F", mode: "minor", bpm: 104, prog: PROG.minor, melody: [[0, 1.5], [7, 0.5], [4, 1], [3, 1], [5, 1], [2, 1], [0, 2]] },
+  },
+  {
+    card: "vainglorious-082", family: "heist", name: "DC Glitch", set: "Vainglorious", type: "Spell", tags: [], rarity: "Legendary",
+    // An exploit in the connection, a gamble on a ban: the trumpet tiptoes a job pulled on the game itself, skips twice and lands.
+    tune: { tonic: "E", mode: "minor", bpm: 113, prog: PROG.minor, melody: [[0, 0.5], [2, 0.5], [0, 0.5], [2, 0.5], [4, 1], [3, 0.5], [1, 0.5], [0, 1], [-1, 1], [0, 2]] },
+  },
+  {
+    card: "vainglorious-095", family: "workshop", name: "Craft an Item", set: "Vainglorious", type: "Spell", tags: [], rarity: "Mythic",
+    // Crafts a custom Item at the bench (R5835002 files the crafting Spells here): a hammered figure, a lift to the lydian fourth's brightness and the finished piece.
+    tune: { tonic: "Eb", mode: "lydian", bpm: 122, prog: PROG.lydian, melody: [[0, 0.5], [4, 0.5], [2, 0.5], [4, 0.5], [7, 1], [5, 1], [4, 0.5], [2, 0.5], [0, 3]] },
+  },
 ];

@@ -364,6 +364,18 @@
     "vainglorious-080-3": { "intro": "intro-vainglorious-080-3" },
     "vainglorious-080-4": { "intro": "intro-vainglorious-080-4" },
     "vainglorious-080-5": { "intro": "intro-vainglorious-080-5" },
-    "vainglorious-080-6": { "intro": "intro-vainglorious-080-6" }
+    "vainglorious-080-6": { "intro": "intro-vainglorious-080-6" },
+    "vainglorious-081": { "intro": "intro-vainglorious-081" },
+    "vainglorious-081-1": { "intro": "intro-vainglorious-081-1" },
+    "vainglorious-081-2": { "intro": "intro-vainglorious-081-2" },
+    "vainglorious-081-3": { "intro": "intro-vainglorious-081-3" },
+    "vainglorious-081-4": { "intro": "intro-vainglorious-081-4" },
+    "vainglorious-081-5": { "intro": "intro-vainglorious-081-5" },
+    "vainglorious-082": { "intro": "intro-vainglorious-082" },
+    "vainglorious-091": { "intro": "intro-vainglorious-091" },
+    "vainglorious-095": { "intro": "intro-vainglorious-095" },
+    "vainglorious-096": { "intro": "intro-vainglorious-096" },
+    "vainglorious-096-1": { "intro": "intro-vainglorious-096-1" },
+    "vainglorious-096-2": { "intro": "intro-vainglorious-096-2" }
   }
 }
