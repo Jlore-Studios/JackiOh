@@ -64920,6 +64920,13 @@
     "8302": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-18T18:07:02Z",
+        "difficulty": "medium",
+        "provider": "claude-3",
+        "tier": "medium",
+        "why": "The change touches only a notebook, its Python tests and a spec/README note, with no engine, AI, cross-crate, migration or 40-file work, so none of the five hard lines holds."
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
