@@ -59619,11 +59619,11 @@
       "action": "plan",
       "asks": [],
       "difficulty_by": {
-        "at": "2026-12-18T03:39:28Z",
+        "at": "2026-12-18T03:47:01Z",
         "difficulty": "medium",
-        "provider": "claude-7",
-        "tier": "strong",
-        "why": "the after-merge spot-check's follow-up of #8174, a medium change"
+        "provider": "claude-8",
+        "tier": "medium",
+        "why": "Rule 3 doesn't hold: the fix is one web module (apps/web/src/haptics/settings.ts) plus its test, a single-file listener-lifetime change with no engine, AI, migration or cross-crate effect."
       },
       "failures": 0,
       "forced": false,
