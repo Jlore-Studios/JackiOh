@@ -4809,8 +4809,7 @@ mod tests {
         }
     }
 
-    /// R7867003: no card has the shape since Old Grum lost Tradable, so the lists stay empty until one has,
-    /// which `every_unfreed_card_is_listed_or_waived` then makes them name.
+    /// R7867003: no card has the shape since Old Grum lost Tradable.
     #[test]
     fn unfreed_coverage_names_a_card_in_neither_list() {
         fn coverage(listed: &[&str], waived: &[(&str, &str)]) {

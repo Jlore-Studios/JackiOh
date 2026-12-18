@@ -6,7 +6,7 @@
 //! R1862005: the target takes the face's `damage` (R386, read through `param`; R7867006: 1, Radiant 2), then
 //! one roll on the Rock's table (`add_rolled`, R960) adds a Dud, a Jade or a Red Jade to
 //! the hand, a full hand burning it (§2.4). The roll keeps a best, so the controller's Luck rolls it again
-//! (§6.1 Luck X, R987). No Rock is made or cast, and no health is lost.
+//! (§6.1 Luck X, R987). No Rock is made or cast (R1862000), and no health is lost.
 
 use jackioh_engine::prelude::*;
 

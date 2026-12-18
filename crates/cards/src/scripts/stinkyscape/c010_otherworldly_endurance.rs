@@ -1,4 +1,4 @@
-//! S #10 Otherworldly Endurance (SPEC §8.10 row S 10; §2.4, R1837000).
+//! S #10 Otherworldly Endurance (SPEC §8.10 row S 10; §2.4, R1837000, R767000).
 //! Three `add_to_hand`s in `TOKENS` order, a full hand burning what does not fit (§2.4); the Radiant face
 //! adds each Radiant (R1867001).
 
