@@ -58829,6 +58829,13 @@
         "sha": "2b5183479546a8e50ab477525d656d320f026c85",
         "tiers": {}
       }
+    },
+    "8172": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-18T01:06:28Z",
+      "issue": 8133,
+      "kind": "revise"
     }
   },
   "labels_synced": "0aed8839a3551c80",
