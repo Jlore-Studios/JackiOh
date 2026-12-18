@@ -66012,6 +66012,13 @@
     "8324": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-18T21:02:29Z",
+        "difficulty": "medium",
+        "provider": "claude-3",
+        "tier": "medium",
+        "why": "No rule holds: a one-file refactor in crates/server/src/notifications/mod.rs that touches no engine or AI code, no migration, and no cross-crate contract."
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
