@@ -61898,19 +61898,18 @@
       "failures": 0,
       "file_wait": {
         "behind": [
-          7962
+          7962,
+          8226
         ],
         "building": [
-          7962
+          7962,
+          8226
         ],
         "ends": "2026-12-18T10:53:46Z",
-        "lifted": true,
-        "lifted_at": "2026-12-18T09:04:15Z",
         "paths": [
           "apps/web/src/i18n/zh-CN.json"
         ],
-        "since": "2026-12-18T08:53:46Z",
-        "why": "#7962, which it waited behind, no longer shares a file with it, so it may be built"
+        "since": "2026-12-18T08:53:46Z"
       },
       "forced": false,
       "handoff": {
