@@ -64713,6 +64713,17 @@
         "why": "No hard line holds: it is web CSS and TSX in apps/web plus e2e spec 63, with no engine, AI, migration or cross-crate design, and well under 40 files."
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          8091
+        ],
+        "building": [],
+        "ends": "2026-12-18T18:04:44Z",
+        "paths": [
+          "apps/web/src/game/Board.tsx"
+        ],
+        "since": "2026-12-18T16:04:44Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-18T16:01:16Z",
