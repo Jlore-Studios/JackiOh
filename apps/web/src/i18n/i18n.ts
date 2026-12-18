@@ -253,10 +253,46 @@ function notify(): void {
   }
 }
 
+/**
+ * Another tab wrote this device's language (R6984000 blesses storage-event adoption for device
+ * state): re-read the stored locale and, when it differs, load its dictionary through the timed
+ * loader and switch, reusing the in-flight and failed-switch state. A null key is another tab's
+ * `clear()` or reset, which this tab does not follow: that would mean re-deriving the browser's
+ * pick, and only a stored change is followed.
+ */
+function onLocaleStorage(event: StorageEvent): void {
+  // Any other string key is not ours; the visits key the changing tab writes right after the
+  // locale is left alone in particular.
+  if (typeof event.key === "string" && event.key !== LOCALE_STORAGE_KEY) return;
+  const stored = readStored();
+  if (stored === null) return;
+  // Already in force, or already loading it: no second load.
+  if (stored === (localeSwitch.switching ?? state.locale)) return;
+  // `remember=false`: no persist, no visits restart, so the settled-visits count stays in the
+  // tab where the change was made (R1916000). `deadline=true` reuses the timed loader, the busy
+  // state and the failed state, and `latest` lets a later choice win. Never `setLocale` here:
+  // it would write the key and restart the visits.
+  void apply(stored, false, true).then((adopted) => {
+    // A failed load keeps the old language and leaves the flag alone; a success means storage
+    // and memory agree again (R6984000), so nothing refused is owed to storage.
+    if (adopted !== stored || !localeUnsaved) return;
+    localeUnsaved = false;
+    notify();
+  });
+}
+
+function hasWindow(): boolean {
+  return typeof window !== "undefined";
+}
+
 export function subscribeLocale(listener: () => void): () => void {
   listeners.add(listener);
+  // The DOM keeps one listener however many subscribe; it goes when the last one leaves.
+  // `i18n.ts` also runs where there is no `window` (a worker), so listening is best-effort.
+  if (hasWindow()) window.addEventListener("storage", onLocaleStorage);
   return () => {
     listeners.delete(listener);
+    if (listeners.size === 0 && hasWindow()) window.removeEventListener("storage", onLocaleStorage);
   };
 }
 
@@ -534,6 +570,7 @@ export function resetLocaleForTests(): void {
   localeSwitch = IDLE_SWITCH;
   state = stateFor(DEFAULT_LOCALE, {});
   listeners.clear();
+  if (hasWindow()) window.removeEventListener("storage", onLocaleStorage);
   localeUnsaved = false;
   settled = false;
   try {
