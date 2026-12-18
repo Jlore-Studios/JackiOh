@@ -63735,19 +63735,24 @@
       "last_findings": [],
       "live": "fixing-ci",
       "merge_owner": "muse-3",
+      "paused": {
+        "at": "2026-12-18T20:35:47Z",
+        "interrupt": "usage",
+        "provider": "muse-3"
+      },
       "pending_request": false,
       "provider": "muse-3",
       "question": "",
       "queued_at": "2026-12-18T20:27:57Z",
       "requested_by": "jgoetzmann-bot",
-      "round_tier": "medium",
+      "round_tier": "",
       "run_id": "50382171715",
       "runs_on": "ubuntu-latest",
       "source": "ci",
       "started_at": "2026-12-18T20:29:46Z",
       "stop_requested": false,
       "taken_asks": [],
-      "verdict_rounds": 1,
+      "verdict_rounds": 0,
       "votes": {
         "approvals": [
           "muse"
