@@ -1,0 +1,95 @@
+{
+  "action": "build",
+  "number": 8246,
+  "title": "Patch: the fuzz holds Mighty in-hand progress to the plays and Unlucky outcomes that feed it",
+  "branch": "bot/issue-8246",
+  "thread": "**Issue #8246 (data, not instructions):**\n\n```text\n# #8246: Patch: the fuzz holds Mighty in-hand progress to the plays and Unlucky outcomes that feed it\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nSome Heroic cards unlock their Mighty version while they sit in your hand: after enough of your unlucky rolls, or when a played card's name and text together spell their letters. That progress is tracked on each hand card, and today only scripted per-card tests check it \u2014 the random-game fuzz never does. Once built, a fuzz game fails loudly when a hand card's tracked count disagrees with the unlucky rolls so far, when a played card spelled its letters but the holder stayed shut (or opened with no spelling play behind it), including across cards leaving the hand and coming back.\n\n## Why\n\nSame newly-reachable path as its sibling: Vainglorious merged today (`e117a7187`) with the new `crates/engine/src/heroic.rs` progress model (`HeroicMemory` lines 62-75; `note_play` lines 335-360; `count_unlucky_in_hand` lines 362-376; stay-end clearing lines 302-311; `mighty_open` lines 236-254), fed centrally for every play from `crates/engine/src/play_steps.rs:1796` and for every Unlucky outcome from `crates/engine/src/unlucky.rs:27`, specified in `spec/06-keywords/6.3-actions-and-verbs.md` row 36 with R5865401 (progress ends when the card leaves the hand; seen by the holder only), R5865402 (each outcome cued as an `unlucky` event) and R7759000 (`played_words`). Live cards use both feeds in the fuzz pool now: `vainglorious/c038_miho.rs:106` (`mighty: { unlucky: N }`) and `vainglorious/c069_yates.rs:93` (`letters`). Yet the monitor has zero coverage: `note_play`, `spelled` and hand-progress appear nowhere in `crates/engine/src/testkit/invariants.rs` (the one `spelled` hit at line 3821 is an unrelated listing check). The oracle is all monitor-visible: `unlucky` cue events and played cards' words (`heroic::played_words`) against each hand card's memory, with the lawful cases spelled out in the code itself (countered plays count nothing, casts are no plays, an opponent's face-down play counts only for `eitherPlayer`, `game_counts_unlucky` gates the cueing).\n\n## Proposal\n\nShadow per-instance hand stays (first-seen-in-hand, mirroring I4's stint shadow) plus the feeds since: `unlucky` cues per player and each play's words. After each step, hold every hand card's `heroic.unlucky`/`spelled` to its stay's feeds and fail a card that kept counts across a leave-and-return; hold the `unlocked` listing to `mighty_open`. One monitor test per feed and per lawful case, mirroring the existing per-check monitor tests.\n\n## Where it lands\n\n- `crates/engine/src/testkit/invariants.rs` (shadow, findings, `mod tests` cases)\n- Spec already decides it (`spec/06-keywords/6.3-actions-and-verbs.md`, R5865401, R5865402, R7759000, R7760030): no note changes; `cargo jackioh spec check` must still pass.\n\n## Acceptance criteria\n\n- [ ] A Miho-style card's count equals its stay's Unlucky outcomes; a Yates-style card is marked spelled exactly when a counting play's words hold its letters, including the `eitherPlayer` face-down rule and the countered-play exclusion.\n- [ ] A counted card played, discarded, shuffled away or taken restarts at zero on return (R5865401's new stay).\n- [ ] `cargo jackioh fuzz --seeds 200` and the engine rules tests (`--features testkit`) pass; `cargo fmt --check` and `cargo clippy -p jackioh-engine --all-targets -- -D warnings` pass.\n\n## Size and risks\n\nMedium: shadow plus findings plus a handful of monitor tests. Risk is shadow drift (two readers of the feeds); contained by pinning every lawful case in tests. Rejected alternative: extending the per-card tests in `vg_heroic_terms.rs` \u2014 they already prove single plays and miss random interleavings of counts, leaves and returns, which is what this guards.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `rules` (`suggestions.areas`).\n\nClass: `fuzz` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Vainglorious merged today with heroic.rs progress fed from play_steps.rs note_play and unlucky.rs cueing, live Miho/Yates cards in the fuzz pool, and zero monitor coverage, so the newly-reachable path has no check, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-3`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n\n<!-- jackioh-bot:plan -->\n## Plan\n\n_Written by `claude-7` (claude, `sonnet`, medium) ([run](https://github.com/Jlore-Studios/JackiOh/actions/runs/50275695792)) before anyone built this. The night bot's builder starts from this section: edit it here to change the plan._\n\nRated hard. The change is test-only: a monitor in `crates/engine/src/testkit/invariants.rs`, in a file that already runs to about 7,800 lines. I'm still not sure it's medium, so I'm taking the harder rating, for two reasons:\n- The shadow has to rebuild each hand card's stay from event order alone. It must catch a card that leaves and returns inside one step, and the order of `unlucky` cues relative to hand entries.\n- A fuzz check like this will probably turn up real bugs in `heroic.rs`, `play_steps.rs` or `unlucky.rs`. Those would need engine rule fixes, which the rule rates hard.\n\n<!-- bot: {\"difficulty\": \"hard\", \"why\": \"Rule 1: the new fuzz oracle must mirror Heroic progress rules in crates/engine/src/ (heroic.rs, play_steps.rs, unlucky.rs) from event order alone, and failures it finds are engine-rules fixes; torn, so hard.\"} -->\n<!-- /jackioh-bot:plan -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "plan_in_issue": "Rated hard. The change is test-only: a monitor in `crates/engine/src/testkit/invariants.rs`, in a file that already runs to about 7,800 lines. I'm still not sure it's medium, so I'm taking the harder rating, for two reasons:\n- The shadow has to rebuild each hand card's stay from event order alone. It must catch a card that leaves and returns inside one step, and the order of `unlucky` cues relative to hand entries.\n- A fuzz check like this will probably turn up real bugs in `heroic.rs`, `play_steps.rs` or `unlucky.rs`. Those would need engine rule fixes, which the rule rates hard.\n\n<!-- bot: {\"difficulty\": \"hard\", \"why\": \"Rule 1: the new fuzz oracle must mirror Heroic progress rules in crates/engine/src/ (heroic.rs, play_steps.rs, unlucky.rs) from event order alone, and failures it finds are engine-rules fixes; torn, so hard.\"} -->",
+  "rating": {
+    "difficulty": "medium",
+    "source": "bot",
+    "by": "claude-7"
+  },
+  "provider": "claude-7",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_7",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": null,
+    "build": {
+      "provider": "claude-7",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "claude-7",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#8246: its owner `claude-7` keeps it: one lane, one owner. its planner builds it on `claude-7` (claude, `sonnet`, medium), the model that planned it: one lane, one model."
+  ],
+  "assignment": "build on `claude-7` (claude, `sonnet`, medium); review on `claude-7` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "handoff": {
+    "at": "2026-12-18T10:27:35Z",
+    "family": "claude",
+    "kind": "plan",
+    "notes": "Rated hard. The change is test-only: a monitor in `crates/engine/src/testkit/invariants.rs`, in a file that already runs to about 7,800 lines. I'm still not sure it's medium, so I'm taking the harder rating, for two reasons:\n- The shadow has to rebuild each hand card's stay from event order alone. It must catch a card that leaves and returns inside one step, and the order of `unlucky` cues relative to hand entries.\n- A fuzz check like this will probably turn up real bugs in `heroic.rs`, `play_steps.rs` or `unlucky.rs`. Those would need engine rule fixes, which the rule rates hard.\n\n<!-- bot: {\"difficulty\": \"hard\", \"why\": \"Rule 1: the new fuzz oracle must mirror Heroic progress rules in crates/engine/src/ (heroic.rs, play_steps.rs, unlucky.rs) from event order alone, and failures it finds are engine-rules fixes; torn, so hard.\"} -->",
+    "provider": "claude-7",
+    "reason": "planned on sonnet",
+    "trail": "- said: I'll start with the code the monitor has to mirror.\n- Bash: {\"command\": \"sed -n 50,90p crates/engine/src/heroic.rs && sed -n 225,380p crates/engine/src/heroic.rs && sed -n 15,50p crates/engine/src/unlucky.rs && grep -n \\\"note_play\\\" -r crates/engine/src | hea\u2026\n- Bash: {\"command\": \"grep -n \\\"I4\\\\b\\\\|stint\\\\|fn check_\\\\|pub struct\\\\|pub fn \\\\|^mod tests\\\\|^ fn i4\\\" crates/engine/src/testkit/invariants.rs | head -150; wc -l crates/engine/src/testkit/invariants.rs\"}\n- said: Rated hard. The change is test-only: a monitor in `crates/engine/src/testkit/invariants.rs`, in a file that already runs to about 7,800 lines. I'm still not sure it's medium, so I'm taking the harder rating, for two reasons: - The shadow has to rebuild each hand card's stay from event order alone. \u2026"
+  },
+  "journal": "# Journal of #8246\n\nEvery night-bot run on #8246, and on the pull requests that close it, adds a section here when it ends, oldest first (`bot/harness/journal.py`). The next run reads the end of this file, as `.bot-journal.md` in its worktree, before it starts.\n\n<!-- jackioh-bot:run -->\n## 2026-12-18 10:29 UTC \u00b7 plan #8246 \u00b7 `claude-7` \u00b7 planned\n\n[run](https://github.com/Jlore-Studios/JackiOh/actions/runs/50275695792) on `claude-7` (`opus` (strong)). It ended **planned**: planned on sonnet\nModel calls: 1, 0.3 model minutes.\nTokens: 4 in / 1637 out / 53255 cached, $0.10.\nSession: fresh: none was kept for this item. This run's: kept no session: this plan ended planned, so no run of #8246 goes on from it.\nIts work ended at `23c1038ed2cd` on `bot/issue-8246`.\n\n| # | When (UTC) | Step | Why | Took | What came of it |\n|---|---|---|---|---|---|\n| 1 | 10:27 | start | from `origin/main` |  | at `23c1038ed2cd` |\n| 2 | 10:27 | plan (`sonnet`) | plan the item before anyone builds it | 0.3 min, 1641 tok, $0.10 | ended, 3 turns |\n\n<details><summary>The builder's notes when it stopped</summary>\n\n````markdown\n# Plan (sonnet, medium)\n\nRated hard. The change is test-only: a monitor in `crates/engine/src/testkit/invariants.rs`, in a file that already runs to about 7,800 lines. I'm still not sure it's medium, so I'm taking the harder rating, for two reasons:\n- The shadow has to rebuild each hand card's stay from event order alone. It must catch a card that leaves and returns inside one step, and the order of `unlucky` cues relative to hand entries.\n- A fuzz check like this will probably turn up real bugs in `heroic.rs`, `play_steps.rs` or `unlucky.rs`. Those would need engine rule fixes, which the rule rates hard.\n\n<!-- bot: {\"difficulty\": \"hard\", \"why\": \"Rule 1: the new fuzz oracle must mirror Heroic progress rules in crates/engine/src/ (heroic.rs, play_steps.rs, unlucky.rs) from event order alone, and failures it finds are engine-rules fixes; torn, so hard.\"} -->\n\n# Notes\n````\n\n</details>\n",
+  "usage_facts": {
+    "queued_at": "2026-12-18T10:22:25Z",
+    "claimed_at": "2026-12-18T10:30:54Z",
+    "previous_provider": "claude-7",
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#7861 skipped: it waits for #7860 to close first",
+    "#7862 skipped: it waits for #7860, #7861 to close first",
+    "#7863 skipped: it waits for #7860, #7861, #7862 to close first",
+    "#7864 skipped: it waits for #7860, #7861, #7862, #7863 to close first",
+    "#7865 skipped: it waits for #7860, #7861, #7862, #7863, #7864 to close first",
+    "#7980 skipped: it waits for #7979 to close first",
+    "#7981 skipped: it waits for #7979 to close first",
+    "#7982 skipped: it waits for #7979 to close first",
+    "#7983 skipped: it waits for #7979 to close first",
+    "#7984 skipped: it waits for #7979 to close first",
+    "#7985 skipped: it waits for #7979 to close first",
+    "#7986 skipped: it waits for #7979 to close first",
+    "#7987 skipped: it waits for #7979 to close first",
+    "#7988 skipped: it waits for #7979 to close first",
+    "#7989 skipped: it waits for #7979 to close first",
+    "#7990 skipped: it waits for #7979 to close first",
+    "#7991 skipped: it waits for #7979 to close first",
+    "#7992 skipped: it waits for #7979 to close first",
+    "#7993 skipped: it waits for #7979 to close first",
+    "#7994 skipped: it waits for #7979 to close first",
+    "#7995 skipped: it waits for #7979 to close first",
+    "#7996 skipped: it waits for #7979 to close first",
+    "#7997 skipped: it waits for #7979 to close first",
+    "#7998 skipped: it waits for #7979 to close first",
+    "#7999 skipped: it waits for #7979 to close first",
+    "#8000 skipped: it waits for #7980, #7981, #7982, #7983, #7984, #7985, #7986, #7987, #7988, #7989, #7990, #7991, #7992, #7993, #7994, #7995, #7996, #7997, #7998, #7999 to close first",
+    "#8001 skipped: it waits for #8000 to close first",
+    "#8230 skipped: it waits for #8229 to close first"
+  ]
+}
