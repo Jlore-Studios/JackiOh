@@ -52681,7 +52681,9 @@
     "8002": {
       "action": "build",
       "asks": [],
+      "died": 0,
       "failures": 0,
+      "forced": false,
       "handoff": {
         "at": "2026-12-18T09:00:02Z",
         "family": "muse",
@@ -52691,6 +52693,7 @@
         "reason": "planned on muse-spark-1.3-contributor",
         "trail": "- Planned.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-8002 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-8002/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "kind": "build",
       "last_findings": [],
       "live": "building",
