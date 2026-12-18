@@ -489,6 +489,8 @@ describe("#7765 a wake only the sweep caused stops once it answers", () => {
     ctx: { container: { running: boolean } };
     boot: () => void;
     letPersonThrough: () => void;
+    /** Resolves when the nth `startAndWaitForPorts` call (from 1) has begun waiting on the boot. */
+    started: (nth: number) => Promise<void>;
   }> {
     const { server, library, ctx } = await sleepingServer();
     let boot!: () => void;
@@ -508,30 +510,33 @@ describe("#7765 a wake only the sweep caused stops once it answers", () => {
       letPersonThrough = resolve;
     });
     const start = library.startAndWaitForPorts.bind(library);
+    // An observable point to wait for, not a count of event-loop turns: the image check's digest runs off the loop.
+    const begun: (() => void)[] = [];
+    const began = [new Promise<void>((resolve) => begun.push(resolve)), new Promise<void>((resolve) => begun.push(resolve))];
     let starts = 0;
     library.startAndWaitForPorts = async (options) => {
       const call = ++starts;
+      begun[call - 1]?.();
       await start(options);
       if (call > 1) await person;
     };
-    return { server, library, ctx, boot, letPersonThrough };
+    return { server, library, ctx, boot, letPersonThrough, started: (nth) => began[nth - 1] ?? Promise.resolve() };
   }
 
   it("#8166 a person arriving while the sweep boots the container keeps it up", async () => {
-    const { server, library, ctx, boot, letPersonThrough } = await bootingServer();
+    const { server, library, ctx, boot, letPersonThrough, started } = await bootingServer();
     const sweeping = server.sweepDaily();
-    await settle();
+    await started(1);
     const answering = server.fetch(new Request("https://jackioh.com/api/catalog"));
-    await settle();
+    await started(2);
 
     boot();
-    await settle();
-    // The sweep has answered; the person is still waiting on the boot, and the container is not stopped.
+    // The sweep answers once it has decided about the stop, while the person is still waiting on the boot.
+    expect(await sweeping).toBe(200);
     expect(library.stops).toEqual([]);
     expect(ctx.container.running).toBe(true);
 
     letPersonThrough();
-    expect(await sweeping).toBe(200);
     expect(await (await answering).text()).toBe("ok");
     await settle();
     expect(library.stops).toEqual([]);
@@ -545,14 +550,14 @@ describe("#7765 a wake only the sweep caused stops once it answers", () => {
   });
 
   it("#8166 a person who hung up mid-boot no longer holds the container up", async () => {
-    const { server, library, ctx, boot, letPersonThrough } = await bootingServer();
+    const { server, library, ctx, boot, letPersonThrough, started } = await bootingServer();
     library.answer = (request) =>
       request.signal.aborted ? Promise.reject(new Error("The operation was aborted")) : Promise.resolve(new Response("ok"));
     const sweeping = server.sweepDaily();
-    await settle();
+    await started(1);
     const client = new AbortController();
     const answering = server.fetch(new Request("https://jackioh.com/api/catalog", { signal: client.signal }));
-    await settle();
+    await started(2);
     client.abort();
     boot();
     letPersonThrough();
