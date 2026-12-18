@@ -59052,8 +59052,13 @@
     "what": "review #8175 on muse-4"
   },
   "last_sweep": {
-    "at": "2026-12-18T02:36:17Z",
-    "notes": [],
+    "at": "2026-12-18T02:34:03Z",
+    "notes": [
+      "#8171: green and waiting for a person to merge it, so `claude-6` gives up its claim on it",
+      "delivered build #8147 on muse-4 (run 50203957284): built",
+      "started review #8175 on muse-4 (run 50210825477)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` is busy; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is idle, but nothing queued is for it; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #8152 behind #7942, #8091 and #8127 (being built now) (`crates/ai/README.md`, `crates/ai/src/config.rs`, `spec/09-architecture/9.9-practice-ai.md`), until 20:57 at most; #8153 behind #8127 (being built now) (`spec/09-architecture/9.9-practice-ai.md`), until 20:56 at most"
+    ],
     "since": "2026-09-30T11:21:05Z"
   },
   "loop_deliveries": {
@@ -59756,7 +59761,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-18T02:23:57Z",
+  "loop_tick": "2026-12-18T02:34:03Z",
   "machine_disk": {
     "issue": null,
     "reading": {
