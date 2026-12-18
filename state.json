@@ -53175,15 +53175,8 @@
       "taken_asks": []
     },
     "8012": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "50265628615",
-        "model": "sonnet",
-        "provider": "claude-7",
-        "since": "2026-12-18T09:33:06Z",
-        "until": "2026-12-18T10:03:06Z"
-      },
       "failures": 0,
       "forced": false,
       "handoff": {
@@ -53195,10 +53188,9 @@
         "reason": "planned on sonnet",
         "trail": "- Bash: {\"command\": \"cd apps/web/scripts/music/intros && ls; ls cards | head -50; grep -n \\\"Intro\\\\|intro\\\\|held set\\\" /home/runner/work/_temp/work/item-8012/docs/ADDING_CARDS.md | head -60; which fluidsynth\u2026\n- tool error: Exit code 1 README.md cards families gestures.mjs index.mjs orchestral.mjs styles.mjs acclaimed.mjs ai.mjs book.mjs chaos.mjs cn.mjs doctrine.mjs drone.mjs epic.mjs felinor.mjs field-spell.mjs field-\u2026\n- Bash: {\"command\": \"ls spec/rulings | grep -E \\\"R(1352|5825)\\\"; grep -n \\\"vainglorious-0\\\\(5\\\\|6\\\\|7\\\\|8\\\\)\\\" apps/web/src/audio/music-cards.json | head -30; grep -rn \\\"vainglorious\\\" apps/web/scripts/music\u2026\n- Bash: {\"command\": \"cat spec/rulings/R5825000.md | head -60; sed -n 55,64p docs/ADDING_CARDS.md; cat apps/web/scripts/music/intros/README.md | head -80; which fluidsynth ffmpeg; grep -n \\\"stinkyscape-pp\\\\|s\u2026\n- Bash: {\"command\": \"which fluidsynth ffmpeg; echo ---; grep -n \\\"INTRO_CARD_SETS\\\\|INTRO_SETS\\\\|INTRO_SET_GLINT\\\" -r apps/web/scripts/music apps/web/src --include=*.mjs --include=*.ts | head -20; grep -rln \u2026\n- Bash: {\"command\": \"cat spec/pending/7758.md | head -30; grep -rn \\\"Vainglorious\\\" apps/web/scripts apps/web/src/audio/*.ts crates/engine/src/*.rs 2>/dev/null | head; ls crates/cards/src/scripts | head -30;\u2026\n- Bash: {\"command\": \"cd apps/web; sed -n 1,60p scripts/music/intros/cards/human.mjs | cut -c1-260; sed -n 30,50p scripts/music/intros/gestures.mjs; sed -n 90,110p scripts/music/intros/index.mjs; sed -n 210,2\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8012; grep -n -i \\\"intro\\\\|glint\\\" docs/vainglorious-set.md | head -30; grep -n -i \\\"intro\\\" spec/pending/7758.md spec/pending/7859.md | head; grep -\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8012; head -12 assets/music/LICENSES.md | cut -c1-300; grep -n \\\"stinkyscapepp\\\\|stinkyscape-pp\\\\|felinorsvshumans-074\\\" assets/music/LICENSES.md | h\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8012; grep -n -i \\\"glint\\\" apps/web/src/net/intro-sameness.test.ts | head -20; sed -n 1,40p apps/web/scripts/music/intros/cards/acclaimed.mjs | cut -\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8012/spec/rulings; for r in R5835005 R5835002 R5835001 R5835006 R5834003 R5831000; do echo \\\"== $r\\\"; sed -n 2,3p $r.md | cut -c1-500; grep -m2 -n \\\"\u2026\n- Write: {\"path\": \"/home/runner/work/_temp/work/item-8012/.bot-plan.md\", \"content\": \"## Decisions\\n\\n- **Renderer first.** `which fluidsynth ffmpeg` finds neither in the planning sandbox. The builder checks a\u2026\n- said: Planned."
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-7",
       "owner_since": "2026-12-18T09:22:57Z",
       "owner_why": "it plans it",
@@ -53211,9 +53203,9 @@
       "provider": "claude-7",
       "queued_at": "2026-12-17T08:16:05Z",
       "requested_by": "jgoetzmann",
-      "run_id": "50265628615",
+      "run_id": "pending:8d9545b4-1797586433",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-18T09:22:57Z",
+      "started_at": "2026-12-18T09:34:49Z",
       "stop_requested": false,
       "taken_asks": []
     },
@@ -62168,9 +62160,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-18T09:29:31Z",
+    "at": "2026-12-18T09:34:49Z",
     "url": "",
-    "what": "plan #8011 on claude-1"
+    "what": "build #8012 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-18T09:05:35Z",
