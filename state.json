@@ -64706,11 +64706,11 @@
       "action": "plan",
       "asks": [],
       "difficulty_by": {
-        "at": "2026-12-18T15:54:17Z",
+        "at": "2026-12-18T16:03:27Z",
         "difficulty": "medium",
-        "provider": "claude-7",
-        "tier": "strong",
-        "why": "the after-merge spot-check's follow-up of #7948, a medium change"
+        "provider": "claude-3",
+        "tier": "medium",
+        "why": "No hard line holds: it is web CSS and TSX in apps/web plus e2e spec 63, with no engine, AI, migration or cross-crate design, and well under 40 files."
       },
       "failures": 0,
       "forced": false,
