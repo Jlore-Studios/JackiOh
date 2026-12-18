@@ -57763,6 +57763,13 @@
     "8155": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-18T00:20:05Z",
+        "difficulty": "medium",
+        "provider": "muse-4",
+        "tier": "medium",
+        "why": "No hard line holds: not engine rules, not the AI's decisions or search, not cross-crate design, not a migration, not ~40 files \u2014 it is a one-cell notebook palette change."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
