@@ -89460,10 +89460,6 @@
   "suggest": {
     "asks": [],
     "auto": {
-      "8252": {
-        "at": "2026-12-18T10:55:22Z",
-        "why": "Confirmed the six hand-rolled storage-JSON reads remain on main beside the shared reader in storage.ts:68, completing three merged passes with no open overlap."
-      },
       "8253": {
         "at": "2026-12-18T10:55:27Z",
         "why": "Confirmed ?cost=abc becomes NaN via cardStatsOptionsOf in stats.tsx:466 into cost=NaN in api.ts:1950 while sort, mode and face all fall back."
@@ -89532,7 +89528,8 @@
       "2026-12-18T08:50:49Z",
       "2026-12-18T10:22:10Z",
       "2026-12-18T10:22:10Z",
-      "2026-12-18T10:34:51Z"
+      "2026-12-18T10:34:51Z",
+      "2026-12-18T10:55:29Z"
     ],
     "decided": [
       {
