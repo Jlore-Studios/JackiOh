@@ -61293,14 +61293,14 @@
       "cleared": {
         "approver": {
           "family": "claude",
-          "model": "opus",
+          "model": "sonnet",
           "provider": "claude-7",
-          "tier": "strong"
+          "tier": "medium"
         },
-        "at": "2026-12-18T15:14:39Z",
-        "built_by": "claude-7",
-        "by": "`claude` (strong)",
-        "sha": "7f7d1b089c6d82e652ced8ba1c911a42b62e53b8"
+        "at": "2026-12-18T18:52:07Z",
+        "built_by": "muse-4",
+        "by": "`claude` (medium)",
+        "sha": "daebae32c1d77b91217a65aa93669893c913c7d8"
       },
       "cross_rounds": 0,
       "died": 0,
