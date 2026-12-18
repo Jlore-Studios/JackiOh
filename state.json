@@ -65896,9 +65896,11 @@
         "sha": "d09a88f8053b2fa3e69a122e422d35f9b8549fdd"
       },
       "cross_rounds": 0,
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-18T18:57:43Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-18T19:37:14Z",
         "family": "claude",
@@ -65908,6 +65910,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md | head -30; sed -n 110,125p scripts/failures.py; grep -n \\\"report_header_and_signature_separator_match_failures_py_reader\\\" crates/tools/src/fuzz.rs; grep -n \\\"duos_fai\u2026\n- Bash: {\"command\": \"sed -n 6435,6560p crates/tools/src/fuzz.rs; echo ------; sed -n 1570,1610p crates/tools/src/duos_fuzz.rs; grep -n \\\"mod tests\\\" crates/tools/src/duos_fuzz.rs\"}\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='crates/tools/src/fuzz.rs'\\ns=open(p).read()\\nold_start=s.index(\\\" /// `scripts/failures.py` files the fuzz text report by `FUZZ_HEADER`\\\")\\nold_end=s.index(\\\" #[tes\u2026\n- Bash: {\"command\": \"cargo test -p jackioh-tools --bins -- report_header_and_signature_separator duos_failure_report_first_line 2>&1 | tail -15\", \"timeout\": 600000}\n- said: Now the failure path (rename temporarily), then clippy.\n- Bash: {\"command\": \"cp scripts/failures.py /tmp/failures.bak\\nsed -i 's/^FUZZ_HEADER = /FUZZ_HEAD = /; s/^DUOS_SEED = /DUOS_SEEDS = /; s/^FUZZ_SIGNATURE = /FUZZ_SIG = /' scripts/failures.py\\ncargo test -p j\u2026\n- Bash: {\"command\": \"cargo jackioh comments check 2>&1 | tail -5\", \"timeout\": 900000}\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the last three triage patterns are read live from failures.py\"} --> `FUZZ_HEADER`, `FUZZ_SIGNATURE` and `DUOS_SEED` are now read live from `scripts/failures.py` in their pin tests, so none of the three is quoted as a literal any more. This is test-only;\u2026"
       },
+      "interruptions": 0,
       "issue": 8305,
       "kind": "review",
       "live": "reviewing",
