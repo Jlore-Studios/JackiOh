@@ -86482,10 +86482,6 @@
       "refused_until": "2026-12-18T17:17:32Z",
       "spent": [
         {
-          "at": "2026-12-14T07:32:54Z",
-          "minutes": 0.3
-        },
-        {
           "at": "2026-12-14T07:49:29Z",
           "minutes": 7.0
         },
@@ -87280,17 +87276,21 @@
         {
           "at": "2026-12-18T19:54:49Z",
           "minutes": 1.4
+        },
+        {
+          "at": "2026-12-18T20:24:08Z",
+          "minutes": 13.0
         }
       ],
       "usage": {
         "five_hour": {
           "resets_at": "2026-12-18T22:18:00Z",
-          "utilization": 0.8
+          "utilization": 0.86
         },
-        "observed_at": "2026-12-18T19:54:49Z",
+        "observed_at": "2026-12-18T20:24:08Z",
         "seven_day": {
           "resets_at": "2026-12-21T00:00:00Z",
-          "utilization": 0.92
+          "utilization": 0.94
         },
         "status": "allowed"
       }
@@ -95165,7 +95165,9 @@
   "usage_spool": {
     "readings": [
       "2026-12-18T20:21:31Z,claude-3,stream,call,50380530642,17,2026-12-18T23:00:00Z,,,allowed,,,",
-      "2026-12-18T20:19:55Z,muse-3,usage-command,before,50380227400,91,2026-12-18T22:18:00Z,96,2026-12-21T00:00:00Z,allowed,100,100,"
+      "2026-12-18T20:19:55Z,muse-3,usage-command,before,50380227400,91,2026-12-18T22:18:00Z,96,2026-12-21T00:00:00Z,allowed,100,100,",
+      "2026-12-18T20:01:55Z,muse-2,usage-command,before,50377166213,85,2026-12-18T22:18:00Z,94,2026-12-21T00:00:00Z,allowed,100,100,",
+      "2026-12-18T20:12:01Z,muse-2,usage-command,call,50377166213,86,2026-12-18T22:18:00Z,94,2026-12-21T00:00:00Z,allowed,100,100,"
     ],
     "runs": [
       "2026-12-18T20:21:31Z,50380530642,claude-3,opus,plan,8321,medium,planned,,0.1,2,160,22703,0.0647,17,17,,,6.3,,fresh,other,1,,,",
