@@ -62758,36 +62758,32 @@
     "8254": {
       "action": "revise",
       "asks": [],
-      "audit_tier": "medium",
+      "audit_tier": "",
       "cross_rounds": 1,
       "died": 0,
       "difficulty": "medium",
       "failures": 0,
-      "feedback_since": "2026-12-18T10:48:48Z",
+      "feedback_since": "2026-12-18T12:48:52Z",
       "forced": false,
       "interruptions": 0,
       "issue": 8247,
       "kind": "revise",
-      "last_findings": [
-        {
-          "claim": "The test 'holds every action of the open tab while a request is out' no longer proves that `working` disables Give XP, Give Jlore or Set, because those buttons are now disabled in that test whether or not a request is out.",
-          "evidence": "The test opens the account tab, clicks Fill, then asserts `toBeDisabled()` on xpGive, jloreGive, questGive and ratingSet('random'). It never types into the XP, Jlore or rating fields, so each is empty and `usableNumber('')` is undefined. Holdings.tsx:107 and :132 and Rating.tsx:67 now read `disabled={working || <amount> === undefined}`. Deleting `working ||` from those three buttons would leave this test and every other test green. That drops coverage the test had before the change, and the rule is never to weaken a check. The builder's report doesn't mention it. Fix: in that test, type valid values into xpInput, jloreInput and ratingInput('random') before clicking Fill, so each button is enabled until `working` disables it. Optionally also assert each was enabled before the click.",
-          "severity": "blocking",
-          "where": "apps/admin/src/Dashboard.test.tsx:566-578"
-        }
-      ],
+      "last_findings": [],
       "live": "revising",
       "pending_request": false,
       "provider": "claude-8",
+      "question": "",
       "queued_at": "2026-12-18T12:45:39Z",
       "review_floor": "",
       "review_notes": "",
+      "round_tier": "medium",
       "run_id": "50298611829",
       "runs_on": "ubuntu-latest",
-      "source": "cross-review",
+      "source": "",
       "started_at": "2026-12-18T12:48:52Z",
       "stop_requested": false,
       "taken_asks": [],
+      "verdict_rounds": 0,
       "votes": {
         "approvals": [
           "muse"
