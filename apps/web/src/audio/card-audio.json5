@@ -2025,7 +2025,7 @@
       hurt: { effect: "crystalHum" },
     },
     "meditative-039-6": { // Cosmic Jade
-      cast: { voice: "diva", effect: ["crystalHum", "chime"] },
+      cast: { voice: "diva", effect: ["crystalHum", "sparkleTail"] },
     },
     "meditative-040": { // Feng Shui
       cast: { voice: "crone", effect: ["calmWind", "drawRelease", "sparkleTail"] },

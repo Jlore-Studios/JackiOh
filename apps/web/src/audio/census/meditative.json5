@@ -5,8 +5,10 @@
   // R5188001: the cards whose added sounds the census counts (CENSUS_RANGES), one range of catalog ids
   // per line, both ends included. A card part adds its own range as it lands.
   ranges: [
-    // #5194: Meditative's 102 cards and its 30 tokens.
-    ["meditative-001", "meditative-102"],
+    // #5194: Meditative's 102 cards and its 30 tokens. #8190's hidden Cosmic Jade (39.6) stays out: B33 gives
+    // its spell a cast line, and a Token adds none (R5188001).
+    ["meditative-001", "meditative-039-5"],
+    ["meditative-040", "meditative-102"],
   ],
   // R5200000: the ranges' cards that sound on their cast alone (CENSUS_CAST_ONLY), each held to its
   // cast's effects and its ceiling of lines.

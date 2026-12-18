@@ -449,7 +449,8 @@ describe("R8190004 a Glitch hovering over a lot", () => {
     const lot = button(testid.marketBuy(0)).closest("li");
     expect(lot?.getAttribute("data-glitch")).toBe("true");
     expect(lot).toHaveTextContent("0 Credits");
-    expect(lot).not.toHaveTextContent("Mr. Vanilla");
+    // The Glitch hovers over the lot's own card, which stays beneath it.
+    expect(lot?.contains(screen.getByTestId(testid.marketGlitch(0)))).toBe(true);
     fireEvent.click(button(testid.marketBuy(0)));
     expect(marketSent(onAction)).toEqual([BUY_0]);
   });

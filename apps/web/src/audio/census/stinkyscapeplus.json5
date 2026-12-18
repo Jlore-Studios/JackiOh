@@ -7,8 +7,10 @@
   ranges: [
     // #5198 (part 11 of #5187): Stinkyscape+ #1–#90 and their tokens.
     ["stinkyscapeplus-001", "stinkyscapeplus-090"],
-    // #5199: Stinkyscape+ #91–#166, their tokens and the set's named tokens.
-    ["stinkyscapeplus-091", "stinkyscapeplus-t-ai-07"],
+    // #5199: Stinkyscape+ #91–#166, their tokens and the set's named tokens. #8190's hidden Warhero Token Tag
+    // stays out: B33 gives its spell a cast line, and a Token adds none (R5188001).
+    ["stinkyscapeplus-091", "stinkyscapeplus-t-warhero-token"],
+    ["stinkyscapeplus-t-terminus-starship-ark-of-ashes", "stinkyscapeplus-t-ai-07"],
   ],
   // R5200000: the ranges' cards that sound on their cast alone (CENSUS_CAST_ONLY), each held to its
   // cast's effects and its ceiling of lines.
