@@ -1,7 +1,7 @@
 //! R4595002: a child whose step made the seat's other hand cards cheaper (Infinite Assault #72 Overclock to
 //! Infinity's "Your cards cost (0) this turn") is played on beside the beam's best, so the plays the discount
 //! pays for are searched, though a play that adds a unit outranks it a step in. R7036000: so is a child that
-//! played a listed Unit whose Cry or Aura cheapened them.
+//! played a listed Unit whose Cry or Aura cheapened them, R8152000: or KY's Patented Log 2 Utility's Aura.
 
 use jackioh_ai::*;
 use jackioh_engine::testkit::*;
@@ -701,13 +701,13 @@ mod a_discount_unit_is_kept_for_what_it_cheapened_r7036000 {
     }
 
     /// The held card at `index` of the AI's hand.
-    fn held(s: &Scenario, index: usize) -> String {
+    pub(super) fn held(s: &Scenario, index: usize) -> String {
         s.state().players[AI].hand[index].id.clone()
     }
 
     /// Whether a one-line beam keeps a line that opens with the face-up play of the AI's first hand card and
     /// plays `payoff` later, and every line's keys.
-    fn plays_on_to(s: &Scenario, payoff: &str) -> (bool, Vec<Vec<String>>) {
+    pub(super) fn plays_on_to(s: &Scenario, payoff: &str) -> (bool, Vec<Vec<String>>) {
         let granter = held(s, 0);
         let narrow = SearchBudget {
             beam_width: 1,
@@ -807,5 +807,64 @@ mod a_discount_unit_is_kept_for_what_it_cheapened_r7036000 {
         }));
         let (kept, keys) = plays_on_to(&s, &held(&s, 2));
         assert!(kept, "{keys:?}");
+    }
+}
+
+/// R8152000: FvH #92 KY's Patented Log 2 Utility, a (2) Field Spell whose Aura counts costs as their binary
+/// digits (base: every card's, and every card's Attack and Health; Radiant: its controller's costs only).
+mod a_log_2_utility_is_kept_for_what_it_cheapened_r8152000 {
+    use super::a_discount_unit_is_kept_for_what_it_cheapened_r7036000::{held, plays_on_to};
+    use super::*;
+
+    const UTILITY: &str = "felinorsvshumans-092";
+
+    /// The Utility on `radiant`'s face, the Menace and the 4/4 at 4 crystals: the Menace at (2) after it.
+    fn plays_the_menace_after(radiant: bool) -> (bool, Vec<Vec<String>>) {
+        register_cards();
+        let s = scenario(json!({
+            "seed": "r8152000", "active": AI, "turn": 9,
+            "p1": { "hand": [{ "def": UTILITY, "radiant": radiant }, MENACE, VANILLA], "mana": 4, "library": DECK },
+            "p2": { "hand": ["core-011"], "library": DECK },
+        }));
+        plays_on_to(&s, &held(&s, 1))
+    }
+
+    #[test]
+    fn r8152000_a_beam_one_line_wide_plays_the_menace_a_log_2_utility_cheapened() {
+        let (kept, keys) = plays_the_menace_after(false);
+        assert!(kept, "{keys:?}");
+    }
+
+    #[test]
+    fn r8152000_a_beam_one_line_wide_plays_the_menace_a_radiant_log_2_utility_cheapened() {
+        let (kept, keys) = plays_the_menace_after(true);
+        assert!(kept, "{keys:?}");
+    }
+
+    /// Base face beside its own Radiant Menace (18/18, 5/5 under it) and a (4) 7/7 at 5 crystals: the Utility
+    /// then the 7/7 at (3) shrinks both, so the AI plays the 7/7 alone.
+    #[test]
+    fn r8152000_the_ai_keeps_a_log_2_utility_that_would_shrink_its_own_board() {
+        register_cards();
+        let s = scenario(json!({
+            "seed": "r8152000", "active": AI, "turn": 9,
+            "p1": {
+                "hand": [UTILITY, "stand-in (4) 7/7"], "mana": 5, "library": DECK,
+                "field": [{ "def": MENACE, "radiant": true, "lane": 1 }],
+            },
+            "p2": { "hand": ["core-011"], "library": DECK },
+        }));
+        let utility = held(&s, 0);
+        for cursor in 0..3 {
+            let mut options = AiOptions::with_budget(create_rng("r8152000-decide", cursor), AI_BUDGET);
+            let decision = decide(s.state(), AI, &mut options).expect("a decision");
+            let keys: Vec<String> = decision.line.iter().map(action_key).collect();
+            assert!(
+                !decision.line.iter().any(
+                    |action| matches!(action, ActionBody::Play { instance_id, .. } if *instance_id == utility)
+                ),
+                "{keys:?}"
+            );
+        }
     }
 }
