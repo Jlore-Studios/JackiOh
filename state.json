@@ -61073,6 +61073,8 @@
       "suggestion": true
     },
     "8212": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-18T06:00:51Z",
@@ -61086,8 +61088,11 @@
         "trail": "- Bash: {\"command\": \"head -40 .bot-notes.md; sed -n 117p spec/08-catalog/8.14-felinors-vs-humans.md; grep -n \\\"r5237011\\\\|^use\\\\|^ use\\\\|fn held\\\\|fn cost_now\\\\|const BIG\\\\|const BITS\\\" crates/engine/tests/r\u2026\n- Bash: {\"command\": \"sed -n 1125,1225p crates/engine/tests/rules/fvh_lasting.rs; sed -n 440,465p crates/engine/src/numbers.rs; grep -n \\\"pub fn unit_view\\\" crates/engine/src/layers.rs\"}\n- Bash: {\"command\": \"grep -n \\\"pub struct UnitView\\\" -A12 crates/engine/src/layers.rs; sed -n 595,608p crates/engine/src/layers.rs; grep -n \\\"unit_view\\\\|layers::\\\" crates/engine/tests/rules/*.rs | head -5\"}\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='crates/engine/tests/rules/fvh_lasting.rs'\\nt=open(p).read()\\nanchor=\\\" #[test]\\\\n fn r5237011_without_it_nothing_changes() {\\\"\\nnew=''' #[test]\\n fn r5237011_a_unit\u2026\n- Bash: {\"command\": \"until grep -q \\\"test result\\\\|error\\\" /tmp/claude-1001/-home-runner-work--temp-work-item-8185/6a67d09d-b7b6-486b-8969-35fe196f01ff/tasks/b7ve9mdpk.output; do sleep 10; done; sleep 20; ta\u2026\n- said: Passes. Now the mutation check, then spec check.\n- Bash: {\"command\": \"cp crates/engine/src/numbers.rs /tmp/numbers.bak\\npython3 - <<'EOF'\\np='crates/engine/src/numbers.rs'\\nt=open(p).read()\\nt=t.replace(\\\" if !matches!(card.zone, Zone::Field { .. }) {\\\\n r\u2026\n- Bash: {\"command\": \"cp /tmp/numbers.bak crates/engine/src/numbers.rs; git status --short; cargo fmt --check && echo fmt ok; timeout 500 cargo run --release -p jackioh-tools -- spec check 2>&1 | tail -5\", \"t\u2026\n- Bash: {\"command\": \"timeout 110 cargo clippy -p jackioh-engine --all-targets --features testkit -- -D warnings 2>&1 | tail -3\", \"timeout\": 120000}\n- tool error: Exit code 143 Terminated timeout 110 cargo clippy -p jackioh-engine --all-targets --features testkit -- -D warnings 2>&1 | tail -3\n- Bash: {\"command\": \"timeout 590 cargo clippy -p jackioh-engine --all-targets --features testkit -- -D warnings 2>&1 | tail -3\", \"timeout\": 600000}\n- Bash: {\"command\": \"cat >> .bot-notes.md <<'EOF'\\n\\n## State\\nDone: row 92 reworded, new test added, mutation check red/green, fmt/clippy/spec check green. Nothing left.\\nEOF\\ngit diff --stat\"}\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the FvH #92 row reads the Log2 reach its rulings decided\"} --> Row 92 of the Felinors vs Humans notes now says what the game does, and a new test pins it. The engine is untouched. **Spec.** In `spec/08-catalog/8.14-felinors-vs-humans.md` (row 92 only) I\u2026"
       },
       "issue": 8185,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-18T07:01:59Z",
         "from_run": "50236581846",
         "gates": [
           {
@@ -61220,7 +61225,11 @@
         "source": "build",
         "until": "2026-12-18T07:29:50Z"
       },
+      "pending_request": false,
+      "provider": "claude-7",
       "queued_at": "2026-12-18T06:59:50Z",
+      "run_id": "pending:4676978d-1797577282",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17202962320,
@@ -61238,6 +61247,9 @@
         "provider": "claude-7",
         "run": "50236581846"
       },
+      "started_at": "2026-12-18T07:01:59Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -61251,9 +61263,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-18T07:01:10Z",
+    "at": "2026-12-18T07:01:59Z",
     "url": "",
-    "what": "review #8200 on claude-8"
+    "what": "review #8212 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-18T06:49:32Z",
