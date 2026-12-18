@@ -13,9 +13,7 @@
 // filters or refuses (CLAUDE.md rule 7). The view carries nothing while the Marketplace is closed, and
 // then nothing is drawn. Escape and Back (R2127000) close the panel.
 //
-// R8190004: a lot the view marks `glitch` wears a Glitch hovering over its card, as a charm floats over a
-// shop slot: its caption is Glitch's and its price the view's (0); the buy adds a Glitch, after which the
-// next view draws the lot beneath plain. The hover bobs, still under reduced motion (index.css).
+// R8190004: a lot marked `glitch` wears a Glitch over its card, at the view's price (0).
 //
 // The toggle is a button of the control bar (Board.tsx, #2645), which owns whether the panel is open.
 
