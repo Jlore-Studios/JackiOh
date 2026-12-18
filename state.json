@@ -65057,11 +65057,11 @@
       "action": "build",
       "asks": [],
       "difficulty_by": {
-        "at": "2026-12-18T18:06:18Z",
+        "at": "2026-12-18T20:27:07Z",
         "difficulty": "hard",
         "provider": "claude-3",
-        "tier": "medium",
-        "why": "Rule 2 (The AI): the change edits `crates/ai/src/config.rs`, and if the screen keeps it, `trap_reveal` changes the AI's decisions."
+        "tier": "strong",
+        "why": "Rule 2 (The AI): the change is in crates/ai/src/config.rs's AI_EVAL, and if the screen keeps it, trap_reveal changes the AI's decisions"
       },
       "failures": 0,
       "forced": false,
