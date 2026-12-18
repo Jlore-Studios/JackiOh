@@ -60969,6 +60969,13 @@
     "8219": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-18T08:11:26Z",
+        "difficulty": "medium",
+        "provider": "muse-3",
+        "tier": "medium",
+        "why": "No hard-rule line holds: the change is a React memoization cache confined to two files under apps/web/src/game, touching no engine rules, AI, cross-crate design, migration, or 40+ files, so it is medium."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
