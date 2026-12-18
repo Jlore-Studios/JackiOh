@@ -55342,17 +55342,18 @@
       "merge_owner": "claude-3",
       "merged": true,
       "pending_request": false,
-      "provider": "claude-3",
+      "provider": "claude-4",
       "queued_at": "2026-12-18T21:38:36Z",
       "requested_by": "jgoetzmann-bot",
       "review_floor": "",
       "review_notes": "",
       "round_tier": "medium",
-      "run_id": "50393956149",
+      "run_id": "pending:97246c60-1797638125",
       "runs_on": "ubuntu-latest",
       "source": "",
+      "spot_check": true,
       "spot_check_n": 1255,
-      "started_at": "2026-12-18T21:39:51Z",
+      "started_at": "2026-12-18T23:56:07Z",
       "stop_requested": false,
       "verdict_rounds": 1
     },
@@ -56139,9 +56140,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-18T23:51:56Z",
+    "at": "2026-12-18T23:56:07Z",
     "url": "",
-    "what": "spot-check #8310 on claude-4"
+    "what": "spot-check #8311 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-18T23:46:59Z",
@@ -82530,7 +82531,15 @@
         "n": 1255,
         "pr": 8311,
         "queued_at": "2026-12-18T22:38:11Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-4",
+          "tier": "strong"
+        },
+        "run_id": "pending:97246c60-1797638125",
         "sha": "485544f768f2bf4264569cf371aee525411f3e10",
+        "started_at": "2026-12-18T23:56:07Z",
         "status": "queued",
         "title": "Patch: the prompt picker's option drag and the craft editor's palette drag ride the frame tick",
         "tries": 0
