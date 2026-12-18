@@ -52821,7 +52821,7 @@
       "taken_asks": []
     },
     "8005": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
       "file_wait": {
         "behind": [
@@ -52847,22 +52847,21 @@
         "reason": "planned on sonnet",
         "trail": "- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8005; ls; ls .bot-plan.md 2>&1; grep -n \\\"^## \\\\|^### \\\" docs/ADDING_CARDS.md | head -60; ls crates/cards; grep -n \\\"vainglorious-13[5-9]\\\\|vainglori\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8005; sed -n 1,75p docs/ADDING_CARDS.md; sed -n 14660,14700p crates/cards/card-text.yaml; ls crates/cards/tests crates/cards/patches | head -30; ls a\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8005; sed -n 1,80p apps/web/src/writing.test.ts; sed -n 1,60p crates/cards/card-text.yaml; ls crates/tools/tests | head -50; git log --oneline -5 -- \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8005; sed -n 14668,15120p crates/cards/card-text.yaml\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8005; head -c 1500 crates/cards/catalog.json; echo; grep -n \\\"vainglorious-136\\\\b\\\" crates/cards/catalog.json | head -3; grep -n \\\"vainglorious-136\\\\\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8005; mkdir -p /tmp/s; cat > /tmp/s/a.py <<'EOF'\\nimport json,re,sys\\ncat=json.load(open('crates/cards/catalog.json'))\\nids=[k for k in cat if k.star\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8005; awk '/\\\"vainglorious-136\\\"/{f=1} /\\\"vainglorious-181\\\"/{f=0} f' apps/web/src/audio/card-audio.json5 | cut -c1-400\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8005; grep -n \\\"136\\\\|Shoe Seller\\\" JackiOh_Vainglorious_Cards.md | head; grep -n \\\"^| 13[5-7]\\\\|^| 180\\\" spec/08-catalog/8.16-vainglorious.md | cut \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8005; python3 -I - <<'EOF'\\nimport re\\nt=open('JackiOh_Vainglorious_Cards.md').read()\\nparts=re.split(r'\\\\n(?=\\\\*\\\\*\\\\(\\\\d+\\\\))',t)\\nout={}\\nfor p in\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8005; python3 -I - <<'EOF'\\nimport json\\nt=json.load(open('crates/cards/chinese-terms.json'))\\nprint(list(t.keys()))\\nfor sec,v in t.items():\\n if se\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8005; for w in Tribute Heroic Mighty Disciple Marketplace Halcyon \\\"Crystal Infusion\\\" \\\"Weapon Infusion\\\" Boots Credits \\\"Dormant\\\" \\\"Minion\\\" \\\"Los\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8005; python3 -I - <<'EOF'\\nimport re,collections\\nt=open('crates/cards/card-text.yaml',encoding='utf8').read()\\nfl=re.findall(r'^(\\\\S+): #.*\\\\n flav\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8005; python3 -I - <<'EOF'\\nimport re,collections\\nt=open('crates/cards/card-text.yaml',encoding='utf8').read()\\nfl=re.findall(r'^(\\\\S+): #.*\\\\n flav\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8005; sed -n 377,420p docs/ADDING_CARDS.md | cut -c1-600; ls apps/web/src/audio | head -30; git show --stat HEAD~0 --format=%s | head -3; git show --\u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-8005/.bot-plan.md\", \"content\": \"## Decisions\\n\\n- **Scope is words only.** The edits are `crates/cards/card-text.yaml` entries `vainglorious-136` \\u20\u2026\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-8005/.bot-plan.md\", \"old_string\": \"(#14440 and #14532 do the same)\", \"new_string\": \"(the entries at `card-text.yaml` lines 14440\u2026\n- said: Planned."
       },
-      "in_lane": true,
       "kind": "build",
-      "live": "planning",
-      "owner": "claude-7",
-      "owner_since": "2026-12-18T08:55:49Z",
-      "owner_why": "it plans it",
+      "live": "building",
+      "owner": "muse-2",
+      "owner_since": "2026-12-18T11:30:57Z",
+      "owner_why": "handed off from `claude-7`: `claude-7` is busy: its lanes are all taken",
       "pending_request": false,
       "planned_at": "2026-12-18T09:12:14Z",
       "planned_by": "`claude-7` (claude, `sonnet`, medium)",
       "planned_by_id": "claude-7",
       "planned_model": "sonnet",
       "planned_tier": "medium",
-      "provider": "claude-7",
-      "run_id": "50261260663",
+      "provider": "muse-2",
+      "run_id": "pending:65fabdbc-1797593406",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-18T08:55:49Z",
+      "started_at": "2026-12-18T11:30:57Z",
       "stop_requested": false,
       "taken_asks": []
     },
@@ -62776,9 +62775,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-18T11:23:58Z",
+    "at": "2026-12-18T11:30:57Z",
     "url": "",
-    "what": "build #8003 on muse-1"
+    "what": "build #8005 on muse-2"
   },
   "last_sweep": {
     "at": "2026-12-18T11:21:38Z",
