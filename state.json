@@ -65118,6 +65118,13 @@
     "8306": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-18T18:30:27Z",
+        "difficulty": "medium",
+        "provider": "claude-3",
+        "tier": "medium",
+        "why": "Test-only change in crates/tools (one shared test helper plus one unit test); touches no engine, AI, migration or cross-crate contract, and is far under 40 files."
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
