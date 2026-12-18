@@ -85974,7 +85974,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "8191": {
+        "at": "2026-12-18T04:13:42Z",
+        "why": "Confirmed on main: get_players refuses only an over-long search (stats.rs:3941) while admin refuses a base under 2 chars (admin.rs:933), and the stats page sends every typed prefix with no floor (stats.tsx:1276), so approve with the plan measuring 1- and 2-char terms before and after."
+      }
+    },
     "auto_approved": [
       "2026-12-17T03:35:59Z",
       "2026-12-17T05:16:01Z",
