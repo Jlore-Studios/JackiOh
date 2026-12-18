@@ -91278,13 +91278,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-09T16:49:12Z",
-        "number": 6237,
-        "title": "Patch: Felinors vs Humans cards sound when they are hit and when their turn hooks and Activates fire, as every other set's cards do",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-09T14:51:54Z",
         "number": 6226,
         "title": "Patch: the empty held-packs shelf's Card packs button shows the packs for sale instead of doing nothing",
@@ -92676,16 +92669,18 @@
         "title": "Patch: Start disconnect grace for an absent seat after a restart or no-show",
         "verdict": "came to nothing",
         "why": "closed unbuilt by a person (completed)"
+      },
+      {
+        "at": "2026-12-18T17:39:23Z",
+        "number": 8296,
+        "reason": "No leak exists on main: haptics/settings.ts:37-39 re-registers the same onStorage reference, which the DOM dedupes, as the comment at :32-35 says, so mounts never stack updates",
+        "title": "Patch: refcount the haptics settings storage listener like its siblings do",
+        "verdict": "auto-rejected",
+        "why": "rejected by the judge"
       }
     ],
     "declined": [
       {
-        "at": "2026-12-09T16:49:12Z",
-        "number": 6237,
-        "title": "Patch: Felinors vs Humans cards sound when they are hit and when their turn hooks and Activates fire, as every other set's cards do",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-09T14:51:54Z",
         "number": 6226,
         "title": "Patch: the empty held-packs shelf's Card packs button shows the packs for sale instead of doing nothing",
@@ -93878,6 +93873,13 @@
         "number": 347,
         "title": "Patch: Start disconnect grace for an absent seat after a restart or no-show",
         "why": "closed unbuilt by a person (completed)"
+      },
+      {
+        "at": "2026-12-18T17:39:23Z",
+        "number": 8296,
+        "reason": "No leak exists on main: haptics/settings.ts:37-39 re-registers the same onStorage reference, which the DOM dedupes, as the comment at :32-35 says, so mounts never stack updates",
+        "title": "Patch: refcount the haptics settings storage listener like its siblings do",
+        "why": "rejected by the judge"
       }
     ],
     "idle_since": "2026-12-18T17:37:05Z",
