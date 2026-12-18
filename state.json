@@ -62346,6 +62346,7 @@
       "run_id": "50338205958",
       "runs_on": "ubuntu-latest",
       "source": "",
+      "spot_check_n": 1240,
       "started_at": "2026-12-18T16:27:43Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -91357,9 +91358,33 @@
         "title": "Patch: in-game chrome draws over the board and never resizes it",
         "tries": 0,
         "verdict": "findings"
+      },
+      {
+        "approver": {
+          "family": "claude",
+          "model": "sonnet",
+          "provider": "claude-1",
+          "tier": "medium"
+        },
+        "builder": {
+          "family": "claude",
+          "provider": "claude-4"
+        },
+        "difficulty": "medium",
+        "every": 5,
+        "head": "b32dcc49c113d8fbcbce9d4dea3d92cbd492db0c",
+        "issue": 8010,
+        "merged_at": "2026-12-18T17:44:07Z",
+        "n": 1240,
+        "pr": 8240,
+        "queued_at": "2026-12-18T17:44:07Z",
+        "sha": "49ae5e710e079d921410bfc7cc855bf3e4511f6d",
+        "status": "queued",
+        "title": "Patch: Vainglorious P2, the FX of Shooty Minion to The Forgotten",
+        "tries": 0
       }
     ],
-    "count": 1239
+    "count": 1240
   },
   "statistics": {
     "at": "2026-12-18T17:40:35Z"
