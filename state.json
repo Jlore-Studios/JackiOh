@@ -57695,6 +57695,13 @@
     "8152": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-18T00:11:29Z",
+        "difficulty": "hard",
+        "provider": "muse-1",
+        "tier": "medium",
+        "why": "Rule 2 (its decisions or its search, crates/ai/src/) decides it because the change lists felinorsvshumans-092 in discount_def_ids and adds beam discount-line tests in crates/ai."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
