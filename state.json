@@ -59596,7 +59596,8 @@
     "8191": {
       "owner": "muse-3",
       "owner_since": "2026-12-18T04:13:39Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "0aed8839a3551c80",
@@ -86062,13 +86063,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-22T16:02:25Z",
-        "number": 4471,
-        "title": "Patch: an e2e test that passes only on its retry is named in every run, and fails the daily run",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-22T06:18:47Z",
         "number": 4467,
         "title": "Patch: a daily test holds the ladder skill knob's order, full skill over mid over miss",
@@ -87460,6 +87454,13 @@
         "title": "Patch: practice offers a Beginner opponent below Easy, one that starts behind",
         "verdict": "came to nothing",
         "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-18T04:13:47Z",
+        "number": 8191,
+        "title": "Patch: the public players search takes at least the username floor, as the admin search does",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
       }
     ],
     "declined": [
