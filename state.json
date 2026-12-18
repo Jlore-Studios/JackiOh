@@ -65254,6 +65254,8 @@
       }
     },
     "8308": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-18T17:15:43Z",
@@ -65267,8 +65269,11 @@
         "trail": "- Bash: {\"command\": \"sed -n 1,60p .bot-notes.md | head -80; git status --short; tail -30 .bot-journal.md\"}\n- Bash: {\"command\": \"cargo fmt --check && echo FMT_OK; cargo jackioh comments check 2>&1 | tail -5; cargo jackioh spec check 2>&1 | tail -3\", \"timeout\": 600000}\n- Bash: {\"command\": \"cargo clippy -p jackioh-engine --all-targets -- -D warnings 2>&1 | tail -5; cargo test -p jackioh-engine --features testkit --lib i31 2>&1 | tail -18\", \"timeout\": 900000}\n- Bash: {\"command\": \"cargo test -p jackioh-engine --features testkit --test 'rules*' 2>&1 | grep -E \\\"test result|FAILED|failed\\\" ; cargo jackioh fuzz --seeds 200 2>&1 | tail -6\", \"timeout\": 1800000}\n- Bash: {\"command\": \"cargo jackioh fuzz --seeds 200 2>&1 | grep -iE \\\"violation|fail|I31|games\\\" | head; git status --short\", \"timeout\": 900000}\n- Bash: {\"command\": \"cat >> .bot-notes.md <<'EOF'\\n\\n## Log (pass 3, sonnet)\\n- Reran all proofs on the branch as-is: fmt, comments check, spec check, clippy -p engine, 11/11 I31 tests, rules 3639+702+1229, \u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the fuzz holds discarded Cast-on-Discard cards to the cast R5865010 owes them\"} --> ## What changed I added a new monitor invariant, **I31**, to `crates/engine/src/testkit/invariants.rs`. It is the only file touched. A fuzz game now fails with the card \u2026"
       },
       "issue": 8245,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-18T18:19:27Z",
         "from_run": "50347321528",
         "gates": [
           {
@@ -65401,7 +65406,11 @@
         "source": "build",
         "until": "2026-12-18T18:48:04Z"
       },
+      "pending_request": false,
+      "provider": "claude-4",
       "queued_at": "2026-12-18T18:18:04Z",
+      "run_id": "pending:e24966e6-1797617933",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17252919939,
@@ -65419,6 +65428,9 @@
         "provider": "claude-4",
         "run": "50347321528"
       },
+      "started_at": "2026-12-18T18:19:27Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -65432,9 +65444,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-18T18:15:01Z",
+    "at": "2026-12-18T18:19:27Z",
     "url": "",
-    "what": "plan #8305 on claude-3"
+    "what": "review #8308 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-18T17:48:19Z",
