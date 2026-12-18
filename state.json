@@ -57792,10 +57792,13 @@
           8127
         ],
         "ends": "2026-12-18T02:56:04Z",
+        "lifted": true,
+        "lifted_at": "2026-12-18T02:56:59Z",
         "paths": [
           "spec/09-architecture/9.9-practice-ai.md"
         ],
-        "since": "2026-12-18T00:56:04Z"
+        "since": "2026-12-18T00:56:04Z",
+        "why": "it waited 120 minutes behind #8127, the most an item waits for files it shares (`hold_minutes`), so it is built anyway"
       },
       "forced": false,
       "handoff": {
