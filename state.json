@@ -87492,41 +87492,6 @@
           "provider": "muse"
         },
         "difficulty": "medium",
-        "done_at": "2026-12-01T19:02:25Z",
-        "every": 5,
-        "findings": 0,
-        "head": "22fd9930c355c420c9e3100bf7408a4581ec1111",
-        "issue": 5626,
-        "merged_at": "2026-12-01T18:12:15Z",
-        "n": 735,
-        "pr": 5630,
-        "queued_at": "2026-12-01T18:12:15Z",
-        "reviewer": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-3",
-          "tier": "strong"
-        },
-        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/46720165432",
-        "sha": "71ea7416874577db8531f5378cd32506749f415f",
-        "started_at": "2026-12-01T18:54:18Z",
-        "status": "done",
-        "title": "Patch: each pack of an Open all counts its set's progress from where the pack before it left it, and Reveal all slams a NEW stamp only for a new card still face down",
-        "tries": 0,
-        "verdict": "clean"
-      },
-      {
-        "approver": {
-          "family": "muse",
-          "model": "muse-spark-1.3-contributor",
-          "provider": "muse",
-          "tier": "medium"
-        },
-        "builder": {
-          "family": "muse",
-          "provider": "muse"
-        },
-        "difficulty": "medium",
         "done_at": "2026-12-01T22:15:56Z",
         "every": 5,
         "findings": 1,
@@ -90998,7 +90963,10 @@
           "provider": ""
         },
         "difficulty": "medium",
+        "done_at": "2026-12-18T15:54:16Z",
         "every": 5,
+        "findings": 3,
+        "follow_up": 8289,
         "head": "6e84c93382735fdc6e9cf535d04264762f019d96",
         "issue": 7906,
         "merged_at": "2026-12-18T15:43:11Z",
@@ -91011,12 +90979,13 @@
           "provider": "claude-7",
           "tier": "strong"
         },
-        "run_id": "pending:5231c0a2-1797608624",
+        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/50329913292",
         "sha": "a04cdab2f09bf05637fc66201d48b3a802733f41",
         "started_at": "2026-12-18T15:44:28Z",
-        "status": "queued",
+        "status": "done",
         "title": "Patch: in-game chrome draws over the board and never resizes it",
-        "tries": 0
+        "tries": 0,
+        "verdict": "findings"
       }
     ],
     "count": 1235
