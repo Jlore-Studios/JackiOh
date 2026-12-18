@@ -1447,6 +1447,11 @@ pub struct MarketOffer {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub tuning: Option<Tuning>,
+    /// R8190004: a free Glitch hovers over the lot until its owner buys one or their next roll; a buy of the
+    /// lot then adds Glitch for 0 Credits. Only ever `Some(true)`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional, type = "true"))]
+    pub glitch: Option<bool>,
 }
 
 /// R1853002: what a Resource of `def_id` sells for at the Marketplace this turn, on each face.
@@ -1668,6 +1673,11 @@ pub struct PlayerState {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub jade: Option<i32>,
+    /// R8190007: whether this player became a Jade Beauty at a Jade Counter of 100 (`effects::jade`); public,
+    /// only ever `Some(true)` (D14).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional, type = "true"))]
+    pub jade_beauty: Option<bool>,
     /// R844 (Meditative #18, #19): the `turns_started` index through which this player's refreshes give 0
     /// mana. Absent while no loss covers a future refresh, so a game that never loses one hashes as before.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -2537,6 +2547,7 @@ pub fn create_player_state() -> PlayerState {
         hand_cap: None,
         revealed_hand_cards: None,
         jade: None,
+        jade_beauty: None,
         lost_refresh_through: None,
         mana_crystals: None,
         stolen_mana_crystals: None,

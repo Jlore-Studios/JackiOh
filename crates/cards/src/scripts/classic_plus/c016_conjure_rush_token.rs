@@ -201,6 +201,11 @@ mod tests {
                 let lucky = heads_at(&s, 2);
                 assert!(lucky || !plain, "Lucky never turns heads to tails");
                 s.play(CARD, json!({}));
+                // R8190003: a Rush Token's own 1-in-100 GIGA roll is proven in t_rush.rs; a seed on
+                // which the token rolls it is skipped.
+                if s.card(&first_token(&s)).giga.is_some() {
+                    continue;
+                }
                 let keys = gained(&s, &first_token(&s)).len();
                 assert_eq!(keys, if lucky { HEADS } else { TAILS }, "{seed}");
                 turned |= lucky && !plain;

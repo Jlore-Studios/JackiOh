@@ -13,6 +13,10 @@
 // filters or refuses (CLAUDE.md rule 7). The view carries nothing while the Marketplace is closed, and
 // then nothing is drawn. Escape and Back (R2127000) close the panel.
 //
+// R8190004: a lot the view marks `glitch` wears a Glitch hovering over its card, as a charm floats over a
+// shop slot: its caption is Glitch's and its price the view's (0); the buy adds a Glitch, after which the
+// next view draws the lot beneath plain. The hover bobs, still under reduced motion (index.css).
+//
 // The toggle is a button of the control bar (Board.tsx, #2645), which owns whether the panel is open.
 
 import { useCallback, useId, useRef, useState, type ReactElement } from "react";
@@ -24,6 +28,7 @@ import { CardFace, faceModel, upgradeLines, useInspectTrigger } from "../cards/i
 import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
 import { BackLayer } from "../net/backLayers.ts";
 import { useCardInfo } from "./catalog.ts";
+import { GLITCH_DEF_ID } from "../wire/engineConfig.ts";
 import { testid } from "./contract.ts";
 import { liveFace } from "./faces.ts";
 import "./market.css";
@@ -87,14 +92,27 @@ function Offer(props: {
     offer.card === undefined
       ? faceModel({ defId: offer.defId, def: info.def, name: info.name, radiant, chinese: false, inPlay: {} })
       : liveFace(info, offer.card, { inHand: true });
-  const name = readerName(offer.defId, info.name, info.def);
+  const glitched = offer.glitch === true;
+  const glitch = useCardInfo(GLITCH_DEF_ID, false);
+  const glitchFace = faceModel({ defId: GLITCH_DEF_ID, def: glitch.def, name: glitch.name, radiant: false, chinese: false, inPlay: {} });
+  const name = glitched ? readerName(GLITCH_DEF_ID, glitch.name, glitch.def) : readerName(offer.defId, info.name, info.def);
   // Lines of code is a hidden stat in matches.
   const inspect = useInspectTrigger({ key: `marketplace-offer-${String(offer.offer)}`, face }, { prefer: "above", showLoc: false });
   return (
-    <li className="marketplace-offer" data-offer={offer.offer} data-fixed={offer.fixed === true ? "true" : undefined}>
+    <li
+      className="marketplace-offer"
+      data-offer={offer.offer}
+      data-fixed={offer.fixed === true ? "true" : undefined}
+      data-glitch={glitched ? "true" : undefined}
+    >
       <span className="marketplace-face" {...inspect.handlers}>
         <CardFace face={face} layout="full" eagerArt />
       </span>
+      {glitched ? (
+        <span className="market-glitch" data-testid={testid.marketGlitch(offer.offer)} aria-hidden="true">
+          <CardFace face={glitchFace} layout="full" eagerArt />
+        </span>
+      ) : null}
       {inspect.overlay}
       <span className="market-caption">{name}</span>
       <span className="market-price">{t("{n} Credits", { n: formatNumber(offer.price) })}</span>

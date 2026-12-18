@@ -360,3 +360,20 @@
 :root[data-low-graphics="true"] .portrait-art-mote-group {
   animation: none;
 }
+
+/* R8190007: a seat that became a Jade Beauty wears her art over the portrait's own oval. */
+.hero-jade-beauty {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.hero-jade-beauty > .cf-art.cf-art--oval {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  filter: saturate(1.45) contrast(1.06);
+}

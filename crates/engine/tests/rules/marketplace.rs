@@ -10,6 +10,7 @@ use jackioh_engine::effects::{
 use jackioh_engine::testkit::*;
 use jackioh_engine::view_for::{HIDDEN_ID, view_for};
 
+use crate::rules::fixtures::catalog::spell_def;
 use crate::rules::fixtures::harness::{new_game, next_nonce, run_effect, setup_catalog, spread, types_of};
 use crate::rules::fixtures::marketplace::*;
 use crate::rules::fixtures::resources::*;
@@ -687,6 +688,7 @@ fn r1853005_r2250002_a_fixed_lot_is_its_casters_alone_at_a_fixed_price_renewed_e
             buffs: None,
             upgrades: None,
             tuning: None,
+            glitch: None,
         }
     );
     credits(&mut state, P1, 100);
@@ -1371,6 +1373,7 @@ fn r3047002_r7580002_a_roll_draws_the_card_radiant_buffs_each_upgrade_then_the_s
                 buffs: (buffs > 0).then_some(buffs),
                 upgrades,
                 tuning,
+                glitch: None,
             }],
             "{seed}"
         );
@@ -1807,4 +1810,106 @@ fn r3571001_an_open_ids_lot_offers_a_card_only_while_its_set_is_open() {
     );
     let _preview = preview_sets(&[SetName::BossX]);
     assert_eq!(def_ids(&state).len(), 3, "the open set's cards join the roll");
+}
+
+/// R8190004: the seed whose opening hovers Glitches over `player`'s offering.
+fn glitch_market(player: PlayerId) -> GameState {
+    let open = |seed: &str| {
+        let mut state = board(seed, "p1", json!({}), json!({}));
+        // R8190000: the rolls are drawn under a catalog holding Cosmic Jade; a buy adds a Glitch.
+        let mut catalog = registered_catalog().clone();
+        for (index, id) in [(9101, GLITCH_DEF_ID), (9102, COSMIC_JADE_DEF_ID)] {
+            let def = spell_def(index, json!({ "id": id, "cost": 0, "token": true }));
+            catalog.insert(def.id.clone(), def);
+        }
+        register_catalog(catalog);
+        credits(&mut state, P1, 200);
+        state
+    };
+    let seed = seed_where("r8190004-glitch", |seed| {
+        own_offers(&open(seed), player)
+            .iter()
+            .any(|(_, offer)| offer.glitch == Some(true))
+    });
+    open(&seed)
+}
+
+#[test]
+fn r8190000_without_cosmic_jade_in_the_catalog_no_offering_rolls_glitches() {
+    for n in 0..600 {
+        let mut state = board(&format!("r8190000-closed-{n}"), "p1", json!({}), json!({}));
+        credits(&mut state, P1, 200);
+        assert!(market(&state).offers.iter().all(|offer| offer.glitch.is_none()));
+    }
+}
+
+#[test]
+fn r8190004_a_rare_roll_hovers_a_free_glitch_over_every_new_lot() {
+    let state = glitch_market(P1);
+    let offers = own_offers(&state, P1);
+    assert!(!offers.is_empty());
+    assert!(
+        offers.iter().all(|(_, offer)| offer.glitch == Some(true)),
+        "every lot"
+    );
+    let view = offer_view(&state, P1, offers[0].0).expect("p1 reads their lot");
+    assert_eq!(
+        (view.glitch, view.price),
+        (Some(true), 0),
+        "free, the lot beneath kept"
+    );
+    assert_eq!(view.def_id, offers[0].1.def_id);
+    let theirs = own_offers(&state, P2);
+    assert!(
+        theirs.iter().all(|(_, offer)| offer.glitch.is_none()),
+        "each offering rolls on its own"
+    );
+}
+
+#[test]
+fn r8190004_buying_one_adds_a_glitch_free_and_the_offering_beneath_is_normal_again() {
+    let state = glitch_market(P1);
+    let (at, lot) = own_offers(&state, P1)[0].clone();
+    let out = buy(&state, P1, at);
+    assert_eq!(out.error, None);
+    let after = &out.state;
+    assert_eq!(after.players[P1].market_credits, Some(200), "free");
+    assert!(
+        after.players[P1]
+            .hand
+            .iter()
+            .any(|card| card.def_id == GLITCH_DEF_ID)
+    );
+    let offers = own_offers(after, P1);
+    assert!(
+        offers.iter().all(|(_, offer)| offer.glitch.is_none()),
+        "every Glitch gone"
+    );
+    assert_eq!(offers[0].1.bought[P1], 0, "the lot beneath still has its copy");
+    let again = buy(after, P1, at);
+    assert_eq!(again.error, None);
+    assert_eq!(
+        again.state.players[P1].market_credits,
+        Some(200 - lot.price),
+        "a normal buy"
+    );
+}
+
+#[test]
+fn r8190004_the_glitches_last_until_the_owners_next_roll() {
+    let mut state = glitch_market(P1);
+    start_turn_of(&mut state, P2);
+    assert!(
+        own_offers(&state, P1)
+            .iter()
+            .all(|(_, offer)| offer.glitch == Some(true)),
+        "kept over p2's turn"
+    );
+    start_turn_of(&mut state, P1);
+    assert!(
+        own_offers(&state, P1)
+            .iter()
+            .all(|(_, offer)| offer.glitch.is_none()),
+        "p1's next roll replaced them"
+    );
 }

@@ -431,3 +431,33 @@ describe("R2127000 Back closes the Marketplace", () => {
     expect(window.location.pathname).toBe("/decks");
   });
 });
+
+describe("R8190004 a Glitch hovering over a lot", () => {
+  const GLITCHED: MarketplaceView = {
+    offers: [
+      { offer: 0, defId: "core-008", price: 0, left: 2, glitch: true },
+      { offer: 1, defId: "core-080", price: 0, left: 1, glitch: true },
+    ],
+    sales: [],
+  };
+
+  it("R8190004 draws a Glitch over each glitched lot, priced at the view's 0, and its Buy sends the lot's marketBuy", () => {
+    const onAction = renderGame(marketView(GLITCHED), [BUY_0, END_TURN]);
+    openShop();
+    expect(screen.getByTestId(testid.marketGlitch(0))).toBeTruthy();
+    expect(screen.getByTestId(testid.marketGlitch(1))).toBeTruthy();
+    const lot = button(testid.marketBuy(0)).closest("li");
+    expect(lot?.getAttribute("data-glitch")).toBe("true");
+    expect(lot).toHaveTextContent("0 Credits");
+    expect(lot).not.toHaveTextContent("Mr. Vanilla");
+    fireEvent.click(button(testid.marketBuy(0)));
+    expect(marketSent(onAction)).toEqual([BUY_0]);
+  });
+
+  it("R8190004 a lot the view no longer marks is drawn plain", () => {
+    renderGame(marketView(MARKET), [BUY_0, END_TURN]);
+    openShop();
+    expect(screen.queryByTestId(testid.marketGlitch(0))).toBeNull();
+    expect(button(testid.marketBuy(0)).closest("li")?.getAttribute("data-glitch")).toBeNull();
+  });
+});

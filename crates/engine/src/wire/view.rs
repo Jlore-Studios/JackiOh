@@ -1262,6 +1262,10 @@ pub struct SideView {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub jade: Option<i32>,
+    /// R8190007: this seat became a Jade Beauty: the client draws Jade Beauty's portrait for its hero. Public.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional, type = "true"))]
+    pub jade_beauty: Option<bool>,
     /// R3548000: this seat's Woozy counter, public, absent at none; sent under the old name (R5181000).
     #[serde(rename = "tipsy", default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
@@ -1561,6 +1565,11 @@ pub struct MarketOfferView {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub reason: Option<String>,
+    /// R8190004: a free Glitch hovers over the lot until its owner buys one or their next roll; the lot's `price` reads 0
+    /// and a buy adds Glitch. Only ever `Some(true)`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional, type = "true"))]
+    pub glitch: Option<bool>,
 }
 
 /// R7580003: one Buff of a lot offered to the viewer: the change its buy lands, as `upgraded` reports it, and,

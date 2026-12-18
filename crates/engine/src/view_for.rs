@@ -1652,6 +1652,8 @@ fn side_view(
         fatigue_count: side.fatigue_count,
         // R961: public, absent until it first rises (D14).
         jade: side.jade.filter(|value| *value > 0),
+        // R8190007: public.
+        jade_beauty: side.jade_beauty,
         // R3548000: public, absent at none.
         woozy: side.woozy.map(|counter| counter.count).filter(|count| *count > 0),
         // R3548004: public, while a card giving it acts on this field.

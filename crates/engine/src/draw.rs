@@ -88,6 +88,21 @@ pub fn add_to_hand(sink: &mut EngineSink, instance: &mut CardInstance) -> AddToH
     add_to_hand_at(sink, instance, None)
 }
 
+/// R8190005: a Warhero Token reaching a hand any way but drawn from a library is a Warhero Token Tag at 1 in
+/// `WARHERO_TAG_ODDS_DENOMINATOR`, one draw of the match rng as it lands; a catalog without the Tag (a game
+/// folded on an older version, R767000) draws nothing.
+fn replace_warhero_token(sink: &mut EngineSink, instance: &mut CardInstance) {
+    if instance.def_id != crate::config::WARHERO_TOKEN_DEF_ID
+        || matches!(instance.zone, Zone::Library { .. })
+        || crate::catalog::find_def(Some(&*sink.state), crate::config::WARHERO_TAG_DEF_ID).is_none()
+    {
+        return;
+    }
+    if sink.rng.rare(crate::config::WARHERO_TAG_ODDS_DENOMINATOR) {
+        instance.def_id = crate::config::WARHERO_TAG_DEF_ID.to_string();
+    }
+}
+
 /// R3558000: `add_to_hand` at a named end; absent is the right end (§3).
 pub fn add_to_hand_at(
     sink: &mut EngineSink,
@@ -114,6 +129,7 @@ pub fn add_to_hand_at(
         crate::zones::report_graveyard_landing(sink, instance, landed);
         return AddToHandOutcome::Burned;
     }
+    replace_warhero_token(sink, instance);
     crate::zones::move_to_zone(
         sink.state,
         instance,

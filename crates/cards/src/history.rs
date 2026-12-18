@@ -2718,6 +2718,22 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
         "fragment:terminus-starships-gain-stinkyscape-plus-pieces",
         crate::scripts::stinkyscape_plus::c155_the_far_vagabond::script_before_7203,
     ),
+    // #8190 (R8190001, R8190002, R8190006): the scripts before their rare rolls.
+    (
+        crate::scripts::felinors_vs_humans::c057_3_felinor_companion::ID,
+        "fragment:six-rare-rolls",
+        crate::scripts::felinors_vs_humans::c057_3_felinor_companion::script_kept_8190,
+    ),
+    (
+        crate::scripts::stinkyscape::c147_2_wardrum_blob::ID,
+        "fragment:six-rare-rolls",
+        crate::scripts::stinkyscape::c147_2_wardrum_blob::script_kept_8190,
+    ),
+    (
+        crate::scripts::meditative::c039_1_auspicious_rock::ID,
+        "fragment:six-rare-rolls",
+        crate::scripts::meditative::c039_1_auspicious_rock::script_kept_8190,
+    ),
 ];
 
 /// R767000, R7373000: S #144 before #7373, a card made to fuse revealing it too, here to keep its file under

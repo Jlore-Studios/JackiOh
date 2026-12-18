@@ -317,4 +317,40 @@ mod tests {
             }
         }
     }
+
+    mod rare_giga {
+        use super::*;
+
+        fn cursor_hitting(seed: &str, hit: bool) -> u32 {
+            cursor_where(seed, |cursor| Rng::new(seed, cursor).rare(GIGA_RUSH_ODDS_DENOMINATOR) == hit)
+        }
+
+        #[test]
+        fn r8190003_a_fresh_rush_token_is_giga_at_1_in_100() {
+            let mut s = scenario(json!({ "seed": SEED }));
+            s.state_mut().rng_cursor = cursor_hitting(SEED, true);
+            let token = summon_rush_token(&mut s, json!({}));
+            assert!(is_giga(&token), "the rare roll made it GIGA");
+            assert_eq!(token.def_id, ID, "still the Rush Token");
+            assert!(unit_has(s.state(), &token, KeywordKind::Rush));
+        }
+
+        #[test]
+        fn r8190003_a_miss_lands_a_plain_rush_token() {
+            let mut s = scenario(json!({ "seed": SEED }));
+            s.state_mut().rng_cursor = cursor_hitting(SEED, false);
+            let token = summon_rush_token(&mut s, json!({}));
+            assert!(!is_giga(&token));
+        }
+
+        #[test]
+        fn r8190003_with_no_four_zone_fit_nothing_is_rolled_and_it_lands_plain() {
+            let mut s = scenario(json!({ "seed": SEED, "p1": { "backrow": [{ "def": "stand-in (2) Field Spell", "lane": 2 }] } }));
+            let cursor = cursor_hitting(SEED, true);
+            s.state_mut().rng_cursor = cursor;
+            let token = summon_rush_token(&mut s, json!({}));
+            assert!(!is_giga(&token), "lane 1's four zones are not all open");
+            assert_eq!(s.state().rng_cursor, cursor, "no roll drawn");
+        }
+    }
 }

@@ -465,6 +465,16 @@ fn schedule_allure(ctx: &mut EffectContext<'_>, owner: PlayerId, unit_id: &str) 
     mark_delayed(ctx, &entry, &mark);
 }
 
+/// R8190007: `owner`'s Allure of `unit_id`, if `allure_enemy_units` would mark it now.
+pub fn allure_arriving(ctx: &mut EffectContext<'_>, owner: PlayerId, unit_id: &str) {
+    if allure_candidates(ctx, owner)
+        .iter()
+        .any(|unit| unit.id == unit_id)
+    {
+        schedule_allure(ctx, owner, unit_id);
+    }
+}
+
 /// `allureUnit`'s argument: a Unit by id, or a random enemy.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]

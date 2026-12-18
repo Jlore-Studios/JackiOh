@@ -18,12 +18,13 @@
 
 use crate::catalog::{def_of, find_def, made_by_a_rule, query_cost, registered_catalog, set_is_open};
 use crate::config::{
-    HAND_SALE_PRICE, HAND_SALE_RADIANT_PRICE, MARKETPLACE_BOUGHT_COST, MARKETPLACE_BUFF_CHANCE,
-    MARKETPLACE_BUFF_PRICE_PERCENT, MARKETPLACE_CREDITS_PER_MANA, MARKETPLACE_CREDITS_PER_MANA_PAST,
-    MARKETPLACE_FIXED_LOT_STOCK, MARKETPLACE_FULL_PRICE_MANA, MARKETPLACE_MARKUP_PERCENT,
-    MARKETPLACE_OFFER_STOCK, MARKETPLACE_OFFERS_PER_TURN, MARKETPLACE_PRICE_BASE,
-    MARKETPLACE_PRICE_SPREAD_DIVISOR, MARKETPLACE_RADIANT_CHANCE, MARKETPLACE_RADIANT_PRICE_MULTIPLIER,
-    MARKETPLACE_TABLE, MARKETPLACE_TUNE_MAX, MARKETPLACE_ZERO_COST_PRICE, MarketLot, MarketPool, PERCENT,
+    GLITCH_DEF_ID, HAND_SALE_PRICE, HAND_SALE_RADIANT_PRICE, MARKET_GLITCH_ODDS_DENOMINATOR,
+    MARKETPLACE_BOUGHT_COST, MARKETPLACE_BUFF_CHANCE, MARKETPLACE_BUFF_PRICE_PERCENT,
+    MARKETPLACE_CREDITS_PER_MANA, MARKETPLACE_CREDITS_PER_MANA_PAST, MARKETPLACE_FIXED_LOT_STOCK,
+    MARKETPLACE_FULL_PRICE_MANA, MARKETPLACE_MARKUP_PERCENT, MARKETPLACE_OFFER_STOCK,
+    MARKETPLACE_OFFERS_PER_TURN, MARKETPLACE_PRICE_BASE, MARKETPLACE_PRICE_SPREAD_DIVISOR,
+    MARKETPLACE_RADIANT_CHANCE, MARKETPLACE_RADIANT_PRICE_MULTIPLIER, MARKETPLACE_TABLE,
+    MARKETPLACE_TUNE_MAX, MARKETPLACE_ZERO_COST_PRICE, MarketLot, MarketPool, PERCENT,
 };
 use crate::effects::tune::{TuneDirection, tune_once};
 use crate::resolve::{HookOptions, make_context};
@@ -270,6 +271,7 @@ pub fn roll_offers(
             buffs: (buffs > 0).then_some(buffs),
             upgrades,
             tuning,
+            glitch: None,
         });
     }
     offers
@@ -333,7 +335,13 @@ fn reroll_for(sink: &mut EngineSink<'_>, player: PlayerId) {
     let Some(mut market) = sink.state.marketplace.take() else {
         return;
     };
-    let fresh = roll_offers(sink.state, sink.rng, marketplace_table(), player);
+    let mut fresh = roll_offers(sink.state, sink.rng, marketplace_table(), player);
+    // R8190004: one more draw after the lots; a hit hovers a free Glitch over every new lot.
+    if crate::catalog::rare_rolls_open(sink.state) && sink.rng.rare(MARKET_GLITCH_ODDS_DENOMINATOR) {
+        for offer in fresh.iter_mut() {
+            offer.glitch = Some(true);
+        }
+    }
     market
         .offers
         .retain(|offer| offer.owner != Some(player) || offer.fixed == Some(true));
@@ -459,10 +467,10 @@ pub fn why_market_buy_refused(state: &GameState, player: PlayerId, offer: i32) -
         return Err(EngineError::new(format!("you have bought {name}")));
     }
     let credits = state.players[player].market_credits.unwrap_or(0);
-    if credits < lot.price {
+    let price = lot_price(lot);
+    if credits < price {
         return Err(EngineError::new(format!(
-            "{name} costs {} Credits and you have {credits}",
-            lot.price
+            "{name} costs {price} Credits and you have {credits}"
         )));
     }
     if crate::query::room_in(state, player, crate::zones::OffFieldZone::Hand) == 0 {
@@ -517,6 +525,10 @@ pub fn apply_market_buy(sink: &mut EngineSink<'_>, player: PlayerId, offer: i32)
     }) else {
         return Err(EngineError::new(format!("no offer {offer} at the Marketplace")));
     };
+    if lot.glitch == Some(true) {
+        buy_glitch(sink, player);
+        return Ok(());
+    }
     let mut card = bought_card(&mut *sink.state, &lot.def_id, player, lot.radiant == Some(true));
     sink.events.push(GameEvent::MarketBought {
         player,
@@ -538,6 +550,34 @@ pub fn apply_market_buy(sink: &mut EngineSink<'_>, player: PlayerId, offer: i32)
         land_offer_tuning(sink, &card.id, &lot);
     }
     Ok(())
+}
+
+/// R8190004: what a lot costs now: 0 while a Glitch hovers over it.
+fn lot_price(lot: &MarketOffer) -> i32 {
+    if lot.glitch == Some(true) { 0 } else { lot.price }
+}
+
+/// R8190004: a buy of a lot a Glitch hovers over: a Glitch for 0 Credits, the lot's own stock untouched, and
+/// every Glitch over `player`'s lots gone, so the offering beneath is a normal one again.
+fn buy_glitch(sink: &mut EngineSink<'_>, player: PlayerId) {
+    let mut card = bought_card(&mut *sink.state, GLITCH_DEF_ID, player, false);
+    sink.events.push(GameEvent::MarketBought {
+        player,
+        instance_id: card.id.clone(),
+        def_id: card.def_id.clone(),
+        radiant: None,
+        credits: 0,
+    });
+    if let Some(market) = sink.state.marketplace.as_mut() {
+        for offer in market
+            .offers
+            .iter_mut()
+            .filter(|offer| offer.owner == Some(player))
+        {
+            offer.glitch = None;
+        }
+    }
+    crate::draw::add_to_hand(sink, &mut card);
 }
 
 /// R1853005: "add a lot for the rest of the game": opens if closed, draws one defined card of `pool` for
@@ -566,6 +606,7 @@ pub fn add_fixed_market_lot(sink: &mut EngineSink<'_>, player: PlayerId, pool: &
             buffs: None,
             upgrades: None,
             tuning: None,
+            glitch: None,
         });
     }
 }
@@ -653,12 +694,13 @@ pub fn marketplace_view(state: &GameState, viewer: PlayerId) -> Option<Marketpla
                 offer: index,
                 def_id: offer.def_id.clone(),
                 radiant: offer.radiant,
-                price: offer.price,
+                price: lot_price(offer),
                 left: market_left(offer, viewer),
                 fixed: offer.fixed,
                 upgrades,
                 card,
                 reason,
+                glitch: offer.glitch,
             }
         })
         .collect();

@@ -1,7 +1,11 @@
-//! Meditative #39.1 Auspicious Rock (SPEC §8.8 row 39.1, §2.4; R18, R960, MD-C1, R1438, R3140000, R987).
-//! `lose_health` on your hero (R18: no pipeline, no Armor), then one weighted roll (ME-WEIGHTED-ROLL: `add_rolled`
-//! over `AUSPICIOUS_ROCK_ODDS`, R960, MD-C1). The token lands in your hand uncast, on its base face; a burned roll
-//! is lost (§2.4). Extra rolls of Lucky or Luck (ME-LUCK; no shipped card gives Luck since #3140, M #40 did through v0.5.11r) keep the better.
+//! Meditative #39.1 Auspicious Rock (SPEC §8.8 row 39.1, §2.4; R18, R960, MD-C1, R1438, R3140000, R987,
+//! R8190006).
+//! `lose_health` on your hero (R18: no pipeline, no Armor), then one roll of the match rng in the hook, Lucky
+//! and Luck never rolling it again (R8190006): below 1 in `COSMIC_JADE_ODDS_DENOMINATOR` (1000) it adds the
+//! hidden Cosmic Jade (M #39.6) in place of the table's token; otherwise one weighted roll (ME-WEIGHTED-ROLL:
+//! `add_rolled` over `AUSPICIOUS_ROCK_ODDS`, R960, MD-C1). The token lands in your hand uncast, on its base
+//! face; a burned roll is lost (§2.4). Extra rolls of Lucky or Luck (ME-LUCK; no shipped card gives Luck since
+//! #3140, M #40 did through v0.5.11r) keep the better of the table's.
 
 use jackioh_engine::prelude::*;
 
@@ -10,15 +14,27 @@ pub const ID: &str = "meditative-039-1";
 /// The table the Rock rolls on (R960).
 pub const ROCK_TABLE: &str = "auspiciousRock";
 
+fn lose_life(ctx: &EffectContext<'_>) -> Effect {
+    lose_health(json_as(json!({ "player": "self", "amount": param(ctx, "life") })))
+}
+
+fn rolled() -> Effect {
+    add_rolled(json_as(json!({ "table": ROCK_TABLE })))
+}
+
 fn rock_cry() -> Script {
     Script {
         cry: Some(hook(|ctx| {
-            vec![
-                lose_health(json_as(
-                    json!({ "player": "self", "amount": param(&*ctx, "life") }),
-                )),
-                add_rolled(json_as(json!({ "table": ROCK_TABLE }))),
-            ]
+            let cosmic = ctx.rng.rare(COSMIC_JADE_ODDS_DENOMINATOR);
+            let added = if cosmic {
+                add_to_hand(AddToHandArgs {
+                    def_id: Some(COSMIC_JADE_DEF_ID.to_string()),
+                    ..AddToHandArgs::default()
+                })
+            } else {
+                rolled()
+            };
+            vec![lose_life(ctx), added]
         })),
         ..Script::default()
     }
@@ -27,6 +43,16 @@ fn rock_cry() -> Script {
 pub fn script() -> CardScripts {
     // Same script: Lucky 2 is printed, which `add_rolled` reads off the running face.
     let base = rock_cry();
+    let radiant = base.clone();
+    CardScripts { base, radiant }
+}
+
+/// R767000: the script #8190 replaced, the table's roll alone.
+pub fn script_kept_8190() -> CardScripts {
+    let base = Script {
+        cry: Some(hook(|ctx| vec![lose_life(ctx), rolled()])),
+        ..Script::default()
+    };
     let radiant = base.clone();
     CardScripts { base, radiant }
 }
@@ -165,11 +191,18 @@ mod tests {
                 "p2": { "hand": [FILLER] },
             }));
             s.play(ID, json!({}));
-            counts[rank(&rolled(&s)) as usize] += 1;
+            // R8190006: the 1-in-1000 Cosmic Jade comes before the table and leaves it unrolled,
+            // so it counts toward no share.
+            let got = rolled(&s);
+            if got != COSMIC_JADE_DEF_ID {
+                counts[rank(&got) as usize] += 1;
+            }
         }
+        let table: usize = counts.iter().sum();
+        assert!(table + 5 >= ROLLS, "Cosmic Jade is a rare roll, not a share");
         // Each share within six points of its odds (over four standard deviations at 600 rolls).
         for (count, (def, percent)) in counts.iter().zip(odds) {
-            let share = (*count * 100) as f64 / ROLLS as f64;
+            let share = (*count * 100) as f64 / table as f64;
             assert!(
                 (share - percent as f64).abs() <= 6.0,
                 "{def}: {share}% against {percent}%"
@@ -210,5 +243,44 @@ mod tests {
         }
         assert!(worse_never, "Lucky keeps the best of the rolls");
         assert!(better_once, "over 30 seeds some roll improves");
+    }
+
+    mod cosmic {
+        use super::*;
+
+        fn rock_on(seed: &str, radiant: bool) -> Scenario {
+            let mut s = scenario(json!({
+                "seed": seed,
+                "p1": { "hand": [card_spec(ID, radiant), FILLER] },
+                "p2": { "hand": [FILLER] },
+            }));
+            s.play(ID, json!({}));
+            s
+        }
+
+        fn cosmic_seed(radiant: bool) -> String {
+            seed_where("r8190006-cosmic", |seed| rolled(&rock_on(seed, radiant)) == COSMIC_JADE_DEF_ID)
+        }
+
+        #[test]
+        fn r8190006_a_rare_roll_adds_cosmic_jade_in_place_of_the_tables_token() {
+            let mut s = rock_on(&cosmic_seed(false), false);
+            assert_eq!(rolled(&s), COSMIC_JADE_DEF_ID);
+            s.expect_health(P1, 28);
+        }
+
+        #[test]
+        fn r8190006_lucky_never_rolls_it_again_so_the_radiant_rock_hits_on_the_same_draw() {
+            let seed = cosmic_seed(false);
+            assert_eq!(rolled(&rock_on(&seed, true)), COSMIC_JADE_DEF_ID, "one draw, whatever the Lucky");
+        }
+
+        #[test]
+        fn r8190006_the_kept_script_never_adds_it() {
+            let seed = cosmic_seed(false);
+            crate::under_kept(ID, super::super::script_kept_8190(), || {
+                assert!(rank(&rolled(&rock_on(&seed, false))) >= 0, "the table's token");
+            });
+        }
     }
 }

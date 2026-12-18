@@ -10,6 +10,7 @@
 // Portrait (R1449): a click, Enter or Space on a non-target toggles the emote menu (R643: the opponent's is a
 // one-item mute); a hold opens `emotes/HeroInspect.tsx` (R1330). Owed extra turns are a modifier badge (R846).
 // R3976000: a hero with no emote surface (a replay's) draws `portrait`, its seat's, and opens nothing.
+// R8190007: a seat that became a Jade Beauty (`jadeBeauty`) wears her art over its portrait, a look only.
 // R1840005: a seat's Credits (spent by R1853003's Marketplace, earned by R2250001's Resource) show as
 // `market-credits-<side>`, even at 0; a Resource is a hand card (#2250, R2250000), so the hand draws it.
 
@@ -17,6 +18,7 @@ import { useMemo, type ReactElement } from "react";
 
 import { DEFAULT_PORTRAIT } from "@jackioh/shared";
 
+import { CardArt } from "../cards/art/CardArt.tsx";
 import { readerName } from "../cards/chinese.ts";
 import { useInspectTrigger } from "../cards/inspect/index.ts";
 import type { FaceModel } from "../cards/model.ts";
@@ -46,6 +48,7 @@ import { faceModelIn, useLiveFace } from "./faces.ts";
 import { glowAttr } from "./glow.ts";
 import { useOsReducedMotion } from "./useOsReducedMotion.ts";
 import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
+import { JADE_BEAUTY_DEF_ID } from "../wire/engineConfig.ts";
 import { heroPlace } from "./placeWords.ts";
 import type { CardView, HeroPowerView, PlayerView, PortraitId } from "@jackioh/shared";
 
@@ -188,6 +191,8 @@ export default function Hero(props: HeroProps): ReactElement {
         {emotes?.show !== null && emotes?.show !== undefined && (
           <EmoteShowEl key={emotes.show.key} show={emotes.show} />
         )}
+        {/* R8190007: a seat that became a Jade Beauty wears her portrait over its own. */}
+        {seat.jadeBeauty === true && <JadeBeautyPortrait side={side} />}
         {/* #2877: the Jade Counter (R961) and the Credits (R1840005) ride on the portrait as
             health and armor do, so gaining one never moves the plate. The same elements —
             classes, testids and attributes — only their parent moved. */}
@@ -279,6 +284,23 @@ export default function Hero(props: HeroProps): ReactElement {
         />
       )}
     </div>
+  );
+}
+
+/** R8190007: Jade Beauty's art in the portrait's oval, over the seat's own portrait; a look only. */
+function JadeBeautyPortrait({ side }: { side: Side }): ReactElement {
+  const info = useCardInfo(JADE_BEAUTY_DEF_ID, true);
+  return (
+    <span className="hero-jade-beauty" data-testid={testid.jadeBeauty(side)} aria-hidden="true">
+      <CardArt
+        defId={JADE_BEAUTY_DEF_ID}
+        radiant
+        tags={info.def?.tags ?? []}
+        type={info.def?.type ?? "Unit"}
+        shape="oval"
+        name={info.name}
+      />
+    </span>
   );
 }
 

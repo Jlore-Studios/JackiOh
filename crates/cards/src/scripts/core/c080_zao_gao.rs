@@ -381,10 +381,16 @@ mod tests {
             crate::register_all();
             // Each token's draws come from the ten keywords a Radiant Rush Token lacks; rolled before the
             // flag set, Cleave would be offered and, over enough seeds, rolled.
-            const SEEDS: i32 = 40;
-            for n in 0..SEEDS {
+            const SEEDS: usize = 40;
+            // R8190003: a Rush Token's own 1-in-100 GIGA roll is proven in t_rush.rs; a seed on which a
+            // token rolls it is skipped.
+            let played = |n: usize| {
                 let mut s = board(true, &DISCARDABLE, Some(&format!("core-080-radiant-roll-{n}")));
                 s.play(ZAO_GAO, json!({}));
+                s
+            };
+            let plain = (0..).map(played).filter(|s| (1..=5).all(|lane| s.unit(P1, lane).is_none_or(|unit| unit.giga.is_none())));
+            for s in plain.take(SEEDS) {
                 expect_pool_keywords(&s, 1, 3, &RADIANT_PRINTED);
                 expect_pool_keywords(&s, 2, 3, &RADIANT_PRINTED);
             }

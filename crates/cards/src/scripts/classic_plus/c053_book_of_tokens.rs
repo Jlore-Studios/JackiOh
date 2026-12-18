@@ -85,6 +85,10 @@ mod tests {
         scenario(opts)
     }
 
+    fn any_giga(s: &Scenario) -> bool {
+        (1..=5).any(|lane| s.unit(PlayerId::P1, lane).is_some_and(|unit| unit.giga == Some(true)))
+    }
+
     fn tokens(s: &Scenario) -> Vec<(i32, bool)> {
         let mut out = Vec::new();
         for lane in 1..=5 {
@@ -220,20 +224,26 @@ mod tests {
     #[test]
     fn r1438_given_lucky_1_the_base_face_rolls_twice_and_keeps_the_better() {
         crate::register_all();
-        let cast = |n: i32, lucky: bool| -> (usize, u32) {
+        let cast = |n: i32, lucky: bool| -> (usize, u32, bool) {
             let mut s = book(false, json!([]), Some(&format!("book-of-tokens-lucky-{n}")));
             if lucky {
                 crate::give_lucky(&mut s, BOOK, 1);
             }
             let before = s.state().rng_cursor;
             s.play(BOOK, json!({}));
-            (tokens(&s).len(), s.state().rng_cursor - before)
+            (tokens(&s).len(), s.state().rng_cursor - before, any_giga(&s))
         };
         let mut more = 0;
-        for n in 0..40 {
-            let ((plain, plain_draws), (lucky, lucky_draws)) = (cast(n, false), cast(n, true));
+        // R8190003: a Rush Token's own 1-in-100 GIGA roll is proven in t_rush.rs; a seed on which a
+        // token rolls it, plain or Lucky, is skipped.
+        let pairs = (0..)
+            .map(|n| (cast(n, false), cast(n, true)))
+            .filter(|((_, _, plain_giga), (_, _, lucky_giga))| !plain_giga && !lucky_giga)
+            .take(40);
+        for ((plain, plain_draws, _), (lucky, lucky_draws, _)) in pairs {
             assert!(lucky >= plain);
-            assert_eq!(lucky_draws, plain_draws + 1);
+            // Each token summoned also draws its GIGA roll (R8190003), so the count's draws are the rest.
+            assert_eq!(lucky_draws - lucky as u32, plain_draws - plain as u32 + 1);
             if lucky > plain {
                 more += 1;
             }
@@ -247,9 +257,19 @@ mod tests {
         #[test]
         fn s7_summons_1_2_radiant_rush_tokens_6_6_rush_cleave() {
             let mut counts: IndexSet<usize> = IndexSet::new();
-            for n in 0..20 {
-                let mut s = book(true, json!([]), Some(&format!("book-of-tokens-radiant-{n}")));
+            // R8190003: a Rush Token's own 1-in-100 GIGA roll is proven in t_rush.rs; these seeds
+            // are the first twenty on which no token rolls it, so the lanes below hold.
+            let played = |seed: &str| {
+                let mut s = book(true, json!([]), Some(seed));
                 s.play(BOOK, json!({}));
+                s
+            };
+            let plain = (0..)
+                .map(|n| format!("book-of-tokens-radiant-{n}"))
+                .filter(|seed| !any_giga(&played(seed)))
+                .take(20);
+            for seed in plain {
+                let mut s = played(&seed);
                 let found = tokens(&s);
                 assert!(!found.is_empty());
                 assert!(found.len() <= 2);

@@ -16,8 +16,9 @@ use indexmap::IndexMap;
 use serde::{Deserialize, Serialize};
 
 use crate::config::{
-    CRAFT_ID_PREFIX, DORMANT_STARSHIP_DEF_ID, GLITCH_DEF_ID, GLITCH_ODDS_DENOMINATOR,
+    COSMIC_JADE_DEF_ID, CRAFT_ID_PREFIX, DORMANT_STARSHIP_DEF_ID, GLITCH_DEF_ID, GLITCH_ODDS_DENOMINATOR,
     GLITCH_ODDS_PER_SYSTEM_PLAY, GRAPE_ODDS, POOL_TOKEN_TAGS, RollOdds, UNIQUE_RANDOM_DRAWS,
+    WARHERO_TAG_DEF_ID,
 };
 use crate::rng::Rng;
 use crate::script::CardScripts;
@@ -960,8 +961,13 @@ pub fn has_several_outcomes(def: &CardDef) -> bool {
 }
 
 /// R674, R1857001: cards only a rule makes, in no deck or unnamed pool: Glitch (R673) and the Dormant
-/// Starship (R1852000).
-pub const RULE_MADE_DEF_IDS: [&str; 2] = [GLITCH_DEF_ID, DORMANT_STARSHIP_DEF_ID];
+/// Starship (R1852000); R8190008: the rare rolls' Cosmic Jade and Warhero Token Tag.
+pub const RULE_MADE_DEF_IDS: [&str; 4] = [
+    GLITCH_DEF_ID,
+    DORMANT_STARSHIP_DEF_ID,
+    COSMIC_JADE_DEF_ID,
+    WARHERO_TAG_DEF_ID,
+];
 
 /// R674, R1857001: whether `def` is rule-made.
 pub fn made_by_a_rule(def: &CardDef) -> bool {
@@ -1564,6 +1570,13 @@ pub fn glitch_or_not<'a>(rng: &mut Rng, def: &'a CardDef, glitch: &GlitchOdds) -
         return def;
     }
     find_def(None, GLITCH_DEF_ID).unwrap_or(def)
+}
+
+/// R8190000: whether the engine's rare rolls (the GIGA Rush Token, the Marketplace's Glitches, R8190003,
+/// R8190004) are drawn: only under a catalog that holds Cosmic Jade, which shipped with them, so a game folded
+/// on an earlier version (R767000) draws as it was played.
+pub fn rare_rolls_open(state: &GameState) -> bool {
+    find_def(Some(state), crate::config::COSMIC_JADE_DEF_ID).is_some()
 }
 
 // R1846000: card metrics (Stinkyscape #109, #111).

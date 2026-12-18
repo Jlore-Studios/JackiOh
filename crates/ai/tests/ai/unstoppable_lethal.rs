@@ -236,6 +236,7 @@ fn with_market(p1: Value, p2: Value, offers: &[&str]) -> GameState {
         buffs: None,
         upgrades: None,
         tuning: None,
+        glitch: None,
     };
     state.marketplace = Some(Marketplace {
         offers: offers.iter().map(offer).collect(),

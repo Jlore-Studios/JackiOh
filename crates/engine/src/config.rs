@@ -146,6 +146,33 @@ pub const GLITCH_DEF_ID: &str = "classic-t-glitch";
 pub const GLITCH_ODDS_PER_SYSTEM_PLAY: i32 = 1;
 /// R673: "a 1/10000 chance".
 pub const GLITCH_ODDS_DENOMINATOR: i32 = 10000;
+// The rare rolls (issue #8190; R8190000–R8190008), each one more draw of the match rng.
+/// R8190001: Felinor Companion's (FvH #57.3) one roll, a number below this denominator: 0 is GIGA
+/// Felinor, 1 a Felinor Token, the rest the usual pick ("1/200 and 1/200").
+pub const FELINOR_COMPANION_ODDS_DENOMINATOR: i32 = 200;
+/// R8190001: the definitions a Felinor Companion's roll may summon in place of its pick, in roll order.
+pub const FELINOR_COMPANION_RARE_DEF_IDS: [&str; 2] = ["felinorsvshumans-089", "core-t-felinor"];
+/// R8190002: Wardrum Blob's (S #147.2) chance in this many that its start-of-turn cast is Edge of the
+/// Universe (S #148.1) instead ("1/1000").
+pub const WARDRUM_ESCAPE_ODDS_DENOMINATOR: i32 = 1000;
+/// R8190002: the card a Wardrum Blob's rare roll casts.
+pub const EDGE_OF_THE_UNIVERSE_DEF_ID: &str = "stinkyscape-148-1";
+/// R8190003: a made Rush Token's chance in this many to be GIGA ("1/100").
+pub const GIGA_RUSH_ODDS_DENOMINATOR: i32 = 100;
+/// R8190003: the Rush Token (§7, T-rush).
+pub const RUSH_TOKEN_DEF_ID: &str = "core-t-rush";
+/// R8190004: a Marketplace offering's chance in this many that every lot is Glitch ("1/1000").
+pub const MARKET_GLITCH_ODDS_DENOMINATOR: i32 = 1000;
+/// R8190005: a Warhero Token added to a hand is a Warhero Token Tag at 1 in this many ("1/100").
+pub const WARHERO_TAG_ODDS_DENOMINATOR: i32 = 100;
+/// R8190005, R8190008: the hidden Warhero Token Tag.
+pub const WARHERO_TAG_DEF_ID: &str = "stinkyscapeplus-t-warhero-token-tag";
+/// R8190006: an Auspicious Rock's (M #39.1) chance in this many of Cosmic Jade ("1/1000").
+pub const COSMIC_JADE_ODDS_DENOMINATOR: i32 = 1000;
+/// R8190006, R8190008: the hidden Cosmic Jade.
+pub const COSMIC_JADE_DEF_ID: &str = "meditative-039-6";
+/// R8190007: the Jade Counter at which its player becomes a Jade Beauty.
+pub const JADE_BECOME_AT: i32 = 100;
 /// R676: Glitch's four outcomes in the issue's order, drawn uniformly by the match rng.
 pub const GLITCH_OUTCOMES: &[GlitchOutcome] = &[
     GlitchOutcome::Reset,

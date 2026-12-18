@@ -63,6 +63,12 @@ impl Rng {
         (self.next() * f64::from(n)).floor() as i32 % n
     }
 
+    /// R8190000: true once in `odds` (one draw of `int`), on its top value `odds - 1`, so the low
+    /// draws a seed's first cursors often give leave a rare roll alone.
+    pub fn rare(&mut self, odds: i32) -> bool {
+        odds > 0 && self.int(odds) == odds - 1
+    }
+
     /// Uniform; an empty list is `None`, no draw.
     pub fn pick<'a, T>(&mut self, list: &'a [T]) -> Option<&'a T> {
         if list.is_empty() {

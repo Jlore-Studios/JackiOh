@@ -308,6 +308,34 @@
   overflow-wrap: anywhere;
 }
 
+/* R8190004: a Glitch hovering over a lot, as a charm floats over a shop slot: raised over the lot's own card,
+   bobbing (stilled with --anim-scale under reduced motion). */
+.marketplace-offer[data-glitch="true"] {
+  position: relative;
+}
+
+.market-glitch {
+  position: absolute;
+  top: var(--space-2);
+  left: 50%;
+  display: block;
+  width: min(80%, 6rem);
+  aspect-ratio: 5 / 7;
+  translate: -50% -12%;
+  filter: drop-shadow(0 0.4rem 0.6rem color-mix(in srgb, var(--pal-slate-900) 80%, transparent));
+  pointer-events: none;
+  animation: market-glitch-hover calc(2.4s * var(--anim-scale)) var(--ease-in-out) infinite alternate;
+}
+
+@keyframes market-glitch-hover {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(-0.4rem);
+  }
+}
+
 /* A lot an effect added for the rest of the game, the viewer's alone (R1853005). */
 .marketplace-offer[data-fixed="true"] {
   border-color: var(--pal-gold-300);
