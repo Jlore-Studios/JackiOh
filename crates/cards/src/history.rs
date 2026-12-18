@@ -2566,6 +2566,12 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
         "fragment:balance-changes-iii-cooldown-trade-tribute",
         crate::scripts::classic::c060_pile_on::script_before_7203,
     ),
+    // #7203's fourth part (R767000), R7203032.
+    (
+        c086_prototype_x2::ID,
+        "fragment:prototype-x2-tribute-x",
+        c086_prototype_x2::script_before_7203,
+    ),
     // R7373000.
     (
         crate::scripts::stinkyscape::c144_prepare_for_liftoff::ID,
