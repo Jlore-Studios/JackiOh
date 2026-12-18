@@ -62991,6 +62991,8 @@
       "suggestion": true
     },
     "8259": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-18T10:56:52Z",
@@ -63004,8 +63006,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: remove the Danger zone's \\\"Each clear asks once\\\" note, keeping the confirmation\"} -->\n- ## What changed\n- - [DevTools.tsx](/home/runner/work/_temp/work/item-8227/apps/web/src/routes/DevTools.tsx): deleted the Danger zone's `<p className=\"dev-tools__note\">Each clear asks once before it runs.</p>` line. The `asking` state, the `alertdialog` question, and the Cancel/Confirm buttons are untouched, so every\u2026\n- - [zh-CN.json](/home/runner/work/_temp/work/item-8227/apps/web/src/i18n/zh-CN.json): deleted the now-unused `\"Each clear asks once before it runs.\"` entry. JSON still parses, and the `.dev-tools__note` CSS rule stays because the Statistics section still uses it.\n- - [DevTools.test.tsx](/home/runner/work/_temp/work/item-8227/apps/web/src/routes/DevTools.test.tsx): added `R7327000 the Danger zone carries no note, and every clear still asks before it runs`, which asserts the Danger zone region has no `/asks once/i` text, then loops over all of `DEV_CLEAR_PARTS`\u2026\n- No ruling change: R7327000 describes the confirmation, which still holds, and it never quoted the note.\n- ## How it was tested\n- - `pnpm --dir apps/web test src/routes/DevTools.test.tsx`: 16 passed (15 existing + 1 new).\n- - `pnpm --dir apps/web test src/i18n/i18n.test.ts`: 43 passed, so the key removal breaks no dictionary scan.\n- - `pnpm --dir apps/web typecheck`: clean.\n- - `pnpm exec eslint` on both touched files: clean.\n- - `cargo jackioh spec check`: `3767 rulings, 8425 proofs, 97408 citations in 6175 files, 41362 links: ok`.\n- - Grep for the removed sentence across `apps/`, `spec/`, `docs/`, `e2e/`: no hits left.\n- ## Decisions\n- - The new test loops over `DEV_CLEAR_PARTS` and cancels each clear rather than extending the existing test, so the existing confirmation test stays exactly as it was. The rejected alternative was editing that test in place.\n- - The new test carries the `R7327000` prefix like its neighbours, since `spec check` ties tests to rulings by R-id; no new ruling or `spec/pending` file was needed.\n- - Nothing else in the diff: no CSS, Rust, or spec changes.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-8227 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-8227/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 8227,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-18T11:40:50Z",
         "from_run": "50280807052",
         "gates": [
           {
@@ -63130,7 +63135,14 @@
         "source": "build",
         "until": "2026-12-18T12:09:24Z"
       },
+      "pending_request": false,
+      "provider": "muse-3",
       "queued_at": "2026-12-18T11:39:24Z",
+      "run_id": "pending:d05c1c30-1797594004",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-18T11:40:50Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -63144,9 +63156,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-18T11:35:48Z",
+    "at": "2026-12-18T11:40:50Z",
     "url": "",
-    "what": "review #8256 on claude-7"
+    "what": "review #8259 on muse-3"
   },
   "last_sweep": {
     "at": "2026-12-18T11:31:57Z",
