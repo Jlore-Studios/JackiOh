@@ -59280,7 +59280,16 @@
       "failures": 0,
       "feedback_since": "2026-12-18T01:39:36Z",
       "issue": 8161,
-      "kind": "revise"
+      "kind": "revise",
+      "votes": {
+        "approvals": [],
+        "builder": "claude",
+        "built_by": "claude-8",
+        "rejections": [],
+        "reviews": [],
+        "sha": "63525fc5ec1d03aa24bc913db3eddd7784ddf213",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "0aed8839a3551c80",
