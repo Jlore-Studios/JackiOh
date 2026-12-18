@@ -84299,33 +84299,6 @@
   "spot_checks": {
     "checks": [
       {
-        "approver": {},
-        "builder": {},
-        "difficulty": "hard",
-        "done_at": "2026-11-30T19:21:35Z",
-        "every": 5,
-        "findings": 0,
-        "head": "fcc00fb28110812350bf0f40f46f8e101ce7586c",
-        "issue": 5344,
-        "merged_at": "2026-11-30T18:08:51Z",
-        "n": 710,
-        "pr": 5405,
-        "queued_at": "2026-11-30T18:08:51Z",
-        "reviewer": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-7",
-          "tier": "strong"
-        },
-        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/46492994020",
-        "sha": "b01b4fed870219d8f8fd4c388f5c2a55155cb10f",
-        "started_at": "2026-11-30T19:14:08Z",
-        "status": "done",
-        "title": "Patch: super run's report-only jobs failed",
-        "tries": 0,
-        "verdict": "clean"
-      },
-      {
         "approver": {
           "family": "muse",
           "model": "muse-spark-1.3-contributor",
@@ -87810,7 +87783,9 @@
           "provider": "claude-7"
         },
         "difficulty": "medium",
+        "done_at": "2026-12-18T08:30:53Z",
         "every": 5,
+        "findings": 0,
         "head": "f9a9e0fff3739da97255fe21daff6b09960f1564",
         "issue": 8185,
         "merged_at": "2026-12-18T08:21:44Z",
@@ -87823,12 +87798,13 @@
           "provider": "claude-4",
           "tier": "strong"
         },
-        "run_id": "pending:663afe03-1797582231",
+        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/50256504129",
         "sha": "b36491148dfa4151291017603200c4cb2676bc2e",
         "started_at": "2026-12-18T08:24:28Z",
-        "status": "queued",
+        "status": "done",
         "title": "Patch: the FvH #92 row reads the Log2 reach its rulings decided",
-        "tries": 0
+        "tries": 0,
+        "verdict": "clean"
       }
     ],
     "count": 1210
