@@ -65425,15 +65425,6 @@
       "failures": 0,
       "feedback_since": "2026-12-18T19:22:41Z",
       "forced": false,
-      "handoff": {
-        "at": "2026-12-18T20:14:50Z",
-        "family": "claude",
-        "kind": "work",
-        "notes": "## State\nPass 3: all findings are CI red from a network failure in actions/checkout (github.com:443); no code finding. Tree unchanged; targeted pytest (4) still passes. Needs a CI re-run on the head.\n## Log\n- Re-ran never_activated/affordable tests: 4 passed.\n",
-        "provider": "claude-3",
-        "reason": "used its 3 review rounds with this owner; the work is kept for its final audit, another subscription's when one is free",
-        "trail": "- Bash: {\"command\": \"git status --short | head; ls analysis/.venv >/dev/null 2>&1 && echo venv; (uv run --frozen --project analysis pytest analysis/tests/test_notebooks.py -q -k \\\"never_activated or affordab\u2026\n- Bash: {\"command\": \"cat > .bot-notes.md <<'EOF'\\n## State\\nPass 3: all findings are CI red from a network failure in actions/checkout (github.com:443); no code finding. Tree unchanged; targeted pytest (4) s\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: notebook 03 triages played-but-never-Activated sweep lines\"} --> ## Pull request description Closes #8302 ### What changed Notebook 03's sweep triage now shows the two lists the issue asked for. It adds no flags, thresholds or data changes. - **New \"Pla\u2026"
-      },
       "interruptions": 0,
       "issue": 8302,
       "kind": "review",
