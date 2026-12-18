@@ -43,7 +43,8 @@
 //!      R1571000, R2975000); not for a tutorial seat (R2533000).
 //!   I14 every action `legal_actions` lists, `reduce` accepts (§10.2), I8's converse: up to `I14_ACTION_CAP`
 //!      per seat, on a copy, held to the stateless invariants (I5, I7, I10, I11, I16, I17, I24) and to I19,
-//!      I21, I22, I23 and I29. At setup and every `I14_GATE_STRIDE`-th state; in Duos on every seat's
+//!      I21, I22, I23 and the I29 step, plus the branch result's own listing (I13, I15, I25, I27 and the
+//!      I29 listing half). At setup and every `I14_GATE_STRIDE`-th state; in Duos on every seat's
 //!      `duos_legal_actions` through `duos_reduce`, each duel a branch changes held so, and the pools (§13.4,
 //!      R7358000).
 //!   I15 each Activate ability a seat may see is `usable` exactly when listed, else carries `reason` (§10.8,
@@ -3245,6 +3246,29 @@ pub fn hold_concealed_copy_tamper(tamper: fn(&mut GameState)) -> CopyTamperHold 
     CopyTamperHold(COPY_TAMPER.with(|cell| cell.replace(Some(tamper))))
 }
 
+thread_local! {
+    /// The planted-proof seam for I14's branch listing: this thread's tamper with each branch result's
+    /// `view_for` before the I13/I15 checks, so a test can plant a missing or stray reason (R979000,
+    /// R1571000, R2975000, R384, R3061000) a correct engine never lists.
+    static BRANCH_VIEW_TAMPER: Cell<Option<fn(&mut PlayerView)>> = const { Cell::new(None) };
+}
+
+/// Holds this thread's branch-view tamper until dropped (a panic included).
+#[must_use = "the tamper is put back when the hold is dropped"]
+pub struct BranchViewTamperHold(Option<fn(&mut PlayerView)>);
+
+impl Drop for BranchViewTamperHold {
+    fn drop(&mut self) {
+        BRANCH_VIEW_TAMPER.with(|cell| cell.set(self.0));
+    }
+}
+
+/// Runs `tamper` over each branch result's view each `branch_listing_findings` judges on this thread until
+/// the hold drops, so a test can plant a missing or stray play/activation reason.
+pub fn hold_branch_view_tamper(tamper: fn(&mut PlayerView)) -> BranchViewTamperHold {
+    BranchViewTamperHold(BRANCH_VIEW_TAMPER.with(|cell| cell.replace(Some(tamper))))
+}
+
 /// `concealed_copy_findings` over a `copy` the caller made.
 fn concealed_copy_findings_of(state: &GameState, viewer: PlayerId, copy: &GameState) -> Vec<String> {
     use crate::subsystems::scorer::{HIDDEN_CARD_DEF_ID, HIDDEN_TRAP_DEF_ID};
@@ -3753,6 +3777,41 @@ pub fn activation_reason_violations(
     found
 }
 
+/// I14's branch listing (I13, I15, I25, I27 and the I29 listing half): for both seats, `legal_actions` and
+/// `view_for` of the branch result run the same five calls `hidden` runs (§10.2, §10.8, R979000, R1571000,
+/// R2975000, R384, R3061000, R3554000, R3554002, R4665000). A `view_for` or `legal_actions` panic is a
+/// finding, as in `hidden`. Reads the branch result only.
+pub fn branch_listing_findings(state: &GameState) -> Vec<String> {
+    let mut found: Vec<String> = Vec::new();
+    for viewer in PLAYER_IDS {
+        let checked = catch_unwind(AssertUnwindSafe(|| {
+            let mut view = crate::view_for::view_for(state, viewer);
+            if let Some(tamper) = BRANCH_VIEW_TAMPER.with(Cell::get) {
+                tamper(&mut view);
+            }
+            let legal = crate::reduce::legal_actions(state, viewer);
+            // I13 and I15 read the same view and listing (R2975000, R3061000), as `hidden` does.
+            let mut violations = hole_play_findings(state, viewer, &legal);
+            violations.extend(void_play_findings(state, viewer, &legal));
+            violations.extend(lying_listing_findings(state, viewer, &legal));
+            violations.extend(play_reason_violations(state, viewer, &view, &legal));
+            violations.extend(activation_reason_violations(state, viewer, &view, &legal));
+            violations
+        }));
+        match checked {
+            Ok(violations) => found.extend(violations),
+            Err(payload) => {
+                found.push(format!(
+                    "I6 view threw: viewFor or legalActions for {viewer} on turn {}: {} (§10.8)",
+                    state.turn,
+                    panic_text(&*payload)
+                ));
+            }
+        }
+    }
+    found
+}
+
 /// I8's cards on one side: field, pile tops and dormant cards in both rows, carried Units (§3.2, R13, R446).
 fn field_cards_of(state: &GameState, player: PlayerId) -> Vec<&CardInstance> {
     let side = &state.players[player];
@@ -4116,7 +4175,8 @@ fn sampled<T>(legal: &[T], rotate: u32) -> Vec<&T> {
 }
 
 /// I14 for one seat (§10.2): each `sampled` action reduced on a copy; a refusal, panic, stateless violation,
-/// or I19, I21, I22, I23 or I29 finding is a finding. Empty when clean.
+/// I19, I21, I22, I23 or I29 step finding, or a branch-result listing finding (I13, I15, I25, I27, I29) is a
+/// finding. Empty when clean.
 pub fn listed_refused(
     state: &GameState,
     player: PlayerId,
@@ -4216,7 +4276,8 @@ pub fn listed_findings(
                         .chain(lying_step_findings(&lying, &result.events, &result.state))
                         .chain(listing)
                         .chain(draws.iter().flat_map(target_draw_findings))
-                        .chain(offered_target_findings(&result.state));
+                        .chain(offered_target_findings(&result.state))
+                        .chain(branch_listing_findings(&result.state));
                     for finding in branch {
                         found.push(ListedFinding {
                             message: format!(
@@ -4259,9 +4320,9 @@ pub fn listed_findings(
 
 /// I14 for one Duos seat (§10.2, R7358000): each `sampled` action of `legal` (its `duos_legal_actions`)
 /// reduced on a copy under `I14_NONCE`; a refusal or panic is a finding in the sender's duel, and each duel
-/// the branch changed is held to the stateless invariants and I19, I21, I22, I23 and I29 in its own name, the
-/// pools to §13.4. Never fed to a duel monitor, whose shadows (I2, I4, I12) follow the played game. Empty when
-/// clean.
+/// the branch changed is held to the stateless invariants and I19, I21, I22, I23 and the I29 step plus that
+/// duel's own listing (I13, I15, I25, I27, I29) in its own name, the pools to §13.4. Never fed to a duel
+/// monitor, whose shadows (I2, I4, I12) follow the played game. Empty when clean.
 pub fn duos_listed_refused(
     state: &DuosState,
     seat: DuosSeat,
@@ -4351,7 +4412,8 @@ pub fn duos_listed_refused(
                 .chain(immune_reach_findings(immune, events, after, &log))
                 .chain(immutable_text_findings(immutable, events, after, &log))
                 .chain(lying_step_findings(lying, events, after))
-                .chain(offered_target_findings(after));
+                .chain(offered_target_findings(after))
+                .chain(branch_listing_findings(after));
             found.extend(branch.map(|finding| {
                 format!("duel {duel}: I14 branch: after {seat} sent {sent} (listed, not played) in {at}: {finding}")
             }));
