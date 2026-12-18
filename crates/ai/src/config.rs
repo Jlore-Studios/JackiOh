@@ -305,6 +305,17 @@ pub struct AiSearch {
     /// Infinite Assault fuzz games emitted 375, the Drone loop the sweep timed out on 2,002), so shipped
     /// decks search as before (#4595).
     pub free_events: i32,
+    /// R8127000: cards whose Discovers each draw from the whole catalog (an empty query: every registered
+    /// definition, sorted and shuffled), each one a step's worth of `reduce` several times over: FvH #34
+    /// Half-True Craft a Card. A fused card holding one counts as it (R77).
+    /// Test-pinned: each opens a Discover with a resume hook on both faces.
+    pub catalog_discover_def_ids: &'static [&'static str],
+    /// R8127000: the nodes beyond its one a step pays for each `catalog_discover_def_ids` Discover it ran
+    /// (`simulate::announced_surcharge_nodes`).
+    pub catalog_discover_nodes: i32,
+    /// R8127000: the Discovers a cast of a `catalog_discover_def_ids` card counts when a step casts it without
+    /// playing it (a random recast answers them all inside the step): its base face's.
+    pub catalog_cast_discovers: i32,
     /// Opponent prompts auto-answered inside one simulated step before it counts as an error.
     pub max_auto_answers: i32,
     /// R4447000: the most steps a finalist's replay on another determinization plays past the first step
@@ -472,6 +483,12 @@ pub const AI_SEARCH: AiSearch = AiSearch {
     // R5679003: 100 until #5679.
     events_per_node: 4,
     free_events: 1_000,
+    // R8127000: unscreened, as R5224002's listing: only a listed card's Discovers and its recasts are
+    // re-priced; heavy_steps.rs's r8127000_ tests settle it. A step that opens one took 0.32 to 0.37 ms on
+    // the builder's runner against 0.045 ms for an ordinary play: about eight steps, so seven more nodes.
+    catalog_discover_def_ids: &["felinorsvshumans-034"],
+    catalog_discover_nodes: 7,
+    catalog_cast_discovers: 2,
     max_auto_answers: 8,
     // R4697000: 3, as R4447000's tests replay. At 0 a replay cut where its world drew other cards than the
     // line's ended its turn there, which R4608000 read as evidence against a win every draw gives; the
@@ -4670,6 +4687,14 @@ mod tests {
             has_start_of_turn,
         );
         of_type("ai_turn_trap_ids", AI_SEARCH.ai_turn_trap_ids, CardType::Trap);
+        // R8127000: a Cry that opens its first Discover and the resume hooks that open the rest; heavy_steps.rs's
+        // r8127000_ tests read the Discovers themselves.
+        on_both_faces(
+            "catalog_discover_def_ids",
+            AI_SEARCH.catalog_discover_def_ids,
+            "a Cry and resume hooks",
+            |script| script.cry.is_some() && !script.resume.is_empty(),
+        );
         on_both_faces(
             "AI_PLAGUE_BOMBS",
             AI_PLAGUE_BOMBS,
