@@ -394,17 +394,15 @@ fn r5865401_swap_hands_ends_the_mighty_progress_held_in_hand() {
     state.players[P2].hand.clear();
     let mine = in_hand(&mut state, &grunt.id, P1, 1);
     let theirs = in_hand(&mut state, &wall.id, P2, 1);
-    for card in state.players[P1]
-        .hand
-        .iter_mut()
-        .chain(state.players[P2].hand.iter_mut())
-    {
-        card.heroic = Some(heroic::HeroicMemory {
-            unlucky: Some(2),
-            spelled: Some(true),
-            options: Some(vec![heroic::MIGHTY.to_string()]),
-            mighty: Some(true),
-        });
+    for player in [P1, P2] {
+        for card in state.players[player].hand.iter_mut() {
+            card.heroic = Some(heroic::HeroicMemory {
+                unlucky: Some(2),
+                spelled: Some(true),
+                options: Some(vec![heroic::MIGHTY.to_string()]),
+                mighty: Some(true),
+            });
+        }
     }
     let mine_id = ids(&mine)[0].clone();
     let theirs_id = ids(&theirs)[0].clone();
