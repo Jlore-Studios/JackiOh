@@ -26,6 +26,12 @@ fn assert_failure_location(failure: &Value) {
     }
 }
 
+fn assert_every_failure_located(report: &Value) {
+    for failure in report["failures"].as_array().expect("failures is a list") {
+        assert_failure_location(failure);
+    }
+}
+
 fn play(flags: &[&str], seeds: u64) -> Value {
     let mut args = vec!["fuzz"];
     args.extend_from_slice(flags);
@@ -63,14 +69,13 @@ fn play(flags: &[&str], seeds: u64) -> Value {
             failure["signature"].as_str().is_some_and(|s| !s.is_empty()),
             "failure without a `signature`: {failure}"
         );
-        assert_failure_location(failure);
     }
     report
 }
 
 #[test]
 fn fuzz_json_plain_wave_is_one_object_with_the_queues_fields() {
-    play(&[], 1);
+    assert_every_failure_located(&play(&[], 1));
 }
 
 #[test]
@@ -78,7 +83,7 @@ fn fuzz_json_handicap_wave_is_one_object_with_the_queues_fields() {
     // Seeds 1 to 4 rotate over Medium/Hard and over p1/p2 (`handicap_for_seed`'s four-cycle),
     // so a pull request plays every handicap setup through the shipped binary. The dealt-seats
     // dimension stays with the queue slice and the daily run.
-    play(&["--handicap"], 4);
+    assert_every_failure_located(&play(&["--handicap"], 4));
 }
 
 #[test]
