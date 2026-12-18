@@ -64010,22 +64010,22 @@
       "verdict_rounds": 3,
       "votes": {
         "approvals": [
-          "claude"
+          "muse"
         ],
-        "builder": "claude",
-        "built_by": "claude-6",
+        "builder": "muse",
+        "built_by": "muse-2",
         "rejections": [],
         "reviews": [
           {
-            "family": "claude",
-            "provider": "claude-6",
-            "run": "50332232382",
-            "tier": "strong"
+            "family": "muse",
+            "provider": "muse-2",
+            "run": "50356066192",
+            "tier": "medium"
           }
         ],
-        "sha": "2f4b43f0a766319a5eb758bd6d6371f6d1bd6bd3",
+        "sha": "3a6fc4a6d9e15e3fc575095234094356044e074a",
         "tiers": {
-          "claude": "strong"
+          "muse": "medium"
         }
       }
     },
