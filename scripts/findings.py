@@ -36,8 +36,8 @@ handed over. `python3 scripts/findings.py line …` prints the run's one line fo
 alerts use (#6009): its date, commit, whether the gating half passed, how many findings stand and
 the oldest one's age in days.
 
-After how many days a standing finding holds a promotion is the owners' call, asked in #6077 and
-not made here: today the answer is never, and nothing reads `oldest_days` to hold anything.
+After how many days a standing finding holds a promotion: never (the owners' call on #6077 step 5,
+2026-12-18, recorded in super.yml's header), and nothing reads `oldest_days` to hold anything.
 """
 
 from __future__ import annotations
