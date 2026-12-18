@@ -64718,7 +64718,7 @@
         "sha": "bead5fd1b99a7af7b00b703bba4b24a8f6bef23b"
       },
       "cross_rounds": 0,
-      "died": 1,
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-18T17:05:21Z",
