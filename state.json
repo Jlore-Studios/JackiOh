@@ -58011,7 +58011,8 @@
     "8161": {
       "owner": "muse-4",
       "owner_since": "2026-12-18T00:02:56Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "8162": {
       "owner": "muse-4",
@@ -84509,13 +84510,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-21T04:22:12Z",
-        "number": 4365,
-        "title": "Patch: on touch screens the first tap on an attack target shows the forecast, and only the second tap sends the attack",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-21T04:23:10Z",
         "number": 4364,
         "title": "Patch: axe runs over the live online match board, whose clock, marketplace and match menu the hotseat board never draws",
@@ -85906,6 +85900,13 @@
         "at": "2026-12-18T00:02:13Z",
         "number": 8160,
         "title": "Patch: the QR code, the linked avatar and the shell logo no longer start a native drag",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-18T00:03:09Z",
+        "number": 8161,
+        "title": "Patch: the replay opponent reads share the one deduping profile lookup",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
