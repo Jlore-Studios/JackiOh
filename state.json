@@ -65710,6 +65710,8 @@
       }
     },
     "8311": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-18T17:54:18Z",
@@ -65723,8 +65725,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the prompt picker's option drag and the craft editor's palette drag ride the frame tick\"} -->\n- ## What changed and why\n- The prompt picker's option drag ([OptionDrag.tsx](/home/runner/work/_temp/work/item-8299/apps/web/src/game/drag/OptionDrag.tsx)) and the craft editor's palette drag ([CraftEditor.tsx](/home/runner/work/_temp/work/item-8299/apps/web/src/game/craft/CraftEditor.tsx)) redrew their ghosts on every point\u2026\n- Pass 2 (this pass) changed nothing behavioral: it deleted every comment pass 1 had added across the four touched files, because those comments pushed `apps/web` over its comment-density ceiling. The remaining `#8299` mentions are test-name strings, which the counter does not count.\n- ## How it was tested\n- - `cargo fmt --check`: clean.\n- - `cargo jackioh comments check`: `comment density: 11 units under their ceilings`, exit 0.\n- - `cargo jackioh spec check`: `3780 rulings, 8444 proofs, 97582 citations in 6181 files, 41243 links: ok`.\n- - `pnpm --dir apps/web exec vitest run src/game/drag/OptionDrag.test.tsx src/game/craft/CraftEditor.test.tsx`: 2 files, 50 tests, all pass \u2014 including thirty-moves-in-one-frame coalescing tests for both ghosts, the no-frame-clock fallback, and cancel/blur/release frame-drop tests.\n- - Wider net: all of `src/game/drag` and `src/game/craft`: 12 files, 207 tests, all pass.\n- - Workspace clippy was not run: no Rust file is touched by this branch, so its result cannot differ; the change is comment-removal on top of already-reviewed TypeScript.\n- ## Decisions\n- - Stripped the added comments outright instead of shortening them, because the ceiling margin is tight and the logic already mirrors `DragLayer`/`DeckDrag`.\n- - Kept every pre-existing comment and ruling citation untouched, and reverted an incidental one-word header change in `OptionDrag.test.tsx`.\n- - No unsettled decisions; nothing needs a person.\n- ## Findings\n- - The single blocking finding (`comments check` red, `apps/web` over its ceiling) held, and it is fixed by the comment removal above \u2014 verified by the passing re-run, not by assumption.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-8299 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-8299/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 8299,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-18T19:04:47Z",
         "from_run": "50354508281",
         "gates": [
           {
@@ -65849,7 +65854,14 @@
         "source": "build",
         "until": "2026-12-18T19:33:24Z"
       },
+      "pending_request": false,
+      "provider": "muse-3",
       "queued_at": "2026-12-18T19:03:24Z",
+      "run_id": "pending:e445911d-1797620645",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-18T19:04:47Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -65863,9 +65875,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-18T18:57:43Z",
+    "at": "2026-12-18T19:04:47Z",
     "url": "",
-    "what": "build #8305 on claude-7"
+    "what": "review #8311 on muse-3"
   },
   "last_sweep": {
     "at": "2026-12-18T18:51:37Z",
