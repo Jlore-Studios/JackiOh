@@ -700,16 +700,20 @@ before.
   after-merge spot-check get its Goal, Decisions, Files to touch and Acceptance (an older plan's
   Risks and Tests with them), and a conflict revision gets the issue without its plan. The cut is
   made in one place, `threads.For`, on the thread a run assembled once.
-- **One run plans and builds** (`plan_and_build` in `config.json`, off). With it on, an item that
+- **One run plans and builds** (`plan_and_build` in `config.json`: on for the night bot since
+  2026-12-18, for #6046's two-week comparison; off for Squishy and wherever a config leaves it out,
+  `TestPlanCard_PlanAndBuildIsOnForTheNightBotAndOffForSquishy`). With it on, an item that
   would be planned in a lane of its planner's own subscription, its build next there on the same
   model, is claimed as one build that plans first (`plan.planAndBuild`): the planner writes the
   card and stops, the harness reads it as after any planning call and keeps it for the
   description, and the planner's own session goes on to build (`work.Worker.chainFrom`, `claude
   --resume`), told to build and not handed the task or the checks again. A CLI that cannot go on
   in that session builds in a fresh one from the whole prompt, in the same run; only Claude's
-  resumes. The run still stops at its plan when the planner rates the item above its seat, when
-  the plan lists only forbidden paths or opens with `**Human required:**`, and for an item that
-  carries `bot:plan-first`. The plan reaches the description when the run delivers; a run cut off
+  resumes. Its effort is each call's own: the plan at the subscription's `plan_effort`, the build
+  after it at its `build_effort`, `high` both on every Claude account (#8157, #5841), so the one
+  run is at `high` throughout. The run still stops at its plan when the planner rates the item
+  above its seat, when the plan lists only forbidden paths or opens with `**Human required:**`,
+  and for an item that carries `bot:plan-first`. The plan reaches the description when the run delivers; a run cut off
   before that keeps it in its result and its notes.
 - **`bot:plan-first`**: a person reads the plan before it is built. Such an item is planned in a
   run that stops at the plan, never in one that goes on to build, no lane is kept for its build,
