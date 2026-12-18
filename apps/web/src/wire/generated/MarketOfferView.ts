@@ -40,4 +40,9 @@ card?: CardView,
  * Why the viewer may not buy it now, only while they may act and `legal_actions` lists no `marketBuy` of
  * it.
  */
-reason?: string, };
+reason?: string, 
+/**
+ * R8190004: a free Glitch hovers over the lot until its owner buys one or their next roll; the lot's `price` reads 0
+ * and a buy adds Glitch. Only ever `Some(true)`.
+ */
+glitch?: true, };

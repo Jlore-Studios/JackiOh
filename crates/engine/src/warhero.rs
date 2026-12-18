@@ -2,7 +2,8 @@
 //! through the Resource's own rules (`resources.rs`, `marketplace.rs`).
 
 use crate::config::{
-    WARHERO_GROWTH_MAX, WARHERO_GROWTH_MIN, WARHERO_RADIANT_MULTIPLIER, WARHERO_TOKEN_DEF_ID,
+    WARHERO_GROWTH_MAX, WARHERO_GROWTH_MIN, WARHERO_RADIANT_MULTIPLIER, WARHERO_TAG_DEF_ID,
+    WARHERO_TOKEN_DEF_ID,
 };
 use crate::script::EngineSink;
 use crate::state::{CardInstance, GameState};
@@ -11,9 +12,9 @@ use crate::wire::{CounterKind, GameEvent};
 /// The `counterChanged` id the worth travels under: a game-wide count, not a card's.
 pub const WARHERO_WORTH_COUNTER_ID: &str = "warhero";
 
-/// R3548002: whether this definition is a Warhero Token.
+/// R3548002: whether this definition is a Warhero Token; R8190005: a Warhero Token Tag is one too.
 pub fn is_warhero_token(def_id: &str) -> bool {
-    def_id == WARHERO_TOKEN_DEF_ID
+    def_id == WARHERO_TOKEN_DEF_ID || def_id == WARHERO_TAG_DEF_ID
 }
 
 /// R3548002: the first Warhero Token minted starts the game-wide worth at 0; a later mint changes nothing.
