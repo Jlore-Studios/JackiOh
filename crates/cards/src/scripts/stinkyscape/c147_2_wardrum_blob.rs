@@ -1,12 +1,14 @@
-//! S #147.2 Wardrum Blob (SPEC §7 row 147.2, §8.10 row 147.2; R1844001, R1844002, R1446, R387, R416,
+//! S #147.2 Wardrum Blob (SPEC §7 row 147.2, §8.10 row 147.2; R1844001, R1844002, R1446, R387, R416, R7784009,
 //! R8190002).
 //! `hintsPlays`, the Pareto hint (R1844001) on each of its controller's turns while it stands. Start of
-//! turn (R62): a rare roll of 1000 casts Edge of the Universe free (R8190002, R1843002), else the helpful
-//! cast (R1844002), the perfect pool's top card cast free as a new card (R70). Radiant: the pool ranked by
-//! Radiant faces, the pick cast Radiant (R1843003).
+//! turn (R62): a rare roll of 1000 casts Edge of the Universe free (R8190002, R1843002), else its act
+//! (R7784009): the helpful cast (R1844002), the perfect pool's top card cast free as a new card (R70).
+//! Radiant: the pool ranked by Radiant faces, the pick cast Radiant (R1843003).
 
 use jackioh_engine::effects::cast_new;
 use jackioh_engine::prelude::*;
+
+use crate::scripts::vainglorious::c190_deal_with_the_devil::blob_acts;
 
 pub const ID: &str = "stinkyscape-147-2";
 
@@ -14,12 +16,6 @@ fn hints() -> Option<StaticFlags> {
     Some(StaticFlags {
         hints_plays: Some(true),
         ..StaticFlags::default()
-    })
-}
-
-fn helped(radiant: bool) -> Effect {
-    helpful_cast(HelpfulCastArgs {
-        radiant: Some(radiant),
     })
 }
 
@@ -41,7 +37,7 @@ fn face(radiant: bool) -> Script {
             if ctx.rng.rare(WARDRUM_ESCAPE_ODDS_DENOMINATOR) {
                 vec![escape(radiant)]
             } else {
-                vec![helped(radiant)]
+                blob_acts(ctx, radiant)
             }
         })),
         ..Script::default()
@@ -55,11 +51,11 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: the script #8190 replaced, the helpful cast with no rare roll.
+/// R767000: the script #8190 replaced, its act with no rare roll.
 pub fn script_kept_8190() -> CardScripts {
     let kept = |radiant: bool| Script {
         static_flags: hints(),
-        start_of_turn: Some(hook(move |_ctx| vec![helped(radiant)])),
+        start_of_turn: Some(hook(move |ctx| blob_acts(ctx, radiant))),
         ..Script::default()
     };
     CardScripts {

@@ -958,6 +958,8 @@ fn pay_step(sink: &mut EngineSink<'_>, run: &mut PlayRun) {
     }
     pay_tributes(sink, run);
     consume_used_discounts(sink, run, &card);
+    // R7767001: a Trace's text lasts until its card is played.
+    crate::trace::end_trace_on_play(sink.state, &run.instance_id);
     for id in &spent_rules {
         remove_modifier(sink, run.player, id);
     }
@@ -1263,7 +1265,20 @@ fn announced_zone(state: &GameState, run: &PlayRun, card: &CardInstance) -> Opti
     if run.cast != Some(true) && run.replaced != Some(true) {
         return run.zone;
     }
-    cast_zone(state, run.player, card)
+    // R449: read as step 4 lands it, step 2's held zones released (`place_card`).
+    let held: Vec<ZoneSlot> = run
+        .zone
+        .into_iter()
+        .chain(run.giga_zones.iter().flatten().copied())
+        .collect();
+    if held.is_empty() {
+        return cast_zone(state, run.player, card);
+    }
+    let mut landing = state.clone();
+    for slot in held {
+        release_zone(&mut landing, slot);
+    }
+    cast_zone(&landing, run.player, card)
 }
 
 /// R70, R64, R3546000: where a cast or replacing card lands, read by its announce and its landing (R5966000).
@@ -1537,6 +1552,7 @@ fn place_step(sink: &mut EngineSink<'_>, run: &mut PlayRun) {
         if !place_card(sink, run) {
             run.lost = Some(true);
         }
+        land_frozen(sink, &run.instance_id);
     }
     // R17's step-4 window, holding §4.5's check (R118); an asking trap pauses with events owed
     // (`triggers::OWED_TO_TRAPS`), resolves first (§10.3) and returns here: Sheepish precedes the Cry.
@@ -1558,6 +1574,20 @@ fn place_step(sink: &mut EngineSink<'_>, run: &mut PlayRun) {
         }
     }
     dispatch_pending(sink);
+}
+
+fn land_frozen(sink: &mut EngineSink<'_>, id: &str) {
+    let marked = find_instance(sink.state, id).is_some_and(|card| {
+        card.zone.z() == crate::wire::ZoneName::Field
+            && card.memory.get(crate::effects::FREEZE_ON_LANDING) == Some(&serde_json::Value::Bool(true))
+    });
+    if !marked {
+        return;
+    }
+    if let Some(live) = find_instance_mut(sink.state, id) {
+        live.memory.shift_remove(crate::effects::FREEZE_ON_LANDING);
+    }
+    crate::freeze::freeze_unit(sink, id);
 }
 
 /// Every card acting on the field: Stack pile tops and the backrow; one dormant under a pile is off it (§3.2,
@@ -1670,6 +1700,12 @@ fn place_card(sink: &mut EngineSink<'_>, run: &mut PlayRun) -> bool {
             .stack_base_buffs
             .map(|n| crate::params::declared_or(sink.state, b, "buffs", n))
     });
+    // R7770003: and the damage the base deals the Unit as it lands.
+    let landing_damage = base.as_ref().and_then(|b| {
+        crate::scripts::flags_of(sink.state, b)
+            .stack_base_damage
+            .map(|n| crate::params::declared_or(sink.state, b, "damage", n))
+    });
 
     // R1852007: a Dormant Starship under it, read first.
     let onto_starship = run
@@ -1781,6 +1817,10 @@ fn place_card(sink: &mut EngineSink<'_>, run: &mut PlayRun) -> bool {
     }
     // R783010: a Crater Unit Locks its zone before its Cry.
     crate::crater::lock_on_arrival(sink, &card.id);
+    // R7770008: a tripwire across its row Locks the zone it was played into.
+    if placed && run.cast != Some(true) {
+        crate::effects::lanes::trip_on_play(sink, run.player, &card.id);
+    }
     if placed
         && let Some(times) = landing_buffs
         && times > 0
@@ -1802,6 +1842,31 @@ fn place_card(sink: &mut EngineSink<'_>, run: &mut PlayRun) -> bool {
             &mut ctx,
         );
     }
+    // R7770003: the base's damage, after its Buffs, before the Cry; a Unit it kills dies at the next check.
+    if placed
+        && let Some(amount) = landing_damage
+        && amount > 0
+    {
+        let mut ctx = crate::resolve::make_context(
+            sink,
+            base.as_ref(),
+            crate::resolve::HookOptions {
+                controller: Some(run.player),
+                ..Default::default()
+            },
+        );
+        crate::resolve::apply_effects(
+            &[crate::effects::damage(crate::effects::DamageEffectArgs {
+                to: crate::effects::TargetSpec::Instance {
+                    instance_id: card.id.clone(),
+                },
+                amount,
+                flags: crate::effects::DamageFlagArgs::default(),
+            })],
+            &mut ctx,
+        );
+    }
+    let card = live_or(sink.state, &card);
     // B3.1 rule 4 (R383): Animated Field Spells, and "Animated on your turn" on its turn, animate on entry.
     animate_on_entry(sink, &card);
     // §6.2 Echo, R30: granted as played, not at step 6 after the text (#87's Twinspell swap would take none).

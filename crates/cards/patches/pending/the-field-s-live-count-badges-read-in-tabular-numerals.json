@@ -1,0 +1,17 @@
+{
+  "title": "The field's live count badges read in tabular numerals",
+  "sources": "#8176",
+  "notes": "Tally pills and unit counters (plague, grade, burn, toxic) declare tabular figures, so a ticking count no longer nudges the badge beside it.",
+  "player": {
+    "title": "Steadier count badges on the field",
+    "new": [],
+    "balance": [],
+    "changes": [
+      "A Unit's tally pill and its plague, grade, burn and toxic counters now show their numbers in tabular figures, so a count ticking up no longer shifts the badge beside it."
+    ],
+    "text": [],
+    "fixes": []
+  },
+  "cards": [],
+  "visual": true
+}

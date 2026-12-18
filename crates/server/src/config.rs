@@ -26,9 +26,9 @@ pub const SECONDS_PER_MINUTE: i64 = 60;
 
 // The match host's numbers are `jackioh_shared::config`'s.
 pub use jackioh_shared::config::{
-    AIM_RELAY_INTERVAL_MS, BOT_WRITE_RETRY_MS, DISCONNECT_GRACE_SECONDS, MATCH_CEILING_MINUTES,
-    MATCH_SERVER_ACTION_RETRY_MS, MULLIGAN_CLOCK_SECONDS, PROMPT_CLOCK_SECONDS, REMATCH_OFFER_TTL_MS,
-    TURN_CLOCK_SECONDS,
+    AIM_RELAY_INTERVAL_MS, BOT_MIN_ACTION_GAP_MS, BOT_WRITE_RETRY_MS, DISCONNECT_GRACE_SECONDS,
+    MATCH_CEILING_MINUTES, MATCH_SERVER_ACTION_RETRY_MS, MULLIGAN_CLOCK_SECONDS, PROMPT_CLOCK_SECONDS,
+    REMATCH_OFFER_TTL_MS, TURN_CLOCK_SECONDS,
 };
 
 // The ladder bots' numbers are `jackioh_shared::config`'s.
@@ -1007,6 +1007,12 @@ pub const PLAYER_STATS_CURSOR_FUTURE_MAX_MS: i64 = MS_PER_DAY;
 /// most ten digits (`int`), keeping every searchable stored string well under 256 characters.
 /// If the username shape ever grows past this, revisit the cap.
 pub const PLAYER_SEARCH_MAX_CHARS: usize = 256;
+
+/// §9.11, R1436: the fewest keyed characters a `GET /api/stats/players?search=` term may hold before it is
+/// refused with 400, the username floor the admin search takes too (§14.10, R6080000), so the two
+/// cannot drift apart. A 1-character `LIKE '%term%'` has no trigram to narrow it, and each typed prefix
+/// is its own cached URL.
+pub const PLAYER_STATS_SEARCH_MIN_CHARS: usize = ADMIN_PLAYERS_NAME_MIN_LENGTH;
 
 /// The most text one account's stored player statistics JSON may come to, in bytes, bounding the request
 /// body, measured as `parsed_body_bytes` (R1142000: 771 entries came to 67,445 bytes).

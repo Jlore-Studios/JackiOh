@@ -11,7 +11,7 @@ use crate::geometry::BlackHole;
 use crate::state::{BoardPlace, DuosLife, Slumber, StarshipMemory};
 use crate::wire::actions::RevealAt;
 use crate::wire::catalog_types::{
-    CardDef, CardElement, CardType, Keyword, KeywordKind, PlayerId, PromptKind, Row, Tag, ZoneRef,
+    CardDef, CardElement, CardType, Keyword, KeywordKind, PlayerId, PromptKind, Rarity, Row, Tag, ZoneRef,
 };
 use crate::wire::craft::CraftRecipe;
 use crate::wire::events::{GameEvent, GameResult, Position, SecretChoice, StarscapeReward, TuningChange};
@@ -133,6 +133,21 @@ pub struct CardView {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional, type = "true"))]
     pub tradable: Option<bool>,
+    /// R7760020, §10.8: why the viewer's own hand card with Disenchant cannot be Disenchanted now, like
+    /// `trade_reason`; only while they may act and `legal_actions` lists no `disenchant` of it. Never empty.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub disenchant_reason: Option<String>,
+    /// R7760020, §10.8: the viewer's own hand card has Disenchant (by face, granted keyword or aura); only in a
+    /// live game, never `false`. The client offers its drag to the graveyard by it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional, type = "true"))]
+    pub disenchantable: Option<bool>,
+    /// R7760000, §10.8: the viewer has spent this own hand card's Once Per Game, so its marked effect will not
+    /// happen. Never `false`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional, type = "true"))]
+    pub once_per_game_spent: Option<bool>,
     /// R90, §10.8: R90's bound dropped choice combinations from this own hand card's plays in `legalActions`,
     /// whose first plays still offer every pick. Never `false`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -217,6 +232,11 @@ pub struct CardView {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub heroic: Option<HeroicView>,
+    /// R7771000: its rank (VG #209 to #213), while a ranked Field Spell stands and once drawn; only on a card the
+    /// viewer may read, a Unit's with its BOOSTs and shifts. The client draws it as a badge.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub rank: Option<i32>,
 }
 
 /// One reward on offer, or one aura held, as `QuestView` lists it: `{ id, text }`.
@@ -376,6 +396,21 @@ pub enum Enchantment {
     /// and no swap picks it.
     SwapsBook {
         from: String,
+    },
+    /// VG #155 to #159 Traces' end-of-turn transform into a random card of `rarity`, carried by the card a
+    /// Trace became until it is played (R7767001); `cost` is a set cost kept through each (R7767002).
+    Trace {
+        rarity: Rarity,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[cfg_attr(feature = "ts", ts(optional))]
+        cost: Option<i32>,
+    },
+    /// VG #197 Tempo Discard: Cast on Discard given for good (R5865010, R7767003).
+    CastOnDiscard,
+    /// R7780004: "Disenchant: the others cost (`amount`) less".
+    DisenchantDiscount {
+        group: String,
+        amount: i32,
     },
 }
 
@@ -710,6 +745,11 @@ pub struct UnitView {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub heroic: Option<HeroicView>,
+    /// R7771000: its rank (VG #209 to #213), while a ranked Field Spell stands and once drawn; only on a card the
+    /// viewer may read, a Unit's with its BOOSTs and shifts. The client draws it as a badge.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub rank: Option<i32>,
 }
 
 /// A public backrow card's counters: `grade` is #93's, 1..6, with `gradeLetter`, E..S, named by the engine so
@@ -1306,6 +1346,18 @@ pub struct SideView {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub starscape: Option<StarscapeView>,
+    /// R7770008: the rows of this side a tripwire is stretched across, public; absent with none.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub tripwires: Option<Vec<Row>>,
+    /// R7770010: the lane sigils this side threw, public; absent with none.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub lane_sigils: Option<Vec<crate::effects::lanes::LaneSigil>>,
+    /// R7770011: this side's standing bulwarks and the lanes each covers, public; absent with none.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub bulwarks: Option<Vec<crate::effects::lanes::BulwarkView>>,
 }
 
 /// The `forYou: true` member of `PendingView`: the prompt this viewer must answer.
@@ -1346,6 +1398,10 @@ pub struct PendingPromptView {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub streak: Option<i32>,
+    /// R7769010: a `market` prompt's money when not yuan: `gold` for the item shop (VG #101).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub money: Option<crate::wire::MarketMoney>,
     /// R2646000: the asking card's definition, to title the choice, only while the chooser may read it where
     /// it is (`sourceId`'s test, R1088). A view field: no hash moves.
     #[serde(default, skip_serializing_if = "Option::is_none")]

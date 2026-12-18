@@ -299,6 +299,13 @@ function MinionFace({ face, unit, className, worn = false, keywordsOffFace = fal
           </span>
         )}
 
+        {/* R7771000: the card's rank while a ranked Field Spell stands, a badge under the element chip's place. */}
+        {face.rank != null && (
+          <span className="cf-element cf-rank" data-testid="card-rank" title={t("Rank {rank}", { rank: formatNumber(face.rank) })}>
+            {formatNumber(face.rank)}
+          </span>
+        )}
+
         {/* R3339000: the name is a plate that stays (smaller and translucent over an oval window's foot), or the hover plate:
             transparent until hover or focus, in the accessibility tree all the while, so the name is read as it was. */}
         {staticName ? (

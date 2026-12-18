@@ -53,6 +53,7 @@ import { modeText } from "../game/modeText.ts";
 import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
 import { outcomesHiddenWord, outputsHiddenWord, parenGamesWord } from "../game/countWords.ts";
 import { foldForSearch } from "../i18n/searchFold.ts";
+import { USERNAME_MIN_LENGTH } from "../wire/serverConfig.ts";
 import { Icon } from "../icons/Icon.tsx";
 import {
   ApiRequestError,
@@ -172,6 +173,14 @@ function gamesParen(games: number): string {
 /** R711000: the players pager's label, the page grouped as every other amount the client prints. */
 export function playersPageLabel(page: number): string {
   return t("Page {page}", { page: formatNumber(page) });
+}
+
+const graphemes = new Intl.Segmenter(undefined, { granularity: "grapheme" });
+
+/** R1436, R6080000: whether a players search term reaches the username floor the server refuses below,
+ * read as the admin search reads a base: trimmed, NFKC, counted in grapheme clusters. */
+function playerSearchLongEnough(term: string): boolean {
+  return [...graphemes.segment(term.trim().normalize("NFKC"))].length >= USERNAME_MIN_LENGTH;
 }
 
 /** A card's name as the reader reads it: the catalog's Chinese for a reader of Chinese, else the server's own. */
@@ -1272,9 +1281,12 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
   );
 
 
-  // One request per pause in the typing, not one per keystroke.
+  // One request per pause in the typing, not one per keystroke, and none for a term under the username
+  // floor (R1436, R6080000): the server refuses it with a 400, so the box holds it and the table keeps its
+  // last answer. An empty box still promotes: it is the unfiltered list.
   useEffect(() => {
     if (playerSearch === playerQuery) return;
+    if (playerSearch.trim() !== "" && !playerSearchLongEnough(playerSearch)) return;
     const timer = window.setTimeout(() => {
       setPlayerQuery(playerSearch);
       setPlayerCursors([]);

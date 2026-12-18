@@ -6,7 +6,7 @@
 use jackioh_ai::*;
 use jackioh_engine::testkit::*;
 
-use super::support::{AI, budget_counter, register_cards, scenario};
+use super::support::{AI, act, budget_counter, register_cards, scenario};
 
 const DRONE: &str = "infiniteassault-004-1";
 const OVERSEER: &str = "infiniteassault-092";
@@ -168,4 +168,208 @@ fn r8038000_an_uncapped_step_under_free_events_still_pays_one_node() {
         .expect("the counter gives the step a node")
         .expect("the step is accepted");
     assert_eq!(counter.used(), 1, "one node, as before");
+}
+
+/// R8127000: FvH #34 Half-True Craft a Card ("Discover 2 cards. Fuse them and add the result to your hand. It
+/// costs (0)"), each of whose Discovers draws from the whole catalog, and FvH #179 Plagiarized: Rerun, which
+/// casts it again at random.
+const HALF_TRUE: &str = "felinorsvshumans-034";
+const RERUN: &str = "felinorsvshumans-179";
+const CRAFT_A_CARD: &str = "core-099"; // Discover 2 Units, from a Unit query
+const EARS: &str = "meditative-067"; // Sentient Cat Ears: Equip
+const VANILLA: &str = "core-008";
+
+/// R5224002's board: `card` beside a Menace and a 4/4, `mana` crystals.
+fn craft_on(card: Value, mana: i32) -> GameState {
+    register_cards();
+    scenario(json!({
+        "seed": "r8127000", "active": AI, "turn": 9,
+        "p1": { "hand": [card, "core-019", VANILLA], "mana": mana, "library": DECK },
+        "p2": { "hand": ["core-011"], "library": DECK },
+    }))
+    .state()
+    .clone()
+}
+
+/// The first legal Play of the AI's hand card of `def_id`.
+fn play_of(state: &GameState, def_id: &str) -> ActionBody {
+    let id = state.players[AI]
+        .hand
+        .iter()
+        .find(|card| card.def_id == def_id)
+        .unwrap_or_else(|| panic!("{def_id} in hand"))
+        .id
+        .clone();
+    legal_actions(state, AI)
+        .into_iter()
+        .find(|action| matches!(action, ActionBody::Play { instance_id, .. } if *instance_id == id))
+        .unwrap_or_else(|| panic!("{def_id} can be played"))
+}
+
+/// The open prompt's first answer in `action_key` order.
+fn first_answer(state: &GameState) -> ActionBody {
+    let mut answers: Vec<ActionBody> = legal_actions(state, AI)
+        .into_iter()
+        .filter(|action| matches!(action, ActionBody::Answer { .. }))
+        .collect();
+    answers.sort_by_key(action_key);
+    answers.into_iter().next().expect("an answer")
+}
+
+fn discover_open(state: &GameState) -> bool {
+    state
+        .pending
+        .as_ref()
+        .is_some_and(|pending| pending.kind == PromptKind::Discover && pending.player_id == AI)
+}
+
+/// `action` at `state`, stepped under `nonce`: the step, its `announced_surcharge_nodes` and the nodes
+/// `simulate` took for it on a whole budget. Chain on the step's state: each fresh counter's `simulate`
+/// names its step alike, which the engine would read as the same action again.
+fn charged(state: &GameState, action: &ActionBody, nonce: &str) -> (ReduceResult, usize, usize) {
+    let stepped = reduce_unpiloted(state, &Action::new(action.clone(), AI, nonce.to_string()));
+    assert!(stepped.error.is_none(), "{nonce}: {:?}", stepped.error);
+    let announced = announced_surcharge_nodes(state, action, &stepped);
+    let counter = budget_counter();
+    simulate(state, AI, action, &counter, Prices::NONE)
+        .expect("the counter gives the step a node")
+        .expect("the step is accepted");
+    (stepped, announced, counter.used())
+}
+
+/// R8127000: each step that opens one of Half-True Craft a Card's Discovers, its play and each answer but the
+/// last, on both faces, pays `catalog_discover_nodes` beyond its one, about what it costs the clock; the
+/// last answer, which fuses the picks, pays its one. On the old accounting each paid one node, so a decision's
+/// budget ran a thousand of them.
+#[test]
+fn r8127000_each_discover_of_half_true_craft_a_card_pays_about_the_steps_it_costs() {
+    const MOST_CATALOG_DISCOVERS: usize = 160;
+    let per = AI_SEARCH.catalog_discover_nodes as usize;
+    let paid = 1 + per;
+    assert!(
+        AI_BUDGET.nodes / paid <= MOST_CATALOG_DISCOVERS,
+        "a Discover-opening step pays {paid} nodes: the budget runs {} of them",
+        AI_BUDGET.nodes / paid
+    );
+    for (radiant, discovers) in [(false, 2), (true, 3)] {
+        let state = craft_on(json!({ "def": HALF_TRUE, "radiant": radiant }), 4);
+        let held = state.players[AI].hand.len();
+        let mut current = state.clone();
+        let mut action = play_of(&state, HALF_TRUE);
+        for step in 0..=discovers {
+            let opens = step < discovers;
+            let (stepped, announced, used) =
+                charged(&current, &action, &format!("r8127000:{radiant}:{step}"));
+            assert_eq!(
+                discover_open(&stepped.state),
+                opens,
+                "PREMISE: radiant {radiant}, step {step} opens a Discover only before the last answer"
+            );
+            let charge = if opens { per } else { 0 };
+            assert_eq!(announced, charge, "radiant {radiant}, step {step}");
+            assert_eq!(
+                used,
+                1 + charge,
+                "radiant {radiant}, step {step}: its node and its Discover's"
+            );
+            current = stepped.state;
+            if opens {
+                action = first_answer(&current);
+            }
+        }
+        assert_eq!(
+            current.players[AI].hand.len(),
+            held,
+            "PREMISE: radiant {radiant}: the craft left the hand and its fused card came in"
+        );
+    }
+}
+
+/// R8127000: Plagiarized: Rerun cast after Half-True Craft a Card casts it again, its Discovers answered at
+/// random inside the step, so the step pays `catalog_cast_discovers` of them for the recast.
+#[test]
+fn r8127000_a_step_that_recasts_half_true_craft_a_card_pays_for_its_discovers() {
+    register_cards();
+    let s = scenario(json!({
+        "seed": "r8127000-rerun", "active": AI, "turn": 9,
+        "p1": { "hand": [HALF_TRUE, RERUN, VANILLA], "mana": 10, "library": DECK },
+        "p2": { "hand": ["core-011"], "library": DECK },
+    }));
+    let mut state = act(s.state(), AI, play_of(s.state(), HALF_TRUE));
+    while discover_open(&state) {
+        let answer = first_answer(&state);
+        state = act(&state, AI, answer);
+    }
+    let rerun = play_of(&state, RERUN);
+    let (stepped, announced, used) = charged(&state, &rerun, "r8127000:rerun");
+    let recasts = stepped
+        .events
+        .iter()
+        .filter(|event| matches!(event, GameEvent::CardAnnounced { def_id, .. } if def_id == HALF_TRUE))
+        .count();
+    assert_eq!(
+        recasts, 1,
+        "PREMISE: Rerun casts the craft, the one Spell played before it, again"
+    );
+    let charge = AI_SEARCH.catalog_cast_discovers as usize * AI_SEARCH.catalog_discover_nodes as usize;
+    assert!(charge > 0);
+    assert_eq!(announced, charge);
+    assert_eq!(used, 1 + charge + event_surcharge_nodes(&stepped));
+}
+
+/// R8127000: an unlisted card's Discover (Core #99 Craft a Card, from a Unit query) and an Equip play, which
+/// fuses its card into the host (a `fused` event), pay one node each, as before.
+#[test]
+fn r8127000_an_unlisted_discover_and_an_equip_play_pay_as_before() {
+    let state = craft_on(json!(CRAFT_A_CARD), 4);
+    let play = play_of(&state, CRAFT_A_CARD);
+    let (stepped, announced, used) = charged(&state, &play, "r8127000:craft");
+    assert!(
+        discover_open(&stepped.state),
+        "PREMISE: Craft a Card opens a Discover"
+    );
+    assert_eq!((announced, used), (0, 1));
+    let next = stepped.state;
+    let answer = first_answer(&next);
+    let (stepped, announced, used) = charged(&next, &answer, "r8127000:craft-answer");
+    assert!(
+        discover_open(&stepped.state),
+        "PREMISE: its answer opens the second"
+    );
+    assert_eq!((announced, used), (0, 1));
+
+    register_cards();
+    let s = scenario(json!({
+        "seed": "r8127000-equip", "active": AI, "turn": 9,
+        "p1": { "hand": [EARS], "field": [VANILLA], "mana": 10, "library": DECK },
+        "p2": { "hand": ["core-011"], "library": DECK },
+    }));
+    let ears = s.card(EARS).id.clone();
+    let equip = legal_actions(s.state(), AI)
+        .into_iter()
+        .find(|action| {
+            matches!(action, ActionBody::Play { instance_id, equip: Some(true), .. } if *instance_id == ears)
+        })
+        .expect("the Ears can be equipped");
+    let (stepped, announced, used) = charged(s.state(), &equip, "r8127000:equip");
+    assert!(
+        stepped
+            .events
+            .iter()
+            .any(|event| matches!(event, GameEvent::Fused { .. })),
+        "PREMISE: the Equip play fuses"
+    );
+    assert_eq!((announced, used), (0, 1));
+}
+
+/// R8127000, R4799000: the post-step charge lets the step stand, so the greedy baseline's and skill miss's
+/// one-ply probe, on its counter sized for the step alone, still steps Half-True Craft a Card's play and
+/// Plagiarized: Rerun's recast of it.
+#[test]
+fn r8127000_the_one_ply_probe_still_steps_half_true_craft_a_card() {
+    let state = craft_on(json!(HALF_TRUE), 4);
+    let next = one_ply_step(&state, AI, &play_of(&state, HALF_TRUE), &create_tally_counter())
+        .expect("the probe's counter gives the step a node")
+        .expect("the step is accepted");
+    assert!(discover_open(&next), "its first Discover open");
 }

@@ -258,6 +258,11 @@ pub enum ActionBody {
     Trade {
         instance_id: String,
     },
+    /// R7760020: drag a card with Disenchant from hand to the sender's graveyard for its effect, free, in their
+    /// main phase.
+    Disenchant {
+        instance_id: String,
+    },
     /// R1853003: buy the sender's Marketplace lot `offer` (R2250002) for Credits, no mana, in their main
     /// phase.
     MarketBuy {
@@ -301,6 +306,7 @@ string_union! {
         Concede = "concede",
         EndTurn = "endTurn",
         Trade = "trade",
+        Disenchant = "disenchant",
         MarketBuy = "marketBuy",
         MarketSell = "marketSell",
         SetAutoEndTurn = "setAutoEndTurn",
@@ -328,6 +334,7 @@ impl ActionBody {
             ActionBody::Concede => ActionType::Concede,
             ActionBody::EndTurn => ActionType::EndTurn,
             ActionBody::Trade { .. } => ActionType::Trade,
+            ActionBody::Disenchant { .. } => ActionType::Disenchant,
             ActionBody::MarketBuy { .. } => ActionType::MarketBuy,
             ActionBody::MarketSell { .. } => ActionType::MarketSell,
             ActionBody::SetAutoEndTurn { .. } => ActionType::SetAutoEndTurn,

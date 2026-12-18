@@ -6837,7 +6837,30 @@
       attack: { voice: "goof" },
       death: { voice: "goof" },
     },
+    "vainglorious-004": { // Mobile Losers
+      cast: { voice: "diva" },
+    },
     "vainglorious-004-1": { // Top Mobile Loser
+      play: { voice: "diva" },
+      attack: { voice: "diva" },
+      death: { voice: "diva" },
+    },
+    "vainglorious-004-2": { // Jungle Mobile Loser
+      play: { voice: "diva" },
+      attack: { voice: "diva" },
+      death: { voice: "diva" },
+    },
+    "vainglorious-004-3": { // Mid Mobile Loser
+      play: { voice: "diva" },
+      attack: { voice: "diva" },
+      death: { voice: "diva" },
+    },
+    "vainglorious-004-4": { // Support Mobile Loser
+      play: { voice: "hero" },
+      attack: { voice: "hero" },
+      death: { voice: "hero" },
+    },
+    "vainglorious-004-5": { // Bot Mobile Loser
       play: { voice: "diva" },
       attack: { voice: "diva" },
       death: { voice: "diva" },
@@ -7254,20 +7277,562 @@
     "vainglorious-091": { // Coronation
       cast: { voice: "diva" },
     },
-    "vainglorious-091-1": { // Black Cat Charm
-      cast: { voice: "diva" },
+    "vainglorious-092": { // Weapon Infusion
+      cast: { voice: "guard" },
     },
-    "vainglorious-091-2": { // Muster the Flock
-      cast: { voice: "elder" },
+    "vainglorious-093": { // Crystal Infusion
+      cast: { voice: "prof" },
     },
-    "vainglorious-091-3": { // Encore
-      cast: { voice: "diva" },
+    "vainglorious-094": { // Phinn
+      play: { voice: "brute" },
+      attack: { voice: "brute" },
+      death: { voice: "brute" },
     },
-    "vainglorious-091-4": { // Mousetrap
-      cast: { voice: "elder" },
-    },
-    "vainglorious-092": { // Capacitor Plate
+    "vainglorious-095": { // Craft an Item
       cast: { voice: "robot" },
+    },
+    "vainglorious-096": { // Hero's Journey
+      cast: { voice: "diva" },
+    },
+    "vainglorious-096-1": { // The Last Hero
+      play: { voice: "hero" },
+      attack: { voice: "hero" },
+      death: { voice: "hero" },
+    },
+    "vainglorious-096-2": { // Heir of the Last Light
+      play: { voice: "hero" },
+      attack: { voice: "hero" },
+      death: { voice: "hero" },
+    },
+    "vainglorious-097": { // Deathstalker Dario
+      play: { voice: "whisper" },
+      attack: { voice: "whisper" },
+      death: { voice: "whisper" },
+    },
+    "vainglorious-097-1": { // MOUSE
+      play: { voice: "brute" },
+      attack: { voice: "brute" },
+      death: { voice: "brute" },
+    },
+    "vainglorious-097-2": { // build-a-companion
+      cast: { voice: "hustler" },
+    },
+    "vainglorious-098": { // ICE
+      cast: { voice: "goof" },
+    },
+    "vainglorious-099": { // Glory
+      cast: { voice: "diva" },
+    },
+    "vainglorious-100": { // Street Magician
+      play: { voice: "hustler" },
+      attack: { voice: "hustler" },
+      death: { voice: "hustler" },
+    },
+    "vainglorious-101": { // VG Item Shop
+      cast: { voice: "hustler" },
+    },
+    "vainglorious-102": { // Jamazon Jrime
+      cast: { voice: "hustler" },
+    },
+    "vainglorious-103": { // Crystal Hoarder
+      play: { voice: "prof" },
+      attack: { voice: "prof" },
+      death: { voice: "prof" },
+    },
+    "vainglorious-104": { // Spell Casting Initiate
+      play: { voice: "prof" },
+      attack: { voice: "prof" },
+      death: { voice: "prof" },
+    },
+    "vainglorious-105": { // High Rolling Initiate
+      play: { voice: "goof" },
+      attack: { voice: "goof" },
+      death: { voice: "goof" },
+    },
+    "vainglorious-106": { // Lyra
+      play: { voice: "prof" },
+      attack: { voice: "prof" },
+      death: { voice: "prof" },
+    },
+    "vainglorious-107": { // Professor's Pet
+      play: { voice: "prof" },
+      attack: { voice: "prof" },
+      death: { voice: "prof" },
+    },
+    "vainglorious-108": { // War Treads
+      cast: { voice: "guard" },
+    },
+    "vainglorious-109": { // Super Evil GIGAcorp
+      play: { voice: "robot" },
+      attack: { voice: "robot" },
+      death: { voice: "robot" },
+    },
+    "vainglorious-110": { // Baron's Power Play
+      cast: { voice: "announcer" },
+    },
+    "vainglorious-111": { // Jacobi Trash Plebian
+      play: { voice: "hustler" },
+      attack: { voice: "hustler" },
+      death: { voice: "hustler" },
+    },
+    "vainglorious-112": { // Level Juice
+      cast: { voice: "kid" },
+    },
+    "vainglorious-113": { // Pound Packer
+      play: { voice: "kid" },
+      attack: { voice: "kid" },
+      death: { voice: "kid" },
+    },
+    "vainglorious-114": { // Scout Trap
+      cast: { voice: "robot" },
+    },
+    "vainglorious-115": { // Scout Mine
+      cast: { voice: "robot" },
+    },
+    "vainglorious-116": { // Contraption
+      cast: { voice: "robot" },
+    },
+    "vainglorious-117": { // Aftershock
+      cast: { voice: "prof" },
+    },
+    "vainglorious-118": { // Eve of Harvest
+      cast: { voice: "elder" },
+    },
+    "vainglorious-119": { // Soulfire
+      cast: { voice: "announcer" },
+    },
+    "vainglorious-120": { // Rivershop
+      cast: { voice: "hustler" },
+    },
+    "vainglorious-121": { // Cull
+      cast: { voice: "whisper" },
+    },
+    "vainglorious-122": { // Questing Adventurer
+      play: { voice: "guard" },
+      attack: { voice: "guard" },
+      death: { voice: "guard" },
+    },
+    "vainglorious-123": { // Commander of the Guard
+      play: { voice: "hero" },
+      attack: { voice: "hero" },
+      death: { voice: "hero" },
+    },
+    "vainglorious-124": { // Songbird
+      play: { voice: "diva" },
+      attack: { voice: "diva" },
+      death: { voice: "diva" },
+    },
+    "vainglorious-125": { // Blackfeather
+      play: { voice: "diva" },
+      attack: { voice: "diva" },
+      death: { voice: "diva" },
+    },
+    "vainglorious-126": { // Entrench
+      cast: { voice: "guard" },
+    },
+    "vainglorious-127": { // Silvernail
+      play: { voice: "guard" },
+      attack: { voice: "guard" },
+      death: { voice: "guard" },
+    },
+    "vainglorious-128": { // Ultimate Bravery
+      cast: { voice: "diva" },
+    },
+    "vainglorious-129": { // 5v5 ARAM
+      cast: { voice: "goof" },
+    },
+    "vainglorious-130": { // 3v3 ARAM
+      cast: { voice: "goof" },
+    },
+    "vainglorious-131": { // Brazen Billy
+      play: { voice: "brute" },
+      attack: { voice: "brute" },
+      death: { voice: "brute" },
+    },
+    "vainglorious-132": { // Turret
+      play: { voice: "robot" },
+      attack: { voice: "robot" },
+      death: { voice: "robot" },
+    },
+    "vainglorious-133": { // Disenchant Button
+      cast: { voice: "hustler" },
+    },
+    "vainglorious-134": { // Travel Boots
+      cast: { voice: "guard" },
+    },
+    "vainglorious-135": { // Journey Boots
+      cast: { voice: "guard" },
+    },
+    "vainglorious-136": { // Shoe Seller
+      play: { voice: "hustler" },
+      attack: { voice: "hustler" },
+      death: { voice: "hustler" },
+    },
+    "vainglorious-137": { // Small Shopper
+      play: { voice: "hustler" },
+      attack: { voice: "hustler" },
+      death: { voice: "hustler" },
+    },
+    "vainglorious-138": { // Big Haul
+      cast: { voice: "hustler" },
+    },
+    "vainglorious-139": { // Consumable Subscription
+      cast: { voice: "hustler" },
+    },
+    "vainglorious-140": { // Scrappy Inventor
+      play: { voice: "robot" },
+      attack: { voice: "robot" },
+      death: { voice: "robot" },
+    },
+    "vainglorious-141": { // Gold Treant
+      play: { voice: "hustler" },
+      attack: { voice: "hustler" },
+      death: { voice: "hustler" },
+    },
+    "vainglorious-142": { // Healing Treant
+      play: { voice: "elder" },
+      attack: { voice: "elder" },
+      death: { voice: "elder" },
+    },
+    "vainglorious-143": { // Crystal Treant
+      play: { voice: "elder" },
+      attack: { voice: "elder" },
+      death: { voice: "elder" },
+    },
+    "vainglorious-144": { // Weapon Treant
+      play: { voice: "elder" },
+      attack: { voice: "elder" },
+      death: { voice: "elder" },
+    },
+    "vainglorious-145": { // Book of Treants
+      cast: { voice: "elder" },
+    },
+    "vainglorious-146": { // Living Forest
+      cast: { voice: "elder" },
+    },
+    "vainglorious-147": { // Treant Summoning
+      cast: { voice: "elder" },
+    },
+    "vainglorious-148": { // Gold Miner
+      play: { voice: "hustler" },
+      attack: { voice: "hustler" },
+      death: { voice: "hustler" },
+    },
+    "vainglorious-149": { // The Kraken
+      play: { voice: "brute" },
+      attack: { voice: "brute" },
+      death: { voice: "brute" },
+    },
+    "vainglorious-150": { // Munion Seed
+      cast: { voice: "elder" },
+    },
+    "vainglorious-151": { // Skaarf
+      play: { voice: "announcer" },
+      attack: { voice: "announcer" },
+      death: { voice: "announcer" },
+    },
+    "vainglorious-151-1": { // Goo Puddle
+      cast: { voice: "crone" },
+    },
+    "vainglorious-152": { // Lorelai
+      play: { voice: "elder" },
+      attack: { voice: "elder" },
+      death: { voice: "elder" },
+    },
+    "vainglorious-153": { // Rona
+      play: { voice: "brute" },
+      attack: { voice: "brute" },
+      death: { voice: "brute" },
+    },
+    "vainglorious-153-1": { // Ruptured Ground
+      play: { voice: "brute" },
+      attack: { voice: "brute" },
+      death: { voice: "brute" },
+    },
+    "vainglorious-154": { // Petal
+      play: { voice: "elder" },
+      attack: { voice: "elder" },
+      death: { voice: "elder" },
+    },
+    "vainglorious-155": { // Common Trace
+      cast: { voice: "goof" },
+    },
+    "vainglorious-156": { // Rare Trace
+      cast: { voice: "goof" },
+    },
+    "vainglorious-157": { // Epic Trace
+      cast: { voice: "goof" },
+    },
+    "vainglorious-158": { // Legendary Trace
+      cast: { voice: "goof" },
+    },
+    "vainglorious-159": { // Mythic Trace
+      cast: { voice: "goof" },
+    },
+    "vainglorious-160": { // Pair of Traces
+      cast: { voice: "goof" },
+    },
+    "vainglorious-161": { // Ocean Tracenami
+      play: { voice: "goof" },
+      attack: { voice: "goof" },
+      death: { voice: "goof" },
+    },
+    "vainglorious-162": { // Joule
+      play: { voice: "robot" },
+      attack: { voice: "robot" },
+      death: { voice: "robot" },
+    },
+    "vainglorious-163": { // Roll Lock: Top
+      cast: { voice: "diva" },
+    },
+    "vainglorious-164": { // Roll Lock: Jungle
+      cast: { voice: "diva" },
+    },
+    "vainglorious-165": { // Roll Lock: Mid
+      cast: { voice: "diva" },
+    },
+    "vainglorious-166": { // Roll Lock: Support
+      cast: { voice: "diva" },
+    },
+    "vainglorious-167": { // Roll Lock: Bot
+      cast: { voice: "diva" },
+    },
+    "vainglorious-168": { // Roll Queue Enabled
+      cast: { voice: "diva" },
+    },
+    "vainglorious-169": { // Meta Plays
+      cast: { voice: "diva" },
+    },
+    "vainglorious-170": { // Gachaholics Anonymous
+      cast: { voice: "goof" },
+    },
+    "vainglorious-171": { // Swear Roll
+      cast: { voice: "diva" },
+    },
+    "vainglorious-172": { // Crystal Miner
+      play: { voice: "hustler" },
+      attack: { voice: "hustler" },
+      death: { voice: "hustler" },
+    },
+    "vainglorious-173": { // One Trick
+      cast: { voice: "diva" },
+    },
+    "vainglorious-174": { // Two Trick
+      cast: { voice: "diva" },
+    },
+    "vainglorious-176": { // Release a Beast
+      cast: { voice: "brute" },
+    },
+    "vainglorious-177": { // Malene
+      play: { voice: "whisper" },
+      attack: { voice: "whisper" },
+      death: { voice: "whisper" },
+    },
+    "vainglorious-178": { // Manor Attendant
+      play: { voice: "whisper" },
+      attack: { voice: "whisper" },
+      death: { voice: "whisper" },
+    },
+    "vainglorious-179": { // Miho Main
+      play: { voice: "storyteller" },
+      attack: { voice: "storyteller" },
+      death: { voice: "storyteller" },
+    },
+    "vainglorious-180": { // Minion Miner
+      play: { voice: "hustler" },
+      attack: { voice: "hustler" },
+      death: { voice: "hustler" },
+    },
+    "vainglorious-180-1": { // Stabby Minion
+      play: { voice: "guard" },
+      attack: { voice: "guard" },
+      death: { voice: "guard" },
+    },
+    "vainglorious-180-2": { // Shooty Minion
+      play: { voice: "guard" },
+      attack: { voice: "guard" },
+      death: { voice: "guard" },
+    },
+    "vainglorious-180-3": { // Big Minion
+      play: { voice: "brute" },
+      attack: { voice: "brute" },
+      death: { voice: "brute" },
+    },
+    "vainglorious-180-4": { // Minion Captain
+      play: { voice: "brute" },
+      attack: { voice: "brute" },
+      death: { voice: "brute" },
+    },
+    "vainglorious-181": { // Minion Trickle
+      cast: { voice: "hustler" },
+    },
+    "vainglorious-182": { // Minion Wave
+      cast: { voice: "hustler" },
+    },
+    "vainglorious-183": { // Minion Cave
+      cast: { voice: "hustler" },
+    },
+    "vainglorious-184": { // Minion Tower
+      cast: { voice: "hustler" },
+    },
+    "vainglorious-185": { // Armory
+      play: { voice: "guard" },
+      attack: { voice: "guard" },
+      death: { voice: "guard" },
+    },
+    "vainglorious-186": { // Armory Buildout
+      cast: { voice: "guard" },
+    },
+    "vainglorious-187": { // Halcyon Fold
+      cast: { voice: "robot" },
+    },
+    "vainglorious-188": { // Ghostwing
+      play: { voice: "storyteller" },
+      attack: { voice: "storyteller" },
+      death: { voice: "storyteller" },
+    },
+    "vainglorious-189": { // Blackclaw
+      play: { voice: "brute" },
+      attack: { voice: "brute" },
+      death: { voice: "brute" },
+    },
+    "vainglorious-190": { // Deal with the Devil
+      cast: { voice: "whisper" },
+    },
+    "vainglorious-191": { // Vain Crystal
+      play: { voice: "storyteller" },
+      attack: { voice: "storyteller" },
+      death: { voice: "storyteller" },
+    },
+    "vainglorious-191-1": { // Rupture Cascade
+      cast: { voice: "announcer" },
+    },
+    "vainglorious-191-2": { // Halcyon Missiles
+      cast: { voice: "robot" },
+    },
+    "vainglorious-192": { // Call to Chaos (Vain Edition)
+      cast: { voice: "goof" },
+    },
+    "vainglorious-192-1": { // Vain Golem
+      play: { voice: "brute" },
+      attack: { voice: "brute" },
+      death: { voice: "brute" },
+    },
+    "vainglorious-192-2": { // Glory Golem
+      play: { voice: "diva" },
+      attack: { voice: "diva" },
+      death: { voice: "diva" },
+    },
+    "vainglorious-193": { // Call to Chaos (Glorious Edition)
+      cast: { voice: "goof" },
+    },
+    "vainglorious-194": { // Diamond Hands
+      cast: { voice: "guard" },
+    },
+    "vainglorious-195": { // Black Hands
+      cast: { voice: "whisper" },
+    },
+    "vainglorious-196": { // Certified Throwcon
+      cast: { voice: "goof" },
+    },
+    "vainglorious-197": { // Tempo Discard
+      cast: { voice: "goof" },
+    },
+    "vainglorious-198": { // Stinky Coder
+      play: { voice: "prof" },
+      attack: { voice: "prof" },
+      death: { voice: "prof" },
+    },
+    "vainglorious-199": { // A Dance with Fate
+      cast: { voice: "goof" },
+    },
+    "vainglorious-200": { // In Pursuit of Arcane Dust
+      cast: { voice: "prof" },
+    },
+    "vainglorious-201": { // Learning to Spell
+      cast: { voice: "prof" },
+    },
+    "vainglorious-202": { // Paper Weights
+      cast: { voice: "goof" },
+    },
+    "vainglorious-203": { // Snom Bunny Water
+      cast: { voice: "kid" },
+    },
+    "vainglorious-204": { // Fireball
+      cast: { voice: "announcer" },
+    },
+    "vainglorious-205": { // Pyro Blast
+      cast: { voice: "announcer" },
+    },
+    "vainglorious-206": { // Crackle
+      cast: { voice: "announcer" },
+    },
+    "vainglorious-207": { // Lightning Bolt
+      cast: { voice: "announcer" },
+    },
+    "vainglorious-208": { // Rolling Fireball
+      cast: { voice: "announcer" },
+    },
+    "vainglorious-209": { // Skill Based Match Making
+      cast: { voice: "diva" },
+    },
+    "vainglorious-210": { // Unit Mastery
+      cast: { voice: "diva" },
+    },
+    "vainglorious-211": { // Unbalanced 5-Stack
+      cast: { voice: "diva" },
+    },
+    "vainglorious-212": { // Boosting Session
+      cast: { voice: "diva" },
+    },
+    "vainglorious-213": { // Ranked Lobby
+      cast: { voice: "diva" },
+    },
+    "vainglorious-214": { // Capacitor Plate
+      cast: { voice: "robot" },
+    },
+    "vainglorious-215": { // Frozen Through Time
+      cast: { voice: "storyteller" },
+    },
+    "vainglorious-215-1": { // The First Winter
+      cast: { voice: "storyteller" },
+    },
+    "vainglorious-215-2": { // The Second Winter
+      cast: { voice: "storyteller" },
+    },
+    "vainglorious-215-3": { // The Third Winter
+      cast: { voice: "storyteller" },
+    },
+    "vainglorious-215-4": { // Coldsnap
+      cast: { voice: "storyteller" },
+    },
+    "vainglorious-215-5": { // Permafrost
+      cast: { voice: "storyteller" },
+    },
+    "vainglorious-215-6": { // Hrimthurr
+      play: { voice: "storyteller" },
+      attack: { voice: "storyteller" },
+      death: { voice: "storyteller" },
+    },
+    "vainglorious-215-7": { // Fimbulwinter
+      cast: { voice: "storyteller" },
+    },
+    "vainglorious-216": { // Superscout 2000
+      cast: { voice: "robot" },
+    },
+    "vainglorious-217": { // KY's Archive
+      cast: { voice: "prof" },
+    },
+    "vainglorious-218": { // Weighted Trace
+      cast: { voice: "goof" },
+    },
+    "vainglorious-219": { // Sovereigns Rise
+      cast: { voice: "diva" },
+    },
+    "vainglorious-220": { // The Forgotten
+      play: { voice: "storyteller" },
+      attack: { voice: "storyteller" },
+      death: { voice: "storyteller" },
     },
     "infiniteassault-001": { // Seed Drone
       play: { voice: "robot" },

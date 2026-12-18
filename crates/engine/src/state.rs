@@ -597,6 +597,17 @@ pub struct CardInstance {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub given_luck_cancelled: Option<IndexMap<String, i32>>,
+    /// R7771000 (VG #209 to #213): the natural rank, drawn from `NATURAL_RANK_MIN` to `NATURAL_RANK_MAX` at the
+    /// first state check that finds it in a hand, a graveyard or on the field while a ranked Field Spell stands
+    /// (`ranks::settle_ranks`); kept through every zone and R78's and R766's resets (D14).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub rank: Option<i32>,
+    /// R7771004: what rank shifts (`effects::shift_rank`, VG #211) moved its rank this stay; R78's reset clears
+    /// it (D14).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub rank_shift: Option<i32>,
 }
 
 /// R783004, R1040, R1044: what a face-down set Trap carries until revealed: `cloaked`, set turn, Echo (none
@@ -815,6 +826,23 @@ pub enum ModifierKind {
     HeroArmor {
         amount: i32,
     },
+    /// R7767007 (VG #215.3 The Third Winter): "Freeze your hero": while it lasts (expiry `nextTurnOf` the
+    /// player), each of their turns ends as soon as it reaches its main phase with nothing resolving
+    /// (`reduce`'s due turns), so they take no action; `byInstanceId` is the source.
+    HeroFrozen {
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[cfg_attr(feature = "ts", ts(optional))]
+        by_instance_id: Option<String>,
+    },
+    /// R7767006 (VG #190's Payday Loan): at the end of each of this player's turns their max mana falls by
+    /// `amount` (`mana::pay_max_mana_upkeep`), as `loseMaxMana` takes it; expiry `never`. `fromTurn`: made
+    /// during that turn's end, which it skips.
+    MaxManaUpkeep {
+        amount: i32,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[cfg_attr(feature = "ts", ts(optional))]
+        from_turn: Option<i32>,
+    },
     /// R848 (Meditative #20): a chosen alternative win condition (expiry `never`, R458); any one met wins.
     AltWin {
         condition: AltWinCondition,
@@ -897,6 +925,17 @@ pub enum ModifierKind {
         resume: Resume,
         label: String,
     },
+    /// R7782009: re-enters `resume` after its holder's crits, `answered` times on `turn` at most.
+    CritWatch {
+        resume: Resume,
+        label: String,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[cfg_attr(feature = "ts", ts(optional))]
+        turn: Option<i32>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[cfg_attr(feature = "ts", ts(optional))]
+        answered: Option<i32>,
+    },
     // ---- Stinkyscape's War Doctrines (issue #1859) ----
     /// R1859007: "your Units have Trample": this player's Units on the field have `keyword` (§10.4) unless
     /// Vanilla, Dormant or buried (`layers::lent_by_player`). R1870004: with expiry `nextTurnOf`
@@ -957,6 +996,19 @@ pub enum ModifierKind {
     /// R5865312 (VG #80.5 Mechanic Break mk3): this player has infinite luck for the game (`query::lucky_on`,
     /// `query::luck_of`, `crit`). Expiry `never`.
     InfiniteLuck,
+    /// R7783000: their cards' net luck is `amount` more. Expiry `never`.
+    PlayerLucky {
+        amount: i32,
+    },
+    /// R7783003: their hand has `keyword`. Expiry `never`.
+    HandHasKeyword {
+        keyword: Keyword,
+    },
+    /// R7783003: `resume` re-enters after each of their Disenchants. Expiry `never`.
+    DisenchantWatch {
+        resume: Resume,
+        label: String,
+    },
 }
 
 /// `{ id; expiry } & (kind union)`: a player modifier (§10.1 `PlayerState.mods`), its kind's fields
@@ -1192,6 +1244,11 @@ pub struct PendingChoice {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub streak: Option<i32>,
+    /// R7769010: a `market` prompt's money when not yuan (the item shop's gold); absent elsewhere, so a state
+    /// without one hashes as before.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub money: Option<crate::wire::MarketMoney>,
     pub resume: Resume,
 }
 
@@ -1627,6 +1684,11 @@ pub struct PlayerState {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub game_log: Option<GameLog>,
+    /// R7771005 (VG #212 Boosting Session): the rank of the last card this player played while the rank system
+    /// stood (`ranks::remember_played`), absent before (D14).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub last_played_rank: Option<i32>,
     /// R4589000: this player's face-up plays and Units that died under them, for Recursion
     /// (`recursion_log.rs`); only with an Infinite Assault (or, R5237013, Plagiarized) card in the game
     /// (D14).
@@ -1699,6 +1761,21 @@ pub struct PlayerState {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub mana_cap_bonus: Option<i32>,
+    /// R7770008 (VG #127 Silvernail): the rows of this side a tripwire is stretched across, an opponent's;
+    /// a card this player plays into a zone of one Locks that zone after it lands
+    /// (`effects::lanes::trip_on_play`). Absent until stretched (D14).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub tripwires: Option<Vec<crate::wire::Row>>,
+    /// R7770010 (VG #106 Lyra): the lane sigils this player threw, pulsing at each turn's end. Absent with none
+    /// (D14).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub lane_sigils: Option<Vec<crate::effects::lanes::LaneSigil>>,
+    /// R7770011 (VG #106 Lyra): the bulwarks this player's cards raised. Absent with none (D14).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub bulwarks: Option<Vec<crate::effects::lanes::Bulwark>>,
     /// R5237002 (FvH #16.2): mana unspent at this player's last turn end (last Float, R1563000), set at
     /// cleanup (`query::float_last_turn`); only with a Felinors vs Humans card in the game
     /// (`recursion_log::fvh_kept`) (D14).
@@ -1751,6 +1828,18 @@ pub struct PlayerState {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub market_credits: Option<i32>,
+    /// R7769004 (VG #172 Crystal Miner): sets added to this player's Marketplace for the rest of the game, in
+    /// the order added (`market_auras::add_market_set`). Absent until one is, so a game without hashes as
+    /// before.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub market_sets: Option<Vec<SetName>>,
+    /// R7769024 (VG #98 ICE): the card packs this player opened in game, in order, each slot's card and rolled
+    /// rarity (`card_pack::OpenedPack`), which the server grants them after a ranked win (R7769025). Absent until
+    /// one is opened, so a game without hashes as before.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub opened_packs: Option<Vec<crate::card_pack::OpenedPack>>,
     /// R1843000 (Stinkyscape #18): this turn's votes to remove this player (`effects::vote_out`) (D3).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
@@ -1796,6 +1885,11 @@ pub struct PlayerState {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub unlucky: Option<i32>,
+    /// R7759003: the Freezes and Vanillas this player's effects have put on enemy cards, kept only in a game
+    /// that counts them.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub subdued: Option<i32>,
 }
 
 /// R1843000: votes to remove a player on turn `turn` (earlier turns count nothing): `ballots`, one card per
@@ -2492,6 +2586,10 @@ pub struct GameLog {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub mana_discounted: Option<i32>,
+    /// R7780006: kept by a `reads_play_before` play alone.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub play_before_last: Option<FaceUpRecord>,
 }
 
 fn empty_row<T: Clone>(size: i32) -> Vec<Option<T>> {
@@ -2542,6 +2640,7 @@ pub fn create_player_state() -> PlayerState {
         backrow_piles: None,
         carried: None,
         game_log: None,
+        last_played_rank: None,
         recursion: None,
         draws: None,
         hand_cap: None,
@@ -2552,6 +2651,9 @@ pub fn create_player_state() -> PlayerState {
         mana_crystals: None,
         stolen_mana_crystals: None,
         mana_cap_bonus: None,
+        tripwires: None,
+        lane_sigils: None,
+        bulwarks: None,
         last_float: None,
         hero_damaged_on_turn: None,
         hero_health_lent: None,
@@ -2567,6 +2669,8 @@ pub fn create_player_state() -> PlayerState {
         death_watch_casts: None,
         launch_watch_casts: None,
         market_credits: None,
+        market_sets: None,
+        opened_packs: None,
         votes: None,
         fled: None,
         starscape: None,
@@ -2577,6 +2681,7 @@ pub fn create_player_state() -> PlayerState {
         woozy: None,
         once_a_game: None,
         unlucky: None,
+        subdued: None,
     }
 }
 
@@ -3141,6 +3246,8 @@ pub fn new_instance(state: &mut impl NextId, def_id: &str, owner: PlayerId, zone
         contained: None,
         heroic: None,
         given_luck_cancelled: None,
+        rank: None,
+        rank_shift: None,
     };
     *next_id += 1;
     // R3548002: a minted Warhero Token's worth starts at 0; R3538002: past versions ride along.

@@ -1343,10 +1343,10 @@
     },
     "stinkyscapeplus-077": {
       "base": {
-        "en": "Open a Black Hole in the middle lane, on both sides of the board. Whatever stands there is exiled, nothing can be played there, and any permanent that later enters it is swallowed and exiled. At the end of each player's turn, it pulls that player's permanents one lane toward it, nearest first; those that reach it are swallowed. It closes after swallowing {permanents|permanent|permanents}. A new Black Hole replaces an open one."
+        "en": "Open a Black Hole in the middle lane, on both sides of the board. Whatever stands there is exiled, Dormant cards included, nothing can be played there, and any permanent that later enters it is swallowed and exiled. At the end of each player's turn, it pulls that player's permanents one lane toward it, nearest first; those that reach it are swallowed. It closes after swallowing {permanents|permanent|permanents}. A new Black Hole replaces an open one."
       },
       "radiant": {
-        "en": "Open a Black Hole in the middle lane, on both sides of the board. Whatever stands there is exiled, nothing can be played there, and any permanent that later enters it is swallowed and exiled. At the start of each of your opponent's turns, it pulls their permanents one lane toward it, nearest first; those that reach it are swallowed. Your permanents are never pulled. It closes after swallowing {permanents|permanent|permanents}. A new Black Hole replaces an open one."
+        "en": "Open a Black Hole in the middle lane, on both sides of the board. Whatever stands there is exiled, Dormant cards included, nothing can be played there, and any permanent that later enters it is swallowed and exiled. At the start of each of your opponent's turns, it pulls their permanents one lane toward it, nearest first; those that reach it are swallowed. Your permanents are never pulled. It closes after swallowing {permanents|permanent|permanents}. A new Black Hole replaces an open one."
       }
     },
     "stinkyscapeplus-078": {
@@ -1600,10 +1600,10 @@
     },
     "felinorsvshumans-016-1": {
       "base": {
-        "en": "When you play this, and when it is discarded in any way, Temporary's discard included: gain {mana} extra mana at the start of your next turn, gain {credits} Credits and summon a Living Travertine. With no open unit zone, no Living Travertine is summoned."
+        "en": "When you play this, and when it is discarded in any way, Temporary's discard included, which casts it from your graveyard for free: gain {mana} extra mana at the start of your next turn, gain {credits} Credits and summon a Living Travertine. With no open unit zone, no Living Travertine is summoned."
       },
       "radiant": {
-        "en": "When you play this, and when it is discarded in any way, Temporary's discard included: gain {mana} extra mana at the start of your next turn, gain {credits} Credits and summon a Radiant Living Travertine. With no open unit zone, no Living Travertine is summoned."
+        "en": "When you play this, and when it is discarded in any way, Temporary's discard included, which casts it from your graveyard for free: gain {mana} extra mana at the start of your next turn, gain {credits} Credits and summon a Radiant Living Travertine. With no open unit zone, no Living Travertine is summoned."
       }
     },
     "felinorsvshumans-016-2": {
@@ -1860,6 +1860,34 @@
     "stinkyscapeplusplus-037": {
       "base": {
         "en": "Tradable, Starship Piece.\nWhen the Starship this is fused into launches, summon {matrices|copy|copies} of that Starship, each already launched and holding a copy of every piece it holds, into your open Starship zones. A copy does not launch, so its own When launched effects don't happen."
+      }
+    },
+    "vainglorious-203": {
+      "base": {
+        "en": "Deal {damage} damage to any Unit or hero, yours or the enemy's. If that destroys a Unit, summon a fresh copy of it on your side."
+      }
+    },
+    "vainglorious-204": {
+      "base": {
+        "en": "Deal {damage} damage to any Unit or hero, yours or the enemy's."
+      }
+    },
+    "vainglorious-205": {
+      "base": {
+        "en": "Deal {damage} damage to any Unit or hero, yours or the enemy's."
+      }
+    },
+    "vainglorious-206": {
+      "base": {
+        "en": "Deal a random {low} to {high} damage to any Unit or hero, yours or the enemy's."
+      },
+      "radiant": {
+        "en": "Lucky 1: the damage is rolled twice, keeping the higher.\nDeal a random {low} to {high} damage to any Unit or hero, yours or the enemy's."
+      }
+    },
+    "vainglorious-207": {
+      "base": {
+        "en": "Overload ({overload}): on your next turn you have {overload} less mana.\nDeal {damage} damage to any Unit or hero, yours or the enemy's."
       }
     },
     "infiniteassault-004": {

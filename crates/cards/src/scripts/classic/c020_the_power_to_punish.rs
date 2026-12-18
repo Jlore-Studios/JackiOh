@@ -1,13 +1,14 @@
-//! C #20 The Power to Punish (SPEC §8.6 row 20; R386, R458, R177).
+//! C #20 The Power to Punish (SPEC §8.6 row 20; R386, R458, R177, R8148000).
 //! The damage is Pierce (R346: Armor is skipped at §4.4 step 2); `script_v0_5_2` keeps the unpierced face
 //! for replays (R767000). Activate (R384): once per turn, not a play; the mode and its targets travel in
 //! the `activate` action (R81), each target bound to its mode (`forModes`, R90). The discard is random
 //! (R682), so no prompt opens. The delayed destroy (§10.1) is keyed to the Unit's stay: it fizzles if the
-//! Unit left, even if it came back (R174); the Radiant face takes the enemy Units on the field when it
-//! resolves. Either resolves with the start-of-turn effects (R62, R68) even if this card left (as R76), and
-//! spares an Indestructible Unit (R46). Units wear the red mark while it waits (R437, R750).
+//! Unit left, even if it came back (R174); the Radiant face dooms each enemy Unit on the field when it is
+//! activated, and spares one that arrives later (R8148000; `script_before_8148`, R767000). Either resolves
+//! with the start-of-turn effects (R62, R68) even if this card left (as R76), and spares an Indestructible
+//! Unit (R46). Units wear the red mark while it waits (R437, R750).
 
-use jackioh_engine::effects::{damage, destroy_at_next_turn_start, discard_random};
+use jackioh_engine::effects::{BoardScope, cards_in_scope_aimed, damage, destroy_at_next_turn_start, discard_random};
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "classic-020";
@@ -31,7 +32,18 @@ fn doom_target() -> TargetDecl {
     json_as(json!({ "kind": "target", "min": 1, "max": 1, "filter": { "of": ["unit"] }, "forModes": [DOOM_MODE] }))
 }
 
-fn punish(ctx: &EffectContext<'_>, radiant: bool, pierce: bool) -> Vec<Effect> {
+/// R8148000: which Units the Radiant doom takes, those there at activation or (R767000) those standing then.
+#[derive(Clone, Copy, PartialEq)]
+enum Doom {
+    ThoseThere,
+    ThoseStanding,
+}
+
+fn doom_mark() -> Value {
+    json!({ "mark": "destroy", "color": "red" })
+}
+
+fn punish(ctx: &EffectContext<'_>, radiant: bool, pierce: bool, doom: Doom) -> Vec<Effect> {
     match ctx.modes.first().map(String::as_str) {
         Some(DAMAGE_MODE) => {
             let mut hit = json!({ "to": { "of": "chosen" }, "amount": param(ctx, "damage") });
@@ -50,25 +62,39 @@ fn punish(ctx: &EffectContext<'_>, radiant: bool, pierce: bool) -> Vec<Effect> {
             } else {
                 vec![destroy_at_next_turn_start(json_as(json!({
                     "target": { "of": "chosen" },
-                    "mark": { "mark": "destroy", "color": "red" },
+                    "mark": doom_mark(),
                 })))]
             }
         }
         Some(DOOM_ALL_MODE) => {
-            if radiant {
+            if !radiant {
+                vec![]
+            } else if doom == Doom::ThoseStanding {
                 vec![destroy_at_next_turn_start(json_as(json!({
                     "scope": { "side": "enemy" },
-                    "mark": { "mark": "destroy", "color": "red" },
+                    "mark": doom_mark(),
                 })))]
             } else {
-                vec![]
+                let scope = BoardScope {
+                    side: Some(ScopeSide::Enemy),
+                    ..BoardScope::default()
+                };
+                cards_in_scope_aimed(ctx, &scope, TargetAim::Harm)
+                    .into_iter()
+                    .map(|unit| {
+                        destroy_at_next_turn_start(json_as(json!({
+                            "target": { "of": "instance", "instanceId": unit.id },
+                            "mark": doom_mark(),
+                        })))
+                    })
+                    .collect()
             }
         }
         _ => vec![],
     }
 }
 
-fn face(radiant: bool, pierce: bool) -> Script {
+fn face(radiant: bool, pierce: bool, doom: Doom) -> Script {
     let ability = ActivationDecl {
         id: "punish".to_string(),
         label: "Choose one".to_string(),
@@ -89,7 +115,7 @@ fn face(radiant: bool, pierce: bool) -> Script {
         }],
         can_activate: None,
         has: None,
-        run: hook(move |ctx| punish(ctx, radiant, pierce)),
+        run: hook(move |ctx| punish(ctx, radiant, pierce, doom)),
     };
     Script {
         activations: vec![ability],
@@ -99,16 +125,24 @@ fn face(radiant: bool, pierce: bool) -> Script {
 
 pub fn script() -> CardScripts {
     CardScripts {
-        base: face(false, true),
-        radiant: face(true, true),
+        base: face(false, true, Doom::ThoseThere),
+        radiant: face(true, true, Doom::ThoseThere),
+    }
+}
+
+/// R767000: before #8148.
+pub fn script_before_8148() -> CardScripts {
+    CardScripts {
+        base: face(false, true, Doom::ThoseStanding),
+        radiant: face(true, true, Doom::ThoseStanding),
     }
 }
 
 /// R767000: v0.5.2's replays, whose damage did not pierce.
 pub fn script_v0_5_2() -> CardScripts {
     CardScripts {
-        base: face(false, false),
-        radiant: face(true, false),
+        base: face(false, false, Doom::ThoseStanding),
+        radiant: face(true, false, Doom::ThoseStanding),
     }
 }
 
@@ -127,6 +161,7 @@ mod tests {
     const POINTMASTER: &str = "stand-in (2) 6/1 Rush, First Strike R12/2 Rush, First Strike, Divine Shield";
     const BIG: &str = "stand-in (4) 7/7 Armor 7 R14/14 Armor 7, Reborn";
     const CUBE: &str = "core-022";
+    const MIND_CONTROL: &str = "core-049";
 
     fn setup(p1: Value, p2: Value, radiant_face: bool) -> Scenario {
         scenario(json!({
@@ -542,7 +577,7 @@ mod tests {
             }
 
             #[test]
-            fn destroys_every_enemy_unit_on_the_field_at_the_start_of_your_next_turn_the_units_there_then() {
+            fn r8148000_destroys_the_enemy_units_there_at_activation_and_spares_one_played_later() {
                 crate::register_all();
                 let mut s = setup(json!({ "field": [MENACE] }), json!({ "field": [VANILLA], "hand": [TIMMY, FILLER] }), true);
                 let vanilla = s.card(VANILLA).clone();
@@ -556,12 +591,12 @@ mod tests {
                 s.end_turn();
 
                 s.expect_in_zone(&vanilla, "graveyard");
-                s.expect_in_zone(&timmy, "graveyard");
+                s.expect_in_zone(&timmy, "field");
                 s.expect_in_zone(&menace, "field");
             }
 
             #[test]
-            fn r750_every_enemy_unit_wears_the_red_destroy_mark_while_the_destroy_waits_one_played_later_too_and_the_marks_go_when_it_resolves() {
+            fn r750_every_enemy_unit_there_at_activation_wears_the_red_destroy_mark_and_one_played_later_never_does() {
                 crate::register_all();
                 let mut s = setup(
                     json!({ "field": [MENACE], "hand": [COLLATERAL, FILLER], "mana": 10 }),
@@ -588,20 +623,113 @@ mod tests {
                 s.end_turn();
                 s.play(TIMMY, json!({ "zone": 3 }));
                 let timmy = s.card(TIMMY).clone();
-                assert_eq!(marked(s.last_events(), true), vec![timmy.id.clone()]);
-                assert_eq!(marks_in(&s, P1, &timmy.id), red);
-                assert_eq!(marks_in(&s, P2, &timmy.id), red);
+                assert_eq!(marked(s.last_events(), true), Vec::<String>::new());
+                for seat in [P1, P2] {
+                    assert_eq!(marks_in(&s, seat, &timmy.id), json!([]));
+                    assert_eq!(marks_in(&s, seat, &vanilla.id), red);
+                }
                 s.end_turn();
 
                 s.expect_in_zone(&vanilla, "graveyard");
-                s.expect_in_zone(&timmy, "graveyard");
+                s.expect_in_zone(&timmy, "field");
                 s.expect_in_zone(&menace, "field");
-                let mut unmarked = marked(s.last_events(), false);
-                unmarked.sort();
-                let mut expected = vec![vanilla.id.clone(), timmy.id.clone()];
-                expected.sort();
-                assert_eq!(unmarked, expected);
+                assert_eq!(marked(s.last_events(), false), vec![vanilla.id.clone()]);
+                assert_eq!(marks_in(&s, P1, &timmy.id), json!([]));
                 assert!(s.state().marks.is_none());
+            }
+
+            #[test]
+            fn r8148000_a_doomed_unit_that_left_the_field_is_not_destroyed_even_if_it_came_back() {
+                crate::register_all();
+                let mut s = setup(
+                    json!({}),
+                    json!({ "hand": [CUBE, FILLER], "field": [card_spec(BIG, true), VANILLA], "mana": 10 }),
+                    true,
+                );
+                let big = s.card(BIG).clone();
+                let vanilla = s.card(VANILLA).clone();
+
+                activate_punish(&mut s, DOOM_ALL, None);
+                s.end_turn();
+                // The Cube's Cry tributes the 7/7, whose Reborn brings it back: a new stay (R83).
+                s.play(CUBE, json!({ "targets": pick::instance(&big) }));
+                s.expect_in_zone(&big, "field");
+                assert_eq!(marks_in(&s, P1, &big.id), json!([]));
+                s.end_turn();
+
+                s.expect_in_zone(&big, "field");
+                s.expect_stats(&big, json!({ "health": 1 }));
+                s.expect_in_zone(&vanilla, "graveyard");
+            }
+
+            #[test]
+            fn r8148000_a_doomed_unit_that_changes_sides_is_still_destroyed() {
+                crate::register_all();
+                let mut s = setup(
+                    json!({ "hand": [MIND_CONTROL, FILLER], "mana": 10 }),
+                    json!({ "field": [VANILLA] }),
+                    true,
+                );
+                let vanilla = s.card(VANILLA).clone();
+
+                activate_punish(&mut s, DOOM_ALL, None);
+                s.play(MIND_CONTROL, json!({ "targets": pick::instance(&vanilla) }));
+                s.expect_in_zone(&vanilla, "field");
+                assert_eq!(s.card(VANILLA).controller, P1);
+                s.end_turn();
+                s.end_turn();
+
+                s.expect_in_zone(&vanilla, "graveyard");
+            }
+
+            #[test]
+            fn r8148000_no_enemy_unit_at_activation_schedules_nothing() {
+                crate::register_all();
+                let mut s = setup(json!({}), json!({ "hand": [TIMMY, FILLER] }), true);
+
+                activate_punish(&mut s, DOOM_ALL, None);
+                assert!(s.state().delayed.is_empty());
+                s.end_turn();
+                s.play(TIMMY, json!({ "zone": 1 }));
+                let timmy = s.card(TIMMY).clone();
+                s.end_turn();
+
+                s.expect_in_zone(&timmy, "field");
+            }
+
+            #[test]
+            fn r76_the_radiant_doom_still_fires_after_the_power_to_punish_has_left_the_field() {
+                crate::register_all();
+                let mut s = setup(json!({}), json!({ "field": [VANILLA], "hand": [COLLATERAL, FILLER] }), true);
+                let vanilla = s.card(VANILLA).clone();
+                let card = s.card(PUNISH).clone();
+
+                activate_punish(&mut s, DOOM_ALL, None);
+                s.end_turn();
+                s.play(COLLATERAL, json!({ "targets": pick::instance(&card) }));
+                s.expect_in_zone(&card, "exile");
+                s.end_turn();
+
+                s.expect_in_zone(&vanilla, "graveyard");
+            }
+
+            /// R767000: the version before #8148 read the Units standing when the destroy resolved.
+            #[test]
+            fn r767000_a_game_on_the_version_before_8148_still_destroys_the_units_standing_then() {
+                crate::under_kept(PUNISH, script_before_8148(), || {
+                    let mut s = setup(json!({}), json!({ "field": [VANILLA], "hand": [TIMMY, FILLER] }), true);
+                    let vanilla = s.card(VANILLA).clone();
+
+                    activate_punish(&mut s, DOOM_ALL, None);
+                    s.end_turn();
+                    s.play(TIMMY, json!({ "zone": 3 }));
+                    let timmy = s.card(TIMMY).clone();
+                    assert_eq!(marks_in(&s, P1, &timmy.id), json!([{ "mark": "destroy", "color": "red" }]));
+                    s.end_turn();
+
+                    s.expect_in_zone(&vanilla, "graveyard");
+                    s.expect_in_zone(&timmy, "graveyard");
+                });
             }
 
             #[test]

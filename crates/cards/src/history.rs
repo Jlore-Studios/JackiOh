@@ -26,7 +26,8 @@ use crate::scripts::classic::{
     c009_income_tax, c013_boots_on_the_ground, c014_shadowstep, c020_the_power_to_punish, c023_devils_pact,
     c024_book_of_knowledge, c027_pestilent_slime, c028_second_wind, c032_felinor_feelings, c035_prep,
     c037_last_hurrah, c039_outbreak, c040_mc_tech, c047_recurring_felinor, c052_final_gambit, c057_echo,
-    c062_living_bomb, c064_malzahars_recycler, c070_book_of_plague, c088_siphon_squad, c090_in_too_deep,
+    c062_living_bomb, c064_malzahars_recycler, c070_book_of_plague, c074_corpse_plantation,
+    c088_siphon_squad, c090_in_too_deep,
 };
 use crate::scripts::classic_plus::{
     c007_the_house, c011_anime_armor, c016_conjure_rush_token, c019_1_top_loser, c019_2_jungle_loser,
@@ -311,6 +312,18 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
         c020_the_power_to_punish::ID,
         "v0.5.2",
         c020_the_power_to_punish::script_v0_5_2,
+    ),
+    // #8148 (R8148000).
+    (
+        c020_the_power_to_punish::ID,
+        "fragment:the-power-to-punish-s-radiant-doom-takes-only-the-units",
+        c020_the_power_to_punish::script_before_8148,
+    ),
+    // #7370 (R7370001).
+    (
+        c074_corpse_plantation::ID,
+        "fragment:corpse-plantation-is-disarmed-only-by-the-play-it-allowed",
+        c074_corpse_plantation::script_before_7370,
     ),
     (
         c032_spiritually_zhongguo::ID,
@@ -2674,6 +2687,11 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
         "fragment:remove-evolve-and-the-swarm-tag",
         crate::scripts::stinkyscape_plus::t_ai_05::script_before_7619,
     ),
+    (
+        crate::scripts::felinors_vs_humans::c016_1_travertine_stack::ID,
+        "fragment:vainglorious-mechanics-on-shipped-cards",
+        crate::scripts::felinors_vs_humans::c016_1_travertine_stack::script_before_7760,
+    ),
     // #7368: its label and prompt read a literal 2.
     (
         crate::scripts::stinkyscape_plus::c029_grinder_veteran::ID,
@@ -2733,6 +2751,12 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
         crate::scripts::meditative::c039_1_auspicious_rock::ID,
         "fragment:six-rare-rolls",
         crate::scripts::meditative::c039_1_auspicious_rock::script_kept_8190,
+    ),
+    // #7905 (R7905000): Black Hole passing Dormant piles by.
+    (
+        c077_black_hole::ID,
+        "fragment:black-hole-keeps-its-lane-s-zones-in-line-and-swallows",
+        c077_black_hole::script_kept_7905,
     ),
 ];
 

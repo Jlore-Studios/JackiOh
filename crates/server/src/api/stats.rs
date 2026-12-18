@@ -99,8 +99,9 @@ use crate::config::{
     CARD_STATS_LOADS_AT_ONCE, CARD_STATS_MAX_AGE_SECONDS, CARD_STATS_MIN_SAMPLE, HALL_OF_FAME_LIST_LEN,
     MS_PER_SECOND, PLAY_RATES_MIN_GAMES, PLAY_RATES_REFRESH_SECONDS, PLAYER_SEARCH_MAX_CHARS,
     PLAYER_STATS_BYTES_MAX, PLAYER_STATS_CACHE_TTL_SECONDS, PLAYER_STATS_CURSOR_FUTURE_MAX_MS,
-    PLAYER_STATS_PAGE_BOUND, PLAYER_STATS_PAGE_LIMIT, PLAYER_STATS_PAGE_MAX, PUBLIC_STATS_MIN_LIVE_GAMES,
-    PUBLIC_STATS_PATCHES_LINE_BEFORE, PUBLIC_STATS_PATCHES_NEWEST, STATS_ROLL_UP_VERSIONS_PER_PASS,
+    PLAYER_STATS_PAGE_BOUND, PLAYER_STATS_PAGE_LIMIT, PLAYER_STATS_PAGE_MAX, PLAYER_STATS_SEARCH_MIN_CHARS,
+    PUBLIC_STATS_MIN_LIVE_GAMES, PUBLIC_STATS_PATCHES_LINE_BEFORE, PUBLIC_STATS_PATCHES_NEWEST,
+    STATS_ROLL_UP_VERSIONS_PER_PASS,
 };
 use crate::db::store::{
     CardFiling, CardFolds, CardRows, Db, PlayerStatsCursor, PlayerStatsListOptions, StatsAnswerRow,
@@ -3944,6 +3945,17 @@ pub async fn get_players(app: &Arc<App>, req: Req) -> ApiResult {
     {
         return Err(bad_request(format!(
             "\"search\" must be at most {PLAYER_SEARCH_MAX_CHARS} characters"
+        )));
+    }
+    // R1436, R6080000: a keyed term under the username floor is refused too, before the cursor is
+    // read, so a short `search` with a valid `before` is still a 400 (the floor is judged before
+    // `before` wins over `page`).
+    if search
+        .as_deref()
+        .is_some_and(|term| username_key(term).chars().count() < PLAYER_STATS_SEARCH_MIN_CHARS)
+    {
+        return Err(bad_request(format!(
+            "\"search\" must be at least {PLAYER_STATS_SEARCH_MIN_CHARS} characters"
         )));
     }
     // R6388000: a present `before` wins over `page`.

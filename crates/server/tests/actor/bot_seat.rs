@@ -49,11 +49,11 @@ fn decks() -> (Vec<String>, Vec<String>) {
     (pool[..size].to_vec(), pool[size..size * 2].to_vec())
 }
 
-struct BotMatch {
-    app: Arc<App>,
-    actor: MatchActor,
-    socket: FakeSocket,
-    person: PlayerId,
+pub(super) struct BotMatch {
+    pub(super) app: Arc<App>,
+    pub(super) actor: MatchActor,
+    pub(super) socket: FakeSocket,
+    pub(super) person: PlayerId,
     seed: String,
 }
 
@@ -65,7 +65,7 @@ impl BotMatch {
 
 /// A match between a person in `person` and a ladder bot of `persona`, started as the queue starts
 /// one, the person's socket attached and the bot's never.
-async fn bot_match(seed: &str, person: PlayerId, persona: PersonaName, ranked: bool) -> BotMatch {
+pub(super) async fn bot_match(seed: &str, person: PlayerId, persona: PersonaName, ranked: bool) -> BotMatch {
     bot_match_with(seed, person, persona, ranked, &[]).await
 }
 

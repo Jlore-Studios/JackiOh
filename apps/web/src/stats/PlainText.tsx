@@ -11,7 +11,7 @@ import { readerName } from "../cards/chinese.ts";
 import { faceModel, type FaceModel } from "../cards/model.ts";
 import { RulesText } from "../cards/RulesText.tsx";
 import { t, useLocale } from "../i18n/i18n.ts";
-import { setStored } from "../net/storage.ts";
+import { getStoredRaw, setStored } from "../net/storage.ts";
 import { useKeptNotice } from "../settings/StorageNotice.tsx";
 import { StatsSwitch } from "./StatsSwitch.tsx";
 import { statsTestid } from "./testids.ts";
@@ -36,17 +36,8 @@ function onStorage(event: StorageEvent): void {
   notify();
 }
 
-/** `null` when empty, `undefined` when storage is unusable. */
-function readRaw(): string | null | undefined {
-  try {
-    return window.localStorage.getItem(PLAIN_TEXT_KEY);
-  } catch {
-    return undefined;
-  }
-}
-
 export function readPlainText(): boolean {
-  const raw = readRaw();
+  const raw = getStoredRaw(PLAIN_TEXT_KEY);
   if (fallback !== null) {
     // A refused write holds for the page until storage holds something else.
     if (raw === undefined || raw === fallback.raw) return fallback.value;
@@ -57,7 +48,7 @@ export function readPlainText(): boolean {
 
 /** R6984000: keeps the new choice on the device (in memory where it cannot), remembering a refusal. */
 function persistPlainText(next: boolean): void {
-  fallback = setStored(PLAIN_TEXT_KEY, next ? "1" : "0") ? null : { value: next, raw: readRaw() };
+  fallback = setStored(PLAIN_TEXT_KEY, next ? "1" : "0") ? null : { value: next, raw: getStoredRaw(PLAIN_TEXT_KEY) };
   notify();
 }
 

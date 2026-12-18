@@ -11,9 +11,9 @@ use std::ops::Index;
 use serde::{Deserialize, Serialize};
 
 use crate::wire::{
-    CardElement, CardType, CraftHatKind, CraftHatPrice, CraftKeywordPrice, CraftVerb, CraftVerbPrice,
-    DuosTeamRules, GlitchOutcome, KeywordKind, PrintedRarity, Rarity, ResourcePrice, SetName,
-    StarscapeReward, Tag, string_union,
+    CardElement, CardType, CraftHatKind, CraftHatPrice, CraftItemKind, CraftItemRow, CraftKeywordPrice,
+    CraftVerb, CraftVerbPrice, DuosTeamRules, GlitchOutcome, Keyword, KeywordKind, PrintedRarity, Rarity,
+    ResourcePrice, SetName, StarscapeReward, Tag, string_union,
 };
 
 /// §2.6, R1705000
@@ -618,11 +618,12 @@ pub const TUNE_BUFF_HAND_KEYWORDS: &[KeywordKind] = &[KeywordKind::Cloaked];
 /// R2727001: harmful keywords a Buff may also remove from any card where live (R3888000), beside
 /// `TUNE_BUFF_REMOVES`.
 pub const TUNE_BUFF_HAND_REMOVES: &[KeywordKind] = &[KeywordKind::Crater];
-/// R3888000: keywords acting only from a hand (Cloaked, R2577000; a Trade; Temporary), tuned only in a deck
-/// or hand.
+/// R3888000: keywords acting only from a hand (Cloaked, R2577000; a Trade; a Disenchant, R7760020; Temporary),
+/// tuned only in a deck or hand.
 pub const TUNE_ACTS_IN_HAND: &[KeywordKind] = &[
     KeywordKind::Cloaked,
     KeywordKind::Tradable,
+    KeywordKind::Disenchant,
     KeywordKind::Temporary,
 ];
 /// R3888000: keywords acting only at play or entry (Crater's Lock, an Equip, …), tuned only before it is
@@ -685,6 +686,111 @@ pub const DURABILITY_SPENT_OUT: i32 = 0;
 pub const CRIT_SURE_AT: i32 = 100;
 /// R5865000: a crit's multiplier.
 pub const CRIT_MULTIPLIER: i32 = 2;
+
+// The Vainglorious rank system (issue #7771, E29; `ranks.rs`)
+
+/// R7771000: the lowest rank a card may have ("Unranked rk0 {min}").
+pub const RANK_MIN: i32 = 0;
+/// R7771000: a card's natural rank is drawn from `NATURAL_RANK_MIN` to `NATURAL_RANK_MAX`, both included.
+pub const NATURAL_RANK_MIN: i32 = 1;
+/// R7771000: the highest natural rank ("A naturally assigned rank is 1-10").
+pub const NATURAL_RANK_MAX: i32 = 10;
+/// R7771001: "Your units are BOOSTED N ranks": one rank on a ranked Field Spell's base face, three on its
+/// Radiant face (VG #209 to #213).
+pub const RANK_BOOST: ByFace = ByFace { base: 1, radiant: 3 };
+/// R7771004: VG #211's rank shift, down on the highest-ranked Unit and up on each other.
+pub const RANK_SHIFT_STEP: i32 = 1;
+/// R7771003: "Rock Solid rk3": Armor 3.
+pub const RANK_BONUS_ARMOR: i32 = 3;
+/// R7771003: "Worthy Foe rk4": "Can only take (1) damage at a time", a cap on each hit (§4.4 step 3).
+pub const RANK_BONUS_HIT_CAP: i32 = 1;
+/// R7771003: "Vainglorious rk10": the top bonus, "All Previous Bonus Effects"; every rank past it keeps it.
+pub const RANK_BONUS_TOP: i32 = 10;
+/// R7771003: rank 10's "all previous" are the bonuses from this rank on (Unranked's is no rank's bonus).
+pub const RANK_BONUS_TOP_FROM: i32 = 1;
+
+/// R7771003: one rank's bonus effect, while a bonus aura stands (VG #210 Unit Mastery, #213 Ranked Lobby).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct RankBonus {
+    /// The keywords the Unit has.
+    pub keywords: &'static [Keyword],
+    /// "End of turn: Destroy this": at its controller's end of turn.
+    pub destroyed_at_end_of_turn: bool,
+    /// "Can only take (N) damage at a time".
+    pub hit_cap: Option<i32>,
+    /// "After damaging an enemy they are allured".
+    pub allures_damaged: bool,
+    /// "Always Radiant".
+    pub always_radiant: bool,
+}
+
+const NO_RANK_BONUS: RankBonus = RankBonus {
+    keywords: &[],
+    destroyed_at_end_of_turn: false,
+    hit_cap: None,
+    allures_damaged: false,
+    always_radiant: false,
+};
+
+/// R7771003: the designer's table, rank 0 to rank 9 by index; rank 10 and past are `RANK_BONUS_TOP`'s, every
+/// bonus from `RANK_BONUS_TOP_FROM` on (`ranks::bonus_at`).
+pub const RANK_BONUSES: [RankBonus; 10] = [
+    // Unranked rk0.
+    RankBonus {
+        destroyed_at_end_of_turn: true,
+        ..NO_RANK_BONUS
+    },
+    // Just Beginning rk1.
+    RankBonus {
+        keywords: &[Keyword::Fragile],
+        ..NO_RANK_BONUS
+    },
+    // Getting There rk2.
+    RankBonus {
+        keywords: &[Keyword::Rush],
+        ..NO_RANK_BONUS
+    },
+    // Rock Solid rk3.
+    RankBonus {
+        keywords: &[Keyword::Armor { n: RANK_BONUS_ARMOR }],
+        ..NO_RANK_BONUS
+    },
+    // Worthy Foe rk4.
+    RankBonus {
+        hit_cap: Some(RANK_BONUS_HIT_CAP),
+        ..NO_RANK_BONUS
+    },
+    // Got Swagger rk5.
+    RankBonus {
+        keywords: &[Keyword::Frenzy, Keyword::FirstStrike],
+        ..NO_RANK_BONUS
+    },
+    // Credible Threat rk6.
+    RankBonus {
+        keywords: &[Keyword::Poisonous, Keyword::Ranged],
+        ..NO_RANK_BONUS
+    },
+    // The Hotness rk7.
+    RankBonus {
+        allures_damaged: true,
+        ..NO_RANK_BONUS
+    },
+    // Simply Amazing rk8.
+    RankBonus {
+        keywords: &[
+            Keyword::Ranged,
+            Keyword::Lifesteal,
+            Keyword::Pierce,
+            Keyword::Windfury,
+        ],
+        ..NO_RANK_BONUS
+    },
+    // Pinnacle of Awesomeness rk9.
+    RankBonus {
+        always_radiant: true,
+        ..NO_RANK_BONUS
+    },
+];
 /// R1160 (Meditative #84, ME-TUNEMULT): no multiplier, each row moves once.
 pub const TUNE_MULTIPLIER_NONE: i32 = 1;
 /// R1160: Volatility's base face doubles Buffs and Nerfs on it.
@@ -1055,6 +1161,28 @@ pub const ICE_MINER_ODDS: &[RollOdds] = &[
     RollOdds {
         def_id: "stinkyscapeplusplus-t-heavy-water",
         percent: 25,
+    },
+];
+
+/// R7776000 (Vainglorious #180.1 to #180.4, the Minions): the Minion every "random Minion" summons, the designer's
+/// odds, worst to best (Stabby, Shooty, Big, Captain), so a positive net luck keeps the rarer; config, not
+/// params, adding to 100.
+pub const MINION_ODDS: &[RollOdds] = &[
+    RollOdds {
+        def_id: "vainglorious-180-1",
+        percent: 40,
+    },
+    RollOdds {
+        def_id: "vainglorious-180-2",
+        percent: 40,
+    },
+    RollOdds {
+        def_id: "vainglorious-180-3",
+        percent: 15,
+    },
+    RollOdds {
+        def_id: "vainglorious-180-4",
+        percent: 5,
     },
 ];
 
@@ -1447,6 +1575,10 @@ pub const NIGHT_MARKET_CN_LOTS: i32 = 3;
 pub const NIGHT_MARKET_ROCK_LOTS: i32 = 2;
 /// R1000: the stall's random AI generated card.
 pub const NIGHT_MARKET_AI_LOTS: i32 = 1;
+/// R7780005.
+pub const ITEM_SHOP_ITEM_LOTS: i32 = 5;
+pub const ITEM_SHOP_REFORGER_LOTS: i32 = 1;
+pub const ITEM_SHOP_REFORGER_PRICE: i32 = 5;
 
 // ---- Stinkyscape's Resources and Credits (#1840, `resources`) ----
 
@@ -1576,6 +1708,34 @@ pub const MARKETPLACE_TABLE: &[MarketLot] = &[
 ];
 /// R2250002, R3047000: offers rolled to a player each turn start.
 pub const MARKETPLACE_OFFERS_PER_TURN: i32 = 4;
+/// R7769020 (VG #98 ICE), §14.3: a card pack's slots; `jackioh-shared`'s `PACK_SLOTS`, which its test holds
+/// equal (the engine cannot reach the economy, CLAUDE.md rule 4).
+pub const CARD_PACK_SLOTS: usize = 5;
+/// R7769020, §14.3, R1339000: the total a slot's rarity weights are out of: one draw below it (`TIER_WEIGHT_TOTAL`).
+pub const CARD_PACK_TIER_TOTAL: i32 = 1000;
+/// R7769020, §14.3: a slot's rarity weights, rarest first, Common the fallback taking what is left
+/// (`CARD_TIER_WEIGHTS`: Mythic 10, Legendary 20, Epic 70, Rare 300, so Common 600).
+pub const CARD_PACK_TIER_WEIGHTS: &[(PrintedRarity, i32)] = &[
+    (PrintedRarity::Mythic, 10),
+    (PrintedRarity::Legendary, 20),
+    (PrintedRarity::Epic, 70),
+    (PrintedRarity::Rare, 300),
+];
+/// R7769020, §14.3: the floored slot (`PACK_FLOORED_SLOT`).
+pub const CARD_PACK_FLOORED_SLOT: usize = 0;
+/// R7769020, §14.3: the floored slot's floor (`PACK_FLOOR_RARITY`): every pack holds a Rare or better.
+pub const CARD_PACK_FLOOR_RARITY: PrintedRarity = PrintedRarity::Rare;
+/// R7769021, §14.4: each pity rarity's threshold in packs, Mythic first, the order forces are made in
+/// (`PITY_MYTHIC_PACKS`, `PITY_LEGENDARY_PACKS`, `PITY_EPIC_PACKS`).
+pub const CARD_PACK_PITY_PACKS: &[(PrintedRarity, i32)] = &[
+    (PrintedRarity::Mythic, 30),
+    (PrintedRarity::Legendary, 20),
+    (PrintedRarity::Epic, 10),
+];
+
+/// R7769004 (VG #172 Crystal Miner): the count a set added to a player's Marketplace rolls as, a set catch-all's
+/// (Stinkyscape's and Stinkyscape+'s).
+pub const MARKETPLACE_ADDED_SET_LOT_COUNT: i32 = 4;
 /// R2250002: the copies of each rolled offer, its owner's to buy.
 pub const MARKETPLACE_OFFER_STOCK: i32 = 1;
 /// R1853002, R3047000: Credits per mana of cost up to `MARKETPLACE_FULL_PRICE_MANA`.
@@ -2511,6 +2671,122 @@ pub const RECURSION_LOG_CHAOS_ENTRIES: &[&str] = &["plagiarized"];
 /// R5237002, R5237005: the set whose cards, anywhere, keep records only they read
 /// (`recursion_log::fvh_kept`, which R7186000 latches once a Float is kept); no recorded game holds one (D14).
 pub const FVH_KEPT_SET: SetName = SetName::FelinorsVsHumans;
+
+/// R7768002 (VG E16, #112 Level Juice): "costs (1) more", the price step to a Unit better in every way.
+pub const BETTER_COST_STEP: i32 = 1;
+
+/// R7768002: the catalog rarities from lowest to highest, for "a higher rarity (if possible)"; Token is none
+/// of them.
+pub const BETTER_RARITY_ORDER: [Rarity; 5] = [
+    Rarity::Common,
+    Rarity::Rare,
+    Rarity::Epic,
+    Rarity::Legendary,
+    Rarity::Mythic,
+];
+
+/// R7768003 (VG E17, #217 KY's Archive): "changed frequently", the shipped versions that changed a card's text
+/// or numbers it takes.
+pub const FREQUENTLY_CHANGED_MIN: usize = 3;
+
+/// R7768004 (VG E18, #95 Craft an Item): how many options each step of the crafting offers ("offer 1 of 5").
+pub const CRAFT_ITEM_OFFERS: usize = 5;
+
+/// R7768004: the Costs the cost step offers, one per option: (0) to `CRAFT_MAX_COST`, the Costs of the catalog's
+/// Items.
+pub const CRAFT_ITEM_COSTS: [i32; CRAFT_ITEM_OFFERS] = [0, 1, 2, 3, CRAFT_MAX_COST];
+
+/// The Field Spell hats an Item's effect may go under: when it lands, and at either end of its controller's turn.
+const ITEM_FIELD_HATS: &[CraftHatKind] = &[
+    CraftHatKind::Cry,
+    CraftHatKind::StartOfTurn,
+    CraftHatKind::EndOfTurn,
+];
+
+/// R7768004: each Item kind's frame, in the order the kind step offers them: a Consumable is a Spell used up as
+/// it is cast, every other kind a Field Spell that stays; each takes the verbs of the catalog's Items of its kind.
+pub const CRAFT_ITEM_ROWS: &[CraftItemRow] = &[
+    CraftItemRow {
+        kind: CraftItemKind::Consumable,
+        type_: CardType::Spell,
+        hats: &[CraftHatKind::WhenCast],
+        verbs: &[
+            CraftVerb::HealYourHero,
+            CraftVerb::HealTarget,
+            CraftVerb::Draw,
+            CraftVerb::GainMana,
+            CraftVerb::BuffTarget,
+            CraftVerb::DamageTarget,
+        ],
+    },
+    CraftItemRow {
+        kind: CraftItemKind::Utility,
+        type_: CardType::FieldSpell,
+        hats: ITEM_FIELD_HATS,
+        verbs: &[
+            CraftVerb::Draw,
+            CraftVerb::Bounce,
+            CraftVerb::AddRandom,
+            CraftVerb::Discover,
+            CraftVerb::LockRandomZone,
+            CraftVerb::OpponentDiscards,
+            CraftVerb::NerfRandomEnemyCard,
+        ],
+    },
+    CraftItemRow {
+        kind: CraftItemKind::Crystal,
+        type_: CardType::FieldSpell,
+        hats: ITEM_FIELD_HATS,
+        verbs: &[
+            CraftVerb::DamageTarget,
+            CraftVerb::DamageEnemyHero,
+            CraftVerb::DamageRandomEnemy,
+            CraftVerb::DamageEachEnemy,
+        ],
+    },
+    CraftItemRow {
+        kind: CraftItemKind::Power,
+        type_: CardType::FieldSpell,
+        hats: ITEM_FIELD_HATS,
+        verbs: &[
+            CraftVerb::BuffTarget,
+            CraftVerb::BuffYourUnits,
+            CraftVerb::BuffRandomCard,
+            CraftVerb::SummonRush,
+            CraftVerb::SummonFelinor,
+        ],
+    },
+    CraftItemRow {
+        kind: CraftItemKind::Defense,
+        type_: CardType::FieldSpell,
+        hats: ITEM_FIELD_HATS,
+        verbs: &[
+            CraftVerb::HealYourHero,
+            CraftVerb::HealTarget,
+            CraftVerb::HealYourSide,
+            CraftVerb::SummonSheep,
+        ],
+    },
+];
+
+pub const CRIT_WATCH_ANSWERS_PER_TURN: i32 = 5;
+
+/// R1143 (VG #192, entry 4): "Set your max hand size to 15".
+pub const CHAOS_VAIN_HAND_CAP: i32 = 15;
+/// R7784002 (VG #192, entry 5): the Crit every card of the caster's hand, field and deck gains.
+pub const CHAOS_VAIN_CRIT: i32 = 25;
+/// R7784002: the Lucky it gains beside.
+pub const CHAOS_VAIN_LUCKY: i32 = 2;
+/// R7784008 (VG #192, entry 1): the memory key VG #191 Vain Crystal keeps its Infusion level under.
+pub const CHAOS_VAIN_INFUSION_KEY: &str = "infusion";
+/// R7784008: "40% infused", VG #191's second level (None, 40%, 80%, All).
+pub const CHAOS_VAIN_INFUSION_LEVEL: i32 = 1;
+/// R7784007 (VG #192, entry 7): "their cards always cost (0)".
+pub const CHAOS_VAIN_TRACE_COST: i32 = 0;
+/// R7784005 (VG #192, entry 9): the chance in percent each Disenchant of its holder casts a Call to Chaos.
+pub const CHAOS_VAIN_DISENCHANT_CAST_PERCENT: i32 = 25;
+/// R7784005: entry 9's watchers a player may hold, as R1882004's and R3570004's.
+pub const CHAOS_VAIN_DISENCHANT_WATCH_CAP: i32 = 3;
 
 #[cfg(test)]
 mod tests {

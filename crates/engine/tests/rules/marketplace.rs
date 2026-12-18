@@ -159,9 +159,10 @@ fn r1853000_r2250002_the_first_resource_gained_opens_it_and_rolls_each_player_th
         gain_resources(json_as(json!({ "count": 1, "pool": [COMMON_A] }))),
         P1,
     );
+    // R7769005: the Resource gained is reported after it lands; opening adds nothing of its own.
     assert_eq!(
         types_of(&events),
-        vec![GameEventType::AddedToHand],
+        vec![GameEventType::AddedToHand, GameEventType::ResourceGained],
         "opening reports nothing of its own"
     );
     for player in [P1, P2] {
@@ -205,12 +206,20 @@ fn r1853000_credits_open_it_and_nothing_else_does() {
     }
 
     let events = credits(&mut state, P2, 20);
+    // R7769005: the gain is reported after the count.
     assert_eq!(
         events,
-        vec![GameEvent::MarketCreditsChanged {
-            player: P2,
-            value: 20
-        }]
+        vec![
+            GameEvent::MarketCreditsChanged {
+                player: P2,
+                value: 20
+            },
+            GameEvent::ResourceGained {
+                player: P2,
+                resource: GainedResource::Credits,
+                amount: 20
+            }
+        ]
     );
     assert!(state.marketplace.is_some(), "the first Credits open it");
     assert!(view_for(&state, P1).marketplace.is_some(), "for both players");

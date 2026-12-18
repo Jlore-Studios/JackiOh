@@ -31,6 +31,9 @@ pub struct OpenBlackHoleArgs {
     /// R4440050: pulls at turn end instead.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub at_end: Option<bool>,
+    /// R7905000: swallows and pulls Dormant piles too.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub swallows_dormant: Option<bool>,
 }
 
 /// R3554000 (S+ #77): open a Black Hole mid-lane, replacing any open one.
@@ -44,6 +47,7 @@ pub fn open_black_hole(args: OpenBlackHoleArgs) -> Effect {
         ctx.state.black_hole = Some(BlackHole {
             capacity: args.capacity,
             at_end: (args.at_end == Some(true)).then_some(true),
+            swallows_dormant: (args.swallows_dormant == Some(true)).then_some(true),
             ..BlackHole::new(BLACK_HOLE_LANE, pulls)
         });
     })
@@ -60,7 +64,7 @@ pub struct SlashBoardArgs {
 }
 
 /// R3554002 (S+ #78): exile the lane's permanents, Dormant too, and void it for good; a second slash or a
-/// lane off `SLASH_LANES` does nothing.
+/// lane off `SLASH_LANES` does nothing. R7867007: one that can't be exiled is Bounced.
 pub fn slash_board(args: SlashBoardArgs) -> Effect {
     Effect::new("slashBoard", move |ctx| {
         if ctx.state.slashed_lane.is_some() {
@@ -80,15 +84,26 @@ pub fn slash_board(args: SlashBoardArgs) -> Effect {
                 {
                     met.push(found.id.clone());
                     if let Some(at) = crate::zones::slot_of(ctx.state, &found) {
-                        crate::geometry::exile_zone(ctx, at);
+                        clear_zone(ctx, at);
                     }
                     continue;
                 }
-                crate::geometry::exile_zone(ctx, slot);
+                clear_zone(ctx, slot);
             }
         }
         ctx.state.slashed_lane = Some(lane);
     })
+}
+
+/// R3554002: exile what stands at `slot`; R7867007: a card that can't be exiled (R7781010) is Bounced to its
+/// owner's hand instead, so the void strands nothing.
+fn clear_zone(ctx: &mut EffectContext<'_>, slot: crate::zones::ZoneSlot) {
+    crate::geometry::exile_zone(ctx, slot);
+    for card in crate::zones::zone_contents(ctx.state, slot) {
+        if let Some(live) = find_instance(ctx.state, &card.id).cloned() {
+            crate::effects::move_::bounce_card(ctx, &live);
+        }
+    }
 }
 
 /// R3554002: the Radiant lane pick, a `mode` prompt over `SLASH_LANES` (so the AI and timeout answer it).

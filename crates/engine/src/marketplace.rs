@@ -18,13 +18,13 @@
 
 use crate::catalog::{def_of, find_def, made_by_a_rule, query_cost, registered_catalog, set_is_open};
 use crate::config::{
-    GLITCH_DEF_ID, HAND_SALE_PRICE, HAND_SALE_RADIANT_PRICE, MARKET_GLITCH_ODDS_DENOMINATOR,
-    MARKET_GLITCH_STREAM, MARKETPLACE_BOUGHT_COST, MARKETPLACE_BUFF_CHANCE, MARKETPLACE_BUFF_PRICE_PERCENT,
-    MARKETPLACE_CREDITS_PER_MANA, MARKETPLACE_CREDITS_PER_MANA_PAST, MARKETPLACE_FIXED_LOT_STOCK,
-    MARKETPLACE_FULL_PRICE_MANA, MARKETPLACE_MARKUP_PERCENT, MARKETPLACE_OFFER_STOCK,
-    MARKETPLACE_OFFERS_PER_TURN, MARKETPLACE_PRICE_BASE, MARKETPLACE_PRICE_SPREAD_DIVISOR,
-    MARKETPLACE_RADIANT_CHANCE, MARKETPLACE_RADIANT_PRICE_MULTIPLIER, MARKETPLACE_TABLE,
-    MARKETPLACE_TUNE_MAX, MARKETPLACE_ZERO_COST_PRICE, MarketLot, MarketPool, PERCENT,
+    GLITCH_DEF_ID, MARKET_GLITCH_ODDS_DENOMINATOR, MARKET_GLITCH_STREAM,
+    HAND_SALE_PRICE, HAND_SALE_RADIANT_PRICE, MARKETPLACE_ADDED_SET_LOT_COUNT, MARKETPLACE_BOUGHT_COST,
+    MARKETPLACE_BUFF_CHANCE, MARKETPLACE_BUFF_PRICE_PERCENT, MARKETPLACE_CREDITS_PER_MANA,
+    MARKETPLACE_CREDITS_PER_MANA_PAST, MARKETPLACE_FIXED_LOT_STOCK, MARKETPLACE_FULL_PRICE_MANA,
+    MARKETPLACE_MARKUP_PERCENT, MARKETPLACE_OFFER_STOCK, MARKETPLACE_OFFERS_PER_TURN, MARKETPLACE_PRICE_BASE,
+    MARKETPLACE_PRICE_SPREAD_DIVISOR, MARKETPLACE_RADIANT_CHANCE, MARKETPLACE_RADIANT_PRICE_MULTIPLIER,
+    MARKETPLACE_TABLE, MARKETPLACE_TUNE_MAX, MARKETPLACE_ZERO_COST_PRICE, MarketLot, MarketPool, PERCENT,
 };
 use crate::effects::tune::{TuneDirection, tune_once};
 use crate::resolve::{HookOptions, make_context};
@@ -188,27 +188,50 @@ fn shifted_pool_ids(_pool: MarketPool, ids: Vec<String>) -> Vec<String> {
 /// R2250002, R3047000, R3047002: `MARKETPLACE_OFFERS_PER_TURN` single-copy offers, each drawing in order: a
 /// lot (by counts of those with cards left), an unoffered card, Radiant (`MARKETPLACE_RADIANT_CHANCE`), Buffs
 /// (`MARKETPLACE_BUFF_CHANCE`, repeated; R7580001: no Nerf), each Buff's Upgrade (R7580002), then the price
-/// moved (R1853002).
+/// moved (R1853002). R7769003, R7769004: guaranteed Items first; shaped and added sets join the table.
 pub fn roll_offers(
     state: &GameState,
     rng: &mut Rng,
     table: &[MarketLot],
     player: PlayerId,
 ) -> Vec<MarketOffer> {
+    // R2201001: a held game offers no Legendary or Mythic card.
+    let unheld = |ids: Vec<String>| -> Vec<String> {
+        ids.into_iter()
+            .filter(|id| !find_def(Some(state), id).is_some_and(crate::catalog::held_out))
+            .collect()
+    };
     let mut lots: Vec<(i32, Vec<String>)> = table
         .iter()
         .filter(|lot| lot.count > 0)
-        .map(|lot| {
-            // R2201001: a held game offers no Legendary or Mythic card.
-            let ids = pool_ids(state, lot.pool)
-                .into_iter()
-                .filter(|id| !find_def(Some(state), id).is_some_and(crate::catalog::held_out))
-                .collect();
-            (lot.count, ids)
-        })
+        .map(|lot| (lot.count, unheld(pool_ids(state, lot.pool))))
         .collect();
+    let shape = crate::market_auras::market_shape_for(state, player);
+    // R7769004: added sets.
+    for set in crate::market_auras::market_sets_of(state, player) {
+        lots.push((
+            MARKETPLACE_ADDED_SET_LOT_COUNT,
+            unheld(pool_ids(state, MarketPool::Set(set))),
+        ));
+    }
+    // R7769003: each shaped set weighs as much as the table.
+    let weight: i32 = lots.iter().map(|(count, _)| count).sum();
+    for set in &shape.sets {
+        lots.push((weight, unheld(pool_ids(state, MarketPool::Set(*set)))));
+    }
     let mut offers: Vec<MarketOffer> = Vec::new();
-    for _ in 0..MARKETPLACE_OFFERS_PER_TURN {
+    // R7769003: the guaranteed Items first.
+    if shape.items > 0 {
+        let mut items = unheld(crate::market_auras::item_offer_ids());
+        for _ in 0..shape.items.min(MARKETPLACE_OFFERS_PER_TURN) {
+            if items.is_empty() {
+                break;
+            }
+            let def_id = items.remove(rng.int(items.len() as i32) as usize);
+            offers.push(rolled_offer(state, rng, player, def_id, &shape));
+        }
+    }
+    while (offers.len() as i32) < MARKETPLACE_OFFERS_PER_TURN {
         for (_, ids) in lots.iter_mut() {
             ids.retain(|id| offers.iter().all(|offer| offer.def_id != *id));
         }
@@ -249,32 +272,45 @@ pub fn roll_offers(
         } else {
             ids.remove(rng.int(ids.len() as i32) as usize)
         };
-        let radiant = rng.chance(MARKETPLACE_RADIANT_CHANCE);
-        let buffs = repeated_rolls(rng, MARKETPLACE_BUFF_CHANCE);
-        let (upgrades, tuning) = if buffs > 0 {
-            let (upgrades, tuning) = roll_upgrades(state, rng, player, &def_id, radiant, buffs);
-            (Some(upgrades), tuning)
-        } else {
-            (None, None)
-        };
-        let base = tuned_price(market_card_price(def_of(Some(state), &def_id), radiant), buffs);
-        let price = moved_price(rng, base);
-        offers.push(MarketOffer {
-            def_id,
-            radiant: radiant.then_some(true),
-            base,
-            price,
-            stock: MARKETPLACE_OFFER_STOCK,
-            bought: PerPlayer::new(0, 0),
-            owner: Some(player),
-            fixed: None,
-            buffs: (buffs > 0).then_some(buffs),
-            upgrades,
-            tuning,
-            glitch: None,
-        });
+        offers.push(rolled_offer(state, rng, player, def_id, &shape));
     }
     offers
+}
+
+/// R1853001, R1853002, R3047002, R7580002, R7769003: one offer of `def_id` to `player`, priced under `shape`.
+fn rolled_offer(
+    state: &GameState,
+    rng: &mut Rng,
+    player: PlayerId,
+    def_id: String,
+    shape: &crate::market_auras::MarketShape,
+) -> MarketOffer {
+    let radiant = rng.chance(MARKETPLACE_RADIANT_CHANCE);
+    let buffs = repeated_rolls(rng, MARKETPLACE_BUFF_CHANCE);
+    let (upgrades, tuning) = if buffs > 0 {
+        let (upgrades, tuning) = roll_upgrades(state, rng, player, &def_id, radiant, buffs);
+        (Some(upgrades), tuning)
+    } else {
+        (None, None)
+    };
+    let def = def_of(Some(state), &def_id);
+    let base =
+        crate::market_auras::shaped_price(def, tuned_price(market_card_price(def, radiant), buffs), shape);
+    let price = moved_price(rng, base);
+    MarketOffer {
+        def_id,
+        radiant: radiant.then_some(true),
+        base,
+        price,
+        stock: MARKETPLACE_OFFER_STOCK,
+        bought: PerPlayer::new(0, 0),
+        owner: Some(player),
+        fixed: None,
+        buffs: (buffs > 0).then_some(buffs),
+        upgrades,
+        tuning,
+        glitch: None,
+    }
 }
 
 /// R3047001: the card a buy adds: `def_id` for `player`, in their hand, Radiant as the lot, costing (0).
@@ -361,6 +397,11 @@ fn reroll_for(sink: &mut EngineSink<'_>, player: PlayerId) {
     }
     market.offers.extend(fresh);
     sink.state.marketplace = Some(market);
+}
+
+/// R7769003: `reroll_for` for `effects::reroll_market`.
+pub fn reroll_offers_now(sink: &mut EngineSink<'_>, player: PlayerId) {
+    reroll_for(sink, player);
 }
 
 /// R1853002: Resources (base then Radiant, sorted), then `paysCredits` cards (R4410000) where R1861000's
