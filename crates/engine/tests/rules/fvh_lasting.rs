@@ -1180,6 +1180,29 @@ mod r5237011_log2_utility_all {
     }
 
     #[test]
+    fn r5237011_hand_unit_keeps_printed_stats_while_own_cost_counts() {
+        install(vec![bits(BITS, 523_090, Log2Utility::All)]);
+        let mut s = board(
+            "r5237011-hand",
+            json!({ "hand": [BITS, BIG], "field": [BIG_ON_FIELD] }),
+            json!({}),
+        );
+        s.play(BITS, json!({}));
+        let held_big = held(&s, P1, BIG);
+        let view = unit_view(s.state(), &held_big);
+        assert_eq!(
+            (view.attack, view.max_health),
+            (5, 8),
+            "a Unit in hand keeps its printed stats while the aura acts"
+        );
+        assert_eq!(
+            cost_now(&s, &held_big),
+            3,
+            "while its own cost still counts, so the aura was acting"
+        );
+    }
+
+    #[test]
     fn r5237011_without_it_nothing_changes() {
         install(vec![bits(BITS, 523_090, Log2Utility::All)]);
         let mut s = board(
