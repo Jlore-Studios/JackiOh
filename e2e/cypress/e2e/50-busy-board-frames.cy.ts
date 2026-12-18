@@ -89,7 +89,7 @@ describe("Spec 50 — busy-board frame probe (issue #3605)", () => {
       collect = startProbe(win, FRAME_PROBE_COMBAT_SECONDS).done;
     });
     // The only legal attack target is the lane-5 Taunt wall: the lane-1 Megabase has Can't Defend and Immune to
-    // Spells. Paragon mk2 pops the wall's Divine Shield, Tylannt survives the strike back, and the wall dies and
+    // Spells. Paragon mk2 pops the wall's Divine Shield, Coda Aeterna survives the strike back, and the wall dies and
     // Reborns while Pocket Peptides answers on its own, so no prompt opens mid-window and no other trap triggers.
     cy.unitIds("p1").then((attackers) => {
       const charger = attackers[2];
