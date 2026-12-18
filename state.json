@@ -63597,6 +63597,8 @@
       }
     },
     "8268": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-18T11:23:58Z",
@@ -63610,8 +63612,11 @@
         "trail": "- | `vainglorious-071` | ok | ok | ok | ok | ok |\n- | `vainglorious-072` | ok | ok | ok | ok | ok |\n- | `vainglorious-073` | ok | ok | ok | ok | ok |\n- | `vainglorious-074` | ok | ok | ok | ok | ok |\n- | `vainglorious-075` | ok | ok | ok | ok | ok |\n- | `vainglorious-076` | ok | ok | ok | ok | ok |\n- | `vainglorious-077` | ok | ok | ok | ok | ok |\n- | `vainglorious-078` | ok | ok | ok | ok | ok |\n- | `vainglorious-078-1` | ok | ok | ok | ok | ok |\n- | `vainglorious-078-2` | ok | ok | ok | ok | ok |\n- | `vainglorious-078-3` | ok | ok | ok | ok | ok |\n- | `vainglorious-079` | ok | ok | ok | ok | ok |\n- | `vainglorious-079-1` | ok | ok | ok | ok | ok |\n- | `vainglorious-080` | ok | ok | ok | ok | ok |\n- | `vainglorious-080-1` | ok | ok | ok | ok | ok |\n- | `vainglorious-080-2` | ok | ok | ok | ok | ok |\n- | `vainglorious-080-3` | list says \"Mechanic Break v1\"; catalog and spec say \"mk1\" \u2014 reported, not renamed | ok | ok | ok | ok |\n- | `vainglorious-080-4` | list says \"Mechanic Break v2\"; catalog and spec say \"mk2\" \u2014 reported, not renamed | ok | ok | ok | ok |\n- | `vainglorious-080-5` | list says \"Mechanic Break v3\"; catalog and spec say \"mk3\" \u2014 reported, not renamed | ok | ok | ok | ok |\n- | `vainglorious-080-6` | ok | ok | ok | ok | ok |\n- | `vainglorious-081` | ok | ok | ok | ok | ok |\n- | `vainglorious-081-1` | ok | ok | ok | ok | ok |\n- | `vainglorious-081-2` | ok | ok | ok | ok | ok |\n- | `vainglorious-081-3` | ok | ok | ok | ok | ok |\n- | `vainglorious-081-4` | ok | ok | ok | ok | ok |\n- | `vainglorious-081-5` | ok | ok | ok | ok | ok |\n- | `vainglorious-082` | ok | ok | ok | ok | list header marks it Token; \u00a78.16 row and catalog (`token: false`, Legendary) do not \u2014 reported, not changed |\n- | `vainglorious-083` | ok | ok | ok | ok | list Radiant has typo \"Turm\"; row reads \"turn\" and is right \u2014 reported, not changed |\n- | `vainglorious-084` | ok | ok | ok | ok | ok |\n- | `vainglorious-085` | ok | ok | ok | ok | ok |\n- | `vainglorious-086` | ok | ok | ok | ok | ok |\n- | `vainglorious-087` | ok | ok | ok | ok | ok |\n- | `vainglorious-087-1` | ok | ok | ok | ok | ok |\n- | `vainglorious-088` | ok | ok | ok | ok | ok |\n- | `vainglorious-089` | ok | ok | ok | ok | ok |\n- | `vainglorious-090` | ok | ok | ok | ok | ok |\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-8003 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-8003/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 8003,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-18T12:35:02Z",
         "from_run": "50285172060",
         "gates": [
           {
@@ -63745,7 +63750,14 @@
         "source": "build",
         "until": "2026-12-18T13:03:35Z"
       },
+      "pending_request": false,
+      "provider": "muse-1",
       "queued_at": "2026-12-18T12:33:35Z",
+      "run_id": "pending:41ab56c1-1797597258",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-18T12:35:02Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -63759,9 +63771,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-18T12:29:12Z",
+    "at": "2026-12-18T12:35:02Z",
     "url": "",
-    "what": "review #8242 on claude-1"
+    "what": "review #8268 on muse-1"
   },
   "last_sweep": {
     "at": "2026-12-18T12:04:37Z",
