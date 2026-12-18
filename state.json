@@ -64731,6 +64731,13 @@
           "claude": "medium"
         }
       }
+    },
+    "8292": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-18T13:54:27Z",
+      "issue": 8246,
+      "kind": "revise"
     }
   },
   "labels_synced": "0aed8839a3551c80",
