@@ -90560,7 +90560,7 @@
         "why": "closed unbuilt by a person (completed)"
       }
     ],
-    "idle_since": "2026-12-18T08:48:53Z",
+    "idle_since": null,
     "last_area": "tests",
     "last_run": "2026-12-18T08:20:18Z",
     "provider": null,
