@@ -51580,10 +51580,12 @@
       "planned_by_id": "claude-6",
       "planned_model": "opus",
       "planned_tier": "strong",
+      "pr": 8163,
       "provider": "claude-6",
-      "question": "Should the fork screen run its full 200 deals (about 30 more hours, about 120 core-hours, over several runs), or stop now and record 0.5 as kept because 0.75 turns the two scenes red?",
+      "question": "",
       "queued_at": "2026-12-17T23:22:20Z",
       "requested_by": "jgoetzmann-bot",
+      "round_tier": "strong",
       "run_id": "50182710625",
       "runs_on": "ubuntu-latest",
       "session": {
@@ -51606,7 +51608,8 @@
       "started_at": "2026-12-17T23:24:31Z",
       "stop_requested": false,
       "suggestion": true,
-      "taken_asks": []
+      "taken_asks": [],
+      "verdict_rounds": 0
     },
     "7954": {
       "action": "review",
