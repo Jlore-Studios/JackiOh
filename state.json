@@ -65781,6 +65781,13 @@
     },
     "8317": {
       "action": "plan",
+      "archived": {
+        "at": "2026-12-18T20:39:28Z",
+        "branch": "",
+        "head": "",
+        "pr": null,
+        "why": "the cause is in run 50378222669's log (the `promote staging` job's annotation and its `move staging when it is due` step), which the night bot cannot read (no GitHub access). A person must paste the failing step's last ~40 lines and the run's annotation into this issue. If the log shows a cause outside `scripts/` and `apps/` (a refused `BOT_GITHUB_TOKEN`, the `staging` ruleset in `infra/github.tf`, a `.github/` change, GitHub's settings), the person fixes that part; the bot builds only what is under `scripts/promote-staging.sh`, `scripts/staging-fix.sh` and their test."
+      },
       "asks": [],
       "difficulty_by": {
         "at": "2026-12-18T20:39:13Z",
@@ -65789,21 +65796,17 @@
         "tier": "medium",
         "why": "No rule line holds: this is a CI shell script and its test, not the engine, the AI, a migration or a cross-crate change. The failed run's log is out of the bot's reach, so the plan asks a person for it."
       },
-      "kind": "build",
       "live": "planning",
-      "owner": "claude-3",
-      "owner_since": "2026-12-18T20:09:27Z",
-      "owner_why": "it plans it",
-      "pending_request": false,
+      "owner": "",
       "planned_at": "2026-12-18T20:39:17Z",
       "planned_by": "`claude-3` (claude, `sonnet`, medium)",
       "planned_by_id": "claude-3",
       "planned_tier": "medium",
       "provider": "claude-3",
+      "question": "the cause is in run 50378222669's log (the `promote staging` job's annotation and its `move staging when it is due` step), which the night bot cannot read (no GitHub access). A person must paste the failing step's last ~40 lines and the run's annotation into this issue. If the log shows a cause outside `scripts/` and `apps/` (a refused `BOT_GITHUB_TOKEN`, the `staging` ruleset in `infra/github.tf`, a `.github/` change, GitHub's settings), the person fixes that part; the bot builds only what is under `scripts/promote-staging.sh`, `scripts/staging-fix.sh` and their test.",
       "run_id": "50378715228",
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-18T20:09:27Z",
-      "stop_requested": false,
       "taken_asks": []
     },
     "8321": {
