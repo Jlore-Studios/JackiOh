@@ -48243,15 +48243,8 @@
       "verdict_rounds": 0
     },
     "7860": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "50265298341",
-        "model": "opus",
-        "provider": "claude-6",
-        "since": "2026-12-18T09:36:45Z",
-        "until": "2026-12-18T10:06:45Z"
-      },
       "failures": 0,
       "forced": false,
       "handoff": {
@@ -48263,10 +48256,9 @@
         "reason": "planned on opus",
         "trail": "ort_player\\\\|player_reports\\\\|blocks_inser\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7860; grep -rn \\\"report\\\\b\\\\|reports\\\\|blocked\\\\|block_user\\\\|blocks\\\" crates/server/src/db/store.rs | head -20; grep -rln \\\"moderation\\\\|Moderation\\\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7860; grep -n \\\"^#\\\\|moderat\\\" apps/admin/README.md | head -40; grep -rn \\\"api/admin\\\" crates/server/README.md | cut -c1-200 | head -30\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7860; grep -n \\\"kind\\\\|check\\\" crates/server/migrations/0093_notifications.sql | head -20; grep -rn \\\"notifications_kind_check\\\\|kind in (\\\" crates/s\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7860; sed -n 1,80p crates/server/migrations/0093_notifications.sql; grep -rln \\\"notifications_kind_check\\\" crates/server/migrations crates/server/tes\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7860; grep -rn \\\"enum NotificationKind\\\" -A 25 crates/server/src/notifications/store.rs | head -40; grep -rln \\\"replayShared\\\" apps/web/src | head\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7860; grep -n \\\"replayShared\\\\|kind\\\" apps/web/src/net/notifications.ts apps/web/src/inbox/feed.ts apps/web/src/together/socialSocket.ts | head -30; \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7860; ls spec/09-architecture/; grep -n \\\"7858\\\\|Bot\\\\|bot\\\" spec/09-architecture/9.8*.md | cut -c1-400 | head\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7860; git show 08e0813ac -- crates/server/src/api/queue.rs crates/server/src/actor/registry.rs | head -120; grep -rn \\\"arena\\\\|Arena\\\" spec/09-archit\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7860; sed -n 56,120p apps/admin/README.md | cut -c1-500; sed -n 196,215p apps/admin/README.md | cut -c1-400\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7860; grep -rln \\\"serverConfig.ts\\\" crates/server/src crates/server/tests crates/tools/src 2>/dev/null | head; grep -n \\\"BOT_TOKENS_MAX\\\\|BOT_MIN_ACT\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7860; sed -n 1,60p crates/server/tests/export_config.rs; grep -n \\\"serverConfig\\\" crates/server/src/config.rs | head\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7860; grep -rn \\\"serverConfig\\\" crates/tools/tests/acceptance.rs apps/web/src --include=*.ts -l 2>/dev/null | head; grep -rn \\\"unused\\\\|every exporte\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7860; cat spec/rulings/R7859005.md; grep -n \\\"Adding a ruling\\\" -A 30 spec/README.md | cut -c1-400 | head -45\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7860; grep -rn \\\"pub enum GameOverReason\\\" -A 25 crates/engine/src/ | head -30; grep -rn \\\"R835002\\\" crates/server/src/config.rs | head -3\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7860; sed -n 720,800p crates/server/src/actor/match_actor.rs; grep -n \\\"r7859005\\\" crates/server/tests/actor/bot_token_seat.rs crates/server/tests/st\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7860; ls crates/server/tests; grep -n \\\"mod \\\" crates/server/tests/server.rs 2>/dev/null | head; grep -n \\\"bot\\\" crates/server/tests/api/mod.rs crate\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7860; sed -n 1,15p crates/server/tests/export_alerts.rs; sed -n 1,15p crates/server/tests/export_routes.rs\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7860; ls crates/server/src/notifications; grep -n \\\"pub async fn\\\\|pub fn\\\" crates/server/src/notifications/mod.rs | head; sed -n 130,200p apps/web/s\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7860; sed -n 25,90p crates/server/src/notifications/mod.rs\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7860; grep -rln \\\"account/bots\\\\|BotApi\\\\|botTokens\\\" apps/web/src | head; grep -rn \\\"fn notifications_add\\\\|replace\\\" crates/server/src/notification\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7860; grep -rn \\\"blocks_add(\\\" crates/server/src --include=*.rs | grep -v \\\"db/\\\\|fn blocks_add\\\" | head; grep -n \\\"bot_api\\\\|/api/bot/v1\\\" crates/se\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7860; ls spec/rulings | grep -c \\\"R7860\\\"; ls spec/pending; grep -n \\\"Notifications\\\\|9.14\\\\|bot\\\" spec/01-overview.md | head -5; grep -n \\\"^## \\\\|^#\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7860; sed -n 60,80p crates/shared/README.md; sed -n 599,613p crates/shared/README.md; sed -n 804,840p crates/shared/README.md\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7860; grep -n \\\"name:\\\" vitest.config.ts | head; ls apps/admin/src/tabs; grep -n \\\"admin\\\" scripts/ci-scope.sh | head -5\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7860; cat vitest.config.ts | head -40; grep -n \\\"test\\\\b\\\\|\\\\\\\"test\\\\\\\"\\\" apps/admin/package.json\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7860; grep -n \\\"pub fn now_ms\\\" -A 12 crates/server/src/app.rs | head -20; grep -rn \\\"set_now\\\\|FakeClock\\\\|freeze_time\\\\|clock_offset\\\" crates/serve\u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-7860/.bot-plan.md\", \"content\": \"## Goal\\n\\nThe issue's own text is the goal, narrowed in three places by what exists today:\\n\\n- **No bot queue exists\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7860; head -12 crates/server/tests/server_store.rs; grep -n \\\"fn \\\\(get\\\\|list\\\\)_\\\" crates/server/src/admin/mod.rs | head -5; ls crates/server/src/a\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7860; grep -n \\\"api/admin/players\\\\\\\"\\\" -A 3 crates/server/src/app.rs | head; grep -n \\\"^pub async fn\\\" crates/server/src/api/admin.rs | head -5\"}\n- said: Admin handlers live in `crates/server/src/api/admin.rs`; fixing that row.\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-7860/.bot-plan.md\", \"old_string\": \"| `crates/server/src/admin/mod.rs` | change | `GET /api/admin/moderation` (or its route file \u2026\n- said: Planned."
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-6",
       "owner_since": "2026-12-18T09:20:54Z",
       "owner_why": "it plans it",
@@ -48279,9 +48271,9 @@
       "provider": "claude-6",
       "queued_at": "2026-12-16T18:41:55Z",
       "requested_by": "MaxGoetzmann",
-      "run_id": "50265298341",
+      "run_id": "pending:fad381ae-1797586644",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-18T09:20:54Z",
+      "started_at": "2026-12-18T09:38:16Z",
       "stop_requested": false,
       "taken_asks": []
     },
@@ -62188,9 +62180,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-18T09:34:49Z",
+    "at": "2026-12-18T09:38:16Z",
     "url": "",
-    "what": "build #8012 on claude-7"
+    "what": "build #7860 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-18T09:05:35Z",
