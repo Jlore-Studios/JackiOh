@@ -60003,6 +60003,13 @@
     "8199": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-18T05:26:04Z",
+        "difficulty": "medium",
+        "provider": "claude-3",
+        "tier": "medium",
+        "why": "No rule line holds: the change is a new file-reading comparison tool in crates/tools plus docs and a ruling note, and it leaves crates/ai/src and crates/engine/src alone (DuosGateGame already carries seed/won/drawn). It spans one crate and docs, far under 40 files, with no migration."
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
