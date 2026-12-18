@@ -60292,11 +60292,11 @@
     "what": "build #8183 on muse-2"
   },
   "last_sweep": {
-    "at": "2026-12-18T05:31:52Z",
+    "at": "2026-12-18T05:39:48Z",
     "notes": [
-      "#8019: `rust (classify)` red in CI run 50231639149; its other early jobs have until 2026-12-18T05:34:12Z to report",
-      "#8195: green and waiting for a person to merge it, so `claude-6` gives up its claim on it",
-      "runner gate: started 1 of 3 waiting run(s) (run 50232857250 on claude/vg-w1-bundle, 53 job(s)); 2 wait for room (59 of 57 runner(s) held or promised); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.), nor by force (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/force-cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
+      "delivered review #8200 on muse-2 (run 50232793330): approved",
+      "started build #8183 on muse-2 (run 50234308820)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` is busy; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #8185 behind #8196 (`spec/08-catalog/8.14-felinors-vs-humans.md`, `crates/engine/tests/rules/fvh_lasting.rs`), until 23:50 at most"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -61002,7 +61002,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-18T05:31:52Z",
+  "loop_tick": "2026-12-18T05:39:48Z",
   "machine_disk": {
     "issue": null,
     "reading": {
