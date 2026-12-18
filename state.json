@@ -60094,14 +60094,14 @@
       "cleared": {
         "approver": {
           "family": "claude",
-          "model": "sonnet",
-          "provider": "claude-7",
-          "tier": "medium"
+          "model": "opus",
+          "provider": "claude-8",
+          "tier": "strong"
         },
-        "at": "2026-12-18T05:51:22Z",
-        "built_by": "muse-2",
-        "by": "`muse` (medium), `claude` (medium)",
-        "sha": "09f594b52c9aa5e6cd2e043bafd4f8f5d34ee4af"
+        "at": "2026-12-18T07:12:02Z",
+        "built_by": "claude-8",
+        "by": "`claude` (strong)",
+        "sha": "6c19dfcab2a1ea580e72e45092549a041369382f"
       },
       "cross_rounds": 0,
       "died": 0,
@@ -60123,7 +60123,7 @@
       "kind": "review",
       "last_findings": [],
       "live": "reviewing",
-      "merge_owner": "claude-7",
+      "merge_owner": "claude-8",
       "pending_request": false,
       "provider": "claude-8",
       "question": "",
