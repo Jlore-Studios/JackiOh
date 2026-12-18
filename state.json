@@ -61806,6 +61806,7 @@
       "queued_at": "2026-12-18T08:26:06Z",
       "run_id": "50257127117",
       "runs_on": "ubuntu-latest",
+      "spot_check_n": 1215,
       "started_at": "2026-12-18T08:28:34Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -88727,9 +88728,33 @@
         "title": "Patch: the FvH #92 row reads the Log2 reach its rulings decided",
         "tries": 0,
         "verdict": "clean"
+      },
+      {
+        "approver": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-7",
+          "tier": "strong"
+        },
+        "builder": {
+          "family": "claude",
+          "provider": "claude-7"
+        },
+        "difficulty": "medium",
+        "every": 5,
+        "head": "049224700e9f6d19c8957c022b15598930f321df",
+        "issue": 8217,
+        "merged_at": "2026-12-18T09:52:44Z",
+        "n": 1215,
+        "pr": 8223,
+        "queued_at": "2026-12-18T09:52:44Z",
+        "sha": "bb05299d09021f2b960faac5bf50a85cbcbedfc3",
+        "status": "queued",
+        "title": "Patch: the last hand-rolled storage string reads share one raw read",
+        "tries": 0
       }
     ],
-    "count": 1214
+    "count": 1215
   },
   "statistics": {
     "at": "2026-12-18T09:50:25Z"
