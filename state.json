@@ -65789,15 +65789,6 @@
       "failures": 0,
       "feedback_since": "2026-12-18T21:13:40Z",
       "forced": false,
-      "handoff": {
-        "at": "2026-12-18T21:33:31Z",
-        "family": "claude",
-        "kind": "work",
-        "notes": "",
-        "provider": "claude-3",
-        "reason": "built and checked; its own review run, on this subscription, reviews it next",
-        "trail": "- Bash: {\"command\": \"sed -n '/## State/,/## Log/p' .bot-notes.md 2>/dev/null | head -30; git status --short | head; (sh scripts/build-wasm.sh 2>&1 | tail -5)\", \"timeout\": 600000}\n- Bash: {\"command\": \"pnpm --dir apps/web exec vitest run src/game/drag/OptionDrag.test.tsx src/game/craft/CraftEditor.test.tsx 2>&1 | tail -8; git status --short | head\", \"timeout\": 600000}\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the prompt picker's option drag and the craft editor's palette drag ride the frame tick\", \"ci_local\": \"passed\"} --> I changed nothing. The failure was a network error during checkout, not a problem in the branch. - **What failed:** `web (wasm module)` f\u2026"
-      },
       "interruptions": 0,
       "issue": 8299,
       "kind": "review",
