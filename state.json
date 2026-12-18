@@ -51324,6 +51324,7 @@
         "by": "`muse` (medium)",
         "sha": "6e84c93382735fdc6e9cf535d04264762f019d96"
       },
+      "closed_at": "2026-12-18T15:43:02Z",
       "cross_rounds": 0,
       "died": 0,
       "difficulty": "medium",
@@ -51336,6 +51337,7 @@
       "last_findings": [],
       "live": "reviewing",
       "merge_owner": "muse-3",
+      "merged": true,
       "pending_request": false,
       "provider": "muse-3",
       "question": "",
