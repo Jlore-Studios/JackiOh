@@ -53080,7 +53080,7 @@
       "started_at": "2026-12-18T09:19:04Z",
       "stop_requested": false,
       "taken_asks": [],
-      "verdict_rounds": 0
+      "verdict_rounds": 2
     },
     "8011": {
       "action": "plan",
