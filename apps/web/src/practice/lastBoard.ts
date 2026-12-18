@@ -3,7 +3,7 @@
 // is no board; a write that throws keeps the board before it.
 
 import type { LastBoardCard } from "./protocol.ts";
-import { getStored, setStored } from "../net/storage.ts";
+import { readStoredJson, setStored } from "../net/storage.ts";
 
 export const LAST_BOARD_STORAGE_KEY = "jackioh.practice.lastBoard";
 
@@ -14,13 +14,15 @@ function isCard(value: unknown): value is LastBoardCard {
 }
 
 export function readLastBoard(): LastBoardCard[] {
-  try {
-    const raw = getStored(LAST_BOARD_STORAGE_KEY);
-    const parsed: unknown = raw === null ? [] : JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed.filter(isCard).map(({ defId, radiant }) => ({ defId, radiant })) : [];
-  } catch {
-    return [];
-  }
+  return readStoredJson(
+    LAST_BOARD_STORAGE_KEY,
+    (parsed) => {
+      // The helper types an array as a record; the board is the value as stored.
+      const board: unknown = parsed;
+      return Array.isArray(board) ? board.filter(isCard).map(({ defId, radiant }) => ({ defId, radiant })) : [];
+    },
+    () => [],
+  );
 }
 
 export function writeLastBoard(board: readonly LastBoardCard[]): void {

@@ -5,7 +5,7 @@ import { DIFFICULTIES } from "@jackioh/engine/config";
 import { isFormatPick, isLeanPick, isPortraitId } from "@jackioh/shared";
 
 import type { PracticeDeckChoice, PracticeStartConfig } from "./protocol.ts";
-import { getStored, removeStored, setStored } from "../net/storage.ts";
+import { readStoredJson, removeStored, setStored } from "../net/storage.ts";
 
 export const PRACTICE_RESUME_STORAGE_KEY = "jackioh.practice.game";
 
@@ -60,17 +60,15 @@ export type PracticeResume = {
 };
 
 export function readPracticeResumeState(): PracticeResume | null {
-  try {
-    const raw = getStored(PRACTICE_RESUME_STORAGE_KEY);
-    if (raw === null) return null;
-    const parsed: unknown = JSON.parse(raw);
-    if (typeof parsed !== "object" || parsed === null) return null;
-    const { saved, ...config } = parsed as Record<string, unknown>;
-    if (saved !== undefined && typeof saved !== "boolean") return null;
-    return isConfig(config) ? { config, saved: saved === true } : null;
-  } catch {
-    return null;
-  }
+  return readStoredJson(
+    PRACTICE_RESUME_STORAGE_KEY,
+    (parsed): PracticeResume | null => {
+      const { saved, ...config } = parsed;
+      if (saved !== undefined && typeof saved !== "boolean") return null;
+      return isConfig(config) ? { config, saved: saved === true } : null;
+    },
+    () => null,
+  );
 }
 
 /**

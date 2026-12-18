@@ -192,6 +192,13 @@ describe("R668 the practice game to resume, on the device", () => {
     expect(readPracticeResumeState()).toBeNull();
   });
 
+  it("#8252 JSON that is no object, or an object of no setup, is no game", () => {
+    for (const raw of ["5", '"x"', "true", "[]", "{}", JSON.stringify([CONFIG])]) {
+      window.localStorage.setItem(PRACTICE_RESUME_STORAGE_KEY, raw);
+      expect(readPracticeResumeState(), raw).toBeNull();
+    }
+  });
+
   it("R668 storage that throws is no game, and a refused write throws nothing", () => {
     vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
       throw new Error("blocked");
