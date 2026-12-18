@@ -59639,6 +59639,8 @@
       "stop_requested": false
     },
     "8189": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-18T02:55:04Z",
@@ -59652,8 +59654,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the game log builds faces only for its mounted rows\"} -->\n- The log now faces only the rows it mounts. `Log.tsx` builds its window lines without faces, computes `first`/`last` exactly as before, and resolves a face only for rows in the mounted slice through a per-`[lookup, view, lines]` cache; kept lines keep their identity and their `keepFrom` faces. New `\u2026\n- How I checked: all 80 tests pass across `Log.test.tsx`, `logWindow.test.ts`, `Pile.lazy.test.tsx` and `Log.lazy.test.tsx`; `pnpm --dir apps/web typecheck`, `eslint` on both touched files, and `cargo fmt --check` are clean. I also confirmed the three new tests fail on the unmodified `Log.tsx` (tempo\u2026\n- Decisions the issue didn't settle: (1) the cache is `useState` with copy-on-write fill and render-phase reset (the same pattern `useLogHistory` uses) rather than the plan's mutated memo `Map`, because the `react-hooks/immutability` and `react-hooks/refs` lint rules reject mutating a memo or touchin\u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-8178 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-8178/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 8178,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-18T03:43:02Z",
         "from_run": "50213102274",
         "gates": [
           {
@@ -59778,7 +59783,14 @@
         "source": "build",
         "until": "2026-12-18T04:10:23Z"
       },
+      "pending_request": false,
+      "provider": "muse-1",
       "queued_at": "2026-12-18T03:40:23Z",
+      "run_id": "pending:4f400161-1797565337",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-18T03:43:02Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -59792,9 +59804,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-18T03:37:48Z",
+    "at": "2026-12-18T03:43:02Z",
     "url": "",
-    "what": "revise #8019 on claude-1"
+    "what": "review #8189 on muse-1"
   },
   "last_sweep": {
     "at": "2026-12-18T03:31:56Z",
