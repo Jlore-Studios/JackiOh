@@ -89589,7 +89589,7 @@
         "why": "closed unbuilt by a person (completed)"
       }
     ],
-    "idle_since": "2026-12-18T06:41:30Z",
+    "idle_since": null,
     "last_area": "server",
     "last_run": "2026-12-18T06:41:30Z",
     "provider": null,
