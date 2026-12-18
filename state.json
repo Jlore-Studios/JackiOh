@@ -63995,11 +63995,6 @@
       "last_findings": [],
       "live": "fixing-ci",
       "merge_owner": "claude-4",
-      "paused": {
-        "at": "2026-12-18T20:46:32Z",
-        "interrupt": "usage",
-        "provider": "muse-4"
-      },
       "pending_request": false,
       "provider": "claude-7",
       "question": "",
