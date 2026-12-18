@@ -68324,12 +68324,6 @@
       }
     },
     "claude-3": {
-      "infra": {
-        "at": "2026-12-18T09:01:19Z",
-        "issue": 8235,
-        "reason": "the model job left no result: it failed before the model started (the doctor step, the install or the CLI setup), or it was cancelled",
-        "streak": 1
-      },
       "refused_until": "2026-12-14T13:40:00Z",
       "spent": [
         {
