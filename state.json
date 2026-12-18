@@ -66172,6 +66172,17 @@
         "why": "Touches two admin components (apps/admin/src/News.tsx and Stats.tsx) and their vitest files, about 4 files in all. None of rules 1-5 holds: no engine, AI, cross-crate design or migration."
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          8288
+        ],
+        "building": [],
+        "ends": "2026-12-19T00:19:23Z",
+        "paths": [
+          "apps/admin/src/Dashboard.test.tsx"
+        ],
+        "since": "2026-12-18T22:19:23Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-18T20:46:42Z",
