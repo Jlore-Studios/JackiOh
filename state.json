@@ -62843,15 +62843,8 @@
       }
     },
     "8252": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "50280958631",
-        "model": "sonnet",
-        "provider": "claude-4",
-        "since": "2026-12-18T11:02:49Z",
-        "until": "2026-12-18T11:32:49Z"
-      },
       "difficulty_by": {
         "at": "2026-12-18T11:02:40Z",
         "difficulty": "medium",
@@ -62870,10 +62863,9 @@
         "reason": "planned on sonnet",
         "trail": "- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-8252/apps/web/src/net/storage.ts\"}\n- Grep: {\"pattern\": \"JSON\\\\.parse\", \"path\": \"/home/runner/work/_temp/work/item-8252/apps/web/src\", \"glob\": \"!**/*.test.*\", \"output_mode\": \"content\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-8252/apps/web/src/cards/cosmetics.ts\", \"offset\": 85, \"limit\": 70}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-8252/apps/web/src/cards/cosmetics.ts\", \"offset\": 300, \"limit\": 40}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-8252/apps/web/src/cards/cardPicksSync.ts\", \"limit\": 80}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-8252/apps/web/src/practice/resume.ts\", \"limit\": 100}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-8252/apps/web/src/practice/lastBoard.ts\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-8252/apps/web/src/routes/dev/hotseat.tsx\", \"offset\": 90, \"limit\": 40}\n- Grep: {\"pattern\": \"JSON\\\\\\\\?\\\\.parse|getStored\\\\\\\\?\\\\(\", \"path\": \"/home/runner/work/_temp/work/item-8252\", \"glob\": \"{crates/tools/tests/*.rs,apps/web/src/**/*scan*,apps/web/src/**/*conven*,eslint.config.js\u2026\n- Bash: {\"command\": \"cd apps/web/src && ls net | grep -i storage; ls cards | grep -E \\\"cosmetics|cardPicks\\\"; ls practice | grep -E \\\"resume|lastBoard\\\"; ls routes/dev; grep -rln \\\"readdirSync\\\\|readFileSync\u2026\n- Bash: {\"command\": \"grep -n \\\"getStored\\\\|JSON.parse\\\\|readFileSync\\\" net/storage.test.ts | head -20; grep -n \\\"describe\\\\|it(\\\" practice/lastBoard.test.ts practice/resume.test.ts | head -40; grep -n \\\"setI\u2026\n- Bash: {\"command\": \"cd apps/web/src && sed -n 1,40p dungeon/noEmoji.test.ts; ls ../../../.bot-plan.md 2>&1 | head -1\"}\n- Bash: {\"command\": \"pwd; sed -n 1,40p dungeon/noEmoji.test.ts\"}\n- said: Writing the plan now.\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-8252/.bot-plan.md\", \"content\": \"## Decisions\\n\\n- **Array-valued keys.** `readStoredJson`/`parseStoredJson` accept any non-null object, arrays include\u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"None of the five hard lines holds: the change is six web-only call-site conversions to an existing helper plus tests, about 11 files, with no engine, AI, cross-crate, migration or size impact.\"} -->"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-4",
       "owner_since": "2026-12-18T10:57:52Z",
       "owner_why": "handed off from `muse-3`: `muse-3` is busy: its lanes are all taken",
@@ -62886,9 +62878,9 @@
       "provider": "claude-4",
       "queued_at": "2026-12-18T10:55:34Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "50280958631",
+      "run_id": "pending:babc1c96-1797591855",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-18T10:57:52Z",
+      "started_at": "2026-12-18T11:05:11Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -62947,9 +62939,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-18T10:58:50Z",
+    "at": "2026-12-18T11:05:11Z",
     "url": "",
-    "what": "plan #8253 on claude-3"
+    "what": "build #8252 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-18T10:56:50Z",
