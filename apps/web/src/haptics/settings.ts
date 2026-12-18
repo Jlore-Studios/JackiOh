@@ -29,8 +29,20 @@ let current: HapticsSettings | null = null;
 let unsaved = false;
 const listeners = new Set<() => void>();
 
+/**
+ * R6984000: another tab's write reaches this page for as long as the cache can be read, not only while the
+ * settings panel is open: a buzz reads the cache with no subscriber. The DOM keeps one listener however
+ * often this is called; only the test seam removes it.
+ */
+function listen(): void {
+  if (typeof window !== "undefined") window.addEventListener("storage", onStorage);
+}
+
 export function readHapticsSettings(): HapticsSettings {
-  current ??= load();
+  if (current === null) {
+    listen();
+    current = load();
+  }
   return current;
 }
 
@@ -79,11 +91,9 @@ function onStorage(event: StorageEvent): void {
 
 export function subscribeHapticsSettings(listener: () => void): () => void {
   listeners.add(listener);
-  // The DOM keeps one listener however many subscribe; it goes when the last one leaves.
-  window.addEventListener("storage", onStorage);
+  listen();
   return () => {
     listeners.delete(listener);
-    if (listeners.size === 0) window.removeEventListener("storage", onStorage);
   };
 }
 
@@ -96,9 +106,5 @@ export function resetHapticsSettingsForTests(): void {
   current = null;
   unsaved = false;
   listeners.clear();
-  try {
-    window.removeEventListener("storage", onStorage);
-  } catch {
-    // No window: nothing was listening.
-  }
+  if (typeof window !== "undefined") window.removeEventListener("storage", onStorage);
 }
