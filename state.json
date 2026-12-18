@@ -52901,7 +52901,7 @@
       "taken_asks": []
     },
     "8007": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
       "failures": 0,
       "file_wait": {
@@ -52928,10 +52928,9 @@
         "reason": "planned on sonnet",
         "trail": "- Grep: {\"pattern\": \"Rank\", \"path\": \"/home/runner/work/_temp/work/item-8007/apps/web/src/cards/rules.test.ts\", \"output_mode\": \"content\"}\n- Grep: {\"pattern\": \"Rank\", \"path\": \"/home/runner/work/_temp/work/item-8007/spec\", \"glob\": \"06*.md\", \"output_mode\": \"content\", \"head_limit\": 30}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8007; ls apps/web/src/cards; grep -rn \\\"GLOSSARY\\\\b\\\" apps/web/src --include=*.ts --include=*.tsx -l | head; grep -n \\\"Rank\\\" crates/cards/chinese-te\u2026\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-8007/apps/web/src/cards/rules.test.ts\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8007; grep -rn \\\"6.1\\\" spec/README.md | head -5; ls spec | head -50; grep -rln \\\"Vainglorious\\\" spec | head -20; grep -n \\\"GLOSSARY\\\" apps/web/src/ca\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8007; grep -n \\\"^| Rank\\\\|Rank |\\\" spec/06-keywords/6.1-unit-keywords.md | cut -c1-2500; grep -n \\\"Rank\\\\|rank\\\" spec/pending/7771.md | cut -c1-1500;\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8007; grep -n -B2 -A12 '\\\"Disenchant\\\"' crates/shared/data/glossary.json | head -60; grep -n \\\"Disenchant\\\\|Heroic\\\" crates/shared/data/zh-CN.json cr\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8007; grep -rn \\\"rank system\\\" -i crates/cards/src/scripts crates/cards/*.json spec/08-catalog/8.16-vainglorious.md | cut -c1-400 | head -20; grep -r\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8007; sed -n 1,50p apps/web/src/cards/keywordMarks.ts; sed -n 195,215p crates/cards/chinese-terms.json; sed -n 100,130p crates/cards/chinese-terms.js\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8007; git log --oneline -3 -S'\\\"Disciple\\\"' -- crates/shared/data/glossary.json; grep -n '^ \\\"' crates/cards/chinese-terms.json | head -20; sed -n 1,\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8007; grep -n '\\\"tip\\\"' crates/shared/data/glossary.json | head -3; grep -rn \\\"glossary.json\\\" --include=*.rs --include=*.ts --include=*.tsx --includ\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8007; cat crates/shared/src/face/glossary.rs | head -150; grep -n \\\"glossary\\\" crates/shared/build.rs | head; grep -n -i \\\"glossary\\\" crates/shared/R\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8007; grep -o '\\\"id\\\":\\\"[a-z0-9-]*\\\"\\\\|[^ ,.\\\"]* \\\\?[Rr]anks\\\\?\\\\b[^ ,.\\\"]*[^\\\"]\\\\{0,20\\\\}' crates/cards/catalog.json | grep -B1 -i \\\"rank\\\" | grep -\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8007; grep -n \\\"rank\\\" -i crates/cards/chinese.json | head -8 | cut -c1-300; grep -n \\\"rank\\\\|Rank\\\" -i crates/shared/data/zh-CN.json apps/web/src/i1\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8007; grep -n \\\"vainglorious-209\\\" -A6 crates/cards/chinese.json | cut -c1-400 | head -20; sed -n 1,60p crates/cards/tests/cross/chinese.rs; sed -n 8\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8007; grep -rn \\\"glossary\\\" crates/cards/tests/cross/*.rs crates/shared/tests crates/shared/src/face/*.rs 2>/dev/null | grep -i \\\"chinese\\\\|zh\\\\|ever\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8007; sed -n 370,400p crates/cards/tests/cross/chinese.rs; sed -n 440,470p crates/cards/tests/cross/chinese.rs; grep -n \\\"Rank\\\\|rank\\\" -i crates/sha\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8007; grep -rn \\\"GLOSSARY\\\\b\\\" crates/shared/tests crates/shared/src crates/tools 2>/dev/null | grep -v \\\"^crates/shared/src/face/glossary.rs\\\" | hea\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8007; cat spec/rulings/R7760020.md | head -20; tail -c 700 spec/pending/7760.md; grep -n \\\"Adding a ruling\\\" -A14 spec/README.md | cut -c1-500 | head\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8007; cat spec/rulings/R7760020.md | head -20; grep -n \\\"fn plain\\\" -B1 -A8 crates/cards/tests/cross/*.rs | head -20; ls spec/pending | grep -c .\"}\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-8007/.bot-plan.md\", \"content\": \"## Decisions\\n\\n- **The glossary lives in `crates/shared/data/glossary.json`**, not in a web file. `apps/web/src/test/\u2026\n- said: Planned.\n- Bash: {\"command\": \"tail -3 /tmp/claude-1001/-home-runner-work--temp-work-item-8007/610d399c-e862-4017-8cb7-bfd8a821568e/tasks/b1zrof7u8.output\"}\n- said: `cargo jackioh spec next 8007` returned `R8007000`, the id the plan names for the ruling, so the plan's `R8007000` stands. The plan is in `.bot-plan.md`. I didn't build or run anything else."
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-4",
       "owner_since": "2026-12-18T09:09:18Z",
       "owner_why": "it plans it",
@@ -52944,9 +52943,9 @@
       "provider": "claude-4",
       "queued_at": "2026-12-17T08:15:59Z",
       "requested_by": "jgoetzmann",
-      "run_id": "50263395290",
+      "run_id": "pending:4bb6bc81-1797590129",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-18T09:09:18Z",
+      "started_at": "2026-12-18T10:36:24Z",
       "stop_requested": false,
       "taken_asks": []
     },
@@ -62835,9 +62834,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-18T10:30:54Z",
+    "at": "2026-12-18T10:36:24Z",
     "url": "",
-    "what": "build #8246 on claude-7"
+    "what": "build #8007 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-18T10:23:42Z",
