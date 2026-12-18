@@ -55943,8 +55943,14 @@
     "what": "review #8328 on claude-8"
   },
   "last_sweep": {
-    "at": "2026-12-18T22:45:16Z",
-    "notes": [],
+    "at": "2026-12-18T23:00:13Z",
+    "notes": [
+      "#8284: `rust`, `e2e smoke`, `web`, `db` red in CI run 50404952993; could not cancel it (POST /repos/Jlore-Studios/JackiOh/actions/runs/50404952993/cancel: HTTP 409: Cannot cancel a workflow run that is completed.); queued a CI fix",
+      "delivered build #8321 on claude-8 (run 50394563617): built",
+      "started review #8308 on claude-4 (run 50406991032)",
+      "started review #8328 on claude-8 (run 50407132151)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` is busy; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` it refused a call; its limit resets at 2026-12-21T00:00:00Z; `muse-2` it refused a call; its limit resets at 2026-12-21T00:00:00Z; `muse-3` it refused a call; its limit resets at 2026-12-21T00:00:00Z; `muse-4` it refused a call; its limit resets at 2026-12-21T00:00:00Z; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #8230 behind #8288 (`crates/server/README.md`), until 17:13 at most; #8323 behind #8288 (`apps/admin/src/Dashboard.test.tsx`), until 18:19 at most; #8324 behind #8288 (`crates/server/src/notifications/mod.rs`), until 18:19 at most"
+    ],
     "since": "2026-09-30T11:21:05Z"
   },
   "loop_deliveries": {
@@ -56645,7 +56651,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-18T22:45:16Z",
+  "loop_tick": "2026-12-18T23:00:13Z",
   "machine_disk": {
     "issue": null,
     "reading": {
