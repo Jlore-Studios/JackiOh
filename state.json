@@ -57600,11 +57600,11 @@
       "action": "plan",
       "asks": [],
       "difficulty_by": {
-        "at": "2026-12-18T00:11:29Z",
+        "at": "2026-12-18T00:41:00Z",
         "difficulty": "hard",
-        "provider": "muse-1",
-        "tier": "medium",
-        "why": "Rule 2 (its decisions or its search, crates/ai/src/) decides it because the change lists felinorsvshumans-092 in discount_def_ids and adds beam discount-line tests in crates/ai."
+        "provider": "claude-3",
+        "tier": "strong",
+        "why": "Rule 2 (the AI: its search, crates/ai/src/): listing FvH #92 in AI_SEARCH.discount_def_ids changes which lines the beam keeps past its width, and the coverage tests in config.rs need a new matcher branch and a Field Spell discount shape"
       },
       "failures": 0,
       "forced": false,
