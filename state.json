@@ -59648,7 +59648,7 @@
       "provider": "claude-8",
       "queued_at": "2026-12-18T03:39:28Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "pending:5c4f9d7b-1797565717",
+      "run_id": "50220051872",
       "runs_on": "ubuntu-latest",
       "spot_check_of": 8174,
       "started_at": "2026-12-18T03:49:27Z",
