@@ -65978,19 +65978,12 @@
     "what": "suggestions (server) on muse-2"
   },
   "last_sweep": {
-    "at": "2026-12-18T19:33:38Z",
+    "at": "2026-12-18T19:56:41Z",
     "notes": [
-      "#8265: out of the merge queue, and held, so left alone",
-      "delivered review #8312 on claude-4 (run 50373393368): reviewed",
-      "delivered revise #8309 on claude-3 (run 50370674834): built",
-      "delivered build #8305 on claude-7 (run 50366115893): built",
-      "delivered revise #8282 on muse-2 (run 50356066192): approved",
-      "started review #8309 on claude-3 (run 50374818696)",
-      "started review #8282 on claude-4 (run 50375001936)",
-      "started review #8314 on muse-2 (run 50375188087)",
-      "started suggest on muse-4 (run 50375370428)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` is busy; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #8306 behind #8292 and #8314 (`crates/tools/src/fuzz.rs`), until 15:02 at most",
-      "runner gate: started 0 of 3 waiting run(s); 3 wait for room (133 of 57 runner(s) held or promised); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.), nor by force (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/force-cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
+      "could not deliver review #8292 on claude-8 (run 50371860447), try 1 of 3 (GitError: git clone --quiet --filter=blob:none --no-tags --branch main https://github.com/Jlore-Studios/JackiOh.git /home/runner/work/_temp/deliver-50371860447-1439813181/repo failed (128): error: RPC failed; curl 56 GnuTLS recv error (-110): The TLS connection was non-properly terminated.\nfatal: protocol err): it is tried again next tick (2 more)",
+      "started build #8286 on claude-7 (run 50377015861)",
+      "started suggest on muse-2 (run 50377166213)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` is busy; `claude-4` is idle, but nothing queued is for it; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #8306 behind #8292 and #8314 (`crates/tools/src/fuzz.rs`), until 15:02 at most"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -66692,7 +66685,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-18T19:33:38Z",
+  "loop_tick": "2026-12-18T19:56:41Z",
   "machine_disk": {
     "issue": null,
     "reading": {
