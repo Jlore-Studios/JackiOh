@@ -205,6 +205,7 @@
   "stinkyscapeplus-t-alnilam": "none: its Death ends the game, which the game's end draws", // Alnilam
   "stinkyscapeplus-t-the-enigmata": { cast: { motif: "seal" } }, // The Enigmata
   "stinkyscapeplus-t-warhero-token": "none: no motif reads marketCreditsChanged", // Warhero Token
+  "stinkyscapeplus-t-warhero-token-tag": "none: no motif reads marketCreditsChanged", // Warhero Token Tag
   "stinkyscapeplus-t-terminus-starship-ark-of-ashes": "none: a Terminus Starship's hull; its launch is the Starship's own moment (#2782's Starship part)", // Ark of Ashes
   "stinkyscapeplus-t-terminus-starship-dying-ember": "none: a Terminus Starship's hull; its launch is the Starship's own moment (#2782's Starship part)", // Dying Ember
   "stinkyscapeplus-t-terminus-starship-heat-death-pilgrim": "none: a Terminus Starship's hull; its launch is the Starship's own moment (#2782's Starship part)", // Heat Death Pilgrim

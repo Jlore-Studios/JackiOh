@@ -1,13 +1,14 @@
 // Holdings and Dev tools: everything the web's Dev tools panel offers (apps/web/src/routes/DevTools.tsx,
 // SPEC §14.10, R1300000), with the account's Jlore and held quests above it. Each button sends what was
-// typed (an amount as `Number(text)`); each dev route checks `DEV_PROFILE_IDS` itself and the status line
-// shows its answer.
+// typed (an amount as `usableNumber(text)`); a Give button stays disabled while its field holds no usable
+// number, so an empty field sends nothing. Each dev route checks `DEV_PROFILE_IDS` itself and the status
+// line shows its answer.
 
 import { useCallback, useId, useState, type ReactElement } from "react";
 
 import { count } from "./count.ts";
 import { LoadError } from "./LoadError.tsx";
-import { answered, useRead, type SectionProps } from "./section.ts";
+import { answered, usableNumber, useRead, type SectionProps } from "./section.ts";
 import { testids } from "./testids.ts";
 import { BARS, CLEAR_PARTS, type Bar, type ClearPart } from "./types.ts";
 import { SHIPPED_SETS, type SetName } from "./wire.ts";
@@ -39,6 +40,8 @@ export function Holdings({ api, revision, working, run }: SectionProps): ReactEl
   const [set, setSet] = useState<SetName>(SHIPPED_SETS[0]);
   const [xp, setXp] = useState("");
   const [jlore, setJlore] = useState("");
+  const xpAmount = usableNumber(xp);
+  const jloreAmount = usableNumber(jlore);
   const [questId, setQuestId] = useState("");
   const held = quests.value?.quests ?? [];
   const chosen = held.some((quest) => quest.questId === questId) ? questId : (held[0]?.questId ?? "");
@@ -101,9 +104,10 @@ export function Holdings({ api, revision, working, run }: SectionProps): ReactEl
           <button
             type="button"
             data-testid={testids.xpGive}
-            disabled={working}
+            disabled={working || xpAmount === undefined}
             onClick={() => {
-              run(async () => answered(await api.giveXp(set, Number(xp))));
+              if (xpAmount === undefined) return;
+              run(async () => answered(await api.giveXp(set, xpAmount)));
             }}
           >
             Give XP
@@ -125,9 +129,10 @@ export function Holdings({ api, revision, working, run }: SectionProps): ReactEl
           <button
             type="button"
             data-testid={testids.jloreGive}
-            disabled={working}
+            disabled={working || jloreAmount === undefined}
             onClick={() => {
-              run(async () => answered(await api.giveJlore(Number(jlore))));
+              if (jloreAmount === undefined) return;
+              run(async () => answered(await api.giveJlore(jloreAmount)));
             }}
           >
             Give Jlore

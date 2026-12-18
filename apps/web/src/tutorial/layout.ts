@@ -96,3 +96,24 @@ export function placeBubble(input: PlaceInput): BubblePlacement {
   if (chosen === undefined) throw new Error("no spot");
   return { side: chosen.side, left: chosen.left, top: chosen.top, maxHeight: chosen.maxHeight };
 }
+
+export type PanelSide = "top" | "bottom";
+
+export type PanelInput = {
+  anchor: Rect | null;
+  keepClear?: readonly Rect[];
+  top: Rect;
+  bottom: Rect;
+};
+
+/** #7906: a phone's panel stands under the HUD, or above the viewer's hand when its anchor or a play's target lies under the top; a tie keeps the top. */
+export function placePanel(input: PanelInput): PanelSide {
+  const cost = (spot: Rect): [number, number] => [
+    input.anchor === null ? 0 : overlapArea(spot, input.anchor),
+    (input.keepClear ?? []).reduce((sum, rect) => sum + overlapArea(spot, rect), 0),
+  ];
+  const [topAnchor, topClear] = cost(input.top);
+  const [bottomAnchor, bottomClear] = cost(input.bottom);
+  if (bottomAnchor !== topAnchor) return bottomAnchor < topAnchor ? "bottom" : "top";
+  return bottomClear < topClear ? "bottom" : "top";
+}

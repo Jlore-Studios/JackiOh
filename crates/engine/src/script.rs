@@ -821,6 +821,9 @@ pub struct StaticFlags {
     /// R5482005 (FvH #112): "X can be 0": its least X is `LEAST_X_CAN_BE_ZERO`, not `MIN_CHOSEN_X` (R348).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub x_can_be_zero: Option<bool>,
+    /// R7203032 (S #86): "Tribute X", an X picked on the play and tributed.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tribute_x: Option<bool>,
     // Vainglorious E4 (#5865, `items.rs`).
     /// R5865200: a hit cap, percent of max health (declared `hitCap`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -1368,6 +1371,9 @@ pub struct Script {
     // Stinkyscape's trade cards (#1864)
     /// R1864004: the Trades a turn this card gives its controller while it acts; the most holds.
     pub trades_per_turn: Option<TradesPerTurnHook>,
+    /// R7203031 (C #60 Pile On): how much each Trade of this card lowers its own cost for the rest of the
+    /// game, adding up across Trades and never below 0.
+    pub cost_drop_when_traded: Option<i32>,
     // Stinkyscape+ E8 (#3558)
     /// R3558001: what this card lends its hand neighbours while in a hand (`hand_order`).
     pub hand_aura: Option<HandAuraHook>,

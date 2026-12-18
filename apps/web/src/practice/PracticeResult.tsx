@@ -4,12 +4,13 @@
 import type { CSSProperties, ReactElement } from "react";
 
 import type { Difficulty } from "@jackioh/engine/config";
-import type { GameOverReason, PlayerId, PlayerView } from "@jackioh/shared";
+import type { PlayerId, PlayerView } from "@jackioh/shared";
 
 import XpReveal from "../economy/XpReveal.tsx";
 import { Dialog } from "../game/Dialog.tsx";
+import { PRACTICE_FOE, resultReason } from "../game/gameOverWords.ts";
 import { mainMenuAction } from "../game/MainMenuButton.tsx";
-import { seatOutcome } from "../game/outcome.ts";
+import { seatOutcome, type SeatOutcome } from "../game/outcome.ts";
 import { t } from "../i18n/i18n.ts";
 import { PRACTICE_RESULT_PARTICLES } from "./config.ts";
 import { earningText, type PracticeEarning } from "./earning.ts";
@@ -17,7 +18,7 @@ import { practiceTestid } from "./testids.ts";
 import { DIFFICULTY_LABEL, TierCrest } from "./Tier.tsx";
 import "./practice.css";
 
-export type PracticeOutcome = "win" | "loss" | "draw";
+export type PracticeOutcome = SeatOutcome;
 
 type Result = NonNullable<PlayerView["result"]>;
 
@@ -31,51 +32,6 @@ export const OUTCOME_TITLE: Readonly<Record<PracticeOutcome, string>> = {
   loss: "Defeat",
   draw: "Draw",
 };
-
-/** Why the game ended, from the human's side. `winner` tells two fleers' draw apart. */
-function reasonText(outcome: PracticeOutcome, reason: GameOverReason, winner: PlayerId | "draw"): string {
-  switch (reason) {
-    case "hero-death":
-      return outcome === "win" ? "The AI's hero has fallen." : "Your hero has fallen.";
-    case "both-heroes-dead":
-      return "Both heroes fell together.";
-    case "concede":
-      return outcome === "win" ? "The AI conceded." : "You conceded.";
-    case "turn-cap":
-      return "The turn limit was reached.";
-    case "draw-accepted":
-      return "Game drawn by agreement.";
-    case "disconnect":
-    case "match-ceiling":
-      return "The game has ended.";
-    case "voided":
-      // R679: a Glitch voided the game.
-      return "This match never happened.";
-    case "alt-win":
-      if (outcome === "draw") return "Both players met a winning condition.";
-      return outcome === "win"
-        ? "You met your winning condition."
-        : "The AI met its winning condition.";
-    case "won-by-effect":
-      // R850: an effect won the game outright.
-      return outcome === "win" ? "Your card won the game." : "The AI's card won the game.";
-    case "voted-out":
-      // R1843000: a player's tally filled.
-      return outcome === "win" ? "The AI was voted out of the game." : "You were voted out of the game.";
-    case "both-voted-out":
-      // R1843001: both tallies filled at once.
-      return "Both players were voted out together.";
-    case "fled":
-      // R1843002, R1843004: a win for the fleer, a draw for the other player; two fleers draw.
-      if (outcome === "win") return "You escaped the universe. The AI draws.";
-      return winner === "draw" ? "Both players escaped the universe." : "The AI escaped the universe. You draw.";
-    case "fled-decisive":
-      // R1843002: the fleer chose a loss for the other player.
-      return outcome === "win"
-        ? "You escaped the universe and left the AI behind."
-        : "The AI escaped the universe and left you behind.";
-  }
-}
 
 type PracticeResultProps = {
   result: Result;
@@ -118,7 +74,7 @@ export function PracticeResult({
       className="practice-result"
       data={{ "data-outcome": outcome }}
       title={t(OUTCOME_TITLE[outcome])}
-      description={t(reasonText(outcome, result.reason, result.winner))}
+      description={t(resultReason(outcome, result.reason, result.winner, PRACTICE_FOE))}
       onClose={onViewBoard}
       header={
         <div className="practice-result__emblem" aria-hidden="true">

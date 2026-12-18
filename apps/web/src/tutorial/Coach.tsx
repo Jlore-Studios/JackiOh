@@ -20,13 +20,14 @@ import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
 import {
   COACH_BUBBLE_MIN_HEIGHT_PX,
   COACH_DOCK_QUERY,
+  COACH_PANEL_GAP_PX,
   COACH_RING_PAD_PX,
   COACH_SHOWCASE_WAIT_MAX_MS,
   COACH_TRACK_INTERVAL_MS,
   COACH_VIEWPORT_MARGIN_PX,
 } from "./config.ts";
 import { isBubble } from "./coach.ts";
-import { padRect, placeBubble, unionRect, type BubblePlacement, type Rect } from "./layout.ts";
+import { padRect, placeBubble, placePanel, unionRect, type BubblePlacement, type PanelSide, type Rect } from "./layout.ts";
 import { tutorialTestid } from "./testids.ts";
 import { displayKey, type CoachTracker, type CoachView } from "./tracker.ts";
 import "./tutorial.css";
@@ -87,9 +88,12 @@ function subscribeDock(onChange: () => void): () => void {
   return subscribeTo(COACH_DOCK_QUERY, onChange);
 }
 
-type Geometry = { ring: Rect | null; place: BubblePlacement | null; clamped: boolean };
+/** #7906: a phone's panel: its edge, and its offset from that edge of the screen. */
+type PanelPlace = { side: PanelSide; offset: number };
 
-const NO_GEOMETRY: Geometry = { ring: null, place: null, clamped: false };
+type Geometry = { ring: Rect | null; place: BubblePlacement | null; panel: PanelPlace | null; clamped: boolean };
+
+const NO_GEOMETRY: Geometry = { ring: null, place: null, panel: null, clamped: false };
 
 function sameRect(a: Rect | null, b: Rect | null): boolean {
   if (a === null || b === null) return a === b;
@@ -103,6 +107,7 @@ function sameRect(a: Rect | null, b: Rect | null): boolean {
 
 function sameGeometry(a: Geometry, b: Geometry): boolean {
   if (!sameRect(a.ring, b.ring) || a.clamped !== b.clamped) return false;
+  if (a.panel?.side !== b.panel?.side || Math.round(a.panel?.offset ?? 0) !== Math.round(b.panel?.offset ?? 0)) return false;
   const p = a.place;
   const q = b.place;
   if (p === null || q === null) return p === q;
@@ -212,25 +217,39 @@ export function Coach({ tracker, boardRoot }: CoachProps): ReactElement | null {
       const found = ids.map((id) => visibleRect(byTestid(id), prompt)).filter((rect): rect is Rect => rect !== null);
       const union = unionRect(found);
       const ring = union === null ? null : padRect(union, COACH_RING_PAD_PX);
-      if (panel) {
-        // Preserve the previous overflow result while expanded so Less remains available.
-        const box = text.current;
-        const over = box !== null && box.scrollHeight > box.clientHeight + 1;
-        setGeometry((prev) => {
-          const next: Geometry = { ring, place: null, clamped: expanded ? prev.clamped : over };
-          return sameGeometry(prev, next) ? prev : next;
-        });
-        return;
-      }
       const own = new Set(ids);
-      const avoid = (ring === null ? SOFT_OBSTACLES : [...SOFT_OBSTACLES, ...UNIT_ROWS])
-        .filter((id) => !own.has(id))
-        .map((id) => rectOf(byTestid(id)))
-        .filter((rect): rect is Rect => rect !== null);
       const inProgress = document.querySelector(IN_PROGRESS) !== null || document.documentElement.hasAttribute("data-dragging");
       const keepClear = [...document.querySelectorAll(inProgress ? ASKED_FOR : READY_UNITS)]
         .filter((element) => !own.has(element.getAttribute("data-testid") ?? ""))
         .map((element) => rectOf(element))
+        .filter((rect): rect is Rect => rect !== null);
+      if (panel) {
+        // Preserve the previous overflow result while expanded so Less remains available.
+        const box = text.current;
+        const over = box !== null && box.scrollHeight > box.clientHeight + 1;
+        // #7906: under the HUD, or above the viewer's hand and End turn when it points at the top.
+        const hudBox = rectOf(byTestid(tutorialTestid.hud));
+        const panelBox = rectOf(bubble.current);
+        const height = bubble.current?.offsetHeight ?? 0;
+        const hudBottom = hudBox === null ? 0 : hudBox.top + hudBox.height;
+        const ceiling = Math.min(
+          window.innerHeight,
+          ...["hand-you", "end-turn"].map((id) => rectOf(byTestid(id))?.top ?? window.innerHeight),
+        );
+        const across = { left: panelBox?.left ?? 0, width: panelBox?.width ?? window.innerWidth };
+        const top: Rect = { ...across, top: hudBottom + COACH_PANEL_GAP_PX, height };
+        const bottom: Rect = { ...across, top: ceiling - COACH_PANEL_GAP_PX - height, height };
+        const side = placePanel({ anchor: ring, keepClear, top, bottom });
+        const offset = side === "top" ? top.top : window.innerHeight - ceiling + COACH_PANEL_GAP_PX;
+        setGeometry((prev) => {
+          const next: Geometry = { ring, place: null, panel: { side, offset }, clamped: expanded ? prev.clamped : over };
+          return sameGeometry(prev, next) ? prev : next;
+        });
+        return;
+      }
+      const avoid = (ring === null ? SOFT_OBSTACLES : [...SOFT_OBSTACLES, ...UNIT_ROWS])
+        .filter((id) => !own.has(id))
+        .map((id) => rectOf(byTestid(id)))
         .filter((rect): rect is Rect => rect !== null);
       const hud = rectOf(byTestid(tutorialTestid.hud));
       const element = bubble.current;
@@ -244,7 +263,7 @@ export function Coach({ tracker, boardRoot }: CoachProps): ReactElement | null {
         margin: COACH_VIEWPORT_MARGIN_PX,
         minHeight: COACH_BUBBLE_MIN_HEIGHT_PX,
       });
-      const next: Geometry = { ring, place, clamped: false };
+      const next: Geometry = { ring, place, panel: null, clamped: false };
       setGeometry((prev) => (sameGeometry(prev, next) ? prev : next));
     };
     measure();
@@ -288,8 +307,14 @@ export function Coach({ tracker, boardRoot }: CoachProps): ReactElement | null {
   if (!visible || display === null || shown === null) return null;
 
   const place = panel ? null : geometry.place;
+  // #7906: a phone's panel at the edge `placePanel` chose.
+  const edge = geometry.panel;
   const style: CSSProperties | undefined = panel
-    ? undefined
+    ? edge === null
+      ? undefined
+      : edge.side === "top"
+        ? { top: edge.offset }
+        : { bottom: edge.offset }
     : {
         left: 0,
         top: 0,
@@ -337,6 +362,7 @@ export function Coach({ tracker, boardRoot }: CoachProps): ReactElement | null {
         aria-label={full ? undefined : t("Tutorial coach")}
         aria-labelledby={full ? titleId : undefined}
         tabIndex={-1}
+        data-panel-side={panel ? (edge?.side ?? "top") : undefined}
         style={style}
       >
         <div key="heading" className="coach__heading">

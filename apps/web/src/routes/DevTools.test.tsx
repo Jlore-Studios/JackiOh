@@ -376,6 +376,25 @@ describe("R7327000 the Dev tools in sections", () => {
     expect(screen.queryByTestId(devToolsTestid.clearQuestion)).toBeNull();
   });
 
+  it("R7327000 the Danger zone carries no note, and every clear still asks before it runs", async () => {
+    const fetchMock = answer(200, { written: 1 });
+    vi.stubGlobal("fetch", fetchMock);
+    render(<DevTools token={TOKEN} />);
+
+    const danger = screen.getByTestId(devSectionTestid("danger"));
+    expect(danger).not.toHaveTextContent(/asks once/i);
+
+    for (const part of DEV_CLEAR_PARTS) {
+      await userEvent.click(screen.getByTestId(`dev-tools-clear-${part}`));
+      const question = screen.getByTestId(devToolsTestid.clearQuestion);
+      expect(question).toHaveAttribute("role", "alertdialog");
+      expect(devCalls(fetchMock)).toHaveLength(0);
+      await userEvent.click(screen.getByTestId(devToolsTestid.clearCancel));
+      expect(screen.queryByTestId(devToolsTestid.clearQuestion)).toBeNull();
+      expect(devCalls(fetchMock)).toHaveLength(0);
+    }
+  });
+
   it("R7327000 each answer shows on its own section's line, a success or the server's refusal word for word", async () => {
     vi.stubGlobal("fetch", answer(200, { cards: 1, cosmetics: 1 }));
     render(<DevTools token={TOKEN} />);

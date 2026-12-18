@@ -1,22 +1,45 @@
-//! S #147.2 Wardrum Blob (SPEC §7 row 147.2, §8.10 row 147.2; R1844001, R1844002, R1446, R387, R416, R7784009).
+//! S #147.2 Wardrum Blob (SPEC §7 row 147.2, §8.10 row 147.2; R1844001, R1844002, R1446, R387, R416, R7784009,
+//! R8190002).
 //! `hintsPlays`, the Pareto hint (R1844001) on each of its controller's turns while it stands. Start of
-//! turn (R62), its controller's: the helpful cast (R1844002), the perfect pool's top card for its caster
-//! cast free as a new card (R70), counted as a play. Radiant: the pool ranked by Radiant faces, the pick
-//! cast Radiant, one cast.
+//! turn (R62): a rare roll of 1000 casts Edge of the Universe free (R8190002, R1843002), else its act
+//! (R7784009): the helpful cast (R1844002), the perfect pool's top card cast free as a new card (R70).
+//! Radiant: the pool ranked by Radiant faces, the pick cast Radiant (R1843003).
 
+use jackioh_engine::effects::cast_new;
 use jackioh_engine::prelude::*;
 
 use crate::scripts::vainglorious::c190_deal_with_the_devil::blob_acts;
 
 pub const ID: &str = "stinkyscape-147-2";
 
+fn hints() -> Option<StaticFlags> {
+    Some(StaticFlags {
+        hints_plays: Some(true),
+        ..StaticFlags::default()
+    })
+}
+
+fn escape(radiant: bool) -> Effect {
+    cast_new(CastNewArgs {
+        def: CastNewDef::Def(CastDef {
+            def_id: EDGE_OF_THE_UNIVERSE_DEF_ID.to_string(),
+            radiant: Some(radiant),
+        }),
+        radiant: Some(radiant),
+        how: CastHow::default(),
+    })
+}
+
 fn face(radiant: bool) -> Script {
     Script {
-        static_flags: Some(StaticFlags {
-            hints_plays: Some(true),
-            ..StaticFlags::default()
-        }),
-        start_of_turn: Some(hook(move |ctx| blob_acts(ctx, radiant))),
+        static_flags: hints(),
+        start_of_turn: Some(hook(move |ctx| {
+            if ctx.rng.rare(WARDRUM_ESCAPE_ODDS_DENOMINATOR) {
+                vec![escape(radiant)]
+            } else {
+                blob_acts(ctx, radiant)
+            }
+        })),
         ..Script::default()
     }
 }
@@ -25,6 +48,19 @@ pub fn script() -> CardScripts {
     CardScripts {
         base: face(false),
         radiant: face(true),
+    }
+}
+
+/// R767000: the script #8190 replaced, its act with no rare roll.
+pub fn script_kept_8190() -> CardScripts {
+    let kept = |radiant: bool| Script {
+        static_flags: hints(),
+        start_of_turn: Some(hook(move |ctx| blob_acts(ctx, radiant))),
+        ..Script::default()
+    };
+    CardScripts {
+        base: kept(false),
+        radiant: kept(true),
     }
 }
 
@@ -134,5 +170,40 @@ mod tests {
         };
         assert_eq!(*cost_paid, 0);
         assert!(s.card(instance_id.as_str()).radiant, "REALLY helpful: the pick Radiant");
+    }
+
+    /// R8190002: the first cursor whose draw hits.
+    fn escaping(seed: &str, radiant: bool) -> Scenario {
+        let mut s = fielded(seed, radiant, "p2", json!([VANILLA]));
+        let at = s.state().rng_cursor;
+        let cursor = cursor_where(seed, |cursor| {
+            cursor >= at && Rng::new(seed, cursor).rare(WARDRUM_ESCAPE_ODDS_DENOMINATOR)
+        });
+        s.state_mut().rng_cursor = cursor;
+        s.end_turn();
+        s
+    }
+
+    #[test]
+    fn r8190002_a_rare_roll_casts_edge_of_the_universe_free_and_its_controller_escapes() {
+        let s = escaping("r8190002-escape", false);
+        let played = plays(s.last_events());
+        assert_eq!(
+            played.iter().map(|(_, def_id, cost)| (def_id.as_str(), *cost)).collect::<Vec<_>>(),
+            vec![(EDGE_OF_THE_UNIVERSE_DEF_ID, 0)],
+            "the one cast is Edge of the Universe, free"
+        );
+        let result = s.state().result.expect("the game is over");
+        assert_eq!((result.winner, result.reason), (Winner::P1, GameOverReason::Fled));
+    }
+
+    #[test]
+    fn r8190002_the_kept_script_never_rolls_the_escape() {
+        crate::under_kept(BLOB, super::script_kept_8190(), || {
+            let s = escaping("r8190002-kept", false);
+            assert!(s.state().result.is_none(), "the helpful cast, never the escape");
+            let played = plays(s.last_events());
+            assert!(played.iter().all(|(_, def_id, _)| def_id != EDGE_OF_THE_UNIVERSE_DEF_ID));
+        });
     }
 }

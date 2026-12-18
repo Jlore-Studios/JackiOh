@@ -40,7 +40,9 @@ when it sleeps, how many requests are in flight and the deployed commit. No play
 ## The one rule
 
 CLAUDE.md rule 7: **the dashboard sends intent and shows the server's answers.** Every button sends what
-was typed (an amount or a rating as `Number(text)`, a title and summary as typed); the server checks it,
+was typed (an amount or a rating as `usableNumber(text)`, a title and summary as typed); Give XP, Give
+Jlore and a ladder's Set stay disabled while their field holds no usable number (empty, blank or not a
+number), sending nothing, and an out-of-range number is still sent; the server checks it,
 and a refusal's `message` (`{ "error": { "code", "message" } }`) is shown to the dev word for word in the
 status line (`role="status"`). Every number shown is one the server sent. Rule 9: the dashboard restates
 no server number; its timeouts and renewal margins are the server's, from the generated

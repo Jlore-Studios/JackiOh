@@ -7,7 +7,7 @@
 //
 // The board's own drags are DragLayer.tsx's; the picker sits outside `[data-testid="board"]`.
 
-import { useEffect, useState, type CSSProperties, type ReactElement } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type ReactElement } from "react";
 
 import { readSettings } from "../../settings/index.ts";
 import { DRAG_THRESHOLD_PX } from "./model.ts";
@@ -51,6 +51,7 @@ function nameOf(option: HTMLElement): string {
 
 export default function OptionDrag(): ReactElement | null {
   const [drawn, setDrawn] = useState<Flight | null>(null);
+  const ghostRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -58,11 +59,41 @@ export default function OptionDrag(): ReactElement | null {
     let flight: Flight | null = null;
     /** Armed when a drag ends: the click the release produces is not a second click. */
     let swallowClick = false;
+    let pendingPointer: Point | null = null;
+    let raf: number | null = null;
+
+    function flushPointer(): void {
+      raf = null;
+      const ending = flight;
+      const pointer = pendingPointer;
+      pendingPointer = null;
+      const ghost = ghostRef.current;
+      if (ending === null || pointer === null || ghost === null) return;
+      ghost.style.translate = `${pointer.x}px ${pointer.y}px`;
+    }
+
+    function schedulePointer(pointer: Point): void {
+      pendingPointer = pointer;
+      if (raf !== null) return;
+      if (typeof window.requestAnimationFrame !== "function") {
+        flushPointer();
+        return;
+      }
+      raf = window.requestAnimationFrame(flushPointer);
+    }
+
+    function cancelPointer(): void {
+      if (raf === null) return;
+      if (typeof window.cancelAnimationFrame === "function") window.cancelAnimationFrame(raf);
+      raf = null;
+      pendingPointer = null;
+    }
 
     function stop(): void {
       const ending = flight;
       flight = null;
       press = null;
+      cancelPointer();
       if (ending !== null) {
         root.removeAttribute("data-dragging");
         ending.option.removeAttribute(DRAG_SOURCE_ATTRIBUTE);
@@ -94,8 +125,15 @@ export default function OptionDrag(): ReactElement | null {
       const pointer = { x: event.clientX, y: event.clientY };
       if (flight !== null) {
         if (event.pointerId !== flight.pointerId) return;
-        flight = { ...flight, pointer, valid: !overPanel(flight.option, pointer) };
-        setDrawn(flight);
+        const valid = !overPanel(flight.option, pointer);
+        if (valid !== flight.valid) {
+          cancelPointer();
+          flight = { ...flight, pointer, valid };
+          setDrawn(flight);
+        } else {
+          flight = { ...flight, pointer };
+          schedulePointer(pointer);
+        }
         return;
       }
       if (press === null || event.pointerId !== press.pointerId) return;
@@ -198,6 +236,7 @@ export default function OptionDrag(): ReactElement | null {
       window.removeEventListener("keydown", onKeyDown, true);
       window.removeEventListener("contextmenu", onContextMenu);
       window.removeEventListener("blur", cancel);
+      cancelPointer();
       if (flight !== null) {
         flight.option.removeAttribute(DRAG_SOURCE_ATTRIBUTE);
         root.removeAttribute("data-dragging");
@@ -212,6 +251,7 @@ export default function OptionDrag(): ReactElement | null {
   return (
     <div className="drag-layer" data-testid="drag-layer" data-kind="option" aria-hidden="true" style={{ pointerEvents: "none" }}>
       <div
+        ref={ghostRef}
         className="drag-ghost drag-ghost--option"
         data-testid="drag-option-ghost"
         data-option={drawn.option.getAttribute("data-testid") ?? undefined}

@@ -153,6 +153,10 @@ export const testid = {
   marketBuy: (offer: number): string => `market-buy-${offer}`,
   /** R3768000: the line a press on a greyed "Buy" shows under it, the view's `reason` for lot `offer`. */
   marketReason: (offer: number): string => `market-reason-${offer}`,
+  /** R8190007: the Jade Beauty portrait over the `side` hero's own. */
+  jadeBeauty: (side: Side): string => `jade-beauty-${side}`,
+  /** R8190004: the Glitch hovering over the Marketplace's lot `offer`. */
+  marketGlitch: (offer: number): string => `market-glitch-${offer}`,
   /** R7580003: a Buffed lot `offer`'s Buffs, a line each, under its price. */
   marketBuffs: (offer: number): string => `market-buffs-${offer}`,
   /** The line a press on a craft keyword block its type cannot take shows under the keyword row (CraftEditor.tsx). */
@@ -366,10 +370,20 @@ export type BoardProps = {
   turnClock?: ReactNode;
   /** #3727: End turn's words on a route whose turn end is sent on (a daily game's "End turn and send"); absent, "End turn". */
   endTurnLabel?: string;
-  /** A route status line, mounted on the board rail rather than a floating match bar. */
+  /**
+   * A route status line, mounted on the board rail rather than a floating match bar. #7906: `null` keeps the row,
+   * empty, for a line that comes and goes; absent, the route has none.
+   */
   matchStatus?: ReactNode;
-  /** R7329000: a line of the turn plate (practice's "AI is thinking…"), alone in the bar's row upright on a phone. */
+  /**
+   * R7329000: a line of the turn plate (practice's "AI is thinking…"), alone in the bar's row upright on a phone.
+   * #7906: `null` keeps the line, empty; absent, the route has no note.
+   */
   turnNote?: ReactNode;
+  /**
+   * #7906: the element the result chip is drawn into, End turn's housing: out of flow, in End turn's place once the game is over.
+   */
+  chipHostRef?: (element: HTMLDivElement | null) => void;
   /** Route chrome carved into the same physical side rail as the controls. */
   boardRail?: ReactNode;
   /** Route chrome drawn beside each hero (`HeroAside`). */

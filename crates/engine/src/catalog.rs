@@ -16,8 +16,9 @@ use indexmap::IndexMap;
 use serde::{Deserialize, Serialize};
 
 use crate::config::{
-    CRAFT_ID_PREFIX, DORMANT_STARSHIP_DEF_ID, GLITCH_DEF_ID, GLITCH_ODDS_DENOMINATOR,
+    COSMIC_JADE_DEF_ID, CRAFT_ID_PREFIX, DORMANT_STARSHIP_DEF_ID, GLITCH_DEF_ID, GLITCH_ODDS_DENOMINATOR,
     GLITCH_ODDS_PER_SYSTEM_PLAY, GRAPE_ODDS, POOL_TOKEN_TAGS, RollOdds, UNIQUE_RANDOM_DRAWS,
+    WARHERO_TAG_DEF_ID,
 };
 use crate::rng::Rng;
 use crate::script::CardScripts;
@@ -826,7 +827,7 @@ fn has_turn_hook(def: &CardDef, which: TurnHookFilter) -> bool {
     })
 }
 
-/// R1221: whether the base face's `tribute` flag is set.
+/// R1221: whether the base face's `tribute` flag is set, or R7203032's Tribute X.
 fn has_tribute_cost(def: &CardDef) -> bool {
     crate::scripts::registered_entry(&def.id)
         .map(|entry| {
@@ -834,7 +835,7 @@ fn has_tribute_cost(def: &CardDef) -> bool {
                 .base
                 .static_flags
                 .as_ref()
-                .is_some_and(|flags| flags.tribute.unwrap_or(0) > 0)
+                .is_some_and(|flags| flags.tribute.unwrap_or(0) > 0 || flags.tribute_x == Some(true))
         })
         .unwrap_or(false)
 }
@@ -960,8 +961,13 @@ pub fn has_several_outcomes(def: &CardDef) -> bool {
 }
 
 /// R674, R1857001: cards only a rule makes, in no deck or unnamed pool: Glitch (R673) and the Dormant
-/// Starship (R1852000).
-pub const RULE_MADE_DEF_IDS: [&str; 2] = [GLITCH_DEF_ID, DORMANT_STARSHIP_DEF_ID];
+/// Starship (R1852000); R8190008: the rare rolls' Cosmic Jade and Warhero Token Tag.
+pub const RULE_MADE_DEF_IDS: [&str; 4] = [
+    GLITCH_DEF_ID,
+    DORMANT_STARSHIP_DEF_ID,
+    COSMIC_JADE_DEF_ID,
+    WARHERO_TAG_DEF_ID,
+];
 
 /// R674, R1857001: whether `def` is rule-made.
 pub fn made_by_a_rule(def: &CardDef) -> bool {
@@ -1564,6 +1570,11 @@ pub fn glitch_or_not<'a>(rng: &mut Rng, def: &'a CardDef, glitch: &GlitchOdds) -
         return def;
     }
     find_def(None, GLITCH_DEF_ID).unwrap_or(def)
+}
+
+/// R8190000: whether the engine's rare rolls draw: only under a catalog holding Cosmic Jade.
+pub fn rare_rolls_open(state: &GameState) -> bool {
+    find_def(Some(state), crate::config::COSMIC_JADE_DEF_ID).is_some()
 }
 
 // R1846000: card metrics (Stinkyscape #109, #111).

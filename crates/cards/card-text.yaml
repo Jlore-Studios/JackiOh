@@ -1815,8 +1815,8 @@ classic-060: # Pile On
       - Everyone in the pile!
   zh:
     name: 一拥而上
-    base: "可交易\n招募你牌库中的所有永久物。\n如果这张牌即将进入你的墓地，改为将其置于你的牌库底部。"
-    radiant: "可交易\n招募你牌库中的所有永久物。"
+    base: "可交易\n招募你牌库中的所有永久物。\n你每交易一次这张牌，在本局对战中其法力值消耗便减少(1)点。"
+    radiant: "可交易\n招募你牌库中的所有永久物。\n你每交易一次这张牌，在本局对战中其法力值消耗便减少(2)点。"
 classic-061: # Plague Bringer Goliath
   flavour: A walking sneeze the size of a house.
   voice:
@@ -3795,6 +3795,14 @@ meditative-039-5: # Jade Beauty
     name: 玉美人
     base: "闪避，无法攻击\n回合结束时：迷惑所有敌方单位。\n当你的玉计数器达到5时，你召唤这张牌。\n在你的下个回合开始时，夺取被这张牌迷惑的单位；若你没有空位，它们会心碎而死。"
     radiant: "闪避\n回合结束时：迷惑所有敌方单位。\n当你的玉计数器达到10时，你的玉美人变为光辉。\n在你的下个回合开始时，夺取被这张牌迷惑的单位；若你没有空位，它们会心碎而死。"
+meditative-039-6: # Cosmic Jade
+  flavour: The stars dropped one, and the mountain kept it.
+  voice:
+    cast: Starlight, set in stone.
+  zh:
+    name: 宇宙玉
+    base: 将你的玉计数器提高{jade}点。
+    radiant: 将你的玉计数器提高{jade}点。
 meditative-040: # Feng Shui
   flavour: Move the couch three inches to the left, and the whole year goes well.
   voice:
@@ -6267,8 +6275,8 @@ stinkyscape-086: # Prototype-X2
     hurt: Stress test failing!
   zh:
     name: 原型机-X2
-    base: "献祭6\n结余使献祭需求减少1。\n战吼：发现{weapons}张史诗武器牌，并将它们装备到此单位上。"
-    radiant: "献祭6\n结余使献祭需求减少1。\n战吼：发现{weapons}张传说武器牌，并将它们装备到此单位上。"
+    base: "献祭X\n战吼：发现X-1张史诗武器牌，并将它们装备到此单位上。"
+    radiant: "献祭X\n战吼：发现X-1张传说武器牌，并将它们装备到此单位上。"
 stinkyscape-087: # Siva 1
   flavour: Fame is a leash, and Siva holds the other end.
   voice:
@@ -10295,6 +10303,18 @@ stinkyscapeplus-t-warhero-token: # Warhero Token
       Credits: 信用点
       "the Warhero Tokens' worth": 战争英雄衍生物的价值
       "twice the Warhero Tokens' worth": 战争英雄衍生物价值的两倍
+stinkyscapeplus-t-warhero-token-tag: # Warhero Token Tag
+  flavour: The tag still on it, and a signed rookie card inside.
+  voice:
+    cast: Tagged and certified.
+  zh:
+    name: 战争英雄衍生物吊牌
+    base: 获得信用点，数量等同于战争英雄衍生物的价值。将一张献祭为0的xxFreshJack置入你的手牌。
+    radiant: 获得信用点，数量等同于战争英雄衍生物价值的两倍。将一张献祭为0的xxFreshJack置入你的手牌。
+    previews:
+      Credits: 信用点
+      "the Warhero Tokens' worth": 战争英雄衍生物的价值
+      "twice the Warhero Tokens' worth": 战争英雄衍生物价值的两倍
 stinkyscapeplus-t-terminus-starship-ark-of-ashes: # Ark of Ashes
   flavour: Carries the last of everything, and a few spare seat cushions.
   voice:
@@ -12915,8 +12935,8 @@ stinkyscapeplusplus-017: # Ice Miner mk4
     activate: Fresh off the comet!
   zh:
     name: 采冰机mk4
-    base: "星舰部件\n激活：获得一张清水或一张重水。"
-    radiant: "星舰部件\n激活：获得一张光辉清水或一张光辉重水。"
+    base: "星舰部件\n激活：获得一张清水或一张重水。使用后，你的下个回合无法使用。"
+    radiant: "星舰部件\n激活：获得一张光辉清水或一张光辉重水。使用后，你的下个回合无法使用。"
 stinkyscapeplusplus-018: # Ice Miner mk5
   flavour: Lucky drills find the heavy ice. This one swears it can smell it.
   voice:
@@ -12929,8 +12949,8 @@ stinkyscapeplusplus-018: # Ice Miner mk5
     hurt: Watch the cooling lines!
   zh:
     name: 采冰机mk5
-    base: "幸运1，星舰部件\n激活：获得一张清水或一张重水。"
-    radiant: "幸运1，星舰部件\n激活：获得一张光辉清水或一张光辉重水。"
+    base: "幸运1，星舰部件\n激活：获得一张清水或一张重水。使用后，你的下个回合无法使用。"
+    radiant: "幸运1，星舰部件\n激活：获得一张光辉清水或一张光辉重水。使用后，你的下个回合无法使用。"
 stinkyscapeplusplus-019: # Icy Heart
   flavour: Cold enough to stop you, warm enough to make you stay.
   voice:
@@ -13223,7 +13243,7 @@ vainglorious-003: # 3-Mans Truther
   flavour: Three of them, one theory, no evidence.
   voice:
     play: We know things.
-    attack: Wake up!
+    attack: Question all!
     death: They got us.
   zh:
     name: "三人真相党"
@@ -13241,7 +13261,7 @@ vainglorious-004-1: # Top Mobile Loser
   flavour: Top lane is an island, and he is its king.
   voice:
     play: Top diff.
-    attack: Solo kill!
+    attack: Top gapped!
     death: Gank again?
   zh:
     name: "上路手机废柴"
@@ -13260,7 +13280,7 @@ vainglorious-004-2: # Jungle Mobile Loser
 vainglorious-004-3: # Mid Mobile Loser
   flavour: His wallet carries harder than he ever has.
   voice:
-    play: Mid or feed.
+    play: Lagging mid, sorry.
     attack: Whale strike!
     death: Refund please.
   zh:
@@ -13298,7 +13318,7 @@ vainglorious-005: # Oakheart
 vainglorious-006: # Reflex Block
   flavour: Raise the arm before the fireball, not after.
   voice:
-    cast: Blocked!
+    cast: Rebuffed!
   zh:
     name: "反射格挡"
     base: "当你的对手施放一个伤害法术时揭示：直到本回合结束，你的单位和英雄获得+{armor}点护甲。"
@@ -13346,7 +13366,7 @@ vainglorious-011: # Fountain of Renewal
 vainglorious-012: # Atlas Pauldron
   flavour: It holds the sky up, and your enemies still.
   voice:
-    cast: Hold fast.
+    cast: Atlas holds!
   zh:
     name: "擎天肩甲"
     base: "光环：你的英雄和单位拥有+{armor}点护甲。\n激活：冻结一个单位。"
@@ -13365,8 +13385,8 @@ vainglorious-013-1: # Living Blade
   flavour: It flies where she looks.
   voice:
     play: Cutting.
-    attack: Slice!
-    death: Shattered.
+    attack: Diced clean!
+    death: Blunted.
   zh:
     name: "活体之刃"
     base: "灵活，远程，穿透"
@@ -13382,7 +13402,7 @@ vainglorious-014: # Teleport Beans
 vainglorious-015: # Sprint Boots
   flavour: Laced for one more sprint than you need.
   voice:
-    cast: Go go go!
+    cast: Zoomies on!
   zh:
     name: "疾跑之靴"
     base: "耐久3\n激活：使一个单位获得突袭。"
@@ -13422,7 +13442,7 @@ vainglorious-018-1: # Fallen Star
   voice:
     play: Twinkle.
     attack: Glimmer.
-    death: Supernova!
+    death: Going nova!
   zh:
     name: "陨落之星"
     base: "灵活，无法守备"
@@ -13470,7 +13490,7 @@ vainglorious-023: # Bonesaw
 vainglorious-024: # Breaking Point
   flavour: Everyone has one. Your units find theirs every fight.
   voice:
-    cast: Snap!
+    cast: Mind snapped!
   zh:
     name: "临界点"
     base: "光环：你的单位拥有暴怒。其中一个攻击后，它获得+{gain}攻击力和+{gain}点护甲。"
@@ -13510,7 +13530,7 @@ vainglorious-028: # Tension Bow
 vainglorious-029: # Serpent Mask
   flavour: It drinks for you, and keeps the tab.
   voice:
-    cast: Drink deep.
+    cast: One more sip.
   zh:
     name: "蛇之面具"
     base: "光环：你的单位拥有吸血。在它们累计恢复{heal}点生命值后，献祭此牌并使你手牌中的一张随机牌变为光辉。"
@@ -13518,7 +13538,7 @@ vainglorious-029: # Serpent Mask
 vainglorious-030: # Thieves Gloves
   flavour: Finders keepers, neighbours weepers.
   voice:
-    cast: Mine now.
+    cast: Yoink!
   zh:
     name: "窃贼手套"
     base: "回合开始时：放逐此牌旁边的牌，并将每张替换为一件随机装备。"
@@ -13552,7 +13572,7 @@ vainglorious-033: # Glaive
 vainglorious-034: # Taka
   flavour: You never see the first bite.
   voice:
-    play: From the shadows.
+    play: Bite unseen!
     attack: Strike.
     death: Unseen... no more.
   zh:
@@ -13562,9 +13582,9 @@ vainglorious-034: # Taka
 vainglorious-035: # Grumpjaw
   flavour: It swallows its problems whole.
   voice:
-    play: Grumble.
-    attack: Chomp!
-    death: Indigestion.
+    play: Tummy rumbles.
+    attack: In one gulp!
+    death: Tummy ache.
   zh:
     name: "暴躁颚"
     base: "攻击激活：将一个单位堆叠在此单位之下。"
@@ -13622,7 +13642,7 @@ vainglorious-040: # Alpha
 vainglorious-041: # Flare Gun
   flavour: One shot, and the whole map lights up.
   voice:
-    cast: Flare out!
+    cast: Signal sent!
   zh:
     name: "照明枪"
     base: "激活：施放VG照明弹。"
@@ -13638,7 +13658,7 @@ vainglorious-042: # Storm Crown
 vainglorious-043: # Shiversteel
   flavour: Cold enough to stop a heart mid-swing.
   voice:
-    cast: Chill out.
+    cast: Stay frosty!
   zh:
     name: "寒铁"
     base: "光环：你的单位冻结它们攻击的目标。"
@@ -13826,7 +13846,7 @@ vainglorious-061: # Churnwalker
 vainglorious-062: # Alternating Current
   flavour: What goes in comes back with a kick.
   voice:
-    cast: Charge it.
+    cast: Juice it.
   zh:
     name: "交流电"
     base: "法术伤害+1\n激活：献祭一个单位。将一张拥有其属性值的二次电击置入你的手牌。"
@@ -14271,8 +14291,8 @@ vainglorious-095: # Craft an Item
     cast: Fresh off the anvil.
   zh:
     name: "制作装备"
-    base: "制作一件装备，并将其置入你的手牌。"
-    radiant: "制作一件光辉装备，并将其置入你的手牌。"
+    base: "制作一件自定义装备，并将其置入你的手牌。"
+    radiant: "制作一件光辉自定义装备，并将其置入你的手牌。"
 vainglorious-096: # Hero's Journey
   flavour: Every legend starts out as somebody's errand boy.
   voice:
@@ -14409,8 +14429,8 @@ vainglorious-106: # Lyra
     death: Office hours over.
   zh:
     name: "莱拉"
-    base: "飞行，远程\n英勇：奥术通道、首席奥秘、帝国符印或光明壁垒。\n你在本局对战中施放3张书牌后，它变为强力。\n奥术通道：将此单位移动到任意区域。\n首席奥秘：获得风怒和“此单位冻结其攻击的目标。”\n帝国符印：在3个回合内，在每个回合结束时，对一条纵列中的敌人造成4点伤害，并为你在那里的单位恢复4点生命值。\n光明壁垒：在3个回合内，此单位周围区域中的其他牌被白板化。"
-    radiant: "飞行，远程\n英勇：奥术通道、首席奥秘、帝国符印或光明壁垒。\n你在本局对战中施放一张书牌后，它变为强力。\n奥术通道：将此单位移动到任意区域。\n首席奥秘：获得风怒和“此单位冻结其攻击的目标。”\n帝国符印：在3个回合内，在每个回合结束时，对一条纵列中的敌人造成4点伤害，并为你在那里的单位恢复4点生命值。\n光明壁垒：在3个回合内，此单位周围区域中的其他牌被白板化。"
+    base: "飞行，远程\n英勇：奥术通道、首席奥秘、帝国符印或光明壁垒。\n你在本局对战中施放3张书牌后，它变为强力。\n奥术通道：将此单位移动到任意区域。\n首席奥秘：获得风怒和“在此单位攻击后，冻结其目标。”\n帝国符印：在3个回合内，在每个回合结束时，对一条纵列中的敌人造成4点伤害，并为你在那里的单位恢复4点生命值。\n光明壁垒：在3个回合内，此单位周围区域中的其他牌被白板化。"
+    radiant: "飞行，远程\n英勇：奥术通道、首席奥秘、帝国符印或光明壁垒。\n你在本局对战中施放一张书牌后，它变为强力。\n奥术通道：将此单位移动到任意区域。\n首席奥秘：获得风怒和“在此单位攻击后，冻结其目标。”\n帝国符印：在3个回合内，在每个回合结束时，对一条纵列中的敌人造成4点伤害，并为你在那里的单位恢复4点生命值。\n光明壁垒：在3个回合内，此单位周围区域中的其他牌被白板化。"
 vainglorious-107: # Professor's Pet
   flavour: First seat, raised hand, apple polished to a mirror shine.
   voice:
@@ -15264,7 +15284,7 @@ vainglorious-193: # Call to Chaos (Glorious Edition)
     base: "一个随机效果：将一张英勇牌置入你的手牌，它为强力且法力值消耗为(0)；将一张光辉英勇牌置入你的手牌，其法力值消耗为(0)；将2张门徒置入你的手牌，其法力值消耗为(0)；用装备填满你的后场；召唤一个临界点和一个克鲁尔，其中一个为光辉；用光辉消耗品填满你的手牌，其法力值消耗为(0)；施放一张随机的法力值消耗为(5)或更高的虚荣之耀牌；踏上一项任务，并将一张Tylannt置入你的手牌；在本局对战的剩余时间内，你的牌拥有暴击+10，并且每当你暴击时，施放一张随机混沌召唤；或者施放一张随机混沌召唤。"
     radiant: "三个不同的随机效果，按所列顺序结算：将一张英勇牌置入你的手牌，它为强力且法力值消耗为(0)；将一张光辉英勇牌置入你的手牌，其法力值消耗为(0)；将2张门徒置入你的手牌，其法力值消耗为(0)；用装备填满你的后场；召唤一个临界点和一个克鲁尔，其中一个为光辉；用光辉消耗品填满你的手牌，其法力值消耗为(0)；施放一张随机的法力值消耗为(5)或更高的虚荣之耀牌；踏上一项任务，并将一张Tylannt置入你的手牌；在本局对战的剩余时间内，你的牌拥有暴击+10，并且每当你暴击时，施放一张随机混沌召唤；或者施放一张随机混沌召唤。"
 vainglorious-194: # Diamond Hands
-  flavour: Down half its blood and still refusing to sell.
+  flavour: Diamond hands never sell, whatever the market does.
   voice:
     cast: Diamond hands, hold!
   zh:
@@ -15322,7 +15342,7 @@ vainglorious-200: # In Pursuit of Arcane Dust
     base: "光环：你手牌中最左边的牌可以被分解，按其类型产生效果：法术施放一张法力值消耗为({spellCost})的随机法术；单位召唤一个突袭衍生物；陷阱使你的对手弃掉{discards}张牌；场地法术将一张幸运币置入你的手牌；场地陷阱使你手牌中的一张随机牌变为光辉；其他类型则随机触发以上效果中的另一项。\n任务：分解12张牌。\n奖励：获得“激活：分解你对手手牌中最左边的牌。”"
     radiant: "光环：你手牌中最左边的牌可以被分解，按其类型产生效果：法术施放一张法力值消耗为({spellCost})的随机法术；单位召唤一个光辉突袭衍生物；陷阱使你的对手弃掉{discards}张牌；场地法术将一张光辉幸运币置入你的手牌；场地陷阱使你手牌中的一张随机牌变为光辉并将其强化{buffs}次；其他类型则随机触发以上效果中的另一项。\n任务：分解8张牌。\n奖励：获得“激活：分解你对手手牌中最左边的牌。”"
 vainglorious-201: # Learning to Spell
-  flavour: Every fallen foe is another word in the vocabulary.
+  flavour: It reads the battlefield the way others read books.
   voice:
     cast: Spell it out!
   zh:
@@ -15524,7 +15544,7 @@ vainglorious-218: # Weighted Trace
     base: "将一张随机痕迹置入你的手牌。它的法力值消耗始终为(0)。"
     radiant: "将一张随机光辉痕迹置入你的手牌。它的法力值消耗始终为(0)。"
 vainglorious-219: # Sovereigns Rise
-  flavour: Wait long enough and the whole map remembers whose side it is on.
+  flavour: Every old banner was only ever waiting to be called.
   voice:
     cast: Sovereigns, rise up!
   zh:

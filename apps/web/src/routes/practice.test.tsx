@@ -1625,7 +1625,9 @@ describe("B33 starting renders the game with no HUD above the board", () => {
     expect(indicator.closest(".turn-plate-note")?.parentElement).toHaveClass("turn-plate");
     expect(indicator.closest(".board-status")).toBeNull();
     expect(indicator.closest('[aria-hidden="true"]')).toBeNull();
-    expect(document.querySelector(".control-bar .board-status")).toBeNull();
+    // #7906: the status row is kept, empty and unpainted, so a modifier chip arriving later moves nothing.
+    expect(document.querySelector(".control-bar .board-status")).toHaveAttribute("data-empty", "true");
+    expect(document.querySelector(".control-bar .board-status")?.childElementCount).toBe(0);
     // The practice table carries the flag that lights the AI hero's ring.
     const table = screen.getByTestId("game").closest(".practice-table");
     expect(table).not.toBeNull();
@@ -1644,6 +1646,8 @@ describe("B33 starting renders the game with no HUD above the board", () => {
       expect(screen.queryByTestId(T.thinking)).toBeNull();
     });
     expect(screen.getByTestId("game").closest(".practice-table")).toHaveAttribute("data-thinking", "false");
+    // #7906: the note's line stays, empty, so its going moved nothing.
+    expect(document.querySelector(".turn-plate-note")).toBeEmptyDOMElement();
   });
 
   it("the AI's next step waits while anything on the board carries data-animating", async () => {

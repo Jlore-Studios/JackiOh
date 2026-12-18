@@ -85,7 +85,8 @@ mod tests {
             .collect()
     }
 
-    /// The keywords a token gained beyond its printed Rush: all from R21's pool, all different, never Rush.
+    /// The keywords a token gained beyond its printed Rush: all from R21's pool, all different, never Rush. A
+    /// GIGA token's GIGA (R8190003) is its body, no gained keyword.
     fn gained(s: &Scenario, token: &str) -> Vec<String> {
         // Read off the card's grants, since an Indestructible one shows no Taunt (R347, R781004).
         let keys: Vec<String> = s
@@ -93,7 +94,7 @@ mod tests {
             .granted_keywords
             .iter()
             .map(keyword_key)
-            .filter(|key| key != "Rush")
+            .filter(|key| key != "Rush" && key != "GIGA")
             .collect();
         for key in &keys {
             assert!(RANDOM_KEYWORD_POOL.contains(&key.as_str()), "{key} is in R21's pool");
