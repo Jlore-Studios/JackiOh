@@ -62227,6 +62227,15 @@
       "failures": 0,
       "feedback_since": "2026-12-18T11:09:04Z",
       "forced": false,
+      "handoff": {
+        "at": "2026-12-18T11:43:52Z",
+        "family": "claude",
+        "kind": "work",
+        "notes": "",
+        "provider": "claude-3",
+        "reason": "built and checked; its own review run, on this subscription, reviews it next",
+        "trail": "- Grep: {\"pattern\": \"routes/stats.css\", \"path\": \"/home/runner/work/_temp/work/item-8239/apps/web/src/spacing.test.ts\", \"output_mode\": \"content\"}\n- Bash: {\"command\": \"head -40 .bot-notes.md 2>/dev/null\"}\n- tool error: Exit code 1\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-8239/apps/web/src/spacing.test.ts\", \"old_string\": \" \\\"routes/stats.css\\\": 59,\", \"new_string\": \" \\\"routes/stats.css\\\": 54,\"}\n- Bash: {\"command\": \"pnpm exec vitest run --project web src/spacing.test.ts 2>&1 | tail -15\", \"timeout\": 400000}\n- said: Likely the WASM isn't built; build it.\n- Bash: {\"command\": \"sh scripts/build-wasm.sh >/tmp/wasm.log 2>&1; tail -3 /tmp/wasm.log; pnpm exec vitest run --project web src/spacing.test.ts 2>&1 | tail -12\", \"timeout\": 600000}\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: drop the Sets tab's Strong and Weak columns and its Strongest and Weakest cards lists\"} --> CI failed because `stats.css` lost five fixed-spacing declarations when the outlier rules were removed, and `spacing.test.ts` still expected the old count. I low\u2026"
+      },
       "interruptions": 0,
       "issue": 8226,
       "kind": "revise",
