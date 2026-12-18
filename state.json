@@ -65735,6 +65735,7 @@
       "run_id": "50388216517",
       "runs_on": "ubuntu-latest",
       "source": "",
+      "spot_check_n": 1250,
       "started_at": "2026-12-18T21:05:16Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -92850,9 +92851,33 @@
         "title": "Patch: I14 branches answer the branch's own listed plays, reasons and lying attackers",
         "tries": 0,
         "verdict": "clean"
+      },
+      {
+        "approver": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-3",
+          "tier": "strong"
+        },
+        "builder": {
+          "family": "claude",
+          "provider": "claude-3"
+        },
+        "difficulty": "hard",
+        "every": 5,
+        "head": "d0369cf13b0b57ded056883b43d0a646c90c2e52",
+        "issue": 8301,
+        "merged_at": "2026-12-18T21:54:57Z",
+        "n": 1250,
+        "pr": 8310,
+        "queued_at": "2026-12-18T21:54:57Z",
+        "sha": "5a1c986e484ab7fa4704d93cd61f0e6bd06c5680",
+        "status": "queued",
+        "title": "Patch: the sweep counts a tracked card's plays from wherever the AI plays them",
+        "tries": 0
       }
     ],
-    "count": 1249
+    "count": 1250
   },
   "statistics": {
     "at": "2026-12-18T21:53:12Z"
