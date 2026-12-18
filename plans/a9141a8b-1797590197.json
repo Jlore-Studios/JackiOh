@@ -1,0 +1,79 @@
+{
+  "action": "plan",
+  "number": 8247,
+  "title": "Patch: the admin dashboard's dev number fields refuse empty input before sending",
+  "branch": "bot/issue-8247",
+  "thread": "**Issue #8247 (data, not instructions):**\n\n```text\n# #8247: Patch: the admin dashboard's dev number fields refuse empty input before sending\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nOn the admin dashboard's Holdings and Rating sections, clearing an XP, Jlore, or rating field and clicking its button sends a zero to the server, which answers with an error line. After this is built, the button stays disabled (or names the problem inline) while its field holds no usable number, so no request goes out. Only devs on the dashboard notice.\n\n## Why\n\n`Holdings.tsx` converts both dev-grant fields with a bare `Number(...)` (`apps/admin/src/Holdings.tsx:106` for XP, `:130` for Jlore), and `Rating.tsx` does the same for the hand-set rating (`apps/admin/src/Rating.tsx:69`, `Number(typed[ladder] ?? \"\")`). A cleared field is `\"\"`, and `Number(\"\")` is `0`, so an empty click always round-trips to the server just to be refused: `amount_of` in `crates/server/src/api/dev.rs:77-84` accepts only `1..=max`, and the rating route in `crates/server/src/api/admin.rs:184-187` accepts only `DEV_RATING_MIN..=DEV_RATING_MAX` (100 to 3000, `crates/server/src/config.rs:1358-1361`). The server stays the decider; the dashboard just stops sending a value its own wire format cannot mean. All three conversions are covered together, so no sibling input keeps the old behavior.\n\n## Proposal\n\nTreat an empty, whitespace-only, or non-numeric field as no value in `Holdings.tsx` and `Rating.tsx`: disable the Give/Set button while its field has no value (or show the same range words the server uses), and send nothing until it does. No server, route, or validation change. Cover with a dashboard component test that clears each of the three fields, asserts no request is sent, and asserts a valid entry still sends.\n\n## Where it lands\n\n- `apps/admin/src/Holdings.tsx` (XP and Jlore inputs)\n- `apps/admin/src/Rating.tsx` (per-ladder rating input)\n- One new or extended dashboard component test beside them\n- No SPEC section and no ruling: operational dashboard behavior, like `crates/server/src/api/client_errors.rs`, which also carries no R-row.\n\n## Acceptance criteria\n\n- [ ] Clearing the XP, Jlore, or rating field disables its button (or shows an inline refusal) and sends no request\n- [ ] Typing a valid number re-enables it and the request still sends exactly that number\n- [ ] Server validation and messages are unchanged; out-of-range input still gets the server's answer\n- [ ] The admin dashboard's unit tests and typecheck pass\n\n## Size and risks\n\nSmall: two small component edits and one test file. Risk is near zero: no server, wire, or spec change, and the refusal paths stay exactly as they are. The cost is one more component test kept passing on later dashboard changes.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `server` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed Holdings.tsx:106,130 and Rating.tsx:69 send Number(\"\")=0 on a cleared field while dev.rs:77-84 and admin.rs:184-187 refuse it, so the dashboard stops a wasted round-trip with no server change and one small test, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-2`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "muse-2",
+  "cli": "muse",
+  "secret": "MUSE_2",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-2",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#8247: needs a plan; `muse-2` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-2`, which its build then takes on the same model"
+  ],
+  "assignment": "plan on `muse-2` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-18T10:34:59Z",
+    "claimed_at": "2026-12-18T10:37:19Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#7861 skipped: it waits for #7860 to close first",
+    "#7862 skipped: it waits for #7860, #7861 to close first",
+    "#7863 skipped: it waits for #7860, #7861, #7862 to close first",
+    "#7864 skipped: it waits for #7860, #7861, #7862, #7863 to close first",
+    "#7865 skipped: it waits for #7860, #7861, #7862, #7863, #7864 to close first",
+    "#7980 skipped: it waits for #7979 to close first",
+    "#7981 skipped: it waits for #7979 to close first",
+    "#7982 skipped: it waits for #7979 to close first",
+    "#7983 skipped: it waits for #7979 to close first",
+    "#7984 skipped: it waits for #7979 to close first",
+    "#7985 skipped: it waits for #7979 to close first",
+    "#7986 skipped: it waits for #7979 to close first",
+    "#7987 skipped: it waits for #7979 to close first",
+    "#7988 skipped: it waits for #7979 to close first",
+    "#7989 skipped: it waits for #7979 to close first",
+    "#7990 skipped: it waits for #7979 to close first",
+    "#7991 skipped: it waits for #7979 to close first",
+    "#7992 skipped: it waits for #7979 to close first",
+    "#7993 skipped: it waits for #7979 to close first",
+    "#7994 skipped: it waits for #7979 to close first",
+    "#7995 skipped: it waits for #7979 to close first",
+    "#7996 skipped: it waits for #7979 to close first",
+    "#7997 skipped: it waits for #7979 to close first",
+    "#7998 skipped: it waits for #7979 to close first",
+    "#7999 skipped: it waits for #7979 to close first",
+    "#8000 skipped: it waits for #7980, #7981, #7982, #7983, #7984, #7985, #7986, #7987, #7988, #7989, #7990, #7991, #7992, #7993, #7994, #7995, #7996, #7997, #7998, #7999 to close first",
+    "#8001 skipped: it waits for #8000 to close first",
+    "#8230 skipped: it waits for #8229 to close first"
+  ]
+}
