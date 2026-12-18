@@ -85,9 +85,9 @@ const PEAK_DB = -1.5;
  * them about half as long again), and R3572000 from 49 MiB for the Stinkyscape+ set's 59, R4596000 from
  * 51 MiB for the Infinite Assault set's 44, R5222001 from 54 MiB for the Felinors vs Humans set's 63, and
  * R5677002 from 60 MiB for the Stinkyscape++ set's 11, and R8012000 from 61 MiB for the Vainglorious
- * set's first 12.
+ * set's first 12, and R8011000 from 62 MiB for its next 13.
  */
-const BUDGET_BYTES = 62 * 1024 * 1024;
+const BUDGET_BYTES = 63 * 1024 * 1024;
 const BLOCK_BYTES = 4096;
 const FILE_MODE = 0o644;
 const USAGE = "usage: node scripts/gen-music.mjs [--check] [--force] [--only <id>] [--root <webDir>] [--candidates]";

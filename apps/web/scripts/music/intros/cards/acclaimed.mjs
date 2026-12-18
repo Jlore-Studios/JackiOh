@@ -12,4 +12,6 @@ export const CARDS = [
   { card: "stinkyscapeplusplus-008", family: "acclaimed", name: "Catalyst Conference", set: "Stinkyscape++", type: "Spell", tags: [], rarity: "Legendary" },
   // ---- Vainglorious (#8012): derived ----
   { card: "vainglorious-069", family: "acclaimed", name: "Yates", set: "Vainglorious", type: "Unit", tags: ["Heroic", "Acclaimed"], rarity: "Mythic" },
+  // Tagged Acclaimed; Heroic names no family: the acclaimed family's red carpet.
+  { card: "vainglorious-038", family: "acclaimed", name: "Miho", set: "Vainglorious", type: "Unit", tags: ["Heroic", "Acclaimed"], rarity: "Mythic" },
 ];

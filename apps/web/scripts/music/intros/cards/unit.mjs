@@ -188,4 +188,16 @@ export const CARDS = [
   { card: "vainglorious-061", family: "monster", name: "Churnwalker", set: "Vainglorious", type: "Unit", tags: [], rarity: "Legendary" },
   // A fusing machine that exiles the small: the robot family's servo.
   { card: "vainglorious-080-6", family: "robot", name: "Fusatron-3000", set: "Vainglorious", type: "Unit", tags: ["Token"], rarity: "Mythic" },
+  // A 3/10 Beast that swallows Units under itself: the monster's low lurch.
+  { card: "vainglorious-035", family: "monster", name: "Grumpjaw", set: "Vainglorious", type: "Unit", tags: [], rarity: "Legendary" },
+  // A Beast that Tributes itself to maul and comes back from Dormancy: the monster's low lurch.
+  { card: "vainglorious-040", family: "monster", name: "Alpha", set: "Vainglorious", type: "Unit", tags: [], rarity: "Legendary" },
+  {
+    // A star that falls from the heavens, Holy: the hymn family's choir sings the vast, as Galaxy's.
+    card: "vainglorious-018-1", family: "hymn", name: "Fallen Star", set: "Vainglorious", type: "Unit", tags: ["Token"], rarity: "Legendary",
+    // A star falling: a high held note, then a stepped descent that lands on the tonic, in A lydian.
+    tune: { tonic: "A", mode: "lydian", bpm: 100, melody: [[7, 1], [5, 1], [4, 0.5], [2, 0.5], [1, 1], [0, 4]] },
+  },
+  // The captain of the guard, a Heroic Holy Unit that freezes what it strikes: the anthem family's brass band and snare.
+  { card: "vainglorious-044", family: "anthem", name: "Catherine", set: "Vainglorious", type: "Unit", tags: ["Heroic"], rarity: "Legendary" },
 ];

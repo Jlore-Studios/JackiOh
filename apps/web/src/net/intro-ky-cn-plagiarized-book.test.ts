@@ -275,7 +275,7 @@ describe("R5833001 the CN family's intros are pentatonic heterophony over opera 
 
   it("R5833001 builds every CN intro in a pentatonic heterophony: a note of the song only on degrees of a pentatonic mode, the line shared by erhu, dizi and koto", () => {
     const rows = seen.cards.get("cn") as IntroRow[];
-    expect(rows.length).toBe(15);
+    expect(rows.length).toBe(21);
     const family = familyOf(seen, "cn");
     expect(family.descriptors).toEqual({
       opening: "cn-percussion-accelerando",
