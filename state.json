@@ -53116,6 +53116,8 @@
         ],
         "building": [],
         "ends": "2026-12-18T11:44:01Z",
+        "lifted": true,
+        "lifted_at": "2026-12-18T11:44:56Z",
         "paths": [
           "apps/web/scripts/music/intros/index.mjs",
           "apps/web/scripts/music/intros/cards/human.mjs",
@@ -53126,7 +53128,8 @@
           "assets/music/LICENSES.md",
           "apps/web/src/net/intro-sameness.test.ts"
         ],
-        "since": "2026-12-18T09:44:01Z"
+        "since": "2026-12-18T09:44:01Z",
+        "why": "it waited 120 minutes behind #8256, the most an item waits for files it shares (`hold_minutes`), so it is built anyway"
       },
       "forced": false,
       "handoff": {
