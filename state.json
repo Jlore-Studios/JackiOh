@@ -65627,9 +65627,11 @@
     "8311": {
       "action": "review",
       "asks": [],
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-18T17:54:18Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-18T19:00:53Z",
         "family": "muse",
@@ -65639,6 +65641,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the prompt picker's option drag and the craft editor's palette drag ride the frame tick\"} -->\n- ## What changed and why\n- The prompt picker's option drag ([OptionDrag.tsx](/home/runner/work/_temp/work/item-8299/apps/web/src/game/drag/OptionDrag.tsx)) and the craft editor's palette drag ([CraftEditor.tsx](/home/runner/work/_temp/work/item-8299/apps/web/src/game/craft/CraftEditor.tsx)) redrew their ghosts on every point\u2026\n- Pass 2 (this pass) changed nothing behavioral: it deleted every comment pass 1 had added across the four touched files, because those comments pushed `apps/web` over its comment-density ceiling. The remaining `#8299` mentions are test-name strings, which the counter does not count.\n- ## How it was tested\n- - `cargo fmt --check`: clean.\n- - `cargo jackioh comments check`: `comment density: 11 units under their ceilings`, exit 0.\n- - `cargo jackioh spec check`: `3780 rulings, 8444 proofs, 97582 citations in 6181 files, 41243 links: ok`.\n- - `pnpm --dir apps/web exec vitest run src/game/drag/OptionDrag.test.tsx src/game/craft/CraftEditor.test.tsx`: 2 files, 50 tests, all pass \u2014 including thirty-moves-in-one-frame coalescing tests for both ghosts, the no-frame-clock fallback, and cancel/blur/release frame-drop tests.\n- - Wider net: all of `src/game/drag` and `src/game/craft`: 12 files, 207 tests, all pass.\n- - Workspace clippy was not run: no Rust file is touched by this branch, so its result cannot differ; the change is comment-removal on top of already-reviewed TypeScript.\n- ## Decisions\n- - Stripped the added comments outright instead of shortening them, because the ceiling margin is tight and the logic already mirrors `DragLayer`/`DeckDrag`.\n- - Kept every pre-existing comment and ruling citation untouched, and reverted an incidental one-word header change in `OptionDrag.test.tsx`.\n- - No unsettled decisions; nothing needs a person.\n- ## Findings\n- - The single blocking finding (`comments check` red, `apps/web` over its ceiling) held, and it is fixed by the comment removal above \u2014 verified by the passing re-run, not by assumption.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-8299 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-8299/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 8299,
       "kind": "review",
       "live": "reviewing",
