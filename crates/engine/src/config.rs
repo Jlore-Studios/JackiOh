@@ -157,12 +157,14 @@ pub const FELINOR_COMPANION_RARE_DEF_IDS: [&str; 2] = ["felinorsvshumans-089", "
 pub const WARDRUM_ESCAPE_ODDS_DENOMINATOR: i32 = 1000;
 /// R8190002: the card a Wardrum Blob's rare roll casts.
 pub const EDGE_OF_THE_UNIVERSE_DEF_ID: &str = "stinkyscape-148-1";
-/// R8190003: a made Rush Token's chance in this many to be GIGA ("1/100").
-pub const GIGA_RUSH_ODDS_DENOMINATOR: i32 = 100;
+/// R8190003: a made Rush Token's chance in this many to be GIGA ("1/1000", "1/100" until the designer
+/// lowered it on #8190).
+pub const GIGA_RUSH_ODDS_DENOMINATOR: i32 = 1000;
 /// R8190003: the Rush Token (§7, T-rush).
 pub const RUSH_TOKEN_DEF_ID: &str = "core-t-rush";
-/// R8190004: a Marketplace offering's chance in this many that every lot is Glitch ("1/1000").
-pub const MARKET_GLITCH_ODDS_DENOMINATOR: i32 = 1000;
+/// R8190004: a Marketplace offering's chance in this many that every lot is Glitch ("1/10000", "1/1000"
+/// until the designer lowered it on #8190).
+pub const MARKET_GLITCH_ODDS_DENOMINATOR: i32 = 10000;
 /// R8190005: a Warhero Token added to a hand is a Warhero Token Tag at 1 in this many ("1/100").
 pub const WARHERO_TAG_ODDS_DENOMINATOR: i32 = 100;
 /// R8190005, R8190008: the hidden Warhero Token Tag.

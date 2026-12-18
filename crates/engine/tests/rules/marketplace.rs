@@ -7,6 +7,7 @@ use jackioh_engine::effects::{
     add_market_lot, cast, discard_hand, discard_random, discard_resource, gain_market_credits,
     gain_resources, upgrade,
 };
+use jackioh_engine::rng::rare_side_roll;
 use jackioh_engine::testkit::*;
 use jackioh_engine::view_for::{HIDDEN_ID, view_for};
 
@@ -1822,6 +1823,12 @@ fn r3571001_an_open_ids_lot_offers_a_card_only_while_its_set_is_open() {
 }
 
 /// R8190004: the seed whose opening hovers Glitches over `player`'s offering.
+/// How many seeds `glitch_market` tries: the roll hits 1 in `MARKET_GLITCH_ODDS_DENOMINATOR`, past the
+/// testkit's `SEED_SEARCH_BOUND`, so it searches further.
+const GLITCH_SEED_SEARCH_BOUND: usize = 200_000;
+/// The rng cursors a fresh board's offering roll can draw at: both players' lots leave the cursor near 50 to 65.
+const GLITCH_CURSOR_WINDOW: u32 = 96;
+
 fn glitch_market(player: PlayerId) -> GameState {
     let open = |seed: &str| {
         let mut state = board(seed, "p1", json!({}), json!({}));
@@ -1835,11 +1842,27 @@ fn glitch_market(player: PlayerId) -> GameState {
         credits(&mut state, P1, 200);
         state
     };
-    let seed = seed_where("r8190004-glitch", |seed| {
-        own_offers(&open(seed), player)
-            .iter()
-            .any(|(_, offer)| offer.glitch == Some(true))
-    });
+    // A board per seed costs memory, so only a seed whose side stream hits at some cursor of the window is
+    // built; the board then says whether its roll, at its own cursor, hit.
+    let may_hit = |seed: &str| {
+        (0..=GLITCH_CURSOR_WINDOW).any(|cursor| {
+            rare_side_roll(
+                seed,
+                MARKET_GLITCH_STREAM,
+                &format!("{player:?}:{cursor}"),
+                MARKET_GLITCH_ODDS_DENOMINATOR,
+            )
+        })
+    };
+    let seed = (0..GLITCH_SEED_SEARCH_BOUND)
+        .map(|n| format!("r8190004-glitch-{n}"))
+        .filter(|seed| may_hit(seed))
+        .find(|seed| {
+            own_offers(&open(seed), player)
+                .iter()
+                .any(|(_, offer)| offer.glitch == Some(true))
+        })
+        .expect("a seed whose offering rolls the Glitches");
     open(&seed)
 }
 
