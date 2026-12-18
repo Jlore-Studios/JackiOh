@@ -63979,16 +63979,12 @@
       "verdict_rounds": 0,
       "votes": {
         "approvals": [],
-        "builder": "",
-        "built_by": "",
-        "rejections": [
-          "claude"
-        ],
+        "builder": "claude",
+        "built_by": "claude-1",
+        "rejections": [],
         "reviews": [],
-        "sha": "af2f1450498a61a2ba3ebdaab3ab8c5b4b580afe",
-        "tiers": {
-          "claude": "medium"
-        }
+        "sha": "25f2bbe6f88a668d571d6b79ed45cf526f051e76",
+        "tiers": {}
       }
     },
     "8281": {
