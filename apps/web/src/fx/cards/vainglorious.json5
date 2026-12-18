@@ -188,18 +188,18 @@
   "vainglorious-141": "none: pending its slice (#7758 stub)", // Gold Treant
   "vainglorious-142": "none: pending its slice (#7758 stub)", // Healing Treant
   "vainglorious-143": "none: pending its slice (#7758 stub)", // Crystal Treant
-  "vainglorious-144": "none: pending its slice (#7758 stub)", // Weapon Treant
+  "vainglorious-144": { death: { motif: "conjure" } }, // Weapon Treant
   "vainglorious-145": { cast: { motif: "conjure" } }, // Book of Treants
   "vainglorious-146": { cast: { motif: "rise" } }, // Living Forest
   "vainglorious-147": { cast: { motif: "rise" } }, // Treant Summoning
-  "vainglorious-148": "none: pending its slice (#7758 stub)", // Gold Miner
-  "vainglorious-149": "none: pending its slice (#7758 stub)", // The Kraken
+  "vainglorious-148": { trigger: { motif: "transmute" } }, // Gold Miner
+  "vainglorious-149": "none: its end-of-each-turn attack is the combat's own rows", // The Kraken
   "vainglorious-150": { cast: { motif: "conjure" }, aura: { look: "arcane", scope: "zone" } }, // Munion Seed
   "vainglorious-151": { cry: { motif: "rise" } }, // Skaarf
   "vainglorious-151-1": { cast: { motif: "conjure" }, aura: { look: "arcane", scope: "zone" } }, // Goo Puddle
-  "vainglorious-152": "none: pending its slice (#7758 stub)", // Lorelai
-  "vainglorious-153": "none: pending its slice (#7758 stub)", // Rona
-  "vainglorious-153-1": "none: pending its slice (#7758 stub)", // Ruptured Ground
+  "vainglorious-152": { activate: { motif: "vanish" } }, // Lorelai
+  "vainglorious-153": { trigger: { motif: "conjure" } }, // Rona
+  "vainglorious-153-1": "none: its stack-base damage is the combat's own damage rows", // Ruptured Ground
   "vainglorious-154": { cry: { motif: "conjure" } }, // Petal
   "vainglorious-155": { cast: { motif: "conjure" } }, // Common Trace
   "vainglorious-156": { cast: { motif: "conjure" } }, // Rare Trace
@@ -208,7 +208,7 @@
   "vainglorious-159": { cast: { motif: "conjure" } }, // Mythic Trace
   "vainglorious-160": { cast: { motif: "conjure" } }, // Pair of Traces
   "vainglorious-161": { cry: { motif: "conjure" } }, // Ocean Tracenami
-  "vainglorious-162": "none: pending its slice (#7758 stub)", // Joule
+  "vainglorious-162": { activate: { motif: "nova" } }, // Joule
   "vainglorious-163": { cast: { motif: "rise" } }, // Roll Lock: Top
   "vainglorious-164": { cast: { motif: "rise" } }, // Roll Lock: Jungle
   "vainglorious-165": { cast: { motif: "rise" } }, // Roll Lock: Mid
@@ -222,11 +222,11 @@
   "vainglorious-173": { cast: { motif: "conjure" } }, // One Trick
   "vainglorious-174": { cast: { motif: "conjure" } }, // Two Trick
   "vainglorious-176": { cast: { motif: "rise" } }, // Release a Beast
-  "vainglorious-177": "none: pending its slice (#7758 stub)", // Malene
+  "vainglorious-177": { cry: { motif: "volley" }, death: { motif: "volley" } }, // Malene
   "vainglorious-178": { cry: { motif: "conjure" } }, // Manor Attendant
   "vainglorious-179": { cry: { motif: "conjure" } }, // Miho Main
-  "vainglorious-180": "none: pending its slice (#7758 stub)", // Minion Miner
-  "vainglorious-180-1": "none: pending its slice (#7758 stub)", // Stabby Minion
+  "vainglorious-180": { activate: { motif: "conjure" } }, // Minion Miner
+  "vainglorious-180-1": "none: its Death's Credits are the market's own event row", // Stabby Minion
   "vainglorious-180-2": "none: pending its slice (#7758 stub)", // Shooty Minion
   "vainglorious-180-3": "none: pending its slice (#7758 stub)", // Big Minion
   "vainglorious-180-4": "none: pending its slice (#7758 stub)", // Minion Captain
