@@ -59342,6 +59342,13 @@
     "8183": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-18T03:16:22Z",
+        "difficulty": "medium",
+        "provider": "claude-3",
+        "tier": "medium",
+        "why": "No rule line holds: the change is an e2e script plus its web test, and a one-line constant export in the engine's export_config.rs generator, which doesn't touch rules, the AI, a migration or ~40 files."
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
