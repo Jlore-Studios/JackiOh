@@ -53177,7 +53177,7 @@
       "verdict_rounds": 2
     },
     "8014": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
       "failures": 0,
       "file_wait": {
@@ -53211,10 +53211,9 @@
         "reason": "planned on sonnet",
         "trail": "- Bash: {\"command\": \"cd apps/web/scripts/music/intros 2>/dev/null && ls; ls cards | head -50; grep -n \\\"intro\\\" /home/runner/work/_temp/work/item-8014/docs/ADDING_CARDS.md | head -40; which fluidsynth ffmpeg\u2026\n- tool error: Exit code 1 README.md cards families gestures.mjs index.mjs orchestral.mjs styles.mjs acclaimed.mjs ai.mjs book.mjs chaos.mjs cn.mjs doctrine.mjs drone.mjs epic.mjs felinor.mjs field-spell.mjs field-\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8014; grep -rn \\\"vainglorious-0[89]\\\" apps/web/src/audio/music-cards.json | head; grep -rln \\\"vainglorious\\\" apps/web/scripts/music assets/music | he\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8014; which fluidsynth ffmpeg sox; ls spec/rulings | grep -c .; grep -rn \\\"vainglorious-08\\\\|vainglorious-09\\\" --include=*.json --include=*.rs --incl\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8014; (sudo -n true && echo sudo ok) 2>&1 | head -2; id -u; grep -rn \\\"vainglorious\\\" apps/web/scripts/music apps/web/src/audio/*.json assets/music/L\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8014; python3 - <<'E'\\nimport json\\nc=json.load(open('crates/cards/catalog.json'))\\ncards=c if isinstance(c,list) else c.get('cards',c)\\nprint(type(c\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8014; python3 - <<'E'\\nimport json\\nc=json.load(open('crates/cards/catalog.json'))\\nfor k in ['vainglorious-081','vainglorious-081-1','vainglorious-0\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8014; sed -n 90,110p apps/web/scripts/music/intros/index.mjs; sed -n 215,260p apps/web/scripts/music/intros/index.mjs; head -c 1800 apps/web/scripts/\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8014; sed -n 130,175p apps/web/src/audio/music-assets.test.ts; grep -n \\\"stinkyscapeplusplus-\\\\|stinkyscape++\\\" apps/web/src/audio/music-cards.json |\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8014; sed -n 56,66p docs/ADDING_CARDS.md | cut -c1-600; grep -rn \\\"335\\\\|INTRO_CARDS.length\\\\|toHaveLength(3[0-9][0-9])\\\" apps/web/src/net/intro-*.te\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8014; grep -n \\\"tag\\\" apps/web/src/net/intro-sameness.test.ts | head -30; ls apps/web/scripts/music/intros/families | head -60\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8014; sed -n 35,58p apps/web/src/net/intro-sameness.test.ts | cut -c1-400; sed -n 366,385p apps/web/src/net/intro-sameness.test.ts|cut -c1-300; ls ap\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8014; grep -n \\\"stinkyscapeplusplus-\\\" apps/web/scripts/music/intros/cards/*.mjs | head -4 | cut -c1-500; grep -n \\\"Quest\\\\|Otherworld\\\\|Heroic\\\" app\u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-8014/.bot-plan.md\", \"content\": \"## Decisions\\n\\n- **Render tools first.** `fluidsynth` and `ffmpeg` are not on the PATH in this run's checkout. The is\u2026\n- said: Planned."
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-7",
       "owner_since": "2026-12-18T09:44:08Z",
       "owner_why": "it plans it",
@@ -53227,9 +53226,9 @@
       "provider": "claude-7",
       "queued_at": "2026-12-17T08:16:22Z",
       "requested_by": "jgoetzmann",
-      "run_id": "50269042249",
+      "run_id": "pending:693d9b51-1797601416",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-18T09:44:08Z",
+      "started_at": "2026-12-18T13:44:21Z",
       "stop_requested": false,
       "taken_asks": []
     },
@@ -64215,9 +64214,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-18T13:43:23Z",
+    "at": "2026-12-18T13:44:21Z",
     "url": "",
-    "what": "build #8011 on claude-3"
+    "what": "build #8014 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-18T13:22:38Z",
