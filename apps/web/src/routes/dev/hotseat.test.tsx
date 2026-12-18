@@ -375,6 +375,59 @@ describe("the route starts one game from the URL", () => {
       vi.resetModules();
     }
   });
+
+  it("#8298 a load failure words an Error cause without a doubled prefix", async () => {
+    // `EngineUnavailableError` builds the load failure with `messageOf`, so an `Error` cause
+    // reads once, not as `Error: ...` inside the sentence.
+    vi.resetModules();
+    vi.doMock("../../game/engine.ts", async () => {
+      const actual = await vi.importActual<typeof import("../../game/engine.ts")>("../../game/engine.ts");
+      return {
+        ...actual,
+        loadEnginePort: () => Promise.reject(new actual.EngineUnavailableError([], new Error("boom"))),
+      };
+    });
+
+    try {
+      const route = await import("./hotseat.tsx");
+      at("/dev/hotseat?seed=42&a=first20&b=first20");
+      await act(async () => {
+        render(<route.HotseatRoute />);
+      });
+
+      expect(screen.queryByTestId(testid.board)).toBeNull();
+      expect(screen.getByText(/the engine could not be loaded: boom/)).toBeInTheDocument();
+      expect(screen.queryByText(/Error: boom/)).toBeNull();
+    } finally {
+      vi.doUnmock("../../game/engine.ts");
+      vi.resetModules();
+    }
+  });
+
+  it("#8298 a load failure still words a non-Error rejection", async () => {
+    vi.resetModules();
+    vi.doMock("../../game/engine.ts", async () => {
+      const actual = await vi.importActual<typeof import("../../game/engine.ts")>("../../game/engine.ts");
+      return {
+        ...actual,
+        loadEnginePort: () => Promise.reject(new actual.EngineUnavailableError([], "socket hung up")),
+      };
+    });
+
+    try {
+      const route = await import("./hotseat.tsx");
+      at("/dev/hotseat?seed=42&a=first20&b=first20");
+      await act(async () => {
+        render(<route.HotseatRoute />);
+      });
+
+      expect(screen.queryByTestId(testid.board)).toBeNull();
+      expect(screen.getByText(/the engine could not be loaded: socket hung up/)).toBeInTheDocument();
+    } finally {
+      vi.doUnmock("../../game/engine.ts");
+      vi.resetModules();
+    }
+  });
 });
 
 // Seat
