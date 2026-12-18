@@ -41,8 +41,8 @@
 //!   I13 a card a seat may play with no listed play carries `playReason`, and only then (§10.8, R979000,
 //!      R1571000, R2975000); not for a tutorial seat (R2533000).
 //!   I14 every action `legal_actions` lists, `reduce` accepts (§10.2), I8's converse: up to `I14_ACTION_CAP`
-//!      per seat, on a copy, held to the stateless invariants (I5, I7, I10, I11, I16, I17) and to I19, I21,
-//!      I22, I23 and I29. At setup and every `I14_GATE_STRIDE`-th state; in Duos on every seat's
+//!      per seat, on a copy, held to the stateless invariants (I5, I7, I10, I11, I16, I17, I24) and to I19,
+//!      I21, I22, I23 and I29. At setup and every `I14_GATE_STRIDE`-th state; in Duos on every seat's
 //!      `duos_legal_actions` through `duos_reduce`, each duel a branch changes held so, and the pools (§13.4,
 //!      R7358000).
 //!   I15 each Activate ability a seat may see is `usable` exactly when listed, else carries `reason` (§10.8,

@@ -213,6 +213,35 @@ pub struct FakeTables {
     pub notifications: crate::notifications::store::NotificationTables,
     /// R6027000: finished runs counted per day; store methods in `crate::runs`.
     pub runs: crate::runs::RunTables,
+    /// SPEC §9.14: `public.bot_tokens`; store methods in `crate::bot_api::store`.
+    pub bot_tokens: Vec<crate::bot_api::store::BotToken>,
+    /// What Postgres keeps as each ledger row's `bot_token_id`: rows a token's transactions wrote.
+    pub bot_ledger_stamps: Vec<BotLedgerStamp>,
+}
+
+/// `rows` rows of the ledger `table` that one commit of the token `token_id`'s request wrote.
+#[derive(Clone, Debug, PartialEq)]
+pub struct BotLedgerStamp {
+    pub table: &'static str,
+    pub token_id: String,
+    pub rows: i64,
+}
+
+/// Each of `bot_api::store::STAMPED_LEDGERS`' fake rows, counted.
+fn ledger_lengths(t: &FakeTables) -> [usize; 11] {
+    [
+        t.grants.len(),
+        t.economy.jlore_grants.len(),
+        t.economy.inventory_grants.len(),
+        t.economy.counter_grants.len(),
+        t.economy.track_grants.len(),
+        t.economy.quest_grants.len(),
+        t.economy.cosmetic_grants.len(),
+        t.economy.news_claims.len(),
+        t.admin.rating_grants.len(),
+        t.economy.fleet_grants.len(),
+        t.admin.actions.len(),
+    ]
 }
 
 pub fn empty_tables() -> FakeTables {
@@ -433,13 +462,23 @@ pub fn create_e2e_store(options: E2eStoreOptions) -> Db {
 pub struct FakeTx<'a> {
     guard: MutexGuard<'a, FakeData>,
     snapshot: Option<Box<FakeTables>>,
+    bot_token: Option<String>,
 }
 
 impl<'a> FakeTx<'a> {
     /// A transaction over a held lock, snapshotting the tables as they are.
     pub fn new(guard: MutexGuard<'a, FakeData>) -> FakeTx<'a> {
         let snapshot = Some(Box::new(guard.tables.clone()));
-        FakeTx { guard, snapshot }
+        FakeTx {
+            guard,
+            snapshot,
+            bot_token: None,
+        }
+    }
+
+    /// `Tx::bot_tokens_stamp`: the commit stamps the ledger rows written since begin.
+    pub fn stamp_bot_token(&mut self, token_id: &str) {
+        self.bot_token = Some(token_id.to_string());
     }
 
     pub fn tables(&mut self) -> &mut FakeTables {
@@ -470,7 +509,23 @@ pub async fn begin(data: &Arc<Mutex<FakeData>>) -> FakeTx<'_> {
 
 /// `Tx::commit`: keep what was written and let the next one in.
 pub fn commit(mut f: FakeTx<'_>) {
-    f.snapshot = None;
+    let snapshot = f.snapshot.take();
+    if let (Some(token_id), Some(before)) = (f.bot_token.take(), snapshot) {
+        let tables = &mut f.guard.tables;
+        let grown = ledger_lengths(&before)
+            .into_iter()
+            .zip(ledger_lengths(tables))
+            .zip(crate::bot_api::store::STAMPED_LEDGERS);
+        for ((before, after), table) in grown {
+            if after > before {
+                tables.bot_ledger_stamps.push(BotLedgerStamp {
+                    table,
+                    token_id: token_id.clone(),
+                    rows: (after - before) as i64,
+                });
+            }
+        }
+    }
 }
 
 /// Charges `method` to `on_call`, then runs `before_call`, if set; the admin, duos and economy fakes' too.
@@ -849,7 +904,17 @@ pub fn profiles_set_status(
         return Err(StoreError::from(format!("no profile {profile_id}")));
     };
     let was_pending = row.status == ProfileStatus::Pending;
+    let banned_now = row.status != ProfileStatus::Banned && status == ProfileStatus::Banned;
     row.status = status;
+    // R7858004: migration 0117's trigger: a ban revokes every live token.
+    if banned_now {
+        let at = (f.guard.now)();
+        for token in f.tables().bot_tokens.iter_mut() {
+            if token.profile_id == profile_id {
+                token.revoked_at.get_or_insert(at);
+            }
+        }
+    }
     // R111: the trigger fires on `pending → active` only.
     if was_pending && status == ProfileStatus::Active {
         apply_launch_grant(f, profile_id);
@@ -3439,6 +3504,16 @@ pub fn remove_profile_rows(tables: &mut FakeTables, profile_id: &str) -> bool {
     }
     // A bot's row too.
     keep_only(&mut tables.ladder_bots, |row| row.profile_id != profile_id);
+    let tokens: Vec<String> = tables
+        .bot_tokens
+        .iter()
+        .filter(|token| token.profile_id == profile_id)
+        .map(|token| token.id.clone())
+        .collect();
+    keep_only(&mut tables.bot_tokens, |token| token.profile_id != profile_id);
+    keep_only(&mut tables.bot_ledger_stamps, |stamp| {
+        !tokens.contains(&stamp.token_id)
+    });
     // R1442: the telemetry of every seat the profile held goes; the opponent's stays.
     let held: IndexSet<(String, PlayerId)> = tables
         .matches
