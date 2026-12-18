@@ -62943,6 +62943,13 @@
     "8252": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-18T11:02:40Z",
+        "difficulty": "medium",
+        "provider": "claude-4",
+        "tier": "medium",
+        "why": "None of the five hard lines holds: the change is six web-only call-site conversions to an existing helper plus tests, about 11 files, with no engine, AI, cross-crate, migration or size impact."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
