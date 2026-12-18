@@ -62565,9 +62565,9 @@
       "kind": "build",
       "last_findings": [],
       "live": "building",
-      "owner": "muse-1",
-      "owner_since": "2026-12-18T13:53:27Z",
-      "owner_why": "handed off from `muse-3`: `muse-3` is busy: its lanes are all taken",
+      "owner": "claude-4",
+      "owner_since": "2026-12-18T17:15:43Z",
+      "owner_why": "handed off from `muse-1`: `muse-1` it refused a call; its limit resets at 2026-12-18T17:17:32Z",
       "paused": {
         "at": "2026-12-18T16:54:59Z",
         "interrupt": "usage",
@@ -62579,13 +62579,13 @@
       "planned_by_id": "muse-3",
       "planned_model": "muse-spark-1.3-contributor",
       "planned_tier": "medium",
-      "provider": "muse-1",
+      "provider": "claude-4",
       "queued_at": "2026-12-18T10:22:15Z",
       "requested_by": "jgoetzmann-bot",
       "round_tier": "medium",
-      "run_id": "50309348055",
+      "run_id": "pending:a527dbc0-1797614103",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-18T13:53:27Z",
+      "started_at": "2026-12-18T17:15:43Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": [],
@@ -64809,9 +64809,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-18T17:14:47Z",
+    "at": "2026-12-18T17:15:43Z",
     "url": "",
-    "what": "review #7942 on claude-4"
+    "what": "build #8245 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-18T17:06:34Z",
