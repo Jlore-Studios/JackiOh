@@ -64037,7 +64037,7 @@
       "started_at": "2026-12-18T17:20:40Z",
       "stop_requested": false,
       "taken_asks": [],
-      "verdict_rounds": 1,
+      "verdict_rounds": 2,
       "votes": {
         "approvals": [],
         "builder": "claude",
