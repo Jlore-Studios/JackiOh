@@ -63684,13 +63684,32 @@
       "taken_asks": [],
       "verdict_rounds": 1,
       "votes": {
-        "approvals": [],
+        "approvals": [
+          "muse"
+        ],
         "builder": "muse",
         "built_by": "muse-1",
+        "carried": {
+          "by": "`claude` (strong)",
+          "conflicts": [
+            "apps/web/src/routes/dev/fx.test.tsx"
+          ],
+          "from": "596f9ed8bfbe056759aca7e89aa2fdbc44d851b1",
+          "main": "3b0b307e763f75c58dd57d440cad9cbc0551e780"
+        },
         "rejections": [],
-        "reviews": [],
-        "sha": "596f9ed8bfbe056759aca7e89aa2fdbc44d851b1",
-        "tiers": {}
+        "reviews": [
+          {
+            "family": "muse",
+            "provider": "muse-1",
+            "run": "50375926863",
+            "tier": "medium"
+          }
+        ],
+        "sha": "0187875ba15c5aa7a16830514bb97529a745134d",
+        "tiers": {
+          "muse": "medium"
+        }
       }
     },
     "8272": {
