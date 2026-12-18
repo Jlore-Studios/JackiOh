@@ -62973,7 +62973,8 @@
     "8258": {
       "owner": "muse-4",
       "owner_since": "2026-12-18T11:38:23Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "0aed8839a3551c80",
@@ -89430,13 +89431,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-24T09:30:59Z",
-        "number": 4685,
-        "title": "Patch: 2v2 spectator authorization and live revocation check both teams' players against blocks",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-23T23:07:37Z",
         "number": 4646,
         "title": "Patch: run-sim writes its per-run rows as machine-readable JSONL",
@@ -90826,6 +90820,13 @@
         "at": "2026-12-18T11:38:29Z",
         "number": 8257,
         "title": "Patch: one game-over wording helper serves the match and practice result screens",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-18T11:38:38Z",
+        "number": 8258,
+        "title": "Patch: the market's choice faces paint at high fetch priority, like the hand and mulligan",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
