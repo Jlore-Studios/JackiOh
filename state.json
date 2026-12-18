@@ -63255,6 +63255,9 @@
       "provider": "claude-3",
       "question": "",
       "queued_at": "2026-12-18T17:09:02Z",
+      "requeued": {
+        "ef84f3c727f643b9252450e2990dc4afe0570915": "e2e81954bf5aa4c01d333dc211ae38866b070bc3"
+      },
       "round_tier": "medium",
       "run_id": "50346156522",
       "runs_on": "ubuntu-latest",
