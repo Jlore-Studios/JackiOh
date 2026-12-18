@@ -48198,12 +48198,15 @@
           8162
         ],
         "ends": "2026-12-18T02:26:31Z",
+        "lifted": true,
+        "lifted_at": "2026-12-18T02:26:56Z",
         "paths": [
           "crates/shared/src/loadout.rs",
           "crates/server/src/api/replays.rs",
           "crates/server/src/api/queue.rs"
         ],
-        "since": "2026-12-18T00:26:31Z"
+        "since": "2026-12-18T00:26:31Z",
+        "why": "it waited 120 minutes behind #8091, #8161 and #8162, the most an item waits for files it shares (`hold_minutes`), so it is built anyway"
       },
       "forced": false,
       "handoff": {
