@@ -57095,10 +57095,13 @@
         ],
         "building": [],
         "ends": "2026-12-18T00:55:51Z",
+        "lifted": true,
+        "lifted_at": "2026-12-18T00:55:55Z",
         "paths": [
           "apps/web/src/haptics/settings.ts"
         ],
-        "since": "2026-12-17T22:55:51Z"
+        "since": "2026-12-17T22:55:51Z",
+        "why": "it waited 120 minutes behind #8165, the most an item waits for files it shares (`hold_minutes`), so it is built anyway"
       },
       "forced": false,
       "handoff": {
