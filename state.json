@@ -82616,41 +82616,6 @@
     "checks": [
       {
         "approver": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-4",
-          "tier": "strong"
-        },
-        "builder": {
-          "family": "claude",
-          "provider": "claude-4"
-        },
-        "difficulty": "hard",
-        "done_at": "2026-11-30T11:05:53Z",
-        "every": 5,
-        "findings": 0,
-        "head": "36ee7ca12b68d0b50960dfd4036fa70ab08988c4",
-        "issue": 5497,
-        "merged_at": "2026-11-30T10:55:21Z",
-        "n": 700,
-        "pr": 5531,
-        "queued_at": "2026-11-30T10:55:21Z",
-        "reviewer": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-8",
-          "tier": "strong"
-        },
-        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/46404858666",
-        "sha": "50d85c361930a9b4166f6559bf7179d36633b8a2",
-        "started_at": "2026-11-30T10:57:52Z",
-        "status": "done",
-        "title": "Patch: no deck holds the Dormant Starship: the save and queue checks refuse a card only a rule makes, as its ruling says",
-        "tries": 0,
-        "verdict": "clean"
-      },
-      {
-        "approver": {
           "family": "muse",
           "model": "muse-spark-1.3-contributor",
           "provider": "muse",
@@ -86126,7 +86091,10 @@
           "provider": "muse-3"
         },
         "difficulty": "medium",
+        "done_at": "2026-12-18T03:39:27Z",
         "every": 5,
+        "findings": 1,
+        "follow_up": 8188,
         "head": "e28cd357eb404fe0eab6e66570511b9458b9b8b5",
         "issue": 8136,
         "merged_at": "2026-12-18T03:18:40Z",
@@ -86139,12 +86107,13 @@
           "provider": "claude-7",
           "tier": "strong"
         },
-        "run_id": "pending:39ec8156-1797564622",
+        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/50217772133",
         "sha": "78783f39ff98c00bc63cdd67055b84331dcebef1",
         "started_at": "2026-12-18T03:31:12Z",
-        "status": "queued",
+        "status": "done",
         "title": "Patch: the vibration switch and the locale follow another tab's change",
-        "tries": 0
+        "tries": 0,
+        "verdict": "findings"
       }
     ],
     "count": 1200
