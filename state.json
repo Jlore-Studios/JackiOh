@@ -58910,10 +58910,13 @@
         ],
         "building": [],
         "ends": "2026-12-18T04:54:52Z",
+        "lifted": true,
+        "lifted_at": "2026-12-18T04:56:49Z",
         "paths": [
           "apps/web/src/game/board.css"
         ],
-        "since": "2026-12-18T02:54:52Z"
+        "since": "2026-12-18T02:54:52Z",
+        "why": "it waited 120 minutes behind #7948 and #8019, the most an item waits for files it shares (`hold_minutes`), so it is built anyway"
       },
       "forced": false,
       "handoff": {
