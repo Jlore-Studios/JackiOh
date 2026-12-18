@@ -62798,6 +62798,7 @@
       "queued_at": "2026-12-18T10:50:34Z",
       "run_id": "50280047447",
       "runs_on": "ubuntu-latest",
+      "spot_check_n": 1220,
       "started_at": "2026-12-18T10:52:00Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -90037,9 +90038,33 @@
         "title": "Patch: the last hand-rolled storage string reads share one raw read",
         "tries": 0,
         "verdict": "clean"
+      },
+      {
+        "approver": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-1",
+          "tier": "strong"
+        },
+        "builder": {
+          "family": "claude",
+          "provider": "claude-1"
+        },
+        "difficulty": "medium",
+        "every": 5,
+        "head": "0aeb55834ce987bb9252a2306731a39de4f2ffad",
+        "issue": 8231,
+        "merged_at": "2026-12-18T12:27:39Z",
+        "n": 1220,
+        "pr": 8250,
+        "queued_at": "2026-12-18T12:27:39Z",
+        "sha": "1e3ad0da936083d994fa77e0b7f9af84dd2e5218",
+        "status": "queued",
+        "title": "Patch: the binary-driving integration tests share their fixture paths and handicap input",
+        "tries": 0
       }
     ],
-    "count": 1219
+    "count": 1220
   },
   "statistics": {
     "at": "2026-12-18T12:17:54Z"
