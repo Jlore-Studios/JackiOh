@@ -12,7 +12,7 @@ import { Fragment, memo, useContext, useDeferredValue, useLayoutEffect, useMemo,
 
 import type { GameEvent, PlayerView } from "@jackioh/shared";
 
-import { RulesText, useInspectTrigger } from "../cards/index.ts";
+import { RulesText, useInspectTrigger, type FaceModel } from "../cards/index.ts";
 import { t, useLocale } from "../i18n/i18n.ts";
 import { CatalogContext, withMatchDefs, type CardLookup } from "./catalog.ts";
 import { LOG_HISTORY_LIMIT, LOG_PIN_TOLERANCE_PX } from "./config.ts";
@@ -107,11 +107,8 @@ function Log({ view: newest, revealed = false }: LogProps): ReactElement {
   // R243: a match-made card is named from the definition the view carries for it.
   const catalog = useContext(CatalogContext);
   const lookup = withMatchDefs(catalog, view.defs);
-  // One call for the whole window; the faces the lines open are made once for it too.
+  // One call for the whole window; the faces the mounted lines open are made on demand for them.
   const lines = useMemo(() => logLines(view, locale), [view, locale]);
-  const faces = useMemo(() => {
-    return lines.map((line) => faceFor(lookup, view, line, true));
-  }, [lookup, view, lines]);
   // R745: the lines that have left the window, and the key each window event keeps as it slides.
   const history = useLogHistory(view, keepFrom(view, lookup, lines));
 
@@ -138,24 +135,88 @@ function Log({ view: newest, revealed = false }: LogProps): ReactElement {
     if (list !== null) list.scrollTop = list.scrollHeight;
   }, [view.viewer, revealed]);
 
-  const windowLines = lines.flatMap((line, index): Line[] => {
+  // #8178: the window's lines without faces; a face is built only for a mounted row.
+  // Kept lines keep the face `keepFrom` gave them (R745), so they need no source index
+  // and keep their object identity, as `LogItem`'s memo needs.
+  const windowEntries = lines.flatMap((line, index): { line: Line; source: number }[] => {
     if (line === null) return [];
-    return [{ key: history.keys[index] ?? `${view.viewer}-window-${String(index)}`, type: line.event, text: line.text, face: faces[index] ?? null }];
+    return [
+      {
+        line: {
+          key: history.keys[index] ?? `${view.viewer}-window-${String(index)}`,
+          type: line.event,
+          text: line.text,
+          face: null,
+        },
+        source: index,
+      },
+    ];
   });
-  const shown = [...history.kept, ...windowLines].slice(-LOG_HISTORY_LIMIT);
+  const allEntries: { line: Line; source: number | null }[] = [
+    ...history.kept.map((kept) => ({ line: kept, source: null as number | null })),
+    ...windowEntries,
+  ].slice(-LOG_HISTORY_LIMIT);
   // #4614: only the rows near the viewport mount; the rest keep their place as blank
   // spacers. Everything the log says is `shown` itself: the window only decides which of
   // those same lines draw (CLAUDE.md rule 7).
-  const keys = shown.map((line) => line.key);
+  const keys = allEntries.map((entry) => entry.line.key);
   // A row with an open inspect sheet or focus stays mounted, as the collection's grid keeps
   // its held card (#3734): unmounting it would drop the focus and close the sheet.
   const [heldKey, setHeldKey] = useState<string | null>(null);
   const windowing = useLogWindow(listRef, keys, heldKey);
   const windowed = windowing !== null && windowing !== "all";
   const first = windowed ? windowing.first : 0;
-  const last = windowed ? windowing.last : shown.length - 1;
+  const last = windowed ? windowing.last : allEntries.length - 1;
   const head = windowed ? windowing.head : 0;
   const tail = windowed ? windowing.tail : 0;
+  // #8178: faces for the mounted rows only, keyed by the line's source index so a window
+  // move never shows a stale face. A new view, lookup or set of lines empties the cache;
+  // a cached null (the sentinel, a faceless card) counts as cached. Within one view a row
+  // keeps the same face object, so an open sheet is never churned by a fresh object. The
+  // fill copies instead of mutating, and a render that fills restarts before committing
+  // (as the history state above does), so no committed row ever reads a half-filled map.
+  type FaceCache = { lookup: CardLookup | null; view: PlayerView; lines: readonly (LogLine | null)[]; map: ReadonlyMap<number, FaceModel | null> };
+  const [faceCache, setFaceCache] = useState<FaceCache>(() => ({ lookup, view, lines, map: new Map() }));
+  let latest = faceCache;
+  if (faceCache.lookup !== lookup || faceCache.view !== view || faceCache.lines !== lines) {
+    latest = { lookup, view, lines, map: new Map() };
+  }
+  const missing = allEntries.flatMap((entry, at) =>
+    entry.source !== null && at >= first && at <= last && !latest.map.has(entry.source) ? [entry.source] : [],
+  );
+  if (missing.length > 0) {
+    const map = new Map(latest.map);
+    for (const source of missing) map.set(source, faceFor(lookup, view, lines[source] ?? null, true));
+    latest = { lookup, view, lines, map };
+  }
+  if (latest !== faceCache) setFaceCache(latest);
+  // #8219: mounted window rows keep their wrapper while the source line and face are identical, so `LogItem`'s memo skips them; the map resets with the face cache.
+  type RowCacheEntry = { line: LogLine | null; face: LoggedLine["face"]; row: Line };
+  type RowCache = {
+    lookup: CardLookup | null;
+    view: PlayerView;
+    lines: readonly (LogLine | null)[];
+    map: ReadonlyMap<string, RowCacheEntry>;
+  };
+  const [rowCache, setRowCache] = useState<RowCache>(() => ({ lookup, view, lines, map: new Map() }));
+  let latestRows = rowCache;
+  if (rowCache.lookup !== lookup || rowCache.view !== view || rowCache.lines !== lines) {
+    latestRows = { lookup, view, lines, map: new Map() };
+  }
+  let filled: Map<string, RowCacheEntry> | null = null;
+  const shown: Line[] = allEntries.map((entry, at) => {
+    if (entry.source === null || at < first || at > last) return entry.line;
+    const source = lines[entry.source] ?? null;
+    const face = latest.map.get(entry.source) ?? null;
+    const cached = latestRows.map.get(entry.line.key);
+    if (cached !== undefined && cached.line === source && cached.face === face) return cached.row;
+    const row: Line = { ...entry.line, face };
+    if (filled === null) filled = new Map(latestRows.map);
+    filled.set(entry.line.key, { line: source, face, row });
+    return row;
+  });
+  if (filled !== null) latestRows = { lookup, view, lines, map: filled };
+  if (latestRows !== rowCache) setRowCache(latestRows);
   // A window that moved re-pins only a pinned list (pinnedRef, above).
   useLayoutEffect(() => {
     const list = listRef.current;

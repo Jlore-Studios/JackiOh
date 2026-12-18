@@ -257,6 +257,7 @@ const SAMPLES: { [K in GameEventType]: Extract<GameEvent, { type: K }> } = {
   evolved: { type: "evolved", player: "p1", instanceId: "u1", defId: "core-008" },
   // Issue #1838 (Tradable, R1838001).
   traded: { type: "traded", player: "p1" },
+  disenchanted: { type: "disenchanted", player: "p1", instanceId: "c11", defId: SPELL },
   // Issue #1840 (Credits, R1840005); its Resources are hand cards since #2250 (R2250000).
   marketCreditsChanged: { type: "marketCreditsChanged", player: "p1", value: 2 },
   // Issue #1853 (the Marketplace, R1853003).
@@ -280,7 +281,9 @@ const SAMPLES: { [K in GameEventType]: Extract<GameEvent, { type: K }> } = {
   hookResolving: { type: "hookResolving", sourceId: "c1", defId: "core-001", controller: "p1", hook: "cry" },
   heroicOption: { type: "heroicOption", player: "p1", instanceId: "c1", defId: "core-001", option: "one" },
   unlucky: { type: "unlucky", player: "p1", instanceId: "c4", defId: "core-004", count: 1 },
+  critRolled: { type: "critRolled", player: "p1", instanceId: "c4", defId: "core-004", crit: false },
   unitMoved: { type: "unitMoved", instanceId: "c4", player: "p1", row: "units", fromLane: 1, toLane: 2 },
+  resourceGained: { type: "resourceGained", player: "p1", resource: "credits", amount: 7 },
 };
 
 /** The design's sfx column, row by row (null is an explicit silence). */
@@ -378,6 +381,7 @@ const HEADLINE: Record<GameEventType, SfxId | null> = {
   awakened: "radiant",
   evolved: "radiant",
   traded: "whoosh",
+  disenchanted: "draw",
   marketCreditsChanged: "uiClick",
   marketBought: "draw",
   marketSold: "uiClick",
@@ -394,7 +398,9 @@ const HEADLINE: Record<GameEventType, SfxId | null> = {
   hookResolving: null,
   heroicOption: null,
   unlucky: null,
+  critRolled: null,
   unitMoved: "whoosh",
+  resourceGained: null,
 };
 
 /** Rows that return exactly their headline sound, whatever the payload (summoned: B56, below). */
@@ -426,6 +432,8 @@ const UNCONDITIONAL: readonly GameEventType[] = [
   "evolved",
   // R1838001: a Trade's whoosh, whatever the seat.
   "traded",
+  // R7760020: a Disenchant's discard sound, whatever the seat.
+  "disenchanted",
   // R1840005: the Credits' sound, whatever the seat.
   "marketCreditsChanged",
   // R1853003: a purchase's and a sale's sounds, whatever the seat.

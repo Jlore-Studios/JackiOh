@@ -87,11 +87,17 @@ pub fn record_play(state: &mut GameState, player: PlayerId, card: &CardInstance)
                 .and_then(|log| log.last_face_up_play.clone()),
             last_element: side.game_log.as_ref().and_then(|log| log.last_element),
             mana_discounted: side.game_log.as_ref().and_then(|log| log.mana_discounted),
+            play_before_last: side
+                .game_log
+                .as_ref()
+                .and_then(|log| log.play_before_last.clone()),
         };
         side.game_log = Some(log);
     }
     // R982: the last element, before R451's skip (MD-C7); `record_element` skips face-down plays itself.
     crate::subsystems::feng_shui::record_element(state, player, card);
+    // R7771005: the played rank, for VG #212's memory, after step 3 judged this play against the last.
+    crate::ranks::remember_played(state, player, card);
 
     let Some(record) = play_record_of(state, card) else {
         return;
@@ -119,7 +125,11 @@ pub fn record_play(state: &mut GameState, player: PlayerId, card: &CardInstance)
     {
         return;
     }
+    let keeps_before = crate::scripts::flags_of(state, card).reads_play_before == Some(true);
     if let Some(log) = state.players[player].game_log.as_mut() {
+        if keeps_before {
+            log.play_before_last = log.last_face_up_play.clone();
+        }
         // R1300: a Chinese card's record is Chinese (T-AI-5's copy too); a `records_play_as` card records the
         // other as printed.
         let chinese = if record.def_id == card.def_id {
@@ -183,4 +193,13 @@ pub fn mana_discounted_this_game(state: &GameState, player: PlayerId) -> i32 {
         .as_ref()
         .and_then(|log| log.mana_discounted)
         .unwrap_or(0)
+}
+
+/// R7780006.
+pub fn face_up_play_before(state: &GameState, player: PlayerId, def_id: &str) -> Option<FaceUpRecord> {
+    let log = state.players[player].game_log.as_ref()?;
+    match &log.last_face_up_play {
+        Some(last) if last.def_id == def_id => log.play_before_last.clone(),
+        last => last.clone(),
+    }
 }

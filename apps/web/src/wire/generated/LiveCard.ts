@@ -22,4 +22,8 @@ export type LiveCard = { instanceId: string, defId: string, radiant: boolean, ch
 /**
  * R3536005: the card has evolved, or is marked to enter the field evolved.
  */
-evolved?: boolean, createdBy?: string, cost?: number, embiggenCost?: number, fixedX?: number, attack?: number, health?: number, maxHealth?: number, keywords?: Array<Keyword>, power?: string, label?: string, vanilla?: boolean, preview?: Array<PreviewValue>, type?: CardType, tags?: Array<Tag>, brittle?: number, element?: CardElement, params?: { [key in string]: number }, tuning?: Tuning, enchantments?: Array<Enchantment>, marks?: Array<CardMark>, quest?: QuestView, copies?: CopiedTextView, animated?: AnimatedView, berserk?: boolean, frozen?: boolean, slumber?: Slumber, frozenForever?: boolean, starship?: StarshipMemory, grants?: Array<string>, attackReason?: string, switchReason?: string, tallies?: Array<TallyView>, playReason?: string, };
+evolved?: boolean, createdBy?: string, cost?: number, embiggenCost?: number, fixedX?: number, attack?: number, health?: number, maxHealth?: number, keywords?: Array<Keyword>, power?: string, label?: string, vanilla?: boolean, preview?: Array<PreviewValue>, type?: CardType, tags?: Array<Tag>, brittle?: number, element?: CardElement, 
+/**
+ * R7771000: a card's or a Unit's rank; a backrow card's view carries none.
+ */
+rank?: number, params?: { [key in string]: number }, tuning?: Tuning, enchantments?: Array<Enchantment>, marks?: Array<CardMark>, quest?: QuestView, copies?: CopiedTextView, animated?: AnimatedView, berserk?: boolean, frozen?: boolean, slumber?: Slumber, frozenForever?: boolean, starship?: StarshipMemory, grants?: Array<string>, attackReason?: string, switchReason?: string, tallies?: Array<TallyView>, playReason?: string, };

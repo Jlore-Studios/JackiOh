@@ -137,7 +137,7 @@ var providerKeys = []string{"enabled", "cli", "family", "model", "effort", "tier
 	"limits", "quiet_check", "roles", "env", "note", "login", "runs_on",
 	"extra_models", "off_from", "off_reason", "usage_since",
 	"lanes", "build_last", "off_hours", "fix_effort",
-	"review_effort", "build_effort", "start_headroom", "fill_in", "last_hour", "late_week", "hard_cap"}
+	"review_effort", "build_effort", "plan_effort", "self_approval", "start_headroom", "fill_in", "last_hour", "late_week", "hard_cap"}
 
 func tier(value any, where string) string {
 	found := ""
@@ -423,6 +423,8 @@ func provider(name string, raw any) *Provider {
 	p.FixEffort = py.OrStr(obj.Get("fix_effort"), "")
 	p.ReviewEffort = py.OrStr(obj.Get("review_effort"), "")
 	p.BuildEffort = py.OrStr(obj.Get("build_effort"), "")
+	p.PlanEffort = py.OrStr(obj.Get("plan_effort"), "")
+	p.SelfApproval = pyjson.Truthy(obj.GetOr("self_approval", true))
 	p.ExtraModels = extraModels(obj.Get("extra_models"), py.Str(obj.GetOr("effort", "")),
 		where+".extra_models")
 	p.LastHour = pyjson.Truthy(obj.GetOr("last_hour", false))

@@ -18,7 +18,12 @@
   "vainglorious-001": { cast: { motif: "wipe" } }, // Cataclysm Black
   "vainglorious-002": { cast: { motif: "deal" } }, // Evil Engine
   "vainglorious-003": { cry: { motif: "rise" } }, // 3-Mans Truther
+  "vainglorious-004": { cast: { motif: "rise" } }, // Mobile Losers
   "vainglorious-004-1": "none: keywords and passives only", // Top Mobile Loser
+  "vainglorious-004-2": "none: its end-of-turn attack is the combat's own rows", // Jungle Mobile Loser
+  "vainglorious-004-3": { cry: { motif: "conjure" } }, // Mid Mobile Loser
+  "vainglorious-004-4": { activate: { motif: "conjure" } }, // Support Mobile Loser
+  "vainglorious-004-5": "none: its Jade is the counter's own row", // Bot Mobile Loser
   "vainglorious-005": { cast: { motif: "mend" }, aura: { look: "holy", scope: "zone" } }, // Oakheart
   "vainglorious-006": { cast: { motif: "conjure" } }, // Reflex Block
   "vainglorious-007": { cast: { motif: "conjure" }, aura: { look: "holy", scope: "zone" } }, // Metal Jacket
@@ -127,9 +132,153 @@
   "vainglorious-089": { cast: { motif: "conjure" }, aura: { look: "orbit", scope: "zone" }, activate: { motif: "conjure" } }, // Eternal Forge
   "vainglorious-090": { cast: { motif: "rise" } }, // Armed and Dangerous
   "vainglorious-091": { cast: { motif: "conjure" } }, // Coronation
-  "vainglorious-091-1": { cast: { motif: "deal" } }, // Black Cat Charm
-  "vainglorious-091-2": { cast: { motif: "rise" } }, // Muster the Flock
-  "vainglorious-091-3": { cast: { motif: "deal" } }, // Encore
-  "vainglorious-091-4": { cast: { motif: "bind" } }, // Mousetrap
-  "vainglorious-092": { cast: { motif: "mend" }, aura: { look: "holy", scope: "zone" } }, // Capacitor Plate
+  "vainglorious-092": { cast: { motif: "conjure" }, aura: { look: "bloom", scope: "zone" } }, // Weapon Infusion
+  "vainglorious-093": { cast: { motif: "conjure" }, aura: { look: "bloom", scope: "zone" } }, // Crystal Infusion
+  "vainglorious-094": "none: pending its slice (#7758 stub)", // Phinn
+  "vainglorious-095": { cast: { motif: "conjure" } }, // Craft an Item
+  "vainglorious-096": { cast: { motif: "conjure" }, aura: { look: "arcane", scope: "zone" } }, // Hero's Journey
+  "vainglorious-096-1": { cry: { motif: "rise" } }, // The Last Hero
+  "vainglorious-096-2": { cry: { motif: "conjure" } }, // Heir of the Last Light
+  "vainglorious-097": { cry: { motif: "rise" } }, // Deathstalker Dario
+  "vainglorious-097-1": "none: pending its slice (#7758 stub)", // MOUSE
+  "vainglorious-097-2": { cast: { motif: "conjure" }, aura: { look: "arcane", scope: "zone" } }, // build-a-companion
+  "vainglorious-098": { cast: { motif: "conjure" } }, // ICE
+  "vainglorious-099": { cast: { motif: "conjure" } }, // Glory
+  "vainglorious-100": "none: pending its slice (#7758 stub)", // Street Magician
+  "vainglorious-101": { cast: { motif: "conjure" } }, // VG Item Shop
+  "vainglorious-102": { cast: { motif: "conjure" } }, // Jamazon Jrime
+  "vainglorious-103": { cry: { motif: "conjure" } }, // Crystal Hoarder
+  "vainglorious-104": { cry: { motif: "conjure" } }, // Spell Casting Initiate
+  "vainglorious-105": { cry: { motif: "conjure" } }, // High Rolling Initiate
+  "vainglorious-106": "none: pending its slice (#7758 stub)", // Lyra
+  "vainglorious-107": { cry: { motif: "conjure" } }, // Professor's Pet
+  "vainglorious-108": { cast: { motif: "conjure" }, aura: { look: "drift", scope: "zone" } }, // War Treads
+  "vainglorious-109": "none: pending its slice (#7758 stub)", // Super Evil GIGAcorp
+  "vainglorious-110": { cast: { motif: "bolt" } }, // Baron's Power Play
+  "vainglorious-111": { cry: { motif: "conjure" } }, // Jacobi Trash Plebian
+  "vainglorious-112": { cast: { motif: "conjure" } }, // Level Juice
+  "vainglorious-113": "none: pending its slice (#7758 stub)", // Pound Packer
+  "vainglorious-114": { cast: { motif: "bolt" } }, // Scout Trap
+  "vainglorious-115": { cast: { motif: "conjure" } }, // Scout Mine
+  "vainglorious-116": { cast: { motif: "conjure" }, aura: { look: "drift", scope: "zone" } }, // Contraption
+  "vainglorious-117": { cast: { motif: "bolt" }, aura: { look: "arcane", scope: "zone" } }, // Aftershock
+  "vainglorious-118": { cast: { motif: "conjure" }, aura: { look: "arcane", scope: "zone" } }, // Eve of Harvest
+  "vainglorious-119": { cast: { motif: "bolt" } }, // Soulfire
+  "vainglorious-120": { cast: { motif: "conjure" }, aura: { look: "arcane", scope: "zone" } }, // Rivershop
+  "vainglorious-121": { cast: { motif: "conjure" }, aura: { look: "arcane", scope: "zone" } }, // Cull
+  "vainglorious-122": { cry: { motif: "conjure" } }, // Questing Adventurer
+  "vainglorious-123": { cry: { motif: "conjure" } }, // Commander of the Guard
+  "vainglorious-124": { cry: { motif: "conjure" } }, // Songbird
+  "vainglorious-125": "none: its trigger (Whenever this attacks) is a whenAttacks hook, which no effects table keys yet (R5189001); its Allure shows the pink mark", // Blackfeather
+  "vainglorious-126": { cast: { motif: "rise" }, aura: { look: "arcane", scope: "zone" } }, // Entrench
+  "vainglorious-127": { cry: { motif: "conjure" } }, // Silvernail
+  "vainglorious-128": { cast: { motif: "conjure" } }, // Ultimate Bravery
+  "vainglorious-129": { cast: { motif: "rise" } }, // 5v5 ARAM
+  "vainglorious-130": { cast: { motif: "rise" } }, // 3v3 ARAM
+  "vainglorious-131": { cry: { motif: "conjure" } }, // Brazen Billy
+  "vainglorious-132": "none: pending its slice (#7758 stub)", // Turret
+  "vainglorious-133": { cast: { motif: "conjure" } }, // Disenchant Button
+  "vainglorious-134": { cast: { motif: "conjure" }, aura: { look: "drift", scope: "zone" } }, // Travel Boots
+  "vainglorious-135": { cast: { motif: "conjure" }, aura: { look: "drift", scope: "zone" } }, // Journey Boots
+  "vainglorious-136": { cry: { motif: "conjure" } }, // Shoe Seller
+  "vainglorious-137": { cry: { motif: "conjure" } }, // Small Shopper
+  "vainglorious-138": { cast: { motif: "conjure" } }, // Big Haul
+  "vainglorious-139": { cast: { motif: "conjure" } }, // Consumable Subscription
+  "vainglorious-140": { cry: { motif: "rise" } }, // Scrappy Inventor
+  "vainglorious-141": "none: pending its slice (#7758 stub)", // Gold Treant
+  "vainglorious-142": "none: pending its slice (#7758 stub)", // Healing Treant
+  "vainglorious-143": "none: pending its slice (#7758 stub)", // Crystal Treant
+  "vainglorious-144": "none: pending its slice (#7758 stub)", // Weapon Treant
+  "vainglorious-145": { cast: { motif: "conjure" } }, // Book of Treants
+  "vainglorious-146": { cast: { motif: "rise" } }, // Living Forest
+  "vainglorious-147": { cast: { motif: "rise" } }, // Treant Summoning
+  "vainglorious-148": "none: pending its slice (#7758 stub)", // Gold Miner
+  "vainglorious-149": "none: pending its slice (#7758 stub)", // The Kraken
+  "vainglorious-150": { cast: { motif: "conjure" }, aura: { look: "arcane", scope: "zone" } }, // Munion Seed
+  "vainglorious-151": { cry: { motif: "rise" } }, // Skaarf
+  "vainglorious-151-1": { cast: { motif: "conjure" }, aura: { look: "arcane", scope: "zone" } }, // Goo Puddle
+  "vainglorious-152": "none: pending its slice (#7758 stub)", // Lorelai
+  "vainglorious-153": "none: pending its slice (#7758 stub)", // Rona
+  "vainglorious-153-1": "none: pending its slice (#7758 stub)", // Ruptured Ground
+  "vainglorious-154": { cry: { motif: "conjure" } }, // Petal
+  "vainglorious-155": { cast: { motif: "conjure" } }, // Common Trace
+  "vainglorious-156": { cast: { motif: "conjure" } }, // Rare Trace
+  "vainglorious-157": { cast: { motif: "conjure" } }, // Epic Trace
+  "vainglorious-158": { cast: { motif: "conjure" } }, // Legendary Trace
+  "vainglorious-159": { cast: { motif: "conjure" } }, // Mythic Trace
+  "vainglorious-160": { cast: { motif: "conjure" } }, // Pair of Traces
+  "vainglorious-161": { cry: { motif: "conjure" } }, // Ocean Tracenami
+  "vainglorious-162": "none: pending its slice (#7758 stub)", // Joule
+  "vainglorious-163": { cast: { motif: "rise" } }, // Roll Lock: Top
+  "vainglorious-164": { cast: { motif: "rise" } }, // Roll Lock: Jungle
+  "vainglorious-165": { cast: { motif: "rise" } }, // Roll Lock: Mid
+  "vainglorious-166": { cast: { motif: "rise" } }, // Roll Lock: Support
+  "vainglorious-167": { cast: { motif: "rise" } }, // Roll Lock: Bot
+  "vainglorious-168": { cast: { motif: "rise" } }, // Roll Queue Enabled
+  "vainglorious-169": { cast: { motif: "rise" } }, // Meta Plays
+  "vainglorious-170": { cast: { motif: "conjure" }, aura: { look: "arcane", scope: "zone" } }, // Gachaholics Anonymous
+  "vainglorious-171": { cast: { motif: "conjure" } }, // Swear Roll
+  "vainglorious-172": { cry: { motif: "conjure" } }, // Crystal Miner
+  "vainglorious-173": { cast: { motif: "conjure" } }, // One Trick
+  "vainglorious-174": { cast: { motif: "conjure" } }, // Two Trick
+  "vainglorious-176": { cast: { motif: "rise" } }, // Release a Beast
+  "vainglorious-177": "none: pending its slice (#7758 stub)", // Malene
+  "vainglorious-178": { cry: { motif: "conjure" } }, // Manor Attendant
+  "vainglorious-179": { cry: { motif: "conjure" } }, // Miho Main
+  "vainglorious-180": "none: pending its slice (#7758 stub)", // Minion Miner
+  "vainglorious-180-1": "none: pending its slice (#7758 stub)", // Stabby Minion
+  "vainglorious-180-2": "none: pending its slice (#7758 stub)", // Shooty Minion
+  "vainglorious-180-3": "none: pending its slice (#7758 stub)", // Big Minion
+  "vainglorious-180-4": "none: pending its slice (#7758 stub)", // Minion Captain
+  "vainglorious-181": { cast: { motif: "rise" } }, // Minion Trickle
+  "vainglorious-182": { cast: { motif: "rise" } }, // Minion Wave
+  "vainglorious-183": { cast: { motif: "rise" }, aura: { look: "arcane", scope: "zone" } }, // Minion Cave
+  "vainglorious-184": { cast: { motif: "rise" } }, // Minion Tower
+  "vainglorious-185": "none: pending its slice (#7758 stub)", // Armory
+  "vainglorious-186": { cast: { motif: "rise" } }, // Armory Buildout
+  "vainglorious-187": { cast: { motif: "conjure" } }, // Halcyon Fold
+  "vainglorious-188": "none: pending its slice (#7758 stub)", // Ghostwing
+  "vainglorious-189": "none: pending its slice (#7758 stub)", // Blackclaw
+  "vainglorious-190": { cast: { motif: "conjure" } }, // Deal with the Devil
+  "vainglorious-191": { cry: { motif: "conjure" } }, // Vain Crystal
+  "vainglorious-191-1": { cast: { motif: "bolt" } }, // Rupture Cascade
+  "vainglorious-191-2": { cast: { motif: "bolt" } }, // Halcyon Missiles
+  "vainglorious-192": { cast: { motif: "rise" } }, // Call to Chaos (Vain Edition)
+  "vainglorious-192-1": "none: pending its slice (#7758 stub)", // Vain Golem
+  "vainglorious-192-2": "none: pending its slice (#7758 stub)", // Glory Golem
+  "vainglorious-193": { cast: { motif: "conjure" } }, // Call to Chaos (Glorious Edition)
+  "vainglorious-194": { cast: { motif: "conjure" }, aura: { look: "arcane", scope: "zone" } }, // Diamond Hands
+  "vainglorious-195": { cast: { motif: "conjure" } }, // Black Hands
+  "vainglorious-196": { cast: { motif: "rise" }, aura: { look: "arcane", scope: "zone" } }, // Certified Throwcon
+  "vainglorious-197": { cast: { motif: "conjure" }, aura: { look: "arcane", scope: "zone" } }, // Tempo Discard
+  "vainglorious-198": { cry: { motif: "conjure" } }, // Stinky Coder
+  "vainglorious-199": { cast: { motif: "conjure" }, activate: { motif: "conjure" }, aura: { look: "arcane", scope: "zone" } }, // A Dance with Fate
+  "vainglorious-200": { cast: { motif: "conjure" }, aura: { look: "arcane", scope: "zone" } }, // In Pursuit of Arcane Dust
+  "vainglorious-201": { cast: { motif: "conjure" }, aura: { look: "arcane", scope: "zone" } }, // Learning to Spell
+  "vainglorious-202": { cast: { motif: "conjure" }, aura: { look: "arcane", scope: "zone" } }, // Paper Weights
+  "vainglorious-203": { cast: { motif: "bolt" } }, // Snom Bunny Water
+  "vainglorious-204": { cast: { motif: "bolt" } }, // Fireball
+  "vainglorious-205": { cast: { motif: "bolt" } }, // Pyro Blast
+  "vainglorious-206": { cast: { motif: "bolt" } }, // Crackle
+  "vainglorious-207": { cast: { motif: "bolt" } }, // Lightning Bolt
+  "vainglorious-208": { cast: { motif: "bolt" } }, // Rolling Fireball
+  "vainglorious-209": { cast: { motif: "conjure" }, aura: { look: "arcane", scope: "zone" } }, // Skill Based Match Making
+  "vainglorious-210": { cast: { motif: "conjure" }, aura: { look: "arcane", scope: "zone" } }, // Unit Mastery
+  "vainglorious-211": { cast: { motif: "conjure" }, aura: { look: "arcane", scope: "zone" } }, // Unbalanced 5-Stack
+  "vainglorious-212": { cast: { motif: "conjure" }, aura: { look: "arcane", scope: "zone" } }, // Boosting Session
+  "vainglorious-213": { cast: { motif: "conjure" }, aura: { look: "arcane", scope: "zone" } }, // Ranked Lobby
+  "vainglorious-214": { cast: { motif: "mend" }, aura: { look: "holy", scope: "zone" } }, // Capacitor Plate
+  "vainglorious-215": { cast: { motif: "conjure" }, aura: { look: "arcane", scope: "zone" } }, // Frozen Through Time
+  "vainglorious-215-1": { cast: { motif: "conjure" } }, // The First Winter
+  "vainglorious-215-2": { cast: { motif: "rise" } }, // The Second Winter
+  "vainglorious-215-3": { cast: { motif: "hex" } }, // The Third Winter
+  "vainglorious-215-4": { cast: { motif: "hex" } }, // Coldsnap
+  "vainglorious-215-5": { cast: { motif: "hex" } }, // Permafrost
+  "vainglorious-215-6": { trigger: { motif: "hex" } }, // Hrimthurr
+  "vainglorious-215-7": { cast: { motif: "rise" }, activate: { motif: "hex" }, aura: { look: "frost", scope: "zone" } }, // Fimbulwinter
+  "vainglorious-216": { cast: { motif: "rise" }, aura: { look: "drift", scope: "zone" } }, // Superscout 2000
+  "vainglorious-217": { cast: { motif: "conjure" } }, // KY's Archive
+  "vainglorious-218": { cast: { motif: "conjure" } }, // Weighted Trace
+  "vainglorious-219": { cast: { motif: "conjure" } }, // Sovereigns Rise
+  "vainglorious-220": "none: pending its slice (#7758 stub)", // The Forgotten
 }

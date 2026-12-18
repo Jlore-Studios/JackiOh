@@ -64,6 +64,9 @@ pub const MATCH_CEILING_MINUTES: i64 = 120;
 pub const MATCH_SERVER_ACTION_RETRY_MS: i64 = 1_000;
 /// R1452: how long a bot waits to decide again when its move could not be logged (never a loop).
 pub const BOT_WRITE_RETRY_MS: i64 = 1_000;
+/// SPEC §11 R7859003: the least time between two accepted actions of a seat a bot token drives, while the
+/// other seat is a person. With no person in the match there is no gap.
+pub const BOT_MIN_ACTION_GAP_MS: i64 = 1_000;
 /// SPEC §11 R738: the least time between two `aim` frames relayed for one seat. Faster aims are
 /// coalesced, never queued: the newest waits out the interval and goes alone, so the opponent's arrow ends
 /// where the sender's did. Bounds a scripted client. R2739001's `choiceHover` relays are coalesced per
@@ -1899,6 +1902,7 @@ pub const DAILY_RECENT_FINISHED: i32 = 10;
 /// depend on this one (CLAUDE.md rule 4).
 pub const KEYWORD_LINE_ORDER: &[KeywordKind] = &[
     KeywordKind::Tradable,
+    KeywordKind::Disenchant,
     KeywordKind::Flashback,
     KeywordKind::Temporary,
     KeywordKind::Cloaked,

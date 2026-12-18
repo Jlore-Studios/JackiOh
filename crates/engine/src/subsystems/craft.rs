@@ -6,6 +6,8 @@
 //! (R1563008); Scratch Pad's from-scratch mode (R1182002). Other prompts draw an offer from the match rng
 //! (R1563007); hero Armor is retired (R1563009); the mode keys an unframed recipe's points (R3043000).
 //!
+//! Vainglorious #95 Craft an Item (R7768004): Item recipes framed by `CRAFT_ITEM_ROWS`.
+//!
 //! Pure (rule 4): the presets read only the match rng; the id hashes fixed-order JSON.
 
 use std::sync::Arc;
@@ -15,12 +17,12 @@ use serde_json::json;
 use crate::catalog::FUSED_DIGEST_MARK;
 use crate::config::{
     CRAFT_ADJECTIVES, CRAFT_ECHO_POINTS_PER_N, CRAFT_HAT_PRICES, CRAFT_HUGE_POTION_BUDGET_MULTIPLE,
-    CRAFT_HUGE_POTION_COST, CRAFT_ID_PREFIX, CRAFT_KEYWORD_PRICES, CRAFT_LOC_BUDGET, CRAFT_LOC_SKELETON,
-    CRAFT_MAX_COST, CRAFT_MAX_EFFECTS, CRAFT_MAX_N, CRAFT_MAX_STAT, CRAFT_NOUNS, CRAFT_OFFER_HATS,
-    CRAFT_OFFER_KEYWORDS, CRAFT_OFFER_VERBS, CRAFT_POTION_COST, CRAFT_POTION_POINTS,
-    CRAFT_PRESET_BASE_HEALTH, CRAFT_PRESET_KEYWORD_MIN_POINTS, CRAFT_PRESETS, CRAFT_RADIANT_MULTIPLIER,
-    CRAFT_RETIRED_VERBS, CRAFT_UNPRICED_POINTS, CRAFT_VERB_PRICES, craft_points_budget,
-    true_craft_points_budget,
+    CRAFT_HUGE_POTION_COST, CRAFT_ID_PREFIX, CRAFT_ITEM_OFFERS, CRAFT_ITEM_ROWS, CRAFT_KEYWORD_PRICES,
+    CRAFT_LOC_BUDGET, CRAFT_LOC_SKELETON, CRAFT_MAX_COST, CRAFT_MAX_EFFECTS, CRAFT_MAX_N, CRAFT_MAX_STAT,
+    CRAFT_NOUNS, CRAFT_OFFER_HATS, CRAFT_OFFER_KEYWORDS, CRAFT_OFFER_VERBS, CRAFT_POTION_COST,
+    CRAFT_POTION_POINTS, CRAFT_PRESET_BASE_HEALTH, CRAFT_PRESET_KEYWORD_MIN_POINTS, CRAFT_PRESETS,
+    CRAFT_RADIANT_MULTIPLIER, CRAFT_RETIRED_VERBS, CRAFT_UNPRICED_POINTS, CRAFT_VERB_PRICES,
+    craft_points_budget, true_craft_points_budget,
 };
 use indexmap::IndexMap;
 
@@ -41,10 +43,10 @@ use crate::script::{
 use crate::state::find_instance;
 use crate::subsystems::fuse::fused_digest;
 use crate::wire::{
-    CardCost, CardDef, CardFace, CardType, CraftEffect, CraftFrame, CraftHat, CraftHatKind, CraftKeyword,
-    CraftKeywordPrice, CraftMode, CraftOffer, CraftPreview, CraftRecipe, CraftVerb, CraftVerbPrice,
-    GameEvent, GameEventType, Keyword, KeywordKind, Param, ParamBetter, Rarity, SetName, Tag, TargetDecl,
-    opponent_of,
+    CardCost, CardDef, CardFace, CardType, CraftEffect, CraftFrame, CraftHat, CraftHatKind, CraftItemKind,
+    CraftItemRow, CraftKeyword, CraftKeywordPrice, CraftMode, CraftOffer, CraftPreview, CraftRecipe,
+    CraftVerb, CraftVerbPrice, GameEvent, GameEventType, Keyword, KeywordKind, Param, ParamBetter, Rarity,
+    SetName, Tag, TargetDecl, opponent_of,
 };
 use crate::zones::active_units_of;
 
@@ -202,6 +204,30 @@ pub fn validate_recipe(recipe: &CraftRecipe, cost: i32, mode: Option<CraftMode>)
         }
         if recipe.hats.len() != 1 || recipe.hats[0].hat != CraftHatKind::WhenCast {
             reasons.push(format!("a {label} has exactly one hat, its When cast"));
+        }
+    }
+    // R7768004: an Item keeps its kind's frame.
+    if let Some(kind) = recipe.item {
+        let row = item_row(kind);
+        if recipe.frame.is_some() {
+            reasons.push("an Item has no potion frame".to_string());
+        }
+        if recipe.type_ != row.type_ {
+            reasons.push(format!("a {} Item is a {}", kind.label(), row.type_.as_str()));
+        }
+        for hat in &recipe.hats {
+            if !row.hats.contains(&hat.hat) {
+                reasons.push(format!("a {} Item takes no {}", kind.label(), hat_label(hat.hat)));
+            }
+            for effect in &hat.effects {
+                if !row.verbs.contains(&effect.verb) {
+                    reasons.push(format!(
+                        "a {} Item uses no {}",
+                        kind.label(),
+                        verb_name(effect.verb)
+                    ));
+                }
+            }
         }
     }
     if !matches!(
@@ -396,6 +422,10 @@ pub fn validate_answer(
             Some(frame) => format!("this prompt crafts a {}", frame_label(frame)),
             None => "this prompt crafts no Potion".to_string(),
         });
+    }
+    // R7768004: only #95 makes an Item.
+    if recipe.item.is_some() {
+        reasons.push("this prompt crafts no Item".to_string());
     }
     if let Some(offer) = offer {
         reasons.extend(outside_offer(recipe, offer));
@@ -720,9 +750,11 @@ pub fn compile_crafted_def(recipe: &CraftRecipe) -> CardDef {
         }
     };
     // R1182000: a Potion is Meditative+ and tagged (as M+ #11 to #13); the rest untagged (R882).
-    let (set, tags) = match recipe.frame {
-        Some(_) => (SetName::MeditativePlus, vec![Tag::Potion]),
-        None => (SetName::Meditative, Vec::new()),
+    let (set, tags) = match (recipe.frame, recipe.item) {
+        (Some(_), _) => (SetName::MeditativePlus, vec![Tag::Potion]),
+        // R7768004: a Vainglorious Item, tagged by kind.
+        (None, Some(kind)) => (SetName::Vainglorious, vec![Tag::Item, kind.tag()]),
+        (None, None) => (SetName::Meditative, Vec::new()),
     };
     CardDef {
         id: id.clone(),
@@ -1096,6 +1128,7 @@ fn preset_recipe(
         echo: 0,
         hats,
         frame: None,
+        item: None,
     }
 }
 
@@ -1263,9 +1296,61 @@ pub fn craft_potion_presets(rng: &mut Rng, frame: CraftFrame, offer: &CraftOffer
                 }],
             }],
             frame: Some(frame),
+            item: None,
         });
     }
     out
+}
+
+/// R7768004: `kind`'s frame in `CRAFT_ITEM_ROWS`.
+pub fn item_row(kind: CraftItemKind) -> &'static CraftItemRow {
+    CRAFT_ITEM_ROWS
+        .iter()
+        .find(|row| row.kind == kind)
+        .unwrap_or_else(|| panic!("CRAFT_ITEM_ROWS has no {} row", kind.as_str()))
+}
+
+/// R7768004 (VG #95): up to `CRAFT_ITEM_OFFERS` Items of `kind` at `cost`, each one hatted effect at the
+/// largest N within #17's budget (R3043000), no two alike; drawn as R881's presets are.
+pub fn craft_item_offers(rng: &mut Rng, kind: CraftItemKind, cost: i32) -> Vec<CraftRecipe> {
+    let row = item_row(kind);
+    let cost = cost.clamp(0, CRAFT_MAX_COST);
+    let budget = points_budget(None, None, cost);
+    let pairs: Vec<(CraftHatKind, CraftVerb)> = row
+        .hats
+        .iter()
+        .flat_map(|hat| row.verbs.iter().map(move |verb| (*hat, *verb)))
+        .filter(|(hat, verb)| fits_alone(*verb, *hat, budget))
+        .collect();
+    rng.shuffle(&pairs)
+        .into_iter()
+        .take(CRAFT_ITEM_OFFERS)
+        .map(|(hat, verb)| {
+            // R883: no `n` on a verb that takes none.
+            let n = if verb_price(verb).takes_n {
+                fitting_n(verb, hat_price(hat).multiplier, budget)
+            } else {
+                None
+            };
+            let mut recipe = preset_recipe(
+                rng,
+                cost,
+                row.type_,
+                Vec::new(),
+                vec![CraftHat {
+                    hat,
+                    effects: vec![CraftEffect {
+                        verb,
+                        n,
+                        keyword: None,
+                        card_type: None,
+                    }],
+                }],
+            );
+            recipe.item = Some(kind);
+            recipe
+        })
+        .collect()
 }
 
 /// R1563008: no retired Activate.

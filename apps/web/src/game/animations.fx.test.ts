@@ -176,6 +176,7 @@ const SAMPLES: { [K in GameEventType]: Extract<GameEvent, { type: K }> } = {
   awakened: { type: "awakened", player: "p1", instanceId: "u1", defId: "core-008" },
   evolved: { type: "evolved", player: "p1", instanceId: "u1", defId: "core-008" },
   traded: { type: "traded", player: "p1" },
+  disenchanted: { type: "disenchanted", player: "p1", instanceId: "c11", defId: "core-002" },
   // Issue #1840 (Credits, R1840005); its Resources are hand cards since #2250 (R2250000).
   marketCreditsChanged: { type: "marketCreditsChanged", player: "p1", value: 2 },
   marketBought: { type: "marketBought", player: "p1", instanceId: "m1", defId: "core-008", credits: 40 },
@@ -194,7 +195,9 @@ const SAMPLES: { [K in GameEventType]: Extract<GameEvent, { type: K }> } = {
   hookResolving: { type: "hookResolving", sourceId: "c1", defId: "core-001", controller: "p1", hook: "cry" },
   heroicOption: { type: "heroicOption", player: "p1", instanceId: "c1", defId: "core-001", option: "one" },
   unlucky: { type: "unlucky", player: "p1", instanceId: "c4", defId: "core-004", count: 1 },
+  critRolled: { type: "critRolled", player: "p1", instanceId: "c4", defId: "core-004", crit: false },
   unitMoved: { type: "unitMoved", instanceId: "c4", player: "p1", row: "units", fromLane: 1, toLane: 2 },
+  resourceGained: { type: "resourceGained", player: "p1", resource: "credits", amount: 7 },
 };
 
 function longStream(rounds: number): GameEvent[] {
@@ -342,6 +345,7 @@ const S4_RECIPES: Record<GameEventType, string | null> = {
   evolved: "brand",
   // Issue #1838 (R1838001): a Trade sends a card back from the hand into the deck.
   traded: "shuffle",
+  disenchanted: "discard",
   // Issue #1840 (R1840005): the Credits badge animates with no effect.
   marketCreditsChanged: null,
   // Issue #1853 (R1853003): a purchase and a sale glint the hand's edge with no effect.
@@ -366,7 +370,9 @@ const S4_RECIPES: Record<GameEventType, string | null> = {
   hookResolving: null,
   heroicOption: null,
   unlucky: null,
+  critRolled: null,
   unitMoved: null,
+  resourceGained: null,
 };
 
 /** Every member of S1's `FxRecipe`. */
@@ -500,6 +506,7 @@ const KEPT: Record<GameEventType, readonly [string, number, string]> = {
   awakened: ["jk-radiant-pulse", 400, "card-<instanceId>"],
   evolved: ["jk-radiant-pulse", 400, "card-<instanceId>"],
   traded: ["jk-shuffle-in", 300, "library-<side>"],
+  disenchanted: ["jk-discard-drop", 300, "graveyard-<side>"],
   marketCreditsChanged: ["jk-badge-tick", 200, "hero-<side>"],
   marketBought: ["jk-hand-edge", 250, "hand-<side>"],
   marketSold: ["jk-hand-edge", 250, "hand-<side>"],
@@ -515,15 +522,17 @@ const KEPT: Record<GameEventType, readonly [string, number, string]> = {
   hookResolving: ["jk-loss-pop", 0, "hero-<side>"],
   heroicOption: ["jk-loss-pop", 0, "hero-<side>"],
   unlucky: ["jk-loss-pop", 0, "hero-<side>"],
+  critRolled: ["jk-loss-pop", 0, "hero-<side>"],
   unitMoved: ["jk-lane-slide", 400, "card-<instanceId>"],
+  resourceGained: ["jk-loss-pop", 0, "hero-<side>"],
 };
 
 describe("B1 the fx column of ANIMATIONS", () => {
-  it("B1 exactly the 70 rows of S4, patch v0.2.0, Glitch (R676), the discard guard (R800), MN05 (R1363), Feng Shui (R983), KY's Papaya's curve (R831003), the autopilot (R1183002), the awakening (R1839002), the evolution (R3536005), the Trade (R1838001), the launch (R1852003), #1843's two endings (R1843000, R1843002) and #2652's rolls (R2652001) and the drawn line (R3554005) and the Armor gain (R3857000) and the loop cap (R3925000) and a pool's soak (R5045000) carry fx with the listed recipe and the other 28 carry none", async () => {
+  it("B1 exactly the 71 rows of S4, patch v0.2.0, Glitch (R676), the discard guard (R800), MN05 (R1363), Feng Shui (R983), KY's Papaya's curve (R831003), the autopilot (R1183002), the awakening (R1839002), the evolution (R3536005), the Trade (R1838001), the Disenchant (R7760020), the launch (R1852003), #1843's two endings (R1843000, R1843002) and #2652's rolls (R2652001) and the drawn line (R3554005) and the Armor gain (R3857000) and the loop cap (R3925000) and a pool's soak (R5045000) carry fx with the listed recipe and the other 28 carry none", async () => {
     const table = await freshTable();
     const actual = Object.fromEntries(GAME_EVENT_TYPES.map((t) => [t, table[t].fx?.recipe ?? null]));
     expect(actual).toEqual(S4_RECIPES);
-    expect(GAME_EVENT_TYPES.filter((t) => table[t].fx !== undefined)).toHaveLength(70);
+    expect(GAME_EVENT_TYPES.filter((t) => table[t].fx !== undefined)).toHaveLength(71);
   });
 
   it("B1 an fx descriptor is data only: one recipe field and nothing else", async () => {
@@ -536,10 +545,10 @@ describe("B1 the fx column of ANIMATIONS", () => {
     }
   });
 
-  it("B1 the 32 rows without an effect have no fx value at all", () => {
+  it("B1 the 33 rows without an effect have no fx value at all", () => {
     const bare = GAME_EVENT_TYPES.filter((t) => S4_RECIPES[t] === null);
-    // R5865990: `unitMoved` slides, no recipe.
-    expect(bare).toHaveLength(32);
+    // R5865990: `unitMoved` slides, no recipe; R7769005: `resourceGained` and R7781009: `critRolled` are markers.
+    expect(bare).toHaveLength(34);
     for (const type of bare) expect(ANIMATIONS[type].fx, type).toBeUndefined();
   });
 

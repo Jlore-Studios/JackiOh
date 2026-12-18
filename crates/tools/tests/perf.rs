@@ -93,6 +93,7 @@ fn perf_smoke_times_the_corpus_once() {
     assert!(corpus["handicapped"].as_u64() >= Some(1), "{report:#}");
     assert!(corpus["runStart"].as_u64() >= Some(1), "{report:#}");
     assert!(corpus["coop"].as_u64() >= Some(1), "{report:#}");
+    assert!(corpus["shapes"].as_u64() >= Some(1), "{report:#}");
     assert!(corpus["forecastAttacks"].as_u64().is_some(), "{report:#}");
     assert!(corpus["duosForecastAttacks"].as_u64().is_some(), "{report:#}");
     assert!(
@@ -107,7 +108,16 @@ fn perf_smoke_times_the_corpus_once() {
     let live_names: Vec<String> = live.iter().map(|(name, _)| name.clone()).collect();
     assert_eq!(names(&corpus["games"]), live_names, "{report:#}");
     assert_eq!(names(&corpus["retired"]), retired, "{report:#}");
-    for kind in ["plain", "handicapped", "run-start", "coop"] {
+    for kind in [
+        "plain",
+        "handicapped",
+        "run-start",
+        "coop",
+        "dealt",
+        "last-boards",
+        "glitch-boards",
+        "format",
+    ] {
         assert!(
             live.iter()
                 .any(|(name, record)| record["kind"] == kind && name.starts_with(&format!("{kind}-"))),

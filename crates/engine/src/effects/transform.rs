@@ -22,7 +22,7 @@ use crate::state::{CardInstance, GameState, find_instance, find_instance_mut, ne
 use crate::temporary::is_temporary_card;
 use crate::wire::{
     AttackHealth, CardDef, CardType, CostRange, Enchantment, GameEvent, Keyword, OneOrMany, PLAYER_IDS,
-    PlayerId, Row, Tuning, Zone, ZoneName, opponent_of,
+    PlayerId, Rarity, Row, Tuning, Zone, ZoneName, opponent_of,
 };
 use crate::zones::{
     LibraryPosition, MoveToZoneOptions, OffFieldZone, cease_to_exist, is_carried, move_to_zone, pile_at,
@@ -344,6 +344,7 @@ pub fn vanilla(args: TransformTarget) -> Effect {
             live.vanilla = true;
             to_printed_stats(live);
         }
+        crate::freeze::note_subdued(&mut *ctx.sink.state, ctx.controller, &card);
         if alive_before && let Some(live) = find_instance(ctx.state, &card.id).cloned() {
             let view = unit_view(ctx.state, &live);
             if view.health <= 0
@@ -648,6 +649,105 @@ pub fn transform_cost_step(args: TransformCostStepArgs) -> Effect {
     })
 }
 
+/// R7768002 (VG #112): the pool's non-token Units (R380, R1420) costing `BETTER_COST_STEP` more than `old`
+/// (R65) with more Attack, Health and `loc` (R1846000), the rarer alone if any; never `exclude` (R387), in
+/// §5.1's order.
+pub fn better_in_every_way(old: &CardDef, exclude: Option<&str>) -> Vec<&'static CardDef> {
+    let cost = query_cost(old) + crate::config::BETTER_COST_STEP;
+    let asked = excluding_def_id(
+        None,
+        &CatalogQueryArgs {
+            type_: Some(OneOrMany::One(CardType::Unit)),
+            cost_range: Some(CostRange {
+                min: Some(cost),
+                max: Some(cost),
+            }),
+            ..CatalogQueryArgs::default()
+        },
+        exclude,
+    );
+    let attack = old.base.attack.unwrap_or(0);
+    let health = old.base.health.unwrap_or(0);
+    let loc = old.loc.unwrap_or(0);
+    let better: Vec<&'static CardDef> = query_whole(&asked)
+        .into_iter()
+        .filter(|def| {
+            def.base.attack.unwrap_or(0) > attack
+                && def.base.health.unwrap_or(0) > health
+                && def.loc.unwrap_or(0) > loc
+        })
+        .collect();
+    let rank = |def: &CardDef| {
+        crate::config::BETTER_RARITY_ORDER
+            .iter()
+            .position(|rarity| *rarity == def.rarity)
+    };
+    let rarer: Vec<&'static CardDef> = better
+        .iter()
+        .copied()
+        .filter(|def| rank(def) > rank(old))
+        .collect();
+    if rarer.is_empty() { better } else { rarer }
+}
+
+/// `transformBetter`'s argument.
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+#[serde(rename_all = "camelCase")]
+pub struct TransformBetterArgs {
+    #[serde(flatten)]
+    pub target: TransformTarget,
+    /// Absent: the old face; `true`: Radiant (#112).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub radiant: Option<TransformRadiant>,
+}
+
+/// R7768002 (VG #112): Transform (§6.3) the target Unit in place into a random [`better_in_every_way`] one, no
+/// Cry (R1); Immutable refuses (R23), and none better does nothing (R129).
+pub fn transform_better(args: TransformBetterArgs) -> Effect {
+    Effect::new("transformBetter", move |ctx| {
+        let Some(old) = instance_by_id_or_spec(
+            ctx,
+            args.target.instance_id.as_deref(),
+            args.target.target.as_ref(),
+        ) else {
+            return;
+        };
+        if !transformable(ctx, &old)
+            || card_type_of(ctx.state, &old) != CardType::Unit
+            || !matches!(old.zone, Zone::Field { .. } | Zone::Hand { .. })
+        {
+            return;
+        }
+        let own: Option<String> = match &ctx.self_ {
+            Some(this) => Some(this.def_id.clone()),
+            None => ctx.def_id.clone(),
+        };
+        let old_def = def_of(Some(&*ctx.state), &old.def_id).clone();
+        let pool: Vec<&CardDef> = prefer_format(
+            better_in_every_way(&old_def, own.as_deref())
+                .into_iter()
+                .filter(|def| can_replace(&*ctx.state, &old, def))
+                .collect(),
+        );
+        if pool.is_empty() {
+            return;
+        }
+        let radiant = match args.radiant {
+            Some(TransformRadiant::Flag(flag)) => flag,
+            Some(TransformRadiant::Keep(_)) | None => old.radiant,
+        };
+        let held = matches!(old.zone, Zone::Hand { .. });
+        let glitch: Option<&GameState> = if held { Some(&*ctx.sink.state) } else { None };
+        // R3563000: unique while the tally holds.
+        let Some(def) = pick_generated_unique(ctx.sink.rng, &pool, glitch, &mut ctx.draw_tally).cloned()
+        else {
+            return;
+        };
+        replace_card(ctx, &old, &def, radiant);
+    })
+}
+
 /// `transformBeneath`'s argument.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq, Default)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
@@ -801,6 +901,66 @@ pub fn swap_book(args: SwapBookArgs) -> Effect {
                     from: args.from.clone(),
                 },
             );
+            if let Some(count) = temporary {
+                live.granted_keywords.push(Keyword::Temporary {
+                    n: (count > 1).then_some(count),
+                });
+            }
+        }
+    })
+}
+
+/// `traceTransform`'s argument.
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+#[serde(rename_all = "camelCase")]
+pub struct TraceTransformArgs {
+    pub instance_id: String,
+    pub rarity: Rarity,
+}
+
+/// VG #155 to #159 Traces (R7767001): Replace (§6.3, R35) the hand card in place with a random playable
+/// (R7767000) pool card of `rarity` (R380, R6369000), keeping Radiant, cost (R7767002), Temporary (R637) and
+/// the Trace's text until played.
+pub fn trace_transform(args: TraceTransformArgs) -> Effect {
+    Effect::new("traceTransform", move |ctx| {
+        let Some(old) = instance_on_its_stay(ctx, &args.instance_id) else {
+            return;
+        };
+        if old.zone.z() != ZoneName::Hand {
+            return;
+        }
+        let wanted: CatalogQueryArgs = CatalogQueryArgs {
+            rarity: Some(OneOrMany::One(args.rarity)),
+            token: Some(false),
+            ..CatalogQueryArgs::default()
+        };
+        let pool: Vec<&CardDef> = crate::catalog::query(&wanted)
+            .into_iter()
+            .filter(|def| !crate::trace::never_played_def(&def.id))
+            .collect();
+        // R3563000: unique while `UNIQUE_RANDOM_DRAWS` holds.
+        let Some(def) = pick_generated_unique(ctx.sink.rng, &pool, None, &mut ctx.draw_tally) else {
+            return;
+        };
+        let kept = crate::trace::trace_kept_cost(&old);
+        let temporary = is_temporary_card(ctx.state, &old)
+            .then(|| crate::temporary::temporary_number(&crate::layers::card_keywords(ctx.state, &old)))
+            .flatten();
+        let Some(replacement) = replace_card(ctx, &old, def, old.radiant) else {
+            return;
+        };
+        if let Some(live) = find_instance_mut(ctx.state, &replacement.id) {
+            let _ = add_enchantment(
+                live,
+                &Enchantment::Trace {
+                    rarity: args.rarity,
+                    cost: kept,
+                },
+            );
+            if let Some(cost) = kept {
+                live.cost_override = Some(cost);
+            }
             if let Some(count) = temporary {
                 live.granted_keywords.push(Keyword::Temporary {
                     n: (count > 1).then_some(count),

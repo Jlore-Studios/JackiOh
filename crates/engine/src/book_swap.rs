@@ -36,15 +36,16 @@ fn run_book_swap(ctx: &mut EffectContext<'_>, event: &GameEvent) -> Vec<Effect> 
     ))]
 }
 
-/// R671: the hand triggers a card's enchantments grant it, the swap once unless printed.
+/// R671: the hand triggers a card's enchantments grant it, the swap once unless printed; R7767001: a Trace's
+/// likewise.
 pub fn granted_hand_triggers(card: &CardInstance, printed: &[TriggerDef]) -> Vec<TriggerDef> {
-    if book_swap_source_of(card).is_none() {
-        return printed.to_vec();
-    }
-    if printed.iter().any(|def| def.id == BOOK_SWAP_TRIGGER_ID) {
-        return printed.to_vec();
-    }
     let mut out = printed.to_vec();
-    out.push(book_swap_trigger());
+    if book_swap_source_of(card).is_some() && !printed.iter().any(|def| def.id == BOOK_SWAP_TRIGGER_ID) {
+        out.push(book_swap_trigger());
+    }
+    if crate::trace::grants_trace(card) && !printed.iter().any(|def| def.id == crate::trace::TRACE_TRIGGER_ID)
+    {
+        out.push(crate::trace::trace_trigger());
+    }
     out
 }

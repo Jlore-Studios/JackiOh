@@ -41,14 +41,18 @@ import {
   formatSeconds,
   LOCALES,
   LOCALE_LOAD_TIMEOUT_MS,
+  LOCALE_STORAGE_KEY,
+  LOCALE_VISITS_STORAGE_KEY,
   getLocale,
   getLocaleSwitch,
+  initLocale,
   isLocaleUnsaved,
   resetLocale,
   resetLocaleForTests,
   retryLocalePersist,
   seenTranslationCountForTests,
   setLocale,
+  subscribeLocale,
   t,
   words,
 } from "./i18n.ts";
@@ -1342,5 +1346,155 @@ describe("R7681000 the language switch answers while its dictionary loads", () =
     expect(retryLocalePersist()).toBe(true);
     expect(window.localStorage.getItem("jackioh.locale")).toBe("en");
     expect(getLocaleSwitch().failed).toBe("zh-CN");
+  });
+});
+
+describe("R7681000 another tab's storage events", () => {
+  beforeEach(() => {
+    resetLocaleForTests();
+    vi.useFakeTimers();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+    resetLocaleForTests();
+  });
+
+  /** Another tab's write, as the browser tells this one: storage already holds the new value. */
+  function storageEvent(key: string | null): void {
+    window.dispatchEvent(new StorageEvent("storage", { key }));
+  }
+
+  it("R7681000 another tab's language change loads the dictionary and switches", async () => {
+    const calls = stalledLoad();
+    const listener = vi.fn<() => void>();
+    const stop = subscribeLocale(listener);
+    try {
+      // Tab A switches; this tab's browser updates storage, then fires the event.
+      window.localStorage.setItem(LOCALE_STORAGE_KEY, "zh-CN");
+      const setItem = vi.spyOn(Storage.prototype, "setItem");
+      storageEvent(LOCALE_STORAGE_KEY);
+      expect(getLocaleSwitch()).toEqual({ switching: "zh-CN", failed: null });
+      expect(getLocale()).toBe("en");
+      calls[0]?.resolve({ "Your turn": "你的回合" });
+      await vi.advanceTimersByTimeAsync(0);
+      expect(getLocale()).toBe("zh-CN");
+      expect(t("Your turn")).toBe("你的回合");
+      expect(document.documentElement.lang).toBe("zh-CN");
+      expect(listener).toHaveBeenCalled();
+      // This tab adopts: it writes neither the choice nor the visits count back.
+      expect(setItem).not.toHaveBeenCalled();
+      expect(window.localStorage.getItem(LOCALE_STORAGE_KEY)).toBe("zh-CN");
+      expect(window.localStorage.getItem(LOCALE_VISITS_STORAGE_KEY)).toBeNull();
+    } finally {
+      stop();
+    }
+  });
+
+  it("R7681000 another tab's language change whose load fails shows the failed switch and keeps the language", async () => {
+    const calls = stalledLoad();
+    const listener = vi.fn<() => void>();
+    const stop = subscribeLocale(listener);
+    try {
+      window.localStorage.setItem(LOCALE_STORAGE_KEY, "zh-CN");
+      storageEvent(LOCALE_STORAGE_KEY);
+      expect(getLocaleSwitch()).toEqual({ switching: "zh-CN", failed: null });
+      calls[0]?.reject(new Error("offline"));
+      await vi.advanceTimersByTimeAsync(0);
+      expect(getLocaleSwitch()).toEqual({ switching: null, failed: "zh-CN" });
+      expect(getLocale()).toBe("en");
+      expect(t("Your turn")).toBe("Your turn");
+      expect(listener).toHaveBeenCalled();
+      expect(isLocaleUnsaved()).toBe(false);
+      expect(window.localStorage.getItem(LOCALE_VISITS_STORAGE_KEY)).toBeNull();
+    } finally {
+      stop();
+    }
+  });
+
+  it("R7681000 a storage event for an unrelated key, or for the language already in force, loads nothing", async () => {
+    window.localStorage.setItem(LOCALE_STORAGE_KEY, "zh-CN");
+    await initLocale();
+    expect(getLocale()).toBe("zh-CN");
+    const calls = stalledLoad();
+    const listener = vi.fn<() => void>();
+    const stop = subscribeLocale(listener);
+    try {
+      storageEvent("jackioh.unrelated");
+      storageEvent(LOCALE_VISITS_STORAGE_KEY);
+      storageEvent(LOCALE_STORAGE_KEY);
+      await vi.advanceTimersByTimeAsync(0);
+      expect(calls).toHaveLength(0);
+      expect(listener).not.toHaveBeenCalled();
+      expect(getLocale()).toBe("zh-CN");
+    } finally {
+      stop();
+    }
+  });
+
+  it("R7681000 a storage event for the language already loading starts no second load", async () => {
+    const calls = stalledLoad();
+    // The other tab already wrote its switch; this tab's own tap is still loading it.
+    window.localStorage.setItem(LOCALE_STORAGE_KEY, "zh-CN");
+    const first = setLocale("zh-CN");
+    expect(getLocaleSwitch()).toEqual({ switching: "zh-CN", failed: null });
+    storageEvent(LOCALE_STORAGE_KEY);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(calls).toHaveLength(1);
+    calls[0]?.resolve({ "Your turn": "你的回合" });
+    await expect(first).resolves.toBe("zh-CN");
+    expect(getLocale()).toBe("zh-CN");
+    expect(getLocaleSwitch()).toEqual({ switching: null, failed: null });
+  });
+
+  it("R6984000 adopting another tab's language clears the unsaved flag", async () => {
+    const refused = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new Error("storage setItem is unavailable");
+    });
+    const firstLoad = stalledLoad();
+    const first = setLocale("zh-CN");
+    firstLoad[0]?.resolve({});
+    await first;
+    refused.mockRestore();
+    expect(getLocale()).toBe("zh-CN");
+    expect(isLocaleUnsaved()).toBe(true);
+    expect(window.localStorage.getItem(LOCALE_STORAGE_KEY)).toBeNull();
+
+    // Another tab switches back to English; this tab adopts without persisting.
+    const listener = vi.fn<() => void>();
+    const stop = subscribeLocale(listener);
+    try {
+      window.localStorage.setItem(LOCALE_STORAGE_KEY, "en");
+      const setItem = vi.spyOn(Storage.prototype, "setItem");
+      storageEvent(LOCALE_STORAGE_KEY);
+      await vi.advanceTimersByTimeAsync(0);
+      expect(getLocale()).toBe("en");
+      expect(isLocaleUnsaved()).toBe(false);
+      expect(listener).toHaveBeenCalled();
+      expect(setItem).not.toHaveBeenCalled();
+    } finally {
+      stop();
+    }
+  });
+
+  it("R1916000 adopting another tab's language leaves the settled visits count alone", async () => {
+    const calls = stalledLoad();
+    window.localStorage.setItem(LOCALE_VISITS_STORAGE_KEY, "2");
+    window.localStorage.setItem(LOCALE_STORAGE_KEY, "zh-CN");
+    const setItem = vi.spyOn(Storage.prototype, "setItem");
+    const listener = vi.fn<() => void>();
+    const stop = subscribeLocale(listener);
+    try {
+      storageEvent(LOCALE_STORAGE_KEY);
+      calls[0]?.resolve({ "Your turn": "你的回合" });
+      await vi.advanceTimersByTimeAsync(0);
+      expect(getLocale()).toBe("zh-CN");
+      expect(listener).toHaveBeenCalled();
+      expect(setItem).not.toHaveBeenCalled();
+      expect(window.localStorage.getItem(LOCALE_VISITS_STORAGE_KEY)).toBe("2");
+    } finally {
+      stop();
+    }
   });
 });

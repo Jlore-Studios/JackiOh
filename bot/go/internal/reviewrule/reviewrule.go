@@ -12,7 +12,9 @@
 // build or revision run. Only when those rounds end without an approval does a review run audit
 // it, on another subscription of the item's tier when one is free and on its own when none is
 // (`plan.ReviewSeat`). Approvals count per review, never per family. A weak approval never ships
-// anything; it is a finding round, not a vote. Votes record the subscription whose run built the
+// anything; it is a finding round, not a vote. Nor, on a subscription with `self_approval: false`, does a
+// medium model's approval of a build its own family made (`SelfApproval`, #8157): a Muse build its own
+// Muse lane approved goes on to a final audit by another family (Claude). Votes record the subscription whose run built the
 // head (`built_by`) and each review's (`provider`), so the statistics and the after-merge
 // spot-check (`spotcheck`) can tell a head its own lane approved from one another subscription
 // did. A commit whose votes were recorded before #2748 names no builder subscription and keeps the
@@ -36,7 +38,8 @@ import (
 
 // Summary is the rule in one line, for prompts, comments and the status issue.
 var Summary string = "its lane's final audit (a medium or strong model's approval for a medium item, " +
-	"a strong model's for a hard one, its builder's own lane's included)"
+	"a strong model's for a hard one, its builder's own lane's included unless its subscription turns " +
+	"`self_approval` off)"
 
 // Shipping is the tiers whose approval ships an item of `difficulty`, weakest first (#2748).
 func Shipping(difficulty string) []string {
@@ -66,6 +69,13 @@ func Tiers(votes *pyjson.Object, difficulty string) []string {
 // subscription, the builder's own included (#2748). Votes from before #2748 count their strong
 // approvals alone (`Tiers`).
 func Counted(votes *pyjson.Object, familyTier func(string) string) []string {
+	return CountedFor(votes, familyTier, nil)
+}
+
+// CountedFor is `Counted` where `selfApproves` says, for the subscription whose run built the head
+// (`built_by`), whether a medium model of its own family may ship it (`self_approval` in providers.json,
+// #8157); nil lets every one.
+func CountedFor(votes *pyjson.Object, familyTier func(string) string, selfApproves func(string) bool) []string {
 	found := []string{}
 	reviews, isList := votes.Get("reviews").([]any)
 	if !Recorded(votes) || !isList {
@@ -76,14 +86,30 @@ func Counted(votes *pyjson.Object, familyTier func(string) string) []string {
 		}
 		return found
 	}
+	builder := py.OrStr(votes.Get("builder"), "")
+	gated := selfApproves != nil && !selfApproves(py.OrStr(votes.Get("built_by"), ""))
 	for _, r := range pyjson.Objs(reviews) {
+		family := py.OrStr(r.Get("family"), "")
 		tier := py.OrStr(r.Get("tier"), "")
 		if tier == "" {
-			tier = familyTier(py.OrStr(r.Get("family"), ""))
+			tier = familyTier(family)
+		}
+		if gated && SelfApproval(builder, family, tier) {
+			continue // a finding round, not a vote (#8157)
 		}
 		found = append(found, tier)
 	}
 	return found
+}
+
+// SelfApproval is whether an approval by a seat of `family` at `tier` is a medium model approving its own
+// family's build (`builder`, the family whose run built the head; "" when no bot run did), which counts toward
+// no tier when the building subscription says `self_approval: false` (#8157, the four Muse ones). Muse approved 93% of its own builds at their first review, yet the after-merge
+// spot-check found blocking problems in 18 of the 54 Muse builds it read (2026-11-30 to 2026-12-17), against 4
+// of 27 medium Claude builds that Opus approved. A strong model's approval of its own family's build (Opus of Sonnet's) still
+// counts, and so does a medium model's of another family's.
+func SelfApproval(builder, family, tier string) bool {
+	return tier == "medium" && builder != "" && family == builder
 }
 
 // Approvals is each approval of the head as (family, tier), one per review. A record kept before

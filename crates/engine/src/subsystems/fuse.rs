@@ -1019,6 +1019,15 @@ fn combine_static_flags(records: &[Script]) -> Option<StaticFlags> {
                 cast_on_draw: flags(|f| f.cast_on_draw),
                 // R5865010.
                 cast_on_discard: flags(|f| f.cast_on_discard),
+                // R7767000.
+                unplayable: flags(|f| f.unplayable),
+                // R7767009: each fused text grows the card.
+                hand_growth: defined.iter().filter_map(|f| f.hand_growth).reduce(|a, b| {
+                    crate::wire::AttackHealth {
+                        attack: a.attack + b.attack,
+                        health: a.health + b.health,
+                    }
+                }),
                 exiles_costing_at_most: numbers(|f| f.exiles_costing_at_most),
                 quickdraw: flags(|f| f.quickdraw),
                 pays_credits: flags(|f| f.pays_credits),
@@ -1041,6 +1050,7 @@ fn combine_static_flags(records: &[Script]) -> Option<StaticFlags> {
                 hero_armor: summed_count(defined.iter().map(|f| f.hero_armor)),
                 counts_plays: flags(|f| f.counts_plays),
                 reads_play_discounts: flags(|f| f.reads_play_discounts),
+                reads_play_before: flags(|f| f.reads_play_before),
                 return_keeps_price: flags(|f| f.return_keeps_price),
                 carrier: flags(|f| f.carrier),
                 fuses_carried: flags(|f| f.fuses_carried),
@@ -1088,6 +1098,11 @@ fn combine_static_flags(records: &[Script]) -> Option<StaticFlags> {
                 // R4665000: never stacking on a target.
                 stacks_on_target: None,
                 stack_base_buffs: numbers(|f| f.stack_base_buffs),
+                end_of_each_turn: flags(|f| f.end_of_each_turn),
+                stack_base_damage: numbers(|f| f.stack_base_damage),
+                stacked_attacked_burn: numbers(|f| f.stacked_attacked_burn),
+                // R7770005: the first's lanes.
+                plays_in_lanes: defined.iter().find_map(|f| f.plays_in_lanes.clone()),
                 tribute_cheap: numbers(|f| f.tribute_cheap),
                 lane_multiplier: numbers(|f| f.lane_multiplier),
                 sweep_lane: numbers(|f| f.sweep_lane),
@@ -1131,6 +1146,7 @@ fn combine_static_flags(records: &[Script]) -> Option<StaticFlags> {
                 pilots_actions: numbers(|f| f.pilots_actions),
                 pilots_turn: flags(|f| f.pilots_turn),
                 hints_plays: flags(|f| f.hints_plays),
+                scouts_plays: flags(|f| f.scouts_plays),
                 lends_equip: flags(|f| f.lends_equip),
                 burns_on_damage: sum_defined(defined.iter().map(|f| f.burns_on_damage)),
                 toxic_on_damage: sum_defined(defined.iter().map(|f| f.toxic_on_damage)),
@@ -1149,6 +1165,8 @@ fn combine_static_flags(records: &[Script]) -> Option<StaticFlags> {
                 attacks_per_turn: numbers(|f| f.attacks_per_turn),
                 attacks_only_across: flags(|f| f.attacks_only_across),
                 freezes_damaged: flags(|f| f.freezes_damaged),
+                // R7759003.
+                counts_subdued: flags(|f| f.counts_subdued),
                 damage_pool: sum_defined(defined.iter().map(|f| f.damage_pool)),
                 counters_ranged: numbers(|f| f.counters_ranged),
                 counters_ranged_all: flags(|f| f.counters_ranged_all),
@@ -1178,8 +1196,13 @@ fn combine_static_flags(records: &[Script]) -> Option<StaticFlags> {
                 crits_freeze: flags(|f| f.crits_freeze),
                 affected_by_spell_damage: flags(|f| f.affected_by_spell_damage),
                 stands_wide: flags(|f| f.stands_wide),
+                cant_be_frozen: flags(|f| f.cant_be_frozen),
+                cant_be_exiled: flags(|f| f.cant_be_exiled),
 
                 mighty: defined.iter().find_map(|f| f.mighty.clone()),
+                // R7769000: bonuses add, as heal bonuses do; R7769003: the first shape.
+                credit_bonus_percent: sum_defined(defined.iter().map(|f| f.credit_bonus_percent)),
+                market_shape: defined.iter().find_map(|f| f.market_shape.clone()),
                 // R7772000 to R7772002.
                 holds_at_half: sum_defined(defined.iter().map(|f| f.holds_at_half)),
                 lane_ward: flags(|f| f.lane_ward),
@@ -1290,6 +1313,7 @@ fn combine_objects(records: &[Script]) -> Script {
         evolve: hooks(|s| s.evolve.clone(), "evolve"),
         ally_attacked: hooks(|s| s.ally_attacked.clone(), "allyAttacked"),
         ally_attack: hooks(|s| s.ally_attack.clone(), "allyAttack"),
+        ally_attacks: hooks(|s| s.ally_attacks.clone(), "allyAttacks"),
         plague_multiplier: None,
         echo_x: None,
         // R3048002: when any ingredient's does.
@@ -1335,6 +1359,8 @@ fn combine_objects(records: &[Script]) -> Script {
         // Stinkyscape+ E8 (#3558): every hand aura (R3558001); the deck-cast hook drops (R3558007).
         hand_aura: eager_read(records.iter().map(|s| s.hand_aura.clone()).collect()),
         cast_from_deck_when: None,
+        // R7771006: the ranked texts as one.
+        ranks: crate::ranks::combined(records.iter().filter_map(|s| s.ranks)),
     }
 }
 

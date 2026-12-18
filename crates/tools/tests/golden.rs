@@ -23,7 +23,7 @@ use hashes::{
     MEDITATIVE_HASH, RUN_START_HASH, RUN_START_SEED, START_FIXTURE_SEED, STINKYSCAPE_FIXTURE_SEED,
     STINKYSCAPE_HASH,
 };
-use support::{jackioh, scratch, stderr, stdout};
+use support::{DUOS, HANDICAP, jackioh, scratch, stderr, stdout};
 
 const FORCED: [&str; 2] = ["core-055", "core-024"];
 
@@ -622,11 +622,9 @@ fn golden_record_start_conflicts_with_duos_and_radiant_and_a_bad_start_or_format
     let _ = fs::remove_dir_all(&dir);
 }
 
-const HANDICAP_FIXTURE: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/handicap-golden.json");
-
 #[test]
 fn golden_check_file_replays_the_handicap_fixture_identically() {
-    let output = jackioh(&["golden", "check", "--file", HANDICAP_FIXTURE]);
+    let output = jackioh(&["golden", "check", "--file", HANDICAP]);
     let out = stdout(&output);
     assert!(output.status.success(), "{out}{}", stderr(&output));
     assert!(out.contains("1 of 1 games replayed identically"), "{out}");
@@ -654,13 +652,11 @@ fn golden_record_core_regenerates_the_handicap_fixture_byte_for_byte() {
     let recorded = fs::read_to_string(&file).unwrap();
     assert_eq!(
         recorded,
-        fs::read_to_string(HANDICAP_FIXTURE).unwrap(),
+        fs::read_to_string(HANDICAP).unwrap(),
         "regenerate with: cargo jackioh golden record --seeds {range} --core --out crates/tools/tests/fixtures/handicap-golden.json"
     );
     let _ = fs::remove_dir_all(&dir);
 }
-
-const DUOS_FIXTURE: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/duos-golden.json");
 
 #[test]
 fn golden_record_duos_regenerates_the_duos_fixture_byte_for_byte() {
@@ -671,7 +667,7 @@ fn golden_record_duos_regenerates_the_duos_fixture_byte_for_byte() {
     let recorded = fs::read_to_string(&file).unwrap();
     assert_eq!(
         recorded,
-        fs::read_to_string(DUOS_FIXTURE).unwrap(),
+        fs::read_to_string(DUOS).unwrap(),
         "regenerate with: cargo jackioh golden record --duos --out crates/tools/tests/fixtures/duos-golden.json"
     );
     let _ = fs::remove_dir_all(&dir);

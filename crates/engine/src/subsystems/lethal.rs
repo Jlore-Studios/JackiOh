@@ -47,7 +47,8 @@ fn hit_and_excess(
     let target = DamageTarget::Unit {
         instance: unit.clone(),
     };
-    let after = project_hit(state, Some(source), &target, amount, pools);
+    // R7772002: an attacker's hit and Cleave, as combat deals them.
+    let after = crate::damage::project_strike(state, source, &target, amount, pools);
     if after <= 0 || !has_keyword(&unit_view(state, source).keywords, KeywordKind::Trample) {
         return (after, 0);
     }
