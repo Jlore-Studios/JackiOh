@@ -63988,9 +63988,11 @@
         "by": "`claude` (strong)",
         "sha": "3a2f9b667bdc086579509691868b76e3ae716ca9"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-18T12:56:41Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-18T13:14:48Z",
         "family": "claude",
@@ -64000,6 +64002,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8009; head -c 3000 .bot-notes.md; grep -n \\\"pending its slice\\\" apps/web/src/fx/cards/vainglorious.json5 | head -50; sed -n 1,60p apps/web/src/fx/car\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8009; ls apps/web/src/fx/motifs/ | head -50; grep -rn \\\"reads\\\" apps/web/src/fx/motifs/*.ts | grep -v test | head -60; ls crates/cards/src/scripts/va\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8009; grep -n \\\"_READS\\\\b.*=\\\\|const HITS\\\\|const WIPED\\\\|const VANISHED\\\" apps/web/src/fx/motifs/*.ts | grep -v test; ls crates/cards/src/scripts/va\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8009/crates/cards/src/scripts/vainglorious; for f in c144* c148* c149* c152* c153* c162* c177* c180_minion* c180_1*; do echo \\\"=== $f\\\"; sed -n '1,/#\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8009/apps/web/src/fx/cards; grep -n \\\"vanish\\\\|transmute\\\" vainglorious.json5 | head; grep -n \\\"trigger:\\\" vainglorious.json5 | head -5; grep -n \\\"HI\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8009 && python3 - <<'E'\\np='apps/web/src/fx/cards/vainglorious.json5'\\ns=open(p).read()\\nrows={\\n\\\"144\\\":('{ death: { motif: \\\"conjure\\\" } }',\\\"Weapo\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8009 && (cargo jackioh patches check 2>&1 | tail -15); git fetch -q origin main 2>&1|tail -2; (cargo jackioh classify --base origin/main --claims 2>&\u2026\n- Bash: {\"command\": \"tail -25 /tmp/claude-1001/-home-runner-work--temp-work-item-8009/8155ad48-61c7-4461-895c-fdf7675bd404/tasks/bpcx8qd1m.output; cargo jackioh classify --base origin/main --claims 2>&1 | ta\u2026\n- Bash: {\"command\": \"pnpm --dir apps/web exec vitest run src/fx/cards 2>&1 | tail -12\", \"timeout\": 500000}\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: Vainglorious P2, the FX of Weapon Treant to Stabby Minion\"} --> I replaced the ten \"pending\" rows in `apps/web/src/fx/cards/vainglorious.json5` with real FX rows. Nothing else changed. All ten are Units and none is Mythic, so no diorama was needed. Joul\u2026"
       },
+      "interruptions": 0,
       "issue": 8009,
       "kind": "review",
       "live": "reviewing",
