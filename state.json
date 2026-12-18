@@ -61113,6 +61113,13 @@
     "8227": {
       "action": "plan",
       "asks": [],
+      "build_next": {
+        "from_run": "50259784059",
+        "model": "sonnet",
+        "provider": "claude-6",
+        "since": "2026-12-18T08:49:25Z",
+        "until": "2026-12-18T09:19:25Z"
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
