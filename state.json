@@ -60030,14 +60030,14 @@
     "what": "build #8182 on claude-6"
   },
   "last_sweep": {
-    "at": "2026-12-18T05:05:53Z",
+    "at": "2026-12-18T05:17:49Z",
     "notes": [
-      "delivered plan #8197 on claude-3 (run 50229451012): planned",
-      "delivered review #8186 on claude-6 (run 50217480674): approved",
-      "started review #8195 on claude-6 (run 50230184684)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` is busy; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #8182 behind #8019 and #8091 (`crates/tools/README.md`), until 23:19 at most; #8183 behind #7962 (being built now) (`apps/web/src/wire/engineConfig.ts`), until 23:19 at most; #8185 behind #8196 (`spec/08-catalog/8.14-felinors-vs-humans.md`, `crates/engine/tests/rules/fvh_lasting.rs`), until 23:50 at most; #8191 behind #8195 (`crates/server/src/config.rs`), until Fri 00:27 at most",
-      "#8198: typed it Task",
-      "#8197: typed it Task"
+      "delivered review #8195 on claude-6 (run 50230184684): reviewed",
+      "delivered revise #8019 on claude-1 (run 50218609549): built",
+      "started review #8019 on claude-1 (run 50231885033)",
+      "started build #8182 on claude-6 (run 50232012184)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` is busy; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #8185 behind #8196 (`spec/08-catalog/8.14-felinors-vs-humans.md`, `crates/engine/tests/rules/fvh_lasting.rs`), until 23:50 at most",
+      "#8199: typed it Feature"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -60741,7 +60741,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-18T05:05:53Z",
+  "loop_tick": "2026-12-18T05:17:49Z",
   "machine_disk": {
     "issue": null,
     "reading": {
