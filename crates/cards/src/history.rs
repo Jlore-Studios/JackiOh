@@ -2736,6 +2736,12 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
         "fragment:terminus-starships-gain-stinkyscape-plus-pieces",
         crate::scripts::stinkyscape_plus::c155_the_far_vagabond::script_before_7203,
     ),
+    // #7905 (R7905000): Black Hole passing Dormant piles by.
+    (
+        c077_black_hole::ID,
+        "fragment:black-hole-keeps-its-lane-s-zones-in-line-and-swallows",
+        c077_black_hole::script_kept_7905,
+    ),
 ];
 
 /// R767000, R7373000: S #144 before #7373, a card made to fuse revealing it too, here to keep its file under

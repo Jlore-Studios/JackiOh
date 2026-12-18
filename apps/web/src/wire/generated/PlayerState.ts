@@ -12,6 +12,7 @@ import type { Handicap } from "./Handicap";
 import type { HeroState } from "./HeroState";
 import type { LaneSigil } from "./LaneSigil";
 import type { ManaState } from "./ManaState";
+import type { OpenedPack } from "./OpenedPack";
 import type { PlayerModifier } from "./PlayerModifier";
 import type { RecursionLog } from "./RecursionLog";
 import type { Row } from "./Row";
@@ -213,6 +214,12 @@ marketCredits?: number,
  * before.
  */
 marketSets?: Array<SetName>, 
+/**
+ * R7769024 (VG #98 ICE): the card packs this player opened in game, in order, each slot's card and rolled
+ * rarity (`card_pack::OpenedPack`), which the server grants them after a ranked win (R7769025). Absent until
+ * one is opened, so a game without hashes as before.
+ */
+openedPacks?: Array<OpenedPack>, 
 /**
  * R1843000 (Stinkyscape #18): this turn's votes to remove this player (`effects::vote_out`) (D3).
  */

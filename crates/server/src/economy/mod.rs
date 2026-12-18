@@ -12,6 +12,7 @@
 //! (R2378000), news (R2875000) and proficiency (§14.14, R3013000).
 
 pub mod cosmetic_packs;
+pub mod game_packs;
 pub mod grants;
 pub mod idempotency;
 pub mod news;

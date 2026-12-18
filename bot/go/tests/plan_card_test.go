@@ -273,15 +273,12 @@ func TestPlanCard_AConflictRevisionGetsNoneOfThePlan(t *testing.T) {
 
 // --- one run plans and builds (#6046, item 3) ------------------------------------------------------------
 
-// planCardWorld is claude-3 alone at night, with the committed chain and planning lanes: `chained` turns
-// `plan_and_build` on.
+// planCardWorld is claude-3 alone at night, with the committed chain and planning lanes, and
+// `plan_and_build` set to `chained` whatever the committed config says.
 func planCardWorld(t *testing.T, chained bool) *oneLaneWorld {
 	t.Helper()
 	opts := flowHarnessOpts{Env: map[string]string{"HARNESS_SECRETS_SET": "CLAUDE_CODE_OAUTH_TOKEN_3"},
-		Chain: true, CommittedPlanLanes: true}
-	if chained {
-		opts.Overrides = pyjson.New("plan_and_build", true)
-	}
+		Chain: true, CommittedPlanLanes: true, Overrides: pyjson.New("plan_and_build", chained)}
 	return &oneLaneWorld{t: t, h: newFlowHarness(t, opts)}
 }
 
@@ -294,12 +291,18 @@ func (w *oneLaneWorld) description() string {
 	return crossStr(w.t, w.h.gh.Threads.Item(12), "body")
 }
 
-// The key is off as committed: the plan is a run of its own, and its build a fresh session after it.
-func TestPlanCard_PlanAndBuildIsOffUntilItIsTurnedOn(t *testing.T) {
-	for _, home := range []string{".harness", ".squishy"} {
+// The key is on as the night bot commits it (#6046, turned on 2026-12-18 for the two-week comparison) and
+// absent from Squishy's config, so off there: the night bot's committed config reads it as on.
+func TestPlanCard_PlanAndBuildIsOnForTheNightBotAndOffForSquishy(t *testing.T) {
+	for home, on := range map[string]bool{".harness": true, ".squishy": false} {
 		raw := loadsObject(t, readText(t, filepath.Join(config.RepoRoot, home, "config.json")))
-		assertFalse(t, raw.Has("plan_and_build"), home)
+		assertEqual(t, raw.Has("plan_and_build") && pyjson.Truthy(raw.Get("plan_and_build")), on, home)
 	}
+	assertTrue(t, testsupport.MakeConfig().PlanAndBuild)
+}
+
+// With the key off, the plan is a run of its own, and its build a fresh session after it.
+func TestPlanCard_WithPlanAndBuildOffThePlanIsARunOfItsOwn(t *testing.T) {
 	w := planCardWorld(t, false)
 	assertFalse(t, w.h.cfg.PlanAndBuild)
 	w.issue("difficulty:medium")

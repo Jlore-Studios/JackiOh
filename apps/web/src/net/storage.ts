@@ -27,6 +27,22 @@ export function getStored(key: string, store: Pick<Storage, "getItem"> | null = 
   }
 }
 
+/**
+ * `key`'s text in `store` (`localStorage` unless named), keeping the three states `getStored` folds
+ * into null: the value, `null` when the store holds none, `undefined` when it cannot be read (no
+ * storage, or `getItem` threw). For callers whose fallback depends on telling empty from unreadable.
+ */
+export function getStoredRaw(
+  key: string,
+  store: Pick<Storage, "getItem"> | null = localStorageOrNull(),
+): string | null | undefined {
+  try {
+    return store === null ? undefined : store.getItem(key);
+  } catch {
+    return undefined;
+  }
+}
+
 /** `readStoredJson` for text already in hand (a storage event's `newValue`). */
 export function parseStoredJson<T>(
   raw: string | null,

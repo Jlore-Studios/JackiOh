@@ -190,15 +190,19 @@ fn own_prompt(state: &GameState, seat: PlayerId) -> Option<&PendingChoice> {
         .filter(|pending| pending.player_id == seat)
 }
 
-/// Instance ids `redact` hides from `seat`: opponent hand/library, unrevealed backrow, opponent-minted cards
-/// in own library (#87, R73), unshown cards (R312, #83), unless a prompt exposes them (§10.8, R177).
+/// Instance ids `redact` hides from `seat`: opponent hand (bar the cards revealed to it, R5865300)/library,
+/// unrevealed backrow, opponent-minted cards in own library (#87, R73), unshown cards (R312, #83), unless a
+/// prompt exposes them (§10.8, R177).
 pub fn hidden_instance_ids(state: &GameState, seat: PlayerId) -> IndexSet<String> {
     let opp = seat.opponent();
     let mut hidden: IndexSet<String> = IndexSet::new();
 
     if !jackioh_engine::revealed_hand::hand_revealed_to(state, opp, seat) {
         for card in &state.players[opp].hand {
-            hidden.insert(card.id.clone());
+            // R5865300: a card revealed to the seat one at a time keeps its face.
+            if !jackioh_engine::revealed_hand::hand_card_revealed_to(state, card, seat) {
+                hidden.insert(card.id.clone());
+            }
         }
     }
     for card in &state.players[opp].library {

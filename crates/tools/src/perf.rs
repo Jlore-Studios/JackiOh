@@ -5,8 +5,10 @@
 //! the AI gate's two wide boards (`gate::wide_boards`), the heaviest states by the fuzz's growth measures
 //! (`fuzz::weigh`, #1254) of the pinned games of `perf-corpus/` (#4924): plain golden seeds
 //! PERF_SEED_FIRST..=PERF_SEED_LAST, handicapped golden seeds
-//! PERF_HANDICAP_SEED_FIRST..=PERF_HANDICAP_SEED_LAST, one run-start game (§15), and one seeded Duos co-op
-//! game (§13). Each game is played from its record's decks under fixed streams, never dealt from the live
+//! PERF_HANDICAP_SEED_FIRST..=PERF_HANDICAP_SEED_LAST, one run-start game (§15), one seeded Duos co-op
+//! game (§13), and one game of each other shape the fuzz gate plays (§10.7, #8182): dealt seats (R433),
+//! last boards (R417), Glitch boards (R678) and one game in each `Format::ALL` format (R6369000), at the
+//! golden seeds PERF_SHAPE_SEED_FIRST onward. Each game is played from its record's decks under fixed streams, never dealt from the live
 //! pools, so a new card re-deals none of it; `--pin` writes a missing record, the only deal from the live
 //! pools. On each 1v1 state a pass times `legal_actions`, `view_for` and `combat_forecast` for each seat,
 //! `hash_state`, and `reduce` of PERF_ACTIONS_PER_SEAT evenly spread listed actions of each seat; on each
@@ -36,20 +38,22 @@ use serde::{Deserialize, Serialize};
 use jackioh_cards::{CATALOG, CATALOG_VERSION, register_all, shipped_versions};
 use jackioh_engine::replay::{FoldArgs, fold};
 use jackioh_engine::rng::Rng;
-use jackioh_engine::subsystems::{AI_SKIPPED_ACTIONS, choose_action};
+use jackioh_engine::subsystems::{AI_SKIPPED_ACTIONS, choose_action, rebuildable_from_id};
 use jackioh_engine::testkit::golden::{HOTSEAT, HOTSEAT_HASH};
 use jackioh_engine::{
     Action, CreateGameArgs, CreateGameOptions, DUOS_SEATS, DeckMark, DuosAction, DuosActionBody,
-    DuosCreateOptions, DuosDecks, DuosReplayInput, DuosState, GameState, HUMAN_HANDICAP, Handicap,
-    PLAYER_IDS, PerPlayerOpt, begin_game, combat_forecast, create_game, create_recorded_game, duos_begin,
-    duos_create, duos_fold, duos_hash, duos_legal_actions, duos_reduce, duos_seats_to_act, duos_view_for,
-    hash_state, legal_actions, reduce, view_for,
+    DuosCreateOptions, DuosDecks, DuosReplayInput, DuosState, Format, GameState, HUMAN_HANDICAP, Handicap,
+    LastBoardInput, PLAYER_IDS, PerPlayerOpt, PlayerId, begin_game, combat_forecast, create_game,
+    create_recorded_game, duos_begin, duos_create, duos_fold, duos_hash, duos_legal_actions, duos_reduce,
+    duos_seats_to_act, duos_view_for, hash_state, legal_actions, reduce, view_for,
 };
 
 use crate::duos_fuzz::duos_decks_for_seed_from;
-use crate::fuzz::{SHIPPED_FUZZ_POOL, actor_of, decks_for_seed_from, weigh, weigh_duos};
+use crate::fuzz::{
+    SHIPPED_FUZZ_POOL, SHIPPED_HANDICAP_POOL, StartKind, actor_of, decks_for_seed_from, weigh, weigh_duos,
+};
 use crate::gate;
-use crate::golden::{STEP_CAP, spec_for_seed};
+use crate::golden::{STEP_CAP, Start, spec_for_seed, spec_for_start_from};
 
 // The corpus and the passes
 
@@ -66,6 +70,10 @@ pub const PERF_HEAVIEST_PER_MEASURE: usize = 5;
 /// golden seed.
 pub const PERF_RUN_START_SEED: u32 = 0;
 pub const PERF_COOP_SEED: u32 = 1;
+/// The golden seed of the dealt-seats game (R433); the last-boards game (R417) and the Glitch-boards game
+/// (R678) take the two after it, then one seed per `Format::ALL` entry, in its order (R6369000). Seeds
+/// 101 and on are plain fuzz games (§13.1) no other kind of the corpus pins.
+pub const PERF_SHAPE_SEED_FIRST: u32 = 101;
 /// The pinned games' records (#4924; `perf-corpus/README.md`).
 pub const PERF_CORPUS_DIR: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/perf-corpus");
 /// How many of each seat's listed actions `reduce` is timed on per state, evenly spread: the wide boards
@@ -85,30 +93,34 @@ const P95: f64 = 0.95;
 // rounded up to two significant figures, so a runner several times slower still passes and a slowdown of
 // that size fails; each work budget is 2x its value, rounded up the same way. A budget crossed by a
 // change that meant to cost more is measured again the same way.
+//
+// #8182's shaped games moved `reduce`, `view_for`, `hash_state` and the work measure (median 12,706 bytes,
+// 2x rounded up); those three timings are their old budgets scaled by their median's growth on one
+// machine (release 1.09x, 1.65x, 1.51x; test 1.06x, 1.28x, 1.58x), not a runner's twelve runs.
 
 /// `reduce` of one listed action, in microseconds, at `cargo test`'s profile.
-pub const REDUCE_US_BUDGET_TEST: f64 = 1_500.0;
+pub const REDUCE_US_BUDGET_TEST: f64 = 1_600.0;
 /// `view_for` of one seat, in microseconds, at `cargo test`'s profile.
-pub const VIEW_FOR_US_BUDGET_TEST: f64 = 2_200.0;
+pub const VIEW_FOR_US_BUDGET_TEST: f64 = 2_900.0;
 /// `combat_forecast` of one seat, in microseconds, at `cargo test`'s profile.
 pub const COMBAT_FORECAST_US_BUDGET_TEST: f64 = 59.0;
 /// `legal_actions` of one seat, in microseconds, at `cargo test`'s profile.
 pub const LEGAL_ACTIONS_US_BUDGET_TEST: f64 = 68.0;
 /// `hash_state`, in microseconds, at `cargo test`'s profile.
-pub const HASH_STATE_US_BUDGET_TEST: f64 = 1_200.0;
+pub const HASH_STATE_US_BUDGET_TEST: f64 = 1_900.0;
 /// The fold of the longest corpus game and its hash, in microseconds per folded action, at `cargo test`'s
 /// profile.
 pub const FOLD_US_PER_ACTION_BUDGET_TEST: f64 = 7_700.0;
 /// `reduce` of one listed action, in microseconds, at release.
-pub const REDUCE_US_BUDGET_RELEASE: f64 = 1_300.0;
+pub const REDUCE_US_BUDGET_RELEASE: f64 = 1_500.0;
 /// `view_for` of one seat, in microseconds, at release.
-pub const VIEW_FOR_US_BUDGET_RELEASE: f64 = 1_800.0;
+pub const VIEW_FOR_US_BUDGET_RELEASE: f64 = 3_000.0;
 /// `combat_forecast` of one seat, in microseconds, at release.
 pub const COMBAT_FORECAST_US_BUDGET_RELEASE: f64 = 51.0;
 /// `legal_actions` of one seat, in microseconds, at release.
 pub const LEGAL_ACTIONS_US_BUDGET_RELEASE: f64 = 62.0;
 /// `hash_state`, in microseconds, at release.
-pub const HASH_STATE_US_BUDGET_RELEASE: f64 = 1_100.0;
+pub const HASH_STATE_US_BUDGET_RELEASE: f64 = 1_700.0;
 /// The fold of the longest corpus game and its hash, in microseconds per folded action, at release.
 pub const FOLD_US_PER_ACTION_BUDGET_RELEASE: f64 = 8_400.0;
 /// `duos_reduce` of one listed action, in microseconds, at `cargo test`'s profile.
@@ -132,7 +144,7 @@ pub const DUOS_FOLD_US_PER_ACTION_BUDGET_TEST: f64 = 4_400.0;
 /// The fold of the Duos co-op game, in microseconds per folded action, at release.
 pub const DUOS_FOLD_US_PER_ACTION_BUDGET_RELEASE: f64 = 3_900.0;
 /// The JSON size of one seat's `view_for`, in bytes, at either profile, with 2x headroom.
-pub const VIEW_FOR_BYTES_BUDGET: f64 = 15_000.0;
+pub const VIEW_FOR_BYTES_BUDGET: f64 = 26_000.0;
 
 const PROFILE: &str = if cfg!(debug_assertions) { "test" } else { "release" };
 
@@ -358,17 +370,61 @@ enum PerfKind {
     Handicapped,
     RunStart,
     Coop,
+    Dealt,
+    LastBoards,
+    GlitchBoards,
+    Format,
 }
 
 impl PerfKind {
+    /// How many shapes are a start: dealt, last boards and Glitch boards.
+    const SHAPE_STARTS: u32 = 3;
+
     fn as_str(self) -> &'static str {
         match self {
             PerfKind::Plain => "plain",
             PerfKind::Handicapped => "handicapped",
             PerfKind::RunStart => "run-start",
             PerfKind::Coop => "coop",
+            PerfKind::Dealt => "dealt",
+            PerfKind::LastBoards => "last-boards",
+            PerfKind::GlitchBoards => "glitch-boards",
+            PerfKind::Format => "format",
         }
     }
+
+    /// The start the gate's `GameSetup` deals the kind with, for the kinds that are a start.
+    fn start(self) -> Option<StartKind> {
+        match self {
+            PerfKind::Dealt => Some(StartKind::Dealt),
+            PerfKind::LastBoards => Some(StartKind::LastBoards),
+            PerfKind::GlitchBoards => Some(StartKind::GlitchBoards),
+            _ => None,
+        }
+    }
+
+    /// Whether the kind is a shape (#8182).
+    fn is_shape(self) -> bool {
+        matches!(
+            self,
+            PerfKind::Dealt | PerfKind::LastBoards | PerfKind::GlitchBoards | PerfKind::Format
+        )
+    }
+}
+
+/// The shapes' games: dealt, last boards, Glitch boards, then one per `Format::ALL` entry.
+fn shape_games() -> Vec<(PerfKind, u32)> {
+    [PerfKind::Dealt, PerfKind::LastBoards, PerfKind::GlitchBoards]
+        .into_iter()
+        .chain(Format::ALL.iter().map(|_| PerfKind::Format))
+        .zip(PERF_SHAPE_SEED_FIRST..)
+        .collect()
+}
+
+/// The format a `format` game at `seed` is played in: `Format::ALL`'s entry at its slot.
+fn shape_format(seed: u32) -> Option<Format> {
+    let slot = seed.checked_sub(PERF_SHAPE_SEED_FIRST + PerfKind::SHAPE_STARTS)?;
+    Format::ALL.get(slot as usize).copied()
 }
 
 /// One pinned game (`perf-corpus/README.md`): what its deal drew from the live pools the day it was
@@ -393,6 +449,18 @@ struct PerfRecord {
     /// R2702000: the decks' marks: run-start alone.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     deck_marks: Option<PerPlayerOpt<Vec<DeckMark>>>,
+    /// R433: dealt alone.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    dealt: Option<Vec<PlayerId>>,
+    /// R417, kept literally: last-boards alone.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    last_boards: Option<LastBoardInput>,
+    /// R678, kept literally: glitch-boards alone.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    glitch_boards: Option<LastBoardInput>,
+    /// R6369000: format alone.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    format: Option<Format>,
     /// Which ids left the catalog, and in which patch: a retired record is listed, not played or edited.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     retired: Option<String>,
@@ -408,10 +476,11 @@ fn wanted() -> Vec<(PerfKind, u32)> {
             (PerfKind::RunStart, PERF_RUN_START_SEED),
             (PerfKind::Coop, PERF_COOP_SEED),
         ])
+        .chain(shape_games())
         .collect()
 }
 
-/// A plain or handicapped game's streams, as `golden::spec_for_seed` names them: the game's, the
+/// A plain-seeded or handicapped game's streams, as `golden::spec_for_seed` names them: the game's, the
 /// policy's and the mulligan order's (R265).
 fn golden_streams(kind: PerfKind, seed: u32) -> (String, String, String) {
     if kind == PerfKind::Handicapped {
@@ -460,6 +529,18 @@ fn lint_record(record: &PerfRecord) -> Vec<String> {
             record.deck_marks.is_some(),
             kind == PerfKind::RunStart,
         ),
+        ("dealt", record.dealt.is_some(), kind == PerfKind::Dealt),
+        (
+            "lastBoards",
+            record.last_boards.is_some(),
+            kind == PerfKind::LastBoards,
+        ),
+        (
+            "glitchBoards",
+            record.glitch_boards.is_some(),
+            kind == PerfKind::GlitchBoards,
+        ),
+        ("format", record.format.is_some(), kind == PerfKind::Format),
     ];
     for (name, present, required) in fields {
         if required && !present {
@@ -469,9 +550,20 @@ fn lint_record(record: &PerfRecord) -> Vec<String> {
         }
     }
 
-    // The deck ids the live catalog no longer ships, over plain and Duos decks alike, by the same
-    // lookup the live arm reports per id: a retired record is excused only when one is gone.
-    let gone: Vec<&str> = record
+    if kind == PerfKind::Format
+        && let (Some(format), Some(slot)) = (record.format, shape_format(record.seed))
+        && format != slot
+    {
+        problems.push(format!(
+            "format seed {} is the {slot} game, not {format}'s: its format is the one at its slot of Format::ALL",
+            record.seed
+        ));
+    }
+
+    // The ids the live catalog no longer ships: deck ids by the same lookup the live arm reports per id,
+    // board ids as `create_game` freezes them (a fused id is no catalog key): a retired record is excused
+    // only when one is gone.
+    let deck_ids = record
         .decks
         .iter()
         .flat_map(|(p1, p2)| [p1, p2])
@@ -483,8 +575,14 @@ fn lint_record(record: &PerfRecord) -> Vec<String> {
         )
         .flatten()
         .map(String::as_str)
-        .filter(|id| !CATALOG.contains_key(*id))
-        .collect();
+        .filter(|id| !CATALOG.contains_key(*id));
+    let board_ids = [&record.last_boards, &record.glitch_boards]
+        .into_iter()
+        .flatten()
+        .flat_map(|(first, second)| first.iter().chain(second))
+        .map(|entry| entry.def_id.as_str())
+        .filter(|id| !rebuildable_from_id(id, &CATALOG));
+    let gone: Vec<&str> = deck_ids.chain(board_ids).collect();
     match &record.retired {
         Some(why) if why.trim().is_empty() => {
             problems.push("retired is empty: say which ids left the catalog, and in which patch".to_string());
@@ -614,6 +712,10 @@ fn unpinned(kind: PerfKind, seed: u32) -> PerfRecord {
         duos_decks: None,
         handicaps: None,
         deck_marks: None,
+        dealt: None,
+        last_boards: None,
+        glitch_boards: None,
+        format: None,
         retired: None,
     }
 }
@@ -636,6 +738,30 @@ fn deal(kind: PerfKind, seed: u32) -> Result<PerfRecord> {
             duos_decks: Some(duos_decks_for_seed_from(seed, &SHIPPED_FUZZ_POOL)),
             ..unpinned(kind, seed)
         },
+        PerfKind::Dealt | PerfKind::LastBoards | PerfKind::GlitchBoards | PerfKind::Format => {
+            // The gate's own `GameSetup`, as `golden record --start/--format` builds it, from the shipped
+            // pools (R1420) and the live board pools: the one deal from the live catalog.
+            let start =
+                Start {
+                    kind: kind.start().unwrap_or_default(),
+                    format: if kind == PerfKind::Format {
+                        Some(shape_format(seed).ok_or_else(|| {
+                            anyhow!("perf --pin: format seed {seed} is no slot of Format::ALL")
+                        })?)
+                    } else {
+                        None
+                    },
+                };
+            let spec = spec_for_start_from(seed, start, 0, &SHIPPED_FUZZ_POOL, &SHIPPED_HANDICAP_POOL)?;
+            PerfRecord {
+                decks: Some(spec.decks),
+                dealt: spec.dealt,
+                last_boards: spec.last_boards,
+                glitch_boards: spec.glitch_boards,
+                format: spec.format,
+                ..unpinned(kind, seed)
+            }
+        }
     })
 }
 
@@ -781,6 +907,10 @@ fn play_seed(record: &PerfRecord) -> Result<Played> {
         seed: game.clone(),
         decks: decks.clone(),
         handicaps: record.handicaps.clone(),
+        dealt: record.dealt.clone(),
+        last_boards: record.last_boards.clone(),
+        glitch_boards: record.glitch_boards.clone(),
+        format: record.format,
         ..CreateGameArgs::default()
     };
     let begun = begin_game(&create_game(&args));
@@ -794,6 +924,10 @@ fn play_seed(record: &PerfRecord) -> Result<Played> {
         seed: game.clone(),
         decks,
         handicaps: record.handicaps.clone(),
+        dealt: record.dealt.clone(),
+        last_boards: record.last_boards.clone(),
+        glitch_boards: record.glitch_boards.clone(),
+        format: record.format,
         ..FoldArgs::default()
     };
     play_out(record.seed, &game, "perf", begun.state, input, policy, order)
@@ -965,6 +1099,7 @@ struct Corpus {
     handicapped: usize,
     run_start: usize,
     coop: usize,
+    shapes: usize,
     fold: FoldArgs,
     fold_seed: u32,
     fold_hash: String,
@@ -1005,6 +1140,16 @@ fn corpus() -> Result<Corpus> {
         .map(play_seed)
         .collect::<Result<Vec<_>>>()?;
 
+    let shape_games: Vec<Played> = pinned
+        .games
+        .iter()
+        .map(|(_, record)| record)
+        .filter(|record| record.kind.is_shape())
+        .collect::<Vec<_>>()
+        .into_par_iter()
+        .map(play_seed)
+        .collect::<Result<Vec<_>>>()?;
+
     let run_start_game = play_run_start(only(PerfKind::RunStart)?)?;
 
     let plain_states = take_heaviest(&plain_games);
@@ -1019,6 +1164,10 @@ fn corpus() -> Result<Corpus> {
     let run_start = run_start_states.len();
     states.extend(run_start_states);
 
+    let shape_states = take_heaviest(&shape_games);
+    let shapes = shape_states.len();
+    states.extend(shape_states);
+
     let coop_game = play_coop_game(only(PerfKind::Coop)?)?;
     let coop_states = take_heaviest_duos(std::slice::from_ref(&coop_game));
     let coop = coop_states.len();
@@ -1028,6 +1177,7 @@ fn corpus() -> Result<Corpus> {
         .iter()
         .chain(&handicapped_games)
         .chain(std::slice::from_ref(&run_start_game))
+        .chain(&shape_games)
         .reduce(|best, game| {
             if game.input.log.len() > best.input.log.len() {
                 game
@@ -1046,6 +1196,7 @@ fn corpus() -> Result<Corpus> {
         handicapped,
         run_start,
         coop,
+        shapes,
         fold: longest.input.clone(),
         fold_seed: longest.seed,
         fold_hash: longest.hash.clone(),
@@ -1232,6 +1383,8 @@ struct CorpusCounts {
     handicapped: usize,
     run_start: usize,
     coop: usize,
+    /// The states taken from the dealt, last-boards, Glitch-boards and format games (#8182).
+    shapes: usize,
     forecast_attacks: usize,
     max_forecast_attacks: usize,
     duos_forecast_attacks: usize,
@@ -1369,6 +1522,7 @@ fn measure(smoke: bool) -> Result<Report> {
             handicapped: corpus.handicapped,
             run_start: corpus.run_start,
             coop: corpus.coop,
+            shapes: corpus.shapes,
             forecast_attacks: samples.forecast_attacks / passes,
             max_forecast_attacks: samples.max_forecast_attacks,
             duos_forecast_attacks: samples.duos_forecast_attacks / passes,
@@ -1424,7 +1578,7 @@ fn judge_smoke(rows: &[Row]) -> Vec<String> {
 fn perf_table(report: &Report) -> String {
     let corpus = &report.corpus;
     let mut out = format!(
-        "perf: {} profile, {} timed pass(es) over {} states ({} hotseat, {} wide, {} plain, {} handicapped, {} run-start, {} co-op) from {} pinned games ({} retired); forecast: {} attacks (max {}); duos forecast: {} attacks; fold: fuzz seed {}, {} actions; duos fold: {} actions",
+        "perf: {} profile, {} timed pass(es) over {} states ({} hotseat, {} wide, {} plain, {} handicapped, {} run-start, {} co-op, {} shaped) from {} pinned games ({} retired); forecast: {} attacks (max {}); duos forecast: {} attacks; fold: fuzz seed {}, {} actions; duos fold: {} actions",
         report.profile,
         report.passes,
         corpus.states,
@@ -1434,6 +1588,7 @@ fn perf_table(report: &Report) -> String {
         corpus.handicapped,
         corpus.run_start,
         corpus.coop,
+        corpus.shapes,
         corpus.games.len(),
         corpus.retired.len(),
         corpus.forecast_attacks,
@@ -1467,6 +1622,8 @@ mod tests {
     use std::path::PathBuf;
 
     use indexmap::IndexSet;
+
+    use jackioh_engine::LastBoardEntry;
 
     use super::*;
 
@@ -1517,7 +1674,11 @@ mod tests {
         let games = wanted();
         let plain = PERF_SEED_LAST - PERF_SEED_FIRST + 1;
         let handicapped = PERF_HANDICAP_SEED_LAST - PERF_HANDICAP_SEED_FIRST + 1;
-        assert_eq!(games.len(), (plain + handicapped) as usize + 2, "{games:?}");
+        assert_eq!(
+            games.len(),
+            (plain + handicapped) as usize + 2 + PerfKind::SHAPE_STARTS as usize + Format::ALL.len(),
+            "{games:?}"
+        );
         for (kind, seed) in games {
             let record = dealt(kind, seed);
             assert_eq!(lint_record(&record), Vec::<String>::new(), "{kind:?} seed {seed}");
@@ -1530,6 +1691,10 @@ mod tests {
             PerfKind::Handicapped,
             PerfKind::RunStart,
             PerfKind::Coop,
+            PerfKind::Dealt,
+            PerfKind::LastBoards,
+            PerfKind::GlitchBoards,
+            PerfKind::Format,
         ] {
             assert_eq!(
                 serde_json::to_value(kind).expect("a kind serializes"),
@@ -1642,6 +1807,50 @@ mod tests {
                 "{problems:#?}"
             );
         }
+
+        // A board's ids are held to the catalog too: a gone id is told to add the marker, and a fused id
+        // of live cards is no gone id (it is no catalog key).
+        let boards = dealt(PerfKind::LastBoards, PERF_SHAPE_SEED_FIRST + 1);
+        let glitch = dealt(PerfKind::GlitchBoards, PERF_SHAPE_SEED_FIRST + 2);
+        assert_eq!(lint_record(&boards), Vec::<String>::new());
+        assert_eq!(lint_record(&glitch), Vec::<String>::new());
+        let mut gone_last = boards.clone();
+        if let Some((first, _)) = gone_last.last_boards.as_mut() {
+            first.push(LastBoardEntry {
+                def_id: "core-gone".to_string(),
+                radiant: false,
+            });
+        }
+        let mut gone_glitch = glitch.clone();
+        if let Some((_, second)) = gone_glitch.glitch_boards.as_mut() {
+            second.push(LastBoardEntry {
+                def_id: "core-gone".to_string(),
+                radiant: false,
+            });
+        }
+        for record in [&gone_last, &gone_glitch] {
+            let problems = lint_record(record);
+            assert_eq!(problems.len(), 1, "{problems:#?}");
+            assert!(
+                problems[0].starts_with("\"core-gone\" names no catalog card: mark the record retired"),
+                "{problems:#?}"
+            );
+            let retired = PerfRecord {
+                retired: Some("core-gone left the catalog in a test's patch".to_string()),
+                ..record.clone()
+            };
+            assert_eq!(lint_record(&retired), Vec::<String>::new());
+        }
+        for record in [&boards, &glitch] {
+            let marked = PerfRecord {
+                retired: Some("all ids still ship".to_string()),
+                ..record.clone()
+            };
+            assert_eq!(
+                lint_record(&marked),
+                ["retired but every id still resolves: drop the marker"]
+            );
+        }
         let _ = fs::remove_dir_all(&dir);
     }
 
@@ -1673,7 +1882,89 @@ mod tests {
         let handicapped = dealt(PerfKind::Handicapped, PERF_HANDICAP_SEED_FIRST);
         let run_start = dealt(PerfKind::RunStart, PERF_RUN_START_SEED);
         let coop = dealt(PerfKind::Coop, PERF_COOP_SEED);
+        let [dealt_seats, last_boards, glitch_boards, format] = [
+            PerfKind::Dealt,
+            PerfKind::LastBoards,
+            PerfKind::GlitchBoards,
+            PerfKind::Format,
+        ]
+        .map(|kind| {
+            let (kind, seed) = shape_games()
+                .into_iter()
+                .find(|(shaped, _)| *shaped == kind)
+                .expect("the shape is wanted");
+            dealt(kind, seed)
+        });
+        let mismatch = format!(
+            "format seed {} is the {} game, not {}'s: its format is the one at its slot of Format::ALL",
+            format.seed,
+            Format::ALL[0],
+            Format::Classic
+        );
         let cases = [
+            (
+                PerfRecord {
+                    dealt: None,
+                    ..dealt_seats.clone()
+                },
+                "dealt requires dealt",
+            ),
+            (
+                PerfRecord {
+                    last_boards: None,
+                    ..last_boards.clone()
+                },
+                "last-boards requires lastBoards",
+            ),
+            (
+                PerfRecord {
+                    glitch_boards: None,
+                    ..glitch_boards.clone()
+                },
+                "glitch-boards requires glitchBoards",
+            ),
+            (
+                PerfRecord {
+                    format: None,
+                    ..format.clone()
+                },
+                "format requires format",
+            ),
+            (
+                PerfRecord {
+                    last_boards: last_boards.last_boards.clone(),
+                    ..plain.clone()
+                },
+                "plain cannot set lastBoards",
+            ),
+            (
+                PerfRecord {
+                    glitch_boards: last_boards.last_boards.clone(),
+                    ..last_boards.clone()
+                },
+                "last-boards cannot set glitchBoards",
+            ),
+            (
+                PerfRecord {
+                    dealt: dealt_seats.dealt.clone(),
+                    ..format.clone()
+                },
+                "format cannot set dealt",
+            ),
+            (
+                PerfRecord {
+                    format: format.format,
+                    ..dealt_seats.clone()
+                },
+                "dealt cannot set format",
+            ),
+            (
+                PerfRecord {
+                    format: Some(Format::Classic),
+                    ..format.clone()
+                },
+                &mismatch,
+            ),
             (
                 PerfRecord {
                     handicaps: handicapped.handicaps.clone(),
@@ -1786,6 +2077,126 @@ mod tests {
             )
         );
         let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn a_missing_or_second_live_shape_record_is_named() {
+        register_all();
+        let dir = scratch("shapes");
+        let version = CATALOG_VERSION;
+        let shapes = shape_games();
+        for (kind, seed) in &shapes {
+            let record = dealt(*kind, *seed);
+            write(&dir, &format!("{}-{seed}-{version}.json", kind.as_str()), &record);
+        }
+        let (last_kind, last_seed) = *shapes.last().expect("a shape is wanted");
+        let last = format!("{}-{last_seed}-{version}.json", last_kind.as_str());
+        fs::remove_file(dir.join(&last)).expect("the record is removed");
+        let (dealt_kind, dealt_seed) = shapes[0];
+        write(
+            &dir,
+            &format!("{}-{dealt_seed}-{version}-2.json", dealt_kind.as_str()),
+            &dealt(dealt_kind, dealt_seed),
+        );
+        let (_, problems) = read_corpus(&dir).unwrap_or_else(|error| panic!("{error:#}"));
+        assert_eq!(problems.len(), 1, "{problems:#?}");
+        assert_eq!(
+            problems[0],
+            format!(
+                "dealt-{dealt_seed}-{version}.json: a second live record of dealt seed {dealt_seed}: keep one"
+            )
+        );
+        let Err(error) = pinned_games(&dir) else {
+            panic!("a corpus missing a shape's record must fail");
+        };
+        let message = format!("{error:#}");
+        assert!(
+            message.contains(&format!(
+                "no live record of {} seed {last_seed}: `cargo jackioh perf --pin` deals one",
+                last_kind.as_str()
+            )),
+            "{message}"
+        );
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn a_new_format_variant_needs_a_record() {
+        let formats = shape_games()
+            .into_iter()
+            .filter(|(kind, _)| *kind == PerfKind::Format)
+            .count();
+        assert_eq!(formats, Format::ALL.len());
+        assert_eq!(
+            wanted()
+                .iter()
+                .filter(|(kind, _)| *kind == PerfKind::Format)
+                .count(),
+            Format::ALL.len()
+        );
+        for (slot, format) in Format::ALL.iter().enumerate() {
+            let seed = PERF_SHAPE_SEED_FIRST + PerfKind::SHAPE_STARTS + slot as u32;
+            assert_eq!(shape_format(seed), Some(*format), "seed {seed}");
+            assert!(wanted().contains(&(PerfKind::Format, seed)), "seed {seed}");
+        }
+        let past = PERF_SHAPE_SEED_FIRST + PerfKind::SHAPE_STARTS + Format::ALL.len() as u32;
+        assert_eq!(shape_format(past), None);
+        for (_, seed) in shape_games() {
+            assert!(spec_for_seed(seed).is_ok(), "seed {seed}");
+            assert!(
+                seed > PERF_SEED_LAST && seed < PERF_HANDICAP_SEED_FIRST,
+                "seed {seed}"
+            );
+        }
+    }
+
+    #[test]
+    fn each_shape_game_opens_in_its_shape() {
+        register_all();
+        for (kind, seed) in shape_games() {
+            let record = dealt(kind, seed);
+            let played = play_seed(&record).unwrap_or_else(|error| panic!("{error:#}"));
+            assert!(!played.input.log.is_empty(), "{kind:?} seed {seed}");
+            assert_eq!(played.input.dealt, record.dealt, "{kind:?} seed {seed}");
+            assert_eq!(
+                played.input.last_boards, record.last_boards,
+                "{kind:?} seed {seed}"
+            );
+            assert_eq!(
+                played.input.glitch_boards, record.glitch_boards,
+                "{kind:?} seed {seed}"
+            );
+            assert_eq!(played.input.format, record.format, "{kind:?} seed {seed}");
+            let folded = fold(&played.input);
+            assert!(folded.errors.is_empty(), "{:?}", folded.errors.first());
+            assert_eq!(hash_state(&folded.state), played.hash, "{kind:?} seed {seed}");
+
+            let decks = record.decks.clone().expect("a shape record has decks");
+            let (game, _, _) = golden_streams(kind, seed);
+            let opened = |args: CreateGameArgs| begin_game(&create_game(&args)).state;
+            let plain = opened(CreateGameArgs {
+                seed: game.clone(),
+                decks: decks.clone(),
+                ..CreateGameArgs::default()
+            });
+            let shaped = opened(CreateGameArgs {
+                seed: game,
+                decks,
+                dealt: record.dealt.clone(),
+                last_boards: record.last_boards.clone(),
+                glitch_boards: record.glitch_boards.clone(),
+                format: record.format,
+                ..CreateGameArgs::default()
+            });
+            assert_ne!(hash_state(&plain), hash_state(&shaped), "{kind:?} seed {seed}");
+            match kind {
+                PerfKind::Dealt => assert!(record.dealt.as_ref().is_some_and(|seats| !seats.is_empty())),
+                PerfKind::LastBoards => assert!(shaped.last_boards.is_some()),
+                PerfKind::GlitchBoards => assert!(shaped.glitch_boards.is_some()),
+                PerfKind::Format => assert_eq!(shaped.format, record.format),
+                _ => panic!("{kind:?} is no shape"),
+            }
+        }
     }
 
     #[test]
@@ -2029,6 +2440,7 @@ mod tests {
                 handicapped: 1,
                 run_start: 1,
                 coop: 1,
+                shapes: 1,
                 forecast_attacks: 13,
                 max_forecast_attacks: 14,
                 duos_forecast_attacks: 15,
@@ -2058,7 +2470,7 @@ mod tests {
         );
         assert!(lines[0].contains("fuzz seed 7, 12 actions"), "{table}");
         assert!(
-            lines[0].contains("1 co-op) from 1 pinned games (0 retired); "),
+            lines[0].contains("1 co-op, 1 shaped) from 1 pinned games (0 retired); "),
             "{table}"
         );
         assert!(lines[0].contains("duos fold: 18 actions"), "{table}");
