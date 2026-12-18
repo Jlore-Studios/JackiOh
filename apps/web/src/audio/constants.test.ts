@@ -286,7 +286,7 @@ describe("audio constants", () => {
     expect(MUSIC_LOW_HEALTH_FRACTION).toBe(0.25);
     expect(MUSIC_DECODED_MAX).toBe(3);
     expect(MUSIC_BYTES_MAX).toBe(8);
-    expect(MUSIC_BUDGET_BYTES).toBe(64 * 1024 * 1024); // R8016000 + R8017000: 64 MiB for #162 to #196 and #209 to #215 together (R8012000: 61, R5677002: 60, R5222001: 54, R4596000: 51, R3572000: 49)
+    expect(MUSIC_BUDGET_BYTES).toBe(65 * 1024 * 1024); // R8016000: 64 MiB until the Vainglorious #162 to #196 intros (R8011000: 63 until #4 to #44's, R8017000: 62 until #209 to #215's, R8012000: 61 until the #54 to #80 ones, R5677002: 60, R5222001: 54, R4596000: 51, R3572000: 49)
   });
 
   it("pins the v0.2.X polish stings, pans and ducks", () => {

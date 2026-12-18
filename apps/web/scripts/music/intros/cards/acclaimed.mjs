@@ -15,4 +15,6 @@ export const CARDS = [
   // ---- Vainglorious #8016: derived ----
   // Miho's disciple brings the star on stage: the red carpet.
   { card: "vainglorious-179", family: "acclaimed", name: "Miho Main", set: "Vainglorious", type: "Unit", tags: ["Human", "Acclaimed", "Disciple"], rarity: "Legendary" },
+  // Tagged Acclaimed; Heroic names no family: the acclaimed family's red carpet.
+  { card: "vainglorious-038", family: "acclaimed", name: "Miho", set: "Vainglorious", type: "Unit", tags: ["Heroic", "Acclaimed"], rarity: "Mythic" },
 ];

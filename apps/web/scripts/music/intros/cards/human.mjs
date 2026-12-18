@@ -72,4 +72,9 @@ export const CARDS = [
   // ---- Vainglorious #8016: derived ----
   // A jumping skirmisher: the rogue's tango.
   { card: "vainglorious-162", family: "human", sub: "rogue", name: "Joule", set: "Vainglorious", type: "Unit", tags: ["Human"], rarity: "Legendary" },
+  // ---- Vainglorious (#8011): derived ----
+  // Tagged Human, a stargazer who calls stars down on the field: the scholar's chamber strings.
+  { card: "vainglorious-018", family: "human", sub: "scholar", name: "Celeste", set: "Vainglorious", type: "Unit", tags: ["Human"], rarity: "Legendary" },
+  // Tagged Human, an Acclaimed lure who baits the enemy with a Grumpjaw: the rogue's sneak, as Kwzka's.
+  { card: "vainglorious-036", family: "human", sub: "rogue", name: "Tanyay", set: "Vainglorious", type: "Unit", tags: ["Human", "Acclaimed"], rarity: "Legendary" },
 ];
