@@ -51056,15 +51056,6 @@
       "failures": 0,
       "feedback_since": "2026-12-18T12:36:08Z",
       "forced": false,
-      "handoff": {
-        "at": "2026-12-18T13:05:01Z",
-        "family": "claude",
-        "kind": "work",
-        "notes": "\n## State (CI fix)\n- comment density test failed on crates/ai; shortened trap_reveal comment (both runs still recorded). Test passes locally.\n",
-        "provider": "claude-3",
-        "reason": "built and checked; its own review run, on this subscription, reviews it next",
-        "trail": "- Bash: {\"command\": \"cargo test --test acceptance -p jackioh-tools --features jackioh-engine/testkit,jackioh-engine/ts -- --exact comments_density_stays_under_each_ceiling 2>&1 | tail -15; git diff origin/ma\u2026\n- Bash: {\"command\": \"git diff origin/main...HEAD | grep '^[+-]' ; \"}\n- Bash: {\"command\": \"python3 -I - <<'EOF'\\np='crates/ai/src/config.rs'\\ns=open(p).read()\\na=s.index(\\\" // R7322000: an untuned start, as R5247000's. #7921\\\")\\nb=s.index(\\\" trap_reveal: 0.5,\\\")\\nnew=\\\"\\\"\\\" //\u2026\n- Bash: {\"command\": \"cargo fmt --check && echo ok; cargo jackioh comments check 2>&1 | tail -1; cargo jackioh spec check 2>&1 | tail -1; printf '\\\\n## State (CI fix)\\\\n- comment density test failed on crates\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: fork-screen the AI's trap-reveal price on the improve-dev fork screen\"} --> CI failed because my comment on `trap_reveal` was too long. `comments_density_stays_under_each_ceiling` failed on `crates/ai`, which sat at 170003 ppm against a ceiling of 16996\u2026"
-      },
       "interruptions": 0,
       "issue": 7921,
       "kind": "review",
