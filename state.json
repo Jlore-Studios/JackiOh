@@ -63889,11 +63889,11 @@
       "verdict_rounds": 0,
       "votes": {
         "approvals": [],
-        "builder": "muse",
-        "built_by": "muse-3",
+        "builder": "claude",
+        "built_by": "claude-1",
         "rejections": [],
         "reviews": [],
-        "sha": "936df916c68b3edadf44d82f5f24b1c8835fefb3",
+        "sha": "4829b5211aa8dad45b22242e44066fd18caa9aff",
         "tiers": {}
       }
     },
