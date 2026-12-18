@@ -21,10 +21,10 @@ import (
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/work"
 )
 
-// The committed Claude accounts plan (and survey, and judge) at their seat's effort and build at `high`, on
-// Opus and Sonnet alike, by the aliases that follow each release (#5846), with Sonnet at `high` on every
+// The committed Claude accounts survey and judge at their seat's effort, and plan (`plan_effort`, #8157) and
+// build at `high`, on Opus and Sonnet alike, by the aliases that follow each release (#5846), with Sonnet at `high` on every
 // account; a fix and a review keep their own; Muse, with no `build_effort`, builds at its seat's.
-func TestSurveyOn_PlansAtTheSeatsEffortAndBuildsAtBuildEffort(t *testing.T) {
+func TestSurveyOn_SurveysAtTheSeatsEffortAndPlansAndBuildsAtTheirOwn(t *testing.T) {
 	pool := config.Load("", map[string]string{}).Pool
 	claude := pool.Get("claude-3")
 	seats := pool.Seats(claude)
@@ -38,14 +38,14 @@ func TestSurveyOn_PlansAtTheSeatsEffortAndBuildsAtBuildEffort(t *testing.T) {
 		}
 		return got
 	}
-	assertEqual(t, efforts(opus), map[string]string{"plan": "xhigh", "suggest": "xhigh", "judge": "xhigh",
+	assertEqual(t, efforts(opus), map[string]string{"plan": "high", "suggest": "xhigh", "judge": "xhigh",
 		"build": "high", "revise": "high", "fix": "high", "review": "high"})
 	assertEqual(t, efforts(sonnet)["build"], "high")
 	for _, p := range pool.Ordered() {
 		if p.CLI == "claude" {
 			seats := pool.Seats(p)
-			assertEqual(t, []string{p.BuildEffort, seats[0].Model, seats[1].Model, seats[1].Effort},
-				[]string{"high", "opus", "sonnet", "high"}, p.ID)
+			assertEqual(t, []string{p.BuildEffort, p.PlanEffort, seats[0].Model, seats[1].Model, seats[1].Effort},
+				[]string{"high", "high", "opus", "sonnet", "high"}, p.ID)
 		}
 	}
 	muse := pool.Get("muse-1")
