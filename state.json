@@ -64754,7 +64754,7 @@
       }
     },
     "8292": {
-      "action": "revise",
+      "action": "review",
       "asks": [],
       "audit_tier": "",
       "ci_early": true,
@@ -64792,11 +64792,13 @@
       },
       "interruptions": 0,
       "issue": 8246,
-      "kind": "revise",
+      "kind": "review",
       "last_findings": [],
-      "live": "fixing-ci",
+      "live": "reviewing",
       "merge_owner": "muse-4",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-18T22:38:21Z",
         "from_run": "50394267994",
         "gates": [
           {
@@ -64933,7 +64935,7 @@
       "review_floor": "",
       "review_notes": "",
       "round_tier": "medium",
-      "run_id": "50394267994",
+      "run_id": "pending:576637a3-1797633472",
       "runs_on": "ubuntu-latest",
       "session": {
         "action": "revise",
@@ -64953,7 +64955,7 @@
         "run": "50394267994"
       },
       "source": "",
-      "started_at": "2026-12-18T21:41:46Z",
+      "started_at": "2026-12-18T22:38:21Z",
       "stop_requested": false,
       "taken_asks": [],
       "verdict_rounds": 0,
@@ -66449,9 +66451,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-18T22:24:27Z",
+    "at": "2026-12-18T22:38:21Z",
     "url": "",
-    "what": "suggestions (rules) on muse-4"
+    "what": "review #8292 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-18T22:31:22Z",
