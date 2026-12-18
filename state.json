@@ -61226,15 +61226,8 @@
       "taken_asks": []
     },
     "8217": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "50249672919",
-        "model": "sonnet",
-        "provider": "claude-7",
-        "since": "2026-12-18T07:43:29Z",
-        "until": "2026-12-18T08:13:29Z"
-      },
       "difficulty_by": {
         "at": "2026-12-18T07:43:19Z",
         "difficulty": "medium",
@@ -61253,10 +61246,9 @@
         "reason": "planned on sonnet",
         "trail": "- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-8217/apps/web/src/net/storage.ts\"}\n- Grep: {\"pattern\": \"(local|session)Storage\\\\.getItem|readRaw\", \"path\": \"/home/runner/work/_temp/work/item-8217/apps/web/src\", \"output_mode\": \"content\"}\n- said: Tests also call getItem; restrict to non-test files.\n- Bash: {\"command\": \"cd apps/web/src && grep -rnE \\\"(local|session)Storage\\\\.getItem|readRaw|\\\\.getItem\\\\(\\\" --include=*.ts --include=*.tsx . | grep -vE \\\"\\\\.test\\\\.|/test/\\\" ; sed -n 30,60p stats/PlainText.\u2026\n- Bash: {\"command\": \"sed -n 290,306p i18n/i18n.ts; grep -n \\\"import\\\" i18n/i18n.ts | head -20; grep -rln \\\"countLocaleVisit\\\" . ; ls net/storage*; grep -n \\\"^it(\\\\|^describe\\\\|^test(\\\" net/storage.test.ts | \u2026\n- Bash: {\"command\": \"sed -n 1,55p net/storage.test.ts; grep -n \\\"countLocaleVisit\\\\|throw\\\\|getItem\\\\|setItem\\\" i18n/LanguageButton.test.tsx | head -20; grep -rn \\\"Storage.prototype\\\\|spyOn(.*Storage\\\" stats\u2026\n- Bash: {\"command\": \"cat > /home/runner/work/_temp/work/item-8217/.bot-plan.md <<'EOF'\\n## Decisions\\n\\n- **Signature:** `export function getStoredRaw(key: string, store: Pick<Storage, \\\"getItem\\\"> | null = \u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"Client-only refactor of five files under apps/web/src with a small helper and tests; none of the hard-rule lines (engine, AI, cross-crate design, migration, ~40 files) holds.\"} -->"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-7",
       "owner_since": "2026-12-18T07:37:38Z",
       "owner_why": "handed off from `muse-2`: `muse-2` is busy: its lanes are all taken",
@@ -61269,9 +61261,9 @@
       "provider": "claude-7",
       "queued_at": "2026-12-18T07:35:39Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "50249672919",
+      "run_id": "pending:81213732-1797580010",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-18T07:37:38Z",
+      "started_at": "2026-12-18T07:47:37Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -61279,9 +61271,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-18T07:46:37Z",
+    "at": "2026-12-18T07:47:37Z",
     "url": "",
-    "what": "build #8216 on muse-2"
+    "what": "build #8217 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-18T07:35:58Z",
