@@ -63604,17 +63604,17 @@
       "ci_sha": "4e409f58c8cfcc38a37fe904d82a815c798badea",
       "cleared": {
         "approver": {
-          "family": "muse",
-          "model": "muse-spark-1.3-contributor",
-          "provider": "muse-3",
-          "tier": "medium"
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-8",
+          "tier": "strong"
         },
-        "at": "2026-12-18T20:14:49Z",
-        "built_by": "muse-3",
+        "at": "2026-12-18T21:26:37Z",
+        "built_by": "claude-8",
         "by": "`claude` (strong)",
-        "carried_from": "ea1724ded0691bc14edf4cf4a251bf4518e413ca",
-        "resolved_by": "`muse` (medium)",
-        "sha": "4e409f58c8cfcc38a37fe904d82a815c798badea"
+        "carried_from": "4e409f58c8cfcc38a37fe904d82a815c798badea",
+        "resolved_by": "`claude` (strong)",
+        "sha": "208ab6551778784c0b8f22a99d7c9e2a23c5b541"
       },
       "died": 0,
       "difficulty": "medium",
@@ -63635,7 +63635,7 @@
       "kind": "revise",
       "last_findings": [],
       "live": "resolving",
-      "merge_owner": "muse-3",
+      "merge_owner": "claude-8",
       "pending_request": false,
       "provider": "claude-8",
       "question": "",
