@@ -64669,7 +64669,16 @@
       "failures": 0,
       "feedback_since": "2026-12-18T14:09:13Z",
       "issue": 8258,
-      "kind": "revise"
+      "kind": "revise",
+      "votes": {
+        "approvals": [],
+        "builder": "muse",
+        "built_by": "muse-3",
+        "rejections": [],
+        "reviews": [],
+        "sha": "829bc134a0b5e0afc66d448f9d50b4ceffe4cfb4",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "0aed8839a3551c80",
