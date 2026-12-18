@@ -7,7 +7,7 @@ use serde_json::{Map, Value};
 #[path = "support.rs"]
 pub mod support;
 
-use support::{jackioh, stderr, stdout};
+use support::{jackioh, stderr, stdout, strings};
 
 fn due_empty_base() -> Map<String, Value> {
     let output: Output = jackioh(&["sweep", "--due", ""]);
@@ -35,19 +35,6 @@ fn assert_null_or_integer(object: &Map<String, Value>, key: &str) {
         Some(Value::Number(number)) if number.is_i64() || number.is_u64() => {}
         other => panic!("`{key}` is neither null nor an integer: {other:?}"),
     }
-}
-
-fn strings<'a>(object: &'a Map<String, Value>, key: &str) -> Vec<&'a str> {
-    let Some(Value::Array(items)) = object.get(key) else {
-        panic!("`{key}` is no array in {object:?}");
-    };
-    items
-        .iter()
-        .map(|item| {
-            item.as_str()
-                .unwrap_or_else(|| panic!("`{key}` holds a non-string: {item:?}"))
-        })
-        .collect()
 }
 
 fn due_with_base(base: &str) -> Map<String, Value> {

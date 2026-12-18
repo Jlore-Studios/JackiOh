@@ -72,7 +72,7 @@ function Lot(props: { option: PendingOption; money: Money; onPick: () => void })
         onClick={props.onPick}
         {...inspect.handlers}
       >
-        <CardFace face={face} layout="full" eagerArt />
+        <CardFace face={face} layout="full" eagerArt fetchPriority="high" />
         <span className="market-caption">{caption}</span>
         <span className="market-price">{priced(price, props.money)}</span>
       </button>

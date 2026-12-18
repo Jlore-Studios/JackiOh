@@ -649,6 +649,28 @@ describe("R1297000 the deck slots", () => {
   });
 });
 
+describe("#8252 the account's picks read through the shared storage reader", () => {
+  it("#8252 the account picks read as the defaults from blocked, malformed or non-object storage", () => {
+    writeCosmetics(PICKS);
+    resetCosmeticsForTests();
+    expect(readCosmetics()).toMatchObject(PICKS);
+
+    for (const raw of ["{not json", "5", '"x"', "true", "null", "[]"]) {
+      localStorage.setItem(COSMETICS_SETTINGS_KEY, raw);
+      resetCosmeticsForTests();
+      expect(readCosmetics(), raw).toEqual(DEFAULT_CARD_COSMETICS);
+    }
+
+    localStorage.setItem(COSMETICS_SETTINGS_KEY, JSON.stringify({ foil: PICKS.foil }));
+    const blocked = vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
+      throw new Error("blocked");
+    });
+    resetCosmeticsForTests();
+    expect(readCosmetics()).toEqual(DEFAULT_CARD_COSMETICS);
+    blocked.mockRestore();
+  });
+});
+
 describe("R1655000 the picks of each card", () => {
   const ANCHOR = { left: 600, top: 200, width: 100, height: 140 };
   /** Two cards, the one with picks of its own and the one without. */
@@ -707,6 +729,26 @@ describe("R1655000 the picks of each card", () => {
     localStorage.setItem(CARD_PICKS_SETTINGS_KEY, "{not json");
     resetCosmeticsForTests();
     expect(readCardPicks(OWN)).toEqual({});
+  });
+
+  it("#8252 the card picks read as none from blocked, malformed, array or primitive storage", () => {
+    writeCardPick(OWN, "foil", PICKS.foil);
+    resetCosmeticsForTests();
+    expect(readCardPicks(OWN)).toEqual({ foil: PICKS.foil });
+
+    for (const raw of ["{not json", "5", '"x"', "true", "null", "[]", JSON.stringify([{ [OWN]: { foil: PICKS.foil } }])]) {
+      localStorage.setItem(CARD_PICKS_SETTINGS_KEY, raw);
+      resetCosmeticsForTests();
+      expect(readCardPicks(OWN), raw).toEqual({});
+    }
+
+    localStorage.setItem(CARD_PICKS_SETTINGS_KEY, JSON.stringify({ [OWN]: { foil: PICKS.foil } }));
+    const blocked = vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
+      throw new Error("blocked");
+    });
+    resetCosmeticsForTests();
+    expect(readCardPicks(OWN)).toEqual({});
+    blocked.mockRestore();
   });
 
   it("stored card picks ignore proto ids (#4015)", () => {

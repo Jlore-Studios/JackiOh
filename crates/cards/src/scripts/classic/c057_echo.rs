@@ -1,4 +1,4 @@
-//! C #57 Echo (SPEC §8.6 row 57; §6.2, §10.1; R70, R243, R381, R386, R399, R545, R546, R547, R767000, R2179002, R3048000, R279, R97).
+//! C #57 Echo (SPEC §8.6 row 57; §6.2, §10.1; R70, R243, R381, R386, R399, R545, R546, R547, R767000, R2179002, R3048000, R279, R97, R7203031).
 //! The card is a flag and a record; the text it has is a subsystem. `lastSpell` is overwritten by every Spell play and cast, never by a cast on draw (R2179002), never cleared; a countered Spell was never played. In hand the view carries that face under Echo's name (R243).
 //! - `copiesLastSpell`: the running text is the last Spell's face (R399); X is up to the mana left once Echo's (1) is paid (R545); the copy is fixed as the play begins, in hand and in a deck it follows the record live (R546, R547).
 //! - `copyFallback`: with none played, The Coin's base-face text, recorded as the Spell copied (R3048000).
@@ -430,41 +430,42 @@ mod tests {
             }
 
             #[test]
-            fn r399_a_fused_pile_on_back_at_the_bottom_of_its_deck_is_still_the_last_spell_and_echo_has_its_text() {
-                crate::register_all();
-                // Part 40's sweep (`sweep:easy:core-076:2`): Pile On with Book Worm fused in (R77, R179) goes
-                // back to the bottom of its deck by Pile On's own clause, where neither player sees it.
-                let mut s = scenario(json!({
-                    "active": "p2",
-                    "p1": { "hand": [ECHO, VANILLA], "library": [STOCKPILE, MENACE, VANILLA, STOCKPILE] },
-                    "p2": { "hand": [PILE_ON], "field": [VANILLA], "library": [STOCKPILE, STOCKPILE] },
-                }));
-                let fused = subsystems::rebuild_fused_def(s.state_mut(), FUSED_PILE_ON, PlayerId::P2)
-                    .expect("Pile On and Book Worm fuse");
-                assert_eq!(fused.type_, CardType::Spell);
-                let pile_on = s.card(PILE_ON).id.clone();
-                s.card_mut(&pile_on).def_id = FUSED_PILE_ON.to_string();
-                s.play(&pile_on, json!({}));
-                s.end_turn();
-                assert_eq!(s.pile(PlayerId::P2, "library").last().map(|card| card.id.clone()), Some(pile_on));
-                assert_eq!(js(&last_spell_played(s.state())), json!({ "defId": FUSED_PILE_ON, "radiant": false }));
-                assert!(s.state().transient_defs.contains_key(FUSED_PILE_ON));
+            fn r399_r7203031_a_fused_pile_on_back_at_the_bottom_of_its_deck_is_still_the_last_spell_and_echo_has_its_text() {
+                crate::under_kept(PILE_ON, crate::scripts::classic::c060_pile_on::script_before_7203(), || {
+                    // Part 40's sweep (`sweep:easy:core-076:2`): Pile On with Book Worm fused in (R77, R179) goes
+                    // back to the bottom of its deck by the clause Pile On had before issue #7203 (R7203031), where neither player sees it.
+                    let mut s = scenario(json!({
+                        "active": "p2",
+                        "p1": { "hand": [ECHO, VANILLA], "library": [STOCKPILE, MENACE, VANILLA, STOCKPILE] },
+                        "p2": { "hand": [PILE_ON], "field": [VANILLA], "library": [STOCKPILE, STOCKPILE] },
+                    }));
+                    let fused = subsystems::rebuild_fused_def(s.state_mut(), FUSED_PILE_ON, PlayerId::P2)
+                        .expect("Pile On and Book Worm fuse");
+                    assert_eq!(fused.type_, CardType::Spell);
+                    let pile_on = s.card(PILE_ON).id.clone();
+                    s.card_mut(&pile_on).def_id = FUSED_PILE_ON.to_string();
+                    s.play(&pile_on, json!({}));
+                    s.end_turn();
+                    assert_eq!(s.pile(PlayerId::P2, "library").last().map(|card| card.id.clone()), Some(pile_on));
+                    assert_eq!(js(&last_spell_played(s.state())), json!({ "defId": FUSED_PILE_ON, "radiant": false }));
+                    assert!(s.state().transient_defs.contains_key(FUSED_PILE_ON));
 
-                assert_eq!(
-                    echo_plays(&s, PlayerId::P1).iter().map(|play| (play["targets"].clone(), play["x"].clone())).collect::<Vec<_>>(),
-                    vec![(Value::Null, Value::Null)],
-                );
-                assert_eq!(
-                    own_view(&s, PlayerId::P1).map(|card| card["copies"]["defId"].clone()),
-                    Some(json!(FUSED_PILE_ON)),
-                );
-                let permanents = s.pile(PlayerId::P1, "library").iter().filter(|card| card.def_id != STOCKPILE).count();
-                assert_eq!(permanents, 2, "p1 drew its top Stockpile; a Menace and a Vanilla are left to Recruit");
-                s.play(ECHO, json!({}));
-                s.expect_mana(PlayerId::P1, 3);
-                assert!(s.pile(PlayerId::P1, "library").iter().all(|card| card.def_id == STOCKPILE));
-                let units = (1..=5).filter(|lane| s.unit(PlayerId::P1, *lane).is_some()).count();
-                assert_eq!(units, permanents);
+                    assert_eq!(
+                        echo_plays(&s, PlayerId::P1).iter().map(|play| (play["targets"].clone(), play["x"].clone())).collect::<Vec<_>>(),
+                        vec![(Value::Null, Value::Null)],
+                    );
+                    assert_eq!(
+                        own_view(&s, PlayerId::P1).map(|card| card["copies"]["defId"].clone()),
+                        Some(json!(FUSED_PILE_ON)),
+                    );
+                    let permanents = s.pile(PlayerId::P1, "library").iter().filter(|card| card.def_id != STOCKPILE).count();
+                    assert_eq!(permanents, 2, "p1 drew its top Stockpile; a Menace and a Vanilla are left to Recruit");
+                    s.play(ECHO, json!({}));
+                    s.expect_mana(PlayerId::P1, 3);
+                    assert!(s.pile(PlayerId::P1, "library").iter().all(|card| card.def_id == STOCKPILE));
+                    let units = (1..=5).filter(|lane| s.unit(PlayerId::P1, *lane).is_some()).count();
+                    assert_eq!(units, permanents);
+                });
             }
         }
 

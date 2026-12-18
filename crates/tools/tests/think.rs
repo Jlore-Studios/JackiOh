@@ -11,13 +11,8 @@
 #[path = "support.rs"]
 pub mod support;
 
-use support::{jackioh, stderr, stdout};
+use support::{HOTSEAT, jackioh, stderr, stdout};
 
-/// The hotseat game e2e spec 01 recorded, read by the `think.rs` unit tests.
-const HOTSEAT: &str = concat!(
-    env!("CARGO_MANIFEST_DIR"),
-    "/../engine/tests/golden/01-hotseat-full-game.json"
-);
 /// #6741: the seed and Stinkyscape++ decks `spp_game` plays.
 const SPP_GAME: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/spp-1v1-think.json");
 const SPP_ACTIONS: usize = 36;
