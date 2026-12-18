@@ -912,13 +912,12 @@ pub fn legal_x_values(state: &GameState, player: PlayerId, card: &CardInstance) 
         .collect()
 }
 
-/// R7203032: whether the player picks a "Tribute X" on the play (S #86), which prices nothing.
+/// R7203032: whether the play picks a Tribute X (S #86).
 pub fn chooses_tribute_x(state: &GameState, card: &CardInstance) -> bool {
     crate::scripts::flags_of(state, card).tribute_x == Some(true)
 }
 
-/// R7203032: every Tribute X the player can pay, `MIN_CHOSEN_X` up to their units' Tribute worth, at most
-/// `X_CEILING`.
+/// R7203032: the payable Tribute Xs, at most `X_CEILING`.
 pub fn tribute_x_values(state: &GameState, player: PlayerId, card: &CardInstance) -> Vec<i32> {
     let worth = tribute_total(state, &legal_tribute_units(state, player, card));
     (MIN_CHOSEN_X..=worth.min(X_CEILING)).collect()
@@ -988,7 +987,7 @@ pub fn tribute_cost_of(state: &GameState, card: &CardInstance) -> i32 {
         .find(|decl| decl.kind == PromptKind::Tribute)
         .and_then(|decl| decl.amount);
     let flagged = crate::scripts::script_of(state, card).flags();
-    // R7203032: a chosen Tribute X is the play's X, its least before one is chosen.
+    // R7203032: the chosen X, else its least.
     if flagged.tribute_x == Some(true) {
         return card.x.unwrap_or(MIN_CHOSEN_X).max(0);
     }
@@ -2161,7 +2160,7 @@ fn face_down_play_actions(
             if paid.is_empty() {
                 continue;
             }
-            // R783004: a Cloaked card pays its own price, Tribute included; R7203032: at its Tribute X.
+            // R783004: a Cloaked card pays its own price, Tribute included.
             let tribute_probe = if chooses_tribute_x(state, card) {
                 &price.probe
             } else {
@@ -2348,7 +2347,7 @@ fn why_unplayable(
     // cheapest unpayable price; none unbanned means no legal X (#7162).
     let prices = play_prices(state, player, card);
     if prices.is_empty() && chooses_tribute_x(state, card) {
-        // R7203032: no Tribute X is payable, so its least Tribute is the reason (R979000).
+        // R7203032: no Tribute X is payable (R979000).
         if let Err(error) = refuse_tributes(state, player, card, None) {
             return Some(error.message);
         }
@@ -2631,7 +2630,7 @@ pub fn priced_play_actions(
         let bound = declares_bound_tribute(state, &face);
         // #1889: payable choices ignore Tribute set and zone, so list once per price that offers a zone.
         let mut payable: Option<Vec<PlayChoices>> = None;
-        // R5865400: a Mighty Tribute premium pays its own sets; R7203032: so does each Tribute X.
+        // R5865400: a Mighty Tribute premium pays its own sets, as does a Tribute X.
         let premium_sets;
         let sets = if crate::heroic::mighty_tribute(state, &probe) > 0 || chooses_tribute_x(state, card) {
             premium_sets = legal_tribute_sets(state, player, &probe);
@@ -2918,7 +2917,7 @@ pub(crate) fn refuse_x(
         }
         return why_x_refused(state, player, x.unwrap_or(0), Some(most_x(state, player, card)));
     }
-    // R7203032: a Tribute X from 1 to the Tribute its player can pay.
+    // R7203032: a Tribute X.
     if chooses_tribute_x(state, card) {
         return match x {
             Some(x) if tribute_x_values(state, player, card).contains(&x) => Ok(()),
@@ -3268,7 +3267,7 @@ pub fn why_choices_refused(
     }
     refuse_x(state, player, card, action.x)?;
     refuse_embiggen(state, card, action.embiggen)?;
-    // R5865400: stamped, so a Mighty premium's Tribute is asked; R7203032: and the chosen Tribute X.
+    // R5865400: stamped, so a Mighty premium's Tribute is asked.
     let tributed = if chooses_tribute_x(state, card) {
         stamped_for_play(state, card, action.x, action.embiggen)
     } else {

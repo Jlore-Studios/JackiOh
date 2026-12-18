@@ -623,7 +623,7 @@ pub fn validate_play(
     let action: &PlayAction = &owned;
     why_choices_refused(sink.state, player, &card, action)?;
 
-    // R7203032: a Tribute X is stamped as a chosen X is.
+    // R7203032: stamped like a chosen X.
     let chooses = chooses_x(sink.state, &card) || crate::play_choices::chooses_tribute_x(sink.state, &card);
     // R5865400: a Heroic card's Mighty terms stamp it as an embiggen price does.
     let embiggens = matches!(
