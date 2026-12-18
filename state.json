@@ -87708,7 +87708,8 @@
       "2026-12-18T00:49:34Z,50195420151,claude-3,opus,plan,8166,medium,planned,,0.6,14,3866,243690,0.1939,41,42,,,12.8,,fresh,,1,,,",
       "2026-12-18T00:40:45Z,50194010300,claude-6,opus,review,8111,hard,reviewed,,1.8,22,10258,483749,0.6543,5,6,,,7.7,claude-8,none,,1,,,",
       "2026-12-18T00:43:55Z,50192686885,claude-8,opus,plan,8153,hard,planned,,12.7,84,47461,3814454,2.7585,5,10,,,35.2,muse-3,fresh,other,1,,,",
-      "2026-12-18T00:51:41Z,50195270507,muse-4,muse-spark-1.3-contributor,review,8167,medium,approved,,3.8,0,0,0,,3,3,29,29,3.5,,none,,1,,,"
+      "2026-12-18T00:51:41Z,50195270507,muse-4,muse-spark-1.3-contributor,review,8167,medium,approved,,3.8,0,0,0,,3,3,29,29,3.5,,none,,1,,,",
+      "2026-12-18T00:52:05Z,50192895100,muse-3,muse-spark-1.3-contributor,build,8158,medium,built,,8.6,0,0,0,,3,3,29,29,28.3,claude-3,none,other,1,,,"
     ]
   },
   "version": 1
