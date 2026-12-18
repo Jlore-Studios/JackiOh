@@ -59981,7 +59981,8 @@
     "8197": {
       "owner": "muse-2",
       "owner_since": "2026-12-18T05:02:14Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "8198": {
       "owner": "muse-2",
@@ -86448,13 +86449,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-24T18:57:51Z",
-        "number": 4769,
-        "title": "Patch: the AI reads its Tipsy-blurred cards as blurred",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-24T18:42:59Z",
         "number": 4767,
         "title": "Patch: seedGame checks the route resolved its fixture decks",
@@ -87847,6 +87841,13 @@
         "title": "Patch: a card extracted in a dungeon run is never dealt back into that run by a pack, a shop or an event",
         "verdict": "came to nothing",
         "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-18T05:02:25Z",
+        "number": 8197,
+        "title": "Patch: I14 branches answer the branch's own listed plays, reasons and lying attackers",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
       }
     ],
     "declined": [
