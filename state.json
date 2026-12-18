@@ -61954,6 +61954,17 @@
       "action": "plan",
       "asks": [],
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          8288
+        ],
+        "building": [],
+        "ends": "2026-12-18T23:13:22Z",
+        "paths": [
+          "crates/server/README.md"
+        ],
+        "since": "2026-12-18T21:13:22Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-18T21:04:45Z",
