@@ -7178,7 +7178,7 @@
     },
     "vainglorious-003": {
       "play": "We know things.",
-      "attack": "Wake up!",
+      "attack": "Question all!",
       "death": "They got us."
     },
     "vainglorious-004": {
@@ -7186,7 +7186,7 @@
     },
     "vainglorious-004-1": {
       "play": "Top diff.",
-      "attack": "Solo kill!",
+      "attack": "Top gapped!",
       "death": "Gank again?"
     },
     "vainglorious-004-2": {
@@ -7195,7 +7195,7 @@
       "death": "Smite missed."
     },
     "vainglorious-004-3": {
-      "play": "Mid or feed.",
+      "play": "Lagging mid, sorry.",
       "attack": "Whale strike!",
       "death": "Refund please."
     },
@@ -7213,7 +7213,7 @@
       "cast": "Roots hold."
     },
     "vainglorious-006": {
-      "cast": "Blocked!"
+      "cast": "Rebuffed!"
     },
     "vainglorious-007": {
       "cast": "Suited up."
@@ -7231,7 +7231,7 @@
       "cast": "Renew!"
     },
     "vainglorious-012": {
-      "cast": "Hold fast."
+      "cast": "Atlas holds!"
     },
     "vainglorious-013": {
       "play": "Blades, rise.",
@@ -7240,14 +7240,14 @@
     },
     "vainglorious-013-1": {
       "play": "Cutting.",
-      "attack": "Slice!",
-      "death": "Shattered."
+      "attack": "Diced clean!",
+      "death": "Blunted."
     },
     "vainglorious-014": {
       "cast": "Beam me out!"
     },
     "vainglorious-015": {
-      "cast": "Go go go!"
+      "cast": "Zoomies on!"
     },
     "vainglorious-016": {
       "play": "Lance ready.",
@@ -7267,7 +7267,7 @@
     "vainglorious-018-1": {
       "play": "Twinkle.",
       "attack": "Glimmer.",
-      "death": "Supernova!"
+      "death": "Going nova!"
     },
     "vainglorious-019": {
       "cast": "Feeling lucky."
@@ -7285,7 +7285,7 @@
       "cast": "Saw it off."
     },
     "vainglorious-024": {
-      "cast": "Snap!"
+      "cast": "Mind snapped!"
     },
     "vainglorious-025": {
       "cast": "Spin up!"
@@ -7300,10 +7300,10 @@
       "cast": "Full draw."
     },
     "vainglorious-029": {
-      "cast": "Drink deep."
+      "cast": "One more sip."
     },
     "vainglorious-030": {
-      "cast": "Mine now."
+      "cast": "Yoink!"
     },
     "vainglorious-031": {
       "cast": "Lights up!"
@@ -7317,14 +7317,14 @@
       "death": "Nine lives, none."
     },
     "vainglorious-034": {
-      "play": "From the shadows.",
+      "play": "Bite unseen!",
       "attack": "Strike.",
       "death": "Unseen... no more."
     },
     "vainglorious-035": {
-      "play": "Grumble.",
-      "attack": "Chomp!",
-      "death": "Indigestion."
+      "play": "Tummy rumbles.",
+      "attack": "In one gulp!",
+      "death": "Tummy ache."
     },
     "vainglorious-036": {
       "play": "A present!",
@@ -7352,13 +7352,13 @@
       "death": "I'll be back."
     },
     "vainglorious-041": {
-      "cast": "Flare out!"
+      "cast": "Signal sent!"
     },
     "vainglorious-042": {
       "cast": "Thunder calls."
     },
     "vainglorious-043": {
-      "cast": "Chill out."
+      "cast": "Stay frosty!"
     },
     "vainglorious-044": {
       "play": "Shields up.",
