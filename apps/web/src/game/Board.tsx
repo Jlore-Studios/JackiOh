@@ -731,10 +731,9 @@ export default function Board({
   const offerDrawText = offerDrawControlText(view);
   // #2645: on a phone Friends is a row of ⋯'s menu (MatchMenu.tsx).
   const phoneBar = usePhoneBar();
-  // #7906: upright on a phone the status line and the turn note float over the board's top edge (`.board-float`), so neither's
-  // arrival takes a row of the bar; the bar stays the box ⋯'s menu and the shop open from.
+  // #7906: upright on a phone the status line and the turn note float over the board's top edge (`.board-float`).
   const upright = usePhonePortrait();
-  // #7906: `null` is a route whose status comes and goes (practice's modifier chip) and is not there now: the row is kept, empty.
+  // #7906: `null`: a status that comes and goes, not there now; the row is kept, empty.
   const statusLine =
     matchStatus === undefined ? null : (
       <div className="board-status" data-empty={matchStatus === null ? "true" : undefined}>
@@ -929,9 +928,9 @@ export default function Board({
             <span className="turn-plate-whose" aria-hidden="true">
               {whose}
             </span>
-            {/* #7906: `null` is a route that sometimes has a note (practice's) and has none now: the line is kept, empty. */}
+            {/* #7906: `null`: no note now; the line is kept, empty. */}
             {upright ? null : turnLine}
-            {/* #7906: where the result chip draws wherever the plate shows (Result.tsx): out of flow, over the plate, whose words it repeats. */}
+            {/* #7906: the result chip's place where the plate shows (Result.tsx): out of flow, over the plate. */}
             {plate ? <div className="turn-over" ref={chipHostRef} /> : null}
           </div>
           {upright ? null : statusLine}
@@ -955,7 +954,7 @@ export default function Board({
               onPress={pressEndTurn}
             />
             {turnClock ?? (view.clockMs !== null && <span className="clock turn-mechanism-clock">{formatClock(view.clockMs)}</span>)}
-            {/* #7906: where a phone's result chip draws once End turn does nothing (Result.tsx): out of flow, over the button. */}
+            {/* #7906: a phone's result chip's place (Result.tsx): out of flow, over End turn. */}
             {plate ? null : <div className="turn-over" ref={chipHostRef} />}
           </div>
           {market === undefined ? null : (

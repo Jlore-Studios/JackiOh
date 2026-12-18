@@ -380,6 +380,43 @@ describe("63 — in-game chrome takes no board space (#7906)", () => {
 const PHONES = [...VIEWPORTS.filter((viewport) => viewport.label.startsWith("phone")), { label: "phone-short", width: 390, height: 664 }] as const;
 const COACH = ts(tutorialTestid.coach);
 
+const HUD = ts(tutorialTestid.hud);
+
+/**
+ * The HUD and the panel are drawn over the board (out of the page's flow, `fixed`), in the viewport, clear of each other,
+ * of End turn and of the viewer's hand, and the panel covers none of the elements it points at.
+ */
+function expectOverlaysClear(boxes: BoardBoxes, viewport: { width: number; height: number }, context: string): void {
+  cy.get(HUD).then(($hud) => {
+    expect($hud.css("position"), `the HUD is out of the page's flow (${context})`).to.eq("fixed");
+    expect($hud.css("pointer-events"), `the HUD takes no click but its buttons' (${context})`).to.eq("none");
+    const hud = toRect($hud[0]!.getBoundingClientRect());
+    cy.get(COACH).then(($coach) => {
+      const coach = toRect($coach[0]!.getBoundingClientRect());
+      expect($coach.css("position"), `the coach is out of the page's flow (${context})`).to.eq("fixed");
+      // Folded, it takes no click but its buttons': a card under it answers. Expanded, its text scrolls.
+      expect($coach.css("pointer-events"), `the coach's pointer events (${context})`).to.eq($coach.attr("data-expanded") === "true" ? "auto" : "none");
+      for (const [name, rect] of [["HUD", hud], ["coach", coach]] as const) {
+        expect(rect.top, `the ${name} is in the viewport (${context})`).to.be.at.least(0);
+        expect(rect.bottom, `the ${name} is in the viewport (${context})`).to.be.at.most(viewport.height);
+        expect(overlaps(rect, boxes.handYou), `the ${name} covers your hand (${context})`).to.eq(false);
+        expect(overlaps(rect, boxes.endTurn), `the ${name} covers End turn (${context})`).to.eq(false);
+      }
+      expect(overlaps(hud, coach), `the coach covers the HUD (${context})`).to.eq(false);
+      const anchors = ($coach.attr("data-coach-anchor") ?? "").split(" ").filter((id) => id.length > 0);
+      cy.document().then((doc) => {
+        for (const id of anchors) {
+          const target = doc.querySelector(`[data-testid="${id}"]`);
+          if (target === null) continue;
+          const box = toRect(target.getBoundingClientRect());
+          if (box.width === 0 || box.height === 0) continue;
+          expect(overlaps(coach, box), `the coach covers ${id}, which it points at (${context})`).to.eq(false);
+        }
+      });
+    });
+  });
+}
+
 /** Follow the coach a few steps with "Got it", opening and folding More where a step has one: no step moves a box. */
 function walkCoach(baseline: BoardBoxes, viewport: { width: number; height: number }, remaining: number): void {
   cy.get(COACH).then(($coach) => {
@@ -389,6 +426,7 @@ function walkCoach(baseline: BoardBoxes, viewport: { width: number; height: numb
       cy.get(COACH).should("have.attr", "data-expanded", "true");
       measureBoxes().then((expanded) => {
         expectBoxesUnchanged(expanded, baseline, "with the coach expanded");
+        expectOverlaysClear(expanded, viewport, "with the coach expanded");
       });
       // Expanded, the text is drawn over the board: in the viewport, and its Less still takes the click.
       cy.get(COACH).then(($open) => {
@@ -409,6 +447,7 @@ function walkCoach(baseline: BoardBoxes, viewport: { width: number; height: numb
     cy.get(COACH).should("not.have.attr", "data-coach-step", step);
     measureBoxes().then((next) => {
       expectBoxesUnchanged(next, baseline, `on the coach's step after ${step}`);
+      expectOverlaysClear(next, viewport, `on the coach's step after ${step}`);
     });
     walkCoach(baseline, viewport, remaining - 1);
   });
@@ -421,6 +460,11 @@ describe("63 — the lesson coach takes no board space on /practice (#7906)", ()
       visitTutorial(lessonUrl("basics"), { progress: null, reducedMotion: true });
       cy.get(COACH, { timeout: TUTORIAL_BOOT_TIMEOUT }).should("be.visible").and("have.attr", "data-coach-dock", "panel");
       measureBoxes().then((baseline) => {
+        expectOverlaysClear(baseline, viewport, "on the first step");
+        // The board has the whole screen: nothing of the page's column is above it (#7906, items 7 and 8).
+        cy.get(".practice-table").then(($table) => {
+          expect($table[0]!.getBoundingClientRect().top, "the board starts at the top of the screen").to.be.at.most(24);
+        });
         walkCoach(baseline, viewport, 4);
       });
     });

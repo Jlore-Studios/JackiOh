@@ -15,7 +15,7 @@ import { arabicDigits, writeArabicDigits } from "../test/otherDigits.ts";
 import { setReducedMotion } from "../test/setup.ts";
 import { Coach } from "./Coach.tsx";
 import type { LessonScript } from "./coach.ts";
-import { COACH_DOCK_QUERY, COACH_SHOWCASE_WAIT_MAX_MS, COACH_TRACK_INTERVAL_MS } from "./config.ts";
+import { COACH_DOCK_QUERY, COACH_PANEL_GAP_PX, COACH_SHOWCASE_WAIT_MAX_MS, COACH_TRACK_INTERVAL_MS } from "./config.ts";
 import { inHand, myMain } from "./steps.ts";
 import { tutorialTestid } from "./testids.ts";
 import { COACH_HOLD, createCoachTracker, suggestedAction, type CoachSource, type CoachTracker } from "./tracker.ts";
@@ -611,9 +611,10 @@ describe("the coach on a phone: a panel between the HUD and the board", () => {
     const el = bubble();
     expect(el).toHaveAttribute("data-coach-dock", "panel");
     expect(el).toHaveClass("coach--panel");
-    // Laid out by the page: no side, no inline position, never hidden for want of one.
+    // Over the board's edge (#7906), not a float's corner.
     expect(el).not.toHaveAttribute("data-coach-side");
-    expect(el.getAttribute("style") ?? "").toBe("");
+    expect(el).toHaveAttribute("data-panel-side", "top");
+    expect(el.style.translate).toBe("");
     expect(el).toHaveAttribute("data-placed", "true");
     expect(el).toHaveAttribute("data-coach-mode", "step");
     expect(el).toHaveAttribute("data-coach-step", "welcome");
@@ -725,6 +726,29 @@ describe("the coach on a phone: a panel between the HUD and the board", () => {
     fireEvent.click(screen.getByTestId(tutorialTestid.coachAck));
     expect(bubble()).toHaveAttribute("data-coach-step", "play");
     expect(bubble()).toHaveAttribute("data-expanded", "false");
+  });
+
+  it("#7906 a phone's panel stands over the board under the HUD, and above the hand when it points at the top", () => {
+    phoneLayout(true);
+    const source = fakeSource();
+    source.push(snap(myTurn(1)));
+    const root = boardWith(["hand-you", "hand-card-h1"]);
+    const card = root.querySelector('[data-testid="hand-card-h1"]');
+    if (!(card instanceof HTMLElement)) throw new Error("the board has no card");
+    card.getBoundingClientRect = () => ({ left: 100, top: 70, width: 100, height: 140, right: 200, bottom: 210, x: 0, y: 0, toJSON: () => ({}) }) as DOMRect;
+    mount(source, root);
+    expect(bubble()).toHaveAttribute("data-panel-side", "top");
+    expect(bubble().style.bottom).toBe("");
+    // The next step points at a card under the top spot: the panel moves above the hand.
+    Object.defineProperty(bubble(), "offsetHeight", { configurable: true, get: () => 100 });
+    fireEvent.click(screen.getByTestId(tutorialTestid.coachAck));
+    act(() => {
+      window.dispatchEvent(new Event("resize"));
+    });
+    expect(bubble()).toHaveAttribute("data-coach-step", "play");
+    expect(bubble()).toHaveAttribute("data-panel-side", "bottom");
+    expect(bubble().style.top).toBe("");
+    expect(bubble().style.bottom).toBe(`${String(window.innerHeight - 500 + COACH_PANEL_GAP_PX)}px`);
   });
 
   it("never offers More on a floating bubble, which shows its whole text", () => {

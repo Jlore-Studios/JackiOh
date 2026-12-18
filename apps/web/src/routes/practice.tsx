@@ -1290,9 +1290,8 @@ function PracticeScreen({
           onExit={result === null ? onAskExitLesson : onNewGame}
         />
       ) : null}
-      {/* A lesson's coach comes between the HUD and the board: on a phone it is a panel in the page
-          there, and the board takes the height that is left (tutorial/Coach.tsx); elsewhere it
-          floats over the board, and this is only where the keyboard and a screen reader meet it. */}
+      {/* A lesson's coach is drawn over the board (a phone's panel under the HUD, tutorial/Coach.tsx; elsewhere a bubble):
+          this is where the keyboard and a screen reader meet it. */}
       {coached === null ? null : <Coach tracker={coached.tracker} boardRoot={boardRoot} />}
       {/* `practice-table` holds the board and hands it the screen's height (practice.css, "the game
           screen"); the wrapper is also the root `useBoardBusy` watches. */}

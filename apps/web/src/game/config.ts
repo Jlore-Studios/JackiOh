@@ -83,10 +83,9 @@ export const HAND_SPRING_MIN_PX = 2;
  * (`--card-h`); `game/cardSizes.test.ts` holds the two together. The desktop also keeps ten hand
  * cards side by side (B30): `(100cqw - widthFixedPx) / widthRows`, the width the 250px sidebar,
  * the column gap and nine `--gap`s leave. `base` is the one-column board of 601–760px, `tablet` the
- * upright tablet, `practiceTablet` the same in a practice game (practice/practice.css: the control bar there keeps
- * the status row, 42px and its 8px gap, and the turn note's line, 20px and its 4px gap, whether they show or not:
- * 74px more than the tablet's `fixedPx`, #7906), `phone` the portrait phone and `landscape` the phone on its side. The opponent's
- * hand, face up at the game's end (R434), keeps the backs' row, so no layout re-budgets for it (#7906).
+ * upright tablet, `practiceTablet` the same in a practice game (the control bar keeps its status row and turn note's
+ * line, 74px more than `fixedPx`, #7906), `phone` the portrait phone and `landscape` the phone on its side. The
+ * opponent's hand, face up at the end (R434), keeps the backs' row: no layout re-budgets for it.
  */
 export const BOARD_CARD_BUDGET = {
   desktop: { minPx: 56, fixedPx: 203, rows: 5.48, maxPx: 119, widthFixedPx: 316, widthRows: 10.66 },

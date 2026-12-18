@@ -195,8 +195,7 @@ export function GameResult({
     firstAction.current?.querySelector<HTMLElement>("button, a")?.focus({ preventScroll: true });
   }, [shownForm, revealed]);
 
-  // #7906: the chip is drawn in End turn's housing in the board (`chipHost`), out of flow, so it never takes height
-  // from the board; the panel is fixed over the screen. A chip with no housing yet waits for it.
+  // #7906: the chip is drawn in End turn's housing (`chipHost`), out of flow; it waits for the housing.
   if (shownForm === "chip" && chipHost === null) return null;
 
   const overlay = (

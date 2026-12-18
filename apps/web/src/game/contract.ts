@@ -368,18 +368,16 @@ export type BoardProps = {
   endTurnLabel?: string;
   /**
    * A route status line, mounted on the board rail rather than a floating match bar. #7906: `null` keeps the row,
-   * empty, for a route whose line comes and goes (practice's modifier chip), so its arrival moves nothing; absent,
-   * the route has no such line.
+   * empty, for a line that comes and goes; absent, the route has none.
    */
   matchStatus?: ReactNode;
   /**
    * R7329000: a line of the turn plate (practice's "AI is thinking…"), alone in the bar's row upright on a phone.
-   * #7906: `null` keeps the line, empty, for a route whose note comes and goes; absent, the route has no note.
+   * #7906: `null` keeps the line, empty; absent, the route has no note.
    */
   turnNote?: ReactNode;
   /**
-   * #7906: the element the game's result chip is drawn into, End turn's housing: End turn does nothing once the game is
-   * over, so the chip takes its place there, out of flow, and the board never resizes for it.
+   * #7906: the element the result chip is drawn into, End turn's housing: out of flow, in End turn's place once the game is over.
    */
   chipHostRef?: (element: HTMLDivElement | null) => void;
   /** Route chrome carved into the same physical side rail as the controls. */

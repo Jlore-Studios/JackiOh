@@ -26,5 +26,8 @@ export const COACH_DOCK_QUERY = PHONE_SHEET_QUERY;
 
 export const COACH_BUBBLE_MIN_HEIGHT_PX = 96;
 
+/** #7906: a phone's panel's gap from the HUD or the viewer's hand. */
+export const COACH_PANEL_GAP_PX = 6;
+
 /** Match the practice showcase cap so an uncleared mark cannot freeze the coach. */
 export const COACH_SHOWCASE_WAIT_MAX_MS = PRACTICE_SHOWCASE_HOLD_MAX_MS;

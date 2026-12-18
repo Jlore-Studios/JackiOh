@@ -1,8 +1,8 @@
-// Where the floating coach bubble goes (layout.ts, R2434003). Phones get a page panel (Coach.test.tsx), not a float.
+// Where the floating coach bubble goes (layout.ts, R2434003). Phones get an overlay panel (Coach.test.tsx, `placePanel`), not a float.
 
 import { describe, expect, it } from "vitest";
 
-import { placeBubble, overlapArea, padRect, unionRect, type PlaceInput, type Rect } from "./layout.ts";
+import { placeBubble, placePanel, overlapArea, padRect, unionRect, type PlaceInput, type Rect } from "./layout.ts";
 
 const VIEWPORT = { width: 1280, height: 720 };
 const BUBBLE = { width: 340, height: 150 };
@@ -113,5 +113,35 @@ describe("R2434003 the coach bubble's placement on a desktop", () => {
       ]),
     ).toEqual({ left: 10, top: 5, width: 100, height: 55 });
     expect(padRect({ left: 10, top: 10, width: 20, height: 20 }, 6)).toEqual({ left: 4, top: 4, width: 32, height: 32 });
+  });
+});
+
+describe("#7906 a phone's panel, drawn over the board", () => {
+  // 390x844: a 110 px panel under the HUD, or above the hand.
+  const TOP: Rect = { left: 12, top: 62, width: 366, height: 110 };
+  const BOTTOM: Rect = { left: 12, top: 584, width: 366, height: 110 };
+
+  it("stands at the top, over the opponent's side, when nothing asks for either spot", () => {
+    expect(placePanel({ anchor: null, top: TOP, bottom: BOTTOM })).toBe("top");
+    expect(placePanel({ anchor: { left: 20, top: 640, width: 100, height: 140 }, top: TOP, bottom: BOTTOM })).toBe("top");
+  });
+
+  it("moves above the hand when its anchor lies under the top spot, and back when it does not", () => {
+    const enemyHero: Rect = { left: 140, top: 70, width: 110, height: 80 };
+    expect(placePanel({ anchor: enemyHero, top: TOP, bottom: BOTTOM })).toBe("bottom");
+    expect(placePanel({ anchor: { ...enemyHero, top: 300 }, top: TOP, bottom: BOTTOM })).toBe("top");
+  });
+
+  it("keeps clear of a play's targets after the anchor, and stays at the top on a tie", () => {
+    const target: Rect = { left: 40, top: 100, width: 100, height: 60 };
+    expect(placePanel({ anchor: null, keepClear: [target], top: TOP, bottom: BOTTOM })).toBe("bottom");
+    expect(placePanel({ anchor: null, keepClear: [target, { ...target, top: 600 }], top: TOP, bottom: BOTTOM })).toBe("top");
+  });
+
+  it("covers its anchor least of all when both spots would cover it", () => {
+    const wide: Rect = { left: 12, top: 100, width: 366, height: 560 };
+    const taller = placePanel({ anchor: wide, top: TOP, bottom: BOTTOM });
+    expect(taller).toBe("top");
+    expect(placePanel({ anchor: { ...wide, top: 60 }, top: TOP, bottom: BOTTOM })).toBe("bottom");
   });
 });
