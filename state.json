@@ -91412,6 +91412,10 @@
       "8301": {
         "at": "2026-12-18T17:49:47Z",
         "why": "Confirmed on main: Play lookup and turn counters read the hand only (sweep.rs:713,761-777) while graveyard plays are real (graveyard_play.rs:20; candidates.rs:1101), so neverPlayed/unswept rest on missed evidence and no open issue covers it."
+      },
+      "8302": {
+        "at": "2026-12-18T17:49:52Z",
+        "why": "Confirmed in the notebook: the all-lines table omits uses/landed_uses shown only for flagged lines, charts skip Activates, and the unplayable query keeps draw-cast lines; readers exist (R6496000, #7317) and no new flag is proposed."
       }
     },
     "auto_approved": [
