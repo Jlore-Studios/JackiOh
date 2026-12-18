@@ -64671,6 +64671,8 @@
     "8292": {
       "action": "review",
       "asks": [],
+      "audit_tier": "medium",
+      "cross_rounds": 1,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-18T13:54:27Z",
@@ -64684,15 +64686,24 @@
         "trail": "- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-8292 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-8292/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files\n- agent loop failed: model failed: API error 429 [request_id=61f6a04d-d1fb-4667-b0e2-f90d54f3bb78]: Subscription quota exhausted. Your usage window resets at 2026-12-18T17:17:32Z. (rate_limit_error)"
       },
       "issue": 8246,
-      "kind": "review",
+      "kind": "revise",
+      "last_findings": [
+        {
+          "claim": "The patch adds invariant I31 to the `//!   I31 \u2026` list in invariants.rs but never names I31 in the `fuzz` row of crates/tools/README.md, so the acceptance test `readme_the_fuzz_row_names_every_invariant` fails.",
+          "evidence": "crates/tools/tests/acceptance.rs (`readme_the_fuzz_row_names_every_invariant`, about line 8352) collects every `//!   I<n> ` line from invariants.rs with `listed_invariant_ids`. It asserts that `names_invariant_id(row, id)` holds for each id against the README line starting with `| `fuzz`. The diff adds `//!   I31 every hand card's Mighty progress\u2026` to that list. `grep -c I31 crates/tools/README.md` returns 0, and the README row ends its list at `I30 holds a settled state\u2026`. The diff touches only five files (duos/reduce.rs, effects/swap.rs, testkit/invariants.rs, and two rules tests), none of them the README. The harness table says the `tools` test group was 'not run', so nothing it ran could have caught this. CI runs the tools tests, so the PR will go red. The fix is to add an I31 clause to the README fuzz row, named by id and not as a range, as the test's own message says. The header bullet list in crates/tools/src/fuzz.rs (`//! - I30 \u2026`, line 47) should get an I31 bullet too.",
+          "severity": "blocking",
+          "where": "crates/tools/README.md (the `fuzz` table row, line 15) and crates/tools/src/fuzz.rs:47"
+        }
+      ],
       "live": "reviewing",
       "pending_request": false,
       "provider": "claude-8",
-      "queued_at": "2026-12-18T16:56:02Z",
+      "queued_at": "2026-12-18T17:00:50Z",
       "review_floor": "",
       "review_notes": "",
       "run_id": "50343810874",
       "runs_on": "ubuntu-latest",
+      "source": "cross-review",
       "started_at": "2026-12-18T16:57:16Z",
       "stop_requested": false,
       "taken_asks": [],
