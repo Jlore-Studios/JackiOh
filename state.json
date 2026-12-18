@@ -59334,7 +59334,8 @@
     "8183": {
       "owner": "muse-3",
       "owner_since": "2026-12-18T03:09:43Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "0aed8839a3551c80",
@@ -85793,13 +85794,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-22T01:20:38Z",
-        "number": 4425,
-        "title": "Patch: the fuzz plays practice sandbox games, using the sandbox's tools at random mid-game",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-21T04:25:04Z",
         "number": 4377,
         "title": "Patch: card controls announce the card's full rules text to screen readers",
@@ -87190,6 +87184,13 @@
         "at": "2026-12-18T03:09:50Z",
         "number": 8182,
         "title": "Patch: the perf corpus pins the gate's dealt, last-boards, glitch-boards and format games",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-18T03:09:57Z",
+        "number": 8183,
+        "title": "Patch: check-fixtures accepts the handicap fields the engine validates",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
