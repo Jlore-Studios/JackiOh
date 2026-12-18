@@ -91794,15 +91794,6 @@
         "rejudge": [],
         "run_id": "50271801217",
         "taken_asks": []
-      },
-      "2": {
-        "area": "ai",
-        "count": 4,
-        "last_run": "2026-12-18T10:09:01Z",
-        "provider": "muse-2",
-        "rejudge": [],
-        "run_id": "50273086531",
-        "taken_asks": []
       }
     },
     "survey_on_at": "2026-12-18T10:09:01Z",
