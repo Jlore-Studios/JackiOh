@@ -94004,15 +94004,6 @@
         "run_id": "50348639151",
         "taken_asks": []
       },
-      "2": {
-        "area": "server",
-        "count": 4,
-        "last_run": "2026-12-18T17:23:34Z",
-        "provider": "muse-4",
-        "rejudge": [],
-        "run_id": "50348810142",
-        "taken_asks": []
-      },
       "3": {
         "area": "client",
         "count": 4,
