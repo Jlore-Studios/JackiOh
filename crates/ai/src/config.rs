@@ -1900,7 +1900,8 @@ pub const AI_EVAL: EvalWeights = EvalWeights {
     // probe at 0.5: 400 games vs 758a93038, 201-199, edge +0.005 (-0.005 to +0.015), 1 decided (1-0), 4
     // diverged: inconclusive; its scenes hold it.
     trigger: 0.5,
-    // R7322000: an untuned start, as R5247000's. Unscreened; the r7322000_ scenes hold it.
+    // R7322000: #8303 at 1.0: 400 games on improve-dev, 199-201, edge -0.005 (-0.034 to +0.024), 9 decided
+    // (4-5), 28 diverged vs 2e365c94b: inconclusive; reverted.
     trap_reveal: 0.5,
     // R3822000: untuned starts. A point of damage still to come at half a point of health now, a hero's
     // coming life at half its cost on the curve, and a unit a tick kills at Brittle's `brittle_discount`,
