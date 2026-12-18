@@ -58882,6 +58882,8 @@
       }
     },
     "8175": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-18T01:46:33Z",
@@ -58895,8 +58897,11 @@
         "trail": "- Tree is exactly the two intended files and formatting is clean. Now I'm waiting on probe C's natural exit \u2014 the planted foreign pid in `preview.pid` will prove whether its trap consults the shared file or only its own launch state.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-8147 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-8147/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files\n- muse: stopping 1 background process still running after the run ended"
       },
       "issue": 8147,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-18T02:37:09Z",
         "from_run": "50203957284",
         "gates": [
           {
@@ -59021,7 +59026,14 @@
         "source": "build",
         "until": "2026-12-18T03:05:27Z"
       },
+      "pending_request": false,
+      "provider": "muse-4",
       "queued_at": "2026-12-18T02:35:27Z",
+      "run_id": "pending:1eb99598-1797561377",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-18T02:37:09Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -59035,9 +59047,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-18T02:32:54Z",
+    "at": "2026-12-18T02:37:09Z",
     "url": "",
-    "what": "review #8174 on claude-7"
+    "what": "review #8175 on muse-4"
   },
   "last_sweep": {
     "at": "2026-12-18T02:23:57Z",
