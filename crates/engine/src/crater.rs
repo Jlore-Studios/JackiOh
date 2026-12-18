@@ -45,6 +45,8 @@ fn lock_all(sink: &mut EngineSink<'_>, zones: Vec<ZoneSlot>) {
 /// R783010: a Crater card in a unit zone (§10.4) Locks it on arrival, before its Cry; so do a Flying Unit in
 /// a backrow zone (R1081000) and a face-up Field Spell (R1850006), and a GIGA its four (R4693000).
 pub fn lock_on_arrival(sink: &mut EngineSink<'_>, id: &str) {
+    // R8190007: every field arrival passes here, so a Jade Beauty's Allure of an arriving enemy does too.
+    crate::effects::jade::allure_on_arrival(sink, id);
     let Some(card) = find_instance(sink.state, id) else {
         return;
     };
