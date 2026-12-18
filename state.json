@@ -61633,14 +61633,24 @@
     "8229": {
       "action": "plan",
       "asks": [],
-      "build_next": {
-        "from_run": "50260045935",
-        "model": "sonnet",
-        "provider": "claude-4",
-        "since": "2026-12-18T08:59:19Z",
-        "until": "2026-12-18T09:29:19Z"
-      },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          8226
+        ],
+        "building": [
+          8226
+        ],
+        "ends": "2026-12-18T11:07:10Z",
+        "paths": [
+          "apps/web/src/routes/stats.tsx",
+          "apps/web/src/stats/testids.ts",
+          "apps/web/src/routes/stats.css",
+          "apps/web/src/i18n/zh-CN.json",
+          "apps/web/src/routes/stats.test.tsx"
+        ],
+        "since": "2026-12-18T09:07:10Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-18T08:50:45Z",
