@@ -92903,7 +92903,8 @@
       "2026-12-18T12:28:21Z,50288975371,claude-3,sonnet+opus,review,8239,medium,approved,,14.9,34,8383,847723,1.1912,31,41,,,1.4,claude-3,fresh,,3,,,",
       "2026-12-18T12:27:03Z,50286266550,muse-2,muse-spark-1.3-contributor,build,8005,medium,blocked,,35.9,0,0,0,,4,0,32,32,1635.5,claude-7,none,other,2,,,",
       "2026-12-18T12:29:27Z,50285172060,muse-1,muse-spark-1.3-contributor,build,8003,medium,built,,34.9,0,0,0,,4,4,32,32,1628.6,claude-6,none,other,2,,,",
-      "2026-12-18T12:31:42Z,50295437794,claude-1,opus+sonnet,review,8242,medium,reviewed,,0.7,12,5195,318323,0.2738,15,16,,,66.9,muse-1,none,,1,,,"
+      "2026-12-18T12:31:42Z,50295437794,claude-1,opus+sonnet,review,8242,medium,reviewed,,0.7,12,5195,318323,0.2738,15,16,,,66.9,muse-1,none,,1,,,",
+      "2026-12-18T12:41:47Z,50297063742,claude-6,opus,review,8250,medium,reviewed,,0.5,10,3092,178922,0.3459,0,1,,,,,none,,1,,,"
     ]
   },
   "version": 1
