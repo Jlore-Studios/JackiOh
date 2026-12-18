@@ -57698,6 +57698,25 @@
         "why": "Rule 2 (the AI: its search, crates/ai/src/): listing FvH #92 in AI_SEARCH.discount_def_ids changes which lines the beam keeps past its width, and the coverage tests in config.rs need a new matcher branch and a Field Spell discount shape"
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          8163,
+          8111,
+          8091,
+          7942,
+          8127
+        ],
+        "building": [
+          8127
+        ],
+        "ends": "2026-12-18T02:57:19Z",
+        "paths": [
+          "crates/ai/src/config.rs",
+          "crates/ai/README.md",
+          "spec/09-architecture/9.9-practice-ai.md"
+        ],
+        "since": "2026-12-18T00:57:19Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-18T00:38:44Z",
