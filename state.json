@@ -60065,6 +60065,7 @@
         "by": "`claude` (strong)",
         "sha": "5b444c6fd4791f443c94114247826206a82647ff"
       },
+      "closed_at": "2026-12-18T09:22:54Z",
       "cross_rounds": 0,
       "died": 0,
       "difficulty": "hard",
@@ -60080,6 +60081,7 @@
         "provider": "claude-6",
         "sha": "5b444c6fd4791f443c94114247826206a82647ff"
       },
+      "merged": true,
       "pending_request": false,
       "provider": "claude-6",
       "queued_at": "2026-12-18T04:46:53Z",
