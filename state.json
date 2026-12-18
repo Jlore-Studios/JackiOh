@@ -60392,15 +60392,10 @@
     "what": "build #8185 on claude-7"
   },
   "last_sweep": {
-    "at": "2026-12-18T05:50:03Z",
+    "at": "2026-12-18T06:01:50Z",
     "notes": [
-      "#8200: `rust (classify)` red in CI run 50232321081; stopped the rest of it; the run that holds it, or is queued for it, reads its CI",
-      "delivered review #8200 on claude-7 (run 50235005253): reviewed",
-      "delivered build #8153 on claude-8 (run 50226223107): built",
-      "started review #8202 on claude-8 (run 50235702210)",
-      "started review #8186 on claude-7 (run 50235806950)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` is busy; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json)",
-      "pruned 2 plan file(s) older than 7 days"
+      "CI on #8200: #8200: queued a CI fix",
+      "runner gate: started 0 of 1 waiting run(s); 1 wait for room (90 of 57 runner(s) held or promised); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.), nor by force (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/force-cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -61106,7 +61101,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-18T05:50:03Z",
+  "loop_tick": "2026-12-18T06:01:50Z",
   "machine_disk": {
     "issue": null,
     "reading": {
