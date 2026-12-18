@@ -100,6 +100,11 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use jackioh_engine::wire::{SHIPPED_SETS, SetName};
 use serde_json::Value;
 
+#[path = "support.rs"]
+pub mod support;
+
+use support::TempRepo;
+
 fn repo() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")
 }
@@ -1004,55 +1009,23 @@ impl Drop for Scratch {
     }
 }
 
-fn git_in(dir: &Path, args: &[&str]) {
-    let out = Command::new("git")
-        .args([
-            "-c",
-            "user.name=t",
-            "-c",
-            "user.email=t@t",
-            "-c",
-            "commit.gpgsign=false",
-        ])
-        .args(args)
-        .current_dir(dir)
-        .output()
-        .expect("git runs");
-    assert!(
-        out.status.success(),
-        "git {args:?}: {}",
-        String::from_utf8_lossy(&out.stderr)
-    );
-}
-
 fn scope_lines(files: &[(&str, &str)]) -> Vec<(String, bool)> {
-    let scratch = Scratch(std::env::temp_dir().join(format!(
-        "jackioh-ci-scope-{}-{}",
-        std::process::id(),
-        SCRATCH.fetch_add(1, Ordering::Relaxed)
-    )));
-    let dir = scratch.0.as_path();
-    let _ = fs::remove_dir_all(dir);
-    fs::create_dir_all(dir).expect("a scratch directory");
-    git_in(dir, &["init", "-q", "-b", "main"]);
-    fs::write(dir.join("README.md"), "start\n").expect("README.md");
-    git_in(dir, &["add", "-A"]);
-    git_in(dir, &["commit", "-q", "-m", "start"]);
-    git_in(dir, &["tag", "base"]);
-    for (path, content) in files {
-        let path = dir.join(path);
-        fs::create_dir_all(path.parent().expect("a parent")).expect("its directory");
-        fs::write(&path, content).expect("the file");
+    let tmp = TempRepo::new();
+    let dir = tmp.path();
+    tmp.write("README.md", "start\n");
+    tmp.commit("start");
+    tmp.git(&["tag", "base"]);
+    for &(path, content) in files {
+        tmp.write(path, content);
     }
-    git_in(dir, &["add", "-A"]);
-    git_in(dir, &["commit", "-q", "-m", "change"]);
+    tmp.commit("change");
     let out = Command::new("sh")
         .arg(repo().join("scripts/ci-scope.sh"))
         .args(["base", "HEAD"])
         .current_dir(dir)
         .output()
         .expect("sh runs");
-    drop(scratch);
+    drop(tmp);
     assert!(
         out.status.success(),
         "scripts/ci-scope.sh: {}",
