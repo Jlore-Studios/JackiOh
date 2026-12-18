@@ -28,6 +28,13 @@ describe("R508 the last practice board on the device", () => {
     expect(readLastBoard()).toEqual([{ defId: "core-008", radiant: false }]);
   });
 
+  it("#8252 JSON that is no list is no board", () => {
+    for (const raw of ["5", '"x"', "true", "null", "{}", JSON.stringify({ 0: { defId: "core-008", radiant: false } })]) {
+      window.localStorage.setItem(LAST_BOARD_STORAGE_KEY, raw);
+      expect(readLastBoard(), raw).toEqual([]);
+    }
+  });
+
   it("R508 blocked storage is no board on read and keeps nothing on write, without throwing", () => {
     vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
       throw new Error("blocked");
