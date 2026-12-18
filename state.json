@@ -65551,6 +65551,7 @@
       "pending_request": false,
       "provider": "claude-3",
       "queued_at": "2026-12-18T18:48:26Z",
+      "round_tier": "strong",
       "run_id": "50364696424",
       "runs_on": "ubuntu-latest",
       "session": {
@@ -65573,6 +65574,7 @@
       "started_at": "2026-12-18T18:49:46Z",
       "stop_requested": false,
       "taken_asks": [],
+      "verdict_rounds": 1,
       "votes": {
         "approvals": [],
         "builder": "claude",
