@@ -677,6 +677,8 @@ mod r1748003_the_numbers_a_spell_or_field_spell_prints {
         ("core-095", ENGINE),
         ("core-098", ENGINE),
         ("core-099", ENGINE),
+        // R7203031: C #60 Pile On's Trade discount (1, Radiant 2), its script's `cost_drop_when_traded`.
+        ("classic-060", ENGINE),
         ("classicplus-043", ENGINE),
         ("classicplus-062", ENGINE),
         ("classicplus-073", ENGINE),

@@ -15,6 +15,7 @@ mod changed_sample;
 mod claims;
 mod classify;
 mod comments;
+mod duos_compare;
 mod duos_fuzz;
 mod duos_gate;
 mod fork_screen;
@@ -91,6 +92,8 @@ enum Command {
     Patches(patches::Args),
     /// The AI's quality gates and `gate merge <dir>` (part 22).
     Gate(gate::Args),
+    /// Two `gate --duos` runs compared: the Duos screen (R8199000).
+    DuosCompare(duos_compare::Args),
     /// The engine's and the replay fold's speed on a frozen corpus, each median held to its budget (#3429).
     Perf(perf::Args),
     /// R186's shadow-ban sweep (part 22).
@@ -136,6 +139,7 @@ fn main() -> ExitCode {
         Command::CatalogVersion(args) => catalog::run_version(args),
         Command::Patches(args) => patches::run(args),
         Command::Gate(args) => gate::run(args),
+        Command::DuosCompare(args) => duos_compare::run(args),
         Command::Perf(args) => perf::run(args),
         Command::Sweep(args) => sweep::run(args),
         Command::Stats(args) => stats::run(args),

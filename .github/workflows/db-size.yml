@@ -35,9 +35,14 @@
 # gives either figure to a token this repository could hold: the Management API has no usage route
 # (`GET /v1/organizations/{slug}/usage` and `GET /v1/projects/{ref}/usage` answered 404 on 2026-12-08
 # and again on 2026-12-09), the dashboard's own routes (`/platform/…/usage`, `…/infra-monitoring`)
-# refuse a personal access token, and neither figure is in the database. So a person reads them once
-# a month, from Organization -> Usage (egress this billing period, in GB) and each project's Reports
-# -> Database (the highest Disk IO % consumed), and gives them to a dispatch of this workflow:
+# refuse a personal access token (`Unsupported access token`, again on 2026-12-18), and neither
+# figure is in the database. The Prometheus scrape route, `GET /v1/projects/{ref}/analytics/metrics`,
+# takes the token but holds only the instance's counters since its last boot (network bytes sent,
+# disk bytes read and written): its network count is all the instance's traffic, not the billed
+# egress, it starts at the boot rather than at the billing period, and nothing in it is the Disk IO
+# budget. So a person reads them once a month, from Organization -> Usage (egress this billing
+# period, in GB) and each project's Reports -> Database (the highest Disk IO % consumed), and gives
+# them to a dispatch of this workflow:
 #
 #   gh workflow run db-size.yml -f egress_gb=<GB> -f production_disk_io=<percent> -f staging_disk_io=<percent>
 #

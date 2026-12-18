@@ -1,6 +1,6 @@
 // Pre-flight for e2e/fixtures/decks/*.json: the checks the engine's `validateDeck` would make
-// (SPEC §9.4 L2/L3/L6, DECK_SIZE and LIBRARY_CAP read off the engine's generated config,
-// MAX_COPIES = 1, no Token cards, no card only a rule makes: RULE_MADE_DEF_IDS, read off the same
+// (SPEC §9.4 L2/L3/L6, DECK_SIZE, LIBRARY_CAP and MAX_COPIES read off the engine's generated config,
+// no Token cards, no card only a rule makes: RULE_MADE_DEF_IDS, read off the same
 // generated config, R674/R1857001), run without a browser or a built client so a bad fixture is
 // caught before the suite ever starts. e2e's `typecheck` runs it too, so CI's web job does on every
 // pull request it runs for (#2049). Its `spec` field must name a real file of cypress/e2e (with or
@@ -20,8 +20,13 @@
 //
 // A fixture may carry a `handicap` (R180), the seat's resources when a scenario needs other than
 // SPEC's own (spec 25: a 5-card library, a 9-card opening hand, a 60-card library). It is checked as
-// the engine's `validateHandicap` checks one — five non-negative integers, 1 <= deckSize <=
-// LIBRARY_CAP (R184) and an optional positive heroHealth (R290) — and L2 is then its deckSize.
+// the engine's `validateHandicap` checks one: the fields and their kinds read off the engine's generated
+// `Handicap` type (a later field flows through with no paired edit; an unknown key still fails as not a
+// handicap field), the required counters non-negative integers, 1 <= deckSize <= LIBRARY_CAP (R184),
+// heroHealth and deckCopies positive integers (R290, R2433001), heroArmor and fewerOpeningCards
+// non-negative integers (R2922000, R3582000), drawEvery at least DRAW_EVERY_TURN (R3582000), heroFloor
+// between 1 and the hero's starting health (R2201000) and poolHold/tutorialCardsOnly booleans
+// (R2201001, R2533000) — and L2 is then its deckSize, its deckCopies the copy limit (§2.6 L3, R2433001).
 //
 //   pnpm --dir e2e check:fixtures
 //   node e2e/scripts/check-fixtures.mjs [decks-dir]   # a directory of fixtures to check instead
@@ -88,9 +93,47 @@ const LIBRARY_CAP = engineConstant("LIBRARY_CAP");
 const RULE_MADE_DEF_IDS = engineStringList("RULE_MADE_DEF_IDS");
 /** R380/R1420: the sets a pool naming no set draws from. */
 const SHIPPED_SETS = engineStringList("SHIPPED_SETS");
-const HANDICAP_FIELDS = ["deckSize", "manaBonus", "manaCap", "extraOpeningCards", "extraDrawsPerTurn"];
+/** R3582000: the default and least `drawEvery`: every turn. */
+const DRAW_EVERY_TURN = engineConstant("DRAW_EVERY_TURN");
+/** §2: the health a seat's hero starts with when its handicap names none (R290). */
+const HERO_HEALTH = engineConstant("HERO_HEALTH");
+/** §2.6 L3: the copies of a card a deck holds when its handicap names none (R2433001). */
+const MAX_COPIES = engineConstant("MAX_COPIES");
+
+/**
+ * The handicap's fields, derived from the engine's generated `Handicap` type rather than
+ * restated, so a later field flows through with no paired edit here. Each line is
+ * `name: kind,` or `name?: kind,`; required keys are those without `?`. An empty parse fails
+ * loud, naming the file, rather than accepting every key or refusing every handicap.
+ */
+const handicapPath = path.join(here, "..", "..", "apps", "web", "src", "wire", "generated", "Handicap.ts");
+const handicapSource = readFileSync(handicapPath, "utf8");
+const HANDICAP_KINDS = new Map();
+const HANDICAP_REQUIRED = new Set();
+for (const match of handicapSource.matchAll(/^(\w+)(\?)?: (number|boolean),/gm)) {
+  HANDICAP_KINDS.set(match[1], match[3]);
+  if (match[2] === undefined) HANDICAP_REQUIRED.add(match[1]);
+}
+if (HANDICAP_KINDS.size === 0 || !HANDICAP_REQUIRED.has("deckSize")) {
+  console.error(`no handicap fields parsed from ${handicapPath}`);
+  process.exit(1);
+}
+
+/** The handicap fields with a range rule mirrored below; any other derived field keeps its type check. */
+const HANDICAP_RULED_FIELDS = new Set([
+  ...HANDICAP_REQUIRED,
+  "heroHealth",
+  "deckCopies",
+  "heroArmor",
+  "fewerOpeningCards",
+  "drawEvery",
+  "heroFloor",
+  "poolHold",
+  "tutorialCardsOnly",
+]);
 
 const isCount = (value) => Number.isInteger(value) && value >= 0;
+const isPositiveInt = (value) => Number.isInteger(value) && value >= 1;
 
 /** The problems with a fixture's `handicap`, as `validateHandicap` would name them. */
 function handicapProblems(handicap, where) {
@@ -98,18 +141,75 @@ function handicapProblems(handicap, where) {
     return [`${where}: "handicap" must be an object (R180)`];
   }
   const out = [];
-  for (const field of HANDICAP_FIELDS) {
-    if (!isCount(handicap[field])) out.push(`${where}: handicap.${field} must be a non-negative integer (R180)`);
+  for (const field of HANDICAP_REQUIRED) {
+    if (!isCount(handicap[field])) {
+      out.push(`${where}: handicap.${field} must be a non-negative integer (R180), got ${handicap[field]}`);
+    }
   }
   if (isCount(handicap.deckSize) && (handicap.deckSize < 1 || handicap.deckSize > LIBRARY_CAP)) {
     out.push(`${where}: handicap.deckSize must be between 1 and ${LIBRARY_CAP} (R184), got ${handicap.deckSize}`);
   }
-  if (handicap.heroHealth !== undefined && !(isCount(handicap.heroHealth) && handicap.heroHealth >= 1)) {
-    out.push(`${where}: handicap.heroHealth must be a positive integer (R290)`);
+  // R290: like the engine, the hero's health is read before the floor that depends on it.
+  const heroHealthValid = handicap.heroHealth === undefined || isPositiveInt(handicap.heroHealth);
+  if (!heroHealthValid) {
+    out.push(`${where}: handicap.heroHealth must be a positive integer (R290), got ${handicap.heroHealth}`);
   }
-  const known = new Set([...HANDICAP_FIELDS, "heroHealth"]);
+  if (handicap.deckCopies !== undefined && !isPositiveInt(handicap.deckCopies)) {
+    out.push(`${where}: handicap.deckCopies must be a positive integer (R2433001), got ${handicap.deckCopies}`);
+  }
+  if (handicap.heroArmor !== undefined && !isCount(handicap.heroArmor)) {
+    out.push(
+      `${where}: handicap.heroArmor must be a non-negative integer (R2922000), got ${handicap.heroArmor}`,
+    );
+  }
+  if (handicap.fewerOpeningCards !== undefined && !isCount(handicap.fewerOpeningCards)) {
+    out.push(
+      `${where}: handicap.fewerOpeningCards must be a non-negative integer (R3582000), got ${handicap.fewerOpeningCards}`,
+    );
+  }
+  if (
+    handicap.drawEvery !== undefined &&
+    !(Number.isInteger(handicap.drawEvery) && handicap.drawEvery >= DRAW_EVERY_TURN)
+  ) {
+    out.push(`${where}: handicap.drawEvery must be a positive integer (R3582000), got ${handicap.drawEvery}`);
+  }
+  // R2201000: the floor sits at or under the hero's starting health — its handicap's heroHealth when
+  // valid and given, else HERO_HEALTH. An invalid heroHealth already reported above, so one mistake
+  // reports once: the floor is then held to 1 alone.
+  if (handicap.heroFloor !== undefined) {
+    const start = heroHealthValid && handicap.heroHealth !== undefined ? handicap.heroHealth : HERO_HEALTH;
+    if (
+      !Number.isInteger(handicap.heroFloor) ||
+      handicap.heroFloor < 1 ||
+      (heroHealthValid && handicap.heroFloor > start)
+    ) {
+      out.push(
+        `${where}: handicap.heroFloor must be between 1 and the hero's starting health ${start} (R2201000), got ${handicap.heroFloor}`,
+      );
+    }
+  }
+  // R2201001, R2533000: the engine's type is `bool`, so a non-boolean never deserializes.
+  if (handicap.poolHold !== undefined && typeof handicap.poolHold !== "boolean") {
+    out.push(`${where}: handicap.poolHold must be a boolean (R2201001), got ${handicap.poolHold}`);
+  }
+  if (handicap.tutorialCardsOnly !== undefined && typeof handicap.tutorialCardsOnly !== "boolean") {
+    out.push(`${where}: handicap.tutorialCardsOnly must be a boolean (R2533000), got ${handicap.tutorialCardsOnly}`);
+  }
+  // A later derived field with no mirrored range rule keeps its type enforced, as the engine's
+  // deserialization enforces it; `null` is invalid for every optional field, whose type is `T | undefined`.
+  for (const [field, kind] of HANDICAP_KINDS) {
+    if (HANDICAP_RULED_FIELDS.has(field) || handicap[field] === undefined) continue;
+    const ok = kind === "boolean" ? typeof handicap[field] === "boolean" : Number.isInteger(handicap[field]);
+    if (!ok) {
+      out.push(
+        kind === "boolean"
+          ? `${where}: handicap.${field} must be a boolean (R180), got ${handicap[field]}`
+          : `${where}: handicap.${field} must be an integer (R180), got ${handicap[field]}`,
+      );
+    }
+  }
   for (const key of Object.keys(handicap)) {
-    if (!known.has(key)) out.push(`${where}: handicap.${key} is not a handicap field (R180)`);
+    if (!HANDICAP_KINDS.has(key)) out.push(`${where}: handicap.${key} is not a handicap field (R180)`);
   }
   return out;
 }
@@ -229,12 +329,16 @@ for (const file of files) {
 
   let size = DECK_SIZE;
   let sized = true;
+  let copies = MAX_COPIES;
   if (deck.handicap !== undefined) {
     const wrong = handicapProblems(deck.handicap, where);
     problems.push(...wrong);
     // A handicap that is itself wrong names no deck size to hold the cards to.
-    if (wrong.length === 0) size = deck.handicap.deckSize;
-    else sized = false;
+    if (wrong.length === 0) {
+      size = deck.handicap.deckSize;
+      // R2433001: a valid handicap's deckCopies is the copy limit the loop below holds to.
+      if (deck.handicap.deckCopies !== undefined) copies = deck.handicap.deckCopies;
+    } else sized = false;
   }
   if (sized && deck.cards.length !== size) {
     problems.push(
@@ -243,10 +347,20 @@ for (const file of files) {
         : `${where}: ${deck.cards.length} cards, its handicap's deckSize is ${size} (R184)`,
     );
   }
-  const seen = new Set();
+  // R2433001: past the seat's copy limit a card refuses, as `too_many_copies` refuses it.
+  const counts = new Map();
   for (const card of deck.cards) {
-    if (seen.has(card)) problems.push(`${where}: "${card}" appears twice (L3, MAX_COPIES = 1)`);
-    seen.add(card);
+    const held = (counts.get(card) ?? 0) + 1;
+    counts.set(card, held);
+    if (held > copies) {
+      if (copies <= MAX_COPIES) {
+        problems.push(`${where}: "${card}" appears twice; no duplicate card ids (§2.6 L3)`);
+      } else {
+        problems.push(
+          `${where}: "${card}" appears more than ${copies} times; its handicap allows ${copies} copies of a card (§2.6 L3, R2433001)`,
+        );
+      }
+    }
     if (catalog === null) continue;
     const def = catalog[card];
     if (def === undefined) {
