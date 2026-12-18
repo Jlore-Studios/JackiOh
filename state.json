@@ -63592,7 +63592,16 @@
       "failures": 0,
       "feedback_since": "2026-12-18T11:23:58Z",
       "issue": 8003,
-      "kind": "revise"
+      "kind": "revise",
+      "votes": {
+        "approvals": [],
+        "builder": "muse",
+        "built_by": "muse-1",
+        "rejections": [],
+        "reviews": [],
+        "sha": "6b3274de5d19d223bbdb127d0b1ec89585a27ae8",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "0aed8839a3551c80",
