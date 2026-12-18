@@ -57797,9 +57797,11 @@
         "by": "`claude` (strong)",
         "sha": "8afc1fbee1ed41196225240dd4a2cace9c635080"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-17T23:31:21Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-17T23:50:42Z",
         "family": "claude",
@@ -57809,6 +57811,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md | head -50; grep -n \\\"since must not be after until\\\\|Since after Until\\\\|range put right\\\" apps/admin/src/*.tsx\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-8145/apps/admin/src/Dashboard.test.tsx\", \"offset\": 935, \"limit\": 110}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-8145/apps/admin/src/Audit.tsx\", \"offset\": 145, \"limit\": 40}\n- Bash: {\"command\": \"cd apps/admin/src && sed -n 1,30p Dashboard.test.tsx | grep -n \\\"import\\\"; grep -n \\\"calls\\\" test/fakes.ts | head\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8145 && python3 - <<'E'\\np='apps/admin/src/Dashboard.test.tsx'\\ns=open(p).read()\\nold=''' expect(fake.sent(\\\"GET\\\", \\\"/api/admin/audit\\\")).toHaveLeng\u2026\n- said: Now the mutation check.\n- Bash: {\"command\": \"cp apps/admin/src/Audit.tsx /tmp/Audit.bak && python3 - <<'E'\\np='apps/admin/src/Audit.tsx'\\ns=open(p).read()\\ns=s.replace(''' setDateError(\\\"since must not be after until\\\");\\n return;'\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: follow-up to #8138 from the after-merge spot-check\"} --> This change fixes the two \"nothing is sent\" assertions that the #8138 spot-check found were vacuous. Only `apps/admin/src/Dashboard.test.tsx` changed. `Audit.tsx` is untouched. - **Since after Unt\u2026"
       },
+      "interruptions": 0,
       "issue": 8145,
       "kind": "review",
       "live": "reviewing",
