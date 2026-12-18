@@ -84377,6 +84377,10 @@
       "8158": {
         "at": "2026-12-18T00:01:33Z",
         "why": "Confirmed raster.worker.ts:33 hand-rolls the messageOf rule from net/errors.ts:6-8 already used by practice.worker.ts:9, so sharing it removes drift with no behavior change."
+      },
+      "8159": {
+        "at": "2026-12-18T00:01:40Z",
+        "why": "Confirmed LobbyScreen.tsx:299 swallows a copy-link failure for a link shown nowhere, unlike the on-screen seed and name cases, with ShareGif.tsx:193 giving the isAbort plus messageOf pattern."
       }
     },
     "auto_approved": [
