@@ -93836,23 +93836,13 @@
         "why": "closed unbuilt by a person (not planned)"
       }
     ],
-    "idle_since": null,
+    "idle_since": "2026-12-18T16:14:55Z",
     "last_area": "rules",
-    "last_run": "2026-12-18T16:51:01Z",
+    "last_run": "2026-12-18T15:05:58Z",
     "provider": null,
     "requested": false,
     "run_id": null,
-    "running": {
-      "1": {
-        "area": "rules",
-        "count": 4,
-        "last_run": "2026-12-18T16:51:01Z",
-        "provider": "muse-3",
-        "rejudge": [],
-        "run_id": "50342635117",
-        "taken_asks": []
-      }
-    },
+    "running": {},
     "survey_on_at": "2026-12-18T16:51:01Z",
     "taken_asks": []
   },
