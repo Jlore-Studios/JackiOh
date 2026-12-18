@@ -827,7 +827,7 @@ fn has_turn_hook(def: &CardDef, which: TurnHookFilter) -> bool {
     })
 }
 
-/// R1221: whether the base face's `tribute` flag is set.
+/// R1221: whether the base face's `tribute` flag is set, or R7203032's Tribute X.
 fn has_tribute_cost(def: &CardDef) -> bool {
     crate::scripts::registered_entry(&def.id)
         .map(|entry| {
@@ -835,7 +835,7 @@ fn has_tribute_cost(def: &CardDef) -> bool {
                 .base
                 .static_flags
                 .as_ref()
-                .is_some_and(|flags| flags.tribute.unwrap_or(0) > 0)
+                .is_some_and(|flags| flags.tribute.unwrap_or(0) > 0 || flags.tribute_x == Some(true))
         })
         .unwrap_or(false)
 }
