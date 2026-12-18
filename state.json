@@ -51339,17 +51339,18 @@
       "merge_owner": "muse-3",
       "merged": true,
       "pending_request": false,
-      "provider": "muse-3",
+      "provider": "claude-7",
       "question": "",
       "queued_at": "2026-12-18T13:40:33Z",
       "review_floor": "",
       "review_notes": "",
       "round_tier": "medium",
-      "run_id": "50307359360",
+      "run_id": "pending:5231c0a2-1797608624",
       "runs_on": "ubuntu-latest",
       "source": "",
+      "spot_check": true,
       "spot_check_n": 1235,
-      "started_at": "2026-12-18T13:41:41Z",
+      "started_at": "2026-12-18T15:44:28Z",
       "stop_requested": false,
       "taken_asks": [],
       "verdict_rounds": 1,
@@ -64412,9 +64413,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-18T15:34:44Z",
+    "at": "2026-12-18T15:44:28Z",
     "url": "",
-    "what": "build #8287 on muse-3"
+    "what": "spot-check #7948 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-18T15:30:58Z",
@@ -90808,7 +90809,15 @@
         "n": 1235,
         "pr": 7948,
         "queued_at": "2026-12-18T15:43:11Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-7",
+          "tier": "strong"
+        },
+        "run_id": "pending:5231c0a2-1797608624",
         "sha": "a04cdab2f09bf05637fc66201d48b3a802733f41",
+        "started_at": "2026-12-18T15:44:28Z",
         "status": "queued",
         "title": "Patch: in-game chrome draws over the board and never resizes it",
         "tries": 0
