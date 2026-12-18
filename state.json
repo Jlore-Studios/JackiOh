@@ -64083,6 +64083,8 @@
       }
     },
     "8279": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-18T13:15:00Z",
@@ -64096,8 +64098,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: Vainglorious P2, the intros of #162 to #196's Legendaries and Mythics\"} -->\n- All 12 intros are rendered and every gate is green.\n- | Entry | Name | Rarity | Family and why |\n- | --- | --- | --- | --- |\n- | `vainglorious-162` | Joule | Legendary | human (rogue): a jumping skirmisher that blasts a lane with Pierce and moves on, the rogue's tango |\n- | `vainglorious-177` | Malene | Legendary | anthem: a Heroic the crowd would cheer, flashing between ribbons, tendrils and amnesties \u2014 a Heroic's stadium idiom (R8016000) |\n- | `vainglorious-179` | Miho Main | Legendary | acclaimed: Miho's disciple, bringing the star on stage and summoning her Minion's Foot \u2014 the red carpet (Human/Acclaimed tag, Disciple hand-filed per R8016000) |\n- | `vainglorious-190` | Deal with the Devil | Mythic | quickdraw: a bargain with the devil at high noon, B-flat mixolydian, 9.9 s (renders 9.25\u201312 s via the family's restatement) |\n- | `vainglorious-191` | Vain Crystal | Legendary | monster: a crystal that drinks its hero's life, looming over its lane \u2014 the low lurch (Losecon hand-filed per R8016000) |\n- | `vainglorious-191-1` | Rupture Cascade | token | cosmos: a rupture across the whole enemy board, fired from the dark, falling back home |\n- | `vainglorious-191-2` | Halcyon Missiles | token | cosmos: missiles striking random enemies again and again \u2014 the void firing first |\n- | `vainglorious-192` | Call to Chaos (Vain Edition) | Legendary | chaos: the vain summons in G harmonic, 5/4 at 140, tune differs from the Glorious edition and core-095 |\n- | `vainglorious-192-1` | Vain Golem | token | monster: a rushing Frenzy brute that dies into more Minions \u2014 the stomp, with the tribeless High Evolutionary (R5825000) |\n- | `vainglorious-192-2` | Glory Golem | token | monster: a rushing Windfury brute that pays out Items \u2014 the stomp, keyed a step up from its Vain twin so the scores differ |\n- | `vainglorious-193` | Call to Chaos (Glorious Edition) | Legendary | chaos: the glorious summons in A mixolydian, 5/4 at 152 |\n- | `vainglorious-196` | Certified Throwcon | Legendary | racket: a contraption works playing its Units and Field Spells as Scout Traps \u2014 the machine shop |\n- What changed: the 12 rows in `cards/{human,acclaimed,quickdraw,chaos,unit,spell,field-spell}.mjs` (each with its theme comment), the set wiring (`Vainglorious` appended to both lists, glint `GM.marimba` \u2014 first one in, siblings reuse it), 12 `music-cards.json` entries, 12 rendered `.m4a` files plus\u2026\n- How it was tested: `gen-music --check` prints `ok, 388 files`; `spec check` prints `ok` (3774 rulings); web typecheck, eslint on all touched files and `cargo fmt --check` are clean; 107 tests pass across `music-assets`, `constants`, `intro-sameness`, `intro-scores`, `intro-5831`, `intro-5832`, `int\u2026\n- Decisions the issue left open, and what I rejected: the glint is marimba, the one bell-family voice no other set uses (rejected reusing celesta/vibes, which would blur sets together). Miho Main went to acclaimed rather than human, because her text is about bringing the star on stage. Vain Crystal w\u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-8016 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-8016/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 8016,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-18T14:08:11Z",
         "from_run": "50302896101",
         "gates": [
           {
@@ -64222,7 +64227,14 @@
         "source": "build",
         "until": "2026-12-18T14:36:50Z"
       },
+      "pending_request": false,
+      "provider": "muse-4",
       "queued_at": "2026-12-18T14:06:50Z",
+      "run_id": "pending:cf34e9fa-1797602847",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-18T14:08:11Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -64236,9 +64248,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-18T14:00:32Z",
+    "at": "2026-12-18T14:08:11Z",
     "url": "",
-    "what": "plan #8258 on claude-3"
+    "what": "review #8279 on muse-4"
   },
   "last_sweep": {
     "at": "2026-12-18T13:40:40Z",
