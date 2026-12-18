@@ -65547,6 +65547,8 @@
       }
     },
     "8310": {
+      "action": "review",
+      "asks": [],
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-18T18:04:45Z",
@@ -65560,8 +65562,11 @@
         "trail": "01; sed -n 1,20p crates/ai/tests/ai/decide.rs | grep \\\"^use\\\"; sed -n 1,20p crates/ai/tests/ai/shadow_ban.rs | grep \\\"^use\\\"; grep -n \\\"^mod r81530\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8301; sed -n 3150,3180p crates/ai/tests/ai/shadow_ban.rs; grep -n \\\"pub use\\\\|reduce\\\\|Action\\\\b\\\" crates/engine/src/testkit/mod.rs 2>/dev/null | hea\u2026\n- said: Inserting the new test module after `r8153000_a_play_counts_its_turn`:\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8301; cat > /tmp/r8301000.rs <<'EOF'\\n\\nmod r8301000_a_play_from_the_graveyard_counts {\\n use super::*;\\n\\n /// S #21 Moonberry: a (1) Spell with its\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8301; python3 - <<'EOF'\\np='crates/ai/tests/ai/shadow_ban.rs'\\ns=open(p).read()\\ns=s.replace(\\\" let after = result.state;\\\\n assert!(after.players[AI\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8301; cargo test -p jackioh-ai --test ai r8301000 2>&1 | tail -30; cargo test -p jackioh-ai --test ai -- --list 2>/dev/null | grep -c r8301000\", \"des\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8301; cargo test -p jackioh-ai --test ai -- --list 2>/dev/null | grep -c \\\"r8153000\\\\|shadow_ban\\\"; grep -n \\\"shadow_ban\\\" crates/ai/tests/ai.rs crat\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8301; cargo test -p jackioh-ai --test ai_slow r8301000 2>&1 | grep -v \\\"^\\\\s*Compiling\\\" | tail -40\", \"description\": \"Run R8301000 tests in ai_slow b\u2026\n- said: All five pass. Checking they fail against `main`'s `sweep.rs`:\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8301; cp crates/ai/src/sweep.rs /tmp/sweep.new.rs; git show HEAD:crates/ai/src/sweep.rs > crates/ai/src/sweep.rs; cargo test -p jackioh-ai --test ai_\u2026\n- said: Four of the five fail on `main`, as they should; the fifth is a guard that holds either way. Running the whole `shadow_ban` file in the background while I write the spec:\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8301; echo \\\"- r8301000 tests: 5 pass; 4 of 5 fail on main's sweep.rs (the no-legal-play guard passes on both). Running ai_slow shadow_ban\\\" >> .bot-\u2026\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-8301/spec/rulings/R2425000.md\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-8301/spec/rulings/R8153000.md\"}\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-8301/spec/rulings/R2425000.md\", \"old_string\": \"lists a `Play` of an instance of the card in its hand.\", \"new_string\": \"lists a `\u2026\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-8301/spec/rulings/R2425000.md\", \"old_string\": \"R1180004, R8153000, TG #25 Trigor\\\"\", \"new_string\": \"R1180004, R8153000, R8301000\u2026\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-8301/spec/rulings/R8153000.md\", \"old_string\": \"counts the turn it is made on as one affordable and one playable turn for that ca\u2026\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-8301/spec/rulings/R8153000.md\", \"old_string\": \"R6496000, R6622000, TG #25 Trigor\\\"\", \"new_string\": \"R6496000, R6622000, R8301000\u2026\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-8301/spec/rulings/R2425000.md\", \"old_string\": \"counts a turn the AI played the card on as affordable and playable when\", \"new_st\u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-8301/spec/rulings/R8301000.md\", \"content\": \"---\\nid: R8301000\\ntitle: \\\"The shadow-ban sweep counts a tracked card's plays and playable turns from whe\u2026\n- said: Now \u00a79.9 and the pending paragraph.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8301; grep -c \\\"A play of a tracked card counts its turn affordable and playable when the AI's turn start did not, and a played card is never unswept\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8301; python3 - <<'EOF'\\np='spec/09-architecture/9.9-practice-ai.md'\\ns=open(p).read()\\nold=\\\"A play of a tracked card counts its turn affordable and\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8301; cargo fmt --check 2>&1 | head -60\", \"description\": \"Check formatting\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8301; rustfmt --edition 2024 crates/ai/tests/ai/shadow_ban.rs 2>&1 | head; cargo fmt --check && echo FMT_OK; git diff --stat\", \"description\": \"Format\u2026\n- Bash: {\"command\": \"sleep 240; cat /tmp/claude-1001/-home-runner-work--temp-work-item-8301/f01f08e8-fe8f-4f4d-bf19-660b09ef23e6/tasks/b1xvzo7es.output\", \"description\": \"Wait for the shadow_ban test run\", \"t\u2026\n- said: The whole `shadow_ban` file passes: 98 passed, and the 5 ignored are the existing daily sweeps. Next: clippy, then `spec check` and `comments check`.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8301; echo \\\"- shadow_ban: 98 passed, 5 ignored (daily). fmt ok. Running clippy, spec check, comments check\\\" >> .bot-notes.md; cargo clippy -p jacki\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8301; cargo jackioh spec check 2>&1 | grep -v \\\"^\\\\s*Compiling\\\" | tail -15; cargo jackioh comments check 2>&1 | tail -8\", \"description\": \"Run spec c\u2026\n- said: `spec check` and `comments check` both pass. Last, the unit tests inside `sweep.rs` itself:\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8301; cargo test -p jackioh-ai --lib sweep 2>&1 | grep -E \\\"test result|FAILED|panicked\\\"\", \"description\": \"Run sweep.rs's own unit tests\", \"timeout\"\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8301; python3 - <<'EOF'\\np='.bot-notes.md'\\ns=open(p).read()\\ns=s.replace(\\\"Building (opus). Plan above. Done: nothing yet. Next: sweep.rs edits, tes\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the sweep counts a tracked card's plays from wherever the AI plays them\"} --> The shadow-ban sweep now counts a play of a tracked card, and its playable turns, wherever the AI plays it from, the graveyard included. Before, a card the AI played from its \u2026"
       },
       "issue": 8301,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-18T18:49:46Z",
         "from_run": "50356428157",
         "gates": [
           {
@@ -65690,7 +65695,11 @@
         "source": "build",
         "until": "2026-12-18T19:18:26Z"
       },
+      "pending_request": false,
+      "provider": "claude-3",
       "queued_at": "2026-12-18T18:48:26Z",
+      "run_id": "pending:6cac0e42-1797619752",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17255763842,
@@ -65708,6 +65717,9 @@
         "provider": "claude-3",
         "run": "50356428157"
       },
+      "started_at": "2026-12-18T18:49:46Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -65721,9 +65733,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-18T18:44:11Z",
+    "at": "2026-12-18T18:49:46Z",
     "url": "",
-    "what": "review #8215 on claude-7"
+    "what": "review #8310 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-18T18:44:32Z",
