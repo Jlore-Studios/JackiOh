@@ -102,6 +102,7 @@ use crate::config::{
     PLAYER_STATS_PAGE_BOUND, PLAYER_STATS_PAGE_LIMIT, PLAYER_STATS_PAGE_MAX, PUBLIC_STATS_MIN_LIVE_GAMES,
     PUBLIC_STATS_PATCHES_LINE_BEFORE, PUBLIC_STATS_PATCHES_NEWEST, STATS_ROLL_UP_VERSIONS_PER_PASS,
 };
+use crate::db::stats_files::{StatsFilesAt, TotalsSource};
 use crate::db::store::{
     CardFiling, CardFolds, CardRows, Db, PlayerStatsCursor, PlayerStatsListOptions, StatsAnswerRow,
     StatsTotalsQuery, StoreError,
@@ -1156,27 +1157,25 @@ async fn totals_for(
     drills: bool,
     cards: CardRows,
 ) -> Result<StatsTotals, ApiError> {
-    totals_in(&app.db, patch, drills, cards).await
+    totals_in(&app.card_stats.totals_source(app), patch, drills, cards).await
 }
 
+/// R8150003: read where `totals` says, the development lanes' from the site's files when it names them.
 async fn totals_in(
-    db: &Db,
+    totals: &TotalsSource,
     patch: Option<&str>,
     drills: bool,
     cards: CardRows,
 ) -> Result<StatsTotals, ApiError> {
-    let mut tx = db.begin(None).await?;
-    let totals = tx
-        .stats_totals_load(&StatsTotalsQuery {
+    Ok(totals
+        .load(&StatsTotalsQuery {
             source: SourceFilter::All,
             mode: None,
             patch: patch.map(str::to_string),
             drills,
             cards,
         })
-        .await?;
-    tx.commit().await?;
-    Ok(totals)
+        .await?)
 }
 
 /// R3067000: the snapshot as kept: one load when none finished in the last
@@ -1343,6 +1342,8 @@ impl Drop for LoadTicket {
 
 struct SnapshotSource {
     db: Db,
+    /// R8150003.
+    totals: TotalsSource,
     version: String,
     load: Arc<Mutex<SnapshotLoad>>,
     folds: bool,
@@ -1355,6 +1356,7 @@ impl SnapshotSource {
     fn of(app: &App, keep: &KeptTotalsCell, folds: bool) -> SnapshotSource {
         SnapshotSource {
             db: app.db.clone(),
+            totals: app.card_stats.totals_source(app),
             version: app.catalog.version.clone(),
             load: Arc::clone(&app.card_stats.load),
             folds,
@@ -1371,7 +1373,7 @@ impl SnapshotSource {
         let renews = lock(&self.renews).take();
         // R5364000: before any totals, so a kept answer never claims a fold its figures lack. A failure keeps
         // no answer and fails no load.
-        let generation = generation_in(&self.db)
+        let generation = generation_in(&self.totals)
             .await
             .inspect_err(|error| {
                 tracing::warn!(event = "stats.answers.write_failed", message = %error.message);
@@ -1384,12 +1386,12 @@ impl SnapshotSource {
             return Ok(Arc::new(renewed));
         }
         let history = patch_history();
-        let records = totals_in(&self.db, None, false, CardRows::None).await?;
+        let records = totals_in(&self.totals, None, false, CardRows::None).await?;
         let plays = self.folds.then(deck_play_versions);
         let folds = window_folds(&history, &records, plays.as_deref(), &self.version);
         drop(records);
         ticket.step(LoadStep::CardTotals);
-        let totals = totals_in(&self.db, None, false, CardRows::Folds(folds)).await?;
+        let totals = totals_in(&self.totals, None, false, CardRows::Folds(folds)).await?;
         ticket.step(LoadStep::Snapshot);
         let mut snapshot = Snapshot::new(totals, &self.version, now_ms());
         snapshot.generation = generation;
@@ -1509,11 +1511,9 @@ struct AnswerSource {
     build: Option<String>,
 }
 
-async fn generation_in(db: &Db) -> Result<i64, ApiError> {
-    let mut tx = db.begin(None).await?;
-    let generation = tx.stats_totals_generation().await?;
-    tx.commit().await?;
-    Ok(generation)
+/// R5364000, R8150003: the generation the kept answers are keyed by, the files' added when they are read.
+async fn generation_in(totals: &TotalsSource) -> Result<i64, ApiError> {
+    Ok(totals.generation().await?)
 }
 
 async fn write_answers(db: &Db, rows: &[StatsAnswerRow]) -> Result<(), ApiError> {
@@ -1623,14 +1623,14 @@ fn holds_figures(app: &App, answer: StatsAnswer) -> bool {
 /// kept. Read once however many miss it.
 async fn stored_answer(app: &App, answer: StatsAnswer) -> Result<Option<Arc<StoredAnswer>>, ApiError> {
     let keep = app.card_stats.stored_cell(answer, now_ms());
-    let db = app.db.clone();
+    let totals = app.card_stats.totals_source(app);
     let version = app.catalog.version.clone();
     let build = app.catalog.commit.clone();
     kept_value(keep, async move {
-        let mut tx = db.begin(None).await?;
+        let mut tx = totals.db.begin(None).await?;
         let row = tx.stats_answers_get(answer.key(), &version).await?;
-        let generation = tx.stats_totals_generation().await?;
         tx.commit().await?;
+        let generation = generation_in(&totals).await?;
         Ok::<_, ApiError>(row.map(|row| {
             Arc::new(StoredAnswer {
                 stale: row.generation != generation || row.build != build,
@@ -1716,7 +1716,8 @@ fn give_back() {
 }
 
 struct WindowCut {
-    db: Db,
+    /// R8150003.
+    totals: TotalsSource,
     held: Arc<Snapshot>,
     history: Vec<PatchStep>,
     at: String,
@@ -1740,7 +1741,10 @@ impl WindowCut {
         } else {
             let permit = self.permits.take().await?;
             let rows = self.held.reach_rows(&self.history, &self.at);
-            (Some(totals_in(&self.db, None, false, rows).await?), Some(permit))
+            (
+                Some(totals_in(&self.totals, None, false, rows).await?),
+                Some(permit),
+            )
         };
         let totals = own.as_ref().unwrap_or(&self.held.totals);
         let window = blocking(|| {
@@ -1935,9 +1939,9 @@ pub struct RolledUp {
 /// A second pass straight after the first moves no row.
 pub async fn roll_up_totals(app: &App) -> Result<RolledUp, StoreError> {
     let history = patch_history();
-    let mut tx = app.db.begin(None).await?;
-    let records = tx
-        .stats_totals_load(&StatsTotalsQuery {
+    // R8150003: the records as the snapshot's load reads them, the files' among them.
+    let records = (app.card_stats.totals_source(app))
+        .load(&StatsTotalsQuery {
             source: SourceFilter::All,
             mode: None,
             patch: None,
@@ -1947,6 +1951,7 @@ pub async fn roll_up_totals(app: &App) -> Result<RolledUp, StoreError> {
         .await?;
     let filing = snapshot_filing(&history, &records, &deck_play_versions(), &app.catalog.version);
     let before: Vec<String> = filing.versions.iter().take(filing.kept_from).cloned().collect();
+    let mut tx = app.db.begin(None).await?;
     let held = tx.stats_card_patches_held(&before).await?;
     tx.commit().await?;
     let mut rolled = RolledUp::default();
@@ -2202,6 +2207,8 @@ pub struct KeptReports {
     load: Arc<Mutex<SnapshotLoad>>,
     stored: Kept<StatsAnswer, Option<Arc<StoredAnswer>>>,
     answers: OnceLock<Arc<AnswerSource>>,
+    /// R8150003: the site's development statistics files, from `DEV_TOTALS_URL`, once.
+    dev_totals: OnceLock<Option<StatsFilesAt>>,
 }
 
 type Kept<K, T> = Mutex<IndexMap<K, (i64, Keep<T>)>>;
@@ -2319,6 +2326,19 @@ impl KeptReports {
 
     fn stored_cell(&self, answer: StatsAnswer, now: i64) -> Keep<Option<Arc<StoredAnswer>>> {
         kept_cell(&self.stored, answer, now, answer.kept_seconds())
+    }
+
+    /// R8150003: where the totals are read: the database, and the site's files for the development lanes'
+    /// when `DEV_TOTALS_URL` names them.
+    fn totals_source(&self, app: &App) -> TotalsSource {
+        let dev = self.dev_totals.get_or_init(|| {
+            (app.env.dev_totals_url.as_deref())
+                .map(|setting| StatsFilesAt::at(setting, reqwest::Client::new()))
+        });
+        TotalsSource {
+            db: app.db.clone(),
+            dev: dev.clone(),
+        }
     }
 
     fn answer_source(&self, app: &App) -> Arc<AnswerSource> {
@@ -2647,7 +2667,7 @@ async fn shipped_window(
     // R5225000: the cut runs on its own task, as the snapshot loads (R5186000), so a read that gives up
     // leaves it to finish for the next.
     let cut = WindowCut {
-        db: app.db.clone(),
+        totals: app.card_stats.totals_source(app),
         held: Arc::clone(&snapshot.held),
         history: history.to_vec(),
         at: at.to_string(),
@@ -2773,12 +2793,12 @@ async fn kept_report(
     let current = patch == app.catalog.version;
     let with_drills = current && source == SourceParam::Default;
     let compute = {
-        let db = app.db.clone();
+        let totals_at = app.card_stats.totals_source(app);
         let patch = patch.to_string();
         let permits = app.card_stats.permits.clone();
         async move {
             let _permit = permits.take().await?;
-            let totals = totals_in(&db, Some(&patch), with_drills, CardRows::All).await?;
+            let totals = totals_in(&totals_at, Some(&patch), with_drills, CardRows::All).await?;
             let report = patch_report(
                 &totals,
                 &patch,
@@ -2868,7 +2888,7 @@ async fn kept_history(
     };
     let keep = app.card_stats.history_cell(key, snapshot.made_at);
     let versions = versions.to_vec();
-    let db = app.db.clone();
+    let totals_at = app.card_stats.totals_source(app);
     let build = app.catalog.version.clone();
     let permits = app.card_stats.permits.clone();
     kept_value(keep, async move {
@@ -2887,7 +2907,7 @@ async fn kept_history(
             StatsFace::ALL.iter().map(|&face| (face, Vec::new())).collect();
         for version in listed {
             let _permit = permits.take().await?;
-            let totals = totals_in(&db, Some(&version), false, CardRows::All).await?;
+            let totals = totals_in(&totals_at, Some(&version), false, CardRows::All).await?;
             let Some(row) = blocking(|| history_row(&totals, &version, pilot, mode)) else {
                 continue;
             };
@@ -3764,15 +3784,15 @@ pub async fn get_play_rates(app: &Arc<App>, _req: Req) -> ApiResult {
 /// R1583000: the play rates read off every patch's live totals. R5364000: the totals' generation is read
 /// first, and the answer is kept in the database with it; a failed keep is logged and fails no read.
 async fn play_rates_fill(app: Arc<App>) -> Result<Arc<PlayRatesResponse>, ApiError> {
-    let generation = generation_in(&app.db)
+    let source = app.card_stats.totals_source(&app);
+    let generation = generation_in(&source)
         .await
         .inspect_err(|error| {
             tracing::warn!(event = "stats.answers.write_failed", message = %error.message);
         })
         .ok();
-    let mut tx = app.db.begin(None).await?;
-    let totals = tx
-        .stats_totals_load(&StatsTotalsQuery {
+    let totals = source
+        .load(&StatsTotalsQuery {
             source: SourceFilter::Live,
             mode: None,
             patch: None,
@@ -3781,7 +3801,6 @@ async fn play_rates_fill(app: Arc<App>) -> Result<Arc<PlayRatesResponse>, ApiErr
             cards: CardRows::Merged,
         })
         .await?;
-    tx.commit().await?;
     let rates = Arc::new(play_rates_of(&totals, &app.catalog.defs));
     if let Some(generation) = generation {
         let row = to_json(rates.as_ref()).map(|body| StatsAnswerRow {
@@ -4136,6 +4155,7 @@ mod tests {
         let version = history.last().expect("a shipped patch").version.clone();
         let source = SnapshotSource {
             db: Db::fake(),
+            totals: TotalsSource::db(Db::fake()),
             version: version.clone(),
             load: Arc::default(),
             folds: false,

@@ -120,6 +120,11 @@ pub struct Env {
     /// `GET /api/daily/settings` gives the browser to subscribe with. Public, but kept with the private
     /// key so the two always match. Unset, no push is sent.
     pub vapid_public_key: Option<String>,
+    /// SPEC §11 R8150003: `DEV_TOTALS_URL`, where the site serves its development lanes' statistics files
+    /// (`db::stats_files`): an address, or a local directory for a command. Set, the development games'
+    /// totals are read from the files and the live games' from the database; unset, the database's are
+    /// read whole. Public.
+    pub dev_totals_url: Option<String>,
     /// #5717: `ENGINE_SECRET_KEY`, the AES-256 key a game's seed and checkpoints are sealed under in the
     /// database (`seal.rs`, R5717000), and `ENGINE_SECRET_KEYS_OLD`, the keys a rotation still opens with
     /// (R5717001). Required outside `E2E=1`. Secret: `Debug` prints only their ids.
@@ -172,6 +177,7 @@ impl std::fmt::Debug for Env {
                 &self.vapid_private_key.as_ref().map(|_| REDACTED),
             )
             .field("vapid_public_key", &self.vapid_public_key)
+            .field("dev_totals_url", &self.dev_totals_url)
             .field("engine_keys", &self.engine_keys)
             .finish()
     }
@@ -245,11 +251,14 @@ pub const SERVER_ONLY_ENV_VARS: &[&str] = &[
     "PLAYER_RESEND_API_KEY",
     "VAPID_PRIVATE_KEY",
     "VAPID_PUBLIC_KEY",
+    DEV_TOTALS_URL,
     ENGINE_SECRET_KEY,
     ENGINE_SECRET_KEYS_OLD,
 ];
 
 pub const ENGINE_SECRET_KEY: &str = "ENGINE_SECRET_KEY";
+/// R8150003: the development lanes' statistics files (`Env::dev_totals_url`).
+pub const DEV_TOTALS_URL: &str = "DEV_TOTALS_URL";
 pub const ENGINE_SECRET_KEYS_OLD: &str = "ENGINE_SECRET_KEYS_OLD";
 
 const MIN_CODE_PEPPER_LENGTH: usize = 32;
@@ -706,6 +715,8 @@ pub fn load_env(source: &IndexMap<String, String>) -> Result<Env, EnvError> {
     let player_email_key = parse_optional_secret(read("PLAYER_RESEND_API_KEY"));
     let vapid_private_key = parse_optional_secret(read("VAPID_PRIVATE_KEY"));
     let vapid_public_key = parse_optional_secret(read("VAPID_PUBLIC_KEY"));
+    // Optional and never a problem: unset, the database's totals are read whole.
+    let dev_totals_url = parse_optional_secret(read(DEV_TOTALS_URL));
 
     // R5717000: required by the server outside E2E (`app::load_server_env`), not by every CLI.
     let engine_keys = match parse_engine_keys(read(ENGINE_SECRET_KEY), read(ENGINE_SECRET_KEYS_OLD)) {
@@ -761,6 +772,7 @@ pub fn load_env(source: &IndexMap<String, String>) -> Result<Env, EnvError> {
         player_email_key,
         vapid_private_key,
         vapid_public_key,
+        dev_totals_url,
         engine_keys,
     })
 }

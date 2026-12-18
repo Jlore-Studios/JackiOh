@@ -12,7 +12,9 @@ use jackioh_server::cli::stats_files::{
     FoldArgs, FoldReport, SeedReport, fold_file, fold_lines, parse_fold_args, seed,
 };
 use jackioh_server::config::STATS_FILES_FORMAT;
-use jackioh_server::db::stats_files::{INDEX_FILE, StatsFilesAt, StatsIndex, StatsTables};
+use jackioh_server::db::stats_files::{
+    INDEX_FILE, STAMP_FILE, StatsFilesAt, StatsIndex, StatsStamp, StatsTables, TotalsSource,
+};
 use jackioh_server::db::store::{
     CardFiling, CardFolds, CardRows, CardRowsByKey, Db, MERGED_PATCH, StatsTotalsQuery, add_card_total,
 };
@@ -405,5 +407,93 @@ async fn r8150001_a_seed_writes_the_store_s_development_games_to_a_new_directory
     assert!(again.outcome.is_some_and(|outcome| outcome.again));
     let refused = seed(&db, &dir).await.expect_err("a directory with an index is refused");
     assert!(refused.to_string().contains("R8150001"), "{refused}");
+    std::fs::remove_dir_all(&dir).ok();
+}
+
+fn live_games(patch: &str, games: usize) -> Vec<GameRecord> {
+    (0..games)
+        .map(|i| {
+            let winner = if i % 2 == 0 { "p1" } else { "p2" };
+            let live = json!({ "source": "live", "pilots": { "p1": "human", "p2": "ai" } });
+            record(&format!("live-{patch}-{i}"), patch, "bo1", winner, live)
+        })
+        .collect()
+}
+
+async fn insert(db: &Db, records: &[GameRecord]) {
+    let mut tx = db.begin(None).await.expect("a transaction");
+    for record in records {
+        tx.game_records_insert(record).await.expect("gameRecords.insert");
+    }
+    tx.commit().await.expect("committed");
+}
+
+/// R8150003: the development games in a site's files and the live games in the database read as one
+/// database holding both, every read of every source alike; the generation is the two added.
+#[tokio::test]
+async fn r8150003_the_files_and_the_live_rows_read_as_one_database_holding_both() {
+    let dev: Vec<GameRecord> = day("v0.2.4", 8).into_iter().chain(day("v0.2.5", 5)).collect();
+    let live: Vec<GameRecord> = live_games("v0.2.4", 4).into_iter().chain(live_games("v0.2.5", 3)).collect();
+    let both = Db::fake();
+    import_dev_records_totals_as(&both, &lines(&dev), batch_named("gather-day:d"))
+        .await
+        .expect("the store folds");
+    insert(&both, &live).await;
+    let live_only = Db::fake();
+    insert(&live_only, &live).await;
+    let dir = temp_dir();
+    fold_file(&dir, &lines(&dev), batch_named("gather-day:d"), false, &[]).expect("the files fold");
+    let files = TotalsSource { db: live_only.clone(), dev: Some(StatsFilesAt::Dir(dir.clone())) };
+    let whole = TotalsSource::db(both.clone());
+    for query in queries() {
+        for source in [SourceFilter::All, SourceFilter::Live, SourceFilter::Dev] {
+            let query = StatsTotalsQuery { source, ..query.clone() };
+            let read = files.load(&query).await.expect("the split read");
+            assert_eq!(read, stored(&both, &query).await, "{query:?}");
+            assert_eq!(read, whole.load(&query).await.expect("the database's read"), "{query:?}");
+        }
+    }
+    let held_live = stored(&live_only, &query(None, false, CardRows::All)).await;
+    assert!(!held_live.cards.is_empty(), "the live games' cards are in the database");
+    assert!(held_live.cards.keys().all(|key| key.source == jackioh_engine::wire::GameSource::Live));
+    // The generation: the database's plus the files', so a fold on either side moves it.
+    let held = TotalsSource::db(live_only.clone()).generation().await.expect("the database's generation");
+    let before = files.generation().await.expect("the generation");
+    assert_eq!(before, held + index_of(&dir).generation);
+    fold_file(&dir, &lines(&day("v0.2.5", 2)), batch_named("gather-day:e"), false, &[]).expect("folds");
+    assert!(files.generation().await.expect("the generation") > before);
+    let after_files = files.generation().await.expect("the generation");
+    insert(&live_only, &live_games("v0.2.6", 1)).await;
+    assert!(files.generation().await.expect("the generation") > after_files, "a live fold moves it too");
+    std::fs::remove_dir_all(&dir).ok();
+}
+
+/// R8150003: `DEV_TOTALS_URL` names an address or, for a command, a local directory.
+#[test]
+fn r8150003_a_setting_names_an_address_or_a_directory() {
+    let client = reqwest::Client::new();
+    match StatsFilesAt::at("https://jackioh.com/stats/dev", client.clone()) {
+        StatsFilesAt::Url { base, .. } => assert_eq!(base, "https://jackioh.com/stats/dev/"),
+        other => panic!("an address read as {other:?}"),
+    }
+    assert!(matches!(StatsFilesAt::at("http://127.0.0.1:8080/", client.clone()), StatsFilesAt::Url { .. }));
+    match StatsFilesAt::at("stats/dev", client) {
+        StatsFilesAt::Dir(dir) => assert_eq!(dir, PathBuf::from("stats/dev")),
+        other => panic!("a directory read as {other:?}"),
+    }
+}
+
+/// R8150003: the stamp holds the index's format and generation, so the server reads it alone.
+#[test]
+fn r8150003_the_stamp_holds_the_index_s_format_and_generation() {
+    let dir = temp_dir();
+    tables().write_dir(&dir).expect("written");
+    let stamp: StatsStamp =
+        serde_json::from_slice(&std::fs::read(dir.join(STAMP_FILE)).expect("the stamp")).expect("a stamp");
+    assert_eq!(stamp, StatsStamp { format: STATS_FILES_FORMAT, generation: index_of(&dir).generation });
+    fold_file(&dir, &lines(&day("v0.2.4", 3)), batch_named("gather-day:f"), false, &[]).expect("folds");
+    let stamp: StatsStamp =
+        serde_json::from_slice(&std::fs::read(dir.join(STAMP_FILE)).expect("the stamp")).expect("a stamp");
+    assert_eq!(stamp.generation, index_of(&dir).generation);
     std::fs::remove_dir_all(&dir).ok();
 }

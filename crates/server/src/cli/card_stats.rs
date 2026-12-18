@@ -8,7 +8,8 @@
 //! ```
 //!
 //! Reads the totals every record is folded into as it is written (R1044000, migration 0041) through the
-//! store (DATABASE_URL), keeps the ones the filter names, and prints every card's four breakdowns with the
+//! store (DATABASE_URL; R8150003: the development games from the site's statistics files when
+//! `DEV_TOTALS_URL` names them), keeps the ones the filter names, and prints every card's four breakdowns with the
 //! games behind them. With nothing named it reads every counted seat of live games of every mode and patch
 //! (R807000's merged display); a development run's records need `--source=dev` or `--source=all` (R378).
 //! Forced runs never reach the table (R1284000).
@@ -44,7 +45,8 @@ use jackioh_engine::wire::{
 
 use crate::api::stats::snapshot_filing;
 use crate::cli::{connect_one, database_url};
-use crate::db::store::{CardRows, Db, StatsTotalsQuery, StoreError};
+use crate::db::stats_files::TotalsSource;
+use crate::db::store::{CardRows, StatsTotalsQuery, StoreError};
 use crate::env::quoted;
 
 const USAGE: &str = "Usage: jackioh-server stats-cards [options]
@@ -197,7 +199,7 @@ pub fn parse_card_stats_args(argv: &[String]) -> anyhow::Result<CardStatsOptions
 /// R1367000: every card over its own window at `at`, off every patch's totals, as `GET /api/stats/cards`
 /// reads them (`windowed_card_stats`), the live seats `options`' pilot names.
 pub async fn card_stats_window(
-    db: &Db,
+    totals: impl Into<TotalsSource>,
     options: &CardStatsOptions,
     at: &str,
 ) -> Result<WindowedReport, StoreError> {
@@ -208,9 +210,7 @@ pub async fn card_stats_window(
         drills: false,
         cards: CardRows::All,
     };
-    let mut tx = db.begin(None).await?;
-    let totals = tx.stats_totals_load(&query).await?;
-    tx.commit().await?;
+    let totals = totals.into().load(&query).await?;
     let history = jackioh_cards::patch_history();
     let mut report = windowed_card_stats(
         &totals,
@@ -233,7 +233,7 @@ pub async fn card_stats_window(
 /// reads them (`play_version_figures`), for the pilot and mode `options` names. SPEC §11 R5368000: the
 /// totals are filed as the route files them (`snapshot_filing`), so a rolled-up version is read whole.
 pub async fn card_stats_versions(
-    db: &Db,
+    totals: impl Into<TotalsSource>,
     options: &CardStatsOptions,
 ) -> Result<PlayVersionTable, StoreError> {
     let read = |cards| StatsTotalsQuery {
@@ -245,11 +245,10 @@ pub async fn card_stats_versions(
     };
     let versions = jackioh_cards::deck_play_versions();
     let history = jackioh_cards::patch_history();
-    let mut tx = db.begin(None).await?;
-    let records = tx.stats_totals_load(&read(CardRows::None)).await?;
+    let source = totals.into();
+    let records = source.load(&read(CardRows::None)).await?;
     let filing = snapshot_filing(&history, &records, &versions, jackioh_cards::catalog_version());
-    let totals = tx.stats_totals_load(&read(CardRows::Filed(filing))).await?;
-    tx.commit().await?;
+    let totals = source.load(&read(CardRows::Filed(filing))).await?;
     let mut table = play_version_figures(
         &totals,
         &PlayVersionQuery {
@@ -266,7 +265,10 @@ pub async fn card_stats_versions(
     Ok(table)
 }
 
-async fn load_totals(db: &Db, options: &CardStatsOptions) -> Result<StatsTotals, StoreError> {
+async fn load_totals(
+    totals: impl Into<TotalsSource>,
+    options: &CardStatsOptions,
+) -> Result<StatsTotals, StoreError> {
     let query = StatsTotalsQuery {
         source: options.filter.source,
         mode: options.filter.mode,
@@ -274,10 +276,7 @@ async fn load_totals(db: &Db, options: &CardStatsOptions) -> Result<StatsTotals,
         drills: false,
         cards: CardRows::All,
     };
-    let mut tx = db.begin(None).await?;
-    let totals = tx.stats_totals_load(&query).await?;
-    tx.commit().await?;
-    Ok(totals)
+    totals.into().load(&query).await
 }
 
 fn report_of(totals: &StatsTotals, options: &CardStatsOptions) -> CardStatsReport {
@@ -292,8 +291,11 @@ fn report_of(totals: &StatsTotals, options: &CardStatsOptions) -> CardStatsRepor
 
 /// R377: the report the options ask for, off the totals the store holds (R1044000). R2089000: the Created
 /// table is filtered as the deck's is.
-pub async fn card_stats_report(db: &Db, options: &CardStatsOptions) -> Result<CardStatsReport, StoreError> {
-    Ok(report_of(&load_totals(db, options).await?, options))
+pub async fn card_stats_report(
+    totals: impl Into<TotalsSource>,
+    options: &CardStatsOptions,
+) -> Result<CardStatsReport, StoreError> {
+    Ok(report_of(&load_totals(totals, options).await?, options))
 }
 
 /// R4552001: `--swing`'s text, every card's figures read off the whole report, then the named card's alone.
@@ -346,14 +348,16 @@ pub async fn run(args: Vec<String>) -> anyhow::Result<()> {
 
     let catalog = &*jackioh_cards::CATALOG;
     let db = connect_one(&connection_string).await?;
+    // R8150003: the development games from the site's files when `DEV_TOTALS_URL` names them.
+    let totals = TotalsSource::with_env(db.clone());
     if let Some(at) = &options.window {
-        let outcome = card_stats_window(&db, &options, at).await;
+        let outcome = card_stats_window(totals, &options, at).await;
         db.close().await;
         println!("{}", serde_json::to_string_pretty(&outcome?)?);
         return Ok(());
     }
     if options.versions {
-        let outcome = card_stats_versions(&db, &options).await;
+        let outcome = card_stats_versions(totals, &options).await;
         db.close().await;
         let table = outcome?;
         if options.json {
@@ -363,7 +367,7 @@ pub async fn run(args: Vec<String>) -> anyhow::Result<()> {
         }
         return Ok(());
     }
-    let outcome = load_totals(&db, &options).await;
+    let outcome = load_totals(totals, &options).await;
     db.close().await;
     let totals = outcome?;
     let report = report_of(&totals, &options);

@@ -4,6 +4,8 @@
 //! ```text
 //! index.json                    `StatsIndex`: the format, the generation, the batches folded, every
 //!                               records key's records and game totals, and each version's parts
+//! stamp.json                    `StatsStamp`: the format and the generation alone, which the server
+//!                               reads to key its kept answers (R8150003)
 //! cards/<version>.<n>.json.gz   a version's card totals: each card's breakdowns (`CardStats`)
 //! drills/<version>.<n>.json.gz  its cards' turn and co-played counts (`Drills`)
 //! thin/<version>.<n>.json.gz    a version the database held rolled up: its breakdowns alone (R5368000)
@@ -15,6 +17,10 @@
 //! the next part. `StatsTables` is a directory read whole (the fold and the export); `StatsFilesAt::read`
 //! reads a query's totals a version at a time, as `db::pg::stats_totals_load` reads rows, so a load holds
 //! one version's parts beside the totals it files. Both read as `store::totals_read` does.
+//!
+//! R8150003: `TotalsSource` is where the server and its commands read the totals: the database's, or with
+//! a site's files (`DEV_TOTALS_URL`) the live games' from the database and the development lanes' from
+//! the files.
 
 use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
@@ -28,16 +34,27 @@ use serde::{Deserialize, Serialize};
 
 use jackioh_engine::wire::{
     CardStats, CardTotal, CoCount, DrillCount, FaceDrills, GameRecord, GameSource, GameTotal, RecordsKey,
-    Sparse, StatsTotals, TotalsKey, sources_of,
+    SourceFilter, Sparse, StatsTotals, TotalsKey, sources_of,
 };
 
 use crate::config::{STATS_FILE_PART_BYTES, STATS_FILES_FORMAT};
 use crate::db::store::{
-    BatchFolded, CardRows, CardRowsByKey, StatsTotalsQuery, StoreError, add_card_total, totals_read,
+    BatchFolded, CardRows, CardRowsByKey, Db, StatsTotalsQuery, StoreError, add_card_total, totals_read,
 };
+use crate::env::DEV_TOTALS_URL;
 
 /// The directory's table of contents.
 pub const INDEX_FILE: &str = "index.json";
+
+/// R8150003: the directory's format and generation alone, written after the index.
+pub const STAMP_FILE: &str = "stamp.json";
+
+/// R8150003: what `STAMP_FILE` holds, so the server keys its kept answers without reading the index.
+#[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq, Default)]
+pub struct StatsStamp {
+    pub format: u32,
+    pub generation: i64,
+}
 
 /// R8150000: what a directory holds besides its parts.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
@@ -221,7 +238,7 @@ impl StatsTables {
             versions,
             rollups: rollup_parts.len(),
         };
-        write_file(&dir.join(INDEX_FILE), &serde_json::to_vec(&index)?)
+        write_index(dir, &index)
     }
 }
 
@@ -294,7 +311,7 @@ pub fn fold_into_dir_in(
     if folded > 0 {
         index.generation += 1;
     }
-    write_file(&dir.join(INDEX_FILE), &serde_json::to_vec(&index)?)?;
+    write_index(dir, &index)?;
     Ok(Some(BatchFolded {
         folded,
         left_out: records.len() - folded,
@@ -320,6 +337,15 @@ impl StatsFilesAt {
         StatsFilesAt::Url { base, client }
     }
 
+    /// R8150003: the files a setting names: an `http://` or `https://` address, else a local directory.
+    pub fn at(setting: &str, client: reqwest::Client) -> StatsFilesAt {
+        if setting.starts_with("https://") || setting.starts_with("http://") {
+            StatsFilesAt::url(setting, client)
+        } else {
+            StatsFilesAt::Dir(PathBuf::from(setting))
+        }
+    }
+
     async fn get(&self, name: &str) -> Result<Vec<u8>, StoreError> {
         match self {
             StatsFilesAt::Dir(dir) => {
@@ -343,10 +369,17 @@ impl StatsFilesAt {
         }
     }
 
+    /// R8150003: the directory's generation, off its stamp, checked for its format.
+    pub async fn generation(&self) -> Result<i64, StoreError> {
+        let stamp: StatsStamp = serde_json::from_slice(&self.get(STAMP_FILE).await?)?;
+        check_format(stamp.format)?;
+        Ok(stamp.generation)
+    }
+
     /// The directory's index, checked for its format.
     pub async fn index(&self) -> Result<StatsIndex, StoreError> {
         let index: StatsIndex = serde_json::from_slice(&self.get(INDEX_FILE).await?)?;
-        check_format(&index)?;
+        check_format(index.format)?;
         Ok(index)
     }
 
@@ -462,7 +495,7 @@ fn read_index(dir: &Path) -> Result<Option<StatsIndex>, StoreError> {
         return Ok(None);
     }
     let index: StatsIndex = serde_json::from_slice(&read_file(&path)?)?;
-    check_format(&index)?;
+    check_format(index.format)?;
     Ok(Some(index))
 }
 
@@ -496,18 +529,92 @@ fn read_file(path: &Path) -> Result<Vec<u8>, StoreError> {
     std::fs::read(path).map_err(io(path))
 }
 
+/// SPEC §11 R8150003: where the totals are read: the database's alone, or with `dev` a site's files, the
+/// development lanes' from them and the live games' from the database.
+#[derive(Clone)]
+pub struct TotalsSource {
+    pub db: Db,
+    pub dev: Option<StatsFilesAt>,
+}
+
+impl From<&Db> for TotalsSource {
+    fn from(db: &Db) -> TotalsSource {
+        TotalsSource::db(db.clone())
+    }
+}
+
+impl TotalsSource {
+    /// The database's totals alone, every source among them.
+    pub fn db(db: Db) -> TotalsSource {
+        TotalsSource { db, dev: None }
+    }
+
+    /// R8150003: `query`'s totals. With files, the development lanes' are read from them first and the live
+    /// games' (and decklists') from the database added in: no key holds both, so the sum is each side's
+    /// answer whole. A read of one source reads only its side.
+    pub async fn load(&self, query: &StatsTotalsQuery) -> Result<StatsTotals, StoreError> {
+        let Some(dev) = &self.dev else {
+            return self.db_read(query).await;
+        };
+        let sources = sources_of(query.source);
+        let mut totals = if sources.contains(&GameSource::Dev) {
+            dev.read(query).await?
+        } else {
+            StatsTotals::default()
+        };
+        if sources.contains(&GameSource::Live) {
+            let live = self
+                .db_read(&StatsTotalsQuery {
+                    source: SourceFilter::Live,
+                    ..query.clone()
+                })
+                .await?;
+            totals.add(&live);
+        }
+        Ok(totals)
+    }
+
+    /// R8150003 (R5364000): the generation the kept answers are keyed by: the database's, plus the files'
+    /// when they are read. Each only grows, so a fold on either side changes the sum and no sum comes back.
+    pub async fn generation(&self) -> Result<i64, StoreError> {
+        let mut tx = self.db.begin(None).await?;
+        let held = tx.stats_totals_generation().await?;
+        tx.commit().await?;
+        match &self.dev {
+            Some(dev) => Ok(held + dev.generation().await?),
+            None => Ok(held),
+        }
+    }
+
+    /// R8150003: a command's source: the database, and the files `DEV_TOTALS_URL` names when it is set.
+    pub fn with_env(db: Db) -> TotalsSource {
+        let dev = std::env::var(DEV_TOTALS_URL)
+            .ok()
+            .map(|setting| setting.trim().to_string())
+            .filter(|setting| !setting.is_empty())
+            .map(|setting| StatsFilesAt::at(&setting, reqwest::Client::new()));
+        TotalsSource { db, dev }
+    }
+
+    async fn db_read(&self, query: &StatsTotalsQuery) -> Result<StatsTotals, StoreError> {
+        let mut tx = self.db.begin(None).await?;
+        let totals = tx.stats_totals_load(query).await?;
+        tx.commit().await?;
+        Ok(totals)
+    }
+}
+
 /// Whether `query` reads development games at all: the files hold no live game.
 fn reads_dev(query: &StatsTotalsQuery) -> bool {
     sources_of(query.source).contains(&GameSource::Dev)
 }
 
-fn check_format(index: &StatsIndex) -> Result<(), StoreError> {
-    if index.format == STATS_FILES_FORMAT {
+fn check_format(format: u32) -> Result<(), StoreError> {
+    if format == STATS_FILES_FORMAT {
         Ok(())
     } else {
         Err(StoreError::from(format!(
-            "the statistics files are in format {}, and this build reads format {STATS_FILES_FORMAT} (R8150000)",
-            index.format
+            "the statistics files are in format {format}, and this build reads format {STATS_FILES_FORMAT} (R8150000)"
         )))
     }
 }
@@ -616,6 +723,16 @@ fn decode<T: DeserializeOwned>(gzipped: &[u8]) -> Result<PartRows<T>, StoreError
         .read_to_end(&mut json)
         .map_err(|error| StoreError::from(format!("gunzip: {error}")))?;
     Ok(serde_json::from_slice(&json)?)
+}
+
+/// The index, then its stamp (R8150003), last of a directory's files.
+fn write_index(dir: &Path, index: &StatsIndex) -> Result<(), StoreError> {
+    write_file(&dir.join(INDEX_FILE), &serde_json::to_vec(index)?)?;
+    let stamp = StatsStamp {
+        format: index.format,
+        generation: index.generation,
+    };
+    write_file(&dir.join(STAMP_FILE), &serde_json::to_vec(&stamp)?)
 }
 
 fn write_file(path: &Path, bytes: &[u8]) -> Result<(), StoreError> {

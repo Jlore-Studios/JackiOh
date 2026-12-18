@@ -6818,3 +6818,85 @@ mod r5694000_traits {
         assert!(!section(&plain, "choices") && !section(&plain, "outputs") && !section(&plain, "outcomes"));
     }
 }
+
+/// SPEC §11 R8150003: a server reading the development games from a site's files (`DEV_TOTALS_URL`) answers
+/// every public statistics route as one whose database holds them.
+mod r8150003_development_files {
+    use super::*;
+    use crate::support::deps::{TestAppOptions, test_app_with};
+    use jackioh_server::cli::import_dev_records::batch_named;
+    use jackioh_server::cli::stats_files::fold_file;
+
+    const DECKS: [[&str; 2]; 3] =
+        [["core-001", "core-002"], ["core-003", "core-004"], ["core-001", "core-005"]];
+
+    fn games() -> (Vec<Value>, Vec<Value>) {
+        let live = (0..30)
+            .map(|i| {
+                make_game_record(
+                    &format!("live-{i}"),
+                    RecordOptions {
+                        source: Some("live"),
+                        p1_deck: Some(DECKS[i % 3].to_vec()),
+                        winner: Some(if i % 2 == 0 { "p1" } else { "p2" }),
+                        ..RecordOptions::default()
+                    },
+                )
+            })
+            .collect();
+        let dev = (0..60)
+            .map(|i| {
+                make_game_record(
+                    &format!("g{i}"),
+                    RecordOptions {
+                        source: Some("dev"),
+                        mode: Some(if i % 2 == 0 { "bo1" } else { "random" }),
+                        p1_deck: Some(DECKS[(i + 1) % 3].to_vec()),
+                        winner: Some(if i % 3 == 0 { "p2" } else { "p1" }),
+                        ..RecordOptions::default()
+                    },
+                )
+            })
+            .collect();
+        (live, dev)
+    }
+
+    #[tokio::test]
+    async fn r8150003_the_stats_routes_answer_alike_from_the_files_and_the_database() {
+        let (live, dev) = games();
+        let whole = test_app().await;
+        insert_records(&whole, live.iter().chain(&dev).cloned().collect()).await;
+        let dir = std::env::temp_dir().join(format!("jackioh-r8150003-{}", uuid::Uuid::new_v4()));
+        let text = (dev.iter())
+            .map(|record| jackioh_cards::versions::game_record_line(&from(record.clone())))
+            .collect::<Vec<_>>()
+            .join("\n");
+        fold_file(&dir, &text, batch_named("gather-day:r8150003"), false, &[]).expect("the files fold");
+        let split = test_app_with(TestAppOptions {
+            env: vec![("DEV_TOTALS_URL".to_string(), dir.display().to_string())],
+            ..TestAppOptions::default()
+        })
+        .await;
+        insert_records(&split, live).await;
+        for path in [
+            "/api/stats/cards",
+            "/api/stats/cards?source=all",
+            "/api/stats/cards?source=dev",
+            "/api/stats/cards?source=live",
+            "/api/stats/cards?mode=all",
+            "/api/stats/cards?mode=bo1",
+            "/api/stats/cards/core-001",
+            "/api/stats/cards/core-001?mode=random",
+            "/api/stats/versions",
+            "/api/stats/play-rates",
+            "/api/stats/hall-of-fame",
+        ] {
+            let answer = refreshed(&split, path).await;
+            assert_eq!(answer, refreshed(&whole, path).await, "{path}");
+            if path == "/api/stats/cards?source=dev" {
+                assert!(!ids_of(&answer).is_empty(), "the files' games answer: {answer}");
+            }
+        }
+        std::fs::remove_dir_all(&dir).ok();
+    }
+}
