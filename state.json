@@ -61364,24 +61364,13 @@
       "taken_asks": [],
       "verdict_rounds": 0,
       "votes": {
-        "approvals": [
-          "claude"
-        ],
-        "builder": "claude",
-        "built_by": "claude-7",
+        "approvals": [],
+        "builder": "muse",
+        "built_by": "muse-4",
         "rejections": [],
-        "reviews": [
-          {
-            "family": "claude",
-            "provider": "claude-7",
-            "run": "50307195253",
-            "tier": "strong"
-          }
-        ],
-        "sha": "7f7d1b089c6d82e652ced8ba1c911a42b62e53b8",
-        "tiers": {
-          "claude": "strong"
-        }
+        "reviews": [],
+        "sha": "daebae32c1d77b91217a65aa93669893c913c7d8",
+        "tiers": {}
       }
     },
     "8216": {
