@@ -53320,6 +53320,8 @@
         ],
         "building": [],
         "ends": "2026-12-18T11:43:52Z",
+        "lifted": true,
+        "lifted_at": "2026-12-18T11:45:00Z",
         "paths": [
           "apps/web/scripts/music/intros/cards/human.mjs",
           "apps/web/scripts/music/intros/cards/acclaimed.mjs",
@@ -53332,7 +53334,8 @@
           "apps/web/src/audio/music-manifest.json",
           "assets/music/LICENSES.md"
         ],
-        "since": "2026-12-18T09:43:52Z"
+        "since": "2026-12-18T09:43:52Z",
+        "why": "it waited 120 minutes behind #8256, the most an item waits for files it shares (`hold_minutes`), so it is built anyway"
       },
       "forced": false,
       "handoff": {
