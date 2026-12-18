@@ -51101,24 +51101,13 @@
       "taken_asks": [],
       "verdict_rounds": 0,
       "votes": {
-        "approvals": [
-          "claude"
-        ],
+        "approvals": [],
         "builder": "claude",
         "built_by": "claude-4",
         "rejections": [],
-        "reviews": [
-          {
-            "family": "claude",
-            "provider": "claude-8",
-            "run": "50319833621",
-            "tier": "medium"
-          }
-        ],
-        "sha": "6175d51d833ecf25a6ec62e5c44f6264114567ea",
-        "tiers": {
-          "claude": "medium"
-        }
+        "reviews": [],
+        "sha": "2b6e9e0d13f145387fda6582abeeb7bed7875c43",
+        "tiers": {}
       }
     },
     "7943": {
