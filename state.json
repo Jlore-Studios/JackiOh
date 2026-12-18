@@ -63237,24 +63237,6 @@
       "kind": "revise",
       "last_findings": [],
       "live": "fixing-ci",
-      "main_red": {
-        "early": true,
-        "failed": "The merge queue's build of `main` with this on top failed `rust (test tools, wasm 2/3)`, so I took this out of the queue at once and stopped the rest of that build",
-        "jobs": [
-          "rust (test tools, wasm 2/3)"
-        ],
-        "main_run": 50359144402,
-        "main_run_url": "https://github.com/Jlore-Studios/JackiOh/actions/runs/50359144402",
-        "on_head": false,
-        "pr_attempt": 1,
-        "pr_run": 50361951928,
-        "pr_run_url": "https://github.com/Jlore-Studios/JackiOh/actions/runs/50361951928",
-        "sha": "ef84f3c727f643b9252450e2990dc4afe0570915",
-        "since": "2026-12-18T18:53:55Z",
-        "steps": [
-          "the tests"
-        ]
-      },
       "merge_owner": "claude-3",
       "pending_request": false,
       "provider": "claude-1",
