@@ -64319,7 +64319,16 @@
       "failures": 0,
       "feedback_since": "2026-12-18T13:45:18Z",
       "issue": 8015,
-      "kind": "revise"
+      "kind": "revise",
+      "votes": {
+        "approvals": [],
+        "builder": "claude",
+        "built_by": "claude-6",
+        "rejections": [],
+        "reviews": [],
+        "sha": "14fe9064cc09df0a4770173b2b48d0c76779d28d",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "0aed8839a3551c80",
