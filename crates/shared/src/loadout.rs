@@ -259,6 +259,10 @@ pub struct Loadout {
     pub cards: Vec<CardPicks>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub stamps: Vec<CardStamp>,
+    /// R7859002: a bot token drives this seat, frozen with the loadout at the match's start; left out when
+    /// not, so every loadout frozen before #7859, a person's and a ladder bot's, reads `false`.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub automated: bool,
 }
 
 impl Loadout {
@@ -267,6 +271,7 @@ impl Loadout {
             seat: SeatLoadout::defaults_of(registry()),
             cards: Vec::new(),
             stamps: Vec::new(),
+            automated: false,
         }
     }
 
@@ -507,6 +512,7 @@ pub fn freeze_loadout(
         seat,
         cards,
         stamps: Vec::new(),
+        automated: false,
     }
 }
 

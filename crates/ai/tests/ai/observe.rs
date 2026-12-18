@@ -102,7 +102,14 @@ fn mutate_hidden(state: &GameState, seat: PlayerId, seed: i64) -> GameState {
     let hand_hidden = !jackioh_engine::revealed_hand::hand_revealed_to(state, opp, seat);
     {
         let side = &mut out.players[opp];
-        let hand = side.hand.iter_mut().filter(|_| hand_hidden);
+        let revealed: Vec<String> = jackioh_engine::revealed_hand::revealed_hand_of(state, opp)
+            .iter()
+            .map(|card| card.id.clone())
+            .collect();
+        let hand = side
+            .hand
+            .iter_mut()
+            .filter(|card| hand_hidden && !revealed.contains(&card.id));
         for card in hand.chain(side.library.iter_mut()) {
             card.def_id = rng.pick(&pool).cloned().unwrap_or_default();
             card.radiant = rng.coin();

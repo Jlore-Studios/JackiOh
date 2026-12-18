@@ -1346,3 +1346,46 @@ describe("#6949 End turn keeps one box whatever it reads", () => {
     });
   }
 });
+
+// #7905: the Black Hole's swallowed count stands over its lane out of the lane's four-row grid, so the hole
+// lane's zones stay level with their neighbours' and keep their height in every layout.
+describe("#7905 the Black Hole lane's zones line up with the other lanes'", () => {
+  const ROWS = [
+    ["opponent", "backrow"],
+    ["opponent", "units"],
+    ["you", "units"],
+    ["you", "backrow"],
+  ] as const;
+
+  for (const viewport of VIEWPORTS) {
+    const where = `${viewport.label} ${viewport.width}x${viewport.height}`;
+
+    it(`#7905 lane 3's zones match lanes 2 and 4 in top and height with a hole open at ${where}`, () => {
+      cy.viewport(viewport.width, viewport.height);
+      const view = baseView({ you: { ...emptySide("p1") }, blackHole: { lane: 3, swallowed: 1, capacity: 7 } });
+      cy.mount(
+        <div className="app-shell app-shell--wide">
+          <Game view={view} legal={[]} onAction={() => undefined} />
+        </div>,
+      );
+      cy.get(`${BOARD} [data-testid="black-hole-count"]`).should("be.visible").and("have.text", "1/7");
+      cy.document({ log: false }).should((doc) => {
+        const box = (side: string, row: string, lane: number): DOMRect | undefined =>
+          doc.querySelector(`[data-testid="zone-${side}-${row}-${lane}"]`)?.getBoundingClientRect();
+        for (const [side, row] of ROWS) {
+          const hole = box(side, row, 3);
+          expect(hole, `${side} ${row} lane 3 is drawn at ${where}`).to.not.eq(undefined);
+          if (hole === undefined) return;
+          expect(hole.height, `${side} ${row} lane 3 has a height at ${where}`).to.be.greaterThan(0);
+          for (const lane of [2, 4]) {
+            const beside = box(side, row, lane);
+            expect(beside, `${side} ${row} lane ${lane} is drawn at ${where}`).to.not.eq(undefined);
+            if (beside === undefined) return;
+            expect(hole.top, `${side} ${row} lane 3 is level with lane ${lane} at ${where}`).to.be.closeTo(beside.top, 1);
+            expect(hole.height, `${side} ${row} lane 3 is as tall as lane ${lane} at ${where}`).to.be.closeTo(beside.height, 1);
+          }
+        }
+      });
+    });
+  }
+});

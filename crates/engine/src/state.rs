@@ -1824,6 +1824,12 @@ pub struct PlayerState {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub market_sets: Option<Vec<SetName>>,
+    /// R7769024 (VG #98 ICE): the card packs this player opened in game, in order, each slot's card and rolled
+    /// rarity (`card_pack::OpenedPack`), which the server grants them after a ranked win (R7769025). Absent until
+    /// one is opened, so a game without hashes as before.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub opened_packs: Option<Vec<crate::card_pack::OpenedPack>>,
     /// R1843000 (Stinkyscape #18): this turn's votes to remove this player (`effects::vote_out`) (D3).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
@@ -2653,6 +2659,7 @@ pub fn create_player_state() -> PlayerState {
         launch_watch_casts: None,
         market_credits: None,
         market_sets: None,
+        opened_packs: None,
         votes: None,
         fled: None,
         starscape: None,

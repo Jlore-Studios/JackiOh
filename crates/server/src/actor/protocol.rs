@@ -12,9 +12,9 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 
 use jackioh_engine::{
-    ActionBody, ActionType, Aim, CombatForecast, EmoteId, Format, FormatPick, PlagueSpend, PlayerId,
-    PlayerView, PortraitId, PromptKind, RevealAt, Selection, ZoneChoice, is_emote_id, is_player_id, is_row,
-    parse_aim,
+    ActionBody, ActionType, Aim, CombatForecast, EmoteId, Format, FormatPick, PerPlayer, PlagueSpend,
+    PlayerId, PlayerView, PortraitId, PromptKind, RevealAt, Selection, ZoneChoice, is_emote_id, is_player_id,
+    is_row, parse_aim,
 };
 use jackioh_shared::host::ActionAnswer;
 
@@ -177,6 +177,9 @@ pub enum ServerMessage {
         emotes: Vec<EmoteId>,
         #[serde(default)]
         format: FormatPick,
+        /// R7859002: the seats a bot token drives; left out when none.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        automated: Option<PerPlayer<bool>>,
     },
     /// R643: an opponent's emote, relayed; the sender sees its own locally and gets nothing back.
     Emote { from: PlayerId, emote: EmoteId },
@@ -192,6 +195,9 @@ pub enum ServerMessage {
     Loadouts {
         p1: Box<SeatLoadout>,
         p2: Box<SeatLoadout>,
+        /// R7859002: as `portraits` carries it; the frame a watcher's greeting gets.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        automated: Option<PerPlayer<bool>>,
     },
     /// R1834003: card picks for `seat`'s deck, each sent after the first view showing it, not again until a
     /// hello or attach (`loadout::cards_due`); an unshown card never travels (§10.8). R3013002: with the
@@ -208,6 +214,8 @@ pub enum ServerMessage {
     /// R2990000: a watcher's emote, relayed live to both seats and every other watcher. `watcher` is the
     /// username friend lists show (R1436), never an id.
     SpectatorEmote { watcher: String, emote: EmoteId },
+    /// R7859000, R7859001: a bot token's socket's own legal actions.
+    Legal { actions: Vec<ActionBody> },
 }
 
 // ---- Builders ----
@@ -256,20 +264,37 @@ pub fn portraits_message(
     p2: PortraitId,
     emotes: &[EmoteId],
     format: Option<Format>,
+    automated: PerPlayer<bool>,
 ) -> ServerMessage {
     ServerMessage::Portraits {
         p1,
         p2,
         emotes: emotes.to_vec(),
         format: format.map_or(FormatPick::All, FormatPick::Format),
+        automated: automated_mark(automated),
     }
+}
+
+/// R7859002: the seats a bot token drives, by engine seat, as the frozen loadouts say.
+pub fn automated_of(loadouts: &(Loadout, Loadout)) -> PerPlayer<bool> {
+    PerPlayer::new(loadouts.0.automated, loadouts.1.automated)
+}
+
+/// R7859002: the mark a frame carries, none when no seat is token-driven.
+pub fn automated_mark(automated: PerPlayer<bool>) -> Option<PerPlayer<bool>> {
+    (automated.p1 || automated.p2).then_some(automated)
 }
 
 pub fn loadouts_message(loadouts: &(Loadout, Loadout)) -> ServerMessage {
     ServerMessage::Loadouts {
         p1: Box::new(loadouts.0.seat.clone()),
         p2: Box::new(loadouts.1.seat.clone()),
+        automated: automated_mark(automated_of(loadouts)),
     }
+}
+
+pub fn legal_message(actions: Vec<ActionBody>) -> ServerMessage {
+    ServerMessage::Legal { actions }
 }
 
 pub fn card_loadouts_message(cards: SeatCards) -> ServerMessage {
@@ -363,6 +388,12 @@ pub fn answer_frame<M>(
         ActionAnswer::NonceTaken => error(
             SocketErrorCode::Malformed,
             "that nonce is already taken",
+            Some(nonce),
+        ),
+        // R7859003: a bot seat sent another action while its last waits out the gap.
+        ActionAnswer::Paced => error(
+            SocketErrorCode::RateLimited,
+            "wait for your last action's answer",
             Some(nonce),
         ),
     }

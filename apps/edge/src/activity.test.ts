@@ -126,6 +126,27 @@ describe("Activity", () => {
     ]);
   });
 
+  it("#8166 counts a person's request waiting on the boot until it settles, and never the sweep's", () => {
+    const activity = new Activity(clock, recorder().log);
+    now += 1;
+    const since = now;
+    expect(activity.pending("cron")).toBeUndefined();
+    expect(activity.pending("next-due")).toBeUndefined();
+    expect(activity.personSince(since)).toBe(false);
+
+    const waiting = activity.pending("api");
+    expect(waiting).toBeDefined();
+    expect(activity.size).toBe(0);
+    now += 10 * ACTIVITY_LOG_EVERY_MS;
+    expect(activity.personSince(now)).toBe(true);
+
+    activity.settled(waiting);
+    activity.settled(waiting);
+    activity.settled(undefined);
+    expect(activity.personSince(now + 1)).toBe(false);
+    expect(activity.personSince(since)).toBe(true);
+  });
+
   it("#7765 says whether a person was here since a time, open now or since closed", () => {
     const activity = new Activity(clock, recorder().log);
     // The sweep's own cause and the object's own asks never count.
@@ -457,5 +478,91 @@ describe("#7765 a wake only the sweep caused stops once it answers", () => {
     await waitFor(library, 1);
     expect(ctx.container.running).toBe(false);
     expect(library.stops).toEqual([swept + SLEEP_AFTER_MS]);
+  });
+
+  /** A server whose boot is held; the second caller's own start resolves later. */
+  async function bootingServer(): Promise<{
+    server: Server;
+    library: FakeContainer;
+    ctx: { container: { running: boolean } };
+    boot: () => void;
+    letPersonThrough: () => void;
+    /** Resolves when the nth `startAndWaitForPorts` call (from 1) has begun waiting on the boot. */
+    started: (nth: number) => Promise<void>;
+  }> {
+    const { server, library, ctx } = await sleepingServer();
+    let boot!: () => void;
+    const booting = new Promise<void>((resolve) => {
+      boot = resolve;
+    });
+    library.booting = booting;
+    let booted = false;
+    void booting.then(() => {
+      booted = true;
+    });
+    library.getState = () => Promise.resolve({ status: ctx.container.running && booted ? "healthy" : "starting" });
+    let letPersonThrough!: () => void;
+    const person = new Promise<void>((resolve) => {
+      letPersonThrough = resolve;
+    });
+    const start = library.startAndWaitForPorts.bind(library);
+    const begun: (() => void)[] = [];
+    const began = [new Promise<void>((resolve) => begun.push(resolve)), new Promise<void>((resolve) => begun.push(resolve))];
+    let starts = 0;
+    library.startAndWaitForPorts = async (options) => {
+      const call = ++starts;
+      begun[call - 1]?.();
+      await start(options);
+      if (call > 1) await person;
+    };
+    return { server, library, ctx, boot, letPersonThrough, started: (nth) => began[nth - 1] ?? Promise.resolve() };
+  }
+
+  it("#8166 a person arriving while the sweep boots the container keeps it up", async () => {
+    const { server, library, ctx, boot, letPersonThrough, started } = await bootingServer();
+    const sweeping = server.sweepDaily();
+    await started(1);
+    const answering = server.fetch(new Request("https://jackioh.com/api/catalog"));
+    await started(2);
+
+    boot();
+    expect(await sweeping).toBe(200);
+    expect(library.stops).toEqual([]);
+    expect(ctx.container.running).toBe(true);
+
+    letPersonThrough();
+    expect(await (await answering).text()).toBe("ok");
+    await settle();
+    expect(library.stops).toEqual([]);
+    expect(ctx.container.running).toBe(true);
+    const served = Date.now();
+
+    await waitFor(library, SLEEP_AFTER_MS - 1);
+    expect(ctx.container.running).toBe(true);
+    await waitFor(library, 1);
+    expect(library.stops).toEqual([served + SLEEP_AFTER_MS]);
+  });
+
+  it("#8166 a person who hung up mid-boot no longer holds the container up", async () => {
+    const { server, library, ctx, boot, letPersonThrough, started } = await bootingServer();
+    library.answer = (request) =>
+      request.signal.aborted ? Promise.reject(new Error("The operation was aborted")) : Promise.resolve(new Response("ok"));
+    const sweeping = server.sweepDaily();
+    await started(1);
+    const client = new AbortController();
+    const answering = server.fetch(new Request("https://jackioh.com/api/catalog", { signal: client.signal }));
+    await started(2);
+    client.abort();
+    boot();
+    letPersonThrough();
+    expect(await sweeping).toBe(200);
+    expect((await answering).status).toBe(500);
+    await settle();
+
+    const activity = (server as unknown as { activity: Activity }).activity;
+    expect(activity.personSince(Date.now() + 1)).toBe(false);
+    expect(activity.size).toBe(0);
+    await waitFor(library, SLEEP_AFTER_MS);
+    expect(ctx.container.running).toBe(false);
   });
 });

@@ -123,6 +123,42 @@ pub fn pick_pack_card(
 
 /// R7769020 to R7769022: a pack of `set`, a card per slot.
 pub fn roll_pack(state: &GameState, rng: &mut Rng, set: SetName, pity_start: i32) -> Vec<String> {
+    roll_pack_slots(state, rng, set, pity_start)
+        .into_iter()
+        .map(|slot| slot.def_id)
+        .collect()
+}
+
+/// R7769024: one slot of a pack opened in game: the card it drew and the rarity it rolled, which it keeps
+/// whatever rarity the card is (R1301001).
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq, Hash)]
+#[cfg_attr(
+    feature = "ts",
+    derive(ts_rs::TS),
+    ts(export, export_to = "../../../apps/web/src/wire/generated/")
+)]
+#[serde(rename_all = "camelCase")]
+pub struct OpenedSlot {
+    pub def_id: String,
+    pub rarity: PrintedRarity,
+}
+
+/// R7769024: a pack its player opened in game, its slots in order, kept on their side
+/// (`PlayerState.opened_packs`) for the server's grant after a ranked win (R7769025).
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq, Hash)]
+#[cfg_attr(
+    feature = "ts",
+    derive(ts_rs::TS),
+    ts(export, export_to = "../../../apps/web/src/wire/generated/")
+)]
+#[serde(rename_all = "camelCase")]
+pub struct OpenedPack {
+    pub set: SetName,
+    pub slots: Vec<OpenedSlot>,
+}
+
+/// R7769020 to R7769022, R7769024: `roll_pack` with each slot's rolled rarity, the same draws in the same order.
+pub fn roll_pack_slots(state: &GameState, rng: &mut Rng, set: SetName, pity_start: i32) -> Vec<OpenedSlot> {
     let rarities = roll_pack_rarities(rng, pity_start);
     rarities
         .iter()
@@ -133,7 +169,10 @@ pub fn roll_pack(state: &GameState, rng: &mut Rng, set: SetName, pity_start: i32
             } else {
                 PrintedRarity::Common
             };
-            pick_pack_card(state, rng, set, *rolled, fallback)
+            pick_pack_card(state, rng, set, *rolled, fallback).map(|def_id| OpenedSlot {
+                def_id,
+                rarity: *rolled,
+            })
         })
         .collect()
 }
@@ -170,12 +209,20 @@ fn land_pack_card(ctx: &mut EffectContext<'_>, player: PlayerId, def_id: &str) {
 pub fn open_card_pack(args: OpenCardPackArgs) -> Effect {
     Effect::new("openCardPack", move |ctx| {
         let player = ctx.controller;
-        let cards = roll_pack(
+        let slots = roll_pack_slots(
             &*ctx.sink.state,
             &mut *ctx.sink.rng,
             args.set,
             args.pity_bump.unwrap_or(0).max(0),
         );
+        // R7769024: the whole pack is its opener's record, landed or not.
+        let cards: Vec<String> = slots.iter().map(|slot| slot.def_id.clone()).collect();
+        if !slots.is_empty() {
+            ctx.sink.state.players[player]
+                .opened_packs
+                .get_or_insert_with(Vec::new)
+                .push(OpenedPack { set: args.set, slots });
+        }
         for def_id in cards {
             // R7769023: a cast Spell that ended the game lands nothing after it.
             if ctx.sink.state.result.is_some() {
