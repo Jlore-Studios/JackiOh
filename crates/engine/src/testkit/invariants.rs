@@ -2126,6 +2126,8 @@ struct ImmutableMark {
     side: PlayerId,
     /// R6158000: whether its printed keywords make it Immutable.
     printed: bool,
+    /// R7770012: whether only an N-turn or this-turn grant makes it Immutable, which no aura would hold.
+    lapsing: bool,
     text: TextRecord,
     /// R6620000: its stored buffs.
     stats: StatRecord,
@@ -2173,6 +2175,21 @@ fn own_keywords(state: &GameState, card: &CardInstance) -> Vec<Keyword> {
     own
 }
 
+/// R7770012: whether `card`'s live N-turn and this-turn grants make it Immutable.
+fn timed_immutable(state: &GameState, card: &CardInstance) -> bool {
+    let timed = crate::effects::turn_buff::timed_buffs_of(state, card);
+    let keywords: Vec<Keyword> = timed
+        .iter()
+        .flat_map(|held| held.keywords.iter().cloned())
+        .chain(
+            crate::effects::turn_buff::turn_buff_of(state, card)
+                .into_iter()
+                .flat_map(|held| held.keywords.iter().cloned()),
+        )
+        .collect();
+    immutable_by_keywords(state, card, &keywords)
+}
+
 /// I23's start state: each field slot (piled or carried), hand or library card Immutable by
 /// `judged_keywords`.
 fn immutable_step(state: &GameState) -> ImmutableStep {
@@ -2206,6 +2223,15 @@ fn immutable_step(state: &GameState) -> ImmutableStep {
                     placed.card,
                     &crate::layers::printed_keywords_of(state, placed.card),
                 ),
+                lapsing: timed_immutable(state, placed.card) && {
+                    let bare = CardInstance {
+                        timed_buffs: None,
+                        turn_buff: None,
+                        ..placed.card.clone()
+                    };
+                    !judged_keywords(state, &table, &bare, zone)
+                        .is_some_and(|keywords| immutable_by_keywords(state, &bare, &keywords))
+                },
                 text: TextRecord::of(placed.card),
                 stats: StatRecord::of(placed.card),
             };
@@ -2230,7 +2256,8 @@ fn immutable_step(state: &GameState) -> ImmutableStep {
 /// (R4609003) or buff its own run's events back (R6620000), its own granted ability (R5653000, R23) and
 /// lawful resets (R4609002): `flickered` or `summoned` anew (R78) from then on, the whole step after a
 /// `rolledBack` (R419, R4454002) or a Glitch (R676, R678). Radiant is never read (R23). Judged while
-/// Immutable after the step with its starting record put back (R4353000, R6620001), or, gone from field,
+/// Immutable after the step with its starting record put back (R4353000, R6620001; not once a lone timed
+/// grant lapsed, R7770012), or, gone from field,
 /// hand and library, by its own keywords read where it now is (R7619010). Draws nothing. A secret grant's
 /// disguise (`shown_to_opponent`, R5238001) is not in the record: it marks decoys as well as the target.
 ///
@@ -2252,6 +2279,10 @@ fn immutable_text_findings(
         .marks
         .iter()
         .filter(|(id, mark)| {
+            // R7770012: its timed grant lapsed in the step; an Immutable it ends with came after.
+            if mark.lapsing && find_instance(after, id).is_some_and(|card| !timed_immutable(after, card)) {
+                return false;
+            }
             let Some(worn) = find_instance(after, id).map(|card| mark.stats.put_on(&mark.text.put_on(card)))
             else {
                 return mark.own;
@@ -2353,45 +2384,12 @@ fn immutable_text_findings(
         if lawful || reset_away || restored_away || released.contains(id) || !judged.contains(id) {
             continue;
         }
-        let mut message = format!(
+        found.push(format!(
             "I23 Immutable text changed: {} names {} on turn {} (§6.1, R23, R386, R4353000)",
             event.event_type().as_str(),
             mark.label,
             after.turn
-        );
-        // DEBUG2925: temporary, removed before merge.
-        if let Some(card) = find_instance(after, id) {
-            let worn = mark.stats.put_on(&mark.text.put_on(card));
-            let board: Vec<String> = PLAYER_IDS
-                .iter()
-                .map(|player| &after.players[*player])
-                .flat_map(|side| {
-                    side.units
-                        .iter()
-                        .flatten()
-                        .flatten()
-                        .chain(side.backrow.iter().flatten())
-                })
-                .map(|card| {
-                    format!(
-                        "{}:{}:{:?}",
-                        card.id,
-                        card.def_id,
-                        crate::layers::unit_view(after, card).keywords
-                    )
-                })
-                .collect();
-            message.push_str(&format!(
-                " DEBUG2925 worn {:?} | now {:?} | worn json {} | now json {} | mark {:?} | board {:?}",
-                judged_keywords(after, &table, &worn, worn.zone.z()),
-                judged_keywords(after, &table, card, card.zone.z()),
-                serde_json::to_string(&worn).unwrap_or_default(),
-                serde_json::to_string(card).unwrap_or_default(),
-                mark,
-                board
-            ));
-        }
-        found.push(message);
+        ));
         released.insert(id);
     }
     // R4609002: a board restore or a Glitch re-deals what it reaches.

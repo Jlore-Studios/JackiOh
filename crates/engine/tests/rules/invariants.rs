@@ -7514,6 +7514,27 @@ mod i23 {
     }
 
     #[test]
+    fn r7770012_i23_a_timed_grant_lapsing_in_the_step_unjudges_its_card_though_it_ends_immutable() {
+        let mut state = playing("r7770012-i23");
+        let id = put_at(&mut state, PLAIN, unit_slot(P1, 1)).id;
+        let turns = state.players[P1].turns_started;
+        let before = edited(&state, &id, |card| {
+            card.timed_buffs = Some(vec![jackioh_engine::TimedBuff {
+                player: P1,
+                until_turns_started: turns + 1,
+                attack: 0,
+                keywords: vec![Keyword::Indestructible],
+            }]);
+        });
+        let hit = [degraded(&id, PLAIN)];
+        let mut lapsed = granted(&before, &id, Keyword::Immutable);
+        lapsed.players[P1].turns_started = turns + 1;
+        assert_eq!(i23(&before, &hit, &lapsed), Vec::<String>::new());
+        let held = granted(&before, &id, Keyword::Immutable);
+        only(&i23(&before, &hit, &held), &id, &["I23", "degraded"]);
+    }
+
+    #[test]
     fn r4609000_a_card_is_judged_only_while_it_is_immutable_before_and_after_the_step() {
         let mut state = playing("r4609000");
         let id = put_at(&mut state, PLAIN, unit_slot(P2, 1)).id;
