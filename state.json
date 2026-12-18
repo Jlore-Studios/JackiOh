@@ -61110,7 +61110,16 @@
       "failures": 0,
       "feedback_since": "2026-12-18T07:10:35Z",
       "issue": 8211,
-      "kind": "revise"
+      "kind": "revise",
+      "votes": {
+        "approvals": [],
+        "builder": "muse",
+        "built_by": "muse-4",
+        "rejections": [],
+        "reviews": [],
+        "sha": "3a0590b6ba4b5aab030bdcb135290cb81c1b40b3",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "0aed8839a3551c80",
