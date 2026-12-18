@@ -53266,6 +53266,13 @@
     "8014": {
       "action": "plan",
       "asks": [],
+      "build_next": {
+        "from_run": "50269042249",
+        "model": "sonnet",
+        "provider": "claude-7",
+        "since": "2026-12-18T09:48:09Z",
+        "until": "2026-12-18T10:18:09Z"
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
