@@ -59552,9 +59552,11 @@
     "8189": {
       "action": "review",
       "asks": [],
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-18T02:55:04Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-18T03:36:13Z",
         "family": "muse",
@@ -59564,6 +59566,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the game log builds faces only for its mounted rows\"} -->\n- The log now faces only the rows it mounts. `Log.tsx` builds its window lines without faces, computes `first`/`last` exactly as before, and resolves a face only for rows in the mounted slice through a per-`[lookup, view, lines]` cache; kept lines keep their identity and their `keepFrom` faces. New `\u2026\n- How I checked: all 80 tests pass across `Log.test.tsx`, `logWindow.test.ts`, `Pile.lazy.test.tsx` and `Log.lazy.test.tsx`; `pnpm --dir apps/web typecheck`, `eslint` on both touched files, and `cargo fmt --check` are clean. I also confirmed the three new tests fail on the unmodified `Log.tsx` (tempo\u2026\n- Decisions the issue didn't settle: (1) the cache is `useState` with copy-on-write fill and render-phase reset (the same pattern `useLogHistory` uses) rather than the plan's mutated memo `Map`, because the `react-hooks/immutability` and `react-hooks/refs` lint rules reject mutating a memo or touchin\u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-8178 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-8178/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 8178,
       "kind": "review",
       "live": "reviewing",
