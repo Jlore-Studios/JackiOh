@@ -89106,7 +89106,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "8245": {
+        "at": "2026-12-18T10:22:01Z",
+        "why": "Vainglorious merged today with discard_cast.rs offer/run wired through triggers.rs:1018, six scripts printing the flag, and zero monitor coverage in the 7790-line invariants.rs, so the newly-reachable path has no check."
+      }
+    },
     "auto_approved": [
       "2026-12-17T08:51:49Z",
       "2026-12-17T08:51:49Z",
