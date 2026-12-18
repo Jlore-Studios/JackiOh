@@ -60452,7 +60452,16 @@
       "failures": 0,
       "feedback_since": "2026-12-18T04:37:46Z",
       "issue": 8152,
-      "kind": "revise"
+      "kind": "revise",
+      "votes": {
+        "approvals": [],
+        "builder": "claude",
+        "built_by": "claude-4",
+        "rejections": [],
+        "reviews": [],
+        "sha": "66a4afa5df762e81e134de451e675fe89cb54c93",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "0aed8839a3551c80",
