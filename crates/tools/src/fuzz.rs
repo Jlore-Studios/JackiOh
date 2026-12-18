@@ -4951,7 +4951,6 @@ pub(crate) mod tests {
             );
         }
 
-        /// #8306: the stall summary's `not run` line, which `scripts/failures.py` and the Duos summary read.
         #[test]
         fn not_run_line_is_one_line_naming_the_seeds() {
             assert_eq!(
