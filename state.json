@@ -65878,6 +65878,15 @@
       },
       "failures": 0,
       "forced": false,
+      "handoff": {
+        "at": "2026-12-18T20:35:13Z",
+        "family": "claude",
+        "kind": "draft",
+        "notes": "",
+        "provider": "claude-3",
+        "reason": "rated difficulty:hard on sonnet, which needs a stronger model to plan it: it stopped at the rating",
+        "trail": "- said: <!-- bot: {\"difficulty\": \"hard\", \"why\": \"Rule 2 (The AI): the change moves DUOS_PASS_MIN_GAIN in crates/ai/src/config.rs, which alters the co-op AI's pass decisions in crates/ai/src/duos.rs, and it must be kept or reverted on a scripted Duos screen.\"} -->"
+      },
       "interruptions": 0,
       "kind": "build",
       "live": "planning",
