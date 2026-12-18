@@ -59837,7 +59837,8 @@
     "8199": {
       "owner": "muse-3",
       "owner_since": "2026-12-18T05:15:23Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "0aed8839a3551c80",
@@ -86304,13 +86305,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-24T13:50:10Z",
-        "number": 4730,
-        "title": "Patch: a banned account's open queue tickets pair with no one",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-24T14:41:06Z",
         "number": 4693,
         "title": "Patch: a GIGA Unit with Crater locks all four of its spanned zones on arrival",
@@ -87701,6 +87695,13 @@
         "at": "2026-12-18T05:02:32Z",
         "number": 8198,
         "title": "Patch: the AI's sampled worlds read the cards its seat was shown",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-18T05:15:30Z",
+        "number": 8199,
+        "title": "Patch: Duos AI changes screen on paired gate runs",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
