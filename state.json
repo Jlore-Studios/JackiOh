@@ -63668,30 +63668,31 @@
       "verdict_rounds": 1,
       "votes": {
         "approvals": [
-          "muse"
+          "claude"
         ],
-        "builder": "muse",
-        "built_by": "muse-3",
+        "builder": "claude",
+        "built_by": "claude-8",
         "carried": {
           "by": "`claude` (strong)",
           "conflicts": [
+            "apps/web/src/fx/cards/vainglorious.json5",
             "apps/web/src/routes/dev/fx.test.tsx"
           ],
-          "from": "ea1724ded0691bc14edf4cf4a251bf4518e413ca",
-          "main": "3b0b307e763f75c58dd57d440cad9cbc0551e780"
+          "from": "4e409f58c8cfcc38a37fe904d82a815c798badea",
+          "main": "1009cf2d610375ceefbeeb52c38912b5f697cba1"
         },
         "rejections": [],
         "reviews": [
           {
-            "family": "muse",
-            "provider": "muse-3",
-            "run": "50373714587",
-            "tier": "medium"
+            "family": "claude",
+            "provider": "claude-8",
+            "run": "50388477076",
+            "tier": "strong"
           }
         ],
-        "sha": "4e409f58c8cfcc38a37fe904d82a815c798badea",
+        "sha": "208ab6551778784c0b8f22a99d7c9e2a23c5b541",
         "tiers": {
-          "muse": "medium"
+          "claude": "strong"
         }
       }
     },
