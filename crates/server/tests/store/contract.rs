@@ -15270,3 +15270,89 @@ mod r7858000_bot_tokens {
 
     both_stores!(r7858000_a_minted_token_is_stored_as_its_sha256_only, r7858004_banning_revokes_live_tokens);
 }
+
+mod r7859005_bot_conduct {
+    //! SPEC §9.14 (migration 0118): a bot seat's conduct in a match is one row per (match, home seat,
+    //! token); recording the same key again adds the counts and keeps the later time, through both stores.
+
+    use super::*;
+    use jackioh_server::bot_api::store::BotConductRow;
+
+    const TOKEN: &str = "b0000000-0000-4000-8000-000007859005";
+    const OTHER_TOKEN: &str = "b0000000-0000-4000-8000-000007859006";
+
+    fn conduct(
+        match_id: &str,
+        seat: PlayerId,
+        token_id: &str,
+        counts: [i32; 4],
+        recorded_at: i64,
+    ) -> BotConductRow {
+        let [refused, too_fast, expired, malformed] = counts;
+        BotConductRow {
+            match_id: match_id.to_string(),
+            seat,
+            token_id: token_id.to_string(),
+            refused,
+            too_fast,
+            expired,
+            malformed,
+            recorded_at,
+        }
+    }
+
+    async fn r7859005_bot_conduct_rows_round_trip(harness: &StoreHarness) {
+        let [p1, p2] = active_profiles::<2>(harness).await;
+        let (first, second) = (id(), id());
+        let now = harness.now();
+        q!(harness, matches_create(&match_row(&first, &p1.id, &p2.id, harness, now)));
+        q!(harness, matches_create(&match_row(&second, &p1.id, &p2.id, harness, now)));
+
+        q!(
+            harness,
+            bot_conduct_record(&[
+                conduct(&first, PlayerId::P1, TOKEN, [1, 0, 2, 0], 100),
+                conduct(&second, PlayerId::P2, TOKEN, [0, 3, 0, 1], 200),
+                conduct(&first, PlayerId::P2, OTHER_TOKEN, [5, 5, 5, 5], 300),
+            ])
+        );
+        // The same key again: the counts add and the later time stands, whichever order they come in.
+        q!(
+            harness,
+            bot_conduct_record(&[
+                conduct(&first, PlayerId::P1, TOKEN, [2, 1, 0, 4], 150),
+                conduct(&second, PlayerId::P1, TOKEN, [0, 0, 1, 0], 200),
+            ])
+        );
+        q!(harness, bot_conduct_record(&[conduct(&first, PlayerId::P1, TOKEN, [0, 0, 0, 1], 120)]));
+
+        let rows = q!(harness, bot_conduct_for_token(TOKEN));
+        assert_eq!(
+            rows,
+            vec![
+                conduct(&second, PlayerId::P1, TOKEN, [0, 0, 1, 0], 200),
+                conduct(&second, PlayerId::P2, TOKEN, [0, 3, 0, 1], 200),
+                conduct(&first, PlayerId::P1, TOKEN, [3, 1, 2, 5], 150),
+            ],
+            "{}: newest first, then by match and seat",
+            harness.name
+        );
+        assert_eq!(
+            q!(harness, bot_conduct_for_token(OTHER_TOKEN)),
+            vec![conduct(&first, PlayerId::P2, OTHER_TOKEN, [5, 5, 5, 5], 300)],
+            "{}",
+            harness.name
+        );
+        assert_eq!(q!(harness, bot_conduct_for_token("not-a-uuid")), Vec::new(), "{}", harness.name);
+
+        let unknown =
+            call!(harness, bot_conduct_record(&[conduct(&id(), PlayerId::P1, TOKEN, [1, 0, 0, 0], 400)]));
+        assert!(unknown.is_err(), "{}: a row names a match", harness.name);
+        let negative =
+            call!(harness, bot_conduct_record(&[conduct(&first, PlayerId::P2, TOKEN, [-1, 0, 0, 0], 400)]));
+        assert!(negative.is_err(), "{}: no count is negative", harness.name);
+        assert_eq!(q!(harness, bot_conduct_for_token(TOKEN)).len(), 3, "{}: neither wrote", harness.name);
+    }
+
+    both_stores!(r7859005_bot_conduct_rows_round_trip);
+}

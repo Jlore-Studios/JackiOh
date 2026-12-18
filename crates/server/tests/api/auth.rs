@@ -1944,7 +1944,7 @@ mod jwt_forgeries_are_refused_over_rest_and_the_socket {
     use super::*;
     use crate::api::es256_test_only as es256;
     use crate::support::socket::{create_fake_socket, settle};
-    use jackioh_server::actor::ws_server::{WS_CLOSE, handle_match_socket};
+    use jackioh_server::actor::ws_server::{MatchCredential, WS_CLOSE, handle_match_socket};
 
     async fn rest_status(app: &Arc<App>, token: &str) -> u16 {
         let (status, _, _) = call(app, "GET", "/api/auth/me", Some(token), Value::Null).await;
@@ -1955,7 +1955,7 @@ mod jwt_forgeries_are_refused_over_rest_and_the_socket {
         let fake = create_fake_socket();
         let half = fake.socket();
         let uri: axum::http::Uri = "/ws/match".parse().expect("a uri");
-        handle_match_socket(app, &half, &uri, Some(token.to_string())).await;
+        handle_match_socket(app, &half, &uri, MatchCredential::Bearer(Some(token.to_string()))).await;
         settle().await;
         fake.close_code()
     }
