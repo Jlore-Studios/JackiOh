@@ -79,8 +79,10 @@ const OPTIONALLY_NUMBERED_KEYWORDS: &[&str] = &["Temporary"];
 struct SetExpectation {
     set: &'static str,
     segment: &'static str,
-    /// Non-token cards, indexed 1..cards.
+    /// Non-token cards, indexed 1..cards but `unused`.
     cards: usize,
+    /// R7758000: numbers the designer left unused, each no card.
+    unused: &'static [usize],
     /// Non-token cards outside the set's numbers, indexed T-name (R1857001: Stinkyscape's Dormant Starship);
     /// each counts as a card beside `cards`.
     shared_cards: Vec<String>,
@@ -114,6 +116,7 @@ fn sets() -> Vec<SetExpectation> {
             set: census.set,
             segment: census.segment,
             cards: census.cards,
+            unused: census.unused,
             shared_cards: texts(census.shared_cards),
             card_defined_tokens: texts(census.card_defined_tokens),
             shared_tokens: texts(census.shared_tokens),
@@ -123,7 +126,10 @@ fn sets() -> Vec<SetExpectation> {
 }
 
 fn expected_indices(set: &SetExpectation) -> Vec<String> {
-    let mut out: Vec<String> = (1..=set.cards).map(|n| n.to_string()).collect();
+    let mut out: Vec<String> = (1..=set.cards)
+        .filter(|n| !set.unused.contains(n))
+        .map(|n| n.to_string())
+        .collect();
     out.extend(set.shared_cards.iter().cloned());
     out.extend(set.card_defined_tokens.iter().cloned());
     out.extend(set.shared_tokens.iter().cloned());
@@ -1031,7 +1037,7 @@ fn check_catalog_against(catalog: &Object, sets: Vec<SetExpectation>) -> Catalog
     let expected_non_token: usize = sets
         .iter()
         .filter(|set| set.ships())
-        .map(|set| set.cards + set.shared_cards.len())
+        .map(|set| set.cards - set.unused.len() + set.shared_cards.len())
         .sum();
     let expected_token: usize = sets
         .iter()
@@ -1871,7 +1877,7 @@ fn run_check() -> anyhow::Result<()> {
         println!(
             "  {}{shipped}: {} cards + {tokens} tokens; rarities {}",
             expectation.set,
-            expectation.cards + expectation.shared_cards.len(),
+            expectation.cards - expectation.unused.len() + expectation.shared_cards.len(),
             rarities.join(", ")
         );
     }
@@ -2232,6 +2238,7 @@ mod tests {
             set: "Boss",
             segment: "boss",
             cards: 3,
+            unused: &[],
             shared_cards: Vec::new(),
             card_defined_tokens: texts(&["1.1"]),
             shared_tokens: Vec::new(),

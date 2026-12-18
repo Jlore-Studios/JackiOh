@@ -656,6 +656,41 @@ describe("R654 public statistics route", () => {
     expect(searched()).toEqual(["alice"]);
   });
 
+  it("R1436 the player search sends nothing below the username floor and searches on reaching it", async () => {
+    const user = userEvent.setup();
+    render(<StatsRoute />);
+    await user.click(await screen.findByTestId(statsTestid.tabPlayers, undefined, SLOW));
+    await screen.findByTestId(statsTestid.playersTable, undefined, SLOW);
+
+    const searched = (): (string | null)[] =>
+      vi
+        .mocked(fetch)
+        .mock.calls.map(([input]) => new URL(String(input), window.location.origin))
+        .filter((url) => url.pathname === "/api/stats/players" && url.searchParams.has("search"))
+        .map((url) => url.searchParams.get("search"));
+    const box = screen.getByPlaceholderText("Search player by username…");
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+
+    fireEvent.change(box, { target: { value: "a" } });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(PLAYER_SEARCH_DEBOUNCE_MS * 3);
+    });
+    expect(searched()).toEqual([]);
+
+    // Spaces round the term are not characters of it.
+    fireEvent.change(box, { target: { value: " a " } });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(PLAYER_SEARCH_DEBOUNCE_MS * 3);
+    });
+    expect(searched()).toEqual([]);
+
+    fireEvent.change(box, { target: { value: "al" } });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(PLAYER_SEARCH_DEBOUNCE_MS + 1);
+    });
+    expect(searched()).toEqual(["al"]);
+  });
+
   it("R654 the players tab pages: a full page offers the next, which asks the server for page 2, and Previous goes back", async () => {
     const fetchMock = vi.fn((input: RequestInfo | URL) => {
       const url = new URL(String(input), window.location.origin);

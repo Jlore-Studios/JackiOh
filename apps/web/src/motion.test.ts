@@ -37,6 +37,7 @@ const KEEP: Record<string, string[]> = {
   "game/board.css": [
     "90ms", // R434's flip stagger
     ...["420ms", "1600ms", "260ms", "520ms", "2400ms", "700ms"], // the table's tap marks
+    "1.6s", // R7770010's lane sigil pulse, a loop
     "6s", // R3554000's Black Hole breath, a loop
     ...["250ms", "400ms", "220ms", "250ms", "320ms", "400ms"], // R701's wobbles and flashes
     "1.2s", // the End turn button's loop

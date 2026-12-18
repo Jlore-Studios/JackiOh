@@ -155,3 +155,51 @@ pub fn add_market_lot(args: AddMarketLotArgs) -> Effect {
         add_fixed_market_lot(&mut ctx.sink, player, &args.pool, args.price);
     })
 }
+
+/// `addMarketSet`'s argument: the set, and whose Marketplace (default the controller's; `bothPlayers` both).
+#[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+#[serde(rename_all = "camelCase")]
+pub struct AddMarketSetArgs {
+    pub set: crate::wire::SetName,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub player: Option<PlayerSpec>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub both_players: Option<bool>,
+}
+
+/// R7769004 (VG #172 Crystal Miner): "The Marketplace now contains <set> cards": the set joins the player's
+/// (or both players') Marketplace for the rest of the game, from its next roll. Opens nothing.
+pub fn add_market_set(args: AddMarketSetArgs) -> Effect {
+    Effect::new("addMarketSet", move |ctx| {
+        let player = player_of(ctx, args.player.unwrap_or(PlayerSpec::SelfSide));
+        crate::market_auras::add_market_set(ctx.sink.state, player, args.set);
+        if args.both_players == Some(true) {
+            crate::market_auras::add_market_set(ctx.sink.state, crate::wire::opponent_of(player), args.set);
+        }
+    })
+}
+
+/// `rerollMarket`'s argument: whose offers (default the controller's; `bothPlayers` both).
+#[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq, Default)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+#[serde(rename_all = "camelCase")]
+pub struct RerollMarketArgs {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub player: Option<PlayerSpec>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub both_players: Option<bool>,
+}
+
+/// R7769003: reroll an open Marketplace's offers now, as a turn start does (R2250002): the player's (or both
+/// players') rolled offers go and new ones come under the shape in force; fixed lots stay. Nothing while
+/// closed, and no quote moves.
+pub fn reroll_market(args: RerollMarketArgs) -> Effect {
+    Effect::new("rerollMarket", move |ctx| {
+        let player = player_of(ctx, args.player.unwrap_or(PlayerSpec::SelfSide));
+        crate::marketplace::reroll_offers_now(&mut ctx.sink, player);
+        if args.both_players == Some(true) {
+            crate::marketplace::reroll_offers_now(&mut ctx.sink, crate::wire::opponent_of(player));
+        }
+    })
+}

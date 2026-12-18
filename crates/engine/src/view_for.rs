@@ -341,6 +341,9 @@ fn duel_gone(events: &[&GameEvent], state: &GameState) -> Option<DuelGone> {
             | GameEvent::Discarded {
                 instance_id, def_id, ..
             }
+            | GameEvent::Disenchanted {
+                instance_id, def_id, ..
+            }
             | GameEvent::Burned {
                 instance_id, def_id, ..
             }
@@ -469,6 +472,9 @@ fn bare_card_view(instance_id: String, def_id: String, radiant: bool, cost: i32)
         play_reason: None,
         trade_reason: None,
         tradable: None,
+        disenchant_reason: None,
+        disenchantable: None,
+        once_per_game_spent: None,
         choices_truncated: None,
         preview: None,
         mode_preview: None,
@@ -488,6 +494,7 @@ fn bare_card_view(instance_id: String, def_id: String, radiant: bool, cost: i32)
         // R3548001: no blur.
         woozy_blur: None,
         heroic: None,
+        rank: None,
     }
 }
 
@@ -527,6 +534,8 @@ fn card_view(state: &GameState, judging: Judging, card: &CardInstance, viewer: P
     view.stamped = card.stamped.clone();
     view.woozy_blur = crate::woozy::blur_for(state, card, viewer);
     view.heroic = crate::heroic::heroic_view(state, card, viewer);
+    // R7771000: its rank while the system stands, public as the card is.
+    view.rank = crate::ranks::shown_rank(state, card);
     view
 }
 
@@ -769,6 +778,25 @@ fn with_tradable(mut view: CardView, state: &GameState, card: &CardInstance) -> 
     view
 }
 
+/// R7760020: an own hand card has Disenchant, in a live game, and why it cannot be Disenchanted now while they
+/// may act; R7760000: whether its Once Per Game is spent.
+fn with_disenchant(mut view: CardView, state: &GameState, card: &CardInstance, viewer: PlayerId) -> CardView {
+    view.once_per_game_spent = crate::once_per_game::once_per_game_spent_in_hand(state, card, viewer);
+    if state.result.is_some() || !crate::disenchant::is_disenchantable(state, card) {
+        return view;
+    }
+    view.disenchantable = Some(true);
+    let may_act =
+        state.phase == crate::wire::Phase::Main && state.pending.is_none() && state.active == viewer;
+    if may_act
+        && let Err(refusal) = crate::disenchant::why_disenchant_refused(state, viewer, &card.id)
+        && !refusal.message.is_empty()
+    {
+        view.disenchant_reason = Some(refusal.message);
+    }
+    view
+}
+
 /// R1838000: the viewer's Trades while their hand holds a Tradable card, in a live game.
 fn trades_view(state: &GameState, viewer: PlayerId) -> Option<crate::wire::TradesView> {
     let holds = state.result.is_none()
@@ -938,6 +966,8 @@ fn unit_view_of(
         // R2321000: counts readable field cards keep.
         tallies: crate::preview::tallies_on(state, top, viewer),
         heroic: card.heroic,
+        // R7771000: its rank, public as the unit.
+        rank: card.rank,
     })
 }
 
@@ -1251,6 +1281,14 @@ fn modifier_label(state: &GameState, player: PlayerId, modifier: &PlayerModifier
             ModifierExpiry::Never => format!("Your hero has {amount} Armor that cannot be lowered"),
             _ => format!("Your hero has {amount} Armor until your next turn"),
         },
+        // R7767007: VG #215.3's frozen hero.
+        ModifierKind::HeroFrozen { .. } => {
+            "Your hero is frozen: you take no action until the end of your next turn".to_string()
+        }
+        // R7767006: VG #190's Payday Loan.
+        ModifierKind::MaxManaUpkeep { amount, .. } => {
+            format!("At the end of your turn, lose {amount} max mana")
+        }
         // MD-C21: Tranquility's immunity badge.
         // R5865305: VG #82's lasts more turns.
         ModifierKind::HeroImmune => match modifier.expiry {
@@ -1258,7 +1296,11 @@ fn modifier_label(state: &GameState, player: PlayerId, modifier: &PlayerModifier
             _ => "Your hero is immune to damage until your next turn".to_string(),
         },
         // R4591004: Impenetrable's immunity badge.
-        ModifierKind::UnitsImmune => "Your Units are immune to damage until your next turn".to_string(),
+        // R7774001: VG #108 War Treads' lasts this turn.
+        ModifierKind::UnitsImmune => match modifier.expiry {
+            ModifierExpiry::ThisTurn { .. } => "Your Units are immune to damage this turn".to_string(),
+            _ => "Your Units are immune to damage until your next turn".to_string(),
+        },
         // R4353020: S+ #79's, for the rest of the game.
         ModifierKind::FatigueImmune => "You are immune to fatigue damage".to_string(),
         // R5700060: FvH #100's, read from the affected side.
@@ -1283,10 +1325,15 @@ fn modifier_label(state: &GameState, player: PlayerId, modifier: &PlayerModifier
         ModifierKind::DeathWatch { label, .. } => label.clone(),
         // R3570004: Stinkyscape+ #142's.
         ModifierKind::LaunchWatch { label, .. } => label.clone(),
+        ModifierKind::CritWatch { label, .. } => label.clone(),
+        ModifierKind::DisenchantWatch { label, .. } => label.clone(),
         // R5237000: FvH #4's.
         ModifierKind::SummonWatch { label, .. } => label.clone(),
         // R1180001: Meditative+ #11's.
-        ModifierKind::SpellDamage { amount } => format!("You have Spell Damage +{amount} this turn"),
+        ModifierKind::SpellDamage { amount } => match modifier.expiry {
+            ModifierExpiry::Never => format!("You have Spell Damage +{amount}"),
+            _ => format!("You have Spell Damage +{amount} this turn"),
+        },
         // R1180004: Meditative+ #6's health price, with its Radiant Echo. R1852006: Stinkyscape #144's price.
         ModifierKind::StarshipLaunchCost { cost } => format!("Your Starship launch costs ({cost})"),
         ModifierKind::HealthPrice { multiple, echo } => match echo {
@@ -1302,6 +1349,12 @@ fn modifier_label(state: &GameState, player: PlayerId, modifier: &PlayerModifier
         ),
         // R5865312: VG #80.5's.
         ModifierKind::InfiniteLuck => "You have infinite luck".to_string(),
+        // R7783003.
+        ModifierKind::HandHasKeyword { keyword } => {
+            format!("Your cards in hand have {}", crate::wire::keyword_key(keyword))
+        }
+        // R7783000.
+        ModifierKind::PlayerLucky { amount } => format!("Your cards have Lucky +{amount}"),
         // R5865301: VG #19's, summed.
         ModifierKind::LuckyNextCard { amount } => format!("Your next card has Lucky +{amount}"),
         // R4590001: IA #130's, read from the affected side.
@@ -1540,10 +1593,15 @@ fn side_view(
                         viewer,
                     );
                     with_mode_preview(
-                        with_tradable(
-                            with_tribute(with_pareto_hint(view, hinted.contains(&card.id)), state, card),
+                        with_disenchant(
+                            with_tradable(
+                                with_tribute(with_pareto_hint(view, hinted.contains(&card.id)), state, card),
+                                state,
+                                card,
+                            ),
                             state,
                             card,
+                            viewer,
                         ),
                         mode_preview_of(state, card, viewer),
                     )
@@ -1665,6 +1723,11 @@ fn side_view(
         secrets: crate::secrets::secret_views(state, player, viewer),
         // R1847000: public, absent until the first travel.
         starscape: crate::subsystems::starscape::starscape_view(state, player),
+        // R7770008: public.
+        tripwires: side.tripwires.clone(),
+        // R7770010, R7770011: public.
+        lane_sigils: side.lane_sigils.clone(),
+        bulwarks: crate::effects::lanes::bulwark_views(state, player),
     }
 }
 
@@ -1878,6 +1941,7 @@ fn prompt_view(state: &GameState, viewer: PlayerId, pending: &PendingChoice) -> 
         craft_mode: pending.craft_mode,
         craft_offer: pending.craft_offer.clone(),
         streak: pending.streak,
+        money: pending.money,
         source_def_id: source.as_ref().map(|(def_id, _)| def_id.clone()),
         source_radiant: source.map(|(_, radiant)| radiant),
     })
@@ -2326,6 +2390,8 @@ fn redact_event(
         | GameEventType::Bounced
         | GameEventType::Burned
         | GameEventType::Discarded
+        // R7760020: a Disenchanted card is named as it is now, in a graveyard both read.
+        | GameEventType::Disenchanted
         | GameEventType::Drawn
         // R1843000: a vote names its card as the card is named.
         | GameEventType::VoteCast => {
@@ -2600,6 +2666,8 @@ fn redact_event(
         | GameEventType::Traded
         // R1840005: Credits are a player and a number.
         | GameEventType::MarketCreditsChanged
+        // R7769005: a gain of a resource other than mana is a player, a kind and a number.
+        | GameEventType::ResourceGained
         // R1853003, R1861000: a sold card ceased where both saw it go, as a burned one (R317).
         | GameEventType::MarketSold => event.clone(),
         // R1843002: a flight names a player and what it leaves the other.
@@ -2759,7 +2827,8 @@ fn redact_event(
         | GameEventType::Evolved
         // R5865402, R5865403: cues public as their card is.
         | GameEventType::HeroicOption
-        | GameEventType::Unlucky => {
+        | GameEventType::Unlucky
+        | GameEventType::CritRolled => {
             if !hidden(&instance) {
                 return event.clone();
             }
@@ -2946,7 +3015,8 @@ fn recent_events(state: &GameState, viewer: PlayerId) -> Vec<GameEvent> {
     let newest_from = all.len() - state.applied.last().map_or(0, |entry| entry.events.len());
     // R2783000: `hookResolving` markers take no room in R168's floor; the window keeps those among and just
     // before its first event (a marker precedes its hook's first effect). R3857000: nor do `armorGained`, a
-    // pool's `damageNullified` (R5045000) or `armorWorn` (R5183000), so windows hold what they did before.
+    // pool's `damageNullified` (R5045000) or `armorWorn` (R5183000), nor a `resourceGained` (R7769005), so
+    // windows hold what they did before.
     let marker = |at: &usize| {
         matches!(
             all[*at],
@@ -2954,6 +3024,7 @@ fn recent_events(state: &GameState, viewer: PlayerId) -> Vec<GameEvent> {
                 | GameEvent::ArmorGained { .. }
                 | GameEvent::ArmorWorn { .. }
                 | GameEvent::DamageNullified { .. }
+                | GameEvent::ResourceGained { .. }
         )
     };
     let counted: Vec<usize> = read.iter().copied().filter(|at| !marker(at)).collect();

@@ -128,6 +128,7 @@ const PINNED: &[(&str, &str)] = &[
     ("0115_notifications_lobby_invite_idx.sql", "18fe5d85"),
     ("0116_quest_replaces_index.sql", "d7dc640d"),
     ("0117_bot_tokens.sql", "cbbf97e4"),
+    ("0118_bot_conduct.sql", "e10ba101"),
 ];
 
 /// `PINNED[name]`.

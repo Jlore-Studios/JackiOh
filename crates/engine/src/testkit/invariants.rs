@@ -25,10 +25,10 @@
 //!      the hidden set hides and no other (R222, R686, R4592003, R1714000: `concealed_copy_findings`).
 //!   I7 no orphaned work (§9.3, §10.3, R113): `work` is empty in a live game with no prompt open (§10.6,
 //!      R265).
-//!   I8 every attack, switch, activation, play, Trade, shop buy and sale `reduce` accepts is listed (§4.1,
-//!      §4.2, §6.3, §9.1, §10.2, §10.5; R1838000, R1853003); in a Duos game, each seat's `Duel` bodies
-//!      `duos_reduce` accepts are held to its `duos_legal_actions` (`DuosInvariantMonitor::unlisted`, §13.3).
-//!      Not probed: R345, R923000, R79, a well-formed `answer` (R90); a target under a Mayor (R1200).
+//!   I8 every attack, switch, activation, play, Trade, Disenchant, shop buy and sale `reduce` accepts is listed
+//!      (§4.1, §4.2, §6.3, §9.1, §10.2, §10.5; R1838000, R1853003, R7760020); in a Duos game, each seat's `Duel`
+//!      bodies `duos_reduce` accepts are held to its `duos_legal_actions` (`DuosInvariantMonitor::unlisted`,
+//!      §13.3). Not probed: R345, R923000, R79, a well-formed `answer` (R90); a target under a Mayor (R1200).
 //!   I9 the wire tells the truth (§10.3, §10.10): `turnEnded` (§2.2), `fatigue` as `FATIGUE_DAMAGE(count)`
 //!      (§2.4, R3, R315), the last `manaChanged` (§2.3), and every 1v1 hero health move (R2201000); a
 //!      `cardAnnounced` zone is its `summoned` zone (§10.5 step 4, R227), from events alone, carried across a
@@ -81,7 +81,7 @@
 //!   I23 nothing changes an Immutable card's text (§6.1 Immutable, §6.3, R23, R386, R4353000, R4609000): no
 //!      `transformed`, `degraded`, `upgraded`, `fused` onto it or silent change (R1185002), and no grant of
 //!      another card's ability (R5653000), keyword or stored buff (R5113000, R6620000) onto it; lawful:
-//!      R4609001, R4353003, R4609002, R4609003, R6620001 (`immutable_text_findings`); Radiant is never read
+//!      R4609001, R4353003, R4609002, R4609003, R6620001, R7767009 (`immutable_text_findings`); Radiant is never read
 //!      (R23). Never via `layers::is_immutable` or `restrictions`; I14's branches and each Duos duel run it.
 //!   I24 an option captioned as a lane or zone has a place (R5718000, `prompt_place_findings`).
 //!   I25 no listed play names a zone in an open Black Hole's lane (R3554000, `hole_play_findings`).
@@ -406,6 +406,7 @@ fn lineage_of(state: &GameState, viewer: PlayerId) -> Lineage {
             }
             GameEvent::CardAnnounced { instance_id, .. }
             | GameEvent::Discarded { instance_id, .. }
+            | GameEvent::Disenchanted { instance_id, .. }
             | GameEvent::Burned { instance_id, .. }
             | GameEvent::ShuffledIn { instance_id, .. }
             | GameEvent::Exiled { instance_id, .. }
@@ -657,8 +658,8 @@ const SLUMBER_KEPT: [&str; 20] = [
 ];
 
 /// I19: board sweeps, each with the ruling letting it exile a Dormant card (R3539002, R3554002); its `exiled`
-/// looks like a random pick's (R4322000), so only the running card tells. Fusions sweep too (R43, R102); a
-/// kept version (`<id>@v<version>`, R767000) only where its script did.
+/// looks like a random pick's (R4322000), so only the running card tells. Fusions sweep too (R43, R102); an id
+/// covers its past versions (R7780007).
 const BOARD_SWEEPS: [(&str, &str); 7] = [
     // S+ #4 through v0.6.5b: every card named with M, O, U, S or E (`exile_named`).
     ("stinkyscapeplus-004@v0.6.5b", "R3567000"),
@@ -681,7 +682,10 @@ const GIGA_GROWTHS: [(&str, &str); 1] = [("felinorsvshumans-100", "R5700060")];
 
 /// I19, I21: whether `def_id` is in `table` or a fusion holding one, which carries its text (R43, R102).
 fn listed_or_fused(state: &GameState, table: &[(&str, &str)], def_id: &str) -> bool {
-    table.iter().any(|(listed, _)| *listed == def_id)
+    let card = crate::catalog::past_card_of(def_id);
+    table
+        .iter()
+        .any(|(listed, _)| *listed == def_id || *listed == card)
         || crate::subsystems::fuse::fused_ingredients(state, def_id)
             .is_some_and(|parts| parts.iter().any(|part| listed_or_fused(state, table, part)))
 }
@@ -1905,6 +1909,7 @@ struct TextRecord {
     unit_text: Option<Value>,
     granted_keywords: Vec<Keyword>,
     grants: Option<Vec<Grant>>,
+    bulwarked: bool,
 }
 
 impl TextRecord {
@@ -1921,6 +1926,7 @@ impl TextRecord {
                 .cloned(),
             granted_keywords: card.granted_keywords.clone(),
             grants: card.grants.clone(),
+            bulwarked: card.memory.contains_key(crate::effects::lanes::BULWARK_KEY),
         }
     }
 
@@ -1954,7 +1960,11 @@ impl TextRecord {
     fn differing(&self, now: &TextRecord, kept: &[&Keyword], own_def: &str) -> Vec<&'static str> {
         held_names(&[
             (self.def_id != now.def_id, "defId"),
-            (self.vanilla != now.vanilla, "vanilla"),
+            // R7770011: a fading bulwark gives the text back.
+            (
+                self.vanilla != now.vanilla && !(self.bulwarked && !now.bulwarked),
+                "vanilla",
+            ),
             (
                 self.tuning != now.tuning
                     && !kept_grants_only(self.tuning.as_ref(), now.tuning.as_ref(), kept),
@@ -2116,6 +2126,8 @@ struct ImmutableMark {
     side: PlayerId,
     /// R6158000: whether its printed keywords make it Immutable.
     printed: bool,
+    /// R7770012: whether only an N-turn or this-turn grant makes it Immutable, which no aura would hold.
+    lapsing: bool,
     text: TextRecord,
     /// R6620000: its stored buffs.
     stats: StatRecord,
@@ -2163,6 +2175,21 @@ fn own_keywords(state: &GameState, card: &CardInstance) -> Vec<Keyword> {
     own
 }
 
+/// R7770012: whether `card`'s live N-turn and this-turn grants make it Immutable.
+fn timed_immutable(state: &GameState, card: &CardInstance) -> bool {
+    let timed = crate::effects::turn_buff::timed_buffs_of(state, card);
+    let keywords: Vec<Keyword> = timed
+        .iter()
+        .flat_map(|held| held.keywords.iter().cloned())
+        .chain(
+            crate::effects::turn_buff::turn_buff_of(state, card)
+                .into_iter()
+                .flat_map(|held| held.keywords.iter().cloned()),
+        )
+        .collect();
+    immutable_by_keywords(state, card, &keywords)
+}
+
 /// I23's start state: each field slot (piled or carried), hand or library card Immutable by
 /// `judged_keywords`.
 fn immutable_step(state: &GameState) -> ImmutableStep {
@@ -2196,6 +2223,15 @@ fn immutable_step(state: &GameState) -> ImmutableStep {
                     placed.card,
                     &crate::layers::printed_keywords_of(state, placed.card),
                 ),
+                lapsing: timed_immutable(state, placed.card) && {
+                    let bare = CardInstance {
+                        timed_buffs: None,
+                        turn_buff: None,
+                        ..placed.card.clone()
+                    };
+                    !judged_keywords(state, &table, &bare, zone)
+                        .is_some_and(|keywords| immutable_by_keywords(state, &bare, &keywords))
+                },
                 text: TextRecord::of(placed.card),
                 stats: StatRecord::of(placed.card),
             };
@@ -2220,7 +2256,8 @@ fn immutable_step(state: &GameState) -> ImmutableStep {
 /// (R4609003) or buff its own run's events back (R6620000), its own granted ability (R5653000, R23) and
 /// lawful resets (R4609002): `flickered` or `summoned` anew (R78) from then on, the whole step after a
 /// `rolledBack` (R419, R4454002) or a Glitch (R676, R678). Radiant is never read (R23). Judged while
-/// Immutable after the step with its starting record put back (R4353000, R6620001), or, gone from field,
+/// Immutable after the step with its starting record put back (R4353000, R6620001; not once a lone timed
+/// grant lapsed, R7770012), or, gone from field,
 /// hand and library, by its own keywords read where it now is (R7619010). Draws nothing. A secret grant's
 /// disguise (`shown_to_opponent`, R5238001) is not in the record: it marks decoys as well as the target.
 ///
@@ -2242,6 +2279,14 @@ fn immutable_text_findings(
         .marks
         .iter()
         .filter(|(id, mark)| {
+            // R7770012: its timed grant ran out in the step (not struck off); an Immutable it ends with came
+            // after.
+            if mark.lapsing
+                && find_instance(after, id)
+                    .is_some_and(|card| !timed_immutable(after, &mark.stats.put_on(card)))
+            {
+                return false;
+            }
             let Some(worn) = find_instance(after, id).map(|card| mark.stats.put_on(&mark.text.put_on(card)))
             else {
                 return mark.own;
@@ -2399,7 +2444,15 @@ fn immutable_text_findings(
             .collect();
         // R6620000: a buff is backed only if every event naming it is its own run's.
         let foreign = naming.iter().find(|(.., own)| !*own).map(|(at, ..)| *at);
-        let backed = !naming.is_empty() && foreign.is_none();
+        // R7767009: a hand card's own growth is silent (R440), so its own run in the step backs it.
+        let grew_in_hand = naming.is_empty()
+            && card.zone.z() == ZoneName::Hand
+            && crate::hand_growth::hand_growth_of(after, card).is_some()
+            && log
+                .spans
+                .iter()
+                .any(|span| matches!(&span.by, SpanBy::Card(run) if run.instance_id.as_deref() == Some(id)));
+        let backed = (!naming.is_empty() && foreign.is_none()) || grew_in_hand;
         let mut changed = mark.text.differing(&TextRecord::of(card), &kept, &card.def_id);
         changed.extend(mark.stats.differing(&StatRecord::of(card), backed));
         if !changed.is_empty() {
@@ -3253,8 +3306,8 @@ fn concealed_copy_findings_of(state: &GameState, viewer: PlayerId, copy: &GameSt
     // §10.8: the viewer's own open prompt offers a rival's hand card by name ("Look at your opponent's hand and
     // choose"), which the hidden set reads. The copy keeps it blurred, under-sharing but never leaking, so that
     // one direction is no finding (the AI's answer scoring is the engine's to change, not this check's).
-    // R5865300 says the AI's sampled worlds do not yet read per-card reveals: the rival's cards revealed one at
-    // a time show in the hidden set while the copy still blurs them, the same under-sharing, so the same exception.
+    // R5865300: the rival's cards revealed one at a time show in the hidden set and the copy keeps them, so a
+    // kept revealed card is shown where the hidden set shows it and needs no exception.
     let offered: IndexSet<&str> = state
         .pending
         .iter()
@@ -3264,11 +3317,6 @@ fn concealed_copy_findings_of(state: &GameState, viewer: PlayerId, copy: &GameSt
             Selection::Instance { instance_id } => Some(instance_id.as_str()),
             _ => None,
         })
-        .chain(
-            crate::revealed_hand::revealed_hand_of(state, opponent_of(viewer))
-                .into_iter()
-                .map(|card| card.id.as_str()),
-        )
         .collect();
     let mut judge = |where_: String, id: &str, copied: &CardInstance, hides: bool| {
         let stand_in = copied.def_id == HIDDEN_CARD_DEF_ID || copied.def_id == HIDDEN_TRAP_DEF_ID;
@@ -3956,7 +4004,7 @@ fn unlisted_forged(
             }
         }
     }
-    // I8's forged deals (§10.2, §6.3): a `trade` and `marketSell` per hand card, a `marketBuy` per offer;
+    // I8's forged deals (§10.2, §6.3): a `trade`, `disenchant` (R7760020) and `marketSell` per hand card, a `marketBuy` per offer;
     // reducer and listing share their refusals, and a `marketSell` is always refused (R4410000).
     for card in &state.players[player].hand {
         if accepts(ActionBody::Trade {
@@ -3965,6 +4013,16 @@ fn unlisted_forged(
             found.push(format!(
                 "I8 unlisted trade accepted: {actor} may trade {} on turn {}, though {listing} does not \
                  list it (§10.2, R1838000)",
+                name_of(card),
+                state.turn
+            ));
+        }
+        if accepts(ActionBody::Disenchant {
+            instance_id: card.id.clone(),
+        }) {
+            found.push(format!(
+                "I8 unlisted disenchant accepted: {player} may disenchant {} on turn {}, though legalActions \
+                 does not list it (§10.2, R7760020)",
                 name_of(card),
                 state.turn
             ));
@@ -4917,8 +4975,12 @@ fn vg_unforeseen(
                 || flags.first_attack_rider.is_some()
         })
     };
+    // R7771002: a tie of VG #209's fight that a coin decides.
+    let coin_fight = |unit: &CardInstance| {
+        crate::ranks::fight_call(state, attacker, unit) == crate::ranks::FightCall::Coin
+    };
     crits(attacker)
-        || target.is_some_and(|unit| crits(unit) || chains(unit))
+        || target.is_some_and(|unit| crits(unit) || chains(unit) || coin_fight(unit))
         || own.delays_attack_damage == Some(true)
         || chains(attacker)
         || chained_side(attacker.controller)
@@ -5308,7 +5370,7 @@ impl InvariantMonitor {
         if side != self.active {
             return false;
         }
-        let (Some(at), Some(card)) = (self.entered.get(id).copied(), find_instance(state, id)) else {
+        let Some(at) = self.entered.get(id).copied() else {
             return false;
         };
         let changed = later.iter().find_map(|event| match event {
@@ -5337,8 +5399,16 @@ impl InvariantMonitor {
             }
             _ => None,
         });
-        let had =
-            changed.unwrap_or_else(|| crate::layers::unit_has(state, card, KeywordKind::AnimatedOnYourTurn));
+        // An aura of the zone it animates into (a Vanilla zone) may take the keyword off, a Nerf not (R1062).
+        let had = changed.unwrap_or_else(|| {
+            find_instance(state, id).is_some_and(|card| {
+                crate::layers::unit_has(state, card, KeywordKind::AnimatedOnYourTurn)
+                    || crate::layers::tuned_face_keywords(state, card)
+                        .iter()
+                        .chain(&card.granted_keywords)
+                        .any(|keyword| keyword.kind() == KeywordKind::AnimatedOnYourTurn)
+            })
+        });
         at < self.turn && had
     }
 
@@ -5955,7 +6025,12 @@ impl InvariantMonitor {
         let immutable = self.immutable_step.take();
         let lying = self.lying_step.take();
         let draws = crate::testkit::seams::take_target_draws();
-        let hook_runs = crate::testkit::seams::take_hook_runs();
+        // In Duos, only the duel whose attack was forecast takes the hook runs (R5453000).
+        let hook_runs = if kept.is_some() {
+            crate::testkit::seams::take_hook_runs()
+        } else {
+            Vec::new()
+        };
         let mut found: Vec<String> = Vec::new();
         // R1829000: the turn the action began on; an uncovering inside it happened on a turn from here on.
         let began_on = self.turn;
@@ -6717,7 +6792,23 @@ impl DuosInvariantMonitor {
         let record = crate::testkit::seams::take_run_record();
         let mut found = Vec::new();
         let duel_events = duos_duel_events(events);
+        let reaching = duel_events.each_ref().map(|list| {
+            list.iter().any(|event| {
+                matches!(
+                    event,
+                    GameEvent::HookResolving { .. } | GameEvent::TrapFired { .. } | GameEvent::Damage { .. }
+                )
+            })
+        });
         for (duel, duel_events_list) in duel_events.iter().enumerate().take(DUOS_DUELS) {
+            // R5453000: the other duel's text or damage in the step may reach the pools, past this forecast.
+            if reaching
+                .iter()
+                .enumerate()
+                .any(|(other, reached)| other != duel && *reached)
+            {
+                self.monitors[duel].forecast_kept = None;
+            }
             if duel < state.duels.len() {
                 let violations =
                     self.monitors[duel].after_recorded(duel_events_list, &state.duels[duel], record.as_ref());
@@ -6843,6 +6934,23 @@ mod tests {
             b1: ids[size * 2..size * 3].to_vec(),
             b2: ids[size * 3..size * 4].to_vec(),
         }
+    }
+
+    #[test]
+    fn r7780007_a_past_version_of_a_listed_sweep_is_listed() {
+        let state =
+            crate::testkit::duos_scenario::duos_scenario("r7780007", test_decks(), None).duels[0].clone();
+        for id in [
+            "stinkyscapeplus-079@v0.6.7k",
+            "stinkyscapeplus-080@v0.7.3c",
+            "stinkyscapeplus-004@v0.6.5b",
+        ] {
+            assert!(listed_or_fused(&state, &BOARD_SWEEPS, id), "{id}");
+        }
+        assert!(
+            !listed_or_fused(&state, &BOARD_SWEEPS, "stinkyscapeplus-004"),
+            "S+ #4 sweeps no more"
+        );
     }
 
     fn announced(id: &str, player: PlayerId, row: Row, lane: i32) -> GameEvent {
@@ -7062,6 +7170,73 @@ mod tests {
         assert_eq!(mana_faults(&state), Vec::<String>::new(), "100 is held");
         state.players[PlayerId::P1].mana.current = -1;
         assert_eq!(mana_faults(&state).len(), 1, "below 0 is a fault");
+    }
+
+    #[test]
+    fn r5453000_a_duos_duel_with_no_forecast_leaves_the_hook_runs() {
+        let state = crate::testkit::duos_scenario::duos_scenario("r5453000-duos", test_decks(), None);
+        let mut monitor = create_duos_invariant_monitor(&state);
+        crate::testkit::seams::start_hook_runs();
+        {
+            let mut duel = state.duels[1].clone();
+            let seed = duel.seed.clone();
+            let mut events: Vec<GameEvent> = Vec::new();
+            let mut rng = crate::rng::Rng::new(&seed, 0);
+            let sink = crate::script::EngineSink::new(&mut duel, &mut events, &mut rng);
+            let attack = crate::testkit::seams::HookRunKind::AttackHook(crate::combat::ALLY_ATTACKS_WORK);
+            crate::testkit::seams::record_hook_run(&sink, "c1", attack);
+        }
+        monitor.after(&[], &state);
+        assert_eq!(crate::testkit::seams::take_hook_runs().len(), 1);
+    }
+
+    #[test]
+    fn r5453000_the_other_duels_text_voids_a_duos_forecast() {
+        let state = crate::testkit::duos_scenario::duos_scenario("r5453000-void", test_decks(), None);
+        let mut monitor = create_duos_invariant_monitor(&state);
+        let entry = crate::query::AttackForecast {
+            attacker_id: "c1".to_string(),
+            target_id: "hero-p1".to_string(),
+            dealt: 5,
+            taken: 0,
+            kills: false,
+            survives: true,
+            pops: false,
+            attacker_size: 1,
+            target_size: 1,
+            splash: Vec::new(),
+            overflow: None,
+        };
+        monitor.monitors[1].forecast_kept = Some(KeptForecast {
+            entry,
+            turn: 1,
+            attacker: "c1".to_string(),
+            target: "hero-p1".to_string(),
+            foreseeable: true,
+        });
+        let hook = GameEvent::HookResolving {
+            source_id: "c9".to_string(),
+            def_id: "core-001".to_string(),
+            controller: PlayerId::P2,
+            hook: crate::wire::HookKind::EndOfTurn,
+            hidden_from: None,
+        };
+        crate::testkit::seams::start_hook_runs();
+        {
+            let mut duel = state.duels[0].clone();
+            let seed = duel.seed.clone();
+            let mut events: Vec<GameEvent> = Vec::new();
+            let mut rng = crate::rng::Rng::new(&seed, 0);
+            let sink = crate::script::EngineSink::new(&mut duel, &mut events, &mut rng);
+            let attack = crate::testkit::seams::HookRunKind::AttackHook(crate::combat::ALLY_ATTACKS_WORK);
+            crate::testkit::seams::record_hook_run(&sink, "c9", attack);
+        }
+        monitor.after(&[DuosEvent::Duel { duel: 0, event: hook }], &state);
+        assert_eq!(
+            crate::testkit::seams::take_hook_runs().len(),
+            1,
+            "duel 1 kept no forecast to judge"
+        );
     }
 
     #[test]

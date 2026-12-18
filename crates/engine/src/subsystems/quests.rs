@@ -53,6 +53,7 @@ pub fn quest_goal_of(quest: &QuestDef) -> i32 {
         | QuestGoal::UnitsMadeRadiant { count, .. }
         | QuestGoal::UnitsDied { count, .. }
         | QuestGoal::CardsStolen { count }
+        | QuestGoal::Disenchants { count }
         | QuestGoal::DifferentCostsInTurn { count } => *count,
         QuestGoal::DamageToEnemies { amount } => *amount,
         QuestGoal::UnitTotals { total } => *total,
@@ -705,6 +706,7 @@ fn credit_of(
                 player, unspent_mana, ..
             },
         ) => i32::from(*player == me && *unspent_mana >= *mana),
+        (QuestGoal::Disenchants { .. }, GameEvent::Disenchanted { player, .. }) => i32::from(*player == me),
         (QuestGoal::CardsExiled { .. }, GameEvent::Exiled { def_id, .. }) => {
             i32::from(entered_exile(state, def_id))
         }
@@ -789,7 +791,7 @@ fn credit_of(
 }
 
 /// The events counted goals read.
-const COUNTED_EVENTS: [GameEventType; 7] = [
+const COUNTED_EVENTS: [GameEventType; 8] = [
     GameEventType::Drawn,
     GameEventType::Destroyed,
     GameEventType::TurnEnded,
@@ -797,6 +799,8 @@ const COUNTED_EVENTS: [GameEventType; 7] = [
     GameEventType::Damage,
     GameEventType::RadiantSet,
     GameEventType::CardPlayed,
+    // R7783006.
+    GameEventType::Disenchanted,
 ];
 
 /// R1854002: a play's cost joins `differentCostsInTurn` quests; `Some(progress)` if moved.

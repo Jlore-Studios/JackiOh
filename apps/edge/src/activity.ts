@@ -41,6 +41,8 @@ export type ActivityLog = (event: string, fields: Record<string, unknown>) => vo
 export class Activity {
   private readonly open = new Map<number, Open>();
   private nextId = 0;
+  /** #8166: person requests still waiting on the boot. */
+  private readonly waiting = new Set<number>();
   private lastClosed: { cause: ActivityCause; at: number } | undefined;
   private readonly loggedAt = new Map<ActivityCause, number>();
   /** #7765: the last time a person's request or socket began, moved or ended; null when none has. */
@@ -76,6 +78,21 @@ export class Activity {
     this.lastClosed = { cause: open.cause, at: this.now() };
   }
 
+  /** #8166: holds a person's request waiting on the boot; undefined for any other cause. */
+  pending(cause: ActivityCause): number | undefined {
+    if (!Activity.isPerson(cause)) return undefined;
+    const id = this.nextId++;
+    this.waiting.add(id);
+    this.notePerson(cause);
+    return id;
+  }
+
+  /** #8166: the pending request reached the container or failed. */
+  settled(id: number | undefined): void {
+    if (id === undefined || !this.waiting.delete(id)) return;
+    this.lastPersonAt = this.now();
+  }
+
   /** #7765: a person's request or socket is what a sweep-only wake must not have seen. */
   private static isPerson(cause: ActivityCause): boolean {
     return cause === "api" || cause.startsWith("ws/");
@@ -87,11 +104,12 @@ export class Activity {
   }
 
   /**
-   * #7765: whether a person's request or socket is open now, or began, moved or ended since `at`. The
+   * #7765: whether a person's request or socket is open or waiting now, or began, moved or ended since `at`. The
    * sweep's own `cron` cause and the object's own `image-check`/`next-due` asks never count, so a wake
    * only the sweep caused reads false.
    */
   personSince(at: number): boolean {
+    if (this.waiting.size > 0) return true;
     for (const { cause } of this.open.values()) {
       if (Activity.isPerson(cause)) return true;
     }

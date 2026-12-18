@@ -1617,6 +1617,10 @@ pub struct StartMatchInput {
     /// R6370000: the format both seats were dealt in, as `MatchRow.format`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub format: Option<Format>,
+    /// R7859002: by engine seat, whether a bot token drives the seat, frozen into the loadouts
+    /// (`Loadout.automated`). No queue sets it yet (#7857's part 5); every caller passes `(false, false)`.
+    #[serde(default)]
+    pub automated: (bool, bool),
 }
 
 // The store: Db and Tx

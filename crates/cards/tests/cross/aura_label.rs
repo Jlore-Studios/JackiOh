@@ -59,6 +59,14 @@ const AURA_FLAGS: &[&str] = &[
     "chainsEnemies",
     "chainsAllies",
     "firstAttackRider",
+    // R7772001: VG #185 Armory's lane ward.
+    "laneWard",
+    // R7772002, R7772005: VG #162 Joule's near-attack Armor and #196 Certified Throwcon's play replacement.
+    "nearAttackArmor",
+    "replacesPlays",
+    // R7769003, R7769000: VG #120 Rivershop's Marketplace and its Radiant Credit bonus.
+    "marketShape",
+    "creditBonusPercent",
 ];
 
 const KEYWORD: &str = "a keyword or play-time rule, printed as one (§6)";
@@ -103,6 +111,13 @@ const NOT_AURA_FLAGS: &[(&str, &str)] = &[
     ("damageAlsoBurns", OWN),
     ("toxicOnDamage", OWN),
     ("freezesDamaged", OWN),
+    // R7759003: VG #44 Catherine's own count of her controller's Freezes and Vanillas.
+    ("countsSubdued", OWN),
+    // R7781010, R7781000: VG #96.2's "Can't be exiled" and #215.6 Hrimthurr's "Can't be Frozen".
+    ("cantBeExiled", OWN),
+    ("cantBeFrozen", OWN),
+    // R7772000: VG #194 Diamond Hands' "The first time each of your Units would fall below half".
+    ("holdsAtHalf", TRIGGER),
     ("sweepLane", OWN),
     ("sweepAdjacent", OWN),
     ("attacksOnlyAcross", OWN),
@@ -121,6 +136,7 @@ const NOT_AURA_FLAGS: &[(&str, &str)] = &[
     ("ownTurnRedirect", TRAP),
     ("countersRanged", TRAP),
     ("countersRangedAll", TRAP),
+    ("scoutsPlays", TRAP),
     ("attackJoiners", TRIGGER),
     ("judgesPlays", TRIGGER),
     ("hearsEmotes", TRIGGER),
@@ -128,8 +144,13 @@ const NOT_AURA_FLAGS: &[(&str, &str)] = &[
     ("infiniteMana", TRIGGER),
     ("creditLapses", TRIGGER),
     ("countsPlays", ELSEWHERE),
+    // R7767000, R7767009: VG #155 to #159's Trace never played as itself, and VG #150's growth in hand.
+    ("unplayable", OWN),
+    ("handGrowth", OWN),
     // R7619003: S+ #163 Accelerationist's play-discount log, a count its own "Has" line reads.
     ("readsPlayDiscounts", ELSEWHERE),
+    // R7780006: VG #98 ICE's play log, read by its own Cry.
+    ("readsPlayBefore", ELSEWHERE),
     ("returnKeepsPrice", ELSEWHERE),
     ("copiesLastSpell", ELSEWHERE),
     ("copyFallback", ELSEWHERE),
@@ -145,6 +166,11 @@ const NOT_AURA_FLAGS: &[(&str, &str)] = &[
     ("affectedBySpellDamage", OWN),
     // R5865400, R5865401: a Heroic face's Mighty terms, a play-time rule.
     ("mighty", KEYWORD),
+    // R7770001, R7770003 to R7770005: VG #151.1, #153.1, #188 and #189's lane and stack rules.
+    ("playsInLanes", KEYWORD),
+    ("stackBaseDamage", OWN),
+    ("stackedAttackedBurn", TRIGGER),
+    ("endOfEachTurn", TRIGGER),
 ];
 
 /// Cards whose script sets a standing hook while no line starts "Aura:".
@@ -162,6 +188,7 @@ const SCRIPTED_BARE: &[(&str, &str)] = &[
     ),
     ("felinorsvshumans-069", "Cosplayer's aura raises its own stats (R5039000)"),
     ("vainglorious-054", "Viola's guard is her Cry's Immune for a turn, on herself alone (R5865454)"),
+    ("vainglorious-103", "Crystal Hoarder's aura raises its own stats (R7773001)"),
 ];
 
 /// Cards that print "Aura:" while their script sets no standing hook.
@@ -178,6 +205,11 @@ const PRINTED_UNSCRIPTED: &[(&str, &str)] = &[
         "vainglorious-081-3",
         "R5865961: its printed Aura, \"After you play a card, refresh this\", is a trigger",
     ),
+    ("vainglorious-093", "Crystal Infusion copies a Spell by a field trigger on plays (R7773002)"),
+    ("vainglorious-126", "R7777001: its Cry Locks the zones and its Death opens them"),
+    ("vainglorious-148", "R7758000: a STUB (#7758) until its slice builds its aura"),
+    ("vainglorious-195", "R7772004: a Field Trap whose Aura is its trigger's later firings"),
+    ("vainglorious-215-6", "R7758000: a STUB (#7758) until its slice builds its aura"),
 ];
 
 fn flag_keys(script: &Script) -> Vec<String> {
@@ -208,6 +240,8 @@ fn standing_hooks(script: &Script, trap: bool) -> Vec<String> {
         ("trades_per_turn", script.trades_per_turn.is_some()),
         ("exile_auras", !script.exile_auras.is_empty()),
         ("resolves_set_spells", script.resolves_set_spells),
+        // R7771000: a ranked Field Spell's Aura-labeled rules (VG #209, #210, #212); its BOOST is printed bare.
+        ("ranks", script.ranks.is_some_and(|text| text.fight || text.bonus || text.memory.is_some())),
     ];
     let mut hooks: Vec<String> =
         fields.into_iter().filter(|(_, set)| *set).map(|(name, _)| name.to_string()).collect();

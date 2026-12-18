@@ -494,6 +494,7 @@ fn the_bot_seats_decision_runs_from_the_machine_as_json() {
             Some(BotSeat { strength: 0, speed: 1.0, persona: PersonaName::Balanced, hidden: true }),
         ),
         bot_moved_turn: PerPlayer::new(None, None),
+        automated: PerPlayer::new(false, false),
     };
     let (mut host, _) = DuelHost::new(setup, NOW);
     let outputs = host.step(jackioh_shared::host::DuelEvent::Arm, NOW);
