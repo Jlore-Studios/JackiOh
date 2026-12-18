@@ -84368,7 +84368,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "8158": {
+        "at": "2026-12-18T00:01:33Z",
+        "why": "Confirmed raster.worker.ts:33 hand-rolls the messageOf rule from net/errors.ts:6-8 already used by practice.worker.ts:9, so sharing it removes drift with no behavior change."
+      }
+    },
     "auto_approved": [
       "2026-12-17T00:29:19Z",
       "2026-12-17T00:30:09Z",
