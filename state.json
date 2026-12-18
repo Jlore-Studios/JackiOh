@@ -84410,7 +84410,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "8161": {
+        "at": "2026-12-18T00:02:59Z",
+        "why": "Confirmed opponent_profiles at replays.rs:485 sends duplicates while profiles_by_id at social/mod.rs:100 dedups with the same fallbacks, so approve with the plan measuring the batched request before and after."
+      }
+    },
     "auto_approved": [
       "2026-12-17T00:29:19Z",
       "2026-12-17T00:30:09Z",
