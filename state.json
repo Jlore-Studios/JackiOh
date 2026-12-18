@@ -60917,6 +60917,7 @@
     "8217": {
       "action": "build",
       "asks": [],
+      "died": 0,
       "difficulty_by": {
         "at": "2026-12-18T07:43:19Z",
         "difficulty": "medium",
