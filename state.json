@@ -64938,9 +64938,11 @@
     "8293": {
       "action": "review",
       "asks": [],
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-18T15:34:44Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-18T16:27:18Z",
         "family": "muse",
@@ -64950,6 +64952,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the tools' integration tests share their scratch git repo and JSON string helpers\"} -->\n- The duplicated scratch-repo builders and JSON string readers now live in one place. [support.rs](/home/runner/work/_temp/work/item-8287/crates/tools/tests/support.rs) gains `pub struct TempRepo` (`new`/`path`/`write`/`commit`/`git`/`git_with_stdin`/`Drop`) and `pub fn strings`, both with the byte-i\u2026\n- How I checked it: `cargo test -p jackioh-tools --test changed_cards --test sweep_output` passed all 5 tests, and `cargo test -p jackioh-tools --test acceptance -- ci_scope oneshot` passed all 11, including the four `scope_lines` tests and both oneshot-scan tests. `cargo clippy -p jackioh-tools --al\u2026\n- Decisions the issue didn't settle, with the rejected alternatives:\n- - The `scope_lines` local is named `tmp`, because `let repo` shadowed the file's `fn repo()` helper and broke the `repo().join(...)` call below it. Renaming the helper instead would have churned a 10,000-line file.\n- - `acceptance.rs` declares `pub mod support`, not a private `mod`, because a private mod turned every unimported support item into a `dead_code` error under `-D warnings` (11 of them). This matches the other two test files.\n- - `TempRepo` gets an `impl Default` so clippy's `new_without_default` stays quiet without a new `#[allow]`, which the rules forbid.\n- - `classify.rs` keeps its own `git_in`: it returns stdout as a `String`, so it's a differently shaped helper outside this issue's scope, and migrating it would churn its callers for no benefit.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-8287 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-8287/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 8287,
       "kind": "review",
       "live": "reviewing",
