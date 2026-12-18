@@ -57752,7 +57752,6 @@
       "failures": 0,
       "file_wait": {
         "behind": [
-          8167,
           8127
         ],
         "building": [
@@ -57760,7 +57759,6 @@
         ],
         "ends": "2026-12-18T02:56:04Z",
         "paths": [
-          "analysis/notebooks/03-ai-sweep-and-generations.ipynb",
           "spec/09-architecture/9.9-practice-ai.md"
         ],
         "since": "2026-12-18T00:56:04Z"
