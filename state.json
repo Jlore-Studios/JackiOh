@@ -78995,34 +78995,6 @@
   "spot_checks": {
     "checks": [
       {
-        "approver": {},
-        "builder": {},
-        "difficulty": "hard",
-        "done_at": "2026-12-02T06:46:00Z",
-        "every": 5,
-        "findings": 2,
-        "follow_up": 5670,
-        "head": "ed9d257c40c59a5184921515f00cbab1d6b66c2b",
-        "issue": 5195,
-        "merged_at": "2026-12-02T06:34:12Z",
-        "n": 750,
-        "pr": 5600,
-        "queued_at": "2026-12-02T06:34:12Z",
-        "reviewer": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-3",
-          "tier": "strong"
-        },
-        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/46825979379",
-        "sha": "5511ab2437870935bdacce19b0ae95f2a31ece6c",
-        "started_at": "2026-12-02T06:36:29Z",
-        "status": "done",
-        "title": "Patch: more card sounds for the Meditative+ and Training Grounds sets: trigger lines and effects",
-        "tries": 0,
-        "verdict": "findings"
-      },
-      {
         "approver": {
           "family": "muse",
           "model": "muse-spark-1.3-contributor",
@@ -82511,7 +82483,9 @@
           "provider": "claude-3"
         },
         "difficulty": "hard",
+        "done_at": "2026-12-18T23:54:55Z",
         "every": 5,
+        "findings": 0,
         "head": "d0369cf13b0b57ded056883b43d0a646c90c2e52",
         "issue": 8301,
         "merged_at": "2026-12-18T21:54:57Z",
@@ -82524,12 +82498,13 @@
           "provider": "claude-4",
           "tier": "strong"
         },
-        "run_id": "pending:e6286223-1797637877",
+        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/50413639034",
         "sha": "5a1c986e484ab7fa4704d93cd61f0e6bd06c5680",
         "started_at": "2026-12-18T23:51:56Z",
-        "status": "queued",
+        "status": "done",
         "title": "Patch: the sweep counts a tracked card's plays from wherever the AI plays them",
-        "tries": 0
+        "tries": 0,
+        "verdict": "clean"
       },
       {
         "approver": {
