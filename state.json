@@ -59628,6 +59628,8 @@
       "owner_why": "it suggested it (`suggestions.survey_on`)"
     },
     "8193": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-18T03:49:27Z",
@@ -59641,8 +59643,11 @@
         "trail": "- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-8188/apps/web/src/haptics/settings.ts\"}\n- Bash: {\"command\": \"cat .bot-notes.md | head -30; grep -n \\\"storage\\\\|^describe\\\\|^ it(\\\\|^it(\\\" apps/web/src/haptics/settings.test.ts\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-8188/apps/web/src/haptics/settings.test.ts\", \"offset\": 1, \"limit\": 30}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-8188/apps/web/src/haptics/settings.test.ts\", \"offset\": 100, \"limit\": 120}\n- Bash: {\"command\": \"grep -n \\\"vibrate\\\\|settings\\\\|beforeEach\\\\|reset\\\" apps/web/src/haptics/haptics.test.ts | head -30\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-8188/apps/web/src/haptics/haptics.test.ts\", \"limit\": 90}\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='apps/web/src/haptics/settings.ts'\\ns=open(p).read()\\ns=s.replace('''export function readHapticsSettings(): HapticsSettings {\\n current ??= load();\\n return current;\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='apps/web/src/haptics/haptics.test.ts'\\ns=open(p).read()\\ns=s.replace(''' const haptics = createHaptics({ vibrate, now: () => 0, reducedMotion: () => false });\\n hap\u2026\n- Bash: {\"command\": \"sleep 90; cat /tmp/claude-1001/-home-runner-work--temp-work-item-8188/*/tasks/b1mzi63r7.output | tail -20\"}\n- Bash: {\"command\": \"cd apps/web && pnpm exec vitest run src/haptics 2>&1 | tail -8; cd ../.. && pnpm exec eslint apps/web/src/haptics 2>&1 | tail -10; pnpm --dir apps/web exec tsc --noEmit 2>&1 | tail -5; c\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: follow-up to #8174 from the after-merge spot-check\"} --> The haptics storage listener now stays attached for the page's life, so another tab's switch reaches a page whose settings panel is closed. Its buzzes and the switch both follow it, with no reload\u2026"
       },
       "issue": 8188,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-18T04:20:03Z",
         "from_run": "50220051872",
         "gates": [
           {
@@ -59767,7 +59772,11 @@
         "source": "build",
         "until": "2026-12-18T04:48:18Z"
       },
+      "pending_request": false,
+      "provider": "claude-8",
       "queued_at": "2026-12-18T04:18:18Z",
+      "run_id": "pending:081cde2e-1797567552",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17193564565,
@@ -59785,6 +59794,9 @@
         "provider": "claude-8",
         "run": "50220051872"
       },
+      "started_at": "2026-12-18T04:20:03Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -59798,9 +59810,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-18T04:15:37Z",
+    "at": "2026-12-18T04:20:03Z",
     "url": "",
-    "what": "plan #8191 on muse-3"
+    "what": "review #8193 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-18T04:07:47Z",
