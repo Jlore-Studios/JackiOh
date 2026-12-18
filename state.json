@@ -63667,16 +63667,25 @@
         ],
         "builder": "claude",
         "built_by": "claude-6",
+        "carried": {
+          "by": "`claude` (strong)",
+          "conflicts": [
+            "apps/web/src/fx/cards/vainglorious.json5",
+            "apps/web/src/routes/dev/fx.test.tsx"
+          ],
+          "from": "7371403f4867cc7a3514e5cc80fcecf9c5682645",
+          "main": "49ae5e710e079d921410bfc7cc855bf3e4511f6d"
+        },
         "rejections": [],
         "reviews": [
           {
             "family": "claude",
             "provider": "claude-6",
-            "run": "50348262498",
+            "run": "50352825965",
             "tier": "strong"
           }
         ],
-        "sha": "7371403f4867cc7a3514e5cc80fcecf9c5682645",
+        "sha": "ea1724ded0691bc14edf4cf4a251bf4518e413ca",
         "tiers": {
           "claude": "strong"
         }
