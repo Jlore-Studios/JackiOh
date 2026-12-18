@@ -65170,6 +65170,7 @@
     "8305": {
       "action": "build",
       "asks": [],
+      "died": 0,
       "difficulty_by": {
         "at": "2026-12-18T18:21:50Z",
         "difficulty": "medium",
