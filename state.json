@@ -60551,6 +60551,8 @@
       }
     },
     "8208": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-18T05:24:31Z",
@@ -60564,8 +60566,11 @@
         "trail": " Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8182; cargo run -q --release -p jackioh-tools -- perf --pin 2>&1 | tail -15; git status --short\", \"timeout\": 900000}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8182; cat >> .bot-notes.md <<'EOF'\\n\\n## State (run 2, sonnet)\\nDone: perf.rs kinds/fields/lint/wanted/deal/play/corpus.shapes/fold + unit tests writ\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8182; cargo test -p jackioh-tools perf 2>&1 | grep -v \\\"^test .* ok$\\\" | tail -40\", \"timeout\": 1800000}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8182; cargo test -p jackioh-tools perf 2>&1 | grep -E \\\"^test |test result: .* [1-9][0-9]* passed|FAILED|panicked\\\" | head -60\", \"timeout\": 1800000}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8182; python3 - <<'EOF'\\np='crates/tools/tests/perf.rs'\\ns=open(p).read()\\ns=s.replace(''' assert!(corpus[\\\"coop\\\"].as_u64() >= Some(1), \\\"{report:#}\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8182; python3 - <<'EOF'\\np='crates/tools/README.md'\\ns=open(p).read()\\na=\\\"one run-start game and one seeded co-op game, those games pinned\\\"\\nassert\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8182; cargo build -q --release -p jackioh-tools 2>&1|tail -3; nproc; time target/release/jackioh perf --json > /tmp/rel1.json; python3 -c \\\"\\nimport \u2026\n- tool error: Exit code 2 4 /bin/bash: line 1: target/release/jackioh: No such file or directory real 0m0.000s user 0m0.000s sys 0m0.000s Traceback (most recent call last): File \"<string>\", line 2, in <module> imp\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8182; B=/home/runner/work/JackiOh/JackiOh/target/release/jackioh; ls -la $B; time $B perf --json > /tmp/rel1.json; python3 -c \\\"\\nimport json;r=json.\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8182; git worktree add -q /tmp/base-wt HEAD 2>&1 | tail -2; cd /tmp/base-wt && (time cargo build -q --release -p jackioh-tools 2>&1 | tail -3) 2>&1 |\u2026\n- tool error: Exit code 2 real 4m46.279s user 15m30.530s sys 0m16.261s ls: cannot access 'target/release/jackioh': No such file or directory\n- Bash: {\"command\": \"cd /tmp/base-wt; cargo metadata --format-version 1 --no-deps 2>/dev/null | python3 -c \\\"import json,sys;print(json.load(sys.stdin)['target_directory'])\\\"; cat .cargo/config.toml 2>/dev/n\u2026\n- Bash: {\"command\": \"cd /tmp/base-wt; B=/home/runner/work/JackiOh/JackiOh/target/release/jackioh; for i in 1 2 3; do $B perf --json > /tmp/base$i.json; done; python3 -c \\\"\\nimport json\\nfor i in (1,2,3):\\n r\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8182; git worktree remove --force /tmp/base-wt; cat >> .bot-notes.md <<'EOF'\\n- base medians (release, this 4-cpu box ~ runner speed): view_for 342, \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8182; B=/home/runner/work/JackiOh/JackiOh/target/release/jackioh; mkdir -p /tmp/runs; for i in $(seq 1 12); do $B perf --json > /tmp/runs/rel$i.json;\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8182; B=/home/runner/work/JackiOh/JackiOh/target/debug/jackioh; time $B perf --json > /tmp/runs/dbg1.json; python3 - <<'EOF'\\nimport json\\nr=json.loa\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8182; git worktree add -q /tmp/base-wt HEAD && cd /tmp/base-wt && CARGO_TARGET_DIR=/tmp/base-target cargo build -q -p jackioh-tools 2>&1 | tail -3; l\u2026\n- Bash: {\"command\": \"cd /tmp/base-wt; for i in 1 2; do /tmp/base-target/debug/jackioh perf --json > /tmp/runs/basedbg$i.json 2>/dev/null; done; cd /home/runner/work/_temp/work/item-8182; /home/runner/work/Ja\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\nimport json,math\\ndef load(ns): \\n out=[]\\n for n in ns:\\n t=open(n).read()\\n out.append(json.loads(t[t.index('{'):]) if False else json.loads(t))\\n return out\\nbase=l\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8182; python3 - <<'EOF'\\np='crates/tools/src/perf.rs'\\ns=open(p).read()\\ndef rep(a,b):\\n global s\\n assert s.count(a)==1,a\\n s=s.replace(a,b)\\nrep(\\\"\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8182; cargo fmt -p jackioh-tools && git status --short | grep -v perf-corpus; cargo clippy -p jackioh-tools --all-targets -- -D warnings 2>&1 | tail \u2026\n- said: Clippy clean. Now the remaining checks and removing the base worktree.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8182; git worktree remove --force /tmp/base-wt; rm -rf /tmp/base-target; cargo fmt --check && echo fmt ok; cargo test -p jackioh-tools perf 2>&1 | gr\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8182; cargo run -q --release -p jackioh-tools -- comments check; echo rc=$?; git stash list | head -2; grep -rn \\\"127522\\\\|127_522\\\" crates/tools/src\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8182; python3 -c \\\"\\nt=3364205;print(t*127522/1e6, 429306-t*127522/1e6)\\\"; git diff -U0 crates/tools/src | grep '^+' | grep -c '//' ; git diff -U0 cr\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8182; git diff -U0 crates/tools/src | grep -n '^+.*//' \"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8182; python3 - <<'EOF'\\np='crates/tools/src/perf.rs'\\ns=open(p).read()\\ndef rep(a,b):\\n global s\\n assert s.count(a)==1,a\\n s=s.replace(a,b)\\ni=s.in\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8182; cargo fmt --check && cargo clippy -p jackioh-tools --all-targets -- -D warnings 2>&1 | tail -3; cargo test -p jackioh-tools perf 2>&1 | grep -E\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8182; cargo test -p jackioh-tools --test acceptance 2>&1 | grep -E \\\"FAILED|panicked|test result\\\"; git status --short | grep -v perf-corpus/\", \"time\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the perf corpus pins the gate's dealt, last-boards, glitch-boards and format games\"} --> The perf corpus now pins one game of each shape the fuzz gate plays: dealt, last-boards, glitch-boards and one per `Format::ALL` format (core, classic, meditative, \u2026"
       },
       "issue": 8182,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-18T06:49:27Z",
         "from_run": "50232012184",
         "gates": [
           {
@@ -60684,7 +60689,11 @@
         "source": "build",
         "until": "2026-12-18T07:18:06Z"
       },
+      "pending_request": false,
+      "provider": "claude-6",
       "queued_at": "2026-12-18T06:48:06Z",
+      "run_id": "pending:4fc7f7df-1797576529",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17202500994,
@@ -60702,6 +60711,9 @@
         "provider": "claude-6",
         "run": "50232012184"
       },
+      "started_at": "2026-12-18T06:49:27Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -60715,9 +60727,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-18T06:45:20Z",
+    "at": "2026-12-18T06:49:27Z",
     "url": "",
-    "what": "revise #8204 on claude-4"
+    "what": "review #8208 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-18T06:39:32Z",
