@@ -611,7 +611,7 @@ reviews against the complete list; #214 Capacitor Plate's are v5's #92's.
 | 97 | Deathstalker Dario. Disciple of #69 Yates. "Go hunting" adds 3 #97.1 MOUSEs (Radiant: summons 3 Radiant MOUSEs on the opponent's side, as printed). "The eternal hunt": 2 damage (Radiant 4) to every enemy Unit, a MOUSE summoned for the opponent at the start of each of their turns for the rest of the game (Radiant: one now too), and a #97.2 build-a-companion for its controller. |
 | 97.1 | MOUSE. "Can be played for either side" (`plays_on_either_side`, FvH #42). Its name holds M, O, U, S and E (Yates's Mighty, part 2's text reading). Death: its controller's opponent gets a random Fruit card costing (0). |
 | 97.2 | build-a-companion. Activate (once a turn): two Discovers of Humans costing (1) or less, fused (C+ #30's `fuse_cards`), costing (0) with Temporary 1, added to hand. |
-| 98 | ICE. Once Per Game (E6). "The set of the last card you played": the set of its caster's last played card before ICE (Core if none). It opens one card pack of that set in game (E22: §14.3's pack, its slots' rarities and pity from a counter of 0, Radiant +5 first) and summons its contents: Units into open unit zones, Field Spells and Traps into open backrow zones (a Trap face-down), a Spell cast (R452); what does not fit is added to hand. "You keep them if you win": the cards are recorded on the game's result, and the server grants them to the winner's collection after an online game ICE's caster won (not practice, hotseat or a bot game). The owner confirms (VG4). |
+| 98 | ICE. Once Per Game (E6). "The set of the last card you played": the set of its caster's last played card before ICE (Core if none). It opens one card pack of that set in game (E22: §14.3's pack, its slots' rarities and pity from a counter of 0, Radiant +5 first) and summons its contents: Units into open unit zones, Field Spells and Traps into open backrow zones (a Trap face-down), a Spell cast (R452); what does not fit is added to hand. "You keep them if you win": each opening is recorded on its opener's side (R7769024), and after a ranked game between two people the server grants the winner the cards of the packs they opened, as a pack opening grants them: new cards unlock, a duplicate goes to its cosmetic or the bars (R7769025), the account's pity untouched (R7769026). Not casual, practice, a bot game, daily, Duos, hotseat or the dungeon run (VG4, decided 2026-12-16). |
 | 99 | Glory. Three random Items, each given Disenchant (E7) with "Disenchant: the others Glory added that are still in your hand cost (1) less". |
 | 100 | Street Magician. Combo (`cards_played_this_turn`): a random Common Item, costing (0). |
 | 101 | VG Item Shop. Meditative #42 CN Flea Market's night market (E21) with 50 gold (Radiant 80), offering Items only, and always a #87.1 Reforger at 5 gold. "You may barter" (Radiant): a hand card may be sold to the shop for gold, its price as the shop's would be. |
@@ -908,7 +908,7 @@ rule the spec does not decide a ruling note in its owner's issue block with a pr
 | --- | --- | --- |
 | E20 | **Credits, more**: a percent Credit multiplier beside `add_market_credits`; Credits per player at turn start and per Unit destroyed while an aura holds; Marketplace offers from a pool an effect sets (Items, Vainglorious cards, one Item guaranteed, Items 25% cheaper), for one or both players, beside `MARKETPLACE_TABLE`; a watcher on "a resource other than mana gained" (Credits, Jade, Resources, yuan, gold) | #109, #120, #121, #133, #172, #192, #194 |
 | E21 | **The item shop**: the night market (`subsystems/night_market.rs`) with gold, an Items-only offer, a fixed Reforger at 5 gold, and a barter (sell a hand card for gold) | #101 |
-| E22 | **ICE's pack**: a card pack of a set opened in game (§14.3's slots and rarities as engine constants: the engine cannot reach `jackioh-shared`'s economy, rule 4), pity from 0 with a bump, its contents summoned; and the win reward, the cards on the game's result and the server's grant to the winner's collection after an online game (`crates/server/src/economy/`) | #98 |
+| E22 | **ICE's pack**: a card pack of a set opened in game (§14.3's slots and rarities as engine constants: the engine cannot reach `jackioh-shared`'s economy, rule 4), pity from 0 with a bump, its contents summoned; each opening recorded on its opener's side, and the server's grant of a ranked winner's packs to their collection as a pack opening grants them (`crates/server/src/economy/game_packs.rs`, R7769024 to R7769026) | #98 |
 
 **Engine F: lanes and stacks.**
 
@@ -987,10 +987,10 @@ the build's reading until the designer answers; an answer that changes one is a 
    enemy Unit (Radiant 4), and 1 damage to a random enemy 3 times (Radiant 6) (R7776004).
    **Echoes of the Forgotten** (#220 The Forgotten) is read as Core #40, the card of that name. **Scout Cam** (#216, #116): read as #114 **Scout
    Trap**. **Sheeple** (#123): Core's **Sheep Token**. **#171 Swear Roll** has only a note: read as S #163's shape (VG2).
-2. **The owner's call on ICE** (#98): its "You keep them if you win the game" grants collection cards and its Radiant
-   face bumps pity, which is the economy's (§14), not a game's. The build reads it as VG2 says: a pack rolled in game
-   from pity 0, its cards granted to the winner's collection by the server after an online game the caster won. The
-   owner confirms the grant, or the build drops it to the game alone.
+2. **The owner's call on ICE** (#98), **decided 2026-12-16** (#7753): "Yes it should act like a "pack" in ranked
+   games". After a ranked game between two people, the opener who wins keeps their packs' cards, credited as a pack
+   opening credits them (R7769025); the roll stays the game's, pity from 0 (Radiant +5), and the account's pity
+   counters are neither read nor moved (R7769026, for the designer to revisit).
 3. **Types the type line contradicts** (VG1): #131 Brazen Billy, #185 Armory and #215.6 Hrimthurr Units; #190 Deal with the
    Devil a Spell; #192.1 and #192.2 tokens.
 4. **Tags the rules refuse**: #150 Munion Seed's Fruit (no Field Spell is a Fruit, R1837000) and #151.1 Goo Puddle's Flexible (a Unit's keyword, R3828000) are left off. #192's and #193's Call to Chaos tag waits for their tables (VG2), and #191's Losecon came
