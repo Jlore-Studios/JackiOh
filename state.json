@@ -60514,10 +60514,8 @@
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-18T05:18:01Z",
       "stop_requested": false,
-      "strike_log": [
-        "`claude-4` (claude, opus) rejected it: `spec/rulings/R5865300.md:17`: The ruling now says the AI's sampled worlds read per-card reveals and drops the \"does not yet\" caveat, but the practice AI's sampl"
-      ],
-      "strikes": 1,
+      "strike_log": [],
+      "strikes": 0,
       "suggestion": true,
       "taken_asks": [],
       "verdict_rounds": 1
