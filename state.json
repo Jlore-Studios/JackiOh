@@ -53237,14 +53237,23 @@
     "8015": {
       "action": "plan",
       "asks": [],
-      "build_next": {
-        "from_run": "50269193882",
-        "model": "sonnet",
-        "provider": "claude-4",
-        "since": "2026-12-18T09:55:43Z",
-        "until": "2026-12-18T10:25:43Z"
-      },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          8012
+        ],
+        "building": [
+          8012
+        ],
+        "ends": "2026-12-18T11:59:57Z",
+        "paths": [
+          "apps/web/scripts/music/intros/index.mjs",
+          "apps/web/src/audio/music-cards.json",
+          "apps/web/src/audio/music-manifest.json",
+          "assets/music/LICENSES.md"
+        ],
+        "since": "2026-12-18T09:59:57Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-18T09:49:27Z",
