@@ -85445,7 +85445,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "8176": {
+        "at": "2026-12-18T02:39:48Z",
+        "why": "Confirmed tallies.css:18 .tally-badge and board.css:1758 .counter lack tabular-nums while rendering formatNumber counts, so build those two and leave out the field-badges keyword already tabular at cards.css:2493."
+      }
+    },
     "auto_approved": [
       "2026-12-17T00:29:19Z",
       "2026-12-17T00:30:09Z",
