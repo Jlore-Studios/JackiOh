@@ -62841,6 +62841,13 @@
     "8247": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-18T10:47:11Z",
+        "difficulty": "medium",
+        "provider": "muse-2",
+        "tier": "medium",
+        "why": "CLAUDE.md rule 11's line for medium (the rest): two small admin-component edits plus one test file, no engine rules, AI, cross-crate design, migration, or large scope."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
