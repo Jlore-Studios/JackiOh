@@ -400,11 +400,12 @@ func TestDifficulty_RevisionsFollowTheBuildingRule(t *testing.T) {
 
 // The lane's weakest planner meeting the floor plans it (#695): Muse plans an unrated item; a
 // hard one still takes a strong planner (claude-2).
+// `plan_and_build` off: the plan is a run of its own (#6046).
 func TestDifficulty_AStrongPlannerPlansOnThePlanningLane(t *testing.T) {
 	gh := fakes.NewFakeGitHub()
 	ctx := testsupport.MakeCtx(gh, testsupport.Ctx{At: testsupport.Day, Cfg: testsupport.MakeConfig(
 		testsupport.Config{Env: providersSecrets("CLAUDE_CODE_OAUTH_TOKEN_2"), Machine: testsupport.Machine,
-			CommittedHours: true, CommittedPlanLanes: true})})
+			CommittedHours: true, CommittedPlanLanes: true, Overrides: pyjson.New("plan_and_build", false)})})
 	difficultyQueue(gh, ctx, 3, false)
 	planned := flowMake(ctx)
 	assertEqual(t, []any{planned.Get("action"), planned.Get("provider")}, []any{"plan", "muse"})

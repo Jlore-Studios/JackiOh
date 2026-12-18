@@ -87,10 +87,10 @@ General rules, from `docs/deploy-cloudflare.md` §4 and §5:
 | Secret | Where it lives | How to rotate | What breaks while it changes |
 | --- | --- | --- | --- |
 | `ENGINE_SECRET_KEY` | Each Worker, a different value each; one offline copy (`docs/deploy-cloudflare.md` §4) | Set the new key as `ENGINE_SECRET_KEY` and the old as `ENGINE_SECRET_KEYS_OLD` in one deploy; the next boot re-seals everything; a later deploy drops the old (R5717001) | Nothing, done that way. Without either key no live game resumes and no replay opens, and the server will not start (R5717002) |
-| `SUPABASE_SECRET_KEY` | Each Worker; production's also as the repository secret `PRODUCTION_SUPABASE_SECRET_KEY` (`cutover.yml`) | A new key from the project's Project Settings -> API Keys (`docs/deploy-cloudflare.md` §4), on the Worker, redeploy, then revoke the old. **No written rotation step exists** (#2629 §4) | Until the redeploy: the server's calls to Supabase Auth (session checks, the username sign-in, account deletion). Bypasses every RLS policy while leaked |
-| `DATABASE_URL` (the database password) | Each Worker; production's owner URI and password also as `PRODUCTION_DATABASE_URL` and `PRODUCTION_DB_PASSWORD` | Reset the password in Supabase, put the new session pooler URI on the Worker (Connect -> Session pooler), redeploy, update the two repository secrets. **No written rotation step exists** (#2629 §4) | The server, from the change to the redeploy. The statistics logins are separate roles and keep working |
+| `SUPABASE_SECRET_KEY` | Each Worker; production's also as the repository secret `PRODUCTION_SUPABASE_SECRET_KEY` (`cutover.yml`) | A new key from the project's Project Settings -> API Keys (`docs/deploy-cloudflare.md` §4), on the Worker, redeploy, then revoke the old (Rotation on a leak, below) | Until the redeploy: the server's calls to Supabase Auth (session checks, the username sign-in, account deletion). Bypasses every RLS policy while leaked |
+| `DATABASE_URL` (the database password) | Each Worker; production's owner URI and password also as `PRODUCTION_DATABASE_URL` and `PRODUCTION_DB_PASSWORD` | Reset the password in Supabase, put the new session pooler URI on the Worker (Connect -> Session pooler), redeploy, update the two repository secrets (Rotation on a leak, below) | The server, from the change to the redeploy. The statistics logins are separate roles and keep working |
 | `STATS_DATABASE_URL`, `STATS_IMPORT_DATABASE_URL`, `PRODUCTION_STATS_IMPORT_DATABASE_URL` | Repository secrets | Actions -> cutover, step `stats-logins`, gives both roles new passwords (`docs/deploy-cloudflare.md` §5 and §8) | The win-rate refresh, the daily filing and `db-size` until the secrets are replaced |
-| `SUPABASE_JWT_SECRET` | Each Worker | A new secret from the project's Project Settings -> JWT Keys, on the Worker, redeploy (`docs/deploy-cloudflare.md` §4). **No written rotation step exists** (#2629 §4) | Tokens signed under the old secret fail at the server; a client renews once (R194). Until the redeploy the server refuses the newly signed ones. Whoever holds it can sign in as anyone |
+| `SUPABASE_JWT_SECRET` | Each Worker | A new secret from the project's Project Settings -> JWT Keys, on the Worker, redeploy (`docs/deploy-cloudflare.md` §4) | Tokens signed under the old secret fail at the server; a client renews once (R194). Until the redeploy the server refuses the newly signed ones. Whoever holds it can sign in as anyone |
 | The project's signing keys | Supabase; the server reads `SUPABASE_JWKS_URL` | Rotate in Supabase. The server refetches on an unknown key at most once per `JWKS_COOLDOWN_MS` and keeps the last good set up to `JWKS_STALE_MAX_MS` (R1144000) | Nothing on the Worker |
 | `CODE_PEPPER` | Both Workers, the same value; a readable copy as the repository secret `CODE_PEPPER` | A new value (`openssl rand -base64 48`, `docs/architecture.md` §10 step 3) on both Workers and the repository secret, then redeploy both. **There is no old-pepper list**, so nothing carries over | Every unredeemed invite code stops matching (mint new ones, `mint-code`); the per-address counts start over; a spend retried with a key from the last `IDEMPOTENCY_KEY_TTL_HOURS` is refused 422 instead of replayed |
 | `CREATE_ISSUES_TOKEN` | Each Worker (read by the server and the Worker) | A fine-grained token on this repository with Issues read and write, from an account the night bot trusts (`crates/server/README.md`, A match its log does not reproduce), then redeploy. Revoke the old at GitHub | Alert issues and bug reports until the redeploy; the boot logs `bug.reports.refused` while it is wrong |
@@ -111,6 +111,41 @@ General rules, from `docs/deploy-cloudflare.md` §4 and §5:
 
 After a rotation, check the site as `docs/deploy-cloudflare.md` §4 (Checking a site) says, and record in the
 advisory what was rotated and when.
+
+### When to rotate
+
+No key here rotates on a calendar (#2629 §4, kept as it was: the owners named no period). Each rotates:
+
+- on a suspected leak: in a log, an issue, a commit, a screenshot, or on a machine that was lost or shared;
+- when someone who held it leaves the team, or a bot's or a service's access to it ends;
+- when its host says to (a provider's breach notice), or its own expiry comes (the Access service token,
+  made for a year on 2026-11-02).
+
+`SUPABASE_SECRET_KEY`, `SUPABASE_JWT_SECRET` and the database password end with the move off Supabase
+(#8149): the server reaches Amplify's database with an hourly token from its AWS credentials, which then
+join this table.
+
+### Rotation on a leak
+
+For `CODE_PEPPER`, `SUPABASE_SECRET_KEY` and the database password, in this order, staging's project and
+Worker first when only production's leaked is not known:
+
+1. **Open the private advisory** (The first hour) and say which key, where it was seen and since when.
+2. **Cut the old one off.** A leaked key is in someone else's hands, so revoke first and take the outage:
+   - `SUPABASE_SECRET_KEY`: in the project, Project Settings -> API Keys, create a secret key, then
+     delete the leaked one. The server's calls to Supabase Auth fail until step 3.
+   - The database password: the project's Database settings, Reset database password. The server
+     stops reaching its database until step 3; the statistics logins are other roles and keep working.
+   - `CODE_PEPPER`: nothing to revoke, since it is only a pepper; go to step 3.
+3. **Set the new value** on the Worker (`wrangler secret put`, above): the new secret key as
+   `SUPABASE_SECRET_KEY`; the session pooler URI with the new password (Connect -> Session pooler) as
+   `DATABASE_URL`; a new `openssl rand -base64 48` as `CODE_PEPPER` on both Workers. Then redeploy.
+4. **Replace the repository copies**: `PRODUCTION_SUPABASE_SECRET_KEY`, `PRODUCTION_DATABASE_URL` and
+   `PRODUCTION_DB_PASSWORD`, or `CODE_PEPPER` (`docs/repository-secrets.md`).
+5. **Check the site** (`docs/deploy-cloudflare.md` §4, Checking a site), then look for what the key was
+   used for while it was out: the project's Auth and database logs (`SUPABASE_SECRET_KEY` and the password
+   bypass every RLS policy), and the Audit tab's `admin_actions` rows. What it reached decides the
+   breach notice (The GDPR breach notice).
 
 ## Banning an account
 
@@ -133,8 +168,11 @@ cargo run --release -p jackioh-server -- moderate chat-reports
 - A ban does not end the account's Supabase sessions or stop a match it is playing; the reaper ends it.
 - Chat reports: `docs/compliance.md` §6. An account found to be under the minimum age: §2 of the same doc.
 
-**Missing:** no doc says who may hold production's environment on a machine to run this, or how
-(#2629 §4).
+**Who runs it** (#2629 §4, as it stands: the owners named no one else). Only the two owners (Who decides) hold
+production's `DATABASE_URL` and `SUPABASE_SECRET_KEY`, so only they run `moderate` against production. They
+set the two in the shell for the one command, from the project's dashboard, and never write them to a file
+or a shell history (a leading space, or `read -s`). Anyone else asks an owner: the dev dashboard shows
+whether an account is banned and the Audit tab every ban, but has no ban lever.
 
 ## Evidence
 

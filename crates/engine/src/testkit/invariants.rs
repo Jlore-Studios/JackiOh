@@ -62,7 +62,7 @@
 //!      partial one `duos_view_for` shows its seat.
 //!   I19 nothing reaches a Dormant card before it wakes (§6.1 Dormant, §3.2, R1839000; R1839001, R1839002),
 //!      each event's card read off `seams`' run record (R5432000, R5500000); lawful: R1852000, R3539004,
-//!      R3539002, R3554002, R3567000, R4454000, R4454002, R5359001, R5575003, R5575002, R4454001
+//!      R3539002, R3554002, R3567000, R4454000, R4454002, R5359001, R5575003, R5575002, R4454001, R7905000
 //!      (`slumber_reach_findings`).
 //!      I14's branches and each Duos duel run it.
 //!   I20 stored damage is what its events say (§4.4, §10.3, R78). Played path only; each Duos duel runs it.
@@ -86,8 +86,8 @@
 //!   I24 an option captioned as a lane or zone has a place (R5718000, `prompt_place_findings`).
 //!   I25 no listed play names a zone in an open Black Hole's lane (R3554000, `hole_play_findings`).
 //!   I26 a settled board holds no live card in an open Black Hole's lane, either row, either seat, a GIGA
-//!      met once: only a pile holding a Dormant card stands there (R3554000, R4524000,
-//!      `hole_standing_findings`), the settled-state complement of I25.
+//!      met once: only a pile holding a Dormant card, under a hole that does not swallow them, stands there
+//!      (R3554000, R4524000, R7905000, `hole_standing_findings`), the settled-state complement of I25.
 //!   I27 no listed play names a zone in the slashed void lane (R3554002, `void_play_findings`).
 //!   I28 a settled board holds no card at all in the slashed void lane, a Dormant one included (the slash
 //!      exiles it too), either row, either seat, a GIGA met once (R3554002, `void_standing_findings`), the
@@ -1271,7 +1271,7 @@ fn reached_ids(event: &GameEvent) -> Vec<&str> {
 /// running list, none for a game step; a nested list is its own card's until it ends (R4604013). Lawful:
 /// - a hull's `fused` then `starshipFused` (R1852000, R3539004), not an Equip's (R2260000) or other fuse;
 /// - an `exiled` in a `BOARD_SWEEPS` list (`runs_listed`) or a copied sweep's (`sweepers`, R4524002):
-///   R3539002, R3554002, R3567000;
+///   R3539002, R3554002, R3567000; or under a Black Hole's `GameStep::BlackHole` (R7905000);
 /// - a `controlChanged` or `bounced` after a board `swapped` or `rotated` in the same list (R4454000; R73,
 ///   R14, R88, R3554002);
 /// - a board restore's in the same list (`rolledBack`, R4454002, R4524001);
@@ -1356,6 +1356,8 @@ fn slumber_reach_findings(
                     .as_deref()
                     .is_some_and(|id| step.sweepers.contains(id))
         });
+        // R7905000: a Black Hole swallowing Dormant piles exiles under its own game step.
+        let swallowing = span.is_some_and(|span| log.spans[span].by == SpanBy::Game(GameStep::BlackHole));
         let running = source
             .map(|card| card.def_id.as_str())
             .filter(|def_id| !def_id.is_empty())
@@ -1379,7 +1381,7 @@ fn slumber_reach_findings(
                     carried.insert(id);
                 }
                 // R3539002, R3554002, R3567000: a board sweep's list.
-                GameEvent::Exiled { .. } if sweeping => {
+                GameEvent::Exiled { .. } if sweeping || swallowing => {
                     released.insert(id);
                 }
                 // R4454000, R4454002: a board move in the list carries or bounces it; R5359001: so does GIGA.
@@ -3306,8 +3308,8 @@ fn concealed_copy_findings_of(state: &GameState, viewer: PlayerId, copy: &GameSt
     // §10.8: the viewer's own open prompt offers a rival's hand card by name ("Look at your opponent's hand and
     // choose"), which the hidden set reads. The copy keeps it blurred, under-sharing but never leaking, so that
     // one direction is no finding (the AI's answer scoring is the engine's to change, not this check's).
-    // R5865300 says the AI's sampled worlds do not yet read per-card reveals: the rival's cards revealed one at
-    // a time show in the hidden set while the copy still blurs them, the same under-sharing, so the same exception.
+    // R5865300: the rival's cards revealed one at a time show in the hidden set and the copy keeps them, so a
+    // kept revealed card is shown where the hidden set shows it and needs no exception.
     let offered: IndexSet<&str> = state
         .pending
         .iter()
@@ -3317,11 +3319,6 @@ fn concealed_copy_findings_of(state: &GameState, viewer: PlayerId, copy: &GameSt
             Selection::Instance { instance_id } => Some(instance_id.as_str()),
             _ => None,
         })
-        .chain(
-            crate::revealed_hand::revealed_hand_of(state, opponent_of(viewer))
-                .into_iter()
-                .map(|card| card.id.as_str()),
-        )
         .collect();
     let mut judge = |where_: String, id: &str, copied: &CardInstance, hides: bool| {
         let stand_in = copied.def_id == HIDDEN_CARD_DEF_ID || copied.def_id == HIDDEN_TRAP_DEF_ID;
@@ -3476,8 +3473,8 @@ pub fn hole_play_findings(state: &GameState, viewer: PlayerId, legal: &[ActionBo
     )
 }
 
-/// I26 (R3554000, R4524000): with the Black Hole open, whatever a settled board holds in its lane, either
-/// seat and row, is a pile holding a Dormant card, which the state check passes by; anything else (a Unit,
+/// I26 (R3554000, R4524000, R7905000): with the Black Hole open, whatever a settled board holds in its lane,
+/// either seat and row, is a pile holding a Dormant card under a hole that does not swallow them; anything else (a Unit,
 /// a backrow card, a GIGA spanning the lane) is one finding naming the card and the zone, a GIGA once. Reads
 /// `state.black_hole` and the board only; a closed hole judges nothing.
 pub fn hole_standing_findings(state: &GameState) -> Vec<String> {
@@ -3489,7 +3486,7 @@ pub fn hole_standing_findings(state: &GameState) -> Vec<String> {
         hole.lane,
         true,
         "I26 live card in the hole",
-        "the Black Hole is open there and only a Dormant pile stays (R3554000, R4524000)",
+        "the Black Hole is open there and only a Dormant pile it passes by stays (R3554000, R4524000, R7905000)",
     )
 }
 

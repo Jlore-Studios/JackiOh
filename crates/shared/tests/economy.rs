@@ -472,9 +472,7 @@ fn the_boundary_moves_the_quests() {
     assert_eq!(starting["granted"][0]["kind"], "track");
 }
 
-/// R7769020, R7769021: the engine's in-game card pack (VG #98 ICE) holds the economy's numbers: its slots, its
-/// rarity table rarest first, its floored slot and floor, and its pity thresholds, Mythic first. The engine
-/// cannot read these (CLAUDE.md rule 4), so this holds the two copies equal.
+/// R7769020, R7769021: the engine's in-game pack holds the economy's numbers (CLAUDE.md rule 4).
 #[test]
 fn r7769020_r7769021_the_engines_card_pack_holds_the_economys_numbers() {
     use jackioh_engine::config::{
@@ -507,4 +505,59 @@ fn r7769020_r7769021_the_engines_card_pack_holds_the_economys_numbers() {
             (PrintedRarity::Epic, PITY_EPIC_PACKS),
         ]
     );
+}
+
+/// R7769025, R7769026: a game's pack slots credit as an opening's, with no pack spent nor pity moved.
+#[test]
+fn r7769025_r7769026_a_games_pack_slots_are_credited_as_an_opening_without_pity_or_a_pack() {
+    use jackioh_shared::economy::open::{GameSlot, credit_game_packs};
+
+    let slot = |card: &str, rarity| GameSlot { card_id: card.to_string(), rarity };
+    let known = vec![
+        slot("card-0", PrintedRarity::Rare),
+        slot("card-1", PrintedRarity::Common),
+        slot("card-1", PrintedRarity::Common),
+        slot("card-2", PrintedRarity::Epic),
+    ];
+    let mut owned = records(0);
+    owned.owned.insert("card-2".to_string(), i64::from(MAX_COPIES));
+    owned.counters.pity = PityCounters { epic: 9, legendary: 19, mythic: 29 };
+    let credit = credit_game_packs(&owned, registry(), "match-1", &known, SEED).expect("a credit");
+    assert_eq!(credit.slots.len(), known.len());
+    let cards: Vec<(String, i64)> = credit
+        .grants
+        .iter()
+        .filter_map(|grant| match grant {
+            LedgerGrant::Cards { cards } => Some(cards.iter().map(|copy| (copy.card_id.clone(), copy.delta))),
+            _ => None,
+        })
+        .flatten()
+        .collect();
+    let max = i64::from(MAX_COPIES);
+    assert_eq!(cards, vec![("card-0".to_string(), 1), ("card-1".to_string(), max.min(2))]);
+    assert!(
+        credit.grants.iter().all(|grant| !matches!(grant, LedgerGrant::Inventory { .. })),
+        "no pack is spent"
+    );
+    assert!(
+        credit.grants.iter().all(|grant| !matches!(
+            grant,
+            LedgerGrant::Counter {
+                counter: Counter::PityEpic | Counter::PityLegendary | Counter::PityMythic,
+                ..
+            }
+        )),
+        "no pity counter moves"
+    );
+    assert!(
+        credit
+            .grants
+            .iter()
+            .any(|grant| matches!(grant, LedgerGrant::Counter { counter: Counter::CardTokenBar, .. })),
+        "the slots' bar points"
+    );
+    assert_eq!(credit.log.match_id, "match-1");
+    assert_eq!(credit.log.slots, known);
+    assert_eq!(credit_game_packs(&owned, registry(), "match-1", &known, SEED), Some(credit));
+    assert_eq!(credit_game_packs(&owned, registry(), "match-1", &[], SEED), None);
 }
