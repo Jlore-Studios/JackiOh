@@ -63655,6 +63655,15 @@
       "failures": 0,
       "feedback_since": "2026-12-18T17:04:28Z",
       "forced": false,
+      "handoff": {
+        "at": "2026-12-18T17:23:18Z",
+        "family": "claude",
+        "kind": "work",
+        "notes": "",
+        "provider": "claude-3",
+        "reason": "built and checked; its own review run, on this subscription, reviews it next",
+        "trail": "- Bash: {\"command\": \"sed -n 1,60p .bot-notes.md; sed -n 80,100p apps/web/src/routes/dev/fx.test.tsx; git log --oneline -3 origin/main -- apps/web/src/routes/dev/fx.test.tsx\"}\n- Bash: {\"command\": \"python3 - <<'E'\\np='apps/web/src/routes/dev/fx.test.tsx'\\ns=open(p).read()\\ns=s.replace(\\\"\\\"\\\"less the 49 that are `none`): 1475.\\n\\\"\\\"\\\",\\\"\\\"\\\"less the 49 that are `none`): 1475.\\n // #\u2026\n- said: Likely the WASM isn't built; build it first.\n- Bash: {\"command\": \"sh scripts/build-wasm.sh >/tmp/w.log 2>&1; tail -3 /tmp/w.log; pnpm exec vitest run --project web src/routes/dev/fx.test.tsx 2>&1 | tail -15\", \"timeout\": 600000}\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: Vainglorious P2, the FX of Phinn to Crystal Treant\"} --> The failure was this branch's doing, and I fixed it. **Cause.** `web (unit 1/6)` failed in `src/routes/dev/fx.test.tsx`. The `/dev/fx` gallery test counts every table entry that isn't `none`, and \u2026"
+      },
       "interruptions": 0,
       "issue": 8008,
       "kind": "revise",
