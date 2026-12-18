@@ -60299,36 +60299,32 @@
     "8204": {
       "action": "revise",
       "asks": [],
-      "audit_tier": "medium",
+      "audit_tier": "",
       "cross_rounds": 1,
       "died": 0,
       "difficulty": "medium",
       "failures": 0,
-      "feedback_since": "2026-12-18T05:18:01Z",
+      "feedback_since": "2026-12-18T06:45:20Z",
       "forced": false,
       "interruptions": 0,
       "issue": 8198,
       "kind": "revise",
-      "last_findings": [
-        {
-          "claim": "The ruling now says the AI's sampled worlds read per-card reveals and drops the \"does not yet\" caveat, but the practice AI's sampled worlds (crates/ai/src/observe.rs) still blank every revealed card.",
-          "evidence": "`concealed_copy` has no caller in crates/ai. In crates/engine its callers are `scorer::dry_run_base` (previews and dry runs) and `subsystems/autopilot.rs` (lines 258, 273, 305). The AI crate builds its worlds with `observe::hidden_instance_ids`, whose line 199 hides the whole rival hand unless `hand_revealed_to` holds. It never reads `revealed_hand_of`, and `observe.rs:749` sorts that hand by id. The diff does not touch observe.rs. So the practice AI is as blind as before, yet the ruling's Covers line reads \"the AI's sampled worlds (`concealed_copy`)\" and the Leaves-alone sentence is gone. The PR text (\"AI's sampled worlds keep each revealed card's full face\") makes the same claim.",
-          "severity": "blocking",
-          "where": "spec/rulings/R5865300.md:17"
-        }
-      ],
+      "last_findings": [],
       "live": "revising",
       "pending_request": false,
       "provider": "claude-4",
+      "question": "",
       "queued_at": "2026-12-18T06:44:07Z",
       "review_floor": "",
       "review_notes": "",
+      "round_tier": "medium",
       "run_id": "50242535829",
       "runs_on": "ubuntu-latest",
-      "source": "cross-review",
+      "source": "",
       "started_at": "2026-12-18T06:45:20Z",
       "stop_requested": false,
       "taken_asks": [],
+      "verdict_rounds": 0,
       "votes": {
         "approvals": [
           "muse"
