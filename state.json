@@ -65152,9 +65152,9 @@
       "kind": "build",
       "last_findings": [],
       "live": "building",
-      "owner": "muse-2",
-      "owner_since": "2026-12-18T20:06:08Z",
-      "owner_why": "its approval shipped `d09a88f8053b`, and the last approver owns the merge, so it fixes what CI found",
+      "owner": "claude-7",
+      "owner_since": "2026-12-18T21:17:31Z",
+      "owner_why": "handed off from `muse-2`: `muse-2` 5-hour usage is 98%, too close to its 100% cap to start a long run (it starts under 95%); it resets at 2026-12-18T22:18:00Z",
       "pending_request": false,
       "planned_at": "2026-12-18T18:21:54Z",
       "planned_by": "`claude-3` (claude, `sonnet`, medium)",
@@ -65973,13 +65973,13 @@
         "provider": "muse-2"
       },
       "pending_request": false,
-      "provider": "muse-2",
+      "provider": "claude-7",
       "queued_at": "2026-12-18T20:06:06Z",
       "requested_by": "jgoetzmann-bot",
       "review_floor": "",
       "review_notes": "",
       "round_tier": "",
-      "run_id": "50382532218",
+      "run_id": "pending:54841770-1797628610",
       "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
@@ -65999,7 +65999,7 @@
         "run": "50366115893"
       },
       "source": "ci",
-      "started_at": "2026-12-18T20:31:47Z",
+      "started_at": "2026-12-18T21:17:31Z",
       "stop_requested": false,
       "taken_asks": [],
       "verdict_rounds": 0,
@@ -66309,9 +66309,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-18T21:13:40Z",
+    "at": "2026-12-18T21:17:31Z",
     "url": "",
-    "what": "revise #8311 on claude-3"
+    "what": "revise #8314 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-18T21:04:06Z",
