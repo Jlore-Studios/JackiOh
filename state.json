@@ -58544,6 +58544,8 @@
       }
     },
     "8169": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-18T00:36:24Z",
@@ -58557,8 +58559,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the lobby Copy link button names a share or copy that failed\"} -->\n- Built the issue as planned, with no departures.\n- What changed:\n- - [LobbyScreen.tsx](/home/runner/work/_temp/work/item-8159/apps/web/src/lobby/LobbyScreen.tsx) \u2014 the Copy link rejection handler now returns silently on `isAbort(cause)` (dismissed share sheet) and otherwise records `messageOf(cause)` in a new `copyLinkError` state that renders in the existing `.lo\u2026\n- - [testids.ts](/home/runner/work/_temp/work/item-8159/apps/web/src/lobby/testids.ts) \u2014 added `copyNote: \"lobby-copy-note\"` for the failure note; the success span gains no testid.\n- - [LobbyScreen.test.tsx](/home/runner/work/_temp/work/item-8159/apps/web/src/lobby/LobbyScreen.test.tsx) \u2014 three cases: refused clipboard names the failure in the copy note (no success text), dismissed sheet stays silent (clipboard untouched, no note), and share/clipboard success still says `Link s\u2026\n- How I tested it:\n- - `pnpm --dir apps/web test src/lobby/LobbyScreen.test.tsx` \u2014 55 passed on the final code.\n- - `pnpm --dir apps/web typecheck` \u2014 clean; `pnpm exec eslint` on the three touched files \u2014 clean.\n- - `cargo jackioh spec check` \u2014 ok (3585 rulings, 8202 proofs); no ruling added or cited, SPEC untouched.\n- - Mutation check: temporarily dropping the `isAbort` guard makes the dismissal test fail (the note shows the dismissal), so that test proves the branch it guards.\n- Decisions: all per the plan in `.bot-notes.md` (isAbort-only silence, separate error state over the shared alert, `t()`-wrapped wording, untouched code button, new testid). One in-run fix worth a look: the first draft of the dismissal test used a real-time `setTimeout` wait, which the #1490 lint ru\u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-8159 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-8159/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 8159,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-18T01:11:47Z",
         "from_run": "50193854625",
         "gates": [
           {
@@ -58683,7 +58688,14 @@
         "source": "build",
         "until": "2026-12-18T01:40:03Z"
       },
+      "pending_request": false,
+      "provider": "muse-1",
       "queued_at": "2026-12-18T01:10:03Z",
+      "run_id": "pending:4e1ce196-1797556256",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-18T01:11:47Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -58697,9 +58709,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-18T01:06:28Z",
+    "at": "2026-12-18T01:11:47Z",
     "url": "",
-    "what": "build #8133 on muse-4"
+    "what": "review #8169 on muse-1"
   },
   "last_sweep": {
     "at": "2026-12-18T00:50:16Z",
