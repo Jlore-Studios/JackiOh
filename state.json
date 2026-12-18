@@ -62959,7 +62959,8 @@
     "8257": {
       "owner": "muse-4",
       "owner_since": "2026-12-18T11:38:19Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "8258": {
       "owner": "muse-4",
@@ -89421,13 +89422,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-24T09:30:52Z",
-        "number": 4687,
-        "title": "Patch: the fuzz monitor fails a game in which an attack targets a card barred by attack restrictions",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-24T09:30:59Z",
         "number": 4685,
         "title": "Patch: 2v2 spectator authorization and live revocation check both teams' players against blocks",
@@ -90819,6 +90813,13 @@
         "title": "Patch: a card extracted in a dungeon run is never dealt back into that run by a pack, a shop or an event",
         "verdict": "came to nothing",
         "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-18T11:38:29Z",
+        "number": 8257,
+        "title": "Patch: one game-over wording helper serves the match and practice result screens",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
       }
     ],
     "declined": [
