@@ -60014,6 +60014,21 @@
         "why": "No rule line holds: the change is a new file-reading comparison tool in crates/tools plus docs and a ruling note, and it leaves crates/ai/src and crates/engine/src alone (DuosGateGame already carries seed/won/drawn). It spans one crate and docs, far under 40 files, with no migration."
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          8091,
+          8019,
+          8182
+        ],
+        "building": [
+          8182
+        ],
+        "ends": "2026-12-18T08:32:32Z",
+        "paths": [
+          "crates/tools/README.md"
+        ],
+        "since": "2026-12-18T06:32:32Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-18T05:21:38Z",
