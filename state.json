@@ -90329,7 +90329,7 @@
         "why": "closed unbuilt by a person (not planned)"
       }
     ],
-    "idle_since": "2026-12-18T07:49:29Z",
+    "idle_since": null,
     "last_area": "ui",
     "last_run": "2026-12-18T07:49:29Z",
     "provider": null,
