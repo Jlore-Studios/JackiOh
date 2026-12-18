@@ -41018,6 +41018,10 @@
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-18T12:52:05Z",
       "stop_requested": false,
+      "strike_log": [
+        "`claude-1` (claude, opus) rejected it: `crates/server/src/bot_api/conduct.rs:43`: The moderation list's `disabledAt` is not when the token was disabled. `starts_window` leaves out `Disabled`, so a cha"
+      ],
+      "strikes": 1,
       "taken_asks": [],
       "verdict_rounds": 0
     },
