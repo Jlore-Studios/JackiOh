@@ -1,10 +1,4 @@
-// #8219: the log's mounted window rows keep their wrapper objects while neither the
-// source line nor the resolved face changed, so `LogItem`'s memo skips them. Every
-// `LogItem` draw calls `RulesText` with the line's text and nothing else in a faceless
-// row does, so wrapping the real component in a `vi.fn` and attributing calls by
-// `rich.full` counts row draws exactly. The windowing mock reports no layout (as the
-// jsdom of every other suite has none), so every row mounts and `value` stays undefined
-// for all of them: a focus/blur held-line change redraws no row at all.
+// #8219: counting `RulesText` draws per row (jsdom has no layout, so every row mounts and a focus/blur redraws none).
 
 import type { GameEvent } from "@jackioh/shared";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
@@ -63,8 +57,6 @@ describe("#8219 the log's mounted rows keep their identity", () => {
     fireEvent.focus(second);
     fireEvent.blur(second);
 
-    // The held-line change redrew no row's words: each text drew zero additional times,
-    // and the whole pass drew at most twice (the held row, once per commit).
     for (const n of [1, 2, 3, 4]) expect(drawsOf(said(n))).toBe(0);
     expect(vi.mocked(RulesText).mock.calls.length).toBeLessThanOrEqual(2);
   });

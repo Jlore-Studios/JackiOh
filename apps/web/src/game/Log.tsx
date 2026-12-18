@@ -190,14 +190,7 @@ function Log({ view: newest, revealed = false }: LogProps): ReactElement {
     latest = { lookup, view, lines, map };
   }
   if (latest !== faceCache) setFaceCache(latest);
-  // #8219: the mounted window rows keep their wrapper objects while neither the source
-  // line nor the resolved face changed, so `LogItem`'s memo skips them on a render that
-  // redraws none of their words (a focus/blur held-line change, a parent re-render).
-  // History rows bypass this cache: `useLogHistory` already hands back stable objects.
-  // Keyed by the resolved line key (stable across slides), validated by identity: a new
-  // view, a locale switch, or a new window all hand fresh line objects, so a stale
-  // wrapper can never match. The map resets with the face cache above, bounding it to
-  // one view's rows. The fill restarts before committing, as the face cache does.
+  // #8219: mounted window rows keep their wrapper while the source line and face are identical, so `LogItem`'s memo skips them; the map resets with the face cache.
   type RowCacheEntry = { line: LogLine | null; face: LoggedLine["face"]; row: Line };
   type RowCache = {
     lookup: CardLookup | null;
