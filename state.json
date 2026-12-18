@@ -65749,7 +65749,7 @@
         "sha": "cbd26a573b83f70d2f41b427b8cb02568c11f69a"
       },
       "cross_rounds": 0,
-      "died": 1,
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-18T21:28:59Z",
