@@ -184,6 +184,25 @@ describe("readInjectedDecks (ASSUMPTION A1: cy.seedGame's fixture decks)", () =>
   });
 });
 
+describe("#8252 the stored injection reads through the shared storage reader", () => {
+  it("#8252 a blocked or wrong-shaped stored injection is no injection", () => {
+    window.localStorage.setItem(E2E_DECKS_KEY, JSON.stringify({ decks: { stored: ["core-003"] } }));
+    expect(readInjectedDecks()).toEqual({ stored: ["core-003"] });
+
+    for (const raw of ["5", '"x"', "true", "null", "[]", "{}", JSON.stringify({ decks: 5 })]) {
+      window.localStorage.setItem(E2E_DECKS_KEY, raw);
+      expect(readInjectedDecks(), raw).toBeUndefined();
+    }
+
+    window.localStorage.setItem(E2E_DECKS_KEY, JSON.stringify({ decks: { stored: ["core-003"] } }));
+    vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
+      throw new Error("blocked");
+    });
+    expect(readInjectedDecks()).toBeUndefined();
+    vi.restoreAllMocks();
+  });
+});
+
 /** R180 fixture: spec 25's 4-card fatigue library. */
 const FOUR_CARDS = { deckSize: 4, manaBonus: 0, manaCap: 4, extraOpeningCards: 0, extraDrawsPerTurn: 0 };
 

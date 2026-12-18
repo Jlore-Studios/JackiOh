@@ -24,7 +24,7 @@ import type { DispatchResult, HotseatSession } from "../../game/hotseat.ts";
 import { navigate, paths } from "../../net/navigate.ts";
 import { navTestid } from "../nav.tsx";
 import { messageOf } from "../../net/errors.ts";
-import { getStored } from "../../net/storage.ts";
+import { readStoredJson } from "../../net/storage.ts";
 import { isRecord } from "../../wire/json.ts";
 
 /** BUILD M5-T3: the dev handle exists only outside a production build. */
@@ -106,13 +106,8 @@ function readInjection(): unknown {
 
   const raw: unknown = window.__jackiohE2E;
   if (raw !== undefined && raw !== null) return raw;
-  try {
-    const stored = getStored(E2E_DECKS_KEY);
-    return stored === null ? undefined : JSON.parse(stored);
-  } catch {
-    // A private window, blocked site data, or malformed JSON: there is simply no injection.
-    return undefined;
-  }
+  // A private window, blocked site data, or malformed JSON: there is simply no injection.
+  return readStoredJson<unknown>(E2E_DECKS_KEY, (parsed) => parsed, () => undefined);
 }
 
 /**
