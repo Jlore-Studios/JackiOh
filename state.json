@@ -59522,6 +59522,8 @@
       "taken_asks": []
     },
     "8186": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-18T02:11:51Z",
@@ -59535,8 +59537,11 @@
         "trail": "Meanwhile, the specs.\n- Bash: {\"command\": \"cat spec/rulings/R0750.md spec/rulings/R0458.md; grep -n \\\"^| 20 \\\" spec/08-catalog/8.6-classic.md; ls spec/pending | head -3; cat spec/pending/$(ls spec/pending | head -1); ls spec/ruli\u2026\n- Bash: {\"command\": \"cat spec/pending/8053.md | head -c 1500; echo; grep -rn \\\"R750\\\" spec/10-engine-guide/*.md spec/08-catalog/8.6-classic.md | head; cat /tmp/claude-1001/-home-runner-work--temp-work-item-8\u2026\n- Bash: {\"command\": \"grep -rln \\\"R750\\\\b\\\" spec --include=*.md | head; grep -rn \\\"R750\\\\b\\\" spec/10-engine-guide | head -5\"}\n- Bash: {\"command\": \"sleep 60; ls crates/cards/patches/pending 2>&1\"}\n- tool error: Exit code 2 ls: cannot access 'crates/cards/patches/pending': No such file or directory\n- said: Write the spec files while building.\n- Bash: {\"command\": \"cat > spec/rulings/R8148000.md <<'EOF'\\n---\\nid: R8148000\\ntitle: \\\"The Power to Punish's Radiant doom takes only the enemy Units there at activation (issue #8148)\\\"\\ncards: \\\"C #20; R17\u2026\n- Bash: {\"command\": \"sleep 90; cat /tmp/claude-1001/-home-runner-work--temp-work-item-8148/*/tasks/b3xv1yc7d.output | tail -5; ls crates/cards/patches/pending 2>&1; ps aux | grep -c \\\"[c]argo\\\"\"}\n- Bash: {\"command\": \"cat crates/cards/patches/pending/*.json; sed -i 's/the-power-to-punish-s-radiant-doom-takes-only-the-units-there-at-activation/the-power-to-punish-s-radiant-doom-takes-only-the-units/' c\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\nimport json\\np='spec/08-catalog/8.6-classic.md'\\ns=open(p).read()\\ns=s.replace(\\\"Until then (the pending fragment `the-power-to-punish-s-radiant-doom-takes-only-the-un\u2026\n- Bash: {\"command\": \"grep -n \\\"pub const\\\" crates/cards/src/testing.rs | head -80; grep -rn \\\"steal\\\\|Steal\\\" crates/cards/src/testing.rs | head\"}\n- Bash: {\"command\": \"ls crates/cards/src/testing* ; grep -rn \\\"const COLLATERAL\\\\|const ROCK\\\\|const MENACE\\\\|const FILLER\\\\|const VANILLA\\\" crates/ --include=*.rs | head; grep -rln \\\"steal\\\" crates/engine/s\u2026\n- Bash: {\"command\": \"cat crates/cards/src/testing.rs | head -60; grep -rn \\\"COLLATERAL\\\\|ROCK\\\\b\\\\|MENACE\\\\b\\\" crates/engine/src/testkit/*.rs | grep const; grep -rn \\\"const .*\\\\(STEAL\\\\|THIEF\\\\|BOUNCE\\\\|MIND\u2026\n- Bash: {\"command\": \"sed -n 195,240p crates/cards/src/scripts/classic/c050_voidwalker.rs; grep -n \\\"MIND_CONTROL\\\" crates/cards/src/scripts/classic/c014_shadowstep.rs | head -5; python3 - <<'EOF'\\nimport jso\u2026\n- Bash: {\"command\": \"grep -n \\\"core-022\\\\\\\"\\\" crates/cards/catalog.json | cut -c1-600; sed -n 1,40p crates/cards/src/scripts/core/c022_*cube*.rs 2>/dev/null | head -50; ls crates/cards/src/scripts/core | gre\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='crates/cards/src/scripts/classic/c020_the_power_to_punish.rs'\\ns=open(p).read()\\na=s.index(\\\" #[test]\\\\n fn destroys_every_enemy_unit_on_the_field\\\")\\nb=s.index(\\\" \u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='crates/cards/src/scripts/classic/c020_the_power_to_punish.rs'\\ns=open(p).read()\\ns=s.replace('''//! keeps the scope read when the destroy resolved, R767000). Either\u2026\n- Bash: {\"command\": \"(cargo jackioh spec check 2>&1 | tail -8; cargo jackioh patches check 2>&1 | tail -8; cargo jackioh catalog check 2>&1 | tail -4; cargo jackioh comments check 2>&1 | tail -5) \", \"timeout\u2026\n- Bash: {\"command\": \"cargo test -p jackioh-cards history 2>&1 | grep -E \\\"test result|FAILED|failed|panicked\\\" | head; cargo clippy -p jackioh-cards --all-targets -- -D warnings 2>&1 | tail -5\", \"timeout\": 9\u2026\n- Bash: {\"command\": \"cat /tmp/claude-1001/-home-runner-work--temp-work-item-8148/81fc3d10-4b74-462c-8f0b-c7f07358545a/tasks/bgj7430e1.output\"}\n- Bash: {\"command\": \"grep -n \\\"Decision\\\" spec/README.md | head; cat spec/rulings/R7858000.md | head -12 | cut -c1-400\"}\n- Bash: {\"command\": \"sed -n 55,75p spec/README.md\"}\n- Bash: {\"command\": \"cat > spec/rulings/R8148000.md <<'EOF'\\n---\\nid: R8148000\\ntitle: \\\"The Power to Punish's Radiant doom takes only the enemy Units there at activation (issue #8148)\\\"\\ncards: \\\"C #20; R17\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='spec/rulings/R8148000.md'\\ns=open(p).read()\\ns=s.replace(\\\"**Why.** The designer wanted the mode to be a sweep of the board as it stands, not a standing curse on th\u2026\n- Bash: {\"command\": \"sleep 240; cat /tmp/claude-1001/-home-runner-work--temp-work-item-8148/*/tasks/bt0jilmh5.output | tail -5; cat /tmp/claude-1001/-home-runner-work--temp-work-item-8148/*/tasks/b8qifjhf4.o\u2026\n- Bash: {\"command\": \"cargo jackioh comments check 2>&1 | tail -3; echo \\\"exit ${PIPESTATUS[0]}\\\"\", \"timeout\": 300000}\n- Bash: {\"command\": \"cargo fmt --check && echo fmtok; cargo jackioh spec check 2>&1 | tail -1; cargo jackioh patches check 2>&1 | head -1; cargo test -p jackioh-cards 2>&1 | grep -E \\\"test result|FAILED|pani\u2026\n- Bash: {\"command\": \"cargo jackioh patches check 2>&1 | grep -E \\\"^patches check\\\"; cargo jackioh classify --base origin/main --claims 2>&1 | tail -15\", \"timeout\": 600000}\n- Bash: {\"command\": \"cargo jackioh classify --base origin/main --claims 2>&1 | tail -15; echo \\\"exit ${PIPESTATUS[0]}\\\"; git fetch -q origin main 2>&1 | tail -1; git branch -a | head\", \"timeout\": 300000}\n- Bash: {\"command\": \"sleep 200; cat /tmp/claude-1001/-home-runner-work--temp-work-item-8148/*/tasks/b7vkfyvq8.output | grep -E \\\"test result|FAILED\\\"\", \"timeout\": 300000}\n- Bash: {\"command\": \"cargo clippy -p jackioh-cards -p jackioh-engine --all-targets -- -D warnings 2>&1 | tail -3; cargo test -p jackioh-ai --test ai activat 2>&1 | grep -E \\\"test result|FAILED\\\"; git status \u2026\n- said: Update notes and finish.\n- Bash: {\"command\": \"cat >> .bot-notes.md <<'EOF'\\n\\n## State (run 2, sonnet)\\nBuilt and green: per-Unit Radiant doom (`Doom` enum + `script_before_8148` in c020, KEPT_SCRIPTS row keyed by fragment `the-powe\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: The Power to Punish's Radiant doom takes only the enemy Units there at activation\"} --> The Power to Punish's Radiant third mode now dooms only the enemy Units on the field when you activate it. A Unit played later is not marked and survives. I ran the \u2026"
       },
       "issue": 8148,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-18T03:28:56Z",
         "from_run": "50207411832",
         "gates": [
           {
@@ -59666,7 +59671,11 @@
         "source": "build",
         "until": "2026-12-18T03:57:29Z"
       },
+      "pending_request": false,
+      "provider": "claude-6",
       "queued_at": "2026-12-18T03:27:29Z",
+      "run_id": "pending:479363e5-1797564496",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17191238214,
@@ -59684,6 +59693,9 @@
         "provider": "claude-6",
         "run": "50207411832"
       },
+      "started_at": "2026-12-18T03:28:56Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -59697,9 +59709,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-18T03:24:05Z",
+    "at": "2026-12-18T03:28:56Z",
     "url": "",
-    "what": "review #8175 on claude-1"
+    "what": "review #8186 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-18T03:15:14Z",
