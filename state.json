@@ -65023,7 +65023,8 @@
     "8303": {
       "owner": "muse-2",
       "owner_since": "2026-12-18T17:49:55Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "0aed8839a3551c80",
@@ -91505,13 +91506,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-09T04:50:42Z",
-        "number": 6157,
-        "title": "Patch: the mutation check of a branch's changed lines counts the new files it has not committed yet",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-09T02:10:07Z",
         "number": 6147,
         "title": "Patch: Share-as-GIF opens on the preset closest to the viewer's screen",
@@ -92904,6 +92898,13 @@
         "at": "2026-12-18T17:50:08Z",
         "number": 8302,
         "title": "Patch: notebook 03 triages played-but-never-Activated sweep lines",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-18T17:50:15Z",
+        "number": 8303,
+        "title": "Patch: screen AI_EVAL.trap_reveal on the improve-dev deal screen",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
