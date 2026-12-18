@@ -63956,6 +63956,11 @@
       "last_findings": [],
       "live": "fixing-ci",
       "merge_owner": "claude-4",
+      "paused": {
+        "at": "2026-12-18T20:46:32Z",
+        "interrupt": "usage",
+        "provider": "muse-4"
+      },
       "pending_request": false,
       "provider": "muse-4",
       "question": "",
@@ -63963,14 +63968,14 @@
       "requested_by": "jgoetzmann-bot",
       "review_floor": "",
       "review_notes": "",
-      "round_tier": "medium",
+      "round_tier": "",
       "run_id": "50384260784",
       "runs_on": "ubuntu-latest",
       "source": "ci",
       "started_at": "2026-12-18T20:41:55Z",
       "stop_requested": false,
       "taken_asks": [],
-      "verdict_rounds": 3,
+      "verdict_rounds": 0,
       "votes": {
         "approvals": [
           "muse",
