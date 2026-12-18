@@ -46428,16 +46428,17 @@
       },
       "merged": true,
       "pending_request": false,
-      "provider": "claude-6",
+      "provider": "claude-3",
       "question": "",
       "queued_at": "2026-12-16T16:37:39Z",
       "requested_by": "jgoetzmann-bot",
       "round_tier": "medium",
-      "run_id": "49848828349",
+      "run_id": "pending:3dd45f9f-1797552793",
       "runs_on": "ubuntu-latest",
       "source": "",
+      "spot_check": true,
       "spot_check_n": 1185,
-      "started_at": "2026-12-16T16:39:14Z",
+      "started_at": "2026-12-18T00:14:02Z",
       "stop_requested": false,
       "taken_asks": [],
       "verdict_rounds": 3,
@@ -58118,9 +58119,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-18T00:09:47Z",
+    "at": "2026-12-18T00:14:02Z",
     "url": "",
-    "what": "plan #8158 on claude-3"
+    "what": "spot-check #7799 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-17T23:59:19Z",
@@ -84515,7 +84516,15 @@
         "n": 1185,
         "pr": 7799,
         "queued_at": "2026-12-17T23:44:32Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-3",
+          "tier": "strong"
+        },
+        "run_id": "pending:3dd45f9f-1797552793",
         "sha": "cb97bdb825525ae516c742492ef1e1618a47ed9d",
+        "started_at": "2026-12-18T00:14:02Z",
         "status": "queued",
         "title": "Patch: a wake only the hourly daily-games sweep caused sleeps once the sweep is done",
         "tries": 0
