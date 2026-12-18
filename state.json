@@ -59090,7 +59090,8 @@
     "8178": {
       "owner": "muse-1",
       "owner_since": "2026-12-18T02:40:04Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "0aed8839a3551c80",
@@ -85560,13 +85561,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-23T22:57:18Z",
-        "number": 4645,
-        "title": "Patch: a fuzz rotation offers and answers draws",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-23T23:07:45Z",
         "number": 4644,
         "title": "Patch: every condition hook is held to what its controller may see",
@@ -86958,6 +86952,13 @@
         "at": "2026-12-18T02:40:13Z",
         "number": 8176,
         "title": "Patch: the field's live count badges read in tabular numerals",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-18T02:40:24Z",
+        "number": 8178,
+        "title": "Patch: the game log builds faces only for its mounted rows",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
