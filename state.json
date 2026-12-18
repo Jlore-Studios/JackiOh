@@ -59691,10 +59691,13 @@
         ],
         "building": [],
         "ends": "2026-12-18T06:27:23Z",
+        "lifted": true,
+        "lifted_at": "2026-12-18T05:23:21Z",
         "paths": [
           "crates/server/src/config.rs"
         ],
-        "since": "2026-12-18T04:27:23Z"
+        "since": "2026-12-18T04:27:23Z",
+        "why": "#8195, which it waited behind, no longer shares a file with it, so it may be built"
       },
       "forced": false,
       "handoff": {
