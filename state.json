@@ -61069,7 +61069,16 @@
       "failures": 0,
       "feedback_since": "2026-12-18T06:00:51Z",
       "issue": 8185,
-      "kind": "revise"
+      "kind": "revise",
+      "votes": {
+        "approvals": [],
+        "builder": "claude",
+        "built_by": "claude-7",
+        "rejections": [],
+        "reviews": [],
+        "sha": "f9a9e0fff3739da97255fe21daff6b09960f1564",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "0aed8839a3551c80",
