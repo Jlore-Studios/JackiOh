@@ -18,7 +18,7 @@ use indexmap::{IndexMap, IndexSet};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-use jackioh_engine::wire::stats::card_family;
+use jackioh_engine::wire::stats::{GameSource, add_stats, card_family, sources_of};
 use jackioh_engine::wire::{
     Action, ActionType, CardStats, CardTotal, EmoteId, GameEventType, GameMode, GameOverReason, GameRecord,
     LeanPick, ListTotal, PlayerId, PortraitId, SourceFilter, Sparse, StatsTotals, TotalsKey,
@@ -1049,6 +1049,111 @@ pub fn add_card_total(cards: &mut IndexMap<String, CardTotal>, card: String, tot
             cards.insert(card, total);
         }
     }
+}
+
+/// R5368000: rolled versions' card totals by key, card by card: `card_rollups` (each in its play version's
+/// first, with drills) or `card_thin_tallies` (each version's breakdowns alone, `thin_stats`).
+pub type CardRowsByKey = IndexMap<TotalsKey, IndexMap<String, CardTotal>>;
+
+/// R1044000: `query`'s totals out of `held` (the three totals tables in one) and the rolled versions' rows,
+/// filed as Postgres files them (#8053; R5174000, R5368000): records and game totals by key, then each
+/// card total under the patch `query.cards` files it in, each key's rolled rows after it, turns and
+/// co-played counts only with `drills`. The fake and the statistics' files (`stats_files`) read through it.
+pub fn totals_read(
+    held: &StatsTotals,
+    rollups: &CardRowsByKey,
+    thin: &CardRowsByKey,
+    query: &StatsTotalsQuery,
+) -> StatsTotals {
+    let sources = sources_of(query.source);
+    let wanted = |patch: &str, source: GameSource, mode: GameMode| {
+        sources.contains(&source)
+            && query.mode.is_none_or(|asked| mode == asked)
+            && query.patch.as_deref().is_none_or(|asked| patch == asked)
+    };
+    let mut totals = StatsTotals {
+        records: (held.records.iter())
+            .filter(|(key, _)| wanted(&key.patch, key.source, key.mode))
+            .map(|(key, records)| (key.clone(), *records))
+            .collect(),
+        cards: IndexMap::new(),
+        lists: IndexMap::new(),
+        game_totals: (held.game_totals.iter())
+            .filter(|(key, _)| wanted(&key.patch, key.source, key.mode))
+            .map(|(key, total)| (key.clone(), total.clone()))
+            .collect(),
+    };
+    if query.cards == CardRows::None {
+        return totals;
+    }
+    // #8053: filed as read, as Postgres files them (R5174000, R5368000), each key's rolled-up rows after it.
+    let only: Option<IndexSet<String>> = query.cards.patches().map(|patches| patches.into_iter().collect());
+    let read = |key: &TotalsKey| {
+        wanted(&key.patch, key.source, key.mode) && only.as_ref().is_none_or(|only| only.contains(&key.patch))
+    };
+    let rolled = if query.cards.reads_rollups(query.patch.as_deref()) {
+        rollups
+    } else {
+        thin
+    };
+    let mut file = |key: &TotalsKey, cards: &IndexMap<String, CardTotal>| {
+        let mut filed_at: Vec<(&str, usize)> = Vec::new();
+        for (card, total) in cards {
+            let Some(patch) = query.cards.file(&key.patch, card) else {
+                continue;
+            };
+            let at = match filed_at.iter().find(|(held, _)| *held == patch) {
+                Some(&(_, at)) => at,
+                None => {
+                    let filed = TotalsKey {
+                        patch: patch.to_string(),
+                        ..key.clone()
+                    };
+                    let at = match totals.cards.get_index_of(&filed) {
+                        Some(at) => at,
+                        None => totals.cards.insert_full(filed, IndexMap::new()).0,
+                    };
+                    filed_at.push((patch, at));
+                    at
+                }
+            };
+            let Some((_, into)) = totals.cards.get_index_mut(at) else {
+                continue;
+            };
+            match into.get_mut(card) {
+                Some(held) if query.drills => held.add(total),
+                Some(held) => add_stats(&mut held.stats, &total.stats),
+                None if query.drills => {
+                    into.insert(card.clone(), total.clone());
+                }
+                None => {
+                    let stats = total.stats.clone();
+                    into.insert(
+                        card.clone(),
+                        CardTotal {
+                            stats,
+                            ..CardTotal::new(card)
+                        },
+                    );
+                }
+            }
+        }
+    };
+    for (key, cards) in &held.cards {
+        if !read(key) {
+            continue;
+        }
+        file(key, cards);
+        if let Some(cards) = rolled.get(key) {
+            file(key, cards);
+        }
+    }
+    for (key, cards) in rolled {
+        if read(key) && !held.cards.contains_key(key) {
+            file(key, cards);
+        }
+    }
+    totals
 }
 
 /// R5368000: whether `version` may be rolled up under `filing` (`api::stats::snapshot_filing`): a shipped

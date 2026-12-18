@@ -5,6 +5,7 @@
 pub mod fake;
 pub mod migrate;
 pub mod pg;
+pub mod stats_files;
 pub mod store;
 
 pub use store::*;

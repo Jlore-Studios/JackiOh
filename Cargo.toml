@@ -58,6 +58,10 @@ anyhow = { version = "1.0.104" }
 thiserror = { version = "2.0.21" }
 clap = { version = "4.6.7", features = ["derive"] }
 rayon = { version = "1.12.0" }
+# The development lanes' card statistics as gzipped JSON parts on a data branch and the site's static
+# assets (`db::stats_files`, #8150): Cloudflare serves no asset over 25 MiB, and a version's totals
+# are some 240 MB of JSON.
+flate2 = { version = "1.1" }
 # The server's username checks (SPEC §9.4, R1432–R1434): NFKC and NFD, full case folding,
 # grapheme clusters, scripts and general categories.
 caseless = { version = "0.2.2" }

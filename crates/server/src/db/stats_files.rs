@@ -1,0 +1,529 @@
+//! SPEC §11 R8150000: the development lanes' card statistics as files, so neither database folds or keeps
+//! them (#8150). A site's directory holds:
+//!
+//! ```text
+//! index.json                    `StatsIndex`: the format, the generation, the batches folded, every
+//!                               records key's records and game totals, and each version's parts
+//! cards/<version>.<n>.json.gz   a version's card totals: each card's breakdowns (`CardStats`)
+//! drills/<version>.<n>.json.gz  its cards' turn and co-played counts (`Drills`)
+//! thin/<version>.<n>.json.gz    a version the database held rolled up: its breakdowns alone (R5368000)
+//! rollups.<n>.json.gz           the rolled-up versions' card totals, each in its play version's first
+//! ```
+//!
+//! A part is a JSON array of `[key, {card: value}]` pairs, gzipped, of at most `STATS_FILE_PART_BYTES`
+//! before gzip, so Cloudflare serves each as a static asset; a key whose cards pass the budget goes on in
+//! the next part. `StatsTables` is a directory read whole (the fold and the export); `StatsFilesAt::read`
+//! reads a query's totals a version at a time, as `db::pg::stats_totals_load` reads rows, so a load holds
+//! one version's parts beside the totals it files. Both read as `store::totals_read` does.
+
+use std::io::{Read, Write};
+use std::path::{Path, PathBuf};
+
+use flate2::Compression;
+use flate2::read::GzDecoder;
+use flate2::write::GzEncoder;
+use indexmap::{IndexMap, IndexSet};
+use serde::de::DeserializeOwned;
+use serde::{Deserialize, Serialize};
+
+use jackioh_engine::wire::{
+    CardStats, CardTotal, CoCount, DrillCount, FaceDrills, GameSource, GameTotal, RecordsKey, Sparse,
+    StatsTotals, TotalsKey, sources_of,
+};
+
+use crate::config::{STATS_FILE_PART_BYTES, STATS_FILES_FORMAT};
+use crate::db::store::{CardRows, CardRowsByKey, StatsTotalsQuery, StoreError, add_card_total, totals_read};
+
+/// The directory's table of contents.
+pub const INDEX_FILE: &str = "index.json";
+
+/// R8150000: what a directory holds besides its parts.
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
+#[serde(rename_all = "camelCase")]
+pub struct StatsIndex {
+    /// `STATS_FILES_FORMAT` when written.
+    pub format: u32,
+    /// Bumped by each fold that folds a record, so the kept answers (R5364000) are worked out again.
+    pub generation: i64,
+    /// Each batch folded (R1976000's SHA-256 of the file or the name) and how many records it folded.
+    pub batches: IndexMap<String, usize>,
+    pub records: Vec<(RecordsKey, i64)>,
+    pub game_totals: Vec<(RecordsKey, GameTotal)>,
+    /// Each version's parts, in the order the totals first held it.
+    pub versions: IndexMap<String, VersionParts>,
+    /// How many `rollups.<n>.json.gz` parts.
+    pub rollups: usize,
+}
+
+/// How many parts each of a version's files has.
+#[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq, Default)]
+pub struct VersionParts {
+    pub cards: usize,
+    pub drills: usize,
+    pub thin: usize,
+}
+
+/// A card's drill-down: its `CardTotal` but the breakdowns, which a read without drills leaves alone.
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq, Default)]
+pub struct Drills {
+    #[serde(default, skip_serializing_if = "IndexMap::is_empty")]
+    pub turns: IndexMap<i32, DrillCount>,
+    #[serde(default, skip_serializing_if = "IndexMap::is_empty")]
+    pub co: IndexMap<String, CoCount>,
+    #[serde(default, skip_serializing_if = "Sparse::is_empty")]
+    pub radiant: Sparse<FaceDrills>,
+    #[serde(default, skip_serializing_if = "Sparse::is_empty")]
+    pub normal: Sparse<FaceDrills>,
+}
+
+impl Drills {
+    fn of(total: &CardTotal) -> Drills {
+        Drills {
+            turns: total.turns.clone(),
+            co: total.co.clone(),
+            radiant: total.radiant.clone(),
+            normal: total.normal.clone(),
+        }
+    }
+
+    fn is_empty(&self) -> bool {
+        self.turns.is_empty() && self.co.is_empty() && self.radiant.is_empty() && self.normal.is_empty()
+    }
+}
+
+/// One part's rows.
+type PartRows<T> = Vec<(TotalsKey, IndexMap<String, T>)>;
+
+/// R8150000: a directory read whole: the development lanes' totals as the three totals tables hold them,
+/// the rolled-up versions' rows, the batches folded and the generation.
+#[derive(Clone, Debug, PartialEq, Default)]
+pub struct StatsTables {
+    pub totals: StatsTotals,
+    pub rollups: CardRowsByKey,
+    pub thin: CardRowsByKey,
+    pub batches: IndexMap<String, usize>,
+    pub generation: i64,
+}
+
+impl StatsTables {
+    /// `query`'s totals, as the fake reads its tables.
+    pub fn read(&self, query: &StatsTotalsQuery) -> StatsTotals {
+        if !reads_dev(query) {
+            return StatsTotals::default();
+        }
+        totals_read(&self.totals, &self.rollups, &self.thin, query)
+    }
+
+    /// Reads the directory at `dir`; an empty one, with no index yet, is empty tables.
+    pub fn read_dir(dir: &Path) -> Result<StatsTables, StoreError> {
+        let index_path = dir.join(INDEX_FILE);
+        if !index_path.exists() {
+            return Ok(StatsTables::default());
+        }
+        let index: StatsIndex =
+            serde_json::from_slice(&std::fs::read(&index_path).map_err(io(&index_path))?)?;
+        check_format(&index)?;
+        let mut tables = StatsTables {
+            totals: StatsTotals {
+                records: index.records.into_iter().collect(),
+                game_totals: index.game_totals.into_iter().collect(),
+                ..StatsTotals::default()
+            },
+            batches: index.batches,
+            generation: index.generation,
+            ..StatsTables::default()
+        };
+        let read = |name: String| std::fs::read(dir.join(&name)).map_err(io(&dir.join(&name)));
+        for (version, parts) in &index.versions {
+            for n in 0..parts.cards {
+                for (key, cards) in decode::<CardStats>(&read(part_name("cards", version, n))?)? {
+                    let into = tables.totals.cards.entry(key).or_default();
+                    for (card, stats) in cards {
+                        add_card_total(into, card, with_stats(stats));
+                    }
+                }
+            }
+            for n in 0..parts.drills {
+                for (key, cards) in decode::<Drills>(&read(part_name("drills", version, n))?)? {
+                    let into = tables.totals.cards.entry(key).or_default();
+                    for (card, drills) in cards {
+                        put_drills(into, card, drills);
+                    }
+                }
+            }
+            for n in 0..parts.thin {
+                for (key, cards) in decode::<CardStats>(&read(part_name("thin", version, n))?)? {
+                    let into = tables.thin.entry(key).or_default();
+                    for (card, stats) in cards {
+                        add_card_total(into, card, with_stats(stats));
+                    }
+                }
+            }
+        }
+        for n in 0..index.rollups {
+            for (key, cards) in decode::<CardTotal>(&read(rollups_name(n))?)? {
+                let into = tables.rollups.entry(key).or_default();
+                for (card, total) in cards {
+                    add_card_total(into, card, total);
+                }
+            }
+        }
+        Ok(tables)
+    }
+
+    /// Writes the tables to `dir`, in parts of at most `STATS_FILE_PART_BYTES` before gzip.
+    pub fn write_dir(&self, dir: &Path) -> Result<(), StoreError> {
+        self.write_dir_in(dir, STATS_FILE_PART_BYTES)
+    }
+
+    /// As `write_dir`, in parts of at most `budget` bytes before gzip. The parts a version or the rollups
+    /// held before are taken away first, so none outlives the index that named it.
+    pub fn write_dir_in(&self, dir: &Path, budget: usize) -> Result<(), StoreError> {
+        for kind in ["cards", "drills", "thin"] {
+            let path = dir.join(kind);
+            if path.exists() {
+                std::fs::remove_dir_all(&path).map_err(io(&path))?;
+            }
+            std::fs::create_dir_all(&path).map_err(io(&path))?;
+        }
+        if dir.exists() {
+            for entry in std::fs::read_dir(dir).map_err(io(dir))? {
+                let path = entry.map_err(io(dir))?.path();
+                let name = path
+                    .file_name()
+                    .and_then(|name| name.to_str())
+                    .unwrap_or_default();
+                if name.starts_with("rollups.") {
+                    std::fs::remove_file(&path).map_err(io(&path))?;
+                }
+            }
+        }
+        let mut versions: IndexMap<String, VersionParts> = IndexMap::new();
+        for key in self.totals.cards.keys().chain(self.thin.keys()) {
+            versions.entry(key.patch.clone()).or_default();
+        }
+        for (version, parts) in &mut versions {
+            let held = of_version(&self.totals.cards, version);
+            parts.cards = write_parts(dir, "cards", version, &held, budget, |total| {
+                Some(total.stats.clone())
+            })?;
+            parts.drills = write_parts(dir, "drills", version, &held, budget, |total| {
+                Some(Drills::of(total)).filter(|drills| !drills.is_empty())
+            })?;
+            let thin = of_version(&self.thin, version);
+            parts.thin = write_parts(dir, "thin", version, &thin, budget, |total| {
+                Some(total.stats.clone())
+            })?;
+        }
+        let rollups: Vec<(TotalsKey, &IndexMap<String, CardTotal>)> = self
+            .rollups
+            .iter()
+            .map(|(key, cards)| (key.clone(), cards))
+            .collect();
+        let rollup_parts = split(&rollups, budget, |total| Some(total.clone()))?;
+        for (n, part) in rollup_parts.iter().enumerate() {
+            write_file(&dir.join(rollups_name(n)), &gzip(part)?)?;
+        }
+        let index = StatsIndex {
+            format: STATS_FILES_FORMAT,
+            generation: self.generation,
+            batches: self.batches.clone(),
+            records: (self.totals.records.iter())
+                .map(|(key, records)| (key.clone(), *records))
+                .collect(),
+            game_totals: (self.totals.game_totals.iter())
+                .map(|(key, total)| (key.clone(), total.clone()))
+                .collect(),
+            versions,
+            rollups: rollup_parts.len(),
+        };
+        write_file(&dir.join(INDEX_FILE), &serde_json::to_vec(&index)?)
+    }
+}
+
+/// R8150000: where a site's directory is read from: a local one (the commands) or the site's own static
+/// assets (`DEV_TOTALS_URL`, the server).
+#[derive(Clone, Debug)]
+pub enum StatsFilesAt {
+    Dir(PathBuf),
+    Url { base: String, client: reqwest::Client },
+}
+
+impl StatsFilesAt {
+    /// The files under `base`, an address ending in `/`, fetched with `client`.
+    pub fn url(base: &str, client: reqwest::Client) -> StatsFilesAt {
+        let base = if base.ends_with('/') {
+            base.to_string()
+        } else {
+            format!("{base}/")
+        };
+        StatsFilesAt::Url { base, client }
+    }
+
+    async fn get(&self, name: &str) -> Result<Vec<u8>, StoreError> {
+        match self {
+            StatsFilesAt::Dir(dir) => {
+                let path = dir.join(name);
+                tokio::fs::read(&path).await.map_err(io(&path))
+            }
+            StatsFilesAt::Url { base, client } => {
+                let address = format!("{base}{name}");
+                let answer = client
+                    .get(&address)
+                    .send()
+                    .await
+                    .and_then(reqwest::Response::error_for_status)
+                    .map_err(|error| StoreError::from(format!("the statistics file {address}: {error}")))?;
+                let body = answer
+                    .bytes()
+                    .await
+                    .map_err(|error| StoreError::from(format!("the statistics file {address}: {error}")))?;
+                Ok(body.to_vec())
+            }
+        }
+    }
+
+    /// The directory's index, checked for its format.
+    pub async fn index(&self) -> Result<StatsIndex, StoreError> {
+        let index: StatsIndex = serde_json::from_slice(&self.get(INDEX_FILE).await?)?;
+        check_format(&index)?;
+        Ok(index)
+    }
+
+    /// One part, read off the runtime: gunzipping and parsing one is a CPU's work of a second.
+    async fn part<T: DeserializeOwned + Send + 'static>(
+        &self,
+        name: String,
+    ) -> Result<PartRows<T>, StoreError> {
+        let bytes = self.get(&name).await?;
+        tokio::task::spawn_blocking(move || decode::<T>(&bytes))
+            .await
+            .map_err(|error| StoreError::from(format!("reading {name} stopped: {error}")))?
+    }
+
+    /// R8150000: `query`'s totals, as `StatsTables::read` answers them, a version at a time: its parts are
+    /// read, filed into the answer and let go before the next version's.
+    pub async fn read(&self, query: &StatsTotalsQuery) -> Result<StatsTotals, StoreError> {
+        if !reads_dev(query) {
+            return Ok(StatsTotals::default());
+        }
+        let index = self.index().await?;
+        let records = StatsTotals {
+            records: index.records.iter().cloned().collect(),
+            game_totals: index.game_totals.iter().cloned().collect(),
+            ..StatsTotals::default()
+        };
+        let none = CardRowsByKey::new();
+        let mut totals = totals_read(
+            &records,
+            &none,
+            &none,
+            &StatsTotalsQuery {
+                cards: CardRows::None,
+                ..query.clone()
+            },
+        );
+        if query.cards == CardRows::None {
+            return Ok(totals);
+        }
+        let reads_rollups = query.cards.reads_rollups(query.patch.as_deref());
+        let mut rollups: IndexMap<String, CardRowsByKey> = IndexMap::new();
+        if reads_rollups {
+            for n in 0..index.rollups {
+                for (key, cards) in self.part::<CardTotal>(rollups_name(n)).await? {
+                    let into = rollups
+                        .entry(key.patch.clone())
+                        .or_default()
+                        .entry(key)
+                        .or_default();
+                    for (card, total) in cards {
+                        add_card_total(into, card, total);
+                    }
+                }
+            }
+        }
+        let only: Option<IndexSet<String>> =
+            query.cards.patches().map(|patches| patches.into_iter().collect());
+        let versions: IndexSet<String> = index.versions.keys().chain(rollups.keys()).cloned().collect();
+        for version in versions {
+            if query.patch.as_deref().is_some_and(|asked| asked != version)
+                || only.as_ref().is_some_and(|only| !only.contains(&version))
+            {
+                continue;
+            }
+            let parts = index.versions.get(&version).copied().unwrap_or_default();
+            let mut held = StatsTotals::default();
+            for n in 0..parts.cards {
+                for (key, cards) in self.part::<CardStats>(part_name("cards", &version, n)).await? {
+                    let into = held.cards.entry(key).or_default();
+                    for (card, stats) in cards {
+                        add_card_total(into, card, with_stats(stats));
+                    }
+                }
+            }
+            if query.drills {
+                for n in 0..parts.drills {
+                    for (key, cards) in self.part::<Drills>(part_name("drills", &version, n)).await? {
+                        let into = held.cards.entry(key).or_default();
+                        for (card, drills) in cards {
+                            put_drills(into, card, drills);
+                        }
+                    }
+                }
+            }
+            let mut thin = CardRowsByKey::new();
+            if !reads_rollups {
+                for n in 0..parts.thin {
+                    for (key, cards) in self.part::<CardStats>(part_name("thin", &version, n)).await? {
+                        let into = thin.entry(key).or_default();
+                        for (card, stats) in cards {
+                            add_card_total(into, card, with_stats(stats));
+                        }
+                    }
+                }
+            }
+            let rolled = rollups.shift_remove(&version).unwrap_or_default();
+            let filed = totals_read(&held, &rolled, &thin, query);
+            for (key, cards) in filed.cards {
+                let into = totals.cards.entry(key).or_default();
+                for (card, total) in cards {
+                    add_card_total(into, card, total);
+                }
+            }
+        }
+        Ok(totals)
+    }
+}
+
+/// Whether `query` reads development games at all: the files hold no live game.
+fn reads_dev(query: &StatsTotalsQuery) -> bool {
+    sources_of(query.source).contains(&GameSource::Dev)
+}
+
+fn check_format(index: &StatsIndex) -> Result<(), StoreError> {
+    if index.format == STATS_FILES_FORMAT {
+        Ok(())
+    } else {
+        Err(StoreError::from(format!(
+            "the statistics files are in format {}, and this build reads format {STATS_FILES_FORMAT} (R8150000)",
+            index.format
+        )))
+    }
+}
+
+fn part_name(kind: &str, version: &str, n: usize) -> String {
+    format!("{kind}/{version}.{n}.json.gz")
+}
+
+fn rollups_name(n: usize) -> String {
+    format!("rollups.{n}.json.gz")
+}
+
+/// A card's total holding `stats` and no drill-down.
+fn with_stats(stats: CardStats) -> CardTotal {
+    CardTotal {
+        stats,
+        ..CardTotal::new("")
+    }
+}
+
+/// Puts `drills` into `card`'s total in `into`, made with empty breakdowns if absent.
+fn put_drills(into: &mut IndexMap<String, CardTotal>, card: String, drills: Drills) {
+    let total = into.entry(card.clone()).or_insert_with(|| CardTotal::new(&card));
+    total.turns = drills.turns;
+    total.co = drills.co;
+    total.radiant = drills.radiant;
+    total.normal = drills.normal;
+}
+
+/// `rows`' keys of `version`.
+fn of_version<'a>(
+    rows: &'a CardRowsByKey,
+    version: &str,
+) -> Vec<(TotalsKey, &'a IndexMap<String, CardTotal>)> {
+    rows.iter()
+        .filter(|(key, _)| key.patch == version)
+        .map(|(key, cards)| (key.clone(), cards))
+        .collect()
+}
+
+/// `rows` as parts of at most `budget` bytes of JSON, each card's value `pick` gives (none: left out). A
+/// key whose cards pass the budget goes on in the next part; a part holds one card at least.
+fn split<T: Serialize>(
+    rows: &[(TotalsKey, &IndexMap<String, CardTotal>)],
+    budget: usize,
+    pick: impl Fn(&CardTotal) -> Option<T>,
+) -> Result<Vec<Vec<u8>>, StoreError> {
+    let mut parts: Vec<Vec<u8>> = Vec::new();
+    let mut part: PartRows<T> = Vec::new();
+    let mut bytes = 0;
+    for (key, cards) in rows {
+        let key_bytes = serde_json::to_vec(key)?.len();
+        for (card, total) in cards.iter() {
+            let Some(value) = pick(total) else {
+                continue;
+            };
+            let card_bytes = serde_json::to_vec(&value)?.len() + card.len();
+            if bytes > 0 && bytes + card_bytes > budget {
+                parts.push(serde_json::to_vec(&part)?);
+                part.clear();
+                bytes = 0;
+            }
+            if part.last().is_none_or(|(held, _)| held != key) {
+                part.push((key.clone(), IndexMap::new()));
+                bytes += key_bytes;
+            }
+            if let Some((_, into)) = part.last_mut() {
+                into.insert(card.clone(), value);
+            }
+            bytes += card_bytes;
+        }
+    }
+    if !part.is_empty() {
+        parts.push(serde_json::to_vec(&part)?);
+    }
+    Ok(parts)
+}
+
+/// Writes one version's file of `kind` as parts; answers how many.
+fn write_parts<T: Serialize>(
+    dir: &Path,
+    kind: &str,
+    version: &str,
+    rows: &[(TotalsKey, &IndexMap<String, CardTotal>)],
+    budget: usize,
+    pick: impl Fn(&CardTotal) -> Option<T>,
+) -> Result<usize, StoreError> {
+    let parts = split(rows, budget, pick)?;
+    for (n, part) in parts.iter().enumerate() {
+        write_file(&dir.join(part_name(kind, version, n)), &gzip(part)?)?;
+    }
+    Ok(parts.len())
+}
+
+fn gzip(json: &[u8]) -> Result<Vec<u8>, StoreError> {
+    let mut encoder = GzEncoder::new(Vec::new(), Compression::default());
+    encoder
+        .write_all(json)
+        .and_then(|()| encoder.finish())
+        .map_err(|error| StoreError::from(format!("gzip: {error}")))
+}
+
+fn decode<T: DeserializeOwned>(gzipped: &[u8]) -> Result<PartRows<T>, StoreError> {
+    let mut json = Vec::new();
+    GzDecoder::new(gzipped)
+        .read_to_end(&mut json)
+        .map_err(|error| StoreError::from(format!("gunzip: {error}")))?;
+    Ok(serde_json::from_slice(&json)?)
+}
+
+fn write_file(path: &Path, bytes: &[u8]) -> Result<(), StoreError> {
+    if let Some(parent) = path.parent() {
+        std::fs::create_dir_all(parent).map_err(io(parent))?;
+    }
+    std::fs::write(path, bytes).map_err(io(path))
+}
+
+fn io(path: &Path) -> impl Fn(std::io::Error) -> StoreError + '_ {
+    move |error| StoreError::from(format!("{}: {error}", path.display()))
+}
