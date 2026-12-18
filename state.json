@@ -65760,6 +65760,13 @@
         "sha": "5166626aac8b733f8b8b50cbec0480f35d05988f",
         "tiers": {}
       }
+    },
+    "8312": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-18T18:29:01Z",
+      "issue": 8304,
+      "kind": "revise"
     }
   },
   "labels_synced": "0aed8839a3551c80",
