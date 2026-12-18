@@ -65448,9 +65448,11 @@
     "8309": {
       "action": "review",
       "asks": [],
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-18T18:20:26Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-18T18:41:03Z",
         "family": "muse",
@@ -65460,6 +65462,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: notebook 03 triages played-but-never-Activated sweep lines\"} -->\n- ## What changed\n- Notebook 03's sweep triage now shows the two lists the issue asked for, with no new flags, thresholds or data changes:\n- - **New \"Played but never Activated\" section** (markdown + code cells after \"Affordable but never playable\"): lists lines with `plays > 0` and `landed_uses == 0` (not unswept), most-played first, with `uses`, `landed_uses`, evaluation mean and flags beside each, plus a none-found message. The markd\u2026\n- - **Cast-on-draw exclusion** in \"Affordable but never playable\": the query now requires `draw_cast_games == 0`, and the section markdown plus both printed messages say cast-on-draw lines are set aside (such cards are never in hand by design).\n- - **Tests** ([test_notebooks.py](/home/runner/work/_temp/work/item-8302/analysis/tests/test_notebooks.py)): the existing affordable-list test now lists a `draw_cast=0` row and asserts a `draw_cast=2` hard-face row stays absent; two new tests cover the listed and none-found cases for the never-Activ\u2026\n- - **Docs**: one Covers line each in [R6496000](/home/runner/work/_temp/work/item-8302/spec/rulings/R6496000.md) and [R6622000](/home/runner/work/_temp/work/item-8302/spec/rulings/R6622000.md), and the notebook-03 row of [analysis/README.md](/home/runner/work/_temp/work/item-8302/analysis/README.md)\u2026\n- ## How I tested it\n- - `pytest tests/test_notebooks.py -k \"never_activated or affordable_but_never_playable\"` \u2014 4 passed.\n- - Full `pytest analysis/tests` \u2014 141 passed.\n- - `cargo jackioh spec check` \u2014 ok (3780 rulings, 8444 proofs, 97582 citations, 41243 links).\n- - `cargo fmt --check` \u2014 clean. No Rust files changed, so no clippy/cargo-test scope beyond that.\n- ## Decisions the issue didn't settle\n- - Kept `draw_cast_games` in the unplayable table's columns (the plan allowed either); every value now reads 0, which documents the exclusion, and the existing header assertion stands unchanged.\n- - The new section heading carries no line counts, so tests parse it by fixed prefix; the none-found message is phrased to never contain the heading's capitalized prefix.\n- - Environment note: the box had no uv or pandas, so I installed uv via pip and ran `uv sync --frozen --project analysis` (creates git-ignored `analysis/.venv`, not delivered).\n- Reviewers may want a second look at the row-shape guard in the new lists test: empty `flags` render as blank in `to_string`, so rows are matched right-anchored (face, games, plays, uses, landed uses, mean) rather than by fixed position.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-8302 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-8302/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 8302,
       "kind": "review",
       "live": "reviewing",
