@@ -88841,40 +88841,11 @@
   },
   "usage_spool": {
     "readings": [
-      "2026-12-18T02:57:30Z,muse-3,usage-command,before,50213234698,0,2026-12-18T07:16:00Z,29,2026-12-21T00:00:00Z,allowed,100,100,",
-      "2026-12-18T03:08:46Z,muse-3,usage-command,after,50213234698,0,2026-12-18T07:16:00Z,29,2026-12-21T00:00:00Z,allowed,100,100,",
-      "2026-12-18T03:15:09Z,claude-3,stream,call,50215522311,2,2026-12-18T08:00:00Z,,,allowed,,,",
-      "2026-12-18T03:15:45Z,claude-3,stream,call,50215522311,3,2026-12-18T08:00:00Z,,,allowed,,,",
-      "2026-12-18T03:14:16Z,claude-3,stream,call,50215375306,1,2026-12-18T08:00:00Z,,,allowed,,,",
-      "2026-12-18T03:15:17Z,claude-3,stream,call,50215375306,2,2026-12-18T08:00:00Z,,,allowed,,,",
       "2026-12-18T02:58:43Z,muse-4,usage-command,before,50213365344,0,2026-12-18T07:16:00Z,29,2026-12-21T00:00:00Z,allowed,100,100,",
-      "2026-12-18T03:09:54Z,muse-4,usage-command,after,50213365344,0,2026-12-18T07:16:00Z,29,2026-12-21T00:00:00Z,allowed,100,100,",
-      "2026-12-18T02:58:43Z,muse-4,usage-command,before,50213365344,0,2026-12-18T07:16:00Z,29,2026-12-21T00:00:00Z,allowed,100,100,",
-      "2026-12-18T03:09:54Z,muse-4,usage-command,after,50213365344,0,2026-12-18T07:16:00Z,29,2026-12-21T00:00:00Z,allowed,100,100,",
-      "2026-12-18T03:24:42Z,claude-3,stream,call,50216736301,3,2026-12-18T08:00:00Z,,,allowed,,,",
-      "2026-12-18T03:24:15Z,muse-4,usage-command,after,50216339072,1,2026-12-18T07:16:00Z,29,2026-12-21T00:00:00Z,allowed,100,100,",
-      "2026-12-18T02:13:16Z,claude-6,ping,before,50207411832,15,2026-12-18T02:30:00Z,,,allowed,100,,",
-      "2026-12-18T02:13:47Z,claude-6,stream,call,50207411832,16,2026-12-18T02:30:00Z,,,allowed,100,,",
-      "2026-12-18T02:19:17Z,claude-6,stream,call,50207411832,17,2026-12-18T02:30:00Z,,,allowed,100,,",
-      "2026-12-18T02:38:33Z,claude-6,stream,call,50207411832,0,2026-12-18T07:30:00Z,,,allowed,50,,",
-      "2026-12-18T02:58:48Z,claude-6,stream,call,50207411832,1,2026-12-18T07:30:00Z,,,allowed,50,,",
-      "2026-12-18T03:25:37Z,claude-1,ping,before,50216869920,24,2026-12-18T06:20:00Z,,,allowed,100,,",
-      "2026-12-18T03:26:11Z,claude-1,stream,call,50216869920,25,2026-12-18T06:20:00Z,,,allowed,100,,",
-      "2026-12-18T03:12:53Z,muse-3,usage-command,before,50215247285,0,2026-12-18T07:16:00Z,29,2026-12-21T00:00:00Z,allowed,100,100,",
-      "2026-12-18T03:23:14Z,muse-3,usage-command,call,50215247285,1,2026-12-18T07:16:00Z,29,2026-12-21T00:00:00Z,allowed,100,100,"
+      "2026-12-18T03:09:54Z,muse-4,usage-command,after,50213365344,0,2026-12-18T07:16:00Z,29,2026-12-21T00:00:00Z,allowed,100,100,"
     ],
     "runs": [
-      "2026-12-18T03:08:46Z,50213234698,muse-3,muse-spark-1.3-contributor,suggest,,,suggested,,11.1,0,0,0,,0,0,29,29,,,none,,2,2,2,4",
-      "2026-12-18T03:15:45Z,50215522311,claude-3,opus,plan,8183,medium,planned,,0.8,16,6264,377725,0.2945,2,3,,,3.7,,fresh,other,1,,,",
-      "2026-12-18T03:15:17Z,50215375306,claude-3,opus,plan,8182,medium,planned,,1.3,24,8586,716034,0.4502,1,2,,,2.7,,fresh,other,1,,,",
-      "2026-12-18T03:09:54Z,50213365344,muse-4,muse-spark-1.3-contributor,suggest,,,suggested,,11,0,0,0,,0,0,29,29,,,none,,2,1,1,4",
-      "2026-12-18T03:09:54Z,50213365344,muse-4,muse-spark-1.3-contributor,suggest,,,suggested,,11,0,0,0,,0,0,29,29,,,none,,2,1,1,4",
-      "2026-12-18T03:24:57Z,50216736301,claude-3,opus,plan,8185,medium,planned,,0.5,14,3295,198894,0.148,3,3,,,1.3,,fresh,other,1,,,",
-      "2026-12-18T03:24:15Z,50216339072,muse-4,muse-spark-1.3-contributor,plan,8184,medium,planned,,1.3,0,0,0,,1,1,29,29,1.8,,none,,1,,,",
-      "2026-12-18T03:24:54Z,50207411832,claude-6,sonnet+opus,build,8148,medium,built,,50.5,82,21268,3198294,0.8841,15,1,,,142.7,claude-3,fresh,other,1,,,",
-      "2026-12-18T03:26:37Z,50216869920,claude-1,opus+sonnet,review,8175,medium,reviewed,,0.9,8,6236,125303,0.1769,24,25,,,32.7,muse-4,none,,1,,,",
-      "2026-12-18T03:32:24Z,50215247285,muse-3,muse-spark-1.3-contributor,revise,8173,medium,built,,12.4,0,0,0,,0,1,29,29,8.2,claude-7,none,other,1,,,",
-      "2026-12-18T03:35:17Z,50199390275,claude-4,opus,review,8019,hard,infra,infra,,,,,,,,,,1014,claude-4,none,,,,,"
+      "2026-12-18T03:09:54Z,50213365344,muse-4,muse-spark-1.3-contributor,suggest,,,suggested,,11,0,0,0,,0,0,29,29,,,none,,2,1,1,4"
     ]
   },
   "version": 1
