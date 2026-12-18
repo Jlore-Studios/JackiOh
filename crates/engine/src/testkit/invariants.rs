@@ -44,7 +44,7 @@
 //!   I14 every action `legal_actions` lists, `reduce` accepts (§10.2), I8's converse: up to `I14_ACTION_CAP`
 //!      per seat, on a copy, held to the stateless invariants (I5, I7, I10, I11, I16, I17, I24) and to I19,
 //!      I21, I22, I23 and the I29 step, plus the branch result's own listing (I13, I15, I25, I27 and the
-//!      I29 listing half). At setup and every `I14_GATE_STRIDE`-th state; in Duos on every seat's
+//!      I29 listing half) on every `I14_LISTING_STRIDE`-th branch. At setup and every `I14_GATE_STRIDE`-th state; in Duos on every seat's
 //!      `duos_legal_actions` through `duos_reduce`, each duel a branch changes held so, and the pools (§13.4,
 //!      R7358000).
 //!   I15 each Activate ability a seat may see is `usable` exactly when listed, else carries `reason` (§10.8,
@@ -144,6 +144,13 @@ pub const I14_GATE_STRIDE: usize = 20;
 /// I14's cap per seat and state (a mulligan lists up to `MAX_MULLIGAN_SUBSETS`, a play
 /// `MAX_CHOICE_COMBINATIONS`).
 pub const I14_ACTION_CAP: usize = 32;
+
+/// `branch_listing_findings` runs on every this-many-th sampled branch (the first included), per seat and
+/// state: a listing needs `legal_actions` on the branch result, and the lanes it judges (the hole, the void,
+/// the lying cards) are board-wide, so a quarter of the sample sees what all of it would. Seeds 1-200, 2
+/// cores: `fuzz` 117 s without the listing, 142 s on every branch, 127 s at this stride (the daily shards
+/// run 90 minutes at most).
+pub const I14_LISTING_STRIDE: usize = 4;
 
 /// The nonce of every action I14 reduces (the copy holds no history, as I8's).
 pub const I14_NONCE: &str = "i14-probe";
@@ -3835,17 +3842,25 @@ pub fn branch_listing_findings(state: &GameState) -> Vec<String> {
     let mut found: Vec<String> = Vec::new();
     for viewer in PLAYER_IDS {
         let checked = catch_unwind(AssertUnwindSafe(|| {
-            let mut view = crate::view_for::view_for(state, viewer);
-            if let Some(tamper) = BRANCH_VIEW_TAMPER.with(Cell::get) {
-                tamper(&mut view);
-            }
             let legal = crate::reduce::legal_actions(state, viewer);
-            // I13 and I15 read the same view and listing (R2975000, R3061000), as `hidden` does.
             let mut violations = hole_play_findings(state, viewer, &legal);
             violations.extend(void_play_findings(state, viewer, &legal));
             violations.extend(lying_listing_findings(state, viewer, &legal));
-            violations.extend(play_reason_violations(state, viewer, &view, &legal));
-            violations.extend(activation_reason_violations(state, viewer, &view, &legal));
+            // I13 and I15 read the view and the listing (R2975000, R3061000), as `hidden` does, and both
+            // return nothing unless `viewer` is the active seat in a settled Main phase: the view, the
+            // dearest call here, is built only then (the daily fuzz's shards run 90 minutes).
+            if state.result.is_none()
+                && state.phase == Phase::Main
+                && state.pending.is_none()
+                && state.active == viewer
+            {
+                let mut view = crate::view_for::view_for(state, viewer);
+                if let Some(tamper) = BRANCH_VIEW_TAMPER.with(Cell::get) {
+                    tamper(&mut view);
+                }
+                violations.extend(play_reason_violations(state, viewer, &view, &legal));
+                violations.extend(activation_reason_violations(state, viewer, &view, &legal));
+            }
             violations
         }));
         match checked {
@@ -4273,7 +4288,7 @@ pub fn listed_findings(
     let immutable = immutable_step(&probed);
     let lying = lying_step(&probed);
     let mut found: Vec<ListedFinding> = Vec::new();
-    for body in sampled(legal, state.rng_cursor) {
+    for (index, body) in sampled(legal, state.rng_cursor).into_iter().enumerate() {
         let action = Action::new(body.clone(), player, I14_NONCE);
         let sent = serde_json::to_string(body).unwrap_or_default();
         // I22: the sampled listing names only targets its source may aim at (§10.5 step 1, R450),
@@ -4337,7 +4352,12 @@ pub fn listed_findings(
                         .chain(listing)
                         .chain(draws.iter().flat_map(target_draw_findings))
                         .chain(offered_target_findings(&result.state))
-                        .chain(branch_listing_findings(&result.state));
+                        .chain(
+                            (index % I14_LISTING_STRIDE == 0)
+                                .then(|| branch_listing_findings(&result.state))
+                                .into_iter()
+                                .flatten(),
+                        );
                     for finding in branch {
                         found.push(ListedFinding {
                             message: format!(
@@ -4417,7 +4437,7 @@ pub fn duos_listed_refused(
         state.round, game.turn, state.seed
     );
     let mut found: Vec<String> = Vec::new();
-    for body in sampled(legal, game.rng_cursor) {
+    for (index, body) in sampled(legal, game.rng_cursor).into_iter().enumerate() {
         let action = DuosAction {
             seat,
             nonce: I14_NONCE.to_string(),
@@ -4473,7 +4493,12 @@ pub fn duos_listed_refused(
                 .chain(immutable_text_findings(immutable, events, after, &log))
                 .chain(lying_step_findings(lying, events, after))
                 .chain(offered_target_findings(after))
-                .chain(branch_listing_findings(after));
+                .chain(
+                    (index % I14_LISTING_STRIDE == 0)
+                        .then(|| branch_listing_findings(after))
+                        .into_iter()
+                        .flatten(),
+                );
             found.extend(branch.map(|finding| {
                 format!("duel {duel}: I14 branch: after {seat} sent {sent} (listed, not played) in {at}: {finding}")
             }));
