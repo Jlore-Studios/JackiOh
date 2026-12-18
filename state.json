@@ -52823,6 +52823,36 @@
     "8005": {
       "action": "build",
       "asks": [],
+      "decision": {
+        "asked_at": "2026-12-18T12:32:39Z",
+        "assigned": [
+          "jgoetzmann",
+          "MaxGoetzmann"
+        ],
+        "default": 1,
+        "ends": "2026-12-19T12:32:39Z",
+        "hours": 24,
+        "kind": "build",
+        "model": "muse-spark-1.3-contributor",
+        "options": [
+          {
+            "change": "Record the 50-row table from my report on #8005 and close the issue as complete with no patch, leaving the printed-text notes on the issue for tracker #7756.",
+            "tradeoff": "No pull request merges; the review certification lives on the issue instead of a merged PR body."
+          },
+          {
+            "change": "Keep #8005 open for the maintainer's morning spot-check before closing it.",
+            "tradeoff": "Holds the review slot overnight and re-covers ground this pass already verified with evidence."
+          },
+          {
+            "change": "Name specific word edits for pass 3 to implement, limited to the 50 entries' flavour, voice and zh.",
+            "tradeoff": "Waits on a person; anything I invent unnamed would be churn on lines that hold the contract."
+          }
+        ],
+        "problem": "I completed the full words review of #8005 and found nothing to fix. All 50 entries from vainglorious-136 to vainglorious-180-4 hold docs/ADDING_CARDS.md rows 6, 7 and 11: every voice hook matches card-audio.json5, every flavour line is within its cap with no repeat and no rules word under the file's own convention, every voice line is short and fitting, and every zh face keeps its English face's keys and line breaks with exact card names and file-consistent terms. The contract tests I ran myself are all green. So there is no honest edit to make, and the branch is empty \u2014 which is exactly what the last review blocked on.",
+        "provider": "muse-2",
+        "question": "An all-clean review produces no diff, but an empty branch cannot merge. What should happen to #8005?",
+        "why": "the three-source check plus the full contract test run both come back clean, so a patch would be churn, while the filled table preserves the review's value for the tracker."
+      },
       "file_wait": {
         "behind": [
           8243
@@ -52859,6 +52889,7 @@
       "planned_model": "sonnet",
       "planned_tier": "medium",
       "provider": "muse-2",
+      "question": "An all-clean review produces no diff, but an empty branch cannot merge. What should happen to #8005?",
       "run_id": "50286266550",
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-18T11:30:57Z",
