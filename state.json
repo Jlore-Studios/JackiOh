@@ -64391,6 +64391,13 @@
     "8287": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-18T16:32:01Z",
+        "difficulty": "medium",
+        "provider": "muse-3",
+        "tier": "medium",
+        "why": "none of the five hard lines hold: test-only refactor of 4 files under crates/tools/tests, no engine rules, AI, cross-crate design, migration, or bulk change"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
