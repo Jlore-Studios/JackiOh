@@ -2246,7 +2246,6 @@ fn every_play_price(state: &GameState, player: PlayerId, card: &CardInstance) ->
             .map(Some)
             .collect()
     } else if chooses_tribute_x(state, card) {
-        // R7203032: one price per Tribute X.
         tribute_x_values(state, player, card)
             .into_iter()
             .map(Some)
@@ -2630,7 +2629,7 @@ pub fn priced_play_actions(
         let bound = declares_bound_tribute(state, &face);
         // #1889: payable choices ignore Tribute set and zone, so list once per price that offers a zone.
         let mut payable: Option<Vec<PlayChoices>> = None;
-        // R5865400: a Mighty Tribute premium pays its own sets, as does a Tribute X.
+        // R5865400: a Mighty Tribute premium pays its own sets.
         let premium_sets;
         let sets = if crate::heroic::mighty_tribute(state, &probe) > 0 || chooses_tribute_x(state, card) {
             premium_sets = legal_tribute_sets(state, player, &probe);
@@ -2917,7 +2916,6 @@ pub(crate) fn refuse_x(
         }
         return why_x_refused(state, player, x.unwrap_or(0), Some(most_x(state, player, card)));
     }
-    // R7203032: a Tribute X.
     if chooses_tribute_x(state, card) {
         return match x {
             Some(x) if tribute_x_values(state, player, card).contains(&x) => Ok(()),
@@ -3207,7 +3205,6 @@ fn why_face_down_refused(
         ..card.clone()
     };
     refuse_embiggen(state, &set, action.embiggen)?;
-    // R7203032: at the chosen Tribute X.
     let tributed = CardInstance {
         x: if chooses_tribute_x(state, card) {
             action.x
