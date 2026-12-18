@@ -53027,10 +53027,13 @@
         ],
         "building": [],
         "ends": "2026-12-18T11:35:52Z",
+        "lifted": true,
+        "lifted_at": "2026-12-18T11:36:36Z",
         "paths": [
           "apps/web/src/fx/cards/vainglorious.json5"
         ],
-        "since": "2026-12-18T09:35:52Z"
+        "since": "2026-12-18T09:35:52Z",
+        "why": "it waited 120 minutes behind #8240, the most an item waits for files it shares (`hold_minutes`), so it is built anyway"
       },
       "forced": false,
       "handoff": {
