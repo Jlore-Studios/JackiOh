@@ -66044,7 +66044,8 @@
     "8322": {
       "owner": "muse-4",
       "owner_since": "2026-12-18T20:13:41Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "0aed8839a3551c80",
@@ -92513,13 +92514,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-09T14:51:54Z",
-        "number": 6226,
-        "title": "Patch: the empty held-packs shelf's Card packs button shows the packs for sale instead of doing nothing",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-09T10:36:36Z",
         "number": 6197,
         "title": "Patch: a forced-card comparison can deal the card on its Radiant face",
@@ -93909,6 +93903,13 @@
         "at": "2026-12-18T20:13:48Z",
         "number": 8321,
         "title": "Patch: the AI casts Exotic Jelly Bean instead of never playing it",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-18T20:13:57Z",
+        "number": 8322,
+        "title": "Patch: screen the Duos pass minimum gain on the Duos screen",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
