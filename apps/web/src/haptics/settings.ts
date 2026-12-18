@@ -1,7 +1,7 @@
 // The vibration switch (R669, issue #259), in this browser's `localStorage` only; nothing here throws.
 
 import { useSyncExternalStore } from "react";
-import { getStored, setStored } from "../net/storage.ts";
+import { readStoredJson, setStored } from "../net/storage.ts";
 import { isRecord } from "../wire/json.ts";
 
 export type HapticsSettings = { vibration: boolean };
@@ -18,12 +18,7 @@ export function parseHapticsSettings(raw: unknown): HapticsSettings {
 }
 
 function load(): HapticsSettings {
-  try {
-    const text = getStored(HAPTICS_SETTINGS_KEY);
-    return text === null ? { ...DEFAULT_HAPTICS_SETTINGS } : parseHapticsSettings(JSON.parse(text));
-  } catch {
-    return { ...DEFAULT_HAPTICS_SETTINGS };
-  }
+  return readStoredJson(HAPTICS_SETTINGS_KEY, parseHapticsSettings, () => ({ ...DEFAULT_HAPTICS_SETTINGS }));
 }
 
 let current: HapticsSettings | null = null;
@@ -34,8 +29,20 @@ let current: HapticsSettings | null = null;
 let unsaved = false;
 const listeners = new Set<() => void>();
 
+/**
+ * R6984000: another tab's write reaches this page for as long as the cache can be read, not only while the
+ * settings panel is open: a buzz reads the cache with no subscriber. The DOM keeps one listener however
+ * often this is called; only the test seam removes it.
+ */
+function listen(): void {
+  if (typeof window !== "undefined") window.addEventListener("storage", onStorage);
+}
+
 export function readHapticsSettings(): HapticsSettings {
-  current ??= load();
+  if (current === null) {
+    listen();
+    current = load();
+  }
   return current;
 }
 
@@ -67,8 +74,24 @@ export function retryHapticsSettingsPersist(): boolean {
   return !unsaved;
 }
 
+function onStorage(event: StorageEvent): void {
+  // A null key is another tab's `localStorage.clear()`; any other key is not ours.
+  if (typeof event.key === "string" && event.key !== HAPTICS_SETTINGS_KEY) return;
+  const before = current;
+  const wasUnsaved = unsaved;
+  // R6984000: a state-replacing event means nothing this page wrote is owed to storage.
+  current = null;
+  unsaved = false;
+  const next = readHapticsSettings();
+  // `useSyncExternalStore` compares by identity and every load makes a fresh object, so an
+  // unchanged value with nothing owed tells no one; a flipped refusal always tells them.
+  if (!wasUnsaved && before !== null && next.vibration === before.vibration) return;
+  for (const listener of [...listeners]) listener();
+}
+
 export function subscribeHapticsSettings(listener: () => void): () => void {
   listeners.add(listener);
+  listen();
   return () => {
     listeners.delete(listener);
   };
@@ -83,4 +106,5 @@ export function resetHapticsSettingsForTests(): void {
   current = null;
   unsaved = false;
   listeners.clear();
+  if (typeof window !== "undefined") window.removeEventListener("storage", onStorage);
 }

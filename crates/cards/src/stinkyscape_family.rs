@@ -1128,3 +1128,18 @@ pub(crate) fn shot_ship_hits(id: &str, seed: &str, ability: &str, radiant: bool,
     assert_eq!(hit, vec![(lanes[1].clone(), amount)], "radiant {radiant}");
     assert_eq!(shown, Some(amount), "radiant {radiant}");
 }
+
+pub(crate) fn miner_pool_holds(id: &str) {
+    crate::register_all();
+    assert!(card_def(id).tags.contains(&Tag::Miner), "{id}");
+    let miners = crate::query::miner_ids();
+    assert!(miners.contains(&id.to_string()), "{id}: {miners:?}");
+}
+
+pub(crate) fn miner_pool_never_holds(id: &str) {
+    crate::register_all();
+    assert!(!card_def(id).tags.contains(&Tag::Miner), "{id}");
+    let miners = crate::query::miner_ids();
+    assert!(!miners.is_empty());
+    assert!(!miners.contains(&id.to_string()), "{id}: {miners:?}");
+}

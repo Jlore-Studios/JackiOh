@@ -19,7 +19,7 @@ import { t } from "../i18n/i18n.ts";
 import type { StatusLine } from "../statusLine.ts";
 import { messageOf } from "../net/errors.ts";
 import { reportFinishedRun } from "../net/runCounts.ts";
-import { getStored, removeStored, setStored } from "../net/storage.ts";
+import { readStoredJson, removeStored, setStored } from "../net/storage.ts";
 import {
   assaultConstants,
   assaultContent,
@@ -135,15 +135,12 @@ function parseFile(raw: unknown, constants: AssaultConstants): AssaultFile | nul
   return { version: raw.version, setup, record, actions: actions as AssaultAction[] };
 }
 
-function readJson(key: string): { present: boolean; value: unknown } {
-  const raw = getStored(key);
-  if (raw === null) return { present: false, value: null };
-  try {
-    return { present: true, value: JSON.parse(raw) as unknown };
-  } catch {
-    removeStored(key);
-    return { present: true, value: null };
-  }
+function readJson(key: string): unknown {
+  return readStoredJson<unknown>(
+    key,
+    (parsed) => parsed,
+    () => null,
+  );
 }
 
 function parseAttempt(raw: unknown, constants: AssaultConstants): AssaultFile | null {
@@ -152,9 +149,7 @@ function parseAttempt(raw: unknown, constants: AssaultConstants): AssaultFile | 
 }
 
 function readAttempt(constants: AssaultConstants): AssaultFile | null {
-  const stored = readJson(ASSAULT_ATTEMPT_KEY);
-  if (!stored.present) return null;
-  const attempt = parseAttempt(stored.value, constants);
+  const attempt = parseAttempt(readJson(ASSAULT_ATTEMPT_KEY), constants);
   if (attempt === null) removeStored(ASSAULT_ATTEMPT_KEY);
   return attempt;
 }
@@ -172,9 +167,7 @@ function parseHeld(raw: unknown): HeldAssault | null {
 }
 
 function readHeld(): HeldAssault | null {
-  const stored = readJson(ASSAULT_HELD_KEY);
-  if (!stored.present) return null;
-  const held = parseHeld(stored.value);
+  const held = parseHeld(readJson(ASSAULT_HELD_KEY));
   if (held === null) removeStored(ASSAULT_HELD_KEY);
   return held;
 }
@@ -199,9 +192,7 @@ function parseRecords(raw: unknown, constants: AssaultConstants): Record<string,
 }
 
 function readRecords(constants: AssaultConstants): Record<string, AssaultRecord> {
-  const stored = readJson(ASSAULT_RECORDS_KEY);
-  if (!stored.present) return {};
-  const records = parseRecords(stored.value, constants);
+  const records = parseRecords(readJson(ASSAULT_RECORDS_KEY), constants);
   if (records === null) {
     removeStored(ASSAULT_RECORDS_KEY);
     return {};

@@ -14,6 +14,7 @@ import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { BOARD_MOVED_EVENT } from "../fx/anchors.ts";
 import { __resetSettingsForTests } from "../settings/index.ts";
 import { baseView, card, emptySide } from "../test/fixtures.ts";
 import { CatalogContext, lookupFromDefs } from "./catalog.ts";
@@ -240,6 +241,51 @@ describe("#4995 a GIGA card's placement highlight lights all four zones it will 
     });
     expect(placedOf(el(gigaOblongTestid("units", 1)))).toEqual(movedBox());
     padTracks();
+  });
+
+  it("#8058 GIGA pads follow BOARD_MOVED_EVENT with the board shake, like the bars and oblongs", () => {
+    renderGame([playAt("units", 1), playAt("units", 3)], gigaView());
+    fireEvent.click(el("hand-card-g1"));
+
+    expect(placedOf(el(gigaOblongTestid("units", 1)))).toEqual(blockPlaced(1));
+    const movedBox = (lane: number): { translate: string; width: string; height: string } => ({
+      translate: `${LANE_PITCH * lane + shift.x - LANE_PICK_OUTSET_PX}px ${ROW_PITCH * 2 + shift.y - LANE_PICK_OUTSET_PX}px`,
+      width: `${ZONE_WIDTH + LANE_PITCH + 2 * LANE_PICK_OUTSET_PX}px`,
+      height: `${ZONE_HEIGHT + ROW_PITCH + 2 * LANE_PICK_OUTSET_PX}px`,
+    });
+    const tracksBlocks = (): void => {
+      for (const lane of [1, 3]) {
+        expect(placedOf(el(gigaOblongTestid("units", lane)))).toEqual(movedBox(lane));
+        const centre = padCentre(gigaTargetTestid("units", lane));
+        const want = blockCentre(lane);
+        expect(Math.abs(centre.x - (want.x + shift.x))).toBeLessThanOrEqual(1);
+        expect(Math.abs(centre.y - (want.y + shift.y))).toBeLessThanOrEqual(1);
+      }
+    };
+
+    // The shake moves the board with no commit, resize or scroll: the old private follower
+    // ignored it, while the shared `useBoxes` follower re-measures on it.
+    shift.x = 9;
+    shift.y = -4;
+    act(() => {
+      window.dispatchEvent(new Event(BOARD_MOVED_EVENT));
+    });
+    tracksBlocks();
+
+    // A resize and a capture-phase scroll keep following too, onto the same union-and-outset
+    // boxes the lane oblongs measure for the same zones.
+    shift.x = -7;
+    shift.y = 3;
+    act(() => {
+      window.dispatchEvent(new Event("resize"));
+    });
+    tracksBlocks();
+    shift.x = 5;
+    shift.y = -2;
+    act(() => {
+      el("zone-you-units-1").dispatchEvent(new Event("scroll"));
+    });
+    tracksBlocks();
   });
 
   it("#4995 two adjacent anchors stay readable: hover and focus of a pad isolate one block", () => {
@@ -486,7 +532,7 @@ describe("#4995 a GIGA card's placement highlight lights all four zones it will 
 });
 
 describe("#7074 a phone finger lands GIGA placements where it meant", () => {
-  /** A pad box as `positionPlacements` writes it: a `side` square at (`left`, `top`). */
+  /** A pad box as a pad's inline style writes it: a `side` square at (`left`, `top`). */
   const padAt = (left: number, top: number, side: number): Box => ({ left, top, width: side, height: side });
 
   /** The hit box a pad plus its slop takes, as `hitBox` in `e2e/support/hitAreas.ts` unions them. */

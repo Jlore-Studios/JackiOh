@@ -118,7 +118,9 @@ pub const AI_FINALIST_RESERVE_DIVISOR: usize = 2;
 /// roll or move the seat's library once every finalist loses on every world it was scored on; each is paid
 /// from the nodes left, so the decision's budget binds first (at `AI_BUDGET`, 12 worlds in all). Without a
 /// cap, a "no limit" budget would sample forever. A plain const since `AiSearch` derives `Eq`. Deal screen
-/// (400 games): inconclusive, edge 0.01 (−0.004 to 0.024), 2 decided; the scene tests settle it (R4319000).
+/// of R7066000 as a whole (400 games): inconclusive, edge 0.01 (−0.004 to 0.024), 2 decided. #7885, the
+/// extra worlds alone at 0: fork screen on improve-dev, 200 trunk games, 9 forks, 4 live, edge 0.0 (-0.053
+/// to +0.053) vs control a48ea080a: inconclusive (R4319000). So it stays 9, settled by the scene tests.
 pub const AI_LOST_EXTRA_WORLDS: usize = 9;
 
 /// R5865501: the reseeded copies of each world a lethal line must also win on when a chance crit could roll
@@ -303,6 +305,17 @@ pub struct AiSearch {
     /// Infinite Assault fuzz games emitted 375, the Drone loop the sweep timed out on 2,002), so shipped
     /// decks search as before (#4595).
     pub free_events: i32,
+    /// R8127000: cards whose Discovers each draw from the whole catalog (an empty query: every registered
+    /// definition, sorted and shuffled), each one a step's worth of `reduce` several times over: FvH #34
+    /// Half-True Craft a Card. A fused card holding one counts as it (R77).
+    /// Test-pinned: each opens a Discover with a resume hook on both faces.
+    pub catalog_discover_def_ids: &'static [&'static str],
+    /// R8127000: the nodes beyond its one a step pays for each `catalog_discover_def_ids` Discover it ran
+    /// (`simulate::announced_surcharge_nodes`).
+    pub catalog_discover_nodes: i32,
+    /// R8127000: the Discovers a cast of a `catalog_discover_def_ids` card counts when a step casts it without
+    /// playing it (a random recast answers them all inside the step): its base face's.
+    pub catalog_cast_discovers: i32,
     /// Opponent prompts auto-answered inside one simulated step before it counts as an error.
     pub max_auto_answers: i32,
     /// R4447000: the most steps a finalist's replay on another determinization plays past the first step
@@ -470,6 +483,12 @@ pub const AI_SEARCH: AiSearch = AiSearch {
     // R5679003: 100 until #5679.
     events_per_node: 4,
     free_events: 1_000,
+    // R8127000: unscreened, as R5224002's listing: only a listed card's Discovers and its recasts are
+    // re-priced; heavy_steps.rs's r8127000_ tests settle it. A step that opens one took 0.32 to 0.37 ms on
+    // the builder's runner against 0.045 ms for an ordinary play: about eight steps, so seven more nodes.
+    catalog_discover_def_ids: &["felinorsvshumans-034"],
+    catalog_discover_nodes: 7,
+    catalog_cast_discovers: 2,
     max_auto_answers: 8,
     // R4697000: 3, as R4447000's tests replay. At 0 a replay cut where its world drew other cards than the
     // line's ended its turn there, which R4608000 read as evidence against a win every draw gives; the
@@ -1770,15 +1789,22 @@ pub const AI_EVAL: EvalWeights = EvalWeights {
     // counted an eighth of its 12/12, below its card in hand, and Hard played it in 2 of 30 playable
     // turns. Screen inconclusive (R4319000); its scene test holds at 0.75.
     slumber_turn_share: 0.75,
-    // R2380000: an untuned start, as #1886's are: an effect's wake at half.
+    // R2380000: an untuned start, as #1886's are: an effect's wake at half. #7953, at 0.75: starship_equip.rs's
+    // r4799003_ launch scene and miners.rs's Ice Miner Mk5 float scene fail, so it stays 0.5; its fork screen on
+    // improve-dev vs control df55b570d stopped unread at 11 of 200 trunk games (13 forks).
     slumber_waiting_share: 0.5,
-    // R2424000: an untuned start, as R2380000's shares are.
+    // R2424000: an untuned start, as R2380000's shares are. #7975, at 0.75: miners.rs's
+    // `ice_miner_mk5_yields_to_float_where_floating_scores_higher` and search.rs's
+    // `glowy_jelly_bean_is_cast_on_the_hand_unit_whose_radiant_face_adds_most` scenes fail, so it stays 0.5
+    // whatever a screen says; its fork screen on improve-dev (--extend) vs control 4b0e8a977 was stopped
+    // unread at 27 of 200 trunk games.
     death: 0.5,
     // R2477000: an untuned start, as R2424000's. At 1.0 Hard against Easy sat on its smoke floor of 16,
     // and #4448's screen at 1.0 was reverted.
     turn_hook: 0.5,
-    // R7319000: R5419000's three quarters a turn, read the other way (four firings at most). Unscreened; the
-    // r7319000_ scenes hold it.
+    // R7319000: R5419000's three quarters a turn, read the other way (four firings at most). #7951 at 1.0:
+    // reverted, as the backrow lesson's enemy-backrow then went unfound; its fork screen on improve-dev vs
+    // control 8e1371942 stopped unread at 21 of 200 trunk games. The r7319000_ scenes hold it.
     stay_turn_share: 0.75,
     // R5868000: 4 left the open-board scene at 4 of 6 seeds. With `yard_lines` and `AI_YARD_PROBES`: 400 games
     // on improve-dev, 199-201, edge -0.005 (-0.015 to 0.005), 1 decided (0-1), 4 diverged vs control 4e8e2fcc6:
@@ -4661,6 +4687,14 @@ mod tests {
             has_start_of_turn,
         );
         of_type("ai_turn_trap_ids", AI_SEARCH.ai_turn_trap_ids, CardType::Trap);
+        // R8127000: a Cry that opens its first Discover and the resume hooks that open the rest; heavy_steps.rs's
+        // r8127000_ tests read the Discovers themselves.
+        on_both_faces(
+            "catalog_discover_def_ids",
+            AI_SEARCH.catalog_discover_def_ids,
+            "a Cry and resume hooks",
+            |script| script.cry.is_some() && !script.resume.is_empty(),
+        );
         on_both_faces(
             "AI_PLAGUE_BOMBS",
             AI_PLAGUE_BOMBS,

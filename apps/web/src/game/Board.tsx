@@ -16,6 +16,7 @@ import Card, { cx, isLegal, isSelected, legalAttr, type Pops } from "./Card.tsx"
 import { blackHoleCount, laneMarkOf } from "./geometry.ts";
 import { CatalogContext, MatchCardsProvider, type CardLookup } from "./catalog.ts";
 import { pileCountWord, pileLabelWord } from "./countWords.ts";
+import { exilePlace, graveyardPlace } from "./placeWords.ts";
 import { RIFFLE_LEAVES } from "./config.ts";
 import {
   LANES,
@@ -562,7 +563,7 @@ function Seat({
           testId={countId("graveyard", side)}
           count={seat.graveyard.length}
           animating={animating}
-          browse={{ kind: "pile", title: side === "you" ? t("Your graveyard") : t("Opponent's graveyard"), cards: seat.graveyard, view }}
+          browse={{ kind: "pile", title: graveyardPlace(side), cards: seat.graveyard, view }}
           {...(side === "you" ? { plays: { highlight, onClick } } : {})}
         />
         <Pile
@@ -571,7 +572,7 @@ function Seat({
           testId={countId("exile", side)}
           count={seat.exile.length}
           animating={animating}
-          browse={{ kind: "pile", title: side === "you" ? t("Your exile") : t("Opponent's exile"), cards: seat.exile, view }}
+          browse={{ kind: "pile", title: exilePlace(side), cards: seat.exile, view }}
         />
       </span>
       {/* R98: a card mid-resolution is public and still itself, so it is shown rather than

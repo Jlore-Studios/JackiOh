@@ -78,7 +78,7 @@ describe("#7414 a pile no tap can open answers with a bubble", () => {
     const full = screen.getByTestId("graveyard-opponent");
     expect(full).toHaveAttribute("data-browsable", "true");
     fireEvent.click(full);
-    expect(screen.getByTestId(INSPECT_LIST_SHEET)).toHaveAttribute("aria-label", "Opponent's graveyard");
+    expect(screen.getByTestId(INSPECT_LIST_SHEET)).toHaveAttribute("aria-label", "Enemy graveyard");
   });
 
   it("#7414 the hover title is unchanged on both branches", () => {

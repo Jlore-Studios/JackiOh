@@ -19,8 +19,8 @@ use tokio::sync::{Mutex, MutexGuard};
 use jackioh_engine::FormatPick;
 use jackioh_engine::wire::PlayerId;
 use jackioh_engine::wire::stats::{
-    CardStatsFilter, CardTotal, DEV_RECORD_ID_PREFIX, GameRecord, GameSource, ListTotal, PilotFilter,
-    StatsTotals, TotalsKey, record_matches, sources_of,
+    CardStatsFilter, CardTotal, DEV_RECORD_ID_PREFIX, GameMode, GameRecord, GameSource, ListTotal,
+    PilotFilter, StatsTotals, TotalsKey, add_stats, record_matches, sources_of,
 };
 
 use crate::api::collection::{LAUNCH_COPIES, LAUNCH_GRANT_REASON};
@@ -45,7 +45,7 @@ use crate::db::store::{
     SeatedProfile, SeriesRow, SeriesStatus, SignalOutcomeRow, StatsAnswerRow, StatsTotalsQuery, StoreError,
     TermsAcceptanceRow, TermsSource, Ticket, TicketStatus, TicketWait, TrioUpsertOutcome, TutorialMergeInput,
     TutorialMergeOutcome, TutorialProgressRow, UnreadableGameRecord, UpsertOutcome, UsernameClaim,
-    UsernameClaimOutcome, add_card_total, deck_version_step, file_card_totals, rollable, thin_stats,
+    UsernameClaimOutcome, add_card_total, deck_version_step, rollable, thin_stats,
 };
 use crate::ranked::glicko2::Glicko;
 use crate::ranked::ladder::{Ladder, SeasonRank};
@@ -170,8 +170,8 @@ pub struct FakeTables {
     pub game_record_ledger: IndexMap<String, GameRecordLedgerRow>,
     // R1715000: by id, why a row's detail does not read (an older format); only tests plant one.
     pub unreadable_game_records: IndexMap<String, String>,
-    // R1044000: Postgres's three totals tables in one.
-    pub stats_totals: StatsTotals,
+    // R1044000: Postgres's three totals tables in one, copied only on a write (#8053).
+    pub stats_totals: Arc<StatsTotals>,
     // R5368000 (`public.card_rollups`): rolled versions' card totals, in their play version's, with drills.
     pub stats_rollups: IndexMap<TotalsKey, IndexMap<String, CardTotal>>,
     // R5368000 (`public.card_thin_tallies`): each rolled version's breakdowns alone (`thin_stats`).
@@ -213,6 +213,35 @@ pub struct FakeTables {
     pub notifications: crate::notifications::store::NotificationTables,
     /// R6027000: finished runs counted per day; store methods in `crate::runs`.
     pub runs: crate::runs::RunTables,
+    /// SPEC §9.14: `public.bot_tokens`; store methods in `crate::bot_api::store`.
+    pub bot_tokens: Vec<crate::bot_api::store::BotToken>,
+    /// What Postgres keeps as each ledger row's `bot_token_id`: rows a token's transactions wrote.
+    pub bot_ledger_stamps: Vec<BotLedgerStamp>,
+}
+
+/// `rows` rows of the ledger `table` that one commit of the token `token_id`'s request wrote.
+#[derive(Clone, Debug, PartialEq)]
+pub struct BotLedgerStamp {
+    pub table: &'static str,
+    pub token_id: String,
+    pub rows: i64,
+}
+
+/// Each of `bot_api::store::STAMPED_LEDGERS`' fake rows, counted.
+fn ledger_lengths(t: &FakeTables) -> [usize; 11] {
+    [
+        t.grants.len(),
+        t.economy.jlore_grants.len(),
+        t.economy.inventory_grants.len(),
+        t.economy.counter_grants.len(),
+        t.economy.track_grants.len(),
+        t.economy.quest_grants.len(),
+        t.economy.cosmetic_grants.len(),
+        t.economy.news_claims.len(),
+        t.admin.rating_grants.len(),
+        t.economy.fleet_grants.len(),
+        t.admin.actions.len(),
+    ]
 }
 
 pub fn empty_tables() -> FakeTables {
@@ -268,6 +297,9 @@ pub struct FakeData {
     pub catalog: Option<FakeCatalog>,
     pub on_call: Option<OnCall>,
     pub before_call: Option<BeforeCall>,
+    /// The ids each `profiles.getMany` was asked for, in call order, as it received them; a test reads
+    /// what a batched request held, which the returned rows cannot show.
+    pub profile_reads: Vec<Vec<String>>,
 }
 
 pub struct E2eStoreOptions {
@@ -308,6 +340,7 @@ impl FakeData {
             catalog,
             on_call: None,
             before_call: None,
+            profile_reads: Vec::new(),
         }
     }
 
@@ -433,13 +466,23 @@ pub fn create_e2e_store(options: E2eStoreOptions) -> Db {
 pub struct FakeTx<'a> {
     guard: MutexGuard<'a, FakeData>,
     snapshot: Option<Box<FakeTables>>,
+    bot_token: Option<String>,
 }
 
 impl<'a> FakeTx<'a> {
     /// A transaction over a held lock, snapshotting the tables as they are.
     pub fn new(guard: MutexGuard<'a, FakeData>) -> FakeTx<'a> {
         let snapshot = Some(Box::new(guard.tables.clone()));
-        FakeTx { guard, snapshot }
+        FakeTx {
+            guard,
+            snapshot,
+            bot_token: None,
+        }
+    }
+
+    /// `Tx::bot_tokens_stamp`: the commit stamps the ledger rows written since begin.
+    pub fn stamp_bot_token(&mut self, token_id: &str) {
+        self.bot_token = Some(token_id.to_string());
     }
 
     pub fn tables(&mut self) -> &mut FakeTables {
@@ -470,7 +513,23 @@ pub async fn begin(data: &Arc<Mutex<FakeData>>) -> FakeTx<'_> {
 
 /// `Tx::commit`: keep what was written and let the next one in.
 pub fn commit(mut f: FakeTx<'_>) {
-    f.snapshot = None;
+    let snapshot = f.snapshot.take();
+    if let (Some(token_id), Some(before)) = (f.bot_token.take(), snapshot) {
+        let tables = &mut f.guard.tables;
+        let grown = ledger_lengths(&before)
+            .into_iter()
+            .zip(ledger_lengths(tables))
+            .zip(crate::bot_api::store::STAMPED_LEDGERS);
+        for ((before, after), table) in grown {
+            if after > before {
+                tables.bot_ledger_stamps.push(BotLedgerStamp {
+                    table,
+                    token_id: token_id.clone(),
+                    rows: (after - before) as i64,
+                });
+            }
+        }
+    }
 }
 
 /// Charges `method` to `on_call`, then runs `before_call`, if set; the admin, duos and economy fakes' too.
@@ -755,6 +814,7 @@ pub fn profiles_get_by_user_id(f: &mut FakeTx<'_>, user_id: &str) -> Result<Opti
 
 pub fn profiles_get_many(f: &mut FakeTx<'_>, profile_ids: &[String]) -> Result<Vec<Profile>, StoreError> {
     call(f, "profiles.getMany")?;
+    f.guard.profile_reads.push(profile_ids.to_vec());
     Ok(f.tables()
         .profiles
         .iter()
@@ -849,7 +909,17 @@ pub fn profiles_set_status(
         return Err(StoreError::from(format!("no profile {profile_id}")));
     };
     let was_pending = row.status == ProfileStatus::Pending;
+    let banned_now = row.status != ProfileStatus::Banned && status == ProfileStatus::Banned;
     row.status = status;
+    // R7858004: migration 0117's trigger: a ban revokes every live token.
+    if banned_now {
+        let at = (f.guard.now)();
+        for token in f.tables().bot_tokens.iter_mut() {
+            if token.profile_id == profile_id {
+                token.revoked_at.get_or_insert(at);
+            }
+        }
+    }
     // R111: the trigger fires on `pending → active` only.
     if was_pending && status == ProfileStatus::Active {
         apply_launch_grant(f, profile_id);
@@ -2628,7 +2698,7 @@ pub fn game_records_insert_batch(
                 folded: true,
             },
         );
-        tables.stats_totals.fold(record, true);
+        Arc::make_mut(&mut tables.stats_totals).fold(record, true);
         written.push(true);
     }
     // R5364000: the totals moved, so their generation moves, once.
@@ -2666,7 +2736,7 @@ pub fn game_record_batch_fold(
         if tables.game_record_ledger.contains_key(&record.id) || !seen.insert(record.id.as_str()) {
             continue;
         }
-        tables.stats_totals.fold(record, true);
+        Arc::make_mut(&mut tables.stats_totals).fold(record, true);
         folded += 1;
     }
     tables.game_record_batches.insert(batch.to_string(), folded);
@@ -2724,7 +2794,7 @@ pub fn game_records_fold_pending(f: &mut FakeTx<'_>, limit: usize) -> Result<Fol
     for (id, read) in pending {
         match read {
             Ok(record) => {
-                tables.stats_totals.fold(&record, true);
+                Arc::make_mut(&mut tables.stats_totals).fold(&record, true);
                 batch.folded += 1;
             }
             Err(message) => {
@@ -2799,39 +2869,94 @@ pub fn stats_totals_load(f: &mut FakeTx<'_>, query: &StatsTotalsQuery) -> Result
     }
     let sources = sources_of(query.source);
     let tables = f.tables();
-    let mut totals = tables
-        .stats_totals
-        .select(&sources, query.mode, query.patch.as_deref(), query.drills);
-    // R5368000: and the rolled-up versions, as `card_tallies_load_sql` (`CardRows::reads_rollups`).
-    if query.cards != CardRows::None {
-        let rolled = if query.cards.reads_rollups(query.patch.as_deref()) {
-            &tables.stats_rollups
-        } else {
-            &tables.stats_thin
-        };
-        for (key, cards) in rolled {
-            if !sources.contains(&key.source)
-                || query.mode.is_some_and(|mode| key.mode != mode)
-                || query.patch.as_ref().is_some_and(|patch| key.patch != *patch)
-            {
+    let wanted = |patch: &str, source: GameSource, mode: GameMode| {
+        sources.contains(&source)
+            && query.mode.is_none_or(|asked| mode == asked)
+            && query.patch.as_deref().is_none_or(|asked| patch == asked)
+    };
+    let mut totals = StatsTotals {
+        records: (tables.stats_totals.records.iter())
+            .filter(|(key, _)| wanted(&key.patch, key.source, key.mode))
+            .map(|(key, records)| (key.clone(), *records))
+            .collect(),
+        cards: IndexMap::new(),
+        lists: IndexMap::new(),
+        game_totals: (tables.stats_totals.game_totals.iter())
+            .filter(|(key, _)| wanted(&key.patch, key.source, key.mode))
+            .map(|(key, total)| (key.clone(), total.clone()))
+            .collect(),
+    };
+    if query.cards == CardRows::None {
+        return Ok(totals);
+    }
+    // #8053: filed as read, as Postgres files them (R5174000, R5368000), each key's rolled-up rows after it.
+    let only: Option<IndexSet<String>> = query.cards.patches().map(|patches| patches.into_iter().collect());
+    let read = |key: &TotalsKey| {
+        wanted(&key.patch, key.source, key.mode) && only.as_ref().is_none_or(|only| only.contains(&key.patch))
+    };
+    let rolled = if query.cards.reads_rollups(query.patch.as_deref()) {
+        &tables.stats_rollups
+    } else {
+        &tables.stats_thin
+    };
+    let mut file = |key: &TotalsKey, cards: &IndexMap<String, CardTotal>| {
+        let mut filed_at: Vec<(&str, usize)> = Vec::new();
+        for (card, total) in cards {
+            let Some(patch) = query.cards.file(&key.patch, card) else {
                 continue;
-            }
-            let into = totals.cards.entry(key.clone()).or_default();
-            for (card, total) in cards {
-                let total = if query.drills {
-                    total.clone()
-                } else {
-                    CardTotal {
-                        stats: total.stats.clone(),
-                        ..CardTotal::new(card)
-                    }
-                };
-                add_card_total(into, card.clone(), total);
+            };
+            let at = match filed_at.iter().find(|(held, _)| *held == patch) {
+                Some(&(_, at)) => at,
+                None => {
+                    let filed = TotalsKey {
+                        patch: patch.to_string(),
+                        ..key.clone()
+                    };
+                    let at = match totals.cards.get_index_of(&filed) {
+                        Some(at) => at,
+                        None => totals.cards.insert_full(filed, IndexMap::new()).0,
+                    };
+                    filed_at.push((patch, at));
+                    at
+                }
+            };
+            let Some((_, into)) = totals.cards.get_index_mut(at) else {
+                continue;
+            };
+            match into.get_mut(card) {
+                Some(held) if query.drills => held.add(total),
+                Some(held) => add_stats(&mut held.stats, &total.stats),
+                None if query.drills => {
+                    into.insert(card.clone(), total.clone());
+                }
+                None => {
+                    let stats = total.stats.clone();
+                    into.insert(
+                        card.clone(),
+                        CardTotal {
+                            stats,
+                            ..CardTotal::new(card)
+                        },
+                    );
+                }
             }
         }
+    };
+    for (key, cards) in &tables.stats_totals.cards {
+        if !read(key) {
+            continue;
+        }
+        file(key, cards);
+        if let Some(cards) = rolled.get(key) {
+            file(key, cards);
+        }
     }
-    // R4965000: the kept card totals, each under the patch it files them under.
-    Ok(file_card_totals(totals, &query.cards))
+    for (key, cards) in rolled {
+        if read(key) && !tables.stats_totals.cards.contains_key(key) {
+            file(key, cards);
+        }
+    }
+    Ok(totals)
 }
 
 /// SPEC §11 R5368000: as `Tx::stats_totals_roll_up`, into `stats_thin` and `stats_rollups` (R5387000).
@@ -2852,7 +2977,7 @@ pub fn stats_totals_roll_up(
         .collect();
     let mut moved = 0;
     for key in keys {
-        let Some(cards) = tables.stats_totals.cards.shift_remove(&key) else {
+        let Some(cards) = Arc::make_mut(&mut tables.stats_totals).cards.shift_remove(&key) else {
             continue;
         };
         for (card, mut total) in cards {
@@ -3384,6 +3509,16 @@ pub fn remove_profile_rows(tables: &mut FakeTables, profile_id: &str) -> bool {
     }
     // A bot's row too.
     keep_only(&mut tables.ladder_bots, |row| row.profile_id != profile_id);
+    let tokens: Vec<String> = tables
+        .bot_tokens
+        .iter()
+        .filter(|token| token.profile_id == profile_id)
+        .map(|token| token.id.clone())
+        .collect();
+    keep_only(&mut tables.bot_tokens, |token| token.profile_id != profile_id);
+    keep_only(&mut tables.bot_ledger_stamps, |stamp| {
+        !tokens.contains(&stamp.token_id)
+    });
     // R1442: the telemetry of every seat the profile held goes; the opponent's stays.
     let held: IndexSet<(String, PlayerId)> = tables
         .matches

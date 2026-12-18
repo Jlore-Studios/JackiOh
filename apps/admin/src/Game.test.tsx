@@ -102,6 +102,23 @@ describe("Game", () => {
     expect(views[0]).toHaveAttribute("data-viewer", "a1");
   });
 
+  it("R7676001 a duos replay read that fails after the 1v1 404 shows its own message and keeps the 1v1 seats", async () => {
+    const one = "/api/admin/replays/m-2?seat=p1&from=0";
+    const two = "/api/admin/duos/replays/m-2?seat=a1&from=0";
+    const { fake } = await show(
+      { kind: "replay", matchId: "m-2", names: [] },
+      {
+        [`GET ${one}`]: { status: 404, body: { error: { code: "not_found", message: "no such replay" } } },
+        [`GET ${two}`]: { status: 410, body: { error: { code: "gone", message: "this replay has expired" } } },
+      },
+    );
+    await advance(0);
+    expect(fake.sent("GET", two)).toHaveLength(1);
+    expect(screen.getByTestId(testids.loadError)).toHaveTextContent("this replay has expired");
+    expect(screen.getByTestId(testids.gameSeat("p1"))).toHaveAttribute("aria-pressed", "true");
+    expect(screen.queryByTestId(testids.gameSeat("a1"))).toBeNull();
+  });
+
   it("R7676001 a non-404 refusal from the 1v1 replay read surfaces without the duos read", async () => {
     const one = "/api/admin/replays/m-2?seat=p1&from=0";
     const two = "/api/admin/duos/replays/m-2?seat=a1&from=0";

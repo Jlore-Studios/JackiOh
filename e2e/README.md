@@ -129,7 +129,10 @@ to run before every run, which a networked spec needs: CI boots a server per job
 hunt refuses a fixture account its eleventh lobby code of the hour (`CODE_TRIES_PER_ACCOUNT_PER_HOUR`, which no
 reseed clears), so spec 54 fails from then on with a 429. `scripts/restart-server.sh` is that command: it stops
 the release server it started last, starts it again with `E2E=1` and waits for `/healthz`, and fails when a
-server it did not start holds the port.
+server it did not start holds the port. Its pid file holds the server's start time beside its pid, so a pid the
+system has since given to another process is left alone, and named, rather than stopped (#8031). Two hunts on
+one machine each set `HUNT_NAME` (its pid and log go under `artifacts/flake-hunt/servers/<name>/`) and a `PORT`
+of their own, with `E2E_API_URL` and `E2E_WS_URL` pointing the specs at it, as the script's header shows.
 
 `refresh-weights.mjs` reads the job logs of the last `--runs` (10) completed super runs on `--branch` (`_staging`)
 through `gh api`, takes each spec's Cypress "Duration" (the median of the runs it passed in) and prints both
@@ -336,8 +339,9 @@ director has shed a stage, polling the page root's `data-fx-shed` (`waitForShedS
 `FRAME_PROBE_SHED_WAIT_SECONDS`), and fails if the stage stays below `SHED_LOOPS`.
 
 ```
-pnpm --dir e2e probe:frames            # build the e2e client, serve it on :4173, run spec 50
-pnpm --dir e2e probe:frames -- --json  # the same report as one JSON object per phase
+pnpm --dir e2e probe:frames                 # build the e2e client, serve it on :4173, run spec 50
+PORT=<port> pnpm --dir e2e probe:frames      # the same on another port (default :4173), so two probes can run side by side
+pnpm --dir e2e probe:frames -- --json       # the same report as one JSON object per phase
 ```
 
 Baseline (main at `c704b537`, bot's shared machine, 2026-11-10; headless Chromium 156,

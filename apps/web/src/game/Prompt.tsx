@@ -48,6 +48,7 @@ import {
   type PlayerId,
   type PlayerView,
   type PromptKind,
+  type Row,
   type Selection,
 } from "@jackioh/shared";
 
@@ -100,6 +101,17 @@ import { useKept } from "./useKept.ts";
 import { lastInputWasKey } from "./focusKeeper.ts";
 import { DISCOVER_OPTION_LIMIT, X_CARD_LIMIT, sideOf, testid } from "./contract.ts";
 import { plagueCounterWord, readyBackWord } from "./countWords.ts";
+import {
+  backrowPlace,
+  exilePlace,
+  graveyardPlace,
+  handPlace,
+  heroPlace,
+  lanePlace,
+  rowGroup,
+  unitPlace,
+  zonePlace,
+} from "./placeWords.ts";
 import { abilityLabel, usesWords } from "./ActivateControl.tsx";
 import { ChoiceCard, choiceSeed, type ChoiceArt } from "./ChoiceCard.tsx";
 import { useChoiceHoverEmitter, type ChoiceHover } from "./choiceHover.ts";
@@ -244,6 +256,8 @@ type Picker = {
   submit: (keys: readonly string[]) => Submitted;
   /** R515: a `pick` prompt's budget, and what each option counts against it (its `cost`). */
   budget?: { limit: number; costs: ReadonlyMap<string, number> };
+  /** R7203050: the board each set of modes would leave, by `modesKey`, as the played card's `modePreview` says. */
+  boards?: ReadonlyMap<string, string>;
   /** R514: the board zones that answer a `cell` prompt, by testid, to the option each answers with. */
   boardKeys?: ReadonlyMap<string, string>;
   /** #2757: a Choose one of lanes, its lanes in board order: drawn on the board (`LanePick.tsx`), answered by `boardKeys`. */
@@ -305,27 +319,20 @@ function whereOf(view: PlayerView, instanceId: string): string | null {
     // One whole sentence per side, so "Your" and "Enemy" are the reader's words too.
     const yours = side === view.you;
     const unitAt = side.units.findIndex((pile) => pile !== null && pile.instanceId === instanceId);
-    if (unitAt >= 0) {
-      const lane = formatNumber(unitAt + 1);
-      return yours ? t("Your unit, lane {lane}", { lane }) : t("Enemy unit, lane {lane}", { lane });
-    }
+    if (unitAt >= 0) return unitPlace(yours ? "you" : "opponent", unitAt + 1);
     const backrowAt = side.backrow.findIndex(
       (slot) => slot !== null && slot.faceDown === false && slot.instanceId === instanceId,
     );
-    if (backrowAt >= 0) {
-      const lane = formatNumber(backrowAt + 1);
-      return yours ? t("Your backrow, lane {lane}", { lane }) : t("Enemy backrow, lane {lane}", { lane });
-    }
+    if (backrowAt >= 0) return backrowPlace(yours ? "you" : "opponent", backrowAt + 1);
     const hand = Array.isArray(side.hand) ? side.hand : [];
-    if (hand.some((card) => card.instanceId === instanceId)) return yours ? t("Your hand") : t("Enemy hand");
-    if (side.graveyard.some((card) => card.instanceId === instanceId)) return yours ? t("Your graveyard") : t("Enemy graveyard");
-    if (side.exile.some((card) => card.instanceId === instanceId)) return yours ? t("Your exile") : t("Enemy exile");
+    if (hand.some((card) => card.instanceId === instanceId)) return handPlace(yours ? "you" : "opponent");
+    if (side.graveyard.some((card) => card.instanceId === instanceId)) return graveyardPlace(yours ? "you" : "opponent");
+    if (side.exile.some((card) => card.instanceId === instanceId)) return exilePlace(yours ? "you" : "opponent");
   }
   // R3777001: a face-down target the viewer may not read is placed by the zone its back lies in.
   const hidden = hiddenTargetZone(view, instanceId);
   if (hidden === null) return null;
-  const lane = formatNumber(hidden.lane);
-  return hidden.side === "you" ? t("Your backrow, lane {lane}", { lane }) : t("Enemy backrow, lane {lane}", { lane });
+  return backrowPlace(hidden.side, hidden.lane);
 }
 
 function itemForInstance(view: PlayerView, instanceId: string, fallback: string): PickerItem {
@@ -338,13 +345,9 @@ function itemForInstance(view: PlayerView, instanceId: string, fallback: string)
   return item;
 }
 
-/** Lanes are 1-based, as `contract.ts` and the engine's `zones.ts` have them. */
-function zoneLabel(row: string, lane: number): string {
-  return row === "units" ? t("Unit lane {lane}", { lane: formatNumber(lane) }) : t("Backrow lane {lane}", { lane: formatNumber(lane) });
-}
-
-function rowName(row: string): string {
-  return row === "units" ? t("units") : row === "backrow" ? t("backrow") : row;
+/** A zone option naming no player is the viewer's own (R5238002), so its place reads as theirs. */
+function zoneGroup(view: PlayerView, player: PlayerId | undefined, row: Row): string {
+  return rowGroup(player === undefined ? "you" : sideOf(view, player), row);
 }
 
 function selectionLabel(view: PlayerView, selection: Selection): string {
@@ -358,12 +361,10 @@ function selectionLabel(view: PlayerView, selection: Selection): string {
       return where === null ? selection.instanceId : `${t("Face-down card")} — ${where}`;
     }
     case "hero":
-      return sideOf(view, selection.player) === "you" ? t("Your hero") : t("Enemy hero");
+      return heroPlace(sideOf(view, selection.player));
     case "zone": {
       const { lane } = selection;
-      const yours = sideOf(view, selection.player) === "you";
-      if (selection.row === "units") return yours ? t("Your Unit lane {lane}", { lane: formatNumber(lane) }) : t("Enemy Unit lane {lane}", { lane: formatNumber(lane) });
-      return yours ? t("Your Backrow lane {lane}", { lane: formatNumber(lane) }) : t("Enemy Backrow lane {lane}", { lane: formatNumber(lane) });
+      return zonePlace(sideOf(view, selection.player), selection.row, lane);
     }
     case "mode":
       return t(selection.option);
@@ -391,7 +392,7 @@ function laneAnswers(
     const text = filledModeText(lookup, source, option, radiant, card);
     lanes.push(
       text.detail === undefined
-        ? { lane, key, label: t("Lane {lane}", { lane: formatNumber(lane) }) }
+        ? { lane, key, label: lanePlace(lane) }
         : { lane, key, label: text.label, detail: text.detail },
     );
     for (const id of laneZoneTestids(lane)) boardKeys.set(id, key);
@@ -464,15 +465,11 @@ function pickerForPending(
     if (option.chinese === true) base.chinese = true;
     if (option.cost !== undefined) base.cost = option.cost;
     // A face-down card's option names its zone too (R821000), but it is a card here, not a zone to group.
-    if (option.row !== undefined && option.instanceId === undefined) base.group = rowName(option.row);
+    if (option.row !== undefined && option.instanceId === undefined) base.group = zoneGroup(view, option.player, option.row);
     // R514: a `cell` is a zone of either side, so its list groups by side and row, lane by lane.
     if (pending.kind === "cell" && option.player !== undefined && option.row !== undefined && option.lane !== undefined) {
-      const yours = sideOf(view, option.player) === "you";
-      base.group =
-        option.row === "units"
-          ? yours ? t("Your units") : t("Enemy units")
-          : yours ? t("Your backrow") : t("Enemy backrow");
-      base.label = t("Lane {lane}", { lane: formatNumber(option.lane) });
+      base.group = rowGroup(sideOf(view, option.player), option.row);
+      base.label = lanePlace(option.lane);
     }
     if (option.instanceId !== undefined) {
       const ref = cardRefFor(view, option.instanceId);
@@ -671,12 +668,13 @@ function pickerForNeed(need: PlayNeed, interaction: Interaction, view: PlayerVie
         title: t("Choose a zone"),
         items: zonesInBoardOrder(need.zones).map((zone) => ({
           key: zoneKey(zone),
-          // R5238002: a zone of the other side (FvH #42) is named as the enemy's, as a declared zone pick is.
+          // R5238002: a zone of the other side (a card that plays on either side, FvH #42) is named as the
+          // enemy's, as a declared zone pick is; one naming no player is the viewer's own.
           label:
             zone.player === undefined
-              ? zoneLabel(zone.row, zone.lane)
+              ? zonePlace("you", zone.row, zone.lane)
               : selectionLabel(view, { pick: "zone", player: zone.player, row: zone.row, lane: zone.lane }),
-          group: rowName(zone.row),
+          group: zoneGroup(view, zone.player, zone.row),
         })),
         submit: (keys) => {
           const zone = keys[0] === undefined ? null : parseZoneKey(keys[0]);
@@ -866,20 +864,22 @@ function pickerForNeed(need: PlayNeed, interaction: Interaction, view: PlayerVie
       const numbers = need.options.length > 0 && need.options.every((option) => NUMBER_OPTION.test(option));
       const lanePick = needLaneOptions(need) !== null;
       const discover = !lanePick && !numbers && !isDirection(need.options) && need.options.length <= DISCOVER_OPTION_LIMIT;
+      // R7203050: the board each choice leaves, from the engine; a number that names one is listed with it.
+      const boards = new Map((played?.card.modePreview ?? []).map((entry) => [modesKey(entry.modes), entry.board]));
       const picker: Picker = {
         ...common,
-        chrome: numbers ? "number" : isDirection(need.options) ? "direction" : discover ? "discover" : "mode",
+        chrome: numbers && boards.size === 0 ? "number" : isDirection(need.options) ? "direction" : discover ? "discover" : "mode",
         title: numbers ? t("Choose a number") : isDirection(need.options) ? t("Choose a direction") : t("Choose one"),
         items: need.options.map((option): PickerItem => {
           const arrow = DIRECTIONS.find((d) => d === option);
           if (arrow !== undefined) return { key: option, label: t(option), arrow };
           const text = filledModeText(lookup, source, option, radiant, played?.card);
-          return text.detail === undefined
-            ? { key: option, label: text.label }
-            : { key: option, label: text.label, detail: text.detail };
+          const detail = boards.get(modesKey([option])) ?? text.detail;
+          return detail === undefined ? { key: option, label: text.label } : { key: option, label: text.label, detail };
         }),
         submit: (keys) => play({ modes: [...keys] }),
       };
+      if (boards.size > 0) picker.boards = boards;
       if (source !== undefined) picker.sourceDefId = source;
       if (played !== null) picker.sourceCard = played.card;
       if (lanePick) {
@@ -896,6 +896,11 @@ function pickerForNeed(need: PlayNeed, interaction: Interaction, view: PlayerVie
       return picker;
     }
   }
+}
+
+/** R7203050: a set of modes as one key in any order, as a play's modes are matched (`containsAll`). */
+function modesKey(modes: readonly string[]): string {
+  return [...modes].sort().join("\n");
 }
 
 // The modal.
@@ -965,6 +970,8 @@ function CardOption(props: {
   pressed: boolean;
   /** A mulligan's options say what Confirm will do to each card. */
   verdicts?: boolean;
+  /** The option's delivered art is first paint (a mulligan's opening hand): it loads at high priority, as the hand's cards do. */
+  firstPaint?: boolean;
   /** R1655000: the option is the viewer's own card (a mulligan's, on a board that wears cosmetics): it wears its picks. */
   own?: boolean;
   /** R515: the card would take a pick past its budget, so it is greyed and cannot be added. */
@@ -1064,7 +1071,13 @@ function CardOption(props: {
           </pre>
         ) : face === null ? null : (
           <span className="cf-option">
-            <CardFace face={face} layout="full" worn={props.own === true} eagerArt />
+            <CardFace
+              face={face}
+              layout="full"
+              worn={props.own === true}
+              eagerArt
+              fetchPriority={props.firstPaint === true ? "high" : undefined}
+            />
           </span>
         )}
         {caption === undefined ? null : (
@@ -1320,6 +1333,7 @@ function CardChoice(props: {
               item={item}
               pressed={props.pressed(item.key)}
               verdicts={picker.chrome === "mulligan"}
+              firstPaint={picker.chrome === "mulligan"}
               own={own}
               over={!props.pressed(item.key) && !props.fits(item.key)}
               readOnly={props.readOnly}
@@ -1441,6 +1455,8 @@ function PromptModal(props: {
   }
 
   const pressed = (key: string): boolean => selected.includes(key);
+  // R7203050: the board the choices made so far would leave, where the engine names one for them.
+  const leaves = selected.length === 0 ? undefined : picker.boards?.get(modesKey(selected));
 
   const live = useRef({ pick, keys: picker.boardKeys, lanes: picker.lanes, boardOnly: picker.boardOnly === true, lit: props.boardTestids });
   useLayoutEffect(() => {
@@ -1909,6 +1925,11 @@ function PromptModal(props: {
             )}
             {props.status}
             {body()}
+            {leaves === undefined ? null : (
+              <p className="prompt-board-preview" data-testid="prompt-board-preview" role="status">
+                {t("The board this leaves: {board}", { board: leaves })}
+              </p>
+            )}
             {(picker.chrome === "target" || picker.chrome === "cell") && props.boardTestids.length > 0 ? (
               <p className="prompt-board-note">{t("Highlighted on the board as well.")}</p>
             ) : null}
@@ -2080,7 +2101,12 @@ export default function Prompt(props: PromptProps) {
   const interaction = props.interaction ?? IDLE;
   const readOnly = props.readOnly === true;
   // R2211000: a replay lights nothing, so no prompt says "Highlighted on the board as well."
-  const boardTestids: string[] = readOnly ? [] : [...highlightFor(props.view, props.legal ?? [], interaction).legal].sort();
+  // Memoized on the inputs themselves: defaulting `props.legal ?? []` outside the memo would hand it a
+  // fresh array each render and defeat it.
+  const boardTestids: string[] = useMemo(
+    () => (readOnly ? [] : [...highlightFor(props.view, props.legal ?? [], interaction).legal].sort()),
+    [readOnly, props.view, props.legal, interaction],
+  );
   const pending = props.view.pending;
   const mulligan = props.view.mulligan;
 

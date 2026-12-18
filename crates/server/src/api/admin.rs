@@ -36,7 +36,8 @@ use crate::admin::store::{
 use crate::api::cursor::bad_before;
 use crate::api::dev::dev_caller;
 use crate::api::http::{
-    ApiError, ApiErrorCode, ApiResult, Req, bad_request, caller_of, json, ok_of, query_trimmed,
+    ApiError, ApiErrorCode, ApiResult, Req, bad_request, caller_of, json, ok_of, query_number,
+    query_number_or_empty, query_trimmed,
 };
 use crate::api::ranked::{dev_leaderboard, usernames_of};
 use crate::api::replays::{
@@ -396,20 +397,30 @@ pub async fn delete_post(app: &Arc<App>, req: Req) -> ApiResult {
 /// the page is full, else `null`; reading with it as `before_id` answers the next older page.
 pub async fn get_audit(app: &Arc<App>, req: Req) -> ApiResult {
     let profile = admin_caller(app, &req)?;
-    let before_id = match req.query.get("before_id") {
-        None => None,
-        Some(text) => Some(
-            text.parse::<i64>()
-                .map_err(|_| bad_request("before_id must be a whole number"))?,
-        ),
-    };
-    let moment = |name: &str, message: &str| match req.query.get(name) {
-        None => Ok(None),
-        Some(text) if text.trim().is_empty() => Ok(None),
-        Some(text) => Some(text.trim().parse::<i64>().map_err(|_| bad_request(message))).transpose(),
-    };
-    let since = moment("since", "since must be a whole number")?;
-    let until = moment("until", "until must be a whole number")?;
+    let before_id = query_number(
+        &req,
+        "before_id",
+        i64::MIN,
+        i64::MAX,
+        "before_id must be a whole number",
+        "before_id must be a whole number",
+    )?;
+    let since = query_number_or_empty(
+        &req,
+        "since",
+        i64::MIN,
+        i64::MAX,
+        "since must be a whole number",
+        "since must be a whole number",
+    )?;
+    let until = query_number_or_empty(
+        &req,
+        "until",
+        i64::MIN,
+        i64::MAX,
+        "until must be a whole number",
+        "until must be a whole number",
+    )?;
     if let (Some(since), Some(until)) = (since, until)
         && since > until
     {
@@ -787,7 +798,7 @@ pub async fn get_duos_replay(app: &Arc<App>, req: Req) -> ApiResult {
     if from >= total {
         return Err(bad_request(format!("no step {from}: this replay has {total}")));
     }
-    let end = (from + count).min(total);
+    let end = from.saturating_add(count).min(total);
     let page: Vec<Value> = views[from..end]
         .iter()
         .enumerate()
@@ -839,19 +850,16 @@ fn daily_view(row: &AdminDailyRow, now: i64) -> Value {
 /// rows of the last `days` UTC days, today included, oldest first; a day never built has none.
 pub async fn get_daily(app: &Arc<App>, req: Req) -> ApiResult {
     let profile = admin_caller(app, &req)?;
-    let days = match req.query.get("days") {
-        None => ADMIN_DAILY_DAYS_MAX,
-        Some(text) => text
-            .trim()
-            .parse::<i64>()
-            .ok()
-            .filter(|days| (1..=ADMIN_DAILY_DAYS_MAX).contains(days))
-            .ok_or_else(|| {
-                bad_request(format!(
-                    "days must be a whole number from 1 to {ADMIN_DAILY_DAYS_MAX}"
-                ))
-            })?,
-    };
+    let days_message = format!("days must be a whole number from 1 to {ADMIN_DAILY_DAYS_MAX}");
+    let days = query_number(
+        &req,
+        "days",
+        1,
+        ADMIN_DAILY_DAYS_MAX,
+        &days_message,
+        &days_message,
+    )?
+    .unwrap_or(ADMIN_DAILY_DAYS_MAX);
     let now = now_ms();
     let today = utc_day_bounds(now).0;
     let mut tx = app.db.begin(Some(&profile.id)).await?;

@@ -26,8 +26,9 @@
 //!   I7 no orphaned work (§9.3, §10.3, R113): `work` is empty in a live game with no prompt open (§10.6,
 //!      R265).
 //!   I8 every attack, switch, activation, play, Trade, shop buy and sale `reduce` accepts is listed (§4.1,
-//!      §4.2, §6.3, §9.1, §10.2, §10.5; R1838000, R1853003). Not probed: R345, R923000, R79, a well-formed
-//!      `answer` (R90); a target under a Mayor (R1200).
+//!      §4.2, §6.3, §9.1, §10.2, §10.5; R1838000, R1853003); in a Duos game, each seat's `Duel` bodies
+//!      `duos_reduce` accepts are held to its `duos_legal_actions` (`DuosInvariantMonitor::unlisted`, §13.3).
+//!      Not probed: R345, R923000, R79, a well-formed `answer` (R90); a target under a Mayor (R1200).
 //!   I9 the wire tells the truth (§10.3, §10.10): `turnEnded` (§2.2), `fatigue` as `FATIGUE_DAMAGE(count)`
 //!      (§2.4, R3, R315), the last `manaChanged` (§2.3), and every 1v1 hero health move (R2201000); a
 //!      `cardAnnounced` zone is its `summoned` zone (§10.5 step 4, R227), from events alone, carried across a
@@ -41,9 +42,10 @@
 //!   I13 a card a seat may play with no listed play carries `playReason`, and only then (§10.8, R979000,
 //!      R1571000, R2975000); not for a tutorial seat (R2533000).
 //!   I14 every action `legal_actions` lists, `reduce` accepts (§10.2), I8's converse: up to `I14_ACTION_CAP`
-//!      per seat, on a copy, held to the stateless invariants (I5, I7, I10, I11, I16, I17) and to I19, I21
-//!      and I23. At setup and every `I14_GATE_STRIDE`-th state; in Duos on every seat's `duos_legal_actions`
-//!      through `duos_reduce`, each duel a branch changes held so, and the pools (§13.4, R7358000).
+//!      per seat, on a copy, held to the stateless invariants (I5, I7, I10, I11, I16, I17, I24) and to I19,
+//!      I21, I22, I23 and I29. At setup and every `I14_GATE_STRIDE`-th state; in Duos on every seat's
+//!      `duos_legal_actions` through `duos_reduce`, each duel a branch changes held so, and the pools (§13.4,
+//!      R7358000).
 //!   I15 each Activate ability a seat may see is `usable` exactly when listed, else carries `reason` (§10.8,
 //!      R384, R3061000).
 //!   I16 every card's record agrees with its pile (§3.2, R78, R766): `zone`, `owner` and `controller` (R747,
@@ -73,8 +75,9 @@
 //!      no face-up Evasive one from a Spell or Field Spell (R781001, R4353002), no face-up card Immune to
 //!      Spells from a Spell (R450), none across the slash from its source but a play's (R3554003, via
 //!      `geometry::reaches`); never via `restrictions` or `targeting`. Random draws (R452, R1200) are
-//!      judged on their state; an effect's random pick is no targeting (R4353002). Each Duos duel runs it;
-//!      I14's branches do not.
+//!      judged on their state; an effect's random pick is no targeting (R4353002). Each Duos duel runs it,
+//!      and so does each I14 branch: the branch's draws, the open `target` prompt of the state it leaves,
+//!      and, in 1v1, its sampled listing.
 //!   I23 nothing changes an Immutable card's text (§6.1 Immutable, §6.3, R23, R386, R4353000, R4609000): no
 //!      `transformed`, `degraded`, `upgraded`, `fused` onto it or silent change (R1185002), and no grant of
 //!      another card's ability (R5653000), keyword or stored buff (R5113000, R6620000) onto it; lawful:
@@ -90,7 +93,8 @@
 //!      exiles it too), either row, either seat, a GIGA met once (R3554002, `void_standing_findings`), the
 //!      settled-state complement of I27.
 //!   I29 a card lying on a unit zone, no Unit, is no attacker or target, takes no combat damage and switches
-//!      no position (R4665000, §3.2: `lying_step_findings`, `lying_listing_findings`).
+//!      no position (R4665000, §3.2: `lying_step_findings`, `lying_listing_findings`); I14's branches and each
+//!      Duos duel run the step.
 //!   I30 no settled card's keywords carry both Lucky and Unlucky (R6554000).
 
 use std::cell::Cell;
@@ -120,13 +124,14 @@ use crate::wire::{
     PlayerId, PlayerView, Position, PromptKind, RedirectWhat, RevealAt, Row, Selection, SwapWhat, Team,
     Tuning, TuningChange, Zone, ZoneChoice, ZoneName, has_keyword, opponent_of,
 };
+use crate::zones::BOTH_ROWS;
 
 /// I6 in the 1,000-seed gate: every this-many-th state plus setup's and the last (a 25% time budget); the
 /// 100-seed waves check every state. The AI's concealed copy (R222) rides it (#7583): seeds 1–200, 4 cores,
 /// `fuzz` 44 s (170 s of CPU) without it, 44 s (169 s) with it, `fuzz --duos` 128 s (504 s) and 127 s (504 s).
 pub const I6_GATE_STRIDE: usize = 5;
 
-/// I8 in the 1,000-seed waves: every this-many-th state (#1192); the test sweep checks all. Seeds 1–1000, 2
+/// I8 in the 1,000-seed waves, the Duos wave included: every this-many-th state (#1192); the test sweep checks all. Seeds 1–1000, 2
 /// cores: `fuzz` 103 s without I8, 104 s at this stride, 314 s on every state; seeds 1–200 after #4143's
 /// forges: 50 s, 51 s.
 pub const I8_GATE_STRIDE: usize = 100;
@@ -144,7 +149,7 @@ pub const I14_NONCE: &str = "i14-probe";
 
 /// The nonce of every action I8 reduces: its history-less copy could replay none (§9.3); this names the
 /// probe.
-const PROBE_NONCE: &str = "i8-probe";
+pub const I8_NONCE: &str = "i8-probe";
 
 /// What one seat may not read: instance ids, and the definitions that name a card only it hides.
 struct HiddenSet {
@@ -3384,7 +3389,7 @@ fn sealed_lane_standing_findings(
     let mut found: Vec<String> = Vec::new();
     let mut met: IndexSet<String> = IndexSet::new();
     for player in PLAYER_IDS {
-        for row in [Row::Units, Row::Backrow] {
+        for row in BOTH_ROWS {
             let at = crate::zones::ZoneSlot { player, row, lane };
             let Some(top) = crate::giga::occupant_at(state, at) else {
                 continue;
@@ -3838,12 +3843,64 @@ type PlayZoneGroup = (
 pub fn unlisted_accepted(state: &GameState, player: PlayerId, legal: &[ActionBody]) -> Vec<String> {
     let mut probed = state.clone();
     probed.applied = Vec::new();
-    let accepts_as = |body: ActionBody, listed: &ActionBody| {
-        !legal.contains(listed)
-            && crate::reduce::reduce(&probed, &Action::new(body, player, PROBE_NONCE))
-                .error
-                .is_none()
+    unlisted_forged(state, player, &player, legal, "legalActions", |body| {
+        crate::reduce::reduce(&probed, &Action::new(body, player, I8_NONCE))
+            .error
+            .is_none()
+    })
+}
+
+/// I8 for one Duos seat (§10.2, §13.3, §13.4): `unlisted_accepted`'s forges, each sent as a `Duel` body from
+/// `seat` through `reducer` on a copy with no history under `I8_NONCE` (not a `duos:` nonce, which the
+/// reducer would refuse as reused), checked against the seat's `duos_legal_actions`. Empty when clean.
+pub fn duos_unlisted_accepted(
+    state: &DuosState,
+    seat: DuosSeat,
+    legal: &[DuosActionBody],
+    reducer: impl Fn(&DuosState, &DuosAction) -> DuosReduceResult,
+) -> Vec<String> {
+    let Some(game) = state.duels.get(seat.duel()) else {
+        return Vec::new();
     };
+    let duel_legal: Vec<ActionBody> = legal
+        .iter()
+        .filter_map(|body| match body {
+            DuosActionBody::Duel { body } => Some(body.clone()),
+            DuosActionBody::Pass { .. } | DuosActionBody::Concede => None,
+        })
+        .collect();
+    let mut probed = state.clone();
+    for duel in &mut probed.duels {
+        duel.applied = Vec::new();
+    }
+    unlisted_forged(
+        game,
+        seat.player(),
+        &seat,
+        &duel_legal,
+        "duos_legal_actions",
+        |body| {
+            let action = DuosAction {
+                seat,
+                nonce: I8_NONCE.to_string(),
+                body: DuosActionBody::Duel { body },
+            };
+            reducer(&probed, &action).error.is_none()
+        },
+    )
+}
+
+/// I8's forges for `player` of `state`, each held to `legal` and sent through `reduces` (true when accepted);
+/// the findings name `actor` (the player, or the Duos seat) and `listing` as the list that lacks it.
+fn unlisted_forged(
+    state: &GameState,
+    player: PlayerId,
+    actor: &dyn std::fmt::Display,
+    legal: &[ActionBody],
+    listing: &str,
+    reduces: impl Fn(ActionBody) -> bool,
+) -> Vec<String> {
+    let accepts_as = |body: ActionBody, listed: &ActionBody| !legal.contains(listed) && reduces(body);
     let accepts = |body: ActionBody| {
         let listed = body.clone();
         accepts_as(body, &listed)
@@ -3858,7 +3915,7 @@ pub fn unlisted_accepted(state: &GameState, player: PlayerId, legal: &[ActionBod
             instance_id: card.id.clone(),
         }) {
             found.push(format!(
-                "I8 unlisted switch accepted: {player} may switch {} on turn {}, though legalActions does not \
+                "I8 unlisted switch accepted: {actor} may switch {} on turn {}, though {listing} does not \
                  list it (§4.1, §9.1)",
                 name_of(card),
                 state.turn
@@ -3878,8 +3935,8 @@ pub fn unlisted_accepted(state: &GameState, player: PlayerId, legal: &[ActionBod
                 target_id: target_id.clone(),
             }) {
                 found.push(format!(
-                    "I8 unlisted attack accepted: {player} may attack {target_id} with {} on turn {}, though \
-                     legalActions does not list it (§4.2, §9.1)",
+                    "I8 unlisted attack accepted: {actor} may attack {target_id} with {} on turn {}, though \
+                     {listing} does not list it (§4.2, §9.1)",
                     name_of(attacker),
                     state.turn
                 ));
@@ -3890,8 +3947,8 @@ pub fn unlisted_accepted(state: &GameState, player: PlayerId, legal: &[ActionBod
         for (forged, listed) in forged_activations(state, player, card) {
             if accepts_as(forged.clone(), &listed) {
                 found.push(format!(
-                    "I8 unlisted activation accepted: {player} may send {} for {} on turn {}, though \
-                     legalActions does not list it (§10.2, R384)",
+                    "I8 unlisted activation accepted: {actor} may send {} for {} on turn {}, though \
+                     {listing} does not list it (§10.2, R384)",
                     serde_json::to_string(&forged).unwrap_or_default(),
                     name_of(card),
                     state.turn
@@ -3906,7 +3963,7 @@ pub fn unlisted_accepted(state: &GameState, player: PlayerId, legal: &[ActionBod
             instance_id: card.id.clone(),
         }) {
             found.push(format!(
-                "I8 unlisted trade accepted: {player} may trade {} on turn {}, though legalActions does not \
+                "I8 unlisted trade accepted: {actor} may trade {} on turn {}, though {listing} does not \
                  list it (§10.2, R1838000)",
                 name_of(card),
                 state.turn
@@ -3916,7 +3973,7 @@ pub fn unlisted_accepted(state: &GameState, player: PlayerId, legal: &[ActionBod
             instance_id: card.id.clone(),
         }) {
             found.push(format!(
-                "I8 unlisted marketSell accepted: {player} may sell {} on turn {}, though legalActions does \
+                "I8 unlisted marketSell accepted: {actor} may sell {} on turn {}, though {listing} does \
                  not list it (§10.2, R1853003, R1861000)",
                 name_of(card),
                 state.turn
@@ -3932,8 +3989,8 @@ pub fn unlisted_accepted(state: &GameState, player: PlayerId, legal: &[ActionBod
                 .and_then(|market| crate::marketplace::offered_to(market, player).nth(offer as usize))
                 .map_or("no such offer", |(_, lot)| lot.def_id.as_str());
             found.push(format!(
-                "I8 unlisted marketBuy accepted: {player} may buy offer {offer} ({lot}) on turn {}, though \
-                 legalActions does not list it (§10.2, R1853003, R2250002)",
+                "I8 unlisted marketBuy accepted: {actor} may buy offer {offer} ({lot}) on turn {}, though \
+                 {listing} does not list it (§10.2, R1853003, R2250002)",
                 state.turn
             ));
         }
@@ -3976,8 +4033,8 @@ pub fn unlisted_accepted(state: &GameState, player: PlayerId, legal: &[ActionBod
             let forged = forged.into_body();
             if accepts(forged.clone()) {
                 found.push(format!(
-                    "I8 unlisted play accepted: {player} may play {} for {} on turn {}, though \
-                     legalActions does not list it (§10.2, §10.5)",
+                    "I8 unlisted play accepted: {actor} may play {} for {} on turn {}, though \
+                     {listing} does not list it (§10.2, §10.5)",
                     serde_json::to_string(&forged).unwrap_or_default(),
                     name_of(card),
                     state.turn
@@ -4032,8 +4089,8 @@ pub fn unlisted_accepted(state: &GameState, player: PlayerId, legal: &[ActionBod
                 if accepts(forged.clone()) {
                     let name = card.map(name_of).unwrap_or_else(|| template.instance_id.clone());
                     found.push(format!(
-                        "I8 unlisted play accepted: {player} may play {} for {} on turn {}, though \
-                         legalActions does not list it (§10.2, §10.5)",
+                        "I8 unlisted play accepted: {actor} may play {} for {} on turn {}, though \
+                         {listing} does not list it (§10.2, §10.5)",
                         serde_json::to_string(&forged).unwrap_or_default(),
                         name,
                         state.turn
@@ -4059,7 +4116,7 @@ fn sampled<T>(legal: &[T], rotate: u32) -> Vec<&T> {
 }
 
 /// I14 for one seat (§10.2): each `sampled` action reduced on a copy; a refusal, panic, stateless violation,
-/// or I19, I21 or I23 finding is a finding. Empty when clean.
+/// or I19, I21, I22, I23 or I29 finding is a finding. Empty when clean.
 pub fn listed_refused(
     state: &GameState,
     player: PlayerId,
@@ -4089,18 +4146,26 @@ pub fn listed_findings(
 ) -> Vec<ListedFinding> {
     let mut probed = state.clone();
     probed.applied = Vec::new();
-    // Each branch's starting Dormant cards (I19), Units Immune to Spells (I21) and Immutable cards (I23).
+    // Each branch's starting Dormant cards (I19), Units Immune to Spells (I21), Immutable cards (I23) and
+    // lying cards (I29).
     let slumber = slumber_step(&probed);
     let immune = immune_step(&probed);
     let immutable = immutable_step(&probed);
+    let lying = lying_step(&probed);
     let mut found: Vec<ListedFinding> = Vec::new();
     for body in sampled(legal, state.rng_cursor) {
         let action = Action::new(body.clone(), player, I14_NONCE);
         let sent = serde_json::to_string(body).unwrap_or_default();
-        // I19 and I21: the branch's own run record (R5432000, R5500000), taken whatever the branch did.
+        // I22: the sampled listing names only targets its source may aim at (§10.5 step 1, R450),
+        // judged on the probed state whatever the branch does.
+        let listing = listed_target_findings(&probed, player, std::slice::from_ref(body));
+        // I19, I21 and I22: the branch's own run record and target draws (R5432000, R5500000, R452,
+        // R1200), taken whatever the branch did.
         crate::testkit::seams::start_run_record();
+        crate::testkit::seams::start_target_draws();
         let reduced = catch_unwind(AssertUnwindSafe(|| reducer(&probed, &action)));
         let record = crate::testkit::seams::take_run_record();
+        let draws = crate::testkit::seams::take_target_draws();
         match reduced {
             Ok(result) => {
                 if let Some(error) = result.error {
@@ -4113,6 +4178,16 @@ pub fn listed_findings(
                         action: action.clone(),
                         events: result.events.clone(),
                     });
+                    for finding in listing {
+                        found.push(ListedFinding {
+                            message: format!(
+                                "I14 branch: after {player} sent {sent} (listed, not played) on turn {} (seed {}): {finding}",
+                                state.turn, state.seed
+                            ),
+                            action: action.clone(),
+                            events: result.events.clone(),
+                        });
+                    }
                 } else {
                     let log = record
                         .as_ref()
@@ -4120,9 +4195,28 @@ pub fn listed_findings(
                         .unwrap_or_default();
                     let branch = branch_state_findings(&result.events, &result.state)
                         .into_iter()
-                        .chain(slumber_reach_findings(&slumber, &result.events, &result.state, &log))
-                        .chain(immune_reach_findings(&immune, &result.events, &result.state, &log))
-                        .chain(immutable_text_findings(&immutable, &result.events, &result.state, &log));
+                        .chain(slumber_reach_findings(
+                            &slumber,
+                            &result.events,
+                            &result.state,
+                            &log,
+                        ))
+                        .chain(immune_reach_findings(
+                            &immune,
+                            &result.events,
+                            &result.state,
+                            &log,
+                        ))
+                        .chain(immutable_text_findings(
+                            &immutable,
+                            &result.events,
+                            &result.state,
+                            &log,
+                        ))
+                        .chain(lying_step_findings(&lying, &result.events, &result.state))
+                        .chain(listing)
+                        .chain(draws.iter().flat_map(target_draw_findings))
+                        .chain(offered_target_findings(&result.state));
                     for finding in branch {
                         found.push(ListedFinding {
                             message: format!(
@@ -4135,17 +4229,29 @@ pub fn listed_findings(
                     }
                 }
             }
-            Err(payload) => found.push(ListedFinding {
-                message: format!(
-                    "I14 listed action panicked: {player} sent {sent} on turn {} (seed {}), though legalActions \
-                     lists it, and reduce threw: {} (§10.2)",
-                    state.turn,
-                    state.seed,
-                    panic_text(&*payload)
-                ),
-                action: action.clone(),
-                events: Vec::new(),
-            }),
+            Err(payload) => {
+                found.push(ListedFinding {
+                    message: format!(
+                        "I14 listed action panicked: {player} sent {sent} on turn {} (seed {}), though legalActions \
+                         lists it, and reduce threw: {} (§10.2)",
+                        state.turn,
+                        state.seed,
+                        panic_text(&*payload)
+                    ),
+                    action: action.clone(),
+                    events: Vec::new(),
+                });
+                for finding in listing {
+                    found.push(ListedFinding {
+                        message: format!(
+                            "I14 branch: after {player} sent {sent} (listed, not played) on turn {} (seed {}): {finding}",
+                            state.turn, state.seed
+                        ),
+                        action: action.clone(),
+                        events: Vec::new(),
+                    });
+                }
+            }
         }
     }
     found
@@ -4153,8 +4259,9 @@ pub fn listed_findings(
 
 /// I14 for one Duos seat (§10.2, R7358000): each `sampled` action of `legal` (its `duos_legal_actions`)
 /// reduced on a copy under `I14_NONCE`; a refusal or panic is a finding in the sender's duel, and each duel
-/// the branch changed is held to the stateless invariants and I19, I21 and I23 in its own name, the pools to
-/// §13.4. Never fed to a duel monitor, whose shadows (I2, I4, I12) follow the played game. Empty when clean.
+/// the branch changed is held to the stateless invariants and I19, I21, I22, I23 and I29 in its own name, the
+/// pools to §13.4. Never fed to a duel monitor, whose shadows (I2, I4, I12) follow the played game. Empty when
+/// clean.
 pub fn duos_listed_refused(
     state: &DuosState,
     seat: DuosSeat,
@@ -4170,11 +4277,19 @@ pub fn duos_listed_refused(
     for duel in &mut probed.duels {
         duel.applied = Vec::new();
     }
-    // Each duel's starting Dormant cards (I19), Units Immune to Spells (I21) and Immutable cards (I23).
-    let steps: Vec<(SlumberStep, ImmuneStep, ImmutableStep)> = probed
+    // Each duel's starting Dormant cards (I19), Units Immune to Spells (I21), Immutable cards (I23) and lying
+    // cards (I29).
+    let steps: Vec<(SlumberStep, ImmuneStep, ImmutableStep, LyingStep)> = probed
         .duels
         .iter()
-        .map(|duel| (slumber_step(duel), immune_step(duel), immutable_step(duel)))
+        .map(|duel| {
+            (
+                slumber_step(duel),
+                immune_step(duel),
+                immutable_step(duel),
+                lying_step(duel),
+            )
+        })
         .collect();
     let at = format!(
         "round {}, duel turn {} (seed {})",
@@ -4188,10 +4303,13 @@ pub fn duos_listed_refused(
             body: body.clone(),
         };
         let sent = serde_json::to_string(body).unwrap_or_default();
-        // I19 and I21: the branch's own run record (R5432000, R5500000); each duel reads its seed's streams.
+        // I19, I21 and I22: the branch's own run record and target draws (R5432000, R5500000, R452,
+        // R1200); each duel reads its seed's streams.
         crate::testkit::seams::start_run_record();
+        crate::testkit::seams::start_target_draws();
         let reduced = catch_unwind(AssertUnwindSafe(|| reducer(&probed, &action)));
         let record = crate::testkit::seams::take_run_record();
+        let draws = crate::testkit::seams::take_target_draws();
         let result = match reduced {
             Ok(result) => result,
             Err(payload) => {
@@ -4212,7 +4330,7 @@ pub fn duos_listed_refused(
         }
         let duel_events = duos_duel_events(&result.events);
         for (duel, events) in duel_events.iter().enumerate() {
-            let (Some(before), Some(after), Some((slumber, immune, immutable))) = (
+            let (Some(before), Some(after), Some((slumber, immune, immutable, lying))) = (
                 probed.duels.get(duel),
                 result.state.duels.get(duel),
                 steps.get(duel),
@@ -4231,9 +4349,27 @@ pub fn duos_listed_refused(
                 .into_iter()
                 .chain(slumber_reach_findings(slumber, events, after, &log))
                 .chain(immune_reach_findings(immune, events, after, &log))
-                .chain(immutable_text_findings(immutable, events, after, &log));
+                .chain(immutable_text_findings(immutable, events, after, &log))
+                .chain(lying_step_findings(lying, events, after))
+                .chain(offered_target_findings(after));
             found.extend(branch.map(|finding| {
                 format!("duel {duel}: I14 branch: after {seat} sent {sent} (listed, not played) in {at}: {finding}")
+            }));
+        }
+        // I22: each random `target` draw aimed where its source may (R452, R1200), in its duel's name.
+        for draw in &draws {
+            let duel = result
+                .state
+                .duels
+                .iter()
+                .position(|duel| duel.seed == draw.state.seed);
+            found.extend(target_draw_findings(draw).into_iter().map(|finding| match duel {
+                Some(duel) => format!(
+                    "duel {duel}: I14 branch: after {seat} sent {sent} (listed, not played) in {at}: {finding}"
+                ),
+                None => format!(
+                    "duel {sender}: I14 branch: after {seat} sent {sent} (listed, not played) in {at}: {finding}"
+                ),
             }));
         }
         found.extend(duos_pool_findings(&result.state).into_iter().map(|finding| {
@@ -4844,7 +4980,7 @@ fn plain_combat(
 /// snapshots (I12's chosen action, I18's forecast and hook record, I2's, I19's, I21's and I22's records);
 /// `after` feeds an action's events to the shadow and runs I2, I4, I5, I7, I9, I10, I11, I12, I16, I17, I18,
 /// I19, I20, I21 and I22's draws; `hidden` is I6, I13, I15, I22, I25, I27 and I29's listed targets and open prompt;
-/// `unlisted` is I8; `listed` is I14 (I19 and I21 on each branch).
+/// `unlisted` is I8; `listed` is I14 (I19, I21, I22, I23 and I29 on each branch).
 #[derive(Clone, Debug)]
 pub struct InvariantMonitor {
     turn: i32,
@@ -6610,6 +6746,28 @@ impl DuosInvariantMonitor {
         for seat in DUOS_SEATS {
             let legal = duos_legal_actions(state, seat);
             found.extend(duos_listed_refused(state, seat, &legal, &reducer));
+        }
+        found
+    }
+
+    /// I8 on every seat's `duos_legal_actions` (§10.2, §13.3): each unlisted `Duel` body `reducer` accepts
+    /// from the seat, forged as `unlisted_accepted` forges it and prefixed with its duel; reads no duel
+    /// monitor (`duos_unlisted_accepted`). Empty once the game is over.
+    pub fn unlisted(
+        &self,
+        state: &DuosState,
+        reducer: impl Fn(&DuosState, &DuosAction) -> DuosReduceResult,
+    ) -> Vec<String> {
+        let mut found: Vec<String> = Vec::new();
+        for duel in 0..DUOS_DUELS {
+            for seat in DUOS_SEATS.into_iter().filter(|seat| seat.duel() == duel) {
+                let legal = duos_legal_actions(state, seat);
+                found.extend(
+                    duos_unlisted_accepted(state, seat, &legal, &reducer)
+                        .into_iter()
+                        .map(|finding| format!("duel {duel}: {finding}")),
+                );
+            }
         }
         found
     }

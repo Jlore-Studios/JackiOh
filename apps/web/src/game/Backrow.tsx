@@ -12,10 +12,9 @@ import type { ReactElement } from "react";
 
 import type { BackrowView, PlayerId } from "@jackioh/shared";
 
-import { PileDepth, faceModel } from "../cards/index.ts";
+import { PileDepth, type PileTopSource } from "../cards/index.ts";
 import { marksOf } from "../cards/marks.ts";
 import Card, { type Pops } from "./Card.tsx";
-import { useCardInfo } from "./catalog.ts";
 import { testid, type AnimatingMap, type ClickTarget, type Highlight, type Side } from "./contract.ts";
 
 export type BackrowProps = {
@@ -32,22 +31,18 @@ export type BackrowProps = {
 
 export default function Backrow(props: BackrowProps): ReactElement | null {
   const { entry } = props;
-  // The pile's top card with its printed face for the wheel (issue #124): a backrow card carries
-  // no live numbers, so the catalog face is what the board draws. Hooks run on every render.
-  const info = useCardInfo(entry === null || entry.faceDown ? "" : entry.defId, entry !== null && !entry.faceDown && entry.radiant);
 
   if (entry === null) return null;
 
   // E21: how many cards lie under this one in its pile.
   const buried = "buried" in entry && typeof entry.buried === "number" ? entry.buried : 0;
-  const top =
+  // #8073: the wheel builds the pile's top face when it opens (issue #124), so the board passes
+  // the pile's identity and crosses WebAssembly only there — never on a redraw of a closed pile.
+  // A backrow card carries no live numbers, so the printed face is what the wheel draws.
+  const pile: PileTopSource | undefined =
     entry.faceDown || buried <= 0
-      ? null
-      : {
-          // R1301: a Chinese pile top is drawn in Chinese on the wheel too.
-          ...faceModel({ defId: entry.defId, def: info.def, name: info.name, radiant: entry.radiant, chinese: entry.chinese === true }),
-          type: entry.type,
-        };
+      ? undefined
+      : { defId: entry.defId, radiant: entry.radiant, chinese: entry.chinese === true, type: entry.type };
 
   if (entry.faceDown) {
     // R370: read defensively, so a view without the cost draws the back.
@@ -104,7 +99,7 @@ export default function Backrow(props: BackrowProps): ReactElement | null {
           onClick={props.onClick}
           pops={props.pops?.get(testId)}
         />
-        <PileDepth buried={buried} top={top} />
+        <PileDepth buried={buried} pile={pile} />
       </>
     );
   }
@@ -128,7 +123,7 @@ export default function Backrow(props: BackrowProps): ReactElement | null {
         onClick={props.onClick}
         pops={props.pops?.get(testId)}
       />
-      <PileDepth buried={buried} top={top} />
+      <PileDepth buried={buried} pile={pile} />
     </>
   );
 }
