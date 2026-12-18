@@ -882,12 +882,12 @@
         false,
         false,
         false,
-        false,
         true,
         false,
         false,
         false,
         true,
+        false,
         false
       ]
     },
@@ -1062,10 +1062,10 @@
     "web tests": {
       "recent": [
         false,
+        true,
+        true,
+        true,
         false,
-        true,
-        true,
-        true,
         false,
         false,
         false,
