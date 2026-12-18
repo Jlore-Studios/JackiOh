@@ -61112,6 +61112,8 @@
       "owner_why": "it suggested it (`suggestions.survey_on`)"
     },
     "8221": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-18T07:10:35Z",
@@ -61125,8 +61127,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the notifications feed names a bad `before` instead of printing its bound\"} -->\n- The feed's `before` refusal now says something a person can act on.\n- **What changed**\n- - [notifications/mod.rs](crates/server/src/notifications/mod.rs): new `notification_before` helper passes `\"before\" must be a notification's id` as both the parse and range message to `query_number`, mirroring `upTo`'s wording. The accepted set is byte-for-byte the same (1 through `i64::MAX`), and \u2026\n- - [notifications.rs](crates/server/tests/api/notifications.rs): extended `r4039000_a_bad_before_or_limit_is_400` to assert the 400 body for `?before=abc` and `?before=0` names a notification's id and contains no `9223372036854775807`.\n- - [http.rs](crates/server/src/api/http.rs): split the `query_number_keeps_each_caller_message` pin so `before` expects the new text while `limit` keeps its old replay.\n- **How I tested it**\n- - `cargo fmt --check` \u2014 clean (after one `cargo fmt` to wrap two long assert lines).\n- - `cargo clippy -p jackioh-server --all-targets -- -D warnings` \u2014 clean.\n- - `cargo test -p jackioh-server --lib api::http` \u2014 8 passed, including the updated pin test.\n- - `cargo test -p jackioh-server --test server notifications` \u2014 9 passed, including the extended refusal test and the unchanged paging tests (`?before=<real id>` and absent `before` behave as before).\n- **Decisions the issue didn't settle**\n- - Kept the new message as a plain string literal at the call site rather than a named constant: the codebase has no shared refusal-text constant pattern for these one-off messages, and a constant would suggest reuse that doesn't exist. Alternative rejected: parameterizing `notification_page_bound`'\u2026\n- - Left the route docs alone since they describe defaults and paging shape, not refusal wording, and made no spec or ruling change since R4039000 constrains only the 400 status.\n- - Left the extra worktrees question moot: no parallel work was needed, so everything landed directly in this worktree.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-8211 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-8211/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 8211,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-18T08:07:49Z",
         "from_run": "50245935370",
         "gates": [
           {
@@ -61251,7 +61256,14 @@
         "source": "build",
         "until": "2026-12-18T08:36:31Z"
       },
+      "pending_request": false,
+      "provider": "muse-4",
       "queued_at": "2026-12-18T08:06:31Z",
+      "run_id": "pending:5356ff05-1797581230",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-18T08:07:49Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -61265,9 +61277,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-18T08:02:32Z",
+    "at": "2026-12-18T08:07:49Z",
     "url": "",
-    "what": "plan #8219 on muse-3"
+    "what": "review #8221 on muse-4"
   },
   "last_sweep": {
     "at": "2026-12-18T07:59:52Z",
