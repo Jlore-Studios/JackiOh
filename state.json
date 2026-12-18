@@ -65374,7 +65374,7 @@
       }
     },
     "8309": {
-      "action": "review",
+      "action": "revise",
       "asks": [],
       "audit_tier": "medium",
       "cross_rounds": 1,
@@ -65394,16 +65394,16 @@
           "where": "analysis/notebooks/03-ai-sweep-and-generations.ipynb (markdown cell 'Affordable but never playable', id before b8302a1a)"
         }
       ],
-      "live": "reviewing",
+      "live": "revising",
       "pending_request": false,
       "provider": "claude-3",
       "queued_at": "2026-12-18T19:19:30Z",
       "review_floor": "",
       "review_notes": "",
-      "run_id": "50368813971",
+      "run_id": "pending:51ebb3a9-1797621716",
       "runs_on": "ubuntu-latest",
       "source": "cross-review",
-      "started_at": "2026-12-18T19:12:35Z",
+      "started_at": "2026-12-18T19:22:41Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -65704,9 +65704,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-18T19:17:47Z",
+    "at": "2026-12-18T19:22:41Z",
     "url": "",
-    "what": "review #8312 on muse-1"
+    "what": "revise #8309 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-18T19:01:34Z",
