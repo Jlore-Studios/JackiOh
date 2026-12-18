@@ -681,6 +681,19 @@
       "apps/web/src/wire/generated/",
       "e2e/support/testids.ts",
       "e2e/support/types.ts"
+    ],
+    "63-board-chrome-overlay.cy.ts": [
+      "apps/web/src/game/",
+      "apps/web/src/game/deckbuilder/",
+      "apps/web/src/tutorial/",
+      "apps/web/src/wire/",
+      "e2e/support/boardBoxes.ts",
+      "e2e/support/config.ts",
+      "e2e/support/tasks/lessons.ts",
+      "e2e/support/testids.ts",
+      "e2e/support/tutorial.ts",
+      "e2e/support/types.ts",
+      "e2e/support/ux.ts"
     ]
   },
   "component": {
