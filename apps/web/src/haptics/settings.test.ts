@@ -172,7 +172,24 @@ describe("R6984000 another tab's storage events", () => {
     }
   });
 
-  it("R6984000 the storage listener goes when the last subscriber leaves, and the test seam removes it", () => {
+  it("R6984000 another tab's change reaches a page with no subscriber", () => {
+    expect(readHapticsSettings().vibration).toBe(true);
+    window.localStorage.setItem(HAPTICS_SETTINGS_KEY, JSON.stringify({ vibration: false }));
+    storageEvent(HAPTICS_SETTINGS_KEY);
+    expect(readHapticsSettings().vibration).toBe(false);
+  });
+
+  it("R6984000 the listener survives the panel closing", () => {
+    const listener = vi.fn<() => void>();
+    subscribeHapticsSettings(listener)();
+    expect(readHapticsSettings().vibration).toBe(true);
+    window.localStorage.setItem(HAPTICS_SETTINGS_KEY, JSON.stringify({ vibration: false }));
+    storageEvent(HAPTICS_SETTINGS_KEY);
+    expect(listener).not.toHaveBeenCalled();
+    expect(readHapticsSettings().vibration).toBe(false);
+  });
+
+  it("R6984000 the storage listener stays when the last subscriber leaves, and the test seam removes it", () => {
     const remove = vi.spyOn(window, "removeEventListener");
     const first = vi.fn<() => void>();
     const second = vi.fn<() => void>();
@@ -184,16 +201,15 @@ describe("R6984000 another tab's storage events", () => {
       storageEvent(HAPTICS_SETTINGS_KEY);
       expect(second).toHaveBeenCalledTimes(1);
       expect(first).not.toHaveBeenCalled();
-      expect(remove).not.toHaveBeenCalledWith("storage", expect.any(Function));
       stopSecond();
-      expect(remove).toHaveBeenCalledWith("storage", expect.any(Function));
+      expect(remove).not.toHaveBeenCalledWith("storage", expect.any(Function));
       const calls = second.mock.calls.length;
       window.localStorage.setItem(HAPTICS_SETTINGS_KEY, JSON.stringify({ vibration: true }));
       storageEvent(HAPTICS_SETTINGS_KEY);
       expect(second).toHaveBeenCalledTimes(calls);
+      expect(readHapticsSettings().vibration).toBe(true);
 
       // The test seam drops the window listener too, so one run's subscription never hears the next run's event.
-      remove.mockClear();
       const third = vi.fn<() => void>();
       subscribeHapticsSettings(third);
       resetHapticsSettingsForTests();
