@@ -64674,9 +64674,11 @@
         "sha": "89a250454c3ec247a665c2b79afb97b16c0bb923"
       },
       "cross_rounds": 0,
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-18T15:46:21Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-18T16:09:17Z",
         "family": "claude",
@@ -64686,6 +64688,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md | head -30; cat apps/web/src/game/Result.tsx | sed -n 1,140p\"}\n- Bash: {\"command\": \"sed -n 1,110p apps/web/src/practice/PracticeResult.tsx; cat apps/web/src/game/outcome.ts | head -40\"}\n- Bash: {\"command\": \"cd apps/web; grep -n \\\"reasonText\\\\|resultReason\\\" src/practice/PracticeResult.tsx src/game/Result.tsx | grep -v \\\"^src/game/Result.tsx:5[0-9]\\\"; sed -n 1200,1215p README.md; ls src/game\u2026\n- tool error: Exit code 1 src/practice/PracticeResult.tsx:36:function reasonText(outcome: PracticeOutcome, reason: GameOverReason, winner: PlayerId | \"draw\"): string { src/practice/PracticeResult.tsx:121: descript\u2026\n- said: Now write the helper.\n- Bash: {\"command\": \"cd apps/web; cat > src/game/gameOverWords.ts <<'EOF'\\n// Why a game ended, in words (SPEC \\u00a72, \\\"Ending the game\\\"), written once for the screens that say it: the 1v1\\n// result pane\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8257/apps/web; sed -n 1,60p src/practice/PracticeResult.test.tsx; grep -n \\\"GameResult\\\\|resultReason\\\" src/game/Game.test.tsx | head; grep -n \\\"The \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8257/apps/web; sed -n 270,285p src/game/Game.test.tsx; sed -n 140,175p src/game/Result.tsx; grep -rn \\\"<GameResult\\\" src --include=*.test.tsx | head \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8257/apps/web; sed -n 210,232p src/routes/Rematch.test.tsx; grep -n \\\"^import\\\" src/routes/Rematch.test.tsx | head -20\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8257/apps/web; cat > src/game/gameOverWords.test.ts <<'EOF'\\n// The sentences that say why a game ended, for both screens that draw them (`gameOverWo\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8257; cat > .bot-notes.md.new <<'EOF'\\n## State\\nImplemented gameOverWords.ts (+test), rewired Result.tsx and PracticeResult.tsx, README line. Left: \u2026\n- said: JSX needs a `.tsx` file; rename the test.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8257; mv apps/web/src/game/gameOverWords.test.ts apps/web/src/game/gameOverWords.test.tsx; (timeout 110 pnpm --dir apps/web test src/game/gameOverWor\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8257; (timeout 500 pnpm --dir apps/web typecheck 2>&1 | tail -15); pnpm exec eslint apps/web/src/game apps/web/src/practice 2>&1 | tail -15; cargo fm\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8257; (timeout 500 cargo jackioh spec check 2>&1 | tail -8)\", \"timeout\": 600000}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8257; printf '\\\\n## State\\\\nDone: gameOverWords.ts + test, Result/PracticeResult rewired, README. Tests, typecheck, eslint, fmt, spec check all green\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: one game-over wording helper serves the match and practice result screens\"} --> The 1v1 result panel and the practice result dialog now build their game-over sentences from one shared helper, and the player-visible text is unchanged. **What changed** - \u2026"
       },
+      "interruptions": 0,
       "issue": 8257,
       "kind": "review",
       "live": "reviewing",
