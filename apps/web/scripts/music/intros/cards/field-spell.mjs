@@ -22,6 +22,8 @@ const REFUGE = {
   tree: [[0, 1], [2, 0.5], [4, 0.5], [5, 1], [7, 1]],
   whisper: [[4, 0.5], [5, 0.5], [4, 1], [2, 0.5], [4, 0.5], [2, 1]],
   unfinished: [[0, 2], [2, 1], [4, 1]],
+  mastery: [[0, 0.5], [2, 0.5], [4, 1], [2, 0.5], [4, 0.5], [7, 1]],
+  snowfall: [[7, 2], [5, 1], [4, 1]],
 };
 const REFUGE_AFTER = {
   a: [[2, 1], [1, 1], [0, 2]],
@@ -51,6 +53,10 @@ const HUSTLE = {
   shovel: [[0, 1], [-2, 0.5], [0, 0.5], [-3, 1], [-2, 1]],
   cane: [[4, 0.5], [3, 0.5], [2, 0.5], [4, 0.5], [3, 0.5], [1, 0.5], [2, 0.5], [0, 0.5]],
   interrupt: [[0, 1], [2, 0.5], [4, 0.25], [2, 0.25], [0, 0.5], [4, 0.5], [7, 1]],
+  ladder: [[0, 0.5], [1, 0.5], [2, 0.5], [1, 0.5], [3, 0.5], [2, 0.5], [4, 1]],
+  stack: [[0, 0.5], [0, 0.5], [0, 0.5], [0, 0.5], [0, 0.5], [4, 1.5]],
+  boost: [[0, 1], [4, 0.5], [2, 0.5], [7, 1], [5, 1]],
+  lobby: [[2, 0.5], [2, 0.5], [2, 0.5], [2, 0.5], [4, 0.5], [5, 0.5], [7, 1]],
 };
 const HUSTLE_AFTER = {
   a: [[2, 0.5], [1, 0.5], [-1, 0.5], [0, 0.5], [0, 2]],
@@ -184,17 +190,34 @@ export const CARDS = [
     // Insert coin: two high notes drop in and the machine jerks into motion.
     tune: { tonic: "D", mode: "mixolydian", bpm: 138, prog: PROG.mixolydian, melody: [...HUSTLE.coin, ...HUSTLE_AFTER.a] },
   },
-  // ---- Vainglorious (#8017): derived ----
-  // The ladder that picks your games for you: matchmaking as a rigged shop, so the racket's street band.
-  { card: "vainglorious-209", family: "racket", name: "Skill Based Match Making", set: "Vainglorious", type: "Field Spell", tags: [], rarity: "Legendary" },
-  // Every Unit earns its rank's bonus and keeps it: a hall where mastery is kept, so the sanctum's choir.
-  { card: "vainglorious-210", family: "sanctum", name: "Unit Mastery", set: "Vainglorious", type: "Field Spell", tags: [], rarity: "Legendary" },
-  // Five friends who stacked the queue against strangers: a fix, so the racket.
-  { card: "vainglorious-211", family: "racket", name: "Unbalanced 5-Stack", set: "Vainglorious", type: "Field Spell", tags: [], rarity: "Legendary" },
-  // Someone paid to climb your ladder for you: a bought rank, so the racket.
-  { card: "vainglorious-212", family: "racket", name: "Boosting Session", set: "Vainglorious", type: "Field Spell", tags: [], rarity: "Legendary" },
-  // The ranked queue itself, the whole rigged ladder in one room: the racket's Mythic.
-  { card: "vainglorious-213", family: "racket", name: "Ranked Lobby", set: "Vainglorious", type: "Field Spell", tags: [], rarity: "Mythic" },
-  // The great winter laid over the field, everything held still under it: a place that keeps, so the sanctum.
-  { card: "vainglorious-215-7", family: "sanctum", name: "Fimbulwinter", set: "Vainglorious", type: "Field Spell", tags: ["Token"], rarity: "Legendary" },
+  {
+    card: "vainglorious-209", family: "racket", name: "Skill Based Match Making", set: "Vainglorious", type: "Field Spell", tags: [], rarity: "Legendary",
+    // A rigged ladder: the line climbs a rung, slips one, climbs again.
+    tune: { tonic: "Bb", mode: "dorian", bpm: 130, prog: PROG.dorian, melody: [...HUSTLE.ladder, ...HUSTLE_AFTER.f] },
+  },
+  {
+    card: "vainglorious-210", family: "sanctum", name: "Unit Mastery", set: "Vainglorious", type: "Field Spell", tags: [], rarity: "Legendary",
+    // Each rank earned and kept: the flute climbs and holds the top.
+    tune: { tonic: "A", mode: "lydian", bpm: 108, prog: PROG.lydian, melody: [...REFUGE.mastery, ...REFUGE_AFTER.c] },
+  },
+  {
+    card: "vainglorious-211", family: "racket", name: "Unbalanced 5-Stack", set: "Vainglorious", type: "Field Spell", tags: [], rarity: "Legendary",
+    // Five in the queue as one: five hits on one note, then the leap.
+    tune: { tonic: "G", mode: "minor", bpm: 140, prog: PROG.minor, melody: [...HUSTLE.stack, ...HUSTLE_AFTER.e] },
+  },
+  {
+    card: "vainglorious-212", family: "racket", name: "Boosting Session", set: "Vainglorious", type: "Field Spell", tags: [], rarity: "Legendary",
+    // A bought climb: the tune carried up in leaps it never earned.
+    tune: { tonic: "Ab", mode: "mixolydian", bpm: 136, prog: PROG.mixolydian, melody: [...HUSTLE.boost, ...HUSTLE_AFTER.d] },
+  },
+  {
+    card: "vainglorious-213", family: "racket", name: "Ranked Lobby", set: "Vainglorious", type: "Field Spell", tags: [], rarity: "Mythic",
+    // The queue: one note waiting, then the match pops.
+    tune: { tonic: "Gb", mode: "minor", bpm: 122, prog: PROG.minor, melody: [...HUSTLE.lobby, ...HUSTLE_AFTER.h] },
+  },
+  {
+    card: "vainglorious-215-7", family: "sanctum", name: "Fimbulwinter", set: "Vainglorious", type: "Field Spell", tags: ["Token"], rarity: "Legendary",
+    // The great winter settles: a high note falling slow, like snow.
+    tune: { tonic: "E", mode: "dorian", bpm: 100, prog: PROG.dorian, melody: [...REFUGE.snowfall, ...REFUGE_AFTER.a] },
+  },
 ];

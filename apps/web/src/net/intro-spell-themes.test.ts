@@ -21,12 +21,12 @@ const LEAD_RANGE = [36, 108] as const;
 /** Each family's card count, Units filed by R5834000 included. */
 const FAMILIES = {
   heist: 13,
-  hymn: 12,
+  hymn: 14,
   workshop: 13,
-  cosmos: 7,
-  sanctum: 9,
-  racket: 16,
-  snare: 3,
+  cosmos: 9,
+  sanctum: 11,
+  racket: 20,
+  snare: 4,
   tripwire: 1,
 } as const;
 type FamilyId = keyof typeof FAMILIES;
@@ -214,7 +214,7 @@ describe("R5835000 the eight spell families' intros share what the issue asks of
     seen = await load();
   });
 
-  it("R5835000 files the 74 cards under eight families, none under the four generic ones, which are gone", () => {
+  it("R5835000 files the 85 cards under eight families, none under the four generic ones, which are gone", () => {
     expect(seen.rows.length).toBe(Object.values(FAMILIES).reduce((a, b) => a + b, 0));
     for (const [id, count] of Object.entries(FAMILIES)) expect(rowsOf(seen, id as FamilyId).length, id).toBe(count);
     for (const card of seen.index.INTRO_CARDS) expect(RETIRED, card.card).not.toContain(card.family);
@@ -257,12 +257,12 @@ describe("R5835000 the eight spell families' intros share what the issue asks of
     expect(offenders).toEqual([]);
   });
 
-  it("R5835000 quotes the motif in none of the 74: no six notes in a row step out one of its contours", () => {
+  it("R5835000 quotes the motif in none of the 85: no six notes in a row step out one of its contours", () => {
     const quoting = seen.rows.filter((card) => quotesMotif(seen, songOf(seen, card)));
     expect(quoting.map((card) => card.card)).toEqual([]);
   });
 
-  it("R5835000 gives each card an intro of its own: no two of the 74 share a melody or a score", () => {
+  it("R5835000 gives each card an intro of its own: no two of the 85 share a melody or a score", () => {
     const melodies = new Set(seen.rows.map((card) => JSON.stringify((card.tune?.melody ?? []).map(([d, b]) => [d, b]))));
     expect(melodies.size).toBe(seen.rows.length);
     const scores = new Set(

@@ -40,6 +40,8 @@ const HYMN = {
   spirits: [[4, 1.5], [5, 0.5], [4, 1], [2, 1]],
   quarry: [[2, 0.5], [4, 0.5], [2, 1], [0, 1], [-1, 1]],
   prayer: [[4, 2], [2, 1], [1, 1]],
+  night: [[0, 2], [2, 1], [0, 1]],
+  snap: [[4, 0.5], [4, 0.5], [2, 1], [5, 2]],
 };
 const HYMN_AFTER = {
   a: [[2, 1], [1, 1], [0, 2]],
@@ -80,6 +82,8 @@ const VOID = {
   minds: [[0, 1], [2, 1], [4, 1], [2, 1]],
   map: [[7, 2], [6, 1], [4, 1]],
   through: [[4, 1], [7, 1], [9, 1], [7, 1]],
+  frost: [[4, 1.5], [2, 0.5], [1, 2]],
+  black: [[0, 2], [-1, 1], [1, 1]],
 };
 const VOID_AFTER = {
   a: [[3, 1], [2, 1], [1, 1], [0, 1]],
@@ -271,15 +275,29 @@ export const CARDS = [
     // A datacenter nobody approved, Claude's Datacenter itself, built by force: its racket's street band, the tonic hammered in like piles and the band stepping round the site.
     tune: { tonic: "E", mode: "minor", bpm: 132, prog: PROG.minor, melody: [[0, 0.5], [0, 0.5], [0, 0.5], [4, 0.5], [0, 0.5], [0, 0.5], [5, 1], [4, 1], [2, 0.5], [1, 0.5], [0, 2]] },
   },
-  // ---- Vainglorious (#8017): derived; Frozen Through Time's winters, each chosen from its cold so the five are not one sound ----
-  // The first cold out of the dark sky: the cosmos family's stars.
-  { card: "vainglorious-215-1", family: "cosmos", name: "The First Winter", set: "Vainglorious", type: "Spell", tags: ["Token"], rarity: "Legendary" },
-  // The second winter, the long night sung through: the hymn family.
-  { card: "vainglorious-215-2", family: "hymn", name: "The Second Winter", set: "Vainglorious", type: "Spell", tags: ["Token"], rarity: "Legendary" },
-  // The third winter, the sky gone black and still: the cosmos family again, by its own id.
-  { card: "vainglorious-215-3", family: "cosmos", name: "The Third Winter", set: "Vainglorious", type: "Spell", tags: ["Token"], rarity: "Legendary" },
-  // A cold that snaps shut at once: the tripwire family's sprung line.
-  { card: "vainglorious-215-4", family: "tripwire", name: "Coldsnap", set: "Vainglorious", type: "Spell", tags: ["Token"], rarity: "Legendary" },
-  // Ground frozen fast and never letting go: the snare family's held trap.
-  { card: "vainglorious-215-5", family: "snare", name: "Permafrost", set: "Vainglorious", type: "Spell", tags: ["Token"], rarity: "Legendary" },
+  {
+    card: "vainglorious-215-1", family: "cosmos", name: "The First Winter", set: "Vainglorious", type: "Spell", tags: ["Token"], rarity: "Legendary",
+    // The first cold out of a dark sky: a long note sinking.
+    tune: { tonic: "B", mode: "minor", bpm: 98, prog: PROG.minor, melody: [...VOID.frost, ...VOID_AFTER.a] },
+  },
+  {
+    card: "vainglorious-215-2", family: "hymn", name: "The Second Winter", set: "Vainglorious", type: "Spell", tags: ["Token"], rarity: "Legendary",
+    // The long night sung through: the choir holds, steps, comes home.
+    tune: { tonic: "D", mode: "mixolydian", bpm: 100, prog: PROG.mixolydian, melody: [...HYMN.night, ...HYMN_AFTER.b] },
+  },
+  {
+    card: "vainglorious-215-3", family: "cosmos", name: "The Third Winter", set: "Vainglorious", type: "Spell", tags: ["Token"], rarity: "Legendary",
+    // The sky gone black: the tonic held, a step below, a step back.
+    tune: { tonic: "A", mode: "harmonic", bpm: 96, prog: PROG.harmonic, melody: [...VOID.black, ...VOID_AFTER.e] },
+  },
+  {
+    card: "vainglorious-215-4", family: "hymn", name: "Coldsnap", set: "Vainglorious", type: "Spell", tags: ["Token"], rarity: "Legendary",
+    // A sudden frost: two quick notes, then a held one cracking upward.
+    tune: { tonic: "F", mode: "lydian", bpm: 104, prog: PROG.lydian, melody: [...HYMN.snap, ...HYMN_AFTER.f] },
+  },
+  {
+    card: "vainglorious-215-5", family: "snare", name: "Permafrost", set: "Vainglorious", type: "Spell", tags: ["Token"], rarity: "Legendary",
+    // Ground frozen fast: the reed stuck on its note, never let go.
+    tune: { tonic: "Db", mode: "harmonic", bpm: 112, prog: PROG.harmonic, melody: [[0, 1], [0, 1], [1, 0.5], [0, 0.5], [-1, 1], [3, 1.5], [2, 0.5], [1, 1], [0, 1]] },
+  },
 ];

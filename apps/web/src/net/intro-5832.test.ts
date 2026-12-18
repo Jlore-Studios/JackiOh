@@ -270,7 +270,7 @@ describe("R5832000–R5832004 the playful families' card intros are jokes you ca
   });
 
   it("R5832000 the Quickdraw intros are a western showdown", () => {
-    expect(seen.cards.filter((card) => card.family === "quickdraw").length).toBe(14);
+    expect(seen.cards.filter((card) => card.family === "quickdraw").length).toBe(15);
     checkFamily(seen, "quickdraw", "R5832000");
   });
 
