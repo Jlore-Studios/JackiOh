@@ -64006,6 +64006,13 @@
         "sha": "25954a68c148b97ae97024f51c10dded206f5589",
         "tiers": {}
       }
+    },
+    "8271": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-18T12:50:57Z",
+      "issue": 8008,
+      "kind": "revise"
     }
   },
   "labels_synced": "0aed8839a3551c80",
