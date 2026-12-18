@@ -62314,24 +62314,13 @@
       "taken_asks": [],
       "verdict_rounds": 2,
       "votes": {
-        "approvals": [
-          "claude"
-        ],
+        "approvals": [],
         "builder": "claude",
         "built_by": "claude-4",
         "rejections": [],
-        "reviews": [
-          {
-            "family": "claude",
-            "provider": "claude-4",
-            "run": "50295058092",
-            "tier": "strong"
-          }
-        ],
-        "sha": "373673f18a07ffa4ca7451f397e391b750d69b8d",
-        "tiers": {
-          "claude": "strong"
-        }
+        "reviews": [],
+        "sha": "f88373fd297c9fd11adf5e04868d748d1be21e9c",
+        "tiers": {}
       }
     },
     "8242": {
