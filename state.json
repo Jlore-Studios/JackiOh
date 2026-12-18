@@ -91224,7 +91224,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "8298": {
+        "at": "2026-12-18T17:39:35Z",
+        "why": "Confirmed on main: engine.ts:79 builds the load failure with String(cause), doubling the Error prefix, while every sibling (practice/host.ts:87, practice.worker.ts:35) uses messageOf."
+      }
+    },
     "auto_approved": [
       "2026-12-17T15:32:18Z",
       "2026-12-17T15:32:18Z",
