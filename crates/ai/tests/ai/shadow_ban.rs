@@ -3173,6 +3173,115 @@ mod r8153000_a_play_counts_its_turn {
     }
 }
 
+mod r8301000_a_play_from_the_graveyard_counts {
+    use super::*;
+
+    /// S #21 Moonberry: a (1) Spell with its own Flashback (R783012), so it is playable from the graveyard.
+    const MOONBERRY: &str = "stinkyscape-021";
+    const BODY: &str = "core-008";
+
+    fn turn(p1: Value) -> GameState {
+        jackioh_cards::register_all();
+        scenario(json!({ "seed": "r8301000", "p1": p1 })).state().clone()
+    }
+
+    fn tracked(def_id: &str) -> Vec<SweepStats> {
+        vec![json_as::<SweepStats>(stats(
+            json!({ "defId": def_id, "drawnGames": 0 }),
+        ))]
+    }
+
+    /// The `Play` `legal_actions` lists for the AI's graveyard copy of `def_id`, if any.
+    fn graveyard_play(state: &GameState, def_id: &str) -> Option<ActionBody> {
+        let id = state.players[AI]
+            .graveyard
+            .iter()
+            .find(|card| card.def_id == def_id)
+            .map(|card| card.id.clone())?;
+        legal_actions(state, AI)
+            .into_iter()
+            .find(|action| matches!(action, ActionBody::Play { instance_id, .. } if *instance_id == id))
+    }
+
+    /// (affordable, playable, plays).
+    fn counts(cards: &[SweepStats]) -> (i32, i32, i32) {
+        (cards[0].affordable_turns, cards[0].playable_turns, cards[0].plays)
+    }
+
+    #[test]
+    fn r8301000_a_play_from_the_graveyard_counts_a_play_and_its_evaluation_change() {
+        let before = turn(json!({ "graveyard": [MOONBERRY], "mana": 3 }));
+        let play = graveyard_play(&before, MOONBERRY).expect("Flashback lists the graveyard play");
+        let result = reduce(
+            &before,
+            &Action::new(play.clone(), AI, "r8301000-play".to_string()),
+        );
+        assert_eq!(result.error, None);
+        let after = result.state;
+
+        let mut cards = tracked(MOONBERRY);
+        let mut marks = SweepMarks::default();
+        record_sweep_action(&mut cards, &mut marks, &before, &after, AI, AI, &play);
+        assert_eq!(counts(&cards), (0, 1, 1));
+        assert_eq!(cards[0].eval_delta_count, 1);
+        let delta = evaluate(&after, AI, NextSwing::Enemy, &AI_EVAL)
+            - evaluate(&before, AI, NextSwing::Enemy, &AI_EVAL);
+        assert_eq!(cards[0].eval_delta_sum, delta);
+        assert!(!never_swept(&cards[0]));
+    }
+
+    #[test]
+    fn r8301000_a_turn_start_with_the_card_playable_only_from_the_graveyard_counts_a_playable_turn_and_no_affordable_turn()
+     {
+        let state = turn(json!({ "graveyard": [MOONBERRY], "mana": 3 }));
+        assert!(graveyard_play(&state, MOONBERRY).is_some());
+        let mut cards = tracked(MOONBERRY);
+        let mut marks = SweepMarks::default();
+        record_sweep_turn(&mut cards, &mut marks, &state, AI);
+        assert_eq!(counts(&cards), (0, 1, 0));
+        // A second turn start on the same turn counts nothing.
+        record_sweep_turn(&mut cards, &mut marks, &state, AI);
+        assert_eq!(counts(&cards), (0, 1, 0));
+    }
+
+    #[test]
+    fn r8301000_a_graveyard_card_with_no_legal_play_counts_nothing() {
+        let state = turn(json!({ "graveyard": [BODY], "mana": 3 }));
+        assert!(graveyard_play(&state, BODY).is_none());
+        let mut cards = tracked(BODY);
+        let mut marks = SweepMarks::default();
+        record_sweep_turn(&mut cards, &mut marks, &state, AI);
+        assert_eq!(counts(&cards), (0, 0, 0));
+        assert!(marks.is_empty());
+    }
+
+    #[test]
+    fn r8301000_a_hand_copy_and_a_graveyard_copy_count_affordable_from_the_hand_and_playable_once() {
+        let state = turn(json!({ "hand": [MOONBERRY], "graveyard": [MOONBERRY], "mana": 3 }));
+        let mut cards = tracked(MOONBERRY);
+        let mut marks = SweepMarks::default();
+        record_sweep_turn(&mut cards, &mut marks, &state, AI);
+        assert_eq!(counts(&cards), (1, 1, 0));
+        let play = graveyard_play(&state, MOONBERRY).expect("Flashback lists the graveyard play");
+        record_sweep_action(&mut cards, &mut marks, &state, &state, AI, AI, &play);
+        assert_eq!(counts(&cards), (1, 1, 1));
+    }
+
+    #[test]
+    fn r8301000_a_graveyard_play_on_a_turn_its_start_missed_backfills_playable_and_not_affordable() {
+        let start = turn(json!({ "hand": ["core-005"] }));
+        let buried = turn(json!({ "graveyard": [MOONBERRY], "mana": 3 }));
+        assert_eq!(start.turn, buried.turn);
+        let mut cards = tracked(MOONBERRY);
+        let mut marks = SweepMarks::default();
+        record_sweep_turn(&mut cards, &mut marks, &start, AI);
+        assert_eq!(counts(&cards), (0, 0, 0));
+        let play = graveyard_play(&buried, MOONBERRY).expect("Flashback lists the graveyard play");
+        record_sweep_action(&mut cards, &mut marks, &buried, &buried, AI, AI, &play);
+        assert_eq!(counts(&cards), (0, 1, 1));
+    }
+}
+
 /// R390: the verdict the analysis notebooks re-judge in `analysis/jackioh_records` (`_pass2_flags`,
 /// `_pass2_half_flags`), pinned row by row. `analysis/fixtures/sweep-verdict.expected.json` is held to
 /// `sweep-verdict.jsonl` here and `load_sweep_pass2` is held to the same rows in `analysis/tests`, so a

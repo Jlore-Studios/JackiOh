@@ -201,15 +201,16 @@ pub struct SweepStats {
     pub face: SweepFace,
     pub games: i32,
     pub drawn_games: i32,
-    /// R186: AI turn starts with the card affordable in hand, and its played turns those missed (R8153000).
+    /// R186: AI turn starts with the card affordable in hand, and its turns played from hand those missed
+    /// (R8153000, R8301000).
     pub affordable_turns: i32,
     /// R6622000: 1 per game in which the AI seat drew the card as a cast-on-draw card and its cast resolved,
     /// so a card that never sits in a hand still has evidence. A zero count is left out of the line, so a
     /// line with none reads as it did before.
     #[serde(default, skip_serializing_if = "is_zero")]
     pub draw_cast_games: i32,
-    /// R2425000: AI turn starts on which `legal_actions` listed a play of the card from hand, and turns the
-    /// AI played it on that their start did not count (R8153000).
+    /// R2425000: AI turn starts on which `legal_actions` listed a play of the card from any zone
+    /// (R8301000), and turns the AI played it on that their start did not count (R8153000).
     #[serde(default)]
     pub playable_turns: i32,
     pub plays: i32,
@@ -692,8 +693,9 @@ fn count_once(marks: &mut IndexMap<String, i32>, def_id: &str, turn: i32, count:
 }
 
 /// R6496000: what a play and an Activate by the AI seat add to the sweep's counters. A `Play` of a tracked
-/// card counts in `plays` (`record_sweep_play`), notes its instance with the turn it landed, and counts that
-/// turn affordable and playable if its turn start did not (R8153000); an `Activate` of a tracked card's
+/// card from any zone (R8301000) counts in `plays` (`record_sweep_play`), notes its instance with the turn it
+/// landed, and counts that turn playable, and affordable when played from hand, if its turn start did not
+/// (R8153000); an `Activate` of a tracked card's
 /// instance counts in `uses`, and in `landed_uses` once when that instance was played this very turn. Any
 /// other action, and any action of the other seat, counts nowhere. No flag reads `uses` or `landed_uses`.
 pub fn record_sweep_action(
@@ -710,21 +712,24 @@ pub fn record_sweep_action(
     }
     match action {
         ActionBody::Play { instance_id, .. } => {
-            let played_def = zone_cards(before, ai_seat, OffFieldZone::Hand)
-                .iter()
-                .find(|instance| instance.id == *instance_id)
-                .map(|card| card.def_id.clone());
+            let played_def = find_instance(before, instance_id).map(|card| card.def_id.clone());
             if let Some(played_def) = played_def
                 && let Some(stats) = cards.iter_mut().find(|entry| entry.def_id == played_def)
             {
                 record_sweep_play(stats, before, after, ai_seat);
                 marks.landed.insert(instance_id.clone(), before.turn);
-                count_once(
-                    &mut marks.affordable,
-                    &played_def,
-                    before.turn,
-                    &mut stats.affordable_turns,
-                );
+                if before.players[ai_seat]
+                    .hand
+                    .iter()
+                    .any(|card| card.id == *instance_id)
+                {
+                    count_once(
+                        &mut marks.affordable,
+                        &played_def,
+                        before.turn,
+                        &mut stats.affordable_turns,
+                    );
+                }
                 count_once(
                     &mut marks.playable,
                     &played_def,
@@ -749,29 +754,31 @@ pub fn record_sweep_action(
 }
 
 /// R2425000: one AI turn start, counted into each of `cards`: an affordable turn when `seat` holds an
-/// instance at an `effective_cost` within its mana, a playable turn when `legal_actions` lists a `Play` of
-/// one in hand (as `play_sweep_game` counts a play), each marked in `marks`. Runs only when one is in hand.
+/// instance in hand at an `effective_cost` within its mana, a playable turn when `legal_actions` lists a
+/// `Play` of one from any zone (R8301000), each marked in `marks`. Runs only when one is in hand or graveyard,
+/// the zones `legal_actions` plays from.
 pub fn record_sweep_turn(
     cards: &mut [SweepStats],
     marks: &mut SweepMarks,
     state: &GameState,
     seat: PlayerId,
 ) {
-    let mana = state.players[seat].mana.current;
-    let hand = zone_cards(state, seat, OffFieldZone::Hand);
-    if !cards
-        .iter()
-        .any(|stats| hand.iter().any(|card| card.def_id == stats.def_id))
-    {
+    let side = &state.players[seat];
+    let mana = side.mana.current;
+    let hand = &side.hand;
+    if !cards.iter().any(|stats| {
+        hand.iter()
+            .chain(side.graveyard.iter())
+            .any(|card| card.def_id == stats.def_id)
+    }) {
         return;
     }
-    let playable: Vec<&str> = legal_actions(state, seat)
+    let playable: Vec<String> = legal_actions(state, seat)
         .iter()
         .filter_map(|action| match action {
-            ActionBody::Play { instance_id, .. } => hand
-                .iter()
-                .find(|card| card.id == *instance_id)
-                .map(|card| card.def_id.as_str()),
+            ActionBody::Play { instance_id, .. } => {
+                find_instance(state, instance_id).map(|card| card.def_id.clone())
+            }
             _ => None,
         })
         .collect();
@@ -786,7 +793,7 @@ pub fn record_sweep_turn(
                 &mut stats.affordable_turns,
             );
         }
-        if playable.contains(&stats.def_id.as_str()) {
+        if playable.contains(&stats.def_id) {
             count_once(
                 &mut marks.playable,
                 &stats.def_id,
