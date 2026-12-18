@@ -118,7 +118,9 @@ pub const AI_FINALIST_RESERVE_DIVISOR: usize = 2;
 /// roll or move the seat's library once every finalist loses on every world it was scored on; each is paid
 /// from the nodes left, so the decision's budget binds first (at `AI_BUDGET`, 12 worlds in all). Without a
 /// cap, a "no limit" budget would sample forever. A plain const since `AiSearch` derives `Eq`. Deal screen
-/// (400 games): inconclusive, edge 0.01 (−0.004 to 0.024), 2 decided; the scene tests settle it (R4319000).
+/// of R7066000 as a whole (400 games): inconclusive, edge 0.01 (−0.004 to 0.024), 2 decided. #7885, the
+/// extra worlds alone at 0: fork screen on improve-dev, 200 trunk games, 9 forks, 4 live, edge 0.0 (-0.053
+/// to +0.053) vs control a48ea080a: inconclusive (R4319000). So it stays 9, settled by the scene tests.
 pub const AI_LOST_EXTRA_WORLDS: usize = 9;
 
 /// R5865501: the reseeded copies of each world a lethal line must also win on when a chance crit could roll
@@ -1835,7 +1837,9 @@ pub const AI_EVAL: EvalWeights = EvalWeights {
     // counted an eighth of its 12/12, below its card in hand, and Hard played it in 2 of 30 playable
     // turns. Screen inconclusive (R4319000); its scene test holds at 0.75.
     slumber_turn_share: 0.75,
-    // R2380000: an untuned start, as #1886's are: an effect's wake at half.
+    // R2380000: an untuned start, as #1886's are: an effect's wake at half. #7953, at 0.75: starship_equip.rs's
+    // r4799003_ launch scene and miners.rs's Ice Miner Mk5 float scene fail, so it stays 0.5; its fork screen on
+    // improve-dev vs control df55b570d stopped unread at 11 of 200 trunk games (13 forks).
     slumber_waiting_share: 0.5,
     // R2424000: an untuned start, as R2380000's shares are. #7975, at 0.75: miners.rs's
     // `ice_miner_mk5_yields_to_float_where_floating_scores_higher` and search.rs's
