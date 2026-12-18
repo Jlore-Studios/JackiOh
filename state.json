@@ -60702,6 +60702,7 @@
       "queued_at": "2026-12-18T06:59:50Z",
       "run_id": "50244742098",
       "runs_on": "ubuntu-latest",
+      "spot_check_n": 1210,
       "started_at": "2026-12-18T07:01:59Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -87418,9 +87419,33 @@
         "title": "Patch: The Power to Punish's Radiant doom takes only the enemy Units there at activation",
         "tries": 0,
         "verdict": "clean"
+      },
+      {
+        "approver": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-7",
+          "tier": "strong"
+        },
+        "builder": {
+          "family": "claude",
+          "provider": "claude-7"
+        },
+        "difficulty": "medium",
+        "every": 5,
+        "head": "f9a9e0fff3739da97255fe21daff6b09960f1564",
+        "issue": 8185,
+        "merged_at": "2026-12-18T08:21:44Z",
+        "n": 1210,
+        "pr": 8212,
+        "queued_at": "2026-12-18T08:21:44Z",
+        "sha": "b36491148dfa4151291017603200c4cb2676bc2e",
+        "status": "queued",
+        "title": "Patch: the FvH #92 row reads the Log2 reach its rulings decided",
+        "tries": 0
       }
     ],
-    "count": 1209
+    "count": 1210
   },
   "statistics": {
     "at": "2026-12-18T08:18:20Z"
