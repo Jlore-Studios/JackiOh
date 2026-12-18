@@ -57742,20 +57742,19 @@
         "reason": "rated difficulty:hard on muse-spark-1.3-contributor, which needs a stronger model to plan it: it stopped at the rating",
         "trail": "- <!-- bot: {\"difficulty\": \"hard\", \"why\": \"Rule 2 (its decisions or its search, crates/ai/src/) decides it because the change lists felinorsvshumans-092 in discount_def_ids and adds beam discount-line tests in crates/ai.\"}\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-8152 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-8152/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
       "live": "planning",
-      "owner": "muse-1",
-      "owner_since": "2026-12-17T23:53:02Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "owner": "claude-3",
+      "owner_since": "2026-12-18T00:27:49Z",
+      "owner_why": "handed off from `muse-1`: its owner `muse-1` has no strong seat, which it needs",
       "pending_request": false,
-      "provider": "muse-1",
+      "provider": "claude-3",
       "queued_at": "2026-12-17T23:53:31Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "50187873235",
+      "run_id": "pending:b4fdfbca-1797553618",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-17T23:57:21Z",
+      "started_at": "2026-12-18T00:27:49Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -58392,9 +58391,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-18T00:26:43Z",
+    "at": "2026-12-18T00:27:49Z",
     "url": "",
-    "what": "build #8127 on claude-1"
+    "what": "plan #8152 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-17T23:59:19Z",
