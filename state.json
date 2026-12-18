@@ -54277,10 +54277,14 @@
         "approvals": [],
         "builder": "claude",
         "built_by": "claude-6",
-        "rejections": [],
+        "rejections": [
+          "claude"
+        ],
         "reviews": [],
         "sha": "fce23d8c9a3d1f019b8908f76590d0024f406d95",
-        "tiers": {}
+        "tiers": {
+          "claude": "strong"
+        }
       }
     },
     "8289": {
