@@ -62249,32 +62249,13 @@
       "taken_asks": [],
       "verdict_rounds": 0,
       "votes": {
-        "approvals": [
-          "muse",
-          "claude"
-        ],
-        "builder": "muse",
-        "built_by": "muse-2",
+        "approvals": [],
+        "builder": "claude",
+        "built_by": "claude-3",
         "rejections": [],
-        "reviews": [
-          {
-            "family": "muse",
-            "provider": "muse-2",
-            "run": "50270347571",
-            "tier": "medium"
-          },
-          {
-            "family": "claude",
-            "provider": "claude-4",
-            "run": "50272922469",
-            "tier": "medium"
-          }
-        ],
-        "sha": "7f386b741dfedc5df3d0d497335f910b0e5c1659",
-        "tiers": {
-          "claude": "medium",
-          "muse": "medium"
-        }
+        "reviews": [],
+        "sha": "2479727f6d83b0527331537f15ac3c89449099ef",
+        "tiers": {}
       }
     },
     "8240": {
