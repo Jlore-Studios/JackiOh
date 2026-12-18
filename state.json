@@ -58407,9 +58407,11 @@
     "8167": {
       "action": "review",
       "asks": [],
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-18T00:25:31Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-18T00:38:20Z",
         "family": "muse",
@@ -58419,6 +58421,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: notebook 03 gives every AI lane its own color\"} -->\n- # What changed\n- Cell 19 of `analysis/notebooks/03-ai-sweep-and-generations.ipynb` mapped only `improve` and `unban`, so `port`, `meditative`, `learn` and `hand` all fell back to AQUA and shared one green. `LANE_COLOR` now names all six lanes `load_generations` can emit, keeping `improve` blue (`#2a78d6`) and `unba\u2026\n- # Testing\n- - `uv run --project analysis pytest analysis/tests/test_notebooks.py -k own_color`: 1 passed.\n- - `uv run --project analysis pytest analysis/tests`: 138 passed (includes the fixture run and the committed-notebook-holds-no-outputs test, so the notebook is committed without outputs).\n- - Real-history probe (scratch `/tmp/probe_lanes.py`, not delivered): executing the notebook with `JACKIOH_REPO=.` gives `hand #8a5a1e`, `learn #c93a5e`, `meditative #7b4fc4`, `unban #eb6834` \u2014 all distinct. `improve.jsonl` is currently empty and `generation.json` is hand gen 14, so `port`/`improve`\u2026\n- - `git diff` shows source lines only in the two touched files; no Rust, spec, or web files changed, so no clippy/fmt/spec-check gate applies (no ruling added or cited).\n- # Decisions\n- - Six lanes, not five: the judge required `learn` too, and `port` gets an explicit entry so a future history lane can never silently share a color again.\n- - Unknown-lane fallback to AQUA kept rather than raising: a new lane still renders instead of breaking the notebook, and the docstring now says so (rejected alternative: `KeyError` on unmapped lanes).\n- - Which new hue goes to which lane is arbitrary; all three are dark, mutually distinct, and clear of blue/orange/teal.\n- - I installed `uv` via `pip install --user uv` and ran `uv sync --frozen` to get the pinned venv; no manifest or lockfile changed.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-8155 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-8155/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 8155,
       "kind": "review",
       "live": "reviewing",
