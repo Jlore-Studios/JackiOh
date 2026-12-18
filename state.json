@@ -87556,7 +87556,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "8219": {
+        "at": "2026-12-18T08:01:04Z",
+        "why": "Confirmed: the LogItem memo (Log.tsx:69) always misses on window rows because shown rebuilds each wrapper via spread (Log.tsx:193-197); keep the cache key to line plus face and measure render counts before and after."
+      }
+    },
     "auto_approved": [
       "2026-12-17T07:58:40Z",
       "2026-12-17T07:58:40Z",
