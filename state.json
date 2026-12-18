@@ -51359,13 +51359,24 @@
       "taken_asks": [],
       "verdict_rounds": 1,
       "votes": {
-        "approvals": [],
-        "builder": "claude",
-        "built_by": "claude-1",
+        "approvals": [
+          "muse"
+        ],
+        "builder": "",
+        "built_by": "",
         "rejections": [],
-        "reviews": [],
-        "sha": "9adb6fbcc497d87f60a56c2a0019b8462892d23a",
-        "tiers": {}
+        "reviews": [
+          {
+            "family": "muse",
+            "provider": "muse-3",
+            "run": "50307359360",
+            "tier": "medium"
+          }
+        ],
+        "sha": "6e84c93382735fdc6e9cf535d04264762f019d96",
+        "tiers": {
+          "muse": "medium"
+        }
       }
     },
     "7949": {
