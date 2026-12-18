@@ -57983,7 +57983,8 @@
     "8159": {
       "owner": "muse-3",
       "owner_since": "2026-12-18T00:01:37Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "8160": {
       "owner": "muse-3",
@@ -84482,13 +84483,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-21T04:25:04Z",
-        "number": 4377,
-        "title": "Patch: card controls announce the card's full rules text to screen readers",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-21T04:24:04Z",
         "number": 4370,
         "title": "Patch: a Duos hotseat spec folds its log through the replay check",
@@ -85879,6 +85873,13 @@
         "at": "2026-12-18T00:01:51Z",
         "number": 8158,
         "title": "Patch: the replay raster worker reads failure messages through messageOf",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-18T00:02:01Z",
+        "number": 8159,
+        "title": "Patch: the lobby Copy link button names a share or copy that failed",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
