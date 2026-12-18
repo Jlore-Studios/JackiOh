@@ -66029,6 +66029,15 @@
       },
       "failures": 0,
       "forced": false,
+      "handoff": {
+        "at": "2026-12-18T20:21:31Z",
+        "family": "claude",
+        "kind": "plan",
+        "notes": "# Plan (sonnet, medium)\n\nRating: the change alters the AI's decisions and search pricing in `crates/ai/src/evaluate.rs`, which is rule 2, so it is hard. Per the instructions I write no plan and stop here.\n\n<!-- bot: {\"difficulty\": \"hard\", \"why\": \"Rule 2: the change prices a tutored card in the AI's evaluation/search (crates/ai/src/evaluate.rs), changing its decisions, and needs a fork-screen to keep it.\"} -->\n\n# Notes\n\n",
+        "provider": "claude-3",
+        "reason": "planned on sonnet",
+        "trail": "- said: Rating: the change alters the AI's decisions and search pricing in `crates/ai/src/evaluate.rs`, which is rule 2, so it is hard. Per the instructions I write no plan and stop here. <!-- bot: {\"difficulty\": \"hard\", \"why\": \"Rule 2: the change prices a tutored card in the AI's evaluation/search (crates\u2026"
+      },
       "interruptions": 0,
       "kind": "build",
       "live": "planning",
