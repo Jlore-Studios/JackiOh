@@ -52766,16 +52766,12 @@
       "failures": 0,
       "file_wait": {
         "behind": [
-          8002
+          8243
         ],
-        "building": [
-          8002
-        ],
+        "building": [],
         "ends": "2026-12-18T11:21:49Z",
         "paths": [
           "crates/cards/card-text.yaml",
-          "crates/cards/flavour.json",
-          "crates/cards/chinese.json",
           "apps/web/src/audio/voice-text.json"
         ],
         "since": "2026-12-18T09:21:49Z"
