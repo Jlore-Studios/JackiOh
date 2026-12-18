@@ -66006,18 +66006,26 @@
       "taken_asks": []
     },
     "8324": {
+      "action": "plan",
+      "asks": [],
       "failures": 0,
       "forced": false,
       "interruptions": 0,
       "kind": "build",
-      "owner": "muse-2",
-      "owner_since": "2026-12-18T20:24:20Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "live": "planning",
+      "owner": "claude-3",
+      "owner_since": "2026-12-18T20:59:46Z",
+      "owner_why": "handed off from `muse-2`: `muse-2` 5-hour usage is 98%, too close to its 100% cap to start a long run (it starts under 95%); it resets at 2026-12-18T22:18:00Z",
       "pending_request": false,
+      "provider": "claude-3",
       "queued_at": "2026-12-18T20:24:41Z",
       "requested_by": "jgoetzmann-bot",
+      "run_id": "pending:17c96290-1797627552",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-18T20:59:46Z",
       "stop_requested": false,
-      "suggestion": true
+      "suggestion": true,
+      "taken_asks": []
     },
     "8325": {
       "action": "review",
@@ -66206,9 +66214,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-18T20:55:55Z",
+    "at": "2026-12-18T20:59:46Z",
     "url": "",
-    "what": "plan #8230 on claude-3"
+    "what": "plan #8324 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-18T20:52:10Z",
