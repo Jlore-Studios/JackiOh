@@ -59320,7 +59320,8 @@
     "8182": {
       "owner": "muse-3",
       "owner_since": "2026-12-18T03:09:38Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "8183": {
       "owner": "muse-3",
@@ -85784,13 +85785,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-22T16:01:54Z",
-        "number": 4450,
-        "title": "Patch: the engine module and the scene data that load before any card shows have a download budget, held on every pull request as the first load's is",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-22T01:20:38Z",
         "number": 4425,
         "title": "Patch: the fuzz plays practice sandbox games, using the sandbox's tools at random mid-game",
@@ -87183,6 +87177,13 @@
         "title": "Patch: practice offers a Beginner opponent below Easy, one that starts behind",
         "verdict": "came to nothing",
         "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-18T03:09:50Z",
+        "number": 8182,
+        "title": "Patch: the perf corpus pins the gate's dealt, last-boards, glitch-boards and format games",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
       }
     ],
     "declined": [
