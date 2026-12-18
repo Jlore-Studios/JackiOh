@@ -1803,8 +1803,10 @@ pub const AI_EVAL: EvalWeights = EvalWeights {
     // play a lone Imprisoned Ship Smith and plays a Felinor Token over Imprisoned Cosmality.
     awaken: 1.0,
     // R4648000: untuned starts, as R2688000's: half the evolution a card's closeness reaches, and a card
-    // waiting on an event a quarter of the way there. #7976 screens 0.75 on the improve-dev fork screen.
-    evolve: 0.75,
+    // waiting on an event a quarter of the way there. #7976, at 0.75: fork screen on improve-dev, 200
+    // trunk games, 1 fork, 1 live, edge -0.250 (-1.000 to +1.000) vs control 157628f10: inconclusive
+    // (R4319000); reverted.
+    evolve: 0.5,
     evolve_event_share: 0.25,
     // R5247000: an untuned start, as R2688000's: half of what one of each event a unit's text answers
     // gives. #5247's screen at 0.5 was inconclusive (R4319000); its scenes hold 0.5. R7471000's backrow
