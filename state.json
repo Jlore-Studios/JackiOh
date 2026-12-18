@@ -53274,6 +53274,8 @@
         ],
         "building": [],
         "ends": "2026-12-18T11:59:57Z",
+        "lifted": true,
+        "lifted_at": "2026-12-18T12:00:44Z",
         "paths": [
           "apps/web/scripts/music/intros/index.mjs",
           "apps/web/src/audio/music-cards.json",
@@ -53282,7 +53284,8 @@
           "apps/web/src/audio/music-assets.test.ts",
           "apps/web/src/audio/constants.ts"
         ],
-        "since": "2026-12-18T09:59:57Z"
+        "since": "2026-12-18T09:59:57Z",
+        "why": "it waited 120 minutes behind #8256, the most an item waits for files it shares (`hold_minutes`), so it is built anyway"
       },
       "forced": false,
       "handoff": {
