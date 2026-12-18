@@ -1060,6 +1060,7 @@
       ]
     },
     "web tests": {
+      "issue": 8295,
       "recent": [
         true,
         true,
