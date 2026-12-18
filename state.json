@@ -91384,7 +91384,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "8299": {
+        "at": "2026-12-18T17:48:47Z",
+        "why": "Confirmed OptionDrag.tsx:98 and CraftEditor.tsx:262 commit per pointermove while DragLayer and DeckDrag coalesce to one frame write, so keep the plan to those two ghosts and their tests."
+      }
+    },
     "auto_approved": [
       "2026-12-17T18:01:05Z",
       "2026-12-17T18:26:25Z",
