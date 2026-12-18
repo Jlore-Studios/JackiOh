@@ -61314,6 +61314,13 @@
     "8216": {
       "action": "plan",
       "asks": [],
+      "build_next": {
+        "from_run": "50249553606",
+        "model": "muse-spark-1.3-contributor",
+        "provider": "muse-2",
+        "since": "2026-12-18T07:44:16Z",
+        "until": "2026-12-18T08:14:16Z"
+      },
       "difficulty_by": {
         "at": "2026-12-18T07:44:06Z",
         "difficulty": "medium",
