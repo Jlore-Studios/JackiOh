@@ -62858,10 +62858,13 @@
         ],
         "building": [],
         "ends": "2026-12-18T16:05:01Z",
+        "lifted": true,
+        "lifted_at": "2026-12-18T15:44:20Z",
         "paths": [
           "apps/web/src/game/Result.tsx"
         ],
-        "since": "2026-12-18T14:05:01Z"
+        "since": "2026-12-18T14:05:01Z",
+        "why": "#7948, which it waited behind, no longer shares a file with it, so it may be built"
       },
       "forced": false,
       "handoff": {
