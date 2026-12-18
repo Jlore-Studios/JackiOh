@@ -175,10 +175,11 @@ fn fold(mut hash: u64, text: &str) -> u64 {
 /// [[R4579000]], [[R4579001]]: the day's deal is a pure function of the date and content, so the
 /// sweep's checksum pins it: any wording or draw-order change that keeps 20 well-shaped levels
 /// still moves this hash. A deliberate change to the deal re-records it: run this test, paste the
-/// value it prints, and note the change.
+/// value it prints, and note the change. Re-recorded when a Commander's health went to seven a level
+/// (R7203034).
 #[test]
 fn the_days_dealt_by_the_sweep_are_pinned() {
-    const GOLDEN: u64 = 0x0b75_b4b8_2144_1e13;
+    const GOLDEN: u64 = 0xae4c_3e0c_5df1_f37a;
     let content = set_content();
     let walked = year();
     let mut hash = 0xcbf2_9ce4_8422_2325_u64;
