@@ -2159,7 +2159,8 @@ async fn r7860018_a_disabled_token_is_listed_for_moderation() {
         data.tables.matches.push(row);
         data.tables.bot_conduct.push(game);
     }
-    let change = reassess(&app, token_id, now_ms()).await.expect("disabled");
+    let disabled_at = now_ms();
+    let change = reassess(&app, token_id, disabled_at).await.expect("disabled");
     assert_eq!(change.to, BotStanding::Disabled);
 
     let listed = expect(&app, "GET", "/api/admin/moderation", &tokens.dev, Value::Null, 200).await;
@@ -2169,6 +2170,8 @@ async fn r7860018_a_disabled_token_is_listed_for_moderation() {
     assert_eq!(accounts[0]["username"], "Admin2");
     assert_eq!(accounts[0]["tokenName"], "spammer");
     assert_eq!(accounts[0]["strikes"], json!(BOT_STRIKES_TO_REVIEW));
+    // When it was disabled, not when its earlier standing began.
+    assert_eq!(accounts[0]["disabledAt"], json!(disabled_at));
     assert!(
         accounts[0]["reasons"]
             .as_array()

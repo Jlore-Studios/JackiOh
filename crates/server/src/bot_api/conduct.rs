@@ -39,11 +39,12 @@ pub fn hour_start(at: i64) -> i64 {
 }
 
 /// R7860012: whether moving to `next` starts a new window: a throttle, a suspension and a return to
-/// probation are judged on the games after them only.
+/// probation are judged on the games after them only, and a disable stamps when it began, which the
+/// moderation list reports (R7860018).
 fn starts_window(next: BotStanding) -> bool {
     matches!(
         next,
-        BotStanding::Throttled | BotStanding::Suspended | BotStanding::Probation
+        BotStanding::Throttled | BotStanding::Suspended | BotStanding::Probation | BotStanding::Disabled
     )
 }
 
