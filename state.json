@@ -61335,6 +61335,7 @@
       "run_id": "50363692394",
       "runs_on": "ubuntu-latest",
       "source": "",
+      "spot_check_n": 1245,
       "started_at": "2026-12-18T18:44:11Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -92520,9 +92521,33 @@
         "title": "Patch: Vainglorious P2, the FX of Shooty Minion to The Forgotten",
         "tries": 0,
         "verdict": "clean"
+      },
+      {
+        "approver": {
+          "family": "claude",
+          "model": "sonnet",
+          "provider": "claude-7",
+          "tier": "medium"
+        },
+        "builder": {
+          "family": "muse",
+          "provider": "muse-4"
+        },
+        "difficulty": "medium",
+        "every": 5,
+        "head": "daebae32c1d77b91217a65aa93669893c913c7d8",
+        "issue": 8197,
+        "merged_at": "2026-12-18T20:48:25Z",
+        "n": 1245,
+        "pr": 8215,
+        "queued_at": "2026-12-18T20:48:25Z",
+        "sha": "4ec0327fa3e8d8ab31b2af90cf8c7f0e1ce543ad",
+        "status": "queued",
+        "title": "Patch: I14 branches answer the branch's own listed plays, reasons and lying attackers",
+        "tries": 0
       }
     ],
-    "count": 1244
+    "count": 1245
   },
   "statistics": {
     "at": "2026-12-18T20:44:55Z"
