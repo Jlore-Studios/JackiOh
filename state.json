@@ -57659,7 +57659,7 @@
       "taken_asks": []
     },
     "8153": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
       "difficulty_by": {
         "at": "2026-12-18T00:54:09Z",
@@ -57695,10 +57695,9 @@
         "reason": "planned on opus",
         "trail": "ead; grep -n \\\"pub mulligan:\\\" -B6 crates/engine/src/state.rs | head -12; grep -n \\\" pub turn: i32\\\" crates/engine/src/state.rs\", \"descripti\u2026\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-8153/crates/engine/src/state.rs\", \"offset\": 1846, \"limit\": 12}\n- Bash: {\"command\": \"grep -n \\\"R2425000\\\\|R186\\\\b\\\\|R390\\\\b\\\\|R6622000\\\\|R6496000\\\" spec/*.md | head -30; ls spec/rulings | grep -E \\\"R0186|R0390|R2425000|R6622000|R6496000\\\"; ls spec/pending | head\", \"descr\u2026\n- Bash: {\"command\": \"cat spec/rulings/R2425000.md; echo =====; cat spec/rulings/R6622000.md; echo =====; cat spec/pending/8053.md | head -30; echo ====; ls spec/rulings | grep -E \\\"^R8153\\\" \", \"description\":\u2026\n- Bash: {\"command\": \"grep -ln \\\"^#.*9\\\\.9\\\" spec/*.md; grep -n \\\"playable\\\\|affordable\\\\|draw-cast\\\\|unswept\\\\|Unswept\\\" spec/09-*.md | head -30\", \"description\": \"Find \\u00a79.9 counting text\"}\n- Bash: {\"command\": \"ls spec; grep -rln \\\"playableTurns\\\\|playable turns\\\" spec --include=*.md | grep -v rulings/ | grep -v history | head\", \"description\": \"List spec files and find counting text outside rul\u2026\n- Bash: {\"command\": \"grep -n \\\"playable\\\\|affordable\\\\|draw-cast\\\\|nswept\\\" spec/09-architecture/9.9-practice-ai.md | head -30; sed -n '/Adding a ruling/,/^## /p' spec/README.md | head -60\", \"description\": \"\u2026\n- Bash: {\"command\": \"grep -n \\\"never affordable\\\\|Unswept\\\\|unswept\\\" crates/ai/src/sweep.rs crates/tools/src/sweep.rs | head -30; grep -n \\\"fn judge_card\\\\|fn half_flags\\\\|fn sweep_flags\\\\|playable_turns\\\\|\u2026\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-8153/crates/ai/src/sweep.rs\", \"offset\": 390, \"limit\": 40}\n- Bash: {\"command\": \"grep -rn \\\"Quickdraw\\\" spec/06-keywords.md | head -5; grep -rln \\\"Quickdraw\\\" spec/06-keywords/ | head\", \"description\": \"Check whether Quickdraw allows plays on the other seat's turn\"}\n- Bash: {\"command\": \"grep -n \\\"Quickdraw\\\" spec/06-keywords/6.2-triggers-and-timing.md | head -5 | cut -c1-600\", \"description\": \"Read the Quickdraw keyword lines\"}\n- Bash: {\"command\": \"python3 -I -c \\\"\\nimport json\\nfor i,l in enumerate(open('analysis/fixtures/sweep-verdict.jsonl')):\\n if not l.strip(): continue\\n d=json.loads(l)\\n for c in d['cards']:\\n if c.get('affo\u2026\n- Bash: {\"command\": \"grep -n -i \\\"affordable\\\\|playable\\\\|unswept\\\" spec/rulings/R0186.md spec/rulings/R0390.md spec/rulings/R6496000.md spec/rulings/R1675000.md | cut -c1-500\", \"description\": \"Find counting\u2026\n- Bash: {\"command\": \"grep -n \\\"unswept\\\\|Unswept\\\\|never affordable\\\" crates/tools/src/sweep.rs crates/tools/tests/*.rs 2>/dev/null | grep -v \\\"^crates/tools/src/sweep.rs:\\\\(78\\\\|419\\\\|420\\\\|500\\\\|539\\\\|568\\\u2026\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-8153/crates/ai/tests/ai/shadow_ban.rs\", \"offset\": 2290, \"limit\": 60}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-8153/crates/ai/tests/ai/shadow_ban.rs\", \"offset\": 2380, \"limit\": 70}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-8153/crates/ai/tests/ai/shadow_ban.rs\", \"offset\": 2505, \"limit\": 50}\n- Bash: {\"command\": \"python3 -m uv --version 2>&1 | head -2; which uv 2>&1; python3 -c \\\"import pandas, pytest; print('pandas', pandas.__version__)\\\" 2>&1 | tail -1; ls analysis/.venv 2>&1 | head -2\", \"descr\u2026\n- Bash: {\"command\": \"grep -n \\\"def test_load_sweep_pass2_holds_flags_half_flags_and_status_to_the_rust_verdict_rows\\\" -A 40 analysis/tests/test_card_stats.py | head -60; python3 -I -c \\\"\\nimport json\\nrows=j\u2026\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-8153/analysis/tests/test_card_stats.py\", \"offset\": 1136, \"limit\": 70}\n- Bash: {\"command\": \"cat crates/ai/clippy.toml 2>/dev/null | grep -v \\\"^\\\\s*#\\\" | grep -i \\\"argument\\\\|threshold\\\" ; cat clippy.toml 2>/dev/null | grep -i \\\"argument\\\"; grep -n \\\"too_many_arguments\\\" -r crat\u2026\n- Bash: {\"command\": \"grep -rn \\\"sweep_card(\\\\|sweep_pass2(\\\\|run_sweep(\\\" crates/ai/tests crates/tools/src crates/tools/tests 2>/dev/null | head -20\", \"description\": \"Find tests that run real sweep games\"}\n- Bash: {\"command\": \"for l in 300 545 580 1505; do sed -n \\\"${l},$((l+40))p\\\" crates/ai/tests/ai/shadow_ban.rs | grep -n \\\"affordable\\\\|playable\\\\|unswept\\\\|fn \\\\|ignore\\\" ; echo ---; done; sed -n 480,520p c\u2026\n- Bash: {\"command\": \"grep -n \\\"comments check\\\" -A 6 crates/tools/README.md | head -30\", \"description\": \"Read what the comments check enforces\"}\n- Bash: {\"command\": \"python3 -I -c \\\"\\nimport json\\nd=json.load(open('crates/tools/comment-density.json'))\\nprint(type(d), list(d)[:5] if isinstance(d,dict) else d[:2])\\ndef walk(x,p=''):\\n if isinstance(x,d\u2026\n- Bash: {\"command\": \"timeout 300 cargo run -q --release -p jackioh-tools -- comments report --json 2>/dev/null | python3 -I -c \\\"import json,sys; d=json.load(sys.stdin); print(d['units'].get('crates/ai'))\\\" \u2026\n- Bash: {\"command\": \"timeout 120 cargo run -q --release -p jackioh-tools -- spec next 8153 2>&1 | tail -2; grep -n \\\"^## Note format\\\" -A 12 spec/README.md | cut -c1-300 | head -16\", \"description\": \"Get the \u2026\n- Bash: {\"command\": \"ls crates/ai/tests crates/ai/tests/ai | head -30; grep -n \\\"^\\\\[\\\\[test\\\\]\\\\]\\\" -A3 crates/ai/Cargo.toml | head; grep -n \\\"^fn running\\\\|^pub fn running\\\\|fn running()\\\" -A8 crates/ai/te\u2026\n- Bash: {\"command\": \"grep -n \\\"shadow_ban\\\" crates/ai/tests/ai.rs crates/ai/tests/ai_slow.rs; grep -n \\\"rust_ai\\\\b\\\\|rust_ai_slow\\\\|\\\\[ai\\\\|ai_slow\\\" .github/ci/rust-test.toml | head -10\", \"description\": \"Fi\u2026\n- said: Ready to write the plan.\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-8153/.bot-plan.md\", \"content\": \"## Goal\\n\\nThe plan narrows the issue in two places.\\n\\n- **The mid-turn draw.** A card drawn mid-turn and never playe\u2026\n- Bash: {\"command\": \"wc -w .bot-plan.md; python3 -I - <<'EOF'\\np='.bot-plan.md'\\ns=open(p).read()\\ns=s.replace(\\\"expected `flags [] , halfFlags [], status \\\\\\\"cleared\\\\\\\"`.\\\",\\\"expected `flags []`, `halfFlag\u2026\n- said: <!-- bot: {\"difficulty\": \"hard\", \"why\": \"Rule 2 (The AI, crates/ai/src/): the counting change lands in crates/ai/src/sweep.rs; muse-3 already rated it hard and a rating cannot go lower\"} -->"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-8",
       "owner_since": "2026-12-18T00:28:53Z",
       "owner_why": "handed off from `muse-3`: its owner `muse-3` has no strong seat, which it needs",
@@ -57711,9 +57710,9 @@
       "provider": "claude-8",
       "queued_at": "2026-12-17T23:53:39Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "50192686885",
+      "run_id": "pending:5577f62a-1797568680",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-18T00:28:53Z",
+      "started_at": "2026-12-18T04:38:50Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -59758,9 +59757,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-18T04:37:46Z",
+    "at": "2026-12-18T04:38:50Z",
     "url": "",
-    "what": "build #8152 on claude-4"
+    "what": "build #8153 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-18T04:27:51Z",
