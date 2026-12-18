@@ -63080,7 +63080,8 @@
     "8253": {
       "owner": "muse-3",
       "owner_since": "2026-12-18T10:55:24Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "0aed8839a3551c80",
@@ -89540,13 +89541,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-21T04:23:10Z",
-        "number": 4364,
-        "title": "Patch: axe runs over the live online match board, whose clock, marketplace and match menu the hotseat board never draws",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-20T23:04:02Z",
         "number": 4338,
         "title": "Patch: the AI's static attack valuation counts collateral damage and kills from sweeping attacks",
@@ -90936,6 +90930,13 @@
         "at": "2026-12-18T10:55:31Z",
         "number": 8252,
         "title": "Patch: the remaining hand-rolled storage-JSON reads share the one validated storage read",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-18T10:57:24Z",
+        "number": 8253,
+        "title": "Patch: the stats Cards tab holds an unknown cost address to All costs, as its sibling filters do",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
