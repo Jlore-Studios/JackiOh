@@ -1,0 +1,19 @@
+{
+  "title": "The Power to Punish's Radiant doom takes only the Units there at activation",
+  "sources": "#8148",
+  "notes": "Classic #20 The Power to Punish's Radiant third mode destroys only the enemy Units on the field when you activate it, not ones played after.",
+  "player": {
+    "title": "The Power to Punish's Radiant doom",
+    "new": [],
+    "balance": [],
+    "changes": [
+      "The Power to Punish's Radiant third mode now destroys only the enemy Units on the field when you activate it. A Unit your opponent plays afterwards is not marked and survives."
+    ],
+    "text": [],
+    "fixes": []
+  },
+  "cards": [],
+  "plays": [
+    "classic-020"
+  ]
+}
