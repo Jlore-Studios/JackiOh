@@ -42,8 +42,7 @@ fn facing(radiant: bool, health: i32, field: Value, hand: Value) -> Scenario {
     }))
 }
 
-/// The AI's own never-Reborn Old Grum in lane 1. Its printed Brittle 4 (R7867003) is taken off, since its share
-/// of the worth scales every stat alike (`brittle_share`) and these tests weigh its sickness alone.
+/// The AI's Old Grum in lane 1, its Brittle (R7867003) off: these tests weigh its sickness alone.
 fn own(radiant: bool) -> GameState {
     register_cards();
     let mut state = scenario(json!({

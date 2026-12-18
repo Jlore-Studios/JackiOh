@@ -4,7 +4,7 @@
 //! Felinors vs Humans #37 Old Grum, a 20/20 that never defends and is summoning sick until Reborn, is a
 //! candidate only while a card of the AI's hand would give a Unit Taunt or more stats, or the AI has no
 //! other play. R5888008: a hand or field card that would vanilla it or make it attack lifts R5691021's hold
-//! too; Old Grum has had no Trade since R7867003, so nothing trades it.
+//! too; Old Grum has no Trade (R7867003).
 
 use jackioh_ai::*;
 use jackioh_engine::testkit::*;
@@ -154,8 +154,7 @@ fn r5691021_the_ai_holds_old_grum_while_it_has_another_play_and_nothing_to_suppo
     }
 }
 
-/// `state` with the AI's Trades for the turn spent (none a turn), so no Trade stands in for a play and
-/// R5691021's hold alone decides Old Grum's.
+/// `state` with the AI's Trades spent, so R5691021's hold alone decides Old Grum's play.
 fn no_trades(mut state: GameState) -> GameState {
     state.players[AI].trades_per_turn = Some(0);
     state
@@ -172,7 +171,7 @@ fn r5691021_the_ai_may_play_old_grum_holding_a_card_that_gives_a_unit_taunt_or_s
             json!([]),
         ));
         assert!(offered(&state, GRUM), "{support}");
-        // R7867003: with its Trades to make, the AI still plays it, Old Grum being no longer Tradable.
+        // R7867003: Old Grum has no Trade, so the AI plays it.
         let tradable = scene(
             "ai-grum-support",
             3,

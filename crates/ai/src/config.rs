@@ -2562,7 +2562,7 @@ const UNSUPPORTED_END_OF_TURN: &str = "its value is its End of turn (and an Aura
      works from the field alone, so a Taunt or stats to attack or guard with adds nothing it plays for";
 
 /// R5888008: the Tradable cards the AI counts dead in hand until something frees them
-/// (`candidates::frees_held`): none since Felinors vs Humans #37 Old Grum lost Tradable (R7867003).
+/// (`candidates::frees_held`): none since Old Grum lost Tradable (R7867003).
 /// Test-pinned: Tradable on each face; every card of its shape is listed or waived (#7209).
 pub const AI_TRADED_UNFREED: &[&str] = &[];
 
@@ -4811,7 +4811,6 @@ mod tests {
         }
     }
 
-    /// R7867003: no card has the shape since Old Grum lost Tradable.
     #[test]
     fn unfreed_coverage_names_a_card_in_neither_list() {
         fn coverage(listed: &[&str], waived: &[(&str, &str)]) {

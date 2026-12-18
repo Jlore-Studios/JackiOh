@@ -305,6 +305,16 @@ fn r3586001_every_elite_row_stands_on_a_normal_tier_and_is_stronger() {
     }
 }
 
+/// R7867008: Balance V's re-dealt draws raised the first three elites to 21 health, from 19, 19 and 20.
+#[test]
+fn r7867008_the_first_three_elites_have_21_health() {
+    let health: Vec<i32> = RUN_ELITE_TIERS[..3]
+        .iter()
+        .map(|(_, row)| row.hero_health.unwrap())
+        .collect();
+    assert_eq!(health, vec![21, 21, 21]);
+}
+
 #[test]
 fn r3586001_a_curse_strengthens_an_elite_on_top_of_its_tier() {
     let content = catalog_content();

@@ -93,7 +93,7 @@ fn fight_as(state: &GameState, attacker: &CardInstance, target: &CardInstance, c
         combat.splash = crit_amount(combat.splash);
         a.pierce = true;
     }
-    // R5237010 (FvH #100.1, #100.2): a Unit immune to a tag the other carries takes no hit from it.
+    // R5237010: a Unit immune to a tag the other carries takes no hit from it.
     let mut out = if jackioh_engine::restrictions::tag_cannot_reach(state, Some(attacker), target) {
         Blow::default()
     } else {
