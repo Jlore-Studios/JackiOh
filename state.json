@@ -62084,14 +62084,14 @@
       "cleared": {
         "approver": {
           "family": "claude",
-          "model": "sonnet",
+          "model": "opus",
           "provider": "claude-3",
-          "tier": "medium"
+          "tier": "strong"
         },
-        "at": "2026-12-18T09:24:39Z",
-        "built_by": "muse-3",
-        "by": "`muse` (medium), `claude` (medium)",
-        "sha": "02e7b509f27aca3d82957ad906a503edcab943d5"
+        "at": "2026-12-18T11:00:32Z",
+        "built_by": "claude-3",
+        "by": "`claude` (strong)",
+        "sha": "609c849e7b2e384cf3baf940e0443ef1686a1e05"
       },
       "cross_rounds": 0,
       "died": 0,
