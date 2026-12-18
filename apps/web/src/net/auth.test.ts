@@ -22,10 +22,13 @@ const URL_ = "https://project.supabase.co";
 const KEY = "sb_publishable_test";
 
 function mockFetch(status: number, body: unknown): ReturnType<typeof vi.fn> {
+  // A real `Response` always carries the same bytes as text and JSON; the stub mirrors both.
+  const text = body === undefined ? "" : JSON.stringify(body);
   const fetchMock = vi.fn(async () =>
     Promise.resolve({
       status,
       json: async () => Promise.resolve(body),
+      text: async () => Promise.resolve(text),
     } as Response),
   );
   vi.stubGlobal("fetch", fetchMock);
