@@ -2378,13 +2378,21 @@ describe("R1966000 the Sets tab", () => {
     expect(previousReads).toBe(2);
   });
 
-  it("R1966000 says so when the patch has no games", async () => {
+  it("R1966000 says so when the patch has no games, and heads the change column plainly without a previous patch", async () => {
     serveSets(() => new Response(JSON.stringify({ ...NOW, previousPatch: null, cards: [] }), { status: 200 }));
     at("/stats?tab=sets");
     render(<StatsRoute />);
     const noGames = await screen.findByText("No games on patch 0.2.0 yet.", undefined, SLOW);
     expect(noGames).toBeInTheDocument();
     expectEmptyState(noGames);
+    cleanup();
+    // R3206000: another server, another visit: nothing the first one kept is fresh for it.
+    clearReadCache();
+
+    serveSets(() => new Response(JSON.stringify({ ...NOW, previousPatch: null, cards: NOW.cards.slice(2) }), { status: 200 }));
+    render(<StatsRoute />);
+    const table = await screen.findByTestId(statsTestid.setsTable, undefined, SLOW);
+    expect(within(table).getByRole("columnheader", { name: "Change" })).toBeInTheDocument();
   });
 });
 
