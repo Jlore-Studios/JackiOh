@@ -84433,16 +84433,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "8161": {
-        "at": "2026-12-18T00:02:59Z",
-        "why": "Confirmed opponent_profiles at replays.rs:485 sends duplicates while profiles_by_id at social/mod.rs:100 dedups with the same fallbacks, so approve with the plan measuring the batched request before and after."
-      },
-      "8162": {
-        "at": "2026-12-18T00:03:04Z",
-        "why": "Confirmed the three queue.rs pairs at lines 743, 789 and 1511 spell out what forget_e2e_holds at queue.rs:152 already does while every outside cancel uses it, so unifying them is pure duplication removal."
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-12-17T00:29:19Z",
       "2026-12-17T00:30:09Z",
@@ -84523,7 +84514,9 @@
       "2026-12-17T23:53:26Z",
       "2026-12-18T00:01:49Z",
       "2026-12-18T00:01:49Z",
-      "2026-12-18T00:01:49Z"
+      "2026-12-18T00:01:49Z",
+      "2026-12-18T00:03:07Z",
+      "2026-12-18T00:03:07Z"
     ],
     "decided": [
       {
