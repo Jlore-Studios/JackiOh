@@ -413,6 +413,7 @@ pub const TRUNCATE: &str = "truncate
   public.game_totals, public.stats_answers,
   public.stats_totals_generation,
   public.practice_claim_counts, public.daily_email_days, public.run_daily, public.admin_daily,
+  public.bot_hour_counts,
   public.tutorial_progress, public.player_settings,
   public.rated_games, public.bot_ratings, public.season_ranks, public.seasons,
   public.series, public.results, public.match_checkpoints, public.match_actions, public.tickets,
@@ -15298,6 +15299,14 @@ mod r7859005_bot_conduct {
             expired,
             malformed,
             recorded_at,
+            actions_sent: 0,
+            turns: 0,
+            clock_turns: 0,
+            idle_turns: 0,
+            ending: None,
+            ended_turn: None,
+            vs_person: false,
+            objected: false,
         }
     }
 
@@ -15355,4 +15364,216 @@ mod r7859005_bot_conduct {
     }
 
     both_stores!(r7859005_bot_conduct_rows_round_trip);
+}
+
+mod r7860000_bot_standing {
+    //! SPEC §9.14, Conduct (migration 0119): a conduct row's new columns, the window a judgement reads, a
+    //! block's objection, a token's standing and the moderation list, and the hour counts, through both
+    //! stores.
+
+    use super::*;
+    use jackioh_server::bot_api::store::{BotConductRow, BotHourCountsRow, BotStandingUpdate, BotToken};
+    use jackioh_server::bot_api::{mint_token, token_hash};
+    use jackioh_shared::bot_api::BotScope;
+    use jackioh_shared::bot_conduct::{BotStanding, ConductLevel, ConductReading, ConductSignal, GameEnding};
+
+    const TOKEN: &str = "b0000000-0000-4000-8000-000007860000";
+    const OTHER_TOKEN: &str = "b0000000-0000-4000-8000-000007860009";
+
+    fn token_row(id: &str, profile_id: &str) -> BotToken {
+        BotToken {
+            id: id.to_string(),
+            profile_id: profile_id.to_string(),
+            name: "runner".to_string(),
+            token_hash: token_hash(&mint_token()),
+            scopes: vec![BotScope::PlayRanked],
+            created_at: 1_000,
+            expires_at: now_ms() + 86_400_000,
+            revoked_at: None,
+            last_used_at: None,
+            last_ip_hash: None,
+            standing: BotStanding::Probation.as_str().to_string(),
+        }
+    }
+
+    fn game(match_id: &str, token_id: &str, recorded_at: i64, vs_person: bool) -> BotConductRow {
+        BotConductRow {
+            match_id: match_id.to_string(),
+            seat: PlayerId::P1,
+            token_id: token_id.to_string(),
+            refused: 1,
+            too_fast: 2,
+            expired: 3,
+            malformed: 4,
+            recorded_at,
+            actions_sent: 40,
+            turns: 10,
+            clock_turns: 2,
+            idle_turns: 1,
+            ending: Some(GameEnding::Concede),
+            ended_turn: Some(7),
+            vs_person,
+            objected: false,
+        }
+    }
+
+    fn reading() -> ConductReading {
+        ConductReading {
+            signal: ConductSignal::ClockTurns,
+            value: 45,
+            of: Some(100),
+            watch: Some(200),
+            limit: 400,
+            judged: true,
+            level: ConductLevel::Breach,
+        }
+    }
+
+    async fn r7860000_conduct_rows_window_and_objection_read_the_same_in_both_stores(harness: &StoreHarness) {
+        let [owner, rival] = active_profiles::<2>(harness).await;
+        let [stranger] = active_profiles::<1>(harness).await;
+        q!(harness, bot_tokens_insert(&token_row(TOKEN, &owner.id)));
+        let now = harness.now();
+        let (older, newer, arena, other) = (id(), id(), id(), id());
+        for match_id in [&older, &newer, &arena] {
+            q!(harness, matches_create(&match_row(match_id, &owner.id, &rival.id, harness, now)));
+        }
+        q!(harness, matches_create(&match_row(&other, &owner.id, &stranger.id, harness, now)));
+        let mut legacy = game(&other, TOKEN, 400, true);
+        legacy.ending = None;
+        legacy.ended_turn = None;
+        q!(
+            harness,
+            bot_conduct_record(&[
+                game(&older, TOKEN, 100, true),
+                game(&newer, TOKEN, 200, true),
+                game(&arena, TOKEN, 300, false),
+                legacy.clone(),
+            ])
+        );
+        let all = q!(harness, bot_conduct_for_token(TOKEN));
+        assert_eq!(all.len(), 4, "{}", harness.name);
+        assert_eq!(all[1], game(&arena, TOKEN, 300, false), "{}: every column reads back", harness.name);
+        assert_eq!(all[0], legacy, "{}: a row before 0119 reads back with no ending", harness.name);
+
+        // The window: after `since`, never a row with no ending, newest first, at most `limit`.
+        let window = q!(harness, bot_conduct_window(TOKEN, 100, 10));
+        let at: Vec<i64> = window.iter().map(|row| row.recorded_at).collect();
+        assert_eq!(at, vec![300, 200], "{}", harness.name);
+        assert_eq!(q!(harness, bot_conduct_window(TOKEN, 0, 1)).len(), 1, "{}", harness.name);
+        assert_eq!(q!(harness, bot_conduct_window("not-a-uuid", 0, 10)), Vec::new(), "{}", harness.name);
+        assert_eq!(q!(harness, bot_conduct_arena_since(TOKEN, 0)), 1, "{}", harness.name);
+        assert_eq!(q!(harness, bot_conduct_arena_since(TOKEN, 301)), 0, "{}", harness.name);
+
+        // A block by the rival marks its newest game; the stranger's only game has no ending, so it marks none.
+        assert_eq!(
+            q!(harness, bot_conduct_object(&owner.id, &rival.id, 0)),
+            Some(TOKEN.to_string()),
+            "{}",
+            harness.name
+        );
+        assert_eq!(q!(harness, bot_conduct_object(&owner.id, &stranger.id, 0)), None, "{}", harness.name);
+        assert_eq!(
+            q!(harness, bot_conduct_object(&owner.id, &rival.id, 250)),
+            None,
+            "{}: too old",
+            harness.name
+        );
+        let objected: Vec<(i64, bool)> = q!(harness, bot_conduct_for_token(TOKEN))
+            .iter()
+            .map(|row| (row.recorded_at, row.objected))
+            .collect();
+        assert_eq!(objected, vec![(400, false), (300, false), (200, true), (100, false)], "{}", harness.name);
+    }
+
+    async fn r7860012_a_tokens_standing_and_the_moderation_list_read_the_same_in_both_stores(
+        harness: &StoreHarness,
+    ) {
+        let [owner] = active_profiles::<1>(harness).await;
+        q!(harness, bot_tokens_insert(&token_row(TOKEN, &owner.id)));
+        q!(harness, bot_tokens_insert(&token_row(OTHER_TOKEN, &owner.id)));
+        let fresh = must(q!(harness, bot_standing_get(TOKEN)), "the token's standing");
+        assert_eq!(
+            (fresh.standing, fresh.strikes, fresh.suspended_until, fresh.standing_since, fresh.reasons.len()),
+            (BotStanding::Probation, 0, None, 1_000, 0),
+            "{}: a minted token's standing began at its mint",
+            harness.name
+        );
+        assert_eq!(q!(harness, bot_standing_get("not-a-uuid")), None, "{}", harness.name);
+        assert!(q!(harness, bot_standing_disabled(10)).is_empty(), "{}", harness.name);
+
+        let suspended = BotStandingUpdate {
+            standing: BotStanding::Suspended,
+            strikes: 2,
+            suspended_until: Some(9_000),
+            standing_since: 5_000,
+            reasons: vec![reading()],
+        };
+        q!(harness, bot_standing_set(TOKEN, &suspended));
+        let read = must(q!(harness, bot_standing_get(TOKEN)), "the token's standing");
+        assert_eq!(
+            (read.standing, read.strikes, read.suspended_until, read.standing_since, read.reasons),
+            (BotStanding::Suspended, 2, Some(9_000), 5_000, vec![reading()]),
+            "{}",
+            harness.name
+        );
+        assert_eq!(
+            q!(harness, bot_tokens_list(&owner.id))
+                .iter()
+                .find(|token| token.id == TOKEN)
+                .map(|token| token.standing.clone()),
+            Some("suspended".to_string()),
+            "{}: the token's own standing column",
+            harness.name
+        );
+        for (token, since) in [(TOKEN, 6_000), (OTHER_TOKEN, 7_000)] {
+            let disabled = BotStandingUpdate {
+                standing: BotStanding::Disabled,
+                strikes: 3,
+                suspended_until: None,
+                standing_since: since,
+                reasons: vec![reading()],
+            };
+            q!(harness, bot_standing_set(token, &disabled));
+        }
+        let listed: Vec<String> =
+            q!(harness, bot_standing_disabled(10)).into_iter().map(|row| row.token_id).collect();
+        assert_eq!(
+            listed,
+            vec![OTHER_TOKEN.to_string(), TOKEN.to_string()],
+            "{}: newest first",
+            harness.name
+        );
+        assert_eq!(q!(harness, bot_standing_disabled(1)).len(), 1, "{}", harness.name);
+    }
+
+    async fn r7860010_hour_counts_add_up_in_both_stores(harness: &StoreHarness) {
+        let row = |refusals, queue_churn| BotHourCountsRow {
+            token_id: TOKEN.to_string(),
+            hour_start: 3_600_000,
+            refusals,
+            queue_churn,
+        };
+        assert_eq!(q!(harness, bot_hour_counts_get(TOKEN, 3_600_000)), row(0, 0), "{}", harness.name);
+        q!(harness, bot_hour_counts_add(&row(2, 1)));
+        q!(harness, bot_hour_counts_add(&row(3, 0)));
+        assert_eq!(q!(harness, bot_hour_counts_get(TOKEN, 3_600_000)), row(5, 1), "{}", harness.name);
+        assert_eq!(
+            q!(harness, bot_hour_counts_get(TOKEN, 0)).refusals,
+            0,
+            "{}: another hour is its own row",
+            harness.name
+        );
+        assert!(
+            call!(harness, bot_hour_counts_add(&row(-1, 0))).is_err(),
+            "{}: no count is negative",
+            harness.name
+        );
+    }
+
+    both_stores!(
+        r7860000_conduct_rows_window_and_objection_read_the_same_in_both_stores,
+        r7860012_a_tokens_standing_and_the_moderation_list_read_the_same_in_both_stores,
+        r7860010_hour_counts_add_up_in_both_stores
+    );
 }

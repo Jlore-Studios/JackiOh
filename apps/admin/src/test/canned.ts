@@ -13,6 +13,7 @@ import type {
   LeaderboardResponse,
   LiveGame,
   LiveReport,
+  ModerationResponse,
   NewsResponse,
   PipelineResponse,
   QuestsResponse,
@@ -138,6 +139,24 @@ export const NEWS: NewsResponse = {
       postedAt: AT - 1,
       postedBy: "",
       takenDownAt: AT,
+    },
+  ],
+};
+
+/** #7860: one account whose bot token was disabled for a hard limit and a share. */
+export const MODERATION: ModerationResponse = {
+  accounts: [
+    {
+      profileId: "p-spam",
+      username: "Spammer#9",
+      tokenId: "tok-1",
+      tokenName: "Hammer",
+      strikes: 3,
+      disabledAt: AT,
+      reasons: [
+        { signal: "gameRefused", value: 60, of: null, watch: null, limit: 50, judged: true, level: "breach" },
+        { signal: "clockTurns", value: 9, of: 20, watch: 250, limit: 400, judged: true, level: "breach" },
+      ],
     },
   ],
 };
@@ -390,6 +409,7 @@ export function dashboardRoutes(): Record<string, Route> {
     "GET /api/admin/leaderboard?ladder=constructed": { body: CONSTRUCTED },
     "GET /api/admin/leaderboard?ladder=random": { body: RANDOM },
     "GET /api/admin/news": { body: NEWS },
+    "GET /api/admin/moderation": { body: MODERATION },
     "GET /api/admin/audit": { body: AUDIT },
     "GET /api/admin/stats/daily?days=7": { body: DAILY },
     "GET /api/admin/live": { body: BUSY },

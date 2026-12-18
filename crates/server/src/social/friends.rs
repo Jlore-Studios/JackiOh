@@ -516,6 +516,8 @@ pub async fn post_block(app: &Arc<App>, req: Req) -> ApiResult {
             "matchesMuted": matches_muted,
         }),
     );
+    // R7860008: a block after a game objects to the bot that played it; never the block's failure.
+    crate::bot_api::conduct::note_block(app, &me, &target).await;
     Ok(no_content())
 }
 

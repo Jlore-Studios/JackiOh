@@ -219,6 +219,10 @@ pub struct FakeTables {
     pub bot_ledger_stamps: Vec<BotLedgerStamp>,
     /// R7859005: `public.bot_conduct`, in insert order; store methods in `crate::bot_api::store`.
     pub bot_conduct: Vec<crate::bot_api::store::BotConductRow>,
+    /// R7860012: 0119's columns of `public.bot_tokens` (its `standing` stays on the token), by token.
+    pub bot_standings: Vec<crate::bot_api::store::FakeBotStanding>,
+    /// R7860010: `public.bot_hour_counts`.
+    pub bot_hour_counts: Vec<crate::bot_api::store::BotHourCountsRow>,
 }
 
 /// `rows` rows of the ledger `table` that one commit of the token `token_id`'s request wrote.
@@ -3521,6 +3525,7 @@ pub fn remove_profile_rows(tables: &mut FakeTables, profile_id: &str) -> bool {
     keep_only(&mut tables.bot_ledger_stamps, |stamp| {
         !tokens.contains(&stamp.token_id)
     });
+    keep_only(&mut tables.bot_standings, |kept| !tokens.contains(&kept.token_id));
     // R1442: the telemetry of every seat the profile held goes; the opponent's stays.
     let held: IndexSet<(String, PlayerId)> = tables
         .matches

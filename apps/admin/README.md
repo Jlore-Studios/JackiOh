@@ -2,7 +2,7 @@
 
 The dev dashboard of issue #3074: one page, at its own hostname, where a dev account sees and changes
 its own rating, reads every row of the leaderboard (bots included), finds a player by username and lists
-their matches, posts and takes down news, reads the audit trail of every admin action, and uses everything the web's Dev tools panel offers
+their matches, lists the accounts whose bot token was disabled for conduct, posts and takes down news, reads the audit trail of every admin action, and uses everything the web's Dev tools panel offers
 (`apps/web/src/routes/DevTools.tsx`). It is a separate Vite + React app with its own Cloudflare Worker;
 the player site (`apps/web`) does not link to it.
 
@@ -133,6 +133,13 @@ with "Paused. Click to refresh", never overlaps two reads, and stops when its vi
   name too long) is shown word for word; the server still refuses the short bases too. A match row shows its id until #6024's replay route lands. A
   person seat's name on the Live tab links here (`#/players?name=<name#tag>`): the name fills the box, and
   the dev's own submit sends it, as an exact lookup since a seat's name carries its tag.
+- **Moderation** (`src/tabs/moderation.tsx`, order 67; `src/Moderation.tsx`, #7860): the accounts whose bot
+  token the server disabled for its conduct, newest first (`GET /api/admin/moderation`), for a moderator to
+  review: each with its username, the token's name, its strikes, when it was disabled and the readings that
+  disabled it in figures, as the server sent them. A hard limit reads "refused 60 / max 50"; a share reads its
+  percent and its count of its denominator against the per mille level it reached, "clockTurns 45% (9 of 20)
+  ≥ 40%", its watch level marked "(watch)" and one under its minimum sample "not judged yet". No account
+  reads "No account is waiting for review.". It reads on mount and after a request, never through `usePoll`.
 - **News posts** (`src/tabs/news.tsx`, order 70; `src/News.tsx`): post (`POST /api/admin/news`), the
   newest `NEWS_POSTS_PAGE` posts newest first, Take down (`DELETE /api/admin/news/{id}`). A post pays no
   reward; a reward goes in `crates/server/news.json` by pull request.
@@ -301,6 +308,8 @@ suite can drive at http://localhost:5174 (the fixture account must be in that se
   alone sends nothing, a handed-in name filling the box unsent, Search disabled under the server minimum
   with its hint and sending nothing, a two-character base sending one lookup, the refusal word for word,
   Older, and a newer search dropping an older answer.
+- `src/Moderation.test.tsx` (#7860): the accounts and each reason in figures (a hard limit, a share at
+  breach and at watch, one not judged yet), the empty list's sentence and a refusal's Check again.
 - `src/hash.test.ts`: the tab id and the Players `?name=` in the hash.
 - `src/Stats.test.tsx`: each group's chart and table from a canned answer, each range's `days`, a rebuild
   sent as typed and a refusal shown word for word (R6026000); each day's peaks, a day slept through as
@@ -361,7 +370,9 @@ the opened game `admin-game` (with `data-kind`, `data-match-id`) with `admin-gam
 (`admin-news-row` with `data-post-id`, `data-taken-down`), `admin-players`, `admin-players-name`,
 `admin-players-search`, `admin-players-error`, `admin-players-more`, `admin-player-row` (with
 `data-profile-id`, `data-banned`), `admin-player-choose`, `admin-player-matches`, `admin-player-match-row`
-(with `data-match-id`, `data-log-kept`), `admin-player-matches-older`, `admin-audit-row` (with `data-action-id`),
+(with `data-match-id`, `data-log-kept`), `admin-player-matches-older`, the Moderation `admin-moderation` with `admin-moderation-row` (with
+`data-profile-id`, `data-token-id`) holding `admin-moderation-reason` (with `data-signal`, `data-level`), and
+`admin-moderation-empty`, `admin-audit-row` (with `data-action-id`),
 `admin-audit-refresh`, `admin-audit-profile`, `admin-audit-route`, `admin-audit-since`, `admin-audit-until`, `admin-audit-apply`, `admin-audit-clear`, `admin-audit-date-error`,
 `admin-audit-older`, the Statistics' `admin-stats`, `admin-stats-range-<days>`, `admin-stats-group-<group>`,
 `admin-stats-row` (with `data-day`, `data-final`), `admin-stats-empty`, `admin-stats-today`, `admin-stats-day` and

@@ -107,6 +107,7 @@ async fn record(app: &Arc<App>, card: &str, winner: Winner) {
             at: now_ms(),
             last_boards: None,
             final_hash: None,
+            conduct: Vec::new(),
         },
     )
     .await

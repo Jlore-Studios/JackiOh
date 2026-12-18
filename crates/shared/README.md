@@ -806,7 +806,22 @@ that wires the client adds one as a variant (the host contract, item 1). Tests: 
 `BotScope`, what a bot token may do (`account:read`, `decks:write`, `economy:write`, `play:ranked`, each
 serialized as written), and the `BotApi*` answers of the server's `/api/bot/v1` routes. It decides nothing:
 the server mints, checks and answers (`crates/server/src/bot_api/`), and these types fix the shape a bot's
-author reads in `apps/web/src/wire/generated/`. Each is named `BotApi…`, apart from the ladder bots' `Bot*`.
+author reads in `apps/web/src/wire/generated/`. Each is named `BotApi…`, apart from the ladder bots' `Bot*`;
+`BotApiStanding` is the standing route's answer (R7860020).
+
+## `src/bot_conduct.rs`: a bot token's conduct standing (SPEC §9.14, Conduct, #7860)
+
+The pure judgement of a token's conduct, which the server feeds its own records and applies
+(`crates/server/src/bot_api/conduct.rs`). `GameConduct` is one finished game of one token and `HourCounts` its
+refusals and queue churn this hour; `readings(window, hour)` gives every signal's value against its limits
+(`ConductReading`: a share in per mille compared in integers, or a hard limit's most allowed; R7860002 to
+R7860010); `standing(window, hour, prior, strikes)` decides the next `BotStanding`, its strikes, a new
+suspension's length and its reasons (R7860011 to R7860016), `lapse` ends a suspension (R7860012) and
+`admits` says what each standing may play (R7860017). It takes no clock: the server stamps a suspension's end.
+No signal reads a win or a loss (R7860016). Its numbers are `config.rs`'s `BOT_CONDUCT_*`, `BOT_*_PERMILLE`,
+`BOT_GAME_*_MAX`, `BOT_HOUR_*_MAX`, `BOT_SUSPENSION_BASE_MS`, `BOT_STRIKES_TO_REVIEW`,
+`BOT_THROTTLE_CLEAN_GAMES` and `BOT_THROTTLED_GAMES_PER_HOUR`. Tests: `tests/bot_conduct.rs`, the three
+synthetic bots among them (R7860021).
 
 ## Tests
 

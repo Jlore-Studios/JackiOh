@@ -4,6 +4,7 @@
 
 use serde::{Deserialize, Serialize};
 
+use crate::bot_conduct::{BotStanding, ConductReading};
 use crate::economy::bars::BarsSettled;
 use crate::economy::math::PityCounters;
 use crate::economy::roll::Slot;
@@ -237,6 +238,27 @@ pub struct BotApiOpenedPack {
     #[cfg_attr(feature = "ts", ts(type = "number"))]
     pub unopened: i64,
     pub bars: BarsSettled,
+}
+
+/// `GET /api/bot/v1/standing` (R7860020): the token's standing, its reasons, every signal against its limits
+/// and when a suspension ends.
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+#[cfg_attr(
+    feature = "ts",
+    derive(ts_rs::TS),
+    ts(export, export_to = "../../../apps/web/src/wire/generated/")
+)]
+#[serde(rename_all = "camelCase")]
+pub struct BotApiStanding {
+    pub token_id: String,
+    pub standing: BotStanding,
+    pub strikes: u32,
+    #[cfg_attr(feature = "ts", ts(type = "number | null"))]
+    pub suspended_until: Option<i64>,
+    /// The readings at watch or breach when the standing was last set.
+    pub reasons: Vec<ConductReading>,
+    /// Every signal's reading now, over the games since the standing began.
+    pub signals: Vec<ConductReading>,
 }
 
 #[cfg(test)]

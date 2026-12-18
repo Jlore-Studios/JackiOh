@@ -162,6 +162,13 @@ export const testids = {
   playerMatchRow: "admin-player-match-row",
   playerMatchesOlder: "admin-player-matches-older",
 
+  // #7860 Moderation: every row carries `data-profile-id` and `data-token-id`, every reason `data-signal` and
+  // `data-level`.
+  moderation: "admin-moderation",
+  moderationRow: "admin-moderation-row",
+  moderationReason: "admin-moderation-reason",
+  moderationEmpty: "admin-moderation-empty",
+
   // News posts: every row carries `data-post-id` and `data-taken-down`.
   news: "admin-news",
   newsTitle: "admin-news-title",

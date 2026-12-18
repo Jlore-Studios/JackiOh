@@ -164,6 +164,14 @@ async fn write_result(
                     // R3213000: the result moved the series on: its games' seats are told.
                     crate::api::series::tell_series(app, series).await;
                 }
+                // R7860012: each token that drove a seat is judged on its games once they have landed.
+                let mut judged: Vec<&str> = Vec::new();
+                for row in &input.conduct {
+                    if !judged.contains(&row.token_id.as_str()) {
+                        judged.push(&row.token_id);
+                        crate::bot_api::conduct::reassess(app, &row.token_id, now_ms()).await;
+                    }
+                }
                 return Ok((written, finished));
             }
             // `results_get_by_match` cannot see a concurrent first writer's uncommitted row, so two writers
@@ -193,6 +201,10 @@ async fn write_once(
             series: None,
             economy: PerPlayer::new(None, None),
         });
+    }
+    // R7860001: each bot token's conduct lands with the result, and a repeat (above) writes none.
+    if !input.conduct.is_empty() {
+        tx.bot_conduct_record(&input.conduct).await.map_err(failed)?;
     }
 
     // R262: a Conquest series game is recorded but not rated: the series moves the rating once, when it
@@ -619,6 +631,7 @@ pub fn ceiling_draw_input(match_row: &MatchRow, at: i64) -> RecordResultInput {
         at,
         last_boards: None,
         final_hash: None,
+        conduct: Vec::new(),
     }
 }
 
@@ -750,6 +763,7 @@ async fn fold_terminal_input(app: &Arc<App>, match_row: &MatchRow, now: i64) -> 
         at: now,
         last_boards: Some(engine::last_boards(&folded.state)),
         final_hash: Some(engine::hash_state(&folded.state)),
+        conduct: Vec::new(),
     })
 }
 

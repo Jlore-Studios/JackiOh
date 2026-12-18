@@ -67,6 +67,60 @@ pub const BOT_WRITE_RETRY_MS: i64 = 1_000;
 /// SPEC §11 R7859003: the least time between two accepted actions of a seat a bot token drives, while the
 /// other seat is a person. With no person in the match there is no gap.
 pub const BOT_MIN_ACTION_GAP_MS: i64 = 1_000;
+// SPEC §9.14, Conduct (#7860): the numbers of a bot token's standing (`bot_conduct`). A share is in per
+// mille of its denominator and compared in integers (`count × 1000 ≥ share × denominator`, R7860002); a hard
+// limit is the most allowed, so one more breaches (R7860009).
+/// R7860011: the newest games since the token's standing began that one judgement reads.
+pub const BOT_CONDUCT_WINDOW_GAMES: usize = 50;
+/// R7860011: below this many games in the window no soft signal is judged; the hard limits still are.
+pub const BOT_CONDUCT_MIN_GAMES: usize = 10;
+/// R7860008: the least games against a person before the objection share is judged.
+pub const BOT_CONDUCT_MIN_PERSON_GAMES: usize = 5;
+/// R7860014: games since a throttle, none breaching, that lift it.
+pub const BOT_THROTTLE_CLEAN_GAMES: usize = 10;
+/// R7860015: the strike that disables a token for review.
+pub const BOT_STRIKES_TO_REVIEW: u32 = 3;
+/// R7860013: the first suspension's length, doubled for each strike after the first. At least an hour, so
+/// an hour's hard limit (R7860010) never judges the hour a suspension lapses in.
+pub const BOT_SUSPENSION_BASE_MS: i64 = 24 * 60 * MS_PER_MINUTE;
+/// R7860017: the arena games a throttled token may start in the last hour.
+pub const BOT_THROTTLED_GAMES_PER_HOUR: u32 = 4;
+/// A conduct hour, in ms: the hour counts' bucket and the throttle's look-back.
+pub const BOT_CONDUCT_HOUR_MS: i64 = 60 * MS_PER_MINUTE;
+/// R7860007: a concede before this turn counts as an early concede.
+pub const BOT_EARLY_CONCEDE_TURN: u32 = 3;
+/// R7860002.
+pub const BOT_REFUSED_WATCH_PERMILLE: u32 = 50;
+pub const BOT_REFUSED_BREACH_PERMILLE: u32 = 150;
+/// R7860003.
+pub const BOT_TOO_FAST_WATCH_PERMILLE: u32 = 50;
+pub const BOT_TOO_FAST_BREACH_PERMILLE: u32 = 150;
+/// R7860004.
+pub const BOT_CLOCK_TURNS_WATCH_PERMILLE: u32 = 200;
+pub const BOT_CLOCK_TURNS_BREACH_PERMILLE: u32 = 400;
+/// R7860005.
+pub const BOT_IDLE_TURNS_WATCH_PERMILLE: u32 = 200;
+pub const BOT_IDLE_TURNS_BREACH_PERMILLE: u32 = 400;
+/// R7860006.
+pub const BOT_ABANDON_WATCH_PERMILLE: u32 = 100;
+pub const BOT_ABANDON_BREACH_PERMILLE: u32 = 250;
+/// R7860007.
+pub const BOT_EARLY_CONCEDE_WATCH_PERMILLE: u32 = 250;
+pub const BOT_EARLY_CONCEDE_BREACH_PERMILLE: u32 = 500;
+/// R7860008.
+pub const BOT_OBJECTION_WATCH_PERMILLE: u32 = 100;
+pub const BOT_OBJECTION_BREACH_PERMILLE: u32 = 250;
+/// R7860009: the most reducer refusals one game may hold.
+pub const BOT_GAME_REFUSED_MAX: u32 = 50;
+/// R7860009: the most refusals for going too fast one game may hold.
+pub const BOT_GAME_TOO_FAST_MAX: u32 = 50;
+/// R7860009: the most malformed frames one game may hold.
+pub const BOT_GAME_MALFORMED_MAX: u32 = 20;
+/// R7860010: the most refused requests and upgrades in one hour.
+pub const BOT_HOUR_REFUSALS_MAX: u32 = 200;
+/// R7860010: the most queue joins left in one hour.
+pub const BOT_HOUR_QUEUE_CHURN_MAX: u32 = 60;
+
 /// SPEC §11 R738: the least time between two `aim` frames relayed for one seat. Faster aims are
 /// coalesced, never queued: the newest waits out the interval and goes alone, so the opponent's arrow ends
 /// where the sender's did. Bounds a scripted client. R2739001's `choiceHover` relays are coalesced per

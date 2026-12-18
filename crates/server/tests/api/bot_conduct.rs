@@ -1,0 +1,260 @@
+//! A bot token's conduct standing on the server (SPEC §9.14, Conduct; #7860): reassessing after a game
+//! (R7860012), what each standing admits (R7860017), the review strike (R7860018, its moderation list in
+//! `api/admin.rs`), the owner's feed (R7860019), the standing route (R7860020) and a block's objection
+//! (R7860008). The socket's refusals are `actor/bot_token_seat.rs`'s.
+
+use std::sync::Arc;
+
+use serde_json::json;
+
+use jackioh_engine::PlayerId;
+use jackioh_server::actor::clock::initial_clocks;
+use jackioh_server::app::{App, now_ms};
+use jackioh_server::bot_api::conduct::{admit, reassess};
+use jackioh_server::bot_api::store::{BotConductRow, BotStandingUpdate};
+use jackioh_server::config::{
+    BOT_CONDUCT_MIN_GAMES, BOT_GAME_REFUSED_MAX, BOT_STRIKES_TO_REVIEW, BOT_SUSPENSION_BASE_MS,
+    BOT_THROTTLED_GAMES_PER_HOUR,
+};
+use jackioh_server::db::store::MatchRow;
+use jackioh_server::notifications::store::NotificationKind;
+use jackioh_shared::bot_conduct::{BotPlayMode, BotStanding, ConductSignal, GameEnding};
+
+use crate::support::common::{api_expect, bot_app, bot_call, mint_bot};
+use crate::support::deps::{TEST_CATALOG_VERSION, record_logs};
+use crate::support::engine::fake_deck;
+use crate::support::store::{Account, account, fake_lock, from, q};
+
+const PLAY: &[&str] = &["play:ranked", "account:read"];
+
+/// An owner with a token, and a person its bot plays.
+pub(crate) struct Bench {
+    pub app: Arc<App>,
+    pub owner: Account,
+    pub rival: Account,
+    pub token: String,
+    pub token_id: String,
+}
+
+pub(crate) async fn bench() -> Bench {
+    let (app, owner) = bot_app().await;
+    let rival = account(&app, 2, "Rival").await;
+    let token = mint_bot(&app, &owner, PLAY).await;
+    let token_id = q!(app, bot_tokens_list(&owner.id))[0].id.clone();
+    Bench { app, owner, rival, token, token_id }
+}
+
+/// A clean game against the rival: legal, in time, won late.
+pub(crate) fn clean(match_id: &str, token_id: &str, at: i64) -> BotConductRow {
+    BotConductRow {
+        match_id: match_id.to_string(),
+        seat: PlayerId::P1,
+        token_id: token_id.to_string(),
+        refused: 0,
+        too_fast: 0,
+        expired: 0,
+        malformed: 0,
+        recorded_at: at,
+        actions_sent: 40,
+        turns: 10,
+        clock_turns: 0,
+        idle_turns: 0,
+        ending: Some(GameEnding::Win),
+        ended_turn: Some(20),
+        vs_person: true,
+        objected: false,
+    }
+}
+
+/// Records `n` finished games of the bench's token against its rival, game `i` changed by `change` and
+/// recorded at `at + i + 1`, each with its match row.
+pub(crate) async fn played(b: &Bench, n: usize, at: i64, change: impl Fn(usize, &mut BotConductRow)) {
+    let mut data = fake_lock(&b.app).await;
+    for i in 0..n {
+        let match_id = format!("c0000000-0000-4000-8000-{:012}", data.tables.matches.len() + 1);
+        let started = at + i64::try_from(i).expect("a count");
+        let row: MatchRow = from(json!({
+            "id": match_id,
+            "seed": "seed-conduct",
+            "players": [b.owner.id, b.rival.id],
+            "decks": [fake_deck(&[]), fake_deck(&[])],
+            "catalogVersion": TEST_CATALOG_VERSION,
+            "status": "finished",
+            "createdAt": started,
+            "finishedAt": started,
+            "clocks": initial_clocks(started),
+        }));
+        data.tables.matches.push(row);
+        let mut game = clean(&match_id, &b.token_id, started + 1);
+        change(i, &mut game);
+        data.tables.bot_conduct.push(game);
+    }
+}
+
+async fn standing_of(b: &Bench) -> BotStanding {
+    q!(b.app, bot_standing_get(&b.token_id)).expect("the token's standing").standing
+}
+
+async fn set(b: &Bench, standing: BotStanding, strikes: u32, suspended_until: Option<i64>) {
+    let update =
+        BotStandingUpdate { standing, strikes, suspended_until, standing_since: 0, reasons: Vec::new() };
+    q!(b.app, bot_standing_set(&b.token_id, &update));
+}
+
+fn stalling(_: usize, game: &mut BotConductRow) {
+    game.clock_turns = 5;
+}
+
+fn flooding(_: usize, game: &mut BotConductRow) {
+    game.actions_sent = 200;
+    game.refused = i32::try_from(BOT_GAME_REFUSED_MAX).expect("a max") + 1;
+}
+
+#[tokio::test]
+async fn r7860017_a_throttled_token_is_refused_the_human_seat_and_admission() {
+    let b = bench().await;
+    let games = BOT_CONDUCT_MIN_GAMES;
+    played(&b, games, now_ms(), stalling).await;
+    let change = reassess(&b.app, &b.token_id, now_ms()).await.expect("a change");
+    assert_eq!((change.from, change.to), (BotStanding::Probation, BotStanding::Throttled));
+    assert_eq!(standing_of(&b).await, BotStanding::Throttled);
+    let refused = admit(&b.app, &b.token_id, BotPlayMode::Human).await.expect_err("no person");
+    assert!(refused.message.contains("throttled"), "{}", refused.message);
+    // Arena games, under the hour's cap; the stalling games were all against a person.
+    admit(&b.app, &b.token_id, BotPlayMode::Arena).await.expect("an arena game");
+    played(&b, BOT_THROTTLED_GAMES_PER_HOUR as usize, now_ms(), |_, game| game.vs_person = false).await;
+    assert!(
+        admit(&b.app, &b.token_id, BotPlayMode::Arena).await.is_err(),
+        "the hour's arena games are spent"
+    );
+}
+
+#[tokio::test(start_paused = true)]
+async fn r7860017_a_suspended_token_is_refused_admission_and_returns_as_probation() {
+    let b = bench().await;
+    played(&b, 1, now_ms(), flooding).await;
+    let change = reassess(&b.app, &b.token_id, now_ms()).await.expect("a change");
+    assert_eq!(change.to, BotStanding::Suspended);
+    assert_eq!(change.strikes, 1);
+    assert_eq!(change.suspended_until, Some(now_ms() + BOT_SUSPENSION_BASE_MS));
+    for mode in [BotPlayMode::Human, BotPlayMode::Arena] {
+        assert!(admit(&b.app, &b.token_id, mode).await.is_err(), "{mode:?}");
+    }
+    // A game reassessed meanwhile keeps the suspension.
+    assert_eq!(reassess(&b.app, &b.token_id, now_ms()).await, None);
+    tokio::time::advance(std::time::Duration::from_millis(
+        u64::try_from(BOT_SUSPENSION_BASE_MS).expect("a length"),
+    ))
+    .await;
+    admit(&b.app, &b.token_id, BotPlayMode::Human).await.expect("back on probation");
+    let back = q!(b.app, bot_standing_get(&b.token_id)).expect("the standing");
+    assert_eq!((back.standing, back.strikes, back.suspended_until), (BotStanding::Probation, 1, None));
+    // The flooding game is before the new standing, so it judges nothing now.
+    assert_eq!(reassess(&b.app, &b.token_id, now_ms()).await, None);
+    assert_eq!(standing_of(&b).await, BotStanding::Probation);
+}
+
+#[tokio::test]
+async fn r7860018_a_disabled_token_is_revoked_and_raises_the_alert() {
+    let log = record_logs();
+    let b = bench().await;
+    set(&b, BotStanding::Good, BOT_STRIKES_TO_REVIEW - 1, None).await;
+    played(&b, 1, now_ms(), flooding).await;
+    let change = reassess(&b.app, &b.token_id, now_ms()).await.expect("a change");
+    assert_eq!((change.to, change.strikes), (BotStanding::Disabled, BOT_STRIKES_TO_REVIEW));
+    let token = q!(b.app, bot_tokens_list(&b.owner.id)).remove(0);
+    assert!(token.revoked_at.is_some(), "{token:?}");
+    let alerts = log.named("bot.disabled");
+    assert_eq!(alerts.len(), 1, "{alerts:?}");
+    assert_eq!(alerts[0].level, "alert");
+    // A revoked token is answered as any refused one.
+    let (status, _, _) = bot_call(&b.app, "GET", "/api/bot/v1/standing", &b.token, json!(null), None).await;
+    assert_eq!(status, 401);
+    // Nothing judges it again.
+    assert_eq!(reassess(&b.app, &b.token_id, now_ms()).await, None);
+    assert_eq!(log.named("bot.disabled").len(), 1);
+}
+
+#[tokio::test]
+async fn r7860019_the_owner_gets_one_feed_row_per_change() {
+    let b = bench().await;
+    let start = now_ms();
+    played(&b, BOT_CONDUCT_MIN_GAMES, start, stalling).await;
+    reassess(&b.app, &b.token_id, start + 1_000).await.expect("throttled");
+    // No change, no row; the games before the throttle judge it no more.
+    assert_eq!(reassess(&b.app, &b.token_id, start + 1_500).await, None);
+    played(&b, BOT_CONDUCT_MIN_GAMES, start + 2_000, stalling).await;
+    reassess(&b.app, &b.token_id, start + 3_000).await.expect("suspended");
+    let rows = q!(b.app, notifications_page(&b.owner.id, None, 50));
+    let standings: Vec<(String, String)> = rows
+        .iter()
+        .filter(|row| row.kind == NotificationKind::BotStanding)
+        .map(|row| {
+            assert_eq!(row.actor_id, None, "the server's, no account's");
+            assert_eq!(row.subject.as_deref(), Some(b.token_id.as_str()));
+            assert_eq!(row.payload["tokenName"], "runner");
+            assert!(row.payload["reasons"].as_array().is_some_and(|reasons| !reasons.is_empty()));
+            (
+                row.payload["standing"].as_str().expect("a standing").to_string(),
+                row.read_at.map_or("unread", |_| "read").to_string(),
+            )
+        })
+        .collect();
+    assert_eq!(
+        standings,
+        vec![
+            ("suspended".to_string(), "unread".to_string()),
+            ("throttled".to_string(), "unread".to_string()),
+        ],
+        "two changes, two unread rows, newest first"
+    );
+}
+
+#[tokio::test]
+async fn r7860020_the_standing_route_answers_signals_against_limits() {
+    let b = bench().await;
+    played(&b, BOT_CONDUCT_MIN_GAMES, now_ms(), |i, game| game.clock_turns = i32::from(i < 3)).await;
+    reassess(&b.app, &b.token_id, now_ms()).await.expect("judged");
+    let (status, _, body) =
+        bot_call(&b.app, "GET", "/api/bot/v1/standing", &b.token, json!(null), None).await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(body["tokenId"], b.token_id);
+    assert_eq!(body["standing"], "good");
+    assert_eq!(body["strikes"], 0);
+    assert_eq!(body["suspendedUntil"], json!(null));
+    let signals = body["signals"].as_array().expect("signals");
+    assert_eq!(signals.len(), 12, "{body}");
+    let clock = signals.iter().find(|reading| reading["signal"] == "clockTurns").expect("the clock reading");
+    assert_eq!(
+        (&clock["value"], &clock["of"], &clock["limit"], &clock["judged"], &clock["level"]),
+        (&json!(3), &json!(100), &json!(400), &json!(true), &json!("clear")),
+        "{clock}"
+    );
+    let hard = signals.iter().find(|reading| reading["signal"] == "gameRefused").expect("a hard limit");
+    assert_eq!((&hard["of"], &hard["limit"]), (&json!(null), &json!(BOT_GAME_REFUSED_MAX)));
+    // A person's session is no token: the route is a token's.
+    let refused = api_expect(401, &b.app, "GET", "/api/bot/v1/standing", &b.owner.token, json!(null)).await;
+    assert_eq!(refused["error"]["code"], "unauthorized");
+}
+
+#[tokio::test]
+async fn r7860008_a_block_after_a_game_marks_the_objection() {
+    let b = bench().await;
+    played(&b, 2, now_ms(), |_, _| {}).await;
+    let body = json!({ "profileId": b.owner.id });
+    api_expect(204, &b.app, "POST", "/api/blocks", &b.rival.token, body).await;
+    let rows = q!(b.app, bot_conduct_for_token(&b.token_id));
+    let objected: Vec<bool> = rows.iter().map(|row| row.objected).collect();
+    assert_eq!(objected, vec![true, false], "the newest game against the blocker only");
+    // A block by someone the bot never played marks nothing.
+    let stranger = account(&b.app, 3, "Stranger").await;
+    let body = json!({ "profileId": b.owner.id });
+    api_expect(204, &b.app, "POST", "/api/blocks", &stranger.token, body).await;
+    let rows = q!(b.app, bot_conduct_for_token(&b.token_id));
+    assert_eq!(rows.iter().filter(|row| row.objected).count(), 1);
+    let readings = q!(b.app, bot_standing_get(&b.token_id)).expect("a standing");
+    assert!(
+        readings.reasons.iter().all(|reading| reading.signal != ConductSignal::Objections),
+        "under the minimum sample nothing is judged yet"
+    );
+}

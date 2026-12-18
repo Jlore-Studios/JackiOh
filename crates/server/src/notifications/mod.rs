@@ -49,6 +49,14 @@ impl Notice {
         }
     }
 
+    /// A notice no account caused (R7860019: the server changed a bot token's standing).
+    pub fn from_server(kind: NotificationKind, to: &str, subject: &str) -> Notice {
+        Notice {
+            actor: None,
+            ..Notice::new(kind, to, to, subject)
+        }
+    }
+
     pub fn with(self, payload: Value) -> Notice {
         Notice { payload, ..self }
     }
