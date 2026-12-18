@@ -60125,32 +60125,13 @@
       "taken_asks": [],
       "verdict_rounds": 0,
       "votes": {
-        "approvals": [
-          "muse",
-          "claude"
-        ],
-        "builder": "muse",
-        "built_by": "muse-2",
+        "approvals": [],
+        "builder": "claude",
+        "built_by": "claude-8",
         "rejections": [],
-        "reviews": [
-          {
-            "family": "muse",
-            "provider": "muse-2",
-            "run": "50232793330",
-            "tier": "medium"
-          },
-          {
-            "family": "claude",
-            "provider": "claude-7",
-            "run": "50235005253",
-            "tier": "medium"
-          }
-        ],
-        "sha": "09f594b52c9aa5e6cd2e043bafd4f8f5d34ee4af",
-        "tiers": {
-          "claude": "medium",
-          "muse": "medium"
-        }
+        "reviews": [],
+        "sha": "6c19dfcab2a1ea580e72e45092549a041369382f",
+        "tiers": {}
       }
     },
     "8201": {
