@@ -65766,7 +65766,16 @@
       "failures": 0,
       "feedback_since": "2026-12-18T18:29:01Z",
       "issue": 8304,
-      "kind": "revise"
+      "kind": "revise",
+      "votes": {
+        "approvals": [],
+        "builder": "muse",
+        "built_by": "muse-1",
+        "rejections": [],
+        "reviews": [],
+        "sha": "cbd26a573b83f70d2f41b427b8cb02568c11f69a",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "0aed8839a3551c80",
