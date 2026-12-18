@@ -62308,6 +62308,8 @@
       }
     },
     "8240": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-18T09:19:04Z",
@@ -62321,8 +62323,11 @@
         "trail": "- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8010; head -c 3000 .bot-notes.md; grep -n \\\"pending\\\" apps/web/src/fx/cards/vainglorious.json5 | head -30; sed -n 1,60p apps/web/src/fx/cards/vainglo\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8010; sed -n 225,250p apps/web/src/fx/cards/vainglorious.json5; grep -n \\\"death\\\" apps/web/src/fx/cards/vainglorious.json5 | grep -v pending | head -\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8010/crates/cards/src/scripts/vainglorious; for f in c180_2* c180_3* c180_4* c185* c188* c189* c192_1* c192_2* c220*; do echo \\\"=== $f\\\"; sed -n '1,/\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8010/apps/web/src/fx; grep -n \\\"death:\\\" cards/*.json5 | grep -v pending | awk -F'death:' '{print $2}' | sort | uniq -c | sort -rn | head -20; grep -\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8010/apps/web/src/fx; sed -n 170,215p cards/tables.ts; grep -n \\\"tally\\\\|tithe\\\\|gold\\\\|credit\\\" -i motifs/names.ts | head -20; grep -rn \\\"Gold\\\\|cre\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8010/apps/web/src/fx; grep -rn \\\"tithe\\\" --include=*.ts --include=*.json5 . | grep -v test | head -8; grep -n \\\"aura\\\" cards/vainglorious.json5 | gre\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8010; grep -n \\\"fn credits_on_death\\\" -B6 -A25 crates/cards/src/minions.rs | head -60; sed -n 20,45p apps/web/src/fx/aura/looks.ts; grep -n \\\"\\\\\\\"man\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8010; grep -rln \\\"gain_market_credits\\\" crates/cards/src/scripts | head; grep -rn \\\"Credits\\\\|credits\\\" docs/ADDING_CARDS.md apps/web/src/fx/motifs/h\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8010/apps/web/src/fx/cards; grep -n \\\"stinkyscape-089\\\\\\\"\\\\|stinkyscape-112-1\\\\|stinkyscape-116\\\\\\\"\\\\|vainglorious-120\\\\\\\"\\\\|vainglorious-121\\\\\\\"\\\\|v\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8010; grep -rn \\\"gain_market_credits\\\\|MarketCredits\\\" crates/engine/src --include=*.rs -l | head; grep -rn \\\"marketCredits\\\\|MarketCredits\\\\|credits\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8010/apps/web/src/fx; grep -n -i \\\"credit\\\" motifs/gallery.ts systemMoments.ts | head; sed -n '/^export const tally/,/^};/p' motifs/hand.ts | head -4\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8010/apps/web/src/fx; sed -n 140,175p systemMoments.ts; grep -n \\\"conjure\\\" motifs/*.ts | grep -i \\\"reads\\\\|const conjure\\\" | head\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8010; sed -n 1,64p crates/cards/src/minions.rs; sed -n '/^export const rise/,/^};/p' apps/web/src/fx/motifs/*.ts | head -30; sed -n '/^export const c\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8010/apps/web/src/fx/cards; grep -n 'scope: \\\"\\\\(side\\\\|tile\\\\)\\\"' *.json5 | grep -v \\\"Item\\\\|stinkyscape-2\\\\|classicplus\\\" | head -20; grep -n \\\"rad\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8010/apps/web/src/fx/cards; python3 - <<'E'\\np='vainglorious.json5'\\ns=open(p).read()\\nP='\\\"none: pending its slice (#7758 stub)\\\"'\\nnew={\\n\\\"180-2\\\"\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8010; ls crates/cards/patches/pending | head -5; cargo run --release -p jackioh-tools -- patches --help 2>&1 | tail -30\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8010; cat crates/cards/patches/pending/the-field-s-live-count-badges-read-in-tabular-numerals.json; grep -n \\\"visual\\\" docs/issues-and-patches.md | h\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8010; cat > crates/cards/patches/pending/vainglorious-p2-the-fx-of-shooty-minion-to-the-forgotten.json <<'E'\\n{\\n \\\"title\\\": \\\"Vainglorious P2: the F\u2026\n- said: FX cards tests pass. Now the rest of the FX files and patches check.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8010; (cd apps/web && timeout 580 pnpm exec vitest run src/fx 2>&1 | tail -12); \", \"timeout\": 600000}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8010; cat /tmp/claude-1001/*/tasks/bda6k7fbe.output | tail -5; timeout 400 cargo run --release -p jackioh-tools -- patches check 2>&1 | tail -8\", \"ti\u2026\n- tool error: Exit code 143 cat: '/tmp/claude-1001/*/tasks/bda6k7fbe.output': No such file or directory Terminated timeout 400 cargo run --release -p jackioh-tools -- patches check 2>&1 | tail -8\n- said: The build was probably still compiling; retry in the background.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8010; ls target/release/jackioh 2>&1; (cargo run --release -p jackioh-tools -- patches check > /tmp/pc.out 2>&1; echo \\\"exit $?\\\" >> /tmp/pc.out) & s\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8010; timeout 500 cargo run --release -p jackioh-tools -- classify --base origin/main --claims 2>&1 | tail -8; git status --short\", \"timeout\": 520000}\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: Vainglorious P2, the FX of Shooty Minion to The Forgotten\"} --> All nine rows in `apps/web/src/fx/cards/vainglorious.json5` now have FX, and none reads \"pending\". Each row's Name comment is unchanged. The FX tests pass and `patches check` is green. `cla\u2026"
       },
       "issue": 8010,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-18T09:59:02Z",
         "from_run": "50264997926",
         "gates": [
           {
@@ -62457,7 +62462,11 @@
         "source": "build",
         "until": "2026-12-18T10:26:33Z"
       },
+      "pending_request": false,
+      "provider": "claude-4",
       "queued_at": "2026-12-18T09:56:33Z",
+      "run_id": "pending:df17e606-1797587891",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17213534911,
@@ -62475,6 +62484,9 @@
         "provider": "claude-4",
         "run": "50264997926"
       },
+      "started_at": "2026-12-18T09:59:02Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -62488,9 +62500,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-18T09:53:22Z",
+    "at": "2026-12-18T09:59:02Z",
     "url": "",
-    "what": "spot-check #8223 on claude-3"
+    "what": "review #8240 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-18T09:46:56Z",
