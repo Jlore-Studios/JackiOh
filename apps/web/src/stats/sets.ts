@@ -5,10 +5,6 @@
 import { SHIPPED_SETS } from "@jackioh/shared";
 
 import type { PublicCardStat } from "../net/api.ts";
-import { SET_STATS_CARDS_LISTED, SET_STATS_OUTLIER_Z } from "./config.ts";
-
-/** A coin flip: the win rate of a card that changes nothing about the games it is in. */
-const EVEN = 0.5;
 
 export type RatedCard = {
   id: string;
@@ -16,7 +12,6 @@ export type RatedCard = {
   set: string;
   winRate: number;
   games: number;
-  z: number;
 };
 
 export type SetRow = {
@@ -32,9 +27,6 @@ export type SetRow = {
   median: number | null;
   best: RatedCard | null;
   worst: RatedCard | null;
-  /** Its rated cards `SET_STATS_OUTLIER_Z` or more standard errors over 50%, and under it. */
-  strong: number;
-  weak: number;
 };
 
 export function setOf(card: Pick<PublicCardStat, "set">): string {
@@ -44,8 +36,7 @@ export function setOf(card: Pick<PublicCardStat, "set">): string {
 
 function rated(card: PublicCardStat, minSample: number): RatedCard | null {
   if (card.winRate === null || card.games < minSample) return null;
-  const z = (card.winRate - EVEN) / Math.sqrt((EVEN * (1 - EVEN)) / card.games);
-  return { id: card.id, name: card.name, set: setOf(card), winRate: card.winRate, games: card.games, z };
+  return { id: card.id, name: card.name, set: setOf(card), winRate: card.winRate, games: card.games };
 }
 
 function median(values: number[]): number | null {
@@ -85,8 +76,6 @@ export function setRows(cards: readonly PublicCardStat[], minSample: number): Se
       median: median(rates),
       best: ranked[0] ?? null,
       worst: ranked.at(-1) ?? null,
-      strong: ranked.filter((card) => card.z >= SET_STATS_OUTLIER_Z).length,
-      weak: ranked.filter((card) => card.z <= -SET_STATS_OUTLIER_Z).length,
     });
   }
   return rows.sort((a, b) => (b.pooled ?? 0) - (a.pooled ?? 0) || a.set.localeCompare(b.set));
@@ -116,19 +105,3 @@ export function changes(rows: readonly SetRow[], previous: readonly SetRow[]): M
   return out;
 }
 
-export function outliers(
-  cards: readonly PublicCardStat[],
-  minSample: number,
-): { strongest: RatedCard[]; weakest: RatedCard[] } {
-  const ranked = cards.flatMap((card) => rated(card, minSample) ?? []);
-  return {
-    strongest: ranked
-      .filter((card) => card.z >= SET_STATS_OUTLIER_Z)
-      .sort((a, b) => b.z - a.z)
-      .slice(0, SET_STATS_CARDS_LISTED),
-    weakest: ranked
-      .filter((card) => card.z <= -SET_STATS_OUTLIER_Z)
-      .sort((a, b) => a.z - b.z)
-      .slice(0, SET_STATS_CARDS_LISTED),
-  };
-}
