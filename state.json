@@ -63822,6 +63822,8 @@
       }
     },
     "8269": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-18T11:41:49Z",
@@ -63835,8 +63837,11 @@
         "trail": "- | `vainglorious-101` | VG Item Shop | ok | ok | ok | ok (Reforger note is a {*} design note) |\n- | `vainglorious-102` | Jamazon Jrime | ok | ok | ok | ok |\n- | `vainglorious-103` | Crystal Hoarder | ok | ok | ok | ok (line order only) |\n- | `vainglorious-104` | Spell Casting Initiate | ok | ok | ok | ok |\n- | `vainglorious-105` | High Rolling Initiate | ok | ok | ok | List Radiant Cry says \"spell damage +3\"; row/spec Lucky +3 (list typo, VG4) |\n- | `vainglorious-106` | Lyra | ok | ok | fixed: restored dropped \"After this attacks\" (\u5728\u6b64\u5355\u4f4d\u653b\u51fb\u540e) in both faces | ok (terse options rendered fully) |\n- | `vainglorious-107` | Professor's Pet | ok | ok | ok | ok (\"3%6\" shorthand rendered as 3/6) |\n- | `vainglorious-108` | War Treads | ok | ok | ok | ok |\n- | `vainglorious-109` | Super Evil GIGAcorp | ok | ok | ok | List \"gain an alternate resource\"; row adds \"While this is in your hand\" and \"non-mana resource\" |\n- | `vainglorious-110` | Baron's Power Play | ok | ok | ok | ok (numbers as keys) |\n- | `vainglorious-111` | Jacobi Trash Plebian | ok | ok | ok | ok |\n- | `vainglorious-112` | Level Juice | ok | ok | ok | ok (\"It's also Radiant\" = \"It is Radiant\") |\n- | `vainglorious-113` | Pound Packer | ok | ok | ok | List \"affected by the next stage of Shwarma Law\"; row \"eats its next Shawarma of Shawarma Law\" |\n- | `vainglorious-114` | Scout Trap | ok | ok | ok | ok (\"Deal 14 Cleave damage\" = \"with Cleave\") |\n- | `vainglorious-115` | Scout Mine | ok | ok | ok | ok (the list's duplicate-numbered \"Superscout 2000\" #115 entry belongs elsewhere) |\n- | `vainglorious-116` | Contraption | ok | ok | ok | List fuses with \"a Scout Mine or Scout Cam\"; row \"a Scout Mine or a Scout Trap\" |\n- | `vainglorious-117` | Aftershock | ok | ok | ok | ok |\n- | `vainglorious-118` | Eve of Harvest | ok | ok | ok | List \"Upon healing 15 Health\"; row \"After your Spells heal 15 Health in all\" (adds \"your Spells ... in all\") |\n- | `vainglorious-119` | Soulfire | ok | ok | ok | ok (Radiant keywords implied) |\n- | `vainglorious-120` | Rivershop | ok | ok | ok | ok ({*} shop notes are design notes) |\n- | `vainglorious-121` | Cull | ok | ok | ok | List shows no Radiant difference (+2/1/50 both faces); row/catalog Radiant +5/2/120 |\n- | `vainglorious-122` | Questing Adventurer | ok | ok | ok | ok |\n- | `vainglorious-123` | Commander of the Guard | ok | ok | ok | List \"summon two Sheeple\"; row \"summon 2 Sheep Tokens\" |\n- | `vainglorious-124` | Songbird | ok | ok | ok | ok (same content) |\n- | `vainglorious-125` | Blackfeather | ok | ok | ok | ok (grammar only) |\n- | `vainglorious-126` | Entrench | ok | ok | ok | List \"Summon two Defense-Items\"; row \"Summon 2 random Defense-Items\" (adds \"random\") |\n- | `vainglorious-127` | Silvernail | ok | ok | ok | ok |\n- | `vainglorious-128` | Ultimate Bravery | ok | ok | ok | List carries a \"Cry:\" prefix; row has none |\n- | `vainglorious-129` | 5v5 ARAM | ok | ok | ok | ok (line order only) |\n- | `vainglorious-130` | 3v3 ARAM | ok | ok | ok | ok |\n- | `vainglorious-131` | Brazen Billy | ok | ok | ok | List types it \"Spell\"; row/catalog Unit (6/4 stats, Cry + Aura) |\n- | `vainglorious-132` | Turret | ok | ok | ok | ok |\n- | `vainglorious-133` | Disenchant Button | ok | ok | ok | ok (numbers as keys) |\n- | `vainglorious-134` | Travel Boots | ok | ok | ok | ok |\n- | `vainglorious-135` | Journey Boots | ok | ok | ok | ok |\n- A reviewer should look twice at the #121 and #128 rows (a missing Radiant split and a stray \"Cry:\" in the list), and at #131's \"Spell\" header, since those are the likeliest list typos rather than deliberate readings.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-8004 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-8004/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 8004,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-18T12:47:52Z",
         "from_run": "50287982901",
         "gates": [
           {
@@ -63971,7 +63976,14 @@
         "source": "build",
         "until": "2026-12-18T13:16:28Z"
       },
+      "pending_request": false,
+      "provider": "muse-4",
       "queued_at": "2026-12-18T12:46:28Z",
+      "run_id": "pending:3bcd680f-1797598028",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-18T12:47:52Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -63985,9 +63997,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-18T12:42:22Z",
+    "at": "2026-12-18T12:47:52Z",
     "url": "",
-    "what": "build #7962 on claude-1"
+    "what": "review #8269 on muse-4"
   },
   "last_sweep": {
     "at": "2026-12-18T12:19:56Z",
