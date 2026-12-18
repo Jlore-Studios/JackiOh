@@ -64274,17 +64274,17 @@
           "claude"
         ],
         "builder": "claude",
-        "built_by": "claude-7",
+        "built_by": "claude-4",
         "rejections": [],
         "reviews": [
           {
             "family": "claude",
-            "provider": "claude-7",
-            "run": "50332072540",
+            "provider": "claude-4",
+            "run": "50354843904",
             "tier": "strong"
           }
         ],
-        "sha": "efeff2a74538e4af7eb7ee74131a2679ef099663",
+        "sha": "65591a40d39b2599be8cc75004108675ebb06a90",
         "tiers": {
           "claude": "strong"
         }
