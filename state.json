@@ -64013,6 +64013,7 @@
           }
         ],
         "head": "ad32cf38dfc515eade4802bcb24fbb20e722f96b",
+        "interruptions": 0,
         "kind": "build",
         "model": "muse-spark-1.3-contributor",
         "provider": "muse-4",
