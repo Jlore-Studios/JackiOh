@@ -251,7 +251,7 @@ describe("R5831000 the Human intros' five sub-styles", () => {
   it("R5831000 builds every Human intro by its sub-style, five of them, none in the orchestral wrapper", () => {
     const rows = humanRows();
     // Includes two Units filed by R5834000.
-    expect(rows.length).toBe(32);
+    expect(rows.length).toBe(36);
     const subs = new Set(rows.map((card) => card.sub));
     expect([...subs].sort()).toEqual(["jester", "knight", "peasant", "rogue", "scholar"]);
     const family = familyOf(seen, "human");
@@ -306,7 +306,7 @@ describe("R5831000 the Human intros' five sub-styles", () => {
 
   it("R5831000 grows a Human Mythic in its own sub-style", () => {
     const mythics = humanRows().filter((card) => card.rarity === "Mythic");
-    expect(mythics.length).toBe(7);
+    expect(mythics.length).toBe(10);
     expectOwnTriple(seen, "human");
     for (const card of mythics) {
       const grown = seen.index.cardIntro(card);

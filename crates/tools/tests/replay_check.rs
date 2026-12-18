@@ -18,19 +18,7 @@ pub mod hashes;
 pub mod support;
 
 use hashes::{HANDICAP_HASH, HANDICAP_SEED};
-use support::{BIN, stderr, stdout};
-
-/// The hotseat game e2e spec 01 recorded, read by the `think.rs` unit tests.
-const HOTSEAT: &str = concat!(
-    env!("CARGO_MANIFEST_DIR"),
-    "/../engine/tests/golden/01-hotseat-full-game.json"
-);
-
-/// The recorded co-op game `golden.rs` folds.
-const DUOS: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/duos-golden.json");
-
-/// The pinned handicapped 1v1 record `golden.rs` folds.
-const HANDICAP: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/handicap-golden.json");
+use support::{BIN, DUOS, HOTSEAT, handicap_fold_input, stderr, stdout};
 
 fn hotseat_game() -> Value {
     serde_json::from_str(&std::fs::read_to_string(HOTSEAT).expect("read the hotseat fixture"))
@@ -54,31 +42,7 @@ fn hotseat_check_input() -> Value {
 /// (setup from `args`, the log from `steps[].a`) and folded like `hotseat_check_input`.
 fn handicap_check_input() -> Value {
     jackioh_cards::register_all();
-    let record: Value =
-        serde_json::from_str(&std::fs::read_to_string(HANDICAP).expect("read the handicap fixture"))
-            .expect("parse the handicap fixture");
-    let want = format!("jackioh-fuzz-handicap-{HANDICAP_SEED}");
-    assert_eq!(
-        record["args"]["seed"].as_str(),
-        Some(want.as_str()),
-        "the handicapped fixture is the pinned seed's record"
-    );
-    let log: Vec<Value> = record["steps"]
-        .as_array()
-        .expect("the handicap record holds steps")
-        .iter()
-        .map(|step| step["a"].clone())
-        .collect();
-    let mut input = json!({
-        "seed": record["args"]["seed"].clone(),
-        "decks": record["args"]["decks"].clone(),
-        "handicaps": record["args"]["handicaps"].clone(),
-        "log": log,
-    });
-    assert!(
-        input["handicaps"].is_object(),
-        "the handicapped input carries its handicaps"
-    );
+    let mut input = handicap_fold_input(HANDICAP_SEED);
     let args: FoldArgs = serde_json::from_value(input.clone()).expect("fold the handicapped game");
     let state = serde_json::to_value(fold(&args).state).expect("serialize the folded state");
     input["state"] = state;

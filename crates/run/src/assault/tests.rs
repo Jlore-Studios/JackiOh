@@ -5,13 +5,14 @@ use super::*;
 use crate::assault::content::content_file;
 use crate::assault::day::{MONTH_DAYS, card_step_first, upgrade_draw};
 use crate::config::{
-    ASSAULT_BASE_HANDICAP, ASSAULT_CARD_STEP, ASSAULT_CARD_STEP_PERCENT, ASSAULT_COMMANDER_HEALTH,
-    ASSAULT_COMMANDER_LEVELS, ASSAULT_COMMANDER_UPGRADES, ASSAULT_DECK_SIZE, ASSAULT_DOCTRINE_SHARE,
-    ASSAULT_FEWER_OPENING, ASSAULT_FEWER_OPENING_LEVELS, ASSAULT_HERO_HEALTH, ASSAULT_HISTORY_DAYS,
-    ASSAULT_LEVELS, ASSAULT_SET, ASSAULT_START_SLOTS, ASSAULT_UPGRADES, ASSAULT_WALK_DAYS,
+    ASSAULT_BASE_HANDICAP, ASSAULT_CARD_STEP, ASSAULT_CARD_STEP_PERCENT, ASSAULT_COMMANDER_DECK_GROWTH,
+    ASSAULT_COMMANDER_HEALTH, ASSAULT_COMMANDER_LEVELS, ASSAULT_COMMANDER_UPGRADES, ASSAULT_DECK_SIZE,
+    ASSAULT_DOCTRINE_SHARE, ASSAULT_FEWER_OPENING, ASSAULT_FEWER_OPENING_LEVELS, ASSAULT_HERO_HEALTH,
+    ASSAULT_HISTORY_DAYS, ASSAULT_LEVELS, ASSAULT_SET, ASSAULT_START_SLOTS, ASSAULT_UPGRADES,
+    ASSAULT_WALK_DAYS,
 };
 use jackioh_engine::catalog::{deckable_pool, registered_catalog};
-use jackioh_engine::config::{HUMAN_HANDICAP, Handicap, PERCENT};
+use jackioh_engine::config::{HUMAN_HANDICAP, Handicap, LIBRARY_CAP, PERCENT};
 use jackioh_engine::rng::Rng;
 use jackioh_engine::wire::{PrintedRarity, Rarity};
 
@@ -175,10 +176,11 @@ fn fold(mut hash: u64, text: &str) -> u64 {
 /// [[R4579000]], [[R4579001]]: the day's deal is a pure function of the date and content, so the
 /// sweep's checksum pins it: any wording or draw-order change that keeps 20 well-shaped levels
 /// still moves this hash. A deliberate change to the deal re-records it: run this test, paste the
-/// value it prints, and note the change.
+/// value it prints, and note the change. Re-recorded when a Commander's health went to twelve a level
+/// and each Commander level added five Common slots (R7203034).
 #[test]
 fn the_days_dealt_by_the_sweep_are_pinned() {
-    const GOLDEN: u64 = 0x0b75_b4b8_2144_1e13;
+    const GOLDEN: u64 = 0x31b0_9e1b_533e_4fad;
     let content = set_content();
     let walked = year();
     let mut hash = 0xcbf2_9ce4_8422_2325_u64;
@@ -432,22 +434,75 @@ fn r4579000_nothing_falls_from_one_level_to_the_next_over_a_year() {
 }
 
 /// R4597002: the re-tune, written out: a Commander level's health base starts from 40, and it takes two
-/// upgrades after its card step. Its five a level is R5156001's six since #5156.
+/// upgrades after its card step. Its five a level is R5156001's six since #5156, R7203034's twelve since.
 #[test]
 fn r4597002_the_commanders_health_and_upgrades_are_the_retunes() {
     assert_eq!(ASSAULT_COMMANDER_HEALTH.0, 40);
     assert_eq!(ASSAULT_COMMANDER_UPGRADES, 2);
 }
 
-/// R5156001: the re-tune's numbers, written out: a Commander level's health base is 40 and six a level,
-/// 70, 100, 130 and 160 at levels 5, 10, 15 and 20.
-#[test]
-fn r5156001_a_commanders_health_is_forty_and_six_a_level() {
-    let bases: Vec<i32> = ASSAULT_COMMANDER_LEVELS
+/// The four Commander levels' health bases, before Redundancy's stacks.
+fn commander_bases() -> Vec<i32> {
+    ASSAULT_COMMANDER_LEVELS
         .iter()
         .map(|level| ASSAULT_COMMANDER_HEALTH.0 + ASSAULT_COMMANDER_HEALTH.1 * i32::from(*level))
-        .collect();
-    assert_eq!(bases, vec![70, 100, 130, 160]);
+        .collect()
+}
+
+/// R5156001: a re-tune of a Commander's health goes in its step a level, not its base, so it adds the most
+/// at level 20, where the band broke; six a level since #5156, twelve since R7203034.
+#[test]
+fn r5156001_a_commanders_health_retunes_go_in_its_step_a_level() {
+    let steps: Vec<i32> = commander_bases().windows(2).map(|w| w[1] - w[0]).collect();
+    assert!(steps.iter().all(|&step| step == steps[0]), "{steps:?}");
+    assert!(steps[0] >= 5 * 6, "{steps:?}");
+}
+
+/// R7203034: the re-tune's numbers, written out: a Commander level's health base is 40 and twelve a level,
+/// 100, 160, 220 and 280 at levels 5, 10, 15 and 20.
+#[test]
+fn r7203034_a_commanders_health_is_forty_and_twelve_a_level() {
+    assert_eq!(commander_bases(), vec![100, 160, 220, 280]);
+}
+
+/// The Common slots the Commander levels up to `level` have added (R7203034).
+fn commander_growth(level: u8) -> i32 {
+    let passed = ASSAULT_COMMANDER_LEVELS
+        .iter()
+        .filter(|commander| **commander <= level)
+        .count();
+    ASSAULT_COMMANDER_DECK_GROWTH * passed as i32
+}
+
+/// R7203034: each Commander level adds `ASSAULT_COMMANDER_DECK_GROWTH` Common slots that every later level
+/// keeps, so level 20's Commander holds 20 more cards than before and no level's deck passes `LIBRARY_CAP`,
+/// even with Bigger Dataset's most.
+#[test]
+fn r7203034_each_commander_level_adds_common_slots_every_later_level_keeps() {
+    assert_eq!(commander_growth(ASSAULT_LEVELS), 20);
+    let bigger = ASSAULT_UPGRADES
+        .iter()
+        .find(|(kind, _, _, _, _)| *kind == AssaultUpgradeKind::DeckSize)
+        .map(|(_, per, most, _, _)| per * most)
+        .expect("Bigger Dataset is in ASSAULT_UPGRADES");
+    assert!(ASSAULT_DECK_SIZE + bigger + commander_growth(ASSAULT_LEVELS) <= LIBRARY_CAP);
+    let content = set_content();
+    for date in year() {
+        let day = assault_day(&date, &content).unwrap();
+        for pair in day.levels.windows(2) {
+            let (before, after) = (&pair[0], &pair[1]);
+            let grew = commander_growth(after.level) - commander_growth(before.level);
+            assert!(
+                after.handicap.deck_size >= before.handicap.deck_size + grew,
+                "{date}: levels {} and {}: a Commander level's Common slots stay",
+                before.level,
+                after.level
+            );
+        }
+        let last = day.levels.last().expect("a day deals its levels");
+        assert!(last.handicap.deck_size >= ASSAULT_DECK_SIZE + commander_growth(ASSAULT_LEVELS));
+        assert!(last.handicap.deck_size <= LIBRARY_CAP);
+    }
 }
 
 /// A level's health base: a Commander's is a peak, the next level returns to the normal base and keeps
@@ -554,7 +609,9 @@ fn r4579000_each_levels_handicap_is_the_base_row_plus_its_held_stacks() {
             let expected = Handicap {
                 extra_opening_cards: ASSAULT_BASE_HANDICAP.extra_opening_cards
                     + amount(level, AssaultUpgradeKind::OpeningCards),
-                deck_size: ASSAULT_DECK_SIZE + amount(level, AssaultUpgradeKind::DeckSize),
+                deck_size: ASSAULT_DECK_SIZE
+                    + amount(level, AssaultUpgradeKind::DeckSize)
+                    + commander_growth(level.level),
                 mana_bonus: ASSAULT_BASE_HANDICAP.mana_bonus + amount(level, AssaultUpgradeKind::ManaBonus),
                 mana_cap: ASSAULT_BASE_HANDICAP.mana_cap + amount(level, AssaultUpgradeKind::ManaCap),
                 extra_draws_per_turn: ASSAULT_BASE_HANDICAP.extra_draws_per_turn

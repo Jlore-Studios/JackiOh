@@ -258,7 +258,7 @@ const CLASSIC: &[SpecRow] = &[
     row("57", "Echo", c(1), T::Spell, &[], R::Epic, NO_STATS, NO_STATS),
     row("58", "Common Resources", c(2), T::FieldSpell, &[], R::Common, NO_STATS, NO_STATS),
     row("59", "Plague Doctor", c(1), T::Unit, &[G::Human, G::Plague], R::Common, st(2, 3), st(4, 6)),
-    row("60", "Pile On", c(5), T::Spell, &[], R::Epic, NO_STATS, NO_STATS),
+    row("60", "Pile On", c(6), T::Spell, &[], R::Epic, NO_STATS, NO_STATS),
     row("61", "Plague Bringer Goliath", c(3), T::Unit, &[G::Plague], R::Rare, st(7, 7), st(14, 14)),
     row("62", "Living Bomb", c(3), T::FieldSpell, &[G::Plague], R::Rare, NO_STATS, NO_STATS),
     row("63", "Crop Dusting", c(1), T::Trap, &[G::Plague], R::Common, NO_STATS, NO_STATS),
