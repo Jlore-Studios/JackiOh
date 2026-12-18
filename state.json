@@ -61252,6 +61252,8 @@
       "suggestion": true
     },
     "8232": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-18T08:14:00Z",
@@ -61265,8 +61267,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the game log keeps stable row objects so its memo can skip unchanged lines\"} -->\n- ## What changed and why\n- Every log render rebuilt each mounted window row's wrapper (`{...entry.line, face}` in [Log.tsx](/home/runner/work/_temp/work/item-8219/apps/web/src/game/Log.tsx)), so `LogItem`'s memo never hit for on-screen rows: each focus move, window slide, or parent re-render redrew every visible line. `Log.t\u2026\n- ## Tests\n- - `pnpm --dir apps/web test src/game/Log.memo.test.tsx` \u2014 2 passed (new).\n- - `pnpm --dir apps/web exec vitest run src/game/Log.memo.test.tsx src/game/Log.test.tsx src/game/useLogWindow.test.tsx src/game/Log.lazy.test.tsx` \u2014 73 passed, including the R745 history/windowing suites unchanged.\n- - `pnpm --dir apps/web typecheck` \u2014 clean; `pnpm exec eslint` on both touched files \u2014 clean, no suppressions.\n- - `cargo jackioh spec check` \u2014 ok (3589 rulings, 8207 proofs); `cargo fmt --check` \u2014 clean. No spec change: presentation-only, \u00a710.10/R745 untouched.\n- - Guard check: against the pre-change `Log.tsx`, the focus/blur test fails (each row drew twice, once per commit) and passes with the fix; the locale test passes both ways, as a freshness guard should.\n- ## Decisions and reviewer notes\n- No departures from the plan. One thing to look at twice: the cache-hit line is load-bearing for render convergence, not just performance \u2014 a pass that fills the map calls `setRowCache` during render (same restart-before-commit pattern as the face cache), and only the identity hit on the next pass s\u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-8219 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-8219/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 8219,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-18T08:53:00Z",
         "from_run": "50254884940",
         "gates": [
           {
@@ -61391,7 +61396,14 @@
         "source": "build",
         "until": "2026-12-18T09:21:37Z"
       },
+      "pending_request": false,
+      "provider": "muse-3",
       "queued_at": "2026-12-18T08:51:37Z",
+      "run_id": "pending:12c49b28-1797583934",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-18T08:53:00Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -61405,9 +61417,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-18T08:47:51Z",
+    "at": "2026-12-18T08:53:00Z",
     "url": "",
-    "what": "plan #8229 on claude-4"
+    "what": "review #8232 on muse-3"
   },
   "last_sweep": {
     "at": "2026-12-18T08:44:40Z",
