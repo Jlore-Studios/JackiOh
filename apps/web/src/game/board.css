@@ -1765,6 +1765,7 @@ button.modifier-badge[data-open="true"] {
   border-radius: var(--radius-round);
   color: var(--pal-white);
   font-size: var(--type-xs-em);
+  font-variant-numeric: tabular-nums;
   font-weight: 700;
 }
 
