@@ -65557,24 +65557,13 @@
       "taken_asks": [],
       "verdict_rounds": 0,
       "votes": {
-        "approvals": [
-          "muse"
-        ],
+        "approvals": [],
         "builder": "claude",
         "built_by": "claude-3",
         "rejections": [],
-        "reviews": [
-          {
-            "family": "muse",
-            "provider": "muse-1",
-            "run": "50382690023",
-            "tier": "medium"
-          }
-        ],
-        "sha": "8da1c850b248533c63231cdd70aebc8f8032b6d4",
-        "tiers": {
-          "muse": "medium"
-        }
+        "reviews": [],
+        "sha": "38ed8a9747eb340f2a0d22f632fa6e42fa4fbf59",
+        "tiers": {}
       }
     },
     "8310": {
