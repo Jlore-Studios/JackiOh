@@ -56128,10 +56128,8 @@
     "what": "revise #8288 on claude-1"
   },
   "last_sweep": {
-    "at": "2026-12-18T23:18:59Z",
-    "notes": [
-      "#8292: `rust (fuzz, daily size 6/6)` red in CI run 50403105698; its other early jobs have until 2026-12-18T23:21:34Z to report"
-    ],
+    "at": "2026-12-18T23:24:00Z",
+    "notes": [],
     "since": "2026-09-30T11:21:05Z"
   },
   "loop_deliveries": {
