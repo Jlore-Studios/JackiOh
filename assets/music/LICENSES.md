@@ -432,6 +432,18 @@ attribution is required when they play in the game.
 | `intro-infiniteassault-238` | `apps/web/public/audio/music/intro-infiniteassault-238.m4a` | Intro of Infinite Assault #238 Critical Temperature (Legendary): square lead, polysynth, synth bass, D-flat minor, 4/4 at 141 | 6.3 s |
 | `intro-infiniteassault-239` | `apps/web/public/audio/music/intro-infiniteassault-239.m4a` | Intro of Infinite Assault #239 Zero-Day (Mythic): square lead, polysynth, synth bass, B minor, 4/4 at 143 | 9.6 s |
 | `intro-infiniteassault-240` | `apps/web/public/audio/music/intro-infiniteassault-240.m4a` | Intro of Infinite Assault #240 Unpatched (Legendary): square lead, polysynth, synth bass, F minor, 4/4 at 133 | 6.6 s |
+| `intro-vainglorious-054` | `apps/web/public/audio/music/intro-vainglorious-054.m4a` | Intro of Vainglorious #54 Viola (Legendary): violin, viola, cello, harpsichord, warm pad, G major, 4/4 at 111 | 7.7 s |
+| `intro-vainglorious-054-1` | `apps/web/public/audio/music/intro-vainglorious-054-1.m4a` | Intro of Vainglorious #54.1 Harmony Note (token printed Legendary): choir, church organ, cello, harp, bells, marimba, oohs, E major, 4/4 at 100 | 8.4 s |
+| `intro-vainglorious-054-2` | `apps/web/public/audio/music/intro-vainglorious-054-2.m4a` | Intro of Vainglorious #54.2 Discord Note (token printed Legendary): choir, church organ, cello, harp, bells, marimba, oohs, C phrygian, 4/4 at 108 | 7.9 s |
+| `intro-vainglorious-061` | `apps/web/public/audio/music/intro-vainglorious-061.m4a` | Intro of Vainglorious #61 Churnwalker (Legendary): bassoon, trombone, contrabass, bass lead, taiko, Db minor, 4/4 at 106 | 8.0 s |
+| `intro-vainglorious-069` | `apps/web/public/audio/music/intro-vainglorious-069.m4a` | Intro of Vainglorious #69 Yates (Mythic): trumpet, brass, contrabass, harp, timpani, warm pad, tremolo strings, G major, 4/4 at 127 | 10.6 s |
+| `intro-vainglorious-080` | `apps/web/public/audio/music/intro-vainglorious-080.m4a` | Intro of Vainglorious #80 Yile, Mechanical Anomaly (Mythic): bassoon, pizzicato strings, tuba, xylophone, clarinet, Db mixolydian, 4/4 at 129 | 10.5 s |
+| `intro-vainglorious-080-1` | `apps/web/public/audio/music/intro-vainglorious-080-1.m4a` | Intro of Vainglorious #80.1 Yile, Mechanical Anomaly Prime (token printed Mythic): bassoon, pizzicato strings, tuba, xylophone, clarinet, C mixolydian, 4/4 at 137 | 10.0 s |
+| `intro-vainglorious-080-2` | `apps/web/public/audio/music/intro-vainglorious-080-2.m4a` | Intro of Vainglorious #80.2 Yile, Mechanical Anomaly Prime Prime (token printed Mythic): bassoon, pizzicato strings, tuba, xylophone, clarinet, A major, 4/4 at 133 | 10.2 s |
+| `intro-vainglorious-080-3` | `apps/web/public/audio/music/intro-vainglorious-080-3.m4a` | Intro of Vainglorious #80.3 Mechanic Break mk1 (token printed Mythic): music box, xylophone, acoustic bass, glockenspiel, marimba, Db major, 4/4 at 140 | 9.8 s |
+| `intro-vainglorious-080-4` | `apps/web/public/audio/music/intro-vainglorious-080-4.m4a` | Intro of Vainglorious #80.4 Mechanic Break mk2 (token printed Mythic): music box, xylophone, acoustic bass, glockenspiel, marimba, Gb lydian, 4/4 at 124 | 10.9 s |
+| `intro-vainglorious-080-5` | `apps/web/public/audio/music/intro-vainglorious-080-5.m4a` | Intro of Vainglorious #80.5 Mechanic Break mk3 (token printed Mythic): music box, xylophone, acoustic bass, glockenspiel, marimba, Ab mixolydian, 4/4 at 132 | 10.3 s |
+| `intro-vainglorious-080-6` | `apps/web/public/audio/music/intro-vainglorious-080-6.m4a` | Intro of Vainglorious #80.6 Fusatron-3000 (token printed Mythic): square lead, polysynth, synth bass, crystal, saw, Gb minor, 4/4 at 138 | 9.9 s |
 
 ## Third-party material
 
