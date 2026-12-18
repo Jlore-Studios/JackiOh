@@ -412,8 +412,7 @@ fn r5865401_swap_hands_ends_the_mighty_progress_held_in_hand() {
     // R1140: the swap takes every card into a new hand, so each stay ends; the recorded options
     // stay, as every other hand leave keeps them.
     for id in [&mine_id, &theirs_id] {
-        let card = state
-            .players[P1]
+        let card = state.players[P1]
             .hand
             .iter()
             .chain(state.players[P2].hand.iter())
@@ -421,9 +420,6 @@ fn r5865401_swap_hands_ends_the_mighty_progress_held_in_hand() {
             .expect("a swapped card");
         assert_eq!(card.heroic.as_ref().and_then(|memory| memory.unlucky), None);
         assert_eq!(card.heroic.as_ref().and_then(|memory| memory.spelled), None);
-        assert_eq!(
-            card.heroic.as_ref().and_then(|memory| memory.mighty),
-            Some(true)
-        );
+        assert_eq!(card.heroic.as_ref().and_then(|memory| memory.mighty), Some(true));
     }
 }
