@@ -65879,7 +65879,7 @@
         "sha": "cbd26a573b83f70d2f41b427b8cb02568c11f69a"
       },
       "cross_rounds": 0,
-      "died": 0,
+      "died": 1,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-18T18:29:01Z",
@@ -65891,7 +65891,7 @@
       "merge_owner": "claude-4",
       "pending_request": false,
       "provider": "claude-4",
-      "queued_at": "2026-12-18T20:02:11Z",
+      "queued_at": "2026-12-18T20:12:48Z",
       "requested_by": "jgoetzmann-bot",
       "review_floor": "",
       "review_notes": "",
