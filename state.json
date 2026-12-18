@@ -63073,6 +63073,9 @@
       "pending_request": false,
       "provider": "claude-1",
       "queued_at": "2026-12-18T11:58:37Z",
+      "requeued": {
+        "885b9f74c2ab686df00d5705784545a6b41fa281": "1872f0a2d7672120e30c27d4c4b22bec68886b58"
+      },
       "review_floor": "",
       "review_notes": "",
       "run_id": "50293740330",
