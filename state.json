@@ -52777,7 +52777,7 @@
       "provider": "claude-4",
       "queued_at": "2026-12-17T08:15:59Z",
       "requested_by": "jgoetzmann",
-      "run_id": "pending:d6c475ca-1797584912",
+      "run_id": "50263395290",
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-18T09:09:18Z",
       "stop_requested": false,
