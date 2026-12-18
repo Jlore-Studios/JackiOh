@@ -64402,6 +64402,13 @@
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
+    },
+    "8288": {
+      "difficulty": "hard",
+      "failures": 0,
+      "feedback_since": "2026-12-18T12:52:05Z",
+      "issue": 7860,
+      "kind": "revise"
     }
   },
   "labels_synced": "0aed8839a3551c80",
