@@ -53386,6 +53386,10 @@
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-18T13:15:00Z",
       "stop_requested": false,
+      "strike_log": [
+        "`claude-3` (claude, opus) rejected it: `spec/rulings/R8016000.md:10`: The ruling and its pending paragraph say the music budget goes to 63 MiB, but the code sets it to 64 MiB, so the spec contradicts "
+      ],
+      "strikes": 1,
       "taken_asks": [],
       "verdict_rounds": 3
     },
