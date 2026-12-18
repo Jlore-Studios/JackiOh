@@ -59321,6 +59321,18 @@
         "why": "the planner gave no rating line"
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          8091,
+          8019
+        ],
+        "building": [],
+        "ends": "2026-12-18T05:19:44Z",
+        "paths": [
+          "crates/tools/README.md"
+        ],
+        "since": "2026-12-18T03:19:44Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-18T03:15:17Z",
