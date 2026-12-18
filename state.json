@@ -59989,6 +59989,15 @@
       },
       "failures": 0,
       "forced": false,
+      "handoff": {
+        "at": "2026-12-18T05:06:50Z",
+        "family": "claude",
+        "kind": "plan",
+        "notes": "# Plan (sonnet, medium)\n\nRating: the change is in `crates/engine/src/testkit/invariants.rs`, which is engine code, so rule 1 (engine rules) applies. The issue also calls itself hard. I'm rating it hard and writing no plan.\n\n<!-- bot: {\"difficulty\": \"hard\", \"why\": \"Rule 1: it changes the engine's fuzz invariant monitor in crates/engine/src/testkit/invariants.rs (listed_findings and duos_listed_refused), and the issue itself rates it hard.\"} -->\n\n# Notes\n\n",
+        "provider": "claude-3",
+        "reason": "planned on sonnet",
+        "trail": "- said: Rating: the change is in `crates/engine/src/testkit/invariants.rs`, which is engine code, so rule 1 (engine rules) applies. The issue also calls itself hard. I'm rating it hard and writing no plan. <!-- bot: {\"difficulty\": \"hard\", \"why\": \"Rule 1: it changes the engine's fuzz invariant monitor in cr\u2026"
+      },
       "interruptions": 0,
       "kind": "build",
       "live": "planning",
