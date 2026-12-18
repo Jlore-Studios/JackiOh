@@ -48197,6 +48197,17 @@
       "action": "plan",
       "asks": [],
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          8091
+        ],
+        "building": [],
+        "ends": "2026-12-18T02:26:31Z",
+        "paths": [
+          "crates/shared/src/loadout.rs"
+        ],
+        "since": "2026-12-18T00:26:31Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-18T00:12:27Z",
