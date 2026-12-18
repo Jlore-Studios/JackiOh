@@ -53007,15 +53007,12 @@
       "failures": 0,
       "file_wait": {
         "behind": [
-          8010
+          8240
         ],
-        "building": [
-          8010
-        ],
+        "building": [],
         "ends": "2026-12-18T11:35:52Z",
         "paths": [
-          "apps/web/src/fx/cards/vainglorious.json5",
-          "crates/cards/patches/pending/<slug>.json"
+          "apps/web/src/fx/cards/vainglorious.json5"
         ],
         "since": "2026-12-18T09:35:52Z"
       },
