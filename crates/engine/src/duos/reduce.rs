@@ -147,13 +147,16 @@ fn pass(state: &mut DuosState, seat: DuosSeat, instance_id: &str, events: &mut V
     let Some(at) = side.hand.iter().position(|card| card.id == instance_id) else {
         return;
     };
-    let card = side.hand.remove(at);
+    let mut card = side.hand.remove(at);
     if cost != 0 {
         side.mana.current -= cost;
         let paid = mana_event(seat.player(), side);
         push_duel_events(events, from, vec![paid]);
     }
     crate::zones::forget_hand_watch(&mut state.duels[from], instance_id);
+    // R5865401, R1140: leaving the hand ends the Mighty stay, as every other hand leave does; the
+    // passed card's counts are its old duel's (R1168000).
+    crate::heroic::end_hand_stay(&mut card);
 
     carry_match_defs(state, from, to, &card.def_id);
 
