@@ -340,6 +340,25 @@
   --tier: var(--coach);
 }
 
+/* #7906: on a phone the HUD is no row of the page: it is drawn over the board's top edge, the opponent's side, and
+   the board takes the whole screen. It takes no click except on its buttons (Field guide, Exit), so a card under it
+   answers; the coach's panel (below) stands under it. Wider screens keep it in the page's column. */
+@media (max-width: 600px), (orientation: landscape) and (max-height: 500px) {
+  .practice-hud.tutorial-hud {
+    position: fixed;
+    top: max(6px, env(safe-area-inset-top));
+    right: 12px;
+    left: 12px;
+    /* The page's band under the sticky bar paints nothing over the board. */
+    --hud-band: 0 0 0 0 transparent;
+    pointer-events: none;
+  }
+
+  .practice-hud.tutorial-hud :is(button, a) {
+    pointer-events: auto;
+  }
+}
+
 .tutorial-hud__lesson {
   display: inline-flex;
   flex: 0 1 auto;
@@ -503,7 +522,7 @@
 }
 
 /* The bubble as it floats on a desktop or a tablet (`coach--float`); a phone's panel (below)
-   starts from the same look and changes what a panel in the page needs. */
+   starts from the same look and changes what a panel at the board's edge needs. */
 .coach {
   position: fixed;
   left: 0;
@@ -670,29 +689,38 @@
   }
 }
 
-/* ---- the coach on a phone: a panel between the HUD and the board ---------------------------- */
+/* ---- the coach on a phone: a panel over the board's edge ------------------------------------- */
 
-/* On the board's phone layouts the coach is not over the board at all (Coach.tsx, COACH_DOCK_QUERY):
-   it is a panel in the page's column, between the HUD and the board, and the board is laid out in
-   the height that is left (practice.css, "the game screen"), so nothing on it is ever covered —
-   least of all your hand and End turn, which a bubble docked to the bottom edge used to sit on.
+/* On the board's phone layouts the coach is not a bubble over the board but a panel (Coach.tsx,
+   COACH_DOCK_QUERY), and since #7906 neither it nor the lesson's HUD takes any of the board's
+   height: both are drawn over it, out of the page's flow (the HUD's own rules are just above), so
+   the board has the whole screen, and the panel's step, text or More never resize it.
 
-   The panel keeps one height whatever it shows (a step, a tip, the waiting line), so the board does
-   not resize from one step to the next: a row as tall as its button (the eyebrow and the title
+   The panel stands under the HUD, over the opponent's side (their plate, hand count and top row),
+   which is all the screen the viewer's hand and End turn do not need. When that is what it points
+   at (or what a play asks for), Coach.tsx moves it to the viewer's side, just above the hand and
+   End turn (`data-panel-side="bottom"`, layout.ts `placePanel`), so it never covers what it points
+   at and never covers the hand or End turn. It takes no click except on its own buttons
+   (`pointer-events`), so a card under it still answers.
+
+   The panel keeps one height whatever it shows (a step, a tip, the waiting line), so it does
+   not jump from one step to the next: a row as tall as its button (the eyebrow and the title
    beside Got it), then `--coach-lines` lines of text. A longer text is clamped, and
    More shows the rest (Less folds it again; a new step starts folded). The lines are what a phone
    can spare while every card keeps its 44 px touch floor (board.css): measured at 360-390 px wide,
-   once the turn banner folds away (below), the board has room above that floor for a 1-line panel
-   on a 640 px-tall screen, 2 lines from about 655 px (an iPhone's Safari with its toolbars is 664)
-   and 3 from about 675. Expanded, the text takes at most what is left above the floor
-   (`--coach-room`, the screen less everything but the text) and scrolls past it. The hand and End
-   turn are at the bottom of the board, so they are the last thing the panel could push off. */
+   once the turn banner folds away (below), 1 line on a 640 px-tall screen, 2 lines from about
+   655 px (an iPhone's Safari with its toolbars is 664) and 3 from about 675. Expanded, the text
+   takes at most `--coach-room` and scrolls past it, over the board. */
 .coach.coach--panel {
   --coach-line: 18px;
   --coach-lines: 3;
-  --coach-room: calc(100vh - 624px);
-  position: relative;
-  flex: 0 0 auto;
+  --coach-room: 45vh;
+  /* Over the board's edge, out of the page's flow; Coach.tsx sets `top` (under the HUD) or `bottom` (above the viewer's
+     hand), and this is where it stands until it has measured. */
+  position: fixed;
+  top: calc(max(6px, env(safe-area-inset-top)) + 54px);
+  right: 12px;
+  left: 12px;
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   grid-template-areas:
@@ -702,8 +730,7 @@
   gap: 2px 10px;
   width: auto;
   max-width: none;
-  /* The HUD above is sticky, drawn 6px into the column's gap under it. */
-  margin-top: 4px;
+  margin: 0;
   padding: 4px 6px 6px 12px;
   overflow: visible;
   border-radius: var(--radius-md);
@@ -716,8 +743,18 @@
 
 @supports (height: 100dvh) {
   .coach.coach--panel {
-    --coach-room: calc(100dvh - 624px);
+    --coach-room: 45dvh;
   }
+}
+
+/* The panel takes no click except on its own buttons, so a card under it answers; expanded, its text scrolls, so it does. */
+.coach--panel :is(button, a),
+.coach.coach--panel[data-expanded="true"] {
+  pointer-events: auto;
+}
+
+.coach.coach--panel:not([data-expanded="true"]) {
+  pointer-events: none;
 }
 
 .coach--panel .coach__heading {
@@ -836,7 +873,7 @@
    and whose turn it is still shows on the seats' plates, in the HUD while the AI thinks, and in the
    panel's own waiting line. Its 28 px are what lets a 664 px-tall phone keep two lines of text. */
 @media (max-width: 600px) {
-  .practice--game:has(> .coach--panel) .game > .turn-banner {
+  .practice--game:has(.coach--panel) .game > .turn-banner {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -850,24 +887,16 @@
 }
 
 /* On its side a phone has width and no height: the panel is one row as tall as its buttons, the
-   eyebrow and the title on the left, two lines of text in the middle, the buttons on the right. The
-   board keeps its floor with this row above it down to a 375 px-tall screen; expanded, the text
-   fills the row's height, and takes a line more where the screen has one. */
+   eyebrow and the title on the left, two lines of text in the middle, the buttons on the right.
+   Expanded, the text takes a line more where the screen has room, over the board. */
 @media (orientation: landscape) and (max-height: 500px) {
   .coach.coach--panel {
     --coach-line: 17px;
     --coach-lines: 2;
-    --coach-room: max(44px, calc(100vh - 336px));
     grid-template-columns: auto minmax(0, 1fr) auto;
     grid-template-areas: "heading body actions";
     gap: 0 12px;
     padding: 2px 4px 2px 12px;
-  }
-
-  @supports (height: 100dvh) {
-    .coach.coach--panel {
-      --coach-room: max(44px, calc(100dvh - 336px));
-    }
   }
 
   .coach--panel .coach__heading {

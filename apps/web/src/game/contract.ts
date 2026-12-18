@@ -366,10 +366,20 @@ export type BoardProps = {
   turnClock?: ReactNode;
   /** #3727: End turn's words on a route whose turn end is sent on (a daily game's "End turn and send"); absent, "End turn". */
   endTurnLabel?: string;
-  /** A route status line, mounted on the board rail rather than a floating match bar. */
+  /**
+   * A route status line, mounted on the board rail rather than a floating match bar. #7906: `null` keeps the row,
+   * empty, for a line that comes and goes; absent, the route has none.
+   */
   matchStatus?: ReactNode;
-  /** R7329000: a line of the turn plate (practice's "AI is thinking…"), alone in the bar's row upright on a phone. */
+  /**
+   * R7329000: a line of the turn plate (practice's "AI is thinking…"), alone in the bar's row upright on a phone.
+   * #7906: `null` keeps the line, empty; absent, the route has no note.
+   */
   turnNote?: ReactNode;
+  /**
+   * #7906: the element the result chip is drawn into, End turn's housing: out of flow, in End turn's place once the game is over.
+   */
+  chipHostRef?: (element: HTMLDivElement | null) => void;
   /** Route chrome carved into the same physical side rail as the controls. */
   boardRail?: ReactNode;
   /** Route chrome drawn beside each hero (`HeroAside`). */
