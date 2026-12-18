@@ -56655,7 +56655,7 @@
       "verdict_rounds": 1
     },
     "8127": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
       "difficulty_by": {
         "at": "2026-12-17T22:06:03Z",
@@ -56693,25 +56693,24 @@
         "reason": "planned on opus",
         "trail": "/simulate.rs; grep -n 'fn announced_cast_nodes' -A 30 crates/ai/src/simulate.rs | head -45\", \"description\": \"Read charge_announced and an\u2026\n- Grep: {\"pattern\": \"added_card_play_read\", \"path\": \"crates/ai/src\", \"output_mode\": \"content\", \"-B\": 2, \"-A\": 6}\n- Bash: {\"command\": \"grep -n 'pub fn query_whole\\\\|pub fn query\\\\b\\\\|pub fn query(\\\\|pub fn pick_unique\\\\|fn pool_probe\\\\|POOL_HOLD\\\\|pub fn with_pool_hold' crates/engine/src/catalog.rs | head -20; grep -n '\u2026\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-8127/crates/engine/src/catalog.rs\", \"offset\": 1300, \"limit\": 90}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-8127/crates/engine/src/effects/choose.rs\", \"offset\": 1270, \"limit\": 80}\n- Bash: {\"command\": \"grep -n 'Fused\\\\|Discover' crates/engine/src/wire/events.rs | head -20; grep -n '^pub fn fuse\\\\b\\\\|^pub fn fuse(' -A 40 crates/engine/src/subsystems/fuse.rs | grep -n 'emit\\\\|GameEvent\\\\\u2026\n- Bash: {\"command\": \"sed -n 645,680p crates/engine/src/wire/events.rs; grep -n 'GameEvent::Fused' crates/engine/src/subsystems/fuse.rs | head; grep -n 'fn in_offer_order' -A 25 crates/engine/src/effects/choo\u2026\n- Bash: {\"command\": \"grep -o '^| `[a-z-]* [^|]*` |' crates/tools/README.md | cut -c1-160 | head -60\", \"description\": \"List cargo jackioh subcommands\"}\n- Bash: {\"command\": \"grep -n '^#\\\\|forced-pair\\\\|forced pair\\\\|deal screen\\\\|surcharge\\\\|cost-only\\\\|budget-only' training/improve.md | head -50\", \"description\": \"Find screening rules in improve.md\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-8127/training/improve.md\", \"offset\": 1, \"limit\": 108}\n- Bash: {\"command\": \"cat spec/rulings/R8038000.md; echo ----; cat spec/pending/8038.md; echo ----; ls spec/pending | head -30; ls spec/rulings | grep -c R8127\", \"description\": \"Read R8038000 ruling and pendi\u2026\n- Bash: {\"command\": \"grep -n 'sweep2:\\\\|fn at_risk_ids\\\\|at_risk_filler\\\\|AT_RISK_FILLER\\\\|fn sweep_at_risk' crates/ai/src/sweep.rs | head -20\", \"description\": \"Find pass-2 seed and filler construction\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-8127/crates/ai/src/sweep.rs\", \"offset\": 436, \"limit\": 30}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-8127/crates/ai/src/sweep.rs\", \"offset\": 1050, \"limit\": 45}\n- Bash: {\"command\": \"grep -n '^pub fn \\\\|^fn \\\\|^pub(crate) fn ' crates/engine/src/subsystems/fuse.rs | head -60; wc -l crates/engine/src/subsystems/fuse.rs\", \"description\": \"List functions in engine fuse su\u2026\n- Bash: {\"command\": \"grep -rn 'pub fn fused_script\\\\|fn script_for_def\\\\|pub fn script_of\\\\|pub fn scripts_for\\\\|combine_objects(' crates/engine/src --include=*.rs | head -10; grep -rn 'FUSED_SCRIPT\\\\|fused_\u2026\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-8127/crates/engine/src/scripts.rs\", \"offset\": 225, \"limit\": 60}\n- Bash: {\"command\": \"sed -n 1830,1870p crates/engine/src/subsystems/fuse.rs\", \"description\": \"Read fused script construction site\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-8127/crates/engine/src/scripts.rs\", \"offset\": 180, \"limit\": 50}\n- Bash: {\"command\": \"sed -n 2425,2467p crates/engine/src/subsystems/fuse.rs; grep -rn 'subsystems::fuse::fuse(\\\\|fuse::fuse(\\\\| fuse(ctx\\\\|fuse(\\\\s*$' crates/engine/src --include=*.rs | grep -v '^crates/engi\u2026\n- Bash: {\"command\": \"sed -n 2975,3000p crates/engine/src/play_steps.rs\", \"description\": \"Check play_steps fuse caller context\"}\n- Bash: {\"command\": \"grep -n 'R8038000' spec/09-architecture/9.9-practice-ai.md | cut -c1-400; grep -n 'R5419001\\\\|R5224002' spec/09-architecture/9.9-practice-ai.md | cut -c1-200 | head -5\", \"description\": \"\u2026\n- Bash: {\"command\": \"sed -n 22p spec/09-architecture/9.9-practice-ai.md | fold -w 300; cargo run --release -q -p jackioh-tools -- spec next 8127 2>/dev/null || echo \\\"(spec next not run: no build)\\\"\", \"descr\u2026\n- Bash: {\"command\": \"grep -rn 'announced_surcharge_nodes\\\\|one_ply_step(' crates/ai/src --include=*.rs | grep -v '^\\\\s*//' | grep -v 'fn announced_surcharge_nodes\\\\|fn one_ply_step' | head -12\", \"description\u2026\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-8127/crates/ai/src/simulate.rs\", \"offset\": 979, \"limit\": 40}\n- Bash: {\"command\": \"grep -n 'R4595003\\\\|R8038000\\\\|surcharge' crates/ai/README.md | cut -c1-200 | head -5; grep -n '^const MENACE\\\\|^const VANILLA\\\\|^const DECK' crates/ai/tests/ai/discount_lines.rs; grep -\u2026\n- Bash: {\"command\": \"sed -n 636,650p crates/ai/README.md; tail -3 /tmp/claude-1001/-home-runner-work--temp-work-item-8127/eacec2ae-ef8d-40e0-8757-3ca72669b297/tasks/brlh1pupk.output\", \"description\": \"Read RE\u2026\n- said: I'm writing the plan draft now.\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-8127/.bot-plan.md\", \"content\": \"## Goal\\n\\nThree corrections to the issue, all read from the code and the report of record:\\n\\n- **The fuse is not the\u2026\n- said: Checking one claim before I finish: whether `charge_announced` covers every charged path.\n- Bash: {\"command\": \"grep -rn 'charge_announced\\\\|event_surcharge_nodes\\\\|events_surcharge(' crates/ai/src --include=*.rs | grep -v '///' | grep -v 'fn charge_announced\\\\|fn event_surcharge_nodes\\\\|fn events\u2026\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-8127/.bot-plan.md\", \"old_string\": \"and `charge_announced` (beam steps, auto-answers, `step_answer`) and the memo's keep test\", \"\u2026\n- said: <!-- bot: {\"difficulty\": \"hard\", \"why\": \"Rule line 2 (The AI): the fix changes the AI's search-cost accounting in crates/ai/src/simulate.rs and config.rs, and that changes how the AI plays wherever Half-True Craft a Card's lines are searched\"} -->\n- Bash: {\"command\": \"tail -c 400 /tmp/claude-1001/-home-runner-work--temp-work-item-8127/eacec2ae-ef8d-40e0-8757-3ca72669b297/tasks/brlh1pupk.output\", \"description\": \"Read the spec next result\"}\n- said: <!-- bot: {\"difficulty\": \"hard\", \"why\": \"Rule line 2 (The AI): the fix changes the AI's search-cost accounting in crates/ai/src/simulate.rs and config.rs, and that changes how the AI plays wherever Half-True Craft a Card's lines are searched\"} -->"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
-      "owner": "claude-7",
-      "owner_since": "2026-12-17T21:54:39Z",
-      "owner_why": "handed off from `muse-3`: its owner `muse-3` has no strong seat, which it needs",
+      "live": "building",
+      "owner": "claude-1",
+      "owner_since": "2026-12-18T00:26:43Z",
+      "owner_why": "handed off from `claude-7`: `claude-7` is busy: its lanes are all taken",
       "pending_request": false,
       "planned_at": "2026-12-17T22:06:07Z",
       "planned_by": "`claude-7` (claude, `opus`, strong)",
       "planned_by_id": "claude-7",
       "planned_model": "opus",
       "planned_tier": "strong",
-      "provider": "claude-7",
+      "provider": "claude-1",
       "queued_at": "2026-12-17T21:37:50Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "50166869313",
+      "run_id": "pending:0852d180-1797553545",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-17T21:54:39Z",
+      "started_at": "2026-12-18T00:26:43Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -58393,9 +58392,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-18T00:25:31Z",
+    "at": "2026-12-18T00:26:43Z",
     "url": "",
-    "what": "build #8155 on muse-4"
+    "what": "build #8127 on claude-1"
   },
   "last_sweep": {
     "at": "2026-12-17T23:59:19Z",
