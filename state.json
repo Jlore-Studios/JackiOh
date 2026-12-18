@@ -66081,7 +66081,8 @@
     "8324": {
       "owner": "muse-2",
       "owner_since": "2026-12-18T20:24:20Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "0aed8839a3551c80",
@@ -92563,13 +92564,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-09T09:15:27Z",
-        "number": 6193,
-        "title": "Patch: Cast on Discard shares the GIGA-aware room check",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-09T08:22:35Z",
         "number": 6185,
         "title": "Patch: deck and trio saves refuse a write based on a stale copy",
@@ -93959,6 +93953,13 @@
         "at": "2026-12-18T20:24:29Z",
         "number": 8323,
         "title": "Patch: the admin dashboard's remaining sends refuse empty input before sending",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-18T20:24:37Z",
+        "number": 8324,
+        "title": "Patch: one helper frames the notification rows both writers list",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
