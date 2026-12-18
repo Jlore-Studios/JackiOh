@@ -64673,9 +64673,11 @@
       "asks": [],
       "audit_tier": "medium",
       "cross_rounds": 1,
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-18T13:54:27Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-18T16:49:10Z",
         "family": "muse",
@@ -64685,6 +64687,7 @@
         "reason": "`muse-2` reached its usage limit",
         "trail": "- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-8292 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-8292/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files\n- agent loop failed: model failed: API error 429 [request_id=61f6a04d-d1fb-4667-b0e2-f90d54f3bb78]: Subscription quota exhausted. Your usage window resets at 2026-12-18T17:17:32Z. (rate_limit_error)"
       },
+      "interruptions": 0,
       "issue": 8246,
       "kind": "revise",
       "last_findings": [
