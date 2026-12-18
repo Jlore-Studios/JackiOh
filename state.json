@@ -88683,17 +88683,7 @@
     "provider": null,
     "requested": false,
     "run_id": null,
-    "running": {
-      "1": {
-        "area": "ai",
-        "count": 4,
-        "last_run": "2026-12-18T03:52:53Z",
-        "provider": "muse-2",
-        "rejudge": [],
-        "run_id": "50220467257",
-        "taken_asks": []
-      }
-    },
+    "running": {},
     "survey_on_at": "2026-12-18T04:00:08Z",
     "taken_asks": []
   },
