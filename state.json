@@ -65869,6 +65869,13 @@
     "8322": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-18T20:47:07Z",
+        "difficulty": "hard",
+        "provider": "claude-3",
+        "tier": "medium",
+        "why": "Rule 2 (The AI): the change moves DUOS_PASS_MIN_GAIN in crates/ai/src/config.rs, which alters the co-op AI's pass decisions in crates/ai/src/duos.rs, and it must be kept or reverted on a scripted Duos screen."
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
