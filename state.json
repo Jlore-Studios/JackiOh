@@ -60731,6 +60731,8 @@
       }
     },
     "8209": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-18T05:42:41Z",
@@ -60744,8 +60746,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: check-fixtures accepts the handicap fields the engine validates\"} -->\n- The pre-flight now accepts exactly the handicaps the engine accepts. `handicapProblems` in [check-fixtures.mjs](e2e/scripts/check-fixtures.mjs) reads its field list and kinds from the generated [Handicap.ts](apps/web/src/wire/generated/Handicap.ts) instead of the six-field hand list, mirrors each o\u2026\n- How I proved it: `cargo test -p jackioh-engine --features testkit,ts --test export_config` passes; `pnpm --dir apps/web test src/net/check-fixtures.test.ts` passes 40/40 (36 existing plus the four new #8183 cases: full-range pass, eleven-case out-of-range table, misspelled key, deckCopies allow/den\u2026\n- Decisions the task didn't settle: I kept the script's dotted `handicap.field` style rather than the engine's spaceless wording because existing tests match on it; boolean refusals say \"must be a boolean\" with the field's ruling since the engine enforces those at the type level and has no message to\u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-8183 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-8183/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 8183,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-18T06:56:46Z",
         "from_run": "50234308820",
         "gates": [
           {
@@ -60878,7 +60883,14 @@
         "source": "build",
         "until": "2026-12-18T07:25:26Z"
       },
+      "pending_request": false,
+      "provider": "muse-2",
       "queued_at": "2026-12-18T06:55:26Z",
+      "run_id": "pending:8ab344f5-1797576969",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-18T06:56:46Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -60892,9 +60904,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-18T06:49:27Z",
+    "at": "2026-12-18T06:56:46Z",
     "url": "",
-    "what": "review #8208 on claude-6"
+    "what": "review #8209 on muse-2"
   },
   "last_sweep": {
     "at": "2026-12-18T06:49:32Z",
