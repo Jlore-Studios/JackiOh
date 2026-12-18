@@ -66340,11 +66340,8 @@
     "what": "build #8322 on claude-3"
   },
   "last_sweep": {
-    "at": "2026-12-18T22:02:27Z",
-    "notes": [
-      "#8312: approved and green, so its strikes are cleared",
-      "#8309: approved and green, so its strikes are cleared"
-    ],
+    "at": "2026-12-18T22:09:29Z",
+    "notes": [],
     "since": "2026-09-30T11:21:05Z"
   },
   "loop_deliveries": {
@@ -67047,7 +67044,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-18T22:02:27Z",
+  "loop_tick": "2026-12-18T22:09:29Z",
   "machine_disk": {
     "issue": null,
     "reading": {
