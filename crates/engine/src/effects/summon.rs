@@ -40,7 +40,7 @@ const _: () = assert!(
 );
 
 /// A scratch instance, off the state's ids, to read a def's running face from.
-fn face_probe(def_id: &str, player: PlayerId, radiant: bool) -> CardInstance {
+pub(crate) fn face_probe(def_id: &str, player: PlayerId, radiant: bool) -> CardInstance {
     let mut scratch: u32 = 0;
     let mut probe = new_instance(&mut scratch, def_id, player, Zone::Resolving { player });
     probe.radiant = radiant;
@@ -470,7 +470,8 @@ fn summon_onto(
     true
 }
 
-/// R3554009: clear the named lane for `exile_below`, unless void or holding a Dormant card (then it fizzles).
+/// R3554009: clear the named lane for `exile_below`, unless void or holding a Dormant card (then it fizzles);
+/// R4453000: nor a card the running effect cannot reach (a Spell's on one Immune to Spells, E35).
 fn exile_below(ctx: &mut EffectContext<'_>, player: PlayerId, row: Row, at: &SummonPlacement) {
     if at.exile_below != Some(true) {
         return;
@@ -484,7 +485,7 @@ fn exile_below(ctx: &mut EffectContext<'_>, player: PlayerId, row: Row, at: &Sum
     }
     if crate::zones::zone_contents(ctx.state, slot)
         .iter()
-        .any(crate::slumber::is_slumbering)
+        .any(|card| crate::slumber::is_slumbering(card) || crate::restrictions::unaffected_by(ctx, card))
     {
         return;
     }

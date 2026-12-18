@@ -7,7 +7,8 @@ use jackioh_server::app::App;
 use jackioh_server::config::{
     CARD_STATS_CACHE_TTL_SECONDS, CARD_STATS_MAX_AGE_SECONDS, CARD_STATS_MIN_SAMPLE, PLAYER_SEARCH_MAX_CHARS,
     PLAYER_STATS_BYTES_MAX, PLAYER_STATS_CACHE_TTL_SECONDS, PLAYER_STATS_PAGE_BOUND, PLAYER_STATS_PAGE_LIMIT,
-    PLAYER_STATS_PAGE_MAX, PUBLIC_STATS_MIN_LIVE_GAMES, USERNAME_CHANGE_COOLDOWN_MS,
+    PLAYER_STATS_PAGE_MAX, PLAYER_STATS_SEARCH_MIN_CHARS, PUBLIC_STATS_MIN_LIVE_GAMES,
+    USERNAME_CHANGE_COOLDOWN_MS,
 };
 use jackioh_server::db::store::{StatsAnswerRow, UsernameClaim, UsernameClaimOutcome};
 use jackioh_server::username::{normalize_username, username_key};
@@ -1121,6 +1122,63 @@ mod r654_public_card_and_player_stats {
         let multi_past_cap = "%C3%A9".repeat(PLAYER_SEARCH_MAX_CHARS + 1);
         let (status, _, _) = get_public(&app, &format!("/api/stats/players?search={multi_past_cap}")).await;
         assert_eq!(status, 400);
+    }
+
+    /// R1436, R6080000: a search under the username floor is a 400 naming it, before the store is
+    /// read, and a valid `before` does not rescue it (the floor is judged before the cursor wins).
+    #[tokio::test]
+    async fn r1436_players_search_below_the_username_floor_is_a_400() {
+        let app = test_app().await;
+        let alice_id = seed_profile(&app, "u-floor-alice", "Alice_Floor").await;
+        put_player_stats(&app, &alice_id, json!({ "games": 5, "wins": 3 }), false, 1000).await;
+
+        let calls = record_calls(&app).await;
+        let edge = "5_1000_00000000-0000-4000-8000-000000000000";
+        for path in [
+            "/api/stats/players?search=e".to_string(),
+            "/api/stats/players?search=E".to_string(),
+            format!("/api/stats/players?search=e&before={edge}"),
+            "/api/stats/players?search=e&page=abc".to_string(),
+        ] {
+            let (status, _, body) = get_public(&app, &path).await;
+            assert_eq!(status, 400, "{path}");
+            let message = body["error"]["message"].as_str().unwrap_or_default();
+            assert!(message.contains("\"search\""), "{path}: {message}");
+            assert!(message.contains(&PLAYER_STATS_SEARCH_MIN_CHARS.to_string()), "{path}: {message}");
+        }
+        assert!(
+            !calls.lock().expect("the call log").iter().any(|called| called == "playerStats.listPublic"),
+            "the refusal reads no players"
+        );
+    }
+
+    /// R1436: a search of exactly the username floor searches normally; an absent or blank one lists all.
+    #[tokio::test]
+    async fn r1436_players_search_at_the_username_floor_searches() {
+        let app = test_app().await;
+        let alice_id = seed_profile(&app, "u-floor-ok-alice", "Alice_Floor").await;
+        put_player_stats(&app, &alice_id, json!({ "games": 5, "wins": 3 }), false, 1000).await;
+
+        assert_eq!(PLAYER_STATS_SEARCH_MIN_CHARS, 2);
+        let ids = |data: &Value| -> Vec<String> {
+            data["players"]
+                .as_array()
+                .expect("players is a list")
+                .iter()
+                .map(|player| player["profileId"].as_str().unwrap_or_default().to_string())
+                .collect()
+        };
+        let (status, _, found) = get_public(&app, "/api/stats/players?search=al").await;
+        assert_eq!(status, 200);
+        assert_eq!(ids(&found), vec![alice_id.clone()]);
+        let (status, _, none) = get_public(&app, "/api/stats/players?search=zz").await;
+        assert_eq!(status, 200);
+        assert_eq!(none["players"], json!([]));
+        for path in ["/api/stats/players", "/api/stats/players?search=", "/api/stats/players?search=%20"] {
+            let (status, _, all) = get_public(&app, path).await;
+            assert_eq!(status, 200, "{path}");
+            assert_eq!(ids(&all), vec![alice_id.clone()], "{path}");
+        }
     }
 
     /// A 65-character search still matches a stored username whose key is longer: the cap refuses

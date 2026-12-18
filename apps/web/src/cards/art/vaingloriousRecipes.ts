@@ -43,7 +43,12 @@ export const VAINGLORIOUS_SCENE_CARDS: readonly (readonly [string, VgTemplate, V
   ["vainglorious-001", "spell", "plain", { prop: "portal" }], // Cataclysm Black
   ["vainglorious-002", "spell", "plain", { prop: "cog" }], // Evil Engine
   ["vainglorious-003", "hero", "plain", { prop: "notebook" }], // 3-Mans Truther
+  ["vainglorious-004", "spell", "legendary", { prop: "portal" }], // Mobile Losers
   ["vainglorious-004-1", "hero", "legendary", { prop: "controller" }], // Top Mobile Loser
+  ["vainglorious-004-2", "hero", "legendary", { prop: "beast" }], // Jungle Mobile Loser
+  ["vainglorious-004-3", "hero", "legendary", { prop: "beast" }], // Mid Mobile Loser
+  ["vainglorious-004-4", "hero", "legendary", { prop: "beast" }], // Support Mobile Loser
+  ["vainglorious-004-5", "hero", "legendary", { prop: "beast" }], // Bot Mobile Loser
   ["vainglorious-005", "shop", "plain", ITEM_DETAILS["Defense-Item"]], // Oakheart
   ["vainglorious-006", "shop", "plain", ITEM_DETAILS["Defense-Item"]], // Reflex Block
   ["vainglorious-007", "shop", "plain", { ...ITEM_DETAILS["Defense-Item"], prop: "helmet" }], // Metal Jacket
@@ -152,11 +157,155 @@ export const VAINGLORIOUS_SCENE_CARDS: readonly (readonly [string, VgTemplate, V
   ["vainglorious-089", "field", "plain", { prop: "anvil" }], // Eternal Forge
   ["vainglorious-090", "spell", "plain", { prop: "dagger" }], // Armed and Dangerous
   ["vainglorious-091", "spell", "mythic", { prop: "crown" }], // Coronation
-  ["vainglorious-091-1", "spell", "mythic", { prop: "eye" }], // Black Cat Charm
-  ["vainglorious-091-2", "spell", "mythic", { prop: "beast" }], // Muster the Flock
-  ["vainglorious-091-3", "spell", "mythic", { prop: "bell" }], // Encore
-  ["vainglorious-091-4", "spell", "mythic", { prop: "chest" }], // Mousetrap
-  ["vainglorious-092", "shop", "plain", { ...ITEM_DETAILS["Defense-Item"], prop: "shield" }], // Capacitor Plate
+  ["vainglorious-092", "shop", "plain", ITEM_DETAILS["Consumable-Item"]], // Weapon Infusion
+  ["vainglorious-093", "shop", "plain", ITEM_DETAILS["Consumable-Item"]], // Crystal Infusion
+  ["vainglorious-094", "hero", "plain", { prop: "beast" }], // Phinn
+  ["vainglorious-095", "spell", "mythic", { prop: "portal" }], // Craft an Item
+  ["vainglorious-096", "field", "mythic", { prop: "cog" }], // Hero's Journey
+  ["vainglorious-096-1", "hero", "mythic", { prop: "beast" }], // The Last Hero
+  ["vainglorious-096-2", "hero", "mythic", { prop: "beast" }], // Heir of the Last Light
+  ["vainglorious-097", "hero", "legendary", { prop: "beast" }], // Deathstalker Dario
+  ["vainglorious-097-1", "hero", "legendary", { prop: "beast" }], // MOUSE
+  ["vainglorious-097-2", "field", "legendary", { prop: "cog" }], // build-a-companion
+  ["vainglorious-098", "spell", "legendary", { prop: "portal" }], // ICE
+  ["vainglorious-099", "spell", "plain", { prop: "portal" }], // Glory
+  ["vainglorious-100", "hero", "plain", { prop: "soldier" }], // Street Magician
+  ["vainglorious-101", "spell", "legendary", { prop: "portal" }], // VG Item Shop
+  ["vainglorious-102", "spell", "legendary", { prop: "portal" }], // Jamazon Jrime
+  ["vainglorious-103", "hero", "plain", { prop: "beast" }], // Crystal Hoarder
+  ["vainglorious-104", "hero", "plain", { prop: "soldier" }], // Spell Casting Initiate
+  ["vainglorious-105", "hero", "plain", { prop: "soldier" }], // High Rolling Initiate
+  ["vainglorious-106", "hero", "legendary", { prop: "beast" }], // Lyra
+  ["vainglorious-107", "hero", "plain", { prop: "soldier" }], // Professor's Pet
+  ["vainglorious-108", "shop", "plain", ITEM_DETAILS["Utility-Item"]], // War Treads
+  ["vainglorious-109", "hero", "legendary", { prop: "beast" }], // Super Evil GIGAcorp
+  ["vainglorious-110", "spell", "plain", { prop: "portal" }], // Baron's Power Play
+  ["vainglorious-111", "hero", "plain", { prop: "soldier" }], // Jacobi Trash Plebian
+  ["vainglorious-112", "shop", "plain", ITEM_DETAILS["Consumable-Item"]], // Level Juice
+  ["vainglorious-113", "hero", "plain", { prop: "soldier" }], // Pound Packer
+  ["vainglorious-114", "shop", "plain", ITEM_DETAILS["Consumable-Item"]], // Scout Trap
+  ["vainglorious-115", "shop", "plain", ITEM_DETAILS["Consumable-Item"]], // Scout Mine
+  ["vainglorious-116", "shop", "plain", ITEM_DETAILS["Utility-Item"]], // Contraption
+  ["vainglorious-117", "shop", "plain", ITEM_DETAILS["Crystal-Item"]], // Aftershock
+  ["vainglorious-118", "shop", "plain", ITEM_DETAILS["Crystal-Item"]], // Eve of Harvest
+  ["vainglorious-119", "spell", "plain", { prop: "portal" }], // Soulfire
+  ["vainglorious-120", "field", "legendary", { prop: "cog" }], // Rivershop
+  ["vainglorious-121", "field", "plain", { prop: "cog" }], // Cull
+  ["vainglorious-122", "hero", "plain", { prop: "soldier" }], // Questing Adventurer
+  ["vainglorious-123", "hero", "plain", { prop: "soldier" }], // Commander of the Guard
+  ["vainglorious-124", "hero", "plain", { prop: "soldier" }], // Songbird
+  ["vainglorious-125", "hero", "plain", { prop: "soldier" }], // Blackfeather
+  ["vainglorious-126", "field", "plain", { prop: "cog" }], // Entrench
+  ["vainglorious-127", "hero", "plain", { prop: "soldier" }], // Silvernail
+  ["vainglorious-128", "spell", "plain", { prop: "portal" }], // Ultimate Bravery
+  ["vainglorious-129", "spell", "plain", { prop: "portal" }], // 5v5 ARAM
+  ["vainglorious-130", "spell", "plain", { prop: "portal" }], // 3v3 ARAM
+  ["vainglorious-131", "hero", "plain", { prop: "soldier" }], // Brazen Billy
+  ["vainglorious-132", "hero", "plain", { prop: "beast" }], // Turret
+  ["vainglorious-133", "spell", "legendary", { prop: "portal" }], // Disenchant Button
+  ["vainglorious-134", "shop", "plain", ITEM_DETAILS["Utility-Item"]], // Travel Boots
+  ["vainglorious-135", "shop", "plain", ITEM_DETAILS["Utility-Item"]], // Journey Boots
+  ["vainglorious-136", "hero", "plain", { prop: "soldier" }], // Shoe Seller
+  ["vainglorious-137", "hero", "plain", { prop: "soldier" }], // Small Shopper
+  ["vainglorious-138", "spell", "plain", { prop: "portal" }], // Big Haul
+  ["vainglorious-139", "spell", "plain", { prop: "portal" }], // Consumable Subscription
+  ["vainglorious-140", "hero", "plain", { prop: "soldier" }], // Scrappy Inventor
+  ["vainglorious-141", "hero", "plain", { prop: "beast" }], // Gold Treant
+  ["vainglorious-142", "hero", "plain", { prop: "beast" }], // Healing Treant
+  ["vainglorious-143", "hero", "plain", { prop: "beast" }], // Crystal Treant
+  ["vainglorious-144", "hero", "plain", { prop: "beast" }], // Weapon Treant
+  ["vainglorious-145", "spell", "plain", { prop: "portal" }], // Book of Treants
+  ["vainglorious-146", "spell", "plain", { prop: "portal" }], // Living Forest
+  ["vainglorious-147", "spell", "plain", { prop: "portal" }], // Treant Summoning
+  ["vainglorious-148", "hero", "plain", { prop: "beast" }], // Gold Miner
+  ["vainglorious-149", "hero", "plain", { prop: "beast" }], // The Kraken
+  ["vainglorious-150", "field", "plain", { prop: "cog" }], // Munion Seed
+  ["vainglorious-151", "hero", "plain", { prop: "beast" }], // Skaarf
+  ["vainglorious-151-1", "field", "plain", { prop: "cog" }], // Goo Puddle
+  ["vainglorious-152", "hero", "plain", { prop: "beast" }], // Lorelai
+  ["vainglorious-153", "hero", "plain", { prop: "soldier" }], // Rona
+  ["vainglorious-153-1", "hero", "plain", { prop: "beast" }], // Ruptured Ground
+  ["vainglorious-154", "hero", "plain", { prop: "beast" }], // Petal
+  ["vainglorious-155", "spell", "plain", { prop: "portal" }], // Common Trace
+  ["vainglorious-156", "spell", "plain", { prop: "portal" }], // Rare Trace
+  ["vainglorious-157", "spell", "plain", { prop: "portal" }], // Epic Trace
+  ["vainglorious-158", "spell", "legendary", { prop: "portal" }], // Legendary Trace
+  ["vainglorious-159", "spell", "mythic", { prop: "portal" }], // Mythic Trace
+  ["vainglorious-160", "spell", "plain", { prop: "portal" }], // Pair of Traces
+  ["vainglorious-161", "hero", "plain", { prop: "soldier" }], // Ocean Tracenami
+  ["vainglorious-162", "hero", "legendary", { prop: "soldier" }], // Joule
+  ["vainglorious-163", "spell", "plain", { prop: "portal" }], // Roll Lock: Top
+  ["vainglorious-164", "spell", "plain", { prop: "portal" }], // Roll Lock: Jungle
+  ["vainglorious-165", "spell", "plain", { prop: "portal" }], // Roll Lock: Mid
+  ["vainglorious-166", "spell", "plain", { prop: "portal" }], // Roll Lock: Support
+  ["vainglorious-167", "spell", "plain", { prop: "portal" }], // Roll Lock: Bot
+  ["vainglorious-168", "spell", "plain", { prop: "portal" }], // Roll Queue Enabled
+  ["vainglorious-169", "spell", "plain", { prop: "portal" }], // Meta Plays
+  ["vainglorious-170", "field", "plain", { prop: "cog" }], // Gachaholics Anonymous
+  ["vainglorious-171", "spell", "plain", { prop: "portal" }], // Swear Roll
+  ["vainglorious-172", "hero", "plain", { prop: "beast" }], // Crystal Miner
+  ["vainglorious-173", "spell", "plain", { prop: "portal" }], // One Trick
+  ["vainglorious-174", "spell", "plain", { prop: "portal" }], // Two Trick
+  ["vainglorious-176", "spell", "plain", { prop: "portal" }], // Release a Beast
+  ["vainglorious-177", "hero", "legendary", { prop: "beast" }], // Malene
+  ["vainglorious-178", "hero", "plain", { prop: "soldier" }], // Manor Attendant
+  ["vainglorious-179", "hero", "legendary", { prop: "soldier" }], // Miho Main
+  ["vainglorious-180", "hero", "plain", { prop: "beast" }], // Minion Miner
+  ["vainglorious-180-1", "hero", "plain", { prop: "beast" }], // Stabby Minion
+  ["vainglorious-180-2", "hero", "plain", { prop: "beast" }], // Shooty Minion
+  ["vainglorious-180-3", "hero", "plain", { prop: "beast" }], // Big Minion
+  ["vainglorious-180-4", "hero", "plain", { prop: "beast" }], // Minion Captain
+  ["vainglorious-181", "spell", "plain", { prop: "portal" }], // Minion Trickle
+  ["vainglorious-182", "spell", "plain", { prop: "portal" }], // Minion Wave
+  ["vainglorious-183", "field", "plain", { prop: "cog" }], // Minion Cave
+  ["vainglorious-184", "spell", "plain", { prop: "portal" }], // Minion Tower
+  ["vainglorious-185", "hero", "plain", { prop: "beast" }], // Armory
+  ["vainglorious-186", "spell", "plain", { prop: "portal" }], // Armory Buildout
+  ["vainglorious-187", "spell", "plain", { prop: "portal" }], // Halcyon Fold
+  ["vainglorious-188", "hero", "plain", { prop: "beast" }], // Ghostwing
+  ["vainglorious-189", "hero", "plain", { prop: "beast" }], // Blackclaw
+  ["vainglorious-190", "spell", "mythic", { prop: "portal" }], // Deal with the Devil
+  ["vainglorious-191", "hero", "legendary", { prop: "beast" }], // Vain Crystal
+  ["vainglorious-191-1", "spell", "legendary", { prop: "portal" }], // Rupture Cascade
+  ["vainglorious-191-2", "spell", "legendary", { prop: "portal" }], // Halcyon Missiles
+  ["vainglorious-192", "spell", "legendary", { prop: "portal" }], // Call to Chaos (Vain Edition)
+  ["vainglorious-192-1", "hero", "legendary", { prop: "beast" }], // Vain Golem
+  ["vainglorious-192-2", "hero", "legendary", { prop: "beast" }], // Glory Golem
+  ["vainglorious-193", "spell", "legendary", { prop: "portal" }], // Call to Chaos (Glorious Edition)
+  ["vainglorious-194", "field", "plain", { prop: "cog" }], // Diamond Hands
+  ["vainglorious-195", "trap", "plain", { prop: "eye" }], // Black Hands
+  ["vainglorious-196", "field", "legendary", { prop: "cog" }], // Certified Throwcon
+  ["vainglorious-197", "field", "plain", { prop: "cog" }], // Tempo Discard
+  ["vainglorious-198", "hero", "plain", { prop: "soldier" }], // Stinky Coder
+  ["vainglorious-199", "field", "plain", { prop: "cog" }], // A Dance with Fate
+  ["vainglorious-200", "field", "plain", { prop: "cog" }], // In Pursuit of Arcane Dust
+  ["vainglorious-201", "field", "plain", { prop: "cog" }], // Learning to Spell
+  ["vainglorious-202", "field", "plain", { prop: "cog" }], // Paper Weights
+  ["vainglorious-203", "spell", "plain", { prop: "portal" }], // Snom Bunny Water
+  ["vainglorious-204", "spell", "plain", { prop: "portal" }], // Fireball
+  ["vainglorious-205", "spell", "plain", { prop: "portal" }], // Pyro Blast
+  ["vainglorious-206", "spell", "plain", { prop: "portal" }], // Crackle
+  ["vainglorious-207", "spell", "plain", { prop: "portal" }], // Lightning Bolt
+  ["vainglorious-208", "spell", "plain", { prop: "portal" }], // Rolling Fireball
+  ["vainglorious-209", "field", "legendary", { prop: "cog" }], // Skill Based Match Making
+  ["vainglorious-210", "field", "legendary", { prop: "cog" }], // Unit Mastery
+  ["vainglorious-211", "field", "legendary", { prop: "cog" }], // Unbalanced 5-Stack
+  ["vainglorious-212", "field", "legendary", { prop: "cog" }], // Boosting Session
+  ["vainglorious-213", "field", "mythic", { prop: "cog" }], // Ranked Lobby
+  ["vainglorious-214", "shop", "plain", { ...ITEM_DETAILS["Defense-Item"], prop: "shield" }], // Capacitor Plate
+  ["vainglorious-215", "field", "legendary", { prop: "cog" }], // Frozen Through Time
+  ["vainglorious-215-1", "spell", "legendary", { prop: "portal" }], // The First Winter
+  ["vainglorious-215-2", "spell", "legendary", { prop: "portal" }], // The Second Winter
+  ["vainglorious-215-3", "spell", "legendary", { prop: "portal" }], // The Third Winter
+  ["vainglorious-215-4", "spell", "legendary", { prop: "portal" }], // Coldsnap
+  ["vainglorious-215-5", "spell", "legendary", { prop: "portal" }], // Permafrost
+  ["vainglorious-215-6", "hero", "legendary", { prop: "beast" }], // Hrimthurr
+  ["vainglorious-215-7", "field", "legendary", { prop: "cog" }], // Fimbulwinter
+  ["vainglorious-216", "shop", "plain", ITEM_DETAILS["Utility-Item"]], // Superscout 2000
+  ["vainglorious-217", "spell", "plain", { prop: "portal" }], // KY's Archive
+  ["vainglorious-218", "spell", "plain", { prop: "portal" }], // Weighted Trace
+  ["vainglorious-219", "spell", "plain", { prop: "portal" }], // Sovereigns Rise
+  ["vainglorious-220", "hero", "plain", { prop: "beast" }], // The Forgotten
 
 ];
 

@@ -95,6 +95,8 @@ const RULES_ONLY_ROWS: Readonly<Record<TableSection, readonly string[]>> = {
     // R5721000: Evasive replaced it, so no card prints it; the §6.1 row stays as engine vocabulary.
     "Can't be attacked",
     "Gauntlet lanes",
+    // R7771000: Vainglorious's rank system; its Field Spells print "Vainglorious Rank system", no card the term yet.
+    "Rank",
   ],
   "§6.2": [
     "Cry and Death",
@@ -125,6 +127,9 @@ const RULES_ONLY_ROWS: Readonly<Record<TableSection, readonly string[]>> = {
     "Hand aura",
     "When they meet",
     "Cast from the deck",
+    // R7770001: Vainglorious's timing, which its cards print in their own words ("End of EITHER player's turn")
+    // and the glossary names once the set ships.
+    "End of either player's turn",
   ],
   "§6.3": [
     "Summon",
@@ -173,6 +178,13 @@ const RULES_ONLY_ROWS: Readonly<Record<TableSection, readonly string[]>> = {
     "Make Dormant",
     "De-Radiant",
     "Grant tag",
+    // R7770000, R7770007: Vainglorious's verbs, printed in plain words by cards of a set that has not shipped.
+    "Attack down this lane",
+    "Linked pair",
+    // R7770009 to R7770011: Lyra's (VG #106) Heroic options, likewise.
+    "Move to a zone",
+    "Lane sigil",
+    "Bulwark",
     "Grant an ability",
     "Do N at random",
     "Immune to damage",
@@ -350,6 +362,9 @@ const VERBS_6_3: readonly VerbTermId[] = [
   "Overload",
   // R5865551: Vainglorious's Heroic (R5865020), its Mighty play's label an alias.
   "Heroic",
+  // R7760000, R7760010: the VG set's Once Per Game mark and Disciple tag (#7760).
+  "Once Per Game",
+  "Disciple",
 ];
 
 /**
@@ -408,6 +423,8 @@ const MARKS: Readonly<Record<KeywordKind, string>> = {
   Unlucky: "UL",
   // The Vainglorious set's Crit (R5865000).
   Crit: "CT",
+  // #7760's Disenchant (R7760020); DE is Deft's.
+  Disenchant: "DN",
 };
 
 type Term = { text: string; term: GlossaryTermId };
@@ -847,6 +864,8 @@ describe("B11: GLOSSARY and KEYWORD_MARK", () => {
       "Combat keyword": ["combat keywords", "combat keyword"],
       // R910000: the lower-case and inflected spellings the cards print mid-sentence.
       Tribute: ["Tributes"],
+      // R7782000: VG #193 prints the plural.
+      Disciple: ["Disciples"],
       Fuse: ["fuse", "fused", "fuses"],
       Transform: ["transform", "transforms"],
       Lock: ["Locked", "lock"],
@@ -874,6 +893,8 @@ describe("B11: GLOSSARY and KEYWORD_MARK", () => {
       Awaken: ["awaken", "awakens"],
       // R5865551: a Heroic card labels its dearer version "Mighty (+N):", which bolds as Heroic.
       Heroic: ["Mighty"],
+      // R7760020: §6.1's "When Disenchanted" answer, which bolds as Disenchant where a card prints it.
+      Disenchant: ["Disenchanted"],
     };
     for (const [key, entry] of Object.entries(GLOSSARY)) {
       expect(entry.aliases, key).toEqual(printed[key as GlossaryTermId] ?? []);

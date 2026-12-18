@@ -12,4 +12,8 @@ capacity?: number,
 /**
  * R4440050: pulls at turn end. Only ever `Some(true)`.
  */
-atEnd?: boolean, };
+atEnd?: boolean, 
+/**
+ * R7905000: swallows and pulls Dormant piles too. Only ever `Some(true)`.
+ */
+swallowsDormant?: boolean, };

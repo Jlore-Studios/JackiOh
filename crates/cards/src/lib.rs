@@ -31,7 +31,9 @@ pub use code_blocks::CODE_BLOCKS;
 mod card_metrics {
     include!(concat!(env!("OUT_DIR"), "/card_metrics.rs"));
 }
-pub use card_metrics::{BUSTED, CODE_LINES, COMPLICATED, EXTRA_TURN_CARDS, LIST_READERS, TEXT_REWRITERS};
+pub use card_metrics::{
+    BUSTED, CODE_LINES, COMPLICATED, EXTRA_TURN_CARDS, LIST_READERS, LUCK_ROLLERS, TEXT_REWRITERS,
+};
 
 /// R1846000, R2173000: a script's code lines and its list and extra-turn/text-rewrite flags.
 pub mod code_lines;
@@ -43,6 +45,12 @@ pub(crate) mod war_doctrine;
 
 /// R5382004: the Automa Units' Tribute, Burns and Overload Cry.
 pub(crate) mod automa;
+
+/// The Minions' random summon, auras and Death (R7776000), for every script that summons one.
+pub mod minions;
+
+/// VG #191 Vain Crystal's Infusion level and its summon at a level without its Cry.
+pub mod infusion;
 
 /// Classic+ #42 KY's Test's problem bank (R420).
 pub mod ky_test_bank;
@@ -71,9 +79,10 @@ pub use history::{
 mod patch_history;
 
 pub use patch_history::{
-    FACE_FIELDS, PLAY_VERSION_QUIET_FIELDS, PRE_TIER_MAJORS, WORDING_FIELDS, card_change_totals,
-    change_totals_since, deck_play_versions, patch_balance_lines, patch_history, patch_history_of,
-    patch_ship_dates, play_versions, play_versions_of,
+    FACE_FIELDS, PLAY_VERSION_QUIET_FIELDS, PRE_TIER_MAJORS, TEXT_OR_NUMBER_FIELDS, WORDING_FIELDS,
+    card_change_totals, change_totals_since, deck_play_versions, patch_balance_lines, patch_history,
+    patch_history_of, patch_ship_dates, play_versions, play_versions_of, text_or_number_changes,
+    text_or_number_changes_of,
 };
 
 pub use query::*;
@@ -878,6 +887,32 @@ pub(crate) fn hits(events: &[jackioh_engine::GameEvent]) -> Vec<(String, i32)> {
             _ => None,
         })
         .collect()
+}
+
+/// R7760010: marks every `heroic` (catalog id) in `player`'s hand and under their control Mighty, as a Mighty play or
+/// its terms met would, for a Disciple's "if X is already Mighty" branch.
+#[cfg(test)]
+pub(crate) fn mark_mighty(
+    s: &mut jackioh_engine::testkit::Scenario,
+    player: jackioh_engine::PlayerId,
+    heroic: &str,
+) {
+    let ids: Vec<String> = jackioh_engine::state::every_instance(s.state())
+        .filter(|card| card.def_id == heroic)
+        .filter(|card| match card.zone {
+            jackioh_engine::Zone::Hand { player: holder } => holder == player,
+            jackioh_engine::Zone::Field { .. } => card.controller == player,
+            _ => false,
+        })
+        .map(|card| card.id.clone())
+        .collect();
+    for id in jackioh_engine::testkit::nonempty(ids, "a Heroic card in hand or on the field") {
+        let card = jackioh_engine::state::find_instance_mut(s.state_mut(), &id).expect("the Heroic card");
+        let mut memory = card.heroic.clone().unwrap_or_default();
+        memory.mighty = Some(true);
+        card.heroic = Some(memory);
+    }
+    assert!(jackioh_engine::heroic_mighty(s.state(), player, heroic));
 }
 
 #[cfg(test)]

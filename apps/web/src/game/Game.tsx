@@ -45,7 +45,7 @@ import { promptOver } from "./promptOver.ts";
 import DragLayer from "./drag/DragLayer.tsx";
 import OpponentAim from "./aim/OpponentAim.tsx";
 import { useAimEmitter } from "./aim/useAimEmitter.ts";
-import { withTradeGlow, type DragPlan } from "./drag/model.ts";
+import { withDisenchantGlow, withTradeGlow, type DragPlan } from "./drag/model.ts";
 import { IDLE, answerPlaguePlacement, answerTargetPrompt, boardKeyOf, highlightFor, matchTargetOption, onClickTarget, onControl, switchAsUnitTap, type Interaction } from "./actions.ts";
 import { attackOutcomes, hoveredAttack, withOutcomes, type HoveredAttack } from "./attackOutcome.ts";
 import { hasMovesLeft } from "./glow.ts";
@@ -997,9 +997,14 @@ export default function Game({
   const computedHighlight = useMemo(
     () =>
       withOutcomes(
+        // R5705000, R7760023: a listed Trade lights the Deck, a listed Disenchant the Graveyard.
         replay
           ? NO_HIGHLIGHT
-          : withTradeGlow(interaction.stage === "idle" ? idleHighlight : highlightFor(shown, legal, interaction), lifted, interaction),
+          : withDisenchantGlow(
+              withTradeGlow(interaction.stage === "idle" ? idleHighlight : highlightFor(shown, legal, interaction), lifted, interaction),
+              lifted,
+              interaction,
+            ),
         outcomes,
         hovered,
       ),

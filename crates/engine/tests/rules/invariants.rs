@@ -3742,6 +3742,76 @@ mod i19 {
         only(&i19(&lane, &events, &slashed), &middle, &["exiled"]);
     }
 
+    /// R7905000: a hole swallowing Dormant piles exiles one as the state check opens it and at a pull, and
+    /// steps another a lane closer; I19 allows all of it.
+    #[test]
+    fn r7905000_i19_allows_the_hole_exiling_and_pulling_a_dormant_pile() {
+        let mut s = board("p1", json!([]), json!([]), json!([]), json!([]));
+        let in_lane = put_dormant(s.state_mut(), "fx-21", unit_slot(P2, 3));
+        let beside = put_dormant(s.state_mut(), "fx-21", unit_slot(P2, 4));
+        let far = put_dormant(s.state_mut(), "fx-21", unit_slot(P2, 1));
+        s.state_mut().black_hole = Some(jackioh_engine::geometry::BlackHole {
+            swallows_dormant: Some(true),
+            ..jackioh_engine::geometry::BlackHole::new(3, None)
+        });
+        let found = i19_of(&mut s, |s| {
+            s.end_turn();
+        });
+        assert_eq!(found, Vec::<String>::new());
+        for id in [&in_lane, &beside] {
+            assert!(
+                s.state().players[P2].exile.iter().any(|card| &card.id == id),
+                "{id}"
+            );
+        }
+        let stepped = find_instance(s.state(), &far).expect("on the field");
+        assert_eq!(
+            stepped.zone,
+            Zone::Field {
+                player: P2,
+                row: Row::Units,
+                lane: 2
+            }
+        );
+        assert!(stepped.slumber.is_some(), "still Dormant");
+    }
+
+    /// R7905000: I19 allows a Dormant card's `exiled` only under the hole's own game step.
+    #[test]
+    fn r7905000_i19_still_flags_an_exile_of_a_dormant_card_outside_the_hole_span() {
+        let (before, id, swept, exiled) = swept_board("r7905000-span");
+        let hole = RunSpan::game(0..exiled.len(), GameStep::BlackHole);
+        let checked = RunSpan::game(0..exiled.len(), GameStep::StateCheck);
+        assert_eq!(i19_in(&before, &exiled, &swept, &[hole]), Vec::<String>::new());
+        // The state check's step opens before the hole's and holds it: the innermost names the run.
+        let turn_ended: GameEvent =
+            json_as(json!({ "type": "turnEnded", "player": "p1", "turn": 1, "unspentMana": 0 }));
+        let nested: Vec<GameEvent> = std::iter::once(turn_ended)
+            .chain(exiled.iter().cloned())
+            .collect();
+        let spans = [
+            RunSpan::game(0..nested.len(), GameStep::StateCheck),
+            RunSpan::game(1..nested.len(), GameStep::BlackHole),
+        ];
+        assert_eq!(
+            i19_in(&before, &nested, &swept, &spans),
+            Vec::<String>::new(),
+            "the hole's step nested in the state check's"
+        );
+        only(
+            &i19_in(&before, &exiled, &swept, &[checked]),
+            &id,
+            &["exiled", "no card"],
+        );
+        only(&i19(&before, &exiled, &swept), &id, &["exiled", "no card"]);
+        let other = [by_card(0..exiled.len(), "i19-other", "fx-1")];
+        only(
+            &i19_in(&before, &exiled, &swept, &other),
+            &id,
+            &["exiled", "in fx-1's run"],
+        );
+    }
+
     /// `dormant_board`, then p1 exiles p2's board (S+ #79's `exile_board`).
     fn swept_board(seed: &str) -> (GameState, String, GameState, Vec<GameEvent>) {
         let (before, id) = dormant_board(seed);
@@ -7215,6 +7285,7 @@ mod i22 {
 mod i23 {
     use super::*;
     use jackioh_engine::effects;
+    use jackioh_engine::effects::lanes::BULWARK_KEY;
     use jackioh_engine::subsystems::unit_text::UNIT_TEXT_KEY;
     use jackioh_engine::testkit::seams::{
         GameStep, RunCard, RunSpan, RunStream, close_stream, open_stream, push_stream, start_run_record,
@@ -7488,6 +7559,49 @@ mod i23 {
                 );
             }
         }
+    }
+
+    #[test]
+    fn r7770011_i23_a_bulwark_giving_the_text_back_is_no_record_change() {
+        let mut before = playing("r7770011-i23");
+        let id = put_at(&mut before, PLAIN, unit_slot(P2, 1)).id;
+        let before = granted(&before, &id, Keyword::Immutable);
+        let before = edited(&before, &id, |card| {
+            card.vanilla = true;
+            card.memory.insert(BULWARK_KEY.to_string(), json!(true));
+        });
+        let faded = edited(&before, &id, |card| {
+            card.vanilla = false;
+            card.memory.shift_remove(BULWARK_KEY);
+        });
+        assert_eq!(i23(&before, &[], &faded), Vec::<String>::new());
+        let unmarked = edited(&before, &id, |card| card.vanilla = false);
+        only(
+            &i23(&before, &[], &unmarked),
+            &id,
+            &["I23 Immutable record changed", "vanilla"],
+        );
+    }
+
+    #[test]
+    fn r7770012_i23_a_timed_grant_lapsing_in_the_step_unjudges_its_card_though_it_ends_immutable() {
+        let mut state = playing("r7770012-i23");
+        let id = put_at(&mut state, PLAIN, unit_slot(P1, 1)).id;
+        let turns = state.players[P1].turns_started;
+        let before = edited(&state, &id, |card| {
+            card.timed_buffs = Some(vec![jackioh_engine::TimedBuff {
+                player: P1,
+                until_turns_started: turns + 1,
+                attack: 0,
+                keywords: vec![Keyword::Indestructible],
+            }]);
+        });
+        let hit = [degraded(&id, PLAIN)];
+        let mut lapsed = granted(&before, &id, Keyword::Immutable);
+        lapsed.players[P1].turns_started = turns + 1;
+        assert_eq!(i23(&before, &hit, &lapsed), Vec::<String>::new());
+        let held = granted(&before, &id, Keyword::Immutable);
+        only(&i23(&before, &hit, &held), &id, &["I23", "degraded"]);
     }
 
     #[test]
@@ -8633,7 +8747,8 @@ mod i25_hole_plays {
     }
 }
 
-/// I26 (R3554000, R4524000): a settled board holds no live card in an open hole's lane; a Dormant pile stays.
+/// I26 (R3554000, R4524000, R7905000): a settled board holds no live card in an open hole's lane; a Dormant
+/// pile stays unless the hole swallows them.
 mod i26_hole_standing {
     use super::*;
     use jackioh_engine::geometry::BlackHole;
@@ -8693,6 +8808,23 @@ mod i26_hole_standing {
         let id = put_at(&mut state, "fx-1", unit_slot(P1, 2)).id;
         find_instance_mut(&mut state, &id).expect("the unit").giga = Some(true);
         only(&i26(&state), &id, &["I26", "lane 3"]);
+    }
+
+    #[test]
+    fn r7905000_i26_flags_a_dormant_pile_standing_under_a_swallowing_hole() {
+        let mut state = hole_state("r7905000-i26");
+        let id = put_at(&mut state, "fx-1", unit_slot(P1, 3)).id;
+        find_instance_mut(&mut state, &id).expect("the unit").slumber = Some(Slumber { turns: None });
+        assert_eq!(
+            i26(&state),
+            Vec::<String>::new(),
+            "a hole without the flag passes it by"
+        );
+        state.black_hole = Some(BlackHole {
+            swallows_dormant: Some(true),
+            ..BlackHole::new(3, None)
+        });
+        only(&i26(&state), &id, &["I26", "lane 3", "R7905000"]);
     }
 
     #[test]

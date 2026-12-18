@@ -43,8 +43,9 @@ use crate::bots::persona::{AiEmote, EmotePersona};
 use crate::bots::signals::{aim_lead_ms, idles_turn, rematch_plan};
 use crate::bots::think::{THINK_MODEL, ThinkFor, decision_deadline_ms, think_ms};
 use crate::config::{
-    AI_EMOTE, AIM_RELAY_INTERVAL_MS, BOT_EMOTE_DELAY_FIT, BOT_EMOTE_REPLY_DELAY_FIT, BOT_REMATCH_FIT,
-    BOT_STRENGTHS, BOT_TIMEOUT_FIT, BOT_WRITE_RETRY_MS, MATCH_SERVER_ACTION_RETRY_MS, STAKE_NORMAL,
+    AI_EMOTE, AIM_RELAY_INTERVAL_MS, BOT_EMOTE_DELAY_FIT, BOT_EMOTE_REPLY_DELAY_FIT, BOT_MIN_ACTION_GAP_MS,
+    BOT_REMATCH_FIT, BOT_STRENGTHS, BOT_TIMEOUT_FIT, BOT_WRITE_RETRY_MS, MATCH_SERVER_ACTION_RETRY_MS,
+    STAKE_NORMAL,
 };
 
 /// What a host makes a [`DuelHost`] from: the game as held (the opening or a rebuild's fold) and what the
@@ -80,6 +81,10 @@ pub struct DuelSetup {
     pub bots: PerPlayer<Option<BotSeat>>,
     /// R639000: by home seat, the turn each bot last moved in.
     pub bot_moved_turn: PerPlayer<Option<i32>>,
+    /// R7859002: by home seat, whether a bot token drives the seat (frozen at the match's start). Such a
+    /// seat is a socket seat the host does not play; against a person its actions are paced (R7859003).
+    #[serde(default)]
+    pub automated: PerPlayer<bool>,
 }
 
 /// Where a log write stands: reduced, row asked for, state not yet moved (§9.3: row before state, so a
@@ -164,6 +169,14 @@ struct Waiting {
     move_timer: u32,
 }
 
+/// R7859003: a token-driven seat's action held until `BOT_MIN_ACTION_GAP_MS` from its last one.
+#[derive(Clone, Debug, PartialEq)]
+struct Held {
+    nonce: String,
+    body: ActionBody,
+    timer: u32,
+}
+
 /// An emote a bot's persona rolled, due at `at` (epoch ms) (R645).
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq)]
 #[cfg_attr(
@@ -193,6 +206,9 @@ pub struct DuelHost {
     ranked: bool,
     series_game: bool,
     bots: PerPlayer<Option<BotSeat>>,
+    /// R7859002: the homes a bot token drives.
+    #[serde(default)]
+    automated: PerPlayer<bool>,
 
     // The log (§9.3)
     #[cfg_attr(feature = "ts", ts(type = "number"))]
@@ -250,6 +266,14 @@ pub struct DuelHost {
     #[serde(skip)]
     #[cfg_attr(feature = "ts", ts(skip))]
     bot_waiting: PerPlayer<Option<Waiting>>,
+
+    // R7859003, by home: a paced seat's last applied action and its held one. Not the checkpoint's.
+    #[serde(skip)]
+    #[cfg_attr(feature = "ts", ts(skip))]
+    paced_at: PerPlayer<Option<i64>>,
+    #[serde(skip)]
+    #[cfg_attr(feature = "ts", ts(skip))]
+    paced_hold: PerPlayer<Option<Held>>,
 
     // A bot's chatter (R645, R1344): its persona, last-read view, stream, rolled emotes and their timers.
     bot_personas: PerPlayer<Option<EmotePersona>>,
@@ -317,6 +341,7 @@ impl DuelHost {
             clocks,
             bots,
             bot_moved_turn,
+            automated,
         } = setup;
         let opening = snapshot(&game);
         let mut host = DuelHost {
@@ -327,6 +352,7 @@ impl DuelHost {
             // R1452: a bot's seat is never away, so R744's grace never starts for it.
             attached_once: PerPlayer::new(bots.p1.is_some(), bots.p2.is_some()),
             bots,
+            automated,
             next_seq,
             acks: acked
                 .into_iter()
@@ -355,6 +381,8 @@ impl DuelHost {
             bot_retry: None,
             bot_asked: PerPlayer::new(None, None),
             bot_waiting: PerPlayer::new(None, None),
+            paced_at: PerPlayer::new(None, None),
+            paced_hold: PerPlayer::new(None, None),
             bot_personas: PerPlayer::new(None, None),
             bot_persona_cursor: PerPlayer::new(0, 0),
             bot_views: PerPlayer::new(None, None),
@@ -414,7 +442,13 @@ impl DuelHost {
             DuelEvent::Action { by, nonce, body } => {
                 let player = match by {
                     // R677: the seat this account plays when the action runs.
-                    ActionBy::Home { home } => self.playing(home),
+                    ActionBy::Home { home } => {
+                        // R7859003.
+                        if self.pace(home, &nonce, &body, now) {
+                            return self.take_out();
+                        }
+                        self.playing(home)
+                    }
                     ActionBy::Seat { seat } => seat,
                 };
                 self.apply(player, nonce, body, Origin::Seat, now);
@@ -493,6 +527,22 @@ impl DuelHost {
     /// account, by home, that plays engine seat `home`.
     pub fn playing(&self, home: PlayerId) -> PlayerId {
         if self.swapped { home.opponent() } else { home }
+    }
+
+    /// R7859002: the homes a bot token drives.
+    pub fn automated(&self) -> PerPlayer<bool> {
+        self.automated.clone()
+    }
+
+    /// R7859003: the nonce of the action held for `home` until its gap is out.
+    pub fn held_nonce(&self, home: PlayerId) -> Option<&str> {
+        self.paced_hold[home].as_ref().map(|held| held.nonce.as_str())
+    }
+
+    /// R7859003: a bot token drives `home` and a person (no token, no ladder bot) the other seat.
+    pub fn paced(&self, home: PlayerId) -> bool {
+        let foe = home.opponent();
+        self.automated[home] && !self.automated[foe] && self.bots[foe].is_none()
     }
 
     pub fn bot_moved_turn(&self) -> &PerPlayer<Option<i32>> {
@@ -756,6 +806,9 @@ impl DuelHost {
             if let Some(id) = self.bot_long_turn_timer[player].take() {
                 self.fx.cancel(TimerKey::BotLongTurn { player }, id);
             }
+            if let Some(held) = self.paced_hold[player].take() {
+                self.fx.cancel(TimerKey::BotPace { player }, held.timer);
+            }
         }
     }
 
@@ -945,6 +998,16 @@ impl DuelHost {
                 });
                 self.schedule_emotes(player, intents, now);
             }
+            TimerKey::BotPace { player } => {
+                if self.paced_hold[player].as_ref().map(|held| held.timer) != Some(id) {
+                    return;
+                }
+                // R7859003: applied as any action is, so a stale one is refused.
+                if let Some(Held { nonce, body, .. }) = self.paced_hold[player].take() {
+                    let seat = self.playing(player);
+                    self.apply(seat, nonce, body, Origin::Seat, now);
+                }
+            }
             TimerKey::DuosMulligan
             | TimerKey::DuosRound
             | TimerKey::DuosPrompt { .. }
@@ -953,6 +1016,36 @@ impl DuelHost {
             | TimerKey::DuosAi { .. }
             | TimerKey::DuosAiRetry => {}
         }
+    }
+
+    /// R7859003: holds a paced seat's action inside its gap, answers `Paced` while one is held, absorbs a
+    /// resend of the held nonce; answers whether it took the action.
+    fn pace(&mut self, home: PlayerId, nonce: &str, body: &ActionBody, now: i64) -> bool {
+        if !self.paced(home) || self.finished || self.acks.contains_key(nonce) {
+            return false;
+        }
+        if let Some(held) = &self.paced_hold[home] {
+            if held.nonce != nonce {
+                self.emit(DuelOutput::Answer {
+                    nonce: nonce.to_string(),
+                    answer: ActionAnswer::Paced,
+                });
+            }
+            return true;
+        }
+        let Some(due) = self.paced_at[home].map(|at| at + BOT_MIN_ACTION_GAP_MS) else {
+            return false;
+        };
+        if now >= due {
+            return false;
+        }
+        let timer = self.fx.set(TimerKey::BotPace { player: home }, due);
+        self.paced_hold[home] = Some(Held {
+            nonce: nonce.to_string(),
+            body: body.clone(),
+            timer,
+        });
+        true
     }
 
     /// A clock ran out: its server actions, each logged before the next.
@@ -1100,6 +1193,13 @@ impl DuelHost {
         let answer = match outcome {
             LogOutcome::Written => {
                 let player = action.player_id;
+                // R7859003: a seat's own action starts its gap.
+                if origin == Origin::Seat {
+                    let home = self.playing(player);
+                    if self.paced(home) {
+                        self.paced_at[home] = Some(at);
+                    }
+                }
                 let before = std::mem::replace(&mut self.game, after);
                 self.views.views = PerPlayer::new(None, None);
                 self.next_seq = seq + 1;
@@ -1235,6 +1335,15 @@ impl DuelHost {
             return;
         }
         let nonce = format!("{SERVER_NONCE_PREFIX}emote-{}", self.next_seq);
+        // R7859003: paced too, and dropped while an action is held.
+        if self.paced(home) {
+            if self.paced_hold[home].is_some() {
+                return;
+            }
+            if self.pace(home, &nonce, &wanted, now) {
+                return;
+            }
+        }
         self.apply(player, nonce, wanted, Origin::Seat, now);
     }
 

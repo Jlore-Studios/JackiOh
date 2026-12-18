@@ -85,9 +85,11 @@ PRUNE_LIMIT = 100
 #: branch may have its file on one (#6056).
 WORKFLOWS_DIR = ".github/workflows"
 #: Branches one page of the survey's query asks for, and the fewest it falls back to. Each branch reads
-#: its tip's workflow tree and its pull requests, and a hundred a page failed the weekly run's first
-#: survey with them (2026-12-16, run 49767416394, #6035). A refused page is asked again at half the
-#: size, the smaller size kept for the pages after it, and only a refusal at PAGE_MIN stops the run.
+#: its tip's workflow tree and its pull requests; a hundred a page was taken for the cause of the
+#: weekly run's first failed survey (2026-12-16, run 49767416394, #6035), which the dry run of 12-18
+#: (run 50263020881) showed was a tip with no workflow directory (`missing_trees_only`). A refused page
+#: is asked again at half the size, the smaller size kept for the pages after it, and only a refusal at
+#: PAGE_MIN stops the run.
 PAGE_SIZE = 25
 PAGE_MIN = 5
 
@@ -161,10 +163,30 @@ def gh_json(*args: str) -> Any:
     return json.loads(gh(*args))
 
 
+def missing_trees_only(stdout: str | None) -> dict[str, Any] | None:
+    """The page's refs when gh failed only because some tips have no WORKFLOWS_DIR, else None. GitHub
+    answers a `file(path:)` that resolves to nothing with a NOT_FOUND error beside the data, and gh then
+    exits 1 with the whole answer on stdout; that refused every survey from 2026-12-16 on (runs
+    49767416394 and 50263020881, #6035), whatever the page size. Such a tip's `file` is null: it holds
+    no workflow file. Any other error is a refusal."""
+    try:
+        answer = json.loads(stdout or "")
+        refs = answer["data"]["repository"]["refs"]
+    except (ValueError, KeyError, TypeError):
+        return None
+    errors = answer.get("errors") or []
+    if not refs or not errors:
+        return None
+    if all(e.get("type") == "NOT_FOUND" and (e.get("path") or [None])[-1] == "file" for e in errors):
+        return refs
+    return None
+
+
 def ref_nodes(owner: str, name: str, run: Callable[..., str] = gh) -> list[dict[str, Any]]:
-    """Every branch the survey's query returns, a page at a time. A refused page is asked again at half
-    its size, down to PAGE_MIN; a refusal there stops the run, naming what gh said, since `gh` keeps a
-    failed call's message out of the log (#6035)."""
+    """Every branch the survey's query returns, a page at a time. A tip with no WORKFLOWS_DIR is no
+    refusal (`missing_trees_only`). A refused page is asked again at half its size, down to PAGE_MIN; a
+    refusal there stops the run, naming what gh said, since `gh` keeps a failed call's message out of
+    the log (#6035)."""
     nodes: list[dict[str, Any]] = []
     cursor, size = None, PAGE_SIZE
     while True:
@@ -175,14 +197,16 @@ def ref_nodes(owner: str, name: str, run: Callable[..., str] = gh) -> list[dict[
         try:
             refs = json.loads(run(*args))["data"]["repository"]["refs"]
         except subprocess.CalledProcessError as err:
-            said = " ".join(part.strip() for part in (err.stderr, err.stdout) if part and part.strip())
-            if size <= PAGE_MIN:
-                raise RuntimeError(f"the branch survey's query was refused at {size} branches a page:"
-                                   f" {said or 'gh said nothing'}") from err
-            print(f"the branch survey's query was refused at {size} branches a page, asking for"
-                  f" {max(PAGE_MIN, size // 2)}: {said or 'gh said nothing'}", file=sys.stderr)
-            size = max(PAGE_MIN, size // 2)
-            continue
+            refs = missing_trees_only(err.stdout)
+            if refs is None:
+                said = " ".join(part.strip() for part in (err.stderr, err.stdout) if part and part.strip())
+                if size <= PAGE_MIN:
+                    raise RuntimeError(f"the branch survey's query was refused at {size} branches a page:"
+                                       f" {said or 'gh said nothing'}") from err
+                print(f"the branch survey's query was refused at {size} branches a page, asking for"
+                      f" {max(PAGE_MIN, size // 2)}: {said or 'gh said nothing'}", file=sys.stderr)
+                size = max(PAGE_MIN, size // 2)
+                continue
         nodes += refs["nodes"]
         if not refs["pageInfo"]["hasNextPage"]:
             return nodes

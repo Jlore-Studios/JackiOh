@@ -78,12 +78,12 @@ class LimitsTests(unittest.TestCase):
         self.assertEqual(limits.MAX_SHARDS, 12)
 
     def test_a_count_and_a_time_limit_the_bot_raises_reach_the_run(self):
-        self.repo.edit(r"^fuzz = \d+$", "fuzz = 6")
+        self.repo.edit(r"^fuzz = \d+$", "fuzz = 7")
         self.repo.edit(r"^component = \d+$", "component = 12")
         self.repo.edit(r"^coverage = \d+$", "coverage = 360")
         self.repo.edit(r"^pool-probe-tools = \d+$", "pool-probe-tools = 120")
         out = self.repo.outputs()
-        self.assertEqual(out["fuzz_shards"], [1, 2, 3, 4, 5, 6])
+        self.assertEqual(out["fuzz_shards"], [1, 2, 3, 4, 5, 6, 7])
         self.assertEqual(len(out["component_shards"]), 12)
         self.assertEqual(out["minutes"]["coverage"], 360)
         self.assertEqual(out["daily_tests_minutes"]["pool-probe-tools"], 120)
