@@ -18,7 +18,8 @@ import type { GameOverReason, PlayerId, PlayerView } from "@jackioh/shared";
 
 import { prefersReducedMotion } from "./animations.ts";
 import { testid } from "./contract.ts";
-import { seatOutcome } from "./outcome.ts";
+import { MATCH_FOE, resultReason as gameOverReason } from "./gameOverWords.ts";
+import { seatOutcome, type SeatOutcome } from "./outcome.ts";
 import { revealedOpponentHand } from "./reveal.ts";
 import { TheirHand, TheirHandButton, type TheirHandProps } from "./TheirHand.tsx";
 import { FX_LETHAL_LEAD_MAX_MS, FX_RESULT_MS } from "../fx/constants.ts";
@@ -28,7 +29,7 @@ import { t, useLocale } from "../i18n/i18n.ts";
 
 type Result = NonNullable<PlayerView["result"]>;
 
-export type ResultOutcome = "win" | "loss" | "draw";
+export type ResultOutcome = SeatOutcome;
 export type ResultForm = "panel" | "chip";
 
 /** R1843004: the other player's `fled` is a draw for the viewer (`outcome.ts`). */
@@ -49,49 +50,7 @@ export const RESULT_WORD: Readonly<Record<ResultOutcome, string>> = { win: "Win"
  * fleers from the other player's flight (R1843002).
  */
 export function resultReason(outcome: ResultOutcome, reason: GameOverReason, winner: PlayerId | "draw" | null = null): string {
-  switch (reason) {
-    case "hero-death":
-      return outcome === "win" ? "The opposing hero has fallen." : "Your hero has fallen.";
-    case "both-heroes-dead":
-      return "Both heroes fell together.";
-    case "concede":
-      return outcome === "win" ? "Your opponent conceded." : "You conceded.";
-    case "draw-accepted":
-      return "Game drawn by agreement.";
-    case "turn-cap":
-      return "The turn limit was reached.";
-    case "disconnect":
-      return outcome === "win" ? "Your opponent left the match." : "You left the match.";
-    case "match-ceiling":
-      return "The match reached its time limit.";
-    case "voided":
-      // R679: a Glitch voided the match; it counts for nobody.
-      return "This match never happened.";
-    case "alt-win":
-      // R850: a held alternative win won.
-      if (outcome === "draw") return "Both players met a winning condition.";
-      return outcome === "win"
-        ? "You met your winning condition."
-        : "Your opponent met their winning condition.";
-    case "won-by-effect":
-      // R850: an effect won the game outright.
-      return outcome === "win" ? "Your card won the game." : "Your opponent's card won the game.";
-    case "voted-out":
-      // R1843000: a player's tally filled, and the cards that voted removed them.
-      return outcome === "win" ? "Your opponent was voted out of the game." : "You were voted out of the game.";
-    case "both-voted-out":
-      // R1843001: both tallies filled at once.
-      return "Both players were voted out together.";
-    case "fled":
-      // R1843002, R1843004: a win for the fleer and a draw for the other player; two fleers draw.
-      if (outcome === "win") return "You escaped the universe. Your opponent draws.";
-      return winner === "draw" ? "Both players escaped the universe." : "Your opponent escaped the universe. You draw.";
-    case "fled-decisive":
-      // R1843002: the fleer chose a loss for the other player.
-      return outcome === "win"
-        ? "You escaped the universe and left your opponent behind."
-        : "Your opponent escaped the universe and left you behind.";
-  }
+  return gameOverReason(outcome, reason, winner, MATCH_FOE);
 }
 
 /**
