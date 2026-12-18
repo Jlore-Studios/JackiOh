@@ -65526,36 +65526,32 @@
     "8309": {
       "action": "revise",
       "asks": [],
-      "audit_tier": "medium",
+      "audit_tier": "",
       "cross_rounds": 1,
       "died": 0,
       "difficulty": "medium",
       "failures": 0,
-      "feedback_since": "2026-12-18T18:20:26Z",
+      "feedback_since": "2026-12-18T19:22:41Z",
       "forced": false,
       "interruptions": 0,
       "issue": 8302,
       "kind": "revise",
-      "last_findings": [
-        {
-          "claim": "The new markdown says a cast-on-draw line left out of the unplayable list is covered by the played-but-never-Activated list below. No such line can be on that list, so the sentence is false.",
-          "evidence": "The added sentence reads \"a line with `draw_cast_games` above 0 is left out even with zero plays; the played-but-never-Activated list below says what such a card did instead\". The new list's filter is `plays > 0 & landed_uses == 0 & ~unswept`. R6622000 says a draw-cast is no play (\"`plays`, `neverPlayed`, `selfHarm` and `selfKill` read nothing new\"). A cast-on-draw line with zero plays therefore fails `plays > 0` and shows up in neither list. A triage reader will wrongly think those cards are accounted for. Fix: drop that clause and say that a cast-on-draw line is set aside here and that its `draw_cast_games` count in the flagged table is its only evidence (the intro cell already says this). Do not add it to the new list, because the issue asks for `plays > 0`.",
-          "severity": "blocking",
-          "where": "analysis/notebooks/03-ai-sweep-and-generations.ipynb (markdown cell 'Affordable but never playable', id before b8302a1a)"
-        }
-      ],
+      "last_findings": [],
       "live": "revising",
       "pending_request": false,
       "provider": "claude-3",
+      "question": "",
       "queued_at": "2026-12-18T19:19:30Z",
       "review_floor": "",
       "review_notes": "",
+      "round_tier": "medium",
       "run_id": "50370674834",
       "runs_on": "ubuntu-latest",
-      "source": "cross-review",
+      "source": "",
       "started_at": "2026-12-18T19:22:41Z",
       "stop_requested": false,
       "taken_asks": [],
+      "verdict_rounds": 0,
       "votes": {
         "approvals": [
           "muse"
