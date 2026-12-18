@@ -58648,14 +58648,15 @@
       "merge_owner": "claude-6",
       "merged": true,
       "pending_request": false,
-      "provider": "claude-6",
+      "provider": "claude-3",
       "queued_at": "2026-12-18T01:28:33Z",
       "review_floor": "",
       "review_notes": "",
-      "run_id": "50202842131",
+      "run_id": "pending:4fb111b5-1797559469",
       "runs_on": "ubuntu-latest",
+      "spot_check": true,
       "spot_check_n": 1195,
-      "started_at": "2026-12-18T01:38:28Z",
+      "started_at": "2026-12-18T02:05:14Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -59155,9 +59156,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-18T02:04:16Z",
+    "at": "2026-12-18T02:05:14Z",
     "url": "",
-    "what": "review #8165 on claude-7"
+    "what": "spot-check #8169 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-18T01:55:55Z",
@@ -85542,7 +85543,15 @@
         "n": 1195,
         "pr": 8169,
         "queued_at": "2026-12-18T02:01:23Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-3",
+          "tier": "strong"
+        },
+        "run_id": "pending:4fb111b5-1797559469",
         "sha": "8ff5060571948f7e3e270261330c4e9850e17fcb",
+        "started_at": "2026-12-18T02:05:14Z",
         "status": "queued",
         "title": "Patch: the lobby Copy link button names a share or copy that failed",
         "tries": 0
