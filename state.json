@@ -60729,7 +60729,16 @@
       "failures": 0,
       "feedback_since": "2026-12-18T05:42:41Z",
       "issue": 8183,
-      "kind": "revise"
+      "kind": "revise",
+      "votes": {
+        "approvals": [],
+        "builder": "muse",
+        "built_by": "muse-2",
+        "rejections": [],
+        "reviews": [],
+        "sha": "272d1017dc3e4a6c8feebce01357e9a96bda546b",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "0aed8839a3551c80",
