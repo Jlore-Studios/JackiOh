@@ -63783,6 +63783,11 @@
       "action": "review",
       "asks": [],
       "audit_tier": "",
+      "ci_early": false,
+      "ci_fixes": 1,
+      "ci_on_head": true,
+      "ci_run_id": 50370379723,
+      "ci_sha": "e3bc54f7986cc3fde542d72260092ca858faa7ca",
       "cleared": {
         "approver": {
           "family": "muse",
@@ -63803,7 +63808,7 @@
       "forced": false,
       "interruptions": 0,
       "issue": 8016,
-      "kind": "review",
+      "kind": "revise",
       "last_findings": [],
       "live": "reviewing",
       "main_red_rerun": {
@@ -63815,7 +63820,8 @@
       "pending_request": false,
       "provider": "muse-3",
       "question": "",
-      "queued_at": "2026-12-18T19:21:15Z",
+      "queued_at": "2026-12-18T20:11:50Z",
+      "requested_by": "jgoetzmann-bot",
       "review_floor": "",
       "review_notes": "",
       "round_tier": "medium",
@@ -63838,7 +63844,7 @@
         "provider": "claude-1",
         "run": "50352662438"
       },
-      "source": "",
+      "source": "ci",
       "started_at": "2026-12-18T19:23:47Z",
       "stop_requested": false,
       "taken_asks": [],
