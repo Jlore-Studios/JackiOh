@@ -60723,6 +60723,13 @@
         "sha": "35514e0d0dbd7011e3d35774e8ecdcd811d291ad",
         "tiers": {}
       }
+    },
+    "8209": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-18T05:42:41Z",
+      "issue": 8183,
+      "kind": "revise"
     }
   },
   "labels_synced": "0aed8839a3551c80",
