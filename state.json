@@ -61960,7 +61960,7 @@
       "started_at": "2026-12-18T11:11:03Z",
       "stop_requested": false,
       "taken_asks": [],
-      "verdict_rounds": 0
+      "verdict_rounds": 4
     },
     "8230": {
       "failures": 0,
