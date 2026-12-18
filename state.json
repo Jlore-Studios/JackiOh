@@ -61080,7 +61080,16 @@
       "failures": 0,
       "feedback_since": "2026-12-18T07:47:37Z",
       "issue": 8217,
-      "kind": "revise"
+      "kind": "revise",
+      "votes": {
+        "approvals": [],
+        "builder": "claude",
+        "built_by": "claude-7",
+        "rejections": [],
+        "reviews": [],
+        "sha": "049224700e9f6d19c8957c022b15598930f321df",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "0aed8839a3551c80",
