@@ -60391,6 +60391,8 @@
       }
     },
     "8204": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-18T05:18:01Z",
@@ -60404,8 +60406,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the AI's sampled worlds read the cards its seat was shown\"} -->\n- What changed: `concealed_copy` (in [scorer.rs](/home/runner/work/_temp/work/item-8198/crates/engine/src/subsystems/scorer.rs)) no longer blanks the whole rival hand when only some cards were revealed one at a time. It reads `revealed_hand_of` before blanking \u2014 exactly as `hand_shown` is read \u2014 and \u2026\n- How I tested it: `cargo fmt --check` clean; `cargo test -p jackioh-engine --features testkit --test rules_3 r5865300` gives 6 passed (4 existing plus the 2 new); `cargo test -p jackioh-engine --features testkit --test rules concealed_copy` gives 9 passed; full `cargo test -p jackioh-engine --featur\u2026\n- Decisions the issue didn't settle: I scoped the fix to `conceal_from` only and left `observe::hidden_instance_ids`/`redact` (the determinize path) untouched, because the issue names `conceal_from` vs `view_for` explicitly and rejects widening. I rejected teaching the AI to guess unrevealed cards, s\u2026\n- A reviewer should look twice at the `revealed` id list being collected before any blanking (ordering matters if a future edit reorders the function) and at the second new test's use of a shared definition between a revealed card and a later hidden draw, which is what proves the keep is per instance\u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-8198 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-8198/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 8198,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-18T06:09:20Z",
         "from_run": "50231169974",
         "gates": [
           {
@@ -60537,7 +60542,14 @@
         "source": "build",
         "until": "2026-12-18T06:37:55Z"
       },
+      "pending_request": false,
+      "provider": "muse-4",
       "queued_at": "2026-12-18T06:07:55Z",
+      "run_id": "pending:28d60870-1797574119",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-18T06:09:20Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -60551,9 +60563,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-18T06:00:51Z",
+    "at": "2026-12-18T06:09:20Z",
     "url": "",
-    "what": "build #8185 on claude-7"
+    "what": "review #8204 on muse-4"
   },
   "last_sweep": {
     "at": "2026-12-18T06:01:50Z",
