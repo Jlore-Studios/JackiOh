@@ -62122,6 +62122,13 @@
     "8231": {
       "action": "plan",
       "asks": [],
+      "build_next": {
+        "from_run": "50269387188",
+        "model": "sonnet",
+        "provider": "claude-1",
+        "since": "2026-12-18T09:55:00Z",
+        "until": "2026-12-18T10:25:00Z"
+      },
       "difficulty_by": {
         "at": "2026-12-18T09:54:50Z",
         "difficulty": "medium",
