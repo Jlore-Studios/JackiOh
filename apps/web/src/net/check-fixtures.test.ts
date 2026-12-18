@@ -20,7 +20,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 
 import { afterEach, describe, expect, it } from "vitest";
 
-import { DECK_SIZE, LIBRARY_CAP, RULE_MADE_DEF_IDS } from "@jackioh/engine/config";
+import { DECK_SIZE, DRAW_EVERY_TURN, HERO_HEALTH, LIBRARY_CAP, MAX_COPIES, RULE_MADE_DEF_IDS } from "@jackioh/engine/config";
 
 import { isDeckableDef, type DeckableRow } from "../../../../e2e/support/deckable.ts";
 import { allCardIds, CARD_NAMES, cardId, CARDS, tokenId, TOKEN_NAMES } from "../../../../e2e/support/cards.ts";
@@ -408,6 +408,158 @@ describe("check-fixtures", () => {
     expect(status, output).toBe(1);
     expect(output).toContain("handicap.foo is not a handicap field");
     expect(output).toContain("R180");
+  });
+
+  /**
+   * #8183: a scratch run for raw payloads: `decks/` holds one file per entry (each `base: true`,
+   * so no spec must quote them) and `specs/` holds one spec quoting nothing, so the #7730 inverse
+   * pass stays silent and only the planted violations fire. The repo's support dir still applies,
+   * so the #6969 derived-prefix holds keep running as they do for every other scratch case.
+   */
+  function checkScratchDecks(decksById: Record<string, Record<string, unknown>>): {
+    status: number | null;
+    output: string;
+  } {
+    const root = mkdtempSync(join(tmpdir(), "jackioh-check-fixtures-"));
+    scratch = root;
+    const decks = join(root, "decks");
+    const specs = join(root, "specs");
+    mkdirSync(decks, { recursive: true });
+    mkdirSync(specs, { recursive: true });
+    for (const [id, body] of Object.entries(decksById)) {
+      writeFileSync(
+        join(decks, `${id}.json`),
+        JSON.stringify({ ...validPayload(id), spec: "zz-8183", ...body }),
+      );
+    }
+    writeFileSync(join(specs, "zz-8183.cy.ts"), `describe("zz-8183 scratch spec", () => {});\n`);
+    return check(decks, { JACKIOH_CHECK_FIXTURES_SPECS_DIR: specs });
+  }
+
+  it("#8183 every engine handicap field inside its range passes", () => {
+    const { status, output } = checkScratchDecks({
+      "zz-8183-full": {
+        handicap: {
+          ...VALID_HANDICAP,
+          heroHealth: 20,
+          heroFloor: 5,
+          poolHold: true,
+          tutorialCardsOnly: true,
+          deckCopies: 2,
+          heroArmor: 3,
+          fewerOpeningCards: 2,
+          drawEvery: DRAW_EVERY_TURN,
+        },
+      },
+      "zz-8183-zeros": { handicap: { ...VALID_HANDICAP, heroArmor: 0, fewerOpeningCards: 0 } },
+    });
+    expect(status, output).toBe(0);
+  });
+
+  it("#8183 each out-of-range new field fails naming the engine's rule", () => {
+    const cases: { name: string; handicap: Record<string, unknown>; message: string }[] = [
+      {
+        name: "deck-copies-zero",
+        handicap: { ...VALID_HANDICAP, deckCopies: 0 },
+        message: "handicap.deckCopies must be a positive integer (R2433001)",
+      },
+      {
+        name: "hero-armor-negative",
+        handicap: { ...VALID_HANDICAP, heroArmor: -1 },
+        message: "handicap.heroArmor must be a non-negative integer (R2922000)",
+      },
+      {
+        name: "fewer-opening-negative",
+        handicap: { ...VALID_HANDICAP, fewerOpeningCards: -1 },
+        message: "handicap.fewerOpeningCards must be a non-negative integer (R3582000)",
+      },
+      {
+        name: "draw-every-below-least",
+        handicap: { ...VALID_HANDICAP, drawEvery: DRAW_EVERY_TURN - 1 },
+        message: "handicap.drawEvery must be a positive integer (R3582000)",
+      },
+      {
+        name: "hero-floor-zero",
+        handicap: { ...VALID_HANDICAP, heroFloor: 0 },
+        message: `handicap.heroFloor must be between 1 and the hero's starting health ${HERO_HEALTH} (R2201000)`,
+      },
+      {
+        name: "hero-floor-above-default",
+        handicap: { ...VALID_HANDICAP, heroFloor: HERO_HEALTH + 1 },
+        message: `handicap.heroFloor must be between 1 and the hero's starting health ${HERO_HEALTH} (R2201000)`,
+      },
+      {
+        name: "hero-floor-above-hero-health",
+        handicap: { ...VALID_HANDICAP, heroHealth: 10, heroFloor: 11 },
+        message: "handicap.heroFloor must be between 1 and the hero's starting health 10 (R2201000)",
+      },
+      {
+        name: "non-integer-mana",
+        handicap: { ...VALID_HANDICAP, manaBonus: 1.5 },
+        message: "handicap.manaBonus must be a non-negative integer (R180)",
+      },
+      {
+        name: "string-deck-size",
+        handicap: { ...VALID_HANDICAP, deckSize: "25" },
+        message: "handicap.deckSize must be a non-negative integer (R180)",
+      },
+      {
+        name: "non-boolean-pool-hold",
+        handicap: { ...VALID_HANDICAP, poolHold: 1 },
+        message: "handicap.poolHold must be a boolean (R2201001)",
+      },
+      {
+        name: "non-boolean-tutorial-only",
+        handicap: { ...VALID_HANDICAP, tutorialCardsOnly: "yes" },
+        message: "handicap.tutorialCardsOnly must be a boolean (R2533000)",
+      },
+    ];
+    const { status, output } = checkScratchDecks(
+      Object.fromEntries(cases.map(({ name, handicap }) => [`zz-8183-${name}`, { handicap }])),
+    );
+    expect(status, output).toBe(1);
+    for (const { name, message } of cases) {
+      expect(output, name).toContain(`decks/zz-8183-${name}.json: ${message}`);
+    }
+  });
+
+  it("#8183 a misspelled handicap key still fails", () => {
+    const { status, output } = checkScratchDecks({
+      "zz-8183-misspelled-key": { handicap: { ...VALID_HANDICAP, heroArmour: 1 } },
+    });
+    expect(status, output).toBe(1);
+    expect(output).toContain("handicap.heroArmour is not a handicap field");
+    expect(output).toContain("R180");
+  });
+
+  it("#8183 deckCopies lets a deck repeat a card", () => {
+    const copies = MAX_COPIES + 1;
+    const pool = FILLERS.slice(0, DECK_SIZE - copies + 1);
+    const [first, ...rest] = pool;
+    if (first === undefined) throw new Error("no filler card to repeat");
+    // A DECK_SIZE deck holding `first` exactly `copies` times: the handicap allows it.
+    const allowedCards = [...Array<string>(copies).fill(first), ...rest];
+    // One more copy past the handicap's limit refuses naming the handicap's rule.
+    const overCards = [...Array<string>(copies + 1).fill(first), ...rest.slice(1)];
+    const allowedRun = checkScratchDecks({
+      "zz-8183-copies-allowed": {
+        handicap: { ...VALID_HANDICAP, deckCopies: copies },
+        cards: allowedCards,
+      },
+    });
+    expect(allowedRun.status, allowedRun.output).toBe(0);
+    const deniedRun = checkScratchDecks({ "zz-8183-copies-denied": { cards: allowedCards } });
+    expect(deniedRun.status, deniedRun.output).toBe(1);
+    expect(deniedRun.output).toContain("appears twice");
+    const overRun = checkScratchDecks({
+      "zz-8183-copies-over": {
+        handicap: { ...VALID_HANDICAP, deckCopies: copies },
+        cards: overCards,
+      },
+    });
+    expect(overRun.status, overRun.output).toBe(1);
+    expect(overRun.output).toContain(`appears more than ${copies} times`);
+    expect(overRun.output).toContain("R2433001");
   });
 
   it("#7730 a seedGame deck id with no file fails naming the spec and the key", () => {

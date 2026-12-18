@@ -6,13 +6,14 @@ use crate::assault::{
     AssaultUpgradeKind, ceiling_at, commander_rank, slot_of,
 };
 use crate::config::{
-    ASSAULT_BASE_HANDICAP, ASSAULT_CARD_STEP, ASSAULT_CARD_STEP_PERCENT, ASSAULT_COMMANDER_HEALTH,
-    ASSAULT_COMMANDER_LEVELS, ASSAULT_COMMANDER_UPGRADES, ASSAULT_DECK_SIZE, ASSAULT_DOCTRINE_SHARE,
-    ASSAULT_FEWER_OPENING, ASSAULT_FEWER_OPENING_LEVELS, ASSAULT_HERO_HEALTH, ASSAULT_LEVELS,
-    ASSAULT_RARITIES, ASSAULT_SEED_PREFIX, ASSAULT_START_SLOTS, ASSAULT_UPGRADES,
+    ASSAULT_BASE_HANDICAP, ASSAULT_CARD_STEP, ASSAULT_CARD_STEP_PERCENT, ASSAULT_COMMANDER_DECK_GROWTH,
+    ASSAULT_COMMANDER_HEALTH, ASSAULT_COMMANDER_LEVELS, ASSAULT_COMMANDER_UPGRADES, ASSAULT_DECK_SIZE,
+    ASSAULT_DOCTRINE_SHARE, ASSAULT_FEWER_OPENING, ASSAULT_FEWER_OPENING_LEVELS, ASSAULT_HERO_HEALTH,
+    ASSAULT_LEVELS, ASSAULT_RARITIES, ASSAULT_SEED_PREFIX, ASSAULT_START_SLOTS, ASSAULT_UPGRADES,
 };
 use jackioh_engine::config::PERCENT;
 use jackioh_engine::rng::Rng;
+use jackioh_engine::wire::Rarity;
 
 const DATE_SHAPE: &[u8] = b"YYYY-MM-DD";
 /// IA1: the days of each month, February in a common year.
@@ -201,6 +202,9 @@ pub fn assault_day(date: &str, content: &AssaultContent) -> Result<AssaultDay, S
     let mut slots = ASSAULT_START_SLOTS;
     let mut stacks = [0; ASSAULT_UPGRADES.len()];
     let mut levels = Vec::new();
+    // R7203034: each Commander level's Common slots, kept by every later level.
+    let common = slot_of(Rarity::Common).ok_or_else(|| "Common prints no slot".to_string())?;
+    let mut grown = 0;
     for level in 1..=ASSAULT_LEVELS {
         let mut escalations = Vec::new();
         if level == 1 {
@@ -213,6 +217,8 @@ pub fn assault_day(date: &str, content: &AssaultContent) -> Result<AssaultDay, S
                     escalations.push(escalation);
                 }
             }
+            slots[common] += ASSAULT_COMMANDER_DECK_GROWTH;
+            grown += ASSAULT_COMMANDER_DECK_GROWTH;
         } else if let Some(escalation) = escalate(
             &mut slots,
             &mut stacks,
@@ -264,7 +270,7 @@ pub fn assault_day(date: &str, content: &AssaultContent) -> Result<AssaultDay, S
 
         let mut handicap = ASSAULT_BASE_HANDICAP;
         handicap.extra_opening_cards += held_amount(&stacks, AssaultUpgradeKind::OpeningCards);
-        handicap.deck_size = ASSAULT_DECK_SIZE + held_amount(&stacks, AssaultUpgradeKind::DeckSize);
+        handicap.deck_size = ASSAULT_DECK_SIZE + held_amount(&stacks, AssaultUpgradeKind::DeckSize) + grown;
         handicap.mana_bonus += held_amount(&stacks, AssaultUpgradeKind::ManaBonus);
         handicap.mana_cap += held_amount(&stacks, AssaultUpgradeKind::ManaCap);
         handicap.extra_draws_per_turn += held_amount(&stacks, AssaultUpgradeKind::ExtraDraw);

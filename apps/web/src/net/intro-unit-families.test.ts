@@ -443,7 +443,7 @@ describe("R5834000 the units' rows", () => {
   });
 
   it("R5834000 names a themed family in every row and none the generic unit palette", () => {
-    expect(seen.rows.length).toBe(51);
+    expect(seen.rows.length).toBe(53);
     for (const row of seen.rows) {
       expect(row.family, row.card).not.toBe("unit");
       expect(seen.novel, row.card).toContain(row.family);

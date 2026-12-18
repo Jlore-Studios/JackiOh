@@ -1815,8 +1815,8 @@ classic-060: # Pile On
       - Everyone in the pile!
   zh:
     name: 一拥而上
-    base: "可交易\n招募你牌库中的所有永久物。\n如果这张牌即将进入你的墓地，改为将其置于你的牌库底部。"
-    radiant: "可交易\n招募你牌库中的所有永久物。"
+    base: "可交易\n招募你牌库中的所有永久物。\n你每交易一次这张牌，在本局对战中其法力值消耗便减少(1)点。"
+    radiant: "可交易\n招募你牌库中的所有永久物。\n你每交易一次这张牌，在本局对战中其法力值消耗便减少(2)点。"
 classic-061: # Plague Bringer Goliath
   flavour: A walking sneeze the size of a house.
   voice:
@@ -12915,8 +12915,8 @@ stinkyscapeplusplus-017: # Ice Miner mk4
     activate: Fresh off the comet!
   zh:
     name: 采冰机mk4
-    base: "星舰部件\n激活：获得一张清水或一张重水。"
-    radiant: "星舰部件\n激活：获得一张光辉清水或一张光辉重水。"
+    base: "星舰部件\n激活：获得一张清水或一张重水。使用后，你的下个回合无法使用。"
+    radiant: "星舰部件\n激活：获得一张光辉清水或一张光辉重水。使用后，你的下个回合无法使用。"
 stinkyscapeplusplus-018: # Ice Miner mk5
   flavour: Lucky drills find the heavy ice. This one swears it can smell it.
   voice:
@@ -12929,8 +12929,8 @@ stinkyscapeplusplus-018: # Ice Miner mk5
     hurt: Watch the cooling lines!
   zh:
     name: 采冰机mk5
-    base: "幸运1，星舰部件\n激活：获得一张清水或一张重水。"
-    radiant: "幸运1，星舰部件\n激活：获得一张光辉清水或一张光辉重水。"
+    base: "幸运1，星舰部件\n激活：获得一张清水或一张重水。使用后，你的下个回合无法使用。"
+    radiant: "幸运1，星舰部件\n激活：获得一张光辉清水或一张光辉重水。使用后，你的下个回合无法使用。"
 stinkyscapeplusplus-019: # Icy Heart
   flavour: Cold enough to stop you, warm enough to make you stay.
   voice:
@@ -13223,7 +13223,7 @@ vainglorious-003: # 3-Mans Truther
   flavour: Three of them, one theory, no evidence.
   voice:
     play: We know things.
-    attack: Wake up!
+    attack: Question all!
     death: They got us.
   zh:
     name: "三人真相党"
@@ -13241,7 +13241,7 @@ vainglorious-004-1: # Top Mobile Loser
   flavour: Top lane is an island, and he is its king.
   voice:
     play: Top diff.
-    attack: Solo kill!
+    attack: Top gapped!
     death: Gank again?
   zh:
     name: "上路手机废柴"
@@ -13260,7 +13260,7 @@ vainglorious-004-2: # Jungle Mobile Loser
 vainglorious-004-3: # Mid Mobile Loser
   flavour: His wallet carries harder than he ever has.
   voice:
-    play: Mid or feed.
+    play: Lagging mid, sorry.
     attack: Whale strike!
     death: Refund please.
   zh:
@@ -13298,7 +13298,7 @@ vainglorious-005: # Oakheart
 vainglorious-006: # Reflex Block
   flavour: Raise the arm before the fireball, not after.
   voice:
-    cast: Blocked!
+    cast: Rebuffed!
   zh:
     name: "反射格挡"
     base: "当你的对手施放一个伤害法术时揭示：直到本回合结束，你的单位和英雄获得+{armor}点护甲。"
@@ -13346,7 +13346,7 @@ vainglorious-011: # Fountain of Renewal
 vainglorious-012: # Atlas Pauldron
   flavour: It holds the sky up, and your enemies still.
   voice:
-    cast: Hold fast.
+    cast: Atlas holds!
   zh:
     name: "擎天肩甲"
     base: "光环：你的英雄和单位拥有+{armor}点护甲。\n激活：冻结一个单位。"
@@ -13365,8 +13365,8 @@ vainglorious-013-1: # Living Blade
   flavour: It flies where she looks.
   voice:
     play: Cutting.
-    attack: Slice!
-    death: Shattered.
+    attack: Diced clean!
+    death: Blunted.
   zh:
     name: "活体之刃"
     base: "灵活，远程，穿透"
@@ -13382,7 +13382,7 @@ vainglorious-014: # Teleport Beans
 vainglorious-015: # Sprint Boots
   flavour: Laced for one more sprint than you need.
   voice:
-    cast: Go go go!
+    cast: Zoomies on!
   zh:
     name: "疾跑之靴"
     base: "耐久3\n激活：使一个单位获得突袭。"
@@ -13422,7 +13422,7 @@ vainglorious-018-1: # Fallen Star
   voice:
     play: Twinkle.
     attack: Glimmer.
-    death: Supernova!
+    death: Going nova!
   zh:
     name: "陨落之星"
     base: "灵活，无法守备"
@@ -13470,7 +13470,7 @@ vainglorious-023: # Bonesaw
 vainglorious-024: # Breaking Point
   flavour: Everyone has one. Your units find theirs every fight.
   voice:
-    cast: Snap!
+    cast: Mind snapped!
   zh:
     name: "临界点"
     base: "光环：你的单位拥有暴怒。其中一个攻击后，它获得+{gain}攻击力和+{gain}点护甲。"
@@ -13510,7 +13510,7 @@ vainglorious-028: # Tension Bow
 vainglorious-029: # Serpent Mask
   flavour: It drinks for you, and keeps the tab.
   voice:
-    cast: Drink deep.
+    cast: One more sip.
   zh:
     name: "蛇之面具"
     base: "光环：你的单位拥有吸血。在它们累计恢复{heal}点生命值后，献祭此牌并使你手牌中的一张随机牌变为光辉。"
@@ -13518,7 +13518,7 @@ vainglorious-029: # Serpent Mask
 vainglorious-030: # Thieves Gloves
   flavour: Finders keepers, neighbours weepers.
   voice:
-    cast: Mine now.
+    cast: Yoink!
   zh:
     name: "窃贼手套"
     base: "回合开始时：放逐此牌旁边的牌，并将每张替换为一件随机装备。"
@@ -13552,7 +13552,7 @@ vainglorious-033: # Glaive
 vainglorious-034: # Taka
   flavour: You never see the first bite.
   voice:
-    play: From the shadows.
+    play: Bite unseen!
     attack: Strike.
     death: Unseen... no more.
   zh:
@@ -13562,9 +13562,9 @@ vainglorious-034: # Taka
 vainglorious-035: # Grumpjaw
   flavour: It swallows its problems whole.
   voice:
-    play: Grumble.
-    attack: Chomp!
-    death: Indigestion.
+    play: Tummy rumbles.
+    attack: In one gulp!
+    death: Tummy ache.
   zh:
     name: "暴躁颚"
     base: "攻击激活：将一个单位堆叠在此单位之下。"
@@ -13622,7 +13622,7 @@ vainglorious-040: # Alpha
 vainglorious-041: # Flare Gun
   flavour: One shot, and the whole map lights up.
   voice:
-    cast: Flare out!
+    cast: Signal sent!
   zh:
     name: "照明枪"
     base: "激活：施放VG照明弹。"
@@ -13638,7 +13638,7 @@ vainglorious-042: # Storm Crown
 vainglorious-043: # Shiversteel
   flavour: Cold enough to stop a heart mid-swing.
   voice:
-    cast: Chill out.
+    cast: Stay frosty!
   zh:
     name: "寒铁"
     base: "光环：你的单位冻结它们攻击的目标。"

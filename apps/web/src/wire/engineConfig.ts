@@ -32,6 +32,7 @@ export const CRAFT_VERB_PRICES: readonly CraftVerbPrice[] = [{"verb":"damageTarg
 export const DECK_SIZE = 25;
 export const DIFFICULTIES: readonly Difficulty[] = ["easy","medium","hard"];
 export const DRAWS_PER_TURN = 1;
+export const DRAW_EVERY_TURN = 1;
 export const DUOS_HUMAN_TEAM: DuosTeamRules = {"ownHealth":20,"poolHealth":20,"passCost":1,"passCap":10};
 export const DUOS_OWN_HEALTH = 20;
 export const DUOS_PASS_CAP = 10;

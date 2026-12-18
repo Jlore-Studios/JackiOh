@@ -4514,9 +4514,153 @@
       "loopEnd": null,
       "handoff": 5.413534
     },
+    "intro-vainglorious-054": {
+      "hash": "4bf785ccfe434624",
+      "bytes": 78866,
+      "bpm": 111,
+      "beatsPerBar": 4,
+      "loop": false,
+      "intro": 6.486486,
+      "duration": 7.686486,
+      "loopStart": null,
+      "loopEnd": null,
+      "handoff": 6.486486
+    },
+    "intro-vainglorious-054-1": {
+      "hash": "3b2a5a8d1a0858e4",
+      "bytes": 86461,
+      "bpm": 100,
+      "beatsPerBar": 4,
+      "loop": false,
+      "intro": 7.2,
+      "duration": 8.4,
+      "loopStart": null,
+      "loopEnd": null,
+      "handoff": 7.2
+    },
+    "intro-vainglorious-054-2": {
+      "hash": "db619258a4939d5d",
+      "bytes": 80772,
+      "bpm": 108,
+      "beatsPerBar": 4,
+      "loop": false,
+      "intro": 6.666667,
+      "duration": 7.866667,
+      "loopStart": null,
+      "loopEnd": null,
+      "handoff": 6.666667
+    },
+    "intro-vainglorious-061": {
+      "hash": "89ffdc9070350ef2",
+      "bytes": 81881,
+      "bpm": 106,
+      "beatsPerBar": 4,
+      "loop": false,
+      "intro": 6.792453,
+      "duration": 7.992453,
+      "loopStart": null,
+      "loopEnd": null,
+      "handoff": 6.792453
+    },
+    "intro-vainglorious-069": {
+      "hash": "4e3525cb4b850d7a",
+      "bytes": 110461,
+      "bpm": 127,
+      "beatsPerBar": 4,
+      "loop": false,
+      "intro": 9.448819,
+      "duration": 10.648819,
+      "loopStart": null,
+      "loopEnd": null,
+      "handoff": 9.448819
+    },
+    "intro-vainglorious-080": {
+      "hash": "0f53794746dfdd35",
+      "bytes": 109047,
+      "bpm": 129,
+      "beatsPerBar": 4,
+      "loop": false,
+      "intro": 9.302326,
+      "duration": 10.502326,
+      "loopStart": null,
+      "loopEnd": null,
+      "handoff": 9.302326
+    },
+    "intro-vainglorious-080-1": {
+      "hash": "3d11f323ac20a7ca",
+      "bytes": 103262,
+      "bpm": 137,
+      "beatsPerBar": 4,
+      "loop": false,
+      "intro": 8.759124,
+      "duration": 9.959124,
+      "loopStart": null,
+      "loopEnd": null,
+      "handoff": 8.759124
+    },
+    "intro-vainglorious-080-2": {
+      "hash": "869864eae02b4695",
+      "bytes": 106290,
+      "bpm": 133,
+      "beatsPerBar": 4,
+      "loop": false,
+      "intro": 9.022556,
+      "duration": 10.222556,
+      "loopStart": null,
+      "loopEnd": null,
+      "handoff": 9.022556
+    },
+    "intro-vainglorious-080-3": {
+      "hash": "17239ec9d3c0cc75",
+      "bytes": 100971,
+      "bpm": 140,
+      "beatsPerBar": 4,
+      "loop": false,
+      "intro": 8.571429,
+      "duration": 9.771429,
+      "loopStart": null,
+      "loopEnd": null,
+      "handoff": 8.571429
+    },
+    "intro-vainglorious-080-4": {
+      "hash": "0b8a5a0cdef44d7e",
+      "bytes": 112753,
+      "bpm": 124,
+      "beatsPerBar": 4,
+      "loop": false,
+      "intro": 9.677419,
+      "duration": 10.877419,
+      "loopStart": null,
+      "loopEnd": null,
+      "handoff": 9.677419
+    },
+    "intro-vainglorious-080-5": {
+      "hash": "9970450b09433c4d",
+      "bytes": 106360,
+      "bpm": 132,
+      "beatsPerBar": 4,
+      "loop": false,
+      "intro": 9.090909,
+      "duration": 10.290909,
+      "loopStart": null,
+      "loopEnd": null,
+      "handoff": 9.090909
+    },
+    "intro-vainglorious-080-6": {
+      "hash": "26461d8cd9958f14",
+      "bytes": 103148,
+      "bpm": 138,
+      "beatsPerBar": 4,
+      "loop": false,
+      "intro": 8.695652,
+      "duration": 9.895652,
+      "loopStart": null,
+      "loopEnd": null,
+      "handoff": 8.695652
+    },
     "intro-vainglorious-209": {
-      "hash": "13875860af4b4c99",
-      "bytes": 69283,
+      "hash": "3beb57ab03438470",
+      "bytes": 69351,
       "bpm": 130,
       "beatsPerBar": 4,
       "loop": false,
@@ -4527,8 +4671,8 @@
       "handoff": 5.538462
     },
     "intro-vainglorious-210": {
-      "hash": "8ca269219127a28a",
-      "bytes": 80636,
+      "hash": "dd71b61a9573cede",
+      "bytes": 80615,
       "bpm": 108,
       "beatsPerBar": 4,
       "loop": false,
@@ -4539,8 +4683,8 @@
       "handoff": 6.666667
     },
     "intro-vainglorious-211": {
-      "hash": "c82c43120943ee9d",
-      "bytes": 65112,
+      "hash": "3941e6bdb71c90a4",
+      "bytes": 65101,
       "bpm": 140,
       "beatsPerBar": 4,
       "loop": false,
@@ -4551,8 +4695,8 @@
       "handoff": 5.142857
     },
     "intro-vainglorious-212": {
-      "hash": "5ca0d5f9648e8a55",
-      "bytes": 66967,
+      "hash": "86be291990394cd3",
+      "bytes": 66936,
       "bpm": 136,
       "beatsPerBar": 4,
       "loop": false,
@@ -4563,8 +4707,8 @@
       "handoff": 5.294118
     },
     "intro-vainglorious-213": {
-      "hash": "8f51f6a3f5e6f6ad",
-      "bytes": 113585,
+      "hash": "bdbd9eaa79b14746",
+      "bytes": 113617,
       "bpm": 122,
       "beatsPerBar": 4,
       "loop": false,
@@ -4575,8 +4719,8 @@
       "handoff": 9.836066
     },
     "intro-vainglorious-215": {
-      "hash": "d3b543c1c98e0181",
-      "bytes": 65696,
+      "hash": "985d9d926e7e6c41",
+      "bytes": 65725,
       "bpm": 140,
       "beatsPerBar": 4,
       "loop": false,
@@ -4587,8 +4731,8 @@
       "handoff": 5.142857
     },
     "intro-vainglorious-215-1": {
-      "hash": "9249bc971d4da876",
-      "bytes": 87716,
+      "hash": "a953780419b24b32",
+      "bytes": 87703,
       "bpm": 98,
       "beatsPerBar": 4,
       "loop": false,
@@ -4599,8 +4743,8 @@
       "handoff": 7.346939
     },
     "intro-vainglorious-215-2": {
-      "hash": "c609b30c3010a153",
-      "bytes": 86455,
+      "hash": "2636540f0958c094",
+      "bytes": 86434,
       "bpm": 100,
       "beatsPerBar": 4,
       "loop": false,
@@ -4611,8 +4755,8 @@
       "handoff": 7.2
     },
     "intro-vainglorious-215-3": {
-      "hash": "fc00898bff42185e",
-      "bytes": 89259,
+      "hash": "289d70db908d71ed",
+      "bytes": 89266,
       "bpm": 96,
       "beatsPerBar": 4,
       "loop": false,
@@ -4623,8 +4767,8 @@
       "handoff": 7.5
     },
     "intro-vainglorious-215-4": {
-      "hash": "acc71dc5fdce09bf",
-      "bytes": 83684,
+      "hash": "d1b1a78d0e2041af",
+      "bytes": 83677,
       "bpm": 104,
       "beatsPerBar": 4,
       "loop": false,
@@ -4635,8 +4779,8 @@
       "handoff": 6.923077
     },
     "intro-vainglorious-215-5": {
-      "hash": "1a7ffa4a5668e1d8",
-      "bytes": 77207,
+      "hash": "2c893b1f69860dae",
+      "bytes": 77203,
       "bpm": 112,
       "beatsPerBar": 4,
       "loop": false,
@@ -4659,8 +4803,8 @@
       "handoff": 7.42268
     },
     "intro-vainglorious-215-7": {
-      "hash": "7aa31fcd83752984",
-      "bytes": 85957,
+      "hash": "0bb774900b31e9be",
+      "bytes": 85964,
       "bpm": 100,
       "beatsPerBar": 4,
       "loop": false,

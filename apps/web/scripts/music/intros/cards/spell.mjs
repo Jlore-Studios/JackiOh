@@ -275,6 +275,32 @@ export const CARDS = [
     // A datacenter nobody approved, Claude's Datacenter itself, built by force: its racket's street band, the tonic hammered in like piles and the band stepping round the site.
     tune: { tonic: "E", mode: "minor", bpm: 132, prog: PROG.minor, melody: [[0, 0.5], [0, 0.5], [0, 0.5], [4, 0.5], [0, 0.5], [0, 0.5], [5, 1], [4, 1], [2, 0.5], [1, 0.5], [0, 2]] },
   },
+  // ---- Vainglorious (#8012): themed by hand ----
+  {
+    card: "vainglorious-054-1", family: "hymn", name: "Harmony Note", set: "Vainglorious", type: "Spell", tags: ["Token"], rarity: "Legendary",
+    // Heals and armors the allies: the choir sings it plain and warm.
+    tune: { tonic: "E", mode: "major", bpm: 100, prog: PROG.major, melody: [[0, 1], [2, 0.5], [4, 0.5], [5, 1], [4, 1], [2, 0.5], [4, 0.5], [2, 1], [0, 2]] },
+  },
+  {
+    card: "vainglorious-054-2", family: "hymn", name: "Discord Note", set: "Vainglorious", type: "Spell", tags: ["Token"], rarity: "Legendary",
+    // Harmony's pair, striking every enemy: no tag names a family, so hymn, sung sour in phrygian.
+    tune: { tonic: "C", mode: "phrygian", bpm: 108, prog: PROG.phrygian, melody: [[0, 0.5], [1, 0.5], [0, 0.5], [1, 0.5], [3, 1], [1, 1], [3, 1], [1, 0.5], [-1, 0.5], [0, 2]] },
+  },
+  {
+    card: "vainglorious-080-3", family: "workshop", name: "Mechanic Break mk1", set: "Vainglorious", type: "Spell", tags: ["Token"], rarity: "Mythic",
+    // The first gadget, built with one effect fixed at random: a small bench tune.
+    tune: { tonic: "Db", mode: "major", bpm: 140, prog: PROG.major, melody: [[0, 0.5], [2, 0.5], [4, 0.5], [2, 0.5], [4, 1], [7, 1], [4, 0.5], [2, 0.5], [4, 0.5], [0, 0.5], [2, 0.5], [-1, 0.5], [0, 1]] },
+  },
+  {
+    card: "vainglorious-080-4", family: "workshop", name: "Mechanic Break mk2", set: "Vainglorious", type: "Spell", tags: ["Token"], rarity: "Mythic",
+    // The second gadget: the bench tune made grander, in lydian.
+    tune: { tonic: "Gb", mode: "lydian", bpm: 124, prog: PROG.lydian, melody: [[0, 0.5], [4, 0.5], [7, 0.5], [4, 0.5], [9, 1], [7, 1], [5, 1], [4, 0.5], [2, 0.5], [0, 2]] },
+  },
+  {
+    card: "vainglorious-080-5", family: "workshop", name: "Mechanic Break mk3", set: "Vainglorious", type: "Spell", tags: ["Token"], rarity: "Mythic",
+    // The third gadget, the finest: the music box runs up in sixteenths.
+    tune: { tonic: "Ab", mode: "mixolydian", bpm: 132, prog: PROG.mixolydian, melody: [[0, 0.25], [2, 0.25], [4, 0.25], [7, 0.25], [9, 0.5], [7, 0.5], [11, 0.5], [9, 0.5], [7, 1], [9, 0.5], [7, 0.5], [4, 1], [2, 0.5], [0, 1.5]] },
+  },
   {
     card: "vainglorious-215-1", family: "cosmos", name: "The First Winter", set: "Vainglorious", type: "Spell", tags: ["Token"], rarity: "Legendary",
     // The first cold out of a dark sky: a long note sinking.

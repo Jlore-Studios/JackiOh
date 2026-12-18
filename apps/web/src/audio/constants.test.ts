@@ -286,7 +286,7 @@ describe("audio constants", () => {
     expect(MUSIC_LOW_HEALTH_FRACTION).toBe(0.25);
     expect(MUSIC_DECODED_MAX).toBe(3);
     expect(MUSIC_BYTES_MAX).toBe(8);
-    expect(MUSIC_BUDGET_BYTES).toBe(62 * 1024 * 1024); // R8017000: 61 MiB until Vainglorious #209 to #215's intros (R5677002: 60 until the Stinkyscape++ ones, R5222001: 54 until the Felinors vs Humans ones, R4596000: 51 until the Infinite Assault ones, R3572000: 49 until the Stinkyscape+ ones)
+    expect(MUSIC_BUDGET_BYTES).toBe(63 * 1024 * 1024); // R8017000: 62 MiB until Vainglorious #209 to #215's intros (R8012000: 61 until the #54 to #80 ones, R5677002: 60, R5222001: 54, R4596000: 51, R3572000: 49)
   });
 
   it("pins the v0.2.X polish stings, pans and ducks", () => {
