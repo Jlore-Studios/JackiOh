@@ -60754,6 +60754,8 @@
       "pending_request": false,
       "provider": "claude-7",
       "queued_at": "2026-12-18T07:16:08Z",
+      "review_floor": "",
+      "review_notes": "",
       "run_id": "50246884704",
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-18T07:17:23Z",
