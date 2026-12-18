@@ -87284,22 +87284,8 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "8211": {
-        "at": "2026-12-18T06:58:09Z",
-        "why": "Confirmed on main: crates/server/src/notifications/mod.rs:177 passes i64::MAX into the message built at :167, so a bad before prints 9223372036854775807, while upTo at :251 already names a notification's id and the bad-query test only checks status."
-      }
-    },
+    "auto": {},
     "auto_approved": [
-      "2026-12-17T05:16:01Z",
-      "2026-12-17T05:21:14Z",
-      "2026-12-17T06:08:03Z",
-      "2026-12-17T06:08:03Z",
-      "2026-12-17T06:08:03Z",
-      "2026-12-17T06:23:05Z",
-      "2026-12-17T06:34:11Z",
-      "2026-12-17T06:51:14Z",
-      "2026-12-17T06:51:14Z",
       "2026-12-17T07:04:44Z",
       "2026-12-17T07:35:27Z",
       "2026-12-17T07:35:27Z",
@@ -87371,7 +87357,8 @@
       "2026-12-18T04:13:44Z",
       "2026-12-18T05:02:23Z",
       "2026-12-18T05:02:23Z",
-      "2026-12-18T05:15:28Z"
+      "2026-12-18T05:15:28Z",
+      "2026-12-18T06:58:11Z"
     ],
     "decided": [
       {
