@@ -63618,24 +63618,13 @@
       "taken_asks": [],
       "verdict_rounds": 0,
       "votes": {
-        "approvals": [
-          "muse"
-        ],
-        "builder": "muse",
-        "built_by": "muse-3",
+        "approvals": [],
+        "builder": "claude",
+        "built_by": "claude-3",
         "rejections": [],
-        "reviews": [
-          {
-            "family": "muse",
-            "provider": "muse-3",
-            "run": "50302754588",
-            "tier": "medium"
-          }
-        ],
-        "sha": "71c7e6d3eb55f739c787aac85c856d5392fa978d",
-        "tiers": {
-          "muse": "medium"
-        }
+        "reviews": [],
+        "sha": "e7e7f19c3472979af634918d0bacc67b8d12fddc",
+        "tiers": {}
       }
     },
     "8272": {
