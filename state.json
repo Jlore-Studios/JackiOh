@@ -64912,6 +64912,7 @@
           }
         ],
         "head": "020a534d9792de7f1b467f63462e420567dccf0b",
+        "interruptions": 0,
         "kind": "build",
         "model": "muse-spark-1.3-contributor",
         "provider": "muse-2",
