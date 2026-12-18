@@ -60207,6 +60207,8 @@
       }
     },
     "8201": {
+      "action": "review",
+      "asks": [],
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-18T03:45:05Z",
@@ -60220,8 +60222,11 @@
         "trail": "accounting by stubbing the charge to 0 for one run.\n- Bash: {\"command\": \"cp crates/ai/src/simulate.rs /tmp/sim.new && sed -i 's/ (usize::from(opened) + recast) \\\\* per$/ let _ = (opened, recast, per); 0/' crates/ai/src/simulate.rs && grep -n \\\"let _ = (opened\u2026\n- said: They fail without the charge, as the acceptance asks. Next I'm re-measuring the decisions with the fix in place.\n- Bash: {\"command\": \"echo \\\"- tests pass with charge, 2 fail without (verified). Re-measuring decide with the fix.\\\" >> .bot-notes.md; cargo build --release -p jackioh-tools --example scratch8127 2>&1 | grep\u2026\n- Bash: {\"command\": \"echo \\\"- re-measured: seed b radiant 1.2 s/853 -> 146-156 ms/990 nodes (lines 44->11); base 35-55 ms/~420; controls unchanged. Running full ai tests.\\\" >> .bot-notes.md; cargo test -p ja\u2026\n- Bash: {\"command\": \"cat .github/ci/rust-test.toml | head -60\", \"description\": \"Read CI rust test groups\"}\n- Bash: {\"command\": \"grep -rln \\\"jackioh_ai\\\" crates/*/tests crates/wasm/*/tests crates/*/src 2>/dev/null | grep -v \\\"^crates/ai/\\\" | head -30\", \"description\": \"Find other crates whose tests use the AI\"}\n- said: Those crates run the AI in seeded games. I'll run the `jackioh-shared` suite and the tools' `think` and `agent` tests in the background while I write the ruling.\n- Bash: {\"command\": \"(cargo test -p jackioh-shared 2>&1 | grep -E \\\"^test result|FAILED|panicked|^error\\\" ; cargo test -p jackioh-tools --test think --test agent 2>&1 | grep -E \\\"^test result|FAILED|panicked\u2026\n- Bash: {\"command\": \"ls spec/rulings/ | grep R8127; ls spec/rulings | grep -c .; grep -n \\\"Adding a ruling\\\" -A30 spec/README.md | head -45\", \"description\": \"Read ruling rules\"}\n- Bash: {\"command\": \"sed -n 56,74p spec/README.md; grep -o \\\"FvH #[0-9]*\\\" spec/rulings/R5224002.md | head -3; head -5 spec/rulings/R5224002.md\", \"description\": \"Read note template and cards syntax\"}\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-8127/spec/rulings/R8127000.md\", \"content\": \"---\\nid: R8127000\\ntitle: \\\"A simulated step pays extra nodes for each whole-catalog Discover of FvH #34 H\u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-8127/spec/pending/8127.md\", \"content\": \"**[[R8127000]] A simulated step pays extra nodes for each whole-catalog Discover of FvH #34 Half-True Craft a \u2026\n- Bash: {\"command\": \"for r in R0452 R977000 R4799000 R3575603 R0186 R0077; do grep -m1 \\\"^title\\\" spec/rulings/$r.md; done; python3 - <<'EOF'\\np='spec/rulings/R8127000.md'\\ns=open(p).read()\\ns=s.replace(\\\"Mo\u2026\n- Bash: {\"command\": \"grep -n \\\"query\\\\|discover\\\" crates/cards/src/scripts/core/c099*.rs | head -5; python3 - <<'EOF'\\np='spec/rulings/R8127000.md'\\ns=open(p).read()\\ns=s.replace(\\\"- Rejected: a charge on ev\u2026\n- said: The ruling note and its pending paragraph are written. I'm tightening one measured figure, then adding the \u00a79.9 clause and the README sentence.\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='spec/rulings/R8127000.md'\\ns=open(p).read()\\ns=s.replace(\\\"decided in 17 to 24 ms, as it did with Core #5 Stockpile there.\\\",\\\"decided in 17 to 24 ms, against 18 to\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='crates/ai/README.md'\\ns=open(p).read()\\ns=s.replace(\\\"`catalog_discover_def_ids` card (Half-True Craft a Card) it ran: one for a Discover it left open,\\\\n`catalog_c\u2026\n- Bash: {\"command\": \"rm -rf crates/tools/examples && git status --short && echo \\\"- scratch example deleted; ruling R8127000, pending/8127.md, \\u00a79.9 clause, README sentence written. Left: other-crate tes\u2026\n- said: The scratch harness is gone, and `crates/tools/examples/` did not exist before I made it. Reviewing the code diff:\n- Bash: {\"command\": \"git diff crates/ai/src/\", \"description\": \"Review the source diff\"}\n- said: One mistake in the doc comment: an answer to any Discover *but* the last opens a new one, not the answer to the last. Fixing it.\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='crates/ai/src/simulate.rs'\\ns=open(p).read()\\nold=\\\"/// card (or a fused card holding one) the step ran: one for a step that left a new Discover of such a card\\\\n//\u2026\n- said: Formatting is clean. I'm waiting on the background tests before clippy and `spec check`, which would contend for the cargo lock.\n- Bash: {\"command\": \"sleep 240; cat /tmp/other-tests.txt; ps aux | grep -E \\\"cargo|rustc|jackioh_shared|think-|agent-\\\" | grep -v grep | awk '{print $11,$12,$13}' | head -5\", \"description\": \"Wait for backgro\u2026\n- said: Only two result lines came back, so the `jackioh-shared` run may not have run its tests. Clippy and `spec check` first, then I'll look at shared again.\n- Bash: {\"command\": \"cargo clippy -p jackioh-ai --all-targets --features jackioh-engine/testkit -- -D warnings 2>&1 | grep -E \\\"^(error|warning)\\\" -A6 | head -30; echo CLIPPY_DONE; cargo jackioh spec check 2\u2026\n- said: Clippy is clean and `spec check` passes. Next the harness's `comments check` and the shared suite.\n- Bash: {\"command\": \"cargo jackioh comments check 2>&1 | tail -3; cargo jackioh patches check 2>&1 | tail -2; cargo test -p jackioh-shared 2>&1 | grep -E \\\"test result|error\\\\[|FAILED\\\" | head\", \"description\u2026\n- said: The shared tests need the engine's `testkit` feature; rerunning with it.\n- Bash: {\"command\": \"echo \\\"- clippy ai clean, spec/comments/patches check ok; running shared tests w/ testkit\\\" >> .bot-notes.md; timeout 1500 cargo test -p jackioh-shared --features jackioh-engine/testkit \u2026\n- said: The shared suite passes: 340 unit tests and 729 more (2 of those ignored). Updating the notes, then the report.\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='.bot-notes.md'\\ns=open(p).read()\\ns=s.replace(\\\"- Run 3 (claude-7, opus, 2026-12-18): measured (Decision 1), then building.\\\",\\\"- Run 3 (claude-7, opus, 2026-12-18)\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the AI stops timing out on Half-True Craft a Card\"} --> ## What changed The AI now charges a simulated step extra nodes for each whole-catalog Discover of FvH #34 Half-True Craft a Card that the step runs. Before, every such step paid one node, though i\u2026"
       },
       "issue": 8127,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-18T05:29:45Z",
         "from_run": "50219510346",
         "gates": [
           {
@@ -60350,7 +60355,11 @@
         "source": "build",
         "until": "2026-12-18T05:58:12Z"
       },
+      "pending_request": false,
+      "provider": "claude-7",
       "queued_at": "2026-12-18T05:28:12Z",
+      "run_id": "pending:a5893a72-1797571741",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17198540272,
@@ -60368,6 +60377,9 @@
         "provider": "claude-7",
         "run": "50219510346"
       },
+      "started_at": "2026-12-18T05:29:45Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -60381,9 +60393,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-18T05:24:31Z",
+    "at": "2026-12-18T05:29:45Z",
     "url": "",
-    "what": "build #8182 on claude-6"
+    "what": "review #8201 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-18T05:17:49Z",
