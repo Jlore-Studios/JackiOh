@@ -53075,7 +53075,7 @@
       "taken_asks": []
     },
     "8009": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
       "failures": 0,
       "file_wait": {
@@ -53102,25 +53102,24 @@
         "reason": "planned on sonnet",
         "trail": "- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8009; ls .bot-plan.md 2>&1; grep -n \\\"pending its slice\\\" apps/web/src/fx/cards/vainglorious.json5 | head -30; sed -n 1,80p apps/web/src/fx/cards/vai\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8009; sed -n 120,240p apps/web/src/fx/cards/vainglorious.json5 | grep -v \\\"pending\\\" | head -100; ls apps/web/src/fx apps/web/src/fx/cards; git log -\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8009; ls crates/cards/src/scripts/vainglorious | head -400 | grep -E \\\"c(144|148|149|152|153|162|177|180)\\\"; ls crates/cards/src/scripts/ ; ls spec/p\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8009/crates/cards/src/scripts/vainglorious; for f in c144 c148 c149 c152 c153 c162 c177 c180; do for g in ${f}_*.rs; do echo \\\"=== $g\\\"; awk '/#\\\\[cf\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8009; sed -n 1,80p crates/cards/src/scripts/vainglorious/c141_gold_treant.rs | head -90; sed -n 1,200p apps/web/src/fx/cards/tables.ts | head -200\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8009; git show --stat HEAD~3 | head -40; git log --oneline -15 --format='%h %s' -- apps/web/src/fx apps/web/src/cards/art | head\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8009; cat apps/web/src/fx/motifs/names.ts | head -80; grep -n -i \\\"diorama\\\" apps/web/src/cards/art/ART.md | head -30; ls apps/web/src/cards/art | he\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8009; python3 - <<'E'\\nimport json\\nc=json.load(open('crates/cards/catalog.json')) if __import__('os').path.exists('crates/cards/catalog.json') else \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8009; sed -n 55,140p apps/web/src/fx/cards/signature.test.ts; python3 - <<'E'\\nimport json\\nc=json.load(open('crates/cards/catalog.json'))\\ncards=c['\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8009; python3 - <<'E'\\nimport json\\nc=json.load(open('crates/cards/catalog.json'))\\nfor i in [\\\"144\\\",\\\"148\\\",\\\"149\\\",\\\"152\\\",\\\"153\\\",\\\"153-1\\\",\\\"162\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8009; grep -n \\\"trigger\\\\|activate\\\\|death\\\\|cry\\\" apps/web/src/fx/cardFx.ts | head -50; grep -n -i \\\"hook\\\\|motif\\\" docs/ADDING_CARDS.md | head -40\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8009; ls crates/cards/patches | tail -5; grep -rn -i \\\"visual\\\" docs/issues-and-patches.md | head -12; ls spec/pending | grep -E \\\"800|775|7757|7758\\\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8009; sed -n 318,340p docs/issues-and-patches.md | cut -c1-400; ls crates/cards/patches/pending | tail -5; f=$(ls crates/cards/patches/pending | tail\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8009; grep -n \\\"R2529000\\\" -r spec/rulings | head -3; sed -n 100,130p apps/web/src/fx/cardFx.ts; grep -n \\\"trigger\\\" apps/web/src/fx/cards/*.md | hea\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8009; ls apps/web/src/fx/motifs | head -60; sed -n 170,215p apps/web/src/fx/cards/classic.md\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8009; grep -n \\\"case \\\\\\\"\\\\|^ [a-z]*: \\\\|reads\\\\|Reads\\\" apps/web/src/fx/motifs/index.ts | head -80\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8009; grep -n \\\"reads:\\\" apps/web/src/fx/motifs/*.ts | cut -c1-220 | head -60\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8009/apps/web/src/fx/motifs; grep -n -A6 \\\"const \\\\(CONJURE_READS\\\\|RISE_READS\\\\|SHIFT_READS\\\\|BIND_READS\\\\|HEX_READS\\\\|HITS\\\\|BLESS_READS\\\\|TRANSMUT\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8009; grep -rn -i \\\"credit\\\" apps/web/src/fx/cards/vainglorious.json5 apps/web/src/fx/motifs/*.ts apps/web/src/fx/cues.ts | head; grep -n \\\"type: \\\\\\\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8009; grep -rn \\\"marketCreditsChanged\\\" apps/web/src --include=*.ts -l | head; grep -n \\\"bounce\\\\|\\\\\\\"returned\\\\|moved\\\\|laneMoved\\\\|\\\\\\\"relocated\\\" \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8009; grep -n \\\"pending\\\" apps/web/src/fx/cards/tables.test.ts apps/web/src/fx/cards/coverage.test.ts apps/web/src/fx/cards/tiers.test.ts | head; gre\u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-8009/.bot-plan.md\", \"content\": \"## Decisions\\n\\n- **One file, ten lines.** Only the ten lines in `apps/web/src/fx/cards/vainglorious.json5` change. Le\u2026\n- said: Planned."
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
-      "owner": "claude-3",
-      "owner_since": "2026-12-18T09:27:33Z",
-      "owner_why": "it plans it",
+      "live": "building",
+      "owner": "claude-4",
+      "owner_since": "2026-12-18T12:56:41Z",
+      "owner_why": "handed off from `claude-3`: `claude-3` is busy: its lanes are all taken",
       "pending_request": false,
       "planned_at": "2026-12-18T09:32:11Z",
       "planned_by": "`claude-3` (claude, `sonnet`, medium)",
       "planned_by_id": "claude-3",
       "planned_model": "sonnet",
       "planned_tier": "medium",
-      "provider": "claude-3",
+      "provider": "claude-4",
       "queued_at": "2026-12-17T08:16:08Z",
       "requested_by": "jgoetzmann",
-      "run_id": "50266373523",
+      "run_id": "pending:efed5cc1-1797598555",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-18T09:27:33Z",
+      "started_at": "2026-12-18T12:56:41Z",
       "stop_requested": false,
       "taken_asks": []
     },
@@ -63869,9 +63868,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-18T12:52:05Z",
+    "at": "2026-12-18T12:56:41Z",
     "url": "",
-    "what": "build #7860 on claude-6"
+    "what": "build #8009 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-18T12:46:42Z",
