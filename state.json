@@ -62813,7 +62813,8 @@
     "8247": {
       "owner": "muse-2",
       "owner_since": "2026-12-18T10:34:46Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "0aed8839a3551c80",
@@ -89265,13 +89266,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-09T10:36:36Z",
-        "number": 6197,
-        "title": "Patch: a forced-card comparison can deal the card on its Radiant face",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-09T09:15:27Z",
         "number": 6193,
         "title": "Patch: Cast on Discard shares the GIGA-aware room check",
@@ -90661,6 +90655,13 @@
         "at": "2026-12-18T10:22:22Z",
         "number": 8246,
         "title": "Patch: the fuzz holds Mighty in-hand progress to the plays and Unlucky outcomes that feed it",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-18T10:34:54Z",
+        "number": 8247,
+        "title": "Patch: the admin dashboard's dev number fields refuse empty input before sending",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
