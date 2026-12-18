@@ -58833,9 +58833,11 @@
     "8174": {
       "action": "review",
       "asks": [],
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-18T01:26:45Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-18T02:09:10Z",
         "family": "muse",
@@ -58845,6 +58847,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the vibration switch and the locale follow another tab's change\"} -->\n- Both device settings now follow another tab through the browser's storage event, completing the convention the other dozen device-state modules already use.\n- ## What changed\n- - [haptics settings](apps/web/src/haptics/settings.ts): `subscribeHapticsSettings` installs a `window` `storage` listener (removed when the last subscriber leaves). Another tab's write drops the cached value, clears the R6984000 refused-write flag, re-reads, and notifies \u2014 skipped only when the val\u2026\n- - [locale](apps/web/src/i18n/i18n.ts): `subscribeLocale` installs the same lazy listener, guarded for workers via a `typeof window` helper since this module runs where there is no window. Another tab's locale write re-reads the stored locale and, when it differs from what's in force or in flight, a\u2026\n- - Tests: 5 new cases in [settings.test.ts](apps/web/src/haptics/settings.test.ts) and 6 in [i18n.test.ts](apps/web/src/i18n/i18n.test.ts), all modeled on the `cards/settings.test.ts` storage-event block.\n- ## How it was tested\n- - `pnpm --dir apps/web test src/haptics/settings.test.ts` \u2014 12 passed.\n- - `pnpm --dir apps/web test src/i18n/i18n.test.ts` \u2014 43 passed.\n- - `pnpm --dir apps/web test src/i18n src/haptics` \u2014 7 files, 122 passed; `src/settings` consumers \u2014 13 files, 232 passed.\n- - `pnpm --dir apps/web typecheck` clean; `pnpm exec eslint apps/web/src/haptics apps/web/src/i18n` clean; `cargo jackioh spec check` ok (3585 rulings, 8202 proofs). No spec or ruling changes, as planned.\n- ## Decisions the issue didn't settle\n- - The no-window guard is a `typeof window` helper rather than try/catch, since `typeof` never throws and both `subscribeLocale` and `resetLocaleForTests` need it; rejected try/catch as noisier.\n- - Locale adoption tests spy on `Storage.prototype.setItem` and assert it was never called, proving the adopting tab writes nothing back; rejected storage-value-only assertions because an identical value would hide a rewrite.\n- - The haptics lifecycle test uses `mockClear` to pin that `resetHapticsSettingsForTests` itself removes the window listener, not just the last-unsubscribe path.\n- A reviewer should look twice at the notify-on-equal skip in the haptics handler: it compares the single `vibration` field rather than deep-comparing, which is exact today because the settings object holds only that field.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-8136 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-8136/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 8136,
       "kind": "review",
       "live": "reviewing",
