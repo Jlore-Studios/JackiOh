@@ -88137,17 +88137,7 @@
     "provider": null,
     "requested": false,
     "run_id": null,
-    "running": {
-      "1": {
-        "area": "ui",
-        "count": 4,
-        "last_run": "2026-12-18T02:18:20Z",
-        "provider": "muse-1",
-        "rejudge": [],
-        "run_id": "50208307420",
-        "taken_asks": []
-      }
-    },
+    "running": {},
     "survey_on_at": "2026-12-18T02:18:20Z",
     "taken_asks": []
   },
