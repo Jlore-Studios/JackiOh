@@ -58373,9 +58373,11 @@
     "8168": {
       "action": "review",
       "asks": [],
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-18T00:30:11Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-18T00:52:05Z",
         "family": "muse",
@@ -58385,6 +58387,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the raster worker reads failure messages through messageOf\"} -->\n- ## What changed\n- [apps/web/src/replay/gif/raster.worker.ts](/home/runner/work/_temp/work/item-8158/apps/web/src/replay/gif/raster.worker.ts) now imports `messageOf` from `../../net/errors.ts` and the `failed` post uses it, replacing the hand-rolled `cause instanceof Error ? cause.message : String(cause)` ternary. [\u2026\n- New [apps/web/src/replay/gif/raster.worker.test.ts](/home/runner/work/_temp/work/item-8158/apps/web/src/replay/gif/raster.worker.test.ts) fails a raster job with an `Error`, a string, and a `{ code: 7 }` object, and expects each posted `failed` message to equal `messageOf` of the cause (plus the li\u2026\n- [apps/web/src/replay/gif/export.test.ts](/home/runner/work/_temp/work/item-8158/apps/web/src/replay/gif/export.test.ts:257) now expects the worker's static imports to be `[\"./raster.ts\", \"../../net/errors.ts\"]`, keeping the exact-equality assertion on the worker's static graph rather than loosening\u2026\n- ## How I tested it\n- - `pnpm --dir apps/web test src/replay/gif/raster.worker.test.ts src/replay/gif/export.test.ts` \u2014 13 passed (includes the wasm pretest build).\n- - `pnpm --dir apps/web test src/replay/gif` \u2014 6 files, 35 tests, all passed.\n- - `pnpm --dir apps/web typecheck` \u2014 clean.\n- - `pnpm exec eslint` on the three touched files \u2014 exit 0, and `eslint-suppressions.json` untouched.\n- - `git status` shows only the two edits plus the new test file; nothing under `apps/web/src/wire` changed.\n- No player-visible change: for an `Error` both forms answer `.message`, otherwise both answer `String(cause)`.\n- ## Decisions the issue didn't settle\n- - **Import placement.** I appended the `messageOf` import after the existing imports (value import last), mirroring `practice.worker.ts` where it also sits last; the repo has no import-order lint, so the static-graph expectation follows that source order. Alternative rejected: inserting it first, w\u2026\n- - **Non-`Error` coverage.** The issue asked for at least an `Error` and a non-`Error`; I covered both a string and a non-string object (`{ code: 7 }`) in the non-`Error` test, since `String()` coercion differs between them. No extra risk: the mock keeps the test about the message rule rather than d\u2026\n- - **No ruling or spec change.** This is a no-behaviour refactor, so per the plan no ruling note was added and `spec/` is untouched.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-8158 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-8158/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 8158,
       "kind": "review",
       "live": "reviewing",
