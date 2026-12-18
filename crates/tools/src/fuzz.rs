@@ -45,8 +45,6 @@
 //! - I29 (played path, I14's branches, each Duos duel): a card lying on a unit zone, no Unit, is no
 //!   attacker or target, takes no combat damage and switches no position (R4665000, §3.2).
 //! - I30 rides I17's state check: no settled card's keywords carry both Lucky and Unlucky (R6554000).
-//! - I31 (played path): every hand card's Mighty progress is its stay's feeds, its `unlocked` listing is
-//!   `mighty_open`, and no legal play offers a Mighty its terms keep shut (§6.3, R5865401, R5865402, R7759000).
 //!
 //! After every action, GROWTH (#1254): each action is weighed by the events `reduce` returned, the
 //! largest number on any card instance and the instances in play; a seed fails in the "growth" stage
