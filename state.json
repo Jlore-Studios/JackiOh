@@ -51049,7 +51049,7 @@
       "provider": "claude-3",
       "question": "How should the remaining 126 deals of the fork screen of `trap_reveal` 1.0 be played?",
       "queued_at": "2026-12-17T23:22:05Z",
-      "run_id": "pending:08113913-1797559800",
+      "run_id": "50207279971",
       "runs_on": "ubuntu-latest",
       "session": {
         "action": "review",
