@@ -58748,6 +58748,8 @@
     "8171": {
       "action": "review",
       "asks": [],
+      "ci_fixed_head": "aa8b497e39324c96041a504a879316feef398518",
+      "ci_fixes": 1,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-18T00:56:18Z",
