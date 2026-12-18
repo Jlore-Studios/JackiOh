@@ -91421,6 +91421,10 @@
       "8302": {
         "at": "2026-12-18T17:49:52Z",
         "why": "Confirmed in the notebook: the all-lines table omits uses/landed_uses shown only for flagged lines, charts skip Activates, and the unplayable query keeps draw-cast lines; readers exist (R6496000, #7317) and no new flag is proposed."
+      },
+      "8303": {
+        "at": "2026-12-18T17:49:57Z",
+        "why": "Confirmed: trap_reveal sits at unscreened 0.5 (config.rs:1903-1904) while the R7322000 pricing it scales is covered in the evaluator, and the screen follows training/improve.md's deal-screen keep rule with no hidden-info route."
       }
     },
     "auto_approved": [
