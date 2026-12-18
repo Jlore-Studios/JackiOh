@@ -44,7 +44,7 @@ import type { StarshipLook } from "./art/starshipLooks.ts";
 import { foilFor } from "./frame.ts";
 import type { FaceModel } from "./model.ts";
 import { CARD_SETTINGS_DEFAULTS, useCardSettings } from "./settings.ts";
-import { getStored, localStorageOrNull, setStored } from "../net/storage.ts";
+import { localStorageOrNull, readStoredJson, setStored } from "../net/storage.ts";
 import { ANIMATED_ART_ID_PREFIX, AUGMENT_ID_PREFIX, FULL_ART_ID_PREFIX, VERSION_ID_PREFIX, isOfferedId, offeredOn } from "./versions.ts";
 
 export { ANIMATED_ART_ID_PREFIX };
@@ -123,12 +123,7 @@ export function normalizeCosmetics(raw: unknown): CardCosmetics {
 
 /** Absent, throwing or unparsable storage gives the defaults. */
 function load(): CardCosmetics {
-  try {
-    const text = getStored(COSMETICS_SETTINGS_KEY);
-    return text === null ? { ...DEFAULT_CARD_COSMETICS } : normalizeCosmetics(JSON.parse(text));
-  } catch {
-    return { ...DEFAULT_CARD_COSMETICS };
-  }
+  return readStoredJson(COSMETICS_SETTINGS_KEY, normalizeCosmetics, () => ({ ...DEFAULT_CARD_COSMETICS }));
 }
 
 /**
@@ -315,14 +310,12 @@ type CardPicksState = { stored: Map<string, StoredCardPicks>; resolved: Map<stri
 
 /** What storage holds of every card's picks, as written: absent, throwing or unparsable storage holds none. */
 function readStoredCardPicks(): Record<string, unknown> {
-  try {
-    const text = getStored(CARD_PICKS_SETTINGS_KEY);
-    const parsed: unknown = text === null ? null : JSON.parse(text);
-    if (parsed !== null && typeof parsed === "object" && !Array.isArray(parsed)) return parsed as Record<string, unknown>;
-  } catch {
-    // Unparsable or blocked storage: no card has a pick of its own.
-  }
-  return {};
+  // Unparsable or blocked storage, or a list or a primitive: no card has a pick of its own.
+  return readStoredJson(
+    CARD_PICKS_SETTINGS_KEY,
+    (parsed) => (Array.isArray(parsed) ? {} : parsed),
+    () => ({}),
+  );
 }
 
 function cardPicksFrom(stored: Record<string, unknown>): CardPicksState {
