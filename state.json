@@ -53142,7 +53142,7 @@
       "started_at": "2026-12-18T12:56:41Z",
       "stop_requested": false,
       "taken_asks": [],
-      "verdict_rounds": 0
+      "verdict_rounds": 1
     },
     "8010": {
       "action": "build",
