@@ -91453,13 +91453,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-09T09:15:27Z",
-        "number": 6193,
-        "title": "Patch: Cast on Discard shares the GIGA-aware room check",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-09T08:22:35Z",
         "number": 6185,
         "title": "Patch: deck and trio saves refuse a write based on a stale copy",
@@ -92853,15 +92846,17 @@
         "title": "Patch: the hotseat engine-load failure words its cause through messageOf",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-18T17:48:53Z",
+        "number": 8300,
+        "reason": "Two of the five gaps already render tabular: the trade count via cardBarButton.css:26 and both face-down numbers via cards.css:2839 and board.css:1883",
+        "title": "Patch: the remaining persistent live counts read in tabular numerals",
+        "verdict": "auto-rejected",
+        "why": "rejected by the judge"
       }
     ],
     "declined": [
-      {
-        "at": "2026-12-09T10:36:36Z",
-        "number": 6197,
-        "title": "Patch: a forced-card comparison can deal the card on its Radiant face",
-        "why": "closed unbuilt by a person (not planned)"
-      },
       {
         "at": "2026-12-09T09:15:27Z",
         "number": 6193,
@@ -94056,6 +94051,14 @@
         "number": 8297,
         "reason": "R3205000 chose this behavior on purpose (spec/rulings/R3205000.md:20: online still reads once while hidden), pinned by net.test.ts:1572, so gating the wake undoes a ruling",
         "title": "Patch: a hidden tab's polls skip the online wake's read until the tab shows",
+        "why": "rejected by the judge"
+      },
+      {
+        "at": "2026-12-18T17:48:53Z",
+        "number": 8300,
+        "reason": "Two of the five gaps already render tabular: the trade count via cardBarButton.css:26 and both face-down numbers via cards.css:2839 and board.css:1883",
+        "salvage": "Hold the live-modifier chip to tabular-nums at modifierList.css:8, whose count at ModifierList.tsx:75 still lacks it.",
+        "title": "Patch: the remaining persistent live counts read in tabular numerals",
         "why": "rejected by the judge"
       }
     ],
