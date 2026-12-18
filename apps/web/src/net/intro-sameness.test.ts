@@ -50,8 +50,7 @@ const SUB_TRIBES = new Map(Object.entries({
 const UNFAMILIED_TAGS = [
   ...[...SUB_TRIBES.values()].flat(),
   "Token", "Prime", "Catalyst", "Wincon", "Quest", "Heroic", "Golem", "Swarm", "Paperclip", "Miner", "Resource",
-  // R8016000: mechanics and roles, not themes: Disciple fetches its master, Losecon marks
-  // the life-infusing Losecon archetype (Heroic is already unfamilied by R8012000).
+  // R8016000: mechanics, not themes (Heroic unfamilied by R8012000).
   "Disciple", "Losecon",
 ];
 

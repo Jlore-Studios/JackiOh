@@ -297,15 +297,15 @@ export const CARDS = [
     // The third gadget, the finest: the music box runs up in sixteenths.
     tune: { tonic: "Ab", mode: "mixolydian", bpm: 132, prog: PROG.mixolydian, melody: [[0, 0.25], [2, 0.25], [4, 0.25], [7, 0.25], [9, 0.5], [7, 0.5], [11, 0.5], [9, 0.5], [7, 1], [9, 0.5], [7, 0.5], [4, 1], [2, 0.5], [0, 1.5]] },
   },
-  // ---- Vainglorious (issue #8016): Spells no tag gives a family, themed by hand (R8016000) ----
+  // ---- Vainglorious #8016: hand-themed Spells (R8016000) ----
   {
     card: "vainglorious-191-1", family: "cosmos", name: "Rupture Cascade", set: "Vainglorious", type: "Spell", tags: ["Token"], rarity: "Legendary",
-    // A rupture across the whole enemy board, fired from the dark, falling back home: the cosmos family's void.
+    // A rupture across the enemy board, fired from the dark: the void.
     tune: { tonic: "Eb", mode: "minor", bpm: 110, prog: PROG.minor, melody: [...VOID.edge, ...VOID_AFTER.e] },
   },
   {
     card: "vainglorious-191-2", family: "cosmos", name: "Halcyon Missiles", set: "Vainglorious", type: "Spell", tags: ["Token"], rarity: "Legendary",
-    // Missiles striking random enemies again and again: the void firing first.
+    // Missiles striking random enemies: the void firing first.
     tune: { tonic: "A", mode: "harmonic", bpm: 118, prog: PROG.harmonic, melody: [...VOID.fire, ...VOID_AFTER.f] },
   },
 ];

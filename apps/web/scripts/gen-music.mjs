@@ -84,8 +84,8 @@ const PEAK_DB = -1.5;
  * R2722000 from 42 MiB for the intros' fanfares (a riser, a Mythic's own motif and an ending make
  * them about half as long again), and R3572000 from 49 MiB for the Stinkyscape+ set's 59, R4596000 from
  * 51 MiB for the Infinite Assault set's 44, R5222001 from 54 MiB for the Felinors vs Humans set's 63, and
- * R5677002 from 60 MiB for the Stinkyscape++ set's 11, R8012000 from 61 MiB for the Vainglorious
- * set's first 12 (#54 to #80), and R8016000 from 62 MiB for the Vainglorious #162 to #196 set's 12.
+ * R5677002 from 60 MiB for Stinkyscape++'s 11, R8012000 from 61 MiB for Vainglorious'
+ * first 12, and R8016000 from 62 MiB for #162 to #196's 12.
  */
 const BUDGET_BYTES = 63 * 1024 * 1024;
 const BLOCK_BYTES = 4096;

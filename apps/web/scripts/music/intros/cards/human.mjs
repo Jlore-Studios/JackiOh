@@ -69,7 +69,7 @@ export const CARDS = [
   { card: "vainglorious-080", family: "human", sub: "jester", name: "Yile, Mechanical Anomaly", set: "Vainglorious", type: "Unit", tags: ["Human", "Acclaimed", "Catalyst"], rarity: "Mythic" },
   { card: "vainglorious-080-1", family: "human", sub: "jester", name: "Yile, Mechanical Anomaly Prime", set: "Vainglorious", type: "Unit", tags: ["Human", "Acclaimed", "Prime", "Token"], rarity: "Mythic" },
   { card: "vainglorious-080-2", family: "human", sub: "jester", name: "Yile, Mechanical Anomaly Prime Prime", set: "Vainglorious", type: "Unit", tags: ["Human", "Acclaimed", "Prime", "Token"], rarity: "Mythic" },
-  // ---- Vainglorious (issue #8016): derived ----
-  // A jumping skirmisher that blasts a lane with Pierce and moves on: the rogue's tango.
+  // ---- Vainglorious #8016: derived ----
+  // A jumping skirmisher: the rogue's tango.
   { card: "vainglorious-162", family: "human", sub: "rogue", name: "Joule", set: "Vainglorious", type: "Unit", tags: ["Human"], rarity: "Legendary" },
 ];
