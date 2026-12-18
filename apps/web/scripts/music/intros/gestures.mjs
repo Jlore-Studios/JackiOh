@@ -37,7 +37,7 @@ export const TUTTI_CH = { brass: 11, choir: 12, tremolo: 13, hit: 14, trombone: 
 export const INTRO_SET_GLINT = {
   Core: GM.harp, Classic: GM.dulcimer, "Classic+": GM.celesta, Meditative: GM.kalimba, "Meditative+": GM.musicBox, Stinkyscape: GM.crystal,
   "Training Grounds": GM.xylophone, "Stinkyscape+": GM.glock, "Infinite Assault": GM.brightness,
-  "Felinors vs Humans": GM.vibes, "Stinkyscape++": GM.bells,
+  "Felinors vs Humans": GM.vibes, "Stinkyscape++": GM.bells, Vainglorious: GM.marimba,
 };
 
 /** R5827000: the orchestral opening, a timpani-and-cymbal riser. */

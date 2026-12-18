@@ -35,7 +35,9 @@ hotseat game over at turn 0: set the board up again after an edit.
 | Route | What it shows |
 |---|---|
 | `/dev/hotseat?seed=42&a=first20&b=cheap20` | A two-seat game run in the page; `a` and `b` are `DECK_IDS` (`apps/web/src/game/decks.ts`). Dev builds only |
+| `/dev/fx` | The effects gallery (`routes/dev/fx.tsx`, R2784000): any card's play, death or trigger motif, and every play impact, on a fixture board with no game to set up. Dev builds only; for animation work, start here |
 | `/practice` | The tutorial lessons and a game against the AI, with no server |
+| `/dungeon`, `/assault` | The dungeon run and the Infinite Assault against the AI, with no server |
 | `/almanac` | Every card face and token, searchable: art, frames, rules text |
 | `/`, `/patch-notes` | The landing and the patch notes |
 
@@ -128,8 +130,8 @@ sh scripts/browse.sh screenshot --filename=fix-board.png
   motion does (BUILD M5-T4): a card's play settles in under a fifth of a second instead of over one.
   To see an animation mid-flight, leave it on and screenshot straight after the action.
 - **Viewports.** It opens at 1280x720. BUILD M5-T1 also holds the board at 390x844, and the e2e
-  specs shoot 768x1024 too: `resize <w> <h>`. Resizing changes the page's size only: no touch, and a
-  pixel density of 1. To see what a phone does, open as one instead:
+  specs shoot a phone on its side (844x390) and 768x1024 too: `resize <w> <h>`. Resizing changes
+  the page's size only: no touch, and a pixel density of 1. To see what a phone does, open as one instead:
   `open "--device=iPhone 13" <url>` (390 wide, density 3, touch; `--device=iPhone SE` is 320 wide,
   `--device=Pixel 7` 412). The `=` and the name's capitals matter: `--device "iphone 13"` silently
   opens a desktop. Judge text size by `getComputedStyle(element).fontSize` through `eval`, and

@@ -2550,7 +2550,7 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
         "fragment:stinkyscape-balance-changes-iii-part-2",
         crate::scripts::stinkyscape_plus_plus::c016_strip_miner_mk5::script_before_7203,
     ),
-    // #7203's third part (R767000), R7203030 to R7203032.
+    // #7203's third part (R767000), R7203030 and R7203031.
     (
         crate::scripts::stinkyscape_plus_plus::c017_ice_miner_mk4::ID,
         "fragment:balance-changes-iii-cooldown-trade-tribute",
@@ -2566,9 +2566,10 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
         "fragment:balance-changes-iii-cooldown-trade-tribute",
         crate::scripts::classic::c060_pile_on::script_before_7203,
     ),
+    // #7203's fourth part (R767000), R7203032.
     (
         c086_prototype_x2::ID,
-        "fragment:balance-changes-iii-cooldown-trade-tribute",
+        "fragment:prototype-x2-tribute-x",
         c086_prototype_x2::script_before_7203,
     ),
     // R7373000.

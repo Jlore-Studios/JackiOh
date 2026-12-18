@@ -18,7 +18,7 @@ import {
   type CardPickChange,
   type StoredCardPicks,
 } from "./cosmetics.ts";
-import { getStored, setStored } from "../net/storage.ts";
+import { readStoredJson, setStored } from "../net/storage.ts";
 
 /** R1834000: the profiles whose account copy has replaced this device's picks, a JSON list of profile ids. */
 export const CARD_PICKS_UPLOADED_KEY = "jackioh.cosmetics.cards.uploaded.v1";
@@ -45,12 +45,15 @@ export type CardPicksAccountSync = {
 
 /** The profiles listed under CARD_PICKS_UPLOADED_KEY; none where storage is missing, blocked or unparsable. */
 function uploadedProfiles(): string[] {
-  try {
-    const raw: unknown = JSON.parse(getStored(CARD_PICKS_UPLOADED_KEY) ?? "[]");
-    return Array.isArray(raw) ? raw.filter((id): id is string => typeof id === "string") : [];
-  } catch {
-    return [];
-  }
+  return readStoredJson(
+    CARD_PICKS_UPLOADED_KEY,
+    (parsed) => {
+      // The helper types an array as a record; the list is the value as stored.
+      const raw: unknown = parsed;
+      return Array.isArray(raw) ? raw.filter((id): id is string => typeof id === "string") : [];
+    },
+    () => [],
+  );
 }
 
 function markUploaded(profileId: string): void {
