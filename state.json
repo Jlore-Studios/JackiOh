@@ -63116,6 +63116,7 @@
       "review_notes": "",
       "run_id": "50293740330",
       "runs_on": "ubuntu-latest",
+      "spot_check_n": 1225,
       "started_at": "2026-12-18T12:18:32Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -90882,9 +90883,33 @@
         "title": "Patch: the binary-driving integration tests share their fixture paths and handicap input",
         "tries": 0,
         "verdict": "clean"
+      },
+      {
+        "approver": {
+          "family": "claude",
+          "model": "sonnet",
+          "provider": "claude-1",
+          "tier": "medium"
+        },
+        "builder": {
+          "family": "muse",
+          "provider": "muse-3"
+        },
+        "difficulty": "medium",
+        "every": 5,
+        "head": "885b9f74c2ab686df00d5705784545a6b41fa281",
+        "issue": 8227,
+        "merged_at": "2026-12-18T13:28:17Z",
+        "n": 1225,
+        "pr": 8259,
+        "queued_at": "2026-12-18T13:28:17Z",
+        "sha": "e233c651f4d3668f300cb13ce0d8ea12d7583f18",
+        "status": "queued",
+        "title": "Patch: remove the Danger zone's \"Each clear asks once\" note, keeping the confirmation",
+        "tries": 0
       }
     ],
-    "count": 1224
+    "count": 1225
   },
   "statistics": {
     "at": "2026-12-18T13:26:54Z"
