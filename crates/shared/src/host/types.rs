@@ -58,6 +58,9 @@ pub enum ActionAnswer {
     NotRecorded,
     /// Duos and 1v1: the nonce was first used by the other seat (§9.3, R4013000): neither acked nor applied.
     NonceTaken,
+    /// R7859003: a seat a bot token drives sent an action while its last one still waits out
+    /// `BOT_MIN_ACTION_GAP_MS`: neither acked nor applied.
+    Paced,
 }
 
 impl ActionAnswer {
@@ -431,6 +434,7 @@ mod tests {
             ActionAnswer::Panicked,
             ActionAnswer::NotRecorded,
             ActionAnswer::NonceTaken,
+            ActionAnswer::Paced,
         ] {
             assert!(!answer.is_illegal(), "{answer:?}");
         }
