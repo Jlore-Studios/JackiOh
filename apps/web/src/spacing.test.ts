@@ -85,7 +85,7 @@ const UNMIGRATED: Record<string, number> = {
   "routes/privacy.css": 4,
   "routes/purchases.css": 2,
   "routes/site-footer.css": 5,
-  "routes/stats.css": 59,
+  "routes/stats.css": 54,
   "routes/top-bar.css": 9,
   "settings/changeEmail.css": 4,
   "settings/settings.css": 35,
@@ -96,7 +96,7 @@ const UNMIGRATED: Record<string, number> = {
   "stats/tier.css": 2,
   "together/together.css": 33,
   "tutorial/path-visibility.css": 12,
-  "tutorial/tutorial.css": 104,
+  "tutorial/tutorial.css": 103,
 };
 
 const STEPS = tokenLines(read("spacing.css"), /^\s*--space-(\d+):\s*(\d+)px;$/).map(([name, px]) => ({ name: Number(name), px: Number(px) }));

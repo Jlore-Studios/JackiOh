@@ -939,7 +939,7 @@
   }
 }
 
-/* R1966000: the Sets tab: the highest set's star, each set's change since the previous patch, and the strongest and weakest cards. */
+/* R1966000: the Sets tab: the highest set's star and each set's change since the previous patch. */
 .stats-sets-leader {
   color: var(--pal-gold-400);
 }
@@ -954,27 +954,6 @@
 
 .stats-sets-change--down {
   color: var(--pal-lacquer-400);
-}
-
-.stats-sets-outliers {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-  gap: 16px;
-  margin-top: 16px;
-}
-
-.stats-sets-outlier-title {
-  margin: 0 0 8px;
-  font-size: var(--type-lg);
-  font-weight: 700;
-}
-
-.stats-sets-outlier-cards {
-  margin: 0;
-  padding-left: 28px;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
 }
 
 /* R1973002, R3324000: the patch bar: the patch before, the patch tabs (a Segmented, #3222, each its patch's name

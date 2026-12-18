@@ -204,4 +204,7 @@ export const CARDS = [
   },
   // A corporation of machines that summons three Units at a stroke: the robot family's servo.
   { card: "vainglorious-109", family: "robot", name: "Super Evil GIGAcorp", set: "Vainglorious", type: "Unit", tags: [], rarity: "Legendary" },
+  // ---- Vainglorious (#8017): derived ----
+  // A frost giant, tribeless: the monster family (R5825000).
+  { card: "vainglorious-215-6", family: "monster", name: "Hrimthurr", set: "Vainglorious", type: "Unit", tags: ["Token"], rarity: "Legendary" },
 ];
