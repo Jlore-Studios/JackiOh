@@ -52964,9 +52964,9 @@
       "kind": "build",
       "last_findings": [],
       "live": "building",
-      "owner": "claude-3",
-      "owner_since": "2026-12-18T19:23:12Z",
-      "owner_why": "its approval shipped `596f9ed8bfbe`, and the last approver owns the merge, so it resolves the conflict",
+      "owner": "muse-1",
+      "owner_since": "2026-12-18T19:38:51Z",
+      "owner_why": "handed off from `claude-3`: `claude-3` is busy: its lanes are all taken",
       "pending_request": false,
       "planned_at": "2026-12-18T09:49:28Z",
       "planned_by": "`muse-3` (muse, `muse-spark-1.3-contributor`, medium)",
@@ -63530,12 +63530,12 @@
       "live": "resolving",
       "merge_owner": "claude-3",
       "pending_request": false,
-      "provider": "claude-3",
+      "provider": "muse-1",
       "question": "",
       "queued_at": "2026-12-18T19:23:12Z",
       "requested_by": "jgoetzmann-bot",
       "round_tier": "medium",
-      "run_id": "50352999743",
+      "run_id": "pending:43e35fba-1797622689",
       "runs_on": "ubuntu-latest",
       "session": {
         "action": "revise",
@@ -63555,7 +63555,7 @@
         "run": "50352999743"
       },
       "source": "conflict",
-      "started_at": "2026-12-18T17:46:00Z",
+      "started_at": "2026-12-18T19:38:51Z",
       "stop_requested": false,
       "taken_asks": [],
       "verdict_rounds": 3,
@@ -65744,9 +65744,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-18T19:37:55Z",
+    "at": "2026-12-18T19:38:51Z",
     "url": "",
-    "what": "review #8312 on claude-4"
+    "what": "revise #8271 on muse-1"
   },
   "last_sweep": {
     "at": "2026-12-18T19:14:23Z",
