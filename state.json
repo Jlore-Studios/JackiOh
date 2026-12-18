@@ -64820,24 +64820,13 @@
       "taken_asks": [],
       "verdict_rounds": 0,
       "votes": {
-        "approvals": [
-          "muse"
-        ],
+        "approvals": [],
         "builder": "claude",
-        "built_by": "claude-8",
+        "built_by": "claude-6",
         "rejections": [],
-        "reviews": [
-          {
-            "family": "muse",
-            "provider": "muse-4",
-            "run": "50380374430",
-            "tier": "medium"
-          }
-        ],
-        "sha": "bead5fd1b99a7af7b00b703bba4b24a8f6bef23b",
-        "tiers": {
-          "muse": "medium"
-        }
+        "reviews": [],
+        "sha": "e9f8bd006187ae0fdcfd663a32e51b74728a19e6",
+        "tiers": {}
       }
     },
     "8293": {
