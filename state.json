@@ -53175,14 +53175,27 @@
     "8011": {
       "action": "plan",
       "asks": [],
-      "build_next": {
-        "from_run": "50266679098",
-        "model": "sonnet",
-        "provider": "claude-1",
-        "since": "2026-12-18T09:40:54Z",
-        "until": "2026-12-18T10:10:54Z"
-      },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          8012
+        ],
+        "building": [
+          8012
+        ],
+        "ends": "2026-12-18T11:44:01Z",
+        "paths": [
+          "apps/web/scripts/music/intros/index.mjs",
+          "apps/web/scripts/music/intros/cards/human.mjs",
+          "apps/web/scripts/music/intros/cards/acclaimed.mjs",
+          "apps/web/scripts/music/intros/cards/unit.mjs",
+          "apps/web/src/audio/music-cards.json",
+          "apps/web/src/audio/music-manifest.json",
+          "apps/web/public/audio/music/intro-vainglorious-*.m4a",
+          "assets/music/LICENSES.md"
+        ],
+        "since": "2026-12-18T09:44:01Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-18T09:36:38Z",
