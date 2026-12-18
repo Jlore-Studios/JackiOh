@@ -63573,16 +63573,24 @@
         ],
         "builder": "claude",
         "built_by": "claude-3",
+        "carried": {
+          "by": "`claude` (strong)",
+          "conflicts": [
+            "apps/web/src/routes/dev/fx.test.tsx"
+          ],
+          "from": "e05783a284b5a9702d773e1453480ad22512bdb5",
+          "main": "49ae5e710e079d921410bfc7cc855bf3e4511f6d"
+        },
         "rejections": [],
         "reviews": [
           {
             "family": "claude",
             "provider": "claude-3",
-            "run": "50349883037",
+            "run": "50352999743",
             "tier": "strong"
           }
         ],
-        "sha": "e05783a284b5a9702d773e1453480ad22512bdb5",
+        "sha": "596f9ed8bfbe056759aca7e89aa2fdbc44d851b1",
         "tiers": {
           "claude": "strong"
         }
