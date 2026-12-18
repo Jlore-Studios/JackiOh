@@ -65754,6 +65754,15 @@
       "failures": 0,
       "feedback_since": "2026-12-18T21:28:59Z",
       "forced": false,
+      "handoff": {
+        "at": "2026-12-18T21:34:42Z",
+        "family": "claude",
+        "kind": "work",
+        "notes": "## State\nCI failure on #8312 was infrastructure: web unit shards 1, 4, 5 failed at actions/checkout (git fetch network errors); `web` aggregate failed only because UNIT=failure. Branch touches only scripts/failures.py and crates/tools/tests/triage.rs. Local: triage test 5 passed, fmt ok. No change made.\n\n## Log\n- ran triage test and fmt locally: pass\n",
+        "provider": "claude-8",
+        "reason": "the failing CI check passed locally and nothing needed changing, so CI runs again on the same head, with no commit",
+        "trail": "- Bash: {\"command\": \"sed -n '/^## State/,/^## Log/p' .bot-notes.md | head -40; git status --short | head\"}\n- Bash: {\"command\": \"cargo test -p jackioh-tools --test triage 2>&1 | tail -12; cargo fmt --check && echo fmt ok\", \"timeout\": 600000}\n- Bash: {\"command\": \"printf '## State\\\\nCI failure on #8312 was infrastructure: web unit shards 1, 4, 5 failed at actions/checkout (git fetch network errors); `web` aggregate failed only because UNIT=failure\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: failure triage replays rotation fuzz failures by their reproduce lines\", \"ci_local\": \"passed\"} --> ## CI revision for #8312: no change needed **What failed.** CI run 50369278878 failed on `web (unit 1/6)`, `web (unit 4/6)` and `web (unit 5/6)`. All thre\u2026"
+      },
       "interruptions": 0,
       "issue": 8304,
       "kind": "revise",
