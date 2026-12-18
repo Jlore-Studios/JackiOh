@@ -64663,6 +64663,13 @@
         "sha": "4007c46ca943d8c674a72f8e0623f612cfb59372",
         "tiers": {}
       }
+    },
+    "8285": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-18T14:09:13Z",
+      "issue": 8258,
+      "kind": "revise"
     }
   },
   "labels_synced": "0aed8839a3551c80",
