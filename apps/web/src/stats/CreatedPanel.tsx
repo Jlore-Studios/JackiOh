@@ -49,6 +49,8 @@ export function createdSortOf(col: string, dir: "asc" | "desc"): CreatedSort {
 /** What a row sorts by: a Created card's or a Running row's (R4678001, R5036000, R5033000, R5037000, R5479000). */
 export type SortedRow = TierFitCard &
   Pick<PublicCreatedStat, "id" | "name" | "games" | "adjustedWinRate" | "decisiveness"> & {
+    /** R8228000: a Running or Versions row's card, whose AI competence the row shows; a row with none is its own card. */
+    card?: string;
     winRate?: number | null | undefined;
     playRate?: number | null | undefined;
     iterationSort?: PublicIterationSortKey | null;
@@ -74,8 +76,8 @@ function playRateOf(card: SortedRow): number | null {
 /** R5037000: the figure a sort by `col` compares; a column with none of its own reads Adjusted. */
 function figureOf(card: SortedRow, col: CreatedColumn): number | null {
   if (col === "decisiveness") return decisivenessOf(card);
-  // R7324001
-  if (col === "aiCompetence") return competencePercent(card.id);
+  // R7324001; R8228000: a play version's row sorts by its card's figure.
+  if (col === "aiCompetence") return competencePercent(card.card ?? card.id);
   if (col === "winRate") return winRateOf(card);
   if (col === "playRate") return playRateOf(card);
   return adjustedOf(card);

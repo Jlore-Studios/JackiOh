@@ -193,4 +193,7 @@ export const CARDS = [
   { card: "vainglorious-081-2", family: "monster", name: "Mimicked Elemental", set: "Vainglorious", type: "Unit", tags: ["Other-Origins", "Token"], rarity: "Mythic" },
   // The last hero, a 10/10 a crowd would cheer: the anthem family's stadium brass.
   { card: "vainglorious-096-1", family: "anthem", name: "The Last Hero", set: "Vainglorious", type: "Unit", tags: ["Heroic", "Token"], rarity: "Mythic" },
+  // ---- Vainglorious (#8017): derived ----
+  // A frost giant, tribeless: the monster family (R5825000).
+  { card: "vainglorious-215-6", family: "monster", name: "Hrimthurr", set: "Vainglorious", type: "Unit", tags: ["Token"], rarity: "Legendary" },
 ];

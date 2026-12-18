@@ -456,6 +456,19 @@ attribution is required when they play in the game.
 | `intro-vainglorious-096` | `apps/web/public/audio/music/intro-vainglorious-096.m4a` | Intro of Vainglorious #96 Hero's Journey (Mythic): whistle, steel guitar, acoustic bass, banjo, marimba, D mixolydian, 4/4 at 138 | 9.9 s |
 | `intro-vainglorious-096-1` | `apps/web/public/audio/music/intro-vainglorious-096-1.m4a` | Intro of Vainglorious #96.1 The Last Hero (token printed Mythic): trumpet, brass section, tuba, piccolo, whistle, A mixolydian, 4/4 at 118 | 9.3 s |
 | `intro-vainglorious-096-2` | `apps/web/public/audio/music/intro-vainglorious-096-2.m4a` | Intro of Vainglorious #96.2 Heir of the Last Light (token printed Mythic): church organ, choir pad, tubular bells, F phrygian, 4/4 at 114 | 10.8 s |
+| `intro-vainglorious-209` | `apps/web/public/audio/music/intro-vainglorious-209.m4a` | Intro of Vainglorious #209 Skill Based Match Making (Legendary): clarinet, accordion, tuba, B-flat dorian, 4/4 at 130 | 6.7 s |
+| `intro-vainglorious-210` | `apps/web/public/audio/music/intro-vainglorious-210.m4a` | Intro of Vainglorious #210 Unit Mastery (Legendary): flute, harp, cello, A lydian, 4/4 at 108 | 7.9 s |
+| `intro-vainglorious-211` | `apps/web/public/audio/music/intro-vainglorious-211.m4a` | Intro of Vainglorious #211 Unbalanced 5-Stack (Legendary): clarinet, accordion, tuba, G minor, 4/4 at 140 | 6.3 s |
+| `intro-vainglorious-212` | `apps/web/public/audio/music/intro-vainglorious-212.m4a` | Intro of Vainglorious #212 Boosting Session (Legendary): clarinet, accordion, tuba, A-flat mixolydian, 4/4 at 136 | 6.5 s |
+| `intro-vainglorious-213` | `apps/web/public/audio/music/intro-vainglorious-213.m4a` | Intro of Vainglorious #213 Ranked Lobby (Mythic): clarinet, accordion, tuba, G-flat minor, 4/4 at 122 | 11.0 s |
+| `intro-vainglorious-215` | `apps/web/public/audio/music/intro-vainglorious-215.m4a` | Intro of Vainglorious #215 Frozen Through Time (Legendary): whistle, steel guitar, acoustic bass, G dorian, 4/4 at 140 | 6.3 s |
+| `intro-vainglorious-215-1` | `apps/web/public/audio/music/intro-vainglorious-215-1.m4a` | Intro of Vainglorious #215.1 The First Winter (token printed Legendary): synth voice, halo pad, synth bass, B minor, 4/4 at 98 | 8.5 s |
+| `intro-vainglorious-215-2` | `apps/web/public/audio/music/intro-vainglorious-215-2.m4a` | Intro of Vainglorious #215.2 The Second Winter (token printed Legendary): choir, church organ, cello, D mixolydian, 4/4 at 100 | 8.4 s |
+| `intro-vainglorious-215-3` | `apps/web/public/audio/music/intro-vainglorious-215-3.m4a` | Intro of Vainglorious #215.3 The Third Winter (token printed Legendary): synth voice, halo pad, synth bass, A harmonic minor, 4/4 at 96 | 8.7 s |
+| `intro-vainglorious-215-4` | `apps/web/public/audio/music/intro-vainglorious-215-4.m4a` | Intro of Vainglorious #215.4 Coldsnap (token printed Legendary): choir, church organ, cello, F lydian, 4/4 at 104 | 8.1 s |
+| `intro-vainglorious-215-5` | `apps/web/public/audio/music/intro-vainglorious-215-5.m4a` | Intro of Vainglorious #215.5 Permafrost (token printed Legendary): shanai, tremolo, contrabass, D-flat harmonic minor, 4/4 at 112 | 7.6 s |
+| `intro-vainglorious-215-6` | `apps/web/public/audio/music/intro-vainglorious-215-6.m4a` | Intro of Vainglorious #215.6 Hrimthurr (token printed Legendary): bassoon, trombone, contrabass, A-flat minor, 4/4 at 97 | 8.6 s |
+| `intro-vainglorious-215-7` | `apps/web/public/audio/music/intro-vainglorious-215-7.m4a` | Intro of Vainglorious #215.7 Fimbulwinter (token printed Legendary): flute, harp, cello, E dorian, 4/4 at 100 | 8.4 s |
 
 ## Third-party material
 
