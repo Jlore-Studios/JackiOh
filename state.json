@@ -92858,7 +92858,7 @@
         "why": "rejected by the judge"
       },
       {
-        "at": "2026-12-18T17:48:57Z",
+        "at": "2026-12-18T17:49:02Z",
         "number": 8299,
         "title": "Patch: the prompt picker's option drag and the craft editor's palette drag ride the frame tick",
         "verdict": "auto-approved",
