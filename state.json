@@ -64135,6 +64135,8 @@
       }
     },
     "8281": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-18T13:59:37Z",
@@ -64148,8 +64150,11 @@
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md | head -30; grep -n \\\"costFilter\\\\|COST_X\\\\|modeOf\\\\|cardStatsOptionsOf\\\" apps/web/src/routes/stats.tsx\"}\n- Bash: {\"command\": \"sed -n 425,470p apps/web/src/routes/stats.tsx; sed -n 1875,1900p apps/web/src/routes/stats.tsx; sed -n 25,40p apps/web/src/stats/traits.ts; grep -n \\\"R2446000 the rarity\\\" apps/web/src/r\u2026\n- Bash: {\"command\": \"sed -n 3475,3560p apps/web/src/routes/stats.test.tsx\"}\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='apps/web/src/routes/stats.tsx'\\ns=open(p).read()\\ns=s.replace('''/** R4673001: the faces the Cards and Tokens tabs read.''','''/** The cost dropdown's offered value\u2026\n- Bash: {\"command\": \"pnpm --dir apps/web test src/routes/stats.test.tsx 2>&1 | tail -25\", \"timeout\": 600000}\n- Bash: {\"command\": \"pnpm --dir apps/web typecheck 2>&1 | tail -8; pnpm exec eslint apps/web/src/routes/stats.tsx apps/web/src/routes/stats.test.tsx 2>&1 | tail -15; git stash list >/dev/null; git status --s\u2026\n- Bash: {\"command\": \"printf '## State\\\\nDone: costOf + COST_FILTERS in stats.tsx, 3 tests in stats.test.tsx; stats tests, typecheck, eslint green. Nothing left.\\\\n\\\\n## Log\\\\n- build run: implemented and ver\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the stats Cards tab holds an unknown cost address to All costs, as its sibling filters do\"} --> The stats page now reads an unknown `?cost=` value as All costs, the way an unknown sort, mode or face already does. Before, `?cost=abc` reached the request \u2026"
       },
       "issue": 8253,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-18T14:26:08Z",
         "from_run": "50310385197",
         "gates": [
           {
@@ -64274,7 +64279,11 @@
         "source": "build",
         "until": "2026-12-18T14:54:33Z"
       },
+      "pending_request": false,
+      "provider": "claude-8",
       "queued_at": "2026-12-18T14:24:33Z",
+      "run_id": "pending:4a566045-1797603917",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17234941078,
@@ -64292,6 +64301,9 @@
         "provider": "claude-8",
         "run": "50310385197"
       },
+      "started_at": "2026-12-18T14:26:08Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -64305,9 +64317,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-18T14:09:13Z",
+    "at": "2026-12-18T14:26:08Z",
     "url": "",
-    "what": "build #8258 on muse-3"
+    "what": "review #8281 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-18T14:16:40Z",
