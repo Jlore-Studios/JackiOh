@@ -62157,9 +62157,11 @@
     "8239": {
       "action": "review",
       "asks": [],
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-18T09:06:10Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-18T09:45:19Z",
         "family": "muse",
@@ -62169,6 +62171,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: drop the Sets tab's Strong and Weak columns and its Strongest and Weakest cards lists\"} -->\n- Sets tab is now table-only: the Strong/Weak columns and the Strongest/Weakest lists are gone, with every line of code that fed them.\n- What changed: [stats.tsx](apps/web/src/routes/stats.tsx) lost the two header/cell columns, the `setOutliers` memo and the whole outliers `<div>`; [sets.ts](apps/web/src/stats/sets.ts) lost `outliers()`, `SetRow.strong`/`weak`, `RatedCard.z` and `EVEN`; [config.ts](apps/web/src/stats/config.ts) lost\u2026\n- How I tested it: `pnpm --dir apps/web typecheck` clean (after `sh scripts/build-wasm.sh`, which the first run needed); `pnpm --dir apps/web test src/stats/sets.test.ts src/routes/stats.test.tsx` gives 212/212 green, and the new `R8226000` test passes alone under `-t R8226000`; `eslint` on all touch\u2026\n- Decisions the issue didn't settle: the new test reuses the existing Sets describe's fixtures and checks the deleted test id by its literal string; the trimmed empty-state test keeps its no-games half under a shortened name; fixture comments naming margins now read plain rates; R1966000's title foll\u2026\n- Worth a second look: the R1966000 note now says nothing about outliers, so its `proven_in` rests on the remaining Sets tests \u2014 all still present and green.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-8226 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-8226/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 8226,
       "kind": "review",
       "live": "reviewing",
