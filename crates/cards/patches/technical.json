@@ -2486,5 +2486,21 @@
   {"version":"v0.8.8","commit":"64fddbf6a63faa148f965add0532ef882a912479","pr":8193,"title":"bot: build pass 1 for #8188","kind":"app"},
   {"version":"v0.8.8","commit":"41e0f2c2ec2a8895a03e559296e9536928d282fe","pr":8189,"title":"bot: build pass 1 for #8178","kind":"app"},
   {"version":"v0.8.8","commit":"3bf0b26d910c4402426fbf8123bcdc7094993e17","pr":8173,"title":"bot: build pass 1 for #8160","kind":"app"},
-  {"version":"v0.8.8","commit":"25468891af3c5ae5617fd7e78ffbb40f7f0984a2","pr":8201,"title":"bot: build pass 1 for #8127","kind":"ai"}
+  {"version":"v0.8.8","commit":"25468891af3c5ae5617fd7e78ffbb40f7f0984a2","pr":8201,"title":"bot: build pass 1 for #8127","kind":"ai"},
+  {"version":"v0.8.9","commit":"6c719bf3a6ceb228115fe224308898546fb44a0f","pr":8202,"title":"bot: build pass 1 for #8153","kind":"internal"},
+  {"version":"v0.8.9","commit":"4110d0653d9e32bd3c8abb137dbe550a20fb8f3c","pr":8203,"title":"patches ship: v0.8.8f","kind":"app"},
+  {"version":"v0.8.9","commit":"80d8f0491f6aa5bea39f59cf92178c08f0ebd4fc","pr":8205,"title":"bot: build pass 1 for #8152","kind":"ai"},
+  {"version":"v0.8.9","commit":"d3ffb4fa18e09a956b19f75f723e886305fe1438","pr":8213,"title":"patches log: 8e13719..2546889","kind":"app"},
+  {"version":"v0.8.9","commit":"b36491148dfa4151291017603200c4cb2676bc2e","pr":8212,"title":"bot: build pass 1 for #8185","kind":"internal"},
+  {"version":"v0.8.9","commit":"ce2122d2106890ed2b35dd7c19931b55a43d5ed7","pr":8214,"title":"bot: build pass 1 for #8191","kind":"app"},
+  {"version":"v0.8.9","commit":"08e0813ac8516053fa691f245800be28c1ec7f8f","pr":8195,"title":"bot: build pass 1 for #7859","kind":"app"},
+  {"version":"v0.8.9","commit":"eb13b1b54edacbd637ae5dbb1b2ec07a2d7a8fbc","pr":8171,"title":"follow-up to #7799 from the after-merge spot-check","kind":"internal"},
+  {"version":"v0.8.9","commit":"31ada87948898a43828551e6edca2b4fcc2cb679","pr":8221,"title":"bot: build pass 1 for #8211","kind":"app"},
+  {"version":"v0.8.9","commit":"f0ff40d6a82581847a6b8c3972fae1c5cdfdd5ea","pr":8208,"title":"the perf corpus pins the gate's dealt, last-boards, glitch-boards and format games","kind":"internal"},
+  {"version":"v0.8.9","commit":"4c0ff55b32b58f6deda6a846e2209e69e8bb0d4c","pr":8224,"title":"bot: build pass 1 for #8216","kind":"app"},
+  {"version":"v0.8.9","commit":"6136b99dd35a33d820dbcc75da0597cf02b5b98d","pr":8204,"title":"the AI's sampled worlds read the cards its seat was shown","kind":"ai"},
+  {"version":"v0.8.9","commit":"23c1038ed2cd35a0b869538d132c6a6d72e66c1d","pr":8206,"title":"fork-screen the AI's evolve share on the improve-dev fork screen","kind":"internal"},
+  {"version":"v0.8.9","commit":"c82a3224c6604d8b9285e8f47c50815406d0d1c8","pr":8233,"title":"ICE keeps its pack's cards for a ranked win (#7769)","kind":"app"},
+  {"version":"v0.8.9","commit":"16104a4ea01e5d349a8be92b820248cb50d5fe9c","pr":8238,"title":"the owners' open calls recorded, plan-and-build on, and the hygiene survey fixed","kind":"internal"},
+  {"version":"v0.8.9","commit":"9d481c1e61c00ae4d59b1d362941d80fb505fa9c","pr":8249,"title":"patches ship: v0.8.8g, v0.8.8h, v0.8.8i, v0.8.8j, v0.8.8k, v0.8.8l, v0.8.8m; patches cut: v0.8.9","kind":"app"}
 ]
