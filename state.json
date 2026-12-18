@@ -63623,7 +63623,7 @@
       "died": 0,
       "difficulty": "medium",
       "failures": 0,
-      "feedback_since": "2026-12-18T16:59:06Z",
+      "feedback_since": "2026-12-18T17:45:06Z",
       "forced": false,
       "interruptions": 0,
       "issue": 8009,
@@ -63656,11 +63656,11 @@
         "provider": "claude-6",
         "run": "50344140626"
       },
-      "source": "conflict",
+      "source": "",
       "started_at": "2026-12-18T17:45:06Z",
       "stop_requested": false,
       "taken_asks": [],
-      "verdict_rounds": 2,
+      "verdict_rounds": 3,
       "votes": {
         "approvals": [
           "claude"
