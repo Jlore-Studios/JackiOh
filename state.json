@@ -60923,7 +60923,16 @@
       "failures": 0,
       "feedback_since": "2026-12-18T06:31:48Z",
       "issue": 8191,
-      "kind": "revise"
+      "kind": "revise",
+      "votes": {
+        "approvals": [],
+        "builder": "claude",
+        "built_by": "claude-6",
+        "rejections": [],
+        "reviews": [],
+        "sha": "0cd0edf0171f3544d33cad99002b8a6f8b07bcef",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "0aed8839a3551c80",
