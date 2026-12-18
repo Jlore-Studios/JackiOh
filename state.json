@@ -58225,6 +58225,13 @@
       "requested_by": "jgoetzmann-bot",
       "spot_check_of": 7799,
       "stop_requested": false
+    },
+    "8167": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-18T00:25:31Z",
+      "issue": 8155,
+      "kind": "revise"
     }
   },
   "labels_synced": "0aed8839a3551c80",
