@@ -61058,6 +61058,13 @@
     "8211": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-18T07:08:15Z",
+        "difficulty": "medium",
+        "provider": "muse-4",
+        "tier": "medium",
+        "why": "no hard line holds: one server crate's message wording plus its tests, not engine/AI/multi-crate/migration/big"
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
