@@ -62277,6 +62277,15 @@
       "failures": 0,
       "feedback_since": "2026-12-18T13:33:25Z",
       "forced": false,
+      "handoff": {
+        "at": "2026-12-18T13:49:22Z",
+        "family": "claude",
+        "kind": "work",
+        "notes": "## State\nCI fix: routes/dev/fx.test.tsx gallery count 1475->1480 (five rows left none). Passed locally.\n\n## Log\n- fixed count, reran file\n",
+        "provider": "claude-4",
+        "reason": "built and checked; its own review run, on this subscription, reviews it next",
+        "trail": "- Bash: {\"command\": \"pnpm exec vitest run --project web src/routes/dev/fx.test.tsx 2>&1 | grep -E \\\"Test Files|Tests |FAIL|expected|\\u276f\\\" | head; sed -n 85,96p apps/web/src/routes/dev/fx.test.tsx\", \"timeo\u2026\n- Bash: {\"command\": \"python3 - <<'E'\\np='apps/web/src/routes/dev/fx.test.tsx'\\ns=open(p).read()\\ns=s.replace(\\\"\\\"\\\" // #5865: the held Vainglorious set's 217 (its 266 entries less the 49 that are `none`): 14\u2026\n- Bash: {\"command\": \"printf '## State\\\\nCI fix: routes/dev/fx.test.tsx gallery count 1475->1480 (five rows left none). Passed locally.\\\\n\\\\n## Log\\\\n- fixed count, reran file\\\\n' > .bot-notes.md\"}\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: Vainglorious P2, the FX of Shooty Minion to The Forgotten\"} --> Closes #8010 All nine rows in `apps/web/src/fx/cards/vainglorious.json5` now have FX or a reason, and none reads \"pending\". Each row's Name comment is unchanged. ## The rows | Card | Name |\u2026"
+      },
       "interruptions": 0,
       "issue": 8010,
       "kind": "revise",
