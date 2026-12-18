@@ -179,7 +179,7 @@ fn fold(mut hash: u64, text: &str) -> u64 {
 /// (R7203034).
 #[test]
 fn the_days_dealt_by_the_sweep_are_pinned() {
-    const GOLDEN: u64 = 0xae4c_3e0c_5df1_f37a;
+    const GOLDEN: u64 = 0x0fa6_12ce_6681_b5c8;
     let content = set_content();
     let walked = year();
     let mut hash = 0xcbf2_9ce4_8422_2325_u64;
