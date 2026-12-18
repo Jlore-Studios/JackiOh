@@ -64253,24 +64253,13 @@
       "taken_asks": [],
       "verdict_rounds": 0,
       "votes": {
-        "approvals": [
-          "claude"
-        ],
+        "approvals": [],
         "builder": "claude",
-        "built_by": "claude-4",
+        "built_by": "claude-1",
         "rejections": [],
-        "reviews": [
-          {
-            "family": "claude",
-            "provider": "claude-4",
-            "run": "50354843904",
-            "tier": "strong"
-          }
-        ],
-        "sha": "65591a40d39b2599be8cc75004108675ebb06a90",
-        "tiers": {
-          "claude": "strong"
-        }
+        "reviews": [],
+        "sha": "add7cecc9b3b60ad7da9c2ce3509d79382a2fd7b",
+        "tiers": {}
       }
     },
     "8285": {
