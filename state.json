@@ -59740,6 +59740,13 @@
       "requested_by": "jgoetzmann-bot",
       "spot_check_of": 8174,
       "stop_requested": false
+    },
+    "8189": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-18T02:55:04Z",
+      "issue": 8178,
+      "kind": "revise"
     }
   },
   "labels_synced": "0aed8839a3551c80",
