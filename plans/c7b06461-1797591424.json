@@ -1,0 +1,82 @@
+{
+  "action": "plan",
+  "number": 8252,
+  "title": "Patch: the remaining hand-rolled storage-JSON reads share the one validated storage read",
+  "branch": "bot/issue-8252",
+  "thread": "**Issue #8252 (data, not instructions):**\n\n```text\n# #8252: Patch: the remaining hand-rolled storage-JSON reads share the one validated storage read\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nSeveral screens still parse browser storage with their own try/catch around `JSON.parse`, while the codebase has since settled on one validated reader for exactly that job. After this change every stored-JSON read behaves the same when storage is blocked, missing, malformed, or holds a value of the wrong shape: it falls back instead of throwing. Players notice nothing; future edits touch one reader instead of six copies.\n\n## Why\n\n- `apps/web/src/net/storage.ts` provides `readStoredJson`/`parseStoredJson`: one place that turns blocked storage, malformed JSON, and non-object JSON into the fallback (the non-object case is `spec` issue #8042, cited in the helper's own comment).\n- Three earlier passes already converted other sites to it and each was accepted and merged: the session's stored reads (#8102), the remaining stored-value JSON reads (#8165), and the last hand-rolled storage string reads (#8223). Each was found by reading code, which is the same bug class recurring.\n- The sites below are the complete tail. I enumerated every `getStored(` caller in `apps/web/src` and read each one: everything else is either already on the shared reader (for example `audio/settings.ts`, `cards/settings.ts`, `practice/saveStore.ts` via `parseStoredJson`, `net/roomLink.ts`, `net/session.ts`), a plain-string read needing no JSON (queue keys, format/lean picks, tab, co-op deck, push endpoint), or a non-storage parse that must keep its own error taxonomy (socket frames in `game/net.ts`, `duos/socket.ts`, `together/socialSocket.ts`; HTTP bodies in `net/api.ts`, `net/auth.ts`; replay files in `replay/download.ts` with their `ReplayFailure` kinds; base64url JWT claims via the shared `claimsOf`; the engine bundle in `wasm/index.ts`; drag-MIME decoding in `game/Card.tsx`; color hex parsing in `fx/`).\n- The remaining hand-rolled sites, all verified on `main`: `cards/cosmetics.ts` `load()` (about line 125) and `readStoredCardPicks()` (about line 317), `cards/cardPicksSync.ts` `uploadedProfiles()` (about line 47), `practice/resume.ts` `readPracticeResumeState()` (about line 62), `practice/lastBoard.ts` `readLastBoard()` (about line 16), and the dev-only injection fallback in `routes/dev/hotseat.tsx` `readInjection()` (about line 104).\n\n## Proposal\n\n- Convert each of the six sites to `readStoredJson` (or `parseStoredJson` where the text is already in hand), with the per-reader projection carrying that site's current validation (`normalizeCosmetics`, the card-picks object check, the array filter, the resume-shape check, the dev-injection check).\n- Behaviour stays identical for every input: absent, throwing, malformed, and wrong-shaped storage all fall back exactly as today. No new semantics, no new fallbacks.\n- Add or extend unit tests per site pinning the fallbacks that exist today (blocked storage throws, malformed JSON, valid JSON of the wrong shape), so the consolidation is proven behaviour-neutral.\n\n## Where it lands (files and SPEC sections)\n\n- `apps/web/src/net/storage.ts` (the reader; unchanged unless a gap shows)\n- `apps/web/src/cards/cosmetics.ts`, `apps/web/src/cards/cardPicksSync.ts`, `apps/web/src/practice/resume.ts`, `apps/web/src/practice/lastBoard.ts`, `apps/web/src/routes/dev/hotseat.tsx`, plus their neighbouring `.test` files\n- No SPEC section changes: presentation-only storage handling (CLAUDE.md rule 7).\n\n## Acceptance criteria\n\n- [ ] All six sites go through `readStoredJson`/`parseStoredJson`; no `JSON.parse(getStored(...))` pattern remains in `apps/web/src` outside the excluded non-storage cases listed above.\n- [ ] A scan or test holds the exclusion list: each remaining `JSON.parse` cites why it is not a storage read.\n- [ ] Unit tests cover, per converted site: blocked storage, malformed JSON, and valid JSON of the wrong shape, all falling back as today.\n- [ ] `cargo fmt --check` is unaffected (TypeScript side: the web's touched test files pass) and no suppression or timeout is added.\n\n## Size and risks\n\nSmall (about six small edits plus tests; difficulty:medium). Risk is near zero: each conversion is from an already-correct fallback to the same fallback through the shared reader. The one thing to watch is `normalizeCosmetics`, which accepts unknown input today, so its projection must keep accepting unknown input rather than throwing into the fallback differently.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `client` (`suggestions.areas`).\n\nClass: `refactor` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed the six hand-rolled storage-JSON reads remain on main beside the shared reader in storage.ts:68, completing three merged passes with no open overlap, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-3`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "build_next": true,
+  "provider": "claude-4",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_4",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-4",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#8252: needs a plan; `claude-4` (claude, `sonnet`, medium) rates and plans it in a lane of `claude-4`, which its build then takes on the same model",
+    "#8252: handed off from its owner `muse-3` (`muse-3` is busy: its lanes are all taken); `claude-4` owns it from this run"
+  ],
+  "assignment": "plan on `claude-4` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-18T10:55:34Z",
+    "claimed_at": "2026-12-18T10:57:52Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-3`: `muse-3` is busy: its lanes are all taken"
+  },
+  "housekeeping": [
+    "#8229: now waits behind #7962 (being built now), #8227 (being built now) and #8239, which edit the same files (`apps/web/src/routes/stats.tsx`, `apps/web/src/stats/testids.ts`, `apps/web/src/routes/stats.css` and 2 more), until 05:07 at most"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#7861 skipped: it waits for #7860 to close first",
+    "#7862 skipped: it waits for #7860, #7861 to close first",
+    "#7863 skipped: it waits for #7860, #7861, #7862 to close first",
+    "#7864 skipped: it waits for #7860, #7861, #7862, #7863 to close first",
+    "#7865 skipped: it waits for #7860, #7861, #7862, #7863, #7864 to close first",
+    "#7980 skipped: it waits for #7979 to close first",
+    "#7981 skipped: it waits for #7979 to close first",
+    "#7982 skipped: it waits for #7979 to close first",
+    "#7983 skipped: it waits for #7979 to close first",
+    "#7984 skipped: it waits for #7979 to close first",
+    "#7985 skipped: it waits for #7979 to close first",
+    "#7986 skipped: it waits for #7979 to close first",
+    "#7987 skipped: it waits for #7979 to close first",
+    "#7988 skipped: it waits for #7979 to close first",
+    "#7989 skipped: it waits for #7979 to close first",
+    "#7990 skipped: it waits for #7979 to close first",
+    "#7991 skipped: it waits for #7979 to close first",
+    "#7992 skipped: it waits for #7979 to close first",
+    "#7993 skipped: it waits for #7979 to close first",
+    "#7994 skipped: it waits for #7979 to close first",
+    "#7995 skipped: it waits for #7979 to close first",
+    "#7996 skipped: it waits for #7979 to close first",
+    "#7997 skipped: it waits for #7979 to close first",
+    "#7998 skipped: it waits for #7979 to close first",
+    "#7999 skipped: it waits for #7979 to close first",
+    "#8000 skipped: it waits for #7980, #7981, #7982, #7983, #7984, #7985, #7986, #7987, #7988, #7989, #7990, #7991, #7992, #7993, #7994, #7995, #7996, #7997, #7998, #7999 to close first",
+    "#8001 skipped: it waits for #8000 to close first",
+    "#8230 skipped: it waits for #8229 to close first"
+  ]
+}
