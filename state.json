@@ -82020,42 +82020,6 @@
     "checks": [
       {
         "approver": {
-          "family": "muse",
-          "model": "muse-spark-1.3-contributor",
-          "provider": "muse",
-          "tier": "medium"
-        },
-        "builder": {
-          "family": "muse",
-          "provider": "muse"
-        },
-        "difficulty": "medium",
-        "done_at": "2026-11-30T07:00:08Z",
-        "every": 5,
-        "findings": 1,
-        "follow_up": 5508,
-        "head": "984f8d1bbde44b7ecade62459431e7befab166c6",
-        "issue": 5313,
-        "merged_at": "2026-11-30T06:46:06Z",
-        "n": 695,
-        "pr": 5495,
-        "queued_at": "2026-11-30T06:46:06Z",
-        "reviewer": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-4",
-          "tier": "strong"
-        },
-        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/46369464603",
-        "sha": "501dd72d434e17c98d39f201355358713456b518",
-        "started_at": "2026-11-30T06:52:15Z",
-        "status": "done",
-        "title": "Patch: archive finished reports and audits out of the tree",
-        "tries": 0,
-        "verdict": "findings"
-      },
-      {
-        "approver": {
           "family": "claude",
           "model": "opus",
           "provider": "claude-4",
@@ -85531,7 +85495,9 @@
           "provider": "muse-1"
         },
         "difficulty": "medium",
+        "done_at": "2026-12-18T02:08:18Z",
         "every": 5,
+        "findings": 0,
         "head": "c4e8fdf31dea5d42cecdcad1c96086a8aef47ae7",
         "issue": 8159,
         "merged_at": "2026-12-18T02:01:23Z",
@@ -85544,12 +85510,13 @@
           "provider": "claude-3",
           "tier": "strong"
         },
-        "run_id": "pending:4fb111b5-1797559469",
+        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/50206501967",
         "sha": "8ff5060571948f7e3e270261330c4e9850e17fcb",
         "started_at": "2026-12-18T02:05:14Z",
-        "status": "queued",
+        "status": "done",
         "title": "Patch: the lobby Copy link button names a share or copy that failed",
-        "tries": 0
+        "tries": 0,
+        "verdict": "clean"
       }
     ],
     "count": 1196
