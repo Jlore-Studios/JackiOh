@@ -62340,6 +62340,15 @@
       "failures": 0,
       "feedback_since": "2026-12-18T11:56:57Z",
       "forced": false,
+      "handoff": {
+        "at": "2026-12-18T12:17:20Z",
+        "family": "claude",
+        "kind": "work",
+        "notes": "## State\nCI fix: classify --claims refused the `visual` fragment (FX under apps/web/src/fx is App, not apps/web/src/cards, R2529000). Deleted the fragment; the harness commits. Classify reads fragments from HEAD, so the local run can't show the post-delete result; patches check passes with it gone. Nothing else left.\n",
+        "provider": "claude-4",
+        "reason": "built and checked; its own review run, on this subscription, reviews it next",
+        "trail": "- Bash: {\"command\": \"git status --short | head; (timeout 580 cargo run -q --release -p jackioh-tools -- classify --base origin/main --claims 2>&1 | tail -8)\", \"timeout\": 600000}\n- Bash: {\"command\": \"cat spec/rulings/R2529000.md | head -30; git log --oneline -8 -- apps/web/src/fx/cards/vainglorious.json5; ls crates/cards/patches/pending | head\"}\n- Bash: {\"command\": \"git rm -q crates/cards/patches/pending/vainglorious-p2-the-fx-of-shooty-minion-to-the-forgotten.json && (timeout 580 cargo run -q --release -p jackioh-tools -- classify --base origin/mai\u2026\n- Bash: {\"command\": \"ls crates/cards/patches/pending | grep p2; git status --short; grep -n \\\"git\\\\b.*diff\\\\|ls-tree\\\\|merge-base\\\" crates/tools/src/claims.rs | head\"}\n- Bash: {\"command\": \"cat > .bot-notes.md <<'EOF'\\n## State\\nCI fix: classify --claims refused the `visual` fragment (FX under apps/web/src/fx is App, not apps/web/src/cards, R2529000). Deleted the fragment; \u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: Vainglorious P2, the FX of Shooty Minion to The Forgotten\"} --> Closes #8010 CI's `rust (classify)` failed on this branch, and I reproduced it locally. I fixed it by deleting the pending patch fragment. I couldn't confirm the fix locally. ## The CI fail\u2026"
+      },
       "interruptions": 0,
       "issue": 8010,
       "kind": "revise",
