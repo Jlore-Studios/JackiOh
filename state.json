@@ -63928,6 +63928,17 @@
         "tiers": {
           "claude": "strong"
         }
+      },
+      "waiting_turn": {
+        "behind": [
+          8240
+        ],
+        "ends": "2026-12-18T19:33:01Z",
+        "from_run": "50348262498",
+        "head": "7371403f4867cc7a3514e5cc80fcecf9c5682645",
+        "model": "sonnet",
+        "provider": "claude-6",
+        "since": "2026-12-18T17:33:01Z"
       }
     },
     "8274": {
