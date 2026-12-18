@@ -62,6 +62,7 @@
   "meditative-039-3": { cast: { motif: "bolt" } }, // Dud
   "meditative-039-4": { bespoke: "redJade", takeover: "mine", signature: true }, // Red Jade
   "meditative-039-5": { bespoke: "jadeBeauty", entrance: "jadeBoulder", takeover: "quarry", aura: { look: "steam", palette: "Hustle/jade", scope: "tile" }, signature: true }, // Jade Beauty
+  "meditative-039-6": { cast: { motif: "mana", palette: "Hustle/jade" } }, // Cosmic Jade
   "meditative-040": { bespoke: "fengShui", entrance: "fiveCompass", aura: { look: "orbit", scope: "zone" }, signature: true }, // Feng Shui
   "meditative-041": { trigger: { motif: "deal", palette: "Hustle/jade" } }, // CN Smuggler
   "meditative-042": { bespoke: "fleaMarket", signature: true }, // CN Flea Market

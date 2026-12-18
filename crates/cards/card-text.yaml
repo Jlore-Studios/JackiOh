@@ -3795,6 +3795,14 @@ meditative-039-5: # Jade Beauty
     name: 玉美人
     base: "闪避，无法攻击\n回合结束时：迷惑所有敌方单位。\n当你的玉计数器达到5时，你召唤这张牌。\n在你的下个回合开始时，夺取被这张牌迷惑的单位；若你没有空位，它们会心碎而死。"
     radiant: "闪避\n回合结束时：迷惑所有敌方单位。\n当你的玉计数器达到10时，你的玉美人变为光辉。\n在你的下个回合开始时，夺取被这张牌迷惑的单位；若你没有空位，它们会心碎而死。"
+meditative-039-6: # Cosmic Jade
+  flavour: The stars dropped one, and the mountain kept it.
+  voice:
+    cast: Starlight, set in stone.
+  zh:
+    name: 宇宙玉
+    base: 将你的玉计数器提高{jade}点。
+    radiant: 将你的玉计数器提高{jade}点。
 meditative-040: # Feng Shui
   flavour: Move the couch three inches to the left, and the whole year goes well.
   voice:
@@ -10291,6 +10299,18 @@ stinkyscapeplus-t-warhero-token: # Warhero Token
     name: 战争英雄衍生物
     base: 获得信用点，数量等同于战争英雄衍生物的价值。
     radiant: 获得信用点，数量等同于战争英雄衍生物价值的两倍。
+    previews:
+      Credits: 信用点
+      "the Warhero Tokens' worth": 战争英雄衍生物的价值
+      "twice the Warhero Tokens' worth": 战争英雄衍生物价值的两倍
+stinkyscapeplus-t-warhero-token-tag: # Warhero Token Tag
+  flavour: The tag still on it, and a signed rookie card inside.
+  voice:
+    cast: Tagged and certified.
+  zh:
+    name: 战争英雄衍生物吊牌
+    base: 获得信用点，数量等同于战争英雄衍生物的价值。将一张献祭为0的xxFreshJack置入你的手牌。
+    radiant: 获得信用点，数量等同于战争英雄衍生物价值的两倍。将一张献祭为0的xxFreshJack置入你的手牌。
     previews:
       Credits: 信用点
       "the Warhero Tokens' worth": 战争英雄衍生物的价值

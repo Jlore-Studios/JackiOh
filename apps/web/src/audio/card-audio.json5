@@ -2024,6 +2024,9 @@
       endOfTurn: { effect: "stealRelease" },
       hurt: { effect: "crystalHum" },
     },
+    "meditative-039-6": { // Cosmic Jade
+      cast: { voice: "diva", effect: ["crystalHum", "chime"] },
+    },
     "meditative-040": { // Feng Shui
       cast: { voice: "crone", effect: ["calmWind", "drawRelease", "sparkleTail"] },
       activate: { voice: "crone", effect: "stoneThud" },
@@ -5203,6 +5206,9 @@
       delayed: { effect: "slotSpin" },
     },
     "stinkyscapeplus-t-warhero-token": { // Warhero Token
+      cast: { voice: "hustler", effect: "coinClink" },
+    },
+    "stinkyscapeplus-t-warhero-token-tag": { // Warhero Token Tag
       cast: { voice: "hustler", effect: "coinClink" },
     },
     "stinkyscapeplus-t-terminus-starship-ark-of-ashes": { // Ark of Ashes

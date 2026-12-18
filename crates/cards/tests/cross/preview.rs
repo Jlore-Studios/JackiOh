@@ -53,7 +53,7 @@ const MEDITATIVE_PREVIEWED: [&str; 2] = ["meditative-008", "meditative-040"];
 
 /// R2476000: the cards that show what they remember. Palantir's base face Tributes on its first steal, so
 /// only its Radiant face counts; Memory Leak's Radiant face chooses no mode, so only its base face marks one.
-const REMEMBERED: [&str; 39] = [
+const REMEMBERED: [&str; 40] = [
     "core-022",
     "core-039",
     "classic-004",
@@ -89,6 +89,8 @@ const REMEMBERED: [&str; 39] = [
     "stinkyscapeplus-042",
     "stinkyscapeplus-123",
     "stinkyscapeplus-t-warhero-token",
+    // R8190005: the Warhero Token Tag previews the Warhero Token's worth.
+    "stinkyscapeplus-t-warhero-token-tag",
     "traininggrounds-025",
     "traininggrounds-057",
     // IA (R4577000): #14 Overflow Error's and C+ T-AI-8 Rate Limit's counts of the opponent's plays.

@@ -6,6 +6,8 @@
 use jackioh_engine::play_choices::TRIBUTE_SET_KEY;
 use jackioh_engine::prelude::*;
 
+use crate::scripts::stinkyscape_plus::t_warhero_token::{RADIANT_WORTH_LABEL, WORTH_LABEL, worth_preview};
+
 pub const ID: &str = "stinkyscapeplus-t-warhero-token-tag";
 
 /// S #109 xxFreshJack.
@@ -21,17 +23,20 @@ fn fresh_jack() -> Effect {
     })
 }
 
-fn tag() -> Script {
+/// The Warhero Token's own preview of the worth it pays (R3572002).
+fn tag(label: &'static str, multiplier: i32) -> Script {
     Script {
         cry: Some(hook(|_ctx| vec![fresh_jack()])),
+        preview: Some(worth_preview(label, multiplier)),
         ..Script::default()
     }
 }
 
 pub fn script() -> CardScripts {
-    let base = tag();
-    let radiant = base.clone();
-    CardScripts { base, radiant }
+    CardScripts {
+        base: tag(WORTH_LABEL, 1),
+        radiant: tag(RADIANT_WORTH_LABEL, WARHERO_RADIANT_MULTIPLIER),
+    }
 }
 
 // S+ #T-warhero-token-tag Warhero Token Tag — SPEC §8.12 (R8190005).

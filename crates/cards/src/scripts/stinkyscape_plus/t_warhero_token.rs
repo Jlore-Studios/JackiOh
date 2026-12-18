@@ -7,10 +7,10 @@ use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscapeplus-t-warhero-token";
 
-const WORTH_LABEL: &str = "the Warhero Tokens' worth";
-const RADIANT_WORTH_LABEL: &str = "twice the Warhero Tokens' worth";
+pub(crate) const WORTH_LABEL: &str = "the Warhero Tokens' worth";
+pub(crate) const RADIANT_WORTH_LABEL: &str = "twice the Warhero Tokens' worth";
 
-fn worth_preview(label: &'static str, multiplier: i32) -> PreviewHook {
+pub(crate) fn worth_preview(label: &'static str, multiplier: i32) -> PreviewHook {
     condition_hook(move |ctx: ConditionContext<'_>| -> Vec<PreviewValue> {
         vec![count_preview(label, multiplier * warhero_worth(ctx.state))]
     })

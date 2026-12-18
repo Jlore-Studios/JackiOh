@@ -109,9 +109,9 @@ pub const CENSUS: &[SetCensus] = &[
         cards: 102,
         shared_cards: &[],
         card_defined_tokens: &[
-            "19.1", "22.1", "28.1", "30.1", "39.1", "39.2", "39.3", "39.4", "39.5", "45.1", "49.1", "49.2",
-            "49.3", "70.1", "71.1", "91.1", "93.1", "93.2", "93.3", "95.1", "96.1", "97.1", "97.2", "97.3",
-            "97.4", "97.5", "97.6", "97.7", "97.8", "97.9",
+            "19.1", "22.1", "28.1", "30.1", "39.1", "39.2", "39.3", "39.4", "39.5", "39.6", "45.1", "49.1",
+            "49.2", "49.3", "70.1", "71.1", "91.1", "93.1", "93.2", "93.3", "95.1", "96.1", "97.1", "97.2",
+            "97.3", "97.4", "97.5", "97.6", "97.7", "97.8", "97.9",
         ],
         shared_tokens: &[],
         rarities: &[
@@ -215,6 +215,7 @@ pub const CENSUS: &[SetCensus] = &[
             "T-alnilam",
             "T-the-enigmata",
             "T-warhero-token",
+            "T-warhero-token-tag",
             "T-terminus-starship-ark-of-ashes",
             "T-terminus-starship-dying-ember",
             "T-terminus-starship-heat-death-pilgrim",
@@ -379,7 +380,7 @@ pub fn tag_count(tag: Tag) -> usize {
         }
         // Meditative+ #21; Stinkyscape #142; Training Grounds #29; Felinors vs Humans #83.
         Tag::Cn => {
-            7 + shipped_count(SetName::Meditative, 33)
+            7 + shipped_count(SetName::Meditative, 34)
                 + shipped_count(SetName::MeditativePlus, 1)
                 + shipped_count(SetName::Stinkyscape, 1)
                 + shipped_count(SetName::TrainingGrounds, 1)

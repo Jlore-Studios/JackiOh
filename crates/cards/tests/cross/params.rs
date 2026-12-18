@@ -622,6 +622,8 @@ mod r1748003_the_numbers_a_spell_or_field_spell_prints {
         // S #18's and M #7's Tribute 1 (R3535001 lists S+'s Tributes the same way).
         ("stinkyscape-018", PRICE),
         ("meditative-007", PRICE),
+        // R8190005: the Warhero Token Tag's xxFreshJack at Tribute 0, base forever.
+        ("stinkyscapeplus-t-warhero-token-tag", PRICE),
         // R3535001: the held Stinkyscape+ costs, thresholds and launch prices no Buff or Nerf moves
         // (embiggen lines, Tribute counts; #130 and #131 print no Tribute).
         ("stinkyscapeplus-024", PRICE),
