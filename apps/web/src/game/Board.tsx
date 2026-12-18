@@ -662,6 +662,7 @@ export default function Board({
   turnClock,
   endTurnLabel,
   matchStatus,
+  matchStatusStays = false,
   turnNote,
   chipHostRef,
   boardRail,
@@ -741,6 +742,8 @@ export default function Board({
       </div>
     );
   const turnLine = turnNote === undefined ? null : <span className="turn-plate-note">{turnNote}</span>;
+  // #8289: a status that is there all game stays in the bar (a phone's one row, as before #7906); one that comes and goes floats.
+  const statusFloats = upright && !matchStatusStays;
   // The menu is the seat's that opened it (a hotseat hand-over closes it); it and the shop are never open together.
   const [menuFor, setMenuFor] = useState<PlayerId | null>(null);
   const [marketOpen, setMarketOpen] = useState(false);
@@ -902,9 +905,9 @@ export default function Board({
           <Hand side="you" seat={view.you.player} hand={yourHand} cap={view.you.handCap} view={view} highlight={highlight} animating={animating} onClick={onClick} notice={burnNotice("you")} />
         </HoveredHandCardProvider>
 
-        {upright && (statusLine !== null || turnLine !== null) ? (
+        {upright && ((statusFloats && statusLine !== null) || turnLine !== null) ? (
           <div className="board-float">
-            {statusLine}
+            {statusFloats ? statusLine : null}
             {turnLine}
           </div>
         ) : null}
@@ -933,7 +936,7 @@ export default function Board({
             {/* #7906: the result chip's place where the plate shows (Result.tsx): out of flow, over the plate. */}
             {plate ? <div className="turn-over" ref={chipHostRef} /> : null}
           </div>
-          {upright ? null : statusLine}
+          {statusFloats ? null : statusLine}
           {/* R1200: while a Mayor acts every target is drawn at random, so the board says so. */}
           {view.randomTargets === true ? (
             <div className="random-targets" data-testid="random-targets" role="status">

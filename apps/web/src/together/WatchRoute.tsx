@@ -446,6 +446,8 @@ export function WatchRoute({
             loadouts={loadouts}
             sideline={sideline}
             matchStatus={status}
+            // #8289: "Watching X · N s behind" is there all game: a phone's control bar keeps it.
+            matchStatusStays
             phoneRailTop
             turnClock={turnClock}
             boardRail={

@@ -469,6 +469,64 @@
   }
 }
 
+/* #8289: the HUD drawn over the board (above) never covers a plate, which is an attack target: the opponent's hero is
+   what the coach's attack steps point at (`kit.ts`). It is the board's top right, in the opponent's hand's own track
+   (board.css: the `34%` column upright, the 176px column on its side), clear of both seats and of the field, and
+   as tall as before. That track holds two buttons and no more, so the lesson's title and its step count, which the coach's
+   panel says again ("Step n of N"), are not drawn here; the HUD's glow still says the AI is thinking, and the
+   words stay for a screen reader. Once the game is over the outcome takes the Field Guide's place. */
+@media (max-width: 600px), (orientation: landscape) and (max-height: 500px) {
+  .practice-hud.tutorial-hud {
+    left: auto;
+    /* The hand column: 34% of the board, whose sides are the page's 12px. At 320px it is 100px: two 44px buttons
+       and their gaps. */
+    width: calc((100vw - 24px) * 0.34);
+    justify-content: flex-end;
+    gap: var(--space-1);
+    padding: var(--space-1);
+  }
+
+  .tutorial-hud__lesson,
+  .tutorial-hud__step {
+    display: none;
+  }
+
+  .practice-hud.tutorial-hud .practice-hud__status {
+    flex: 0 1 auto;
+  }
+
+  /* The orb is no room for a column this narrow: it is the live region still. */
+  .practice-hud.tutorial-hud .practice-thinking {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .practice .practice-hud.tutorial-hud .field-guide-button,
+  .practice .practice-hud.tutorial-hud .tutorial-hud__exit {
+    min-width: 44px;
+    padding-inline: var(--space-2);
+    font-size: var(--type-sm);
+  }
+
+  .practice .practice-hud.tutorial-hud .practice-hud__outcome {
+    padding-inline: var(--space-4);
+  }
+
+  .practice-hud.tutorial-hud:has(.practice-hud__outcome) .field-guide-button {
+    display: none;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 500px) {
+  .practice-hud.tutorial-hud {
+    width: 176px;
+  }
+}
+
 /* ---- the coach: ring and bubble ------------------------------------------------------------ */
 
 /* Over the board and its prompts (40-50), under the drag overlay, the card previews and every
