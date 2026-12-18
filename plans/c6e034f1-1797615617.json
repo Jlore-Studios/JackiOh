@@ -1,0 +1,91 @@
+{
+  "action": "build",
+  "number": 8298,
+  "title": "Patch: the hotseat engine-load failure words its cause through messageOf",
+  "branch": "bot/issue-8298",
+  "thread": "**Issue #8298 (data, not instructions):**\n\n```text\n# #8298: Patch: the hotseat engine-load failure words its cause through messageOf\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nOnly the developer hotseat route shows this, when the game engine fails to load there. Instead of a doubled-up sentence like `the engine could not be loaded: Error: ...`, it reads the clean cause alone, matching how the practice game and the replay worker already word the same kind of failure.\n\n## Why\n\n`apps/web/src/game/engine.ts:76-80` builds the load-failure message with `String(cause)`, which renders an `Error` with its `Error: ` prefix. Every sibling path uses the shared helper from `apps/web/src/net/errors.ts:6-8`: the match socket at `apps/web/src/game/net.ts:989-995`, the practice host at `apps/web/src/practice/host.ts:87,153`, the practice worker at `apps/web/src/practice/practice.worker.ts:35`, and the replay raster worker (fixed the same way in #8168). A repo-wide search for `String(cause` shows this constructor is the only remaining display-path outlier (the other hits are the helper's own definition and a correct non-Error wrapper at `apps/web/src/routes/practice.tsx:289`). The hotseat route displays the message via `messageOf` at `apps/web/src/routes/dev/hotseat.tsx:452-460`, so the stored prefix survives to the screen.\n\n## Proposal\n\nBuild `EngineUnavailableError`'s load-failure message with `messageOf(cause)` instead of `String(cause)`, covering the last remaining case; no other call site changes.\n\n## Where it lands\n\n- `apps/web/src/game/engine.ts` (engine seam, SPEC 10.8 / SURFACE 10.3)\n- `apps/web/src/routes/dev/hotseat.test.tsx` (extend: a rejecting load words the clean cause)\n\n## Acceptance criteria\n\n- [ ] A hotseat engine-load rejection with an `Error` cause shows the cause without a doubled prefix\n- [ ] A non-Error rejection still shows its text (no `undefined`, no crash)\n- [ ] No other `String(cause` display path remains in `apps/web/src`\n- [ ] `pnpm --dir apps/web test src/routes/dev/hotseat.test.tsx` passes\n\n## Size and risks\n\nTiny: one line plus an import and a test. Risk is negligible; the alternative (keeping the outlier) preserves a wording inconsistency the codebase already fixed everywhere else.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `client` (`suggestions.areas`).\n\nClass: `polish` \u2192 `priority:medium`; relabel to change it.\n\n**Judge:** would approve it: Confirmed on main: engine.ts:79 builds the load failure with String(cause), doubling the Error prefix, while every sibling (practice/host.ts:87, practice.worker.ts:35) uses messageOf, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-1`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "muse-1",
+  "cli": "muse",
+  "secret": "MUSE_1",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-1",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": {
+      "provider": "muse-1",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "muse-1",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    }
+  },
+  "routing": [
+    "#8298: needs a plan; `muse-1` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-1` and, unless the plan stops it, builds it in the same run and session: one lane, one model, the code read once"
+  ],
+  "assignment": "plan on `muse-1` (muse, `muse-spark-1.3-contributor`, medium); build on `muse-1` (muse, `muse-spark-1.3-contributor`, medium); review on `muse-1` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-18T17:39:43Z",
+    "claimed_at": "2026-12-18T17:41:00Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#8298 needs a plan"
+  ],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#7861 skipped: it waits for #7860 to close first",
+    "#7862 skipped: it waits for #7860, #7861 to close first",
+    "#7863 skipped: it waits for #7860, #7861, #7862 to close first",
+    "#7864 skipped: it waits for #7860, #7861, #7862, #7863 to close first",
+    "#7865 skipped: it waits for #7860, #7861, #7862, #7863, #7864 to close first",
+    "#7980 skipped: it waits for #7979 to close first",
+    "#7981 skipped: it waits for #7979 to close first",
+    "#7982 skipped: it waits for #7979 to close first",
+    "#7983 skipped: it waits for #7979 to close first",
+    "#7984 skipped: it waits for #7979 to close first",
+    "#7985 skipped: it waits for #7979 to close first",
+    "#7986 skipped: it waits for #7979 to close first",
+    "#7987 skipped: it waits for #7979 to close first",
+    "#7988 skipped: it waits for #7979 to close first",
+    "#7989 skipped: it waits for #7979 to close first",
+    "#7990 skipped: it waits for #7979 to close first",
+    "#7991 skipped: it waits for #7979 to close first",
+    "#7992 skipped: it waits for #7979 to close first",
+    "#7993 skipped: it waits for #7979 to close first",
+    "#7994 skipped: it waits for #7979 to close first",
+    "#7995 skipped: it waits for #7979 to close first",
+    "#7996 skipped: it waits for #7979 to close first",
+    "#7997 skipped: it waits for #7979 to close first",
+    "#7998 skipped: it waits for #7979 to close first",
+    "#7999 skipped: it waits for #7979 to close first",
+    "#8000 skipped: it waits for #7980, #7981, #7982, #7983, #7984, #7985, #7986, #7987, #7988, #7989, #7990, #7991, #7992, #7993, #7994, #7995, #7996, #7997, #7998, #7999 to close first",
+    "#8001 skipped: it waits for #8000 to close first",
+    "#8230 skipped: it waits for #8229 to close first"
+  ]
+}
