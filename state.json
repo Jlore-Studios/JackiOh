@@ -64974,7 +64974,8 @@
     "8305": {
       "owner": "muse-4",
       "owner_since": "2026-12-18T18:00:49Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "8306": {
       "owner": "muse-4",
@@ -91439,13 +91440,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-09T01:25:28Z",
-        "number": 6143,
-        "title": "Patch: a forced-card comparison measures what pricing team auras would gain Big D-fender and Ace Hunter Jay, and records it",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-09T00:03:06Z",
         "number": 6139,
         "title": "Patch: the AI prices team auras, so it plays Big D-fender and Ace Hunter Jay",
@@ -92838,6 +92832,13 @@
         "at": "2026-12-18T18:01:03Z",
         "number": 8304,
         "title": "Patch: failure triage replays rotation fuzz failures by their reproduce lines",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-18T18:01:12Z",
+        "number": 8305,
+        "title": "Patch: the last three triage patterns are read live from failures.py",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
