@@ -62959,6 +62959,8 @@
       "taken_asks": []
     },
     "8254": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-18T10:48:48Z",
@@ -62972,8 +62974,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the admin dashboard's dev number fields refuse empty input before sending\"} -->\n- Empty dev-number fields no longer round-trip to the server. The XP, Jlore, and per-ladder rating buttons stay disabled while their field holds no usable number, so a cleared field sends nothing; a typed number still sends exactly that number, and out-of-range input still gets the server's word-for-\u2026\n- What changed:\n- - [section.ts](/home/runner/work/_temp/work/item-8247/apps/admin/src/section.ts): new `usableNumber` helper beside `dateBound` \u2014 `undefined` for empty, whitespace-only, or non-numeric text, otherwise the typed number (out-of-range values pass through since the server decides).\n- - [Holdings.tsx](/home/runner/work/_temp/work/item-8247/apps/admin/src/Holdings.tsx): Give XP and Give Jlore disabled while their field has no usable number, with a guard in each handler; header comment updated.\n- - [Rating.tsx](/home/runner/work/_temp/work/item-8247/apps/admin/src/Rating.tsx): per-ladder Set disabled the same way (`typed[ladder] ?? \"\"`); Reset to earned untouched.\n- - [Dashboard.test.tsx](/home/runner/work/_temp/work/item-8247/apps/admin/src/Dashboard.test.tsx): new tests for all three fields (disabled + `fake.sent` empty on cleared/whitespace-only input, forced clicks included; re-enabled valid entry sends exactly `{ setId, xp }`, `{ jlore }`, `{ ladder, rati\u2026\n- - [section.test.ts](/home/runner/work/_temp/work/item-8247/apps/admin/src/section.test.ts): unit coverage for the helper, including the non-numeric branch a `type=\"number\"` input can't reach.\n- How I checked it: `pnpm --dir apps/admin typecheck` clean, full `pnpm exec vitest run --project admin` green (33 files, 554 tests, including 107 in Dashboard), and `pnpm exec eslint apps/admin` clean. No server, wire, spec, or ruling changes, so no R-ids and nothing for `spec check` to match.\n- Decisions the issue didn't settle:\n- - Disabled button rather than inline refusal copy, following the existing `Complete quest` idiom in the same file \u2014 simpler and needs no new strings.\n- - A guard (`if (amount === undefined) return`) inside each click handler on top of `disabled`, so even a forced click event sends nothing; the file's existing pattern relies on `disabled` alone, but the issue's acceptance is \"sends no request\", which the guard guarantees.\n- - Helper named `usableNumber` next to `dateBound`; the e2e dashboard spec already types values before clicking, so it's unaffected.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-8247 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-8247/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 8247,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-18T11:14:19Z",
         "from_run": "50279537040",
         "gates": [
           {
@@ -63098,7 +63103,14 @@
         "source": "build",
         "until": "2026-12-18T11:42:52Z"
       },
+      "pending_request": false,
+      "provider": "muse-2",
       "queued_at": "2026-12-18T11:12:52Z",
+      "run_id": "pending:89279323-1797592412",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-18T11:14:19Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -63112,9 +63124,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-18T11:11:03Z",
+    "at": "2026-12-18T11:14:19Z",
     "url": "",
-    "what": "build #8229 on claude-3"
+    "what": "review #8254 on muse-2"
   },
   "last_sweep": {
     "at": "2026-12-18T10:56:50Z",
