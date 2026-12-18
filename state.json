@@ -60811,7 +60811,7 @@
       }
     },
     "8215": {
-      "action": "review",
+      "action": "revise",
       "asks": [],
       "ci_early": true,
       "ci_fixes": 1,
@@ -60839,7 +60839,7 @@
       "interruptions": 0,
       "issue": 8197,
       "kind": "revise",
-      "live": "reviewing",
+      "live": "fixing-ci",
       "merge_owner": "claude-7",
       "pending_request": false,
       "provider": "claude-7",
@@ -60847,10 +60847,10 @@
       "requested_by": "jgoetzmann-bot",
       "review_floor": "",
       "review_notes": "",
-      "run_id": "50251196104",
+      "run_id": "pending:69b8972f-1797581535",
       "runs_on": "ubuntu-latest",
       "source": "ci",
-      "started_at": "2026-12-18T07:48:32Z",
+      "started_at": "2026-12-18T08:13:02Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -61195,9 +61195,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-18T08:07:49Z",
+    "at": "2026-12-18T08:13:02Z",
     "url": "",
-    "what": "review #8221 on muse-4"
+    "what": "revise #8215 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-18T07:59:52Z",
