@@ -1,0 +1,17 @@
+{
+  "title": "Vainglorious P2: the FX of Shooty Minion to The Forgotten",
+  "sources": "#8010",
+  "notes": "Nine Vainglorious rows leave their stub: Minion Captain and Armory wear an aura, Armory, Ghostwing, Vain Golem and The Forgotten a Death motif, and the others state why they show nothing of their own.",
+  "player": {
+    "title": "Vainglorious: more cards animate",
+    "new": [],
+    "balance": [],
+    "changes": [
+      "Minion Captain, Armory, Ghostwing, Vain Golem and The Forgotten now play an animation of their own, with an aura on Minion Captain and Armory."
+    ],
+    "text": [],
+    "fixes": []
+  },
+  "cards": [],
+  "visual": true
+}
