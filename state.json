@@ -94057,7 +94057,8 @@
       "2026-12-18T16:49:10Z,muse-2,refusal,call,50337112100,,,,,rejected,100,100,2026-12-18T17:17:32Z"
     ],
     "runs": [
-      "2026-12-18T16:46:23Z,50339367794,muse-3,muse-spark-1.3-contributor,review,8293,medium,approved,,7.6,0,0,0,,,,,,1.3,,none,,1,,,"
+      "2026-12-18T16:46:23Z,50339367794,muse-3,muse-spark-1.3-contributor,review,8293,medium,approved,,7.6,0,0,0,,,,,,1.3,,none,,1,,,",
+      "2026-12-18T16:49:10Z,50337112100,muse-2,muse-spark-1.3-contributor,review,8292,medium,interrupted,refusal,23.3,0,0,0,,83,93,60,63,1.5,,none,,2,,,"
     ]
   },
   "version": 1
