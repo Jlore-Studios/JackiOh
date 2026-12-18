@@ -63272,7 +63272,16 @@
       "failures": 0,
       "feedback_since": "2026-12-18T11:10:00Z",
       "issue": 8228,
-      "kind": "revise"
+      "kind": "revise",
+      "votes": {
+        "approvals": [],
+        "builder": "claude",
+        "built_by": "claude-1",
+        "rejections": [],
+        "reviews": [],
+        "sha": "e45d4a9335ee0bb31cf8b4e9980edb8b2cc42927",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "0aed8839a3551c80",
