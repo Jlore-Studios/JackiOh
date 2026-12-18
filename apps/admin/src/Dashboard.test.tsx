@@ -571,6 +571,12 @@ describe("Holdings and Dev tools", () => {
     await loadedOverview();
     await openTab(user, "account");
     await loadedAccount();
+    await user.type(screen.getByTestId(testids.xpInput), "250");
+    await user.type(screen.getByTestId(testids.jloreInput), "500");
+    await user.type(screen.getByTestId(testids.ratingInput("random")), "1650");
+    for (const testid of [testids.xpGive, testids.jloreGive, testids.ratingSet("random")]) {
+      expect(screen.getByTestId(testid), testid).toBeEnabled();
+    }
     await user.click(screen.getByTestId(testids.fill));
     expect(status()).toHaveTextContent("Working…");
     for (const testid of [testids.xpGive, testids.jloreGive, testids.questGive, testids.ratingSet("random")]) {
