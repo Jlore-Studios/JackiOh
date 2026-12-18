@@ -64131,6 +64131,13 @@
         "sha": "ad32cf38dfc515eade4802bcb24fbb20e722f96b",
         "tiers": {}
       }
+    },
+    "8281": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-18T13:59:37Z",
+      "issue": 8253,
+      "kind": "revise"
     }
   },
   "labels_synced": "0aed8839a3551c80",
