@@ -21,7 +21,7 @@ face prints (#3106), from `apps/web`; the eighth is the lines of the game log (#
 
 Every Part B issue follows it, and review holds each one to it.
 
-1. **One copy, every caller.** The server calls the crate natively. The browser calls it through a
+1. **One copy, every caller.** The server calls the crate natively. The browser calls what it needs through a
    body in `jackioh-wasm-core`, bound by `crates/wasm`. A body is a JSON adapter
    and nothing more: it parses its argument into this crate's types, calls this crate and writes the
    answer as JSON, so no decision is made, or restated, there.
@@ -144,7 +144,7 @@ The reads under them (`seat_of`, `won_slots`, `unwon_slots`, `first_unwon`, `bot
 
 ### The boundary
 
-`jackioh-wasm-core`'s `series(call)` takes one `SeriesCall` as JSON and answers one `SeriesAnswer`:
+`series::apply` takes one `SeriesCall` and answers one `SeriesAnswer`, here as their JSON:
 
 ```json
 { "call": "pickDeck", "series": { "...": "the row" }, "seat": "p1", "slot": 2, "now": 1700000000000 }
@@ -154,10 +154,8 @@ The reads under them (`seat_of`, `won_slots`, `unwon_slots`, `first_unwon`, `bot
 
 The calls are `newSeries`, `pickDeck`, `beginGame`, `gameEnded`, `timeoutPicks`, `abandonUnstarted`,
 `forfeitSeries`, `rateSeries`, `gameSeats`, `alreadyPicked`, `projectSeries` and `seriesScore`; the
-answers are `row`, `refused`, `seats`, `picked`, `view` and `score`. A call that does not parse is
-refused by the body as an error (thrown in the browser), and a rules refusal
-is never one. `apply` is the one function behind it, and `tests/boundary.rs` holds it to the functions it
-names.
+answers are `row`, `refused`, `seats`, `picked`, `view` and `score`. A rules refusal is an answer, never an
+error. `tests/boundary.rs` holds `apply` to the functions it names. No `jackioh-wasm-core` body binds it since #7929, which removed the one nothing in the browser called; a host that needs it adds the body back as the host contract's item 1 says.
 
 ## `src/face/`: what a card face prints
 
@@ -371,9 +369,9 @@ The calls are `newDuel`, `stepDuel`, `duelView`, `duelPresence`, `newDuos`, `ste
 holds it to the functions it names. The practice session's calls ride the same
 export (below).
 
-The AI's search is a body of its own, `host::boundary::decide`: a `DecideCall` (the `DuelHost` and the
+The AI's search is a function of its own, `host::boundary::decide`: a `DecideCall` (the `DuelHost` and the
 `DecideRequest` a `decide` output made) in, the `BotChoice` to feed back as `decided` out, with the
-`should_stop` and `wrap_up` callbacks beside it. The wasm module exports no binding for it; the server runs the
+`should_stop` and `wrap_up` callbacks beside it. No `jackioh-wasm-core` body or wasm binding wraps it (#7929 removed the body nothing called); the server runs the
 same search through `DuelHost::job` and `DecideJob::run` in its bot seat (`spawn_bot`). A host with a clock makes
 the hard stop of the request's `deadlineMs` and the search ends there with its best line, its beam wrapped up
 at `AI_WRAP_UP_SHARE` of the time so that the reply and the other worlds still run (R3498000: `bots::decide`,
@@ -533,7 +531,7 @@ builds the records below).
 
 ### The boundary
 
-`jackioh-wasm-core`'s `loadout(call)` takes one `LoadoutCall` as JSON and answers one `LoadoutAnswer`:
+`loadout::apply` takes one `LoadoutCall` and answers one `LoadoutAnswer`, here as their JSON:
 
 ```json
 { "call": "dealtCards", "state": { "...": "the game's state at its start" } }
@@ -547,16 +545,15 @@ builds the records below).
 ```
 
 The other calls are `defaultLoadout` (answered `frozen`), `accountPicks` (`{ "settings": { "cosmetics": { "foil": "foil-prism" }, "fullArt": false } }`,
-answered `account`) and `wornStamps` (`{ "rows": [ … ] }`, answered `stamps`). `apply` is the one function behind it. A call
-that does not parse is refused by the body as an error, and a rules answer is never one. `tests/loadout.rs` holds the
-visibility calls to the functions they name, and `tests/loadout_freeze.rs` the freezing's.
+answered `account`) and `wornStamps` (`{ "rows": [ … ] }`, answered `stamps`). `tests/loadout.rs` holds the
+visibility calls to the functions they name, and `tests/loadout_freeze.rs` the freezing's. No `jackioh-wasm-core` body binds it since #7929, which removed the one nothing in the browser called; a host that needs it adds the body back as the host contract's item 1 says.
 
 ## `src/ranked/`: the ranked ladder
 
 The ranked ladder's rules (SPEC §9.12, R603 to R612), from `crates/server/src/ranked/` and the deciding half of
 `crates/server/src/api/ranked.rs` (#3105). The server keeps the store, the leaderboards' queries and the timers; it
 reads the standings, calls these natively and writes what they return. A Roblox host keeps the same records in an
-OrderedDataStore and a MemoryStore and calls the same code through the `ranked` body.
+OrderedDataStore and a MemoryStore and calls the same code through `ranked::apply` (its boundary, below).
 
 | Module | Holds | Rulings |
 | --- | --- | --- |
@@ -595,7 +592,7 @@ OrderedDataStore and a MemoryStore and calls the same code through the `ranked` 
 
 ### The boundary
 
-`jackioh-wasm-core`'s `ranked(call)` takes one `RankedCall` as JSON and answers one `RankedAnswer`:
+`ranked::apply` takes one `RankedCall` and answers one `RankedAnswer`, here as their JSON:
 
 ```json
 { "call": "rateGame", "game": { "standings": [], "sides": [ … ], "winnerSide": 0, "reason": "hero-death", "season": { … }, "ladder": "constructed", "nowMs": 1700000000000 } }
@@ -605,8 +602,8 @@ OrderedDataStore and a MemoryStore and calls the same code through the `ranked` 
 ```
 
 The calls are `rateGame`, `planSeason`, `softReset`, `visibleRank`, `peakBadge` and `jloriousOrder`; the answers are `game`,
-`season`, `reset`, `rank`, `badge` and `jlorious`. A call that does not parse is refused by the body as an error.
-`apply` is the one function behind it, and `tests/ranked_game.rs` holds it to the functions it names.
+`season`, `reset`, `rank`, `badge` and `jlorious`. `tests/ranked_game.rs` holds `apply` to the functions it names.
+No `jackioh-wasm-core` body binds it since #7929, which removed the one nothing in the browser called; a host that needs it adds the body back as the host contract's item 1 says.
 
 ## `src/bots/`: the ladder bots
 
@@ -700,7 +697,7 @@ outcome (`crates/server/src/economy/grants.rs`); a Roblox script would write the
 
 ### The boundary
 
-`jackioh-wasm-core`'s `economy(call)` takes one `EconomyCall` as JSON and answers one `EconomyAnswer`:
+`economy::boundary::apply` takes one `EconomyCall` and answers one `EconomyAnswer`, here as their JSON:
 
 ```json
 { "call": "openCardPack", "records": { "held": 1, "owned": {}, "cosmetics": { "cards": [], "account": [] },
@@ -711,7 +708,7 @@ outcome (`crates/server/src/economy/grants.rs`); a Roblox script would write the
 ```
 
 The calls are `openCardPack`, `openCosmeticPack`, `fillBar` and `levelReward`; the answers are `opened`,
-`cosmeticOpened`, `filled`, `reward` and `refused`. `boundary::apply` is the one function behind it.
+`cosmeticOpened`, `filled`, `reward` and `refused`. No `jackioh-wasm-core` body binds it since #7929, which removed the one nothing in the browser called; a host that needs it adds the body back as the host contract's item 1 says.
 
 The rest of #3104 (what a finished game counts toward a quest, the daily Jlore cap's partial pay, and the quest
 pool as data) moves in its second part.
@@ -769,7 +766,7 @@ outcome (`crates/server/src/economy/grants.rs`); a Roblox script would write the
 
 ### The boundary
 
-`jackioh-wasm-core`'s `economy(call)` takes one `EconomyCall` as JSON and answers one `EconomyAnswer`:
+`economy::boundary::apply` takes one `EconomyCall` and answers one `EconomyAnswer`, here as their JSON:
 
 ```json
 { "call": "openCardPack", "records": { "held": 1, "owned": {}, "cosmetics": { "cards": [], "account": [] },
@@ -781,7 +778,7 @@ outcome (`crates/server/src/economy/grants.rs`); a Roblox script would write the
 
 The calls are `openCardPack`, `openCosmeticPack`, `fillBar`, `levelReward`, `payGame`, `payXp`,
 `startingRewards`, `topUpQuests`, `replaceQuest`, `giveQuest` and `completeQuest`; the answers are `opened`,
-`cosmeticOpened`, `filled`, `reward`, `paid`, `granted` (the writes, in order), `toppedUp` and `refused`. `boundary::apply` is the one function behind it.
+`cosmeticOpened`, `filled`, `reward`, `paid`, `granted` (the writes, in order), `toppedUp` and `refused`. No `jackioh-wasm-core` body binds it since #7929, which removed the one nothing in the browser called; a host that needs it adds the body back as the host contract's item 1 says.
 
 ## `src/deck.rs`
 
@@ -797,6 +794,13 @@ with `random`. `resolve_format(a, b, seed)` is the pick the pair plays, `None` w
 for two `all`s, else a format, two `random`s drawing one from `Format::ALL` on the seed's own
 `{seed}:format` stream, so every replay draws the same. No `jackioh-wasm-core` body calls them yet: the part
 that wires the client adds one as a variant (the host contract, item 1). Tests: `tests/formats.rs`.
+
+## `src/bot_api.rs`: the Bot API's wire (SPEC §9.14, #7858)
+
+`BotScope`, what a bot token may do (`account:read`, `decks:write`, `economy:write`, `play:ranked`, each
+serialized as written), and the `BotApi*` answers of the server's `/api/bot/v1` routes. It decides nothing:
+the server mints, checks and answers (`crates/server/src/bot_api/`), and these types fix the shape a bot's
+author reads in `apps/web/src/wire/generated/`. Each is named `BotApi…`, apart from the ladder bots' `Bot*`.
 
 ## Tests
 

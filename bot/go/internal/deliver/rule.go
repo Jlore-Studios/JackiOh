@@ -41,7 +41,7 @@ func (x *Deliverer) RuleMet(votes *pyjson.Object, difficulty string /* = "medium
 	if reviewrule.Carried(votes) {
 		return true
 	}
-	return reviewrule.Met(reviewrule.Counted(votes, x.Cfg.Pool.FamilyTier), difficulty)
+	return reviewrule.Met(reviewrule.CountedFor(votes, x.Cfg.Pool.FamilyTier, x.Cfg.Pool.SelfApproves), difficulty)
 }
 
 // Vote is Deliverer._vote: record this run's reviewer's verdict on `head`, with its tier and this run's
@@ -322,12 +322,17 @@ func (x *Deliverer) reviewerSetUp(votes *pyjson.Object, difficulty string) bool 
 			}
 		}
 		for _, seat := range x.Cfg.Pool.Seats(provider) {
+			if !x.Cfg.Pool.SelfApproves(py.OrStr(votes.Get("built_by"), "")) &&
+				reviewrule.SelfApproval(py.OrStr(votes.Get("builder"), ""), seat.Family(), seat.Tier) {
+				continue // a medium seat of the builder's own family cannot clear it (#8157)
+			}
 			if slices.Contains(wanted, seat.Tier) && !slices.Contains(available, seat.Tier) {
 				available = append(available, seat.Tier)
 			}
 		}
 	}
-	return reviewrule.Reachable(reviewrule.Counted(votes, x.Cfg.Pool.FamilyTier), available, difficulty)
+	return reviewrule.Reachable(reviewrule.CountedFor(votes, x.Cfg.Pool.FamilyTier, x.Cfg.Pool.SelfApproves),
+		available, difficulty)
 }
 
 // Carried is Deliverer._carried: the issue's labels its pull request starts with, approved or a draft: its

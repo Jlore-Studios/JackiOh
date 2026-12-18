@@ -431,3 +431,36 @@ pub fn not_offered(status: u16, answer: &Value, cosmetic: &dyn std::fmt::Display
         "{cosmetic}: {answer}"
     );
 }
+
+/// SPEC §9.14: an empty test app with the Bot API live and one active account, `account(&app, 1, "Botter")`.
+pub async fn bot_app() -> (Arc<App>, Account) {
+    let mut app = empty_test_app().await;
+    Arc::get_mut(&mut app).expect("the test app has no second handle yet").bot_api_live = true;
+    let owner = account(&app, 1, "Botter").await;
+    (app, owner)
+}
+
+/// A bot token `owner` mints with `scopes` through `POST /api/account/bots`.
+pub async fn mint_bot(app: &Arc<App>, owner: &Account, scopes: &[&str]) -> String {
+    let body = json!({ "name": "runner", "scopes": scopes, "expiresInDays": 30 });
+    let minted = api_expect(201, app, "POST", "/api/account/bots", &owner.token, body).await;
+    minted["token"].as_str().expect("a minted token").to_string()
+}
+
+/// A request under `Authorization: Bot <token>`, with an `Idempotency-Key` when `key` names one.
+pub async fn bot_call(
+    app: &Arc<App>,
+    method: &str,
+    path: &str,
+    token: &str,
+    body: Value,
+    key: Option<&str>,
+) -> (u16, axum::http::HeaderMap, Value) {
+    let mut request = crate::support::deps::json_request(method, path, &body, None, None);
+    let headers = request.headers_mut();
+    headers.insert("authorization", format!("Bot {token}").parse().expect("a header"));
+    if let Some(key) = key {
+        headers.insert("idempotency-key", key.parse().expect("a header"));
+    }
+    crate::support::deps::send(app, request).await
+}

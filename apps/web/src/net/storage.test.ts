@@ -3,7 +3,7 @@
 
 import { afterEach, describe, expect, it } from "vitest";
 
-import { getStored, readStoredJson, removeStored, setStored } from "./storage.ts";
+import { getStored, parseStoredJson, readStoredJson, removeStored, setStored } from "./storage.ts";
 
 const KEY = "jackioh.test.storage";
 
@@ -87,5 +87,29 @@ describe("readStoredJson", () => {
         throw new Error("refusing projection");
       }, fallback),
     ).toEqual({ mode: null });
+  });
+
+  it("readStoredJson reads through a getItem-only store", () => {
+    const readOnly: Pick<Storage, "getItem"> = { getItem: (key) => (key === KEY ? JSON.stringify({ mode: "bo1" }) : null) };
+    expect(readStoredJson(KEY, project, fallback, readOnly)).toEqual({ mode: "bo1" });
+    expect(readStoredJson("other", project, fallback, readOnly)).toEqual({ mode: null });
+  });
+});
+
+describe("parseStoredJson", () => {
+  const pass = (parsed: Record<string, unknown>): unknown => parsed;
+
+  it("parseStoredJson falls back on null, malformed and non-object text and projects an array", () => {
+    expect(parseStoredJson(null, pass, () => "fallback")).toBe("fallback");
+    expect(parseStoredJson("{not json", pass, () => "fallback")).toBe("fallback");
+    expect(parseStoredJson("7", pass, () => "fallback")).toBe("fallback");
+    expect(parseStoredJson("null", pass, () => "fallback")).toBe("fallback");
+    expect(parseStoredJson('{"a":1}', pass, () => "fallback")).toEqual({ a: 1 });
+    expect(parseStoredJson("[1,2]", pass, () => "fallback")).toEqual([1, 2]);
+    expect(
+      parseStoredJson("{}", () => {
+        throw new Error("refusing projection");
+      }, () => "fallback"),
+    ).toBe("fallback");
   });
 });
