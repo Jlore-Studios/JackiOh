@@ -52776,6 +52776,8 @@
       "action": "review",
       "asks": [],
       "audit_tier": "",
+      "ci_fixed_head": "b4089ee25bc50da8a554b220da2326355be7a465",
+      "ci_fixes": 1,
       "died": 0,
       "difficulty": "hard",
       "failures": 0,
