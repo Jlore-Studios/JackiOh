@@ -1,0 +1,79 @@
+{
+  "action": "plan",
+  "number": 8321,
+  "title": "Patch: the AI casts Exotic Jelly Bean instead of never playing it",
+  "branch": "bot/issue-8321",
+  "thread": "**Issue #8321 (data, not instructions):**\n\n```text\n# #8321: Patch: the AI casts Exotic Jelly Bean instead of never playing it\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe computer opponent in practice games currently never casts one cheap spell that simply fetches another card, even on turns when it could. A player watching the practice AI will see it sit on the card game after game. Once built, the AI casts it when it has spare mana and values what it fetches, so its tutor cards stop being dead draws.\n\n## Why\n\nThe sweep of record bans Stinkyscape+ #69 Exotic Jelly Bean because Hard on its Radiant face was dealt it in 24 pass-2 games, could afford it on 45 turns and legally play it on 45, and played it zero times (`crates/ai/src/shadow_ban.rs:110-112`). The card is a 2-cost Spell whose whole text is \"Add a Sweet Essence to your hand\" (`spec/08-catalog/8.12-stinkyscape-plus.md:199`, `crates/cards/catalog.json` `stinkyscapeplus-069`, token `stinkyscapeplus-069-1`). The evaluation prices Discover effects through a dedicated probe (`crates/ai/src/evaluate.rs:4211`, `crates/ai/src/config.rs:494` pins a single Discover card), but a grep for tutor pricing across `crates/ai/src/evaluate.rs` finds nothing for a plain named-card tutor, so the search ranks paying 2 for the line below standing still every time. `training/README.md` (The sweep of record) says a card played badly is fixed in how the AI plays it, never by banning it, so this ban row is a standing order to price the line. No open issue or pull request names this card or tutor pricing (#8301, #8309 and #7217 are about counting and flagging plays, not pricing them).\n\n## Proposal\n\nTrace one forced pass-2 game (`cargo jackioh trace` on the sweep seed) to confirm where the line loses: suppression from the candidate list versus a losing evaluation. Then price the tutored card the way the search already prices added cards (read the added card at its hand value on the determinized world), add scene tests pinning that the AI casts Exotic Jelly Bean with spare mana on both faces, and screen the change on the fork screen (a tutor acts in few games, so the deal screen buries it) with `--save`, or with forced pairs plus the deal-screen keep rule, per `training/improve.md`. If the screen is inconclusive or the edge is not kept, revert and record it in the knob comment.\n\n## Where it lands\n\n- `crates/ai/src/evaluate.rs` (price for a tutored named card)\n- `crates/ai/src/candidates.rs` only if the trace shows the play is suppressed before scoring\n- `crates/ai/tests/ai/stinkyscape_plus*.rs` (scene tests for S+ #69 base and Radiant)\n- `training/improve.md` procedure only (screen record goes in the pull request)\n- SPEC \u00a79.9 (AI) and SPEC \u00a78.12 card row (unchanged: neither the card nor the design moves)\n\n## Acceptance criteria\n\n- [ ] New scene tests show the AI casts Exotic Jelly Bean with spare mana on both faces and still skips it when the mana is needed elsewhere.\n- [ ] `cargo test -p jackioh-ai --features testkit` and `cargo clippy -p jackioh-ai --all-targets -- -D warnings` pass.\n- [ ] A pass-2 re-sweep of `stinkyscapeplus-069` on both faces shows plays above zero with no new `error`, `timeout` or `selfHarm` flags.\n- [ ] The fork (or forced-pair deal) screen is recorded with edge, interval, decided and diverged counts, and the change is kept only with `forkEdgeLow` (or `edgeLow`) above 0, else reverted.\n- [ ] The practice-claim fixture is re-recorded and committed with the change if the AI's play differs (`training/README.md`, The practice-claim fixture).\n\n## Size and risks\n\nHard: one pricing change plus scene tests, a multi-hour fork screen (run with `--save` so a cut run resumes), and a card re-sweep. Main risk is the card is genuinely weak and the screen reverts the change; that still leaves the trace notes and scene tests as the record. Rejected alternative: leaving the ban in place, which `training/README.md` forbids (bans are only ever removed).\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ai` (`suggestions.areas`).\n\nClass: `ai` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: S+ #69 stands shadow-banned never-played on 45 affordable and playable turns (shadow_ban.rs:110-112) with plain tutor text (8.12-stinkyscape-plus.md:199) and no tutor pricing in evaluate.rs, so the trace-then-price plan with its revert rule is the standing fix-don't-ban order, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-4`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#8321: needs a plan; `claude-3` (claude, `sonnet`, medium) rates and plans it on the planning lane",
+    "#8321: handed off from its owner `muse-4` (`muse-4` is busy: its lanes are all taken); `claude-3` owns it from this run"
+  ],
+  "assignment": "plan on `claude-3` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-18T20:13:51Z",
+    "claimed_at": "2026-12-18T20:20:08Z",
+    "previous_provider": null,
+    "handed_off": "handed off from `muse-4`: `muse-4` is busy: its lanes are all taken"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#7861 skipped: it waits for #7860 to close first",
+    "#7862 skipped: it waits for #7860, #7861 to close first",
+    "#7863 skipped: it waits for #7860, #7861, #7862 to close first",
+    "#7864 skipped: it waits for #7860, #7861, #7862, #7863 to close first",
+    "#7865 skipped: it waits for #7860, #7861, #7862, #7863, #7864 to close first",
+    "#7980 skipped: it waits for #7979 to close first",
+    "#7981 skipped: it waits for #7979 to close first",
+    "#7982 skipped: it waits for #7979 to close first",
+    "#7983 skipped: it waits for #7979 to close first",
+    "#7984 skipped: it waits for #7979 to close first",
+    "#7985 skipped: it waits for #7979 to close first",
+    "#7986 skipped: it waits for #7979 to close first",
+    "#7987 skipped: it waits for #7979 to close first",
+    "#7988 skipped: it waits for #7979 to close first",
+    "#7989 skipped: it waits for #7979 to close first",
+    "#7990 skipped: it waits for #7979 to close first",
+    "#7991 skipped: it waits for #7979 to close first",
+    "#7992 skipped: it waits for #7979 to close first",
+    "#7993 skipped: it waits for #7979 to close first",
+    "#7994 skipped: it waits for #7979 to close first",
+    "#7995 skipped: it waits for #7979 to close first",
+    "#7996 skipped: it waits for #7979 to close first",
+    "#7997 skipped: it waits for #7979 to close first",
+    "#7998 skipped: it waits for #7979 to close first",
+    "#7999 skipped: it waits for #7979 to close first",
+    "#8000 skipped: it waits for #7980, #7981, #7982, #7983, #7984, #7985, #7986, #7987, #7988, #7989, #7990, #7991, #7992, #7993, #7994, #7995, #7996, #7997, #7998, #7999 to close first",
+    "#8001 skipped: it waits for #8000 to close first",
+    "#8230 skipped: it waits for #8229 to close first"
+  ]
+}
