@@ -60511,6 +60511,7 @@
     "8199": {
       "action": "build",
       "asks": [],
+      "died": 0,
       "difficulty_by": {
         "at": "2026-12-18T05:26:04Z",
         "difficulty": "medium",
