@@ -134,30 +134,30 @@
   "vainglorious-091": { cast: { motif: "conjure" } }, // Coronation
   "vainglorious-092": { cast: { motif: "conjure" }, aura: { look: "bloom", scope: "zone" } }, // Weapon Infusion
   "vainglorious-093": { cast: { motif: "conjure" }, aura: { look: "bloom", scope: "zone" } }, // Crystal Infusion
-  "vainglorious-094": "none: pending its slice (#7758 stub)", // Phinn
+  "vainglorious-094": "none: keywords and passives only", // Phinn
   "vainglorious-095": { cast: { motif: "conjure" } }, // Craft an Item
   "vainglorious-096": { cast: { motif: "conjure" }, aura: { look: "arcane", scope: "zone" } }, // Hero's Journey
   "vainglorious-096-1": { cry: { motif: "rise" } }, // The Last Hero
   "vainglorious-096-2": { cry: { motif: "conjure" } }, // Heir of the Last Light
   "vainglorious-097": { cry: { motif: "rise" } }, // Deathstalker Dario
-  "vainglorious-097-1": "none: pending its slice (#7758 stub)", // MOUSE
+  "vainglorious-097-1": { death: { motif: "send" } }, // MOUSE
   "vainglorious-097-2": { cast: { motif: "conjure" }, aura: { look: "arcane", scope: "zone" } }, // build-a-companion
   "vainglorious-098": { cast: { motif: "conjure" } }, // ICE
   "vainglorious-099": { cast: { motif: "conjure" } }, // Glory
-  "vainglorious-100": "none: pending its slice (#7758 stub)", // Street Magician
+  "vainglorious-100": { cry: { motif: "conjure" } }, // Street Magician
   "vainglorious-101": { cast: { motif: "conjure" } }, // VG Item Shop
   "vainglorious-102": { cast: { motif: "conjure" } }, // Jamazon Jrime
   "vainglorious-103": { cry: { motif: "conjure" } }, // Crystal Hoarder
   "vainglorious-104": { cry: { motif: "conjure" } }, // Spell Casting Initiate
   "vainglorious-105": { cry: { motif: "conjure" } }, // High Rolling Initiate
-  "vainglorious-106": "none: pending its slice (#7758 stub)", // Lyra
+  "vainglorious-106": { cry: { motif: "seal" } }, // Lyra
   "vainglorious-107": { cry: { motif: "conjure" } }, // Professor's Pet
   "vainglorious-108": { cast: { motif: "conjure" }, aura: { look: "drift", scope: "zone" } }, // War Treads
-  "vainglorious-109": "none: pending its slice (#7758 stub)", // Super Evil GIGAcorp
+  "vainglorious-109": { activate: { motif: "rise" } }, // Super Evil GIGAcorp
   "vainglorious-110": { cast: { motif: "bolt" } }, // Baron's Power Play
   "vainglorious-111": { cry: { motif: "conjure" } }, // Jacobi Trash Plebian
   "vainglorious-112": { cast: { motif: "conjure" } }, // Level Juice
-  "vainglorious-113": "none: pending its slice (#7758 stub)", // Pound Packer
+  "vainglorious-113": { trigger: { motif: "curse" }, activate: { motif: "curse" } }, // Pound Packer
   "vainglorious-114": { cast: { motif: "bolt" } }, // Scout Trap
   "vainglorious-115": { cast: { motif: "conjure" } }, // Scout Mine
   "vainglorious-116": { cast: { motif: "conjure" }, aura: { look: "drift", scope: "zone" } }, // Contraption
@@ -176,7 +176,7 @@
   "vainglorious-129": { cast: { motif: "rise" } }, // 5v5 ARAM
   "vainglorious-130": { cast: { motif: "rise" } }, // 3v3 ARAM
   "vainglorious-131": { cry: { motif: "conjure" } }, // Brazen Billy
-  "vainglorious-132": "none: pending its slice (#7758 stub)", // Turret
+  "vainglorious-132": "none: keywords and passives only", // Turret
   "vainglorious-133": { cast: { motif: "conjure" } }, // Disenchant Button
   "vainglorious-134": { cast: { motif: "conjure" }, aura: { look: "drift", scope: "zone" } }, // Travel Boots
   "vainglorious-135": { cast: { motif: "conjure" }, aura: { look: "drift", scope: "zone" } }, // Journey Boots
@@ -185,9 +185,9 @@
   "vainglorious-138": { cast: { motif: "conjure" } }, // Big Haul
   "vainglorious-139": { cast: { motif: "conjure" } }, // Consumable Subscription
   "vainglorious-140": { cry: { motif: "rise" } }, // Scrappy Inventor
-  "vainglorious-141": "none: pending its slice (#7758 stub)", // Gold Treant
-  "vainglorious-142": "none: pending its slice (#7758 stub)", // Healing Treant
-  "vainglorious-143": "none: pending its slice (#7758 stub)", // Crystal Treant
+  "vainglorious-141": { death: { motif: "conjure" } }, // Gold Treant
+  "vainglorious-142": { death: { motif: "mend" } }, // Healing Treant
+  "vainglorious-143": { death: { motif: "rise" } }, // Crystal Treant
   "vainglorious-144": "none: pending its slice (#7758 stub)", // Weapon Treant
   "vainglorious-145": { cast: { motif: "conjure" } }, // Book of Treants
   "vainglorious-146": { cast: { motif: "rise" } }, // Living Forest
