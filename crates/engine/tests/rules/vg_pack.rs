@@ -335,3 +335,53 @@ mod r7769023_the_packs_contents_land_for_its_opener {
         assert!(ended > 0, "some pack's Spell ends the game");
     }
 }
+
+mod r7769024_each_opening_is_recorded_on_its_openers_side {
+    use jackioh_engine::card_pack::OpenedPack;
+
+    use super::*;
+
+    #[test]
+    fn r7769024_the_opener_keeps_the_whole_pack_as_rolled() {
+        let mut s = board("r7769024");
+        assert_eq!(s.state().players[P1].opened_packs, None);
+        s.play(ICE, json!({}));
+        let packs = s.state().players[P1].opened_packs.clone().expect("a pack opened");
+        assert_eq!(packs.len(), 1);
+        let OpenedPack { set, slots } = &packs[0];
+        assert_eq!(*set, SET);
+        assert_eq!(slots.len(), CARD_PACK_SLOTS);
+        assert!(slots[CARD_PACK_FLOORED_SLOT].rarity >= CARD_PACK_FLOOR_RARITY);
+        assert!(slots.iter().all(|slot| def_of(None, &slot.def_id).set == SET));
+        // Each recorded card is the one that landed: summoned, cast or added to hand.
+        let landed: Vec<&str> = s
+            .events()
+            .iter()
+            .filter_map(|event| match event {
+                GameEvent::Summoned { def_id, .. }
+                | GameEvent::AddedToHand { def_id, .. }
+                | GameEvent::CardResolved { def_id, .. } => Some(def_id.as_str()),
+                _ => None,
+            })
+            .collect();
+        for slot in slots {
+            assert!(landed.contains(&slot.def_id.as_str()), "{} landed", slot.def_id);
+        }
+        assert_eq!(s.state().players[P2].opened_packs, None);
+    }
+
+    #[test]
+    fn r7769024_a_pack_ended_by_its_own_spell_is_recorded_whole() {
+        for n in 0..20 {
+            let mut s = board_with(&format!("r7769024-over-{n}"), ICE_LETHAL);
+            s.play(ICE_LETHAL, json!({}));
+            if s.state().result.is_none() {
+                continue;
+            }
+            let packs = s.state().players[P1].opened_packs.clone().expect("recorded");
+            assert_eq!(packs[0].slots.len(), CARD_PACK_SLOTS, "seed {n}");
+            return;
+        }
+        panic!("no seed ended the game");
+    }
+}

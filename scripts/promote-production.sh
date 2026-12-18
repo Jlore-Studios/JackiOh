@@ -78,7 +78,8 @@
 # token opens for a person's approval, and this merges it seconds later, so each of them (super's,
 # CI's, `pr title`'s, `triage`'s) ends `failure` with no job, as runs 46524254352, 46524253986 and
 # 46524253990 did on #5577 (#6011). Nothing reads those runs: the merge needs no check, and
-# super.yml's report never runs for one. Because production only ever receives merges
+# super.yml's report never runs for one. They stay: the owners keep this pull request (#6011 step 4,
+# 2026-12-18; super.yml's header says why). Because production only ever receives merges
 # of staging's commits (each a commit of main), its files always equal the candidate's; a production
 # that carries anything else (someone committed to it) stops the run before anything is opened, and so does a merge that leaves production
 # different from the candidate. Nothing is ever force-pushed. If production does not exist, only

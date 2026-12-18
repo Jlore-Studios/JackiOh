@@ -190,11 +190,33 @@ function Log({ view: newest, revealed = false }: LogProps): ReactElement {
     latest = { lookup, view, lines, map };
   }
   if (latest !== faceCache) setFaceCache(latest);
-  const shown: Line[] = allEntries.map((entry, at) =>
-    entry.source === null || at < first || at > last
-      ? entry.line
-      : { ...entry.line, face: latest.map.get(entry.source) ?? null },
-  );
+  // #8219: mounted window rows keep their wrapper while the source line and face are identical, so `LogItem`'s memo skips them; the map resets with the face cache.
+  type RowCacheEntry = { line: LogLine | null; face: LoggedLine["face"]; row: Line };
+  type RowCache = {
+    lookup: CardLookup | null;
+    view: PlayerView;
+    lines: readonly (LogLine | null)[];
+    map: ReadonlyMap<string, RowCacheEntry>;
+  };
+  const [rowCache, setRowCache] = useState<RowCache>(() => ({ lookup, view, lines, map: new Map() }));
+  let latestRows = rowCache;
+  if (rowCache.lookup !== lookup || rowCache.view !== view || rowCache.lines !== lines) {
+    latestRows = { lookup, view, lines, map: new Map() };
+  }
+  let filled: Map<string, RowCacheEntry> | null = null;
+  const shown: Line[] = allEntries.map((entry, at) => {
+    if (entry.source === null || at < first || at > last) return entry.line;
+    const source = lines[entry.source] ?? null;
+    const face = latest.map.get(entry.source) ?? null;
+    const cached = latestRows.map.get(entry.line.key);
+    if (cached !== undefined && cached.line === source && cached.face === face) return cached.row;
+    const row: Line = { ...entry.line, face };
+    if (filled === null) filled = new Map(latestRows.map);
+    filled.set(entry.line.key, { line: source, face, row });
+    return row;
+  });
+  if (filled !== null) latestRows = { lookup, view, lines, map: filled };
+  if (latestRows !== rowCache) setRowCache(latestRows);
   // A window that moved re-pins only a pinned list (pinnedRef, above).
   useLayoutEffect(() => {
     const list = listRef.current;

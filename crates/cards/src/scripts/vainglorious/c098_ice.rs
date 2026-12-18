@@ -1,5 +1,7 @@
 //! SPEC §8.16 VG #98 ICE (R5865100, R7780006, R7760000, R7769020).
-//! Once Per Game; engine E's pack of the set of the play before it, Core with none (R7780006). The win grant waits (VG4).
+//! Once Per Game; engine E's pack of the set of the play before it, Core with none (R7780006). "You keep them if you
+//! win": the opening is recorded on its opener's side (R7769024) and the server grants a ranked winner its cards
+//! (R7769025, R7769026).
 
 use jackioh_engine::effects::{OpenCardPackArgs, open_card_pack};
 use jackioh_engine::prelude::*;
