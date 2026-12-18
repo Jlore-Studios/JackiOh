@@ -59652,6 +59652,8 @@
       "owner_why": "it suggested it (`suggestions.survey_on`)"
     },
     "8195": {
+      "action": "review",
+      "asks": [],
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-18T02:46:41Z",
@@ -59665,8 +59667,13 @@
         "trail": "sh: {\"command\": \"cd /home/runner/work/_temp/work/item-7859; timeout 1200 cargo jackioh spec check 2>&1 | tail -15\", \"timeout\": 1250000}\n- said: Spec check passes. Now clippy and the comments check.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7859; timeout 1500 cargo clippy -p jackioh-server -p jackioh-shared -p jackioh-wasm-core --all-targets -- -D warnings 2>&1 | grep -E \\\"^(error|warnin\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7859; timeout 600 cargo jackioh comments check 2>&1 | tail -15; timeout 300 cargo jackioh patches check 2>&1 | tail -3\", \"timeout\": 900000}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7859; git diff -U0 crates/shared | grep -E \\\"^\\\\+.*//\\\" | awk '{print length($0) \\\": \\\" $0}' | cut -c1-200\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7859; python3 - <<'EOF'\\np='crates/shared/src/host/duel.rs'\\ns=open(p).read()\\ndef rep(old,new):\\n global s\\n assert s.count(old)==1, old\\n s=s.repla\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7859; grep -n \\\"//\\\" crates/server/src/bot_api/seat.rs | head -60\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7859; python3 - <<'EOF'\\nimport re\\ndef edit(p, pairs):\\n s=open(p).read()\\n for old,new in pairs:\\n assert s.count(old)==1, (p, old)\\n s=s.replace(o\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7859; echo \\\"- run 2: spec check ok, clippy (server/shared/wasm-core) ok, comments check ok after trimming comments. Running full shared + server sui\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7859; grep -n \\\"^test\\\\|^name\\\\|^tests\\\\|^manifest\\\" .github/ci/rust-test.toml | head -60\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7859; timeout 3000 cargo test -p jackioh-server --config profile.test.package.jackioh-engine.opt-level=1 --config profile.test.package.jackioh-cards.\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7859; sleep 240; timeout 2400 cargo test --workspace --exclude jackioh-engine --exclude jackioh-cards --exclude jackioh-server --exclude jackioh-ai -\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7859; git diff --stat | tail -5; git status --short | grep \\\"^??\\\"\"}\n- Bash: {\"command\": \"sleep 420; grep -E \\\"test result|FAILED|panicked|EXIT\\\" /tmp/rest-tests.log | head -30; grep -E \\\"test result|FAILED|EXIT\\\" /tmp/server-tests.log | head\", \"timeout\": 500000}\n- Bash: {\"command\": \"grep -n \\\"helpers_each_server_test_takes\\\" -A30 /tmp/server-tests.log | grep -v \\\"^--$\\\" | head -50\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7859; grep -n \\\"fn helpers_each_server_test_takes_its_shared_helpers_from_their_home\\\" -B5 -A40 crates/server/tests/support/shared_helpers.rs | head \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7859; grep -n \\\"names:\\\" -B2 crates/server/tests/support/shared_helpers.rs | head -40\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7859; sed -n 25,80p crates/server/tests/support/shared_helpers.rs\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7859; sed -i 's/\\\\btable((/token_match((/g; s/^async fn table(/async fn token_match(/' crates/server/tests/actor/bot_token_seat.rs; grep -n \\\"fn toke\u2026\n- Bash: {\"command\": \"sleep 300; grep -E \\\"test result|FAILED|EXIT|^failures\\\" /tmp/server-tests.log | head -20\", \"timeout\": 400000}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7859; grep -A2 \\\"^\\\\[\\\\[test\\\\]\\\\]\\\" crates/server/Cargo.toml | grep name; grep \\\"Running\\\" /tmp/server-tests.log\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7859; timeout 1500 cargo test -p jackioh-server --config profile.test.package.jackioh-engine.opt-level=1 --config profile.test.package.jackioh-cards.\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7859; md5sum apps/web/src/wire/generated/{ActionAnswer,DuelHost,DuelSetup,Loadout,TimerKey}.ts > /tmp/md5a; timeout 900 cargo test -p jackioh-shared \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7859; timeout 2000 cargo test -p jackioh-server --config profile.test.package.jackioh-engine.opt-level=1 --config profile.test.package.jackioh-cards.\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7859; ls apps/web/src/wasm/pkg 2>/dev/null | head -3; timeout 600 pnpm --dir apps/web typecheck 2>&1 | tail -8\", \"timeout\": 650000}\n- Bash: {\"command\": \"grep -E \\\"test result|FAILED|EXIT\\\" /tmp/store-tests.log | head\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7859; cargo fmt --check && echo FMT-OK; timeout 1200 cargo clippy -p jackioh-server -p jackioh-shared -p jackioh-wasm-core --all-targets -- -D warnin\u2026\n- Bash: {\"command\": \"grep -E \\\"FAILED|EXIT|panicked\\\" /tmp/rest-tests.log | head; grep -c \\\"test result: ok\\\" /tmp/rest-tests.log; cd /home/runner/work/_temp/work/item-7859; timeout 1200 cargo clippy -p jack\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7859; timeout 1200 cargo clippy -p jackioh-server --all-targets --message-format short -- -D warnings 2>&1 | grep -E \\\"^crates\\\" | head\", \"timeout\": \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7859; sed -n 269,273p crates/server/tests/actor/bot_token_seat.rs; sed -i '271s/serde_json::to_value(&folded.state.result)/serde_json::to_value(folde\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7859; cargo fmt --check && echo FMT-OK; timeout 1200 cargo clippy -p jackioh-server -p jackioh-shared -p jackioh-wasm-core --all-targets --message-fo\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-7859; python3 - <<'EOF'\\np='.bot-notes.md'\\ns=open(p).read()\\ni=s.index(\\\"## State\\\"); j=s.index(\\\"## Log\\\")\\ns=s[:i]+\\\"\\\"\\\"## State\\n\\n- Run 2 (opus\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch (part 2 of 8): bot seats on the match socket: legal frames, the automated seat, pacing\"} --> Bot tokens can now take a seat on `/ws/match`, behind `BOT_API_LIVE`. A bot's socket gets its own `legal` frame. A seat a token drives is marked `automated` in t\u2026"
       },
       "issue": 7859,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
+      "pending_request": false,
+      "provider": "claude-6",
       "queued_at": "2026-12-18T04:46:53Z",
+      "run_id": "pending:7c6a7f02-1797570582",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17196615264,
@@ -59684,6 +59691,9 @@
         "provider": "claude-7",
         "run": "50212036678"
       },
+      "started_at": "2026-12-18T05:10:33Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -59933,9 +59943,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-18T05:05:58Z",
+    "at": "2026-12-18T05:10:33Z",
     "url": "",
-    "what": "plan #8198 on claude-3"
+    "what": "review #8195 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-18T04:55:53Z",
