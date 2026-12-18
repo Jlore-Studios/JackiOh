@@ -146,6 +146,35 @@ pub const GLITCH_DEF_ID: &str = "classic-t-glitch";
 pub const GLITCH_ODDS_PER_SYSTEM_PLAY: i32 = 1;
 /// R673: "a 1/10000 chance".
 pub const GLITCH_ODDS_DENOMINATOR: i32 = 10000;
+// The rare rolls (#8190).
+/// R8190001: Felinor Companion's roll: 0 is GIGA Felinor, 1 a Felinor Token, the rest its pick.
+pub const FELINOR_COMPANION_ODDS_DENOMINATOR: i32 = 200;
+/// R8190001: what its roll may summon, in roll order.
+pub const FELINOR_COMPANION_RARE_DEF_IDS: [&str; 2] = ["felinorsvshumans-089", "core-t-felinor"];
+/// R8190002: Wardrum Blob's odds of casting Edge of the Universe.
+pub const WARDRUM_ESCAPE_ODDS_DENOMINATOR: i32 = 1000;
+/// R8190002: Edge of the Universe.
+pub const EDGE_OF_THE_UNIVERSE_DEF_ID: &str = "stinkyscape-148-1";
+/// R8190003: a Rush Token's odds of being GIGA.
+pub const GIGA_RUSH_ODDS_DENOMINATOR: i32 = 1000;
+/// R8190003: T-rush.
+pub const RUSH_TOKEN_DEF_ID: &str = "core-t-rush";
+/// R8190004: an offering's odds of Glitches.
+pub const MARKET_GLITCH_ODDS_DENOMINATOR: i32 = 10000;
+/// R8190005: a Warhero Token's odds of being a Tag.
+pub const WARHERO_TAG_ODDS_DENOMINATOR: i32 = 100;
+/// R8190005, R8190008: the hidden Warhero Token Tag.
+pub const WARHERO_TAG_DEF_ID: &str = "stinkyscapeplus-t-warhero-token-tag";
+/// R8190006: an Auspicious Rock's odds of Cosmic Jade.
+pub const COSMIC_JADE_ODDS_DENOMINATOR: i32 = 1000;
+/// R8190006, R8190008: the hidden Cosmic Jade.
+pub const COSMIC_JADE_DEF_ID: &str = "meditative-039-6";
+/// R8190007: the Jade Counter at which its player becomes a Jade Beauty.
+pub const JADE_BECOME_AT: i32 = 100;
+/// R8190000: the engine rolls' side streams.
+pub const GIGA_RUSH_STREAM: &str = ":giga-rush";
+pub const MARKET_GLITCH_STREAM: &str = ":market-glitch";
+pub const WARHERO_TAG_STREAM: &str = ":warhero-tag";
 /// R676: Glitch's four outcomes in the issue's order, drawn uniformly by the match rng.
 pub const GLITCH_OUTCOMES: &[GlitchOutcome] = &[
     GlitchOutcome::Reset,

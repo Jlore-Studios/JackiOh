@@ -153,6 +153,10 @@ export const testid = {
   marketBuy: (offer: number): string => `market-buy-${offer}`,
   /** R3768000: the line a press on a greyed "Buy" shows under it, the view's `reason` for lot `offer`. */
   marketReason: (offer: number): string => `market-reason-${offer}`,
+  /** R8190007: the Jade Beauty portrait over the `side` hero's own. */
+  jadeBeauty: (side: Side): string => `jade-beauty-${side}`,
+  /** R8190004: the Glitch hovering over the Marketplace's lot `offer`. */
+  marketGlitch: (offer: number): string => `market-glitch-${offer}`,
   /** R7580003: a Buffed lot `offer`'s Buffs, a line each, under its price. */
   marketBuffs: (offer: number): string => `market-buffs-${offer}`,
   /** The line a press on a craft keyword block its type cannot take shows under the keyword row (CraftEditor.tsx). */

@@ -2566,6 +2566,12 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
         "fragment:balance-changes-iii-cooldown-trade-tribute",
         crate::scripts::classic::c060_pile_on::script_before_7203,
     ),
+    // #7203's fourth part (R767000), R7203032.
+    (
+        c086_prototype_x2::ID,
+        "fragment:prototype-x2-tribute-x",
+        c086_prototype_x2::script_before_7203,
+    ),
     // R7373000.
     (
         crate::scripts::stinkyscape::c144_prepare_for_liftoff::ID,
@@ -2751,6 +2757,22 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
         crate::scripts::stinkyscape_plus::c155_the_far_vagabond::ID,
         "fragment:terminus-starships-gain-stinkyscape-plus-pieces",
         crate::scripts::stinkyscape_plus::c155_the_far_vagabond::script_before_7203,
+    ),
+    // #8190 (R8190001, R8190002, R8190006): the scripts before their rare rolls.
+    (
+        crate::scripts::felinors_vs_humans::c057_3_felinor_companion::ID,
+        "fragment:six-rare-rolls",
+        crate::scripts::felinors_vs_humans::c057_3_felinor_companion::script_kept_8190,
+    ),
+    (
+        crate::scripts::stinkyscape::c147_2_wardrum_blob::ID,
+        "fragment:six-rare-rolls",
+        crate::scripts::stinkyscape::c147_2_wardrum_blob::script_kept_8190,
+    ),
+    (
+        crate::scripts::meditative::c039_1_auspicious_rock::ID,
+        "fragment:six-rare-rolls",
+        crate::scripts::meditative::c039_1_auspicious_rock::script_kept_8190,
     ),
     // #7905 (R7905000): Black Hole passing Dormant piles by.
     (
