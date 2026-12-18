@@ -280,7 +280,9 @@ queue whose checks never report takes every pull request out at the timeout.
 
 It builds three pull requests at a time (`max_entries_to_build`, five until #3292's follow-up: five
 builds of about 40 jobs each overran the 12 hosted runners CI keeps, and a failure at the front threw
-away the four behind it). An `apply` from before that change shows it as `1 to change`, the
+away the four behind it). It stays three after the shared Rust build (#6040, #6042 step 3): from
+2026-12-14 to 12-18, 38 of the 60 builds the queue threw away were restarts behind an entry that left,
+which more builds at once would multiply. An `apply` from before that change shows it as `1 to change`, the
 `main_merge_queue` ruleset updated in place.
 
 When a pull request leaves the queue, the queue builds every one behind it again, and GitHub leaves
