@@ -32,20 +32,21 @@ use crate::config::{
     TERMS_VERSION, USERNAME_DEFAULT_BASE,
 };
 use crate::db::store::{
-    ActionTimingRow, BatchFolded, BotDeck, BotRating, BotRow, BotState, CardFiling, CardRows, CodeAttempt,
-    CodeAttemptResult, CollectionEntry, CollectionGrant, ConsentRow, Db, DeckVersion, DeckVersionOutcome,
-    EmoteEventRow, FavoriteCard, FoldedRecords, FrozenTrio, FunStats, GameRecordQuery, InviteCluster,
-    InviteCode, LastBoardEntry, LastBoardKind, LoadoutSample, MatchActionRow, MatchCheckpointRow,
-    MatchClocks, MatchPhase, MatchPortraits, MatchRow, MatchSeats, MatchSignalRow, MatchStatus, NewBot,
-    PlayTelemetry, PlayerSettingsLimits, PlayerSettingsMergeInput, PlayerSettingsMergeOutcome,
-    PlayerSettingsRow, PlayerStatsListOptions, PlayerStatsRow, Profile, ProfileCreateInput, ProfileKind,
-    ProfileRecord, ProfileStatus, PublicPlayerSummary, QueueMode, QueueReadout, RatedGameRow,
-    RedeemInviteCodeInput, RedeemResult, ReplayCursor, ReplayListRow, ReplayRow, ResultRow,
-    RetentionPurgeInput, RetentionPurgeResult, Room, SavedDeck, SavedTrio, Season, SeasonStanding,
-    SeatedProfile, SeriesRow, SeriesStatus, SignalOutcomeRow, StatsAnswerRow, StatsTotalsQuery, StoreError,
-    TermsAcceptanceRow, TermsSource, Ticket, TicketStatus, TicketWait, TrioUpsertOutcome, TutorialMergeInput,
-    TutorialMergeOutcome, TutorialProgressRow, UnreadableGameRecord, UpsertOutcome, UsernameClaim,
-    UsernameClaimOutcome, add_card_total, deck_version_step, rollable, thin_stats, totals_read,
+    ActionTimingRow, BatchFolded, BotDeck, BotRating, BotRow, BotState, CardFiling, CardRows, CardRowsByKey,
+    CodeAttempt, CodeAttemptResult, CollectionEntry, CollectionGrant, ConsentRow, Db, DeckVersion,
+    DeckVersionOutcome, EmoteEventRow, FavoriteCard, FoldedRecords, FrozenTrio, FunStats, GameRecordQuery,
+    InviteCluster, InviteCode, LastBoardEntry, LastBoardKind, LoadoutSample, MatchActionRow,
+    MatchCheckpointRow, MatchClocks, MatchPhase, MatchPortraits, MatchRow, MatchSeats, MatchSignalRow,
+    MatchStatus, NewBot, PlayTelemetry, PlayerSettingsLimits, PlayerSettingsMergeInput,
+    PlayerSettingsMergeOutcome, PlayerSettingsRow, PlayerStatsListOptions, PlayerStatsRow, Profile,
+    ProfileCreateInput, ProfileKind, ProfileRecord, ProfileStatus, PublicPlayerSummary, QueueMode,
+    QueueReadout, RatedGameRow, RedeemInviteCodeInput, RedeemResult, ReplayCursor, ReplayListRow, ReplayRow,
+    ResultRow, RetentionPurgeInput, RetentionPurgeResult, Room, SavedDeck, SavedTrio, Season, SeasonStanding,
+    SeatedProfile, SeriesRow, SeriesStatus, SignalOutcomeRow, StatsAnswerRow, StatsRows, StatsTotalsQuery,
+    StoreError, TermsAcceptanceRow, TermsSource, Ticket, TicketStatus, TicketWait, TrioUpsertOutcome,
+    TutorialMergeInput, TutorialMergeOutcome, TutorialProgressRow, UnreadableGameRecord, UpsertOutcome,
+    UsernameClaim, UsernameClaimOutcome, add_card_total, deck_version_step, rollable, thin_stats,
+    totals_read,
 };
 use crate::ranked::glicko2::Glicko;
 use crate::ranked::ladder::{Ladder, SeasonRank};
@@ -2920,6 +2921,36 @@ pub fn stats_totals_roll_up(
         }
     }
     Ok(moved)
+}
+
+/// SPEC §11 R8150001: as `Tx::stats_rows_export`.
+pub fn stats_rows_export(f: &mut FakeTx<'_>, source: GameSource) -> Result<StatsRows, StoreError> {
+    call(f, "statsTotals.export")?;
+    let tables = f.tables();
+    let of = |rows: &CardRowsByKey| -> CardRowsByKey {
+        rows.iter()
+            .filter(|(key, _)| key.source == source)
+            .map(|(key, cards)| (key.clone(), cards.clone()))
+            .collect()
+    };
+    let held = &tables.stats_totals;
+    Ok(StatsRows {
+        totals: StatsTotals {
+            records: (held.records.iter())
+                .filter(|(key, _)| key.source == source)
+                .map(|(key, records)| (key.clone(), *records))
+                .collect(),
+            cards: of(&held.cards),
+            lists: IndexMap::new(),
+            game_totals: (held.game_totals.iter())
+                .filter(|(key, _)| key.source == source)
+                .map(|(key, total)| (key.clone(), total.clone()))
+                .collect(),
+        },
+        thin: of(&tables.stats_thin),
+        rollups: of(&tables.stats_rollups),
+        batches: tables.game_record_batches.clone(),
+    })
 }
 
 pub fn stats_card_patches_held(f: &mut FakeTx<'_>, patches: &[String]) -> Result<Vec<String>, StoreError> {

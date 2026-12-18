@@ -1055,6 +1055,17 @@ pub fn add_card_total(cards: &mut IndexMap<String, CardTotal>, card: String, tot
 /// first, with drills) or `card_thin_tallies` (each version's breakdowns alone, `thin_stats`).
 pub type CardRowsByKey = IndexMap<TotalsKey, IndexMap<String, CardTotal>>;
 
+/// SPEC §11 R8150001: one source's statistics rows as the tables hold them (`Tx::stats_rows_export`): the
+/// three totals tables in one, each unrolled version's card totals with their drills, the rolled versions'
+/// rows apart, and every batch folded with its records.
+#[derive(Clone, Debug, PartialEq, Default)]
+pub struct StatsRows {
+    pub totals: StatsTotals,
+    pub thin: CardRowsByKey,
+    pub rollups: CardRowsByKey,
+    pub batches: IndexMap<String, usize>,
+}
+
 /// R1044000: `query`'s totals out of `held` (the three totals tables in one) and the rolled versions' rows,
 /// filed as Postgres files them (#8053; R5174000, R5368000): records and game totals by key, then each
 /// card total under the patch `query.cards` files it in, each key's rolled rows after it, turns and
@@ -2785,6 +2796,12 @@ impl Tx<'_> {
     /// once rolled up, until a record folds under it again). The totals' generation stays: no figure moves.
     pub async fn stats_totals_roll_up(&mut self, version: &str, filing: &CardFiling) -> StoreResult<u64> {
         dispatch!(self, stats_totals_roll_up(version, filing))
+    }
+
+    /// SPEC §11 R8150001: `source`'s rows of the statistics tables, read whole and kept apart as they are
+    /// held, for `stats-export`.
+    pub async fn stats_rows_export(&mut self, source: GameSource) -> StoreResult<StatsRows> {
+        dispatch!(self, stats_rows_export(source))
     }
 
     /// R5368000: those of `patches`, in order, with a `card_tallies` or `card_totals` row to roll up.

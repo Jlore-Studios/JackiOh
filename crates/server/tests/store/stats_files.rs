@@ -5,11 +5,16 @@ use std::path::{Path, PathBuf};
 use indexmap::{IndexMap, IndexSet};
 use serde_json::{Value, json};
 
+use jackioh_engine::wire::stats::{PatchStep, PatchTier};
 use jackioh_engine::wire::{CardTotal, GameMode, GameRecord, SourceFilter, StatsTotals};
+use jackioh_server::cli::import_dev_records::{batch_named, import_dev_records_totals_as};
+use jackioh_server::cli::stats_files::{
+    FoldArgs, FoldReport, SeedReport, fold_file, fold_lines, parse_fold_args, seed,
+};
 use jackioh_server::config::STATS_FILES_FORMAT;
 use jackioh_server::db::stats_files::{INDEX_FILE, StatsFilesAt, StatsIndex, StatsTables};
 use jackioh_server::db::store::{
-    CardFiling, CardFolds, CardRows, CardRowsByKey, MERGED_PATCH, StatsTotalsQuery, add_card_total,
+    CardFiling, CardFolds, CardRows, CardRowsByKey, Db, MERGED_PATCH, StatsTotalsQuery, add_card_total,
 };
 
 fn record(id: &str, patch: &str, mode: &str, winner: &str, partial: Value) -> GameRecord {
@@ -228,5 +233,177 @@ async fn r8150000_a_directory_in_another_format_is_refused() {
         .await
         .expect_err("another format is refused");
     assert!(refused.to_string().contains("format"), "{refused}");
+    std::fs::remove_dir_all(&dir).ok();
+}
+
+/// A record file as the build writes one, each line marked (R1371000).
+fn lines(records: &[GameRecord]) -> String {
+    records.iter().map(jackioh_cards::versions::game_record_line).collect::<Vec<_>>().join("\n")
+}
+
+fn day(patch: &str, games: usize) -> Vec<GameRecord> {
+    (0..games)
+        .map(|i| {
+            let mode = if i % 2 == 0 { "random" } else { "bo1" };
+            let winner = if i % 3 == 0 { "p2" } else { "p1" };
+            record(&format!("dev:{patch}:gather:{i}"), patch, mode, winner, json!({}))
+        })
+        .collect()
+}
+
+async fn stored(db: &Db, query: &StatsTotalsQuery) -> StatsTotals {
+    let mut tx = db.begin(None).await.expect("a transaction");
+    let totals = tx.stats_totals_load(query).await.expect("the store reads");
+    tx.commit().await.expect("committed");
+    totals
+}
+
+fn index_of(dir: &Path) -> StatsIndex {
+    serde_json::from_slice(&std::fs::read(dir.join(INDEX_FILE)).expect("the index")).expect("an index")
+}
+
+#[tokio::test]
+async fn r8150002_days_folded_into_the_files_read_as_the_store_folds_them_and_each_folds_once() {
+    let db = Db::fake();
+    let dir = temp_dir();
+    let mut second = day("v0.2.5", 7);
+    second.push(second[2].clone());
+    let days = [("gather-day:2026-12-16:v0.2.4", day("v0.2.4", 8)), ("gather-day:2026-12-17:v0.2.5", second)];
+    for (name, records) in &days {
+        let text = lines(records);
+        let report = fold_file(&dir, &text, batch_named(name), false, &[]).expect("the day folds");
+        let into_store =
+            import_dev_records_totals_as(&db, &text, batch_named(name)).await.expect("the store folds");
+        let outcome = report.outcome.expect("a batch");
+        assert_eq!(
+            (outcome.read, outcome.folded, outcome.left_out, outcome.again),
+            (into_store.read, into_store.folded, into_store.left_out, false),
+            "{name}"
+        );
+    }
+    let at = StatsFilesAt::Dir(dir.clone());
+    for asked in queries() {
+        assert_eq!(at.read(&asked).await.expect("the files read"), stored(&db, &asked).await, "{asked:?}");
+    }
+    let index = index_of(&dir);
+    assert_eq!((index.generation, index.batches.len()), (2, 2));
+
+    let again = fold_file(&dir, &lines(&days[0].1), batch_named(days[0].0), false, &[]).expect("read again");
+    let outcome = again.outcome.clone().expect("the batch is named");
+    assert_eq!((outcome.folded, outcome.left_out, outcome.again), (0, 8, true));
+    assert_eq!(index_of(&dir), index, "a batch folded again changes nothing");
+    assert_eq!(
+        fold_lines(&again),
+        vec![format!(
+            "stats:fold: read 8 records; this file (batch {}) was folded before, so nothing was folded",
+            batch_named(days[0].0)
+        )]
+    );
+    std::fs::remove_dir_all(&dir).ok();
+}
+
+#[test]
+fn r8150002_a_fold_rewrites_only_the_versions_its_records_name() {
+    let dir = temp_dir();
+    fold_file(&dir, &lines(&day("v0.2.4", 6)), batch_named("a"), false, &[]).expect("folds");
+    let part = dir.join("cards/v0.2.4.0.json.gz");
+    let before = std::fs::read(&part).expect("v0.2.4's part");
+    let report = fold_file(&dir, &lines(&day("v0.2.5", 6)), batch_named("b"), false, &[]).expect("folds");
+    assert_eq!(std::fs::read(&part).expect("v0.2.4's part"), before, "an untouched version's part");
+    assert_eq!(
+        fold_lines(&report),
+        vec![format!(
+            "stats:fold: read 6 records, folded 6 into the totals, left out 0 already folded (batch {})",
+            batch_named("b")
+        )]
+    );
+    let tables = StatsTables::read_dir(&dir).expect("reads");
+    let versions: IndexSet<&str> = tables.totals.cards.keys().map(|key| key.patch.as_str()).collect();
+    assert_eq!(versions, IndexSet::from(["v0.2.4", "v0.2.5"]));
+    std::fs::remove_dir_all(&dir).ok();
+}
+
+#[test]
+fn r8150002_staging_s_fold_leaves_out_the_versions_before_the_newest_major() {
+    let history: Vec<PatchStep> = [("v0.2.4", PatchTier::Major), ("v0.3.0", PatchTier::Major)]
+        .into_iter()
+        .map(|(version, tier)| PatchStep { version: version.to_owned(), tier, plays: Vec::new() })
+        .collect();
+    let dir = temp_dir();
+    let older = fold_file(&dir, &lines(&day("v0.2.4", 3)), batch_named("old"), true, &history).expect("read");
+    assert_eq!(older, FoldReport { left: 3, outcome: None });
+    assert_eq!(
+        fold_lines(&older),
+        vec![
+            "stats:fold: left out 3 records of versions before the newest major (R6008000)".to_owned(),
+            "stats:fold: nothing is left to fold, so no batch was claimed".to_owned(),
+        ]
+    );
+    assert!(!dir.join(INDEX_FILE).exists(), "no batch was claimed");
+    let mut both = day("v0.2.4", 3);
+    both.extend(day("v0.3.0", 4));
+    let report = fold_file(&dir, &lines(&both), batch_named("both"), true, &history).expect("folds");
+    assert_eq!((report.left, report.outcome.map(|outcome| outcome.folded)), (3, Some(4)));
+    assert!(index_of(&dir).versions.keys().eq(["v0.3.0"]));
+    std::fs::remove_dir_all(&dir).ok();
+}
+
+#[test]
+fn r8150002_stats_fold_needs_a_directory_and_a_file() {
+    let argv = |words: &[&str]| words.iter().map(|word| (*word).to_owned()).collect::<Vec<_>>();
+    assert_eq!(
+        parse_fold_args(&argv(&[
+            "--dir",
+            "stats",
+            "--batch-name",
+            "gather-day:d:v",
+            "--newest-major-only",
+            "day.jsonl"
+        ]))
+        .expect("staging's fold"),
+        FoldArgs {
+            dir: "stats".to_owned(),
+            path: "day.jsonl".to_owned(),
+            batch_name: Some("gather-day:d:v".to_owned()),
+            newest_major_only: true,
+        }
+    );
+    for refused in [
+        vec!["day.jsonl"],
+        vec!["--dir", "stats"],
+        vec!["--dir", "--batch-name", "x", "day.jsonl"],
+        vec!["--dir", "stats", "a.jsonl", "b.jsonl"],
+        vec!["--dir", "stats", "--totals-only", "day.jsonl"],
+    ] {
+        assert!(parse_fold_args(&argv(&refused)).is_err(), "{refused:?}");
+    }
+}
+
+#[test]
+fn r8150002_a_fold_refuses_what_stats_import_refuses_and_writes_nothing() {
+    let dir = temp_dir();
+    let live =
+        record("5f0c3c1e-0000-4000-8000-000000000001", "v0.2.4", "bo1", "p1", json!({ "source": "live" }));
+    assert!(fold_file(&dir, &lines(&[live]), batch_named("live"), false, &[]).is_err());
+    assert!(!dir.exists(), "a refused file writes nothing");
+}
+
+#[tokio::test]
+async fn r8150001_a_seed_writes_the_store_s_development_games_to_a_new_directory_only() {
+    let db = Db::fake();
+    let text = lines(&day("v0.2.4", 6));
+    import_dev_records_totals_as(&db, &text, batch_named("gather-day:d:v0.2.4"))
+        .await
+        .expect("the store folds");
+    let dir = temp_dir();
+    let report = seed(&db, &dir).await.expect("the seed writes");
+    assert_eq!(report, SeedReport { versions: 1, rolled: 0, batches: 1 });
+    let every = query(None, true, CardRows::All);
+    assert_eq!(StatsFilesAt::Dir(dir.clone()).read(&every).await.expect("read"), stored(&db, &every).await);
+    // The batch came along, so the day folds nothing twice.
+    let again = fold_file(&dir, &text, batch_named("gather-day:d:v0.2.4"), false, &[]).expect("read");
+    assert!(again.outcome.is_some_and(|outcome| outcome.again));
+    let refused = seed(&db, &dir).await.expect_err("a directory with an index is refused");
+    assert!(refused.to_string().contains("R8150001"), "{refused}");
     std::fs::remove_dir_all(&dir).ok();
 }

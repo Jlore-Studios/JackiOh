@@ -31,8 +31,8 @@ use uuid::Uuid;
 
 use jackioh_engine::wire::{
     CardChoices, CardStats, CardTotal, CoCount, DrillCount, FaceDrills, FirstMet, FirstSeen, GameEventType,
-    GameRecord, ListTotal, PortraitId, RecordsKey, SourceFilter, Sparse, StatsFace, StatsTotals, SwingSums,
-    SwingTally, Tally, TotalsKey, parse_game_record, portrait_or_default, sources_of,
+    GameRecord, GameSource, ListTotal, PortraitId, RecordsKey, SourceFilter, Sparse, StatsFace, StatsTotals,
+    SwingSums, SwingTally, Tally, TotalsKey, parse_game_record, portrait_or_default, sources_of,
 };
 use jackioh_engine::{Action, Format, FormatPick, LastBoardEntry, LeanPick, PlayerId, WinRateTable};
 use jackioh_shared::host::daily::{DailyBoard, DailyClock};
@@ -57,10 +57,10 @@ use crate::db::store::{
     QueueMode, QueueReadout, RatedGameRow, RatedSide, RedeemInviteCodeInput, RedeemResult, ReplayCursor,
     ReplayListRow, ReplayRow, ResultRow, RetentionPurgeInput, RetentionPurgeResult, Room, SavedDeck,
     SavedTrio, Season, SeasonStanding, SeatedProfile, SeriesRow, SeriesSide, SignalOutcomeRow,
-    StatsAnswerRow, StatsTotalsQuery, StoreError, TermsAcceptanceRow, TermsSource, Ticket, TicketStatus,
-    TicketWait, TrioUpsertOutcome, TutorialHiddenChoice, TutorialMergeInput, TutorialMergeOutcome,
-    TutorialProgressRow, UnreadableGameRecord, UpsertOutcome, UsernameClaim, UsernameClaimOutcome,
-    add_card_total, deck_version_step, rollable,
+    StatsAnswerRow, StatsRows, StatsTotalsQuery, StoreError, TermsAcceptanceRow, TermsSource, Ticket,
+    TicketStatus, TicketWait, TrioUpsertOutcome, TutorialHiddenChoice, TutorialMergeInput,
+    TutorialMergeOutcome, TutorialProgressRow, UnreadableGameRecord, UpsertOutcome, UsernameClaim,
+    UsernameClaimOutcome, add_card_total, deck_version_step, rollable,
 };
 use crate::loadout::{DeckSlots, Loadout};
 use crate::ranked::glicko2::Glicko;
@@ -6169,6 +6169,104 @@ pub async fn stats_totals_load(
         cards.shrink_to_fit();
     }
     Ok(totals)
+}
+
+/// SPEC §11 R8150001: `stats_rows_export`'s read of one table's card rows over `$1`, the sources: `None`
+/// `card_tallies` with `card_totals`' drills, `Thin` `card_thin_tallies`' breakdowns, `Rollups`
+/// `card_rollups` with its own; each in `card_tallies_load_sql`'s columns.
+pub fn card_rows_export_sql(beside: Option<Beside>) -> String {
+    let columns = tally_columns();
+    let (alias, table) = match beside {
+        None => ("t", "card_tallies"),
+        Some(Beside::Thin) => ("h", "card_thin_tallies"),
+        Some(Beside::Rollups) => ("r", "card_rollups"),
+    };
+    let tallied: Vec<String> = columns
+        .iter()
+        .map(|(name, kind)| match (beside, kind) {
+            (Some(Beside::Thin), TallyColumn::Sums) => "null::int8[]".to_string(),
+            (Some(Beside::Thin), TallyColumn::Json) => "null::jsonb".to_string(),
+            (Some(Beside::Thin), TallyColumn::Turns) => "0::int8".to_string(),
+            _ => format!("{alias}.{name}"),
+        })
+        .collect();
+    let (drills, join) = match beside {
+        None => (
+            "c.turns, c.co",
+            "
+           left join public.card_totals c
+             on c.patch = t.patch and c.source = t.source and c.mode = t.mode
+            and c.pilot = t.pilot and c.card = t.card",
+        ),
+        Some(Beside::Thin) => ("null::jsonb as turns, null::jsonb as co", ""),
+        Some(Beside::Rollups) => ("r.turns, r.co", ""),
+    };
+    format!(
+        "select {alias}.patch, {alias}.source, {alias}.mode, {alias}.pilot, {alias}.card, {tallied}, {drills}
+           from public.{table} {alias}{join}
+          where {alias}.source = any($1::text[])",
+        tallied = tallied.join(", "),
+    )
+}
+
+/// SPEC §11 R8150001: as `Tx::stats_rows_export`: each table read once, a row at a time, as
+/// `stats_totals_load` reads it, and kept apart by table.
+pub async fn stats_rows_export(t: &mut PgTx<'_>, source: GameSource) -> Result<StatsRows, StoreError> {
+    let sources = vec![literal(&source)?];
+    run_as(t, None).await?;
+    let mut held = StatsRows::default();
+    let whole = StatsFilters::default();
+    for row in &stats_rows(t, record_totals_load_sql(whole), &sources, None, None).await? {
+        held.totals
+            .records
+            .insert(records_key_of(row)?, get(row, "records")?);
+    }
+    for row in &stats_rows(t, game_totals_load_sql(whole), &sources, None, None).await? {
+        held.totals
+            .game_totals
+            .insert(records_key_of(row)?, from_json(get::<Value>(row, "total")?)?);
+    }
+    for beside in [None, Some(Beside::Thin), Some(Beside::Rollups)] {
+        let into = match beside {
+            None => &mut held.totals.cards,
+            Some(Beside::Thin) => &mut held.thin,
+            Some(Beside::Rollups) => &mut held.rollups,
+        };
+        let mut rows = sqlx::query(AssertSqlSafe(card_rows_export_sql(beside)))
+            .bind(&sources)
+            .fetch(&mut **t);
+        while let Some(row) = next_row(&mut rows).await.map_err(db_error)? {
+            let card: String = get(&row, "card")?;
+            let key = TotalsKey {
+                patch: get(&row, "patch")?,
+                source: from_literal(&get::<String>(&row, "source")?)?,
+                mode: from_literal(&get::<String>(&row, "mode")?)?,
+                pilot: from_literal(&get::<String>(&row, "pilot")?)?,
+            };
+            let mut total = CardTotal::new(&card);
+            tallies_of(&row, CARD_TALLIES_KEY_COLUMNS, &mut total.stats)?;
+            if let Some(turns) = get::<Option<Value>>(&row, "turns")? {
+                turns_of(turns, &mut total)?;
+            }
+            if let Some(co) = get::<Option<Value>>(&row, "co")? {
+                co_of(co, &mut total)?;
+                // R5387000: as the load keeps them.
+                total.keep_co();
+            }
+            add_card_total(into.entry(key).or_default(), card, total);
+        }
+    }
+    let batches =
+        sqlx::query("select batch, records from public.game_record_batches order by imported_at, batch")
+            .fetch_all(&mut **t)
+            .await
+            .map_err(db_error)?;
+    for row in &batches {
+        let records: i32 = get(row, "records")?;
+        held.batches
+            .insert(get(row, "batch")?, usize::try_from(records).unwrap_or_default());
+    }
+    Ok(held)
 }
 
 /// SPEC §11 R5368000: taken before the fold's locks of the version, so two roll-ups never interleave and

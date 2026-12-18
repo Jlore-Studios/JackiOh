@@ -27,12 +27,14 @@ use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 
 use jackioh_engine::wire::{
-    CardStats, CardTotal, CoCount, DrillCount, FaceDrills, GameSource, GameTotal, RecordsKey, Sparse,
-    StatsTotals, TotalsKey, sources_of,
+    CardStats, CardTotal, CoCount, DrillCount, FaceDrills, GameRecord, GameSource, GameTotal, RecordsKey,
+    Sparse, StatsTotals, TotalsKey, sources_of,
 };
 
 use crate::config::{STATS_FILE_PART_BYTES, STATS_FILES_FORMAT};
-use crate::db::store::{CardRows, CardRowsByKey, StatsTotalsQuery, StoreError, add_card_total, totals_read};
+use crate::db::store::{
+    BatchFolded, CardRows, CardRowsByKey, StatsTotalsQuery, StoreError, add_card_total, totals_read,
+};
 
 /// The directory's table of contents.
 pub const INDEX_FILE: &str = "index.json";
@@ -116,13 +118,9 @@ impl StatsTables {
 
     /// Reads the directory at `dir`; an empty one, with no index yet, is empty tables.
     pub fn read_dir(dir: &Path) -> Result<StatsTables, StoreError> {
-        let index_path = dir.join(INDEX_FILE);
-        if !index_path.exists() {
+        let Some(index) = read_index(dir)? else {
             return Ok(StatsTables::default());
-        }
-        let index: StatsIndex =
-            serde_json::from_slice(&std::fs::read(&index_path).map_err(io(&index_path))?)?;
-        check_format(&index)?;
+        };
         let mut tables = StatsTables {
             totals: StatsTotals {
                 records: index.records.into_iter().collect(),
@@ -133,26 +131,12 @@ impl StatsTables {
             generation: index.generation,
             ..StatsTables::default()
         };
-        let read = |name: String| std::fs::read(dir.join(&name)).map_err(io(&dir.join(&name)));
         for (version, parts) in &index.versions {
-            for n in 0..parts.cards {
-                for (key, cards) in decode::<CardStats>(&read(part_name("cards", version, n))?)? {
-                    let into = tables.totals.cards.entry(key).or_default();
-                    for (card, stats) in cards {
-                        add_card_total(into, card, with_stats(stats));
-                    }
-                }
-            }
-            for n in 0..parts.drills {
-                for (key, cards) in decode::<Drills>(&read(part_name("drills", version, n))?)? {
-                    let into = tables.totals.cards.entry(key).or_default();
-                    for (card, drills) in cards {
-                        put_drills(into, card, drills);
-                    }
-                }
-            }
+            read_cards(dir, version, *parts, &mut tables.totals.cards)?;
             for n in 0..parts.thin {
-                for (key, cards) in decode::<CardStats>(&read(part_name("thin", version, n))?)? {
+                for (key, cards) in
+                    decode::<CardStats>(&read_file(&dir.join(part_name("thin", version, n)))?)?
+                {
                     let into = tables.thin.entry(key).or_default();
                     for (card, stats) in cards {
                         add_card_total(into, card, with_stats(stats));
@@ -161,7 +145,7 @@ impl StatsTables {
             }
         }
         for n in 0..index.rollups {
-            for (key, cards) in decode::<CardTotal>(&read(rollups_name(n))?)? {
+            for (key, cards) in decode::<CardTotal>(&read_file(&dir.join(rollups_name(n)))?)? {
                 let into = tables.rollups.entry(key).or_default();
                 for (card, total) in cards {
                     add_card_total(into, card, total);
@@ -239,6 +223,82 @@ impl StatsTables {
         };
         write_file(&dir.join(INDEX_FILE), &serde_json::to_vec(&index)?)
     }
+}
+
+/// SPEC §11 R8150002: folds `records` into the directory at `dir` as `batch` (R1976000's SHA-256), once:
+/// `None` if the directory folded `batch` before. Only the versions the records name are read and written
+/// again, with the index; a record named twice in the batch is folded once, and the generation is bumped
+/// when a record was folded. A directory with no index yet is begun.
+pub fn fold_into_dir(
+    dir: &Path,
+    batch: &str,
+    records: &[GameRecord],
+) -> Result<Option<BatchFolded>, StoreError> {
+    fold_into_dir_in(dir, batch, records, STATS_FILE_PART_BYTES)
+}
+
+/// As `fold_into_dir`, in parts of at most `budget` bytes before gzip.
+pub fn fold_into_dir_in(
+    dir: &Path,
+    batch: &str,
+    records: &[GameRecord],
+    budget: usize,
+) -> Result<Option<BatchFolded>, StoreError> {
+    let mut index = read_index(dir)?.unwrap_or(StatsIndex {
+        format: STATS_FILES_FORMAT,
+        ..StatsIndex::default()
+    });
+    if index.batches.contains_key(batch) {
+        return Ok(None);
+    }
+    let versions: IndexSet<String> = records.iter().map(|record| record.patch.clone()).collect();
+    let mut held = StatsTotals {
+        records: index.records.drain(..).collect(),
+        game_totals: index.game_totals.drain(..).collect(),
+        ..StatsTotals::default()
+    };
+    for version in &versions {
+        let parts = index.versions.get(version).copied().unwrap_or_default();
+        read_cards(dir, version, parts, &mut held.cards)?;
+    }
+    let mut seen: IndexSet<&str> = IndexSet::new();
+    let mut folded = 0;
+    for record in records {
+        if !seen.insert(record.id.as_str()) {
+            continue;
+        }
+        held.fold(record, true);
+        folded += 1;
+    }
+    for version in &versions {
+        let parts = index.versions.entry(version.clone()).or_default();
+        for (kind, count) in [("cards", parts.cards), ("drills", parts.drills)] {
+            for n in 0..count {
+                let path = dir.join(part_name(kind, version, n));
+                if path.exists() {
+                    std::fs::remove_file(&path).map_err(io(&path))?;
+                }
+            }
+        }
+        let rows = of_version(&held.cards, version);
+        parts.cards = write_parts(dir, "cards", version, &rows, budget, |total| {
+            Some(total.stats.clone())
+        })?;
+        parts.drills = write_parts(dir, "drills", version, &rows, budget, |total| {
+            Some(Drills::of(total)).filter(|drills| !drills.is_empty())
+        })?;
+    }
+    index.records = held.records.into_iter().collect();
+    index.game_totals = held.game_totals.into_iter().collect();
+    index.batches.insert(batch.to_string(), folded);
+    if folded > 0 {
+        index.generation += 1;
+    }
+    write_file(&dir.join(INDEX_FILE), &serde_json::to_vec(&index)?)?;
+    Ok(Some(BatchFolded {
+        folded,
+        left_out: records.len() - folded,
+    }))
 }
 
 /// R8150000: where a site's directory is read from: a local one (the commands) or the site's own static
@@ -393,6 +453,47 @@ impl StatsFilesAt {
         }
         Ok(totals)
     }
+}
+
+/// The directory's index, checked for its format; `None` with none yet.
+fn read_index(dir: &Path) -> Result<Option<StatsIndex>, StoreError> {
+    let path = dir.join(INDEX_FILE);
+    if !path.exists() {
+        return Ok(None);
+    }
+    let index: StatsIndex = serde_json::from_slice(&read_file(&path)?)?;
+    check_format(&index)?;
+    Ok(Some(index))
+}
+
+/// Adds a version's card totals, breakdowns and drills, into `into`.
+fn read_cards(
+    dir: &Path,
+    version: &str,
+    parts: VersionParts,
+    into: &mut CardRowsByKey,
+) -> Result<(), StoreError> {
+    for n in 0..parts.cards {
+        for (key, cards) in decode::<CardStats>(&read_file(&dir.join(part_name("cards", version, n)))?)? {
+            let held = into.entry(key).or_default();
+            for (card, stats) in cards {
+                add_card_total(held, card, with_stats(stats));
+            }
+        }
+    }
+    for n in 0..parts.drills {
+        for (key, cards) in decode::<Drills>(&read_file(&dir.join(part_name("drills", version, n)))?)? {
+            let held = into.entry(key).or_default();
+            for (card, drills) in cards {
+                put_drills(held, card, drills);
+            }
+        }
+    }
+    Ok(())
+}
+
+fn read_file(path: &Path) -> Result<Vec<u8>, StoreError> {
+    std::fs::read(path).map_err(io(path))
 }
 
 /// Whether `query` reads development games at all: the files hold no live game.
