@@ -52960,11 +52960,9 @@
       "failures": 0,
       "file_wait": {
         "behind": [
-          8010
+          8240
         ],
-        "building": [
-          8010
-        ],
+        "building": [],
         "ends": "2026-12-18T11:53:09Z",
         "paths": [
           "apps/web/src/fx/cards/vainglorious.json5"
