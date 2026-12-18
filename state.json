@@ -59514,6 +59514,13 @@
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
+    },
+    "8186": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-18T02:11:51Z",
+      "issue": 8148,
+      "kind": "revise"
     }
   },
   "labels_synced": "0aed8839a3551c80",
