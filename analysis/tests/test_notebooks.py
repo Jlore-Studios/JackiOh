@@ -1085,3 +1085,58 @@ def test_the_reply_health_cells_run_on_an_empty_1v1_gate(monkeypatch, tmp_path):
     executed = run(NOTEBOOKS[2], monkeypatch, {"JACKIOH_GATE": empty})
     assert not [output for output in outputs_of(executed) if output.output_type == "error"]
     assert "No game in these gate files" in streams(executed)
+
+
+# Run after notebook 03's last cell: the color each training lane renders in.
+LANE_COLORS = """
+import json
+print("LANE_COLORS " + json.dumps({lane: lane_color(lane) for lane in ("port", "improve", "unban", "meditative", "learn", "hand")}))
+"""
+
+
+def test_each_training_lane_has_its_own_color(monkeypatch, tmp_path):
+    """#8155: every lane `load_generations` can emit keeps its own color in all three charts, with
+    `improve` still blue and `unban` still orange."""
+    repo = tmp_path / "repo"
+    (repo / "crates" / "ai").mkdir(parents=True)
+    (repo / "crates" / "ai" / "generation.json").write_text(
+        json.dumps(
+            {
+                "generation": 0,
+                "lane": "port",
+                "parent": None,
+                "vsRandom": "94/100",
+                "vsParent": None,
+                "date": "2026-10-07",
+            }
+        ),
+        encoding="utf-8",
+    )
+    history = repo / "training" / "history"
+    history.mkdir(parents=True)
+    for number, lane in enumerate(("improve", "unban", "meditative", "learn", "hand"), start=1):
+        (history / f"{lane}.jsonl").write_text(
+            json.dumps(
+                {
+                    "generation": number,
+                    "lane": lane,
+                    "parent": "0d6e2a1",
+                    "tree": "3c8e7f0",
+                    "vsRandom": "91/100",
+                    "vsParent": "86/100",
+                    "shadowBan": 11,
+                    "parentShadowBan": 11,
+                    "date": "2026-10-21",
+                }
+            )
+            + "\n",
+            encoding="utf-8",
+        )
+    executed = run(NOTEBOOKS[2], monkeypatch, {"JACKIOH_REPO": repo}, then=LANE_COLORS)
+    assert not [output for output in outputs_of(executed) if output.output_type == "error"]
+    line = next(line for line in streams(executed).splitlines() if line.startswith("LANE_COLORS "))
+    colors = json.loads(line.removeprefix("LANE_COLORS "))
+    assert set(colors) == {"port", "improve", "unban", "meditative", "learn", "hand"}
+    assert len(set(colors.values())) == 6
+    assert colors["improve"] == "#2a78d6"
+    assert colors["unban"] == "#eb6834"
