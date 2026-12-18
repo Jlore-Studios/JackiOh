@@ -59376,6 +59376,19 @@
         "why": "No rule line holds: the change is an e2e script plus its web test, and a one-line constant export in the engine's export_config.rs generator, which doesn't touch rules, the AI, a migration or ~40 files."
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          7962
+        ],
+        "building": [
+          7962
+        ],
+        "ends": "2026-12-18T05:19:52Z",
+        "paths": [
+          "apps/web/src/wire/engineConfig.ts"
+        ],
+        "since": "2026-12-18T03:19:52Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-18T03:15:45Z",
