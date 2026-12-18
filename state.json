@@ -63695,6 +63695,7 @@
       "review_notes": "",
       "run_id": "50305105966",
       "runs_on": "ubuntu-latest",
+      "spot_check_n": 1230,
       "started_at": "2026-12-18T13:28:21Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -91154,9 +91155,33 @@
         "title": "Patch: remove the Danger zone's \"Each clear asks once\" note, keeping the confirmation",
         "tries": 0,
         "verdict": "clean"
+      },
+      {
+        "approver": {
+          "family": "claude",
+          "model": "sonnet",
+          "provider": "claude-3",
+          "tier": "medium"
+        },
+        "builder": {
+          "family": "muse",
+          "provider": "muse-4"
+        },
+        "difficulty": "medium",
+        "every": 5,
+        "head": "25954a68c148b97ae97024f51c10dded206f5589",
+        "issue": 8004,
+        "merged_at": "2026-12-18T14:42:57Z",
+        "n": 1230,
+        "pr": 8269,
+        "queued_at": "2026-12-18T14:42:57Z",
+        "sha": "6853c91c9df024ec8db9efc62a6fdf883a6ee7e3",
+        "status": "queued",
+        "title": "Patch: Vainglorious P1, the words of #91 to #135",
+        "tries": 0
       }
     ],
-    "count": 1229
+    "count": 1230
   },
   "statistics": {
     "at": "2026-12-18T14:34:48Z"
