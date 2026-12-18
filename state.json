@@ -61003,9 +61003,11 @@
         "by": "`claude` (strong)",
         "sha": "049224700e9f6d19c8957c022b15598930f321df"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-18T07:47:37Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-18T08:24:36Z",
         "family": "claude",
@@ -61015,6 +61017,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- Bash: {\"command\": \"head -30 .bot-notes.md; cat apps/web/src/net/storage.ts; grep -rnE \\\"readRaw|getItem\\\" apps/web/src --include=*.ts --include=*.tsx | grep -v \\\"\\\\.test\\\\.\\\"\"}\n- Bash: {\"command\": \"cd apps/web/src; sed -n 30,65p stats/PlainText.tsx; sed -n 38,70p routes/cardText.tsx; sed -n 138,155p cards/settings.ts; sed -n 300,335p i18n/i18n.ts; grep -n \\\"storage\\\" i18n/i18n.ts s\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\nimport re\\ndef sub(path, pairs):\\n s=open(path).read()\\n for a,b in pairs:\\n assert a in s,(path,a)\\n s=s.replace(a,b)\\n open(path,'w').write(s)\\n\\nblk = re.compile(r'\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\np=\\\"net/storage.test.ts\\\"\\ns=open(p).read()\\ns=s.replace('import { getStored, parseStoredJson,','import { getStored, getStoredRaw, parseStoredJson,')\\ns=s.replace('des\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8217 && timeout 580 pnpm --dir apps/web typecheck 2>&1 | tail -8; pnpm exec eslint apps/web/src/net apps/web/src/stats apps/web/src/routes apps/web/s\u2026\n- Bash: {\"command\": \"sleep 60; tail -30 /tmp/claude-1001/-home-runner-work--temp-work-item-8217/f26b674d-436a-4983-8f17-58274aee4913/tasks/bnd1khzon.output\", \"timeout\": 100000}\n- said: Tests pass; the wasm pkg now exists, so rerun typecheck and eslint.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8217 && pnpm --dir apps/web typecheck 2>&1 | tail -5; pnpm exec eslint apps/web/src/net apps/web/src/stats apps/web/src/routes apps/web/src/cards app\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the last hand-rolled storage string reads share one raw read\"} --> The three copied `readRaw()` helpers and `countLocaleVisit`'s raw storage access now go through one new helper, `getStoredRaw`. Nothing a player sees changes. **What changed** - **`net/s\u2026"
       },
+      "interruptions": 0,
       "issue": 8217,
       "kind": "review",
       "live": "reviewing",
