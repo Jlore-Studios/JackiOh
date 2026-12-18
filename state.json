@@ -94161,7 +94161,9 @@
     "readings": [
       "2026-12-18T17:06:34Z,claude-3,stream,call,50345177434,28,2026-12-18T18:00:00Z,,,allowed,,,"
     ],
-    "runs": []
+    "runs": [
+      "2026-12-18T17:23:18Z,50345177434,claude-3,sonnet+opus,revise,8271,medium,built,,5.4,8,1262,141119,0.119,28,28,,,3.8,claude-3,fresh,,1,,,"
+    ]
   },
   "version": 1
 }
