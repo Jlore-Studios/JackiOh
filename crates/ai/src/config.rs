@@ -256,9 +256,10 @@ pub struct AiSearch {
     /// of the eight, which opens none; a listed card that opens one joins them. R7320000: and two Spells whose
     /// play also gives mana back, so a step in it reads as a card spent and no more: Core #78 /fullsend
     /// (Replenish 3, every card (1) less this turn) and FvH #3 KY's Pocket Galaxy (every card in hand and deck
-    /// now costs (2); its Radiant face Replenishes all).
-    /// Test-pinned: Spells, and each Unit cheapens its scope alone on both faces (`DISCOUNT_SHAPES`); and each
-    /// card of the shape is here or in `DISCOUNT_WAIVED` (#7155).
+    /// now costs (2); its Radiant face Replenishes all). R8152000: and FvH #92 KY's Patented Log 2 Utility, a
+    /// Field Spell whose Aura counts a cost of (3) or more as its binary digits (its Radiant face only yours).
+    /// Test-pinned: Spells, and each Unit and Field Spell cheapens its scope alone on both faces
+    /// (`DISCOUNT_SHAPES`); and each card of the shape is here or in `DISCOUNT_WAIVED` (#7155).
     pub discount_def_ids: &'static [&'static str],
     /// R5679001, R6340000, R6402000, R6420000, R6495000: cards worth their Activate's use the turn they
     /// land (S+ #53 Laser Drill, S++ #1, #2 Starpiece Assemblers, #5 Mineral Launcher, #13 to #18 Miners,
@@ -445,6 +446,10 @@ pub const AI_SEARCH: AiSearch = AiSearch {
         // R7320000: unscreened, as R5224002's listing; enabling_spells.rs's r7320000_ tests settle it.
         "core-078",
         "felinorsvshumans-003",
+        // R8152000: forced pairs (stats --force, games 1-100), the holder 50.0% -> 52.0%, paired +0.020
+        // (-0.008 to +0.048), 2 decided (2–0) vs control 0f9b698ab: inconclusive (R4319000); discount_lines.rs's
+        // r8152000_ tests settle it.
+        "felinorsvshumans-092",
     ],
     // R5679001, R6340000, R6420000, R6495000: unscreened, as R5224002's listing; discount_lines.rs's
     // r5679001_, r6340000_, r6420000_ and r6495000_ tests settle it.
@@ -2976,7 +2981,7 @@ mod tests {
     /// R7036000: a `discount_def_ids` card's shape: a Spell (R4595002, R5224002), or a Unit that, played
     /// face-up beside `cheapened` and `full` (a hand entry each), prices the first lower and the second as
     /// before. `created`: `cheapened` is Created (R943); `stolen`: it started in the opponent's deck; `full`
-    /// is `None` for a Unit that cheapens every card.
+    /// is `None` for a Unit that cheapens every card. R8152000: or a Field Spell whose Aura does the same.
     enum DiscountShape {
         Spell,
         Unit {
@@ -2984,6 +2989,10 @@ mod tests {
             created: bool,
             stolen: bool,
             full: Option<&'static str>,
+        },
+        FieldSpell {
+            cheapened: &'static str,
+            full: &'static str,
         },
     }
 
@@ -3000,7 +3009,7 @@ mod tests {
         }
     }
 
-    const DISCOUNT_SHAPES: [(&str, DiscountShape); 12] = [
+    const DISCOUNT_SHAPES: [(&str, DiscountShape); 13] = [
         ("infiniteassault-072", DiscountShape::Spell),
         ("felinorsvshumans-034", DiscountShape::Spell),
         // The Trickster's Cry: the next Trap, Field Trap or Field Spell.
@@ -3052,6 +3061,14 @@ mod tests {
         // R7320000: /fullsend and KY's Pocket Galaxy.
         ("core-078", DiscountShape::Spell),
         ("felinorsvshumans-003", DiscountShape::Spell),
+        // R8152000: KY's Patented Log 2 Utility's Aura: a (3) or dearer cost as its binary digits.
+        (
+            "felinorsvshumans-092",
+            DiscountShape::FieldSpell {
+                cheapened: A_TRAP,
+                full: A_UNIT,
+            },
+        ),
     ];
 
     /// R7036000: `play_cost` (what `discount_played` reads) of the held cards at `cheapened` and `full`,
@@ -3062,14 +3079,15 @@ mod tests {
         shape: &DiscountShape,
         play: serde_json::Value,
     ) -> ((i32, i32), Option<(i32, i32)>) {
-        let DiscountShape::Unit {
-            cheapened,
-            created,
-            stolen,
-            full,
-        } = shape
-        else {
-            panic!("{id} is a Spell");
+        let (cheapened, created, stolen, full) = match shape {
+            DiscountShape::Unit {
+                cheapened,
+                created,
+                stolen,
+                full,
+            } => (cheapened, created, stolen, *full),
+            DiscountShape::FieldSpell { cheapened, full } => (cheapened, &false, &false, Some(*full)),
+            DiscountShape::Spell => panic!("{id} is a Spell"),
         };
         jackioh_cards::register_all();
         let mut hand = vec![
@@ -3108,11 +3126,13 @@ mod tests {
     #[test]
     fn r7036000_each_listed_discount_unit_cheapens_its_scope_alone_on_both_faces() {
         for (id, shape) in &DISCOUNT_SHAPES {
-            if matches!(shape, DiscountShape::Spell) {
-                continue;
-            }
+            let play = match shape {
+                DiscountShape::Spell => continue,
+                DiscountShape::Unit { .. } => json!({ "zone": 1 }),
+                DiscountShape::FieldSpell { .. } => json!({}),
+            };
             for radiant in [false, true] {
-                let ((was, now), full) = prices_around_a_play(id, radiant, shape, json!({ "zone": 1 }));
+                let ((was, now), full) = prices_around_a_play(id, radiant, shape, play.clone());
                 assert!(
                     now < was,
                     "{id} (radiant {radiant}) leaves its scope at ({was}), now ({now})"
@@ -3142,6 +3162,20 @@ mod tests {
                 now, was,
                 "set face-down (radiant {radiant}), the Trap stays at ({was})"
             );
+        }
+    }
+
+    /// R8152000, R5237011: KY's Patented Log 2 Utility played, a held (3) costs (2), 3 being two binary digits,
+    /// and a held (2) stays at (2), on either face.
+    #[test]
+    fn r8152000_log_2_utility_cheapens_a_held_three_and_keeps_a_two_on_both_faces() {
+        let (_, utility) = DISCOUNT_SHAPES
+            .iter()
+            .find(|(id, _)| *id == "felinorsvshumans-092")
+            .expect("listed");
+        for radiant in [false, true] {
+            let prices = prices_around_a_play("felinorsvshumans-092", radiant, utility, json!({}));
+            assert_eq!(prices, ((3, 2), Some((2, 2))), "radiant {radiant}");
         }
     }
 
@@ -3888,7 +3922,8 @@ mod tests {
     /// #7155: the shape of `discount_def_ids` and `DISCOUNT_WAIVED`: a cost word followed by "less", "to" or
     /// a "(N)" not followed by "more" or "or", or "reduce(s)" before a cost. Left out: the card's own price
     /// (no subject, or "this"), and the opponent's ("opponent" or "enemy" in the subject before any relative
-    /// word). Both of R5224002's arms count. No verb list (#5654's review). Blind spot: FvH #92.
+    /// word). Both of R5224002's arms count. No verb list (#5654's review). R8152000: or a cost word the clause
+    /// later says "count(s) as" of (FvH #92's binary digits: never above n for n ≥ 1, R5237011).
     fn cheapens(clause: &[String]) -> bool {
         const OPPONENT: [&str; 5] = ["opponent", "opponent's", "enemy", "enemies", "enemy's"];
         const RELATIVE: [&str; 4] = ["that", "which", "who", "whose"];
@@ -3903,11 +3938,15 @@ mod tests {
             if matches!(cost, "cost" | "costs") {
                 let next = clause.get(at + 1).map_or("", String::as_str);
                 let after = words.get(at + 2).copied().unwrap_or("");
-                let priced = if next.starts_with('(') {
-                    !matches!(after, "more" | "or")
-                } else {
-                    matches!(word(next), "less" | "to")
-                };
+                let counted = words[at + 1..]
+                    .windows(2)
+                    .any(|pair| matches!(pair[0], "count" | "counts") && pair[1] == "as");
+                let priced = counted
+                    || if next.starts_with('(') {
+                        !matches!(after, "more" | "or")
+                    } else {
+                        matches!(word(next), "less" | "to")
+                    };
                 let subject = &words[..at];
                 if priced && subject.first().is_some_and(|first| *first != "this") && !theirs(subject) {
                     return true;
@@ -4664,6 +4703,7 @@ mod tests {
             match shape {
                 DiscountShape::Spell => of_type("discount_def_ids", &[id], CardType::Spell),
                 DiscountShape::Unit { .. } => of_type("discount_def_ids", &[id], CardType::Unit),
+                DiscountShape::FieldSpell { .. } => of_type("discount_def_ids", &[id], CardType::FieldSpell),
             }
         }
         on_both_faces(
