@@ -62502,6 +62502,10 @@
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-18T13:54:27Z",
       "stop_requested": false,
+      "strike_log": [
+        "`claude-8` (claude, opus) rejected it: `crates/tools/README.md (the `fuzz` table row, line 15) and crates/tools/src/fuzz.rs:47`: The patch adds invariant I31 to the `//! I31 \u2026` list in invariants.rs b"
+      ],
+      "strikes": 1,
       "suggestion": true,
       "taken_asks": [],
       "verdict_rounds": 1
