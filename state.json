@@ -64887,6 +64887,15 @@
       },
       "failures": 0,
       "forced": false,
+      "handoff": {
+        "at": "2026-12-18T17:57:47Z",
+        "family": "muse",
+        "kind": "draft",
+        "notes": "",
+        "provider": "muse-2",
+        "reason": "rated difficulty:hard, which needs a stronger model than this run's to plan it",
+        "trail": "- <!-- bot: {\"difficulty\": \"hard\", \"why\": \"Rule 2 (The AI: its decisions or its search, crates/ai/src/) decides it because the change touches crates/ai/src/sweep.rs\"} -->\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-8301 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-8301/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
+      },
       "interruptions": 0,
       "kind": "build",
       "live": "building",
