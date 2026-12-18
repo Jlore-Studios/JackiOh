@@ -61398,15 +61398,6 @@
       "failures": 0,
       "feedback_since": "2026-12-18T08:13:02Z",
       "forced": false,
-      "handoff": {
-        "at": "2026-12-18T08:50:28Z",
-        "family": "claude",
-        "kind": "work",
-        "notes": "",
-        "provider": "claude-7",
-        "reason": "built and checked; its own review run, on this subscription, reviews it next",
-        "trail": "- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8215; sed -n 1,40p .bot-notes.md 2>/dev/null | head -40; grep -n \\\"let _ = \\\" crates/engine/tests/rules/invariants.rs | sed -n 1,20p; sed -n 3110,315\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8215; sed -n 9665,9720p crates/engine/tests/rules/invariants.rs\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8215; grep -n \\\"lying_branch_state\\\\|let _ = attacker\\\\|let _ = under\\\" crates/engine/tests/rules/invariants.rs; sed -n 9720,9745p crates/engine/test\u2026\n- said: Drop the unused captures: return only `(state, lying)`.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8215; python3 - <<'E'\\np='crates/engine/tests/rules/invariants.rs'\\ns=open(p).read()\\ns=s.replace('''fn lying_branch_state(seed: &str) -> (GameState,\u2026\n- Bash: {\"command\": \"sleep 540; cat /tmp/claude-1001/-home-runner-work--temp-work-item-8215/*/tasks/bpxzn26x2.output | tail -15\", \"timeout\": 600000}\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: I14 branches answer the branch's own listed plays, reasons and lying attackers\"} --> The failing CI check was the `acceptance` scan `discards_no_test_notes_a_value_and_drops_it_with_a_bare_let` (#3914). It was red because two tests in `crates/engine/tes\u2026"
-      },
       "interruptions": 0,
       "issue": 8197,
       "kind": "review",
