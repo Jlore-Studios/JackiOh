@@ -63279,32 +63279,13 @@
       "taken_asks": [],
       "verdict_rounds": 1,
       "votes": {
-        "approvals": [
-          "claude"
-        ],
+        "approvals": [],
         "builder": "claude",
-        "built_by": "claude-3",
-        "carried": {
-          "by": "`claude` (strong)",
-          "conflicts": [
-            "apps/web/src/routes/stats.tsx"
-          ],
-          "from": "e5f515c49240d61deb7fc6ddfac2f74a37b238d8",
-          "main": "daaafe9f269341bd5c228ffd109ca6f404bd26e7"
-        },
+        "built_by": "claude-1",
         "rejections": [],
-        "reviews": [
-          {
-            "family": "claude",
-            "provider": "claude-3",
-            "run": "50346156522",
-            "tier": "strong"
-          }
-        ],
-        "sha": "ef84f3c727f643b9252450e2990dc4afe0570915",
-        "tiers": {
-          "claude": "strong"
-        }
+        "reviews": [],
+        "sha": "7d07b59c7abd4be106a42abf662a0282bc8856f2",
+        "tiers": {}
       }
     },
     "8266": {
