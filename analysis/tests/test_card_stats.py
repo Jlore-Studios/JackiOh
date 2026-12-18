@@ -657,6 +657,16 @@ def test_load_sweep_pass2_reads_the_fixtures_pass_2_lines():
     assert len(load_sweep(fixture)) == 10
 
 
+def test_load_sweep_pass2_reads_no_played_card_of_the_fixture_as_unswept():
+    """R8153000: a play is evidence, so a row with plays is never unswept, even one of the fixture's filler rows
+    written before a play counted its turn affordable (`affordableTurns` 0 beside `plays` 1)."""
+    table = load_sweep_pass2(FIXTURES / "sweep-small.jsonl")
+    played = table[table["plays"] > 0]
+    assert ((played["affordable_turns"] == 0) & (played["draw_cast_games"] == 0)).any()
+    assert not (played["status"] == "unswept").any()
+    assert not load_sweep(FIXTURES / "sweep-small.jsonl").query("plays > 0")["unswept"].any()
+
+
 def test_load_sweep_pass2_sums_a_card_over_every_game_it_was_dealt_in_forced_or_filler(tmp_path):
     path = write_records(
         tmp_path / "pass2.jsonl",
@@ -780,6 +790,11 @@ def test_load_sweep_pass2_flags_at_the_sweeps_thresholds_and_names_the_status(tm
         # R6622000: a cast-on-draw card never affordable in hand, but drawn and cast, is swept.
         "draw-cast": (
             dict(affordableTurns=0, playableTurns=0, plays=0, evalDeltaSum=0.0, evalDeltaCount=0, drawCastGames=3),
+            [], [], "cleared",
+        ),
+        # R8153000: a play is evidence, even on a line whose play counted no turn.
+        "played-uncounted": (
+            dict(affordableTurns=0, playableTurns=0, plays=1, evalDeltaSum=0.0, evalDeltaCount=1),
             [], [], "cleared",
         ),
         # An error in its games still bans it.
