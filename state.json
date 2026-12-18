@@ -95403,7 +95403,8 @@
       "2026-12-18T21:04:45Z,50386628967,claude-3,opus,plan,8230,hard,planned,,7.6,8,306,461576,2.5694,25,29,,,732.3,,fresh,,1,,,",
       "2026-12-18T21:10:11Z,50382014428,claude-3,opus,review,8325,hard,approved,,13.5,48,15359,902039,1.1827,18,32,,,1.4,,fresh,,3,,,",
       "2026-12-18T21:13:04Z,50388353624,claude-7,sonnet+opus,revise,8282,medium,built,,5,8,1009,179268,0.1655,0,0,,,59.7,muse-4,fresh,cap,1,,,",
-      "2026-12-18T21:24:37Z,50390292709,claude-7,sonnet+opus,revise,8314,medium,built,,5,4,690,117220,0.3795,1,1,,,71.4,muse-2,resumed,cap,1,,,"
+      "2026-12-18T21:24:37Z,50390292709,claude-7,sonnet+opus,revise,8314,medium,built,,5,4,690,117220,0.3795,1,1,,,71.4,muse-2,resumed,cap,1,,,",
+      "2026-12-18T21:23:51Z,50388477076,claude-8,sonnet+opus,revise,8272,medium,approved,,10.9,24,4973,410919,0.5007,18,19,,,9.5,claude-1,fresh,cap,2,,,"
     ]
   },
   "version": 1
