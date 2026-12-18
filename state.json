@@ -95143,17 +95143,7 @@
     "provider": null,
     "requested": false,
     "run_id": null,
-    "running": {
-      "2": {
-        "area": "server",
-        "count": 4,
-        "last_run": "2026-12-18T19:59:52Z",
-        "provider": "muse-2",
-        "rejudge": [],
-        "run_id": "50377166213",
-        "taken_asks": []
-      }
-    },
+    "running": {},
     "survey_on_at": "2026-12-18T19:59:52Z",
     "taken_asks": []
   },
