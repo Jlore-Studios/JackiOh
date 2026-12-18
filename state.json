@@ -62742,7 +62742,8 @@
     "8246": {
       "owner": "muse-3",
       "owner_since": "2026-12-18T10:22:04Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "0aed8839a3551c80",
@@ -89205,13 +89206,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-09T14:51:54Z",
-        "number": 6226,
-        "title": "Patch: the empty held-packs shelf's Card packs button shows the packs for sale instead of doing nothing",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-09T10:36:36Z",
         "number": 6197,
         "title": "Patch: a forced-card comparison can deal the card on its Radiant face",
@@ -90601,6 +90595,13 @@
         "at": "2026-12-18T10:22:11Z",
         "number": 8245,
         "title": "Patch: the fuzz holds discarded Cast-on-Discard cards to the cast R5865010 owes them",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-18T10:22:22Z",
+        "number": 8246,
+        "title": "Patch: the fuzz holds Mighty in-hand progress to the plays and Unlucky outcomes that feed it",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
