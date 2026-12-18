@@ -56851,10 +56851,13 @@
           7962
         ],
         "ends": "2026-12-18T00:30:38Z",
+        "lifted": true,
+        "lifted_at": "2026-12-18T00:31:12Z",
         "paths": [
           "apps/web/src/game/prompt.css"
         ],
-        "since": "2026-12-17T22:30:38Z"
+        "since": "2026-12-17T22:30:38Z",
+        "why": "it waited 120 minutes behind #7962, the most an item waits for files it shares (`hold_minutes`), so it is built anyway"
       },
       "forced": false,
       "handoff": {
