@@ -1,26 +1,7 @@
-//! SPEC §11 R8150000: the development lanes' card statistics as files, so neither database folds or keeps
-//! them (#8150). A site's directory holds:
-//!
-//! ```text
-//! index.json                    `StatsIndex`: the format, the generation, the batches folded, every
-//!                               records key's records and game totals, and each version's parts
-//! stamp.json                    `StatsStamp`: the format and the generation alone, which the server
-//!                               reads to key its kept answers (R8150003)
-//! cards/<version>.<n>.json.gz   a version's card totals: each card's breakdowns (`CardStats`)
-//! drills/<version>.<n>.json.gz  its cards' turn and co-played counts (`Drills`)
-//! thin/<version>.<n>.json.gz    a version the database held rolled up: its breakdowns alone (R5368000)
-//! rollups.<n>.json.gz           the rolled-up versions' card totals, each in its play version's first
-//! ```
-//!
-//! A part is a JSON array of `[key, {card: value}]` pairs, gzipped, of at most `STATS_FILE_PART_BYTES`
-//! before gzip, so Cloudflare serves each as a static asset; a key whose cards pass the budget goes on in
-//! the next part. `StatsTables` is a directory read whole (the fold and the export); `StatsFilesAt::read`
-//! reads a query's totals a version at a time, as `db::pg::stats_totals_load` reads rows, so a load holds
-//! one version's parts beside the totals it files. Both read as `store::totals_read` does.
-//!
-//! R8150003: `TotalsSource` is where the server and its commands read the totals: the database's, or with
-//! a site's files (`DEV_TOTALS_URL`) the live games' from the database and the development lanes' from
-//! the files.
+//! SPEC §11 R8150000: the development lanes' card statistics as a directory of gzipped JSON parts, each at
+//! most `STATS_FILE_PART_BYTES` before gzip; crates/server/README.md lays it out. `StatsTables` reads one
+//! whole, `StatsFilesAt::read` a version at a time, both as `store::totals_read` does, and `TotalsSource`
+//! (R8150003) adds the files' development games to the database's live ones.
 
 use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
