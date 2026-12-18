@@ -38,7 +38,7 @@ use serde::{Deserialize, Serialize};
 use jackioh_cards::{CATALOG, CATALOG_VERSION, register_all, shipped_versions};
 use jackioh_engine::replay::{FoldArgs, fold};
 use jackioh_engine::rng::Rng;
-use jackioh_engine::subsystems::{AI_SKIPPED_ACTIONS, choose_action};
+use jackioh_engine::subsystems::{AI_SKIPPED_ACTIONS, choose_action, rebuildable_from_id};
 use jackioh_engine::testkit::golden::{HOTSEAT, HOTSEAT_HASH};
 use jackioh_engine::{
     Action, CreateGameArgs, CreateGameOptions, DUOS_SEATS, DeckMark, DuosAction, DuosActionBody,
@@ -560,9 +560,10 @@ fn lint_record(record: &PerfRecord) -> Vec<String> {
         ));
     }
 
-    // The deck ids the live catalog no longer ships, over plain and Duos decks alike, by the same
-    // lookup the live arm reports per id: a retired record is excused only when one is gone.
-    let gone: Vec<&str> = record
+    // The ids the live catalog no longer ships: deck ids by the same lookup the live arm reports per id,
+    // board ids as `create_game` freezes them (a fused id is no catalog key): a retired record is excused
+    // only when one is gone.
+    let deck_ids = record
         .decks
         .iter()
         .flat_map(|(p1, p2)| [p1, p2])
@@ -574,8 +575,14 @@ fn lint_record(record: &PerfRecord) -> Vec<String> {
         )
         .flatten()
         .map(String::as_str)
-        .filter(|id| !CATALOG.contains_key(*id))
-        .collect();
+        .filter(|id| !CATALOG.contains_key(*id));
+    let board_ids = [&record.last_boards, &record.glitch_boards]
+        .into_iter()
+        .flatten()
+        .flat_map(|(first, second)| first.iter().chain(second))
+        .map(|entry| entry.def_id.as_str())
+        .filter(|id| !rebuildable_from_id(id, &CATALOG));
+    let gone: Vec<&str> = deck_ids.chain(board_ids).collect();
     match &record.retired {
         Some(why) if why.trim().is_empty() => {
             problems.push("retired is empty: say which ids left the catalog, and in which patch".to_string());
@@ -1616,6 +1623,8 @@ mod tests {
 
     use indexmap::IndexSet;
 
+    use jackioh_engine::LastBoardEntry;
+
     use super::*;
 
     /// A fresh, empty directory of this process's own.
@@ -1796,6 +1805,50 @@ mod tests {
             assert!(
                 problems[0].starts_with("\"core-gone\" names no catalog card: mark the record retired"),
                 "{problems:#?}"
+            );
+        }
+
+        // A board's ids are held to the catalog too: a gone id is told to add the marker, and a fused id
+        // of live cards is no gone id (it is no catalog key).
+        let boards = dealt(PerfKind::LastBoards, PERF_SHAPE_SEED_FIRST + 1);
+        let glitch = dealt(PerfKind::GlitchBoards, PERF_SHAPE_SEED_FIRST + 2);
+        assert_eq!(lint_record(&boards), Vec::<String>::new());
+        assert_eq!(lint_record(&glitch), Vec::<String>::new());
+        let mut gone_last = boards.clone();
+        if let Some((first, _)) = gone_last.last_boards.as_mut() {
+            first.push(LastBoardEntry {
+                def_id: "core-gone".to_string(),
+                radiant: false,
+            });
+        }
+        let mut gone_glitch = glitch.clone();
+        if let Some((_, second)) = gone_glitch.glitch_boards.as_mut() {
+            second.push(LastBoardEntry {
+                def_id: "core-gone".to_string(),
+                radiant: false,
+            });
+        }
+        for record in [&gone_last, &gone_glitch] {
+            let problems = lint_record(record);
+            assert_eq!(problems.len(), 1, "{problems:#?}");
+            assert!(
+                problems[0].starts_with("\"core-gone\" names no catalog card: mark the record retired"),
+                "{problems:#?}"
+            );
+            let retired = PerfRecord {
+                retired: Some("core-gone left the catalog in a test's patch".to_string()),
+                ..record.clone()
+            };
+            assert_eq!(lint_record(&retired), Vec::<String>::new());
+        }
+        for record in [&boards, &glitch] {
+            let marked = PerfRecord {
+                retired: Some("all ids still ship".to_string()),
+                ..record.clone()
+            };
+            assert_eq!(
+                lint_record(&marked),
+                ["retired but every id still resolves: drop the marker"]
             );
         }
         let _ = fs::remove_dir_all(&dir);
