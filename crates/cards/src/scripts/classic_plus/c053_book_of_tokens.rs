@@ -234,8 +234,7 @@ mod tests {
             (tokens(&s).len(), s.state().rng_cursor - before, any_giga(&s))
         };
         let mut more = 0;
-        // R8190003: a Rush Token's own 1-in-100 GIGA roll is proven in t_rush.rs; a seed on which a
-        // token rolls it, plain or Lucky, is skipped.
+        // A seed a token rolls GIGA on is skipped (R8190003).
         let pairs = (0..)
             .map(|n| (cast(n, false), cast(n, true)))
             .filter(|((_, _, plain_giga), (_, _, lucky_giga))| !plain_giga && !lucky_giga)
@@ -256,8 +255,7 @@ mod tests {
         #[test]
         fn s7_summons_1_2_radiant_rush_tokens_6_6_rush_cleave() {
             let mut counts: IndexSet<usize> = IndexSet::new();
-            // R8190003: a Rush Token's own 1-in-100 GIGA roll is proven in t_rush.rs; these seeds
-            // are the first twenty on which no token rolls it, so the lanes below hold.
+            // The first twenty seeds no token rolls GIGA on (R8190003).
             let played = |seed: &str| {
                 let mut s = book(true, json!([]), Some(seed));
                 s.play(BOOK, json!({}));

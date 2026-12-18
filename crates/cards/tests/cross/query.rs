@@ -48,8 +48,7 @@ fn landed(wanted: &[&str]) -> Vec<String> {
     wanted.iter().filter(|id| CATALOG.get(**id).is_some()).map(|id| (*id).to_string()).collect()
 }
 
-/// Every token of the sets that ship, all but the rule-made ones, which are in no pool (R674, R8190008,
-/// R1420).
+/// Every token of the sets that ship but the rule-made ones (R674, R8190008, R1420).
 fn token_ids() -> Vec<String> {
     CATALOG
         .values()
@@ -906,8 +905,7 @@ mod r382_the_fruit_pool_holds_the_five_grapes_a_pool_that_takes_every_token_take
     fn r382_classic_plus_23_dropshipping_s_pool_takes_every_card_and_every_token_of_every_set_but_itself() {
         register();
         let every = ids_of_defs(pool("classicplus-023", &q(json!({ "withTokens": true }))));
-        // R674, R8190008: the rule-made ids (Glitch, Cosmic Jade, the Warhero Token Tag and R1857001's
-        // Dormant Starship) are in no pool; R1420: unshipped sets none.
+        // R674, R8190008, R1857001: no pool takes a rule-made id; R1420: unshipped sets none.
         let open = CATALOG.values().filter(|def| set_is_open(def.set)).count();
         assert_eq!(every.len(), open - 1 - RULE_MADE_DEF_IDS.len());
         assert!(!every.contains(&"classicplus-023".to_string()));

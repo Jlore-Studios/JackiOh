@@ -3,8 +3,7 @@
 //! lifts summoning sickness for unit targets only. The `Token` tag keeps it out of random pools and
 //! Discover (§5.1). R11, §3.2: a unit token, and a unit-token CARD (#75, a copy per R34/R57) leaving a
 //! hand or library other than by being drawn or played, ceases to exist: the engine's. The radiant
-//! script is the base one; Cleave is §4.4 step 10's, and a `statsOverride` is instance data (§10.1). R8190003:
-//! the engine rolls a fresh one GIGA 1 in 100 times when a four-zone fit is open.
+//! script is the base one; Cleave is §4.4 step 10's, and a `statsOverride` is instance data (§10.1).
 
 use jackioh_engine::prelude::*;
 
@@ -323,8 +322,7 @@ mod tests {
         use super::*;
         use jackioh_engine::rare_side_roll;
 
-        /// The first id from `from` a fresh token could take whose GIGA roll (R8190003) is `hit`, from the
-        /// seed's side stream (R8190000).
+        /// The first id from `from` whose GIGA roll is `hit`.
         fn id_hitting(from: u32, hit: bool) -> u32 {
             (from..u32::MAX)
                 .find(|id| {
@@ -333,7 +331,6 @@ mod tests {
                 .expect("an id")
         }
 
-        /// A token summoned as the next id `hit`s, and the match rng's cursor before and after.
         fn summoned(hit: bool, backrow: Value) -> (Scenario, CardInstance, u32) {
             let mut s = scenario(json!({ "seed": SEED, "p1": { "backrow": backrow } }));
             let next = id_hitting(s.state().next_id, hit);

@@ -1,7 +1,5 @@
 //! SPEC §7, §8.12 S+ #T-warhero-token-tag Warhero Token Tag (R3548002, R3565000, R8190005, R8190008).
-//! A hidden token (R8190008) a Warhero Token reaching a hand may become (R8190005). It is a Warhero Token
-//! for its worth (R3548002): the engine pays it in Credits through the Resource's rules. When played it also
-//! adds S #109 xxFreshJack to your hand, base on both faces, its Tribute set to 0 (R3565000's hand price).
+//! A hidden Warhero Token (R8190008, R3548002) that also adds a base xxFreshJack at Tribute 0 (R3565000).
 
 use jackioh_engine::play_choices::TRIBUTE_SET_KEY;
 use jackioh_engine::prelude::*;

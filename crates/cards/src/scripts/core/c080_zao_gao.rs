@@ -382,8 +382,7 @@ mod tests {
             // Each token's draws come from the ten keywords a Radiant Rush Token lacks; rolled before the
             // flag set, Cleave would be offered and, over enough seeds, rolled.
             const SEEDS: usize = 40;
-            // R8190003: a Rush Token's own 1-in-100 GIGA roll is proven in t_rush.rs; a seed on which a
-            // token rolls it is skipped.
+            // A seed a token rolls GIGA on is skipped (R8190003).
             let played = |n: usize| {
                 let mut s = board(true, &DISCARDABLE, Some(&format!("core-080-radiant-roll-{n}")));
                 s.play(ZAO_GAO, json!({}));

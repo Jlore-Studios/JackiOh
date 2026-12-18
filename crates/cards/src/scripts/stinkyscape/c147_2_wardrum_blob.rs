@@ -1,11 +1,9 @@
 //! S #147.2 Wardrum Blob (SPEC §7 row 147.2, §8.10 row 147.2; R1844001, R1844002, R1446, R387, R416,
 //! R8190002).
 //! `hintsPlays`, the Pareto hint (R1844001) on each of its controller's turns while it stands. Start of
-//! turn (R62), its controller's: one roll of the match rng in the hook (R8190002), below 1 in
-//! `WARDRUM_ESCAPE_ODDS_DENOMINATOR` (1000) a free cast of S #148.1 Edge of the Universe, whose Escape the
-//! Universe wins for its caster (R1843002), otherwise the helpful cast (R1844002), the perfect pool's top
-//! card for its caster cast free as a new card (R70), counted as a play. Radiant: the pool ranked by Radiant
-//! faces, the pick cast Radiant, one cast; a Radiant Edge of the Universe asks its draw-or-loss (R1843003).
+//! turn (R62): a rare roll of 1000 casts Edge of the Universe free (R8190002, R1843002), else the helpful
+//! cast (R1844002), the perfect pool's top card cast free as a new card (R70). Radiant: the pool ranked by
+//! Radiant faces, the pick cast Radiant (R1843003).
 
 use jackioh_engine::effects::cast_new;
 use jackioh_engine::prelude::*;
@@ -178,7 +176,7 @@ mod tests {
         assert!(s.card(instance_id.as_str()).radiant, "REALLY helpful: the pick Radiant");
     }
 
-    /// R8190002: the first cursor whose next draw is the rare roll's hit, set before p1's turn begins.
+    /// R8190002: the first cursor whose draw hits.
     fn escaping(seed: &str, radiant: bool) -> Scenario {
         let mut s = fielded(seed, radiant, "p2", json!([VANILLA]));
         let at = s.state().rng_cursor;

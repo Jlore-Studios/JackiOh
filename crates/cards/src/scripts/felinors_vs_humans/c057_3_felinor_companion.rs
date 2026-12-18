@@ -1,9 +1,7 @@
 //! FvH #57.3 Felinor Companion (SPEC §8.14 row 57.3; §6.3 Summon, R60, R64, R129, R5355001, R8190001).
-//! R8190001: one roll of the match rng in the hook, a number below `FELINOR_COMPANION_ODDS_DENOMINATOR`
-//! (200): the top value, 199, summons FvH #89 GIGA Felinor, 198 a Felinor Token, and the rest one `summonRandom` over FvH
-//! #57.4, #57.5 and #57.6 by id, one uniform pick drawn as it applies (R60), into the leftmost open unit
-//! zone (R64); with no zone open nothing is summoned (R129), the roll drawn all the same. Radiant: the one
-//! summoned is Radiant (R5355001, Radiant before each).
+//! A roll of 200 first: 199 summons GIGA Felinor, 198 a Felinor Token (R8190001); else one `summonRandom`
+//! over FvH #57.4 to #57.6 (R60) into the leftmost open zone (R64), none with no zone (R129). Radiant: the
+//! one summoned is Radiant (R5355001).
 
 use jackioh_engine::prelude::*;
 
@@ -23,7 +21,6 @@ fn summon_one_of(ids: &[&str], radiant: bool) -> Effect {
 fn companion(radiant: bool) -> Script {
     Script {
         cry: Some(hook(move |ctx| {
-            // Counted down from the top value, as every rare roll is (R8190000).
             let roll = ctx.rng.int(FELINOR_COMPANION_ODDS_DENOMINATOR);
             let from_top = usize::try_from(FELINOR_COMPANION_ODDS_DENOMINATOR - 1 - roll).unwrap_or(usize::MAX);
             let ids = match FELINOR_COMPANION_RARE_DEF_IDS.get(from_top) {

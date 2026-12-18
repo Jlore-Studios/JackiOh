@@ -89,7 +89,7 @@ const REMEMBERED: [&str; 40] = [
     "stinkyscapeplus-042",
     "stinkyscapeplus-123",
     "stinkyscapeplus-t-warhero-token",
-    // R8190005: the Warhero Token Tag previews the Warhero Token's worth.
+    // R8190005.
     "stinkyscapeplus-t-warhero-token-tag",
     "traininggrounds-025",
     "traininggrounds-057",

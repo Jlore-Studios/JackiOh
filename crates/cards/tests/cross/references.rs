@@ -16,7 +16,7 @@ const DEALT_BY_A_RULE: &[&str] = &[
     "classic-t-glitch",
     // Summoned by the Jade Counter crossing 5 or 10 (R962).
     "meditative-039-5",
-    // R8190006, R8190005: Auspicious Rock's and a Warhero Token's rare rolls, which no text prints.
+    // R8190006, R8190005: rare rolls.
     "meditative-039-6",
     "stinkyscapeplus-t-warhero-token-tag",
 ];

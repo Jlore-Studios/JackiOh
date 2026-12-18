@@ -1,11 +1,9 @@
 //! Meditative #39.1 Auspicious Rock (SPEC §8.8 row 39.1, §2.4; R18, R960, MD-C1, R1438, R3140000, R987,
 //! R8190006).
-//! `lose_health` on your hero (R18: no pipeline, no Armor), then one roll of the match rng in the hook, Lucky
-//! and Luck never rolling it again (R8190006): below 1 in `COSMIC_JADE_ODDS_DENOMINATOR` (1000) it adds the
-//! hidden Cosmic Jade (M #39.6) in place of the table's token; otherwise one weighted roll (ME-WEIGHTED-ROLL:
-//! `add_rolled` over `AUSPICIOUS_ROCK_ODDS`, R960, MD-C1). The token lands in your hand uncast, on its base
-//! face; a burned roll is lost (§2.4). Extra rolls of Lucky or Luck (ME-LUCK; no shipped card gives Luck since
-//! #3140, M #40 did through v0.5.11r) keep the better of the table's.
+//! `lose_health` on your hero (R18), then a rare roll of 1000 Lucky never repeats: Cosmic Jade (R8190006),
+//! else one weighted roll (`add_rolled` over `AUSPICIOUS_ROCK_ODDS`, R960, MD-C1), landing uncast on its base
+//! face; a burned roll is lost (§2.4). Lucky or Luck (ME-LUCK, R3140000) rolls the table again, keeping the
+//! better.
 
 use jackioh_engine::prelude::*;
 
@@ -191,8 +189,7 @@ mod tests {
                 "p2": { "hand": [FILLER] },
             }));
             s.play(ID, json!({}));
-            // R8190006: the 1-in-1000 Cosmic Jade comes before the table and leaves it unrolled,
-            // so it counts toward no share.
+            // A Cosmic Jade (R8190006) leaves the table unrolled.
             let got = rolled(&s);
             if got != COSMIC_JADE_DEF_ID {
                 counts[rank(&got) as usize] += 1;

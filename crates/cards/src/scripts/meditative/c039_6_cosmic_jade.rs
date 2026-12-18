@@ -1,7 +1,5 @@
 //! Meditative #39.6 Cosmic Jade (SPEC §7, §8.8 row 39.6; R8190006, R8190007, R8190008, MD-C3).
-//! A hidden token (R8190008) only an Auspicious Rock's rare roll adds (R8190006). ME-JADE `add_jade` of its
-//! declared `jade`, 100 (Radiant 200): from below 100 it crosses every threshold in one add, the summon at 5,
-//! the ascension at 10, then at 100 its player becomes a Jade Beauty (R8190007).
+//! A hidden token (R8190008): `add_jade` of its `jade`, which crosses 5, 10 and 100 in one add (R8190007).
 
 use jackioh_engine::prelude::*;
 
