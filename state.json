@@ -60564,6 +60564,15 @@
       "failures": 0,
       "feedback_since": "2026-12-18T07:50:28Z",
       "forced": false,
+      "handoff": {
+        "at": "2026-12-18T08:53:20Z",
+        "family": "claude",
+        "kind": "work",
+        "notes": "",
+        "provider": "claude-8",
+        "reason": "built and checked; its own review run, on this subscription, reviews it next",
+        "trail": "- Bash: {\"command\": \"cat .bot-notes.md 2>/dev/null | head -50; sed -n 190,240p crates/wasm/core/src/constants.rs\"}\n- said: The wasm constants object must hold every engineConfig constant.\n- Bash: {\"command\": \"sed -n 1,140p crates/wasm/core/src/constants.rs; git grep -n \\\"LIBRARY_CAP\\\" -- crates/wasm | head\"}\n- Bash: {\"command\": \"sed -n 140,150p crates/wasm/core/src/constants.rs; grep -rn \\\"DRAW_EVERY_TURN\\\" apps/web/src/wire/engineConfig.ts crates/engine/src/config.rs | head\"}\n- said: Add it to the list (sorted position: after DIFFICULTIES).\n- bash: {\"command\": \"true\"}\n- tool error: <tool_use_error>Error: No such tool available: bash. Tool names are case-sensitive: call Bash instead.</tool_use_error>\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-8209/crates/wasm/core/src/constants.rs\", \"old_string\": \" DIFFICULTIES, DRAWS_PER_TURN, DUOS_HUMAN_TEAM,\", \"new_string\": \" DIFFIC\u2026\n- Bash: {\"command\": \"cargo fmt --check; cargo test -p jackioh-wasm-core --lib --features jackioh-engine/testkit,jackioh-engine/ts constants 2>&1 | tail -15\", \"timeout\": 600000}\n- Bash: {\"command\": \"git status --short; git grep -ln \\\"SANDBOX_DRAW_MAX\\\" -- . ':!apps/web/src/wire' | head\"}\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: check-fixtures accepts the handicap fields the engine validates\"} --> **The cause.** The `rust (test tools, wasm 2/3)` job failed in `constants::tests::constants_hold_every_engine_config_constant`. The branch exports `DRAW_EVERY_TURN` into `engineConfig\u2026"
+      },
       "interruptions": 0,
       "issue": 8183,
       "kind": "revise",
