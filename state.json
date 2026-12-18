@@ -64744,14 +64744,16 @@
     "what": "review #8271 on claude-3"
   },
   "last_sweep": {
-    "at": "2026-12-18T15:42:33Z",
+    "at": "2026-12-18T15:53:51Z",
     "notes": [
-      "started review #7948 on claude-7 (run 50329913292)",
-      "started revise #8271 on claude-3 (run 50330090069)",
-      "started build #8257 on claude-7 (run 50330284476)",
+      "#8240: approved and green, so its strikes are cleared",
+      "delivered revise #8271 on claude-3 (run 50330090069): built",
+      "delivered revise #8272 on claude-4 (run 50327865393): approved",
+      "started review #8271 on claude-3 (run 50333253653)",
       "nothing more to start: nothing is queued",
-      "pruned 4 plan file(s) older than 7 days",
-      "runner gate: started 1 of 13 waiting run(s) (run 50314429539 on claude/issue-7203-prototype-x2-tribute-x, 42 job(s)); 12 wait for room (67 of 57 runner(s) held or promised); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.), nor by force (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/force-cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
+      "pruned 2 plan file(s) older than 7 days",
+      "#8289: typed it Task",
+      "runner gate: started 0 of 12 waiting run(s); 12 wait for room (68 of 57 runner(s) held or promised); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.), nor by force (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/force-cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -65455,7 +65457,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-18T15:42:33Z",
+  "loop_tick": "2026-12-18T15:53:51Z",
   "machine_disk": {
     "issue": null,
     "reading": {
