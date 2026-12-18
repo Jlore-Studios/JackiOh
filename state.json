@@ -62089,6 +62089,15 @@
       "failures": 0,
       "feedback_since": "2026-12-18T10:15:22Z",
       "forced": false,
+      "handoff": {
+        "at": "2026-12-18T10:43:11Z",
+        "family": "claude",
+        "kind": "work",
+        "notes": "",
+        "provider": "claude-3",
+        "reason": "built and checked; its own review run, on this subscription, reviews it next",
+        "trail": "- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8232; sed -n 1,60p .bot-notes.md | head -80; git diff 6136b99dd...HEAD\"}\n- Grep: {\"pattern\": \"fn comments_density_stays_under_each_ceiling\", \"path\": \"crates/tools/tests/acceptance.rs\", \"output_mode\": \"content\", \"-A\": 50}\n- said: Let me run the check locally (the binary may need a build).\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8232; cargo run --release -q -p jackioh-tools -- comments check 2>&1 | tail -15\", \"timeout\": 600000}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8232; python3 -c \\\"\\nc,t=4208488,28396484\\nprint(c/t*1e6)\\nimport math\\n# remove x comment bytes (and from total): (c-x)/(t-x) <= .148204\\nx=math.cei\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8232; python3 - <<'E'\\nimport re\\np='apps/web/src/game/Log.tsx'\\ns=open(p).read()\\na=s.index(\\\" // #8219: the mounted window rows keep\\\")\\nb=s.index(\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8232; pnpm exec prettier --check apps/web/src/game/Log.tsx apps/web/src/game/Log.memo.test.tsx 2>&1 | tail -3; git status --short\"}\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the game log keeps stable row objects so its memo can skip unchanged lines\"} --> **CI failure:** `comments_density_stays_under_each_ceiling` (`rust (test tools, wasm 2/3)`) failed because the branch's comments pushed `apps/web` over its comment-density \u2026"
+      },
       "interruptions": 0,
       "issue": 8219,
       "kind": "revise",
