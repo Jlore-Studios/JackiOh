@@ -209,4 +209,7 @@ export const CARDS = [
     card: "vainglorious-192-2", family: "monster", name: "Glory Golem", set: "Vainglorious", type: "Unit", tags: ["Golem", "Token"], rarity: "Legendary",
     tune: { tonic: "G", mode: "minor", bpm: 120, prog: ["i", ["IV", "i"]] },
   },
+  // ---- Vainglorious (#8017): derived ----
+  // A frost giant, tribeless: the monster family (R5825000).
+  { card: "vainglorious-215-6", family: "monster", name: "Hrimthurr", set: "Vainglorious", type: "Unit", tags: ["Token"], rarity: "Legendary" },
 ];

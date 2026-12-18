@@ -286,7 +286,7 @@ describe("audio constants", () => {
     expect(MUSIC_LOW_HEALTH_FRACTION).toBe(0.25);
     expect(MUSIC_DECODED_MAX).toBe(3);
     expect(MUSIC_BYTES_MAX).toBe(8);
-    expect(MUSIC_BUDGET_BYTES).toBe(63 * 1024 * 1024); // R8016000: 62 MiB until #162 to #196 (R8012000: 61, R5677002: 60, R5222001: 54, R4596000: 51, R3572000: 49)
+    expect(MUSIC_BUDGET_BYTES).toBe(64 * 1024 * 1024); // R8016000 + R8017000: 64 MiB for #162 to #196 and #209 to #215 together (R8012000: 61, R5677002: 60, R5222001: 54, R4596000: 51, R3572000: 49)
   });
 
   it("pins the v0.2.X polish stings, pans and ducks", () => {
