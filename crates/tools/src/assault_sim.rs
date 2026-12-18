@@ -505,7 +505,7 @@ mod tests {
     /// no longer clearly winnable (at `TEST_BUDGET` from `DEFAULT_FROM`, R4597002: 6 of 6).
     const LEVEL_ONE_WIN_PERCENT_MIN: usize = 25;
     /// R4583000: the most level-20 fights, in percent, it may win before level 20 is no longer clearly
-    /// hard (at `TEST_BUDGET` from `DEFAULT_FROM`, R4597002: 1 of 6; since R5156001's re-tune, none of 8; R7203034 re-tuned it again).
+    /// hard (at `TEST_BUDGET` from `DEFAULT_FROM`, R4597002: 1 of 6; since R5156001's re-tune, none of 8).
     const LEVEL_TWENTY_WIN_PERCENT_MAX: usize = 20;
     /// The days the daily sweep walks, at full budget.
     const DAILY_DAYS: u32 = 4;
