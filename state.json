@@ -51049,7 +51049,7 @@
       "provider": "claude-3",
       "question": "How should the remaining 126 deals of the fork screen of `trap_reveal` 1.0 be played?",
       "queued_at": "2026-12-17T23:22:05Z",
-      "run_id": "50182534081",
+      "run_id": "pending:08113913-1797559800",
       "runs_on": "ubuntu-latest",
       "session": {
         "action": "review",
@@ -51069,7 +51069,7 @@
         "run": "49978631438"
       },
       "source": "decision",
-      "started_at": "2026-12-17T23:23:27Z",
+      "started_at": "2026-12-18T02:10:53Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -59052,9 +59052,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-18T02:05:14Z",
+    "at": "2026-12-18T02:10:53Z",
     "url": "",
-    "what": "spot-check #8169 on claude-3"
+    "what": "revise #7942 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-18T01:55:55Z",
