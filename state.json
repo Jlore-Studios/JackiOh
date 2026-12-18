@@ -57951,9 +57951,11 @@
         "by": "`claude` (strong)",
         "sha": "a59dba78e85685b08b259073d5690f01f15fb583"
       },
+      "died": 0,
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-17T23:24:31Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-17T23:58:51Z",
         "family": "claude",
@@ -57963,6 +57965,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- Bash: {\"command\": \"git status --short | grep -v '^M ' | head -30; grep -n '^<<<<<<<\\\\|^=======\\\\|^>>>>>>>' crates/ai/src/config.rs; ls screen-7953.jsonl; sed -n '/## State/,/## Log/p' .bot-notes.md | head \u2026\n- Bash: {\"command\": \"sed -n 1750,1800p crates/ai/src/config.rs; git diff MERGE_HEAD^1 MERGE_HEAD -- crates/ai/src/config.rs 2>/dev/null | head -5; git log --oneline -1 MERGE_HEAD\", \"description\": \"Show confl\u2026\n- Bash: {\"command\": \"git log --oneline MERGE_HEAD -3 -- crates/ai/src/config.rs; git log -1 --format=%B $(git log --format=%h -1 --grep '7975' MERGE_HEAD) | head -20\", \"description\": \"Find the #7975 commit\"}\n- Bash: {\"command\": \"python3 -I -c \\\"\\nimport json\\nL=[json.loads(l) for l in open('screen-7953.jsonl')]\\nprint({k:L[0][k] for k in L[0] if not isinstance(L[0][k],(list,dict))})\\nprint(len(L)-1,'deals', sum(\u2026\n- said: Now resolve the conflict.\n- Bash: {\"command\": \"python3 -I - <<'EOF'\\np='crates/ai/src/config.rs'\\ns=open(p).read()\\na=s.index('<<<<<<< HEAD\\\\n'); b=s.index('>>>>>>> origin/main\\\\n')+len('>>>>>>> origin/main\\\\n')\\nmid=s[s.index('=====\u2026\n- Bash: {\"command\": \"awk 'NR>=1773 && NR<=1775 {print length($0)}' crates/ai/src/config.rs; rm screen-7953.jsonl; git add crates/ai/src/config.rs screen-7953.jsonl; git status --short | grep -v '^[MA] ' ; pg\u2026\n- Bash: {\"command\": \"cargo fmt --check && echo FMT-OK; cargo test -p jackioh-ai --lib --test ai --test ai_slow 2>&1 | grep -E 'test result|FAILED|panicked|error' | head -20\", \"description\": \"Run fmt check an\u2026\n- Bash: {\"command\": \"cargo clippy -p jackioh-ai --all-targets -- -D warnings 2>&1 | tail -3; cargo jackioh comments check 2>&1 | tail -5; cargo jackioh spec check 2>&1 | tail -3\", \"description\": \"Run clippy,\u2026\n- Bash: {\"command\": \"python3 -I - <<'EOF'\\np='.bot-notes.md'\\ns=open(p).read()\\na=s.index('## State'); b=s.index('## Log')\\ns=s[:a]+'''## State\\n\\n- DONE (pass 2, 2026-12-17): person chose option 1. slumber_\u2026\n- Bash: {\"command\": \"grep -n '^## ' .bot-notes.md\", \"description\": \"List notes headings\"}\n- Bash: {\"command\": \"python3 -I - <<'EOF'\\np='.bot-notes.md'\\ns=open(p).read()\\ns='''## State\\n\\n- DONE (pass 2, 2026-12-17): person chose option 1. slumber_waiting_share is 0.5 with the #7953 record in its \u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: fork-screen the AI's slumber waiting share on the improve-dev fork screen\"} --> ## What changed `slumber_waiting_share` stays at **0.5**. Its comment in `crates/ai/src/config.rs` now records why 0.75 was turned down and how far the screen got. The shipp\u2026"
       },
+      "interruptions": 0,
       "issue": 7953,
       "kind": "review",
       "live": "reviewing",
