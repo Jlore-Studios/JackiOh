@@ -63404,6 +63404,7 @@
         "by": "`claude` (strong)",
         "sha": "554e72cfb2dce64c3e5d549246de9c918598a11a"
       },
+      "closed_at": "2026-12-18T16:13:39Z",
       "died": 0,
       "difficulty": "medium",
       "failures": 0,
@@ -63414,6 +63415,7 @@
       "kind": "review",
       "live": "reviewing",
       "merge_owner": "claude-4",
+      "merged": true,
       "pending_request": false,
       "provider": "claude-4",
       "queued_at": "2026-12-18T12:06:21Z",
