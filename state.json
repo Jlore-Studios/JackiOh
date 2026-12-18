@@ -62418,6 +62418,13 @@
         "sha": "7f386b741dfedc5df3d0d497335f910b0e5c1659",
         "tiers": {}
       }
+    },
+    "8240": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-18T09:19:04Z",
+      "issue": 8010,
+      "kind": "revise"
     }
   },
   "labels_synced": "0aed8839a3551c80",
