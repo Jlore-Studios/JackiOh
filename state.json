@@ -58894,9 +58894,11 @@
     "8173": {
       "action": "review",
       "asks": [],
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-18T01:34:18Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-18T01:56:27Z",
         "family": "muse",
@@ -58906,6 +58908,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the QR code, the linked avatar and the shell logo no longer start a native drag\"} -->\n- Added `draggable={false}` to the last three decorative images that could start a native drag: the TOTP QR code in [TwoStepSettings.tsx](apps/web/src/auth/TwoStepSettings.tsx), the linked Roblox avatar in [LinkedAccounts.tsx](apps/web/src/auth/LinkedAccounts.tsx), and the shell logo in [Loading.tsx]\u2026\n- Tests: asserted `draggable=\"false\"` on the QR image and the avatar inside their existing enrol/headshot tests (with a message naming what each proves, in the style of `PromptChoiceCards.test.tsx:345`), and added [Loading.test.tsx](apps/web/src/shell/Loading.test.tsx) rendering the pure `ShellPanel`\u2026\n- How I checked it: the three touched files plus `static-pages.test.ts` (which queries the logo by selector) \u2014 54 tests passed; `pnpm typecheck`, ESLint on all six touched files, and `cargo fmt --check` clean. I also re-ran the `<img>` sweep myself and confirmed nothing else starts an unintentional d\u2026\n- Decisions the issue didn't settle: I inlined the QR/avatar assertions into the existing tests rather than writing separate `it`s, because a standalone test would duplicate the whole enrol/link setup for no extra coverage; and I asserted on `ShellPanel` rather than `Loading` since the panel is pure \u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-8160 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-8160/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 8160,
       "kind": "review",
       "live": "reviewing",
