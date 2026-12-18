@@ -52728,6 +52728,7 @@
     "8003": {
       "action": "build",
       "asks": [],
+      "died": 0,
       "failures": 0,
       "file_wait": {
         "behind": [
@@ -52744,6 +52745,7 @@
         "since": "2026-12-18T09:18:50Z",
         "why": "it waited 120 minutes behind #8243, the most an item waits for files it shares (`hold_minutes`), so it is built anyway"
       },
+      "forced": false,
       "handoff": {
         "at": "2026-12-18T08:59:29Z",
         "family": "claude",
@@ -52753,6 +52755,7 @@
         "reason": "planned on sonnet",
         "trail": "- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8003; grep -n \\\"^| *\\\\(6\\\\|7\\\\|11\\\\) \\\" docs/ADDING_CARDS.md | head; ls crates/cards; grep -n \\\"vainglorious-04[5-6]\\\\|vainglorious-090\\\\|vaingloriou\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8003; sed -n 13656,13720p crates/cards/card-text.yaml; sed -n 1,60p crates/cards/card-text.yaml; ls docs | head -50; ls crates/tools/tests | grep -i \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8003; ls apps/web/src/writing.test.ts apps/web/src/audio/*.test.ts crates/cards/tests/cross; git log --oneline -8 --stat -- crates/cards/card-text.ya\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8003; python3 -I - <<'E'\\nimport json\\nc=json.load(open('crates/cards/catalog.json'))\\nprint(type(c), list(c)[:5] if isinstance(c,dict) else c[0])\\nE\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8003; python3 -I - <<'E'\\nimport json\\nc=json.load(open('crates/cards/catalog.json'))\\nk=c['vainglorious-046']; print(json.dumps(k,indent=1)[:2500])\\\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8003; cat > /tmp/chk.py <<'E'\\nimport json,re,yaml\\nc=json.load(open('crates/cards/catalog.json'))\\ny=yaml.safe_load(open('crates/cards/card-text.yam\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8003; python3 -I - <<'E'\\nimport json,yaml\\nc=json.load(open('crates/cards/catalog.json'))\\ny=yaml.safe_load(open('crates/cards/card-text.yaml'))\\nfo\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8003; head -c 1200 crates/cards/chinese-terms.json; echo; grep -n \\\"chinese-terms\\\" -r crates/cards/tests crates/tools/tests | head; ls spec/08-catal\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8003; grep -n '^| 46 \\\\|^| 54 \\\\|^| 72 ' spec/08-catalog/8.16-vainglorious.md | cut -c1-700; grep -n \\\"Midnight Drake\\\\|^#.*46\\\\b\\\" JackiOh_Vainglori\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8003; sed -n 1,40p crates/cards/tests/cross/flavour.rs | cut -c1-220; grep -n \\\"RULES_WORDS\\\\|banned\\\\|FORBIDDEN\\\" -i crates/cards/tests/cross/flavou\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8003; cat > /tmp/v.py <<'E'\\nimport yaml,collections\\ny=yaml.safe_load(open('crates/cards/card-text.yaml'))\\ncnt=collections.Counter()\\nfor k,v in y.\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8003; sed -n 1,25p apps/web/src/audio/voice-assets.test.ts | cut -c1-200; grep -n \\\"rendered\\\\|gen:voice\\\" docs/ADDING_CARDS.md | cut -c1-400 | head \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8003; sed -n 377,392p docs/ADDING_CARDS.md | cut -c1-900\"}\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-8003/.bot-plan.md\", \"content\": \"## Decisions\\n\\n- **Scope is one file's 64 entries.** Edit only `vainglorious-046` \\u2026 `vainglorious-090` (with the\u2026\n- said: Planned."
       },
+      "interruptions": 0,
       "kind": "build",
       "last_findings": [],
       "live": "building",
