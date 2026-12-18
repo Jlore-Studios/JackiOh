@@ -64130,15 +64130,6 @@
       "failures": 0,
       "feedback_since": "2026-12-18T21:07:35Z",
       "forced": false,
-      "handoff": {
-        "at": "2026-12-18T21:42:23Z",
-        "family": "claude",
-        "kind": "work",
-        "notes": "",
-        "provider": "claude-1",
-        "reason": "built and checked; its own review run, on this subscription, reviews it next",
-        "trail": "- Bash: {\"command\": \"sed -n '/## State/,/## Log/p' .bot-notes.md | head -60; git status --short | head; git grep -n -E '^(<<<<<<<|=======|>>>>>>>)' -- spec | head\"}\n- Bash: {\"command\": \"ls -a | head -30; ls .bot* 2>&1; git log --oneline -3\"}\n- Bash: {\"command\": \"tail -60 .bot-journal.md\"}\n- Bash: {\"command\": \"(cargo jackioh spec check 2>&1 | tail -3; cargo jackioh comments check 2>&1 | tail -3; cargo jackioh patches check 2>&1 | tail -3; cargo jackioh catalog check 2>&1 | tail -2)\", \"timeout\"\u2026\n- Bash: {\"command\": \"pnpm --dir apps/web test src/audio/music-assets.test.ts src/audio/constants.test.ts src/net/intro-sameness.test.ts 2>&1 | tail -15\", \"timeout\": 600000}\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: Vainglorious P2, the intros of #81 to #96's Legendaries and Mythics\", \"ci_local\": \"passed\"} --> I changed nothing. The CI failure was not caused by this branch. **Cause.** The `rust`, `web` and `db` jobs in run 50386288698 are the final \"every piece pas\u2026"
-      },
       "interruptions": 0,
       "issue": 8014,
       "kind": "review",
