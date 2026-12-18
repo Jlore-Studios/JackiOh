@@ -46,8 +46,9 @@ describe("BlockedMark", () => {
     const mark = screen.getByTestId("drag-blocked");
     expect(mark).toHaveAttribute("data-zone", "zone-you-units-3");
     // Centred on the zone and as large as it.
-    expect(mark.style.left).toBe("10px");
-    expect(mark.style.top).toBe("20px");
+    expect(mark.style.left).toBe("0px");
+    expect(mark.style.top).toBe("0px");
+    expect(mark.style.translate).toBe("10px 20px");
     expect(mark.style.width).toBe("44px");
     expect(mark.style.height).toBe("44px");
   });

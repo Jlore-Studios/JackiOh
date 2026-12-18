@@ -9,10 +9,11 @@ use jackioh_engine::subsystems::ky_competition::worked_answer;
 use jackioh_engine::{
     ANSWER_KEY, ANSWER_STOP_KEY, Action, ActionBody, AppliedAction, CardInstance, GameEvent, GameState,
     HookName, KY_COMPETITION_MAX, KeywordKind, NONCE_HISTORY, OffFieldZone, PLAYER_IDS, Phase, PlayerId,
-    PromptKind, ReduceResult, Rng, Row, Selection, TurnLog, ZoneSlot, active_units_of, attack_target_of,
-    card_at, enters_giga, find_instance, has_keyword, home_of, is_open, is_sick, legal_actions, max_mana_for,
-    opponent_of, owed_mana_of, play_cost, printed_cost, reduce_unpiloted, row_size, self_def_ids, slot_of,
-    stop_answer, subsystems, trigger_holders_with_hook, unit_view, units_on_field_of, zone_cards,
+    PromptKind, RESOLUTION_EVENT_CAP, ReduceResult, Rng, Row, Selection, TurnLog, ZoneSlot, active_units_of,
+    attack_target_of, card_at, enters_giga, find_instance, has_keyword, home_of, is_open, is_sick,
+    legal_actions, max_mana_for, opponent_of, owed_mana_of, play_cost, printed_cost, reduce_unpiloted,
+    row_size, self_def_ids, slot_of, stop_answer, subsystems, trigger_holders_with_hook, unit_view,
+    units_on_field_of, zone_cards,
 };
 use serde_json::Value;
 
@@ -476,23 +477,69 @@ pub fn surcharge_nodes(state: &GameState, actor: PlayerId, action: &ActionBody) 
 
 /// R4595003: the nodes a step's own events cost beyond its one (`events_surcharge`).
 pub fn event_surcharge_nodes(stepped: &ReduceResult) -> usize {
-    events_surcharge(stepped.events.len())
+    events_surcharge(&stepped.events)
 }
 
 /// R4595003: a step's event nodes beyond its one, one per `AI_SEARCH.events_per_node` past
-/// `AI_SEARCH.free_events`; the trigger probes' casts and hits pay it too (R5247000).
-pub(crate) fn events_surcharge(events: usize) -> usize {
+/// `AI_SEARCH.free_events`; the trigger probes' casts and hits pay it too (R5247000). R8038000: a step the
+/// engine's loop cap stopped (`loopCapped`, R3925000) counts at least `RESOLUTION_EVENT_CAP` events, the work
+/// the cap trips on whether one loop went round that often or it emitted that many.
+pub(crate) fn events_surcharge(events: &[GameEvent]) -> usize {
+    let capped = events
+        .iter()
+        .rev()
+        .any(|event| matches!(event, GameEvent::LoopCapped { .. }));
+    let counted = if capped {
+        events.len().max(RESOLUTION_EVENT_CAP)
+    } else {
+        events.len()
+    };
     let free = usize::try_from(AI_SEARCH.free_events).unwrap_or(0);
     match usize::try_from(AI_SEARCH.events_per_node) {
-        Ok(per) if per > 0 => events.saturating_sub(free) / per,
+        Ok(per) if per > 0 => counted.saturating_sub(free) / per,
         _ => 0,
     }
 }
 
-/// Post-step surcharge for unannounced expensive card resolves like random/graveyard casts, and
-/// R5679000 for each ranking a turn's start ran (`turn_scorer_nodes`).
+/// Post-step surcharge for unannounced expensive card resolves like random/graveyard casts,
+/// R5679000 for each ranking a turn's start ran (`turn_scorer_nodes`), and R8127000 for each whole-catalog
+/// Discover of a `catalog_discover_def_ids` card the step ran (`catalog_discover_charge`).
 pub fn announced_surcharge_nodes(state: &GameState, action: &ActionBody, stepped: &ReduceResult) -> usize {
-    announced_cast_nodes(state, action, stepped) + turn_scorer_nodes(stepped)
+    announced_cast_nodes(state, action, stepped)
+        + turn_scorer_nodes(stepped)
+        + catalog_discover_charge(state, action, stepped)
+}
+
+/// R8127000: `catalog_discover_nodes` for each whole-catalog Discover of an `AI_SEARCH.catalog_discover_def_ids`
+/// card (or a fused card holding one) the step ran: one for a step that left a new Discover of such a card
+/// open, its play or the answer to any of its Discovers but the last, and `catalog_cast_discovers` for each cast of one the
+/// step announced without playing it (Plagiarized: Rerun's recasts), whose Discovers it answered at random.
+fn catalog_discover_charge(state: &GameState, action: &ActionBody, stepped: &ReduceResult) -> usize {
+    let ids = AI_SEARCH.catalog_discover_def_ids;
+    let opened = stepped.state.pending.as_ref().is_some_and(|pending| {
+        pending.kind == PromptKind::Discover
+            && stands_for_any(&stepped.state, &pending.resume.def_id, ids)
+            && state
+                .pending
+                .as_ref()
+                .is_none_or(|before| before.id != pending.id)
+    });
+    let announced = stepped
+        .events
+        .iter()
+        .filter(|event| {
+            matches!(event, GameEvent::CardAnnounced { def_id, .. } if stands_for_any(&stepped.state, def_id, ids))
+        })
+        .count();
+    let played = match action {
+        ActionBody::Play { instance_id, .. } | ActionBody::Activate { instance_id, .. } => usize::from(
+            find_instance(state, instance_id).is_some_and(|card| stands_for_any(state, &card.def_id, ids)),
+        ),
+        _ => 0,
+    };
+    let per = AI_SEARCH.catalog_discover_nodes.max(0) as usize;
+    let recast = announced.saturating_sub(played) * AI_SEARCH.catalog_cast_discovers.max(0) as usize;
+    (usize::from(opened) + recast) * per
 }
 
 /// R5679000: `expensive_def_nodes` for each `turn_scorer_def_ids` card holding a Start of turn
@@ -897,8 +944,8 @@ pub fn one_ply_step(
 const TALLY_NODES: usize = 0;
 
 /// R7672000: a counter that only tallies the panics of the one-ply probes it is handed
-/// (`skill_miss_action_counted`, `greedy_action_counted`) and of `lethal_hint_counted`; nothing takes a node
-/// from it.
+/// (`skill_miss_action_counted`, `greedy_action_counted`), of `lethal_hint_counted` and of
+/// `unstoppable_lethal_counted`; nothing takes a node from it.
 pub fn create_tally_counter() -> CountingNodeCounter<'static> {
     create_node_counter(TALLY_NODES, None)
 }

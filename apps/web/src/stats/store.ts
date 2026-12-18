@@ -14,7 +14,7 @@ import {
   type PlayerStats,
 } from "./model.ts";
 import { isRecord, isSafeKey } from "../wire/json.ts";
-import { getStored, setStored } from "../net/storage.ts";
+import { parseStoredJson, readStoredJson, setStored } from "../net/storage.ts";
 
 let snapshot: PlayerStats | null = null;
 
@@ -51,15 +51,11 @@ function parseCounts(raw: unknown): Record<string, number> {
 }
 
 export function parsePlayerStats(raw: unknown): PlayerStats {
+  return typeof raw === "string" ? parseStoredJson(raw, statsFrom, () => EMPTY_STATS) : statsFrom(raw);
+}
+
+function statsFrom(value: unknown): PlayerStats {
   try {
-    let value: unknown = raw;
-    if (typeof value === "string") {
-      try {
-        value = JSON.parse(value) as unknown;
-      } catch {
-        return EMPTY_STATS;
-      }
-    }
     if (!isRecord(value) || value.v !== PLAYER_STATS_VERSION) return EMPTY_STATS;
     const cards: Record<string, CardCounters> = {};
     if (isRecord(value.cards)) {
@@ -86,12 +82,7 @@ export function parsePlayerStats(raw: unknown): PlayerStats {
 }
 
 function loadStored(): PlayerStats {
-  try {
-    const raw = getStored(PLAYER_STATS_KEY);
-    return raw === null ? EMPTY_STATS : parsePlayerStats(raw);
-  } catch {
-    return EMPTY_STATS;
-  }
+  return readStoredJson(PLAYER_STATS_KEY, statsFrom, () => EMPTY_STATS);
 }
 
 function persist(stats: PlayerStats): boolean {

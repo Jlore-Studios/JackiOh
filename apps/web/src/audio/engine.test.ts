@@ -48,6 +48,7 @@ import {
   type AudioEngineOptions,
   type MatchFeelAudioEngine,
 } from "./engine.ts";
+import { FetchTimeoutError } from "../net/fetchWithTimeout.ts";
 import { LIMITER } from "./mix.ts";
 import { resetAudioSettingsForTests, writeAudioSettings } from "./settings.ts";
 import { SFX, SFX_IDS } from "./sfx.ts";
@@ -288,6 +289,57 @@ describe("fetchAudioBytes", () => {
     await vi.advanceTimersByTimeAsync(AUDIO_FETCH_TIMEOUT_MS);
     const error = (await outcome) as Error;
     expect(error.message).toContain("timed out");
+    expect(signals).toHaveLength(1);
+    expect(signals[0]?.aborted).toBe(true);
+  });
+
+  it("#7925 a download that sends no headers rejects with FetchTimeoutError, not the fetch's AbortError", async () => {
+    const signals: AbortSignal[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((_input: string | URL, init?: RequestInit) => {
+        const signal = init?.signal;
+        if (signal == null) throw new Error("no signal");
+        signals.push(signal);
+        // A browser rejects the fetch's promise synchronously inside `abort()`, with the signal's reason.
+        return new Promise<Response>((_resolve, reject) => {
+          signal.addEventListener("abort", () => {
+            reject(signal.reason);
+          });
+        });
+      }),
+    );
+    const outcome = fetchAudioBytes("/a.ogg").then(
+      () => "resolved",
+      (cause: unknown) => cause,
+    );
+    await vi.advanceTimersByTimeAsync(AUDIO_FETCH_TIMEOUT_MS);
+    const error = (await outcome) as FetchTimeoutError;
+    expect(error).toBeInstanceOf(FetchTimeoutError);
+    expect(error.url).toBe("/a.ogg");
+    expect(signals[0]?.aborted).toBe(true);
+  });
+
+  it("#7891 a slow body after fast headers still rejects at the same overall deadline", async () => {
+    const signals: AbortSignal[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((_input: string | URL, init?: RequestInit) => {
+        if (init?.signal != null) signals.push(init.signal);
+        const response = new Response(new ArrayBuffer(4), { status: 200 });
+        vi.spyOn(response, "arrayBuffer").mockReturnValue(new Promise<ArrayBuffer>(() => {}));
+        return Promise.resolve(response);
+      }),
+    );
+    const pending = fetchAudioBytes("/a.ogg");
+    const outcome = pending.then(
+      () => "resolved",
+      (cause: unknown) => cause,
+    );
+    await vi.advanceTimersByTimeAsync(AUDIO_FETCH_TIMEOUT_MS);
+    const error = (await outcome) as FetchTimeoutError;
+    expect(error).toBeInstanceOf(FetchTimeoutError);
+    expect(error.url).toBe("/a.ogg");
     expect(signals).toHaveLength(1);
     expect(signals[0]?.aborted).toBe(true);
   });
@@ -1046,6 +1098,42 @@ describe("B11 preloadVoices", () => {
 
     expect(r.fetch.fetchBytes).not.toHaveBeenCalled();
     expect(r.factory.create).not.toHaveBeenCalled();
+  });
+
+  it("B11 a locked preload is held without fetching, and unlock fetches the held keys once", async () => {
+    const r = rig({ engine: { manifest: PRELOAD_MANIFEST } });
+
+    r.engine.preloadVoices(PRELOAD_KEYS);
+    await elapse(r, 1_000);
+
+    expect(r.factory.create).not.toHaveBeenCalled();
+    expect(r.engine.contextsCreated()).toBe(0);
+    expect(r.engine.log()).toEqual([]);
+    expect(r.fetch.fetchBytes).not.toHaveBeenCalled();
+
+    r.engine.unlock();
+    await settle();
+
+    const urls = r.fetch.urls();
+    expect(urls).toHaveLength(VOICE_PRELOAD_MAX);
+    expect(new Set(urls).size).toBe(VOICE_PRELOAD_MAX);
+    for (const u of urls) expect(PRELOAD_KEYS.map((key) => url(key))).toContain(u);
+
+    await settle();
+    expect(r.fetch.urls()).toHaveLength(VOICE_PRELOAD_MAX);
+  });
+
+  it("B11 a muted locked preload is dropped, not held: unlock fetches nothing", async () => {
+    const r = rig({ engine: { manifest: PRELOAD_MANIFEST } });
+    writeAudioSettings({ ...LEVELS, muted: true, voiceOn: true });
+
+    r.engine.preloadVoices(PRELOAD_KEYS);
+    await elapse(r, 1_000);
+
+    r.engine.unlock();
+    await settle();
+
+    expect(r.fetch.fetchBytes).not.toHaveBeenCalled();
   });
 
   it("B11 after unlock it fetches at most VOICE_PRELOAD_MAX manifest keys per call, never one it requested before", async () => {

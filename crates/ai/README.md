@@ -604,6 +604,7 @@ Spice the human holds stands beside their other moves rather than alone (R723400
 
 ```rust
 pub fn unstoppable_lethal(state: &GameState, seat: PlayerId, should_stop: Option<&dyn Fn() -> bool>) -> bool;
+pub fn unstoppable_lethal_counted(state: &GameState, seat: PlayerId, should_stop: Option<&dyn Fn() -> bool>, tally: &dyn NodeCounter) -> bool;
 pub const UNSTOPPABLE_LETHAL_SEED: &str;                // "ai:unstoppable-lethal"
 pub const UNSTOPPABLE_LETHAL_DETERMINIZATIONS: usize;   // AI_BUDGET.determinizations
 pub const UNSTOPPABLE_LETHAL_NODES: usize;              // 2 × AI_BUDGET.nodes, the whole check's
@@ -628,7 +629,9 @@ Rollback plays on, R4796000), an opponent's lethal that rolls, moves a card of i
 the seat, a panic, and every moment but the seat's own main phase with no prompt open. A turn that ends with the
 Marketplace open ends without it, so the opponent's turn start rolls no offers (R1853000), and a lethal
 that needs the opponent's turn to end is not counted: both err only towards playing on. `decide` never
-calls it; the ladder bots ask it before conceding.
+calls it; the ladder bots ask it before conceding. `unstoppable_lethal_counted` answers the same and
+counts each panic it caught, in a simulation or around the walk, on `tally` as `lethal_hint_counted`
+does; `unstoppable_lethal` is it on a fresh tally.
 
 ## Budgets
 
@@ -639,6 +642,9 @@ its own projection calls lethal (`subsystems::is_lethal`, R4809001), a fused car
 play the other side's Pareto Optimality judges, per card held; #1240),
 and once a step has run, for each such card it cast without playing it, from a graveyard or at random
 (`announced_surcharge_nodes`, read off its `cardAnnounced` events; #1347).
+Once it has run, a step also pays `AI_SEARCH.catalog_discover_nodes` for each whole-catalog Discover of a
+`catalog_discover_def_ids` card (Half-True Craft a Card) it ran: once for a Discover it left open, and
+`catalog_cast_discovers` times for each cast of one it announced without playing it (R8127000).
 A step whose surcharge the counter cannot pay is refused in the beam (`simulate` answers `Some(Err)` and
 the beam tries the next), but cuts the opponent's reply (`simulate_reply` answers `None`, as for a spent
 counter: `reduce_for`, `best_try`), since a skipped reply step reads as an opponent who passed it up
@@ -916,7 +922,7 @@ pub fn duos_decision(state: &DuosState, seat: DuosSeat, options: &mut AiOptions)
 pub fn duos_passes(state: &DuosState, seat: DuosSeat) -> Vec<String>;
 pub fn duos_pool_loss(state: &DuosState, seat: DuosSeat) -> i32;   // R4188000
 pub fn duos_gate_game(n: usize, series: &str, opponent: DuosOpponent) -> DuosGateGame;
-pub fn duos_gate_report(opponent: DuosOpponent, played: &[DuosGateGame]) -> DuosGateReport;   // { opponent, games, wins, draws, rejected, fallbacks, sim_panics, pool_panics, pass_panics, replay_errors }
+pub fn duos_gate_report(opponent: DuosOpponent, played: &[DuosGateGame]) -> DuosGateReport;   // { opponent, games, wins, draws, rejected, fallbacks, sim_panics, pool_panics, pass_panics, replay_errors, thrown }
 pub fn duos_greedy_action(state: &DuosState, seat: DuosSeat, rng: &mut Rng) -> Option<DuosActionBody>;
 ```
 
@@ -981,7 +987,11 @@ pub fn duos_greedy_action(state: &DuosState, seat: DuosSeat, rng: &mut Rng) -> O
   (0.8) against random and `DUOS_GATE_GREEDY_WIN_FLOOR` (0.7) against greedy, of
   `DUOS_GATE_GAMES_SMOKE` (20) games with no action of either team refused, no AI action off a
   fallback path, no panic an AI seat's search, pool-loss or pass count caught (`DuosGateGame::sim_panics`,
-  `pool_panics`, `pass_panics`, each with its first seat and message) and no game that fails to replay (`cargo jackioh gate --duos` plays both).
+  `pool_panics`, `pass_panics`, each with its first seat and message), no game that fails to replay and no thrown
+  error (`cargo jackioh gate --duos` plays both). A seat's choice or `duos_reduce` panicking (caught as `match_.rs`
+  catches them), no seat sending anything while the game is live, or a refused action no replacement survives stops the
+  game with `first_thrown` (`DuosThrownError`: seat and message), the run playing on; the report counts such games in
+  `thrown` (#7853).
   Each game logs the actions `duos_reduce` accepted (a refused one's random replacement, not the refused one) and folds
   the log once with `duos_fold` after it ends: a refusal in the fold, or an end hash (`duos_hash`) that is not the live
   state's, counts in `replay_errors` (the fold's hash is `replay_hash`);

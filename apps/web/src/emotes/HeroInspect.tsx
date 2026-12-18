@@ -15,6 +15,7 @@ import { flavourFor, useFlavour } from "../cards/flavour.ts";
 import { useModalOverlay } from "../cards/inspect/store.ts";
 import "../cards/inspect/inspect.css";
 import { DialogClose } from "../game/Dialog.tsx";
+import { heroPlace } from "../game/placeWords.ts";
 import { formatNumber, t } from "../i18n/i18n.ts";
 import { PortraitArt } from "./PortraitArt.tsx";
 import { portraitDefs } from "./portraits.ts";
@@ -104,7 +105,7 @@ export function HeroInspect({
         <span className="hero-inspect-portrait">
           <PortraitArt portrait={portrait} />
         </span>
-        <span className="hero-inspect-seat">{side === "you" ? t("Your hero") : t("Opponent's hero")}</span>
+        <span className="hero-inspect-seat">{heroPlace(side)}</span>
         <h2 id={nameId} className="hero-inspect-name" data-testid={HERO_INSPECT_NAME}>
           {readerName(def)}
         </h2>

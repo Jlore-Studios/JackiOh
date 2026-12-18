@@ -4291,6 +4291,98 @@ mod tickets {
         assert!(q!(harness, tickets_recent_waits(now + 1)).is_empty());
     }
 
+    async fn finished(harness: &StoreHarness, p1: &str, p2: &str, ended_at: i64) {
+        let match_id = id();
+        q!(harness, matches_create(&match_row(&match_id, p1, p2, harness, ended_at)));
+        q!(harness, matches_finish(&match_id, ended_at));
+        let result: ResultRow = from(json!({
+            "matchId": match_id,
+            "players": [p1, p2],
+            "winnerProfileId": p1,
+            "reason": "concede",
+            "turns": 4,
+            "endedAt": ended_at,
+            "ratingBefore": [1000, 1000],
+            "ratingAfter": [1000, 1000],
+        }));
+        q!(harness, results_insert(&result));
+    }
+
+    /// R640002: the combined readout answers what the two reads answer, in one
+    /// call: the waits of the tickets claimed since the bound and the games that
+    /// ended since it, over several bounds. One bound holds tickets with no
+    /// games, another an empty ticket window with games in it (the left-join
+    /// case); one timeline cannot hold both, so the second phase re-seeds.
+    async fn r640002_queue_readout_counts_match_the_two_reads(harness: &StoreHarness) {
+        let now = harness.now();
+
+        let empty = q!(harness, queue_readout_counts(now));
+        assert!(empty.waits.is_empty(), "{}", harness.name);
+        assert_eq!(empty.games, 0, "{}", harness.name);
+
+        let mut owners = Vec::new();
+        for _ in 0..10 {
+            owners.push(active_profile(harness, None).await);
+        }
+        let queued = |owner: &Profile, mode: &str, enqueued_at: i64| {
+            let deck = if mode == "bo1" { json!(deck_of(harness, 0)) } else { json!([]) };
+            ticket(harness, &owner.id, json!({ "mode": mode, "deck": deck, "enqueuedAt": enqueued_at }))
+        };
+        let old = [queued(&owners[0], "bo1", now - 60_000), queued(&owners[1], "bo1", now - 50_000)];
+        let recent = [queued(&owners[2], "bo1", now - 9_000), queued(&owners[3], "bo1", now - 4_000)];
+        let random = [queued(&owners[4], "random", now - 3_000), queued(&owners[5], "random", now - 2_500)];
+        let late = [queued(&owners[6], "bo1", now - 2_000), queued(&owners[7], "bo1", now - 1_500)];
+        let open = queued(&owners[8], "bo1", now - 90_000);
+        let gone = queued(&owners[9], "bo1", now - 90_000);
+        for row in old.iter().chain(&recent).chain(&random).chain(&late).chain([&open, &gone]) {
+            q!(harness, tickets_insert(row));
+        }
+        for (pair, at) in
+            [(&old, now - 40_000), (&recent, now - 1_000), (&random, now - 100), (&late, now - 25)]
+        {
+            assert!(q!(harness, tickets_claim_pair(&pair[0].id, &pair[1].id, &id(), at)));
+        }
+        q!(harness, tickets_cancel(&gone.id, now));
+
+        finished(harness, &owners[0].id, &owners[1].id, now - 40_000).await;
+        finished(harness, &owners[2].id, &owners[3].id, now - 500).await;
+        finished(harness, &owners[4].id, &owners[5].id, now - 50).await;
+
+        // Tickets with no games: the late pair is claimed after the last result ended.
+        let tickets_only = q!(harness, queue_readout_counts(now - 30));
+        assert_eq!(tickets_only.waits.len(), 2, "{}", harness.name);
+        assert_eq!(tickets_only.games, 0, "{}", harness.name);
+
+        for since in [now - 60_000, now - 30_000, now - 750, now - 30, now + 1] {
+            let readout = q!(harness, queue_readout_counts(since));
+            assert_eq!(readout.waits, q!(harness, tickets_recent_waits(since)), "waits at {since}");
+            assert_eq!(readout.games, q!(harness, results_count_since(since)), "games at {since}");
+        }
+
+        // An empty ticket window with games in it: the last result ends after the last claim.
+        harness.reset().await;
+        let now = harness.now();
+        let [a, b, c] = active_profiles(harness).await;
+        let pair = [queued(&a, "random", now - 3_000), queued(&b, "random", now - 2_500)];
+        for row in &pair {
+            q!(harness, tickets_insert(row));
+        }
+        assert!(q!(harness, tickets_claim_pair(&pair[0].id, &pair[1].id, &id(), now - 100)));
+        q!(harness, tickets_insert(&queued(&c, "bo1", now - 90_000)));
+        finished(harness, &a.id, &b.id, now - 500).await;
+        finished(harness, &a.id, &c.id, now - 50).await;
+
+        let games_only = q!(harness, queue_readout_counts(now - 75));
+        assert!(games_only.waits.is_empty(), "{}", harness.name);
+        assert_eq!(games_only.games, 1, "{}", harness.name);
+
+        for since in [now - 1_000, now - 75, now + 1] {
+            let readout = q!(harness, queue_readout_counts(since));
+            assert_eq!(readout.waits, q!(harness, tickets_recent_waits(since)), "waits at {since}");
+            assert_eq!(readout.games, q!(harness, results_count_since(since)), "games at {since}");
+        }
+    }
+
     /// R4446000: a claimed ticket stays, since its match reads its mode from it.
     async fn r4446000_purges_only_the_cancelled_tickets_enqueued_before_the_cutoff(harness: &StoreHarness) {
         let cutoff = harness.now();
@@ -4420,6 +4512,7 @@ mod tickets {
         r1450_reaps_a_pair_s_reservation_claimed_before_the_cutoff_and_lets_both_players_go,
         r890000_discarding_a_claimed_pairs_open_row_unlinks_both_tickets,
         r640002_lists_the_waits_of_tickets_claimed_since_and_no_others,
+        r640002_queue_readout_counts_match_the_two_reads,
         r4446000_purges_only_the_cancelled_tickets_enqueued_before_the_cutoff,
     );
 }
@@ -13618,6 +13711,54 @@ mod daily {
         assert_eq!(ids_of(&q!(harness, push_subs_of(&b.id))), vec![one.id.clone()]);
     }
 
+    /// §9.13: the device count answers what the subscription read holds, without its rows.
+    async fn s913_push_subs_count_matches_the_single_reads(harness: &StoreHarness) {
+        let [a, b] = active_profiles(harness).await;
+        let now = harness.now();
+        // None held yet, and neither a non-uuid id nor an unknown one holds any.
+        assert_eq!(q!(harness, push_subs_count(&a.id)), 0, "{}", harness.name);
+        assert_eq!(q!(harness, push_subs_count("not-a-uuid")), 0, "{}", harness.name);
+        assert_eq!(q!(harness, push_subs_count(&id())), 0, "{}", harness.name);
+        let mut held = Vec::new();
+        for n in 0..10 {
+            let row = push_sub(&a.id, &format!("https://push.example.test/{n}"), now + i64::from(n));
+            q!(harness, push_subs_add(&row));
+            held.push(row);
+            assert_eq!(
+                q!(harness, push_subs_count(&a.id)),
+                q!(harness, push_subs_of(&a.id)).len(),
+                "{}: {n} held",
+                harness.name
+            );
+        }
+        assert_eq!(q!(harness, push_subs_count(&a.id)), 10, "{}", harness.name);
+        // Another account's devices are not counted.
+        let other = push_sub(&b.id, "https://push.example.test/other", now);
+        q!(harness, push_subs_add(&other));
+        assert_eq!(q!(harness, push_subs_count(&a.id)), 10, "{}", harness.name);
+        assert_eq!(q!(harness, push_subs_count(&b.id)), 1, "{}", harness.name);
+        // An endpoint moving to another profile moves its count along.
+        let moved = PushSubRow { profile_id: b.id.clone(), ..held[0].clone() };
+        q!(harness, push_subs_add(&moved));
+        assert_eq!(q!(harness, push_subs_count(&a.id)), 9, "{}", harness.name);
+        assert_eq!(q!(harness, push_subs_count(&b.id)), 2, "{}", harness.name);
+        assert_eq!(
+            q!(harness, push_subs_count(&b.id)),
+            q!(harness, push_subs_of(&b.id)).len(),
+            "{}",
+            harness.name
+        );
+        // A delete takes its count away.
+        assert!(q!(harness, push_subs_delete(&held[1].endpoint, Some(&a.id))), "{}", harness.name);
+        assert_eq!(q!(harness, push_subs_count(&a.id)), 8, "{}", harness.name);
+        assert_eq!(
+            q!(harness, push_subs_count(&a.id)),
+            q!(harness, push_subs_of(&a.id)).len(),
+            "{}",
+            harness.name
+        );
+    }
+
     /// §9.13: the batch reads answer, for each profile, exactly what the single reads answer.
     async fn s913_daily_notify_and_push_subs_batch_reads_match_the_single_reads(harness: &StoreHarness) {
         let [a, b, c] = active_profiles(harness).await;
@@ -13966,6 +14107,30 @@ mod daily {
         assert_eq!(claimed.map(|row| row.id), Some(classic_seek.id.clone()), "{}", harness.name);
     }
 
+    async fn s913_push_claim_and_release(harness: &StoreHarness) {
+        let [a, b] = active_profiles(harness).await;
+        let now = harness.now();
+        assert!(q!(harness, daily_notify_push_claim(&a.id, None, now)), "{}", harness.name);
+        assert_eq!(q!(harness, daily_notify_get(&a.id)).last_push_at, Some(now), "{}", harness.name);
+        assert!(!q!(harness, daily_notify_push_claim(&a.id, None, now + 1)), "{}", harness.name);
+        assert!(!q!(harness, daily_notify_push_claim(&a.id, Some(now + 1), now + 1)), "{}", harness.name);
+        assert_eq!(q!(harness, daily_notify_get(&a.id)).last_push_at, Some(now), "{}", harness.name);
+        assert!(q!(harness, daily_notify_push_claim(&a.id, Some(now), now + 1)), "{}", harness.name);
+        assert_eq!(q!(harness, daily_notify_get(&a.id)).last_push_at, Some(now + 1), "{}", harness.name);
+        assert!(!q!(harness, daily_notify_push_release(&a.id, now, Some(now))), "{}", harness.name);
+        assert!(q!(harness, daily_notify_push_release(&a.id, now + 1, Some(now))), "{}", harness.name);
+        assert_eq!(q!(harness, daily_notify_get(&a.id)).last_push_at, Some(now), "{}", harness.name);
+        assert!(q!(harness, daily_notify_push_claim(&b.id, None, now)), "{}", harness.name);
+        assert!(q!(harness, daily_notify_push_release(&b.id, now, None)), "{}", harness.name);
+        assert_eq!(q!(harness, daily_notify_get(&b.id)).last_push_at, None, "{}", harness.name);
+        assert!(!q!(harness, daily_notify_push_release(&b.id, now, None)), "{}", harness.name);
+        assert!(
+            call!(harness, daily_notify_push_claim(&id(), None, now)).is_err(),
+            "{}: a claim for no account",
+            harness.name
+        );
+    }
+
     both_stores!(
         r6370000_a_seek_pairs_only_with_a_seek_whose_format_pairs,
         s913_daily_games_round_trip_list_and_end,
@@ -13978,12 +14143,14 @@ mod daily {
         r4019000_banned_seeks_and_challenges_wait_out_the_ban,
         s913_daily_notify_defaults_settings_and_unsubscribe,
         s913_push_subscriptions_are_one_per_endpoint,
+        s913_push_subs_count_matches_the_single_reads,
         s913_daily_notify_and_push_subs_batch_reads_match_the_single_reads,
         r4621000_a_deleted_profile_empties_its_daily_seats_and_takes_its_other_daily_rows,
         r3727008_a_profile_seated_in_a_running_daily_game_is_not_deleted,
         s913_a_voided_match_takes_its_daily_game,
         s913_daily_email_claims_stop_at_each_days_cap,
         r4390000_daily_invites_lapsed_by_now_are_purged_whatever_their_state,
+        s913_push_claim_and_release,
     );
 }
 
@@ -15014,4 +15181,92 @@ mod r6080000_player_lookup {
     }
 
     both_stores!(r6080000_a_prefix_and_a_match_page_read_the_same_in_both_stores);
+}
+
+mod r7858000_bot_tokens {
+    //! SPEC §9.14 (migration 0117): a bot token is kept as its SHA-256 only, every ledger row a token's
+    //! transaction writes records it, and a ban revokes every live token, through both stores.
+
+    use super::*;
+    use jackioh_server::bot_api::store::BotToken;
+    use jackioh_server::bot_api::{mint_token, token_hash};
+    use jackioh_server::cli::moderate::ban_profile;
+    use jackioh_server::economy::store::{EconomyReason, InventoryGrant, InventoryItem};
+    use jackioh_shared::bot_api::BotScope;
+
+    fn token_row(id: &str, profile_id: &str, token: &str, revoked_at: Option<i64>) -> BotToken {
+        BotToken {
+            id: id.to_string(),
+            profile_id: profile_id.to_string(),
+            name: "runner".to_string(),
+            token_hash: token_hash(token),
+            scopes: vec![BotScope::AccountRead, BotScope::EconomyWrite],
+            created_at: 1_000,
+            expires_at: now_ms() + 86_400_000,
+            revoked_at,
+            last_used_at: None,
+            last_ip_hash: None,
+            standing: "probation".to_string(),
+        }
+    }
+
+    fn pack(profile_id: &str) -> InventoryGrant {
+        InventoryGrant {
+            profile_id: profile_id.to_string(),
+            item: InventoryItem::GlobalPack,
+            key: String::new(),
+            delta: 1,
+            reason: EconomyReason::Dev,
+            reference: None,
+            dev: true,
+            at: now_ms(),
+        }
+    }
+
+    async fn r7858000_a_minted_token_is_stored_as_its_sha256_only(harness: &StoreHarness) {
+        let profile = active_profile(harness, None).await;
+        let token = mint_token();
+        let id = "b0000000-0000-4000-8000-000000785800";
+        q!(harness, bot_tokens_insert(&token_row(id, &profile.id, &token, None)));
+        let found = must(q!(harness, bot_tokens_by_hash(&token_hash(&token))), "the token by its hash");
+        assert_eq!((found.id.as_str(), found.token_hash.len()), (id, 64), "{}", harness.name);
+        assert!(!format!("{found:?}").contains(&token), "{}: {found:?}", harness.name);
+        assert_eq!(q!(harness, bot_tokens_by_hash(&token_hash(&mint_token()))), None, "{}", harness.name);
+        assert_eq!(q!(harness, bot_tokens_list(&profile.id)), vec![found], "{}", harness.name);
+
+        q!(harness, t => async {
+            t.bot_tokens_stamp(id).await?;
+            t.economy_inventory_grant(&pack(&profile.id)).await
+        });
+        q!(harness, economy_inventory_grant(&pack(&profile.id)));
+        assert_eq!(
+            q!(harness, bot_tokens_ledger_rows(id)),
+            vec![("inventory_grants".to_string(), 1)],
+            "{}: only the stamped transaction's row",
+            harness.name
+        );
+
+        assert!(q!(harness, bot_tokens_revoke(&profile.id, id, 5_000)), "{}", harness.name);
+        assert!(q!(harness, bot_tokens_revoke(&profile.id, id, 6_000)), "{}", harness.name);
+        let other = active_profile(harness, None).await;
+        assert!(!q!(harness, bot_tokens_revoke(&other.id, id, 7_000)), "{}", harness.name);
+        assert!(!q!(harness, bot_tokens_revoke(&profile.id, "not-a-uuid", 7_000)), "{}", harness.name);
+        let listed = q!(harness, bot_tokens_list(&profile.id));
+        assert_eq!(listed[0].revoked_at, Some(5_000), "{}: the first revoke stands", harness.name);
+    }
+
+    async fn r7858004_banning_revokes_live_tokens(harness: &StoreHarness) {
+        let profile = active_profile(harness, None).await;
+        let live = "b0000000-0000-4000-8000-000000785801";
+        let revoked = "b0000000-0000-4000-8000-000000785802";
+        q!(harness, bot_tokens_insert(&token_row(live, &profile.id, &mint_token(), None)));
+        q!(harness, bot_tokens_insert(&token_row(revoked, &profile.id, &mint_token(), Some(5_000))));
+        ban_profile(&harness.db, &profile.id).await.expect("the ban lands");
+        let rows = q!(harness, bot_tokens_list(&profile.id));
+        let revoked_at = |id: &str| rows.iter().find(|row| row.id == id).and_then(|row| row.revoked_at);
+        assert!(revoked_at(live).is_some(), "{}: {rows:?}", harness.name);
+        assert_eq!(revoked_at(revoked), Some(5_000), "{}: an earlier revoke stands", harness.name);
+    }
+
+    both_stores!(r7858000_a_minted_token_is_stored_as_its_sha256_only, r7858004_banning_revokes_live_tokens);
 }

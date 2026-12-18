@@ -56,7 +56,12 @@ Under `E2E=1` the server needs no other variable: the Supabase, database and pep
 back to fixture placeholders, the store is in memory, and `CATALOG_VERSION` defaults to the version
 compiled into it. It reseeds its fixture accounts and invite codes at every boot and on
 `POST /api/e2e/reseed` (R144), which specs 10 and 19 call before each test, so each re-runs, and a retried test
-starts afresh, against the same server with no restart. CI (`.github/actions/e2e-shard`) boots one release `jackioh-server` and one
+starts afresh, against the same server with no restart. Before every spec file, `before:spec`
+(`support/tasks/index.ts`) also calls `POST /api/e2e/rate-limits/reset` (R7887000,
+`support/tasks/rateLimits.ts`), which empties the server's R109 limiter: a shard's specs share one server
+and the same fixture accounts, and a spec must not meet the minute the specs ahead of it spent (#7887).
+The reseed leaves the limiter alone, so a spec's own pages still have 300 requests a minute an account. A
+server older than the route answers 404 and fails the run: rebuild it. CI (`.github/actions/e2e-shard`) boots one release `jackioh-server` and one
 `vite preview` of the `build:e2e` client per shard, waits for `/api/catalog` and the client to answer,
 then runs its shard's specs on Chrome: the smoke list (01, 06, 10, 13, 19, 51,
 `scripts/shard-specs.mjs`'s `SMOKE`) on every pull request, every spec in the daily super run.
@@ -124,7 +129,10 @@ to run before every run, which a networked spec needs: CI boots a server per job
 hunt refuses a fixture account its eleventh lobby code of the hour (`CODE_TRIES_PER_ACCOUNT_PER_HOUR`, which no
 reseed clears), so spec 54 fails from then on with a 429. `scripts/restart-server.sh` is that command: it stops
 the release server it started last, starts it again with `E2E=1` and waits for `/healthz`, and fails when a
-server it did not start holds the port.
+server it did not start holds the port. Its pid file holds the server's start time beside its pid, so a pid the
+system has since given to another process is left alone, and named, rather than stopped (#8031). Two hunts on
+one machine each set `HUNT_NAME` (its pid and log go under `artifacts/flake-hunt/servers/<name>/`) and a `PORT`
+of their own, with `E2E_API_URL` and `E2E_WS_URL` pointing the specs at it, as the script's header shows.
 
 `refresh-weights.mjs` reads the job logs of the last `--runs` (10) completed super runs on `--branch` (`_staging`)
 through `gh api`, takes each spec's Cypress "Duration" (the median of the runs it passed in) and prints both
@@ -290,7 +298,7 @@ waiting helpers (`settled`, `expectAnimating`, `waitForPrompt`, `noPrompt`):
 | `visitStatsFigures(whileCollecting)` (`support/stats.ts`) | R3324000: `/stats` on a patch that shows its figures. The E2E server's newest patch has too few games, so its Cards tab says its data is still being collected; specs 46 and 47 step to the patch before, after `whileCollecting` checks the collecting page. |
 | `expectNoBlockingViolations(route)` (`support/a11y.ts`) | Spec 38's check (#757): axe-core injected from this package's `node_modules`, WCAG 2.0–2.2 A and AA rules, failing on any serious or critical violation `support/axe-exceptions.ts` does not list for `route` (by rule and a selector each flagged element matches, with its reason), and on a listed one that no longer fires. Spec 38 checks every route at 1280x720 and again at 390x844, whose labels end in ` (phone)` (#1561), and the menus' shell (Home, Play, Collection and the friends drawer) at each of `MENU_SIZES`, labelled ` (phone)` at 600 px and under (R3728000). |
 | `expectShellNav(signedIn)` (`support/shell.ts`) | R3728000: the menus' shell's Home, Play, Collection, Shop and Friends (the Friends button signed in, the link to Play together signed out) shown inside the window, rail or tab bar; spec 46 calls it on every menu inside the shell. |
-| `watchRefusals()` / `expectNoRefusal()` (`support/refusals.ts`) | R109 refuses an account past 300 requests a minute: `watchRefusals` (from a `beforeEach`) records the running test's 429s, and a test that met one fails naming each refused request, by `expectNoRefusal` at its end or in front of the timeout its refused read caused. Specs 46 and 47, whose menus spend an account's minute fastest (#7306, #7376). It cannot see a `cy.request`, a socket upgrade or a request the test's own handler answers. |
+| `watchRefusals()` / `expectNoRefusal()` (`support/refusals.ts`) | R109 refuses an account past 300 requests a minute, counted from the spec file's start (R7887000): `watchRefusals` (from a `beforeEach`) records the running test's 429s, and a test that met one fails naming each refused request, by `expectNoRefusal` at its end or in front of the timeout its refused read caused. Specs 46 and 47, whose menus spend an account's minute fastest (#7306, #7376). It cannot see a `cy.request`, a socket upgrade or a request the test's own handler answers. |
 | `wsPlayer` `awaitView` `where: { mulliganOpponentReady, drawOfferBy }` | R266's "the other seat is ready" and R269's standing offer, read off seat 2's own view (`view.mulligan.opponentReady`, `view.drawOffer.by`). |
 | `wsPlayer` `sendFrame` `{ type: "aim" \| "emote" }` | R738, R643: a cosmetic frame the server never answers, sent as it is (no nonce, no ack awaited); spec 42 aims and emotes from seat two with it. |
 
@@ -331,8 +339,9 @@ director has shed a stage, polling the page root's `data-fx-shed` (`waitForShedS
 `FRAME_PROBE_SHED_WAIT_SECONDS`), and fails if the stage stays below `SHED_LOOPS`.
 
 ```
-pnpm --dir e2e probe:frames            # build the e2e client, serve it on :4173, run spec 50
-pnpm --dir e2e probe:frames -- --json  # the same report as one JSON object per phase
+pnpm --dir e2e probe:frames                 # build the e2e client, serve it on :4173, run spec 50
+PORT=<port> pnpm --dir e2e probe:frames      # the same on another port (default :4173), so two probes can run side by side
+pnpm --dir e2e probe:frames -- --json       # the same report as one JSON object per phase
 ```
 
 Baseline (main at `c704b537`, bot's shared machine, 2026-11-10; headless Chromium 156,

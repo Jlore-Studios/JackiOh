@@ -38,7 +38,7 @@ use crate::api::collection::caller_profile;
 use crate::api::cursor::{bad_before, join_parts, split_parts, time_part, uuid_part};
 use crate::api::http::{
     ApiError, ApiErrorCode, ApiResult, RateLimiter, Req, account_key, bad_request, create_rate_limiter, lock,
-    log_warn, now_ms, ok_of, rate_limited,
+    log_warn, now_ms, ok_of, query_number, rate_limited,
 };
 use crate::app::App;
 use crate::config::{
@@ -50,6 +50,7 @@ use crate::db::store::{MatchPhase, Profile, QueueMode, ReplayCursor, ReplayListR
 use crate::loadout::{Loadout, SeatCards, SeatLoadout, cards_due, shown_defs};
 use crate::notifications::mark_subject;
 use crate::notifications::store::NotificationKind;
+use crate::social::profiles_by_id;
 
 pub const REPLAY_BUSY_MESSAGE: &str = "other replays are opening right now; try again in a moment";
 
@@ -249,15 +250,6 @@ pub(crate) fn check_rate(app: &App, profile_id: &str) -> Result<(), ApiError> {
         "too many replay requests; slow down",
         app.replays.limiter.retry_after_ms(&key, now),
     ))
-}
-
-fn query_number(req: &Req, name: &str, default: usize) -> Result<usize, ApiError> {
-    match req.query.get(name) {
-        None => Ok(default),
-        Some(text) => text
-            .parse()
-            .map_err(|_| bad_request(format!("{name} must be a whole number"))),
-    }
 }
 
 pub(crate) fn cursor_text(cursor: &ReplayCursor) -> String {
@@ -490,7 +482,8 @@ pub(crate) fn opponent_of<'a>(players: &'a (String, String), profile_id: &str) -
 
 /// R1436: one batched read of the opponents' profiles for a page of [`ReplayListRow`], keyed by id.
 /// A deleted seat's empty id is never looked up; a profile the store does not know stays absent and
-/// each caller falls back to its own default.
+/// each caller falls back to its own default. The ids go through [`profiles_by_id`], so a page against
+/// one opponent asks the store for that profile once.
 pub(crate) async fn opponent_profiles(
     tx: &mut Tx<'_>,
     rows: &[ReplayListRow],
@@ -502,12 +495,7 @@ pub(crate) async fn opponent_profiles(
         .filter(|opponent| !opponent.is_empty())
         .map(str::to_string)
         .collect();
-    Ok(tx
-        .profiles_get_many(&opponents)
-        .await?
-        .into_iter()
-        .map(|found| (found.id.clone(), found))
-        .collect())
+    profiles_by_id(tx, &opponents).await
 }
 
 pub async fn list_replays(app: &Arc<App>, req: Req) -> ApiResult {
@@ -599,11 +587,24 @@ pub async fn get_replay(app: &Arc<App>, req: Req) -> ApiResult {
 
 /// R768: a replay page's `?from=` (default 0) and `?count=` (default `REPLAY_PAGE_STEPS`, at least 1).
 pub(crate) fn page_query(req: &Req) -> Result<(usize, usize), ApiError> {
-    let from = query_number(req, "from", 0)?;
-    let count = query_number(req, "count", REPLAY_PAGE_STEPS)?;
-    if count == 0 {
-        return Err(bad_request("count must be at least 1"));
-    }
+    let from = query_number(
+        req,
+        "from",
+        0,
+        usize::MAX,
+        "from must be a whole number",
+        "from must be a whole number",
+    )?
+    .unwrap_or(0);
+    let count = query_number(
+        req,
+        "count",
+        1,
+        usize::MAX,
+        "count must be a whole number",
+        "count must be at least 1",
+    )?
+    .unwrap_or(REPLAY_PAGE_STEPS);
     Ok((from, count))
 }
 
@@ -907,5 +908,75 @@ mod tests {
         );
         assert!(profiles.get("gone").is_none());
         assert!(profiles.get("").is_none());
+    }
+
+    #[tokio::test]
+    async fn opponent_profiles_one_lookup_for_a_repeated_opponent() {
+        use crate::db::store::Db;
+
+        let db = Db::fake();
+        if let Db::Fake(data) = &db {
+            let mut data = data.lock().await;
+            data.seed_profile(json!({ "id": "viewer", "username": "Viewer" }));
+            data.seed_profile(json!({ "id": "opp-a", "username": "OppA" }));
+        }
+        // The same opponent on both seats across three rows, and a deleted seat.
+        let rows = [
+            list_row("m-1", ("viewer", "opp-a")),
+            list_row("m-2", ("opp-a", "viewer")),
+            list_row("m-3", ("viewer", "opp-a")),
+            list_row("m-4", ("viewer", "")),
+        ];
+        let mut tx = db.begin(None).await.expect("the fake begins");
+        let profiles = opponent_profiles(&mut tx, &rows, "viewer")
+            .await
+            .expect("the fake reads");
+        let alone = opponent_profiles(&mut tx, &rows[..1], "viewer")
+            .await
+            .expect("the fake reads");
+        drop(tx);
+        assert_eq!(profiles.len(), 1);
+        assert_eq!(
+            profiles.get("opp-a").map(Profile::username),
+            Some("OppA".to_string())
+        );
+        assert_eq!(profiles, alone);
+        // The store was asked once per page, for `opp-a` once: no repeat, no deleted seat's empty id.
+        if let Db::Fake(data) = &db {
+            let reads = data.lock().await.profile_reads.clone();
+            assert_eq!(reads, vec![vec!["opp-a".to_string()]; 2]);
+        }
+    }
+
+    fn page_req(query: &[(&str, &str)]) -> Req {
+        Req {
+            caller: None,
+            params: IndexMap::new(),
+            query: query
+                .iter()
+                .map(|(name, value)| (name.to_string(), value.to_string()))
+                .collect(),
+            body: json!({}),
+            address: String::new(),
+            headers: axum::http::HeaderMap::new(),
+        }
+    }
+
+    #[test]
+    fn page_query_defaults_messages_and_trims_spaces() {
+        assert_eq!(
+            page_query(&page_req(&[])).expect("absent means the defaults"),
+            (0, REPLAY_PAGE_STEPS)
+        );
+        assert_eq!(
+            page_query(&page_req(&[("from", " 5 "), ("count", " 3 ")])).expect("surrounding spaces parse"),
+            (5, 3)
+        );
+        let refused = page_query(&page_req(&[("count", "0")])).expect_err("`?count=0` is refused");
+        assert_eq!(refused.message, "count must be at least 1");
+        let refused = page_query(&page_req(&[("from", "x")])).expect_err("`?from=x` is refused");
+        assert_eq!(refused.message, "from must be a whole number");
+        let refused = page_query(&page_req(&[("count", "abc")])).expect_err("`?count=abc` is refused");
+        assert_eq!(refused.message, "count must be a whole number");
     }
 }

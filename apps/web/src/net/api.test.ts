@@ -408,4 +408,72 @@ describe("send removes its abort listener", () => {
     const handler = added.mock.calls[0]?.[1];
     expect(removed).toHaveBeenCalledWith("abort", handler);
   });
+
+  it("an outer abort mid-flight rejects as unreachable and still removes the abort listener", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    stubFetch(["hang"]);
+    const controller = new AbortController();
+    const reason = new Error("the page went away");
+    const added = vi.spyOn(controller.signal, "addEventListener");
+    const removed = vi.spyOn(controller.signal, "removeEventListener");
+
+    const outcome = apiRequest("/api/username", {
+      method: "PUT",
+      token: TOKEN,
+      body: { username: "Player#4" },
+      signal: controller.signal,
+    }).then(
+      () => "resolved",
+      (cause: unknown) => cause,
+    );
+    controller.abort(reason);
+
+    const error = await outcome;
+    expect(error).toBeInstanceOf(ApiUnreachableError);
+    expect((error as ApiUnreachableError).transportError).toBe(reason);
+    expect(added).toHaveBeenCalledWith("abort", expect.any(Function), expect.anything());
+    const handler = added.mock.calls[0]?.[1];
+    expect(removed).toHaveBeenCalledWith("abort", handler);
+  });
+});
+
+describe("send shares one wait for headers and body", () => {
+  it("maps a mid-body stall to ApiUnreachableError and still sends keepalive", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    const sent: { path: string; keepalive: boolean }[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((input: string, init?: RequestInit) => {
+        sent.push({ path: new URL(input).pathname, keepalive: init?.keepalive === true });
+        const response = jsonResponse(200, { decks: [] });
+        vi.spyOn(response, "text").mockReturnValue(new Promise<string>(() => {}));
+        return Promise.resolve(response);
+      }),
+    );
+
+    const outcome = apiRequest("/api/decks/sync", {
+      method: "POST",
+      token: TOKEN,
+      body: { decks: [] },
+      keepalive: true,
+    }).then(
+      () => "resolved",
+      (cause: unknown) => cause,
+    );
+    await vi.advanceTimersByTimeAsync(API_REQUEST_TIMEOUT_SECONDS * 1000);
+
+    expect(await outcome).toBeInstanceOf(ApiUnreachableError);
+    expect(sent).toEqual([{ path: "/api/decks/sync", keepalive: true }]);
+  });
+
+  it("a slow body after fast headers resolves when the whole answer lands in time", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => jsonResponse(200, { decks: [] })),
+    );
+
+    await expect(
+      apiRequest("/api/decks/sync", { method: "POST", token: TOKEN, body: { decks: [] }, keepalive: true }),
+    ).resolves.toEqual({ decks: [] });
+  });
 });

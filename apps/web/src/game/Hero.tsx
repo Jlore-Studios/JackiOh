@@ -46,6 +46,7 @@ import { faceModelIn, useLiveFace } from "./faces.ts";
 import { glowAttr } from "./glow.ts";
 import { useOsReducedMotion } from "./useOsReducedMotion.ts";
 import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
+import { heroPlace } from "./placeWords.ts";
 import type { CardView, HeroPowerView, PlayerView, PortraitId } from "@jackioh/shared";
 
 export type { HeroEmotes } from "./contract.ts";
@@ -129,7 +130,7 @@ export default function Hero(props: HeroProps): ReactElement {
       // No aria-disabled while the hero is not a target, as a card carries: the hero holds controls
       // of its own (the portrait's button, its menu, the Heroic Power), and a disabled ancestor would
       // have assistive tech read every one of them as disabled (R1449). Not being a tab stop says it.
-      aria-label={side === "you" ? t("Your hero") : t("Opponent hero")}
+      aria-label={heroPlace(side)}
       tabIndex={legal ? 0 : undefined}
       onClick={() => {
         // Issue §2: targeting always wins. A legal hero is a target, so the click lands on it; a

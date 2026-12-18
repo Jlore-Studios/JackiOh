@@ -619,8 +619,8 @@ def load_sweep_pass2(paths: str | Path | Iterable[str | Path]) -> pd.DataFrame:
     `neverPlayed`, `selfHarm`, `selfKill`, in the sweep's order), half_flags (the same at half strength,
     which keeps a card on the watch list), status and, for display only, first_failure_seed,
     first_failure_seat and first_failure_message. Status: `banned` (a flag), else `watched` (cleared of a ban,
-    a half flag keeps it watched), else `unswept` (never affordable and never draw-cast in these games,
-    R186 and R6622000: no evidence either way), else `cleared`. The status reads pass 2 alone; `cargo jackioh sweep --report` over the pass-1
+    a half flag keeps it watched), else `unswept` (never affordable, never draw-cast and never played in these
+    games, R186, R6622000 and R8153000: no evidence either way), else `cleared`. The status reads pass 2 alone; `cargo jackioh sweep --report` over the pass-1
     files too is the verdict of record (a pass-1 error or timeout also bans, pass-1 half flags also watch).
 
     The three `first_failure_*` columns belong to the line that forced the card and are "" for a filler-only
@@ -676,7 +676,7 @@ def load_sweep_pass2(paths: str | Path | Iterable[str | Path]) -> pd.DataFrame:
             status = "banned"
         elif half_flags:
             status = "watched"
-        elif total["affordable_turns"] == 0 and total["draw_cast_games"] == 0:
+        elif total["affordable_turns"] == 0 and total["draw_cast_games"] == 0 and total["plays"] == 0:
             status = "unswept"
         else:
             status = "cleared"
@@ -838,8 +838,9 @@ def load_generations(repo_root: str | Path) -> pd.DataFrame:
 
     One row per generation: generation, lane, date, parent (the commit it was built from, None for the
     first), tree (the source tree's hash as the line stores it, NA where it has none), vs_random_wins and vs_random_games, vs_parent_wins and vs_parent_games (NA for a generation with
-    no parent) and shadow_ban and parent_shadow_ban (cards kept out of the AI's decks, R186; NA where the
-    line does not say). Generations count across every lane, so a number is one line: the history's line
+    no parent) and shadow_ban and parent_shadow_ban (cards kept out of the AI's decks at promotion time,
+    R186; NA where the line does not say; the live count is `crates/ai/generation.json`'s, rewritten by
+    each sweep of record). Generations count across every lane, so a number is one line: the history's line
     for a generation wins over `generation.json`'s, which holds the newest line again (and generation 0,
     which no history holds). A history directory that does not exist is no history; two history lines for
     one generation, or a line that cannot be read, raise a ValueError naming its file and line.
@@ -898,6 +899,9 @@ DUOS_GAMES_COLUMNS = {
     "first_pass_panic_message": "str",
     "pass_panics": "int64",
     "replay_errors": "int64",
+    "thrown": "int64",
+    "first_thrown_seat": "str",
+    "first_thrown_message": "str",
     "slowest_decision_ms": "float64",
     "slowest_decision_at": "Int64",
     "slowest_decision_ordinal": "Int64",
@@ -947,6 +951,8 @@ def _duos_game_row(line: dict) -> dict:
     pool_panic = line.get("firstPoolPanic") or {}
     # `firstPassPanic` likewise for a game with no caught pass panic (tolerated missing on old lines).
     pass_panic = line.get("firstPassPanic") or {}
+    # `firstThrown` is absent or null for a game no thrown error stopped (#7853).
+    thrown = line.get("firstThrown") or {}
     return {
         "seed": line["seed"],
         "opponent": line["opponent"],
@@ -969,6 +975,10 @@ def _duos_game_row(line: dict) -> dict:
         "first_pass_panic_message": pass_panic.get("message") or "",
         "pass_panics": line.get("passPanics", 0),
         "replay_errors": line.get("replayErrors", 0),
+        # A game a thrown error stopped reads 1, as the 1v1 loader's `thrown` does.
+        "thrown": int(bool(thrown)),
+        "first_thrown_seat": thrown.get("seat") or "",
+        "first_thrown_message": thrown.get("message") or "",
         # R6654000's timing, null on a game with no timed decision and absent on a line that predates it.
         "slowest_decision_ms": line.get("slowestDecisionMs"),
         "slowest_decision_at": line.get("slowestDecisionAt"),
@@ -1016,7 +1026,9 @@ def load_duos_gate(paths: str | Path | Iterable[str | Path]) -> DuosGate:
     with none or a line that predates it), first_pass_panic_seat and first_pass_panic_message (the game's first
     panic caught in the pass computation, `duos_passes`, as its `firstPassPanic` writes it, likewise),
     pool_panics, pass_panics and replay_errors (0 for a line that predates them; the gate's verdict fails on
-    any), and slowest_decision_ms, slowest_decision_at and slowest_decision_ordinal (R6654000's timing of the
+    any), thrown, first_thrown_seat and first_thrown_message (1 and the error's seat and message for a game a
+    thrown error stopped, as its `firstThrown` writes it, which the verdict fails on; 0, "" and "" for a game
+    with none or a line that predates it, #7853), and slowest_decision_ms, slowest_decision_at and slowest_decision_ordinal (R6654000's timing of the
     game's slowest AI-team decision, for triage only: NaN and NA for a game with no timed decision and for a line
     that predates it).
     `decisions` is one row per AI-team decision a line keeps: seed, at (the game's action number), seat, sent

@@ -789,6 +789,16 @@ pub struct TicketWait {
     pub waited_ms: i64,
 }
 
+/// R640002: the queue readout's two figures in one round trip: the waits
+/// `tickets_recent_waits` would answer for the same bound, oldest claim first
+/// and then by id, and the games `results_count_since` would count.
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct QueueReadout {
+    pub waits: Vec<TicketWait>,
+    pub games: i64,
+}
+
 // Results
 
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
@@ -1005,8 +1015,7 @@ impl CardFolds {
     }
 }
 
-/// R4965000: `totals` filed by `rows`, two under one patch summed: the fake's read (Postgres files each
-/// row as it arrives).
+/// R4965000: `totals` filed by `rows`, two under one patch summed.
 pub fn file_card_totals(totals: StatsTotals, rows: &CardRows) -> StatsTotals {
     if *rows == CardRows::All {
         return totals;
@@ -1634,11 +1643,16 @@ impl Db {
     /// The only way to a `Tx`. Postgres (`pg::begin`): `BEGIN` as `service_role` with
     /// `request.jwt.claim.sub` = `claim_sub`, the profile the call is about (`""` for nobody), in one round
     /// trip for a uuid subject or none (else bound after `BEGIN`). The fake: its lock and an undo snapshot.
+    /// R7858000: inside a bot token's request (`bot_api::acting_token`) it is stamped with the token.
     pub async fn begin(&self, claim_sub: Option<&str>) -> Result<Tx<'_>, StoreError> {
-        match self {
-            Db::Pg(pool, keys) => Ok(Tx::Pg(pg::begin(pool, keys, claim_sub).await?)),
-            Db::Fake(data) => Ok(Tx::Fake(fake::begin(data).await)),
+        let mut tx = match self {
+            Db::Pg(pool, keys) => Tx::Pg(pg::begin(pool, keys, claim_sub).await?),
+            Db::Fake(data) => Tx::Fake(fake::begin(data).await),
+        };
+        if let Some(token_id) = crate::bot_api::acting_token() {
+            tx.bot_tokens_stamp(&token_id).await?;
         }
+        Ok(tx)
     }
 
     /// Drops the pool's connections (an exiting CLI, `app::serve_until`'s drain).
@@ -2163,6 +2177,14 @@ impl Tx<'_> {
     /// R640002: waits of tickets claimed since `since` (people's and bots'), oldest claim first, then by id.
     pub async fn tickets_recent_waits(&mut self, since: i64) -> StoreResult<Vec<TicketWait>> {
         dispatch!(self, tickets_recent_waits(since))
+    }
+
+    /// R640002: the queue readout's two figures from one statement: the waits of
+    /// tickets claimed since `since` and the games that ended since it. Answers
+    /// exactly what `tickets_recent_waits(since)` and `results_count_since(since)`
+    /// would, in one round trip instead of two.
+    pub async fn queue_readout_counts(&mut self, since: i64) -> StoreResult<QueueReadout> {
+        dispatch!(self, queue_readout_counts(since))
     }
 
     /// §9.5: "both tickets are claimed in one atomic statement": false unless both were open, so two
@@ -3520,6 +3542,24 @@ impl Tx<'_> {
         dispatch!(self, daily_notify_sent(profile_id, email_at, push_at))
     }
 
+    pub async fn daily_notify_push_claim(
+        &mut self,
+        profile_id: &str,
+        old: Option<i64>,
+        claimed: i64,
+    ) -> StoreResult<bool> {
+        dispatch!(self, daily_notify_push_claim(profile_id, old, claimed))
+    }
+
+    pub async fn daily_notify_push_release(
+        &mut self,
+        profile_id: &str,
+        claimed: i64,
+        old: Option<i64>,
+    ) -> StoreResult<bool> {
+        dispatch!(self, daily_notify_push_release(profile_id, claimed, old))
+    }
+
     /// RFC 8058: turns email off for the token's account: false for an unknown or malformed token, else true.
     pub async fn daily_notify_unsubscribe(&mut self, token: &str) -> StoreResult<bool> {
         dispatch!(self, daily_notify_unsubscribe(token))
@@ -3548,6 +3588,11 @@ impl Tx<'_> {
     /// Oldest first (the id breaking a tie).
     pub async fn push_subs_of(&mut self, profile_id: &str) -> StoreResult<Vec<PushSubRow>> {
         dispatch!(self, push_subs_of(profile_id))
+    }
+
+    /// How many subscriptions [`Tx::push_subs_of`] would return, without reading their secrets.
+    pub async fn push_subs_count(&mut self, profile_id: &str) -> StoreResult<usize> {
+        dispatch!(self, push_subs_count(profile_id))
     }
 
     /// [`Tx::push_subs_of`] for every id in one select; an empty [`Vec`] where none, no entry for an

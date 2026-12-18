@@ -206,15 +206,10 @@ mod tests {
 
         #[test]
         fn r5680001_the_miner_pool_holds_the_six_new_miners_and_not_the_mineral_launcher() {
-            crate::register_all();
             for id in NEW_MINERS {
-                assert!(crate::card_def(id).tags.contains(&Tag::Miner), "{id}");
+                crate::stinkyscape_family::miner_pool_holds(id);
             }
-            let miners = crate::query::miner_ids();
-            for id in NEW_MINERS {
-                assert!(miners.contains(&id.to_string()), "{id}: {miners:?}");
-            }
-            assert!(!miners.contains(&MINERAL_LAUNCHER.to_string()), "{miners:?}");
+            crate::stinkyscape_family::miner_pool_never_holds(MINERAL_LAUNCHER);
         }
     }
 

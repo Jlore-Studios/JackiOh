@@ -179,6 +179,76 @@ describe("the lobby screen", () => {
     Reflect.deleteProperty(navigator, "clipboard");
   });
 
+  it("a refused Copy link names the failure in the copy note", async () => {
+    serve([lobby()]);
+    Reflect.deleteProperty(navigator, "share");
+    const writeText = vi.fn(() => Promise.reject(new Error("denied")));
+    Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText } });
+    try {
+      show();
+      fireEvent.click(await screen.findByTestId(lobbyTestid.copyLink, undefined, SLOW));
+      expect(await screen.findByTestId(lobbyTestid.copyNote, undefined, SLOW)).toHaveTextContent("denied");
+      expect(screen.queryByText("Copied.")).toBeNull();
+      expect(screen.queryByText("Link shared.")).toBeNull();
+      expect(writeText).toHaveBeenCalledWith(`${window.location.origin}/lobby/${CODE}`);
+    } finally {
+      Reflect.deleteProperty(navigator, "clipboard");
+    }
+  });
+
+  it("dismissing the share sheet stays silent", async () => {
+    vi.useFakeTimers();
+    serve([lobby()]);
+    const share = vi.fn(() => Promise.reject(new DOMException("dismissed", "AbortError")));
+    const writeText = vi.fn(() => Promise.resolve());
+    Object.defineProperty(navigator, "share", { configurable: true, value: share });
+    Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText } });
+    try {
+      show();
+      await settle({ advance: 0 });
+      fireEvent.click(screen.getByTestId(lobbyTestid.copyLink));
+      // The share's rejection is pure microtasks, so one settle runs the handler past its silence branch.
+      await settle({ advance: 0 });
+      expect(share).toHaveBeenCalledTimes(1);
+      expect(writeText).not.toHaveBeenCalled();
+      expect(screen.queryByTestId(lobbyTestid.copyNote)).toBeNull();
+      expect(screen.queryByText("Copied.")).toBeNull();
+      expect(screen.queryByText("Link shared.")).toBeNull();
+    } finally {
+      Reflect.deleteProperty(navigator, "share");
+      Reflect.deleteProperty(navigator, "clipboard");
+    }
+  });
+
+  it("a shared or copied link still says Link shared. / Copied.", async () => {
+    serve([lobby()]);
+    const share = vi.fn(() => Promise.resolve());
+    Object.defineProperty(navigator, "share", { configurable: true, value: share });
+    try {
+      show();
+      fireEvent.click(await screen.findByTestId(lobbyTestid.copyLink, undefined, SLOW));
+      expect(await screen.findByText("Link shared.", undefined, SLOW)).toBeInTheDocument();
+      expect(screen.queryByTestId(lobbyTestid.copyNote)).toBeNull();
+    } finally {
+      Reflect.deleteProperty(navigator, "share");
+    }
+    cleanup();
+
+    serve([lobby()]);
+    Reflect.deleteProperty(navigator, "share");
+    const writeText = vi.fn(() => Promise.resolve());
+    Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText } });
+    try {
+      show();
+      fireEvent.click(await screen.findByTestId(lobbyTestid.copyLink, undefined, SLOW));
+      expect(await screen.findByText("Copied.", undefined, SLOW)).toBeInTheDocument();
+      expect(screen.queryByTestId(lobbyTestid.copyNote)).toBeNull();
+      expect(writeText).toHaveBeenCalledWith(`${window.location.origin}/lobby/${CODE}`);
+    } finally {
+      Reflect.deleteProperty(navigator, "clipboard");
+    }
+  });
+
   it("R3730002 the Start lights only when every seat is ready, and a started lobby counts down to its board", async () => {
     serve([lobby({ seats: [seat({ state: "ready" }), seat({ role: "guest", player: BO, state: "chosen" })] })]);
     show();

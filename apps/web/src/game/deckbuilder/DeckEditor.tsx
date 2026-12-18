@@ -14,6 +14,7 @@ import { closeInspect } from "../../cards/index.ts";
 import type { StatusLine } from "../../statusLine.ts";
 import { readerName } from "../../cards/chinese.ts";
 import { formatNumber, t, useLocale } from "../../i18n/i18n.ts";
+import { conflictCardsWord } from "../countWords.ts";
 import { navigate } from "../../net/navigate.ts";
 import type { Loaded } from "../../patches/context.tsx";
 import type { NewestChanges } from "../../patches/deckChanges.ts";
@@ -425,9 +426,7 @@ export default function DeckEditor(props: DeckEditorProps): ReactElement {
             )}
             {conflicts.size === 0 ? null : (
               <p className="ws-conflicts" data-testid={DECK_CONFLICTS} data-count={String(conflicts.size)}>
-                {conflicts.size === 1
-                  ? t("{count} card here is also in {names}. They stay until you take them out.", { count: formatNumber(conflicts.size), names: conflictNames })
-                  : t("{count} cards here are also in {names}. They stay until you take them out.", { count: formatNumber(conflicts.size), names: conflictNames })}
+                {conflictCardsWord(conflicts.size, conflictNames)}
               </p>
             )}
           </div>

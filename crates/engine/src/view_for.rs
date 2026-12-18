@@ -44,7 +44,7 @@ use crate::own_library::own_library_view;
 use crate::params::params_view;
 use crate::plague::plague_on;
 use crate::play_choices::{embiggen_play_cost, hand_play_choices_truncated, tribute_cost_of};
-use crate::preview::{backrow_is_public, is_face_down, preview_of};
+use crate::preview::{backrow_is_public, is_face_down, mode_preview_of, preview_of};
 use crate::script::ConditionZone;
 use crate::setup::{mulligan_prompt_for, returned_awaiting_shuffle};
 use crate::state::{
@@ -63,10 +63,10 @@ use crate::wire::{
     ActionBody, AnimatedView, BackrowCounters, BackrowView, BlackHoleView, CardDef, CardMark, CardType,
     CardView, CopiedTextView, CreditView, DrawOfferView, FaceDownBackrowView, GameEvent, GameEventType,
     GameResult, GlitchOutcome, HandView, HeroPowerView, HeroView, HiddenTargetView, Keyword, KeywordKind,
-    LibraryOverflowOutcome, ManaView, ModifierView, MulliganView, PLAYER_IDS, PendingElsewhereView,
-    PendingOption, PendingPromptView, PendingView, PlayerId, PlayerView, PreviewValue, PromptKind,
-    PublicBackrowView, RevealedHandCard, Row, RowFlags, Selection, SideView, TuningChange, UnitView, Zone,
-    ZoneName, ZoneRef, opponent_of,
+    LibraryOverflowOutcome, ManaView, ModePreview, ModifierView, MulliganView, PLAYER_IDS,
+    PendingElsewhereView, PendingOption, PendingPromptView, PendingView, PlayerId, PlayerView, PreviewValue,
+    PromptKind, PublicBackrowView, RevealedHandCard, Row, RowFlags, Selection, SideView, TuningChange,
+    UnitView, Zone, ZoneName, ZoneRef, opponent_of,
 };
 use crate::zones::{
     beneath_at, carried_at, carried_units_of, home_of, is_reserved, is_standing_unit, slot_of, slots_of,
@@ -471,6 +471,7 @@ fn bare_card_view(instance_id: String, def_id: String, radiant: bool, cost: i32)
         tradable: None,
         choices_truncated: None,
         preview: None,
+        mode_preview: None,
         type_: None,
         brittle: None,
         element: None,
@@ -786,6 +787,12 @@ fn with_preview(mut view: CardView, values: Option<Vec<PreviewValue>>) -> CardVi
     if let Some(values) = values {
         view.preview = Some(values);
     }
+    view
+}
+
+/// R7203050: the boards an own hand card's choices would leave, likewise.
+fn with_mode_preview(mut view: CardView, boards: Option<Vec<ModePreview>>) -> CardView {
+    view.mode_preview = boards;
     view
 }
 
@@ -1451,7 +1458,7 @@ fn revealed_hand_view(
         .enumerate()
         .filter(|(_, card)| crate::revealed_hand::hand_card_revealed_to(state, card, viewer))
         .map(|(index, card)| RevealedHandCard {
-            index: i32::try_from(index).unwrap_or(i32::MAX),
+            index: crate::capped_i32(index),
             card: hand_card_view(state, judging, card, viewer),
         })
         .collect();
@@ -1532,10 +1539,13 @@ fn side_view(
                         card,
                         viewer,
                     );
-                    with_tradable(
-                        with_tribute(with_pareto_hint(view, hinted.contains(&card.id)), state, card),
-                        state,
-                        card,
+                    with_mode_preview(
+                        with_tradable(
+                            with_tribute(with_pareto_hint(view, hinted.contains(&card.id)), state, card),
+                            state,
+                            card,
+                        ),
+                        mode_preview_of(state, card, viewer),
                     )
                 })
                 .collect(),

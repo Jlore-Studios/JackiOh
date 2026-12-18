@@ -876,6 +876,8 @@ def test_the_sweep_notebook_triages_the_duos_gate_on_the_fixture(monkeypatch):
     assert "greedy: 1/1 won (100%; floor 70%), 0 drawn, passes" in text
     assert "Every game was won, and none was refused, fell back, panicked or failed its replay" in text
     assert "No game line carries a decision time" in text
+    assert any(line.split()[:6] == ["opponent", "games", "wins", "draws", "win_rate", "floor"] and "ai_rejected" in line.split() for line in text.splitlines())
+    assert not any("by the AI team" in line for line in text.splitlines())
 
 
 def failing_gate(tmp_path):
@@ -943,6 +945,50 @@ def test_the_sweep_notebook_shows_a_failing_duos_gate_a_fallback_and_a_panic_row
     assert "duos-gate:v1:7" in slowest[3]
     # The sweep and the generations cells still read their own fixtures, whatever the gate file is.
     assert re.search(r"\d+ lines: \d+ cards", text) and "11 lines: 5 cards" not in text
+
+
+def test_the_sweep_notebook_names_a_thrown_error_for_a_bad_duos_game(monkeypatch, tmp_path):
+    """#7853: a won Duos game carrying only `firstThrown` fails its matchup and names the seat and message."""
+    message = "the AI decider threw (round 3): canned boom"
+    path = write(
+        tmp_path / "duos.jsonl",
+        [
+            "[gate duos] " + json.dumps(game("duos-gate:v1:7", [row(0)], firstThrown={"seat": "a1", "message": message})),
+            "[gate duos] " + json.dumps(report()),
+        ],
+    )
+    executed = run(NOTEBOOKS[2], monkeypatch, {"JACKIOH_DUOS": path})
+    assert not [output for output in outputs_of(executed) if output.output_type == "error"]
+    text = text_of(executed)
+    assert "random: 1/1 won (100%; floor 80%), 0 drawn, FAILS: 1 thrown" in text
+    assert "duos-gate:v1:7 (random, team A): won after 40 actions; 1 thrown" in text
+    assert f"    thrown (a1): {message}" in text
+    assert not any(line.startswith("random:") and "passes" in line for line in text.splitlines())
+
+
+def test_the_sweep_notebook_splits_a_duos_refusal_between_the_ai_team_and_the_baseline(monkeypatch, tmp_path):
+    """#7952: a refused Duos game prints the AI team's share of its refusals; `clean` still reads `rejected` alone."""
+    path = write(
+        tmp_path / "duos.jsonl",
+        [
+            "[gate duos] " + json.dumps(game("duos-gate:v1:7", [row(0)], rejected=2, aiRejected=1)),
+            "[gate duos] " + json.dumps(game("duos-gate:v1:8", [row(0)], rejected=1, aiRejected=0)),
+            "[gate duos] " + json.dumps(report()),
+        ],
+    )
+    executed = run(NOTEBOOKS[2], monkeypatch, {"JACKIOH_DUOS": path})
+    assert not [output for output in outputs_of(executed) if output.output_type == "error"]
+    text = text_of(executed)
+    lines = text.splitlines()
+    assert "random: 2/2 won (100%; floor 80%), 0 drawn, FAILS: 3 rejected" in text
+    assert "duos-gate:v1:7 (random, team A): won after 40 actions; 2 rejected (1 by the AI team)" in text
+    assert "duos-gate:v1:8 (random, team A): won after 40 actions; 1 rejected (0 by the AI team)" in text
+    header = next(line.split() for line in lines if line.split()[:2] == ["opponent", "games"])
+    assert header.index("ai_rejected") == header.index("rejected") + 1
+    row_of_random = next(line.split() for line in lines if line.split()[:2] == ["random", "2"])
+    assert row_of_random[header.index("rejected")] == "3"
+    assert row_of_random[header.index("ai_rejected")] == "1"
+    assert not any(line.startswith("random:") and "passes" in line for line in lines)
 
 
 def test_the_sweep_notebook_runs_on_an_empty_duos_gate(monkeypatch, tmp_path):
@@ -1039,3 +1085,58 @@ def test_the_reply_health_cells_run_on_an_empty_1v1_gate(monkeypatch, tmp_path):
     executed = run(NOTEBOOKS[2], monkeypatch, {"JACKIOH_GATE": empty})
     assert not [output for output in outputs_of(executed) if output.output_type == "error"]
     assert "No game in these gate files" in streams(executed)
+
+
+# Run after notebook 03's last cell: the color each training lane renders in.
+LANE_COLORS = """
+import json
+print("LANE_COLORS " + json.dumps({lane: lane_color(lane) for lane in ("port", "improve", "unban", "meditative", "learn", "hand")}))
+"""
+
+
+def test_each_training_lane_has_its_own_color(monkeypatch, tmp_path):
+    """#8155: every lane `load_generations` can emit keeps its own color in all three charts, with
+    `improve` still blue and `unban` still orange."""
+    repo = tmp_path / "repo"
+    (repo / "crates" / "ai").mkdir(parents=True)
+    (repo / "crates" / "ai" / "generation.json").write_text(
+        json.dumps(
+            {
+                "generation": 0,
+                "lane": "port",
+                "parent": None,
+                "vsRandom": "94/100",
+                "vsParent": None,
+                "date": "2026-10-07",
+            }
+        ),
+        encoding="utf-8",
+    )
+    history = repo / "training" / "history"
+    history.mkdir(parents=True)
+    for number, lane in enumerate(("improve", "unban", "meditative", "learn", "hand"), start=1):
+        (history / f"{lane}.jsonl").write_text(
+            json.dumps(
+                {
+                    "generation": number,
+                    "lane": lane,
+                    "parent": "0d6e2a1",
+                    "tree": "3c8e7f0",
+                    "vsRandom": "91/100",
+                    "vsParent": "86/100",
+                    "shadowBan": 11,
+                    "parentShadowBan": 11,
+                    "date": "2026-10-21",
+                }
+            )
+            + "\n",
+            encoding="utf-8",
+        )
+    executed = run(NOTEBOOKS[2], monkeypatch, {"JACKIOH_REPO": repo}, then=LANE_COLORS)
+    assert not [output for output in outputs_of(executed) if output.output_type == "error"]
+    line = next(line for line in streams(executed).splitlines() if line.startswith("LANE_COLORS "))
+    colors = json.loads(line.removeprefix("LANE_COLORS "))
+    assert set(colors) == {"port", "improve", "unban", "meditative", "learn", "hand"}
+    assert len(set(colors.values())) == 6
+    assert colors["improve"] == "#2a78d6"
+    assert colors["unban"] == "#eb6834"

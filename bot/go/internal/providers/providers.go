@@ -258,6 +258,13 @@ type Provider struct {
 	// every seat of the subscription (#5841): plans think hardest and builds follow the plan. "" runs
 	// them at the seat's own effort.
 	BuildEffort string
+	// PlanEffort is the effort a planning call runs at, on every seat of the subscription (#8157): a plan
+	// is a delta to its issue (#6046) and no longer works the change out to code. "" runs it at the seat's own.
+	PlanEffort string
+	// SelfApproval (`self_approval`, default true) is whether a medium model of this subscription's family
+	// may ship a build this subscription made (#8157, `reviewrule.SelfApproval`). Off, its own review
+	// run is a finding round and the change goes on to a final audit by another family.
+	SelfApproval bool
 	// LastHour is its last hour (`last_hour: true`): in the hour before its 5-hour session resets,
 	// while its reading is no further over its 5-hour cap than the bot's own spending takes it, that
 	// cap is lifted; a run that starts there goes on past it until the reset (`last_hour_of`). Its
@@ -583,6 +590,16 @@ func (x *Pool) BestSeat(provider *Provider, floor string) *Seat {
 
 // FamilyTier is the strongest tier any seat of `family` has: how a vote with no tier counts. "" when no seat
 // has that family: such a vote counts toward no tier.
+// SelfApproves is whether a medium model of the family of the subscription `providerID` may ship a build that
+// subscription made (`Provider.SelfApproval`): yes for "" (no bot run built it) and for one not set up.
+func (x *Pool) SelfApproves(providerID string) bool {
+	if providerID == "" {
+		return true
+	}
+	p := x.Get(providerID)
+	return p == nil || p.SelfApproval
+}
+
 func (x *Pool) FamilyTier(family string) string {
 	best := ""
 	for _, p := range x.Ordered() {

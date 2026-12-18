@@ -12,6 +12,8 @@
 //!   5. LISTED (I14, R7358000): at setup and every `listed_stride()`-th state, each seat's listed actions (up
 //!      to `I14_ACTION_CAP`) reduced on a copy, never logged, each owed acceptance and a branch the
 //!      invariants hold (`DuosInvariantMonitor::listed`), as the 1v1 waves hold theirs.
+//!   6. UNLISTED (I8, §10.7): at setup and every `unlisted_stride()`-th state, each seat's forged `Duel`
+//!      bodies reduced on a copy, each owed a refusal unless listed (`DuosInvariantMonitor::unlisted`).
 //!
 //! A seed fixes the game: its setup rotates as a co-op match is made (§13.7, #1573), some seats on a dealt
 //! deck (R433), the four decks one seeded shuffle of `FUZZ_POOL` at each seat's size (R184), the policy's
@@ -53,7 +55,7 @@ use crate::fuzz::{
     Heaviest, Heavy, MALFORMED_ACTION_PROBE, MALFORMED_ANSWER_PROBE, MEASURES, PROMPT_OPEN_PROBE,
     REUSED_NONCE_PROBE, WRONG_SEAT_PROBE, blank_message, checkpoint_step, duos_acting_card,
     duos_growth_breach, duos_heaviest_lines, join_state_diff, listed_stride, probe_stride, round_trip,
-    state_paused, verify_round_trip, weigh_duos,
+    state_paused, unlisted_stride, verify_round_trip, weigh_duos,
 };
 use crate::fuzz::{TRACE_EARLIER_ACTIONS, TRACE_EVENTS_HEAD, TRACE_EVENTS_SHOWN, clip, json_of};
 
@@ -817,8 +819,15 @@ where
     let stride = if cfg!(test) { 1 } else { I6_GATE_STRIDE };
     let probe_stride = probe_stride();
     let listed_stride = listed_stride();
+    // Under `cargo test` I8 takes the listed stride: stride 1 took seed 7 from 22 s to 117 s.
+    let unlisted_stride = if cfg!(test) {
+        listed_stride
+    } else {
+        unlisted_stride()
+    };
     let mut setup = monitor.after(&begun.events, &state);
     setup.extend(monitor.hidden(&state));
+    setup.extend(monitor.unlisted(&state, probe));
     // I14 (R7358000) after the step's own checks: its branches' run records would close the step's.
     setup.extend(monitor.listed(&state, probe));
     if let Some(first) = setup.first() {
@@ -944,6 +953,9 @@ where
         let mut broken = monitor.after(&result.events, &state);
         if log.len().is_multiple_of(stride) || state.result.is_some() {
             broken.extend(monitor.hidden(&state));
+        }
+        if log.len().is_multiple_of(unlisted_stride) {
+            broken.extend(monitor.unlisted(&state, probe));
         }
         if log.len().is_multiple_of(listed_stride) {
             broken.extend(monitor.listed(&state, probe));
@@ -2952,6 +2964,63 @@ mod tests {
 
         #[test]
         fn r7358000_a_duos_seed_played_through_duos_reduce_passes_the_listed_check() {
+            let outcome = fuzz_duos_seed_with(7, duos_reduce, |_, _, _, _| {});
+            assert_eq!(
+                failure_lines(&[outcome], &Forcing::default()),
+                Vec::<String>::new()
+            );
+        }
+    }
+
+    mod duos_unlisted_stage {
+        use jackioh_engine::testkit::I8_NONCE;
+
+        use super::*;
+
+        /// Accepts I8's forged attack; the rest is `duos_reduce`.
+        fn accepts_forged_attack(state: &DuosState, action: &DuosAction) -> DuosReduceResult {
+            if action.nonce == I8_NONCE
+                && matches!(
+                    &action.body,
+                    DuosActionBody::Duel {
+                        body: ActionBody::Attack { .. }
+                    }
+                )
+            {
+                return DuosReduceResult {
+                    state: state.clone(),
+                    events: Vec::new(),
+                    error: None,
+                };
+            }
+            duos_reduce(state, action)
+        }
+
+        #[test]
+        fn i8_a_duos_seed_whose_unlisted_duel_attack_is_accepted_fails_naming_duel_seat_and_action() {
+            let outcome = fuzz_duos_seed_with(7, accepts_forged_attack, |_, _, _, _| {});
+            let error = outcome.error.clone().expect("seed 7 fails");
+            assert!(duos_signature(&error).starts_with("[invariant] "), "{error}");
+            let lines = failure_lines(&[outcome], &Forcing::default());
+            assert_eq!(lines.len(), 1, "{lines:?}");
+            let line = &lines[0];
+            assert!(line.starts_with("seed 7: at step "), "{line}");
+            assert!(line.contains(": duel "), "{line}");
+            assert!(line.contains("I8 unlisted attack accepted: "), "{line}");
+            assert!(
+                DUOS_SEATS
+                    .into_iter()
+                    .any(|seat| line.contains(&format!("accepted: {seat} may attack "))),
+                "{line}"
+            );
+            assert!(
+                line.contains("though duos_legal_actions does not list it"),
+                "{line}"
+            );
+        }
+
+        #[test]
+        fn i8_a_duos_seed_played_through_duos_reduce_passes_the_unlisted_check() {
             let outcome = fuzz_duos_seed_with(7, duos_reduce, |_, _, _, _| {});
             assert_eq!(
                 failure_lines(&[outcome], &Forcing::default()),

@@ -17,11 +17,12 @@
 //! played out both ways.
 
 use std::cell::RefCell;
+use std::collections::BTreeMap;
 use std::io::{BufRead, BufReader, Write};
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::path::{Path, PathBuf};
 use std::process::{Child, ChildStdin, ChildStdout, Command, Stdio};
-use std::sync::{Once, mpsc};
+use std::sync::{Mutex, Once, mpsc};
 use std::time::{Instant, SystemTime, UNIX_EPOCH};
 
 use anyhow::{Context, anyhow, bail};
@@ -36,10 +37,14 @@ use jackioh_engine::{
     create_game, fold, hash_state, legal_actions, reduce, seat_to_act, subsystems, summarize_game,
 };
 use rayon::prelude::*;
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
 use crate::agent::{self, AgentInfo, InfoAnswer};
+use crate::fork_screen::{
+    FORK_SAVE_VERSION, SaveHeader, append_save_line, check_header, create_save, heal_save, info_of,
+    parse_save_lines, plan_missing, split_save,
+};
 use crate::gate::MS_PER_SECOND;
 use crate::patches::utc_date_of;
 
@@ -145,9 +150,11 @@ pub struct Args {
     /// Needs `--set improve-dev`; the candidate is probed at full skill, so `--a-skill` stays 1.
     #[arg(long)]
     pub forks: bool,
-    /// R4607000: the fork screen's save file: without it the screen behaves as today; with it
+    /// R4607000: the run's save file: without it a screen behaves as today; with it
     /// each finished deal is appended as one JSON line (after one header line) as soon as it is
-    /// done, and running the same command again plays only the deals still missing.
+    /// done, and running the same command again plays only the deals still missing. The fork
+    /// screen's save file is its record store, so it takes no `--out`; the deal screen files
+    /// records as today.
     #[arg(long)]
     pub save: Option<PathBuf>,
     /// The directory the game records go to (`<dir>/<date>.jsonl`); default `$JACKIOH_TRAINING_OUT`,
@@ -441,11 +448,6 @@ pub(crate) struct ArenaOutcome {
 }
 
 impl ArenaOutcome {
-    /// Whether agent `a` won. A draw, or a game without a result, is nobody's win (SURFACE §14.2).
-    pub(crate) fn a_won(&self) -> bool {
-        won_by(self.result, self.game.a_seat)
-    }
-
     pub(crate) fn drawn(&self) -> bool {
         matches!(self.result, Some(result) if result.winner == Winner::Draw)
     }
@@ -1504,12 +1506,12 @@ pub(crate) fn decided_of(edges: &[f64]) -> (usize, usize, usize) {
     (decided, won_both, lost_both)
 }
 
-/// R4319000: how many deals' two games end on different hashes. A trailing lone game (tests only) never
-/// diverges.
-pub(crate) fn diverged_of(outcomes: &[ArenaOutcome]) -> usize {
-    outcomes
+/// R4319000: how many deals' two games end on different hashes, over the hashes in game order.
+/// A trailing lone game (tests only) never diverges.
+fn diverged_of_hashes(hashes: &[String]) -> usize {
+    hashes
         .chunks(2)
-        .filter(|deal| deal.len() == 2 && deal[0].hash != deal[1].hash)
+        .filter(|deal| deal.len() == 2 && deal[0] != deal[1])
         .count()
 }
 
@@ -1520,20 +1522,78 @@ pub(crate) fn screen_done(decided: usize, games: i32) -> bool {
 }
 
 pub(crate) fn tally(a: &str, b: &str, outcomes: &[ArenaOutcome], paired: bool, screen: bool) -> Tally {
-    let games = outcomes.len();
-    let a_wins = outcomes.iter().filter(|outcome| outcome.a_won()).count();
+    let results: Vec<(Option<GameResult>, PlayerId)> = outcomes
+        .iter()
+        .map(|outcome| (outcome.result, outcome.game.a_seat))
+        .collect();
+    let hashes: Vec<String> = outcomes.iter().map(|outcome| outcome.hash.clone()).collect();
+    // R7673000: a skill screen whose games read 0 missed decisions measured nothing.
+    let skill_screen = outcomes
+        .iter()
+        .any(|outcome| outcome.game.skills.p1 < AI_SKILL_MAX || outcome.game.skills.p2 < AI_SKILL_MAX);
+    let misses: usize = outcomes
+        .iter()
+        .map(|outcome| outcome.misses.p1 + outcome.misses.p2)
+        .sum();
+    tally_of(TallyInputs {
+        a,
+        b,
+        results: &results,
+        hashes: &hashes,
+        paired,
+        screen,
+        skill_screen,
+        misses,
+    })
+}
+
+/// R4319000, R850000: what a tally reads: the games' results and hashes in game order, whether
+/// the series is paired or a screen, and (R7673000) whether a seat played below full skill and how
+/// many decisions the miss made there.
+pub(crate) struct TallyInputs<'a> {
+    pub a: &'a str,
+    pub b: &'a str,
+    pub results: &'a [(Option<GameResult>, PlayerId)],
+    pub hashes: &'a [String],
+    pub paired: bool,
+    pub screen: bool,
+    pub skill_screen: bool,
+    pub misses: usize,
+}
+
+/// R4319000, R850000: the tally over `TallyInputs` in game order: what `tally` reads from live
+/// outcomes, so a resumed save prints the tally one uninterrupted run prints.
+pub(crate) fn tally_of(inputs: TallyInputs<'_>) -> Tally {
+    let TallyInputs {
+        a,
+        b,
+        results,
+        hashes,
+        paired,
+        screen,
+        skill_screen,
+        misses,
+    } = inputs;
+    let games = results.len();
+    let a_wins = results
+        .iter()
+        .filter(|(result, seat)| won_by(*result, *seat))
+        .count();
     let (low, high) = wilson_interval(a_wins, games);
     Tally {
         a: a.to_string(),
         b: b.to_string(),
         games,
         a_wins,
-        b_wins: outcomes
+        b_wins: results
             .iter()
-            .filter(|outcome| won_by(outcome.result, outcome.game.a_seat.opponent()))
+            .filter(|(result, seat)| won_by(*result, seat.opponent()))
             .count(),
-        draws: outcomes.iter().filter(|outcome| outcome.drawn()).count(),
-        aborted: outcomes.iter().filter(|outcome| outcome.result.is_none()).count(),
+        draws: results
+            .iter()
+            .filter(|(result, _)| matches!(result, Some(result) if result.winner == Winner::Draw))
+            .count(),
+        aborted: results.iter().filter(|(result, _)| result.is_none()).count(),
         a_share: round_share(if games == 0 {
             0.0
         } else {
@@ -1542,21 +1602,9 @@ pub(crate) fn tally(a: &str, b: &str, outcomes: &[ArenaOutcome], paired: bool, s
         a_low: round_share(low),
         a_high: round_share(high),
         paired: paired.then(|| {
-            let results: Vec<(Option<GameResult>, PlayerId)> = outcomes
-                .iter()
-                .map(|outcome| (outcome.result, outcome.game.a_seat))
-                .collect();
-            let edges = deal_edges(&results);
+            let edges = deal_edges(results);
             let (edge, edge_low, edge_high) = paired_interval(&edges);
             let (decided, won_both, lost_both) = decided_of(&edges);
-            // R7673000: a skill screen whose games read 0 missed decisions measured nothing.
-            let skill_screen = outcomes.iter().any(|outcome| {
-                outcome.game.skills.p1 < AI_SKILL_MAX || outcome.game.skills.p2 < AI_SKILL_MAX
-            });
-            let misses: usize = outcomes
-                .iter()
-                .map(|outcome| outcome.misses.p1 + outcome.misses.p2)
-                .sum();
             Paired {
                 deals: edges.len(),
                 edge: round_share(edge),
@@ -1565,7 +1613,7 @@ pub(crate) fn tally(a: &str, b: &str, outcomes: &[ArenaOutcome], paired: bool, s
                 decided,
                 won_both,
                 lost_both,
-                diverged: diverged_of(outcomes),
+                diverged: diverged_of_hashes(hashes),
                 inconclusive: (screen && (decided < SCREEN_MIN_DECIDED || (skill_screen && misses == 0)))
                     .then_some(true),
             }
@@ -1622,10 +1670,252 @@ pub(crate) fn write_duel_output(
     Ok(())
 }
 
-pub fn run(args: Args) -> anyhow::Result<()> {
-    if args.save.is_some() && !args.forks {
-        bail!("arena: --save resumes only the fork screen, so it needs --forks");
+/// R4607000: one finished deal of a deal screen as the save file holds it: both games' duel lines
+/// in game order (which carry the decision times, so the saved strings are replayed, never
+/// recomputed), the hashes, results and agent `a`'s seats the tally reads, each game's missed
+/// decisions, and the two game records `--out` files.
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct DealSaveLine {
+    pub deal: i32,
+    pub duels: Vec<String>,
+    pub hashes: Vec<String>,
+    pub results: Vec<Option<GameResult>>,
+    pub a_seats: Vec<PlayerId>,
+    pub misses: Vec<usize>,
+    pub records: Vec<Option<GameRecord>>,
+}
+
+/// R850000: deal `deal`'s games between `a` and `b` on `<base>:<deal>`, numbered as the live screen
+/// numbers them: a paired deal holds games `2d - 1` and `2d` with the seats swapped, an unpaired one
+/// game `deal`.
+fn deal_games(
+    a: &Entrant,
+    b: &Entrant,
+    base: &str,
+    deal: i32,
+    paired: bool,
+    format: Option<Format>,
+) -> anyhow::Result<Vec<ArenaGame>> {
+    if paired {
+        let n = (deal - 1) * 2 + 1;
+        Ok(vec![
+            game_setup(format!("{base}:{deal}"), n, true, a, b, format)?,
+            game_setup(format!("{base}:{deal}"), n + 1, true, a, b, format)?,
+        ])
+    } else {
+        Ok(vec![game_setup(
+            format!("{base}:{deal}"),
+            deal,
+            false,
+            a,
+            b,
+            format,
+        )?])
     }
+}
+
+/// R4607000: one finished deal's save line from its games, played in game order.
+fn deal_save_line(deal: i32, outcomes: &[ArenaOutcome]) -> anyhow::Result<DealSaveLine> {
+    let mut duels = Vec::with_capacity(outcomes.len());
+    let mut hashes = Vec::with_capacity(outcomes.len());
+    let mut results = Vec::with_capacity(outcomes.len());
+    let mut a_seats = Vec::with_capacity(outcomes.len());
+    let mut misses = Vec::with_capacity(outcomes.len());
+    let mut records = Vec::with_capacity(outcomes.len());
+    for outcome in outcomes {
+        duels.push(duel_line(outcome, replays(outcome)?)?);
+        hashes.push(outcome.hash.clone());
+        results.push(outcome.result);
+        a_seats.push(outcome.game.a_seat);
+        misses.push(outcome.misses.p1 + outcome.misses.p2);
+        records.push(game_record(outcome)?);
+    }
+    Ok(DealSaveLine {
+        deal,
+        duels,
+        hashes,
+        results,
+        a_seats,
+        misses,
+        records,
+    })
+}
+
+/// R4607000: what resuming a deal save read back: the tally and the duel lines and records in
+/// deal order.
+#[derive(Debug)]
+pub(crate) struct DealSaveReport {
+    pub tally: String,
+    pub duels: Vec<String>,
+    pub records: Vec<GameRecord>,
+}
+
+/// R4607000: the tally and the duel lines and records from saved deal lines in deal order, as one
+/// uninterrupted run prints them; the duel lines are the saved strings.
+fn finished_deal_report(
+    expected: &SaveHeader,
+    map: &BTreeMap<i32, DealSaveLine>,
+    screen: bool,
+) -> anyhow::Result<DealSaveReport> {
+    let mut duels = Vec::new();
+    let mut results = Vec::new();
+    let mut hashes = Vec::new();
+    let mut misses = 0usize;
+    let mut records = Vec::new();
+    for line in map.values() {
+        duels.extend(line.duels.iter().cloned());
+        results.extend(
+            line.results
+                .iter()
+                .zip(line.a_seats.iter())
+                .map(|(result, seat)| (*result, *seat)),
+        );
+        hashes.extend(line.hashes.iter().cloned());
+        misses += line.misses.iter().sum::<usize>();
+        records.extend(line.records.iter().flatten().cloned());
+    }
+    let skill_screen = expected.a_skill < AI_SKILL_MAX || expected.b_skill < AI_SKILL_MAX;
+    let tally = tally_of(TallyInputs {
+        a: &expected.a_label,
+        b: &expected.b_label,
+        results: &results,
+        hashes: &hashes,
+        paired: expected.paired,
+        screen,
+        skill_screen,
+        misses,
+    });
+    Ok(DealSaveReport {
+        tally: serde_json::to_string(&tally)?,
+        duels,
+        records,
+    })
+}
+
+/// R4607000: resumes a deal save file: refuses a foreign file by field name, replays nothing when it
+/// is finished (R850001), else replays the first saved deal's games as an identity check and then
+/// plays only the missing deals, in the batches the live screen would stop at. `play` plays one
+/// deal's games: the live run passes `play_games`, the tests a counting wrapper.
+pub(crate) fn resume_deal_save(
+    path: &Path,
+    expected: &SaveHeader,
+    base: &str,
+    a: &Entrant,
+    b: &Entrant,
+    play: &(dyn Fn(&[ArenaGame]) -> anyhow::Result<Vec<ArenaOutcome>> + Sync),
+) -> anyhow::Result<DealSaveReport> {
+    let games_per_deal = if expected.paired { 2 } else { 1 };
+    let initial_deals = expected.games / games_per_deal;
+    let screen = !expected.set.is_empty();
+    let mut map: BTreeMap<i32, DealSaveLine> = if path.exists() {
+        let (header, lines) = split_save(path)?;
+        check_header(&header, expected, path)?;
+        let (parsed, torn) = parse_save_lines(path, &lines, |line: &DealSaveLine| line.deal)?;
+        for (deal, line) in &parsed {
+            let counts = [
+                line.duels.len(),
+                line.hashes.len(),
+                line.results.len(),
+                line.a_seats.len(),
+                line.misses.len(),
+                line.records.len(),
+            ];
+            if counts.iter().any(|&count| count != games_per_deal as usize) {
+                bail!(
+                    "arena: save {}'s deal {deal} holds {} games, not {games_per_deal}",
+                    path.display(),
+                    counts.iter().max().copied().unwrap_or(0),
+                );
+            }
+        }
+        if torn {
+            heal_save(path, &header, &parsed)?;
+        }
+        parsed
+    } else {
+        create_save(path, expected)?;
+        BTreeMap::new()
+    };
+    let decided_upto = |upto: i32, map: &BTreeMap<i32, DealSaveLine>| -> usize {
+        let mut results = Vec::new();
+        for deal in 1..=upto {
+            if let Some(line) = map.get(&deal) {
+                results.extend(
+                    line.results
+                        .iter()
+                        .zip(line.a_seats.iter())
+                        .map(|(result, seat)| (*result, *seat)),
+                );
+            }
+        }
+        decided_of(&deal_edges(&results)).0
+    };
+    // R4607000: where the uncut run stands; a finished save plays nothing, not even the identity games.
+    let Some(mut target) = plan_missing(
+        |deal| map.contains_key(&deal),
+        |upto| decided_upto(upto, &map),
+        expected.extend,
+        initial_deals,
+        games_per_deal,
+    ) else {
+        return finished_deal_report(expected, &map, screen);
+    };
+    if let Some(first) = map.keys().next().copied() {
+        let mut games = deal_games(a, b, base, first, expected.paired, expected.format)?;
+        for game in &mut games {
+            game.self_budget = expected.budget;
+        }
+        let replayed = play(&games)?;
+        let hashes: Vec<&str> = replayed.iter().map(|outcome| outcome.hash.as_str()).collect();
+        let wanted: Vec<&str> = map[&first].hashes.iter().map(String::as_str).collect();
+        if hashes != wanted {
+            bail!(
+                "arena: save {}: deal {first}'s replay hashes differ from the saved ones",
+                path.display(),
+            );
+        }
+    }
+    loop {
+        let missing: Vec<i32> = (1..=target).filter(|deal| !map.contains_key(deal)).collect();
+        if !missing.is_empty() {
+            // Each finished deal reaches the file at once, one writer at a time.
+            let append = Mutex::new(());
+            let played: Vec<(i32, DealSaveLine)> = missing
+                .par_iter()
+                .map(|&deal| {
+                    let mut games = deal_games(a, b, base, deal, expected.paired, expected.format)?;
+                    for game in &mut games {
+                        game.self_budget = expected.budget;
+                    }
+                    let outcomes = play(&games)?;
+                    let line = deal_save_line(deal, &outcomes)?;
+                    let _guard = append
+                        .lock()
+                        .map_err(|_| anyhow!("arena: save: the save writer is poisoned"))?;
+                    append_save_line(path, &line)?;
+                    Ok((deal, line))
+                })
+                .collect::<anyhow::Result<Vec<_>>>()?;
+            for (deal, line) in played {
+                map.insert(deal, line);
+            }
+        }
+        match plan_missing(
+            |deal| map.contains_key(&deal),
+            |upto| decided_upto(upto, &map),
+            expected.extend,
+            initial_deals,
+            games_per_deal,
+        ) {
+            None => break,
+            Some(next) => target = next,
+        }
+    }
+    finished_deal_report(expected, &map, screen)
+}
+
+pub fn run(args: Args) -> anyhow::Result<()> {
     if args.forks {
         return crate::fork_screen::run(args);
     }
@@ -1634,6 +1924,46 @@ pub fn run(args: Args) -> anyhow::Result<()> {
     let screen = args.set.is_some();
     let a = entrant_at(&args.a, args.a_skill)?;
     let b = entrant_at(&args.b, args.b_skill)?;
+    // R4607000: with `--save` each finished deal is appended as it finishes and a rerun plays only
+    // the deals still missing; the records file is still filed as today.
+    if let Some(save) = args.save.as_deref() {
+        let expected = SaveHeader {
+            v: FORK_SAVE_VERSION,
+            screen: "deal".to_string(),
+            set: args.set.map(|set| set.base().to_string()).unwrap_or_default(),
+            seed: args.seed.clone().unwrap_or_default(),
+            games,
+            extend: args.extend,
+            paired,
+            a_skill: args.a_skill,
+            b_skill: args.b_skill,
+            format: args.format,
+            budget: AI_GATE_BUDGET,
+            fork_rollouts: 0,
+            fork_max_per_game: 0,
+            catalog: jackioh_cards::catalog_version().to_string(),
+            a_label: a.label.clone(),
+            b_label: b.label.clone(),
+            a_info: info_of(&a),
+            b_info: info_of(&b),
+        };
+        let report = resume_deal_save(save, &expected, &base, &a, &b, &play_games)?;
+        let mut stdout = std::io::stdout().lock();
+        for line in &report.duels {
+            writeln!(stdout, "{line}")?;
+        }
+        writeln!(stdout, "{}", report.tally)?;
+        if let Some(path) = records_path(args.out.as_deref()) {
+            append_records(&path, &report.records)?;
+            writeln!(
+                stdout,
+                "{} records appended to {}",
+                report.records.len(),
+                path.display()
+            )?;
+        }
+        return Ok(());
+    }
     // R4319000: `--extend` plays a screen in batches until `SCREEN_MIN_DECIDED` deals are decided or
     // `SCREEN_MAX_GAMES` are played; `setups` hands the closure the deal's number; the edge is read last.
     let mut outcomes: Vec<ArenaOutcome> = Vec::new();
@@ -1979,12 +2309,372 @@ mod tests {
         }
     }
 
+    fn deal_save_path(name: &str) -> PathBuf {
+        std::env::temp_dir().join(format!("jackioh-deal-save-{}-{name}", std::process::id()))
+    }
+
+    fn deal_test_header(set: &str, seed: &str, games: i32, paired: bool) -> SaveHeader {
+        let a = entrant(&AgentSpec::Random).unwrap();
+        let b = entrant(&AgentSpec::Random).unwrap();
+        SaveHeader {
+            v: FORK_SAVE_VERSION,
+            screen: "deal".to_string(),
+            set: set.to_string(),
+            seed: seed.to_string(),
+            games,
+            extend: false,
+            paired,
+            a_skill: AI_SKILL_MAX,
+            b_skill: AI_SKILL_MAX,
+            format: None,
+            budget: TEST_BUDGET,
+            fork_rollouts: 0,
+            fork_max_per_game: 0,
+            catalog: jackioh_cards::catalog_version().to_string(),
+            a_label: a.label.clone(),
+            b_label: b.label.clone(),
+            a_info: info_of(&a),
+            b_info: info_of(&b),
+        }
+    }
+
+    fn read_deal_lines(path: &Path) -> Vec<DealSaveLine> {
+        let text = std::fs::read_to_string(path).unwrap();
+        text.lines()
+            .skip(1)
+            .map(|line| serde_json::from_str(line).unwrap())
+            .collect()
+    }
+
+    fn line_without_duels(line: &DealSaveLine) -> serde_json::Value {
+        let mut value = serde_json::to_value(line).unwrap();
+        value.as_object_mut().unwrap().remove("duels");
+        value
+    }
+
+    /// R4607000 generalized: a tiny deal screen with `--save` appends one header line naming the
+    /// deal screen and one line per finished deal, and a finished save rerun plays nothing.
     #[test]
-    fn r4607000_save_needs_forks() {
-        let mut args = screen(Some("save-try-1"), None, Some(60), false, false);
-        args.save = Some(PathBuf::from("save.jsonl"));
-        let refused = run(args).unwrap_err();
-        assert!(refused.to_string().contains("--forks"), "{refused}");
+    fn deal_save_appends_header_and_deal_lines() {
+        jackioh_cards::register_all();
+        let a = entrant(&AgentSpec::Random).unwrap();
+        let b = entrant(&AgentSpec::Random).unwrap();
+        let path = deal_save_path("append");
+        let _ = std::fs::remove_file(&path);
+        let expected = deal_test_header("deal-save-append", "", 4, true);
+
+        let report = resume_deal_save(&path, &expected, "deal-save-append", &a, &b, &play_games).unwrap();
+        let text = std::fs::read_to_string(&path).unwrap();
+        let mut lines = text.lines();
+        let header: SaveHeader = serde_json::from_str(lines.next().unwrap()).unwrap();
+        assert_eq!(header.screen, "deal");
+        assert_eq!(header.set, "deal-save-append");
+        assert_eq!((header.games, header.paired), (4, true));
+        let rest: Vec<&str> = lines.collect();
+        assert_eq!(rest.len(), 2);
+        let mut deals = Vec::new();
+        for line in &rest {
+            // Parallel deals land in completion order, so the file is sorted by deal only on read.
+            let parsed: DealSaveLine = serde_json::from_str(line).unwrap();
+            assert_eq!(parsed.duels.len(), 2);
+            assert_eq!(parsed.hashes.len(), 2);
+            deals.push(parsed.deal);
+        }
+        deals.sort();
+        assert_eq!(deals, vec![1, 2]);
+        assert_eq!(report.duels.len(), 4);
+        assert_eq!(report.records.len(), 4);
+        assert!(report.tally.contains("\"deals\":2"), "{}", report.tally);
+
+        // A finished save, run again, plays nothing and prints its tally again.
+        let file = std::fs::read(&path).unwrap();
+        let calls = std::sync::atomic::AtomicUsize::new(0);
+        let counting = |games: &[ArenaGame]| -> anyhow::Result<Vec<ArenaOutcome>> {
+            calls.fetch_add(games.len(), std::sync::atomic::Ordering::SeqCst);
+            play_games(games)
+        };
+        let again = resume_deal_save(&path, &expected, "deal-save-append", &a, &b, &counting).unwrap();
+        assert_eq!(calls.load(std::sync::atomic::Ordering::SeqCst), 0);
+        assert_eq!(again.tally, report.tally);
+        assert_eq!(again.duels, report.duels);
+        assert_eq!(std::fs::read(&path).unwrap(), file);
+
+        let _ = std::fs::remove_file(&path);
+    }
+
+    /// R4607000 generalized: a cut file resumed plays only the missing deals (the identity replay
+    /// aside) and prints the uncut run's tally.
+    #[test]
+    fn deal_save_resume_after_cut_prints_the_same_tally() {
+        jackioh_cards::register_all();
+        let a = entrant(&AgentSpec::Random).unwrap();
+        let b = entrant(&AgentSpec::Random).unwrap();
+        let full = deal_save_path("cut-full");
+        let cut = deal_save_path("cut-cut");
+        let _ = std::fs::remove_file(&full);
+        let _ = std::fs::remove_file(&cut);
+        let expected = deal_test_header("deal-save-cut", "", 4, true);
+
+        let full_calls = std::sync::atomic::AtomicUsize::new(0);
+        let full_counting = |games: &[ArenaGame]| -> anyhow::Result<Vec<ArenaOutcome>> {
+            full_calls.fetch_add(games.len(), std::sync::atomic::Ordering::SeqCst);
+            play_games(games)
+        };
+        let report = resume_deal_save(&full, &expected, "deal-save-cut", &a, &b, &full_counting).unwrap();
+        assert_eq!(full_calls.load(std::sync::atomic::Ordering::SeqCst), 4);
+        assert_eq!(read_deal_lines(&full).len(), 2);
+
+        let text = std::fs::read_to_string(&full).unwrap();
+        let mut kept = text.lines().take(2).collect::<Vec<_>>().join("\n");
+        kept.push('\n');
+        std::fs::write(&cut, &kept).unwrap();
+
+        let resume_calls = std::sync::atomic::AtomicUsize::new(0);
+        let resume_counting = |games: &[ArenaGame]| -> anyhow::Result<Vec<ArenaOutcome>> {
+            resume_calls.fetch_add(games.len(), std::sync::atomic::Ordering::SeqCst);
+            play_games(games)
+        };
+        let resumed = resume_deal_save(&cut, &expected, "deal-save-cut", &a, &b, &resume_counting).unwrap();
+        // Deal 1's two games replay as the identity check, then deal 2's two play.
+        assert_eq!(resume_calls.load(std::sync::atomic::Ordering::SeqCst), 4);
+        assert_eq!(resumed.tally, report.tally);
+        // Deal 1's saved line is untouched: the resume appends, never rewrites a finished deal.
+        let resumed_text = std::fs::read_to_string(&cut).unwrap();
+        assert_eq!(resumed_text.lines().nth(1), kept.lines().nth(1));
+        // The new deal matches the uncut run's everywhere but its duel strings, which carry times.
+        let (resumed_lines, full_lines) = (read_deal_lines(&cut), read_deal_lines(&full));
+        assert_eq!(resumed_lines.len(), 2);
+        for (resumed_line, full_line) in resumed_lines.iter().zip(full_lines.iter()) {
+            assert_eq!(resumed_line.deal, full_line.deal);
+            assert_eq!(line_without_duels(resumed_line), line_without_duels(full_line));
+        }
+
+        let _ = std::fs::remove_file(&full);
+        let _ = std::fs::remove_file(&cut);
+    }
+
+    /// R4607000 generalized: a torn last line is dropped and healed, and its deal plays again.
+    #[test]
+    fn deal_save_a_torn_last_line_is_played_again() {
+        jackioh_cards::register_all();
+        let a = entrant(&AgentSpec::Random).unwrap();
+        let b = entrant(&AgentSpec::Random).unwrap();
+        let full = deal_save_path("torn-full");
+        let torn = deal_save_path("torn-torn");
+        let _ = std::fs::remove_file(&full);
+        let _ = std::fs::remove_file(&torn);
+        let expected = deal_test_header("deal-save-torn", "", 4, true);
+
+        let report = resume_deal_save(&full, &expected, "deal-save-torn", &a, &b, &play_games).unwrap();
+        let text = std::fs::read_to_string(&full).unwrap();
+        let kept: Vec<&str> = text.lines().collect();
+        assert_eq!(kept.len(), 3);
+        let mut torn_text = kept[..2].join("\n");
+        torn_text.push('\n');
+        torn_text.push_str(&kept[2][..kept[2].len().min(20)]);
+        std::fs::write(&torn, &torn_text).unwrap();
+
+        let calls = std::sync::atomic::AtomicUsize::new(0);
+        let counting = |games: &[ArenaGame]| -> anyhow::Result<Vec<ArenaOutcome>> {
+            calls.fetch_add(games.len(), std::sync::atomic::Ordering::SeqCst);
+            play_games(games)
+        };
+        let resumed = resume_deal_save(&torn, &expected, "deal-save-torn", &a, &b, &counting).unwrap();
+        assert_eq!(calls.load(std::sync::atomic::Ordering::SeqCst), 4);
+        assert_eq!(resumed.tally, report.tally);
+        let healed = read_deal_lines(&torn);
+        assert_eq!(healed.len(), 2);
+        let full_lines = read_deal_lines(&full);
+        for (healed_line, full_line) in healed.iter().zip(full_lines.iter()) {
+            assert_eq!(healed_line.deal, full_line.deal);
+            assert_eq!(line_without_duels(healed_line), line_without_duels(full_line));
+        }
+
+        let _ = std::fs::remove_file(&full);
+        let _ = std::fs::remove_file(&torn);
+    }
+
+    /// R4607000 generalized: a rerun against the same file with different agents, flags or seed
+    /// set is refused before any game plays.
+    #[test]
+    fn deal_save_resume_refuses_a_changed_header() {
+        jackioh_cards::register_all();
+        let a = entrant(&AgentSpec::Random).unwrap();
+        let b = entrant(&AgentSpec::Random).unwrap();
+        let path = deal_save_path("refuse");
+        let _ = std::fs::remove_file(&path);
+        let expected = deal_test_header("deal-save-refuse", "", 4, true);
+
+        resume_deal_save(&path, &expected, "deal-save-refuse", &a, &b, &play_games).unwrap();
+        let text = std::fs::read_to_string(&path).unwrap();
+        let mut kept = text.lines().take(2).collect::<Vec<_>>().join("\n");
+        kept.push('\n');
+        std::fs::write(&path, &kept).unwrap();
+        let file = std::fs::read(&path).unwrap();
+        assert_eq!(read_deal_lines(&path).len(), 1);
+
+        let mut mutated: Vec<(SaveHeader, &str)> = Vec::new();
+        let mut header = expected.clone();
+        header.screen = "fork".to_string();
+        mutated.push((header.clone(), "screen"));
+        header = expected.clone();
+        header.v += 1;
+        mutated.push((header.clone(), "version"));
+        header = expected.clone();
+        header.set = "other-set".to_string();
+        mutated.push((header.clone(), "set"));
+        header = expected.clone();
+        header.seed = "other-seed".to_string();
+        mutated.push((header.clone(), "seed"));
+        header = expected.clone();
+        header.games = 99;
+        mutated.push((header.clone(), "--games"));
+        header = expected.clone();
+        header.extend = true;
+        mutated.push((header.clone(), "--extend"));
+        header = expected.clone();
+        header.paired = false;
+        mutated.push((header.clone(), "--paired"));
+        header = expected.clone();
+        header.a_skill = 0.5;
+        mutated.push((header.clone(), "--a-skill"));
+        header = expected.clone();
+        header.b_skill = 0.5;
+        mutated.push((header.clone(), "--b-skill"));
+        header = expected.clone();
+        header.format = Format::ALL.first().copied();
+        mutated.push((header.clone(), "format"));
+        header = expected.clone();
+        header.budget = SearchBudget {
+            nodes: TEST_BUDGET.nodes + 1,
+            ..TEST_BUDGET
+        };
+        mutated.push((header.clone(), "budget"));
+        header = expected.clone();
+        header.catalog = "0.0.0-test".to_string();
+        mutated.push((header.clone(), "catalog"));
+        header = expected.clone();
+        header.a_label = "other".to_string();
+        mutated.push((header.clone(), "candidate"));
+        header = expected.clone();
+        header.b_label = "other".to_string();
+        mutated.push((header.clone(), "control"));
+        header = expected.clone();
+        header.a_info = Some(crate::agent::own_info());
+        mutated.push((header.clone(), "candidate"));
+        header = expected.clone();
+        header.b_info = Some(crate::agent::own_info());
+        mutated.push((header.clone(), "control"));
+        for (saved, field) in mutated {
+            let mut rewritten = serde_json::to_string(&saved).unwrap();
+            rewritten.push('\n');
+            for line in read_deal_lines(&path) {
+                rewritten.push_str(&serde_json::to_string(&line).unwrap());
+                rewritten.push('\n');
+            }
+            std::fs::write(&path, &rewritten).unwrap();
+            let before = std::fs::read(&path).unwrap();
+            let calls = std::sync::atomic::AtomicUsize::new(0);
+            let counting = |games: &[ArenaGame]| -> anyhow::Result<Vec<ArenaOutcome>> {
+                calls.fetch_add(games.len(), std::sync::atomic::Ordering::SeqCst);
+                play_games(games)
+            };
+            let refused =
+                resume_deal_save(&path, &expected, "deal-save-refuse", &a, &b, &counting).unwrap_err();
+            assert!(refused.to_string().contains(field), "{field}: {refused}");
+            assert_eq!(calls.load(std::sync::atomic::Ordering::SeqCst), 0);
+            assert_eq!(std::fs::read(&path).unwrap(), before);
+            std::fs::write(&path, &file).unwrap();
+        }
+        assert_eq!(std::fs::read(&path).unwrap(), file);
+
+        let _ = std::fs::remove_file(&path);
+    }
+
+    /// R4607000 generalized: with `--extend` the resume walks on in 100-deal batches, counting
+    /// the saved deals' decided edges with the new ones'; no game plays here.
+    #[test]
+    fn deal_save_extend_batches_count_saved_and_new_decided_together() {
+        use jackioh_engine::GameOverReason;
+        fn line(deal: i32, edge: f64) -> DealSaveLine {
+            let won = |seat| {
+                Some(GameResult {
+                    winner: Winner::from(seat),
+                    reason: GameOverReason::HeroDeath,
+                })
+            };
+            let (first, second) = match edge {
+                1.0 => (won(PlayerId::P1), won(PlayerId::P2)),
+                -1.0 => (won(PlayerId::P2), won(PlayerId::P1)),
+                _ => (
+                    Some(GameResult {
+                        winner: Winner::Draw,
+                        reason: GameOverReason::TurnCap,
+                    }),
+                    Some(GameResult {
+                        winner: Winner::Draw,
+                        reason: GameOverReason::TurnCap,
+                    }),
+                ),
+            };
+            DealSaveLine {
+                deal,
+                duels: vec![format!("duel {deal}a"), format!("duel {deal}b")],
+                hashes: vec![format!("hash{deal}a"), format!("hash{deal}b")],
+                results: vec![first, second],
+                a_seats: vec![PlayerId::P1, PlayerId::P2],
+                misses: vec![0, 0],
+                records: vec![None, None],
+            }
+        }
+        fn plan_of(map: &BTreeMap<i32, DealSaveLine>) -> Option<i32> {
+            let decided_upto = |upto: i32| -> usize {
+                let mut results = Vec::new();
+                for deal in 1..=upto {
+                    if let Some(line) = map.get(&deal) {
+                        results.extend(
+                            line.results
+                                .iter()
+                                .zip(line.a_seats.iter())
+                                .map(|(result, seat)| (*result, *seat)),
+                        );
+                    }
+                }
+                decided_of(&deal_edges(&results)).0
+            };
+            plan_missing(|deal| map.contains_key(&deal), decided_upto, true, 2, 2)
+        }
+        // Two undecided deals saved: the resume continues at deal 3 with a 100-deal batch.
+        let map: BTreeMap<i32, DealSaveLine> = [(1, line(1, 0.0)), (2, line(2, 0.0))].into_iter().collect();
+        assert_eq!(plan_of(&map), Some(102));
+        // 19 decided in the first 102: one more batch; 20 decided: the save is finished.
+        let mut short: BTreeMap<i32, DealSaveLine> = (1..=102)
+            .map(|deal| (deal, line(deal, if deal <= 19 { 1.0 } else { 0.0 })))
+            .collect();
+        assert_eq!(plan_of(&short), Some(202));
+        short.insert(20, line(20, -1.0));
+        assert_eq!(plan_of(&short), None);
+    }
+
+    /// R4607000 generalized: `--save` also covers an unpaired seed base, one game a line.
+    #[test]
+    fn deal_save_supports_an_unpaired_seed_base() {
+        jackioh_cards::register_all();
+        let a = entrant(&AgentSpec::Random).unwrap();
+        let b = entrant(&AgentSpec::Random).unwrap();
+        let path = deal_save_path("seed");
+        let _ = std::fs::remove_file(&path);
+        let expected = deal_test_header("", "deal-save-seed", 2, false);
+
+        let report = resume_deal_save(&path, &expected, "deal-save-seed", &a, &b, &play_games).unwrap();
+        assert_eq!(read_deal_lines(&path).len(), 2);
+        for line in read_deal_lines(&path) {
+            assert_eq!(line.duels.len(), 1);
+        }
+        assert_eq!(report.duels.len(), 2);
+        assert!(!report.tally.contains("deals"), "{}", report.tally);
+
+        let _ = std::fs::remove_file(&path);
     }
 
     #[test]

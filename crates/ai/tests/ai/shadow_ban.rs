@@ -2111,7 +2111,7 @@ mod playable_turns_r2425000 {
             json_as::<SweepStats>(stats(json!({ "defId": TRIGOR }))),
             json_as::<SweepStats>(stats(json!({ "defId": "core-011" }))),
         ];
-        record_sweep_turn(&mut cards, state, AI);
+        record_sweep_turn(&mut cards, &mut SweepMarks::default(), state, AI);
         cards
             .iter()
             .map(|card| (card.affordable_turns, card.playable_turns))
@@ -2180,7 +2180,7 @@ mod playable_turns_r2425000 {
     #[test]
     fn r2425000_a_lone_tracked_card_alone_in_hand_still_counts_its_turn() {
         let mut cards = vec![json_as::<SweepStats>(stats(json!({ "defId": TRIGOR })))];
-        record_sweep_turn(&mut cards, &trigor_turn(3), AI);
+        record_sweep_turn(&mut cards, &mut SweepMarks::default(), &trigor_turn(3), AI);
         assert_eq!((cards[0].affordable_turns, cards[0].playable_turns), (1, 1));
     }
 
@@ -2444,6 +2444,62 @@ mod draw_casts_r6622000 {
         assert_eq!(js(&none.stats).get("drawCastGames"), None);
         let cast = build_out_result("easy", json!({ "drawCastGames": 1 }));
         assert_eq!(js(&cast.stats)["drawCastGames"], json!(1));
+    }
+
+    /// A Build Out result a half-strength self-harm puts at risk (so the verdict writes its numbers line),
+    /// with `extra` over it.
+    fn at_risk_build_out(extra: Value) -> SweepResult {
+        build_out_result(
+            "easy",
+            spread(
+                json!({ "plays": 4, "evalDeltaCount": 4, "evalDeltaSum": -400 }),
+                Some(&extra),
+            ),
+        )
+    }
+
+    #[test]
+    fn r6622000_the_verdict_names_draw_cast_games_beside_affordable_turns() {
+        let cast = at_risk_build_out(json!({ "drawCastGames": 3 }));
+        assert_eq!(cast.affordable_turns, 0);
+        let watch = sweep_verdict(&[cast], &[]).watch.unwrap_or_default();
+        assert!(
+            watch.contains("affordable on 0 turns (draw-cast in 3 games) and playable on 0 over"),
+            "{watch}"
+        );
+    }
+
+    #[test]
+    fn r6622000_a_line_without_draw_cast_games_reads_as_before() {
+        let older = at_risk_build_out(json!({}));
+        assert_eq!(older.draw_cast_games, 0);
+        let watch = sweep_verdict(&[older], &[]).watch.unwrap_or_default();
+        assert!(
+            watch.contains("affordable on 0 turns and playable on 0 over"),
+            "{watch}"
+        );
+        assert!(!watch.contains("draw-cast"), "{watch}");
+    }
+
+    #[test]
+    fn r6622000_the_draw_cast_phrase_changes_no_flag_ban_or_watch() {
+        let with = at_risk_build_out(json!({ "drawCastGames": 3 }));
+        let without = at_risk_build_out(json!({}));
+        let judged = sweep_verdict(std::slice::from_ref(&with), &[]);
+        let plain = sweep_verdict(std::slice::from_ref(&without), &[]);
+        assert_eq!(judged.flags, plain.flags);
+        assert_eq!(judged.reason, plain.reason);
+        // `unswept` reads the count as evidence already (`never_swept`); the display adds nothing to it.
+        assert!(!judged.unswept);
+        // Only the numbers line differs: the phrase out, the watch is the same text.
+        assert!(judged.watch.is_some());
+        assert_eq!(
+            judged
+                .watch
+                .unwrap_or_default()
+                .replace(" (draw-cast in 3 games)", ""),
+            plain.watch.unwrap_or_default()
+        );
     }
 
     /// The most games Easy's check reads for one that draw-casts Build Out (game 1 did at #6622, game 6
@@ -2877,11 +2933,11 @@ mod a_cards_uses_r6496000 {
         let state = running();
         let id = instance_id(&state, AI, BODY);
         let mut cards = tracked();
-        let mut landed = IndexMap::new();
-        record_sweep_action(&mut cards, &mut landed, &state, &state, AI, AI, &play(&id));
-        record_sweep_action(&mut cards, &mut landed, &state, &state, AI, AI, &activate(&id));
+        let mut marks = SweepMarks::default();
+        record_sweep_action(&mut cards, &mut marks, &state, &state, AI, AI, &play(&id));
+        record_sweep_action(&mut cards, &mut marks, &state, &state, AI, AI, &activate(&id));
         assert_eq!(counts(&cards), vec![(1, 1, 1), (0, 0, 0)]);
-        record_sweep_action(&mut cards, &mut landed, &state, &state, AI, AI, &activate(&id));
+        record_sweep_action(&mut cards, &mut marks, &state, &state, AI, AI, &activate(&id));
         assert_eq!(counts(&cards), vec![(1, 2, 1), (0, 0, 0)]);
     }
 
@@ -2890,10 +2946,10 @@ mod a_cards_uses_r6496000 {
         let state = running();
         let id = instance_id(&state, AI, BODY);
         let mut cards = tracked();
-        let mut landed = IndexMap::new();
-        record_sweep_action(&mut cards, &mut landed, &state, &state, AI, AI, &play(&id));
+        let mut marks = SweepMarks::default();
+        record_sweep_action(&mut cards, &mut marks, &state, &state, AI, AI, &play(&id));
         let later = turn_later(&state, 2);
-        record_sweep_action(&mut cards, &mut landed, &later, &later, AI, AI, &activate(&id));
+        record_sweep_action(&mut cards, &mut marks, &later, &later, AI, AI, &activate(&id));
         assert_eq!(counts(&cards), vec![(1, 1, 0), (0, 0, 0)]);
     }
 
@@ -2902,8 +2958,8 @@ mod a_cards_uses_r6496000 {
         let state = running();
         let id = instance_id(&state, AI, FIELD);
         let mut cards = tracked();
-        let mut landed = IndexMap::new();
-        record_sweep_action(&mut cards, &mut landed, &state, &state, AI, AI, &activate(&id));
+        let mut marks = SweepMarks::default();
+        record_sweep_action(&mut cards, &mut marks, &state, &state, AI, AI, &activate(&id));
         assert_eq!(counts(&cards), vec![(0, 0, 0), (0, 1, 0)]);
     }
 
@@ -2913,28 +2969,20 @@ mod a_cards_uses_r6496000 {
         let own = instance_id(&state, AI, BODY);
         let theirs = instance_id(&state, HUMAN, BODY);
         let mut cards = tracked();
-        let mut landed = IndexMap::new();
-        record_sweep_action(&mut cards, &mut landed, &state, &state, HUMAN, AI, &play(&theirs));
+        let mut marks = SweepMarks::default();
+        record_sweep_action(&mut cards, &mut marks, &state, &state, HUMAN, AI, &play(&theirs));
         record_sweep_action(
             &mut cards,
-            &mut landed,
+            &mut marks,
             &state,
             &state,
             HUMAN,
             AI,
             &activate(&theirs),
         );
-        record_sweep_action(
-            &mut cards,
-            &mut landed,
-            &state,
-            &state,
-            HUMAN,
-            AI,
-            &activate(&own),
-        );
+        record_sweep_action(&mut cards, &mut marks, &state, &state, HUMAN, AI, &activate(&own));
         assert_eq!(counts(&cards), vec![(0, 0, 0), (0, 0, 0)]);
-        assert!(landed.is_empty());
+        assert!(marks.is_empty());
     }
 
     #[test]
@@ -2942,10 +2990,10 @@ mod a_cards_uses_r6496000 {
         let state = running();
         let untracked = instance_id(&state, HUMAN, "core-005");
         let mut cards = tracked();
-        let mut landed = IndexMap::new();
+        let mut marks = SweepMarks::default();
         record_sweep_action(
             &mut cards,
-            &mut landed,
+            &mut marks,
             &state,
             &state,
             AI,
@@ -2954,7 +3002,7 @@ mod a_cards_uses_r6496000 {
         );
         record_sweep_action(
             &mut cards,
-            &mut landed,
+            &mut marks,
             &state,
             &state,
             AI,
@@ -2973,6 +3021,155 @@ mod a_cards_uses_r6496000 {
         let used = json_as::<SweepStats>(spread(old, Some(&json!({ "uses": 9, "landedUses": 4 }))));
         assert_eq!(js(sweep_flags(&typed)), js(sweep_flags(&used)));
         assert_eq!(js(half_flags(&typed)), js(half_flags(&used)));
+    }
+}
+
+mod r8153000_a_play_counts_its_turn {
+    use super::*;
+
+    const TRIGOR: &str = "traininggrounds-025";
+    const BODY: &str = "core-008";
+
+    fn turn(p1: Value) -> GameState {
+        jackioh_cards::register_all();
+        scenario(json!({ "seed": "r8153000", "p1": p1 })).state().clone()
+    }
+
+    fn trigor_turn(units: usize) -> GameState {
+        turn(json!({ "hand": [TRIGOR], "field": vec![BODY; units], "mana": 3 }))
+    }
+
+    fn later(state: &GameState, turns: i32) -> GameState {
+        let mut out = state.clone();
+        out.turn += turns;
+        out
+    }
+
+    fn tracked(def_id: &str) -> Vec<SweepStats> {
+        vec![json_as::<SweepStats>(stats(
+            json!({ "defId": def_id, "drawnGames": 0 }),
+        ))]
+    }
+
+    /// The AI's `nth` copy of `def_id` in hand, played.
+    fn play(state: &GameState, def_id: &str, nth: usize) -> ActionBody {
+        let id = zone_cards(state, AI, OffFieldZone::Hand)
+            .iter()
+            .filter(|card| card.def_id == def_id)
+            .nth(nth)
+            .map(|card| card.id.clone())
+            .expect("setup");
+        json_as::<ActionBody>(json!({ "type": "play", "instanceId": id }))
+    }
+
+    /// (affordable, playable, plays).
+    fn counts(cards: &[SweepStats]) -> (i32, i32, i32) {
+        (cards[0].affordable_turns, cards[0].playable_turns, cards[0].plays)
+    }
+
+    fn act(
+        cards: &mut [SweepStats],
+        marks: &mut SweepMarks,
+        state: &GameState,
+        seat: PlayerId,
+        action: &ActionBody,
+    ) {
+        record_sweep_action(cards, marks, state, state, seat, AI, action);
+    }
+
+    #[test]
+    fn r8153000_a_card_tutored_mid_turn_and_played_counts_that_turn_affordable_and_playable_once() {
+        let start = turn(json!({ "hand": ["core-005"] }));
+        let tutored = turn(json!({ "hand": [BODY, BODY] }));
+        assert_eq!(start.turn, tutored.turn);
+        let mut cards = tracked(BODY);
+        let mut marks = SweepMarks::default();
+        record_sweep_turn(&mut cards, &mut marks, &start, AI);
+        assert_eq!(counts(&cards), (0, 0, 0));
+        assert!(never_swept(&cards[0]));
+
+        act(&mut cards, &mut marks, &tutored, AI, &play(&tutored, BODY, 0));
+        assert_eq!(counts(&cards), (1, 1, 1));
+        assert!(!never_swept(&cards[0]));
+        act(&mut cards, &mut marks, &tutored, AI, &play(&tutored, BODY, 1));
+        assert_eq!(counts(&cards), (1, 1, 2));
+
+        let next = later(&tutored, 2);
+        act(&mut cards, &mut marks, &next, AI, &play(&next, BODY, 0));
+        assert_eq!(counts(&cards), (2, 2, 3));
+    }
+
+    #[test]
+    fn r8153000_a_tribute_affordable_at_turn_start_and_playable_only_by_its_play_counts_the_playable_turn() {
+        let state = trigor_turn(2);
+        let mut cards = tracked(TRIGOR);
+        let mut marks = SweepMarks::default();
+        record_sweep_turn(&mut cards, &mut marks, &state, AI);
+        assert_eq!(counts(&cards), (1, 0, 0));
+        act(&mut cards, &mut marks, &state, AI, &play(&state, TRIGOR, 0));
+        assert_eq!(counts(&cards), (1, 1, 1));
+    }
+
+    #[test]
+    fn r8153000_a_card_its_turn_start_counted_is_not_counted_again_by_its_play() {
+        let state = trigor_turn(3);
+        let mut cards = tracked(TRIGOR);
+        let mut marks = SweepMarks::default();
+        record_sweep_turn(&mut cards, &mut marks, &state, AI);
+        assert_eq!(counts(&cards), (1, 1, 0));
+        act(&mut cards, &mut marks, &state, AI, &play(&state, TRIGOR, 0));
+        assert_eq!(counts(&cards), (1, 1, 1));
+        // A second turn start on the same turn counts nothing either.
+        record_sweep_turn(&mut cards, &mut marks, &state, AI);
+        assert_eq!(counts(&cards), (1, 1, 1));
+    }
+
+    #[test]
+    fn r8153000_a_card_drawn_mid_turn_and_never_played_still_counts_from_its_next_turn_start() {
+        let start = turn(json!({ "hand": ["core-005"] }));
+        let drawn = trigor_turn(3);
+        let mut cards = tracked(TRIGOR);
+        let mut marks = SweepMarks::default();
+        record_sweep_turn(&mut cards, &mut marks, &start, AI);
+        record_sweep_draws(&mut cards, &start, &drawn, AI);
+        let other = json_as::<ActionBody>(json!({ "type": "activate", "instanceId": "nowhere" }));
+        act(&mut cards, &mut marks, &drawn, AI, &other);
+        assert_eq!((cards[0].drawn_games, counts(&cards)), (1, (0, 0, 0)));
+
+        record_sweep_turn(&mut cards, &mut marks, &later(&drawn, 2), AI);
+        assert_eq!(counts(&cards), (1, 1, 0));
+        assert!(!never_swept(&cards[0]));
+    }
+
+    #[test]
+    fn r8153000_the_other_seats_play_backfills_nothing() {
+        let state = running();
+        let theirs = jackioh_engine::every_instance(&state)
+            .find(|card| card.owner == HUMAN && card.def_id == BODY)
+            .map(|card| card.id.clone())
+            .expect("setup");
+        let mut cards = tracked(BODY);
+        let mut marks = SweepMarks::default();
+        let action = json_as::<ActionBody>(json!({ "type": "play", "instanceId": theirs }));
+        act(&mut cards, &mut marks, &state, HUMAN, &action);
+        assert_eq!(counts(&cards), (0, 0, 0));
+        assert!(marks.is_empty());
+    }
+
+    #[test]
+    fn r8153000_a_played_card_is_never_unswept_even_in_a_slice_written_before() {
+        let older = |plays: i32| -> SweepResult {
+            json_as(json!({
+                "defId": BODY, "games": 8, "drawnGames": 8, "affordableTurns": 0, "plays": plays,
+                "errors": 0, "timeouts": 0, "evalDeltaSum": 0, "evalDeltaCount": plays, "tier": "easy",
+                "flags": [], "unswept": true,
+            }))
+        };
+        assert!(!never_swept(&older(1)));
+        let judged = sweep_verdict(&[older(1)], &[]);
+        assert_eq!((judged.unswept, judged.reason, judged.watch), (false, None, None));
+        assert!(never_swept(&older(0)));
+        assert!(sweep_verdict(&[older(0)], &[]).unswept);
     }
 }
 

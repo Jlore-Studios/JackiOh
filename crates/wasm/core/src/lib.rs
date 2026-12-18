@@ -235,12 +235,6 @@ pub fn run_fight_setup(state_json: &str, content_json: &str) -> Result<String, S
     to_json(&jackioh_run::run_fight_setup(&state, &content))
 }
 
-pub fn run_fight_report(game_json: &str, human_json: &str) -> Result<String, String> {
-    let game: ReplayInput = parse("runFightReport: the game", game_json)?;
-    let human: PlayerId = parse("runFightReport: the human", human_json)?;
-    outcome("action", jackioh_run::run_fight_report(&game, human))
-}
-
 pub fn run_score(state_json: &str, content_json: &str) -> Result<String, String> {
     let state: RunState = parse("runScore: the state", state_json)?;
     let content: RunContent = parse("runScore: the content", content_json)?;
@@ -467,11 +461,6 @@ pub fn last_board_for(state_json: &str, seat: &str) -> Result<String, String> {
 pub fn seat_played_by(state_json: &str, home: &str) -> Result<String, String> {
     let state = state_of("seatPlayedBy", state_json)?;
     Ok(engine::seat_played_by(&state, player(home)?).as_str().to_string())
-}
-
-pub fn find_instance(state_json: &str, instance_id: &str) -> Result<String, String> {
-    let state = state_of("findInstance", state_json)?;
-    to_json(&engine::find_instance(&state, instance_id))
 }
 
 /// R3100000: `CombatForecast`, `{ attacks: AttackForecast[], lethal }`: what each attack `seat` may declare
@@ -857,26 +846,6 @@ pub fn validator(call: &str, input_json: &str) -> Result<String, String> {
     }
 }
 
-// The Conquest series rules (SPEC §9.5, R330 to R337)
-
-/// One call of `jackioh_shared::series`: a `SeriesCall` in, a `SeriesAnswer` (`row`, `refused`, or the read)
-/// out. The host holds the `SeriesRow` and passes the time in (`crates/shared/README.md`, the host
-/// contract). A rules refusal is the returned `refused`.
-pub fn series(call_json: &str) -> Result<String, String> {
-    let call: jackioh_shared::series::SeriesCall = parse("series: the call", call_json)?;
-    to_json(&jackioh_shared::series::apply(&call))
-}
-
-// The loadout visibility rule (SPEC §10.8, R1834003, R3013002)
-
-/// One call of `jackioh_shared::loadout`, the rule that keeps a decklist from leaking through a seat's
-/// cosmetics: a `LoadoutCall` in, a `LoadoutAnswer` (`dealt`, `shown` or `due`) out. The host holds the
-/// match's deal and each receiver's `sent` set (`crates/shared/README.md`, the host contract).
-pub fn loadout(call_json: &str) -> Result<String, String> {
-    let call: jackioh_shared::loadout::LoadoutCall = parse("loadout: the call", call_json)?;
-    to_json(&jackioh_shared::loadout::apply(&call))
-}
-
 // What a card face prints
 
 /// One call of `jackioh_shared::face`: a `FaceCall` in, a `FaceAnswer` out. The catalog is the one `init`
@@ -907,15 +876,6 @@ pub fn host(call_json: &str) -> Result<String, String> {
     to_json(&jackioh_shared::host::boundary::apply(call))
 }
 
-// The ranked ladder (SPEC §9.12, R603–R612)
-
-/// One call of `jackioh_shared::ranked`: a `RankedCall` in, a `RankedAnswer` out. The host holds the
-/// records, passes the time and the season's dates in and writes what the answer says.
-pub fn ranked(call_json: &str) -> Result<String, String> {
-    let call: jackioh_shared::ranked::RankedCall = parse("ranked: the call", call_json)?;
-    to_json(&jackioh_shared::ranked::apply(&call))
-}
-
 // The ladder bots (SPEC §9.12, R1452)
 
 /// One call of `jackioh_shared::bots`: a `BotCall` in, a `BotAnswer` out. The host reads its store into
@@ -924,35 +884,6 @@ pub fn bots(call_json: &str) -> Result<String, String> {
     let call: jackioh_shared::bots::boundary::BotCall = parse("bots: the call", call_json)?;
     jackioh_cards::register_all();
     to_json(&jackioh_shared::bots::boundary::apply(call))
-}
-
-/// The move a ladder bot owes: a `DecideCall` in, the `BotChoice` to feed back as `decided` out. Past
-/// `deadline_ms` the search answers with its best so far, its beam wrapped up as `ai_decide`'s is
-/// (R3498000); `deadline_ms <= 0` means no clock.
-pub fn bot_decide(call_json: &str, deadline_ms: f64, now_ms: fn() -> f64) -> Result<String, String> {
-    let clock = SearchClock::begin(deadline_ms, now_ms);
-    let call: jackioh_shared::host::boundary::DecideCall = parse("botDecide: the call", call_json)?;
-    jackioh_cards::register_all();
-    let stop = || clock.as_ref().is_some_and(SearchClock::should_stop);
-    let wrap = || clock.as_ref().is_some_and(SearchClock::wrap_up);
-    let (should_stop, wrap_up) = clocked(clock.as_ref(), &stop, &wrap);
-    match jackioh_shared::host::boundary::decide(&call, should_stop, wrap_up) {
-        Some(choice) => to_json(&choice),
-        None => Err(format!(
-            "botDecide: no bot plays at {} in this host",
-            call.request.home
-        )),
-    }
-}
-
-// The collection economy's decisions (SPEC §14.3 to §14.7)
-
-/// One call of `jackioh_shared::economy`: an `EconomyCall` in, an `EconomyAnswer` out. The host reads the
-/// records from its store, passes the seed and the time in and writes the grants back. A pool, registry or
-/// catalog version a call leaves out is the one compiled in. A rules refusal is the returned `refused`.
-pub fn economy(call_json: &str) -> Result<String, String> {
-    let call: jackioh_shared::economy::boundary::EconomyCall = parse("economy: the call", call_json)?;
-    to_json(&jackioh_shared::economy::boundary::apply(&call))
 }
 
 // Duos co-op (SPEC S4, S8): the bodies over two duels, for `/dev/duos`'s hotseat; their states are not
@@ -1235,12 +1166,6 @@ mod run_body_tests {
         error: Option<String>,
     }
 
-    #[derive(serde::Deserialize)]
-    struct FightAnswer {
-        action: Option<RunAction>,
-        error: Option<String>,
-    }
-
     #[test]
     fn run_content_body_serializes_content() {
         let content = content();
@@ -1375,25 +1300,6 @@ mod run_body_tests {
             jackioh_run::run_fight_setup(&after, &content)
         );
         assert!(jackioh_run::run_fight_setup(&after, &content).is_some());
-    }
-
-    #[test]
-    fn run_fight_report_body_serializes_refusal() {
-        let content = content();
-        let state = state(&content);
-        let after = jackioh_run::run_reduce(&state, &content, &RunAction::Go { col: 0 }).unwrap();
-        let fight = jackioh_run::run_fight_setup(&after, &content).unwrap();
-        let game = serde_json::json!({
-            "seed": fight.seed,
-            "decks": [fight.human_deck, fight.enemy_deck],
-            "handicaps": { "p1": fight.human_handicap, "p2": fight.enemy_handicap },
-            "deckMarks": { "p1": fight.human_marks },
-            "log": [],
-        });
-        let text = run_fight_report(&json_of(&game), "\"p1\"").unwrap();
-        let answer: FightAnswer = serde_json::from_str(&text).unwrap();
-        assert!(answer.action.is_none());
-        assert!(answer.error.is_some());
     }
 
     #[test]
@@ -1823,211 +1729,6 @@ mod log_body_tests {
 }
 
 #[cfg(test)]
-mod series_body_tests {
-    use super::*;
-
-    const NEW_SERIES: &str = r#"{
-        "call": "newSeries",
-        "now": 1700000000000,
-        "input": {
-            "seriesId": "series-1",
-            "firstMatchId": "match-1",
-            "sides": [
-                { "profileId": "alice", "trio": { "name": "a", "decks": [
-                    { "name": "a0", "cards": ["x"] }, { "name": "a1", "cards": ["x"] }, { "name": "a2", "cards": ["x"] } ] } },
-                { "profileId": "bob", "trio": { "name": "b", "decks": [
-                    { "name": "b0", "cards": ["y"] }, { "name": "b1", "cards": ["y"] }, { "name": "b2", "cards": ["y"] } ] } }
-            ],
-            "seedBase": "seed",
-            "catalogVersion": "v1",
-            "ranked": false
-        }
-    }"#;
-
-    /// The row it answers is the next call's input.
-    #[test]
-    fn series_body_answers_a_row_and_takes_it_back() {
-        let started: Value = serde_json::from_str(&series(NEW_SERIES).unwrap()).unwrap();
-        assert_eq!(started["row"]["status"], "picking");
-        assert_eq!(started["row"]["version"], 1);
-
-        let pick = json!({
-            "call": "pickDeck", "series": started["row"], "seat": "p1", "slot": 1, "now": 1_700_000_000_001_i64,
-        });
-        let picked: Value = serde_json::from_str(&series(&pick.to_string()).unwrap()).unwrap();
-        assert_eq!(picked["row"]["sides"][0]["pick"], 1);
-        assert_eq!(picked["row"]["version"], 2);
-
-        let again = json!({
-            "call": "pickDeck", "series": picked["row"], "seat": "p1", "slot": 0, "now": 1_700_000_000_002_i64,
-        });
-        let refused: Value = serde_json::from_str(&series(&again.to_string()).unwrap()).unwrap();
-        assert_eq!(refused["refused"]["reason"], "pick_sealed");
-    }
-
-    #[test]
-    fn series_body_refuses_a_call_that_does_not_parse() {
-        for call in ["", "{}", r#"{"call":"nope"}"#, r#"{"call":"beginGame"}"#] {
-            let error = series(call).unwrap_err();
-            assert!(error.starts_with("series: the call"), "{call:?}: {error}");
-        }
-    }
-}
-
-#[cfg(test)]
-mod loadout_body_tests {
-    use super::*;
-
-    /// The `sent` set it answers is the next call's input.
-    #[test]
-    fn loadout_body_answers_the_due_cards_and_the_set_to_keep() {
-        let loadouts = json!([
-            { "seat": { "table": "t", "field": "f", "cardBack": "b", "foil": "o", "finish": "i", "border": "r" },
-              "cards": [{ "cardId": "core-001", "foil": "foil-cracked-ice" }] },
-            { "seat": { "table": "t", "field": "f", "cardBack": "b", "foil": "o", "finish": "i", "border": "r" } },
-        ]);
-        let call = json!({
-            "call": "cardsDue", "shown": [["p1", "core-001"], ["p2", "core-002"]], "loadouts": loadouts,
-        });
-        let due: Value = serde_json::from_str(&loadout(&call.to_string()).unwrap()).unwrap();
-        assert_eq!(
-            due["due"]["cards"],
-            json!([{ "seat": "p1", "cards": [{ "cardId": "core-001", "foil": "foil-cracked-ice" }] }])
-        );
-        assert_eq!(
-            due["due"]["sent"],
-            json!([["p1", "core-001"], ["p2", "core-002"]])
-        );
-
-        let again = json!({
-            "call": "cardsDue", "shown": [["p1", "core-001"]], "loadouts": loadouts, "sent": due["due"]["sent"],
-        });
-        let again: Value = serde_json::from_str(&loadout(&again.to_string()).unwrap()).unwrap();
-        assert_eq!(again["due"]["cards"], json!([]));
-    }
-
-    /// R1834002: a seat's loadout as its match starts is the body too.
-    #[test]
-    fn loadout_body_freezes_a_seat_from_the_picks_a_host_read() {
-        let call = json!({
-            "call": "freezeSeat", "deckCards": ["core-001", "core-002"],
-            "picks": { "stamps": [{ "cardId": "core-001", "stamp": 2 }, { "cardId": "core-009", "stamp": 4 }] },
-        });
-        let frozen: Value = serde_json::from_str(&loadout(&call.to_string()).unwrap()).unwrap();
-        // Only a card the deck deals wears its stamp; a seat that owns nothing wears the defaults.
-        assert_eq!(
-            frozen["frozen"]["stamps"],
-            json!([{ "cardId": "core-001", "stamp": 2 }])
-        );
-        let defaults: Value =
-            serde_json::from_str(&loadout(r#"{"call":"defaultLoadout"}"#).unwrap()).unwrap();
-        assert_eq!(frozen["frozen"]["seat"], defaults["frozen"]["seat"]);
-        let rows = json!({ "call": "wornStamps", "rows": [
-            { "cardId": "core-001", "plays": 20, "level": 2, "stamp": 2 },
-            { "cardId": "core-002", "plays": 3, "level": 1, "stamp": 4 },
-        ] });
-        let worn: Value = serde_json::from_str(&loadout(&rows.to_string()).unwrap()).unwrap();
-        assert_eq!(worn["stamps"], json!([{ "cardId": "core-001", "stamp": 2 }]));
-    }
-
-    #[test]
-    fn loadout_body_refuses_a_call_that_does_not_parse() {
-        for call in [
-            "",
-            "{}",
-            r#"{"call":"nope"}"#,
-            r#"{"call":"shownDefs","dealt":{}}"#,
-        ] {
-            let error = loadout(call).unwrap_err();
-            assert!(error.starts_with("loadout: the call"), "{call:?}: {error}");
-        }
-    }
-}
-
-#[cfg(test)]
-mod ranked_body_tests {
-    use super::*;
-
-    #[test]
-    fn ranked_body_plans_a_season_and_rates_a_game() {
-        let plan = json!({ "call": "planSeason", "patchVersion": "v0.3.1", "seasons": [], "nowMs": 1_700_000_000_000_i64 });
-        let planned: Value = serde_json::from_str(&ranked(&plan.to_string()).unwrap()).unwrap();
-        assert_eq!(planned["season"]["plan"], "new");
-        assert_eq!(planned["season"]["first"], true);
-        assert_eq!(planned["season"]["season"]["id"], "v0.3");
-
-        let side = |id: &str| {
-            json!({
-                "side": { "kind": "player", "profileId": id },
-                "glicko": { "rating": 1000.0, "deviation": 350.0, "volatility": 0.06 },
-            })
-        };
-        let game = json!({
-            "call": "rateGame",
-            "game": {
-                "standings": [], "sides": [side("a"), side("b")], "winnerSide": 0, "reason": "hero-death",
-                "season": planned["season"]["season"], "ladder": "constructed", "nowMs": 1_700_000_000_000_i64,
-            },
-        });
-        let rated: Value = serde_json::from_str(&ranked(&game.to_string()).unwrap()).unwrap();
-        let after = &rated["game"]["sides"];
-        assert!(after[0]["after"]["rating"].as_f64().unwrap() > 1000.0);
-        assert!(after[1]["after"]["rating"].as_f64().unwrap() < 1000.0);
-        assert_eq!(rated["game"]["ranks"][0]["games"], 1);
-        assert_eq!(rated["game"]["ranks"][1]["losses"], 1);
-    }
-
-    #[test]
-    fn ranked_body_refuses_a_call_that_does_not_parse() {
-        for call in ["", "{}", r#"{"call":"nope"}"#, r#"{"call":"rateGame"}"#] {
-            let error = ranked(call).unwrap_err();
-            assert!(error.starts_with("ranked: the call"), "{call:?}: {error}");
-        }
-    }
-}
-
-#[cfg(test)]
-mod economy_body_tests {
-    use super::*;
-
-    fn records(held: i64) -> Value {
-        json!({
-            "held": held, "owned": {}, "cosmetics": { "cards": [], "account": [] },
-            "counters": {
-                "pity": { "epic": 0, "legendary": 0, "mythic": 0 },
-                "cardBar": 0, "cosmeticBar": 0, "cosmeticCycle": 0, "chaseShard": 0,
-            },
-        })
-    }
-
-    /// A pack not held is a refusal, not an error.
-    #[test]
-    fn economy_body_answers_an_opening_and_a_refusal() {
-        let call =
-            json!({ "call": "openCardPack", "records": records(1), "pack": "global", "seed": "s", "now": 1 });
-        let opened: Value = serde_json::from_str(&economy(&call.to_string()).unwrap()).unwrap();
-        assert_eq!(opened["opened"]["slots"].as_array().map(Vec::len), Some(5));
-        assert_eq!(opened["opened"]["grants"][0]["kind"], "inventory");
-        assert_eq!(opened["opened"]["grants"][0]["delta"], -1);
-        assert_eq!(
-            economy(&call.to_string()).unwrap(),
-            economy(&call.to_string()).unwrap()
-        );
-        let call = json!({ "call": "openCosmeticPack", "records": records(0), "seed": "s", "now": 1 });
-        let refused: Value = serde_json::from_str(&economy(&call.to_string()).unwrap()).unwrap();
-        assert_eq!(refused["refused"]["reason"], "no_pack_held");
-    }
-
-    #[test]
-    fn economy_body_refuses_a_call_that_does_not_parse() {
-        for call in ["", "{}", r#"{"call":"nope"}"#, r#"{"call":"fillBar"}"#] {
-            let error = economy(call).unwrap_err();
-            assert!(error.starts_with("economy: the call"), "{call:?}: {error}");
-        }
-    }
-}
-
-#[cfg(test)]
 mod search_clock_tests {
     use std::cell::Cell;
 
@@ -2154,7 +1855,7 @@ mod body_fixtures {
 
 #[cfg(test)]
 mod engine_read_body_tests {
-    use super::body_fixtures::{begun, own_main, played, setup};
+    use super::body_fixtures::{own_main, played, setup};
     use super::*;
 
     const P1: PlayerId = PlayerId::P1;
@@ -2191,21 +1892,6 @@ mod engine_read_body_tests {
             last_board_for(&text, "p1"),
             to_json(&engine::last_board_for(&state, P1))
         );
-    }
-
-    #[test]
-    fn find_instance_answers_the_engines_instance_or_null() {
-        let state = begun("find");
-        let text = to_json(&state).unwrap();
-        let value: Value = serde_json::from_str(&text).unwrap();
-        let id = value["players"]["p1"]["hand"][0]["id"]
-            .as_str()
-            .expect("p1 holds a card")
-            .to_owned();
-        let found = find_instance(&text, &id);
-        assert_eq!(found, to_json(&engine::find_instance(&state, &id)));
-        assert_ne!(found.as_deref(), Ok("null"));
-        assert_eq!(find_instance(&text, "no-such-card"), Ok("null".to_owned()));
     }
 
     /// R3100000: the forecast of the attacks a seat may declare, as the engine answers it.
@@ -2554,11 +2240,11 @@ mod validator_body_tests {
 
 #[cfg(test)]
 mod host_body_tests {
-    use super::body_fixtures::{begun, never_read};
+    use super::body_fixtures::begun;
     use super::*;
     use jackioh_engine::PerPlayer;
-    use jackioh_shared::host::boundary::{DecideCall, HostAnswer, HostCall};
-    use jackioh_shared::host::{BotSeat, DecideRequest, DuelEvent, DuelHost, DuelOutput, DuelSetup};
+    use jackioh_shared::host::boundary::{HostAnswer, HostCall};
+    use jackioh_shared::host::{BotSeat, DuelSetup};
 
     const NOW: i64 = 1_800_000_000_000;
 
@@ -2609,39 +2295,6 @@ mod host_body_tests {
             to_json(&jackioh_shared::bots::boundary::apply(parsed))
         );
         assert!(bots("{}").is_err());
-    }
-
-    /// #3103: the move a bot owes, as the machine's `decide` makes it; a home no bot plays is refused.
-    #[test]
-    fn bot_decide_answers_the_bots_choice_and_refuses_a_seat_no_bot_plays() {
-        jackioh_cards::register_all();
-        let (mut duel, _) = DuelHost::new(duel_setup(), NOW);
-        let request: DecideRequest = duel
-            .step(DuelEvent::Arm, NOW)
-            .into_iter()
-            .find_map(|output| match output {
-                DuelOutput::Decide { request } => Some(request),
-                _ => None,
-            })
-            .expect("the bot owes its mulligan");
-        let call = DecideCall {
-            host: Box::new(duel),
-            request,
-        };
-        let choice = jackioh_shared::host::boundary::decide(&call, None, None).expect("a bot plays at p2");
-        let text = to_json(&call).unwrap();
-        assert_eq!(bot_decide(&text, 0.0, never_read), to_json(&choice));
-        let nobody = DecideCall {
-            request: DecideRequest {
-                home: PlayerId::P1,
-                ..call.request.clone()
-            },
-            ..call
-        };
-        assert_eq!(
-            bot_decide(&to_json(&nobody).unwrap(), 0.0, never_read),
-            Err("botDecide: no bot plays at p1 in this host".to_owned())
-        );
     }
 }
 

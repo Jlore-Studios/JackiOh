@@ -2,6 +2,8 @@
 // only its anchor (SPEC §3.2). One green rounded oblong per offered anchor, measured from those
 // zones' boxes exactly as `LanePick.tsx` measures its lanes, so it follows the layout and the
 // second seat's flipped board. The oblong takes no hit (gigaPlacement.css).
+// #8058: the oblongs and pads follow the board through the shared `useBoxes` follower
+// (`cardBar.ts`, SPEC §10.10), so a shake moves them with the bars and the lane oblongs.
 // #6904: the placement's target is a pad at the midpoint of the four zones, not the anchor's
 // corner cell. The pad is the one hit target of its placement: hover, click, keyboard focus and
 // the drop land on it and play the card at its anchor (`targets.ts` maps its testid back to the
@@ -9,7 +11,7 @@
 // card is selected. Client only (CLAUDE.md rule 7): the anchors come from `Highlight.glow`,
 // never from re-deciding legality.
 
-import { Fragment, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactElement } from "react";
+import { Fragment, useContext, useEffect, useState, type CSSProperties, type ReactElement } from "react";
 
 import type { PlayerView, Row } from "@jackioh/shared";
 
@@ -17,7 +19,8 @@ import { CatalogContext } from "./catalog.ts";
 import { type Highlight } from "./contract.ts";
 import type { ClickTarget } from "./contract.ts";
 import { anchorOfTargetTestid, gigaAnchorsOf, gigaFootprintTestids, gigaTargetTestid, type GigaAnchor } from "./giga.ts";
-import { LANE_PICK_OUTSET_PX, listenZoneHover, measureBoxes, type Box } from "./LanePick.tsx";
+import { useBoxes } from "./cardBar.ts";
+import { LANE_PICK_OUTSET_PX, listenZoneHover, type Box } from "./LanePick.tsx";
 import "./gigaPlacement.css";
 
 const TARGET_PAD = '[data-testid^="giga-target-"]';
@@ -92,25 +95,20 @@ function keyOf(anchor: GigaAnchor): string {
 /** What one anchor's four zones measure: the oblong's box and the pad's. */
 type Placed = { oblong: Box; pad: Box };
 
-/** The oblongs and pads over every anchor whose four zones are all on the page. */
-function boxesOf(anchors: readonly GigaAnchor[]): ReadonlyMap<string, Placed> {
-  const out = new Map<string, Placed>();
-  for (const anchor of anchors) {
-    const placed = placeOfAnchor(gigaFootprintTestids("you", anchor));
-    if (placed !== null) out.set(keyOf(anchor), placed);
-  }
-  return out;
-}
-
 /**
  * The union box of the anchor's four zones, pushed out by the oblong's outset, and the pad centred
  * on the union's midpoint (the outset is symmetric, so the midpoint is the zones' own). The pad is
  * a square a gap smaller than the zones' smaller side, so two pads a lane apart never touch.
+ * Pure over the zone boxes `useBoxes` measured: an anchor with a zone missing from the page has
+ * no placement yet.
  */
-function placeOfAnchor(ids: readonly string[]): Placed | null {
-  const boxes = measureBoxes(ids);
-  if (boxes.size < ids.length) return null;
-  const rects = [...boxes.values()];
+function placeOfAnchor(ids: readonly string[], zones: ReadonlyMap<string, Box>): Placed | null {
+  const rects: Box[] = [];
+  for (const id of ids) {
+    const rect = zones.get(id);
+    if (rect === undefined) return null;
+    rects.push(rect);
+  }
   const left = Math.min(...rects.map((rect) => rect.left)) - LANE_PICK_OUTSET_PX;
   const top = Math.min(...rects.map((rect) => rect.top)) - LANE_PICK_OUTSET_PX;
   const right = Math.max(...rects.map((rect) => rect.left + rect.width)) + LANE_PICK_OUTSET_PX;
@@ -125,61 +123,12 @@ function placeOfAnchor(ids: readonly string[]): Placed | null {
   };
 }
 
-function writeBox(node: HTMLElement, box: Box): void {
-  node.style.translate = `${box.left}px ${box.top}px`;
-  node.style.width = `${box.width}px`;
-  node.style.height = `${box.height}px`;
-}
-
-/** #7074: write a pad's hit slop as the vars gigaPlacement.css's `::before` reads. */
-function writeSlop(node: HTMLElement, slop: GigaSlop): void {
-  node.style.setProperty("--giga-slop-top", `${slop.top}px`);
-  node.style.setProperty("--giga-slop-right", `${slop.right}px`);
-  node.style.setProperty("--giga-slop-bottom", `${slop.bottom}px`);
-  node.style.setProperty("--giga-slop-left", `${slop.left}px`);
-}
-
-/** Measure every anchor's 2×2 block and write it onto its oblong and pad; hide anchors with no box yet. */
-function positionPlacements(
-  oblongs: ReadonlyMap<string, HTMLDivElement>,
-  pads: ReadonlyMap<string, HTMLButtonElement>,
-  anchors: readonly GigaAnchor[],
-): void {
-  const boxes = boxesOf(anchors);
-  // #7074: the slop each pad's `::before` draws, so the resize and scroll pass below re-splits the
-  // gaps whenever the pads move.
-  const slops = hitSlopsOf(new Map([...boxes].map(([key, placed]) => [key, placed.pad] as const)));
+/** The oblongs and pads over every anchor whose four zones are all on the page. */
+function boxesOf(anchors: readonly GigaAnchor[], zones: ReadonlyMap<string, Box>): ReadonlyMap<string, Placed> {
+  const out = new Map<string, Placed>();
   for (const anchor of anchors) {
-    const key = keyOf(anchor);
-    const placed = boxes.get(key);
-    for (const [node, box] of [
-      [oblongs.get(key), placed?.oblong],
-      [pads.get(key), placed?.pad],
-    ] as const) {
-      if (node === undefined) continue;
-      if (box === undefined) {
-        node.style.display = "none";
-        continue;
-      }
-      node.style.display = "";
-      writeBox(node, box);
-    }
-    const pad = pads.get(key);
-    const slop = slops.get(key);
-    if (pad !== undefined && placed !== undefined && slop !== undefined) writeSlop(pad, slop);
-  }
-}
-
-/** The anchors `anchorsKey` names, so event listeners re-derive them without new dependencies. */
-function anchorsOfKey(anchorsKey: string): GigaAnchor[] {
-  if (anchorsKey === "") return [];
-  const out: GigaAnchor[] = [];
-  for (const key of anchorsKey.split(",")) {
-    const [row, lane] = key.split(":");
-    if ((row === "units" || row === "backrow") && lane !== undefined) {
-      const laneNumber = Number(lane);
-      if (Number.isInteger(laneNumber) && laneNumber >= 1) out.push({ row, lane: laneNumber });
-    }
+    const placed = placeOfAnchor(gigaFootprintTestids("you", anchor), zones);
+    if (placed !== null) out.set(keyOf(anchor), placed);
   }
   return out;
 }
@@ -198,29 +147,19 @@ export default function GigaPlacement(props: {
 
   const [hovered, setHovered] = useState<string | null>(null);
   const [focused, setFocused] = useState<string | null>(null);
-  const oblongs = useRef(new Map<string, HTMLDivElement>());
-  const pads = useRef(new Map<string, HTMLButtonElement>());
 
-  // The boxes are measured after the commit and written straight onto the oblongs and pads, as
-  // `LanePick.tsx` measures after its own commit: the zones stand in the committed DOM, so the
-  // boxes are current on the paint that draws them. The write is imperative rather than state
-  // because a sync setState here trips `react-hooks/set-state-in-effect` on new code, and new
-  // entries in `eslint-suppressions.json` are banned (CLAUDE.md rule 15): `LanePick.tsx` passes
-  // only through its grandfathered entry. The board can move under them without this
-  // component rendering (a resize, an orientation change, a scroll), so those events
-  // re-position too.
-  useLayoutEffect(() => {
-    positionPlacements(oblongs.current, pads.current, anchors);
-  });
-  useEffect(() => {
-    const update = (): void => positionPlacements(oblongs.current, pads.current, anchorsOfKey(anchorsKey));
-    window.addEventListener("resize", update);
-    window.addEventListener("scroll", update, true);
-    return () => {
-      window.removeEventListener("resize", update);
-      window.removeEventListener("scroll", update, true);
-    };
-  }, [anchorsKey]);
+  // #8058: the pads and oblongs are `position: fixed`, so the zones are read in the viewport's
+  // space, the `LanePick.tsx` shape (`useBoxes(document.body, idsKey, "viewport")`). The board
+  // can move under them without this component rendering, and the shared follower re-measures
+  // on every trigger (a commit, `resize`, `orientationchange`, a capture-phase `scroll`,
+  // `BOARD_MOVED_EVENT`, motion start/end, `ResizeObserver`). The geometry derives from that
+  // state during render, so no effect and no private listener remains.
+  const zoneIdsKey = [...new Set(anchors.flatMap((anchor) => gigaFootprintTestids("you", anchor)))].join("|");
+  const zones = useBoxes(document.body, zoneIdsKey, "viewport");
+  const placed = boxesOf(anchors, zones);
+  // #7074: the slop each pad's `::before` draws, re-split from the pads' own boxes whenever
+  // the shared follower re-measures them.
+  const slops = hitSlopsOf(new Map([...placed].map(([key, place]) => [key, place.pad] as const)));
 
   // Hover and focus are read off the pads, as `LanePick.tsx` reads its page's zones. Only the
   // anchor whose pad is under the pointer or focus lights its block alone; the rest dim beside it.
@@ -246,30 +185,39 @@ export default function GigaPlacement(props: {
       {anchors.map((anchor) => {
         const key = keyOf(anchor);
         const target: ClickTarget = { on: "zone", side: "you", row: anchor.row, lane: anchor.lane };
+        const place = placed.get(key);
+        if (place === undefined) return null;
+        const slop = slops.get(key);
         return (
           <Fragment key={key}>
             <div
-              ref={(node) => {
-                if (node === null) oblongs.current.delete(key);
-                else oblongs.current.set(key, node);
-              }}
               className="giga-placement-oblong"
               data-testid={gigaOblongTestid(anchor.row, anchor.lane)}
               data-active={active === key ? "true" : undefined}
               data-dim={active !== null && active !== key ? "true" : undefined}
               aria-hidden="true"
+              style={{
+                translate: `${place.oblong.left}px ${place.oblong.top}px`,
+                width: place.oblong.width,
+                height: place.oblong.height,
+              }}
             />
             <button
               type="button"
-              ref={(node) => {
-                if (node === null) pads.current.delete(key);
-                else pads.current.set(key, node);
-              }}
               className="giga-placement-pad"
               data-testid={gigaTargetTestid(anchor.row, anchor.lane)}
               data-active={active === key ? "true" : undefined}
               aria-label={`GIGA placement: ${anchor.row} lanes ${anchor.lane} and ${anchor.lane + 1}`}
               onClick={() => onClick?.(target)}
+              style={{
+                translate: `${place.pad.left}px ${place.pad.top}px`,
+                width: place.pad.width,
+                height: place.pad.height,
+                "--giga-slop-top": `${slop?.top ?? 0}px`,
+                "--giga-slop-right": `${slop?.right ?? 0}px`,
+                "--giga-slop-bottom": `${slop?.bottom ?? 0}px`,
+                "--giga-slop-left": `${slop?.left ?? 0}px`,
+              } as CSSProperties}
             />
           </Fragment>
         );

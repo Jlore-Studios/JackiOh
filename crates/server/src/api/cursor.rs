@@ -1,8 +1,8 @@
 //! The opaque page cursors (`before` / `nextBefore`) of the replay lists, the dashboard's player-matches
-//! list and the player-statistics players list share one shape: parts joined by `_`, each part checked,
-//! the whole read back only as the text its parsed value writes. The codecs stay with their lists
-//! (`replays::parse_cursor`, `stats::parse_players_cursor`) as thin validators over these helpers, so a
-//! fix lands once. The audit and notification cursors are plain numeric ids and do not use this.
+//! list, the player-statistics players list and a chat's pages share one shape: parts joined by `_`, each
+//! part checked, the whole read back only as the text its parsed value writes. The codecs stay with their
+//! lists (`replays::parse_cursor`, `stats::parse_players_cursor`, `chat::parse_cursor`) as thin validators
+//! over these helpers, so a fix lands once. The audit and notification cursors are plain numeric ids and do not use this.
 
 use std::fmt::Display;
 
@@ -65,12 +65,14 @@ mod tests {
     use crate::api::http::ApiErrorCode;
     use crate::api::replays::{cursor_text, parse_cursor};
     use crate::api::stats::{parse_players_cursor, players_cursor_text};
-    use crate::db::store::{PlayerStatsCursor, ReplayCursor};
+    use crate::config::CHAT_CURSOR_FUTURE_MAX_MS;
+    use crate::db::store::{ChatCursor, PlayerStatsCursor, ReplayCursor};
+    use crate::social::chat::{cursor_text as chat_cursor_text, parse_cursor as parse_chat_cursor};
 
     const ID: &str = "0b9d3a4e-5c1f-4a77-8e2d-6f1a9c3b7d10";
     const NOW: i64 = 1_700_000_000_000;
 
-    /// R768, R6388000: both cursors write and read the text they always have.
+    /// R768, R6388000, R1384000: all three page cursors write and read the text they always have.
     #[test]
     fn page_cursors_keep_their_wire_text() {
         let replay = ReplayCursor {
@@ -100,6 +102,19 @@ mod tests {
             Some(players)
         );
 
+        let chat = ChatCursor {
+            created_at: NOW,
+            id: ID.to_string(),
+        };
+        assert_eq!(
+            chat_cursor_text(&chat),
+            "1700000000000_0b9d3a4e-5c1f-4a77-8e2d-6f1a9c3b7d10"
+        );
+        assert_eq!(
+            parse_chat_cursor("1700000000000_0b9d3a4e-5c1f-4a77-8e2d-6f1a9c3b7d10", NOW),
+            Some(chat)
+        );
+
         let upper = ID.to_uppercase();
         for bad in [
             format!("1700000000000_{upper}"),
@@ -118,6 +133,16 @@ mod tests {
             format!("12_{ID}"),
         ] {
             assert_eq!(parse_players_cursor(&bad, NOW), None, "{bad:?}");
+        }
+        let over_future = NOW + CHAT_CURSOR_FUTURE_MAX_MS + 1;
+        for bad in [
+            format!("1700000000000_{upper}"),
+            format!("+1700000000000_{ID}"),
+            format!("01700000000000_{ID}"),
+            format!("1700000000000_{ID}_x"),
+            format!("{over_future}_{ID}"),
+        ] {
+            assert_eq!(parse_chat_cursor(&bad, NOW), None, "{bad:?}");
         }
     }
 

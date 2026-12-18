@@ -36,7 +36,7 @@ import { TryAgainButton } from "../auth/AccountError.tsx";
 import { navigate, paths } from "../net/navigate.ts";
 import { lobbyLinkUrl, sendRoomLink } from "../net/roomLink.ts";
 import { getFriends, type Friend } from "../net/social.ts";
-import { attempt, messageOf } from "../net/errors.ts";
+import { attempt, isAbort, messageOf } from "../net/errors.ts";
 import { QUEUE_MODES, Verdict, useLobbyData, verdictFor, type LobbyData } from "../routes/play.tsx";
 import { BackLink, followInApp } from "../routes/nav.tsx";
 import { PAGE_TITLE_ID } from "../routes/PageTitle.tsx";
@@ -233,6 +233,7 @@ function Lobby({ token, view, removed, reload }: { token: string; view: LobbyVie
   // is kept and worded when drawn, so a later language switch rewords it.
   const [error, setError] = useState<string | null>(() => takeInviteRefusal(view.code));
   const [copied, setCopied] = useState<"code" | "shared" | "copied" | null>(null);
+  const [copyLinkError, setCopyLinkError] = useState<string | null>(null);
   // R3954000: Ready is drawn in the action bar, so YourDeck portals it into this slot.
   const [readySlot, setReadySlot] = useState<HTMLElement | null>(null);
   const inviteHeading = useRef<HTMLHeadingElement>(null);
@@ -296,12 +297,27 @@ function Lobby({ token, view, removed, reload }: { token: string; view: LobbyVie
             className="button-secondary"
             data-testid={lobbyTestid.copyLink}
             onClick={() => {
-              void attempt(() => sendRoomLink(lobbyLinkUrl(view.code))).then(setCopied, () => undefined);
+              void attempt(() => sendRoomLink(lobbyLinkUrl(view.code))).then(
+                (result) => {
+                  setCopyLinkError(null);
+                  setCopied(result);
+                },
+                (cause: unknown) => {
+                  // A dismissed share sheet is the viewer's answer, not a failure.
+                  if (isAbort(cause)) return;
+                  setCopied(null);
+                  setCopyLinkError(messageOf(cause));
+                },
+              );
             }}
           >
             {t("Copy link")}
           </button>
-          {copied === null ? null : (
+          {copyLinkError !== null ? (
+            <span className="lobby-note" role="status" data-testid={lobbyTestid.copyNote}>
+              {t(copyLinkError)}
+            </span>
+          ) : copied === null ? null : (
             <span className="lobby-note" role="status">
               {copied === "shared" ? t("Link shared.") : t("Copied.")}
             </span>

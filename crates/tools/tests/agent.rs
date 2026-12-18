@@ -12,7 +12,10 @@ use jackioh_engine::replay::{ReplayInput, fold};
 use jackioh_engine::{ActionBody, PlayerId};
 use serde_json::{Value, json};
 
-const BIN: &str = env!("CARGO_BIN_EXE_jackioh");
+#[path = "support.rs"]
+pub mod support;
+
+use support::BIN;
 
 const HOTSEAT: &str = concat!(
     env!("CARGO_MANIFEST_DIR"),

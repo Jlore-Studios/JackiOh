@@ -6,7 +6,8 @@
 
 import { useId, useState, type MouseEvent, type ReactElement } from "react";
 
-import { formatNumber, t } from "../i18n/i18n.ts";
+import { t } from "../i18n/i18n.ts";
+import { snapshotCountWord } from "../game/countWords.ts";
 import type { Tier } from "./releases.ts";
 import { patchTestid } from "./testids.ts";
 import { usePatchLegendCollapsed } from "./usePatchLegendCollapsed.ts";
@@ -30,7 +31,7 @@ export const legendHref = (anchor: string): string => `#${encodeURIComponent(anc
 
 /** R3944001 */
 function microCount(count: number): string {
-  return count === 1 ? t("{n} snapshot", { n: formatNumber(1) }) : t("{n} snapshots", { n: formatNumber(count) });
+  return snapshotCountWord(count);
 }
 
 export function PatchLegend({ lines, current, onJump }: Props): ReactElement {

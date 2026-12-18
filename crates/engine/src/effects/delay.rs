@@ -272,7 +272,9 @@ fn maker_of(ctx: &EffectContext<'_>) -> (String, bool) {
     (def_id, ctx.radiant)
 }
 
-/// `destroyAtNextTurnStart`'s argument: a unit, or a scope read on resolving.
+/// `destroyAtNextTurnStart`'s argument: a unit, or a scope read on resolving. No card uses `Scope` since
+/// R8148000 (Classic #20's Radiant face now dooms each Unit there at activation, as `Target`); it stays for the
+/// replays of the versions before, and for the engine's own tests (R767000).
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(untagged)]
@@ -290,8 +292,8 @@ pub enum DestroyAtNextTurnStartArgs {
 }
 
 /// B5 E27, R458, R174 (Classic #20): destroy `target`'s unit at its controller's next turn start (§6.3;
-/// Indestructible ignores it, R46; R59), watching its stay (R76, R83). The Radiant `scope` reads on
-/// resolving; R750: its Units wear `mark` (`refresh_scope_marks`).
+/// Indestructible ignores it, R46; R59), watching its stay (R76, R83). A kept `scope` reads on resolving;
+/// R750: its Units wear `mark` (`refresh_scope_marks`).
 pub fn destroy_at_next_turn_start(args: DestroyAtNextTurnStartArgs) -> Effect {
     Effect::new("destroyAtNextTurnStart", move |ctx| {
         let (def_id, radiant) = maker_of(ctx);
@@ -795,7 +797,7 @@ pub fn run_engine_delayed(sink: &mut EngineSink<'_>, effect: &DelayedEffect) -> 
             // whole hand.
             let discard = match data.get(DISCARD_COUNT_KEY).and_then(Value::as_i64) {
                 Some(count) => discard_random(DiscardRandomArgs {
-                    count: Some(i32::try_from(count).unwrap_or(i32::MAX)),
+                    count: Some(crate::capped_i32(count)),
                     player: Some(PlayerSpec::SelfSide),
                 }),
                 None => discard_hand(DiscardHandArgs {
