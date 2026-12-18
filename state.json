@@ -51348,6 +51348,7 @@
       "run_id": "50307359360",
       "runs_on": "ubuntu-latest",
       "source": "",
+      "spot_check_n": 1235,
       "started_at": "2026-12-18T13:41:41Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -90781,9 +90782,33 @@
         "title": "Patch: Vainglorious P1, the words of #91 to #135",
         "tries": 0,
         "verdict": "clean"
+      },
+      {
+        "approver": {
+          "family": "muse",
+          "model": "muse-spark-1.3-contributor",
+          "provider": "muse-3",
+          "tier": "medium"
+        },
+        "builder": {
+          "family": "",
+          "provider": ""
+        },
+        "difficulty": "medium",
+        "every": 5,
+        "head": "6e84c93382735fdc6e9cf535d04264762f019d96",
+        "issue": 7906,
+        "merged_at": "2026-12-18T15:43:11Z",
+        "n": 1235,
+        "pr": 7948,
+        "queued_at": "2026-12-18T15:43:11Z",
+        "sha": "a04cdab2f09bf05637fc66201d48b3a802733f41",
+        "status": "queued",
+        "title": "Patch: in-game chrome draws over the board and never resizes it",
+        "tries": 0
       }
     ],
-    "count": 1234
+    "count": 1235
   },
   "statistics": {
     "at": "2026-12-18T15:42:41Z"
