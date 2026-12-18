@@ -61909,7 +61909,7 @@
       "taken_asks": []
     },
     "8228": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
       "failures": 0,
       "file_wait": {
@@ -61937,10 +61937,9 @@
         "reason": "planned on sonnet",
         "trail": "- Bash: {\"command\": \"cd apps/web/src/stats; ls; wc -l RunningPanel.tsx competence.ts; grep -n -i \\\"competence\\\" -r . --include=*.ts --include=*.tsx -l; cat competence.ts; grep -n \\\"RUNNING_SORT_COLUMNS\\\" -r \u2026\n- Bash: {\"command\": \"ls spec/rulings | grep -E \\\"^R(8|7324)\\\" | head -30; cat spec/rulings/R7324001.md; ls spec/pending | head -30\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8228; cat spec/rulings/R7324001.md; ls spec/pending | head; ls spec/rulings | grep -E \\\"^R82\\\" ; grep -n -i \\\"competence\\\" apps/web/src/stats/Created\u2026\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-8228/apps/web/src/stats/RunningPanel.tsx\"}\n- Bash: {\"command\": \"cd apps/web/src; sed -n 55,140p stats/CreatedPanel.tsx; grep -n \\\"RunningPanel\\\\|Historical\\\\|historical\\\\|competence\\\\|Competence\\\" routes/stats.tsx | head -60; grep -n -i \\\"competence\\\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8228; grep -n \\\"aiCompetence\\\\|competence\\\" -i apps/web/src/routes/stats.tsx apps/web/src/i18n/*.ts 2>/dev/null | head -20; cat spec/pending/8153.md \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8228; ls spec/rulings | grep -E \\\"^R8[0-9]{3}\\\"; ls spec/rulings | grep -E \\\"^R82\\\"; sed -n 330,400p apps/web/src/routes/stats.tsx; sed -n 2975,3110p\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8228; cat spec/rulings/R8153000.md | head -12; sed -n 30,55p apps/web/src/stats/CreatedPanel.tsx; sed -n 140,200p apps/web/src/stats/CreatedPanel.tsx\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8228/apps/web/src; sed -n 1,60p stats/versions.test.tsx; grep -n \\\"describe(\\\\|^ it(\\\" stats/versions.test.tsx | head -40; grep -n \\\"describe(\\\" stat\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8228/apps/web/src; grep -n '\\\"Win rate\\\", \\\"Play rate\\\"\\\\|\\\"Decisiveness\\\", \\\"Win rate\\\"\\\\|\\\"Win rate\\\",$' routes/stats.test.tsx stats/*.test.* | hea\u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-8228/.bot-plan.md\", \"content\": \"## Decisions\\n\\n- **Sort by the card, not the row.** `figureOf` in `CreatedPanel.tsx` reads `competencePercent(card.id\u2026\n- said: Planned.\n- said: The background command that just finished was only the earlier lookup. It changes nothing in the plan, which is already written to `.bot-plan.md`. Planned."
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-1",
       "owner_since": "2026-12-18T08:46:59Z",
       "owner_why": "it plans it",
@@ -61953,9 +61952,9 @@
       "provider": "claude-1",
       "queued_at": "2026-12-18T08:43:32Z",
       "requested_by": "jgoetzmann",
-      "run_id": "50259915314",
+      "run_id": "pending:8265e6eb-1797592157",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-18T08:46:59Z",
+      "started_at": "2026-12-18T11:10:00Z",
       "stop_requested": false,
       "taken_asks": []
     },
@@ -62952,9 +62951,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-18T11:09:04Z",
+    "at": "2026-12-18T11:10:00Z",
     "url": "",
-    "what": "revise #8239 on claude-3"
+    "what": "build #8228 on claude-1"
   },
   "last_sweep": {
     "at": "2026-12-18T10:56:50Z",
