@@ -63675,24 +63675,13 @@
       "taken_asks": [],
       "verdict_rounds": 1,
       "votes": {
-        "approvals": [
-          "claude"
-        ],
+        "approvals": [],
         "builder": "claude",
         "built_by": "claude-3",
         "rejections": [],
-        "reviews": [
-          {
-            "family": "claude",
-            "provider": "claude-3",
-            "run": "50333253653",
-            "tier": "strong"
-          }
-        ],
-        "sha": "e7e7f19c3472979af634918d0bacc67b8d12fddc",
-        "tiers": {
-          "claude": "strong"
-        }
+        "reviews": [],
+        "sha": "e05783a284b5a9702d773e1453480ad22512bdb5",
+        "tiers": {}
       }
     },
     "8272": {
