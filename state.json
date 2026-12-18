@@ -62722,13 +62722,6 @@
     "8245": {
       "action": "plan",
       "asks": [],
-      "build_next": {
-        "from_run": "50275531169",
-        "model": "muse-spark-1.3-contributor",
-        "provider": "muse-3",
-        "since": "2026-12-18T10:34:03Z",
-        "until": "2026-12-18T11:04:03Z"
-      },
       "difficulty_by": {
         "at": "2026-12-18T10:33:53Z",
         "difficulty": "medium",
@@ -62737,6 +62730,18 @@
         "why": "Not engine rules/AI/cross-crate/migration/big: a settled-state fuzz oracle plus monitor tests in one testkit file."
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          8215,
+          8091
+        ],
+        "building": [],
+        "ends": "2026-12-18T12:36:13Z",
+        "paths": [
+          "crates/engine/src/testkit/invariants.rs"
+        ],
+        "since": "2026-12-18T10:36:13Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-18T10:29:50Z",
