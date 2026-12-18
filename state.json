@@ -63967,8 +63967,11 @@
       "asks": [],
       "audit_tier": "",
       "ci_early": true,
-      "ci_fixes": 1,
+      "ci_fixes": 0,
       "ci_on_head": true,
+      "ci_reruns": {
+        "3a6fc4a6d9e15e3fc575095234094356044e074a": 1
+      },
       "ci_run_id": 50374506711,
       "ci_sha": "3a6fc4a6d9e15e3fc575095234094356044e074a",
       "cleared": {
