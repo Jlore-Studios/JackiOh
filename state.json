@@ -65699,7 +65699,16 @@
       "failures": 0,
       "feedback_since": "2026-12-18T17:54:18Z",
       "issue": 8299,
-      "kind": "revise"
+      "kind": "revise",
+      "votes": {
+        "approvals": [],
+        "builder": "muse",
+        "built_by": "muse-3",
+        "rejections": [],
+        "reviews": [],
+        "sha": "5166626aac8b733f8b8b50cbec0480f35d05988f",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "0aed8839a3551c80",
