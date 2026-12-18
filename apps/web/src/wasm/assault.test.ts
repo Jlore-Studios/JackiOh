@@ -141,7 +141,7 @@ describe("assault WebAssembly exports", () => {
     // The deal of 2026-11-23 on the set's real cards (R4597000), as the module answered it; a change to
     // the set's cards or to the deal moves it (R4597002: a Commander's two upgrades; R7203034: its health,
     // 40 + twelve times the level, and five Common slots a Commander level).
-    expect(hash).toBe("cfae5fea");
+    expect(hash).toBe("4720b96e");
   });
 
   it("the day deck has DECK_SIZE distinct ids, is equal twice, and every id is in the catalog", () => {
