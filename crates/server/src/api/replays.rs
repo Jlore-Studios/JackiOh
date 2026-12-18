@@ -915,18 +915,10 @@ mod tests {
         use crate::db::store::Db;
 
         let db = Db::fake();
-        let lookups = Arc::new(AtomicUsize::new(0));
         if let Db::Fake(data) = &db {
             let mut data = data.lock().await;
             data.seed_profile(json!({ "id": "viewer", "username": "Viewer" }));
             data.seed_profile(json!({ "id": "opp-a", "username": "OppA" }));
-            let counted = Arc::clone(&lookups);
-            data.on_call = Some(Arc::new(move |method| {
-                if method == "profiles.getMany" {
-                    counted.fetch_add(1, Ordering::SeqCst);
-                }
-                Ok(())
-            }));
         }
         // The same opponent on both seats across three rows, and a deleted seat.
         let rows = [
@@ -942,14 +934,18 @@ mod tests {
         let alone = opponent_profiles(&mut tx, &rows[..1], "viewer")
             .await
             .expect("the fake reads");
+        drop(tx);
         assert_eq!(profiles.len(), 1);
         assert_eq!(
             profiles.get("opp-a").map(Profile::username),
             Some("OppA".to_string())
         );
         assert_eq!(profiles, alone);
-        // One batch per call (the second read above is the other).
-        assert_eq!(lookups.load(Ordering::SeqCst), 2);
+        // The store was asked once per page, for `opp-a` once: no repeat, no deleted seat's empty id.
+        if let Db::Fake(data) = &db {
+            let reads = data.lock().await.profile_reads.clone();
+            assert_eq!(reads, vec![vec!["opp-a".to_string()]; 2]);
+        }
     }
 
     fn page_req(query: &[(&str, &str)]) -> Req {
