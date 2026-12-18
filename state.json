@@ -66306,22 +66306,25 @@
     },
     "8326": {
       "action": "plan",
+      "archived": {
+        "at": "2026-12-18T22:14:02Z",
+        "branch": "",
+        "head": "",
+        "pr": null,
+        "why": "open the logs of CI run 50373267245 (pull request #8313) and see why its jobs failed. The bot cannot read run logs. The promotion, rebuilt from the same main commit, passes everything the planner ran (below). Every rust job in a ship's CI scope is red, including jobs that share no test code. That points outside the repository (an artifact upload or download, the runner gate, cache, minutes or billing) more than at a test. If the cause is outside the repository, fix it there. Then close this issue by hand, or check whether the newer promotion has gone green: it ships `six-rare-rolls` along with `prototype-x2-tribute-x` (main 188275916, #8146), supersedes #8313, and merges itself. If a log does show a repository test failing, put that test's name and its panic message in this issue and queue it again with `bot:build`. The rest of this plan is for that case."
+      },
       "asks": [],
-      "kind": "build",
       "live": "planning",
-      "owner": "claude-3",
-      "owner_since": "2026-12-18T21:48:09Z",
-      "owner_why": "it plans it",
-      "pending_request": false,
+      "owner": "",
       "planned_at": "2026-12-18T22:13:52Z",
       "planned_by": "`claude-3` (claude, `opus`, strong)",
       "planned_by_id": "claude-3",
       "planned_tier": "strong",
       "provider": "claude-3",
+      "question": "open the logs of CI run 50373267245 (pull request #8313) and see why its jobs failed. The bot cannot read run logs. The promotion, rebuilt from the same main commit, passes everything the planner ran (below). Every rust job in a ship's CI scope is red, including jobs that share no test code. That points outside the repository (an artifact upload or download, the runner gate, cache, minutes or billing) more than at a test. If the cause is outside the repository, fix it there. Then close this issue by hand, or check whether the newer promotion has gone green: it ships `six-rare-rolls` along with `prototype-x2-tribute-x` (main 188275916, #8146), supersedes #8313, and merges itself. If a log does show a repository test failing, put that test's name and its panic message in this issue and queue it again with `bot:build`. The rest of this plan is for that case.",
       "run_id": "50395310050",
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-18T21:48:09Z",
-      "stop_requested": false,
       "taken_asks": []
     }
   },
