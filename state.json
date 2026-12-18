@@ -65910,6 +65910,7 @@
       "run_id": "50393956149",
       "runs_on": "ubuntu-latest",
       "source": "",
+      "spot_check_n": 1255,
       "started_at": "2026-12-18T21:39:51Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -92842,9 +92843,33 @@
         "status": "queued",
         "title": "Patch: the sweep counts a tracked card's plays from wherever the AI plays them",
         "tries": 0
+      },
+      {
+        "approver": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-3",
+          "tier": "strong"
+        },
+        "builder": {
+          "family": "claude",
+          "provider": "claude-3"
+        },
+        "difficulty": "medium",
+        "every": 5,
+        "head": "56c77281db8675c6dada9a2f2c5e0c987bbe0e16",
+        "issue": 8299,
+        "merged_at": "2026-12-18T22:38:11Z",
+        "n": 1255,
+        "pr": 8311,
+        "queued_at": "2026-12-18T22:38:11Z",
+        "sha": "485544f768f2bf4264569cf371aee525411f3e10",
+        "status": "queued",
+        "title": "Patch: the prompt picker's option drag and the craft editor's palette drag ride the frame tick",
+        "tries": 0
       }
     ],
-    "count": 1254
+    "count": 1255
   },
   "statistics": {
     "at": "2026-12-18T22:27:00Z"
