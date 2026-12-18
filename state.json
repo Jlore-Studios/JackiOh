@@ -62951,6 +62951,13 @@
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
+    },
+    "8254": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-18T10:48:48Z",
+      "issue": 8247,
+      "kind": "revise"
     }
   },
   "labels_synced": "0aed8839a3551c80",
