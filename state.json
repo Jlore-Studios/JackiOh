@@ -60056,6 +60056,8 @@
       "taken_asks": []
     },
     "8200": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-18T05:04:00Z",
@@ -60069,8 +60071,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the field's live count badges read in tabular numerals\"} -->\n- Field tally pills and unit counters now hold their width as numbers tick, because both badges declare tabular figures.\n- - [apps/web/src/cards/tallies.css](/home/runner/work/_temp/work/item-8176/apps/web/src/cards/tallies.css): `.tally-badge` gains `font-variant-numeric: tabular-nums`, so a `2/3` becoming `10/12` no longer nudges the pill beside it.\n- - [apps/web/src/game/board.css](/home/runner/work/_temp/work/item-8176/apps/web/src/game/board.css): `.counter` gains the same declaration, covering plague, grade, burn and toxic in one rule since [Card.tsx](/home/runner/work/_temp/work/item-8176/apps/web/src/game/Card.tsx) renders all four through\u2026\n- - [apps/web/src/typography.test.ts](/home/runner/work/_temp/work/item-8176/apps/web/src/typography.test.ts): `TABULAR` gains `\"cards/tallies.css\": [\".tally-badge\"]` and `\".counter\"` joins the `game/board.css` list.\n- I checked the issue's third item and left it out, matching the plan: the phone portrait stack renders through cards.css's `:is(.cf, .field-badges) .keyword`, which already declares tabular figures and is already guarded in `TABULAR`, so a second declaration in board.css would only duplicate coverag\u2026\n- How I proved it: `pnpm --dir apps/web test typography` passed all 55 tests (including the two tabular guards covering the new selectors), and `pnpm --dir apps/web test src/cards/tallies.test.tsx src/game/Card.test.tsx src/game/FoldedKeywords.test.tsx` passed all 75. `cargo fmt --check` is clean and\u2026\n- One decision worth a second look from the reviewer: I placed the new declaration between `font-size` and `font-weight` to match the file's alphabetical property order, following the convention the neighboring tabular rules already use.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-8176 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-8176/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 8176,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-18T05:30:44Z",
         "from_run": "50229328387",
         "gates": [
           {
@@ -60195,7 +60200,14 @@
         "source": "build",
         "until": "2026-12-18T05:57:10Z"
       },
+      "pending_request": false,
+      "provider": "muse-2",
       "queued_at": "2026-12-18T05:27:10Z",
+      "run_id": "pending:a8ab430f-1797571799",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-18T05:30:44Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -60393,9 +60405,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-18T05:29:45Z",
+    "at": "2026-12-18T05:30:44Z",
     "url": "",
-    "what": "review #8201 on claude-7"
+    "what": "review #8200 on muse-2"
   },
   "last_sweep": {
     "at": "2026-12-18T05:17:49Z",
