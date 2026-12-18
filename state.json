@@ -88953,12 +88953,12 @@
       "usage": {
         "five_hour": {
           "resets_at": "2026-12-18T22:18:00Z",
-          "utilization": 0.93
+          "utilization": 0.98
         },
-        "observed_at": "2026-12-18T20:37:10Z",
+        "observed_at": "2026-12-18T20:46:25Z",
         "seven_day": {
           "resets_at": "2026-12-21T00:00:00Z",
-          "utilization": 0.97
+          "utilization": 0.98
         },
         "status": "allowed"
       }
@@ -95222,7 +95222,8 @@
       "2026-12-18T20:20:24Z,claude-1,stream,call,50380065245,22,2026-12-18T21:20:00Z,,,allowed,100,,",
       "2026-12-18T20:27:39Z,claude-1,stream,call,50380065245,23,2026-12-18T21:20:00Z,,,allowed,100,,",
       "2026-12-18T20:24:08Z,claude-3,stream,call,50378715228,17,2026-12-18T23:00:00Z,,,allowed,,,",
-      "2026-12-18T20:24:25Z,claude-3,stream,call,50378715228,18,2026-12-18T23:00:00Z,,,allowed,,,"
+      "2026-12-18T20:24:25Z,claude-3,stream,call,50378715228,18,2026-12-18T23:00:00Z,,,allowed,,,",
+      "2026-12-18T20:43:43Z,muse-4,usage-command,before,50384260784,98,2026-12-18T22:18:00Z,98,2026-12-21T00:00:00Z,allowed,100,100,"
     ],
     "runs": [
       "2026-12-18T20:21:31Z,50380530642,claude-3,opus,plan,8321,medium,planned,,0.1,2,160,22703,0.0647,17,17,,,6.3,,fresh,other,1,,,",
