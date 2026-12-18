@@ -297,6 +297,9 @@ pub struct FakeData {
     pub catalog: Option<FakeCatalog>,
     pub on_call: Option<OnCall>,
     pub before_call: Option<BeforeCall>,
+    /// The ids each `profiles.getMany` was asked for, in call order, as it received them; a test reads
+    /// what a batched request held, which the returned rows cannot show.
+    pub profile_reads: Vec<Vec<String>>,
 }
 
 pub struct E2eStoreOptions {
@@ -337,6 +340,7 @@ impl FakeData {
             catalog,
             on_call: None,
             before_call: None,
+            profile_reads: Vec::new(),
         }
     }
 
@@ -810,6 +814,7 @@ pub fn profiles_get_by_user_id(f: &mut FakeTx<'_>, user_id: &str) -> Result<Opti
 
 pub fn profiles_get_many(f: &mut FakeTx<'_>, profile_ids: &[String]) -> Result<Vec<Profile>, StoreError> {
     call(f, "profiles.getMany")?;
+    f.guard.profile_reads.push(profile_ids.to_vec());
     Ok(f.tables()
         .profiles
         .iter()
