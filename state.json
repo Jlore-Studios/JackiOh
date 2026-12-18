@@ -63927,12 +63927,16 @@
       "taken_asks": [],
       "votes": {
         "approvals": [],
-        "builder": "muse",
-        "built_by": "muse-4",
-        "rejections": [],
+        "builder": "",
+        "built_by": "",
+        "rejections": [
+          "claude"
+        ],
         "reviews": [],
-        "sha": "ad32cf38dfc515eade4802bcb24fbb20e722f96b",
-        "tiers": {}
+        "sha": "af2f1450498a61a2ba3ebdaab3ab8c5b4b580afe",
+        "tiers": {
+          "claude": "medium"
+        }
       }
     },
     "8281": {
