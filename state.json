@@ -64329,6 +64329,8 @@
       }
     },
     "8275": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-18T12:38:11Z",
@@ -64342,8 +64344,11 @@
         "trail": "- | `vainglorious-192-2` | ok | ok | ok | ok | ok |\n- | `vainglorious-193` | ok | ok | ok | ok | list cost ??? vs row 4 |\n- | `vainglorious-194` | ok | rewrote: \"Diamond hands never sell, whatever the market does.\" | ok | ok | ok |\n- | `vainglorious-195` | ok | ok | ok | ok | ok |\n- | `vainglorious-196` | ok | ok | ok | ok | ok |\n- | `vainglorious-197` | ok | ok | ok | ok | ok |\n- | `vainglorious-198` | ok | ok | ok | ok | ok |\n- | `vainglorious-199` | ok | ok | ok | ok | ok |\n- | `vainglorious-200` | ok | ok | ok | ok | ok |\n- | `vainglorious-201` | ok | rewrote: \"It reads the battlefield the way others read books.\" | ok | ok | ok |\n- | `vainglorious-202` | ok | ok | ok | ok | ok |\n- | `vainglorious-203` | ok | ok | ok | ok | ok |\n- | `vainglorious-204` | ok | ok | ok | ok | ok |\n- | `vainglorious-205` | ok | ok | ok | ok | ok |\n- | `vainglorious-206` | ok | ok | ok | ok | ok |\n- | `vainglorious-207` | ok | ok | ok | ok | ok |\n- | `vainglorious-208` | ok | ok | ok | ok | ok |\n- | `vainglorious-209` | ok | ok | ok | ok | ok |\n- | `vainglorious-210` | ok | ok | ok | ok | ok |\n- | `vainglorious-211` | ok | ok | ok | ok | ok |\n- | `vainglorious-212` | ok | ok | ok | ok | ok |\n- | `vainglorious-213` | ok | ok | ok | ok | ok |\n- | `vainglorious-214` | ok | ok | ok | ok | ok |\n- | `vainglorious-215` | ok | ok | ok | ok | ok |\n- | `vainglorious-215-1` | ok | ok | ok | ok | ok |\n- | `vainglorious-215-2` | ok | ok | ok | ok | ok |\n- | `vainglorious-215-3` | ok | ok | ok | ok | ok |\n- | `vainglorious-215-4` | ok | ok | ok | ok | ok |\n- | `vainglorious-215-5` | ok | ok | ok | ok | ok |\n- | `vainglorious-215-6` | ok | ok | ok | ok | list says Spell, row and catalog say Unit (list itself prints 8/8 stats) |\n- | `vainglorious-215-7` | ok | ok | ok | ok | ok |\n- | `vainglorious-216` | ok | ok | ok | ok | list says \"Scout Cam\", row says \"Scout Trap\" |\n- | `vainglorious-217` | ok | ok | ok | ok | ok |\n- | `vainglorious-218` | ok | ok | ok | ok | ok |\n- | `vainglorious-219` | ok | rewrote: \"Every old banner was only ever waiting to be called.\" | ok | ok | ok |\n- | `vainglorious-220` | ok | ok | ok | ok | ok |\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-8006 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-8006/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 8006,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-18T13:27:26Z",
         "from_run": "50296905400",
         "gates": [
           {
@@ -64478,7 +64483,14 @@
         "source": "build",
         "until": "2026-12-18T13:55:09Z"
       },
+      "pending_request": false,
+      "provider": "muse-2",
       "queued_at": "2026-12-18T13:25:09Z",
+      "run_id": "pending:14213e51-1797600407",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-18T13:27:26Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -64492,9 +64504,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-18T13:26:32Z",
+    "at": "2026-12-18T13:27:26Z",
     "url": "",
-    "what": "review #8274 on claude-6"
+    "what": "review #8275 on muse-2"
   },
   "last_sweep": {
     "at": "2026-12-18T13:08:46Z",
