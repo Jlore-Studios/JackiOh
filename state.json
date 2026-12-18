@@ -92446,26 +92446,8 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "8321": {
-        "at": "2026-12-18T20:13:37Z",
-        "why": "S+ #69 stands shadow-banned never-played on 45 affordable and playable turns (shadow_ban.rs:110-112) with plain tutor text (8.12-stinkyscape-plus.md:199) and no tutor pricing in evaluate.rs, so the trace-then-price plan with its revert rule is the standing fix-don't-ban order."
-      },
-      "8322": {
-        "at": "2026-12-18T20:13:44Z",
-        "why": "DUOS_PASS_MIN_GAIN is an unscreened 0.5 read only by the co-op pass gain (config.rs:215-217, duos.rs:657) while its sibling records an inconclusive screen (config.rs:206-208), and R8199000 with improve.md gives this exact Duos screen, so one measured arm is procedure as designed."
-      }
-    },
+    "auto": {},
     "auto_approved": [
-      "2026-12-17T18:01:05Z",
-      "2026-12-17T18:26:25Z",
-      "2026-12-17T18:47:30Z",
-      "2026-12-17T18:53:01Z",
-      "2026-12-17T18:58:30Z",
-      "2026-12-17T19:31:12Z",
-      "2026-12-17T19:31:12Z",
-      "2026-12-17T20:01:57Z",
-      "2026-12-17T20:01:57Z",
       "2026-12-17T20:24:21Z",
       "2026-12-17T20:41:12Z",
       "2026-12-17T21:27:42Z",
@@ -92518,7 +92500,9 @@
       "2026-12-18T17:49:59Z",
       "2026-12-18T18:01:01Z",
       "2026-12-18T18:01:01Z",
-      "2026-12-18T18:01:01Z"
+      "2026-12-18T18:01:01Z",
+      "2026-12-18T20:13:47Z",
+      "2026-12-18T20:13:47Z"
     ],
     "decided": [
       {
