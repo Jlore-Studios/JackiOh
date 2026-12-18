@@ -2048,6 +2048,8 @@ pub const DISCOUNT_WAIVED: &[(&str, &str)] = &[
     ("classic-030", DISCOUNT_OFF_PLAY),
     ("classic-035", DISCOUNT_UNFOUND),
     ("classic-047", DISCOUNT_OFF_PLAY),
+    // R7203031: Pile On's Trade discount lands on a Trade, not a play.
+    ("classic-060", DISCOUNT_OFF_PLAY),
     ("classic-079", DISCOUNT_UNFOUND),
     ("classic-081", DISCOUNT_OFF_PLAY),
     ("classicplus-012-3", DISCOUNT_UNFOUND),

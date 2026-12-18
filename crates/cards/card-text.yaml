@@ -1815,8 +1815,8 @@ classic-060: # Pile On
       - Everyone in the pile!
   zh:
     name: 一拥而上
-    base: "可交易\n招募你牌库中的所有永久物。\n如果这张牌即将进入你的墓地，改为将其置于你的牌库底部。"
-    radiant: "可交易\n招募你牌库中的所有永久物。"
+    base: "可交易\n招募你牌库中的所有永久物。\n你每交易一次这张牌，在本局对战中其法力值消耗便减少(1)点。"
+    radiant: "可交易\n招募你牌库中的所有永久物。\n你每交易一次这张牌，在本局对战中其法力值消耗便减少(2)点。"
 classic-061: # Plague Bringer Goliath
   flavour: A walking sneeze the size of a house.
   voice:
@@ -12915,8 +12915,8 @@ stinkyscapeplusplus-017: # Ice Miner mk4
     activate: Fresh off the comet!
   zh:
     name: 采冰机mk4
-    base: "星舰部件\n激活：获得一张清水或一张重水。"
-    radiant: "星舰部件\n激活：获得一张光辉清水或一张光辉重水。"
+    base: "星舰部件\n激活：获得一张清水或一张重水。使用后，你的下个回合无法使用。"
+    radiant: "星舰部件\n激活：获得一张光辉清水或一张光辉重水。使用后，你的下个回合无法使用。"
 stinkyscapeplusplus-018: # Ice Miner mk5
   flavour: Lucky drills find the heavy ice. This one swears it can smell it.
   voice:
@@ -12929,8 +12929,8 @@ stinkyscapeplusplus-018: # Ice Miner mk5
     hurt: Watch the cooling lines!
   zh:
     name: 采冰机mk5
-    base: "幸运1，星舰部件\n激活：获得一张清水或一张重水。"
-    radiant: "幸运1，星舰部件\n激活：获得一张光辉清水或一张光辉重水。"
+    base: "幸运1，星舰部件\n激活：获得一张清水或一张重水。使用后，你的下个回合无法使用。"
+    radiant: "幸运1，星舰部件\n激活：获得一张光辉清水或一张光辉重水。使用后，你的下个回合无法使用。"
 stinkyscapeplusplus-019: # Icy Heart
   flavour: Cold enough to stop you, warm enough to make you stay.
   voice:
