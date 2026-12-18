@@ -57599,7 +57599,7 @@
       "started_at": "2026-12-18T02:11:51Z",
       "stop_requested": false,
       "taken_asks": [],
-      "verdict_rounds": 0
+      "verdict_rounds": 2
     },
     "8152": {
       "action": "build",
