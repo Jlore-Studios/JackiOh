@@ -89117,42 +89117,6 @@
   "spot_checks": {
     "checks": [
       {
-        "approver": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-7",
-          "tier": "strong"
-        },
-        "builder": {
-          "family": "claude",
-          "provider": "claude-7"
-        },
-        "difficulty": "hard",
-        "done_at": "2026-12-02T02:14:41Z",
-        "every": 5,
-        "findings": 1,
-        "follow_up": 5651,
-        "head": "e911d17b0e5a07256d29fc6ece635bedfc079a0c",
-        "issue": 5419,
-        "merged_at": "2026-12-02T02:05:22Z",
-        "n": 745,
-        "pr": 5650,
-        "queued_at": "2026-12-02T02:05:22Z",
-        "reviewer": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-8",
-          "tier": "strong"
-        },
-        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/46792642200",
-        "sha": "b373f5a097948d5214219e07129c247450b0bbfd",
-        "started_at": "2026-12-02T02:07:23Z",
-        "status": "done",
-        "title": "Patch: the Hard AI rarely plays base Tubbs and Half-True Craft a Card, though neither is banned",
-        "tries": 0,
-        "verdict": "findings"
-      },
-      {
         "approver": {},
         "builder": {},
         "difficulty": "hard",
@@ -92634,7 +92598,9 @@
           "provider": "muse-4"
         },
         "difficulty": "medium",
+        "done_at": "2026-12-18T21:03:16Z",
         "every": 5,
+        "findings": 0,
         "head": "daebae32c1d77b91217a65aa93669893c913c7d8",
         "issue": 8197,
         "merged_at": "2026-12-18T20:48:25Z",
@@ -92647,12 +92613,13 @@
           "provider": "claude-1",
           "tier": "strong"
         },
-        "run_id": "pending:8f82f15b-1797627260",
+        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/50386495845",
         "sha": "4ec0327fa3e8d8ab31b2af90cf8c7f0e1ce543ad",
         "started_at": "2026-12-18T20:55:08Z",
-        "status": "queued",
+        "status": "done",
         "title": "Patch: I14 branches answer the branch's own listed plays, reasons and lying attackers",
-        "tries": 0
+        "tries": 0,
+        "verdict": "clean"
       }
     ],
     "count": 1247
