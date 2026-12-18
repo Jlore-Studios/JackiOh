@@ -53082,6 +53082,13 @@
     "8009": {
       "action": "plan",
       "asks": [],
+      "build_next": {
+        "from_run": "50266373523",
+        "model": "sonnet",
+        "provider": "claude-3",
+        "since": "2026-12-18T09:32:19Z",
+        "until": "2026-12-18T10:02:19Z"
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
