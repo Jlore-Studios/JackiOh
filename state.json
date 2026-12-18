@@ -62320,9 +62320,11 @@
     "8242": {
       "action": "review",
       "asks": [],
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-18T08:33:59Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-18T09:55:59Z",
         "family": "muse",
@@ -62332,6 +62334,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- Everything planned is in this worktree and no extra worktrees exist. The full tools suite is still running in the background; I'll report once its result arrives.\n- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: Duos AI changes screen on paired gate runs\"} -->\n- Adds the Duos screen: `cargo jackioh duos-compare --before <file> --after <file>` pairs two `gate --duos` runs over the same seeds and reports the candidate team's edge with its 95% interval, decided split and diverged count, under ruling R8199000.\n- Changed files: [duos_compare.rs](crates/tools/src/duos_compare.rs) (new comparison tool plus 8 proving tests), [main.rs](crates/tools/src/main.rs) (`DuosCompare` wiring), [tools README](crates/tools/README.md) (command-table row), [R8199000](spec/rulings/R8199000.md) and [pending/8199](spec/pending\u2026\n- How I checked it: `cargo test -p jackioh-tools duos_compare` gives 8/8 pass against hand-computed fixture values (mean 0.15, interval \u22120.289 to +0.589, decided 7 with a 3\u20131 split, diverged 9, all worked out independently in Python first). `cargo fmt --check`, `cargo clippy -p jackioh-tools --all-ta\u2026\n- Decisions the issue left open: a file-reader subcommand rather than arena integration, so no agent-protocol or wire change (rejected the fuller arena-Duos mode as overbuilding); `Vec<PathBuf>` per side like `stats compare`, with a duplicate seed refused as a concatenated run; a `verdict: keep/drop/\u2026\n- Reviewers should look twice at the diverged definition (lines compared on `won`/`drawn`/`reason`/`actions`, since game lines carry no hash) and the thrown-game scoring (`reason: null` scores 0 like a loss).\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-8199 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-8199/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 8199,
       "kind": "review",
       "live": "reviewing",
