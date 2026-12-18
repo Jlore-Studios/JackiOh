@@ -5487,6 +5487,11 @@ impl InvariantMonitor {
         self.readied.shift_remove(id);
     }
 
+    /// I31: `id` left its hand, ending its stay (R1140); a later stay starts fresh.
+    fn drop_hand_stay(&mut self, id: &str) {
+        self.hand_stay.shift_remove(id);
+    }
+
     /// I31: `id` entered `holder`'s hand, starting its stay at the feeds' lengths (R5865401, R1140).
     fn ensure_hand_stay(&mut self, id: &str, holder: PlayerId) {
         if self.hand_stay.contains_key(id) {
@@ -7198,6 +7203,28 @@ impl DuosInvariantMonitor {
         // I19 and I21: the run record, taken once; each duel reads its seed's streams (R5432000, R5500000).
         let record = crate::testkit::seams::take_run_record();
         let mut found = Vec::new();
+        // I31: a passed card's new stay starts at the pass, before the same action's settle feeds
+        // (R5865401, R1168000): the pass moves it first (`duos/reduce.rs`), so settle's Unlucky cues and
+        // counting plays already counted on it, while the end-of-after reconciliation would start its
+        // stay after them. The pass's own mana event precedes it and feeds nothing heroic.
+        for event in events {
+            if let DuosEvent::Passed {
+                from,
+                to,
+                instance_id,
+                new_instance_id,
+            } = event
+            {
+                let from_duel = from.duel();
+                let to_duel = to.duel();
+                if from_duel < DUOS_DUELS {
+                    self.monitors[from_duel].drop_hand_stay(instance_id);
+                }
+                if to_duel < DUOS_DUELS {
+                    self.monitors[to_duel].ensure_hand_stay(new_instance_id, to.player());
+                }
+            }
+        }
         let duel_events = duos_duel_events(events);
         let reaching = duel_events.each_ref().map(|list| {
             list.iter().any(|event| {
