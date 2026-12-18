@@ -66226,6 +66226,17 @@
         "why": "No rule holds: a one-file refactor in crates/server/src/notifications/mod.rs that touches no engine or AI code, no migration, and no cross-crate contract."
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          8288
+        ],
+        "building": [],
+        "ends": "2026-12-19T00:19:31Z",
+        "paths": [
+          "crates/server/src/notifications/mod.rs"
+        ],
+        "since": "2026-12-18T22:19:31Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-18T21:01:56Z",
