@@ -64307,11 +64307,11 @@
           {
             "family": "claude",
             "provider": "claude-7",
-            "run": "50317952456",
+            "run": "50332072540",
             "tier": "strong"
           }
         ],
-        "sha": "4007c46ca943d8c674a72f8e0623f612cfb59372",
+        "sha": "efeff2a74538e4af7eb7ee74131a2679ef099663",
         "tiers": {
           "claude": "strong"
         }
