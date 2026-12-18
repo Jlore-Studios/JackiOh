@@ -198,6 +198,40 @@ describe("R1834000 each card's picks live on the account", () => {
     expect(uploaded()).toEqual(["u1"]);
   });
 
+  it("#8252 an unreadable, malformed or non-array uploaded list lists no profile", async () => {
+    for (const raw of ["{not json", "5", '"u1"', "null", "{}", JSON.stringify({ 0: "u1" }), JSON.stringify([7, null])]) {
+      window.localStorage.setItem(CARD_PICKS_UPLOADED_KEY, raw);
+      writeCardPick("core-004", "border", BORDER);
+      const account = fakeAccount();
+      await start(account).settled();
+      expect(account.calls, raw).toEqual(["upload tok-u1"]);
+      expect(uploaded(), raw).toEqual(["u1"]);
+      for (const sync of running.splice(0)) sync.stop();
+      resetCardPicksSyncForTests();
+    }
+
+    // Ids that are no string are dropped, the rest stand: u1 is listed, so its picks load and none upload.
+    window.localStorage.setItem(CARD_PICKS_UPLOADED_KEY, JSON.stringify([7, null, "u1"]));
+    const listed = fakeAccount();
+    await start(listed).settled();
+    expect(listed.calls).toEqual(["load tok-u1"]);
+    for (const sync of running.splice(0)) sync.stop();
+    resetCardPicksSyncForTests();
+
+    // A list storage cannot read lists none, so the picks upload again.
+    window.localStorage.setItem(CARD_PICKS_UPLOADED_KEY, JSON.stringify(["u1"]));
+    writeCardPick("core-004", "border", BORDER);
+    const getItem = Storage.prototype.getItem;
+    const unreadable = vi.spyOn(Storage.prototype, "getItem").mockImplementation(function (this: Storage, key: string) {
+      if (key === CARD_PICKS_UPLOADED_KEY) throw new Error("blocked");
+      return getItem.call(this, key);
+    });
+    const blocked = fakeAccount();
+    await start(blocked).settled();
+    unreadable.mockRestore();
+    expect(blocked.calls).toEqual(["upload tok-u1"]);
+  });
+
   it("R1834000 an equip is sent", async () => {
     const account = fakeAccount();
     const sync = start(account);
