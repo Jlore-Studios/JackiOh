@@ -60188,7 +60188,16 @@
       "failures": 0,
       "feedback_since": "2026-12-18T04:38:50Z",
       "issue": 8153,
-      "kind": "revise"
+      "kind": "revise",
+      "votes": {
+        "approvals": [],
+        "builder": "claude",
+        "built_by": "claude-8",
+        "rejections": [],
+        "reviews": [],
+        "sha": "188bd5cc0b0d7daf13032d8b98745ad51de8ab29",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "0aed8839a3551c80",
