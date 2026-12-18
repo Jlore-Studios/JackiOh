@@ -63272,24 +63272,13 @@
       "taken_asks": [],
       "verdict_rounds": 0,
       "votes": {
-        "approvals": [
-          "claude"
-        ],
-        "builder": "claude",
-        "built_by": "claude-1",
+        "approvals": [],
+        "builder": "muse",
+        "built_by": "muse-1",
         "rejections": [],
-        "reviews": [
-          {
-            "family": "claude",
-            "provider": "claude-1",
-            "run": "50290945855",
-            "tier": "strong"
-          }
-        ],
-        "sha": "e45d4a9335ee0bb31cf8b4e9980edb8b2cc42927",
-        "tiers": {
-          "claude": "strong"
-        }
+        "reviews": [],
+        "sha": "7d7307e94d80db9b1baa1a7abf65f7e217494308",
+        "tiers": {}
       }
     },
     "8262": {
