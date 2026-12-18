@@ -57881,6 +57881,13 @@
     "8160": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-18T00:40:10Z",
+        "difficulty": "medium",
+        "provider": "claude-3",
+        "tier": "medium",
+        "why": "None of the five hard lines holds: it adds an attribute to three <img> tags and tests in apps/web, with no engine, AI, cross-crate, migration or ~40-file change."
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
