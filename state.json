@@ -59731,13 +59731,13 @@
     "what": "build #7962 on claude-3"
   },
   "last_sweep": {
-    "at": "2026-12-18T04:15:53Z",
+    "at": "2026-12-18T04:27:51Z",
     "notes": [
-      "delivered suggest on muse-2 (run 50220467257): suggested",
-      "delivered build #8188 on claude-8 (run 50220051872): built",
-      "started review #8193 on claude-8 (run 50223873480)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` is busy; `claude-4` its last run could not work (the model job left no result: it failed before the model started (the doctor step, the install or the CLI setup), or it ); it is left alone until 2026-12-18T04:24:59Z; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is idle, but nothing queued is for it; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #8176 behind #7948 and #8019 (`apps/web/src/game/board.css`), until 22:54 at most; #8182 behind #8019 and #8091 (`crates/tools/README.md`), until 23:19 at most; #8183 behind #7962 (being built now) (`apps/web/src/wire/engineConfig.ts`), until 23:19 at most; #8185 behind #8184 (being built now) (`spec/08-catalog/8.14-felinors-vs-humans.md`, `crates/engine/tests/rules/fvh_lasting.rs`), until 23:50 at most",
-      "#8191: typed it Task"
+      "delivered review #8193 on claude-8 (run 50223873480): approved",
+      "started review #8189 on claude-8 (run 50225294957)",
+      "started suggest on muse-3 (run 50225437196)",
+      "started build #7962 on claude-3 (run 50225589650)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` is busy; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #8176 behind #7948 and #8019 (`apps/web/src/game/board.css`), until 22:54 at most; #8182 behind #8019 and #8091 (`crates/tools/README.md`), until 23:19 at most; #8185 behind #8184 (being built now) (`spec/08-catalog/8.14-felinors-vs-humans.md`, `crates/engine/tests/rules/fvh_lasting.rs`), until 23:50 at most; #8191 behind #7859 (being built now) (`crates/server/src/config.rs`), until Fri 00:27 at most"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -60441,7 +60441,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-18T04:15:53Z",
+  "loop_tick": "2026-12-18T04:27:51Z",
   "machine_disk": {
     "issue": null,
     "reading": {
