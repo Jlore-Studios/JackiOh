@@ -2014,6 +2014,9 @@
       "attack": "Shatter, stones!",
       "death": "Back into the mountain."
     },
+    "meditative-039-6": {
+      "cast": "Starlight, set in stone."
+    },
     "meditative-040": {
       "cast": [
         "Water feeds wood. Wood feeds fire.",
@@ -5787,6 +5790,9 @@
     },
     "stinkyscapeplus-t-warhero-token": {
       "cast": "Yeah, I'm a war hero."
+    },
+    "stinkyscapeplus-t-warhero-token-tag": {
+      "cast": "Tagged and certified."
     },
     "stinkyscapeplus-t-terminus-starship-ark-of-ashes": {
       "play": "All aboard the ashes.",

@@ -445,6 +445,39 @@ const JADE_BEAUTY: SceneRecipe = {
   },
 };
 
+/** Cosmic Jade (Meditative #39's hidden token, Token Spell): a jade stone sawn open on a mountain ledge at night, a galaxy swirling inside it, starlight pouring up from the cut while the stars above lean in. */
+const COSMIC_JADE: SceneRecipe = {
+  family: "meditative",
+  sky: ["slate-900", "blue-200"],
+  light: { x: 50, y: 58, r: 34, paint: "jade-400", opacity: 0.45 },
+  emblem: { x: 50, y: 54, size: 5, rotate: 0 },
+  layers: {
+    sky: [
+      { part: "stars", x: 50, y: 18, scale: 1.6 },
+      { part: "stars", x: 30, y: 30, scale: 0.7, paint: "violet-300" },
+      { part: "moon", x: 80, y: 22, scale: 0.5 },
+    ],
+    far: [
+      { part: "ink-peaks", x: 50, y: 52, scale: 0.6 },
+      { part: "cliff", x: 12, y: 54, scale: 1, paint: "stone-500" },
+    ],
+    mid: [
+      { part: "rock-floor", x: 50, y: 78 },
+      { part: "mist", x: 50, y: 74, scale: 0.9, paint: "jade-400" },
+    ],
+    subject: [
+      { part: "halo", x: 50, y: 62, scale: 2.6, paint: "jade-400" },
+      { part: "jade-boulder", x: 50, y: 74, scale: 1.8, paint: "jade-400" },
+      { part: "jade-disc", x: 50, y: 64, scale: 1.1 },
+      { part: "crystal", x: 34, y: 76, scale: 0.9, paint: "violet-300", count: 2, spread: [4, 2] },
+    ],
+    near: [
+      { part: "sparks", x: 50, y: 56, scale: 1, paint: "jade-400" },
+      { part: "ink-seal", x: 82, y: 76 },
+    ],
+  },
+};
+
 /** Feng Shui (Meditative #40, Legendary Field Spell): a courtyard house laid out on a great compass, water, wood, fire, metal and earth at their points round a koi pond; a servant slides a carved couch three inches left and the five elements swirl into balance, a shaft of sun breaking through the clouds onto the tiled floor. */
 const FENG_SHUI: SceneRecipe = {
   family: "meditative",
@@ -1004,6 +1037,7 @@ export const MEDITATIVE_RECIPES_3: Readonly<Record<string, SceneRecipe>> = {
   "meditative-039-3": DUD,
   "meditative-039-4": RED_JADE,
   "meditative-039-5": JADE_BEAUTY,
+  "meditative-039-6": COSMIC_JADE,
   "meditative-040": FENG_SHUI,
   "meditative-041": CN_SMUGGLER,
   "meditative-042": CN_FLEA_MARKET,
