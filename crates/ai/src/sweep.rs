@@ -1180,8 +1180,15 @@ fn numbers_of(stats: &SweepStats) -> String {
     } else {
         format!(", lost the game on {} play(s)", stats.losing_plays)
     };
+    // R6622000: a card that fires from the deck when drawn has this as its only evidence, so the line names it
+    // beside the affordable turns; none, and the line reads as it always did.
+    let drawn = if stats.draw_cast_games == 0 {
+        String::new()
+    } else {
+        format!(" (draw-cast in {} games)", stats.draw_cast_games)
+    };
     format!(
-        "affordable on {} turns and playable on {} over {} games, {played}{harm}{lost}",
+        "affordable on {} turns{drawn} and playable on {} over {} games, {played}{harm}{lost}",
         stats.affordable_turns, stats.playable_turns, stats.games
     )
 }

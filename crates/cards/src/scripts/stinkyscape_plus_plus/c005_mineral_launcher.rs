@@ -167,11 +167,7 @@ mod tests {
 
         #[test]
         fn r5680001_it_carries_no_miner_tag_so_the_miner_pool_never_holds_it() {
-            crate::register_all();
-            assert!(!crate::card_def(ID).tags.contains(&Tag::Miner));
-            let miners = crate::query::miner_ids();
-            assert!(!miners.is_empty());
-            assert!(!miners.contains(&ID.to_string()), "{miners:?}");
+            crate::stinkyscape_family::miner_pool_never_holds(ID);
         }
     }
 

@@ -1,20 +1,15 @@
 //! `jackioh fuzz --daily` on the built binary (#7507): the four plan lines `super.yml` reads, and the failure when `minutes` is too small (R6079000); no game is played.
 
-use std::process::Command;
-
 #[path = "support.rs"]
 pub mod support;
 
-use support::BIN;
+use support::{jackioh, stderr, stdout};
 
 #[test]
 fn fuzz_daily_prints_the_four_plan_lines_and_plays_nothing() {
-    let output = Command::new(BIN)
-        .args(["fuzz", "--daily", "1/1", "--minutes", "1000000"])
-        .output()
-        .expect("jackioh runs");
-    let out = String::from_utf8_lossy(&output.stdout).into_owned();
-    let err = String::from_utf8_lossy(&output.stderr).into_owned();
+    let output = jackioh(&["fuzz", "--daily", "1/1", "--minutes", "1000000"]);
+    let out = stdout(&output);
+    let err = stderr(&output);
     assert!(
         output.status.success(),
         "exit {:?}:\n{out}{err}",
@@ -53,12 +48,9 @@ fn fuzz_daily_prints_the_four_plan_lines_and_plays_nothing() {
 
 #[test]
 fn fuzz_daily_too_few_minutes_fails_naming_the_shards_or_minutes() {
-    let output = Command::new(BIN)
-        .args(["fuzz", "--daily", "1/4", "--minutes", "1"])
-        .output()
-        .expect("jackioh runs");
-    let out = String::from_utf8_lossy(&output.stdout).into_owned();
-    let err = String::from_utf8_lossy(&output.stderr).into_owned();
+    let output = jackioh(&["fuzz", "--daily", "1/4", "--minutes", "1"]);
+    let out = stdout(&output);
+    let err = stderr(&output);
     // Exit 1 is the tool's own error; a clap parse error would be 2.
     assert_eq!(output.status.code(), Some(1), "{out}{err}");
     assert!(out.is_empty(), "stdout is not empty:\n{out}");

@@ -10,6 +10,7 @@ import { useEffect, useState, type ReactElement } from "react";
 import Username from "../auth/Username.tsx";
 import { LoadFailed } from "../failed/LoadFailed.tsx";
 import { formatNumber, t } from "../i18n/i18n.ts";
+import { pipsWord, placementPlayersWord } from "../game/countWords.ts";
 import { getLeaderboard, keptPaths, ladderPath, type Ladder, type LeaderboardResponse } from "../net/api.ts";
 import { readFailureOf, type ReadFailure } from "../net/gate.ts";
 import { cachedRead } from "../net/readCache.ts";
@@ -165,7 +166,7 @@ export default function LeaderboardRoute({ token }: LeaderboardRouteProps): Reac
                         <li key={row.profileId} data-you={row.you ? "you" : undefined}>
                           <Username name={row.username} /> · <RankCrest tier={tier.tier} division={row.division} size="small" />{" "}
                           {t("Division {division}", { division: divisionNumeral(row.division) })} ·{" "}
-                          {row.pips === 1 ? t("{n} pip", { n: formatNumber(row.pips) }) : t("{n} pips", { n: formatNumber(row.pips) })}
+                          {pipsWord(row.pips)}
                           {row.you ? ` ${t("(you)")}` : ""}
                         </li>
                       ))}
@@ -177,9 +178,7 @@ export default function LeaderboardRoute({ token }: LeaderboardRouteProps): Reac
               <p data-testid={leaderboardTestid.raisins}>
                 {board.raisins === 0
                   ? t("Nobody is playing placements right now.")
-                  : board.raisins === 1
-                    ? t("{n} player is still playing placements.", { n: formatNumber(board.raisins) })
-                    : t("{n} players are still playing placements.", { n: formatNumber(board.raisins) })}
+                  : placementPlayersWord(board.raisins)}
               </p>
             </>
           ) : null}

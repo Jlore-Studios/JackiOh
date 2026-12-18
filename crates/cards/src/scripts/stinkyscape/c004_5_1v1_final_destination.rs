@@ -130,7 +130,7 @@ mod tests {
         (1..=UNIT_ZONES)
             .filter(|lane| {
                 [P1, P2].into_iter().all(|player| {
-                    [Row::Units, Row::Backrow]
+                    BOTH_ROWS
                         .into_iter()
                         .all(|row| is_locked(s.state(), ZoneSlot { player, row, lane: *lane }))
                 })
@@ -140,7 +140,7 @@ mod tests {
 
     fn any_locked(s: &Scenario, lane: i32) -> bool {
         [P1, P2].into_iter().any(|player| {
-            [Row::Units, Row::Backrow]
+            BOTH_ROWS
                 .into_iter()
                 .any(|row| is_locked(s.state(), ZoneSlot { player, row, lane }))
         })

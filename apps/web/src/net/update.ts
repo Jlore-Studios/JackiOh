@@ -1,6 +1,9 @@
 // R4605000: a tab open across a deploy notices the new build via `dist/version.json`'s entry name.
-// Presentation only (rule 7). Imports nothing: Vite's config chain loads `navigate.ts`, which reads
-// this, without the `@jackioh/*` aliases. The wake wiring lives in `main.tsx`.
+// Presentation only (rule 7). Only relative imports: Vite's config chain loads `navigate.ts`, which
+// reads this, without the `@jackioh/*` aliases. The wake wiring lives in `main.tsx`.
+
+import { fetchWithTimeout } from "./fetchWithTimeout.ts";
+import { sessionStorageOrNull, setStored } from "./storage.ts";
 
 /** A wake inside the window asks nothing. */
 export const UPDATE_CHECK_MIN_MS = 10 * 60 * 1000;
@@ -23,32 +26,23 @@ export function runningEntry(): string | null {
 /** A read that gives no answer in this long counts as a failed one. */
 export const UPDATE_FETCH_TIMEOUT_MS = 10_000;
 
-async function fetchEntry(signal: AbortSignal): Promise<string | null> {
-  const response = await fetch(VERSION_PATH, { cache: "no-store", signal });
-  if (!response.ok) return null;
-  const parsed: unknown = await response.json();
-  if (typeof parsed !== "object" || parsed === null) return null;
-  const entry = (parsed as { entry?: unknown }).entry;
-  return typeof entry === "string" && entry.length > 0 ? entry : null;
-}
-
 /** Never throws, never hangs: no answer within `UPDATE_FETCH_TIMEOUT_MS` is null, as a failure is. */
 export async function readDeployedEntry(): Promise<string | null> {
-  const controller = new AbortController();
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  // The timer is raced as well as aborting: a fetch that ignores its signal must still give up.
-  const timedOut = new Promise<null>((resolve) => {
-    timer = setTimeout(() => {
-      controller.abort();
-      resolve(null);
-    }, UPDATE_FETCH_TIMEOUT_MS);
-  });
   try {
-    return await Promise.race([fetchEntry(controller.signal), timedOut]);
+    // Headers and body share the helper's one wait, so a mid-body stall gives up at the same
+    // deadline (as `net/api.ts` does); any throw, stall included, reads as no deployed entry.
+    const { response, body: parsed } = await fetchWithTimeout<unknown>(
+      VERSION_PATH,
+      { cache: "no-store" },
+      UPDATE_FETCH_TIMEOUT_MS,
+      (answer) => answer.json(),
+    );
+    if (!response.ok) return null;
+    if (typeof parsed !== "object" || parsed === null) return null;
+    const entry = (parsed as { entry?: unknown }).entry;
+    return typeof entry === "string" && entry.length > 0 ? entry : null;
   } catch {
     return null;
-  } finally {
-    clearTimeout(timer);
   }
 }
 
@@ -73,13 +67,19 @@ export async function checkForUpdate(now: number = Date.now(), mode: string = im
  * error fails closed to true: false would reload a broken-storage tab on every failure.
  */
 export function noteReloadedEntry(entry: string): boolean {
+  const store = sessionStorageOrNull();
+  if (store === null) return true;
   try {
-    if (window.sessionStorage.getItem(UPDATE_RELOAD_KEY) === entry) return true;
-    window.sessionStorage.setItem(UPDATE_RELOAD_KEY, entry);
-    return false;
+    // A read that throws fails closed without writing: the entry may already be recorded, and
+    // false would reload a broken-storage tab on every failure. `getStored` cannot serve here:
+    // it folds "threw" into "missing", which would rewrite and reload instead of showing the panel.
+    if (store.getItem(UPDATE_RELOAD_KEY) === entry) return true;
   } catch {
     return true;
   }
+  // A missing or refusing store fails closed to true: false would reload a broken-storage tab
+  // on every failure (`setStored` reads false when nothing was kept).
+  return !setStored(UPDATE_RELOAD_KEY, entry, store);
 }
 
 /** Test seam: a tab with no update waiting and no check behind it. */

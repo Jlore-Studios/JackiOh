@@ -21,6 +21,7 @@ import { TryAgainButton } from "../auth/AccountError.tsx";
 import { FormatPicker } from "../game/FormatPicker.tsx";
 import { LeanSetPicker } from "../game/LeanNewest.tsx";
 import { formatNumber, t } from "../i18n/i18n.ts";
+import { cardsWord } from "../game/countWords.ts";
 import { paths } from "../net/navigate.ts";
 import { followInApp } from "../routes/nav.tsx";
 import { useToastClearance } from "../toast/Toast.tsx";
@@ -150,7 +151,7 @@ function previewFor(
 }
 
 function cardCount(count: number): string {
-  return count === 1 ? t("{count} card", { count: formatNumber(count) }) : t("{count} cards", { count: formatNumber(count) });
+  return cardsWord(count);
 }
 
 /** A saved deck's name is its player's own and stays as written. */
@@ -191,9 +192,7 @@ function tierStats(handicap: Handicap): TierStat[] {
       label: t("Opening hand"),
       value:
         handicap.extraOpeningCards > 0
-          ? handicap.extraOpeningCards === 1
-            ? t("+{count} card", { count: formatNumber(handicap.extraOpeningCards) })
-            : t("+{count} cards", { count: formatNumber(handicap.extraOpeningCards) })
+          ? `+${cardsWord(handicap.extraOpeningCards)}`
           : t("as yours"),
       ahead: handicap.extraOpeningCards !== human.extraOpeningCards,
     },

@@ -1100,6 +1100,42 @@ describe("B11 preloadVoices", () => {
     expect(r.factory.create).not.toHaveBeenCalled();
   });
 
+  it("B11 a locked preload is held without fetching, and unlock fetches the held keys once", async () => {
+    const r = rig({ engine: { manifest: PRELOAD_MANIFEST } });
+
+    r.engine.preloadVoices(PRELOAD_KEYS);
+    await elapse(r, 1_000);
+
+    expect(r.factory.create).not.toHaveBeenCalled();
+    expect(r.engine.contextsCreated()).toBe(0);
+    expect(r.engine.log()).toEqual([]);
+    expect(r.fetch.fetchBytes).not.toHaveBeenCalled();
+
+    r.engine.unlock();
+    await settle();
+
+    const urls = r.fetch.urls();
+    expect(urls).toHaveLength(VOICE_PRELOAD_MAX);
+    expect(new Set(urls).size).toBe(VOICE_PRELOAD_MAX);
+    for (const u of urls) expect(PRELOAD_KEYS.map((key) => url(key))).toContain(u);
+
+    await settle();
+    expect(r.fetch.urls()).toHaveLength(VOICE_PRELOAD_MAX);
+  });
+
+  it("B11 a muted locked preload is dropped, not held: unlock fetches nothing", async () => {
+    const r = rig({ engine: { manifest: PRELOAD_MANIFEST } });
+    writeAudioSettings({ ...LEVELS, muted: true, voiceOn: true });
+
+    r.engine.preloadVoices(PRELOAD_KEYS);
+    await elapse(r, 1_000);
+
+    r.engine.unlock();
+    await settle();
+
+    expect(r.fetch.fetchBytes).not.toHaveBeenCalled();
+  });
+
   it("B11 after unlock it fetches at most VOICE_PRELOAD_MAX manifest keys per call, never one it requested before", async () => {
     const r = rig({ engine: { manifest: PRELOAD_MANIFEST } });
     unlocked(r);

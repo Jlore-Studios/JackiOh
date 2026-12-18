@@ -22,7 +22,7 @@ import BlockedMark, { type Blocked } from "./BlockedMark.tsx";
 import { dragCue } from "./cues.ts";
 import { setLanding } from "./landing.ts";
 import { stackUnder } from "./hitStack.ts";
-import { DRAG_THRESHOLD_PX, planDrag, resolveDrop, type DragPlan, type DropSpot } from "./model.ts";
+import { DRAG_THRESHOLD_PX, ghostTranslate, planDrag, resolveDrop, type DragPlan, type DropSpot } from "./model.ts";
 import OptionDrag from "./OptionDrag.tsx";
 import { lockedZoneAt, pickDropSpot, targetFromElement } from "./targets.ts";
 import { DRAG_RETURN_MS, DRAG_TILT_SETTLE_MS, createTiltTracker, type TiltTracker } from "./tilt.ts";
@@ -842,11 +842,6 @@ function sourceCard(view: PlayerView, instanceId: string): CardView | null {
   return null;
 }
 
-/** #7502: a ghost's position as the standalone `translate`, from the layer's origin (`.drag-ghost` sits at 0, 0). */
-function ghostTranslate(at: Point): string {
-  return `${at.x}px ${at.y}px`;
-}
-
 /** The ghost has no card testid, so it cannot be mistaken for the card it represents. */
 function DragGhost(props: {
   card: CardView | null;
@@ -1032,19 +1027,22 @@ function stopDistance(stop: ArrowStop, ux: number, uy: number): number {
 /** A frame keeps a targeted card's name and stats readable; a pad marks a placement zone. */
 function Reticle(props: { testid: string; box: Box | null; shape: ReticleShape }): ReactElement {
   const { box } = props;
+  // The position rides the standalone `translate` (compositor-only, the ghost/LanePick/GIGA
+  // pattern), apart from `transform`'s centering; `.drag-reticle` sits at the layer's origin.
   const style: CSSProperties =
     box === null
       ? { display: "none" }
       : props.shape === "ring"
-        ? { left: box.x, top: box.y, width: box.size, height: box.size }
+        ? { left: 0, top: 0, translate: `${box.x}px ${box.y}px`, width: box.size, height: box.size }
         : props.shape === "frame"
           ? {
-              left: box.x,
-              top: box.y,
+              left: 0,
+              top: 0,
+              translate: `${box.x}px ${box.y}px`,
               width: box.width + 2 * RETICLE_FRAME_OUTSET_PX,
               height: box.height + 2 * RETICLE_FRAME_OUTSET_PX,
             }
-          : { left: box.x, top: box.y, width: box.width, height: box.height };
+          : { left: 0, top: 0, translate: `${box.x}px ${box.y}px`, width: box.width, height: box.height };
   return (
     <div
       className="drag-reticle"

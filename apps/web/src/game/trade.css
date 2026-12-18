@@ -1,5 +1,5 @@
 /* The Trade control (R1838000, TradeControl.tsx): the Duos pass control's bar and button
-   (duos/duos.css, `.duos-card-actions` and `.duos-pass`), borrowed for a Tradable hand card on a 1v1
+   (duos/duos.css, `.duos-card-actions` and `.duos-pass`, its look in cardBarButton.css), borrowed for a Tradable hand card on a 1v1
    board. Just above the card, never over it, so a tap on a phone keeps its click; only the button
    takes the pointer. On a Duos board the button rides the card bar, where duos.css draws it. */
 
@@ -17,36 +17,10 @@
 }
 
 .trade-control {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  min-height: 0;
-  padding: var(--space-1) var(--space-4);
-  border-radius: var(--radius-sm);
   font-size: var(--type-xs-em);
-  line-height: 1.2;
-  white-space: nowrap;
-  pointer-events: auto;
-}
-
-.trade-control .duos-pass__label {
-  font-weight: 700;
-}
-
-.trade-control .duos-pass__meta {
-  color: var(--text-dim);
 }
 
 .trade-control[aria-disabled="true"] {
   opacity: 0.55;
   cursor: not-allowed;
-}
-
-/* A finger's target grows to 40px on a touch screen, as the pass control's does (B29). */
-@media (pointer: coarse) {
-  .trade-control {
-    min-height: 40px;
-    padding: var(--space-2) var(--space-6);
-    justify-content: center;
-  }
 }

@@ -1,7 +1,8 @@
 //! S+ Final Ferry, a Terminus Starship (SPEC §8.12 row T-terminus-starship-final-ferry;
-//! §6.1 Dormant, Starship; R3539001, R6216004, R3539000).
-//! One of the ten #6216 added, 4 mana of pieces: The Last Voyage and The Far Vagabond summon it holding
-//! its loadout; its script is the shared Terminus hull (`c080_the_last_voyage::terminus_hull`).
+//! §6.1 Dormant, Starship; R3539001, R6216004, R3539000, R767000).
+//! One of the ten #6216 added, (4) of pieces until #7203 added Energy Booster and Shield Booster for (8)
+//! (R7203020): The Last Voyage and The Far Vagabond summon it holding its loadout; its script is the shared
+//! Terminus hull (`c080_the_last_voyage::terminus_hull`).
 
 use jackioh_engine::prelude::*;
 
@@ -9,9 +10,15 @@ pub const ID: &str = "stinkyscapeplus-t-terminus-starship-final-ferry";
 
 const ASSEMBLER: &str = "stinkyscapeplusplus-001"; // Starpiece Assembler mk3 (2)
 const SPACEMINE: &str = "stinkyscape-049"; // Spacemine (2)
+const ENERGY: &str = "stinkyscapeplus-011"; // Energy Booster (3)
+const SHIELD: &str = "stinkyscapeplus-012"; // Shield Booster (1)
 
-/// R3539001: the fixed loadout it comes holding.
-pub const PIECES: &[&str] = &[ASSEMBLER, SPACEMINE];
+/// R3539001, R7203020: the fixed loadout it comes holding, its old pieces with Energy Booster and Shield
+/// Booster.
+pub const PIECES: &[&str] = &[ASSEMBLER, SPACEMINE, ENERGY, SHIELD];
+
+/// R767000: its (4) loadout until issue #7203.
+pub const PIECES_BEFORE_7203: &[&str] = &[ASSEMBLER, SPACEMINE];
 
 pub fn script() -> CardScripts {
     crate::scripts::stinkyscape_plus::c080_the_last_voyage::terminus_hull()
@@ -19,8 +26,23 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use super::{ID, PIECES};
+    use super::{ID, PIECES, PIECES_BEFORE_7203};
     use crate::scripts::stinkyscape_plus::c080_the_last_voyage::assert_terminus;
+
+    fn mana(pieces: &[&str]) -> i32 {
+        crate::register_all();
+        pieces
+            .iter()
+            .map(|piece| jackioh_engine::prelude::query_cost(&crate::card_def(piece)))
+            .sum()
+    }
+
+    #[test]
+    fn r7203020_holds_8_mana_its_old_pieces_and_energy_and_shield_boosters() {
+        assert_eq!(mana(PIECES), 8);
+        assert_eq!(mana(PIECES_BEFORE_7203), 4, "until #7203");
+        assert!(PIECES.starts_with(PIECES_BEFORE_7203), "it keeps its old pieces");
+    }
 
     #[test]
     fn r3539001_comes_holding_its_pieces_dormant_with_no_launch_by_hand() {

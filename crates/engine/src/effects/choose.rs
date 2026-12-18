@@ -25,7 +25,7 @@ use crate::wire::{
     CardType, CostRange, FilterOf, FilterSide, OneOrMany, PLAYER_IDS, PlayerId, PromptKind, Row, Selection,
     Tag, ZoneRef, opponent_of,
 };
-use crate::zones::{active_units_of, card_at, is_unit_token, row_size, slots_of};
+use crate::zones::{BOTH_ROWS, active_units_of, card_at, is_unit_token, row_size, slots_of};
 
 type StepData = Option<IndexMap<String, Value>>;
 
@@ -748,10 +748,7 @@ pub fn choose_cell(args: ChooseCellArgs) -> Effect {
     Effect::new("chooseCell", move |ctx| {
         let chooser = player_of(ctx, args.by.unwrap_or(PlayerSpec::SelfSide));
         let scope = args.cells.clone().unwrap_or_default();
-        let rows: Vec<Row> = scope
-            .rows
-            .clone()
-            .unwrap_or_else(|| vec![Row::Units, Row::Backrow]);
+        let rows: Vec<Row> = scope.rows.clone().unwrap_or_else(|| BOTH_ROWS.to_vec());
         let except: IndexSet<i32> = scope
             .except_lanes
             .clone()
@@ -760,10 +757,11 @@ pub fn choose_cell(args: ChooseCellArgs) -> Effect {
             .collect();
         let mut sides: Vec<(PlayerId, [Row; 2])> = Vec::new();
         if scope.side != Some(CellSide::Enemy) {
+            // Not BOTH_ROWS: rows run from the chooser's hero outward, so their own side lists backrow first.
             sides.push((ctx.controller, [Row::Backrow, Row::Units]));
         }
         if scope.side != Some(CellSide::SelfSide) {
-            sides.push((opponent_of(ctx.controller), [Row::Units, Row::Backrow]));
+            sides.push((opponent_of(ctx.controller), BOTH_ROWS));
         }
         let mut options: Vec<PromptOption> = Vec::new();
         for (player, order) in sides {

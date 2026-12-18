@@ -403,7 +403,7 @@ The bot spends whichever of your subscriptions is free. They are listed in
 
 | Provider | CLI and model | Login | Hours | Limits |
 |---|---|---|---|---|
-| `claude-1` | Claude Code, `opus` at `xhigh` for plans, surveys and the judge, `sonnet` at `high` for medium issues (the aliases, so each follows its family's releases, #5846); builds, revisions and fixes at `high` | the secret `CLAUDE_CODE_OAUTH_TOKEN` | 21:00–07:00, and outside it while under 40% of 5 hours (`off_hours`) | all of 5 hours (100%) in its hours, no weekly cap |
+| `claude-1` | Claude Code, `opus` at `xhigh` for surveys and the judge and at `high` for plans (`plan_effort`, #8157), `sonnet` at `high` for medium issues (the aliases, so each follows its family's releases, #5846); builds, revisions and fixes at `high` | the secret `CLAUDE_CODE_OAUTH_TOKEN` | 21:00–07:00, and outside it while under 40% of 5 hours (`off_hours`) | all of 5 hours (100%) in its hours, no weekly cap |
 | `claude-2` | the same as claude-1 | the secret `CLAUDE_CODE_OAUTH_TOKEN_2` | any time | 90% of 5 hours, 90% of the week; switched off from 2026-11-17 (`off_from`) |
 | `claude-3` | the same as claude-1 | the secret `CLAUDE_CODE_OAUTH_TOKEN_3` | any time | none: until it refuses |
 | `claude-4` | the same as claude-1 | the secret `CLAUDE_CODE_OAUTH_TOKEN_4` | any time: 03:00–15:00 up to its cap, and outside it while under 50% of 5 hours (`off_hours`) | 70% of 5 hours, no weekly cap |
@@ -413,7 +413,7 @@ The bot spends whichever of your subscriptions is free. They are listed in
 | `claude-8` | the same as claude-1 | the secret `CLAUDE_CODE_OAUTH_TOKEN_8` | any time | 85% of 5 hours, no weekly cap |
 | `gpt` | Codex (`codex exec`), `gpt-5.6-sol` at `xhigh`, medium | on the machine, as `agent-gpt` | any time | all of 5 hours, all of the week (Codex reports both); off (`enabled: false`, #5734): it needs a machine again, or a secret login (`CODEX_AUTH_JSON` on `ubuntu-latest`), before `enabled` goes back to true |
 | `agy` | Antigravity (`agy`), `gemini-3.8-flash-high` at `high`, medium in every role; a newer model is set only once `agy models` lists it and a headless `agy -p` call answers on it | on the machine, as `agent-agy` | any time | all of 5 hours, all of the week (`agy -p /usage`, the Gemini pool's row); off (`enabled: false`, #5777): it needs a machine again before `enabled` goes back to true |
-| `muse-1` to `muse-4` | Muse Code (`muse exec`), `muse-spark-1.3-contributor` at `xhigh`, one lane each: four subscriptions of one Meta account, each with its own login so two runs never refresh one login at once ([`archive/aws-machine/README.md`](archive/aws-machine/README.md#the-muse-box)) | the secrets `MUSE_1` to `MUSE_4`, on GitHub's runners | any time | all of 5 hours, all of the week (its TUI's `/usage` panel), the four together (one account) |
+| `muse-1` to `muse-4` | Muse Code (`muse exec`), `muse-spark-1.3-contributor` at `xhigh`, one lane each, `self_approval: false` (#8157): four subscriptions of one Meta account, each with its own login so two runs never refresh one login at once ([`archive/aws-machine/README.md`](archive/aws-machine/README.md#the-muse-box)) | the secrets `MUSE_1` to `MUSE_4`, on GitHub's runners | any time | all of 5 hours, all of the week (its TUI's `/usage` panel), the four together (one account) |
 
 The Claude accounts' model jobs run on GitHub's runners (`ubuntu-latest`), which install their CLI
 each time; every other subscription's runs on its own runner on the machine, `night-vm-<id>`. A
@@ -442,8 +442,14 @@ holds to it.
   ([below](#switching-between-opus-and-sonnet)).
 - `fix_effort`: the effort of a fix pass (`high` on the Claude accounts); empty uses the seat's.
 - `build_effort`: the effort of the builder's own calls (build, revise) on every seat (`high` on the
-  Claude accounts, so a plan runs at `xhigh` and its build at `high`). Empty uses the seat's.
-  Reviews keep `review_effort` (`high`).
+  Claude accounts). Empty uses the seat's. Reviews keep `review_effort` (`high`).
+- `plan_effort`: the effort of a planning call on every seat (`high` on the Claude accounts since
+  #8157: a plan is a delta to its issue, #6046, and at `xhigh` a hard plan still spent half as much
+  again of a 5-hour window as its build). Empty uses the seat's; surveys and the judge keep it.
+- `self_approval` (default `true`): whether a medium model of the subscription's own family may ship
+  a build the subscription made. `false` on `muse-1` to `muse-4` (#8157): their own review run is a
+  finding round, and the change goes on to a final audit by another family
+  ([the review rule](#rating-strikes-and-the-step-up)).
 - `login`: `secret`, a GitHub secret named by `secret` and handed to that run's model job alone, or
   `machine`, a login made once in that subscription's own home on the machine. agy logs in only on
   the machine.
@@ -716,6 +722,12 @@ before.
   night bot's figures are on #5993; Squishy's 13 journaled plans ran 3.8 to 31.4 minutes). A plan
   call stopped by its limit fails its run with a reason that names the call limit, not a usage
   cap, and its draft is kept for the next planner.
+- **Every call is told its budget** (#8032, `work.BudgetAsk`). The harness ends each prompt, a
+  resumed or chained one included, with "Your budget": the call's minutes (its own limit, or what
+  is left of the run's time budget when that ends first) and, on a CLI that counts them (Claude's
+  `--max-turns`, Muse's `--max-model-steps`, `work.TurnCappedCLIs`), its `max_turns`. A model that
+  cannot see its budget holds back or rushes for a stop it cannot see; the notes and draft asks
+  still say that a usage cap or a cancel can end a call sooner.
 
 ### The own review run
 
@@ -760,7 +772,10 @@ drops the wait, and the queue's waiting column says what each waits behind.
    (the reservation's `model`) fixes, and the subscription's strongest seat at or above the item's
    tier reviews (`plan.RunReviewer`), Opus on a Claude account; with no `model` recorded, its
    weakest seat at the item's tier fixes. A one-seat subscription (Muse, agy, Codex) does both.
-   Every review and fix is a new instance (`work.Worker`'s `resumes`). The first round builds
+   Every review and fix is a new instance (`work.Worker`'s `resumes`). A strong reviewer chooses
+   whether to split its review across subagents; a medium one (Muse, agy, Codex reviewing their own
+   builds) is told to read through the lenses in parallel, as every reviewer was before #8032
+   (`work.ReviewSubagents`): its approvals are the ones the after-merge spot-check finds weakest. The first round builds
    nothing (`work.Worker.OwnReview`): a fresh session reviews run 1's head with its checks and the
    pull request's CI, read with the job's read-only token (`actions: read`, `work/ci.go`); a
    required check red there is a blocking finding, with the job's log tail. On blocking findings
@@ -927,7 +942,7 @@ alone counted 51.
   `gate` job after it carries it in its name, `runner gate (N jobs)` (`cigate.GateJob`,
   `cigate.Sizes`). The count takes the sharded jobs' matrices from the same files the `matrix` step
   reads, whatever lines it is handed. A run whose `gate` job was skipped has only bot selftest to do
-  (`SelftestJobs`, 1). A run with no such job yet counts by its kind: CI's `FullJobs` (49, a pull
+  (`SelftestJobs`, 1). A run with no such job yet counts by its kind: CI's `FullJobs` (47, a pull
   request's full run, which `bot/tests/test_ci_matrix.py` holds to the count), a merge-queue
   build's `QueueJobs` (17), a super run's `SuperJobs` (20), a deploy's `DeployJobs` (2).
 - **What a CI or CD run going holds** (`cigate.Holds`): its jobs on a hosted runner or queued for
@@ -1095,7 +1110,7 @@ Ended by the owner on 2026-12-07 (#5846): Sonnet runs at `high` on all eight acc
 2026-11-09 four ran it at `high` (`claude-1`, `-5`, `-6`, `-8`) and four at `xhigh` (`claude-2`, `-3`,
 `-4`, `-7`), against the baseline in
 [`2026-11-09-model-setup.md`](2026-11-09-model-setup.md). Opus runs at `xhigh`
-everywhere, fix passes at `high`. Squishy has no Sonnet seat.
+for surveys and the judge; its plans, builds and fix passes run at `high` (#8157). Squishy has no Sonnet seat.
 
 ### How hard it is
 
@@ -1144,7 +1159,12 @@ for a medium item, a strong model's (Opus) for a hard item, from any subscriptio
 own included (its adversarial reviewer, a fresh session on its lane), so an item normally ships at
 the end of its [own review run](#the-own-review-run) (on Squishy, of its build or revision run).
 The [after-merge spot-check](#the-after-merge-spot-check)
-measures this self-review.
+measures this self-review. Where it measured it weak, a subscription turns it off (`self_approval:
+false`, #8157, on the four Muse ones): a medium model's approval of its own family's build counts
+toward no tier (`reviewrule.SelfApproval`), so the change goes from its own review run to a final
+audit, which never goes to a medium seat of that family (`plan.ReviewSeat`). From 2026-11-30 to
+2026-12-17 the spot-check found blocking problems in 18 of 54 Muse builds that Muse had approved,
+against 4 of 27 medium Claude builds that Opus had.
 - Votes are kept per commit, one per review, with the voter's tier and subscription
   (`provider`) and the subscription whose run built the commit (`built_by`, "" when no bot run
   did), from the plan job's record, never the model job's. A cleared commit's record keeps
@@ -1843,7 +1863,7 @@ the night bot's, and it spot-checks nothing (`spot_check_every: 0`).
 | Label | Command | What it does |
 |---|---|---|
 | `squishy:build` | `/squishy build` | a plain build (an explicit `build` takes a mode label off) |
-| `squishy:split` | `/squishy split` | an Opus session answers with sub-issues (`prompts/split.md`, `go/internal/split/`), opened as GitHub sub-issues linked by "blocked by", each with its **Plan**, difficulty and the parent's priority, queued `squishy:build` |
+| `squishy:split` | `/squishy split` | an Opus session answers with sub-issues (`prompts/split.md`, `go/internal/split/`), opened as GitHub sub-issues linked by "blocked by", each with its **Plan** (Decisions, **Files to touch** and Acceptance, as a planner's, so the overlap hold and the forbidden-paths hand-over read it, #8032), difficulty and the parent's priority, queued `squishy:build` |
 | `squishy:split-bot` | `/squishy split bot` | the same, queued `bot:build`; the Plan counts as a strong plan |
 
 A split leaves the parent `squishy:tree` with a checklist; once every sub-issue closes, the sweep

@@ -6,8 +6,8 @@
 //! (`script_v0_6_9n`, R767000). The Radiant face is `opponentOnly`: only the opponent's permanents, at the
 //! start of their turn. The hole closes after `permanents` swallowed, the number the Spell resolved with,
 //! so a Degrade or Upgrade moves it (R3561000, R386, R482); the Radiant face closes at the printed 10,
-//! which nothing moves: `permanents` is tuned on the base face only (R1431). Both faces swallow and pull
-//! Dormant piles too (`swallowsDormant`, R7905000); before it, they passed them by (`script_kept_7905`).
+//! which nothing moves: `permanents` is tuned on the base face only (R1431). Both faces swallow
+//! Dormant piles too (R7905000).
 
 use jackioh_engine::prelude::*;
 
@@ -91,7 +91,7 @@ mod tests {
         s.pile(player, "exile").len()
     }
 
-    /// R7905000: stamps the unit in `player`'s lane `lane` Dormant (white-box, as the engine's tests do).
+    /// R7905000: stamps `player`'s unit in lane `lane` Dormant.
     fn dormant_at(s: &mut Scenario, player: PlayerId, lane: i32) -> String {
         let id = s.unit_at(player, lane).id;
         s.card_mut(&id).slumber = Some(Slumber { turns: Some(2) });
@@ -254,8 +254,7 @@ mod tests {
         );
     }
 
-    /// R7905000: the base face exiles a Dormant pile in lane 3 as it opens, and its turn-end pull swallows
-    /// one beside it, the lane beyond following in the same pull. Nothing awakens.
+    /// R7905000: the base face exiles a Dormant pile as it opens and pulls in one beside it, unawakened.
     #[test]
     fn r7905000_base_face_swallows_and_pulls_dormant_piles() {
         let mut s = board(false, "c077-dormant", vec![lane(1), lane(2)], vec![lane(3)]);
@@ -273,8 +272,7 @@ mod tests {
         assert!(s.events_of("awakened").is_empty(), "exiled unawakened");
     }
 
-    /// R7905000: the Radiant face exiles its caster's own Dormant pile in lane 3 and draws the opponent's
-    /// one lane closer at the start of their turn, still Dormant.
+    /// R7905000: the Radiant face exiles its caster's Dormant pile and pulls the opponent's, still Dormant.
     #[test]
     fn r7905000_radiant_face_pulls_the_opponents_dormant_pile_and_swallows_lane_3s() {
         let mut s = board(true, "c077-radiant-dormant", vec![lane(3)], vec![lane(1)]);

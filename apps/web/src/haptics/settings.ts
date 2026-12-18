@@ -1,7 +1,7 @@
 // The vibration switch (R669, issue #259), in this browser's `localStorage` only; nothing here throws.
 
 import { useSyncExternalStore } from "react";
-import { getStored, setStored } from "../net/storage.ts";
+import { readStoredJson, setStored } from "../net/storage.ts";
 import { isRecord } from "../wire/json.ts";
 
 export type HapticsSettings = { vibration: boolean };
@@ -18,12 +18,7 @@ export function parseHapticsSettings(raw: unknown): HapticsSettings {
 }
 
 function load(): HapticsSettings {
-  try {
-    const text = getStored(HAPTICS_SETTINGS_KEY);
-    return text === null ? { ...DEFAULT_HAPTICS_SETTINGS } : parseHapticsSettings(JSON.parse(text));
-  } catch {
-    return { ...DEFAULT_HAPTICS_SETTINGS };
-  }
+  return readStoredJson(HAPTICS_SETTINGS_KEY, parseHapticsSettings, () => ({ ...DEFAULT_HAPTICS_SETTINGS }));
 }
 
 let current: HapticsSettings | null = null;
@@ -67,10 +62,28 @@ export function retryHapticsSettingsPersist(): boolean {
   return !unsaved;
 }
 
+function onStorage(event: StorageEvent): void {
+  // A null key is another tab's `localStorage.clear()`; any other key is not ours.
+  if (typeof event.key === "string" && event.key !== HAPTICS_SETTINGS_KEY) return;
+  const before = current;
+  const wasUnsaved = unsaved;
+  // R6984000: a state-replacing event means nothing this page wrote is owed to storage.
+  current = null;
+  unsaved = false;
+  const next = readHapticsSettings();
+  // `useSyncExternalStore` compares by identity and every load makes a fresh object, so an
+  // unchanged value with nothing owed tells no one; a flipped refusal always tells them.
+  if (!wasUnsaved && before !== null && next.vibration === before.vibration) return;
+  for (const listener of [...listeners]) listener();
+}
+
 export function subscribeHapticsSettings(listener: () => void): () => void {
   listeners.add(listener);
+  // The DOM keeps one listener however many subscribe; it goes when the last one leaves.
+  window.addEventListener("storage", onStorage);
   return () => {
     listeners.delete(listener);
+    if (listeners.size === 0) window.removeEventListener("storage", onStorage);
   };
 }
 
@@ -83,4 +96,9 @@ export function resetHapticsSettingsForTests(): void {
   current = null;
   unsaved = false;
   listeners.clear();
+  try {
+    window.removeEventListener("storage", onStorage);
+  } catch {
+    // No window: nothing was listening.
+  }
 }

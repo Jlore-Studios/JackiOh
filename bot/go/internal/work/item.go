@@ -937,6 +937,27 @@ func (x *Worker) review(cycle int, report *verdicts.BuildReport, results []*gate
 	return x.Review(cycle, report, results, previous, context, maxCycles, role)
 }
 
+// SubagentsOptional and SubagentsRequired are a reviewer's word on subagents (`$subagents` in review.md and
+// spotcheck.md, #8032). A strong reviewer chooses: told to use them on every change, it paid for briefing
+// them on small diffs too. A medium one keeps the lenses as a rule: its approvals are the weak link the
+// after-merge spot-check measures (of the spot-checked medium changes from 2026-11-28 to 2026-12-17, 25 of
+// 39 Muse builds that Muse approved were clean, against 21 of 24 Claude builds that Opus approved).
+var SubagentsOptional = "Subagents are yours to use or not. When the change is large enough that reading " +
+	"it through the lenses below in parallel repays the briefing, give each subagent a complete brief that " +
+	"includes the base commit and asks for evidence, not impressions; a small change is read faster and " +
+	"better by you alone."
+
+var SubagentsRequired = "Use subagents to review in parallel through different lenses (below), each with a " +
+	"complete brief that includes the base commit and asks for evidence, not impressions."
+
+// ReviewSubagents is the reviewer's word on subagents for a seat of `tier`.
+func ReviewSubagents(tier string) string {
+	if tier == "strong" {
+		return SubagentsOptional
+	}
+	return SubagentsRequired
+}
+
 // Review is work.Worker._review.
 func (x *Worker) Review(cycle int, report *verdicts.BuildReport, results []*gates.GateResult, previous []*verdicts.Finding, context string /* = "" */, maxCycles *int /* = None */, role string /* = "review" */) *verdicts.Review {
 	diff, cut := x.Wt.Diff(x.BaseRef, "HEAD", DiffInPrompt)
@@ -975,6 +996,7 @@ func (x *Worker) Review(cycle int, report *verdicts.BuildReport, results []*gate
 		"gates", gatesText,
 		"previous_findings", previousFindings,
 		"diff_note", note, "diff", prompts.Data(diff, "git diff main...HEAD"),
+		"subagents", ReviewSubagents(x.SeatFor(role).Tier),
 	))
 	head := x.Wt.Head()
 	review := &verdicts.Review{Readable: false, Verdict: "unreadable", Findings: []*verdicts.Finding{}}

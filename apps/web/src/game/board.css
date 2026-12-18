@@ -328,6 +328,7 @@
 .power-x {
   color: var(--pal-ink-300);
   font-weight: 700;
+  font-variant-numeric: tabular-nums;
 }
 
 /* R169's badge list beside the hero, and the element `modifierChanged` fades (BUILD M5-T4).
@@ -452,6 +453,7 @@ button.modifier-badge[data-open="true"] {
 }
 
 .hero-tray .hero-counter .hero-counter-n {
+  font-variant-numeric: tabular-nums;
   font-weight: 700;
 }
 
@@ -2808,6 +2810,7 @@ button.modifier-badge[data-open="true"] {
     color: var(--text-dim);
     font-size: var(--type-xs-em);
     font-weight: 700;
+    font-variant-numeric: tabular-nums;
   }
 
   .turn-plate-whose {

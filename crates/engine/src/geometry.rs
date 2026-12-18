@@ -8,6 +8,7 @@ use crate::config::{BLACK_HOLE_CAPACITY, BLACK_HOLE_LANE, UNIT_ZONES};
 use crate::script::EngineSink;
 use crate::state::{CardInstance, GameState, active_first};
 use crate::wire::{PLAYER_IDS, PlayerId, Row, Zone, ZoneRef};
+use crate::zones::BOTH_ROWS;
 use crate::zones::ZoneSlot;
 
 /// R3554003 (S+ #78 Slashed Dream Cries in Red): a board half.
@@ -286,7 +287,7 @@ pub fn swallow_standing(sink: &mut EngineSink<'_>) -> bool {
     let mut swallowed_any = false;
     let mut met: Vec<String> = Vec::new();
     for player in active_first(sink.state) {
-        for row in [Row::Units, Row::Backrow] {
+        for row in BOTH_ROWS {
             let slot = ZoneSlot { player, row, lane };
             let Some(top) = crate::giga::occupant_at(sink.state, slot).cloned() else {
                 continue;
@@ -383,7 +384,7 @@ fn pull(sink: &mut EngineSink<'_>, player: PlayerId) {
     }
     let lane = hole.lane;
     let mut met: Vec<String> = Vec::new();
-    for row in [Row::Units, Row::Backrow] {
+    for row in BOTH_ROWS {
         for from in pull_order(lane) {
             if sink.state.black_hole.is_none() {
                 return;

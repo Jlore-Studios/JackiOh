@@ -81,6 +81,14 @@
 //!    gate's, or is named one-sided with its reason, and both gates reach each shared emitter.
 //!  - Trap types (#7584): no pure crate's code spells out the two kinds `TRAP_TYPES` lists but its home.
 //!  - Backrow types (#7854): nor the three `BACKROW_TYPES` lists.
+//!  - Row pair (#7970): no rules crate (engine, cards, run) spells out the Units-plus-Backrow pair but
+//!    `BOTH_ROWS`' home.
+//!  - Format coverage (#7930): every `Format::ALL` variant holds one `START_FIXTURE_LABELS` entry and
+//!    one `START_FIXTURES` row, so the next format ships its golden fixture in the same patch.
+//!  - AI catches (#7920): every `catch_unwind` under `crates/ai/src`, outside a `#[cfg(test)] mod`, has an
+//!    `AI_CATCHES` entry for its `fn` naming the counting call its handler makes (CLAUDE.md rule 15).
+//!  - One-shot drivers (#8030): every plain one-shot `Command::new(BIN)` under `crates/tools/tests`
+//!    calls the shared `support::jackioh` runner instead of spelling out its own launch (CLAUDE.md rule 15).
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
@@ -6818,14 +6826,17 @@ fn kind_set_lines(text: &str, set: &[&str], waiver: &str) -> Vec<usize> {
     lines
 }
 
-/// The `path:line` hits `scan` finds in the pure crates' `src`, `const_name`'s declaration in its home
+/// The five pure crates, whose `src` the type-list scans read.
+const PURE_CRATES: [&str; 5] = ["engine", "cards", "ai", "run", "shared"];
+
+/// The `path:line` hits `scan` finds in the `src` of `crates`, `const_name`'s declaration in its home
 /// (asserted there once) excepted.
-fn pure_src_hits(home: &str, const_name: &str, scan: fn(&str) -> Vec<usize>) -> Vec<String> {
+fn pure_src_hits(crates: &[&str], home: &str, const_name: &str, scan: fn(&str) -> Vec<usize>) -> Vec<String> {
     let declaration = format!("pub const {const_name}");
     let root = repo();
     let mut read = 0;
     let mut hits = Vec::new();
-    for crate_dir in ["engine", "cards", "ai", "run", "shared"] {
+    for crate_dir in crates {
         let mut files = Vec::new();
         rust_sources(&root.join("crates").join(crate_dir).join("src"), &mut files);
         files.sort();
@@ -6865,7 +6876,7 @@ fn pure_src_hits(home: &str, const_name: &str, scan: fn(&str) -> Vec<usize>) -> 
 #[test]
 fn trap_types_no_pure_crate_spells_out_the_trap_pair() {
     const HOME: &str = "crates/engine/src/catalog.rs";
-    let hits = pure_src_hits(HOME, "TRAP_TYPES", trap_pair_lines);
+    let hits = pure_src_hits(&PURE_CRATES, HOME, "TRAP_TYPES", trap_pair_lines);
     assert!(
         hits.is_empty(),
         "a pure crate spells out the two trap kinds by hand (#7584): read `TRAP_TYPES` ({HOME}), or put `// Not TRAP_TYPES: <reason>` on the line or above it: {hits:#?}"
@@ -6875,7 +6886,7 @@ fn trap_types_no_pure_crate_spells_out_the_trap_pair() {
 #[test]
 fn backrow_types_no_pure_crate_spells_out_the_backrow_triple() {
     const HOME: &str = "crates/engine/src/catalog.rs";
-    let hits = pure_src_hits(HOME, "BACKROW_TYPES", backrow_triple_lines);
+    let hits = pure_src_hits(&PURE_CRATES, HOME, "BACKROW_TYPES", backrow_triple_lines);
     assert!(
         hits.is_empty(),
         "a pure crate spells out the three backrow kinds by hand (#7854): read `BACKROW_TYPES` ({HOME}), or put `// Not BACKROW_TYPES: <reason>` on the line or above it: {hits:#?}"
@@ -6949,6 +6960,111 @@ fn backrow_types_the_scan_finds_each_hand_written_triple_and_passes_supersets() 
     ]
     .join("\n");
     assert_eq!(backrow_triple_lines(&text), [3, 5, 6, 7, 14]);
+}
+
+/// The 1-based lines of `text` outside comments and `#[cfg(test)]` items that spell out the Units-plus-Backrow
+/// pair, in either order, as a closed two-item list, less each one a `// Not BOTH_ROWS: <reason>` waives on
+/// its line or above. A longer list, a lone `Row::Units` and a pair in a comment are no hit.
+fn both_rows_pair_lines(text: &str) -> Vec<usize> {
+    let code = without_test_items(&without_line_comments(text));
+    let mut items: Vec<(usize, usize, &str)> = Vec::new();
+    for variant in ["Units", "Backrow"] {
+        let literal = format!("Row::{variant}");
+        for (at, _) in code.match_indices(&literal) {
+            let end = at + literal.len();
+            let named_alone = !code[..at].chars().next_back().is_some_and(is_identifier)
+                && !code[end..].chars().next().is_some_and(is_identifier);
+            if named_alone {
+                items.push((at, end, variant));
+            }
+        }
+    }
+    items.sort();
+    // `,` alone, or `,` and the second item's path prefix (`crate::wire::`).
+    let comma = |between: &str| {
+        collapsed(between)
+            .strip_prefix(',')
+            .is_some_and(|rest| rest.trim().is_empty() || rest.trim().ends_with("::"))
+    };
+    let raw: Vec<&str> = text.lines().collect();
+    let waived = |line: usize| {
+        raw[line.saturating_sub(2)..line.min(raw.len())].iter().any(|at| {
+            at.split_once("// Not BOTH_ROWS:")
+                .is_some_and(|(_, reason)| !reason.trim().is_empty())
+        })
+    };
+    let mut lines = Vec::new();
+    let mut first = 0;
+    while first + 1 < items.len() {
+        if !comma(&code[items[first].1..items[first + 1].0]) {
+            first += 1;
+            continue;
+        }
+        let mut last = first + 1;
+        while last + 1 < items.len() && comma(&code[items[last].1..items[last + 1].0]) {
+            last += 1;
+        }
+        if last == first + 1
+            && items[first].2 != items[last].2
+            && trap_pair_closed(&code[..items[first].0], ",", &code[items[last].1..])
+        {
+            let line = code[..items[first].0].matches('\n').count() + 1;
+            if !waived(line) {
+                lines.push(line);
+            }
+        }
+        first = last;
+    }
+    lines
+}
+
+#[test]
+fn both_rows_no_rules_crate_spells_out_the_row_pair() {
+    const HOME: &str = "crates/engine/src/zones.rs";
+    // The AI's one occurrence (`crates/ai/src/simulate.rs`) belongs to the AI survey, not this scan.
+    let hits = pure_src_hits(
+        &["engine", "cards", "run"],
+        HOME,
+        "BOTH_ROWS",
+        both_rows_pair_lines,
+    );
+    assert!(
+        hits.is_empty(),
+        "a rules crate spells out the Units-plus-Backrow pair by hand (#7970): read `BOTH_ROWS` ({HOME}), or put `// Not BOTH_ROWS: <reason>` on the line or above it: {hits:#?}"
+    );
+}
+
+#[test]
+fn both_rows_the_scan_finds_each_hand_written_pair_and_passes_supersets() {
+    let text = [
+        "for row in [Row::Units, Row::Backrow] {",
+        "for row in [Row::Backrow, Row::Units] {",
+        "let rows = [",
+        "    Row::Units,",
+        "    Row::Backrow,",
+        "];",
+        "let rows = vec![Row::Units, Row::Backrow];",
+        "let rows = [crate::wire::Row::Units, jackioh_engine::Row::Backrow];",
+        "let rows = [Row::Units, Row::Backrow,];",
+        "// Not BOTH_ROWS: the backrow is tried first",
+        "let rows = [Row::Backrow, Row::Units];",
+        "// Not BOTH_ROWS:",
+        "let rows = [Row::Backrow, Row::Units];",
+        "let rows = [Row::Units, Row::Backrow]; // Not BOTH_ROWS: spelled for a reason",
+        "let rows = [Row::Units, Row::Backrow, Row::Units];",
+        "let rows = [Row::Backrow, Row::Units, Row::Backrow];",
+        "let rows = [Row::Units, Row::Units];",
+        "let at = Slot { row: Row::Units, lane: 1 };",
+        "let at = (Row::Units, 2, Row::Backrow);",
+        "let at = [MyRow::Units, MyRow::Backrow];",
+        "// for row in [Row::Units, Row::Backrow] {",
+        "#[cfg(test)]",
+        "mod tests {",
+        "    const ROWS: [Row; 2] = [Row::Units, Row::Backrow];",
+        "}",
+    ]
+    .join("\n");
+    assert_eq!(both_rows_pair_lines(&text), [1, 2, 4, 7, 8, 9, 13]);
 }
 
 #[test]
@@ -9083,4 +9199,929 @@ fn gate_parity_scanner_finds_a_one_sided_line_and_passes_a_paired_one() {
         converged.iter().any(|problem| problem.contains("on both lines")),
         "{converged:?}"
     );
+}
+
+/// The calls an `AI_CATCHES` entry may name: each counts or keeps the panic it is handed.
+const AI_CATCH_CALLS: [&str; 3] = ["note_sim_panic(", "record_sim_panic(", "panic_message("];
+
+/// (file under `crates/ai/src`, the `fn` holding its catches, how many, the call each handler makes, why).
+const AI_CATCHES: &[(&str, &str, usize, &str, &str)] = &[
+    (
+        "decide.rs",
+        "best_single_step",
+        1,
+        "note_sim_panic(",
+        "a candidate whose step panics is skipped, counted on the decision's counter",
+    ),
+    (
+        "decide.rs",
+        "submitted",
+        1,
+        "note_sim_panic(",
+        "a trial of the submitted action that panics is a refusal, counted (#1429)",
+    ),
+    (
+        "decide.rs",
+        "decide_checked",
+        2,
+        "note_sim_panic(",
+        "a panic in the turn check or the plan is the fallback, counted (#7793)",
+    ),
+    (
+        "duos.rs",
+        "caught_pool_loss",
+        1,
+        "panic_message(",
+        "the loss reads 0 and the message goes back to the caller, which reports it (B32, #1429)",
+    ),
+    (
+        "duos.rs",
+        "caught_passes",
+        1,
+        "panic_message(",
+        "no pass, and the message goes back to the caller, which reports it (B32, #1429)",
+    ),
+    (
+        "duos.rs",
+        "ranked",
+        1,
+        "panic_message(",
+        "cost order, and the message goes back to the caller as the ranking's panic",
+    ),
+    (
+        "duos.rs",
+        "best_step",
+        1,
+        "panic_message(",
+        "the follow-up is skipped and its message kept in `panicked`",
+    ),
+    (
+        "duos.rs",
+        "duos_gate_game_capped",
+        2,
+        "panic_message(",
+        "the AI or the policy that threw ends the game, its message kept as the game's `first_thrown`",
+    ),
+    (
+        "duos.rs",
+        "accept_or_replace",
+        1,
+        "panic_message(",
+        "the reduce that threw is an `Err` carrying its message, which the gate game reports",
+    ),
+    (
+        "evaluate.rs",
+        "settled_raw",
+        1,
+        "note_sim_panic(",
+        "a settle that panics reads as no state, counted on the counter",
+    ),
+    (
+        "lethal.rs",
+        "lethal_hint_counted",
+        1,
+        "note_sim_panic(",
+        "the hint goes dark and the panic is counted on the tally (#7805)",
+    ),
+    (
+        "match_.rs",
+        "play_match_capped",
+        2,
+        "panic_message(",
+        "a controller's or `reduce`'s panic ends the match as a `ThrownError` carrying its message",
+    ),
+    (
+        "reply.rs",
+        "reduce_for",
+        1,
+        "note_sim_panic(",
+        "a reply step that panics is a failed step, counted",
+    ),
+    (
+        "simulate.rs",
+        "best_auto_answer",
+        1,
+        "note_sim_panic(",
+        "an answer that panics is a failure, counted",
+    ),
+    (
+        "simulate.rs",
+        "own_prompt_answered",
+        1,
+        "note_sim_panic(",
+        "a walk of the seat's own prompts that panics answers None, counted",
+    ),
+    (
+        "simulate.rs",
+        "simulate_answering",
+        1,
+        "note_sim_panic(",
+        "a step that panics is a failed simulation, counted",
+    ),
+    (
+        "sweep.rs",
+        "play_sweep_game",
+        2,
+        "panic_message(",
+        "a panic dealing or playing the game is one of the sweep's errors, its message kept",
+    ),
+    (
+        "unstoppable.rs",
+        "unstoppable_lethal_counted",
+        1,
+        "note_sim_panic(",
+        "the concession check answers false and the panic is counted on the tally (#7920)",
+    ),
+];
+
+/// `source` with comments, strings and char literals blanked to spaces, newlines kept.
+fn ai_catch_blank(source: &str) -> Vec<char> {
+    let chars: Vec<char> = source.chars().collect();
+    let mut out = chars.clone();
+    let ident = |c: char| c.is_alphanumeric() || c == '_';
+    let wipe = |out: &mut Vec<char>, from: usize, to: usize| {
+        for slot in out.iter_mut().take(to.min(chars.len())).skip(from) {
+            if *slot != '\n' {
+                *slot = ' ';
+            }
+        }
+    };
+    let at = |i: usize| chars.get(i).copied().unwrap_or('\0');
+    let hashes = |i: usize| (i + 1..chars.len()).take_while(|&j| chars[j] == '#').count();
+    let mut i = 0;
+    while i < chars.len() {
+        let c = chars[i];
+        let starts = i == 0 || !ident(chars[i - 1]) || chars[i - 1] == 'b' && (i < 2 || !ident(chars[i - 2]));
+        let end = if c == '/' && at(i + 1) == '/' {
+            (i..chars.len())
+                .find(|&j| chars[j] == '\n')
+                .unwrap_or(chars.len())
+        } else if c == '/' && at(i + 1) == '*' {
+            let (mut j, mut depth) = (i + 2, 1);
+            while j < chars.len() && depth > 0 {
+                let pair = (chars[j], at(j + 1));
+                depth = match pair {
+                    ('/', '*') => depth + 1,
+                    ('*', '/') => depth - 1,
+                    _ => depth,
+                };
+                j += if matches!(pair, ('/', '*') | ('*', '/')) {
+                    2
+                } else {
+                    1
+                };
+            }
+            j
+        } else if c == 'r' && starts && at(i + 1 + hashes(i)) == '"' {
+            let hashes = hashes(i);
+            let close: Vec<char> = std::iter::once('"')
+                .chain(std::iter::repeat_n('#', hashes))
+                .collect();
+            let mut j = i + 2 + hashes;
+            while j < chars.len() && chars[j..].get(..close.len()) != Some(&close[..]) {
+                j += 1;
+            }
+            j + close.len()
+        } else if c == '"' {
+            let mut j = i + 1;
+            while j < chars.len() && chars[j] != '"' {
+                j += if chars[j] == '\\' { 2 } else { 1 };
+            }
+            j + 1
+        } else if c == '\'' && starts && at(i + 1) == '\\' {
+            (i + 3..chars.len())
+                .find(|&j| chars[j] == '\'')
+                .map_or(i + 1, |j| j + 1)
+        } else if c == '\'' && starts && at(i + 2) == '\'' {
+            i + 3
+        } else {
+            i += 1;
+            continue;
+        };
+        wipe(&mut out, i, end);
+        i = end.min(chars.len());
+    }
+    out
+}
+
+/// The index of each opening and closing delimiter's partner in blanked `code` (`{}`, `()`, `[]`).
+fn ai_catch_partners(code: &[char]) -> BTreeMap<usize, usize> {
+    let mut partners = BTreeMap::new();
+    let mut open = Vec::new();
+    for (i, c) in code.iter().enumerate() {
+        match c {
+            '{' | '(' | '[' => open.push(i),
+            '}' | ')' | ']' => {
+                if let Some(start) = open.pop() {
+                    partners.insert(start, i);
+                    partners.insert(i, start);
+                }
+            }
+            _ => {}
+        }
+    }
+    partners
+}
+
+fn ai_catch_word_at(code: &[char], at: usize, word: &str) -> bool {
+    let ident = |c: &char| c.is_alphanumeric() || *c == '_';
+    let len = word.chars().count();
+    code.get(at..at + len)
+        .is_some_and(|got| got.iter().copied().eq(word.chars()))
+        && (at == 0 || !ident(&code[at - 1]))
+        && code.get(at + len).is_none_or(|c| !ident(c))
+}
+
+fn ai_catch_skip_space(code: &[char], from: usize) -> usize {
+    (from..code.len())
+        .find(|&i| !code[i].is_whitespace())
+        .unwrap_or(code.len())
+}
+
+fn ai_catch_ident(code: &[char], from: usize) -> String {
+    code[from..]
+        .iter()
+        .take_while(|c| c.is_alphanumeric() || **c == '_')
+        .collect()
+}
+
+/// Blanks each `#[cfg(test)]` module of blanked `code` (the attributes after it and its body included).
+fn ai_catch_without_test_mods(code: &mut [char], partners: &BTreeMap<usize, usize>) {
+    let attribute: Vec<char> = "#[cfg(test)]".chars().collect();
+    let mut i = 0;
+    while i < code.len() {
+        if !code[i..].starts_with(&attribute) {
+            i += 1;
+            continue;
+        }
+        let mut at = ai_catch_skip_space(code, i + attribute.len());
+        while code.get(at) == Some(&'#') && code.get(at + 1) == Some(&'[') {
+            at = ai_catch_skip_space(
+                code,
+                partners.get(&(at + 1)).map_or(code.len(), |close| close + 1),
+            );
+        }
+        if ai_catch_word_at(code, at, "mod") {
+            let name = ai_catch_skip_space(code, at + 3);
+            let body = ai_catch_skip_space(code, name + ai_catch_ident(code, name).len());
+            if let Some(&close) = partners.get(&body).filter(|_| code.get(body) == Some(&'{')) {
+                for slot in &mut code[i..=close] {
+                    if *slot != '\n' {
+                        *slot = ' ';
+                    }
+                }
+                i = close;
+            }
+        }
+        i += 1;
+    }
+}
+
+/// The `fn`s of blanked `code` with a body: (name, its `{`, its `}`).
+fn ai_catch_fns(code: &[char], partners: &BTreeMap<usize, usize>) -> Vec<(String, usize, usize)> {
+    let mut fns = Vec::new();
+    for at in (0..code.len()).filter(|&at| ai_catch_word_at(code, at, "fn")) {
+        let name_at = ai_catch_skip_space(code, at + 2);
+        let name = ai_catch_ident(code, name_at);
+        if name.is_empty() {
+            continue;
+        }
+        let mut j = name_at + name.len();
+        while j < code.len() && code[j] != '{' && code[j] != ';' {
+            j = if matches!(code[j], '(' | '[') {
+                partners.get(&j).map_or(code.len(), |close| close + 1)
+            } else {
+                j + 1
+            };
+        }
+        if let Some(&close) = partners.get(&j).filter(|_| code.get(j) == Some(&'{')) {
+            fns.push((name, j, close));
+        }
+    }
+    fns
+}
+
+/// One catch: its line, the `fn` holding it, and whether its handler names each of `AI_CATCH_CALLS`.
+#[derive(Debug, PartialEq)]
+struct AiCatch {
+    line: usize,
+    in_fn: String,
+    calls: Vec<&'static str>,
+}
+
+/// The catches of `source` outside its `#[cfg(test)]` modules. A handler starts past the catch's call
+/// and runs to the next catch or the close of the innermost block holding the catch; a block that is
+/// itself the value of `let x = { … };` hands the catch's result on, so the handler runs past it.
+fn ai_catch_sites(source: &str) -> Vec<AiCatch> {
+    let mut code = ai_catch_blank(source);
+    let partners = ai_catch_partners(&code);
+    ai_catch_without_test_mods(&mut code, &partners);
+    let fns = ai_catch_fns(&code, &partners);
+    let starts: Vec<usize> = (0..code.len())
+        .filter(|&at| ai_catch_word_at(&code, at, "catch_unwind"))
+        .filter(|&at| {
+            let next = ai_catch_skip_space(&code, at + "catch_unwind".len());
+            code.get(next) == Some(&'(') || code[next..].starts_with(&[':', ':'])
+        })
+        .collect();
+    let mut found = Vec::new();
+    for (index, &start) in starts.iter().enumerate() {
+        let open = (start..code.len())
+            .find(|&j| code[j] == '(')
+            .unwrap_or(code.len());
+        let from = partners.get(&open).map_or(code.len(), |close| close + 1);
+        let mut end = code.len();
+        let mut depth = 0usize;
+        let mut j = from;
+        while j < code.len() {
+            match code[j] {
+                '{' => depth += 1,
+                '}' if depth > 0 => depth -= 1,
+                '}' => {
+                    let opened = partners.get(&j).copied().unwrap_or(0);
+                    let before = code[..opened].iter().rposition(|c| !c.is_whitespace());
+                    let bound =
+                        before.is_some_and(|b| code[b] == '=' && b > 0 && !"=!<>".contains(code[b - 1]));
+                    if !(bound && code.get(ai_catch_skip_space(&code, j + 1)) == Some(&';')) {
+                        end = j;
+                        break;
+                    }
+                }
+                _ => {}
+            }
+            j += 1;
+        }
+        let end = starts.get(index + 1).map_or(end, |&next| next.min(end));
+        let handler = &code[from.min(end)..end];
+        let in_fn = fns
+            .iter()
+            .filter(|(_, body, close)| *body < start && start < *close)
+            .max_by_key(|(_, body, _)| *body)
+            .map_or_else(String::new, |(name, _, _)| name.clone());
+        found.push(AiCatch {
+            line: code[..start].iter().filter(|c| **c == '\n').count() + 1,
+            in_fn,
+            calls: AI_CATCH_CALLS
+                .into_iter()
+                .filter(|call| {
+                    (0..handler.len()).any(|at| {
+                        ai_catch_word_at(handler, at, call.trim_end_matches('('))
+                            && handler[at + call.len() - 1..].first() == Some(&'(')
+                    })
+                })
+                .collect(),
+        });
+    }
+    found
+}
+
+/// What `entries` miss on `files` ((path under `crates/ai/src`, source)): an unlisted or silent catch,
+/// named `file:line: text`, an entry whose `fn` holds another number of catches, and a stale entry.
+fn ai_catch_problems(files: &[(String, String)], entries: &[(&str, &str, usize, &str, &str)]) -> Vec<String> {
+    let mut problems = Vec::new();
+    let mut held: BTreeMap<(String, String), usize> = BTreeMap::new();
+    for (file, source) in files {
+        for site in ai_catch_sites(source) {
+            let text = source.lines().nth(site.line - 1).unwrap_or("").trim();
+            let named = format!("{file}:{}: {text}", site.line);
+            let entry = entries
+                .iter()
+                .find(|(f, name, ..)| f == file && *name == site.in_fn);
+            *held.entry((file.clone(), site.in_fn.clone())).or_default() += 1;
+            match entry {
+                None => problems.push(format!(
+                    "{named}: no AI_CATCHES entry names `fn {}`; count what it swallows, then add one",
+                    site.in_fn
+                )),
+                Some((.., call, _)) if !site.calls.contains(call) => {
+                    problems.push(format!("{named}: its handler never calls `{call}`"));
+                }
+                Some(_) => {}
+            }
+        }
+    }
+    for (file, name, count, call, why) in entries {
+        let found = held
+            .get(&((*file).to_string(), (*name).to_string()))
+            .copied()
+            .unwrap_or(0);
+        if found == 0 {
+            problems.push(format!(
+                "AI_CATCHES: `{file}` `fn {name}` holds no catch; drop the entry"
+            ));
+        } else if found != *count {
+            problems.push(format!(
+                "AI_CATCHES: `{file}` `fn {name}` holds {found} catches, not {count}"
+            ));
+        }
+        if !AI_CATCH_CALLS.contains(call) || why.trim().is_empty() {
+            problems.push(format!(
+                "AI_CATCHES: `{file}` `fn {name}` names `{call}`: it must name one of {AI_CATCH_CALLS:?} and a reason"
+            ));
+        }
+    }
+    problems
+}
+
+fn ai_sources() -> Vec<(String, String)> {
+    let root = repo().join("crates/ai/src");
+    let mut paths = Vec::new();
+    rust_sources(&root, &mut paths);
+    paths.sort();
+    paths
+        .iter()
+        .map(|path| {
+            let file = path.strip_prefix(&root).unwrap_or(path);
+            let file = file
+                .components()
+                .map(|part| part.as_os_str().to_string_lossy())
+                .collect::<Vec<_>>()
+                .join("/");
+            let source = fs::read_to_string(path).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
+            (file, source)
+        })
+        .collect()
+}
+
+#[test]
+fn ai_catches_every_catch_unwind_in_the_ai_counts_what_it_swallows() {
+    let problems = ai_catch_problems(&ai_sources(), AI_CATCHES);
+    assert!(
+        problems.is_empty(),
+        "AI catches that swallow a panic uncounted (#7920):\n{}",
+        problems.join("\n")
+    );
+}
+
+#[test]
+fn ai_catches_the_scan_names_a_silent_catch_and_a_stale_entry() {
+    let one = |text: &str| vec![("a.rs".to_string(), text.to_string())];
+    let entry = |name, count, call| ("a.rs", name, count, call, "why");
+    let site = |line, in_fn: &str, calls: Vec<&'static str>| AiCatch {
+        line,
+        in_fn: in_fn.to_string(),
+        calls,
+    };
+    let (note, record, message) = (AI_CATCH_CALLS[0], AI_CATCH_CALLS[1], AI_CATCH_CALLS[2]);
+
+    let files = ai_sources();
+    let reply = &files
+        .iter()
+        .find(|(file, _)| file == "reply.rs")
+        .expect("reply.rs")
+        .1;
+    let entries: Vec<_> = AI_CATCHES.iter().copied().filter(|e| e.0 == "reply.rs").collect();
+    let sites = ai_catch_sites(reply);
+    assert_eq!(sites.len(), 1, "{sites:?}");
+    let reply_file = |text: &str| vec![("reply.rs".to_string(), text.to_string())];
+    assert_eq!(
+        ai_catch_problems(&reply_file(reply), &entries),
+        Vec::<String>::new()
+    );
+    let caught_at: usize = reply.lines().take(sites[0].line).map(|line| line.len() + 1).sum();
+    let counted_at = caught_at + reply[caught_at..].find(note).expect("reply.rs counts its catch");
+    let silent = format!(
+        "{}drop_the_count({}",
+        &reply[..counted_at],
+        &reply[counted_at + note.len()..]
+    );
+    let problems = ai_catch_problems(&reply_file(&silent), &entries);
+    assert!(
+        problems.len() == 1
+            && problems[0].starts_with(&format!("reply.rs:{}: ", sites[0].line))
+            && problems[0].ends_with(&format!("never calls `{note}`")),
+        "{problems:?}"
+    );
+
+    let let_block = "fn f() {\n    let called = {\n        let x = 1;\n        catch_unwind(AssertUnwindSafe(|| g(x)))\n    };\n    if let Err(e) = called {\n        panic_message(e.as_ref());\n    }\n}\n";
+    assert_eq!(ai_catch_sites(let_block), vec![site(4, "f", vec![message])]);
+    let unbound = let_block.replace("    };\n", "    }\n");
+    assert_eq!(ai_catch_sites(&unbound), vec![site(4, "f", vec![])]);
+
+    let two = "fn f() {\n    match catch_unwind(AssertUnwindSafe(t)) {\n        Ok(_) => {}\n        Err(_) => return,\n    }\n    let o = catch_unwind(AssertUnwindSafe(p));\n    o.unwrap_or_else(|p| note_sim_panic(c, p.as_ref()));\n}\n";
+    assert_eq!(
+        ai_catch_sites(two),
+        vec![site(2, "f", vec![]), site(6, "f", vec![note])]
+    );
+    let problems = ai_catch_problems(&one(two), &[entry("f", 2, note)]);
+    assert!(
+        problems.len() == 1 && problems[0].starts_with("a.rs:2: match catch_unwind("),
+        "{problems:?}"
+    );
+
+    let inside = "fn f(a: [u8; 3]) -> bool {\n    let r = catch_unwind(AssertUnwindSafe(|| note_sim_panic(c, p)));\n    r.unwrap_or(false)\n}\n";
+    assert_eq!(ai_catch_sites(inside), vec![site(2, "f", vec![])]);
+
+    let lexed = "fn f<'x>(s: &'x str) {\n    let o = catch_unwind(AssertUnwindSafe(|| g()));\n    let b = '}';\n    let s = \"}} {index} note_sim_panic(\";\n    let r = r#\"} \"panic_message(\" }\"#;\n    // note_sim_panic(\n    /* } record_sim_panic( */\n    'outer: loop { break 'outer; }\n    o.unwrap_or_else(|p| record_sim_panic(&m))\n}\n";
+    assert_eq!(ai_catch_sites(lexed), vec![site(2, "f", vec![record])]);
+    let lexed_silent = lexed.replace("record_sim_panic(&m)", "false");
+    assert_eq!(ai_catch_sites(&lexed_silent), vec![site(2, "f", vec![])]);
+
+    let tests = "use std::panic::catch_unwind;\n#[cfg(test)]\nuse x::y;\nimpl S {\n    fn m(&self) -> i32 {\n        std::panic::catch_unwind(h).unwrap_or(0)\n    }\n}\n#[cfg(test)]\n#[expect(x, reason = \"y\")]\nmod tests {\n    fn t() { catch_unwind(f); }\n}\n";
+    assert_eq!(ai_catch_sites(tests), vec![site(6, "m", vec![])]);
+
+    let silent = "fn f() {\n    catch_unwind(AssertUnwindSafe(g)).unwrap_or(None);\n}\n";
+    let problems = ai_catch_problems(&one(silent), &[]);
+    assert!(
+        problems.len() == 1 && problems[0].contains("a.rs:2: ") && problems[0].contains("names `fn f`"),
+        "{problems:?}"
+    );
+    let problems = ai_catch_problems(&one(silent), &[entry("f", 1, note), entry("gone", 1, note)]);
+    assert!(
+        problems.len() == 2
+            && problems[0].ends_with(&format!("never calls `{note}`"))
+            && problems[1].contains("`fn gone` holds no catch"),
+        "{problems:?}"
+    );
+    let problems = ai_catch_problems(&one(two), &[entry("f", 1, note)]);
+    assert!(
+        problems
+            .iter()
+            .any(|problem| problem.contains("holds 2 catches, not 1")),
+        "{problems:?}"
+    );
+    let problems = ai_catch_problems(&one(let_block), &[entry("f", 1, "drop(")]);
+    assert!(
+        problems
+            .iter()
+            .any(|problem| problem.contains("must name one of")),
+        "{problems:?}"
+    );
+}
+
+/// #7930: the wire ids `format_table!` pins in `crates/engine/src/wire/catalog_types.rs`, one per
+/// `Variant = "id"` row head, in order.
+fn format_table_variants(source: &str) -> Vec<String> {
+    let Some(table) = source.split("format_table![").nth(1) else {
+        return Vec::new();
+    };
+    let table = table.split("];").next().unwrap_or("");
+    table
+        .lines()
+        .filter_map(|line| {
+            let (_, id) = line.split_once('=')?;
+            let id = id.trim().strip_prefix('"')?;
+            id.split_once('"').map(|(id, _)| id.to_string())
+        })
+        .collect()
+}
+
+/// #7930: the entries of `START_FIXTURE_LABELS` in `crates/tools/src/golden.rs`, in order.
+fn start_fixture_labels(source: &str) -> Vec<String> {
+    let Some(labels) = source.split("const START_FIXTURE_LABELS").nth(1) else {
+        return Vec::new();
+    };
+    let Some(array) = labels.split("= [").nth(1) else {
+        return Vec::new();
+    };
+    let array = array.split("];").next().unwrap_or("");
+    array.split('"').skip(1).step_by(2).map(str::to_string).collect()
+}
+
+/// #7930: the `label:` of each `START_FIXTURES` row in `crates/tools/tests/golden.rs`, in order.
+fn start_fixture_rows(source: &str) -> Vec<String> {
+    let Some(rows) = source.split("const START_FIXTURES").nth(1) else {
+        return Vec::new();
+    };
+    let Some(array) = rows.split("= [").nth(1) else {
+        return Vec::new();
+    };
+    let array = array.split("];").next().unwrap_or("");
+    array
+        .lines()
+        .filter_map(|line| {
+            let (_, label) = line.split_once("label:")?;
+            let label = label.trim().strip_prefix('"')?;
+            label.split_once('"').map(|(label, _)| label.to_string())
+        })
+        .collect()
+}
+
+/// #7930: each format the golden fixtures do not pin exactly once. A format with no
+/// `START_FIXTURE_LABELS` entry or no `START_FIXTURES` row runs daily with no golden pin, as Core
+/// did; one wired twice folds twice.
+fn format_coverage_gaps(formats: &[&str], labels: &[&str], rows: &[&str]) -> Vec<String> {
+    let mut gaps = Vec::new();
+    for name in formats.iter().copied() {
+        let held = |list: &[&str]| list.iter().copied().filter(|entry| *entry == name).count();
+        match held(labels) {
+            1 => {}
+            0 => gaps.push(format!(
+                "format `{name}` holds no entry in `START_FIXTURE_LABELS` (crates/tools/src/golden.rs), so its games run with no golden pin (#7930)"
+            )),
+            n => gaps.push(format!(
+                "format `{name}` holds {n} entries in `START_FIXTURE_LABELS` (crates/tools/src/golden.rs), not one (#7930)"
+            )),
+        }
+        match held(rows) {
+            1 => {}
+            0 => gaps.push(format!(
+                "format `{name}` holds no row in `START_FIXTURES` (crates/tools/tests/golden.rs), so its games run with no golden pin (#7930)"
+            )),
+            n => gaps.push(format!(
+                "format `{name}` holds {n} rows in `START_FIXTURES` (crates/tools/tests/golden.rs), not one (#7930)"
+            )),
+        }
+    }
+    gaps
+}
+
+#[test]
+fn every_format_holds_one_start_fixture_label_and_one_start_fixture_row() {
+    let catalog = fs::read_to_string(repo().join("crates/engine/src/wire/catalog_types.rs"))
+        .expect("crates/engine/src/wire/catalog_types.rs");
+    let golden =
+        fs::read_to_string(repo().join("crates/tools/src/golden.rs")).expect("crates/tools/src/golden.rs");
+    let tests = fs::read_to_string(repo().join("crates/tools/tests/golden.rs"))
+        .expect("crates/tools/tests/golden.rs");
+    let formats = format_table_variants(&catalog);
+    assert!(
+        !formats.is_empty(),
+        "the format table moved out of `format_table![...]` in crates/engine/src/wire/catalog_types.rs: update `format_table_variants`"
+    );
+    let labels = start_fixture_labels(&golden);
+    let rows = start_fixture_rows(&tests);
+    let formats: Vec<&str> = formats.iter().map(String::as_str).collect();
+    let labels: Vec<&str> = labels.iter().map(String::as_str).collect();
+    let rows: Vec<&str> = rows.iter().map(String::as_str).collect();
+    let gaps = format_coverage_gaps(&formats, &labels, &rows);
+    assert!(
+        gaps.is_empty(),
+        "a format with no golden fixture: each `Format::ALL` variant holds one `START_FIXTURE_LABELS` entry and one `START_FIXTURES` row (#7930): {gaps:#?}"
+    );
+}
+
+#[test]
+fn the_format_coverage_scan_finds_each_gap() {
+    let table = "\
+format_table![
+    Core = \"core\" { name: \"Core\", sets: [Core] },
+    Classic = \"classic\" { name: \"Classic\", sets: [Core, Classic, ClassicPlus] },
+];
+";
+    assert_eq!(format_table_variants(table), ["core", "classic"]);
+    assert!(format_table_variants("no table here").is_empty());
+    let labels = "\
+const START_FIXTURE_LABELS: [&str; 2] = [
+    \"core\",
+    \"classic\",
+];
+";
+    assert_eq!(start_fixture_labels(labels), ["core", "classic"]);
+    let rows = "\
+const START_FIXTURES: [StartFixture; 2] = [
+    StartFixture {
+        label: \"core\",
+        flags: &[\"--format\", \"core\"],
+    },
+    StartFixture {
+        label: \"classic\",
+        flags: &[\"--format\", \"classic\", \"--core\"],
+    },
+];
+";
+    assert_eq!(start_fixture_rows(rows), ["core", "classic"]);
+    let formats = ["core", "classic"];
+    let wired = ["core", "classic"];
+    assert!(format_coverage_gaps(&formats, &wired, &wired).is_empty());
+    let gaps = format_coverage_gaps(&formats, &["classic"], &wired);
+    assert_eq!(gaps.len(), 1, "{gaps:?}");
+    assert!(
+        gaps[0].contains("`core`") && gaps[0].contains("START_FIXTURE_LABELS"),
+        "{gaps:?}"
+    );
+    let gaps = format_coverage_gaps(&formats, &wired, &["classic"]);
+    assert_eq!(gaps.len(), 1, "{gaps:?}");
+    assert!(
+        gaps[0].contains("`core`") && gaps[0].contains("START_FIXTURES"),
+        "{gaps:?}"
+    );
+    let gaps = format_coverage_gaps(&["core", "fifth"], &["core"], &["core"]);
+    assert_eq!(gaps.len(), 2, "{gaps:?}");
+    assert!(gaps.iter().all(|gap| gap.contains("`fifth`")), "{gaps:?}");
+    let gaps = format_coverage_gaps(&["core"], &["core", "core"], &["core"]);
+    assert_eq!(gaps.len(), 1, "{gaps:?}");
+    assert!(gaps[0].contains("not one"), "{gaps:?}");
+}
+
+/// Whether `statement` passes a non-literal path to a singular `.arg(`: the arena `--out`
+/// (`agent.rs`'s `zero_skill_hashes` passes `out: &Path`), beyond the literal args a one-shot
+/// `support::jackioh` call takes. A `//` comment aside.
+fn oneshot_has_extra_path_arg(statement: &str) -> bool {
+    let mut tail = statement;
+    while let Some(found) = tail.find(".arg(") {
+        let arg = &tail[found + ".arg(".len()..];
+        let mut depth = 1_usize;
+        let mut end = arg.len();
+        for (index, ch) in arg.char_indices() {
+            if ch == '(' {
+                depth += 1;
+            } else if ch == ')' {
+                depth -= 1;
+                if depth == 0 {
+                    end = index;
+                    break;
+                }
+            }
+        }
+        if !arg[..end].trim_start().starts_with('"') {
+            return true;
+        }
+        tail = &arg[end..];
+    }
+    false
+}
+
+/// The exact custom one-shot `Command::new(BIN)` drivers the scan excuses, as
+/// (repo-relative path, enclosing `fn`): line numbers shift, so the key is the site, not
+/// the line (#8103). A genuinely new driver shape adds one entry here with its reason;
+/// anything else carrying piped stdin, `.env(` or an extra path `.arg(` fails until it
+/// joins this list (CLAUDE.md rule 15).
+const ONESHOT_ALLOWLIST: &[(&str, &str)] = &[
+    // Piped-stdin children.
+    ("crates/tools/tests/agent.rs", "spawn_agent"),
+    ("crates/tools/tests/replay.rs", "replay"),
+    ("crates/tools/tests/replay_check.rs", "replay_check"),
+    // An extra root path plus `GIT_TERMINAL_PROMPT`: one statement, so one entry.
+    ("crates/tools/tests/changed_cards.rs", "changed_cards_json"),
+    // Stall, heartbeat and thread environments, driven from a closure inside this test.
+    (
+        "crates/tools/tests/fuzz_json.rs",
+        "fuzz_json_stalled_wave_names_the_seed_and_exits_1",
+    ),
+    // An extra path for the arena `--out`.
+    ("crates/tools/tests/agent.rs", "zero_skill_hashes"),
+];
+
+/// The nearest preceding `fn <name>` item before `before` (a `//`-stripped file
+/// prefix ending at a `Command::new(BIN)` line): the enclosing function, which is what
+/// makes a driver inside a closure (the `fuzz_json.rs` stalled wave's `stalled` closure
+/// inside its test) matchable without parsing closures. Empty when no `fn` precedes it.
+fn oneshot_enclosing_fn(before: &str) -> &str {
+    let bytes = before.as_bytes();
+    let mut last: Option<(usize, usize)> = None;
+    let mut index = 0;
+    while index + 3 <= bytes.len() {
+        let is_fn = before[index..].starts_with("fn ")
+            && (index == 0 || !(bytes[index - 1].is_ascii_alphanumeric() || bytes[index - 1] == b'_'));
+        if is_fn {
+            let rest = &before[index + 3..];
+            let len = rest
+                .find(|c: char| !(c.is_ascii_alphanumeric() || c == '_'))
+                .unwrap_or(rest.len());
+            if len > 0 {
+                last = Some((index, len));
+            }
+            index += 3;
+        } else {
+            index += before[index..].chars().next().map_or(1, |c| c.len_utf8());
+        }
+    }
+    match last {
+        Some((start, len)) => &before[start + 3..start + 3 + len],
+        None => "",
+    }
+}
+
+/// Every one-shot `Command::new(BIN)` driver in the small binary-driving tests that the
+/// shared runner does not cover, as `<path>:<line>` of its `Command::new(BIN)` line
+/// (#8030, #8103): a statement to the next `;` that either could call the shared
+/// `support::jackioh` runner (no piped stdin, no `.env(`, no extra path `.arg(`), or
+/// carries one of those three custom shapes without an allowlist entry naming its
+/// (file, enclosing `fn`). `support.rs` says each binary-driving test file includes the
+/// shared module instead of carrying its own copies, so a `Command::new(BIN)` statement
+/// in a file without `#[path = "support.rs"]` fails too: the next custom plumbing lands
+/// in the helper or the allowlist, never in a third copy. Only `acceptance.rs` (its own
+/// `BIN` and custom harnesses: the recursive help walk, the scratch-root, shellcheck,
+/// git and sh drivers) and `support.rs` (the shared runner's definition, not a copy)
+/// are carved out by name.
+fn oneshot_plain_drivers(path: &str, text: &str) -> Vec<String> {
+    if Path::new(path).file_name().is_some_and(|name| {
+        // `acceptance.rs` drives the binary through its own harnesses, and `support.rs` is the
+        // shared runner's home: its `Command::new(BIN)` is the definition the scan holds, not a copy.
+        name == "acceptance.rs" || name == "support.rs"
+    }) {
+        return Vec::new();
+    }
+    let has_marker = text.contains("#[path = \"support.rs\"]");
+    let code: Vec<&str> = text
+        .lines()
+        .map(|line| line.split("//").next().unwrap_or(""))
+        .collect();
+    let joined = code.join("\n");
+    const MARK: &str = "Command::new(BIN)";
+    let mut drivers = Vec::new();
+    let mut search = 0;
+    while let Some(found) = joined[search..].find(MARK) {
+        let start = search + found;
+        let end = joined[start..]
+            .find(';')
+            .map_or(joined.len(), |semi| start + semi);
+        let statement = &joined[start..end];
+        search = end;
+        let enclosing = oneshot_enclosing_fn(&joined[..start]);
+        let custom = {
+            let piped_stdin =
+                statement.contains(".stdin(") && (statement.contains("piped") || statement.contains("Stdio"));
+            piped_stdin || statement.contains(".env(") || oneshot_has_extra_path_arg(statement)
+        };
+        if custom && has_marker && ONESHOT_ALLOWLIST.contains(&(path, enclosing)) {
+            continue;
+        }
+        let line = joined[..start].matches('\n').count() + 1;
+        drivers.push(format!("{path}:{line}"));
+    }
+    drivers
+}
+
+#[test]
+fn oneshot_each_plain_driver_uses_the_shared_runner() {
+    let root = repo();
+    let mut files = Vec::new();
+    rust_sources(&root.join("crates/tools/tests"), &mut files);
+    assert!(!files.is_empty(), "no test files found under crates/tools/tests");
+    let mut drivers = Vec::new();
+    for file in &files {
+        let text = fs::read_to_string(file).unwrap_or_default();
+        let path = file.strip_prefix(&root).unwrap_or(file).display().to_string();
+        drivers.extend(oneshot_plain_drivers(&path, &text));
+    }
+    drivers.sort();
+    assert!(
+        drivers.is_empty(),
+        "a one-shot `Command::new(BIN)` driver outside the shared runner (#8030, #8103): each binary-driving test file includes the shared module so the next change to that plumbing lands in one place; a genuinely new driver shape adds one allowlist entry (file, enclosing `fn`, reason) to `ONESHOT_ALLOWLIST`: {drivers:?}"
+    );
+}
+
+#[test]
+fn oneshot_the_scan_flags_a_plain_driver_and_passes_each_carve_out() {
+    let module = "#[path = \"support.rs\"]\nmod support;\nuse support::BIN;\n";
+    let plain = format!(
+        "{module}#[test]\nfn planted() {{\n    let output = Command::new(BIN)\n        .args([\"fuzz\", \"--daily\", \"1/1\"])\n        .output()\n        .expect(\"jackioh runs\");\n}}\n"
+    );
+    // A custom shape outside the allowlist: an extra path `.arg(` in a new location.
+    let unlisted_path_arg = format!(
+        "{module}fn planted_extra(out: &std::path::Path) {{\n    let output = Command::new(BIN)\n        .args([\"arena\", \"--a\", \"self\"])\n        .arg(out)\n        .output()\n        .expect(\"jackioh runs\");\n}}\n"
+    );
+    // A `BIN` driver in a file that never adopted the shared module.
+    let marker_less = "fn driving_without_support() {\n    let output = Command::new(BIN)\n        .args([\"fuzz\", \"--daily\", \"1/1\"])\n        .output()\n        .expect(\"jackioh runs\");\n}\n";
+    let failing = [
+        ("crates/tools/tests/fuzz_daily.rs", plain.as_str()),
+        ("crates/tools/tests/fuzz_daily.rs", unlisted_path_arg.as_str()),
+        ("crates/tools/tests/think.rs", marker_less),
+    ];
+    let mut drivers = Vec::new();
+    for (path, text) in &failing {
+        drivers.extend(oneshot_plain_drivers(path, text));
+    }
+    drivers.sort();
+    assert_eq!(
+        drivers,
+        [
+            "crates/tools/tests/fuzz_daily.rs:5",
+            "crates/tools/tests/fuzz_daily.rs:6",
+            "crates/tools/tests/think.rs:2",
+        ],
+        "the scan flags the planted plain driver, the planted extra-path driver outside the allowlist, and the marker-less `BIN` driver: {drivers:?}"
+    );
+
+    // Each of the six allowlisted sites passes unchanged, with the shared-module marker
+    // present and its exact (file, enclosing `fn`).
+    let spawn = format!(
+        "{module}fn spawn_agent() -> Session {{\n    let mut child = Command::new(BIN)\n        .arg(\"agent\")\n        .stdin(Stdio::piped())\n        .stdout(Stdio::piped())\n        .spawn()\n        .expect(\"start `jackioh agent`\");\n}}\n"
+    );
+    let replay = format!(
+        "{module}fn replay(stdin: &str) -> Output {{\n    let mut child = Command::new(BIN)\n        .arg(\"replay\")\n        .stdin(Stdio::piped())\n        .stdout(Stdio::piped())\n        .spawn()\n        .expect(\"start `jackioh replay`\");\n}}\n"
+    );
+    let replay_check = format!(
+        "{module}fn replay_check(stdin: &str) -> Output {{\n    let mut child = Command::new(BIN)\n        .arg(\"replay-check\")\n        .stdin(Stdio::piped())\n        .stdout(Stdio::piped())\n        .spawn()\n        .expect(\"start `jackioh replay-check`\");\n}}\n"
+    );
+    let changed_cards = format!(
+        "{module}fn changed_cards_json(root: &Path) -> Map<String, Value> {{\n    let output = Command::new(BIN)\n        .args([\"changed-cards\", \"--json\", \"--root\"])\n        .arg(root)\n        .env(\"GIT_TERMINAL_PROMPT\", \"0\")\n        .output()\n        .expect(\"jackioh runs\");\n}}\n"
+    );
+    let stalled = format!(
+        "{module}fn fuzz_json_stalled_wave_names_the_seed_and_exits_1() {{\n    let stalled = || {{\n        let output: Output = Command::new(BIN)\n            .args([\"fuzz\", \"--from\", \"1\"])\n            .env(\"JACKIOH_SEED_STALL_BOUND_SECS\", \"0\")\n            .env(\"JACKIOH_SEED_HEARTBEAT_SECS\", \"0.01\")\n            .env(\"RAYON_NUM_THREADS\", \"2\")\n            .output()\n            .expect(\"jackioh runs\");\n    }};\n}}\n"
+    );
+    let hashes = format!(
+        "{module}fn zero_skill_hashes(b: &str, out: &std::path::Path) -> Vec<Value> {{\n    let output = Command::new(BIN)\n        .args([\"arena\", \"--a\", \"self\", \"--b\", b])\n        .arg(out)\n        .output()\n        .expect(\"run `jackioh arena`\");\n}}\n"
+    );
+    let allowed = [
+        ("crates/tools/tests/agent.rs", spawn.as_str()),
+        ("crates/tools/tests/replay.rs", replay.as_str()),
+        ("crates/tools/tests/replay_check.rs", replay_check.as_str()),
+        ("crates/tools/tests/changed_cards.rs", changed_cards.as_str()),
+        ("crates/tools/tests/fuzz_json.rs", stalled.as_str()),
+        ("crates/tools/tests/agent.rs", hashes.as_str()),
+    ];
+    for (path, text) in &allowed {
+        let drivers = oneshot_plain_drivers(path, text);
+        assert!(
+            drivers.is_empty(),
+            "the allowlisted site `{path}` passes unchanged: {drivers:?}"
+        );
+    }
+
+    // The filename carve-outs stay silent.
+    assert!(oneshot_plain_drivers("crates/tools/tests/acceptance.rs", &plain).is_empty());
+    assert!(oneshot_plain_drivers("crates/tools/tests/support.rs", &plain).is_empty());
 }

@@ -13,3 +13,297 @@ export function cardsWord(count: number, opts?: { dot?: boolean }): string {
   if (opts?.dot === true) return count === 1 ? t("· {count} card", n) : t("· {count} cards", n);
   return count === 1 ? t("{count} card", n) : t("{count} cards", n);
 }
+
+export function decksWord(count: number): string {
+  const n = { count: formatNumber(count) };
+  return count === 1 ? t("{count} deck", n) : t("{count} decks", n);
+}
+
+export function usesLeftWord(usesLeft: number): string {
+  const n = { count: formatNumber(usesLeft) };
+  return usesLeft === 1 ? t("{count} use left this turn", n) : t("{count} uses left this turn", n);
+}
+
+export function cooldownTurnsWord(turns: number): string {
+  const n = { count: formatNumber(turns) };
+  return turns === 1 ? t("cooling down: {count} more turn", n) : t("cooling down: {count} more turns", n);
+}
+
+export function turnEndsWord(side: "you" | "opponent", seconds: number): string {
+  const n = { count: formatNumber(seconds) };
+  if (side === "you") {
+    return seconds === 1 ? t("Your turn ends in {count} second", n) : t("Your turn ends in {count} seconds", n);
+  }
+  return seconds === 1 ? t("Their turn ends in {count} second", n) : t("Their turn ends in {count} seconds", n);
+}
+
+export function reconnectGraceWord(side: "you" | "opponent", seconds: number): string {
+  const n = { count: formatNumber(seconds) };
+  if (side === "you") {
+    return seconds === 1
+      ? t("You are reconnecting, {count} second left", n)
+      : t("You are reconnecting, {count} seconds left", n);
+  }
+  return seconds === 1
+    ? t("Opponent reconnecting, {count} second left", n)
+    : t("Opponent reconnecting, {count} seconds left", n);
+}
+
+export function pileLabelWord(title: string, count: number, order: string | undefined): string {
+  const shown = formatNumber(count);
+  if (order === undefined) {
+    return count === 1 ? t("{title}: {count} card. Show them", { title, count: shown }) : t("{title}: {count} cards. Show them", { title, count: shown });
+  }
+  const lower = order.toLowerCase();
+  return count === 1
+    ? t("{title}: {count} card, {order}. Show them", { title, count: shown, order: lower })
+    : t("{title}: {count} cards, {order}. Show them", { title, count: shown, order: lower });
+}
+
+export function pileCountWord(title: string, count: number): string {
+  const n = { title, count: formatNumber(count) };
+  return count === 1 ? t("{title}: {count} card", n) : t("{title}: {count} cards", n);
+}
+
+export function tradesLeftWord(left: number): string {
+  const n = { left: formatNumber(left) };
+  return left === 1 ? t("{left} Trade left", n) : t("{left} Trades left", n);
+}
+
+export function activeModifiersWord(count: number): string {
+  const n = { count: formatNumber(count) };
+  return count === 1 ? t("{count} active modifier", n) : t("{count} active modifiers", n);
+}
+
+export function moreEffectsWord(hidden: number): string {
+  const n = { count: formatNumber(hidden) };
+  return hidden === 1 ? t("{count} more effect", n) : t("{count} more effects", n);
+}
+
+export function plagueCounterWord(tokens: number, where: string | null): string {
+  const n = formatNumber(tokens);
+  if (where === null) return tokens === 1 ? t("Spend {n} Plague Counter", { n }) : t("Spend {n} Plague Counters", { n });
+  return tokens === 1
+    ? t("Spend {n} Plague Counter ({where})", { n, where })
+    : t("Spend {n} Plague Counters ({where})", { n, where });
+}
+
+export function changedCardsWord(count: number, version: string): string {
+  const n = { count: formatNumber(count), version };
+  return count === 1 ? t("{count} card changed in {version}", n) : t("{count} cards changed in {version}", n);
+}
+
+export function conflictCardsWord(count: number, names: string): string {
+  const n = { count: formatNumber(count), names };
+  return count === 1
+    ? t("{count} card here is also in {names}. They stay until you take them out.", n)
+    : t("{count} cards here are also in {names}. They stay until you take them out.", n);
+}
+
+export function extraCopiesWord(count: number, max: number, names: string): string {
+  const n = { count: formatNumber(count), max: formatNumber(max), names };
+  return count === 1
+    ? t("Left out {count} extra copy (a deck holds {max} of each card): {names}.", n)
+    : t("Left out {count} extra copies (a deck holds {max} of each card): {names}.", n);
+}
+
+export function keepCardsWord(keep: number): string {
+  const n = { count: formatNumber(keep) };
+  return keep === 1 ? t("Keep {count} card", n) : t("Keep {count} cards", n);
+}
+
+export function recordGamesWord(games: number): string {
+  const n = { n: formatNumber(games) };
+  return games === 1 ? t("{n} game", n) : t("{n} games", n);
+}
+
+export function familiarGamesWord(n: number, total: number): string {
+  const at = { n: formatNumber(n), m: formatNumber(total) };
+  return total === 1 ? t("in {n} of your {m} game", at) : t("in {n} of your {m} games", at);
+}
+
+export function differentCardsWord(count: number): string {
+  const n = { n: formatNumber(count) };
+  return count === 1 ? t("{n} different card played", n) : t("{n} different cards played", n);
+}
+
+export function enemiesDownWord(count: number): string {
+  const n = { n: formatNumber(count) };
+  return count === 1 ? t("took down {n} enemy", n) : t("took down {n} enemies", n);
+}
+
+export function enemiesFrozenWord(count: number): string {
+  const n = { n: formatNumber(count) };
+  return count === 1 ? t("froze {n} enemy", n) : t("froze {n} enemies", n);
+}
+
+export function enemiesShatteredWord(count: number): string {
+  const n = { n: formatNumber(count) };
+  return count === 1 ? t("shattered {n} frozen enemy", n) : t("shattered {n} frozen enemies", n);
+}
+
+export function playsColdWord(count: number): string {
+  const n = { n: formatNumber(count) };
+  return count === 1 ? t("stopped {n} play cold", n) : t("stopped {n} plays cold", n);
+}
+
+export function starshipsWord(count: number): string {
+  const n = { n: formatNumber(count) };
+  return count === 1 ? t("flew in {n} launched Starship", n) : t("flew in {n} launched Starships", n);
+}
+
+export function streakWord(count: number): string {
+  const n = { n: formatNumber(count) };
+  return count === 1 ? t("best streak: {n} win", n) : t("best streak: {n} wins", n);
+}
+
+export function marathonWord(count: number): string {
+  const n = { n: formatNumber(count) };
+  return count === 1 ? t("longest game: {n} turn", n) : t("longest game: {n} turns", n);
+}
+
+export function medianTurnsWord(turns: number): string {
+  const n = { turns: formatNumber(turns) };
+  return turns === 1 ? t("Median {turns} turn", n) : t("Median {turns} turns", n);
+}
+
+export function changesWord(count: number): string {
+  const n = { n: formatNumber(count) };
+  return count === 1 ? t("{n} change", n) : t("{n} changes", n);
+}
+
+export function patchGamesWord(games: number): string {
+  const n = { games: formatNumber(games) };
+  return games === 1 ? t("{games} game", n) : t("{games} games", n);
+}
+
+export function parenGamesWord(games: number): string {
+  const n = { games: formatNumber(games) };
+  return games === 1 ? t("({games} game)", n) : t("({games} games)", n);
+}
+
+export function acrossPatchesWord(patches: number): string {
+  const n = { n: formatNumber(patches) };
+  return patches === 1 ? t("across {n} patch", n) : t("across {n} patches", n);
+}
+
+export function daysWord(days: number): string {
+  const n = { count: formatNumber(days) };
+  return days === 1 ? t("{count} day", n) : t("{count} days", n);
+}
+
+export function daysPerMoveWord(days: number): string {
+  const n = { count: formatNumber(days) };
+  return days === 1 ? t("{count} day per move", n) : t("{count} days per move", n);
+}
+
+export function boostsWord(count: number): string {
+  const n = { count: formatNumber(count) };
+  return count === 1 ? t("{count} boost", n) : t("{count} boosts", n);
+}
+
+export function assaultAttemptsWord(date: string, best: number, attempts: number): string {
+  const n = { date, best: formatNumber(best), attempts: formatNumber(attempts) };
+  return attempts === 1
+    ? t("{date} · Best level {best} · {attempts} attempt", n)
+    : t("{date} · Best level {best} · {attempts} attempts", n);
+}
+
+export function deckCardsWord(name: string, count: number): string {
+  const n = { name, count: formatNumber(count) };
+  return count === 1 ? t("{name}: {count} card", n) : t("{name}: {count} cards", n);
+}
+
+export function pipsWord(pips: number): string {
+  const n = { n: formatNumber(pips) };
+  return pips === 1 ? t("{n} pip", n) : t("{n} pips", n);
+}
+
+export function turnsWord(turns: number): string {
+  const n = { turns: formatNumber(turns) };
+  return turns === 1 ? t("{turns} turn", n) : t("{turns} turns", n);
+}
+
+export function linesWord(lines: number): string {
+  return lines === 1 ? t("{lines} line", { lines }) : t("{lines} lines", { lines });
+}
+
+export function pointsWord(points: number | string): string {
+  return points === 1 ? t("{points} pt", { points }) : t("{points} pts", { points });
+}
+
+export function codeLinesWord(loc: number): string {
+  const n = { n: formatNumber(loc) };
+  return loc === 1 ? t("{n} line of code", n) : t("{n} lines of code", n);
+}
+
+export function patchCountWord(count: number): string {
+  const n = { n: formatNumber(count) };
+  return count === 1 ? t("{n} patch", n) : t("{n} patches", n);
+}
+
+export function snapshotCountWord(count: number): string {
+  const n = { n: formatNumber(count) };
+  return count === 1 ? t("{n} snapshot", n) : t("{n} snapshots", n);
+}
+
+export function copyNameWord(base: string, number: number): string {
+  return number === 1 ? t("{name} (copy)", { name: base }) : t("{name} (copy {number})", { name: base, number });
+}
+
+export function assaultTurnsWord(turns: number): string {
+  const n = { turns: formatNumber(turns) };
+  return turns === 1
+    ? t("You cleared today's Infinite Assault in {turns} turn.", n)
+    : t("You cleared today's Infinite Assault in {turns} turns.", n);
+}
+
+export function copiesWord(count: number): string {
+  const n = { count: formatNumber(count) };
+  return count === 1
+    ? t("Collect {count} copy of this card to buy its looks", n)
+    : t("Collect {count} copies of this card to buy its looks", n);
+}
+
+export function handCardsWord(hand: number): string {
+  const n = { count: formatNumber(hand) };
+  return hand === 1 ? t("{count} card in hand", n) : t("{count} cards in hand", n);
+}
+
+export function readyBackWord(back: number): string {
+  const n = { count: formatNumber(back) };
+  return back === 1
+    ? t("You're ready. {count} card goes back and is redrawn once your opponent is ready too.", n)
+    : t("You're ready. {count} cards go back and are redrawn once your opponent is ready too.", n);
+}
+
+export function placementPlayersWord(count: number): string {
+  const n = { n: formatNumber(count) };
+  return count === 1
+    ? t("{n} player is still playing placements.", n)
+    : t("{n} players are still playing placements.", n);
+}
+
+export function recentGamesWord(games: number): string {
+  const n = { count: formatNumber(games) };
+  return games === 1 ? t("{count} game played in the last hour", n) : t("{count} games played in the last hour", n);
+}
+
+export function yourMoveWord(count: number): string {
+  const n = { count: formatNumber(count) };
+  return count === 1 ? t("Your move in {count} game", n) : t("Your move in {count} games", n);
+}
+
+export function outputsHiddenWord(hidden: number): string {
+  const n = { count: formatNumber(hidden) };
+  return hidden === 1
+    ? t("{count} output hidden: not enough games", n)
+    : t("{count} outputs hidden: not enough games", n);
+}
+
+export function outcomesHiddenWord(hidden: number): string {
+  const n = { count: formatNumber(hidden) };
+  return hidden === 1
+    ? t("{count} outcome from another edition hidden", n)
+    : t("{count} outcomes from other editions hidden", n);
+}

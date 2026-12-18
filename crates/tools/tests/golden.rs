@@ -1,7 +1,7 @@
 //! `golden record` then `golden check` on the built `jackioh` (#1641, #2578): five recorded games replay
 //! clean, and a state hash doctored in the first is named by seed, step, hash and action, with exit 1;
 //! `--force` puts the cards named in both decks of every game recorded (#559); `golden check` with no file
-//! folds the hotseat, co-op, handicapped, run-start, dealt, last-boards, Glitch-boards, classic, meditative and stinkyscape fixtures alone; `--start` and `--format` record a dungeon
+//! folds the hotseat, co-op, handicapped, run-start, dealt, last-boards, Glitch-boards, core, classic, meditative and stinkyscape fixtures alone; `--start` and `--format` record a dungeon
 //! fight, dealt seats, last boards, Glitch boards or a format game that replays clean and names a doctored hash
 //! (#7332); and `golden bless`, retired, fails pointing to `golden record`.
 
@@ -13,12 +13,16 @@ use serde_json::Value;
 use jackioh_engine::testkit::golden::{DUOS_HASH, HOTSEAT_HASH};
 
 #[path = "fixtures/hashes.rs"]
-mod hashes;
+pub mod hashes;
 
 #[path = "support.rs"]
 pub mod support;
 
-use hashes::{HANDICAP_HASH, HANDICAP_SEED};
+use hashes::{
+    CLASSIC_HASH, CORE_HASH, DEALT_HASH, GLITCH_BOARDS_HASH, HANDICAP_HASH, HANDICAP_SEED, LAST_BOARDS_HASH,
+    MEDITATIVE_HASH, RUN_START_HASH, RUN_START_SEED, START_FIXTURE_SEED, STINKYSCAPE_FIXTURE_SEED,
+    STINKYSCAPE_HASH,
+};
 use support::{jackioh, scratch, stderr, stdout};
 
 const FORCED: [&str; 2] = ["core-055", "core-024"];
@@ -225,7 +229,7 @@ fn golden_check_names_a_record_outside_the_golden_seed_range_and_exits_1() {
 }
 
 #[test]
-fn golden_check_with_no_file_folds_the_ten_pinned_fixtures_alone_and_exits_0() {
+fn golden_check_with_no_file_folds_the_eleven_pinned_fixtures_alone_and_exits_0() {
     let output = jackioh(&["golden", "check"]);
     let out = stdout(&output);
     assert!(output.status.success(), "{out}{}", stderr(&output));
@@ -255,9 +259,6 @@ fn golden_check_with_no_file_folds_the_ten_pinned_fixtures_alone_and_exits_0() {
 }
 
 const RUN_START_FIXTURE: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/runstart-golden.json");
-/// golden.rs's `RUN_START_FIXTURE_SEED` and `RUN_START_HASH`, which a test outside the bin cannot read.
-const RUN_START_SEED: &str = "58";
-const RUN_START_HASH: &str = "8bd8bdd6";
 
 #[test]
 fn golden_check_file_replays_the_run_start_fixture_identically() {
@@ -297,8 +298,8 @@ fn golden_record_run_start_core_regenerates_the_run_start_fixture_byte_for_byte(
     let _ = fs::remove_dir_all(&dir);
 }
 
-/// A pinned start or format record: golden.rs's seed and `*_HASH` of each, which a test outside the bin cannot
-/// read, the file, and the flags of the `golden record` that regenerates it (#7646, #7751).
+/// A pinned start or format record: its seed and `*_HASH` from `hashes`, the file, and the flags of the
+/// `golden record` that regenerates it (#7646, #7751).
 struct StartFixture {
     label: &'static str,
     file: &'static str,
@@ -307,53 +308,54 @@ struct StartFixture {
     flags: &'static [&'static str],
 }
 
-/// golden.rs's `START_FIXTURE_SEED`.
-const START_FIXTURE_SEED: &str = "1";
-
-/// golden.rs's `STINKYSCAPE_FIXTURE_SEED`.
-const STINKYSCAPE_FIXTURE_SEED: &str = "19";
-
-const START_FIXTURES: [StartFixture; 6] = [
+const START_FIXTURES: [StartFixture; 7] = [
     StartFixture {
         label: "dealt",
         file: "dealt-golden.json",
         seed: START_FIXTURE_SEED,
-        hash: "a6ed2258",
+        hash: DEALT_HASH,
         flags: &["--start", "dealt", "--core"],
     },
     StartFixture {
         label: "last-boards",
         file: "lastboards-golden.json",
         seed: START_FIXTURE_SEED,
-        hash: "63a497f0",
+        hash: LAST_BOARDS_HASH,
         flags: &["--start", "last-boards", "--core"],
     },
     StartFixture {
         label: "glitch-boards",
         file: "glitchboards-golden.json",
         seed: START_FIXTURE_SEED,
-        hash: "f06a77f3",
+        hash: GLITCH_BOARDS_HASH,
         flags: &["--start", "glitch-boards", "--core"],
+    },
+    StartFixture {
+        label: "core",
+        file: "core-golden.json",
+        seed: START_FIXTURE_SEED,
+        hash: CORE_HASH,
+        flags: &["--format", "core"],
     },
     StartFixture {
         label: "classic",
         file: "classic-golden.json",
         seed: START_FIXTURE_SEED,
-        hash: "bbc33b0e",
+        hash: CLASSIC_HASH,
         flags: &["--format", "classic", "--core"],
     },
     StartFixture {
         label: "meditative",
         file: "meditative-golden.json",
         seed: START_FIXTURE_SEED,
-        hash: "56508b9c",
+        hash: MEDITATIVE_HASH,
         flags: &["--format", "meditative", "--core"],
     },
     StartFixture {
         label: "stinkyscape",
         file: "stinkyscape-golden.json",
         seed: STINKYSCAPE_FIXTURE_SEED,
-        hash: "6724939e",
+        hash: STINKYSCAPE_HASH,
         flags: &["--format", "stinkyscape"],
     },
 ];

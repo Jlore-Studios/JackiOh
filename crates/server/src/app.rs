@@ -7,6 +7,7 @@
 use std::future::Future;
 use std::net::{Ipv4Addr, Ipv6Addr, SocketAddr};
 use std::pin::Pin;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, OnceLock};
 use std::time::Duration;
 
@@ -15,6 +16,7 @@ use axum::Router;
 use axum::extract::Request;
 use axum::response::Response;
 use indexmap::IndexMap;
+use jackioh_shared::bot_api::BotScope;
 use tokio::task::JoinHandle;
 
 use crate::actor;
@@ -25,6 +27,12 @@ use crate::auth::{Auth, E2eAuth, SupabaseAuth, SupabaseAuthInput};
 use crate::db;
 use crate::env::{self, Env};
 use crate::loops;
+
+static NEXT_UPGRADE_SCOPE: AtomicU64 = AtomicU64::new(1);
+
+pub fn mint_upgrade_scope() -> u64 {
+    NEXT_UPGRADE_SCOPE.fetch_add(1, Ordering::Relaxed)
+}
 
 /// The server (SURFACE §11.2); its memory is per app, so tests never share it.
 pub struct App {
@@ -87,6 +95,11 @@ pub struct App {
     pub daily: crate::daily::DailyState,
     /// R6081000: the open days' peaks, in memory.
     pub peaks: crate::admin::peaks::Peaks,
+    /// §9.14, R7858001: whether bot tokens are minted and accepted (`config::BOT_API_LIVE`).
+    pub bot_api_live: bool,
+    /// R7858005: each bot token's own allowance, beside its account's in `limiter`.
+    pub bot_limiter: api::http::RateLimiter,
+    pub upgrade_scope: u64,
 }
 
 // The clock
@@ -232,6 +245,86 @@ pub static ROUTES: &[Route] = &[
         h!(api::auth::delete_account),
     ),
     ("GET", "/api/auth/me", AuthLevel::User, h!(api::auth::get_me)),
+    // §9.14, R7858003: a person's bot tokens.
+    (
+        "POST",
+        "/api/account/bots",
+        AuthLevel::Active,
+        h!(crate::bot_api::account::post_bot),
+    ),
+    (
+        "GET",
+        "/api/account/bots",
+        AuthLevel::Active,
+        h!(crate::bot_api::account::get_bots),
+    ),
+    (
+        "DELETE",
+        "/api/account/bots/:id",
+        AuthLevel::Active,
+        h!(crate::bot_api::account::delete_bot),
+    ),
+    // §9.14, R7858002: the bot facade, each route its token's scope.
+    (
+        "GET",
+        "/api/bot/v1/me",
+        AuthLevel::Bot(BotScope::AccountRead),
+        h!(crate::bot_api::facade::get_me),
+    ),
+    (
+        "GET",
+        "/api/bot/v1/collection",
+        AuthLevel::Bot(BotScope::AccountRead),
+        h!(crate::bot_api::facade::get_collection),
+    ),
+    (
+        "GET",
+        "/api/bot/v1/wallet",
+        AuthLevel::Bot(BotScope::AccountRead),
+        h!(crate::bot_api::facade::get_wallet),
+    ),
+    (
+        "GET",
+        "/api/bot/v1/quests",
+        AuthLevel::Bot(BotScope::AccountRead),
+        h!(crate::bot_api::facade::get_quests),
+    ),
+    (
+        "POST",
+        "/api/bot/v1/quests/:questId/replace",
+        AuthLevel::Bot(BotScope::EconomyWrite),
+        h!(crate::bot_api::facade::post_replace_quest),
+    ),
+    (
+        "GET",
+        "/api/bot/v1/decks",
+        AuthLevel::Bot(BotScope::AccountRead),
+        h!(crate::bot_api::facade::get_decks),
+    ),
+    (
+        "PUT",
+        "/api/bot/v1/decks/:id",
+        AuthLevel::Bot(BotScope::DecksWrite),
+        h!(crate::bot_api::facade::put_deck),
+    ),
+    (
+        "GET",
+        "/api/bot/v1/trios",
+        AuthLevel::Bot(BotScope::AccountRead),
+        h!(crate::bot_api::facade::get_trios),
+    ),
+    (
+        "PUT",
+        "/api/bot/v1/trios/:id",
+        AuthLevel::Bot(BotScope::DecksWrite),
+        h!(crate::bot_api::facade::put_trio),
+    ),
+    (
+        "POST",
+        "/api/bot/v1/packs/open",
+        AuthLevel::Bot(BotScope::EconomyWrite),
+        h!(crate::bot_api::facade::post_open_pack),
+    ),
     // R757000, R757001
     (
         "POST",
@@ -1324,6 +1417,12 @@ pub async fn build(env: Env) -> anyhow::Result<Arc<App>> {
         news,
         daily,
         peaks: crate::admin::peaks::Peaks::default(),
+        bot_api_live: crate::config::BOT_API_LIVE,
+        bot_limiter: api::http::create_rate_limiter(
+            crate::config::BOT_REQUESTS_PER_MINUTE,
+            API_RATE_WINDOW_MS as _,
+        ),
+        upgrade_scope: mint_upgrade_scope(),
     });
 
     if app.env.e2e {

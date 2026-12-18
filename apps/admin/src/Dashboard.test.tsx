@@ -990,6 +990,69 @@ describe("Audit", () => {
     expect(screen.queryByTestId(testids.auditDateError)).toBeNull();
   });
 
+  it("Apply with Since after Until shows the date error and sends nothing", async () => {
+    const { fake, user } = open();
+    await loadedOverview();
+    await openTab(user, "audit");
+    await loadedAudit();
+    fireEvent.change(screen.getByTestId(testids.auditSince), { target: { value: "2026-11-01T04:00" } });
+    fireEvent.change(screen.getByTestId(testids.auditUntil), { target: { value: "2026-11-01T02:00" } });
+    await user.click(screen.getByTestId(testids.auditApply));
+    expect(screen.getByTestId(testids.auditDateError)).toHaveTextContent("since must not be after until");
+    // Let a request a reversed Apply wrongly sent reach the fake; every audit call counts, whatever its query.
+    await act(async () => {});
+    expect(fake.calls.filter((call) => call.url.startsWith("/api/admin/audit"))).toHaveLength(1);
+    expect(fake.sent("GET", "/api/admin/audit")).toHaveLength(1);
+    expect(screen.getAllByTestId(testids.auditRow)).toHaveLength(2);
+  });
+
+  it("Apply with the range put right clears the error and sends both bounds once", async () => {
+    const since = "2026-11-01T02:00";
+    const until = "2026-11-01T04:00";
+    const filteredUrl = `/api/admin/audit?since=${Date.parse(since)}&until=${Date.parse(until)}`;
+    const { fake, user } = open({
+      [`GET ${filteredUrl}`]: { body: { actions: [AUDIT.actions[0]], nextBeforeId: null } },
+    });
+    await loadedOverview();
+    await openTab(user, "audit");
+    await loadedAudit();
+    fireEvent.change(screen.getByTestId(testids.auditSince), { target: { value: until } });
+    fireEvent.change(screen.getByTestId(testids.auditUntil), { target: { value: since } });
+    await user.click(screen.getByTestId(testids.auditApply));
+    expect(screen.getByTestId(testids.auditDateError)).toBeInTheDocument();
+    await act(async () => {});
+    expect(fake.calls.filter((call) => call.url.startsWith("/api/admin/audit"))).toHaveLength(1);
+    fireEvent.change(screen.getByTestId(testids.auditSince), { target: { value: since } });
+    fireEvent.change(screen.getByTestId(testids.auditUntil), { target: { value: until } });
+    await user.click(screen.getByTestId(testids.auditApply));
+    expect(screen.queryByTestId(testids.auditDateError)).toBeNull();
+    await waitFor(() => {
+      expect(fake.sent("GET", filteredUrl)).toHaveLength(1);
+    });
+    await waitFor(() => {
+      expect(screen.getAllByTestId(testids.auditRow)).toHaveLength(1);
+    });
+    expect(fake.sent("GET", "/api/admin/audit")).toHaveLength(1);
+  });
+
+  it("Apply with Since equal to Until still sends", async () => {
+    const moment = "2026-11-01T02:00";
+    const equalUrl = `/api/admin/audit?since=${Date.parse(moment)}&until=${Date.parse(moment)}`;
+    const { fake, user } = open({
+      [`GET ${equalUrl}`]: { body: { actions: [AUDIT.actions[0]], nextBeforeId: null } },
+    });
+    await loadedOverview();
+    await openTab(user, "audit");
+    await loadedAudit();
+    fireEvent.change(screen.getByTestId(testids.auditSince), { target: { value: moment } });
+    fireEvent.change(screen.getByTestId(testids.auditUntil), { target: { value: moment } });
+    await user.click(screen.getByTestId(testids.auditApply));
+    expect(screen.queryByTestId(testids.auditDateError)).toBeNull();
+    await waitFor(() => {
+      expect(fake.sent("GET", equalUrl)).toHaveLength(1);
+    });
+  });
+
   it("Clear empties the time window too", async () => {
     const since = "2026-11-01T02:00";
     const until = "2026-11-01T04:00";

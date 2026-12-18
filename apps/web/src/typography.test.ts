@@ -1,5 +1,5 @@
 // #2123 (part of #2036): tabular numbers and balanced headlines in the menus. Sheets are read as text (Vitest stubs
-// CSS imports) with `fx/css.test.ts`'s parser, copied below. Card faces get neither: `cards/fit.ts` fits their text.
+// CSS imports) with `fx/css.test.ts`'s parser, copied below. Card faces get neither, bar the figures and keyword chips listed in FACE_NUMERIC: `cards/fit.ts` fits their text.
 
 import { readFileSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
@@ -181,6 +181,11 @@ function declsFor(parsed: Sheet, selector: string): Map<string, string> {
 
 const TABULAR: Readonly<Record<string, readonly string[]>> = {
   "game/clock.css": [".clock-digits"],
+  "game/board.css": [".power-x", ".hero-tray .hero-counter .hero-counter-n", ".turn-plate-number"],
+  "game/prompt.css": [".prompt-count", ".prompt > .prompt-streak", ".prompt > .prompt-sequence-clock", ".prompt > .prompt-budget"],
+  "game/cardBarButton.css": [".card-bar-button__meta"],
+  "game/market.css": [".market-purse", ".market-price", ".marketplace-left"],
+  "game/overflow.css": [".pile-notice-tag"],
   "shop/shop.css": [".shop-wallet"],
   "shop/cosmetics-tokens.css": [".token-held", ".cosmetic-packs-held"],
   "shop/pack-grid.css": [
@@ -197,6 +202,11 @@ const TABULAR: Readonly<Record<string, readonly string[]>> = {
   "collection/browse.css": [".collection-screen .collection-count", ".collection-screen .collection-set", ".collection-screen .collection-deck-tile__count"],
   "routes/leaderboard.css": [".tavern.app-shell.leaderboard-screen ol", ".tavern.app-shell.leaderboard-screen ul"],
   "routes/stats.css": [".stats-table", ".stats-grid-figures dd", ".stats-pager-page"],
+  "cards/cards.css": [
+    ":is(.cf, .field-badges) .keyword",
+    ":is(.cf, .field-badges) .cf-kw-more",
+    ":is(.cf, .field-badges) button.cf-kw-more",
+  ],
 };
 
 const BALANCED = [
@@ -205,11 +215,13 @@ const BALANCED = [
 
 const CARD_FACE = /\.cf(?![\w-])|\.cf-[\w-]/;
 
-/** The card-face rules that set font-variant-numeric before #2123 (sorted). */
+/** The card-face rules that set font-variant-numeric (sorted): those set before #2123, and the keyword chips' (#8029). */
 const FACE_NUMERIC = [
   "cards/cards.css: .cf .cf-num",
   "cards/cards.css: .cf .cost-gem",
   "cards/cards.css: .cf .stat",
+  "cards/cards.css: :is(.cf, .field-badges) .keyword, :is(.cf, .field-badges) .cf-kw-more",
+  "cards/cards.css: :is(.cf, .field-badges) button.cf-kw-more",
   "cards/cardstate.css: .cf .cf-state-text",
 ];
 
