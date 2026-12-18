@@ -65749,10 +65749,14 @@
     "what": "suggestions (rules) on muse-4"
   },
   "last_sweep": {
-    "at": "2026-12-18T18:51:37Z",
+    "at": "2026-12-18T19:01:34Z",
     "notes": [
-      "#8265: auto-merge is off and it is out of the merge queue, so `bot:merging` is off",
-      "runner gate: started 0 of 3 waiting run(s); 3 wait for room (96 of 57 runner(s) held or promised); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.), nor by force (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/force-cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
+      "delivered build #8299 on muse-3 (run 50354508281): built",
+      "started review #8311 on muse-3 (run 50367403171)",
+      "started suggest on muse-4 (run 50367643243)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` is busy; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #8306 behind #8305 (being built now) (`crates/tools/src/fuzz.rs`), until 15:02 at most",
+      "pruned 1 plan file(s) older than 7 days",
+      "runner gate: started 0 of 4 waiting run(s); 4 wait for room (129 of 57 runner(s) held or promised); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.), nor by force (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/force-cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -66456,7 +66460,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-18T18:51:37Z",
+  "loop_tick": "2026-12-18T19:01:34Z",
   "machine_disk": {
     "issue": null,
     "reading": {
