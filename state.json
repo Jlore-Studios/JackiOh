@@ -47,7 +47,27 @@
       "failures": 0,
       "feedback_since": "2026-12-18T12:17:21Z",
       "issue": 8263,
-      "kind": "revise"
+      "kind": "revise",
+      "votes": {
+        "approvals": [
+          "claude"
+        ],
+        "builder": "claude",
+        "built_by": "claude-squishy",
+        "rejections": [],
+        "reviews": [
+          {
+            "family": "claude",
+            "provider": "claude-squishy",
+            "run": "50293063303",
+            "tier": "strong"
+          }
+        ],
+        "sha": "8f97f24b7d6173a7caab02931dae7241a32f5d41",
+        "tiers": {
+          "claude": "strong"
+        }
+      }
     }
   },
   "labels_synced": "4442f634c5644f15",
