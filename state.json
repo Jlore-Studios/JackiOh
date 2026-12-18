@@ -55744,6 +55744,13 @@
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-18T21:48:09Z",
       "taken_asks": []
+    },
+    "8328": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-18T21:43:36Z",
+      "issue": 8321,
+      "kind": "revise"
     }
   },
   "labels_synced": "0aed8839a3551c80",
