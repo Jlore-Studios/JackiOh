@@ -62418,11 +62418,6 @@
       "owner": "claude-4",
       "owner_since": "2026-12-18T17:15:43Z",
       "owner_why": "handed off from `muse-1`: `muse-1` it refused a call; its limit resets at 2026-12-18T17:17:32Z",
-      "paused": {
-        "at": "2026-12-18T16:54:59Z",
-        "interrupt": "usage",
-        "provider": "muse-1"
-      },
       "pending_request": false,
       "planned_at": "2026-12-18T10:33:56Z",
       "planned_by": "`muse-3` (muse, `muse-spark-1.3-contributor`, medium)",
