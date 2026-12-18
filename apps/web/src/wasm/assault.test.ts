@@ -140,7 +140,7 @@ describe("assault WebAssembly exports", () => {
     const hash = fnv1a(day1);
     // The deal of 2026-11-23 on the set's real cards (R4597000), as the module answered it; a change to
     // the set's cards or to the deal moves it (R4597002: a Commander's two upgrades; R7203034: its health,
-    // 40 + eight times the level).
+    // 40 + nine times the level).
     expect(hash).toBe("519890a2");
   });
 

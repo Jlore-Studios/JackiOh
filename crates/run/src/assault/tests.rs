@@ -175,7 +175,7 @@ fn fold(mut hash: u64, text: &str) -> u64 {
 /// [[R4579000]], [[R4579001]]: the day's deal is a pure function of the date and content, so the
 /// sweep's checksum pins it: any wording or draw-order change that keeps 20 well-shaped levels
 /// still moves this hash. A deliberate change to the deal re-records it: run this test, paste the
-/// value it prints, and note the change. Re-recorded when a Commander's health went to eight a level
+/// value it prints, and note the change. Re-recorded when a Commander's health went to nine a level
 /// (R7203034).
 #[test]
 fn the_days_dealt_by_the_sweep_are_pinned() {
@@ -433,7 +433,7 @@ fn r4579000_nothing_falls_from_one_level_to_the_next_over_a_year() {
 }
 
 /// R4597002: the re-tune, written out: a Commander level's health base starts from 40, and it takes two
-/// upgrades after its card step. Its five a level is R5156001's six since #5156, R7203034's eight since.
+/// upgrades after its card step. Its five a level is R5156001's six since #5156, R7203034's nine since.
 #[test]
 fn r4597002_the_commanders_health_and_upgrades_are_the_retunes() {
     assert_eq!(ASSAULT_COMMANDER_HEALTH.0, 40);
@@ -449,7 +449,7 @@ fn commander_bases() -> Vec<i32> {
 }
 
 /// R5156001: a re-tune of a Commander's health goes in its step a level, not its base, so it adds the most
-/// at level 20, where the band broke; six a level since #5156, eight since R7203034.
+/// at level 20, where the band broke; six a level since #5156, nine since R7203034.
 #[test]
 fn r5156001_a_commanders_health_retunes_go_in_its_step_a_level() {
     let steps: Vec<i32> = commander_bases().windows(2).map(|w| w[1] - w[0]).collect();
@@ -457,11 +457,11 @@ fn r5156001_a_commanders_health_retunes_go_in_its_step_a_level() {
     assert!(steps[0] >= 5 * 6, "{steps:?}");
 }
 
-/// R7203034: the re-tune's numbers, written out: a Commander level's health base is 40 and eight a level,
-/// 80, 120, 160 and 200 at levels 5, 10, 15 and 20.
+/// R7203034: the re-tune's numbers, written out: a Commander level's health base is 40 and nine a level,
+/// 85, 130, 175 and 220 at levels 5, 10, 15 and 20.
 #[test]
-fn r7203034_a_commanders_health_is_forty_and_eight_a_level() {
-    assert_eq!(commander_bases(), vec![80, 120, 160, 200]);
+fn r7203034_a_commanders_health_is_forty_and_nine_a_level() {
+    assert_eq!(commander_bases(), vec![85, 130, 175, 220]);
 }
 
 /// A level's health base: a Commander's is a peak, the next level returns to the normal base and keeps
