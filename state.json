@@ -53273,14 +53273,28 @@
     "8016": {
       "action": "plan",
       "asks": [],
-      "build_next": {
-        "from_run": "50266522383",
-        "model": "sonnet",
-        "provider": "claude-4",
-        "since": "2026-12-18T09:41:40Z",
-        "until": "2026-12-18T10:11:40Z"
-      },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          8012
+        ],
+        "building": [
+          8012
+        ],
+        "ends": "2026-12-18T11:43:52Z",
+        "paths": [
+          "apps/web/scripts/music/intros/cards/human.mjs",
+          "apps/web/scripts/music/intros/cards/acclaimed.mjs",
+          "apps/web/scripts/music/intros/cards/unit.mjs",
+          "apps/web/scripts/music/intros/cards/spell.mjs",
+          "apps/web/scripts/music/intros/index.mjs",
+          "apps/web/scripts/music/intros/gestures.mjs",
+          "apps/web/src/audio/music-cards.json",
+          "apps/web/src/audio/music-manifest.json",
+          "assets/music/LICENSES.md"
+        ],
+        "since": "2026-12-18T09:43:52Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-18T09:39:56Z",
