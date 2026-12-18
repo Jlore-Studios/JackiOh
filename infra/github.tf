@@ -58,9 +58,11 @@ import {
 # to 2026-12-08 (the longest 39.8), and a queue build never waits at the runner gate; at the default
 # 60 the queue would still take a green pull request out on a slow day. The harness's look at a build
 # that ended reads this number too (`events.EvacEndedWithin`, held to it by
-# bot/go/tests/queue_ruleset_test.go). Three builds at once stays until a queue build is cheaper
-# (#6040) and a week of runs is in: on 2026-12-08, 40 of the 93 builds thrown away were restarts
-# behind an entry that left, which more builds at once would multiply. Squash, as every bot and lane
+# bot/go/tests/queue_ruleset_test.go). Three builds at once stays (#6042 step 3): restarts behind an
+# entry that left are still most of the cost, and more builds at once would multiply them. On
+# 2026-12-08, 40 of the 93 builds thrown away were restarts; after the shared build (#6040), from
+# 2026-12-14 to 12-18, 38 of 60 were, against 22 with a failed job of their own, of 482 builds (the
+# longest green one 43 minutes, the median 18). Squash, as every bot and lane
 # merges. The repository had no such ruleset, so the first apply creates it: no import block.
 resource "github_repository_ruleset" "main_merge_queue" {
   name        = "main-merge-queue"
