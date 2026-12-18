@@ -52872,13 +52872,18 @@
       "failures": 0,
       "file_wait": {
         "behind": [
-          8243
+          8243,
+          8003
         ],
-        "building": [],
+        "building": [
+          8003
+        ],
         "ends": "2026-12-18T11:27:19Z",
         "paths": [
           "crates/cards/card-text.yaml",
-          "apps/web/src/audio/voice-text.json"
+          "apps/web/src/audio/voice-text.json",
+          "crates/cards/flavour.json",
+          "crates/cards/chinese.json"
         ],
         "since": "2026-12-18T09:27:19Z"
       },
