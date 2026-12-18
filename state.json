@@ -60600,6 +60600,8 @@
       }
     },
     "8206": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-18T04:57:05Z",
@@ -60613,8 +60615,11 @@
         "trail": "- The screen's resumed and saving into the delivered tree, so I'll wait for the tally to land.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-7976 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-7976/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files\n- muse: stopping 1 background process still running after the run ended"
       },
       "issue": 7976,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-18T06:20:07Z",
         "from_run": "50228465156",
         "gates": [
           {
@@ -60743,7 +60748,14 @@
         "source": "build",
         "until": "2026-12-18T06:48:37Z"
       },
+      "pending_request": false,
+      "provider": "muse-1",
       "queued_at": "2026-12-18T06:18:37Z",
+      "run_id": "pending:64b0424a-1797574764",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-18T06:20:07Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -60757,9 +60769,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-18T06:14:48Z",
+    "at": "2026-12-18T06:20:07Z",
     "url": "",
-    "what": "revise #8200 on claude-8"
+    "what": "review #8206 on muse-1"
   },
   "last_sweep": {
     "at": "2026-12-18T06:09:49Z",
