@@ -3306,8 +3306,8 @@ fn concealed_copy_findings_of(state: &GameState, viewer: PlayerId, copy: &GameSt
     // §10.8: the viewer's own open prompt offers a rival's hand card by name ("Look at your opponent's hand and
     // choose"), which the hidden set reads. The copy keeps it blurred, under-sharing but never leaking, so that
     // one direction is no finding (the AI's answer scoring is the engine's to change, not this check's).
-    // R5865300 says the AI's sampled worlds do not yet read per-card reveals: the rival's cards revealed one at
-    // a time show in the hidden set while the copy still blurs them, the same under-sharing, so the same exception.
+    // R5865300: the rival's cards revealed one at a time show in the hidden set and the copy keeps them, so a
+    // kept revealed card is shown where the hidden set shows it and needs no exception.
     let offered: IndexSet<&str> = state
         .pending
         .iter()
@@ -3317,11 +3317,6 @@ fn concealed_copy_findings_of(state: &GameState, viewer: PlayerId, copy: &GameSt
             Selection::Instance { instance_id } => Some(instance_id.as_str()),
             _ => None,
         })
-        .chain(
-            crate::revealed_hand::revealed_hand_of(state, opponent_of(viewer))
-                .into_iter()
-                .map(|card| card.id.as_str()),
-        )
         .collect();
     let mut judge = |where_: String, id: &str, copied: &CardInstance, hides: bool| {
         let stand_in = copied.def_id == HIDDEN_CARD_DEF_ID || copied.def_id == HIDDEN_TRAP_DEF_ID;
