@@ -57731,11 +57731,11 @@
       "action": "plan",
       "asks": [],
       "difficulty_by": {
-        "at": "2026-12-18T00:20:58Z",
+        "at": "2026-12-18T00:54:09Z",
         "difficulty": "hard",
-        "provider": "muse-3",
-        "tier": "medium",
-        "why": "Rule 2 'The AI: its decisions or its search (crates/ai/src/)' decides it because the change touches crates/ai/src/sweep.rs."
+        "provider": "claude-8",
+        "tier": "strong",
+        "why": "Rule 2 (The AI, crates/ai/src/): the counting change lands in crates/ai/src/sweep.rs; muse-3 already rated it hard and a rating cannot go lower"
       },
       "failures": 0,
       "forced": false,
