@@ -63589,6 +63589,15 @@
       "failures": 0,
       "feedback_since": "2026-12-18T20:43:01Z",
       "forced": false,
+      "handoff": {
+        "at": "2026-12-18T20:48:55Z",
+        "family": "claude",
+        "kind": "work",
+        "notes": "",
+        "provider": "claude-1",
+        "reason": "the failing CI check passed locally and nothing needed changing, so CI runs again on the same head, with no commit",
+        "trail": "- Bash: {\"command\": \"sed -n '/## State/,/## Log/p' .bot-notes.md | head -60; git diff 3b0b307e763f75c58dd57d440cad9cbc0551e780...HEAD -- apps/web/src/routes/dev/fx.test.tsx\"}\n- Bash: {\"command\": \"git status --short | head; (pnpm exec vitest run --project web src/routes/login-flows.test.tsx 2>&1 | tail -15)\", \"timeout\": 400000}\n- said: WASM is needed.\n- Bash: {\"command\": \"sh scripts/build-wasm.sh >/tmp/wasm.log 2>&1; tail -3 /tmp/wasm.log; for i in 1 2 3; do pnpm exec vitest run --project web src/routes/login-flows.test.tsx 2>&1 | tail -6; done\", \"timeout\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: Vainglorious P2, the FX of Weapon Treant to Stabby Minion\", \"ci_local\": \"passed\"} --> I changed nothing. The failing CI test passes locally, and this branch doesn't touch the code it exercises. **The failure.** CI job `web (unit 5/6)` failed one test: `\u2026"
+      },
       "interruptions": 0,
       "issue": 8009,
       "kind": "revise",
