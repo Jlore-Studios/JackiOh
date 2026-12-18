@@ -65009,7 +65009,8 @@
     "8302": {
       "owner": "muse-2",
       "owner_since": "2026-12-18T17:49:50Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "8303": {
       "owner": "muse-2",
@@ -91496,13 +91497,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-09T05:45:20Z",
-        "number": 6171,
-        "title": "Patch: dealt cards clear the shadow watch on filler evidence, not only when forced",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-09T04:50:42Z",
         "number": 6157,
         "title": "Patch: the mutation check of a branch's changed lines counts the new files it has not committed yet",
@@ -92895,6 +92889,13 @@
         "at": "2026-12-18T17:50:01Z",
         "number": 8301,
         "title": "Patch: the sweep counts a tracked card's plays from wherever the AI plays them",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-18T17:50:08Z",
+        "number": 8302,
+        "title": "Patch: notebook 03 triages played-but-never-Activated sweep lines",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
