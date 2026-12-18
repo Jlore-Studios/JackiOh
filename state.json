@@ -63882,7 +63882,11 @@
       "issue": 8262,
       "kind": "review",
       "live": "reviewing",
-      "merge_owner": "claude-6",
+      "merge_owner_gave_up": {
+        "at": "2026-12-18T14:55:49Z",
+        "provider": "claude-6",
+        "sha": "914e8347778c9eca4be5c782240440bfd547cd32"
+      },
       "pending_request": false,
       "provider": "claude-6",
       "queued_at": "2026-12-18T13:24:04Z",
