@@ -52717,7 +52717,7 @@
       "started_at": "2026-12-18T09:18:00Z",
       "stop_requested": false,
       "taken_asks": [],
-      "verdict_rounds": 0
+      "verdict_rounds": 2
     },
     "8003": {
       "action": "plan",
