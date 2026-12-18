@@ -65505,6 +65505,8 @@
       "pending_request": false,
       "provider": "claude-3",
       "queued_at": "2026-12-18T19:00:57Z",
+      "review_floor": "",
+      "review_notes": "",
       "run_id": "50368813971",
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-18T19:12:35Z",
