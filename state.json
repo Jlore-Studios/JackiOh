@@ -92503,18 +92503,8 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "8323": {
-        "at": "2026-12-18T20:24:17Z",
-        "why": "Confirmed on main that News Post and Rebuild send empty input (apps/admin/src/News.tsx:58 and Stats.tsx:316 only disable on working) the server then refuses (crates/server/src/api/admin.rs:322-324 and admin/daily.rs:52-55), with no open issue or PR covering the two left."
-      },
-      "8324": {
-        "at": "2026-12-18T20:24:23Z",
-        "why": "Confirmed on main that write and list repeat the same collect-lookup-map through notification_json (crates/server/src/notifications/mod.rs:136-150 and 224-240 via 155-165), with no open issue, PR, or ruling covering it."
-      }
-    },
+    "auto": {},
     "auto_approved": [
-      "2026-12-17T20:24:21Z",
       "2026-12-17T20:41:12Z",
       "2026-12-17T21:27:42Z",
       "2026-12-17T21:37:45Z",
@@ -92568,7 +92558,9 @@
       "2026-12-18T18:01:01Z",
       "2026-12-18T18:01:01Z",
       "2026-12-18T20:13:47Z",
-      "2026-12-18T20:13:47Z"
+      "2026-12-18T20:13:47Z",
+      "2026-12-18T20:24:26Z",
+      "2026-12-18T20:24:26Z"
     ],
     "decided": [
       {
