@@ -59474,8 +59474,16 @@
     "what": "review #8175 on claude-1"
   },
   "last_sweep": {
-    "at": "2026-12-18T03:07:50Z",
-    "notes": [],
+    "at": "2026-12-18T03:15:14Z",
+    "notes": [
+      "delivered suggest on muse-4 (run 50213365344): suggested",
+      "started plan #8185 on claude-3 (run 50216736301)",
+      "started review #8175 on claude-1 (run 50216869920)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` is busy; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #8176 behind #7948 and #8019 (`apps/web/src/game/board.css`), until 22:54 at most; #8182 behind #8019 and #8091 (`crates/tools/README.md`), until 23:19 at most; #8183 behind #7962 (being built now) (`apps/web/src/wire/engineConfig.ts`), until 23:19 at most",
+      "#8185: typed it Task",
+      "#8184: typed it Task",
+      "#8183: typed it Task"
+    ],
     "since": "2026-09-30T11:21:05Z"
   },
   "loop_deliveries": {
@@ -60178,7 +60186,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-18T03:07:50Z",
+  "loop_tick": "2026-12-18T03:15:14Z",
   "machine_disk": {
     "issue": null,
     "reading": {
