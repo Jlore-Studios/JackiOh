@@ -65143,9 +65143,11 @@
     "8307": {
       "action": "review",
       "asks": [],
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-18T17:41:00Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-18T18:03:53Z",
         "family": "muse",
@@ -65155,6 +65157,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the hotseat engine-load failure words its cause through messageOf\"} -->\n- Fixed the doubled-up engine-load wording on the dev hotseat route.\n- **What changed and why**\n- - [engine.ts](/home/runner/work/_temp/work/item-8298/apps/web/src/game/engine.ts): `EngineUnavailableError`'s load-failure branch now builds with `messageOf(cause)` from `net/errors.ts` instead of `String(cause)`. An `Error` cause previously rendered as `the engine could not be loaded: Error: ...` \u2026\n- - [hotseat.test.tsx](/home/runner/work/_temp/work/item-8298/apps/web/src/routes/dev/hotseat.test.tsx): two new cases beside the existing missing-exports test \u2014 an `Error(\"boom\")` rejection renders `the engine could not be loaded: boom` with no `Error: boom` on screen, and a `\"socket hung up\"` strin\u2026\n- **How I tested it**\n- - `pnpm --dir apps/web test src/routes/dev/hotseat.test.tsx` \u2014 30/30 pass (28 existing + 2 new).\n- - `grep -rn 'String(cause' apps/web/src` \u2014 only the helper's own definition (`net/errors.ts:7`) and the deliberate non-Error-to-`Error` wrapper (`routes/practice.tsx:289`) remain; test-only stringifications excluded as non-display.\n- - `pnpm --dir apps/web typecheck` clean, `eslint` on both touched files clean, `cargo jackioh spec check` ok (3779 rulings, 8443 proofs), `cargo fmt --check` clean.\n- **Decisions the issue didn't settle**\n- - Each new test repeats the existing test's self-contained `doMock`/`resetModules` boilerplate instead of sharing a helper, because module-registry state is exactly what these tests isolate and sharing it would couple them. Rejected alternative: a shared mount helper.\n- - No ruling or spec edit: this is wording polish under existing SPEC 10.8 / SURFACE 10.3, so `spec check` passes unchanged.\n- No departures from the plan. Reviewers should look twice at nothing in particular \u2014 the diff is one import, one call, and two tests.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-8298 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-8298/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 8298,
       "kind": "review",
       "live": "reviewing",
