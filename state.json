@@ -62983,6 +62983,13 @@
       "requested_by": "jgoetzmann-bot",
       "stop_requested": false,
       "suggestion": true
+    },
+    "8259": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-18T10:56:52Z",
+      "issue": 8227,
+      "kind": "revise"
     }
   },
   "labels_synced": "0aed8839a3551c80",
