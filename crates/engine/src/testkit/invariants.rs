@@ -2279,8 +2279,12 @@ fn immutable_text_findings(
         .marks
         .iter()
         .filter(|(id, mark)| {
-            // R7770012: its timed grant lapsed in the step; an Immutable it ends with came after.
-            if mark.lapsing && find_instance(after, id).is_some_and(|card| !timed_immutable(after, card)) {
+            // R7770012: its timed grant ran out in the step (not struck off); an Immutable it ends with came
+            // after.
+            if mark.lapsing
+                && find_instance(after, id)
+                    .is_some_and(|card| !timed_immutable(after, &mark.stats.put_on(card)))
+            {
                 return false;
             }
             let Some(worn) = find_instance(after, id).map(|card| mark.stats.put_on(&mark.text.put_on(card)))
