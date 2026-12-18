@@ -64995,7 +64995,8 @@
     "8301": {
       "owner": "muse-2",
       "owner_since": "2026-12-18T17:49:45Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "8302": {
       "owner": "muse-2",
@@ -91487,13 +91488,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-09T08:22:03Z",
-        "number": 6184,
-        "title": "Patch: e2e deck checks read the engine's numbers and the catalog instead of restating them",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-09T05:45:20Z",
         "number": 6171,
         "title": "Patch: dealt cards clear the shadow watch on filler evidence, not only when forced",
@@ -92886,6 +92880,13 @@
         "at": "2026-12-18T17:49:02Z",
         "number": 8299,
         "title": "Patch: the prompt picker's option drag and the craft editor's palette drag ride the frame tick",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-18T17:50:01Z",
+        "number": 8301,
+        "title": "Patch: the sweep counts a tracked card's plays from wherever the AI plays them",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
