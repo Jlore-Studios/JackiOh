@@ -62018,7 +62018,7 @@
       "started_at": "2026-12-18T11:10:00Z",
       "stop_requested": false,
       "taken_asks": [],
-      "verdict_rounds": 0
+      "verdict_rounds": 1
     },
     "8229": {
       "action": "build",
