@@ -52800,6 +52800,7 @@
     "8019": {
       "action": "review",
       "asks": [],
+      "died": 1,
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-17T06:01:54Z",
@@ -52946,7 +52947,7 @@
       },
       "pending_request": false,
       "provider": "claude-4",
-      "queued_at": "2026-12-17T08:20:09Z",
+      "queued_at": "2026-12-18T03:34:58Z",
       "run_id": "50199390275",
       "runs_on": "ubuntu-latest",
       "session": {
