@@ -1,14 +1,14 @@
 //! SPEC §8.16 VG #44 Catherine (R5865100, R5865020, R5865400, R5865403, R5865451, R5865452, R5865754,
-//! R7759001; §6.3, R2396000).
+//! R7759001, R7759003; §6.3, R2396000).
 //! Heroic; Mighty's premium is Tribute 3 (Radiant 1, the tuned `tribute`, R5865754). When it attacks, it
-//! Vanillas then Freezes a Unit target (R1174000). Options: Captain of the Guard's Armor counts her text's
-//! Freezes and Vanillas (R5865451); Merciless Pursuit: Rush, Windfury, First Strike; Stormguard: Immune to
-//! Spells, and an attacker's hit on her is dealt back to it (R5865452); Blast Tremor Vanillas every enemy
-//! Unit, then deals 2 to each enemy, the hero too (R7759001).
+//! Vanillas then Freezes a Unit target (R1174000). Options: Captain of the Guard's Armor is her controller's
+//! count of Freezes and Vanillas of enemy cards this game (R5865451, R7759003); Merciless Pursuit: Rush,
+//! Windfury, First Strike; Stormguard: Immune to Spells, and an attacker's hit on her is dealt back to it
+//! (R5865452); Blast Tremor Vanillas every enemy Unit, then deals 2 to each enemy, the hero too (R7759001).
 
 use std::sync::Arc;
 
-use jackioh_engine::effects::remember;
+use jackioh_engine::freeze::subdued_count;
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "vainglorious-044";
@@ -22,18 +22,6 @@ const OPTIONS: [&str; 4] = [CAPTAIN, PURSUIT, STORMGUARD, TREMOR];
 const TRIBUTE: i32 = 3;
 const RADIANT_TRIBUTE: i32 = 1;
 const TREMOR_DAMAGE: i32 = 2;
-/// R5865451: the card's memory key of the Freezes and Vanillas its text made.
-const SUBDUED_KEY: &str = "subdued";
-
-fn subdued(card: &CardInstance) -> i32 {
-    card.memory.get(SUBDUED_KEY).and_then(Value::as_i64).unwrap_or(0) as i32
-}
-
-fn count_subdued(ctx: &EffectContext<'_>, more: i32) -> Effect {
-    let now = ctx.live_self().map_or(0, subdued);
-    remember(json_as(json!({ "key": SUBDUED_KEY, "value": now + more })))
-}
-
 fn instance(id: &str) -> Value {
     json!({ "of": "instance", "instanceId": id })
 }
@@ -52,7 +40,6 @@ fn when_attacks(ctx: &mut EffectContext<'_>) -> Vec<Effect> {
         // A Vanilla thaws a Freeze (R1174000), so the Freeze lands second and holds.
         vanilla(json_as(json!({ "instanceId": target }))),
         freeze(json_as(json!({ "target": instance(&target) }))),
-        count_subdued(ctx, 2),
     ]
 }
 
@@ -65,7 +52,6 @@ fn blast_tremor(ctx: &EffectContext<'_>) -> Vec<Effect> {
         .iter()
         .map(|id| vanilla(json_as(json!({ "instanceId": id }))))
         .collect();
-    effects.push(count_subdued(ctx, enemies.len() as i32));
     effects.push(damage_all(json_as(json!({
         "amount": TREMOR_DAMAGE,
         "side": "enemy",
@@ -78,7 +64,7 @@ fn option_keywords() -> ConditionalKeywordsHook {
     Arc::new(|args: HookArgs<'_>| {
         let mut keywords = Vec::new();
         if has_option(args.self_, CAPTAIN) {
-            let armor = subdued(args.self_);
+            let armor = subdued_count(args.state, args.self_.controller);
             if armor > 0 {
                 keywords.push(Keyword::Armor { n: armor });
             }
@@ -122,7 +108,7 @@ fn stormguard() -> TriggerDef {
 fn face(tribute: i32) -> Script {
     Script {
         modes: vec![heroic_modes(&OPTIONS)],
-        static_flags: Some(json_as(json!({ "mighty": { "tribute": tribute } }))),
+        static_flags: Some(json_as(json!({ "mighty": { "tribute": tribute }, "countsSubdued": true }))),
         conditional_keywords: Some(option_keywords()),
         when_attacks: Some(hook(when_attacks)),
         triggers: vec![stormguard()],
@@ -207,6 +193,40 @@ mod tests {
         assert!(s.card(&target).frozen.is_some(), "Frozen");
         assert!(s.card(&target).vanilla, "Vanilla'd");
         assert_eq!(armor(&s, &catherine(&s)), 2);
+    }
+
+    /// R7759003: Captain counts every Freeze and Vanilla her controller put on an enemy this game, another
+    /// card's included and before she was played; one on their own Unit counts nothing.
+    #[test]
+    fn r7759003_captain_counts_her_controllers_freezes_of_enemies_this_game() {
+        const ZERO: &str = "stinkyscape-002"; // Absolute Zero: a Freeze of another card's
+        for radiant in [false, true] {
+            let mut s = scenario(json!({
+                "p1": { "hand": [{ "def": ID, "radiant": radiant }, ZERO, ZERO], "field": [VANILLA], "mana": 10, "library": filler(6) },
+                "p2": { "field": [VANILLA], "library": filler(6) },
+            }));
+            let (mine, theirs) = (s.unit_at(P1, 1), s.unit_at(P2, 1));
+            let zeros: Vec<String> =
+                s.hand(P1).iter().filter(|card| card.def_id == ZERO).map(|card| card.id.clone()).collect();
+            s.play(zeros[0].as_str(), json!({ "targets": pick::instance(&theirs) }));
+            s.play(zeros[1].as_str(), json!({ "targets": pick::instance(&mine) }));
+            assert_eq!(subdued_count(s.state(), P1), 1, "radiant {radiant}");
+            s.play(ID, json!({ "modes": [CAPTAIN], "zone": 2 }));
+            assert_eq!(armor(&s, &catherine(&s)), 1, "radiant {radiant}");
+        }
+    }
+
+    /// R7759003: a game with no card reading the count keeps none.
+    #[test]
+    fn r7759003_a_game_without_captain_keeps_no_count() {
+        let mut s = scenario(json!({
+            "p1": { "hand": ["stinkyscape-002"], "mana": 10, "library": filler(6) },
+            "p2": { "field": [VANILLA], "library": filler(6) },
+        }));
+        let theirs = s.unit_at(P2, 1);
+        s.play("stinkyscape-002", json!({ "targets": pick::instance(&theirs) }));
+        assert!(s.card(&theirs).frozen.is_some());
+        assert_eq!(s.state().players[P1].subdued, None);
     }
 
     /// R7759001: Blast Tremor's 2 damage reaches every enemy, the hero too; only the Units are Vanilla'd.

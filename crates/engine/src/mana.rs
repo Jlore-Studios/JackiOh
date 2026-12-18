@@ -325,6 +325,8 @@ pub fn modifier_is_live(state: &GameState, modifier: &PlayerModifier) -> bool {
             | ModifierKind::UnitsAttack { .. }
             // R5237007: a stat lend holds from the moment it is made until its expiry, as the Attack one.
             | ModifierKind::UnitsStats { .. }
+            // R7767007: a frozen hero holds from the moment it is made.
+            | ModifierKind::HeroFrozen { .. }
     ) {
         return true;
     }
@@ -652,4 +654,32 @@ pub fn cost_now(state: &GameState, card: &CardInstance) -> i32 {
         return effective_cost(state, &unembiggened, CostOptions::default());
     }
     effective_cost(state, card, CostOptions::default())
+}
+
+/// R7767006: at the end of `player`'s turn, each `maxManaUpkeep` modifier of theirs but one made during this
+/// turn's end takes its amount off their max mana, as `loseMaxMana` does (empty crystals first, max floored at 0); no change, no announcement.
+pub fn pay_max_mana_upkeep(sink: &mut EngineSink<'_>, player: PlayerId) {
+    let turn = sink.state.turn;
+    let owed: i32 = sink.state.players[player]
+        .mods
+        .iter()
+        .map(|modifier| match modifier.kind {
+            ModifierKind::MaxManaUpkeep { amount, from_turn } if from_turn != Some(turn) => amount.max(0),
+            _ => 0,
+        })
+        .sum();
+    if owed <= 0 {
+        return;
+    }
+    let side = &mut sink.state.players[player];
+    let (max_before, current_before) = (side.mana.max, side.mana.current);
+    side.mana.perm_mod -= owed;
+    side.mana.max = max_mana_for(side);
+    let lost = (max_before - side.mana.max).max(0);
+    let empty = (max_before - current_before).max(0);
+    side.mana.current = (current_before - (lost - empty).max(0)).max(0);
+    if side.mana.max != max_before || side.mana.current != current_before {
+        let event = mana_event(player, side);
+        sink.events.push(event);
+    }
 }

@@ -208,6 +208,7 @@ export const FX_SET_PIECE_LAYER_SCREENS: Readonly<Record<SetPieceShape, number>>
   photocopy: 2.81,
   coda: 2.11,
   horizon: 3.74,
+  infusion: 2.07,
 };
 
 /** R4493001: every other DOM cue's layers, its largest case's on a card (or on the board, where it always lands there). */

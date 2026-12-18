@@ -1,0 +1,167 @@
+{
+  "kind": "last-boards",
+  "seed": 102,
+  "catalogVersion": "v0.8.8e",
+  "decks": [
+    [
+      "meditative-048",
+      "felinorsvshumans-172",
+      "core-020",
+      "stinkyscape-032",
+      "stinkyscapeplus-067",
+      "meditativeplus-005",
+      "stinkyscape-159",
+      "felinorsvshumans-136",
+      "stinkyscapeplus-024",
+      "stinkyscapeplusplus-004",
+      "meditative-085",
+      "classic-090",
+      "stinkyscapeplus-089",
+      "stinkyscape-109",
+      "stinkyscapeplus-155",
+      "felinorsvshumans-019",
+      "meditative-060",
+      "meditative-056",
+      "meditative-032",
+      "stinkyscapeplus-020",
+      "classicplus-071",
+      "stinkyscapeplusplus-018",
+      "stinkyscapeplus-123",
+      "core-054",
+      "classic-047"
+    ],
+    [
+      "felinorsvshumans-071",
+      "felinorsvshumans-042",
+      "felinorsvshumans-008",
+      "meditative-086",
+      "core-009",
+      "core-053",
+      "classicplus-060",
+      "stinkyscapeplus-018",
+      "meditative-084",
+      "meditative-070",
+      "stinkyscapeplus-070",
+      "stinkyscapeplus-062",
+      "meditativeplus-025",
+      "stinkyscape-096",
+      "stinkyscapeplus-148",
+      "classicplus-019",
+      "stinkyscapeplus-093",
+      "classicplus-035",
+      "felinorsvshumans-029",
+      "traininggrounds-052",
+      "stinkyscapeplus-065",
+      "stinkyscapeplus-163",
+      "stinkyscape-029",
+      "meditative-088",
+      "core-011"
+    ]
+  ],
+  "lastBoards": [
+    [
+      {
+        "defId": "stinkyscapeplus-118",
+        "radiant": true
+      },
+      {
+        "defId": "infiniteassault-180",
+        "radiant": true
+      },
+      {
+        "defId": "meditative-007",
+        "radiant": false
+      },
+      {
+        "defId": "felinorsvshumans-035",
+        "radiant": false
+      },
+      {
+        "defId": "t-1:traininggrounds-021+infiniteassault-060",
+        "radiant": true
+      }
+    ],
+    [
+      {
+        "defId": "stinkyscape-079",
+        "radiant": true
+      },
+      {
+        "defId": "stinkyscape-053",
+        "radiant": true
+      },
+      {
+        "defId": "stinkyscape-152",
+        "radiant": true
+      },
+      {
+        "defId": "infiniteassault-128",
+        "radiant": true
+      },
+      {
+        "defId": "felinorsvshumans-094",
+        "radiant": false
+      },
+      {
+        "defId": "infiniteassault-135",
+        "radiant": true
+      },
+      {
+        "defId": "stinkyscape-169",
+        "radiant": false
+      },
+      {
+        "defId": "stinkyscapeplus-128",
+        "radiant": true
+      },
+      {
+        "defId": "felinorsvshumans-147",
+        "radiant": false
+      },
+      {
+        "defId": "meditative-064",
+        "radiant": false
+      },
+      {
+        "defId": "felinorsvshumans-081",
+        "radiant": false
+      },
+      {
+        "defId": "vainglorious-024",
+        "radiant": true
+      },
+      {
+        "defId": "vainglorious-067",
+        "radiant": false
+      },
+      {
+        "defId": "classic-040",
+        "radiant": false
+      },
+      {
+        "defId": "traininggrounds-020",
+        "radiant": true
+      },
+      {
+        "defId": "stinkyscape-039",
+        "radiant": true
+      },
+      {
+        "defId": "classic-023",
+        "radiant": false
+      },
+      {
+        "defId": "felinorsvshumans-076",
+        "radiant": false
+      },
+      {
+        "defId": "stinkyscapeplus-010",
+        "radiant": false
+      },
+      {
+        "defId": "t-1:core-025+felinorsvshumans-113",
+        "radiant": false
+      }
+    ]
+  ]
+}

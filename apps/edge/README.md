@@ -105,7 +105,7 @@ custom domains and Access are `infra/cloudflare.tf`'s.
   none. A running server, a kept time that has come, no kept time, or a storage that cannot be read
   all mean a sweep as before. #7765: a wake the sweep itself caused stops once the sweep answers,
   keeping the next due time first, instead of waiting out `SLEEP_AFTER`; a request or a socket in
-  between keeps it up for `SLEEP_AFTER` as before.
+  between, or one still waiting on the boot (#8166), keeps it up for `SLEEP_AFTER` as before.
 - **A shipped patch's catalog comes from the edge** (R4691002, #4713). A query-less
   `GET /api/catalog/<version>` (`isEdgeCachedRead`) is answered from the data centre's cache when it
   holds it (`edgeCachedRead`, the Worker's one Cache API call), and a 200 the server marked `public`

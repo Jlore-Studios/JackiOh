@@ -102,6 +102,11 @@ fn apply_buff(ctx: &mut EffectContext<'_>, unit: &CardInstance, amount: &BuffAmo
     }
 }
 
+/// R7767009: `apply_buff` unreported (R440), for a growth in a hand (`hand_growth.rs`).
+pub(crate) fn buff_silently(ctx: &mut EffectContext<'_>, unit: &CardInstance, attack: i32, health: i32) {
+    apply_buff(ctx, unit, &amount_of(Some(attack), Some(health)), false);
+}
+
 /// `buff`'s argument.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]

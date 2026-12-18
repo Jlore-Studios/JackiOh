@@ -519,7 +519,12 @@ const RARE_CARDS: readonly (readonly [string, Archetype, ParticleKind])[] = [
   ["stinkyscapeplusplus-041", "spell", "bubble"], // Coercive Compute Build Out
   ["stinkyscapeplusplus-042", "spell", "leaf"], // 5 Year Plan  // R5865552: the held Vainglorious set's Legendaries and Mythics, its tokens printed so among them, last so none of theirs
   // moves: a Human hero's notes, another hero's embers, a spell's bubbles.
+  ["vainglorious-004", "spell", "bubble"], // Mobile Losers
   ["vainglorious-004-1", "unit", "ember"], // Top Mobile Loser
+  ["vainglorious-004-2", "unit", "ember"], // Jungle Mobile Loser
+  ["vainglorious-004-3", "unit", "ember"], // Mid Mobile Loser
+  ["vainglorious-004-4", "unit", "ember"], // Support Mobile Loser
+  ["vainglorious-004-5", "unit", "ember"], // Bot Mobile Loser
   ["vainglorious-018", "unit", "note"], // Celeste
   ["vainglorious-018-1", "unit", "ember"], // Fallen Star
   ["vainglorious-035", "unit", "ember"], // Grumpjaw
@@ -547,10 +552,47 @@ const RARE_CARDS: readonly (readonly [string, Archetype, ParticleKind])[] = [
   ["vainglorious-081-5", "field", "ember"], // Mimicked Bloodreaver
   ["vainglorious-082", "spell", "bubble"], // DC Glitch
   ["vainglorious-091", "spell", "bubble"], // Coronation
-  ["vainglorious-091-1", "spell", "bubble"], // Black Cat Charm
-  ["vainglorious-091-2", "spell", "bubble"], // Muster the Flock
-  ["vainglorious-091-3", "spell", "bubble"], // Encore
-  ["vainglorious-091-4", "spell", "bubble"], // Mousetrap
+  ["vainglorious-095", "spell", "bubble"], // Craft an Item
+  ["vainglorious-096", "field", "ember"], // Hero's Journey
+  ["vainglorious-096-1", "unit", "ember"], // The Last Hero
+  ["vainglorious-096-2", "unit", "ember"], // Heir of the Last Light
+  ["vainglorious-097", "unit", "ember"], // Deathstalker Dario
+  ["vainglorious-097-1", "unit", "ember"], // MOUSE
+  ["vainglorious-097-2", "field", "ember"], // build-a-companion
+  ["vainglorious-098", "spell", "bubble"], // ICE
+  ["vainglorious-101", "spell", "bubble"], // VG Item Shop
+  ["vainglorious-102", "spell", "bubble"], // Jamazon Jrime
+  ["vainglorious-106", "unit", "ember"], // Lyra
+  ["vainglorious-109", "unit", "ember"], // Super Evil GIGAcorp
+  ["vainglorious-120", "field", "ember"], // Rivershop
+  ["vainglorious-133", "spell", "bubble"], // Disenchant Button
+  ["vainglorious-158", "spell", "bubble"], // Legendary Trace
+  ["vainglorious-159", "spell", "bubble"], // Mythic Trace
+  ["vainglorious-162", "unit", "note"], // Joule
+  ["vainglorious-177", "unit", "ember"], // Malene
+  ["vainglorious-179", "unit", "note"], // Miho Main
+  ["vainglorious-190", "spell", "bubble"], // Deal with the Devil
+  ["vainglorious-191", "unit", "ember"], // Vain Crystal
+  ["vainglorious-191-1", "spell", "bubble"], // Rupture Cascade
+  ["vainglorious-191-2", "spell", "bubble"], // Halcyon Missiles
+  ["vainglorious-192", "spell", "bubble"], // Call to Chaos (Vain Edition)
+  ["vainglorious-192-1", "unit", "ember"], // Vain Golem
+  ["vainglorious-192-2", "unit", "ember"], // Glory Golem
+  ["vainglorious-193", "spell", "bubble"], // Call to Chaos (Glorious Edition)
+  ["vainglorious-196", "field", "ember"], // Certified Throwcon
+  ["vainglorious-209", "field", "ember"], // Skill Based Match Making
+  ["vainglorious-210", "field", "ember"], // Unit Mastery
+  ["vainglorious-211", "field", "ember"], // Unbalanced 5-Stack
+  ["vainglorious-212", "field", "ember"], // Boosting Session
+  ["vainglorious-213", "field", "ember"], // Ranked Lobby
+  ["vainglorious-215", "field", "ember"], // Frozen Through Time
+  ["vainglorious-215-1", "spell", "bubble"], // The First Winter
+  ["vainglorious-215-2", "spell", "bubble"], // The Second Winter
+  ["vainglorious-215-3", "spell", "bubble"], // The Third Winter
+  ["vainglorious-215-4", "spell", "bubble"], // Coldsnap
+  ["vainglorious-215-5", "spell", "bubble"], // Permafrost
+  ["vainglorious-215-6", "unit", "ember"], // Hrimthurr
+  ["vainglorious-215-7", "field", "ember"], // Fimbulwinter
 ];
 
 const RARE_ART_MOTION: Readonly<Record<string, ArtMotion>> = Object.fromEntries(

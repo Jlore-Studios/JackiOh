@@ -2,12 +2,14 @@
 //!
 //! - `store`: `public.bot_tokens`. `account`: minting, listing and revoking, a person's session only.
 //! - `facade`: the `/api/bot/v1` routes, each `AuthLevel::Bot(scope)` in `ROUTES`.
+//! - `seat`: a token's seat on the match socket (#7859): its subprotocol, its upgrade and its conduct.
 //!
 //! A token is `BOT_TOKEN_PREFIX` and hex; only its SHA-256 is stored (R7858000). `resolve_bot` gives
 //! every refused token one 401 in one time (R7858001).
 
 pub mod account;
 pub mod facade;
+pub mod seat;
 pub mod store;
 
 use axum::http::HeaderMap;
@@ -76,20 +78,28 @@ pub fn token_refused() -> ApiError {
 /// the API is not live, is [`token_refused`] after `BOT_AUTH_RESPONSE_FLOOR_MS` from the start.
 pub async fn resolve_bot(app: &App, headers: &HeaderMap, address: &str) -> Result<Caller, ApiError> {
     let started = tokio::time::Instant::now();
-    match live_caller(app, headers, address).await? {
-        Some(caller) => Ok(caller),
-        None => {
-            let floor = std::time::Duration::from_millis(BOT_AUTH_RESPONSE_FLOOR_MS as u64);
-            tokio::time::sleep_until(started + floor).await;
-            Err(token_refused())
-        }
+    let presented = bot_token_of(headers).unwrap_or_default();
+    match live_token(app, &presented, address).await? {
+        Some((profile, token)) => Ok(bot_caller(profile, &token)),
+        None => Err(refused_after_floor(started).await),
     }
 }
 
-/// Always one hash and one lookup, so the refusals cost alike before the floor pads them.
-async fn live_caller(app: &App, headers: &HeaderMap, address: &str) -> Result<Option<Caller>, ApiError> {
-    let presented = bot_token_of(headers).unwrap_or_default();
-    let hash = token_hash(&presented);
+/// R7858001: [`token_refused`], once `BOT_AUTH_RESPONSE_FLOOR_MS` has passed since `started`.
+pub async fn refused_after_floor(started: tokio::time::Instant) -> ApiError {
+    let floor = std::time::Duration::from_millis(BOT_AUTH_RESPONSE_FLOOR_MS as u64);
+    tokio::time::sleep_until(started + floor).await;
+    token_refused()
+}
+
+/// The live token `presented` names and its account, touched; `None` for any that does not pass. Always one
+/// hash and one lookup, so the refusals cost alike.
+pub(crate) async fn live_token(
+    app: &App,
+    presented: &str,
+    address: &str,
+) -> Result<Option<(crate::db::store::Profile, BotToken)>, ApiError> {
+    let hash = token_hash(presented);
     let now = now_ms();
     let mut tx = app.db.begin(None).await?;
     let found = tx.bot_tokens_by_hash(&hash).await?;
@@ -108,11 +118,11 @@ async fn live_caller(app: &App, headers: &HeaderMap, address: &str) -> Result<Op
         tx.bot_tokens_touch(&token.id, now, address).await?;
     }
     tx.commit().await?;
-    Ok(Some(bot_caller(profile, &token)))
+    Ok(Some((profile, token)))
 }
 
 /// A bot's `Caller`: its `AuthUser` fails closed (no verified email, no second factor, no claims).
-fn bot_caller(profile: crate::db::store::Profile, token: &BotToken) -> Caller {
+pub(crate) fn bot_caller(profile: crate::db::store::Profile, token: &BotToken) -> Caller {
     let user = AuthUser {
         user_id: profile.user_id.clone(),
         email: None,

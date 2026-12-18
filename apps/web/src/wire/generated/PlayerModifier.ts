@@ -15,11 +15,11 @@ export type PlayerModifier = { id: string, expiry: ModifierExpiry, } & ({ "kind"
 /**
  * R1861002: due at the end of this player's turns, not the start. Only ever `Some(true)`.
  */
-atEnd?: boolean, } | { "kind": "healToDamage", converterId: string, } | { "kind": "heroArmor", amount: number, } | { "kind": "altWin", condition: AltWinCondition, threshold: number, } | { "kind": "laneWatch", lane: number, resume: Resume, label: string, } | { "kind": "summonWatch", resume: Resume, label: string, 
+atEnd?: boolean, } | { "kind": "healToDamage", converterId: string, } | { "kind": "heroArmor", amount: number, } | { "kind": "heroFrozen", byInstanceId?: string, } | { "kind": "maxManaUpkeep", amount: number, fromTurn?: number, } | { "kind": "altWin", condition: AltWinCondition, threshold: number, } | { "kind": "laneWatch", lane: number, resume: Resume, label: string, } | { "kind": "summonWatch", resume: Resume, label: string, 
 /**
  * Only ever `Some(true)`.
  */
-unitsOnly?: true, } | { "kind": "heroImmune" } | { "kind": "unitsImmune" } | { "kind": "spellDamage", amount: number, } | { "kind": "healthPrice", multiple: number, echo?: number, } | { "kind": "keywordNextSpell", keyword: Keyword, } | { "kind": "randomTargetsNextSpell" } | { "kind": "starshipLaunchCost", cost: number, } | { "kind": "playWatch", defIds: Array<string>, resume: Resume, label: string, } | { "kind": "deathWatch", tag: Tag, resume: Resume, label: string, } | { "kind": "launchWatch", resume: Resume, label: string, } | { "kind": "unitsHaveKeyword", keyword: Keyword, 
+unitsOnly?: true, } | { "kind": "heroImmune" } | { "kind": "unitsImmune" } | { "kind": "spellDamage", amount: number, } | { "kind": "healthPrice", multiple: number, echo?: number, } | { "kind": "keywordNextSpell", keyword: Keyword, } | { "kind": "randomTargetsNextSpell" } | { "kind": "starshipLaunchCost", cost: number, } | { "kind": "playWatch", defIds: Array<string>, resume: Resume, label: string, } | { "kind": "deathWatch", tag: Tag, resume: Resume, label: string, } | { "kind": "launchWatch", resume: Resume, label: string, } | { "kind": "critWatch", resume: Resume, label: string, turn?: number, answered?: number, } | { "kind": "unitsHaveKeyword", keyword: Keyword, 
 /**
  * R4508000: a Spell made it, so Immune to Spells blocks it (§6.1, R4453000).
  */
@@ -35,4 +35,4 @@ fromSpell?: true, } | { "kind": "cardsHaveKeyword", keyword: Keyword,
 /**
  * Set when a Spell made it, so it skips a card Immune to Spells (R4508000).
  */
-fromSpell?: true, } | { "kind": "fatigueImmune" } | { "kind": "gigaUnitsAndFieldSpells" } | { "kind": "luckyNextCard", amount: number, } | { "kind": "infiniteLuck" });
+fromSpell?: true, } | { "kind": "fatigueImmune" } | { "kind": "gigaUnitsAndFieldSpells" } | { "kind": "luckyNextCard", amount: number, } | { "kind": "infiniteLuck" } | { "kind": "playerLucky", amount: number, } | { "kind": "handHasKeyword", keyword: Keyword, } | { "kind": "disenchantWatch", resume: Resume, label: string, });

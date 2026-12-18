@@ -683,8 +683,14 @@ fn end_turn_now(sink: &mut EngineSink) {
     let player = sink.state.active;
     sink.state.phase = Phase::End;
 
+    // R7771003: "Unranked rk0"'s "End of turn: Destroy this", collected with the end-of-turn hooks' settle.
+    crate::ranks::destroy_unranked_at_end_of_turn(sink, player);
+    // R7770010, R7770011: the lane sigils pulse and they and the bulwarks count a turn down.
+    crate::effects::lanes::pulse_at_turn_end(sink);
     // R68: hand and graveyard holders too (§5.1's return spells).
     let _ = crate::triggers::queue_hooks_in_trigger_order(sink, HookName::EndOfTurn, Some(player));
+    // R7770001: then the other side's "End of EITHER player's turn".
+    let _ = crate::triggers::queue_each_turn_hooks(sink, player);
     crate::triggers::settle(sink, crate::triggers::SettleOptions::default());
     if sink.state.result.is_some() {
         return;
@@ -750,6 +756,8 @@ fn end_of_turn_after_window(sink: &mut EngineSink, player: PlayerId, due_before:
         return;
     }
 
+    // R7767006: then their max mana upkeep (VG #190's Payday Loan).
+    crate::mana::pay_max_mana_upkeep(sink, player);
     // R4154000, R7203000: then the active player's Burn ticks once and goes, then the delayed settle.
     crate::afflictions::tick_burn_at_turn_end(sink, player);
     // R4440050: then an end-of-turn Black Hole pulls, as one does at the start (R3554001).

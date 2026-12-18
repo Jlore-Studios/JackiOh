@@ -1,11 +1,12 @@
-//! SPEC §8.14 FvH #16.1 Travertine Stack (R5235000).
+//! SPEC §8.14 FvH #16.1 Travertine Stack (R5235000, R7760001).
 //! It prints no Temporary: its count is the one #16 gives it (R5238000), which a printed one would floor
-//! (R2179001). At (9999) it is played only at a lowered price, as FvH #3's. As it resolves, and from its
-//! graveyard on its own `Discarded` (any discard, Temporary's included), the same list: `next_turn_mana`
-//! (R5382010), the next refresh's rider (§6.3 Mana, R169); `gain_market_credits` (R1840005, as R2250001);
-//! a `summon` of #16.2 per R64, none with no open zone (R129). `script_before_5382` keeps the mana at once
-//! for replays (R767000): there a Temporary discard's, gained in cleanup after the turn's Float was
-//! counted, was gone at the next refresh (R62).
+//! (R2179001). At (9999) it is played only at a lowered price, as FvH #3's. Since R7760001 it has Cast on
+//! Discard (R5865010): any discard, Temporary's included, casts it from its graveyard, so its payout is its
+//! text as it resolves, played or cast: `next_turn_mana` (R5382010), the next refresh's rider (§6.3 Mana,
+//! R169); `gain_market_credits` (R1840005, as R2250001); a `summon` of #16.2 per R64, none with no open zone
+//! (R129). Kept for replays (R767000): `script_before_7760` paid out from its graveyard on its own
+//! `Discarded`; `script_before_5382` did so too and kept the mana at once, where a Temporary discard's, gained
+//! in cleanup after the turn's Float was counted, was gone at the next refresh (R62).
 
 use jackioh_engine::prelude::*;
 
@@ -24,8 +25,16 @@ fn payout(ctx: &EffectContext<'_>, radiant: bool, now: bool) -> Vec<Effect> {
     ]
 }
 
-/// `radiant`: the face its Living Travertine arrives on.
-fn stack(radiant: bool, now: bool) -> Script {
+/// `radiant`: the face its Living Travertine arrives on; `casts`: Cast on Discard (R7760001), else its own
+/// `Discarded` pays out from its graveyard.
+fn stack(radiant: bool, now: bool, casts: bool) -> Script {
+    if casts {
+        return Script {
+            cry: Some(hook(move |ctx| payout(ctx, radiant, now))),
+            static_flags: Some(json_as(json!({ "castOnDiscard": true }))),
+            ..Script::default()
+        };
+    }
     Script {
         cry: Some(hook(move |ctx| payout(ctx, radiant, now))),
         graveyard_triggers: vec![TriggerDef::new(
@@ -48,16 +57,24 @@ fn stack(radiant: bool, now: bool) -> Script {
 
 pub fn script() -> CardScripts {
     CardScripts {
-        base: stack(false, false),
-        radiant: stack(true, false),
+        base: stack(false, false, true),
+        radiant: stack(true, false, true),
+    }
+}
+
+/// R767000: paid out on its own `Discarded`, no cast, for the replays `KEPT_SCRIPTS` folds under it.
+pub fn script_before_7760() -> CardScripts {
+    CardScripts {
+        base: stack(false, false, false),
+        radiant: stack(true, false, false),
     }
 }
 
 /// R767000: the mana at once, for the replays `KEPT_SCRIPTS` folds under it.
 pub fn script_before_5382() -> CardScripts {
     CardScripts {
-        base: stack(false, true),
-        radiant: stack(true, true),
+        base: stack(false, true, false),
+        radiant: stack(true, true, false),
     }
 }
 
@@ -156,6 +173,31 @@ mod tests {
         #[test]
         fn r5382010_a_temporary_discard_pays_out_and_its_2_mana_comes_at_the_next_refresh() {
             discarded_by_temporary("fvh016-1-temporary", false, 2, 15);
+        }
+
+        #[test]
+        fn r7760001_a_discard_casts_it_from_the_graveyard_as_no_play() {
+            let mut s = holding("fvh016-1-cast", false, json!(HINDER));
+            let stack = s.card(ID).clone();
+            s.play(HINDER, json!({}));
+            let cast = s.events().iter().any(|event| {
+                matches!(event, GameEvent::CardPlayed { instance_id, on_draw: Some(true), .. }
+                    if *instance_id == stack.id)
+            });
+            assert!(cast, "Cast on Discard cast it, as no play (R5865010)");
+            s.expect_in_zone(&stack, "graveyard");
+            assert_eq!(credits(&s), 15, "paid out once");
+        }
+
+        #[test]
+        fn r7760001_r767000_the_kept_script_pays_out_from_the_graveyard_without_a_cast() {
+            crate::under_kept(ID, super::super::script_before_7760(), || {
+                let mut s = holding("fvh016-1-kept-7760", false, json!(HINDER));
+                let hinder = query_cost(&crate::card_def(HINDER));
+                s.play(HINDER, json!({}));
+                assert_eq!(s.last_count("cardPlayed"), 1, "Hinder's play alone");
+                expect_payout(&mut s, MAX_MANA - hinder, 2, 15, false);
+            });
         }
 
         #[test]

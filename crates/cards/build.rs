@@ -45,8 +45,8 @@
 //! `BUSTED_CODE_LINES` / `COMPLICATED_CODE_LINES`), sorted by id and recomputed every build. Also
 //! `LIST_READERS`, the ids whose script reads the card lists or simple cards (`reads_card_lists`,
 //! R2173000, R5558000), which the golden binary keeps its logs free of (R1846003); `EXTRA_TURN_CARDS`
-//! (`owes_extra_turn`, #3116), for the AI's hand prices (R846); and `TEXT_REWRITERS`
-//! (`rewrites_text`, #4609), which the cross test plays at Immutable cards.
+//! (`owes_extra_turn`, #3116), for the AI's hand prices (R846); `TEXT_REWRITERS`
+//! (`rewrites_text`, #4609), which the cross test plays at Immutable cards; and `LUCK_ROLLERS` (R7768001).
 //!
 //! A build script may read files although `clippy.toml` bans it: data reaches a pure crate at
 //! compile time (SURFACE §3).
@@ -67,7 +67,9 @@ use std::path::{Path, PathBuf};
 )]
 #[path = "src/code_lines.rs"]
 mod code_lines;
-use code_lines::{code_lines, owes_extra_turn, reads_card_lists, rewrites_text, without_comments};
+use code_lines::{
+    code_lines, owes_extra_turn, reads_card_lists, rewrites_text, rolls_with_luck, without_comments,
+};
 
 /// One card file: its set's folder under `src/scripts/` (SURFACE §4.1), module name, absolute path
 /// and `ID`. Folders are read off the disk (R3114000), an unshipped set's too (R1420): a set's
@@ -204,7 +206,8 @@ fn read_config_usize(path: &Path, name: &str) -> usize {
 }
 
 /// R1846000: `$OUT_DIR/card_metrics.rs` (the header): `CODE_LINES`, `BUSTED`, `COMPLICATED`,
-/// `LIST_READERS` (R2173000), `EXTRA_TURN_CARDS` (#3116) and `TEXT_REWRITERS` (#4609), each sorted
+/// `LIST_READERS` (R2173000), `EXTRA_TURN_CARDS` (#3116), `TEXT_REWRITERS` (#4609) and `LUCK_ROLLERS`
+/// (R7768001), each sorted
 /// by id (`by_id` is) for binary search.
 fn render_card_metrics(
     by_id: &BTreeMap<&str, &CardFile>,
@@ -214,6 +217,7 @@ fn render_card_metrics(
     let mut readers: Vec<&str> = Vec::new();
     let mut extra_turns: Vec<&str> = Vec::new();
     let mut rewriters: Vec<&str> = Vec::new();
+    let mut luck_rollers: Vec<&str> = Vec::new();
     let counts: Vec<(&str, usize)> = by_id
         .iter()
         .map(|(id, file)| {
@@ -227,6 +231,9 @@ fn render_card_metrics(
             }
             if rewrites_text(&source) {
                 rewriters.push(id);
+            }
+            if rolls_with_luck(&source) {
+                luck_rollers.push(id);
             }
             (*id, code_lines(&source))
         })
@@ -277,6 +284,14 @@ fn render_card_metrics(
     );
     out.push_str("pub static TEXT_REWRITERS: &[&str] = &[\n");
     for id in &rewriters {
+        let _ = writeln!(out, "    {id:?},");
+    }
+    out.push_str("];\n");
+    out.push_str(
+        "\n/// The ids whose script rolls with its card's luck (`rolls_with_luck`), sorted by id (R7768001).\n",
+    );
+    out.push_str("pub static LUCK_ROLLERS: &[&str] = &[\n");
+    for id in &luck_rollers {
         let _ = writeln!(out, "    {id:?},");
     }
     out.push_str("];\n");

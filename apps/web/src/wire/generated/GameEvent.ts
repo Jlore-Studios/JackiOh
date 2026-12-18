@@ -7,6 +7,7 @@ import type { CounteredTo } from "./CounteredTo";
 import type { EmoteId } from "./EmoteId";
 import type { FengShuiOutcome } from "./FengShuiOutcome";
 import type { FleeOpponent } from "./FleeOpponent";
+import type { GainedResource } from "./GainedResource";
 import type { GameOverReason } from "./GameOverReason";
 import type { GlitchOutcome } from "./GlitchOutcome";
 import type { HandPlace } from "./HandPlace";
@@ -231,7 +232,11 @@ tableSize?: number, } | { "type": "flickered", player: PlayerId, instanceId: str
 /**
  * R2783001: the client's cue, as on `damage`, for the hit Armor took; hidden with the card (R97).
  */
-via?: KeywordKind, } | { "type": "damageNullified", instanceId: string, sourceId: string | null, targetId: string, amount: number, combat: boolean, } | { "type": "armorGained", player: PlayerId, amount: number, armor: number, } | { "type": "armorWorn", player: PlayerId, armor: number, } | { "type": "loopCapped", player: PlayerId, } | { "type": "jadeChanged", player: PlayerId, value: number, } | { "type": "secretChosen", player: PlayerId, secretId: string, } | { "type": "secretRevealed", player: PlayerId, secretId: string, choice: SecretChoice, } | { "type": "predicted", player: PlayerId, secretId: string, guess: SecretChoice, outcome: PredictOutcome, } | { "type": "curveDrawn", player: PlayerId, cells: Array<ZoneRef>, } | { "type": "lineDrawn", player: PlayerId, cells: Array<ZoneRef>, laser?: boolean, } | { "type": "autopilotEngaged", player: PlayerId, turn: number, } | { "type": "awakened", player: PlayerId, instanceId: string, defId: string, } | { "type": "evolved", player: PlayerId, instanceId: string, defId: string, } | { "type": "traded", player: PlayerId, } | { "type": "marketCreditsChanged", player: PlayerId, value: number, } | { "type": "marketBought", player: PlayerId, instanceId: string, defId: string, 
+via?: KeywordKind, } | { "type": "damageNullified", instanceId: string, sourceId: string | null, targetId: string, amount: number, combat: boolean, } | { "type": "armorGained", player: PlayerId, amount: number, armor: number, } | { "type": "armorWorn", player: PlayerId, armor: number, } | { "type": "loopCapped", player: PlayerId, } | { "type": "jadeChanged", player: PlayerId, value: number, } | { "type": "secretChosen", player: PlayerId, secretId: string, } | { "type": "secretRevealed", player: PlayerId, secretId: string, choice: SecretChoice, } | { "type": "predicted", player: PlayerId, secretId: string, guess: SecretChoice, outcome: PredictOutcome, } | { "type": "curveDrawn", player: PlayerId, cells: Array<ZoneRef>, } | { "type": "lineDrawn", player: PlayerId, cells: Array<ZoneRef>, laser?: boolean, } | { "type": "autopilotEngaged", player: PlayerId, turn: number, } | { "type": "awakened", player: PlayerId, instanceId: string, defId: string, } | { "type": "evolved", player: PlayerId, instanceId: string, defId: string, } | { "type": "traded", player: PlayerId, } | { "type": "disenchanted", player: PlayerId, instanceId: string, defId: string, 
+/**
+ * R7783005: it left the leftmost slot; never `false`.
+ */
+leftmost?: true, } | { "type": "marketCreditsChanged", player: PlayerId, value: number, } | { "type": "marketBought", player: PlayerId, instanceId: string, defId: string, 
 /**
  * The card bought is Radiant (R1853001); hidden with the card (R97), never `false`.
  */
@@ -253,4 +258,4 @@ hit?: RollHit, } | { "type": "hookResolving", sourceId: string, defId: string, c
  * R2783000, R177: the seats that could not read the card where it stood as the hook began; never
  * forwarded.
  */
-hiddenFrom?: Array<PlayerId>, } | { "type": "heroicOption", player: PlayerId, instanceId: string, defId: string, option: string, mighty?: true, } | { "type": "unlucky", player: PlayerId, instanceId: string, defId: string, count: number, } | { "type": "unitMoved", instanceId: string, player: PlayerId, row: Row, fromLane: number, toLane: number, };
+hiddenFrom?: Array<PlayerId>, } | { "type": "heroicOption", player: PlayerId, instanceId: string, defId: string, option: string, mighty?: true, } | { "type": "unlucky", player: PlayerId, instanceId: string, defId: string, count: number, } | { "type": "critRolled", player: PlayerId, instanceId: string, defId: string, crit: boolean, } | { "type": "unitMoved", instanceId: string, player: PlayerId, row: Row, fromLane: number, toLane: number, } | { "type": "resourceGained", player: PlayerId, resource: GainedResource, amount: number, };

@@ -153,6 +153,9 @@ concurrency:
   # That is for production's sake, and for what only a push run leaves behind (the caches, main's
   # `jackioh` for the classifier, the `deploy-image`), not for a second proof of the commit: the
   # merge queue's build is the proof, and a push run after a green one repeats none of it (#6039).
+  # main keeps one group for every push (the owners' call on #6039, 2026-12-18), though a push run
+  # then waits for the one before it and GitHub drops all but the newest waiting: a group per commit
+  # would start each at once, at about a quarter more push runs.
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 # Least privilege (#2629): a job's token reads the code and nothing else, and a job that needs more
@@ -851,7 +854,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4, 5]
+        shard: [1, 2, 3, 4, 5, 6]
     steps:
       - uses: actions/checkout@v7
         with:

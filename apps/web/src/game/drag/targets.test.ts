@@ -286,6 +286,16 @@ describe("pickDropSpot", () => {
     expect(pickDropSpot([theirs], new Set(["library-you"]))).toEqual({ at: "board" });
   });
 
+  it("R7760023 lands on the viewer's own Graveyard only when the plan offers it, never on the opponent's", () => {
+    const board = element("div", { "data-testid": "board" });
+    const graveyard = element("span", { "data-testid": "graveyard-you" }, board);
+    const count = element("span", { "data-testid": "graveyard-count-you" }, graveyard);
+    const theirs = element("span", { "data-testid": "graveyard-opponent" }, board);
+    expect(pickDropSpot([count, graveyard], new Set(["graveyard-you"]))).toEqual({ at: "graveyard" });
+    expect(pickDropSpot([count, graveyard], new Set(["library-you"]))).toEqual({ at: "board" });
+    expect(pickDropSpot([theirs], new Set(["graveyard-you"]))).toEqual({ at: "board" });
+  });
+
   it("calls a drop on the player's own hand outside, and on the board a board drop", () => {
     const board = element("div", { "data-testid": "board" });
     const hand = element("div", { "data-testid": "hand-you" }, board);

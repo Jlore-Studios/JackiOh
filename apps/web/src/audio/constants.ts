@@ -192,8 +192,9 @@ export const VOICE_NEW_LINE_MAX_WORDS = 4;
  * lines with their manifest entries. The cap leaves room for that and little more. R5663000: 165,415 bytes
  * once every shipped line was rendered with its length in the manifest (R5526000), so 21 × 8,192.
  * R5677001: 22 × 8,192 for the Stinkyscape++ set's entries, which take the tables to 172,204.
+ * R7758001: 23 × 8,192 for the Vainglorious complete list's entries and lines, which take them to 183,151.
  */
-export const SOUND_TABLES_GZIP_BUDGET_BYTES = 22 * 8192;
+export const SOUND_TABLES_GZIP_BUDGET_BYTES = 23 * 8192;
 /**
  * R5188001: the census (sound-space.test.ts): a card in a listed range has at least this many sounds
  * added since census-baseline.json (lines and effects, each line of a pool and, R5192000, each effect of

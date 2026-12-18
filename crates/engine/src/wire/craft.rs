@@ -5,12 +5,58 @@
 //! `Option`s skipped), so it survives a paused state's JSON round trip (§10.6, R113) and names the definition
 //! it compiles to (R882). Meditative+ adds the potion frame (M+ #16, #16.1), which the recipe carries
 //! (`frame`), and Scratch Pad's canvas (M+ #26), which only the prompt carries (`CraftMode::Scratch`):
-//! R1182000 to R1182002.
+//! R1182000 to R1182002. Vainglorious #95 Craft an Item crafts an Item of a kind (`item`), R7768004.
 
 use serde::{Deserialize, Serialize};
 
-use crate::wire::catalog_types::{CardDef, CardType, KeywordKind};
+use crate::wire::catalog_types::{CardDef, CardType, KeywordKind, Tag};
 use crate::wire::string_union;
+
+string_union! {
+    /// R7768004 (VG E18, #95 Craft an Item): the Item kind a crafted Item is, each one of the set's Item tags
+    /// ("weapon" is Power).
+    pub enum CraftItemKind {
+        Consumable = "consumable",
+        Utility = "utility",
+        Crystal = "crystal",
+        Power = "power",
+        Defense = "defense",
+    }
+}
+
+impl CraftItemKind {
+    /// Its tag beside `Item`.
+    pub fn tag(self) -> Tag {
+        match self {
+            CraftItemKind::Consumable => Tag::ConsumableItem,
+            CraftItemKind::Utility => Tag::UtilityItem,
+            CraftItemKind::Crystal => Tag::CrystalItem,
+            CraftItemKind::Power => Tag::PowerItem,
+            CraftItemKind::Defense => Tag::DefenseItem,
+        }
+    }
+
+    /// Its name on a prompt's option.
+    pub fn label(self) -> &'static str {
+        match self {
+            CraftItemKind::Consumable => "Consumable",
+            CraftItemKind::Utility => "Utility",
+            CraftItemKind::Crystal => "Crystal",
+            CraftItemKind::Power => "Power",
+            CraftItemKind::Defense => "Defense",
+        }
+    }
+}
+
+/// R7768004: a crafted Item kind's frame: the card type it is, the hats it may put effects under and the verbs
+/// it may use. The table is in `config.rs`.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct CraftItemRow {
+    pub kind: CraftItemKind,
+    pub type_: CardType,
+    pub hats: &'static [CraftHatKind],
+    pub verbs: &'static [CraftVerb],
+}
 
 string_union! {
     /// A hat a recipe may put effects under: a Unit takes `cry`, `death`, `startOfTurn`, `endOfTurn`; a Field
@@ -164,6 +210,11 @@ pub struct CraftRecipe {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub frame: Option<CraftFrame>,
+    /// R7768004: the Item kind of #95's crafted Item; absent on every other recipe, so their JSON, digest and
+    /// id are unchanged (R882).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub item: Option<CraftItemKind>,
 }
 
 impl CraftRecipe {
