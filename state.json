@@ -51443,6 +51443,7 @@
           }
         ],
         "head": "9adb6fbcc497d87f60a56c2a0019b8462892d23a",
+        "interruptions": 0,
         "kind": "revise",
         "model": "sonnet",
         "provider": "claude-1",
