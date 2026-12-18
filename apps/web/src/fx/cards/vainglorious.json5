@@ -229,12 +229,12 @@
   "vainglorious-180-1": "none: pending its slice (#7758 stub)", // Stabby Minion
   "vainglorious-180-2": "none: its Death credits are the market counter's own row", // Shooty Minion
   "vainglorious-180-3": "none: its Death credits are the market counter's own row", // Big Minion
-  "vainglorious-180-4": { aura: { look: "ember", scope: "side" } }, // Minion Captain
+  "vainglorious-180-4": { aura: { look: "ember", scope: "tile" } }, // Minion Captain
   "vainglorious-181": { cast: { motif: "rise" } }, // Minion Trickle
   "vainglorious-182": { cast: { motif: "rise" } }, // Minion Wave
   "vainglorious-183": { cast: { motif: "rise" }, aura: { look: "arcane", scope: "zone" } }, // Minion Cave
   "vainglorious-184": { cast: { motif: "rise" } }, // Minion Tower
-  "vainglorious-185": { death: { motif: "rise" }, aura: { look: "holy", scope: "side" } }, // Armory
+  "vainglorious-185": { death: { motif: "rise" }, aura: { look: "holy", scope: "tile" } }, // Armory
   "vainglorious-186": { cast: { motif: "rise" } }, // Armory Buildout
   "vainglorious-187": { cast: { motif: "conjure" } }, // Halcyon Fold
   "vainglorious-188": { death: { motif: "radiance" } }, // Ghostwing
