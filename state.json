@@ -57997,7 +57997,8 @@
     "8160": {
       "owner": "muse-3",
       "owner_since": "2026-12-18T00:01:43Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "0aed8839a3551c80",
@@ -84491,13 +84492,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-21T04:24:04Z",
-        "number": 4370,
-        "title": "Patch: a Duos hotseat spec folds its log through the replay check",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-21T04:22:12Z",
         "number": 4365,
         "title": "Patch: on touch screens the first tap on an attack target shows the forecast, and only the second tap sends the attack",
@@ -85888,6 +85882,13 @@
         "at": "2026-12-18T00:02:01Z",
         "number": 8159,
         "title": "Patch: the lobby Copy link button names a share or copy that failed",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-18T00:02:13Z",
+        "number": 8160,
+        "title": "Patch: the QR code, the linked avatar and the shell logo no longer start a native drag",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
