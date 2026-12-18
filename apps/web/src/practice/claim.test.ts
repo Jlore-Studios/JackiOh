@@ -111,6 +111,7 @@ describe("R1303002 the claim the server folds", () => {
       log: claim.log,
     };
 
+    process.stderr.write(`TEMP_PRACTICE_CLAIM_FIXTURE ${JSON.stringify(fixture)}\n`);
     if (RECORD) {
       mkdirSync(dirname(FIXTURE_PATH), { recursive: true });
       writeFileSync(FIXTURE_PATH, `${JSON.stringify(fixture, null, 2)}\n`);
