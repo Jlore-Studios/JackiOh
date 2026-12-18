@@ -65057,6 +65057,13 @@
     "8305": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-18T18:21:50Z",
+        "difficulty": "medium",
+        "provider": "claude-3",
+        "tier": "medium",
+        "why": "Test-only change in two crates/tools modules (fuzz.rs, duos_fuzz.rs); none of the hard rule's lines (engine, AI, cross-crate design, migration, ~40 files) holds."
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
