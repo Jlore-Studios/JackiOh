@@ -59618,6 +59618,13 @@
     "8188": {
       "action": "plan",
       "asks": [],
+      "build_next": {
+        "from_run": "50219380983",
+        "model": "sonnet",
+        "provider": "claude-8",
+        "since": "2026-12-18T03:47:12Z",
+        "until": "2026-12-18T04:17:12Z"
+      },
       "difficulty_by": {
         "at": "2026-12-18T03:47:01Z",
         "difficulty": "medium",
