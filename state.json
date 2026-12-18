@@ -87817,20 +87817,8 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "8216": {
-        "at": "2026-12-18T07:35:20Z",
-        "why": "Confirmed on main: send swallows a stalled body into null JSON (apps/web/src/net/auth.ts:457-463) so a good sign-in throws credentials (auth.ts:525-527) and login offers resend (login.tsx:987-989), while net/api.ts:169 already reads the body under one deadline."
-      },
-      "8217": {
-        "at": "2026-12-18T07:35:25Z",
-        "why": "Confirmed on main: three identical readRaw try/catch reads (PlainText.tsx:40, cardText.tsx:45, settings.ts:145) plus countLocaleVisit's raw access (i18n.ts:315-323) need the three-state read getStored folds away (storage.ts:22-28), leaving only update.ts:69."
-      }
-    },
+    "auto": {},
     "auto_approved": [
-      "2026-12-17T07:04:44Z",
-      "2026-12-17T07:35:27Z",
-      "2026-12-17T07:35:27Z",
       "2026-12-17T07:58:40Z",
       "2026-12-17T07:58:40Z",
       "2026-12-17T08:12:16Z",
@@ -87900,7 +87888,9 @@
       "2026-12-18T05:02:23Z",
       "2026-12-18T05:02:23Z",
       "2026-12-18T05:15:28Z",
-      "2026-12-18T06:58:11Z"
+      "2026-12-18T06:58:11Z",
+      "2026-12-18T07:35:27Z",
+      "2026-12-18T07:35:27Z"
     ],
     "decided": [
       {
