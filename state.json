@@ -58777,9 +58777,11 @@
     "8172": {
       "action": "review",
       "asks": [],
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-18T01:06:28Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-18T01:27:45Z",
         "family": "muse",
@@ -58789,6 +58791,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the prompt's answer streak reads in tabular numerals\"} -->\n- The streak's tabular numerals are now pinned by a test.\n- **What changed and why.** The CSS half of this issue had already landed: #8116's build added `font-variant-numeric: tabular-nums` to `.prompt > .prompt-streak` ([prompt.css](/home/runner/work/_temp/work/item-8133/apps/web/src/game/prompt.css:549)), and the clock ([prompt.css](/home/runner/work/_tem\u2026\n- **How I tested it.** `pnpm --dir apps/web test src/typography.test.ts` passes 54/54, and `Prompt.test.tsx` plus `PromptE18.test.tsx` pass 102/102. `pnpm exec eslint` on the touched file and `cargo fmt --check` are clean. I also ran a negative control by temporarily swapping the token to `proportion\u2026\n- **Decisions the issue didn't settle.** I kept #8116's `.prompt-count` pin in the entry rather than replacing the list with exactly the plan's three selectors, because dropping it would weaken that check. I added no new `it` block since the loop's generic case title covers the streak, and made no sp\u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-8133 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-8133/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 8133,
       "kind": "review",
       "live": "reviewing",
