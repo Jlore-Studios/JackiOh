@@ -6275,8 +6275,8 @@ stinkyscape-086: # Prototype-X2
     hurt: Stress test failing!
   zh:
     name: 原型机-X2
-    base: "献祭6\n结余使献祭需求减少1。\n战吼：发现{weapons}张史诗武器牌，并将它们装备到此单位上。"
-    radiant: "献祭6\n结余使献祭需求减少1。\n战吼：发现{weapons}张传说武器牌，并将它们装备到此单位上。"
+    base: "献祭X\n战吼：发现X-1张史诗武器牌，并将它们装备到此单位上。"
+    radiant: "献祭X\n战吼：发现X-1张传说武器牌，并将它们装备到此单位上。"
 stinkyscape-087: # Siva 1
   flavour: Fame is a leash, and Siva holds the other end.
   voice:

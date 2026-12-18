@@ -1,0 +1,41 @@
+{
+  "title": "Stinkyscape++ Balance Changes III, part 4",
+  "sources": "issue #7203",
+  "notes": "The owner's answer to the third Stinkyscape++ balance pass (issue #7203) for S #86 Prototype-X2: its Tribute is an X its player picks on the play, from 1 up to the Tribute they can pay, and its Cry Discovers X-1 Weapons; Float no longer lowers it (R7203032). At one price, the AI tries a Tribute X card's largest X first (R7203033). Its old script is kept for replays (R767000).",
+  "player": {
+    "title": "Stinkyscape++ Balance Changes III, part 4",
+    "new": [],
+    "balance": [],
+    "changes": [
+      "Prototype-X2 is Tribute X: choose X as you play it, from 1 up to the Tribute you can pay. Its Cry Discovers X-1 Epic Weapons (Radiant: Legendary) and Equips them. Float no longer lowers its Tribute."
+    ],
+    "text": [],
+    "fixes": []
+  },
+  "cards": [
+    "stinkyscape-086"
+  ],
+  "plays": [
+    "classicplus-031",
+    "classicplus-043",
+    "classicplus-065",
+    "classicplus-076",
+    "felinorsvshumans-032",
+    "felinorsvshumans-114",
+    "felinorsvshumans-137",
+    "meditative-059",
+    "meditativeplus-019",
+    "stinkyscape-086",
+    "stinkyscape-109",
+    "stinkyscape-111",
+    "stinkyscape-t-korrelite",
+    "stinkyscapeplus-005",
+    "stinkyscapeplus-006",
+    "stinkyscapeplus-017",
+    "stinkyscapeplus-018",
+    "stinkyscapeplus-072",
+    "stinkyscapeplus-083",
+    "stinkyscapeplusplus-042",
+    "traininggrounds-058"
+  ]
+}

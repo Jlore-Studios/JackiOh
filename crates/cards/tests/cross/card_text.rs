@@ -424,7 +424,9 @@ fn is_tribute_or_echo_count(item: &str) -> bool {
     if let Some(n) = item.strip_prefix("Echo ") {
         return !n.is_empty() && (n == "X" || n.bytes().all(|b| b.is_ascii_digit()));
     }
-    item.strip_prefix("Tribute ").is_some_and(|n| !n.is_empty() && n.bytes().all(|b| b.is_ascii_digit()))
+    // R7203032: S #86's chosen "Tribute X".
+    item.strip_prefix("Tribute ")
+        .is_some_and(|n| !n.is_empty() && (n == "X" || n.bytes().all(|b| b.is_ascii_digit())))
 }
 
 fn ends_with_a_full_stop(line: &str) -> bool {
@@ -598,7 +600,9 @@ fn is_chinese_tribute_or_echo_count(item: &str) -> bool {
     if let Some(n) = item.strip_prefix("回响") {
         return !n.is_empty() && (n == "X" || n.bytes().all(|b| b.is_ascii_digit()));
     }
-    item.strip_prefix("献祭").is_some_and(|n| !n.is_empty() && n.bytes().all(|b| b.is_ascii_digit()))
+    // R7203032: S #86's chosen "献祭X", as its English "Tribute X".
+    item.strip_prefix("献祭")
+        .is_some_and(|n| !n.is_empty() && (n == "X" || n.bytes().all(|b| b.is_ascii_digit())))
 }
 
 fn ends_with_a_chinese_full_stop(line: &str) -> bool {
@@ -1999,8 +2003,11 @@ mod the_hand_written_patterns_read_as_their_regular_expressions {
     #[test]
     fn the_line_patterns() {
         assert!(is_tribute_or_echo_count("Tribute 2"));
-        assert!(!is_tribute_or_echo_count("Tribute X"));
+        assert!(is_tribute_or_echo_count("Tribute X"));
+        assert!(!is_tribute_or_echo_count("Tribute Y"));
         assert!(is_tribute_or_echo_count("Echo X"));
+        assert!(is_chinese_tribute_or_echo_count("献祭X"));
+        assert!(!is_chinese_tribute_or_echo_count("献祭Y"));
         assert!(ends_with_a_full_stop("He said \"go.\""));
         assert!(ends_with_a_full_stop("He said \u{201c}go.\u{201d}"));
         assert!(!ends_with_a_full_stop("Draw 1"));

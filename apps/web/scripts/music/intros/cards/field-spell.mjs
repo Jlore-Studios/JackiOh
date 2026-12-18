@@ -243,4 +243,10 @@ export const CARDS = [
     // The great winter settles: a high note falling slow, like snow.
     tune: { tonic: "E", mode: "dorian", bpm: 100, prog: PROG.dorian, melody: [...REFUGE.snowfall, ...REFUGE_AFTER.a] },
   },
+  // #8015
+  {
+    card: "vainglorious-097-2", family: "racket", name: "build-a-companion", set: "Vainglorious", type: "Field Spell", tags: ["Token"], rarity: "Legendary",
+    // Token names no family: racket, two Humans fused into one card.
+    tune: { tonic: "C", mode: "major", bpm: 132, prog: PROG.major, melody: [[0, 0.5], [2, 0.5], [4, 0.5], [2, 0.5], [4, 1], [7, 0.5], [5, 0.5], [4, 0.5], [2, 0.5], [0, 0.5], [2, 0.5], [0, 2]] },
+  },
 ];
