@@ -51786,7 +51786,7 @@
     "7962": {
       "action": "build",
       "asks": [],
-      "died": 1,
+      "died": 2,
       "failures": 0,
       "file_wait": {
         "behind": [
@@ -51826,7 +51826,7 @@
       "planned_model": "opus",
       "planned_tier": "strong",
       "provider": "claude-1",
-      "queued_at": "2026-12-18T09:01:19Z",
+      "queued_at": "2026-12-18T14:10:40Z",
       "requested_by": "MaxGoetzmann",
       "run_id": "50297574923",
       "runs_on": "ubuntu-latest",
