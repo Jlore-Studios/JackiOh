@@ -63864,15 +63864,6 @@
       "failures": 0,
       "feedback_since": "2026-12-18T16:59:06Z",
       "forced": false,
-      "handoff": {
-        "at": "2026-12-18T17:17:24Z",
-        "family": "claude",
-        "kind": "work",
-        "notes": "",
-        "provider": "claude-6",
-        "reason": "built and checked; its own review run, on this subscription, reviews it next",
-        "trail": "- Bash: {\"command\": \"sed -n 1,40p .bot-notes.md; sed -n 85,100p apps/web/src/routes/dev/fx.test.tsx; git log --oneline -3 -- apps/web/src/routes/dev/fx.test.tsx\"}\n- Bash: {\"command\": \"grep -c \\\"pending its slice\\\" apps/web/src/fx/cards/vainglorious.json5; git diff origin/main --stat | tail -3; git log origin/main --oneline -3 -- apps/web/src/fx/cards/vainglorious.json\u2026\n- bash: {\"command\": \"true\"}\n- tool error: <tool_use_error>Error: No such tool available: bash. Tool names are case-sensitive: call Bash instead.</tool_use_error>\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-8272/apps/web/src/routes/dev/fx.test.tsx\", \"old_string\": \" expect(cards).toHaveLength(1475);\", \"new_string\": \" // #8009: P2's se\u2026\n- Bash: {\"command\": \"pnpm exec vitest run --project web src/routes/dev/fx.test.tsx 2>&1 | tail -15\"}\n- said: Needs the WASM build first.\n- Bash: {\"command\": \"sh scripts/build-wasm.sh >/tmp/w.log 2>&1; tail -3 /tmp/w.log; pnpm exec vitest run --project web src/routes/dev/fx.test.tsx 2>&1 | tail -12\", \"timeout\": 600000}\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: Vainglorious P2, the FX of Weapon Treant to Stabby Minion\"} --> **CI fix:** `src/routes/dev/fx.test.tsx` counts the cards the `/dev/fx` gallery plays, and it expected 1475. This branch's FX rows make seven more cards draw, so the gallery now plays 1482.\u2026"
-      },
       "interruptions": 0,
       "issue": 8009,
       "kind": "review",
