@@ -183,4 +183,25 @@ export const CARDS = [
   { card: "stinkyscapeplusplus-016", family: "robot", name: "Strip Miner mk5", set: "Stinkyscape++", type: "Unit", tags: ["Miner"], rarity: "Legendary" },
   // A mining machine, mk5, that cuts ice: the robot family's servo, as Miner mk5's.
   { card: "stinkyscapeplusplus-018", family: "robot", name: "Ice Miner mk5", set: "Stinkyscape++", type: "Unit", tags: ["Miner"], rarity: "Legendary" },
+  // ---- Vainglorious (issue #8016): Units no tag gives a family, themed by hand (R8016000) ----
+  {
+    // A Heroic the crowd would cheer, flashing between ribbons, tendrils and amnesties: the anthem family's brass call.
+    card: "vainglorious-177", family: "anthem", name: "Malene", set: "Vainglorious", type: "Unit", tags: ["Heroic"], rarity: "Legendary",
+    tune: { tonic: "Bb", mode: "major", bpm: 116, prog: ["I", ["V", "I"]] },
+  },
+  {
+    // A crystal that drinks its hero's life, looming over its lane: the monster family's low lurch.
+    card: "vainglorious-191", family: "monster", name: "Vain Crystal", set: "Vainglorious", type: "Unit", tags: ["Losecon"], rarity: "Legendary",
+    tune: { tonic: "Eb", mode: "harmonic", bpm: 96, prog: ["i", ["V", "i"]] },
+  },
+  {
+    // A rushing brute that dies into more Minions and grows Lucky: the monster family's stomp.
+    card: "vainglorious-192-1", family: "monster", name: "Vain Golem", set: "Vainglorious", type: "Unit", tags: ["Golem", "Token"], rarity: "Legendary",
+    tune: { tonic: "C", mode: "harmonic", bpm: 112, prog: ["i", ["V", "i"]] },
+  },
+  {
+    // A rushing Windfury brute that pays out Items: the monster family's stomp, a step up from its Vain twin.
+    card: "vainglorious-192-2", family: "monster", name: "Glory Golem", set: "Vainglorious", type: "Unit", tags: ["Golem", "Token"], rarity: "Legendary",
+    tune: { tonic: "G", mode: "minor", bpm: 120, prog: ["i", ["IV", "i"]] },
+  },
 ];

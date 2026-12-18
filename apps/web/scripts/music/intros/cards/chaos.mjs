@@ -73,4 +73,21 @@ export const CARDS = [
       melody: [[4, 1], [3, 0.5], [2, 0.5], [0, 1], [2, 0.5], [4, 0.5], [6, 2], [5, 0.5], [4, 0.5], [0, 3]],
     },
   },
+  // ---- Vainglorious (issue #8016) ----
+  {
+    card: "vainglorious-192", family: "chaos", name: "Call to Chaos (Vain Edition)", set: "Vainglorious", type: "Spell", tags: ["Call to Chaos"], rarity: "Legendary",
+    // The vain summons in G harmonic: fourths traded, a seventh's cry, a fall home.
+    tune: {
+      tonic: "G", mode: "harmonic", bpm: 140, beatsPerBar: 5, bars: 2, prog: [["i", "VI"], ["V", "i"]],
+      melody: [[0, 1.5], [4, 0.5], [2, 0.5], [4, 1], [5, 0.5], [4, 0.5], [7, 1], [5, 1], [4, 1], [2, 1], [0, 1.5]],
+    },
+  },
+  {
+    card: "vainglorious-193", family: "chaos", name: "Call to Chaos (Glorious Edition)", set: "Vainglorious", type: "Spell", tags: ["Call to Chaos"], rarity: "Legendary",
+    // The glorious summons in A mixolydian: a long fourth, a fifth held high, a landing.
+    tune: {
+      tonic: "A", mode: "mixolydian", bpm: 152, beatsPerBar: 5, bars: 2, prog: [["I", "v"], ["IV", "I"]],
+      melody: [[4, 1.5], [2, 0.5], [4, 0.5], [5, 1], [7, 0.5], [5, 0.5], [4, 1], [2, 1], [4, 1], [2, 1], [0, 1.5]],
+    },
+  },
 ];

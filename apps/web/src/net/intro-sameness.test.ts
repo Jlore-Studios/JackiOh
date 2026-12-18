@@ -50,6 +50,9 @@ const SUB_TRIBES = new Map(Object.entries({
 const UNFAMILIED_TAGS = [
   ...[...SUB_TRIBES.values()].flat(),
   "Token", "Prime", "Catalyst", "Wincon", "Quest", "Golem", "Swarm", "Paperclip", "Miner", "Resource",
+  // R8016000: mechanics and roles, not themes: Heroic marks the Heroic-pool cards, Disciple fetches
+  // its master, Losecon marks the life-infusing Losecon archetype.
+  "Heroic", "Disciple", "Losecon",
 ];
 
 interface IntroRow {
@@ -379,6 +382,13 @@ describe("R5825000 the families the ruling lists", () => {
         expect(card.tags, card.card).toContain(tribe);
         expect(card.family, card.card).toBe(THEMED_TAGS.get(tribe));
       }
+    }
+  });
+
+  it("R8016000 names no intro family for Heroic, Disciple or Losecon", () => {
+    for (const tag of ["Heroic", "Disciple", "Losecon"]) {
+      expect(THEMED_TAGS.has(tag), tag).toBe(false);
+      expect(UNFAMILIED_TAGS, tag).toContain(tag);
     }
   });
 });

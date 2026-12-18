@@ -10,4 +10,7 @@ export const CARDS = [
   // ---- Stinkyscape++ (#5689): a Spell no tag gave a family, themed by hand ----
   // A keynote whose three speakers, the Catalyst cards, take the stage at once: the acclaimed family's red carpet and applause.
   { card: "stinkyscapeplusplus-008", family: "acclaimed", name: "Catalyst Conference", set: "Stinkyscape++", type: "Spell", tags: [], rarity: "Legendary" },
+  // ---- Vainglorious (issue #8016): derived ----
+  // Miho's disciple, bringing the star on stage and summoning her Minion's Foot: the acclaimed family's red carpet.
+  { card: "vainglorious-179", family: "acclaimed", name: "Miho Main", set: "Vainglorious", type: "Unit", tags: ["Human", "Acclaimed", "Disciple"], rarity: "Legendary" },
 ];

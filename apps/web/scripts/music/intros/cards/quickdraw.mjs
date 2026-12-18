@@ -122,4 +122,13 @@ export const CARDS = [
       melody: [[0, 0.5], [4, 0.5], [2, 0.5], [4, 0.5], [5, 1], [7, 0.5], [5, 0.5], [4, 1.5], [2, 0.5], [2, 0.5], [0, 1.5]],
     },
   },
+  // ---- Vainglorious (issue #8016) ----
+  {
+    card: "vainglorious-190", family: "quickdraw", name: "Deal with the Devil", set: "Vainglorious", type: "Spell", tags: ["Quickdraw"], rarity: "Mythic",
+    // A bargain with the devil at high noon in B-flat mixolydian: the whistle circles, holds the fifth, and signs on the tonic.
+    tune: {
+      tonic: "Bb", mode: "mixolydian", bpm: 138, prog: ["I", ["VII", "I"]],
+      melody: [[0, 0.5], [2, 0.5], [4, 1], [5, 0.5], [4, 0.5], [2, 0.5], [4, 1], [5, 0.5], [4, 0.5], [2, 1], [0, 1.5]],
+    },
+  },
 ];

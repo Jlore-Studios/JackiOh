@@ -432,6 +432,18 @@ attribution is required when they play in the game.
 | `intro-infiniteassault-238` | `apps/web/public/audio/music/intro-infiniteassault-238.m4a` | Intro of Infinite Assault #238 Critical Temperature (Legendary): square lead, polysynth, synth bass, D-flat minor, 4/4 at 141 | 6.3 s |
 | `intro-infiniteassault-239` | `apps/web/public/audio/music/intro-infiniteassault-239.m4a` | Intro of Infinite Assault #239 Zero-Day (Mythic): square lead, polysynth, synth bass, B minor, 4/4 at 143 | 9.6 s |
 | `intro-infiniteassault-240` | `apps/web/public/audio/music/intro-infiniteassault-240.m4a` | Intro of Infinite Assault #240 Unpatched (Legendary): square lead, polysynth, synth bass, F minor, 4/4 at 133 | 6.6 s |
+| `intro-vainglorious-162` | `apps/web/public/audio/music/intro-vainglorious-162.m4a` | Intro of Vainglorious #162 Joule (Legendary): accordion, pizzicato, contrabass, D-flat phrygian, 4/4 at 121 | 7.2 s |
+| `intro-vainglorious-177` | `apps/web/public/audio/music/intro-vainglorious-177.m4a` | Intro of Vainglorious #177 Malene (Legendary): trumpet, brass, tuba, B-flat major, 4/4 at 116 | 7.4 s |
+| `intro-vainglorious-179` | `apps/web/public/audio/music/intro-vainglorious-179.m4a` | Intro of Vainglorious #179 Miho Main (Legendary): trumpet, brass, contrabass, G-flat major, 4/4 at 122 | 7.1 s |
+| `intro-vainglorious-190` | `apps/web/public/audio/music/intro-vainglorious-190.m4a` | Intro of Vainglorious #190 Deal with the Devil (Mythic): whistle, steel guitar, acoustic bass, B-flat mixolydian, 4/4 at 138 | 9.9 s |
+| `intro-vainglorious-191` | `apps/web/public/audio/music/intro-vainglorious-191.m4a` | Intro of Vainglorious #191 Vain Crystal (Legendary): bassoon, trombone, contrabass, E-flat harmonic minor, 4/4 at 96 | 8.7 s |
+| `intro-vainglorious-191-1` | `apps/web/public/audio/music/intro-vainglorious-191-1.m4a` | Intro of Vainglorious #191.1 Rupture Cascade (token printed Legendary): synth voice, halo pad, synth bass, E-flat minor, 4/4 at 110 | 7.7 s |
+| `intro-vainglorious-191-2` | `apps/web/public/audio/music/intro-vainglorious-191-2.m4a` | Intro of Vainglorious #191.2 Halcyon Missiles (token printed Legendary): synth voice, halo pad, synth bass, A harmonic minor, 4/4 at 118 | 7.3 s |
+| `intro-vainglorious-192` | `apps/web/public/audio/music/intro-vainglorious-192.m4a` | Intro of Vainglorious #192 Call to Chaos (Vain Edition) (Legendary): calliope, xylophone, tuba, G harmonic minor, 5/4 at 140 | 7.6 s |
+| `intro-vainglorious-192-1` | `apps/web/public/audio/music/intro-vainglorious-192-1.m4a` | Intro of Vainglorious #192.1 Vain Golem (token printed Legendary): bassoon, trombone, contrabass, C harmonic minor, 4/4 at 112 | 7.6 s |
+| `intro-vainglorious-192-2` | `apps/web/public/audio/music/intro-vainglorious-192-2.m4a` | Intro of Vainglorious #192.2 Glory Golem (token printed Legendary): bassoon, trombone, contrabass, G minor, 4/4 at 120 | 7.2 s |
+| `intro-vainglorious-193` | `apps/web/public/audio/music/intro-vainglorious-193.m4a` | Intro of Vainglorious #193 Call to Chaos (Glorious Edition) (Legendary): calliope, xylophone, tuba, A mixolydian, 5/4 at 152 | 7.1 s |
+| `intro-vainglorious-196` | `apps/web/public/audio/music/intro-vainglorious-196.m4a` | Intro of Vainglorious #196 Certified Throwcon (Legendary): clarinet, accordion, tuba, G mixolydian, 4/4 at 134 | 6.6 s |
 
 ## Third-party material
 

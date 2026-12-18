@@ -271,4 +271,15 @@ export const CARDS = [
     // A datacenter nobody approved, Claude's Datacenter itself, built by force: its racket's street band, the tonic hammered in like piles and the band stepping round the site.
     tune: { tonic: "E", mode: "minor", bpm: 132, prog: PROG.minor, melody: [[0, 0.5], [0, 0.5], [0, 0.5], [4, 0.5], [0, 0.5], [0, 0.5], [5, 1], [4, 1], [2, 0.5], [1, 0.5], [0, 2]] },
   },
+  // ---- Vainglorious (issue #8016): Spells no tag gives a family, themed by hand (R8016000) ----
+  {
+    card: "vainglorious-191-1", family: "cosmos", name: "Rupture Cascade", set: "Vainglorious", type: "Spell", tags: ["Token"], rarity: "Legendary",
+    // A rupture across the whole enemy board, fired from the dark, falling back home: the cosmos family's void.
+    tune: { tonic: "Eb", mode: "minor", bpm: 110, prog: PROG.minor, melody: [...VOID.edge, ...VOID_AFTER.e] },
+  },
+  {
+    card: "vainglorious-191-2", family: "cosmos", name: "Halcyon Missiles", set: "Vainglorious", type: "Spell", tags: ["Token"], rarity: "Legendary",
+    // Missiles striking random enemies again and again: the void firing first.
+    tune: { tonic: "A", mode: "harmonic", bpm: 118, prog: PROG.harmonic, melody: [...VOID.fire, ...VOID_AFTER.f] },
+  },
 ];

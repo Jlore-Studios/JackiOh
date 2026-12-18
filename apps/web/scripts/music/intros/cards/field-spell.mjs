@@ -184,4 +184,10 @@ export const CARDS = [
     // Insert coin: two high notes drop in and the machine jerks into motion.
     tune: { tonic: "D", mode: "mixolydian", bpm: 138, prog: PROG.mixolydian, melody: [...HUSTLE.coin, ...HUSTLE_AFTER.a] },
   },
+  // ---- Vainglorious (issue #8016): a Field Spell no tag gives a family, themed by hand (R8016000) ----
+  {
+    card: "vainglorious-196", family: "racket", name: "Certified Throwcon", set: "Vainglorious", type: "Field Spell", tags: [], rarity: "Legendary",
+    // A contraption works playing its Units and Field Spells as Scout Traps: the racket family's machine shop.
+    tune: { tonic: "G", mode: "mixolydian", bpm: 134, prog: PROG.mixolydian, melody: [...HUSTLE.vault, ...HUSTLE_AFTER.c] },
+  },
 ];
