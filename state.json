@@ -62862,7 +62862,7 @@
       "verdict_rounds": 1
     },
     "8253": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
       "difficulty_by": {
         "at": "2026-12-18T11:01:52Z",
@@ -62899,25 +62899,24 @@
         "reason": "planned on sonnet",
         "trail": "- Grep: {\"pattern\": \"cardStatsOptionsOf|COST_X|cost\", \"path\": \"/home/runner/work/_temp/work/item-8253/apps/web/src/routes/stats.tsx\", \"output_mode\": \"content\"}\n- Grep: {\"pattern\": \"cardStatsOptionsOf|sortOf|modeOf\", \"path\": \"/home/runner/work/_temp/work/item-8253/apps/web/src\", \"glob\": \"*.test.*\", \"output_mode\": \"files_with_matches\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-8253/apps/web/src/routes/stats.tsx\", \"offset\": 400, \"limit\": 125}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-8253/apps/web/src/routes/stats.tsx\", \"offset\": 990, \"limit\": 60}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-8253/apps/web/src/routes/stats.tsx\", \"offset\": 1880, \"limit\": 25}\n- Bash: {\"command\": \"cd apps/web/src && ls routes | grep -i stats; grep -rn \\\"from \\\\\\\"./stats\\\\|routes/stats\\\" --include=*.test.* . | head; grep -n \\\"MAX_COST\\\\|export\\\" stats/traits.ts | head -20\"}\n- Bash: {\"command\": \"grep -n \\\"cost\\\" routes/stats.test.tsx | head -40; grep -n \\\"initialParams\\\\b\\\" routes/stats.tsx | head -5; grep -n \\\"^export\\\" routes/stats.tsx | head\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-8253/apps/web/src/routes/stats.test.tsx\", \"offset\": 3478, \"limit\": 35}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8253 && grep -n \\\"R5694000\\\" -r spec/rulings | head -3; grep -n \\\"cost\\\" apps/web/src/net/api.ts | sed -n 1,20p; grep -rn \\\"params.get(\\\\\\\"cost\\\\\\\")\\\u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-8253/.bot-plan.md\", \"content\": \"## Decisions\\n\\n- **Normalize where the state is seeded, not only in `cardStatsOptionsOf`.** `costFilter` (`stats.tsx`\u2026\n- said: Rating: medium. The change is one parse function in the web route, plus its tests, in two files. It touches no engine, AI, migration or cross-crate contract, and it is nowhere near 40 files. <!-- bot: {\"difficulty\": \"medium\", \"why\": \"None of the hard rule's lines hold: the change is one address-par\u2026"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
-      "owner": "claude-3",
-      "owner_since": "2026-12-18T10:58:50Z",
-      "owner_why": "handed off from `muse-3`: `muse-3` is busy: its lanes are all taken",
+      "live": "building",
+      "owner": "claude-8",
+      "owner_since": "2026-12-18T13:59:37Z",
+      "owner_why": "handed off from `claude-3`: `claude-3` is busy: its lanes are all taken",
       "pending_request": false,
       "planned_at": "2026-12-18T11:01:55Z",
       "planned_by": "`claude-3` (claude, `sonnet`, medium)",
       "planned_by_id": "claude-3",
       "planned_model": "sonnet",
       "planned_tier": "medium",
-      "provider": "claude-3",
+      "provider": "claude-8",
       "queued_at": "2026-12-18T10:57:27Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "50281104037",
+      "run_id": "pending:509a3912-1797602335",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-18T10:58:50Z",
+      "started_at": "2026-12-18T13:59:37Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -63992,9 +63991,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-18T13:58:41Z",
+    "at": "2026-12-18T13:59:37Z",
     "url": "",
-    "what": "review #8240 on claude-4"
+    "what": "build #8253 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-18T13:40:40Z",
