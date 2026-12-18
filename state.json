@@ -58896,10 +58896,11 @@
       "queued_at": "2026-12-18T02:31:21Z",
       "review_floor": "",
       "review_notes": "",
-      "run_id": "50210268859",
+      "run_id": "pending:39ec8156-1797564622",
       "runs_on": "ubuntu-latest",
+      "spot_check": true,
       "spot_check_n": 1200,
-      "started_at": "2026-12-18T02:32:54Z",
+      "started_at": "2026-12-18T03:31:12Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -59701,9 +59702,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-18T03:30:08Z",
+    "at": "2026-12-18T03:31:12Z",
     "url": "",
-    "what": "build #8184 on muse-4"
+    "what": "spot-check #8174 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-18T03:15:14Z",
@@ -86089,7 +86090,15 @@
         "n": 1200,
         "pr": 8174,
         "queued_at": "2026-12-18T03:18:40Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-7",
+          "tier": "strong"
+        },
+        "run_id": "pending:39ec8156-1797564622",
         "sha": "78783f39ff98c00bc63cdd67055b84331dcebef1",
+        "started_at": "2026-12-18T03:31:12Z",
         "status": "queued",
         "title": "Patch: the vibration switch and the locale follow another tab's change",
         "tries": 0
