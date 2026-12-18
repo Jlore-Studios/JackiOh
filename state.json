@@ -63086,6 +63086,21 @@
         "why": "Only two web files plus one new helper and its test change, with no engine, AI, cross-crate or migration work, and far under 40 files; the two screens' words differ beyond the foe noun (disconnect and match-ceiling, hero-death, pronouns), which the plan spells out."
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          7948,
+          7962
+        ],
+        "building": [
+          7962
+        ],
+        "ends": "2026-12-18T16:05:01Z",
+        "paths": [
+          "apps/web/src/game/Result.tsx",
+          "apps/web/README.md"
+        ],
+        "since": "2026-12-18T14:05:01Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-18T13:48:37Z",
