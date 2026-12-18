@@ -3449,7 +3449,6 @@
   "Danger zone": "危险操作",
   "None held": "未持有任务",
   "The card statistics load fresh on their next read, not from the copy the server keeps.": "卡牌统计数据会在下次读取时重新加载，而不是使用服务器保留的副本。",
-  "Each clear asks once before it runs.": "每次清空都会先确认一次。",
   "Clear all your cards? This can't be undone.": "清空你的所有卡牌？此操作无法撤销。",
   "Clear all your cosmetics? This can't be undone.": "清空你的所有外观？此操作无法撤销。",
   "Clear all your Jlore? This can't be undone.": "清空你的所有 Jlore？此操作无法撤销。",
