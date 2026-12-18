@@ -9668,20 +9668,19 @@ mod i14_branch_listing {
 
     /// A lying card the branch makes a Unit (`became`) is listed as an attacker/target but flagged as
     /// lying (R4665000): `lying_cards` reads the printed type while `active_units_of` reads `became`.
-    fn lying_branch_state(seed: &str) -> (GameState, String, String) {
+    fn lying_branch_state(seed: &str) -> (GameState, String) {
         let mut state = playing(seed);
-        let attacker = put_at(&mut state, "fx-1", unit_slot(P1, 1)).id;
-        let under = put_at(&mut state, "fx-1", unit_slot(P2, 2)).id;
+        put_at(&mut state, "fx-1", unit_slot(P1, 1));
+        put_at(&mut state, "fx-1", unit_slot(P2, 2));
         let lying = stack_on(&mut state, "stand-in (2) Field Spell", unit_slot(P2, 2));
         lie_down(&mut state, &lying);
-        let _ = under;
-        (state, attacker, lying)
+        (state, lying)
     }
 
     #[test]
     fn i14_branch_offers_a_lying_card_as_an_attacker_or_target() {
         use jackioh_engine::wire::CardType;
-        let (state, attacker, lying) = lying_branch_state("i14-lying-branch");
+        let (state, lying) = lying_branch_state("i14-lying-branch");
         // Clean while the card lies: no attack on it is listed.
         let legal = legal_actions(&state, P1);
         assert!(
@@ -9711,7 +9710,6 @@ mod i14_branch_listing {
             assert!(finding.contains("R4665000"), "{finding}");
             assert!(finding.contains("endTurn"), "{finding}");
         }
-        let _ = attacker;
         // Directly: the became card is listed but lying.
         let mut after = reduce(&state, &Action::new(ActionBody::EndTurn, P1, I14_NONCE)).state;
         if let Some(card) = find_instance_mut(&mut after, &lying) {
