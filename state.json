@@ -64493,7 +64493,16 @@
       "failures": 0,
       "feedback_since": "2026-12-18T13:43:23Z",
       "issue": 8011,
-      "kind": "revise"
+      "kind": "revise",
+      "votes": {
+        "approvals": [],
+        "builder": "claude",
+        "built_by": "claude-3",
+        "rejections": [],
+        "reviews": [],
+        "sha": "421ff45c3e656e94e63a6c67c8cb950617a61067",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "0aed8839a3551c80",
