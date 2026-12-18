@@ -62111,32 +62111,13 @@
       "taken_asks": [],
       "verdict_rounds": 0,
       "votes": {
-        "approvals": [
-          "muse",
-          "claude"
-        ],
-        "builder": "muse",
-        "built_by": "muse-3",
+        "approvals": [],
+        "builder": "claude",
+        "built_by": "claude-3",
         "rejections": [],
-        "reviews": [
-          {
-            "family": "muse",
-            "provider": "muse-3",
-            "run": "50260829607",
-            "tier": "medium"
-          },
-          {
-            "family": "claude",
-            "provider": "claude-3",
-            "run": "50265144738",
-            "tier": "medium"
-          }
-        ],
-        "sha": "02e7b509f27aca3d82957ad906a503edcab943d5",
-        "tiers": {
-          "claude": "medium",
-          "muse": "medium"
-        }
+        "reviews": [],
+        "sha": "609c849e7b2e384cf3baf940e0443ef1686a1e05",
+        "tiers": {}
       }
     },
     "8239": {
