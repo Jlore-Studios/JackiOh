@@ -60383,6 +60383,13 @@
         "sha": "188bd5cc0b0d7daf13032d8b98745ad51de8ab29",
         "tiers": {}
       }
+    },
+    "8204": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-18T05:18:01Z",
+      "issue": 8198,
+      "kind": "revise"
     }
   },
   "labels_synced": "0aed8839a3551c80",
