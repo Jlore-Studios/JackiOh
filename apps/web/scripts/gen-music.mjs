@@ -85,7 +85,7 @@ const PEAK_DB = -1.5;
  * them about half as long again), and R3572000 from 49 MiB for the Stinkyscape+ set's 59, R4596000 from
  * 51 MiB for the Infinite Assault set's 44, R5222001 from 54 MiB for the Felinors vs Humans set's 63, and
  * R5677002 from 60 MiB for the Stinkyscape++ set's 11, and R8012000 from 61 MiB for the Vainglorious
- * set's 12 intros of #54 to #80.
+ * set's first 12.
  */
 const BUDGET_BYTES = 62 * 1024 * 1024;
 const BLOCK_BYTES = 4096;

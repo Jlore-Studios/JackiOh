@@ -65,7 +65,7 @@ export const CARDS = [
   // ---- Vainglorious (#8012): derived ----
   // Tagged Human, a bard of Notes: the scholar's chamber strings.
   { card: "vainglorious-054", family: "human", sub: "scholar", name: "Viola", set: "Vainglorious", type: "Unit", tags: ["Human", "Heroic"], rarity: "Legendary" },
-  // Tagged Human and Acclaimed, Yile's shape from Felinors vs Humans: the jester's oom-pah, kept for the whole chain.
+  // Tagged Human, as Felinors vs Humans' Yile: the jester's oom-pah, kept for the chain.
   { card: "vainglorious-080", family: "human", sub: "jester", name: "Yile, Mechanical Anomaly", set: "Vainglorious", type: "Unit", tags: ["Human", "Acclaimed", "Catalyst"], rarity: "Mythic" },
   { card: "vainglorious-080-1", family: "human", sub: "jester", name: "Yile, Mechanical Anomaly Prime", set: "Vainglorious", type: "Unit", tags: ["Human", "Acclaimed", "Prime", "Token"], rarity: "Mythic" },
   { card: "vainglorious-080-2", family: "human", sub: "jester", name: "Yile, Mechanical Anomaly Prime Prime", set: "Vainglorious", type: "Unit", tags: ["Human", "Acclaimed", "Prime", "Token"], rarity: "Mythic" },
