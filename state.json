@@ -59334,10 +59334,13 @@
           7962
         ],
         "ends": "2026-12-18T05:19:52Z",
+        "lifted": true,
+        "lifted_at": "2026-12-18T05:23:11Z",
         "paths": [
           "apps/web/src/wire/engineConfig.ts"
         ],
-        "since": "2026-12-18T03:19:52Z"
+        "since": "2026-12-18T03:19:52Z",
+        "why": "it waited 120 minutes behind #7962, the most an item waits for files it shares (`hold_minutes`), so it is built anyway"
       },
       "forced": false,
       "handoff": {
