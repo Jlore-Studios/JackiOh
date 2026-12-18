@@ -63689,14 +63689,15 @@
       "merge_owner": "claude-3",
       "merged": true,
       "pending_request": false,
-      "provider": "claude-3",
+      "provider": "claude-8",
       "queued_at": "2026-12-18T13:12:57Z",
       "review_floor": "",
       "review_notes": "",
-      "run_id": "50305105966",
+      "run_id": "pending:3975375e-1797604949",
       "runs_on": "ubuntu-latest",
+      "spot_check": true,
       "spot_check_n": 1230,
-      "started_at": "2026-12-18T13:28:21Z",
+      "started_at": "2026-12-18T14:43:15Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -64775,9 +64776,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-18T14:42:10Z",
+    "at": "2026-12-18T14:43:15Z",
     "url": "",
-    "what": "revise #7942 on claude-4"
+    "what": "spot-check #8269 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-18T14:24:36Z",
@@ -91175,7 +91176,15 @@
         "n": 1230,
         "pr": 8269,
         "queued_at": "2026-12-18T14:42:57Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-8",
+          "tier": "strong"
+        },
+        "run_id": "pending:3975375e-1797604949",
         "sha": "6853c91c9df024ec8db9efc62a6fdf883a6ee7e3",
+        "started_at": "2026-12-18T14:43:15Z",
         "status": "queued",
         "title": "Patch: Vainglorious P1, the words of #91 to #135",
         "tries": 0
