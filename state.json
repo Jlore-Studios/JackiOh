@@ -53175,6 +53175,13 @@
     "8011": {
       "action": "plan",
       "asks": [],
+      "build_next": {
+        "from_run": "50266679098",
+        "model": "sonnet",
+        "provider": "claude-1",
+        "since": "2026-12-18T09:40:54Z",
+        "until": "2026-12-18T10:10:54Z"
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
