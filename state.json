@@ -86080,13 +86080,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-22T06:18:47Z",
-        "number": 4467,
-        "title": "Patch: a daily test holds the ladder skill knob's order, full skill over mid over miss",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-22T16:01:54Z",
         "number": 4450,
         "title": "Patch: the engine module and the scene data that load before any card shows have a download budget, held on every pull request as the first load's is",
@@ -87478,15 +87471,17 @@
         "title": "Patch: the public players search takes at least the username floor, as the admin search does",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-18T04:17:29Z",
+        "number": 8192,
+        "reason": "It undoes R5679004, which deliberately kept the sweep counting fallbacks whichever seat raised them (spec/rulings/R5679004.md:8), so the fallback change is the maintainers' call",
+        "title": "Patch: the sweep charges only the AI seat's fallbacks and caught panics",
+        "verdict": "auto-rejected",
+        "why": "rejected by the judge"
       }
     ],
     "declined": [
-      {
-        "at": "2026-11-22T16:02:25Z",
-        "number": 4471,
-        "title": "Patch: an e2e test that passes only on its retry is named in every run, and fails the daily run",
-        "why": "closed unbuilt by a person (not planned)"
-      },
       {
         "at": "2026-11-22T06:18:47Z",
         "number": 4467,
@@ -88680,6 +88675,14 @@
         "number": 1990,
         "title": "Patch: practice offers a Beginner opponent below Easy, one that starts behind",
         "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-18T04:17:29Z",
+        "number": 8192,
+        "reason": "It undoes R5679004, which deliberately kept the sweep counting fallbacks whichever seat raised them (spec/rulings/R5679004.md:8), so the fallback change is the maintainers' call",
+        "salvage": "Rebuild only the panic half in crates/ai/src/sweep.rs:139-189: count just the AI seat's caught probe panics via seat-tagged decision_rows in record_counts and first_error_of, leaving fallbacks and thrown errors as R5679004 kept them.",
+        "title": "Patch: the sweep charges only the AI seat's fallbacks and caught panics",
+        "why": "rejected by the judge"
       }
     ],
     "idle_since": null,
