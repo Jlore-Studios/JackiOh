@@ -46,4 +46,12 @@ export const CARDS = [
   { card: "meditative-095-1", family: "cn", name: "CN Golem", set: "Meditative", type: "Unit", tags: ["CN", "Token"], rarity: "Legendary" },
   // ---- Stinkyscape++ (#5689): derived ----
   { card: "stinkyscapeplusplus-042", family: "cn", name: "5 Year Plan", set: "Stinkyscape++", type: "Spell", tags: ["CN", "Quickdraw"], rarity: "Legendary" },
+  // ---- Vainglorious (#8011): derived ----
+  // Tagged CN: a League of Losers lineup, the CN tag deciding over the anthem family's esports band.
+  { card: "vainglorious-004", family: "cn", name: "Mobile Losers", set: "Vainglorious", type: "Spell", tags: ["CN"], rarity: "Legendary" },
+  { card: "vainglorious-004-1", family: "cn", name: "Top Mobile Loser", set: "Vainglorious", type: "Unit", tags: ["CN", "Token"], rarity: "Legendary" },
+  { card: "vainglorious-004-2", family: "cn", name: "Jungle Mobile Loser", set: "Vainglorious", type: "Unit", tags: ["CN", "Token"], rarity: "Legendary" },
+  { card: "vainglorious-004-3", family: "cn", name: "Mid Mobile Loser", set: "Vainglorious", type: "Unit", tags: ["CN", "Token"], rarity: "Legendary" },
+  { card: "vainglorious-004-4", family: "cn", name: "Support Mobile Loser", set: "Vainglorious", type: "Unit", tags: ["CN", "Token"], rarity: "Legendary" },
+  { card: "vainglorious-004-5", family: "cn", name: "Bot Mobile Loser", set: "Vainglorious", type: "Unit", tags: ["CN", "Token"], rarity: "Legendary" },
 ];
