@@ -10044,3 +10044,17 @@ pub(crate) mod tests {
         }
     }
 }
+
+// DEBUG2925: temporary, removed before merge.
+#[cfg(test)]
+mod debug_2925 {
+    use super::*;
+
+    #[test]
+    fn debug_seed_2925() {
+        match fuzz_handicap_seed(2925, &Forcing::default()) {
+            Ok(_) => panic!("DEBUG2925 passed"),
+            Err(failure) => panic!("DEBUG2925 {} || {}", failure.message, failure.signature),
+        }
+    }
+}

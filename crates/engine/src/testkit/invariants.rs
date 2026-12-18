@@ -2353,12 +2353,45 @@ fn immutable_text_findings(
         if lawful || reset_away || restored_away || released.contains(id) || !judged.contains(id) {
             continue;
         }
-        found.push(format!(
+        let mut message = format!(
             "I23 Immutable text changed: {} names {} on turn {} (§6.1, R23, R386, R4353000)",
             event.event_type().as_str(),
             mark.label,
             after.turn
-        ));
+        );
+        // DEBUG2925: temporary, removed before merge.
+        if let Some(card) = find_instance(after, id) {
+            let worn = mark.stats.put_on(&mark.text.put_on(card));
+            let board: Vec<String> = PLAYER_IDS
+                .iter()
+                .map(|player| &after.players[*player])
+                .flat_map(|side| {
+                    side.units
+                        .iter()
+                        .flatten()
+                        .flatten()
+                        .chain(side.backrow.iter().flatten())
+                })
+                .map(|card| {
+                    format!(
+                        "{}:{}:{:?}",
+                        card.id,
+                        card.def_id,
+                        crate::layers::unit_view(after, card).keywords
+                    )
+                })
+                .collect();
+            message.push_str(&format!(
+                " DEBUG2925 worn {:?} | now {:?} | worn json {} | now json {} | mark {:?} | board {:?}",
+                judged_keywords(after, &table, &worn, worn.zone.z()),
+                judged_keywords(after, &table, card, card.zone.z()),
+                serde_json::to_string(&worn).unwrap_or_default(),
+                serde_json::to_string(card).unwrap_or_default(),
+                mark,
+                board
+            ));
+        }
+        found.push(message);
         released.insert(id);
     }
     // R4609002: a board restore or a Glitch re-deals what it reaches.
@@ -6762,7 +6795,23 @@ impl DuosInvariantMonitor {
         let record = crate::testkit::seams::take_run_record();
         let mut found = Vec::new();
         let duel_events = duos_duel_events(events);
+        let reaching = duel_events.each_ref().map(|list| {
+            list.iter().any(|event| {
+                matches!(
+                    event,
+                    GameEvent::HookResolving { .. } | GameEvent::TrapFired { .. } | GameEvent::Damage { .. }
+                )
+            })
+        });
         for (duel, duel_events_list) in duel_events.iter().enumerate().take(DUOS_DUELS) {
+            // R5453000: the other duel's text or damage in the step may reach the pools, past this forecast.
+            if reaching
+                .iter()
+                .enumerate()
+                .any(|(other, reached)| other != duel && *reached)
+            {
+                self.monitors[duel].forecast_kept = None;
+            }
             if duel < state.duels.len() {
                 let violations =
                     self.monitors[duel].after_recorded(duel_events_list, &state.duels[duel], record.as_ref());
@@ -7142,6 +7191,55 @@ mod tests {
         }
         monitor.after(&[], &state);
         assert_eq!(crate::testkit::seams::take_hook_runs().len(), 1);
+    }
+
+    #[test]
+    fn r5453000_the_other_duels_text_voids_a_duos_forecast() {
+        let state = crate::testkit::duos_scenario::duos_scenario("r5453000-void", test_decks(), None);
+        let mut monitor = create_duos_invariant_monitor(&state);
+        let entry = crate::query::AttackForecast {
+            attacker_id: "c1".to_string(),
+            target_id: "hero-p1".to_string(),
+            dealt: 5,
+            taken: 0,
+            kills: false,
+            survives: true,
+            pops: false,
+            attacker_size: 1,
+            target_size: 1,
+            splash: Vec::new(),
+            overflow: None,
+        };
+        monitor.monitors[1].forecast_kept = Some(KeptForecast {
+            entry,
+            turn: 1,
+            attacker: "c1".to_string(),
+            target: "hero-p1".to_string(),
+            foreseeable: true,
+        });
+        let hook = GameEvent::HookResolving {
+            source_id: "c9".to_string(),
+            def_id: "core-001".to_string(),
+            controller: PlayerId::P2,
+            hook: crate::wire::HookKind::EndOfTurn,
+            hidden_from: None,
+        };
+        crate::testkit::seams::start_hook_runs();
+        {
+            let mut duel = state.duels[0].clone();
+            let seed = duel.seed.clone();
+            let mut events: Vec<GameEvent> = Vec::new();
+            let mut rng = crate::rng::Rng::new(&seed, 0);
+            let sink = crate::script::EngineSink::new(&mut duel, &mut events, &mut rng);
+            let attack = crate::testkit::seams::HookRunKind::AttackHook(crate::combat::ALLY_ATTACKS_WORK);
+            crate::testkit::seams::record_hook_run(&sink, "c9", attack);
+        }
+        monitor.after(&[DuosEvent::Duel { duel: 0, event: hook }], &state);
+        assert_eq!(
+            crate::testkit::seams::take_hook_runs().len(),
+            1,
+            "duel 1 kept no forecast to judge"
+        );
     }
 
     #[test]
