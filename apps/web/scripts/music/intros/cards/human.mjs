@@ -69,4 +69,7 @@ export const CARDS = [
   { card: "vainglorious-080", family: "human", sub: "jester", name: "Yile, Mechanical Anomaly", set: "Vainglorious", type: "Unit", tags: ["Human", "Acclaimed", "Catalyst"], rarity: "Mythic" },
   { card: "vainglorious-080-1", family: "human", sub: "jester", name: "Yile, Mechanical Anomaly Prime", set: "Vainglorious", type: "Unit", tags: ["Human", "Acclaimed", "Prime", "Token"], rarity: "Mythic" },
   { card: "vainglorious-080-2", family: "human", sub: "jester", name: "Yile, Mechanical Anomaly Prime Prime", set: "Vainglorious", type: "Unit", tags: ["Human", "Acclaimed", "Prime", "Token"], rarity: "Mythic" },
+  // ---- Vainglorious (#8015): derived ----
+  // Tagged Human, a button that unmakes a card for the Credits: the peasant's plain pipe and drum.
+  { card: "vainglorious-133", family: "human", sub: "peasant", name: "Disenchant Button", set: "Vainglorious", type: "Spell", tags: ["Human"], rarity: "Legendary" },
 ];

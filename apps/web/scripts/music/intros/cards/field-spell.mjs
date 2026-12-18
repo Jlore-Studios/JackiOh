@@ -184,4 +184,10 @@ export const CARDS = [
     // Insert coin: two high notes drop in and the machine jerks into motion.
     tune: { tonic: "D", mode: "mixolydian", bpm: 138, prog: PROG.mixolydian, melody: [...HUSTLE.coin, ...HUSTLE_AFTER.a] },
   },
+  // ---- Vainglorious (#8015): themed by hand ----
+  {
+    card: "vainglorious-097-2", family: "racket", name: "build-a-companion", set: "Vainglorious", type: "Field Spell", tags: ["Token"], rarity: "Legendary",
+    // A stall where two Humans are fused into one hand card: no tag names a family, so racket, its band bolting the two halves of the phrase together.
+    tune: { tonic: "C", mode: "major", bpm: 132, prog: PROG.major, melody: [[0, 0.5], [2, 0.5], [4, 0.5], [2, 0.5], [4, 1], [7, 0.5], [5, 0.5], [4, 0.5], [2, 0.5], [0, 0.5], [2, 0.5], [0, 2]] },
+  },
 ];

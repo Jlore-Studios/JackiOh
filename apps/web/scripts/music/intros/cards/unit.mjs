@@ -188,4 +188,20 @@ export const CARDS = [
   { card: "vainglorious-061", family: "monster", name: "Churnwalker", set: "Vainglorious", type: "Unit", tags: [], rarity: "Legendary" },
   // A fusing machine that exiles the small: the robot family's servo.
   { card: "vainglorious-080-6", family: "robot", name: "Fusatron-3000", set: "Vainglorious", type: "Unit", tags: ["Token"], rarity: "Mythic" },
+  // ---- Vainglorious (#8015) ----
+  // A hunter of Yates's, its eternal hunt a mouse set on the foe each turn: the monster family's low lurch.
+  { card: "vainglorious-097", family: "monster", name: "Deathstalker Dario", set: "Vainglorious", type: "Unit", tags: ["Disciple"], rarity: "Legendary" },
+  {
+    // The hunt's quarry, plays on either side and dies into a Fruit: the heist family's crew, its muted trumpet scurrying.
+    card: "vainglorious-097-1", family: "heist", name: "MOUSE", set: "Vainglorious", type: "Unit", tags: ["Token"], rarity: "Legendary",
+    // Scurrying along the skirting: quick steps up and a dart back to the hole, in D minor.
+    tune: { tonic: "D", mode: "minor", bpm: 124, melody: [[0, 0.5], [2, 0.5], [0, 0.5], [2, 0.5], [4, 0.5], [2, 0.5], [4, 0.5], [5, 0.5], [4, 1], [-1, 0.5], [0, 2.5]] },
+  },
+  {
+    // A heroic book-mage: the anthem family's brass call, in G major.
+    card: "vainglorious-106", family: "anthem", name: "Lyra", set: "Vainglorious", type: "Unit", tags: ["Heroic"], rarity: "Legendary",
+    tune: { tonic: "G", mode: "major", bpm: 108 },
+  },
+  // A corporation of machines that summons three Units at a stroke: the robot family's servo.
+  { card: "vainglorious-109", family: "robot", name: "Super Evil GIGAcorp", set: "Vainglorious", type: "Unit", tags: [], rarity: "Legendary" },
 ];

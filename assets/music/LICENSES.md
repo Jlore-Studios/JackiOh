@@ -444,6 +444,18 @@ attribution is required when they play in the game.
 | `intro-vainglorious-080-4` | `apps/web/public/audio/music/intro-vainglorious-080-4.m4a` | Intro of Vainglorious #80.4 Mechanic Break mk2 (token printed Mythic): music box, xylophone, acoustic bass, glockenspiel, marimba, Gb lydian, 4/4 at 124 | 10.9 s |
 | `intro-vainglorious-080-5` | `apps/web/public/audio/music/intro-vainglorious-080-5.m4a` | Intro of Vainglorious #80.5 Mechanic Break mk3 (token printed Mythic): music box, xylophone, acoustic bass, glockenspiel, marimba, Ab mixolydian, 4/4 at 132 | 10.3 s |
 | `intro-vainglorious-080-6` | `apps/web/public/audio/music/intro-vainglorious-080-6.m4a` | Intro of Vainglorious #80.6 Fusatron-3000 (token printed Mythic): square lead, polysynth, synth bass, crystal, saw, Gb minor, 4/4 at 138 | 9.9 s |
+| `intro-vainglorious-097` | `apps/web/public/audio/music/intro-vainglorious-097.m4a` | Intro of Vainglorious #97 Deathstalker Dario (Legendary): bassoon, trombone, contrabass, F minor, 4/4 at 108 | 7.9 s |
+| `intro-vainglorious-097-1` | `apps/web/public/audio/music/intro-vainglorious-097-1.m4a` | Intro of Vainglorious #97.1 MOUSE (token printed Legendary): muted trumpet, pizzicato, electric bass, D minor, 4/4 at 124 | 7.0 s |
+| `intro-vainglorious-097-2` | `apps/web/public/audio/music/intro-vainglorious-097-2.m4a` | Intro of Vainglorious #97.2 build-a-companion (token printed Legendary): clarinet, accordion, tuba, C major, 4/4 at 132 | 6.7 s |
+| `intro-vainglorious-098` | `apps/web/public/audio/music/intro-vainglorious-098.m4a` | Intro of Vainglorious #98 ICE (Legendary): clarinet, accordion, tuba, A mixolydian, 4/4 at 136 | 6.5 s |
+| `intro-vainglorious-101` | `apps/web/public/audio/music/intro-vainglorious-101.m4a` | Intro of Vainglorious #101 VG Item Shop (Legendary): clarinet, accordion, tuba, G dorian, 4/4 at 128 | 6.8 s |
+| `intro-vainglorious-102` | `apps/web/public/audio/music/intro-vainglorious-102.m4a` | Intro of Vainglorious #102 Jamazon Jrime (Legendary): music box, xylophone, acoustic bass, E lydian, 4/4 at 120 | 7.2 s |
+| `intro-vainglorious-106` | `apps/web/public/audio/music/intro-vainglorious-106.m4a` | Intro of Vainglorious #106 Lyra (Legendary): trumpet, brass, tuba, G major, 4/4 at 108 | 7.9 s |
+| `intro-vainglorious-109` | `apps/web/public/audio/music/intro-vainglorious-109.m4a` | Intro of Vainglorious #109 Super Evil GIGAcorp (Legendary): square lead, polysynth, synth bass, G-flat dorian, 4/4 at 123 | 7.1 s |
+| `intro-vainglorious-120` | `apps/web/public/audio/music/intro-vainglorious-120.m4a` | Intro of Vainglorious #120 Rivershop (Legendary): whistle, steel guitar, acoustic bass, A mixolydian, 4/4 at 134 | 6.6 s |
+| `intro-vainglorious-133` | `apps/web/public/audio/music/intro-vainglorious-133.m4a` | Intro of Vainglorious #133 Disenchant Button (Legendary): fiddle, accordion, pizzicato, E mixolydian, 4/4 at 133 | 6.6 s |
+| `intro-vainglorious-158` | `apps/web/public/audio/music/intro-vainglorious-158.m4a` | Intro of Vainglorious #158 Legendary Trace (Legendary): synth voice, halo pad, synth bass, G-flat minor, 4/4 at 100 | 8.4 s |
+| `intro-vainglorious-159` | `apps/web/public/audio/music/intro-vainglorious-159.m4a` | Intro of Vainglorious #159 Mythic Trace (Mythic): synth voice, halo pad, synth bass, G-flat harmonic minor, 4/4 at 100 | 10.8 s |
 
 ## Third-party material
 

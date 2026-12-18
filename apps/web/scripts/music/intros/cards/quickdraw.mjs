@@ -122,4 +122,13 @@ export const CARDS = [
       melody: [[0, 0.5], [4, 0.5], [2, 0.5], [4, 0.5], [5, 1], [7, 0.5], [5, 0.5], [4, 1.5], [2, 0.5], [2, 0.5], [0, 1.5]],
     },
   },
+  // ---- Vainglorious (#8015): the Quickdraw tag names the family ----
+  {
+    card: "vainglorious-120", family: "quickdraw", name: "Rivershop", set: "Vainglorious", type: "Field Spell", tags: ["Quickdraw"], rarity: "Legendary",
+    // A stall on the riverbank, its offers cheap and open to whoever draws first: a trot in A mixolydian, the whistle haggling down the bank and home.
+    tune: {
+      tonic: "A", mode: "mixolydian", bpm: 134, prog: ["I", ["VII", "I"]],
+      melody: [[0, 0.5], [2, 0.5], [4, 0.5], [5, 0.5], [4, 1], [2, 0.5], [1, 0.5], [2, 1], [4, 0.5], [2, 0.5], [0, 2]],
+    },
+  },
 ];
