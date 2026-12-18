@@ -58203,9 +58203,11 @@
         "by": "`claude` (strong)",
         "sha": "b9bfe0f69643b247a5cb767f4db4b653b4d9d005"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-17T22:37:36Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-18T00:12:38Z",
         "family": "claude",
@@ -58215,6 +58217,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md 2>/dev/null | head -30; cargo run --release -p jackioh-tools -- comments check 2>&1 | tail -8; git diff 25f3c4616921e2fdf5b44c45575e04829b3cc825...HEAD | grep -E '^[+-]\u2026\n- Bash: {\"command\": \"git diff 25f3c4616921e2fdf5b44c45575e04829b3cc825...HEAD -U0 | grep -E '^[+-]' | grep -vE '^(\\\\+\\\\+\\\\+|---)' | grep -E '^[+-]\\\\s*(//|/\\\\*|\\\\*)'\"}\n- Bash: {\"command\": \"grep -rn \\\"148204\\\\|comment.*ceiling\\\" crates/tools/src --include=*.rs | head\"}\n- Bash: {\"command\": \"sed -n 1,90p apps/web/src/net/storage.ts; git diff 25f3c4616921e2fdf5b44c45575e04829b3cc825...HEAD -- apps/web/src/assault/store.ts apps/web/src/auth/redirect.ts apps/web/src/dungeon/sto\u2026\n- Bash: {\"command\": \"python3 - <<'E'\\nimport re\\np='apps/web/src/assault/store.ts'\\ns=open(p).read()\\ns=s.replace('''/**\\n * The stored JSON object, or null when the key holds none, malformed text or a scala\u2026\n- Bash: {\"command\": \"sleep 60; cat /tmp/claude-1001/-home-runner-work--temp-work-item-8135/ea52c6a0-5218-47f5-90ed-525121e10199/tasks/b0o2byclt.output | tail -5; ls target/release/jackioh\"}\n- tool error: Exit code 2 | `apps/web/src/game/deckbuilder/savedBrowse.ts` | change | `parse` | | `apps/web/src/game/deckbuilder/sync.ts` | change | `parseMirror`, `readMirror` | | `apps/web/src/inbox/store.ts` | \u2026\n- Bash: {\"command\": \"pgrep -af \\\"cargo|rustc\\\" | head -5; ls target 2>/dev/null | head\"}\n- said: Still compiling (the target dir is elsewhere). I'll run the web tests and typecheck meanwhile.\n- Bash: {\"command\": \"pnpm --dir apps/web typecheck 2>&1 | tail -5; pnpm exec eslint apps/web/src/net apps/web/src/assault 2>&1 | tail -5; pnpm exec prettier --check apps/web/src/net/storage.ts apps/web/src/a\u2026\n- Bash: {\"command\": \"cargo run --release -p jackioh-tools -- comments check 2>&1 | tail -4\", \"timeout\": 600000}\n- said: Comment check passes. Now the web tests for touched modules.\n- Bash: {\"command\": \"pnpm --dir apps/web test src/net src/assault src/dungeon src/auth 2>&1 | tail -12\", \"timeout\": 590000}\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the remaining stored-value JSON reads share the one validated storage read\"} --> ## What changed The remaining device-kept value readers now go through the one validated storage read in `apps/web/src/net/storage.ts`. The affected readers: - the audio, e\u2026"
       },
+      "interruptions": 0,
       "issue": 8135,
       "kind": "review",
       "live": "reviewing",
