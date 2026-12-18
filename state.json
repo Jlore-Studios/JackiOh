@@ -62228,24 +62228,13 @@
       "taken_asks": [],
       "verdict_rounds": 0,
       "votes": {
-        "approvals": [
-          "claude"
-        ],
+        "approvals": [],
         "builder": "claude",
         "built_by": "claude-4",
         "rejections": [],
-        "reviews": [
-          {
-            "family": "claude",
-            "provider": "claude-4",
-            "run": "50310233050",
-            "tier": "strong"
-          }
-        ],
-        "sha": "f88373fd297c9fd11adf5e04868d748d1be21e9c",
-        "tiers": {
-          "claude": "strong"
-        }
+        "reviews": [],
+        "sha": "b32dcc49c113d8fbcbce9d4dea3d92cbd492db0c",
+        "tiers": {}
       }
     },
     "8242": {
