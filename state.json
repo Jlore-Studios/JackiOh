@@ -58892,6 +58892,7 @@
       "review_notes": "",
       "run_id": "50210268859",
       "runs_on": "ubuntu-latest",
+      "spot_check_n": 1200,
       "started_at": "2026-12-18T02:32:54Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -85767,9 +85768,33 @@
         "title": "Patch: the lobby Copy link button names a share or copy that failed",
         "tries": 0,
         "verdict": "clean"
+      },
+      {
+        "approver": {
+          "family": "claude",
+          "model": "sonnet",
+          "provider": "claude-7",
+          "tier": "medium"
+        },
+        "builder": {
+          "family": "muse",
+          "provider": "muse-3"
+        },
+        "difficulty": "medium",
+        "every": 5,
+        "head": "e28cd357eb404fe0eab6e66570511b9458b9b8b5",
+        "issue": 8136,
+        "merged_at": "2026-12-18T03:18:40Z",
+        "n": 1200,
+        "pr": 8174,
+        "queued_at": "2026-12-18T03:18:40Z",
+        "sha": "78783f39ff98c00bc63cdd67055b84331dcebef1",
+        "status": "queued",
+        "title": "Patch: the vibration switch and the locale follow another tab's change",
+        "tries": 0
       }
     ],
-    "count": 1199
+    "count": 1200
   },
   "statistics": {
     "at": "2026-12-18T03:06:17Z"
