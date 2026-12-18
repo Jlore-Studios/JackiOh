@@ -62122,6 +62122,13 @@
     "8231": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-18T09:54:50Z",
+        "difficulty": "medium",
+        "provider": "claude-1",
+        "tier": "medium",
+        "why": "Test-only refactor of five files under crates/tools/tests/ (about six with golden.rs). It touches no engine rules, AI, cross-crate design or migration, and it changes far fewer than 40 files."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
