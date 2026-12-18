@@ -52851,10 +52851,10 @@
       "votes": {
         "approvals": [],
         "builder": "claude",
-        "built_by": "claude-4",
+        "built_by": "claude-1",
         "rejections": [],
         "reviews": [],
-        "sha": "7be4323ab12c6b8ecc7795c8591c4d5d80bb4de5",
+        "sha": "07758fc3d9c724cb7df5d7d6d0ef093467860dd7",
         "tiers": {}
       }
     },
