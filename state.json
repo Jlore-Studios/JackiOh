@@ -65772,7 +65772,7 @@
       "started_at": "2026-12-18T21:05:16Z",
       "stop_requested": false,
       "taken_asks": [],
-      "verdict_rounds": 1,
+      "verdict_rounds": 2,
       "votes": {
         "approvals": [],
         "builder": "claude",
