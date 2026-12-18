@@ -87622,14 +87622,8 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "8231": {
-        "at": "2026-12-18T08:50:47Z",
-        "why": "Confirmed on main that the HOTSEAT path repeats verbatim in replay.rs:24, replay_check.rs:24, think.rs:17 and agent.rs:20 with the handicap fold duplicated in replay.rs:107-140 and replay_check.rs:55-86 as support.rs:1-7 intends to unify"
-      }
-    },
+    "auto": {},
     "auto_approved": [
-      "2026-12-17T08:12:16Z",
       "2026-12-17T08:51:49Z",
       "2026-12-17T08:51:49Z",
       "2026-12-17T08:59:58Z",
@@ -87699,7 +87693,8 @@
       "2026-12-18T06:58:11Z",
       "2026-12-18T07:35:27Z",
       "2026-12-18T07:35:27Z",
-      "2026-12-18T08:01:12Z"
+      "2026-12-18T08:01:12Z",
+      "2026-12-18T08:50:49Z"
     ],
     "decided": [
       {
