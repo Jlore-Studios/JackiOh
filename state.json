@@ -63927,9 +63927,11 @@
     "8271": {
       "action": "review",
       "asks": [],
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-18T12:50:57Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-18T13:11:04Z",
         "family": "muse",
@@ -63939,6 +63941,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- Status: the ten FX rows are edited and the fast gates pass, but `cargo jackioh patches check` hasn't reported back yet, so the final report must wait for it. Everything verified so far is noted in `.bot-notes.md`, and the tree contains only the ten-line change to `apps/web/src/fx/cards/vainglorious\u2026\n- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: Vainglorious P2, the FX of Phinn to Crystal Treant\"} -->\n- Gave each of the ten rows the FX its card's script now does, in [apps/web/src/fx/cards/vainglorious.json5](/home/runner/work/_temp/work/item-8008/apps/web/src/fx/cards/vainglorious.json5). No other file changed (ten lines, one per card, name comments kept).\n- | Card | Name | Row now |\n- | --- | --- | --- |\n- | `vainglorious-094` | Phinn | `\"none: keywords and passives only\"` |\n- | `vainglorious-097-1` | MOUSE | `{ death: { motif: \"send\" } }` |\n- | `vainglorious-100` | Street Magician | `{ cry: { motif: \"conjure\" } }` |\n- | `vainglorious-106` | Lyra | `{ cry: { motif: \"seal\" } }` |\n- | `vainglorious-109` | Super Evil GIGAcorp | `{ activate: { motif: \"rise\" } }` |\n- | `vainglorious-113` | Pound Packer | `{ trigger: { motif: \"curse\" }, activate: { motif: \"curse\" } }` |\n- | `vainglorious-132` | Turret | `\"none: keywords and passives only\"` |\n- | `vainglorious-141` | Gold Treant | `{ death: { motif: \"conjure\" } }` |\n- | `vainglorious-142` | Healing Treant | `{ death: { motif: \"mend\" } }` |\n- | `vainglorious-143` | Crystal Treant | `{ death: { motif: \"rise\" } }` |\n- No row below reads \"pending\": the remaining `pending its slice` rows (144, 148, 149, 152, 153, 153-1, 162) belong to other slices, not this issue.\n- How I tested it: `pnpm --dir apps/web test` on the four acceptance suites (`tables`, `coverage`, `signature`, `dioramas`) \u2014 562 passed across 4 files. `cargo jackioh patches check` passes with no new fragment (\"every catalog change is claimed by exactly one pending fragment\"), and it asked for no `\u2026\n- Decisions: I built the plan exactly as written and verified each entry against its script rather than trusting it. Every check in the plan held \u2014 094 is keywords-only and 132's Armor is a `conditional_keywords` read, so both stay `none`; the motif readers (`send` on `addedToHand`, `mend` on `healed\u2026\n- Reviewers should look twice at 141 Gold Treant: no motif reads `marketCreditsChanged`, so `death conjure` follows the set's other credit-gainers (120, 121, 133) and plays only the death's event rows. I did not run the `/dev/fx` gallery or hotseat visually; every motif used is already drawn and fixt\u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-8008 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-8008/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 8008,
       "kind": "review",
       "live": "reviewing",
