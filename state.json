@@ -65580,7 +65580,7 @@
       }
     },
     "8310": {
-      "action": "review",
+      "action": "revise",
       "asks": [],
       "ci_early": false,
       "ci_fixes": 1,
@@ -65607,7 +65607,7 @@
       "interruptions": 0,
       "issue": 8301,
       "kind": "revise",
-      "live": "reviewing",
+      "live": "fixing-ci",
       "merge_owner": "claude-3",
       "pending_request": false,
       "provider": "claude-3",
@@ -65617,7 +65617,7 @@
         "a76ef2d96a5708d29e2bf795929780781f432b2e": "3b0b307e763f75c58dd57d440cad9cbc0551e780"
       },
       "round_tier": "strong",
-      "run_id": "50364696424",
+      "run_id": "pending:068ee189-1797625799",
       "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
@@ -65637,7 +65637,7 @@
         "run": "50356428157"
       },
       "source": "ci",
-      "started_at": "2026-12-18T18:49:46Z",
+      "started_at": "2026-12-18T20:30:49Z",
       "stop_requested": false,
       "taken_asks": [],
       "verdict_rounds": 1,
@@ -66175,9 +66175,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-18T20:29:46Z",
+    "at": "2026-12-18T20:30:49Z",
     "url": "",
-    "what": "revise #8272 on muse-3"
+    "what": "revise #8310 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-18T20:07:36Z",
