@@ -63087,6 +63087,8 @@
       "pending_request": false,
       "provider": "claude-1",
       "queued_at": "2026-12-18T11:58:37Z",
+      "review_floor": "",
+      "review_notes": "",
       "run_id": "50293740330",
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-18T12:18:32Z",
