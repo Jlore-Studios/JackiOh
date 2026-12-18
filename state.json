@@ -61959,7 +61959,7 @@
       "taken_asks": []
     },
     "8229": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
       "failures": 0,
       "file_wait": {
@@ -61995,25 +61995,24 @@
         "reason": "planned on sonnet",
         "trail": "- Grep: {\"pattern\": \"tokens|Tokens\", \"path\": \"/home/runner/work/_temp/work/item-8229/apps/web/src\", \"glob\": \"**/stats/**\", \"output_mode\": \"count\"}\n- Bash: {\"command\": \"ls spec/rulings | grep -E \\\"R4279|R4083|R4155|R3324\\\" ; grep -rln \\\"tab=tokens\\\\|stats-tab-tokens\\\\|tokens-tab\\\\|TokensTab\\\" apps e2e docs spec crates --include=* 2>/dev/null | grep -v n\u2026\n- Bash: {\"command\": \"cd spec/rulings; cat R4279001.md R4083000.md R4155000.md R3324002.md R3324003.md; cd ../../apps/web/src; ls stats routes | head -100; wc -l stats/CreatedPanel.tsx routes/stats.tsx; grep \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8229; grep -n -i \\\"token\\\\|created\\\" apps/web/src/routes/stats.tsx | head -200; ls spec/rulings | grep R7324; ls spec/pending | head; ls spec/rulings\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8229; grep -rn -i \\\"tokens\\\" e2e --include=*.ts -l | grep -v node_modules; grep -rn \\\"stats\\\" e2e/cypress/e2e -l | head; grep -n -i token apps/web/sr\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8229; grep -n -i \\\"tab=tokens\\\\|tabTokens\\\\|tokens-tab\\\\|stats-tab\\\\|tokensPanel\\\\|tokensTable\\\\|tokensGrid\\\\|otherPanel\\\\|createdPanel\\\" -r e2e/cypr\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8229/apps/web/src/routes; sed -n 1575,1730p stats.tsx\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8229/apps/web/src; sed -n 1895,2200p routes/stats.tsx\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8229; cat spec/rulings/R7324000.md | head -60; grep -n \\\"advancedCount\\\\|resetAdvanced\\\\|advancedOpen\\\\|const dev\\\\b\\\\|dev =\\\" apps/web/src/routes/st\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8229/apps/web/src/routes; sed -n 940,1045p stats.tsx; sed -n 1095,1240p stats.tsx\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8229/apps/web/src; sed -n 1,369p stats/CreatedPanel.tsx\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8229/apps/web/src/routes; sed -n 2255,2700p stats.tsx\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8229; grep -n -i \\\"token\\\" e2e/cypress/e2e/34-stats.cy.ts | head; grep -rn \\\"No tokens or created cards\\\\|No token or created card\\\" --include=* -l .\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8229; grep -n -i \\\"tokens tab\\\\|tab=tokens\\\" docs/implicit-states.md e2e/cypress/component/shop-screen.cy.tsx apps/web/src/stats/traits.ts | head; gr\u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-8229/.bot-plan.md\", \"content\": \"## Decisions\\n\\n- **Advanced is a dev account's** (R7324000: `dev`, the server's `isDev`; a player's page has no Advan\u2026\n- said: Planned."
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
-      "owner": "claude-4",
-      "owner_since": "2026-12-18T08:47:51Z",
-      "owner_why": "it plans it",
+      "live": "building",
+      "owner": "claude-3",
+      "owner_since": "2026-12-18T11:11:03Z",
+      "owner_why": "handed off from `claude-4`: `claude-4` is busy: its lanes are all taken",
       "pending_request": false,
       "planned_at": "2026-12-18T08:59:13Z",
       "planned_by": "`claude-4` (claude, `sonnet`, medium)",
       "planned_by_id": "claude-4",
       "planned_model": "sonnet",
       "planned_tier": "medium",
-      "provider": "claude-4",
+      "provider": "claude-3",
       "queued_at": "2026-12-18T08:43:40Z",
       "requested_by": "jgoetzmann",
-      "run_id": "50260045935",
+      "run_id": "pending:0ca03dc7-1797592214",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-18T08:47:51Z",
+      "started_at": "2026-12-18T11:11:03Z",
       "stop_requested": false,
       "taken_asks": []
     },
@@ -62954,9 +62953,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-18T11:10:00Z",
+    "at": "2026-12-18T11:11:03Z",
     "url": "",
-    "what": "build #8228 on claude-1"
+    "what": "build #8229 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-18T10:56:50Z",
