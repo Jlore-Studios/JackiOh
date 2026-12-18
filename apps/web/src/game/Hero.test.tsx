@@ -434,3 +434,20 @@ describe("#6988 the hero's Jade and Credits open their explanations on a tap", (
     }
   });
 });
+
+describe("R8190007 a seat that became a Jade Beauty", () => {
+  it("R8190007 wears Jade Beauty's portrait over its own on either seat, and a seat without the flag wears none", () => {
+    const view = baseView({
+      you: emptySide("p1", { jadeBeauty: true, jade: 100 }),
+      opponent: emptySide("p2", { jadeBeauty: true, jade: 100 }),
+    });
+    const { unmount } = render(withCatalog(<Hero view={view} side="you" />));
+    expect(screen.getByTestId("jade-beauty-you").querySelector(".cf-art")).not.toBeNull();
+    unmount();
+    const theirs = render(withCatalog(<Hero view={view} side="opponent" />));
+    expect(screen.getByTestId("jade-beauty-opponent")).toBeTruthy();
+    theirs.unmount();
+    render(withCatalog(<Hero view={baseView()} side="you" />));
+    expect(screen.queryByTestId("jade-beauty-you")).toBeNull();
+  });
+});
