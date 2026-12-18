@@ -64688,12 +64688,16 @@
       "taken_asks": [],
       "votes": {
         "approvals": [],
-        "builder": "muse",
-        "built_by": "muse-2",
-        "rejections": [],
+        "builder": "",
+        "built_by": "",
+        "rejections": [
+          "claude"
+        ],
         "reviews": [],
-        "sha": "020a534d9792de7f1b467f63462e420567dccf0b",
-        "tiers": {}
+        "sha": "061617d770eb255b0a08a7aa105e6c640ea395c4",
+        "tiers": {
+          "claude": "medium"
+        }
       }
     },
     "8293": {
