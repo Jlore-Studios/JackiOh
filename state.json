@@ -89337,7 +89337,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "8257": {
+        "at": "2026-12-18T11:38:21Z",
+        "why": "Both result screens duplicate the full GameOverReason wording switch (Result.tsx:50-94 and PracticeResult.tsx:36-78, both via shared seatOutcome), and one ending already forced edits in both at once (commit 6a3406b24), so one shared helper keeps today's text byte-identical."
+      }
+    },
     "auto_approved": [
       "2026-12-17T11:44:44Z",
       "2026-12-17T12:32:25Z",
