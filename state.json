@@ -48245,6 +48245,13 @@
     "7860": {
       "action": "plan",
       "asks": [],
+      "build_next": {
+        "from_run": "50265298341",
+        "model": "opus",
+        "provider": "claude-6",
+        "since": "2026-12-18T09:36:45Z",
+        "until": "2026-12-18T10:06:45Z"
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
