@@ -59613,15 +59613,8 @@
       }
     },
     "8188": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "50219380983",
-        "model": "sonnet",
-        "provider": "claude-8",
-        "since": "2026-12-18T03:47:12Z",
-        "until": "2026-12-18T04:17:12Z"
-      },
       "difficulty_by": {
         "at": "2026-12-18T03:47:01Z",
         "difficulty": "medium",
@@ -59640,10 +59633,9 @@
         "reason": "planned on sonnet",
         "trail": "- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-8188/apps/web/src/haptics/settings.ts\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8188/apps/web/src/haptics && ls && grep -rn \\\"subscribeHapticsSettings\\\\|resetHapticsSettings\\\\|readHapticsSettings\\\\|__reset\\\\|HapticsSettingsForTes\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8188/apps/web/src && grep -rn \\\"HapticsSettings\\\" . | grep -v \\\"haptics/settings.ts\\\" | head -40; grep -n \\\"storage\\\\|describe\\\\|it(\\\" haptics/settin\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8188 && sed -n 170,215p apps/web/src/haptics/settings.test.ts; cat spec/rulings/R6984000.md; ls spec/pending | tail -5; git show 78783f39f --stat | h\u2026\n- Bash: {\"command\": \"git show 78783f39f -- apps/web/src/i18n/i18n.ts | head -70; grep -n \\\"storage\\\" apps/web/src/audio/settings.ts | head\"}\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-8188/.bot-plan.md\", \"content\": \"## Decisions\\n\\n- **Fix: listen from the first cache fill, for the page's life.** The cache (`current`) is what `hapti\u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"Rule 3 doesn't hold: the fix is one web module (apps/web/src/haptics/settings.ts) plus its test, a single-file listener-lifetime change with no engine, AI, migration or cross-crate effect.\"} -->"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-8",
       "owner_since": "2026-12-18T03:44:03Z",
       "owner_why": "it plans it",
@@ -59656,10 +59648,10 @@
       "provider": "claude-8",
       "queued_at": "2026-12-18T03:39:28Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "50219380983",
+      "run_id": "pending:5c4f9d7b-1797565717",
       "runs_on": "ubuntu-latest",
       "spot_check_of": 8174,
-      "started_at": "2026-12-18T03:44:03Z",
+      "started_at": "2026-12-18T03:49:27Z",
       "stop_requested": false,
       "taken_asks": []
     },
@@ -59829,9 +59821,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-18T03:45:05Z",
+    "at": "2026-12-18T03:49:27Z",
     "url": "",
-    "what": "build #8127 on claude-7"
+    "what": "build #8188 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-18T03:31:56Z",
