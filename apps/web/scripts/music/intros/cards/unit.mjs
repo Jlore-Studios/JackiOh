@@ -200,10 +200,9 @@ export const CARDS = [
   },
   // The captain of the guard, a Heroic Holy Unit that freezes what it strikes: the anthem family's brass band and snare.
   { card: "vainglorious-044", family: "anthem", name: "Catherine", set: "Vainglorious", type: "Unit", tags: ["Heroic"], rarity: "Legendary" },
-  // ---- Vainglorious (#8014): derived ----
-  // A frozen thing to fear, lifesteal and a freezing blow: the monster's low lurch.
+  // A frozen thing to fear: the monster's low lurch.
   { card: "vainglorious-081-2", family: "monster", name: "Mimicked Elemental", set: "Vainglorious", type: "Unit", tags: ["Other-Origins", "Token"], rarity: "Mythic" },
-  // The last hero, a 10/10 a crowd would cheer: the anthem family's stadium brass.
+  // A 10/10 hero a crowd would cheer: the anthem's brass.
   { card: "vainglorious-096-1", family: "anthem", name: "The Last Hero", set: "Vainglorious", type: "Unit", tags: ["Heroic", "Token"], rarity: "Mythic" },
   // ---- Vainglorious (#8017): derived ----
   // A frost giant, tribeless: the monster family (R5825000).
