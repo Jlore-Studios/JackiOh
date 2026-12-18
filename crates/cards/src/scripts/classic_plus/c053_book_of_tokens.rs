@@ -1,4 +1,4 @@
-//! C+ #53 Book of Tokens (SPEC §8.7 row 53, §7, §3.2, §6.1, R64).
+//! C+ #53 Book of Tokens (SPEC §8.7 row 53, §7, §3.2, §6.1, R64, R386, R987, R1438, R8190003).
 //! One laneless `summon` per token: leftmost empty, unlocked, unreserved unit zone (R64), fizzling silently
 //! on a full row (§3.2), as Core #15's do. The count is one draw from the match rng: 1 token
 //! `ONE_TOKEN_CHANCE` of the time, else 2 (#2657; 50/50 through v0.5.9f, `script_v0_5_9f`, R767000); a tuned

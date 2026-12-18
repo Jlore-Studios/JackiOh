@@ -1,0 +1,28 @@
+{
+  "title": "Six rare rolls",
+  "sources": "#8190",
+  "notes": "Six discrete rare rolls in Glitch's manner: Auspicious Rock's 1-in-1000 Cosmic Jade (a Jade Beauty at 100 Jade), the Marketplace's 1-in-1000 free Glitches, Wardrum Blob's 1-in-1000 Edge of the Universe, Felinor Companion's 1-in-200 GIGA Felinor and Felinor Token, the Rush Token's 1-in-100 GIGA, and a Warhero Token's 1-in-100 Warhero Token Tag.",
+  "player": {
+    "title": "Six rare rolls",
+    "new": [
+      "Cosmic Jade, a hidden token: add 100 to your Jade Counter (200 Radiant).",
+      "Warhero Token Tag, a hidden token: a Warhero Token that also adds an xxFreshJack to your hand with Tribute 0."
+    ],
+    "balance": [],
+    "changes": [
+      "Auspicious Rock has a 1 in 1000 chance to add Cosmic Jade instead of its usual roll; Lucky never rerolls it.",
+      "Reaching 100 Jade makes you a Jade Beauty: your portrait changes, your board fills with Radiant Jade Beauties, and every enemy Unit is Allured as it arrives.",
+      "Each Marketplace roll has a 1 in 1000 chance to hover a free Glitch over every lot until you buy one or your next roll.",
+      "Wardrum Blob has a 1 in 1000 chance each start of turn to cast Edge of the Universe for free.",
+      "Felinor Companion has a 1 in 200 chance to summon GIGA Felinor and a 1 in 200 chance to summon a Felinor Token.",
+      "A Rush Token summoned with room for a GIGA has a 1 in 100 chance to be GIGA.",
+      "A Warhero Token added to your hand, but not drawn, has a 1 in 100 chance to become a Warhero Token Tag."
+    ],
+    "text": [],
+    "fixes": []
+  },
+  "cards": [
+    "meditative-039-6",
+    "stinkyscapeplus-t-warhero-token-tag"
+  ]
+}
