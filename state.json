@@ -63904,6 +63904,8 @@
     "8279": {
       "action": "review",
       "asks": [],
+      "audit_tier": "medium",
+      "cross_rounds": 1,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-18T13:15:00Z",
@@ -63917,15 +63919,24 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: Vainglorious P2, the intros of #162 to #196's Legendaries and Mythics\"} -->\n- # Patch: Vainglorious P2, the intros of #162 to #196's Legendaries and Mythics\n- Closes #8016. All 12 intros are rendered, and the merge with `main` (`dbe5d6b609a3`) is resolved with every gate green.\n- | Entry | Name | Rarity | Family and why |\n- | --- | --- | --- | --- |\n- | `vainglorious-162` | Joule | Legendary | human (rogue): a jumping skirmisher that blasts a lane with Pierce and moves on, the rogue's tango |\n- | `vainglorious-177` | Malene | Legendary | anthem: a Heroic the crowd would cheer, flashing between ribbons, tendrils and amnesties \u2014 a Heroic's stadium idiom (R8016000) |\n- | `vainglorious-179` | Miho Main | Legendary | acclaimed: Miho's disciple, bringing the star on stage and summoning her Minion's Foot \u2014 the red carpet (Human/Acclaimed tag, Disciple hand-filed per R8016000) |\n- | `vainglorious-190` | Deal with the Devil | Mythic | quickdraw: a bargain with the devil at high noon, B-flat mixolydian, 9.9 s (renders 9.25\u201312 s via the family's restatement) |\n- | `vainglorious-191` | Vain Crystal | Legendary | monster: a crystal that drinks its hero's life, looming over its lane \u2014 the low lurch (Losecon hand-filed per R8016000) |\n- | `vainglorious-191-1` | Rupture Cascade | token | cosmos: a rupture across the whole enemy board, fired from the dark, falling back home |\n- | `vainglorious-191-2` | Halcyon Missiles | token | cosmos: missiles striking random enemies again and again \u2014 the void firing first |\n- | `vainglorious-192` | Call to Chaos (Vain Edition) | Legendary | chaos: the vain summons in G harmonic, 5/4 at 140, tune differs from the Glorious edition and core-095 |\n- | `vainglorious-192-1` | Vain Golem | token | monster: a rushing Frenzy brute that dies into more Minions \u2014 the stomp, with the tribeless High Evolutionary (R5825000) |\n- | `vainglorious-192-2` | Glory Golem | token | monster: a rushing Windfury brute that pays out Items \u2014 the stomp, keyed a step up from its Vain twin so the scores differ |\n- | `vainglorious-193` | Call to Chaos (Glorious Edition) | Legendary | chaos: the glorious summons in A mixolydian, 5/4 at 152 |\n- | `vainglorious-196` | Certified Throwcon | Legendary | racket: a contraption shop playing its Units and Field Spells as Scout Traps \u2014 the machine shop |\n- What changed: the 12 rows in `cards/{human,acclaimed,quickdraw,chaos,unit,spell,field-spell}.mjs` (each with its theme comment), the set wiring (`Vainglorious` appended to both lists, glint `GM.marimba` \u2014 the first one in, siblings reuse it), 12 `music-cards.json` entries, 12 rendered `.m4a` files \u2026\n- How it was tested: `gen-music --check` prints `ok, 413 files`; `spec check` prints `ok` (3779 rulings); `catalog`, `patches` and `comments` checks pass; `cargo fmt --check` clean; web typecheck and eslint on all touched files clean; 107 tests pass across `music-assets`, `constants`, `intro-sameness\u2026\n- Decisions the issue left open, and what I rejected: the glint is marimba, the one bell-family voice no other set uses (rejected reusing celesta/vibes, which would blur sets together). Miho Main went to acclaimed rather than human, because her text is about bringing the star on stage. Vain Crystal w\u2026\n- ## The review finding\n- - **Blocking: conflict markers in 8 files** (`gen-music.mjs`, `quickdraw.mjs`, `unit.mjs`, `constants.test.ts`, `constants.ts`, `intro-spell-themes.test.ts`, `intro-unit-families.test.ts`, `LICENSES.md`). **Held.** Every hunk is resolved keeping both `main`'s change and the branch's with their mean\u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-8279 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-8279/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 8016,
-      "kind": "review",
+      "kind": "revise",
+      "last_findings": [
+        {
+          "claim": "The ruling and its pending paragraph say the music budget goes to 63 MiB, but the code sets it to 64 MiB, so the spec contradicts the code it governs.",
+          "evidence": "R8016000.md `Covers` says \"Raises `MUSIC_BUDGET_BYTES` from 62 to 63 MiB\". `spec/pending/8016.md` says \"the budget rises to 63 MiB (66,060,288) and takes R8016000\" and gives folder sizes of 64,638,976 to 65,605,632 bytes. The diff sets `constants.ts`, `gen-music.mjs` and `constants.test.ts` to 64 MiB, with comments citing R8016000 for the 62 to 64 MiB step. The base was already at 63 MiB, because R8017000 (merged into main) took it there. I summed the music folder in 4096-byte blocks on this branch and got 66,686,976 bytes. That is over 63 MiB (66,060,288) and under 64 MiB (67,108,864). So 64 MiB is the right value, and the ruling text and the pending paragraph are stale: they were written against a base before #8017 merged. `spec check` passes only because it does not compare these numbers. CLAUDE.md says the spec wins and a decision gets a note in the same PR. Fix: change the 62 to 63 sentence in R8016000.md and the 63 MiB, 64,638,976 and 65,605,632 figures in pending/8016.md to the real step (63 to 64 MiB, folder now about 66,686,976 bytes, together with R8017000's 13). Say that R8016000 amends R8017000's 63 MiB.",
+          "severity": "blocking",
+          "where": "spec/rulings/R8016000.md:10"
+        }
+      ],
       "live": "reviewing",
       "pending_request": false,
       "provider": "claude-3",
-      "queued_at": "2026-12-18T16:55:55Z",
+      "queued_at": "2026-12-18T17:01:49Z",
       "review_floor": "",
       "review_notes": "",
       "run_id": "50343645640",
       "runs_on": "ubuntu-latest",
+      "source": "cross-review",
       "started_at": "2026-12-18T16:56:23Z",
       "stop_requested": false,
       "taken_asks": [],
