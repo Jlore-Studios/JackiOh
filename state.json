@@ -85377,42 +85377,6 @@
           "provider": "muse"
         },
         "difficulty": "medium",
-        "done_at": "2026-12-01T00:44:39Z",
-        "every": 5,
-        "findings": 1,
-        "follow_up": 5584,
-        "head": "4b55ac890953ff2128b3fdaac748b09cb021e9d1",
-        "issue": 5568,
-        "merged_at": "2026-12-01T00:35:06Z",
-        "n": 715,
-        "pr": 5580,
-        "queued_at": "2026-12-01T00:35:06Z",
-        "reviewer": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-6",
-          "tier": "strong"
-        },
-        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/46546484399",
-        "sha": "fe371837e4f686e9fcf658ea7c5565e19fdf34f3",
-        "started_at": "2026-12-01T00:35:41Z",
-        "status": "done",
-        "title": "Patch (part 1 of 6): the pack tears along the player's finger",
-        "tries": 0,
-        "verdict": "findings"
-      },
-      {
-        "approver": {
-          "family": "muse",
-          "model": "muse-spark-1.3-contributor",
-          "provider": "muse",
-          "tier": "medium"
-        },
-        "builder": {
-          "family": "muse",
-          "provider": "muse"
-        },
-        "difficulty": "medium",
         "done_at": "2026-12-01T06:34:02Z",
         "every": 5,
         "findings": 0,
@@ -88885,7 +88849,9 @@
           "provider": "claude-7"
         },
         "difficulty": "medium",
+        "done_at": "2026-12-18T10:02:43Z",
         "every": 5,
+        "findings": 0,
         "head": "049224700e9f6d19c8957c022b15598930f321df",
         "issue": 8217,
         "merged_at": "2026-12-18T09:52:44Z",
@@ -88898,12 +88864,13 @@
           "provider": "claude-3",
           "tier": "strong"
         },
-        "run_id": "pending:db8adefc-1797587546",
+        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/50270530010",
         "sha": "bb05299d09021f2b960faac5bf50a85cbcbedfc3",
         "started_at": "2026-12-18T09:53:22Z",
-        "status": "queued",
+        "status": "done",
         "title": "Patch: the last hand-rolled storage string reads share one raw read",
-        "tries": 0
+        "tries": 0,
+        "verdict": "clean"
       }
     ],
     "count": 1215
