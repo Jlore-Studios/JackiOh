@@ -183,6 +183,11 @@ export const CARDS = [
   { card: "stinkyscapeplusplus-016", family: "robot", name: "Strip Miner mk5", set: "Stinkyscape++", type: "Unit", tags: ["Miner"], rarity: "Legendary" },
   // A mining machine, mk5, that cuts ice: the robot family's servo, as Miner mk5's.
   { card: "stinkyscapeplusplus-018", family: "robot", name: "Ice Miner mk5", set: "Stinkyscape++", type: "Unit", tags: ["Miner"], rarity: "Legendary" },
+  // ---- Vainglorious (#8012): derived ----
+  // A chaining horror, as Stinkyscape+'s Churnwalker: the monster's low lurch.
+  { card: "vainglorious-061", family: "monster", name: "Churnwalker", set: "Vainglorious", type: "Unit", tags: [], rarity: "Legendary" },
+  // A fusing machine that exiles the small: the robot family's servo.
+  { card: "vainglorious-080-6", family: "robot", name: "Fusatron-3000", set: "Vainglorious", type: "Unit", tags: ["Token"], rarity: "Mythic" },
   // ---- Vainglorious (issue #8016): Units no tag gives a family, themed by hand (R8016000) ----
   {
     // A Heroic the crowd would cheer, flashing between ribbons, tendrils and amnesties: the anthem family's brass call.

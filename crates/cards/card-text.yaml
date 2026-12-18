@@ -13826,7 +13826,7 @@ vainglorious-061: # Churnwalker
 vainglorious-062: # Alternating Current
   flavour: What goes in comes back with a kick.
   voice:
-    cast: Charge it.
+    cast: Juice it.
   zh:
     name: "交流电"
     base: "法术伤害+1\n激活：献祭一个单位。将一张拥有其属性值的二次电击置入你的手牌。"

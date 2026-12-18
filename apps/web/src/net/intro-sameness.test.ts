@@ -49,10 +49,10 @@ const SUB_TRIBES = new Map(Object.entries({
 /** R5825000: the other tags that name no family, each for the ruling's reason. */
 const UNFAMILIED_TAGS = [
   ...[...SUB_TRIBES.values()].flat(),
-  "Token", "Prime", "Catalyst", "Wincon", "Quest", "Golem", "Swarm", "Paperclip", "Miner", "Resource",
-  // R8016000: mechanics and roles, not themes: Heroic marks the Heroic-pool cards, Disciple fetches
-  // its master, Losecon marks the life-infusing Losecon archetype.
-  "Heroic", "Disciple", "Losecon",
+  "Token", "Prime", "Catalyst", "Wincon", "Quest", "Heroic", "Golem", "Swarm", "Paperclip", "Miner", "Resource",
+  // R8016000: mechanics and roles, not themes: Disciple fetches its master, Losecon marks
+  // the life-infusing Losecon archetype (Heroic is already unfamilied by R8012000).
+  "Disciple", "Losecon",
 ];
 
 interface IntroRow {
