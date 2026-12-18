@@ -64140,6 +64140,7 @@
         "by": "`claude` (strong)",
         "sha": "504a0ae73d050023846737b00b3b9c0eaa30dec8"
       },
+      "closed_at": "2026-12-18T17:56:59Z",
       "died": 0,
       "difficulty": "medium",
       "failures": 0,
@@ -64151,6 +64152,7 @@
       "last_findings": [],
       "live": "resolving",
       "merge_owner": "claude-8",
+      "merged": true,
       "pending_request": false,
       "provider": "claude-8",
       "question": "",
