@@ -91352,6 +91352,10 @@
       "8304": {
         "at": "2026-12-18T18:00:46Z",
         "why": "Confirmed: forced-bucket reproduce: lines carry --cards (crates/tools/src/fuzz.rs:3428, duos_fuzz.rs:1389) but scripts/failures.py:137,165 files a synthesized replay without it, so rotation failures triage to a different game."
+      },
+      "8305": {
+        "at": "2026-12-18T18:00:51Z",
+        "why": "Confirmed: FUZZ_HEADER/FUZZ_SIGNATURE (scripts/failures.py:118-119) and DUOS_SEED (:120) are still quoted literally in tests (fuzz.rs:6446, duos_fuzz.rs:1587) while four sibling pins already read live, so this completes the set with no behavior change."
       }
     },
     "auto_approved": [
