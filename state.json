@@ -52884,12 +52884,21 @@
     "8005": {
       "action": "plan",
       "asks": [],
-      "build_next": {
-        "from_run": "50261260663",
-        "model": "sonnet",
-        "provider": "claude-7",
-        "since": "2026-12-18T09:12:20Z",
-        "until": "2026-12-18T09:42:20Z"
+      "file_wait": {
+        "behind": [
+          8002
+        ],
+        "building": [
+          8002
+        ],
+        "ends": "2026-12-18T11:18:57Z",
+        "paths": [
+          "crates/cards/card-text.yaml",
+          "crates/cards/flavour.json",
+          "crates/cards/chinese.json",
+          "apps/web/src/audio/voice-text.json"
+        ],
+        "since": "2026-12-18T09:18:57Z"
       },
       "handoff": {
         "at": "2026-12-18T09:01:52Z",
