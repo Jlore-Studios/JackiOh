@@ -63121,6 +63121,7 @@
         "by": "`muse` (medium), `claude` (medium)",
         "sha": "7d7307e94d80db9b1baa1a7abf65f7e217494308"
       },
+      "closed_at": "2026-12-18T15:30:59Z",
       "cross_rounds": 0,
       "died": 0,
       "difficulty": "medium",
@@ -63133,6 +63134,7 @@
       "last_findings": [],
       "live": "reviewing",
       "merge_owner": "claude-8",
+      "merged": true,
       "pending_request": false,
       "provider": "claude-8",
       "question": "",
