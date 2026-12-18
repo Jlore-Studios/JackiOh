@@ -53013,14 +53013,18 @@
     "8007": {
       "action": "plan",
       "asks": [],
-      "build_next": {
-        "from_run": "50263395290",
-        "model": "sonnet",
-        "provider": "claude-4",
-        "since": "2026-12-18T09:25:19Z",
-        "until": "2026-12-18T09:55:19Z"
-      },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          8019
+        ],
+        "building": [],
+        "ends": "2026-12-18T11:27:27Z",
+        "paths": [
+          "spec/06-keywords/6.1-unit-keywords.md"
+        ],
+        "since": "2026-12-18T09:27:27Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-18T09:19:30Z",
