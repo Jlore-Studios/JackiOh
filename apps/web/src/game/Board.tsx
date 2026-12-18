@@ -37,7 +37,7 @@ import Hero from "./Hero.tsx";
 import Log from "./Log.tsx";
 import Marketplace from "./Marketplace.tsx";
 import MatchMenu from "./MatchMenu.tsx";
-import { usePhoneBar, useTurnPlate } from "./phoneBar.ts";
+import { usePhoneBar, usePhonePortrait, useTurnPlate } from "./phoneBar.ts";
 import { offerDrawControlText } from "./DrawOffer.tsx";
 import CornerProps from "./arena/CornerProps.tsx";
 import SandSurface from "./SandSurface.tsx";
@@ -663,6 +663,7 @@ export default function Board({
   endTurnLabel,
   matchStatus,
   turnNote,
+  chipHostRef,
   boardRail,
   heroAside,
   boardNotices,
@@ -730,6 +731,16 @@ export default function Board({
   const offerDrawText = offerDrawControlText(view);
   // #2645: on a phone Friends is a row of ⋯'s menu (MatchMenu.tsx).
   const phoneBar = usePhoneBar();
+  // #7906: upright on a phone the status line and the turn note float over the opponent's hand (`.board-float`).
+  const upright = usePhonePortrait();
+  // #7906: `null`: a status that comes and goes, not there now; the row is kept, empty.
+  const statusLine =
+    matchStatus === undefined ? null : (
+      <div className="board-status" data-empty={matchStatus === null ? "true" : undefined}>
+        {matchStatus}
+      </div>
+    );
+  const turnLine = turnNote === undefined ? null : <span className="turn-plate-note">{turnNote}</span>;
   // The menu is the seat's that opened it (a hotseat hand-over closes it); it and the shop are never open together.
   const [menuFor, setMenuFor] = useState<PlayerId | null>(null);
   const [marketOpen, setMarketOpen] = useState(false);
@@ -891,13 +902,20 @@ export default function Board({
           <Hand side="you" seat={view.you.player} hand={yourHand} cap={view.you.handCap} view={view} highlight={highlight} animating={animating} onClick={onClick} notice={burnNotice("you")} />
         </HoveredHandCardProvider>
 
+        {upright && (statusLine !== null || turnLine !== null) ? (
+          <div className="board-float">
+            {statusLine}
+            {turnLine}
+          </div>
+        ) : null}
+
         <div className="control-bar" aria-label={t("Controls")}>
           {boardRail === undefined ? null : <div className="board-rail">{boardRail}</div>}
           {/* Whose turn, above End turn wherever the controls have a column of their own (board.css
               hides it on a phone held upright, where the shell's banner says it). The banner is the
               live region, so the turn's words stay out of the accessibility tree. R7329000: the
               route's note (practice's "AI is thinking…", its own live region) is the plate's last
-              line, and on a phone held upright it stands alone in the bar's row. */}
+              line, and on a phone held upright it floats over the opponent's hand (`.board-float`, #7906). */}
           <div
             className="turn-plate"
             data-side={view.result !== null ? "over" : view.phase === "mulligan" ? "mulligan" : sideOf(view, view.active)}
@@ -910,9 +928,12 @@ export default function Board({
             <span className="turn-plate-whose" aria-hidden="true">
               {whose}
             </span>
-            {turnNote === undefined || turnNote === null ? null : <span className="turn-plate-note">{turnNote}</span>}
+            {/* #7906: `null`: no note now; the line is kept, empty. */}
+            {upright ? null : turnLine}
+            {/* #7906: the result chip's place where the plate shows (Result.tsx): out of flow, over the plate. */}
+            {plate ? <div className="turn-over" ref={chipHostRef} /> : null}
           </div>
-          {matchStatus === undefined ? null : <div className="board-status">{matchStatus}</div>}
+          {upright ? null : statusLine}
           {/* R1200: while a Mayor acts every target is drawn at random, so the board says so. */}
           {view.randomTargets === true ? (
             <div className="random-targets" data-testid="random-targets" role="status">
@@ -933,6 +954,8 @@ export default function Board({
               onPress={pressEndTurn}
             />
             {turnClock ?? (view.clockMs !== null && <span className="clock turn-mechanism-clock">{formatClock(view.clockMs)}</span>)}
+            {/* #7906: a phone's result chip's place (Result.tsx): out of flow, over End turn. */}
+            {plate ? null : <div className="turn-over" ref={chipHostRef} />}
           </div>
           {market === undefined ? null : (
             <Marketplace view={view} legal={market.legal} onAction={market.onAction} open={marketOpen} onOpenChange={openMarket} />

@@ -96,7 +96,7 @@ const UNMIGRATED: Record<string, number> = {
   "stats/tier.css": 2,
   "together/together.css": 33,
   "tutorial/path-visibility.css": 12,
-  "tutorial/tutorial.css": 104,
+  "tutorial/tutorial.css": 103,
 };
 
 const STEPS = tokenLines(read("spacing.css"), /^\s*--space-(\d+):\s*(\d+)px;$/).map(([name, px]) => ({ name: Number(name), px: Number(px) }));
