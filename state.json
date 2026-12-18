@@ -61143,14 +61143,20 @@
     "8227": {
       "action": "plan",
       "asks": [],
-      "build_next": {
-        "from_run": "50259784059",
-        "model": "sonnet",
-        "provider": "claude-6",
-        "since": "2026-12-18T08:49:25Z",
-        "until": "2026-12-18T09:19:25Z"
-      },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          7962
+        ],
+        "building": [
+          7962
+        ],
+        "ends": "2026-12-18T10:53:46Z",
+        "paths": [
+          "apps/web/src/i18n/zh-CN.json"
+        ],
+        "since": "2026-12-18T08:53:46Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-18T08:48:09Z",
