@@ -63925,6 +63925,8 @@
       }
     },
     "8272": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-18T12:56:41Z",
@@ -63938,8 +63940,11 @@
         "trail": "- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8009; head -c 3000 .bot-notes.md; grep -n \\\"pending its slice\\\" apps/web/src/fx/cards/vainglorious.json5 | head -50; sed -n 1,60p apps/web/src/fx/car\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8009; ls apps/web/src/fx/motifs/ | head -50; grep -rn \\\"reads\\\" apps/web/src/fx/motifs/*.ts | grep -v test | head -60; ls crates/cards/src/scripts/va\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8009; grep -n \\\"_READS\\\\b.*=\\\\|const HITS\\\\|const WIPED\\\\|const VANISHED\\\" apps/web/src/fx/motifs/*.ts | grep -v test; ls crates/cards/src/scripts/va\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8009/crates/cards/src/scripts/vainglorious; for f in c144* c148* c149* c152* c153* c162* c177* c180_minion* c180_1*; do echo \\\"=== $f\\\"; sed -n '1,/#\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8009/apps/web/src/fx/cards; grep -n \\\"vanish\\\\|transmute\\\" vainglorious.json5 | head; grep -n \\\"trigger:\\\" vainglorious.json5 | head -5; grep -n \\\"HI\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8009 && python3 - <<'E'\\np='apps/web/src/fx/cards/vainglorious.json5'\\ns=open(p).read()\\nrows={\\n\\\"144\\\":('{ death: { motif: \\\"conjure\\\" } }',\\\"Weapo\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8009 && (cargo jackioh patches check 2>&1 | tail -15); git fetch -q origin main 2>&1|tail -2; (cargo jackioh classify --base origin/main --claims 2>&\u2026\n- Bash: {\"command\": \"tail -25 /tmp/claude-1001/-home-runner-work--temp-work-item-8009/8155ad48-61c7-4461-895c-fdf7675bd404/tasks/bpcx8qd1m.output; cargo jackioh classify --base origin/main --claims 2>&1 | ta\u2026\n- Bash: {\"command\": \"pnpm --dir apps/web exec vitest run src/fx/cards 2>&1 | tail -12\", \"timeout\": 500000}\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: Vainglorious P2, the FX of Weapon Treant to Stabby Minion\"} --> I replaced the ten \"pending\" rows in `apps/web/src/fx/cards/vainglorious.json5` with real FX rows. Nothing else changed. All ten are Units and none is Mythic, so no diorama was needed. Joul\u2026"
       },
       "issue": 8009,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-18T13:19:01Z",
         "from_run": "50299853355",
         "gates": [
           {
@@ -64064,7 +64069,11 @@
         "source": "build",
         "until": "2026-12-18T13:47:34Z"
       },
+      "pending_request": false,
+      "provider": "claude-4",
       "queued_at": "2026-12-18T13:17:34Z",
+      "run_id": "pending:666626a7-1797599898",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17229656645,
@@ -64082,6 +64091,9 @@
         "provider": "claude-4",
         "run": "50299853355"
       },
+      "started_at": "2026-12-18T13:19:01Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -64095,9 +64107,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-18T13:15:00Z",
+    "at": "2026-12-18T13:19:01Z",
     "url": "",
-    "what": "build #8016 on muse-4"
+    "what": "review #8272 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-18T13:08:46Z",
