@@ -62496,9 +62496,9 @@
       "kind": "build",
       "last_findings": [],
       "live": "building",
-      "owner": "muse-4",
-      "owner_since": "2026-12-18T20:53:00Z",
-      "owner_why": "its approval shipped `bead5fd1b99a`, and the last approver owns the merge, so it fixes what CI found",
+      "owner": "claude-6",
+      "owner_since": "2026-12-18T21:41:46Z",
+      "owner_why": "handed off from `muse-4`: `muse-4` 5-hour usage is 98%, too close to its 100% cap to start a long run (it starts under 95%); it resets at 2026-12-18T22:18:00Z",
       "pending_request": false,
       "planned_at": "2026-12-18T10:29:24Z",
       "planned_by": "`claude-7` (claude, `sonnet`, medium)",
@@ -64659,7 +64659,7 @@
       }
     },
     "8292": {
-      "action": "review",
+      "action": "revise",
       "asks": [],
       "audit_tier": "",
       "ci_early": true,
@@ -64689,17 +64689,17 @@
       "issue": 8246,
       "kind": "revise",
       "last_findings": [],
-      "live": "reviewing",
+      "live": "fixing-ci",
       "merge_owner": "muse-4",
       "pending_request": false,
-      "provider": "muse-4",
+      "provider": "claude-6",
       "question": "",
       "queued_at": "2026-12-18T20:52:52Z",
       "requested_by": "jgoetzmann-bot",
       "review_floor": "",
       "review_notes": "",
       "round_tier": "medium",
-      "run_id": "50380374430",
+      "run_id": "pending:10ea294c-1797630058",
       "runs_on": "ubuntu-latest",
       "session": {
         "action": "revise",
@@ -64719,7 +64719,7 @@
         "run": "50345354238"
       },
       "source": "ci",
-      "started_at": "2026-12-18T20:19:14Z",
+      "started_at": "2026-12-18T21:41:46Z",
       "stop_requested": false,
       "taken_asks": [],
       "verdict_rounds": 0,
@@ -66352,9 +66352,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-18T21:40:44Z",
+    "at": "2026-12-18T21:41:46Z",
     "url": "",
-    "what": "review #8309 on muse-2"
+    "what": "revise #8292 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-18T21:24:32Z",
