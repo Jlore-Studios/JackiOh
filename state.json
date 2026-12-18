@@ -62038,15 +62038,8 @@
       "stop_requested": false
     },
     "8231": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "50269387188",
-        "model": "sonnet",
-        "provider": "claude-1",
-        "since": "2026-12-18T09:55:00Z",
-        "until": "2026-12-18T10:25:00Z"
-      },
       "difficulty_by": {
         "at": "2026-12-18T09:54:50Z",
         "difficulty": "medium",
@@ -62065,10 +62058,9 @@
         "reason": "planned on sonnet",
         "trail": "- said: Rating: medium. It's a test-only refactor in `crates/tools/tests/` that touches none of the five hard lines. I'll read the files before planning.\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-8231/crates/tools/tests/support.rs\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-8231/crates/tools/tests/replay.rs\", \"limit\": 160}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-8231/crates/tools/tests/replay_check.rs\", \"limit\": 120}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8231/crates/tools/tests && sed -n 1,40p think.rs; echo ----; sed -n 1,40p agent.rs; grep -n \\\"mod support\\\" *.rs\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8231/crates/tools && cat tests/fixtures/hashes.rs | head -40; grep -n \\\"hashes.rs\\\" tests/*.rs | head -20; sed -n 10020,10110p tests/acceptance.rs; g\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8231/crates/tools/tests && grep -n \\\"HANDICAP_FIXTURE\\\\|DUOS_FIXTURE\\\\|HOTSEAT\\\" golden.rs | head -20; grep -rn \\\"engine/tests/golden/01-hotseat\\\\|ha\u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-8231/.bot-plan.md\", \"content\": \"## Decisions\\n\\n- **The pinned seed cannot be imported by `support.rs`.** `HANDICAP_SEED` lives in `crates/tools/tests\u2026\n- said: <!-- bot: {\"difficulty\": \"medium\", \"why\": \"Test-only refactor of five files under crates/tools/tests/ (about six with golden.rs). It touches no engine rules, AI, cross-crate design or migration, and it changes far fewer than 40 files.\"} -->"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-1",
       "owner_since": "2026-12-18T09:46:13Z",
       "owner_why": "handed off from `muse-4`: `muse-4` is busy: its lanes are all taken",
@@ -62081,9 +62073,9 @@
       "provider": "claude-1",
       "queued_at": "2026-12-18T08:50:53Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "50269387188",
+      "run_id": "pending:b9d64e0f-1797587955",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-18T09:46:13Z",
+      "started_at": "2026-12-18T10:00:10Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -62509,9 +62501,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-18T09:59:02Z",
+    "at": "2026-12-18T10:00:10Z",
     "url": "",
-    "what": "review #8240 on claude-4"
+    "what": "build #8231 on claude-1"
   },
   "last_sweep": {
     "at": "2026-12-18T09:46:56Z",
