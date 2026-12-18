@@ -52910,10 +52910,13 @@
         ],
         "building": [],
         "ends": "2026-12-18T11:27:27Z",
+        "lifted": true,
+        "lifted_at": "2026-12-18T10:36:03Z",
         "paths": [
           "spec/06-keywords/6.1-unit-keywords.md"
         ],
-        "since": "2026-12-18T09:27:27Z"
+        "since": "2026-12-18T09:27:27Z",
+        "why": "#8019, which it waited behind, no longer shares a file with it, so it may be built"
       },
       "forced": false,
       "handoff": {
