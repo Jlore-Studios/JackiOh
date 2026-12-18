@@ -11,6 +11,9 @@
 #   go      bot/go against the Go vulnerability database (govulncheck, which reports only what the
 #           code reaches)
 #
+# and one more job holds the cargo tree's licences to deny.toml's list (cargo-deny, `licences`): a crate
+# under a licence the list lacks fails it.
+#
 # A red run opens one issue, `Patch: a dependency has a known vulnerability`, or comments on the open
 # one, so a vulnerable week is not seen only in the Actions tab; the failed job's log names the
 # advisory. Close the issue once the bump is merged. Dependabot's weekly pull requests (dependabot.yml)
@@ -54,6 +57,26 @@ jobs:
       # toolchain first, and the audit reads only the lock file.
       - run: cargo-audit audit --file Cargo.lock
 
+  licences:
+    if: github.event_name == 'workflow_dispatch' || vars.RELEASE_LINE_OWNER != 'false'
+    name: cargo (licences)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    env:
+      # The runner's own stable cargo reads the metadata, so rust-toolchain.toml's toolchain and its
+      # WASM targets are not installed for a job that compiles nothing.
+      RUSTUP_TOOLCHAIN: stable
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: taiki-e/install-action@6b1983e84476c97f6b18dcdbcd440e2c7b9cb579 # v2
+        with:
+          tool: cargo-deny@0.22.3
+      - run: cargo-deny --locked check licenses
+
   pnpm:
     if: github.event_name == 'workflow_dispatch' || vars.RELEASE_LINE_OWNER != 'false'
     name: pnpm (npm advisories)
@@ -94,7 +117,7 @@ jobs:
     # It writes an issue, so only the repository that owns the release line runs it.
     if: vars.RELEASE_LINE_OWNER != 'false' && (failure())
     name: report
-    needs: [cargo, pnpm, go]
+    needs: [cargo, licences, pnpm, go]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -114,8 +137,8 @@ jobs:
             echo "commented on #$open" | tee -a "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
-          body="The weekly dependency audit (\`.github/workflows/dependency-audit.yml\`) found a dependency with a known vulnerability: ${RUN_URL}
+          body="The weekly dependency audit (\`.github/workflows/dependency-audit.yml\`) found a dependency with a known vulnerability, or a crate under a licence \`deny.toml\` does not list: ${RUN_URL}
 
-          Each failed job's log names the advisory and the package. Bump it (or its parent) past the fixed version, or record why it does not apply, then close this. Each further red run comments here."
+          Each failed job's log names the advisory or the licence, and the package. Bump it (or its parent) past the fixed version, or record why it does not apply; for a licence, read its terms and add it to \`deny.toml\` or drop the crate. Then close this. Each further red run comments here."
           url=$(gh issue create -R "$REPO" --title "$TITLE" --label architecture --label "difficulty:medium" --body "$body")
           echo "opened $url" | tee -a "$GITHUB_STEP_SUMMARY"

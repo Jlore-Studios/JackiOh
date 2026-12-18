@@ -40,7 +40,8 @@ const (
 )
 
 // oneLaneWorld is a flow harness with the committed chain (`own_review_run`) and planning lane
-// (`plan_lanes`), and its night runs, each its own workflow run on a fresh runner whose Claude
+// (`plan_lanes`), `plan_and_build` off (a plan is a run of its own, then its build; `TestPlanCard_*` hold
+// the committed one-run path, #6046), and its night runs, each its own workflow run on a fresh runner whose Claude
 // sessions are kept in its `work` artifact, as on GitHub.
 type oneLaneWorld struct {
 	t      *testing.T
@@ -51,7 +52,7 @@ type oneLaneWorld struct {
 func newOneLaneWorld(t *testing.T, env map[string]string, machine []string, at time.Time) *oneLaneWorld {
 	t.Helper()
 	return &oneLaneWorld{t: t, h: newFlowHarness(t, flowHarnessOpts{Env: env, Machine: machine, At: at,
-		Chain: true, CommittedPlanLanes: true})}
+		Chain: true, CommittedPlanLanes: true, Overrides: pyjson.New("plan_and_build", false)})}
 }
 
 // oneLaneClaude3 is a world at NIGHT with claude-3 alone (two lanes, no caps): its Sonnet is the

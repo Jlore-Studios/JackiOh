@@ -190,6 +190,19 @@ pub(crate) fn exchange(
     let (rider_crit, rider_damage) = pending_rider(state, attacker);
     let hit = (a.attack + bonus.attack) * lane_multiplier_for(state, attacker, defender) + rider_damage;
     let strike_back = t.attack * strike_back_multiplier_for(state, defender, attacker);
+    // R5237010: a hit from a tag its target is immune to deals nothing (FvH #100.2 Human Golem, Immune to
+    // Felinors), as the engine's `damage` and the combat forecast read it.
+    let reaches = |from: &CardInstance, to: &CardInstance| {
+        !jackioh_engine::restrictions::tag_cannot_reach(state, Some(from), to)
+    };
+    let (hit, strike_back) = (
+        if reaches(attacker, defender) { hit } else { 0 },
+        if reaches(defender, attacker) {
+            strike_back
+        } else {
+            0
+        },
+    );
     Exchange {
         hit: if rider_crit && hit > 0 {
             crit_amount(hit)

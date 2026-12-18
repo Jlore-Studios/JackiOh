@@ -4,7 +4,7 @@
 import { useCallback, useId, useState, type ReactElement } from "react";
 
 import { LoadError } from "./LoadError.tsx";
-import { shown, useRead, VOLATILITY_DECIMALS, type SectionProps } from "./section.ts";
+import { shown, usableNumber, useRead, VOLATILITY_DECIMALS, type SectionProps } from "./section.ts";
 import { testids } from "./testids.ts";
 import type { AdminRating, Ladder } from "./types.ts";
 
@@ -31,6 +31,7 @@ export function Rating({ api, revision, working, run }: SectionProps): ReactElem
       <div className="cards">
         {(read.value?.ladders ?? []).map((rating) => {
           const { ladder } = rating;
+          const amount = usableNumber(typed[ladder] ?? "");
           return (
             <div key={ladder} className="card" data-testid={testids.ratingLadder(ladder)}>
               <h3>{ladder === "constructed" ? "Constructed" : "Random"}</h3>
@@ -63,10 +64,11 @@ export function Rating({ api, revision, working, run }: SectionProps): ReactElem
                 <button
                   type="button"
                   data-testid={testids.ratingSet(ladder)}
-                  disabled={working}
+                  disabled={working || amount === undefined}
                   onClick={() => {
+                    if (amount === undefined) return;
                     run(async () => {
-                      await api.setRating(ladder, Number(typed[ladder] ?? ""));
+                      await api.setRating(ladder, amount);
                       return "Done.";
                     });
                   }}
