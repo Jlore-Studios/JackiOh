@@ -58593,6 +58593,8 @@
       }
     },
     "8170": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-18T00:57:33Z",
@@ -58606,8 +58608,11 @@
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md | head -30; grep -n \\\"CardOption\\\\|eagerArt\\\\|chrome === \\\\\\\"mulligan\\\\\\\"\\\\|verdicts\\\" apps/web/src/game/Prompt.tsx | head -50\"}\n- Bash: {\"command\": \"cd apps/web/src/game; sed -n 960,985p Prompt.tsx; sed -n 1060,1075p Prompt.tsx; sed -n 1318,1340p Prompt.tsx; grep -n \\\"mulligan\\\\|manifest\\\\|discoverView\\\\|^import\\\\|^describe\\\\| it(\\\" \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8132/apps/web/src/game; sed -n 22,135p PromptCards.test.tsx; sed -n 105,125p ../cards/art/CardArt.test.tsx; grep -n \\\"manifest\\\" ../cards/art/*.tsx |\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8132/apps/web/src/cards/art; grep -n \\\"manifest\\\\|Manifest\\\" CardArt.tsx | head -30; ls; grep -rn \\\"setArtManifest\\\\|ArtManifestContext\\\\|__set\\\" --i\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8132/apps/web/src/cards/art; cat manifest.ts | head -60; grep -rn \\\"ART_MANIFEST\\\" ../../ --include=*.test.ts* | grep -v \\\"cards/art/\\\" | head\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8132/apps/web/src/cards; sed -n 22,60p eagerArt.test.tsx; grep -n \\\"mulligan\\\\|Prompt\\\\|fetchpriority\\\" eagerArt.test.tsx | head -20\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8132/apps/web/src/cards; sed -n 112,136p eagerArt.test.tsx; sed -n 155,185p eagerArt.test.tsx\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8132/apps/web/src && python3 - <<'E'\\np='game/Prompt.tsx'\\ns=open(p).read()\\ns=s.replace(''' verdicts?: boolean;\\n /** R1655000: the option is the vi\u2026\n- Bash: {\"command\": \"sleep 150; cat /tmp/claude-1001/-home-runner-work--temp-work-item-8132/044fb3f5-0702-46ce-b3f0-0076d033eeb1/tasks/bjast4abc.output | tail -30\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8132 && grep -rn \\\"mulligan\\\" apps/web/src/cards/eagerArt.test.tsx | head -3; grep -rln \\\"mulligan\\\" apps/web/src --include=*.test.tsx | head\"}\n- Bash: {\"command\": \"sleep 100; tail -25 /tmp/claude-1001/-home-runner-work--temp-work-item-8132/044fb3f5-0702-46ce-b3f0-0076d033eeb1/tasks/bjast4abc.output; echo ----; tail -10 /tmp/claude-1001/-home-runner\u2026\n- said: Tests, typecheck and eslint pass (eslint printed nothing). Checking prettier/format quickly.\n- Bash: {\"command\": \"git status --short; (pnpm exec prettier --check apps/web/src/game/Prompt.tsx apps/web/src/cards/eagerArt.test.tsx 2>&1 | tail -3)\"}\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the mulligan picker's cards load with high fetch priority, as the hand's do\"} --> The mulligan picker's card art now loads with `fetchpriority=\"high\"` and `loading=\"eager\"`, the same as an in-hand card. Every other prompt face is unchanged. The three te\u2026"
       },
       "issue": 8132,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-18T01:25:41Z",
         "from_run": "50196995838",
         "gates": [
           {
@@ -58732,7 +58737,11 @@
         "source": "build",
         "until": "2026-12-18T01:51:52Z"
       },
+      "pending_request": false,
+      "provider": "claude-8",
       "queued_at": "2026-12-18T01:21:52Z",
+      "run_id": "pending:205a9d5e-1797557095",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17182044703,
@@ -58750,6 +58759,9 @@
         "provider": "claude-8",
         "run": "50196995838"
       },
+      "started_at": "2026-12-18T01:25:41Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -58943,9 +58955,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-18T01:24:40Z",
+    "at": "2026-12-18T01:25:41Z",
     "url": "",
-    "what": "review #8171 on claude-6"
+    "what": "review #8170 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-18T01:06:30Z",
