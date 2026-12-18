@@ -64,12 +64,6 @@ export const CARD_STATS_MIN_SAMPLE = 20;
 /** R654: the players tab's search debounce, in ms. */
 export const PLAYER_SEARCH_DEBOUNCE_MS = 300;
 
-/** R1966000: how many standard errors from 50% a card's win rate must be for the Sets tab to count it strong or weak. */
-export const SET_STATS_OUTLIER_Z = 3;
-
-/** R1966000: how many strongest cards, and weakest, the Sets tab lists. */
-export const SET_STATS_CARDS_LISTED = 10;
-
 /** R1966000: decimal places of a set's win rates and change and of a card's standard errors. */
 export const SET_STATS_DIGITS = 1;
 

@@ -2137,8 +2137,8 @@ describe("R1966000 the Sets tab", () => {
     patch: "0.2.0",
     previousPatch: "0.1.0",
     cards: [
-      row("core-001", "Spark Pup", "Core", 700, 1200), // 58.3%: 5.8 margins over 50%
-      row("core-002", "Lava Hound", "Core", 450, 1000), // 45%: 3.2 under
+      row("core-001", "Spark Pup", "Core", 700, 1200), // 58.3%
+      row("core-002", "Lava Hound", "Core", 450, 1000), // 45.0%
       row("classic-001", "Palantir", "Classic", 520, 1000),
       row("classic-002", "Counterspell", "Classic", 480, 1000),
     ],
@@ -2205,17 +2205,25 @@ describe("R1966000 the Sets tab", () => {
     expect(best).toHaveTextContent("Highest mean cardCore");
     expect(best).toHaveTextContent("Highest median cardCore");
 
-    // Spark Pup is 5.8 margins over 50% and Lava Hound 3.2 under; the Classic cards are nearer.
-    const far = screen.getByTestId(statsTestid.setsOutliers);
-    const strongest = within(far).getByRole("region", { name: "Strongest cards" });
-    const weakest = within(far).getByRole("region", { name: "Weakest cards" });
-    expect(within(strongest).getAllByRole("listitem").map((li) => li.getAttribute("data-card-id"))).toEqual(["core-001"]);
-    expect(strongest).toHaveTextContent("Core · 58.3% over 1,200 games · +5.8 margins");
-    expect(within(weakest).getAllByRole("listitem").map((li) => li.getAttribute("data-card-id"))).toEqual(["core-002"]);
-
-    // A card opens its details, as a row of the Cards tab does.
-    await user.click(within(strongest).getByRole("button", { name: "Spark Pup" }));
+    // A card opens its details, as a row of the Cards tab does: the Best card's button.
+    await user.click(within(core).getByRole("button", { name: "Spark Pup 58.3%" }));
     expect(await screen.findByTestId(statsTestid.drillDownModal, undefined, SLOW)).toBeInTheDocument();
+  });
+
+  it("R8226000 the Sets tab shows no Strong or Weak column and no strongest or weakest list", async () => {
+    serveSets();
+    at("/stats?tab=sets");
+    render(<StatsRoute />);
+    const table = await screen.findByTestId(statsTestid.setsTable, undefined, SLOW);
+    // Every other Sets column renders as before: Set, Cards, Card-games, Win rate, Mean, Median, the
+    // change since the previous patch, Best card and Worst card.
+    for (const name of ["Set", "Cards", "Card-games", "Win rate", "Mean", "Median", "Since 0.1.0", "Best card", "Worst card"]) {
+      expect(within(table).getByRole("columnheader", { name })).toBeInTheDocument();
+    }
+    expect(within(table).queryByRole("columnheader", { name: "Strong" })).toBeNull();
+    expect(within(table).queryByRole("columnheader", { name: "Weak" })).toBeNull();
+    // The outlier lists are gone with their test id, so the literal proves no element still carries it.
+    expect(screen.queryByTestId("stats-sets-outliers")).toBeNull();
   });
 
   it("#2115 a table skeleton stands in for the sets while the read is pending", async () => {
@@ -2370,7 +2378,7 @@ describe("R1966000 the Sets tab", () => {
     expect(previousReads).toBe(2);
   });
 
-  it("R1966000 says so when the patch has no games, and when no card is far from 50%", async () => {
+  it("R1966000 says so when the patch has no games, and heads the change column plainly without a previous patch", async () => {
     serveSets(() => new Response(JSON.stringify({ ...NOW, previousPatch: null, cards: [] }), { status: 200 }));
     at("/stats?tab=sets");
     render(<StatsRoute />);
@@ -2385,7 +2393,6 @@ describe("R1966000 the Sets tab", () => {
     render(<StatsRoute />);
     const table = await screen.findByTestId(statsTestid.setsTable, undefined, SLOW);
     expect(within(table).getByRole("columnheader", { name: "Change" })).toBeInTheDocument();
-    expect(within(screen.getByTestId(statsTestid.setsOutliers)).getAllByText("No card is 3 margins or more from 50% yet.")).toHaveLength(2);
   });
 });
 

@@ -91,7 +91,6 @@ import {
   PLAYER_SEARCH_DEBOUNCE_MS,
   ROLLED_SHARE_DIGITS,
   SET_STATS_DIGITS,
-  SET_STATS_OUTLIER_Z,
   WIN_RATE_RANGE_DIGITS,
 } from "../stats/config.ts";
 import { competenceText, competenceTitle } from "../stats/CardStatsBlock.tsx";
@@ -116,7 +115,7 @@ import {
 import { PlainCard, PlainTextButton, readPlainText, usePlainText } from "../stats/PlainText.tsx";
 import { RangeText, TierFitText } from "../stats/RangeText.tsx";
 import { RUNNING_SORT_COLUMNS, RunningPanel, runningRows, runningSortOf, versionRows } from "../stats/RunningPanel.tsx";
-import { changes, leaders, outliers, setRows, type RatedCard } from "../stats/sets.ts";
+import { changes, leaders, setRows, type RatedCard } from "../stats/sets.ts";
 import { StatsSwitch } from "../stats/StatsSwitch.tsx";
 import { TableScroll } from "../stats/TableScroll.tsx";
 import { statsTestid } from "../stats/testids.ts";
@@ -1574,10 +1573,6 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
     () => changes(sets, setsPrevious ? setRows(setsPrevious.cards, setsPrevious.minSample) : []),
     [sets, setsPrevious],
   );
-  const setOutliers = useMemo(
-    () => (setsData ? outliers(setsData.cards, setsMinSample) : { strongest: [], weakest: [] }),
-    [setsData, setsMinSample],
-  );
 
   const keywordOptions = useMemo(() => {
     const present = new Set<KeywordKind>();
@@ -2748,8 +2743,6 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
                         </th>
                         <th scope="col" className="stats-th">{t("Best card")}</th>
                         <th scope="col" className="stats-th">{t("Worst card")}</th>
-                        <th scope="col" className="stats-th">{t("Strong")}</th>
-                        <th scope="col" className="stats-th">{t("Weak")}</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -2811,57 +2804,12 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
                             </td>
                             <td className="stats-td">{cardCell(row.best)}</td>
                             <td className="stats-td">{cardCell(row.worst)}</td>
-                            <td className="stats-td">{formatNumber(row.strong)}</td>
-                            <td className="stats-td">{formatNumber(row.weak)}</td>
                           </tr>
                         );
                       })}
                     </tbody>
                   </table>
                 </TableScroll>
-                <div className="stats-sets-outliers" data-testid={statsTestid.setsOutliers}>
-                  {(
-                    [
-                      ["strongest", t("Strongest cards"), setOutliers.strongest],
-                      ["weakest", t("Weakest cards"), setOutliers.weakest],
-                    ] as const
-                  ).map(([key, title, list]) => (
-                    <section key={key} className="stats-sets-outlier-list" aria-label={title}>
-                      <h2 className="stats-sets-outlier-title">{title}</h2>
-                      {list.length === 0 ? (
-                        <p className="stats-empty-sub">
-                          {t("No card is {z} margins or more from 50% yet.", { z: SET_STATS_OUTLIER_Z })}
-                        </p>
-                      ) : (
-                        <ol className="stats-sets-outlier-cards">
-                          {list.map((card) => (
-                            <li key={card.id} data-card-id={card.id}>
-                              <button
-                                type="button"
-                                className="link-button stats-card-name-link"
-                                onClick={(e) => openDrillDown(card.id, e.currentTarget)}
-                              >
-                                {shownName(card.id, card.name)}
-                              </button>{" "}
-                              <span className="stats-sample-hint">
-                                {t("{set} · {rate} over {games} games · {z} margins", {
-                                  set: t(card.set),
-                                  rate: setPercent(card.winRate),
-                                  games: formatNumber(card.games),
-                                  z: formatNumber(card.z, {
-                                    minimumFractionDigits: SET_STATS_DIGITS,
-                                    maximumFractionDigits: SET_STATS_DIGITS,
-                                    signDisplay: "exceptZero",
-                                  }),
-                                })}
-                              </span>
-                            </li>
-                          ))}
-                        </ol>
-                      )}
-                    </section>
-                  ))}
-                </div>
               </>
             )}
           </>
