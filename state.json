@@ -85698,6 +85698,10 @@
       "8182": {
         "at": "2026-12-18T03:09:40Z",
         "why": "Confirmed perf times only plain/handicapped/run-start/coop (perf.rs:1-9) while the gate plays dealt/last-boards/glitch-boards (fuzz.rs:1103) and formats (fuzz.rs:1111) with all seven fixtures pinned (golden.rs:89-147); keep PR cost to bytes and re-baseline by the header method."
+      },
+      "8183": {
+        "at": "2026-12-18T03:09:46Z",
+        "why": "Confirmed Handicap has thirteen fields (config.rs:353-403) validated in state.rs:2746 while check-fixtures.mjs:91-114 knows six and rejects seven valid fields; derive the list from generated Handicap.ts so later fields cost nothing."
       }
     },
     "auto_approved": [
