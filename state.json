@@ -66067,7 +66067,8 @@
     "8323": {
       "owner": "muse-2",
       "owner_since": "2026-12-18T20:24:15Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "8324": {
       "owner": "muse-2",
@@ -92554,13 +92555,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-09T10:36:36Z",
-        "number": 6197,
-        "title": "Patch: a forced-card comparison can deal the card on its Radiant face",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-09T09:15:27Z",
         "number": 6193,
         "title": "Patch: Cast on Discard shares the GIGA-aware room check",
@@ -93950,6 +93944,13 @@
         "at": "2026-12-18T20:13:57Z",
         "number": 8322,
         "title": "Patch: screen the Duos pass minimum gain on the Duos screen",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-18T20:24:29Z",
+        "number": 8323,
+        "title": "Patch: the admin dashboard's remaining sends refuse empty input before sending",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
