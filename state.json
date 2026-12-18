@@ -87628,13 +87628,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-24T14:41:06Z",
-        "number": 4693,
-        "title": "Patch: a GIGA Unit with Crater locks all four of its spanned zones on arrival",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (completed)"
-      },
-      {
         "at": "2026-11-24T09:18:26Z",
         "number": 4688,
         "title": "Patch: spec 56's duplicate number in e2e resolves to spec 59 for board notices overlay",
@@ -89026,15 +89019,17 @@
         "title": "Patch: a card extracted in a dungeon run is never dealt back into that run by a pack, a shop or an event",
         "verdict": "came to nothing",
         "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-18T08:00:59Z",
+        "number": 8218,
+        "reason": "The flicker isn't on main: ART_MANIFEST ships empty (art.test.ts:486), so the seeded fallback always renders the procedural span (CardArt.tsx:314), which ignores eagerArt \u2014 only the delivered img (CardArt.tsx:244) reads it \u2014 so the flag changes nothing observable",
+        "title": "Patch: choice cards with seeded art load eagerly, as their prompt siblings do",
+        "verdict": "auto-rejected",
+        "why": "rejected by the judge"
       }
     ],
     "declined": [
-      {
-        "at": "2026-11-24T18:57:51Z",
-        "number": 4769,
-        "title": "Patch: the AI reads its Tipsy-blurred cards as blurred",
-        "why": "closed unbuilt by a person (not planned)"
-      },
       {
         "at": "2026-11-24T18:42:59Z",
         "number": 4767,
@@ -90228,6 +90223,13 @@
         "number": 4190,
         "title": "Patch: a card extracted in a dungeon run is never dealt back into that run by a pack, a shop or an event",
         "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-18T08:00:59Z",
+        "number": 8218,
+        "reason": "The flicker isn't on main: ART_MANIFEST ships empty (art.test.ts:486), so the seeded fallback always renders the procedural span (CardArt.tsx:314), which ignores eagerArt \u2014 only the delivered img (CardArt.tsx:244) reads it \u2014 so the flag changes nothing observable",
+        "title": "Patch: choice cards with seeded art load eagerly, as their prompt siblings do",
+        "why": "rejected by the judge"
       }
     ],
     "idle_since": "2026-12-18T07:53:31Z",
