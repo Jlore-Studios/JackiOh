@@ -62785,27 +62785,13 @@
       "taken_asks": [],
       "verdict_rounds": 0,
       "votes": {
-        "approvals": [
-          "muse"
-        ],
-        "builder": "muse",
-        "built_by": "muse-2",
-        "rejections": [
-          "claude"
-        ],
-        "reviews": [
-          {
-            "family": "muse",
-            "provider": "muse-2",
-            "run": "50283632046",
-            "tier": "medium"
-          }
-        ],
-        "sha": "7dd4650556bfccd23dd6cd5f2d2b13d43a5bea43",
-        "tiers": {
-          "claude": "medium",
-          "muse": "medium"
-        }
+        "approvals": [],
+        "builder": "claude",
+        "built_by": "claude-8",
+        "rejections": [],
+        "reviews": [],
+        "sha": "0cada2037a805ddd784dd35fbc956bb6ebd114b5",
+        "tiers": {}
       }
     },
     "8256": {
