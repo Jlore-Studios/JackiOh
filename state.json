@@ -60385,11 +60385,15 @@
     "what": "spot-check #8186 on claude-7"
   },
   "last_sweep": {
-    "at": "2026-12-18T05:39:48Z",
+    "at": "2026-12-18T05:50:03Z",
     "notes": [
-      "delivered review #8200 on muse-2 (run 50232793330): approved",
-      "started build #8183 on muse-2 (run 50234308820)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` is busy; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #8185 behind #8196 (`spec/08-catalog/8.14-felinors-vs-humans.md`, `crates/engine/tests/rules/fvh_lasting.rs`), until 23:50 at most"
+      "#8200: `rust (classify)` red in CI run 50232321081; stopped the rest of it; the run that holds it, or is queued for it, reads its CI",
+      "delivered review #8200 on claude-7 (run 50235005253): reviewed",
+      "delivered build #8153 on claude-8 (run 50226223107): built",
+      "started review #8202 on claude-8 (run 50235702210)",
+      "started review #8186 on claude-7 (run 50235806950)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` is busy; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json)",
+      "pruned 2 plan file(s) older than 7 days"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -61095,7 +61099,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-18T05:39:48Z",
+  "loop_tick": "2026-12-18T05:50:03Z",
   "machine_disk": {
     "issue": null,
     "reading": {
