@@ -52749,6 +52749,7 @@
       "planned_at": "2026-12-18T09:12:14Z",
       "planned_by": "`claude-7` (claude, `sonnet`, medium)",
       "planned_by_id": "claude-7",
+      "planned_model": "sonnet",
       "planned_tier": "medium",
       "provider": "claude-7",
       "run_id": "50261260663",
