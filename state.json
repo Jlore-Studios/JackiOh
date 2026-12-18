@@ -52734,11 +52734,14 @@
         ],
         "building": [],
         "ends": "2026-12-18T11:18:50Z",
+        "lifted": true,
+        "lifted_at": "2026-12-18T11:19:33Z",
         "paths": [
           "crates/cards/card-text.yaml",
           "apps/web/src/audio/voice-text.json"
         ],
-        "since": "2026-12-18T09:18:50Z"
+        "since": "2026-12-18T09:18:50Z",
+        "why": "it waited 120 minutes behind #8243, the most an item waits for files it shares (`hold_minutes`), so it is built anyway"
       },
       "handoff": {
         "at": "2026-12-18T08:59:29Z",
