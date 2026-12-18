@@ -626,7 +626,9 @@ mod tests {
     }
 
     // TEMP (reverted before merge): level 20's fights with the Commander's handicap raised, for the retune.
-    fn temp_commander_sweep(cands: &[(&str, fn(&mut jackioh_engine::Handicap))]) {
+    type TempRaise = fn(&mut jackioh_engine::Handicap);
+
+    fn temp_commander_sweep(cands: &[(&str, TempRaise)]) {
         let content = content();
         let days = dates(DEFAULT_FROM, BAND_DAYS).expect("the band days");
         let mut out = String::new();
