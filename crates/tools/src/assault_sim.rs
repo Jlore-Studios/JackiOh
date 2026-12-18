@@ -618,20 +618,9 @@ mod tests {
         let content = content();
         let rows = play_bands(&content, levels);
         if let Some(broken) = band(&rows) {
-            // TEMP (reverted before merge): each fight, for the retune.
-            let each: Vec<String> = rows
-                .iter()
-                .map(|r| {
-                    format!(
-                        "{} {:?} won={} turns={} hp={} enemy={} {:?}",
-                        r.level, r.commander, r.won, r.turns, r.hp_left, r.enemy_hp_left, r.upgrades
-                    )
-                })
-                .collect();
             panic!(
-                "the Assault broke its band (change the bands only with a deliberate retune):\n{broken}\n{}\nTEMP\n{}",
-                render("the band", &rows, &content),
-                each.join("\n")
+                "the Assault broke its band (change the bands only with a deliberate retune):\n{broken}\n{}",
+                render("the band", &rows, &content)
             );
         }
     }
