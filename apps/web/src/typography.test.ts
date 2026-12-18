@@ -182,7 +182,7 @@ function declsFor(parsed: Sheet, selector: string): Map<string, string> {
 const TABULAR: Readonly<Record<string, readonly string[]>> = {
   "game/clock.css": [".clock-digits"],
   "game/board.css": [".power-x", ".hero-tray .hero-counter .hero-counter-n", ".turn-plate-number"],
-  "game/prompt.css": [".prompt-count", ".prompt > .prompt-streak"],
+  "game/prompt.css": [".prompt-count", ".prompt > .prompt-streak", ".prompt > .prompt-sequence-clock", ".prompt > .prompt-budget"],
   "game/cardBarButton.css": [".card-bar-button__meta"],
   "game/market.css": [".market-purse", ".market-price", ".marketplace-left"],
   "game/overflow.css": [".pile-notice-tag"],
