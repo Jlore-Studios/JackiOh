@@ -64916,6 +64916,8 @@
       }
     },
     "8293": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-18T15:34:44Z",
@@ -64929,8 +64931,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the tools' integration tests share their scratch git repo and JSON string helpers\"} -->\n- The duplicated scratch-repo builders and JSON string readers now live in one place. [support.rs](/home/runner/work/_temp/work/item-8287/crates/tools/tests/support.rs) gains `pub struct TempRepo` (`new`/`path`/`write`/`commit`/`git`/`git_with_stdin`/`Drop`) and `pub fn strings`, both with the byte-i\u2026\n- How I checked it: `cargo test -p jackioh-tools --test changed_cards --test sweep_output` passed all 5 tests, and `cargo test -p jackioh-tools --test acceptance -- ci_scope oneshot` passed all 11, including the four `scope_lines` tests and both oneshot-scan tests. `cargo clippy -p jackioh-tools --al\u2026\n- Decisions the issue didn't settle, with the rejected alternatives:\n- - The `scope_lines` local is named `tmp`, because `let repo` shadowed the file's `fn repo()` helper and broke the `repo().join(...)` call below it. Renaming the helper instead would have churned a 10,000-line file.\n- - `acceptance.rs` declares `pub mod support`, not a private `mod`, because a private mod turned every unimported support item into a `dead_code` error under `-D warnings` (11 of them). This matches the other two test files.\n- - `TempRepo` gets an `impl Default` so clippy's `new_without_default` stays quiet without a new `#[allow]`, which the rules forbid.\n- - `classify.rs` keeps its own `git_in`: it returns stdout as a `String`, so it's a differently shaped helper outside this issue's scope, and migrating it would churn its callers for no benefit.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-8287 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-8287/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 8287,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-18T16:33:42Z",
         "from_run": "50328057411",
         "gates": [
           {
@@ -65049,7 +65054,14 @@
         "source": "build",
         "until": "2026-12-18T17:02:22Z"
       },
+      "pending_request": false,
+      "provider": "muse-3",
       "queued_at": "2026-12-18T16:32:22Z",
+      "run_id": "pending:9313abdb-1797611583",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-18T16:33:42Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -65063,9 +65075,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-18T16:28:45Z",
+    "at": "2026-12-18T16:33:42Z",
     "url": "",
-    "what": "revise #7942 on claude-4"
+    "what": "review #8293 on muse-3"
   },
   "last_sweep": {
     "at": "2026-12-18T16:21:51Z",
