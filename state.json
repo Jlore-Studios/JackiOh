@@ -58431,13 +58431,24 @@
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
-        "approvals": [],
+        "approvals": [
+          "muse"
+        ],
         "builder": "muse",
         "built_by": "muse-4",
         "rejections": [],
-        "reviews": [],
+        "reviews": [
+          {
+            "family": "muse",
+            "provider": "muse-4",
+            "run": "50195270507",
+            "tier": "medium"
+          }
+        ],
         "sha": "25cec3e593d472ba668bb02ac1d87842b73c9871",
-        "tiers": {}
+        "tiers": {
+          "muse": "medium"
+        }
       }
     }
   },
