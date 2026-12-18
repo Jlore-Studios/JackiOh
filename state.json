@@ -62888,13 +62888,6 @@
     "8253": {
       "action": "plan",
       "asks": [],
-      "build_next": {
-        "from_run": "50281104037",
-        "model": "sonnet",
-        "provider": "claude-3",
-        "since": "2026-12-18T11:02:01Z",
-        "until": "2026-12-18T11:32:01Z"
-      },
       "difficulty_by": {
         "at": "2026-12-18T11:01:52Z",
         "difficulty": "medium",
@@ -62903,6 +62896,18 @@
         "why": "the planner gave no rating line"
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          8239
+        ],
+        "building": [],
+        "ends": "2026-12-18T13:06:06Z",
+        "paths": [
+          "apps/web/src/routes/stats.tsx",
+          "apps/web/src/routes/stats.test.tsx"
+        ],
+        "since": "2026-12-18T11:06:06Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-18T11:00:43Z",
