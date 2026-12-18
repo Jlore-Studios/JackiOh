@@ -91,8 +91,9 @@ describe("R2784000 #2792 the /dev/fx gallery and sub-look", () => {
     // R5720000: Meditative+ #1.6 Stasis Field's cast mend: 1256.
     // R6510004, R6510008: the Deaths of S++ #6.1 Tiny Spacemine and FvH #82.1 Weakened Shrinking Felinor: 1258.
     // #5865: the held Vainglorious set's 217 (its 266 entries less the 49 that are `none`): 1475.
-    // R8190006: Meditative #39.6 Cosmic Jade's cast: 1476.
-    expect(cards).toHaveLength(1476);
+    // #8010: Minion Captain, Armory, Ghostwing, Vain Golem and The Forgotten leave `none`: 1480.
+    // R8190006: Meditative #39.6 Cosmic Jade's cast: 1481.
+    expect(cards).toHaveLength(1481);
     expect(cards).toContain("classic-071");
     // Playing a motif and a card's entry draws without throwing, whatever is picked.
     fireEvent.change(screen.getByTestId(fxGalleryTestid.motif), { target: { value: "lance" } });

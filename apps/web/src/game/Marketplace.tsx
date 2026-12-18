@@ -106,7 +106,7 @@ function Offer(props: {
       data-glitch={glitched ? "true" : undefined}
     >
       <span className="marketplace-face" {...inspect.handlers}>
-        <CardFace face={face} layout="full" eagerArt />
+        <CardFace face={face} layout="full" eagerArt fetchPriority="high" />
       </span>
       {glitched ? (
         <span className="market-glitch" data-testid={testid.marketGlitch(offer.offer)} aria-hidden="true">
