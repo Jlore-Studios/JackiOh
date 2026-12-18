@@ -312,6 +312,12 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
         "v0.5.2",
         c020_the_power_to_punish::script_v0_5_2,
     ),
+    // #8148 (R8148000).
+    (
+        c020_the_power_to_punish::ID,
+        "fragment:the-power-to-punish-s-radiant-doom-takes-only-the-units",
+        c020_the_power_to_punish::script_before_8148,
+    ),
     (
         c032_spiritually_zhongguo::ID,
         "v0.5.2",

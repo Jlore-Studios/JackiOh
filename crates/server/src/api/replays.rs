@@ -50,6 +50,7 @@ use crate::db::store::{MatchPhase, Profile, QueueMode, ReplayCursor, ReplayListR
 use crate::loadout::{Loadout, SeatCards, SeatLoadout, cards_due, shown_defs};
 use crate::notifications::mark_subject;
 use crate::notifications::store::NotificationKind;
+use crate::social::profiles_by_id;
 
 pub const REPLAY_BUSY_MESSAGE: &str = "other replays are opening right now; try again in a moment";
 
@@ -481,7 +482,8 @@ pub(crate) fn opponent_of<'a>(players: &'a (String, String), profile_id: &str) -
 
 /// R1436: one batched read of the opponents' profiles for a page of [`ReplayListRow`], keyed by id.
 /// A deleted seat's empty id is never looked up; a profile the store does not know stays absent and
-/// each caller falls back to its own default.
+/// each caller falls back to its own default. The ids go through [`profiles_by_id`], so a page against
+/// one opponent asks the store for that profile once.
 pub(crate) async fn opponent_profiles(
     tx: &mut Tx<'_>,
     rows: &[ReplayListRow],
@@ -493,12 +495,7 @@ pub(crate) async fn opponent_profiles(
         .filter(|opponent| !opponent.is_empty())
         .map(str::to_string)
         .collect();
-    Ok(tx
-        .profiles_get_many(&opponents)
-        .await?
-        .into_iter()
-        .map(|found| (found.id.clone(), found))
-        .collect())
+    profiles_by_id(tx, &opponents).await
 }
 
 pub async fn list_replays(app: &Arc<App>, req: Req) -> ApiResult {
@@ -911,6 +908,44 @@ mod tests {
         );
         assert!(profiles.get("gone").is_none());
         assert!(profiles.get("").is_none());
+    }
+
+    #[tokio::test]
+    async fn opponent_profiles_one_lookup_for_a_repeated_opponent() {
+        use crate::db::store::Db;
+
+        let db = Db::fake();
+        if let Db::Fake(data) = &db {
+            let mut data = data.lock().await;
+            data.seed_profile(json!({ "id": "viewer", "username": "Viewer" }));
+            data.seed_profile(json!({ "id": "opp-a", "username": "OppA" }));
+        }
+        // The same opponent on both seats across three rows, and a deleted seat.
+        let rows = [
+            list_row("m-1", ("viewer", "opp-a")),
+            list_row("m-2", ("opp-a", "viewer")),
+            list_row("m-3", ("viewer", "opp-a")),
+            list_row("m-4", ("viewer", "")),
+        ];
+        let mut tx = db.begin(None).await.expect("the fake begins");
+        let profiles = opponent_profiles(&mut tx, &rows, "viewer")
+            .await
+            .expect("the fake reads");
+        let alone = opponent_profiles(&mut tx, &rows[..1], "viewer")
+            .await
+            .expect("the fake reads");
+        drop(tx);
+        assert_eq!(profiles.len(), 1);
+        assert_eq!(
+            profiles.get("opp-a").map(Profile::username),
+            Some("OppA".to_string())
+        );
+        assert_eq!(profiles, alone);
+        // The store was asked once per page, for `opp-a` once: no repeat, no deleted seat's empty id.
+        if let Db::Fake(data) = &db {
+            let reads = data.lock().await.profile_reads.clone();
+            assert_eq!(reads, vec![vec!["opp-a".to_string()]; 2]);
+        }
     }
 
     fn page_req(query: &[(&str, &str)]) -> Req {

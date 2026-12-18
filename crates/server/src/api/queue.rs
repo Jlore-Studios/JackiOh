@@ -145,10 +145,10 @@ fn forget_seat(ticket_id: &str) {
     seat_pins().shift_remove(ticket_id);
 }
 
-/// Drops both end-to-end holds for a cancelled ticket (R143, R1989000). Cancels outside this module
-/// (`series.rs`, `results.rs`, `duos/rooms.rs`, `rematch.rs`) call it next to their `tickets_cancel`;
-/// every cancel, claim and pair inside this module drops the holds itself. A missing entry is a
-/// no-op, so a double drop is safe.
+/// Drops both end-to-end holds for a cancelled ticket (R143, R1989000). Every cancel calls it next to its
+/// `tickets_cancel`: this module's catalog-version sweep, stale-ticket sweep and explicit cancel, and the
+/// ones in `series.rs`, `results.rs`, `duos/rooms.rs` and `rematch.rs`. A pair takes the entries instead
+/// (`take_seed_for_pair`, `take_seat_pin_for_pair`). A missing entry is a no-op, so a double drop is safe.
 pub(crate) fn forget_e2e_holds(ticket_id: &str) {
     forget_seed(ticket_id);
     forget_seat(ticket_id);
@@ -740,8 +740,7 @@ pub async fn try_pair(app: &Arc<App>) -> Result<SweepReport, ApiError> {
         for ticket in &outdated {
             // A newer server holds the seats when the cancel is fenced: its sweep judges this ticket.
             if cancel_fenced(app, ticket, now).await? {
-                forget_seed(&ticket.id);
-                forget_seat(&ticket.id);
+                forget_e2e_holds(&ticket.id);
                 app.queue_presence.forget(&ticket.profile_id);
                 tracing::info!(
                     event = "queue.catalog_changed",
@@ -786,8 +785,7 @@ pub async fn try_pair(app: &Arc<App>) -> Result<SweepReport, ApiError> {
             for ticket in &stale {
                 // Fenced (R6313000): a newer server holds the seats, and its sweep judges this ticket.
                 if cancel_fenced(app, ticket, now).await? {
-                    forget_seed(&ticket.id);
-                    forget_seat(&ticket.id);
+                    forget_e2e_holds(&ticket.id);
                     app.queue_presence.forget(&ticket.profile_id);
                     tracing::info!(
                         event = "queue.expired",
@@ -1508,8 +1506,7 @@ async fn dequeue_route(app: &App, req: Req) -> ApiResult {
     };
     tx.tickets_cancel(&ticket.id, now_ms()).await?;
     tx.commit().await?;
-    forget_seed(&ticket.id);
-    forget_seat(&ticket.id);
+    forget_e2e_holds(&ticket.id);
     app.queue_presence.forget(&profile.id);
     tracing::info!(event = "queue.cancelled", profileId = %profile.id, ticketId = %ticket.id);
     Ok(json(200, json!({ "cancelled": true, "ticketId": ticket.id })))
