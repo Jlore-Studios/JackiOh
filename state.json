@@ -60042,6 +60042,13 @@
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
+    },
+    "8200": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-18T05:04:00Z",
+      "issue": 8176,
+      "kind": "revise"
     }
   },
   "labels_synced": "0aed8839a3551c80",
