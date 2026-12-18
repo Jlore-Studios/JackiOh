@@ -1,4 +1,4 @@
-//! C #43 Plague Nuke (SPEC §8.6 row 43; §4.5, R1, R11, R13, R59, R64, R68, R174, R280, R386, R4207000).
+//! C #43 Plague Nuke (SPEC §8.6 row 43; §4.5, R1, R11, R13, R59, R64, R68, R174, R280, R386, R4207000, R7370002).
 //! Tokens are counted on every unit first, then all are destroyed in one §4.5 check, then the temporary
 //! mana (§2.3). "Them" is each unit pile's top on both sides (R13). The check runs where
 //! `afterStateCheck` sits in the list (R59), so an Indestructible survivor's tokens still count.
@@ -331,6 +331,22 @@ mod tests {
                 assert_eq!(unit_defs(&s, PlayerId::P1), json!([FIENDER, null, null, null, null]));
                 assert_eq!(s.card(FIENDER).owner, PlayerId::P2);
                 assert_eq!(unit_defs(&s, PlayerId::P2), json!([BIG_FELINOR, null, null, null, null]));
+            }
+
+            #[test]
+            fn r7370002_with_too_few_open_zones_your_units_are_summoned_before_the_enemys() {
+                let mut s = scenario(json!({
+                    "p1": {
+                        "hand": [{ "def": NUKE, "radiant": true }, ANCHOR],
+                        "field": [STATE, STATE, STATE, plagued(VANILLA, 1), plagued(VANILLA, 1)],
+                    },
+                    "p2": { "hand": [ANCHOR], "field": [plagued(MENACE, 1)] },
+                }));
+
+                s.play(NUKE, json!({}));
+
+                assert_eq!(unit_defs(&s, PlayerId::P1), json!([STATE, STATE, STATE, VANILLA, VANILLA]));
+                assert_eq!(def_ids(&s.pile(PlayerId::P2, "graveyard")), vec![MENACE]);
             }
 
             #[test]
