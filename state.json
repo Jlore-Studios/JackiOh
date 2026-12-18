@@ -86216,13 +86216,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-09T18:07:11Z",
-        "number": 6239,
-        "title": "Patch: the ladder bots are calibrated again now that the AI deals itself Stinkyscape++",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-09T16:49:12Z",
         "number": 6237,
         "title": "Patch: Felinors vs Humans cards sound when they are hit and when their turn hooks and Activates fire, as every other set's cards do",
@@ -87615,15 +87608,17 @@
         "title": "Patch: Start disconnect grace for an absent seat after a restart or no-show",
         "verdict": "came to nothing",
         "why": "closed unbuilt by a person (completed)"
+      },
+      {
+        "at": "2026-12-18T04:42:27Z",
+        "number": 8194,
+        "reason": "It undoes R767 and R2094000, which chose silence on a refused clipboard (R0767.md:14, R2094000.md:14), without naming them or saying what changed",
+        "title": "Patch: every copy button names a copy that failed",
+        "verdict": "auto-rejected",
+        "why": "rejected by the judge"
       }
     ],
     "declined": [
-      {
-        "at": "2026-12-09T18:08:41Z",
-        "number": 6241,
-        "title": "Patch: the daily scene and Alt art component specs read each set's pass and counts from the module the per-pull-request art tests hold, as set-scenes now does",
-        "why": "closed unbuilt by a person (not planned)"
-      },
       {
         "at": "2026-12-09T18:07:11Z",
         "number": 6239,
@@ -88819,6 +88814,14 @@
         "number": 347,
         "title": "Patch: Start disconnect grace for an absent seat after a restart or no-show",
         "why": "closed unbuilt by a person (completed)"
+      },
+      {
+        "at": "2026-12-18T04:42:27Z",
+        "number": 8194,
+        "reason": "It undoes R767 and R2094000, which chose silence on a refused clipboard (R0767.md:14, R2094000.md:14), without naming them or saying what changed",
+        "salvage": "Clear the lobby's stale copy-link note on a successful code copy (and the reverse) in LobbyScreen.tsx:288-324, keeping merged #8169 consistent.",
+        "title": "Patch: every copy button names a copy that failed",
+        "why": "rejected by the judge"
       }
     ],
     "idle_since": null,
