@@ -1,16 +1,16 @@
 {
- "at": "2026-12-16T19:42:04Z",
+ "at": "2026-12-18T16:02:05Z",
  "waiting": [
   {
    "assignees": [],
-   "days": 14,
+   "days": 16,
    "number": 5672,
    "title": "Cloudflare: this billing period's usage spend is on course for over $15",
    "url": "https://github.com/Jlore-Studios/JackiOh/issues/5672"
   },
   {
    "assignees": [],
-   "days": 5,
+   "days": 7,
    "number": 6418,
    "title": "Supabase: the monthly egress and Disk IO check is due",
    "url": "https://github.com/Jlore-Studios/JackiOh/issues/6418"
@@ -20,7 +20,7 @@
     "MaxGoetzmann",
     "jgoetzmann"
    ],
-   "days": 2,
+   "days": 4,
    "number": 7173,
    "title": "Production: commits on main are not live yet",
    "url": "https://github.com/Jlore-Studios/JackiOh/issues/7173"
