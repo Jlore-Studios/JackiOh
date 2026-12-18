@@ -52802,12 +52802,21 @@
     "8003": {
       "action": "plan",
       "asks": [],
-      "build_next": {
-        "from_run": "50261110784",
-        "model": "sonnet",
-        "provider": "claude-6",
-        "since": "2026-12-18T09:13:04Z",
-        "until": "2026-12-18T09:43:04Z"
+      "file_wait": {
+        "behind": [
+          8002
+        ],
+        "building": [
+          8002
+        ],
+        "ends": "2026-12-18T11:18:50Z",
+        "paths": [
+          "crates/cards/card-text.yaml",
+          "crates/cards/flavour.json",
+          "crates/cards/chinese.json",
+          "apps/web/src/audio/voice-text.json"
+        ],
+        "since": "2026-12-18T09:18:50Z"
       },
       "handoff": {
         "at": "2026-12-18T08:59:29Z",
