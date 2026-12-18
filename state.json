@@ -64854,6 +64854,13 @@
     "8298": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-18T18:09:57Z",
+        "difficulty": "medium",
+        "provider": "muse-1",
+        "tier": "medium",
+        "why": "Medium by elimination: not engine rules, AI, cross-crate design, a migration, or ~40 files; it is a two-file client wording fix (engine.ts plus its hotseat test)."
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
