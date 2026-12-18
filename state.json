@@ -91361,6 +91361,10 @@
       "8305": {
         "at": "2026-12-18T18:00:51Z",
         "why": "Confirmed: FUZZ_HEADER/FUZZ_SIGNATURE (scripts/failures.py:118-119) and DUOS_SEED (:120) are still quoted literally in tests (fuzz.rs:6446, duos_fuzz.rs:1587) while four sibling pins already read live, so this completes the set with no behavior change."
+      },
+      "8306": {
+        "at": "2026-12-18T18:00:59Z",
+        "why": "Confirmed: 1v1 --json emits stage/step/turn/trace (fuzz.rs:4092-4111) but the shared helper asserts only seed/message/signature (fuzz_json.rs:39-49) while the Duos test pins all four (:74-93); small parity hold, no format change."
       }
     },
     "auto_approved": [
