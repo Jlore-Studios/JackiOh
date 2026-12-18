@@ -50867,6 +50867,7 @@
         "resolved_by": "`claude` (strong)",
         "sha": "49be64feee44f1f2aa5b4433b2f7852a5bf12349"
       },
+      "closed_at": "2026-12-18T00:06:59Z",
       "died": 0,
       "difficulty": "hard",
       "failures": 0,
@@ -50882,6 +50883,7 @@
         "provider": "claude-7",
         "sha": "49be64feee44f1f2aa5b4433b2f7852a5bf12349"
       },
+      "merged": true,
       "pending_request": false,
       "provider": "claude-7",
       "question": "",
