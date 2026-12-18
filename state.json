@@ -58841,32 +58841,13 @@
       "taken_asks": [],
       "verdict_rounds": 0,
       "votes": {
-        "approvals": [
-          "muse",
-          "claude"
-        ],
+        "approvals": [],
         "builder": "muse",
-        "built_by": "muse-1",
+        "built_by": "muse-3",
         "rejections": [],
-        "reviews": [
-          {
-            "family": "muse",
-            "provider": "muse-1",
-            "run": "50205625886",
-            "tier": "medium"
-          },
-          {
-            "family": "claude",
-            "provider": "claude-7",
-            "run": "50209366649",
-            "tier": "medium"
-          }
-        ],
-        "sha": "c349148845c623df66813e6d17be5bffafb99346",
-        "tiers": {
-          "claude": "medium",
-          "muse": "medium"
-        }
+        "reviews": [],
+        "sha": "23db2ce33345696506b801119fa6ba06e94dc2b9",
+        "tiers": {}
       }
     },
     "8174": {
