@@ -66505,14 +66505,15 @@
     "what": "plan #8326 on claude-3"
   },
   "last_sweep": {
-    "at": "2026-12-18T21:24:32Z",
+    "at": "2026-12-18T21:36:14Z",
     "notes": [
-      "delivered revise #8314 on claude-7 (run 50390292709): built",
-      "delivered revise #8272 on claude-8 (run 50388477076): approved",
-      "started build #8289 on claude-7 (run 50392044801)",
-      "started revise #8312 on claude-8 (run 50392187348)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` is busy; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` 5-hour usage is 97%, too close to its 100% cap to start a long run (it starts under 95%); it resets at 2026-12-18T22:18:00Z; it takes reviews only; it can start a build or a plan again in 48m; `muse-2` 5-hour usage is 98%, too close to its 100% cap to start a long run (it starts under 95%); it resets at 2026-12-18T22:18:00Z; it takes reviews only; it can start a build or a plan again in 48m; `muse-3` 5-hour usage is 95%, too close to its 100% cap to start a long run (it starts under 95%); it resets at 2026-12-18T22:18:00Z; it takes reviews only; it can start a build or a plan again in 48m; `muse-4` 5-hour usage is 98%, too close to its 100% cap to start a long run (it starts under 95%); it resets at 2026-12-18T22:18:00Z; it takes reviews only; it can start a build or a plan again in 48m; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #8230 behind #8288 (`crates/server/README.md`), until 17:13 at most",
-      "pruned 1 plan file(s) older than 7 days"
+      "delivered review #8279 on muse-1 (run 50392826552): reviewed",
+      "delivered revise #8284 on claude-1 (run 50388616416): built",
+      "started review #8284 on claude-1 (run 50395171665)",
+      "started plan #8326 on claude-3 (run 50395310050)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` is busy; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` 5-hour usage is 98%, too close to its 100% cap to start a long run (it starts under 95%); it resets at 2026-12-18T22:18:00Z; it takes reviews only; it can start a build or a plan again in 29m; `muse-2` is busy; `muse-3` 5-hour usage is 95%, too close to its 100% cap to start a long run (it starts under 95%); it resets at 2026-12-18T22:18:00Z; it takes reviews only; it can start a build or a plan again in 29m; `muse-4` 5-hour usage is 98%, too close to its 100% cap to start a long run (it starts under 95%); it resets at 2026-12-18T22:18:00Z; it takes reviews only; it can start a build or a plan again in 29m; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #8230 behind #8288 (`crates/server/README.md`), until 17:13 at most",
+      "#8326: typed it Bug",
+      "runner gate: started 0 of 2 waiting run(s); 2 wait for room (58 of 57 runner(s) held or promised); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.), nor by force (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/force-cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -67214,7 +67215,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-18T21:24:32Z",
+  "loop_tick": "2026-12-18T21:36:14Z",
   "machine_disk": {
     "issue": null,
     "reading": {
