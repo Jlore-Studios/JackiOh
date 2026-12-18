@@ -63971,24 +63971,13 @@
       "taken_asks": [],
       "verdict_rounds": 0,
       "votes": {
-        "approvals": [
-          "muse"
-        ],
-        "builder": "claude",
-        "built_by": "claude-1",
+        "approvals": [],
+        "builder": "muse",
+        "built_by": "muse-3",
         "rejections": [],
-        "reviews": [
-          {
-            "family": "muse",
-            "provider": "muse-3",
-            "run": "50370872204",
-            "tier": "medium"
-          }
-        ],
-        "sha": "e3bc54f7986cc3fde542d72260092ca858faa7ca",
-        "tiers": {
-          "muse": "medium"
-        }
+        "reviews": [],
+        "sha": "936df916c68b3edadf44d82f5f24b1c8835fefb3",
+        "tiers": {}
       }
     },
     "8281": {
