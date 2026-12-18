@@ -92116,17 +92116,7 @@
     "provider": null,
     "requested": false,
     "run_id": null,
-    "running": {
-      "1": {
-        "area": "client",
-        "count": 4,
-        "last_run": "2026-12-18T10:38:20Z",
-        "provider": "muse-3",
-        "rejudge": [],
-        "run_id": "50277864225",
-        "taken_asks": []
-      }
-    },
+    "running": {},
     "survey_on_at": "2026-12-18T10:38:20Z",
     "taken_asks": []
   },
