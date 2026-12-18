@@ -63592,11 +63592,6 @@
       "last_findings": [],
       "live": "fixing-ci",
       "merge_owner": "muse-3",
-      "paused": {
-        "at": "2026-12-18T20:35:47Z",
-        "interrupt": "usage",
-        "provider": "muse-3"
-      },
       "pending_request": false,
       "provider": "claude-1",
       "question": "",
