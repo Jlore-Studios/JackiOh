@@ -62765,6 +62765,15 @@
       "failures": 0,
       "feedback_since": "2026-12-18T12:48:52Z",
       "forced": false,
+      "handoff": {
+        "at": "2026-12-18T13:06:25Z",
+        "family": "claude",
+        "kind": "work",
+        "notes": "",
+        "provider": "claude-8",
+        "reason": "built and checked; its own review run, on this subscription, reviews it next",
+        "trail": "- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8254; head -40 .bot-notes.md 2>/dev/null; grep -n \\\"holds every action\\\" -A 25 apps/admin/src/Dashboard.test.tsx\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8254; grep -n \\\"xpInput\\\\|jloreInput\\\\|ratingInput\\\" apps/admin/src/Dashboard.test.tsx | head -20; grep -n \\\"questGive\\\\|chosen\\\" apps/admin/src/Dash\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8254; python3 - <<'E'\\np='apps/admin/src/Dashboard.test.tsx'\\ns=open(p).read()\\nold=''' await loadedAccount();\\n await user.click(screen.getByTestId(\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8254; cp apps/admin/src/Holdings.tsx /tmp/H.bak; cp apps/admin/src/Rating.tsx /tmp/R.bak; sed -i 's/disabled={working || \\\\(.*\\\\) === undefined}/disa\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the admin dashboard's dev number fields refuse empty input before sending\"} --> The review's finding held, and I fixed it in `apps/admin/src/Dashboard.test.tsx`. **The finding.** The test \"holds every action of the open tab while a request is out\" never\u2026"
+      },
       "interruptions": 0,
       "issue": 8247,
       "kind": "revise",
