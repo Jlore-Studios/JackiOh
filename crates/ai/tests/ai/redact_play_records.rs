@@ -2,9 +2,9 @@
 //! player's last face-up card are public history, and the engine reads a definition by the id they keep
 //! (C #57 Echo copies the last Spell's text; T-AI-5 Autocomplete the opponent's last face-up card). A
 //! fused card (R77, R179) gone back where the seat cannot see it is still named by them, so the redacted
-//! state keeps its definition. The case: Pile On with Book Worm fused in by Classic+ #73, gone back to
-//! the bottom of its deck by its own clause, where step 6 would drop its definition and an Echo copying
-//! it would panic with `unknown defId`. The true state never loses one: `transient_defs` only grows.
+//! state keeps its definition. The case: Pile On with Book Worm fused in by Classic+ #73, put back on
+//! the bottom of its deck after its play (its own clause until #7203, R7203031), where step 6 would drop its
+//! definition and an Echo copying it would panic with `unknown defId`. The true state never loses one: `transient_defs` only grows.
 
 use jackioh_ai::*;
 use jackioh_engine::testkit::*;
@@ -20,7 +20,7 @@ const VANILLA: &str = "core-008";
 /// Pile On with Book Worm (C+ #39) fused in, as R179 names it: a Spell, as its first ingredient is.
 const FUSED: &str = "t-1:classic-060+classicplus-039";
 
-/// The human plays its fused Pile On, which Recruits nothing and goes to the bottom of its deck; the
+/// The human plays its fused Pile On, which Recruits nothing, and it is put on the bottom of its deck; the
 /// turn then comes round to the AI, holding `held` beside a Stockpile.
 fn fused_pile_on_gone_home(held: &str) -> Scenario {
     jackioh_cards::register_all();
@@ -33,6 +33,18 @@ fn fused_pile_on_gone_home(held: &str) -> Scenario {
     let pile_on = s.card(PILE_ON).id.clone();
     s.card_mut(&pile_on).def_id = FUSED.to_string();
     s.play(&pile_on, json!({}));
+    // R7203031: Pile On no longer goes home by its own clause, so the case puts the fused card on the
+    // bottom of its deck, where the seat cannot see it.
+    let mut fused = s.card(&pile_on).clone();
+    jackioh_engine::zones::move_to_zone(
+        s.state_mut(),
+        &mut fused,
+        jackioh_engine::zones::OffFieldZone::Library,
+        jackioh_engine::zones::MoveToZoneOptions {
+            position: Some(jackioh_engine::zones::LibraryPosition::Bottom),
+            ..Default::default()
+        },
+    );
     s.end_turn();
     assert_eq!(s.state().active, AI);
     assert_eq!(s.card(&pile_on).zone, Zone::Library { player: HUMAN });

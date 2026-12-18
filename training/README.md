@@ -80,6 +80,11 @@ src/practice/claim.test.ts`, after `sh scripts/build-wasm.sh`) and commits it wi
   reads `inconclusive: true` below `SCREEN_MIN_DECIDED` live forks. `--save <path>` (R4607000)
   appends each finished deal to the file as soon as it is done, and a rerun of the same command
   plays only the deals still missing; the deal screen takes it too, for its own deals.
+- `cargo jackioh duos-compare --before <file> --after <file>` is the Duos screen (R8199000,
+  `improve.md`): each file one `gate --duos` run's stdout over the same `--games` seeds, the
+  candidate AI team's edge over the control deal by deal with its 95% interval, the decided split
+  and the diverged count, then `verdict: keep`, `drop` or `inconclusive` on the deal screen's keep
+  rule. A change confined to the Duos co-op team takes it as its one screen.
 - `cargo jackioh agent` is this build's AI speaking JSON lines on stdin and stdout (`info`,
   `decide`, `miss`, `quit`; SURFACE §14.1). `bin:<path>` spawns `<path> agent`. The referee holds the true
   state and sends each agent only `redact(state, seat)` (R185). Below full skill a `bin:` seat's missed
