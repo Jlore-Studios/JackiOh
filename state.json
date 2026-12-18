@@ -87557,9 +87557,7 @@
     "readings": [
       "2026-12-18T00:49:07Z,claude-3,stream,call,50195571469,41,2026-12-18T03:00:00Z,,,allowed,,,"
     ],
-    "runs": [
-      "2026-12-18T00:36:09Z,50182893382,claude-1,sonnet+opus,revise,7948,medium,built,,45.6,162,49771,8860187,1.9301,10,27,,,3.5,claude-7,fresh,other,1,,,"
-    ]
+    "runs": []
   },
   "version": 1
 }
