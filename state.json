@@ -63844,15 +63844,6 @@
       "failures": 0,
       "feedback_since": "2026-12-18T20:44:00Z",
       "forced": false,
-      "handoff": {
-        "at": "2026-12-18T21:25:23Z",
-        "family": "claude",
-        "kind": "work",
-        "notes": "",
-        "provider": "claude-1",
-        "reason": "built and checked; its own review run, on this subscription, reviews it next",
-        "trail": "- Bash: {\"command\": \"git status --short | head; cargo test -p jackioh-tools --test acceptance --features jackioh-engine/testkit,jackioh-engine/ts -- --exact comments_density_stays_under_each_ceiling 2>&1 | t\u2026\n- Bash: {\"command\": \"sed -n 7600,7670p crates/tools/tests/acceptance.rs; git diff origin/main...HEAD -U0 -- apps/web ':!*.m4a' ':!*.json' | grep -E '^\\\\+' | grep -E '//|/\\\\*|^\\\\+\\\\s*\\\\*' | wc -c\"}\n- Bash: {\"command\": \"git diff origin/main...HEAD -U0 -- apps/web ':!*.m4a' ':!*.json' | grep -E '^\\\\+' | grep -E '//|/\\\\*|^\\\\+\\\\s*\\\\*'\"}\n- Bash: {\"command\": \"python3 - <<'EOF'\\nimport re\\np='apps/web/src/audio/constants.test.ts'\\ns=open(p).read()\\ns=re.sub(r\\\"(expect\\\\(MUSIC_BUDGET_BYTES\\\\)\\\\.toBe\\\\(65 \\\\* 1024 \\\\* 1024\\\\);) // R8016000.*\\\\n\\\u2026\n- Bash: {\"command\": \"python3 -c \\\"print(28476289*148204/1e6, 4220431/28476289*1e6)\\\"\"}\n- Bash: {\"command\": \"cd apps/web && sed -i 's|// ---- Vainglorious #8016: derived ----|// ---- #8016 ----|; s|// ---- Vainglorious #8016: hand-themed \\\\(Units\\\\|Spells\\\\|Field Spell\\\\) (R8016000) ----|// ---\u2026\n- Bash: {\"command\": \"cd apps/web/scripts/music/intros/cards && sed -i -E 's|// ---- Vainglorious #8016: hand-themed ([A-Za-z ]+) \\\\(R8016000\\\\) ----|// ---- #8016 \\\\1 ----|; s|// ---- Vainglorious #8016 ----\u2026\n- said: Passes. Re-run the web checks on the touched files.\n- Bash: {\"command\": \"cd apps/web && node scripts/gen-music.mjs --check 2>&1 | tail -1; npx vitest run --project web src/audio src/net/intro 2>&1 | grep -E \\\"FAIL|Test Files|Tests \\\"; cd ../.. && pnpm exec es\u2026\n- said: Every file failed to load, which looks like an environment problem (probably the WASM build). Checking why.\n- Bash: {\"command\": \"cd apps/web && npx vitest run --project web src/audio/constants.test.ts 2>&1 | grep -iE \\\"error|cannot|resolve\\\" | head -5\", \"timeout\": 300000}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8279 && (sh scripts/build-wasm.sh 2>&1 | tail -3) && cd apps/web && npx vitest run --project web src/audio src/net/intro 2>&1 | grep -E \\\"FAIL|Test F\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: Vainglorious P2, the intros of #162 to #196's Legendaries and Mythics\"} --> ## What CI found and what I did The `rust (test tools, wasm 2/3)` job failed on `comments_density_stays_under_each_ceiling` (#5312): `apps/web` was about 7 ppm over its comment-\u2026"
-      },
       "interruptions": 0,
       "issue": 8016,
       "kind": "review",
