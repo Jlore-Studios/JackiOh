@@ -57987,6 +57987,13 @@
     "8161": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-18T00:51:25Z",
+        "difficulty": "medium",
+        "provider": "claude-3",
+        "tier": "medium",
+        "why": "No line of the hard rule holds: one helper in crates/server/src/api/replays.rs now calls the existing profiles_by_id, with no engine, AI, migration, cross-crate or 40-file change."
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
