@@ -59995,7 +59995,8 @@
     "8198": {
       "owner": "muse-2",
       "owner_since": "2026-12-18T05:02:19Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "0aed8839a3551c80",
@@ -86457,13 +86458,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-24T18:42:59Z",
-        "number": 4767,
-        "title": "Patch: seedGame checks the route resolved its fixture decks",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-24T13:50:10Z",
         "number": 4730,
         "title": "Patch: a banned account's open queue tickets pair with no one",
@@ -87854,6 +87848,13 @@
         "at": "2026-12-18T05:02:25Z",
         "number": 8197,
         "title": "Patch: I14 branches answer the branch's own listed plays, reasons and lying attackers",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-18T05:02:32Z",
+        "number": 8198,
+        "title": "Patch: the AI's sampled worlds read the cards its seat was shown",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
