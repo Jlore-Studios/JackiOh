@@ -44,7 +44,8 @@
 //!   I14 every action `legal_actions` lists, `reduce` accepts (§10.2), I8's converse: up to `I14_ACTION_CAP`
 //!      per seat, on a copy, held to the stateless invariants (I5, I7, I10, I11, I16, I17, I24) and to I19,
 //!      I21, I22, I23 and the I29 step, plus the branch result's own listing (I13, I15, I25, I27 and the
-//!      I29 listing half) on every `I14_LISTING_STRIDE`-th branch. At setup and every `I14_GATE_STRIDE`-th state; in Duos on every seat's
+//!      I29 listing half) on every `I14_LISTING_STRIDE`-th sampled branch, not on all of them (a cost
+//!      decision, see that constant). At setup and every `I14_GATE_STRIDE`-th state; in Duos on every seat's
 //!      `duos_legal_actions` through `duos_reduce`, each duel a branch changes held so, and the pools (§13.4,
 //!      R7358000).
 //!   I15 each Activate ability a seat may see is `usable` exactly when listed, else carries `reason` (§10.8,
@@ -145,11 +146,14 @@ pub const I14_GATE_STRIDE: usize = 20;
 /// `MAX_CHOICE_COMBINATIONS`).
 pub const I14_ACTION_CAP: usize = 32;
 
-/// `branch_listing_findings` runs on every this-many-th sampled branch (the first included), per seat and
-/// state: a listing needs `legal_actions` on the branch result, and the lanes it judges (the hole, the void,
-/// the lying cards) are board-wide, so a quarter of the sample sees what all of it would. Seeds 1-200, 2
-/// cores: `fuzz` 117 s without the listing, 142 s on every branch, 127 s at this stride (the daily shards
-/// run 90 minutes at most).
+/// `branch_listing_findings` runs on the sampled branches at index 0, this many, twice this many and so on in
+/// the order `sampled` returns them (a listing of `I14_ACTION_CAP` actions or fewer comes back as
+/// `legal_actions` lists it: plays card by card, then attacks, switches, activations), per seat and state. The
+/// others get the step checks only, so a hole, void or lying card that only the result of a skipped branch
+/// holds goes unjudged on that state, though the next sampled state's branches cover other positions. It is
+/// a cost decision: the listing needs `legal_actions` on every branch result, and on every branch it cost
+/// +21-28% on `fuzz` (seeds 1-200, 2 cores: 117 s without the listing, 142 s on every branch, 127 s at this
+/// stride), which pushed daily shards 3/6 and 6/6 of `super.yml`'s fuzz job past its 90-minute limit.
 pub const I14_LISTING_STRIDE: usize = 4;
 
 /// The nonce of every action I14 reduces (the copy holds no history, as I8's).
