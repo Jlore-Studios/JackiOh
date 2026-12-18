@@ -58819,6 +58819,15 @@
       "failures": 0,
       "feedback_since": "2026-12-18T03:11:36Z",
       "forced": false,
+      "handoff": {
+        "at": "2026-12-18T03:32:24Z",
+        "family": "muse",
+        "kind": "work",
+        "notes": "",
+        "provider": "muse-3",
+        "reason": "built and checked; its own review run, on this subscription, reviews it next",
+        "trail": "- fmt and `spec check` pass. Web tests are still running; I'll report once they finish.\n- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the QR code, the linked avatar and the shell logo no longer start a native drag\", \"ci_local\": \"passed\"} -->\n- CI failure is not this branch's doing, so I changed nothing. The tree is clean.\n- What the log actually shows: the `rust` summary job failed only on `test \"$SLICE\" = success` with `SLICE=cancelled` (`TOOLS=true`, so the merge-queue fuzz slice runs). Every real piece was green in that same log line: `test=success`, `build=success`, `checks=success`, `full=true`, `clippy=false`. T\u2026\n- What I ran locally on this head (`23db2ce33`, merge with `main` clean):\n- - Touched web tests: 28 passed (`Loading.test.tsx`, `TwoStepSettings.test.tsx`, `LinkedAccounts.test.tsx`)\n- - `static-pages.test.ts`: 26 passed (54 total with the above, matching the PR's claim)\n- - `pnpm typecheck` and ESLint on all six touched files: clean\n- - `cargo fmt --check`, `cargo jackioh spec check` (3585 rulings ok), `catalog check`, `patches check`, `comments check`: all pass\n- No scope change, no weakened check, no new ruling or patch fragment: a presentation attribute with no rule behind it, as the plan already decided.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-8173 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-8173/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
+      },
       "interruptions": 0,
       "issue": 8160,
       "kind": "revise",
