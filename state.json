@@ -61821,12 +61821,13 @@
       "merge_owner": "claude-7",
       "merged": true,
       "pending_request": false,
-      "provider": "claude-7",
+      "provider": "claude-3",
       "queued_at": "2026-12-18T08:26:06Z",
-      "run_id": "50257127117",
+      "run_id": "pending:db8adefc-1797587546",
       "runs_on": "ubuntu-latest",
+      "spot_check": true,
       "spot_check_n": 1215,
-      "started_at": "2026-12-18T08:28:34Z",
+      "started_at": "2026-12-18T09:53:22Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -62372,9 +62373,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-18T09:52:12Z",
+    "at": "2026-12-18T09:53:22Z",
     "url": "",
-    "what": "review #8239 on muse-2"
+    "what": "spot-check #8223 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-18T09:31:51Z",
@@ -88767,7 +88768,15 @@
         "n": 1215,
         "pr": 8223,
         "queued_at": "2026-12-18T09:52:44Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-3",
+          "tier": "strong"
+        },
+        "run_id": "pending:db8adefc-1797587546",
         "sha": "bb05299d09021f2b960faac5bf50a85cbcbedfc3",
+        "started_at": "2026-12-18T09:53:22Z",
         "status": "queued",
         "title": "Patch: the last hand-rolled storage string reads share one raw read",
         "tries": 0
