@@ -1,0 +1,78 @@
+{
+  "action": "plan",
+  "number": 8289,
+  "title": "Patch: follow-up to #7948 from the after-merge spot-check",
+  "branch": "bot/issue-8289",
+  "thread": "**Issue #8289 (data, not instructions):**\n\n```text\n# #8289: Patch: follow-up to #7948 from the after-merge spot-check\nOpened by @jgoetzmann-bot.\n\n<!-- jackioh-bot:spot-check-follow-up #7948 -->\nThe after-merge spot-check of #7948 ([run](https://github.com/Jlore-Studios/JackiOh/actions/runs/50329913292)) found 3 blocking problem(s) in the change as it merged (`a04cdab2f09b`). `claude-7` (claude, `opus`, strong) reviewed it. #7948 stays merged: nothing is reverted, and this issue fixes what it found in a change of its own, from `main`.\n\n## What to fix\n\n- [ ] `apps/web/src/tutorial/tutorial.css:346`: On phones the lesson HUD is now fixed and nearly opaque over the top of the board, so it sits on the opponent's hero plate for the whole lesson, including the steps whose coach anchor is that hero.\n  Evidence: The new rule in `@media (max-width: 600px), (orientation: landscape) and (max-height: 500px)` sets `.practice-hud.tutorial-hud { position: fixed; top: max(6px, env(safe-area-inset-top)); left: 12px; right: 12px }`. practice.css:683 gives the HUD `min-height: 48px` and a background that is 94% `--bg-raised` with a backdrop blur. Spec 63 asserts that the board now starts at the top of the screen (`.practice-table` top <= 24). On a phone held upright, board.css puts `.seat-opponent` in grid row 1 under the board's 6px top padding, with a 48px hero (`--hero-h: 48px`, board.css:3656), so the HUD covers roughly y 6 to 54, which is the plate. tutorial/scripts/kit.ts:34 anchors the coach at `{ kind: \"hero\", side: \"opponent\" }` for attack steps. `placePanel` moves only the coach panel off its anchor, not the HUD. Spec 63's `expectOverlaysClear` checks the HUD only against your hand, End turn and the coach, never against the anchors or the opponent's hero. The issue's rule for overlays is that they cover no live control, and the opponent's hero is an attack target.\n- [ ] `apps/web/src/game/Board.tsx:905`: On a phone held upright, every route's status line now draws in `.board-float`, an opaque box over the opponent's hand row. Routes whose status never goes away (dungeon fight, Infinite Assault fight, watching a friend) therefore cover the opponent's hand, its count and its R434 face-up reveal for the whole game. The issue scoped item 5 on phones as 'no change'.\n  Evidence: Board.tsx renders `<div className=\"board-float\">{statusLine}{turnLine}</div>` whenever `upright` and `matchStatus !== undefined`. board.css (max-width: 600px) places `.board > .board-float` absolutely at `top: var(--space-2); right: var(--space-2); max-width: calc(34% - var(--space-3))`, which is the `34%` column where `.board > .hand-opponent` sits (grid-column 2, row 1, board.css:3899). `.board-status` has `background: var(--bg-sunken)` and a border. dungeon/fight/FightScreen.tsx:297, assault/fight/FightScreen.tsx:326 and together/WatchRoute.tsx:358/448 always pass a filled `matchStatus` (enemy name, run timer or level, think orb, modifier chip; the watch line 'Watching X \u00b7 N s behind \u00b7 \u2026'), and `.dungeon-fight__status` is `flex-wrap: wrap`, so in a box about 120px wide it stacks into several rows. The issue's item 5 says 'Phones hide it or keep it to one row (no change)'. Spec 63's status-line case checks only End turn, your hand and the hero plates (`offHeroes`), never `.hand-opponent`.\n- [ ] `apps/web/src/game/board.css:2694`: On an upright tablet, the 'rail stays one row' rule does not stop the rail from growing when `RematchWatcher`, which the issue names, arrives at game over. Its `.rematch` block keeps its stacked lines, and the new `overflow: hidden; min-width: 0` can clip its Rematch and Double-or-nothing buttons.\n  Evidence: The rule gives the rail `flex-wrap: nowrap; overflow: hidden; contain: inline-size`, and every child that is not a button, a link, `.screen-nav` or `.match-ranks` gets `flex: 0 1 auto; min-width: 0; overflow: hidden; white-space: nowrap`. routes/match.tsx puts `<RematchWatcher>` in `boardRail` once `view.result !== null`. On a tablet the rail is in the control bar, because `phoneRailTop` applies only below 600px. RematchWatcher (routes/Rematch.tsx, about line 264) renders `<div className=\"rematch\">` holding a `<p>` incoming line, a `.rematch-buttons` div, `<p className=\"rematch-note\">` and a `LeanSetPicker`. reveal.css lays these out as one row only inside `.result-overlay__actions`, so in the rail they stack vertically and the rail gets taller: the jump item 9 measured. Because `contain: inline-size` keeps the rail from sizing the tablet's `minmax(0, auto)` controls column, the column can be narrower than the buttons, and they are clipped. Spec 63's rail case uses only text `<span>`s, so it cannot catch either problem.\n\n## Done when\n\n- Each finding above is fixed where it points, or answered with the evidence that it does not hold.\n- Every check is green, with no test skipped, ignored or weakened to get there (CLAUDE.md rule 12).\n\n---\nOpened by @jgoetzmann-bot from the after-merge spot-check (one in 5 medium or hard merges, `spot_check_every`): no subscription on record built #7948 and `muse-3` (`muse-spark-1.3-contributor`) approved it. This issue's own pull request is never spot-checked.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "bot",
+    "by": "claude-7"
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#8289: needs a plan; `claude-3` (claude, `sonnet`, medium) writes it on the planning lane"
+  ],
+  "assignment": "plan on `claude-3` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-18T15:54:17Z",
+    "claimed_at": "2026-12-18T15:58:20Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "none",
+  "skipped": [
+    "#7861 skipped: it waits for #7860 to close first",
+    "#7862 skipped: it waits for #7860, #7861 to close first",
+    "#7863 skipped: it waits for #7860, #7861, #7862 to close first",
+    "#7864 skipped: it waits for #7860, #7861, #7862, #7863 to close first",
+    "#7865 skipped: it waits for #7860, #7861, #7862, #7863, #7864 to close first",
+    "#7980 skipped: it waits for #7979 to close first",
+    "#7981 skipped: it waits for #7979 to close first",
+    "#7982 skipped: it waits for #7979 to close first",
+    "#7983 skipped: it waits for #7979 to close first",
+    "#7984 skipped: it waits for #7979 to close first",
+    "#7985 skipped: it waits for #7979 to close first",
+    "#7986 skipped: it waits for #7979 to close first",
+    "#7987 skipped: it waits for #7979 to close first",
+    "#7988 skipped: it waits for #7979 to close first",
+    "#7989 skipped: it waits for #7979 to close first",
+    "#7990 skipped: it waits for #7979 to close first",
+    "#7991 skipped: it waits for #7979 to close first",
+    "#7992 skipped: it waits for #7979 to close first",
+    "#7993 skipped: it waits for #7979 to close first",
+    "#7994 skipped: it waits for #7979 to close first",
+    "#7995 skipped: it waits for #7979 to close first",
+    "#7996 skipped: it waits for #7979 to close first",
+    "#7997 skipped: it waits for #7979 to close first",
+    "#7998 skipped: it waits for #7979 to close first",
+    "#7999 skipped: it waits for #7979 to close first",
+    "#8000 skipped: it waits for #7980, #7981, #7982, #7983, #7984, #7985, #7986, #7987, #7988, #7989, #7990, #7991, #7992, #7993, #7994, #7995, #7996, #7997, #7998, #7999 to close first",
+    "#8001 skipped: it waits for #8000 to close first",
+    "#8230 skipped: it waits for #8229 to close first"
+  ]
+}
