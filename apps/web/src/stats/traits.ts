@@ -1,4 +1,4 @@
-// R5694000, R5694001, R5694002: the Cards and Tokens tabs' Traits filter and the cost dropdown's X. The server says
+// R5694000, R5694001, R5694002: the Cards tab's Traits filter, and the cost dropdown's X, on deck and token rows (R8229000). The server says
 // which traits a card has (`traits` on its row), so the client names a trait and decides none (rules 7 and 9).
 import type { CardTrait } from "../wire/generated/CardTrait.ts";
 

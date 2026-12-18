@@ -2246,7 +2246,7 @@ describe("R1966000 the Sets tab", () => {
     expect(asked.every((url) => !url.searchParams.has("rarity") && !url.searchParams.has("cost"))).toBe(true);
   });
 
-  it("#3222 R4279001 R4678000 stats tabs answer arrow keys, moving between Cards, Tokens, Sets, Players and Experimental", async () => {
+  it("#3222 R4279001 R4678000 stats tabs answer arrow keys, moving between Cards, Sets, Players and Experimental", async () => {
     asDev();
     serveSets();
     render(<StatsRoute />);
@@ -2254,19 +2254,13 @@ describe("R1966000 the Sets tab", () => {
 
     const tablist = screen.getByRole("tablist", { name: "Statistics views" });
     const cardsTab = screen.getByTestId(statsTestid.tabCards);
-    const tokensTab = screen.getByTestId(statsTestid.tabTokens);
     const setsTab = screen.getByTestId(statsTestid.tabSets);
     const playersTab = screen.getByTestId(statsTestid.tabPlayers);
     const experimentalTab = screen.getByTestId(statsTestid.tabExperimental);
 
     expect(cardsTab).toHaveAttribute("aria-selected", "true");
     expect(cardsTab).toHaveAttribute("tabindex", "0");
-    expect(tokensTab).toHaveAttribute("tabindex", "-1");
     expect(setsTab).toHaveAttribute("tabindex", "-1");
-
-    fireEvent.keyDown(tablist, { key: "ArrowRight" });
-    expect(tokensTab).toHaveAttribute("aria-selected", "true");
-    expect(document.activeElement).toBe(tokensTab);
 
     fireEvent.keyDown(tablist, { key: "ArrowRight" });
     expect(setsTab).toHaveAttribute("aria-selected", "true");
@@ -3394,7 +3388,7 @@ describe("R1973000 the Daily runs tab is gone", () => {
     render(<StatsRoute />);
     await screen.findByTestId(statsTestid.cardsTable, undefined, SLOW);
     const names = screen.getAllByRole("tab").map((tab) => tab.textContent);
-    expect(names).toEqual(["Cards", "Tokens", "Sets", "Players", "Experimental"]);
+    expect(names).toEqual(["Cards", "Sets", "Players", "Experimental"]);
     expect(screen.queryByText("Daily runs")).toBeNull();
     expect(requested("/api/stats/ci")).toEqual([]);
   });
@@ -3407,11 +3401,10 @@ describe("R4335000 the view tabs show their names alone, in a row that never shr
     render(<StatsRoute />);
     await screen.findByTestId(statsTestid.cardsTable, undefined, SLOW);
     const tabs = screen.getAllByRole("tab");
-    expect(tabs.map((tab) => tab.textContent)).toEqual(["Cards", "Tokens", "Sets", "Players", "Experimental"]);
+    expect(tabs.map((tab) => tab.textContent)).toEqual(["Cards", "Sets", "Players", "Experimental"]);
     for (const tab of tabs) expect(tab.children).toHaveLength(0);
     for (const hint of [
       "Win rate and tier of every card",
-      "Tokens and other cards made in games",
       "How each set does",
       "Every player's games and win rate",
     ]) {
@@ -3508,17 +3501,18 @@ describe("R2446000 the Cards table's columns", () => {
   });
 });
 
-describe("R2089000 R3324002 the Created cards and the Tokens", () => {
+describe("R2089000 R3324002 R8229000 the Created cards and the Tokens group", () => {
   beforeEach(() => {
     asDev();
   });
 
-  /** R4279001: the Created cards are on the Tokens tab. */
-  async function openTokens(): Promise<void> {
-    fireEvent.click(await screen.findByTestId(statsTestid.tabTokens, undefined, SLOW));
+  /** Advanced's Tokens group on Only or Show. */
+  async function openTokens(mode: "show" | "only" = "only"): Promise<void> {
+    await openAdvanced();
+    fireEvent.click(screen.getByTestId(mode === "only" ? statsTestid.tokensOnly : statsTestid.tokensShow));
   }
 
-  /** A Created card's row: `games` seats made one, used or not; R4083000: nothing else of theirs is sent. */
+  /** A Created card's row. */
   function created(id: string, name: string, games: number) {
     return {
       id,
@@ -3532,18 +3526,18 @@ describe("R2089000 R3324002 the Created cards and the Tokens", () => {
     };
   }
 
-  /** Rush Token, made during 55 seats' games; R4082000: the server's tier and adjusted rate, read against the Created cards. */
+  /** 55 seats. */
   const RUSH = { ...created("core-t-rush", "Rush Token", 55), tier: "B", adjustedWinRate: 0.521 };
   /** 40 seats. */
   const SHEEP = { ...created("core-t-sheep", "Sheep Token", 40), tier: "A", adjustedWinRate: 0.533 };
-  /** 12 seats, too few for a rate: no tier, and its adjusted rate unshown. */
+  /** 12 seats, below the floor. */
   const GHOUL = { ...created("core-t-ghoul", "Ghoul Token", 12), tier: null, adjustedWinRate: 0.6 };
-  /** The Coin (core-t-coin, a catalog token): 40 seats. */
+  /** The Coin, a catalog token. */
   const COIN = { ...created("core-t-coin", "The Coin", 40), cost: 0, tier: "D", adjustedWinRate: 0.471 };
-  /** A Created copy of a deck card: no token. 30 seats. */
+  /** A Created copy of a deck card. */
   const COPY = { ...created("core-001", "Spark Pup", 30), tier: "C", adjustedWinRate: 0.49 };
 
-  /** Answers the card statistics with `body`, and anything else with nothing. */
+  /** Answers the card statistics with `body`. */
   function serveCards(body: unknown): void {
     vi.stubGlobal(
       "fetch",
@@ -3555,7 +3549,7 @@ describe("R2089000 R3324002 the Created cards and the Tokens", () => {
     );
   }
 
-  /** The table's rows as their card ids, and each row's cells (a row opens its card, so it is a button, not a row). */
+  /** The table's rows' card ids and cells. */
   function rowsOf(table: HTMLElement): { ids: (string | null)[]; cells: string[][] } {
     const rows = [...table.querySelectorAll("tbody tr")];
     return {
@@ -3564,7 +3558,13 @@ describe("R2089000 R3324002 the Created cards and the Tokens", () => {
     };
   }
 
-  const COLUMNS = ["Card", "Name", "Games", "Tier", "Adjusted ↓", "Decisiveness", "AI competence"];
+  const cardsTable = (): HTMLElement => screen.getByTestId(statsTestid.cardsTable);
+  const headerOf = (label: string): HTMLElement => within(cardsTable()).getByRole("columnheader", { name: new RegExp(`^${label}`) });
+  const idsOf = (): (string | null)[] => rowsOf(cardsTable()).ids;
+  const DECK = ["core-001", "core-003", "core-002"];
+
+  const COLUMNS = ["Card", "Name", "Games", "Tier", "Adjusted ↓", "Decisiveness", "Win rate", "AI competence", "Play rate"];
+  const headers = (): string[] => within(cardsTable()).getAllByRole("columnheader").map((th) => (th.textContent ?? "").trim());
 
   /** R7324001: a card's AI competence as its cell prints it. */
   function aiText(id: string): string {
@@ -3572,170 +3572,246 @@ describe("R2089000 R3324002 the Created cards and the Tokens", () => {
     return competence === null ? "—" : `${competence.percent}%`;
   }
 
-  it("R3887000 the Tokens and Other created cards list a catalog card as plain text, The Coin among them", async () => {
+  it("R3887000 the Tokens group lists a catalog card as plain text, The Coin among them", async () => {
     window.localStorage.setItem(PLAIN_TEXT_KEY, "1");
     serveCards({ ...MOCK_CARD_STATS_PROVISIONAL, created: [RUSH, COIN, COPY] });
     render(<StatsRoute />);
+    await screen.findByTestId(statsTestid.cardsTable, undefined, SLOW);
     await openTokens();
-    const tokens = await screen.findByTestId(statsTestid.tokensTable, undefined, SLOW);
-    const other = screen.getByTestId(statsTestid.createdTable);
-    const rowOf = (table: HTMLElement, id: string): HTMLElement => {
-      const row = table.querySelector(`tr[data-card-id="${id}"]`);
+    const rowOf = (id: string): HTMLElement => {
+      const row = cardsTable().querySelector(`tr[data-card-id="${id}"]`);
       if (row === null) throw new Error(`no row for ${id}`);
       return row as HTMLElement;
     };
 
-    const rush = within(rowOf(tokens, "core-t-rush")).getByTestId(statsTestid.plainCard);
+    const rush = within(rowOf("core-t-rush")).getByTestId(statsTestid.plainCard);
     expect(rush).toHaveTextContent(readerName(CATALOG["core-t-rush"]!));
-    expect(within(rowOf(other, "core-001")).getByTestId(statsTestid.plainCard)).toHaveAttribute("data-card-id", "core-001");
-    // The Coin is a catalog token (core-t-coin), so it lists as plain text in the Tokens table.
-    const coin = within(rowOf(tokens, "core-t-coin")).getByTestId(statsTestid.plainCard);
+    expect(within(rowOf("core-001")).getByTestId(statsTestid.plainCard)).toHaveAttribute("data-card-id", "core-001");
+    const coin = within(rowOf("core-t-coin")).getByTestId(statsTestid.plainCard);
     expect(coin).toHaveAttribute("data-card-id", "core-t-coin");
   });
 
-  it("R2089000 R2370000 R3324002 R4082000 R4155000 R4279001 the Tokens tab lists the tokens and the other Created cards apart from the deck table, no card in both, each with its tier and adjusted", async () => {
+  it("R8229000 Plain text lists the tokens the table lists", async () => {
+    window.localStorage.setItem(PLAIN_TEXT_KEY, "1");
+    serveCards({ ...MOCK_CARD_STATS_PROVISIONAL, created: [RUSH, COIN] });
+    at("/stats?tokens=only");
+    render(<StatsRoute />);
+    await screen.findByTestId(statsTestid.cardsTable, undefined, SLOW);
+    const listed = idsOf();
+    expect(listed.toSorted()).toEqual(["core-t-coin", "core-t-rush"]);
+    const plain = within(cardsTable()).getAllByTestId(statsTestid.plainCard);
+    expect(plain.map((card) => card.getAttribute("data-card-id")).toSorted()).toEqual(listed.toSorted());
+  });
+
+  it("R2089000 R2370000 R3324002 R4082000 R4155000 R4279001 R8229000 Only lists the tokens and the other Created cards in the deck table's columns, each with its tier and adjusted, and Show adds the deck cards", async () => {
     const tiers = { center: 0, spread: 0.03, cards: 40, baseline: 0.5, bandLow: 0.45, bandHigh: 0.55 };
     const field = { center: 0.052, spread: 0.041, cards: 36, baseline: 0.552 };
     serveCards({ ...MOCK_CARD_STATS_PROVISIONAL, tiers: { ...tiers, created: field }, created: [RUSH, COIN, SHEEP, COPY, GHOUL] });
     render(<StatsRoute />);
+    await screen.findByTestId(statsTestid.cardsTable, undefined, SLOW);
+    expect(idsOf()).toEqual(DECK);
     await openTokens();
 
-    const tokens = await screen.findByTestId(statsTestid.tokensPanel, undefined, SLOW);
-    const others = screen.getByTestId(statsTestid.createdPanel);
-    expect(screen.getByRole("tabpanel")).toContainElement(tokens);
-    expect(screen.getByRole("tabpanel")).toContainElement(others);
-    expect(within(tokens).getByRole("heading", { name: "Tokens" })).toBeInTheDocument();
-    expect(within(others).getByRole("heading", { name: "Other created cards" })).toBeInTheDocument();
-    // R4155000: no hint paragraph and no tiers line in either section.
-    for (const panel of [tokens, others]) {
-      expect(panel.querySelector("p")).toBeNull();
-    }
+    expect(headers()).toEqual(COLUMNS);
+    expect(screen.queryByTestId("stats-tokens-panel")).toBeNull();
+    expect(screen.queryByRole("heading", { name: "Other created cards" })).toBeNull();
     expect(screen.queryByText(/Each needs 20 games/)).toBeNull();
     expect(screen.queryByText(/generated and Discovered cards/)).toBeNull();
     expect(screen.queryByText(/against the other Created cards/)).toBeNull();
-    // The tokens come first.
-    expect(tokens.compareDocumentPosition(others) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-
-    // One table, the deck table's columns, opened on Adjusted, best first, a row under the floor last (R4082000, R4155000).
-    const tokenTable = within(tokens).getByTestId(statsTestid.tokensTable);
-    const otherTable = within(others).getByTestId(statsTestid.createdTable);
-    expect(within(tokenTable).getAllByRole("columnheader").map((th) => th.textContent)).toEqual(COLUMNS);
-    expect(within(otherTable).getAllByRole("columnheader").map((th) => th.textContent)).toEqual(COLUMNS);
-    // The thumbnail badge reads the cost, and the name links as the deck table's.
-    const rushRow = tokenTable.querySelector('tr[data-card-id="core-t-rush"]') as HTMLElement;
+    const rushRow = cardsTable().querySelector('tr[data-card-id="core-t-rush"]') as HTMLElement;
     expect(rushRow.querySelector(".stats-card-thumb-badge")).toHaveTextContent("1");
     expect(rushRow.querySelector(".stats-card-name-link")).toHaveTextContent("Rush Token");
-    // The Coin is a catalog token (core-t-coin), so it stands in the Tokens table with a 0-cost badge.
-    const coinRow = tokenTable.querySelector('tr[data-card-id="core-t-coin"]') as HTMLElement;
+    const coinRow = cardsTable().querySelector('tr[data-card-id="core-t-coin"]') as HTMLElement;
     expect(coinRow.querySelector(".stats-card-thumb-badge")).toHaveTextContent("0");
-    expect(rowsOf(tokenTable)).toEqual({
-      ids: ["core-t-sheep", "core-t-rush", "core-t-coin", "core-t-ghoul"],
+    expect(rowsOf(cardsTable())).toEqual({
+      ids: ["core-t-sheep", "core-t-rush", "core-001", "core-t-coin", "core-t-ghoul"],
       cells: [
-        ["1", "Sheep Token", "40", "A", "53.3%", "—", aiText("core-t-sheep")],
-        ["1", "Rush Token", "55", "B", "52.1%", "—", aiText("core-t-rush")],
-        ["0", "The Coin", "40", "D", "47.1%", "—", aiText("core-t-coin")],
-        ["1", "Ghoul Token", "12", "—", "—", "not enough games", aiText("core-t-ghoul")],
+        ["1", "Sheep Token", "40", "A", "53.3%", "—", "—", aiText("core-t-sheep"), "—"],
+        ["1", "Rush Token", "55", "B", "52.1%", "—", "—", aiText("core-t-rush"), "—"],
+        ["1", "Spark Pup", "30", "C", "49.0%", "—", "—", aiText("core-001"), "—"],
+        ["0", "The Coin", "40", "D", "47.1%", "—", "—", aiText("core-t-coin"), "—"],
+        ["1", "Ghoul Token", "12", "—", "—", "not enough games", "—", aiText("core-t-ghoul"), "—"],
       ],
     });
-    expect(rowsOf(otherTable)).toEqual({
-      ids: ["core-001"],
-      cells: [["1", "Spark Pup", "30", "C", "49.0%", "—", aiText("core-001")]],
-    });
 
-    // A header sorts both tables (R4083000). Rush has 55 games; Sheep and The Coin tie at 40 and
-    // keep the server's order, Ghoul's 12 last.
-    fireEvent.click(within(tokenTable).getByRole("columnheader", { name: "Games" }));
-    expect(rowsOf(tokenTable).ids).toEqual(["core-t-rush", "core-t-coin", "core-t-sheep", "core-t-ghoul"]);
-    expect(rowsOf(otherTable).ids).toEqual(["core-001"]);
-    expect(within(otherTable).getByRole("columnheader", { name: /Games/ })).toHaveAttribute("aria-sort", "descending");
+    fireEvent.click(headerOf("Games"));
+    expect(idsOf()).toEqual(["core-t-rush", "core-t-sheep", "core-t-coin", "core-001", "core-t-ghoul"]);
 
-    // The tab's search box asks of both what the Cards tab's asks of the deck's: one search, kept across the tabs.
     fireEvent.change(screen.getByTestId(statsTestid.searchInput), { target: { value: "rush" } });
-    expect(rowsOf(screen.getByTestId(statsTestid.tokensTable)).ids).toEqual(["core-t-rush"]);
-    expect(screen.queryByTestId(statsTestid.createdPanel)).toBeNull();
+    expect(idsOf()).toEqual(["core-t-rush"]);
     fireEvent.change(screen.getByTestId(statsTestid.searchInput), { target: { value: "coin" } });
-    expect(rowsOf(screen.getByTestId(statsTestid.tokensTable)).ids).toEqual(["core-t-coin"]);
-    expect(screen.queryByTestId(statsTestid.createdPanel)).toBeNull();
+    expect(idsOf()).toEqual(["core-t-coin"]);
     fireEvent.change(screen.getByTestId(statsTestid.searchInput), { target: { value: "zzz" } });
     expect(screen.getByText("No tokens or created cards match the selected filters.")).toBeInTheDocument();
     fireEvent.change(screen.getByTestId(statsTestid.searchInput), { target: { value: "rush" } });
 
-    // The Cards tab keeps the search and shows neither section; no token is a row of its deck table.
-    fireEvent.click(screen.getByTestId(statsTestid.tabCards));
-    expect(screen.getByTestId(statsTestid.searchInput)).toHaveValue("rush");
+    fireEvent.click(screen.getByTestId(statsTestid.tokensHide));
     expect(screen.getByText("No cards match the selected filters.")).toBeInTheDocument();
-    expect(screen.queryByTestId(statsTestid.tokensPanel)).toBeNull();
-    expect(screen.queryByTestId(statsTestid.createdPanel)).toBeNull();
     fireEvent.change(screen.getByTestId(statsTestid.searchInput), { target: { value: "" } });
-    const deck = await screen.findByTestId(statsTestid.cardsTable, undefined, SLOW);
-    expect(deck.querySelector('[data-card-id="core-t-rush"]')).toBeNull();
+    expect(idsOf()).toEqual(DECK);
+    expect(cardsTable().querySelector('[data-card-id="core-t-rush"]')).toBeNull();
 
-    // The Sets tab counts the deck cards alone and shows neither section.
+    fireEvent.change(screen.getByTestId(statsTestid.sortSelect), { target: { value: "adjustedWinRate" } });
+    fireEvent.click(screen.getByTestId(statsTestid.tokensShow));
+    expect(idsOf()).toEqual(["core-001", "core-t-sheep", "core-t-rush", "core-001", "core-003", "core-t-coin", "core-t-ghoul", "core-002"]);
+
     fireEvent.click(screen.getByTestId(statsTestid.tabSets));
     const sets = await screen.findByTestId(statsTestid.setsTable, undefined, SLOW);
     expect(sets).not.toHaveTextContent("Rush Token");
-    expect(screen.queryByTestId(statsTestid.createdPanel)).toBeNull();
-    expect(screen.queryByTestId(statsTestid.tokensPanel)).toBeNull();
   });
 
-  it("R4279001 ?tab=tokens opens the Tokens tab, and the address follows the tab", async () => {
-    at("/stats?tab=tokens");
+  it("R8229000 the page shows four tabs: Cards, Sets, Players, Experimental, and a player sees three", async () => {
     serveCards({ ...MOCK_CARD_STATS_PROVISIONAL, created: [RUSH] });
     render(<StatsRoute />);
-    await screen.findByTestId(statsTestid.tokensTable, undefined, SLOW);
-    expect(screen.getByTestId(statsTestid.tabTokens)).toHaveAttribute("aria-selected", "true");
-    expect(screen.queryByTestId(statsTestid.cardsTable)).toBeNull();
-    // Its name alone on the tab (R4335000).
-    expect(screen.getByTestId(statsTestid.tabTokens)).toHaveTextContent(/^Tokens$/);
+    await screen.findByTestId(statsTestid.cardsTable, undefined, SLOW);
+    expect(screen.getAllByRole("tab").map((tab) => tab.textContent)).toEqual(["Cards", "Sets", "Players", "Experimental"]);
+    expect(screen.queryByText("Tokens")).toBeNull();
+    cleanup();
 
-    fireEvent.click(screen.getByTestId(statsTestid.tabCards));
-    await waitFor(() => expect(new URLSearchParams(window.location.search).has("tab")).toBe(false), SLOW);
-    fireEvent.click(screen.getByTestId(statsTestid.tabTokens));
-    await waitFor(() => expect(new URLSearchParams(window.location.search).get("tab")).toBe("tokens"), SLOW);
+    window.localStorage.clear();
+    at("/stats?tokens=only");
+    render(<StatsRoute />);
+    await screen.findByTestId(statsTestid.cardsTable, undefined, SLOW);
+    expect(screen.getAllByRole("tab").map((tab) => tab.textContent)).toEqual(["Cards", "Sets", "Players"]);
+    expect(screen.queryByTestId(statsTestid.advancedToggle)).toBeNull();
   });
 
-  it("R3324002 no Show tokens control, and an old address's tokens=1 opens the page as any other", async () => {
+  it("R8229000 Advanced's Tokens group is Hide, Show, Only with Hide selected; Hide lists no token, Show deck cards and tokens, Only tokens and no deck card, in the table and the grid", async () => {
+    serveCards({ ...MOCK_CARD_STATS_PROVISIONAL, created: [RUSH, SHEEP] });
+    render(<StatsRoute />);
+    await screen.findByTestId(statsTestid.cardsTable, undefined, SLOW);
+    await openAdvanced();
+
+    const group = screen.getByRole("group", { name: "Tokens" });
+    expect(screen.getByTestId(statsTestid.advancedPanel)).toContainElement(group);
+    const buttons = within(group).getAllByRole("button");
+    expect(buttons.map((button) => button.textContent)).toEqual(["Hide", "Show", "Only"]);
+    expect(buttons.map((button) => button.getAttribute("aria-pressed"))).toEqual(["true", "false", "false"]);
+    expect(buttons).toEqual([
+      screen.getByTestId(statsTestid.tokensHide),
+      screen.getByTestId(statsTestid.tokensShow),
+      screen.getByTestId(statsTestid.tokensOnly),
+    ]);
+    expect(idsOf()).toEqual(DECK);
+    expect(screen.queryByTestId(statsTestid.advancedCount)).toBeNull();
+
+    fireEvent.click(screen.getByTestId(statsTestid.tokensShow));
+    expect(idsOf().toSorted()).toEqual([...DECK, "core-t-rush", "core-t-sheep"].toSorted());
+    fireEvent.click(screen.getByTestId(statsTestid.tokensOnly));
+    expect(idsOf().toSorted()).toEqual(["core-t-rush", "core-t-sheep"]);
+
+    fireEvent.click(screen.getByTestId(statsTestid.viewGrid));
+    const gridIds = (): (string | null)[] =>
+      [...screen.getByTestId(statsTestid.cardsGrid).querySelectorAll("li")].map((li) => li.getAttribute("data-card-id"));
+    await screen.findByTestId(statsTestid.cardsGrid, undefined, SLOW);
+    expect(gridIds().toSorted()).toEqual(["core-t-rush", "core-t-sheep"]);
+    fireEvent.click(screen.getByTestId(statsTestid.tokensShow));
+    expect(gridIds().toSorted()).toEqual([...DECK, "core-t-rush", "core-t-sheep"].toSorted());
+    fireEvent.click(screen.getByTestId(statsTestid.tokensHide));
+    expect(gridIds()).toEqual(DECK);
+
+    fireEvent.click(screen.getByTestId(statsTestid.tokensOnly));
+    fireEvent.click(screen.getByTestId(statsTestid.advancedToggle));
+    expect(screen.getByTestId(statsTestid.advancedCount)).toHaveTextContent("1");
+    fireEvent.click(screen.getByTestId(statsTestid.advancedToggle));
+    fireEvent.click(screen.getByTestId(statsTestid.advancedReset));
+    expect(screen.getByTestId(statsTestid.tokensHide)).toHaveAttribute("aria-pressed", "true");
+    expect(gridIds()).toEqual(DECK);
+  });
+
+  it("R8229000 tokens=show|only round-trips through the address, Hide leaves it out, and ?tab=tokens opens Cards with Only (address rewritten to tokens=only)", async () => {
+    serveCards({ ...MOCK_CARD_STATS_PROVISIONAL, created: [RUSH] });
+    render(<StatsRoute />);
+    await screen.findByTestId(statsTestid.cardsTable, undefined, SLOW);
+    const param = (): string | null => new URLSearchParams(window.location.search).get("tokens");
+    expect(param()).toBeNull();
+    await openAdvanced();
+    fireEvent.click(screen.getByTestId(statsTestid.tokensShow));
+    await waitFor(() => expect(param()).toBe("show"), SLOW);
+    fireEvent.click(screen.getByTestId(statsTestid.tokensOnly));
+    await waitFor(() => expect(param()).toBe("only"), SLOW);
+    fireEvent.click(screen.getByTestId(statsTestid.tokensHide));
+    await waitFor(() => expect(param()).toBeNull(), SLOW);
+    cleanup();
+
+    for (const [address, listed] of [
+      ["/stats?tokens=show", [...DECK, "core-t-rush"].toSorted()],
+      ["/stats?tokens=only", ["core-t-rush"]],
+      ["/stats?tokens=nonsense", DECK.toSorted()],
+    ] as const) {
+      at(address);
+      render(<StatsRoute />);
+      await screen.findByTestId(statsTestid.cardsTable, undefined, SLOW);
+      expect(idsOf().toSorted()).toEqual(listed);
+      expect(screen.queryByTestId(statsTestid.advancedPanel) !== null).toBe(!address.endsWith("nonsense"));
+      cleanup();
+    }
+
+    at("/stats?tab=tokens");
+    render(<StatsRoute />);
+    await screen.findByTestId(statsTestid.cardsTable, undefined, SLOW);
+    expect(screen.getByTestId(statsTestid.tabCards)).toHaveAttribute("aria-selected", "true");
+    expect(idsOf()).toEqual(["core-t-rush"]);
+    await waitFor(() => expect(new URLSearchParams(window.location.search).get("tokens")).toBe("only"), SLOW);
+    expect(new URLSearchParams(window.location.search).has("tab")).toBe(false);
+    expect(screen.getByTestId(statsTestid.tokensOnly)).toHaveAttribute("aria-pressed", "true");
+  });
+
+  it("R8229000 a player's page reads tokens as Hide", async () => {
+    window.localStorage.clear();
+    serveCards({ ...MOCK_CARD_STATS_PROVISIONAL, created: [RUSH] });
+    at("/stats?tokens=only");
+    render(<StatsRoute />);
+    await screen.findByTestId(statsTestid.cardsTable, undefined, SLOW);
+    expect(idsOf()).toEqual(DECK);
+    await waitFor(() => expect(window.location.search).not.toContain("tokens="), SLOW);
+  });
+
+  it("R3324002 no Show tokens checkbox, and an old address's tokens=1 opens the page as any other", async () => {
     at("/stats?tokens=1");
     serveCards({ ...MOCK_CARD_STATS_PROVISIONAL, created: [RUSH, COIN, COPY] });
     render(<StatsRoute />);
-    await openTokens();
-
-    await screen.findByTestId(statsTestid.tokensPanel, undefined, SLOW);
+    await screen.findByTestId(statsTestid.cardsTable, undefined, SLOW);
     expect(screen.queryByText("Show tokens")).toBeNull();
     expect(screen.queryByRole("checkbox")).toBeNull();
+    expect(idsOf()).toEqual(DECK);
     await waitFor(() => expect(window.location.search).not.toContain("tokens="), SLOW);
-    expect(screen.getByTestId(statsTestid.createdPanel)).toBeInTheDocument();
   });
 
-  it("R2089000 R3324002 R4279001 shows neither section when the response has no Created card, and only the one with rows", async () => {
+  it("R2089000 R3324002 R4279001 R8229000 Only says so when the response has no Created card or none matches, and lists what there is", async () => {
     // R7364000
     const none = "No token or created card has games on this patch yet.";
+    at("/stats?tokens=only");
     render(<StatsRoute />);
-    await openTokens();
     await screen.findByText(none, undefined, SLOW);
-    expect(screen.queryByTestId(statsTestid.createdPanel)).toBeNull();
-    expect(screen.queryByTestId(statsTestid.tokensPanel)).toBeNull();
+    expect(screen.queryByTestId(statsTestid.cardsTable)).toBeNull();
     cleanup();
 
     serveCards({ ...MOCK_CARD_STATS_PROVISIONAL, created: [] });
+    at("/stats?tokens=only");
     render(<StatsRoute />);
-    await openTokens();
     await screen.findByText(none, undefined, SLOW);
-    expect(screen.queryByTestId(statsTestid.createdPanel)).toBeNull();
-    expect(screen.queryByText("Other created cards")).toBeNull();
-    expect(screen.queryByTestId(statsTestid.tokensPanel)).toBeNull();
     cleanup();
     clearReadCache();
+    asDev();
 
     serveCards({ ...MOCK_CARD_STATS_PROVISIONAL, created: [COIN] });
+    at("/stats?tokens=only");
     render(<StatsRoute />);
-    await openTokens();
-    await screen.findByTestId(statsTestid.tokensPanel, undefined, SLOW);
-    expect(screen.queryByTestId(statsTestid.createdPanel)).toBeNull();
+    await screen.findByTestId(statsTestid.cardsTable, undefined, SLOW);
+    expect(idsOf()).toEqual(["core-t-coin"]);
     expect(screen.queryByText(none)).toBeNull();
+    cleanup();
+    clearReadCache();
+    asDev();
+    serveCards({ ...MOCK_CARD_STATS_PROVISIONAL, created: [] });
+    at("/stats?tokens=show");
+    render(<StatsRoute />);
+    await screen.findByTestId(statsTestid.cardsTable, undefined, SLOW);
+    expect(idsOf()).toEqual(DECK);
   });
 
-  it("R4155000 a Created row opens the drill-down and ?card=: a token's face and figures, The Coin's face and figures with empty deck-only sections", async () => {
+  it("R4155000 R8229000 a token row opens the drill-down and ?card=: a token's face and figures, The Coin's face and figures with empty deck-only sections", async () => {
     vi.stubGlobal(
       "fetch",
       vi.fn((input: RequestInfo | URL) => {
@@ -3768,30 +3844,24 @@ describe("R2089000 R3324002 the Created cards and the Tokens", () => {
       }),
     );
     render(<StatsRoute />);
+    await screen.findByTestId(statsTestid.cardsTable, undefined, SLOW);
     await openTokens();
-    const tokensTable = await screen.findByTestId(statsTestid.tokensTable, undefined, SLOW);
 
-    // Clicking a token row opens the drill-down on it, with ?card= in the address.
-    const rushRow = tokensTable.querySelector('tr[data-card-id="core-t-rush"]') as HTMLElement;
+    const rushRow = cardsTable().querySelector('tr[data-card-id="core-t-rush"]') as HTMLElement;
     fireEvent.click(rushRow);
     const modal = await screen.findByTestId(statsTestid.drillDownModal, undefined, SLOW);
     expect(new URLSearchParams(window.location.search).get("card")).toBe("core-t-rush");
-    // Its card face and its figures show; with no played games the deck-only sections show their empty states.
     expect(modal.querySelector(".stats-drilldown-face")).not.toBeNull();
     expect(within(modal).getByText("Win rate by turn played")).toBeInTheDocument();
     expect(within(modal).getByText("No games recorded with this card played.")).toBeInTheDocument();
     expect(within(modal).getByText("No co-played cards recorded.")).toBeInTheDocument();
     expect(within(modal).queryByText(DETAILS_MISSING)).toBeNull();
 
-    // Escape closes it and drops ?card=.
     press("Escape");
     expect(screen.queryByTestId(statsTestid.drillDownModal)).toBeNull();
     expect(new URLSearchParams(window.location.search).has("card")).toBe(false);
 
-    // Enter on The Coin (core-t-coin, a catalog token): its face and figures show with the same
-    // empty deck-only states, no error. The real GET /api/stats/cards/:id 200s for it, since the catalog
-    // holds its def and the server lists only catalog ids in `created`.
-    const coinRow = tokensTable.querySelector('tr[data-card-id="core-t-coin"]') as HTMLElement;
+    const coinRow = cardsTable().querySelector('tr[data-card-id="core-t-coin"]') as HTMLElement;
     fireEvent.keyDown(coinRow, { key: "Enter" });
     const coinModal = await screen.findByTestId(statsTestid.drillDownModal, undefined, SLOW);
     expect(new URLSearchParams(window.location.search).get("card")).toBe("core-t-coin");
@@ -3802,161 +3872,122 @@ describe("R2089000 R3324002 the Created cards and the Tokens", () => {
     expect(within(coinModal).queryByText(DETAILS_MISSING)).toBeNull();
   });
 
-  it("R4155000 the Columns toggle hides Games in the Created tables too", async () => {
+  it("R4155000 the Columns toggle hides Games in the token rows' table too", async () => {
     const user = userEvent.setup();
     serveCards({ ...MOCK_CARD_STATS_PROVISIONAL, created: [RUSH, COIN, COPY] });
     render(<StatsRoute />);
+    await screen.findByTestId(statsTestid.cardsTable, undefined, SLOW);
     await openTokens();
-    await screen.findByTestId(statsTestid.tokensTable, undefined, SLOW);
-    await openAdvanced();
-    const headersOf = (testid: string): (string | null)[] =>
-      within(screen.getByTestId(testid)).getAllByRole("columnheader").map((th) => th.textContent);
-    expect(headersOf(statsTestid.tokensTable)).toContain("Games");
+    expect(headers()).toContain("Games");
 
     await user.click(screen.getByTestId(statsTestid.columnGames));
-    expect(headersOf(statsTestid.tokensTable)).toEqual(["Card", "Name", "Tier", "Adjusted ↓", "Decisiveness", "AI competence"]);
-    expect(headersOf(statsTestid.createdTable)).toEqual(["Card", "Name", "Tier", "Adjusted ↓", "Decisiveness", "AI competence"]);
+    expect(headers()).toEqual(["Card", "Name", "Tier", "Adjusted ↓", "Decisiveness", "Win rate", "AI competence", "Play rate"]);
 
     await user.click(screen.getByTestId(statsTestid.columnGames));
-    expect(headersOf(statsTestid.tokensTable)).toEqual(COLUMNS);
+    expect(headers()).toEqual(COLUMNS);
   });
 
-  it("R4083000 the Tokens tab's sort select, direction and headers are the Cards tab's, in the address, and sort both sections", async () => {
+  it("R4083000 R8229000 the Cards tab's sort select, direction and headers sort the token rows, in the address, and a figure a token lacks sorts last either way", async () => {
     serveCards({ ...MOCK_CARD_STATS_PROVISIONAL, created: [RUSH, COIN, SHEEP, COPY, GHOUL] });
     render(<StatsRoute />);
+    await screen.findByTestId(statsTestid.cardsTable, undefined, SLOW);
     await openTokens();
-    const tokenTable = await screen.findByTestId(statsTestid.tokensTable, undefined, SLOW);
-    const otherTable = screen.getByTestId(statsTestid.createdTable);
     const select = screen.getByTestId(statsTestid.sortSelect);
-    const header = (table: HTMLElement, label: string): HTMLElement =>
-      within(table).getByRole("columnheader", { name: new RegExp(`^${label}`) });
 
-    // The columns its tables have, under the Cards tab's labels, opening on Adjusted, best first.
-    expect(within(select).getAllByRole("option").map((option) => [option.getAttribute("value"), option.textContent])).toEqual([
-      ["name", "Name"],
-      ["games", "Games"],
-      ["tier", "Tier"],
-      ["adjustedWinRate", "Adjusted"],
-      ["decisiveness", "Decisiveness"],
-      ["aiCompetence", "AI competence"],
-    ]);
     expect(select).toHaveValue("adjustedWinRate");
     expect(screen.getByTestId(statsTestid.sortDir)).toHaveTextContent("↓");
-    expect(rowsOf(tokenTable).ids).toEqual(["core-t-sheep", "core-t-rush", "core-t-coin", "core-t-ghoul"]);
+    expect(idsOf()).toEqual(["core-t-sheep", "core-t-rush", "core-001", "core-t-coin", "core-t-ghoul"]);
 
-    // The select sorts both sections, and the address keeps it.
     fireEvent.change(select, { target: { value: "games" } });
     await waitFor(() => expect(new URLSearchParams(window.location.search).get("sort")).toBe("games"), SLOW);
-    expect(rowsOf(tokenTable).ids).toEqual(["core-t-rush", "core-t-coin", "core-t-sheep", "core-t-ghoul"]);
-    expect(header(tokenTable, "Games")).toHaveAttribute("aria-sort", "descending");
-    expect(header(otherTable, "Games")).toHaveAttribute("aria-sort", "descending");
+    expect(idsOf()).toEqual(["core-t-rush", "core-t-sheep", "core-t-coin", "core-001", "core-t-ghoul"]);
+    expect(headerOf("Games")).toHaveAttribute("aria-sort", "descending");
 
-    // The direction button flips it.
     fireEvent.click(screen.getByTestId(statsTestid.sortDir));
     await waitFor(() => expect(new URLSearchParams(window.location.search).get("dir")).toBe("asc"), SLOW);
-    expect(rowsOf(tokenTable).ids).toEqual(["core-t-ghoul", "core-t-coin", "core-t-sheep", "core-t-rush"]);
-    expect(header(otherTable, "Games")).toHaveAttribute("aria-sort", "ascending");
+    expect(idsOf()).toEqual(["core-t-ghoul", "core-001", "core-t-sheep", "core-t-coin", "core-t-rush"]);
 
-    // A header of the other section sets the one sort: the select, both sections and the Cards tab follow it.
-    fireEvent.click(header(otherTable, "Tier"));
+    fireEvent.click(headerOf("Tier"));
     expect(select).toHaveValue("tier");
     expect(screen.getByTestId(statsTestid.sortDir)).toHaveTextContent("↓");
-    expect(header(tokenTable, "Tier")).toHaveAttribute("aria-sort", "descending");
-    expect(rowsOf(tokenTable).ids).toEqual(["core-t-sheep", "core-t-rush", "core-t-coin", "core-t-ghoul"]);
-    fireEvent.click(screen.getByTestId(statsTestid.tabCards));
-    await screen.findByTestId(statsTestid.cardsTable, undefined, SLOW);
-    expect(screen.getByTestId(statsTestid.sortSelect)).toHaveValue("tier");
+    expect(idsOf()).toEqual(["core-t-sheep", "core-t-rush", "core-001", "core-t-coin", "core-t-ghoul"]);
 
-    // A Cards tab sort the Created tables lack reads as Adjusted there, in its direction.
-    fireEvent.change(screen.getByTestId(statsTestid.sortSelect), { target: { value: "winRate" } });
-    fireEvent.click(screen.getByTestId(statsTestid.tabTokens));
-    const tokensAgain = await screen.findByTestId(statsTestid.tokensTable, undefined, SLOW);
-    expect(screen.getByTestId(statsTestid.sortSelect)).toHaveValue("adjustedWinRate");
-    expect(header(tokensAgain, "Adjusted")).toHaveAttribute("aria-sort", "descending");
-    expect(rowsOf(tokensAgain).ids).toEqual(["core-t-sheep", "core-t-rush", "core-t-coin", "core-t-ghoul"]);
-    cleanup();
-
-    // An address's sort opens the tab on it.
-    at("/stats?tab=tokens&sort=name&dir=desc");
-    render(<StatsRoute />);
-    const byName = await screen.findByTestId(statsTestid.tokensTable, undefined, SLOW);
-    expect(screen.getByTestId(statsTestid.sortSelect)).toHaveValue("name");
-    expect(header(byName, "Name")).toHaveTextContent("Name ↓");
-    expect(rowsOf(byName).ids).toEqual(["core-t-coin", "core-t-sheep", "core-t-rush", "core-t-ghoul"]);
+    fireEvent.click(screen.getByTestId(statsTestid.tokensShow));
+    for (const [column, dir, deck] of [
+      ["winRate", "desc", ["core-001", "core-003"]],
+      ["winRate", "asc", ["core-001", "core-003"]],
+      ["playRate", "desc", DECK],
+      ["playRate", "asc", DECK],
+    ] as const) {
+      fireEvent.change(select, { target: { value: column } });
+      if (screen.getByTestId(statsTestid.sortDir).textContent !== (dir === "desc" ? "↓" : "↑")) {
+        fireEvent.click(screen.getByTestId(statsTestid.sortDir));
+      }
+      expect(idsOf().slice(0, deck.length).toSorted()).toEqual([...deck].toSorted());
+    }
   });
 
-  it("R4083000 the Tokens tab's Grid shows each Created card as the deck grid does, with its tier chip and Adjusted", async () => {
+  it("R4083000 R8229000 Grid shows each token as the deck grid does, with its tier chip and Adjusted, and no Win rate figure", async () => {
     serveCards({ ...MOCK_CARD_STATS_PROVISIONAL, created: [RUSH, COIN, GHOUL, COPY] });
     render(<StatsRoute />);
+    await screen.findByTestId(statsTestid.cardsTable, undefined, SLOW);
     await openTokens();
-    await screen.findByTestId(statsTestid.tokensTable, undefined, SLOW);
-    await openAdvanced();
-    expect(screen.getByTestId(statsTestid.columnGames)).toBeInTheDocument();
-    expect(screen.queryByTestId(statsTestid.columnPlayRate)).toBeNull();
 
     fireEvent.click(screen.getByTestId(statsTestid.viewGrid));
-    const tokensGrid = await screen.findByTestId(statsTestid.tokensGrid, undefined, SLOW);
-    const createdGrid = screen.getByTestId(statsTestid.createdGrid);
+    const grid = await screen.findByTestId(statsTestid.cardsGrid, undefined, SLOW);
     await waitFor(() => expect(new URLSearchParams(window.location.search).get("view")).toBe("grid"), SLOW);
-    expect(screen.queryByTestId(statsTestid.tokensTable)).toBeNull();
-    expect(screen.queryByTestId(statsTestid.createdTable)).toBeNull();
-    // As in the deck grid, no Columns group.
+    expect(screen.queryByTestId(statsTestid.cardsTable)).toBeNull();
     expect(screen.queryByText("Columns")).toBeNull();
-    expect([...tokensGrid.querySelectorAll("li")].map((li) => li.getAttribute("data-card-id"))).toEqual([
+    expect([...grid.querySelectorAll("li")].map((li) => li.getAttribute("data-card-id"))).toEqual([
       "core-t-rush",
+      "core-001",
       "core-t-coin",
       "core-t-ghoul",
     ]);
-    expect([...createdGrid.querySelectorAll("li")].map((li) => li.getAttribute("data-card-id"))).toEqual(["core-001"]);
 
-    const rush = tokensGrid.querySelector('li[data-card-id="core-t-rush"]') as HTMLElement;
+    const rush = grid.querySelector('li[data-card-id="core-t-rush"]') as HTMLElement;
     expect(rush.querySelector(".stats-grid-face")).not.toBeNull();
-    expect(within(rush).getByTestId(statsTestid.createdTierCell)).toHaveTextContent("B");
-    expect(within(rush).getByTestId(statsTestid.createdAdjustedCell)).toHaveTextContent("52.1%");
-    expect(rush).not.toHaveTextContent("Win rate");
-    const ghoul = tokensGrid.querySelector('li[data-card-id="core-t-ghoul"]') as HTMLElement;
-    expect(within(ghoul).getByTestId(statsTestid.createdAdjustedCell)).toHaveTextContent("—");
+    expect(within(rush).getByTestId(statsTestid.tierCell)).toHaveTextContent("B");
+    expect(rush).toHaveTextContent("52.1%");
+    const figure = (label: string): string => within(rush).getByText(label).nextElementSibling?.textContent ?? "";
+    expect(figure("Win rate")).toBe("—");
+    const ghoul = grid.querySelector('li[data-card-id="core-t-ghoul"]') as HTMLElement;
+    expect(ghoul.querySelector("dd:nth-of-type(2)")).toHaveTextContent("—");
   });
 
-  it("R4083000 Show 95% ranges on the Tokens tab puts each Created card's Adjusted range and tier fit under them", async () => {
+  it("R4083000 R8229000 Show 95% ranges puts each token's Adjusted range and tier fit under them", async () => {
     const tiers = { center: 0, spread: 0.03, cards: 40, baseline: 0.5, bandLow: 0.45, bandHigh: 0.55 };
     // B is 50% to 52.5% of the band: 2.5 of the range's 6.2 points, 40%.
     const ranged = { ...RUSH, adjustedLow: 0.49, adjustedHigh: 0.552 };
     const few = { ...GHOUL, adjustedLow: 0.4, adjustedHigh: 0.7 };
     serveCards({ ...MOCK_CARD_STATS_PROVISIONAL, tiers, created: [ranged, few] });
     render(<StatsRoute />);
+    await screen.findByTestId(statsTestid.cardsTable, undefined, SLOW);
     await openTokens();
-    const table = await screen.findByTestId(statsTestid.tokensTable, undefined, SLOW);
     expect(screen.queryByTestId(statsTestid.adjustedRange)).toBeNull();
 
-    await openAdvanced();
     fireEvent.click(screen.getByTestId(statsTestid.rangesToggle));
     await waitFor(() => expect(new URLSearchParams(window.location.search).get("ranges")).toBe("1"), SLOW);
-    const rush = table.querySelector('tr[data-card-id="core-t-rush"]') as HTMLElement;
+    const rush = cardsTable().querySelector('tr[data-card-id="core-t-rush"]') as HTMLElement;
     expect(within(rush).getByTestId(statsTestid.adjustedRange)).toHaveTextContent("49.0–55.2%");
     expect(within(rush).getByTestId(statsTestid.tierFit)).toHaveTextContent("40%");
-    const ghoul = table.querySelector('tr[data-card-id="core-t-ghoul"]') as HTMLElement;
+    const ghoul = cardsTable().querySelector('tr[data-card-id="core-t-ghoul"]') as HTMLElement;
     expect(within(ghoul).queryByTestId(statsTestid.adjustedRange)).toBeNull();
     expect(within(ghoul).queryByTestId(statsTestid.tierFit)).toBeNull();
   });
 
-  it("R4083000 the Tokens tab has the keyword filter, shared with the Cards tab, and it filters the Created cards", async () => {
+  it("R4083000 R8229000 the keyword filter applies to the token rows", async () => {
     serveCards({ ...MOCK_CARD_STATS_PROVISIONAL, created: [RUSH, SHEEP, GHOUL, COPY] });
     render(<StatsRoute />);
+    await screen.findByTestId(statsTestid.cardsTable, undefined, SLOW);
     await openTokens();
-    await screen.findByTestId(statsTestid.tokensTable, undefined, SLOW);
 
-    await openAdvanced();
     fireEvent.change(screen.getByLabelText("Filter by keyword"), { target: { value: "Rush" } });
-    expect(rowsOf(screen.getByTestId(statsTestid.tokensTable)).ids).toEqual(["core-t-rush"]);
-    expect(screen.queryByTestId(statsTestid.createdPanel)).toBeNull();
+    expect(idsOf()).toEqual(["core-t-rush"]);
     await waitFor(() => expect(new URLSearchParams(window.location.search).get("keyword")).toBe("Rush"), SLOW);
-
-    fireEvent.click(screen.getByTestId(statsTestid.tabCards));
-    expect(screen.getByLabelText("Filter by keyword")).toHaveValue("Rush");
   });
 
-  it("R4155000 no explanatory paragraph renders on the Cards, Tokens, Sets or Players tabs", async () => {
+  it("R4155000 no explanatory paragraph renders on the Cards (tokens listed), Sets or Players tabs", async () => {
     const user = userEvent.setup();
     const tiers = { center: 0.021, spread: 0.034, cards: 412, baseline: 0.4875, bandLow: 0.45, bandHigh: 0.55 };
     vi.stubGlobal(
@@ -3978,7 +4009,6 @@ describe("R2089000 R3324002 the Created cards and the Tokens", () => {
     await screen.findByTestId(statsTestid.cardsTable, undefined, SLOW);
     await openAdvanced();
 
-    // Cards tab: none of the removed paragraphs; the kept states still render.
     for (const words of [
       /nerf candidate/,
       /Read against .* cards/,
@@ -3993,25 +4023,21 @@ describe("R2089000 R3324002 the Created cards and the Tokens", () => {
     }
     expect(screen.getByTestId(statsTestid.gamesFew)).toHaveTextContent("Not enough games on this patch yet.");
 
-    // The ranges toggle adds ranges, not the ranges note.
     await user.click(screen.getByTestId(statsTestid.rangesToggle));
     expect(screen.queryByText(/true rate most likely/)).toBeNull();
     await user.click(screen.getByTestId(statsTestid.rangesToggle));
 
-    // Tokens tab: none of them either; its tables still render.
-    await user.click(screen.getByTestId(statsTestid.tabTokens));
-    await screen.findByTestId(statsTestid.tokensTable, undefined, SLOW);
+    await user.click(screen.getByTestId(statsTestid.tokensOnly));
+    await screen.findByTestId(statsTestid.cardsTable, undefined, SLOW);
     for (const words of [/Tokens made during/, /generated and Discovered cards/, /Win rate is of the seats/, /against the other Created cards/]) {
       expect(screen.queryByText(words)).toBeNull();
     }
 
-    // Sets tab: no intro and no footnote; the table still renders.
     await user.click(screen.getByTestId(statsTestid.tabSets));
     await screen.findByTestId(statsTestid.setsTable, undefined, SLOW);
     expect(screen.queryByText(/How each set's cards do/)).toBeNull();
     expect(screen.queryByText(/marks the highest win rate/)).toBeNull();
 
-    // Players tab: no note; the table still renders.
     await user.click(screen.getByTestId(statsTestid.tabPlayers));
     await screen.findByTestId(statsTestid.playersTable, undefined, SLOW);
     expect(screen.queryByText(/public by default/)).toBeNull();
@@ -4096,7 +4122,7 @@ describe("R4673000 R4673001 the Face control", () => {
     asDev();
   });
 
-  /** The mock cards with each face's figures over them, read against `tiers`, with `created` for the Tokens tab. */
+  /** The mock cards with each face's figures over them, read against `tiers`, with `created` for the Tokens group. */
   function faced(rows: Record<string, object>, tiers: object, created: object[]) {
     return {
       ...MOCK_CARD_STATS_PROVISIONAL,
@@ -4235,9 +4261,9 @@ describe("R4673000 R4673001 the Face control", () => {
     expect(pressed()).toEqual(["false", "false", "true"]);
     await waitFor(() => expect(new URLSearchParams(window.location.search).get("face")).toBe("radiant"), SLOW);
 
-    // One state for both tabs: the Tokens tab opens on the face pressed, and the address keeps it.
-    fireEvent.click(screen.getByTestId(statsTestid.tabTokens));
-    await screen.findByTestId(statsTestid.tokensTable, undefined, SLOW);
+    // R8229000: the tokens the Tokens group lists are read on the face pressed too, and the address keeps it.
+    fireEvent.click(screen.getByTestId(statsTestid.tokensOnly));
+    await screen.findByTestId(statsTestid.cardsTable, undefined, SLOW);
     expect(pressed()).toEqual(["false", "false", "true"]);
     expect(new URLSearchParams(window.location.search).get("face")).toBe("radiant");
 
@@ -4251,7 +4277,7 @@ describe("R4673000 R4673001 the Face control", () => {
     await waitFor(() => expect(window.location.search).not.toContain("face="), SLOW);
   });
 
-  it("R4673001 face=radiant in the address opens Radiant on the Cards and Tokens tabs, and an unknown face reads All", async () => {
+  it("R4673001 face=radiant in the address opens Radiant on the Cards tab, tokens listed or not, and an unknown face reads All", async () => {
     serveFaces();
     at("/stats?face=radiant");
     const { unmount } = render(<StatsRoute />);
@@ -4262,11 +4288,11 @@ describe("R4673000 R4673001 the Face control", () => {
     expect(new URLSearchParams(window.location.search).get("face")).toBe("radiant");
     unmount();
 
-    at("/stats?tab=tokens&face=radiant");
+    at("/stats?tokens=only&face=radiant");
     const tokens = render(<StatsRoute />);
-    const table = await screen.findByTestId(statsTestid.tokensTable, undefined, SLOW);
+    const table = await screen.findByTestId(statsTestid.cardsTable, undefined, SLOW);
     expect(pressed()).toEqual(["false", "false", "true"]);
-    expect(within(table).getByTestId(statsTestid.createdTierCell)).toHaveTextContent("S");
+    expect(within(table).getByTestId(statsTestid.tierCell)).toHaveTextContent("S");
     tokens.unmount();
 
     vi.mocked(fetch).mockClear();
@@ -4338,18 +4364,18 @@ describe("R4673000 R4673001 the Face control", () => {
     await waitFor(() => expect(gridTier("core-003")).toHaveTextContent("S"), SLOW);
     expect(gridTier("core-001")).toHaveTextContent("A");
 
-    // The Tokens tab's Created rows follow it as well.
+    // R8229000: the token rows follow it as well.
     fireEvent.click(screen.getByTestId(statsTestid.viewTable));
-    fireEvent.click(screen.getByTestId(statsTestid.tabTokens));
-    await screen.findByTestId(statsTestid.tokensTable, undefined, SLOW);
+    fireEvent.click(screen.getByTestId(statsTestid.tokensOnly));
+    await screen.findByTestId(statsTestid.cardsTable, undefined, SLOW);
     const rushCells = (): (string | null)[] =>
-      [...screen.getByTestId(statsTestid.tokensTable).querySelectorAll('tr[data-card-id="core-t-rush"] td')].map((td) => td.textContent);
+      [...screen.getByTestId(statsTestid.cardsTable).querySelectorAll('tr[data-card-id="core-t-rush"] td')].map((td) => td.textContent);
     // R4552004's Decisiveness, the mock's none "—" (R4673000: All's on every face), then R7324001's AI competence.
     const competence = aiCompetence("core-t-rush");
     const ai = competence === null ? "—" : `${competence.percent}%`;
-    expect(rushCells()).toEqual(["1", "Rush Token", "20", "S", "61.0%", "—", ai]);
+    expect(rushCells()).toEqual(["1", "Rush Token", "20", "S", "61.0%", "—", "—", ai, "—"]);
     fireEvent.click(screen.getByTestId(statsTestid.faceAll));
-    await waitFor(() => expect(rushCells()).toEqual(["1", "Rush Token", "55", "B", "52.1%", "—", ai]), SLOW);
+    await waitFor(() => expect(rushCells()).toEqual(["1", "Rush Token", "55", "B", "52.1%", "—", "—", ai, "—"]), SLOW);
   });
 
   it("R4673001 R4676001 a row opens the drill-down on the page's face and patch, with the Normal, Radiant and gap table in Extended stats on every face, not enough games below the floor", async () => {
@@ -4796,7 +4822,7 @@ describe("R4678000 R4678001 the Experimental tab and its Running view", () => {
     expect(iterationHeader()).toHaveAttribute("aria-sort", "descending");
     expect(order(table)).toEqual(["core-003", "core-001", "core-002"]);
 
-    // Cards and Tokens omit Iteration and show Adjusted in the retained direction without replacing the address.
+    // Cards omits Iteration and shows Adjusted in the retained direction without replacing the address.
     fireEvent.click(screen.getByTestId(statsTestid.tabCards));
     const cards = await screen.findByTestId(statsTestid.cardsTable, undefined, SLOW);
     expect(screen.getByTestId(statsTestid.sortSelect)).toHaveValue("adjustedWinRate");
@@ -4806,10 +4832,12 @@ describe("R4678000 R4678001 the Experimental tab and its Running view", () => {
     expect(within(cards).getByRole("columnheader", { name: /^Adjusted/ })).toHaveAttribute("aria-sort", "descending");
     expect(address().get("sort")).toBe("iteration");
 
-    fireEvent.click(screen.getByTestId(statsTestid.tabTokens));
-    await waitFor(() => expect(screen.getByTestId(statsTestid.tabTokens)).toHaveAttribute("aria-selected", "true"), SLOW);
+    // R8229000: with the tokens listed, the Cards tab reads Iteration as Adjusted too.
+    await openAdvanced();
+    fireEvent.click(screen.getByTestId(statsTestid.tokensOnly));
     expect(screen.getByTestId(statsTestid.sortSelect)).toHaveValue("adjustedWinRate");
     expect(address().get("sort")).toBe("iteration");
+    fireEvent.click(screen.getByTestId(statsTestid.tokensHide));
 
     fireEvent.click(screen.getByTestId(statsTestid.tabExperimental));
     table = await screen.findByTestId(statsTestid.runningTable, undefined, SLOW);
@@ -4990,7 +5018,7 @@ describe("R4678000 R4678001 the Experimental tab and its Running view", () => {
     expect(rowsOf(oldest).ids).toEqual(["core-002", "core-001", "core-003"]);
   });
 
-  it("R5033000 Cards and Tokens read a Date sort as Adjusted, in its direction", async () => {
+  it("R5033000 R8229000 Cards, tokens listed or not, reads a Date sort as Adjusted, in its direction", async () => {
     at("/stats?tab=experimental&sort=date&dir=asc");
     serveRunning();
     render(<StatsRoute />);
@@ -5005,8 +5033,8 @@ describe("R4678000 R4678001 the Experimental tab and its Running view", () => {
     expect(within(cards).getByRole("columnheader", { name: /^Adjusted/ })).toHaveAttribute("aria-sort", "ascending");
     expect(address().get("sort")).toBe("date");
 
-    fireEvent.click(screen.getByTestId(statsTestid.tabTokens));
-    await waitFor(() => expect(screen.getByTestId(statsTestid.tabTokens)).toHaveAttribute("aria-selected", "true"), SLOW);
+    await openAdvanced();
+    fireEvent.click(screen.getByTestId(statsTestid.tokensOnly));
     expect(screen.getByTestId(statsTestid.sortSelect)).toHaveValue("adjustedWinRate");
     expect(optionsOf()).not.toContain("date");
     expect(address().get("sort")).toBe("date");
@@ -6504,13 +6532,12 @@ describe("R5694000 R5694001 R5694002 the Traits filter and an X cost", () => {
     await waitFor(() => expect(new URLSearchParams(window.location.search).get("traits")).toBe("choices"), SLOW);
   });
 
-  it("R5694002 the Tokens tab reads the same Traits", async () => {
+  it("R5694002 R8229000 the token rows read the same Traits", async () => {
     const rush = { ...traited("core-t-rush", "Rush Token", "Token", ["oneOutcome"], 1), window: { from: "0.2.0", liveGames: 0, source: "provisional", counted: [] } };
     const vending = { ...traited("felinorsvshumans-115", "Vending Machine", "Token", ["callToChaos", "multipleOutcomes"], 2), window: rush.window };
     serveCards([rush, vending]);
-    at("/stats?traits=callToChaos");
+    at("/stats?traits=callToChaos&tokens=only");
     render(<StatsRoute />);
-    fireEvent.click(await screen.findByTestId(statsTestid.tabTokens, undefined, SLOW));
     await waitFor(() => expect(document.querySelector('tr[data-card-id="felinorsvshumans-115"]')).not.toBeNull(), SLOW);
     expect(document.querySelector('tr[data-card-id="core-t-rush"]')).toBeNull();
     expect(traitButton("callToChaos")).toHaveAttribute("aria-pressed", "true");
@@ -6546,11 +6573,11 @@ describe("R7324000 R7324001 a player's page, a dev account's Advanced and AI com
   /** A card the catalog lacks, which has no AI competence. */
   const NONE = { ...MOCK_CARD_STATS_PROVISIONAL.cards[0]!, id: "no-such-card", name: "Nobody's Card", games: 40 };
 
-  it("R7324000 R7324001 a player sees four tabs, the search, the filters, Sort and View, and the table's everyday columns, and none of the advanced controls", async () => {
+  it("R7324000 R7324001 a player sees three tabs, the search, the filters, Sort and View, and the table's everyday columns, and none of the advanced controls", async () => {
     render(<StatsRoute />);
     const table = await screen.findByTestId(statsTestid.cardsTable, undefined, SLOW);
 
-    expect(screen.getAllByRole("tab").map((tab) => tab.textContent)).toEqual(["Cards", "Tokens", "Sets", "Players"]);
+    expect(screen.getAllByRole("tab").map((tab) => tab.textContent)).toEqual(["Cards", "Sets", "Players"]);
     expect(screen.getByTestId(statsTestid.searchInput)).toBeInTheDocument();
     for (const label of ["Filter by set", "Filter by rarity", "Filter by cost"]) expect(screen.getByLabelText(label)).toBeInTheDocument();
     expect(screen.getByTestId(statsTestid.sortSelect)).toBeInTheDocument();
@@ -6592,7 +6619,7 @@ describe("R7324000 R7324001 a player's page, a dev account's Advanced and AI com
     expect([...item.querySelectorAll("dt")].map((dt) => dt.textContent)).toEqual(["Tier", "Adjusted", "AI competence", "Games"]);
   });
 
-  it("R7324000 R7324001 a player's Tokens tables show AI competence and no Decisiveness", async () => {
+  it("R7324000 R7324001 R8229000 a player's old link to the Tokens tab opens the Cards table on the deck cards: no Tokens group, AI competence and no Decisiveness", async () => {
     // R3206000: a kept read would answer without the Created cards.
     clearReadCache();
     const rush = { id: "core-t-rush", name: "Rush Token", cost: 1, rarity: "Token", set: "Core", games: 55, hasEnoughGames: true, tier: "B", adjustedWinRate: 0.521 };
@@ -6606,9 +6633,11 @@ describe("R7324000 R7324001 a player's page, a dev account's Advanced and AI com
     );
     at("/stats?tab=tokens");
     render(<StatsRoute />);
-    const tokens = await screen.findByTestId(statsTestid.tokensTable, undefined, SLOW);
-    expect(headersOf(tokens)).toEqual(["Card", "Name", "Games", "Tier", "Adjusted", "AI competence"]);
-    expect(within(tokens).getByTestId(statsTestid.aiCompetenceCell)).toHaveTextContent(aiText("core-t-rush"));
+    const table = await screen.findByTestId(statsTestid.cardsTable, undefined, SLOW);
+    expect(screen.queryByTestId(statsTestid.advancedToggle)).toBeNull();
+    expect(table.querySelector('[data-card-id="core-t-rush"]')).toBeNull();
+    expect(headersOf(table)).toEqual(["Card", "Name", "Games", "Tier", "Adjusted", "AI competence", "Play rate"]);
+    await waitFor(() => expect(window.location.search).toBe(""), SLOW);
   });
 
   it("R7324000 a player's shared link holding a dev account's settings opens at their defaults, never stuck, and the address lets them go", async () => {
@@ -6638,7 +6667,7 @@ describe("R7324000 R7324001 a player's page, a dev account's Advanced and AI com
     render(<StatsRoute />);
     const table = await screen.findByTestId(statsTestid.cardsTable, undefined, SLOW);
 
-    expect(screen.getAllByRole("tab").map((tab) => tab.textContent)).toEqual(["Cards", "Tokens", "Sets", "Players", "Experimental"]);
+    expect(screen.getAllByRole("tab").map((tab) => tab.textContent)).toEqual(["Cards", "Sets", "Players", "Experimental"]);
     expect(headersOf(table)).toEqual(["Card", "Name", "Games", "Tier", "Adjusted", "Decisiveness", "Win rate", "AI competence", "Play rate"]);
     const toggle = screen.getByTestId(statsTestid.advancedToggle);
     expect(toggle).toHaveTextContent("Advanced");

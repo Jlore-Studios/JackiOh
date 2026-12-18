@@ -83,11 +83,6 @@
   margin: 0;
 }
 
-/* R2089000, R4155000: the Created cards, below the Cards tab's table, in the deck table's columns. */
-.stats-created-panel {
-  margin-top: 16px;
-}
-
 /* Filter bar: R7324000's player row (the search, Set, Rarity and Cost), the options row and a dev account's Advanced. */
 .stats-filter-bar {
   display: flex;

@@ -1,6 +1,6 @@
-// `/stats`: public card and player statistics, signed out and in (SPEC §9.11, R654), on five tabs drawn as
-// navigation, each its name alone (R4279001, R4335000, R4678000, R7324002): Cards (the filters, not columns, cover cost, rarity
-// and keyword, R2446000), Tokens (R4279001), Sets (R1966000), Players (public aggregates, fun stats from #125) and
+// `/stats`: public card and player statistics, signed out and in (SPEC §9.11, R654), on four tabs drawn as
+// navigation, each its name alone (R4279001, R4335000, R4678000, R7324002, R8229000): Cards (the filters, not columns, cover cost, rarity
+// and keyword, R2446000), Sets (R1966000), Players (public aggregates, fun stats from #125) and
 // Experimental (R4678000: figures that span patches; its Running view, R4678001, is each card's live play version
 // over every patch since it last changed, under the Cards tab's filters, sort, view and ranges, with no patch bar
 // or Face, a line naming what it shows in their place, and a drill-down on All and the newest patch; R4680000:
@@ -17,14 +17,12 @@
 // the figures loaded (R5481000, R7324003), and the patch they were collected on while it is another (R3447000).
 // R7324000: a dev account also gets the Experimental tab, Decisiveness, Win rate and an Advanced disclosure for the
 // rest (R1994000's games panel among them). R7324001: every card shows its AI competence. The
-// Tokens tab holds the cards made during a game, the Tokens and the Other created cards, two sections that share
-// no row and show the deck table's columns, opening a row's drill-down as a deck row does, under the Cards tab's
-// filters (R2089000, R2370000, R3184002, R3324002, R4155000, R4279001); R4083000: Tier and Adjusted alone, sorted,
-// viewed and ranged by the Cards tab's own controls, the keyword filter among them. The page's one-of choices are
+// Cards tab's Advanced Tokens group (R8229000) hides the cards made during a game, adds them to the deck rows or lists
+// them alone (R2089000, R3324002, R4155000, R4083000); a figure a token has none of reads "—". The page's one-of choices are
 // Segmented groups (R3324003) and its on/off controls switches (R7324002). The card drill-down shows the faces (a full-art card's still Epic while
 // the Full-art cards setting is on, R3011000), patch history, turn curve and co-played synergy. R3838000: its
 // "Show card text" button, the Almanac's, prints every face's words, no full art (cardText.tsx). R3887000: the
-// Cards and Tokens tabs' "Plain text" button prints each card they list, and the drill-down's text and its
+// Cards tab's "Plain text" button prints each card it lists, and the drill-down's text and its
 // Reference cards, as readable text, no face (PlainText.tsx). R4673000, R4673001: their Face control (All, Normal
 // or Radiant, kept in the address) reads every figure they and the Sets tab show on one face, against that face's
 // own field and band, and the drill-down on the page's face and patch, with each face's rate and the Radiant gap.
@@ -73,6 +71,7 @@ import {
   type PublicVariantRow,
   type CardStatsOptions,
   type PublicFaceFigures,
+  type PublicCardStat,
   type PublicHallOfFameResponse,
   type PublicPlayVersion,
   type PublicPlayerSummary,
@@ -96,7 +95,7 @@ import {
 } from "../stats/config.ts";
 import { competenceText, competenceTitle } from "../stats/CardStatsBlock.tsx";
 import { competenceOf, competencePercent } from "../stats/competence.ts";
-import { CREATED_SORT_COLUMNS, CreatedPanel, createdSortOf, type CreatedSort } from "../stats/CreatedPanel.tsx";
+import { type CreatedSort } from "../stats/CreatedPanel.tsx";
 import { GamesPanel } from "../stats/GamesPanel.tsx";
 import { HallPanel } from "../stats/HallPanel.tsx";
 import { FetchLive } from "../stats/FetchLive.tsx";
@@ -327,8 +326,27 @@ function setPercent(rate: number, signed = false): string {
   });
 }
 
-type TabKey = "cards" | "tokens" | "sets" | "players" | "experimental";
-const TAB_KEYS: readonly TabKey[] = ["cards", "tokens", "sets", "players", "experimental"];
+type TabKey = "cards" | "sets" | "players" | "experimental";
+const TAB_KEYS: readonly TabKey[] = ["cards", "sets", "players", "experimental"];
+/**
+ * R8229000: whether the Cards tab lists the tokens, the Tokens and the Other created cards: Hide (the deck cards
+ * alone, the default), Show (both together) or Only (the tokens alone). `?tokens=show|only`; Hide leaves it out.
+ */
+type TokensMode = "hide" | "show" | "only";
+const TOKENS_MODES: readonly TokensMode[] = ["hide", "show", "only"];
+const TOKENS_LABELS: Record<TokensMode, string> = { hide: "Hide", show: "Show", only: "Only" };
+const TOKENS_TESTIDS: Record<TokensMode, string> = {
+  hide: statsTestid.tokensHide,
+  show: statsTestid.tokensShow,
+  only: statsTestid.tokensOnly,
+};
+
+/** R8229000: the mode an address asks for; an old `?tab=tokens` is Only, none or an unknown value is Hide. */
+function tokensModeOf(params: URLSearchParams): TokensMode {
+  if (params.get("tab") === "tokens") return "only";
+  const asked = params.get("tokens");
+  return asked === "show" || asked === "only" ? asked : "hide";
+}
 type ViewKey = "table" | "grid";
 /**
  * R4678000, R4680000, R4681001, R5040000: the Experimental tab's views, in the Segmented's order; `?experimental=`
@@ -376,9 +394,25 @@ const PLAYER_COLUMNS: StatsColumns = { ...DEV_COLUMNS, decisiveness: false, winR
 
 const NO_TRAITS: readonly CardTrait[] = [];
 
+/** R8229000: a row's key: a Created card may share its id with a deck card, and Show lists both. */
+function rowKey(card: CardRow): string {
+  return `${card.created === true ? "created" : "deck"}:${card.id}`;
+}
+
+/**
+ * R8229000: a row of the Cards table: a deck card, or a token (a Created card) the Tokens group adds, which has no win
+ * rate and no play rate.
+ */
+type CardRow = Omit<PublicCardStat, "winRate" | "playRate"> & {
+  winRate: number | null;
+  playRate: number | null;
+  /** True for a Created card's row. */
+  created?: true;
+};
+
 /**
  * R5033000, R5479000: the columns an address may sort by: the Cards tab's, Date and Iteration, the latter two only
- * offered by Running and Versions. Cards and Tokens read either as Adjusted, so the address survives a tab switch.
+ * offered by Running and Versions. Cards reads either as Adjusted, so the address survives a tab switch.
  */
 const ADDRESS_SORT_COLUMNS: readonly SortColumn[] = [...SORT_COLUMNS, "date", "iteration"];
 
@@ -435,7 +469,7 @@ function modeOf(params: URLSearchParams): StatsMode {
   return MODES.find((known) => known === asked) ?? DEFAULT_MODE;
 }
 
-/** R4673001: the faces the Cards and Tokens tabs read. All, every seat as before, comes first and is what the page opens on. */
+/** R4673001: the faces the Cards tab reads. All, every seat as before, comes first and is what the page opens on. */
 const FACES: readonly StatsFace[] = ["all", "normal", "radiant"];
 const DEFAULT_FACE: StatsFace = "all";
 
@@ -1005,6 +1039,9 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
   const keywordFilter = dev ? keywordAsked : "";
   const [traitsAsked, setTraitFilter] = useState<readonly CardTrait[]>(() => traitsOf(initialParams));
   const traitFilter = dev ? traitsAsked : NO_TRAITS;
+  // R8229000: Advanced's Tokens group, a dev account's.
+  const [tokensAsked, setTokens] = useState<TokensMode>(() => tokensModeOf(initialParams));
+  const tokensMode: TokensMode = dev ? tokensAsked : "hide";
   const [view, setView] = useState<ViewKey>(initialParams.get("view") === "grid" ? "grid" : "table");
   const [cardDrillDownId, setCardDrillDownId] = useState<string | null>(initialParams.get("card"));
   // R4680001: with a card, the play version its drill-down opens on, by the version it began at.
@@ -1023,7 +1060,7 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
   const [extendedRows, setExtendedRows] = useState<ExtendedRows>(initialParams.get("show") === "all" ? "all" : "relevant");
   const [modeAsked, setMode] = useState<StatsMode>(() => modeOf(initialParams));
   const mode = dev ? modeAsked : DEFAULT_MODE;
-  // R4673001: the face the Cards and Tokens tabs read, one state for both, as the view and the ranges are.
+  // R4673001: the face the Cards tab reads, as the view and the ranges are.
   const [faceAsked, setFace] = useState<StatsFace>(() => faceOf(initialParams));
   const face = dev ? faceAsked : DEFAULT_FACE;
 
@@ -1105,6 +1142,7 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
     keywordAsked !== "",
     modeAsked !== DEFAULT_MODE,
     traitsAsked.length > 0,
+    tokensAsked !== "hide",
     faceAsked !== DEFAULT_FACE,
     rangesAsked,
     plainAsked.shown,
@@ -1115,6 +1153,7 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
     () =>
       initialParams.has("keyword") ||
       initialParams.has("traits") ||
+      tokensModeOf(initialParams) !== "hide" ||
       modeOf(initialParams) !== DEFAULT_MODE ||
       faceOf(initialParams) !== DEFAULT_FACE ||
       initialParams.get("ranges") === "1" ||
@@ -1137,6 +1176,7 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
     setKeywordFilter("");
     setMode(DEFAULT_MODE);
     setTraitFilter(NO_TRAITS);
+    setTokens("hide");
     setFace(DEFAULT_FACE);
     setShowRanges(false);
     if (plainAsked.shown) plainAsked.toggle();
@@ -1192,6 +1232,7 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
     if (costFilter) params.set("cost", costFilter);
     if (keepDevParams && keywordAsked) params.set("keyword", keywordAsked);
     if (keepDevParams && traitsAsked.length > 0) params.set("traits", traitsAsked.join(","));
+    if (keepDevParams && tokensAsked !== "hide") params.set("tokens", tokensAsked);
     if (view !== "table") params.set("view", view);
     if (cardDrillDownId) params.set("card", cardDrillDownId);
     if (cardDrillDownId && drillDownVersion) params.set("version", drillDownVersion);
@@ -1220,6 +1261,7 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
     costFilter,
     keywordAsked,
     traitsAsked,
+    tokensAsked,
     view,
     cardDrillDownId,
     drillDownVersion,
@@ -1602,9 +1644,6 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
     }
   };
 
-  // R4083000: the Tokens tab sorts by the Cards tab's one sort, kept in the address, a column its tables lack read as
-  // Adjusted; a Created header sets it as a deck header does.
-  const createdSort = createdSortOf(sortCol, sortDir);
   // R4678001: Running sorts by it too; R5036000 adds Decisiveness, R5033000 Date and R5479000 Iteration.
   const runningSort = runningSortOf(sortCol, sortDir);
   const sortCreatedBy = (next: CreatedSort): void => {
@@ -1629,7 +1668,7 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
   }, [cardStatsData, search, keywordFilter, traitFilter]);
 
   const sortCards = useCallback(
-    (cards: readonly (typeof unsortedCards)[number][], cardsCol: Exclude<SortColumn, "date" | "iteration">, sortDir: SortDirection) => {
+    (cards: readonly CardRow[], cardsCol: Exclude<SortColumn, "date" | "iteration">, sortDir: SortDirection) => {
       const list = [...cards];
       const flip = sortDir === "desc" ? -1 : 1;
       const language = locale === "en" ? undefined : locale;
@@ -1669,6 +1708,9 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
         } else if (cardsCol === "winRate") {
           if (a.hasEnoughGames && !b.hasEnoughGames) return -1;
           if (!a.hasEnoughGames && b.hasEnoughGames) return 1;
+          // R8229000: a token has none: last either way.
+          if (a.winRate !== null && b.winRate === null) return -1;
+          if (a.winRate === null && b.winRate !== null) return 1;
           if (a.winRate !== null && b.winRate !== null && a.winRate !== b.winRate) {
             return (a.winRate - b.winRate) * flip;
           }
@@ -1682,7 +1724,9 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
         } else if (cardsCol === "games") {
           if (a.games !== b.games) return (a.games - b.games) * flip;
         } else if (cardsCol === "playRate") {
-          if (a.playRate !== b.playRate) return (a.playRate - b.playRate) * flip;
+          if (a.playRate !== null && b.playRate === null) return -1;
+          if (a.playRate === null && b.playRate !== null) return 1;
+          if (a.playRate !== null && b.playRate !== null && a.playRate !== b.playRate) return (a.playRate - b.playRate) * flip;
         } else if (cardsCol === "name") {
           const diff = compareNames(a, b);
           if (diff !== 0) return diff * flip;
@@ -1708,15 +1752,29 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
   );
 
   // R2089000: the Created cards the search box asks for, as it asks for the deck rows, and R4083000 the keyword;
-  // R3324002: the tokens among them in a section of their own, and every other in its own, so no card is in both.
-  const createdCards = (cardStatsData?.created ?? []).filter(
-    (card) =>
-      matchesSearch(card, search) &&
-      (!keywordFilter || keywordKinds(card.id).includes(keywordFilter as KeywordKind)) &&
-      matchesTraits(card, traitFilter),
+  // R8229000: each as a row of the Cards table, with no win rate or play rate; the Tokens group adds them to the
+  // deck rows or lists them alone, `filteredCards` staying what Experimental reads.
+  const tokenRows = useMemo<CardRow[]>(
+    () =>
+      (cardStatsData?.created ?? [])
+        .filter(
+          (card) =>
+            matchesSearch(card, search) &&
+            (!keywordFilter || keywordKinds(card.id).includes(keywordFilter as KeywordKind)) &&
+            matchesTraits(card, traitFilter),
+        )
+        .map((card) => ({ ...card, winRate: null, playRate: null, created: true })),
+    [cardStatsData, search, keywordFilter, traitFilter],
   );
-  const tokenCards = createdCards.filter((card) => catalog()[card.id]?.token === true);
-  const otherCreatedCards = createdCards.filter((card) => catalog()[card.id]?.token !== true);
+  const listedCards = useMemo(
+    () =>
+      tokensMode === "hide"
+        ? filteredCards
+        : sortCards(tokensMode === "only" ? tokenRows : [...unsortedCards, ...tokenRows], cardsCol, sortDir),
+    [tokensMode, filteredCards, sortCards, tokenRows, unsortedCards, cardsCol, sortDir],
+  );
+  // R4552001: the header's typical Decisiveness, the Created field's while only tokens are listed.
+  const typicalDecisiveness = decisivenessText(tokensMode === "only" ? tiers?.created?.decisiveness : tiers?.decisiveness);
 
   // R4678001: the cards the Cards tab lists under the shared filters, each on its live play version. R5040000: Major
   // patch running reads the cut table, Historical and the other views the whole one.
@@ -1839,8 +1897,8 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
   // R3887000: every card its text names, for the breakdown's Reference cards while Plain text is on.
   const drillDownRefs = drillDownDef ? referencesOf(drillDownDef) : [];
 
-  // R4279001: the Cards and Tokens tabs' filters, one set of state: the search, the set, rarity and cost the
-  // read asks for, the match type, and the keyword, which both tabs read (R4083000).
+  // R4279001: the Cards tab's filters: the search, the set, rarity and cost the read asks for, the match type,
+  // and the keyword, which the token rows read too (R4083000, R8229000).
   const cardFilters = (): ReactElement => (
     <div className="stats-filter-row">
       <input
@@ -1904,11 +1962,10 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
 
   // R3324003: how the cards show, one row of labelled groups; R4083000, R4678001, R4680000: the Tokens, Running and
   // Versions tabs too, with their own sorts. R4681001: the Hall of Fame keeps only Advanced.
-  const cardOptions = (shown: "cards" | "tokens" | "running" | "versions" | "hall"): ReactElement => {
-    const offered: readonly SortColumn[] =
-      shown === "cards" ? SORT_COLUMNS : shown === "tokens" ? CREATED_SORT_COLUMNS : RUNNING_SORT_COLUMNS;
+  const cardOptions = (shown: "cards" | "running" | "versions" | "hall"): ReactElement => {
+    const offered: readonly SortColumn[] = shown === "cards" ? SORT_COLUMNS : RUNNING_SORT_COLUMNS;
     const columns = dev ? offered : offered.filter((col) => !DEV_SORT_COLUMNS.includes(col));
-    const sortShown = shown === "cards" ? cardsCol : shown === "tokens" ? createdSort.col : runningSort.col;
+    const sortShown = shown === "cards" ? cardsCol : runningSort.col;
     return (
       <div className="stats-options">
         {shown !== "hall" && (
@@ -2005,7 +2062,7 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
 
   // R7324000: a dev account's Advanced panel, grouped by purpose. R5694002: Traits, a card matching any on, as chips
   // that wrap (R7324002); R4673001: the Face, kept in the address; R2895000, R3887000: ranges and Plain text.
-  const advancedPanel = (shown: "cards" | "tokens" | "running" | "versions" | "hall"): ReactElement | null => {
+  const advancedPanel = (shown: "cards" | "running" | "versions" | "hall"): ReactElement | null => {
     if (!advancedOpen) return null;
     return (
       <section id={advancedId} className="stats-advanced" data-testid={statsTestid.advancedPanel} aria-label={t("Advanced")}>
@@ -2069,7 +2126,30 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
           </div>
         </div>
 
-        {(shown === "cards" || shown === "tokens") && (
+        {shown === "cards" && (
+          <div className="stats-advanced-group">
+            <span className="stats-sort-label" aria-hidden="true">
+              {t("Tokens")}
+            </span>
+            <div className="stats-advanced-controls">
+              {/* R8229000: the cards made during a game, hidden, with the deck cards or alone */}
+              <Segmented
+                label={t("Tokens")}
+                className="stats-segmented"
+                value={tokensAsked}
+                onChange={setTokens}
+                options={TOKENS_MODES.map((known) => ({
+                  value: known,
+                  label: t(TOKENS_LABELS[known]),
+                  testId: TOKENS_TESTIDS[known],
+                  className: "stats-view-btn",
+                }))}
+              />
+            </div>
+          </div>
+        )}
+
+        {shown === "cards" && (
           <div className="stats-advanced-group">
             <span className="stats-sort-label" aria-hidden="true">
               {t("Face")}
@@ -2120,7 +2200,7 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
                 label={t("Games")}
                 testId={statsTestid.columnGames}
               />
-              {(shown === "cards" || shown === "tokens") && (
+              {shown === "cards" && (
                 <StatsSwitch
                   on={colsAsked.decisiveness}
                   onToggle={() => setVisibleCols((c) => ({ ...c, decisiveness: !c.decisiveness }))}
@@ -2136,14 +2216,12 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
                   testId={statsTestid.columnWinRate}
                 />
               )}
-              {shown !== "tokens" && (
-                <StatsSwitch
-                  on={colsAsked.playRate}
-                  onToggle={() => setVisibleCols((c) => ({ ...c, playRate: !c.playRate }))}
-                  label={t("Play rate")}
-                  testId={statsTestid.columnPlayRate}
-                />
-              )}
+              <StatsSwitch
+                on={colsAsked.playRate}
+                onToggle={() => setVisibleCols((c) => ({ ...c, playRate: !c.playRate }))}
+                label={t("Play rate")}
+                testId={statsTestid.columnPlayRate}
+              />
             </div>
           </div>
         )}
@@ -2320,15 +2398,24 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
                 testId={statsTestid.cardsFailed}
                 onRetry={() => setCardStatsAttempt((n) => n + 1)}
               />
-            ) : filteredCards.length === 0 ? (
-              <FilteredEmpty filtered={filtered} onClear={clearFilters} />
+            ) : listedCards.length === 0 ? (
+              tokensMode !== "only" ? (
+                <FilteredEmpty filtered={filtered} onClear={clearFilters} />
+              ) : filtered ? (
+                <EmptyState
+                  text={t("No tokens or created cards match the selected filters.")}
+                  action={{ label: t("Clear filters"), onPress: clearFilters, testId: statsTestid.clearFilters }}
+                />
+              ) : (
+                <EmptyState text={t("No token or created card has games on this patch yet.")} />
+              )
             ) : view === "grid" ? (
               <ul className={`stats-grid${plain.shown ? " stats-grid--plain" : ""}`} data-testid={statsTestid.cardsGrid}>
-                {filteredCards.map((card) => {
+                {listedCards.map((card) => {
                   const plainCard = plain.shown ? plainCardOf(card.id) : null;
 
                   return (
-                    <li key={card.id} className="stats-grid-item" data-card-id={card.id}>
+                    <li key={rowKey(card)} className="stats-grid-item" data-card-id={card.id}>
                       <button
                         type="button"
                         className={`stats-grid-card${plainCard === null ? "" : " stats-grid-card--plain"}`}
@@ -2360,9 +2447,11 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
                           <>
                             <dt>{t("Win rate")}</dt>
                             <dd>
-                              {card.hasEnoughGames && card.winRate !== null
-                                ? `${Math.round(card.winRate * 100)}%`
-                                : t("not enough games")}
+                              {card.created === true
+                                ? "—"
+                                : card.hasEnoughGames && card.winRate !== null
+                                  ? `${Math.round(card.winRate * 100)}%`
+                                  : t("not enough games")}
                               {showRanges && card.hasEnoughGames && card.winRate !== null && (
                                 <RangeText low={card.winRateLow} high={card.winRateHigh} digits={WIN_RATE_RANGE_DIGITS} testid={statsTestid.winRateRange} />
                               )}
@@ -2455,7 +2544,7 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
                         <th
                           scope="col"
                           className="stats-th stats-th--sortable"
-                          title={decisivenessMeaning(decisivenessText(tiers?.decisiveness))}
+                          title={decisivenessMeaning(typicalDecisiveness)}
                           aria-sort={cardsCol === "decisiveness" ? (sortDir === "asc" ? "ascending" : "descending") : "none"}
                           onClick={() => handleSort("decisiveness")}
                           onKeyDown={(e) => {
@@ -2524,11 +2613,11 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
                     </tr>
                   </thead>
                   <tbody>
-                    {filteredCards.map((card) => {
+                    {listedCards.map((card) => {
                       const plainCard = plain.shown ? plainCardOf(card.id) : null;
                       return (
                         <tr
-                          key={card.id}
+                          key={rowKey(card)}
                           className="stats-tr"
                           data-card-id={card.id}
                           onClick={(e) => openDrillDown(card.id, e.currentTarget)}
@@ -2586,7 +2675,9 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
                           )}
                           {visibleCols.winRate && (
                             <td className="stats-td stats-td--winrate">
-                              {card.hasEnoughGames && card.winRate !== null ? (
+                              {card.created === true ? (
+                                "—"
+                              ) : card.hasEnoughGames && card.winRate !== null ? (
                                 <>
                                   <span className="stats-winrate-text">{Math.round(card.winRate * 100)}%</span>
                                   {showRanges && (
@@ -2602,7 +2693,7 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
                             {competenceText(competenceOf(card.id))}
                           </td>
                           {visibleCols.playRate && (
-                            <td className="stats-td">{`${Math.round(card.playRate * 100)}%`}</td>
+                            <td className="stats-td">{card.playRate === null ? "—" : `${Math.round(card.playRate * 100)}%`}</td>
                           )}
                         </tr>
                       );
@@ -2611,7 +2702,7 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
                 </table>
               </TableScroll>
             )}
-            {!cardStatsLoading && !cardStatsError && filteredCards.length > 0 && view === "table" && (
+            {!cardStatsLoading && !cardStatsError && listedCards.length > 0 && view === "table" && (
               <ul className="stats-sample-hint stats-cards-legend" data-testid={statsTestid.cardsLegend}>
                 <li data-testid={statsTestid.cardsLegendTier}>
                   <strong>{t("Tier")}:</strong> {tierMeaning()}
@@ -2620,77 +2711,9 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
                   <strong>{t("Adjusted")}:</strong> {adjustedMeaning()}
                 </li>
                 {visibleCols.decisiveness && (
-                  <li data-testid={statsTestid.cardsLegendDecisiveness}>{decisivenessMeaning(decisivenessText(tiers?.decisiveness))}</li>
+                  <li data-testid={statsTestid.cardsLegendDecisiveness}>{decisivenessMeaning(typicalDecisiveness)}</li>
                 )}
               </ul>
-            )}
-          </>
-        ),
-      },
-      {
-        id: "tokens",
-        label: t("Tokens"),
-        testId: statsTestid.tabTokens,
-        panelClassName: "stats-panel one-screen__body",
-        // R4279001: the cards made during a game, a tab of their own beside the deck cards' (R2089000, R3324002,
-        // R4155000): the tokens, then every other, no card in both, in the deck table's columns, each row
-        // opening the drill-down, under the Cards tab's filters. R4083000: the Cards tab's sort, view, ranges and
-        // keyword too, one state for both tabs. R3324000: a collecting patch shows no figures.
-        panel: collecting ? (
-          <CollectingNote patch={shownPatchName} previous={previousWindow} onPrevious={choosePatch} />
-        ) : (
-          <>
-            <div className="stats-filter-bar">
-              {cardFilters()}
-              {cardOptions("tokens")}
-              {advancedPanel("tokens")}
-            </div>
-
-            {cardStatsLoading ? (
-              <Skeleton variant={view === "grid" ? "grid" : "table"} label={t("Loading card statistics…")} />
-            ) : cardStatsError ? (
-              <LoadFailed
-                what={t("The card statistics didn't load.")}
-                failure={failures.cards}
-                testId={statsTestid.cardsFailed}
-                onRetry={() => setCardStatsAttempt((n) => n + 1)}
-              />
-            ) : tokenCards.length === 0 && otherCreatedCards.length === 0 ? (
-              filtered ? (
-                <EmptyState
-                  text={t("No tokens or created cards match the selected filters.")}
-                  action={{ label: t("Clear filters"), onPress: clearFilters, testId: statsTestid.clearFilters }}
-                />
-              ) : (
-                <EmptyState text={t("No token or created card has games on this patch yet.")} />
-              )
-            ) : (
-              <>
-                {(
-                  [
-                    ["tokens", tokenCards],
-                    ["other", otherCreatedCards],
-                  ] as const
-                ).map(([kind, created]) => (
-                  <CreatedPanel
-                    key={kind}
-                    kind={kind}
-                    created={created}
-                    sort={createdSort}
-                    onSort={sortCreatedBy}
-                    view={view}
-                    showRanges={showRanges}
-                    tiers={tiers}
-                    nameOf={shownName}
-                    faceOf={gridFaceOf}
-                    plainCardOf={plain.shown ? plainCardOf : undefined}
-                    visibleThumbnail={visibleCols.thumbnail}
-                    visibleGames={visibleCols.games}
-                    visibleDecisiveness={visibleCols.decisiveness}
-                    onOpen={(id, opener) => openDrillDown(id, opener)}
-                  />
-                ))}
-              </>
             )}
           </>
         ),

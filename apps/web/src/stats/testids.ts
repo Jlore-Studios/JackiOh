@@ -13,8 +13,6 @@ export const statsTestid = {
   tabPlayers: "stats-tab-players",
   /** R1966000: the Sets tab. */
   tabSets: "stats-tab-sets",
-  /** R4279001: the Tokens tab, the cards made during a game. */
-  tabTokens: "stats-tab-tokens",
   /** R4678000: the Experimental tab and R4678001 its Running view; R5035000 its Iteration. */
   tabExperimental: "stats-tab-experimental",
   experimentalLine: "stats-experimental-line",
@@ -92,19 +90,11 @@ export const statsTestid = {
   cardsLegendTier: "stats-cards-legend-tier",
   cardsLegendAdjusted: "stats-cards-legend-adjusted",
   cardsLegendDecisiveness: "stats-cards-legend-decisiveness",
-  /** R2089000, R3324002: the Created cards that are no token, and the Tokens. */
-  createdPanel: "stats-created-panel",
-  createdTable: "stats-created-table",
-  tokensPanel: "stats-tokens-panel",
-  tokensTable: "stats-tokens-table",
-  /** R4083000: the Created sections' Grid view. */
-  tokensGrid: "stats-tokens-grid",
-  createdGrid: "stats-created-grid",
-  /** R4082000, R4155000: a Created row's tier and adjusted win rate. */
-  createdTierCell: "stats-created-tier-cell",
-  createdAdjustedCell: "stats-created-adjusted-cell",
-  /** R4552001: a Created row's, a card row's and the card detail's decisiveness. */
-  createdDecisivenessCell: "stats-created-decisiveness-cell",
+  /** R8229000: Advanced's Tokens group and its Hide, Show and Only segments. */
+  tokensHide: "stats-tokens-hide",
+  tokensShow: "stats-tokens-show",
+  tokensOnly: "stats-tokens-only",
+  /** R4552001: a card row's and the card detail's decisiveness. */
   decisivenessCell: "stats-decisiveness-cell",
   cardStatsDecisiveness: "inspect-stats-decisiveness",
   /** R3324003: the Columns switches. */
@@ -117,7 +107,7 @@ export const statsTestid = {
   traitToggle: "stats-trait-toggle",
   viewTable: "stats-view-table",
   viewGrid: "stats-view-grid",
-  /** R4673001: the Cards and Tokens tabs' Face control. */
+  /** R4673001: the Cards tab's Face control. */
   faceAll: "stats-face-all",
   faceNormal: "stats-face-normal",
   faceRadiant: "stats-face-radiant",
