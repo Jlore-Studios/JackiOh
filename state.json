@@ -65533,6 +65533,15 @@
       "failures": 0,
       "feedback_since": "2026-12-18T19:22:41Z",
       "forced": false,
+      "handoff": {
+        "at": "2026-12-18T19:36:41Z",
+        "family": "claude",
+        "kind": "work",
+        "notes": "",
+        "provider": "claude-3",
+        "reason": "built and checked; its own review run, on this subscription, reviews it next",
+        "trail": "- Grep: {\"pattern\": \"played-but-never-Activated list below\", \"path\": \"/home/runner/work/_temp/work/item-8309/analysis\", \"output_mode\": \"content\"}\n- Bash: {\"command\": \"head -40 .bot-notes.md 2>/dev/null\"}\n- tool error: Exit code 1\n- Bash: {\"command\": \"sed -n 180,196p analysis/notebooks/03-ai-sweep-and-generations.ipynb | cut -c1-1500; grep -rn \\\"never-Activated list below\\\\|says what such a card did\\\" analysis spec | cut -c1-200\"}\n- Bash: {\"command\": \"python3 - <<'E'\\np='analysis/notebooks/03-ai-sweep-and-generations.ipynb'\\ns=open(p).read()\\nold=\\\"is left out even with zero plays; the played-but-never-Activated list below says what s\u2026\n- Bash: {\"command\": \"uv run --project analysis pytest analysis/tests/test_notebooks.py -q 2>&1 | tail -5\"}\n- Bash: {\"command\": \"ls analysis/.venv/bin 2>/dev/null | head -3; (python3 -m pytest analysis/tests/test_notebooks.py -q 2>&1 || true) | tail -5\"}\n- Bash: {\"command\": \"pip install -q uv 2>&1 | tail -2; export PATH=\\\"$HOME/.local/bin:$PATH\\\"; uv run --project analysis pytest analysis/tests/test_notebooks.py -q 2>&1 | tail -6\", \"timeout\": 500000}\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: notebook 03 triages played-but-never-Activated sweep lines\"} --> I fixed the one blocking finding. The \"Affordable but never playable\" markdown no longer says the played-but-never-Activated list covers cast-on-draw cards. **The finding: the cross-review\u2026"
+      },
       "interruptions": 0,
       "issue": 8302,
       "kind": "revise",
