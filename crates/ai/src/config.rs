@@ -1770,7 +1770,9 @@ pub const AI_EVAL: EvalWeights = EvalWeights {
     // counted an eighth of its 12/12, below its card in hand, and Hard played it in 2 of 30 playable
     // turns. Screen inconclusive (R4319000); its scene test holds at 0.75.
     slumber_turn_share: 0.75,
-    // R2380000: an untuned start, as #1886's are: an effect's wake at half.
+    // R2380000: an untuned start, as #1886's are: an effect's wake at half. #7953, at 0.75: starship_equip.rs's
+    // r4799003_ launch scene and miners.rs's Ice Miner Mk5 float scene fail, so it stays 0.5; its fork screen on
+    // improve-dev vs control df55b570d stopped unread at 11 of 200 trunk games (13 forks).
     slumber_waiting_share: 0.5,
     // R2424000: an untuned start, as R2380000's shares are. #7975, at 0.75: miners.rs's
     // `ice_miner_mk5_yields_to_float_where_floating_scores_higher` and search.rs's
