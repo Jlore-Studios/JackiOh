@@ -65727,13 +65727,24 @@
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
-        "approvals": [],
+        "approvals": [
+          "muse"
+        ],
         "builder": "muse",
         "built_by": "muse-1",
         "rejections": [],
-        "reviews": [],
+        "reviews": [
+          {
+            "family": "muse",
+            "provider": "muse-1",
+            "run": "50369774076",
+            "tier": "medium"
+          }
+        ],
         "sha": "cbd26a573b83f70d2f41b427b8cb02568c11f69a",
-        "tiers": {}
+        "tiers": {
+          "muse": "medium"
+        }
       }
     }
   },
