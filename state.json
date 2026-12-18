@@ -59755,6 +59755,13 @@
       "owner": "muse-2",
       "owner_since": "2026-12-18T04:42:23Z",
       "owner_why": "it suggested it (`suggestions.survey_on`)"
+    },
+    "8195": {
+      "difficulty": "hard",
+      "failures": 0,
+      "feedback_since": "2026-12-18T02:46:41Z",
+      "issue": 7859,
+      "kind": "revise"
     }
   },
   "labels_synced": "0aed8839a3551c80",
