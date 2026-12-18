@@ -60199,6 +60199,13 @@
         "sha": "09f594b52c9aa5e6cd2e043bafd4f8f5d34ee4af",
         "tiers": {}
       }
+    },
+    "8201": {
+      "difficulty": "hard",
+      "failures": 0,
+      "feedback_since": "2026-12-18T03:45:05Z",
+      "issue": 8127,
+      "kind": "revise"
     }
   },
   "labels_synced": "0aed8839a3551c80",
