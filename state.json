@@ -52820,6 +52820,13 @@
     "8010": {
       "action": "plan",
       "asks": [],
+      "build_next": {
+        "from_run": "50261399942",
+        "model": "sonnet",
+        "provider": "claude-4",
+        "since": "2026-12-18T09:11:38Z",
+        "until": "2026-12-18T09:41:38Z"
+      },
       "in_lane": true,
       "kind": "build",
       "live": "planning",
