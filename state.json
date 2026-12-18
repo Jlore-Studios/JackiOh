@@ -59621,6 +59621,8 @@
       }
     },
     "8188": {
+      "action": "plan",
+      "asks": [],
       "difficulty_by": {
         "at": "2026-12-18T03:39:28Z",
         "difficulty": "medium",
@@ -59630,13 +59632,23 @@
       },
       "failures": 0,
       "forced": false,
+      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
+      "live": "planning",
+      "owner": "claude-8",
+      "owner_since": "2026-12-18T03:44:03Z",
+      "owner_why": "it plans it",
       "pending_request": false,
+      "provider": "claude-8",
       "queued_at": "2026-12-18T03:39:28Z",
       "requested_by": "jgoetzmann-bot",
+      "run_id": "pending:dfe0868c-1797565396",
+      "runs_on": "ubuntu-latest",
       "spot_check_of": 8174,
-      "stop_requested": false
+      "started_at": "2026-12-18T03:44:03Z",
+      "stop_requested": false,
+      "taken_asks": []
     },
     "8189": {
       "action": "review",
@@ -59804,9 +59816,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-18T03:43:02Z",
+    "at": "2026-12-18T03:44:03Z",
     "url": "",
-    "what": "review #8189 on muse-1"
+    "what": "plan #8188 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-18T03:31:56Z",
