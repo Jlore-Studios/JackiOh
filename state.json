@@ -62754,15 +62754,8 @@
       "taken_asks": []
     },
     "8246": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
-      "build_next": {
-        "from_run": "50275695792",
-        "model": "sonnet",
-        "provider": "claude-7",
-        "since": "2026-12-18T10:29:31Z",
-        "until": "2026-12-18T10:59:31Z"
-      },
       "difficulty_by": {
         "at": "2026-12-18T10:29:20Z",
         "difficulty": "medium",
@@ -62781,10 +62774,9 @@
         "reason": "planned on sonnet",
         "trail": "- said: I'll start with the code the monitor has to mirror.\n- Bash: {\"command\": \"sed -n 50,90p crates/engine/src/heroic.rs && sed -n 225,380p crates/engine/src/heroic.rs && sed -n 15,50p crates/engine/src/unlucky.rs && grep -n \\\"note_play\\\" -r crates/engine/src | hea\u2026\n- Bash: {\"command\": \"grep -n \\\"I4\\\\b\\\\|stint\\\\|fn check_\\\\|pub struct\\\\|pub fn \\\\|^mod tests\\\\|^ fn i4\\\" crates/engine/src/testkit/invariants.rs | head -150; wc -l crates/engine/src/testkit/invariants.rs\"}\n- said: Rated hard. The change is test-only: a monitor in `crates/engine/src/testkit/invariants.rs`, in a file that already runs to about 7,800 lines. I'm still not sure it's medium, so I'm taking the harder rating, for two reasons: - The shadow has to rebuild each hand card's stay from event order alone. \u2026"
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-7",
       "owner_since": "2026-12-18T10:24:52Z",
       "owner_why": "handed off from `muse-3`: `muse-3` is busy: its lanes are all taken",
@@ -62797,9 +62789,9 @@
       "provider": "claude-7",
       "queued_at": "2026-12-18T10:22:25Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "50275695792",
+      "run_id": "pending:ff00173a-1797589807",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-18T10:24:52Z",
+      "started_at": "2026-12-18T10:30:54Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -62807,9 +62799,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-18T10:24:52Z",
+    "at": "2026-12-18T10:30:54Z",
     "url": "",
-    "what": "plan #8246 on claude-7"
+    "what": "build #8246 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-18T10:23:42Z",
