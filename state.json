@@ -91440,20 +91440,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "8301": {
-        "at": "2026-12-18T17:49:47Z",
-        "why": "Confirmed on main: Play lookup and turn counters read the hand only (sweep.rs:713,761-777) while graveyard plays are real (graveyard_play.rs:20; candidates.rs:1101), so neverPlayed/unswept rest on missed evidence and no open issue covers it."
-      },
-      "8302": {
-        "at": "2026-12-18T17:49:52Z",
-        "why": "Confirmed in the notebook: the all-lines table omits uses/landed_uses shown only for flagged lines, charts skip Activates, and the unplayable query keeps draw-cast lines; readers exist (R6496000, #7317) and no new flag is proposed."
-      },
-      "8303": {
-        "at": "2026-12-18T17:49:57Z",
-        "why": "Confirmed: trap_reveal sits at unscreened 0.5 (config.rs:1903-1904) while the R7322000 pricing it scales is covered in the evaluator, and the screen follows training/improve.md's deal-screen keep rule with no hidden-info route."
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-12-17T18:01:05Z",
       "2026-12-17T18:26:25Z",
@@ -91510,7 +91497,10 @@
       "2026-12-18T15:32:17Z",
       "2026-12-18T17:39:38Z",
       "2026-12-18T17:48:54Z",
-      "2026-12-18T17:48:55Z"
+      "2026-12-18T17:48:55Z",
+      "2026-12-18T17:49:59Z",
+      "2026-12-18T17:49:59Z",
+      "2026-12-18T17:49:59Z"
     ],
     "decided": [
       {
