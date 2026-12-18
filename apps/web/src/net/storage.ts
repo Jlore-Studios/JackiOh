@@ -19,7 +19,7 @@ export function sessionStorageOrNull(): Storage | null {
 }
 
 /** `key`'s value in `store` (`localStorage` unless named), or null when it holds none or cannot be read. */
-export function getStored(key: string, store: Storage | null = localStorageOrNull()): string | null {
+export function getStored(key: string, store: Pick<Storage, "getItem"> | null = localStorageOrNull()): string | null {
   try {
     return store?.getItem(key) ?? null;
   } catch {
@@ -27,28 +27,35 @@ export function getStored(key: string, store: Storage | null = localStorageOrNul
   }
 }
 
-/**
- * `key`'s JSON value through `project`, or a fresh `fallback()` when the store holds nothing,
- * cannot be read, holds malformed JSON, or holds a JSON value that is no object (#8042). Every
- * per-reader validation stays in `project`, which also throws into the fallback; this owns only
- * the skeleton the remembered pick and link readers each hand-rolled.
- */
-export function readStoredJson<T>(
-  key: string,
+/** `readStoredJson` for text already in hand (a storage event's `newValue`). */
+export function parseStoredJson<T>(
+  raw: string | null,
   project: (parsed: Record<string, unknown>) => T,
   fallback: () => T,
-  store: Storage | null = localStorageOrNull(),
 ): T {
   try {
-    const raw = getStored(key, store);
     if (raw === null) return fallback();
     const parsed: unknown = JSON.parse(raw);
     if (typeof parsed !== "object" || parsed === null) return fallback();
     return project(parsed as Record<string, unknown>);
   } catch {
-    // Blocked storage, malformed JSON or a refusing projection: nothing is remembered.
+    // Malformed JSON or a refusing projection: nothing is remembered.
     return fallback();
   }
+}
+
+/**
+ * `key`'s JSON value through `project`, or a fresh `fallback()` when the store holds nothing,
+ * cannot be read, holds malformed JSON, or holds a JSON value that is no object (#8042). Every
+ * per-reader validation stays in `project`, which also throws into the fallback.
+ */
+export function readStoredJson<T>(
+  key: string,
+  project: (parsed: Record<string, unknown>) => T,
+  fallback: () => T,
+  store: Pick<Storage, "getItem"> | null = localStorageOrNull(),
+): T {
+  return parseStoredJson(getStored(key, store), project, fallback);
 }
 
 /**

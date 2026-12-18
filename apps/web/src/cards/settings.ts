@@ -11,7 +11,8 @@
 // switch asks the phone's leave once where it asks (settings/controls.tsx), and it stays on the device too.
 
 import { useSyncExternalStore } from "react";
-import { setStored } from "../net/storage.ts";
+import { parseStoredJson, setStored } from "../net/storage.ts";
+import { isRecord } from "../wire/json.ts";
 
 export type BoardNamesOption = "artFirst" | "always" | "never";
 
@@ -151,14 +152,11 @@ function readRaw(): string | null | undefined {
 
 /** Parsed settings with every missing or mistyped key taken from the defaults. */
 function parse(raw: string): CardSettings {
-  let data: unknown;
-  try {
-    data = JSON.parse(raw);
-  } catch {
-    return CARD_SETTINGS_DEFAULTS;
-  }
-  if (typeof data !== "object" || data === null || Array.isArray(data)) return CARD_SETTINGS_DEFAULTS;
-  const record = data as Record<string, unknown>;
+  return parseStoredJson(raw, pickSettings, () => CARD_SETTINGS_DEFAULTS);
+}
+
+function pickSettings(record: Record<string, unknown>): CardSettings {
+  if (!isRecord(record)) return CARD_SETTINGS_DEFAULTS;
   const settings: CardSettings = { ...CARD_SETTINGS_DEFAULTS };
   for (const key of SETTING_KEYS) {
     const value = record[key];
