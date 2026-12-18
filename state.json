@@ -61337,6 +61337,13 @@
     "8217": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-18T07:43:19Z",
+        "difficulty": "medium",
+        "provider": "claude-7",
+        "tier": "medium",
+        "why": "Client-only refactor of five files under apps/web/src with a small helper and tests; none of the hard-rule lines (engine, AI, cross-crate design, migration, ~40 files) holds."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
