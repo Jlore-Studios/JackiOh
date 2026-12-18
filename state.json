@@ -61383,14 +61383,14 @@
       "cleared": {
         "approver": {
           "family": "claude",
-          "model": "sonnet",
+          "model": "opus",
           "provider": "claude-7",
-          "tier": "medium"
+          "tier": "strong"
         },
-        "at": "2026-12-18T07:52:01Z",
-        "built_by": "muse-3",
-        "by": "`muse` (medium), `claude` (medium)",
-        "sha": "c6a6ab2c0b038550ed7e3dd4b4d173d2f777313a"
+        "at": "2026-12-18T09:42:28Z",
+        "built_by": "claude-7",
+        "by": "`claude` (strong)",
+        "sha": "d2d6118d2691ce362a9ef2a65692c6a9b35fd9d1"
       },
       "cross_rounds": 0,
       "died": 0,
