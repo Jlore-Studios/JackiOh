@@ -63918,10 +63918,10 @@
       "audit_tier": "",
       "ci_early": false,
       "ci_fixed_head": "936df916c68b3edadf44d82f5f24b1c8835fefb3",
-      "ci_fixes": 1,
+      "ci_fixes": 2,
       "ci_on_head": true,
-      "ci_run_id": 50370379723,
-      "ci_sha": "e3bc54f7986cc3fde542d72260092ca858faa7ca",
+      "ci_run_id": 50381107850,
+      "ci_sha": "936df916c68b3edadf44d82f5f24b1c8835fefb3",
       "cleared": {
         "approver": {
           "family": "muse",
@@ -63954,7 +63954,7 @@
       "pending_request": false,
       "provider": "muse-3",
       "question": "",
-      "queued_at": "2026-12-18T20:23:35Z",
+      "queued_at": "2026-12-18T20:37:53Z",
       "requested_by": "jgoetzmann-bot",
       "review_floor": "",
       "review_notes": "",
@@ -63978,7 +63978,7 @@
         "provider": "claude-1",
         "run": "50352662438"
       },
-      "source": "",
+      "source": "ci",
       "started_at": "2026-12-18T20:18:21Z",
       "stop_requested": false,
       "taken_asks": [],
