@@ -33,6 +33,7 @@ use tokio::sync::{OwnedSemaphorePermit, Semaphore};
 use tokio::time::{Instant, timeout_at};
 
 use crate::actor::engine::{self, EngineState, Pinned};
+use crate::actor::protocol::{automated_mark, automated_of};
 use crate::actor::registry::stored_fold_args;
 use crate::api::collection::caller_profile;
 use crate::api::cursor::{bad_before, join_parts, split_parts, time_part, uuid_part};
@@ -236,6 +237,10 @@ pub struct ReplaySteps {
     pub loadouts: PerPlayer<SeatLoadout>,
     pub card_loadouts: Vec<SeatCards>,
     pub portraits: PerPlayer<PortraitId>,
+    /// R7859002: by engine seat, which seats a bot token drove, as the loadouts froze them; left out when
+    /// neither did (a ladder bot's seat never is, R2614000).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub automated: Option<PerPlayer<bool>>,
 }
 
 pub(crate) fn check_rate(app: &App, profile_id: &str) -> Result<(), ApiError> {
@@ -689,6 +694,7 @@ pub(crate) async fn seat_page(
         .flat_map(|step| shown_defs(&step.view, &dealt))
         .collect();
     let card_loadouts = cards_due(&shown, &loadouts, &mut BTreeSet::new());
+    let automated = automated_mark(automated_of(&loadouts));
     Ok(ReplaySteps {
         match_id: replay.row.id.clone(),
         from: page.from,
@@ -697,6 +703,7 @@ pub(crate) async fn seat_page(
         loadouts: PerPlayer::new(loadouts.0.seat, loadouts.1.seat),
         card_loadouts,
         portraits: portraits_of(replay.row.portraits),
+        automated,
     })
 }
 

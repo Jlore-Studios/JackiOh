@@ -670,6 +670,7 @@ async fn start_paired_match(
                 stake: None,
                 win_rates,
                 format,
+                automated: (false, false),
             },
         )
         .await;
@@ -1242,6 +1243,7 @@ async fn start_bot_match(
                     stake: None,
                     win_rates: Some(win_rates),
                     format,
+                    automated: (false, false),
                 },
             )
             .await
@@ -1388,6 +1390,7 @@ pub async fn kick_off_bot_match(app: &Arc<App>, now: i64) -> Result<Option<Strin
                     stake: None,
                     win_rates: None,
                     format: None,
+                    automated: (false, false),
                 },
             )
             .await

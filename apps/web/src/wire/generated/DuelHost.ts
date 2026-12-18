@@ -18,7 +18,11 @@ import type { PlayerView } from "./PlayerView";
 /**
  * The 1v1 host's state: the checkpoint, serializable with the `GameState` inside.
  */
-export type DuelHost = { matchId: string, seed: string, game: GameState, ranked: boolean, seriesGame: boolean, bots: PerPlayer<BotSeat | null>, nextSeq: number, 
+export type DuelHost = { matchId: string, seed: string, game: GameState, ranked: boolean, seriesGame: boolean, bots: PerPlayer<BotSeat | null>, 
+/**
+ * R7859002: the homes a bot token drives.
+ */
+automated: PerPlayer<boolean>, nextSeq: number, 
 /**
  * Each nonce's seat and seq, so a resend by its seat writes no second row (R4013000).
  */

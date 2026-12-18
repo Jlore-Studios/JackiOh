@@ -1482,6 +1482,24 @@ async fn run_route(
     }
 }
 
+/// R7859004, R7858005: a bot's socket upgrade counted as `run_route` counts a token's request.
+pub(crate) fn count_bot_upgrade(app: &App, path: &str, caller: &Caller) -> Result<(), ApiError> {
+    let Some(bot_key) = caller.bot_key() else {
+        return Err(crate::bot_api::token_refused());
+    };
+    let key = account_key(&caller.profile.id);
+    let now = now_ms();
+    for (limiter, key) in [(&app.bot_limiter, &bot_key), (&app.limiter, &key)] {
+        let wait = limiter.retry_after_ms(key, now);
+        if wait > 0 {
+            return Err(refuse_rate_limited(app, path, key, now, wait));
+        }
+    }
+    app.bot_limiter.allow(&bot_key, now);
+    app.limiter.allow(&key, now);
+    Ok(())
+}
+
 /// §9.8's API rate limit refusing one request: "every rejected action is logged with its reason", and
 /// R1717000 counts it, so a key refused past `API_REJECTION_ALERT_THRESHOLD` in the window raises
 /// `api.rejections.unusual`.
