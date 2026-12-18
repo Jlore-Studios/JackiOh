@@ -86329,12 +86329,12 @@
       "usage": {
         "five_hour": {
           "resets_at": "2026-12-18T22:18:00Z",
-          "utilization": 0.7
+          "utilization": 0.77
         },
-        "observed_at": "2026-12-18T19:35:20Z",
+        "observed_at": "2026-12-18T19:50:39Z",
         "seven_day": {
           "resets_at": "2026-12-21T00:00:00Z",
-          "utilization": 0.89
+          "utilization": 0.91
         },
         "status": "allowed"
       }
@@ -95036,6 +95036,11 @@
   "usage_issue": {
     "issue": 2890,
     "pinned": true
+  },
+  "usage_spool": {
+    "readings": [
+      "2026-12-18T19:40:36Z,muse-1,usage-command,before,50373555081,77,2026-12-18T22:18:00Z,91,2026-12-21T00:00:00Z,allowed,100,100,"
+    ]
   },
   "version": 1
 }
