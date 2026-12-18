@@ -58949,13 +58949,6 @@
     "8176": {
       "action": "plan",
       "asks": [],
-      "build_next": {
-        "from_run": "50212171374",
-        "model": "muse-spark-1.3-contributor",
-        "provider": "muse-3",
-        "since": "2026-12-18T02:53:29Z",
-        "until": "2026-12-18T03:23:29Z"
-      },
       "difficulty_by": {
         "at": "2026-12-18T02:53:18Z",
         "difficulty": "medium",
@@ -58964,6 +58957,18 @@
         "why": "Two one-line CSS declarations plus TABULAR test entries: no engine rules, AI, cross-crate design, migration, or 40-file scope, so medium per the hardness rule"
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          8019,
+          7948
+        ],
+        "building": [],
+        "ends": "2026-12-18T04:54:52Z",
+        "paths": [
+          "apps/web/src/game/board.css"
+        ],
+        "since": "2026-12-18T02:54:52Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-18T02:50:51Z",
