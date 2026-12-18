@@ -65964,6 +65964,15 @@
       "failures": 0,
       "feedback_since": "2026-12-18T21:17:31Z",
       "forced": false,
+      "handoff": {
+        "at": "2026-12-18T21:24:37Z",
+        "family": "claude",
+        "kind": "work",
+        "notes": "",
+        "provider": "claude-7",
+        "reason": "the failing CI check passed locally and nothing needed changing, so CI runs again on the same head, with no commit",
+        "trail": "- Bash: {\"command\": \"git status --short | head; cargo fmt --check && cargo clippy -p jackioh-tools --all-targets -- -D warnings 2>&1 | tail -3 && cargo test -p jackioh-tools --bins -- report_header_and_signa\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the last three triage patterns are read live from failures.py\", \"ci_local\": \"passed\"} --> The CI failures were not caused by this branch, so I changed nothing. All four failed jobs (`rust (fmt, clippy)`, `rust (build tests tools)`, `rust (base build)`, \u2026"
+      },
       "interruptions": 0,
       "issue": 8305,
       "kind": "revise",
