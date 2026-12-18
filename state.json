@@ -63918,6 +63918,13 @@
         "sha": "71c7e6d3eb55f739c787aac85c856d5392fa978d",
         "tiers": {}
       }
+    },
+    "8272": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-18T12:56:41Z",
+      "issue": 8009,
+      "kind": "revise"
     }
   },
   "labels_synced": "0aed8839a3551c80",
