@@ -22,6 +22,7 @@ use crate::wire::{
     PlayerId, PromptKind, RevealAt, Row, Selection, Tag, TargetDecl, TargetFilter, Zone, ZoneChoice,
     opponent_of,
 };
+use crate::zones::BOTH_ROWS;
 use crate::zones::ZoneSlot;
 
 // §7's Sheep Tribute values (rule 9).
@@ -125,8 +126,6 @@ pub struct PlayChoices {
 /// §7: the Sheep Token, worth 2 Tributes on the field (§3.2, §6.3).
 pub const SHEEP_TOKEN_INDEX: &str = "T-sheep";
 
-const ROWS: [Row; 2] = [Row::Units, Row::Backrow];
-
 /// `TargetFilter.of`'s pick kinds, in offer order.
 const PICK_KIND_ORDER: [FilterOf; 6] = [
     FilterOf::Unit,
@@ -201,7 +200,7 @@ pub fn targets_follow_modes(decls: &[TargetDecl]) -> bool {
 /// This player's acting permanents (§3.2), face-down ones excluded (R1487000).
 fn permanents_of(state: &GameState, player: PlayerId) -> Vec<&CardInstance> {
     let mut out: Vec<&CardInstance> = Vec::new();
-    for row in ROWS {
+    for row in BOTH_ROWS {
         for slot in crate::zones::slots_of(player, row) {
             if let Some(held) = crate::zones::card_at(state, slot)
                 && !crate::preview::lasting_text_off(state, held)
@@ -533,7 +532,8 @@ pub fn legal_equip_zones_for(
         return Vec::new();
     }
     let equip = plays_equip(state, card);
-    ROWS.iter()
+    BOTH_ROWS
+        .iter()
         .flat_map(|row| crate::zones::slots_of(player, *row))
         .filter(|slot| equip_host_for(state, player, equip, slot, tributes).is_some())
         .map(|slot| ZoneChoice {
@@ -1399,7 +1399,7 @@ pub fn legal_selections_for(
                     }
                 }
                 FilterOf::Zone => {
-                    for row in ROWS {
+                    for row in BOTH_ROWS {
                         for slot in crate::zones::slots_of(side, row) {
                             if !crate::zones::is_open(state, slot) {
                                 continue;

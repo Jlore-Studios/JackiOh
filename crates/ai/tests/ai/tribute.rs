@@ -157,10 +157,10 @@ fn r7318001_tribute_sets_do_not_scale_a_decision_budget_down() {
     );
 }
 
-/// S #86 Prototype-X2: (4) 8/8, Tribute X, Cry: Discover X-1 Epic Weapons (R7203032).
+/// S #86 Prototype-X2 (R7203032).
 const PROTOTYPE: &str = "stinkyscape-086";
 
-/// The X each of `id`'s plays names, in the order the candidates hold them.
+/// `id`'s plays' Xs, in candidate order.
 fn x_order(candidates: &[ActionBody], id: &str) -> Vec<i32> {
     let mut seen = Vec::new();
     for action in candidates {
@@ -180,8 +180,6 @@ fn x_order(candidates: &[ActionBody], id: &str) -> Vec<i32> {
 
 #[test]
 fn r7203033_prototype_x2s_largest_tribute_x_comes_first_among_its_plays() {
-    // Every X costs the same (4), so the price leaves them level; the largest X, the most Weapons, goes
-    // first, as a mana X card's dearest X does, not the fewest Units tributed.
     let state = scene(&[PROTOTYPE], &CHEAPER[..3], &[]);
     let id = held(&state, PROTOTYPE);
     let order = x_order(&candidate_actions(&state, AI, Prices::NONE), &id);

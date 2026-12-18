@@ -732,7 +732,7 @@ fn way_key(action: &ActionBody) -> WayKey {
     }
 }
 
-/// R7203033: the X a Tribute X play names (`play_choices::chooses_tribute_x`), else 0.
+/// R7203033: a Tribute X play's X, else 0.
 fn tribute_x_of(state: &GameState, action: &ActionBody, x: Option<i32>) -> i32 {
     match action {
         ActionBody::Play { instance_id, .. } => find_instance(state, instance_id)
@@ -873,8 +873,7 @@ fn round_robin(state: &GameState, seat: PlayerId, actions: &[ActionBody]) -> Vec
                         std::cmp::Ordering::Equal
                     }
                 })
-                // R7203033: at one price, a Tribute X card's largest X first, as a mana X card's largest X
-                // comes first by its price.
+                // R7203033: at one price, the largest Tribute X first.
                 .then_with(|| b.tribute_x.cmp(&a.tribute_x))
                 .then_with(|| a.tribute_cost.cmp(&b.tribute_cost))
         });
