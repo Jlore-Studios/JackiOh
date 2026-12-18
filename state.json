@@ -86678,41 +86678,6 @@
           "provider": "muse"
         },
         "difficulty": "medium",
-        "done_at": "2026-12-01T06:34:02Z",
-        "every": 5,
-        "findings": 0,
-        "head": "720d950e1bc032eff54e89180fb6e8545ca44258",
-        "issue": 5569,
-        "merged_at": "2026-12-01T06:02:16Z",
-        "n": 720,
-        "pr": 5592,
-        "queued_at": "2026-12-01T06:02:16Z",
-        "reviewer": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-4",
-          "tier": "strong"
-        },
-        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/46590428142",
-        "sha": "b188bac47b9a4020a509add8c32a0db298736a72",
-        "started_at": "2026-12-01T06:26:14Z",
-        "status": "done",
-        "title": "Patch (part 3 of 6): face-down pack cards glow their rarity, and Legendary and Mythic ones hum under the pointer",
-        "tries": 0,
-        "verdict": "clean"
-      },
-      {
-        "approver": {
-          "family": "muse",
-          "model": "muse-spark-1.3-contributor",
-          "provider": "muse",
-          "tier": "medium"
-        },
-        "builder": {
-          "family": "muse",
-          "provider": "muse"
-        },
-        "difficulty": "medium",
         "done_at": "2026-12-01T09:24:00Z",
         "every": 5,
         "findings": 2,
@@ -90185,7 +90150,9 @@
           "provider": "claude-1"
         },
         "difficulty": "medium",
+        "done_at": "2026-12-18T12:44:57Z",
         "every": 5,
+        "findings": 0,
         "head": "0aeb55834ce987bb9252a2306731a39de4f2ffad",
         "issue": 8231,
         "merged_at": "2026-12-18T12:27:39Z",
@@ -90198,12 +90165,13 @@
           "provider": "claude-6",
           "tier": "strong"
         },
-        "run_id": "pending:fe7e4962-1797597507",
+        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/50297063742",
         "sha": "1e3ad0da936083d994fa77e0b7f9af84dd2e5218",
         "started_at": "2026-12-18T12:39:11Z",
-        "status": "queued",
+        "status": "done",
         "title": "Patch: the binary-driving integration tests share their fixture paths and handicap input",
-        "tries": 0
+        "tries": 0,
+        "verdict": "clean"
       }
     ],
     "count": 1221
