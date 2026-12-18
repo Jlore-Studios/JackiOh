@@ -86,6 +86,7 @@
         "by": "`claude` (strong)",
         "sha": "8f97f24b7d6173a7caab02931dae7241a32f5d41"
       },
+      "closed_at": "2026-12-18T14:15:39Z",
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-18T12:17:21Z",
@@ -96,6 +97,7 @@
         "provider": "claude-squishy",
         "sha": "8f97f24b7d6173a7caab02931dae7241a32f5d41"
       },
+      "merged": true,
       "votes": {
         "approvals": [
           "claude"
