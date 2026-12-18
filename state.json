@@ -62943,6 +62943,13 @@
     "8252": {
       "action": "plan",
       "asks": [],
+      "build_next": {
+        "from_run": "50280958631",
+        "model": "sonnet",
+        "provider": "claude-4",
+        "since": "2026-12-18T11:02:49Z",
+        "until": "2026-12-18T11:32:49Z"
+      },
       "difficulty_by": {
         "at": "2026-12-18T11:02:40Z",
         "difficulty": "medium",
