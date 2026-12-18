@@ -625,6 +625,67 @@ mod tests {
         }
     }
 
+    /// TEMPORARY (#8026): each band day's level 19 and 20 fights, printed with the decks and the end, so
+    /// the band's move can be traced. Removed before merge.
+    #[test]
+    fn tmp_8026_trace_the_level_20_fights() {
+        let content = content();
+        let watched = [
+            "classic-060",
+            "stinkyscapeplusplus-017",
+            "stinkyscapeplusplus-018",
+        ];
+        let traced: Vec<String> = dates(DEFAULT_FROM, BAND_DAYS)
+            .expect("the band days")
+            .into_par_iter()
+            .map(|date| {
+            let mut out = String::new();
+            let _unshifted = jackioh_engine::testkit::hold_pool_shift(0);
+            let day = assault_day(&date, &content).expect("the day");
+            let deck = day_deck(&date).expect("the day deck");
+            let (setup, record) = first_attempt(&day).expect("the attempt");
+            let start = assault_create(&setup, &record, &day).expect("the start");
+            out.push_str(&format!("== {date} player deck {deck:?}\n"));
+            for level in [19_u8, 20] {
+                let state = AssaultState {
+                    level,
+                    phase: AssaultPhase::Fight,
+                    ..start.clone()
+                };
+                let fight_setup = assault_fight_setup(&state, &day).expect("the setup");
+                let (game, replayed) =
+                    play_clean_match(&fight_config(&fight_setup, AI_SKILL_MAX, TEST_BUDGET))
+                        .expect("the match");
+                let report = assault_fight_report(&game, PlayerId::P1).expect("the report");
+                let enemy_deck = &fight_setup.level.deck;
+                let p = |seat: PlayerId| {
+                    let player = &replayed.state.players[seat];
+                    let mut played: Vec<&str> = player.graveyard.iter().map(|c| c.def_id.as_str()).collect();
+                    played.sort_unstable();
+                    format!(
+                        "hp {} fatigue {} deck left {} graveyard {:?}",
+                        player.hero.health,
+                        player.fatigue_count,
+                        player.library.len(),
+                        played
+                    )
+                };
+                out.push_str(&format!(
+                    "level {level} {:?} {report:?}\n  watched in player deck {:?} enemy deck {:?}\n  enemy deck {enemy_deck:?}\n  P1 {}\n  P2 {}\n",
+                    fight_setup.level.commander,
+                    watched.iter().filter(|w| deck.iter().any(|d| d == *w)).collect::<Vec<_>>(),
+                    watched.iter().filter(|w| enemy_deck.iter().any(|d| d == *w)).collect::<Vec<_>>(),
+                    p(PlayerId::P1),
+                    p(PlayerId::P2),
+                ));
+            }
+        out
+            })
+            .collect();
+        let out = traced.join("");
+        panic!("TEMPORARY trace (#8026):\n{out}");
+    }
+
     #[test]
     fn r4583000_level_1_is_clearly_winnable() {
         hold_band(&[1], level_one_band);
