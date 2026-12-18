@@ -86360,6 +86360,10 @@
       "8197": {
         "at": "2026-12-18T05:02:16Z",
         "why": "Confirmed hidden runs all five checks (invariants.rs:6527) while listed_findings:4141 and duos_listed_refused:4265 skip the branch's own listing, with #8051/#8095 as same-kind precedent."
+      },
+      "8198": {
+        "at": "2026-12-18T05:02:21Z",
+        "why": "Confirmed conceal_from blanks the whole rival hand (scorer.rs:634) while the hidden set (invariants.rs:2784) and view (view.rs:1250) already show per-card reveals, so the AI copy under-shares."
       }
     },
     "auto_approved": [
