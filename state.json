@@ -60326,27 +60326,13 @@
       "taken_asks": [],
       "verdict_rounds": 0,
       "votes": {
-        "approvals": [
-          "muse"
-        ],
-        "builder": "muse",
-        "built_by": "muse-4",
-        "rejections": [
-          "claude"
-        ],
-        "reviews": [
-          {
-            "family": "muse",
-            "provider": "muse-4",
-            "run": "50237696912",
-            "tier": "medium"
-          }
-        ],
-        "sha": "eb7081d53c001a0a37516e8ffa56e066f4146809",
-        "tiers": {
-          "claude": "medium",
-          "muse": "medium"
-        }
+        "approvals": [],
+        "builder": "claude",
+        "built_by": "claude-4",
+        "rejections": [],
+        "reviews": [],
+        "sha": "73011842b7c2fcc9393e8c0e8c6fbbbc9d9dd6d2",
+        "tiers": {}
       }
     },
     "8205": {
