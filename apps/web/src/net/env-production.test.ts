@@ -200,7 +200,9 @@ describe("R1933001 the development lanes' games reach both projects' card statis
     expect(daily).toContain('sh "$RUNNER_TEMP/production/training/file-production.sh" "$RUNNER_TEMP/production-server" "$id" "$dir"');
     const script = readFileSync(FILING_DAY, "utf8");
     expect(script).toContain("PRODUCTION_STATS_IMPORT_DATABASE_URL:-");
-    expect(script).toMatch(/DATABASE_URL=\$3 "\$server" stats-import --totals-only --batch-name "gather-day:\$day:\$patch" \$\{4:\+"\$4"\} "\$1"/u);
+    expect(script).toMatch(/DATABASE_URL=\$3 "\$server" stats-import --totals-only --batch-name "gather-day:\$day:\$patch" \$\{5:\+"\$5"\} "\$1"/u);
+    // R8150002: a site whose statistics files are begun takes the day into them, with the same batch and flag.
+    expect(script).toMatch(/"\$server" stats-fold --dir "\$4" --batch-name "gather-day:\$day:\$patch" \$\{5:\+"\$5"\} "\$1"/u);
   });
 
   it("R5363000 R6008000 file-day.sh folds a day's records once a version in each database that has an address, staging's newest major alone", () => {
@@ -226,6 +228,51 @@ describe("R1933001 the development lanes' games reach both projects' card statis
       "staging stats-import --totals-only --batch-name gather-day:2026-11-29:0.9.2 2",
       "production stats-import --totals-only --batch-name gather-day:2026-11-29:0.9.2 2",
     ]);
+  });
+
+  it("R8150004 file-day.sh folds a day into a site's begun statistics files and leaves that database alone; files with no index pass to the database", () => {
+    const dir = mkdtempSync(join(tmpdir(), "file-day-files-"));
+    // A jackioh-server stand-in recording each call: the command, then the directory or the database.
+    const server = join(dir, "server");
+    writeFileSync(server, `#!/bin/sh\nfor last; do :; done\nif [ "$1" = stats-fold ]; then where=$3; else where=$DATABASE_URL; fi\necho "$1 $where $(echo "$@" | grep -o -- "gather-day:[^ ]*") $(echo "$@" | grep -o -- "--newest-major-only") $(wc -l < "$last")" | tr -s " " >> "${dir}/calls"\n`);
+    chmodSync(server, 0o755);
+    const parts = join(dir, "day");
+    mkdirSync(join(parts, "100"), { recursive: true });
+    writeFileSync(join(parts, "100", "a.jsonl"), `${[1, 2].map((n) => JSON.stringify({ id: `dev:0.9.1:gather:${n}`, patch: "0.9.1" })).join("\n")}\n`);
+    const begun = join(dir, "production-stats");
+    mkdirSync(begun);
+    writeFileSync(join(begun, "index.json"), "{}");
+    const unbegun = join(dir, "staging-stats");
+    mkdirSync(unbegun);
+    execFileSync("sh", [FILING_DAY, server, "2026-12-17", parts], {
+      env: {
+        ...process.env,
+        STATS_IMPORT_DATABASE_URL: "staging",
+        PRODUCTION_STATS_IMPORT_DATABASE_URL: "production",
+        STATS_DIR: unbegun,
+        PRODUCTION_STATS_DIR: begun,
+      },
+    });
+    expect(readFileSync(join(dir, "calls"), "utf8").trim().split("\n")).toEqual([
+      "stats-import staging gather-day:2026-12-17:0.9.1 --newest-major-only 2",
+      `stats-fold ${begun} gather-day:2026-12-17:0.9.1 2`,
+    ]);
+  });
+
+  it("R8150004 the filing keeps each site's files on _stats-<site>, written back by a job that builds nothing, and each deploy serves its site's", () => {
+    const daily = workflowText("gather-production.yml");
+    expect(daily).toContain('git fetch -q --depth 1 origin "_stats-$site"');
+    expect(daily).toContain("STATS_DIR=$staging_files PRODUCTION_STATS_DIR=$production_files");
+    expect(daily).toContain('stats-seed --dir "$RUNNER_TEMP/$SITE-stats"');
+    expect(daily).toContain('"HEAD:refs/heads/_stats-$site"');
+    for (const [file, site] of [["deploy-staging.yml", "staging"], ["promote-production.yml", "production"]] as const) {
+      const deploy = workflowText(file);
+      expect(deploy, file).toContain(`git fetch -q --depth 1 origin _stats-${site}`);
+      expect(deploy, file).toContain('echo "DEV_TOTALS_URL=$SITE/stats/dev/" >> "$GITHUB_ENV"');
+      expect(deploy, file).toContain('cp -R "$RUNNER_TEMP/stats-dev/." apps/web/dist/stats/dev/');
+      // The deploy and its rollback alike name the files to the server.
+      expect(deploy.split('${DEV_TOTALS_URL:+--var "DEV_TOTALS_URL:$DEV_TOTALS_URL"}').length - 1, file).toBe(2);
+    }
   });
 
   it("R5335000 still files a gather run from before R5363000 into production's as one batch named for the run", () => {
@@ -343,8 +390,10 @@ describe("R1933001 the development lanes' games reach both projects' card statis
     expect(title(gather)).toBe(title(daily));
     // Only the jobs that open an issue may.
     expect([...gather.matchAll(/^ {6}issues: write$/gmu)]).toHaveLength(2);
-    // The filing, and its ledger job when the ledger could not be written (R6020000).
-    expect([...daily.matchAll(/^ {6}issues: write$/gmu)]).toHaveLength(2);
+    // The filing, its ledger job when the ledger could not be written (R6020000), and its statistics files'
+    // job when the files could not be written back (R8150004).
+    expect([...daily.matchAll(/^ {6}issues: write$/gmu)]).toHaveLength(3);
+    expect(daily).toContain('sh training/gather-alert.sh "$GATHER_STATS_TITLE"');
     expect(gather).not.toMatch(/^ {2}issues: write$/mu);
     expect(daily).not.toMatch(/^ {2}issues: write$/mu);
     // Run 161's files go into staging alone, a file at a time.

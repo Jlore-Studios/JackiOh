@@ -23,6 +23,10 @@ gather-day:<day>:<version>` a database, through `training/file-day.sh` (R5363000
 R1933001): each batch rewrites most of the version's card totals however few its games, so 50 games to
 a batch ran staging through its Disk IO budget (R5274000), and a day to a batch rewrites them once. Staging
 takes only the newest major's versions (`--newest-major-only`, R6008000).
+A site whose statistics files are begun (`_stats-<site>`, #8150) takes its days into them instead, with
+`stats-fold`, and its database none: the filing's `stats` job force-pushes the files that changed, and the
+site's deploy serves them to its server (R8150002, R8150004). A dispatch of the filing with `seed` set to a
+site begins its files from its database first, once (R8150001).
 As each run ends, `gather.yml` starts the filing of a day that has just closed, so it is filed within the hour, and the 09:17 schedule is only a fallback; a game waits for its day to end and the day's last run to finish, about 33 hours at most, plus the server's six-hour cache (R5664000). A failed part, a failed filing and a day still unfiled six hours after it closed each open an issue labelled `human`, or add to the open one (`training/gather-alert.sh`). Runs from before R5363000 were filed as they played into staging
 and, from R5335000, a run to a batch into production (`training/file-production.sh`), which the filing
 still does for the production batches of those runs. Every part stops at the same deadline, so no run waits on a part that stopped early, and a

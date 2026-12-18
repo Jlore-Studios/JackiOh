@@ -29,12 +29,14 @@ import re
 import sys
 from pathlib import Path
 
-# training/file-day.sh's words before each import, and `jackioh-server stats-import --totals-only`'s
-# line for a batch it folded (crates/server/src/cli/import_dev_records.rs). A batch filed before
+# training/file-day.sh's words before each import, and the line `jackioh-server stats-import --totals-only`
+# (crates/server/src/cli/import_dev_records.rs) or, into a site's statistics files, `stats-fold`
+# (crates/server/src/cli/stats_files.rs, R8150002) prints for a batch it folded. A batch filed before
 # prints another line, which matches neither.
 FILED_INTO = re.compile(r"gather day (\S+), version (\S+) into (\w+)'s: ")
 FOLDED = re.compile(
-    r"stats:import: read (\d+) records, folded (\d+) into the totals, left out (\d+) already imported \(batch (\S+)\)"
+    r"stats:(?:import|fold): read (\d+) records, folded (\d+) into the totals,"
+    r" left out (\d+) already (?:imported|folded) \(batch (\S+)\)"
 )
 
 

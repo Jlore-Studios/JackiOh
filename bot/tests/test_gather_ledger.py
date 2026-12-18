@@ -53,6 +53,24 @@ else:
     print(f"stats:import: read {n} records, folded {n} into the totals, left out 0 already imported (batch {batch})")
 '''
 
+#: The same server with `stats-fold --dir <dir> --batch-name <name> [--newest-major-only] <file>` too
+#: (R8150002); each call is kept as `<command> <database or directory> <name> <flag or -> <records>`.
+FOLD_SERVER = '''#!/usr/bin/env python3
+import os, sys
+args = sys.argv[1:]
+file = args[-1]
+n = sum(1 for _ in open(file))
+flag = "--newest-major-only" if "--newest-major-only" in args else "-"
+name = args[args.index("--batch-name") + 1]
+where = args[args.index("--dir") + 1] if args[0] == "stats-fold" else os.environ["DATABASE_URL"]
+with open(os.environ["STUB_SERVER_CALLS"], "a") as calls:
+    calls.write(f"{args[0]} {where} {name} {flag} {n}\\n")
+word = "folded" if args[0] == "stats-fold" else "imported"
+command = "fold" if args[0] == "stats-fold" else "import"
+batch = "b" + name.replace(":", "")
+print(f"stats:{command}: read {n} records, folded {n} into the totals, left out 0 already {word} (batch {batch})")
+'''
+
 #: `gh api … runs` answers the gather runs (STUB_RUNS, as the step's --jq leaves them), `gh run
 #: download <id> … -D <dir>` copies the run's artifacts from STUB_ARTIFACTS/<id>, or fails without them.
 GH = '''#!/usr/bin/env python3
@@ -147,6 +165,43 @@ class LedgerReadingTests(unittest.TestCase):
         self.assertEqual(
             [(line["version"], line["site"], line["folded"], line["batch"]) for line in gather_ledger.filed(out, 1)],
             [("v0.9.1", "production", 3, f"bgather-day{YESTERDAY}v0.9.1"), ("v0.9.2", "production", 2, f"bgather-day{YESTERDAY}v0.9.2")])
+
+
+    def test_a_batch_folded_into_a_sites_files_is_a_line_too(self):
+        # R8150002: `stats-fold` prints stats-import's line under its own name.
+        output = (f"gather day {YESTERDAY}, version v0.9.1 into production's: "
+                  "stats:fold: read 9 records, folded 8 into the totals, left out 1 already folded (batch aa11)\n"
+                  f"gather day {YESTERDAY}, version v0.9.2 into production's: "
+                  "stats:fold: read 4 records; this file (batch bb22) was folded before, so nothing was folded\n")
+        self.assertEqual(gather_ledger.filed(output, 5), [
+            {"kind": "filing", "day": YESTERDAY, "version": "v0.9.1", "site": "production", "batch": "aa11",
+             "read": 9, "folded": 8, "left_out": 1, "filing_run": "5"},
+        ])
+
+    def test_file_day_sh_folds_into_a_seeded_directory_and_leaves_that_database_alone(self):
+        # R8150002: a seeded directory takes the day with `stats-fold`; one with no index passes to the database.
+        server = self.days / "server"
+        server.write_text(FOLD_SERVER, encoding="utf-8")
+        server.chmod(server.stat().st_mode | stat.S_IXUSR)
+        records(self.days / "day" / "900" / "gather-41-1", "a", 3)
+        seeded = self.days / "production-stats"
+        seeded.mkdir()
+        (seeded / "index.json").write_text("{}", encoding="utf-8")
+        unseeded = self.days / "staging-stats"
+        unseeded.mkdir()
+        out = subprocess.run(
+            ["sh", str(REPO_ROOT / "training" / "file-day.sh"), str(server), YESTERDAY, str(self.days / "day")],
+            capture_output=True, text=True, check=True,
+            env={**os.environ, "STATS_IMPORT_DATABASE_URL": "staging", "PRODUCTION_STATS_IMPORT_DATABASE_URL": "production",
+                 "STATS_DIR": str(unseeded), "PRODUCTION_STATS_DIR": str(seeded),
+                 "STUB_SERVER_CALLS": str(self.days / "calls")}).stdout
+        calls = (self.days / "calls").read_text(encoding="utf-8").splitlines()
+        self.assertEqual(calls, [
+            f"stats-import staging gather-day:{YESTERDAY}:v0.9.1 --newest-major-only 3",
+            f"stats-fold {seeded} gather-day:{YESTERDAY}:v0.9.1 - 3",
+        ])
+        self.assertEqual([(line["site"], line["folded"]) for line in gather_ledger.filed(out, 1)],
+                         [("staging", 3), ("production", 3)])
 
 
 class Lane(unittest.TestCase):
@@ -326,14 +381,16 @@ class WorkflowTests(unittest.TestCase):
         self.assertIn("if: ${{ always() && steps.play.outputs.dir != '' }}", GATHER.split("- name: count the part's games")[1][:120])
 
     def test_only_the_ledger_jobs_may_write_the_repository(self):
-        for text, expected in ((GATHER, 1), (FILING, 1)):
-            self.assertEqual(len(re.findall(r"(?m)^      contents: write$", text)), expected)
+        # R8150002: the filing's `stats` job writes the sites' statistics files back, held to the same.
+        for text, writers in ((GATHER, ("ledger",)), (FILING, ("ledger", "stats"))):
+            self.assertEqual(len(re.findall(r"(?m)^      contents: write$", text)), len(writers))
             self.assertIsNone(re.search(r"(?m)^  contents: write$", text))
-            job = re.split(r"(?m)^  [a-z]+:\n", text.split("\n  ledger:\n")[1])[0]
-            self.assertIn("      contents: write\n", job.split("    steps:\n")[0])
-            # It runs main's script alone: no build, no site's script and no database's address.
-            for word in ("cargo", "file-day.sh", "DATABASE_URL"):
-                self.assertNotIn(word, job)
+            for name in writers:
+                job = re.split(r"(?m)^  [a-z]+:\n", text.split(f"\n  {name}:\n")[1])[0]
+                self.assertIn("      contents: write\n", job.split("    steps:\n")[0])
+                # It runs main's script or git alone: no build, no site's script and no database's address.
+                for word in ("cargo", "file-day.sh", "DATABASE_URL"):
+                    self.assertNotIn(word, job)
 
     def test_the_filing_reads_no_database_for_the_ledger(self):
         for script in (REPO_ROOT / ".github" / "ci" / "gather_ledger.py", DATA):

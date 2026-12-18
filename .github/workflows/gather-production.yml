@@ -43,6 +43,16 @@
 # day, the version and the part; the next run tries again, and a person who knows the games are gone
 # files the day as it is with `short_days`. `ledger` alone may write the data branch: `file` runs the
 # sites' builds with a token that reads.
+#
+# R8150002 (#8150): a site whose statistics files are begun takes its days into them, not its database.
+# Each site's files are the one commit of `_stats-<site>`; `file` reads them, file-day.sh folds each day
+# into them with that site's `stats-fold` (only the versions a day played are written again), and the
+# files that changed are kept as the run's `stats-<site>` artifact. `stats` alone may write them back,
+# force-pushing a single commit, so the branch never holds a history of the parts. The site's deploy
+# serves them (deploy-staging.yml, promote-production.yml) and its server reads them (R8150003). A run
+# that dies before `stats` loses only its folds: the next filing folds the same days into the files the
+# branch still holds. `seed` (a dispatch) begins a site's files from its database first (R8150001), once:
+# it refuses a site whose branch holds files already.
 name: gather filing
 
 on:
@@ -63,6 +73,10 @@ on:
         description: "Days (YYYY-MM-DD, spaces between) to file though the ledger names games their artifacts lack"
         required: false
         default: ""
+      seed:
+        description: "A site (staging or production) whose statistics files to begin from its database first (R8150001)"
+        required: false
+        default: ""
 
 permissions:
   contents: read
@@ -78,6 +92,8 @@ env:
   GATHER_UNFILED_TITLE: "Gather: a day of gather games was not filed"
   # The issue a filing opens when it folded batches and could not write them to the ledger (R6020000).
   GATHER_LEDGER_TITLE: "Gather: a filing's batches were not written to the ledger"
+  # R8150002: the issue a filing opens when it folded days into the sites' files and could not write them back.
+  GATHER_STATS_TITLE: "Gather: a filing's statistics files were not written back"
 
 concurrency:
   group: gather-production
@@ -97,6 +113,8 @@ jobs:
     outputs:
       # R6020000: the ledger's line for each batch this run folded, for `ledger`.
       lines: ${{ steps.filed.outputs.lines }}
+      # R8150002: the sites whose statistics files changed, kept as `stats-<site>`, for `stats`.
+      stats: ${{ steps.kept.outputs.sites }}
     steps:
       # Main's whole history, to read the gather.yml each run played under.
       - uses: actions/checkout@v7
@@ -118,6 +136,43 @@ jobs:
             cp target/release/jackioh-server "$RUNNER_TEMP/$site-server"
             echo "- $site's build: _$site at $(git -C "$RUNNER_TEMP/$site" rev-parse --short HEAD), $(find "$RUNNER_TEMP/$site/crates/server/migrations" -name "*.sql" | wc -l) migrations" >> "$GITHUB_STEP_SUMMARY"
           done
+      # R8150002: each site's statistics files, the one commit of `_stats-<site>`, or none before its seed.
+      - name: fetch each site's statistics files
+        run: |
+          set -euo pipefail
+          for site in staging production; do
+            mkdir -p "$RUNNER_TEMP/$site-stats"
+            if git fetch -q --depth 1 origin "_stats-$site" 2> /dev/null; then
+              git archive FETCH_HEAD | tar -x -C "$RUNNER_TEMP/$site-stats"
+            fi
+            if [ -f "$RUNNER_TEMP/$site-stats/index.json" ]; then
+              sha256sum < "$RUNNER_TEMP/$site-stats/index.json" > "$RUNNER_TEMP/$site-stats.before"
+              echo "- $site's statistics files: _stats-$site, generation $(jq .generation "$RUNNER_TEMP/$site-stats/index.json")" >> "$GITHUB_STEP_SUMMARY"
+            else
+              : > "$RUNNER_TEMP/$site-stats.before"
+              echo "- $site's statistics files: none yet, so its database takes its days" >> "$GITHUB_STEP_SUMMARY"
+            fi
+          done
+      # R8150001: a site's files begun from its database, by its own build, before any day is filed.
+      - name: begin a site's statistics files from its database
+        if: ${{ inputs.seed != '' }}
+        env:
+          SITE: ${{ inputs.seed }}
+          STATS_IMPORT_DATABASE_URL: ${{ secrets.STATS_IMPORT_DATABASE_URL }}
+          PRODUCTION_STATS_IMPORT_DATABASE_URL: ${{ secrets.PRODUCTION_STATS_IMPORT_DATABASE_URL }}
+        run: |
+          set -euo pipefail
+          case "$SITE" in
+            staging) url=$STATS_IMPORT_DATABASE_URL ;;
+            production) url=$PRODUCTION_STATS_IMPORT_DATABASE_URL ;;
+            *) echo "::error::seed is staging or production, not $SITE"; exit 1 ;;
+          esac
+          [ -n "$url" ] || { echo "::error::$SITE's statistics database address is not set"; exit 1; }
+          if [ -f "$RUNNER_TEMP/$SITE-stats/index.json" ]; then
+            echo "::error::_stats-$SITE holds statistics files already; a seed begins a site's files once (R8150001)"
+            exit 1
+          fi
+          DATABASE_URL=$url "$RUNNER_TEMP/$SITE-server" stats-seed --dir "$RUNNER_TEMP/$SITE-stats" | tee -a "$GITHUB_STEP_SUMMARY"
       # R5664000: one gather run from before R5363000 into staging, and nothing else.
       - name: file one gather run into staging again
         if: ${{ inputs.staging_run != '' }}
@@ -169,8 +224,12 @@ jobs:
           set -euo pipefail
           # Each warning is kept for the issue a failure opens, too.
           warn() { echo "::warning::$1"; printf -- '- %s\n' "$1" | tr -s '\n' ' ' >> "$RUNNER_TEMP/warnings"; echo >> "$RUNNER_TEMP/warnings"; }
-          if [ -z "$STATS_IMPORT_DATABASE_URL" ] && [ -z "$PRODUCTION_STATS_IMPORT_DATABASE_URL" ]; then
-            echo "::notice::no statistics database address is set, so none gets gather games"
+          # R8150002: a site whose files are begun takes its days into them.
+          staging_dir=; production_dir=
+          [ -f "$RUNNER_TEMP/staging-stats/index.json" ] && staging_dir=$RUNNER_TEMP/staging-stats
+          [ -f "$RUNNER_TEMP/production-stats/index.json" ] && production_dir=$RUNNER_TEMP/production-stats
+          if [ -z "$STATS_IMPORT_DATABASE_URL$PRODUCTION_STATS_IMPORT_DATABASE_URL$staging_dir$production_dir" ]; then
+            echo "::notice::no statistics database address is set and no site's files are begun, so none gets gather games"
             exit 0
           fi
           since=$(date -u -d "$LOOKBACK_DAYS days ago" +%Y-%m-%d)
@@ -248,10 +307,13 @@ jobs:
               fi
             fi
             for site in staging production; do
-              staging_url=; production_url=
+              staging_url=; production_url=; staging_files=; production_files=
               if [ "$site" = staging ]; then staging_url=$STATS_IMPORT_DATABASE_URL; else production_url=$PRODUCTION_STATS_IMPORT_DATABASE_URL; fi
-              [ -n "$staging_url$production_url" ] || continue
+              # R8150002: and only its own statistics files.
+              if [ "$site" = staging ]; then staging_files=$staging_dir; else production_files=$production_dir; fi
+              [ -n "$staging_url$production_url$staging_files$production_files" ] || continue
               if out=$(STATS_IMPORT_DATABASE_URL=$staging_url PRODUCTION_STATS_IMPORT_DATABASE_URL=$production_url \
+                STATS_DIR=$staging_files PRODUCTION_STATS_DIR=$production_files \
                 sh "$RUNNER_TEMP/$site/training/file-day.sh" "$RUNNER_TEMP/$site-server" "$day" "$RUNNER_TEMP/gather-days/$day" 2>&1 < /dev/null); then
                 echo "- day $day, $site: $out" >> "$GITHUB_STEP_SUMMARY"
               else
@@ -268,6 +330,39 @@ jobs:
             echo "::error::$failed gather runs or days were not filed (above); the next run of this tries them again"
             exit 1
           fi
+
+      # R8150002: each site's files that changed, its seed or a day folded, for `stats` to write back; a
+      # failed run's folds too, since each fold wrote its index last.
+      - name: keep each site's statistics files that changed
+        id: kept
+        if: ${{ !cancelled() }}
+        run: |
+          set -euo pipefail
+          sites=
+          for site in staging production; do
+            [ -f "$RUNNER_TEMP/$site-stats/index.json" ] || continue
+            if ! sha256sum < "$RUNNER_TEMP/$site-stats/index.json" | cmp -s - "$RUNNER_TEMP/$site-stats.before"; then
+              sites="$sites $site"
+              echo "- $site's statistics files changed: generation $(jq .generation "$RUNNER_TEMP/$site-stats/index.json")" >> "$GITHUB_STEP_SUMMARY"
+            fi
+          done
+          echo "sites=${sites# }" >> "$GITHUB_OUTPUT"
+      - name: keep staging's statistics files
+        if: ${{ !cancelled() && contains(steps.kept.outputs.sites, 'staging') }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: stats-staging
+          path: ${{ runner.temp }}/staging-stats
+          retention-days: 3
+          if-no-files-found: error
+      - name: keep production's statistics files
+        if: ${{ !cancelled() && contains(steps.kept.outputs.sites, 'production') }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: stats-production
+          path: ${{ runner.temp }}/production-stats
+          retention-days: 3
+          if-no-files-found: error
 
       # R6020000: what this run folded goes to `ledger`, a failed run's batches too.
       - name: hand the folded batches to the ledger
@@ -306,6 +401,68 @@ jobs:
             fi
           } > "$RUNNER_TEMP/failed.md"
           sh training/gather-alert.sh "$GATHER_UNFILED_TITLE" "$RUNNER_TEMP/failed.md" >> "$GITHUB_STEP_SUMMARY"
+
+  # R8150002: each site's statistics files `file` changed, force-pushed as the one commit of
+  # `_stats-<site>`. A job of its own, as `ledger` is, so the token that may write the repository never
+  # reaches the sites' builds; it runs git and nothing else.
+  stats:
+    # Only in the repository that writes the release line (infra/README.md, The two owners).
+    if: ${{ vars.RELEASE_LINE_OWNER != 'false' && (!cancelled() && needs.file.outputs.stats != '') }}
+    name: write each site's statistics files back
+    needs: file
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      issues: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          sparse-checkout: training
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: stats-*
+          path: ${{ runner.temp }}/stats
+      - name: force-push each site's files as one commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          SITES: ${{ needs.file.outputs.stats }}
+        run: |
+          set -euo pipefail
+          # The token travels in git's environment, never on a command line or in the remote's URL.
+          basic=$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)
+          export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=http.https://github.com/.extraheader
+          export GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $basic"
+          for site in $SITES; do
+            work=$RUNNER_TEMP/stats/stats-$site
+            [ -f "$work/index.json" ] || { echo "::error::the run kept no index for $site's files"; exit 1; }
+            git -C "$work" init -q -b "_stats-$site"
+            git -C "$work" add -A
+            git -C "$work" -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+              commit -q -m "$site's development statistics files, generation $(jq .generation "$work/index.json") (gather filing run $GITHUB_RUN_ID)"
+            git -C "$work" push -q -f "https://github.com/$REPO.git" "HEAD:refs/heads/_stats-$site"
+            echo "- _stats-$site: generation $(jq .generation "$work/index.json"), $(git -C "$work" ls-files | wc -l) files" >> "$GITHUB_STEP_SUMMARY"
+          done
+      # The folds are in the run's artifacts only. The next filing folds the same days into the files the
+      # branch still holds, so nothing is lost but the ledger may name a batch twice.
+      - name: tell a person the statistics files were not written
+        if: ${{ failure() }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          # Who an issue for a person is assigned to as it opens (#6078, docs/repository-secrets.md).
+          ASSIGNEES: ${{ vars.HUMAN_ALERT_ASSIGNEES }}
+          SERVER: ${{ github.server_url }}
+        run: |
+          set -euo pipefail
+          {
+            echo "Gather filing run [$GITHUB_RUN_NUMBER]($SERVER/$REPO/actions/runs/$GITHUB_RUN_ID) folded days into the sites' statistics files and could not write them back to \`_stats-<site>\` (R8150002)."
+            echo
+            echo "Run its \`stats\` job again (Re-run failed jobs) while its \`stats-<site>\` artifacts last (3 days); otherwise the next filing folds the same days again."
+          } > "$RUNNER_TEMP/stats.md"
+          sh training/gather-alert.sh "$GATHER_STATS_TITLE" "$RUNNER_TEMP/stats.md" >> "$GITHUB_STEP_SUMMARY"
 
   # R6020000: the gather ledger's line for each batch `file` folded, appended to the month of its day
   # on the data branch (.github/ci/pipeline_data.py). A job of its own, so the token that may write
