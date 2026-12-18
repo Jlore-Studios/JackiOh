@@ -53383,9 +53383,10 @@
       "stop_requested": false,
       "strike_log": [
         "`claude-3` (claude, opus) rejected it: `spec/rulings/R8016000.md:10`: The ruling and its pending paragraph say the music budget goes to 63 MiB, but the code sets it to 64 MiB, so the spec contradicts ",
-        "CI still failed after 1 fix(es)"
+        "CI still failed after 1 fix(es)",
+        "CI still failed after 2 fix(es)"
       ],
-      "strikes": 2,
+      "strikes": 3,
       "taken_asks": [],
       "verdict_rounds": 3
     },
