@@ -63270,16 +63270,13 @@
     "what": "revise #8240 on claude-4"
   },
   "last_sweep": {
-    "at": "2026-12-18T11:39:35Z",
+    "at": "2026-12-18T11:53:04Z",
     "notes": [
-      "#8257 needs a plan",
-      "#8258 needs a plan",
-      "delivered build #8252 on claude-4 (run 50282144063): built",
-      "started review #8260 on claude-4 (run 50288495093)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` is busy; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #8008 behind #8240 (`apps/web/src/fx/cards/vainglorious.json5`), until 05:53 at most; #8014 behind #8256 (`apps/web/scripts/music/intros/cards/spell.mjs`, `apps/web/scripts/music/intros/cards/unit.mjs`, `apps/web/scripts/music/intros/index.mjs` and 5 more), until 05:53 at most; #8015 behind #8256 (`apps/web/scripts/music/intros/index.mjs`, `apps/web/src/audio/music-cards.json`, `apps/web/src/audio/music-manifest.json` and 3 more), until 05:59 at most; #8245 behind #8091 and #8215 (`crates/engine/src/testkit/invariants.rs`), until 06:36 at most; #8253 behind #8228 (being built now), #8229 (being built now) and #8239 (`apps/web/src/routes/stats.tsx`, `apps/web/src/routes/stats.test.tsx`), until 07:06 at most",
-      "#8258: typed it Task",
-      "#8257: typed it Task",
-      "runner gate: started 0 of 8 waiting run(s); 8 wait for room (62 of 57 runner(s) held or promised); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.), nor by force (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/force-cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
+      "delivered review #8260 on claude-4 (run 50288495093): approved",
+      "started review #8209 on claude-8 (run 50290147336)",
+      "started revise #8240 on claude-4 (run 50290308887)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` is busy; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #8015 behind #8256 (`apps/web/scripts/music/intros/index.mjs`, `apps/web/src/audio/music-cards.json`, `apps/web/src/audio/music-manifest.json` and 3 more), until 05:59 at most; #8245 behind #8091 and #8215 (`crates/engine/src/testkit/invariants.rs`), until 06:36 at most; #8253 behind #8228 (being built now), #8229 (being built now) and #8239 (`apps/web/src/routes/stats.tsx`, `apps/web/src/routes/stats.test.tsx`), until 07:06 at most",
+      "runner gate: started 1 of 7 waiting run(s) (run 50284868452 on bot/issue-8199, 27 job(s)); 6 wait for room (60 of 57 runner(s) held or promised); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.), nor by force (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/force-cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -63983,7 +63980,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-18T11:39:35Z",
+  "loop_tick": "2026-12-18T11:53:04Z",
   "machine_disk": {
     "issue": null,
     "reading": {
