@@ -62987,16 +62987,12 @@
       "failures": 0,
       "file_wait": {
         "behind": [
-          7948,
-          7962
+          7948
         ],
-        "building": [
-          7962
-        ],
+        "building": [],
         "ends": "2026-12-18T16:05:01Z",
         "paths": [
-          "apps/web/src/game/Result.tsx",
-          "apps/web/README.md"
+          "apps/web/src/game/Result.tsx"
         ],
         "since": "2026-12-18T14:05:01Z"
       },
