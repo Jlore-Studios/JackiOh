@@ -59590,6 +59590,13 @@
     "8191": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-18T04:25:38Z",
+        "difficulty": "medium",
+        "provider": "muse-3",
+        "tier": "medium",
+        "why": "no hard line holds: one server check plus its sole caller's gate is a call-site agreement, with no engine, AI, migration, or large file count"
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
