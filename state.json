@@ -65782,6 +65782,13 @@
     "8317": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-18T20:39:13Z",
+        "difficulty": "medium",
+        "provider": "claude-3",
+        "tier": "medium",
+        "why": "No rule line holds: this is a CI shell script and its test, not the engine, the AI, a migration or a cross-crate change. The failed run's log is out of the bot's reach, so the plan asks a person for it."
+      },
       "kind": "build",
       "live": "planning",
       "owner": "claude-3",
