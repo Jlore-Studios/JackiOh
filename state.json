@@ -59424,6 +59424,13 @@
     "8184": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-18T03:26:26Z",
+        "difficulty": "medium",
+        "provider": "muse-4",
+        "tier": "medium",
+        "why": "rule 1 (engine rules) does not trigger: the change edits only a spec table cell and an engine test, never crates/engine/src itself, and no other hard line holds"
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
