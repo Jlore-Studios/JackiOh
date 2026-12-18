@@ -1,4 +1,4 @@
-// A prompt's options are dragged as well as clicked (`./OptionDrag.tsx`, R658): a press past
+// A prompt's options dragged as well as clicked (`./OptionDrag.tsx`, R658): a press past
 // the threshold lifts the option, a release outside the panel clicks it. The drags are proved
 // through the prompt suites; here the layer's idle mount is pinned.
 
@@ -9,7 +9,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { __resetSettingsForTests } from "../../settings/index.ts";
 import OptionDrag from "./OptionDrag.tsx";
 
-/** `requestAnimationFrame` held until a test flushes it, as `DragLayer.raf.test.tsx` holds it. */
 let frames: Map<number, FrameRequestCallback>;
 let nextFrame = 1;
 
@@ -83,7 +82,6 @@ describe("#7502 the option ghost", () => {
     expect(ghost.style.left).toBe("");
     expect(ghost.style.top).toBe("");
 
-    // A move that changes nothing but the pointer rides the frame tick: the write lands on flush.
     fireEvent.pointerMove(window, { pointerId: 1, clientX: 320, clientY: 120 });
     expect(frames.size).toBe(1);
     flushFrames();
@@ -94,7 +92,7 @@ describe("#7502 the option ghost", () => {
   });
 });
 
-describe("#8299 the option ghost rides the frame tick, not a render per move", () => {
+describe("#8299 the option ghost rides the frame tick", () => {
   let commits = 0;
 
   function setup(): HTMLElement {
@@ -142,20 +140,16 @@ describe("#8299 the option ghost rides the frame tick, not a render per move", (
   it("#8299 thirty option moves coalesce into one frame write, and the latest wins", () => {
     const option = setup();
     press(option);
-    // Outside the panel, so the drop stays valid while the pointer roams.
     move(300, 100);
     expect(screen.getByTestId("drag-option-ghost")).toHaveAttribute("data-valid", "true");
     commits = 0;
 
-    // Thirty moves in one frame, none of them changing what the drop would do.
     for (let step = 1; step <= 30; step += 1) move(300 + step, 100 + step);
-    // One frame was scheduled no matter how many moves arrived.
     expect(frames.size).toBe(1);
     expect(commits).toBe(0);
     flushFrames();
     expect(frames.size).toBe(0);
 
-    // The tick wrote the latest pointer straight to the ghost, with no render between.
     const ghost = screen.getByTestId("drag-option-ghost");
     expect(ghost.style.translate).toBe("330px 130px");
     expect(ghost.style.left).toBe("");
@@ -171,7 +165,6 @@ describe("#8299 the option ghost rides the frame tick, not a render per move", (
     expect(frames.size).toBe(1);
     commits = 0;
 
-    // Back over the panel: what the drop would do changes, so the ghost renders the flip itself.
     move(300, 400);
     expect(frames.size).toBe(0);
     expect(commits).toBe(1);

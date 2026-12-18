@@ -18,7 +18,6 @@ import { CraftEditor } from "./CraftEditor.tsx";
 import { HAT_LABELS } from "./recipe.ts";
 import { resetLocaleForTests, setLocale } from "../../i18n/i18n.ts";
 
-/** `requestAnimationFrame` held until a test flushes it, as `DragLayer.raf.test.tsx` holds it. */
 let frames: Map<number, FrameRequestCallback>;
 let nextFrame = 1;
 
@@ -502,7 +501,6 @@ describe("#7542 the craft ghost follows the pointer on translate", () => {
       expect(ghost?.style.translate).toBe("60px 60px");
       expect(ghost?.style.left).toBe("");
       expect(ghost?.style.top).toBe("");
-      // Another move rides the frame tick: the write lands on flush, still never `left`/`top`.
       fireEvent.pointerMove(window, { pointerId: 1, clientX: 90, clientY: 40 });
       expect(frames.size).toBe(1);
       flushFrames();
@@ -521,13 +519,10 @@ describe("#7542 the craft ghost follows the pointer on translate", () => {
   });
 });
 
-// #8299: the palette ghost rides the frame tick, not a render per move: many moves in one frame
-// schedule one write and no commit, and the flush lands on the latest pointer.
 describe("#8299 the palette ghost rides the frame tick", () => {
   function dragPalette(): void {
     const palette = screen.getByRole("button", { name: /^Heal your hero ·/ });
     fireEvent.pointerDown(palette, { pointerType: "mouse", pointerId: 1, clientX: 10, clientY: 10 });
-    // Past the 8px threshold the lift renders once and shows the ghost at the pointer.
     fireEvent.pointerMove(window, { pointerId: 1, clientX: 60, clientY: 60 });
     const ghost = document.querySelector(".craft-ghost") as HTMLElement | null;
     expect(ghost).not.toBeNull();
@@ -550,7 +545,6 @@ describe("#8299 the palette ghost rides the frame tick", () => {
     dragPalette();
     commits = 0;
 
-    // Thirty moves in one frame: one frame scheduled, no commit between moves.
     for (let step = 1; step <= 30; step += 1) {
       fireEvent.pointerMove(window, { pointerId: 1, clientX: 60 + step, clientY: 60 + step });
     }
@@ -559,7 +553,6 @@ describe("#8299 the palette ghost rides the frame tick", () => {
     flushFrames();
     expect(frames.size).toBe(0);
 
-    // The tick wrote the latest pointer straight to the ghost, with no render between.
     const ghost = document.querySelector(".craft-ghost") as HTMLElement | null;
     expect(ghost).not.toBeNull();
     expect(ghost?.style.translate).toBe("90px 90px");
@@ -613,7 +606,6 @@ describe("#8299 the palette ghost rides the frame tick", () => {
     expect(() => flushFrames()).not.toThrow();
     expect(document.querySelector(".craft-ghost")).toBeNull();
 
-    // The next click is not swallowed: the effect snaps under the hat.
     fireEvent.click(screen.getByRole("button", { name: /^Heal your hero ·/ }));
     expect(screen.getByLabelText("Heal your hero 1 under When cast")).toBeInTheDocument();
   });

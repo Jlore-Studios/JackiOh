@@ -160,7 +160,6 @@ export function CraftEditor(props: { pending: PendingPromptView; onAction: (body
   const suppressClick = useRef(false);
   const dragMoved = useRef(false);
   const dragStart = useRef<{ x: number; y: number; pointerId: number; payload: DragPayload } | null>(null);
-  // #8299: the frame tick writes the ghost's position straight to this node, with no render.
   const ghostRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
@@ -251,11 +250,9 @@ export function CraftEditor(props: { pending: PendingPromptView; onAction: (body
   useEffect(() => {
     if (dragStart.current === null) return;
     const start = dragStart.current;
-    /** #8299: the frame scheduled for the ghost, and the latest pointer it will write. */
     let raf: number | null = null;
     let pendingPointer: { x: number; y: number } | null = null;
 
-    /** #8299: the frame tick: the latest move wins, stale moves are dropped, with no render. */
     function flushFrame(): void {
       raf = null;
       const pointer = pendingPointer;
@@ -265,12 +262,10 @@ export function CraftEditor(props: { pending: PendingPromptView; onAction: (body
       ghost.style.translate = `${pointer.x}px ${pointer.y}px`;
     }
 
-    /** #8299: one scheduled frame at a time; the lift's render shows the ghost, the tick moves it. */
     function scheduleFrame(pointer: { x: number; y: number }): void {
       pendingPointer = pointer;
       if (raf !== null) return;
       if (typeof window.requestAnimationFrame !== "function") {
-        // A harness without a frame clock: write the latest pointer at once, still with no render.
         flushFrame();
         return;
       }
@@ -295,14 +290,12 @@ export function CraftEditor(props: { pending: PendingPromptView; onAction: (body
       if (Math.abs(event.clientX - start.x) <= 8 && Math.abs(event.clientY - start.y) <= 8) return;
       const pointer = { x: event.clientX, y: event.clientY };
       if (!dragMoved.current) {
-        // The first move past the threshold: the one render that shows the ghost at the pointer.
         dragMoved.current = true;
         setDrag((prev) =>
           prev === null ? null : { payload: prev.payload, label: prev.label, x: pointer.x, y: pointer.y, moved: true },
         );
         return;
       }
-      // The ghost is drawn: later moves ride the frame tick, with no render.
       scheduleFrame(pointer);
     }
     function onUp(event: PointerEvent): void {
@@ -785,7 +778,6 @@ export function CraftEditor(props: { pending: PendingPromptView; onAction: (body
           </button>
         </footer>
       </div>
-      {/* The lift's own position; the frames after it write the node, and a render leaves that alone (this prop is unchanged). */}
       {drag?.moved === true && <div ref={ghostRef} className="craft-ghost" style={{ translate: `${drag.x}px ${drag.y}px` }}>{drag.label}</div>}
     </div>
   );

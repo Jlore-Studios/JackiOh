@@ -51,7 +51,6 @@ function nameOf(option: HTMLElement): string {
 
 export default function OptionDrag(): ReactElement | null {
   const [drawn, setDrawn] = useState<Flight | null>(null);
-  // #8299: the frame tick writes the ghost's position straight to this node, with no render.
   const ghostRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
@@ -60,12 +59,9 @@ export default function OptionDrag(): ReactElement | null {
     let flight: Flight | null = null;
     /** Armed when a drag ends: the click the release produces is not a second click. */
     let swallowClick = false;
-    /** #8299: the latest pointer waiting for its frame write; stale moves are dropped. */
     let pendingPointer: Point | null = null;
-    /** #8299: one scheduled frame at a time, as the board's drag schedules its own. */
     let raf: number | null = null;
 
-    /** #8299: the frame tick: the latest move wins, stale moves are dropped, with no render. */
     function flushPointer(): void {
       raf = null;
       const ending = flight;
@@ -76,12 +72,10 @@ export default function OptionDrag(): ReactElement | null {
       ghost.style.translate = `${pointer.x}px ${pointer.y}px`;
     }
 
-    /** #8299: one scheduled frame at a time; a render re-syncs the node and the tick continues. */
     function schedulePointer(pointer: Point): void {
       pendingPointer = pointer;
       if (raf !== null) return;
       if (typeof window.requestAnimationFrame !== "function") {
-        // A harness without a frame clock: write the latest pointer at once, still with no render.
         flushPointer();
         return;
       }
@@ -133,12 +127,10 @@ export default function OptionDrag(): ReactElement | null {
         if (event.pointerId !== flight.pointerId) return;
         const valid = !overPanel(flight.option, pointer);
         if (valid !== flight.valid) {
-          // What the drop would do changed: render once, and drop a tick holding the older pointer.
           cancelPointer();
           flight = { ...flight, pointer, valid };
           setDrawn(flight);
         } else {
-          // Only the pointer moved: the frame tick writes it, with no render.
           flight = { ...flight, pointer };
           schedulePointer(pointer);
         }
