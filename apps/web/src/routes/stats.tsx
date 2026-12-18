@@ -18,8 +18,7 @@
 // R7324000: a dev account also gets the Experimental tab, Decisiveness, Win rate and an Advanced disclosure for the
 // rest (R1994000's games panel among them). R7324001: every card shows its AI competence,
 // R8228000: and so does every Experimental row. The
-// Cards tab's Advanced Tokens group (R8229000) hides the cards made during a game, adds them to the deck rows or lists
-// them alone (R2089000, R3324002, R4155000, R4083000); a figure a token has none of reads "—". The page's one-of choices are
+// Cards tab's Advanced Tokens group (R8229000) hides, adds or lists alone the cards made during a game. The page's one-of choices are
 // Segmented groups (R3324003) and its on/off controls switches (R7324002). The card drill-down shows the faces (a full-art card's still Epic while
 // the Full-art cards setting is on, R3011000), patch history, turn curve and co-played synergy. R3838000: its
 // "Show card text" button, the Almanac's, prints every face's words, no full art (cardText.tsx). R3887000: the
@@ -328,10 +327,7 @@ function setPercent(rate: number, signed = false): string {
 
 type TabKey = "cards" | "sets" | "players" | "experimental";
 const TAB_KEYS: readonly TabKey[] = ["cards", "sets", "players", "experimental"];
-/**
- * R8229000: whether the Cards tab lists the tokens, the Tokens and the Other created cards: Hide (the deck cards
- * alone, the default), Show (both together) or Only (the tokens alone). `?tokens=show|only`; Hide leaves it out.
- */
+/** R8229000: the Tokens group: Hide (default), Show (with the deck cards) or Only. `?tokens=show|only`. */
 type TokensMode = "hide" | "show" | "only";
 const TOKENS_MODES: readonly TokensMode[] = ["hide", "show", "only"];
 const TOKENS_LABELS: Record<TokensMode, string> = { hide: "Hide", show: "Show", only: "Only" };
@@ -341,7 +337,7 @@ const TOKENS_TESTIDS: Record<TokensMode, string> = {
   only: statsTestid.tokensOnly,
 };
 
-/** R8229000: the mode an address asks for; an old `?tab=tokens` is Only, none or an unknown value is Hide. */
+/** R8229000: an old `?tab=tokens` is Only, none or an unknown value is Hide. */
 function tokensModeOf(params: URLSearchParams): TokensMode {
   if (params.get("tab") === "tokens") return "only";
   const asked = params.get("tokens");
@@ -394,15 +390,12 @@ const PLAYER_COLUMNS: StatsColumns = { ...DEV_COLUMNS, decisiveness: false, winR
 
 const NO_TRAITS: readonly CardTrait[] = [];
 
-/** R8229000: a row's key: a Created card may share its id with a deck card, and Show lists both. */
+/** R8229000: a Created card may share a deck card's id. */
 function rowKey(card: CardRow): string {
   return `${card.created === true ? "created" : "deck"}:${card.id}`;
 }
 
-/**
- * R8229000: a row of the Cards table: a deck card, or a token (a Created card) the Tokens group adds, which has no win
- * rate and no play rate.
- */
+/** R8229000: a deck card's row, or a token's, which has no win rate or play rate. */
 type CardRow = Omit<PublicCardStat, "winRate" | "playRate"> & {
   winRate: number | null;
   playRate: number | null;
@@ -1756,9 +1749,7 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
     [sortCol, sortCards, unsortedCards, filteredCards],
   );
 
-  // R2089000: the Created cards the search box asks for, as it asks for the deck rows, and R4083000 the keyword;
-  // R8229000: each as a row of the Cards table, with no win rate or play rate; the Tokens group adds them to the
-  // deck rows or lists them alone, `filteredCards` staying what Experimental reads.
+  // R2089000, R4083000, R8229000: the Created cards as rows, `filteredCards` staying what Experimental reads.
   const tokenRows = useMemo<CardRow[]>(
     () =>
       (cardStatsData?.created ?? [])

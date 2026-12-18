@@ -3594,7 +3594,6 @@ describe("R2089000 R3324002 R8229000 the Created cards and the Tokens group", ()
   /** A Created copy of a deck card. */
   const COPY = { ...created("core-001", "Spark Pup", 30), tier: "C", adjustedWinRate: 0.49 };
 
-  /** Answers the card statistics with `body`. */
   function serveCards(body: unknown): void {
     vi.stubGlobal(
       "fetch",
@@ -3606,7 +3605,6 @@ describe("R2089000 R3324002 R8229000 the Created cards and the Tokens group", ()
     );
   }
 
-  /** The table's rows' card ids and cells. */
   function rowsOf(table: HTMLElement): { ids: (string | null)[]; cells: string[][] } {
     const rows = [...table.querySelectorAll("tbody tr")];
     return {
@@ -4179,7 +4177,6 @@ describe("R4673000 R4673001 the Face control", () => {
     asDev();
   });
 
-  /** The mock cards with each face's figures over them, read against `tiers`, with `created` for the Tokens group. */
   function faced(rows: Record<string, object>, tiers: object, created: object[]) {
     return {
       ...MOCK_CARD_STATS_PROVISIONAL,
@@ -4318,7 +4315,6 @@ describe("R4673000 R4673001 the Face control", () => {
     expect(pressed()).toEqual(["false", "false", "true"]);
     await waitFor(() => expect(new URLSearchParams(window.location.search).get("face")).toBe("radiant"), SLOW);
 
-    // R8229000: the tokens the Tokens group lists are read on the face pressed too, and the address keeps it.
     fireEvent.click(screen.getByTestId(statsTestid.tokensOnly));
     await screen.findByTestId(statsTestid.cardsTable, undefined, SLOW);
     expect(pressed()).toEqual(["false", "false", "true"]);
@@ -4421,7 +4417,6 @@ describe("R4673000 R4673001 the Face control", () => {
     await waitFor(() => expect(gridTier("core-003")).toHaveTextContent("S"), SLOW);
     expect(gridTier("core-001")).toHaveTextContent("A");
 
-    // R8229000: the token rows follow it as well.
     fireEvent.click(screen.getByTestId(statsTestid.viewTable));
     fireEvent.click(screen.getByTestId(statsTestid.tokensOnly));
     await screen.findByTestId(statsTestid.cardsTable, undefined, SLOW);
@@ -4982,7 +4977,6 @@ describe("R4678000 R4678001 the Experimental tab and its Running view", () => {
     expect(within(cards).getByRole("columnheader", { name: /^Adjusted/ })).toHaveAttribute("aria-sort", "descending");
     expect(address().get("sort")).toBe("iteration");
 
-    // R8229000: with the tokens listed, the Cards tab reads Iteration as Adjusted too.
     await openAdvanced();
     fireEvent.click(screen.getByTestId(statsTestid.tokensOnly));
     expect(screen.getByTestId(statsTestid.sortSelect)).toHaveValue("adjustedWinRate");

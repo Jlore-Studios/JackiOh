@@ -1,7 +1,6 @@
 // The sort the Cards tab's table and Running and Versions share (§9.11, R2089000, R3184002): a row sorts by the one
 // sort kept in the address, Tier by tier fit (R3184001), a row with no figure last either way (R4082000, R4083000,
-// R5037000, R5033000, R5479000); `SortHeader` is a sortable table header. R8229000: the Tokens group's rows, the Created
-// cards, are rows of the Cards table, so the panel that drew them is gone.
+// R5037000, R5033000, R5479000); `SortHeader` is a sortable table header. R8229000: Created cards are rows of the Cards table.
 
 import type { ReactElement } from "react";
 import type { PublicCreatedStat, PublicIterationSortKey, PublicStatsTiers } from "../net/api.ts";

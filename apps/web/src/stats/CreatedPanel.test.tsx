@@ -1,6 +1,5 @@
 // The sort the Cards tab's rows and Running and Versions share (§9.11, R2089000): by every column (R3184002), Tier and
-// Adjusted from the floor (R4082000), tier fit (R4083000), Decisiveness (R4552004) and AI competence (R7324001). R8229000:
-// the Created cards are rows of the Cards table, which the page's own tests (routes/stats.test.tsx) draw.
+// Adjusted from the floor (R4082000), tier fit (R4083000), Decisiveness (R4552004) and AI competence (R7324001).
 
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
