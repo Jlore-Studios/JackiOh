@@ -64201,24 +64201,13 @@
       "taken_asks": [],
       "verdict_rounds": 0,
       "votes": {
-        "approvals": [
-          "muse"
-        ],
+        "approvals": [],
         "builder": "claude",
         "built_by": "claude-1",
         "rejections": [],
-        "reviews": [
-          {
-            "family": "muse",
-            "provider": "muse-2",
-            "run": "50384082240",
-            "tier": "medium"
-          }
-        ],
-        "sha": "add7cecc9b3b60ad7da9c2ce3509d79382a2fd7b",
-        "tiers": {
-          "muse": "medium"
-        }
+        "reviews": [],
+        "sha": "206684f8b883b15297757417b2048da9362b1b6c",
+        "tiers": {}
       }
     },
     "8285": {
