@@ -61313,6 +61313,7 @@
         "by": "`claude` (medium)",
         "sha": "daebae32c1d77b91217a65aa93669893c913c7d8"
       },
+      "closed_at": "2026-12-18T20:48:12Z",
       "cross_rounds": 0,
       "died": 0,
       "difficulty": "medium",
@@ -61325,6 +61326,7 @@
       "last_findings": [],
       "live": "reviewing",
       "merge_owner": "claude-7",
+      "merged": true,
       "pending_request": false,
       "provider": "claude-7",
       "question": "",
