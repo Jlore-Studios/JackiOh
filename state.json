@@ -883,12 +883,12 @@
         false,
         false,
         false,
-        false,
         true,
         false,
         false,
         false,
-        true
+        true,
+        false
       ]
     },
     "catalog": {
@@ -1061,12 +1061,12 @@
     },
     "web tests": {
       "recent": [
-        true,
         false,
         false,
         true,
         true,
         true,
+        false,
         false,
         false,
         false,
