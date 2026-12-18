@@ -85849,12 +85849,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "8185": {
-        "at": "2026-12-18T03:21:34Z",
-        "why": "Row 92 at spec/08-catalog/8.14-felinors-vs-humans.md:117 claims stats count in hand/resolving, but R5237011 and numbers.rs:447 limit stats to the field while costs count everywhere, so the doc fix plus pinning test is sound."
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-12-17T03:35:59Z",
       "2026-12-17T05:16:01Z",
@@ -85932,7 +85927,8 @@
       "2026-12-18T02:40:09Z",
       "2026-12-18T03:09:48Z",
       "2026-12-18T03:09:48Z",
-      "2026-12-18T03:18:06Z"
+      "2026-12-18T03:18:06Z",
+      "2026-12-18T03:21:37Z"
     ],
     "decided": [
       {
