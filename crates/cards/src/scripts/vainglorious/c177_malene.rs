@@ -99,7 +99,7 @@ fn cry(ctx: &mut EffectContext<'_>) -> Vec<Effect> {
     effects
 }
 
-/// R7782010: Wicked Escapade's pick, run at her Death.
+/// R7782010: Wicked Escapade's pick, run at her Death; Royal Amnesty has nothing to land on (R7782012).
 fn death(ctx: &mut EffectContext<'_>) -> Vec<Effect> {
     let picked = ctx
         .self_
@@ -108,8 +108,8 @@ fn death(ctx: &mut EffectContext<'_>) -> Vec<Effect> {
         .and_then(Value::as_str)
         .map(str::to_string);
     match picked {
-        Some(option) => option_effects(ctx, &option),
-        None => vec![],
+        Some(option) if option != AMNESTY => option_effects(ctx, &option),
+        _ => vec![],
     }
 }
 
@@ -236,6 +236,18 @@ mod tests {
             assert_eq!(s.unit_at(P2, 1).damage, 0, "nothing yet");
             s.play(KILL, pick::targets(pick::instance(&malene)));
             assert_eq!(s.unit_at(P2, 1).damage, HIT_DAMAGE, "her Death ran Light Ribbons");
+        }
+
+        #[test]
+        fn r7782012_royal_amnesty_at_her_death_leaves_her_card_clean() {
+            let mut s = played(false, ESCAPADE);
+            s.answer(pick::mode(AMNESTY));
+            let malene = s.unit_at(P1, 1);
+            s.state_mut().players[P1].mana.current = 10;
+            s.play(KILL, pick::targets(pick::instance(&malene)));
+            let card = s.card(&malene.id);
+            assert_eq!((card.buffs.attack, card.buffs.health), (0, 0), "no +4/+4: {card:?}");
+            assert!(!card.granted_keywords.contains(&Keyword::DivineShield), "no Divine Shield");
         }
     }
 

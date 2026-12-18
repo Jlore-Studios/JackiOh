@@ -1265,7 +1265,20 @@ fn announced_zone(state: &GameState, run: &PlayRun, card: &CardInstance) -> Opti
     if run.cast != Some(true) && run.replaced != Some(true) {
         return run.zone;
     }
-    cast_zone(state, run.player, card)
+    // R449: read as step 4 lands it, step 2's held zones released (`place_card`).
+    let held: Vec<ZoneSlot> = run
+        .zone
+        .into_iter()
+        .chain(run.giga_zones.iter().flatten().copied())
+        .collect();
+    if held.is_empty() {
+        return cast_zone(state, run.player, card);
+    }
+    let mut landing = state.clone();
+    for slot in held {
+        release_zone(&mut landing, slot);
+    }
+    cast_zone(&landing, run.player, card)
 }
 
 /// R70, R64, R3546000: where a cast or replacing card lands, read by its announce and its landing (R5966000).

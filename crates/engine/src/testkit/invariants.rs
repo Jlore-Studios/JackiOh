@@ -1909,6 +1909,7 @@ struct TextRecord {
     unit_text: Option<Value>,
     granted_keywords: Vec<Keyword>,
     grants: Option<Vec<Grant>>,
+    bulwarked: bool,
 }
 
 impl TextRecord {
@@ -1925,6 +1926,7 @@ impl TextRecord {
                 .cloned(),
             granted_keywords: card.granted_keywords.clone(),
             grants: card.grants.clone(),
+            bulwarked: card.memory.contains_key(crate::effects::lanes::BULWARK_KEY),
         }
     }
 
@@ -1958,7 +1960,11 @@ impl TextRecord {
     fn differing(&self, now: &TextRecord, kept: &[&Keyword], own_def: &str) -> Vec<&'static str> {
         held_names(&[
             (self.def_id != now.def_id, "defId"),
-            (self.vanilla != now.vanilla, "vanilla"),
+            // R7770011: a fading bulwark gives the text back.
+            (
+                self.vanilla != now.vanilla && !(self.bulwarked && !now.bulwarked),
+                "vanilla",
+            ),
             (
                 self.tuning != now.tuning
                     && !kept_grants_only(self.tuning.as_ref(), now.tuning.as_ref(), kept),
@@ -5989,7 +5995,12 @@ impl InvariantMonitor {
         let immutable = self.immutable_step.take();
         let lying = self.lying_step.take();
         let draws = crate::testkit::seams::take_target_draws();
-        let hook_runs = crate::testkit::seams::take_hook_runs();
+        // In Duos, only the duel whose attack was forecast takes the hook runs (R5453000).
+        let hook_runs = if kept.is_some() {
+            crate::testkit::seams::take_hook_runs()
+        } else {
+            Vec::new()
+        };
         let mut found: Vec<String> = Vec::new();
         // R1829000: the turn the action began on; an uncovering inside it happened on a turn from here on.
         let began_on = self.turn;
@@ -7113,6 +7124,24 @@ mod tests {
         assert_eq!(mana_faults(&state), Vec::<String>::new(), "100 is held");
         state.players[PlayerId::P1].mana.current = -1;
         assert_eq!(mana_faults(&state).len(), 1, "below 0 is a fault");
+    }
+
+    #[test]
+    fn r5453000_a_duos_duel_with_no_forecast_leaves_the_hook_runs() {
+        let state = crate::testkit::duos_scenario::duos_scenario("r5453000-duos", test_decks(), None);
+        let mut monitor = create_duos_invariant_monitor(&state);
+        crate::testkit::seams::start_hook_runs();
+        {
+            let mut duel = state.duels[1].clone();
+            let seed = duel.seed.clone();
+            let mut events: Vec<GameEvent> = Vec::new();
+            let mut rng = crate::rng::Rng::new(&seed, 0);
+            let sink = crate::script::EngineSink::new(&mut duel, &mut events, &mut rng);
+            let attack = crate::testkit::seams::HookRunKind::AttackHook(crate::combat::ALLY_ATTACKS_WORK);
+            crate::testkit::seams::record_hook_run(&sink, "c1", attack);
+        }
+        monitor.after(&[], &state);
+        assert_eq!(crate::testkit::seams::take_hook_runs().len(), 1);
     }
 
     #[test]

@@ -7215,6 +7215,7 @@ mod i22 {
 mod i23 {
     use super::*;
     use jackioh_engine::effects;
+    use jackioh_engine::effects::lanes::BULWARK_KEY;
     use jackioh_engine::subsystems::unit_text::UNIT_TEXT_KEY;
     use jackioh_engine::testkit::seams::{
         GameStep, RunCard, RunSpan, RunStream, close_stream, open_stream, push_stream, start_run_record,
@@ -7488,6 +7489,28 @@ mod i23 {
                 );
             }
         }
+    }
+
+    #[test]
+    fn r7770011_i23_a_bulwark_giving_the_text_back_is_no_record_change() {
+        let mut before = playing("r7770011-i23");
+        let id = put_at(&mut before, PLAIN, unit_slot(P2, 1)).id;
+        let before = granted(&before, &id, Keyword::Immutable);
+        let before = edited(&before, &id, |card| {
+            card.vanilla = true;
+            card.memory.insert(BULWARK_KEY.to_string(), json!(true));
+        });
+        let faded = edited(&before, &id, |card| {
+            card.vanilla = false;
+            card.memory.shift_remove(BULWARK_KEY);
+        });
+        assert_eq!(i23(&before, &[], &faded), Vec::<String>::new());
+        let unmarked = edited(&before, &id, |card| card.vanilla = false);
+        only(
+            &i23(&before, &[], &unmarked),
+            &id,
+            &["I23 Immutable record changed", "vanilla"],
+        );
     }
 
     #[test]
