@@ -63706,7 +63706,7 @@
       }
     },
     "8272": {
-      "action": "review",
+      "action": "revise",
       "asks": [],
       "audit_tier": "",
       "ci_early": true,
@@ -63736,7 +63736,7 @@
       "issue": 8009,
       "kind": "revise",
       "last_findings": [],
-      "live": "reviewing",
+      "live": "resolving",
       "merge_owner": "claude-6",
       "pending_request": false,
       "provider": "claude-6",
@@ -63744,7 +63744,7 @@
       "queued_at": "2026-12-18T17:43:21Z",
       "requested_by": "jgoetzmann-bot",
       "round_tier": "medium",
-      "run_id": "50348262498",
+      "run_id": "pending:924f658e-1797615864",
       "runs_on": "ubuntu-latest",
       "session": {
         "action": "revise",
@@ -63764,16 +63764,9 @@
         "run": "50344140626"
       },
       "source": "conflict",
-      "started_at": "2026-12-18T17:20:40Z",
+      "started_at": "2026-12-18T17:45:06Z",
       "stop_requested": false,
       "taken_asks": [],
-      "turn": {
-        "model": "sonnet",
-        "provider": "claude-6",
-        "since": "2026-12-18T17:43:21Z",
-        "until": "2026-12-18T18:13:21Z",
-        "why": "#8240, which it waited behind, closed"
-      },
       "verdict_rounds": 2,
       "votes": {
         "approvals": [
@@ -64985,9 +64978,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-18T17:44:11Z",
+    "at": "2026-12-18T17:45:06Z",
     "url": "",
-    "what": "review #8279 on claude-1"
+    "what": "revise #8272 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-18T17:36:39Z",
