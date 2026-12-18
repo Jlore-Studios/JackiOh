@@ -87,7 +87,11 @@ grants: Array<RichText>,
 /**
  * The collection's text for this face when the face in play prints something else.
  */
-printed: RichText | null, brittle: number | null, temporary: number | null, element: CardElement | null, tuning: FaceTuning | null, tuningChips: Array<TuningChip>, enchantments: Array<Enchantment>, animated: AnimatedFace | null, berserk: boolean, frozen: boolean, dormant: DormantFace | null, frozenForever: boolean, starship: StarshipFace | null, 
+printed: RichText | null, brittle: number | null, temporary: number | null, element: CardElement | null, 
+/**
+ * R7771000: the rank badge's number, while a ranked Field Spell stands.
+ */
+rank: number | null, tuning: FaceTuning | null, tuningChips: Array<TuningChip>, enchantments: Array<Enchantment>, animated: AnimatedFace | null, berserk: boolean, frozen: boolean, dormant: DormantFace | null, frozenForever: boolean, starship: StarshipFace | null, 
 /**
  * R5050000: a unit holding gear, as a Starship lists its pieces: the card the gear was equipped into,
  * whose name and text the face prints, and the gear; absent otherwise.

@@ -861,6 +861,15 @@ export const ANIMATIONS: { [K in GameEventType]: AnimationRow<K> } = {
     fx: { recipe: "shuffle" },
     target: (e, view) => animTestid.library(sideOf(view, e.player)),
   },
+  // R7760020: a Disenchant drops the card from its owner's hand into their graveyard, drawn as a
+  // discard is (it is none, R7760021); the `enteredGraveyard` after it pulses the pile.
+  disenchanted: {
+    animation: "jk-discard-drop",
+    durationMs: 300,
+    testid: "graveyard-<side>",
+    fx: { recipe: "discard" },
+    target: (e, view) => instanceOrPile(view, e.instanceId, animTestid.graveyard(sideOf(view, e.player))),
+  },
   // R1840005: the Credits count ticks by the hero, as the Jade Counter's does.
   marketCreditsChanged: {
     animation: "jk-badge-tick",
@@ -978,12 +987,27 @@ export const ANIMATIONS: { [K in GameEventType]: AnimationRow<K> } = {
     testid: "hero-<side>",
     target: (e, view) => testid.hero(sideOf(view, e.player)),
   },
+  // R7781009: a crit roll settled; a marker (the hit shows the crit).
+  critRolled: {
+    animation: "jk-loss-pop",
+    durationMs: 0,
+    testid: "hero-<side>",
+    target: (e, view) => testid.hero(sideOf(view, e.player)),
+  },
   // R5865990: the moved Unit slides.
   unitMoved: {
     animation: "jk-lane-slide",
     durationMs: 400,
     testid: "card-<instanceId>",
     target: (e, view) => locateInstance(view, e.instanceId),
+  },
+  // R7769005: a resource other than mana was gained: a marker for a watcher, resolved at once as
+  // `hookResolving` is; the count's own event (Credits, Jade, a card to hand, the shop) animates.
+  resourceGained: {
+    animation: "jk-loss-pop",
+    durationMs: 0,
+    testid: "hero-<side>",
+    target: (e, view) => testid.hero(sideOf(view, e.player)),
   },
 };
 

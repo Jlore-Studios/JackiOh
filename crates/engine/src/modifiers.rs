@@ -269,6 +269,17 @@ pub fn turn_ends_of(state: &GameState, player: PlayerId) -> Option<&TurnEndsModi
     None
 }
 
+/// R7767007: `player`'s frozen hero, by its source, while one is live.
+pub fn hero_frozen_of(state: &GameState, player: PlayerId) -> Option<Option<String>> {
+    state.players[player]
+        .mods
+        .iter()
+        .find_map(|modifier| match &modifier.kind {
+            ModifierKind::HeroFrozen { by_instance_id } => Some(by_instance_id.clone()),
+            _ => None,
+        })
+}
+
 /// B5 E10, R456: end `player`'s turn after `actionsLeft` more main-phase actions (0: after the current one),
 /// on their own turn only and before it ends; a second rider keeps the sooner end and names its card.
 pub fn cut_turn_short(
@@ -419,6 +430,43 @@ pub fn add_launch_watch(
         ModifierKind::LaunchWatch {
             resume,
             label: label.to_string(),
+        },
+    )
+}
+
+/// R7783003.
+pub fn add_disenchant_watch(
+    sink: &mut EngineSink<'_>,
+    player: PlayerId,
+    resume: Resume,
+    label: &str,
+) -> PlayerModifier {
+    add_modifier(
+        sink,
+        player,
+        ModifierExpiry::Never,
+        ModifierKind::DisenchantWatch {
+            resume,
+            label: label.to_string(),
+        },
+    )
+}
+
+pub fn add_crit_watch(
+    sink: &mut EngineSink<'_>,
+    player: PlayerId,
+    resume: Resume,
+    label: &str,
+) -> PlayerModifier {
+    add_modifier(
+        sink,
+        player,
+        ModifierExpiry::Never,
+        ModifierKind::CritWatch {
+            resume,
+            label: label.to_string(),
+            turn: None,
+            answered: None,
         },
     )
 }

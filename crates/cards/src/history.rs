@@ -2687,6 +2687,11 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
         "fragment:remove-evolve-and-the-swarm-tag",
         crate::scripts::stinkyscape_plus::t_ai_05::script_before_7619,
     ),
+    (
+        crate::scripts::felinors_vs_humans::c016_1_travertine_stack::ID,
+        "fragment:vainglorious-mechanics-on-shipped-cards",
+        crate::scripts::felinors_vs_humans::c016_1_travertine_stack::script_before_7760,
+    ),
     // #7368: its label and prompt read a literal 2.
     (
         crate::scripts::stinkyscape_plus::c029_grinder_veteran::ID,

@@ -1899,6 +1899,7 @@ pub const DAILY_RECENT_FINISHED: i32 = 10;
 /// depend on this one (CLAUDE.md rule 4).
 pub const KEYWORD_LINE_ORDER: &[KeywordKind] = &[
     KeywordKind::Tradable,
+    KeywordKind::Disenchant,
     KeywordKind::Flashback,
     KeywordKind::Temporary,
     KeywordKind::Cloaked,

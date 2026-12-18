@@ -127,7 +127,7 @@ import { CardStates } from "./CardStates.tsx";
 import { useArtLive } from "./artLive.ts";
 import { useImmersiveShift } from "./immersive.ts";
 import { slotRarityOf } from "./motionSlots.ts";
-import { t, useLocale } from "../i18n/i18n.ts";
+import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
 import { cosmeticAttributes, useArtMotion, useCosmeticAppearance, useStarshipLook } from "./cosmetics.ts";
 import {
   CARD_DEPTH_STEP_CQW,
@@ -568,6 +568,13 @@ function CardFace({
         {face.element != null && (
           <span className="cf-element" data-testid="card-element" title={t("Element {element}", { element: t(face.element) })}>
             {t(face.element)}
+          </span>
+        )}
+
+        {/* R7771000: the card's rank while a ranked Field Spell stands, a badge under the element chip's place. */}
+        {face.rank != null && (
+          <span className="cf-element cf-rank" data-testid="card-rank" title={t("Rank {rank}", { rank: formatNumber(face.rank) })}>
+            {formatNumber(face.rank)}
           </span>
         )}
 

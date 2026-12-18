@@ -366,6 +366,7 @@ mod r1301_who_sees_it {
             craft_mode: None,
             craft_offer: None,
             streak: None,
+            money: None,
             resume: Resume {
                 def_id: String::new(),
                 hook: "resume".into(),

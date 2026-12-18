@@ -12,8 +12,8 @@ use crate::query::HandSide;
 use crate::rng::Rng;
 use crate::state::{CardInstance, CostRule, EventStay, GameState, PlayRecord};
 use crate::wire::{
-    ActivationSource, CardType, GameEvent, GameEventType, Keyword, ModeDecl, ModePreview, PlayerId,
-    PreviewValue, Rarity, Selection, Tag, TargetDecl, string_union,
+    ActivationSource, AttackHealth, CardType, GameEvent, GameEventType, Keyword, ModeDecl, ModePreview,
+    PlayerId, PreviewValue, Rarity, Selection, Tag, TargetDecl, string_union,
 };
 
 // The sink and the context
@@ -430,6 +430,15 @@ pub struct StaticFlags {
     /// R5865010: cast from its graveyard once it has been discarded (§6.2, `discard_cast.rs`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub cast_on_discard: Option<bool>,
+    /// R7767009 (VG #150 Munion Seed): "Start of turn, even while in hand: gain +A/+H": at the start of its
+    /// controller's turn a hand card gains this for good (`hand_growth.rs`, a hand trigger the engine grants);
+    /// the field half is the script's own start-of-turn hook.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub hand_growth: Option<AttackHealth>,
+    /// R7767000 (VG #155 to #159 Traces): an X cost that can't be paid as itself: no play offers or takes the
+    /// card, from any zone (`cost_rules::why_play_banned`), and no Trace becomes it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub unplayable: Option<bool>,
     /// R5865311 (VG #80.6 Fusatron-3000): "All permanents that cost (N) or less are exiled" while it acts
     /// (`exile_aura.rs`); the declared `exileCost`, else this.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -579,6 +588,22 @@ pub struct StaticFlags {
     /// MD-F12, R1281: how many times the Unit is Upgraded as it lands, read through `buffs`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub stack_base_buffs: Option<i32>,
+    /// R7770001 (VG #149, #189): "End of EITHER player's turn": its End of turn also runs at the end of its
+    /// controller's opponent's turn, on the field or in the backrow (`triggers::queue_each_turn_hooks`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub end_of_each_turn: Option<bool>,
+    /// R7770003 (VG #153.1 Ruptured Ground): a Unit played onto this stack base takes this much damage from
+    /// it as it lands, read through `damage`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub stack_base_damage: Option<i32>,
+    /// R7770004 (VG #151.1 Goo Puddle): a Unit stacked on this that is attacked gets this much Burn, read
+    /// through `burn`, as its combat begins.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub stacked_attacked_burn: Option<i32>,
+    /// R7770005 (VG #188 Ghostwing, #189 Blackclaw): "can only be played in lane N": the lanes its play may
+    /// name, read where the card is (`play_choices::bound_lanes`); a summon or a move goes anywhere.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub plays_in_lanes: Option<Vec<i32>>,
     /// MD-F13, R1282: may tribute any permanent costing this or less on either side, read through `cheap`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tribute_cheap: Option<i32>,
@@ -715,6 +740,11 @@ pub struct StaticFlags {
     /// R1844001 (Stinkyscape #147.2): while it acts, its controller sees the Pareto hint each turn.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub hints_plays: Option<bool>,
+    /// R7774010 (VG #114 Scout Trap, #115 Scout Mine): while it stands face-down, its controller sees the
+    /// opponent's hand cards the Pareto judge calls optimal, and each opponent play is judged
+    /// (`subsystems::pareto::scouting`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub scouts_plays: Option<bool>,
     // Stinkyscape S16 (#1869)
     /// R1869000 (Stinkyscape #16): while no fusion, any Unit may be played onto it as an Equip play (R1086).
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -754,6 +784,10 @@ pub struct StaticFlags {
     /// R3550002: "Freeze any Unit damaged by this" (§4.4 step 7).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub freezes_damaged: Option<bool>,
+    /// R7759003 (VG #44): reads its controller's count of Freezes and Vanillas of enemy cards, which a game
+    /// holding such a card keeps (`freeze::note_subdued`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub counts_subdued: Option<bool>,
     /// R3550004: "The first N damage allies would take per turn is nullified", N the declared `pool`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub damage_pool: Option<i32>,
@@ -781,6 +815,9 @@ pub struct StaticFlags {
     /// discount (`GameLog.mana_discounted`, `play_counts::record_discount`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub reads_play_discounts: Option<bool>,
+    /// R7780006.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub reads_play_before: Option<bool>,
     /// R5482005 (FvH #112): "X can be 0": its least X is `LEAST_X_CAN_BE_ZERO`, not `MIN_CHOSEN_X` (R348).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub x_can_be_zero: Option<bool>,
@@ -833,6 +870,14 @@ pub struct StaticFlags {
     /// R5865400, R5865401: a Heroic face's Mighty terms beyond a mana premium.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub mighty: Option<crate::heroic::MightyTerms>,
+    /// R7769000 (VG #120 Rivershop's Radiant face): while it acts, each Credits gain of its controller's is
+    /// this percent larger, rounded down (the declared `creditBonus`, R386).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub credit_bonus_percent: Option<i32>,
+    /// R7769003 (VG #120 Rivershop): while it acts, the Marketplace's offers to the players it reaches roll
+    /// this way (`market_auras::market_shape_for`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub market_shape: Option<crate::market_auras::MarketShape>,
     /// R7772000: Credits per hold (declared `credits`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub holds_at_half: Option<i32>,
@@ -845,6 +890,12 @@ pub struct StaticFlags {
     /// R7772005.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub replaces_plays: Option<crate::play_rules::PlayReplacement>,
+    /// R7781000: "Can't be Frozen".
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cant_be_frozen: Option<bool>,
+    /// R7781010: "Can't be Exiled".
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cant_be_exiled: Option<bool>,
 }
 
 string_union! {
@@ -1260,6 +1311,10 @@ pub struct Script {
     /// it included, in R68's order, after each combat's closing state check, `afterAttack` and
     /// `afterAttacked`; not for an attack called off before it fought (R44).
     pub ally_attack: Option<Hook>,
+    /// R7759004 (VG #24): "When one of your Units attacks": run for each card acting on the attacker's side,
+    /// it included, in R68's order, as an attack goes ahead and before its own `whenAttacks` and any damage,
+    /// declared or forced; run all at once (`combat::run_ally_attacks`), so its effects ask nothing.
+    pub ally_attacks: Option<Hook>,
     // Hooks: prompts and generation (E13, E19, E26)
     /// B5 E19, R471 (Classic #27): multiplies each Plague Counter placed on this (floor 1); fusions multiply.
     pub plague_multiplier: Option<PlagueMultiplierHook>,
@@ -1318,6 +1373,10 @@ pub struct Script {
     pub hand_aura: Option<HandAuraHook>,
     /// R3558007: casts this card from its owner's library when it holds at a settled state check.
     pub cast_from_deck_when: Option<HasHook>,
+    // Vainglorious's ranks (#7771, E29)
+    /// R7771000: a ranked Field Spell's rank text ("Cards are affected by Vainglorious Rank system"), read while
+    /// it stands (`ranks.rs`).
+    pub ranks: Option<crate::ranks::RankText>,
 }
 
 /// R1850002: one exile aura: the field cards it reaches (`scope`, read as an enemy's harm, so Stealth and
@@ -1350,6 +1409,7 @@ impl Script {
             "evolve" => self.evolve.as_ref(),
             "allyAttacked" => self.ally_attacked.as_ref(),
             "allyAttack" => self.ally_attack.as_ref(),
+            "allyAttacks" => self.ally_attacks.as_ref(),
             "startOfOpponentTurn" => self.start_of_opponent_turn.as_ref(),
             _ => None,
         }
@@ -1419,6 +1479,10 @@ pub struct ActivationCost {
     /// R5865208: "Activate Attack": used in place of an attack, it needs one and spends one.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub attack: Option<bool>,
+    /// R7774000 (VG #152 Lorelai's "Activate (2 Durability)"): the Durability one use spends, in place of
+    /// `DURABILITY_PER_USE`; the Activate is refused with less left. Absent, one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub durability: Option<i32>,
     /// The declared number the mana price reads, so a Buffed price reaches the cost (B3.4); data, not JSON.
     #[serde(skip)]
     pub mana_param: Option<&'static str>,
@@ -1812,6 +1876,10 @@ pub enum QuestGoal {
         by_print: Option<bool>,
     },
     CardsStolen {
+        count: i32,
+    },
+    /// R7783006.
+    Disenchants {
         count: i32,
     },
     PlayCosting {

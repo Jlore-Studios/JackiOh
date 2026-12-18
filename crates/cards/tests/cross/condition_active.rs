@@ -1060,9 +1060,10 @@ mod meditative_c57_clip_farming_critikal_lights_up_in_hand_once_a_card_was_playe
 
 mod r195_the_cards_that_declare_condition_met {
     // Classic+ #18, #19.5, #37 and R662's Core #18, #60, #70, #85, #96, #100 prove theirs in their own card
-    // files, Meditative #57 above; R4189000's five (S #4, #137, #176, S+ #102, #162) in the mods below.
+    // files, Meditative #57 above; R4189000's five (S #4, #137, #176, S+ #102, #162) in the mods below, and VG
+    // #100 in its own file.
     #[test]
-    fn r195_r662_r4189000_are_exactly_c10_c53_c68_c71_and_c93_classic_c22_c36_c40_and_c69_classic_plus_c18_c19_5_c37_and_c50_meditative_c57_r662s_c18_c60_c70_c85_c96_and_c100_stinkyscape_c4_c137_and_c176_and_stinkyscape_plus_c102_and_c162_on_both_faces_so_a_new_hook_cannot_land_untested()
+    fn r195_r662_r4189000_are_exactly_c10_c53_c68_c71_and_c93_classic_c22_c36_c40_and_c69_classic_plus_c18_c19_5_c37_and_c50_meditative_c57_r662s_c18_c60_c70_c85_c96_and_c100_stinkyscape_c4_c137_and_c176_and_stinkyscape_plus_c102_and_c162_and_vainglorious_c100_on_both_faces_so_a_new_hook_cannot_land_untested()
      {
         let cards = jackioh_cards::scripts_of();
         let mut hooked: Vec<String> = cards
@@ -1099,6 +1100,7 @@ mod r195_the_cards_that_declare_condition_met {
                 "stinkyscape-176",
                 "stinkyscapeplus-102",
                 "stinkyscapeplus-162",
+                "vainglorious-100",
             ]
         );
 

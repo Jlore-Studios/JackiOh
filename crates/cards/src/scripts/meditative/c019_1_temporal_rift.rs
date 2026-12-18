@@ -1,6 +1,7 @@
-//! Meditative #19.1 Temporal Rift (SPEC §8.8 row 19.1, §7, R845–R847, R2, R846, R749, R386).
+//! Meditative #19.1 Temporal Rift (SPEC §8.8 row 19.1, §7, R845–R847, R2, R846, R749, R386, R7760000).
 //! `take_extra_turn` owes the caster an extra turn unless their once-a-game Rift flag is set, and sets
-//! it; a later Rift resolves its other effects and grants no turn. Both faces gain temporary mana, the
+//! it; a later Rift resolves its other effects and grants no turn. The turn prints Once Per Game (R7760000),
+//! the Rift flag its mark. Both faces gain temporary mana, the
 //! declared `mana`; the Radiant face adds #24's next-turn rider (landing on the extra turn) and a draw.
 //! `script_v0_6_4c` is kept (R767000): only the Radiant face gained mana.
 
@@ -227,6 +228,20 @@ mod tests {
             let side = &s.state().players.p2;
             assert_eq!(side.mana.current, side.mana.max + 2, "it lands on p2's own turn");
             assert_eq!(side.mana.next_turn_mod, 0);
+        }
+
+        #[test]
+        fn r7760000_its_extra_turn_prints_once_per_game_and_a_second_rift_still_plays() {
+            crate::register_all();
+            for face in [&crate::card_def(RIFT).base, &crate::card_def(RIFT).radiant] {
+                assert!(face.text.starts_with("Once Per Game: Take an extra turn"), "{}", face.text);
+            }
+            let mut s = board(json!([RIFT, RIFT, FILLER]));
+            s.play(RIFT, json!({}));
+            s.play(RIFT, json!({}));
+            assert_eq!(s.state().players.p1.turn_log.cards_played, 2, "the second still plays");
+            assert_eq!(s.state().players.p1.extra_turns, Some(1), "its turn once a game");
+            s.expect_mana(P1, 10);
         }
 
         #[test]

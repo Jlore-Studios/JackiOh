@@ -643,6 +643,8 @@ pub const TURN_SCORER_WAIVED: &[(&str, &str)] = &[
     ("traininggrounds-060", NO_RANKING),
     ("vainglorious-030", NO_RANKING),
     ("vainglorious-049", NO_RANKING),
+    ("vainglorious-150", NO_RANKING),
+    ("vainglorious-197", NO_RANKING),
 ];
 
 /// #6770: the cards with an Activate on both faces that `AI_SEARCH.activation_line_def_ids` leaves out, each
@@ -661,6 +663,14 @@ pub const TURN_SCORER_WAIVED: &[(&str, &str)] = &[
 /// R5865662: a held Vainglorious Item whose Activate is one step, which the walk reaches unlisted.
 const VG_B_ACTIVATE: &str = "a one-step Activate (a Freeze, a keyword, a cast or a Discover) the walk reaches \
      unlisted: vainglorious_b.rs's Boots, Flask and Battery scenes (R5865662); the sweep is the release's";
+
+/// #7774 (slice VG-L): its Activate came after its set's last sweep, so no sweep has flagged it.
+const VG_L_ACTIVATE: &str = "unjudged: its Activate came in #7774 (2026-12-16), after its set's last sweep \
+     (sweep-2026-12-15.md), so no sweep flag lists it yet";
+
+/// R7783004 to R7783008: wave 1 slice VG-U's (#7783) Field Spells, whose Activates came after #5865's sweep.
+const VG_U_ACTIVATE: &str = "unjudged: a one-step Activate (a card added to hand, or #200's reward moving a card) \
+     that came after sweep-2026-12-15.md; the sweep is the release's";
 
 /// Test-pinned: sorted by id, each reason given, no listed card, an Activate on each face; and every
 /// catalog card with an Activate on each face is listed or here.
@@ -1002,6 +1012,10 @@ pub const ACTIVATION_LINE_WAIVED: &[(&str, &str)] = &[
     ("stinkyscapeplusplus-019", CLEARED_2026_12_08),
     ("stinkyscapeplusplus-022", CLEARED_2026_12_08),
     (
+        "vainglorious-004-4",
+        "unjudged: its Activate Attack came in #7780 (2026-12-16), after sweep-2026-12-15.md, so no sweep flag lists it yet",
+    ),
+    (
         "vainglorious-011",
         "Hard plays it: #5865's sweep of 2026-12-15 (pass 1, 8 seeds a face), its Activate used 0 times in 0 plays and 2 playable turns (Radiant 2 in 2 and 5)",
     ),
@@ -1117,6 +1131,57 @@ pub const ACTIVATION_LINE_WAIVED: &[(&str, &str)] = &[
         "vainglorious-089",
         "Hard plays it: #5865's sweep of 2026-12-15 (pass 1, 8 seeds a face), its Activate used 9 times in 5 plays and 12 playable turns (Radiant 1 in 1 and 3)",
     ),
+    (
+        "vainglorious-097-2",
+        "unjudged: #7782's build-a-companion, a token with no sweep yet (sweep-2026-12-15.md)",
+    ),
+    ("vainglorious-108", VG_L_ACTIVATE),
+    (
+        "vainglorious-109",
+        "unjudged: its Activate came in #7775 (2026-12-16), after the set's last sweep (sweep-2026-12-15.md); the AI's deck use waits for wave 2",
+    ),
+    ("vainglorious-116", VG_L_ACTIVATE),
+    ("vainglorious-117", VG_L_ACTIVATE),
+    (
+        "vainglorious-126",
+        "unjudged: its Activate came in #7777 (2026-12-16), after its set's last sweep (sweep-2026-12-15.md), so no sweep flag lists it yet",
+    ),
+    ("vainglorious-134", VG_L_ACTIVATE),
+    ("vainglorious-135", VG_L_ACTIVATE),
+    ("vainglorious-152", VG_L_ACTIVATE),
+    (
+        "vainglorious-162",
+        "unjudged: its Activate came in #7777 (2026-12-16), after its set's last sweep (sweep-2026-12-15.md), so no sweep flag lists it yet",
+    ),
+    ("vainglorious-170", VG_U_ACTIVATE),
+    (
+        "vainglorious-172",
+        "unjudged: its Activate Attack came in #7775 (2026-12-16), after the set's last sweep (sweep-2026-12-15.md); the AI's deck use waits for wave 2",
+    ),
+    (
+        "vainglorious-180",
+        "unjudged: its Activate came in #7776 (2026-12-16), after its last sweep (sweep-2026-12-15.md), so no sweep flag lists it yet",
+    ),
+    (
+        "vainglorious-183",
+        "unjudged: its Activate came in #7776 (2026-12-16), after its last sweep (sweep-2026-12-15.md), so no sweep flag lists it yet",
+    ),
+    (
+        "vainglorious-191",
+        "unjudged: its Activate came in #7776 (2026-12-16), after its last sweep (sweep-2026-12-15.md), so no sweep flag lists it yet",
+    ),
+    (
+        "vainglorious-199",
+        "unjudged: its Activate came in #7781 (2026-12-16), after its last sweep (sweep-2026-12-15.md), so no sweep flag lists it yet",
+    ),
+    ("vainglorious-200", VG_U_ACTIVATE),
+    ("vainglorious-201", VG_U_ACTIVATE),
+    ("vainglorious-202", VG_U_ACTIVATE),
+    (
+        "vainglorious-215-7",
+        "unjudged: its Activates came in #7781 (2026-12-16), after its last sweep (sweep-2026-12-15.md), so no sweep flag lists it yet",
+    ),
+    ("vainglorious-216", VG_L_ACTIVATE),
 ];
 
 /// #6879: the cards with a `starshipLaunched` trigger on both faces (a Piece's "When launched" or an answer
@@ -2114,14 +2179,47 @@ pub const DISCOUNT_WAIVED: &[(&str, &str)] = &[
     ("vainglorious-065", DISCOUNT_OFF_PLAY),
     ("vainglorious-079-1", DISCOUNT_UNFOUND),
     ("vainglorious-081-4", DISCOUNT_OFF_PLAY),
+    ("vainglorious-093", DISCOUNT_OFF_PLAY),
+    ("vainglorious-097-1", DISCOUNT_OFF_PLAY),
+    ("vainglorious-097-2", DISCOUNT_OFF_PLAY),
+    ("vainglorious-099", VG_STUB_UNJUDGED),
+    ("vainglorious-100", VG_K_UNJUDGED),
+    ("vainglorious-102", VG_K_UNJUDGED),
+    ("vainglorious-109", DISCOUNT_OFF_PLAY),
+    ("vainglorious-124", DISCOUNT_UNFOUND),
+    ("vainglorious-128", VG_K_UNJUDGED),
+    ("vainglorious-136", VG_STUB_UNJUDGED),
+    ("vainglorious-139", VG_K_UNJUDGED),
+    ("vainglorious-145", VG_STUB_UNJUDGED),
+    ("vainglorious-173", DISCOUNT_UNFOUND),
+    ("vainglorious-174", DISCOUNT_UNFOUND),
+    ("vainglorious-178", DISCOUNT_OFF_PLAY),
+    ("vainglorious-192", DISCOUNT_UNFOUND),
+    ("vainglorious-193", DISCOUNT_UNFOUND),
+    ("vainglorious-218", VG_STUB_UNJUDGED),
 ];
 
 /// #7155: a clear that removes nothing.
+/// R7758000: a Vainglorious complete-list card (#7758's foundation), held with a stub script its slice
+/// (docs/vainglorious-set.md VG5) replaces; no sweep has judged it, so it is waived until its slice or the AI's
+/// pass over the set lists it or gives the reason it is not listed.
+const VG_STUB_UNJUDGED: &str = "unjudged: a held Vainglorious stub (#7758), whose script and AI judgment its slice \
+     owes (docs/vainglorious-set.md VG5)";
+
+/// #7773: a slice VG-K card, built after the last sweep; the AI's pass over the set (docs/vainglorious-set.md
+/// VG5) lists it or gives the reason it is not listed.
+const VG_K_UNJUDGED: &str = "unjudged: slice VG-K (#7773) built it after the last sweep, so no sweep or scene has \
+     judged it yet";
+
 const CLEAR_NO_REMOVAL: &str =
     "it takes no Unit off the board and damages none, so no clear is read one step in";
 /// #7155: a clear R5858000 leaves alone.
 const CLEAR_UNLISTED: &str = "a clear R5858000 leaves unlisted: its keep is Dark Skies' alone, on that card's \
      sweep and scene evidence";
+
+/// #7776: a token Spell only VG #191 Vain Crystal casts, no sweep having dealt it.
+const CLEAR_UNJUDGED_VG_N: &str = "unjudged: a token Spell that only VG #191 Vain Crystal's Activate casts (#7776, \
+     2026-12-16); no sweep deals it, so no sweep flag can list it";
 
 /// R5865662: a sure clear, scored as it lands.
 const VG_B_CLEAR: &str = "a sure clear, its board scored one step in: vainglorious_b.rs's scenes cast and hold it \
@@ -2249,6 +2347,22 @@ pub const CLEAR_WAIVED: &[(&str, &str)] = &[
     ("vainglorious-054-2", CLEAR_UNLISTED),
     ("vainglorious-078-2", CLEAR_UNLISTED),
     ("vainglorious-091", CLEAR_NO_REMOVAL),
+    ("vainglorious-110", VG_K_UNJUDGED),
+    // R7783002: the ARAMs' "random Vainglorious Units" are summoned, not taken off the board.
+    ("vainglorious-129", CLEAR_NO_REMOVAL),
+    ("vainglorious-130", CLEAR_NO_REMOVAL),
+    ("vainglorious-155", VG_STUB_UNJUDGED),
+    ("vainglorious-156", VG_STUB_UNJUDGED),
+    ("vainglorious-157", VG_STUB_UNJUDGED),
+    ("vainglorious-158", VG_STUB_UNJUDGED),
+    ("vainglorious-159", VG_STUB_UNJUDGED),
+    ("vainglorious-168", CLEAR_NO_REMOVAL),
+    ("vainglorious-169", CLEAR_NO_REMOVAL),
+    ("vainglorious-176", CLEAR_UNLISTED),
+    ("vainglorious-191-1", CLEAR_UNJUDGED_VG_N),
+    ("vainglorious-191-2", CLEAR_UNJUDGED_VG_N),
+    ("vainglorious-193", VG_STUB_UNJUDGED),
+    ("vainglorious-215-3", CLEAR_NO_REMOVAL),
 ];
 
 /// #7155: the cards of the test module's `perfect` shape that `AI_SEARCH.expensive_def_ids` leaves out. The
@@ -2263,6 +2377,10 @@ pub const EXPENSIVE_WAIVED: &[(&str, &str)] = &[
     (
         "vainglorious-083",
         "its Play ranks nothing: its Start of turn ranks every shipped card, which turn_scorer_def_ids lists",
+    ),
+    (
+        "vainglorious-168",
+        "its \"perfect team\" is one random Unit of each Roll Lock (R7779002), never ranked by the §10.7 scorer",
     ),
 ];
 
@@ -2344,6 +2462,17 @@ pub const LAST_RESORT_WAIVED: &[(&str, &str)] = &[
          is played for the Terminus Starships it summons and launches one a turn, so whether to hold it is a \
          ruling of its own",
     ),
+    (
+        "vainglorious-096-1",
+        "listing candidate: its Cry exiles its controller's hand, deck, graveyard and board and the search counts \
+         the fatigue after at nothing (AI_EVAL.fatigue_draw), but it is played for the Heroic option it summons or \
+         adds (#7781, unjudged), so whether to hold it is a ruling of its own",
+    ),
+    (
+        "vainglorious-096-2",
+        "listing candidate: its Cry exiles its controller's deck after taking The Last Hero from it, its only \
+         way to reach that card (#7781, unjudged), so whether to hold it is a ruling of its own",
+    ),
 ];
 
 /// R4783040: the cards of `AI_LAST_RESORT` the seat may also play while it holds a way to put cards back into
@@ -2413,6 +2542,12 @@ pub const HELD_UNSUPPORTED_WAIVED: &[(&str, &str)] = &[
     ("stinkyscapeplus-123", UNSUPPORTED_END_OF_TURN),
     ("stinkyscapeplus-126", UNSUPPORTED_ACTIVATE),
     ("stinkyscapeplus-127", UNSUPPORTED_ACTIVATE),
+    ("vainglorious-149", UNSUPPORTED_END_OF_TURN),
+    (
+        "vainglorious-153-1",
+        "a token Vainglorious #153 Rona summons into the zone of a Unit it destroyed, on that Unit's side: it \
+         reaches no hand, so no hold can reach it, and its worth is the ground it takes up",
+    ),
 ];
 
 /// #7209: an unsupported Unit whose Activate pays it off alone.

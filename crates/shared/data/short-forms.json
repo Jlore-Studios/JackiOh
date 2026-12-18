@@ -807,6 +807,323 @@
       "radiant": {
         "en": "Tradable\nAbuse the glitch: {ban}% you lose, {nothing}% nothing, {immune}% your hero is immune for two turns.\nEmbiggened (+3): Lucky 3."
       }
+    },
+    "vainglorious-096": {
+      "base": {
+        "en": "Indestructible\nCry: Add an Epic Disciple.\nQuest: Play its Heroic card.\nReward: Add an Epic, then a Legendary Disciple, then The Last Hero."
+      },
+      "radiant": {
+        "en": "Indestructible\nCry: Add a Radiant Epic Disciple.\nQuest: Play its Heroic card.\nReward: Radiant Epic, Legendary, The Last Hero."
+      }
+    },
+    "vainglorious-096-1": {
+      "base": {
+        "en": "Indestructible, Immutable\nHeroic: Jade Beauty; Drone Battleship; Toxopid and its Cry; or 3 Terminus tokens.\nMighty at an empty deck.\nCry: Exile all your cards."
+      },
+      "radiant": {
+        "en": "Indestructible, Immutable\nHeroic: Jade Beauty; Drone Battleship; Toxopid and its Cry; or 3 Terminus tokens.\nAlways Mighty.\nCry: Exile all your cards."
+      }
+    },
+    "vainglorious-096-2": {
+      "base": {
+        "en": "Indestructible, Immutable\nCan't be Exiled.\nDisciple of The Last Hero: Add it, exile your deck. If it's Mighty, instead you're Immune to fatigue damage."
+      },
+      "radiant": {
+        "en": "Indestructible, Immutable\nCan't be Exiled.\nDisciple of The Last Hero: Add a Radiant one, exile deck. If Mighty, instead fatigue Immune, Armor 5."
+      }
+    },
+    "vainglorious-097": {
+      "base": {
+        "en": "Evasive, Ranged, Pierce\nDisciple of Yates: Add Yates and 3 MOUSEs. If Mighty, instead deal 2 to enemy Units; a MOUSE for them each turn; a build-a-companion."
+      },
+      "radiant": {
+        "en": "Evasive, Rush, Ranged, Pierce\nDisciple of Yates: Radiant Yates; 3 Radiant MOUSEs for them. If Mighty, instead 4 to enemies, a MOUSE a turn."
+      }
+    },
+    "vainglorious-098": {
+      "radiant": {
+        "en": "Once Per Game.\nOpen a pack from your last card's set, pity +{pity}. Summon its contents; keep them if you win."
+      }
+    },
+    "vainglorious-106": {
+      "base": {
+        "en": "Flying, Ranged\nHeroic: Move to any zone; Windfury, Freezes; 3 turns: 4 to a lane's enemies, heal 4; or Vanilla around it.\nMighty after 3 Books cast."
+      },
+      "radiant": {
+        "en": "Flying, Ranged\nHeroic: Move to any zone; Windfury, Freezes; 3 turns: 4 to a lane's enemies, heal 4; or Vanilla around it.\nMighty after a Book cast."
+      }
+    },
+    "vainglorious-107": {
+      "base": {
+        "en": "Disciple of Lyra: Add Lyra; shuffle 3 random helpful Books with Cast on draw into your deck. If she's Mighty, instead cast Appropriations as Culture for (4)."
+      },
+      "radiant": {
+        "en": "Disciple of Lyra: Add a Radiant Lyra; shuffle in 6 helpful Books with Cast on draw. If Mighty, instead cast Radiant Appropriations as Culture for (4)."
+      }
+    },
+    "vainglorious-115": {
+      "radiant": {
+        "en": "You see your opponent's Pareto Optimal card in hand.\nReveals when they play it, if a backrow card: Their backrow cards gain Brittle 1."
+      }
+    },
+    "vainglorious-117": {
+      "base": {
+        "en": "After a friendly Unit attacks, gain Spell Damage +{spellDamage} this turn.\nActivate: Deal {damage} damage to a random enemy, once plus once per Spell Damage."
+      },
+      "radiant": {
+        "en": "After a friendly Unit attacks, gain Spell Damage +{spellDamage} this turn.\nActivate: Deal {damage} damage to a random enemy, once plus once per Spell Damage."
+      }
+    },
+    "vainglorious-118": {
+      "base": {
+        "en": "Spell Damage +1\nAura: Your Spells have Lifesteal.\nAfter they heal {heal} in all, Tribute this; make a card in hand Radiant."
+      },
+      "radiant": {
+        "en": "Spell Damage +2\nAura: Your Spells have Lifesteal.\nAfter they heal {heal} in all, Tribute this; make a card in hand Radiant."
+      }
+    },
+    "vainglorious-120": {
+      "base": {
+        "en": "Indestructible, Immutable, Immune to Spells\nAura: Marketplaces sell Items, Vainglorious cards.\nAura: Players gain {credits} Credits a turn, {killCredits} a kill."
+      },
+      "radiant": {
+        "en": "Indestructible, Immutable, Immune to Spells\nAura: Your Marketplace sells Items, Vainglorious cards. All gain {credits} Credits a turn, {killCredits} a kill; you {creditBonus}% more."
+      }
+    },
+    "vainglorious-121": {
+      "base": {
+        "en": "Indestructible\nQuest: Destroy {kills|Unit|Units}. Each kill: gain {credits} Credits, heal your hero {heal}.\nReward: Gain {reward} Credits, then Tribute this."
+      },
+      "radiant": {
+        "en": "Indestructible\nQuest: Destroy {kills|Unit|Units}. Each kill: gain {credits} Credits, heal your hero {heal}.\nReward: Gain {reward} Credits, then Tribute this."
+      }
+    },
+    "vainglorious-123": {
+      "base": {
+        "en": "Can't Defend, Armor 6\nDisciple of Catherine: Add Catherine, 2 Sheep Tokens. If she's Mighty, instead this attacks her attackers too."
+      },
+      "radiant": {
+        "en": "Can't Defend, Armor 12\nDisciple of Catherine: Add a Radiant Catherine, 2 Sheep Tokens. If Mighty, instead Vanilla Units in their hand; this attacks her attackers."
+      }
+    },
+    "vainglorious-124": {
+      "base": {
+        "en": "Disciple of Viola: Add Viola; cast a Harmony or Discord Note, which her next starts with. If Mighty, instead add both Notes, costing (0)."
+      },
+      "radiant": {
+        "en": "Disciple of Viola: Add a Radiant Viola; cast a Radiant Harmony or Discord Note; she starts with it. If Mighty, instead add 2 of each, one Radiant, at (0)."
+      }
+    },
+    "vainglorious-127": {
+      "base": {
+        "en": "Ranged\nCry: Tripwire the enemy unit zones or backrow zones. When your opponent plays a card along it, Lock that zone."
+      },
+      "radiant": {
+        "en": "Ranged\nCry: Tripwire the enemy unit zones and backrow zones. When your opponent plays a card along it, Lock that zone."
+      }
+    },
+    "vainglorious-149": {
+      "base": {
+        "en": "Tribute 2, Immutable, Can't attack, Can't Defend\nEnd of each turn: Attack down this lane: Unit, backrow card, then hero, ignoring Taunt."
+      },
+      "radiant": {
+        "en": "Tribute 2, Immutable, Can't attack, Can't Defend\nEnd of each turn: Attack down this lane: Unit, backrow card, then hero, ignoring Taunt."
+      }
+    },
+    "vainglorious-162": {
+      "base": {
+        "en": "Stack\nAura: Armor +5 against attacks from nearby lanes.\nActivate: Jump lanes.\nActivate: 4 Pierce damage to this lane's Units."
+      },
+      "radiant": {
+        "en": "Stack\nAura: Armor +10 against attacks from nearby lanes.\nActivate: Jump lanes.\nActivate: 8 Pierce damage to this lane's Units."
+      }
+    },
+    "vainglorious-163": {
+      "radiant": {
+        "en": "Summon Radiant Top Loser and Top Mobile Loser. Add Radiant Miho, Grumpjaw, Blackfeather, Rona, Glaive and Joule."
+      }
+    },
+    "vainglorious-164": {
+      "radiant": {
+        "en": "Summon Radiant Jungle Loser and Jungle Mobile Loser. Add Radiant Krul, Taka, Alpha, Koshka, Catherine and Malene."
+      }
+    },
+    "vainglorious-165": {
+      "radiant": {
+        "en": "Summon Radiant Mid Loser and Mid Mobile Loser. Add Radiant Ishtar, Petal, Celeste, Baron, Skaarf and Lyra."
+      }
+    },
+    "vainglorious-166": {
+      "radiant": {
+        "en": "Summon Radiant Support Loser and Support Mobile Loser. Add Radiant Lance, Ardan, Churnwalker, Yates, Phinn and Lorelai."
+      }
+    },
+    "vainglorious-167": {
+      "radiant": {
+        "en": "Summon Radiant Bot Loser and Bot Mobile Loser. Add Radiant Kestrel, Ringo, Baptiste, SAW, Viola and Vox."
+      }
+    },
+    "vainglorious-177": {
+      "base": {
+        "en": "Flashback\nHeroic: 4 to 4 random enemy Units, survivors Frozen or Fragile; +4/+4, Divine Shield; or Reborn, a Death.\nMighty when Flashbacked."
+      },
+      "radiant": {
+        "en": "Flashback. Disenchant.\nHeroic: 4 to 4 random enemy Units, survivors Frozen or Fragile; +4/+4, Divine Shield; or Reborn, a Death.\nMighty when Flashbacked."
+      }
+    },
+    "vainglorious-178": {
+      "base": {
+        "en": "Disciple of Malene: Add Malene and gain \"Death: Malene costs (1) less.\" If she's in your graveyard, enemy Units cost (1) more next turn."
+      },
+      "radiant": {
+        "en": "Disciple of Malene: Add a Radiant Malene; gain \"Death: Malene costs (2) less.\" If she's in your graveyard, enemy Units cost (2) more next turn."
+      }
+    },
+    "vainglorious-179": {
+      "base": {
+        "en": "Disciple of Miho: Add Miho; summon a Minion's Foot. If she's Mighty, instead summon a random Dormant Unit and give her an alternate skin."
+      },
+      "radiant": {
+        "en": "Disciple of Miho: Add a Radiant Miho; summon a Minion's Foot. If Mighty, instead summon a random Radiant Dormant Unit; give her a new skin."
+      }
+    },
+    "vainglorious-185": {
+      "base": {
+        "en": "Flexible, Can't Defend\nAura: Units Armor +2; Immune with a friend in this lane.\nAura: 3+ Armories: hero Immune to damage.\nDeath: A random Minion."
+      },
+      "radiant": {
+        "en": "Flexible, Can't Defend\nAura: Units Armor +4; Immune with a friend in this lane.\nAura: 3+ Armories: hero Immune to damage.\nDeath: A Radiant Minion."
+      }
+    },
+    "vainglorious-189": {
+      "base": {
+        "en": "Tribute 3, Armor 2\nLane 3 only. Damage Burns.\nEnd of each turn: Attack down this lane: Unit, backrow card, then hero, ignoring Taunt."
+      },
+      "radiant": {
+        "en": "Tribute 3, Armor 4\nLane 3 only. Damage Burns.\nEnd of each turn: Attack down this lane: Unit, backrow card, then hero, ignoring Taunt."
+      }
+    },
+    "vainglorious-190": {
+      "base": {
+        "en": "Cast on Discard.\nEnd of turn: Discard this.\nRandom: Health 1, Armor {armor}; Units Radiant, Fragile; odd Wardrum Blob; or max mana {mana}, -1 a turn."
+      },
+      "radiant": {
+        "en": "Cast on Discard.\nEnd of turn: Discard this.\nRandom: Health 1, Armor {armor}; cards Radiant, Units Fragile; odd Wardrum Blob; or max mana {mana}, -1 a turn."
+      }
+    },
+    "vainglorious-191": {
+      "base": {
+        "en": "Can't attack.\nCry: Lose 0/40/80/100% Health to grow, up to 8/20, Armor 8, Immune to Spells.\nActivate: Rupture Cascade or Halcyon Missiles, or both."
+      },
+      "radiant": {
+        "en": "Can't attack.\nCry: Lose 0/40/80/100% Health to grow, up to 16/40, Armor 16, Immune to Spells.\nActivate: Radiant Rupture Cascade or Halcyon Missiles."
+      }
+    },
+    "vainglorious-192": {
+      "base": {
+        "en": "At random: a Vain Crystal; Minions; Radiant Treants; Drakes; Crit and Lucky; Kraken or Blackclaw; free Traces; a Golem; Disenchant Chaos; or Call to Chaos."
+      },
+      "radiant": {
+        "en": "3 at random: a Vain Crystal; Minions; Radiant Treants; Drakes; Crit and Lucky; Kraken or Blackclaw; free Traces; a Golem; Disenchant Chaos; or Call to Chaos."
+      }
+    },
+    "vainglorious-193": {
+      "base": {
+        "en": "One at random: free Heroic; 2 free Disciples; Items; Breaking Point, Krul; free Radiant Consumables; (5)+ cast; a quest; Crit chaos; or Call to Chaos."
+      },
+      "radiant": {
+        "en": "3 at random: free Heroic; 2 free Disciples; Items; Breaking Point, Krul; free Radiant Consumables; (5)+ cast; a quest; Crit chaos; or Call to Chaos."
+      }
+    },
+    "vainglorious-195": {
+      "radiant": {
+        "en": "Reveals the first time your opponent plays a second Unit in a turn.\nAura: Their first two Units each turn gain Fragile and fight."
+      }
+    },
+    "vainglorious-196": {
+      "base": {
+        "en": "Brittle 3\nCry: Summon a Contraption on each side, +1 Durability.\nAura: Your Units and Field Spells play as Scout Traps with Stack and Flexible."
+      },
+      "radiant": {
+        "en": "Brittle 3\nCry: 2 Radiant Contraptions.\nAura: Your Units and Field Spells play as Radiant Scout Traps, Stack, Flexible.\nActivate: Tribute this."
+      }
+    },
+    "vainglorious-199": {
+      "base": {
+        "en": "Aura: Not critting deals you {damage} damage, +1 each time. Units: Crit +{crit}.\nActivate: Tribute this.\nQuest: {streak|Crit|Crits} in a row.\nReward: Crit 100."
+      },
+      "radiant": {
+        "en": "Aura: Not critting deals you {damage} damage, +1 each time. Units: Crit +{crit}, Lucky +1.\nActivate: Tribute this.\nQuest: {streak|Crit|Crits} in a row.\nReward: Crit 100."
+      }
+    },
+    "vainglorious-200": {
+      "base": {
+        "en": "Aura: Your leftmost card in hand can be Disenchanted for an effect by its type.\nQuest: Disenchant 12 cards.\nReward: Activate: Disenchant their leftmost card."
+      },
+      "radiant": {
+        "en": "Aura: Your leftmost card in hand can be Disenchanted for an effect by type, Radiant.\nQuest: Disenchant 8 cards.\nReward: Activate: Disenchant their leftmost card."
+      }
+    },
+    "vainglorious-209": {
+      "base": {
+        "en": "Vainglorious ranks apply. Your Units are BOOSTED {boost|rank|ranks}.\nAura: When a Unit attacks a Unit, the lower-ranked one is destroyed."
+      },
+      "radiant": {
+        "en": "Vainglorious ranks apply. Your Units are BOOSTED {boost|rank|ranks}.\nAura: When a Unit attacks a Unit, the lower-ranked one is destroyed."
+      }
+    },
+    "vainglorious-211": {
+      "base": {
+        "en": "Vainglorious ranks apply. Your Units are BOOSTED {boost|rank|ranks}.\nEnd of turn: Nerf your top-ranked Unit, -1 rank. Buff the others, +1 rank."
+      },
+      "radiant": {
+        "en": "Ranks apply; your Units are BOOSTED {boost|rank|ranks}.\nEnd of turn: Nerf your top-ranked Unit, -1 rank. Buff the others 3 times, +1 rank."
+      }
+    },
+    "vainglorious-212": {
+      "base": {
+        "en": "Vainglorious ranks apply. Your Units are BOOSTED {boost|rank|ranks}.\nAura: When you play a card ranked lower than your last, make it Radiant."
+      },
+      "radiant": {
+        "en": "Vainglorious ranks apply. Your Units are BOOSTED {boost|rank|ranks}.\nAura: When you play a card ranked no higher than your last, make it Radiant."
+      }
+    },
+    "vainglorious-213": {
+      "base": {
+        "en": "Ranks apply; your Units are BOOSTED {boost|rank|ranks}.\nAura: Has the effects of Boosting Session, Unbalanced 5-Stack, Unit Mastery and Skill Based Match Making."
+      },
+      "radiant": {
+        "en": "Ranks apply; your Units are BOOSTED {boost|rank|ranks}.\nAura: Has the effects of Boosting Session, Unbalanced 5-Stack, Unit Mastery and Skill Based Match Making."
+      }
+    },
+    "vainglorious-215": {
+      "base": {
+        "en": "Indestructible\nCry: Add The First Winter.\nQuest: Survive the three Winters by casting each.\nReward: Next Winter; then Fimbulwinter replaces this."
+      },
+      "radiant": {
+        "en": "Indestructible\nCry: A Radiant First Winter.\nQuest: Survive the Winters.\nReward: The next Winter, Radiant; then a Radiant Fimbulwinter replaces this."
+      }
+    },
+    "vainglorious-215-7": {
+      "base": {
+        "en": "Indestructible\nActivate: Summon a Frostburn and {giants|Hrimthurr|Hrimthurrs}.\nActivate: Turn {cards|card|cards} in their hand to Permafrost; cast Coldsnap for them."
+      },
+      "radiant": {
+        "en": "Indestructible\nActivate: Summon a Radiant Frostburn and {giants|Hrimthurr|Hrimthurrs}.\nActivate: Permafrost {cards|card|cards} in their hand; Radiant Coldsnap for them."
+      }
+    },
+    "vainglorious-219": {
+      "radiant": {
+        "en": "Costs (1) less each turn.\nSummon {turrets|Radiant Turret|Radiant Turrets}, {armories|Radiant Armory|Radiant Armories}, a Radiant Vain Crystal, Blackclaw and Ghostwing where each fits best."
+      }
+    },
+    "vainglorious-220": {
+      "base": {
+        "en": "Cast on Discard. Disenchant: they discard 2 random cards.\nEnd of turn: Exile a card in your graveyard.\nDeath: Summon an Echoes of the Forgotten."
+      },
+      "radiant": {
+        "en": "Cast on Discard. Disenchant: they discard 4 random cards.\nEnd of turn: Exile a card in your graveyard.\nDeath: Summon a Radiant Echoes of the Forgotten."
+      }
     }
   },
   "long": [
@@ -852,6 +1169,28 @@
     "vainglorious-069 base",
     "vainglorious-069 radiant",
     "vainglorious-080-5 base",
-    "vainglorious-080-5 radiant"
+    "vainglorious-080-5 radiant",
+    "vainglorious-096-1 base",
+    "vainglorious-096-1 radiant",
+    "vainglorious-097 base",
+    "vainglorious-097 radiant",
+    "vainglorious-106 base",
+    "vainglorious-106 radiant",
+    "vainglorious-123 radiant",
+    "vainglorious-124 radiant",
+    "vainglorious-177 base",
+    "vainglorious-177 radiant",
+    "vainglorious-190 base",
+    "vainglorious-190 radiant",
+    "vainglorious-191 base",
+    "vainglorious-191 radiant",
+    "vainglorious-192 base",
+    "vainglorious-192 radiant",
+    "vainglorious-193 base",
+    "vainglorious-193 radiant",
+    "vainglorious-200 base",
+    "vainglorious-200 radiant",
+    "vainglorious-215 base",
+    "vainglorious-215 radiant"
   ]
 }
