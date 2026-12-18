@@ -414,3 +414,9 @@ fn the_filter_checker_fails_a_non_holder_move() {
     let err = check_filtering(&state, other, &[ActionBody::EndTurn]).expect_err("a non-holder's EndTurn");
     assert!(err.contains("R3727006"), "{err}");
 }
+
+#[test]
+#[ignore = "daily: a deliberate failure for the proving dispatch of #6010, never merged"]
+fn deliberate_failure_for_the_proving_dispatch() {
+    panic!("deliberate failure for the proving dispatch of #6010");
+}

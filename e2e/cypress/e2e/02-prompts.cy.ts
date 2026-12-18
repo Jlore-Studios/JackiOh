@@ -93,6 +93,10 @@ function pickerAnswered(kind: PromptKind): void {
 }
 
 describe("BUILD M8 02 — every choice picker is rendered once and answered", () => {
+  it("deliberate failure for the proving dispatch of #6010", () => {
+    expect(1, "a deliberate failure, never merged").to.equal(2);
+  });
+
   it("R9 mulligan — both opening mulligans are open at once (R265), and the cards not kept are redrawn", () => {
     openGame(SEEDS.mulligan, "manual");
     pickerOpensOnce("mulligan");
