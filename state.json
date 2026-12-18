@@ -92907,7 +92907,8 @@
       "2026-12-18T12:09:22Z,50290945855,claude-1,sonnet+opus,review,8261,medium,approved,,6.7,24,5113,620055,0.5986,9,11,,,1.6,,none,,1,,,",
       "2026-12-18T12:12:56Z,50290147336,claude-8,sonnet+opus,review,8209,medium,approved,,15.3,46,9096,1444363,0.9655,15,17,,,172.9,claude-8,none,,1,,,",
       "2026-12-18T12:14:42Z,50292723268,claude-1,opus+sonnet,review,8243,medium,reviewed,,0.4,10,2827,202436,0.2173,12,12,,,56.3,muse-4,none,,1,,,",
-      "2026-12-18T12:20:10Z,50293740330,claude-1,opus+sonnet,review,8259,medium,reviewed,,0.3,8,1876,127579,0.1284,12,13,,,19.9,muse-3,none,,1,,,"
+      "2026-12-18T12:20:10Z,50293740330,claude-1,opus+sonnet,review,8259,medium,reviewed,,0.3,8,1876,127579,0.1284,12,13,,,19.9,muse-3,none,,1,,,",
+      "2026-12-18T12:17:20Z,50290308887,claude-4,sonnet+opus,revise,8240,medium,built,,9.9,14,2648,293907,0.4026,12,12,,,5.5,claude-4,resumed,,1,,,"
     ]
   },
   "version": 1
