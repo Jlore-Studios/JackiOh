@@ -59842,7 +59842,11 @@
       "issue": 7859,
       "kind": "review",
       "live": "reviewing",
-      "merge_owner": "claude-6",
+      "merge_owner_gave_up": {
+        "at": "2026-12-18T05:32:36Z",
+        "provider": "claude-6",
+        "sha": "5b444c6fd4791f443c94114247826206a82647ff"
+      },
       "pending_request": false,
       "provider": "claude-6",
       "queued_at": "2026-12-18T04:46:53Z",
