@@ -66392,11 +66392,10 @@
     "what": "revise #8284 on claude-1"
   },
   "last_sweep": {
-    "at": "2026-12-18T20:52:10Z",
+    "at": "2026-12-18T21:04:06Z",
     "notes": [
-      "CI on #8309: #8309: queued a CI fix",
-      "CI on #8292: #8292: queued a CI fix",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` its last run could not work (the model job left no result: it failed before the model started (the doctor step, the install or the CLI setup), or it ); it is left alone until 2026-12-18T21:02:06Z; `claude-8` its last run could not work (the model job left no result: it failed before the model started (the doctor step, the install or the CLI setup), or it ); it is left alone until 2026-12-18T21:01:08Z; `claude-1` is busy; `claude-4` its last run could not work (the model job left no result: it failed before the model started (the doctor step, the install or the CLI setup), or it ); it is left alone until 2026-12-18T21:02:48Z; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` 5-hour usage is 97%, too close to its 100% cap to start a long run (it starts under 95%); it resets at 2026-12-18T22:18:00Z; it takes reviews only; it can start a build or a plan again in 1h 20m; `muse-2` 5-hour usage is 98%, too close to its 100% cap to start a long run (it starts under 95%); it resets at 2026-12-18T22:18:00Z; it takes reviews only; it can start a build or a plan again in 1h 20m; `muse-3` 5-hour usage is 95%, too close to its 100% cap to start a long run (it starts under 95%); it resets at 2026-12-18T22:18:00Z; it takes reviews only; it can start a build or a plan again in 1h 20m; `muse-4` 5-hour usage is 98%, too close to its 100% cap to start a long run (it starts under 95%); it resets at 2026-12-18T22:18:00Z; it takes reviews only; it can start a build or a plan again in 1h 20m; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #8306 behind #8292 and #8314 (`crates/tools/src/fuzz.rs`), until 15:02 at most"
+      "#8284: approved and green, so its strikes are cleared",
+      "delivered plan #8230 on claude-3 (run 50386628967): planned"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -67100,7 +67099,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-18T20:52:10Z",
+  "loop_tick": "2026-12-18T21:04:06Z",
   "machine_disk": {
     "issue": null,
     "reading": {
