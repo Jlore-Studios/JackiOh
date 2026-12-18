@@ -65768,6 +65768,8 @@
       }
     },
     "8312": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-18T18:29:01Z",
@@ -65781,8 +65783,11 @@
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: failure triage replays rotation fuzz failures by their reproduce lines\"} -->\n- ## What changed\n- - [scripts/failures.py](/home/runner/work/_temp/work/item-8304/scripts/failures.py): `fuzz()` now prefers a failure's own `reproduce:` line over the synthesized replay. The 1v1 branch takes the bucket's first line-leading `reproduce:` line; the Duos branch scans forward from each `seed N:` line to \u2026\n- - [crates/tools/tests/triage.rs](/home/runner/work/_temp/work/item-8304/crates/tools/tests/triage.rs) (new): five tests drive `python3 scripts/failures.py` on canned rotation logs \u2014 forced 1v1 bucket, Radiant bucket plus a handicapped `--handicap --cards` variant, forced Duos report, unforced gate/\u2026\n- ## How it was tested\n- - `cargo test -p jackioh-tools --test triage` \u2014 5 passed.\n- - `cargo test -p jackioh-tools --test failures_readers` \u2014 4 passed.\n- - `cd bot && python3 -m unittest tests.test_failures tests.test_findings` \u2014 44 tests, OK (script contract unchanged, `bot/` untouched).\n- - `cargo fmt --check` and `cargo clippy -p jackioh-tools --all-targets -- -D warnings` \u2014 clean.\n- - No `spec check`: the change cites issue #4369, not a ruling, and touches no spec notes.\n- ## Decisions the task did not settle\n- - The test uses a local `scratch()` helper instead of the plan's `support::scratch`: including `support.rs` trips `dead_code` under `-D warnings` for every helper the file doesn't use, and adding `#[allow]` to dodge it is forbidden. Rejected alternative: pulling in `support.rs` with an allow attrib\u2026\n- - The Duos scan stops at the first `reproduce:` line even when it fails validation, since a seed report prints at most one; a second hypothetical line can't rescue it.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-8304 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-8304/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
       "issue": 8304,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-18T19:17:47Z",
         "from_run": "50360915966",
         "gates": [
           {
@@ -65901,7 +65906,14 @@
         "source": "build",
         "until": "2026-12-18T19:45:17Z"
       },
+      "pending_request": false,
+      "provider": "muse-1",
       "queued_at": "2026-12-18T19:15:17Z",
+      "run_id": "pending:ac695a13-1797621423",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-18T19:17:47Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -65915,9 +65927,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-18T19:12:35Z",
+    "at": "2026-12-18T19:17:47Z",
     "url": "",
-    "what": "review #8309 on claude-3"
+    "what": "review #8312 on muse-1"
   },
   "last_sweep": {
     "at": "2026-12-18T19:01:34Z",
