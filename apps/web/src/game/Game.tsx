@@ -97,6 +97,8 @@ import { useRootVars, useRootVarValues } from "./rootVars.ts";
 import { useKept } from "./useKept.ts";
 import { useGameStats } from "../stats/useGameStats.ts";
 import { t, useLocale } from "../i18n/i18n.ts";
+import { turnBannerWords } from "./turnBannerWords.ts";
+import { turnWords } from "./turnWords.ts";
 import { SidelineStrip } from "../sideline/SidelineStrip.tsx";
 import type { GameSideline } from "../sideline/useSideline.ts";
 
@@ -164,20 +166,18 @@ function bannerText(
   startedFor?: PlayerId,
   extra?: boolean,
 ): string | null {
-  if (view.result !== null) return t("Game over");
-  if (lastType === "turnAutoEnded") return t("No moves left. Turn ended.");
+  if (view.result !== null) return turnWords(view);
+  if (lastType === "turnAutoEnded") return turnBannerWords({ kind: "autoEnded" });
   // R3910000: the words the effects layer paints (fx/constants.ts), said by the board so they reach a player with the effects Off.
-  if (lastType === "turnCutShort") return t("Turn cut short");
-  if (lastType === "autopilotEngaged") return t("The AI takes the turn");
-  if (lastType === "loopCapped") return t("Loop stopped");
+  if (lastType === "turnCutShort") return turnBannerWords({ kind: "turnCutShort" });
+  if (lastType === "autopilotEngaged") return turnBannerWords({ kind: "autopilot" });
+  if (lastType === "loopCapped") return turnBannerWords({ kind: "loopCapped" });
   // #37: while a `turnStarted` entry plays, the board is still the view from before the turn began,
   // so its banner names the turn that is starting. R845: an extra turn's banner says so.
   if (startedFor !== undefined) {
-    if (extra === true) return startedFor === view.viewer ? t("Your extra turn") : t("Opponent's extra turn");
-    return startedFor === view.viewer ? t("Your turn") : t("Opponent's turn");
+    return turnBannerWords({ kind: "started", mine: startedFor === view.viewer, extra: extra === true });
   }
-  if (view.phase === "mulligan") return t("Mulligan");
-  return view.active === view.viewer ? t("Your turn") : t("Opponent's turn");
+  return turnWords(view);
 }
 
 export type GameProps = {
@@ -990,21 +990,30 @@ export default function Game({
         : hoveredAttack(shown, interaction, outcomes, hoveredTarget?.testid ?? null),
     [replay, showOutcomes, shown, view, interaction, outcomes, hoveredTarget],
   );
+  // The idle highlight of the shown view's moves, derived once: nothing picked up is the common state, so
+  // `computedHighlight` reuses it below, and `movesLeft` reads it. A replay lights nothing.
+  const idleHighlight = useMemo(() => (replay ? NO_HIGHLIGHT : highlightFor(shown, legal, IDLE)), [replay, shown, legal]);
   // A replay lights nothing: not even the cells an open prompt in the view names (`pendingHighlight`).
   const computedHighlight = useMemo(
     () =>
       withOutcomes(
-        // R5705000, R7760023: the Deck lit for a listed Trade, the Graveyard for a listed Disenchant, while its lift is in flight.
-        replay ? NO_HIGHLIGHT : withDisenchantGlow(withTradeGlow(highlightFor(shown, legal, interaction), lifted, interaction), lifted, interaction),
+        // R5705000, R7760023: a listed Trade lights the Deck, a listed Disenchant the Graveyard.
+        replay
+          ? NO_HIGHLIGHT
+          : withDisenchantGlow(
+              withTradeGlow(interaction.stage === "idle" ? idleHighlight : highlightFor(shown, legal, interaction), lifted, interaction),
+              lifted,
+              interaction,
+            ),
         outcomes,
         hovered,
       ),
-    [replay, shown, legal, interaction, outcomes, hovered, lifted],
+    [replay, idleHighlight, shown, legal, interaction, outcomes, hovered, lifted],
   );
   // #5230: a move is left by the turn, not by the selection: the idle highlight of the shown view's moves, so a card
   // picked up or an attacker aimed (a highlight that lights only its zones or targets) neither flips End turn to its
   // done look nor waives Confirm end turn. A replay lights nothing. A boolean, so the cards' memo on `highlight` is untouched.
-  const movesLeft = useMemo(() => !replay && hasMovesLeft(highlightFor(shown, legal, IDLE)), [replay, shown, legal]);
+  const movesLeft = useMemo(() => !replay && hasMovesLeft(idleHighlight), [replay, idleHighlight]);
   // #3633: the highlight the cards were drawn with while it lights the same things, so a new view that
   // only offers its moves later (`legal` held back above) draws no card again (Card.tsx, sameCardProps).
   const highlight = useKept(computedHighlight, sameHighlight);

@@ -134,6 +134,29 @@ describe("#7458 in-play art loads eagerly", () => {
     }
   });
 
+  it("a mulligan prompt's options load eagerly at high priority, as the hand's do", () => {
+    const view = baseView({
+      you: emptySide("p1", {
+        hand: [card({ instanceId: "h1", defId: "core-002" }), card({ instanceId: "h2", defId: "core-019" })],
+      }),
+      opponent: emptySide("p2", { hand: { count: 3 } }),
+      pending: pendingFor(
+        "mulligan",
+        [
+          { key: "h1", label: "One", instanceId: "h1" },
+          { key: "h2", label: "Two", instanceId: "h2" },
+        ],
+        { min: 0, max: 2, prompt: "Keep which cards?" },
+      ),
+    });
+    render(withCatalog(<Prompt view={view} onAction={vi.fn()} />, lookup));
+    for (const key of ["h1", "h2"]) {
+      const img = artOf(screen.getByTestId(`prompt-option-${key}`));
+      expect(img.getAttribute("loading"), key).toBe("eager");
+      expect(img.getAttribute("fetchpriority"), key).toBe("high");
+    }
+  });
+
   it("the mulligan waiting hand loads eagerly without a priority boost", () => {
     const view = baseView({
       you: emptySide("p1", {

@@ -17,7 +17,7 @@ import type { StatusLine } from "../statusLine.ts";
 import { formatNumber, t } from "../i18n/i18n.ts";
 import { messageOf } from "../net/errors.ts";
 import { reportFinishedRun } from "../net/runCounts.ts";
-import { getStored, removeStored, setStored } from "../net/storage.ts";
+import { readStoredJson, removeStored, setStored } from "../net/storage.ts";
 import { clearStoredRunFight } from "../practice/saveStore.ts";
 import {
   catalogVersion,
@@ -261,13 +261,11 @@ function clearHeldReport(): void {
 }
 
 function readJson(key: string): unknown {
-  const raw = getStored(key);
-  if (raw === null) return null;
-  try {
-    return JSON.parse(raw) as unknown;
-  } catch {
-    return null;
-  }
+  return readStoredJson<unknown>(
+    key,
+    (parsed) => parsed,
+    () => null,
+  );
 }
 
 function writeJson(key: string, value: unknown): boolean {
@@ -565,12 +563,9 @@ export function readRunHistory(): RunRecord[] {
   // read what the device holds. Unreadable storage reads as no value, and a device that
   // reads but never writes holds an older history, so both keep the cached copy.
   if (core !== null && listeners.size === 0 && lastHistoryPersistOk) {
-    try {
-      const raw = getStored(DUNGEON_HISTORY_KEY);
-      if (raw !== null) return parseHistory(JSON.parse(raw) as unknown);
-    } catch {
-      // Malformed storage is nothing stored: fall through to the cached copy.
-    }
+    const stored = readJson(DUNGEON_HISTORY_KEY);
+    // Malformed storage is nothing stored: fall through to the cached copy.
+    if (stored !== null) return parseHistory(stored);
   }
   return [...(core?.history ?? parseHistory(readJson(DUNGEON_HISTORY_KEY)))];
 }

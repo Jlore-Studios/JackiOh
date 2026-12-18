@@ -4,6 +4,7 @@ import { useMemo, useState, type ReactElement } from "react";
 
 import { countdownWords, useSecondsUntil } from "../../auth/cooldown.ts";
 import { formatDay, formatNumber, t, useLocale } from "../../i18n/i18n.ts";
+import { assaultAttemptsWord, boostsWord } from "../../game/countWords.ts";
 import { paths } from "../../net/navigate.ts";
 import type { StatusLine } from "../../statusLine.ts";
 import type { SavedDecks } from "../../practice/PracticeSetup.tsx";
@@ -150,9 +151,7 @@ export function DayScreen({ assault, saved, onResume }: DayScreenProps): ReactEl
                     ).join(t(" · "))}
                   </p>
                   <p>
-                    {strength.upgrades.length === 1
-                      ? t("{count} boost", { count: formatNumber(strength.upgrades.length) })
-                      : t("{count} boosts", { count: formatNumber(strength.upgrades.length) })}
+                    {boostsWord(strength.upgrades.length)}
                   </p>
                 </div>
               )}
@@ -205,17 +204,7 @@ export function DayScreen({ assault, saved, onResume }: DayScreenProps): ReactEl
             <ol className="assault-history">
               {history.map((past) => (
                 <li key={past.date}>
-                  {past.attempts === 1
-                    ? t("{date} · Best level {best} · {attempts} attempt", {
-                      date: formatDay(past.date),
-                      best: formatNumber(past.best),
-                      attempts: formatNumber(past.attempts),
-                    })
-                    : t("{date} · Best level {best} · {attempts} attempts", {
-                      date: formatDay(past.date),
-                      best: formatNumber(past.best),
-                      attempts: formatNumber(past.attempts),
-                    })}
+                  {assaultAttemptsWord(formatDay(past.date), past.best, past.attempts)}
                 </li>
               ))}
             </ol>

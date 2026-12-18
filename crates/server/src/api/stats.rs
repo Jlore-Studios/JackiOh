@@ -69,15 +69,15 @@ use jackioh_engine::wire::stats::{
     CardDrill, CardStats, CardStatsFilter, CardStatsReport, CardTier, CardWindow, CreatedStats, GameFigures,
     GameMode, GameSource, HallPair, ModeFilter, PatchStep, PatchTier, PatchWindow, PilotFilter,
     PilotPairFigures, PlayVersionFigures, PlayVersionQuery, PlayVersionTable, RolledKind, SourceFilter,
-    StatsFace, StatsField, StatsTotals, SwingReport, SwingRows, SwingTally, Tally, TotalsKey, VariantKind,
-    WindowQuery, WindowRequest, WindowSource, WindowedCreated, WindowedGames, WindowedReport, add_created,
-    add_stats, card_family, card_stats_of, card_window, collapse_gameless, created_face_adjusted,
-    created_face_field, created_face_side, face_adjusted, face_drills_of, face_side, face_stats_field,
-    hall_of_fame, held_adjusted, major_line_versions, output_field, output_figures, patch_windows, play_rate,
-    play_version_figures, radiant_gap, rolled_field, rolled_figures, round_share, seen, sources_of,
-    stats_field, swing_baseline, swing_report, tier_in, variant_field, variant_figures, variant_rows,
-    variant_sides, versions_before_newest_major, wilson_interval, win_rate, windowed_card_stats,
-    windowed_game_figures, windowed_swing_rows,
+    Sparse, StatsFace, StatsField, StatsTotals, SwingReport, SwingRows, SwingTally, Tally, TotalsKey,
+    VariantKind, WindowQuery, WindowRequest, WindowSource, WindowedCreated, WindowedGames, WindowedReport,
+    add_created, add_stats, card_family, card_stats_of, card_window, collapse_gameless,
+    created_face_adjusted, created_face_field, created_face_side, face_adjusted, face_drills_of, face_side,
+    face_stats_field, hall_of_fame, held_adjusted, major_line_versions, output_field, output_figures,
+    patch_windows, play_rate, play_version_figures, radiant_gap, rolled_field, rolled_figures, round_share,
+    seen, sources_of, stats_field, swing_baseline, swing_report, tier_in, variant_field, variant_figures,
+    variant_rows, variant_sides, versions_before_newest_major, wilson_interval, win_rate,
+    windowed_card_stats, windowed_game_figures, windowed_swing_rows,
 };
 use jackioh_engine::wire::stats::{CardTrait, card_traits};
 use jackioh_engine::{
@@ -86,6 +86,7 @@ use jackioh_engine::{
 
 use crate::api::catalog::load_patch_versions;
 use crate::api::collection::caller_profile;
+use crate::api::cursor::{bad_before, count_part, join_parts, split_parts, time_part, uuid_part};
 use crate::api::dev::{dev_caller, is_dev};
 use crate::api::http::{
     ApiError, ApiErrorCode, ApiResult, Req, bad_request, lock, now_ms, ok_of, open_route_profile,
@@ -94,12 +95,13 @@ use crate::api::http::{
 use crate::app::App;
 use crate::config::{
     CARD_STATS_CACHE_TTL_SECONDS, CARD_STATS_CO_PLAYED_TOP, CARD_STATS_CURVE_TOP,
-    CARD_STATS_KEPT_IDLE_SECONDS, CARD_STATS_KEPT_REPORTS, CARD_STATS_LOADS_AT_ONCE,
-    CARD_STATS_MAX_AGE_SECONDS, CARD_STATS_MIN_SAMPLE, HALL_OF_FAME_LIST_LEN, MS_PER_SECOND,
-    PLAY_RATES_MIN_GAMES, PLAY_RATES_REFRESH_SECONDS, PLAYER_SEARCH_MAX_CHARS, PLAYER_STATS_BYTES_MAX,
-    PLAYER_STATS_CACHE_TTL_SECONDS, PLAYER_STATS_CURSOR_FUTURE_MAX_MS, PLAYER_STATS_PAGE_LIMIT,
-    PLAYER_STATS_PAGE_MAX, PUBLIC_STATS_MIN_LIVE_GAMES, PUBLIC_STATS_PATCHES_LINE_BEFORE,
-    PUBLIC_STATS_PATCHES_NEWEST, STATS_ROLL_UP_VERSIONS_PER_PASS,
+    CARD_STATS_KEPT_IDLE_SECONDS, CARD_STATS_KEPT_REPORTS, CARD_STATS_KEPT_WINDOWS_BYTES,
+    CARD_STATS_LOADS_AT_ONCE, CARD_STATS_MAX_AGE_SECONDS, CARD_STATS_MIN_SAMPLE, HALL_OF_FAME_LIST_LEN,
+    MS_PER_SECOND, PLAY_RATES_MIN_GAMES, PLAY_RATES_REFRESH_SECONDS, PLAYER_SEARCH_MAX_CHARS,
+    PLAYER_STATS_BYTES_MAX, PLAYER_STATS_CACHE_TTL_SECONDS, PLAYER_STATS_CURSOR_FUTURE_MAX_MS,
+    PLAYER_STATS_PAGE_BOUND, PLAYER_STATS_PAGE_LIMIT, PLAYER_STATS_PAGE_MAX, PLAYER_STATS_SEARCH_MIN_CHARS,
+    PUBLIC_STATS_MIN_LIVE_GAMES, PUBLIC_STATS_PATCHES_LINE_BEFORE, PUBLIC_STATS_PATCHES_NEWEST,
+    STATS_ROLL_UP_VERSIONS_PER_PASS,
 };
 use crate::db::store::{
     CardFiling, CardFolds, CardRows, Db, PlayerStatsCursor, PlayerStatsListOptions, StatsAnswerRow,
@@ -1199,7 +1201,7 @@ async fn kept_snapshot<T>(
             held: Arc::clone(snapshot),
         }));
     }
-    let source = SnapshotSource::of(app, folds);
+    let source = SnapshotSource::of(app, &keep, folds);
     if let Some(figure) = held(now) {
         refresh(keep, async move { source.load().await });
         return Ok(CutFrom::Held(figure));
@@ -1346,16 +1348,19 @@ struct SnapshotSource {
     load: Arc<Mutex<SnapshotLoad>>,
     folds: bool,
     answers: Arc<AnswerSource>,
+    /// R7809000.
+    renews: RenewSlot,
 }
 
 impl SnapshotSource {
-    fn of(app: &App, folds: bool) -> SnapshotSource {
+    fn of(app: &App, keep: &KeptTotalsCell, folds: bool) -> SnapshotSource {
         SnapshotSource {
             db: app.db.clone(),
             version: app.catalog.version.clone(),
             load: Arc::clone(&app.card_stats.load),
             folds,
             answers: app.card_stats.answer_source(app),
+            renews: app.card_stats.renew_slot(keep),
         }
     }
 
@@ -1364,6 +1369,7 @@ impl SnapshotSource {
     /// public answers written with it in the last step.
     async fn load(&self) -> Result<Arc<Snapshot>, ApiError> {
         let mut ticket = LoadTicket::begin(Arc::clone(&self.load));
+        let renews = lock(&self.renews).take();
         // R5364000: before any totals, so a kept answer never claims a fold its figures lack. A failure keeps
         // no answer and fails no load.
         let generation = generation_in(&self.db)
@@ -1372,6 +1378,12 @@ impl SnapshotSource {
                 tracing::warn!(event = "stats.answers.write_failed", message = %error.message);
             })
             .ok();
+        // R7809000: no fold since, so kept from now.
+        if let Some(renewed) = renews.and_then(|held| held.renewed(generation, now_ms())) {
+            tracing::info!(event = "stats.snapshot.renewed", generation = renewed.generation);
+            ticket.done = true;
+            return Ok(Arc::new(renewed));
+        }
         let history = patch_history();
         let records = totals_in(&self.db, None, false, CardRows::None).await?;
         let plays = self.folds.then(deck_play_versions);
@@ -1381,6 +1393,7 @@ impl SnapshotSource {
         let totals = totals_in(&self.db, None, false, CardRows::Folds(folds)).await?;
         ticket.step(LoadStep::Snapshot);
         let mut snapshot = Snapshot::new(totals, &self.version, now_ms());
+        snapshot.generation = generation;
         // R5271001: the first-read window is cut here, in the last step, so a read that gave up before the
         // snapshot landed leaves no cut for the next to wait on.
         let key = shared_key(&self.version);
@@ -1394,12 +1407,14 @@ impl SnapshotSource {
                     key.pilot,
                     key.mode,
                 )
+                .slim(&self.answers.defs)
             });
             snapshot.shared = Some((key, Arc::new(window)));
         }
         if let Some(generation) = generation {
             self.keep_answers(&snapshot, generation).await;
         }
+        blocking(give_back);
         ticket.done = true;
         Ok(Arc::new(snapshot))
     }
@@ -1632,7 +1647,7 @@ fn refresh_snapshot(app: &App, reach: Reach) {
     if keep.cell.get().is_some() {
         return;
     }
-    let source = SnapshotSource::of(app, folds);
+    let source = SnapshotSource::of(app, &keep, folds);
     refresh(keep, async move { source.load().await });
 }
 
@@ -1689,6 +1704,18 @@ fn blocking<T>(work: impl FnOnce() -> T) -> T {
     }
 }
 
+/// R8053000: hands what a load let go back to the system, which glibc would keep (#8053).
+fn give_back() {
+    #[cfg(all(target_os = "linux", target_env = "gnu"))]
+    {
+        // `malloc_trim(3)` touches nothing the program holds, so any thread may call it.
+        unsafe extern "C" {
+            safe fn malloc_trim(pad: usize) -> std::ffi::c_int;
+        }
+        malloc_trim(0);
+    }
+}
+
 struct WindowCut {
     db: Db,
     held: Arc<Snapshot>,
@@ -1699,6 +1726,8 @@ struct WindowCut {
     mode: PublicStatsMode,
     load: Arc<Mutex<SnapshotLoad>>,
     permits: LoadPermits,
+    /// R8053000.
+    answers: Arc<AnswerSource>,
 }
 
 impl WindowCut {
@@ -1724,7 +1753,12 @@ impl WindowCut {
                 self.pilot,
                 self.mode,
             )
+            .slim(&self.answers.defs)
         });
+        if own.is_some() {
+            drop(own);
+            blocking(give_back);
+        }
         Ok(Arc::new(window))
     }
 }
@@ -2073,7 +2107,12 @@ struct TotalsCells {
     /// The cell that folds them in, made when the play versions' table asks after a read of `kept` that
     /// does not.
     folded: Option<KeptTotalsCell>,
+    /// R7809000: the snapshot `kept` replaces, until its load takes it.
+    renews: RenewSlot,
 }
+
+/// SPEC §11 R7809000: taken by the load before any read, so one snapshot is held at a time (R5245000).
+type RenewSlot = Arc<Mutex<Option<Arc<Snapshot>>>>;
 
 /// R3067000: the snapshot, and when its load finished (R5245000).
 struct KeptTotals {
@@ -2083,9 +2122,11 @@ struct KeptTotals {
 
 /// R7748000: every patch's records, and the card totals folded for `at` (`window_folds`).
 struct Snapshot {
-    totals: StatsTotals,
+    totals: Arc<StatsTotals>,
     at: String,
     loaded_at: i64,
+    /// R7809000: the generation read before its load.
+    generation: Option<i64>,
     /// R5271001: the window at `shared_key`, cut by the load; none for a version the snapshot does not hold.
     shared: Option<(ReportKey, Arc<KeptWindow>)>,
 }
@@ -2093,11 +2134,24 @@ struct Snapshot {
 impl Snapshot {
     fn new(totals: StatsTotals, at: &str, loaded_at: i64) -> Snapshot {
         Snapshot {
-            totals,
+            totals: Arc::new(totals),
             at: at.to_string(),
             loaded_at,
+            generation: None,
             shared: None,
         }
+    }
+
+    /// SPEC §11 R7809000: kept from `now` when `generation` is the one read before its load.
+    fn renewed(&self, generation: Option<i64>, now: i64) -> Option<Snapshot> {
+        let generation = generation?;
+        (self.generation? == generation).then(|| Snapshot {
+            totals: Arc::clone(&self.totals),
+            at: self.at.clone(),
+            loaded_at: now,
+            generation: Some(generation),
+            shared: self.shared.clone(),
+        })
     }
 
     /// R7748000: only the version it folds for.
@@ -2197,6 +2251,33 @@ fn held<K: Hash + Eq, T: Clone>(entries: &Kept<K, T>, key: &K, now: i64, ttl_sec
 }
 
 impl KeptReports {
+    /// SPEC §11 R8053000: the windows kept longest ago let go, but `spared` and any still being cut.
+    fn bound_windows(&self, spared: &[&ReportKey]) {
+        fn weight(keep: &KeptWindowCell) -> usize {
+            keep.cell
+                .get()
+                .or(keep.last.as_ref())
+                .map_or(0, |window| window.weight)
+        }
+        let mut windows = lock(&self.windows);
+        let mut weighs: usize = windows
+            .iter()
+            .filter(|(key, _)| !spared.contains(key))
+            .map(|(_, (_, keep))| weight(keep))
+            .sum();
+        let mut at = 0;
+        while weighs > CARD_STATS_KEPT_WINDOWS_BYTES
+            && let Some((key, (_, keep))) = windows.get_index(at)
+        {
+            if spared.contains(&key) || keep.cell.get().is_none() {
+                at += 1;
+                continue;
+            }
+            weighs -= weight(keep);
+            windows.shift_remove_index(at);
+        }
+    }
+
     fn held_window(&self, key: &ReportKey, now: i64) -> Option<Arc<KeptWindow>> {
         held(&self.windows, key, now, CARD_STATS_CACHE_TTL_SECONDS)
     }
@@ -2324,8 +2405,12 @@ impl KeptReports {
             // load still under way is kept, to be joined, so no second folding load starts beside it
             // (R5174000).
             let folds = reach == Reach::Folded;
-            let folding = kept
-                .take()
+            let old = kept.take();
+            let held = old
+                .as_ref()
+                .filter(|cells| cells.kept_folds == folds)
+                .and_then(|cells| cells.kept.cell.get().cloned());
+            let folding = old
                 .and_then(|cells| cells.folded)
                 .filter(|folded| folded.cell.get().is_none());
             *kept = Some(match folding {
@@ -2333,11 +2418,13 @@ impl KeptReports {
                     kept: folding,
                     kept_folds: true,
                     folded: None,
+                    renews: RenewSlot::default(),
                 },
                 folded => TotalsCells {
                     kept: Keep::new(None),
                     kept_folds: folds,
                     folded,
+                    renews: Arc::new(Mutex::new(held)),
                 },
             });
         }
@@ -2349,6 +2436,14 @@ impl KeptReports {
         (folded.clone(), true)
     }
 
+    /// R7809000: what a load filling `keep` may renew; none but for the kept cell.
+    fn renew_slot(&self, keep: &KeptTotalsCell) -> RenewSlot {
+        lock(&self.totals)
+            .as_ref()
+            .filter(|cells| Arc::ptr_eq(&cells.kept.cell, &keep.cell))
+            .map_or_else(RenewSlot::default, |cells| Arc::clone(&cells.renews))
+    }
+
     /// R1583000: the play rates' cell made less than `PLAY_RATES_REFRESH_SECONDS` before `now`, or a new
     /// empty one (R5245000: serving the rates it replaces while it fills).
     fn play_rates_cell(&self, now: i64) -> PlayRatesCell {
@@ -2358,7 +2453,7 @@ impl KeptReports {
     /// R5274000: a dev account's Fetch live. Every figure kept is let go, and the snapshot with them, so the
     /// next read loads the totals again and waits; R5364000: and what was read of the kept answers, which
     /// `post_refresh` drops first. A load under way is kept, to be joined, and so is a folding load
-    /// (R5174000). The play rates are kept (`PLAY_RATES_REFRESH_SECONDS`).
+    /// (R5174000). The play rates are kept (`PLAY_RATES_REFRESH_SECONDS`). Nothing renews (R7809000).
     pub fn let_go(&self) {
         lock(&self.stored).clear();
         lock(&self.entries).clear();
@@ -2367,6 +2462,9 @@ impl KeptReports {
         lock(&self.versions).clear();
         lock(&self.hall).clear();
         let mut totals = lock(&self.totals);
+        if let Some(cells) = totals.as_ref() {
+            lock(&cells.renews).take();
+        }
         if totals
             .as_ref()
             .is_some_and(|cells| cells.kept.cell.get().is_some())
@@ -2379,6 +2477,7 @@ impl KeptReports {
                 kept: folding,
                 kept_folds: true,
                 folded: None,
+                renews: RenewSlot::default(),
             });
         }
     }
@@ -2391,6 +2490,71 @@ struct KeptWindow {
     live_games: IndexMap<String, i64>,
     history: Vec<PatchStep>,
     patches: Vec<PatchWindow>,
+    /// R8053000.
+    swing: Option<SwingReport>,
+    weight: usize,
+}
+
+impl KeptWindow {
+    /// SPEC §11 R8053000: Decisiveness worked out once, the turns it reads let go, then weighed.
+    fn slim(mut self, defs: &CardDefs) -> KeptWindow {
+        self.swing = Some(swing_of(defs, &self.report, &self.swing_rows));
+        for card in &mut self.report.cards {
+            card.stats.swing = Sparse::default();
+            card.stats.created_swing = Sparse::default();
+        }
+        for row in &mut self.report.created {
+            row.stats.swing = SwingTally::default();
+        }
+        self.swing_rows = SwingRows::new();
+        self.weight = window_weight(&self);
+        self
+    }
+}
+
+fn swing_of(defs: &CardDefs, report: &WindowedReport, swing_rows: &SwingRows) -> SwingReport {
+    let empty = SwingTally::default();
+    swing_report(
+        defs.iter()
+            .filter(|(_, def)| !def.token)
+            .filter_map(|(id, _)| report.card(id))
+            .map(|card| (card.stats.card.as_str(), card.stats.swing.or(&empty))),
+        report
+            .created
+            .iter()
+            .filter(|row| defs.contains_key(&row.stats.card))
+            .map(|row| (row.stats.card.as_str(), &row.stats.swing)),
+        &swing_baseline(swing_rows),
+    )
+}
+
+struct Weighing(usize);
+
+impl std::io::Write for Weighing {
+    fn write(&mut self, bytes: &[u8]) -> std::io::Result<usize> {
+        self.0 += bytes.len();
+        Ok(bytes.len())
+    }
+
+    fn flush(&mut self) -> std::io::Result<()> {
+        Ok(())
+    }
+}
+
+fn json_bytes(value: &impl Serialize) -> usize {
+    let mut weighing = Weighing(0);
+    let _ = serde_json::to_writer(&mut weighing, value);
+    weighing.0
+}
+
+/// SPEC §11 R8053000.
+fn window_weight(window: &KeptWindow) -> usize {
+    json_bytes(&window.report)
+        + json_bytes(&window.games)
+        + json_bytes(&window.swing_rows)
+        + json_bytes(&window.live_games)
+        + json_bytes(&window.history)
+        + json_bytes(&window.patches)
 }
 
 impl KeptWindow {
@@ -2447,6 +2611,8 @@ fn window_over(
         live_games,
         history: collapse_gameless(history, games),
         patches: patch_windows(history, games, |version| totals.live_games(version)),
+        swing: None,
+        weight: 0,
     }
 }
 
@@ -2478,7 +2644,7 @@ async fn shipped_window(
         let keep = app.card_stats.window_cell(key, snapshot.made_at);
         return kept_value(keep, async move { Ok(window) }).await;
     }
-    let keep = app.card_stats.window_cell(key, snapshot.made_at);
+    let keep = app.card_stats.window_cell(key.clone(), snapshot.made_at);
     // R5225000: the cut runs on its own task, as the snapshot loads (R5186000), so a read that gives up
     // leaves it to finish for the next.
     let cut = WindowCut {
@@ -2491,8 +2657,12 @@ async fn shipped_window(
         mode,
         load: Arc::clone(&app.card_stats.load),
         permits: app.card_stats.permits.clone(),
+        answers: app.card_stats.answer_source(app),
     };
-    kept_value(keep, async move { cut.window().await }).await
+    let window = kept_value(keep, async move { cut.window().await }).await?;
+    app.card_stats
+        .bound_windows(&[&key, &shared_key(&app.catalog.version)]);
+    Ok(window)
 }
 
 /// R1367000: the windowed report at `at`, as kept (`kept_snapshot`).
@@ -2521,8 +2691,9 @@ async fn kept_window(
     .await?;
     let permit = app.card_stats.permits.take().await?;
     let own = totals_for(app, Some(at), false, CardRows::All).await?;
-    let mut window = blocking(|| window_over(&own, history, at, source, pilot, mode));
+    let mut window = blocking(|| window_over(&own, history, at, source, pilot, mode).slim(&app.catalog.defs));
     drop(own);
+    blocking(give_back);
     drop(permit);
     window.history.clone_from(&shared.history);
     window.patches.clone_from(&shared.patches);
@@ -2609,14 +2780,17 @@ async fn kept_report(
         async move {
             let _permit = permits.take().await?;
             let totals = totals_in(&db, Some(&patch), with_drills, CardRows::All).await?;
-            Ok::<_, ApiError>(Arc::new(patch_report(
+            let report = patch_report(
                 &totals,
                 &patch,
                 source,
                 pilot.filter(),
                 mode.filter(),
                 with_drills,
-            )))
+            );
+            drop(totals);
+            blocking(give_back);
+            Ok::<_, ApiError>(Arc::new(report))
         }
     };
     if !current && !versions.iter().any(|version| version == patch) {
@@ -2723,6 +2897,7 @@ async fn kept_history(
                 faces.entry(face).or_default().push((version.clone(), cards));
             }
         }
+        blocking(give_back);
         Ok::<_, ApiError>(Arc::new(KeptHistory { faces }))
     })
     .await
@@ -3105,19 +3280,15 @@ fn cards_body(
     let fields = face_fields(defs, report, face);
     // R4552001, R4552002: every card's Decisiveness, read off the same cards as All's two fields, beside
     // the turns of the records the window counts. R4673000: All's on every face: a turn row names no face.
-    let empty = SwingTally::default();
-    let swing = swing_report(
-        defs.iter()
-            .filter(|(_, def)| !def.token)
-            .filter_map(|(id, _)| report.card(id))
-            .map(|card| (card.stats.card.as_str(), card.stats.swing.or(&empty))),
-        report
-            .created
-            .iter()
-            .filter(|row| defs.contains_key(&row.stats.card))
-            .map(|row| (row.stats.card.as_str(), &row.stats.swing)),
-        &swing_baseline(&kept.swing_rows),
-    );
+    // R8053000.
+    let worked_out;
+    let swing = match &kept.swing {
+        Some(swing) => swing,
+        None => {
+            worked_out = swing_of(defs, report, &kept.swing_rows);
+            &worked_out
+        }
+    };
 
     let mut cards: Vec<PublicCardStat> = Vec::new();
     for (id, def) in defs {
@@ -3211,7 +3382,7 @@ fn cards_body(
             let def = defs.get(&row.stats.card)?;
             shown(&row.stats.card, def).then(|| {
                 let traits = card_trait_list(defs, report, &row.stats.card, def, face, &floor);
-                PublicCreatedStat::of(def, row, face, &fields.created, &fields.all, &swing, traits)
+                PublicCreatedStat::of(def, row, face, &fields.created, &fields.all, swing, traits)
             })
         })
         .collect();
@@ -3709,37 +3880,28 @@ pub async fn put_player(app: &Arc<App>, req: Req) -> ApiResult {
     ok_of(&json!({ "stats": Value::Object(stats_json), "isPrivate": is_private, "updatedAt": now }))
 }
 
-const PLAYERS_CURSOR_SEPARATOR: char = '_';
-
 /// R6388000: a page edge on the wire: `<games>_<updatedAt>_<profileId>`.
-fn players_cursor_text(cursor: &PlayerStatsCursor) -> String {
-    format!(
-        "{}{PLAYERS_CURSOR_SEPARATOR}{}{PLAYERS_CURSOR_SEPARATOR}{}",
-        cursor.games, cursor.updated_at, cursor.profile_id
-    )
+pub(super) fn players_cursor_text(cursor: &PlayerStatsCursor) -> String {
+    join_parts(&[&cursor.games, &cursor.updated_at, &cursor.profile_id])
 }
 
 /// R6388000: a page edge exactly as written, or `None`; the id is validated here, as replays' is
 /// (R768), so both stores answer one page with the same status.
-fn parse_players_cursor(text: &str, now: i64) -> Option<PlayerStatsCursor> {
-    let mut parts = text.splitn(3, PLAYERS_CURSOR_SEPARATOR);
-    let games = parts.next()?.parse::<i64>().ok()?;
-    let updated_at = parts.next()?.parse::<i64>().ok()?;
-    let profile_id = parts.next()?;
-    if games < 0 || updated_at < 0 || updated_at > now.saturating_add(PLAYER_STATS_CURSOR_FUTURE_MAX_MS) {
-        return None;
-    }
+pub(super) fn parse_players_cursor(text: &str, now: i64) -> Option<PlayerStatsCursor> {
+    let [games, updated_at, profile_id] = split_parts(text)?;
     let cursor = PlayerStatsCursor {
-        games,
-        updated_at,
-        profile_id: uuid::Uuid::parse_str(profile_id).ok()?.to_string(),
+        games: count_part(games)?,
+        updated_at: time_part(updated_at, now, PLAYER_STATS_CURSOR_FUTURE_MAX_MS)?,
+        profile_id: uuid_part(profile_id)?,
     };
     (players_cursor_text(&cursor) == text).then_some(cursor)
 }
 
-/// R7617000, R6745000: the `page` of a players list that has no `before`. Absent reads as 1; a present
-/// one must be all ASCII digits (no sign, point or space) in `1..=PLAYER_STATS_PAGE_MAX`. Digits that
-/// overflow `u64` are past the maximum, not malformed. The `Err` is the 400's message.
+/// R7617000, R6745000, R8067000: the `page` of a players list that has no `before`. Absent reads
+/// as 1; a present one must be all ASCII digits (no sign, point or space) in `1..=PLAYER_STATS_PAGE_BOUND`.
+/// Digits that overflow `u64` are past the bound, not malformed. Past the bound the 400 names the bound
+/// and points at the `before` cursor, which is how the list is walked further. R6745000's ceiling stays
+/// below as the backstop its message names. The `Err` is the 400's message.
 fn parse_players_page(text: Option<&str>) -> Result<u64, String> {
     let Some(text) = text else {
         return Ok(1);
@@ -3748,17 +3910,26 @@ fn parse_players_page(text: Option<&str>) -> Result<u64, String> {
         return Err(players_page_malformed());
     }
     let page = text.parse::<u64>().unwrap_or(u64::MAX);
-    if page > PLAYER_STATS_PAGE_MAX {
-        return Err(format!("\"page\" must be at most {PLAYER_STATS_PAGE_MAX}"));
-    }
     if page == 0 {
         return Err(players_page_malformed());
+    }
+    if page > PLAYER_STATS_PAGE_BOUND {
+        return Err(players_page_past_bound());
+    }
+    if page > PLAYER_STATS_PAGE_MAX {
+        return Err(format!("\"page\" must be at most {PLAYER_STATS_PAGE_MAX}"));
     }
     Ok(page)
 }
 
 fn players_page_malformed() -> String {
-    format!("\"page\" must be a whole number from 1 to {PLAYER_STATS_PAGE_MAX}")
+    format!("\"page\" must be a whole number from 1 to {PLAYER_STATS_PAGE_BOUND}")
+}
+
+fn players_page_past_bound() -> String {
+    format!(
+        "\"page\" must be at most {PLAYER_STATS_PAGE_BOUND}; walk further with `before` (the `nextBefore` a full page answers)"
+    )
 }
 
 pub async fn get_players(app: &Arc<App>, req: Req) -> ApiResult {
@@ -3776,16 +3947,24 @@ pub async fn get_players(app: &Arc<App>, req: Req) -> ApiResult {
             "\"search\" must be at most {PLAYER_SEARCH_MAX_CHARS} characters"
         )));
     }
+    // R1436, R6080000: a keyed term under the username floor is refused too, before the cursor is
+    // read, so a short `search` with a valid `before` is still a 400 (the floor is judged before
+    // `before` wins over `page`).
+    if search
+        .as_deref()
+        .is_some_and(|term| username_key(term).chars().count() < PLAYER_STATS_SEARCH_MIN_CHARS)
+    {
+        return Err(bad_request(format!(
+            "\"search\" must be at least {PLAYER_STATS_SEARCH_MIN_CHARS} characters"
+        )));
+    }
     // R6388000: a present `before` wins over `page`.
     let before = match query_trimmed(&req, "before") {
         None => None,
-        Some(text) => Some(
-            parse_players_cursor(&text, now_ms())
-                .ok_or_else(|| bad_request("\"before\" must be the nextBefore a page answered"))?,
-        ),
+        Some(text) => Some(parse_players_cursor(&text, now_ms()).ok_or_else(bad_before)?),
     };
-    // R7617000: a present `page` that is not a usable number is refused, as a bad `before` is; only a
-    // present `before` skips the judgment (it wins over `page`).
+    // R7617000, R8067000: a present `page` that is not a usable number, or one past the bound, is
+    // refused, as a bad `before` is; only a present `before` skips the judgment (it wins over `page`).
     let page = if before.is_none() {
         parse_players_page(req.query.get("page").map(String::as_str)).map_err(bad_request)?
     } else {
@@ -3864,14 +4043,16 @@ mod tests {
     }
 
     /// R7617000: a present `page` that is not a usable number is refused; an absent one reads as 1.
+    /// R8067000 (amends R7617000): the usable range ends at the bound, so the malformed message and
+    /// the refusal name `PLAYER_STATS_PAGE_BOUND`.
     #[test]
     fn r7617000_page_parse_refuses_a_present_page_that_is_not_a_usable_number() {
         assert_eq!(parse_players_page(None), Ok(1));
         assert_eq!(parse_players_page(Some("1")), Ok(1));
         assert_eq!(parse_players_page(Some("007")), Ok(7));
         assert_eq!(
-            parse_players_page(Some(&PLAYER_STATS_PAGE_MAX.to_string())),
-            Ok(PLAYER_STATS_PAGE_MAX)
+            parse_players_page(Some(&PLAYER_STATS_PAGE_BOUND.to_string())),
+            Ok(PLAYER_STATS_PAGE_BOUND)
         );
         for bad in [
             "abc", "", "0", "00", "1.5", "-1", "+1", " 1", "1 ", "1e3", "\u{661}",
@@ -3881,15 +4062,38 @@ mod tests {
             assert!(message.contains("\"page\""), "{bad:?}");
         }
         for over in [
+            (PLAYER_STATS_PAGE_BOUND + 1).to_string(),
+            PLAYER_STATS_PAGE_MAX.to_string(),
             (PLAYER_STATS_PAGE_MAX + 1).to_string(),
             "99999999999999999999999".to_string(),
         ] {
             assert_eq!(
                 parse_players_page(Some(&over)),
-                Err(format!("\"page\" must be at most {PLAYER_STATS_PAGE_MAX}")),
+                Err(players_page_past_bound()),
                 "{over:?}"
             );
         }
+    }
+
+    /// R8067000: a page past the bound is refused with a 400 naming the bound and the `before` cursor;
+    /// the bound sits below the offset ceiling, so the worst accepted offset fits an `i32`.
+    #[test]
+    fn r8067000_page_parse_refuses_a_page_past_the_bound_before_any_store_read() {
+        assert_eq!(
+            parse_players_page(Some(&PLAYER_STATS_PAGE_BOUND.to_string())),
+            Ok(PLAYER_STATS_PAGE_BOUND)
+        );
+        let message = parse_players_page(Some(&(PLAYER_STATS_PAGE_BOUND + 1).to_string()))
+            .expect_err("one past the bound is refused");
+        assert_eq!(message, players_page_past_bound());
+        assert!(message.contains("\"page\""), "{message:?}");
+        assert!(
+            message.contains(&PLAYER_STATS_PAGE_BOUND.to_string()),
+            "{message:?}"
+        );
+        assert!(message.contains("before"), "{message:?}");
+        let limit = PLAYER_STATS_PAGE_LIMIT as u64;
+        assert!((PLAYER_STATS_PAGE_BOUND - 1).saturating_mul(limit) <= i32::MAX as u64);
     }
 
     #[test]
@@ -3951,6 +4155,7 @@ mod tests {
                 defs: CardDefs::default(),
                 build: None,
             }),
+            renews: RenewSlot::default(),
         };
         let snapshot = source.load().await.expect("the snapshot loaded");
         let (key, window) = snapshot.shared.as_ref().expect("the load cut no shared window");
@@ -4051,6 +4256,139 @@ mod tests {
         Arc::new(Snapshot::new(StatsTotals::default(), "x", loaded_at))
     }
 
+    #[test]
+    fn r8053000_the_windows_past_their_weight_let_go_the_one_kept_longest_ago() {
+        let reports = KeptReports::default();
+        let key = |patch: &str| ReportKey {
+            patch: patch.to_string(),
+            source: SourceParam::Live,
+            pilot: PublicStatsPilot::Merged,
+            mode: PublicStatsMode::All,
+        };
+        let keep = |patch: &str, cut: bool| {
+            let keep = reports.window_cell(key(patch), LOADED);
+            if cut {
+                let mut window = window_over(
+                    &StatsTotals::default(),
+                    &patch_history(),
+                    patch,
+                    SourceParam::Live,
+                    PublicStatsPilot::Merged,
+                    PublicStatsMode::All,
+                );
+                window.weight = CARD_STATS_KEPT_WINDOWS_BYTES / 2;
+                assert!(keep.cell.set(Arc::new(window)).is_ok());
+            }
+        };
+        for (patch, cut) in [
+            ("shared", true),
+            ("a", true),
+            ("being cut", false),
+            ("c", true),
+            ("e", true),
+            ("read", true),
+        ] {
+            keep(patch, cut);
+        }
+        let kept = || {
+            lock(&reports.windows)
+                .keys()
+                .map(|key| key.patch.clone())
+                .collect::<Vec<_>>()
+        };
+
+        reports.bound_windows(&[&key("read"), &key("shared")]);
+        assert_eq!(kept(), ["shared", "being cut", "c", "e", "read"]);
+        reports.bound_windows(&[&key("read"), &key("shared")]);
+        assert_eq!(
+            kept(),
+            ["shared", "being cut", "c", "e", "read"],
+            "two windows at the weight are kept"
+        );
+        reports.bound_windows(&[&key("e")]);
+        assert_eq!(
+            kept(),
+            ["being cut", "c", "e", "read"],
+            "the window spared before is let go now"
+        );
+    }
+
+    /// R7809000.
+    #[test]
+    fn r7809000_a_snapshot_renews_only_at_the_generation_its_load_read() {
+        let mut held = Snapshot::new(StatsTotals::default(), "x", 0);
+        assert!(
+            held.renewed(Some(7), LOADED).is_none(),
+            "a snapshot with no generation renewed"
+        );
+        held.generation = Some(7);
+        assert!(
+            held.renewed(None, LOADED).is_none(),
+            "an unread generation renewed"
+        );
+        assert!(held.renewed(Some(8), LOADED).is_none(), "a fold since renewed");
+        let renewed = held
+            .renewed(Some(7), LOADED)
+            .expect("no fold since, so it renews");
+        assert_eq!(renewed.loaded_at, LOADED);
+        assert_eq!(renewed.generation, Some(7));
+        assert_eq!(renewed.at, held.at);
+        assert!(
+            Arc::ptr_eq(&renewed.totals, &held.totals),
+            "the renewal copied the totals"
+        );
+    }
+
+    /// R7809000: only the kept cell past its time hands its load the held snapshot, once.
+    #[test]
+    fn r7809000_only_the_kept_cell_past_its_time_hands_its_load_the_held_snapshot() {
+        let reports = KeptReports::default();
+        let (first, _) = reports.totals_cell(0, Reach::Kept);
+        let held = snapshot_at(0);
+        assert!(first.cell.set(Arc::clone(&held)).is_ok());
+        assert!(
+            lock(&reports.renew_slot(&first)).is_none(),
+            "the first load had one to renew"
+        );
+
+        let (next, folds) = reports.totals_cell(ttl_ms(), Reach::Kept);
+        assert!(!folds);
+        let slot = reports.renew_slot(&next);
+        let renews = lock(&slot).take().expect("the next load had nothing to renew");
+        assert!(Arc::ptr_eq(&renews, &held));
+        assert!(
+            lock(&reports.renew_slot(&next)).is_none(),
+            "a second load took the snapshot again"
+        );
+
+        let (folded, folds) = reports.totals_cell(ttl_ms() + 1, Reach::Folded);
+        assert!(folds);
+        assert!(
+            !Arc::ptr_eq(&folded.cell, &next.cell),
+            "PREMISE: the folding cell is the one beside"
+        );
+        assert!(
+            lock(&reports.renew_slot(&folded)).is_none(),
+            "the folding cell renews the kept snapshot"
+        );
+
+        assert!(next.cell.set(snapshot_at(ttl_ms())).is_ok());
+        assert!(folded.cell.set(snapshot_at(ttl_ms())).is_ok());
+        let (again, _) = reports.totals_cell(2 * ttl_ms(), Reach::Folded);
+        assert!(
+            lock(&reports.renew_slot(&again)).is_none(),
+            "a folding load renews a snapshot that does not fold"
+        );
+
+        assert!(again.cell.set(snapshot_at(2 * ttl_ms())).is_ok());
+        reports.let_go();
+        let (after, _) = reports.totals_cell(4 * ttl_ms(), Reach::Kept);
+        assert!(
+            lock(&reports.renew_slot(&after)).is_none(),
+            "a load after Fetch live renews"
+        );
+    }
+
     async fn settle<T>(keep: &Keep<T>) {
         for _ in 0..SETTLE_TURNS {
             tokio::task::yield_now().await;
@@ -4096,6 +4434,13 @@ mod tests {
         assert!(!folds);
         assert!(next.cell.get().is_none(), "no next snapshot was asked for");
         assert!(next.last.is_none());
+        // R7809000: and its renew slot.
+        assert_eq!(
+            Arc::strong_count(&held),
+            2,
+            "the snapshot past its time is held by more than its renew slot"
+        );
+        drop(lock(&reports.renew_slot(&next)).take());
         assert_eq!(
             Arc::strong_count(&held),
             1,

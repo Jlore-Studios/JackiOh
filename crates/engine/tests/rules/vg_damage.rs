@@ -1,5 +1,5 @@
-//! Vainglorious engine I's damage rules (#7772, E30; R7772000 to R7772003) on `vg-dmg-` fixtures, as VG #132,
-//! #162, #185, #189, #194 and #208 call them.
+//! Vainglorious engine I's damage rules (#7772, E30; R7772000 to R7772003) on `vg-dmg-` fixtures, each called the
+//! way its card (VG #132, #162, #185, #189, #194, #208) will call it.
 
 use jackioh_engine::damage::{
     DamageArgs, DamageFlags, DamageTarget, TrampleOnto, deal_damage, unit_damage_cap,
@@ -73,7 +73,7 @@ fn register() {
     register_catalog(catalog);
     let mut scripts: IndexMap<String, CardScripts> = registered_scripts().clone();
     scripts.insert(HOLD.into(), flagged(json!({ "holdsAtHalf": HOLD_CREDITS })));
-    // VG #185: the lane ward and the hero guard.
+    // VG #185's two auras: the lane ward, and a hero guard while 3 or more of its name stand.
     scripts.insert(
         WARD.into(),
         both(Script {
@@ -110,7 +110,7 @@ fn register() {
     register_scripts(scripts);
 }
 
-/// p1's main phase, each card in Attack Position, optionally in its `lane`.
+/// p1's main phase, every listed card in Attack Position; an entry may name its `lane`.
 fn board(seed: &str, p1_field: Value, p1_backrow: Value, p2_field: Value) -> Scenario {
     register();
     let atk = |list: Value| -> Value {
@@ -213,7 +213,7 @@ mod r7772000_a_hit_below_half_health_is_held_at_half_once_a_unit {
         assert_eq!(hit(state, unit(state, &mine), 10), 10);
         assert!(!half_held(&live(state, &mine)));
         assert_eq!(credits(state, P1), 0);
-        // At exactly half, the whole hit is cut.
+        // At exactly half, any hit would take it below: the whole hit is cut.
         assert_eq!(hit(state, unit(state, &mine), 3), 0);
         assert_eq!(health(state, &mine), WALL_HEALTH / 2);
         assert!(half_held(&live(state, &mine)));
@@ -313,7 +313,7 @@ mod r7772002_armor_against_an_attack_from_its_lane_or_a_lane_beside_it {
             hit_with(state, Some(&far), unit(state, &joule), BRUTE_ATTACK, attacking()),
             BRUTE_ATTACK
         );
-        // A hit that is no attack meets none.
+        // A hit that is no attack (a strike back, a card's text) meets none.
         assert_eq!(
             hit_with(state, Some(&near), unit(state, &joule), BRUTE_ATTACK, None),
             BRUTE_ATTACK
@@ -342,7 +342,7 @@ mod r7772002_armor_against_an_attack_from_its_lane_or_a_lane_beside_it {
             health(s.state(), &joule),
             WALL_HEALTH - (BRUTE_ATTACK - NEAR_ARMOR)
         );
-        // The Brute's strike back is no attack: it lands whole.
+        // Joule striking at the Brute's lane is no attack on Joule: the Brute's strike back lands whole.
         s.end_turn();
         s.attack(joule.as_str(), brute.as_str());
         assert_eq!(
@@ -406,7 +406,7 @@ mod r7772003_a_spells_excess_rolls_onto_the_unit_to_the_right {
     }
 }
 
-/// VG #132 Turret: Armor while no enemy Unit stands across.
+/// VG #132 Turret: Armor while no enemy Unit stands across (`no_enemy_unit_across` in `conditional_keywords`).
 #[test]
 fn vg132_armor_holds_while_the_zone_across_is_empty() {
     let mut s = board(
@@ -424,7 +424,8 @@ fn vg132_armor_holds_while_the_zone_across_is_empty() {
     assert_eq!(hit(state, unit(state, &turret), 8), 8);
 }
 
-/// VG #189 Blackclaw's "Damage dealt also burns" is R4783001's rider, on its strike and its strike back.
+/// VG #189 Blackclaw's "Damage dealt also burns" is R4783001's rider: its strike and its strike back each add
+/// what they dealt in Burn to a target they leave standing.
 #[test]
 fn r4783001_a_units_strike_and_strike_back_burn_by_what_they_dealt() {
     let mut s = board("r4783001-vg189", json!([CLAW]), json!([]), json!([WALL]));

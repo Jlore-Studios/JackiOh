@@ -35,23 +35,33 @@ export function useSecondsUntil(deadline: number | null): number {
   const subscribe = useCallback(
     (refresh: () => void): (() => void) => {
       if (deadline === null || Date.now() >= deadline) return () => {};
-      const timer = window.setInterval(() => {
-        refresh();
-        if (Date.now() >= deadline) window.clearInterval(timer);
-      }, MS_PER_SECOND);
-      document.addEventListener("visibilitychange", refresh);
-      window.addEventListener("pageshow", refresh);
-      window.addEventListener("focus", refresh);
-      return () => {
+      // Removal is idempotent, so the cleanup React calls on unmount is safe after a finished wait stopped itself.
+      const stop = (): void => {
         window.clearInterval(timer);
-        document.removeEventListener("visibilitychange", refresh);
-        window.removeEventListener("pageshow", refresh);
-        window.removeEventListener("focus", refresh);
+        document.removeEventListener("visibilitychange", wake);
+        window.removeEventListener("pageshow", wake);
+        window.removeEventListener("focus", wake);
       };
+      // Refresh first, so the wake that crosses the deadline still lets the store read zero; then detach.
+      const wake = (): void => {
+        refresh();
+        if (Date.now() >= deadline) stop();
+      };
+      const timer = window.setInterval(wake, MS_PER_SECOND);
+      document.addEventListener("visibilitychange", wake);
+      window.addEventListener("pageshow", wake);
+      window.addEventListener("focus", wake);
+      return stop;
     },
     [deadline],
   );
   return useSyncExternalStore(subscribe, () => secondsUntil(deadline, Date.now()));
+}
+
+/** `useSecondsUntil`'s whole seconds as ms, null with no deadline. */
+export function useMsUntil(deadline: number | null): number | null {
+  const seconds = useSecondsUntil(deadline);
+  return deadline === null ? null : seconds * MS_PER_SECOND;
 }
 
 /** An address as the auth provider compares it: trimmed, case-insensitive. */

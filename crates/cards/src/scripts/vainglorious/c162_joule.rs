@@ -313,4 +313,35 @@ mod tests {
         assert_eq!(struck_from(true, 1), STRIKE - RADIANT_NEAR_ARMOR);
         assert_eq!(struck_from(true, 4), STRIKE);
     }
+
+    #[test]
+    fn r7772002_the_forecast_reads_its_armor_against_a_cleave_beside_it() {
+        let mut s = crate::scenario(json!({
+            "seed": "joule-cleave",
+            "p1": {
+                "field": [{ "def": ID, "lane": 2 }, { "def": ARMORED, "lane": 3 }],
+                "hand": [FILLER],
+                "library": crate::filler(4),
+            },
+            "p2": {
+                "field": [{ "def": "stand-in (1) 10/40 Cleave", "lane": 3 }],
+                "hand": [FILLER],
+                "library": crate::filler(4),
+            },
+        }));
+        s.end_turn();
+        let me = s.card(ID).id.clone();
+        let wall = s.unit_at(P1, 3).id;
+        let cleaver = s.unit_at(P2, 3).id;
+        let forecast = jackioh_engine::query::combat_forecast(s.state(), P2);
+        let entry = must(
+            forecast.attacks.into_iter().find(|entry| entry.attacker_id == cleaver && entry.target_id == wall),
+            "the attack's forecast",
+        );
+        let splash = must(entry.splash.into_iter().find(|hit| hit.instance_id == me), "the splash on Joule");
+        let health = s.stats(&me).health;
+        s.attack(cleaver.as_str(), wall.as_str());
+        assert_eq!(health - s.stats(&me).health, STRIKE - NEAR_ARMOR);
+        assert_eq!(splash.dealt, STRIKE - NEAR_ARMOR);
+    }
 }

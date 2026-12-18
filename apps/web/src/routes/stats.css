@@ -552,6 +552,13 @@
   color: var(--text-dim, var(--pal-slate-400));
 }
 
+/* #7840: the key under the Cards table, in the footnote type the page already has */
+.stats-cards-legend {
+  margin: var(--space-4) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
 /* R3022000: a card's balance tier chip is stats/tier.css's, which the card detail shares (R3185000) */
 
 /* R2895000: a figure's 95% range, on its own line under it (in a figure cell, under its text and — in the Adjusted cell, R4084000 — its bar) */

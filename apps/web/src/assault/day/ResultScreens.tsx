@@ -5,6 +5,7 @@ import type { ReactElement } from "react";
 import type { AssaultRecord } from "@jackioh/run";
 
 import { formatNumber, t } from "../../i18n/i18n.ts";
+import { assaultTurnsWord } from "../../game/countWords.ts";
 import { paths } from "../../net/navigate.ts";
 import { BackLink } from "../../routes/nav.tsx";
 import { Wordmark } from "../../routes/Wordmark.tsx";
@@ -64,9 +65,7 @@ export function RepelledScreen({ record, turns, onBack }: { record: AssaultRecor
     <ResultFrame>
       <h2>{t("Assault repelled")}</h2>
       <p>
-        {turns === 1
-          ? t("You cleared today's Infinite Assault in {turns} turn.", { turns: formatNumber(1) })
-          : t("You cleared today's Infinite Assault in {turns} turns.", { turns: formatNumber(turns) })}
+        {assaultTurnsWord(turns)}
       </p>
       <RecordLine record={record} />
       <button type="button" className="button-primary" onClick={onBack}>{t("Back to today")}</button>

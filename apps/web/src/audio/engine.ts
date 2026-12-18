@@ -45,7 +45,7 @@ import {
 import { buildMix, mixLevels, type Mix } from "./mix.ts";
 import { readAudioSettings, subscribeAudioSettings } from "./settings.ts";
 import { loadSfx, onSfxLoaded, sfxNow, type SfxRecipes } from "./sfxLoader.ts";
-import { FetchTimeoutError, fetchWithTimeout } from "../net/fetchWithTimeout.ts";
+import { fetchWithTimeout } from "../net/fetchWithTimeout.ts";
 import type {
   AudioEngine,
   AudioScope,
@@ -172,24 +172,9 @@ export async function fetchAudioBytes(
   what: string = "audio",
   timeoutMs: number = AUDIO_FETCH_TIMEOUT_MS,
 ): Promise<ArrayBuffer> {
-  const controller = new AbortController();
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  const timedOut = new Promise<never>((_resolve, reject) => {
-    timer = setTimeout(() => {
-      controller.abort();
-      reject(new FetchTimeoutError(url, timeoutMs));
-    }, timeoutMs);
-  });
-  try {
-    const response = await Promise.race([
-      fetchWithTimeout(url, { signal: controller.signal }, timeoutMs),
-      timedOut,
-    ]);
-    if (!response.ok) throw new Error(`${what}: GET ${url} answered ${response.status}`);
-    return await Promise.race([response.arrayBuffer(), timedOut]);
-  } finally {
-    clearTimeout(timer);
-  }
+  const { response, body } = await fetchWithTimeout(url, {}, timeoutMs, (answer) => answer.arrayBuffer());
+  if (!response.ok) throw new Error(`${what}: GET ${url} answered ${response.status}`);
+  return body;
 }
 
 function defaultNow(): number {
@@ -505,6 +490,12 @@ export function createAudioEngine(options: AudioEngineOptions = {}): MatchFeelAu
     void loadSfx().then(setSfx).catch(() => {});
     if (ctx !== null && ctx.state === "closed") teardownClosed();
     if (ctx === null) createFresh();
+    // A view that arrived while locked held its voice keys (B1); fetch them now a context exists.
+    if (ctx !== null && heldPreload !== null) {
+      const held = heldPreload;
+      heldPreload = null;
+      preloadVoices(held);
+    }
     if (ctx === null || ctx.state === "running") return;
     try {
       void ctx.resume().then(notifyState, () => {});
@@ -1265,8 +1256,13 @@ export function createAudioEngine(options: AudioEngineOptions = {}): MatchFeelAu
 
   function preloadVoices(keys: readonly VoiceKey[]): void {
     try {
-      if (ctx === null || disposed) return;
+      if (disposed) return;
       if (!voiceWanted()) return;
+      if (ctx === null) {
+        // Locked (B1): hold the keys in memory without fetching, so unlock() fetches them.
+        heldPreload = [...keys];
+        return;
+      }
       if (loadedManifest === null) {
         heldPreload = [...keys];
         void loadSoundTables().then(onTablesLoaded).catch(() => {});

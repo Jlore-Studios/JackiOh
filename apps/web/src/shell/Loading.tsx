@@ -35,7 +35,14 @@ export function ShellPanel({
   return (
     <div className="app-shell tavern shell-panel" data-testid={testId} data-shown={shown ? "true" : "false"}>
       <h1 className="shell-panel__brand">
-        <img className="shell-panel__logo" src={SHELL_LOGO.src} width={SHELL_LOGO.width} height={SHELL_LOGO.height} alt={SITE_NAME} />
+        <img
+          className="shell-panel__logo"
+          src={SHELL_LOGO.src}
+          width={SHELL_LOGO.width}
+          height={SHELL_LOGO.height}
+          alt={SITE_NAME}
+          draggable={false}
+        />
       </h1>
       <section className="panel panel--auth">{children}</section>
     </div>

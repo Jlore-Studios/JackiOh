@@ -625,7 +625,9 @@ pub fn redact(state: &GameState, seat: PlayerId) -> GameState {
             next.last_boards = None;
         }
     }
-    // R419: C+ #35 Rollback's history holds whole instances, so it goes whole.
+    // R419: C+ #35 Rollback's history holds whole instances, so it goes whole, its previews on the seat's
+    // own hand cards kept (R7203050).
+    jackioh_engine::preview::keep_mode_previews(state, &mut next, seat);
     next.board_history = None;
     // R3560000: the opponent's once-a-game marks are theirs alone.
     next.players[opp].once_a_game = None;

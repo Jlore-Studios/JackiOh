@@ -2501,6 +2501,7 @@
     0 0 0 1px color-mix(in srgb, var(--pal-black) 75%, transparent),
     0 1px 2px color-mix(in srgb, var(--pal-black) 50%, transparent);
   color: #fff;
+  font-variant-numeric: tabular-nums;
   font-weight: 800;
   letter-spacing: 0.02em;
   text-align: center;
@@ -2525,6 +2526,7 @@
   appearance: none;
   margin: 0;
   font: inherit;
+  font-variant-numeric: tabular-nums;
   font-weight: 800;
   line-height: inherit;
   cursor: var(--cursor-glove-point, pointer);

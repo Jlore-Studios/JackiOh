@@ -1,6 +1,7 @@
 // The Trade control (R1838000, TradeControl.tsx): the Duos pass control's bar over a Tradable hand
 // card, read off the view and `legal` alone; it sends the listed `trade` and nothing else (CLAUDE.md rule 7).
 
+import { readFileSync } from "node:fs";
 import { useState } from "react";
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -298,5 +299,57 @@ describe("R1838000 the Trade bar on a 1v1 board", () => {
     expect(control.disabled).toBe(false);
     fireEvent.click(control);
     expect(onAction).toHaveBeenCalledWith(TRADE_H1);
+  });
+
+  it("#8074 the Trade and Pass buttons draw their common styles from one sheet", () => {
+    const read = (name: string): string => readFileSync(new URL(name, import.meta.url), "utf8");
+    const shared = read("./cardBarButton.css");
+    const coarseAt = shared.indexOf("@media (pointer: coarse)");
+    expect(coarseAt).toBeGreaterThan(0);
+    const base = shared.slice(0, coarseAt);
+    const coarse = shared.slice(coarseAt);
+    for (const line of [
+      "display: flex;",
+      "flex-direction: column;",
+      "align-items: center;",
+      "min-height: 0;",
+      "padding: var(--space-1) var(--space-4);",
+      "border-radius: var(--radius-sm);",
+      "line-height: 1.2;",
+      "white-space: nowrap;",
+      "pointer-events: auto;",
+      "font-weight: 700;",
+      "color: var(--text-dim);",
+    ]) {
+      expect(base).toContain(line);
+    }
+    for (const line of ["min-height: 40px;", "padding: var(--space-2) var(--space-6);", "justify-content: center;"]) {
+      expect(coarse).toContain(line);
+    }
+    // The font size differs per side, so the shared sheet sets none.
+    expect(shared).not.toContain("font-size");
+    // Neither side's sheet restates the shared declarations for these buttons.
+    const trade = read("./trade.css").slice(read("./trade.css").indexOf(".trade-control {"));
+    const duos = read("../duos/duos.css");
+    const duosPass = duos.slice(duos.indexOf(".duos-pass {"), duos.indexOf(".duos-pass:disabled"));
+    for (const own of [trade, duosPass]) {
+      for (const property of ["flex-direction", "white-space", "padding", "font-weight", "min-height", "border-radius"]) {
+        expect(own).not.toContain(property);
+      }
+    }
+    expect(duos).not.toMatch(/\.duos-pass__(label|meta)/u);
+    expect(trade).toContain("font-size: var(--type-xs-em);");
+    expect(duosPass).toContain("font-size: 0.72em;");
+    // Both buttons wear the shared class.
+    renderGame(holding(), [TRADE_H1, END_TURN]);
+    pointAt("h1");
+    expect(screen.getByTestId(testid.trade("h1")).classList.contains("card-bar-button")).toBe(true);
+    cleanup();
+    render(<DuosPassHost cost={1} left={1} />);
+    pointAt("h1");
+    const pass = screen.getByTestId(duosTestid.pass);
+    expect(pass.classList.contains("card-bar-button")).toBe(true);
+    expect(pass.querySelector(".card-bar-button__label")).not.toBeNull();
+    expect(pass.querySelector(".card-bar-button__meta")).not.toBeNull();
   });
 });

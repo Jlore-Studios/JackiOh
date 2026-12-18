@@ -49,7 +49,7 @@ fn saved_id_of(raw: Option<&Value>) -> Option<String> {
     }
 }
 
-fn path_id_of(raw: Option<&String>, what: &str) -> Result<String, ApiError> {
+pub(crate) fn path_id_of(raw: Option<&String>, what: &str) -> Result<String, ApiError> {
     match raw.filter(|text| crate::auth::is_uuid(text)) {
         Some(text) => Ok(text.to_ascii_lowercase()),
         None => Err(bad_request(format!("that is not a {what} id"))),
@@ -84,7 +84,7 @@ pub struct TrioView {
     pub updated_at: i64,
 }
 
-fn deck_view(deck: &SavedDeck) -> DeckView {
+pub(crate) fn deck_view(deck: &SavedDeck) -> DeckView {
     DeckView {
         id: deck.id.clone(),
         name: deck.name.clone(),
@@ -147,7 +147,7 @@ fn deck_version_of(deck_id: &str, profile_id: &str, name: &str, cards: &[String]
     }
 }
 
-fn trio_view(trio: &SavedTrio) -> TrioView {
+pub(crate) fn trio_view(trio: &SavedTrio) -> TrioView {
     TrioView {
         id: trio.id.clone(),
         name: trio.name.clone(),
@@ -463,7 +463,12 @@ pub async fn put_deck(app: &Arc<App>, req: Req) -> ApiResult {
     ok_of(&json!({ "deck": deck }))
 }
 
-async fn save_deck(app: &App, profile_id: &str, id: &str, body: &Value) -> Result<DeckView, ApiError> {
+pub(crate) async fn save_deck(
+    app: &App,
+    profile_id: &str,
+    id: &str,
+    body: &Value,
+) -> Result<DeckView, ApiError> {
     let raw_name = name_of(body)?;
     let cards = string_list(body, "cards")?;
     let catalog_version = str(body, "catalogVersion")?;
@@ -668,7 +673,12 @@ pub async fn put_trio(app: &Arc<App>, req: Req) -> ApiResult {
     ok_of(&json!({ "trio": trio }))
 }
 
-async fn save_trio(app: &App, profile_id: &str, id: &str, body: &Value) -> Result<TrioView, ApiError> {
+pub(crate) async fn save_trio(
+    app: &App,
+    profile_id: &str,
+    id: &str,
+    body: &Value,
+) -> Result<TrioView, ApiError> {
     let raw_name = name_of(body)?;
     let deck_ids = slots_of(body)?;
 

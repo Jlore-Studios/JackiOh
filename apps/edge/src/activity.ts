@@ -43,6 +43,8 @@ export class Activity {
   private nextId = 0;
   private lastClosed: { cause: ActivityCause; at: number } | undefined;
   private readonly loggedAt = new Map<ActivityCause, number>();
+  /** #7765: the last time a person's request or socket began, moved or ended; null when none has. */
+  private lastPersonAt: number | null = null;
 
   constructor(
     private readonly now: () => number = Date.now,
@@ -53,13 +55,16 @@ export class Activity {
   begin(cause: ActivityCause): number {
     const id = this.nextId++;
     this.open.set(id, { cause, touchedAt: this.now() });
+    this.notePerson(cause);
     return id;
   }
 
   /** Traffic on an open socket: the next renewal is its. */
   touch(id: number): void {
     const open = this.open.get(id);
-    if (open !== undefined) open.touchedAt = this.now();
+    if (open === undefined) return;
+    open.touchedAt = this.now();
+    this.notePerson(open.cause);
   }
 
   /** It ended (answer read, cancelled, aborted, socket closed); a second call does nothing. */
@@ -67,7 +72,30 @@ export class Activity {
     const open = this.open.get(id);
     if (open === undefined) return;
     this.open.delete(id);
+    this.notePerson(open.cause);
     this.lastClosed = { cause: open.cause, at: this.now() };
+  }
+
+  /** #7765: a person's request or socket is what a sweep-only wake must not have seen. */
+  private static isPerson(cause: ActivityCause): boolean {
+    return cause === "api" || cause.startsWith("ws/");
+  }
+
+  /** #7765: remembers when a person's request or socket was last here. */
+  private notePerson(cause: ActivityCause): void {
+    if (Activity.isPerson(cause)) this.lastPersonAt = this.now();
+  }
+
+  /**
+   * #7765: whether a person's request or socket is open now, or began, moved or ended since `at`. The
+   * sweep's own `cron` cause and the object's own `image-check`/`next-due` asks never count, so a wake
+   * only the sweep caused reads false.
+   */
+  personSince(at: number): boolean {
+    for (const { cause } of this.open.values()) {
+      if (Activity.isPerson(cause)) return true;
+    }
+    return this.lastPersonAt !== null && this.lastPersonAt >= at;
   }
 
   /** How many are open. */

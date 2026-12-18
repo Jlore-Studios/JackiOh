@@ -1,5 +1,4 @@
-// R7771000: a card's rank (the Vainglorious rank system) is printed on its face, a hand card's and a unit's,
-// while a ranked Field Spell stands; with no rank there is no badge.
+// R7771000: a card's rank prints on its face, in hand and on the field, while a ranked Field Spell stands.
 
 import { cleanup, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";

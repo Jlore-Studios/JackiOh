@@ -22,7 +22,7 @@
 //!   decisions over an account's quests: top-up, replace, dev give (R1304000, R2210000).
 //! - [`ledger`]: the rows an outcome names: counters, inventory items, a track, a quest and the
 //!   [`ledger::LedgerGrant`]s.
-//! - [`boundary`]: `jackioh-wasm-core`'s `economy(call)`, [`boundary::EconomyCall`] in and
+//! - [`boundary`]: [`boundary::apply`], [`boundary::EconomyCall`] in and
 //!   [`boundary::EconomyAnswer`] out as JSON.
 
 pub mod bars;

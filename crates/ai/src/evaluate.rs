@@ -3575,7 +3575,8 @@ fn sandbox_copy(world: &GameState) -> GameState {
 
 /// R2477000, R3064000: `before` after `step` and the `settle` loop draining it, as `reduce` steps a game:
 /// under its pool hold (R2201001), on the state's own random stream with the cursor written back (CLAUDE.md
-/// rule 4); and how many events the two emitted (R4595003).
+/// rule 4); and the nodes the events the two emitted cost past its one (`events_surcharge`, R4595003,
+/// R8038000).
 fn settled_after(before: &GameState, step: impl FnOnce(&mut EngineSink<'_>)) -> (GameState, usize) {
     with_pool_hold(before, || {
         let mut next = before.clone();
@@ -3588,7 +3589,7 @@ fn settled_after(before: &GameState, step: impl FnOnce(&mut EngineSink<'_>)) -> 
             settle(&mut sink, SettleOptions::default());
         }
         next.rng_cursor = rng.cursor();
-        (next, events.len())
+        (next, events_surcharge(&events))
     })
 }
 
@@ -3637,9 +3638,9 @@ fn settled_raw(
         return None;
     }
     match catch_unwind(AssertUnwindSafe(|| settled_after(before, step))) {
-        Ok((after, events)) => {
+        Ok((after, surcharge)) => {
             if charged {
-                for _ in 0..events_surcharge(events) {
+                for _ in 0..surcharge {
                     if !counter.take() {
                         break;
                     }

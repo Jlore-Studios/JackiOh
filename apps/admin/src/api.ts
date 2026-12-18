@@ -32,7 +32,7 @@ import type {
   TrafficZoneTagUnconfirmed,
   WalletResponse,
 } from "./types.ts";
-import { fetchWithTimeout } from "./fetchWithTimeout.ts";
+import { fetchWithTimeout, parsedOrNull } from "./fetchWithTimeout.ts";
 import { API_REQUEST_TIMEOUT_SECONDS, MS_PER_SECOND, type SetName } from "./wire.ts";
 
 /** `{ "error": { "code", "message" } }`, both verbatim. */
@@ -99,16 +99,6 @@ export async function apiRequest<T>(path: string, token: string, method: Method 
   const parsed = parsedOrNull(text);
   if (status < 200 || status >= 300) throw refusalOf(status, parsed);
   return parsed as T;
-}
-
-/** Empty or malformed is `null`. */
-function parsedOrNull(text: string): unknown {
-  if (text.length === 0) return null;
-  try {
-    return JSON.parse(text) as unknown;
-  } catch {
-    return null;
-  }
 }
 
 /** Renewed first when about to expire. */

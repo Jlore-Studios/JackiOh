@@ -159,6 +159,11 @@ export function Audit({ api, revision }: SectionProps): ReactElement {
               setDateError(`${bad.join(" and ")} ${bad.length === 1 ? "is" : "are"} not ${bad.length === 1 ? "a date" : "dates"}.`);
               return;
             }
+            if (since.ms !== undefined && until.ms !== undefined && since.ms > until.ms) {
+              // The server's own refusal (`crates/server/src/api/admin.rs`), said before anything is sent.
+              setDateError("since must not be after until");
+              return;
+            }
             setDateError(null);
             setApplied({ profileId: profileInput.trim(), route: routeInput.trim(), since: since.ms, until: until.ms });
           }}

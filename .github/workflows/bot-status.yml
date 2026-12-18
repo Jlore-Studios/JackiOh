@@ -21,7 +21,10 @@
 # GitHub fires this repository's schedules late and rarely (the ten-minute sweep has gone hours
 # between runs), so a schedule alone cannot keep the issue current. Instead one job loops: it
 # rewrites the issue every two minutes for five and a half hours, inside the six-hour cap, then
-# starts the next loop itself (a workflow_dispatch from the job's own token does start a run).
+# starts the next loop itself (a workflow_dispatch from the job's own token does start a run). Past
+# its five and a half hours the loop waits at most three minutes (`cli.LoopDrain`) for a tick still
+# going, and the loop step's own timeout sits under the job's, so the next loop starts even when
+# the loop runs long (#7871).
 # A tick costs a few dozen GitHub calls (a count of the statistics, a few hundred at a loop's first
 # and a few dozen after, comes every 10 minutes), and the loop's one runner is busy either way, so
 # a shorter pace costs no more runner time.
@@ -128,7 +131,14 @@ jobs:
           token: ${{ secrets.BOT_GITHUB_TOKEN }}
           assignees: ${{ vars.HUMAN_ALERT_ASSIGNEES }}
 
+      # The loop's own timeout, under the job's 345 minutes (#7871): LOOP_SECONDS' 330 minutes, then at
+      # most `cli.LoopDrain` (3 minutes) waiting for a tick still going and the usage history's last
+      # write. A timeout here fails the step rather than cancelling the job, so the next step still
+      # starts the next loop; the job's own timeout, a cancellation, skips it. Run 49801896480
+      # (2026-12-16) ran the loop into the job's cap with a tick still going, and no loop started
+      # again until the hourly schedule.
       - name: Sweep every five minutes, and rewrite the status issue every two, its runners every one
+        timeout-minutes: 340
         working-directory: bot
         env:
           BOT_GITHUB_TOKEN: ${{ secrets.BOT_GITHUB_TOKEN }}
@@ -162,6 +172,7 @@ jobs:
 
       # Not after a cancellation, so a person can stop the loop, nor after a refused BOT_GITHUB_TOKEN,
       # which would start a loop that fails at once, again and again: the hourly schedule tries again.
+      # After the loop step's own timeout it runs, as after any failure (#7871).
       - name: Start the next loop
         if: (success() || failure()) && steps.token.outputs.refused != 'true'
         env:

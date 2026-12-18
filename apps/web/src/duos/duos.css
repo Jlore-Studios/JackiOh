@@ -317,6 +317,10 @@
 
 .duos-card-actions {
   position: absolute;
+  /* The position rides the standalone `translate` (CardActions.tsx), so this sits at the origin. */
+  left: 0;
+  top: 0;
+  will-change: translate;
   z-index: var(--z-toast);
   display: flex;
   flex-direction: column;
@@ -364,25 +368,10 @@
   background: color-mix(in srgb, var(--pal-white) 14%, transparent);
 }
 
+/* The pass control's look is `card-bar-button` (game/cardBarButton.css, shared with the Trade control); only
+   its font size and its disabled look are per side. */
 .duos-pass {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  min-height: 0;
-  padding: 2px 8px;
-  border-radius: var(--radius-sm);
   font-size: 0.72em;
-  line-height: 1.2;
-  white-space: nowrap;
-  pointer-events: auto;
-}
-
-.duos-pass__label {
-  font-weight: 700;
-}
-
-.duos-pass__meta {
-  color: var(--text-dim);
 }
 
 .duos-pass:disabled {
@@ -393,6 +382,10 @@
 
 .duos-ping-marker {
   position: absolute;
+  /* The position rides the standalone `translate` (CardActions.tsx), so this sits at the origin. */
+  left: 0;
+  top: 0;
+  will-change: translate;
   z-index: 65;
   border: 2px solid var(--radiant);
   border-radius: var(--radius-sm);
@@ -752,11 +745,5 @@
     font-size: var(--type-xs);
     line-height: 1.1;
     text-align: center;
-  }
-
-  .duos-pass {
-    min-height: 40px;
-    padding: 4px 12px;
-    justify-content: center;
   }
 }

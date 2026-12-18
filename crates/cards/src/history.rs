@@ -16,6 +16,7 @@ use jackioh_engine::prelude::{
     Script, SetCostModArgs, Tag, TargetSpec, active_units_of, condition_hook, first_entry_zone,
     grant_keyword, hook, is_simple, is_starship_piece, opponent_of, param, tags_of,
 };
+use jackioh_engine::zones::BOTH_ROWS;
 use jackioh_engine::{CardDef, CardDefs, CardLists, CardScripts, ShippedCatalog, WinRateTable};
 use serde::Deserialize;
 use serde_json::{Map, Value};
@@ -25,7 +26,8 @@ use crate::scripts::classic::{
     c009_income_tax, c013_boots_on_the_ground, c014_shadowstep, c020_the_power_to_punish, c023_devils_pact,
     c024_book_of_knowledge, c027_pestilent_slime, c028_second_wind, c032_felinor_feelings, c035_prep,
     c037_last_hurrah, c039_outbreak, c040_mc_tech, c047_recurring_felinor, c052_final_gambit, c057_echo,
-    c062_living_bomb, c064_malzahars_recycler, c070_book_of_plague, c088_siphon_squad, c090_in_too_deep,
+    c062_living_bomb, c064_malzahars_recycler, c070_book_of_plague, c074_corpse_plantation,
+    c088_siphon_squad, c090_in_too_deep,
 };
 use crate::scripts::classic_plus::{
     c007_the_house, c011_anime_armor, c016_conjure_rush_token, c019_1_top_loser, c019_2_jungle_loser,
@@ -310,6 +312,18 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
         c020_the_power_to_punish::ID,
         "v0.5.2",
         c020_the_power_to_punish::script_v0_5_2,
+    ),
+    // #8148 (R8148000).
+    (
+        c020_the_power_to_punish::ID,
+        "fragment:the-power-to-punish-s-radiant-doom-takes-only-the-units",
+        c020_the_power_to_punish::script_before_8148,
+    ),
+    // #7370 (R7370001).
+    (
+        c074_corpse_plantation::ID,
+        "fragment:corpse-plantation-is-disarmed-only-by-the-play-it-allowed",
+        c074_corpse_plantation::script_before_7370,
     ),
     (
         c032_spiritually_zhongguo::ID,
@@ -2711,6 +2725,17 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
         "fragment:cold-sun-holds-beam-mk5",
         crate::scripts::stinkyscape_plus::c155_the_far_vagabond::script_before_7368,
     ),
+    // #7203 (R7203020): the twenty's loadouts before eight hulls gained Stinkyscape+ pieces.
+    (
+        crate::scripts::stinkyscape_plus::c080_the_last_voyage::ID,
+        "fragment:terminus-starships-gain-stinkyscape-plus-pieces",
+        crate::scripts::stinkyscape_plus::c080_the_last_voyage::script_before_7203,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c155_the_far_vagabond::ID,
+        "fragment:terminus-starships-gain-stinkyscape-plus-pieces",
+        crate::scripts::stinkyscape_plus::c155_the_far_vagabond::script_before_7203,
+    ),
     // #7867 Stinkyscape++ Balance Changes V (R7867000 to R7867006).
     (
         crate::scripts::stinkyscape::c006_tylannt::ID,
@@ -3053,8 +3078,6 @@ pub(crate) fn kethspiracy_before_simple_level() -> CardScripts {
 
 /// R5966000: the unit row, where a summoned Unit enters (R64, R688).
 const UNIT_ROW: &[Row] = &[Row::Units];
-/// R5966000: either row, for a Flying drone (R2248000).
-const BOTH_ROWS: &[Row] = &[Row::Units, Row::Backrow];
 
 /// R767000, R5966000: an Activate's gate before #5966: one entry zone in `rows`, and an enemy Unit to name
 /// when `aimed` (R430), whether or not the Unit it summons would enter GIGA.
@@ -3127,7 +3150,7 @@ pub(crate) fn above_sky_hangar_before_5966() -> CardScripts {
 pub(crate) fn drone_assembler_v3_before_5888() -> CardScripts {
     activates_before_5966(
         crate::scripts::stinkyscape_plus::c008_drone_assembler_v3::script_before_5888(),
-        BOTH_ROWS,
+        &BOTH_ROWS,
         true,
     )
 }
@@ -3136,7 +3159,7 @@ pub(crate) fn drone_assembler_v3_before_5888() -> CardScripts {
 pub(crate) fn drone_assembler_v4_before_5888() -> CardScripts {
     activates_before_5966(
         crate::scripts::stinkyscape_plus::c009_drone_assembler_v4::script_before_5888(),
-        BOTH_ROWS,
+        &BOTH_ROWS,
         true,
     )
 }
@@ -3145,7 +3168,7 @@ pub(crate) fn drone_assembler_v4_before_5888() -> CardScripts {
 pub(crate) fn drone_assembler_v5_before_5888() -> CardScripts {
     activates_before_5966(
         crate::scripts::stinkyscape_plus::c010_drone_assembler_v5::script_before_5888(),
-        BOTH_ROWS,
+        &BOTH_ROWS,
         true,
     )
 }
@@ -3154,7 +3177,7 @@ pub(crate) fn drone_assembler_v5_before_5888() -> CardScripts {
 pub(crate) fn drone_assembler_v3_before_5966() -> CardScripts {
     activates_before_5966(
         crate::scripts::stinkyscape_plus::c008_drone_assembler_v3::script(),
-        BOTH_ROWS,
+        &BOTH_ROWS,
         true,
     )
 }
@@ -3163,7 +3186,7 @@ pub(crate) fn drone_assembler_v3_before_5966() -> CardScripts {
 pub(crate) fn drone_assembler_v4_before_5966() -> CardScripts {
     activates_before_5966(
         crate::scripts::stinkyscape_plus::c009_drone_assembler_v4::script(),
-        BOTH_ROWS,
+        &BOTH_ROWS,
         true,
     )
 }
@@ -3172,7 +3195,7 @@ pub(crate) fn drone_assembler_v4_before_5966() -> CardScripts {
 pub(crate) fn drone_assembler_v5_before_5966() -> CardScripts {
     activates_before_5966(
         crate::scripts::stinkyscape_plus::c010_drone_assembler_v5::script(),
-        BOTH_ROWS,
+        &BOTH_ROWS,
         true,
     )
 }

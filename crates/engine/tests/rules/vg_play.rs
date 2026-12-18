@@ -1,5 +1,5 @@
-//! Vainglorious engine I's play rules (#7772; R7772004, R7772005) on `vg-play-` fixtures, as VG #195 and #196
-//! call them.
+//! Vainglorious engine I's play rules (#7772, E31 and E32; R7772004, R7772005) on `vg-play-` fixtures, each
+//! called the way its card (VG #195 Black Hands, #196 Certified Throwcon) will call it.
 
 use jackioh_engine::play_rules::{PlayReplacement, pit_first_two_units, units_played_this_turn};
 use jackioh_engine::testkit::PlayerId::{P1, P2};
@@ -67,7 +67,7 @@ fn register() {
             ..Script::default()
         }),
     );
-    // VG #195 Radiant: both get Fragile.
+    // VG #195's Radiant face: both are given Fragile first.
     scripts.insert(
         RED_HANDS.into(),
         both(Script {
@@ -88,7 +88,7 @@ fn register() {
             ..Script::default()
         }),
     );
-    // VG #196 Radiant: its card is Radiant.
+    // VG #196's Radiant face: the card it makes is Radiant.
     let bright: PlayReplacement = json_as(json!({ "defId": SCOUT, "types": ["Unit"], "radiant": true }));
     scripts.insert(
         BRIGHT_THROW.into(),

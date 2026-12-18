@@ -17,6 +17,7 @@ import {
   ALERT_TIMEOUT_MS,
   GITHUB_API_URL,
 } from "./alertConstants.ts";
+import { stripTrailingSlashes } from "../../web/src/wire/trailingSlashes.ts";
 import type { ServerSettings } from "./routing.ts";
 
 /** `alerts.rs`' `alert.event`. */
@@ -81,14 +82,6 @@ export function canTell(settings: AlertSettings): boolean {
 function nonEmpty(value: string | undefined): string | undefined {
   const trimmed = value?.trim();
   return trimmed === "" ? undefined : trimmed;
-}
-
-/** #4009: `/\/+$/` scans super-linearly on a long slash run. */
-function stripTrailingSlashes(host: string): string {
-  let end = host.length;
-  // Stryker disable next-line ConditionalExpression,EqualityOperator: charCodeAt(-1) is NaN, never a slash, so the loop stops at 0 either way; the bound stays so no slip in the slash test can spin the Worker.
-  while (end > 0 && host.charCodeAt(end - 1) === 0x2f) end--;
-  return host.slice(0, end);
 }
 
 /** The first origin's host (`alerts.rs`' `site_of`). */

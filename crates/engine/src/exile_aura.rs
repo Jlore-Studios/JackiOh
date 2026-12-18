@@ -2,7 +2,8 @@
 
 use crate::script::EngineSink;
 use crate::state::{CardInstance, GameState, find_instance};
-use crate::wire::{PLAYER_IDS, Row};
+use crate::wire::PLAYER_IDS;
+use crate::zones::BOTH_ROWS;
 
 /// The declared number a tune moves (B3.4 rule 5).
 pub const EXILE_COST_PARAM: &str = "exileCost";
@@ -42,7 +43,7 @@ pub fn exile_cheap_permanents(sink: &mut EngineSink<'_>) -> bool {
     // The active player's first, lane by lane, units before the backrow.
     let mut reached: Vec<CardInstance> = Vec::new();
     for player in [sink.state.active, crate::wire::opponent_of(sink.state.active)] {
-        for row in [Row::Units, Row::Backrow] {
+        for row in BOTH_ROWS {
             for slot in crate::zones::slots_of(player, row) {
                 if let Some(card) = crate::zones::card_at(sink.state, slot)
                     && exiled_by(sink.state, card, &auras)

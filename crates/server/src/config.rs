@@ -934,6 +934,14 @@ pub const CARD_STATS_KEPT_REPORTS: usize = 256;
 /// R7748000: how many on-demand card-totals loads and cuts run at once (`api::stats::LoadPermits`).
 pub const CARD_STATS_LOADS_AT_ONCE: usize = 1;
 
+/// R8053000: what `tests/stats_memory_sequence.rs` lets the card statistics hold and peak at, so a server
+/// booted at about 155 MiB stays under #6006's 512 MiB. Measured when set: 715 MiB held and a 782 MiB peak
+/// before, 93 and 196 after.
+pub const CARD_STATS_MEMORY_BUDGET_BYTES: usize = 256 * 1024 * 1024;
+
+/// SPEC §11 R8053000: the kept windows' weight, as JSON bytes; they held about 1.5 times this when set.
+pub const CARD_STATS_KEPT_WINDOWS_BYTES: usize = 24 * 1024 * 1024;
+
 /// R654: how many co-played cards a card's drill-down (`GET /api/stats/cards/:id`) lists, most games first.
 pub const CARD_STATS_CO_PLAYED_TOP: usize = 10;
 
@@ -976,7 +984,14 @@ pub const PLAYER_STATS_CACHE_TTL_SECONDS: i64 = 60;
 /// The most players a page of GET /api/stats/players returns.
 pub const PLAYER_STATS_PAGE_LIMIT: usize = 50;
 
+/// R8067000: the highest numbered page `GET /api/stats/players` answers without a `before` cursor.
+/// Twenty pages (1,000 rows) keep numbered browsing and bookmarks working while the worst accepted
+/// offset falls from ~2.1B rows to 950; anything deeper walks the `nextBefore` cursor instead.
+pub const PLAYER_STATS_PAGE_BOUND: u64 = 20;
+
 pub const PLAYER_STATS_PAGE_MAX: u64 = (i32::MAX as u64) / (PLAYER_STATS_PAGE_LIMIT as u64) + 1;
+
+const _: () = assert!(PLAYER_STATS_PAGE_BOUND < PLAYER_STATS_PAGE_MAX);
 
 /// R6388000: how far a players cursor's `updatedAt` may lead the clock (as `REPLAY_CURSOR_FUTURE_MAX_MS`).
 pub const PLAYER_STATS_CURSOR_FUTURE_MAX_MS: i64 = MS_PER_DAY;
@@ -992,6 +1007,12 @@ pub const PLAYER_STATS_CURSOR_FUTURE_MAX_MS: i64 = MS_PER_DAY;
 /// most ten digits (`int`), keeping every searchable stored string well under 256 characters.
 /// If the username shape ever grows past this, revisit the cap.
 pub const PLAYER_SEARCH_MAX_CHARS: usize = 256;
+
+/// §9.11, R1436: the fewest keyed characters a `GET /api/stats/players?search=` term may hold before it is
+/// refused with 400, the username floor the admin search takes too (§14.10, R6080000), so the two
+/// cannot drift apart. A 1-character `LIKE '%term%'` has no trigram to narrow it, and each typed prefix
+/// is its own cached URL.
+pub const PLAYER_STATS_SEARCH_MIN_CHARS: usize = ADMIN_PLAYERS_NAME_MIN_LENGTH;
 
 /// The most text one account's stored player statistics JSON may come to, in bytes, bounding the request
 /// body, measured as `parsed_body_bytes` (R1142000: 771 entries came to 67,445 bytes).
@@ -1444,6 +1465,11 @@ pub const DAILY_NOTIFY_QUEUE: usize = 256;
 pub const PUSH_TTL_SECONDS: u64 = 86_400;
 /// How long a send to a push service may take, in milliseconds.
 pub const PUSH_TIMEOUT_MS: u64 = 10_000;
+/// §9.13: the whole per-account push fan-out's backstop, in milliseconds. Every send already stops
+/// at `PUSH_TIMEOUT_MS` and runs concurrently with the account's other sends, so this only bounds
+/// the sweep against a host that hangs past its own timeout. Never shorter than `PUSH_TIMEOUT_MS`,
+/// or sends still allowed to finish would be cut off.
+pub const PUSH_ACCOUNT_DEADLINE_MS: u64 = PUSH_TIMEOUT_MS + 5_000;
 /// RFC 8292's `sub`: how a push service reaches the operators.
 pub const VAPID_SUBJECT: &str = "mailto:no-reply@jackioh.com";
 /// RFC 8292: how long one VAPID token is good for, in seconds (the RFC caps it at 24 hours).
@@ -1468,3 +1494,29 @@ pub const PUSH_SERVICE_HOSTS: [&str; 5] = [
 pub const ENGINE_KEY_BYTES: usize = 32;
 /// A sealed value's key id (`seal::key_id`); a clash between held keys is refused.
 pub const SEALED_KEY_ID_BYTES: usize = 4;
+
+// ---- The Bot API (SPEC §9.14, issue #7858) ----
+
+/// R7858001: the Bot API's switch: no token is minted or accepted while it is false (part 8 turns it on).
+pub const BOT_API_LIVE: bool = false;
+/// R7858003: the most live (not revoked, not expired) tokens one account holds.
+pub const BOT_TOKENS_MAX: usize = 5;
+/// R7858003: the longest a token may live, in days.
+pub const BOT_TOKEN_MAX_DAYS: i64 = 90;
+/// R7858003: how old an account must be, in days, before it mints a token.
+pub const BOT_ACCOUNT_MIN_AGE_DAYS: i64 = 7;
+/// R7858005: one token's requests a minute, counted with its account's `API_REQUESTS_PER_MINUTE`.
+pub const BOT_REQUESTS_PER_MINUTE: usize = 120;
+/// R7858001: every refused token's answer is padded to this long, as R107's codes are.
+pub const BOT_AUTH_RESPONSE_FLOOR_MS: i64 = 250;
+/// How often, at most, a token's `last_used_at` and `last_ip_hash` are written, in ms.
+pub const BOT_TOKEN_TOUCH_EVERY_MS: i64 = 60_000;
+/// The longest name a token may have, in characters.
+pub const BOT_TOKEN_NAME_MAX_CHARS: usize = 40;
+/// A token's prefix and how many random bytes follow it, hex-encoded.
+pub const BOT_TOKEN_PREFIX: &str = "jkb_";
+pub const BOT_TOKEN_RANDOM_BYTES: usize = 32;
+/// A token's `standing` when minted (part 3 adds the rest).
+pub const BOT_STANDING_START: &str = "probation";
+/// A day, in ms, as `BOT_TOKEN_MAX_DAYS` and `BOT_ACCOUNT_MIN_AGE_DAYS` count it.
+pub const BOT_DAY_MS: i64 = 86_400_000;

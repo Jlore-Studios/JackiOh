@@ -553,6 +553,52 @@
         "en": "Flying, Ranged\nDormant until launched, never by hand. Holds Radiant Repeater mk5, Ultra Capacitor and Healing Capsule."
       }
     },
+    "stinkyscapeplus-t-terminus-starship-entropys-wake": {
+      "radiant": {
+        "en": "Flying, Ranged\nDormant until launched, never by hand. Holds Radiant Disintegrex, Flak mk4 and Flaming Rounds."
+      }
+    },
+    "stinkyscapeplus-t-terminus-starship-red-giant-requiem": {
+      "radiant": {
+        "en": "Flying, Ranged\nDormant until launched, never by hand. Holds Radiant Cannon mk5, Ultra Capacitor and Scorching Rounds."
+      }
+    },
+    "stinkyscapeplus-t-terminus-starship-nightfall-covenant": {
+      "radiant": {
+        "en": "Flying, Ranged\nDormant until launched, never by hand. Holds Radiant Flak mk5, Vamp Rounds and Venomous Rounds."
+      }
+    },
+    "stinkyscapeplus-t-terminus-starship-last-light": {
+      "radiant": {
+        "en": "Flying, Ranged\nDormant until launched, never by hand. Holds Radiant Navigation Unit, Hull Booster and Scourge Mortar mk4."
+      }
+    },
+    "stinkyscapeplus-t-terminus-starship-ashen-skiff": {
+      "radiant": {
+        "en": "Flying, Ranged\nDormant until launched, never by hand. Holds Radiant Mineral Launcher, Patcher Nanobots and Scourge Mortar mk5."
+      }
+    },
+    "stinkyscapeplus-t-terminus-starship-final-ferry": {
+      "base": {
+        "en": "Flying, Ranged\nDormant until launched, never by hand. Holds Starpiece Assembler mk3, Spacemine, Energy Booster, Shield Booster."
+      },
+      "radiant": {
+        "en": "Flying, Ranged\nDormant until launched, never by hand. Holds Radiant Starpiece Assembler mk3, Spacemine, Energy Booster, Shield Booster."
+      }
+    },
+    "stinkyscapeplus-t-terminus-starship-dusk-tender": {
+      "base": {
+        "en": "Flying, Ranged\nDormant until launched, never by hand. Holds Reality Stabilizer, AP Rounds, Noxious Rounds, Hull Repairer mk2."
+      },
+      "radiant": {
+        "en": "Flying, Ranged\nDormant until launched, never by hand. Holds Radiant Reality Stabilizer, AP Rounds, Noxious Rounds, Hull Repairer mk2."
+      }
+    },
+    "stinkyscapeplus-t-terminus-starship-cinder-barge": {
+      "radiant": {
+        "en": "Flying, Ranged\nDormant until launched, never by hand. Holds Radiant Beam mk3, Cannon mk3, Volcanic Rounds, Hull Repairer mk1."
+      }
+    },
     "felinorsvshumans-042": {
       "base": {
         "en": "Stack\nPlayable on either side.\nCry: If you played this on your side, it becomes a {stats}/{stats}. Destroy the Units beneath this.",
@@ -829,14 +875,6 @@
       },
       "radiant": {
         "en": "Disciple of Lyra: Add a Radiant Lyra; shuffle in 6 helpful Books with Cast on draw. If Mighty, instead cast Radiant Appropriations as Culture for (4)."
-      }
-    },
-    "vainglorious-109": {
-      "base": {
-        "en": "GIGA\nWhile this is in your hand: When you gain a non-mana resource, it costs (1) less.\nActivate: Summon 3 random Vainglorious Units."
-      },
-      "radiant": {
-        "en": "GIGA\nWhile this is in your hand: When you gain a non-mana resource, it costs (1) less.\nActivate: Summon 3 random Radiant Vainglorious Units."
       }
     },
     "vainglorious-115": {

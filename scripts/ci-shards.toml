@@ -44,6 +44,11 @@
 "ai slow" = 1
 "tools fuzz" = 1
 "tools duos, selfplay" = 1
+# `tools assault` (#7788) ran its five r4583000 bands, each a rayon fan-out over every core, on
+# libtest's four threads, so the fifth (rank 3) waited for a free one: 634 s of job in queue run
+# 50022678115 (590 s of tests, rank 3 starting at 7m 26s), 497, 399 and 433 s in the next three (#8044).
+# At 2, shard 1/2 holds the level-1 and rank-1 bands and 2/2 rank 2, rank 3 and level 20, all at once.
+"tools assault" = 2
 # `tools, wasm` ran 14m 8s at 1 (#4441), most of it compiling, and runs in 8 shards (#4721), each of
 # which compiled 4 to 6 minutes and ran its tests in 77 to 270 s (run 48089455152), 1,143 s in all.
 # #6040 took the compile out of every shard and left this count as it was: a count other than 8 deals
@@ -64,6 +69,12 @@
 # and run_sim's enemy tiers, and ran them in 417 s (queue run 49710487306) while 1/4 and 3/4 ran in 268
 # and 210 s, the job included. At 3 the three heaviest bands (ranks 2 and 3, level 20) land one a
 # shard, and a full build runs one job fewer.
+# At 3, shard 3/3 ran over ten minutes at its median in the merge queue (#7788: 10m 52s over ten
+# builds, 697 s in run 50006665202 while 1/3 and 2/3 ran 509 and 378 s; 556, 477, 570 and 576 s in
+# four other queue builds of 12-17). The binary's unit tests were most of it (403 s for 265 of 717
+# tests in that run), with the level-1 and rank-3 bands beside arena's, duos_gate's, fork_screen's and
+# run_sim's slow tests. #5787's lever is now pulled: `tools assault` runs assault_sim's tests in a
+# job of its own, so each shard here keeps the count and loses its bands.
 "tools, wasm" = 3
 
 # `web (unit k/K)`: Vitest's `--shard=k/K` over the web's and the Worker's unit tests.

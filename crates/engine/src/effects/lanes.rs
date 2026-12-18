@@ -533,7 +533,7 @@ pub fn throw_lane_sigil(args: ThrowLaneSigilArgs) -> Effect {
 
 /// R7770010: the Units of `player`'s side in `lane`, its unit zone's top and a Unit standing in its backrow zone.
 fn units_in_lane(state: &GameState, player: PlayerId, lane: i32) -> Vec<CardInstance> {
-    [Row::Units, Row::Backrow]
+    crate::zones::BOTH_ROWS
         .into_iter()
         .filter_map(|row| crate::giga::occupant_at(state, ZoneSlot { player, row, lane }))
         .filter(|card| {
@@ -706,7 +706,7 @@ pub fn bulwark_zones(state: &GameState, anchor_id: &str) -> Vec<ZoneSlot> {
         .into_iter()
         .filter(|lane| (1..=crate::config::UNIT_ZONES).contains(lane))
         .flat_map(|lane| {
-            [Row::Units, Row::Backrow].map(|row| ZoneSlot {
+            crate::zones::BOTH_ROWS.map(|row| ZoneSlot {
                 player: at.player,
                 row,
                 lane,

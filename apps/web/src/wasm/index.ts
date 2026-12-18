@@ -148,8 +148,8 @@ export function loadWasm(priority: RequestPriority = "auto"): Promise<void> {
     // compile is reading, so a mid-body stall settles it (its own fetch wait covers headers alone).
     const timedOut = new Promise<never>((_resolve, reject) => {
       timer = setTimeout(() => {
-        controller.abort();
         reject(new FetchTimeoutError(url.href, ENGINE_DOWNLOAD_TIMEOUT_MS));
+        controller.abort();
       }, ENGINE_DOWNLOAD_TIMEOUT_MS);
     });
     loading = Promise.race([compileFrom(moduleResponse(url, priority, controller.signal)), timedOut])

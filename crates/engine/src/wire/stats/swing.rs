@@ -201,9 +201,7 @@ pub fn win_probability(eval: i64, turn: i32, first: bool) -> f64 {
 
 /// R4552001: the bucket of a seat's `index`th turn (from 0), negative for the seat going second.
 pub fn swing_bucket(index: usize, first: bool) -> i32 {
-    let own = i32::try_from(index + 1)
-        .unwrap_or(i32::MAX)
-        .min(SWING_TURN_BUCKETS);
+    let own = crate::capped_i32(index + 1).min(SWING_TURN_BUCKETS);
     if first { own } else { -own }
 }
 

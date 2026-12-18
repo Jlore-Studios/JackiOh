@@ -86,6 +86,25 @@ describe("R669 haptics", () => {
     }).not.toThrow();
   });
 
+  it("R6984000 a buzz follows another tab's switch with no settings subscriber", () => {
+    const vibrate = vi.fn((_pattern: number[]) => true);
+    let t = 1000;
+    const haptics = createHaptics({ vibrate, now: () => t, reducedMotion: () => false });
+    haptics.onEvent(played("p1"), view);
+    expect(vibrate).toHaveBeenCalledTimes(1);
+    t += HAPTIC_MIN_GAP_MS;
+    // Another tab turned vibration off; this page has the panel closed, so nothing subscribes.
+    localStorage.setItem(HAPTICS_SETTINGS_KEY, JSON.stringify({ vibration: false }));
+    window.dispatchEvent(new StorageEvent("storage", { key: HAPTICS_SETTINGS_KEY }));
+    haptics.onEvent(played("p1"), view);
+    expect(vibrate).toHaveBeenCalledTimes(1);
+    // The same gap with the switch still on would have buzzed: the silence is the other tab's choice.
+    localStorage.setItem(HAPTICS_SETTINGS_KEY, JSON.stringify({ vibration: true }));
+    window.dispatchEvent(new StorageEvent("storage", { key: HAPTICS_SETTINGS_KEY }));
+    haptics.onEvent(played("p1"), view);
+    expect(vibrate).toHaveBeenCalledTimes(2);
+  });
+
   it("R6125000 the rope moment buzzes its short pattern through the shared gates", () => {
     const vibrate = vi.fn((_pattern: number[]) => true);
     const haptics = createHaptics({ vibrate, now: () => 1000, reducedMotion: () => false });

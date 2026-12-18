@@ -110,7 +110,7 @@ var NotesAsk = "\n\n## Keep notes for whoever picks this up\n\nKeep `" + NotesFi
 	"where the work stands without the log.\n- `## Log`, added to: before each step that takes " +
 	"a while (a subagent, a test run, a merge, a\n  large edit), one line saying what you are " +
 	"about to do and why; after it, one line saying what\n  came of it.\n\nYour session can be " +
-	"cut off at any moment (a usage limit, the clock, a cancelled job), and the\nnext agent, " +
+	"cut off before its budget (below) is spent (a usage limit, a cancelled job), and the\nnext agent, " +
 	"possibly another model, starts from this file, the journal of earlier runs and the\nbranch."
 
 // PlanDraftFile: a planner's draft: the plan as it stands, which the planner keeps at the top of the worktree
@@ -124,9 +124,32 @@ var DraftAsk = "\n\n## Keep a draft as you go\n\nKeep your plan as it stands in 
 	"` at the top of this worktree (git ignores it,\nand it is the one file you may write): what " +
 	"you have read and found, the files to touch so far,\nand the plan's sections as far as you " +
 	"have got. Write it once you know the shape of the change,\nand update it after each step " +
-	"that takes a while, not only at the end. Your session can be cut\noff at any moment (a " +
-	"usage limit, the clock, a cancelled job): the next planner, possibly another\nmodel, starts " +
+	"that takes a while, not only at the end. Your session can be cut\noff before its budget (below) " +
+	"is spent (a usage limit, a cancelled job): the next planner, possibly another\nmodel, starts " +
 	"from that file and this run's journal. That file is the plan: the harness reads it when you stop."
+
+// TurnCappedCLIs are the CLIs that stop a call at `max_turns` (`--max-turns`, Muse's `--max-model-steps`):
+// only theirs is told a turn count in its budget (`BudgetAsk`).
+var TurnCappedCLIs = []string{"claude", "muse"}
+
+// BudgetAsk tells a call what it may spend (#8032): a model that does not know its budget holds back, or
+// rushes for a stop it cannot see. `minutes` is the call's limit as `Call` sets it (its role's
+// `call_timeout_minutes`, or less when the run's time budget ends first, `bound`); `turns` is its
+// `max_turns`, 0 when its CLI does not count turns.
+func BudgetAsk(minutes, turns int, bound bool) string {
+	limit := fmt.Sprintf("up to %d minutes", minutes)
+	if turns > 0 {
+		limit += fmt.Sprintf(" and %d turns", turns)
+	}
+	why := "its own limit"
+	if bound {
+		why = "what is left of this run's time budget"
+	}
+	return "\n\n## Your budget\n\nThis call has " + limit + " (" + why + "). Spend what the task needs " +
+		"within it:\nreading, building and running the checks that prove the change are what it is " +
+		"for, and a\nchange finished well inside it is worth more than one cut short to stop early. " +
+		"A usage limit or\na cancelled job can still end the call sooner."
+}
 
 // JournalRunsShown: how many earlier runs a first prompt lists from the journal; the file in the worktree has
 // them all.
@@ -530,6 +553,8 @@ func RoleEffort(provider *providers.Provider, seat *providers.Seat, role string)
 		return provider.FixEffort
 	case role == "review":
 		return or(provider.ReviewEffort, "high")
+	case role == "plan" && provider.PlanEffort != "":
+		return provider.PlanEffort
 	case slices.Contains(BuilderRoles, role) && provider.BuildEffort != "":
 		return provider.BuildEffort
 	}
@@ -675,6 +700,15 @@ func (x *Worker) Switch(model string, why string, cycle int) bool {
 	return true
 }
 
+// budgetAsk is `BudgetAsk` for a call of `timeoutS` seconds and `maxTurns` turns on this worker's CLI.
+func (x *Worker) budgetAsk(timeoutS, maxTurns int) string {
+	turns := 0
+	if x.Provider != nil && slices.Contains(TurnCappedCLIs, x.Provider.CLI) {
+		turns = maxTurns
+	}
+	return BudgetAsk(max(1, timeoutS/60), turns, x.lastLimit.budget)
+}
+
 func (x *Worker) switchAsk() string {
 	if len(x.Switchable) == 0 {
 		return ""
@@ -806,6 +840,7 @@ func (x *Worker) Call(role string, prompt string, cwd string, reader bool, why s
 		}
 		maxTurns = v
 	}
+	prompt += x.budgetAsk(timeout, py.MustInt(maxTurns))
 	effort := RoleEffort(x.Provider, seat, role)
 	var usageStop func(*pyjson.Object) string
 	if x.Provider.Limits.Stops().Len() > 0 {

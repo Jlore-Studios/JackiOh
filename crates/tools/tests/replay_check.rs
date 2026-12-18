@@ -12,11 +12,13 @@ use jackioh_engine::testkit::golden::HOTSEAT_HASH;
 use serde_json::{Value, json};
 
 #[path = "fixtures/hashes.rs"]
-mod hashes;
+pub mod hashes;
+
+#[path = "support.rs"]
+pub mod support;
 
 use hashes::{HANDICAP_HASH, HANDICAP_SEED};
-
-const BIN: &str = env!("CARGO_BIN_EXE_jackioh");
+use support::{BIN, stderr, stdout};
 
 /// The hotseat game e2e spec 01 recorded, read by the `think.rs` unit tests.
 const HOTSEAT: &str = concat!(
@@ -98,14 +100,6 @@ fn replay_check(stdin: &str) -> Output {
         .write_all(stdin.as_bytes())
         .expect("write the game to replay-check");
     child.wait_with_output().expect("wait on replay-check")
-}
-
-fn stdout(output: &Output) -> String {
-    String::from_utf8_lossy(&output.stdout).into_owned()
-}
-
-fn stderr(output: &Output) -> String {
-    String::from_utf8_lossy(&output.stderr).into_owned()
 }
 
 /// Parses stdout as exactly one JSON object whose key set is exactly the three fields the browser

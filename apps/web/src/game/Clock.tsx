@@ -5,6 +5,8 @@
 // to the server's `now`, as `protocol.rs`'s `clock` message says, never `Date.now()`.
 // The last 30 seconds of a running turn clock (R439): the running side's line turns urgent and the
 // viewer's own turn adds an ember fuse; reduced motion keeps the static readout, no fuse.
+// The readout repaints once a second, and five times a second while the fuse, a prompt or the
+// mulligan line shows or a running turn clock has 35 seconds or fewer left (`tickMsFor`).
 
 import { useEffect, useState, type CSSProperties, type ReactElement } from "react";
 
@@ -24,17 +26,16 @@ import {
   fuseGeometry,
   readUrgency,
   secondsLeft,
+  tickMsFor,
   urgencyAccessibleName,
   urgencyLabel,
   type TurnClockUrgency,
   type TurnClockUrgencyLevel,
 } from "./clockUrgency.ts";
 import { useSetting } from "../settings/index.ts";
-import { formatNumber, formatSeconds, t, useLocale } from "../i18n/i18n.ts";
+import { formatSeconds, t, useLocale } from "../i18n/i18n.ts";
+import { reconnectGraceWord } from "./countWords.ts";
 import "./clock.css";
-
-/** How often the readout repaints; not a SPEC value. */
-const TICK_MS = 200;
 
 export type Seat = "p1" | "p2";
 
@@ -262,14 +263,7 @@ const GRACE_LABEL: Readonly<Record<ClockSide, string>> = {
 };
 
 function graceAccessibleName(side: ClockSide, seconds: number): string {
-  if (side === "you") {
-    return seconds === 1
-      ? t("You are reconnecting, {count} second left", { count: formatNumber(seconds) })
-      : t("You are reconnecting, {count} seconds left", { count: formatNumber(seconds) });
-  }
-  return seconds === 1
-    ? t("Opponent reconnecting, {count} second left", { count: formatNumber(seconds) })
-    : t("Opponent reconnecting, {count} seconds left", { count: formatNumber(seconds) });
+  return reconnectGraceWord(side, seconds);
 }
 
 /** The gauge round the hourglass (R439): a ring that empties with the final stretch. Decoration. */
@@ -411,15 +405,6 @@ export default function Clock(props: ClockProps) {
   if (anchor !== kept) setAnchor(anchor);
 
   const [, setTick] = useState(0);
-  useEffect(() => {
-    if (frame === null) return;
-    const id = setInterval(() => {
-      setTick((tick) => tick + 1);
-    }, TICK_MS);
-    return () => {
-      clearInterval(id);
-    };
-  }, [frame]);
 
   const elapsed = anchor === null ? 0 : Math.max(0, monotonic() - anchor.at);
   const readout = readClock(props, elapsed);
@@ -445,6 +430,18 @@ export default function Clock(props: ClockProps) {
   const mulliganRemaining = readout.prompt !== null && readout.prompt.kind === "mulligan" ? readout.prompt.remainingMs : null;
   useTurnClockAlarm(mulliganRemaining, mulliganRemaining !== null && props.mulliganAnswered !== true, hidden);
   const fuseMs = !reduced && urgency.side === "you" && urgency.level !== "none" ? turnRemaining : null;
+  // The pace follows what this render shows (`tickMsFor`), so the interval restarts when it changes.
+  // It keeps running while the tab is hidden: the alarms above plan ahead from each render (R506).
+  const tickMs = tickMsFor(readout, fuseMs);
+  useEffect(() => {
+    if (frame === null) return;
+    const id = setInterval(() => {
+      setTick((tick) => tick + 1);
+    }, tickMs);
+    return () => {
+      clearInterval(id);
+    };
+  }, [frame, tickMs]);
 
   return (
     <div

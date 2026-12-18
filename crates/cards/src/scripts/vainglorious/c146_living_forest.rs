@@ -56,7 +56,8 @@ pub(crate) mod tests {
             "p1": { "hand": [card_spec(id, radiant), FILLER], "library": crate::filler(3), "mana": 10 },
             "p2": { "hand": [FILLER], "library": crate::filler(3), "field": field },
         }));
-        s.play(id, json!({}));
+        // The Treants in index order, not as the pool probe (#3117) rotates them.
+        jackioh_engine::testkit::with_pool_shift(0, || s.play(id, json!({})));
         s
     }
 
