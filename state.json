@@ -64238,9 +64238,10 @@
       "stop_requested": false,
       "strike_log": [
         "a run died: the model job left no result: it failed before the model started (the doctor step, the install or the CLI setup), or it was cancelled",
-        "the run failed: GitError: git fetch --quiet --no-tags origin +refs/heads/main:refs/remotes/origin/main failed (128): fatal: unable to access 'https://github.com/Jlore-Studios/JackiOh/': Recv failure: "
+        "the run failed: GitError: git fetch --quiet --no-tags origin +refs/heads/main:refs/remotes/origin/main failed (128): fatal: unable to access 'https://github.com/Jlore-Studios/JackiOh/': Recv failure: ",
+        "a run died: the model job left no result: it failed before the model started (the doctor step, the install or the CLI setup), or it was cancelled"
       ],
-      "strikes": 2,
+      "strikes": 3,
       "taken_asks": [],
       "verdict_rounds": 0
     },
