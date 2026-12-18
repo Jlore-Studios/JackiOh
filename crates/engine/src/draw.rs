@@ -88,6 +88,22 @@ pub fn add_to_hand(sink: &mut EngineSink, instance: &mut CardInstance) -> AddToH
     add_to_hand_at(sink, instance, None)
 }
 
+/// R8190005: a Warhero Token reaching a hand undrawn may become a Tag, off its side stream (R8190000); a
+/// catalog without the Tag rolls nothing.
+fn replace_warhero_token(sink: &mut EngineSink, instance: &mut CardInstance) {
+    if instance.def_id != crate::config::WARHERO_TOKEN_DEF_ID
+        || matches!(instance.zone, Zone::Library { .. })
+        || crate::catalog::find_def(Some(&*sink.state), crate::config::WARHERO_TAG_DEF_ID).is_none()
+    {
+        return;
+    }
+    let key = format!("{}:{}", instance.id, sink.rng.cursor());
+    let odds = crate::config::WARHERO_TAG_ODDS_DENOMINATOR;
+    if crate::rng::rare_side_roll(&sink.state.seed, crate::config::WARHERO_TAG_STREAM, &key, odds) {
+        instance.def_id = crate::config::WARHERO_TAG_DEF_ID.to_string();
+    }
+}
+
 /// R3558000: `add_to_hand` at a named end; absent is the right end (§3).
 pub fn add_to_hand_at(
     sink: &mut EngineSink,
@@ -114,6 +130,7 @@ pub fn add_to_hand_at(
         crate::zones::report_graveyard_landing(sink, instance, landed);
         return AddToHandOutcome::Burned;
     }
+    replace_warhero_token(sink, instance);
     crate::zones::move_to_zone(
         sink.state,
         instance,

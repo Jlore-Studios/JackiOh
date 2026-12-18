@@ -592,6 +592,13 @@ describe("R2784000 the per-set effects tables", () => {
     says(`"core-088": { setPiece: "nether", aura: { look: "void", scope: "board" } }`, /core-088: a setPiece entry holds nothing else but its frame$/);
     says(`"core-021": { bespoke: "manaCrack", cast: { motif: "bolt" } }`, /core-021: a bespoke entry holds nothing else but its frame and its aura$/);
   });
+  it("a Unit's own aura entry stands on its tile: the planner draws no other scope from a Unit that adds no modifier", () => {
+    // plan.ts draws a Unit's entry aura only at `tile` scope; a side or board one shows only through a modifier its play added.
+    const offTile = [...FX_CARD_TABLE]
+      .filter(([defId, entry]) => CATALOG[defId]?.type === "Unit" && entryAura(entry) !== undefined && entryAura(entry)?.scope !== "tile")
+      .map(([defId]) => defId);
+    expect(offTile).toEqual([]);
+  });
   it("R3395001 Stinkyscape's signature Field Spells wear their own laserGrid, silverRise and labHaze in their zones, and its signature Units an aura on their tiles", () => {
     const parse = (body: string) => parseFxCardTable("test.json5", `{ ${body} }`);
     for (const look of ["laserGrid", "silverRise", "labHaze"] as const) expect(AURA_SIGNATURE_LOOK_NAMES, look).toContain(look);
