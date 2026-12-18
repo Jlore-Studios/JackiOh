@@ -87566,7 +87566,9 @@
     "readings": [
       "2026-12-18T00:49:07Z,claude-3,stream,call,50195571469,41,2026-12-18T03:00:00Z,,,allowed,,,"
     ],
-    "runs": []
+    "runs": [
+      "2026-12-18T00:49:29Z,50195571469,claude-3,opus,plan,8161,medium,planned,,0.6,20,3990,288447,0.1593,41,41,,,44.5,,fresh,other,1,,,"
+    ]
   },
   "version": 1
 }
