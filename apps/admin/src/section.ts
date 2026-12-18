@@ -52,6 +52,15 @@ export function when(ms: number): string {
   return new Date(ms).toLocaleString("en-US", { timeZone: "UTC" });
 }
 
+/** A number field's usable value: `undefined` for an empty, whitespace-only, or non-numeric field
+ * (no value to send); otherwise the typed number. A typed value that is out of range still
+ * returns, since the server decides and its refusal is shown word for word. */
+export function usableNumber(value: string): number | undefined {
+  if (value.trim() === "") return undefined;
+  const parsed = Number(value);
+  return Number.isNaN(parsed) ? undefined : parsed;
+}
+
 /** A date field's bound: `ms` is `undefined` for an empty field (no bound); `"invalid"` for text that is not a date. */
 export function dateBound(value: string): { ms: number | undefined } | "invalid" {
   const trimmed = value.trim();

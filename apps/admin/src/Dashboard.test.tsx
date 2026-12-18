@@ -473,11 +473,53 @@ describe("Holdings and Dev tools", () => {
     });
   });
 
+  it("Give XP and Give Jlore send nothing while their field holds no usable number", async () => {
+    const { fake, user } = open({
+      "POST /api/dev/xp": { body: { track: { setId: SHIPPED_SETS[0], xp: 250, level: 2, rewardsClaimed: 1 } } },
+      "POST /api/dev/jlore": { body: { jlore: 1734 } },
+    });
+    await loadedOverview();
+    await openTab(user, "account");
+    await loadedAccount();
+    // Empty from the start: both disabled, and even a forced click sends nothing.
+    expect(screen.getByTestId(testids.xpGive)).toBeDisabled();
+    expect(screen.getByTestId(testids.jloreGive)).toBeDisabled();
+    fireEvent.click(screen.getByTestId(testids.xpGive));
+    fireEvent.click(screen.getByTestId(testids.jloreGive));
+    await act(async () => {});
+    expect(fake.sent("POST", "/api/dev/xp")).toHaveLength(0);
+    expect(fake.sent("POST", "/api/dev/jlore")).toHaveLength(0);
+    // Typed then cleared (Jlore holds whitespace-only as empty): disabled again, still nothing sent.
+    await user.type(screen.getByTestId(testids.xpInput), "250");
+    expect(screen.getByTestId(testids.xpGive)).not.toBeDisabled();
+    await user.clear(screen.getByTestId(testids.xpInput));
+    fireEvent.change(screen.getByTestId(testids.jloreInput), { target: { value: "   " } });
+    expect(screen.getByTestId(testids.xpGive)).toBeDisabled();
+    expect(screen.getByTestId(testids.jloreGive)).toBeDisabled();
+    await act(async () => {});
+    expect(fake.sent("POST", "/api/dev/xp")).toHaveLength(0);
+    expect(fake.sent("POST", "/api/dev/jlore")).toHaveLength(0);
+    // A valid entry re-enables and sends exactly that number.
+    await user.type(screen.getByTestId(testids.xpInput), "250");
+    await user.click(screen.getByTestId(testids.xpGive));
+    await waitFor(() => {
+      expect(fake.sent("POST", "/api/dev/xp")).toHaveLength(1);
+    });
+    expect(fake.sent("POST", "/api/dev/xp")[0]?.body).toEqual({ setId: SHIPPED_SETS[0], xp: 250 });
+    await user.type(screen.getByTestId(testids.jloreInput), "500");
+    await user.click(screen.getByTestId(testids.jloreGive));
+    await waitFor(() => {
+      expect(fake.sent("POST", "/api/dev/jlore")).toHaveLength(1);
+    });
+    expect(fake.sent("POST", "/api/dev/jlore")[0]?.body).toEqual({ jlore: 500 });
+  });
+
   it("shows a refusal word for word", async () => {
     const { user } = open({ "POST /api/dev/jlore": refusal("Jlore is a positive whole number.") });
     await loadedOverview();
     await openTab(user, "account");
     await loadedAccount();
+    await user.type(screen.getByTestId(testids.jloreInput), "0");
     await user.click(screen.getByTestId(testids.jloreGive));
     await waitFor(() => {
       expect(status()).toHaveAttribute("data-state", "failed");
@@ -494,6 +536,7 @@ describe("Holdings and Dev tools", () => {
     await loadedAccount();
     const reads = (): number => fake.calls.filter((call) => call.method === "GET").length;
     const before = reads();
+    await user.type(screen.getByTestId(testids.jloreInput), "500");
     await user.click(screen.getByTestId(testids.jloreGive));
     await waitFor(() => {
       expect(onSessionEnded).toHaveBeenCalledWith("Sign in again.");
@@ -512,6 +555,7 @@ describe("Holdings and Dev tools", () => {
     await loadedAccount();
     const reads = (): number => fake.calls.filter((call) => call.method === "GET").length;
     const before = reads();
+    await user.type(screen.getByTestId(testids.jloreInput), "500");
     await user.click(screen.getByTestId(testids.jloreGive));
     const screenOf = await screen.findByTestId(testids.forbidden);
     expect(screen.getByTestId(testids.forbiddenMessage)).toHaveTextContent("No longer a dev.");
@@ -613,6 +657,34 @@ describe("Rating", () => {
     await user.click(screen.getByTestId(testids.ratingReset("constructed")));
     await waitFor(() => {
       expect(fake.sent("POST", "/api/admin/rating/reset")[0]?.body).toEqual({ ladder: "constructed" });
+    });
+  });
+
+  it("Set sends nothing while its ladder's field holds no usable number", async () => {
+    const { fake, user } = open({
+      "PUT /api/admin/rating": { body: { ladders: [] } },
+    });
+    await loadedOverview();
+    await openTab(user, "account");
+    await loadedAccount();
+    const set = screen.getByTestId(testids.ratingSet("random"));
+    // Empty from the start: disabled, and even a forced click sends nothing.
+    expect(set).toBeDisabled();
+    fireEvent.click(set);
+    await act(async () => {});
+    expect(fake.sent("PUT", "/api/admin/rating")).toHaveLength(0);
+    // Typed then cleared: disabled again, still nothing sent.
+    await user.type(screen.getByTestId(testids.ratingInput("random")), "1650.5");
+    expect(set).not.toBeDisabled();
+    await user.clear(screen.getByTestId(testids.ratingInput("random")));
+    expect(set).toBeDisabled();
+    await act(async () => {});
+    expect(fake.sent("PUT", "/api/admin/rating")).toHaveLength(0);
+    // A valid entry re-enables and sends exactly that number.
+    await user.type(screen.getByTestId(testids.ratingInput("random")), "1650.5");
+    await user.click(set);
+    await waitFor(() => {
+      expect(fake.sent("PUT", "/api/admin/rating")[0]?.body).toEqual({ ladder: "random", rating: 1650.5 });
     });
   });
 

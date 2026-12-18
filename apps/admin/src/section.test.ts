@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { dateBound, when } from "./section";
+import { dateBound, usableNumber, when } from "./section";
 
 describe("when", () => {
   it("stamps an instant in UTC, the same in every timezone", () => {
@@ -26,5 +26,20 @@ describe("dateBound", () => {
   it("is invalid for text that is not a date", () => {
     expect(dateBound("garbage")).toBe("invalid");
     expect(dateBound("2026-13-45T99:99")).toBe("invalid");
+  });
+});
+
+describe("usableNumber", () => {
+  it("is no value for an empty, blank, or non-numeric field", () => {
+    expect(usableNumber("")).toBeUndefined();
+    expect(usableNumber("   ")).toBeUndefined();
+    expect(usableNumber("garbage")).toBeUndefined();
+  });
+
+  it("is the typed number, even when the server would refuse it", () => {
+    expect(usableNumber("250")).toBe(250);
+    expect(usableNumber(" 1650.5 ")).toBe(1650.5);
+    expect(usableNumber("0")).toBe(0);
+    expect(usableNumber("99999")).toBe(99999);
   });
 });
