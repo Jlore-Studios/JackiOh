@@ -4,7 +4,8 @@
 
 import type { Action, ActionBody, PlayerId, PlayerView } from "@jackioh/shared";
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { Profiler } from "react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { CraftMode, CraftOffer, CraftRecipe, PendingOption, PendingPromptView } from "../../wire/index.ts";
 import { CRAFT_HAT_PRICES, SANDBOX_MANA_MAX } from "../../wire/engineConfig.ts";
@@ -17,7 +18,34 @@ import { CraftEditor } from "./CraftEditor.tsx";
 import { HAT_LABELS } from "./recipe.ts";
 import { resetLocaleForTests, setLocale } from "../../i18n/i18n.ts";
 
-afterEach(cleanup);
+/** `requestAnimationFrame` held until a test flushes it, as `DragLayer.raf.test.tsx` holds it. */
+let frames: Map<number, FrameRequestCallback>;
+let nextFrame = 1;
+
+function flushFrames(): void {
+  const pending = [...frames.values()];
+  frames.clear();
+  for (const callback of pending) callback(performance.now());
+}
+
+beforeEach(() => {
+  frames = new Map();
+  nextFrame = 1;
+  vi.spyOn(window, "requestAnimationFrame").mockImplementation((callback) => {
+    const id = nextFrame;
+    nextFrame += 1;
+    frames.set(id, callback);
+    return id;
+  });
+  vi.spyOn(window, "cancelAnimationFrame").mockImplementation((id) => {
+    frames.delete(id);
+  });
+});
+
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+});
 
 /** A valid Unit preset at cost 2: 5+6−1 = 10 of Meditative #17's 10 points (R3043000), 3 of 24 lines. */
 function unitPreset(): CraftRecipe {
@@ -474,10 +502,12 @@ describe("#7542 the craft ghost follows the pointer on translate", () => {
       expect(ghost?.style.translate).toBe("60px 60px");
       expect(ghost?.style.left).toBe("");
       expect(ghost?.style.top).toBe("");
-      // Another move rewrites `translate`, still never `left`/`top`.
+      // Another move rides the frame tick: the write lands on flush, still never `left`/`top`.
       fireEvent.pointerMove(window, { pointerId: 1, clientX: 90, clientY: 40 });
+      expect(frames.size).toBe(1);
+      flushFrames();
       const moved = document.querySelector(".craft-ghost") as HTMLElement | null;
-      expect(moved).not.toBeNull();
+      expect(moved).toBe(ghost);
       expect(moved?.style.translate).toBe("90px 40px");
       expect(moved?.style.left).toBe("");
       expect(moved?.style.top).toBe("");
@@ -488,6 +518,118 @@ describe("#7542 the craft ghost follows the pointer on translate", () => {
     // Release still drops as before.
     expect(screen.getByLabelText("Heal your hero 1 under When cast")).toBeInTheDocument();
     expect(screen.getByTestId("craft-points")).toHaveTextContent("9/10 pts");
+  });
+});
+
+// #8299: the palette ghost rides the frame tick, not a render per move: many moves in one frame
+// schedule one write and no commit, and the flush lands on the latest pointer.
+describe("#8299 the palette ghost rides the frame tick", () => {
+  function dragPalette(): void {
+    const palette = screen.getByRole("button", { name: /^Heal your hero ·/ });
+    fireEvent.pointerDown(palette, { pointerType: "mouse", pointerId: 1, clientX: 10, clientY: 10 });
+    // Past the 8px threshold the lift renders once and shows the ghost at the pointer.
+    fireEvent.pointerMove(window, { pointerId: 1, clientX: 60, clientY: 60 });
+    const ghost = document.querySelector(".craft-ghost") as HTMLElement | null;
+    expect(ghost).not.toBeNull();
+    expect(ghost?.style.translate).toBe("60px 60px");
+  }
+
+  it("#8299 thirty palette moves coalesce into one frame write, and the latest wins", () => {
+    let commits = 0;
+    const props = editorProps({ options: [presetOption(spellPreset(), 0)] });
+    render(
+      <Profiler
+        id="craft-editor"
+        onRender={() => {
+          commits += 1;
+        }}
+      >
+        <CraftEditor pending={props.pending} onAction={props.onAction} />
+      </Profiler>,
+    );
+    dragPalette();
+    commits = 0;
+
+    // Thirty moves in one frame: one frame scheduled, no commit between moves.
+    for (let step = 1; step <= 30; step += 1) {
+      fireEvent.pointerMove(window, { pointerId: 1, clientX: 60 + step, clientY: 60 + step });
+    }
+    expect(frames.size).toBe(1);
+    expect(commits).toBe(0);
+    flushFrames();
+    expect(frames.size).toBe(0);
+
+    // The tick wrote the latest pointer straight to the ghost, with no render between.
+    const ghost = document.querySelector(".craft-ghost") as HTMLElement | null;
+    expect(ghost).not.toBeNull();
+    expect(ghost?.style.translate).toBe("90px 90px");
+    expect(ghost?.style.left).toBe("");
+    expect(ghost?.style.top).toBe("");
+    expect(commits).toBe(0);
+  });
+
+  it("#8299 without a frame clock palette moves still land on the latest pointer, with no render", () => {
+    let commits = 0;
+    const props = editorProps({ options: [presetOption(spellPreset(), 0)] });
+    render(
+      <Profiler
+        id="craft-editor"
+        onRender={() => {
+          commits += 1;
+        }}
+      >
+        <CraftEditor pending={props.pending} onAction={props.onAction} />
+      </Profiler>,
+    );
+    const frame = window.requestAnimationFrame;
+    const cancel = window.cancelAnimationFrame;
+    Object.defineProperty(window, "requestAnimationFrame", { value: undefined, configurable: true, writable: true });
+    Object.defineProperty(window, "cancelAnimationFrame", { value: undefined, configurable: true, writable: true });
+    try {
+      dragPalette();
+      commits = 0;
+
+      for (let step = 1; step <= 10; step += 1) {
+        fireEvent.pointerMove(window, { pointerId: 1, clientX: 60 + step, clientY: 60 + step });
+      }
+      const ghost = document.querySelector(".craft-ghost") as HTMLElement | null;
+      expect(ghost?.style.translate).toBe("70px 70px");
+      expect(commits).toBe(0);
+    } finally {
+      Object.defineProperty(window, "requestAnimationFrame", { value: frame, configurable: true, writable: true });
+      Object.defineProperty(window, "cancelAnimationFrame", { value: cancel, configurable: true, writable: true });
+    }
+  });
+
+  it("#8299 a cancelled palette drag drops the pending frame, and the next click still runs", () => {
+    const props = editorProps({ options: [presetOption(spellPreset(), 0)] });
+    render(<CraftEditor pending={props.pending} onAction={props.onAction} />);
+    dragPalette();
+    fireEvent.pointerMove(window, { pointerId: 7, clientX: 61, clientY: 61 });
+    fireEvent.pointerMove(window, { pointerId: 1, clientX: 90, clientY: 40 });
+    expect(frames.size).toBe(1);
+    fireEvent.pointerCancel(window, { pointerId: 1, clientX: 90, clientY: 40 });
+    expect(frames.size).toBe(0);
+    expect(() => flushFrames()).not.toThrow();
+    expect(document.querySelector(".craft-ghost")).toBeNull();
+
+    // The next click is not swallowed: the effect snaps under the hat.
+    fireEvent.click(screen.getByRole("button", { name: /^Heal your hero ·/ }));
+    expect(screen.getByLabelText("Heal your hero 1 under When cast")).toBeInTheDocument();
+  });
+
+  it("#8299 a blurred window drops the pending frame and the palette drag", () => {
+    const props = editorProps({ options: [presetOption(spellPreset(), 0)] });
+    render(<CraftEditor pending={props.pending} onAction={props.onAction} />);
+    dragPalette();
+    fireEvent.pointerMove(window, { pointerId: 1, clientX: 90, clientY: 40 });
+    expect(frames.size).toBe(1);
+    act(() => {
+      window.dispatchEvent(new Event("blur"));
+    });
+    expect(frames.size).toBe(0);
+    expect(() => flushFrames()).not.toThrow();
+    expect(document.querySelector(".craft-ghost")).toBeNull();
   });
 });
 
