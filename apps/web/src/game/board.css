@@ -2631,26 +2631,33 @@ button.modifier-badge[data-open="true"] {
   background: color-mix(in srgb, var(--pal-wood-900) 48%, transparent);
 }
 
-/* #7906: the rail in the control bar stays one row on every layout: a watcher count, a daily game's older-catalog
-   note or a rematch offer arriving never wraps it into a second and a third and takes their height from the field
-   (-42px at 390x844 and -34px at 768x1024, where the board is budgeted around one row of it), or grows the
-   desktop's sidebar under End turn, or runs the content past the board (15px at 768x1024). Its lines are cut with
-   an ellipsis instead (a long name gives way at its own, username.css); Back keeps its words. The Duos rail has a
-   budget of its own (duos.css). A replay's rail is its player's toolbar (Back, the step buttons, the scrubber, Share as
-   GIF), not a line of words: cut to one row it would hide its own controls, so it wraps as before. */
-.board .control-bar > .board-rail:not(.duos-board .board-rail, .game[data-replay="true"] .board-rail) {
-  flex-wrap: nowrap;
-  overflow: hidden;
-  /* Its words never size a column the bar stands in (a tablet's is as wide as its content). */
-  contain: inline-size;
-}
+/* #7906: on a tablet and a phone held upright the rail in the control bar stays one row: a watcher count, a daily
+   game's older-catalog note or a rematch offer arriving never wraps it and takes the field's height (-42px at
+   390x844, -34px at 768x1024) or runs the content past the board. Its lines are cut with an ellipsis; its buttons
+   keep their words. Not cut: Back's nav and a match's rank line (#990 wraps it beside the buttons, or on a line of its
+   own on a landscape phone, outside this query). The desktop, the Duos rail (duos.css) and a replay's toolbar keep
+   wrapping: cut to one row the toolbar would hide its controls. */
+@media (max-width: 600px) and (orientation: portrait),
+  (min-width: 761px) and (max-width: 899px) and (min-height: 501px),
+  (min-width: 900px) and (max-width: 1024px) and (min-height: 501px) and (orientation: portrait) {
+  .board .control-bar > .board-rail:not(.duos-board .board-rail, .game[data-replay="true"] .board-rail) {
+    flex-wrap: nowrap;
+    overflow: hidden;
+    /* Its words never size a column the bar stands in (a tablet's is as wide as its content). */
+    contain: inline-size;
+  }
 
-.board .control-bar > .board-rail:not(.duos-board .board-rail, .game[data-replay="true"] .board-rail) > * {
-  flex: 0 1 auto;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  .board .control-bar > .board-rail:not(.duos-board .board-rail, .game[data-replay="true"] .board-rail) > :is(button, a) {
+    flex: none;
+  }
+
+  .board .control-bar > .board-rail:not(.duos-board .board-rail, .game[data-replay="true"] .board-rail) > :not(button, a, .screen-nav, .match-ranks) {
+    flex: 0 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
 }
 
 /* The online match's rank line: desktop shows the full words, phones the compact span (below). */
@@ -3865,23 +3872,26 @@ button.modifier-badge[data-open="true"] {
   }
 
   /* #7906: the status line ("Reconnecting…", practice's modifier chip) and the turn note ("AI is thinking…") come and
-     go, and in the bar's one row they took End turn's width each time. Board.tsx draws them here in `.board-float`
-     instead, over the board's top edge (the opponent's side: the bar's own top edge is your hand's bottom, which a
-     button of the line would take clicks from), out of flow, blind to the pointer but for their own buttons (Reconnect),
-     so neither's arrival moves a box on the board. The status line stands above the note where both show. The bar keeps
-     its own `position: relative`: ⋯'s menu and the shop open from its top edge. */
+     go, and in the bar's one row they took End turn's width each time. `.board-float` draws them out of flow over the
+     opponent's hand, the board's top right: its card backs are no target, while the hero plate beside it is, and the
+     bar's top edge is your hand's bottom. It stays in the hand's own `34%` track, clear of the plate, and blind to the
+     pointer but for its buttons (Reconnect). The bar keeps its `position: relative`: ⋯'s menu opens from it. */
   .board > .board-float {
     position: absolute;
     top: var(--space-2);
-    left: 50%;
+    right: var(--space-2);
     z-index: var(--z-strip);
     display: flex;
     flex-direction: column;
-    align-items: center;
+    align-items: flex-end;
     gap: var(--space-2);
-    max-width: calc(100% - var(--space-9));
-    translate: -50% 0;
+    max-width: calc(34% - var(--space-3));
     pointer-events: none;
+  }
+
+  .board > .board-float > * {
+    max-width: 100%;
+    min-width: 0;
   }
 
   .board > .board-float :is(button, a) {

@@ -731,7 +731,7 @@ export default function Board({
   const offerDrawText = offerDrawControlText(view);
   // #2645: on a phone Friends is a row of ⋯'s menu (MatchMenu.tsx).
   const phoneBar = usePhoneBar();
-  // #7906: upright on a phone the status line and the turn note float over the board's top edge (`.board-float`).
+  // #7906: upright on a phone the status line and the turn note float over the opponent's hand (`.board-float`).
   const upright = usePhonePortrait();
   // #7906: `null`: a status that comes and goes, not there now; the row is kept, empty.
   const statusLine =
@@ -915,7 +915,7 @@ export default function Board({
               hides it on a phone held upright, where the shell's banner says it). The banner is the
               live region, so the turn's words stay out of the accessibility tree. R7329000: the
               route's note (practice's "AI is thinking…", its own live region) is the plate's last
-              line, and on a phone held upright it floats over the board's top edge (`.board-float`, #7906). */}
+              line, and on a phone held upright it floats over the opponent's hand (`.board-float`, #7906). */}
           <div
             className="turn-plate"
             data-side={view.result !== null ? "over" : view.phase === "mulligan" ? "mulligan" : sideOf(view, view.active)}

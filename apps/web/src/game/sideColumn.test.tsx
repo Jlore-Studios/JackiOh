@@ -92,7 +92,7 @@ describe("R7329000 the side column", () => {
     expect(bar().querySelector(".turn-plate-note")).toBeNull();
   });
 
-  it("#7906 upright on a phone the status line and the note float over the board's top in `.board-float`, and the bar, which ⋯'s menu opens from, keeps neither", () => {
+  it("#7906 upright on a phone the status line and the note float over the opponent's hand in `.board-float`, and the bar, which ⋯'s menu opens from, keeps neither", () => {
     restore.push(stubPhonePortrait(true));
     render(
       <Board
@@ -115,12 +115,23 @@ describe("R7329000 the side column", () => {
     expect(portrait).not.toMatch(/\.control-bar\s*\{[^}]*position:\s*static/);
   });
 
-  it("#7906 the rail's one row spares a replay's rail, its player's toolbar, which wraps so Back and the step buttons stay clickable", () => {
+  it("#7906 the rail's one row holds only on a tablet and a phone held upright, spares a replay's toolbar, and cuts no #990 rank line", () => {
     const css = readSheet("src/game/board.css");
-    const oneRow = /^(\.board \.control-bar > \.board-rail[^{]*)\{[^}]*flex-wrap:\s*nowrap;/m.exec(css);
-    expect(oneRow?.[1]).toContain('.game[data-replay="true"] .board-rail');
-    const clipped = /^(\.board \.control-bar > \.board-rail[^{]*) > \* \{[^}]*overflow:\s*hidden;/m.exec(css);
-    expect(clipped?.[1]).toContain('.game[data-replay="true"] .board-rail');
+    const at = css.indexOf("@media (max-width: 600px) and (orientation: portrait),");
+    expect(at, "the one-row rule's own media query").toBeGreaterThan(-1);
+    const query = css.slice(at, css.indexOf("{", at));
+    expect(query).not.toMatch(/min-width:\s*1025px|orientation:\s*landscape/);
+    const rules = [...css.slice(at, css.indexOf("\n}\n", css.indexOf("white-space: nowrap", at))).matchAll(/^ {2}([^{}@]+)\{([^{}]*)\}/gm)];
+    const cutting = rules.filter(([, , body]) => /text-overflow|white-space:\s*nowrap|flex-wrap:\s*nowrap/.test(body ?? ""));
+    expect(cutting.length).toBeGreaterThanOrEqual(2);
+    for (const [, selector] of cutting) {
+      expect(selector).toContain('.game[data-replay="true"] .board-rail');
+    }
+    // The cutting rule names the rank line out, so no specificity can undo #990's wrap.
+    const lines = cutting.find(([, , body]) => /text-overflow/.test(body ?? ""));
+    expect(lines?.[1]).toMatch(/> :not\([^)]*\.match-ranks[^)]*\)\s*$/);
+    const outside = css.slice(0, at) + css.slice(css.indexOf("\n}\n", at));
+    expect(outside).not.toMatch(/\.control-bar > \.board-rail[^{]*\{[^}]*text-overflow/);
   });
 
   it("R7329000 nothing that ends the game sits beside End turn: Offer draw and Concede are rows of ⋯'s closed menu, Concede last and drawn as the act that cannot be taken back, on a desktop as on a phone", () => {

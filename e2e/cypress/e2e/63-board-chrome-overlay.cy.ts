@@ -45,6 +45,8 @@ type Chrome = {
   name: string;
   /** Before the baseline is measured: what the board has already (a route's rail, one row of it). */
   prepare?: (doc: Document, viewport: Viewport) => void;
+  /** The layouts it is checked on, where not all four: the rail's one row (board.css) holds on the two upright ones item 9 measured. */
+  layouts?: (viewport: Viewport) => boolean;
   /** Draw the element, with the real markup and classes it has in its real place. */
   show: (doc: Document) => void;
   /** Take it away again. */
@@ -56,9 +58,12 @@ type Chrome = {
   /**
    * False where the row belongs to a practice game, whose tablet budget keeps it (practice.css `practiceTablet`): this
    * hotseat board has no such budget, so the kept row can run the content a few pixels past the board here. A phone
-   * held upright has no row for it: it floats there, and the board's content is the same with it or without.
+   * held upright has no row for it: it floats there, over the opponent's hand and clear of both hero plates, and the board's content is the
+   * same with it or without.
    */
   budgeted?: boolean | ((viewport: Viewport) => boolean);
+  /** A line that lies over no hero plate, an attack target that shows its health (the cards beside a plate do, by design). */
+  offHeroes?: boolean;
   /** Blind to the pointer: a click on what is under it reaches that (a card under the resolving card). */
   passThrough?: boolean;
   /** A control of the element that takes clicks: the point at its center hits it, not something laid over it. */
@@ -96,7 +101,7 @@ function resolvingChrome(side: "you" | "opponent"): Chrome {
   };
 }
 
-/** A phone held upright floats the turn note and the status line over the board's top edge; elsewhere the row is reserved. */
+/** A phone held upright floats the turn note and the status line over the opponent's hand; elsewhere the row is reserved. */
 function isPhonePortrait(viewport: Viewport): boolean {
   return viewport.label === "phone-portrait";
 }
@@ -121,6 +126,7 @@ const CHROME: readonly Chrome[] = [
     // Item 4: practice's turn note, the turn plate's last line. A route whose note comes and goes keeps the line, empty.
     name: '"AI is thinking…" in the turn plate',
     selector: ".turn-plate-note .practice-thinking",
+    offHeroes: true,
     overlay: isPhonePortrait,
     budgeted: isPhonePortrait,
     prepare(doc, viewport) {
@@ -137,6 +143,7 @@ const CHROME: readonly Chrome[] = [
     // Item 5: practice's modifier chip, in the control bar's status row (a match's connection line is the same row).
     name: "the board status line",
     selector: ".board-status .modifier-list",
+    offHeroes: true,
     overlay: isPhonePortrait,
     budgeted: isPhonePortrait,
     prepare(doc, viewport) {
@@ -159,6 +166,7 @@ const CHROME: readonly Chrome[] = [
   {
     // Item 9: a route's board rail: Back, the series line, then a watcher count, a daily game's catalog note.
     name: "a board rail that wraps",
+    layouts: (viewport) => viewport.label === "tablet-portrait" || viewport.label === "phone-portrait",
     selector: ".board-rail .zz-extra",
     overlay: false,
     clickable: ".board-rail .screen-nav",
@@ -210,6 +218,11 @@ function expectOverlayPlaced(chrome: Chrome, viewport: Viewport, boxes: BoardBox
       expect(rect.right, `${chrome.name} right is in the viewport`).to.be.at.most(viewport.width);
       expect(overlaps(rect, boxes.endTurn), `${chrome.name} stays off End turn`).to.eq(false);
       expect(overlaps(rect, boxes.handYou), `${chrome.name} stays off your hand`).to.eq(false);
+      if (chrome.offHeroes === true) {
+        for (const hero of doc.querySelectorAll<HTMLElement>('[data-testid="hero-you"], [data-testid="hero-opponent"]')) {
+          expect(overlaps(rect, toRect(hero.getBoundingClientRect())), `${chrome.name} stays off ${hero.dataset.testid}`).to.eq(false);
+        }
+      }
       const style = doc.defaultView!.getComputedStyle(node);
       expect(style.visibility, `${chrome.name} is drawn`).to.not.eq("hidden");
     }
@@ -255,7 +268,7 @@ describe("63 — in-game chrome takes no board space (#7906)", () => {
         cy.viewport(viewport.width, viewport.height);
       });
 
-      for (const chrome of CHROME) {
+      for (const chrome of CHROME.filter((each) => each.layouts?.(viewport) ?? true)) {
         it(`${chrome.name} leaves the board's boxes where they were, showing and gone`, () => {
           seedBoard();
           if (chrome.prepare !== undefined) {
