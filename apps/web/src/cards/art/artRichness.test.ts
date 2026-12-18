@@ -92,14 +92,13 @@ describe("R3331001 the detail floor", () => {
     expect(Object.keys(ART_DETAIL_MIN).sort()).toEqual([...rarities].sort());
   });
 
-  it("R3331001 every picture, base and Radiant, stays under ART_DETAIL_MAX_BYTES", { timeout: 30_000 }, () => {
+  // One test per face: both faces of every card in one ran past vitest's 5 s default on a loaded runner.
+  it.each([["base", false], ["Radiant", true]] as const)("R3331001 every %s picture stays under ART_DETAIL_MAX_BYTES", (face, radiant) => {
     let longest = 0;
     for (const card of MEASURED) {
-      for (const radiant of [false, true]) {
-        const length = proceduralCardArtUri(card, radiant).length;
-        expect(length, `${card.id} ${radiant ? "radiant" : "base"}`).toBeLessThanOrEqual(ART_DETAIL_MAX_BYTES);
-        longest = Math.max(longest, length);
-      }
+      const length = proceduralCardArtUri(card, radiant).length;
+      expect(length, `${card.id} ${face}`).toBeLessThanOrEqual(ART_DETAIL_MAX_BYTES);
+      longest = Math.max(longest, length);
     }
     expect(longest).toBeGreaterThan(0);
   });

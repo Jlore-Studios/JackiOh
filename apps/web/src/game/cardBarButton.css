@@ -23,6 +23,7 @@
 
 .card-bar-button__meta {
   color: var(--text-dim);
+  font-variant-numeric: tabular-nums;
 }
 
 /* A finger's target grows to 40px on a touch screen (B29). */

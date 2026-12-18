@@ -180,6 +180,7 @@ export const COMPONENT_TITLES: readonly { tag: string; where: string; forwards?:
   { tag: "SortHeader", forwards: true, where: "the stats table passes it to its own th hover title; the stats panels register each call site" },
   { tag: "StackSheet", where: "the pile sheet's heading and aria-label" },
   { tag: "StatsSwitch", forwards: true, where: "the stats switch passes it to its own button's hover title; the plain-text toggle registers its call site" },
+  { tag: "StayConfirm", where: "the dialog's h2 heading (passed to Dialog's printed title)" },
   { tag: "TileSection", where: "the dungeon tile's printed h3 heading" },
   { tag: "Toast", where: "the toast card's printed title (R7325000)" },
   { tag: "VersionDrillDown", where: "the drill-down's dialog heading (passed to Dialog's printed title)" },

@@ -990,21 +990,30 @@ export default function Game({
         : hoveredAttack(shown, interaction, outcomes, hoveredTarget?.testid ?? null),
     [replay, showOutcomes, shown, view, interaction, outcomes, hoveredTarget],
   );
+  // The idle highlight of the shown view's moves, derived once: nothing picked up is the common state, so
+  // `computedHighlight` reuses it below, and `movesLeft` reads it. A replay lights nothing.
+  const idleHighlight = useMemo(() => (replay ? NO_HIGHLIGHT : highlightFor(shown, legal, IDLE)), [replay, shown, legal]);
   // A replay lights nothing: not even the cells an open prompt in the view names (`pendingHighlight`).
   const computedHighlight = useMemo(
     () =>
       withOutcomes(
         // R5705000, R7760023: a listed Trade lights the Deck, a listed Disenchant the Graveyard.
-        replay ? NO_HIGHLIGHT : withDisenchantGlow(withTradeGlow(highlightFor(shown, legal, interaction), lifted, interaction), lifted, interaction),
+        replay
+          ? NO_HIGHLIGHT
+          : withDisenchantGlow(
+              withTradeGlow(interaction.stage === "idle" ? idleHighlight : highlightFor(shown, legal, interaction), lifted, interaction),
+              lifted,
+              interaction,
+            ),
         outcomes,
         hovered,
       ),
-    [replay, shown, legal, interaction, outcomes, hovered, lifted],
+    [replay, idleHighlight, shown, legal, interaction, outcomes, hovered, lifted],
   );
   // #5230: a move is left by the turn, not by the selection: the idle highlight of the shown view's moves, so a card
   // picked up or an attacker aimed (a highlight that lights only its zones or targets) neither flips End turn to its
   // done look nor waives Confirm end turn. A replay lights nothing. A boolean, so the cards' memo on `highlight` is untouched.
-  const movesLeft = useMemo(() => !replay && hasMovesLeft(highlightFor(shown, legal, IDLE)), [replay, shown, legal]);
+  const movesLeft = useMemo(() => !replay && hasMovesLeft(idleHighlight), [replay, idleHighlight]);
   // #3633: the highlight the cards were drawn with while it lights the same things, so a new view that
   // only offers its moves later (`legal` held back above) draws no card again (Card.tsx, sameCardProps).
   const highlight = useKept(computedHighlight, sameHighlight);

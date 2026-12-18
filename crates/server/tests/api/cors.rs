@@ -422,4 +422,27 @@ mod r162_the_cors_contract_for_the_rest_surface_section_9_1_section_9_2_section_
         assert_eq!(anonymous.status, 200);
         assert_eq!(anonymous.header("vary").as_deref(), Some("Origin"));
     }
+
+    #[tokio::test]
+    async fn r7858006_bot_paths_carry_no_cors_headers() {
+        let layer = wrapped(&ALLOWED);
+        for (method, path, preflight) in [
+            ("GET", "/api/bot/v1/me", false),
+            ("OPTIONS", "/api/bot/v1/packs/open", true),
+            ("GET", "/api/account/bots", false),
+        ] {
+            let mut builder = Request::builder().method(method).uri(path).header("origin", APP);
+            if preflight {
+                builder = builder.header("access-control-request-method", "POST");
+            }
+            let request = builder.body(Body::empty()).expect("a well-formed request");
+            let response = layer.service.clone().oneshot(request).await.expect("the router always answers");
+            let echoed = response.headers().get("access-control-allow-origin").is_some();
+            let bot = path.starts_with("/api/bot/");
+            assert_eq!(echoed, !bot, "{method} {path}");
+            assert_eq!(response.headers().get("vary").is_some(), !bot, "{method} {path}");
+        }
+        // The preflight reached the router, which answers it as it would any unknown method.
+        assert_eq!(layer.calls(), 3);
+    }
 }

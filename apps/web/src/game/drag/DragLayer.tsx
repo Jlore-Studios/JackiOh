@@ -22,7 +22,7 @@ import BlockedMark, { type Blocked } from "./BlockedMark.tsx";
 import { dragCue } from "./cues.ts";
 import { setLanding } from "./landing.ts";
 import { stackUnder } from "./hitStack.ts";
-import { DRAG_THRESHOLD_PX, planDrag, resolveDrop, type DragPlan, type DropSpot } from "./model.ts";
+import { DRAG_THRESHOLD_PX, ghostTranslate, planDrag, resolveDrop, type DragPlan, type DropSpot } from "./model.ts";
 import OptionDrag from "./OptionDrag.tsx";
 import { lockedZoneAt, pickDropSpot, targetFromElement } from "./targets.ts";
 import { DRAG_RETURN_MS, DRAG_TILT_SETTLE_MS, createTiltTracker, type TiltTracker } from "./tilt.ts";
@@ -842,11 +842,6 @@ function sourceCard(view: PlayerView, instanceId: string): CardView | null {
     if (entry !== null && !entry.faceDown && entry.instanceId === instanceId) return entry;
   }
   return null;
-}
-
-/** #7502: a ghost's position as the standalone `translate`, from the layer's origin (`.drag-ghost` sits at 0, 0). */
-function ghostTranslate(at: Point): string {
-  return `${at.x}px ${at.y}px`;
 }
 
 /** The ghost has no card testid, so it cannot be mistaken for the card it represents. */

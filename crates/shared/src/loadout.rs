@@ -10,7 +10,7 @@
 //! Cosmetic only: nothing here enters `PlayerView`, an action, the log, a replay hash or a game record, and
 //! the engine never reads it (CLAUDE.md rule 7). The server calls these functions natively; a client
 //! reaches them through [`LoadoutCall`] and [`LoadoutAnswer`], the one JSON in and out of
-//! `jackioh-wasm-core`'s `loadout` body (README.md, the host contract). The caller owns the `sent` set: it
+//! [`apply`] (README.md, the host contract). The caller owns the `sent` set: it
 //! is an argument and part of the answer. Nothing here draws.
 
 use std::collections::{BTreeMap, BTreeSet};
@@ -641,7 +641,7 @@ pub fn cards_due(
     due
 }
 
-/// One call of this module as a host makes it through `jackioh-wasm-core`'s `loadout` body: one JSON
+/// One call of this module as a host makes it through [`apply`]: one JSON
 /// object, `{ "call": "shownDefs", "view": …, "dealt": … }`. The host holds what is long-lived and hands it
 /// back on every call (README.md, the host contract).
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
