@@ -53078,7 +53078,7 @@
       "verdict_rounds": 2
     },
     "8011": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
       "failures": 0,
       "file_wait": {
@@ -53112,25 +53112,24 @@
         "reason": "planned on sonnet",
         "trail": "- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8011; ls apps/web/scripts/music/intros/cards/ | head -50; grep -n -i \\\"intro\\\" docs/ADDING_CARDS.md | head -40; which fluidsynth ffmpeg; ls spec/ruli\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8011; cat spec/rulings/R5825000.md | head -60; sed -n 55,70p docs/ADDING_CARDS.md; grep -rn \\\"vainglorious\\\" apps/web/scripts/music apps/web/src/audi\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8011; sudo -n true; echo sudo=$?; apt-cache policy fluidsynth 2>&1 | head -3; ls crates/cards/src/scripts/vainglorious | head -60; sed -n 1,80p apps/\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8011; grep -n \\\"vainglorious\\\" apps/web/src/audio/*.ts apps/web/src/audio/music-cards.json | head; grep -n -i \\\"set\\\\b\\\\|ships\\\\|Vainglorious\\\" apps/\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8011; grep -n \\\"INTRO_CARD_SETS\\\\|INTRO_SETS\\\\|INTRO_SET_GLINT\\\" -r apps/web/scripts apps/web/src | head -20; grep -n -i \\\"vainglor\\\" apps/web/src/au\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8011; python3 - <<'E'\\nimport json\\nc=json.load(open('catalog.json')) if __import__('os').path.exists('catalog.json') else None\\nprint(type(c))\\nE\\nl\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8011; sed -n 90,110p apps/web/scripts/music/intros/index.mjs; sed -n 170,260p apps/web/scripts/music/intros/index.mjs; sed -n 30,60p apps/web/scripts\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8011; find . -name catalog.json -not -path \\\"*/node_modules/*\\\" -not -path \\\"./target/*\\\" | head; sed -n 1,40p apps/web/scripts/music/intros/cards/fe\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8011; python3 - <<'E'\\nimport json\\nc=json.load(open('crates/cards/catalog.json'))\\ncs=c if isinstance(c,list) else c.get('cards',c)\\nprint(type(cs),\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8011; grep -n \\\"Vainglorious\\\" apps/web/src/audio/music-assets.test.ts apps/web/scripts/gen-music.mjs apps/web/scripts/music/*.mjs | head; sed -n 20,\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8011; grep -n -i \\\"tag\\\" apps/web/src/net/intro-sameness.test.ts | head -30; ls apps/web/scripts/music/intros/families; sed -n 1,30p apps/web/scripts\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8011; sed -n 37,58p apps/web/src/net/intro-sameness.test.ts; sed -n 366,390p apps/web/src/net/intro-sameness.test.ts; grep -n \\\"Acclaimed\\\" apps/web/\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8011; grep -rn \\\"Heroic\\\" apps/web/src/net/intro-*.test.ts apps/web/scripts/music spec/rulings/R5825000.md | head; grep -n \\\"Mechanics, no family\\\\|U\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8011; python3 - <<'E'\\nimport json\\nd=json.load(open('crates/cards/catalog.json'))\\nfor i in ['004','004-1','018','018-1','036','038','040','044']:\\n\u2026\n- tool error: Exit code 1 004 Mobile Losers Clout Spell 4 | Summon Top Mobile Loser, Jungle Mobile Loser, Mid Mobile Loser, Support Mobile Loser and Bot Mobile Loser. [] 004-1 Top Mobile Loser Clout Unit 1 | Only \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8011; sed -n 2,4p spec/rulings/R5835003.md | cut -c1-500; sed -n 2,10p spec/rulings/R5834004.md | cut -c1-600; sed -n 2,4p spec/rulings/R5831001.md |\u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-8011/.bot-plan.md\", \"content\": \"## Decisions\\n\\n- **The set is not wired for intros yet.** `apps/web/scripts/music/intros/index.mjs` lists no `Vainglo\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8011; grep -ln 'family: \\\"monster\\\"\\\\|family: \\\"anthem\\\"\\\\|family: \\\"robot\\\"' apps/web/scripts/music/intros/cards/*.mjs; grep -n 'family: \\\"monster\\\"\u2026\n- said: So untagged Unit rows with a unit family go in `cards/unit.mjs`. Fixing that line.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8011; python3 - <<'E'\\np='.bot-plan.md'\\ns=open(p).read()\\na=s.index(\\\"`monster` (R5834002), `cards/unit.mjs`\\\")\\nb=s.index(\\\"A monster row writes\\\")\u2026\n- said: Planned."
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
-      "owner": "claude-1",
-      "owner_since": "2026-12-18T09:29:31Z",
-      "owner_why": "it plans it",
+      "live": "building",
+      "owner": "claude-3",
+      "owner_since": "2026-12-18T13:43:23Z",
+      "owner_why": "handed off from `claude-1`: `claude-1` is busy: its lanes are all taken",
       "pending_request": false,
       "planned_at": "2026-12-18T09:40:48Z",
       "planned_by": "`claude-1` (claude, `sonnet`, medium)",
       "planned_by_id": "claude-1",
       "planned_model": "sonnet",
       "planned_tier": "medium",
-      "provider": "claude-1",
+      "provider": "claude-3",
       "queued_at": "2026-12-17T08:16:15Z",
       "requested_by": "jgoetzmann",
-      "run_id": "50266679098",
+      "run_id": "pending:ac854c4f-1797601365",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-18T09:29:31Z",
+      "started_at": "2026-12-18T13:43:23Z",
       "stop_requested": false,
       "taken_asks": []
     },
@@ -64216,9 +64215,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-18T13:42:31Z",
+    "at": "2026-12-18T13:43:23Z",
     "url": "",
-    "what": "spot-check #8259 on claude-8"
+    "what": "build #8011 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-18T13:22:38Z",
