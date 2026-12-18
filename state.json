@@ -62718,12 +62718,13 @@
       "merge_owner": "claude-1",
       "merged": true,
       "pending_request": false,
-      "provider": "claude-1",
+      "provider": "claude-6",
       "queued_at": "2026-12-18T10:50:34Z",
-      "run_id": "50280047447",
+      "run_id": "pending:fe7e4962-1797597507",
       "runs_on": "ubuntu-latest",
+      "spot_check": true,
       "spot_check_n": 1220,
-      "started_at": "2026-12-18T10:52:00Z",
+      "started_at": "2026-12-18T12:39:11Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -63773,9 +63774,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-18T12:38:11Z",
+    "at": "2026-12-18T12:39:11Z",
     "url": "",
-    "what": "build #8006 on muse-2"
+    "what": "spot-check #8250 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-18T12:04:37Z",
@@ -90168,7 +90169,15 @@
         "n": 1220,
         "pr": 8250,
         "queued_at": "2026-12-18T12:27:39Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-6",
+          "tier": "strong"
+        },
+        "run_id": "pending:fe7e4962-1797597507",
         "sha": "1e3ad0da936083d994fa77e0b7f9af84dd2e5218",
+        "started_at": "2026-12-18T12:39:11Z",
         "status": "queued",
         "title": "Patch: the binary-driving integration tests share their fixture paths and handicap input",
         "tries": 0
