@@ -59537,12 +59537,13 @@
       "merge_owner": "claude-6",
       "merged": true,
       "pending_request": false,
-      "provider": "claude-6",
+      "provider": "claude-7",
       "queued_at": "2026-12-18T03:27:29Z",
-      "run_id": "50217480674",
+      "run_id": "pending:a5465993-1797573242",
       "runs_on": "ubuntu-latest",
+      "spot_check": true,
       "spot_check_n": 1205,
-      "started_at": "2026-12-18T03:28:56Z",
+      "started_at": "2026-12-18T05:54:39Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -60379,9 +60380,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-18T05:53:47Z",
+    "at": "2026-12-18T05:54:39Z",
     "url": "",
-    "what": "review #8202 on claude-8"
+    "what": "spot-check #8186 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-18T05:39:48Z",
@@ -86764,7 +86765,15 @@
         "n": 1205,
         "pr": 8186,
         "queued_at": "2026-12-18T05:45:56Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-7",
+          "tier": "strong"
+        },
+        "run_id": "pending:a5465993-1797573242",
         "sha": "8ae3a4c2d0de381cb401cce7406beb5a5520d191",
+        "started_at": "2026-12-18T05:54:39Z",
         "status": "queued",
         "title": "Patch: The Power to Punish's Radiant doom takes only the enemy Units there at activation",
         "tries": 0
