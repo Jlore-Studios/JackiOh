@@ -61183,7 +61183,8 @@
     "8219": {
       "owner": "muse-3",
       "owner_since": "2026-12-18T08:01:02Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "8220": {
       "owner": "muse-3",
@@ -87643,13 +87644,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-24T09:30:52Z",
-        "number": 4687,
-        "title": "Patch: the fuzz monitor fails a game in which an attack targets a card barred by attack restrictions",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-24T09:30:59Z",
         "number": 4685,
         "title": "Patch: 2v2 spectator authorization and live revocation check both teams' players against blocks",
@@ -89043,6 +89037,13 @@
         "title": "Patch: the game-over Their-hand list loads its faces lazily like every other card list",
         "verdict": "auto-rejected",
         "why": "rejected by the judge"
+      },
+      {
+        "at": "2026-12-18T08:01:15Z",
+        "number": 8219,
+        "title": "Patch: the game log keeps stable row objects so its memo can skip unchanged lines",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
       }
     ],
     "declined": [
