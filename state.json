@@ -94017,17 +94017,7 @@
     "provider": null,
     "requested": false,
     "run_id": null,
-    "running": {
-      "2": {
-        "area": "tests",
-        "count": 4,
-        "last_run": "2026-12-18T17:37:05Z",
-        "provider": "muse-4",
-        "rejudge": [],
-        "run_id": "50351349723",
-        "taken_asks": []
-      }
-    },
+    "running": {},
     "survey_on_at": "2026-12-18T17:37:05Z",
     "taken_asks": []
   },
