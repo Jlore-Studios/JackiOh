@@ -84405,20 +84405,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "8158": {
-        "at": "2026-12-18T00:01:33Z",
-        "why": "Confirmed raster.worker.ts:33 hand-rolls the messageOf rule from net/errors.ts:6-8 already used by practice.worker.ts:9, so sharing it removes drift with no behavior change."
-      },
-      "8159": {
-        "at": "2026-12-18T00:01:40Z",
-        "why": "Confirmed LobbyScreen.tsx:299 swallows a copy-link failure for a link shown nowhere, unlike the on-screen seed and name cases, with ShareGif.tsx:193 giving the isAbort plus messageOf pattern."
-      },
-      "8160": {
-        "at": "2026-12-18T00:01:45Z",
-        "why": "Confirmed only TwoStepSettings.tsx:205, LinkedAccounts.tsx:53 and Loading.tsx:38 lack draggable=false while every other apps/web/src <img> has it, finishing the #8119 sweep."
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-12-17T00:29:19Z",
       "2026-12-17T00:30:09Z",
@@ -84496,7 +84483,10 @@
       "2026-12-17T23:29:48Z",
       "2026-12-17T23:53:26Z",
       "2026-12-17T23:53:26Z",
-      "2026-12-17T23:53:26Z"
+      "2026-12-17T23:53:26Z",
+      "2026-12-18T00:01:49Z",
+      "2026-12-18T00:01:49Z",
+      "2026-12-18T00:01:49Z"
     ],
     "decided": [
       {
