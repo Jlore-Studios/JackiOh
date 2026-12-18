@@ -63992,6 +63992,15 @@
       "failures": 0,
       "feedback_since": "2026-12-18T21:06:02Z",
       "forced": false,
+      "handoff": {
+        "at": "2026-12-18T21:13:04Z",
+        "family": "claude",
+        "kind": "work",
+        "notes": "",
+        "provider": "claude-7",
+        "reason": "the failing CI check passed locally and nothing needed changing, so CI runs again on the same head, with no commit",
+        "trail": "- Bash: {\"command\": \"sed -n '/## State/,/## Log/p' .bot-notes.md | head -50; git status --short | head\"}\n- Bash: {\"command\": \"(timeout 580 sh scripts/build-wasm.sh 2>&1 | tail -5)\", \"timeout\": 600000}\n- said: The wasm module builds. Now the audio and intro tests.\n- Bash: {\"command\": \"(timeout 580 pnpm --dir apps/web exec vitest run --project web src/audio/music-assets.test.ts src/audio/constants.test.ts src/net/intro-5831.test.ts src/net/intro-5832.test.ts src/net/in\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: Vainglorious P2, the intros of #97 to #159's Legendaries and Mythics\", \"ci_local\": \"passed\"} --> I changed nothing. The CI failure was a network problem when the jobs fetched the code, not a fault in this branch. **What failed** - `rust (base build)` an\u2026"
+      },
       "interruptions": 0,
       "issue": 8015,
       "kind": "revise",
