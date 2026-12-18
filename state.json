@@ -84853,22 +84853,5 @@
     "issue": 2890,
     "pinned": true
   },
-  "usage_spool": {
-    "readings": [
-      "2026-12-18T21:45:41Z,claude-6,ping,before,50394267994,36,2026-12-18T22:40:00Z,,,allowed,100,,",
-      "2026-12-18T21:52:10Z,claude-6,stream,call,50394267994,37,2026-12-18T22:40:00Z,,,allowed,100,,",
-      "2026-12-18T21:48:50Z,claude-1,ping,before,50395171665,0,2026-12-19T02:30:00Z,,,allowed,40,,",
-      "2026-12-18T21:49:13Z,claude-1,stream,call,50395171665,1,2026-12-19T02:30:00Z,,,allowed,40,,",
-      "2026-12-18T21:55:13Z,claude-1,stream,call,50395171665,2,2026-12-19T02:30:00Z,,,allowed,40,,",
-      "2026-12-18T21:56:33Z,claude-1,stream,call,50395171665,3,2026-12-19T02:30:00Z,,,allowed,40,,",
-      "2026-12-18T22:08:00Z,claude-1,stream,call,50395171665,3,2026-12-19T02:30:00Z,,,allowed,40,,",
-      "2026-12-18T22:31:40Z,claude-1,stream,call,50395171665,4,2026-12-19T02:30:00Z,,,allowed,40,,",
-      "2026-12-18T22:43:37Z,claude-1,stream,call,50395171665,4,2026-12-19T02:30:00Z,,,allowed,40,,"
-    ],
-    "runs": [
-      "2026-12-18T22:36:17Z,50394267994,claude-6,sonnet+opus,revise,8292,medium,built,,9.4,20,3226,477485,0.2497,36,37,,,48.9,muse-4,fresh,cap,1,,,",
-      "2026-12-18T22:43:43Z,50395171665,claude-1,sonnet+opus,review,8284,medium,approved,,31.1,86,21531,2410070,1.8007,0,4,,,1.4,claude-1,fresh,,3,,,"
-    ]
-  },
   "version": 1
 }
