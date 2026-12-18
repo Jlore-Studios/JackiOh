@@ -13,9 +13,7 @@
 //
 // Nothing here is a rule (rule 7): whom one may challenge, which decks, and lapsing are the server's.
 
-import { useEffect, useRef, useState, type ReactElement } from "react";
-
-import { MATCH_FOUND_NAV_DELAY_MS } from "@jackioh/server-config";
+import { useCallback, useEffect, useRef, useState, type ReactElement } from "react";
 import { FORMAT_ALL, isFormatPick, leanInFormat, type FormatPick, type LeanPick } from "@jackioh/shared";
 
 import { FormatPicker } from "../game/FormatPicker.tsx";
@@ -27,6 +25,7 @@ import { getDecks, getMe, joinRoom, type ModeChoice } from "../net/api.ts";
 import { readFailureOf, withSession, type ReadFailure } from "../net/gate.ts";
 import { liveGameOf, type LiveGame } from "../net/liveGame.ts";
 import { currentPath, leaveFirst, navigate } from "../net/navigate.ts";
+import { useFoundNavigation } from "../net/useFoundNavigation.ts";
 import { lobbyLinkPath } from "../net/roomLink.ts";
 import { declineChallenge, type Challenge } from "../net/social.ts";
 import { QueueFound } from "../routes/GameBanner.tsx";
@@ -167,16 +166,11 @@ export function ChallengeToast(): ReactElement {
     };
   }, [social.challengeReads, social.outgoing, social.refused]);
 
-  useEffect(() => {
-    if (found === null) return;
-    const timer = window.setTimeout(() => {
-      setFound(null);
-      navigate(found.path);
-    }, MATCH_FOUND_NAV_DELAY_MS);
-    return () => {
-      window.clearTimeout(timer);
-    };
-  }, [found]);
+  // The beat so the found game paints before the move (§9.4): one navigation per path.
+  const clearFound = useCallback((): void => {
+    setFound(null);
+  }, []);
+  useFoundNavigation(found?.path ?? null, clearFound);
 
   const pickedFor = (challenge: Challenge): string | null => {
     if (saved === null || saved === "failed" || challenge.mode === "random") return null;

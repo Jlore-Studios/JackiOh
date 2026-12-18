@@ -42,6 +42,11 @@ function answerFirstOption(): void {
     .first()
     .then(($prompt) => {
       submitWhenEnabled($prompt.find(ANY_PROMPT_OPTION).length);
+      // An answered mulligan stays up, nothing animating, until the worker's next view swaps it for R265's
+      // waiting panel; one per seat (§2.1), so wait it out rather than answer it again as it closes (#8092).
+      if ($prompt.attr("data-prompt-kind") === "mulligan") {
+        cy.get(promptOf("mulligan"), { timeout: timeouts.game }).should("not.exist");
+      }
     });
   settledThroughAiTurn();
 }

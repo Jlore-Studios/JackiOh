@@ -9,6 +9,7 @@
 
 use std::collections::VecDeque;
 use std::net::{Ipv4Addr, Ipv6Addr, SocketAddr};
+use std::str::FromStr;
 use std::sync::{Arc, Mutex, MutexGuard};
 
 use axum::body::Body;
@@ -21,6 +22,7 @@ use serde_json::{Map, Value, json};
 
 use crate::app::{App, Handler, Route};
 use crate::auth::AuthUser;
+use crate::bot_api::{Via, bot_forbidden};
 use crate::config::{
     API_MAX_BODY_BYTES, API_REJECTION_ALERT_THRESHOLD, API_REJECTION_ALERT_WINDOW_MS,
     IPV6_RATE_LIMIT_PREFIX_BITS, KNOWN_PROFILES_MAX, MAX_TRUSTED_PROXY_HOPS, RATING_START,
@@ -28,6 +30,7 @@ use crate::config::{
 };
 use crate::db::store::{Profile, ProfileCreateInput, ProfileStatus, StoreError};
 use crate::loops::FailureRun;
+use jackioh_shared::bot_api::BotScope;
 
 // Errors
 
@@ -67,6 +70,8 @@ pub enum ApiErrorCode {
     IdempotencyKeyReused,
     /// R4677000: a `/stats` patch older than anyone but a dev account may read.
     PatchDevOnly,
+    /// R7858002: a bot token on a person's route, or without the route's scope.
+    BotForbidden,
 }
 
 impl ApiErrorCode {
@@ -97,6 +102,7 @@ impl ApiErrorCode {
             ApiErrorCode::Forbidden => 403,
             ApiErrorCode::IdempotencyKeyReused => 422,
             ApiErrorCode::PatchDevOnly => 403,
+            ApiErrorCode::BotForbidden => 403,
         }
     }
 
@@ -128,6 +134,7 @@ impl ApiErrorCode {
             ApiErrorCode::Forbidden => "forbidden",
             ApiErrorCode::IdempotencyKeyReused => "idempotency_key_reused",
             ApiErrorCode::PatchDevOnly => "patch_dev_only",
+            ApiErrorCode::BotForbidden => "bot_forbidden",
         }
     }
 }
@@ -359,10 +366,21 @@ pub struct Req {
     pub headers: HeaderMap,
 }
 
-/// The signed-in caller of a `user` or `active` route.
+/// The signed-in caller of a `user` or `active` route, or a bot token's (`via`) of a `Bot` route.
 pub struct Caller {
     pub profile: Profile,
     pub user: AuthUser,
+    pub via: Via,
+}
+
+impl Caller {
+    /// R7858005: a bot token's own rate-limit bucket.
+    fn bot_key(&self) -> Option<String> {
+        match &self.via {
+            Via::Person => None,
+            Via::Bot { token_id, .. } => Some(format!("bot:{token_id}")),
+        }
+    }
 }
 
 /// The caller of a `User` or `Active` route, which the router resolved; `Req` types it optional, so
@@ -441,14 +459,15 @@ fn is_ipv4(address: &str) -> bool {
     address.parse::<Ipv4Addr>().is_ok()
 }
 
-/// 1 to `max` ASCII digits.
-fn is_digits(text: &str, max: usize) -> bool {
-    !text.is_empty() && text.len() <= max && text.bytes().all(|byte| byte.is_ascii_digit())
+/// 1 or more ASCII digits.
+fn is_digits(text: &str) -> bool {
+    !text.is_empty() && text.bytes().all(|byte| byte.is_ascii_digit())
 }
 
+/// Four dot-separated runs of digits, each at most three long (an octet).
 fn is_dotted_quad_shape(text: &str) -> bool {
     let parts: Vec<&str> = text.split('.').collect();
-    parts.len() == 4 && parts.iter().all(|part| is_digits(part, 3))
+    parts.len() == 4 && parts.iter().all(|part| part.len() <= 3 && is_digits(part))
 }
 
 fn bracketed_host(address: &str) -> Option<&str> {
@@ -463,17 +482,13 @@ fn bracketed_host(address: &str) -> Option<&str> {
         return Some(host);
     }
     let port = after.strip_prefix(':')?;
-    if is_digits(port, usize::MAX) {
-        Some(host)
-    } else {
-        None
-    }
+    if is_digits(port) { Some(host) } else { None }
 }
 
 /// The IPv4 address without its port, when it has one.
 fn ipv4_without_port(address: &str) -> Option<&str> {
     let (host, port) = address.split_once(':')?;
-    if is_dotted_quad_shape(host) && is_digits(port, usize::MAX) {
+    if is_dotted_quad_shape(host) && is_digits(port) {
         Some(host)
     } else {
         None
@@ -640,6 +655,46 @@ pub(crate) fn query_trimmed(req: &Req, name: &str) -> Option<String> {
         .filter(|value| !value.is_empty())
 }
 
+/// A query parameter holding a whole number: absent answers `Ok(None)`; a present value (even an
+/// empty one) is trimmed, then parsed (`parse_msg` on failure) and range-checked (`range_msg`
+/// outside). The messages are the caller's own, kept byte-identical, and the caller applies its
+/// own default to the `None`.
+pub(crate) fn query_number<T: FromStr + PartialOrd>(
+    req: &Req,
+    name: &str,
+    min: T,
+    max: T,
+    parse_msg: &str,
+    range_msg: &str,
+) -> Result<Option<T>, ApiError> {
+    let Some(text) = req.query.get(name) else {
+        return Ok(None);
+    };
+    let value: T = text.trim().parse().map_err(|_| bad_request(parse_msg))?;
+    if value < min || value > max {
+        return Err(bad_request(range_msg));
+    }
+    Ok(Some(value))
+}
+
+/// Like [`query_number`], but a blank value is no value: absent, empty and whitespace-only all answer
+/// `Ok(None)`, so a form's empty box means no bound. Anything else is trimmed, parsed (`parse_msg`) and
+/// range-checked (`range_msg`) as `query_number` does. A caller that wants a blank value refused with a
+/// 400 uses `query_number`.
+pub(crate) fn query_number_or_empty<T: FromStr + PartialOrd>(
+    req: &Req,
+    name: &str,
+    min: T,
+    max: T,
+    parse_msg: &str,
+    range_msg: &str,
+) -> Result<Option<T>, ApiError> {
+    match req.query.get(name) {
+        Some(text) if text.trim().is_empty() => Ok(None),
+        _ => query_number(req, name, min, max, parse_msg, range_msg),
+    }
+}
+
 pub fn str(body: &Value, key: &str) -> Result<String, ApiError> {
     match body.get(key) {
         Some(Value::String(value)) if !value.is_empty() => Ok(value.clone()),
@@ -699,11 +754,14 @@ pub type ApiResult = Result<Response, ApiError>;
 /// - `User`: a valid access token and a profile, whatever its status: the code screen (§9.4).
 /// - `Active`: also `profiles.status == active`, which gives a pending account a 403 from
 ///   collection, decks and queue (§9.4, BUILD M6-T1).
+/// - `Bot(scope)`: a live bot token holding `scope`, of an active account (§9.14, R7858002). Only these
+///   take a token; the others answer one 403 `bot_forbidden`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum AuthLevel {
     None,
     User,
     Active,
+    Bot(BotScope),
 }
 
 /// Percent-decodes a URI component; None for a `%` without two hex digits after it, or for non-UTF-8.
@@ -835,6 +893,7 @@ pub async fn resolve_caller(app: &App, headers: &HeaderMap, path: &str) -> Resul
         return Ok(Caller {
             profile: existing,
             user,
+            via: Via::Person,
         });
     }
 
@@ -848,7 +907,11 @@ pub async fn resolve_caller(app: &App, headers: &HeaderMap, path: &str) -> Resul
         .await?;
     tx.commit().await?;
     app.known_profiles.remember(&user.user_id, &profile.id);
-    Ok(Caller { profile, user })
+    Ok(Caller {
+        profile,
+        user,
+        via: Via::Person,
+    })
 }
 
 /// SPEC §11 R4677000: the profile of an open route's signed-in caller, for a route whose answer depends
@@ -1331,7 +1394,15 @@ async fn run_route(
     let mut caller: Option<Caller> = None;
     let mut auth_error: Option<ApiError> = None;
     if auth != AuthLevel::None {
-        match resolve_caller(app, &parts.headers, path).await {
+        let resolved = match auth {
+            AuthLevel::Bot(_) => crate::bot_api::resolve_bot(app, &parts.headers, &address).await,
+            // R7858002: refused before any lookup, so a person's route tells nothing about a token.
+            _ if crate::bot_api::bot_token_of(&parts.headers).is_some() => Err(bot_forbidden(
+                "this route takes a person's session, not a bot token",
+            )),
+            _ => resolve_caller(app, &parts.headers, path).await,
+        };
+        match resolved {
             Ok(resolved) => caller = Some(resolved),
             Err(error) if error.code == ApiErrorCode::Internal => return Err(error),
             // R2478000: a known account whose budget is spent, refused before its profile was read;
@@ -1348,6 +1419,16 @@ async fn run_route(
         Some(resolved) => account_key(&resolved.profile.id),
     };
     let now = now_ms();
+    // R7858005: a token's own allowance, counted with its account's; neither is spent on a refusal.
+    if let Some(bot_key) = caller.as_ref().and_then(Caller::bot_key) {
+        for (limiter, key) in [(&app.bot_limiter, &bot_key), (&app.limiter, &key)] {
+            let wait = limiter.retry_after_ms(key, now);
+            if wait > 0 {
+                return Err(refuse_rate_limited(app, path, key, now, wait));
+            }
+        }
+        app.bot_limiter.allow(&bot_key, now);
+    }
     if !app.limiter.allow(&key, now) {
         // R192: the refusal says how long until the oldest counted request leaves the window.
         let wait = app.limiter.retry_after_ms(&key, now);
@@ -1357,17 +1438,32 @@ async fn run_route(
     if let Some(error) = auth_error {
         return Err(error);
     }
-    if auth == AuthLevel::Active
+    if matches!(auth, AuthLevel::Active | AuthLevel::Bot(_))
         && let Some(resolved) = &caller
     {
         assert_active(&resolved.profile)?;
+    }
+    if let (
+        AuthLevel::Bot(scope),
+        Some(Caller {
+            via: Via::Bot { scopes, .. },
+            ..
+        }),
+    ) = (auth, &caller)
+        && !scopes.contains(&scope)
+    {
+        return Err(bot_forbidden(format!(
+            "this token lacks the {} scope",
+            scope.as_str()
+        )));
     }
 
     // SPEC §11 R897000: every signed-in request passing auth and the gate refreshes its caller's queue
     // presence (a queued client already polls `GET /api/auth/me`); R3210000: for an active account,
     // also its friends' presence (B47), at most once a `PRESENCE_TOUCH_EVERY_MS`. Never for a request
     // refused above.
-    if let Some(resolved) = &caller {
+    // §9.14: a bot's polling never shows its owner online.
+    if let Some(resolved) = caller.as_ref().filter(|resolved| resolved.via == Via::Person) {
         app.queue_presence.touch(&resolved.profile.id, now_ms());
         crate::social::presence::touch_on_request(app, &resolved.profile).await;
     }
@@ -1380,7 +1476,10 @@ async fn run_route(
         address,
         headers: parts.headers.clone(),
     };
-    handler(app, req).await
+    match req.caller.as_ref().map(|caller| caller.via.clone()) {
+        Some(Via::Bot { token_id, .. }) => crate::bot_api::acting_as(token_id, handler(app, req)).await,
+        _ => handler(app, req).await,
+    }
 }
 
 /// §9.8's API rate limit refusing one request: "every rejected action is logged with its reason", and
@@ -1454,6 +1553,178 @@ mod tests {
         assert_eq!(params.get("code").map(String::as_str), Some("A Bé"));
         let params = match_path("/api/rooms/:code", "/api/rooms/%ZZ").expect("it matches");
         assert_eq!(params.get("code").map(String::as_str), Some("%ZZ"));
+    }
+
+    fn req_with(query: &[(&str, &str)]) -> Req {
+        Req {
+            caller: None,
+            params: IndexMap::new(),
+            query: query
+                .iter()
+                .map(|(name, value)| (name.to_string(), value.to_string()))
+                .collect(),
+            body: json!({}),
+            address: String::new(),
+            headers: HeaderMap::new(),
+        }
+    }
+
+    #[test]
+    fn query_number_trims_then_parses() {
+        let req = req_with(&[("n", " 5 "), ("m", "5 ")]);
+        assert_eq!(
+            query_number::<i64>(&req, "n", 0, 10, "parse", "range").expect("it parses"),
+            Some(5)
+        );
+        assert_eq!(
+            query_number::<i64>(&req, "m", 0, 10, "parse", "range").expect("it parses"),
+            Some(5)
+        );
+        assert_eq!(
+            query_number::<i64>(&req, "missing", 0, 10, "parse", "range").expect("absent is none"),
+            None
+        );
+        for raw in ["", "   "] {
+            let req = req_with(&[("n", raw)]);
+            let refused =
+                query_number::<i64>(&req, "n", 0, 10, "parse", "range").expect_err("empty stays a 400");
+            assert_eq!(refused.message, "parse");
+            assert_eq!(refused.code, ApiErrorCode::BadRequest);
+        }
+        let req = req_with(&[("n", "abc")]);
+        let refused =
+            query_number::<i64>(&req, "n", 0, 10, "parse", "range").expect_err("unparseable is a 400");
+        assert_eq!(refused.message, "parse");
+        let req = req_with(&[("n", " 11 ")]);
+        let refused =
+            query_number::<i64>(&req, "n", 0, 10, "parse", "range").expect_err("out of range is a 400");
+        assert_eq!(refused.message, "range");
+    }
+
+    #[test]
+    fn query_number_keeps_each_caller_message() {
+        // Replays' `?from=`: no range, so parse and range texts coincide.
+        let req = req_with(&[("from", "x")]);
+        let refused = query_number::<usize>(
+            &req,
+            "from",
+            0,
+            usize::MAX,
+            "from must be a whole number",
+            "from must be a whole number",
+        )
+        .expect_err("`?from=x` is refused");
+        assert_eq!(refused.message, "from must be a whole number");
+        // Replays' `?count=`: one text for parsing, another for the range.
+        let req = req_with(&[("count", "abc")]);
+        let refused = query_number::<usize>(
+            &req,
+            "count",
+            1,
+            usize::MAX,
+            "count must be a whole number",
+            "count must be at least 1",
+        )
+        .expect_err("`?count=abc` is refused");
+        assert_eq!(refused.message, "count must be a whole number");
+        let req = req_with(&[("count", "0")]);
+        let refused = query_number::<usize>(
+            &req,
+            "count",
+            1,
+            usize::MAX,
+            "count must be a whole number",
+            "count must be at least 1",
+        )
+        .expect_err("`?count=0` is refused");
+        assert_eq!(refused.message, "count must be at least 1");
+        // Notifications' `?before=`/`?limit=`: the name is quoted, and one text covers both.
+        for name in ["before", "limit"] {
+            let message = format!("\"{name}\" must be a whole number from 1 to {}", i64::MAX);
+            for raw in ["abc", "0"] {
+                let req = req_with(&[(name, raw)]);
+                let refused = query_number::<i64>(&req, name, 1, i64::MAX, &message, &message)
+                    .expect_err("a bad value is refused");
+                assert_eq!(refused.message, message, "for `?{name}={raw}`");
+            }
+        }
+        // The audit's `?before_id=`: unquoted, no range.
+        let req = req_with(&[("before_id", "x")]);
+        let refused = query_number::<i64>(
+            &req,
+            "before_id",
+            i64::MIN,
+            i64::MAX,
+            "before_id must be a whole number",
+            "before_id must be a whole number",
+        )
+        .expect_err("`?before_id=x` is refused");
+        assert_eq!(refused.message, "before_id must be a whole number");
+        // The daily's `?days=`: one text for parsing and the range.
+        let message = format!(
+            "days must be a whole number from 1 to {}",
+            crate::config::ADMIN_DAILY_DAYS_MAX
+        );
+        for raw in ["x", "0"] {
+            let req = req_with(&[("days", raw)]);
+            let refused = query_number::<i64>(
+                &req,
+                "days",
+                1,
+                crate::config::ADMIN_DAILY_DAYS_MAX,
+                &message,
+                &message,
+            )
+            .expect_err("a bad value is refused");
+            assert_eq!(refused.message, message, "for `?days={raw}`");
+        }
+    }
+
+    #[test]
+    fn query_number_or_empty_absent_and_blank_are_none() {
+        for raw in ["", "   ", " \t "] {
+            let req = req_with(&[("n", raw)]);
+            assert_eq!(
+                query_number_or_empty::<i64>(&req, "n", 0, 10, "parse", "range").expect("blank is no bound"),
+                None,
+                "for {raw:?}"
+            );
+        }
+        let req = req_with(&[]);
+        assert_eq!(
+            query_number_or_empty::<i64>(&req, "n", 0, 10, "parse", "range").expect("absent is none"),
+            None
+        );
+    }
+
+    #[test]
+    fn query_number_or_empty_trims_then_parses() {
+        let req = req_with(&[("n", " 5 "), ("m", "5 "), ("neg", "-3")]);
+        for name in ["n", "m"] {
+            assert_eq!(
+                query_number_or_empty::<i64>(&req, name, 0, 10, "parse", "range").expect("it parses"),
+                Some(5)
+            );
+        }
+        assert_eq!(
+            query_number_or_empty::<i64>(&req, "neg", i64::MIN, i64::MAX, "parse", "range")
+                .expect("a negative parses"),
+            Some(-3)
+        );
+    }
+
+    #[test]
+    fn query_number_or_empty_refuses_malformed_and_out_of_range() {
+        let req = req_with(&[("n", "abc")]);
+        let refused = query_number_or_empty::<i64>(&req, "n", 0, 10, "parse", "range")
+            .expect_err("unparseable is a 400");
+        assert_eq!(refused.message, "parse");
+        assert_eq!(refused.code, ApiErrorCode::BadRequest);
+        let req = req_with(&[("n", " 11 ")]);
+        let refused = query_number_or_empty::<i64>(&req, "n", 0, 10, "parse", "range")
+            .expect_err("out of range is a 400");
+        assert_eq!(refused.message, "range");
+        assert_eq!(refused.code, ApiErrorCode::BadRequest);
     }
 
     /// The guard the account, consent, code and room routes share: a request that reached a handler

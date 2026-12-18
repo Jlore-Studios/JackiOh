@@ -163,9 +163,9 @@ function release(x = 200, y = 360): void {
   fireEvent.pointerUp(window, { pointerId: POINTER, button: 0, clientX: x, clientY: y });
 }
 
-function reticleBox(): { left: string; top: string; width: string; height: string } {
-  const { left, top, width, height } = el("drag-reticle").style;
-  return { left, top, width, height };
+function reticleBox(): { left: string; top: string; translate: string; width: string; height: string } {
+  const { left, top, translate, width, height } = el("drag-reticle").style;
+  return { left, top, translate, width, height };
 }
 
 function arrowOrigin(): { cx: string | null; cy: string | null } {
@@ -190,7 +190,7 @@ describe("B36 B37 the reticle sits on what it targets", () => {
     boxed(el("zone-you-units-3"), 100, 50, 80, 120);
     hover(el("hand-card-h1"), el("zone-you-units-3"));
     expect(el("drag-reticle")).toHaveAttribute("data-shape", "pad");
-    expect(reticleBox()).toEqual({ left: "140px", top: "110px", width: "80px", height: "120px" });
+    expect(reticleBox()).toEqual({ left: "0px", top: "0px", translate: "140px 110px", width: "80px", height: "120px" });
   });
 
   it("B37 an enemy unit's frame is centred on its card and stands RETICLE_FRAME_OUTSET_PX outside it", () => {
@@ -198,7 +198,7 @@ describe("B36 B37 the reticle sits on what it targets", () => {
     boxed(el("card-e1"), 500, 40, 90, 130);
     hover(el("card-u1"), el("card-e1"));
     expect(el("drag-reticle")).toHaveAttribute("data-shape", "frame");
-    expect(reticleBox()).toEqual({ left: "545px", top: "105px", width: "102px", height: "142px" });
+    expect(reticleBox()).toEqual({ left: "0px", top: "0px", translate: "545px 105px", width: "102px", height: "142px" });
   });
 
   it("B37 a hero is ringed at its health gem, the gem's longer side plus RETICLE_GEM_MARGIN_PX across", () => {
@@ -207,7 +207,7 @@ describe("B36 B37 the reticle sits on what it targets", () => {
     boxed(gemOf(el("hero-opponent")), 340, 150, 30, 28);
     hover(el("card-u1"), el("hero-opponent"));
     expect(el("drag-reticle")).toHaveAttribute("data-shape", "ring");
-    expect(reticleBox()).toEqual({ left: "355px", top: "164px", width: "40px", height: "40px" });
+    expect(reticleBox()).toEqual({ left: "0px", top: "0px", translate: "355px 164px", width: "40px", height: "40px" });
   });
 
   it("B37 a hero's ring is never under RETICLE_GEM_MIN_PX across, however small its gem", () => {
@@ -215,7 +215,7 @@ describe("B36 B37 the reticle sits on what it targets", () => {
     boxed(el("hero-opponent"), 300, 20, 120, 160);
     boxed(gemOf(el("hero-opponent")), 340, 150, 16, 20);
     hover(el("card-u1"), el("hero-opponent"));
-    expect(reticleBox()).toEqual({ left: "348px", top: "160px", width: "36px", height: "36px" });
+    expect(reticleBox()).toEqual({ left: "0px", top: "0px", translate: "348px 160px", width: "36px", height: "36px" });
   });
 
   it("B37 a hero drawn with no gem is ringed at its centre, as wide as its shorter side and never under RETICLE_MIN_PX", () => {
@@ -223,14 +223,14 @@ describe("B36 B37 the reticle sits on what it targets", () => {
     gemOf(el("hero-opponent")).remove();
     boxed(el("hero-opponent"), 300, 20, 100, 60);
     hover(el("card-u1"), el("hero-opponent"));
-    expect(reticleBox()).toEqual({ left: "350px", top: "50px", width: "60px", height: "60px" });
+    expect(reticleBox()).toEqual({ left: "0px", top: "0px", translate: "350px 50px", width: "60px", height: "60px" });
     cleanup();
 
     render(<Board />);
     gemOf(el("hero-opponent")).remove();
     boxed(el("hero-opponent"), 300, 20, 30, 100);
     hover(el("card-u1"), el("hero-opponent"));
-    expect(reticleBox()).toEqual({ left: "315px", top: "70px", width: "44px", height: "44px" });
+    expect(reticleBox()).toEqual({ left: "0px", top: "0px", translate: "315px 70px", width: "44px", height: "44px" });
   });
 
   it("#4995 a GIGA card's pad is centred on its 2x2 block and spans all four zones", () => {
@@ -242,7 +242,7 @@ describe("B36 B37 the reticle sits on what it targets", () => {
     hover(el("hand-card-g1"), el(gigaTargetTestid("units", 1)));
     expect(el("drag-reticle")).toHaveAttribute("data-target", gigaTargetTestid("units", 1));
     expect(el("drag-reticle")).toHaveAttribute("data-shape", "pad");
-    expect(reticleBox()).toEqual({ left: "185px", top: "175px", width: "170px", height: "110px" });
+    expect(reticleBox()).toEqual({ left: "0px", top: "0px", translate: "185px 175px", width: "170px", height: "110px" });
   });
 
   it("#4995 a GIGA pad with a zone of its block missing from the page draws no reticle", () => {
@@ -385,30 +385,30 @@ describe("#7125 a move re-renders exactly when what it draws changes", () => {
     // Wider than tall, so the reticle's size (the shorter side) holds while the width changes.
     boxed(target, 100, 50, 80, 60);
     hover(el("hand-card-h1"), target);
-    expect(reticleBox()).toEqual({ left: "140px", top: "80px", width: "80px", height: "60px" });
+    expect(reticleBox()).toEqual({ left: "0px", top: "0px", translate: "140px 80px", width: "80px", height: "60px" });
 
     boxed(target, 110, 50, 80, 60);
     moveOver([target]);
-    expect(reticleBox()).toEqual({ left: "150px", top: "80px", width: "80px", height: "60px" });
+    expect(reticleBox()).toEqual({ left: "0px", top: "0px", translate: "150px 80px", width: "80px", height: "60px" });
 
     boxed(target, 110, 60, 80, 60);
     moveOver([target]);
-    expect(reticleBox()).toEqual({ left: "150px", top: "90px", width: "80px", height: "60px" });
+    expect(reticleBox()).toEqual({ left: "0px", top: "0px", translate: "150px 90px", width: "80px", height: "60px" });
 
     // As wide again, about the same centre.
     boxed(target, 100, 60, 100, 60);
     moveOver([target]);
-    expect(reticleBox()).toEqual({ left: "150px", top: "90px", width: "100px", height: "60px" });
+    expect(reticleBox()).toEqual({ left: "0px", top: "0px", translate: "150px 90px", width: "100px", height: "60px" });
 
     // Taller than wide now, so the size (the width) holds while the height changes next.
     boxed(target, 100, 40, 60, 100);
     moveOver([target]);
-    expect(reticleBox()).toEqual({ left: "130px", top: "90px", width: "60px", height: "100px" });
+    expect(reticleBox()).toEqual({ left: "0px", top: "0px", translate: "130px 90px", width: "60px", height: "100px" });
 
     // Taller still, about the same centre.
     boxed(target, 100, 30, 60, 120);
     moveOver([target]);
-    expect(reticleBox()).toEqual({ left: "130px", top: "90px", width: "60px", height: "120px" });
+    expect(reticleBox()).toEqual({ left: "0px", top: "0px", translate: "130px 90px", width: "60px", height: "120px" });
   });
 
   it("#7125 a hero's ring grows with its gem about the same centre", () => {
@@ -416,11 +416,11 @@ describe("#7125 a move re-renders exactly when what it draws changes", () => {
     boxed(el("hero-opponent"), 300, 20, 120, 160);
     boxed(gemOf(el("hero-opponent")), 340, 150, 30, 28);
     hover(el("card-u1"), el("hero-opponent"));
-    expect(reticleBox()).toEqual({ left: "355px", top: "164px", width: "40px", height: "40px" });
+    expect(reticleBox()).toEqual({ left: "0px", top: "0px", translate: "355px 164px", width: "40px", height: "40px" });
 
     boxed(gemOf(el("hero-opponent")), 335, 145, 40, 38);
     moveOver([el("hero-opponent")]);
-    expect(reticleBox()).toEqual({ left: "355px", top: "164px", width: "50px", height: "50px" });
+    expect(reticleBox()).toEqual({ left: "0px", top: "0px", translate: "355px 164px", width: "50px", height: "50px" });
   });
 
   it("#7125 a hovered zone that leaves the page takes its reticle with it", () => {
@@ -436,6 +436,6 @@ describe("#7125 a move re-renders exactly when what it draws changes", () => {
     // And back: the reticle with it.
     el("board").append(target);
     moveOver([target]);
-    expect(reticleBox()).toEqual({ left: "140px", top: "110px", width: "80px", height: "120px" });
+    expect(reticleBox()).toEqual({ left: "0px", top: "0px", translate: "140px 110px", width: "80px", height: "120px" });
   });
 });

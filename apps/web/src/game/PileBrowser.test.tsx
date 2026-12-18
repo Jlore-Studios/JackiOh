@@ -191,7 +191,7 @@ describe("a pile that holds cards can be looked through", () => {
     act(() => {
       vi.advanceTimersByTime(LONG_PRESS_MS);
     });
-    expect(screen.getByTestId(INSPECT_LIST_SHEET)).toHaveAttribute("aria-label", "Opponent's graveyard");
+    expect(screen.getByTestId(INSPECT_LIST_SHEET)).toHaveAttribute("aria-label", "Enemy graveyard");
     fireEvent.pointerUp(pile, { pointerType: "touch", pointerId: 1 });
     fireEvent.click(pile);
     expect(screen.getAllByTestId(INSPECT_LIST_SHEET)).toHaveLength(1);

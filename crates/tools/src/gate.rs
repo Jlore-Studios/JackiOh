@@ -1922,10 +1922,34 @@ mod tests {
 
     #[test]
     fn merge_report_line_matches_gate_wins_reader() {
+        let line = merge_report_line("ai-vs-random", 7, 1, 10, 6);
         assert_eq!(
-            merge_report_line("ai-vs-random", 7, 1, 10, 6),
+            line,
             "[gate ai-vs-random] 7 wins and 1 turn-cap draws of 10; 6 wins needed"
         );
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+        let triage = std::fs::read_to_string(root.join("scripts/failures.py")).expect("failures.py reads");
+        let pattern = triage
+            .lines()
+            .find(|line| line.starts_with("GATE_WINS = "))
+            .expect("GATE_WINS is in scripts/failures.py")
+            .strip_prefix("GATE_WINS = re.compile(r\"")
+            .and_then(|rest| rest.strip_suffix("\")"))
+            .expect("GATE_WINS is one raw pattern");
+        let reader = regex::Regex::new(pattern).expect("GATE_WINS compiles");
+        for sample in [
+            line.as_str(),
+            "[gate ai-vs-random] 7 wins and 1 turn-cap draws of 10; 6 wins needed; 0 search panics (12.3s)",
+        ] {
+            let matched = reader
+                .captures(sample)
+                .unwrap_or_else(|| panic!("GATE_WINS matches {sample}"));
+            assert_eq!(
+                [&matched[1], &matched[2], &matched[3], &matched[4]],
+                ["ai-vs-random", "7", "10", "6"],
+                "{sample}"
+            );
+        }
     }
 
     #[test]

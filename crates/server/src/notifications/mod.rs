@@ -21,7 +21,7 @@ use std::sync::Arc;
 use serde_json::{Value, json};
 
 use crate::api::collection::caller_profile;
-use crate::api::http::{ApiError, ApiResult, Req, bad_request, now_ms, ok};
+use crate::api::http::{ApiError, ApiResult, Req, bad_request, now_ms, ok, query_number};
 use crate::app::App;
 use crate::config::{NOTIFICATIONS_KEEP, NOTIFICATIONS_PAGE, NOTIFICATIONS_PAGE_MAX};
 use crate::social::live::{push_social, send_notification};
@@ -164,15 +164,9 @@ pub fn notification_json(row: &NotificationRow, actor: Option<&PlayerRef>) -> Va
     })
 }
 
-fn query_number(req: &Req, name: &str, min: i64, max: i64) -> Result<Option<i64>, ApiError> {
-    let Some(text) = req.query.get(name) else {
-        return Ok(None);
-    };
-    text.parse::<i64>()
-        .ok()
-        .filter(|n| (min..=max).contains(n))
-        .map(Some)
-        .ok_or_else(|| bad_request(format!("\"{name}\" must be a whole number from {min} to {max}")))
+fn notification_page_bound(req: &Req, name: &str, max: i64) -> Result<Option<i64>, ApiError> {
+    let message = format!("\"{name}\" must be a whole number from 1 to {max}");
+    query_number(req, name, 1, max, &message, &message)
 }
 
 /// `GET /api/notifications?before=<id>&limit=<n>`: `200 {notifications, nextBefore, unread}`, newest
@@ -180,8 +174,8 @@ fn query_number(req: &Req, name: &str, min: i64, max: i64) -> Result<Option<i64>
 /// R4039000: a `lobbyInvite` whose lobby is gone, started or expired is deleted as it is read.
 pub async fn list(app: &Arc<App>, req: Req) -> ApiResult {
     let me = caller_profile(&req)?.id;
-    let before = query_number(&req, "before", 1, i64::MAX)?;
-    let limit = query_number(&req, "limit", 1, NOTIFICATIONS_PAGE_MAX)?.unwrap_or(NOTIFICATIONS_PAGE);
+    let before = notification_page_bound(&req, "before", i64::MAX)?;
+    let limit = notification_page_bound(&req, "limit", NOTIFICATIONS_PAGE_MAX)?.unwrap_or(NOTIFICATIONS_PAGE);
     let now = now_ms();
     let mut tx = app.db.begin(Some(&me)).await?;
     let mut rows = tx.notifications_page(&me, before, limit + 1).await?;

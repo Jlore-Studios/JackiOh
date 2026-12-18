@@ -562,7 +562,7 @@ mod stats_import {
     async fn totals_and_batches(db: &Db) -> (StatsTotals, IndexMap<String, usize>) {
         let Db::Fake(data) = db else { panic!("these tests run on the fake store") };
         let data = data.lock().await;
-        (data.tables.stats_totals.clone(), data.tables.game_record_batches.clone())
+        (StatsTotals::clone(&data.tables.stats_totals), data.tables.game_record_batches.clone())
     }
 
     fn folded(records: &[GameRecord]) -> StatsTotals {

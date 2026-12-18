@@ -18,7 +18,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactElement } from "react";
 
 import { closeInspect } from "../../cards/index.ts";
-import { DRAG_THRESHOLD_PX } from "../drag/model.ts";
+import { DRAG_THRESHOLD_PX, ghostTranslate } from "../drag/model.ts";
 import { CARD_POOL, DECK_DRAG_CARD, DECK_DRAG_GHOST, DECK_DROP } from "./testids.ts";
 
 const POOL = `[data-testid="${CARD_POOL}"]`;
@@ -35,11 +35,6 @@ type DeckDragProps = {
   /** The words the ghost carries; the card's id when absent. */
   nameOf?: (cardId: string) => string;
 };
-
-/** #7595: the ghost's position, as the board's ghost writes it. */
-function ghostTranslate(point: Point): string {
-  return `${point.x}px ${point.y}px`;
-}
 
 /** The deck editor's pool card a press landed on. */
 function cardAt(target: EventTarget | null): HTMLElement | null {

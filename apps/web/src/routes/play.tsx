@@ -16,7 +16,7 @@ import {
   type LoadoutResult,
 } from "@jackioh/validator";
 
-import { MATCH_FOUND_NAV_DELAY_MS, QUEUE_POPULATION_POLL_SECONDS } from "@jackioh/server-config";
+import { QUEUE_POPULATION_POLL_SECONDS } from "@jackioh/server-config";
 import {
   ApiRequestError,
   ApiUnreachableError,
@@ -58,7 +58,8 @@ import {
 import { FORMAT_ALL, FORMAT_RANDOM, type FormatPick } from "@jackioh/shared";
 import { FormatBadge } from "../game/FormatPicker.tsx";
 import { isFreshAccount, readFailureOf } from "../net/gate.ts";
-import { matchIdOf, navigate, paths } from "../net/navigate.ts";
+import { matchIdOf, paths } from "../net/navigate.ts";
+import { useFoundNavigation } from "../net/useFoundNavigation.ts";
 import { LobbyPanel } from "../lobby/LobbyPanel.tsx";
 import { useMenuShell } from "../shell/context.ts";
 import { BackLink, followInApp } from "./nav.tsx";
@@ -72,7 +73,7 @@ import { t, useLocale } from "../i18n/i18n.ts";
 import { recentGamesWord } from "../game/countWords.ts";
 import { attempt, messageOf } from "../net/errors.ts";
 import { waitWords } from "../net/queueReadout.ts";
-import { getStored, setStored } from "../net/storage.ts";
+import { readStoredJson, setStored } from "../net/storage.ts";
 import { useSocialReads } from "../together/socialPoll.ts";
 import { choiceOf, pickDeck, pickTrio } from "../together/challengeChoice.ts";
 import "../auth/tavern.css";
@@ -124,20 +125,15 @@ const LOADOUT_INVALID = "loadout_invalid";
 type StoredChoice = { mode?: QueueMode; deckId?: string; trioId?: string };
 
 function readStoredChoice(): StoredChoice {
-  try {
-    const raw = getStored(PLAY_CHOICE_KEY);
-    if (raw === null) return {};
-    const parsed: unknown = JSON.parse(raw);
-    if (typeof parsed !== "object" || parsed === null) return {};
-    const { mode, deckId, trioId } = parsed as { mode?: unknown; deckId?: unknown; trioId?: unknown };
-    return {
+  return readStoredJson<StoredChoice>(
+    PLAY_CHOICE_KEY,
+    ({ mode, deckId, trioId }) => ({
       ...(isQueueMode(mode) ? { mode } : {}),
       ...(typeof deckId === "string" ? { deckId } : {}),
       ...(typeof trioId === "string" ? { trioId } : {}),
-    };
-  } catch {
-    return {};
-  }
+    }),
+    () => ({}),
+  );
 }
 
 function writeStoredChoice(choice: StoredChoice): void {
@@ -613,16 +609,10 @@ function OnlinePlay({ token, me }: { token: string; me: MeResponse | undefined }
   const [foundPath, setFoundPath] = useState<string | null>(null);
   const found = foundPath !== null;
   const foundTarget = useRef<string | null>(null);
-  const foundTimer = useRef<number | null>(null);
-  useEffect(
-    () => () => {
-      if (foundTimer.current !== null) window.clearTimeout(foundTimer.current);
-    },
-    [],
-  );
+  // Delay navigation so status paints; watcher and response share one target.
+  useFoundNavigation(foundPath);
   /** R3729001: set by the code that forgets the queue itself, so the wait it ends is not taken for one ended elsewhere. */
   const ownForget = useRef(false);
-  // Delay navigation so status paints; watcher and response share one target.
   const goFound = useCallback((target: string): void => {
     if (foundTarget.current !== null) return;
     foundTarget.current = target;
@@ -631,9 +621,6 @@ function OnlinePlay({ token, me }: { token: string; me: MeResponse | undefined }
     setPanel(null);
     setFoundPath(target);
     setStatus({ kind: "found" });
-    foundTimer.current = window.setTimeout(() => {
-      navigate(target);
-    }, MATCH_FOUND_NAV_DELAY_MS);
   }, []);
   // R897000: Find-a-match is the way back into a queue the server no longer holds. Only a wait this
   // tab remembers (R765) can end.

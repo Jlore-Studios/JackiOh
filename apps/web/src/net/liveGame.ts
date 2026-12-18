@@ -1,11 +1,10 @@
 // Online-game follow (§9.5, R765); `/api/auth/me` decides it (rule 7; R259). Queue follow is per-tab
 // storage; a storage failure means no follow, never a failed queue.
 
-import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 
 import {
   LIVE_GAME_POLL_SECONDS,
-  MATCH_FOUND_NAV_DELAY_MS,
   QUEUE_ENDED_AFTER_READS,
   SERIES_POLL_SECONDS,
 } from "@jackioh/server-config";
@@ -14,7 +13,8 @@ import { announceGamePaid } from "../economy/wallet.ts";
 import { getMe, isQueueMode, type MeResponse, type QueueMode } from "./api.ts";
 import { pageWake, pollWhileVisible } from "../game/net.ts";
 import { callWithRenewal, type Account } from "./gate.ts";
-import { navigate, paths } from "./navigate.ts";
+import { paths } from "./navigate.ts";
+import { useFoundNavigation } from "./useFoundNavigation.ts";
 import { readSession } from "./session.ts";
 import { getStored, removeStored, sessionStorageOrNull, setStored } from "./storage.ts";
 import { attempt } from "./errors.ts";
@@ -327,16 +327,11 @@ export function useQueueFollow(path: string, read: (token: string) => Promise<Me
     },
   );
 
-  useEffect(() => {
-    if (found === null) return;
-    const timer = setTimeout(() => {
-      setFound(null);
-      navigate(found.path);
-    }, MATCH_FOUND_NAV_DELAY_MS);
-    return () => {
-      clearTimeout(timer);
-    };
-  }, [found]);
+  // The beat so the "found" status paints before the move (§9.4): one navigation per path.
+  const clearFound = useCallback((): void => {
+    setFound(null);
+  }, []);
+  useFoundNavigation(found?.path ?? null, clearFound);
 
   return found;
 }

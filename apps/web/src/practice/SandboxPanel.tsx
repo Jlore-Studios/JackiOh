@@ -13,7 +13,8 @@ import { opponentOf, type CardDef, type CardDefs, type PlayerId, type PlayerView
 
 import { CardFace } from "../cards/index.ts";
 import { faceModelIn } from "../game/faces.ts";
-import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
+import { t, useLocale } from "../i18n/i18n.ts";
+import { zonePlace } from "../game/placeWords.ts";
 import { Skeleton } from "../skeleton/Skeleton.tsx";
 import { searchCards, spawnableDefs, visibleCards, type VisibleCard } from "./sandbox.ts";
 import { practiceTestid } from "./testids.ts";
@@ -42,10 +43,7 @@ function wheres(view: PlayerView, seat: Seat): Where[] {
       const lane = at + 1;
       return {
         value: `${row}:${String(lane)}`,
-        label:
-          row === "units"
-            ? t("Unit row, lane {lane}", { lane: formatNumber(lane) })
-            : t("Backrow, lane {lane}", { lane: formatNumber(lane) }),
+        label: zonePlace(seat, row, lane),
         zone: { zone: "field", row, lane },
       };
     });

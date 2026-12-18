@@ -28,6 +28,30 @@ export function getStored(key: string, store: Storage | null = localStorageOrNul
 }
 
 /**
+ * `key`'s JSON value through `project`, or a fresh `fallback()` when the store holds nothing,
+ * cannot be read, holds malformed JSON, or holds a JSON value that is no object (#8042). Every
+ * per-reader validation stays in `project`, which also throws into the fallback; this owns only
+ * the skeleton the remembered pick and link readers each hand-rolled.
+ */
+export function readStoredJson<T>(
+  key: string,
+  project: (parsed: Record<string, unknown>) => T,
+  fallback: () => T,
+  store: Storage | null = localStorageOrNull(),
+): T {
+  try {
+    const raw = getStored(key, store);
+    if (raw === null) return fallback();
+    const parsed: unknown = JSON.parse(raw);
+    if (typeof parsed !== "object" || parsed === null) return fallback();
+    return project(parsed as Record<string, unknown>);
+  } catch {
+    // Blocked storage, malformed JSON or a refusing projection: nothing is remembered.
+    return fallback();
+  }
+}
+
+/**
  * Keeps `value` at `key` in `store` (`localStorage` unless named). False when it was not kept (no
  * storage, blocked, or full); a caller that ignores that keeps the value in memory for this page.
  */

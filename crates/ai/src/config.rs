@@ -1772,13 +1772,18 @@ pub const AI_EVAL: EvalWeights = EvalWeights {
     slumber_turn_share: 0.75,
     // R2380000: an untuned start, as #1886's are: an effect's wake at half.
     slumber_waiting_share: 0.5,
-    // R2424000: an untuned start, as R2380000's shares are.
+    // R2424000: an untuned start, as R2380000's shares are. #7975, at 0.75: miners.rs's
+    // `ice_miner_mk5_yields_to_float_where_floating_scores_higher` and search.rs's
+    // `glowy_jelly_bean_is_cast_on_the_hand_unit_whose_radiant_face_adds_most` scenes fail, so it stays 0.5
+    // whatever a screen says; its fork screen on improve-dev (--extend) vs control 4b0e8a977 was stopped
+    // unread at 27 of 200 trunk games.
     death: 0.5,
     // R2477000: an untuned start, as R2424000's. At 1.0 Hard against Easy sat on its smoke floor of 16,
     // and #4448's screen at 1.0 was reverted.
     turn_hook: 0.5,
-    // R7319000: R5419000's three quarters a turn, read the other way (four firings at most). Unscreened; the
-    // r7319000_ scenes hold it.
+    // R7319000: R5419000's three quarters a turn, read the other way (four firings at most). #7951 at 1.0:
+    // reverted, as the backrow lesson's enemy-backrow then went unfound; its fork screen on improve-dev vs
+    // control 8e1371942 stopped unread at 21 of 200 trunk games. The r7319000_ scenes hold it.
     stay_turn_share: 0.75,
     // R5868000: 4 left the open-board scene at 4 of 6 seeds. With `yard_lines` and `AI_YARD_PROBES`: 400 games
     // on improve-dev, 199-201, edge -0.005 (-0.015 to 0.005), 1 decided (0-1), 4 diverged vs control 4e8e2fcc6:

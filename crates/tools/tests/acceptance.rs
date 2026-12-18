@@ -81,6 +81,8 @@
 //!    gate's, or is named one-sided with its reason, and both gates reach each shared emitter.
 //!  - Trap types (#7584): no pure crate's code spells out the two kinds `TRAP_TYPES` lists but its home.
 //!  - Backrow types (#7854): nor the three `BACKROW_TYPES` lists.
+//!  - Row pair (#7970): no rules crate (engine, cards, run) spells out the Units-plus-Backrow pair but
+//!    `BOTH_ROWS`' home.
 //!  - Format coverage (#7930): every `Format::ALL` variant holds one `START_FIXTURE_LABELS` entry and
 //!    one `START_FIXTURES` row, so the next format ships its golden fixture in the same patch.
 //!  - AI catches (#7920): every `catch_unwind` under `crates/ai/src`, outside a `#[cfg(test)] mod`, has an
@@ -6824,14 +6826,17 @@ fn kind_set_lines(text: &str, set: &[&str], waiver: &str) -> Vec<usize> {
     lines
 }
 
-/// The `path:line` hits `scan` finds in the pure crates' `src`, `const_name`'s declaration in its home
+/// The five pure crates, whose `src` the type-list scans read.
+const PURE_CRATES: [&str; 5] = ["engine", "cards", "ai", "run", "shared"];
+
+/// The `path:line` hits `scan` finds in the `src` of `crates`, `const_name`'s declaration in its home
 /// (asserted there once) excepted.
-fn pure_src_hits(home: &str, const_name: &str, scan: fn(&str) -> Vec<usize>) -> Vec<String> {
+fn pure_src_hits(crates: &[&str], home: &str, const_name: &str, scan: fn(&str) -> Vec<usize>) -> Vec<String> {
     let declaration = format!("pub const {const_name}");
     let root = repo();
     let mut read = 0;
     let mut hits = Vec::new();
-    for crate_dir in ["engine", "cards", "ai", "run", "shared"] {
+    for crate_dir in crates {
         let mut files = Vec::new();
         rust_sources(&root.join("crates").join(crate_dir).join("src"), &mut files);
         files.sort();
@@ -6871,7 +6876,7 @@ fn pure_src_hits(home: &str, const_name: &str, scan: fn(&str) -> Vec<usize>) -> 
 #[test]
 fn trap_types_no_pure_crate_spells_out_the_trap_pair() {
     const HOME: &str = "crates/engine/src/catalog.rs";
-    let hits = pure_src_hits(HOME, "TRAP_TYPES", trap_pair_lines);
+    let hits = pure_src_hits(&PURE_CRATES, HOME, "TRAP_TYPES", trap_pair_lines);
     assert!(
         hits.is_empty(),
         "a pure crate spells out the two trap kinds by hand (#7584): read `TRAP_TYPES` ({HOME}), or put `// Not TRAP_TYPES: <reason>` on the line or above it: {hits:#?}"
@@ -6881,7 +6886,7 @@ fn trap_types_no_pure_crate_spells_out_the_trap_pair() {
 #[test]
 fn backrow_types_no_pure_crate_spells_out_the_backrow_triple() {
     const HOME: &str = "crates/engine/src/catalog.rs";
-    let hits = pure_src_hits(HOME, "BACKROW_TYPES", backrow_triple_lines);
+    let hits = pure_src_hits(&PURE_CRATES, HOME, "BACKROW_TYPES", backrow_triple_lines);
     assert!(
         hits.is_empty(),
         "a pure crate spells out the three backrow kinds by hand (#7854): read `BACKROW_TYPES` ({HOME}), or put `// Not BACKROW_TYPES: <reason>` on the line or above it: {hits:#?}"
@@ -6955,6 +6960,111 @@ fn backrow_types_the_scan_finds_each_hand_written_triple_and_passes_supersets() 
     ]
     .join("\n");
     assert_eq!(backrow_triple_lines(&text), [3, 5, 6, 7, 14]);
+}
+
+/// The 1-based lines of `text` outside comments and `#[cfg(test)]` items that spell out the Units-plus-Backrow
+/// pair, in either order, as a closed two-item list, less each one a `// Not BOTH_ROWS: <reason>` waives on
+/// its line or above. A longer list, a lone `Row::Units` and a pair in a comment are no hit.
+fn both_rows_pair_lines(text: &str) -> Vec<usize> {
+    let code = without_test_items(&without_line_comments(text));
+    let mut items: Vec<(usize, usize, &str)> = Vec::new();
+    for variant in ["Units", "Backrow"] {
+        let literal = format!("Row::{variant}");
+        for (at, _) in code.match_indices(&literal) {
+            let end = at + literal.len();
+            let named_alone = !code[..at].chars().next_back().is_some_and(is_identifier)
+                && !code[end..].chars().next().is_some_and(is_identifier);
+            if named_alone {
+                items.push((at, end, variant));
+            }
+        }
+    }
+    items.sort();
+    // `,` alone, or `,` and the second item's path prefix (`crate::wire::`).
+    let comma = |between: &str| {
+        collapsed(between)
+            .strip_prefix(',')
+            .is_some_and(|rest| rest.trim().is_empty() || rest.trim().ends_with("::"))
+    };
+    let raw: Vec<&str> = text.lines().collect();
+    let waived = |line: usize| {
+        raw[line.saturating_sub(2)..line.min(raw.len())].iter().any(|at| {
+            at.split_once("// Not BOTH_ROWS:")
+                .is_some_and(|(_, reason)| !reason.trim().is_empty())
+        })
+    };
+    let mut lines = Vec::new();
+    let mut first = 0;
+    while first + 1 < items.len() {
+        if !comma(&code[items[first].1..items[first + 1].0]) {
+            first += 1;
+            continue;
+        }
+        let mut last = first + 1;
+        while last + 1 < items.len() && comma(&code[items[last].1..items[last + 1].0]) {
+            last += 1;
+        }
+        if last == first + 1
+            && items[first].2 != items[last].2
+            && trap_pair_closed(&code[..items[first].0], ",", &code[items[last].1..])
+        {
+            let line = code[..items[first].0].matches('\n').count() + 1;
+            if !waived(line) {
+                lines.push(line);
+            }
+        }
+        first = last;
+    }
+    lines
+}
+
+#[test]
+fn both_rows_no_rules_crate_spells_out_the_row_pair() {
+    const HOME: &str = "crates/engine/src/zones.rs";
+    // The AI's one occurrence (`crates/ai/src/simulate.rs`) belongs to the AI survey, not this scan.
+    let hits = pure_src_hits(
+        &["engine", "cards", "run"],
+        HOME,
+        "BOTH_ROWS",
+        both_rows_pair_lines,
+    );
+    assert!(
+        hits.is_empty(),
+        "a rules crate spells out the Units-plus-Backrow pair by hand (#7970): read `BOTH_ROWS` ({HOME}), or put `// Not BOTH_ROWS: <reason>` on the line or above it: {hits:#?}"
+    );
+}
+
+#[test]
+fn both_rows_the_scan_finds_each_hand_written_pair_and_passes_supersets() {
+    let text = [
+        "for row in [Row::Units, Row::Backrow] {",
+        "for row in [Row::Backrow, Row::Units] {",
+        "let rows = [",
+        "    Row::Units,",
+        "    Row::Backrow,",
+        "];",
+        "let rows = vec![Row::Units, Row::Backrow];",
+        "let rows = [crate::wire::Row::Units, jackioh_engine::Row::Backrow];",
+        "let rows = [Row::Units, Row::Backrow,];",
+        "// Not BOTH_ROWS: the backrow is tried first",
+        "let rows = [Row::Backrow, Row::Units];",
+        "// Not BOTH_ROWS:",
+        "let rows = [Row::Backrow, Row::Units];",
+        "let rows = [Row::Units, Row::Backrow]; // Not BOTH_ROWS: spelled for a reason",
+        "let rows = [Row::Units, Row::Backrow, Row::Units];",
+        "let rows = [Row::Backrow, Row::Units, Row::Backrow];",
+        "let rows = [Row::Units, Row::Units];",
+        "let at = Slot { row: Row::Units, lane: 1 };",
+        "let at = (Row::Units, 2, Row::Backrow);",
+        "let at = [MyRow::Units, MyRow::Backrow];",
+        "// for row in [Row::Units, Row::Backrow] {",
+        "#[cfg(test)]",
+        "mod tests {",
+        "    const ROWS: [Row; 2] = [Row::Units, Row::Backrow];",
+        "}",
+    ]
+    .join("\n");
+    assert_eq!(both_rows_pair_lines(&text), [1, 2, 4, 7, 8, 9, 13]);
 }
 
 #[test]
@@ -9822,17 +9932,69 @@ fn oneshot_has_extra_path_arg(statement: &str) -> bool {
     false
 }
 
-/// Every plain one-shot `Command::new(BIN)` driver in the small binary-driving tests, as
-/// `<path>:<line>` of its `Command::new(BIN)` line (#8030): a statement to the next `;` that
-/// carries no piped stdin, no `.env(` and no extra path `.arg(`, so it could call the shared
-/// `support::jackioh` runner instead. `support.rs` says each binary-driving test file includes
-/// the shared module instead of carrying its own copies, so only files that include it are
-/// read; the genuinely different drivers stay as they are and are carved out here: a piped-stdin
-/// child (`agent.rs`, `replay.rs`, `replay_check.rs`), one setting its own environment
-/// (`changed_cards.rs`, `fuzz_json.rs`'s stalled wave), an extra path argument (`agent.rs`'s
-/// arena `--out`), and `acceptance.rs` with its own `BIN` and custom harnesses (the recursive
-/// help walk, the scratch-root, shellcheck, git and sh drivers). `support.rs` itself is not
-/// read either: its `Command::new(BIN)` is the shared runner's definition, not a copy.
+/// The exact custom one-shot `Command::new(BIN)` drivers the scan excuses, as
+/// (repo-relative path, enclosing `fn`): line numbers shift, so the key is the site, not
+/// the line (#8103). A genuinely new driver shape adds one entry here with its reason;
+/// anything else carrying piped stdin, `.env(` or an extra path `.arg(` fails until it
+/// joins this list (CLAUDE.md rule 15).
+const ONESHOT_ALLOWLIST: &[(&str, &str)] = &[
+    // Piped-stdin children.
+    ("crates/tools/tests/agent.rs", "spawn_agent"),
+    ("crates/tools/tests/replay.rs", "replay"),
+    ("crates/tools/tests/replay_check.rs", "replay_check"),
+    // An extra root path plus `GIT_TERMINAL_PROMPT`: one statement, so one entry.
+    ("crates/tools/tests/changed_cards.rs", "changed_cards_json"),
+    // Stall, heartbeat and thread environments, driven from a closure inside this test.
+    (
+        "crates/tools/tests/fuzz_json.rs",
+        "fuzz_json_stalled_wave_names_the_seed_and_exits_1",
+    ),
+    // An extra path for the arena `--out`.
+    ("crates/tools/tests/agent.rs", "zero_skill_hashes"),
+];
+
+/// The nearest preceding `fn <name>` item before `before` (a `//`-stripped file
+/// prefix ending at a `Command::new(BIN)` line): the enclosing function, which is what
+/// makes a driver inside a closure (the `fuzz_json.rs` stalled wave's `stalled` closure
+/// inside its test) matchable without parsing closures. Empty when no `fn` precedes it.
+fn oneshot_enclosing_fn(before: &str) -> &str {
+    let bytes = before.as_bytes();
+    let mut last: Option<(usize, usize)> = None;
+    let mut index = 0;
+    while index + 3 <= bytes.len() {
+        let is_fn = before[index..].starts_with("fn ")
+            && (index == 0 || !(bytes[index - 1].is_ascii_alphanumeric() || bytes[index - 1] == b'_'));
+        if is_fn {
+            let rest = &before[index + 3..];
+            let len = rest
+                .find(|c: char| !(c.is_ascii_alphanumeric() || c == '_'))
+                .unwrap_or(rest.len());
+            if len > 0 {
+                last = Some((index, len));
+            }
+            index += 3;
+        } else {
+            index += before[index..].chars().next().map_or(1, |c| c.len_utf8());
+        }
+    }
+    match last {
+        Some((start, len)) => &before[start + 3..start + 3 + len],
+        None => "",
+    }
+}
+
+/// Every one-shot `Command::new(BIN)` driver in the small binary-driving tests that the
+/// shared runner does not cover, as `<path>:<line>` of its `Command::new(BIN)` line
+/// (#8030, #8103): a statement to the next `;` that either could call the shared
+/// `support::jackioh` runner (no piped stdin, no `.env(`, no extra path `.arg(`), or
+/// carries one of those three custom shapes without an allowlist entry naming its
+/// (file, enclosing `fn`). `support.rs` says each binary-driving test file includes the
+/// shared module instead of carrying its own copies, so a `Command::new(BIN)` statement
+/// in a file without `#[path = "support.rs"]` fails too: the next custom plumbing lands
+/// in the helper or the allowlist, never in a third copy. Only `acceptance.rs` (its own
+/// `BIN` and custom harnesses: the recursive help walk, the scratch-root, shellcheck,
+/// git and sh drivers) and `support.rs` (the shared runner's definition, not a copy)
+/// are carved out by name.
 fn oneshot_plain_drivers(path: &str, text: &str) -> Vec<String> {
     if Path::new(path).file_name().is_some_and(|name| {
         // `acceptance.rs` drives the binary through its own harnesses, and `support.rs` is the
@@ -9841,9 +10003,7 @@ fn oneshot_plain_drivers(path: &str, text: &str) -> Vec<String> {
     }) {
         return Vec::new();
     }
-    if !text.contains("#[path = \"support.rs\"]") {
-        return Vec::new();
-    }
+    let has_marker = text.contains("#[path = \"support.rs\"]");
     let code: Vec<&str> = text
         .lines()
         .map(|line| line.split("//").next().unwrap_or(""))
@@ -9859,9 +10019,13 @@ fn oneshot_plain_drivers(path: &str, text: &str) -> Vec<String> {
             .map_or(joined.len(), |semi| start + semi);
         let statement = &joined[start..end];
         search = end;
-        let piped_stdin =
-            statement.contains(".stdin(") && (statement.contains("piped") || statement.contains("Stdio"));
-        if piped_stdin || statement.contains(".env(") || oneshot_has_extra_path_arg(statement) {
+        let enclosing = oneshot_enclosing_fn(&joined[..start]);
+        let custom = {
+            let piped_stdin =
+                statement.contains(".stdin(") && (statement.contains("piped") || statement.contains("Stdio"));
+            piped_stdin || statement.contains(".env(") || oneshot_has_extra_path_arg(statement)
+        };
+        if custom && has_marker && ONESHOT_ALLOWLIST.contains(&(path, enclosing)) {
             continue;
         }
         let line = joined[..start].matches('\n').count() + 1;
@@ -9885,7 +10049,7 @@ fn oneshot_each_plain_driver_uses_the_shared_runner() {
     drivers.sort();
     assert!(
         drivers.is_empty(),
-        "a one-shot `Command::new(BIN)` driver that could call `support::jackioh` instead (#8030): each binary-driving test file includes the shared module so the next change to that plumbing lands in one place; genuinely different drivers (a piped-stdin child, one setting its own environment, an extra path argument, `acceptance.rs`'s own harnesses) stay as they are: {drivers:?}"
+        "a one-shot `Command::new(BIN)` driver outside the shared runner (#8030, #8103): each binary-driving test file includes the shared module so the next change to that plumbing lands in one place; a genuinely new driver shape adds one allowlist entry (file, enclosing `fn`, reason) to `ONESHOT_ALLOWLIST`: {drivers:?}"
     );
 }
 
@@ -9895,30 +10059,69 @@ fn oneshot_the_scan_flags_a_plain_driver_and_passes_each_carve_out() {
     let plain = format!(
         "{module}#[test]\nfn planted() {{\n    let output = Command::new(BIN)\n        .args([\"fuzz\", \"--daily\", \"1/1\"])\n        .output()\n        .expect(\"jackioh runs\");\n}}\n"
     );
-    let piped = format!(
-        "{module}fn replay(stdin: &str) -> Output {{\n    let mut child = Command::new(BIN)\n        .arg(\"replay\")\n        .stdin(Stdio::piped())\n        .stdout(Stdio::piped())\n        .spawn()\n        .expect(\"start `jackioh replay`\");\n}}\n"
+    // A custom shape outside the allowlist: an extra path `.arg(` in a new location.
+    let unlisted_path_arg = format!(
+        "{module}fn planted_extra(out: &std::path::Path) {{\n    let output = Command::new(BIN)\n        .args([\"arena\", \"--a\", \"self\"])\n        .arg(out)\n        .output()\n        .expect(\"jackioh runs\");\n}}\n"
     );
-    let env = format!(
-        "{module}fn stalled() {{\n    let output: Output = Command::new(BIN)\n        .args([\"fuzz\", \"--from\", \"1\"])\n        .env(\"JACKIOH_SEED_STALL_BOUND_SECS\", \"0\")\n        .output()\n        .expect(\"jackioh runs\");\n}}\n"
-    );
-    let path_arg = format!(
-        "{module}fn hashes(b: &str, out: &std::path::Path) -> Vec<Value> {{\n    let output = Command::new(BIN)\n        .args([\"arena\", \"--a\", \"self\", \"--b\", b])\n        .arg(out)\n        .output()\n        .expect(\"run `jackioh arena`\");\n}}\n"
-    );
-    let cases = [
+    // A `BIN` driver in a file that never adopted the shared module.
+    let marker_less = "fn driving_without_support() {\n    let output = Command::new(BIN)\n        .args([\"fuzz\", \"--daily\", \"1/1\"])\n        .output()\n        .expect(\"jackioh runs\");\n}\n";
+    let failing = [
         ("crates/tools/tests/fuzz_daily.rs", plain.as_str()),
-        ("crates/tools/tests/replay.rs", piped.as_str()),
-        ("crates/tools/tests/changed_cards.rs", env.as_str()),
-        ("crates/tools/tests/agent.rs", path_arg.as_str()),
-        ("crates/tools/tests/acceptance.rs", plain.as_str()),
-        ("crates/tools/tests/support.rs", plain.as_str()),
+        ("crates/tools/tests/fuzz_daily.rs", unlisted_path_arg.as_str()),
+        ("crates/tools/tests/think.rs", marker_less),
     ];
     let mut drivers = Vec::new();
-    for (path, text) in &cases {
+    for (path, text) in &failing {
         drivers.extend(oneshot_plain_drivers(path, text));
     }
+    drivers.sort();
     assert_eq!(
         drivers,
-        ["crates/tools/tests/fuzz_daily.rs:6"],
-        "the scan flags only the planted plain driver, passing each carve-out (piped-stdin child, `.env(`, extra path `.arg(out)`, `acceptance.rs`, the shared runner's home): {drivers:?}"
+        [
+            "crates/tools/tests/fuzz_daily.rs:5",
+            "crates/tools/tests/fuzz_daily.rs:6",
+            "crates/tools/tests/think.rs:2",
+        ],
+        "the scan flags the planted plain driver, the planted extra-path driver outside the allowlist, and the marker-less `BIN` driver: {drivers:?}"
     );
+
+    // Each of the six allowlisted sites passes unchanged, with the shared-module marker
+    // present and its exact (file, enclosing `fn`).
+    let spawn = format!(
+        "{module}fn spawn_agent() -> Session {{\n    let mut child = Command::new(BIN)\n        .arg(\"agent\")\n        .stdin(Stdio::piped())\n        .stdout(Stdio::piped())\n        .spawn()\n        .expect(\"start `jackioh agent`\");\n}}\n"
+    );
+    let replay = format!(
+        "{module}fn replay(stdin: &str) -> Output {{\n    let mut child = Command::new(BIN)\n        .arg(\"replay\")\n        .stdin(Stdio::piped())\n        .stdout(Stdio::piped())\n        .spawn()\n        .expect(\"start `jackioh replay`\");\n}}\n"
+    );
+    let replay_check = format!(
+        "{module}fn replay_check(stdin: &str) -> Output {{\n    let mut child = Command::new(BIN)\n        .arg(\"replay-check\")\n        .stdin(Stdio::piped())\n        .stdout(Stdio::piped())\n        .spawn()\n        .expect(\"start `jackioh replay-check`\");\n}}\n"
+    );
+    let changed_cards = format!(
+        "{module}fn changed_cards_json(root: &Path) -> Map<String, Value> {{\n    let output = Command::new(BIN)\n        .args([\"changed-cards\", \"--json\", \"--root\"])\n        .arg(root)\n        .env(\"GIT_TERMINAL_PROMPT\", \"0\")\n        .output()\n        .expect(\"jackioh runs\");\n}}\n"
+    );
+    let stalled = format!(
+        "{module}fn fuzz_json_stalled_wave_names_the_seed_and_exits_1() {{\n    let stalled = || {{\n        let output: Output = Command::new(BIN)\n            .args([\"fuzz\", \"--from\", \"1\"])\n            .env(\"JACKIOH_SEED_STALL_BOUND_SECS\", \"0\")\n            .env(\"JACKIOH_SEED_HEARTBEAT_SECS\", \"0.01\")\n            .env(\"RAYON_NUM_THREADS\", \"2\")\n            .output()\n            .expect(\"jackioh runs\");\n    }};\n}}\n"
+    );
+    let hashes = format!(
+        "{module}fn zero_skill_hashes(b: &str, out: &std::path::Path) -> Vec<Value> {{\n    let output = Command::new(BIN)\n        .args([\"arena\", \"--a\", \"self\", \"--b\", b])\n        .arg(out)\n        .output()\n        .expect(\"run `jackioh arena`\");\n}}\n"
+    );
+    let allowed = [
+        ("crates/tools/tests/agent.rs", spawn.as_str()),
+        ("crates/tools/tests/replay.rs", replay.as_str()),
+        ("crates/tools/tests/replay_check.rs", replay_check.as_str()),
+        ("crates/tools/tests/changed_cards.rs", changed_cards.as_str()),
+        ("crates/tools/tests/fuzz_json.rs", stalled.as_str()),
+        ("crates/tools/tests/agent.rs", hashes.as_str()),
+    ];
+    for (path, text) in &allowed {
+        let drivers = oneshot_plain_drivers(path, text);
+        assert!(
+            drivers.is_empty(),
+            "the allowlisted site `{path}` passes unchanged: {drivers:?}"
+        );
+    }
+
+    // The filename carve-outs stay silent.
+    assert!(oneshot_plain_drivers("crates/tools/tests/acceptance.rs", &plain).is_empty());
+    assert!(oneshot_plain_drivers("crates/tools/tests/support.rs", &plain).is_empty());
 }

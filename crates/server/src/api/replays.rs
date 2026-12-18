@@ -38,7 +38,7 @@ use crate::api::collection::caller_profile;
 use crate::api::cursor::{bad_before, join_parts, split_parts, time_part, uuid_part};
 use crate::api::http::{
     ApiError, ApiErrorCode, ApiResult, RateLimiter, Req, account_key, bad_request, create_rate_limiter, lock,
-    log_warn, now_ms, ok_of, rate_limited,
+    log_warn, now_ms, ok_of, query_number, rate_limited,
 };
 use crate::app::App;
 use crate::config::{
@@ -249,15 +249,6 @@ pub(crate) fn check_rate(app: &App, profile_id: &str) -> Result<(), ApiError> {
         "too many replay requests; slow down",
         app.replays.limiter.retry_after_ms(&key, now),
     ))
-}
-
-fn query_number(req: &Req, name: &str, default: usize) -> Result<usize, ApiError> {
-    match req.query.get(name) {
-        None => Ok(default),
-        Some(text) => text
-            .parse()
-            .map_err(|_| bad_request(format!("{name} must be a whole number"))),
-    }
 }
 
 pub(crate) fn cursor_text(cursor: &ReplayCursor) -> String {
@@ -599,11 +590,24 @@ pub async fn get_replay(app: &Arc<App>, req: Req) -> ApiResult {
 
 /// R768: a replay page's `?from=` (default 0) and `?count=` (default `REPLAY_PAGE_STEPS`, at least 1).
 pub(crate) fn page_query(req: &Req) -> Result<(usize, usize), ApiError> {
-    let from = query_number(req, "from", 0)?;
-    let count = query_number(req, "count", REPLAY_PAGE_STEPS)?;
-    if count == 0 {
-        return Err(bad_request("count must be at least 1"));
-    }
+    let from = query_number(
+        req,
+        "from",
+        0,
+        usize::MAX,
+        "from must be a whole number",
+        "from must be a whole number",
+    )?
+    .unwrap_or(0);
+    let count = query_number(
+        req,
+        "count",
+        1,
+        usize::MAX,
+        "count must be a whole number",
+        "count must be at least 1",
+    )?
+    .unwrap_or(REPLAY_PAGE_STEPS);
     Ok((from, count))
 }
 
@@ -907,5 +911,37 @@ mod tests {
         );
         assert!(profiles.get("gone").is_none());
         assert!(profiles.get("").is_none());
+    }
+
+    fn page_req(query: &[(&str, &str)]) -> Req {
+        Req {
+            caller: None,
+            params: IndexMap::new(),
+            query: query
+                .iter()
+                .map(|(name, value)| (name.to_string(), value.to_string()))
+                .collect(),
+            body: json!({}),
+            address: String::new(),
+            headers: axum::http::HeaderMap::new(),
+        }
+    }
+
+    #[test]
+    fn page_query_defaults_messages_and_trims_spaces() {
+        assert_eq!(
+            page_query(&page_req(&[])).expect("absent means the defaults"),
+            (0, REPLAY_PAGE_STEPS)
+        );
+        assert_eq!(
+            page_query(&page_req(&[("from", " 5 "), ("count", " 3 ")])).expect("surrounding spaces parse"),
+            (5, 3)
+        );
+        let refused = page_query(&page_req(&[("count", "0")])).expect_err("`?count=0` is refused");
+        assert_eq!(refused.message, "count must be at least 1");
+        let refused = page_query(&page_req(&[("from", "x")])).expect_err("`?from=x` is refused");
+        assert_eq!(refused.message, "from must be a whole number");
+        let refused = page_query(&page_req(&[("count", "abc")])).expect_err("`?count=abc` is refused");
+        assert_eq!(refused.message, "count must be a whole number");
     }
 }

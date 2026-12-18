@@ -16,6 +16,7 @@ use jackioh_engine::prelude::{
     Script, SetCostModArgs, Tag, TargetSpec, active_units_of, condition_hook, first_entry_zone,
     grant_keyword, hook, is_simple, is_starship_piece, opponent_of, param, tags_of,
 };
+use jackioh_engine::zones::BOTH_ROWS;
 use jackioh_engine::{CardDef, CardDefs, CardLists, CardScripts, ShippedCatalog, WinRateTable};
 use serde::Deserialize;
 use serde_json::{Map, Value};
@@ -3019,8 +3020,6 @@ pub(crate) fn kethspiracy_before_simple_level() -> CardScripts {
 
 /// R5966000: the unit row, where a summoned Unit enters (R64, R688).
 const UNIT_ROW: &[Row] = &[Row::Units];
-/// R5966000: either row, for a Flying drone (R2248000).
-const BOTH_ROWS: &[Row] = &[Row::Units, Row::Backrow];
 
 /// R767000, R5966000: an Activate's gate before #5966: one entry zone in `rows`, and an enemy Unit to name
 /// when `aimed` (R430), whether or not the Unit it summons would enter GIGA.
@@ -3093,7 +3092,7 @@ pub(crate) fn above_sky_hangar_before_5966() -> CardScripts {
 pub(crate) fn drone_assembler_v3_before_5888() -> CardScripts {
     activates_before_5966(
         crate::scripts::stinkyscape_plus::c008_drone_assembler_v3::script_before_5888(),
-        BOTH_ROWS,
+        &BOTH_ROWS,
         true,
     )
 }
@@ -3102,7 +3101,7 @@ pub(crate) fn drone_assembler_v3_before_5888() -> CardScripts {
 pub(crate) fn drone_assembler_v4_before_5888() -> CardScripts {
     activates_before_5966(
         crate::scripts::stinkyscape_plus::c009_drone_assembler_v4::script_before_5888(),
-        BOTH_ROWS,
+        &BOTH_ROWS,
         true,
     )
 }
@@ -3111,7 +3110,7 @@ pub(crate) fn drone_assembler_v4_before_5888() -> CardScripts {
 pub(crate) fn drone_assembler_v5_before_5888() -> CardScripts {
     activates_before_5966(
         crate::scripts::stinkyscape_plus::c010_drone_assembler_v5::script_before_5888(),
-        BOTH_ROWS,
+        &BOTH_ROWS,
         true,
     )
 }
@@ -3120,7 +3119,7 @@ pub(crate) fn drone_assembler_v5_before_5888() -> CardScripts {
 pub(crate) fn drone_assembler_v3_before_5966() -> CardScripts {
     activates_before_5966(
         crate::scripts::stinkyscape_plus::c008_drone_assembler_v3::script(),
-        BOTH_ROWS,
+        &BOTH_ROWS,
         true,
     )
 }
@@ -3129,7 +3128,7 @@ pub(crate) fn drone_assembler_v3_before_5966() -> CardScripts {
 pub(crate) fn drone_assembler_v4_before_5966() -> CardScripts {
     activates_before_5966(
         crate::scripts::stinkyscape_plus::c009_drone_assembler_v4::script(),
-        BOTH_ROWS,
+        &BOTH_ROWS,
         true,
     )
 }
@@ -3138,7 +3137,7 @@ pub(crate) fn drone_assembler_v4_before_5966() -> CardScripts {
 pub(crate) fn drone_assembler_v5_before_5966() -> CardScripts {
     activates_before_5966(
         crate::scripts::stinkyscape_plus::c010_drone_assembler_v5::script(),
-        BOTH_ROWS,
+        &BOTH_ROWS,
         true,
     )
 }

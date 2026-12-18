@@ -35,7 +35,7 @@ export default function BlockedMark(props: { blocked: Blocked | null; onDone: ()
         data-testid="drag-blocked"
         data-zone={blocked.testid}
         viewBox="0 0 24 24"
-        style={{ left: blocked.x, top: blocked.y, width: blocked.size, height: blocked.size }}
+        style={{ left: 0, top: 0, translate: `${blocked.x}px ${blocked.y}px`, width: blocked.size, height: blocked.size }}
       >
         <circle className="drag-blocked-ring" cx="12" cy="12" r="10" />
         <path className="drag-blocked-x" d="M7.5 7.5l9 9M16.5 7.5l-9 9" />

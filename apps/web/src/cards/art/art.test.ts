@@ -49,16 +49,20 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+// One test over the whole catalog builds about four thousand SVGs and exceeds vitest's
+// 5 s default on a loaded runner (web (unit 6/8) timed out with no assertion failed,
+// #4690; B3's two sweeps of both faces did the same, JackiOh-Official#31). Each chunk below
+// keeps the same assertions over its slice, so the coverage is unchanged and each stays well
+// under the default.
+const CARDS_PER_TEST = 250;
+const CHUNKS: readonly { range: string; slice: readonly CardDef[] }[] = Array.from({ length: Math.ceil(DEFS.length / CARDS_PER_TEST) }, (_, k) => {
+  const slice = DEFS.slice(k * CARDS_PER_TEST, (k + 1) * CARDS_PER_TEST);
+  return { range: `${k * CARDS_PER_TEST + 1}-${k * CARDS_PER_TEST + slice.length} of ${DEFS.length}`, slice };
+});
+
 describe("B1: artSpec is pure and deterministic", () => {
-  // One test over the whole catalog builds about four thousand SVGs and exceeds vitest's
-  // 5 s default on a loaded runner (web (unit 6/8) timed out with no assertion failed,
-  // #4690). Each chunk below keeps the same assertions over its slice, so the coverage is
-  // unchanged and each stays well under the default.
-  const B1_CARDS_PER_TEST = 250;
-  for (let start = 0; start < DEFS.length; start += B1_CARDS_PER_TEST) {
-    const slice = DEFS.slice(start, start + B1_CARDS_PER_TEST);
-    const end = start + slice.length;
-    it(`B1 equal arguments give deep-equal specs for every catalog card, and Math.random is never called (${start + 1}-${end} of ${DEFS.length})`, () => {
+  for (const { range, slice } of CHUNKS) {
+    it(`B1 equal arguments give deep-equal specs for every catalog card, and Math.random is never called (${range})`, () => {
       const random = vi.spyOn(Math, "random");
 
       for (const card of slice) {
@@ -272,35 +276,41 @@ describe("per-card variety within a theme", () => {
 
 // B3
 describe("B3: artDataUri draws a clean, self-contained SVG for every card", () => {
-  it("B3 every catalog id, both variants: a data:image/svg+xml URI with no NaN, undefined, <text or <title", () => {
-    for (const card of DEFS) {
-      for (const spec of Object.values(specsOf(card))) {
-        const uri = artDataUri(spec);
-        const where = `${card.id} ${spec.variant}`;
-        expect(uri.startsWith(SVG_PREFIX), where).toBe(true);
-        for (const text of [uri, svgOf(uri)]) {
-          expect(text, where).not.toContain("NaN");
-          expect(text, where).not.toContain("undefined");
-          expect(text, where).not.toContain("<text");
-          expect(text, where).not.toContain("<title");
-        }
-      }
-    }
+  it("B3 B1 the chunks the sweeps run in hold every card once", () => {
+    expect(CHUNKS.flatMap(({ slice }) => slice)).toEqual(DEFS);
   });
 
-  it("B3 the markup is one <svg viewBox=\"0 0 100 100\"> with no external reference", () => {
-    for (const card of DEFS) {
-      for (const spec of Object.values(specsOf(card))) {
-        const svg = svgOf(artDataUri(spec));
-        const where = `${card.id} ${spec.variant}`;
-        expect(svg.match(/<svg[\s>]/g) ?? [], where).toHaveLength(1);
-        expect(svg, where).toMatch(/viewBox=["']0 0 100 100["']/);
-        // Namespace declarations are identifiers, not fetches; anything else with a scheme is.
-        const withoutNamespaces = svg.replace(/\sxmlns(?::[\w-]+)?=["'][^"']*["']/g, "");
-        expect(withoutNamespaces, where).not.toMatch(/https?:|file:|\/\/|data:/);
+  for (const { range, slice } of CHUNKS) {
+    it(`B3 every catalog id, both variants: a data:image/svg+xml URI with no NaN, undefined, <text or <title (${range})`, () => {
+      for (const card of slice) {
+        for (const spec of Object.values(specsOf(card))) {
+          const uri = artDataUri(spec);
+          const where = `${card.id} ${spec.variant}`;
+          expect(uri.startsWith(SVG_PREFIX), where).toBe(true);
+          for (const text of [uri, svgOf(uri)]) {
+            expect(text, where).not.toContain("NaN");
+            expect(text, where).not.toContain("undefined");
+            expect(text, where).not.toContain("<text");
+            expect(text, where).not.toContain("<title");
+          }
+        }
       }
-    }
-  });
+    });
+
+    it(`B3 the markup is one <svg viewBox="0 0 100 100"> with no external reference (${range})`, () => {
+      for (const card of slice) {
+        for (const spec of Object.values(specsOf(card))) {
+          const svg = svgOf(artDataUri(spec));
+          const where = `${card.id} ${spec.variant}`;
+          expect(svg.match(/<svg[\s>]/g) ?? [], where).toHaveLength(1);
+          expect(svg, where).toMatch(/viewBox=["']0 0 100 100["']/);
+          // Namespace declarations are identifiers, not fetches; anything else with a scheme is.
+          const withoutNamespaces = svg.replace(/\sxmlns(?::[\w-]+)?=["'][^"']*["']/g, "");
+          expect(withoutNamespaces, where).not.toMatch(/https?:|file:|\/\/|data:/);
+        }
+      }
+    });
+  }
 
   it("B3 no two catalog ids produce the same base URI", () => {
     const seen = new Map<string, string>();
