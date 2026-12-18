@@ -52764,7 +52764,7 @@
       "planned_model": "sonnet",
       "planned_tier": "medium",
       "provider": "muse-1",
-      "run_id": "pending:ffb58879-1797592982",
+      "run_id": "50285172060",
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-18T11:23:58Z",
       "stop_requested": false,
