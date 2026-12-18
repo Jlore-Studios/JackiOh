@@ -64225,6 +64225,7 @@
       "pending_request": false,
       "provider": "claude-7",
       "queued_at": "2026-12-18T16:53:15Z",
+      "round_tier": "",
       "run_id": "50377015861",
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-18T19:58:54Z",
@@ -64234,7 +64235,8 @@
         "the run failed: GitError: git fetch --quiet --no-tags origin +refs/heads/main:refs/remotes/origin/main failed (128): fatal: unable to access 'https://github.com/Jlore-Studios/JackiOh/': Recv failure: "
       ],
       "strikes": 2,
-      "taken_asks": []
+      "taken_asks": [],
+      "verdict_rounds": 0
     },
     "8287": {
       "action": "build",
