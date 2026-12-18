@@ -200,6 +200,21 @@ export const CARDS = [
   },
   // The captain of the guard, a Heroic Holy Unit that freezes what it strikes: the anthem family's brass band and snare.
   { card: "vainglorious-044", family: "anthem", name: "Catherine", set: "Vainglorious", type: "Unit", tags: ["Heroic"], rarity: "Legendary" },
+  // #8015
+  // Disciple names no family: monster, a stalker's lurch.
+  { card: "vainglorious-097", family: "monster", name: "Deathstalker Dario", set: "Vainglorious", type: "Unit", tags: ["Disciple"], rarity: "Legendary" },
+  {
+    // Token names no family: heist, a scurrying mouse.
+    card: "vainglorious-097-1", family: "heist", name: "MOUSE", set: "Vainglorious", type: "Unit", tags: ["Token"], rarity: "Legendary",
+    tune: { tonic: "D", mode: "minor", bpm: 124, melody: [[0, 0.5], [2, 0.5], [0, 0.5], [2, 0.5], [4, 0.5], [2, 0.5], [4, 0.5], [5, 0.5], [4, 1], [-1, 0.5], [0, 2.5]] },
+  },
+  {
+    // Heroic names no family: anthem.
+    card: "vainglorious-106", family: "anthem", name: "Lyra", set: "Vainglorious", type: "Unit", tags: ["Heroic"], rarity: "Legendary",
+    tune: { tonic: "G", mode: "major", bpm: 108 },
+  },
+  // No tags: robot, a machine corporation.
+  { card: "vainglorious-109", family: "robot", name: "Super Evil GIGAcorp", set: "Vainglorious", type: "Unit", tags: [], rarity: "Legendary" },
   // ---- Vainglorious (#8017): derived ----
   // A frost giant, tribeless: the monster family (R5825000).
   { card: "vainglorious-215-6", family: "monster", name: "Hrimthurr", set: "Vainglorious", type: "Unit", tags: ["Token"], rarity: "Legendary" },
