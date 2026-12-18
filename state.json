@@ -64904,6 +64904,13 @@
     "8299": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-18T19:03:00Z",
+        "difficulty": "medium",
+        "provider": "muse-3",
+        "tier": "medium",
+        "why": "None of the hard lines (engine, AI, cross-crate, migration, ~40 files) holds: two web drag ghosts plus their tests, presentation only"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
