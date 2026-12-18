@@ -19,7 +19,7 @@ atEnd?: boolean, } | { "kind": "healToDamage", converterId: string, } | { "kind"
 /**
  * Only ever `Some(true)`.
  */
-unitsOnly?: true, } | { "kind": "heroImmune" } | { "kind": "unitsImmune" } | { "kind": "spellDamage", amount: number, } | { "kind": "healthPrice", multiple: number, echo?: number, } | { "kind": "keywordNextSpell", keyword: Keyword, } | { "kind": "randomTargetsNextSpell" } | { "kind": "starshipLaunchCost", cost: number, } | { "kind": "playWatch", defIds: Array<string>, resume: Resume, label: string, } | { "kind": "deathWatch", tag: Tag, resume: Resume, label: string, } | { "kind": "launchWatch", resume: Resume, label: string, } | { "kind": "unitsHaveKeyword", keyword: Keyword, 
+unitsOnly?: true, } | { "kind": "heroImmune" } | { "kind": "unitsImmune" } | { "kind": "spellDamage", amount: number, } | { "kind": "healthPrice", multiple: number, echo?: number, } | { "kind": "keywordNextSpell", keyword: Keyword, } | { "kind": "randomTargetsNextSpell" } | { "kind": "starshipLaunchCost", cost: number, } | { "kind": "playWatch", defIds: Array<string>, resume: Resume, label: string, } | { "kind": "deathWatch", tag: Tag, resume: Resume, label: string, } | { "kind": "launchWatch", resume: Resume, label: string, } | { "kind": "critWatch", resume: Resume, label: string, turn?: number, answered?: number, } | { "kind": "unitsHaveKeyword", keyword: Keyword, 
 /**
  * R4508000: a Spell made it, so Immune to Spells blocks it (§6.1, R4453000).
  */
@@ -35,4 +35,4 @@ fromSpell?: true, } | { "kind": "cardsHaveKeyword", keyword: Keyword,
 /**
  * Set when a Spell made it, so it skips a card Immune to Spells (R4508000).
  */
-fromSpell?: true, } | { "kind": "fatigueImmune" } | { "kind": "gigaUnitsAndFieldSpells" } | { "kind": "luckyNextCard", amount: number, } | { "kind": "infiniteLuck" });
+fromSpell?: true, } | { "kind": "fatigueImmune" } | { "kind": "gigaUnitsAndFieldSpells" } | { "kind": "luckyNextCard", amount: number, } | { "kind": "infiniteLuck" } | { "kind": "playerLucky", amount: number, } | { "kind": "handHasKeyword", keyword: Keyword, } | { "kind": "disenchantWatch", resume: Resume, label: string, });

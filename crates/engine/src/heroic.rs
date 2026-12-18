@@ -232,12 +232,15 @@ pub fn mighty_unlucky_needed(state: &GameState, card: &CardInstance) -> Option<i
         .map(|flag| declared_or(state, card, MIGHTY_UNLUCKY_KEY, flag))
 }
 
-/// R5865401: whether its terms leave the Mighty play open now (none: open).
+/// R5865401: whether its terms leave the Mighty play open now (none: open); R7782008 for a marked one.
 pub fn mighty_open(state: &GameState, card: &CardInstance) -> bool {
     let Some(terms) = mighty_terms(state, card) else {
         return true;
     };
     let memory = card.heroic.as_ref();
+    if card.zone.z() == crate::wire::ZoneName::Hand && memory.and_then(|memory| memory.mighty) == Some(true) {
+        return true;
+    }
     let seen = memory.and_then(|memory| memory.unlucky).unwrap_or(0);
     let spelled = memory.and_then(|memory| memory.spelled) == Some(true);
     if terms.always == Some(true) {

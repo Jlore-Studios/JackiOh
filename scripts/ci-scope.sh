@@ -151,7 +151,8 @@
 #    (radiant_standard.rs), spec/07-tokens.md (the catalog test's table of tokens, R1177001, and its totals with spec/01-overview.md's) and
 #    spec/08-catalog/ (radiant_stats.rs, a row's two Radiant stats cells, #3804) cards, the folder tools, wasm too
 #    (acceptance.rs holds radiant_stats.rs's list of its notes to it); docs/'s set briefs (acceptance.rs reads
-#    each one's banner, #6054) tools, wasm; e2e/support/config.ts (the server's tests/api/e2e.rs) server;
+#    each one's banner, #6054) tools, wasm; e2e/support/config.ts, and e2e/support/tasks/'s index.ts and
+#    rateLimits.ts (R7887000) (the server's tests/api/e2e.rs) server;
 #    crates/server/.env.example and apps/web/.env.production (the catalog version's sites, which the
 #    tools' patches tests read; the ship case above takes precedence) tools, wasm, the first as well as server; crates/server/tests/'s
 #    actor/, api/, bots/, loops/ and support/ run server only because the server binary checks their
@@ -252,12 +253,16 @@
 #    `rust (pool probe, cards k/K)` runs the cards' tests under the feature in shards
 #    (scripts/ci-shards.toml's [probe] cards), on the pull request and never in the merge queue.
 #  - fuzz_full runs for crates/engine/src/testkit/invariants.rs and seams.rs, and for a change to
-#    crates/tools/src/fuzz.rs above its tests: the file's first `#[cfg(test)]` at the start of a line
-#    opens its test module, everything above it is what `jackioh fuzz` runs (the monitor, the driver,
-#    the decks and handicaps it deals), and a hunk that starts above that line, in the base's file or
-#    the head's, turns the line on. A change to its tests alone (the top-up test among them) does not,
+#    a fuzz wave's driver above its tests (#6014, #8061): crates/tools/src/fuzz.rs (the 1v1 waves)
+#    and crates/tools/src/duos_fuzz.rs (the Duos wave). Each file's `mod tests` line at the start
+#    of a line (an optional `pub…` prefix matches `pub(crate) mod tests`) opens its test module,
+#    everything above it is what `jackioh fuzz` runs (the monitor, the driver, the decks and
+#    handicaps it deals), and a hunk that starts above that line, in the base's file or the head's,
+#    turns the line on. A change to a driver's tests alone (the top-up test among them) does not,
 #    nor does a card script: a new invariant merged on 200 seeds twice failed dozens of the daily
 #    run's (#3800, #4599), and this plays the daily wave on the pull request that changes one.
+#    A test-only helper above the module trips it too: helpers there are rare and behavior-adjacent,
+#    the safe direction.
 #  - e2e runs for everything but what neither the client, the server, the `jackioh` binary (of whose
 #    commands it runs two: `replay`, whose specs 01 and 13 fold the browser's game, and `catalog-version`,
 #    which the shard action runs to boot the server) nor a spec reads: every crate's tests (except the
@@ -500,7 +505,7 @@ for file in $files; do
     # §8 is one note a subsection: radiant_stats.rs reads each, and the tools' acceptance test holds its
     # list to the folder.
     spec/08-catalog/*) on rust_cards rust_tools_wasm ;;
-    e2e/support/config.ts) on rust_server ;;
+    e2e/support/config.ts | e2e/support/tasks/index.ts | e2e/support/tasks/rateLimits.ts) on rust_server ;;
     e2e/cypress/e2e/01-* | e2e/cypress/e2e/13-*) on rust_tools_wasm ;;
     # The tools' acceptance test holds e2e's list of specs to e2e/cypress/e2e (#7631).
     e2e/README.md) on rust_tools_wasm ;;
@@ -610,7 +615,9 @@ daily_ai=
 daily_tools=
 daily_others=
 fuzz=crates/tools/src/fuzz.rs
+duos=crates/tools/src/duos_fuzz.rs
 fuzz_changed=false
+duos_changed=false
 for file in $files; do
   case "$file" in
     crates/tools/tests/pool_probe.rs) ;;
@@ -621,6 +628,7 @@ for file in $files; do
   case "$file" in
     crates/engine/src/testkit/invariants.rs | crates/engine/src/testkit/seams.rs) on fuzz_full ;;
     "$fuzz") fuzz_changed=true ;;
+    "$duos") duos_changed=true ;;
   esac
 done
 # Whether one of the sources in $1 holds a daily test at the head: the mark as an attribute, at the
@@ -634,26 +642,39 @@ if holds_daily "$daily_ai"; then on daily_tests daily_tests_ai; fi
 if holds_daily "$daily_tools"; then on daily_tests daily_tests_tools; fi
 if holds_daily "$daily_others"; then on daily_tests daily_tests_others; fi
 
-# What `jackioh fuzz` runs is fuzz.rs above its test module (#6014): the line of the file's first
-# `#[cfg(test)]`, in the diff's old side (the merge base's file) and in the head's. A file with no such
-# line on either side (added, removed, or its tests moved out) counts whole.
+# What `jackioh fuzz` runs is each wave's driver above its test module (#6014, #8061): the line
+# of the file's `mod tests` at the start of a line, in the diff's old side (the merge base's file)
+# and in the head's. The optional `pub…` prefix matches `pub(crate) mod tests`, and the line
+# anchor keeps indented inner modules from matching. A file with no such line on either side
+# (added, removed, or its tests moved out) counts whole.
 tests_at() {
-  git show "$1:$fuzz" 2>/dev/null | grep -n '^#\[cfg(test)\]' | head -n 1 | cut -d: -f1
+  git show "$1:$2" 2>/dev/null | grep -n -E '^(pub[^ ]* )?mod tests \{' | head -n 1 | cut -d: -f1
 }
-if [ "$fuzz_changed" = true ]; then
-  old=$(tests_at "$(git merge-base "$base" "$head" 2>/dev/null)")
-  new=$(tests_at "$head")
-  if [ -z "$old" ] || [ -z "$new" ]; then
-    on fuzz_full
-  elif git diff --no-renames -U0 "$base...$head" -- "$fuzz" 2>/dev/null | awk -v old="$old" -v new="$new" '
+# Whether the diff touches $1 above its test module, whose boundary sits at $2 (old side) and $3
+# (new side).
+above_tests() {
+  git diff --no-renames -U0 "$base...$head" -- "$1" 2>/dev/null | awk -v old="$2" -v new="$3" '
     /^@@ / {
       was = 1; if (split(substr($2, 2), a, ",") == 2) was = a[2]
       now = 1; if (split(substr($3, 2), b, ",") == 2) now = b[2]
       if ((was > 0 && a[1] + 0 < old + 0) || (now > 0 && b[1] + 0 < new + 0)) above = 1
     }
-    END { exit above ? 0 : 1 }'; then
-    on fuzz_full
+    END { exit above ? 0 : 1 }'
+}
+# Whether the diff touches the driver $1 above its test module.
+driver_trips() {
+  driver_old=$(tests_at "$(git merge-base "$base" "$head" 2>/dev/null)" "$1")
+  driver_new=$(tests_at "$head" "$1")
+  if [ -z "$driver_old" ] || [ -z "$driver_new" ]; then
+    return 0
   fi
+  above_tests "$1" "$driver_old" "$driver_new"
+}
+if [ "$fuzz_changed" = true ] && driver_trips "$fuzz"; then
+  on fuzz_full
+fi
+if [ "$duos_changed" = true ] && driver_trips "$duos"; then
+  on fuzz_full
 fi
 
 # A spec the diff adds (#6014): three runs of it, and three passes, before it merges. `--no-renames`

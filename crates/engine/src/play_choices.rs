@@ -12,7 +12,7 @@ use indexmap::{IndexMap, IndexSet};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-use crate::config::{LEAST_X_CAN_BE_ZERO, MANA_CEILING, MAX_CHOICE_COMBINATIONS, MIN_CHOSEN_X};
+use crate::config::{LEAST_X_CAN_BE_ZERO, MAX_CHOICE_COMBINATIONS, MIN_CHOSEN_X, X_CEILING};
 use crate::graveyard_play::PlayPayment;
 use crate::rng::Rng;
 use crate::script::TargetCheckArgs;
@@ -22,6 +22,7 @@ use crate::wire::{
     PlayerId, PromptKind, RevealAt, Row, Selection, Tag, TargetDecl, TargetFilter, Zone, ZoneChoice,
     opponent_of,
 };
+use crate::zones::BOTH_ROWS;
 use crate::zones::ZoneSlot;
 
 // §7's Sheep Tribute values (rule 9).
@@ -125,8 +126,6 @@ pub struct PlayChoices {
 /// §7: the Sheep Token, worth 2 Tributes on the field (§3.2, §6.3).
 pub const SHEEP_TOKEN_INDEX: &str = "T-sheep";
 
-const ROWS: [Row; 2] = [Row::Units, Row::Backrow];
-
 /// `TargetFilter.of`'s pick kinds, in offer order.
 const PICK_KIND_ORDER: [FilterOf; 6] = [
     FilterOf::Unit,
@@ -201,7 +200,7 @@ pub fn targets_follow_modes(decls: &[TargetDecl]) -> bool {
 /// This player's acting permanents (§3.2), face-down ones excluded (R1487000).
 fn permanents_of(state: &GameState, player: PlayerId) -> Vec<&CardInstance> {
     let mut out: Vec<&CardInstance> = Vec::new();
-    for row in ROWS {
+    for row in BOTH_ROWS {
         for slot in crate::zones::slots_of(player, row) {
             if let Some(held) = crate::zones::card_at(state, slot)
                 && !crate::preview::lasting_text_off(state, held)
@@ -533,7 +532,8 @@ pub fn legal_equip_zones_for(
         return Vec::new();
     }
     let equip = plays_equip(state, card);
-    ROWS.iter()
+    BOTH_ROWS
+        .iter()
         .flat_map(|row| crate::zones::slots_of(player, *row))
         .filter(|slot| equip_host_for(state, player, equip, slot, tributes).is_some())
         .map(|slot| ZoneChoice {
@@ -845,8 +845,8 @@ pub fn least_x(state: &GameState, card: &CardInstance) -> i32 {
     }
 }
 
-/// §2.3, R348, R1223, R5148000: why this X is refused: 1 ≤ X ≤ spendable mana (credit included) and
-/// `MANA_CEILING`; `legal_x_values` and `refuse_x` share it.
+/// §2.3, R348, R1223, R7372001: why this X is refused: 1 ≤ X ≤ spendable mana (credit included) and
+/// `X_CEILING`; `legal_x_values` and `refuse_x` share it.
 pub fn why_x_refused(
     state: &GameState,
     player: PlayerId,
@@ -880,15 +880,15 @@ pub fn why_x_refused_from(
             "X is above your current mana"
         }));
     }
-    // R5148000: never above the ceiling.
-    if value > MANA_CEILING {
-        return Err(EngineError::new(format!("X is at most {MANA_CEILING}")));
+    // R7372001: never above the ceiling.
+    if value > X_CEILING {
+        return Err(EngineError::new(format!("X is at most {X_CEILING}")));
     }
     Ok(())
 }
 
 /// Most X: spendable mana (R1223), or what a copier's price leaves (B5 E14, R545); capped by `why_x_refused`
-/// (R5148000).
+/// (R7372001).
 fn most_x(state: &GameState, player: PlayerId, card: &CardInstance) -> i32 {
     // R1223: credit counts.
     let mana = crate::credit::spendable_mana(state, player);
@@ -1429,7 +1429,7 @@ pub fn legal_selections_for(
                     }
                 }
                 FilterOf::Zone => {
-                    for row in ROWS {
+                    for row in BOTH_ROWS {
                         for slot in crate::zones::slots_of(side, row) {
                             if !crate::zones::is_open(state, slot) {
                                 continue;

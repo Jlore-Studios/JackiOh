@@ -44,7 +44,7 @@ use crate::own_library::own_library_view;
 use crate::params::params_view;
 use crate::plague::plague_on;
 use crate::play_choices::{embiggen_play_cost, hand_play_choices_truncated, tribute_cost_of};
-use crate::preview::{backrow_is_public, is_face_down, preview_of};
+use crate::preview::{backrow_is_public, is_face_down, mode_preview_of, preview_of};
 use crate::script::ConditionZone;
 use crate::setup::{mulligan_prompt_for, returned_awaiting_shuffle};
 use crate::state::{
@@ -63,10 +63,10 @@ use crate::wire::{
     ActionBody, AnimatedView, BackrowCounters, BackrowView, BlackHoleView, CardDef, CardMark, CardType,
     CardView, CopiedTextView, CreditView, DrawOfferView, FaceDownBackrowView, GameEvent, GameEventType,
     GameResult, GlitchOutcome, HandView, HeroPowerView, HeroView, HiddenTargetView, Keyword, KeywordKind,
-    LibraryOverflowOutcome, ManaView, ModifierView, MulliganView, PLAYER_IDS, PendingElsewhereView,
-    PendingOption, PendingPromptView, PendingView, PlayerId, PlayerView, PreviewValue, PromptKind,
-    PublicBackrowView, RevealedHandCard, Row, RowFlags, Selection, SideView, TuningChange, UnitView, Zone,
-    ZoneName, ZoneRef, opponent_of,
+    LibraryOverflowOutcome, ManaView, ModePreview, ModifierView, MulliganView, PLAYER_IDS,
+    PendingElsewhereView, PendingOption, PendingPromptView, PendingView, PlayerId, PlayerView, PreviewValue,
+    PromptKind, PublicBackrowView, RevealedHandCard, Row, RowFlags, Selection, SideView, TuningChange,
+    UnitView, Zone, ZoneName, ZoneRef, opponent_of,
 };
 use crate::zones::{
     beneath_at, carried_at, carried_units_of, home_of, is_reserved, is_standing_unit, slot_of, slots_of,
@@ -477,6 +477,7 @@ fn bare_card_view(instance_id: String, def_id: String, radiant: bool, cost: i32)
         once_per_game_spent: None,
         choices_truncated: None,
         preview: None,
+        mode_preview: None,
         type_: None,
         brittle: None,
         element: None,
@@ -814,6 +815,12 @@ fn with_preview(mut view: CardView, values: Option<Vec<PreviewValue>>) -> CardVi
     if let Some(values) = values {
         view.preview = Some(values);
     }
+    view
+}
+
+/// R7203050: the boards an own hand card's choices would leave, likewise.
+fn with_mode_preview(mut view: CardView, boards: Option<Vec<ModePreview>>) -> CardView {
+    view.mode_preview = boards;
     view
 }
 
@@ -1318,10 +1325,15 @@ fn modifier_label(state: &GameState, player: PlayerId, modifier: &PlayerModifier
         ModifierKind::DeathWatch { label, .. } => label.clone(),
         // R3570004: Stinkyscape+ #142's.
         ModifierKind::LaunchWatch { label, .. } => label.clone(),
+        ModifierKind::CritWatch { label, .. } => label.clone(),
+        ModifierKind::DisenchantWatch { label, .. } => label.clone(),
         // R5237000: FvH #4's.
         ModifierKind::SummonWatch { label, .. } => label.clone(),
         // R1180001: Meditative+ #11's.
-        ModifierKind::SpellDamage { amount } => format!("You have Spell Damage +{amount} this turn"),
+        ModifierKind::SpellDamage { amount } => match modifier.expiry {
+            ModifierExpiry::Never => format!("You have Spell Damage +{amount}"),
+            _ => format!("You have Spell Damage +{amount} this turn"),
+        },
         // R1180004: Meditative+ #6's health price, with its Radiant Echo. R1852006: Stinkyscape #144's price.
         ModifierKind::StarshipLaunchCost { cost } => format!("Your Starship launch costs ({cost})"),
         ModifierKind::HealthPrice { multiple, echo } => match echo {
@@ -1337,6 +1349,12 @@ fn modifier_label(state: &GameState, player: PlayerId, modifier: &PlayerModifier
         ),
         // R5865312: VG #80.5's.
         ModifierKind::InfiniteLuck => "You have infinite luck".to_string(),
+        // R7783003.
+        ModifierKind::HandHasKeyword { keyword } => {
+            format!("Your cards in hand have {}", crate::wire::keyword_key(keyword))
+        }
+        // R7783000.
+        ModifierKind::PlayerLucky { amount } => format!("Your cards have Lucky +{amount}"),
         // R5865301: VG #19's, summed.
         ModifierKind::LuckyNextCard { amount } => format!("Your next card has Lucky +{amount}"),
         // R4590001: IA #130's, read from the affected side.
@@ -1493,7 +1511,7 @@ fn revealed_hand_view(
         .enumerate()
         .filter(|(_, card)| crate::revealed_hand::hand_card_revealed_to(state, card, viewer))
         .map(|(index, card)| RevealedHandCard {
-            index: i32::try_from(index).unwrap_or(i32::MAX),
+            index: crate::capped_i32(index),
             card: hand_card_view(state, judging, card, viewer),
         })
         .collect();
@@ -1574,15 +1592,18 @@ fn side_view(
                         card,
                         viewer,
                     );
-                    with_disenchant(
-                        with_tradable(
-                            with_tribute(with_pareto_hint(view, hinted.contains(&card.id)), state, card),
+                    with_mode_preview(
+                        with_disenchant(
+                            with_tradable(
+                                with_tribute(with_pareto_hint(view, hinted.contains(&card.id)), state, card),
+                                state,
+                                card,
+                            ),
                             state,
                             card,
+                            viewer,
                         ),
-                        state,
-                        card,
-                        viewer,
+                        mode_preview_of(state, card, viewer),
                     )
                 })
                 .collect(),

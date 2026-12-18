@@ -2,6 +2,8 @@
 //! One `transform` per hand card.
 
 use jackioh_engine::prelude::*;
+use jackioh_engine::query::zone_cards;
+use jackioh_engine::zones::OffFieldZone;
 
 pub const ID: &str = "vainglorious-215-1";
 const PERMAFROST: &str = "vainglorious-215-5";
@@ -10,8 +12,7 @@ fn face(radiant: bool) -> Script {
     Script {
         cry: Some(hook(move |ctx| {
             let own = ctx.self_.as_ref().map(|me| me.id.clone());
-            ctx.state.players[ctx.controller]
-                .hand
+            zone_cards(ctx.state, ctx.controller, OffFieldZone::Hand)
                 .iter()
                 .filter(|card| Some(&card.id) != own.as_ref())
                 .map(|card| {

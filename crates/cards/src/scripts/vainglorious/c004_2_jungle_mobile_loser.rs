@@ -28,7 +28,6 @@ mod tests {
     const WALL: &str = "stand-in (1) 1/9";
 
     fn seated(radiant_face: bool, theirs: Value) -> Scenario {
-        crate::register_all();
         scenario(json!({
             "p1": { "field": [{ "def": ID, "radiant": radiant_face, "position": "ATK", "lane": 3 }],
                     "hand": [FILLER], "library": filler(4) },

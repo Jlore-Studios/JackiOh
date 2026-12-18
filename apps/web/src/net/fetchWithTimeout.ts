@@ -2,8 +2,8 @@
 // engine module and the audio bytes tune theirs apart). A stall rejects with `FetchTimeoutError`
 // while the fetch's signal is aborted; the abort is raced as well as awaited, so a `fetch` that
 // ignores its signal still settles. The timer is always cleared, and an outer caller signal is
-// forwarded (net/api.ts's pattern). Body reads race the same wait at the call site: `fetch`
-// settles on headers, so timing only it still hangs on a mid-body stall.
+// forwarded (net/api.ts's pattern). A `readBody` argument covers the body under the same deadline:
+// `fetch` settles on headers, so timing only it still hangs on a mid-body stall.
 
 /** A download that answered nothing in time; distinct from an HTTP refusal so logs name the stall. */
 export class FetchTimeoutError extends Error {
@@ -26,11 +26,25 @@ function urlOf(input: string | URL): string {
  * `fetch` that rejects at `timeoutMs` with `FetchTimeoutError`. An already-aborted caller signal
  * rejects with its own reason and sends nothing.
  */
-export async function fetchWithTimeout(
+export function fetchWithTimeout(input: string | URL, init: RequestInit, timeoutMs: number): Promise<Response>;
+/**
+ * `fetch` plus a body read under one deadline from the call: headers and body share the same wait,
+ * so a mid-body stall rejects with `FetchTimeoutError` at the overall timeout instead of hanging
+ * past it (#7891). The body leg races the same wait (and the caller's abort) as the headers leg,
+ * keeping reject-before-abort ordering on both (#7925).
+ */
+export function fetchWithTimeout<T>(
+  input: string | URL,
+  init: RequestInit,
+  timeoutMs: number,
+  readBody: (response: Response) => Promise<T>,
+): Promise<{ response: Response; body: T }>;
+export async function fetchWithTimeout<T>(
   input: string | URL,
   init: RequestInit = {},
   timeoutMs: number,
-): Promise<Response> {
+  readBody?: (response: Response) => Promise<T>,
+): Promise<Response | { response: Response; body: T }> {
   const outer = init.signal;
   if (outer?.aborted === true) throw outer.reason;
   const controller = new AbortController();
@@ -39,8 +53,8 @@ export async function fetchWithTimeout(
     rejectAborted = reject;
   });
   const onAbort = (): void => {
-    controller.abort();
     rejectAborted(outer?.reason);
+    controller.abort();
   };
   if (outer !== undefined && outer !== null) {
     outer.addEventListener("abort", onAbort, { once: true });
@@ -48,12 +62,18 @@ export async function fetchWithTimeout(
   let timer: ReturnType<typeof setTimeout> | undefined;
   const timedOut = new Promise<never>((_resolve, reject) => {
     timer = setTimeout(() => {
-      controller.abort();
+      // Reject first: aborting rejects `fetch()` at once with an AbortError, which would win the race.
       reject(new FetchTimeoutError(urlOf(input), timeoutMs));
+      controller.abort();
     }, timeoutMs);
   });
   try {
-    return await Promise.race([fetch(input, { ...init, signal: controller.signal }), timedOut, aborted]);
+    const response = await Promise.race([fetch(input, { ...init, signal: controller.signal }), timedOut, aborted]);
+    if (readBody === undefined) return response;
+    // The same wait: the timer started above still guards this leg, so headers plus body share one
+    // deadline instead of a fresh wait per leg.
+    const body = await Promise.race([readBody(response), timedOut, aborted]);
+    return { response, body };
   } finally {
     if (outer !== undefined && outer !== null) {
       outer.removeEventListener("abort", onAbort);

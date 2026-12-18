@@ -1,0 +1,17 @@
+{
+  "title": "Corpse Plantation is disarmed only by the play it allowed",
+  "sources": "#7370",
+  "notes": "Classic #74 Corpse Plantation's armed permission is spent only by the graveyard play paid with its Plague Counters; a graveyard play through another permission leaves it armed (R7370001).",
+  "player": {
+    "title": "Corpse Plantation",
+    "new": [],
+    "balance": [],
+    "changes": [
+      "Corpse Plantation stays armed when you play a card from your graveyard another way, such as through Second Wind's Flashback. Only the play you pay for with its Plague Counters uses it up."
+    ],
+    "text": [],
+    "fixes": []
+  },
+  "cards": [],
+  "plays": []
+}

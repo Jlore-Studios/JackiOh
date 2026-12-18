@@ -66,6 +66,71 @@ it("R711000 the deck and curve counts print in the reader's digits", () => {
   }
 });
 
+it("#7890 unavailable saved decks with a retry offer Try again, which re-reads them", () => {
+  const retry = vi.fn();
+  const choice = dayDeckChoice(DAY.date);
+  const onChange = vi.fn();
+  const { rerender } = render(
+    <DeckPicker date={DAY.date} saved={{ kind: "unavailable", retry }} choice={choice} onChange={onChange} />,
+  );
+
+  expect(screen.getByTestId(assaultTestid.deckSaved)).toHaveTextContent(/could not be loaded/);
+  const button = screen.getByTestId(assaultTestid.savedRetry);
+  expect(button).toHaveTextContent(/^Try again$/);
+  fireEvent.click(button);
+  expect(retry).toHaveBeenCalledTimes(1);
+
+  const first = PRACTICE_PRESETS[0];
+  if (first === undefined) throw new Error("a practice preset is missing");
+  rerender(
+    <DeckPicker
+      date={DAY.date}
+      saved={{ kind: "ready", decks: [{ name: "My Deck", cards: [...first.cards] }] }}
+      choice={choice}
+      onChange={onChange}
+    />,
+  );
+  expect(screen.getByTestId(assaultTestid.option("saved", 0)).closest("label")).toHaveTextContent("My Deck");
+  expect(screen.queryByText(/could not be loaded/)).toBeNull();
+});
+
+it("#7890 unavailable saved decks without a retry show the message alone", () => {
+  render(
+    <DeckPicker date={DAY.date} saved={{ kind: "unavailable" }} choice={dayDeckChoice(DAY.date)} onChange={vi.fn()} />,
+  );
+
+  expect(screen.getByTestId(assaultTestid.deckSaved)).toHaveTextContent(/could not be loaded/);
+  expect(screen.queryByTestId(assaultTestid.savedRetry)).toBeNull();
+});
+
+it("#7890 a stated wait holds the saved-decks Try again until it has passed", () => {
+  vi.useFakeTimers({ toFake: ["setInterval", "clearInterval", "Date"] });
+  try {
+    const retry = vi.fn();
+    render(
+      <DeckPicker
+        date={DAY.date}
+        saved={{ kind: "unavailable", retry, retryAfterMs: 5_000 }}
+        choice={dayDeckChoice(DAY.date)}
+        onChange={vi.fn()}
+      />,
+    );
+
+    const button = screen.getByTestId(assaultTestid.savedRetry);
+    expect(button).toBeDisabled();
+    expect(button).toHaveTextContent(/Try again in \d+ s/);
+    act(() => {
+      vi.advanceTimersByTime(5_000);
+    });
+    expect(button).toBeEnabled();
+    expect(button).toHaveTextContent(/^Try again$/);
+    fireEvent.click(button);
+    expect(retry).toHaveBeenCalledTimes(1);
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
 it("R711000 a language switch redraws the preview cards and the deck headings, keeping the pick", async () => {
   const first = PRACTICE_PRESETS[0];
   if (first === undefined) throw new Error("a practice preset is missing");

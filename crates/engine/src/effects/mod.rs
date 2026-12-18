@@ -207,6 +207,10 @@ pub use crate::config::{DISCOVER_OPTIONS, LAST_BOARD_CARD_COST};
 pub use crate::subsystems::perfect_hand::{ReplaceHandWithPerfectArgs, replace_hand_with_perfect};
 // B5 E29, R419: restore a recent board snapshot.
 pub use crate::subsystems::board_history::{RollBackArgs, roll_back};
+// R7203050: what Rollback would leave, on a copy, as both seats read it.
+pub use crate::subsystems::board_history::{
+    FACE_DOWN_PREVIEW, RollBackSides, public_board_text, roll_back_preview,
+};
 // R3550007: side snapshot and restore.
 pub use crate::subsystems::board_history::{
     RestoreSideArgs, SIDE_SNAPSHOT_KEY, restore_side_snapshot, snapshot_side,

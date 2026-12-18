@@ -56,7 +56,7 @@ pub fn worn_stats_override(def: &CardDef, instance: &CardInstance) -> Option<Att
 }
 
 /// B2.7: "[3X/3X]" stats (Classic+ #69) are multiples of the tuned X, 0/0 without one, an X-cost X at most
-/// `MANA_CEILING` (R5148000). A `statsOverride` wins.
+/// `X_CEILING` (R7372001). A `statsOverride` wins.
 fn x_stats_of(state: &GameState, face: &CardFace, instance: &CardInstance) -> Option<AttackHealth> {
     let multiples = face.x_stats?;
     let x = crate::mana::counted_x(state, instance);
@@ -315,6 +315,21 @@ fn stats_lent_by_player(state: &GameState, instance: &CardInstance, immune: bool
 /// R5237008 (FvH #95): the keywords `CardsHaveKeyword` lends, not to a Vanilla, Dormant or buried card (R13,
 /// R1839000). R4508000: nor from a Spell to an `immune` one.
 fn lent_to_cards(state: &GameState, instance: &CardInstance, immune: bool) -> Vec<Keyword> {
+    // R7783003.
+    if let Zone::Hand { player } = instance.zone {
+        return state.players[player]
+            .mods
+            .iter()
+            .filter_map(|modifier| match &modifier.kind {
+                ModifierKind::HandHasKeyword { keyword }
+                    if crate::mana::modifier_is_live(state, modifier) =>
+                {
+                    Some(keyword.clone())
+                }
+                _ => None,
+            })
+            .collect();
+    }
     let reached = match instance.zone {
         Zone::Field { .. } => {
             !(is_dormant(state, instance)

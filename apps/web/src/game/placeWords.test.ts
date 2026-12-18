@@ -1,0 +1,211 @@
+import { readFileSync } from "node:fs";
+import { dirname, relative } from "node:path";
+import { fileURLToPath } from "node:url";
+
+import ts from "typescript";
+import { describe, expect, it } from "vitest";
+
+import { arabicDigits, writeArabicDigits } from "../test/otherDigits.ts";
+import { files } from "../test/sourceFiles.ts";
+import {
+  backrowPlace,
+  exilePlace,
+  graveyardPlace,
+  handPlace,
+  heroPlace,
+  lanePlace,
+  rowGroup,
+  unitPlace,
+  zonePlace,
+} from "./placeWords.ts";
+
+describe("place words (#8028)", () => {
+  it("names a unit place with side and lane", () => {
+    expect(unitPlace("you", 1)).toBe("Your unit, lane 1");
+    expect(unitPlace("opponent", 3)).toBe("Enemy unit, lane 3");
+    expect(backrowPlace("you", 2)).toBe("Your backrow, lane 2");
+    expect(backrowPlace("opponent", 4)).toBe("Enemy backrow, lane 4");
+  });
+
+  it("names a zone with side, row and lane", () => {
+    expect(zonePlace("you", "units", 1)).toBe("Your units, lane 1");
+    expect(zonePlace("opponent", "units", 3)).toBe("Enemy units, lane 3");
+    expect(zonePlace("you", "backrow", 2)).toBe("Your backrow, lane 2");
+    expect(zonePlace("opponent", "backrow", 5)).toBe("Enemy backrow, lane 5");
+    expect(rowGroup("you", "units")).toBe("Your units");
+    expect(rowGroup("opponent", "units")).toBe("Enemy units");
+    expect(rowGroup("you", "backrow")).toBe("Your backrow");
+    expect(rowGroup("opponent", "backrow")).toBe("Enemy backrow");
+    expect(lanePlace(3)).toBe("Lane 3");
+  });
+
+  it("names piles, hand and hero with one side word", () => {
+    expect(handPlace("you")).toBe("Your hand");
+    expect(handPlace("opponent")).toBe("Enemy hand");
+    expect(graveyardPlace("you")).toBe("Your graveyard");
+    expect(graveyardPlace("opponent")).toBe("Enemy graveyard");
+    expect(exilePlace("you")).toBe("Your exile");
+    expect(exilePlace("opponent")).toBe("Enemy exile");
+    expect(heroPlace("you")).toBe("Your hero");
+    expect(heroPlace("opponent")).toBe("Enemy hero");
+  });
+
+  it("reads the reader's digits", () => {
+    const restore = writeArabicDigits();
+    try {
+      expect(unitPlace("you", 1)).toBe(`Your unit, lane ${arabicDigits(1)}`);
+      expect(zonePlace("opponent", "units", 12)).toBe(`Enemy units, lane ${arabicDigits(12)}`);
+      expect(backrowPlace("you", 2)).toBe(`Your backrow, lane ${arabicDigits(2)}`);
+      expect(lanePlace(3)).toBe(`Lane ${arabicDigits(3)}`);
+    } finally {
+      restore();
+    }
+  });
+});
+
+// The hold on the rule above: a hand-rolled lane, pile, hand or hero wording outside `placeWords.ts`
+// fails until it moves onto the helper or earns a line in ALLOW. The sources are parsed with the
+// TypeScript compiler, as `touchTitles.test.ts` parses, and a file holding no `t(` is never parsed.
+
+const SRC = dirname(dirname(fileURLToPath(import.meta.url)));
+
+/** A place-worded `t()` literal the helper does not own, and why it is not a place label. */
+type Allowed = { file: string; text: string; why: string };
+
+const ALLOW: readonly Allowed[] = [
+  { file: "assault/fight/UpgradeTray.tsx", text: "More cards in its opening hand.", why: "an upgrade's description, not a place the player picks" },
+  { file: "assault/fight/UpgradeTray.tsx", text: "More health on its hero.", why: "an upgrade's description, not a place the player picks" },
+  { file: "assault/fight/UpgradeTray.tsx", text: "Its hero starts with Armor.", why: "an upgrade's description, not a place the player picks" },
+  { file: "auth/TwoStepSettings.tsx", text: "Scan this code with an authenticator app (such as Google Authenticator, 1Password or Authy), or type the key into it by hand. Then type the {count}-digit code it shows.", why: "'by hand' is the idiom for typing, not the hand zone" },
+  { file: "game/Hero.tsx", text: "Emotes for {name}, your hero; hold, or Shift+F10, to inspect", why: "the emote menu's own label, naming whose emotes they are" },
+  { file: "game/Hero.tsx", text: "Mute emotes for {name}, the opponent's hero; hold, or Shift+F10, to inspect", why: "the mute menu's own label, naming whose emotes they are" },
+  { file: "emotes/Portrait.tsx", text: "Hero armor", why: "the badge's title naming what its number counts" },
+  { file: "emotes/PortraitPicker.tsx", text: "Hero portrait: {name}", why: "the portrait picker's own label, not a board place" },
+  { file: "emotes/PortraitPicker.tsx", text: "Choose a hero portrait", why: "the portrait picker's dialog, not a board place" },
+  { file: "game/Board.tsx", text: "Graveyard", why: "the pile's short name printed beside its count; its title reads the helper's words" },
+  { file: "game/Board.tsx", text: "Exile", why: "the pile's short name printed beside its count; its title reads the helper's words" },
+  { file: "game/Hand.tsx", text: "Hand", why: "the pile's short name printed beside its count; its label reads the helper's words" },
+  { file: "game/Hand.tsx", text: "Hand size {cap} for the rest of the game", why: "the hand-size cap's words, not a place label" },
+  { file: "game/Hand.tsx", text: "{count} marked: at the start of the caster's next turn, steal each marked card still in the hand", why: "the marked-count's words, not a place label" },
+  { file: "game/MarketPrompt.tsx", text: "Barter from your hand", why: "the barter section's heading, not a place the player picks" },
+  { file: "game/OverflowNotices.tsx", text: "Hand full", why: "the burn tag's words, not a place label" },
+  { file: "game/Prompt.tsx", text: "Choose a card in your hand", why: "the hand picker's title; the hand itself reads the helper's words" },
+  { file: "game/Prompt.tsx", text: "You're ready and keeping your whole hand.", why: "the mulligan's readiness line, not a place label" },
+  { file: "game/Prompt.tsx", text: "Tap a highlighted lane.", why: "the board hint's verb, with no lane number in it" },
+  { file: "game/StarscapeMap.tsx", text: "Heal your hero by {amount}", why: "a map node's effect line, not a place the player picks" },
+  { file: "game/StarscapeMap.tsx", text: "Deal {amount} damage to the enemy hero", why: "a map node's effect line, not a place the player picks" },
+  { file: "game/TheirHand.tsx", text: "Their hand was empty.", why: "the empty notice's words, not a place label" },
+  { file: "game/Zone.tsx", text: "Sigil: hurts enemies and heals allies in this lane at each turn's end", why: "a lane sigil's description, with no lane number in it" },
+  { file: "game/countWords.ts", text: "{count} card in hand", why: "the singular/plural count rule's words (#7903), not a place label" },
+  { file: "game/countWords.ts", text: "{count} cards in hand", why: "the singular/plural count rule's words (#7903), not a place label" },
+  { file: "practice/PracticeSetup.tsx", text: "Opening hand", why: "a handicap preset's label in the practice setup, not a board place" },
+  { file: "practice/SandboxPanel.tsx", text: "Hero", why: "the sandbox tool's hero-setup heading, not a board place" },
+  { file: "practice/SandboxPanel.tsx", text: "Hand", why: "the spawn picker's short pile name, as the board's piles print beside their counts" },
+  { file: "practice/SandboxPanel.tsx", text: "Graveyard", why: "the spawn picker's short pile name, as the board's piles print beside their counts" },
+  { file: "practice/SandboxPanel.tsx", text: "hand", why: "the sandbox target picker's terse zone shorthand, not the board's place words" },
+  { file: "practice/SandboxPanel.tsx", text: "graveyard", why: "the sandbox target picker's terse zone shorthand, not the board's place words" },
+  { file: "practice/decks.ts", text: "A fresh {count}-card deck every game, dealt with a sensible mana curve. You meet it in your opening hand.", why: "a deck's description, not a place the player picks" },
+  { file: "stats/showcase.ts", text: "Fallen hero", why: "a tally's title in the stats showcase, not a place the player picks" },
+  { file: "stats/showcase.ts", text: "played from the graveyard {n}×", why: "a tally's line in the stats showcase, not a place the player picks" },
+  { file: "stats/showcase.ts", text: "burned from a full hand {n}×", why: "a tally's line in the stats showcase, not a place the player picks" },
+  { file: "stats/showcase.ts", text: "bounced back to hand {n}×", why: "a tally's line in the stats showcase, not a place the player picks" },
+  { file: "tutorial/TutorialResult.tsx", text: "Your hero has fallen this time.", why: "the result screen's line, not a place label" },
+];
+
+/** Every whole word that only a place label, or an entry above, may use inside a `t()` literal. */
+const PLACE_WORDS = /\b(lane|backrow|units|graveyard|exile|hero|hand)\b/i;
+
+type Site = {
+  /** Relative to `src/`, with forward slashes. */
+  file: string;
+  line: number;
+  text: string;
+};
+
+/** The string literals a `t()` call's first argument holds, through parentheses and `?:`/`??`/`||`. */
+function literals(node: ts.Expression): (ts.StringLiteral | ts.NoSubstitutionTemplateLiteral)[] {
+  if (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node)) return [node];
+  if (ts.isParenthesizedExpression(node)) return literals(node.expression);
+  if (ts.isConditionalExpression(node)) return [...literals(node.whenTrue), ...literals(node.whenFalse)];
+  if (
+    ts.isBinaryExpression(node) &&
+    (node.operatorToken.kind === ts.SyntaxKind.QuestionQuestionToken || node.operatorToken.kind === ts.SyntaxKind.BarBarToken)
+  ) {
+    return [...literals(node.left), ...literals(node.right)];
+  }
+  return [];
+}
+
+/** Every place-worded `t()` literal `text` of `file` holds. */
+function sitesIn(file: string, text: string): Site[] {
+  // No doc comments and no parent pointers, as writing.test.ts parses: the walk goes down only.
+  const options = { languageVersion: ts.ScriptTarget.Latest, jsDocParsingMode: ts.JSDocParsingMode.ParseNone };
+  const parsed = ts.createSourceFile(file, text, options, false, file.endsWith(".tsx") ? ts.ScriptKind.TSX : ts.ScriptKind.TS);
+  const out: Site[] = [];
+  const visit = (node: ts.Node): void => {
+    if (ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) return;
+    if (ts.isCallExpression(node) && ts.isIdentifier(node.expression) && node.expression.text === "t") {
+      const first = node.arguments[0];
+      for (const literal of first === undefined ? [] : literals(first)) {
+        if (!PLACE_WORDS.test(literal.text)) continue;
+        const line = parsed.getLineAndCharacterOfPosition(literal.getStart(parsed)).line + 1;
+        out.push({ file, line, text: literal.text });
+      }
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(parsed);
+  return out;
+}
+
+const keyOf = (file: string, text: string): string => `${file}\0${text}`;
+
+/** Every non-test source but the helper: the helper owns these words, so it cannot hold them to itself. */
+function sources(): string[] {
+  const options = { excludeTests: true, excludeWireGenerated: true };
+  return files(SRC, ".ts", options)
+    .concat(files(SRC, ".tsx", options))
+    .filter((path) => relative(SRC, path).split("\\").join("/") !== "game/placeWords.ts");
+}
+
+/** The message a stray site fails with: its file and line, and the ALLOW line that would bless it. */
+function report(site: Site): string {
+  return (
+    `${site.file}:${String(site.line)}: t(${JSON.stringify(site.text)}) names a board place outside placeWords.ts; ` +
+    `move it onto the helper, or bless it in ALLOW in game/placeWords.test.ts: ` +
+    `{ file: ${JSON.stringify(site.file)}, text: ${JSON.stringify(site.text)}, why: "…" },`
+  );
+}
+
+describe("the place-words scan (#8028)", () => {
+  it("every place-worded t() literal lives in the helper or its allowlist", () => {
+    const allowed = new Set(ALLOW.map((entry) => keyOf(entry.file, entry.text)));
+    const stray = sources().flatMap((path) => {
+      const file = relative(SRC, path).split("\\").join("/");
+      const text = readFileSync(path, "utf8");
+      if (!text.includes("t(")) return [];
+      return sitesIn(file, text).filter((site) => !allowed.has(keyOf(site.file, site.text)));
+    });
+    expect(stray.map(report)).toEqual([]);
+  });
+
+  it("every allowlist entry still matches a site", () => {
+    const seen = new Set(
+      sources().flatMap((path) => {
+        const file = relative(SRC, path).split("\\").join("/");
+        const text = readFileSync(path, "utf8");
+        if (!text.includes("t(")) return [];
+        return sitesIn(file, text).map((site) => keyOf(site.file, site.text));
+      }),
+    );
+    expect(ALLOW.filter((entry) => !seen.has(keyOf(entry.file, entry.text))).map((entry) => `${entry.file}: t(${JSON.stringify(entry.text)}) matches no site any more`)).toEqual([]);
+  });
+
+  it("fails a hand-rolled place literal outside the helper", () => {
+    const planted = sitesIn("game/Probe.tsx", 'const label = t("Lane {lane}", { lane: formatNumber(lane) });');
+    expect(planted.map((site) => `${site.file}:${String(site.line)}`)).toEqual(["game/Probe.tsx:1"]);
+    expect(planted.map(report)).toEqual([
+      'game/Probe.tsx:1: t("Lane {lane}") names a board place outside placeWords.ts; move it onto the helper, or bless it in ALLOW in game/placeWords.test.ts: { file: "game/Probe.tsx", text: "Lane {lane}", why: "…" },',
+    ]);
+  });
+});

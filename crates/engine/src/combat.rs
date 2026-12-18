@@ -2893,9 +2893,13 @@ impl OwedHook for OwedAllyAttacked {
     const MARK: HookKind = HookKind::AllyAttacked;
 }
 
+/// R7759004: the work an `allyAttacks` run is reported to the fuzz's I18 as (R5453000).
+pub const ALLY_ATTACKS_WORK: &str = "@allyAttacks";
+
 /// R7759004: each card acting on the attacker's side with an `allyAttacks` hook, in R68's order, run at once
 /// with `whenAttacks`' facts and the attacker's id; nothing once the game has ended or the attacker is off
-/// the field.
+/// the field. Each run is reported to the fuzz's I18 as the other attack hooks are (R5453000), since the
+/// forecast reads no hook.
 fn run_ally_attacks(sink: &mut EngineSink<'_>, attacker_id: &str, target_id: &str, forced: bool) {
     let Some(attacker) = find_instance(sink.state, attacker_id).cloned() else {
         return;
@@ -2917,6 +2921,12 @@ fn run_ally_attacks(sink: &mut EngineSink<'_>, attacker_id: &str, target_id: &st
         else {
             continue;
         };
+        #[cfg(feature = "testkit")]
+        crate::testkit::seams::record_hook_run(
+            sink,
+            &holder.id,
+            crate::testkit::seams::HookRunKind::AttackHook(ALLY_ATTACKS_WORK),
+        );
         let mut data: IndexMap<String, Value> = IndexMap::new();
         data.insert("attackerId".to_string(), json!(attacker_id));
         data.insert("targetId".to_string(), json!(target_id));

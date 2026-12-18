@@ -136,6 +136,11 @@ mod tests {
         let card = s.hand(P1).into_iter().rev().find(|card| card.def_id == heroic).expect("made in hand");
         let play = s.plays_of(card.id.as_str()).into_iter().next().expect("a legal play");
         s.act(play, P1, "the awaited Heroic card");
+        // A built Heroic card's option may ask a follow-up (Lyra's zone); the trial takes the first offered.
+        while let Some(pending) = s.state().pending.clone() {
+            let first = pending.options.first().expect("an offered option").selection.clone();
+            s.answer(serde_json::json!([first]));
+        }
     }
 
     #[test]
@@ -166,7 +171,7 @@ mod tests {
         let awaited = heroic_of(&last_disciple(&s)).expect("a Heroic card");
         let other = crate::query::DISCIPLE_OF
             .iter()
-            .map(|(_, heroic)| *heroic)
+            .map(|(heroic, _)| *heroic)
             .find(|heroic| *heroic != awaited && *heroic != THE_LAST_HERO)
             .expect("another Heroic card");
         run_as(

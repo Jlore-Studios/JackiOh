@@ -12,8 +12,8 @@ use crate::query::HandSide;
 use crate::rng::Rng;
 use crate::state::{CardInstance, CostRule, EventStay, GameState, PlayRecord};
 use crate::wire::{
-    ActivationSource, AttackHealth, CardType, GameEvent, GameEventType, Keyword, ModeDecl, PlayerId,
-    PreviewValue, Rarity, Selection, Tag, TargetDecl, string_union,
+    ActivationSource, AttackHealth, CardType, GameEvent, GameEventType, Keyword, ModeDecl, ModePreview,
+    PlayerId, PreviewValue, Rarity, Selection, Tag, TargetDecl, string_union,
 };
 
 // The sink and the context
@@ -1020,7 +1020,11 @@ pub struct UnitTally {
 /// the board, so a count it would forget (R174) is not shown.
 pub type TallyHook = Arc<dyn for<'a> Fn(ConditionContext<'a>) -> Vec<UnitTally> + Send + Sync>;
 
-/// Builds a `ConditionHook`, a `PreviewHook` or a `TallyHook`.
+/// R7203050: the boards a hand card's declared choices would leave (`CardView.mode_preview`): a PURE READ
+/// that works each out on a copy of the state, showing only what both seats see.
+pub type ModePreviewHook = Arc<dyn for<'a> Fn(ConditionContext<'a>) -> Vec<ModePreview> + Send + Sync>;
+
+/// Builds a `ConditionHook`, a `PreviewHook`, a `ModePreviewHook` or a `TallyHook`.
 pub fn condition_hook<R: 'static>(
     f: impl for<'a> Fn(ConditionContext<'a>) -> R + Send + Sync + 'static,
 ) -> Arc<dyn for<'a> Fn(ConditionContext<'a>) -> R + Send + Sync> {
@@ -1228,6 +1232,9 @@ pub struct Script {
     pub condition_met: Option<ConditionHook>,
     /// R280: the card's formula's numbers now, which `view_for` shows as `preview` (§10.8).
     pub preview: Option<PreviewHook>,
+    /// R7203050: the board each set of choices declared with the play would leave, which `view_for` shows on
+    /// the viewer's own hand card as `modePreview` (§10.8).
+    pub mode_preview: Option<ModePreviewHook>,
     /// R2321000: the counts the card keeps on the field's Units, shown on them as `tallies` (§10.8).
     pub tallies: Option<TallyHook>,
     /// B3.2, R384: the card's Activate abilities, for the `activate` action while it acts on the field.
@@ -1869,6 +1876,10 @@ pub enum QuestGoal {
         by_print: Option<bool>,
     },
     CardsStolen {
+        count: i32,
+    },
+    /// R7783006.
+    Disenchants {
         count: i32,
     },
     PlayCosting {

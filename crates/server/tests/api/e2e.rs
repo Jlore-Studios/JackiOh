@@ -17,13 +17,14 @@ use jackioh_server::api::cors::is_origin_allowed;
 use jackioh_server::api::crypto::normalize_code;
 use jackioh_server::api::dev::is_dev;
 use jackioh_server::api::e2e::{
-    E2E_ACCOUNTS, E2E_INVITE_CODES, E2E_RESEED_PATH, E2EAccount, E2EInviteCodes, E2ESeedOptions,
-    seed_e2e_fixtures, seed_e2e_fixtures_with,
+    E2E_ACCOUNTS, E2E_INVITE_CODES, E2E_RATE_LIMITS_RESET_PATH, E2E_RESEED_PATH, E2EAccount, E2EInviteCodes,
+    E2ESeedOptions, seed_e2e_fixtures, seed_e2e_fixtures_with,
 };
 use jackioh_server::api::queue::e2e_seed_count;
 use jackioh_server::app::{self, App, now_ms};
 use jackioh_server::config::{
-    MAX_SAVED_DECKS, REDEMPTION_IDENTICAL_ERROR, SET_TRACK_FIRST_LEVEL, STARTER_CARDS,
+    API_REQUESTS_PER_MINUTE, MAX_SAVED_DECKS, REDEMPTION_IDENTICAL_ERROR, SET_TRACK_FIRST_LEVEL,
+    STARTER_CARDS,
 };
 use jackioh_server::db::fake::{E2eStoreOptions, FakeCatalog, create_e2e_store};
 use jackioh_server::db::store::{
@@ -835,6 +836,94 @@ mod r144_the_reseed_on_demand {
             let refused = app::load_server_env(&source).expect_err("no CODE_PEPPER");
             assert!(refused.to_string().contains("CODE_PEPPER"), "E2E={off:?}: {refused}");
         }
+    }
+}
+
+// R7887000
+
+mod r7887000_the_rate_limits_reset {
+    use super::*;
+
+    async fn spend_p1s_minute(app: &Arc<App>) {
+        for _ in 0..API_REQUESTS_PER_MINUTE {
+            let (status, _headers, body) =
+                call(app, "GET", "/api/auth/me", Some(p1().token), Value::Null).await;
+            assert_eq!(status, 200, "{body}");
+        }
+        let (status, _headers, body) = call(app, "GET", "/api/auth/me", Some(p1().token), Value::Null).await;
+        assert_eq!(status, 429, "the minute is spent: {body}");
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn r7887000_post_api_e2e_rate_limits_reset_gives_a_spent_fixture_account_its_whole_minute_again() {
+        let app = harness().await;
+        seed_e2e_fixtures(&app).await.expect("the reseed at boot");
+        spend_p1s_minute(&app).await;
+
+        let (status, _headers, _body) = call(&app, "POST", E2E_RESEED_PATH, None, Value::Null).await;
+        assert_eq!(status, 200);
+        let (status, _headers, _body) =
+            call(&app, "GET", "/api/auth/me", Some(p1().token), Value::Null).await;
+        assert_eq!(status, 429, "a reseed is no fresh minute");
+
+        let (status, _headers, body) =
+            call(&app, "POST", E2E_RATE_LIMITS_RESET_PATH, None, Value::Null).await;
+        assert_eq!(status, 200, "{body}");
+        assert!(body["cleared"].as_u64().is_some_and(|cleared| cleared >= 1), "{body}");
+        assert_eq!(app.limiter.size(), 0, "every key forgotten");
+        assert_eq!(app.limiter.rejected_keys(), 0, "every refusal forgotten");
+
+        spend_p1s_minute(&app).await;
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn r7887000_with_e2e_unset_the_reset_is_no_route_and_leaves_a_spent_minute_spent() {
+        let mut app = harness().await;
+        seed_e2e_fixtures(&app).await.expect("the reseed at boot");
+        spend_p1s_minute(&app).await;
+        Arc::get_mut(&mut app).expect("the harness hands back its only reference").env.e2e = false;
+
+        let (status, _headers, body) =
+            call(&app, "POST", E2E_RATE_LIMITS_RESET_PATH, None, Value::Null).await;
+        let (_, _, unknown) = call(&app, "POST", "/api/e2e/no-such-route", None, Value::Null).await;
+        assert_eq!(status, 404);
+        assert_eq!(body, unknown, "the same answer as a path nobody serves");
+        let (status, _headers, _body) =
+            call(&app, "GET", "/api/auth/me", Some(p1().token), Value::Null).await;
+        assert_eq!(status, 429, "nothing was reset");
+    }
+
+    fn before_spec_handler(source: &str) -> Option<&str> {
+        let start = source.find("on(\"before:spec\"")?;
+        let rest = &source[start..];
+        let end = rest.find("\n  });")?;
+        Some(&rest[..end])
+    }
+
+    #[test]
+    fn r7887000_every_e2e_spec_file_starts_by_resetting_the_rate_limits_at_this_path() {
+        let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../e2e/support/tasks/rateLimits.ts");
+        let reset = std::fs::read_to_string(path).expect("e2e/support/tasks/rateLimits.ts");
+        assert!(
+            reset.contains(&format!("E2E_RATE_LIMITS_RESET_PATH = \"{E2E_RATE_LIMITS_RESET_PATH}\"")),
+            "the suite resets the limits at the server's path"
+        );
+        let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../e2e/support/tasks/index.ts");
+        let tasks = std::fs::read_to_string(path).expect("e2e/support/tasks/index.ts");
+        let handler = before_spec_handler(&tasks).expect("index.ts registers a before:spec handler");
+        assert!(
+            handler.contains("await resetRateLimits("),
+            "before:spec resets the limits, or each spec spends the minute its shard's earlier specs left: {handler}"
+        );
+    }
+
+    #[test]
+    fn r7887000_the_handler_scan_finds_the_call_and_misses_one_outside_before_spec() {
+        let with = "  on(\"before:spec\", async () => {\n    stopQueued();\n    await resetRateLimits(origin);\n  });\n";
+        assert!(before_spec_handler(with).is_some_and(|handler| handler.contains("await resetRateLimits(")));
+        let after = "  on(\"before:spec\", async () => {\n    stopQueued();\n  });\n  on(\"after:spec\", async () => {\n    await resetRateLimits(origin);\n  });\n";
+        assert!(before_spec_handler(after).is_some_and(|handler| !handler.contains("resetRateLimits")));
+        assert_eq!(before_spec_handler("on(\"after:spec\", () => {});"), None);
     }
 }
 

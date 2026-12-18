@@ -237,9 +237,12 @@ pub fn linked_partner<'a>(state: &'a GameState, dead: &CardInstance) -> Option<&
     (mutual && partner.zone.z() == ZoneName::Field).then_some(partner)
 }
 
-/// R7770007: as `dead` dies, mark its linked partner destroyed.
+/// R7770007: as `dead` dies, mark its linked partner destroyed; R1839000: a Dormant partner is not reached.
 pub(crate) fn destroy_linked_partner(state: &mut GameState, dead: &CardInstance) {
-    if let Some(partner) = linked_partner(state, dead).cloned() {
+    if let Some(partner) = linked_partner(state, dead)
+        .filter(|partner| !crate::slumber::is_slumbering(partner))
+        .cloned()
+    {
         super::destroy::mark_destroyed(state, &partner);
     }
 }
@@ -454,6 +457,10 @@ pub fn move_to_any_zone(args: MoveToAnyZoneArgs) -> Effect {
                 to_lane: to.lane,
             });
         } else {
+            // R171, R73 (as a steal or a swap): each card of the moved pile enters its new side this turn.
+            for moved in crate::zones::zone_contents(ctx.state, to) {
+                crate::combat::enter_new_side(ctx, &moved, from.player);
+            }
             ctx.events.push(crate::wire::GameEvent::ControlChanged {
                 instance_id: card.id.clone(),
                 controller: to.player,
@@ -526,7 +533,7 @@ pub fn throw_lane_sigil(args: ThrowLaneSigilArgs) -> Effect {
 
 /// R7770010: the Units of `player`'s side in `lane`, its unit zone's top and a Unit standing in its backrow zone.
 fn units_in_lane(state: &GameState, player: PlayerId, lane: i32) -> Vec<CardInstance> {
-    [Row::Units, Row::Backrow]
+    crate::zones::BOTH_ROWS
         .into_iter()
         .filter_map(|row| crate::giga::occupant_at(state, ZoneSlot { player, row, lane }))
         .filter(|card| {
@@ -699,7 +706,7 @@ pub fn bulwark_zones(state: &GameState, anchor_id: &str) -> Vec<ZoneSlot> {
         .into_iter()
         .filter(|lane| (1..=crate::config::UNIT_ZONES).contains(lane))
         .flat_map(|lane| {
-            [Row::Units, Row::Backrow].map(|row| ZoneSlot {
+            crate::zones::BOTH_ROWS.map(|row| ZoneSlot {
                 player: at.player,
                 row,
                 lane,
@@ -723,7 +730,9 @@ fn bulwarked_ids(state: &GameState) -> Vec<String> {
                 && !anchors.contains(&card.id)
                 && !ids.contains(&card.id)
                 && (card.memory.contains_key(BULWARK_KEY)
-                    || (!card.vanilla && !crate::layers::is_immutable(state, card)))
+                    || (!card.vanilla
+                        && !crate::layers::is_immutable(state, card)
+                        && !crate::slumber::is_slumbering(card)))
             {
                 ids.push(card.id.clone());
             }
@@ -759,6 +768,7 @@ pub(crate) fn sync_bulwarks(state: &mut GameState) -> bool {
     for id in &marked {
         if !covered.contains(id)
             && let Some(card) = crate::state::find_instance_mut(state, id)
+            && !crate::slumber::is_slumbering(card)
         {
             card.memory.shift_remove(BULWARK_KEY);
             card.vanilla = false;

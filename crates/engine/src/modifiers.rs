@@ -434,6 +434,43 @@ pub fn add_launch_watch(
     )
 }
 
+/// R7783003.
+pub fn add_disenchant_watch(
+    sink: &mut EngineSink<'_>,
+    player: PlayerId,
+    resume: Resume,
+    label: &str,
+) -> PlayerModifier {
+    add_modifier(
+        sink,
+        player,
+        ModifierExpiry::Never,
+        ModifierKind::DisenchantWatch {
+            resume,
+            label: label.to_string(),
+        },
+    )
+}
+
+pub fn add_crit_watch(
+    sink: &mut EngineSink<'_>,
+    player: PlayerId,
+    resume: Resume,
+    label: &str,
+) -> PlayerModifier {
+    add_modifier(
+        sink,
+        player,
+        ModifierExpiry::Never,
+        ModifierKind::CritWatch {
+            resume,
+            label: label.to_string(),
+            turn: None,
+            answered: None,
+        },
+    )
+}
+
 /// B5 E28, R458: "For the rest of the game: at the start of your turn, …": re-enters `resume` each of
 /// `player`'s turn starts (`turn.rs`'s delayed stage), or ends with `at_end` (R1861002). `seq` numbers its id
 /// (`add_modifier`): R68's creation order.

@@ -5,6 +5,7 @@
 
 use jackioh_engine::effects::{StretchTripwireArgs, stretch_tripwire};
 use jackioh_engine::prelude::*;
+use jackioh_engine::zones::BOTH_ROWS;
 
 pub const ID: &str = "vainglorious-127";
 
@@ -36,7 +37,7 @@ fn base() -> Script {
 
 fn radiant() -> Script {
     Script {
-        cry: Some(hook(|_ctx| vec![wire(vec![Row::Units, Row::Backrow])])),
+        cry: Some(hook(|_ctx| vec![wire(BOTH_ROWS.to_vec())])),
         ..Script::default()
     }
 }

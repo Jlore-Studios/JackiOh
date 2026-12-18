@@ -26,7 +26,7 @@ use crate::wire::{
     ActionBody, AttackHealth, CardType, GameEvent, KeywordKind, PLAYER_IDS, PlayerId, Row, Tag, Zone,
     ZoneName, has_keyword, opponent_of,
 };
-use crate::zones::{OffFieldZone, active_units_of, card_at, slot_of, stands_in_backrow};
+use crate::zones::{BOTH_ROWS, OffFieldZone, active_units_of, card_at, slot_of, stands_in_backrow};
 
 /// A hero's block as a card may see it (§10.1), copied so a script cannot write through it.
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -497,7 +497,19 @@ pub fn lucky_on(state: &GameState, card: &CardInstance) -> i32 {
     let keywords = crate::layers::card_keywords(state, card);
     let lucky = crate::tuning::numbered_sum(&keywords, KeywordKind::Lucky).unwrap_or(0);
     let unlucky = crate::tuning::numbered_sum(&keywords, KeywordKind::Unlucky).unwrap_or(0);
-    lucky - unlucky
+    lucky - unlucky + player_lucky_of(state, card.controller)
+}
+
+/// R7783000: the Lucky the player's modifiers give their cards.
+pub fn player_lucky_of(state: &GameState, player: PlayerId) -> i32 {
+    state.players[player]
+        .mods
+        .iter()
+        .map(|modifier| match modifier.kind {
+            crate::state::ModifierKind::PlayerLucky { amount } => amount,
+            _ => 0,
+        })
+        .sum()
 }
 
 /// R5865312 (VG #80.5): whether the player has infinite luck for the game.
@@ -1047,7 +1059,7 @@ pub fn credit_used_this_turn(state: &GameState, player: PlayerId) -> bool {
 pub fn lane_is_empty(state: &GameState, lane: i32) -> bool {
     // R3546001: a lane a GIGA covers is no empty lane (`zones::is_empty` reads the cover).
     [PlayerId::P1, PlayerId::P2].into_iter().all(|player| {
-        [Row::Units, Row::Backrow]
+        BOTH_ROWS
             .into_iter()
             .all(|row| crate::zones::is_empty(state, crate::zones::ZoneSlot { player, row, lane }))
     })

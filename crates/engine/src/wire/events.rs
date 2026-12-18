@@ -1133,6 +1133,10 @@ pub enum GameEvent {
         player: PlayerId,
         instance_id: String,
         def_id: String,
+        /// R7783005: it left the leftmost slot; never `false`.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[cfg_attr(feature = "ts", ts(optional, type = "true"))]
+        leftmost: Option<bool>,
     },
     // Stinkyscape's Credits and Marketplace: a Resource is a hand card (R2250000), so its events are a
     // hand's.

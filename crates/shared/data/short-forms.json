@@ -537,6 +537,52 @@
         "en": "Flying, Ranged\nDormant until launched, never by hand. Holds Radiant Repeater mk5, Ultra Capacitor and Healing Capsule."
       }
     },
+    "stinkyscapeplus-t-terminus-starship-entropys-wake": {
+      "radiant": {
+        "en": "Flying, Ranged\nDormant until launched, never by hand. Holds Radiant Disintegrex, Flak mk4 and Flaming Rounds."
+      }
+    },
+    "stinkyscapeplus-t-terminus-starship-red-giant-requiem": {
+      "radiant": {
+        "en": "Flying, Ranged\nDormant until launched, never by hand. Holds Radiant Cannon mk5, Ultra Capacitor and Scorching Rounds."
+      }
+    },
+    "stinkyscapeplus-t-terminus-starship-nightfall-covenant": {
+      "radiant": {
+        "en": "Flying, Ranged\nDormant until launched, never by hand. Holds Radiant Flak mk5, Vamp Rounds and Venomous Rounds."
+      }
+    },
+    "stinkyscapeplus-t-terminus-starship-last-light": {
+      "radiant": {
+        "en": "Flying, Ranged\nDormant until launched, never by hand. Holds Radiant Navigation Unit, Hull Booster and Scourge Mortar mk4."
+      }
+    },
+    "stinkyscapeplus-t-terminus-starship-ashen-skiff": {
+      "radiant": {
+        "en": "Flying, Ranged\nDormant until launched, never by hand. Holds Radiant Mineral Launcher, Patcher Nanobots and Scourge Mortar mk5."
+      }
+    },
+    "stinkyscapeplus-t-terminus-starship-final-ferry": {
+      "base": {
+        "en": "Flying, Ranged\nDormant until launched, never by hand. Holds Starpiece Assembler mk3, Spacemine, Energy Booster, Shield Booster."
+      },
+      "radiant": {
+        "en": "Flying, Ranged\nDormant until launched, never by hand. Holds Radiant Starpiece Assembler mk3, Spacemine, Energy Booster, Shield Booster."
+      }
+    },
+    "stinkyscapeplus-t-terminus-starship-dusk-tender": {
+      "base": {
+        "en": "Flying, Ranged\nDormant until launched, never by hand. Holds Reality Stabilizer, AP Rounds, Noxious Rounds, Hull Repairer mk2."
+      },
+      "radiant": {
+        "en": "Flying, Ranged\nDormant until launched, never by hand. Holds Radiant Reality Stabilizer, AP Rounds, Noxious Rounds, Hull Repairer mk2."
+      }
+    },
+    "stinkyscapeplus-t-terminus-starship-cinder-barge": {
+      "radiant": {
+        "en": "Flying, Ranged\nDormant until launched, never by hand. Holds Radiant Beam mk3, Cannon mk3, Volcanic Rounds, Hull Repairer mk1."
+      }
+    },
     "felinorsvshumans-042": {
       "base": {
         "en": "Stack\nPlayable on either side.\nCry: If you played this on your side, it becomes a {stats}/{stats}. Destroy the Units beneath this.",
@@ -841,7 +887,7 @@
         "en": "Indestructible, Immutable, Immune to Spells\nAura: Marketplaces sell Items, Vainglorious cards.\nAura: Players gain {credits} Credits a turn, {killCredits} a kill."
       },
       "radiant": {
-        "en": "Indestructible, Immutable, Immune to Spells\nAura: Your Marketplace sells Items, Vainglorious cards. All gain {credits} Credits a turn, {killCredits} a kill; you {bonus}% more."
+        "en": "Indestructible, Immutable, Immune to Spells\nAura: Your Marketplace sells Items, Vainglorious cards. All gain {credits} Credits a turn, {killCredits} a kill; you {creditBonus}% more."
       }
     },
     "vainglorious-121": {
@@ -1012,10 +1058,10 @@
     },
     "vainglorious-200": {
       "base": {
-        "en": "Aura: Your leftmost card in hand can be Disenchanted for an effect by its type.\nQuest: Disenchant {disenchants|card|cards}.\nReward: Activate: Disenchant their leftmost card."
+        "en": "Aura: Your leftmost card in hand can be Disenchanted for an effect by its type.\nQuest: Disenchant 12 cards.\nReward: Activate: Disenchant their leftmost card."
       },
       "radiant": {
-        "en": "Aura: Your leftmost card in hand can be Disenchanted for an effect by type, Radiant.\nQuest: Disenchant {disenchants|card|cards}.\nReward: Activate: Disenchant their leftmost card."
+        "en": "Aura: Your leftmost card in hand can be Disenchanted for an effect by type, Radiant.\nQuest: Disenchant 8 cards.\nReward: Activate: Disenchant their leftmost card."
       }
     },
     "vainglorious-209": {

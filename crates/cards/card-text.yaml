@@ -7389,8 +7389,8 @@ stinkyscape-177: # Cloaking Module
     hurt: Cloak integrity compromised.
   zh:
     name: 隐形模块
-    base: 隐匿，不可变，星舰部件
-    radiant: 隐匿，不可变，法术免疫，星舰部件
+    base: 隐匿，星舰部件
+    radiant: 隐匿，法术免疫，星舰部件
 stinkyscape-t-dormant-starship: # Dormant Starship
   flavour: A hull of borrowed parts, dreaming of a sky it has never seen.
   voice:
@@ -10333,8 +10333,8 @@ stinkyscapeplus-t-terminus-starship-entropys-wake: # Entropy's Wake
     death: Order restored. Sadly.
   zh:
     name: 熵之尾迹
-    base: "飞行，远程\n休眠直到发射。它携带着分解者和高射炮mk4，且无法手动发射。"
-    radiant: "飞行，远程\n休眠直到发射。它携带着光辉分解者和光辉高射炮mk4，且无法手动发射。"
+    base: "飞行，远程\n休眠直到发射。它携带着分解者、高射炮mk4和烈焰弹，且无法手动发射。"
+    radiant: "飞行，远程\n休眠直到发射。它携带着光辉分解者、光辉高射炮mk4和光辉烈焰弹，且无法手动发射。"
 stinkyscapeplus-t-terminus-starship-red-giant-requiem: # Red Giant Requiem
   flavour: A funeral for a sun, with the sun in attendance.
   voice:
@@ -10343,8 +10343,8 @@ stinkyscapeplus-t-terminus-starship-red-giant-requiem: # Red Giant Requiem
     death: Sun sets. Curtain.
   zh:
     name: 红巨星安魂曲
-    base: "飞行，远程\n休眠直到发射。它携带着加农炮mk5和超级电容，且无法手动发射。"
-    radiant: "飞行，远程\n休眠直到发射。它携带着光辉加农炮mk5和光辉超级电容，且无法手动发射。"
+    base: "飞行，远程\n休眠直到发射。它携带着加农炮mk5、超级电容和灼热弹，且无法手动发射。"
+    radiant: "飞行，远程\n休眠直到发射。它携带着光辉加农炮mk5、光辉超级电容和光辉灼热弹，且无法手动发射。"
 stinkyscapeplus-t-terminus-starship-cold-exodus: # Cold Exodus
   flavour: Left in a hurry and in layers.
   voice:
@@ -10383,8 +10383,8 @@ stinkyscapeplus-t-terminus-starship-nightfall-covenant: # Nightfall Covenant
     death: Covenant void.
   zh:
     name: 夜幕盟约
-    base: "飞行，远程\n休眠直到发射。它携带着高射炮mk5和吸血弹，且无法手动发射。"
-    radiant: "飞行，远程\n休眠直到发射。它携带着光辉高射炮mk5和光辉吸血弹，且无法手动发射。"
+    base: "飞行，远程\n休眠直到发射。它携带着高射炮mk5、吸血弹和毒液弹，且无法手动发射。"
+    radiant: "飞行，远程\n休眠直到发射。它携带着光辉高射炮mk5、光辉吸血弹和光辉毒液弹，且无法手动发射。"
 stinkyscapeplus-t-terminus-starship-vacuum-psalm: # Vacuum Psalm
   flavour: A hymn nobody can hear, sung very loudly.
   voice:
@@ -10403,8 +10403,8 @@ stinkyscapeplus-t-terminus-starship-last-light: # Last Light
     death: Last light fades.
   zh:
     name: 最后的光
-    base: "飞行，远程\n休眠直到发射。它携带着导航单元和船体增强器，且无法手动发射。"
-    radiant: "飞行，远程\n休眠直到发射。它携带着光辉导航单元和光辉船体增强器，且无法手动发射。"
+    base: "飞行，远程\n休眠直到发射。它携带着导航单元、船体增强器和灾厄迫击炮mk4，且无法手动发射。"
+    radiant: "飞行，远程\n休眠直到发射。它携带着光辉导航单元、光辉船体增强器和光辉灾厄迫击炮mk4，且无法手动发射。"
 stinkyscapeplus-t-terminus-starship-ashen-skiff: # Ashen Skiff
   flavour: Small, patched, and somehow still the fastest way out.
   voice:
@@ -10413,8 +10413,8 @@ stinkyscapeplus-t-terminus-starship-ashen-skiff: # Ashen Skiff
     death: Sunk in ash.
   zh:
     name: 灰烬小艇
-    base: "飞行，远程\n休眠直到发射。它携带着矿物发射器和修补纳米机器人，且无法手动发射。"
-    radiant: "飞行，远程\n休眠直到发射。它携带着光辉矿物发射器和光辉修补纳米机器人，且无法手动发射。"
+    base: "飞行，远程\n休眠直到发射。它携带着矿物发射器、修补纳米机器人和灾厄迫击炮mk5，且无法手动发射。"
+    radiant: "飞行，远程\n休眠直到发射。它携带着光辉矿物发射器、光辉修补纳米机器人和光辉灾厄迫击炮mk5，且无法手动发射。"
 stinkyscapeplus-t-terminus-starship-final-ferry: # Final Ferry
   flavour: Every seat faces the window, for the view on the way out.
   voice:
@@ -10423,8 +10423,8 @@ stinkyscapeplus-t-terminus-starship-final-ferry: # Final Ferry
     death: Ferry's sunk.
   zh:
     name: 最终渡船
-    base: "飞行，远程\n休眠直到发射。它携带着星件组装器mk3和太空雷，且无法手动发射。"
-    radiant: "飞行，远程\n休眠直到发射。它携带着光辉星件组装器mk3和光辉太空雷，且无法手动发射。"
+    base: "飞行，远程\n休眠直到发射。它携带着星件组装器mk3、太空雷、能量增强器和护盾增强器，且无法手动发射。"
+    radiant: "飞行，远程\n休眠直到发射。它携带着光辉星件组装器mk3、光辉太空雷、光辉能量增强器和光辉护盾增强器，且无法手动发射。"
 stinkyscapeplus-t-terminus-starship-dusk-tender: # Dusk Tender
   flavour: It keeps reality steady, mostly by glaring at it.
   voice:
@@ -10433,8 +10433,8 @@ stinkyscapeplus-t-terminus-starship-dusk-tender: # Dusk Tender
     death: Tender down.
   zh:
     name: 黄昏补给舰
-    base: "飞行，远程\n休眠直到发射。它携带着现实稳定器和穿甲弹，且无法手动发射。"
-    radiant: "飞行，远程\n休眠直到发射。它携带着光辉现实稳定器和光辉穿甲弹，且无法手动发射。"
+    base: "飞行，远程\n休眠直到发射。它携带着现实稳定器、穿甲弹、蚀毒弹和船体修复器mk2，且无法手动发射。"
+    radiant: "飞行，远程\n休眠直到发射。它携带着光辉现实稳定器、光辉穿甲弹、光辉蚀毒弹和光辉船体修复器mk2，且无法手动发射。"
 stinkyscapeplus-t-terminus-starship-cinder-barge: # Cinder Barge
   flavour: Hauls embers to wherever the fire went.
   voice:
@@ -10443,8 +10443,8 @@ stinkyscapeplus-t-terminus-starship-cinder-barge: # Cinder Barge
     death: Cinders scatter.
   zh:
     name: 余烬驳船
-    base: "飞行，远程\n休眠直到发射。它携带着光束炮mk3和加农炮mk3，且无法手动发射。"
-    radiant: "飞行，远程\n休眠直到发射。它携带着光辉光束炮mk3和光辉加农炮mk3，且无法手动发射。"
+    base: "飞行，远程\n休眠直到发射。它携带着光束炮mk3、加农炮mk3、火山弹和船体修复器mk1，且无法手动发射。"
+    radiant: "飞行，远程\n休眠直到发射。它携带着光辉光束炮mk3、光辉加农炮mk3、光辉火山弹和光辉船体修复器mk1，且无法手动发射。"
 stinkyscapeplus-t-terminus-starship-grave-horizon: # Grave Horizon
   flavour: Mines the sky ahead so nothing follows it home.
   voice:
@@ -10473,8 +10473,8 @@ stinkyscapeplus-t-terminus-starship-cold-sun: # Cold Sun
     death: Sun goes dark.
   zh:
     name: 寒冷太阳
-    base: "飞行，远程\n休眠直到发射。它携带着机缘制造者和光束炮mk4，且无法手动发射。"
-    radiant: "飞行，远程\n休眠直到发射。它携带着光辉机缘制造者和光辉光束炮mk4，且无法手动发射。"
+    base: "飞行，远程\n休眠直到发射。它携带着机缘制造者和光束炮mk5，且无法手动发射。"
+    radiant: "飞行，远程\n休眠直到发射。它携带着光辉机缘制造者和光辉光束炮mk5，且无法手动发射。"
 stinkyscapeplus-t-terminus-starship-final-harvest: # Final Harvest
   flavour: Takes the last ice in the system, and the last word too.
   voice:
@@ -14521,8 +14521,8 @@ vainglorious-119: # Soulfire
     cast: Soul ablaze!
   zh:
     name: "灵魂之火"
-    base: "闪回\n分解。\n造成{damage}点伤害。从墓地施放时造成两倍伤害。"
-    radiant: "闪回\n分解。\n造成{damage}点伤害。从墓地施放时造成两倍伤害。"
+    base: "分解，闪回\n造成{damage}点伤害。从墓地施放时造成两倍伤害。"
+    radiant: "分解，闪回\n造成{damage}点伤害。从墓地施放时造成两倍伤害。"
 vainglorious-120: # Rivershop
   flavour: The river carries gold downstream, and the shopkeeper nets every coin.
   voice:
@@ -15044,7 +15044,7 @@ vainglorious-177: # Malene
   zh:
     name: "玛琳"
     base: "闪回\n英勇：光之丝带、暗影触须、皇家赦免或邪恶冒险。\n当你闪回这张牌时，它变为强力。\n光之丝带：对场上或其手牌中的4个随机敌方单位造成4点伤害。冻结存活者。\n暗影触须：对场上或其手牌中的4个随机敌方单位造成4点伤害。存活者获得脆弱。\n皇家赦免：获得+4/+4和圣盾。\n邪恶冒险：获得复生，并发现另一项作为亡语获得。"
-    radiant: "闪回\n分解。\n英勇：光之丝带、暗影触须、皇家赦免或邪恶冒险。\n当你闪回这张牌时，它变为强力。\n光之丝带：对场上或其手牌中的4个随机敌方单位造成4点伤害。冻结存活者。\n暗影触须：对场上或其手牌中的4个随机敌方单位造成4点伤害。存活者获得脆弱。\n皇家赦免：获得+4/+4和圣盾。\n邪恶冒险：获得复生，并发现另一项作为亡语获得。"
+    radiant: "分解，闪回\n英勇：光之丝带、暗影触须、皇家赦免或邪恶冒险。\n当你闪回这张牌时，它变为强力。\n光之丝带：对场上或其手牌中的4个随机敌方单位造成4点伤害。冻结存活者。\n暗影触须：对场上或其手牌中的4个随机敌方单位造成4点伤害。存活者获得脆弱。\n皇家赦免：获得+4/+4和圣盾。\n邪恶冒险：获得复生，并发现另一项作为亡语获得。"
 vainglorious-178: # Manor Attendant
   flavour: She dusts the portraits and remembers who left the manor angry.
   voice:
@@ -15319,24 +15319,24 @@ vainglorious-200: # In Pursuit of Arcane Dust
     cast: Dust it all!
   zh:
     name: "追寻奥术之尘"
-    base: "光环：你手牌中最左边的牌可以被分解，按其类型产生效果：法术施放一张法力值消耗为({spellCost})的随机法术；单位召唤一个突袭衍生物；陷阱使你的对手弃掉{discards}张牌；场地法术将一张幸运币置入你的手牌；场地陷阱使你手牌中的一张随机牌变为光辉；其他类型则随机触发以上效果中的另一项。\n任务：分解{disenchants}张牌。\n奖励：获得“激活：分解你对手手牌中最左边的牌。”"
-    radiant: "光环：你手牌中最左边的牌可以被分解，按其类型产生效果：法术施放一张法力值消耗为({spellCost})的随机法术；单位召唤一个光辉突袭衍生物；陷阱使你的对手弃掉{discards}张牌；场地法术将一张光辉幸运币置入你的手牌；场地陷阱使你手牌中的一张随机牌变为光辉并将其强化{buffs}次；其他类型则随机触发以上效果中的另一项。\n任务：分解{disenchants}张牌。\n奖励：获得“激活：分解你对手手牌中最左边的牌。”"
+    base: "光环：你手牌中最左边的牌可以被分解，按其类型产生效果：法术施放一张法力值消耗为({spellCost})的随机法术；单位召唤一个突袭衍生物；陷阱使你的对手弃掉{discards}张牌；场地法术将一张幸运币置入你的手牌；场地陷阱使你手牌中的一张随机牌变为光辉；其他类型则随机触发以上效果中的另一项。\n任务：分解12张牌。\n奖励：获得“激活：分解你对手手牌中最左边的牌。”"
+    radiant: "光环：你手牌中最左边的牌可以被分解，按其类型产生效果：法术施放一张法力值消耗为({spellCost})的随机法术；单位召唤一个光辉突袭衍生物；陷阱使你的对手弃掉{discards}张牌；场地法术将一张光辉幸运币置入你的手牌；场地陷阱使你手牌中的一张随机牌变为光辉并将其强化{buffs}次；其他类型则随机触发以上效果中的另一项。\n任务：分解8张牌。\n奖励：获得“激活：分解你对手手牌中最左边的牌。”"
 vainglorious-201: # Learning to Spell
   flavour: Every fallen foe is another word in the vocabulary.
   voice:
     cast: Spell it out!
   zh:
     name: "学习施法"
-    base: "光环：你的法术每再消灭{kills}个单位，获得法术伤害+1。\n激活：将一张随机伤害法术置入你的手牌。"
-    radiant: "光环：你的法术每再消灭{kills}个单位，获得法术伤害+1。\n激活：将一张随机光辉伤害法术置入你的手牌。"
+    base: "你的法术每再消灭{kills}个单位，获得法术伤害+1。\n激活：将一张随机伤害法术置入你的手牌。"
+    radiant: "你的法术每再消灭{kills}个单位，获得法术伤害+1。\n激活：将一张随机光辉伤害法术置入你的手牌。"
 vainglorious-202: # Paper Weights
   flavour: Heavy enough to hold your luck down when the wind picks up.
   voice:
     cast: Weigh the odds.
   zh:
     name: "纸镇"
-    base: "光环：你每再消灭{kills}个单位，你的一方获得幸运+1。\n激活：将一张随机运气类牌置入你的手牌。"
-    radiant: "光环：你每再消灭{kills}个单位，你的一方获得幸运+1。\n激活：将一张随机光辉运气类牌置入你的手牌。"
+    base: "你每再消灭{kills}个单位，你的一方获得幸运+1。\n激活：将一张随机运气类牌置入你的手牌。"
+    radiant: "你每再消灭{kills}个单位，你的一方获得幸运+1。\n激活：将一张随机光辉运气类牌置入你的手牌。"
 vainglorious-203: # Snom Bunny Water
   flavour: One sip and the bunny multiplies. Nobody knows what is in the bottle.
   voice:

@@ -63,6 +63,7 @@ export type { LibraryView } from "./generated/LibraryView.ts";
 export type { MarketOfferView } from "./generated/MarketOfferView.ts";
 export type { MarketSaleView } from "./generated/MarketSaleView.ts";
 export type { MarketplaceView } from "./generated/MarketplaceView.ts";
+export type { ModePreview } from "./generated/ModePreview.ts";
 export type { ModifierView } from "./generated/ModifierView.ts";
 export type { MulliganView } from "./generated/MulliganView.ts";
 export type { Param } from "./generated/Param.ts";

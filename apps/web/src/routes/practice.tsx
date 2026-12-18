@@ -101,7 +101,7 @@ import { createCoachTracker, silentScript, type CoachTracker } from "../tutorial
 import { TutorialHud } from "../tutorial/TutorialHud.tsx";
 import { TutorialPath } from "../tutorial/TutorialPath.tsx";
 import { TutorialResult } from "../tutorial/TutorialResult.tsx";
-import { getStored, setStored } from "../net/storage.ts";
+import { readStoredJson, setStored } from "../net/storage.ts";
 
 /** The dev handle exists only outside a production build, like `window.__jackioh`. */
 const DEV_ONLY = import.meta.env.MODE !== "production";
@@ -197,29 +197,20 @@ function pacingFor(params: PracticeParams): PracticePacing {
 type StoredSetup = { difficulty?: Difficulty; deck?: string; leanSet?: LeanPick; format?: FormatPick };
 
 function readStoredSetup(): StoredSetup {
-  try {
-    const raw = getStored(PRACTICE_SETUP_KEY);
-    if (raw === null) return {};
-    const parsed: unknown = JSON.parse(raw);
-    if (typeof parsed !== "object" || parsed === null) return {};
-    const { difficulty, deck, leanSet, leanNewest, format } = parsed as {
-      difficulty?: unknown;
-      deck?: unknown;
-      leanSet?: unknown;
-      leanNewest?: unknown;
-      format?: unknown;
-    };
-    const lean = isLeanPick(leanSet) ? leanSet : leanNewest === true ? LEAN_NEWEST : undefined;
-    return {
-      ...(isDifficulty(difficulty) ? { difficulty } : {}),
-      ...(typeof deck === "string" && isDeckValue(deck) ? { deck } : {}),
-      ...(lean === undefined ? {} : { leanSet: lean }),
-      ...(isFormatPick(format) ? { format } : {}),
-    };
-  } catch {
-    // A private window, blocked site data or malformed JSON: nothing is remembered.
-    return {};
-  }
+  // A private window, blocked site data or malformed JSON: nothing is remembered.
+  return readStoredJson<StoredSetup>(
+    PRACTICE_SETUP_KEY,
+    ({ difficulty, deck, leanSet, leanNewest, format }) => {
+      const lean = isLeanPick(leanSet) ? leanSet : leanNewest === true ? LEAN_NEWEST : undefined;
+      return {
+        ...(isDifficulty(difficulty) ? { difficulty } : {}),
+        ...(typeof deck === "string" && isDeckValue(deck) ? { deck } : {}),
+        ...(lean === undefined ? {} : { leanSet: lean }),
+        ...(isFormatPick(format) ? { format } : {}),
+      };
+    },
+    () => ({}),
+  );
 }
 
 function writeStoredSetup(

@@ -443,7 +443,7 @@ export const KEYWORD_VISUALS: Readonly<Record<KeywordKind, KeywordVisual>> = {
     numbered: true,
     onField: true,
   },
-  // R7760020: a hand keyword, as Tradable is; a Unit that prints it carries it onto the field, where it does nothing.
+  // R7760020: a hand keyword, as Tradable is; on the field it does nothing.
   Disenchant: {
     layer: "glyph",
     priority: 49,

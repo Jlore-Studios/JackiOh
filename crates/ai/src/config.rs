@@ -118,12 +118,18 @@ pub const AI_FINALIST_RESERVE_DIVISOR: usize = 2;
 /// roll or move the seat's library once every finalist loses on every world it was scored on; each is paid
 /// from the nodes left, so the decision's budget binds first (at `AI_BUDGET`, 12 worlds in all). Without a
 /// cap, a "no limit" budget would sample forever. A plain const since `AiSearch` derives `Eq`. Deal screen
-/// (400 games): inconclusive, edge 0.01 (−0.004 to 0.024), 2 decided; the scene tests settle it (R4319000).
+/// of R7066000 as a whole (400 games): inconclusive, edge 0.01 (−0.004 to 0.024), 2 decided. #7885, the
+/// extra worlds alone at 0: fork screen on improve-dev, 200 trunk games, 9 forks, 4 live, edge 0.0 (-0.053
+/// to +0.053) vs control a48ea080a: inconclusive (R4319000). So it stays 9, settled by the scene tests.
 pub const AI_LOST_EXTRA_WORLDS: usize = 9;
 
 /// R5865501: the reseeded copies of each world a lethal line must also win on when a chance crit could roll
 /// on its way (`lethal::wins_on`): a line that leans on a crit of odds p passes about p^(worlds × (1 + this)),
-/// at `AI_BUDGET`'s 3 worlds p^15, so a sure crit's lethal is taken and a coin flip's is not. Unscreened.
+/// at `AI_BUDGET`'s 3 worlds p^15, so a sure crit's lethal is taken and a coin flip's is not. #7713, at 2:
+/// fork screen on improve-dev (--extend), stopped at 472 of 2,000 trunk games, 0 forks, 0 live vs control
+/// 343272e49: inconclusive (R4319000). At 6: fork screen on improve-dev, 200 trunk games, 0 forks, 0 live,
+/// edge 0.0 (-1.0 to +1.0) vs control 343272e49: inconclusive (R4319000). So it stays 4, held by the
+/// `r5865501_` scenes in `tests/ai/crit.rs` (a sure crit's lethal taken, a coin flip's refused).
 pub const AI_CRIT_LETHAL_RESEEDS: usize = 4;
 
 /// R5865501: what a reseeded copy's seed adds to its world's before the copy's number.
@@ -250,9 +256,10 @@ pub struct AiSearch {
     /// of the eight, which opens none; a listed card that opens one joins them. R7320000: and two Spells whose
     /// play also gives mana back, so a step in it reads as a card spent and no more: Core #78 /fullsend
     /// (Replenish 3, every card (1) less this turn) and FvH #3 KY's Pocket Galaxy (every card in hand and deck
-    /// now costs (2); its Radiant face Replenishes all).
-    /// Test-pinned: Spells, and each Unit cheapens its scope alone on both faces (`DISCOUNT_SHAPES`); and each
-    /// card of the shape is here or in `DISCOUNT_WAIVED` (#7155).
+    /// now costs (2); its Radiant face Replenishes all). R8152000: and FvH #92 KY's Patented Log 2 Utility, a
+    /// Field Spell whose Aura counts a cost of (3) or more as its binary digits (its Radiant face only yours).
+    /// Test-pinned: Spells, and each Unit and Field Spell cheapens its scope alone on both faces
+    /// (`DISCOUNT_SHAPES`); and each card of the shape is here or in `DISCOUNT_WAIVED` (#7155).
     pub discount_def_ids: &'static [&'static str],
     /// R5679001, R6340000, R6402000, R6420000, R6495000: cards worth their Activate's use the turn they
     /// land (S+ #53 Laser Drill, S++ #1, #2 Starpiece Assemblers, #5 Mineral Launcher, #13 to #18 Miners,
@@ -299,6 +306,17 @@ pub struct AiSearch {
     /// Infinite Assault fuzz games emitted 375, the Drone loop the sweep timed out on 2,002), so shipped
     /// decks search as before (#4595).
     pub free_events: i32,
+    /// R8127000: cards whose Discovers each draw from the whole catalog (an empty query: every registered
+    /// definition, sorted and shuffled), each one a step's worth of `reduce` several times over: FvH #34
+    /// Half-True Craft a Card. A fused card holding one counts as it (R77).
+    /// Test-pinned: each opens a Discover with a resume hook on both faces.
+    pub catalog_discover_def_ids: &'static [&'static str],
+    /// R8127000: the nodes beyond its one a step pays for each `catalog_discover_def_ids` Discover it ran
+    /// (`simulate::announced_surcharge_nodes`).
+    pub catalog_discover_nodes: i32,
+    /// R8127000: the Discovers a cast of a `catalog_discover_def_ids` card counts when a step casts it without
+    /// playing it (a random recast answers them all inside the step): its base face's.
+    pub catalog_cast_discovers: i32,
     /// Opponent prompts auto-answered inside one simulated step before it counts as an error.
     pub max_auto_answers: i32,
     /// R4447000: the most steps a finalist's replay on another determinization plays past the first step
@@ -428,6 +446,10 @@ pub const AI_SEARCH: AiSearch = AiSearch {
         // R7320000: unscreened, as R5224002's listing; enabling_spells.rs's r7320000_ tests settle it.
         "core-078",
         "felinorsvshumans-003",
+        // R8152000: forced pairs (stats --force, games 1-100), the holder 50.0% -> 52.0%, paired +0.020
+        // (-0.008 to +0.048), 2 decided (2–0) vs control 0f9b698ab: inconclusive (R4319000); discount_lines.rs's
+        // r8152000_ tests settle it.
+        "felinorsvshumans-092",
     ],
     // R5679001, R6340000, R6420000, R6495000: unscreened, as R5224002's listing; discount_lines.rs's
     // r5679001_, r6340000_, r6420000_ and r6495000_ tests settle it.
@@ -466,6 +488,12 @@ pub const AI_SEARCH: AiSearch = AiSearch {
     // R5679003: 100 until #5679.
     events_per_node: 4,
     free_events: 1_000,
+    // R8127000: unscreened, as R5224002's listing: only a listed card's Discovers and its recasts are
+    // re-priced; heavy_steps.rs's r8127000_ tests settle it. A step that opens one took 0.32 to 0.37 ms on
+    // the builder's runner against 0.045 ms for an ordinary play: about eight steps, so seven more nodes.
+    catalog_discover_def_ids: &["felinorsvshumans-034"],
+    catalog_discover_nodes: 7,
+    catalog_cast_discovers: 2,
     max_auto_answers: 8,
     // R4697000: 3, as R4447000's tests replay. At 0 a replay cut where its world drew other cards than the
     // line's ended its turn there, which R4608000 read as evidence against a win every draw gives; the
@@ -638,7 +666,11 @@ const VG_B_ACTIVATE: &str = "a one-step Activate (a Freeze, a keyword, a cast or
 
 /// #7774 (slice VG-L): its Activate came after its set's last sweep, so no sweep has flagged it.
 const VG_L_ACTIVATE: &str = "unjudged: its Activate came in #7774 (2026-12-16), after its set's last sweep \
-     (#5865's of 2026-12-15), so no sweep flag lists it yet";
+     (sweep-2026-12-15.md), so no sweep flag lists it yet";
+
+/// R7783004 to R7783008: wave 1 slice VG-U's (#7783) Field Spells, whose Activates came after #5865's sweep.
+const VG_U_ACTIVATE: &str = "unjudged: a one-step Activate (a card added to hand, or #200's reward moving a card) \
+     that came after sweep-2026-12-15.md; the sweep is the release's";
 
 /// Test-pinned: sorted by id, each reason given, no listed card, an Activate on each face; and every
 /// catalog card with an Activate on each face is listed or here.
@@ -981,7 +1013,7 @@ pub const ACTIVATION_LINE_WAIVED: &[(&str, &str)] = &[
     ("stinkyscapeplusplus-022", CLEARED_2026_12_08),
     (
         "vainglorious-004-4",
-        "unjudged: its Activate Attack came in #7780 (2026-12-16), after #5865's sweep of 2026-12-15, so no sweep flag lists it yet",
+        "unjudged: its Activate Attack came in #7780 (2026-12-16), after sweep-2026-12-15.md, so no sweep flag lists it yet",
     ),
     (
         "vainglorious-011",
@@ -1099,47 +1131,55 @@ pub const ACTIVATION_LINE_WAIVED: &[(&str, &str)] = &[
         "vainglorious-089",
         "Hard plays it: #5865's sweep of 2026-12-15 (pass 1, 8 seeds a face), its Activate used 9 times in 5 plays and 12 playable turns (Radiant 1 in 1 and 3)",
     ),
+    (
+        "vainglorious-097-2",
+        "unjudged: #7782's build-a-companion, a token with no sweep yet (sweep-2026-12-15.md)",
+    ),
     ("vainglorious-108", VG_L_ACTIVATE),
     (
         "vainglorious-109",
-        "unjudged: its Activate came in #7775 (2026-12-16), after the set's last sweep; the AI's deck use waits for wave 2",
+        "unjudged: its Activate came in #7775 (2026-12-16), after the set's last sweep (sweep-2026-12-15.md); the AI's deck use waits for wave 2",
     ),
     ("vainglorious-116", VG_L_ACTIVATE),
     ("vainglorious-117", VG_L_ACTIVATE),
     (
         "vainglorious-126",
-        "unjudged: its Activate came in #7777 (2026-12-16), after its set's last sweep (#5865's of 2026-12-15), so no sweep flag lists it yet",
+        "unjudged: its Activate came in #7777 (2026-12-16), after its set's last sweep (sweep-2026-12-15.md), so no sweep flag lists it yet",
     ),
     ("vainglorious-134", VG_L_ACTIVATE),
     ("vainglorious-135", VG_L_ACTIVATE),
     ("vainglorious-152", VG_L_ACTIVATE),
     (
         "vainglorious-162",
-        "unjudged: its Activate came in #7777 (2026-12-16), after its set's last sweep (#5865's of 2026-12-15), so no sweep flag lists it yet",
+        "unjudged: its Activate came in #7777 (2026-12-16), after its set's last sweep (sweep-2026-12-15.md), so no sweep flag lists it yet",
     ),
+    ("vainglorious-170", VG_U_ACTIVATE),
     (
         "vainglorious-172",
-        "unjudged: its Activate Attack came in #7775 (2026-12-16), after the set's last sweep; the AI's deck use waits for wave 2",
+        "unjudged: its Activate Attack came in #7775 (2026-12-16), after the set's last sweep (sweep-2026-12-15.md); the AI's deck use waits for wave 2",
     ),
     (
         "vainglorious-180",
-        "unjudged: its Activate came in #7776 (2026-12-16), after its last sweep (#5865's of 2026-12-15), so no sweep flag lists it yet",
+        "unjudged: its Activate came in #7776 (2026-12-16), after its last sweep (sweep-2026-12-15.md), so no sweep flag lists it yet",
     ),
     (
         "vainglorious-183",
-        "unjudged: its Activate came in #7776 (2026-12-16), after its last sweep (#5865's of 2026-12-15), so no sweep flag lists it yet",
+        "unjudged: its Activate came in #7776 (2026-12-16), after its last sweep (sweep-2026-12-15.md), so no sweep flag lists it yet",
     ),
     (
         "vainglorious-191",
-        "unjudged: its Activate came in #7776 (2026-12-16), after its last sweep (#5865's of 2026-12-15), so no sweep flag lists it yet",
+        "unjudged: its Activate came in #7776 (2026-12-16), after its last sweep (sweep-2026-12-15.md), so no sweep flag lists it yet",
     ),
     (
         "vainglorious-199",
-        "unjudged: its Activate came in #7781 (2026-12-16), after its last sweep (2026-12-15), so no sweep flag lists it yet",
+        "unjudged: its Activate came in #7781 (2026-12-16), after its last sweep (sweep-2026-12-15.md), so no sweep flag lists it yet",
     ),
+    ("vainglorious-200", VG_U_ACTIVATE),
+    ("vainglorious-201", VG_U_ACTIVATE),
+    ("vainglorious-202", VG_U_ACTIVATE),
     (
         "vainglorious-215-7",
-        "unjudged: its Activates came in #7781 (2026-12-16), after its last sweep (2026-12-15), so no sweep flag lists it yet",
+        "unjudged: its Activates came in #7781 (2026-12-16), after its last sweep (sweep-2026-12-15.md), so no sweep flag lists it yet",
     ),
     ("vainglorious-216", VG_L_ACTIVATE),
 ];
@@ -1819,15 +1859,22 @@ pub const AI_EVAL: EvalWeights = EvalWeights {
     // counted an eighth of its 12/12, below its card in hand, and Hard played it in 2 of 30 playable
     // turns. Screen inconclusive (R4319000); its scene test holds at 0.75.
     slumber_turn_share: 0.75,
-    // R2380000: an untuned start, as #1886's are: an effect's wake at half.
+    // R2380000: an untuned start, as #1886's are: an effect's wake at half. #7953, at 0.75: starship_equip.rs's
+    // r4799003_ launch scene and miners.rs's Ice Miner Mk5 float scene fail, so it stays 0.5; its fork screen on
+    // improve-dev vs control df55b570d stopped unread at 11 of 200 trunk games (13 forks).
     slumber_waiting_share: 0.5,
-    // R2424000: an untuned start, as R2380000's shares are.
+    // R2424000: an untuned start, as R2380000's shares are. #7975, at 0.75: miners.rs's
+    // `ice_miner_mk5_yields_to_float_where_floating_scores_higher` and search.rs's
+    // `glowy_jelly_bean_is_cast_on_the_hand_unit_whose_radiant_face_adds_most` scenes fail, so it stays 0.5
+    // whatever a screen says; its fork screen on improve-dev (--extend) vs control 4b0e8a977 was stopped
+    // unread at 27 of 200 trunk games.
     death: 0.5,
     // R2477000: an untuned start, as R2424000's. At 1.0 Hard against Easy sat on its smoke floor of 16,
     // and #4448's screen at 1.0 was reverted.
     turn_hook: 0.5,
-    // R7319000: R5419000's three quarters a turn, read the other way (four firings at most). Unscreened; the
-    // r7319000_ scenes hold it.
+    // R7319000: R5419000's three quarters a turn, read the other way (four firings at most). #7951 at 1.0:
+    // reverted, as the backrow lesson's enemy-backrow then went unfound; its fork screen on improve-dev vs
+    // control 8e1371942 stopped unread at 21 of 200 trunk games. The r7319000_ scenes hold it.
     stay_turn_share: 0.75,
     // R5868000: 4 left the open-board scene at 4 of 6 seeds. With `yard_lines` and `AI_YARD_PROBES`: 400 games
     // on improve-dev, 199-201, edge -0.005 (-0.015 to 0.005), 1 decided (0-1), 4 diverged vs control 4e8e2fcc6:
@@ -2133,22 +2180,22 @@ pub const DISCOUNT_WAIVED: &[(&str, &str)] = &[
     ("vainglorious-079-1", DISCOUNT_UNFOUND),
     ("vainglorious-081-4", DISCOUNT_OFF_PLAY),
     ("vainglorious-093", DISCOUNT_OFF_PLAY),
-    ("vainglorious-097-1", VG_STUB_UNJUDGED),
-    ("vainglorious-097-2", VG_STUB_UNJUDGED),
+    ("vainglorious-097-1", DISCOUNT_OFF_PLAY),
+    ("vainglorious-097-2", DISCOUNT_OFF_PLAY),
     ("vainglorious-099", VG_STUB_UNJUDGED),
     ("vainglorious-100", VG_K_UNJUDGED),
     ("vainglorious-102", VG_K_UNJUDGED),
-    ("vainglorious-124", VG_STUB_UNJUDGED),
+    ("vainglorious-109", DISCOUNT_OFF_PLAY),
+    ("vainglorious-124", DISCOUNT_UNFOUND),
     ("vainglorious-128", VG_K_UNJUDGED),
-    ("vainglorious-129", VG_STUB_UNJUDGED),
     ("vainglorious-136", VG_STUB_UNJUDGED),
     ("vainglorious-139", VG_K_UNJUDGED),
     ("vainglorious-145", VG_STUB_UNJUDGED),
     ("vainglorious-173", DISCOUNT_UNFOUND),
     ("vainglorious-174", DISCOUNT_UNFOUND),
-    ("vainglorious-178", VG_STUB_UNJUDGED),
-    ("vainglorious-192", VG_STUB_UNJUDGED),
-    ("vainglorious-193", VG_STUB_UNJUDGED),
+    ("vainglorious-178", DISCOUNT_OFF_PLAY),
+    ("vainglorious-192", DISCOUNT_UNFOUND),
+    ("vainglorious-193", DISCOUNT_UNFOUND),
     ("vainglorious-218", VG_STUB_UNJUDGED),
 ];
 
@@ -2301,8 +2348,9 @@ pub const CLEAR_WAIVED: &[(&str, &str)] = &[
     ("vainglorious-078-2", CLEAR_UNLISTED),
     ("vainglorious-091", CLEAR_NO_REMOVAL),
     ("vainglorious-110", VG_K_UNJUDGED),
-    ("vainglorious-129", VG_STUB_UNJUDGED),
-    ("vainglorious-130", VG_STUB_UNJUDGED),
+    // R7783002: the ARAMs' "random Vainglorious Units" are summoned, not taken off the board.
+    ("vainglorious-129", CLEAR_NO_REMOVAL),
+    ("vainglorious-130", CLEAR_NO_REMOVAL),
     ("vainglorious-155", VG_STUB_UNJUDGED),
     ("vainglorious-156", VG_STUB_UNJUDGED),
     ("vainglorious-157", VG_STUB_UNJUDGED),
@@ -3068,7 +3116,7 @@ mod tests {
     /// R7036000: a `discount_def_ids` card's shape: a Spell (R4595002, R5224002), or a Unit that, played
     /// face-up beside `cheapened` and `full` (a hand entry each), prices the first lower and the second as
     /// before. `created`: `cheapened` is Created (R943); `stolen`: it started in the opponent's deck; `full`
-    /// is `None` for a Unit that cheapens every card.
+    /// is `None` for a Unit that cheapens every card. R8152000: or a Field Spell whose Aura does the same.
     enum DiscountShape {
         Spell,
         Unit {
@@ -3076,6 +3124,10 @@ mod tests {
             created: bool,
             stolen: bool,
             full: Option<&'static str>,
+        },
+        FieldSpell {
+            cheapened: &'static str,
+            full: &'static str,
         },
     }
 
@@ -3092,7 +3144,7 @@ mod tests {
         }
     }
 
-    const DISCOUNT_SHAPES: [(&str, DiscountShape); 12] = [
+    const DISCOUNT_SHAPES: [(&str, DiscountShape); 13] = [
         ("infiniteassault-072", DiscountShape::Spell),
         ("felinorsvshumans-034", DiscountShape::Spell),
         // The Trickster's Cry: the next Trap, Field Trap or Field Spell.
@@ -3144,6 +3196,14 @@ mod tests {
         // R7320000: /fullsend and KY's Pocket Galaxy.
         ("core-078", DiscountShape::Spell),
         ("felinorsvshumans-003", DiscountShape::Spell),
+        // R8152000: KY's Patented Log 2 Utility's Aura: a (3) or dearer cost as its binary digits.
+        (
+            "felinorsvshumans-092",
+            DiscountShape::FieldSpell {
+                cheapened: A_TRAP,
+                full: A_UNIT,
+            },
+        ),
     ];
 
     /// R7036000: `play_cost` (what `discount_played` reads) of the held cards at `cheapened` and `full`,
@@ -3154,14 +3214,15 @@ mod tests {
         shape: &DiscountShape,
         play: serde_json::Value,
     ) -> ((i32, i32), Option<(i32, i32)>) {
-        let DiscountShape::Unit {
-            cheapened,
-            created,
-            stolen,
-            full,
-        } = shape
-        else {
-            panic!("{id} is a Spell");
+        let (cheapened, created, stolen, full) = match shape {
+            DiscountShape::Unit {
+                cheapened,
+                created,
+                stolen,
+                full,
+            } => (cheapened, created, stolen, *full),
+            DiscountShape::FieldSpell { cheapened, full } => (cheapened, &false, &false, Some(*full)),
+            DiscountShape::Spell => panic!("{id} is a Spell"),
         };
         jackioh_cards::register_all();
         let mut hand = vec![
@@ -3200,11 +3261,13 @@ mod tests {
     #[test]
     fn r7036000_each_listed_discount_unit_cheapens_its_scope_alone_on_both_faces() {
         for (id, shape) in &DISCOUNT_SHAPES {
-            if matches!(shape, DiscountShape::Spell) {
-                continue;
-            }
+            let play = match shape {
+                DiscountShape::Spell => continue,
+                DiscountShape::Unit { .. } => json!({ "zone": 1 }),
+                DiscountShape::FieldSpell { .. } => json!({}),
+            };
             for radiant in [false, true] {
-                let ((was, now), full) = prices_around_a_play(id, radiant, shape, json!({ "zone": 1 }));
+                let ((was, now), full) = prices_around_a_play(id, radiant, shape, play.clone());
                 assert!(
                     now < was,
                     "{id} (radiant {radiant}) leaves its scope at ({was}), now ({now})"
@@ -3234,6 +3297,20 @@ mod tests {
                 now, was,
                 "set face-down (radiant {radiant}), the Trap stays at ({was})"
             );
+        }
+    }
+
+    /// R8152000, R5237011: KY's Patented Log 2 Utility played, a held (3) costs (2), 3 being two binary digits,
+    /// and a held (2) stays at (2), on either face.
+    #[test]
+    fn r8152000_log_2_utility_cheapens_a_held_three_and_keeps_a_two_on_both_faces() {
+        let (_, utility) = DISCOUNT_SHAPES
+            .iter()
+            .find(|(id, _)| *id == "felinorsvshumans-092")
+            .expect("listed");
+        for radiant in [false, true] {
+            let prices = prices_around_a_play("felinorsvshumans-092", radiant, utility, json!({}));
+            assert_eq!(prices, ((3, 2), Some((2, 2))), "radiant {radiant}");
         }
     }
 
@@ -3980,7 +4057,8 @@ mod tests {
     /// #7155: the shape of `discount_def_ids` and `DISCOUNT_WAIVED`: a cost word followed by "less", "to" or
     /// a "(N)" not followed by "more" or "or", or "reduce(s)" before a cost. Left out: the card's own price
     /// (no subject, or "this"), and the opponent's ("opponent" or "enemy" in the subject before any relative
-    /// word). Both of R5224002's arms count. No verb list (#5654's review). Blind spot: FvH #92.
+    /// word). Both of R5224002's arms count. No verb list (#5654's review). R8152000: or a cost word the clause
+    /// later says "count(s) as" of (FvH #92's binary digits: never above n for n ≥ 1, R5237011).
     fn cheapens(clause: &[String]) -> bool {
         const OPPONENT: [&str; 5] = ["opponent", "opponent's", "enemy", "enemies", "enemy's"];
         const RELATIVE: [&str; 4] = ["that", "which", "who", "whose"];
@@ -3995,11 +4073,15 @@ mod tests {
             if matches!(cost, "cost" | "costs") {
                 let next = clause.get(at + 1).map_or("", String::as_str);
                 let after = words.get(at + 2).copied().unwrap_or("");
-                let priced = if next.starts_with('(') {
-                    !matches!(after, "more" | "or")
-                } else {
-                    matches!(word(next), "less" | "to")
-                };
+                let counted = words[at + 1..]
+                    .windows(2)
+                    .any(|pair| matches!(pair[0], "count" | "counts") && pair[1] == "as");
+                let priced = counted
+                    || if next.starts_with('(') {
+                        !matches!(after, "more" | "or")
+                    } else {
+                        matches!(word(next), "less" | "to")
+                    };
                 let subject = &words[..at];
                 if priced && subject.first().is_some_and(|first| *first != "this") && !theirs(subject) {
                     return true;
@@ -4756,6 +4838,7 @@ mod tests {
             match shape {
                 DiscountShape::Spell => of_type("discount_def_ids", &[id], CardType::Spell),
                 DiscountShape::Unit { .. } => of_type("discount_def_ids", &[id], CardType::Unit),
+                DiscountShape::FieldSpell { .. } => of_type("discount_def_ids", &[id], CardType::FieldSpell),
             }
         }
         on_both_faces(
@@ -4779,6 +4862,14 @@ mod tests {
             has_start_of_turn,
         );
         of_type("ai_turn_trap_ids", AI_SEARCH.ai_turn_trap_ids, CardType::Trap);
+        // R8127000: a Cry that opens its first Discover and the resume hooks that open the rest; heavy_steps.rs's
+        // r8127000_ tests read the Discovers themselves.
+        on_both_faces(
+            "catalog_discover_def_ids",
+            AI_SEARCH.catalog_discover_def_ids,
+            "a Cry and resume hooks",
+            |script| script.cry.is_some() && !script.resume.is_empty(),
+        );
         on_both_faces(
             "AI_PLAGUE_BOMBS",
             AI_PLAGUE_BOMBS,

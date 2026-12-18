@@ -201,13 +201,15 @@ pub struct SweepStats {
     pub face: SweepFace,
     pub games: i32,
     pub drawn_games: i32,
+    /// R186: AI turn starts with the card affordable in hand, and its played turns those missed (R8153000).
     pub affordable_turns: i32,
     /// R6622000: 1 per game in which the AI seat drew the card as a cast-on-draw card and its cast resolved,
     /// so a card that never sits in a hand still has evidence. A zero count is left out of the line, so a
     /// line with none reads as it did before.
     #[serde(default, skip_serializing_if = "is_zero")]
     pub draw_cast_games: i32,
-    /// R2425000: AI turn starts on which `legal_actions` listed a play of the card from hand.
+    /// R2425000: AI turn starts on which `legal_actions` listed a play of the card from hand, and turns the
+    /// AI played it on that their start did not count (R8153000).
     #[serde(default)]
     pub playable_turns: i32,
     pub plays: i32,
@@ -251,9 +253,9 @@ pub struct SweepFirstFailure {
     pub error: Option<ThrownError>,
 }
 
-/// One card at one tier. `unswept` (`never_swept`): never once affordable in hand nor draw-cast (R6622000),
-/// so its games say nothing about whether the AI can play it (a report, not a ban flag). Derefs to its
-/// flattened stats.
+/// One card at one tier. `unswept` (`never_swept`): never once affordable in hand, draw-cast (R6622000) nor
+/// played (R8153000), so its games say nothing about whether the AI can play it (a report, not a ban flag).
+/// Derefs to its flattened stats.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct SweepResult {
@@ -667,14 +669,36 @@ pub fn record_sweep_play(stats: &mut SweepStats, before: &GameState, after: &Gam
     }
 }
 
+/// R6496000, R8153000: one game's marks: each played instance with the turn it landed, and the last turn each
+/// card counted affordable and playable, so a card counts each at most once a turn.
+#[derive(Default, Clone, Debug)]
+pub struct SweepMarks {
+    landed: IndexMap<String, i32>,
+    affordable: IndexMap<String, i32>,
+    playable: IndexMap<String, i32>,
+}
+
+impl SweepMarks {
+    pub fn is_empty(&self) -> bool {
+        self.landed.is_empty() && self.affordable.is_empty() && self.playable.is_empty()
+    }
+}
+
+/// Adds one to `count` unless `def_id` was already marked on `turn`, then marks it.
+fn count_once(marks: &mut IndexMap<String, i32>, def_id: &str, turn: i32, count: &mut i32) {
+    if marks.insert(def_id.to_string(), turn) != Some(turn) {
+        *count += 1;
+    }
+}
+
 /// R6496000: what a play and an Activate by the AI seat add to the sweep's counters. A `Play` of a tracked
-/// card counts in `plays` (`record_sweep_play`) and notes its instance with the turn it landed in `landed`;
-/// an `Activate` of a tracked card's instance counts in `uses`, and in `landed_uses` once when that
-/// instance was played this very turn. Any other action, and any action of the other seat, counts nowhere.
-/// Report only: no flag reads either counter.
+/// card counts in `plays` (`record_sweep_play`), notes its instance with the turn it landed, and counts that
+/// turn affordable and playable if its turn start did not (R8153000); an `Activate` of a tracked card's
+/// instance counts in `uses`, and in `landed_uses` once when that instance was played this very turn. Any
+/// other action, and any action of the other seat, counts nowhere. No flag reads `uses` or `landed_uses`.
 pub fn record_sweep_action(
     cards: &mut [SweepStats],
-    landed: &mut IndexMap<String, i32>,
+    marks: &mut SweepMarks,
     before: &GameState,
     after: &GameState,
     seat: PlayerId,
@@ -694,7 +718,19 @@ pub fn record_sweep_action(
                 && let Some(stats) = cards.iter_mut().find(|entry| entry.def_id == played_def)
             {
                 record_sweep_play(stats, before, after, ai_seat);
-                landed.insert(instance_id.clone(), before.turn);
+                marks.landed.insert(instance_id.clone(), before.turn);
+                count_once(
+                    &mut marks.affordable,
+                    &played_def,
+                    before.turn,
+                    &mut stats.affordable_turns,
+                );
+                count_once(
+                    &mut marks.playable,
+                    &played_def,
+                    before.turn,
+                    &mut stats.playable_turns,
+                );
             }
         }
         ActionBody::Activate { instance_id, .. } => {
@@ -703,7 +739,7 @@ pub fn record_sweep_action(
                 && let Some(stats) = cards.iter_mut().find(|entry| entry.def_id == used_def)
             {
                 stats.uses += 1;
-                if landed.shift_remove(instance_id.as_str()) == Some(before.turn) {
+                if marks.landed.shift_remove(instance_id.as_str()) == Some(before.turn) {
                     stats.landed_uses += 1;
                 }
             }
@@ -714,8 +750,13 @@ pub fn record_sweep_action(
 
 /// R2425000: one AI turn start, counted into each of `cards`: an affordable turn when `seat` holds an
 /// instance at an `effective_cost` within its mana, a playable turn when `legal_actions` lists a `Play` of
-/// one in hand (as `play_sweep_game` counts a play). Runs only when one is in hand.
-pub fn record_sweep_turn(cards: &mut [SweepStats], state: &GameState, seat: PlayerId) {
+/// one in hand (as `play_sweep_game` counts a play), each marked in `marks`. Runs only when one is in hand.
+pub fn record_sweep_turn(
+    cards: &mut [SweepStats],
+    marks: &mut SweepMarks,
+    state: &GameState,
+    seat: PlayerId,
+) {
     let mana = state.players[seat].mana.current;
     let hand = zone_cards(state, seat, OffFieldZone::Hand);
     if !cards
@@ -738,10 +779,20 @@ pub fn record_sweep_turn(cards: &mut [SweepStats], state: &GameState, seat: Play
         if hand.iter().any(|card| {
             card.def_id == stats.def_id && effective_cost(state, card, CostOptions::default()) <= mana
         }) {
-            stats.affordable_turns += 1;
+            count_once(
+                &mut marks.affordable,
+                &stats.def_id,
+                state.turn,
+                &mut stats.affordable_turns,
+            );
         }
         if playable.contains(&stats.def_id.as_str()) {
-            stats.playable_turns += 1;
+            count_once(
+                &mut marks.playable,
+                &stats.def_id,
+                state.turn,
+                &mut stats.playable_turns,
+            );
         }
     }
 }
@@ -800,10 +851,10 @@ pub fn record_sweep_draw_casts(
     }
 }
 
-/// R186, R6622000: whether these games hold no evidence of the card: never affordable in hand, and never
-/// draw-cast. The report's Unswept; pass 1's result and the verdict both read it.
+/// R186, R6622000, R8153000: whether these games hold no evidence of the card: never affordable in hand,
+/// never draw-cast and never played. The report's Unswept; pass 1's result and the verdict both read it.
 pub fn never_swept(stats: &SweepStats) -> bool {
-    stats.affordable_turns == 0 && stats.draw_cast_games == 0
+    stats.affordable_turns == 0 && stats.draw_cast_games == 0 && stats.plays == 0
 }
 
 /// R2425000: whether `after` is the first main-phase state of a new `seat` turn in a live game, so a
@@ -877,7 +928,7 @@ fn play_sweep_game(
     let mut raw_timeouts = 0;
     let mut capped_games = 0;
     let mut counted_turn: Option<i32> = None;
-    let mut landed: IndexMap<String, i32> = IndexMap::new();
+    let mut marks = SweepMarks::default();
     let mut slow_decisions = 0;
     let mut raw_slow_decisions = 0;
 
@@ -889,10 +940,10 @@ fn play_sweep_game(
                     record_sweep_draw_casts(&mut cards, before, after, ai_seat);
 
                     if sweep_turn_starts(&mut counted_turn, after, ai_seat) {
-                        record_sweep_turn(&mut cards, after, ai_seat);
+                        record_sweep_turn(&mut cards, &mut marks, after, ai_seat);
                     }
 
-                    record_sweep_action(&mut cards, &mut landed, before, after, seat, ai_seat, action);
+                    record_sweep_action(&mut cards, &mut marks, before, after, seat, ai_seat, action);
                 },
             )),
             ..MatchHooks::default()
@@ -1180,8 +1231,15 @@ fn numbers_of(stats: &SweepStats) -> String {
     } else {
         format!(", lost the game on {} play(s)", stats.losing_plays)
     };
+    // R6622000: a card that fires from the deck when drawn has this as its only evidence, so the line names it
+    // beside the affordable turns; none, and the line reads as it always did.
+    let drawn = if stats.draw_cast_games == 0 {
+        String::new()
+    } else {
+        format!(" (draw-cast in {} games)", stats.draw_cast_games)
+    };
     format!(
-        "affordable on {} turns and playable on {} over {} games, {played}{harm}{lost}",
+        "affordable on {} turns{drawn} and playable on {} over {} games, {played}{harm}{lost}",
         stats.affordable_turns, stats.playable_turns, stats.games
     )
 }

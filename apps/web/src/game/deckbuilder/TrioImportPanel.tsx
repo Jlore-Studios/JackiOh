@@ -33,6 +33,7 @@ import {
 } from "./testids.ts";
 import { TRIO_CODE_PREFIX, decodeTrioCode } from "./trioCode.ts";
 import { cardNames, cardsWord } from "./workshop.ts";
+import { decksWord } from "../countWords.ts";
 import { messageOf } from "../../net/errors.ts";
 
 export type TrioImportPanelProps = {
@@ -148,7 +149,7 @@ export default function TrioImportPanel(props: TrioImportPanelProps): ReactEleme
           <>
             <p className="ws-import-name">
               <strong>{decoded.name}</strong>
-              {` · ${filled === 1 ? t("{count} deck", { count: formatNumber(filled) }) : t("{count} decks", { count: formatNumber(filled) })}`}
+              {` · ${decksWord(filled)}`}
             </p>
             {decoded.nameFellBack ? <p>{t("The code's trio name couldn't be used, so the trio gets this one. You can rename it.")}</p> : null}
             <ol className="ws-import-slots">

@@ -51,7 +51,9 @@ import { currentCatalog } from "../game/currentCatalog.ts";
 import { faceModelIn, useFaceModel } from "../game/faces.ts";
 import { modeText } from "../game/modeText.ts";
 import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
+import { outcomesHiddenWord, outputsHiddenWord, parenGamesWord } from "../game/countWords.ts";
 import { foldForSearch } from "../i18n/searchFold.ts";
+import { USERNAME_MIN_LENGTH } from "../wire/serverConfig.ts";
 import { Icon } from "../icons/Icon.tsx";
 import {
   ApiRequestError,
@@ -136,6 +138,26 @@ import "./stats.css";
 const PERCENT_PLACES = 2;
 
 /**
+ * #7840: what the Cards table's Tier, Adjusted and Decisiveness headers mean, one sentence each. A header's tap
+ * sorts, so the sentence is the header's `title` for the pointer and the legend under the table for a finger (R654,
+ * R7324001, R4552003); both read it from here, so they cannot disagree. Functions, not constants: `t` reads the locale.
+ */
+function tierMeaning(): string {
+  return t("S needs a nerf and F a buff: S is above the band and sure of it, F below it and sure of it, and A to D are the band's quarters");
+}
+
+function adjustedMeaning(): string {
+  return t("50% plus how far drawing the card moves its deck's win rate beyond the average card's, counted only as far as its games bear out");
+}
+
+function decisivenessMeaning(typical: string): string {
+  return t(
+    "Decisiveness: how far playing a card typically moves your chance of winning, one way or the other; ± is the swing itself, not a margin of error. A typical card: {typical}.",
+    { typical },
+  );
+}
+
+/**
  * #4180: the module's catalog (`game/currentCatalog.ts`), read in a call, never at import: the page
  * sits behind `EngineGate` (`main.tsx`), so the module is in before any of these run.
  */
@@ -145,12 +167,20 @@ function catalog(): CardDefs {
 
 /** A drill-down row's game count, singular at 1. */
 function gamesParen(games: number): string {
-  return games === 1 ? t("({games} game)", { games: formatNumber(games) }) : t("({games} games)", { games: formatNumber(games) });
+  return parenGamesWord(games);
 }
 
 /** R711000: the players pager's label, the page grouped as every other amount the client prints. */
 export function playersPageLabel(page: number): string {
   return t("Page {page}", { page: formatNumber(page) });
+}
+
+const graphemes = new Intl.Segmenter(undefined, { granularity: "grapheme" });
+
+/** R1436, R6080000: whether a players search term reaches the username floor the server refuses below,
+ * read as the admin search reads a base: trimmed, NFKC, counted in grapheme clusters. */
+function playerSearchLongEnough(term: string): boolean {
+  return [...graphemes.segment(term.trim().normalize("NFKC"))].length >= USERNAME_MIN_LENGTH;
 }
 
 /** A card's name as the reader reads it: the catalog's Chinese for a reader of Chinese, else the server's own. */
@@ -694,11 +724,7 @@ function OutputsTable({
       )}
       {hidden > 0 && (
         <HiddenRowsNote
-          text={
-            hidden === 1
-              ? t("{count} output hidden: not enough games", { count: formatNumber(1) })
-              : t("{count} outputs hidden: not enough games", { count: formatNumber(hidden) })
-          }
+          text={outputsHiddenWord(hidden)}
           onShowAll={() => onRows("all")}
         />
       )}
@@ -841,11 +867,7 @@ function OutcomesTables({
       ))}
       {hidden > 0 && (
         <HiddenRowsNote
-          text={
-            hidden === 1
-              ? t("{count} outcome from another edition hidden", { count: formatNumber(1) })
-              : t("{count} outcomes from other editions hidden", { count: formatNumber(hidden) })
-          }
+          text={outcomesHiddenWord(hidden)}
           onShowAll={() => onRows("all")}
         />
       )}
@@ -1259,9 +1281,12 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
   );
 
 
-  // One request per pause in the typing, not one per keystroke.
+  // One request per pause in the typing, not one per keystroke, and none for a term under the username
+  // floor (R1436, R6080000): the server refuses it with a 400, so the box holds it and the table keeps its
+  // last answer. An empty box still promotes: it is the unfiltered list.
   useEffect(() => {
     if (playerSearch === playerQuery) return;
+    if (playerSearch.trim() !== "" && !playerSearchLongEnough(playerSearch)) return;
     const timer = window.setTimeout(() => {
       setPlayerQuery(playerSearch);
       setPlayerCursors([]);
@@ -2397,7 +2422,7 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
                       <th
                         scope="col"
                         className="stats-th stats-th--sortable"
-                        title={t("S needs a nerf and F a buff: S is above the band and sure of it, F below it and sure of it, and A to D are the band's quarters")}
+                        title={tierMeaning()}
                         aria-sort={cardsCol === "tier" ? (sortDir === "asc" ? "ascending" : "descending") : "none"}
                         onClick={() => handleSort("tier")}
                         onKeyDown={(e) => {
@@ -2413,7 +2438,7 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
                       <th
                         scope="col"
                         className="stats-th stats-th--sortable"
-                        title={t("50% plus how far drawing the card moves its deck's win rate beyond the average card's, counted only as far as its games bear out")}
+                        title={adjustedMeaning()}
                         aria-sort={cardsCol === "adjustedWinRate" ? (sortDir === "asc" ? "ascending" : "descending") : "none"}
                         onClick={() => handleSort("adjustedWinRate")}
                         onKeyDown={(e) => {
@@ -2430,10 +2455,7 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
                         <th
                           scope="col"
                           className="stats-th stats-th--sortable"
-                          title={t(
-                            "Decisiveness: how far playing a card typically moves your chance of winning, one way or the other; ± is the swing itself, not a margin of error. A typical card: {typical}.",
-                            { typical: decisivenessText(tiers?.decisiveness) },
-                          )}
+                          title={decisivenessMeaning(decisivenessText(tiers?.decisiveness))}
                           aria-sort={cardsCol === "decisiveness" ? (sortDir === "asc" ? "ascending" : "descending") : "none"}
                           onClick={() => handleSort("decisiveness")}
                           onKeyDown={(e) => {
@@ -2588,6 +2610,19 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
                   </tbody>
                 </table>
               </TableScroll>
+            )}
+            {!cardStatsLoading && !cardStatsError && filteredCards.length > 0 && view === "table" && (
+              <ul className="stats-sample-hint stats-cards-legend" data-testid={statsTestid.cardsLegend}>
+                <li data-testid={statsTestid.cardsLegendTier}>
+                  <strong>{t("Tier")}:</strong> {tierMeaning()}
+                </li>
+                <li data-testid={statsTestid.cardsLegendAdjusted}>
+                  <strong>{t("Adjusted")}:</strong> {adjustedMeaning()}
+                </li>
+                {visibleCols.decisiveness && (
+                  <li data-testid={statsTestid.cardsLegendDecisiveness}>{decisivenessMeaning(decisivenessText(tiers?.decisiveness))}</li>
+                )}
+              </ul>
             )}
           </>
         ),

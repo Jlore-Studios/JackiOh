@@ -20,6 +20,7 @@ import (
 	"testing"
 	"unicode"
 
+	"github.com/Jlore-Studios/JackiOh/bot/go/internal/cli"
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/config"
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/dashboard"
 	"github.com/Jlore-Studios/JackiOh/bot/go/internal/fakes"
@@ -939,6 +940,29 @@ func TestWorkflows_ItStartsTheNextLoopAndAScheduleRestartsAStoppedOne(t *testing
 	assertIn(t, "if: (success() || failure()) && steps.token.outputs.refused != 'true'", nxt)
 	assertIn(t, `gh workflow run bot-status.yml --repo "${REPO}" --ref "${REF}"`, nxt)
 	assertIn(t, "actions: write", workflowsJob(t, text, "refresh"))
+}
+
+// #7871: the loop step has a timeout of its own, under the job's, long enough for the loop and its
+// drain (`cli.LoopDrain`), so a loop that runs long fails its step and the hand-off still starts the
+// next loop; a job-level timeout would cancel the job and skip it. The hand-off is the step after.
+func TestWorkflows_TheLoopStepTimesOutBeforeTheJobSoTheHandOffRuns(t *testing.T) {
+	text := workflowsStatus(t)
+	refresh := workflowsJob(t, text, "refresh")
+	job := workflowsInt(t, workflowsSearch(t, `(?m)^    timeout-minutes: (\d+)$`, refresh, 1))
+	loopAt := strIndex(t, refresh, "- name: Sweep every five minutes")
+	handOffAt := strIndex(t, refresh, "- name: Start the next loop")
+	assertLess(t, loopAt, handOffAt)
+	loopStep := refresh[loopAt:handOffAt]
+	step := workflowsInt(t, workflowsSearch(t, `(?m)^        timeout-minutes: (\d+)$`, loopStep, 1))
+	loop := workflowsInt(t, workflowsSearch(t, `LOOP_SECONDS: "(\d+)"`, text, 1))
+	assertEqual(t, cli.LoopDrain, 180.0)
+	assertLess(t, loop+int(cli.LoopDrain), step*60) // the loop and its drain fit the step
+	assertLess(t, step, job)                        // the step's timeout comes first
+	assertEqual(t, []int{step, job}, []int{340, 345})
+	// Only the hand-off and the harness's own post steps come after the loop: nothing else to wait on.
+	assertEqual(t, strings.Count(refresh[handOffAt:], "- name: "), 1)
+	assertIn(t, "harness dashboard --sweep", loopStep)
+	assertIn(t, "if: (success() || failure())", refresh[handOffAt:])
 }
 
 func TestWorkflows_NoModelSecret(t *testing.T) {

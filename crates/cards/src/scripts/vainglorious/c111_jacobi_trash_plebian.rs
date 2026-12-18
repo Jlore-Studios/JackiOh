@@ -53,7 +53,6 @@ mod tests {
     const BODY: &str = "stand-in (1) 3/3";
 
     fn seated(radiant_face: bool) -> Scenario {
-        crate::register_all();
         scenario(json!({
             "p1": { "hand": [{ "def": ID, "radiant": radiant_face }, FILLER], "library": filler(4),
                     "field": [{ "def": BODY, "lane": 1 }], "mana": 10 },
@@ -96,7 +95,6 @@ mod tests {
 
     #[test]
     fn r7780003_teleport_beans_aimed_at_jacobi_passes_it_by() {
-        crate::register_all();
         let mut s = scenario(json!({
             "p1": { "hand": [TELEPORT_BEANS, FILLER], "library": filler(4), "mana": 10 },
             "p2": { "hand": [FILLER], "library": filler(4), "field": [{ "def": ID, "lane": 2 }] },

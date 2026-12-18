@@ -30,6 +30,7 @@ import { useHandSpring } from "./handSpring.ts";
 import { revealTestid } from "./reveal.ts";
 import { useSetting } from "../settings/index.ts";
 import { formatNumber, t } from "../i18n/i18n.ts";
+import { handPlace } from "./placeWords.ts";
 
 export type HandProps = {
   side: Side;
@@ -209,7 +210,7 @@ export default function Hand(props: HandProps): ReactElement {
       data-revealed={revealed && count > 0 ? "true" : undefined}
       data-hover-preview={yours ? (hoverPreviews ? "on" : "off") : undefined}
       data-marked={marked}
-      aria-label={side === "you" ? t("Your hand") : t("Enemy hand")}
+      aria-label={handPlace(side)}
       // R7363002: the keyboard's focus comes back here after a play.
       {...(side === "you" ? { [FOCUS_HOME]: "hand" } : {})}
     >

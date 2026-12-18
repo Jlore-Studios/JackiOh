@@ -57,7 +57,7 @@ begin
   raise notice 'OK (CHECK 1): all % public tables have RLS enabled', total;
 end $$;
 
-\echo '=== CHECK 2: the 91 tables of migrations 0001-0111 ==='
+\echo '=== CHECK 2: the 92 tables of migrations 0001-0117 ==='
 select count(*) as public_tables from pg_class c
   join pg_namespace n on n.oid = c.relnamespace
  where n.nspname = 'public' and c.relkind = 'r';
@@ -96,16 +96,17 @@ declare
   -- the totals' generation, stats_totals_generation (0105, R5364000), and the card totals' tallies,
   -- card_tallies (0106, R5366000), and the rolled-up card totals, card_rollups and card_thin_tallies
   -- (0107, R5368000), and the finished runs' run_daily (0108, R6027000), and the dashboard's figures by
-  -- day, admin_daily (0111, R6026000).
+  -- day, admin_daily (0111, R6026000), and the Bot API's bot_tokens (0117, R7858000).
   -- 0005, 0006, 0008, 0010, 0012, 0013, 0015, 0016, 0019, 0020, 0023, 0024, 0025, 0026, 0027, 0028,
   -- 0030, 0031, 0033, 0035, 0036, 0040, 0043, 0044, 0046, 0048, 0049, 0050, 0051, 0052, 0053, 0054,
   -- 0055, 0056, 0057, 0058, 0059, 0062, 0064, 0065, 0068, 0069, 0070, 0071, 0072, 0073, 0074, 0075,
   -- 0076 and 0079 add no table, 0082 drops custom_cards, which 0037 had added, and 0083, 0084, 0085, 0087, 0088 and
-  -- 0091 add none, nor do 0094, 0095, 0096, 0098, 0099, 0100, 0101, 0102, 0103, 0104, 0109 and 0110.
+  -- 0091 add none, nor do 0094, 0095, 0096, 0098, 0099, 0100, 0101, 0102, 0103, 0104, 0109, 0110, 0112,
+  -- 0113, 0114, 0115 and 0116.
   -- The three loadout tables stay after 0007, unread and unwritten (R254), so they are still expected
   -- here.
   expected constant text[] := array[
-    'account_cosmetics', 'action_timings', 'admin_actions', 'admin_daily', 'age_checks', 'blocks', 'bot_ratings', 'bots', 'card_cosmetic_picks',
+    'account_cosmetics', 'action_timings', 'admin_actions', 'admin_daily', 'age_checks', 'blocks', 'bot_ratings', 'bot_tokens', 'bots', 'card_cosmetic_picks',
     'card_cosmetics', 'card_proficiency', 'card_rollups', 'card_tallies', 'card_thin_tallies', 'card_totals',
     'cards', 'challenges',
     'chat_messages', 'chat_reports', 'code_attempts', 'collection', 'collection_grants', 'cosmetic_grants',
@@ -1134,25 +1135,34 @@ begin
 end $$;
 
 \echo '=== CHECK 20 (#1996): the queue readout and the refile sweep read only their window, each through its own index ==='
--- GET /api/queue/population runs tickets_recent_waits and results_count_since (src/db/pg.rs) on
--- every waiting client's poll, over the last QUEUE_READOUT_WINDOW_SECONDS, and the refile sweep
--- (api/retention.rs) runs game_records_unfiled over the last GAME_RECORD_REFILE_WINDOW_SECONDS. No
--- purge shortens the three tables, so each must reach its rows through an index on its time bound
--- (migration 0062). With sequential scans priced out, each plan must read none of the three whole
--- and must use its own index. The name is what matters: without 0062 the planner still avoids a
--- Seq Scan, through an index that only filters (tickets_pairing_scan_idx on status, which holds
--- every claimed ticket ever written) or one it reads whole (results_p2_ended_at_idx). Each probe is
--- pg.rs's query with its bounds as literals, the values a call binds.
+-- GET /api/queue/population runs queue_readout_counts (src/db/pg.rs), the one statement that answers
+-- what tickets_recent_waits and results_count_since did, on every waiting client's poll, over the
+-- last QUEUE_READOUT_WINDOW_SECONDS, and the refile sweep (api/retention.rs) runs game_records_unfiled
+-- over the last GAME_RECORD_REFILE_WINDOW_SECONDS. No purge shortens the three tables, so each must
+-- reach its rows through an index on its time bound (migration 0062). With sequential scans priced
+-- out, each plan must read none of the three whole and must use its own index. The name is what
+-- matters: without 0062 the planner still avoids a Seq Scan, through an index that only filters
+-- (tickets_pairing_scan_idx on status, which holds every claimed ticket ever written) or one it reads
+-- whole (results_p2_ended_at_idx). Each probe is pg.rs's query with its bounds as literals, the values
+-- a call binds; the combined readout statement is probed once per index it must use.
 do $$
 declare
   now_ms   constant bigint := (extract(epoch from clock_timestamp()) * 1000)::bigint;
   hour_ms  constant bigint := 3600 * 1000;      -- QUEUE_READOUT_WINDOW_SECONDS
   day_ms   constant bigint := 24 * 3600 * 1000; -- GAME_RECORD_REFILE_WINDOW_SECONDS
   grace_ms constant bigint := 10 * 60 * 1000;   -- GAME_RECORD_REFILE_GRACE_SECONDS
+  readout  text;
   probes    text[];
   plan_text text;
   line      text;
 begin
+  readout := format(
+    'select g.games, t.mode, t.enqueued_at, t.claimed_at
+       from (select count(*) as games from public.results
+             where ended_at >= to_timestamp(%s::double precision / 1000.0)) g
+       left join public.tickets t
+         on t.status = ''claimed'' and t.claimed_at >= to_timestamp(%s::double precision / 1000.0)
+       order by t.claimed_at, t.id', now_ms - hour_ms, now_ms - hour_ms);
   probes := array[
     array['tickets_claimed_at_idx', format(
       'select mode, enqueued_at, claimed_at from public.tickets
@@ -1161,6 +1171,8 @@ begin
     array['results_ended_at_idx', format(
       'select count(*) as games from public.results
         where ended_at >= to_timestamp(%s::double precision / 1000.0)', now_ms - hour_ms)],
+    array['tickets_claimed_at_idx', readout],
+    array['results_ended_at_idx', readout],
     array['matches_over_ended_at_idx', format(
       'select m.id from public.matches m
         where m.status = ''over'' and m.final_hash is not null
@@ -1184,7 +1196,7 @@ begin
       raise exception E'FAIL (CHECK 20): the query % serves does not use it:\n%', probes[i][1], plan_text;
     end if;
   end loop;
-  raise notice 'OK (CHECK 20): the readout''s two queries and the refile scan each read their window through % and read no table whole',
+  raise notice 'OK (CHECK 20): the readout''s combined statement, its two older queries and the refile scan each read their window through % and read no table whole',
     'tickets_claimed_at_idx, results_ended_at_idx and matches_over_ended_at_idx';
 end $$;
 

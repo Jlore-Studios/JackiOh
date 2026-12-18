@@ -110,7 +110,7 @@ mod tests {
         use super::*;
 
         #[test]
-        fn r4594003_three_radiant_drones_land_5_5() {
+        fn r4594003_three_radiant_drones_land_6_6() {
             let s = played(true, "uplink-radiant", json!([]));
             let drones = summon_stats(&s);
             assert_eq!(drones.len(), 3, "three Radiant Drones");

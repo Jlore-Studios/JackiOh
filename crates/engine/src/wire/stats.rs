@@ -430,7 +430,7 @@ impl RolledOutcome {
                 } else {
                     0.0
                 };
-                let dice = i32::try_from(kept.len()).unwrap_or(i32::MAX);
+                let dice = crate::capped_i32(kept.len());
                 let landed = 1.0 - (1.0 - each).powi(dice);
                 let (on, off) = if hit.from == hit.to {
                     (format!("Lands on {}", hit.from), format!("Misses {}", hit.from))
@@ -1893,7 +1893,7 @@ impl StatsTotals {
                     if other == card {
                         continue;
                     }
-                    let index = u32::try_from(index).unwrap_or(u32::MAX);
+                    let index = crate::capped_u32(index);
                     match total.co.get_mut(other) {
                         None => {
                             let first = FirstMet {
@@ -2222,8 +2222,8 @@ pub fn card_stats_of(totals: &StatsTotals, filter: &CardStatsFilter) -> CardStat
     choices.sort_by(|a, b| a.card.cmp(&b.card));
     CardStatsReport {
         filter: filter.clone(),
-        games: i32::try_from(games).unwrap_or(i32::MAX),
-        decks: i32::try_from(decks).unwrap_or(i32::MAX),
+        games: crate::capped_i32(games),
+        decks: crate::capped_i32(decks),
         cards,
         created,
         choices,
@@ -3047,7 +3047,7 @@ fn chaos_entry(table: Option<&[ChaosEffectDef]>, key: &str) -> (Option<ChaosGrou
             .iter()
             .filter(|earlier| earlier.group == ChaosGroup::Unique)
             .count();
-        i32::try_from(before + 1).unwrap_or(i32::MAX)
+        crate::capped_i32(before + 1)
     });
     (Some(entry.group), unique)
 }

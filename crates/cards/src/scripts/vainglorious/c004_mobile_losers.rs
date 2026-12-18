@@ -68,7 +68,6 @@ mod tests {
     const DECK: [&str; 4] = [FILLER, FILLER, FILLER, FILLER];
 
     fn cast(p1: Value, radiant_face: bool) -> Scenario {
-        crate::register_all();
         let mut side1 = merged(json!({ "library": DECK }), p1.clone());
         let mut hand = vec![json!({ "def": ID, "radiant": radiant_face }), json!(FILLER)];
         hand.extend(p1.get("hand").and_then(Value::as_array).cloned().unwrap_or_default());
@@ -109,7 +108,6 @@ mod tests {
 
     #[test]
     fn r7780000_a_locked_zone_is_passed_over() {
-        crate::register_all();
         let mut s = scenario(json!({
             "p1": { "hand": [ID, FILLER], "library": DECK },
             "p2": { "hand": [FILLER], "library": DECK },

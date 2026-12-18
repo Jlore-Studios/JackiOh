@@ -96,6 +96,16 @@ pub fn jlockeed_units() -> CardQuery {
     }
 }
 
+/// R7783002 (VG #129, #130): "random Vainglorious Units", the set's non-token Units; naming the set reaches
+/// them whether or not it ships (R1420).
+pub fn vainglorious_units() -> CardQuery {
+    CardQuery {
+        set: Some(OneOrMany::One(SetName::Vainglorious)),
+        type_: Some(OneOrMany::One(CardType::Unit)),
+        ..CardQuery::default()
+    }
+}
+
 /// R1862002: Stinkyscape's Weapon-tagged cards of `rarity`; naming the set reaches them whether or not
 /// it ships (R1420).
 pub fn weapons_of(rarity: Rarity) -> CardQuery {
@@ -111,6 +121,58 @@ pub fn weapons_of(rarity: Rarity) -> CardQuery {
 pub fn prime_cards() -> CardQuery {
     CardQuery {
         tags: Some(vec![Tag::Prime]),
+        ..CardQuery::default()
+    }
+}
+
+/// R7782000 (VG2's Disciple pairs): each Heroic card and the Disciple that prints "Disciple of" it, by catalog
+/// id, in the list's order.
+pub const DISCIPLE_OF: &[(&str, &str)] = &[
+    ("vainglorious-038", "vainglorious-179"),
+    ("vainglorious-044", "vainglorious-123"),
+    ("vainglorious-054", "vainglorious-124"),
+    ("vainglorious-069", "vainglorious-097"),
+    ("vainglorious-106", "vainglorious-107"),
+    ("vainglorious-177", "vainglorious-178"),
+    ("vainglorious-096-1", "vainglorious-096-2"),
+];
+
+/// R7782000: the Disciple of `heroic` (its catalog id), if it has one.
+pub fn disciple_of(heroic: &str) -> Option<&'static str> {
+    DISCIPLE_OF
+        .iter()
+        .find(|(of, _)| *of == heroic)
+        .map(|(_, disciple)| *disciple)
+}
+
+/// R7782000 (VG2): the non-token Heroic cards, from the sets that ship (R380, R1420).
+pub fn heroic_cards() -> CardQuery {
+    CardQuery {
+        tags: Some(vec![Tag::Heroic]),
+        ..CardQuery::default()
+    }
+}
+
+/// R7782000 (VG2): the non-token Disciples, from the sets that ship (R380, R1420).
+pub fn disciples() -> CardQuery {
+    CardQuery {
+        tags: Some(vec![Tag::Disciple]),
+        ..CardQuery::default()
+    }
+}
+
+/// R7782007 (VG #107 Professor's Pet): the Books that never harm their caster: the non-token Book Spells, from
+/// the sets that ship (R380, R1420), that deal no damage (R1748001), less Classic #29 Book of Vital Kill (it
+/// ends its caster's turn) and Classic+ #72 Book of Nerf (its Nerf may land on its caster's own).
+pub fn helpful_books() -> CardQuery {
+    CardQuery {
+        type_: Some(OneOrMany::One(CardType::Spell)),
+        tags: Some(vec![Tag::Book]),
+        deals_damage: Some(false),
+        exclude_def_id: Some(OneOrMany::Many(vec![
+            "classic-029".to_string(),
+            "classicplus-072".to_string(),
+        ])),
         ..CardQuery::default()
     }
 }
@@ -452,16 +514,6 @@ pub fn treant_ids() -> Vec<String> {
     pool_ids(&treants())
 }
 
-/// R7775004 (VG #109): the Vainglorious Units, the set's non-token Units; naming the set reaches them while it
-/// is held (R1420).
-pub fn vainglorious_units() -> CardQuery {
-    CardQuery {
-        set: Some(OneOrMany::One(SetName::Vainglorious)),
-        type_: Some(OneOrMany::One(CardType::Unit)),
-        ..CardQuery::default()
-    }
-}
-
 /// R7781006 (VG #122 Questing Adventurer): the Quests, every non-token Field Spell tagged Quest of the sets
 /// that ship (R380, R1420).
 pub fn quests() -> CardQuery {
@@ -486,24 +538,12 @@ pub fn disciples_of(rarity: Rarity) -> CardQuery {
 /// Each a part of the Disciples' pool: Hero's Journey's two draws.
 const DISCIPLE_RARITIES: [Rarity; 2] = [Rarity::Epic, Rarity::Legendary];
 
-/// R7781007: each Disciple and the Heroic card it is Disciple of (VG2's pairs), by catalog id. A Disciple's
-/// script names its Heroic card too; `tests/cross/catalog.rs` holds this table to the Disciple tag.
-pub const DISCIPLE_OF: &[(&str, &str)] = &[
-    ("vainglorious-097", "vainglorious-069"),
-    ("vainglorious-107", "vainglorious-106"),
-    ("vainglorious-123", "vainglorious-044"),
-    ("vainglorious-124", "vainglorious-054"),
-    ("vainglorious-178", "vainglorious-177"),
-    ("vainglorious-179", "vainglorious-038"),
-    ("vainglorious-096-2", "vainglorious-096-1"),
-];
-
 /// R7781007: the Heroic card `disciple` is Disciple of.
 pub fn heroic_of(disciple: &str) -> Option<&'static str> {
     DISCIPLE_OF
         .iter()
-        .find(|(id, _)| *id == disciple)
-        .map(|(_, heroic)| *heroic)
+        .find(|(_, id)| *id == disciple)
+        .map(|(heroic, _)| *heroic)
 }
 
 /// R7781012 (VG #96.1 The Last Hero's Static Lullaby): the "Elusive Terminus cards", every token tagged
@@ -562,6 +602,12 @@ pub const POOLS: &[NamedPool] = &[
         parts: || whole(benefit_from_luck()),
     },
     NamedPool {
+        name: "vainglorious-units",
+        rule: "The Vainglorious Units (R7783002): every non-token Unit of the Vainglorious set, whether or not it ships (R1420).",
+        call: "vainglorious_units",
+        parts: || whole(vainglorious_units()),
+    },
+    NamedPool {
         name: "frequently-changed",
         rule: "The cards that changed frequently (R7768003): every non-token card from the sets that ship whose shipped history changed its text or numbers in 3 versions or more and that has a past version that plays differently (R3538002).",
         call: "frequently_changed",
@@ -574,8 +620,8 @@ pub const POOLS: &[NamedPool] = &[
         parts: || whole(quests()),
     },
     NamedPool {
-        name: "disciples",
-        rule: "The Disciples (R7781007): every non-token Vainglorious card tagged Disciple of the rarity the text names, the pool naming its set (R1420).",
+        name: "disciples-by-rarity",
+        rule: "The Disciples by rarity (R7781007): every non-token Vainglorious card tagged Disciple of the rarity the text names, the pool naming its set (R1420).",
         call: "disciples_of",
         parts: || {
             DISCIPLE_RARITIES
@@ -685,6 +731,24 @@ pub const POOLS: &[NamedPool] = &[
         parts: || whole(boots()),
     },
     NamedPool {
+        name: "heroic-cards",
+        rule: "The Heroic cards (R7782000): every non-token card tagged Heroic, from the sets that ship (R380, R1420).",
+        call: "heroic_cards",
+        parts: || whole(heroic_cards()),
+    },
+    NamedPool {
+        name: "disciples",
+        rule: "The Disciples (R7782000): every non-token card tagged Disciple, from the sets that ship (R380, R1420).",
+        call: "disciples",
+        parts: || whole(disciples()),
+    },
+    NamedPool {
+        name: "helpful-books",
+        rule: "The helpful Books (R7782007): every non-token Book Spell that deals no damage (R1748001), from the sets that ship (R380, R1420), less Classic #29 Book of Vital Kill and Classic+ #72 Book of Nerf.",
+        call: "helpful_books",
+        parts: || whole(helpful_books()),
+    },
+    NamedPool {
         name: "common-or-rare-stinkyscape-resources",
         rule: "The Common and Rare Stinkyscape Resources (R1881000, R3869001): every Stinkyscape Resource that rolls as Common or Rare.",
         call: "resources_of",
@@ -721,12 +785,6 @@ pub const POOLS: &[NamedPool] = &[
         parts: || whole(treants()),
     },
     NamedPool {
-        name: "vainglorious-units",
-        rule: "The Vainglorious Units (R7775004): every non-token Unit of the Vainglorious set.",
-        call: "vainglorious_units",
-        parts: || whole(vainglorious_units()),
-    },
-    NamedPool {
         name: "minions",
         rule: "The Minions (R7776000): Vainglorious #180.1 to #180.4, each \"random Minion\" one weighted roll of `MINION_ODDS`, 40%, 40%, 15% and 5% from Stabby to Captain, net luck keeping the rarer.",
         call: "roll_minion",
@@ -749,11 +807,10 @@ pub fn roll_minion(rng: &mut Rng, lucky: i32) -> String {
     jackioh_engine::catalog::roll_weighted(rng, MINION_ODDS, lucky)
 }
 
+/// The backrow types, read as a set (SPEC §8 #51, #85/R61, R35): the engine's list.
+pub use jackioh_engine::catalog::BACKROW_TYPES;
 /// Both trap types, for a pool or filter saying "Trap" (SPEC §8 #51, #85/R61, R35): the engine's list.
 pub use jackioh_engine::catalog::TRAP_TYPES;
-/// The backrow types (a Field Trap is a Trap too, §8 Conventions), read as a set; the order is the badge's
-/// "Trap or Field Spell". Armed and Dangerous (R5865704), the Trickster and Gullible Treatler share it.
-pub const BACKROW_TYPES: &[CardType] = &[CardType::Trap, CardType::FieldTrap, CardType::FieldSpell];
 
 /// R65's out-of-play cost: 0 for X-cost, an embiggen card's base price, else its printed cost. `cost`
 /// and `costRange` compare it, and a script sorting, bracketing or counting costs out of play uses it;

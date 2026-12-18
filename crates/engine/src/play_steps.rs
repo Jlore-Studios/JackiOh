@@ -15,7 +15,7 @@ use serde_json::{Value, json};
 use crate::animated::animate_on_entry;
 use crate::announce::{begin_announce, end_announce, is_announce_live};
 use crate::catalog::def_of;
-use crate::config::{FENG_SHUI_BRITTLE, MANA_CEILING, QUICKSTRIKER_COMBO_MULTIPLE};
+use crate::config::{FENG_SHUI_BRITTLE, QUICKSTRIKER_COMBO_MULTIPLE, X_CEILING};
 use crate::cost_rules::why_play_banned;
 use crate::damage::{DamageArgs, DamageTarget, deal_damage};
 use crate::draw::{add_to_hand, draw};
@@ -88,10 +88,10 @@ fn snapshot(state: &GameState, instance_id: &str) -> Option<CardInstance> {
     find_instance(state, instance_id).cloned()
 }
 
-/// R5148000: a cast's X, at most `MANA_CEILING`.
+/// R7372001: a cast's X, at most `X_CEILING`.
 fn set_x(state: &mut GameState, instance_id: &str, value: i32) {
     if let Some(card) = find_instance_mut(state, instance_id) {
-        card.x = Some(value.min(MANA_CEILING));
+        card.x = Some(value.min(X_CEILING));
     }
 }
 
@@ -1265,7 +1265,20 @@ fn announced_zone(state: &GameState, run: &PlayRun, card: &CardInstance) -> Opti
     if run.cast != Some(true) && run.replaced != Some(true) {
         return run.zone;
     }
-    cast_zone(state, run.player, card)
+    // R449: read as step 4 lands it, step 2's held zones released (`place_card`).
+    let held: Vec<ZoneSlot> = run
+        .zone
+        .into_iter()
+        .chain(run.giga_zones.iter().flatten().copied())
+        .collect();
+    if held.is_empty() {
+        return cast_zone(state, run.player, card);
+    }
+    let mut landing = state.clone();
+    for slot in held {
+        release_zone(&mut landing, slot);
+    }
+    cast_zone(&landing, run.player, card)
 }
 
 /// R70, R64, R3546000: where a cast or replacing card lands, read by its announce and its landing (R5966000).
@@ -1539,6 +1552,7 @@ fn place_step(sink: &mut EngineSink<'_>, run: &mut PlayRun) {
         if !place_card(sink, run) {
             run.lost = Some(true);
         }
+        land_frozen(sink, &run.instance_id);
     }
     // R17's step-4 window, holding §4.5's check (R118); an asking trap pauses with events owed
     // (`triggers::OWED_TO_TRAPS`), resolves first (§10.3) and returns here: Sheepish precedes the Cry.
@@ -1560,6 +1574,20 @@ fn place_step(sink: &mut EngineSink<'_>, run: &mut PlayRun) {
         }
     }
     dispatch_pending(sink);
+}
+
+fn land_frozen(sink: &mut EngineSink<'_>, id: &str) {
+    let marked = find_instance(sink.state, id).is_some_and(|card| {
+        card.zone.z() == crate::wire::ZoneName::Field
+            && card.memory.get(crate::effects::FREEZE_ON_LANDING) == Some(&serde_json::Value::Bool(true))
+    });
+    if !marked {
+        return;
+    }
+    if let Some(live) = find_instance_mut(sink.state, id) {
+        live.memory.shift_remove(crate::effects::FREEZE_ON_LANDING);
+    }
+    crate::freeze::freeze_unit(sink, id);
 }
 
 /// Every card acting on the field: Stack pile tops and the backrow; one dormant under a pile is off it (§3.2,
@@ -2382,7 +2410,7 @@ fn cast_x_chosen(
     }
     // R5482005: from the card's least X.
     let least = crate::play_choices::least_x(sink.state, card);
-    let most = least.max(sink.state.players[run.player].mana.current.min(MANA_CEILING));
+    let most = least.max(sink.state.players[run.player].mana.current.min(X_CEILING));
     if let Some(cast_x) = run.cast_x {
         set_x(sink.state, &card.id, least.max(most.min(cast_x)));
         return true;
@@ -3300,7 +3328,7 @@ pub fn cast_through_pipeline(sink: &mut EngineSink<'_>, instance: &CardInstance,
     // R452, R453: a random cast's X is its caster's mana, at least MIN_CHOSEN_X (R348); else `cast_x_chosen`.
     if random && chooses_x(sink.state, &card) && card.x.is_none() {
         let least = crate::play_choices::least_x(sink.state, &card);
-        let x = least.max(sink.state.players[player].mana.current.min(MANA_CEILING));
+        let x = least.max(sink.state.players[player].mana.current.min(X_CEILING));
         set_x(sink.state, &card.id, x);
         card.x = Some(x);
     }

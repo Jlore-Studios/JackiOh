@@ -46,7 +46,8 @@ begin
     from information_schema.columns
    where table_schema = 'public' and table_name = 'admin_actions';
   if v_text is distinct from 'id bigint NO, profile_id uuid YES, route text NO, request jsonb NO, '
-                             'before_value jsonb NO, after_value jsonb NO, at timestamp with time zone NO' then
+                             'before_value jsonb NO, after_value jsonb NO, at timestamp with time zone NO, '
+                             'bot_token_id uuid YES' then
     raise exception 'FAIL (R3074000): public.admin_actions has the columns [%]', coalesce(v_text, '(none)');
   end if;
 

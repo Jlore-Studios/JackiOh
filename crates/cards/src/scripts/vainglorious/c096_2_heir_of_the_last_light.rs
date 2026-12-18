@@ -1,5 +1,6 @@
-//! SPEC §8.16 VG #96.2 Heir of the Last Light (R7760010, R7760011, R7781010, R4353020).
-//! `cantBeExiled`; the Disciple branch reads `heroic_mighty`.
+//! SPEC §8.16 VG #96.2 Heir of the Last Light (R7760010, R7760011, R7781010, R4353020, R7867007).
+//! `cantBeExiled`; the Disciple branch reads `heroic_mighty`. A slash Bounces it rather than strand it in the
+//! void, and a token Bounced ceases (R7867007, R11).
 
 use jackioh_engine::prelude::*;
 
@@ -124,5 +125,36 @@ mod tests {
         assert_eq!(s.card(me.as_str()).zone.z(), ZoneName::Field);
         run_as(&mut s, exile_hand(json_as(json!({}))), P1);
         assert!(s.hand(P1).is_empty(), "the rest of the hand is exiled");
+    }
+
+    /// S+ #78 Slashed Dream Cries in Red: its base face slashes lane 3.
+    const SLASH: &str = "stinkyscapeplus-078";
+
+    #[test]
+    fn r7867007_r11_the_slash_bounces_it_a_token_that_ceases_and_exiles_the_rest_of_the_lane() {
+        for radiant in [false, true] {
+            let mut s = scenario(json!({
+                "p1": { "hand": [SLASH, FILLER], "field": [{ "def": VANILLA, "lane": 3 }], "library": filler(4), "mana": 10 },
+                "p2": { "field": [{ "def": ID, "lane": 3, "radiant": radiant }], "library": filler(4) },
+            }));
+            let beside = s.unit_at(P1, 3).id;
+            let heir = s.unit_at(P2, 3).id;
+            s.play(SLASH, json!({}));
+            s.answer(json!("3"));
+            assert!(s.unit(P2, 3).is_none(), "radiant {radiant}: nothing stands in the void");
+            assert!(
+                s.events()
+                    .iter()
+                    .any(|event| matches!(event, GameEvent::Bounced { instance_id, .. } if *instance_id == heir)),
+                "radiant {radiant}: Bounced"
+            );
+            for pile in ["hand", "exile", "graveyard"] {
+                assert!(
+                    !s.pile(P2, pile).iter().any(|card| card.id == heir),
+                    "radiant {radiant}: a token ceases, in no {pile} (R11)"
+                );
+            }
+            s.expect_in_zone(beside.as_str(), "exile");
+        }
     }
 }

@@ -10,6 +10,7 @@ import { useEffect, useState, type ReactElement, type ReactNode } from "react";
 import type { CardCost, CardDef } from "@jackioh/shared";
 import { canWatchArt, whenNear } from "../cards/art/near.ts";
 import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
+import { acrossPatchesWord } from "../game/countWords.ts";
 import type { PublicCardStat, PublicPlayVersion, PublicStatsVersionsResponse } from "../net/api.ts";
 import { ADJUSTED_RANGE_DIGITS } from "./config.ts";
 import { SortHeader, pressedSort, sortCreated, type CreatedColumn, type CreatedSort, type SortedRow } from "./CreatedPanel.tsx";
@@ -164,7 +165,7 @@ function WinRateText({ row }: { row: RunningRow }): ReactElement | string {
 }
 
 export function patchesText(patches: number): string {
-  return patches === 1 ? t("across {n} patch", { n: formatNumber(1) }) : t("across {n} patches", { n: formatNumber(patches) });
+  return acrossPatchesWord(patches);
 }
 
 /** R4678001: Since: the version, then the patches it reaches. R4680000: on Versions, its span, its live one marked. */

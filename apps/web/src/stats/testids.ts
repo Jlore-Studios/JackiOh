@@ -87,6 +87,11 @@ export const statsTestid = {
   searchInput: "stats-search-input",
   cardsTable: "stats-cards-table",
   cardsGrid: "stats-cards-grid",
+  /** #7840: the printed key under the Cards table to its Tier, Adjusted and Decisiveness headers. */
+  cardsLegend: "stats-cards-legend",
+  cardsLegendTier: "stats-cards-legend-tier",
+  cardsLegendAdjusted: "stats-cards-legend-adjusted",
+  cardsLegendDecisiveness: "stats-cards-legend-decisiveness",
   /** R2089000, R3324002: the Created cards that are no token, and the Tokens. */
   createdPanel: "stats-created-panel",
   createdTable: "stats-created-table",

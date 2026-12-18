@@ -1,23 +1,291 @@
-//! SPEC §8.16 VG #177 Malene (R7758000): STUB (#7758), slice VG-T.
+//! SPEC §8.16 VG #177 Malene (R5865100, R5865020, R5865403, R7758000, R7760030, R7782010, R7782012; §6.3,
+//! R1174000). Heroic (E3), Mighty when played by Flashback (E9's `flashback` term, R7760030). Options, by
+//! key: Light Ribbons and Shadow Tendrils hit 4 different random enemy Units, on the field (`damage`, then a
+//! Freeze or Fragile that a dead one passes) or in the opponent's hand (`hit_hand_unit`: a Health loss, and a
+//! Freeze it lands with, R7782010); Royal
+//! Amnesty buffs her; Wicked Escapade grants Reborn and a Choose one of the other three, remembered and run
+//! at her Death (Royal Amnesty there doing nothing). Radiant prints Disenchant (catalog data, R7760020).
 
+use indexmap::IndexMap;
+use jackioh_engine::effects::{HitHandUnitArgs, chosen_options, choose_mode, hit_hand_unit, remember};
 use jackioh_engine::prelude::*;
+use jackioh_engine::query::zone_cards;
+use jackioh_engine::zones::OffFieldZone;
 
 pub const ID: &str = "vainglorious-177";
 
+const RIBBONS: &str = "lightRibbons";
+const TENDRILS: &str = "shadowTendrils";
+const AMNESTY: &str = "royalAmnesty";
+const ESCAPADE: &str = "wickedEscapade";
+const OPTIONS: [&str; 4] = [RIBBONS, TENDRILS, AMNESTY, ESCAPADE];
+
+const HITS: usize = 4;
+const HIT_DAMAGE: i32 = 4;
+const AMNESTY_STATS: i32 = 4;
+const ESCAPADE_STEP: &str = "escapade";
+/// Memory: the option her Death runs.
+const ESCAPADE_KEY: &str = "escapadeDeath";
+
+fn instance(id: &str) -> Value {
+    json!({ "of": "instance", "instanceId": id })
+}
+
+/// 4 different random enemy Units, on the field or in the opponent's hand, each hit; `freeze` or Fragile after.
+fn hits(ctx: &mut EffectContext<'_>, freeze_them: bool) -> Vec<Effect> {
+    let enemy = opponent_of(ctx.controller);
+    let mut pool: Vec<(String, bool)> =
+        active_units_of(ctx.state, enemy).into_iter().map(|card| (card.id.clone(), false)).collect();
+    pool.extend(
+        zone_cards(ctx.state, enemy, OffFieldZone::Hand)
+            .iter()
+            .filter(|card| jackioh_engine::faces::card_type_of(ctx.state, card) == CardType::Unit)
+            .map(|card| (card.id.clone(), true)),
+    );
+    let mut effects = Vec::new();
+    for (id, in_hand) in ctx.rng.shuffle(&pool).into_iter().take(HITS) {
+        if in_hand {
+            effects.push(hit_hand_unit(HitHandUnitArgs {
+                instance_id: id,
+                amount: HIT_DAMAGE,
+                freeze: freeze_them.then_some(true),
+                keyword: (!freeze_them).then_some(Keyword::Fragile),
+            }));
+            continue;
+        }
+        effects.push(damage(json_as(json!({ "to": instance(&id), "amount": HIT_DAMAGE }))));
+        effects.push(if freeze_them {
+            freeze(json_as(json!({ "target": instance(&id) })))
+        } else {
+            grant_keyword(json_as(json!({ "target": instance(&id), "keyword": { "kind": "Fragile" } })))
+        });
+    }
+    effects
+}
+
+fn option_effects(ctx: &mut EffectContext<'_>, option: &str) -> Vec<Effect> {
+    match option {
+        RIBBONS => hits(ctx, true),
+        TENDRILS => hits(ctx, false),
+        AMNESTY => vec![
+            buff(json_as(json!({ "target": { "of": "self" }, "attack": AMNESTY_STATS, "health": AMNESTY_STATS }))),
+            grant_keyword(json_as(json!({ "target": { "of": "self" }, "keyword": { "kind": "Divine Shield" } }))),
+        ],
+        ESCAPADE => vec![
+            grant_keyword(json_as(json!({ "target": { "of": "self" }, "keyword": { "kind": "Reborn" } }))),
+            choose_mode(ChooseModeArgs {
+                options: [RIBBONS, TENDRILS, AMNESTY].map(str::to_string).to_vec(),
+                step: ESCAPADE_STEP.to_string(),
+                labels: Some(IndexMap::from([
+                    (RIBBONS.to_string(), "Light Ribbons".to_string()),
+                    (TENDRILS.to_string(), "Shadow Tendrils".to_string()),
+                    (AMNESTY.to_string(), "Royal Amnesty".to_string()),
+                ])),
+                ..ChooseModeArgs::default()
+            }),
+        ],
+        _ => vec![],
+    }
+}
+
+fn cry(ctx: &mut EffectContext<'_>) -> Vec<Effect> {
+    let chosen = heroic_options(ctx, &OPTIONS);
+    let mighty = mighty(ctx);
+    let mut effects = Vec::new();
+    for option in chosen {
+        effects.push(option_cue(&option, mighty));
+        effects.extend(option_effects(ctx, &option));
+    }
+    effects
+}
+
+/// R7782010: Wicked Escapade's pick, run at her Death; Royal Amnesty has nothing to land on (R7782012).
+fn death(ctx: &mut EffectContext<'_>) -> Vec<Effect> {
+    let picked = ctx
+        .self_
+        .as_ref()
+        .and_then(|me| me.memory.get(ESCAPADE_KEY))
+        .and_then(Value::as_str)
+        .map(str::to_string);
+    match picked {
+        Some(option) if option != AMNESTY => option_effects(ctx, &option),
+        _ => vec![],
+    }
+}
+
+fn face() -> Script {
+    Script {
+        modes: vec![heroic_modes(&OPTIONS)],
+        static_flags: Some(json_as(json!({ "mighty": { "flashback": true } }))),
+        cry: Some(hook(cry)),
+        death: Some(hook(death)),
+        resume: IndexMap::from([(
+            ESCAPADE_STEP,
+            hook(|ctx| match chosen_options(ctx).into_iter().next() {
+                Some(option) => vec![remember(json_as(json!({ "key": ESCAPADE_KEY, "value": option })))],
+                None => vec![],
+            }),
+        )]),
+        ..Script::default()
+    }
+}
+
 pub fn script() -> CardScripts {
-    let base = Script::default();
-    let radiant = base.clone();
-    CardScripts { base, radiant }
+    CardScripts {
+        base: face(),
+        radiant: face(),
+    }
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{ID, script};
+    use crate::testing::*;
 
-    #[test]
-    fn r7758000_the_stub_holds_its_entry_and_runs_no_cry() {
-        let scripts = script();
-        assert!(scripts.base.cry.is_none() && scripts.radiant.cry.is_none());
-        assert_eq!(crate::card_def(ID).id, ID);
+    use jackioh_engine::effects::FREEZE_ON_LANDING;
+
+    use super::{AMNESTY, ESCAPADE, HIT_DAMAGE, ID, RIBBONS, TENDRILS};
+
+    const BIG: &str = "stand-in (5) 2/9";
+    const SMALL: &str = "stand-in (1) 1/3";
+    const KILL: &str = "core-016"; // Hit Job: the removal
+
+    fn played(radiant: bool, option: &str) -> Scenario {
+        let _preview = preview_sets(&[SetName::Vainglorious]);
+        let mut s = scenario(json!({
+            "p1": { "hand": [{ "def": ID, "radiant": radiant }, KILL], "mana": 10, "library": filler(4) },
+            "p2": { "field": [BIG, BIG], "hand": [BIG, SMALL], "mana": 10, "library": filler(4) },
+        }));
+        s.play(ID, json!({ "modes": [option] }));
+        s
+    }
+
+    fn ribbons_hit_four_and_freeze_survivors(radiant: bool) {
+        let s = played(radiant, RIBBONS);
+        for lane in [1, 2] {
+            let unit = s.unit_at(P2, lane);
+            assert_eq!(unit.damage, HIT_DAMAGE);
+            assert!(unit.frozen.is_some(), "a survivor on the field is Frozen");
+        }
+        let hand = s.hand(P2);
+        let big = hand.iter().find(|card| card.def_id == BIG).expect("the 9-Health card survives");
+        assert_eq!(big.buffs.health, -HIT_DAMAGE, "its Health lowered, carried as it lands");
+        assert_eq!(big.damage, 0, "damage is field state (R78)");
+        assert_eq!(big.memory.get(FREEZE_ON_LANDING), Some(&Value::Bool(true)), "it lands Frozen");
+        assert!(hand.iter().all(|card| card.def_id != SMALL), "the 3-Health card is destroyed in hand");
+        assert!(s.pile(P2, "graveyard").iter().any(|card| card.def_id == SMALL), "and discarded");
+    }
+
+    mod base {
+        use super::*;
+
+        #[test]
+        fn r7782010_light_ribbons_hits_field_and_hand_and_freezes_survivors() {
+            ribbons_hit_four_and_freeze_survivors(false);
+        }
+
+        #[test]
+        fn r7782010_an_immutable_hand_unit_is_unchanged() {
+            const STONE: &str = "stand-in (5) 2/9 Immutable";
+            let _preview = preview_sets(&[SetName::Vainglorious]);
+            let mut s = scenario(json!({
+                "p1": { "hand": [{ "def": ID }], "mana": 10, "library": filler(4) },
+                "p2": { "hand": [STONE], "library": filler(4) },
+            }));
+            s.play(ID, json!({ "modes": [RIBBONS] }));
+            let stone = s.hand(P2).into_iter().find(|card| card.def_id == STONE).expect("survives");
+            assert_eq!(stone.buffs.health, 0);
+            assert!(stone.memory.get(FREEZE_ON_LANDING).is_none());
+        }
+
+        #[test]
+        fn r7782010_a_frozen_hand_survivor_lands_frozen() {
+            let mut s = played(false, RIBBONS);
+            s.end_turn();
+            s.state_mut().players[P2].mana.current = 10;
+            let big = s.hand(P2).into_iter().find(|card| card.def_id == BIG).expect("survives");
+            s.play(&big.id, json!({}));
+            let landed = s.card(&big.id);
+            assert!(landed.frozen.is_some(), "Frozen as it lands");
+            assert!(landed.memory.get(FREEZE_ON_LANDING).is_none(), "the mark is spent");
+        }
+
+        #[test]
+        fn r7782010_shadow_tendrils_gives_survivors_fragile() {
+            let s = played(false, TENDRILS);
+            let fragile = |card: &CardInstance| card.granted_keywords.contains(&Keyword::Fragile);
+            assert!(fragile(&s.unit_at(P2, 1)) && fragile(&s.unit_at(P2, 2)));
+            let big = s.hand(P2).into_iter().find(|card| card.def_id == BIG).expect("survives");
+            assert!(fragile(&big));
+        }
+
+        #[test]
+        fn royal_amnesty_gives_her_4_4_and_divine_shield() {
+            let s = played(false, AMNESTY);
+            let malene = s.unit_at(P1, 1);
+            assert_eq!(malene.buffs.attack, 4);
+            assert_eq!(malene.buffs.health, 4);
+            assert!(malene.granted_keywords.contains(&Keyword::DivineShield));
+        }
+
+        #[test]
+        fn r7782010_wicked_escapade_runs_its_pick_at_her_death() {
+            let mut s = played(false, ESCAPADE);
+            s.answer(pick::mode(RIBBONS));
+            let malene = s.unit_at(P1, 1);
+            assert!(malene.granted_keywords.contains(&Keyword::Reborn));
+            assert_eq!(s.unit_at(P2, 1).damage, 0, "nothing yet");
+            s.play(KILL, pick::targets(pick::instance(&malene)));
+            assert_eq!(s.unit_at(P2, 1).damage, HIT_DAMAGE, "her Death ran Light Ribbons");
+        }
+
+        #[test]
+        fn r7782012_royal_amnesty_at_her_death_leaves_her_card_clean() {
+            let mut s = played(false, ESCAPADE);
+            s.answer(pick::mode(AMNESTY));
+            let malene = s.unit_at(P1, 1);
+            s.state_mut().players[P1].mana.current = 10;
+            s.play(KILL, pick::targets(pick::instance(&malene)));
+            let card = s.card(&malene.id);
+            assert_eq!((card.buffs.attack, card.buffs.health), (0, 0), "no +4/+4: {card:?}");
+            assert!(!card.granted_keywords.contains(&Keyword::DivineShield), "no Divine Shield");
+        }
+    }
+
+    mod radiant {
+        use super::*;
+
+        #[test]
+        fn r7782010_radiant_light_ribbons_hits_field_and_hand() {
+            ribbons_hit_four_and_freeze_survivors(true);
+        }
+
+        #[test]
+        fn r7760030_her_flashback_play_is_mighty_and_runs_every_option() {
+            let _preview = preview_sets(&[SetName::Vainglorious]);
+            let mut s = scenario(json!({
+                "p1": { "graveyard": [{ "def": ID, "radiant": true }], "mana": 10, "library": filler(4) },
+                "p2": { "field": [BIG, BIG], "hand": [BIG, SMALL], "library": filler(4) },
+            }));
+            let malene = s.pile(P1, "graveyard").into_iter().find(|card| card.def_id == ID).expect("Malene");
+            let mighty = legal_actions(s.state(), P1)
+                .into_iter()
+                .find(|action| {
+                    matches!(action, ActionBody::Play { instance_id, embiggen: Some(true), .. } if *instance_id == malene.id)
+                })
+                .expect("her Mighty Flashback play is offered");
+            s.act(mighty, P1, "Malene's Mighty Flashback play");
+            s.answer(pick::mode(AMNESTY));
+            let on_field = s.unit_at(P1, 1);
+            assert!(on_field.granted_keywords.contains(&Keyword::Reborn), "Wicked Escapade ran");
+            assert_eq!(on_field.buffs.health, 4, "Royal Amnesty ran");
+            assert!(s.unit_at(P2, 1).damage > 0, "the hits ran");
+        }
+
+        #[test]
+        fn r7760020_radiant_has_disenchant() {
+            assert!(
+                card_def(ID).radiant.keywords.iter().any(|keyword| keyword.kind() == KeywordKind::Disenchant)
+            );
+        }
     }
 }

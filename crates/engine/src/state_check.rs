@@ -24,7 +24,7 @@ use crate::wire::{
     Position, Row, Winner, Zone, ZoneName, ZoneRef, has_keyword,
 };
 use crate::work::{PAUSE_KEY, PausedStep, WorkPlan, engine_resume, paused_of};
-use crate::zones::{MoveResult, OffFieldZone, PlaceOnFieldOptions, ZoneSlot, live_or};
+use crate::zones::{BOTH_ROWS, MoveResult, OffFieldZone, PlaceOnFieldOptions, ZoneSlot, live_or};
 
 /// Every unit on the field: unit zone tops by lane, the Units carriers hold (R446), then Units in backrow
 /// zones (R1081000), collected from here, not `backrow_of`. A card dormant under a Stack is off the field
@@ -1010,7 +1010,7 @@ pub fn sacrifice_together(sink: &mut EngineSink<'_>, cards: &[CardInstance]) {
     let order = active_first(sink.state);
     let mut ordered: Vec<CardInstance> = Vec::new();
     for player in order {
-        for row in [Row::Units, Row::Backrow] {
+        for row in BOTH_ROWS {
             for lane in 1..=crate::zones::row_size(row) {
                 for card in &cards {
                     if let Some(at) = crate::zones::slot_of(sink.state, card)

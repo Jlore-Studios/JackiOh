@@ -25,7 +25,7 @@ use crate::wire::{
     CardType, CostRange, FilterOf, FilterSide, OneOrMany, PLAYER_IDS, PlayerId, PromptKind, Row, Selection,
     Tag, ZoneRef, opponent_of,
 };
-use crate::zones::{active_units_of, card_at, is_unit_token, row_size, slots_of};
+use crate::zones::{BOTH_ROWS, active_units_of, card_at, is_unit_token, row_size, slots_of};
 
 type StepData = Option<IndexMap<String, Value>>;
 
@@ -84,19 +84,21 @@ fn sides_of(ctx: &EffectContext<'_>, side: Option<FilterSide>) -> Vec<PlayerId> 
     }
 }
 
-/// Every card and hero a scope allows: active side first, lane order.
+/// Every card and hero a scope allows: active side first, lane order; a card across the slash from `self_`
+/// never (R3554003).
 pub fn targets_in_scope(ctx: &EffectContext<'_>, scope: Option<&TargetScope>) -> Vec<Selection> {
     let none = TargetScope::default();
     let scope = scope.unwrap_or(&none);
     let kinds: Vec<FilterOf> = scope.of.clone().unwrap_or_else(|| vec![FilterOf::Unit]);
     let self_id: Option<&str> = ctx.self_.as_ref().map(|card| card.id.as_str());
     let excludes_self = scope.exclude_self == Some(true);
+    let far = |card: &CardInstance| !crate::geometry::reaches(ctx.state, ctx.self_.as_ref(), card);
     let mut out: Vec<Selection> = Vec::new();
 
     for player in sides_of(ctx, scope.side) {
         if kinds.contains(&FilterOf::Unit) {
             for unit in active_units_of(ctx.state, player) {
-                if excludes_self && Some(unit.id.as_str()) == self_id {
+                if (excludes_self && Some(unit.id.as_str()) == self_id) || far(unit) {
                     continue;
                 }
                 out.push(Selection::Instance {
@@ -109,7 +111,7 @@ pub fn targets_in_scope(ctx: &EffectContext<'_>, scope: Option<&TargetScope>) ->
                 let Some(card) = card_at(ctx.state, slot) else {
                     continue;
                 };
-                if excludes_self && Some(card.id.as_str()) == self_id {
+                if (excludes_self && Some(card.id.as_str()) == self_id) || far(card) {
                     continue;
                 }
                 // R1081000 (§6.1 Animated): a backrow Unit counts.
@@ -127,6 +129,7 @@ pub fn targets_in_scope(ctx: &EffectContext<'_>, scope: Option<&TargetScope>) ->
                 };
                 if !crate::zones::lies_on_unit_zone(ctx.state, card)
                     || (excludes_self && Some(card.id.as_str()) == self_id)
+                    || far(card)
                 {
                     continue;
                 }
@@ -745,10 +748,7 @@ pub fn choose_cell(args: ChooseCellArgs) -> Effect {
     Effect::new("chooseCell", move |ctx| {
         let chooser = player_of(ctx, args.by.unwrap_or(PlayerSpec::SelfSide));
         let scope = args.cells.clone().unwrap_or_default();
-        let rows: Vec<Row> = scope
-            .rows
-            .clone()
-            .unwrap_or_else(|| vec![Row::Units, Row::Backrow]);
+        let rows: Vec<Row> = scope.rows.clone().unwrap_or_else(|| BOTH_ROWS.to_vec());
         let except: IndexSet<i32> = scope
             .except_lanes
             .clone()
@@ -757,10 +757,11 @@ pub fn choose_cell(args: ChooseCellArgs) -> Effect {
             .collect();
         let mut sides: Vec<(PlayerId, [Row; 2])> = Vec::new();
         if scope.side != Some(CellSide::Enemy) {
+            // Not BOTH_ROWS: rows run from the chooser's hero outward, so their own side lists backrow first.
             sides.push((ctx.controller, [Row::Backrow, Row::Units]));
         }
         if scope.side != Some(CellSide::SelfSide) {
-            sides.push((opponent_of(ctx.controller), [Row::Units, Row::Backrow]));
+            sides.push((opponent_of(ctx.controller), BOTH_ROWS));
         }
         let mut options: Vec<PromptOption> = Vec::new();
         for (player, order) in sides {

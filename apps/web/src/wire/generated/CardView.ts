@@ -7,6 +7,7 @@ import type { CopiedTextView } from "./CopiedTextView";
 import type { Enchantment } from "./Enchantment";
 import type { HeroicView } from "./HeroicView";
 import type { Keyword } from "./Keyword";
+import type { ModePreview } from "./ModePreview";
 import type { PreviewValue } from "./PreviewValue";
 import type { QuestView } from "./QuestView";
 import type { Tag } from "./Tag";
@@ -114,6 +115,11 @@ choicesTruncated?: true,
  * a card the viewer may read.
  */
 preview?: Array<PreviewValue>, 
+/**
+ * R7203050, §10.8: on the viewer's own hand card, the board each set of choices declared with its play
+ * would leave, one per set its `mode_preview` hook returns.
+ */
+modePreview?: Array<ModePreview>, 
 /**
  * B2.7: the card's type now, only where it differs from its definition's.
  */

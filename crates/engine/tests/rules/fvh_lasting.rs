@@ -1180,6 +1180,26 @@ mod r5237011_log2_utility_all {
     }
 
     #[test]
+    fn r5237011_a_unit_in_hand_keeps_its_printed_attack_and_health_while_its_cost_counts() {
+        install(vec![bits(BITS, 523_090, Log2Utility::All)]);
+        let mut s = board(
+            "r5237011-hand",
+            json!({ "hand": [BITS, BIG], "field": [BIG_ON_FIELD] }),
+            json!({ "hand": [BIG] }),
+        );
+        let mine = lane_id(&s, P1, 1);
+        s.play(BITS, json!({}));
+        s.expect_stats(mine.as_str(), json!({ "attack": 3, "maxHealth": 4, "health": 4 }));
+        for player in [P1, P2] {
+            let card = held(&s, player, BIG);
+            let view = jackioh_engine::layers::unit_view(s.state(), &card);
+            assert_eq!(view.attack, 5, "{player:?}'s hand Unit keeps its printed Attack");
+            assert_eq!(view.max_health, 8, "and its printed max Health");
+            assert_eq!(cost_now(&s, &card), 3, "while its (4) cost counts as 3");
+        }
+    }
+
+    #[test]
     fn r5237011_without_it_nothing_changes() {
         install(vec![bits(BITS, 523_090, Log2Utility::All)]);
         let mut s = board(

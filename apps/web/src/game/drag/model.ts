@@ -47,6 +47,11 @@ import { testid, type ClickTarget, type Highlight } from "../contract.ts";
 /** Pointer travel, in CSS px, before a press becomes a drag. Below it the press is a click. */
 export const DRAG_THRESHOLD_PX = 8;
 
+/** #7502: a ghost's position as the standalone `translate`, from its layer's origin (the ghost sits at 0, 0). */
+export function ghostTranslate(at: { x: number; y: number }): string {
+  return `${at.x}px ${at.y}px`;
+}
+
 export type DragKind = "play" | "attack" | "activate";
 export type DragSource = Extract<ClickTarget, { on: "hand" } | { on: "unit" } | { on: "backrow" } | { on: "activate" }>;
 
@@ -65,7 +70,7 @@ export type TradeDrop = { action: TradeBody } | { reason: string };
 /** R7760023: the viewer's own Graveyard pile, where a hand card's Disenchant is dropped. Never the opponent's. */
 export const DISENCHANT_DROP_TESTID = animTestid.graveyard("you");
 
-/** R7760023: a lifted hand card's Disenchant: the `disenchant` `legal` lists for it, else the engine's reason it has none. */
+/** R7760023: a lifted hand card's listed Disenchant, else the engine's reason it has none. */
 export type DisenchantDrop = { action: DisenchantBody } | { reason: string };
 
 export type DragPlan = {
@@ -88,7 +93,7 @@ export type DragPlan = {
   missed?: Interaction;
   /** R5705000: the lifted hand card's Trade, when it has one; `dropTestids` then holds `TRADE_DROP_TESTID`. */
   trade?: TradeDrop;
-  /** R7760023: the lifted hand card's Disenchant, when it has one; `dropTestids` then holds `DISENCHANT_DROP_TESTID`. */
+  /** R7760023: the lifted hand card's Disenchant, if any. */
   disenchant?: DisenchantDrop;
 };
 

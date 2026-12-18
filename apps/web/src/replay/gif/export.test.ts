@@ -254,6 +254,6 @@ describe("a GIF's code loads on demand", () => {
     expect(exporter.statics.filter((specifier) => /raster\.ts$|encoder\.ts$/u.test(specifier))).toEqual([]);
     expect(exporter.dynamics).toContain("./raster.ts");
     expect(readFileSync(join(SRC, "replay/gif/export.ts"), "utf8")).toContain('new Worker(new URL("./raster.worker.ts", import.meta.url), { type: "module" })');
-    expect(importsOf(join(SRC, "replay/gif/raster.worker.ts")).statics).toEqual(["./raster.ts"]);
+    expect(importsOf(join(SRC, "replay/gif/raster.worker.ts")).statics).toEqual(["./raster.ts", "../../net/errors.ts"]);
   });
 });

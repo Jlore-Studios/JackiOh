@@ -57,6 +57,7 @@ struct HandRiders {
     enters_evolved: Option<bool>,
     /// R7780004.
     enchantments: Option<Vec<Enchantment>>,
+    mighty: Option<bool>,
 }
 
 /// `costMod` adds (R65), the rest replace. Radiant holds everywhere (R74); cost riders go on in the hand
@@ -83,6 +84,11 @@ fn apply_radiant_rider(card: &mut CardInstance, riders: &HandRiders) {
     }
     if let Some(tuning) = &riders.tuning {
         card.tuning = Some(tuning.clone());
+    }
+    if riders.mighty == Some(true) {
+        card.heroic
+            .get_or_insert_with(crate::heroic::HeroicMemory::default)
+            .mighty = Some(true);
     }
 }
 
@@ -164,8 +170,8 @@ fn put_in_hand_with(ctx: &mut EffectContext<'_>, mut card: CardInstance, riders:
         && find_instance(&*ctx.state, &card.id).is_some_and(|live| crate::mana::is_x_cost(&*ctx.state, live))
         && let Some(live) = find_instance_mut(&mut *ctx.state, &card.id)
     {
-        // R5148000: a set X is at most `MANA_CEILING`.
-        live.fixed_x = Some(fixed.clamp(0, crate::config::MANA_CEILING));
+        // R7372001: a set X is at most `X_CEILING`.
+        live.fixed_x = Some(fixed.clamp(0, crate::config::X_CEILING));
     }
     // R1704003: the raise is cut back to the cap, and wholly off an X-cost card (R65).
     if reaches_hand
@@ -330,6 +336,7 @@ impl AddToHandArgs {
             no_overload: None,
             enters_evolved: None,
             enchantments: None,
+            mighty: None,
         }
     }
 }
@@ -441,6 +448,9 @@ pub struct AddRandomFromCatalogArgs {
     /// R7780004.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub enchantments: Option<Vec<Enchantment>>,
+    /// R7782008: each Heroic card added is marked Mighty.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub mighty: Option<bool>,
 }
 
 impl AddRandomFromCatalogArgs {
@@ -468,6 +478,7 @@ impl AddRandomFromCatalogArgs {
             no_overload: self.no_overload,
             enters_evolved: self.enters_evolved,
             enchantments: self.enchantments.clone(),
+            mighty: self.mighty,
         }
     }
 }

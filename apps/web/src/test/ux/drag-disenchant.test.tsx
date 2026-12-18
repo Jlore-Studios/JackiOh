@@ -1,7 +1,5 @@
-// R7760023 (#7760): a hand card with Disenchant dragged onto the viewer's own Graveyard pile, through `<Game/>`.
-// The drop sends the `disenchant` `legal` lists (R7760020), or reports the engine's `disenchantReason` and
-// sends nothing, as a Trade dropped on the Deck does (R5705000, `drag-trade.test.tsx`). jsdom's
-// `elementsFromPoint` is stubbed, as there; presses target elements and moves/releases target `window`.
+// R7760023 (#7760): a Disenchant card dropped on the viewer's Graveyard sends its `disenchant` (R7760020) or
+// shows `disenchantReason`, as drag-trade.test.tsx's Trade does (R5705000); `elementsFromPoint` is stubbed.
 
 import type { ActionBody, PlayerView } from "@jackioh/shared";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
@@ -14,7 +12,7 @@ import { baseView, card, emptySide } from "../fixtures.ts";
 
 const REASON = "Only in your main phase";
 
-/** d1 has Disenchant (its disenchant listed, or refused with REASON); p1c plays alone; s1 has Disenchant and plays. */
+/** d1 has Disenchant (listed, or refused with REASON); p1c only plays; s1 does both. */
 function disenchantView(reason?: string): PlayerView {
   return baseView({
     you: emptySide("p1", {
@@ -115,7 +113,7 @@ describe("R7760023 dragging a card with Disenchant onto your Graveyard Disenchan
     expect(document.documentElement).toHaveAttribute("data-dragging", "play");
     expect(el(DISENCHANT_DROP_TESTID)).not.toHaveAttribute("data-glow");
     dropOn(...graveyard());
-    // The Graveyard is no target of a plain play: a drop there is a free drop on the board, which casts it.
+    // For a plain play the Graveyard is the board: a drop there casts it.
     expect(onAction.mock.calls).toEqual([[PLAY_P1]]);
   });
 

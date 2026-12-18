@@ -17,8 +17,9 @@
 //! I20 (#4478): a field card's stored damage moves only with its `damage` and `healed` (§4.4, §10.3, R78).
 //!
 //! I22 (#4540): no `target` pick aims at a Dormant card (R1839000), an Evasive card in play from a Spell or
-//! Field Spell (R4353002) or one Immune to Spells from a Spell (R450), random draws included (R452's cast,
-//! R1200's Mayor); an effect's random pick is no targeting.
+//! Field Spell (R4353002) or one Immune to Spells from a Spell (R450), and none but a play's across the slash
+//! from its source (R3554003), random draws included (R452's cast, R1200's Mayor); an effect's random pick is
+//! no targeting.
 //!
 //! I23 (#4609): nothing changes an Immutable card's text, by the keyword or by Indestructible on a Unit card
 //! (§6.1, R23, R386, R4353000), save the lawful changes (R4609001 to R4609003), a card Immutable for part of
@@ -6985,11 +6986,236 @@ mod i22 {
             &["I22 unlawful target offered", &chooser.id, "R4353002"],
         );
     }
+
+    /// The slash at lane 3: Left is lanes 1 and 2, Right lanes 4 and 5 (R3554003).
+    const SLASH: i32 = 3;
+
+    #[test]
+    fn i22_a_listed_activation_naming_the_far_half_of_the_slash_is_flagged() {
+        let (mut state, [_evasive, bare, bolt, _zapper, ping]) = listing_board();
+        let far = put_at(&mut state, "fx-1", unit_slot(P2, 5));
+        let asleep = dormant(&mut state, 4);
+        let legal = legal_actions(&state, P1);
+        let near = retargeted(&legal, &ping, &bare, &bare);
+        let across = retargeted(&legal, &ping, &bare, &far);
+        let to_dormant = retargeted(&legal, &ping, &bare, &asleep);
+        let played = retargeted(&legal, &bolt, &bare, &far);
+        let clean = |state: &GameState, body: &ActionBody| {
+            listed_target_findings(state, P1, std::slice::from_ref(body)).is_empty()
+        };
+        assert!(clean(&state, &across), "no slash, no bar");
+
+        state.slashed_lane = Some(SLASH);
+        let found = listed_target_findings(&state, P1, std::slice::from_ref(&across));
+        only(
+            &found,
+            &far.id,
+            &["I22 unlawful listed target", "activation", &ping.id, "R3554003"],
+        );
+        assert!(clean(&state, &near), "lane 2 is the pinger's half");
+        // A play takes its half as it resolves (R3554004): the slash does not judge its listing.
+        assert!(clean(&state, &played));
+        // Dormant bars first, one finding per pick (R1839000).
+        let found = listed_target_findings(&state, P1, &[to_dormant]);
+        only(&found, &asleep.id, &["I22 unlawful listed target", "R1839000"]);
+        assert!(!found[0].contains("R3554003"), "{}", found[0]);
+    }
+
+    #[test]
+    fn i22_an_open_target_prompt_offering_the_far_half_of_the_slash_is_flagged() {
+        let mut state = board("i22-offered-slash");
+        put_at(&mut state, "fx-1", unit_slot(P2, 2));
+        let chooser = one(&mut state, &PA.chooser.id);
+        let mut state = act_ok(
+            &state,
+            json!({ "type": "play", "instanceId": chooser.id, "playerId": "p1" }),
+        )
+        .state;
+        let far = put_at(&mut state, "fx-1", unit_slot(P2, 5));
+        state.slashed_lane = Some(SLASH);
+        // The resolving Spell's half, as `cast_half_chosen` stamps it on a slashed board (R3554004).
+        let stamp = |state: &mut GameState, half: Option<Half>| {
+            find_instance_mut(state, &chooser.id)
+                .expect("the resolving chooser")
+                .half = half;
+        };
+        stamp(&mut state, Some(Half::Left));
+        assert!(invariant("I22", create_invariant_monitor(&state).hidden(&state)).is_empty());
+
+        let pending = state.pending.as_mut().expect("the chooser's prompt");
+        assert_eq!(pending.kind, PromptKind::Target);
+        let mut forged = pending.options[0].clone();
+        forged.key = far.id.clone();
+        forged.selection = at(&far);
+        pending.options.push(forged);
+        let found = invariant("I22", create_invariant_monitor(&state).hidden(&state));
+        only(
+            &found,
+            &far.id,
+            &["I22 unlawful target offered", &chooser.id, "R3554003"],
+        );
+        // A halfless cast reaches both halves.
+        stamp(&mut state, None);
+        assert!(invariant("I22", create_invariant_monitor(&state).hidden(&state)).is_empty());
+    }
+
+    #[test]
+    fn i22_a_draw_across_the_slash_is_flagged_and_a_halfless_source_is_not() {
+        let mut state = board("i22-drawn-slash");
+        let source = put_at(&mut state, "fx-1", unit_slot(P1, 1));
+        let near = put_at(&mut state, "fx-1", unit_slot(P2, 2));
+        let far = put_at(&mut state, "fx-1", unit_slot(P2, 5));
+        let asleep = dormant(&mut state, 4);
+        let bolt = one(&mut state, &PA.bolt.id);
+        let bys = [(TargetDrawBy::Mayor, "R1200"), (TargetDrawBy::RandomCast, "R452")];
+        for (by, _) in bys {
+            assert!(
+                drawn(&state, Some(&source), by, &[at(&far)]).is_empty(),
+                "no slash"
+            );
+        }
+
+        state.slashed_lane = Some(SLASH);
+        for (by, drawn_by) in bys {
+            let found = drawn(&state, Some(&source), by, &[at(&far)]);
+            only(
+                &found,
+                &far.id,
+                &["I22 unlawful random target", "R3554003", drawn_by],
+            );
+            let found = drawn(&state, Some(&source), by, &[at(&asleep)]);
+            only(&found, &asleep.id, &["R1839000", drawn_by]);
+            assert!(!found[0].contains("R3554003"), "{}", found[0]);
+            for (from, pick) in [
+                (Some(&bolt), at(&far)),
+                (None, at(&far)),
+                (Some(&source), Selection::Hero { player: P2 }),
+                (Some(&source), at(&near)),
+            ] {
+                let found = drawn(&state, from, by, std::slice::from_ref(&pick));
+                assert!(found.is_empty(), "{pick:?}: {found:?}");
+            }
+        }
+    }
+
+    #[test]
+    fn i22_runs_on_i14_s_branches() {
+        let (mut state, [evasive, bare, bolt, _zapper, ping]) = listing_board();
+        let legal = legal_actions(&state, P1);
+        let near = retargeted(&legal, &ping, &bare, &bare);
+        let asleep = dormant(&mut state, 4);
+        let far = put_at(&mut state, "fx-1", unit_slot(P2, 5));
+        let to_evasive = retargeted(&legal, &bolt, &bare, &evasive);
+        let to_dormant = retargeted(&legal, &ping, &bare, &asleep);
+        let across = retargeted(&legal, &ping, &bare, &far);
+        state.slashed_lane = Some(SLASH);
+        for (forged, rule) in [
+            (&to_evasive, "R4353002"),
+            (&to_dormant, "R1839000"),
+            (&across, "R3554003"),
+        ] {
+            let found: Vec<String> = listed_refused(&state, P1, std::slice::from_ref(forged), reduce)
+                .into_iter()
+                .filter(|finding| finding.contains("I22"))
+                .collect();
+            assert_eq!(found.len(), 1, "{forged:?}: {found:?}");
+            assert!(found[0].starts_with("I14 branch:"), "{}", found[0]);
+            assert!(found[0].contains("I22 unlawful listed target"), "{}", found[0]);
+            assert!(found[0].contains(rule), "{}", found[0]);
+        }
+        // The same state passes when the target is legal.
+        assert_eq!(
+            listed_refused(&state, P1, std::slice::from_ref(&near), reduce),
+            Vec::<String>::new()
+        );
+    }
+
+    #[test]
+    fn i22_i14_s_branch_leaving_an_unlawful_target_prompt_is_flagged() {
+        let mut state = board("i22-branch-offered");
+        let evasive = granted(&mut state, P2, 1, Keyword::Evasive);
+        put_at(&mut state, "fx-1", unit_slot(P2, 2));
+        let chooser = one(&mut state, &PA.chooser.id);
+        let play = legal_actions(&state, P1)
+            .into_iter()
+            .find(|body| matches!(body, ActionBody::Play { instance_id, .. } if *instance_id == chooser.id))
+            .expect("the chooser's play is listed");
+        let branch = |state: &GameState, action: &Action| -> ReduceResult {
+            let mut result = reduce(state, action);
+            let pending = result.state.pending.as_mut().expect("the chooser's prompt");
+            assert_eq!(pending.kind, PromptKind::Target);
+            let mut forged = pending.options[0].clone();
+            forged.key = evasive.id.clone();
+            forged.selection = Selection::Instance {
+                instance_id: evasive.id.clone(),
+            };
+            pending.options.push(forged);
+            result
+        };
+        let found: Vec<String> = listed_refused(&state, P1, std::slice::from_ref(&play), branch)
+            .into_iter()
+            .filter(|finding| finding.contains("I22"))
+            .collect();
+        assert_eq!(found.len(), 1, "{found:?}");
+        assert!(found[0].starts_with("I14 branch:"), "{}", found[0]);
+        assert!(found[0].contains("I22 unlawful target offered"), "{}", found[0]);
+        assert!(found[0].contains(&evasive.id), "{}", found[0]);
+        // The genuine reduce on the chooser play is clean.
+        assert_eq!(
+            listed_refused(&state, P1, std::slice::from_ref(&play), reduce),
+            Vec::<String>::new()
+        );
+    }
+
+    #[test]
+    fn i22_i14_s_branch_lawful_random_draws_pass() {
+        // R452: a random cast on a branch records its draws; lawful picks stay clean.
+        let mut state = board("i22-branch-cast");
+        granted(&mut state, P2, 1, Keyword::Evasive);
+        put_at(&mut state, "fx-1", unit_slot(P2, 2));
+        let cast = |state: &GameState, _: &Action| -> ReduceResult {
+            let mut after = state.clone();
+            let events = run(
+                &mut after,
+                vec![cast_random(json_as(
+                    json!({ "query": { "defId": PA.chooser.id }, "count": 1 }),
+                ))],
+            );
+            ReduceResult {
+                state: after,
+                events,
+                error: None,
+            }
+        };
+        assert_eq!(
+            listed_refused(&state, P1, &[ActionBody::EndTurn], cast),
+            Vec::<String>::new()
+        );
+
+        // R1200: a Mayor's declared draws on a branch stay clean, and its listing is no targeting.
+        let mut start = mb::playing("i22-branch-mayor");
+        register_play_a();
+        put_at(&mut start, &mb::mayor.id, unit_slot(P1, 1));
+        granted(&mut start, P2, 1, Keyword::Evasive);
+        let asleep = put_at(&mut start, &mb::ally.id, unit_slot(P2, 2));
+        find_instance_mut(&mut start, &asleep.id)
+            .expect("the sleeper")
+            .slumber = Some(Slumber { turns: Some(2) });
+        let bolt = one(&mut start, &mb::bolt.id);
+        let play = legal_actions(&start, P1)
+            .into_iter()
+            .find(|body| matches!(body, ActionBody::Play { instance_id, .. } if *instance_id == bolt.id))
+            .expect("the bolt play is listed");
+        let found = listed_refused(&start, P1, std::slice::from_ref(&play), reduce);
+        assert!(found.iter().all(|finding| !finding.contains("I22")), "{found:?}");
+        assert_eq!(found, Vec::<String>::new(), "{found:?}");
+    }
 }
 
 mod i23 {
     use super::*;
     use jackioh_engine::effects;
+    use jackioh_engine::effects::lanes::BULWARK_KEY;
     use jackioh_engine::subsystems::unit_text::UNIT_TEXT_KEY;
     use jackioh_engine::testkit::seams::{
         GameStep, RunCard, RunSpan, RunStream, close_stream, open_stream, push_stream, start_run_record,
@@ -7263,6 +7489,49 @@ mod i23 {
                 );
             }
         }
+    }
+
+    #[test]
+    fn r7770011_i23_a_bulwark_giving_the_text_back_is_no_record_change() {
+        let mut before = playing("r7770011-i23");
+        let id = put_at(&mut before, PLAIN, unit_slot(P2, 1)).id;
+        let before = granted(&before, &id, Keyword::Immutable);
+        let before = edited(&before, &id, |card| {
+            card.vanilla = true;
+            card.memory.insert(BULWARK_KEY.to_string(), json!(true));
+        });
+        let faded = edited(&before, &id, |card| {
+            card.vanilla = false;
+            card.memory.shift_remove(BULWARK_KEY);
+        });
+        assert_eq!(i23(&before, &[], &faded), Vec::<String>::new());
+        let unmarked = edited(&before, &id, |card| card.vanilla = false);
+        only(
+            &i23(&before, &[], &unmarked),
+            &id,
+            &["I23 Immutable record changed", "vanilla"],
+        );
+    }
+
+    #[test]
+    fn r7770012_i23_a_timed_grant_lapsing_in_the_step_unjudges_its_card_though_it_ends_immutable() {
+        let mut state = playing("r7770012-i23");
+        let id = put_at(&mut state, PLAIN, unit_slot(P1, 1)).id;
+        let turns = state.players[P1].turns_started;
+        let before = edited(&state, &id, |card| {
+            card.timed_buffs = Some(vec![jackioh_engine::TimedBuff {
+                player: P1,
+                until_turns_started: turns + 1,
+                attack: 0,
+                keywords: vec![Keyword::Indestructible],
+            }]);
+        });
+        let hit = [degraded(&id, PLAIN)];
+        let mut lapsed = granted(&before, &id, Keyword::Immutable);
+        lapsed.players[P1].turns_started = turns + 1;
+        assert_eq!(i23(&before, &hit, &lapsed), Vec::<String>::new());
+        let held = granted(&before, &id, Keyword::Immutable);
+        only(&i23(&before, &hit, &held), &id, &["I23", "degraded"]);
     }
 
     #[test]
@@ -8760,6 +9029,42 @@ mod i29_lying_cards {
     }
 
     #[test]
+    fn i29_i14_s_branches_judge_a_lying_card() {
+        let (state, lying, under, _) = board("i29-branch");
+        let mine = state.players[P1].units[1].as_ref().expect("a unit")[0].id.clone();
+        let on_branch = |planted: Vec<GameEvent>| {
+            let branch = |state: &GameState, action: &Action| -> ReduceResult {
+                let mut result = reduce(state, action);
+                result.events.extend(planted.iter().cloned());
+                result
+            };
+            listed_refused(&state, P1, &[ActionBody::EndTurn], branch)
+                .into_iter()
+                .filter(|finding| finding.contains("I29"))
+                .collect::<Vec<String>>()
+        };
+        let switched = GameEvent::PositionSwitched {
+            instance_id: lying.clone(),
+            position: Position::Def,
+        };
+        let found = on_branch(vec![declared(&mine, &lying), hit(&lying, true), switched]);
+        assert_eq!(found.len(), 3, "{found:?}");
+        for (finding, kind) in found.iter().zip([
+            "is named in an attack",
+            "takes combat damage",
+            "switches position",
+        ]) {
+            assert!(finding.starts_with("I14 branch:"), "{finding}");
+            for want in [lying.as_str(), "unit zone 2", "R4665000", kind] {
+                assert!(finding.contains(want), "{finding}");
+            }
+        }
+        assert_eq!(on_branch(Vec::new()), Vec::<String>::new());
+        assert_eq!(on_branch(vec![hit(&lying, false)]), Vec::<String>::new());
+        assert_eq!(on_branch(vec![hit(&under, true)]), Vec::<String>::new());
+    }
+
+    #[test]
     fn i29_a_card_that_is_a_unit_is_never_lying_even_with_no_position() {
         let mut state = playing("i29-unit");
         let bare = put_at(&mut state, "fx-1", unit_slot(P2, 2)).id;
@@ -8776,10 +9081,147 @@ mod i29_lying_cards {
     }
 }
 
+/// I18 on a Duos attack: each duel monitor holds it to its duel's full forecast, and the finding names the duel.
+mod duos_i18 {
+    use super::*;
+
+    fn decks() -> DuosDecks {
+        DuosDecks {
+            a1: vanilla_deck(DECK_SIZE, 1),
+            a2: vanilla_deck(DECK_SIZE, 21),
+            b1: vanilla_deck(DECK_SIZE, 1),
+            b2: vanilla_deck(DECK_SIZE, 21),
+        }
+    }
+
+    /// Round 1 open with `plain` facing `big_body` in lane 1 of each duel (R345 keeps the turn open); returns
+    /// the state, the seat acting in `duel`, and the attacker and defender ids.
+    fn board(seed: &str, duel: usize) -> (DuosState, DuosSeat, String, String) {
+        setup_catalog();
+        let mut state = duos_scenario(seed, decks(), None);
+        let seat = state.round_seats[duel];
+        let mut ids = Vec::new();
+        for (index, lane) in state.duels.iter_mut().enumerate() {
+            lane.players[seat.player()].auto_end_turn = Some(false);
+            let attacker = put_at(lane, &plain.id, unit_slot(seat.player(), 1));
+            let defender = put_at(lane, &big_body.id, unit_slot(seat.player().opponent(), 1));
+            if index == duel {
+                ids = vec![attacker.id, defender.id];
+            }
+        }
+        let defender = ids.pop().expect("a defender");
+        let attacker = ids.pop().expect("an attacker");
+        (state, seat, attacker, defender)
+    }
+
+    /// The attack through the Duos monitor's `before`, `duos_reduce` and the events as `events` tampers them.
+    fn attack(
+        state: &DuosState,
+        seat: DuosSeat,
+        attacker: &str,
+        defender: &str,
+        tamper: impl Fn(&[DuosEvent]) -> Vec<DuosEvent>,
+    ) -> (DuosInvariantMonitor, Vec<String>) {
+        let mut monitor = create_duos_invariant_monitor(state);
+        let body = DuosActionBody::Duel {
+            body: ActionBody::Attack {
+                attacker_id: attacker.to_string(),
+                target_id: defender.to_string(),
+            },
+        };
+        // The planted cards have no entry events, so `before` holds I3 findings only: I18's start is silent.
+        let started = monitor.before(state, seat, &body);
+        assert_eq!(i18_findings(&started), Vec::<&String>::new());
+        let result = duos_reduce(
+            state,
+            &DuosAction {
+                seat,
+                nonce: "i18-duos-attack".to_string(),
+                body,
+            },
+        );
+        assert!(result.error.is_none(), "{:?}", result.error);
+        let found = monitor.after(&tamper(&result.events), &result.state);
+        (monitor, found)
+    }
+
+    fn untouched(events: &[DuosEvent]) -> Vec<DuosEvent> {
+        events.to_vec()
+    }
+
+    /// `drifted`, on each duel event.
+    fn drift(target: &str) -> impl Fn(&[DuosEvent]) -> Vec<DuosEvent> + '_ {
+        move |events| {
+            events
+                .iter()
+                .map(|event| match event {
+                    DuosEvent::Duel { duel, event } => DuosEvent::Duel {
+                        duel: *duel,
+                        event: drifted(std::slice::from_ref(event), target).remove(0),
+                    },
+                    other => other.clone(),
+                })
+                .collect()
+        }
+    }
+
+    fn i18_findings(found: &[String]) -> Vec<&String> {
+        found.iter().filter(|finding| finding.contains("I18")).collect()
+    }
+
+    #[test]
+    fn i18_duos_an_attack_that_did_what_its_duel_forecast_said_is_judged_and_clean() {
+        for duel in 0..DUOS_DUELS {
+            let (state, seat, attacker, defender) = board(&format!("i18-duos-clean-{duel}"), duel);
+            let (monitor, found) = attack(&state, seat, &attacker, &defender, untouched);
+            assert_eq!(
+                i18_findings(&found),
+                Vec::<&String>::new(),
+                "duel {duel}: {found:?}"
+            );
+            assert_eq!(monitor.forecast_judged(), 1, "duel {duel}");
+        }
+    }
+
+    #[test]
+    fn i18_duos_an_attack_that_drifts_from_its_duel_forecast_is_found_naming_its_duel() {
+        for duel in 0..DUOS_DUELS {
+            let (state, seat, attacker, defender) = board(&format!("i18-duos-drift-{duel}"), duel);
+            let (mut monitor, found) = attack(&state, seat, &attacker, &defender, drift(&defender));
+            let findings = i18_findings(&found);
+            assert_eq!(findings.len(), 1, "duel {duel}: {found:?}");
+            let finding = findings[0];
+            assert!(
+                finding.starts_with(&format!("duel {duel}: I18 forecast drift: ")),
+                "{finding}"
+            );
+            for part in [
+                attacker.as_str(),
+                "cb-plain",
+                defender.as_str(),
+                "cb-big-body",
+                "was forecast",
+                "but did",
+            ] {
+                assert!(finding.contains(part), "{part:?} in {finding}");
+            }
+            assert_eq!(monitor.forecast_judged(), 1, "duel {duel}");
+            assert_eq!(monitor.duel_monitor_mut(duel).forecast_judged(), 1, "duel {duel}");
+            assert_eq!(
+                monitor.duel_monitor_mut(1 - duel).forecast_judged(),
+                0,
+                "the other duel judged nothing"
+            );
+        }
+    }
+}
+
 /// I14 on a Duos listing (R7358000): every action `duos_legal_actions` lists for a seat, `duos_reduce`
 /// accepts, each branch held per duel it changes.
 mod duos_i14 {
     use super::*;
+    use jackioh_engine::testkit::seams::{TargetDrawBy, record_target_draw};
+
     use crate::rules::fixtures::catalog::vanilla_catalog;
 
     fn decks() -> DuosDecks {
@@ -9064,6 +9506,90 @@ mod duos_i14 {
             .into_iter()
             .filter(|finding| finding.contains("I19"))
             .collect();
+        assert_eq!(clean, Vec::<String>::new());
+    }
+
+    #[test]
+    fn r7358000_i29_runs_on_a_duos_branch() {
+        let mut state = round_one("r7358000-i29", DUOS_HUMAN_TEAM);
+        put_at(&mut state.duels[1], "fx-1", unit_slot(P2, 1));
+        let lying = stack_on(&mut state.duels[1], "stand-in (2) Field Spell", unit_slot(P2, 1));
+        lie_down(&mut state.duels[1], &lying);
+        let attacker = put_at(&mut state.duels[1], "fx-1", unit_slot(P1, 1)).id;
+        let declared = GameEvent::AttackDeclared {
+            attacker_id: attacker,
+            target_id: lying.clone(),
+            forced: false,
+            instead_of: None,
+        };
+        let branch = |state: &DuosState, action: &DuosAction| -> DuosReduceResult {
+            let mut result = duos_reduce(state, action);
+            result.events.push(DuosEvent::Duel {
+                duel: 1,
+                event: declared.clone(),
+            });
+            result
+        };
+        let found: Vec<String> =
+            duos_listed_refused(&state, DuosSeat::A1, &[DuosActionBody::Concede], branch)
+                .into_iter()
+                .filter(|finding| finding.contains("I29"))
+                .collect();
+        assert_eq!(found.len(), 1, "{found:?}");
+        assert!(
+            found[0].starts_with("duel 1: I14 branch: after a1 sent"),
+            "{}",
+            found[0]
+        );
+        assert!(found[0].contains("is named in an attack"), "{}", found[0]);
+        assert!(found[0].contains(&lying), "{}", found[0]);
+        let clean: Vec<String> = create_duos_invariant_monitor(&state)
+            .listed(&state, duos_reduce)
+            .into_iter()
+            .filter(|finding| finding.contains("I29"))
+            .collect();
+        assert_eq!(clean, Vec::<String>::new());
+    }
+
+    #[test]
+    fn i22_runs_on_duos_i14_branches() {
+        let mut state = round_one("i22-duos-branch", DUOS_HUMAN_TEAM);
+        let dormant = put_at(&mut state.duels[1], "fx-1", unit_slot(P2, 1));
+        find_instance_mut(&mut state.duels[1], &dormant.id)
+            .expect("the unit")
+            .slumber = Some(Slumber { turns: Some(2) });
+        let id = dormant.id.clone();
+        let branch = |state: &DuosState, action: &DuosAction| -> DuosReduceResult {
+            let result = duos_reduce(state, action);
+            record_target_draw(
+                &result.state.duels[1],
+                None,
+                P1,
+                TargetDrawBy::Mayor,
+                &[Selection::Instance {
+                    instance_id: id.clone(),
+                }],
+            );
+            result
+        };
+        let found: Vec<String> =
+            duos_listed_refused(&state, DuosSeat::A1, &[DuosActionBody::Concede], branch)
+                .into_iter()
+                .filter(|finding| finding.contains("I22"))
+                .collect();
+        assert_eq!(found.len(), 1, "{found:?}");
+        assert!(
+            found[0].starts_with("duel 1: I14 branch: after a1 sent"),
+            "{}",
+            found[0]
+        );
+        assert!(found[0].contains("I22 unlawful random target"), "{}", found[0]);
+        assert!(found[0].contains(&dormant.id), "{}", found[0]);
+        let clean: Vec<String> =
+            duos_listed_refused(&state, DuosSeat::A1, &[DuosActionBody::Concede], duos_reduce)
+                .into_iter()
+                .filter(|finding| finding.contains("I22"))
+                .collect();
         assert_eq!(clean, Vec::<String>::new());
     }
 }
