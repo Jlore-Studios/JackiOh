@@ -91,7 +91,9 @@ describe("R2784000 #2792 the /dev/fx gallery and sub-look", () => {
     // R5720000: Meditative+ #1.6 Stasis Field's cast mend: 1256.
     // R6510004, R6510008: the Deaths of S++ #6.1 Tiny Spacemine and FvH #82.1 Weakened Shrinking Felinor: 1258.
     // #5865: the held Vainglorious set's 217 (its 266 entries less the 49 that are `none`): 1475.
-    expect(cards).toHaveLength(1475);
+    // #8009: P2's seven rows that draw (Weapon Treant, Gold Miner, Lorelai, Rona, Joule, Malene, Minion
+    // Miner; the other three are `none`): 1482.
+    expect(cards).toHaveLength(1482);
     expect(cards).toContain("classic-071");
     // Playing a motif and a card's entry draws without throwing, whatever is picked.
     fireEvent.change(screen.getByTestId(fxGalleryTestid.motif), { target: { value: "lance" } });
