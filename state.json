@@ -59182,13 +59182,10 @@
           7962
         ],
         "ends": "2026-12-18T05:19:52Z",
-        "lifted": true,
-        "lifted_at": "2026-12-18T04:33:32Z",
         "paths": [
           "apps/web/src/wire/engineConfig.ts"
         ],
-        "since": "2026-12-18T03:19:52Z",
-        "why": "#7962, which it waited behind, no longer shares a file with it, so it may be built"
+        "since": "2026-12-18T03:19:52Z"
       },
       "forced": false,
       "handoff": {
