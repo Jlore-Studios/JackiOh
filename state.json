@@ -63139,15 +63139,6 @@
       "failures": 0,
       "feedback_since": "2026-12-18T13:00:55Z",
       "forced": false,
-      "handoff": {
-        "at": "2026-12-18T13:23:17Z",
-        "family": "muse",
-        "kind": "work",
-        "notes": "",
-        "provider": "muse-1",
-        "reason": "built and checked; its own review run, on this subscription, reviews it next",
-        "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: AI competence on Experimental's Major patch running, Historical and Versions\"} -->\n- CI's `web (unit 3/6)` failure was real and this branch's doing: the new AI competence column added three hover `title=` sites in `RunningPanel.tsx` with no touch-path registry entries, so `touchTitles.test.ts > every title= has a registry entry` failed. I reproduced it locally first (same 3 missing\u2026\n- **Fix:** added the three lines to `TITLES` in [touchTitles.registry.ts](/home/runner/work/_temp/work/item-8261/apps/web/src/test/touchTitles.registry.ts), mirroring the existing `CreatedPanel.tsx` competence entries:\n- - grid cell `competenceTitle(competenceOf(row.card))`, path `printed`\n- - header `competenceTitle(null)` (`SortHeader`, a forwarding tag), path `printed`\n- - table cell `competenceTitle(competenceOf(row.card))` with `className: \"stats-td\"`, path `printed`\n- **Decision:** `printed`, not `desktop-only`, because the cell prints the grade and a tap on the row opens the drill-down (`openDrillDown` on running, `openVersion` on versions), which prints the same words via `DrillDownCompetence` in [stats.tsx](/home/runner/work/_temp/work/item-8261/apps/web/src/\u2026\n- **Checks run:**\n- - `pnpm exec vitest run --project web src/game/touchTitles.test.ts`: 7 passed (the failing test failed before the fix with the exact 3 CI lines, passes after).\n- - `pnpm exec vitest run --project web src/stats/RunningPanel.test.ts src/stats/versions.test.tsx`: 11 passed.\n- - `pnpm --dir apps/web typecheck` and `pnpm exec eslint apps/web/src/test/touchTitles.registry.ts`: clean.\n- The diff is 3 insertions in one file, no test weakened and no production code touched.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-8261 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-8261/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
-      },
       "interruptions": 0,
       "issue": 8228,
       "kind": "review",
