@@ -93990,6 +93990,9 @@
     "readings": [
       "2026-12-18T17:00:44Z,claude-6,ping,before,50344140626,56,2026-12-18T17:40:00Z,,,allowed,100,,",
       "2026-12-18T17:01:19Z,claude-6,stream,call,50344140626,57,2026-12-18T17:40:00Z,,,allowed,100,,"
+    ],
+    "runs": [
+      "2026-12-18T17:17:24Z,50344140626,claude-6,sonnet+opus,revise,8272,medium,built,,5.3,12,1376,195796,0.1162,56,57,,,6.6,claude-4,fresh,other,1,,,"
     ]
   },
   "version": 1
