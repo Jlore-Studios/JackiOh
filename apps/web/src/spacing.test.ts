@@ -85,7 +85,7 @@ const UNMIGRATED: Record<string, number> = {
   "routes/privacy.css": 4,
   "routes/purchases.css": 2,
   "routes/site-footer.css": 5,
-  "routes/stats.css": 59,
+  "routes/stats.css": 54,
   "routes/top-bar.css": 9,
   "settings/changeEmail.css": 4,
   "settings/settings.css": 35,
