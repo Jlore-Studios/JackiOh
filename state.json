@@ -60389,7 +60389,16 @@
       "failures": 0,
       "feedback_since": "2026-12-18T05:18:01Z",
       "issue": 8198,
-      "kind": "revise"
+      "kind": "revise",
+      "votes": {
+        "approvals": [],
+        "builder": "muse",
+        "built_by": "muse-4",
+        "rejections": [],
+        "reviews": [],
+        "sha": "eb7081d53c001a0a37516e8ffa56e066f4146809",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "0aed8839a3551c80",
