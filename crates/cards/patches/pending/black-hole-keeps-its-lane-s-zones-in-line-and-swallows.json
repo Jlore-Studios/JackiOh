@@ -1,7 +1,7 @@
 {
   "title": "Patch: Black Hole keeps its lane's zones in line and swallows Dormant cards",
   "sources": "issue #7905",
-  "notes": "Issue #7905: S+ #77 Black Hole now swallows and pulls a pile holding a Dormant card like any other pile, on both faces, the owner's call of 2026-12-16 (R7905000, reversing R4524000 for the holes it opens since): as the hole opens it exiles a Dormant pile in lane 3, and its pull draws one a lane closer and swallows it on reaching the hole, a pile counting one swallowed permanent. The swallowed card is exiled without awakening. Its script before #7905 is kept for replays (R767000). The hole lane's swallowed count is also drawn over the lane instead of as a grid item, so the lane's zones line up with the other lanes'.",
+  "notes": "Issue #7905: S+ #77 Black Hole now swallows and pulls a pile holding a Dormant card like any other pile, on both faces, the owner's call of 2026-12-16 (R7905000, reversing R4524000 for the holes it opens since): as the hole opens it exiles a Dormant pile in lane 3, and its pull draws one a lane closer and swallows it on reaching the hole, a pile counting one swallowed permanent. The swallowed card is exiled without awakening. Its script before #7905 is kept for replays (R767000). C+ #47 Jogg's Box plays differently with it, as a Black Hole it casts swallows them too. The hole lane's swallowed count is also drawn over the lane instead of as a grid item, so the lane's zones line up with the other lanes'.",
   "player": {
     "title": "Black Hole swallows Dormant cards",
     "new": [],
@@ -14,5 +14,9 @@
       "The Black Hole's lane now lines up with the other lanes, its swallowed count drawn over the lane."
     ]
   },
-  "cards": []
+  "cards": [],
+  "plays": [
+    "classicplus-047",
+    "stinkyscapeplus-077"
+  ]
 }
