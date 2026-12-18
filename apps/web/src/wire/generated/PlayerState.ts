@@ -113,6 +113,11 @@ revealedHandCards?: Array<string>,
  */
 jade?: number, 
 /**
+ * R8190007: whether this player became a Jade Beauty at a Jade Counter of 100 (`effects::jade`); public,
+ * only ever `Some(true)` (D14).
+ */
+jadeBeauty?: true, 
+/**
  * R844 (Meditative #18, #19): the `turns_started` index through which this player's refreshes give 0
  * mana. Absent while no loss covers a future refresh, so a game that never loses one hashes as before.
  */

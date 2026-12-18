@@ -173,6 +173,11 @@ pub const COSMIC_JADE_ODDS_DENOMINATOR: i32 = 1000;
 pub const COSMIC_JADE_DEF_ID: &str = "meditative-039-6";
 /// R8190007: the Jade Counter at which its player becomes a Jade Beauty.
 pub const JADE_BECOME_AT: i32 = 100;
+/// R8190000: the side streams of the match's seed the engine's rare rolls draw from, each keyed by its roll's
+/// kind, so no rare roll moves the match rng's cursor.
+pub const GIGA_RUSH_STREAM: &str = ":giga-rush";
+pub const MARKET_GLITCH_STREAM: &str = ":market-glitch";
+pub const WARHERO_TAG_STREAM: &str = ":warhero-tag";
 /// R676: Glitch's four outcomes in the issue's order, drawn uniformly by the match rng.
 pub const GLITCH_OUTCOMES: &[GlitchOutcome] = &[
     GlitchOutcome::Reset,

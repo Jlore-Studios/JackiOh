@@ -70,6 +70,10 @@ reserved: RowFlags, fatigueCount: number,
  */
 jade?: number, 
 /**
+ * R8190007: this seat became a Jade Beauty: the client draws Jade Beauty's portrait for its hero. Public.
+ */
+jadeBeauty?: true, 
+/**
  * R3548000: this seat's Woozy counter, public, absent at none; sent under the old name (R5181000).
  */
 tipsy?: number, 

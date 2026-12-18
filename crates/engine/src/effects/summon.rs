@@ -8,7 +8,7 @@ use serde_json::{Value, json};
 
 use crate::animated::animate_on_entry;
 use crate::catalog::{CatalogQueryArgs, def_of, excluding_def_id, pick_generated_unique, query_whole};
-use crate::config::{CRY_ON_PLAY_ONLY, GIGA_RUSH_ODDS_DENOMINATOR, RUSH_TOKEN_DEF_ID};
+use crate::config::{CRY_ON_PLAY_ONLY, GIGA_RUSH_ODDS_DENOMINATOR, GIGA_RUSH_STREAM, RUSH_TOKEN_DEF_ID};
 use crate::damage::DamageTarget;
 use crate::effects::buff::{grant_arriving_keyword, grant_arriving_random_keywords};
 use crate::effects::radiant::set_radiant;
@@ -518,7 +518,12 @@ pub(crate) fn summon_fresh(
         && def_id == RUSH_TOKEN_DEF_ID
         && crate::catalog::rare_rolls_open(ctx.state)
         && let Some((slot, stands)) = zone_and_stance_for(ctx, player, row, at, flies, true)
-        && ctx.rng.rare(GIGA_RUSH_ODDS_DENOMINATOR)
+        && crate::rng::rare_side_roll(
+            &ctx.state.seed,
+            GIGA_RUSH_STREAM,
+            &ctx.state.next_id.to_string(),
+            GIGA_RUSH_ODDS_DENOMINATOR,
+        )
     {
         let giant = SummonPlacement {
             giga: Some(true),

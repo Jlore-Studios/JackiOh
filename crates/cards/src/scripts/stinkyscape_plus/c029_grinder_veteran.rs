@@ -157,10 +157,11 @@ mod tests {
         s.activate(ID, json!({ "ability": "grind" }))
     }
 
+    /// The Warhero Tokens in p1's hand, a Warhero Token Tag one of them (R8190005).
     fn warhero_tokens(s: &Scenario) -> Vec<CardInstance> {
         s.hand(P1)
             .into_iter()
-            .filter(|card| card.def_id == WARHERO)
+            .filter(|card| card.def_id == WARHERO || card.def_id == WARHERO_TAG_DEF_ID)
             .collect()
     }
 

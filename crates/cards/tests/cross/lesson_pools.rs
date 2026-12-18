@@ -24,6 +24,8 @@ const NAMES_A_HELD_CARD: &[&str] = &[
     "stinkyscapeplus-120", // Crawler: adds a Toxopid
     "stinkyscapeplus-136", // Crawler Assembly Line: summons a Crawler
     "stinkyscapeplus-137", // The Perfect Pair: adds Quad and Oct (R3565004)
+    // The Warhero Token Tag a Warhero Token's rare roll makes: adds xxFreshJack (R8190005).
+    "stinkyscapeplus-t-warhero-token-tag",
     // Felinors vs Humans.
     "felinorsvshumans-028", // Book of Design Principles: adds Goetzmann Game Designs
 ];

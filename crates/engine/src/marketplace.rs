@@ -19,7 +19,7 @@
 use crate::catalog::{def_of, find_def, made_by_a_rule, query_cost, registered_catalog, set_is_open};
 use crate::config::{
     GLITCH_DEF_ID, HAND_SALE_PRICE, HAND_SALE_RADIANT_PRICE, MARKET_GLITCH_ODDS_DENOMINATOR,
-    MARKETPLACE_BOUGHT_COST, MARKETPLACE_BUFF_CHANCE, MARKETPLACE_BUFF_PRICE_PERCENT,
+    MARKET_GLITCH_STREAM, MARKETPLACE_BOUGHT_COST, MARKETPLACE_BUFF_CHANCE, MARKETPLACE_BUFF_PRICE_PERCENT,
     MARKETPLACE_CREDITS_PER_MANA, MARKETPLACE_CREDITS_PER_MANA_PAST, MARKETPLACE_FIXED_LOT_STOCK,
     MARKETPLACE_FULL_PRICE_MANA, MARKETPLACE_MARKUP_PERCENT, MARKETPLACE_OFFER_STOCK,
     MARKETPLACE_OFFERS_PER_TURN, MARKETPLACE_PRICE_BASE, MARKETPLACE_PRICE_SPREAD_DIVISOR,
@@ -336,8 +336,17 @@ fn reroll_for(sink: &mut EngineSink<'_>, player: PlayerId) {
         return;
     };
     let mut fresh = roll_offers(sink.state, sink.rng, marketplace_table(), player);
-    // R8190004: one more draw after the lots; a hit hovers a free Glitch over every new lot.
-    if crate::catalog::rare_rolls_open(sink.state) && sink.rng.rare(MARKET_GLITCH_ODDS_DENOMINATOR) {
+    // R8190004: a roll off its side stream, keyed by the player and the cursor the lots left (R8190000); a hit
+    // hovers a free Glitch over every new lot.
+    let key = format!("{player:?}:{}", sink.rng.cursor());
+    if crate::catalog::rare_rolls_open(sink.state)
+        && crate::rng::rare_side_roll(
+            &sink.state.seed,
+            MARKET_GLITCH_STREAM,
+            &key,
+            MARKET_GLITCH_ODDS_DENOMINATOR,
+        )
+    {
         for offer in fresh.iter_mut() {
             offer.glitch = Some(true);
         }

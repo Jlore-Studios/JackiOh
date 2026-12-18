@@ -33,4 +33,9 @@ upgrades?: Array<TuningChange>,
 /**
  * R7580002: what those Upgrades write on the card's `tuning`, which the buy lands.
  */
-tuning?: Tuning, };
+tuning?: Tuning, 
+/**
+ * R8190004: a free Glitch hovers over the lot until its owner buys one or their next roll; a buy of the
+ * lot then adds Glitch for 0 Credits. Only ever `Some(true)`.
+ */
+glitch?: true, };

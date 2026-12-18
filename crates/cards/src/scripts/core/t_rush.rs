@@ -321,16 +321,31 @@ mod tests {
 
     mod rare_giga {
         use super::*;
+        use jackioh_engine::rare_side_roll;
 
-        fn cursor_hitting(seed: &str, hit: bool) -> u32 {
-            cursor_where(seed, |cursor| Rng::new(seed, cursor).rare(GIGA_RUSH_ODDS_DENOMINATOR) == hit)
+        /// The first id from `from` a fresh token could take whose GIGA roll (R8190003) is `hit`, from the
+        /// seed's side stream (R8190000).
+        fn id_hitting(from: u32, hit: bool) -> u32 {
+            (from..u32::MAX)
+                .find(|id| {
+                    rare_side_roll(SEED, GIGA_RUSH_STREAM, &id.to_string(), GIGA_RUSH_ODDS_DENOMINATOR) == hit
+                })
+                .expect("an id")
+        }
+
+        /// A token summoned as the next id `hit`s, and the match rng's cursor before and after.
+        fn summoned(hit: bool, backrow: Value) -> (Scenario, CardInstance, u32) {
+            let mut s = scenario(json!({ "seed": SEED, "p1": { "backrow": backrow } }));
+            let next = id_hitting(s.state().next_id, hit);
+            s.state_mut().next_id = next;
+            let cursor = s.state().rng_cursor;
+            let token = summon_rush_token(&mut s, json!({}));
+            (s, token, cursor)
         }
 
         #[test]
         fn r8190003_a_fresh_rush_token_is_giga_at_1_in_100() {
-            let mut s = scenario(json!({ "seed": SEED }));
-            s.state_mut().rng_cursor = cursor_hitting(SEED, true);
-            let token = summon_rush_token(&mut s, json!({}));
+            let (s, token, _) = summoned(true, json!([]));
             assert!(is_giga(&token), "the rare roll made it GIGA");
             assert_eq!(token.def_id, ID, "still the Rush Token");
             assert!(unit_has(s.state(), &token, KeywordKind::Rush));
@@ -338,20 +353,22 @@ mod tests {
 
         #[test]
         fn r8190003_a_miss_lands_a_plain_rush_token() {
-            let mut s = scenario(json!({ "seed": SEED }));
-            s.state_mut().rng_cursor = cursor_hitting(SEED, false);
-            let token = summon_rush_token(&mut s, json!({}));
+            let (_, token, _) = summoned(false, json!([]));
             assert!(!is_giga(&token));
         }
 
         #[test]
+        fn r8190000_the_roll_draws_nothing_from_the_match_rng_hit_or_miss() {
+            for hit in [true, false] {
+                let (s, _, cursor) = summoned(hit, json!([]));
+                assert_eq!(s.state().rng_cursor, cursor, "hit {hit}");
+            }
+        }
+
+        #[test]
         fn r8190003_with_no_four_zone_fit_nothing_is_rolled_and_it_lands_plain() {
-            let mut s = scenario(json!({ "seed": SEED, "p1": { "backrow": [{ "def": "stand-in (2) Field Spell", "lane": 2 }] } }));
-            let cursor = cursor_hitting(SEED, true);
-            s.state_mut().rng_cursor = cursor;
-            let token = summon_rush_token(&mut s, json!({}));
+            let (_, token, _) = summoned(true, json!([{ "def": "stand-in (2) Field Spell", "lane": 2 }]));
             assert!(!is_giga(&token), "lane 1's four zones are not all open");
-            assert_eq!(s.state().rng_cursor, cursor, "no roll drawn");
         }
     }
 }

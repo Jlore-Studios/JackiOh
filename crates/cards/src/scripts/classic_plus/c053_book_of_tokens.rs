@@ -242,8 +242,7 @@ mod tests {
             .take(40);
         for ((plain, plain_draws, _), (lucky, lucky_draws, _)) in pairs {
             assert!(lucky >= plain);
-            // Each token summoned also draws its GIGA roll (R8190003), so the count's draws are the rest.
-            assert_eq!(lucky_draws - lucky as u32, plain_draws - plain as u32 + 1);
+            assert_eq!(lucky_draws, plain_draws + 1);
             if lucky > plain {
                 more += 1;
             }
