@@ -136,7 +136,6 @@ describe("Activity", () => {
 
     const waiting = activity.pending("api");
     expect(waiting).toBeDefined();
-    // Waiting is not open: it is not in the count the renewal lines report.
     expect(activity.size).toBe(0);
     now += 10 * ACTIVITY_LOG_EVERY_MS;
     expect(activity.personSince(now)).toBe(true);
@@ -145,7 +144,6 @@ describe("Activity", () => {
     activity.settled(waiting);
     activity.settled(undefined);
     expect(activity.personSince(now + 1)).toBe(false);
-    // It still reads as seen since a time before it settled.
     expect(activity.personSince(since)).toBe(true);
   });
 
@@ -482,7 +480,7 @@ describe("#7765 a wake only the sweep caused stops once it answers", () => {
     expect(library.stops).toEqual([swept + SLEEP_AFTER_MS]);
   });
 
-  /** A server whose boot is held, and whose second caller waits on its own start, as the library's does. */
+  /** A server whose boot is held; the second caller's own start resolves later. */
   async function bootingServer(): Promise<{
     server: Server;
     library: FakeContainer;
@@ -498,19 +496,16 @@ describe("#7765 a wake only the sweep caused stops once it answers", () => {
       boot = resolve;
     });
     library.booting = booting;
-    // The library reports a booting container as not healthy, so a request arriving then waits on its own start.
     let booted = false;
     void booting.then(() => {
       booted = true;
     });
     library.getState = () => Promise.resolve({ status: ctx.container.running && booted ? "healthy" : "starting" });
-    // Its wait resolves after the sweep's, and after the sweep and the next-due ask have finished.
     let letPersonThrough!: () => void;
     const person = new Promise<void>((resolve) => {
       letPersonThrough = resolve;
     });
     const start = library.startAndWaitForPorts.bind(library);
-    // An observable point to wait for, not a count of event-loop turns: the image check's digest runs off the loop.
     const begun: (() => void)[] = [];
     const began = [new Promise<void>((resolve) => begun.push(resolve)), new Promise<void>((resolve) => begun.push(resolve))];
     let starts = 0;
@@ -531,7 +526,6 @@ describe("#7765 a wake only the sweep caused stops once it answers", () => {
     await started(2);
 
     boot();
-    // The sweep answers once it has decided about the stop, while the person is still waiting on the boot.
     expect(await sweeping).toBe(200);
     expect(library.stops).toEqual([]);
     expect(ctx.container.running).toBe(true);

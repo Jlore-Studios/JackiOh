@@ -41,7 +41,7 @@ export type ActivityLog = (event: string, fields: Record<string, unknown>) => vo
 export class Activity {
   private readonly open = new Map<number, Open>();
   private nextId = 0;
-  /** #8166: person requests that reached the object but not yet the container (still waiting on its boot). */
+  /** #8166: person requests still waiting on the boot. */
   private readonly waiting = new Set<number>();
   private lastClosed: { cause: ActivityCause; at: number } | undefined;
   private readonly loggedAt = new Map<ActivityCause, number>();
@@ -78,11 +78,7 @@ export class Activity {
     this.lastClosed = { cause: open.cause, at: this.now() };
   }
 
-  /**
-   * #8166: a request has reached the object and may still wait on the container's boot, before `begin`
-   * hears of it. Only a person's cause is held (the sweep's own `cron` never is); returns its handle, or
-   * undefined for a cause that is not a person's.
-   */
+  /** #8166: holds a person's request waiting on the boot; undefined for any other cause. */
   pending(cause: ActivityCause): number | undefined {
     if (!Activity.isPerson(cause)) return undefined;
     const id = this.nextId++;
@@ -91,7 +87,7 @@ export class Activity {
     return id;
   }
 
-  /** #8166: the pending request reached the container (and `begin`) or failed; a second call does nothing. */
+  /** #8166: the pending request reached the container or failed. */
   settled(id: number | undefined): void {
     if (id === undefined || !this.waiting.delete(id)) return;
     this.lastPersonAt = this.now();
@@ -108,7 +104,7 @@ export class Activity {
   }
 
   /**
-   * #7765: whether a person's request or socket is open or waiting on the boot now, or began, moved or ended since `at`. The
+   * #7765: whether a person's request or socket is open or waiting now, or began, moved or ended since `at`. The
    * sweep's own `cron` cause and the object's own `image-check`/`next-due` asks never count, so a wake
    * only the sweep caused reads false.
    */

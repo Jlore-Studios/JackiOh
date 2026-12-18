@@ -326,8 +326,7 @@ export class Server extends Container<Env> {
 
   override async fetch(request: Request): Promise<Response> {
     this.lastRequestAt = Date.now();
-    // #8166: counted before the first await, so a sweep that finishes while this one still waits on the boot
-    // does not stop the container under it; `containerFetch` takes over once the request reaches it.
+    // #8166: held before the first await, so the sweep does not stop the container under it.
     const waiting = this.activity.pending(activityCause(new URL(request.url).pathname));
     try {
       await this.ensureImageChecked();
