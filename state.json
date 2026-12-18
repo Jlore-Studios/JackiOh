@@ -60062,6 +60062,8 @@
       "pending_request": false,
       "provider": "claude-7",
       "queued_at": "2026-12-18T05:41:09Z",
+      "review_floor": "",
+      "review_notes": "",
       "run_id": "50235005253",
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-18T05:48:13Z",
