@@ -60446,6 +60446,13 @@
         "sha": "eb7081d53c001a0a37516e8ffa56e066f4146809",
         "tiers": {}
       }
+    },
+    "8205": {
+      "difficulty": "hard",
+      "failures": 0,
+      "feedback_since": "2026-12-18T04:37:46Z",
+      "issue": 8152,
+      "kind": "revise"
     }
   },
   "labels_synced": "0aed8839a3551c80",
