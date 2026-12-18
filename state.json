@@ -55960,6 +55960,8 @@
       }
     },
     "8329": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-18T21:42:45Z",
@@ -55973,8 +55975,11 @@
         "trail": "- Bash: {\"command\": \"git diff 188275916cfc5c96b8e5e5d49f5128427f819060...HEAD; cat .bot-notes.md 2>/dev/null | head -30\"}\n- Bash: {\"command\": \"cargo jackioh comments check 2>&1 | tail -5; grep -rn \\\"comments\\\" crates/tools/README.md | head\"}\n- Bash: {\"command\": \"python3 - <<'E'\\nimport re\\np='crates/tools/tests/fuzz_json.rs'\\ns=open(p).read()\\ns=re.sub(r\\\"/// #8306: where a 1v1.*?\\\\n(///.*\\\\n)*\\\",\\\"\\\",s,count=1)\\ns=s.replace(\\\" // #8306: a stall\u2026\n- Bash: {\"command\": \"cargo fmt --check && echo fmt ok\"}\n- Bash: {\"command\": \"git diff | grep '^[+-]' | grep '//'\"}\n- said: Comments are gone (the diff against HEAD shows only removals). Now I'll wait for the background check to finish, then re-run it and the tests.\n- Bash: {\"command\": \"sleep 100; cat /tmp/claude-1001/-home-runner-work--temp-work-item-8306/17363f15-f65f-4914-81a7-989420576ab2/tasks/br3xk7e9g.output | tail -5\"}\n- Bash: {\"command\": \"sleep 110; cat /tmp/claude-1001/-home-runner-work--temp-work-item-8306/17363f15-f65f-4914-81a7-989420576ab2/tasks/br3xk7e9g.output | tail -5; pgrep -f \\\"comments check\\\"\"}\n- tool error: Exit code 1 57:| `comments report [--paths <glob>] [--json] [--lower-ceilings]` | `comments.rs` | #5312: for each unit, a crate or an app (the first two segments of a Rust or TypeScript/JavaScript so\u2026\n- Bash: {\"command\": \"cargo jackioh comments check 2>&1 | tail -5; echo exit=${PIPESTATUS[0]}\", \"timeout\": 600000}\n- Bash: {\"command\": \"cargo test -p jackioh-tools --test fuzz_json 2>&1 | tail -12; cargo test -p jackioh-tools --lib not_run_line 2>&1 | tail -5; cargo clippy -p jackioh-tools --all-targets -- -D warnings 2>\u2026\n- Bash: {\"command\": \"cargo test -p jackioh-tools not_run_line 2>&1 | grep -E \\\"^test |test result\\\" | head\", \"timeout\": 600000}\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the 1v1 fuzz --json failures hold stage, step, turn and trace\"} --> ## What changed - **`crates/tools/tests/fuzz_json.rs`** - A new helper, `assert_failure_location`, checks that each failure has a non-empty `stage` and an integer `step` and `turn`. - I\u2026"
       },
       "issue": 8306,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-18T23:25:11Z",
         "from_run": "50394427981",
         "gates": [
           {
@@ -56095,7 +56100,11 @@
         "source": "build",
         "until": "2026-12-18T23:53:44Z"
       },
+      "pending_request": false,
+      "provider": "claude-3",
       "queued_at": "2026-12-18T23:23:44Z",
+      "run_id": "pending:32d9b0c9-1797636265",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17276338401,
@@ -56113,6 +56122,9 @@
         "provider": "claude-3",
         "run": "50394427981"
       },
+      "started_at": "2026-12-18T23:25:11Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -56126,9 +56138,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-18T23:07:30Z",
+    "at": "2026-12-18T23:25:11Z",
     "url": "",
-    "what": "revise #8288 on claude-1"
+    "what": "review #8329 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-18T23:24:00Z",
