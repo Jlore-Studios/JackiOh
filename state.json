@@ -58650,7 +58650,11 @@
       "issue": 8166,
       "kind": "review",
       "live": "reviewing",
-      "merge_owner": "claude-6",
+      "merge_owner_gave_up": {
+        "at": "2026-12-18T02:34:45Z",
+        "provider": "claude-6",
+        "sha": "aa8b497e39324c96041a504a879316feef398518"
+      },
       "pending_request": false,
       "provider": "claude-6",
       "queued_at": "2026-12-18T01:22:59Z",
