@@ -89202,12 +89202,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "8247": {
-        "at": "2026-12-18T10:34:49Z",
-        "why": "Confirmed Holdings.tsx:106,130 and Rating.tsx:69 send Number(\"\")=0 on a cleared field while dev.rs:77-84 and admin.rs:184-187 refuse it, so the dashboard stops a wasted round-trip with no server change and one small test."
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-12-17T11:44:44Z",
       "2026-12-17T12:32:25Z",
@@ -89270,7 +89265,8 @@
       "2026-12-18T08:01:12Z",
       "2026-12-18T08:50:49Z",
       "2026-12-18T10:22:10Z",
-      "2026-12-18T10:22:10Z"
+      "2026-12-18T10:22:10Z",
+      "2026-12-18T10:34:51Z"
     ],
     "decided": [
       {
