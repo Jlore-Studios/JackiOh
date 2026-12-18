@@ -9,6 +9,25 @@ pub mod support;
 
 use support::{BIN, jackioh, stderr, stdout};
 
+/// #8306: where a 1v1 failure stopped. `step` and `turn` are signed (a stall, or a panic before the
+/// game reached a step, reports -1), and `trace` is `null` for a panic, a stall and some terminations.
+fn assert_failure_location(failure: &Value) {
+    assert!(
+        failure["stage"].as_str().is_some_and(|s| !s.is_empty()),
+        "failure without a `stage`: {failure}"
+    );
+    assert!(failure["step"].is_i64(), "failure without a `step`: {failure}");
+    assert!(failure["turn"].is_i64(), "failure without a `turn`: {failure}");
+    if !failure["trace"].is_null() {
+        let trace = &failure["trace"];
+        assert!(
+            trace["label"].as_str().is_some_and(|s| !s.is_empty()),
+            "failure without a trace `label`: {failure}"
+        );
+        assert!(trace["events"].is_array(), "trace without `events`: {failure}");
+    }
+}
+
 fn play(flags: &[&str], seeds: u64) -> Value {
     let mut args = vec!["fuzz"];
     args.extend_from_slice(flags);
@@ -46,6 +65,7 @@ fn play(flags: &[&str], seeds: u64) -> Value {
             failure["signature"].as_str().is_some_and(|s| !s.is_empty()),
             "failure without a `signature`: {failure}"
         );
+        assert_failure_location(failure);
     }
     report
 }
@@ -158,6 +178,12 @@ fn fuzz_json_stalled_wave_names_the_seed_and_exits_1() {
                     .is_some_and(|signature| signature.starts_with("[stall] ")),
                 "{failure}"
             );
+            // #8306: a stall stopped at no step, so its location is -1 and it has no trace.
+            assert_failure_location(failure);
+            assert_eq!(failure["stage"], "stall", "{failure}");
+            assert_eq!(failure["step"], -1, "{failure}");
+            assert_eq!(failure["turn"], -1, "{failure}");
+            assert!(failure["trace"].is_null(), "{failure}");
         }
     }
 }
