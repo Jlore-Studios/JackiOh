@@ -61636,17 +61636,19 @@
       "failures": 0,
       "file_wait": {
         "behind": [
+          7962,
           8226
         ],
         "building": [
+          7962,
           8226
         ],
         "ends": "2026-12-18T11:07:10Z",
         "paths": [
+          "apps/web/src/i18n/zh-CN.json",
           "apps/web/src/routes/stats.tsx",
           "apps/web/src/stats/testids.ts",
           "apps/web/src/routes/stats.css",
-          "apps/web/src/i18n/zh-CN.json",
           "apps/web/src/routes/stats.test.tsx"
         ],
         "since": "2026-12-18T09:07:10Z"
