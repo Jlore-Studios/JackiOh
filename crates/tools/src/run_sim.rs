@@ -1877,6 +1877,62 @@ mod tests {
         out
     }
 
+    // TEMP (reverted before merge): elite 1's fights at candidate rows, for the retune.
+    fn temp_elite_sweep(cands: &[(&str, Handicap)]) {
+        let content = content();
+        let mut out = String::new();
+        for (name, cand) in cands {
+            let rows: Vec<Result<FightRow, String>> = (0..BAND_SEEDS)
+                .into_par_iter()
+                .map(|n| {
+                    let _unshifted = jackioh_engine::testkit::hold_pool_shift(0);
+                    let state = band_state(n, BandFight::Elite(1), &content);
+                    let mut setup = run_fight_setup(&state, &content).ok_or("no setup")?;
+                    setup.enemy_handicap = Handicap {
+                        deck_size: setup.enemy_handicap.deck_size,
+                        ..*cand
+                    };
+                    let (game, _) = play_clean_match(&fight_config(&setup, AI_SKILL_MAX, TEST_BUDGET))?;
+                    let action = run_fight_report(&game, PlayerId::P1)?;
+                    let next = run_reduce(&state, &content, &action)?;
+                    fight_row(&state, &action, &next)
+                })
+                .collect();
+            let mut tally = KindTally::default();
+            for row in rows {
+                tally.add(&row.expect("a clean fight"));
+            }
+            out.push_str(&format!(
+                "TEMP_SWEEP {name}: fights {} won {} hp_lost {} turns {}\n",
+                tally.fights, tally.won, tally.hp_lost, tally.turns
+            ));
+        }
+        panic!("TEMP_SWEEP\n{out}");
+    }
+
+    fn temp_elite_row(health: i32, mana_bonus: i32) -> Handicap {
+        Handicap {
+            hero_health: Some(health),
+            mana_bonus,
+            ..RUN_ELITE_TIERS[0].1
+        }
+    }
+
+    #[test]
+    fn temp_sweep_elite_a() {
+        temp_elite_sweep(&[("h19", temp_elite_row(19, 0)), ("h17", temp_elite_row(17, 0))]);
+    }
+
+    #[test]
+    fn temp_sweep_elite_b() {
+        temp_elite_sweep(&[("h18", temp_elite_row(18, 0)), ("h20", temp_elite_row(20, 0))]);
+    }
+
+    #[test]
+    fn temp_sweep_elite_c() {
+        temp_elite_sweep(&[("h22", temp_elite_row(22, 0)), ("h19mb1", temp_elite_row(19, 1))]);
+    }
+
     #[test]
     fn the_enemy_tiers_hold_run_sims_win_rate_bands() {
         // R3586000, R3586001: `RUN_TIERS` and `RUN_ELITE_TIERS` are strawmen to tune, not to break. A whole
