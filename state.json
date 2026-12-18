@@ -65835,14 +65835,21 @@
       "interruptions": 0,
       "issue": 8305,
       "kind": "revise",
+      "last_findings": [],
       "live": "fixing-ci",
       "merge_owner": "muse-2",
+      "paused": {
+        "at": "2026-12-18T20:35:12Z",
+        "interrupt": "usage",
+        "provider": "muse-2"
+      },
       "pending_request": false,
       "provider": "muse-2",
       "queued_at": "2026-12-18T20:06:06Z",
       "requested_by": "jgoetzmann-bot",
       "review_floor": "",
       "review_notes": "",
+      "round_tier": "",
       "run_id": "50382532218",
       "runs_on": "ubuntu-latest",
       "session": {
@@ -65866,6 +65873,7 @@
       "started_at": "2026-12-18T20:31:47Z",
       "stop_requested": false,
       "taken_asks": [],
+      "verdict_rounds": 0,
       "votes": {
         "approvals": [
           "muse"
