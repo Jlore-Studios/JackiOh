@@ -1,10 +1,10 @@
-//! SPEC §8.16 VG #177 Malene (R5865100, R5865020, R5865403, R7758000, R7760030, R7782010; §6.3, R1174000).
-//! Heroic (E3), Mighty when played by Flashback (E9's `flashback` term, R7760030). Options, by key:
-//! Light Ribbons and Shadow Tendrils hit 4 different random enemy Units, on the field (`damage`, then a
+//! SPEC §8.16 VG #177 Malene (R5865100, R5865020, R5865403, R7758000, R7760030, R7782010, R7782012; §6.3,
+//! R1174000). Heroic (E3), Mighty when played by Flashback (E9's `flashback` term, R7760030). Options, by
+//! key: Light Ribbons and Shadow Tendrils hit 4 different random enemy Units, on the field (`damage`, then a
 //! Freeze or Fragile that a dead one passes) or in the opponent's hand (`hit_hand_unit`: a Health loss, and a
 //! Freeze it lands with, R7782010); Royal
 //! Amnesty buffs her; Wicked Escapade grants Reborn and a Choose one of the other three, remembered and run
-//! at her Death. Radiant prints Disenchant (catalog data, R7760020).
+//! at her Death (Royal Amnesty there doing nothing). Radiant prints Disenchant (catalog data, R7760020).
 
 use indexmap::IndexMap;
 use jackioh_engine::effects::{HitHandUnitArgs, chosen_options, choose_mode, hit_hand_unit, remember};
