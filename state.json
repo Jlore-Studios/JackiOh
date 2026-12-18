@@ -62888,6 +62888,8 @@
       "taken_asks": []
     },
     "8250": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-18T10:00:10Z",
@@ -62901,8 +62903,11 @@
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md | head -50; cat crates/tools/tests/support.rs; sed -n 15,40p crates/tools/tests/replay.rs; sed -n 100,145p crates/tools/tests/replay.rs\"}\n- Bash: {\"command\": \"sed -n 15,100p crates/tools/tests/replay_check.rs; sed -n 12,25p crates/tools/tests/think.rs; sed -n 15,28p crates/tools/tests/agent.rs; sed -n 620,630p crates/tools/tests/golden.rs; sed\u2026\n- Bash: {\"command\": \"cd crates/tools/tests; grep -n \\\"01-hotseat-full-game.json\\\\|handicap-golden.json\\\\|duos-golden.json\\\" *.rs; grep -n \\\"support\\\" golden.rs | head; grep -n \\\"\\\\bDUOS\\\\b\\\\|\\\\bHANDICAP\\\\b\\\\\u2026\n- Bash: {\"command\": \"python3 -I - <<'EOF'\\nimport re\\ndef sub(path, old, new, count=1):\\n s=open(path).read()\\n assert old in s, (path, old[:40])\\n s=s.replace(old,new,count)\\n open(path,'w').write(s)\\n\\n# s\u2026\n- Bash: {\"command\": \"python3 -I - <<'EOF'\\nimport re\\ndef rw(path, f):\\n s=open(path).read(); s=f(s); open(path,'w').write(s)\\nconsts_block = re.compile(r'/// The hotseat game e2e spec 01 recorded[^\\\\n]*\\\\nc\u2026\n- Bash: {\"command\": \"cargo fmt && git diff --stat | tail -1; cargo clippy -p jackioh-tools --all-targets -- -D warnings 2>&1 | tail -30\", \"timeout\": 600000}\n- Bash: {\"command\": \"cargo test -p jackioh-tools --features jackioh-engine/testkit --test replay --test replay_check --test think --test agent --test golden 2>&1 | grep -E \\\"^test result|FAILED|failed|error|\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the binary-driving integration tests share their fixture paths and handicap input\"} --> The binary-driving integration tests now share one copy of the fixture paths and of the handicap fold input. It's a test-only refactor with no behavior change. The t\u2026"
       },
       "issue": 8231,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-18T10:52:00Z",
         "from_run": "50271609023",
         "gates": [
           {
@@ -63021,7 +63026,11 @@
         "source": "build",
         "until": "2026-12-18T11:20:34Z"
       },
+      "pending_request": false,
+      "provider": "claude-1",
       "queued_at": "2026-12-18T10:50:34Z",
+      "run_id": "pending:f2700118-1797591075",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17217508898,
@@ -63039,6 +63048,9 @@
         "provider": "claude-1",
         "run": "50271609023"
       },
+      "started_at": "2026-12-18T10:52:00Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -63052,9 +63064,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-18T10:48:48Z",
+    "at": "2026-12-18T10:52:00Z",
     "url": "",
-    "what": "build #8247 on muse-2"
+    "what": "review #8250 on claude-1"
   },
   "last_sweep": {
     "at": "2026-12-18T10:45:43Z",
