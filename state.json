@@ -64755,6 +64755,13 @@
       "started_at": "2026-12-18T15:58:20Z",
       "stop_requested": false,
       "taken_asks": []
+    },
+    "8291": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-18T15:46:21Z",
+      "issue": 8257,
+      "kind": "revise"
     }
   },
   "labels_synced": "0aed8839a3551c80",
