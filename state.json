@@ -57683,7 +57683,6 @@
       "failures": 0,
       "file_wait": {
         "behind": [
-          8111,
           8091,
           7942,
           8127
@@ -57693,8 +57692,8 @@
         ],
         "ends": "2026-12-18T02:57:19Z",
         "paths": [
-          "crates/ai/src/config.rs",
           "crates/ai/README.md",
+          "crates/ai/src/config.rs",
           "spec/09-architecture/9.9-practice-ai.md"
         ],
         "since": "2026-12-18T00:57:19Z"
