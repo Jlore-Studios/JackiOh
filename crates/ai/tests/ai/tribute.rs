@@ -1,5 +1,5 @@
 //! R7318000, R7318001: Tribute lines past the beam's width, and a card's Tribute sets in a decision's width.
-//! R7203033: a Tribute X card's largest X first among its plays.
+//! R7203033: Tribute X plays, largest first.
 
 use jackioh_ai::*;
 use jackioh_engine::testkit::*;
@@ -160,7 +160,6 @@ fn r7318001_tribute_sets_do_not_scale_a_decision_budget_down() {
 /// S #86 Prototype-X2 (R7203032).
 const PROTOTYPE: &str = "stinkyscape-086";
 
-/// `id`'s plays' Xs, in candidate order.
 fn x_order(candidates: &[ActionBody], id: &str) -> Vec<i32> {
     let mut seen = Vec::new();
     for action in candidates {

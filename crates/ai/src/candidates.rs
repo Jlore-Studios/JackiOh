@@ -795,7 +795,6 @@ fn tribute_set_cost(state: &GameState, tributes: Option<&[String]>) -> (i32, Vec
 struct Way {
     variants: Vec<ActionBody>,
     price: i32,
-    /// R7203033: a Tribute X play's X, else 0.
     tribute_x: i32,
     tribute_cost: (i32, Vec<i32>),
 }
@@ -873,7 +872,7 @@ fn round_robin(state: &GameState, seat: PlayerId, actions: &[ActionBody]) -> Vec
                         std::cmp::Ordering::Equal
                     }
                 })
-                // R7203033: at one price, the largest Tribute X first.
+                // R7203033: largest first.
                 .then_with(|| b.tribute_x.cmp(&a.tribute_x))
                 .then_with(|| a.tribute_cost.cmp(&b.tribute_cost))
         });
