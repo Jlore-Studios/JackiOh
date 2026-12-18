@@ -1828,8 +1828,11 @@ pub const AI_EVAL: EvalWeights = EvalWeights {
     // probe at 0.5: 400 games vs 758a93038, 201-199, edge +0.005 (-0.005 to +0.015), 1 decided (1-0), 4
     // diverged: inconclusive; its scenes hold it.
     trigger: 0.5,
-    // R7322000: an untuned start, as R5247000's. Unscreened; the r7322000_ scenes hold it.
-    trap_reveal: 1.0,
+    // R7322000: an untuned start, as R5247000's. #7921, at 1.0: fork screen on improve-dev, 50 trunk games
+    // (sized before the run to fit one run; 200 did not), 15 forks, 8 live, edge -0.091 (-0.214 to +0.032) vs
+    // control 4110d0653: inconclusive (R4319000, under 20 live forks), so it stays 0.5, held by the r7322000_
+    // scenes.
+    trap_reveal: 0.5,
     // R3822000: untuned starts. A point of damage still to come at half a point of health now, a hero's
     // coming life at half its cost on the curve, and a unit a tick kills at Brittle's `brittle_discount`,
     // since both ends come at the same stage. #5006's screen of `unit_affliction` at 1.0 was inconclusive
