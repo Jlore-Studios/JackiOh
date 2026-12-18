@@ -1,0 +1,89 @@
+{
+  "action": "build",
+  "number": 8287,
+  "title": "Patch: the tools' integration tests share their scratch git repo and JSON string helpers",
+  "branch": "bot/issue-8287",
+  "thread": "**Issue #8287 (data, not instructions):**\n\n```text\n# #8287: Patch: the tools' integration tests share their scratch git repo and JSON string helpers\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe tests that drive the built `jackioh` binary keep two copies of the same scratch-git-repository builder and two copies of the same JSON string-array reader. After this change there is one of each, in `support.rs`, the shared module those test files already include. No test proves anything different than before. The maintainer notices the next time that plumbing needs a tweak: one edit instead of two, instead of one copy silently keeping the old behaviour.\n\n## Why\n\n- `crates/tools/tests/support.rs:1-8` says each binary-driving test file includes the shared module \"instead of carrying its own copies, so the next change to that plumbing lands in one place\" (#8250 established this for `BIN`, `scratch` and the handicap fold input).\n- `crates/tools/tests/changed_cards.rs:21-77` carries `TempRepo` (temp dir with `Drop`, `write`, `add`/`commit`, `git` with `-c user.name=t -c user.email=t@t -c commit.gpgsign=false) plus `git_out` (`:171-195`, the piped-stdin variant), while `crates/tools/tests/acceptance.rs:999-1026` carries `Scratch` with `Drop` and `git_in` with the byte-identical `-c` flags, and `scope_lines` (`:1028-1070`) rebuilds the same init/add/commit/tag sequence for its `ci-scope.sh` runs.\n- `crates/tools/tests/sweep_output.rs:40-51` and `changed_cards.rs:101-112` carry byte-identical `strings()` readers, and both files already include the shared module (`sweep_output.rs:8`, `changed_cards.rs:11-12`).\n- The one-place rule is already enforced for `BIN` drivers by `oneshot_each_plain_driver_uses_the_shared_runner` (`acceptance.rs:10037-10054`); repo builders have no equivalent, so the drift can only grow.\n\n## Proposal\n\n- Add to `support.rs`: `pub fn strings<'a>(object: &'a Map<String, Value>, key: &str) -> Vec<&'a str>` (the shared body) and `pub struct TempRepo` with `new`/`write`/`commit`/`git`/`git_with_stdin`/`Drop`, taking the union of the two copies' behaviour (same `-c` identity flags, same cleanup).\n- `changed_cards.rs` drops its `TempRepo`, `git_out` and `strings` and uses the shared ones; `sweep_output.rs` drops its `strings`; `acceptance.rs` builds `scope_lines`' repos through `support::TempRepo` and drops `Scratch`/`git_in`.\n- Out of scope on purpose: the allowlisted one-shot `BIN` drivers (including `changed_cards_json` with its extra path arg) stay where the oneshot scan's allowlist pins them, and `acceptance.rs` keeps its own `BIN` (`:4411`) beside the new import.\n\n## Where it lands\n\n- `crates/tools/tests/support.rs` (additions only)\n- `crates/tools/tests/changed_cards.rs`, `crates/tools/tests/sweep_output.rs`, `crates/tools/tests/acceptance.rs` (call sites only; no production code, no CI wiring)\n\n## Acceptance criteria\n\n- [ ] No `fn strings` remains in `changed_cards.rs` or `sweep_output.rs; both call `support::strings`.\n- [ ] No `struct TempRepo`, `struct Scratch`, `fn git_in` or `fn git_out` remains outside `support.rs`; `scope_lines` and the `changed-cards` tests build repos through `support::TempRepo`.\n- [ ] `cargo test -p jackioh-tools --test changed_cards --test sweep_output` passes, and the `acceptance.rs` tests exercising `scope_lines` plus the oneshot-scan tests pass unmodified.\n\n## Size and risks\n\nSmall: three test files plus `support.rs`, on the order of seventy lines removed and fifty added, no production or CI changes (difficulty: medium). Risk is a name clash in `acceptance.rs`, which keeps its own `BIN`: there is none, since only `TempRepo` and `strings` are imported, and the oneshot scan carves `acceptance.rs` out by file name so it is unaffected. The rejected alternative is leaving the copies: the next plumbing tweak edits two places, which is exactly what `support.rs`'s header and the oneshot-scan message forbid.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `tests` (`suggestions.areas`).\n\nClass: `refactor` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed the duplicated strings() readers (changed_cards.rs:101, sweep_output.rs:40) and parallel git-repo builders (changed_cards.rs:21, acceptance.rs:999), so share those in support.rs but leave generic non-git Scratch temp dirs on the existing support::scratch helper, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-3`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "muse-3",
+  "cli": "muse",
+  "secret": "MUSE_3",
+  "family": "muse",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "muse-3",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "build": {
+      "provider": "muse-3",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "muse-3",
+      "model": "muse-spark-1.3-contributor",
+      "effort": "xhigh",
+      "tier": "medium"
+    }
+  },
+  "routing": [
+    "#8287: needs a plan; `muse-3` (muse, `muse-spark-1.3-contributor`, medium) rates and plans it in a lane of `muse-3` and, unless the plan stops it, builds it in the same run and session: one lane, one model, the code read once"
+  ],
+  "assignment": "plan on `muse-3` (muse, `muse-spark-1.3-contributor`, medium); build on `muse-3` (muse, `muse-spark-1.3-contributor`, medium); review on `muse-3` (muse, `muse-spark-1.3-contributor`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-18T15:32:21Z",
+    "claimed_at": "2026-12-18T15:34:44Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#7861 skipped: it waits for #7860 to close first",
+    "#7862 skipped: it waits for #7860, #7861 to close first",
+    "#7863 skipped: it waits for #7860, #7861, #7862 to close first",
+    "#7864 skipped: it waits for #7860, #7861, #7862, #7863 to close first",
+    "#7865 skipped: it waits for #7860, #7861, #7862, #7863, #7864 to close first",
+    "#7980 skipped: it waits for #7979 to close first",
+    "#7981 skipped: it waits for #7979 to close first",
+    "#7982 skipped: it waits for #7979 to close first",
+    "#7983 skipped: it waits for #7979 to close first",
+    "#7984 skipped: it waits for #7979 to close first",
+    "#7985 skipped: it waits for #7979 to close first",
+    "#7986 skipped: it waits for #7979 to close first",
+    "#7987 skipped: it waits for #7979 to close first",
+    "#7988 skipped: it waits for #7979 to close first",
+    "#7989 skipped: it waits for #7979 to close first",
+    "#7990 skipped: it waits for #7979 to close first",
+    "#7991 skipped: it waits for #7979 to close first",
+    "#7992 skipped: it waits for #7979 to close first",
+    "#7993 skipped: it waits for #7979 to close first",
+    "#7994 skipped: it waits for #7979 to close first",
+    "#7995 skipped: it waits for #7979 to close first",
+    "#7996 skipped: it waits for #7979 to close first",
+    "#7997 skipped: it waits for #7979 to close first",
+    "#7998 skipped: it waits for #7979 to close first",
+    "#7999 skipped: it waits for #7979 to close first",
+    "#8000 skipped: it waits for #7980, #7981, #7982, #7983, #7984, #7985, #7986, #7987, #7988, #7989, #7990, #7991, #7992, #7993, #7994, #7995, #7996, #7997, #7998, #7999 to close first",
+    "#8001 skipped: it waits for #8000 to close first",
+    "#8230 skipped: it waits for #8229 to close first"
+  ]
+}
