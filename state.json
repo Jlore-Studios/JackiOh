@@ -58908,9 +58908,11 @@
     "8175": {
       "action": "review",
       "asks": [],
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-18T01:46:33Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-18T02:33:53Z",
         "family": "muse",
@@ -58920,6 +58922,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- Tree is exactly the two intended files and formatting is clean. Now I'm waiting on probe C's natural exit \u2014 the planted foreign pid in `preview.pid` will prove whether its trap consults the shared file or only its own launch state.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-8147 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-8147/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files\n- muse: stopping 1 background process still running after the run ended"
       },
+      "interruptions": 0,
       "issue": 8147,
       "kind": "review",
       "live": "reviewing",
