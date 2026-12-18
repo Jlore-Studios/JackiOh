@@ -61314,6 +61314,13 @@
     "8216": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-18T07:44:06Z",
+        "difficulty": "medium",
+        "provider": "muse-2",
+        "tier": "medium",
+        "why": "No hard line holds: single-app client fix in apps/web (send plus its tests), not engine, AI, cross-crate, migration, or big."
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
