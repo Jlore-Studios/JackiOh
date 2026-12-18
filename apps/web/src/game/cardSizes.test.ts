@@ -14,6 +14,8 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 
 /** board.css without its comments, its whitespace collapsed. */
 const css = readFileSync(join(HERE, "board.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "").replace(/\s+/g, " ");
+/** practice.css, which holds `practiceTablet` (#7906). */
+const practiceCss = readFileSync(join(HERE, "..", "practice", "practice.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "").replace(/\s+/g, " ");
 
 type Layout = keyof typeof BOARD_CARD_BUDGET;
 
@@ -35,7 +37,7 @@ describe("#3341 the board's card height is the budget in game/config.ts", () => 
     expect(css).toContain(clampOf("desktop", heightTerm("desktop")));
     expect(css).toContain(clampOf("desktop", `min(${heightTerm("desktop")}, ${widthTerm})`));
     expect(css).toContain(clampOf("tablet", heightTerm("tablet")));
-    expect(css).toContain(clampOf("tabletEnded", heightTerm("tabletEnded")));
+    expect(practiceCss).toContain(clampOf("practiceTablet", heightTerm("practiceTablet")));
     expect(css).toContain(clampOf("base", heightTerm("base")));
     expect(css).toContain(clampOf("phone", heightTerm("phone")));
     expect(css).toContain(clampOf("phone", heightTerm("phone", " - var(--board-rail-phone-h)")));
@@ -44,7 +46,7 @@ describe("#3341 the board's card height is the budget in game/config.ts", () => 
 
   it("#3341 no layout still declares a budget the constants do not name", () => {
     // Every `100cqh - Npx` in board.css is one of the budget's fixed parts.
-    const fixed = new Set([...css.matchAll(/\(100cqh - (\d+)px/g)].map((match) => Number(match[1])));
+    const fixed = new Set([...(css + practiceCss).matchAll(/\(100cqh - (\d+)px/g)].map((match) => Number(match[1])));
     const named = new Set(Object.values(BOARD_CARD_BUDGET).map((budget) => budget.fixedPx));
     expect([...fixed].sort((a, b) => a - b)).toEqual([...named].sort((a, b) => a - b));
   });

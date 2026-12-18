@@ -48,7 +48,6 @@ export const statsTestid = {
   versionFailed: "stats-version-failed",
   setsLeaders: "stats-sets-leaders",
   setsTable: "stats-sets-table",
-  setsOutliers: "stats-sets-outliers",
   setsRetry: "stats-sets-retry",
   /** R1994000: the Games panel. */
   gamesPanel: "stats-games-panel",

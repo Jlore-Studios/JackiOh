@@ -200,4 +200,7 @@ export const CARDS = [
   },
   // The captain of the guard, a Heroic Holy Unit that freezes what it strikes: the anthem family's brass band and snare.
   { card: "vainglorious-044", family: "anthem", name: "Catherine", set: "Vainglorious", type: "Unit", tags: ["Heroic"], rarity: "Legendary" },
+  // ---- Vainglorious (#8017): derived ----
+  // A frost giant, tribeless: the monster family (R5825000).
+  { card: "vainglorious-215-6", family: "monster", name: "Hrimthurr", set: "Vainglorious", type: "Unit", tags: ["Token"], rarity: "Legendary" },
 ];
