@@ -58949,6 +58949,13 @@
     "8176": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-18T02:53:18Z",
+        "difficulty": "medium",
+        "provider": "muse-3",
+        "tier": "medium",
+        "why": "Two one-line CSS declarations plus TABULAR test entries: no engine rules, AI, cross-crate design, migration, or 40-file scope, so medium per the hardness rule"
+      },
       "failures": 0,
       "forced": false,
       "in_lane": true,
