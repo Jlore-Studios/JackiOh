@@ -65594,15 +65594,6 @@
       "failures": 0,
       "feedback_since": "2026-12-18T20:30:49Z",
       "forced": false,
-      "handoff": {
-        "at": "2026-12-18T21:00:18Z",
-        "family": "claude",
-        "kind": "work",
-        "notes": "## State\n\nBuilt and merged with main (d0369cf13). Pass 2 is for CI run 50378183427: all four failed jobs (bot selftest,\nrust release build, rust fmt/clippy, web wasm) died in actions/checkout on network errors (TLS reset,\nconnection reset, cannot connect to github.com), before any code ran. No code change needed. On the merged\ntree, these pass: cargo fmt --check, workspace clippy -D warnings, ai_slow shadow_ban (98 passed, 5 daily\nignored), --lib sweep (4), spec check, comments check. Next: a CI re-run.\n\n## Log\n\n- pass 2: re-ran fmt, clippy (crate and workspace), shadow_ban, spec/comments checks on the merged tree: all green\n",
-        "provider": "claude-3",
-        "reason": "built and checked; its own review run, on this subscription, reviews it next",
-        "trail": "- said: All four CI failures happened in `actions/checkout` (TLS reset, connection reset, cannot connect to github.com), before any code ran. That's infrastructure, not this change. The merge with `main` is new, though, so I'm re-checking the merged tree.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8310; git status --short | head; git diff a76ef2d96 d0369cf13 --stat -- crates/ai spec/rulings/R2425000.md spec/rulings/R8153000.md spec/09-architect\u2026\n- said: The merge changed three files in `crates/ai`, none of them mine. Re-running the checks on the merged tree:\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8310; cargo fmt --check && echo FMT_OK; cargo clippy -p jackioh-ai --all-targets -- -D warnings 2>&1 | grep -E \\\"^(warning|error)|Finished\\\" | head; \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8310; cargo jackioh spec check 2>&1 | tail -1; cargo jackioh comments check 2>&1 | tail -1; cargo test -p jackioh-ai --lib sweep 2>&1 | grep \\\"test r\u2026\n- said: Everything passes. CI's failed job was the workspace-wide clippy, so I'm running that too:\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8310; cargo clippy --workspace --all-targets -- -D warnings 2>&1 | grep -E \\\"^(warning|error)|Finished\\\" | head\", \"description\": \"Run workspace clipp\u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-8310/.bot-notes.md\", \"content\": \"## State\\n\\nBuilt and merged with main (d0369cf13). Pass 2 is for CI run 50378183427: all four failed jobs (bot selft\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the sweep counts a tracked card's plays from wherever the AI plays them\"} --> CI run 50378183427 failed on network errors during `actions/checkout`, before any code ran, so this pass changes no code. All the checks pass again locally on the tree merged \u2026"
-      },
       "interruptions": 0,
       "issue": 8301,
       "kind": "review",
