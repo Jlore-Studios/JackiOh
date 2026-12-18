@@ -59598,10 +59598,9 @@
     "what": "suggestions (client) on muse-1"
   },
   "last_sweep": {
-    "at": "2026-12-18T03:58:11Z",
+    "at": "2026-12-18T04:07:47Z",
     "notes": [
-      "started suggest on muse-1 (run 50221328938)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` is busy; `claude-4` its last run could not work (the model job left no result: it failed before the model started (the doctor step, the install or the CLI setup), or it ); it is left alone until 2026-12-18T04:24:59Z; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #8176 behind #7948 and #8019 (`apps/web/src/game/board.css`), until 22:54 at most; #8182 behind #8019 and #8091 (`crates/tools/README.md`), until 23:19 at most; #8183 behind #7962 (being built now) (`apps/web/src/wire/engineConfig.ts`), until 23:19 at most; #8185 behind #8184 (being built now) (`spec/08-catalog/8.14-felinors-vs-humans.md`, `crates/engine/tests/rules/fvh_lasting.rs`), until 23:50 at most"
+      "delivered suggest on muse-1 (run 50221328938): suggested"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -60307,7 +60306,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-18T03:58:11Z",
+  "loop_tick": "2026-12-18T04:07:47Z",
   "machine_disk": {
     "issue": null,
     "reading": {
