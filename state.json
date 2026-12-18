@@ -59840,16 +59840,14 @@
     "what": "build #8188 on claude-8"
   },
   "last_sweep": {
-    "at": "2026-12-18T03:31:56Z",
+    "at": "2026-12-18T03:45:55Z",
     "notes": [
-      "delivered review #8175 on claude-1 (run 50216869920): reviewed",
-      "delivered revise #8173 on muse-3 (run 50215247285): built",
-      "delivered review #8019 on claude-4 (run 50199390275): infra (its model job left no upload)",
-      "started review #8173 on muse-3 (run 50218464284)",
-      "started revise #8019 on claude-1 (run 50218609549)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` is busy; `claude-4` its last run could not work (the model job left no result: it failed before the model started (the doctor step, the install or the CLI setup), or it ); it is left alone until 2026-12-18T04:24:59Z; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #8176 behind #7948 and #8019 (`apps/web/src/game/board.css`), until 22:54 at most; #8182 behind #8019 and #8091 (`crates/tools/README.md`), until 23:19 at most; #8183 behind #7962 (being built now) (`apps/web/src/wire/engineConfig.ts`), until 23:19 at most",
-      "#8187: typed it Task",
-      "runner gate: started 0 of 1 waiting run(s); 1 wait for room (74 of 57 runner(s) held or promised); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.), nor by force (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/force-cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
+      "delivered plan #8188 on claude-8 (run 50219380983): planned",
+      "delivered build #7976 on muse-2 (run 50214648868): blocked",
+      "started build #8188 on claude-8 (run 50220051872)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` is busy; `claude-4` its last run could not work (the model job left no result: it failed before the model started (the doctor step, the install or the CLI setup), or it ); it is left alone until 2026-12-18T04:24:59Z; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is idle, but nothing queued is for it; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #8176 behind #7948 and #8019 (`apps/web/src/game/board.css`), until 22:54 at most; #8182 behind #8019 and #8091 (`crates/tools/README.md`), until 23:19 at most; #8183 behind #7962 (being built now) (`apps/web/src/wire/engineConfig.ts`), until 23:19 at most; #8185 behind #8184 (being built now) (`spec/08-catalog/8.14-felinors-vs-humans.md`, `crates/engine/tests/rules/fvh_lasting.rs`), until 23:50 at most",
+      "pruned 1 plan file(s) older than 7 days",
+      "#8175: closed, so `bot:merging` is off"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -60553,7 +60551,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-18T03:31:56Z",
+  "loop_tick": "2026-12-18T03:45:55Z",
   "machine_disk": {
     "issue": null,
     "reading": {
