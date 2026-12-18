@@ -366,7 +366,7 @@
   position: absolute;
   inset: 0;
   overflow: hidden;
-  border-radius: 50%;
+  border-radius: var(--radius-round);
   pointer-events: none;
 }
 

@@ -1572,9 +1572,7 @@ pub fn glitch_or_not<'a>(rng: &mut Rng, def: &'a CardDef, glitch: &GlitchOdds) -
     find_def(None, GLITCH_DEF_ID).unwrap_or(def)
 }
 
-/// R8190000: whether the engine's rare rolls (the GIGA Rush Token, the Marketplace's Glitches, R8190003,
-/// R8190004) are drawn: only under a catalog that holds Cosmic Jade, which shipped with them, so a game folded
-/// on an earlier version (R767000) draws as it was played.
+/// R8190000: whether the engine's rare rolls draw: only under a catalog holding Cosmic Jade.
 pub fn rare_rolls_open(state: &GameState) -> bool {
     find_def(Some(state), crate::config::COSMIC_JADE_DEF_ID).is_some()
 }

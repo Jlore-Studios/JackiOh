@@ -1823,10 +1823,9 @@ fn r3571001_an_open_ids_lot_offers_a_card_only_while_its_set_is_open() {
 }
 
 /// R8190004: the seed whose opening hovers Glitches over `player`'s offering.
-/// How many seeds `glitch_market` tries: the roll hits 1 in `MARKET_GLITCH_ODDS_DENOMINATOR`, past the
-/// testkit's `SEED_SEARCH_BOUND`, so it searches further.
+/// Past `SEED_SEARCH_BOUND`, as the roll is rarer.
 const GLITCH_SEED_SEARCH_BOUND: usize = 200_000;
-/// The rng cursors a fresh board's offering roll can draw at: both players' lots leave the cursor near 50 to 65.
+/// The cursors an opening's roll can draw at.
 const GLITCH_CURSOR_WINDOW: u32 = 96;
 
 fn glitch_market(player: PlayerId) -> GameState {
@@ -1842,8 +1841,7 @@ fn glitch_market(player: PlayerId) -> GameState {
         credits(&mut state, P1, 200);
         state
     };
-    // A board per seed costs memory, so only a seed whose side stream hits at some cursor of the window is
-    // built; the board then says whether its roll, at its own cursor, hit.
+    // A board costs memory: build only seeds that hit somewhere in the window.
     let may_hit = |seed: &str| {
         (0..=GLITCH_CURSOR_WINDOW).any(|cursor| {
             rare_side_roll(

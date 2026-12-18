@@ -372,8 +372,7 @@ fn reroll_for(sink: &mut EngineSink<'_>, player: PlayerId) {
         return;
     };
     let mut fresh = roll_offers(sink.state, sink.rng, marketplace_table(), player);
-    // R8190004: a roll off its side stream, keyed by the player and the cursor the lots left (R8190000); a hit
-    // hovers a free Glitch over every new lot.
+    // R8190004: a hit hovers a free Glitch over every new lot.
     let key = format!("{player:?}:{}", sink.rng.cursor());
     if crate::catalog::rare_rolls_open(sink.state)
         && crate::rng::rare_side_roll(
@@ -607,8 +606,7 @@ fn lot_price(lot: &MarketOffer) -> i32 {
     if lot.glitch == Some(true) { 0 } else { lot.price }
 }
 
-/// R8190004: a buy of a lot a Glitch hovers over: a Glitch for 0 Credits, the lot's own stock untouched, and
-/// every Glitch over `player`'s lots gone, so the offering beneath is a normal one again.
+/// R8190004: a buy under a Glitch: a free Glitch, and every Glitch over `player`'s lots gone.
 fn buy_glitch(sink: &mut EngineSink<'_>, player: PlayerId) {
     let mut card = bought_card(&mut *sink.state, GLITCH_DEF_ID, player, false);
     sink.events.push(GameEvent::MarketBought {

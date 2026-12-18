@@ -24,8 +24,7 @@ fn value_at(seed_int: u32, n: u32) -> f64 {
     f64::from(a ^ (a >> 14)) / 4_294_967_296.0
 }
 
-/// R8190000: a rare roll off a side stream of the match's `seed`, `stream` and `key` naming it, so it draws
-/// nothing from the match rng and moves no cursor; it hits on its draw's top value, as `Rng::rare` does.
+/// R8190000: a rare roll off a side stream, moving no cursor.
 pub fn rare_side_roll(seed: &str, stream: &str, key: &str, odds: i32) -> bool {
     Rng::new(&format!("{seed}{stream}:{key}"), 0).rare(odds)
 }
@@ -69,8 +68,7 @@ impl Rng {
         (self.next() * f64::from(n)).floor() as i32 % n
     }
 
-    /// R8190000: true once in `odds` (one draw of `int`), on its top value `odds - 1`, so the low
-    /// draws a seed's first cursors often give leave a rare roll alone.
+    /// R8190000: true once in `odds`, on the top value.
     pub fn rare(&mut self, odds: i32) -> bool {
         odds > 0 && self.int(odds) == odds - 1
     }

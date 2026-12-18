@@ -88,9 +88,8 @@ pub fn add_to_hand(sink: &mut EngineSink, instance: &mut CardInstance) -> AddToH
     add_to_hand_at(sink, instance, None)
 }
 
-/// R8190005: a Warhero Token reaching a hand any way but drawn from a library is a Warhero Token Tag at 1 in
-/// `WARHERO_TAG_ODDS_DENOMINATOR`, a roll off its side stream as it lands, keyed by the card and the match
-/// rng's cursor (R8190000); a catalog without the Tag (a game folded on an older version, R767000) rolls nothing.
+/// R8190005: a Warhero Token reaching a hand undrawn may become a Tag, off its side stream (R8190000); a
+/// catalog without the Tag rolls nothing.
 fn replace_warhero_token(sink: &mut EngineSink, instance: &mut CardInstance) {
     if instance.def_id != crate::config::WARHERO_TOKEN_DEF_ID
         || matches!(instance.zone, Zone::Library { .. })

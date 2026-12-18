@@ -309,7 +309,7 @@
 }
 
 /* R8190004: a Glitch hovering over a lot, as a charm floats over a shop slot: raised over the lot's own card,
-   bobbing (stilled with --anim-scale under reduced motion). */
+   bobbing (stilled under reduced motion, as every animation is). */
 .marketplace-offer[data-glitch="true"] {
   position: relative;
 }
@@ -324,7 +324,7 @@
   translate: -50% -12%;
   filter: drop-shadow(0 0.4rem 0.6rem color-mix(in srgb, var(--pal-slate-900) 80%, transparent));
   pointer-events: none;
-  animation: market-glitch-hover calc(2.4s * var(--anim-scale)) var(--ease-in-out) infinite alternate;
+  animation: market-glitch-hover 2.4s var(--ease-in-out) infinite alternate;
 }
 
 @keyframes market-glitch-hover {

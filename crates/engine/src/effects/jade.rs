@@ -81,8 +81,7 @@ pub fn add_jade(args: AddJadeArgs) -> Effect {
                 }
             }
         }
-        // R8190007: at 100 the player becomes a Jade Beauty (their portrait, public), then fills their unit
-        // row with Radiant Jade Beauties; once a game, after 5 and 10.
+        // R8190007: at 100, a Jade Beauty, and a row of Radiant ones.
         if before < JADE_BECOME_AT && JADE_BECOME_AT <= after {
             ctx.sink.state.players[player].jade_beauty = Some(true);
             let fill = fill_board(FillBoardArgs {
@@ -107,8 +106,7 @@ pub fn is_jade_beauty(state: &crate::state::GameState, player: crate::wire::Play
     state.players[player].jade_beauty == Some(true)
 }
 
-/// R8190007: a Unit arriving on the field under a Jade Beauty's opponent is Allured by the Jade Beauty, as
-/// Jade Beauty's own Allure marks it (R963, MD-C4): stolen at the start of her next turn.
+/// R8190007: an enemy Unit arriving under a Jade Beauty is Allured (R963).
 pub fn allure_on_arrival(sink: &mut EngineSink<'_>, id: &str) {
     let Some(card) = find_instance(sink.state, id) else {
         return;
