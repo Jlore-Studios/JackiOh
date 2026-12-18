@@ -1,23 +1,23 @@
 //! SPEC §8.12 S+ #61.1 Shawarma Law (R1420, R3535000; R3566006, R62, R78, R386, R4154302, R5347003, R638,
-//! R384, R403, R767000, R385, R5691005, R1352). At its controller's end of turn (R62) every non-Dormant Unit
-//! of both sides eats a Shawarma. The count lives in the Unit's `memory` (`shawarmasEaten`, `remember_onto`),
-//! shared by every Law; R78 clears it when the Unit leaves. Counts are read before the first effect. Radiant:
-//! the controller's Units that ate one eat no more. R4154302: a Unit that ate three eats no more;
-//! `script_v0_6_6h` (R767000) froze it on every one after. R5347003: both faces print Brittle 4 (R638,
-//! catalog); the Radiant "Activate: Tribute this." (R384, no cost) sacrifices it from its zone (R403);
-//! `script_kept_5347` keeps the Radiant face without it.
+//! R384, R403, R767000, R385, R5691005, R1352, R7778000). At its controller's end of turn (R62) every
+//! non-Dormant Unit of both sides eats a Shawarma. The count lives in the Unit's `memory` (`shawarmasEaten`,
+//! `remember_onto`), shared by every Law and VG #113; R78 clears it when the Unit leaves. Counts are read
+//! before the first effect. Radiant: the controller's Units that ate one eat no more. R4154302: a Unit that
+//! ate three eats no more; `script_v0_6_6h` (R767000) froze it on every one after. R5347003: both faces print
+//! Brittle 4 (R638, catalog); the Radiant "Activate: Tribute this." (R384, no cost) sacrifices it from its
+//! zone (R403); `script_kept_5347` keeps the Radiant face without it.
 
 use jackioh_engine::effects::sacrifice;
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscapeplus-061-1";
 
-const EATEN: &str = "shawarmasEaten";
+pub(crate) const EATEN: &str = "shawarmasEaten";
 
 /// The Shawarma a Unit eats as its first, second and third. R4154302: the third is the last.
 const FIRST: i64 = 1;
 const SECOND: i64 = 2;
-const THIRD: i64 = 3;
+pub(crate) const THIRD: i64 = 3;
 
 struct Eater {
     id: String,
@@ -38,11 +38,11 @@ fn eaters(ctx: &EffectContext<'_>) -> Vec<Eater> {
 }
 
 /// The `n`th Shawarma's effect; past the third, which only the v0.6.6h face serves, Freeze.
-fn serving(ctx: &EffectContext<'_>, id: &str, n: i64) -> Vec<Effect> {
+pub(crate) fn serving(health: i32, brittle2: i32, id: &str, n: i64) -> Vec<Effect> {
     let at = json!({ "of": "instance", "instanceId": id });
     match n {
         FIRST => vec![buff(json_as(
-            json!({ "target": at, "health": param(ctx, "health") }),
+            json!({ "target": at, "health": health }),
         ))],
         SECOND => vec![grant_keyword(json_as(
             json!({ "target": at, "keyword": { "kind": "Can't attack" } }),
@@ -51,7 +51,7 @@ fn serving(ctx: &EffectContext<'_>, id: &str, n: i64) -> Vec<Effect> {
             grant_keyword(json_as(
                 json!({ "target": at, "keyword": { "kind": "Can't Defend" } }),
             )),
-            give_brittle(json_as(json!({ "instanceId": id, "n": param(ctx, "brittle2") }))),
+            give_brittle(json_as(json!({ "instanceId": id, "n": brittle2 }))),
         ],
         _ => vec![freeze(json_as(json!({ "target": at })))],
     }
@@ -97,7 +97,7 @@ fn law(radiant: bool, through_v0_6_6h: bool, tributes: bool) -> Script {
                     "key": EATEN,
                     "value": n,
                 }))));
-                effects.extend(serving(ctx, &unit.id, n));
+                effects.extend(serving(param(ctx, "health"), param(ctx, "brittle2"), &unit.id, n));
             }
             effects
         })),

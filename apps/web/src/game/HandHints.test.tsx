@@ -1,6 +1,6 @@
 // #2267: the hand hints and their row (HandHints.tsx, handHints.ts). The shipped list holds
-// the Tradable pip (#2269) and the Tribute pip (#2268, tested at the end); the `test-*` hints
-// below are this file's own.
+// the Tradable pip (#2269), the Tribute pip (#2268) and the spent Once Per Game pip (R7760000), the
+// last two tested at the end; the `test-*` hints below are this file's own.
 
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -17,7 +17,7 @@ import { arabicDigits, writeArabicDigits } from "../test/otherDigits.ts";
 import { BADGE_BUBBLE_TESTID } from "./badgeBubble.tsx";
 import Hand from "./Hand.tsx";
 import HandHints, { handHintsTestid } from "./HandHints.tsx";
-import { HAND_HINTS, TRIBUTE_HINT, hintsFor, type HandHint } from "./handHints.ts";
+import { HAND_HINTS, ONCE_PER_GAME_SPENT_HINT, TRIBUTE_HINT, hintsFor, type HandHint } from "./handHints.ts";
 import { testid } from "./contract.ts";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -53,8 +53,8 @@ afterEach(() => {
 });
 
 describe("#2267 the hand hints and their row", () => {
-  it("#2267 #2268 the shipped list holds the Tradable and Tribute pips, so a plain card wears no hint", () => {
-    expect(HAND_HINTS.map((hint) => hint.id)).toEqual(["tradable", "tribute"]);
+  it("#2267 #2268 R7760000 the shipped list holds the Tradable, Tribute and spent Once Per Game pips, so a plain card wears no hint", () => {
+    expect(HAND_HINTS.map((hint) => hint.id)).toEqual(["tradable", "tribute", "oncePerGameSpent"]);
     const { container } = render(<HandHints card={card()} view={VIEW} />);
     expect(container.firstChild).toBeNull();
   });
@@ -302,6 +302,30 @@ describe("R2268000 the Tribute hint reads the engine's number", () => {
     render(<Hand side="you" view={VIEW} hand={[card({ instanceId: "tr", tribute: 1 })]} />);
     const pip = screen.getByTestId(testid.handCard("tr")).querySelector('[data-hint="tribute"] .hand-hint-n');
     expect(pip).toHaveTextContent("1");
+  });
+});
+
+describe("R7760000 the spent Once Per Game hint reads the engine's flag", () => {
+  it("R7760000 a hand card whose view has oncePerGameSpent: true wears the dimmed Once Per Game pip", async () => {
+    const c = card({ oncePerGameSpent: true });
+    const face = faceModel({ defId: c.defId, def: undefined, radiant: false });
+    expect(hintsFor(c, VIEW, face).map(({ hint, shown }) => [hint.id, shown.dimmed])).toEqual([["oncePerGameSpent", true]]);
+    const { container } = render(<HandHints card={c} view={VIEW} />);
+    expect(container.querySelector('[data-hint="oncePerGameSpent"]')).toHaveAttribute("data-dimmed", "true");
+    expect(container.querySelector('[data-hint="oncePerGameSpent"] img.cf-icon--once')).not.toBeNull();
+    expect(screen.getByRole("img", { name: "Once Per Game: spent" })).toBeInTheDocument();
+
+    cleanup();
+    await setLocale("zh-CN");
+    render(<HandHints card={c} view={VIEW} />);
+    expect(screen.getByRole("img", { name: "每局一次：已用过" })).toBeInTheDocument();
+  });
+
+  it("R7760000 a hand card whose view has no oncePerGameSpent wears no Once Per Game pip", () => {
+    const c = card();
+    expect(ONCE_PER_GAME_SPENT_HINT.applies(c, VIEW, faceModel({ defId: c.defId, def: undefined, radiant: false }))).toBeNull();
+    const { container } = render(<HandHints card={c} view={VIEW} />);
+    expect(container.querySelector('[data-hint="oncePerGameSpent"]')).toBeNull();
   });
 });
 

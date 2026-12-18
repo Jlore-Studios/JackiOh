@@ -1,6 +1,8 @@
-//! `public.bot_tokens` (migration 0117) over Postgres (`pg`) or the fake (`FakeTables::bot_tokens`), as
-//! `admin::store` is shaped: each method is a `Tx` method `bot_tokens_<verb>`. Times are epoch ms.
+//! `public.bot_tokens` (migration 0117) and `public.bot_conduct` (0118) over Postgres (`pg`) or the fake
+//! (`FakeTables::bot_tokens`, `FakeTables::bot_conduct`), as `admin::store` is shaped: each method is a
+//! `Tx` method `bot_tokens_<verb>` or `bot_conduct_<verb>`. Times are epoch ms.
 
+use jackioh_engine::wire::PlayerId;
 use jackioh_shared::bot_api::BotScope;
 use serde::Serialize;
 
@@ -60,6 +62,20 @@ impl From<&BotToken> for BotTokenView {
             last_used_at: token.last_used_at,
         }
     }
+}
+
+/// R7859005: one bot seat's conduct in one match, counted by its actor and written with the result.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct BotConductRow {
+    pub match_id: String,
+    /// The home seat: the one the account began in.
+    pub seat: PlayerId,
+    pub token_id: String,
+    pub refused: i32,
+    pub too_fast: i32,
+    pub expired: i32,
+    pub malformed: i32,
+    pub recorded_at: i64,
 }
 
 /// The ledgers migration 0117 gave `bot_token_id`, in its order.
@@ -126,13 +142,24 @@ impl Tx<'_> {
     pub async fn bot_tokens_ledger_rows(&mut self, token_id: &str) -> StoreResult<Vec<(String, i64)>> {
         bot_dispatch!(self, ledger_rows(token_id))
     }
+
+    /// R7859005: writes each row, adding its counts to a row already held for its (match, seat, token)
+    /// and keeping the later `recorded_at`.
+    pub async fn bot_conduct_record(&mut self, rows: &[BotConductRow]) -> StoreResult<()> {
+        bot_dispatch!(self, conduct_record(rows))
+    }
+
+    /// R7859005: every conduct row of `token_id`, newest first, then by match and seat.
+    pub async fn bot_conduct_for_token(&mut self, token_id: &str) -> StoreResult<Vec<BotConductRow>> {
+        bot_dispatch!(self, conduct_for_token(token_id))
+    }
 }
 
 mod pg {
     use sqlx::Row;
     use sqlx::postgres::PgRow;
 
-    use super::{BotToken, scopes_of};
+    use super::{BotConductRow, BotToken, scopes_of};
     use crate::db::pg::PgTx;
     use crate::db::store::StoreError;
 
@@ -264,10 +291,69 @@ mod pg {
             .map(|row| Ok((row.try_get("tbl")?, row.try_get("n")?)))
             .collect()
     }
+    pub async fn conduct_record(t: &mut PgTx<'_>, rows: &[BotConductRow]) -> Result<(), StoreError> {
+        for row in rows {
+            sqlx::query(
+                "insert into public.bot_conduct (match_id, seat, token_id, refused, too_fast, expired, malformed,
+                                                 recorded_at)
+                 values ($1::uuid, $2, $3::uuid, $4, $5, $6, $7, $8)
+                 on conflict (match_id, seat, token_id) do update
+                   set refused = bot_conduct.refused + excluded.refused,
+                       too_fast = bot_conduct.too_fast + excluded.too_fast,
+                       expired = bot_conduct.expired + excluded.expired,
+                       malformed = bot_conduct.malformed + excluded.malformed,
+                       recorded_at = greatest(bot_conduct.recorded_at, excluded.recorded_at)",
+            )
+            .bind(&row.match_id)
+            .bind(row.seat.as_str())
+            .bind(&row.token_id)
+            .bind(row.refused)
+            .bind(row.too_fast)
+            .bind(row.expired)
+            .bind(row.malformed)
+            .bind(row.recorded_at)
+            .execute(&mut **t)
+            .await?;
+        }
+        Ok(())
+    }
+
+    pub async fn conduct_for_token(
+        t: &mut PgTx<'_>,
+        token_id: &str,
+    ) -> Result<Vec<BotConductRow>, StoreError> {
+        let Ok(token_id) = uuid::Uuid::parse_str(token_id) else {
+            return Ok(Vec::new());
+        };
+        let rows = sqlx::query(
+            "select match_id::text, seat, token_id::text, refused, too_fast, expired, malformed, recorded_at
+               from public.bot_conduct
+              where token_id = $1
+              order by recorded_at desc, match_id, seat",
+        )
+        .bind(token_id)
+        .fetch_all(&mut **t)
+        .await?;
+        rows.iter()
+            .map(|row| {
+                let seat: String = row.try_get("seat")?;
+                Ok(BotConductRow {
+                    match_id: row.try_get("match_id")?,
+                    seat: seat.parse().map_err(StoreError::from)?,
+                    token_id: row.try_get("token_id")?,
+                    refused: row.try_get("refused")?,
+                    too_fast: row.try_get("too_fast")?,
+                    expired: row.try_get("expired")?,
+                    malformed: row.try_get("malformed")?,
+                    recorded_at: row.try_get("recorded_at")?,
+                })
+            })
+            .collect()
+    }
 }
 
 mod fake {
-    use super::BotToken;
+    use super::{BotConductRow, BotToken};
     use crate::db::fake::FakeTx;
     use crate::db::store::StoreError;
 
@@ -349,5 +435,56 @@ mod fake {
         }
         counts.sort();
         Ok(counts)
+    }
+
+    /// As the table's foreign key, checks and primary key: the match must exist, no count is negative,
+    /// and a row held for the same key takes the sums.
+    pub fn conduct_record(f: &mut FakeTx<'_>, rows: &[BotConductRow]) -> Result<(), StoreError> {
+        crate::db::fake::call(f, "botConduct.record")?;
+        let tables = f.tables();
+        for row in rows {
+            if !tables.matches.iter().any(|held| held.id == row.match_id) {
+                return Err(StoreError::from(format!(
+                    "bot conduct names no match {}",
+                    row.match_id
+                )));
+            }
+            if [row.refused, row.too_fast, row.expired, row.malformed]
+                .iter()
+                .any(|count| *count < 0)
+            {
+                return Err(StoreError::from("bot conduct: a negative count"));
+            }
+            let held = tables.bot_conduct.iter_mut().find(|held| {
+                held.match_id == row.match_id && held.seat == row.seat && held.token_id == row.token_id
+            });
+            let Some(held) = held else {
+                tables.bot_conduct.push(row.clone());
+                continue;
+            };
+            let sum = |a: i32, b: i32| {
+                a.checked_add(b)
+                    .ok_or_else(|| StoreError::from("bot conduct: integer out of range"))
+            };
+            held.refused = sum(held.refused, row.refused)?;
+            held.too_fast = sum(held.too_fast, row.too_fast)?;
+            held.expired = sum(held.expired, row.expired)?;
+            held.malformed = sum(held.malformed, row.malformed)?;
+            held.recorded_at = held.recorded_at.max(row.recorded_at);
+        }
+        Ok(())
+    }
+
+    pub fn conduct_for_token(f: &mut FakeTx<'_>, token_id: &str) -> Result<Vec<BotConductRow>, StoreError> {
+        crate::db::fake::call(f, "botConduct.forToken")?;
+        let mut rows: Vec<BotConductRow> = f
+            .tables()
+            .bot_conduct
+            .iter()
+            .filter(|row| row.token_id == token_id)
+            .cloned()
+            .collect();
+        rows.sort_by(|a, b| (b.recorded_at, &a.match_id, a.seat).cmp(&(a.recorded_at, &b.match_id, b.seat)));
+        Ok(rows)
     }
 }

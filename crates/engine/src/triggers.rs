@@ -95,9 +95,13 @@ pub const PLAY_WATCH: &str = "@playWatch";
 
 /// R1882004: a death watcher's entry `hook` (Stinkyscape #150, entry 8).
 pub const DEATH_WATCH: &str = "@deathWatch";
+/// R7783003.
+pub const DISENCHANT_WATCH: &str = "@disenchantWatch";
 
 /// R3570004: a launch watcher's entry `hook` (Stinkyscape+ #142, entry 8).
 pub const LAUNCH_WATCH: &str = "@launchWatch";
+
+pub const CRIT_WATCH: &str = "@critWatch";
 
 /// R5237000: a summon watcher's entry `hook` (FvH #4).
 pub const SUMMON_WATCH: &str = "@summonWatch";
@@ -189,7 +193,11 @@ fn holder_of(
     let is_trap = (zone == TriggerZone::Backrow || zone == TriggerZone::Field) && is_trap_card(state, card);
     // R671: enchantments may grant a hand card an unprinted hand trigger.
     let triggers: Vec<TriggerDef> = if zone == TriggerZone::Hand {
-        crate::book_swap::granted_hand_triggers(card, registered_triggers(&script, zone)).to_vec()
+        crate::hand_growth::with_hand_growth(
+            state,
+            card,
+            crate::book_swap::granted_hand_triggers(card, registered_triggers(&script, zone)),
+        )
     } else {
         registered_triggers(&script, zone)
             .iter()
@@ -301,9 +309,13 @@ fn registers_trigger_on(
         def.on.contains(&event_type) && !is_fused_trap_text_in_unit_zone(state, card, zone, def)
     };
     if zone == TriggerZone::Hand {
-        crate::book_swap::granted_hand_triggers(card, printed)
-            .iter()
-            .any(wakes)
+        crate::hand_growth::with_hand_growth(
+            state,
+            card,
+            crate::book_swap::granted_hand_triggers(card, printed),
+        )
+        .iter()
+        .any(wakes)
     } else {
         printed.iter().any(wakes)
     }
@@ -697,6 +709,36 @@ pub fn queue_hooks_in_trigger_order(
     queued
 }
 
+/// R7770001 (VG #149, #189): at the end of `player`'s turn, after their own End of turn hooks, queue the End
+/// of turn of each card on another side's field or backrow whose text runs it at the end of either player's
+/// turn (`StaticFlags.end_of_each_turn`), in R68's order, once each: "your End of turn effects trigger twice"
+/// (`Multiplied::TurnHooks`) reads its own player's turn only.
+pub fn queue_each_turn_hooks(sink: &mut EngineSink<'_>, player: PlayerId) -> Vec<QueuedTrigger> {
+    let hook = HookName::EndOfTurn;
+    let holders: Vec<TriggerHolder> = PLAYER_IDS
+        .into_iter()
+        .filter(|&other| other != player)
+        .flat_map(|other| {
+            holder_sites(sink.state, other)
+                .into_iter()
+                .filter(|&(card, zone)| {
+                    matches!(zone, TriggerZone::Field | TriggerZone::Backrow)
+                        && crate::scripts::flags_of(sink.state, card).end_of_each_turn == Some(true)
+                        && zone_registers_hook_in(zone, card, hook)
+                        && crate::scripts::script_of(sink.state, card)
+                            .hook_named(hook.as_str())
+                            .is_some()
+                })
+                .map(|(card, zone)| holder_of(sink.state, card, zone, other))
+                .collect::<Vec<_>>()
+        })
+        .collect();
+    holders
+        .iter()
+        .map(|holder| queue_hook(sink, holder, hook))
+        .collect()
+}
+
 /// The `hook` of an entry queueing a player's next round of end-of-turn hooks (R824). No trigger id starts
 /// with `@`.
 pub const TURN_HOOKS_ROUND: &str = "@turnHooksRound";
@@ -969,6 +1011,8 @@ fn dispatch_event_at(sink: &mut EngineSink<'_>, event: &GameEvent, at: Option<us
     queued.extend(offer_to_death_watches(sink, event));
     // R3570004: and the launch watchers', their holder's own Starship launch.
     queued.extend(offer_to_launch_watches(sink, event));
+    queued.extend(offer_to_disenchant_watches(sink, event));
+    queued.extend(offer_to_crit_watches(sink, event, at));
     // R5237000: and the summon watchers', each card their owner puts onto the field.
     queued.extend(offer_to_summon_watches(sink, event));
     queued.extend(crate::discard_cast::offer_discard_cast(sink, event));
@@ -1126,7 +1170,13 @@ fn offer_to_summon_watches(sink: &mut EngineSink<'_>, event: &GameEvent) -> Vec<
 /// R1863000: offer one event to its player's play watchers: a match on its owner's `cardResolved` of a
 /// definition it names strikes that off (once per card); one `PLAY_WATCH` entry each, watch order.
 fn offer_to_play_watches(sink: &mut EngineSink<'_>, event: &GameEvent) -> Vec<QueuedTrigger> {
-    let GameEvent::CardResolved { player, def_id, .. } = event else {
+    let GameEvent::CardResolved {
+        player,
+        def_id,
+        instance_id,
+        ..
+    } = event
+    else {
         return Vec::new();
     };
     let mut answers: Vec<(String, Resume)> = Vec::new();
@@ -1143,6 +1193,7 @@ fn offer_to_play_watches(sink: &mut EngineSink<'_>, event: &GameEvent) -> Vec<Qu
         let (entry_id, seq) = next_entry_id(sink.state, false, "w");
         let mut data = resume.data.clone();
         data.insert("defId".to_string(), Value::String(def_id.clone()));
+        data.insert("instanceId".to_string(), Value::String(instance_id.clone()));
         data.insert("watcher".to_string(), Value::String(player.as_str().to_string()));
         let entry = QueuedTrigger {
             id: entry_id,
@@ -1205,6 +1256,107 @@ fn offer_to_death_watches(sink: &mut EngineSink<'_>, event: &GameEvent) -> Vec<Q
             seq,
             instance_id: id,
             hook: DEATH_WATCH.to_string(),
+            resume: Resume { data, ..resume },
+        };
+        sink.state.trigger_queue.push(entry.clone());
+        queued.push(entry);
+    }
+    queued
+}
+
+/// R7783003: one `DISENCHANT_WATCH` entry per watch on its holder's own `disenchanted`.
+fn offer_to_disenchant_watches(sink: &mut EngineSink<'_>, event: &GameEvent) -> Vec<QueuedTrigger> {
+    let GameEvent::Disenchanted {
+        player,
+        instance_id,
+        def_id,
+        ..
+    } = event
+    else {
+        return Vec::new();
+    };
+    let mut answers: Vec<(String, Resume)> = Vec::new();
+    for modifier in &sink.state.players[*player].mods {
+        if let crate::state::ModifierKind::DisenchantWatch { resume, .. } = &modifier.kind {
+            answers.push((modifier.id.clone(), resume.clone()));
+        }
+    }
+    let mut queued: Vec<QueuedTrigger> = Vec::new();
+    for (id, resume) in answers {
+        let (entry_id, seq) = next_entry_id(sink.state, false, "w");
+        let mut data = resume.data.clone();
+        data.insert("instanceId".to_string(), Value::String(instance_id.clone()));
+        data.insert("defId".to_string(), Value::String(def_id.clone()));
+        data.insert("watcher".to_string(), Value::String(player.as_str().to_string()));
+        let entry = QueuedTrigger {
+            id: entry_id,
+            seq,
+            instance_id: id,
+            hook: DISENCHANT_WATCH.to_string(),
+            resume: Resume { data, ..resume },
+        };
+        sink.state.trigger_queue.push(entry.clone());
+        queued.push(entry);
+    }
+    queued
+}
+
+/// R7782009: crit watchers answer a crit their holder's card dealt; `crit` read off the logged event (R5865000).
+fn offer_to_crit_watches(
+    sink: &mut EngineSink<'_>,
+    event: &GameEvent,
+    at: Option<usize>,
+) -> Vec<QueuedTrigger> {
+    let GameEvent::Damage {
+        source_id: Some(source),
+        ..
+    } = event
+    else {
+        return Vec::new();
+    };
+    let logged = at.and_then(|index| sink.events.get(index));
+    let critical = matches!(logged, Some(GameEvent::Damage { crit: Some(true), .. }))
+        && logged.is_some_and(|logged| logged.as_rules_read() == *event);
+    if !critical {
+        return Vec::new();
+    }
+    let Some(holder) = crate::state::find_instance(sink.state, source).map(|card| card.controller) else {
+        return Vec::new();
+    };
+    let now = sink.state.turn;
+    let mut answers: Vec<(String, Resume)> = Vec::new();
+    for modifier in &mut sink.state.players[holder].mods {
+        if let crate::state::ModifierKind::CritWatch {
+            resume,
+            turn,
+            answered,
+            ..
+        } = &mut modifier.kind
+        {
+            let so_far = if *turn == Some(now) {
+                answered.unwrap_or(0)
+            } else {
+                0
+            };
+            if so_far >= crate::config::CRIT_WATCH_ANSWERS_PER_TURN {
+                continue;
+            }
+            *turn = Some(now);
+            *answered = Some(so_far + 1);
+            answers.push((modifier.id.clone(), resume.clone()));
+        }
+    }
+    let mut queued: Vec<QueuedTrigger> = Vec::new();
+    for (id, resume) in answers {
+        let (entry_id, seq) = next_entry_id(sink.state, false, "w");
+        let mut data = resume.data.clone();
+        data.insert("sourceId".to_string(), Value::String(source.clone()));
+        data.insert("watcher".to_string(), Value::String(holder.as_str().to_string()));
+        let entry = QueuedTrigger {
+            id: entry_id,
+            seq,
+            instance_id: id,
+            hook: CRIT_WATCH.to_string(),
             resume: Resume { data, ..resume },
         };
         sink.state.trigger_queue.push(entry.clone());
@@ -1342,11 +1494,14 @@ pub fn run_queued_trigger(sink: &mut EngineSink<'_>, entry: &QueuedTrigger) {
         return;
     }
     // MD-B22, R946: a watcher's answer runs its stored resume as its owner (lane, R1863000's play, R5237000's
-    // summon), the dead card's controller (R1882004) or the launcher (R3570004).
+    // summon), the dead card's controller (R1882004), the launcher (R3570004) or the disenchanter (R7783003).
     if entry.hook == LANE_WATCH
         || entry.hook == PLAY_WATCH
         || entry.hook == DEATH_WATCH
+        || entry.hook == DISENCHANT_WATCH
         || entry.hook == LAUNCH_WATCH
+        || entry.hook == CRIT_WATCH
+        || entry.hook == DISENCHANT_WATCH
         || entry.hook == SUMMON_WATCH
     {
         let watcher = entry.resume.data.get("watcher").and_then(Value::as_str);

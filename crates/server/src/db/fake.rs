@@ -217,6 +217,8 @@ pub struct FakeTables {
     pub bot_tokens: Vec<crate::bot_api::store::BotToken>,
     /// What Postgres keeps as each ledger row's `bot_token_id`: rows a token's transactions wrote.
     pub bot_ledger_stamps: Vec<BotLedgerStamp>,
+    /// R7859005: `public.bot_conduct`, in insert order; store methods in `crate::bot_api::store`.
+    pub bot_conduct: Vec<crate::bot_api::store::BotConductRow>,
 }
 
 /// `rows` rows of the ledger `table` that one commit of the token `token_id`'s request wrote.
@@ -3609,6 +3611,8 @@ pub fn forget_voided_rows(tables: &mut FakeTables, match_id: &str) {
     keep_only(&mut tables.match_checkpoints, |row| row.match_id != match_id);
     // So does its daily game.
     keep_only(&mut tables.daily.games, |row| row.match_id != match_id);
+    // And its bot conduct, had any been written (R7859005, `on delete cascade`).
+    keep_only(&mut tables.bot_conduct, |row| row.match_id != match_id);
     for profile in tables.profiles.iter_mut() {
         if profile.in_match_id.as_deref() == Some(match_id) {
             profile.in_match_id = None;

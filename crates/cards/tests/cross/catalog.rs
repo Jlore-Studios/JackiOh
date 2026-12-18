@@ -3385,12 +3385,12 @@ const VAINGLORIOUS: &[SpecRow] = &[
     row("1", "Cataclysm Black", c(2), T::Spell, &[], R::Epic, NO_STATS, NO_STATS),
     row("2", "Evil Engine", c(2), T::Spell, &[], R::Common, NO_STATS, NO_STATS),
     row("3", "3-Mans Truther", c(3), T::Unit, &[], R::Common, st(9, 9), st(18, 18)),
-    row("4", "Mobile Losers", c(3), T::Spell, &[G::Cn], R::Legendary, NO_STATS, NO_STATS), // held: waits on #4.2 to #4.5 (VG4)
+    row("4", "Mobile Losers", c(4), T::Spell, &[G::Cn], R::Legendary, NO_STATS, NO_STATS),
     row("4.1", "Top Mobile Loser", c(1), T::Unit, &[G::Cn, G::Token], R::Token, st(1, 1), st(2, 2)),
-    row("4.2", "Jungle Mobile Loser", c(1), T::Unit, &[G::Cn, G::Token], R::Token, st(1, 1), st(2, 2)), // held: the designer's text is TBD (VG4)
-    row("4.3", "Mid Mobile Loser", c(1), T::Unit, &[G::Cn, G::Token], R::Token, st(1, 1), st(2, 2)), // held: the designer's text is TBD (VG4)
-    row("4.4", "Support Mobile Loser", c(1), T::Unit, &[G::Cn, G::Token], R::Token, st(1, 1), st(2, 2)), // held: the designer's text is TBD (VG4)
-    row("4.5", "Bot Mobile Loser", c(1), T::Unit, &[G::Cn, G::Token], R::Token, st(1, 1), st(2, 2)), // held: the designer's text is TBD (VG4)
+    row("4.2", "Jungle Mobile Loser", c(1), T::Unit, &[G::Cn, G::Token], R::Token, st(1, 1), st(2, 2)),
+    row("4.3", "Mid Mobile Loser", c(1), T::Unit, &[G::Cn, G::Token], R::Token, st(1, 1), st(2, 2)),
+    row("4.4", "Support Mobile Loser", c(1), T::Unit, &[G::Cn, G::Token], R::Token, st(1, 1), st(2, 2)),
+    row("4.5", "Bot Mobile Loser", c(1), T::Unit, &[G::Cn, G::Token], R::Token, st(1, 1), st(2, 2)),
     row("5", "Oakheart", c(1), T::FieldSpell, &[G::Item, G::DefenseItem], R::Common, NO_STATS, NO_STATS),
     row("6", "Reflex Block", c(1), T::Trap, &[G::Item, G::DefenseItem], R::Common, NO_STATS, NO_STATS),
     row("7", "Metal Jacket", c(3), T::FieldSpell, &[G::Item, G::DefenseItem], R::Rare, NO_STATS, NO_STATS),
@@ -3652,12 +3652,242 @@ const VAINGLORIOUS: &[SpecRow] = &[
     row("89", "Eternal Forge", c(1), T::FieldSpell, &[], R::Common, NO_STATS, NO_STATS),
     row("90", "Armed and Dangerous", c(4), T::Spell, &[], R::Epic, NO_STATS, NO_STATS),
     row("91", "Coronation", c(1), T::Spell, &[G::Quickdraw], R::Mythic, NO_STATS, NO_STATS),
-    row("91.1", "Black Cat Charm", c(1), T::Spell, &[G::Token], R::Token, NO_STATS, NO_STATS),
-    row("91.2", "Muster the Flock", c(2), T::Spell, &[G::Token], R::Token, NO_STATS, NO_STATS),
-    row("91.3", "Encore", c(0), T::Spell, &[G::Token], R::Token, NO_STATS, NO_STATS),
-    row("91.4", "Mousetrap", c(1), T::Spell, &[G::Token], R::Token, NO_STATS, NO_STATS),
     row(
         "92",
+        "Weapon Infusion",
+        c(1),
+        T::FieldSpell,
+        &[G::Item, G::ConsumableItem],
+        R::Common,
+        NO_STATS,
+        NO_STATS,
+    ),
+    row(
+        "93",
+        "Crystal Infusion",
+        c(1),
+        T::FieldSpell,
+        &[G::Item, G::ConsumableItem],
+        R::Common,
+        NO_STATS,
+        NO_STATS,
+    ),
+    row("94", "Phinn", c(4), T::Unit, &[], R::Rare, st(9, 9), st(18, 18)),
+    row("95", "Craft an Item", c(0), T::Spell, &[], R::Mythic, NO_STATS, NO_STATS),
+    row(
+        "96",
+        "Hero's Journey",
+        c(2),
+        T::FieldSpell,
+        &[G::Quickdraw, G::Quest],
+        R::Mythic,
+        NO_STATS,
+        NO_STATS,
+    ),
+    row("96.1", "The Last Hero", c(4), T::Unit, &[G::Heroic, G::Token], R::Token, st(10, 10), st(20, 20)),
+    row(
+        "96.2",
+        "Heir of the Last Light",
+        c(4),
+        T::Unit,
+        &[G::Heroic, G::Disciple, G::Terminus, G::Token],
+        R::Token,
+        st(5, 5),
+        st(10, 10),
+    ),
+    row("97", "Deathstalker Dario", c(2), T::Unit, &[G::Disciple], R::Legendary, st(4, 1), st(8, 2)),
+    row("97.1", "MOUSE", c(1), T::Unit, &[G::Token], R::Token, st(1, 4), st(1, 4)),
+    row("97.2", "build-a-companion", c(2), T::FieldSpell, &[G::Token], R::Token, NO_STATS, NO_STATS),
+    row("98", "ICE", c(5), T::Spell, &[], R::Legendary, NO_STATS, NO_STATS),
+    row("99", "Glory", c(2), T::Spell, &[], R::Common, NO_STATS, NO_STATS),
+    row("100", "Street Magician", c(1), T::Unit, &[G::Human], R::Common, st(3, 4), st(6, 8)),
+    row("101", "VG Item Shop", c(1), T::Spell, &[], R::Legendary, NO_STATS, NO_STATS),
+    row("102", "Jamazon Jrime", c(4), T::Spell, &[], R::Legendary, NO_STATS, NO_STATS),
+    row("103", "Crystal Hoarder", c(1), T::Unit, &[], R::Common, st(2, 2), st(4, 4)),
+    row("104", "Spell Casting Initiate", c(3), T::Unit, &[G::Human], R::Epic, st(4, 4), st(8, 8)),
+    row("105", "High Rolling Initiate", c(3), T::Unit, &[G::Human], R::Epic, st(4, 4), st(8, 8)),
+    row("106", "Lyra", c(3), T::Unit, &[G::Heroic], R::Legendary, st(3, 7), st(6, 14)),
+    row("107", "Professor's Pet", c(2), T::Unit, &[G::Human, G::Disciple], R::Epic, st(1, 4), st(2, 8)),
+    row("108", "War Treads", c(3), T::FieldSpell, &[G::Item, G::UtilityItem], R::Epic, NO_STATS, NO_STATS),
+    row("109", "Super Evil GIGAcorp", c(8), T::Unit, &[], R::Legendary, st(0, 20), st(0, 20)),
+    row("110", "Baron's Power Play", c(3), T::Spell, &[], R::Common, NO_STATS, NO_STATS),
+    row("111", "Jacobi Trash Plebian", c(4), T::Unit, &[G::Human], R::Rare, st(4, 4), st(4, 4)),
+    row(
+        "112",
+        "Level Juice",
+        c(1),
+        T::Spell,
+        &[G::Item, G::ConsumableItem, G::JellyBean],
+        R::Common,
+        NO_STATS,
+        NO_STATS,
+    ),
+    row("113", "Pound Packer", c(2), T::Unit, &[G::Human], R::Common, st(7, 7), st(14, 14)),
+    row("114", "Scout Trap", c(1), T::Trap, &[G::Item, G::ConsumableItem], R::Common, NO_STATS, NO_STATS),
+    row("115", "Scout Mine", c(1), T::Trap, &[G::Item, G::ConsumableItem], R::Common, NO_STATS, NO_STATS),
+    row("116", "Contraption", c(4), T::FieldSpell, &[G::Item, G::UtilityItem], R::Epic, NO_STATS, NO_STATS),
+    row("117", "Aftershock", c(4), T::FieldSpell, &[G::Item, G::CrystalItem], R::Epic, NO_STATS, NO_STATS),
+    row(
+        "118",
+        "Eve of Harvest",
+        c(2),
+        T::FieldSpell,
+        &[G::Item, G::CrystalItem],
+        R::Rare,
+        NO_STATS,
+        NO_STATS,
+    ),
+    row("119", "Soulfire", c(1), T::Spell, &[], R::Rare, NO_STATS, NO_STATS),
+    row("120", "Rivershop", c(1), T::FieldSpell, &[G::Quickdraw], R::Legendary, NO_STATS, NO_STATS),
+    row("121", "Cull", c(1), T::FieldSpell, &[G::Quest], R::Rare, NO_STATS, NO_STATS),
+    row("122", "Questing Adventurer", c(1), T::Unit, &[G::Quickdraw, G::Human], R::Epic, st(2, 3), st(4, 6)),
+    row(
+        "123",
+        "Commander of the Guard",
+        c(3),
+        T::Unit,
+        &[G::Human, G::Disciple],
+        R::Epic,
+        st(2, 6),
+        st(4, 12),
+    ),
+    row("124", "Songbird", c(1), T::Unit, &[G::Human, G::Disciple], R::Epic, st(1, 3), st(2, 6)),
+    row("125", "Blackfeather", c(3), T::Unit, &[G::Human], R::Epic, st(1, 6), st(2, 12)),
+    row("126", "Entrench", c(4), T::FieldSpell, &[], R::Epic, NO_STATS, NO_STATS),
+    row("127", "Silvernail", c(4), T::Unit, &[G::Human], R::Epic, st(11, 5), st(22, 10)),
+    row("128", "Ultimate Bravery", c(4), T::Spell, &[], R::Epic, NO_STATS, NO_STATS),
+    row("129", "5v5 ARAM", c(6), T::Spell, &[], R::Rare, NO_STATS, NO_STATS),
+    row("130", "3v3 ARAM", c(4), T::Spell, &[], R::Rare, NO_STATS, NO_STATS),
+    row("131", "Brazen Billy", c(2), T::Unit, &[G::Human], R::Common, st(6, 4), st(12, 8)),
+    row("132", "Turret", c(3), T::Unit, &[], R::Common, st(7, 5), st(14, 10)),
+    row("133", "Disenchant Button", c(1), T::Spell, &[G::Human], R::Legendary, NO_STATS, NO_STATS),
+    row(
+        "134",
+        "Travel Boots",
+        c(1),
+        T::FieldSpell,
+        &[G::Item, G::UtilityItem],
+        R::Common,
+        NO_STATS,
+        NO_STATS,
+    ),
+    row("135", "Journey Boots", c(2), T::FieldSpell, &[G::Item, G::UtilityItem], R::Rare, NO_STATS, NO_STATS),
+    row("136", "Shoe Seller", c(1), T::Unit, &[G::Human], R::Common, st(3, 2), st(6, 4)),
+    row("137", "Small Shopper", c(1), T::Unit, &[G::Human], R::Common, st(2, 2), st(4, 4)),
+    row("138", "Big Haul", c(0), T::Spell, &[], R::Common, NO_STATS, NO_STATS),
+    row("139", "Consumable Subscription", c(3), T::Spell, &[], R::Epic, NO_STATS, NO_STATS),
+    row("140", "Scrappy Inventor", c(2), T::Unit, &[G::Human], R::Rare, st(4, 5), st(8, 10)),
+    row("141", "Gold Treant", c(1), T::Unit, &[], R::Rare, st(5, 2), st(10, 4)),
+    row("142", "Healing Treant", c(1), T::Unit, &[], R::Rare, st(5, 2), st(10, 4)),
+    row("143", "Crystal Treant", c(1), T::Unit, &[], R::Rare, st(5, 2), st(10, 4)),
+    row("144", "Weapon Treant", c(1), T::Unit, &[], R::Rare, st(5, 2), st(10, 4)),
+    row("145", "Book of Treants", c(1), T::Spell, &[], R::Epic, NO_STATS, NO_STATS),
+    row("146", "Living Forest", c(1), T::Spell, &[], R::Epic, NO_STATS, NO_STATS),
+    row("147", "Treant Summoning", c(3), T::Spell, &[], R::Epic, NO_STATS, NO_STATS),
+    row("148", "Gold Miner", c(4), T::Unit, &[], R::Epic, st(5, 5), st(10, 10)),
+    row("149", "The Kraken", c(4), T::Unit, &[], R::Epic, st(6, 28), st(12, 56)),
+    row("150", "Munion Seed", c(1), T::FieldSpell, &[], R::Common, st(1, 1), st(2, 2)),
+    row("151", "Skaarf", c(2), T::Unit, &[], R::Rare, st(6, 3), st(12, 6)),
+    row("151.1", "Goo Puddle", c(1), T::FieldSpell, &[G::Token], R::Token, NO_STATS, NO_STATS),
+    row("152", "Lorelai", c(3), T::Unit, &[], R::Rare, st(2, 6), st(4, 12)),
+    row("153", "Rona", c(3), T::Unit, &[G::Human], R::Rare, st(6, 3), st(12, 6)),
+    row("153.1", "Ruptured Ground", c(1), T::Unit, &[G::Token], R::Token, st(0, 5), st(0, 10)),
+    row("154", "Petal", c(2), T::Unit, &[], R::Rare, st(1, 1), st(2, 2)),
+    row("155", "Common Trace", X, T::Spell, &[G::Trace], R::Common, NO_STATS, NO_STATS),
+    row("156", "Rare Trace", X, T::Spell, &[G::Trace], R::Rare, NO_STATS, NO_STATS),
+    row("157", "Epic Trace", X, T::Spell, &[G::Trace], R::Epic, NO_STATS, NO_STATS),
+    row("158", "Legendary Trace", X, T::Spell, &[G::Trace], R::Legendary, NO_STATS, NO_STATS),
+    row("159", "Mythic Trace", X, T::Spell, &[G::Trace], R::Mythic, NO_STATS, NO_STATS),
+    row("160", "Pair of Traces", c(1), T::Spell, &[], R::Rare, NO_STATS, NO_STATS),
+    row("161", "Ocean Tracenami", c(3), T::Unit, &[G::Human], R::Rare, st(6, 6), st(12, 12)),
+    row("162", "Joule", c(4), T::Unit, &[G::Human], R::Legendary, st(6, 12), st(12, 24)),
+    row("163", "Roll Lock: Top", c(3), T::Spell, &[G::RollLock], R::Rare, NO_STATS, NO_STATS),
+    row("164", "Roll Lock: Jungle", c(3), T::Spell, &[G::RollLock], R::Rare, NO_STATS, NO_STATS),
+    row("165", "Roll Lock: Mid", c(3), T::Spell, &[G::RollLock], R::Rare, NO_STATS, NO_STATS),
+    row("166", "Roll Lock: Support", c(3), T::Spell, &[G::RollLock], R::Rare, NO_STATS, NO_STATS),
+    row("167", "Roll Lock: Bot", c(3), T::Spell, &[G::RollLock], R::Rare, NO_STATS, NO_STATS),
+    row("168", "Roll Queue Enabled", c(8), T::Spell, &[], R::Rare, NO_STATS, NO_STATS),
+    row("169", "Meta Plays", c(4), T::Spell, &[], R::Epic, NO_STATS, NO_STATS),
+    row("170", "Gachaholics Anonymous", c(2), T::FieldSpell, &[], R::Epic, NO_STATS, NO_STATS),
+    row("171", "Swear Roll", c(0), T::Spell, &[], R::Rare, NO_STATS, NO_STATS),
+    row("172", "Crystal Miner", c(2), T::Unit, &[], R::Rare, st(5, 7), st(10, 14)),
+    row("173", "One Trick", c(2), T::Spell, &[], R::Epic, NO_STATS, NO_STATS),
+    row("174", "Two Trick", c(3), T::Spell, &[], R::Epic, NO_STATS, NO_STATS),
+    row("176", "Release a Beast", c(2), T::Spell, &[], R::Rare, NO_STATS, NO_STATS),
+    row("177", "Malene", c(4), T::Unit, &[G::Heroic], R::Legendary, st(4, 4), st(8, 8)),
+    row("178", "Manor Attendant", c(1), T::Unit, &[G::Human, G::Disciple], R::Epic, st(1, 2), st(2, 4)),
+    row(
+        "179",
+        "Miho Main",
+        c(2),
+        T::Unit,
+        &[G::Human, G::Acclaimed, G::Disciple],
+        R::Legendary,
+        st(2, 2),
+        st(4, 4),
+    ),
+    row("180", "Minion Miner", c(4), T::Unit, &[], R::Rare, st(3, 10), st(6, 20)),
+    row("180.1", "Stabby Minion", c(1), T::Unit, &[G::Minion, G::Token], R::Token, st(3, 1), st(6, 2)),
+    row("180.2", "Shooty Minion", c(1), T::Unit, &[G::Minion, G::Token], R::Token, st(2, 1), st(4, 2)),
+    row("180.3", "Big Minion", c(2), T::Unit, &[G::Minion, G::Token], R::Token, st(2, 5), st(4, 10)),
+    row("180.4", "Minion Captain", c(3), T::Unit, &[G::Minion, G::Token], R::Token, st(3, 6), st(6, 12)),
+    row("181", "Minion Trickle", c(2), T::Spell, &[], R::Rare, NO_STATS, NO_STATS),
+    row("182", "Minion Wave", c(4), T::Spell, &[], R::Rare, NO_STATS, NO_STATS),
+    row("183", "Minion Cave", c(3), T::FieldSpell, &[], R::Rare, NO_STATS, NO_STATS),
+    row("184", "Minion Tower", c(2), T::Spell, &[], R::Rare, NO_STATS, NO_STATS),
+    row("185", "Armory", c(2), T::Unit, &[], R::Epic, st(0, 3), st(0, 6)),
+    row("186", "Armory Buildout", c(4), T::Spell, &[], R::Epic, NO_STATS, NO_STATS),
+    row("187", "Halcyon Fold", c(12), T::Spell, &[], R::Epic, NO_STATS, NO_STATS),
+    row("188", "Ghostwing", c(2), T::Unit, &[], R::Epic, st(5, 4), st(10, 8)),
+    row("189", "Blackclaw", c(4), T::Unit, &[], R::Epic, st(4, 16), st(8, 32)),
+    row("190", "Deal with the Devil", c(0), T::Spell, &[G::Quickdraw], R::Mythic, NO_STATS, NO_STATS),
+    row("191", "Vain Crystal", c(4), T::Unit, &[G::Losecon], R::Legendary, st(4, 8), st(8, 16)),
+    row("191.1", "Rupture Cascade", c(2), T::Spell, &[G::Token], R::Token, NO_STATS, NO_STATS),
+    row("191.2", "Halcyon Missiles", c(2), T::Spell, &[G::Token], R::Token, NO_STATS, NO_STATS),
+    row(
+        "192",
+        "Call to Chaos (Vain Edition)",
+        c(4),
+        T::Spell,
+        &[G::CallToChaos],
+        R::Legendary,
+        NO_STATS,
+        NO_STATS,
+    ),
+    row("192.1", "Vain Golem", c(4), T::Unit, &[G::Golem, G::Token], R::Token, st(8, 8), st(16, 16)),
+    row("192.2", "Glory Golem", c(4), T::Unit, &[G::Golem, G::Token], R::Token, st(8, 8), st(16, 16)),
+    row(
+        "193",
+        "Call to Chaos (Glorious Edition)",
+        c(4),
+        T::Spell,
+        &[G::CallToChaos],
+        R::Legendary,
+        NO_STATS,
+        NO_STATS,
+    ),
+    row("194", "Diamond Hands", c(3), T::FieldSpell, &[], R::Rare, NO_STATS, NO_STATS),
+    row("195", "Black Hands", c(2), T::FieldTrap, &[], R::Rare, NO_STATS, NO_STATS),
+    row("196", "Certified Throwcon", c(4), T::FieldSpell, &[], R::Legendary, NO_STATS, NO_STATS),
+    row("197", "Tempo Discard", c(1), T::FieldSpell, &[], R::Rare, NO_STATS, NO_STATS),
+    row("198", "Stinky Coder", c(1), T::Unit, &[G::Human], R::Common, st(2, 1), st(4, 2)),
+    row("199", "A Dance with Fate", c(1), T::FieldSpell, &[G::Quest], R::Epic, NO_STATS, NO_STATS),
+    row("200", "In Pursuit of Arcane Dust", c(1), T::FieldSpell, &[G::Quest], R::Epic, NO_STATS, NO_STATS),
+    row("201", "Learning to Spell", c(2), T::FieldSpell, &[], R::Epic, NO_STATS, NO_STATS),
+    row("202", "Paper Weights", c(2), T::FieldSpell, &[], R::Epic, NO_STATS, NO_STATS),
+    row("203", "Snom Bunny Water", c(3), T::Spell, &[], R::Rare, NO_STATS, NO_STATS),
+    row("204", "Fireball", c(2), T::Spell, &[], R::Common, NO_STATS, NO_STATS),
+    row("205", "Pyro Blast", c(3), T::Spell, &[], R::Rare, NO_STATS, NO_STATS),
+    row("206", "Crackle", c(1), T::Spell, &[], R::Common, NO_STATS, NO_STATS),
+    row("207", "Lightning Bolt", c(0), T::Spell, &[], R::Common, NO_STATS, NO_STATS),
+    row("208", "Rolling Fireball", c(2), T::Spell, &[], R::Rare, NO_STATS, NO_STATS),
+    row("209", "Skill Based Match Making", c(1), T::FieldSpell, &[], R::Legendary, NO_STATS, NO_STATS),
+    row("210", "Unit Mastery", c(1), T::FieldSpell, &[], R::Legendary, NO_STATS, NO_STATS),
+    row("211", "Unbalanced 5-Stack", c(1), T::FieldSpell, &[], R::Legendary, NO_STATS, NO_STATS),
+    row("212", "Boosting Session", c(1), T::FieldSpell, &[], R::Legendary, NO_STATS, NO_STATS),
+    row("213", "Ranked Lobby", c(3), T::FieldSpell, &[], R::Mythic, NO_STATS, NO_STATS),
+    row(
+        "214",
         "Capacitor Plate",
         c(2),
         T::FieldSpell,
@@ -3666,6 +3896,37 @@ const VAINGLORIOUS: &[SpecRow] = &[
         NO_STATS,
         NO_STATS,
     ),
+    row(
+        "215",
+        "Frozen Through Time",
+        c(1),
+        T::FieldSpell,
+        &[G::Quickdraw, G::Quest],
+        R::Legendary,
+        NO_STATS,
+        NO_STATS,
+    ),
+    row("215.1", "The First Winter", c(2), T::Spell, &[G::Token], R::Token, NO_STATS, NO_STATS),
+    row("215.2", "The Second Winter", c(4), T::Spell, &[G::Token], R::Token, NO_STATS, NO_STATS),
+    row("215.3", "The Third Winter", c(2), T::Spell, &[G::Token], R::Token, NO_STATS, NO_STATS),
+    row("215.4", "Coldsnap", c(2), T::Spell, &[G::Token], R::Token, NO_STATS, NO_STATS),
+    row("215.5", "Permafrost", c(10), T::Spell, &[G::Token], R::Token, NO_STATS, NO_STATS),
+    row("215.6", "Hrimthurr", c(2), T::Unit, &[G::Token], R::Token, st(8, 8), st(16, 16)),
+    row("215.7", "Fimbulwinter", c(2), T::FieldSpell, &[G::Token], R::Token, NO_STATS, NO_STATS),
+    row(
+        "216",
+        "Superscout 2000",
+        c(3),
+        T::FieldSpell,
+        &[G::Item, G::UtilityItem],
+        R::Epic,
+        NO_STATS,
+        NO_STATS,
+    ),
+    row("217", "KY's Archive", c(1), T::Spell, &[G::Ky], R::Rare, NO_STATS, NO_STATS),
+    row("218", "Weighted Trace", c(2), T::Spell, &[], R::Epic, NO_STATS, NO_STATS),
+    row("219", "Sovereigns Rise", c(16), T::Spell, &[], R::Epic, NO_STATS, NO_STATS),
+    row("220", "The Forgotten", c(3), T::Unit, &[], R::Epic, st(7, 5), st(14, 10)),
 ];
 
 const FIXTURES: &[(SetName, &[SpecRow])] = &[
@@ -3684,7 +3945,7 @@ const FIXTURES: &[(SetName, &[SpecRow])] = &[
 ];
 
 /// The only tags an entry may carry: BUILD M4-T1's and B2.4's plus those added since (R1837000, R1857000,
-/// R3535002, R4577001, R5235002, R5382000, R5680001, R5865100).
+/// R3535002, R4577001, R5235002, R5382000, R5680001, R5865100, R7758000).
 const ALLOWED_TAGS: &[&str] = &[
     "Human",
     "Felinor",
@@ -3746,6 +4007,10 @@ const ALLOWED_TAGS: &[&str] = &[
     "Utility-Item",
     "Consumable-Item",
     "Heroic",
+    "Disciple",
+    "Minion",
+    "Trace",
+    "Roll-Lock",
     "Token",
 ];
 
@@ -4019,12 +4284,24 @@ mod catalog_membership_build_m4_t1_b2_1 {
         }
     }
 
+    /// R7758000: Vainglorious numbers #1 to #220 but #175, which the designer left unused: no entry holds it,
+    /// and the census counts 219 cards.
+    #[test]
+    fn r7758000_vainglorious_leaves_175_unused_and_counts_219_cards() {
+        let census = census_of("Vainglorious");
+        assert_eq!(census.unused, &[175]);
+        assert_eq!(census.card_count(), 219);
+        assert!(!census.numbers().any(|n| n == 175));
+        assert!(by_key().get(&key_of("Vainglorious", "175")).is_none());
+        assert_eq!(VAINGLORIOUS.iter().filter(|row| !row.index.contains('.')).count(), 219);
+    }
+
     #[test]
     fn has_each_set_s_indices_1_n_present_exactly_once_none_of_them_a_token() {
         let by_key = by_key();
         let mut missing: Vec<String> = Vec::new();
         for census in CENSUS {
-            for n in 1..=census.cards {
+            for n in census.numbers() {
                 match by_key.get(&key_of(census.set, &n.to_string())) {
                     // R1420: a set that has not shipped need not hold every card yet.
                     None if !ships(census.set) => {}
@@ -4040,9 +4317,9 @@ mod catalog_membership_build_m4_t1_b2_1 {
                 .filter(|entry| entry.set.as_str() == census.set && is_plain_index(&entry.index))
                 .count();
             if ships(census.set) {
-                assert_eq!(plain, census.cards, "{} plain numeric indices", census.set);
+                assert_eq!(plain, census.numbers().count(), "{} plain numeric indices", census.set);
             } else {
-                assert!(plain <= census.cards, "{} plain numeric indices", census.set);
+                assert!(plain <= census.numbers().count(), "{} plain numeric indices", census.set);
             }
         }
         assert_eq!(missing, Vec::<String>::new(), "indices");
@@ -5064,6 +5341,7 @@ mod tag_vocabulary_build_m4_t1_b2_4 {
                 set: set.as_str(),
                 segment: "",
                 cards: 0,
+                unused: &[],
                 shared_cards: &[],
                 card_defined_tokens: &[],
                 shared_tokens: &[],
@@ -5310,7 +5588,9 @@ mod the_catalyst_prime_and_acclaimed_tags_spec_5_7_8_6_8_7_patch_v0_2_y {
                     "vainglorious-080",
                     "vainglorious-080-1",
                     "vainglorious-080-2"
-                ])
+                ]),
+                // VG's #179 Miho Main, as the complete list prints it (R7758000).
+                landed(&["vainglorious-179"]),
             ]
             .concat()
         );
@@ -5366,12 +5646,26 @@ mod the_tags_issue_1837_moves_r1837000 {
                     "stinkyscapeplus-t-the-enigmata",
                 ]),
                 landed(&["stinkyscapeplusplus-039"]),
+                // VG's #96.2 Heir of the Last Light, a Terminus token (R7758000).
+                landed(&["vainglorious-096-2"]),
             ]
             .concat()
         );
         assert_eq!(
             tagged(Tag::Quest),
-            [strings(&["classic-090"]), landed(&["stinkyscape-007", "stinkyscape-112"])].concat()
+            [
+                strings(&["classic-090"]),
+                landed(&["stinkyscape-007", "stinkyscape-112"]),
+                // VG's #96, #121, #199, #200 and #215 (R7758000).
+                landed(&[
+                    "vainglorious-096",
+                    "vainglorious-121",
+                    "vainglorious-199",
+                    "vainglorious-200",
+                    "vainglorious-215",
+                ]),
+            ]
+            .concat()
         );
         assert_eq!(
             tagged(Tag::Otherworldly),
@@ -5434,20 +5728,21 @@ mod the_tags_issue_1837_moves_r1837000 {
                 landed(&["stinkyscapeplus-069"]),
                 landed(&["stinkyscapeplusplus-025"]),
                 landed(&["traininggrounds-027", "traininggrounds-050"]),
-                landed(&["vainglorious-014"]),
+                landed(&["vainglorious-014", "vainglorious-112"]),
             ]
             .concat()
         );
         // A Jelly Bean is a card named one; each Other-Origins card is a token an Otherworldly card adds, its
         // maker named: Otherworldly Removal's three and each of S #10 to #12's three (maker: the card whose
-        // number the token's carries). S++ #25, Jelly Bean Crumb, and VG #14, Teleport Beans (R5865100), carry
-        // the tag under another name.
+        // number the token's carries). S++ #25, Jelly Bean Crumb, and VG #14, Teleport Beans (R5865100), and VG #112,
+        // Level Juice (R7758000), carry the tag under another name.
         let mut beans: Vec<String> = entries()
             .into_iter()
             .filter(|entry| {
                 entry.name.ends_with("Jelly Bean")
                     || entry.id == "stinkyscapeplusplus-025"
                     || entry.id == "vainglorious-014"
+                    || entry.id == "vainglorious-112"
             })
             .map(|entry| entry.id.clone())
             .collect();

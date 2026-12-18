@@ -1127,6 +1127,17 @@ pub enum GameEvent {
     Traded {
         player: PlayerId,
     },
+    /// R7760020: `player` Disenchanted the card from hand into their graveyard. Public: the graveyard shows
+    /// it. No discard, play or cast (R7760021).
+    Disenchanted {
+        player: PlayerId,
+        instance_id: String,
+        def_id: String,
+        /// R7783005: it left the leftmost slot; never `false`.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[cfg_attr(feature = "ts", ts(optional, type = "true"))]
+        leftmost: Option<bool>,
+    },
     // Stinkyscape's Credits and Marketplace: a Resource is a hand card (R2250000), so its events are a
     // hand's.
     /// R1840005: `player`'s Credits are now `value`. Public.
@@ -1284,6 +1295,13 @@ pub enum GameEvent {
         def_id: String,
         count: i32,
     },
+    /// R7781009: a crit roll of `player`'s card settled, a crit or a miss.
+    CritRolled {
+        player: PlayerId,
+        instance_id: String,
+        def_id: String,
+        crit: bool,
+    },
     /// R5865990: a field pile stepped whole to another lane of its own row.
     UnitMoved {
         instance_id: String,
@@ -1292,6 +1310,34 @@ pub enum GameEvent {
         from_lane: i32,
         to_lane: i32,
     },
+    /// R7769005 (VG #109 Super Evil GIGAcorp): `player` gained `amount` of a resource other than mana
+    /// (`resource`), after any multiplier (R7769000). Public: each such count is.
+    ResourceGained {
+        player: PlayerId,
+        resource: GainedResource,
+        amount: i32,
+    },
+}
+
+string_union! {
+    /// R7769005: the resources other than mana a `resourceGained` names: Credits (R1840005), Jade (R961),
+    /// a Resource card (R2250000), the night market's yuan (R1000) and the item shop's gold (R7769010).
+    pub enum GainedResource {
+        Credits = "credits",
+        Jade = "jade",
+        Resource = "resource",
+        Yuan = "yuan",
+        Gold = "gold",
+    }
+}
+
+string_union! {
+    /// R7769010: the money a `market` prompt's purse and prices are in: the night market's yuan (R1000) or
+    /// the item shop's gold (VG #101).
+    pub enum MarketMoney {
+        Yuan = "yuan",
+        Gold = "gold",
+    }
 }
 
 /// `skip_serializing_if` for a number off the wire at 0 (D14: `damage.absorbed`).
@@ -1430,6 +1476,7 @@ string_union! {
         Awakened = "awakened",
         Evolved = "evolved",
         Traded = "traded",
+        Disenchanted = "disenchanted",
         MarketCreditsChanged = "marketCreditsChanged",
         MarketBought = "marketBought",
         MarketSold = "marketSold",
@@ -1444,8 +1491,10 @@ string_union! {
         Rolled = "rolled",
         HeroicOption = "heroicOption",
         Unlucky = "unlucky",
+        CritRolled = "critRolled",
         UnitMoved = "unitMoved",
         HookResolving = "hookResolving",
+        ResourceGained = "resourceGained",
     }
 }
 
@@ -1766,6 +1815,7 @@ impl GameEvent {
             GameEvent::Awakened { .. } => GameEventType::Awakened,
             GameEvent::Evolved { .. } => GameEventType::Evolved,
             GameEvent::Traded { .. } => GameEventType::Traded,
+            GameEvent::Disenchanted { .. } => GameEventType::Disenchanted,
             GameEvent::MarketCreditsChanged { .. } => GameEventType::MarketCreditsChanged,
             GameEvent::MarketBought { .. } => GameEventType::MarketBought,
             GameEvent::MarketSold { .. } => GameEventType::MarketSold,
@@ -1781,7 +1831,9 @@ impl GameEvent {
             GameEvent::HookResolving { .. } => GameEventType::HookResolving,
             GameEvent::HeroicOption { .. } => GameEventType::HeroicOption,
             GameEvent::Unlucky { .. } => GameEventType::Unlucky,
+            GameEvent::CritRolled { .. } => GameEventType::CritRolled,
             GameEvent::UnitMoved { .. } => GameEventType::UnitMoved,
+            GameEvent::ResourceGained { .. } => GameEventType::ResourceGained,
         }
     }
 }
@@ -1866,8 +1918,8 @@ mod tests {
         // Added since the 66: R1301, R800, R1127, R983, R961, R860, R864, R1102, R1109, R831003, R1183002,
         // R1839002, R1838001, R1840005, R1852000, R1852003, R1843000, R1843002, R1847001, R1850003, R1853003,
         // R1855000, R2652001, R2783000, R3536005, R3554005, R3857000, R3925000, R5045000, R5183000, R5865402,
-        // R5865403 and R5865990's events; the Resource tray's three went (R2250000).
-        assert_eq!(GAME_EVENT_TYPES.len(), 102);
+        // R5865403, R5865990, R7760020, R7769005 and R7781009's events; the Resource tray's three went (R2250000).
+        assert_eq!(GAME_EVENT_TYPES.len(), 105);
     }
 
     #[test]
@@ -2028,7 +2080,7 @@ mod tests {
         );
         assert_eq!(serde_json::from_str::<GameEvent>(&json).unwrap(), event);
         assert_eq!(event.event_type().as_str(), "hookResolving");
-        assert_eq!(GAME_EVENT_TYPES.last(), Some(&GameEventType::HookResolving));
+        assert!(GAME_EVENT_TYPES.contains(&GameEventType::HookResolving));
         let hidden = GameEvent::HookResolving {
             source_id: "c1".into(),
             def_id: "core-001".into(),
@@ -2243,5 +2295,24 @@ mod tests {
         assert_eq!(serde_json::from_str::<GameEvent>(&json).unwrap(), play);
         let read = serde_json::to_string(&play.as_rules_read()).unwrap();
         assert!(!read.contains("runs"), "{read}");
+    }
+
+    /// R7769005: `resourceGained` is on the wire, the newest type, as a player, a resource and an amount.
+    #[test]
+    fn r7769005_resource_gained_serializes_and_is_the_newest_type() {
+        let gained = GameEvent::ResourceGained {
+            player: PlayerId::P1,
+            resource: GainedResource::Credits,
+            amount: 7,
+        };
+        let json = serde_json::to_string(&gained).unwrap();
+        assert_eq!(
+            json,
+            r#"{"type":"resourceGained","player":"p1","resource":"credits","amount":7}"#
+        );
+        assert_eq!(serde_json::from_str::<GameEvent>(&json).unwrap(), gained);
+        assert_eq!(gained.event_type().as_str(), "resourceGained");
+        assert!(GAME_EVENT_TYPES.contains(&GameEventType::ResourceGained));
+        assert_eq!(GAME_EVENT_TYPES.last(), Some(&GameEventType::ResourceGained));
     }
 }

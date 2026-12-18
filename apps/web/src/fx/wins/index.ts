@@ -19,6 +19,7 @@ import { seal } from "./seal.ts";
 import { singularity } from "./singularity.ts";
 import { summit } from "./summit.ts";
 import { tide } from "./tide.ts";
+import { vainInfusion } from "./vainInfusion.ts";
 import WIN_CARDS_JSON from "./winCards.json";
 
 export { WIN_HOLD_MS, WIN_LAND_MS, WIN_TAIL_MS, WIN_TUNING } from "./build.ts";
@@ -36,6 +37,7 @@ export const WIN_KEYS = [
   "photocopyHorizon",
   "finalChord",
   "eventCollapse",
+  "vainInfusion",
 ] as const;
 
 export type WinKey = (typeof WIN_KEYS)[number];
@@ -57,6 +59,7 @@ export const WIN_PIECES: { readonly [K in WinKey]: WinPieceSpec } = {
   photocopyHorizon: { shape: "photocopy", palette: "Brute" },
   finalChord: { shape: "coda", palette: "Hustle" },
   eventCollapse: { shape: "horizon", palette: "Dark" },
+  vainInfusion: { shape: "infusion", palette: "Spirit" },
 };
 
 /** R7053000: one planner per win piece; a missing one fails `typecheck`. */
@@ -72,6 +75,7 @@ export const WIN_PLANNERS: { readonly [K in WinKey]: WinPlanner } = {
   photocopyHorizon: plagiarized,
   finalChord: coda,
   eventCollapse: singularity,
+  vainInfusion,
 };
 
 /** R7053000: the manifest, catalog id to win key (an entry of no known key is none). */

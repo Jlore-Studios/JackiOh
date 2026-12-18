@@ -27,7 +27,11 @@ handKeywords?: Array<Keyword>, vanilla?: boolean, power?: RolledPower, label?: s
 /**
  * #2437: the card lies in a hand, the one zone its Temporary counts in (R637).
  */
-inHand?: boolean, element?: CardElement, tuning?: Tuning, enchantments?: Array<Enchantment>, animated?: AnimatedFace, berserk?: boolean, frozen?: boolean, dormant?: DormantFace, frozenForever?: boolean, starship?: StarshipIn, created?: boolean, evolved?: boolean, 
+inHand?: boolean, element?: CardElement, 
+/**
+ * R7771000: its rank while a ranked Field Spell stands, as the view gives it.
+ */
+rank?: number, tuning?: Tuning, enchantments?: Array<Enchantment>, animated?: AnimatedFace, berserk?: boolean, frozen?: boolean, dormant?: DormantFace, frozenForever?: boolean, starship?: StarshipIn, created?: boolean, evolved?: boolean, 
 /**
  * R1956001: the card that generated the viewer's own Created card.
  */

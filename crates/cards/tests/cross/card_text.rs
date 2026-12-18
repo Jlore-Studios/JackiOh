@@ -342,6 +342,7 @@ fn your_turn_trigger(text: &str) -> bool {
 /// here and `jackioh-shared`'s completeness test guards it.
 const EXPECTED_ORDER: &[&str] = &[
     "Tradable",
+    "Disenchant",
     "Flashback",
     "Temporary",
     "Cloaked",
@@ -901,6 +902,11 @@ mod r366_the_words_a_card_s_text_uses_spec_11_patch_v0_1_1 {
                 // VG #80.4's granted end of turn (R5237006).
                 "vainglorious-080-4 base",
                 "vainglorious-080-4 radiant",
+                // R7758000: VG #178 Manor Attendant's granted Death and #200's granted Activate.
+                "vainglorious-178 base",
+                "vainglorious-178 radiant",
+                "vainglorious-200 base",
+                "vainglorious-200 radiant",
             ])
         );
     }
@@ -2226,7 +2232,8 @@ mod r5038000_a_trigger_from_where_the_card_waits_reads_while_this_is_in_your {
 
     const OPENING: &str = "While this is in your ";
     const FLOAT_TERM: &str = "Float reduces ";
-    const DISCARDS: &[&str] = &["discard this", "this is discarded"];
+    /// R7760020, R7778002: a Disenchant's own trigger names its moment as a discard's does.
+    const DISCARDS: &[&str] = &["discard this", "this is discarded", "When Disenchanted"];
     const TURN_HOOKS: &[&str] = &["End of turn:", "Start of turn:"];
 
     /// The zones `script` answers from, in the order a face names them.
@@ -2279,6 +2286,11 @@ mod r5038000_a_trigger_from_where_the_card_waits_reads_while_this_is_in_your {
         assert!(named_another_way(
             "When you discard this, take all three penalties.",
             CardType::Spell,
+            &["graveyard"]
+        ));
+        assert!(named_another_way(
+            "Disenchant\nWhen Disenchanted, your opponent discards 2 random cards.",
+            CardType::Unit,
             &["graveyard"]
         ));
         // A Unit waits on the field too, so its "End of turn:" is a field hook, never its hand's.

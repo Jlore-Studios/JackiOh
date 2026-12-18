@@ -438,6 +438,22 @@ The pump pings every `WS_PING_INTERVAL_SECONDS` and drops a socket that has sent
 `WS_IDLE_TIMEOUT_SECONDS`, which starts its seat's grace; a socket's outgoing queue holds
 `WS_OUTBOX_MAX_FRAMES` frames, and the one that overflows it is closed (R1441).
 
+A bot token takes a seat on `/ws/match` by offering `jackioh.bot.v1.<base64url token>` instead of the
+bearer (§9.14, R7859004, `bot_api::seat`); offered at all, the bearer beside it is never read. The token
+passes as a `Bot` route's does (an unknown, revoked or expired one, or any while `BOT_API_LIVE` is false,
+is 4401 after R7858001's floor), counts once against `BOT_REQUESTS_PER_MINUTE` and its account's
+`API_REQUESTS_PER_MINUTE` (4429 past either), and `Registry::attach_as` refuses with 4403 and a
+`forbidden` frame a token on a seat its match did not freeze `automated`, a person on one that did, a
+token without the mode's play scope (`play:ranked` for a ranked match, the only one) and a standing that
+does not allow the mode. A bot's socket also gets `legal` (`{ actions }`, its seat's `legal_actions` less
+`SERVER_ONLY_ACTION_TYPES`, built in `actor/engine.rs`) after each `view` that leaves it something to do,
+and a person's socket or a watcher never does (R7859000, R7859001). `portraits`, `loadouts` and a replay
+page carry `automated: { p1, p2 }` when a token drives either seat, as `matches.loadouts` froze it
+(`Loadout.automated`, from `StartMatchInput.automated`), and never for a ladder bot (R7859002). Against a
+person, the match host holds a bot seat's actions `BOT_MIN_ACTION_GAP_MS` apart, answering another sent
+meanwhile `rate_limited` (R7859003), and each bot seat's refusals, refusals for going too fast, clock
+expiries and malformed frames are written to `bot_conduct` with the result (R7859005).
+
 What the actor holds, each with a test named after it:
 
 - Every action carries a client nonce and is deduped: a reused nonce returns the original ack, with no

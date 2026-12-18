@@ -253,6 +253,12 @@ pub fn why_play_banned(
     if card.def_id == GLITCH_DEF_ID {
         return Ok(());
     }
+    // R7767000: a Trace's X is paid only as the card it becomes.
+    if crate::trace::never_played(state, card) {
+        return Err(crate::state::EngineError::new(
+            "this card can't be played as itself".to_string(),
+        ));
+    }
     for aura in cost_auras_for(state, player, card) {
         if aura.ban != Some(true) {
             continue;
@@ -355,6 +361,13 @@ pub fn enchant_next_spell_label(enchantment: &Enchantment) -> String {
         }
         Enchantment::SwapsBook { .. } => {
             "Your next Spell becomes a different Book at the end of your turn".to_string()
+        }
+        Enchantment::Trace { rarity, .. } => {
+            format!("Your next Spell becomes a random {rarity} card at the end of your turn")
+        }
+        Enchantment::CastOnDiscard => "Your next Spell gains Cast on Discard".to_string(),
+        Enchantment::DisenchantDiscount { amount, .. } => {
+            format!("Your next Spell has \"Disenchant: The others cost ({amount}) less\"")
         }
     }
 }
