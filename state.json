@@ -64988,7 +64988,8 @@
     "8306": {
       "owner": "muse-4",
       "owner_since": "2026-12-18T18:00:55Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "0aed8839a3551c80",
@@ -91448,13 +91449,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-09T00:03:06Z",
-        "number": 6139,
-        "title": "Patch: the AI prices team auras, so it plays Big D-fender and Ace Hunter Jay",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-18T13:55:40Z",
         "number": 4186,
         "title": "Patch: strict servers need the two-step code for the dev tools too",
@@ -92847,6 +92841,13 @@
         "at": "2026-12-18T18:01:12Z",
         "number": 8305,
         "title": "Patch: the last three triage patterns are read live from failures.py",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-18T18:01:21Z",
+        "number": 8306,
+        "title": "Patch: the 1v1 fuzz --json failures hold stage, step, turn and trace",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
