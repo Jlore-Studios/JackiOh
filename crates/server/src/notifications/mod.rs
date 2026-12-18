@@ -169,12 +169,19 @@ fn notification_page_bound(req: &Req, name: &str, max: i64) -> Result<Option<i64
     query_number(req, name, 1, max, &message, &message)
 }
 
+/// R4039000: `before` names a notification's row id, so its refusal says so instead of printing the
+/// `i64` bound it is checked against.
+fn notification_before(req: &Req) -> Result<Option<i64>, ApiError> {
+    let message = "\"before\" must be a notification's id";
+    query_number(req, "before", 1, i64::MAX, message, message)
+}
+
 /// `GET /api/notifications?before=<id>&limit=<n>`: `200 {notifications, nextBefore, unread}`, newest
 /// first, `limit` of them (`NOTIFICATIONS_PAGE` by default, at most `NOTIFICATIONS_PAGE_MAX`).
 /// R4039000: a `lobbyInvite` whose lobby is gone, started or expired is deleted as it is read.
 pub async fn list(app: &Arc<App>, req: Req) -> ApiResult {
     let me = caller_profile(&req)?.id;
-    let before = notification_page_bound(&req, "before", i64::MAX)?;
+    let before = notification_before(&req)?;
     let limit = notification_page_bound(&req, "limit", NOTIFICATIONS_PAGE_MAX)?.unwrap_or(NOTIFICATIONS_PAGE);
     let now = now_ms();
     let mut tx = app.db.begin(Some(&me)).await?;
