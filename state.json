@@ -85542,13 +85542,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-24T09:30:59Z",
-        "number": 4685,
-        "title": "Patch: 2v2 spectator authorization and live revocation check both teams' players against blocks",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-23T23:07:37Z",
         "number": 4646,
         "title": "Patch: run-sim writes its per-run rows as machine-readable JSONL",
@@ -86941,15 +86934,17 @@
         "title": "Patch: a card extracted in a dungeon run is never dealt back into that run by a pack, a shop or an event",
         "verdict": "came to nothing",
         "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-18T02:39:59Z",
+        "number": 8177,
+        "reason": "Same decoding async fix carried to one more img while CardFace set-glyph and watermarks still lack it, so it does not cover every case left",
+        "title": "Patch: the collection starship preview decodes asynchronously",
+        "verdict": "auto-rejected",
+        "why": "rejected by the judge"
       }
     ],
     "declined": [
-      {
-        "at": "2026-11-25T02:04:29Z",
-        "number": 4829,
-        "title": "Patch: the C module's tests preview a set that has not shipped, pinning the accept and refusal paths",
-        "why": "closed unbuilt by a person (not planned)"
-      },
       {
         "at": "2026-11-25T02:18:47Z",
         "number": 4819,
@@ -88144,6 +88139,14 @@
         "number": 4190,
         "title": "Patch: a card extracted in a dungeon run is never dealt back into that run by a pack, a shop or an event",
         "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-18T02:39:59Z",
+        "number": 8177,
+        "reason": "Same decoding async fix carried to one more img while CardFace set-glyph and watermarks still lack it, so it does not cover every case left",
+        "salvage": "Survey every img without decoding async and add it in one patch, starting with StarshipPreview.tsx:29 and CardFace.tsx:344.",
+        "title": "Patch: the collection starship preview decodes asynchronously",
+        "why": "rejected by the judge"
       }
     ],
     "idle_since": "2026-12-18T02:38:28Z",
