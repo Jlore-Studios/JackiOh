@@ -92423,7 +92423,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "8321": {
+        "at": "2026-12-18T20:13:37Z",
+        "why": "S+ #69 stands shadow-banned never-played on 45 affordable and playable turns (shadow_ban.rs:110-112) with plain tutor text (8.12-stinkyscape-plus.md:199) and no tutor pricing in evaluate.rs, so the trace-then-price plan with its revert rule is the standing fix-don't-ban order."
+      }
+    },
     "auto_approved": [
       "2026-12-17T18:01:05Z",
       "2026-12-17T18:26:25Z",
