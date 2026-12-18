@@ -57857,6 +57857,13 @@
     "8158": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-18T00:19:24Z",
+        "difficulty": "medium",
+        "provider": "claude-3",
+        "tier": "medium",
+        "why": "the planner gave no rating line"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
