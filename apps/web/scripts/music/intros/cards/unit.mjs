@@ -188,7 +188,7 @@ export const CARDS = [
   { card: "vainglorious-061", family: "monster", name: "Churnwalker", set: "Vainglorious", type: "Unit", tags: [], rarity: "Legendary" },
   // A fusing machine that exiles the small: the robot family's servo.
   { card: "vainglorious-080-6", family: "robot", name: "Fusatron-3000", set: "Vainglorious", type: "Unit", tags: ["Token"], rarity: "Mythic" },
-  // ---- Vainglorious #8016: hand-themed Units (R8016000) ----
+  // ---- #8016 Units ----
   {
     // A cheered Heroic: the anthem family's brass call.
     card: "vainglorious-177", family: "anthem", name: "Malene", set: "Vainglorious", type: "Unit", tags: ["Heroic"], rarity: "Legendary",

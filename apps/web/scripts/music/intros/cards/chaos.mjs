@@ -73,7 +73,7 @@ export const CARDS = [
       melody: [[4, 1], [3, 0.5], [2, 0.5], [0, 1], [2, 0.5], [4, 0.5], [6, 2], [5, 0.5], [4, 0.5], [0, 3]],
     },
   },
-  // ---- Vainglorious #8016 ----
+  // ---- #8016 ----
   {
     card: "vainglorious-192", family: "chaos", name: "Call to Chaos (Vain Edition)", set: "Vainglorious", type: "Spell", tags: ["Call to Chaos"], rarity: "Legendary",
     // Vain summons in G harmonic: fourths, a seventh's cry, a fall home.

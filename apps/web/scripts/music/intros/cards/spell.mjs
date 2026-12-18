@@ -326,7 +326,7 @@ export const CARDS = [
     // Ground frozen fast: the reed stuck on its note, never let go.
     tune: { tonic: "Db", mode: "harmonic", bpm: 112, prog: PROG.harmonic, melody: [[0, 1], [0, 1], [1, 0.5], [0, 0.5], [-1, 1], [3, 1.5], [2, 0.5], [1, 1], [0, 1]] },
   },
-  // ---- Vainglorious #8016: hand-themed Spells (R8016000) ----
+  // ---- #8016 Spells ----
   {
     card: "vainglorious-191-1", family: "cosmos", name: "Rupture Cascade", set: "Vainglorious", type: "Spell", tags: ["Token"], rarity: "Legendary",
     // A rupture across the enemy board, fired from the dark: the void.

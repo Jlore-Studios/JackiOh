@@ -220,7 +220,7 @@ export const CARDS = [
     // The great winter settles: a high note falling slow, like snow.
     tune: { tonic: "E", mode: "dorian", bpm: 100, prog: PROG.dorian, melody: [...REFUGE.snowfall, ...REFUGE_AFTER.a] },
   },
-  // ---- Vainglorious #8016: hand-themed Field Spell (R8016000) ----
+  // ---- #8016 Field Spell ----
   {
     card: "vainglorious-196", family: "racket", name: "Certified Throwcon", set: "Vainglorious", type: "Field Spell", tags: [], rarity: "Legendary",
     // A contraption shop playing Units as Scout Traps: the machine shop.

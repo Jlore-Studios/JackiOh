@@ -12,7 +12,7 @@ export const CARDS = [
   { card: "stinkyscapeplusplus-008", family: "acclaimed", name: "Catalyst Conference", set: "Stinkyscape++", type: "Spell", tags: [], rarity: "Legendary" },
   // ---- Vainglorious (#8012): derived ----
   { card: "vainglorious-069", family: "acclaimed", name: "Yates", set: "Vainglorious", type: "Unit", tags: ["Heroic", "Acclaimed"], rarity: "Mythic" },
-  // ---- Vainglorious #8016: derived ----
+  // ---- #8016 ----
   // Miho's disciple brings the star on stage: the red carpet.
   { card: "vainglorious-179", family: "acclaimed", name: "Miho Main", set: "Vainglorious", type: "Unit", tags: ["Human", "Acclaimed", "Disciple"], rarity: "Legendary" },
   // Tagged Acclaimed; Heroic names no family: the acclaimed family's red carpet.
