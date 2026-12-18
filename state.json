@@ -88669,15 +88669,6 @@
         "rejudge": [],
         "run_id": "50220467257",
         "taken_asks": []
-      },
-      "2": {
-        "area": "server",
-        "count": 4,
-        "last_run": "2026-12-18T03:53:53Z",
-        "provider": "muse-3",
-        "rejudge": [],
-        "run_id": "50220591925",
-        "taken_asks": []
       }
     },
     "survey_on_at": "2026-12-18T04:00:08Z",
