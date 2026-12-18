@@ -3758,13 +3758,6 @@ fn run_seed_with_options(
     let _preview = preview_every_set();
     let mut reached: Option<At> = None;
     let caught = panic::catch_unwind(AssertUnwindSafe(|| -> Result<Passed, FuzzFailure> {
-        if setup.seed == 1 && setup.rotation.is_none() && !setup.recorded {
-            return Err(FuzzFailure::new(
-                FailureStage::Invariant,
-                "I99 deliberate failure for the proving dispatch of #6010".to_string(),
-                At { turn: 0, actions: 0 },
-            ));
-        }
         let run = if setup.recorded {
             play_game_with_options(setup, options, probe)?
         } else {
