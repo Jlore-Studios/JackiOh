@@ -59406,7 +59406,8 @@
     "8184": {
       "owner": "muse-4",
       "owner_since": "2026-12-18T03:18:02Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "0aed8839a3551c80",
@@ -85861,13 +85862,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-21T04:25:04Z",
-        "number": 4377,
-        "title": "Patch: card controls announce the card's full rules text to screen readers",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-21T04:24:04Z",
         "number": 4370,
         "title": "Patch: a Duos hotseat spec folds its log through the replay check",
@@ -87258,6 +87252,13 @@
         "at": "2026-12-18T03:09:57Z",
         "number": 8183,
         "title": "Patch: check-fixtures accepts the handicap fields the engine validates",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-18T03:18:09Z",
+        "number": 8184,
+        "title": "Patch: the FvH #92 row reads the Log2 reach its rulings decided",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
