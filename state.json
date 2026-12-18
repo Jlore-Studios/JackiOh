@@ -58216,23 +58216,17 @@
     "what": "build #7962 on claude-3"
   },
   "last_sweep": {
-    "at": "2026-12-17T23:59:19Z",
+    "at": "2026-12-18T00:19:03Z",
     "notes": [
-      "delivered plan #8148 on claude-3 (run 50186976459): planned",
-      "delivered suggest on muse-3 (run 50186120934): suggested",
-      "delivered suggest on muse-4 (run 50184888580): suggested",
-      "delivered build #7953 on claude-6 (run 50182710625): built",
-      "started review #8163 on claude-6 (run 50189217820)",
-      "started plan #8153 on muse-3 (run 50189421893)",
-      "started plan #8155 on muse-4 (run 50189594128)",
-      "started plan #8158 on claude-3 (run 50189765705)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` is busy; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #8132 behind #7962 (being built now) (`apps/web/src/game/Prompt.tsx`), until 18:30 at most; #8133 behind #7962 (being built now) (`apps/web/src/game/prompt.css`), until 18:30 at most; #8136 behind #8135 (being built now) (`apps/web/src/haptics/settings.ts`), until 18:55 at most; #8147 behind #7948 (`e2e/README.md`), until 19:44 at most; #8148 behind #8019 (`crates/cards/src/history.rs`), until 20:07 at most",
-      "#8162: typed it Task",
-      "#8161: typed it Task",
-      "#8160: typed it Task",
-      "#8159: typed it Bug",
-      "#8158: typed it Task",
-      "runner gate: started 0 of 1 waiting run(s); 1 wait for room (61 of 57 runner(s) held or promised); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.), nor by force (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/force-cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
+      "delivered plan #8159 on muse-1 (run 50190592825): planned",
+      "delivered review #7799 on claude-3 (run 50190425496): reviewed",
+      "delivered review #8163 on claude-6 (run 50189217820): approved",
+      "started build #8159 on muse-1 (run 50193854625)",
+      "started review #8111 on claude-6 (run 50194010300)",
+      "started build #7962 on claude-3 (run 50194181589)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` is busy; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` is busy; `muse-2` is busy; `muse-3` is busy; `muse-4` is busy; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #7859 behind #8091 (`crates/shared/src/loadout.rs`), until 20:26 at most; #8136 behind #8165 (`apps/web/src/haptics/settings.ts`), until 18:55 at most; #8147 behind #7948 (`e2e/README.md`), until 19:44 at most; #8148 behind #8019 (`crates/cards/src/history.rs`), until 20:07 at most",
+      "#8166: typed it Task",
+      "runner gate: started 0 of 1 waiting run(s); 1 wait for room (63 of 57 runner(s) held or promised); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.), nor by force (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/force-cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -58936,7 +58930,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-17T23:59:19Z",
+  "loop_tick": "2026-12-18T00:19:03Z",
   "machine_disk": {
     "issue": null,
     "reading": {
