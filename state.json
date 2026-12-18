@@ -59532,6 +59532,7 @@
       "queued_at": "2026-12-18T03:27:29Z",
       "run_id": "50217480674",
       "runs_on": "ubuntu-latest",
+      "spot_check_n": 1205,
       "started_at": "2026-12-18T03:28:56Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -86636,9 +86637,33 @@
         "title": "Patch: the vibration switch and the locale follow another tab's change",
         "tries": 0,
         "verdict": "findings"
+      },
+      {
+        "approver": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-6",
+          "tier": "strong"
+        },
+        "builder": {
+          "family": "claude",
+          "provider": "claude-6"
+        },
+        "difficulty": "medium",
+        "every": 5,
+        "head": "2762f7d1a5195406b3aa943bb869cd9747f26589",
+        "issue": 8148,
+        "merged_at": "2026-12-18T05:45:56Z",
+        "n": 1205,
+        "pr": 8186,
+        "queued_at": "2026-12-18T05:45:56Z",
+        "sha": "8ae3a4c2d0de381cb401cce7406beb5a5520d191",
+        "status": "queued",
+        "title": "Patch: The Power to Punish's Radiant doom takes only the enemy Units there at activation",
+        "tries": 0
       }
     ],
-    "count": 1204
+    "count": 1205
   },
   "statistics": {
     "at": "2026-12-18T05:40:52Z"
