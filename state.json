@@ -57733,13 +57733,6 @@
     "8153": {
       "action": "plan",
       "asks": [],
-      "build_next": {
-        "from_run": "50192686885",
-        "model": "opus",
-        "provider": "claude-8",
-        "since": "2026-12-18T00:54:22Z",
-        "until": "2026-12-18T01:24:22Z"
-      },
       "difficulty_by": {
         "at": "2026-12-18T00:54:09Z",
         "difficulty": "hard",
@@ -57748,6 +57741,21 @@
         "why": "Rule 2 (The AI, crates/ai/src/): the counting change lands in crates/ai/src/sweep.rs; muse-3 already rated it hard and a rating cannot go lower"
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          8167,
+          8127
+        ],
+        "building": [
+          8127
+        ],
+        "ends": "2026-12-18T02:56:04Z",
+        "paths": [
+          "analysis/notebooks/03-ai-sweep-and-generations.ipynb",
+          "spec/09-architecture/9.9-practice-ai.md"
+        ],
+        "since": "2026-12-18T00:56:04Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-18T00:43:55Z",
