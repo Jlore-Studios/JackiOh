@@ -87794,7 +87794,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "8216": {
+        "at": "2026-12-18T07:35:20Z",
+        "why": "Confirmed on main: send swallows a stalled body into null JSON (apps/web/src/net/auth.ts:457-463) so a good sign-in throws credentials (auth.ts:525-527) and login offers resend (login.tsx:987-989), while net/api.ts:169 already reads the body under one deadline."
+      }
+    },
     "auto_approved": [
       "2026-12-17T07:04:44Z",
       "2026-12-17T07:35:27Z",
