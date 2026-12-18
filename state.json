@@ -65160,6 +65160,19 @@
         "why": "Test-only change in crates/tools (one shared test helper plus one unit test); touches no engine, AI, migration or cross-crate contract, and is far under 40 files."
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          8305
+        ],
+        "building": [
+          8305
+        ],
+        "ends": "2026-12-18T21:02:11Z",
+        "paths": [
+          "crates/tools/src/fuzz.rs"
+        ],
+        "since": "2026-12-18T19:02:11Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-18T18:26:42Z",
