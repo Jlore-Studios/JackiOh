@@ -51067,15 +51067,6 @@
       "failures": 0,
       "feedback_since": "2026-12-18T16:28:45Z",
       "forced": false,
-      "handoff": {
-        "at": "2026-12-18T17:11:53Z",
-        "family": "claude",
-        "kind": "work",
-        "notes": "",
-        "provider": "claude-4",
-        "reason": "built and checked; its own review run, on this subscription, reviews it next",
-        "trail": "- Bash: {\"command\": \"cat .bot-notes.md | head -60; git diff 7ae9d39d958d59cece1f19ab20b32bae569e8455...HEAD\"}\n- Bash: {\"command\": \"cargo test --workspace --test acceptance --features jackioh-engine/testkit,jackioh-engine/ts -- --exact comments_density_stays_under_each_ceiling 2>&1 | tail -20\", \"timeout\": 600000}\n- Bash: {\"command\": \"sed -n 7640,7700p crates/tools/tests/acceptance.rs; git diff 7ae9d39d9...HEAD | grep '^[+-] ' | wc -c\"}\n- Bash: {\"command\": \"python3 - <<'E'\\np='crates/ai/src/config.rs'\\ns=open(p).read()\\na=s.index(\\\" // R7322000: an untuned start, as R5247000's. #7921\\\")\\nb=s.index(\\\" trap_reveal: 0.5,\\\")\\nnew=\\\"\\\"\\\" // R732\u2026\n- Bash: {\"command\": \"python3 - <<'E'\\np='crates/ai/src/config.rs'\\ns=open(p).read()\\na=s.index(\\\" // R7322000: an untuned start, as R5247000's. #7921\\\")\\nb=s.index(\\\" trap_reveal: 0.5,\\\")\\nnew=\\\"\\\"\\\" // R732\u2026\n- Bash: {\"command\": \"python3 - <<'E'\\np='crates/ai/src/config.rs'\\ns=open(p).read()\\na=s.index(\\\" // R7322000: an untuned start, as R5247000's. #7921\\\")\\nb=s.index(\\\" trap_reveal: 0.5,\\\")\\nnew=\\\"\\\"\\\" // R732\u2026\n- Bash: {\"command\": \"python3 - <<'E'\\np='crates/ai/src/config.rs'\\ns=open(p).read()\\na=s.index(\\\" // R7322000: an untuned start, as R5247000's. #7921\\\")\\nb=s.index(\\\" trap_reveal: 0.5,\\\")\\nnew=\\\"\\\"\\\" // R732\u2026\n- Bash: {\"command\": \"cargo run --release -q -p jackioh-tools -- spec check 2>&1 | tail -3; cargo clippy -p jackioh-ai --all-targets -- -D warnings 2>&1 | tail -2\", \"timeout\": 900000}\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: fork-screen the AI's trap-reveal price on the improve-dev fork screen\"} --> **CI failure:** `comments_density_stays_under_each_ceiling` failed because `crates/ai` was at 170,018 ppm comment density against a ceiling of 169,969. The failure reproduced lo\u2026"
-      },
       "interruptions": 0,
       "issue": 7921,
       "kind": "review",
