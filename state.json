@@ -51369,10 +51369,10 @@
       "votes": {
         "approvals": [],
         "builder": "claude",
-        "built_by": "claude-7",
+        "built_by": "claude-1",
         "rejections": [],
         "reviews": [],
-        "sha": "a8266c04107172b64204662ab86c42037d66aba1",
+        "sha": "9adb6fbcc497d87f60a56c2a0019b8462892d23a",
         "tiers": {}
       }
     },
