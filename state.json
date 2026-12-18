@@ -58718,7 +58718,8 @@
       "verdict_rounds": 1,
       "votes": {
         "approvals": [
-          "muse"
+          "muse",
+          "claude"
         ],
         "builder": "muse",
         "built_by": "muse-3",
@@ -58729,10 +58730,17 @@
             "provider": "muse-3",
             "run": "50218464284",
             "tier": "medium"
+          },
+          {
+            "family": "claude",
+            "provider": "claude-4",
+            "run": "50224825300",
+            "tier": "medium"
           }
         ],
         "sha": "23db2ce33345696506b801119fa6ba06e94dc2b9",
         "tiers": {
+          "claude": "medium",
           "muse": "medium"
         }
       }
