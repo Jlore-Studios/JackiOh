@@ -61857,7 +61857,7 @@
       "verdict_rounds": 1
     },
     "8227": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
       "failures": 0,
       "file_wait": {
@@ -61887,25 +61887,24 @@
         "reason": "planned on sonnet",
         "trail": "- Grep: {\"pattern\": \"Each clear asks once|clearNote|dev-tools__note\", \"output_mode\": \"content\", \"glob\": \"!node_modules\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-8227/apps/web/src/routes/DevTools.tsx\", \"offset\": 445, \"limit\": 40}\n- Grep: {\"pattern\": \"asks once|Danger zone|confirm\", \"output_mode\": \"content\", \"path\": \"apps/web/src/routes\", \"glob\": \"DevTools*.test.tsx\", \"-i\": true, \"head_limit\": 40}\n- Grep: {\"pattern\": \"asks once before\", \"output_mode\": \"files_with_matches\", \"glob\": \"!{node_modules,target}/**\"}\n- Grep: {\"pattern\": \"asks once before\", \"output_mode\": \"content\", \"path\": \"spec/rulings/R7327000.md\"}\n- Grep: {\"pattern\": \"asks once before\", \"output_mode\": \"content\", \"path\": \"apps/web/src/economy/JlorePill.test.tsx\"}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-8227/apps/web/src/routes/DevTools.test.tsx\", \"offset\": 335, \"limit\": 45}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8227; grep -o '.\\\\{200\\\\}asks once before.\\\\{200\\\\}' spec/rulings/R7327000.md; grep -rn \\\"R7327000\\\" spec --include=*.md -l | head; grep -n \\\"note\\\\|\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8227; grep -rn \\\"Each clear asks\\\" spec docs apps e2e --include=* -l 2>/dev/null | grep -v node_modules; grep -o '.\\\\{0,150\\\\}asks once before.\\\\{0,1\u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-8227/.bot-plan.md\", \"content\": \"## Decisions\\n\\n- **Only the note goes; the confirmation is untouched.** In `apps/web/src/routes/DevTools.tsx` (the Da\u2026\n- said: Planned."
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
-      "owner": "claude-6",
-      "owner_since": "2026-12-18T08:46:06Z",
-      "owner_why": "it plans it",
+      "live": "building",
+      "owner": "muse-3",
+      "owner_since": "2026-12-18T10:56:52Z",
+      "owner_why": "handed off from `claude-6`: `claude-6` is busy: its lanes are all taken",
       "pending_request": false,
       "planned_at": "2026-12-18T08:49:18Z",
       "planned_by": "`claude-6` (claude, `sonnet`, medium)",
       "planned_by_id": "claude-6",
       "planned_model": "sonnet",
       "planned_tier": "medium",
-      "provider": "claude-6",
+      "provider": "muse-3",
       "queued_at": "2026-12-18T08:43:29Z",
       "requested_by": "jgoetzmann",
-      "run_id": "50259784059",
+      "run_id": "pending:f5cd79fe-1797591365",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-18T08:46:06Z",
+      "started_at": "2026-12-18T10:56:52Z",
       "stop_requested": false,
       "taken_asks": []
     },
@@ -63086,9 +63085,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-18T10:52:00Z",
+    "at": "2026-12-18T10:56:52Z",
     "url": "",
-    "what": "review #8250 on claude-1"
+    "what": "build #8227 on muse-3"
   },
   "last_sweep": {
     "at": "2026-12-18T10:45:43Z",
