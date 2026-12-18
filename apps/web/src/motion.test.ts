@@ -51,7 +51,7 @@ const KEEP: Record<string, string[]> = {
   "game/facedown.css": ["9s", "4.8s", "4.8s"], // loops: the veil, the breath and its light (#3674), on one beat
   "game/highlights.css": ["1.8s", "1.4s"], // loops
   "game/lanePick.css": ["1.6s"], // loop
-  "game/market.css": ["3.2s"], // loop
+  "game/market.css": ["3.2s", "2.4s"], // loops: the sway, and a free Glitch hovering over a lot (R8190004)
   "game/notices.css": ["5s"], // the draw toast's hold
   "game/reveal.css": ["70ms"], // the deal's stagger
   "game/showcase/showcase.css": ["1.1s"], // loop

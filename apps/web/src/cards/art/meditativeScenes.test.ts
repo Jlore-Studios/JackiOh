@@ -88,8 +88,8 @@ const SHOWN_BAND = { left: 10, right: 90, top: 22, bottom: 84, size: 8 } as cons
 
 describe("R3401000 Meditative drawn as scenes", () => {
   it("R3401000 every Meditative entry, tokens included, draws from a recipe of its own in Meditative's look", () => {
-    expect(ENTRIES).toHaveLength(132);
-    expect(ENTRIES.filter((card) => card.token)).toHaveLength(30);
+    expect(ENTRIES).toHaveLength(133);
+    expect(ENTRIES.filter((card) => card.token)).toHaveLength(31);
     expect(Object.keys(CHARACTER_UNITS).every((id) => CATALOG[id]?.type === "Unit")).toBe(true);
     const seen = new Map<string, string>();
     for (const card of ENTRIES) {
@@ -219,7 +219,7 @@ describe("R3401000 Meditative drawn as scenes", () => {
   it("R3401000 Alt art grows the same parts from its own seed", () => {
     // R3404000: the 54 offered Alt art draw an alt recipe of their own instead (meditativeAltScenes.test.tsx).
     const reseeded = ENTRIES.filter((card) => !Object.hasOwn(ALT_SCENE_RECIPES, card.id));
-    expect(reseeded).toHaveLength(78);
+    expect(reseeded).toHaveLength(79);
     for (const card of reseeded) {
       const scene = recipe(card.id);
       const normal = composeScene(scene, card.id);
