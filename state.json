@@ -60630,7 +60630,16 @@
       "failures": 0,
       "feedback_since": "2026-12-18T04:57:05Z",
       "issue": 7976,
-      "kind": "revise"
+      "kind": "revise",
+      "votes": {
+        "approvals": [],
+        "builder": "muse",
+        "built_by": "muse-1",
+        "rejections": [],
+        "reviews": [],
+        "sha": "5c36ada6bba2be1deaf0a56eb3d59cd08a7aa412",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "0aed8839a3551c80",
