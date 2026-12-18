@@ -85459,6 +85459,10 @@
       "8176": {
         "at": "2026-12-18T02:39:48Z",
         "why": "Confirmed tallies.css:18 .tally-badge and board.css:1758 .counter lack tabular-nums while rendering formatNumber counts, so build those two and leave out the field-badges keyword already tabular at cards.css:2493."
+      },
+      "8178": {
+        "at": "2026-12-18T02:40:07Z",
+        "why": "Confirmed Log.tsx:112 builds faces for every line up to 1000 while only first to last mount, so hundreds of WASM namedFace calls run per view to draw about thirty rows."
       }
     },
     "auto_approved": [
