@@ -1,4 +1,5 @@
-//! C #43 Plague Nuke (SPEC §8.6 row 43; §4.5, R1, R11, R13, R59, R64, R68, R174, R280, R386, R4207000, R7370002).
+//! C #43 Plague Nuke (SPEC §8.6 row 43; §4.5, R1, R11, R13, R46, R59, R64, R68, R78, R83, R174, R280, R386,
+//! R398, R463, R4207000, R7370002).
 //! Tokens are counted on every unit first, then all are destroyed in one §4.5 check, then the temporary
 //! mana (§2.3). "Them" is each unit pile's top on both sides (R13). The check runs where
 //! `afterStateCheck` sits in the list (R59), so an Indestructible survivor's tokens still count.
