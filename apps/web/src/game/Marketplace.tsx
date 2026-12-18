@@ -93,7 +93,7 @@ function Offer(props: {
   return (
     <li className="marketplace-offer" data-offer={offer.offer} data-fixed={offer.fixed === true ? "true" : undefined}>
       <span className="marketplace-face" {...inspect.handlers}>
-        <CardFace face={face} layout="full" eagerArt />
+        <CardFace face={face} layout="full" eagerArt fetchPriority="high" />
       </span>
       {inspect.overlay}
       <span className="market-caption">{name}</span>

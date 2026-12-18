@@ -188,4 +188,7 @@ export const CARDS = [
   { card: "vainglorious-061", family: "monster", name: "Churnwalker", set: "Vainglorious", type: "Unit", tags: [], rarity: "Legendary" },
   // A fusing machine that exiles the small: the robot family's servo.
   { card: "vainglorious-080-6", family: "robot", name: "Fusatron-3000", set: "Vainglorious", type: "Unit", tags: ["Token"], rarity: "Mythic" },
+  // ---- Vainglorious (#8017): derived ----
+  // A frost giant, tribeless: the monster family (R5825000).
+  { card: "vainglorious-215-6", family: "monster", name: "Hrimthurr", set: "Vainglorious", type: "Unit", tags: ["Token"], rarity: "Legendary" },
 ];

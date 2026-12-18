@@ -6,7 +6,9 @@ import { describe, expect, it } from "vitest";
 import type { CardDef } from "@jackioh/shared";
 
 import type { PublicCardStat, PublicPlayVersion } from "../net/api.ts";
+import { sortCreated, type CreatedSort } from "./CreatedPanel.tsx";
 import { runningRows, versionRows } from "./RunningPanel.tsx";
+import { aiCompetence } from "../wasm/index.ts";
 
 /** Plague Chalice: an X-cost card, which the server sends as cost 0 with the trait (R5694000). */
 const CHALICE: Pick<PublicCardStat, "id" | "cost" | "rarity" | "traits"> = {
@@ -76,5 +78,42 @@ describe("R5694000 the Experimental tab's rows", () => {
       [`${CHALICE.id}~v0.1.0`, 5],
       [`${CHALICE.id}~v0.2.0`, "X"],
     ]);
+  });
+});
+
+describe("R8228000 AI competence on a version row", () => {
+  const row = (id: string, card: string) => ({
+    id,
+    card,
+    name: card,
+    games: 0,
+    adjustedWinRate: null,
+    decisiveness: null,
+    hasEnoughGames: false,
+    tier: null,
+  });
+  const byName = (_id: string, name: string): string => name;
+  const percent = (card: string): number => aiCompetence(card)!.percent;
+
+  it("R8228000 sortCreated reads a version row's card for AI competence", () => {
+    // A play version's id is not its card's, so a sort by the row's id would find no figure for any of them.
+    const rows = [
+      row("none~v0.1.4", "no-such-card"),
+      row("core-001~v0.1.4", "core-001"),
+      row("core-003~v0.2.0", "core-003"),
+      row("core-001~v0.2.0", "core-001"),
+    ];
+    expect(percent("core-001")).not.toBe(percent("core-003"));
+    const cardsOf = (sort: CreatedSort): string[] => sortCreated(rows, sort, undefined, byName).map((r) => r.card);
+    const known = (cards: string[]): string[] => cards.slice(0, -1);
+
+    const high = cardsOf({ col: "aiCompetence", dir: "desc" });
+    expect(high.at(-1)).toBe("no-such-card");
+    expect(known(high).map(percent)).toEqual(known(high).map(percent).sort((a, b) => b - a));
+    expect(new Set(known(high))).toEqual(new Set(["core-001", "core-003"]));
+
+    const low = cardsOf({ col: "aiCompetence", dir: "asc" });
+    expect(low.at(-1)).toBe("no-such-card");
+    expect(known(low).map(percent)).toEqual(known(low).map(percent).sort((a, b) => a - b));
   });
 });
