@@ -64582,7 +64582,7 @@
       "provider": "claude-7",
       "queued_at": "2026-12-18T15:54:17Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "pending:39e182f8-1797629246",
+      "run_id": "50392044801",
       "runs_on": "ubuntu-latest",
       "spot_check_of": 7948,
       "started_at": "2026-12-18T21:28:03Z",
