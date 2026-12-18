@@ -64485,9 +64485,11 @@
     "8285": {
       "action": "review",
       "asks": [],
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-18T14:09:13Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-18T14:40:14Z",
         "family": "muse",
@@ -64497,6 +64499,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the market's choice faces paint at high fetch priority, like the hand and mulligan\"} -->\n- Closes #8258. The night-market lot and the Marketplace offer faces now render `fetchpriority=\"high\"`, matching the hand and mulligan picker. Nothing else changes: same markup, layout and behaviour, only network order.\n- **Changed files**\n- - [MarketPrompt.tsx](/home/runner/work/_temp/work/item-8258/apps/web/src/game/MarketPrompt.tsx): `fetchPriority=\"high\"` on the Lot `CardFace`.\n- - [Marketplace.tsx](/home/runner/work/_temp/work/item-8258/apps/web/src/game/Marketplace.tsx): `fetchPriority=\"high\"` on the Offer `CardFace`.\n- - [eagerArt.test.tsx](/home/runner/work/_temp/work/item-8258/apps/web/src/cards/eagerArt.test.tsx): flipped the two market assertions to `\"high\"` with renamed titles, and added one pinning test (`every decision-blocking eager face is high priority, every other eager site is not`) covering the 4 hig\u2026\n- **Tests run (all green)**\n- - `pnpm --dir apps/web test src/cards/eagerArt.test.tsx` \u2014 17 passed.\n- - `pnpm --dir apps/web test src/game/Marketplace.test.tsx src/game/MarketPrompt.test.tsx` \u2014 28 passed.\n- - `pnpm --dir apps/web typecheck`, `eslint` on the three touched files, and `cargo fmt --check` \u2014 all clean.\n- - `git status` shows only the three intended files.\n- **Decisions**\n- - Unconditional `fetchPriority=\"high\"` on both faces, as planned: the market has no later \"not first paint\" state, and `CardFace`/`CardArt` already forward the prop, so no other file changed. I rejected gating it on a flag because hand cards do the same unconditionally through `inHand`.\n- - Table-driven split test reusing the file's existing fixtures, with a per-row comment giving each excluded site's reason; I rejected a source scan because the plan forbids it and the file already renders every site.\n- - No spec, ruling, catalog or patch fragment: presentation-only, the engine still offers the deals (CLAUDE.md rule 7), and a grep found no docs claiming the old priority. I rejected adding a fragment after checking `patches check` only claims catalog changes.\n- - Cold-cache before/after timing is **unmeasured**: jsdom fires no image load and this environment has no browser to time with, so I added no timing test rather than invent evidence (never rule 5). The change is an HTML hint on two `<img>` elements. A person can measure it with a throttled devtools\u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-8258 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-8258/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 8258,
       "kind": "review",
       "live": "reviewing",
