@@ -52910,7 +52910,7 @@
       "taken_asks": []
     },
     "8006": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
       "failures": 0,
       "file_wait": {
@@ -52943,25 +52943,24 @@
         "reason": "planned on sonnet",
         "trail": "- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8006; ls; ls .bot-plan.md 2>&1; grep -n \\\"vainglorious-18[01]:\\\\|vainglorious-22[01]:\\\" crates/cards/card-text.yaml | head; wc -l crates/cards/card-t\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8006; sed -n 1,60p crates/cards/card-text.yaml; sed -n 15118,15160p crates/cards/card-text.yaml\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8006; git log --oneline -8 -- crates/cards/card-text.yaml; ls crates/cards/tests/cross | head -30; grep -n \\\"writing\\\" apps/web/src/writing.test.ts |\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8006; git show --stat 38f4bf8f7 | head -40; ls apps/web/src/writing* ; sed -n 1,60p apps/web/src/writing.test.ts; ls crates/cards/*.json crates/cards\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8006; sed -n 15160,15560p crates/cards/card-text.yaml\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8006; grep -n \\\"vainglorious-18[1-9]\\\\|vainglorious-19[0-9]\\\\|vainglorious-2[0-2][0-9]\\\" apps/web/src/audio/card-audio.json5 | head -80; sed -n 1,50p\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8006; sed -n 7660,7830p apps/web/src/audio/card-audio.json5 | cut -c1-220\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8006; python3 -I - <<'E'\\nimport json\\nc=json.load(open('crates/cards/catalog.json'))\\nprint(type(c), list(c.keys())[:5] if isinstance(c,dict) else c\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8006; python3 -I - <<'E'\\nimport json\\nc=json.load(open('crates/cards/catalog.json'))\\nprint(json.dumps(c['vainglorious-181'],ensure_ascii=False)[:15\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8006; python3 -I - <<'E'\\nimport json\\nc=json.load(open('crates/cards/catalog.json'))\\nfor k,v in c.items():\\n if k.startswith('vainglorious-') and 1\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8006; head -c 1500 crates/cards/chinese-terms.json; echo; wc -c crates/cards/chinese-terms.json; grep -n \\\"^fn \\\\|terms\\\" crates/cards/tests/cross/ch\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8006; ls spec/08-catalog/ | tail -8; grep -n \\\"^## \\\\|^### \\\" JackiOh_Vainglorious_Cards.md | sed -n 1,10p; grep -n \\\"^#### 18[01]\\\\|^#### 22[01]\\\\|^\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8006; sed -n 222,270p spec/08-catalog/8.16-vainglorious.md | cut -c1-900; sed -n 2022,2060p JackiOh_Vainglorious_Cards.md\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8006; python3 -I - <<'E'\\nimport re,collections\\ntry:\\n import yaml\\nexcept Exception as e:\\n print('noyaml');raise SystemExit\\nd=yaml.safe_load(open\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8006; python3 -I - <<'E'\\nimport yaml,json,collections\\nd=yaml.safe_load(open('crates/cards/card-text.yaml'))\\nc=json.load(open('crates/cards/catalog\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8006; grep -n \\\"\\\\[\\\\[test\\\\]\\\\]\\\" -A3 crates/cards/Cargo.toml | head -20; ls crates/cards/tests | head; ls apps/web/src/audio/*.test.ts | head; grep\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8006; for n in 194 199 201 214 215; do grep -n \\\"\\\\\\\\\\\\\\\\#$n\\\\*\\\\*\\\" JackiOh_Vainglorious_Cards.md; done; sed -n '/Diamond Hands, Field Spell/,/Black\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8006; grep -n \\\"\\\\\\\\\\\\\\\\#21[0-9]\\\\*\\\\*\\\\|\\\\\\\\\\\\\\\\#220\\\\*\\\\*\\\\|\\\\\\\\\\\\\\\\#19[0-9]\\\\*\\\\*\\\\|\\\\\\\\\\\\\\\\#20[0-9]\\\\*\\\\*\\\" JackiOh_Vainglorious_Cards.md | cut -\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8006; grep -n \\\"gen:voice\\\" docs/ADDING_CARDS.md | cut -c1-500 | head -8; ls apps/web/src/audio | head -50; ls apps/web/public 2>/dev/null | head\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8006; sed -n 376,392p docs/ADDING_CARDS.md | cut -c1-900; grep -n \\\"vainglorious-181\\\\|vainglorious-220\\\" apps/web/public/audio/voice/manifest.json 2\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8006; ls apps/web/public/audio/voice | grep -c vainglorious; ls apps/web/public/audio/voice | grep \\\"vainglorious-18[1-3]\\\"; grep -c \\\"vainglorious-1\u2026\n- Write: {\"path\": \"/home/runner/work/_temp/work/item-8006/.bot-plan.md\", \"content\": \"## Decisions\\n\\n- **The change is text-only.** Every edit is to the 51 entries `vainglorious-181` \\u2026 `vainglorious-220`\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8006; cat crates/cards/tests/cards.rs | head -20; ls apps/web/src/cards/flavour.test.tsx apps/web/src/audio/voice-lines.test.ts 2>&1; ls crates/cards\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8006; python3 -I - <<'E'\\np='.bot-plan.md'\\ns=open(p).read()\\ns=s.replace(\\\" A zh Radiant face identical to its base is right only where the English \u2026\n- said: Planned."
       },
-      "in_lane": true,
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
-      "owner": "claude-1",
-      "owner_since": "2026-12-18T09:08:19Z",
-      "owner_why": "it plans it",
+      "live": "building",
+      "owner": "muse-2",
+      "owner_since": "2026-12-18T12:38:11Z",
+      "owner_why": "handed off from `claude-1`: `claude-1` is busy: its lanes are all taken",
       "pending_request": false,
       "planned_at": "2026-12-18T09:25:55Z",
       "planned_by": "`claude-1` (claude, `sonnet`, medium)",
       "planned_by_id": "claude-1",
       "planned_model": "sonnet",
       "planned_tier": "medium",
-      "provider": "claude-1",
+      "provider": "muse-2",
       "queued_at": "2026-12-17T08:15:56Z",
       "requested_by": "jgoetzmann",
-      "run_id": "50263237103",
+      "run_id": "pending:d88e62a3-1797597447",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-18T09:08:19Z",
+      "started_at": "2026-12-18T12:38:11Z",
       "stop_requested": false,
       "taken_asks": []
     },
@@ -63774,9 +63773,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-18T12:37:14Z",
+    "at": "2026-12-18T12:38:11Z",
     "url": "",
-    "what": "review #8254 on claude-8"
+    "what": "build #8006 on muse-2"
   },
   "last_sweep": {
     "at": "2026-12-18T12:04:37Z",
