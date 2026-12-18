@@ -86223,12 +86223,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "8199": {
-        "at": "2026-12-18T05:15:26Z",
-        "why": "Confirmed on main: arena.rs, fork_screen.rs and agent.rs have zero Duos paths, improve.md has no Duos screen, and duos_gate.rs judges absolute floors with no paired comparison, so reusing arena.rs:1473 paired_interval for gate-output pairing is sound if the plan keeps the narrow docs-only scope"
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-12-17T05:16:01Z",
       "2026-12-17T05:21:14Z",
@@ -86309,7 +86304,8 @@
       "2026-12-18T03:21:37Z",
       "2026-12-18T04:13:44Z",
       "2026-12-18T05:02:23Z",
-      "2026-12-18T05:02:23Z"
+      "2026-12-18T05:02:23Z",
+      "2026-12-18T05:15:28Z"
     ],
     "decided": [
       {
