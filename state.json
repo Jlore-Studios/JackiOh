@@ -64942,6 +64942,13 @@
     "8303": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-18T18:06:18Z",
+        "difficulty": "hard",
+        "provider": "claude-3",
+        "tier": "medium",
+        "why": "Rule 2 (The AI): the change edits `crates/ai/src/config.rs`, and if the screen keeps it, `trap_reveal` changes the AI's decisions."
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
