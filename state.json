@@ -63007,17 +63007,18 @@
       "merge_owner": "claude-1",
       "merged": true,
       "pending_request": false,
-      "provider": "claude-1",
+      "provider": "claude-8",
       "queued_at": "2026-12-18T11:58:37Z",
       "requeued": {
         "885b9f74c2ab686df00d5705784545a6b41fa281": "1872f0a2d7672120e30c27d4c4b22bec68886b58"
       },
       "review_floor": "",
       "review_notes": "",
-      "run_id": "50293740330",
+      "run_id": "pending:ec1c3a98-1797601315",
       "runs_on": "ubuntu-latest",
+      "spot_check": true,
       "spot_check_n": 1225,
-      "started_at": "2026-12-18T12:18:32Z",
+      "started_at": "2026-12-18T13:42:31Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -64215,9 +64216,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-18T13:41:41Z",
+    "at": "2026-12-18T13:42:31Z",
     "url": "",
-    "what": "review #7948 on muse-3"
+    "what": "spot-check #8259 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-18T13:22:38Z",
@@ -90609,7 +90610,15 @@
         "n": 1225,
         "pr": 8259,
         "queued_at": "2026-12-18T13:28:17Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-8",
+          "tier": "strong"
+        },
+        "run_id": "pending:ec1c3a98-1797601315",
         "sha": "e233c651f4d3668f300cb13ce0d8ea12d7583f18",
+        "started_at": "2026-12-18T13:42:31Z",
         "status": "queued",
         "title": "Patch: remove the Danger zone's \"Each clear asks once\" note, keeping the confirmation",
         "tries": 0
