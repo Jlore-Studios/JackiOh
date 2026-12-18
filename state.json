@@ -90338,7 +90338,8 @@
       "2026-12-18T07:11:59Z,muse-4,usage-command,before,50245935370,4,2026-12-18T07:16:00Z,30,2026-12-21T00:00:00Z,allowed,100,100,"
     ],
     "runs": [
-      "2026-12-18T08:00:57Z,50243089032,claude-6,sonnet+opus,review,8208,medium,approved,,33.8,114,33989,4019403,2.7711,16,2,,,1.4,,fresh,,3,,,"
+      "2026-12-18T08:00:57Z,50243089032,claude-6,sonnet+opus,review,8208,medium,approved,,33.8,114,33989,4019403,2.7711,16,2,,,1.4,,fresh,,3,,,",
+      "2026-12-18T08:03:51Z,50245935370,muse-4,muse-spark-1.3-contributor,build,8211,medium,built,,12.5,0,0,0,,4,4,30,30,12.3,muse-4,none,,1,,,"
     ]
   },
   "version": 1
