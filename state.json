@@ -64960,7 +64960,8 @@
     "8304": {
       "owner": "muse-4",
       "owner_since": "2026-12-18T18:00:40Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "8305": {
       "owner": "muse-4",
@@ -91430,13 +91431,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-09T02:10:07Z",
-        "number": 6147,
-        "title": "Patch: Share-as-GIF opens on the preset closest to the viewer's screen",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-09T01:25:28Z",
         "number": 6143,
         "title": "Patch: a forced-card comparison measures what pricing team auras would gain Big D-fender and Ace Hunter Jay, and records it",
@@ -92829,6 +92823,13 @@
         "at": "2026-12-18T17:50:15Z",
         "number": 8303,
         "title": "Patch: screen AI_EVAL.trap_reveal on the improve-dev deal screen",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-18T18:01:03Z",
+        "number": 8304,
+        "title": "Patch: failure triage replays rotation fuzz failures by their reproduce lines",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
