@@ -86351,7 +86351,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "8197": {
+        "at": "2026-12-18T05:02:16Z",
+        "why": "Confirmed hidden runs all five checks (invariants.rs:6527) while listed_findings:4141 and duos_listed_refused:4265 skip the branch's own listing, with #8051/#8095 as same-kind precedent."
+      }
+    },
     "auto_approved": [
       "2026-12-17T05:16:01Z",
       "2026-12-17T05:21:14Z",
