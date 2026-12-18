@@ -90808,7 +90808,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "8287": {
+        "at": "2026-12-18T15:32:15Z",
+        "why": "Confirmed the duplicated strings() readers (changed_cards.rs:101, sweep_output.rs:40) and parallel git-repo builders (changed_cards.rs:21, acceptance.rs:999), so share those in support.rs but leave generic non-git Scratch temp dirs on the existing support::scratch helper."
+      }
+    },
     "auto_approved": [
       "2026-12-17T11:44:44Z",
       "2026-12-17T12:32:25Z",
