@@ -63563,8 +63563,11 @@
       "audit_tier": "",
       "ci_early": false,
       "ci_fixed_head": "7371403f4867cc7a3514e5cc80fcecf9c5682645",
-      "ci_fixes": 2,
+      "ci_fixes": 1,
       "ci_on_head": true,
+      "ci_reruns": {
+        "4e409f58c8cfcc38a37fe904d82a815c798badea": 1
+      },
       "ci_run_id": 50379614008,
       "ci_sha": "4e409f58c8cfcc38a37fe904d82a815c798badea",
       "cleared": {
