@@ -20,6 +20,7 @@ use jackioh_engine::{
 
 pub use jackioh_engine::{FoldArgs, FoldResult, ReduceResult};
 
+use crate::actor::protocol::SERVER_ONLY_ACTION_TYPES;
 use crate::actor::registry::panic_text;
 
 /// The engine's own state, held only by the actor.
@@ -153,6 +154,15 @@ pub fn legal_actions(pinned: Pinned, state: &EngineState, player: PlayerId) -> V
 }
 
 /// R3477000: the forecast of `player`'s attacks, under the match's catalog as its legal actions are read.
+/// R7859001: a bot seat's `legal` frame: the view's `legal` less `SERVER_ONLY_ACTION_TYPES`.
+pub fn bot_legal_actions(legal: &[ActionBody]) -> Vec<ActionBody> {
+    legal
+        .iter()
+        .filter(|body| !SERVER_ONLY_ACTION_TYPES.contains(&body.action_type()))
+        .cloned()
+        .collect()
+}
+
 pub fn combat_forecast(pinned: Pinned, state: &EngineState, player: PlayerId) -> CombatForecast {
     registered();
     pinned.run(|| jackioh_engine::combat_forecast(state, player))

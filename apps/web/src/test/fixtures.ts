@@ -193,6 +193,8 @@ const ALL_KEYWORDS: Keyword[] = [
   { kind: "Unlucky", n: 1 },
   // R5865000.
   { kind: "Crit", n: 10 },
+  // R7760020.
+  { kind: "Disenchant" },
 ];
 
 export function baseView(over: Partial<PlayerView> = {}): PlayerView {

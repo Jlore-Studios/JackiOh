@@ -1237,3 +1237,36 @@ mod r5680001_the_miner_pool_reads_the_tag {
         assert!(!pool.contains(&MINERAL_LAUNCHER.to_string()));
     }
 }
+
+/// R7778003: the Traces pool is VG #155 to #159, read off the tag and the set, though the set has not shipped.
+mod r7778003_the_traces_pool {
+    use super::*;
+    use jackioh_cards::query::traces;
+
+    const TRACES: [&str; 5] =
+        ["vainglorious-155", "vainglorious-156", "vainglorious-157", "vainglorious-158", "vainglorious-159"];
+
+    #[test]
+    fn r7778003_the_pool_is_the_five_traces_in_index_order() {
+        register();
+        assert_eq!(ids_of_defs(query(&traces())), strings(&TRACES));
+    }
+}
+
+/// R7774002 (VG #136 Shoe Seller): the Boots pool is the Items whose name holds "Boots", Boots on the Ground
+/// (no Item) left out; the set held, it opens under its preview.
+mod r7774002_the_boots_pool_is_the_items_named_boots {
+    use super::*;
+    use jackioh_cards::query::boots;
+    use jackioh_engine::testkit::preview_sets;
+
+    const BOOTS: [&str; 3] = ["vainglorious-015", "vainglorious-134", "vainglorious-135"];
+
+    #[test]
+    fn r7774002_sprint_travel_and_journey_boots() {
+        register();
+        let _held = preview_sets(&[SetName::Vainglorious]);
+        let found = ids_of_defs(query(&boots()));
+        assert_eq!(found, BOOTS.map(str::to_string).to_vec());
+    }
+}

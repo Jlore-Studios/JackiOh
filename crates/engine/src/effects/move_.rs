@@ -23,7 +23,7 @@ use crate::zones::{OffFieldZone, exile_to_pile, is_unit_token, move_to_zone, rep
 
 /// §6.3 Exile of one card: counted on reaching the pile (R55); a unit token ceases (R11), reported.
 fn exile_card(ctx: &mut EffectContext<'_>, card: &CardInstance) {
-    if card.zone.z() == ZoneName::Exile {
+    if card.zone.z() == ZoneName::Exile || crate::zones::cant_be_exiled(ctx.state, card) {
         return;
     }
     // R178: a resolving Spell's "exile this" sets §10.5 step 7's landing, kept through text and Echo (§6.2).

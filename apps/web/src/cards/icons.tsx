@@ -22,7 +22,8 @@ export type IconName =
   | "cog"
   | "trade"
   | "altar"
-  | "stein";
+  | "stein"
+  | "once";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 
@@ -143,6 +144,13 @@ const STEIN = `<svg xmlns='${SVG_NS}' viewBox='0 0 64 64'>
 <circle cx='42' cy='15' r='3.5' fill='#e8ecf8'/>
 </svg>`;
 
+// R7760000: a figure one inside a closing ring, the spent Once Per Game hand hint's pip, drawn as the badges are.
+const ONCE = `<svg xmlns='${SVG_NS}' viewBox='0 0 64 64'>
+<circle cx='32' cy='32' r='30' fill='#101522' stroke='#e8ecf8' stroke-width='3'/>
+<path d='M32 12 A20 20 0 1 1 14 24' fill='none' stroke='#e8ecf8' stroke-width='3' stroke-linecap='round'/>
+<path d='M26 24 L34 19 V45 M27 45 H41' fill='none' stroke='#e8ecf8' stroke-width='5' stroke-linecap='round' stroke-linejoin='round'/>
+</svg>`;
+
 function dataUri(svg: string): string {
   return `data:image/svg+xml,${encodeURIComponent(svg.replace(/\n/g, ""))}`;
 }
@@ -161,6 +169,7 @@ const ICON_URI: Readonly<Record<IconName, string>> = {
   trade: dataUri(TRADE),
   altar: dataUri(ALTAR),
   stein: dataUri(STEIN),
+  once: dataUri(ONCE),
 };
 
 export function Icon({ name }: { name: IconName }): ReactElement {

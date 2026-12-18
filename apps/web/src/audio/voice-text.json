@@ -7181,10 +7181,33 @@
       "attack": "Wake up!",
       "death": "They got us."
     },
+    "vainglorious-004": {
+      "cast": "Queue up, losers."
+    },
     "vainglorious-004-1": {
       "play": "Top diff.",
       "attack": "Solo kill!",
       "death": "Gank again?"
+    },
+    "vainglorious-004-2": {
+      "play": "Clearing camps.",
+      "attack": "Late gank!",
+      "death": "Smite missed."
+    },
+    "vainglorious-004-3": {
+      "play": "Mid or feed.",
+      "attack": "Whale strike!",
+      "death": "Refund please."
+    },
+    "vainglorious-004-4": {
+      "play": "Wards placed.",
+      "attack": "Hugs incoming!",
+      "death": "Nobody peeled."
+    },
+    "vainglorious-004-5": {
+      "play": "Bot lane ready.",
+      "attack": "Kite them!",
+      "death": "Support left me."
     },
     "vainglorious-005": {
       "cast": "Roots hold."
@@ -7598,20 +7621,562 @@
     "vainglorious-091": {
       "cast": "Long live!"
     },
-    "vainglorious-091-1": {
-      "cast": "Tails again."
-    },
-    "vainglorious-091-2": {
-      "cast": "Fall in!"
-    },
-    "vainglorious-091-3": {
-      "cast": "Encore!"
-    },
-    "vainglorious-091-4": {
-      "cast": "Snap!"
-    },
     "vainglorious-092": {
+      "cast": "Blades up."
+    },
+    "vainglorious-093": {
+      "cast": "Crystals hum."
+    },
+    "vainglorious-094": {
+      "play": "Phinn's on duty.",
+      "attack": "Fin slap!",
+      "death": "Back to the depths."
+    },
+    "vainglorious-095": {
+      "cast": "Fresh off the anvil."
+    },
+    "vainglorious-096": {
+      "cast": "The road begins."
+    },
+    "vainglorious-096-1": {
+      "play": "The final verse.",
+      "attack": "Encore of ruin!",
+      "death": "The song ends."
+    },
+    "vainglorious-096-2": {
+      "play": "I carry the light.",
+      "attack": "For the hero!",
+      "death": "Light endures."
+    },
+    "vainglorious-097": {
+      "play": "Tracks are fresh.",
+      "attack": "Tally ho!",
+      "death": "The hunt ends."
+    },
+    "vainglorious-097-1": {
+      "play": "Squeak squeak.",
+      "attack": "Nibble nibble!",
+      "death": "Cheese for you."
+    },
+    "vainglorious-097-2": {
+      "cast": "Stitch them together."
+    },
+    "vainglorious-098": {
+      "cast": "Open it, open it!"
+    },
+    "vainglorious-099": {
+      "cast": "Glory to me!"
+    },
+    "vainglorious-100": {
+      "play": "Watch closely now.",
+      "attack": "Abracadabra!",
+      "death": "Vanished for real."
+    },
+    "vainglorious-101": {
+      "cast": "Browse the shelves."
+    },
+    "vainglorious-102": {
+      "cast": "Package delivered!"
+    },
+    "vainglorious-103": {
+      "play": "Mine, all mine.",
+      "attack": "Shard toss!",
+      "death": "Who took them?"
+    },
+    "vainglorious-104": {
+      "play": "Wand at the ready.",
+      "attack": "Magic missile!",
+      "death": "Wrong incantation."
+    },
+    "vainglorious-105": {
+      "play": "Roll for it!",
+      "attack": "Double or nothing!",
+      "death": "Snake eyes."
+    },
+    "vainglorious-106": {
+      "play": "Class is in session.",
+      "attack": "Arcane rebuke!",
+      "death": "Office hours over."
+    },
+    "vainglorious-107": {
+      "play": "Me, pick me!",
+      "attack": "Teacher said so!",
+      "death": "Detention again."
+    },
+    "vainglorious-108": {
+      "cast": "March as one!"
+    },
+    "vainglorious-109": {
+      "play": "Shareholders rejoice.",
+      "attack": "Hostile takeover!",
+      "death": "Servers shutting down."
+    },
+    "vainglorious-110": {
+      "cast": "Hold very still."
+    },
+    "vainglorious-111": {
+      "play": "Bean them, peasants.",
+      "attack": "Everybody out!",
+      "death": "Trash collected."
+    },
+    "vainglorious-112": {
+      "cast": "Drink, then grow."
+    },
+    "vainglorious-113": {
+      "play": "Is it lunch?",
+      "attack": "Belly bump!",
+      "death": "Food coma."
+    },
+    "vainglorious-114": {
+      "cast": "Peekaboo, found you."
+    },
+    "vainglorious-115": {
+      "cast": "Watch your step."
+    },
+    "vainglorious-116": {
+      "cast": "Bolts and gizmos!"
+    },
+    "vainglorious-117": {
+      "cast": "Feel the tremor."
+    },
+    "vainglorious-118": {
+      "cast": "Reap the bounty."
+    },
+    "vainglorious-119": {
+      "cast": "Soul ablaze!"
+    },
+    "vainglorious-120": {
+      "cast": "Gold by the river."
+    },
+    "vainglorious-121": {
+      "cast": "Cull the weak."
+    },
+    "vainglorious-122": {
+      "play": "Any work going?",
+      "attack": "For the bounty!",
+      "death": "Contract voided."
+    },
+    "vainglorious-123": {
+      "play": "Guard, form ranks!",
+      "attack": "Forward, march!",
+      "death": "Hold them, lads."
+    },
+    "vainglorious-124": {
+      "play": "Tweet tweet!",
+      "attack": "Shrill note!",
+      "death": "Song cut short."
+    },
+    "vainglorious-125": {
+      "play": "Bonjour, darling.",
+      "attack": "En garde!",
+      "death": "Adieu, my love."
+    },
+    "vainglorious-126": {
+      "cast": "Dig in deep!"
+    },
+    "vainglorious-127": {
+      "play": "Wire's strung.",
+      "attack": "Bolt loosed!",
+      "death": "Tripped up."
+    },
+    "vainglorious-128": {
+      "cast": "Full random build!"
+    },
+    "vainglorious-129": {
+      "cast": "Everyone go mid!"
+    },
+    "vainglorious-130": {
+      "cast": "Brawl time!"
+    },
+    "vainglorious-131": {
+      "play": "Who's first?",
+      "attack": "Swing big!",
+      "death": "No regrets, Billy."
+    },
+    "vainglorious-132": {
+      "play": "Tower online.",
+      "attack": "Tower shot!",
+      "death": "Tower down."
+    },
+    "vainglorious-133": {
+      "cast": "Melt it all down."
+    },
+    "vainglorious-134": {
+      "cast": "Hit the road!"
+    },
+    "vainglorious-135": {
+      "cast": "Pick a stride."
+    },
+    "vainglorious-136": {
+      "play": "Boots, get your boots!",
+      "attack": "Steel toe kick!",
+      "death": "Out of laces."
+    },
+    "vainglorious-137": {
+      "play": "Allowance day!",
+      "attack": "Is this refundable?",
+      "death": "Receipt, please..."
+    },
+    "vainglorious-138": {
+      "cast": "Bag it all!"
+    },
+    "vainglorious-139": {
+      "cast": "Potions by post!"
+    },
+    "vainglorious-140": {
+      "play": "Gadget time!",
+      "attack": "Wrench whack!",
+      "death": "Bolts everywhere..."
+    },
+    "vainglorious-141": {
+      "play": "Golden roots.",
+      "attack": "Gilded branch!",
+      "death": "Gold leaves fall."
+    },
+    "vainglorious-142": {
+      "play": "Sap that soothes.",
+      "attack": "Healing bough!",
+      "death": "Sweet sap spills."
+    },
+    "vainglorious-143": {
+      "play": "Crystal bark hums.",
+      "attack": "Shard branch!",
+      "death": "Rings of crystal."
+    },
+    "vainglorious-144": {
+      "play": "Steel in the sap.",
+      "attack": "Sword bough swings!",
+      "death": "Timber and steel."
+    },
+    "vainglorious-145": {
+      "cast": "Seedlings, sprout!"
+    },
+    "vainglorious-146": {
+      "cast": "Forest, march over!"
+    },
+    "vainglorious-147": {
+      "cast": "Grove, awaken!"
+    },
+    "vainglorious-148": {
+      "play": "Pickaxe ready.",
+      "attack": "Strike the vein!",
+      "death": "Mine caved in."
+    },
+    "vainglorious-149": {
+      "play": "The deep stirs.",
+      "attack": "Tentacles down lane!",
+      "death": "Back to the abyss."
+    },
+    "vainglorious-150": {
+      "cast": "Little sprout, grow!"
+    },
+    "vainglorious-151": {
+      "play": "Skaarf takes wing!",
+      "attack": "Goo, splat!",
+      "death": "Wings wilt."
+    },
+    "vainglorious-151-1": {
+      "cast": "Sticky goo, careful!"
+    },
+    "vainglorious-152": {
+      "play": "The tide rises.",
+      "attack": "Wave away!",
+      "death": "Ebb, and gone."
+    },
+    "vainglorious-153": {
+      "play": "Rona, raging!",
+      "attack": "Smash the earth!",
+      "death": "Rage spent."
+    },
+    "vainglorious-153-1": {
+      "play": "Earth splits.",
+      "attack": "Rubble rumbles.",
+      "death": "Ground settles."
+    },
+    "vainglorious-154": {
+      "play": "Grow, my munions!",
+      "attack": "Petal power!",
+      "death": "Wilted petals."
+    },
+    "vainglorious-155": {
+      "cast": "Faint trace."
+    },
+    "vainglorious-156": {
+      "cast": "Blue footprints."
+    },
+    "vainglorious-157": {
+      "cast": "Purple trail!"
+    },
+    "vainglorious-158": {
+      "cast": "Golden tracks!"
+    },
+    "vainglorious-159": {
+      "cast": "Trace of myth."
+    },
+    "vainglorious-160": {
+      "cast": "Follow both trails!"
+    },
+    "vainglorious-161": {
+      "play": "Trace wave rising!",
+      "attack": "Wash them out!",
+      "death": "Tide recedes."
+    },
+    "vainglorious-162": {
+      "play": "Mech online!",
+      "attack": "Rocket punch!",
+      "death": "Mech overheated."
+    },
+    "vainglorious-163": {
+      "cast": "Top lane locked."
+    },
+    "vainglorious-164": {
+      "cast": "Camps are mine!"
+    },
+    "vainglorious-165": {
+      "cast": "Mid lane, all mine!"
+    },
+    "vainglorious-166": {
+      "cast": "Wards for days."
+    },
+    "vainglorious-167": {
+      "cast": "Bot lane carries!"
+    },
+    "vainglorious-168": {
+      "cast": "Queue pops!"
+    },
+    "vainglorious-169": {
+      "cast": "Duo synergy!"
+    },
+    "vainglorious-170": {
+      "cast": "Just one more banner!"
+    },
+    "vainglorious-171": {
+      "cast": "Sworn to my role!"
+    },
+    "vainglorious-172": {
+      "play": "Crystal vein found!",
+      "attack": "Chip the crystal!",
+      "death": "Mine's tapped out."
+    },
+    "vainglorious-173": {
+      "cast": "Only this pick."
+    },
+    "vainglorious-174": {
+      "cast": "Two mains, ready."
+    },
+    "vainglorious-176": {
+      "cast": "Unleash the beast!"
+    },
+    "vainglorious-177": {
+      "play": "Light and shadow.",
+      "attack": "Ribbons and tendrils!",
+      "death": "Ribbons unravel."
+    },
+    "vainglorious-178": {
+      "play": "Her Majesty arrives.",
+      "attack": "For the manor!",
+      "death": "Dust the halls."
+    },
+    "vainglorious-179": {
+      "play": "Miho or nothing.",
+      "attack": "Main character!",
+      "death": "Unlucky main."
+    },
+    "vainglorious-180": {
+      "play": "Minions, dig in!",
+      "attack": "Shovel smack!",
+      "death": "Mine's empty."
+    },
+    "vainglorious-180-1": {
+      "play": "Stab time!",
+      "attack": "Stabby stab!",
+      "death": "Bounty paid."
+    },
+    "vainglorious-180-2": {
+      "play": "Arrows nocked.",
+      "attack": "Shooty shoot!",
+      "death": "Last hit taken."
+    },
+    "vainglorious-180-3": {
+      "play": "Cannon rolling.",
+      "attack": "Cannon fire!",
+      "death": "Big bounty!"
+    },
+    "vainglorious-180-4": {
+      "play": "Wave, form up!",
+      "attack": "Captain's orders!",
+      "death": "Captain down!"
+    },
+    "vainglorious-181": {
+      "cast": "Minions trickling in."
+    },
+    "vainglorious-182": {
+      "cast": "Minion wave spawned!"
+    },
+    "vainglorious-183": {
+      "cast": "The cave spits more."
+    },
+    "vainglorious-184": {
+      "cast": "Minions, stack higher!"
+    },
+    "vainglorious-185": {
+      "play": "Armory doors open.",
+      "attack": "Racks emptied, charge!",
+      "death": "The weapon racks topple."
+    },
+    "vainglorious-186": {
+      "cast": "Build more armories!"
+    },
+    "vainglorious-187": {
+      "cast": "Welcome to the Fold."
+    },
+    "vainglorious-188": {
+      "play": "Ghostwing glides in.",
+      "attack": "Spectral swoop!",
+      "death": "Take my glow."
+    },
+    "vainglorious-189": {
+      "play": "Blackclaw descends.",
+      "attack": "Down the middle lane!",
+      "death": "Black claws go cold."
+    },
+    "vainglorious-190": {
+      "cast": "Sign on the line."
+    },
+    "vainglorious-191": {
+      "play": "Feed me your life.",
+      "attack": "Vanity flares!",
+      "death": "The vain shard shatters."
+    },
+    "vainglorious-191-1": {
+      "cast": "Cascade, break them!"
+    },
+    "vainglorious-191-2": {
+      "cast": "Halcyon missiles, loose!"
+    },
+    "vainglorious-192": {
+      "cast": "Chaos, but vainer!"
+    },
+    "vainglorious-192-1": {
+      "play": "The vain golem rises.",
+      "attack": "Golem gloats!",
+      "death": "Minions, avenge me!"
+    },
+    "vainglorious-192-2": {
+      "play": "Glory golem shines.",
+      "attack": "Loot with every blow!",
+      "death": "The golem goes broke."
+    },
+    "vainglorious-193": {
+      "cast": "Glorious chaos reigns!"
+    },
+    "vainglorious-194": {
+      "cast": "Diamond hands, hold!"
+    },
+    "vainglorious-195": {
+      "cast": "Turn on each other!"
+    },
+    "vainglorious-196": {
+      "cast": "Throwing, but certified."
+    },
+    "vainglorious-197": {
+      "cast": "Discard for tempo!"
+    },
+    "vainglorious-198": {
+      "play": "Deleting the big one.",
+      "attack": "Merge conflict!",
+      "death": "Restore from backup."
+    },
+    "vainglorious-199": {
+      "cast": "Fate, take my hand."
+    },
+    "vainglorious-200": {
+      "cast": "Dust it all!"
+    },
+    "vainglorious-201": {
+      "cast": "Spell it out!"
+    },
+    "vainglorious-202": {
+      "cast": "Weigh the odds."
+    },
+    "vainglorious-203": {
+      "cast": "Bunny water, splash!"
+    },
+    "vainglorious-204": {
+      "cast": "Fireball, catch!"
+    },
+    "vainglorious-205": {
+      "cast": "Pyro blast, kaboom!"
+    },
+    "vainglorious-206": {
+      "cast": "Crackle and pop!"
+    },
+    "vainglorious-207": {
+      "cast": "Bolt from above!"
+    },
+    "vainglorious-208": {
+      "cast": "Keep the fire rolling!"
+    },
+    "vainglorious-209": {
+      "cast": "Match found, rank checked."
+    },
+    "vainglorious-210": {
+      "cast": "Mastery rank unlocked."
+    },
+    "vainglorious-211": {
+      "cast": "Five stack, queue up!"
+    },
+    "vainglorious-212": {
+      "cast": "Boost my rank up."
+    },
+    "vainglorious-213": {
+      "cast": "Ranked lobby, ready!"
+    },
+    "vainglorious-214": {
       "cast": "Charged."
+    },
+    "vainglorious-215": {
+      "cast": "Three winters await."
+    },
+    "vainglorious-215-1": {
+      "cast": "The first frost falls."
+    },
+    "vainglorious-215-2": {
+      "cast": "The frost giants stir."
+    },
+    "vainglorious-215-3": {
+      "cast": "The world goes still."
+    },
+    "vainglorious-215-4": {
+      "cast": "Sudden chill!"
+    },
+    "vainglorious-215-5": {
+      "cast": "Locked in permafrost."
+    },
+    "vainglorious-215-6": {
+      "play": "The rime giant wakes.",
+      "attack": "Ice crushes all!",
+      "death": "Thawing at last."
+    },
+    "vainglorious-215-7": {
+      "cast": "Endless winter comes."
+    },
+    "vainglorious-216": {
+      "cast": "Superscout, deploy!"
+    },
+    "vainglorious-217": {
+      "cast": "Pull the old patch."
+    },
+    "vainglorious-218": {
+      "cast": "The trace is weighted."
+    },
+    "vainglorious-219": {
+      "cast": "Sovereigns, rise up!"
+    },
+    "vainglorious-220": {
+      "play": "Remember nothing of me.",
+      "attack": "Be forgotten!",
+      "death": "Only echoes linger."
     },
     "infiniteassault-001": {
       "play": "Seed planted. Army growing.",

@@ -4,7 +4,7 @@ use crate::config::{CRIT_MULTIPLIER, CRIT_SURE_AT};
 use crate::damage::DamageFlags;
 use crate::script::EngineSink;
 use crate::state::{CardInstance, GameState, find_instance, find_instance_mut};
-use crate::wire::{KeywordKind, ZoneName};
+use crate::wire::{GameEvent, KeywordKind, ZoneName};
 
 /// R5865000: the card's Crit X through the layers, 0 without.
 pub fn crit_on(state: &GameState, card: &CardInstance) -> i32 {
@@ -95,6 +95,13 @@ pub(crate) fn rolls_crit(
     {
         card.crit_spent = if crit { None } else { Some(spent + x) };
     }
+    // R7781009.
+    sink.events.push(GameEvent::CritRolled {
+        player: source.controller,
+        instance_id: source.id.clone(),
+        def_id: source.def_id.clone(),
+        crit,
+    });
     crit
 }
 

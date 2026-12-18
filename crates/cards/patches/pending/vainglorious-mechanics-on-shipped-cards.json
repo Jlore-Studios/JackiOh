@@ -1,0 +1,60 @@
+{
+  "title": "Vainglorious mechanics on shipped cards",
+  "sources": "#7760",
+  "notes": "Temporal Rift prints Once Per Game on its extra turn (R7760000), its play unchanged; Travertine Stack gains Cast on Discard, so a discard casts it from the graveyard (R7760001). The --plays are the cards classify's unforced games touch where the Stack's cast moves Credits and Marketplace buys; with the Stack's script reverted none diverge. --visual: Disenchant's keyword mark and the spent Once Per Game pip.",
+  "player": {
+    "title": "Once Per Game and Disenchant arrive",
+    "new": [
+      "Disenchant: drag a card with Disenchant from your hand to your graveyard for its effect, free, in your turn."
+    ],
+    "balance": [
+      "Travertine Stack gains Cast on Discard: a discarded Stack is cast from your graveyard, paying out as before."
+    ],
+    "changes": [],
+    "text": [
+      "Temporal Rift's once-a-game extra turn now reads Once Per Game."
+    ],
+    "fixes": []
+  },
+  "cards": [
+    "meditative-019-1",
+    "felinorsvshumans-016-1"
+  ],
+  "plays": [
+    "classicplus-046",
+    "classicplus-060",
+    "core-090",
+    "core-t-rush",
+    "felinorsvshumans-137",
+    "stinkyscape-005",
+    "stinkyscape-050",
+    "stinkyscape-054",
+    "stinkyscape-055",
+    "stinkyscape-056",
+    "stinkyscape-062",
+    "stinkyscape-066",
+    "stinkyscape-086",
+    "stinkyscape-089",
+    "stinkyscape-108",
+    "stinkyscape-131",
+    "stinkyscape-142",
+    "stinkyscape-143",
+    "stinkyscape-166",
+    "stinkyscape-t-axnit",
+    "stinkyscape-t-dormant-starship",
+    "stinkyscape-t-gellium",
+    "stinkyscape-t-korrelite",
+    "stinkyscape-t-narcor",
+    "stinkyscape-t-red-narcor",
+    "stinkyscape-t-reknite",
+    "stinkyscapeplus-014",
+    "stinkyscapeplus-052",
+    "stinkyscapeplus-107",
+    "stinkyscapeplus-110",
+    "stinkyscapeplus-128",
+    "stinkyscapeplus-145",
+    "stinkyscapeplusplus-032",
+    "traininggrounds-033"
+  ],
+  "visual": true
+}

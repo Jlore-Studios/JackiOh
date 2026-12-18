@@ -225,6 +225,7 @@ async fn live_match_in_format(
                 stake: None,
                 win_rates: None,
                 format,
+                automated: (false, false),
             },
         )
         .await

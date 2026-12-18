@@ -15,7 +15,7 @@ pub fn percent_of(amount: i32, percent: i32) -> i32 {
 }
 
 /// Each acting card of `player`'s declared number for a flag (R386).
-fn declared_flags(
+pub(crate) fn declared_flags(
     state: &GameState,
     player: PlayerId,
     pick: fn(&crate::script::StaticFlags) -> Option<i32>,

@@ -1768,6 +1768,21 @@ impl Scenario {
         self
     }
 
+    /// R7760020: the `disenchant` action; refusal panics.
+    pub fn disenchant(&mut self, card: impl Into<CardRef>) -> &mut Scenario {
+        let id = or_fail(self.resolve(&card.into(), Where::Hand, "disenchant"));
+        let card = self.live(&id).clone();
+        let what = format!("disenchant {}", describe_instance(&self.current, &card));
+        self.action(
+            ActionBody::Disenchant {
+                instance_id: card.id.clone(),
+            },
+            card.owner,
+            &what,
+        );
+        self
+    }
+
     /// `opts`: `json!({ "targets"?, "ability"?, "modes"?, "tributes"? })`.
     pub fn activate(&mut self, card: impl Into<CardRef>, opts: Value) -> &mut Scenario {
         let opts: ActivateOptions = options_of(opts, "activate");
