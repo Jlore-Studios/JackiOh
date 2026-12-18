@@ -326,30 +326,30 @@ export const CARDS = [
     // Ground frozen fast: the reed stuck on its note, never let go.
     tune: { tonic: "Db", mode: "harmonic", bpm: 112, prog: PROG.harmonic, melody: [[0, 1], [0, 1], [1, 0.5], [0, 0.5], [-1, 1], [3, 1.5], [2, 0.5], [1, 1], [0, 1]] },
   },
-  // ---- Vainglorious (#8015): themed by hand ----
+  // #8015
   {
     card: "vainglorious-098", family: "racket", name: "ICE", set: "Vainglorious", type: "Spell", tags: [], rarity: "Legendary",
-    // Real money for fake ice, a pack torn open for the pull: no tag names a family, so racket, its street band haggling up the fifth and tearing down.
+    // No tag names a family: racket, money for the pack pull.
     tune: { tonic: "A", mode: "mixolydian", bpm: 136, prog: PROG.mixolydian, melody: [[0, 0.5], [2, 0.5], [4, 0.5], [2, 0.5], [7, 1], [5, 0.5], [4, 0.5], [2, 1], [4, 0.5], [0, 0.5], [-1, 1], [0, 1]] },
   },
   {
     card: "vainglorious-101", family: "racket", name: "VG Item Shop", set: "Vainglorious", type: "Spell", tags: [], rarity: "Legendary",
-    // A night market in gold, its stalls open for a single coin: racket, the tonic knocked on the counter twice before the offer.
+    // No tag names a family: racket, a night-market stall.
     tune: { tonic: "G", mode: "dorian", bpm: 128, prog: PROG.dorian, melody: [[0, 0.5], [0, 0.5], [2, 0.5], [0, 0.5], [3, 1], [4, 0.5], [3, 0.5], [2, 1], [0, 0.5], [2, 0.5], [-1, 0.5], [0, 1.5]] },
   },
   {
     card: "vainglorious-102", family: "workshop", name: "Jamazon Jrime", set: "Vainglorious", type: "Spell", tags: [], rarity: "Legendary",
-    // A rare Item delivered to the door every turn: workshop, the music box's parcel unwrapped a note at a time and set on the shelf.
+    // No tag names a family: workshop, a parcel delivered.
     tune: { tonic: "E", mode: "lydian", bpm: 120, prog: PROG.lydian, melody: [[0, 0.5], [4, 0.5], [2, 0.5], [4, 0.5], [6, 1], [4, 0.5], [2, 0.5], [4, 1], [7, 0.5], [4, 0.5], [2, 1], [0, 1]] },
   },
   {
     card: "vainglorious-158", family: "cosmos", name: "Legendary Trace", set: "Vainglorious", type: "Spell", tags: ["Trace"], rarity: "Legendary",
-    // A mark left in the hand that turns into a card at the turn's end, never played itself: cosmos, a faint voice drifting out of the dark and fading to the tonic.
+    // Trace names no family: cosmos, a voice out of the dark.
     tune: { tonic: "Gb", mode: "minor", bpm: 100, prog: PROG.minor, melody: [[4, 1], [3, 0.5], [2, 0.5], [4, 1], [1, 1], [2, 0.5], [1, 0.5], [-1, 1], [0, 2]] },
   },
   {
     card: "vainglorious-159", family: "cosmos", name: "Mythic Trace", set: "Vainglorious", type: "Spell", tags: ["Trace"], rarity: "Mythic",
-    // Legendary Trace's brighter pair, its Mythic print: the same drifting voice, but it climbs to the octave before it falls home.
+    // As Legendary Trace, climbing to the octave.
     tune: { tonic: "Gb", mode: "harmonic", bpm: 100, prog: PROG.harmonic, melody: [[0, 1], [2, 0.5], [4, 0.5], [7, 1], [6, 0.5], [4, 0.5], [3, 0.5], [2, 0.5], [1, 0.5], [-1, 0.5], [0, 2]] },
   },
 ];

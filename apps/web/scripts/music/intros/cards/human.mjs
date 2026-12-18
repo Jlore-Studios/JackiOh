@@ -74,7 +74,7 @@ export const CARDS = [
   { card: "vainglorious-018", family: "human", sub: "scholar", name: "Celeste", set: "Vainglorious", type: "Unit", tags: ["Human"], rarity: "Legendary" },
   // Tagged Human, an Acclaimed lure who baits the enemy with a Grumpjaw: the rogue's sneak, as Kwzka's.
   { card: "vainglorious-036", family: "human", sub: "rogue", name: "Tanyay", set: "Vainglorious", type: "Unit", tags: ["Human", "Acclaimed"], rarity: "Legendary" },
-  // ---- Vainglorious (#8015): derived ----
-  // Tagged Human, a button that unmakes a card for the Credits: the peasant's plain pipe and drum.
+  // #8015
+  // Tagged Human: peasant sub-style.
   { card: "vainglorious-133", family: "human", sub: "peasant", name: "Disenchant Button", set: "Vainglorious", type: "Spell", tags: ["Human"], rarity: "Legendary" },
 ];

@@ -335,8 +335,8 @@ export const MUSIC_BYTES_MAX = 8;
  * R4596000 from 51 MiB for the Infinite Assault set's 44 (about 2.7 MB), and by R5222001 from 54 MiB for
  * the Felinors vs Humans set's 63 (about 5.3 MB), and by R5677002 from 60 MiB for the Stinkyscape++
  * set's 11, by R8012000 from 61 MiB for the Vainglorious set's first 12, by R8017000 from 62 MiB
- * for Vainglorious #209 to #215's 13, by R8011000 from 63 MiB for #4 to #44's 13, and by R8015000
- * from 64 MiB for its #97 to #159 range's 12.
+ * for Vainglorious #209 to #215's 13, by R8011000 from 63 MiB for #4 to #44's 13, by R8015000
+ * from 64 MiB for #97 to #159's 12.
  */
 export const MUSIC_BUDGET_BYTES = 65 * 1024 * 1024;
 

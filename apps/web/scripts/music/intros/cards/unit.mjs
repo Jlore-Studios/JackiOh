@@ -200,21 +200,20 @@ export const CARDS = [
   },
   // The captain of the guard, a Heroic Holy Unit that freezes what it strikes: the anthem family's brass band and snare.
   { card: "vainglorious-044", family: "anthem", name: "Catherine", set: "Vainglorious", type: "Unit", tags: ["Heroic"], rarity: "Legendary" },
-  // ---- Vainglorious (#8015) ----
-  // A hunter of Yates's, its eternal hunt a mouse set on the foe each turn: the monster family's low lurch.
+  // #8015
+  // Disciple names no family: monster, a stalker's lurch.
   { card: "vainglorious-097", family: "monster", name: "Deathstalker Dario", set: "Vainglorious", type: "Unit", tags: ["Disciple"], rarity: "Legendary" },
   {
-    // The hunt's quarry, plays on either side and dies into a Fruit: the heist family's crew, its muted trumpet scurrying.
+    // Token names no family: heist, a scurrying mouse.
     card: "vainglorious-097-1", family: "heist", name: "MOUSE", set: "Vainglorious", type: "Unit", tags: ["Token"], rarity: "Legendary",
-    // Scurrying along the skirting: quick steps up and a dart back to the hole, in D minor.
     tune: { tonic: "D", mode: "minor", bpm: 124, melody: [[0, 0.5], [2, 0.5], [0, 0.5], [2, 0.5], [4, 0.5], [2, 0.5], [4, 0.5], [5, 0.5], [4, 1], [-1, 0.5], [0, 2.5]] },
   },
   {
-    // A heroic book-mage: the anthem family's brass call, in G major.
+    // Heroic names no family: anthem.
     card: "vainglorious-106", family: "anthem", name: "Lyra", set: "Vainglorious", type: "Unit", tags: ["Heroic"], rarity: "Legendary",
     tune: { tonic: "G", mode: "major", bpm: 108 },
   },
-  // A corporation of machines that summons three Units at a stroke: the robot family's servo.
+  // No tags: robot, a machine corporation.
   { card: "vainglorious-109", family: "robot", name: "Super Evil GIGAcorp", set: "Vainglorious", type: "Unit", tags: [], rarity: "Legendary" },
   // ---- Vainglorious (#8017): derived ----
   // A frost giant, tribeless: the monster family (R5825000).
