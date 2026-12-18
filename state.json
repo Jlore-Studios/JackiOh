@@ -58025,7 +58025,8 @@
     "8162": {
       "owner": "muse-4",
       "owner_since": "2026-12-18T00:03:01Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     }
   },
   "labels_synced": "0aed8839a3551c80",
@@ -84518,13 +84519,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-21T04:23:10Z",
-        "number": 4364,
-        "title": "Patch: axe runs over the live online match board, whose clock, marketplace and match menu the hotseat board never draws",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-20T23:04:02Z",
         "number": 4338,
         "title": "Patch: the AI's static attack valuation counts collateral damage and kills from sweeping attacks",
@@ -85915,6 +85909,13 @@
         "at": "2026-12-18T00:03:09Z",
         "number": 8161,
         "title": "Patch: the replay opponent reads share the one deduping profile lookup",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-18T00:03:18Z",
+        "number": 8162,
+        "title": "Patch: the queue's own cancels drop both E2E holds through the one helper",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
