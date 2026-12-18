@@ -184,4 +184,17 @@ export const CARDS = [
     // Insert coin: two high notes drop in and the machine jerks into motion.
     tune: { tonic: "D", mode: "mixolydian", bpm: 138, prog: PROG.mixolydian, melody: [...HUSTLE.coin, ...HUSTLE_AFTER.a] },
   },
+  // ---- Vainglorious (#8017): derived ----
+  // The ladder that picks your games for you: matchmaking as a rigged shop, so the racket's street band.
+  { card: "vainglorious-209", family: "racket", name: "Skill Based Match Making", set: "Vainglorious", type: "Field Spell", tags: [], rarity: "Legendary" },
+  // Every Unit earns its rank's bonus and keeps it: a hall where mastery is kept, so the sanctum's choir.
+  { card: "vainglorious-210", family: "sanctum", name: "Unit Mastery", set: "Vainglorious", type: "Field Spell", tags: [], rarity: "Legendary" },
+  // Five friends who stacked the queue against strangers: a fix, so the racket.
+  { card: "vainglorious-211", family: "racket", name: "Unbalanced 5-Stack", set: "Vainglorious", type: "Field Spell", tags: [], rarity: "Legendary" },
+  // Someone paid to climb your ladder for you: a bought rank, so the racket.
+  { card: "vainglorious-212", family: "racket", name: "Boosting Session", set: "Vainglorious", type: "Field Spell", tags: [], rarity: "Legendary" },
+  // The ranked queue itself, the whole rigged ladder in one room: the racket's Mythic.
+  { card: "vainglorious-213", family: "racket", name: "Ranked Lobby", set: "Vainglorious", type: "Field Spell", tags: [], rarity: "Mythic" },
+  // The great winter laid over the field, everything held still under it: a place that keeps, so the sanctum.
+  { card: "vainglorious-215-7", family: "sanctum", name: "Fimbulwinter", set: "Vainglorious", type: "Field Spell", tags: ["Token"], rarity: "Legendary" },
 ];

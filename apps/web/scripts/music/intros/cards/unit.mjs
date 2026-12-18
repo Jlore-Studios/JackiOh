@@ -183,4 +183,7 @@ export const CARDS = [
   { card: "stinkyscapeplusplus-016", family: "robot", name: "Strip Miner mk5", set: "Stinkyscape++", type: "Unit", tags: ["Miner"], rarity: "Legendary" },
   // A mining machine, mk5, that cuts ice: the robot family's servo, as Miner mk5's.
   { card: "stinkyscapeplusplus-018", family: "robot", name: "Ice Miner mk5", set: "Stinkyscape++", type: "Unit", tags: ["Miner"], rarity: "Legendary" },
+  // ---- Vainglorious (#8017): derived ----
+  // A frost giant, a tribeless creature like High Evolutionary: the monster family (R5825000).
+  { card: "vainglorious-215-6", family: "monster", name: "Hrimthurr", set: "Vainglorious", type: "Unit", tags: ["Token"], rarity: "Legendary" },
 ];

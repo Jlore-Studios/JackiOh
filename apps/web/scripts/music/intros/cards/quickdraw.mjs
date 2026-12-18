@@ -122,4 +122,7 @@ export const CARDS = [
       melody: [[0, 0.5], [4, 0.5], [2, 0.5], [4, 0.5], [5, 1], [7, 0.5], [5, 0.5], [4, 1.5], [2, 0.5], [2, 0.5], [0, 1.5]],
     },
   },
+  // ---- Vainglorious (#8017): derived; the Quickdraw tag names the family, Quest is a mechanic (R5825000) ----
+  // A quest against the cold, drawn quick: the quickdraw family's own score by its id.
+  { card: "vainglorious-215", family: "quickdraw", name: "Frozen Through Time", set: "Vainglorious", type: "Field Spell", tags: ["Quickdraw", "Quest"], rarity: "Legendary" },
 ];

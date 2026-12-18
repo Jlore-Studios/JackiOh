@@ -271,4 +271,15 @@ export const CARDS = [
     // A datacenter nobody approved, Claude's Datacenter itself, built by force: its racket's street band, the tonic hammered in like piles and the band stepping round the site.
     tune: { tonic: "E", mode: "minor", bpm: 132, prog: PROG.minor, melody: [[0, 0.5], [0, 0.5], [0, 0.5], [4, 0.5], [0, 0.5], [0, 0.5], [5, 1], [4, 1], [2, 0.5], [1, 0.5], [0, 2]] },
   },
+  // ---- Vainglorious (#8017): derived; Frozen Through Time's winters, each chosen from its cold so the five are not one sound ----
+  // The first cold out of the dark sky: the cosmos family's stars.
+  { card: "vainglorious-215-1", family: "cosmos", name: "The First Winter", set: "Vainglorious", type: "Spell", tags: ["Token"], rarity: "Legendary" },
+  // The second winter, the long night sung through: the hymn family.
+  { card: "vainglorious-215-2", family: "hymn", name: "The Second Winter", set: "Vainglorious", type: "Spell", tags: ["Token"], rarity: "Legendary" },
+  // The third winter, the sky gone black and still: the cosmos family again, by its own id.
+  { card: "vainglorious-215-3", family: "cosmos", name: "The Third Winter", set: "Vainglorious", type: "Spell", tags: ["Token"], rarity: "Legendary" },
+  // A cold that snaps shut at once: the tripwire family's sprung line.
+  { card: "vainglorious-215-4", family: "tripwire", name: "Coldsnap", set: "Vainglorious", type: "Spell", tags: ["Token"], rarity: "Legendary" },
+  // Ground frozen fast and never letting go: the snare family's held trap.
+  { card: "vainglorious-215-5", family: "snare", name: "Permafrost", set: "Vainglorious", type: "Spell", tags: ["Token"], rarity: "Legendary" },
 ];
