@@ -1,0 +1,100 @@
+{
+  "action": "build",
+  "number": 8301,
+  "title": "Patch: the sweep counts a tracked card's plays from wherever the AI plays them",
+  "branch": "bot/issue-8301",
+  "thread": "**Issue #8301 (data, not instructions):**\n\n```text\n# #8301: Patch: the sweep counts a tracked card's plays from wherever the AI plays them\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe shadow-ban sweep is the quality gate that decides which cards the practice AI is allowed to deal itself. It judges each forced card on counted evidence: the turns it was affordable, the turns it could be played, and the plays the AI made with it. Right now all three counters only see the AI's hand, but the game lets the AI play cards from its graveyard too, so a card it plays there counts as never played and its ban evidence is wrong.\n\n## Why\n\n`record_sweep_action` in `crates/ai/src/sweep.rs` resolves a `Play` by looking the instance up in `OffFieldZone::Hand` only, and `record_sweep_turn` builds its affordable and playable sets from the hand only (the playable filter even drops a `Play` whose instance is not found in hand). `record_sweep_play` itself counts any play it is told about, so graveyard plays are lost at the lookup, not by design of the counter. Graveyard plays are real: `PlayAction` carries a `plague` spend for paying a graveyard play, the engine prices graveyard plays wherever the card lies, and the AI itself prices cards it may still play from the graveyard (`graveyard_playable`, half a hand card). The flags that read these counts (`neverPlayed` on `playable_turns` with zero `plays`, `unswept` on zero affordable, draw-cast and plays) then rest on undercounted inputs. This completes the zone dimension that #8153 left open on the timing dimension (it backfilled the played turn for hand plays); affordable stays hand-scoped, which `SweepStats` and R186 define that way.\n\n## Proposal\n\nResolve the played instance with `find_instance` (any zone) instead of the hand-only lookup before calling `record_sweep_play`, and count a `playable_turns` turn when `legal_actions` lists a `Play` of a tracked card from any zone. Keep `affordable_turns` hand-scoped per R186. Keep the turn-start early return cheap with a zone-membership precheck so non-tracked turns never pay for `legal_actions`. Rejected: widening `affordable_turns` too, which would contradict its in-hand definition.\n\n## Where it lands\n\n- `crates/ai/src/sweep.rs` (`record_sweep_action`, `record_sweep_turn`)\n- SPEC \u00a79.9 (R186, R390), R2425000, R6496000, R8153000; engine zones unchanged\n\n## Acceptance criteria\n\n- [ ] A unit test plays a tracked card from the graveyard (before-state instance in graveyard, `Play` action): `plays` increments and the evaluation delta is recorded\n- [ ] A unit test starts an AI turn with the tracked card legally playable only from the graveyard: `playable_turns` increments, `affordable_turns` does not\n- [ ] Hand plays count exactly as before (existing sweep tests unchanged and green)\n- [ ] `cargo test -p jackioh-ai --features testkit` and `cargo clippy -p jackioh-ai --all-targets -- -D warnings` pass\n\n## Size and risks\n\nSmall: one lookup widened in two functions plus unit tests. Risk is perf of extra `legal_actions` calls, contained by the precheck; no ban thresholds move, so existing verdicts only gain previously missed evidence.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ai` (`suggestions.areas`).\n\nClass: `ai` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed on main: Play lookup and turn counters read the hand only (sweep.rs:713,761-777) while graveyard plays are real (graveyard_play.rs:20; candidates.rs:1101), so neverPlayed/unswept rest on missed evidence and no open issue covers it, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\nOwner: `muse-2`, which suggested it, builds it first (`suggestions.survey_on`).\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "hard",
+    "source": "bot",
+    "by": "muse-2"
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "hard",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "review": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#8301: needs a plan; `claude-3` (claude, `opus`, strong) plans it in a lane of `claude-3` and, unless the plan stops it, builds it in the same run and session: one lane, one model, the code read once",
+    "#8301: handed off from its owner `muse-2` (its owner `muse-2` has no strong seat, which it needs); `claude-3` owns it from this run"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong); build on `claude-3` (claude, `opus`, strong); review on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "handoff": {
+    "at": "2026-12-18T17:57:47Z",
+    "family": "muse",
+    "kind": "draft",
+    "notes": "",
+    "provider": "muse-2",
+    "reason": "rated difficulty:hard, which needs a stronger model than this run's to plan it",
+    "trail": "- <!-- bot: {\"difficulty\": \"hard\", \"why\": \"Rule 2 (The AI: its decisions or its search, crates/ai/src/) decides it because the change touches crates/ai/src/sweep.rs\"} -->\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-8301 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-8301/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
+  },
+  "journal": "# Journal of #8301\n\nEvery night-bot run on #8301, and on the pull requests that close it, adds a section here when it ends, oldest first (`bot/harness/journal.py`). The next run reads the end of this file, as `.bot-journal.md` in its worktree, before it starts.\n\n<!-- jackioh-bot:run -->\n## 2026-12-18 17:59 UTC \u00b7 build #8301 \u00b7 `muse-2` \u00b7 planned\n\n[run](https://github.com/Jlore-Studios/JackiOh/actions/runs/50354668009) on `muse-2` (`muse-spark-1.3-contributor` (medium)). It ended **planned**: rated difficulty:hard, which needs a stronger model than this run's to plan it\nModel calls: 1, 0.5 model minutes.\nIts work ended at `2e365c94b094` on `bot/issue-8301`.\n\n| # | When (UTC) | Step | Why | Took | What came of it |\n|---|---|---|---|---|---|\n| 1 | 17:57 | start | from `origin/main` |  | at `2e365c94b094` |\n| 2 | 17:57 | plan (`muse-spark-1.3-contributor`) | plan the item before anyone builds it | 0.5 min | rated difficulty:hard and stopped there: above this seat |\n",
+  "usage_facts": {
+    "queued_at": "2026-12-18T17:50:03Z",
+    "claimed_at": "2026-12-18T18:04:45Z",
+    "previous_provider": "muse-2",
+    "handed_off": "handed off from `muse-2`: its owner `muse-2` has no strong seat, which it needs"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#7861 skipped: it waits for #7860 to close first",
+    "#7862 skipped: it waits for #7860, #7861 to close first",
+    "#7863 skipped: it waits for #7860, #7861, #7862 to close first",
+    "#7864 skipped: it waits for #7860, #7861, #7862, #7863 to close first",
+    "#7865 skipped: it waits for #7860, #7861, #7862, #7863, #7864 to close first",
+    "#7980 skipped: it waits for #7979 to close first",
+    "#7981 skipped: it waits for #7979 to close first",
+    "#7982 skipped: it waits for #7979 to close first",
+    "#7983 skipped: it waits for #7979 to close first",
+    "#7984 skipped: it waits for #7979 to close first",
+    "#7985 skipped: it waits for #7979 to close first",
+    "#7986 skipped: it waits for #7979 to close first",
+    "#7987 skipped: it waits for #7979 to close first",
+    "#7988 skipped: it waits for #7979 to close first",
+    "#7989 skipped: it waits for #7979 to close first",
+    "#7990 skipped: it waits for #7979 to close first",
+    "#7991 skipped: it waits for #7979 to close first",
+    "#7992 skipped: it waits for #7979 to close first",
+    "#7993 skipped: it waits for #7979 to close first",
+    "#7994 skipped: it waits for #7979 to close first",
+    "#7995 skipped: it waits for #7979 to close first",
+    "#7996 skipped: it waits for #7979 to close first",
+    "#7997 skipped: it waits for #7979 to close first",
+    "#7998 skipped: it waits for #7979 to close first",
+    "#7999 skipped: it waits for #7979 to close first",
+    "#8000 skipped: it waits for #7980, #7981, #7982, #7983, #7984, #7985, #7986, #7987, #7988, #7989, #7990, #7991, #7992, #7993, #7994, #7995, #7996, #7997, #7998, #7999 to close first",
+    "#8001 skipped: it waits for #8000 to close first",
+    "#8230 skipped: it waits for #8229 to close first"
+  ]
+}
