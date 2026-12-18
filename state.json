@@ -64976,7 +64976,8 @@
     "8299": {
       "owner": "muse-3",
       "owner_since": "2026-12-18T17:48:45Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "8300": {
       "owner": "muse-3",
@@ -91453,13 +91454,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-09T08:22:35Z",
-        "number": 6185,
-        "title": "Patch: deck and trio saves refuse a write based on a stale copy",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-09T08:22:03Z",
         "number": 6184,
         "title": "Patch: e2e deck checks read the engine's numbers and the catalog instead of restating them",
@@ -92854,6 +92848,13 @@
         "title": "Patch: the remaining persistent live counts read in tabular numerals",
         "verdict": "auto-rejected",
         "why": "rejected by the judge"
+      },
+      {
+        "at": "2026-12-18T17:48:57Z",
+        "number": 8299,
+        "title": "Patch: the prompt picker's option drag and the craft editor's palette drag ride the frame tick",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
       }
     ],
     "declined": [
