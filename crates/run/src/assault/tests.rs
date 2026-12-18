@@ -8,7 +8,7 @@ use crate::config::{
     ASSAULT_BASE_HANDICAP, ASSAULT_CARD_STEP, ASSAULT_CARD_STEP_PERCENT, ASSAULT_COMMANDER_HEALTH,
     ASSAULT_COMMANDER_LEVELS, ASSAULT_COMMANDER_UPGRADES, ASSAULT_DECK_SIZE, ASSAULT_DOCTRINE_SHARE,
     ASSAULT_FEWER_OPENING, ASSAULT_FEWER_OPENING_LEVELS, ASSAULT_HERO_HEALTH, ASSAULT_HISTORY_DAYS,
-    ASSAULT_LEVELS, ASSAULT_SET, ASSAULT_START_SLOTS, ASSAULT_UPGRADES,
+    ASSAULT_LEVELS, ASSAULT_SET, ASSAULT_START_SLOTS, ASSAULT_UPGRADES, ASSAULT_WALK_DAYS,
 };
 use jackioh_engine::catalog::{deckable_pool, registered_catalog};
 use jackioh_engine::config::{HUMAN_HANDICAP, Handicap, PERCENT};
@@ -162,6 +162,35 @@ fn the_same_date_deals_the_same_day_byte_for_byte_and_two_dates_differ() {
     );
     let other = assault_day("2026-11-24", &content).unwrap();
     assert_ne!(first, other, "two dates differ");
+}
+
+/// FNV-1a over `text`, folded into `hash`: a fixed, hash-order-free checksum (CLAUDE.md rule 4).
+fn fold(mut hash: u64, text: &str) -> u64 {
+    for byte in text.bytes() {
+        hash = (hash ^ u64::from(byte)).wrapping_mul(0x0000_0100_0000_01b3);
+    }
+    hash
+}
+
+/// [[R4579000]], [[R4579001]]: the day's deal is a pure function of the date and content, so the
+/// sweep's checksum pins it: any wording or draw-order change that keeps 20 well-shaped levels
+/// still moves this hash. A deliberate change to the deal re-records it: run this test, paste the
+/// value it prints, and note the change.
+#[test]
+fn the_days_dealt_by_the_sweep_are_pinned() {
+    const GOLDEN: u64 = 0x0b75_b4b8_2144_1e13;
+    let content = set_content();
+    let walked = year();
+    let mut hash = 0xcbf2_9ce4_8422_2325_u64;
+    for date in ASSAULT_WALK_DAYS
+        .iter()
+        .copied()
+        .chain(walked.iter().map(String::as_str))
+    {
+        let day = assault_day(date, &content).unwrap();
+        hash = fold(hash, &serde_json::to_string(&day).unwrap());
+    }
+    assert_eq!(hash, GOLDEN, "re-record: {hash:#x}");
 }
 
 #[test]
