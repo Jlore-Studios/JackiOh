@@ -61918,11 +61918,14 @@
         ],
         "building": [],
         "ends": "2026-12-18T11:07:02Z",
+        "lifted": true,
+        "lifted_at": "2026-12-18T11:08:48Z",
         "paths": [
           "apps/web/src/routes/stats.tsx",
           "apps/web/src/routes/stats.test.tsx"
         ],
-        "since": "2026-12-18T09:07:02Z"
+        "since": "2026-12-18T09:07:02Z",
+        "why": "it waited 120 minutes behind #8239, the most an item waits for files it shares (`hold_minutes`), so it is built anyway"
       },
       "forced": false,
       "handoff": {
