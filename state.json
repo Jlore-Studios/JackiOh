@@ -59424,6 +59424,13 @@
     "8184": {
       "action": "plan",
       "asks": [],
+      "build_next": {
+        "from_run": "50216339072",
+        "model": "muse-spark-1.3-contributor",
+        "provider": "muse-4",
+        "since": "2026-12-18T03:26:36Z",
+        "until": "2026-12-18T03:56:36Z"
+      },
       "difficulty_by": {
         "at": "2026-12-18T03:26:26Z",
         "difficulty": "medium",
