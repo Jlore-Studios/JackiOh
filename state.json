@@ -51310,7 +51310,6 @@
       "last_findings": [],
       "live": "reviewing",
       "own_review": {
-        "claimed": true,
         "claimed_at": "2026-12-18T00:44:45Z",
         "from_run": "50182893382",
         "gates": [
@@ -51434,7 +51433,7 @@
         "rounds_used": 0,
         "since": "2026-12-18T00:43:14Z",
         "source": "decision",
-        "until": "2026-12-18T01:13:14Z"
+        "until": "2026-12-18T06:38:59Z"
       },
       "pending_request": false,
       "provider": "claude-1",
