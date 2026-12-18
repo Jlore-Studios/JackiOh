@@ -62567,6 +62567,8 @@
       }
     },
     "8243": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-18T09:18:00Z",
@@ -62580,8 +62582,11 @@
         "trail": "- | `vainglorious-014` | Teleport Beans | ok | ok | ok | ok |\n- | `vainglorious-015` | Sprint Boots | ok | cast now \"Zoomies on!\" (was shared) | ok | ok |\n- | `vainglorious-016` | Lance | ok | ok | ok | ok |\n- | `vainglorious-017` | Krul | ok | ok | ok | ok |\n- | `vainglorious-018` | Celeste | ok | ok | ok | ok |\n- | `vainglorious-018-1` | Fallen Star | ok | death now \"Going nova!\" (was shared) | ok | ok |\n- | `vainglorious-019` | Minion's Foot | ok | ok | ok | list radiant \"Activate:\" vs \u00a78.16 \"Activate \u267e\ufe0f\" |\n- | `vainglorious-020` | Book of Eulogies | ok | ok | ok | ok |\n- | `vainglorious-021` | Blazing Salvo | ok | ok | ok | ok |\n- | `vainglorious-022` | Sorrow Blade | ok | ok | ok | ok |\n- | `vainglorious-023` | Bonesaw | ok | ok | ok | ok |\n- | `vainglorious-024` | Breaking Point | ok | cast now \"Mind snapped!\" (was shared) | ok | ok |\n- | `vainglorious-025` | Tornado Trigger | ok | ok | ok | list base \"a unit\" vs \u00a78.16 \"a unit of yours\"; list radiant omits the Aura: Crit +25 line |\n- | `vainglorious-026` | Tyrant's Monocle | ok | ok | ok | ok |\n- | `vainglorious-027` | Lucky Strike | ok | ok | ok | ok |\n- | `vainglorious-028` | Tension Bow | ok | ok | ok | ok |\n- | `vainglorious-029` | Serpent Mask | ok | cast now \"One more sip.\" (was shared) | ok | list omits \"random\" (a card vs a random card) |\n- | `vainglorious-030` | Thieves Gloves | ok | cast now \"Yoink!\" (was shared) | ok | ok |\n- | `vainglorious-031` | VG Flare | ok | ok | ok | ok |\n- | `vainglorious-032` | Halcyon Potion | ok | ok | ok | ok |\n- | `vainglorious-033` | Glaive | ok | ok | ok | ok |\n- | `vainglorious-034` | Taka | ok | play now \"Bite unseen!\" (was shared) | ok | ok |\n- | `vainglorious-035` | Grumpjaw | ok | now \"Tummy rumbles.\" / \"In one gulp!\" / \"Tummy ache.\" (all shared) | ok | ok |\n- | `vainglorious-036` | Tanyay | ok | ok | ok | ok |\n- | `vainglorious-037` | Ardan | ok | ok | ok | ok |\n- | `vainglorious-038` | Miho | ok | ok | ok | ok |\n- | `vainglorious-039` | Coldlight Joracle | ok | ok | ok | ok |\n- | `vainglorious-040` | Alpha | ok | ok | ok | ok |\n- | `vainglorious-041` | Flare Gun | ok | cast now \"Signal sent!\" (was shared) | ok | list \"Activate 1\" vs \u00a78.16 \"Activate\" |\n- | `vainglorious-042` | Storm Crown | ok | ok | ok | ok |\n- | `vainglorious-043` | Shiversteel | ok | cast now \"Stay frosty!\" (was shared) | ok | ok |\n- | `vainglorious-044` | Catherine | ok | ok | ok | ok |\n- | `vainglorious-045` | Twilight Drake | ok | ok | ok | ok |\n- Tests (all green): `cargo test -p jackioh-tools --test export_card_text` (10 passed; first run rewrote the sidecar, second green), `cargo test -p jackioh-cards flavour` (4 passed) and `chinese` (18 passed), `pnpm --dir apps/web test src/audio/voice-lines.test.ts src/audio/voiceData.test.ts` (92 pas\u2026\n- Decisions the issue didn't settle: I rewrote the 18 shared voice lines even though the enforced uniqueness tests exempt sets outside the baseline (Vainglorious included), because the plan demands uniqueness and the replacements were low-risk; rejected leaving them. Each replacement is \u22644 words, cha\u2026\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-8002 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-8002/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files\n- muse: stopping 1 background process still running after the run ended"
       },
       "issue": 8002,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-18T10:14:20Z",
         "from_run": "50264827639",
         "gates": [
           {
@@ -62716,7 +62721,14 @@
         "source": "build",
         "until": "2026-12-18T10:42:50Z"
       },
+      "pending_request": false,
+      "provider": "muse-4",
       "queued_at": "2026-12-18T10:12:50Z",
+      "run_id": "pending:4bd8242c-1797588805",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-18T10:14:20Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "muse",
@@ -62730,9 +62742,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-18T10:09:01Z",
+    "at": "2026-12-18T10:14:20Z",
     "url": "",
-    "what": "suggestions (ai) on muse-2"
+    "what": "review #8243 on muse-4"
   },
   "last_sweep": {
     "at": "2026-12-18T10:00:52Z",
