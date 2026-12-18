@@ -60329,7 +60329,7 @@
       "pending_request": false,
       "provider": "claude-4",
       "queued_at": "2026-12-18T08:31:43Z",
-      "run_id": "pending:96447af5-1797582742",
+      "run_id": "50257821996",
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-18T08:33:05Z",
       "stop_requested": false,
