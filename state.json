@@ -63800,23 +63800,10 @@
       "kind": "review",
       "last_findings": [],
       "live": "reviewing",
-      "main_red": {
-        "early": true,
-        "failed": "CI's required job(s) `rust (test tools, wasm 2/3)` failed on `e3bc54f7986c`, so I stopped the rest of its run early (#2948)",
-        "jobs": [
-          "rust (test tools, wasm 2/3)"
-        ],
-        "main_run": 50366046585,
-        "main_run_url": "https://github.com/Jlore-Studios/JackiOh/actions/runs/50366046585",
-        "on_head": true,
-        "pr_attempt": 1,
-        "pr_run": 50370379723,
-        "pr_run_url": "https://github.com/Jlore-Studios/JackiOh/actions/runs/50370379723",
-        "sha": "e3bc54f7986cc3fde542d72260092ca858faa7ca",
-        "since": "2026-12-18T19:42:11Z",
-        "steps": [
-          "the tests"
-        ]
+      "main_red_rerun": {
+        "attempt": 1,
+        "run": 50370379723,
+        "sha": "e3bc54f7986cc3fde542d72260092ca858faa7ca"
       },
       "merge_owner": "muse-3",
       "pending_request": false,
