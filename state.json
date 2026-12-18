@@ -64900,11 +64900,11 @@
       "action": "build",
       "asks": [],
       "difficulty_by": {
-        "at": "2026-12-18T17:59:22Z",
+        "at": "2026-12-18T18:48:02Z",
         "difficulty": "hard",
-        "provider": "muse-2",
-        "tier": "medium",
-        "why": "Rule 2 (The AI: its decisions or its search, crates/ai/src/) decides it because the change touches crates/ai/src/sweep.rs"
+        "provider": "claude-3",
+        "tier": "strong",
+        "why": "Rule 2 (The AI): the change is in crates/ai/src/sweep.rs, the AI's shadow-ban sweep, and adds a ruling that amends R2425000 and R8153000"
       },
       "failures": 0,
       "forced": false,
