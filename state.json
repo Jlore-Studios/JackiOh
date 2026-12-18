@@ -52853,6 +52853,7 @@
         "question": "An all-clean review produces no diff, but an empty branch cannot merge. What should happen to #8005?",
         "why": "the three-source check plus the full contract test run both come back clean, so a patch would be churn, while the filled table preserves the review's value for the tracker."
       },
+      "died": 0,
       "file_wait": {
         "behind": [
           8243
@@ -52868,6 +52869,7 @@
         "since": "2026-12-18T09:18:57Z",
         "why": "it waited 120 minutes behind #8243, the most an item waits for files it shares (`hold_minutes`), so it is built anyway"
       },
+      "forced": false,
       "handoff": {
         "at": "2026-12-18T09:01:52Z",
         "family": "claude",
@@ -52877,6 +52879,7 @@
         "reason": "planned on sonnet",
         "trail": "- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8005; ls; ls .bot-plan.md 2>&1; grep -n \\\"^## \\\\|^### \\\" docs/ADDING_CARDS.md | head -60; ls crates/cards; grep -n \\\"vainglorious-13[5-9]\\\\|vainglori\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8005; sed -n 1,75p docs/ADDING_CARDS.md; sed -n 14660,14700p crates/cards/card-text.yaml; ls crates/cards/tests crates/cards/patches | head -30; ls a\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8005; sed -n 1,80p apps/web/src/writing.test.ts; sed -n 1,60p crates/cards/card-text.yaml; ls crates/tools/tests | head -50; git log --oneline -5 -- \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8005; sed -n 14668,15120p crates/cards/card-text.yaml\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8005; head -c 1500 crates/cards/catalog.json; echo; grep -n \\\"vainglorious-136\\\\b\\\" crates/cards/catalog.json | head -3; grep -n \\\"vainglorious-136\\\\\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8005; mkdir -p /tmp/s; cat > /tmp/s/a.py <<'EOF'\\nimport json,re,sys\\ncat=json.load(open('crates/cards/catalog.json'))\\nids=[k for k in cat if k.star\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8005; awk '/\\\"vainglorious-136\\\"/{f=1} /\\\"vainglorious-181\\\"/{f=0} f' apps/web/src/audio/card-audio.json5 | cut -c1-400\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8005; grep -n \\\"136\\\\|Shoe Seller\\\" JackiOh_Vainglorious_Cards.md | head; grep -n \\\"^| 13[5-7]\\\\|^| 180\\\" spec/08-catalog/8.16-vainglorious.md | cut \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8005; python3 -I - <<'EOF'\\nimport re\\nt=open('JackiOh_Vainglorious_Cards.md').read()\\nparts=re.split(r'\\\\n(?=\\\\*\\\\*\\\\(\\\\d+\\\\))',t)\\nout={}\\nfor p in\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8005; python3 -I - <<'EOF'\\nimport json\\nt=json.load(open('crates/cards/chinese-terms.json'))\\nprint(list(t.keys()))\\nfor sec,v in t.items():\\n if se\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8005; for w in Tribute Heroic Mighty Disciple Marketplace Halcyon \\\"Crystal Infusion\\\" \\\"Weapon Infusion\\\" Boots Credits \\\"Dormant\\\" \\\"Minion\\\" \\\"Los\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8005; python3 -I - <<'EOF'\\nimport re,collections\\nt=open('crates/cards/card-text.yaml',encoding='utf8').read()\\nfl=re.findall(r'^(\\\\S+): #.*\\\\n flav\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8005; python3 -I - <<'EOF'\\nimport re,collections\\nt=open('crates/cards/card-text.yaml',encoding='utf8').read()\\nfl=re.findall(r'^(\\\\S+): #.*\\\\n flav\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8005; sed -n 377,420p docs/ADDING_CARDS.md | cut -c1-600; ls apps/web/src/audio | head -30; git show --stat HEAD~0 --format=%s | head -3; git show --\u2026\n- Write: {\"file_path\": \"/home/runner/work/_temp/work/item-8005/.bot-plan.md\", \"content\": \"## Decisions\\n\\n- **Scope is words only.** The edits are `crates/cards/card-text.yaml` entries `vainglorious-136` \\u20\u2026\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-8005/.bot-plan.md\", \"old_string\": \"(#14440 and #14532 do the same)\", \"new_string\": \"(the entries at `card-text.yaml` lines 14440\u2026\n- said: Planned."
       },
+      "interruptions": 0,
       "kind": "build",
       "last_findings": [],
       "live": "building",
