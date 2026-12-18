@@ -52427,9 +52427,9 @@
       "question": "Shall the next pass continue the same resume until the 200-deal tally exists, or stop the screen?",
       "queued_at": "2026-12-18T04:56:15Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "50222705517",
+      "run_id": "pending:55ce7d94-1797569774",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-18T04:10:46Z",
+      "started_at": "2026-12-18T04:57:05Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -59981,9 +59981,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-18T04:52:44Z",
+    "at": "2026-12-18T04:57:05Z",
     "url": "",
-    "what": "review #8196 on muse-4"
+    "what": "build #7976 on muse-1"
   },
   "last_sweep": {
     "at": "2026-12-18T04:41:55Z",
