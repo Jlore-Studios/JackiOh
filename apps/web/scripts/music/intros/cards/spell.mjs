@@ -271,4 +271,30 @@ export const CARDS = [
     // A datacenter nobody approved, Claude's Datacenter itself, built by force: its racket's street band, the tonic hammered in like piles and the band stepping round the site.
     tune: { tonic: "E", mode: "minor", bpm: 132, prog: PROG.minor, melody: [[0, 0.5], [0, 0.5], [0, 0.5], [4, 0.5], [0, 0.5], [0, 0.5], [5, 1], [4, 1], [2, 0.5], [1, 0.5], [0, 2]] },
   },
+  // ---- Vainglorious (#8012): themed by hand, the comment over each row saying how ----
+  {
+    card: "vainglorious-054-1", family: "hymn", name: "Harmony Note", set: "Vainglorious", type: "Spell", tags: ["Token"], rarity: "Legendary",
+    // A Note that heals the allies and armors them: the choir sings it plain and warm, rising a step at a time and settling on E.
+    tune: { tonic: "E", mode: "major", bpm: 100, prog: PROG.major, melody: [[0, 1], [2, 0.5], [4, 0.5], [5, 1], [4, 1], [2, 0.5], [4, 0.5], [2, 1], [0, 2]] },
+  },
+  {
+    card: "vainglorious-054-2", family: "hymn", name: "Discord Note", set: "Vainglorious", type: "Spell", tags: ["Token"], rarity: "Legendary",
+    // Harmony's other face, a Note that strikes every enemy: no tag names a family, so it stays with its pair in the hymn family, sung sour in C phrygian, the choir worrying a semitone before it falls.
+    tune: { tonic: "C", mode: "phrygian", bpm: 108, prog: PROG.phrygian, melody: [[0, 0.5], [1, 0.5], [0, 0.5], [1, 0.5], [3, 1], [1, 1], [3, 1], [1, 0.5], [-1, 0.5], [0, 2]] },
+  },
+  {
+    card: "vainglorious-080-3", family: "workshop", name: "Mechanic Break mk1", set: "Vainglorious", type: "Spell", tags: ["Token"], rarity: "Mythic",
+    // The first gadget, one effect fixed at random as it is built: a small bench tune stepping up a third at a time, in D-flat major.
+    tune: { tonic: "Db", mode: "major", bpm: 140, prog: PROG.major, melody: [[0, 0.5], [2, 0.5], [4, 0.5], [2, 0.5], [4, 1], [7, 1], [4, 0.5], [2, 0.5], [4, 0.5], [0, 0.5], [2, 0.5], [-1, 0.5], [0, 1]] },
+  },
+  {
+    card: "vainglorious-080-4", family: "workshop", name: "Mechanic Break mk2", set: "Vainglorious", type: "Spell", tags: ["Token"], rarity: "Mythic",
+    // The second gadget, the first one's bench tune made grander: it leaps to the octave's neighbour and settles slower, in G-flat lydian.
+    tune: { tonic: "Gb", mode: "lydian", bpm: 124, prog: PROG.lydian, melody: [[0, 0.5], [4, 0.5], [7, 0.5], [4, 0.5], [9, 1], [7, 1], [5, 1], [4, 0.5], [2, 0.5], [0, 2]] },
+  },
+  {
+    card: "vainglorious-080-5", family: "workshop", name: "Mechanic Break mk3", set: "Vainglorious", type: "Spell", tags: ["Token"], rarity: "Mythic",
+    // The third gadget, the finest: the music box runs up in sixteenths to the seventh before the bench closes, in A-flat mixolydian.
+    tune: { tonic: "Ab", mode: "mixolydian", bpm: 132, prog: PROG.mixolydian, melody: [[0, 0.25], [2, 0.25], [4, 0.25], [7, 0.25], [9, 0.5], [7, 0.5], [11, 0.5], [9, 0.5], [7, 1], [9, 0.5], [7, 0.5], [4, 1], [2, 0.5], [0, 1.5]] },
+  },
 ];

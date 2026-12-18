@@ -62,4 +62,11 @@ export const CARDS = [
   { card: "felinorsvshumans-046", family: "human", sub: "jester", name: "Manifestor", set: "Felinors vs Humans", type: "Unit", tags: [], rarity: "Legendary" },
   // Tagged Human: a sage who copies every Spell cast into its deck, the scholar's chamber strings.
   { card: "felinorsvshumans-099", family: "human", sub: "scholar", name: "Jlorewalker Cho", set: "Felinors vs Humans", type: "Unit", tags: [], rarity: "Legendary" },
+  // ---- Vainglorious (#8012): derived ----
+  // Tagged Human, a bard of Notes: the scholar's chamber strings.
+  { card: "vainglorious-054", family: "human", sub: "scholar", name: "Viola", set: "Vainglorious", type: "Unit", tags: ["Human", "Heroic"], rarity: "Legendary" },
+  // Tagged Human and Acclaimed, Yile's shape from Felinors vs Humans: the jester's oom-pah, kept for the whole chain.
+  { card: "vainglorious-080", family: "human", sub: "jester", name: "Yile, Mechanical Anomaly", set: "Vainglorious", type: "Unit", tags: ["Human", "Acclaimed", "Catalyst"], rarity: "Mythic" },
+  { card: "vainglorious-080-1", family: "human", sub: "jester", name: "Yile, Mechanical Anomaly Prime", set: "Vainglorious", type: "Unit", tags: ["Human", "Acclaimed", "Prime", "Token"], rarity: "Mythic" },
+  { card: "vainglorious-080-2", family: "human", sub: "jester", name: "Yile, Mechanical Anomaly Prime Prime", set: "Vainglorious", type: "Unit", tags: ["Human", "Acclaimed", "Prime", "Token"], rarity: "Mythic" },
 ];
