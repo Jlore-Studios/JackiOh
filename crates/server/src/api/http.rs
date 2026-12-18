@@ -1638,15 +1638,30 @@ mod tests {
         )
         .expect_err("`?count=0` is refused");
         assert_eq!(refused.message, "count must be at least 1");
-        // Notifications' `?before=`/`?limit=`: the name is quoted, and one text covers both.
-        for name in ["before", "limit"] {
-            let message = format!("\"{name}\" must be a whole number from 1 to {}", i64::MAX);
-            for raw in ["abc", "0"] {
-                let req = req_with(&[(name, raw)]);
-                let refused = query_number::<i64>(&req, name, 1, i64::MAX, &message, &message)
-                    .expect_err("a bad value is refused");
-                assert_eq!(refused.message, message, "for `?{name}={raw}`");
-            }
+        // Notifications' `?before=`: names a notification's id for parse and range failures alike.
+        for raw in ["abc", "0"] {
+            let req = req_with(&[("before", raw)]);
+            let refused = query_number::<i64>(
+                &req,
+                "before",
+                1,
+                i64::MAX,
+                "\"before\" must be a notification's id",
+                "\"before\" must be a notification's id",
+            )
+            .expect_err("a bad value is refused");
+            assert_eq!(
+                refused.message, "\"before\" must be a notification's id",
+                "for `?before={raw}`"
+            );
+        }
+        // Notifications' `?limit=`: the name is quoted, and one text covers both.
+        let message = format!("\"limit\" must be a whole number from 1 to {}", i64::MAX);
+        for raw in ["abc", "0"] {
+            let req = req_with(&[("limit", raw)]);
+            let refused = query_number::<i64>(&req, "limit", 1, i64::MAX, &message, &message)
+                .expect_err("a bad value is refused");
+            assert_eq!(refused.message, message, "for `?limit={raw}`");
         }
         // The audit's `?before_id=`: unquoted, no range.
         let req = req_with(&[("before_id", "x")]);
