@@ -12,9 +12,15 @@ import { patchTestid } from "../patches/testids.ts";
 import { sourceFromData, type PatchSource, type Snapshot } from "../patches/source.ts";
 import StatsRoute from "../routes/stats.tsx";
 import { at, meBody, signIn } from "../test/stubServer.ts";
+import { aiCompetence } from "../wasm/index.ts";
 import { statsTestid } from "./testids.ts";
 
 const SLOW = { timeout: 10_000 } as const;
+
+/** R8228000: a card's AI competence as a cell prints it. */
+const aiText = (id: string): string => `${aiCompetence(id)!.percent}%`;
+const AI_CORE_001 = aiText("core-001");
+const AI_CORE_003 = aiText("core-003");
 
 const json = (body: unknown): Response => new Response(JSON.stringify(body), { status: 200 });
 
@@ -196,6 +202,7 @@ describe("R4680000 the Experimental tab's Versions view", () => {
       "Adjusted ↓",
       "Decisiveness",
       "Win rate",
+      "AI competence",
       "Play rate",
       "Since",
       "Iteration",]);
@@ -205,10 +212,10 @@ describe("R4680000 the Experimental tab's Versions view", () => {
     expect(rowsOf(table)).toEqual({
       ids: [`${CARD}~v0.1.0`, `${CARD}~v0.1.5`, `${CARD}~v0.2.0`, "core-003~v0.2.0"],
       cells: [
-        [String(LIVE_COST + 2), "Ember Pup", "900", "S", "61.0%", "—", "—", "—", "v0.1.0 – v0.1.4 across 1 patch", "v1"],
-        [String(LIVE_COST + 1), "Spark Pup", "300", "B", "52.0%", "—", "—", "—", "v0.1.5 – v0.1.9 across 2 patches", "v2"],
-        ["1", "Spark Pup", "140", "B", "51.2%", "—", "—", "—", "v0.2.0 – live across 3 patches", "v3"],
-        ["2", "Aqua Warden", "60", "F", "45.5%", "—", "—", "—", "v0.2.0 – live across 1 patch", "v1"],
+        [String(LIVE_COST + 2), "Ember Pup", "900", "S", "61.0%", "—", "—", AI_CORE_001, "—", "v0.1.0 – v0.1.4 across 1 patch", "v1"],
+        [String(LIVE_COST + 1), "Spark Pup", "300", "B", "52.0%", "—", "—", AI_CORE_001, "—", "v0.1.5 – v0.1.9 across 2 patches", "v2"],
+        ["1", "Spark Pup", "140", "B", "51.2%", "—", "—", AI_CORE_001, "—", "v0.2.0 – live across 3 patches", "v3"],
+        ["2", "Aqua Warden", "60", "F", "45.5%", "—", "—", AI_CORE_003, "—", "v0.2.0 – live across 1 patch", "v1"],
       ],
     });
     // The live ones are marked, read the Cards tab's cost and rarity, and load no catalog; the old ones wear their own rarity.
@@ -225,6 +232,37 @@ describe("R4680000 the Experimental tab's Versions view", () => {
     const oldest = grid.querySelector<HTMLElement>(`li[data-version-id="${CARD}~v0.1.0"]`)!;
     expect(within(oldest).getByRole("button", { name: "Ember Pup, v0.1.0 – v0.1.4" })).toHaveTextContent("Ember Pup");
     expect(within(oldest).getByTestId(statsTestid.versionsSpan)).toHaveTextContent("v0.1.0 – v0.1.4 across 1 patch");
+  });
+
+  it("R8228000 Versions shows the card's current competence on every row of a card, and sorts by it", async () => {
+    at("/stats?tab=experimental&experimental=versions");
+    serve();
+    renderStats();
+    const table = await screen.findByTestId(statsTestid.versionsTable, undefined, SLOW);
+    await waitFor(() => expect(rowsOf(table).ids).toHaveLength(4), SLOW);
+    const cells = (id: string): string[] =>
+      [...table.querySelectorAll<HTMLElement>(`tbody tr[data-card-id="${id}"]`)].map(
+        (tr) => within(tr).getByTestId(statsTestid.aiCompetenceCell).textContent ?? "",
+      );
+    // Three versions of one card, each its own row, none with a figure of its own: the card's.
+    expect(cells(CARD)).toEqual([AI_CORE_001, AI_CORE_001, AI_CORE_001]);
+    expect(cells("core-003")).toEqual([AI_CORE_003]);
+    expect(AI_CORE_001).toMatch(/^\d+%$/);
+    expect(AI_CORE_001).not.toBe(AI_CORE_003);
+    expect(within(table).getByRole("columnheader", { name: /^AI competence/ })).toHaveAttribute("title", expect.stringMatching(/^AI competence/));
+
+    // Highest first on the first press, the card's figure not the version's (an id that names no card has none).
+    const percent = (id: string): number => aiCompetence(id)!.percent;
+    const [top, bottom] = percent(CARD) > percent("core-003") ? [CARD, "core-003"] : ["core-003", CARD];
+    fireEvent.click(within(table).getByRole("columnheader", { name: /^AI competence/ }));
+    await waitFor(() => expect(address().get("sort")).toBe("aiCompetence"), SLOW);
+    const cardsInOrder = (): (string | null)[] => [...table.querySelectorAll("tbody tr")].map((tr) => tr.getAttribute("data-card-id"));
+    const topRows = top === CARD ? [CARD, CARD, CARD] : ["core-003"];
+    const bottomRows = bottom === CARD ? [CARD, CARD, CARD] : ["core-003"];
+    expect(cardsInOrder()).toEqual([...topRows, ...bottomRows]);
+    fireEvent.click(within(table).getByRole("columnheader", { name: /^AI competence/ }));
+    await waitFor(() => expect(address().get("dir")).toBe("asc"), SLOW);
+    expect(cardsInOrder()).toEqual([...bottomRows, ...topRows]);
   });
 
   it("R4680000 R7324002 Past versions only, one pressed switch kept in the address, leaves the live versions out", async () => {
