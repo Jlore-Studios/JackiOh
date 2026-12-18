@@ -10,7 +10,7 @@ import Board from "./Board.tsx";
 import { TURN_PLATE_QUERY } from "./config.ts";
 import { NO_HIGHLIGHT, testid, type Highlight } from "./contract.ts";
 import { fullBoardView } from "../test/fixtures.ts";
-import { stubPhoneBar, stubTurnPlate } from "../test/phoneBar.ts";
+import { stubPhoneBar, stubPhonePortrait, stubTurnPlate } from "../test/phoneBar.ts";
 import { readSheet } from "../test/setup.ts";
 
 const LEGAL: Highlight = { legal: new Set([testid.endTurn, testid.offerDraw, testid.concede]), selected: new Set() };
@@ -90,6 +90,48 @@ describe("R7329000 the side column", () => {
   it("R7329000 no note, no line: the plate draws none for a route that passes nothing", () => {
     render(<Board view={fullBoardView()} highlight={LEGAL} />);
     expect(bar().querySelector(".turn-plate-note")).toBeNull();
+  });
+
+  it("#7906 upright on a phone the status line and the note float over the opponent's hand in `.board-float`, and the bar, which ⋯'s menu opens from, keeps neither", () => {
+    restore.push(stubPhonePortrait(true));
+    render(
+      <Board
+        view={fullBoardView()}
+        highlight={LEGAL}
+        matchStatus={<span data-testid="route-status">Modifiers</span>}
+        turnNote={<span data-testid="route-note">AI is thinking…</span>}
+      />,
+    );
+
+    const float = screen.getByTestId(testid.board).querySelector(":scope > .board-float");
+    expect(float?.firstElementChild).toHaveClass("board-status");
+    expect(float?.lastElementChild).toHaveClass("turn-plate-note");
+    expect(float).toContainElement(screen.getByTestId("route-status"));
+    expect(float).toContainElement(screen.getByTestId("route-note"));
+    expect(bar().querySelector(".board-status, .turn-plate-note")).toBeNull();
+    // The bar is still the box the menu and the shop are placed in: a phone's block never takes its `position` away.
+    const portrait = block(readSheet("src/game/board.css"), "(max-width: 600px)");
+    expect(portrait).toMatch(/\.board > \.board-float\s*\{[^}]*position:\s*absolute;/);
+    expect(portrait).not.toMatch(/\.control-bar\s*\{[^}]*position:\s*static/);
+  });
+
+  it("#7906 the rail's one row holds only on a tablet and a phone held upright, spares a replay's toolbar, and cuts no #990 rank line", () => {
+    const css = readSheet("src/game/board.css");
+    const at = css.indexOf("@media (max-width: 600px) and (orientation: portrait),");
+    expect(at, "the one-row rule's own media query").toBeGreaterThan(-1);
+    const query = css.slice(at, css.indexOf("{", at));
+    expect(query).not.toMatch(/min-width:\s*1025px|orientation:\s*landscape/);
+    const rules = [...css.slice(at, css.indexOf("\n}\n", css.indexOf("white-space: nowrap", at))).matchAll(/^ {2}([^{}@]+)\{([^{}]*)\}/gm)];
+    const cutting = rules.filter(([, , body]) => /text-overflow|white-space:\s*nowrap|flex-wrap:\s*nowrap/.test(body ?? ""));
+    expect(cutting.length).toBeGreaterThanOrEqual(2);
+    for (const [, selector] of cutting) {
+      expect(selector).toContain('.game[data-replay="true"] .board-rail');
+    }
+    // The cutting rule names the rank line out, so no specificity can undo #990's wrap.
+    const lines = cutting.find(([, , body]) => /text-overflow/.test(body ?? ""));
+    expect(lines?.[1]).toMatch(/> :not\([^)]*\.match-ranks[^)]*\)\s*$/);
+    const outside = css.slice(0, at) + css.slice(css.indexOf("\n}\n", at));
+    expect(outside).not.toMatch(/\.control-bar > \.board-rail[^{]*\{[^}]*text-overflow/);
   });
 
   it("R7329000 nothing that ends the game sits beside End turn: Offer draw and Concede are rows of ⋯'s closed menu, Concede last and drawn as the act that cannot be taken back, on a desktop as on a phone", () => {

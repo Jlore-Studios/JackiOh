@@ -32,6 +32,7 @@ trap backrow. This file binds every agent, not only Claude.
   Terraform) and `bot/go/README.md` (the bots' harness). Also: `docs/issues-and-patches.md` (titles, labels,
   patch and ruling numbers), `docs/architecture.md`, `training/README.md` and `docs/v0.3.0/SURFACE.md` (every
   boundary between the crates and the client). Read `docs/repository-secrets.md` before you ask for a secret.
+- `CONTRIBUTING.md` is the short form of `docs/issues-and-patches.md`, and it sets American English (#2445).
 - The designer's source notes (`JackiOh_*.md`, `ARCHITECTURE-CCG.md`, the design briefs `docs/*-set*.md`) are
   what REVIEW Part A checks the spec against; read them only when the task is about them.
 
@@ -69,14 +70,15 @@ trap backrow. This file binds every agent, not only Claude.
 7. The client sends intent and renders `viewFor` (the engine's `view_for`); it never enforces rules and never
    sees hidden information.
 8. Before a set ships (a `tier:major` pull request), a separate session runs `REVIEW.md` and its report is
-   attached to the pull request.
+   attached to the pull request, because its Part B audits the code against the spec and fixes nothing.
 9. Every number is a named constant: rules numbers in `crates/engine/src/config.rs` (BUILD §2, the "decide"
    rulings included), server numbers in `crates/server/src/config.rs`, the AI's in `crates/ai/src/`
    (`config.rs` and its modules' constants), the dungeon run's in `crates/run/src/config.rs`, the shared logic's in `crates/shared/src/config.rs`
    (the server re-exports the ones its code or `serverConfig.ts` name). The client
    restates none: it reads the engine's and the server's (the shared ones it re-exports among them) from the
    generated `apps/web/src/wire/engineConfig.ts` and `serverConfig.ts`, the AI's, the run's and the shared logic's from the WebAssembly module, and names only its own numbers.
-10. Before any card work (adding, changing or removing a card), read `docs/ADDING_CARDS.md`.
+10. Before any card work (adding, changing or removing a card), read `docs/ADDING_CARDS.md`: its §1 lists
+    the files a card change touches, in order, and which gate fails without each.
 11. An agent that opens an issue gives it one `difficulty:*` label by `docs/issues-and-patches.md` (How hard
     it is): **hard** for engine rules, the AI, design across crates, a migration, or about 40 files or more,
     **medium** for the rest. Torn between two, take the harder; when you cannot judge it, leave it off and
@@ -116,7 +118,7 @@ cargo jackioh patches check        # every catalog change claimed by exactly one
 cargo jackioh spec check           # rule 3: ruling notes vs proving tests vs R-ids cited in code
 cargo jackioh spec next <N>        # rule 3: the lowest ruling id free in issue N's block
 cargo jackioh fuzz --seeds 200     # CI's fuzz gate: random-policy games with replay hashing; --handicap for the handicapped wave, --duos for co-op games (§13); --from <seed> --seeds 1 replays one failing seed
-cargo jackioh classify --base origin/main [--parent-bin <path>] [--claims]   # what the change does: its kind, tier and the cards that play differently (R1365000); --claims holds the fragments to it, as CI's `rust (classify)` does (R1370000)
+cargo jackioh classify --base origin/main [--parent-bin <path>] [--claims]   # what the change does: its kind, tier and the cards that play differently (R1365000); --claims holds the fragments to it, as CI's `rust (classify)` does (R1370000); run it with --claims before you push, and with --parent-bin (a build of the base's `jackioh`) when it asks for one
 sh scripts/mutants.sh --in-diff    # cargo-mutants on the lines the branch changed since origin/main: does a test fail when each is wrong (#3490); fails on a survivor
 sh scripts/build-wasm.sh           # the engine as WebAssembly into apps/web/src/wasm/pkg (the web's dev, build, build:e2e and test run it first)
 pnpm --dir apps/web dev            # http://localhost:5173: hotseat at /dev/hotseat, the AI at /practice
@@ -166,8 +168,6 @@ built client while you edit; a plain `build` strips `window.__jackioh` and every
   (`infra/github.tf`). Pull requests land through its merge queue: merge `main` into one only when GitHub
   shows a conflict or the queue took it out, and turn auto-merge on once it is ready. A run that shows
   "Waiting" is held by the runner gate (`bot/README.md`, The runner gate).
-- Run `cargo jackioh classify --base origin/main --claims` before pushing, as a pull request's `rust (classify)`
-  does, with `--parent-bin <path>` (a build of the base's `jackioh`) when it asks for one.
 - A pull request runs only the jobs that read what it changes (`scripts/ci-scope.sh`'s header): a file a test
   newly reads from outside its crate goes in the script's map in the same pull request, and a path joins its
   skip list only with proof that nothing in `crates/`, `apps/`, `e2e/` or `spec/` reads it.

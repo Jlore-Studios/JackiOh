@@ -249,7 +249,6 @@ const PILL_RULES: string[] = [
   "fx/fx.css: .takeover-art-rack-cane",
   "fx/fx.css: .takeover-art-strand",
   "game/activate.css: .board .activate-control",
-  'game/animations.css: [data-testid="result-overlay"][data-form="chip"]',
   "game/board.css: .choices-truncated-badge",
   "game/board.css: .hero button.modifier-badge",
   "game/board.css: .hero-health, .hero-armor, .hero-jade, .hero-credits",

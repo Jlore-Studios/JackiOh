@@ -16,7 +16,8 @@
 // says its data is still being collected (R3324000). The header names the current patch (R3324001) and how long ago
 // the figures loaded (R5481000, R7324003), and the patch they were collected on while it is another (R3447000).
 // R7324000: a dev account also gets the Experimental tab, Decisiveness, Win rate and an Advanced disclosure for the
-// rest (R1994000's games panel among them). R7324001: every card shows its AI competence. The
+// rest (R1994000's games panel among them). R7324001: every card shows its AI competence,
+// R8228000: and so does every Experimental row. The
 // Tokens tab holds the cards made during a game, the Tokens and the Other created cards, two sections that share
 // no row and show the deck table's columns, opening a row's drill-down as a deck row does, under the Cards tab's
 // filters (R2089000, R2370000, R3184002, R3324002, R4155000, R4279001); R4083000: Tier and Adjusted alone, sorted,
@@ -91,7 +92,6 @@ import {
   PLAYER_SEARCH_DEBOUNCE_MS,
   ROLLED_SHARE_DIGITS,
   SET_STATS_DIGITS,
-  SET_STATS_OUTLIER_Z,
   WIN_RATE_RANGE_DIGITS,
 } from "../stats/config.ts";
 import { competenceText, competenceTitle } from "../stats/CardStatsBlock.tsx";
@@ -116,7 +116,7 @@ import {
 import { PlainCard, PlainTextButton, readPlainText, usePlainText } from "../stats/PlainText.tsx";
 import { RangeText, TierFitText } from "../stats/RangeText.tsx";
 import { RUNNING_SORT_COLUMNS, RunningPanel, runningRows, runningSortOf, versionRows } from "../stats/RunningPanel.tsx";
-import { changes, leaders, outliers, setRows, type RatedCard } from "../stats/sets.ts";
+import { changes, leaders, setRows, type RatedCard } from "../stats/sets.ts";
 import { StatsSwitch } from "../stats/StatsSwitch.tsx";
 import { TableScroll } from "../stats/TableScroll.tsx";
 import { statsTestid } from "../stats/testids.ts";
@@ -1574,10 +1574,6 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
     () => changes(sets, setsPrevious ? setRows(setsPrevious.cards, setsPrevious.minSample) : []),
     [sets, setsPrevious],
   );
-  const setOutliers = useMemo(
-    () => (setsData ? outliers(setsData.cards, setsMinSample) : { strongest: [], weakest: [] }),
-    [setsData, setsMinSample],
-  );
 
   const keywordOptions = useMemo(() => {
     const present = new Set<KeywordKind>();
@@ -2748,8 +2744,6 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
                         </th>
                         <th scope="col" className="stats-th">{t("Best card")}</th>
                         <th scope="col" className="stats-th">{t("Worst card")}</th>
-                        <th scope="col" className="stats-th">{t("Strong")}</th>
-                        <th scope="col" className="stats-th">{t("Weak")}</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -2811,57 +2805,12 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
                             </td>
                             <td className="stats-td">{cardCell(row.best)}</td>
                             <td className="stats-td">{cardCell(row.worst)}</td>
-                            <td className="stats-td">{formatNumber(row.strong)}</td>
-                            <td className="stats-td">{formatNumber(row.weak)}</td>
                           </tr>
                         );
                       })}
                     </tbody>
                   </table>
                 </TableScroll>
-                <div className="stats-sets-outliers" data-testid={statsTestid.setsOutliers}>
-                  {(
-                    [
-                      ["strongest", t("Strongest cards"), setOutliers.strongest],
-                      ["weakest", t("Weakest cards"), setOutliers.weakest],
-                    ] as const
-                  ).map(([key, title, list]) => (
-                    <section key={key} className="stats-sets-outlier-list" aria-label={title}>
-                      <h2 className="stats-sets-outlier-title">{title}</h2>
-                      {list.length === 0 ? (
-                        <p className="stats-empty-sub">
-                          {t("No card is {z} margins or more from 50% yet.", { z: SET_STATS_OUTLIER_Z })}
-                        </p>
-                      ) : (
-                        <ol className="stats-sets-outlier-cards">
-                          {list.map((card) => (
-                            <li key={card.id} data-card-id={card.id}>
-                              <button
-                                type="button"
-                                className="link-button stats-card-name-link"
-                                onClick={(e) => openDrillDown(card.id, e.currentTarget)}
-                              >
-                                {shownName(card.id, card.name)}
-                              </button>{" "}
-                              <span className="stats-sample-hint">
-                                {t("{set} · {rate} over {games} games · {z} margins", {
-                                  set: t(card.set),
-                                  rate: setPercent(card.winRate),
-                                  games: formatNumber(card.games),
-                                  z: formatNumber(card.z, {
-                                    minimumFractionDigits: SET_STATS_DIGITS,
-                                    maximumFractionDigits: SET_STATS_DIGITS,
-                                    signDisplay: "exceptZero",
-                                  }),
-                                })}
-                              </span>
-                            </li>
-                          ))}
-                        </ol>
-                      )}
-                    </section>
-                  ))}
-                </div>
               </>
             )}
           </>
