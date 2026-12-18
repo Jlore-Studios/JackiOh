@@ -58977,6 +58977,13 @@
     "8178": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-18T02:52:33Z",
+        "difficulty": "medium",
+        "provider": "claude-3",
+        "tier": "medium",
+        "why": "Rule 3 (design across crates) and the other four lines do not hold: this is one web file, `Log.tsx`, plus one new test, with no engine, AI, migration or wire change."
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
