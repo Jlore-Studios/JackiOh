@@ -15264,7 +15264,7 @@ vainglorious-193: # Call to Chaos (Glorious Edition)
     base: "一个随机效果：将一张英勇牌置入你的手牌，它为强力且法力值消耗为(0)；将一张光辉英勇牌置入你的手牌，其法力值消耗为(0)；将2张门徒置入你的手牌，其法力值消耗为(0)；用装备填满你的后场；召唤一个临界点和一个克鲁尔，其中一个为光辉；用光辉消耗品填满你的手牌，其法力值消耗为(0)；施放一张随机的法力值消耗为(5)或更高的虚荣之耀牌；踏上一项任务，并将一张Tylannt置入你的手牌；在本局对战的剩余时间内，你的牌拥有暴击+10，并且每当你暴击时，施放一张随机混沌召唤；或者施放一张随机混沌召唤。"
     radiant: "三个不同的随机效果，按所列顺序结算：将一张英勇牌置入你的手牌，它为强力且法力值消耗为(0)；将一张光辉英勇牌置入你的手牌，其法力值消耗为(0)；将2张门徒置入你的手牌，其法力值消耗为(0)；用装备填满你的后场；召唤一个临界点和一个克鲁尔，其中一个为光辉；用光辉消耗品填满你的手牌，其法力值消耗为(0)；施放一张随机的法力值消耗为(5)或更高的虚荣之耀牌；踏上一项任务，并将一张Tylannt置入你的手牌；在本局对战的剩余时间内，你的牌拥有暴击+10，并且每当你暴击时，施放一张随机混沌召唤；或者施放一张随机混沌召唤。"
 vainglorious-194: # Diamond Hands
-  flavour: Down half its blood and still refusing to sell.
+  flavour: Diamond hands never sell, whatever the market does.
   voice:
     cast: Diamond hands, hold!
   zh:
@@ -15322,7 +15322,7 @@ vainglorious-200: # In Pursuit of Arcane Dust
     base: "光环：你手牌中最左边的牌可以被分解，按其类型产生效果：法术施放一张法力值消耗为({spellCost})的随机法术；单位召唤一个突袭衍生物；陷阱使你的对手弃掉{discards}张牌；场地法术将一张幸运币置入你的手牌；场地陷阱使你手牌中的一张随机牌变为光辉；其他类型则随机触发以上效果中的另一项。\n任务：分解12张牌。\n奖励：获得“激活：分解你对手手牌中最左边的牌。”"
     radiant: "光环：你手牌中最左边的牌可以被分解，按其类型产生效果：法术施放一张法力值消耗为({spellCost})的随机法术；单位召唤一个光辉突袭衍生物；陷阱使你的对手弃掉{discards}张牌；场地法术将一张光辉幸运币置入你的手牌；场地陷阱使你手牌中的一张随机牌变为光辉并将其强化{buffs}次；其他类型则随机触发以上效果中的另一项。\n任务：分解8张牌。\n奖励：获得“激活：分解你对手手牌中最左边的牌。”"
 vainglorious-201: # Learning to Spell
-  flavour: Every fallen foe is another word in the vocabulary.
+  flavour: It reads the battlefield the way others read books.
   voice:
     cast: Spell it out!
   zh:
@@ -15524,7 +15524,7 @@ vainglorious-218: # Weighted Trace
     base: "将一张随机痕迹置入你的手牌。它的法力值消耗始终为(0)。"
     radiant: "将一张随机光辉痕迹置入你的手牌。它的法力值消耗始终为(0)。"
 vainglorious-219: # Sovereigns Rise
-  flavour: Wait long enough and the whole map remembers whose side it is on.
+  flavour: Every old banner was only ever waiting to be called.
   voice:
     cast: Sovereigns, rise up!
   zh:
