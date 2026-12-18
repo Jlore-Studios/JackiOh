@@ -62786,9 +62786,11 @@
         "by": "`claude` (strong)",
         "sha": "0aeb55834ce987bb9252a2306731a39de4f2ffad"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-18T10:00:10Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-18T10:46:42Z",
         "family": "claude",
@@ -62798,6 +62800,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md | head -50; cat crates/tools/tests/support.rs; sed -n 15,40p crates/tools/tests/replay.rs; sed -n 100,145p crates/tools/tests/replay.rs\"}\n- Bash: {\"command\": \"sed -n 15,100p crates/tools/tests/replay_check.rs; sed -n 12,25p crates/tools/tests/think.rs; sed -n 15,28p crates/tools/tests/agent.rs; sed -n 620,630p crates/tools/tests/golden.rs; sed\u2026\n- Bash: {\"command\": \"cd crates/tools/tests; grep -n \\\"01-hotseat-full-game.json\\\\|handicap-golden.json\\\\|duos-golden.json\\\" *.rs; grep -n \\\"support\\\" golden.rs | head; grep -n \\\"\\\\bDUOS\\\\b\\\\|\\\\bHANDICAP\\\\b\\\\\u2026\n- Bash: {\"command\": \"python3 -I - <<'EOF'\\nimport re\\ndef sub(path, old, new, count=1):\\n s=open(path).read()\\n assert old in s, (path, old[:40])\\n s=s.replace(old,new,count)\\n open(path,'w').write(s)\\n\\n# s\u2026\n- Bash: {\"command\": \"python3 -I - <<'EOF'\\nimport re\\ndef rw(path, f):\\n s=open(path).read(); s=f(s); open(path,'w').write(s)\\nconsts_block = re.compile(r'/// The hotseat game e2e spec 01 recorded[^\\\\n]*\\\\nc\u2026\n- Bash: {\"command\": \"cargo fmt && git diff --stat | tail -1; cargo clippy -p jackioh-tools --all-targets -- -D warnings 2>&1 | tail -30\", \"timeout\": 600000}\n- Bash: {\"command\": \"cargo test -p jackioh-tools --features jackioh-engine/testkit --test replay --test replay_check --test think --test agent --test golden 2>&1 | grep -E \\\"^test result|FAILED|failed|error|\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the binary-driving integration tests share their fixture paths and handicap input\"} --> The binary-driving integration tests now share one copy of the fixture paths and of the handicap fold input. It's a test-only refactor with no behavior change. The t\u2026"
       },
+      "interruptions": 0,
       "issue": 8231,
       "kind": "review",
       "live": "reviewing",
