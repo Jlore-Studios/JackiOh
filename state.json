@@ -51095,13 +51095,24 @@
       "taken_asks": [],
       "verdict_rounds": 0,
       "votes": {
-        "approvals": [],
+        "approvals": [
+          "claude"
+        ],
         "builder": "claude",
         "built_by": "claude-4",
         "rejections": [],
-        "reviews": [],
+        "reviews": [
+          {
+            "family": "claude",
+            "provider": "claude-8",
+            "run": "50319833621",
+            "tier": "medium"
+          }
+        ],
         "sha": "6175d51d833ecf25a6ec62e5c44f6264114567ea",
-        "tiers": {}
+        "tiers": {
+          "claude": "medium"
+        }
       }
     },
     "7943": {
