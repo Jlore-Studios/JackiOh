@@ -63064,7 +63064,8 @@
     "8252": {
       "owner": "muse-3",
       "owner_since": "2026-12-18T10:55:20Z",
-      "owner_why": "it suggested it (`suggestions.survey_on`)"
+      "owner_why": "it suggested it (`suggestions.survey_on`)",
+      "suggestion": true
     },
     "8253": {
       "owner": "muse-3",
@@ -89527,13 +89528,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-21T04:22:12Z",
-        "number": 4365,
-        "title": "Patch: on touch screens the first tap on an attack target shows the forecast, and only the second tap sends the attack",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-21T04:23:10Z",
         "number": 4364,
         "title": "Patch: axe runs over the live online match board, whose clock, marketplace and match menu the hotseat board never draws",
@@ -90925,6 +90919,13 @@
         "title": "Patch: practice offers a Beginner opponent below Easy, one that starts behind",
         "verdict": "came to nothing",
         "why": "closed unbuilt by a person (not planned)"
+      },
+      {
+        "at": "2026-12-18T10:55:31Z",
+        "number": 8252,
+        "title": "Patch: the remaining hand-rolled storage-JSON reads share the one validated storage read",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
       }
     ],
     "declined": [
