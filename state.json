@@ -64290,15 +64290,15 @@
       "died": 1,
       "kind": "build",
       "live": "building",
-      "owner": "claude-4",
-      "owner_since": "2026-12-18T15:23:04Z",
-      "owner_why": "it took it up",
+      "owner": "claude-7",
+      "owner_since": "2026-12-18T16:58:09Z",
+      "owner_why": "handed off from `claude-4`: `claude-4` its last run could not work (the model job left no result: it failed before the model started (the doctor step, the install or the CLI setup), or it ); it is left alone until 2026-12-18T17:43:15Z",
       "pending_request": false,
-      "provider": "claude-4",
+      "provider": "claude-7",
       "queued_at": "2026-12-18T16:53:15Z",
-      "run_id": "50325827688",
+      "run_id": "pending:3faaa3f3-1797613051",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-18T15:23:04Z",
+      "started_at": "2026-12-18T16:58:09Z",
       "stop_requested": false,
       "strike_log": [
         "a run died: the model job left no result: it failed before the model started (the doctor step, the install or the CLI setup), or it was cancelled"
@@ -64743,9 +64743,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-18T16:57:16Z",
+    "at": "2026-12-18T16:58:09Z",
     "url": "",
-    "what": "review #8292 on claude-8"
+    "what": "build #8286 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-18T16:41:52Z",
