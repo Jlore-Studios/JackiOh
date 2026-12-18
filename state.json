@@ -61171,9 +61171,11 @@
     "8224": {
       "action": "review",
       "asks": [],
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-18T07:46:37Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-18T08:24:44Z",
         "family": "muse",
@@ -61183,6 +61185,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a stalled sign-in answer reads as a network failure, not wrong credentials\"} -->\n- Changed `send` in [apps/web/src/net/auth.ts](/home/runner/work/_temp/work/item-8216/apps/web/src/net/auth.ts) so the provider headers and body share one `fetchWithTimeout` deadline, like `net/api.ts` does. A timeout or transport failure throws `AuthError(\"network\")` before any status branch runs; a\u2026\n- One departure from the plan, with the reason: the plan prescribed `(answer) => answer.json()` with any throw mapping to `network`, but `json()` also rejects on an empty body, and the code delivers empty bodies on success (204 logout answers) and on classified refusals (the B25 rows \"429/502 with no\u2026\n- How I proved it (commands I ran, output I saw):\n- - `pnpm --dir apps/web test src/net/auth.test.ts src/net/auth-flows.test.ts src/net/auth-methods.test.ts` \u2014 3 files, 287 tests, all passed.\n- - Neighboring suites driving the same provider stubs (`login-flows`, `login-press`, `login-methods`, `gate-refresh`, `TwoStepSettings`, `LinkedAccounts`) \u2014 6 files, 202 tests, all passed.\n- - `eslint` on the three changed files \u2014 clean; `pnpm --dir apps/web typecheck` (`tsc`) \u2014 clean; `cargo fmt --check` \u2014 clean; `cargo jackioh spec check` \u2014 ok (3589 rulings).\n- Reviewer look-twice: the `text.length === 0 \u2192 {status, json: null}` line is the deliberate empty-body carve-out \u2014 a 200 with an empty body still flows to the old `sessionFromTokens` null path and reads `credentials`, which is the genuine no-token refusal the login screen's resend logic depends on.\n- --- stderr ---\n- muse: workspace root: /home/runner/work/_temp/work/item-8216 (explicit)\n- muse: workspace trust: trusted source=run-flag\n- muse: warning: rules file at /home/runner/work/_temp/work/item-8216/CLAUDE.md is ignored this session because AGENTS.md takes precedence in that directory; merge still-applicable guidance into AGENTS.md or remove one of the two files"
       },
+      "interruptions": 0,
       "issue": 8216,
       "kind": "review",
       "live": "reviewing",
