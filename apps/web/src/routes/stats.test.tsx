@@ -3513,6 +3513,50 @@ describe("R2446000 the Cards table's columns", () => {
     expect(params.get("cost")).toBe("3");
     expect(params.get("keyword")).toBe("Taunt");
   });
+
+  it("an unknown cost in the address reads as All costs: nothing is asked of the server and the address drops it on the next change", async () => {
+    asDev();
+    for (const asked of ["abc", "3.5", "7", "-1", "03", "X", "NaN"]) {
+      const user = userEvent.setup();
+      at(`/stats?cost=${asked}`);
+      render(<StatsRoute />);
+
+      await screen.findByTestId(statsTestid.screen, undefined, SLOW);
+      expect(screen.getByLabelText("Filter by cost")).toHaveValue("");
+      await waitFor(() => expect(requested("/api/stats/cards").length).toBeGreaterThan(0), SLOW);
+      expect(requested("/api/stats/cards").every((url) => !url.searchParams.has("cost"))).toBe(true);
+
+      await user.selectOptions(screen.getByLabelText("Filter by rarity"), "Rare");
+      await waitFor(() => expect(new URLSearchParams(window.location.search).get("rarity")).toBe("Rare"), SLOW);
+      expect(new URLSearchParams(window.location.search).has("cost")).toBe(false);
+      expect(requested("/api/stats/cards").every((url) => !url.searchParams.has("cost"))).toBe(true);
+      cleanup();
+    }
+  });
+
+  it("an empty cost in the address reads as All costs", async () => {
+    asDev();
+    at("/stats?cost=");
+    render(<StatsRoute />);
+
+    await screen.findByTestId(statsTestid.screen, undefined, SLOW);
+    expect(screen.getByLabelText("Filter by cost")).toHaveValue("");
+    await waitFor(() => expect(requested("/api/stats/cards").length).toBeGreaterThan(0), SLOW);
+    expect(requested("/api/stats/cards").every((url) => !url.searchParams.has("cost"))).toBe(true);
+  });
+
+  it("each offered cost, 0 to 6 and x, still filters: the dropdown shows it and the server is asked for it", async () => {
+    asDev();
+    for (const asked of ["0", "1", "2", "3", "4", "5", "6", "x"]) {
+      at(`/stats?cost=${asked}`);
+      render(<StatsRoute />);
+
+      await screen.findByTestId(statsTestid.screen, undefined, SLOW);
+      expect(screen.getByLabelText("Filter by cost")).toHaveValue(asked);
+      await waitFor(() => expect(requested("/api/stats/cards").some((url) => url.searchParams.get("cost") === asked)).toBe(true), SLOW);
+      cleanup();
+    }
+  });
 });
 
 describe("R2089000 R3324002 the Created cards and the Tokens", () => {

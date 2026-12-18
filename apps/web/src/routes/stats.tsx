@@ -434,6 +434,15 @@ function modeOf(params: URLSearchParams): StatsMode {
   return MODES.find((known) => known === asked) ?? DEFAULT_MODE;
 }
 
+/** The cost dropdown's offered values after All costs: 0 to 6 (6 shows as 6+), then R5694000's X. */
+const COST_FILTERS: readonly string[] = ["0", "1", "2", "3", "4", "5", "6", COST_X];
+
+/** The cost an address asks for; none, or one the dropdown does not offer, is All costs (""), as modeOf reads an unknown mode. */
+function costOf(params: URLSearchParams): string {
+  const asked = params.get("cost");
+  return COST_FILTERS.find((known) => known === asked) ?? "";
+}
+
 /** R4673001: the faces the Cards and Tokens tabs read. All, every seat as before, comes first and is what the page opens on. */
 const FACES: readonly StatsFace[] = ["all", "normal", "radiant"];
 const DEFAULT_FACE: StatsFace = "all";
@@ -999,7 +1008,7 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
   const [sortDir, setSortDir] = useState<SortDirection>(() => sortOf(initialParams).dir);
   const [setFilter, setSetFilter] = useState<string>(initialParams.get("set") ?? "");
   const [rarityFilter, setRarityFilter] = useState<string>(initialParams.get("rarity") ?? "");
-  const [costFilter, setCostFilter] = useState<string>(initialParams.get("cost") ?? "");
+  const [costFilter, setCostFilter] = useState<string>(() => costOf(initialParams));
   const [keywordAsked, setKeywordFilter] = useState<string>(initialParams.get("keyword") ?? "");
   const keywordFilter = dev ? keywordAsked : "";
   const [traitsAsked, setTraitFilter] = useState<readonly CardTrait[]>(() => traitsOf(initialParams));
@@ -1884,15 +1893,12 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
         aria-label={t("Filter by cost")}
       >
         <option value="">{t("All costs")}</option>
-        <option value="0">0</option>
-        <option value="1">1</option>
-        <option value="2">2</option>
-        <option value="3">3</option>
-        <option value="4">4</option>
-        <option value="5">5</option>
-        <option value="6">6+</option>
-        {/* R5694000: the X-cost cards, which 0 no longer lists */}
-        <option value={COST_X}>X</option>
+        {COST_FILTERS.map((cost) => (
+          // R5694000: the X-cost cards, which 0 no longer lists
+          <option key={cost} value={cost}>
+            {cost === COST_X ? "X" : cost === "6" ? "6+" : cost}
+          </option>
+        ))}
       </select>
     </div>
   );
