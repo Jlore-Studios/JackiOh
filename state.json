@@ -63470,6 +63470,13 @@
       "started_at": "2026-12-18T12:02:01Z",
       "stop_requested": false,
       "taken_asks": []
+    },
+    "8265": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-18T11:11:03Z",
+      "issue": 8229,
+      "kind": "revise"
     }
   },
   "labels_synced": "0aed8839a3551c80",
