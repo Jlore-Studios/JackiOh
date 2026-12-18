@@ -52687,6 +52687,13 @@
     "8003": {
       "action": "plan",
       "asks": [],
+      "build_next": {
+        "from_run": "50261110784",
+        "model": "sonnet",
+        "provider": "claude-6",
+        "since": "2026-12-18T09:13:04Z",
+        "until": "2026-12-18T09:43:04Z"
+      },
       "in_lane": true,
       "kind": "build",
       "live": "planning",
