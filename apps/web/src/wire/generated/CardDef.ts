@@ -45,6 +45,12 @@ params?: Array<Param>,
  */
 dealsDamage?: boolean, 
 /**
+ * R8393001: the keys of `params` a Spell's face shows raised by its controller's Spell Damage
+ * (R8393000, `CardView.spell_damage`): each a whole hit's amount the Spell deals, or a number its script
+ * raises by Spell Damage. A face's wording alone (`WORDING_FIELDS`); never on a fused definition.
+ */
+spellDamage?: Array<string>, 
+/**
  * R1748002: a Field Spell using its own Plague Counters, so a Buff places one and a Nerf removes one
  * (`TUNE_PLAGUE_STEP`). Only `Some(true)`.
  */

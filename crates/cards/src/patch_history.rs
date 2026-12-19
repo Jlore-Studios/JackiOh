@@ -37,6 +37,8 @@ pub const WORDING_FIELDS: &[&str] = &[
     "printedRarity",
     "index",
     "flavor",
+    // R8393001: which numbers a Spell's face shows raised by Spell Damage; how it reads, not how it plays.
+    "spellDamage",
 ];
 
 pub const PRE_TIER_MAJORS: &[&str] = &["v0.1.0", "v0.2.0", "v0.2.5f", "v0.4.0"];

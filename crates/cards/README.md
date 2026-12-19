@@ -242,6 +242,10 @@ every Radiant face meets R275's standard (`tests/cross/radiant_standard.rs` agai
 - `dealsDamage: true`: a Spell or a Field Spell that deals damage, which a Buff may give Pierce or
   Lifesteal (R1748001). `usesPlague: true`: a Field Spell that uses the Plague Counters on itself, on
   which a Buff places one and from which a Nerf removes one on the field (R1748002).
+- `spellDamage`: a Spell's keys of `params` its face in its holder's hand shows raised by Spell Damage
+  (R8393000): each a hit's whole amount, or a number its script raises by Spell Damage. Wording only
+  (`WORDING_FIELDS`); `catalog check` holds every damage `{key}` a Spell writes to it or to
+  `SPELL_DAMAGE_PRINTED`, which keeps a number printed with its reason (R8393001).
 - `snapshotOf`: set on no card since issue #2511 (R2511001). The catalogs shipped from v0.5.5 to
   v0.5.7 set it on Training Grounds #41–#60, the Core card each copies, and a replay folded under
   one still reads it (one Discover offers one of the pair, R2204001); `catalog check` refuses it now.

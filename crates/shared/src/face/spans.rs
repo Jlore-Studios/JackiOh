@@ -18,7 +18,7 @@ use super::diff::TextRange;
 use super::glossary::{Token, entry, tokenize};
 use super::refs::{RADIANT_WORD, RefMatch, find_refs};
 use super::text::{Text, find_from};
-use super::tuning::tuned_title;
+use super::tuning::number_title;
 use super::types::{RichText, Span};
 use super::words::Words;
 
@@ -200,13 +200,20 @@ impl Builder<'_> {
                 .find(|candidate| candidate.start <= start && start < candidate.end)
             {
                 None => out.push(Span::Text { text }),
-                Some(range) => out.push(Span::Number {
-                    text,
-                    key: range.key.clone(),
-                    printed: range.printed,
-                    way: range.way,
-                    title: tuned_title(self.words, range.way, range.printed),
-                }),
+                Some(range) => {
+                    let value = self
+                        .slice(range.start, range.end)
+                        .parse::<i32>()
+                        .unwrap_or(range.printed);
+                    out.push(Span::Number {
+                        text,
+                        key: range.key.clone(),
+                        printed: range.printed,
+                        way: range.way,
+                        title: number_title(self.words, range.way, range.printed, value, range.spell_damage),
+                        spell_damage: range.spell_damage,
+                    });
+                }
             }
         }
         out
@@ -483,6 +490,7 @@ mod tests {
             key: "dmg".into(),
             printed: 3,
             way: Way::Better,
+            spell_damage: None,
         }];
         let spans = spans_of(&t, &Dressing::default(), true, en());
         assert!(

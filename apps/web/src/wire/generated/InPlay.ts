@@ -23,7 +23,12 @@ export type InPlay = { handStats?: HandStats,
 /**
  * B5 E38, R1438: a hand card's keywords as the view gives them.
  */
-handKeywords?: Array<Keyword>, vanilla?: boolean, power?: RolledPower, label?: string, preview?: Array<PreviewValue>, params?: { [key in string]: number }, brittle?: number, 
+handKeywords?: Array<Keyword>, vanilla?: boolean, power?: RolledPower, label?: string, preview?: Array<PreviewValue>, params?: { [key in string]: number }, 
+/**
+ * R8393000: the Spell Damage the view says an own hand Spell's marked numbers (`CardDef.spell_damage`,
+ * R8393001) show added; never in `params`, so no Buff or Nerf mark reads it.
+ */
+spellDamage?: number, brittle?: number, 
 /**
  * #2437: the card lies in a hand, the one zone its Temporary counts in (R637).
  */

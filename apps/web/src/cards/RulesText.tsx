@@ -8,7 +8,8 @@
 //   is the card, not the keyword ("Rush Token");
 // - in play, what its formula comes to now (a `value`, R280, R372), each after its own line's label;
 // - in play, the numbers the view moved off their printed values (a `number`, R386), the glyph drawn by the
-//   stylesheet so the text stays the number.
+//   stylesheet so the text stays the number; a hand Spell's number its Spell Damage raised carries the raise
+//   (`data-spell-damage`) and says so in its title (R8393000).
 // It renders text nodes and spans (and portals), so it can sit inside a <button>, where references stay marks
 // and never become controls.
 
@@ -63,7 +64,15 @@ function draw(spans: readonly Span[], resolve: DefResolver | null, next: () => n
         );
       case "number":
         return (
-          <span key={next()} className="cf-tuned" data-way={span.way} data-printed={span.printed} data-key={span.key} title={span.title}>
+          <span
+            key={next()}
+            className="cf-tuned"
+            data-way={span.way}
+            data-printed={span.printed}
+            data-key={span.key}
+            data-spell-damage={span.spellDamage}
+            title={span.title}
+          >
             {span.text}
           </span>
         );

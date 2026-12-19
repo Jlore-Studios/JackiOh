@@ -61,6 +61,24 @@ fn may_preview(state: &GameState, card: &CardInstance, viewer: PlayerId, zone: C
     }
 }
 
+/// R8393000: what `viewer`'s own hand card adds to its marked numbers.
+pub fn spell_damage_shown(state: &GameState, card: &CardInstance, viewer: PlayerId) -> Option<i32> {
+    if !may_preview(state, card, viewer, ConditionZone::Hand) {
+        return None;
+    }
+    let marks = |def_id: &str| {
+        crate::catalog::find_def(Some(state), def_id)
+            .and_then(|def| def.spell_damage.as_ref())
+            .is_some_and(|keys| !keys.is_empty())
+    };
+    let face = crate::subsystems::copied_text::text_face_of(state, card);
+    if !marks(&card.def_id) && !marks(&face.def_id) {
+        return None;
+    }
+    let raise = crate::damage::spell_damage_if_cast(state, card, viewer);
+    (raise > 0).then_some(raise)
+}
+
 /// R3047004, R4410000: the label of a card's sell quote.
 pub const SELL_QUOTE_LABEL: &str = "Credits";
 

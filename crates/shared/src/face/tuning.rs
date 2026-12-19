@@ -27,6 +27,8 @@ pub struct TunedRange {
     pub key: String,
     pub printed: i32,
     pub way: Way,
+    /// R8393000: the part Spell Damage adds.
+    pub spell_damage: Option<i32>,
 }
 
 fn way_of(delta: i32, less_is_better: bool) -> Way {
@@ -338,6 +340,21 @@ pub fn tuned_title(words: Words, way: Way, printed: i32) -> String {
     words.say_with(english, &[("printed", printed.to_string())])
 }
 
+/// R8393000: `tuned_title`, its Spell Damage part after it.
+pub fn number_title(words: Words, way: Way, printed: i32, value: i32, spell_damage: Option<i32>) -> String {
+    let Some(raise) = spell_damage else {
+        return tuned_title(words, way, printed);
+    };
+    let part = words.say_with("{delta} Spell Damage", &[("delta", signed(raise))]);
+    if value - raise == printed {
+        return part;
+    }
+    let moved = if value != printed { value - printed } else { raise };
+    let less_is_better = (way == Way::Better) != (moved > 0);
+    let tuned_way = way_of(value - raise - printed, less_is_better);
+    format!("{} · {part}", tuned_title(words, tuned_way, printed))
+}
+
 /// The keys of every `{key}` and `{key|singular|plural}` in `text`, left to right, which the long
 /// descriptions' check (R5693000, `long.rs`) holds against a card's declared numbers.
 pub fn placeholder_keys(text: &str) -> Vec<&str> {
@@ -414,6 +431,18 @@ pub fn filled_text_of(
     radiant: bool,
     values: Option<&IndexMap<String, i32>>,
 ) -> (String, Vec<TunedRange>) {
+    filled_text_raised(def, text, radiant, values, None)
+}
+
+/// R8393000: `filled_text_of` with `spell_damage` added to each marked number, marked moved.
+pub fn filled_text_raised(
+    def: &CardDef,
+    text: &str,
+    radiant: bool,
+    values: Option<&IndexMap<String, i32>>,
+    spell_damage: Option<i32>,
+) -> (String, Vec<TunedRange>) {
+    let raised: &[String] = def.spell_damage.as_deref().unwrap_or(&[]);
     // A definition with no numbers fills none: each placeholder is kept whole.
     let params = def.params.as_deref().unwrap_or(&[]);
     let mut out = String::new();
@@ -432,18 +461,26 @@ pub fn filled_text_of(
             continue;
         };
         let printed = if radiant { param.radiant } else { param.base };
-        let value = values
+        let tuned_value = values
             .and_then(|values| values.get(found.key))
             .copied()
             .unwrap_or(printed);
+        let raise = spell_damage.filter(|raise| *raise != 0 && raised.iter().any(|key| key == found.key));
+        let value = tuned_value.saturating_add(raise.unwrap_or(0));
         let digits = value.to_string();
-        if value != printed {
+        if value != printed || raise.is_some() {
+            let less_is_better = param.better == ParamBetter::Down;
+            let way = match raise {
+                Some(raise) if value == printed => way_of(raise, less_is_better),
+                _ => way_of(value - printed, less_is_better),
+            };
             tuned.push(TunedRange {
                 start: length,
                 end: length + digits.len(),
                 key: found.key.to_string(),
                 printed,
-                way: way_of(value - printed, param.better == ParamBetter::Down),
+                way,
+                spell_damage: raise,
             });
         }
         out.push_str(&digits);
@@ -464,12 +501,22 @@ pub fn filled_text(
     radiant: bool,
     values: Option<&IndexMap<String, i32>>,
 ) -> (String, Vec<TunedRange>) {
+    filled_face_text(def, radiant, values, None)
+}
+
+/// R8393000: `filled_text` with Spell Damage.
+pub fn filled_face_text(
+    def: &CardDef,
+    radiant: bool,
+    values: Option<&IndexMap<String, i32>>,
+    spell_damage: Option<i32>,
+) -> (String, Vec<TunedRange>) {
     let text = if radiant {
         &def.radiant.text
     } else {
         &def.base.text
     };
-    filled_text_of(def, text, radiant, values)
+    filled_text_raised(def, text, radiant, values, spell_damage)
 }
 
 /// R5049000: the numbers a face fills a fused text with: the card's tuning, and the view's numbers by key;
@@ -807,6 +854,79 @@ mod tests {
         assert_eq!(
             tuned.iter().map(|range| range.way).collect::<Vec<_>>(),
             vec![Way::Better]
+        );
+    }
+
+    #[test]
+    fn r8393000_a_marked_number_adds_the_spell_damage_the_view_gives() {
+        let mut card = def("Deal {damage} damage. Draw {draw|card|cards}.");
+        card.spell_damage = Some(vec!["damage".to_string()]);
+        let (text, tuned) = filled_face_text(&card, false, None, Some(2));
+        assert_eq!(text, "Deal 4 damage. Draw 1 card.");
+        assert_eq!(
+            tuned,
+            vec![TunedRange {
+                start: 5,
+                end: 6,
+                key: "damage".to_string(),
+                printed: 2,
+                way: Way::Better,
+                spell_damage: Some(2),
+            }]
+        );
+        assert_eq!(
+            filled_face_text(&card, false, None, None).0,
+            "Deal 2 damage. Draw 1 card."
+        );
+        let mut unmarked = card.clone();
+        unmarked.spell_damage = None;
+        let (text, tuned) = filled_face_text(&unmarked, false, None, Some(2));
+        assert_eq!(text, "Deal 2 damage. Draw 1 card.");
+        assert!(tuned.is_empty());
+    }
+
+    #[test]
+    fn r8393000_a_tuned_and_raised_number_shows_the_sum() {
+        let mut card = def("Deal {damage} damage.");
+        card.radiant.text = card.base.text.clone();
+        card.spell_damage = Some(vec!["damage".to_string()]);
+        let (text, tuned) = filled_face_text(&card, false, Some(&values(&[("damage", 3)])), Some(2));
+        assert_eq!(text, "Deal 5 damage.");
+        assert_eq!(tuned[0].printed, 2);
+        assert_eq!(tuned[0].spell_damage, Some(2));
+        assert_eq!(tuned[0].way, Way::Better);
+        let (text, tuned) = filled_face_text(&card, true, Some(&values(&[("damage", 2)])), Some(2));
+        assert_eq!(text, "Deal 4 damage.");
+        assert_eq!(
+            (tuned[0].printed, tuned[0].way, tuned[0].spell_damage),
+            (4, Way::Better, Some(2))
+        );
+    }
+
+    #[test]
+    fn r8393000_a_raised_numbers_title_names_its_spell_damage() {
+        let en = Words::new(Locale::En);
+        assert_eq!(number_title(en, Way::Better, 2, 4, Some(2)), "+2 Spell Damage");
+        assert_eq!(
+            number_title(en, Way::Better, 2, 5, Some(2)),
+            "Better than printed: 2 · +2 Spell Damage"
+        );
+        assert_eq!(
+            number_title(en, Way::Better, 4, 4, Some(2)),
+            "Worse than printed: 4 · +2 Spell Damage"
+        );
+        assert_eq!(
+            number_title(en, Way::Better, 2, 3, None),
+            "Better than printed: 2"
+        );
+        // Better lower (a hit on its own hero).
+        assert_eq!(
+            number_title(en, Way::Worse, 2, 5, Some(2)),
+            "Worse than printed: 2 · +2 Spell Damage"
+        );
+        assert_eq!(
+            number_title(en, Way::Worse, 3, 3, Some(2)),
+            "Better than printed: 3 · +2 Spell Damage"
         );
     }
 }

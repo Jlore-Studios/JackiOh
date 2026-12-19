@@ -771,6 +771,7 @@ pub fn compile_crafted_def(recipe: &CraftRecipe) -> CardDef {
         refs: if refs.is_empty() { None } else { Some(refs) },
         params: if params.is_empty() { None } else { Some(params) },
         deals_damage: None,
+        spell_damage: None,
         uses_plague: None,
         resource: None,
         loc: Some(recipe_loc(recipe)),

@@ -121,6 +121,12 @@ preview?: Array<PreviewValue>,
  */
 modePreview?: Array<ModePreview>, 
 /**
+ * R8393000, §10.8: on the viewer's own hand Spell that marks numbers `spellDamage` (R8393001), its
+ * controller's Spell Damage as §4.4 step 0 would add it were the Spell cast now
+ * (`damage::spell_damage_if_cast`); its face adds it to each marked number. Absent at 0, never `0`.
+ */
+spellDamage?: number, 
+/**
  * B2.7: the card's type now, only where it differs from its definition's.
  */
 type?: CardType, 
