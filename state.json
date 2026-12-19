@@ -45282,6 +45282,23 @@
       "queued_at": "2026-12-19T02:58:18Z",
       "run_id": "50434859726",
       "runs_on": "ubuntu-latest",
+      "session": {
+        "action": "build",
+        "artifact": 17288277202,
+        "artifact_bytes": 103933,
+        "artifact_name": "work",
+        "at": "2026-12-19T03:19:51Z",
+        "bytes": 128176,
+        "cwd": "/home/runner/work/_temp/work/item-8005",
+        "ended": "blocked: the builder needs a person to decide something",
+        "head": "5cc893aa63c54d632af247cdee27029061b9e1af",
+        "id": "21c60c09-5127-4e4b-93af-421cdf6d99f5",
+        "kind": "build",
+        "model": "sonnet",
+        "project": "-home-runner-work--temp-work-item-8005",
+        "provider": "claude-3",
+        "run": "50434859726"
+      },
       "started_at": "2026-12-19T02:59:22Z",
       "stop_requested": false,
       "taken_asks": []
