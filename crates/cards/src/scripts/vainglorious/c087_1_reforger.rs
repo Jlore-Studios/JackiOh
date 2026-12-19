@@ -119,7 +119,6 @@ mod tests {
 
     #[test]
     fn r5865930_base_transforms_the_chosen_card_into_one_that_shares_a_tag_keeping_its_face_and_place() {
-        let _open = preview_sets(&[SetName::Vainglorious]);
         for (seed, radiant_card) in [("reforge-a", false), ("reforge-b", true)] {
             let mut s = reforger(false, json!({ "def": FLARE, "radiant": radiant_card }), seed);
             let before = the_other(&s);
@@ -152,7 +151,6 @@ mod tests {
 
     #[test]
     fn r5865307_radiant_discovers_one_that_shares_a_tag_and_transforms_the_card_into_the_pick() {
-        let _open = preview_sets(&[SetName::Vainglorious]);
         let mut s = reforger(true, json!({ "def": FLARE, "radiant": true }), "reforge-radiant");
         let targets = pick::targets(pick::card(&s, FLARE));
         s.play(ID, targets);

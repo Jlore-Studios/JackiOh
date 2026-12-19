@@ -127,6 +127,16 @@
   --pack-crimp-b: var(--pal-jade-700);
 }
 
+/* Vainglorious (#8144): its mark's crimson heater shield for the foil, the crown's gold for the accent and the
+   crimp. */
+.pack-object[data-pack="Vainglorious"] {
+  --pack-foil-a: var(--pal-red-600);
+  --pack-foil-b: var(--pal-lacquer-900);
+  --pack-accent: var(--pal-gold-300);
+  --pack-crimp-a: var(--pal-gold-400);
+  --pack-crimp-b: var(--pal-brass-800);
+}
+
 .pack-object[data-pack="global"] {
   --pack-foil-a: #5b3fa0;
   --pack-foil-b: var(--pal-slate-900);

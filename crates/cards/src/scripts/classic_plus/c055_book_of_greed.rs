@@ -1,6 +1,7 @@
 //! C+ #55 Book of Greed (SPEC §8.7 row 55, R380, R60, R97, §5).
 //! Non-token Legendary or Mythic cards of every set (R380); a token's rarity is "Token" and never feeds a
 //! pool (§5); no repeat until the pool runs out (R3563000); the hand cap burns extras.
+//! Its tests also prove R4, R74, R386.
 
 use jackioh_engine::effects::add_random_from_catalog;
 use jackioh_engine::prelude::*;
@@ -123,7 +124,7 @@ mod tests {
                 .collect();
             sets.sort();
             // Meditative+ (#1187) by M+ #1, #24, #26; Stinkyscape (#1884); Training Grounds (#2204) by
-            // #37, #38, #39, #40; Stinkyscape+ (#3573); Felinors vs Humans (#5222); Stinkyscape++ (#5677).
+            // #37, #38, #39, #40; Stinkyscape+ (#3573); Felinors vs Humans (#5222); Stinkyscape++ (#5677); Vainglorious (#8144, R8144000).
             assert_eq!(
                 sets,
                 vec![
@@ -137,6 +138,7 @@ mod tests {
                     "Stinkyscape+".to_string(),
                     "Stinkyscape++".to_string(),
                     "Training Grounds".to_string(),
+                    "Vainglorious".to_string(),
                 ]
             );
         }

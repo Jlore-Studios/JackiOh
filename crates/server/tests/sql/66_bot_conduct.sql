@@ -23,8 +23,11 @@ begin
     into v_text
     from information_schema.columns
    where table_schema = 'public' and table_name = 'bot_conduct';
+  -- 0119 (R7860000) widened the table; 67_bot_standing.sql checks its columns.
   if v_text is distinct from 'match_id uuid NO, seat text NO, token_id uuid NO, refused integer NO, '
-                             'too_fast integer NO, expired integer NO, malformed integer NO, recorded_at bigint NO' then
+                             'too_fast integer NO, expired integer NO, malformed integer NO, recorded_at bigint NO, '
+                             'actions_sent integer NO, turns integer NO, clock_turns integer NO, idle_turns integer NO, '
+                             'ending text YES, ended_turn integer YES, vs_person boolean NO, objected boolean NO' then
     raise exception 'FAIL (R7859005): public.bot_conduct has the columns [%]', coalesce(v_text, '(none)');
   end if;
 

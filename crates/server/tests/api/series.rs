@@ -343,6 +343,7 @@ async fn finish_game(h: &Harness, winner: &str, reason: Option<GameOverReason>) 
             at: now_ms(),
             last_boards: None,
             final_hash: None,
+            conduct: Vec::new(),
         },
     )
     .await
@@ -823,6 +824,7 @@ mod r262_how_a_series_is_rated {
                 at: now_ms(),
                 last_boards: None,
                 final_hash: None,
+                conduct: Vec::new(),
             },
         )
         .await

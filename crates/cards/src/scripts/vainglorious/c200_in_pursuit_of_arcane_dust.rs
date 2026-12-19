@@ -201,6 +201,20 @@ mod tests {
         assert_eq!(s.hand(P2).len(), 2);
     }
 
+    /// R7783005: the type and printed Cost of the first card that resolved, the random cast.
+    fn first_cast(s: &Scenario) -> (CardType, i32) {
+        let def_id = s
+            .events()
+            .iter()
+            .find_map(|event| match event {
+                GameEvent::CardResolved { def_id, .. } => Some(def_id.clone()),
+                _ => None,
+            })
+            .expect("a cast resolved");
+        let def = card_def(&def_id);
+        (def.type_, jackioh_engine::query_cost(&def))
+    }
+
     #[test]
     fn r7783005_only_the_leftmost_card_has_disenchant() {
         let s = dusting(false, json!([FILLER, FILLER, FILLER]), 1);
@@ -226,6 +240,7 @@ mod tests {
                 s.events().iter().any(|event| matches!(event, GameEvent::CardResolved { .. })),
                 "a cast resolved"
             );
+            assert_eq!(first_cast(&s), (CardType::Spell, 1), "a (1) Cost Spell");
         }
 
         #[test]
@@ -265,6 +280,13 @@ mod tests {
             dust_leftmost(&mut s);
             let token = s.unit_at(P1, 1);
             assert_eq!((token.def_id.as_str(), token.radiant), (RUSH, true));
+        }
+
+        #[test]
+        fn r7783005_a_spell_casts_a_random_2_cost_spell() {
+            let mut s = dusting(true, json!([SPELL, FILLER]), 1);
+            dust_leftmost(&mut s);
+            assert_eq!(first_cast(&s), (CardType::Spell, 2), "a (2) Cost Spell");
         }
 
         #[test]

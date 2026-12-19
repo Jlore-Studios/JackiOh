@@ -47,7 +47,6 @@ pub fn script() -> CardScripts {
 mod tests {
     use super::{CARDS, ID, LUCKY, RADIANT_LUCKY};
     use crate::testing::*;
-    use jackioh_engine::SetName;
 
     /// Kills a 4/4 Initiate (8/8 Radiant) as it attacks.
     const WALL: &str = "stand-in (1) 9/40";
@@ -63,7 +62,6 @@ mod tests {
     }
 
     fn dies(seed: &str, radiant: bool) -> Vec<CardInstance> {
-        let _held = preview_sets(&[SetName::Vainglorious]);
         let mut s = scenario(json!({
             "seed": seed,
             "p1": { "field": [card_spec(ID, radiant)], "hand": [FILLER], "library": filler(4) },

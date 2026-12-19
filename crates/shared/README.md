@@ -803,10 +803,42 @@ that wires the client adds one as a variant (the host contract, item 1). Tests: 
 
 ## `src/bot_api.rs`: the Bot API's wire (SPEC §9.14, #7858)
 
-`BotScope`, what a bot token may do (`account:read`, `decks:write`, `economy:write`, `play:ranked`, each
-serialized as written), and the `BotApi*` answers of the server's `/api/bot/v1` routes. It decides nothing:
+`BotScope`, what a bot token may do (`account:read`, `decks:write`, `economy:write`, `play:ranked`,
+`play:arena`, each serialized as written), and the `BotApi*` answers of the server's `/api/bot/v1` routes. It decides nothing:
 the server mints, checks and answers (`crates/server/src/bot_api/`), and these types fix the shape a bot's
-author reads in `apps/web/src/wire/generated/`. Each is named `BotApi…`, apart from the ladder bots' `Bot*`.
+author reads in `apps/web/src/wire/generated/`. Each is named `BotApi…`, apart from the ladder bots' `Bot*`;
+`BotApiStanding` is the standing route's answer (R7860020); `BotApiQualifierMatch`, `BotApiQualifier`,
+`BotApiArenaTicket` and `BotApiArenaRating` the qualifier's and the arena's (#7861), and `ArenaLeaderboard`
+(entries of `ArenaLeaderboardEntry`) the public leaderboard's, which holds only a bot's name, its owner's
+username and its rating (R7861009).
+
+## `src/bot_conduct.rs`: a bot token's conduct standing (SPEC §9.14, Conduct, #7860)
+
+The pure judgement of a token's conduct, which the server feeds its own records and applies
+(`crates/server/src/bot_api/conduct.rs`). `GameConduct` is one finished game of one token and `HourCounts` its
+refusals and queue churn this hour; `readings(window, hour)` gives every signal's value against its limits
+(`ConductReading`: a share in per mille compared in integers, or a hard limit's most allowed; R7860002 to
+R7860010); `standing(window, hour, prior, strikes)` decides the next `BotStanding`, its strikes, a new
+suspension's length and its reasons (R7860011 to R7860016), `lapse` ends a suspension (R7860012) and
+`admits` says what each standing may play (R7860017). It takes no clock: the server stamps a suspension's end.
+No signal reads a win or a loss (R7860016). Its numbers are `config.rs`'s `BOT_CONDUCT_*`, `BOT_*_PERMILLE`,
+`BOT_WATCH_OF_LIMIT_PERMILLE`, `BOT_GAME_*_MAX`, `BOT_HOUR_*_MAX`, `BOT_SUSPENSION_BASE_MS`,
+`BOT_BREACHES_TO_SUSPEND`, `BOT_STRIKES_TO_REVIEW`, `BOT_THROTTLE_CLEAN_GAMES` and
+`BOT_THROTTLED_GAMES_PER_HOUR`, #7857's Conduct table's values where it names one. Tests: `tests/bot_conduct.rs`, the three
+synthetic bots among them (R7860021). Probation holds until the token qualifies and admits only
+`BotPlayMode::Qualifier` (R7861000).
+
+## `src/bot_arena.rs`: the qualifier and the Bot Arena (SPEC §9.14, #7861)
+
+The pure rules of the qualifier and the arena, which the server feeds its rows and applies
+(`crates/server/src/bot_api/arena.rs`). `game_breached` and `qualifier_progress` judge a token's qualifier
+window, newest first, against `BOT_QUALIFY_MIN_WINS` and `BOT_QUALIFY_GAMES` (R7861001, R7861002);
+`cap_refusal` and `day_start` the account's caps (`BOT_ARENA_CONCURRENT_MAX`, `BOT_ARENA_GAMES_PER_DAY`,
+R7861006); `linked` and `plan_arena` the pairing of open tickets and the house bot after `BOT_ARENA_WAIT_MS`
+within `BOT_ARENA_PAIR_GAP` (R7861004, R7861005); `house_glicko`, `choose_house` and `rate_arena_game` the
+arena ladder, a house bot fixed at its strength's seed rating and `BOT_ARENA_HOUSE_DEVIATION` (R7861007); and
+`shown` a rating in whole points (R7861009). It takes no clock: every time is the caller's. Tests:
+`tests/bot_arena.rs`.
 
 ## Tests
 

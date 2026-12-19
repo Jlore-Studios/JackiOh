@@ -37,7 +37,7 @@ pub fn script() -> CardScripts {
 
 #[cfg(test)]
 mod tests {
-    use super::ID;
+    use super::*;
     use crate::testing::*;
 
     const CONSUMABLES: [&str; 8] = [
@@ -51,8 +51,29 @@ mod tests {
         "vainglorious-115",
     ];
 
+    const LEVEL_JUICE: &str = "vainglorious-112";
+    /// Seeds tried for a cast of Level Juice, the only Consumable-Item that declares a target.
+    const SEEDS: usize = 64;
+
+    /// A Unit that Level Juice can better, none of whose betters is the Small Shopper.
+    fn juiceable() -> String {
+        crate::register_all();
+        let units = crate::query::query_whole(&json_as(json!({ "type": "Unit" })));
+        nonempty(
+            units
+                .into_iter()
+                .filter(|def| {
+                    let better = better_in_every_way(def, Some(LEVEL_JUICE));
+                    !better.is_empty() && better.iter().all(|def| def.id != ID)
+                })
+                .collect::<Vec<_>>(),
+            "a Unit with a better one",
+        )[0]
+        .id
+        .clone()
+    }
+
     fn shopped(radiant: bool) -> Scenario {
-        let _held = preview_sets(&[SetName::Vainglorious]);
         let mut s = scenario(json!({
             "p1": { "hand": [{ "def": ID, "radiant": radiant }, FILLER], "library": filler(6) },
             "p2": { "hand": [FILLER], "field": [VANILLA], "library": filler(6) },
@@ -87,5 +108,34 @@ mod tests {
         assert_eq!(made.len(), 1, "one cast: {made:?}");
         assert!(made[0].1, "cast Radiant");
         assert_eq!(overload(&s), super::OVERLOAD);
+    }
+
+    #[test]
+    fn r7774003_r656_a_cast_level_juice_is_aimed_at_its_casters_unit_never_the_enemys() {
+        let old = juiceable();
+        let mut hits = 0;
+        let mut juiced = 0;
+        for n in 0..SEEDS {
+            let mut s = scenario(json!({
+                "seed": format!("small-shopper-aim-{n}"),
+                "p1": { "hand": [ID, FILLER], "field": [old], "library": filler(6) },
+                "p2": { "hand": [FILLER], "field": [old], "library": filler(6) },
+            }));
+            s.play(ID, json!({}));
+            if cast(&s).first().map(|(def_id, _)| def_id.as_str()) != Some(LEVEL_JUICE) {
+                continue;
+            }
+            hits += 1;
+            let enemy: Vec<String> = active_units_of(s.state(), P2).iter().map(|unit| unit.def_id.clone()).collect();
+            assert_eq!(enemy, vec![old.clone()], "seed {n}: help is aimed at home, never at the enemy (R656)");
+            let bettered = active_units_of(s.state(), P1)
+                .iter()
+                .filter(|unit| unit.def_id != old && unit.def_id != ID)
+                .count();
+            assert!(bettered <= 1, "seed {n}: one cast bettered at most one Unit");
+            juiced += bettered;
+        }
+        assert!(hits > 0, "no seed of {SEEDS} cast Level Juice");
+        assert!(juiced > 0, "no cast Level Juice bettered its caster's own Unit");
     }
 }

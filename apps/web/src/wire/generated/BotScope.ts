@@ -3,4 +3,4 @@
 /**
  * What a bot token may do. A route names at most one; a person's routes name none (R7858002).
  */
-export type BotScope = "account:read" | "decks:write" | "economy:write" | "play:ranked";
+export type BotScope = "account:read" | "decks:write" | "economy:write" | "play:ranked" | "play:arena";

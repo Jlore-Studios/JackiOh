@@ -88,9 +88,9 @@ mod tests {
     use crate::testing::*;
 
     const TRIAL: &str = "core-082";
-    /// The ten sets that ship, which the first Discover draws from (R831004); Stinkyscape++ since its release
-    /// (R5677000).
-    const SETS: [&str; 10] = [
+    /// The eleven sets that ship, which the first Discover draws from (R831004); Stinkyscape++ since its
+    /// release (R5677000), Vainglorious since its own (R8144000).
+    const SETS: [&str; 11] = [
         "Core",
         "Classic",
         "Classic+",
@@ -101,6 +101,7 @@ mod tests {
         "Stinkyscape+",
         "Felinors vs Humans",
         "Stinkyscape++",
+        "Vainglorious",
     ];
 
     /// The catalog card a number names in a set (§5: its index).
@@ -184,7 +185,7 @@ mod tests {
         fn r831004_the_first_discover_offers_3_different_sets_of_those_that_ship_and_seeds_reach_each() {
             crate::register_all();
             let mut seen: IndexSet<String> = IndexSet::new();
-            // 3 of 10 sets per seed: 40 seeds leave a set unseen about one time in 150,000.
+            // 3 of 11 sets per seed: 40 seeds leave a set unseen about one time in 30,000.
             for n in 0..40 {
                 let sets = options_of(&played(&format!("kys-trial-sets-{n}"), false), PromptKind::Mode);
                 assert_eq!(sets.len(), 3);

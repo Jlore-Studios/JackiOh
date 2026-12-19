@@ -526,6 +526,7 @@ pub fn versions_report(args: &ReportArgs) -> Result<PlayVersionTable> {
         &totals,
         &PlayVersionQuery {
             versions: &versions,
+            tokens: &[],
             history: &history,
             live_pilot: args.pilot.unwrap_or_else(|| default_pilot(args.source)),
             mode: args.mode.map_or(ModeFilter::All, ModeFilter::Only),
@@ -2162,6 +2163,7 @@ mod tests {
             &totals,
             &PlayVersionQuery {
                 versions: &versions,
+                tokens: &[],
                 history: &history,
                 live_pilot: PilotFilter::Unified,
                 mode: ModeFilter::All,

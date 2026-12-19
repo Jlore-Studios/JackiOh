@@ -55,7 +55,6 @@ mod tests {
     }
 
     fn glitch(seed: &str, radiant: bool, embiggen: bool) -> Scenario {
-        let _open = preview_sets(&[SetName::Vainglorious]);
         let mut s = scenario(json!({
             "seed": seed,
             "p1": { "hand": [{ "def": ID, "radiant": radiant }, SPELL, SPELL], "library": filler(6), "mana": 10 },
@@ -82,7 +81,6 @@ mod tests {
 
     #[test]
     fn both_faces_print_tradable_and_trade_for_a_draw() {
-        let _open = preview_sets(&[SetName::Vainglorious]);
         for radiant in [false, true] {
             let mut s = scenario(json!({
                 "p1": { "hand": [{ "def": ID, "radiant": radiant }, FILLER], "library": filler(2) },

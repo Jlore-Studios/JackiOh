@@ -8,6 +8,7 @@
 //! the casts and what they set off resolve first, then the turn ends as if End turn were pressed, every
 //! end-of-turn step running (R62); on the opponent's turn it does nothing. Radiant differs only in its
 //! declared `casts`; `script_v0_5_11o` keeps the Box that ended no turn, with Echo 1 on Radiant (R767000).
+//! Its tests also prove R113, R386, R453, R471, R656.
 
 use jackioh_engine::effects::{CastRandomArgs, CastRandomCount, CastRandomQuery, cast_random};
 use jackioh_engine::prelude::*;
@@ -68,7 +69,8 @@ mod tests {
     const STEP: usize = 2;
     const VANILLA: &str = "core-008";
     /// Every Call to Chaos edition (R380, R2200004).
-    const CALLS: [&str; 8] = [
+    // Every shipped edition, Vainglorious's two since its release (R8144000).
+    const CALLS: [&str; 10] = [
         "core-095",
         "classicplus-073",
         "meditative-095",
@@ -77,6 +79,8 @@ mod tests {
         "traininggrounds-039",
         "stinkyscapeplus-142",
         "felinorsvshumans-100",
+        "vainglorious-192",
+        "vainglorious-193",
     ];
 
     #[derive(Clone, Debug)]
@@ -314,6 +318,7 @@ mod tests {
                     SetName::TrainingGrounds,
                     SetName::FelinorsVsHumans,
                     SetName::StinkyscapePlusPlus,
+                    SetName::Vainglorious,
                 ])
             );
         }

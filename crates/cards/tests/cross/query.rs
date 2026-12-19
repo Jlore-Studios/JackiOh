@@ -194,6 +194,7 @@ mod r387_exclude_def_id_a_random_pool_never_offers_the_card_that_generated_it_5_
                 "classicplus-042",
                 "meditative-045",
                 "felinorsvshumans-107",
+                "vainglorious-217",
             ])
         );
     }
@@ -288,6 +289,7 @@ mod the_ky_pool_57_conjure_ky_core_31_51_82_classic_plus_41_42_62_meditative_34_
         "felinorsvshumans-091",
         "felinorsvshumans-092",
         "felinorsvshumans-107",
+        "vainglorious-217",
     ];
 
     #[test]
@@ -330,6 +332,7 @@ mod the_ky_pool_57_conjure_ky_core_31_51_82_classic_plus_41_42_62_meditative_34_
                 "KY's Log Exp of the FFT",
                 "KY's Patented Log 2 Utility",
                 "KY, Himself",
+                "KY's Archive",
             ])
         );
         assert!(card_def_by_index(SetName::Core, "51.1").tags.contains(&Tag::Ky)); // it really is in the tag …
@@ -404,6 +407,10 @@ mod the_trap_pool_67_zoomerbin_oomen_s_radiant_face_every_set_s_traps_and_field_
         "felinorsvshumans-142",
         "felinorsvshumans-148",
         "felinorsvshumans-159",
+        "vainglorious-006",
+        "vainglorious-114",
+        "vainglorious-115",
+        "vainglorious-195",
     ];
 
     fn trap_query() -> Vec<&'static CardDef> {
@@ -451,6 +458,9 @@ mod the_trap_pool_67_zoomerbin_oomen_s_radiant_face_every_set_s_traps_and_field_
                 "felinorsvshumans-133",
                 "felinorsvshumans-136",
                 "felinorsvshumans-142",
+                "vainglorious-006",
+                "vainglorious-114",
+                "vainglorious-115",
             ])
         );
     }
@@ -478,6 +488,7 @@ mod the_trap_pool_67_zoomerbin_oomen_s_radiant_face_every_set_s_traps_and_field_
                 "traininggrounds-024",
                 "stinkyscapeplus-043",
                 "felinorsvshumans-142",
+                "vainglorious-195",
             ])
         );
         assert_eq!(
@@ -656,6 +667,36 @@ mod r35_the_transmogulate_pool_83_every_non_token_legendary_but_83_b2_6 {
         "stinkyscapeplusplus-037",
         "stinkyscapeplusplus-041",
         "stinkyscapeplusplus-042",
+        "vainglorious-004",
+        "vainglorious-018",
+        "vainglorious-035",
+        "vainglorious-036",
+        "vainglorious-040",
+        "vainglorious-044",
+        "vainglorious-054",
+        "vainglorious-061",
+        "vainglorious-082",
+        "vainglorious-097",
+        "vainglorious-098",
+        "vainglorious-101",
+        "vainglorious-102",
+        "vainglorious-106",
+        "vainglorious-109",
+        "vainglorious-120",
+        "vainglorious-133",
+        "vainglorious-158",
+        "vainglorious-162",
+        "vainglorious-177",
+        "vainglorious-179",
+        "vainglorious-191",
+        "vainglorious-192",
+        "vainglorious-193",
+        "vainglorious-196",
+        "vainglorious-209",
+        "vainglorious-210",
+        "vainglorious-211",
+        "vainglorious-212",
+        "vainglorious-215",
     ];
 
     #[test]
@@ -713,6 +754,12 @@ mod r65_pools_and_filters_read_a_definition_s_cost_out_of_play {
             "felinorsvshumans-112",
             // S++ #23 Probe Swarm, since Stinkyscape++ ships (R5677000).
             "stinkyscapeplusplus-023",
+            // VG #155 to #159's Traces, since Vainglorious ships (R8144000, R7767000).
+            "vainglorious-155",
+            "vainglorious-156",
+            "vainglorious-157",
+            "vainglorious-158",
+            "vainglorious-159",
         ]);
         assert_eq!(
             ids_of_defs(query(&q(json!({}))).into_iter().filter(|def| def.cost == CardCost::X)),
@@ -788,7 +835,8 @@ mod s9_3_r60_pool_order_is_deterministic_so_a_seeded_pick_replays {
                 SetName::TrainingGrounds => 6.0,
                 SetName::StinkyscapePlus => 7.0,
                 SetName::FelinorsVsHumans => 8.0,
-                _ => 9.0,
+                SetName::StinkyscapePlusPlus => 9.0,
+                _ => 10.0,
             }
         };
         let keys: Vec<(f64, f64)> =
@@ -980,6 +1028,8 @@ mod r1444_the_luck_based_pool_meditative_101_gachaholic {
         pool.extend(landed(&["felinorsvshumans-093"]));
         // Stinkyscape++ (R5677000): #18 Ice Miner mk5 and #38 Chancemaker, each Lucky 1.
         pool.extend(landed(&["stinkyscapeplusplus-018", "stinkyscapeplusplus-038"]));
+        // Vainglorious (R8144000): #51 GIGA Drake, #197 Tempo Discard and #206 Crackle.
+        pool.extend(landed(&["vainglorious-051", "vainglorious-197", "vainglorious-206"]));
         assert_eq!(ids_of_defs(query(&luck_based())), pool);
         let expected: Vec<String> =
             ids_of_defs(CATALOG.values().filter(|def| set_is_open(def.set) && reads_as_luck_based(def)));
@@ -1068,6 +1118,18 @@ mod the_1_1_pool_m51_devin_bot_s_cry_every_printed_1_1_unit_tokens_included_r108
         "felinorsvshumans-112-9",
         "felinorsvshumans-113",
     ];
+    /// Vainglorious's printed 1/1 Units, taken since its release (R8144000): the five Mobile Losers (#4.1 to
+    /// #4.5), #13.1, #83 and #154.
+    const VAINGLORIOUS_ONE_ONES: &[&str] = &[
+        "vainglorious-004-1",
+        "vainglorious-004-2",
+        "vainglorious-004-3",
+        "vainglorious-004-4",
+        "vainglorious-004-5",
+        "vainglorious-013-1",
+        "vainglorious-083",
+        "vainglorious-154",
+    ];
 
     #[test]
     fn r1080_the_one_one_pool_is_every_printed_1_1_unit_tokens_included() {
@@ -1079,6 +1141,7 @@ mod the_1_1_pool_m51_devin_bot_s_cry_every_printed_1_1_unit_tokens_included_r108
         expected.extend(strings(TRAINING_GROUNDS_ONE_ONES));
         expected.extend(strings(STINKYSCAPE_PLUS_ONE_ONES));
         expected.extend(strings(FELINORS_VS_HUMANS_ONE_ONES));
+        expected.extend(strings(VAINGLORIOUS_ONE_ONES));
         assert_eq!(
             ids_of_defs(query(&q(json!({
                 "type": "Unit",
@@ -1101,6 +1164,7 @@ mod the_1_1_pool_m51_devin_bot_s_cry_every_printed_1_1_unit_tokens_included_r108
         expected.extend(strings(TRAINING_GROUNDS_ONE_ONES));
         expected.extend(strings(STINKYSCAPE_PLUS_ONE_ONES));
         expected.extend(strings(FELINORS_VS_HUMANS_ONE_ONES));
+        expected.extend(strings(VAINGLORIOUS_ONE_ONES));
         let ones = query(&q(json!({
             "type": "Unit",
             "stats": { "attack": 1, "health": 1 },
@@ -1256,18 +1320,16 @@ mod r7778003_the_traces_pool {
 }
 
 /// R7774002 (VG #136 Shoe Seller): the Boots pool is the Items whose name holds "Boots", Boots on the Ground
-/// (no Item) left out; the set held, it opens under its preview.
+/// (no Item) left out; its set ships since R8144000.
 mod r7774002_the_boots_pool_is_the_items_named_boots {
     use super::*;
     use jackioh_cards::query::boots;
-    use jackioh_engine::testkit::preview_sets;
 
     const BOOTS: [&str; 3] = ["vainglorious-015", "vainglorious-134", "vainglorious-135"];
 
     #[test]
     fn r7774002_sprint_travel_and_journey_boots() {
         register();
-        let _held = preview_sets(&[SetName::Vainglorious]);
         let found = ids_of_defs(query(&boots()));
         assert_eq!(found, BOOTS.map(str::to_string).to_vec());
     }
