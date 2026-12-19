@@ -57743,6 +57743,9 @@
       "requested_by": "jgoetzmann-bot",
       "stop_requested": false,
       "suggestion": true
+    },
+    "8421": {
+      "suggestion": true
     }
   },
   "labels_synced": "0aed8839a3551c80",
@@ -84169,13 +84172,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-09T00:03:06Z",
-        "number": 6139,
-        "title": "Patch: the AI prices team auras, so it plays Big D-fender and Ace Hunter Jay",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-18T13:55:40Z",
         "number": 4186,
         "title": "Patch: strict servers need the two-step code for the dev tools too",
@@ -85565,6 +85561,13 @@
         "at": "2026-12-19T22:52:33Z",
         "number": 8420,
         "title": "Patch: the fixed-wait guard reads the wait's own argument, so a spec that sleeps really fails",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-19T22:52:41Z",
+        "number": 8421,
+        "title": "Patch: the 1v1 and Duos fuzz waves print their failing step from one step trace",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
