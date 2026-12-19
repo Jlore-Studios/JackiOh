@@ -57539,6 +57539,9 @@
       "requested_by": "jgoetzmann-bot",
       "stop_requested": false,
       "suggestion": true
+    },
+    "8411": {
+      "suggestion": true
     }
   },
   "labels_synced": "0aed8839a3551c80",
@@ -84017,13 +84020,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-09T14:51:54Z",
-        "number": 6226,
-        "title": "Patch: the empty held-packs shelf's Card packs button shows the packs for sale instead of doing nothing",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-09T10:36:36Z",
         "number": 6197,
         "title": "Patch: a forced-card comparison can deal the card on its Radiant face",
@@ -85413,6 +85409,13 @@
         "at": "2026-12-19T22:42:17Z",
         "number": 8410,
         "title": "Patch: the command menu lists the Tutorial, now that it has its own page",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-19T22:42:24Z",
+        "number": 8411,
+        "title": "Patch: the lesson tests play each lesson's reckless game once, not twice",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
