@@ -1,0 +1,17 @@
+{
+  "title": "Death and Durability icons on the board, apart from the keyword chips",
+  "sources": "issue #8394",
+  "notes": "Issue #8394: a card on the board shows a Death icon (a printed or granted Death ability) and a Durability icon (the uses it has left), drawn apart from the keyword chips (R8394000). Display only: no card plays differently.",
+  "player": {
+    "title": "Death and Durability icons on the board",
+    "new": [],
+    "balance": [],
+    "changes": [
+      "A card on the board shows a Death icon when it has a Death ability, and a Durability icon with the uses it has left. Neither takes a keyword slot or adds to the \"+n\"."
+    ],
+    "text": [],
+    "fixes": []
+  },
+  "cards": [],
+  "visual": true
+}
