@@ -1,6 +1,4 @@
-//! The card statistics' memory tests' fixture and allocator (#8053, #8340): a production-shaped store and a
-//! count of every heap byte the process holds. A test binary that takes this module counts its allocations
-//! process-wide, so it holds one test, as loads cross threads.
+//! The memory tests' fixture and allocator (#8053, #8340), counting every heap byte the process holds.
 
 use std::alloc::{GlobalAlloc, Layout, System};
 use std::sync::atomic::{AtomicIsize, Ordering};
@@ -87,9 +85,7 @@ const LIVE_RECORDS_PER_KEY: i64 = PUBLIC_STATS_MIN_LIVE_GAMES;
 
 const DEV_RECORDS_PER_KEY: i64 = PUBLIC_STATS_MIN_LIVE_GAMES / 2;
 
-/// #8340: production's created tokens, about 18k card totals a version under (dev, random, AI): 623k of
-/// its 718k on 2026-12-18, 5% with swing parts and a quarter with choices. Every other one is the same id
-/// in every version, as a deck's common token chains are.
+/// #8340: production's created tokens' share with swing parts and with choices.
 const TOKEN_SWING_EVERY: usize = 20;
 
 const TOKEN_CHOICES_EVERY: usize = 4;
@@ -209,8 +205,7 @@ fn tokens_of(v: usize, tokens: usize, cards: &[String]) -> impl Iterator<Item = 
     })
 }
 
-/// Every catalog card under every key of each of `versions`, swing parts on one key per card, and
-/// `tokens` created tokens a version (#8340).
+/// Every catalog card under every key of each version, swing parts on one key per card, and `tokens`.
 pub fn fixture(versions: &[String], cards: &[String], tokens: usize) -> StatsTotals {
     let mut totals = StatsTotals::default();
     for (v, version) in versions.iter().enumerate() {

@@ -1971,7 +1971,7 @@ mod r2491000_kept_card_history {
         assert_ne!(bare, major);
     }
 
-    /// `mixed_records`, and a live game whose p1 makes a Coin it never uses: a created token, no play version.
+    /// `mixed_records` and a game making a Coin, which has no play version.
     fn records_with_a_token(past: &str) -> Vec<Value> {
         let mut records = mixed_records(past);
         records.push(make_game_record(
@@ -1988,9 +1988,7 @@ mod r2491000_kept_card_history {
         records
     }
 
-    // R8340000: the play versions' snapshot keeps their cards alone and never serves the cards, whichever
-    // reads first: the cards load their own, once, and answer as on a server that never read the play
-    // versions, the created Coin among them; the play versions answer as on one that never read the cards.
+    // R8340000: whichever reads first, the cards and the play versions each load their own snapshot once.
     #[tokio::test(start_paused = true)]
     async fn r8340000_the_cards_and_the_play_versions_load_their_own_snapshots() {
         let past = past_patch().await;
@@ -5946,7 +5944,7 @@ mod r7748000_snapshot_by_windows {
         let filed = file_card_totals(whole.clone(), &rows);
 
         // At most one total per span and key: a card's play versions cut at the newest major and the
-        // windows, and the build's two windows for the rest of its patches.
+        // windows, and the build's two windows for the rest.
         let mut held: IndexMap<(GameSource, GameMode, Pilot, &str), usize> = IndexMap::new();
         for (key, cards) in &filed.cards {
             for card in cards.keys() {
@@ -5967,7 +5965,7 @@ mod r7748000_snapshot_by_windows {
 
         same_play_versions(&filed, &whole, &history, &plays);
         same_play_versions(&filed, &whole, &history, &major_line_versions(&plays, &history));
-        // R8340000: and the play versions' cards alone, so no window is cut from it.
+        // R8340000: no card without a play version.
         let held =
             |totals: &StatsTotals, card: &str| totals.cards.values().any(|cards| cards.contains_key(card));
         assert!(held(&whole, "r4965000-no-deck-card"), "PREMISE: a card with no play version");

@@ -32,8 +32,7 @@
 //!
 //! R5174000 (amends R4965000): the snapshot loads the card totals of the versions it keeps as filed alone
 //! (`Reach::Kept`); the play versions' table and the Hall of Fame also read the older ones folded
-//! (`Reach::Folded`). R8340000: that one keeps the cards with play versions alone, in a cell of its own
-//! kept on its own time (`TotalsCells`), and is never cut for the cards.
+//! (`Reach::Folded`).
 //!
 //! R5364000 (amends R3067000, R5174000): each snapshot load keeps the public answers it built in the
 //! database (`answers_of`, migration 0105's `stats_answers`). A non-dev read while the server holds none of
@@ -1396,8 +1395,7 @@ impl SnapshotSource {
         let mut snapshot = Snapshot::new(totals, &self.version, now_ms());
         snapshot.generation = generation;
         // R5271001: the first-read window is cut here, in the last step, so a read that gave up before the
-        // snapshot landed leaves no cut for the next to wait on. R8340000: never off the folding snapshot,
-        // which keeps the play versions' cards alone.
+        // snapshot landed leaves no cut for the next to wait on. R8340000: never off the folding one.
         let key = shared_key(&self.version);
         if !self.folds && snapshot.holds(&key.patch) {
             let window = blocking(|| {
@@ -1559,7 +1557,6 @@ pub async fn kept_win_rates(app: &App) -> Option<WinRateTable> {
 /// SPEC §11 R5364000: the public answers a load's `snapshot` gives at `generation`, each by its route's
 /// builder: the Cards tab's and game figures' off `Snapshot::shared`, and, with the older play versions
 /// folded in, the Versions tab's two tables. R6004000: and the win-rate table off the same window.
-/// R8340000: a snapshot gives one or the other, as the folding one is never cut for the cards.
 fn answers_of(
     answers: &AnswerSource,
     version: &str,
@@ -2104,13 +2101,10 @@ enum Reach {
     Folded,
 }
 
-/// SPEC §11 R8340000: the two snapshots' cells, each made on its own reach's first read and again on its
-/// first read once its snapshot is past its time. The folding one never serves the cards.
+/// SPEC §11 R8340000: a snapshot cell per reach, each on its own time.
 #[derive(Default)]
 struct TotalsCells {
-    /// What the cards, games, drill-down and win-rate figures are cut from (`Reach::Kept`).
     kept: Option<KeptTotalsCell>,
-    /// What the play versions' tables and the Hall of Fame are cut from (`Reach::Folded`).
     folded: Option<KeptTotalsCell>,
     /// R7809000: the snapshot `kept` replaces, until its load takes it.
     renews: RenewSlot,
@@ -2382,10 +2376,8 @@ impl KeptReports {
             .map(|snapshot| snapshot.loaded_at)
     }
 
-    /// R3067000: `reach`'s snapshot cell (R5174000). R8340000: each reach its own, so a snapshot folding the
-    /// play versions in, which keeps their cards alone, never serves the cards. R5245000: a reach's cell is
-    /// made again once its snapshot's load finished `CARD_STATS_CACHE_TTL_SECONDS` before `now`, never while
-    /// it loads, and the snapshot past its time let go here, so a reach holds one at a time.
+    /// R3067000, R8340000: `reach`'s snapshot cell. R5245000: made again once its snapshot's load finished
+    /// `CARD_STATS_CACHE_TTL_SECONDS` before `now`, never while it loads; the one past its time is let go.
     fn totals_cell(&self, now: i64, reach: Reach) -> KeptTotalsCell {
         let mut cells = lock(&self.totals);
         let TotalsCells { kept, folded, renews } = &mut *cells;
@@ -4490,8 +4482,7 @@ mod tests {
         );
     }
 
-    /// R5245000: a folding load under way when the kept snapshot is made again is kept, to be joined by the
-    /// next read that folds; R8340000: the kept snapshot's next is its own cell.
+    /// R5245000: a folding load under way when the kept snapshot is made again is kept, to be joined.
     #[test]
     fn r5245000_a_folding_load_under_way_is_kept_when_the_snapshot_is_made_again() {
         let reports = KeptReports::default();
@@ -4516,9 +4507,7 @@ mod tests {
         );
     }
 
-    /// R8340000: each reach keeps its own snapshot for its own time. The folding one never serves the cards,
-    /// whichever reach asked first; made again, it lets go of its own snapshot alone and leaves the kept
-    /// one's renewal (R7809000) alone.
+    /// R8340000: each reach keeps its own snapshot on its own time.
     #[test]
     fn r8340000_the_folding_snapshot_never_serves_the_cards_and_keeps_its_own_time() {
         let reports = KeptReports::default();

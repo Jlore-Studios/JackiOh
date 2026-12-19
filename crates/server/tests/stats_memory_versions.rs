@@ -1,9 +1,5 @@
-//! #8340, R8340000: the card statistics' heap above the seeded store while anyone reads the play versions'
-//! tables and the Hall of Fame, the reads that load every version's card totals (R5174000).
-//!
-//! The fixture is R8053000's (`support::stats_fixture`) and production's created tokens beside it: about
-//! 18k a version under development's random AI games, 87% of production's card totals on 2026-12-18. One
-//! test, its count process-wide, as loads cross threads.
+//! #8340, R8340000: the play versions' load's heap above R8053000's store and production's created tokens.
+//! One test, its count process-wide.
 
 mod support {
     pub mod stats_fixture;
@@ -27,12 +23,12 @@ use support::stats_fixture::{
 };
 use support::test_app::{TEST_CATALOG_VERSION, test_app};
 
-/// Production's created tokens a version: 623k card totals over its 34 patches on 2026-12-18.
+/// About production's: 623k over 34 patches.
 const TOKENS_PER_VERSION: usize = 18_000;
 
 const FIXTURE_MIN_TOKEN_TOTALS: usize = 550_000;
 
-/// What `/stats`' Experimental tab reads, Major patch running first, as anyone reads it.
+/// The Experimental tab's reads, anonymous.
 const READS: [&str; 4] = [
     "/api/stats/versions?scope=major",
     "/api/stats/versions",
@@ -93,7 +89,7 @@ async fn r8340000_the_play_versions_load_stays_under_the_budget_and_answers_as_w
         kept.len() * TOKENS_PER_VERSION
     );
 
-    // The answers on a store with no created token, which no play version reads.
+    // The answers with no token.
     let mut answers = Vec::new();
     {
         let app = seeded(&kept, &cards, 0).await;

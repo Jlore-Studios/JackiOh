@@ -974,14 +974,12 @@ pub struct CardFolds {
     pub shared: Vec<(usize, usize)>,
     pub families: IndexMap<String, Vec<(usize, usize)>>,
     pub cards: IndexMap<String, Vec<(usize, usize)>>,
-    /// With the play versions folded in, every patch is read (`CardRows::reads_rollups`), not those spanned.
-    /// SPEC §11 R8340000: and only these cards' totals are kept, every card with a play version; every
-    /// other row, the created tokens' among them, is dropped.
+    /// With the play versions folded in, every patch is read (`CardRows::reads_rollups`), not those spanned,
+    /// and only these cards kept (SPEC §11 R8340000).
     pub plays: Option<IndexSet<String>>,
 }
 
 impl CardFolds {
-    /// Whether every patch is read: with the play versions folded in.
     pub fn every_patch(&self) -> bool {
         self.plays.is_some()
     }

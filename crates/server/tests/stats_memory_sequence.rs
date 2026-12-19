@@ -2,8 +2,7 @@
 //! (`bot/go/internal/cardsets`, `Read`) and a `/stats` reader page through every patch, as a dev account.
 //!
 //! The fixture assumes production's shape (about 620k card totals): every catalog card under every key of
-//! each version, swing parts on one key per card (`support::stats_fixture`). One test, its count
-//! process-wide, as loads cross threads.
+//! each version, swing parts on one key per card. One test, its count process-wide, as loads cross threads.
 
 mod support {
     pub mod stats_fixture;
