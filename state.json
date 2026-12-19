@@ -54118,24 +54118,13 @@
       "taken_asks": [],
       "verdict_rounds": 2,
       "votes": {
-        "approvals": [
-          "claude"
-        ],
+        "approvals": [],
         "builder": "claude",
-        "built_by": "claude-1",
+        "built_by": "claude-7",
         "rejections": [],
-        "reviews": [
-          {
-            "family": "claude",
-            "provider": "claude-1",
-            "run": "50395171665",
-            "tier": "strong"
-          }
-        ],
-        "sha": "f945a790d0a0f27487d189b69b6da39b0750b572",
-        "tiers": {
-          "claude": "strong"
-        }
+        "reviews": [],
+        "sha": "e38b7b5f40d41b6b7c8c5af41698321a7ad997e8",
+        "tiers": {}
       }
     },
     "8285": {
