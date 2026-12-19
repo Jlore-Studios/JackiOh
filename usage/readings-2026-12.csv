@@ -20437,3 +20437,4 @@ observed_at,subscription,source,during,run_id,util_5h,resets_5h,util_7d,resets_7
 2026-12-19T14:58:56Z,claude-7,stream,call,50501772912,3,2026-12-19T19:30:00Z,,,allowed,70,,
 2026-12-19T15:09:44Z,claude-3,stream,call,50498657339,1,2026-12-19T20:00:00Z,,,allowed,,,
 2026-12-19T15:23:42Z,claude-3,stream,call,50498657339,1,2026-12-19T20:00:00Z,,,allowed,,,
+2026-12-19T16:08:38Z,claude-1,ping,before,50508974967,100,2026-12-19T19:10:00Z,,,rejected,40,,
