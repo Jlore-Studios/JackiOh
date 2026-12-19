@@ -846,6 +846,15 @@ pub fn decisiveness_rows(
     rows: &[DecisivenessRow<'_>],
     baseline: &SwingBaseline,
 ) -> (DecisivenessField, Vec<Option<f64>>) {
+    let (_, field, read) = rows_read(rows, baseline);
+    (field, read)
+}
+
+/// `decisiveness_rows`' spreads, field and figures.
+fn rows_read(
+    rows: &[DecisivenessRow<'_>],
+    baseline: &SwingBaseline,
+) -> (TermSpreads, DecisivenessField, Vec<Option<f64>>) {
     let spreads = term_spreads(rows.iter().filter(|row| !row.made).map(|row| row.tally), baseline);
     let terms: Vec<(bool, Terms)> = rows
         .iter()
@@ -856,7 +865,64 @@ pub fn decisiveness_rows(
         .iter()
         .map(|(_, terms)| decisiveness_of(terms, &field))
         .collect();
-    (field, read)
+    (spreads, field, read)
+}
+
+/// R8230000: `decisiveness_rows_with_created`'s answer: the deck rows' field and figures, exactly
+/// `decisiveness_rows`', and the Created rows' beside them.
+#[derive(Clone, Debug, PartialEq)]
+pub struct RowsDecisiveness {
+    pub field: DecisivenessField,
+    pub read: Vec<Option<f64>>,
+    pub created_field: DecisivenessField,
+    pub created: Vec<Option<f64>>,
+}
+
+/// R8230000: `decisiveness_rows` over `rows`, and beside them each Created row's (a token's play version)
+/// over the same baseline (R5036000), as `swing_report` reads a Created card (R4552002): its terms read as
+/// Created, against spreads and a field of the Created rows a card makes; a rule-made one (R4082000's
+/// `made_by_the_rules`) against the deck rows' and in neither. No Created row moves a deck row.
+pub fn decisiveness_rows_with_created(
+    rows: &[DecisivenessRow<'_>],
+    created: &[(&str, &SwingTally)],
+    baseline: &SwingBaseline,
+) -> RowsDecisiveness {
+    let (deck_spreads, field, read) = rows_read(rows, baseline);
+    let created_spreads = term_spreads(
+        created
+            .iter()
+            .filter(|(card, _)| !made_by_the_rules(card))
+            .map(|(_, tally)| *tally),
+        baseline,
+    );
+    let terms: Vec<(bool, Terms)> = created
+        .iter()
+        .map(|(card, tally)| {
+            let rule_made = made_by_the_rules(card);
+            let spreads = if rule_made {
+                &deck_spreads
+            } else {
+                &created_spreads
+            };
+            (rule_made, terms_of(tally, baseline, spreads, true))
+        })
+        .collect();
+    let created_field = decisiveness_field(
+        terms
+            .iter()
+            .filter(|(rule_made, _)| !rule_made)
+            .map(|(_, terms)| terms),
+    );
+    let created_read = terms
+        .iter()
+        .map(|(rule_made, terms)| decisiveness_of(terms, if *rule_made { &field } else { &created_field }))
+        .collect();
+    RowsDecisiveness {
+        field,
+        read,
+        created_field,
+        created: created_read,
+    }
 }
 
 /// R4552001: Decisiveness as shown, "±14.2%", or "—".
