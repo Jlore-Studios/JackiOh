@@ -84183,6 +84183,10 @@
       "8426": {
         "at": "2026-12-19T22:53:40Z",
         "why": "Confirmed: stats.css:476-494 colours rarity badges its own way (Mythic #f43f5e, Legendary gold-300) instead of the --rarity-* tokens at cards.css:20-25. #5060 only swapped literals for palette names and made no rarity call. Tiny, covers the last cases; lower palette.test.ts:104's count."
+      },
+      "8427": {
+        "at": "2026-12-19T22:53:43Z",
+        "why": "Confirmed: AuraLayer.tsx:202-222 measures every aura zone after every Game render, the same kind of bug #8404 fixed for the hand. #2835 measured each render to catch any board move, so the plan must cover renders that move zones (a ResizeObserver) and record the frame probe before and after."
       }
     },
     "auto_approved": [
