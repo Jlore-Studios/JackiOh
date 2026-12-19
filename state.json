@@ -47715,13 +47715,24 @@
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
-        "approvals": [],
+        "approvals": [
+          "claude"
+        ],
         "builder": "claude",
         "built_by": "claude-8",
         "rejections": [],
-        "reviews": [],
+        "reviews": [
+          {
+            "family": "claude",
+            "provider": "claude-8",
+            "run": "50551872444",
+            "tier": "medium"
+          }
+        ],
         "sha": "1cdfcb67c4668d0f1a43810da617c580480ec147",
-        "tiers": {}
+        "tiers": {
+          "claude": "medium"
+        }
       }
     },
     "8402": {
