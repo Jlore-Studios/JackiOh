@@ -85683,6 +85683,9 @@
       "2026-12-19T02:25:48Z,claude-6,stream,call,50403288898,20,2026-12-19T03:40:00Z,,,allowed,50,,",
       "2026-12-19T02:53:34Z,claude-6,stream,call,50403288898,21,2026-12-19T03:40:00Z,,,allowed,100,,",
       "2026-12-19T03:20:46Z,claude-6,stream,call,50403288898,21,2026-12-19T03:40:00Z,,,allowed,100,,"
+    ],
+    "runs": [
+      "2026-12-19T03:55:09Z,50403288898,claude-6,sonnet+opus,review,8292,medium,interrupted,time budget,241.6,588,129793,28877652,9.2439,44,21,,,1.1,claude-6,fresh,,4,,,"
     ]
   },
   "version": 1
