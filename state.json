@@ -48343,22 +48343,28 @@
     "what": "review #8400 on claude-8"
   },
   "last_sweep": {
-    "at": "2026-12-19T22:41:40Z",
+    "at": "2026-12-19T22:55:48Z",
     "notes": [
-      "delivered suggest on claude-8 (run 50547751538): suggested",
-      "delivered suggest on claude-6 (run 50547692906): suggested",
-      "started build #8412 on claude-6 (run 50549901343)",
-      "started build #8413 on claude-8 (run 50549967403)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` is busy; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` it refused a call; its limit resets at 2026-12-21T00:00:00Z; `muse-2` it refused a call; its limit resets at 2026-12-21T00:00:00Z; `muse-3` it refused a call; its limit resets at 2026-12-21T00:00:00Z; `muse-4` it refused a call; its limit resets at 2026-12-21T00:00:00Z; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json)",
-      "#8418: typed it Bug",
-      "#8417: typed it Task",
-      "#8416: typed it Task",
-      "#8415: typed it Task",
-      "#8414: typed it Task",
-      "#8413: typed it Task",
-      "#8412: typed it Task",
-      "#8411: typed it Task",
-      "#8410: typed it Feature"
+      "#8422 needs a plan",
+      "#8423 needs a plan",
+      "#8424 needs a plan",
+      "#8425 needs a plan",
+      "#8426 needs a plan",
+      "#8427 needs a plan",
+      "delivered review #8403 on claude-7 (run 50526626249): approved",
+      "delivered review #8400 on claude-8 (run 50522689829): built",
+      "started revise #8403 on claude-7 (run 50551799926)",
+      "started review #8400 on claude-8 (run 50551872444)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` is busy; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` it refused a call; its limit resets at 2026-12-21T00:00:00Z; `muse-2` it refused a call; its limit resets at 2026-12-21T00:00:00Z; `muse-3` it refused a call; its limit resets at 2026-12-21T00:00:00Z; `muse-4` it refused a call; its limit resets at 2026-12-21T00:00:00Z; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #8410 behind #8402 and #8403 (`spec/10-engine-guide/10.10-client-rendering.md`), until 19:02 at most",
+      "#8427: typed it Task",
+      "#8426: typed it Task",
+      "#8425: typed it Task",
+      "#8424: typed it Task",
+      "#8423: typed it Feature",
+      "#8422: typed it Task",
+      "#8421: typed it Bug",
+      "#8420: typed it Bug",
+      "#8419: typed it Task"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -49062,7 +49068,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-19T22:41:40Z",
+  "loop_tick": "2026-12-19T22:55:48Z",
   "machine_disk": {
     "issue": null,
     "reading": {
