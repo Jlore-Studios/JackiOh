@@ -62490,11 +62490,12 @@
       ],
       "usage": {
         "five_hour": {
-          "resets_at": "2026-12-19T12:30:00Z",
-          "utilization": 0.09
+          "resets_at": "2026-12-19T19:10:00Z",
+          "utilization": 1.0
         },
-        "observed_at": "2026-12-19T09:05:59Z",
-        "status": "allowed"
+        "observed_at": "2026-12-19T16:09:39Z",
+        "rejected_resets_at": "2026-12-19T19:10:00Z",
+        "status": "rejected"
       }
     },
     "claude-2": {
@@ -85906,6 +85907,11 @@
   "usage_issue": {
     "issue": 2890,
     "pinned": true
+  },
+  "usage_spool": {
+    "readings": [
+      "2026-12-19T16:08:38Z,claude-1,ping,before,50508974967,100,2026-12-19T19:10:00Z,,,rejected,40,,"
+    ]
   },
   "version": 1
 }
