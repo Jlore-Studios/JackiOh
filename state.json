@@ -56472,24 +56472,13 @@
       "taken_asks": [],
       "verdict_rounds": 0,
       "votes": {
-        "approvals": [
-          "claude"
-        ],
+        "approvals": [],
         "builder": "claude",
-        "built_by": "claude-4",
+        "built_by": "claude-1",
         "rejections": [],
-        "reviews": [
-          {
-            "family": "claude",
-            "provider": "claude-1",
-            "run": "50434001837",
-            "tier": "strong"
-          }
-        ],
-        "sha": "3c5ea2e4728a82114504502548c7f3083662b7c8",
-        "tiers": {
-          "claude": "strong"
-        }
+        "reviews": [],
+        "sha": "0a78a2263d5881ccffc28245b69bff4a634edcbe",
+        "tiers": {}
       }
     }
   },
