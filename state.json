@@ -84215,24 +84215,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "8424": {
-        "at": "2026-12-19T22:53:35Z",
-        "why": "Confirmed: DragLayer.tsx:891 prints the raw props.card.cost, so an X card (16 in the catalog) reads 0 mid-drag, while the hand's gem prints face.cost.text with data-tone (CardFace.tsx:557-558). A small fix players see on every drag; keep the tone-token fold to what drag.css needs."
-      },
-      "8425": {
-        "at": "2026-12-19T22:53:38Z",
-        "why": "Confirmed: DeckPicker.tsx:150-188 has its own preview (AI_DECK curve, X counted in 4+, deck order, no inspect), though docs/infinite-assault.md:229 asks for practice's. Reuse practice/DeckPreview.tsx, and keep the R711000 test in DeckPicker.test.tsx, pointed at practice's testids."
-      },
-      "8426": {
-        "at": "2026-12-19T22:53:40Z",
-        "why": "Confirmed: stats.css:476-494 colours rarity badges its own way (Mythic #f43f5e, Legendary gold-300) instead of the --rarity-* tokens at cards.css:20-25. #5060 only swapped literals for palette names and made no rarity call. Tiny, covers the last cases; lower palette.test.ts:104's count."
-      },
-      "8427": {
-        "at": "2026-12-19T22:53:43Z",
-        "why": "Confirmed: AuraLayer.tsx:202-222 measures every aura zone after every Game render, the same kind of bug #8404 fixed for the hand. #2835 measured each render to catch any board move, so the plan must cover renders that move zones (a ResizeObserver) and record the frame probe before and after."
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-12-19T22:42:15Z",
       "2026-12-19T22:42:15Z",
@@ -84246,7 +84229,11 @@
       "2026-12-19T22:52:32Z",
       "2026-12-19T22:52:32Z",
       "2026-12-19T22:52:32Z",
-      "2026-12-19T22:52:32Z"
+      "2026-12-19T22:52:32Z",
+      "2026-12-19T22:53:45Z",
+      "2026-12-19T22:53:45Z",
+      "2026-12-19T22:53:45Z",
+      "2026-12-19T22:53:45Z"
     ],
     "decided": [
       {
