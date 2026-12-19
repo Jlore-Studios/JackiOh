@@ -57732,6 +57732,9 @@
       "requested_by": "jgoetzmann-bot",
       "spot_check_of": 8406,
       "stop_requested": false
+    },
+    "8420": {
+      "suggestion": true
     }
   },
   "labels_synced": "0aed8839a3551c80",
@@ -84158,13 +84161,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-09T01:25:28Z",
-        "number": 6143,
-        "title": "Patch: a forced-card comparison measures what pricing team auras would gain Big D-fender and Ace Hunter Jay, and records it",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-09T00:03:06Z",
         "number": 6139,
         "title": "Patch: the AI prices team auras, so it plays Big D-fender and Ace Hunter Jay",
@@ -85554,6 +85550,13 @@
         "at": "2026-12-19T22:47:12Z",
         "number": 8418,
         "title": "Patch: a sweep report's second-pass failing game can be replayed from the report alone",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-19T22:52:33Z",
+        "number": 8420,
+        "title": "Patch: the fixed-wait guard reads the wait's own argument, so a spec that sleeps really fails",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
