@@ -493,6 +493,9 @@ pub fn chain_units(args: ChainUnitsArgs) -> Effect {
     Effect::new("chainUnits", move |ctx| {
         let next = ctx.state.chains_made.unwrap_or(0) + 1;
         ctx.state.chains_made = Some(next);
+        if args.kind == ChainKind::Spread {
+            ctx.state.spread_chains.get_or_insert_with(Vec::new).push(next);
+        }
         let side = match args.side {
             PlayerSpec::SelfSide => ScopeSide::SelfSide,
             PlayerSpec::Enemy => ScopeSide::Enemy,
@@ -515,8 +518,7 @@ pub fn chain_units(args: ChainUnitsArgs) -> Effect {
                 continue;
             };
             match args.kind {
-                ChainKind::Shared => live.shared_chain = Some(next),
-                ChainKind::Spread => live.shared_chain = Some(next | crate::geometry::SPREAD_CHAIN_BIT),
+                ChainKind::Shared | ChainKind::Spread => live.shared_chain = Some(next),
                 ChainKind::Split => live.split_chain = Some(next),
             }
         }

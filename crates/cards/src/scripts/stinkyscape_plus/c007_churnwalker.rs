@@ -131,6 +131,22 @@ mod tests {
     }
 
     #[test]
+    fn r8389007_the_enemy_chain_keeps_a_small_id_the_state_lists_as_spreading() {
+        let mut s = board(
+            "s007-enemy-id",
+            false,
+            json!({ "mana": 10, "field": [FODDER], "library": filler(4) }),
+            json!({ "field": [TOUGH, TOUGH], "library": filler(4) }),
+        );
+        let fodder = s.unit_at(P1, 1).id;
+        s.play(ID, json!({ "zone": 2, "modes": [ENEMY], "tributes": [fodder] }));
+        let made = s.state().chains_made.expect("a chain made");
+        assert_eq!(s.unit_at(P2, 1).shared_chain, Some(made));
+        assert_eq!(s.unit_at(P2, 2).shared_chain, Some(made));
+        assert_eq!(s.state().spread_chains, Some(vec![made]));
+    }
+
+    #[test]
     fn the_friendly_choice_splits_damage_rounded_down() {
         for radiant in [false, true] {
             let mut s = board(

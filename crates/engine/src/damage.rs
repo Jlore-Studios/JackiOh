@@ -996,7 +996,7 @@ fn land(
         && let Some(chain) = live.shared_chain
     {
         let chained = chain_flags(flags);
-        if crate::geometry::is_spread_chain(chain) {
+        if crate::geometry::is_spread_chain(sink.state, chain) {
             let members: Vec<CardInstance> =
                 crate::geometry::chain_members(sink.state, chain, crate::geometry::ChainKind::Spread)
                     .into_iter()
@@ -1015,7 +1015,7 @@ fn land(
                 land_hit(sink, &hit, share, redirects, caught);
             }
         }
-        let echoed = if crate::geometry::is_spread_chain(chain) {
+        let echoed = if crate::geometry::is_spread_chain(sink.state, chain) {
             Vec::new()
         } else {
             crate::geometry::chain_members(sink.state, chain, crate::geometry::ChainKind::Shared)

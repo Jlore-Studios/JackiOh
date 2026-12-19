@@ -121,10 +121,11 @@ pub enum ChainKind {
     Spread,
 }
 
-pub const SPREAD_CHAIN_BIT: u32 = 1 << 31;
-
-pub fn is_spread_chain(id: u32) -> bool {
-    id & SPREAD_CHAIN_BIT != 0
+pub fn is_spread_chain(state: &GameState, id: u32) -> bool {
+    state
+        .spread_chains
+        .as_ref()
+        .is_some_and(|chains| chains.contains(&id))
 }
 
 /// R3554000: reads an `Option` only (perf budget).
