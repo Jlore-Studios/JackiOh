@@ -342,8 +342,13 @@ pub async fn plan_ranked_game(
     let OpenedSeason { season, .. } = open_season_in_tx(t, &deps).await?;
     let on = input.ladder;
     let mut standings = t.ranked_standings(&season.id, on).await?;
-    // R7862004: every token's row beside people's, so percentiles and Jlorious read the whole ladder.
-    let (token_rows, token_people) = crate::bot_api::people::token_standings(t, &season.id, on).await?;
+    // R7862004: every token's row beside people's, so percentiles and Jlorious read the whole ladder; read
+    // only while the Bot API is.
+    let (token_rows, token_people) = if app.bot_api_live {
+        crate::bot_api::people::token_standings(t, &season.id, on).await?
+    } else {
+        (Vec::new(), Vec::new())
+    };
     standings.extend(token_rows);
     let mut token_owners: IndexMap<String, String> = token_people
         .iter()
@@ -736,9 +741,13 @@ pub async fn leaderboard(app: &App, viewer_id: &str, ladder: Ladder) -> Result<L
         standings.iter().map(|standing| standing.rank.profile_id.as_str()),
     )
     .await?;
-    // R7862005: each token's row beside people's, marked, its name and its owner's username.
-    let (token_rows, token_people) =
-        crate::bot_api::people::token_standings(&mut tx, &season_id, ladder).await?;
+    // R7862005: each token's row beside people's, marked, its name and its owner's username; read only while
+    // the Bot API is (#6128's round trips stay as they were while it is off).
+    let (token_rows, token_people) = if app.bot_api_live {
+        crate::bot_api::people::token_standings(&mut tx, &season_id, ladder).await?
+    } else {
+        (Vec::new(), Vec::new())
+    };
     standings.extend(token_rows);
     let badges = crate::bot_api::people::badges_of(&mut tx, &token_people).await?;
     tx.commit().await?;

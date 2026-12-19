@@ -350,6 +350,9 @@ pub async fn badges_of(
     tx: &mut Tx<'_>,
     rows: &[PeopleStanding],
 ) -> Result<IndexMap<String, BotBadge>, StoreError> {
+    if rows.is_empty() {
+        return Ok(IndexMap::new());
+    }
     let owners: Vec<String> = rows.iter().map(|row| row.row.profile_id.clone()).collect();
     let usernames = crate::api::ranked::usernames_of(tx, owners.iter().map(String::as_str)).await?;
     Ok(rows
