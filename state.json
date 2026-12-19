@@ -48243,6 +48243,18 @@
         "why": "the planner gave no rating line"
       },
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          8403,
+          8402
+        ],
+        "building": [],
+        "ends": "2026-12-20T01:02:25Z",
+        "paths": [
+          "spec/10-engine-guide/10.10-client-rendering.md"
+        ],
+        "since": "2026-12-19T23:02:25Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-19T22:45:49Z",
