@@ -57412,6 +57412,13 @@
         "sha": "bec3749446bface5dcd5e9dfb936961cc4bd735d",
         "tiers": {}
       }
+    },
+    "8404": {
+      "difficulty": "hard",
+      "failures": 0,
+      "feedback_since": "2026-12-19T16:51:15Z",
+      "issue": 8397,
+      "kind": "revise"
     }
   },
   "labels_synced": "0aed8839a3551c80",
