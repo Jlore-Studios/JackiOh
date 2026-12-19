@@ -56161,11 +56161,9 @@
     "what": "plan #8330 on claude-3"
   },
   "last_sweep": {
-    "at": "2026-12-18T23:53:50Z",
+    "at": "2026-12-19T00:03:03Z",
     "notes": [
-      "delivered review #8310 on claude-4 (run 50413639034): reviewed",
-      "started review #8311 on claude-4 (run 50414178862)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` is busy; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` it refused a call; its limit resets at 2026-12-21T00:00:00Z; `muse-2` it refused a call; its limit resets at 2026-12-21T00:00:00Z; `muse-3` it refused a call; its limit resets at 2026-12-21T00:00:00Z; `muse-4` it refused a call; its limit resets at 2026-12-21T00:00:00Z; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #8323 behind #8288 (`apps/admin/src/Dashboard.test.tsx`), until 18:19 at most; #8324 behind #8288 (`crates/server/src/notifications/mod.rs`), until 18:19 at most"
+      "#8330: typed it Bug"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -56869,7 +56867,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-18T23:53:50Z",
+  "loop_tick": "2026-12-19T00:03:03Z",
   "machine_disk": {
     "issue": null,
     "reading": {
