@@ -302,7 +302,7 @@ describe("#2681 the real history's artwork", () => {
   // R5268000: each snapshot folded from the deltas.
   const snapshotAt = snapshotReader((stem) => read<unknown>(`${stem}.json`));
 
-  it("R3012001 gives every real major and patch artwork, a major its companion, and no micro after the cut any", () => {
+  it("R3012001 R8144000 gives every real major and patch artwork, a major its companion, and no micro after the cut any", () => {
     const assets = releaseArtAssets(patches, snapshotAt);
     const tierList = tiers(patches);
     const cut = patches.findIndex((patch) => patch.version === RELEASE_ART_LEGACY_MICRO_LAST);

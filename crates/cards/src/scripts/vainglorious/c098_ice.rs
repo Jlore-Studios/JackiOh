@@ -2,6 +2,7 @@
 //! Once Per Game; engine E's pack of the set of the play before it, Core with none (R7780006). "You keep them if you
 //! win": the opening is recorded on its opener's side (R7769024) and the server grants a ranked winner its cards
 //! (R7769025, R7769026).
+//! Its tests also prove R7769021.
 
 use jackioh_engine::effects::{OpenCardPackArgs, open_card_pack};
 use jackioh_engine::prelude::*;
@@ -148,5 +149,47 @@ mod tests {
     #[test]
     fn r7769023_radiant_summons_its_contents() {
         summons_its_contents(true);
+    }
+    /// R7769023: the face's pity bump at its first card, read as `param_value` reads it.
+    fn pity_on(radiant_face: bool) -> i32 {
+        let s = seated(radiant_face, json!([]));
+        let ice = s.card(an_ice(&s).as_str()).clone();
+        param_value(s.state(), Some(&ice), "pity", ParamValueOptions::default())
+    }
+
+    #[test]
+    fn r7769023_the_radiant_face_prints_a_pity_bump_of_5() {
+        assert_eq!(pity_on(true), 5);
+    }
+
+    /// The pack ICE opens with its `pity` tuned to `pity` (the Radiant face tunes it, R386).
+    fn pack_with_pity(radiant_face: bool, pity: i32, n: usize) -> Vec<PrintedRarity> {
+        let mut s = scenario(json!({
+            "seed": format!("ice-pity-{n}"),
+            "p1": { "hand": [{ "def": ID, "radiant": radiant_face }, FILLER], "library": filler(4), "mana": 10 },
+            "p2": { "hand": [FILLER], "library": filler(4) },
+        }));
+        s.card_mut(ID).tuning = Some(json_as(json!({ "set": { "pity": pity } })));
+        s.play(ID, json!({}));
+        let packs = s.state().players[P1].opened_packs.clone().expect("a pack opened");
+        packs[0].slots.iter().map(|slot| slot.rarity).collect()
+    }
+
+    #[test]
+    fn r7769021_r7769023_a_radiant_bump_raised_to_the_mythic_threshold_forces_every_pity_rarity_in() {
+        // A bump of 29 puts the counter one pack short of every threshold (R7769021), so the pack holds an Epic,
+        // a Legendary and a Mythic whatever it rolled: the bump reaches the pack.
+        for n in 0..4 {
+            let rarities = pack_with_pity(true, 29, n);
+            for rarity in [PrintedRarity::Epic, PrintedRarity::Legendary, PrintedRarity::Mythic] {
+                assert!(rarities.contains(&rarity), "seed {n}: no {rarity:?} in {rarities:?}");
+            }
+        }
+    }
+
+    #[test]
+    fn r7769023_the_base_face_opens_with_no_bump_whatever_its_tuning() {
+        // The base face passes no bump: a pity tuned to 29 forces nothing, so some pack of 8 lacks a Mythic.
+        assert!((0..8).any(|n| !pack_with_pity(false, 29, n).contains(&PrintedRarity::Mythic)));
     }
 }
