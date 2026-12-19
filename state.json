@@ -56495,6 +56495,8 @@
       }
     },
     "8337": {
+      "action": "review",
+      "asks": [],
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-19T00:51:27Z",
@@ -56508,8 +56510,11 @@
         "trail": "- Bash: {\"command\": \"sed -n '/## State/,/## Log/p' .bot-notes.md | head -40; tail -3 crates/cards/patches/technical.json | cut -c1-200; wc -l crates/cards/patches/technical.json; git log -1 --format=%H -- cr\u2026\n- Bash: {\"command\": \"git log --oneline -3 FETCH_HEAD; git diff --stat HEAD FETCH_HEAD -- crates/cards/patches/technical.json; git show FETCH_HEAD:crates/cards/patches/technical.json | sha256sum; cat .bot-not\u2026\n- said: Main's file is unchanged since the PR's base, so the PR's file is exactly the target. Taking it verbatim from the fetched ref.\n- Bash: {\"command\": \"git show FETCH_HEAD:crates/cards/patches/technical.json > crates/cards/patches/technical.json && sha256sum crates/cards/patches/technical.json && git diff --numstat && git diff | grep '^\u2026\n- Bash: {\"command\": \"cargo jackioh patches check 2>&1 | tail -5; echo EXIT=$?; cargo test -p jackioh-tools r1369000 2>&1 | grep -E '^test |test result|error' | head -30\", \"description\": \"Run patches check an\u2026\n- Bash: {\"command\": \"./target/release/jackioh patches check >/dev/null 2>&1; echo patches=$?; ls target/release/jackioh 2>/dev/null || /home/runner/work/JackiOh/JackiOh/target/release/jackioh patches check >\u2026\n- Bash: {\"command\": \"git status --porcelain; sed -i 's/^- Next: .*/- Checks green: patches check exit 0, tools r1369000 13 passed, web wording+patches 12 files passed. Nothing left./' .bot-notes.md; echo \\\"-\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"CI: a patches promotion or log is stuck\"} --> This adds the 29 technical-log entries from the stuck log PR #8316 (`patches log: 9d481c1..e2e8195`, R1369000) to `crates/cards/patches/technical.json` on main. Until now none of those commits was in the technical \u2026"
       },
       "issue": 8330,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-19T01:29:36Z",
         "from_run": "50421142850",
         "gates": [
           {
@@ -56644,7 +56649,11 @@
         "source": "build",
         "until": "2026-12-19T01:57:17Z"
       },
+      "pending_request": false,
+      "provider": "claude-8",
       "queued_at": "2026-12-19T01:27:17Z",
+      "run_id": "pending:2540ee9c-1797643740",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17283371442,
@@ -56662,6 +56671,9 @@
         "provider": "claude-8",
         "run": "50421142850"
       },
+      "started_at": "2026-12-19T01:29:36Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -56675,9 +56687,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-19T01:16:53Z",
+    "at": "2026-12-19T01:29:36Z",
     "url": "",
-    "what": "review #8335 on claude-3"
+    "what": "review #8337 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-19T01:18:05Z",
