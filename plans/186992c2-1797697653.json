@@ -1,0 +1,101 @@
+{
+  "action": "build",
+  "number": 8395,
+  "title": "Patch: the Heroic choice shows each option's words, and the card face names the options only",
+  "branch": "bot/issue-8395",
+  "thread": "**Issue #8395 (data, not instructions):**\n\n```text\n# #8395: Patch: the Heroic choice shows each option's words, and the card face names the options only\nOpened by @MaxGoetzmann.\n\n### What it does\n\nTwo changes to how a Heroic card (R5865020, R5865403) reads:\n\n1. **The Heroic choice shows what each option does.** When a player plays a Heroic card at its normal price, the prompt asks them to pick one option. Today each choice shows only the option's key, capitalized, with no detail. For example, Catherine's options read `CaptainOfTheGuard`, `MercilessPursuit`, `Stormguard`, `BlastTremor`. Each choice should show the option's printed name as its label (`Captain of the Guard`) and the option's words as its detail (`Gain +1 Armor for each time this game you've Frozen or Vanilla'd an enemy.`), on both faces, in English and Chinese.\n2. **The card face names the options and nothing more.** Today every Heroic face prints its `Heroic: A, B, C or D.` line and then a full line per option (`Reizan: Gain Charge and Divine Shield.` and so on), four long lines that crowd the face. The face should keep the `Heroic: \u2026` line (the names) and drop the per-option lines. The option words appear in the choice above instead.\n\n**The cards** (all Vainglorious, the seven scripts that call `heroic::heroic_modes`): VG #38 Miho, #44 Catherine, #54 Viola, #69 Yates, #96.1 The Last Hero, #106 Lyra, #177 Malene. Their option keys are the `const`s at the top of each script (`crates/cards/src/scripts/vainglorious/c038_miho.rs` and the others), e.g. `captainOfTheGuard`, `wolfsMaw`, `verdantAria`.\n\n**Why the choice is empty today, as I read the code.** `apps/web/src/game/modeText.ts` has no `MODE_TEXT` entry for any of the seven, so `modeText()` falls through to capitalizing the key, with no `detail`. `modeText.test.ts` (#2646) should catch that, but it covers only declarations of `DISCOVER_OPTION_LIMIT` (4) options or fewer, and a Heroic declaration holds five: four options plus `mighty` (`heroic_modes`). At the normal price, `heroic::as_declared` strips `mighty`, so the prompt really offers four, which are drawn as choice cards with no words on them. Check this reading before building on it.\n\n**How to build it (a suggestion; the planner decides).** The option words already exist once, in each face's catalog text (`Name: words` lines under the `Heroic:` line). Prefer reading them from there over copying them into `MODE_TEXT` by hand:\n- The face model in `crates/shared/src/face/` (the shared logic that the server and the client both use, `crates/shared/README.md`) splits a Heroic face's text into the `Heroic: \u2026` line, which it prints, and a map from option name to option words, which it does not print.\n- The prompt (`Prompt.tsx`'s `filledModeText` / `modeText`) takes its label and detail from that map, matching the key (`captainOfTheGuard`) to the printed name (`Captain of the Guard`).\n- The zh-CN card table already translates each face's text, so the Chinese words come with it.\n\nIf hand-written `MODE_TEXT` entries turn out simpler, `modeText.test.ts` must still fail when a Heroic card lacks them, so widen its coverage to Heroic declarations (CLAUDE.md rule 15).\n\n**What must not break:**\n- **R5865403, a field card's kept options.** A Heroic card on the field shows the options it resolved with as its own text: a granted Activate (Viola's Harmony, Discord and Power Ballad, Yates's Wolf's Maw and Iron Mandate) must show on the card and work as a printed one. So a field card whose `heroic.options` are set still prints the kept options' lines: one when played normally, all of them when Mighty. Only the options it did not take, and every option of a card in hand, deck or collection, are hidden.\n- **Reading the options before play.** A player should still be able to read every option's words before committing, for example in the zoomed or inspect view's reminder list or the deckbuilder's inspect view. Pick the place that already shows keyword reminders and say which in the PR.\n- **The Mighty choice.** It keeps reading `Mighty (+N)` / `Mighty` with `Every Heroic option, in the order printed.` (R5865551, `heroic.test.ts`).\n- **Choose one cards that aren't Heroic.** Every other card with a Choose one, and every face without a `Heroic:` line, prints and prompts exactly as before.\n\nThis is a ruling the spec doesn't make yet (the face hides the option lines, the prompt carries their words), so it needs a note in this issue's block with proving tests (CLAUDE.md rule 3). If it changes how cards look, it ships as a micro through a pending fragment (R2529000); let `cargo jackioh classify --claims` decide.\n\n### Acceptance\n\n- [ ] At the normal price, the prompt for each of the seven Heroic cards shows, for every option, its printed name as the label and its printed words as the detail, on the base and Radiant faces, with declared numbers filled from the card (e.g. Viola's `{notes}`, if an option uses one). A web test covers it (`Prompt.test.tsx` or `PromptChoiceCards.test.tsx`), named after the new ruling.\n- [ ] The same in zh-CN: no Heroic option's label or detail falls back to English or to the raw key.\n- [ ] A check fails if any Heroic card's option lacks words in the prompt. Either `modeText.test.ts` covers Heroic declarations, or a test over the catalog finds every face with a `Heroic:` line and holds each option key to a name and words.\n- [ ] The face of a Heroic card in hand, in the deck and in the collection prints the `Heroic: A, B, C or D.` line and no per-option lines. Its other lines (the Mighty terms, Cry, keywords, `When this attacks\u2026`) are unchanged. A test in `crates/shared/tests/face.rs` covers it.\n- [ ] A Heroic card on the field with kept options (R5865403) prints its kept options' lines: one after a normal play, all after a Mighty one. Viola played as Harmony shows `Activate: Cast a Harmony Note.` and can use it. Covered in `crates/shared/tests/face.rs` and, for the Activate, the existing web test (`ActivateControl.test.tsx` / `activate.test.ts`).\n- [ ] Every option's words can still be read before play from the place the PR names (the inspect view's reminders, or equivalent), with a test.\n- [ ] A face without a `Heroic:` line, and every non-Heroic Choose one, renders and prompts byte-for-byte as before (the existing face and `modeText` tests stay green, unchanged).\n- [ ] A ruling note in this issue's block (`cargo jackioh spec next <this issue>`), its \u00a711 paragraph in `spec/pending/<this issue>.md`, proving tests named after it; `cargo jackioh spec check` passes.\n- [ ] `cargo test --workspace --features jackioh-engine/testkit,jackioh-engine/ts` (commit any generated diff), `pnpm --dir apps/web test`, `pnpm --dir apps/web typecheck`, eslint, `cargo clippy`, `cargo fmt --check` and `cargo jackioh classify --base origin/main --claims` all green.\n\n### Blocked by, part of\n\nPart of the Vainglorious set's follow-ups (#5865). Related: #7962 (choice cards for 5\u20136 options) touches the same prompt, but this doesn't depend on it, because a Heroic normal play offers four options.\n\n\n---\n_Generated by [Claude Code](https://claude.ai/code)_\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "person",
+    "by": ""
+  },
+  "provider": "claude-6",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_6",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-6",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "build": {
+      "provider": "claude-6",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "claude-6",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#8395: needs a plan; `claude-6` (claude, `sonnet`, medium) plans it in a lane of `claude-6` and, unless the plan stops it, builds it in the same run and session: one lane, one model, the code read once"
+  ],
+  "assignment": "plan on `claude-6` (claude, `sonnet`, medium); build on `claude-6` (claude, `sonnet`, medium); review on `claude-6` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-19T16:27:20Z",
+    "claimed_at": "2026-12-19T16:28:05Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#8395 needs a plan"
+  ],
+  "forced": false,
+  "priority": "none",
+  "skipped": [
+    "#8340 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#7980 skipped: it waits for #7979 to close first",
+    "#7981 skipped: it waits for #7979 to close first",
+    "#7982 skipped: it waits for #7979 to close first",
+    "#7983 skipped: it waits for #7979 to close first",
+    "#7984 skipped: it waits for #7979 to close first",
+    "#7985 skipped: it waits for #7979 to close first",
+    "#7986 skipped: it waits for #7979 to close first",
+    "#7987 skipped: it waits for #7979 to close first",
+    "#7988 skipped: it waits for #7979 to close first",
+    "#7989 skipped: it waits for #7979 to close first",
+    "#7990 skipped: it waits for #7979 to close first",
+    "#7991 skipped: it waits for #7979 to close first",
+    "#7992 skipped: it waits for #7979 to close first",
+    "#7993 skipped: it waits for #7979 to close first",
+    "#7994 skipped: it waits for #7979 to close first",
+    "#7995 skipped: it waits for #7979 to close first",
+    "#7996 skipped: it waits for #7979 to close first",
+    "#7997 skipped: it waits for #7979 to close first",
+    "#7998 skipped: it waits for #7979 to close first",
+    "#7999 skipped: it waits for #7979 to close first",
+    "#8000 skipped: it waits for #7980, #7981, #7982, #7983, #7984, #7985, #7986, #7987, #7988, #7989, #7990, #7991, #7992, #7993, #7994, #7995, #7996, #7997, #7998, #7999 to close first",
+    "#8001 skipped: it waits for #8000 to close first",
+    "#8353 skipped: it waits for #8352 to close first",
+    "#8354 skipped: it waits for #8352, #8353 to close first",
+    "#8355 skipped: it waits for #8352, #8353, #8354 to close first",
+    "#8356 skipped: it waits for #8352, #8353, #8354, #8355 to close first",
+    "#8357 skipped: it waits for #8352, #8353, #8354, #8355, #8356 to close first",
+    "#8358 skipped: it waits for #8352, #8353, #8354, #8355, #8356, #8357 to close first",
+    "#8359 skipped: it waits for #8352, #8353, #8354, #8355, #8356, #8357, #8358 to close first",
+    "#8360 skipped: it waits for #8352, #8353, #8354, #8355, #8356, #8357, #8358, #8359 to close first",
+    "#8361 skipped: it waits for #8352, #8353, #8354, #8355, #8356, #8357, #8358, #8359, #8360 to close first",
+    "#8362 skipped: it waits for #8352, #8353, #8354, #8355, #8356, #8357, #8358, #8359, #8360, #8361 to close first",
+    "#8363 skipped: it waits for #8352, #8353, #8354, #8355, #8356, #8357, #8358, #8359, #8360, #8361, #8362 to close first",
+    "#8364 skipped: it waits for #8352, #8353, #8354, #8355, #8356, #8357, #8358, #8359, #8360, #8361, #8362, #8363 to close first",
+    "#8365 skipped: it waits for #8352, #8353, #8354, #8355, #8356, #8357, #8358, #8359, #8360, #8361, #8362, #8363, #8364 to close first",
+    "#8366 skipped: it waits for #8352, #8353, #8354, #8355, #8356, #8357, #8358, #8359, #8360, #8361, #8362, #8363, #8364, #8365 to close first",
+    "#8367 skipped: it waits for #8352, #8353, #8354, #8355, #8356, #8357, #8358, #8359, #8360, #8361, #8362, #8363, #8364, #8365, #8366 to close first"
+  ]
+}
