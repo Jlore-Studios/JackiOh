@@ -56491,9 +56491,9 @@
     "what": "build #8246 on claude-3"
   },
   "last_sweep": {
-    "at": "2026-12-19T05:16:26Z",
+    "at": "2026-12-19T05:22:57Z",
     "notes": [
-      "#8308: `rust (fuzz, daily size 2/6)` red in CI run 50442027940; its other early jobs have until 2026-12-19T05:17:31Z to report"
+      "#8246 needs a plan"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -57197,7 +57197,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-19T05:16:26Z",
+  "loop_tick": "2026-12-19T05:22:57Z",
   "machine_disk": {
     "issue": null,
     "reading": {
