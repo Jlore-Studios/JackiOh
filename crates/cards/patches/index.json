@@ -586,7 +586,7 @@
   "stinkyscape-084": ["v0.5.0"],
   "stinkyscape-084-1": ["v0.5.0"],
   "stinkyscape-085": ["v0.5.0","v0.5.9","v0.5.10","v0.6.4"],
-  "stinkyscape-086": ["v0.5.0","v0.5.9","v0.5.10","v0.6.4","v0.7.3d"],
+  "stinkyscape-086": ["v0.5.0","v0.5.9","v0.5.10","v0.6.4","v0.7.3d","v0.8.9d"],
   "stinkyscape-087": ["v0.5.0"],
   "stinkyscape-088": ["v0.5.0","v0.5.11l","v0.6.7l"],
   "stinkyscape-089": ["v0.5.0","v0.5.4","v0.6.9g","v0.7.1e","v0.8.5b"],
@@ -1267,5 +1267,7 @@
   "stinkyscapeplus-t-terminus-starship-final-harvest": ["v0.8.0p"],
   "stinkyscapeplus-t-terminus-starship-starless-hymn": ["v0.8.0p"],
   "felinorsvshumans-082-1": ["v0.8.2b"],
-  "stinkyscapeplusplus-006-1": ["v0.8.2b"]
+  "stinkyscapeplusplus-006-1": ["v0.8.2b"],
+  "meditative-039-6": ["v0.8.9c"],
+  "stinkyscapeplus-t-warhero-token-tag": ["v0.8.9c"]
 }
