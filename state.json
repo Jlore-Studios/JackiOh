@@ -47668,6 +47668,18 @@
     "8400": {
       "action": "review",
       "asks": [],
+      "cleared": {
+        "approver": {
+          "family": "claude",
+          "model": "sonnet",
+          "provider": "claude-8",
+          "tier": "medium"
+        },
+        "at": "2026-12-19T23:17:09Z",
+        "built_by": "claude-8",
+        "by": "`claude` (medium)",
+        "sha": "1cdfcb67c4668d0f1a43810da617c580480ec147"
+      },
       "cross_rounds": 0,
       "died": 0,
       "difficulty": "medium",
@@ -47687,6 +47699,7 @@
       "issue": 8394,
       "kind": "review",
       "live": "reviewing",
+      "merge_owner": "claude-8",
       "pending_request": false,
       "provider": "claude-8",
       "queued_at": "2026-12-19T23:06:23Z",
