@@ -211,6 +211,8 @@ const NARROW_PHONE = { width: 320, height: 568 } as const;
 const TABS_TOP_MAX_RATIO = 0.4;
 /** `--space-9`, the room the tab rows' fade takes at their end. */
 const FADE_PX = 24;
+/** How much narrower than its tabs the view row is made, so they scroll however many fit the phone. */
+const TABS_SQUEEZE = 0.6;
 /** The tallest the desktop header's row is (Back's line). */
 const DESKTOP_NAV_MAX_PX = 44;
 
@@ -286,14 +288,11 @@ function mountStats(width: number, height: number): void {
 
 const first = (selector: string): HTMLElement => Cypress.$(selector)[0] as HTMLElement;
 
-/**
- * The view tab row carries the fade, and once scrolled to its end its last tab sits clear of the fade's room.
- * `mustOverflow` also holds the row to scrolling, which only a width too narrow for every tab gives.
- */
-function expectViewTabsFadeAndClear(mustOverflow: boolean): void {
+/** The view tab row scrolls under its fade, and once scrolled to its end its last tab sits clear of the fade's room. */
+function expectViewTabsFadeAndClear(): void {
   cy.get(".stats-tabs").should(() => {
     const tabs = first(".stats-tabs");
-    if (mustOverflow) expect(tabs.scrollWidth, "the tabs overflow").to.be.greaterThan(tabs.clientWidth);
+    expect(tabs.scrollWidth, "the tabs overflow").to.be.greaterThan(tabs.clientWidth);
     expect(getComputedStyle(tabs).maskImage, "mask").to.contain("gradient");
   });
   cy.get(".stats-tabs").then(($tabs) => {
@@ -359,10 +358,14 @@ describe("R5974000 /stats' top on a phone", () => {
         cy.get(".stats-page > .stats-summary-tiles").should("not.exist");
       });
 
-      // The four view tabs (R8229000) fit 390 px, so the row may not scroll here; the 320 px case below proves the
-      // fade where it does.
-      it("R5974000 the view tabs fade at the row's end, and scrolled to its end the last one clears the fade", () => {
-        expectViewTabsFadeAndClear(false);
+      it("R5974000 the view tabs fade where they scroll on, and the last one clears the fade", () => {
+        // #8265 took the Tokens tab away, so the four views now fit a 390 px phone exactly; a narrower row
+        // keeps them scrolling, as a longer translation or a fifth view would, so the fade is still proved.
+        // The 320 px case below proves it on a row no style narrows.
+        cy.get(".stats-tabs").then(($tabs) => {
+          $tabs[0]!.style.maxWidth = `${String(Math.floor($tabs[0]!.scrollWidth * TABS_SQUEEZE))}px`;
+        });
+        expectViewTabsFadeAndClear();
       });
 
       it("R5974000 stepping to an older patch brings its tab into view", () => {
@@ -390,7 +393,7 @@ describe(`R5974000 /stats' view tabs on a ${String(NARROW_PHONE.width)}x${String
   });
 
   it("R5974000 the view tabs fade where they scroll on, and the last one clears the fade", () => {
-    expectViewTabsFadeAndClear(true);
+    expectViewTabsFadeAndClear();
   });
 });
 
