@@ -57616,6 +57616,13 @@
         "sha": "fbef6a85cb986b636dc2f55335c2df33ac59ec59",
         "tiers": {}
       }
+    },
+    "8406": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-19T16:30:35Z",
+      "issue": 8396,
+      "kind": "revise"
     }
   },
   "labels_synced": "0aed8839a3551c80",
