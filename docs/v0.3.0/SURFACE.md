@@ -989,7 +989,7 @@ daily/<x>.rs   (#3727, SPEC §9.13) daily games over plain HTTPS, no actor: game
 runs.rs        (#6027, R6027000) POST /api/runs/finished: a finished Dungeon run's or Assault attempt's count in run_daily, and its store (pg and fake)
 admin/daily.rs (#6026, R6026000) the dev dashboard's figures by day in admin_daily: the reads, the build, the `admin.daily` loop and its store (pg and fake); the routes are api/admin.rs's
 admin/peaks.rs (#6081, R6081000) each day's peaks: the sample the loop takes, memory's held days, and the max-merge a pass and the drain store
-bot_api/       (#7858, SPEC §9.14) bot tokens: mod (format, hash, `Via`, `resolve_bot`, the task-local token `Db::begin` stamps), store (pg and fake: `bot_tokens`, and #7859's `bot_conduct`), account (mint, list, revoke), facade (`/api/bot/v1`) and seat (#7859: the `jackioh.bot.v1.` subprotocol, a bot's upgrade, `SeatDriver`, the seat check and `BotConduct`)
+bot_api/       (#7858, SPEC §9.14) bot tokens: mod (format, hash, `Via`, `resolve_bot`, the task-local token `Db::begin` stamps), store (pg and fake: `bot_tokens`, and #7859's `bot_conduct`), account (mint, list, revoke), facade (`/api/bot/v1`) and seat (#7859: the `jackioh.bot.v1.` subprotocol, a bot's upgrade, `SeatDriver`, the seat check and `BotConduct`), and conduct (#7860: `reassess`, `admission`/`admit`, the `HourTally`, `GET /api/bot/v1/standing` answering `jackioh_shared::bot_api::BotApiStanding`, the moderation list; store's `bot_standing_*` and `bot_hour_counts_*`, the feed's `botStanding` kind)
 ```
 
 A daily game's boundary (#3727) is plain HTTPS, so a client with no socket and no engine (a Roblox

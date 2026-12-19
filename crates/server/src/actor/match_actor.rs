@@ -21,9 +21,10 @@ use indexmap::IndexMap;
 use tokio::sync::{mpsc, oneshot};
 
 use jackioh_engine::{
-    ActionBody, EmoteId, PLAYER_IDS, PerPlayer, Pilot, PlayerId, PlayerView, PortraitId, deal_emote_hand,
-    emote_gate, hand_holds, portrait_or_default,
+    Action, ActionBody, EmoteId, GameOverReason, PLAYER_IDS, PerPlayer, Pilot, PlayerId, PlayerView,
+    PortraitId, Winner, deal_emote_hand, emote_gate, hand_holds, portrait_or_default,
 };
+use jackioh_shared::bot_conduct::GameEnding;
 use jackioh_shared::bots::decide::BotChoice;
 use jackioh_shared::host::bot::BotSeat;
 use jackioh_shared::host::post_game::{PostGameFrame, RematchMode};
@@ -37,7 +38,9 @@ use serde::Serialize;
 
 use crate::actor::checkpoint::{CheckpointBody, checkpoint_row};
 use crate::actor::clock::{Timer, after};
-use crate::actor::contracts::{ActorDeps, RecordResultInput, SocketHandlers, VoidMatchInput, one_tx};
+use crate::actor::contracts::{
+    ActorDeps, RecordResultInput, SocketHandlers, TerminalOutcome, VoidMatchInput, one_tx,
+};
 use crate::actor::engine::{self, EngineState, LastBoards, MatchSnapshot, Pinned};
 use crate::actor::guard::{CLOSE_POLICY_VIOLATED, SeatGuard, alert_unusual_rejections};
 use crate::actor::protocol::{
@@ -339,6 +342,22 @@ impl std::fmt::Debug for MatchActor {
 /// R677: the seat the account that began in `home` plays now (and the reverse); a swap is its own inverse.
 fn playing(core: &Core, home: PlayerId) -> PlayerId {
     core.host.playing(home)
+}
+
+/// R7860000, R7860016: how `outcome` ended for engine seat `seat`. Only its own concede or disconnect is
+/// more than a loss.
+fn ending_for(outcome: &TerminalOutcome, seat: PlayerId) -> GameEnding {
+    if outcome.winner == Winner::Draw {
+        return GameEnding::Draw;
+    }
+    if outcome.winner == Winner::from(seat) {
+        return GameEnding::Win;
+    }
+    match outcome.reason {
+        GameOverReason::Concede => GameEnding::Concede,
+        GameOverReason::Disconnect => GameEnding::Abandon,
+        _ => GameEnding::Loss,
+    }
 }
 
 /// What the machine is told of the ladder bot at a home seat (R1452). Bots pass for people (`hidden`)
@@ -754,6 +773,7 @@ impl MatchActor {
             } => {
                 // R1442: the move as it arrived, on the state it was made in.
                 if let Some(before) = before {
+                    self.note_applied(core, &before, &action);
                     core.telemetry
                         .on_action(&before, &action, seq, at, clock_left_ms, last_event);
                 }
@@ -784,6 +804,15 @@ impl MatchActor {
                 {
                     let home = playing(core, *player);
                     self.note_conduct(core, home, ConductKind::Expired);
+                    // R7860000: the turn clock ended its turn.
+                    if kind == "turn"
+                        && let Some(token_id) = core.drivers[home].clone()
+                    {
+                        core.conduct
+                            .entry((home, token_id))
+                            .or_default()
+                            .note_clock_turn();
+                    }
                 }
                 self.log_note(note);
             }
@@ -1094,6 +1123,8 @@ impl MatchActor {
             last_boards: Some(last_boards),
             // R768: the final state's hash, which the match's replay is held to.
             final_hash: Some(final_hash),
+            // R7860001: written in the result's transaction.
+            conduct: self.conduct_rows(Some(&outcome), turns, at),
         };
         // The write finishes the match row in the same transaction. R1437: a write that never lands leaves
         // the match `live` for the next socket.
@@ -1135,7 +1166,6 @@ impl MatchActor {
             core.telemetry.finish(&pilots, core.tiers.as_ref())
         };
         telemetry::record(&self.shared.deps, &played).await;
-        self.write_conduct(at).await;
         let outputs = {
             let mut core = self.lock();
             self.step_in(&mut core, DuelEvent::ResultRecorded)
@@ -1316,12 +1346,13 @@ impl MatchActor {
     /// R1253000, R112: a clock action whose `reduce` panicked ends the match as a ceiling draw (turns=0,
     /// ratings unchanged), written as R1437 writes any ending. Halts without waiting on the queue.
     async fn end_as_ceiling_draw(&self, at: i64) {
-        let input = crate::api::results::ceiling_draw_input(&self.shared.match_row, at);
+        let mut input = crate::api::results::ceiling_draw_input(&self.shared.match_row, at);
+        // R7860001: written in the result's transaction.
+        input.conduct = self.conduct_rows(Some(&input.outcome), input.turns, at);
         if self.record_result_with_retries(input, false).await.is_none() {
             self.let_go_unrecorded();
             return;
         }
-        self.write_conduct(at).await;
         tracing::warn!(event = "match.panicked.drawn", matchId = %self.match_id_str());
         self.shared.deps.matches.forget(self.match_id_str());
         self.halt();
@@ -1539,29 +1570,48 @@ impl MatchActor {
         }
     }
 
-    /// R7859005: written once, in its own transaction, after the result; a failure is only logged.
-    async fn write_conduct(&self, at: i64) {
-        let rows: Vec<BotConductRow> = self
-            .lock()
-            .conduct
+    /// R7860000: one action applied on `before`, counted for the token driving its seat, if any.
+    fn note_applied(&self, core: &mut Core, before: &EngineState, action: &Action) {
+        let home = playing(core, action.player_id);
+        if let Some(token_id) = core.drivers[home].clone() {
+            let pinned = self.shared.pinned;
+            core.conduct
+                .entry((home, token_id))
+                .or_default()
+                .note_applied(before, action, || {
+                    engine::legal_actions(pinned, before, action.player_id)
+                });
+        }
+    }
+
+    /// R7860001: each driving token's row for the result's input, written in the result's transaction. The
+    /// ending is by the seat each home plays now (R677); `outcome` is `None` for a ceiling draw.
+    fn conduct_rows(&self, outcome: Option<&TerminalOutcome>, turns: i32, at: i64) -> Vec<BotConductRow> {
+        let core = self.lock();
+        core.conduct
             .iter()
-            .map(|((home, token_id), conduct)| BotConductRow {
-                match_id: self.shared.match_row.id.clone(),
-                seat: *home,
-                token_id: token_id.clone(),
-                refused: conduct.refused,
-                too_fast: conduct.too_fast,
-                expired: conduct.expired,
-                malformed: conduct.malformed,
-                recorded_at: at,
+            .map(|((home, token_id), conduct)| {
+                let seat = playing(&core, *home);
+                BotConductRow {
+                    match_id: self.shared.match_row.id.clone(),
+                    seat: *home,
+                    token_id: token_id.clone(),
+                    refused: conduct.refused,
+                    too_fast: conduct.too_fast,
+                    expired: conduct.expired,
+                    malformed: conduct.malformed,
+                    recorded_at: at,
+                    actions_sent: conduct.actions_sent,
+                    turns: conduct.turns,
+                    clock_turns: conduct.clock_turns,
+                    idle_turns: conduct.idle_turns,
+                    ending: Some(outcome.map_or(GameEnding::Draw, |outcome| ending_for(outcome, seat))),
+                    ended_turn: Some(turns.max(0)),
+                    vs_person: self.vs_person(*home),
+                    objected: false,
+                }
             })
-            .collect();
-        if rows.is_empty() {
-            return;
-        }
-        if let Err(error) = one_tx!(self.shared.deps.db, |t| t.bot_conduct_record(&rows).await?) {
-            tracing::warn!(event = "match.botConduct.failed", matchId = %self.match_id_str(), message = %error);
-        }
+            .collect()
     }
 
     fn on_socket_gone(&self, home: PlayerId) {
@@ -1627,6 +1677,12 @@ impl MatchActor {
     }
 
     /// R7859004: whether the match is ranked, the one mode a token's play scope names.
+    /// R7860017, R7859003: whether the seat opposite `home` is a person (neither a token's nor a ladder bot's).
+    pub fn vs_person(&self, home: PlayerId) -> bool {
+        let other = home.opponent();
+        self.shared.bots[other].is_none() && !self.automated(other)
+    }
+
     pub fn ranked(&self) -> bool {
         self.shared.match_row.ranked == Some(true)
     }

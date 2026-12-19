@@ -400,6 +400,7 @@ async fn record(app: &Arc<App>, loaded: &Loaded, now: i64) {
         at: now,
         last_boards: Some(engine::last_boards(&loaded.state)),
         final_hash: Some(engine::hash_state(&loaded.state)),
+        conduct: Vec::new(),
     };
     match record_result(app, input).await {
         Ok(_) => {

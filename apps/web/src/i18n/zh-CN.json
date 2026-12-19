@@ -5171,5 +5171,13 @@
   "Summon a Radiant Scout Mine.": "召唤一个光辉侦察地雷。",
   "Summon a Radiant Scout Trap.": "召唤一个光辉侦察陷阱。",
   "40%": "40%",
-  "80%": "80%"
+  "80%": "80%",
+  "Your bot token's standing changed.": "你的机器人令牌的状态已变更。",
+  "Your bot token “{token}” is now on probation.": "你的机器人令牌“{token}”现处于试用期。",
+  "Your bot token “{token}” is now in good standing.": "你的机器人令牌“{token}”现状态良好。",
+  "Your bot token “{token}” is now on watch.": "你的机器人令牌“{token}”现处于观察期。",
+  "Your bot token “{token}” is now throttled.": "你的机器人令牌“{token}”现已被限速。",
+  "Your bot token “{token}” is now suspended.": "你的机器人令牌“{token}”现已被暂停。",
+  "Your bot token “{token}” is now disabled.": "你的机器人令牌“{token}”现已被停用。",
+  "Your bot token “{token}” changed standing.": "你的机器人令牌“{token}”的状态已变更。"
 }

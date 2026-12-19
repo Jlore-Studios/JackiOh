@@ -7,7 +7,10 @@ use axum::http::HeaderMap;
 use axum::http::header::SEC_WEBSOCKET_PROTOCOL;
 use base64::Engine as _;
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
+use jackioh_engine::GameState;
+use jackioh_engine::wire::{Action, ActionBody, Phase, PlayerId};
 use jackioh_shared::bot_api::BotScope;
+use jackioh_shared::bot_conduct::{BotPlayMode, BotStanding, admits};
 
 use crate::actor::ws_server::{UpgradeFailure, WS_CLOSE};
 use crate::api::http::{ApiErrorCode, assert_active, count_bot_upgrade};
@@ -16,9 +19,6 @@ use crate::db::store::Profile;
 
 /// R7859004: the offered subprotocol carrying a bot token in base64url; read, never echoed.
 pub const WS_BOT_PROTOCOL_PREFIX: &str = "jackioh.bot.v1.";
-
-/// The standing part 1 mints; it allows every mode until part 3.
-pub const STANDING_PROBATION: &str = "probation";
 
 /// R7859004: what a bot offers for `token`.
 pub fn bot_protocol(token: &str) -> String {
@@ -49,7 +49,10 @@ pub enum SeatDriver {
     Bot {
         token_id: String,
         scopes: Vec<BotScope>,
-        standing: String,
+        /// R7860017: its standing at the upgrade (an ended suspension lapsed) and its arena games in the
+        /// last hour.
+        standing: BotStanding,
+        arena_games: u32,
     },
 }
 
@@ -62,21 +65,35 @@ impl SeatDriver {
     }
 }
 
-/// R7859004: why a seat (`automated` its frozen mark) refuses its driver, or `None`.
-pub fn seat_refusal(driver: &SeatDriver, automated: bool, ranked: bool) -> Option<&'static str> {
+/// R7859004: why a seat (`automated` its frozen mark) refuses its driver, or `None`. R7860017: a token's
+/// standing must admit the match's mode (`vs_person`: the other seat is a person).
+pub fn seat_refusal(
+    driver: &SeatDriver,
+    automated: bool,
+    ranked: bool,
+    vs_person: bool,
+) -> Option<&'static str> {
     match driver {
         SeatDriver::Person if automated => Some("a bot token plays this seat"),
         SeatDriver::Person => None,
         SeatDriver::Bot { .. } if !automated => Some("a bot token may take only a seat its match gave a bot"),
-        SeatDriver::Bot { scopes, standing, .. } => {
+        SeatDriver::Bot {
+            scopes,
+            standing,
+            arena_games,
+            ..
+        } => {
             if !ranked {
                 Some("no play scope lets a bot token play this match's mode")
             } else if !scopes.contains(&BotScope::PlayRanked) {
                 Some("this token lacks the play:ranked scope")
-            } else if standing != STANDING_PROBATION {
-                Some("this token's standing does not allow this match's mode")
             } else {
-                None
+                let mode = if vs_person {
+                    BotPlayMode::Human
+                } else {
+                    BotPlayMode::Arena
+                };
+                admits(*standing, mode, *arena_games).err()
             }
         }
     }
@@ -108,21 +125,33 @@ pub(crate) async fn authenticate_bot_upgrade(
         }
     })?;
     assert_active(&caller.profile).map_err(|error| UpgradeFailure::api(&error))?;
+    let (standing, arena_games) = super::conduct::admission(app, &token.id, crate::api::http::now_ms())
+        .await
+        .map_err(|error| UpgradeFailure::Threw(error.to_string()))?
+        .unwrap_or((BotStanding::Disabled, 0));
     let driver = SeatDriver::Bot {
         token_id: token.id,
         scopes: token.scopes,
-        standing: token.standing,
+        standing,
+        arena_games,
     };
     Ok((caller.profile, driver))
 }
 
-/// R7859005: one bot seat's conduct under one token.
+/// R7859005: one bot seat's conduct under one token. R7860000: with every action it sent, its turns, those
+/// the turn clock ended and its idle turns.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct BotConduct {
     pub refused: i32,
     pub too_fast: i32,
     pub expired: i32,
     pub malformed: i32,
+    pub actions_sent: i32,
+    pub turns: i32,
+    pub clock_turns: i32,
+    pub idle_turns: i32,
+    /// The turn in which it last acted (any accepted action but ending the turn or its auto-end setting).
+    pub acted_turn: Option<i32>,
 }
 
 /// Which count an event moves.
@@ -136,6 +165,10 @@ pub enum ConductKind {
 
 impl BotConduct {
     pub fn note(&mut self, kind: ConductKind) {
+        // R7860000: a refused action, or one refused for going too fast, was still sent.
+        if matches!(kind, ConductKind::Refused | ConductKind::TooFast) {
+            self.actions_sent = self.actions_sent.saturating_add(1);
+        }
         let count = match kind {
             ConductKind::Refused => &mut self.refused,
             ConductKind::TooFast => &mut self.too_fast,
@@ -144,6 +177,54 @@ impl BotConduct {
         };
         *count = count.saturating_add(1);
     }
+
+    /// R7860000: the turn clock ended its turn (counted beside the expiry, R7859005).
+    pub fn note_clock_turn(&mut self) {
+        self.clock_turns = self.clock_turns.saturating_add(1);
+    }
+
+    /// R7860000: one action of its seat applied on `before`. A client's counts as sent; on its own main
+    /// phase, ending the turn (its `endTurn`, or the clock's `timeout`) counts a turn. Its own `endTurn` is
+    /// idle when it did nothing else that turn while it had mana and `legal` (its legal actions on `before`,
+    /// read only then) listed a play; a turn the clock ended is a clock turn, never also idle, so one stall
+    /// is never two breaches (R7860012).
+    pub fn note_applied(
+        &mut self,
+        before: &GameState,
+        action: &Action,
+        legal: impl FnOnce() -> Vec<ActionBody>,
+    ) {
+        let seat = action.player_id;
+        let from_server = matches!(
+            action.body,
+            ActionBody::Timeout | ActionBody::DisconnectExpired { .. } | ActionBody::CeilingReached
+        );
+        if !from_server {
+            self.actions_sent = self.actions_sent.saturating_add(1);
+        }
+        if before.active != seat || before.phase != Phase::Main {
+            return;
+        }
+        match action.body {
+            ActionBody::EndTurn | ActionBody::Timeout => {
+                self.turns = self.turns.saturating_add(1);
+                if matches!(action.body, ActionBody::EndTurn)
+                    && self.acted_turn != Some(before.turn)
+                    && had_a_play(before, seat, legal)
+                {
+                    self.idle_turns = self.idle_turns.saturating_add(1);
+                }
+                self.acted_turn = None;
+            }
+            ActionBody::SetAutoEndTurn { .. } | ActionBody::Emote { .. } => {}
+            _ => self.acted_turn = Some(before.turn),
+        }
+    }
+}
+
+/// R7860000: `seat` has mana unspent and `legal` lists a play for it.
+fn had_a_play(state: &GameState, seat: PlayerId, legal: impl FnOnce() -> Vec<ActionBody>) -> bool {
+    state.players[seat].mana.current > 0 && legal().iter().any(|body| matches!(body, ActionBody::Play { .. }))
 }
 
 #[cfg(test)]
@@ -151,11 +232,12 @@ mod tests {
     use super::*;
     use axum::http::HeaderValue;
 
-    fn bot(scopes: Vec<BotScope>, standing: &str) -> SeatDriver {
+    fn bot(scopes: Vec<BotScope>, standing: BotStanding) -> SeatDriver {
         SeatDriver::Bot {
             token_id: "t".to_string(),
             scopes,
-            standing: standing.to_string(),
+            standing,
+            arena_games: 0,
         }
     }
 
@@ -179,22 +261,71 @@ mod tests {
 
     #[test]
     fn r7859004_a_seat_takes_only_its_own_kind_of_driver_and_a_token_needs_the_modes_scope() {
-        let ranked_token = bot(vec![BotScope::PlayRanked], STANDING_PROBATION);
-        assert_eq!(seat_refusal(&ranked_token, true, true), None);
+        let ranked_token = bot(vec![BotScope::PlayRanked], BotStanding::Probation);
+        assert_eq!(seat_refusal(&ranked_token, true, true, true), None);
         assert!(
-            seat_refusal(&ranked_token, false, true).is_some(),
+            seat_refusal(&ranked_token, false, true, true).is_some(),
             "a person's seat"
         );
         assert!(
-            seat_refusal(&ranked_token, true, false).is_some(),
+            seat_refusal(&ranked_token, true, false, true).is_some(),
             "no scope plays an unranked match"
         );
-        assert!(seat_refusal(&bot(vec![BotScope::AccountRead], STANDING_PROBATION), true, true).is_some());
-        assert!(seat_refusal(&bot(vec![BotScope::PlayRanked], "suspended"), true, true).is_some());
-        assert_eq!(seat_refusal(&SeatDriver::Person, false, true), None);
         assert!(
-            seat_refusal(&SeatDriver::Person, true, true).is_some(),
+            seat_refusal(
+                &bot(vec![BotScope::AccountRead], BotStanding::Probation),
+                true,
+                true,
+                true
+            )
+            .is_some()
+        );
+        assert!(
+            seat_refusal(
+                &bot(vec![BotScope::PlayRanked], BotStanding::Suspended),
+                true,
+                true,
+                true
+            )
+            .is_some()
+        );
+        assert_eq!(seat_refusal(&SeatDriver::Person, false, true, true), None);
+        assert!(
+            seat_refusal(&SeatDriver::Person, true, true, true).is_some(),
             "a bot's seat"
         );
+    }
+
+    #[test]
+    fn r7860017_a_seat_asks_the_tokens_standing_for_its_mode() {
+        let throttled = bot(vec![BotScope::PlayRanked], BotStanding::Throttled);
+        assert!(
+            seat_refusal(&throttled, true, true, true).is_some(),
+            "no person for a throttled token"
+        );
+        assert_eq!(
+            seat_refusal(&throttled, true, true, false),
+            None,
+            "an arena game under the cap"
+        );
+        let spent = SeatDriver::Bot {
+            token_id: "t".to_string(),
+            scopes: vec![BotScope::PlayRanked],
+            standing: BotStanding::Throttled,
+            arena_games: crate::config::BOT_THROTTLED_GAMES_PER_HOUR,
+        };
+        assert!(
+            seat_refusal(&spent, true, true, false).is_some(),
+            "the hour's arena games are spent"
+        );
+        for open in [BotStanding::Probation, BotStanding::Good, BotStanding::Watch] {
+            assert_eq!(
+                seat_refusal(&bot(vec![BotScope::PlayRanked], open), true, true, true),
+                None
+            );
+        }
+        for closed in [BotStanding::Suspended, BotStanding::Disabled] {
+            assert!(seat_refusal(&bot(vec![BotScope::PlayRanked], closed), true, true, false).is_some());
+        }
     }
 }
