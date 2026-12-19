@@ -54483,7 +54483,7 @@
       "started_at": "2026-12-18T21:28:03Z",
       "stop_requested": false,
       "taken_asks": [],
-      "verdict_rounds": 0
+      "verdict_rounds": 3
     },
     "8291": {
       "action": "review",
