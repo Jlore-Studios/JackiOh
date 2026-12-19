@@ -83996,7 +83996,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "8413": {
+        "at": "2026-12-19T22:45:46Z",
+        "why": "Confirmed: onActivityExpired (apps/edge/src/index.ts:190-194) awaits the /daily-next ask (5 s timeout) and then the library's stop runs regardless (container.fake.ts:160-162). sweepDaily re-checks for a person after the same ask (index.ts:287-299, #7765). The idle path has no such check."
+      }
+    },
     "auto_approved": [
       "2026-12-19T22:42:15Z",
       "2026-12-19T22:42:15Z",
