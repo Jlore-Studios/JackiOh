@@ -56,6 +56,7 @@ import FoldedKeywords from "../game/FoldedKeywords.tsx";
 import { WoozyName, useWoozyBlur } from "../game/woozy.tsx";
 import { DormantSeal, dormantAttr } from "./DormantSeal.tsx";
 import { StarshipHull } from "./StarshipHull.tsx";
+import { BoardMarks, boardMarksOf } from "./BoardMarks.tsx";
 import { KeywordFx } from "./KeywordFx.tsx";
 import { KEYWORD_VISUALS, keywordFxAttributes, keywordFxPlan, planWantsMotion, type KeywordFxPlan } from "./keywordVisuals.ts";
 import { foilFor, frameRarity } from "./frame.ts";
@@ -103,9 +104,9 @@ export const KEYWORD_CHIPS_MAX = 3;
 /** R849000: the zzz's words. */
 export const SICK_WORDS = "Summoning sick: it can't attack this turn";
 
-/** Keywords the minion draws as a state rather than a chip: the Taunt frame, the Divine Shield bubble, the Armor plate. */
+/** Keywords drawn as a state, not a chip: Taunt's frame, Divine Shield's bubble, the Armor plate, and (R8394000) Durability's icon. */
 export function drawnAsState(keyword: Keyword, armor: number): boolean {
-  if (keyword.kind === "Taunt" || keyword.kind === "Divine Shield") return true;
+  if (keyword.kind === "Taunt" || keyword.kind === "Divine Shield" || keyword.kind === "Durability") return true;
   return keyword.kind === "Armor" && armor > 0;
 }
 
@@ -357,6 +358,9 @@ function MinionFace({ face, unit, className, worn = false, keywordsOffFace = fal
 
         {/* R4747000: the icons run in the face's sorted order, with the face's words (`keywordWords` follows `face.keywords`). */}
         {keywordsOffFace ? null : <KeywordIcons keywords={face.keywords} words={face.keywordWords} join={face.keywordJoin} armor={unit.armor} foldOpens={foldOpens} />}
+
+        {/* R8394000 */}
+        {keywordsOffFace ? null : <BoardMarks {...boardMarksOf(face.keywords, face.keywordWords, unit.hasDeath)} />}
 
         {/* #2435, R1839000: a Dormant card greyed and bound, under the state rail (DormantSeal.tsx). */}
         {dormant === undefined ? null : <DormantSeal />}

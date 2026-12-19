@@ -2486,6 +2486,45 @@
   line-height: 1;
 }
 
+/* R8394000: the Death and Durability icons, apart from the chips: a column down the face's right edge, under the
+   top corner, never a `.keyword` and never counted in the "+n" (BoardMarks.tsx). Flat marks, a solid ground and a
+   rule round each, so they read in greyscale and without motion. A phone draws them off the face (board.css). */
+:is(.cf, .field-badges) .board-marks {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: max(1px, 0.6cqmin);
+  font-size: max(8px, 9cqmin);
+  line-height: 1;
+  pointer-events: none;
+}
+
+.cf .board-marks {
+  position: absolute;
+  z-index: var(--z-hover);
+  top: calc(0.5cqh + 24cqmin + 1px);
+  right: 0.5cqw;
+}
+
+:is(.cf, .field-badges) .board-mark {
+  display: flex;
+  align-items: center;
+  gap: 0.15em;
+  min-width: 2.1em;
+  padding: max(1.5px, 0.8cqmin) max(2.5px, 1.4cqmin);
+  border: 1px solid #e8ecf8;
+  border-radius: var(--radius-card-chip);
+  background: #20242f;
+  color: #e8ecf8;
+  font-variant-numeric: tabular-nums;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+:is(.cf, .field-badges) .board-mark[data-mark="durability"] {
+  background: #3a4252;
+}
+
 /* One chip per keyword, each in its own color, so "RU" and "LS" read apart at a glance. */
 :is(.cf, .field-badges) .keyword,
 :is(.cf, .field-badges) .cf-kw-more {

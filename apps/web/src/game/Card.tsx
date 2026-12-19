@@ -594,6 +594,7 @@ function Card(props: CardProps): ReactElement {
               worn={worn}
               ownHand={worn && props.inOwnHand === true}
               onBoard={form === "compact"}
+              marksOffFace={offFace}
               gemDrain={gemDrain}
               tilt="host"
               eagerArt
