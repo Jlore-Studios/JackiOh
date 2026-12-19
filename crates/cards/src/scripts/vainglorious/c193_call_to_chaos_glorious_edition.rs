@@ -406,7 +406,11 @@ mod tests {
             .collect();
         assert_eq!(labels.len(), 3);
         assert_eq!(rolls(&s).first(), Some(&(ID.to_string(), labels)), "the Radiant face's three, announced");
-        let disciples = s.hand(P1).iter().filter(|card| card_def(&card.def_id).tags.contains(&Tag::Disciple)).count();
+        let disciples = s
+            .hand(P1)
+            .iter()
+            .filter(|card| find_def(Some(s.state()), &card.def_id).is_some_and(|def| def.tags.contains(&Tag::Disciple)))
+            .count();
         assert!(disciples >= 2, "entry 3 resolved: {disciples} Disciples");
     }
 

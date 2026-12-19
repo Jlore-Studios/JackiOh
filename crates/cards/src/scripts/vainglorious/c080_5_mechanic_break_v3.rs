@@ -229,9 +229,7 @@ mod tests {
             play(&mut s, radiant, 3);
             s
         };
-        // A GIGA Unit drawn at the cut (VG #109 Super Evil GIGAcorp ties at (8), R8144000) stands in two zones, or
-        // in none with no room beside it (R3546001), so this searches for a draw of five that stand alone rather
-        // than pin a seed's (R60).
+        // A GIGA Unit drawn at the cut stands in two zones or none (R3546001): search for five that stand alone.
         let seed = seed_where("vg-080-5-strongest", |seed| {
             let s = played(seed);
             let units = active_units_of(s.state(), P1);

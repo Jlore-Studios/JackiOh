@@ -79,8 +79,7 @@ mod tests {
         check(true);
     }
 
-    /// R1420: a held set's Items are out of reach; every Item is Vainglorious', so this reached none until the
-    /// set shipped (R8144000). Now, with no preview, its three Items come, then the Reforger.
+    /// R1420: with the set shipped, its three Items come with no preview, then the Reforger.
     #[test]
     fn r1420_once_the_set_ships_its_items_are_reached_without_a_preview_and_the_reforger_still_comes() {
         assert!(jackioh_engine::set_ships(SetName::Vainglorious), "Vainglorious ships");

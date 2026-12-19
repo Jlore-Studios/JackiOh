@@ -107,9 +107,7 @@ mod tests {
     const SEEDS: usize = 50;
     const DECK: usize = 20;
 
-    /// A Mighty Lyra's Pet over `SEEDS` seeds: how many of p1's `DECK` library cards turned Radiant, and how
-    /// many stayed. Only Culture reaches the deck with Radiance (Military and Healthcare reach the field and
-    /// the hand, Education shuffles Books in), so the share reads Culture's chance and with it X.
+    /// A Mighty Lyra's Pet over `SEEDS` seeds: p1's library cards turned Radiant and kept; only Culture does it.
     fn culture_share(radiant: bool) -> (usize, usize) {
         let (mut turned, mut stayed) = (0, 0);
         for n in 0..SEEDS {

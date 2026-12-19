@@ -212,7 +212,7 @@ mod tests {
                 }
                 sets
             });
-            // Every shipped set, Vainglorious since its release (R8144000).
+            // Every shipped set.
             assert_eq!(
                 sets.into_iter().collect::<Vec<_>>(),
                 vec![
@@ -253,8 +253,7 @@ mod tests {
             ]
             .into_iter()
             .collect();
-            // And every Spell whose first target declares help (R3869003), so a pool that grows with a
-            // release (R8144000) keeps its helpful picks here, Legacy: Fig of Life among them.
+            // And every Spell whose first target declares help (R3869003).
             crate::register_all();
             let help: IndexSet<&str> = help
                 .into_iter()

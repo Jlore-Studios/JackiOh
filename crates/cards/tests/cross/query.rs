@@ -194,7 +194,6 @@ mod r387_exclude_def_id_a_random_pool_never_offers_the_card_that_generated_it_5_
                 "classicplus-042",
                 "meditative-045",
                 "felinorsvshumans-107",
-                // Vainglorious, since its release (R8144000).
                 "vainglorious-217",
             ])
         );
@@ -290,7 +289,6 @@ mod the_ky_pool_57_conjure_ky_core_31_51_82_classic_plus_41_42_62_meditative_34_
         "felinorsvshumans-091",
         "felinorsvshumans-092",
         "felinorsvshumans-107",
-        // Vainglorious, since its release (R8144000): VG #217 KY's Archive.
         "vainglorious-217",
     ];
 
@@ -334,7 +332,6 @@ mod the_ky_pool_57_conjure_ky_core_31_51_82_classic_plus_41_42_62_meditative_34_
                 "KY's Log Exp of the FFT",
                 "KY's Patented Log 2 Utility",
                 "KY, Himself",
-                // Vainglorious, since its release (R8144000).
                 "KY's Archive",
             ])
         );
@@ -410,7 +407,6 @@ mod the_trap_pool_67_zoomerbin_oomen_s_radiant_face_every_set_s_traps_and_field_
         "felinorsvshumans-142",
         "felinorsvshumans-148",
         "felinorsvshumans-159",
-        // Vainglorious, since its release (R8144000).
         "vainglorious-006",
         "vainglorious-114",
         "vainglorious-115",
@@ -462,7 +458,6 @@ mod the_trap_pool_67_zoomerbin_oomen_s_radiant_face_every_set_s_traps_and_field_
                 "felinorsvshumans-133",
                 "felinorsvshumans-136",
                 "felinorsvshumans-142",
-                // Vainglorious, since its release (R8144000).
                 "vainglorious-006",
                 "vainglorious-114",
                 "vainglorious-115",
@@ -493,7 +488,6 @@ mod the_trap_pool_67_zoomerbin_oomen_s_radiant_face_every_set_s_traps_and_field_
                 "traininggrounds-024",
                 "stinkyscapeplus-043",
                 "felinorsvshumans-142",
-                // Vainglorious, since its release (R8144000).
                 "vainglorious-195",
             ])
         );
@@ -673,7 +667,6 @@ mod r35_the_transmogulate_pool_83_every_non_token_legendary_but_83_b2_6 {
         "stinkyscapeplusplus-037",
         "stinkyscapeplusplus-041",
         "stinkyscapeplusplus-042",
-        // Vainglorious's thirty, since it ships (R8144000).
         "vainglorious-004",
         "vainglorious-018",
         "vainglorious-035",
@@ -843,7 +836,6 @@ mod s9_3_r60_pool_order_is_deterministic_so_a_seeded_pick_replays {
                 SetName::StinkyscapePlus => 7.0,
                 SetName::FelinorsVsHumans => 8.0,
                 SetName::StinkyscapePlusPlus => 9.0,
-                // R8144000: Vainglorious, since it ships.
                 _ => 10.0,
             }
         };

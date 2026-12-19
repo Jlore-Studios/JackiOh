@@ -105,8 +105,7 @@ mod tests {
 
         #[test]
         fn r1867007_adds_an_other_origins_token_each_of_c_32_1_to_32_3_and_the_sets_nine_seen_over_the_seeds() {
-            // The set's own nine join C+ #32.1 to #32.3 once released, the Felinors vs Humans nine too, and
-            // Vainglorious's eight (R8144000): 300 seeds over 29 leave one unseen about one time in 1,200.
+            // 300 seeds over 29 leave one unseen about one time in 1,200.
             let mut seen: IndexSet<String> = IndexSet::new();
             for seed in 0..300 {
                 let def = added_def(&format!("moonberry-{seed}"), false);

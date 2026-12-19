@@ -273,9 +273,7 @@ mod tests {
                 s.play(&prime.id, json!({ "zone": 2 }));
                 s
             };
-            // As in the base face's scene, a Trap may leave at once (C #88 Siphon Squad Tributes itself once the
-            // exile leaves the opponent no Units, R403): this is the first seed where none does (#848), since the
-            // pool's draws move as sets ship (R8144000).
+            // As in the base face's scene, the first seed where no Trap leaves at once (R403, #848).
             let seed = seed_where("prime-exile", |seed| {
                 !played(seed)
                     .last_events()

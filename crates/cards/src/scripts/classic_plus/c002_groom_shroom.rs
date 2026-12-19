@@ -130,7 +130,6 @@ mod tests {
         "felinorsvshumans-097",
         "felinorsvshumans-098",
         "felinorsvshumans-105",
-        // Vainglorious' (R8144000).
         "vainglorious-033",
         "vainglorious-052",
         "vainglorious-083",
@@ -341,8 +340,14 @@ mod tests {
             let ids = summoned_ids(&s);
             assert_eq!(ids.len(), 5);
             for id in &ids {
-                assert!(s.card(id).radiant);
-                assert!(kinds(&s.stats(id).keywords).contains(&KeywordKind::Taunt));
+                let card = s.card(id);
+                assert!(card.radiant, "{} is Radiant", card.def_id);
+                assert!(
+                    kinds(&s.stats(id).keywords).contains(&KeywordKind::Taunt),
+                    "{} in {:?} has Taunt",
+                    card.def_id,
+                    card.zone
+                );
             }
             s.expect_health(P1, 27);
         }

@@ -27,7 +27,7 @@ use crate::candidates::{
     wall_switches,
 };
 use crate::config::{AI_EVAL, AI_GUESS_SEED, AI_REPLY, EvalWeights};
-use crate::crits::{chance_crit_odds, pending_rider, sure_crit};
+use crate::crits::{chance_crit_odds, pending_rider, pending_rider_keywords, sure_crit};
 use crate::evaluate::{
     NextSwing, Prices, coming_mana, evaluate_priced, float_credit, heal_converted, heal_worth,
     hero_ticks_added, hero_ticks_added_by, kill_worth, unit_worth,
@@ -84,6 +84,19 @@ pub(crate) fn fight(state: &GameState, attacker: &CardInstance, target: &CardIns
 fn fight_as(state: &GameState, attacker: &CardInstance, target: &CardInstance, critted: bool) -> Fight {
     let mut a = side_of(state, attacker);
     let t = side_of(state, target);
+    // R5865217: an unspent first-attack rider's keywords are the attacker's as it declares, as the combat
+    // forecast reads them (VG #42 Storm Crown's First Strike kills before the strike back).
+    for keyword in pending_rider_keywords(state, attacker) {
+        match keyword.kind() {
+            KeywordKind::FirstStrike => a.first_strike = true,
+            KeywordKind::Pierce => a.pierce = true,
+            KeywordKind::Poisonous => a.poisonous = true,
+            _ => {}
+        }
+        if !a.view.keywords.iter().any(|held| held.kind() == keyword.kind()) {
+            a.view.keywords.push(keyword);
+        }
+    }
     // R1120, R1283: the bonus and the lane multiplier included.
     let mut combat = exchange(state, attacker, &a.view, target, &t.view);
     if pending_rider(state, attacker).0 {

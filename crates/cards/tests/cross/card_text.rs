@@ -1698,7 +1698,6 @@ mod r1175000_an_embiggen_card_labels_its_embiggened_version_issue_1175 {
                 "stinkyscapeplus-138",
                 "stinkyscapeplus-139",
                 "stinkyscapeplusplus-012",
-                // Vainglorious's, since it ships (R8144000).
                 "vainglorious-072",
                 "vainglorious-079-1",
                 "vainglorious-082",

@@ -168,8 +168,7 @@ mod tests {
         );
     }
 
-    /// A Radiant Armory standing in backrow `armory_lane`, its 1/20 Units in lanes 2 and 3, each then hit for
-    /// 10 by the enemy: 10 is past its Armor 4, so only the lane ward keeps them unhurt.
+    /// A Radiant Armory in backrow `armory_lane`, its 1/20 Units in lanes 2 and 3 each hit for 10.
     fn radiant_ward_over(armory_lane: i32) -> Scenario {
         let sturdy = "stand-in (1) 1/20";
         let mut s = scenario(json!({

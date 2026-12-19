@@ -1209,12 +1209,13 @@ mod r1390_the_ai_decks_soft_gate {
     const FORCED_MEDITATIVE: &str = "meditative-002";
 
     /// The gate the mechanics tests deal under: sets the AI's decks were once gated from (R5223002,
-    /// R5678002).
+    /// R5678002) and Vainglorious, gated today (R8144000).
     const GATE: &[SetName] = &[
         SetName::Meditative,
         SetName::StinkyscapePlus,
         SetName::FelinorsVsHumans,
         SetName::StinkyscapePlusPlus,
+        SetName::Vainglorious,
     ];
 
     fn gated_in(deck: &[String]) -> Vec<&String> {
@@ -1317,7 +1318,8 @@ mod r1390_the_ai_decks_soft_gate {
                     SetName::TrainingGrounds,
                     SetName::StinkyscapePlus,
                     SetName::FelinorsVsHumans,
-                    SetName::StinkyscapePlusPlus
+                    SetName::StinkyscapePlusPlus,
+                    SetName::Vainglorious
                 ]
             ),
             Some(SetName::MeditativePlus)
@@ -1333,7 +1335,8 @@ mod r1390_the_ai_decks_soft_gate {
                     SetName::TrainingGrounds,
                     SetName::StinkyscapePlus,
                     SetName::FelinorsVsHumans,
-                    SetName::StinkyscapePlusPlus
+                    SetName::StinkyscapePlusPlus,
+                    SetName::Vainglorious
                 ]
             ),
             Some(SetName::Classic)
@@ -2097,7 +2100,7 @@ mod r6368000_a_deck_dealt_in_a_format {
 
     /// Every shipped set after Classic+ (R1390): the pins deal from Core, Classic and Classic+ only, so no
     /// release re-pins them.
-    const AFTER_CLASSIC_PLUS: [&str; 7] = [
+    const AFTER_CLASSIC_PLUS: [&str; 8] = [
         "Meditative",
         "Meditative+",
         "Stinkyscape",
@@ -2105,6 +2108,7 @@ mod r6368000_a_deck_dealt_in_a_format {
         "Stinkyscape+",
         "Felinors vs Humans",
         "Stinkyscape++",
+        "Vainglorious",
     ];
 
     /// A player's random deck (R258) and an AI's (its shadow ban and soft gate, R186, R1390).
@@ -2473,6 +2477,10 @@ mod r6368000_a_deck_dealt_in_a_format {
         // Out of a format the gate falls back to the newest ungated shipped set; in one, only to its own.
         assert_eq!(
             ungated_lean(Some(StinkyscapePlusPlus), &[StinkyscapePlusPlus]),
+            Some(Vainglorious)
+        );
+        assert_eq!(
+            ungated_lean(Some(StinkyscapePlusPlus), &[StinkyscapePlusPlus, Vainglorious]),
             Some(FelinorsVsHumans)
         );
         assert_eq!(

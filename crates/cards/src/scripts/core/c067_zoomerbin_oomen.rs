@@ -198,7 +198,7 @@ mod tests {
         #[test]
         fn r60_the_seeded_pick_stays_inside_the_pool_and_reaches_every_member_of_it() {
             let mut seen: IndexSet<String> = IndexSet::new();
-            // 300 seeds over 28: a member is missed by all about 1 time in 50,000.
+            // 300 seeds over 28: a member is missed about 1 time in 50,000.
             for seed in 0..300 {
                 let mut s = board(json!({ "seed": format!("oomen-{seed}"), "p1": { "hand": [OOMEN] } }));
                 s.play(OOMEN, json!({ "zone": LANE }));
@@ -288,8 +288,7 @@ mod tests {
 
         #[test]
         fn r33_r97_the_radiant_trap_is_hidden_from_the_opponent_face_and_all_its_controller_reads_it() {
-            // The first seed whose Radiant trap stays set: Siphon Squad (R403) and a pool that grows with a
-            // release (R8144000) can leave the zone empty, and an empty zone hides nothing.
+            // The first seed whose Radiant trap stays set: Siphon Squad (R403) can leave the zone empty.
             let (s, trap) = (0..jackioh_engine::config::SEED_SEARCH_BOUND)
                 .find_map(|n| {
                     let seed = if n == 0 { "oomen-radiant-hidden".to_string() } else { format!("oomen-radiant-hidden-{n}") };
@@ -325,8 +324,7 @@ mod tests {
         fn s8_3_the_radiant_pool_drops_the_cost_clause_every_pick_is_a_trap_of_any_set_each_radiant() {
             let radiant_pool = radiant_trap_pool();
             let mut seen: IndexSet<String> = IndexSet::new();
-            // 120 seeds over the 49 traps reach about 45 of them; the base pool holds 28 since Vainglorious
-            // shipped (R8144000), so the 40 seeds that once cleared its 25 leave too little room.
+            // 120 seeds over the 49 traps reach about 45, past the base pool's 28.
             for seed in 0..120 {
                 let mut s = board(json!({
                     "seed": format!("oomen-radiant-{seed}"),

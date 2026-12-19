@@ -162,8 +162,7 @@ mod tests {
         s
     }
 
-    /// Whether a Unit stands in p2's lane 1 without Can't Defend, printed or from an Aura (a Unit that has it
-    /// stands in Attack Position).
+    /// A Unit stands in p2's lane 1 that can defend.
     fn can_defend(s: &Scenario) -> bool {
         s.unit(P2, 1).is_some_and(|new| {
             !s.stats(&new).keywords.iter().any(|keyword| keyword.kind() == KeywordKind::CantDefend)
@@ -173,9 +172,7 @@ mod tests {
     #[test]
     fn it_keeps_its_battle_position() {
         for radiant in [false, true] {
-            // R380: the roll may land on a Unit that Can't Defend (Vainglorious' Mr. Wide, Armory, Brazen Billy,
-            // R8144000), which stands in Attack Position, so this searches for a roll that can defend rather than
-            // pin a seed's.
+            // R380: the roll may land on a Unit that Can't Defend, so this searches for one that can.
             let seed = seed_where("devolve-position", |seed| can_defend(&devolved_from_defense(seed, radiant)));
             let s = devolved_from_defense(&seed, radiant);
             let new = s.unit_at(P2, 1);

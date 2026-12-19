@@ -150,8 +150,7 @@ mod tests {
             assert!(!card.radiant);
         }
 
-        /// R77's fused cost is min(sum of the printed costs, 4): the (2) Trap and the (1) Scout cost 3, not
-        /// the (0) of R77's crafted card that `HandPrice::Free` would set.
+        /// R77: the (2) Trap and the (1) Scout cost 3.
         #[test]
         fn r7774007_r77_the_fused_card_costs_the_trap_and_the_scout_together() {
             let s = tinkered(false, MINE);

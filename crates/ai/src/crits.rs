@@ -36,6 +36,31 @@ pub fn pending_rider(state: &GameState, attacker: &CardInstance) -> (bool, i32) 
     (crit, damage)
 }
 
+/// R5865217: the keywords `attacker`'s side's unspent first-attack riders give its next attack as it declares
+/// (VG #42 Storm Crown's First Strike and Pierce), as the engine's `ride_first_attack` gives them; none off
+/// that side's turn or on an Immutable attacker (R5865937).
+pub fn pending_rider_keywords(state: &GameState, attacker: &CardInstance) -> Vec<Keyword> {
+    let side = attacker.controller;
+    if state.active != side || jackioh_engine::is_immutable(state, attacker) {
+        return Vec::new();
+    }
+    let given = serde_json::json!(state.turn);
+    let mut keywords: Vec<Keyword> = Vec::new();
+    for card in every_instance(state).filter(|card| card.controller == side && acts_on_field(state, card)) {
+        if card.memory.get(FIRST_ATTACK_RIDDEN_KEY) == Some(&given) {
+            continue;
+        }
+        if let Some(rider) = flags_of(state, card).first_attack_rider {
+            for keyword in rider.keywords {
+                if !keywords.iter().any(|held| held.kind() == keyword.kind()) {
+                    keywords.push(keyword);
+                }
+            }
+        }
+    }
+    keywords
+}
+
 /// R5865609: the odds a chance crit lands on `attacker`'s next strike; 0 when sure (R5865608) or absent.
 pub fn chance_crit_odds(state: &GameState, attacker: &CardInstance) -> f64 {
     let odds = crit_odds(state, attacker);

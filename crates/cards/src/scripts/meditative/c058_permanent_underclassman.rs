@@ -203,8 +203,7 @@ mod tests {
                 "the Underclassman itself gains nothing"
             );
             let summoned = s.unit("p1", 2).expect("the summoned Unit");
-            // The query reads its cost out of play (R65): an Embiggen Unit printing (1) answers it, as
-            // Vainglorious's do since its release (R8144000).
+            // R65: the query reads its printed cost.
             assert_eq!(query_cost(&crate::card_def(&summoned.def_id)), 1);
             assert!(!summoned.radiant);
             let lines = granted_lines(&s, 2);
@@ -220,8 +219,7 @@ mod tests {
             let mut s = casting(&plain_seed("underclassman-radiant", true), true);
             s.play(UNDERCLASSMAN, json!({ "zone": 1 }));
             let summoned = s.unit("p1", 2).expect("the summoned Unit");
-            // The query reads its cost out of play (R65): an Embiggen Unit printing (1) answers it, as
-            // Vainglorious's do since its release (R8144000).
+            // R65: the query reads its printed cost.
             assert_eq!(query_cost(&crate::card_def(&summoned.def_id)), 1);
             assert!(summoned.radiant);
             let lines = granted_lines(&s, 2);

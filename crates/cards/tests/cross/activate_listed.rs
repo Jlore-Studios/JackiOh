@@ -195,7 +195,6 @@ const ACTIVATE_CARDS: [&str; 192] = [
     "stinkyscapeplusplus-022",
     "stinkyscapeplusplus-036",
     "stinkyscapeplusplus-039",
-    // Vainglorious's, since it ships (R8144000); each card's own tests use its Activate (R384).
     "vainglorious-004-4",
     "vainglorious-011",
     "vainglorious-012",
