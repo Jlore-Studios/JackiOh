@@ -1630,8 +1630,6 @@ mod tests {
             .expect("a seat made one")
     }
 
-    // R8230000: a token's row reads its Created tallies over its span (R4675001) as the Cards tab reads a token
-    // (R2089000, R3070000, R4082000): made games, their win rate, used over made, against the Created field.
     #[test]
     fn r8230000_a_token_reads_its_created_tallies_against_the_created_field() {
         let (deck, deck_games) = deck_rows();
@@ -1713,7 +1711,6 @@ mod tests {
         assert_eq!(table.created_decisiveness, swing.created_field.typical);
     }
 
-    // R8230000: the tokens leave the deck rows' field, Decisiveness and every figure as they were.
     #[test]
     fn r8230000_a_deck_rows_figures_are_identical_with_and_without_tokens() {
         let (deck, deck_games) = deck_rows();
@@ -1736,8 +1733,6 @@ mod tests {
         assert_eq!(without.created_decisiveness, DECISIVENESS_PRIOR_CENTER);
     }
 
-    // R8230000, R4082000: The Coin, a rule's, reads against the deck rows' field and stays out of the
-    // Created field.
     #[test]
     fn r8230000_a_rule_made_token_reads_against_the_deck_field() {
         let (deck, deck_games) = deck_rows();
@@ -1783,8 +1778,6 @@ mod tests {
         assert_eq!(coin.decisiveness, swing.created[COIN_DEF_ID].decisiveness);
     }
 
-    // R8230000, R5040000: under the major scope the tokens are cut to the newest major's line as the deck
-    // cards are, each read off its cut span.
     #[test]
     fn r8230000_the_major_scope_cuts_token_rows_too() {
         let history = two_majors();
