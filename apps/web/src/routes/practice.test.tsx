@@ -2331,7 +2331,8 @@ describe("R765 leaving a practice game: Save and leave, or Leave without saving"
     await screen.findByTestId("game");
     fireEvent.click(screen.getByTestId(tutorialTestid.exit));
     fireEvent.click(await screen.findByTestId(T.leaveConfirm));
-    expect(await screen.findByTestId(T.setup)).toBeInTheDocument();
+    // R8375000: a lesson's exit is the tutorial page's lesson path.
+    expect(await screen.findByTestId(tutorialTestid.path)).toBeInTheDocument();
     expect(screen.queryByTestId(T.resumeUnkept)).toBeNull();
   });
 

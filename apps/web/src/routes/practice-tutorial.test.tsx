@@ -531,8 +531,8 @@ describe("R1108000 a lesson's board prints no full art", () => {
   });
 
   it("R1108000 a practice game's hand prints the same card in full art", async () => {
-    visit("?seed=art1&difficulty=easy&deck=random&seat=p1");
-    renderRoute(routeHost({ defs: heroDefs() }));
+    visit("?seed=art1&difficulty=easy&deck=random&seat=p1", "/practice");
+    renderRoute(routeHost({ defs: heroDefs() }), "practice");
     // No practice-hud above the board (#2878): the game itself is the start gate.
     await screen.findByTestId("game");
     const faces = vanillaFaces();
