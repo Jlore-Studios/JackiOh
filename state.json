@@ -48710,6 +48710,13 @@
     "8426": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-19T23:45:10Z",
+        "difficulty": "medium",
+        "provider": "claude-3",
+        "tier": "medium",
+        "why": "Three web files (two stylesheets and a test's counts); none of the rule's lines holds: no engine, AI, cross-crate design, migration, or ~40 files."
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
