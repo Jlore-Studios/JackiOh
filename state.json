@@ -56518,12 +56518,13 @@
       "merge_owner": "claude-6",
       "merged": true,
       "pending_request": false,
-      "provider": "claude-6",
+      "provider": "claude-7",
       "queued_at": "2026-12-19T06:11:07Z",
-      "run_id": "50452968899",
+      "run_id": "pending:01b0aaf5-1797663277",
       "runs_on": "ubuntu-latest",
+      "spot_check": true,
       "spot_check_n": 1265,
-      "started_at": "2026-12-19T06:12:09Z",
+      "started_at": "2026-12-19T06:55:02Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -56550,9 +56551,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-19T06:12:09Z",
+    "at": "2026-12-19T06:55:02Z",
     "url": "",
-    "what": "review #8369 on claude-6"
+    "what": "spot-check #8369 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-19T06:48:47Z",
@@ -82941,7 +82942,15 @@
         "n": 1265,
         "pr": 8369,
         "queued_at": "2026-12-19T06:53:41Z",
+        "reviewer": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-7",
+          "tier": "strong"
+        },
+        "run_id": "pending:01b0aaf5-1797663277",
         "sha": "0b5b954fcb670b25b53ef286fd4f3ba24a6fc7fc",
+        "started_at": "2026-12-19T06:55:02Z",
         "status": "queued",
         "title": "Patch: rename Infinite Assault to The Tower, with a version picker and a climbing-the-tower graphic",
         "tries": 0
