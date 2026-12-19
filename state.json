@@ -48387,6 +48387,13 @@
       "requested_by": "jgoetzmann-bot",
       "stop_requested": false,
       "suggestion": true
+    },
+    "8428": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-19T22:48:58Z",
+      "issue": 8413,
+      "kind": "revise"
     }
   },
   "labels_synced": "0aed8839a3551c80",
