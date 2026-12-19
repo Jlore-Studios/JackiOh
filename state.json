@@ -48519,6 +48519,13 @@
     "8422": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-19T23:33:26Z",
+        "difficulty": "medium",
+        "provider": "claude-3",
+        "tier": "medium",
+        "why": "Test-only refactor confined to ten files in crates/tools/src; none of the rule's lines hold (no engine or AI change, no cross-crate design, no migration, far under 40 files)."
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
