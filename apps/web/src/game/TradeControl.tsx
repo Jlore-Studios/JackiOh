@@ -7,6 +7,10 @@
 // tooltip and its accessible description, and a press reports that reason (R3768000) and sends nothing
 // (CLAUDE.md rule 7: no keyword, cost or count is read here to decide anything). On a Duos board the
 // Trade button rides the card bar beside the pass control instead, and Game's own bar is off (`tradeBar`).
+//
+// R8377000: with drag to play on, neither bar offers Trade: a Tradable card is Traded by dragging it onto
+// the viewer's own Deck (R5705000), as a Disenchant card is dragged onto the graveyard with no bar
+// (R7760023). The control stays only with drag to play off, the one way to Trade without a drag.
 
 import { useId, useMemo, type ReactElement } from "react";
 
@@ -14,6 +18,7 @@ import type { ActionBody, PlayerView } from "@jackioh/shared";
 
 import { spotTestid } from "../duos/spots.ts";
 import { t, useLocale } from "../i18n/i18n.ts";
+import { useSetting } from "../settings/index.ts";
 import { tradesLeftWord } from "./countWords.ts";
 import { CARD_BAR_HOVER_GRACE_MS, useBarCenter, useBoxes, useCardBarFocus } from "./cardBar.ts";
 import { testid } from "./contract.ts";
@@ -43,6 +48,15 @@ export function tradeOfferFor(view: PlayerView, legal: readonly ActionBody[]): T
   }
   if (listed.size === 0 && reasons.size === 0) return null;
   return { legal: listed, reasons, left: trades.left };
+}
+
+/**
+ * R8377000: the offer a Trade control shows, or null while drag to play is on, when the card is dragged
+ * onto the Deck instead (R5705000), as a Disenchant card onto the graveyard (R7760023).
+ */
+export function useTradeControlOffer(view: PlayerView, legal: readonly ActionBody[]): TradeOffer | null {
+  const dragToPlay = useSetting("dragToPlay");
+  return useMemo(() => (dragToPlay ? null : tradeOfferFor(view, legal)), [dragToPlay, view, legal]);
 }
 
 /** Whether the offer puts a Trade control on this hand card, live or greyed. */
@@ -108,9 +122,9 @@ export type TradeBarProps = {
   onRefused?: (reason: string) => void;
 };
 
-/** The 1v1 board's Trade bar: over the pointed-at hand card while the offer puts a control on it. */
+/** The 1v1 board's Trade bar: over the pointed-at hand card while the offer puts a control on it, with drag to play off (R8377000). */
 export function TradeBar({ container, view, legal, onTrade, onRefused }: TradeBarProps): ReactElement | null {
-  const offer = useMemo(() => tradeOfferFor(view, legal), [view, legal]);
+  const offer = useTradeControlOffer(view, legal);
   const { focus, close } = useCardBarFocus(container, TRADE_BAR_CLASS, CARD_BAR_HOVER_GRACE_MS);
   const card = offer !== null && focus?.at === "hand" && offersTrade(offer, focus.instanceId) ? focus.instanceId : null;
   const boxes = useBoxes(container, card === null ? "" : testid.handCard(card), "viewport");
