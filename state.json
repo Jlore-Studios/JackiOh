@@ -54234,30 +54234,25 @@
     "8288": {
       "action": "revise",
       "asks": [],
-      "audit_tier": "strong",
+      "audit_tier": "",
       "cross_rounds": 1,
       "died": 0,
       "difficulty": "hard",
       "failures": 0,
-      "feedback_since": "2026-12-18T12:52:05Z",
+      "feedback_since": "2026-12-18T23:07:30Z",
       "forced": false,
       "interruptions": 0,
       "issue": 7860,
       "kind": "revise",
-      "last_findings": [
-        {
-          "claim": "The moderation list's `disabledAt` is not when the token was disabled. `starts_window` leaves out `Disabled`, so a change to `disabled` keeps the earlier standing's `standing_since`. `moderation()` reports that value as `disabled_at`, and `standing_disabled` sorts by it, so the admin Moderation tab shows a wrong 'Disabled at' time and its 'newest first' order is wrong.",
-          "evidence": "In `reassess_in_tx`, `standing_since` is `now` only `if next != prior && starts_window(next)`, and `starts_window` matches only Throttled, Suspended and Probation. `moderation()` sets `disabled_at: row.standing_since`. The pg `standing_disabled` query orders by `coalesce(standing_since, created_at) desc`, and the 0119 index is on `standing_since`. For the usual third strike (Suspended, lapsed to Probation at T0, a breach at T1), the list shows T0, not T1. The admin test `r7860018_a_disabled_token_is_listed_for_moderation` never checks `disabledAt`; it sets `standing_since: 0`, so it would report 0. Fix: add `Disabled` to `starts_window`, or report and sort by `revoked_at`. Then add a check of `disabledAt` to that test.",
-          "severity": "blocking",
-          "where": "crates/server/src/bot_api/conduct.rs:43"
-        }
-      ],
+      "last_findings": [],
       "live": "revising",
       "pending_request": false,
       "provider": "claude-1",
+      "question": "",
       "queued_at": "2026-12-18T23:06:10Z",
       "review_floor": "",
       "review_notes": "",
+      "round_tier": "strong",
       "run_id": "50407578798",
       "runs_on": "ubuntu-latest",
       "session": {
@@ -54277,10 +54272,11 @@
         "provider": "claude-6",
         "run": "50299123773"
       },
-      "source": "cross-review",
+      "source": "",
       "started_at": "2026-12-18T23:07:30Z",
       "stop_requested": false,
       "taken_asks": [],
+      "verdict_rounds": 0,
       "votes": {
         "approvals": [],
         "builder": "claude",
