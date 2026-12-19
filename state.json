@@ -56444,24 +56444,13 @@
       "taken_asks": [],
       "verdict_rounds": 2,
       "votes": {
-        "approvals": [
-          "claude"
-        ],
+        "approvals": [],
         "builder": "claude",
         "built_by": "claude-1",
         "rejections": [],
-        "reviews": [
-          {
-            "family": "claude",
-            "provider": "claude-1",
-            "run": "50442983856",
-            "tier": "strong"
-          }
-        ],
-        "sha": "e7fa04c9fb5ba2a73299c607c00dac2f8e0958fa",
-        "tiers": {
-          "claude": "strong"
-        }
+        "reviews": [],
+        "sha": "671560821ba7d4ecc70c4c7d61cc589f67f7af4c",
+        "tiers": {}
       },
       "waiting_comment": 7862377661
     },
