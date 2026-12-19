@@ -55548,6 +55548,7 @@
     "8322": {
       "action": "build",
       "asks": [],
+      "died": 0,
       "difficulty_by": {
         "at": "2026-12-18T20:58:30Z",
         "difficulty": "hard",
