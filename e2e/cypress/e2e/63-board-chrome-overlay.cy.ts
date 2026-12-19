@@ -165,8 +165,6 @@ const CHROME: readonly Chrome[] = [
   },
   {
     // Item 9: a route's board rail: Back, the series line, then a watcher count, a daily game's catalog note.
-    // The rail holds no rematch offer: `RematchWatcher` (routes/Rematch.tsx) renders nothing (Rematch.test.tsx says so), and the
-    // offer's block (`.rematch`) is in the result panel's row of ways on (#8289).
     name: "a board rail that wraps",
     layouts: (viewport) => viewport.label === "tablet-portrait" || viewport.label === "phone-portrait",
     selector: ".board-rail .zz-extra",
@@ -304,8 +302,6 @@ describe("63 — in-game chrome takes no board space (#7906)", () => {
 
       it("a status that stays (a dungeon fight's, a watch's) is a row of the control bar: the opponent's hand, its count and its reveal are uncovered (#8289)", () => {
         seedBoard();
-        // Board.tsx draws it so when its route says `matchStatusStays` (sideColumn.test.tsx): in the bar, beside End turn, not
-        // in `.board-float` over the opponent's hand, which it would cover all game. Here its markup in that place.
         cy.document().then((doc) => {
           const status = el(
             doc,
@@ -419,7 +415,6 @@ describe("63 — in-game chrome takes no board space (#7906)", () => {
 
 // The lesson coach on a phone (issue #7906, items 6-8): a step, the next step, More and Less change no box on the board.
 // 390x664 is a phone's visible viewport in Safari with its toolbars: the one where the first step's text is clamped and More shows.
-// #8289: 320x568 (the narrowest, whose HUD column is 100px) and 568x320 (a landscape phone under 600px wide) hold the HUD too.
 const PHONES = [
   ...VIEWPORTS.filter((viewport) => viewport.label.startsWith("phone")),
   { label: "phone-short", width: 390, height: 664 },
@@ -453,8 +448,6 @@ function expectOverlaysClear(boxes: BoardBoxes, viewport: { width: number; heigh
       expect(overlaps(hud, coach), `the coach covers the HUD (${context})`).to.eq(false);
       const anchors = ($coach.attr("data-coach-anchor") ?? "").split(" ").filter((id) => id.length > 0);
       cy.document().then((doc) => {
-        // #8289: the HUD is drawn over the board's top right, the opponent's hand, and never over a hero plate (an attack
-        // target, and what the coach's attack steps point at), a seat, the field or an element the coach points at.
         for (const id of ["hero-you", "hero-opponent", ...anchors]) {
           for (const target of doc.querySelectorAll(`[data-testid="${id}"]`)) {
             const box = toRect(target.getBoundingClientRect());

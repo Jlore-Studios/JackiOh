@@ -469,17 +469,10 @@
   }
 }
 
-/* #8289: the HUD drawn over the board (above) never covers a plate, which is an attack target: the opponent's hero is
-   what the coach's attack steps point at (`kit.ts`). It is the board's top right, in the opponent's hand's own track
-   (board.css: the `34%` column upright, the 176px column on its side), clear of both seats and of the field, and
-   as tall as before. That track holds two buttons and no more, so the lesson's title and its step count, which the coach's
-   panel says again ("Step n of N"), are not drawn here; the HUD's glow still says the AI is thinking, and the
-   words stay for a screen reader. Once the game is over the outcome takes the Field Guide's place. */
+/* #8289: the HUD sits in the opponent's hand's track (board.css), clear of both hero plates, with two buttons and no title. */
 @media (max-width: 600px), (orientation: landscape) and (max-height: 500px) {
   .practice-hud.tutorial-hud {
     left: auto;
-    /* The hand column: 34% of the board, whose sides are the page's 12px. At 320px it is 100px: two 44px buttons
-       and their gaps. */
     width: calc((100vw - 24px) * 0.34);
     justify-content: flex-end;
     gap: var(--space-1);
@@ -495,7 +488,6 @@
     flex: 0 1 auto;
   }
 
-  /* The orb is no room for a column this narrow: it is the live region still. */
   .practice-hud.tutorial-hud .practice-thinking {
     position: absolute;
     width: 1px;

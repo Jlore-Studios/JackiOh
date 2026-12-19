@@ -742,7 +742,6 @@ export default function Board({
       </div>
     );
   const turnLine = turnNote === undefined ? null : <span className="turn-plate-note">{turnNote}</span>;
-  // #8289: a status that is there all game stays in the bar (a phone's one row, as before #7906); one that comes and goes floats.
   const statusFloats = upright && !matchStatusStays;
   // The menu is the seat's that opened it (a hotseat hand-over closes it); it and the shop are never open together.
   const [menuFor, setMenuFor] = useState<PlayerId | null>(null);

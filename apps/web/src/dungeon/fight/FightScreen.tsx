@@ -294,7 +294,6 @@ export function FightScreen({ dungeon, hostFactory, pacing }: FightScreenProps):
       // R2291000: the lethal hint, as in every game against the AI, which the setting turns off.
       lethalHint={lethalOn && snapshot.lethal === true}
       controlExtras={menuButton}
-      // #8289: filled all fight: a phone's control bar keeps it.
       matchStatusStays
       matchStatus={
         <>

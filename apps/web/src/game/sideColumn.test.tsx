@@ -117,8 +117,6 @@ describe("R7329000 the side column", () => {
 
   it("#8289 a status that stays draws in the control bar on a phone, one that comes and goes in the float", () => {
     restore.push(stubPhonePortrait(true));
-    // A route whose status is filled all game (a dungeon fight's enemy, a watch's "N s behind") keeps it in the bar,
-    // where the opponent's hand, its count and its R434 reveal stay uncovered; the note still floats.
     const { unmount } = render(
       <Board
         view={fullBoardView()}
@@ -134,13 +132,11 @@ describe("R7329000 the side column", () => {
     expect(board.querySelector(":scope > .board-float")).toContainElement(screen.getByTestId("route-note"));
     unmount();
 
-    // With no note either, nothing floats at all.
     render(<Board view={fullBoardView()} highlight={LEGAL} matchStatus={<span data-testid="route-status">Watching a friend</span>} matchStatusStays />);
     expect(screen.getByTestId(testid.board).querySelector(":scope > .board-float")).toBeNull();
     expect(bar().querySelector(".board-status")).toContainElement(screen.getByTestId("route-status"));
     cleanup();
 
-    // Without the prop the status comes and goes: it floats, as #7906 drew it.
     render(<Board view={fullBoardView()} highlight={LEGAL} matchStatus={<span data-testid="route-status">Modifiers</span>} />);
     expect(screen.getByTestId(testid.board).querySelector(":scope > .board-float")).toContainElement(screen.getByTestId("route-status"));
     expect(bar().querySelector(".board-status")).toBeNull();

@@ -375,12 +375,7 @@ export type BoardProps = {
    * empty, for a line that comes and goes; absent, the route has none.
    */
   matchStatus?: ReactNode;
-  /**
-   * #8289: the status is filled the whole game (a dungeon or Infinite Assault fight's enemy, run timer and think orb; a
-   * watch's "Watching X · N s behind"), so it stays in the control bar on a phone held upright, as it always did,
-   * instead of floating over the opponent's hand (`.board-float`), which it would cover, with its card count and the
-   * R434 reveal, for the whole game. Absent, the status comes and goes and floats there.
-   */
+  /** #8289: the status is filled all game: a phone held upright keeps it in the control bar, not over the opponent's hand. */
   matchStatusStays?: boolean;
   /**
    * R7329000: a line of the turn plate (practice's "AI is thinking…"), alone in the bar's row upright on a phone.

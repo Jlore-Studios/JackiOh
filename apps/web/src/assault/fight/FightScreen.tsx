@@ -323,7 +323,6 @@ export function AssaultFightScreen({ state, day, onAction, onHold, onLeave, host
       // R2102000
       lethalHint={lethalOn && snapshot.lethal === true}
       controlExtras={menuButton}
-      // #8289: filled all fight: a phone's control bar keeps it.
       matchStatusStays
       matchStatus={
         <>

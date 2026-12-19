@@ -218,7 +218,6 @@ export type GameProps = {
   resultReason?: string;
   /** Route connection status, rendered on the board rail rather than above it. */
   matchStatus?: ReactNode;
-  /** #8289: the status is filled all game, so a phone's control bar keeps it (see `BoardProps`). */
   matchStatusStays?: boolean;
   /** R7329000: a line of the turn plate under whose turn it is (practice's "AI is thinking…"), passed to Board. */
   turnNote?: ReactNode;
