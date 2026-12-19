@@ -218,6 +218,7 @@ export type GameProps = {
   resultReason?: string;
   /** Route connection status, rendered on the board rail rather than above it. */
   matchStatus?: ReactNode;
+  matchStatusStays?: boolean;
   /** R7329000: a line of the turn plate under whose turn it is (practice's "AI is thinking…"), passed to Board. */
   turnNote?: ReactNode;
   /** Route navigation and match-series information, mounted in the board rail. */
@@ -345,6 +346,7 @@ export default function Game({
   sequenceClock = true,
   resultReason,
   matchStatus,
+  matchStatusStays,
   turnNote,
   boardRail,
   phoneRailTop = false,
@@ -1158,6 +1160,7 @@ export default function Game({
         turnClock={turnClock}
         endTurnLabel={endTurnLabel}
         matchStatus={matchStatus}
+        matchStatusStays={matchStatusStays}
         turnNote={turnNote}
         chipHostRef={setChipHost}
         boardRail={railTop ? undefined : boardRail}
