@@ -20,13 +20,13 @@ const LEAD_RANGE = [36, 108] as const;
 
 /** Each family's card count, Units filed by R5834000 included. */
 const FAMILIES = {
-  heist: 14,
+  heist: 15,
   hymn: 17,
-  workshop: 17,
-  cosmos: 11,
-  sanctum: 11,
+  workshop: 18,
+  cosmos: 13,
+  sanctum: 12,
   racket: 23,
-  snare: 4,
+  snare: 6,
   tripwire: 1,
 } as const;
 type FamilyId = keyof typeof FAMILIES;
