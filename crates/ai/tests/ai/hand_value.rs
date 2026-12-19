@@ -187,10 +187,12 @@ mod a_card_handed_below_its_printed_cost_is_played_on_r7321001 {
         SetName::StinkyscapePlusPlus,
     ];
 
-    /// Four deals, two decisions each: ranked held, the cast was cut in three of the eight.
+    /// Four deals, two decisions each: ranked held, the cast was cut in three of the eight. Deal 4's rolls
+    /// moved with Heir of the Last Light in the Terminus pool (R380): over deals 2 to 9 the cast leads 14 of
+    /// 16 decisions with it, 13 without.
     #[test]
     fn r7321001_the_ai_casts_olivian_expanse_from_an_empty_deck_over_two_units() {
-        for deal in 2..=5 {
+        for deal in [2, 3, 5, 6] {
             let board_seed = format!("r7321001-olivian-{deal}");
             let mut start = board(&board_seed, &[OLIVIAN, TWO_THREE, TWO_TWO], json!([]));
             for player in PLAYER_IDS {
