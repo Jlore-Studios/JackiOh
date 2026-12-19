@@ -20,6 +20,8 @@ import {
 } from "../config.ts";
 import type { Assault } from "../store.ts";
 import { assaultTestid } from "../testids.ts";
+import { climberFloor, highestCheckpoint } from "../tower.ts";
+import { Tower } from "./Tower.tsx";
 import { DeckPicker, dayDeckChoice, type AssaultDeckChoice } from "./DeckPicker.tsx";
 
 type DayScreenProps = {
@@ -33,10 +35,6 @@ type RefusalInputs = { deckKey: string; startLevel: number; date: string };
 
 function sameInputs(a: RefusalInputs, b: RefusalInputs): boolean {
   return a.deckKey === b.deckKey && a.startLevel === b.startLevel && a.date === b.date;
-}
-
-function highestCheckpoint(checkpoints: readonly number[]): number {
-  return checkpoints.length === 0 ? ASSAULT_FIRST_LEVEL : Math.max(...checkpoints);
 }
 
 function nextUtcDay(date: string): number {
@@ -80,9 +78,10 @@ export function DayScreen({ assault, saved, onResume }: DayScreenProps): ReactEl
 
   return (
     <div className="app-shell tavern assault-screen">
-      <BackLink to={paths.play} title={t("Infinite Assault")} />
+      <BackLink to={paths.tower} title={t("The Tower")} />
       <section className="panel panel--auth assault-panel">
         <Wordmark />
+        <p className="assault-kicker">{t("Infinite Assault")}</p>
         <p>{t("Today's Assault · {date}", { date: formatDay(day.date) })}</p>
         <p>{t("Next Assault in {time}", { time: countdownWords(secondsToNextDay) })}</p>
         <section className="assault-block">
@@ -100,25 +99,14 @@ export function DayScreen({ assault, saved, onResume }: DayScreenProps): ReactEl
         </section>
 
         <section className="assault-block">
-          <h2>{t("The ladder")}</h2>
-          <ol className="assault-ladder">
-            {day.levels.map((level) => {
-              const doctrine = content.doctrines.find((candidate) => candidate.id === level.doctrine);
-              return (
-                <li
-                  key={level.level}
-                  data-testid={assaultTestid.level(level.level)}
-                  data-beaten={level.level <= record.best ? "true" : undefined}
-                >
-                  <span>{t("Level {level}: {enemy}", { level: formatNumber(level.level), enemy: t(level.enemy) })}</span>
-                  {doctrine === undefined ? null : <span>{t(doctrine.name)}</span>}
-                  {constants.commanderLevels.includes(level.level) ? <span>{t("Commander")}</span> : null}
-                  {constants.checkpoints.includes(level.level) ? <span>{t("Checkpoint")}</span> : null}
-                  {level.level <= record.best ? <span>{t("Beaten")}</span> : null}
-                </li>
-              );
-            })}
-          </ol>
+          <h2>{t("The tower")}</h2>
+          <Tower
+            day={day}
+            content={content}
+            constants={constants}
+            record={record}
+            climber={climberFloor(record, constants, assault.state)}
+          />
         </section>
 
         {onResume === undefined || assault.state === null ? (

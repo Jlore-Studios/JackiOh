@@ -101,6 +101,8 @@ export function chunkAt(path: string): RouteChunkName | null {
   if (duosIdOf(pathname) !== null) return "duos";
   if (lobbyCodeOf(pathname) !== null) return "lobby";
   if (dailyIdOf(pathname) !== null) return "dailyGame";
+  // #8350: The Tower, its Infinite Assault version and the kept `/assault` are one chunk.
+  if (pathname === paths.tower || pathname === paths.towerInfiniteAssault) return "assault";
   for (const name of Object.keys(routeChunks) as RouteChunkName[]) {
     if (paths[name] === pathname) return name;
   }
