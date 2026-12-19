@@ -52986,11 +52986,11 @@
       "audit_tier": "",
       "died": 0,
       "difficulty_by": {
-        "at": "2026-12-19T05:22:28Z",
+        "at": "2026-12-19T07:41:09Z",
         "difficulty": "hard",
-        "provider": "step-up",
-        "tier": "",
-        "why": "failed 3 times at difficulty:medium"
+        "provider": "claude-3",
+        "tier": "strong",
+        "why": "Rule 1 (engine rules): the I31 oracle needs a cfg-gated recorder in play_steps.rs and two R5865401 engine fixes, the Duos pass and swap_hands keeping Mighty progress across a leave from the hand"
       },
       "failures": 0,
       "forced": false,
