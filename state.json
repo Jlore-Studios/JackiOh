@@ -56492,6 +56492,8 @@
       "stop_requested": false
     },
     "8369": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-19T05:12:18Z",
@@ -56505,8 +56507,11 @@
         "trail": "pending/801\u2026\n- Bash: {\"command\": \"for f in spec/pending/*.md; do echo \\\"$f $(wc -l <$f)\\\"; done | sort -k2 -n | tail -3; grep -n \\\"Adding a ruling\\\" -A25 spec/README.md | head -50; sed -n 25,37p spec/16-infinite-assault.\u2026\n- said: Check the ruling template (note format).\n- Bash: {\"command\": \"sed -n 52,74p spec/README.md; tail -3 /tmp/wasm.log\"}\n- Bash: {\"command\": \"cat > spec/rulings/R8350000.md <<'E'\\n---\\nid: R8350000\\ntitle: The Tower is the single-player mode, and its version picker shows even with one version\\ncards: \\\"\\u00a716, \\u00a716.7, \\u\u2026\n- Bash: {\"command\": \"python3 - <<'E'\\np='spec/16-infinite-assault.md'\\ns=open(p).read()\\ns=s.replace('''## 16. The Infinite Assault\\n\\nThe Infinite Assault is a daily''','''## 16. The Tower\\n\\nThe Tower is t\u2026\n- Bash: {\"command\": \"python3 - <<'E'\\np='spec/16-infinite-assault.md'\\ns=open(p).read()\\ns=s.replace(\\\"Everything below, but [[\\u00a716.7]]'s hub card, version picker and tower, is the Infinite Assault versi\u2026\n- Bash: {\"command\": \"sed -n 62,68p docs/infinite-assault.md; sed -n 206,232p docs/infinite-assault.md; sed -n 786,792p docs/infinite-assault.md\"}\n- Bash: {\"command\": \"python3 - <<'E'\\np='docs/infinite-assault.md'\\ns=open(p).read()\\ns=s.replace('''# The Infinite Assault: the plan\\n''','''# The Infinite Assault: the plan\\n\\n> **#8350: The Tower.** The p\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8350/e2e && sed -n 20,30p cypress/e2e/59-assault.cy.ts; sed -n 74,100p cypress/e2e/59-assault.cy.ts; grep -n \\\"pathname\\\\|ASSAULT\\\\b\\\" cypress/e2e/59\u2026\n- Bash: {\"command\": \"python3 - <<'E'\\np='cypress/e2e/59-assault.cy.ts'\\ns=open(p).read()\\ns=s.replace('''/** Mirrors `paths.assault` in apps/web/src/net/navigate.ts. */\\nconst ASSAULT = \\\"/assault\\\";''','''/\u2026\n- Bash: {\"command\": \"sleep 60; tail -3 /tmp/wasm.log; ls /home/runner/work/_temp/work/item-8350/apps/web/src/wasm/pkg 2>/dev/null | head -3; ps aux | grep -c \\\"[c]argo\\\\|[r]ustc\\\"\"}\n- said: WASM built. Typecheck and run the tests.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8350/apps/web && pnpm exec tsc --noEmit -p . 2>&1 | head -20; timeout 110 pnpm exec vitest run --project web src/assault/day/Tower.test.tsx 2>&1 | ta\u2026\n- Bash: {\"command\": \"timeout 115 pnpm exec vitest run --project web src/assault src/routes/playModes.test.ts src/net/deploy-routes.test.ts 2>&1 | grep -v \\\"^$\\\" | tail -50\"}\n- Bash: {\"command\": \"(pnpm exec vitest run --project web --changed origin/main --exclude '**/src/audio/**' --exclude '**/src/fx/**' --exclude '**/src/cards/art/convention.test.ts' > /tmp/web.log 2>&1; pnpm e\u2026\n- Bash: {\"command\": \"sleep 90; tail -5 /tmp/spec.log; grep -n \\\"FAIL\\\\|Test Files\\\\|Tests \\\" /tmp/web.log | head -20\"}\n- Bash: {\"command\": \"sleep 45; ls /tmp/*.log; tail -5 /tmp/web.log\"}\n- Bash: {\"command\": \"sleep 100; grep -n \\\"FAIL\\\\|Test Files\\\\|Tests \\\\|\\u2717\\\\|\\u00d7\\\" /tmp/web.log | head -20\"}\n- Bash: {\"command\": \"sleep 110; tail -c 600 /tmp/web.log; ps aux | grep -c \\\"[v]itest\\\"\"}\n- Bash: {\"command\": \"sleep 60; grep -n \\\"FAIL\\\\|Test Files\\\\|Tests \\\" /tmp/web.log | head; grep -n \\\"R3230000\\\" -B2 -A25 /tmp/web.log | grep -v \\\"Not implemented\\\" | head -60\"}\n- Bash: {\"command\": \"grep -n \\\"R3230000\\\" -B3 -A30 src/writing.test.ts | head -90\"}\n- Bash: {\"command\": \"sed -n 256,300p src/writing.test.ts\"}\n- Bash: {\"command\": \"python3 - <<'E'\\np='src/writing.test.ts'\\ns=open(p).read()\\ns=s.replace(''' // Stinkyscape's tribe, in \\\"Discover an Automa Unit\\\".''',''' // The single-player mode's name (#8350, R83500\u2026\n- Bash: {\"command\": \"sleep 100; grep -n \\\"Test Files\\\\|Tests \\\\|\\u00d7\\\" /tmp/web.log | head; ps aux | grep \\\"[v]itest\\\" | wc -l\"}\n- Bash: {\"command\": \"sleep 115; grep -n \\\"Test Files\\\\|Tests \\\\|\\u00d7\\\" /tmp/web.log | head; ps aux | grep \\\"[v]itest\\\" | wc -l; grep -c \\\"\\u2713\\\" /tmp/web.log\"}\n- Bash: {\"command\": \"timeout 600 pnpm exec vitest run --project web src/writing.test.ts src/i18n src/motion.test.ts src/breakpoints.test.ts src/palette.test.ts src/routes/page-title.test.ts src/routes/comman\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8350 && timeout 900 cargo run --release -p jackioh-tools -- spec check > /tmp/spec.log 2>&1; tail -15 /tmp/spec.log\", \"timeout\": 920000, \"run_in_back\u2026\n- said: Meanwhile, eslint and typecheck.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8350 && timeout 110 pnpm exec eslint apps/web/src/assault apps/web/src/routes/playModes.ts apps/web/src/routes/commandEntries.ts apps/web/src/routes/\u2026\n- Bash: {\"command\": \"tail -8 /tmp/spec.log; cd /home/runner/work/_temp/work/item-8350 && git status --short | head -40\"}\n- Bash: {\"command\": \"timeout 110 cargo run --release -q -p jackioh-tools -- comments check 2>&1 | tail -8\"}\n- Bash: {\"command\": \"sleep 60; cat /tmp/claude-1001/-home-runner-work--temp-work-item-8350/3d16f579-d826-4571-ac40-55ea4c1e7fcd/tasks/bkugi1v45.output | tail -30\"}\n- Bash: {\"command\": \"sleep 115; tail -30 /tmp/claude-1001/-home-runner-work--temp-work-item-8350/3d16f579-d826-4571-ac40-55ea4c1e7fcd/tasks/bkugi1v45.output\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8350/apps/web && ls src/routes/*chunk* src/*.test.* 2>/dev/null | head -20; (pnpm exec tsc --noEmit -p . 2>&1 | head -5); cd ../.. && sed -n 1,15p .b\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8350/apps/web && timeout 115 pnpm exec vitest run --project web src/routes/chunks.test.tsx src/a11y.test.ts src/spacing.test.ts src/surfaces.test.ts \u2026\n- Bash: {\"command\": \"sed -n 120,158p src/spacing.test.ts\"}\n- Bash: {\"command\": \"python3 - <<'E'\\np='src/assault/assault.css'\\ns=open(p).read()\\ns=s.replace(''' inset-block-start: 50%;\\n display: inline-flex;\\n width: 1.5rem;\\n height: 1.5rem;\\n margin-block-start: -\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: rename Infinite Assault to The Tower, with a version picker and a climbing-the-tower graphic\"} --> The Play hub's Solo card and the command menu entry now read **The Tower** and open `/tower`, a version picker listing Infinite Assault. The day screen's \u2026"
       },
       "issue": 8350,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-19T06:12:09Z",
         "from_run": "50447530241",
         "gates": [
           {
@@ -56632,7 +56637,11 @@
         "source": "build",
         "until": "2026-12-19T06:41:07Z"
       },
+      "pending_request": false,
+      "provider": "claude-6",
       "queued_at": "2026-12-19T06:11:07Z",
+      "run_id": "pending:11c2fcc9-1797660704",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17294894548,
@@ -56650,6 +56659,9 @@
         "provider": "claude-6",
         "run": "50447530241"
       },
+      "started_at": "2026-12-19T06:12:09Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -56663,9 +56675,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-19T05:54:22Z",
+    "at": "2026-12-19T06:12:09Z",
     "url": "",
-    "what": "review #8091 on claude-8"
+    "what": "review #8369 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-19T06:08:46Z",
