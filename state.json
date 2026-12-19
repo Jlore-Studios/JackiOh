@@ -56030,9 +56030,11 @@
         "by": "`claude` (strong)",
         "sha": "133849b7000b9fe4ef1d14ab9d12c1a134c451b3"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-19T00:21:25Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-19T00:38:19Z",
         "family": "claude",
@@ -56042,6 +56044,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md | head -30; cat apps/admin/src/News.tsx; sed -n 280,340p apps/admin/src/Stats.tsx\"}\n- Bash: {\"command\": \"cd apps/admin/src; head -12 Stats.tsx; grep -n \\\"R6026000\\\" Stats.test.tsx; sed -n 190,260p Stats.test.tsx; grep -n \\\"title and summary as typed\\\" -B3 -A30 Dashboard.test.tsx; sed -n 1,6\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8323 && python3 - <<'E'\\nimport re\\np='apps/admin/src/News.tsx'\\ns=open(p).read()\\ns=s.replace(\\\"\\\"\\\"// server checks a post (its title, its one or t\u2026\n- Bash: {\"command\": \"sed -i '233a\\\\ const trimmedDay = day.trim();' apps/admin/src/Stats.tsx && sed -n 230,236p apps/admin/src/Stats.tsx; git diff apps/admin/src/Stats.tsx | head -40; sed -n 470,500p apps/ad\u2026\n- Bash: {\"command\": \"python3 - <<'E'\\np='apps/admin/src/Dashboard.test.tsx'\\ns=open(p).read()\\nanchor=' it(\\\"keeps the form and shows the server\\\\'s words when it refuses a post\\\"'\\nnew=''' it(\\\"Post sends n\u2026\n- Bash: {\"command\": \"cargo jackioh comments check 2>&1 | tail -5; git status --short\"}\n- Bash: {\"command\": \"sleep 240; cat /tmp/claude-1001/-home-runner-work--temp-work-item-8323/940bbf0a-4235-4857-b13b-a1232e71c720/tasks/b5z8bg7tx.output | tail\"}\n- Bash: {\"command\": \"sleep 100; tail -5 /tmp/claude-1001/-home-runner-work--temp-work-item-8323/940bbf0a-4235-4857-b13b-a1232e71c720/tasks/b5z8bg7tx.output\", \"timeout\": 200000}\n- Bash: {\"command\": \"git status --short; head -8 /tmp/claude-1001/-home-runner-work--temp-work-item-8323/940bbf0a-4235-4857-b13b-a1232e71c720/tasks/b5z8bg7tx.output\"}\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the admin dashboard's remaining sends refuse empty input before sending\"} --> The News Post button and the Statistics Rebuild button now stay disabled while their fields hold no usable text, and a submit in that state sends nothing. - **News** (`apps/ad\u2026\n- said: That notification is only the background `sleep` wrapper finishing. It adds nothing new. The comments check it was waiting on had already passed, and my report above stands as written. I haven't updated the `## State` section of `.bot-notes.md`. Its content was just the plan. That file is git-ignor\u2026"
       },
+      "interruptions": 0,
       "issue": 8323,
       "kind": "review",
       "live": "reviewing",
