@@ -57537,18 +57537,8 @@
     "what": "suggestions (tests) on claude-3"
   },
   "last_sweep": {
-    "at": "2026-12-19T22:23:41Z",
-    "notes": [
-      "#8372: `rust (fuzz, daily size 3/6)` red in CI run 50538090186; stopped the rest of it; queued a CI fix",
-      "started revise #8372 on claude-3 (run 50547624145)",
-      "started suggest on claude-6 (run 50547692906)",
-      "started suggest on claude-8 (run 50547751538)",
-      "started suggest on claude-1 (run 50547809931)",
-      "started suggest on claude-4 (run 50547872351)",
-      "started suggest on claude-3 (run 50547928862)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` is busy; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` it refused a call; its limit resets at 2026-12-21T00:00:00Z; `muse-2` it refused a call; its limit resets at 2026-12-21T00:00:00Z; `muse-3` it refused a call; its limit resets at 2026-12-21T00:00:00Z; `muse-4` it refused a call; its limit resets at 2026-12-21T00:00:00Z; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json)",
-      "pruned 6 plan file(s) older than 7 days"
-    ],
+    "at": "2026-12-19T22:34:45Z",
+    "notes": [],
     "since": "2026-09-30T11:21:05Z"
   },
   "loop_deliveries": {
@@ -58253,7 +58243,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-19T22:23:41Z",
+  "loop_tick": "2026-12-19T22:34:45Z",
   "machine_disk": {
     "issue": null,
     "reading": {
