@@ -56649,9 +56649,11 @@
         "by": "`claude` (strong)",
         "sha": "cf0f04a24551ec8bf070efffe39cf8b62adfb0a1"
       },
+      "died": 0,
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-19T05:41:06Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-19T14:54:26Z",
         "family": "claude",
@@ -56661,6 +56663,7 @@
         "reason": "the run's time budget is spent",
         "trail": "- Bash: {\"command\": \"git status --short | grep -v '^M \\\\|^A \\\\|^D \\\\|^R ' | head -30; grep -n '^<<<<<<<\\\\|^=======\\\\|^>>>>>>>' docs/v0.3.0/SURFACE.md spec/01-overview.md; cat .bot-notes.md 2>/dev/null | head\u2026\n- Bash: {\"command\": \"sed -n 1475,1495p docs/v0.3.0/SURFACE.md; echo ----; sed -n 33,46p spec/01-overview.md\"}\n- Bash: {\"command\": \"python3 - <<'EOF'\\nimport re\\np='docs/v0.3.0/SURFACE.md'\\ns=open(p).read()\\nm=re.search(r'<<<<<<< HEAD\\\\n(.*?)\\\\n\\\\|\\\\|\\\\|\\\\|\\\\|\\\\|\\\\| a6bbce006\\\\n(.*?)=======\\\\n(.*?)>>>>>>> ab170f5d572\u2026\n- Bash: {\"command\": \"git show ab170f5d572645abfe087639b4c7a9a4645f80e1:docs/v0.3.0/SURFACE.md | tail -c 30 | od -c | tail -3; git show HEAD:docs/v0.3.0/SURFACE.md | tail -c 30 | od -c | tail -3; git show ab1\u2026\n- Bash: {\"command\": \"B=ab170f5d572645abfe087639b4c7a9a4645f80e1 && { git show $B:docs/v0.3.0/SURFACE.md; git show HEAD:docs/v0.3.0/SURFACE.md | grep '^- \\\\*\\\\*\\u00a76.1 / \\u00a76.5 / \\u00a78 / \\u00a710.4, th\u2026\n- Bash: {\"command\": \"git add docs/v0.3.0/SURFACE.md spec/01-overview.md && git diff --name-only --diff-filter=U; git grep -n '^<<<<<<< \\\\|^>>>>>>> ' -- . ':!*.lock' | head; ls spec/ | grep '^1[5-9]'; grep -n\u2026\n- said: Conflicts resolved and staged. Now the quick gates that read these files.\n- Bash: {\"command\": \"echo \\\"- pass 4: resolving the merge conflicts in SURFACE.md and 01-overview.md, then spec check + acceptance spec tests\\\" >> .bot-notes.md; export CARGO_TARGET_DIR=/tmp/t8378; (cargo ja\u2026\n- Bash: {\"command\": \"export CARGO_TARGET_DIR=/tmp/t8378; cargo test -p jackioh-tools --test acceptance 2>&1 | grep -E '^test result|FAILED|panicked|failed' | head -20\", \"timeout\": 1500000}\n- Bash: {\"command\": \"export CARGO_TARGET_DIR=/tmp/t8378; cargo fmt --check && echo fmt-ok; cargo test -p jackioh-engine --features testkit --test rules_2 r83520 2>&1 | grep -E '^test result|FAILED|panicked' \u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='.bot-notes.md'\\ns=open(p).read()\\ns=s.replace('## State\\\\n','## State\\\\nPass 4 (opus): the blocking finding (merge conflict markers in docs/v0.3.0/SURFACE.md and sp\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch (part 1 of 16): the puzzle game: positions, Submit, the full-information view, the frozen enemy turn, the goals and their judge\"} --> ## What this does This is part 1 of Puzzles (tracker #8351). It builds the one-turn puzzle game in the engine and the pu\u2026"
       },
+      "interruptions": 0,
       "issue": 8352,
       "kind": "review",
       "live": "reviewing",
