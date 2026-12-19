@@ -236,6 +236,44 @@ fn survive_one_blocking_line() {
     assert!(!best.hero_dead && best.health == 4);
 }
 
+/// VG #197 Tempo Discard: "End of turn: Give a card in your hand Cast on Discard.", a `choose_from_hand`
+/// prompt that parks the turn's end until the solver answers it.
+const TEMPO_DISCARD: &str = "vainglorious-197";
+
+/// The enemy's unit row is already empty, but Submit leaves the game running on Tempo Discard's prompt.
+fn submit_parked_on_a_prompt() -> Puzzle {
+    puzzle(
+        Goal::ClearBoard,
+        json!({
+            "seed": "r8353000-parked-submit", "turn": 9, "active": "p1",
+            "p1": { "hand": [VANILLA], "backrow": [{ "def": TEMPO_DISCARD, "faceUp": true }], "mana": 0 },
+        }),
+    )
+}
+
+#[test]
+fn r8353000_a_prompt_parking_submit_is_walked_on() {
+    let puzzle = submit_parked_on_a_prompt();
+    let opening = build_puzzle_game(&puzzle.position, puzzle.stop()).expect("builds");
+    let submitted = play(&opening, ActionBody::EndTurn, "submit");
+    assert!(
+        submitted.result.is_none() && submitted.pending.is_some(),
+        "the turn's end is parked"
+    );
+    let report = solved(&puzzle);
+    assert_finished(&report);
+    let goal = goal_of(&report);
+    assert_eq!(goal.solutions.len(), 1, "{report:?}");
+    let line = line_of(&report);
+    assert_eq!(line.len(), 2, "{line:?}");
+    assert!(matches!(line[0].body, ActionBody::EndTurn));
+    assert!(matches!(line[1].body, ActionBody::Answer { .. }));
+    let verdict = judge(&puzzle, &line);
+    assert!(verdict.solved, "{}", verdict.reason);
+    // The parked state is no end state: only the answered one is.
+    assert_eq!(report.tree.end_states, 1, "{report:?}");
+}
+
 #[test]
 fn reach_health_won_with_aestheticize() {
     // Traded, Aestheticize the Game goes under the top card and draws it: Book of Heal, which heals past 25.

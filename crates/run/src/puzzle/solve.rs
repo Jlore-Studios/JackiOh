@@ -222,11 +222,11 @@ impl Walk {
             if result.error.is_some() {
                 continue;
             }
-            let submitted = matches!(action.body, ActionBody::EndTurn);
             self.path.push(action);
             self.max_depth = self.max_depth.max(self.path.len() as u32);
             let next = result.state;
-            if next.result.is_some() || submitted {
+            // R8353000: Submit ends a line only once the game ends; a prompt parking the turn's end is walked on.
+            if next.result.is_some() {
                 self.end(&next);
             } else if self.visited.insert(transposition_key(&next)) {
                 self.expand(&next);
