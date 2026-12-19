@@ -3,4 +3,8 @@
 /**
  * R5865209: "can attack N times per turn", each attack `percent`% of its base Attack more than the last.
  */
-export type AttackRamp = { attacks: number, percent: number, };
+export type AttackRamp = { attacks: number, percent: number, 
+/**
+ * R8389002 (VG #69 Devastation Flail): an attack on a hero spends every attack left this turn.
+ */
+endsOnHero?: boolean, };
