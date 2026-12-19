@@ -886,13 +886,13 @@
         false,
         false,
         false,
-        false,
         true,
         false,
         false,
         true,
         false,
         true,
+        false,
         false
       ]
     },
@@ -1067,7 +1067,6 @@
     "web tests": {
       "asked": 8295,
       "recent": [
-        false,
         true,
         false,
         true,
@@ -1086,7 +1085,8 @@
         false,
         true,
         false,
-        false
+        false,
+        true
       ]
     }
   },
