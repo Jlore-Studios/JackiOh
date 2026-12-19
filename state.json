@@ -57776,6 +57776,9 @@
       "requested_by": "jgoetzmann-bot",
       "stop_requested": false,
       "suggestion": true
+    },
+    "8424": {
+      "suggestion": true
     }
   },
   "labels_synced": "0aed8839a3551c80",
@@ -84206,13 +84209,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-18T02:16:41Z",
-        "number": 4146,
-        "title": "Patch: each pull request plays a few dozen games in the browser's build of the engine and holds every step to the native build's replay",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-18T02:18:58Z",
         "number": 4142,
         "title": "Patch: the AI quality gate reports and ceilings the learned evaluation's unknown share",
@@ -85602,6 +85598,13 @@
         "at": "2026-12-19T22:52:57Z",
         "number": 8423,
         "title": "Patch: e2e support and scripts keep one copy of each helper they repeat, and shard-specs names a bad specs list correctly",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-19T22:53:48Z",
+        "number": 8424,
+        "title": "Patch: the card you drag shows its cost and stats as the hand does, so an X card reads X and a discount stays green",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
