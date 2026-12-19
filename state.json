@@ -84131,6 +84131,10 @@
       "8420": {
         "at": "2026-12-19T22:52:22Z",
         "why": "Confirmed: e2e/support/noFixedWait.ts:5 tests args[0], but wait is a dual command, so an overwrite gets the subject first and cy.wait(500) passes. No spec runs the guard, and #5800 removed six fixed waits by hand. Fix the slot and add the one small spec that proves it."
+      },
+      "8421": {
+        "at": "2026-12-19T22:52:24Z",
+        "why": "Confirmed: fuzz.rs:1421-1571 StepTrace and duos_fuzz.rs:293-457 DuosStepTrace have the same fields, new, elided, lines and json; only the event-type namer differs. #7386 gives no reason for the copy. Keep output byte-identical and land after open PR #8372, which also edits fuzz.rs."
       }
     },
     "auto_approved": [
