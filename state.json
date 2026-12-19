@@ -56700,6 +56700,7 @@
       "forced": false,
       "interruptions": 0,
       "kind": "build",
+      "last_findings": [],
       "live": "building",
       "owner": "claude-7",
       "owner_since": "2026-12-19T07:02:18Z",
@@ -56709,15 +56710,19 @@
       "planned_by": "`claude-7` (claude, `sonnet`, medium)",
       "planned_by_id": "claude-7",
       "planned_tier": "medium",
+      "pr": 8373,
       "provider": "claude-7",
+      "question": "",
       "queued_at": "2026-12-19T07:01:29Z",
       "requested_by": "jgoetzmann-bot",
+      "round_tier": "medium",
       "run_id": "50457555326",
       "runs_on": "ubuntu-latest",
       "spot_check_of": 8369,
       "started_at": "2026-12-19T07:02:18Z",
       "stop_requested": false,
-      "taken_asks": []
+      "taken_asks": [],
+      "verdict_rounds": 0
     },
     "8372": {
       "action": "review",
