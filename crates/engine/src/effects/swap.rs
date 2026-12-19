@@ -387,6 +387,11 @@ pub fn swap_hands(args: SwapHandsArgs) -> Effect {
         }
         let mut mine_hand = std::mem::take(&mut ctx.state.players[mine].hand);
         let mut theirs_hand = std::mem::take(&mut ctx.state.players[theirs].hand);
+        // R5865401, R1140: every swapped card is taken into a new hand, so its Mighty stay ends, as any
+        // other steal's does (`take_into_hand` clears it through `remove_from_any_zone`).
+        for card in mine_hand.iter_mut().chain(theirs_hand.iter_mut()) {
+            crate::heroic::end_hand_stay(card);
+        }
         std::mem::swap(&mut mine_hand, &mut theirs_hand);
         ctx.state.players[mine].hand = mine_hand;
         ctx.state.players[theirs].hand = theirs_hand;
