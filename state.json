@@ -54539,15 +54539,6 @@
       "failures": 0,
       "feedback_since": "2026-12-18T21:41:46Z",
       "forced": false,
-      "handoff": {
-        "at": "2026-12-19T04:58:12Z",
-        "family": "claude",
-        "kind": "work",
-        "notes": "## State\nPass 2 of #8292 (review: I31's span-based cast test was wrong; fuzz --duos seed 87 fails).\nDone:\n1. Cast detection: engine records casts in the testkit run record (`seams::record_cast_play`, called in\n   `play_steps::played_events` when `run.cast == Some(true)`; `RunStream.casts`, `RunLog.casts`, `with_casts`);\n   I31 reads `log.casts.contains(&at)`. Tests added: real cast, cast answering a prompt (ASKER/BOLT), play inside a playout.\n2. Seed 87 had a SECOND cause (reviewer blamed the cast only): c18 (Yates) turned Radiant mid-stay (radiantSet in that\n   step); Radiant has eitherPlayer, the monitor re-judged old opponent plays under the new terms, the engine counts\n   under the terms of each play's moment. Fix: HandStay now credits each feed once, under old (last check's) or new\n   terms (either accepted); stray checks use sticky ever_unlucky/ever_letters. Test: i31_radiant_mid_stay_...\nNext: lib i31 tests (running), then `jackioh fuzz --duos --from 87 --seeds 1`, fuzz --duos --seeds 200, fuzz --seeds 200,\nfmt, clippy --workspace, spec check, comments check, patches check, engine rules tests (testkit), cards invariants.\nBinary: /home/runner/work/JackiOh/JackiOh/target/release/jackioh (shared target dir; rebuild with cargo build --release -p jackioh-tools).\n\n## Log\n- seams/play_steps/invariants edited; i31 tests green once (16); then HandStay rewrite; test run in background.\n- Verified: lib 390 pass, rules 3657+702+1229, cards cross::invariants 108, fuzz --duos 1..200 + 201..500 0 failed, fuzz --seeds 200 (all waves) 0 failed, seed 87 ok, clippy -p engine --features testkit ok, fmt/spec/comments/patches/catalog ok. Only the report remains.\n- pass 3: seed 21972 fails on pure origin/main too (main bug: game over mid-tribute leaves Embiggened stamp in hand); fixed via play_steps abandon_stamp + tribute.rs r78 test\n- pass 3 verified: engine tests, clippy workspace, fmt, spec/comments/patches/catalog, fuzz 200, seed 21972 on merged main. Only report remains.\n",
-        "provider": "claude-6",
-        "reason": "used its 3 review rounds with this owner; the work is kept for its final audit, another subscription's when one is free",
-        "trail": ""
-      },
       "interruptions": 0,
       "issue": 8246,
       "kind": "review",
