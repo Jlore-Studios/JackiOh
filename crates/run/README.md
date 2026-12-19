@@ -35,11 +35,13 @@ tables list each one, and `crates/tools/tests/acceptance.rs` holds the two in st
 | `run_constants()` | the numbers the screens show (the slot ladder, the starting deck's size, its artifacts' count and points, the tiers' points, the max HP a campfire adds, the cards a campfire removes, the named preset starting decks), so the client states none (rule 9) |
 | `run_shop_prices(&RunState, &RunContent) -> RunShopPrices` | what a shop's services cost this run, the ones `apply` spends: the remove price after the shop discount, the Radiant and buff Tickets, each held relic's next level (`None` at `RUN_ARTIFACT_LEVEL_MAX`) and each stock item's Coins after the discount |
 | `puzzle::judge(&Puzzle, &[Action]) -> Verdict` (R8352004) | whether a log solves a puzzle (§17), why, and the `hash_state` it reached: the puzzle's game built under its catalog version (R767000), the log folded strictly (the solver's own moves, each accepted, none after the end), the goal read on the final state (Mirror's fields, R8352005) |
+| `puzzle::solve(&GamePosition, Option<Goal>, PuzzlePolicy, budget) -> Result<SolveReport, String>`, `puzzle::solve_puzzle(&Puzzle, budget)` (R8353000–R8353003) | one turn of a position searched in full (§17.4): every move the judge folds but a concession, depth first in `legal_actions`' order, each line to game over or Submit, states met twice walked once (`transposition_key`); the report says whether it finished (no node budget spent, no listing cut at a bound, no craft or market prompt), each goal family's best value, and for a goal up to `SOLVER_SOLUTION_CAP` distinct winning end states (`end_state_key`, lanes merged where nothing reads them), whether more exist, whether a winning line drew from the `Rng`, the first winning line and its `orderShare`. `solve_puzzle` runs under the puzzle's catalog version as the judge does; `budget_for(Tier)` names each tier's node budget. Budgets are node counts, never a clock |
 
 ## What the caller does
 
 - **Puzzles.** The server keeps a `Puzzle`'s `solution` and never sends it: it serializes only when set,
-  and the generated `Puzzle.ts` leaves it out. Nothing calls the judge outside tests yet (§17).
+  and the generated `Puzzle.ts` leaves it out. Nothing calls the judge or the solver outside tests and
+  `cargo jackioh puzzle solve` yet (§17).
 
 - **Refusals.** A refusal is a sentence the Sandbox's screens show word for word, so it says "relic"
   where the code says artifact (`apps/web/WRITING.md`'s Plain table). A `Go` onto a node the one stood

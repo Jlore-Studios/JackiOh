@@ -585,7 +585,7 @@ fn hand_card_view(state: &GameState, judging: Judging, card: &CardInstance, view
         .and_then(Value::as_str)
         .map(str::to_string);
     if let Some(keywords) = keywords {
-        view.keywords = Some(keywords);
+        view.keywords = Some(folded_keywords(keywords));
     }
     // R3558002: the meet mark, in its hand's holder's view alone: a hand the opponent reads (R4592003, a
     // finished game) lists the pair unmarked. Not in `marks_on`, so R1141's count leaks nothing.
@@ -867,6 +867,28 @@ fn field_card_view(state: &GameState, judging: Judging, card: &CardInstance, vie
     )
 }
 
+/// R8396000: a keyword that sums across sources (`tuning::sums_across_sources`, and Spell Damage) is viewed
+/// once, at its first entry's place, holding the sum; the layers keep the entries apart for `numbered_sum`.
+/// A sum of 0 or less shows nothing, bar Durability, whose 0 is a spent-out count left (R5236031).
+fn folded_keywords(keywords: Vec<Keyword>) -> Vec<Keyword> {
+    let mut out: Vec<Keyword> = Vec::with_capacity(keywords.len());
+    for keyword in &keywords {
+        let kind = keyword.kind();
+        if !(crate::tuning::sums_across_sources(kind) || kind == KeywordKind::SpellDamage) {
+            out.push(keyword.clone());
+            continue;
+        }
+        if out.iter().any(|held| held.kind() == kind) {
+            continue;
+        }
+        let sum = crate::tuning::numbered_sum(&keywords, kind).unwrap_or(0);
+        if sum > 0 || kind == KeywordKind::Durability {
+            out.push(Keyword::of_kind(kind, sum));
+        }
+    }
+    out
+}
+
 /// R940: drops `KeywordKind::RETIRED` kinds, which the client's types do not name.
 fn shown_keywords(keywords: &[Keyword]) -> Vec<Keyword> {
     keywords
@@ -927,7 +949,11 @@ fn unit_view_of(
         max_health: layers.max_health,
         health: layers.health,
         // R5238001: a secret grant's disguise, to the seat not controlling it.
-        keywords: crate::effects::secret_grant::keywords_shown_to(top, viewer, shown_keywords(&keywords)),
+        keywords: crate::effects::secret_grant::keywords_shown_to(
+            top,
+            viewer,
+            folded_keywords(shown_keywords(&keywords)),
+        ),
         armor: layers.armor,
         position: layers.position,
         counters: top.counters,
@@ -1118,7 +1144,8 @@ fn backrow_view(
         // R5236031: Durability shows what is left.
         keywords: view
             .keywords
-            .or_else(|| crate::instance_view::durability_keywords_view(state, card)),
+            .or_else(|| crate::instance_view::durability_keywords_view(state, card))
+            .map(folded_keywords),
         marks: view.marks,
         activations: view.activations,
         quest: view.quest,

@@ -143,6 +143,23 @@ fn choices(games: i32, cards: &[String]) -> CardChoices {
     }
 }
 
+/// R8340001: a deck card's choices as production's rows hold them, `offers` cards offered and half as many
+/// made, from `at` on.
+fn heavy_choices(games: i32, cards: &[String], at: usize, offers: usize) -> CardChoices {
+    let card = |k: usize| cards[(at + k) % cards.len()].clone();
+    CardChoices {
+        variants: ["first", "second", "third"]
+            .iter()
+            .map(|label| (label.to_string(), face_tally(games)))
+            .collect(),
+        outputs: (0..offers / 2).map(|k| (card(k), face_tally(games))).collect(),
+        offers: (0..offers)
+            .map(|k| (card(k + 1), OfferTally { offered: face_tally(games), picked: face_tally(games / 3) }))
+            .collect(),
+        rolled: IndexMap::new(),
+    }
+}
+
 fn card_total(card: &str, games: i32, swing: bool, chose: bool, cards: &[String]) -> CardTotal {
     let mut stats = CardStats {
         in_deck: tally(games),
@@ -205,8 +222,9 @@ fn tokens_of(v: usize, tokens: usize, cards: &[String]) -> impl Iterator<Item = 
     })
 }
 
-/// Every catalog card under every key of each version, swing parts on one key per card, and `tokens`.
-pub fn fixture(versions: &[String], cards: &[String], tokens: usize) -> StatsTotals {
+/// Every catalog card under every key of each version, swing parts on one key per card, and `tokens`. With
+/// `offers`, every card's totals of the newest version hold `heavy_choices`.
+pub fn fixture(versions: &[String], cards: &[String], tokens: usize, offers: usize) -> StatsTotals {
     let mut totals = StatsTotals::default();
     for (v, version) in versions.iter().enumerate() {
         for &source in GAME_SOURCES {
@@ -232,7 +250,11 @@ pub fn fixture(versions: &[String], cards: &[String], tokens: usize) -> StatsTot
                         .map(|(at, card)| {
                             let games = 20 + ((at * 7 + v * 13) % 90) as i32;
                             let chose = parts && at.is_multiple_of(CHOICES_EVERY);
-                            (card.clone(), card_total(card, games, parts, chose, cards))
+                            let mut total = card_total(card, games, parts, chose, cards);
+                            if offers > 0 && v + 1 == versions.len() {
+                                *total.stats.choices.get_mut() = heavy_choices(games, cards, at, offers);
+                            }
+                            (card.clone(), total)
                         })
                         .collect();
                     if source == GameSource::Dev && mode == GameMode::Random && pilot == Pilot::Ai {
