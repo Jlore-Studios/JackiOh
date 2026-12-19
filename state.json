@@ -52929,8 +52929,8 @@
       "last_findings": [],
       "live": "building",
       "owner": "claude-3",
-      "owner_since": "2026-12-19T08:50:23Z",
-      "owner_why": "its approval shipped `2d9774e3a1a3`, and the last approver owns the merge, so it fixes what CI found",
+      "owner_since": "2026-12-19T14:24:22Z",
+      "owner_why": "its turn came (it waited 120 minutes for #8091, the most a pull request waits its turn (`hold_minutes`), so it goes ahead anyway), and the lane that approved it resolves it",
       "pending_request": false,
       "planned_at": "2026-12-19T07:41:11Z",
       "planned_by": "`claude-3` (claude, `opus`, strong)",
@@ -56573,14 +56573,14 @@
       "forced": false,
       "interruptions": 0,
       "issue": 8246,
-      "kind": "review",
+      "kind": "revise",
       "last_findings": [],
       "live": "reviewing",
       "merge_owner": "claude-3",
       "pending_request": false,
       "provider": "claude-3",
       "question": "",
-      "queued_at": "2026-12-19T11:39:42Z",
+      "queued_at": "2026-12-19T14:24:22Z",
       "requested_by": "jgoetzmann-bot",
       "round_tier": "strong",
       "run_id": "50482929469",
@@ -56602,10 +56602,17 @@
         "provider": "claude-3",
         "run": "50467462504"
       },
-      "source": "",
+      "source": "conflict",
       "started_at": "2026-12-19T11:40:37Z",
       "stop_requested": false,
       "taken_asks": [],
+      "turn": {
+        "model": "opus",
+        "provider": "claude-3",
+        "since": "2026-12-19T14:24:22Z",
+        "until": "2026-12-19T14:54:22Z",
+        "why": "it waited 120 minutes for #8091, the most a pull request waits its turn (`hold_minutes`), so it goes ahead anyway"
+      },
       "verdict_rounds": 1,
       "votes": {
         "approvals": [
@@ -56626,17 +56633,6 @@
         "tiers": {
           "claude": "strong"
         }
-      },
-      "waiting_turn": {
-        "behind": [
-          8091
-        ],
-        "ends": "2026-12-19T14:19:41Z",
-        "from_run": "50482929469",
-        "head": "ec5c39484bec6a34bfd38bfdc36db6a20081c518",
-        "model": "opus",
-        "provider": "claude-3",
-        "since": "2026-12-19T12:19:41Z"
       }
     },
     "8373": {
