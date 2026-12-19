@@ -49033,6 +49033,13 @@
         "sha": "7933f81273b12b41f38b9c07561490bf4037b88d",
         "tiers": {}
       }
+    },
+    "8430": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-19T23:02:35Z",
+      "issue": 8411,
+      "kind": "revise"
     }
   },
   "labels_synced": "0aed8839a3551c80",
