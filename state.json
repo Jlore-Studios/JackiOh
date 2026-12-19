@@ -70363,10 +70363,6 @@
       "refused_until": "2026-11-28T12:00:00Z",
       "spent": [
         {
-          "at": "2026-12-13T17:11:59Z",
-          "minutes": 4.3
-        },
-        {
           "at": "2026-12-13T17:32:40Z",
           "minutes": 0.6
         },
@@ -71161,16 +71157,13 @@
         {
           "at": "2026-12-19T07:54:50Z",
           "minutes": 6.2
+        },
+        {
+          "at": "2026-12-19T14:43:19Z",
+          "minutes": 3.2
         }
       ],
       "tokens_spent": [
-        {
-          "at": "2026-12-13T16:49:25Z",
-          "cache": 160249,
-          "cost": 0.1621,
-          "input": 10,
-          "output": 2726
-        },
         {
           "at": "2026-12-13T17:11:59Z",
           "cache": 98427,
@@ -72563,14 +72556,21 @@
           "cost": 0.599,
           "input": 32,
           "output": 5609
+        },
+        {
+          "at": "2026-12-19T14:43:19Z",
+          "cache": 1858219,
+          "cost": 0.763,
+          "input": 48,
+          "output": 20304
         }
       ],
       "usage": {
         "five_hour": {
-          "resets_at": "2026-12-19T11:50:00Z",
-          "utilization": 0.05
+          "resets_at": "2026-12-19T19:30:00Z",
+          "utilization": 0.02
         },
-        "observed_at": "2026-12-19T07:54:50Z",
+        "observed_at": "2026-12-19T14:43:19Z",
         "status": "allowed"
       }
     },
@@ -85905,7 +85905,10 @@
   },
   "usage_spool": {
     "readings": [
-      "2026-12-19T14:34:34Z,claude-4,ping,before,50499470770,3,2026-12-19T15:50:00Z,,,allowed,70,,"
+      "2026-12-19T14:34:34Z,claude-4,ping,before,50499470770,3,2026-12-19T15:50:00Z,,,allowed,70,,",
+      "2026-12-19T14:38:16Z,claude-7,ping,before,50499815927,0,2026-12-19T19:30:00Z,,,allowed,70,,",
+      "2026-12-19T14:38:36Z,claude-7,stream,call,50499815927,1,2026-12-19T19:30:00Z,,,allowed,70,,",
+      "2026-12-19T14:40:36Z,claude-7,stream,call,50499815927,2,2026-12-19T19:30:00Z,,,allowed,70,,"
     ],
     "runs": [
       "2026-12-19T14:34:47Z,50499470770,claude-4,sonnet+opus,revise,8308,medium,built,,0,0,0,0,,3,3,,,0.9,claude-4,none,,0,,,"
