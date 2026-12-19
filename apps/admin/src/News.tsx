@@ -1,5 +1,6 @@
 // News posts: post one, list every one (newest first, as the server sends them), take one down. The
-// server checks a post (its title, its one or two sentences, its lengths) and says what it refused.
+// server checks a post (its title, its one or two sentences, its lengths) and says what it refused. Post stays
+// disabled, and sends nothing, while the title or the summary is empty or only spaces.
 
 import { useCallback, useId, useState, type ReactElement } from "react";
 
@@ -17,6 +18,7 @@ export function News({ api, revision, working, run }: SectionProps): ReactElemen
   );
   const [title, setTitle] = useState("");
   const [summary, setSummary] = useState("");
+  const empty = title.trim() === "" || summary.trim() === "";
 
   return (
     <section data-testid={testids.news} aria-labelledby={`${ids}-heading`}>
@@ -25,6 +27,9 @@ export function News({ api, revision, working, run }: SectionProps): ReactElemen
         className="stack"
         onSubmit={(event) => {
           event.preventDefault();
+          if (empty) {
+            return;
+          }
           run(async () => {
             await api.postNews(title, summary);
             setTitle("");
@@ -55,7 +60,7 @@ export function News({ api, revision, working, run }: SectionProps): ReactElemen
         />
         <p className="note">{NO_REWARD_NOTE}</p>
         <div className="row">
-          <button type="submit" data-testid={testids.newsPost} disabled={working}>
+          <button type="submit" data-testid={testids.newsPost} disabled={working || empty}>
             Post
           </button>
         </div>

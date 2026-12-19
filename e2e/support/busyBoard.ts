@@ -26,8 +26,12 @@ export type BusyBoardUnit = { defId: string; lane: Lane };
 const ANCHORS: readonly BusyBoardUnit[] = [
   /** Megabase: the Legendary wall (Can't attack, Immune, Immutable, Untributable, Can't Defend). */
   { defId: "stinkyscape-116", lane: 1 },
-  /** Tylannt: the Mythic anchor (Tradable only, so no loop: see the loop assert below). */
-  { defId: "stinkyscape-006", lane: 2 },
+  /**
+   * Coda Aeterna: the Mythic anchor (no keyword, so no loop: see the loop assert below). Its Cry exiles only its own
+   * backrow, which `plannedPlays` leaves empty until every unit is down. Tylannt's Cry embarks on a Quest since
+   * Balance Changes V (R7867000), whose rewards take a lane and a backrow zone, so it anchors no longer.
+   */
+  { defId: "stinkyscapeplusplus-039", lane: 2 },
   /** Paragon mk2: the Legendary charger (Flying, Ranged, Charge while it can act). */
   { defId: "stinkyscape-073", lane: 3 },
 ];
@@ -48,7 +52,7 @@ export const BUSY_BOARD_UNITS_B: readonly BusyBoardUnit[] = [
 ];
 
 /** The Mythic anchor carries the Mythic animated face but no always-loop, and is exempt below. */
-export const BUSY_BOARD_MYTHIC_ANCHOR = "stinkyscape-006";
+export const BUSY_BOARD_MYTHIC_ANCHOR = "stinkyscapeplusplus-039";
 
 /**
  * The trap pool each side sets two of. None fires on a Unit play (§5.1), so the set traps survive the setup's own
@@ -170,7 +174,10 @@ function plannedPlays(
     const instanceId = take(unit.defId);
     if (instanceId === null || !afford(unit.defId)) continue;
     plays.push({ type: "play", playerId: player, instanceId, zone: { row: "units", lane: unit.lane } });
+    boardUnits.add(unit.defId);
   }
+  // The traps wait for the whole unit row, so the anchor's Cry finds its backrow empty whichever turn it lands on.
+  if (units.some((unit) => !boardUnits.has(unit.defId))) return plays;
   const takenLanes = new Set(
     [1, 2].filter((lane) => backrow[lane - 1] !== null && backrow[lane - 1] !== undefined),
   );
