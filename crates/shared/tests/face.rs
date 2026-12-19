@@ -1913,6 +1913,33 @@ fn r8395000_a_field_heroic_card_prints_its_kept_options_lines() {
 }
 
 #[test]
+fn r8395000_a_heroic_face_in_hand_keeps_the_reminders_of_its_options_words() {
+    for (id, keys) in HEROIC_CARDS {
+        for radiant in [false, true] {
+            for locale in [Locale::En, Locale::ZhCn] {
+                let at = format!("{id} {} {}", if radiant { "radiant" } else { "base" }, locale_name(locale));
+                let hand = printed(id, radiant, locale);
+                let all = in_play(
+                    id,
+                    radiant,
+                    locale,
+                    json!({ "inPlay": { "heroic": { "options": keys, "mighty": true } } }),
+                );
+                let held: Vec<&str> = hand.glossary.iter().map(|entry| entry.id.as_str()).collect();
+                for entry in all.glossary.iter() {
+                    assert!(held.contains(&entry.id.as_str()), "{at}: {} lost: {held:?}", entry.id);
+                }
+            }
+        }
+    }
+    let hand: Vec<String> =
+        printed("vainglorious-044", false, Locale::En).glossary.into_iter().map(|entry| entry.id).collect();
+    for term in ["Armor", "Rush", "Windfury"] {
+        assert!(hand.iter().any(|id| id == term), "{term}: {hand:?}");
+    }
+}
+
+#[test]
 fn r8395000_a_face_without_a_heroic_line_is_as_it_was() {
     let plain = in_play("core-001", false, Locale::En, json!({}));
     let with =

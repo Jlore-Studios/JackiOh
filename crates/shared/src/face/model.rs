@@ -293,6 +293,12 @@ fn face_in(words: Words, source: &FaceSource, lookup: &Lookup<'_>, chinese: bool
     } else {
         None
     };
+    // R8395000: the reminders also cover the words of the options the face does not print.
+    let english_option_words: Vec<String> = english
+        .as_ref()
+        .and_then(|face| face.heroic_options.as_ref())
+        .map(|options| options.iter().map(|option| option.words.clone()).collect())
+        .unwrap_or_default();
     let english = english.map(|face| (face.name, face.text.full));
 
     let glitch = is_glitch(&source.def_id);
@@ -430,9 +436,18 @@ fn face_in(words: Words, source: &FaceSource, lookup: &Lookup<'_>, chinese: bool
         created,
         evolved,
     });
-    let english_chars: Vec<char> = english
+    let mut english_chars: Vec<char> = english
         .as_ref()
         .map_or_else(|| text.full.clone(), |(_, text)| text.chars().collect());
+    let hidden_words = if chinese {
+        english_option_words
+    } else {
+        heroic_options.iter().map(|option| option.words.clone()).collect()
+    };
+    for words in hidden_words {
+        english_chars.push('\n');
+        english_chars.extend(words.chars());
+    }
     let kinds: Vec<KeywordKind> = keywords.iter().map(Keyword::kind).collect();
     let states = state_terms(
         brittle,
