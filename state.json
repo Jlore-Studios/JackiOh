@@ -53005,7 +53005,6 @@
       "planned_at": "2026-12-19T07:41:11Z",
       "planned_by": "`claude-3` (claude, `opus`, strong)",
       "planned_by_id": "claude-3",
-      "planned_model": "sonnet",
       "planned_tier": "strong",
       "previous_branch": "bot/old/issue-8246-20261219-0522",
       "previous_pr": 8292,
