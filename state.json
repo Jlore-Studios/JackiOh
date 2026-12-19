@@ -56774,6 +56774,7 @@
     "8340": {
       "action": "build",
       "asks": [],
+      "died": 1,
       "kind": "build",
       "live": "building",
       "owner": "claude-3",
@@ -56783,6 +56784,7 @@
       "pending_by": "jgoetzmann",
       "pending_request": true,
       "provider": "claude-3",
+      "queued_at": "2026-12-19T01:46:13Z",
       "run_id": "50426629353",
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-19T01:39:16Z",
