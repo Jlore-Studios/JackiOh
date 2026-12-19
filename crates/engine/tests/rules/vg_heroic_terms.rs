@@ -3,7 +3,8 @@
 
 use jackioh_engine::effects;
 use jackioh_engine::heroic::{
-    MIGHTY, granted_by, has_option, heroic_modes, heroic_option_effects, keywords_by_option, spells,
+    HeroicMemory, MIGHTY, granted_by, has_option, heroic_modes, heroic_option_effects, keywords_by_option,
+    spells,
 };
 use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
@@ -472,6 +473,25 @@ mod r5865401_mighty_unlocks {
         assert!(offers_mighty(&s, &id));
         let mut card = live(s.state(), id.as_str());
         let mut state = s.state().clone();
+        remove_from_any_zone(&mut state, &mut card);
+        assert_eq!(card.heroic, None);
+    }
+
+    /// R5865401, R7782008: the Mighty mark an added card carries is a hand card's, so leaving the hand
+    /// (a Trade's shuffle into the library, #8245's fuzz seed 4034) forgets it with the count.
+    #[test]
+    fn r5865401_leaving_the_hand_forgets_a_mighty_mark() {
+        let s = board("r5865401-mark", "p1", json!({ "hand": [GAMBLER] }), json!({}));
+        let id = in_hand(&s, P1, GAMBLER);
+        let mut card = live(s.state(), id.as_str());
+        card.heroic = Some(HeroicMemory {
+            unlucky: Some(1),
+            mighty: Some(true),
+            ..HeroicMemory::default()
+        });
+        let mut state = s.state().clone();
+        state.players[P1].hand.retain(|held| held.id != id);
+        state.players[P1].hand.push(card.clone());
         remove_from_any_zone(&mut state, &mut card);
         assert_eq!(card.heroic, None);
     }
