@@ -56196,6 +56196,8 @@
       }
     },
     "8333": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-18T21:28:03Z",
@@ -56209,8 +56211,11 @@
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md 2>/dev/null | head -50; git diff 1009cf2d610375ceefbeeb52c38912b5f697cba1...HEAD\"}\n- Bash: {\"command\": \"git status --short; ls e2e/cypress/e2e/ | grep zz; ls target/release/jackioh 2>&1; grep -rn \\\"5312\\\" crates/tools/src --include=*.rs -l | head\"}\n- Bash: {\"command\": \"(cargo jackioh comments check 2>&1 | tail -5); grep -n \\\"ceiling\\\\|CEILING\\\\|ppm\\\" crates/tools/src/comments.rs | head -20\", \"timeout\": 600000}\n- Bash: {\"command\": \"python3 - <<'EOF'\\nimport re\\ndef sub(path, old, new, count=1):\\n s=open(path).read()\\n assert old in s, (path, old[:40])\\n s=s.replace(old,new,count)\\n open(path,'w').write(s)\\n\\nfor p \u2026\n- Bash: {\"command\": \"pnpm exec vitest run --project web src/game/sideColumn.test.tsx 2>&1 | tail -8; pnpm exec eslint apps/web/src/game apps/web/src/together/WatchRoute.tsx e2e/cypress/e2e/63-board-chrome-ov\u2026\n- Bash: {\"command\": \"cat >> .bot-notes.md <<'EOF'\\n- pass 2 follow-up: comments check was the red gate; trimmed my added comments, `comments check` green, sideColumn test + eslint green. Only the report left\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: follow-up to #7948 from the after-merge spot-check\"} --> ## What this pull request does It answers the three findings from the after-merge spot-check of #7948. Findings 1 and 2 held and are fixed. Finding 3 does not hold, so I answered it with evidence \u2026"
       },
       "issue": 8289,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-19T00:59:05Z",
         "from_run": "50392044801",
         "gates": [
           {
@@ -56335,7 +56340,11 @@
         "source": "build",
         "until": "2026-12-19T01:27:48Z"
       },
+      "pending_request": false,
+      "provider": "claude-7",
       "queued_at": "2026-12-19T00:57:48Z",
+      "run_id": "pending:70e7eedd-1797641911",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17281837779,
@@ -56353,6 +56362,9 @@
         "provider": "claude-7",
         "run": "50392044801"
       },
+      "started_at": "2026-12-19T00:59:05Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -56366,9 +56378,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-19T00:51:27Z",
+    "at": "2026-12-19T00:59:05Z",
     "url": "",
-    "what": "build #8330 on claude-8"
+    "what": "review #8333 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-19T00:51:10Z",
