@@ -84179,6 +84179,10 @@
       "8425": {
         "at": "2026-12-19T22:53:38Z",
         "why": "Confirmed: DeckPicker.tsx:150-188 has its own preview (AI_DECK curve, X counted in 4+, deck order, no inspect), though docs/infinite-assault.md:229 asks for practice's. Reuse practice/DeckPreview.tsx, and keep the R711000 test in DeckPicker.test.tsx, pointed at practice's testids."
+      },
+      "8426": {
+        "at": "2026-12-19T22:53:40Z",
+        "why": "Confirmed: stats.css:476-494 colours rarity badges its own way (Mythic #f43f5e, Legendary gold-300) instead of the --rarity-* tokens at cards.css:20-25. #5060 only swapped literals for palette names and made no rarity call. Tiny, covers the last cases; lower palette.test.ts:104's count."
       }
     },
     "auto_approved": [
