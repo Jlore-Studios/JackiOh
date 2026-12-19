@@ -44,24 +44,21 @@ use serde::Deserialize;
 use serde::de::DeserializeOwned;
 use serde_json::Value;
 
-use crate::config::DECK_SIZE;
 use crate::layers::{UnitView, unit_view};
-use crate::own_library::show_to_owner;
+pub use crate::position::{
+    BackrowSetup, CostSetup, DefRef, FieldEntry, FieldSetup, GamePosition, PileEntry, PileSetup, SideSetup,
+};
+use crate::position::{BuildExtras, def_ids_for, def_of};
 use crate::rng::Rng;
 use crate::script::{CardScripts, EngineSink};
 use crate::state::{
-    CardInstance, CreateGameOptions, GameState, LastBoardInput, PendingChoice, PromptOption, create_game,
-    find_instance, find_instance_mut, new_instance,
+    CardInstance, GameState, LastBoardInput, PendingChoice, PromptOption, find_instance, find_instance_mut,
 };
 use crate::wire::{
-    Action, ActionBody, AttackHealth, CardDef, CardDefs, CardType, Counters, GameEvent, GameEventType,
-    PLAYER_IDS, Phase, PlayerId, PlayerView, Position, RevealAt, Row, Selection, Zone, ZoneChoice,
-    opponent_of,
+    Action, ActionBody, CardDef, CardDefs, CardType, GameEvent, GameEventType, PLAYER_IDS, PlayerId,
+    PlayerView, RevealAt, Row, Selection, ZoneChoice, opponent_of,
 };
-use crate::zones::{
-    BOTH_ROWS, LibraryPosition, MoveResult, MoveToZoneOptions, OffFieldZone, PlaceOnFieldOptions, ZoneSlot,
-    row_size,
-};
+use crate::zones::{ZoneSlot, row_size};
 
 pub const DEFAULT_SEED: &str = "jackioh-harness";
 /// A mid-game board (DEFAULTS).
@@ -346,124 +343,6 @@ impl SeatRef for () {
     }
 }
 
-/// A setup entry's card: `def` or `defId` (file header).
-#[derive(Deserialize, Clone, Debug, Default, PartialEq)]
-#[serde(rename_all = "camelCase")]
-pub struct DefRef {
-    #[serde(default)]
-    pub def: Option<String>,
-    #[serde(default)]
-    pub def_id: Option<String>,
-}
-
-/// R78: cost layers persist in every zone, so setups seed them anywhere (R65, R66).
-#[derive(Deserialize, Clone, Debug, Default, PartialEq)]
-#[serde(rename_all = "camelCase")]
-pub struct CostSetup {
-    /// R65: added to the printed cost (§2.3).
-    #[serde(default)]
-    pub cost_mod: Option<i32>,
-    /// R65: replaces the printed cost; modifiers still apply.
-    #[serde(default)]
-    pub cost_override: Option<i32>,
-}
-
-/// An off-field entry's object form.
-#[derive(Deserialize, Clone, Debug, Default, PartialEq)]
-#[serde(rename_all = "camelCase")]
-pub struct PileEntry {
-    #[serde(flatten)]
-    pub card: DefRef,
-    #[serde(flatten)]
-    pub cost: CostSetup,
-    #[serde(default)]
-    pub radiant: Option<bool>,
-    /// MD-B6, R943: opts into Created (setup deals by default).
-    #[serde(default)]
-    pub created: Option<bool>,
-}
-
-#[derive(Deserialize, Clone, Debug, PartialEq)]
-#[serde(untagged)]
-pub enum PileSetup {
-    Name(String),
-    Entry(PileEntry),
-}
-
-/// A `field` or `backrow` entry.
-#[derive(Deserialize, Clone, Debug, Default, PartialEq)]
-#[serde(rename_all = "camelCase")]
-pub struct FieldEntry {
-    #[serde(flatten)]
-    pub card: DefRef,
-    #[serde(flatten)]
-    pub cost: CostSetup,
-    #[serde(default)]
-    pub radiant: Option<bool>,
-    /// Overrides the type's row.
-    #[serde(default)]
-    pub row: Option<Row>,
-    /// 1-based lane; omitted, the row's leftmost free zone.
-    #[serde(default)]
-    pub lane: Option<i32>,
-    /// §3.2 Stack, either row (B5 E21): buries the card already in its lane, which comes earlier in the list
-    /// (or shares its `lane`); the pile reads top-first, the list's reverse.
-    #[serde(default)]
-    pub stack: Option<bool>,
-    #[serde(default)]
-    pub position: Option<Position>,
-    #[serde(default)]
-    pub damage: Option<i32>,
-    /// §10.1 counters: #91's plague and #93's grade.
-    #[serde(default)]
-    pub counters: Option<Counters>,
-    /// A public backrow card (§10.8, R33); `false` stays `false`.
-    #[serde(default)]
-    pub face_up: Option<bool>,
-    /// §10.4 layer 1 / R41: a token summoned X/X.
-    #[serde(default)]
-    pub stats_override: Option<AttackHealth>,
-    /// MD-B6, R943: as on `PileEntry`.
-    #[serde(default)]
-    pub created: Option<bool>,
-    /// R1839000: Dormant with this countdown (`{ "turns": 2 }`, `{}` for none); not arriving, its text starts
-    /// nothing.
-    #[serde(default)]
-    pub slumber: Option<crate::state::Slumber>,
-}
-
-#[derive(Deserialize, Clone, Debug, PartialEq)]
-#[serde(untagged)]
-pub enum FieldSetup {
-    Name(String),
-    Entry(FieldEntry),
-}
-
-pub type BackrowSetup = FieldSetup;
-
-#[derive(Deserialize, Clone, Debug, Default, PartialEq)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-pub struct SideSetup {
-    #[serde(default)]
-    pub hand: Option<Vec<PileSetup>>,
-    #[serde(default)]
-    pub field: Option<Vec<FieldSetup>>,
-    #[serde(default)]
-    pub backrow: Option<Vec<BackrowSetup>>,
-    #[serde(default)]
-    pub library: Option<Vec<PileSetup>>,
-    #[serde(default)]
-    pub graveyard: Option<Vec<PileSetup>>,
-    #[serde(default)]
-    pub exile: Option<Vec<PileSetup>>,
-    #[serde(default)]
-    pub health: Option<i32>,
-    #[serde(default)]
-    pub mana: Option<i32>,
-    #[serde(default)]
-    pub armor: Option<i32>,
-}
-
 #[derive(Deserialize, Clone, Debug, Default, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct PlayOptions {
@@ -573,42 +452,6 @@ fn describe_instance(state: &GameState, card: &CardInstance) -> String {
     )
 }
 
-/// Plus transient (Fuse) defs.
-fn visible_defs(state: &GameState) -> Vec<&CardDef> {
-    registered()
-        .values()
-        .chain(state.transient_defs.values())
-        .collect()
-}
-
-/// The header's resolution steps 2-4: the defIds matching at the first step that matches.
-fn def_ids_for(state: &GameState, text: &str) -> Vec<String> {
-    if crate::testkit::stand_in::is_stand_in(text) {
-        return crate::catalog::find_def(Some(state), text)
-            .map(|def| vec![def.id.clone()])
-            .unwrap_or_default();
-    }
-    let defs = visible_defs(state);
-    let lower = text.to_lowercase();
-    let steps: [&dyn Fn(&CardDef) -> bool; 4] = [
-        &|def: &CardDef| def.id == text,
-        &|def: &CardDef| def.index == text,
-        &|def: &CardDef| def.name == text,
-        &|def: &CardDef| def.name.to_lowercase() == lower,
-    ];
-    for step in steps {
-        let hit: Vec<String> = defs
-            .iter()
-            .filter(|&&def| step(def))
-            .map(|def| def.id.clone())
-            .collect();
-        if !hit.is_empty() {
-            return hit;
-        }
-    }
-    Vec::new()
-}
-
 /// A side's instances in the header's scan order.
 fn side_order(state: &GameState, player: PlayerId, scope: Where) -> Vec<&CardInstance> {
     let side = &state.players[player];
@@ -647,479 +490,10 @@ fn where_label(scope: Where) -> &'static str {
         Where::Any => "any zone",
     }
 }
+// Setup (R8352000: the recipe is `crate::position`'s)
 
-// Setup
-
-/// `create_game` validates decks (§2.6): the filler is `query`'s first DECK_SIZE ids in §5 order (R674's
-/// Glitch in no pool), then emptied, `nextId` reset so ids start at `c1`.
-fn filler_deck() -> Result<Vec<String>, String> {
-    // Unshifted (#3117), or a rotated pool would drop a card and double another in the AI's decks.
-    let defs: Vec<&CardDef> = crate::testkit::pool_probe::with_pool_shift(0, || {
-        crate::catalog::query(&crate::catalog::CatalogQueryArgs::default())
-    });
-    let size = DECK_SIZE.max(0) as usize;
-    if defs.len() < size {
-        return Err(format!(
-            "the registered catalog holds only {} non-token cards; create_game needs {DECK_SIZE} for its \
-             filler deck (did jackioh_cards::register_all() run?)",
-            defs.len()
-        ));
-    }
-    Ok(defs.into_iter().take(size).map(|def| def.id.clone()).collect())
-}
-
-fn def_of(state: &GameState, def_id: &str) -> Result<CardDef, String> {
-    crate::catalog::find_def(Some(state), def_id)
-        .cloned()
-        .ok_or_else(|| format!("unknown defId \"{def_id}\": register the catalog first"))
-}
-
-fn setup_def_id(state: &GameState, text: &str, label: &str) -> Result<String, String> {
-    match def_ids_for(state, text).into_iter().next() {
-        Some(first) => Ok(first),
-        None => Err(format!(
-            "{label}: no catalog card matches \"{text}\" — use a catalog id (\"core-043\"), a SPEC §5 index \
-             (\"43\", \"T-rush\") or a name (\"Big Felinor\")"
-        )),
-    }
-}
-
-enum EntryRef<'a> {
-    Name(&'a str),
-    Fields(&'a DefRef),
-}
-
-/// One name from `def`/`defId`/a bare string; differing keys are a typo worth naming.
-fn ref_of(entry: EntryRef<'_>, label: &str) -> Result<String, String> {
-    let fields = match entry {
-        EntryRef::Name(name) => return Ok(name.to_string()),
-        EntryRef::Fields(fields) => fields,
-    };
-    if let (Some(def), Some(def_id)) = (&fields.def, &fields.def_id)
-        && def != def_id
-    {
-        return Err(format!(
-            "{label}: `def` is \"{def}\" but `defId` is \"{def_id}\"; they are aliases, so give one"
-        ));
-    }
-    match fields.def.as_ref().or(fields.def_id.as_ref()) {
-        Some(reference) => Ok(reference.clone()),
-        None => Err(format!(
-            "{label}: no card named — an entry needs `def` or `defId` (or be a plain string)"
-        )),
-    }
-}
-
-fn pile_ref(entry: &PileSetup) -> EntryRef<'_> {
-    match entry {
-        PileSetup::Name(name) => EntryRef::Name(name),
-        PileSetup::Entry(fields) => EntryRef::Fields(&fields.card),
-    }
-}
-
-fn field_ref(entry: &FieldSetup) -> EntryRef<'_> {
-    match entry {
-        FieldSetup::Name(name) => EntryRef::Name(name),
-        FieldSetup::Entry(fields) => EntryRef::Fields(&fields.card),
-    }
-}
-
-#[derive(Clone, Debug)]
-struct Placement {
-    entry: FieldEntry,
-    def_id: String,
-    row: Row,
-    label: String,
-    lane: Option<i32>,
-}
-
-/// R3543000: prints Flexible (Flying has it innately), so the Unit may stand in the backrow.
-fn prints_flexible(def: &CardDef) -> bool {
-    [&def.base, &def.radiant].iter().any(|face| {
-        face.keywords
-            .iter()
-            .any(|keyword| crate::layers::grants_flexible(keyword.kind()))
-    })
-}
-
-/// §3.2: the type picks the row, `row` overrides; `field` and `backrow` take the same entries.
-fn normalize_placement(
-    state: &GameState,
-    entry: &FieldSetup,
-    fallback: Row,
-    label: &str,
-) -> Result<Placement, String> {
-    let fields: FieldEntry = match entry {
-        FieldSetup::Name(name) => FieldEntry {
-            card: DefRef {
-                def: Some(name.clone()),
-                def_id: None,
-            },
-            ..FieldEntry::default()
-        },
-        FieldSetup::Entry(fields) => fields.clone(),
-    };
-    let def_id = setup_def_id(state, &ref_of(field_ref(entry), label)?, label)?;
-    let def = def_of(state, &def_id)?;
-    let implied = if def.type_ == CardType::Unit {
-        Row::Units
-    } else {
-        Row::Backrow
-    };
-    let row = fields.row.unwrap_or(if def.type_ == CardType::Spell {
-        fallback
-    } else {
-        implied
-    });
-
-    if def.type_ == CardType::Spell {
-        return Err(format!(
-            "{label}: \"{}\" is a Spell; a Spell is never on the field (§3.2)",
-            def.name
-        ));
-    }
-    // R3543000: a Flexible Unit may stand in the backrow; R3828000: only a Unit goes in a unit zone.
-    if row == Row::Units && def.type_ != CardType::Unit {
-        return Err(format!(
-            "{label}: \"{}\" is a {}; the unit zones hold Units only",
-            def.name,
-            def.type_.as_str()
-        ));
-    }
-    if row == Row::Backrow && def.type_ == CardType::Unit && !prints_flexible(&def) {
-        return Err(format!(
-            "{label}: \"{}\" is a Unit; the backrow holds Field Spells and Traps",
-            def.name
-        ));
-    }
-
-    Ok(Placement {
-        lane: fields.lane,
-        entry: fields,
-        def_id,
-        row,
-        label: label.to_string(),
-    })
-}
-
-/// §3.2 lanes for a row's `(lane, stack)` entries: named lanes kept, others leftmost free; `stack: true` may
-/// repeat a pinned `lane` or lands on the previous entry.
-fn assign_lanes(entries: &[(Option<i32>, bool)], size: i32, label: &str) -> Result<Vec<i32>, String> {
-    let mut taken: Vec<i32> = Vec::new();
-    for (at, &(lane, stack)) in entries.iter().enumerate() {
-        let Some(lane) = lane else {
-            continue;
-        };
-        if lane < 1 || lane > size {
-            return Err(format!(
-                "{label}: lane {lane} is out of range; lanes are 1..{size}"
-            ));
-        }
-        if taken.contains(&lane) && !stack {
-            return Err(format!(
-                "{label}: two cards were given lane {lane} — add `stack: true` to entry [{at}] for a §3.2 Stack pile"
-            ));
-        }
-        if !taken.contains(&lane) {
-            taken.push(lane);
-        }
-    }
-
-    let mut lanes: Vec<i32> = Vec::new();
-    let mut next = 1;
-    for (at, &(lane, stack)) in entries.iter().enumerate() {
-        if stack {
-            let under = lane.or_else(|| at.checked_sub(1).and_then(|before| lanes.get(before).copied()));
-            match under {
-                Some(under) if lanes[..at].contains(&under) => {
-                    lanes.push(under);
-                    continue;
-                }
-                _ => {
-                    let shown = under.map_or_else(|| "?".to_string(), |under| under.to_string());
-                    return Err(format!(
-                        "{label}: entry [{at}] has `stack: true` but lane {shown} holds nothing yet — the card \
-                         it buries goes EARLIER in the list, the pile reading top-first"
-                    ));
-                }
-            }
-        }
-        if let Some(lane) = lane {
-            lanes.push(lane);
-            continue;
-        }
-        while taken.contains(&next) {
-            next += 1;
-        }
-        if next > size {
-            return Err(format!(
-                "{label}: the row holds {size} zones and the setup asks for more"
-            ));
-        }
-        taken.push(next);
-        lanes.push(next);
-    }
-    Ok(lanes)
-}
-
-/// R78: every setup entry may seed the cost layers.
-fn apply_cost_setup(card: &mut CardInstance, cost: Option<&CostSetup>) {
-    let Some(cost) = cost else {
-        return;
-    };
-    if let Some(cost_mod) = cost.cost_mod {
-        card.cost_mod = cost_mod;
-    }
-    if let Some(cost_override) = cost.cost_override {
-        card.cost_override = Some(cost_override);
-    }
-}
-
-/// Place one entry, in the ids' list order.
-fn place_one(sink: &mut EngineSink<'_>, player: PlayerId, entry: &Placement) -> Result<(), String> {
-    let row = entry.row;
-    // `assign_lanes` set it.
-    let lane = entry.lane.unwrap_or_default();
-    let def = def_of(sink.state, &entry.def_id)?;
-
-    let mut card = new_instance(
-        &mut *sink.state,
-        &entry.def_id,
-        player,
-        Zone::Field { player, row, lane },
-    );
-    if entry.entry.radiant == Some(true) {
-        card.radiant = true;
-    }
-    // MD-B6, R943: dealt unless `created: true`.
-    card.created = entry.entry.created.filter(|created| *created);
-    if let Some(stats) = entry.entry.stats_override {
-        card.stats_override = Some(stats);
-    }
-    if let Some(counters) = entry.entry.counters {
-        card.counters = counters;
-    }
-    apply_cost_setup(&mut card, Some(&entry.entry.cost));
-    // R3546000: a GIGA card is placed at its size, as `place_with` does.
-    card.giga = crate::giga::enters_giga(&*sink.state, &card).then_some(true);
-    let id = card.id.clone();
-
-    // §3.2 Stack: `place_on_field` tops the lane.
-    let slot = ZoneSlot { player, row, lane };
-    let options = PlaceOnFieldOptions {
-        stack: if entry.entry.stack == Some(true) {
-            Some(true)
-        } else {
-            None
-        },
-    };
-    // R1081000, R3543000: a Flexible Unit stands in the backrow, as if played there.
-    let stands = row == Row::Backrow && crate::layers::is_flexible(&*sink.state, &card);
-    let placed = if stands {
-        crate::zones::place_standing_on_field(&mut *sink.state, &mut card, slot, options)
-    } else {
-        crate::zones::place_on_field(&mut *sink.state, &mut card, slot, options)
-    };
-    if !placed {
-        return Err(format!(
-            "{}: {} {} lane {lane} would not take \"{}\"",
-            entry.label,
-            player.as_str(),
-            row.as_str(),
-            def.name
-        ));
-    }
-
-    if let Some(card) = find_instance_mut(&mut *sink.state, &id) {
-        if row == Row::Units {
-            card.position = Some(entry.entry.position.unwrap_or(Position::Atk));
-            if let Some(damage) = entry.entry.damage {
-                card.damage = damage;
-            }
-        }
-        // R33: as given, so a test can assert `faceUp: false`.
-        if row == Row::Backrow
-            && let Some(face_up) = entry.entry.face_up
-        {
-            card.face_up = Some(face_up);
-        }
-        if let Some(slumber) = entry.entry.slumber {
-            card.slumber = Some(slumber);
-        }
-    }
-    Ok(())
-}
-
-fn place_pile(
-    sink: &mut EngineSink<'_>,
-    player: PlayerId,
-    zone: OffFieldZone,
-    refs: &[PileSetup],
-    label: &str,
-) -> Result<(), String> {
-    for (at, entry) in refs.iter().enumerate() {
-        let at_ = format!("{label}[{at}]");
-        let def_id = setup_def_id(sink.state, &ref_of(pile_ref(entry), &at_)?, &at_)?;
-        let (radiant, cost, created) = match entry {
-            PileSetup::Name(_) => (false, None, None),
-            PileSetup::Entry(fields) => (
-                fields.radiant == Some(true),
-                Some(&fields.cost),
-                fields.created.filter(|created| *created),
-            ),
-        };
-
-        if zone == OffFieldZone::Hand {
-            let _ = crate::setup::create_in_hand(&mut *sink, player, &def_id);
-            // `create_in_hand` appends to the hand.
-            if let Some(card) = sink.state.players[player].hand.last_mut() {
-                if radiant {
-                    card.radiant = true;
-                }
-                // MD-B6, R943: as above.
-                card.created = created;
-                apply_cost_setup(card, cost);
-            }
-            continue;
-        }
-
-        let mut card = new_instance(&mut *sink.state, &def_id, player, zone.zone_for(player));
-        if radiant {
-            card.radiant = true;
-        }
-        card.created = created;
-        apply_cost_setup(&mut card, cost);
-        let id = card.id.clone();
-        // `position: "bottom"` keeps list order: `library[0]` is drawn next (draw.rs).
-        let result = crate::zones::move_to_zone(
-            &mut *sink.state,
-            &mut card,
-            zone,
-            MoveToZoneOptions {
-                position: Some(LibraryPosition::Bottom),
-                ..MoveToZoneOptions::default()
-            },
-        );
-        // R311: library cards are known and dealt on base faces, so Radiant here became so unseen (#28, #42).
-        if zone == OffFieldZone::Library
-            && result == MoveResult::Moved
-            && let Some(card) = find_instance_mut(&mut *sink.state, &id)
-        {
-            show_to_owner(card);
-            if let Some(known) = card.known_as.as_mut() {
-                known.radiant = false;
-            }
-        }
-        if result == MoveResult::Vanished {
-            let name = def_of(sink.state, &def_id)?.name;
-            return Err(format!(
-                "{at_}: \"{name}\" is a unit token, and R11 makes one cease to exist on the way to a {}; put it \
-                 in a hand or a library instead",
-                zone.as_str()
-            ));
-        }
-    }
-    Ok(())
-}
-
-fn place_side(sink: &mut EngineSink<'_>, player: PlayerId, setup: &SideSetup) -> Result<(), String> {
-    let seat = player.as_str();
-    place_pile(
-        sink,
-        player,
-        OffFieldZone::Hand,
-        setup.hand.as_deref().unwrap_or(&[]),
-        &format!("{seat}.hand"),
-    )?;
-
-    // `field` and `backrow` share lanes per row, `field` first.
-    let mut placements: Vec<Placement> = Vec::new();
-    for (at, entry) in setup.field.iter().flatten().enumerate() {
-        placements.push(normalize_placement(
-            sink.state,
-            entry,
-            Row::Units,
-            &format!("{seat}.field[{at}]"),
-        )?);
-    }
-    for (at, entry) in setup.backrow.iter().flatten().enumerate() {
-        placements.push(normalize_placement(
-            sink.state,
-            entry,
-            Row::Backrow,
-            &format!("{seat}.backrow[{at}]"),
-        )?);
-    }
-    for row in BOTH_ROWS {
-        let in_row: Vec<usize> = (0..placements.len())
-            .filter(|&at| placements[at].row == row)
-            .collect();
-        let entries: Vec<(Option<i32>, bool)> = in_row
-            .iter()
-            .map(|&at| (placements[at].lane, placements[at].entry.stack == Some(true)))
-            .collect();
-        let lanes = assign_lanes(&entries, row_size(row), &format!("{seat}.{}", row.as_str()))?;
-        for (at, &index) in in_row.iter().enumerate() {
-            placements[index].lane = lanes.get(at).copied();
-        }
-    }
-    for entry in &placements {
-        place_one(sink, player, entry)?;
-    }
-
-    place_pile(
-        sink,
-        player,
-        OffFieldZone::Library,
-        setup.library.as_deref().unwrap_or(&[]),
-        &format!("{seat}.library"),
-    )?;
-    place_pile(
-        sink,
-        player,
-        OffFieldZone::Graveyard,
-        setup.graveyard.as_deref().unwrap_or(&[]),
-        &format!("{seat}.graveyard"),
-    )?;
-    place_pile(
-        sink,
-        player,
-        OffFieldZone::Exile,
-        setup.exile.as_deref().unwrap_or(&[]),
-        &format!("{seat}.exile"),
-    )?;
-    Ok(())
-}
-
-fn setup_of(opts: &ScenarioOptions, player: PlayerId) -> SideSetup {
-    match player {
-        PlayerId::P1 => opts.p1.clone().unwrap_or_default(),
-        PlayerId::P2 => opts.p2.clone().unwrap_or_default(),
-    }
-}
-
-fn build_state(opts: &ScenarioOptions) -> Result<GameState, String> {
-    let seed = opts.seed.clone().unwrap_or_else(|| DEFAULT_SEED.to_string());
-    let deck = filler_deck()?;
-    let mut state = create_game(&CreateGameOptions {
-        seed,
-        decks: (deck.clone(), deck),
-        last_boards: opts.last_boards.clone(),
-        glitch_boards: opts.glitch_boards.clone(),
-        win_rates: opts.win_rates.clone(),
-        ..CreateGameOptions::default()
-    });
-
-    // Filler libraries only pass §2.6's validation.
-    for player in PLAYER_IDS {
-        let library = state.players[player].library.clone();
-        for card in &library {
-            crate::zones::remove_from_any_zone(&mut state, &mut card.clone());
-        }
-    }
-    state.next_id = 1;
-
-    let active = opts.active.unwrap_or(PlayerId::P1);
+/// The scenario's position: its defaults filled in, its turn checked by name.
+fn position_of(opts: &ScenarioOptions) -> Result<GamePosition, String> {
     let turn = match opts.turn {
         None => DEFAULT_TURN,
         Some(turn) if turn.is_finite() && turn.fract() == 0.0 && turn >= 0.0 => turn as i32,
@@ -1129,46 +503,23 @@ fn build_state(opts: &ScenarioOptions) -> Result<GameState, String> {
             ));
         }
     };
-    state.active = active;
-    state.turn = turn;
-    state.phase = Phase::Main;
-    state.players[active].turns_started = ((turn + 1) / 2).max(0);
-    state.players[opponent_of(active)].turns_started = (turn / 2).max(0);
+    Ok(GamePosition {
+        seed: opts.seed.clone().unwrap_or_else(|| DEFAULT_SEED.to_string()),
+        rng_cursor: None,
+        turn,
+        active: opts.active.unwrap_or(PlayerId::P1),
+        p1: opts.p1.clone().unwrap_or_default(),
+        p2: opts.p2.clone().unwrap_or_default(),
+    })
+}
 
-    let mut events: Vec<GameEvent> = Vec::new();
-    let mut rng = Rng::new(&state.seed, state.rng_cursor);
-
-    // p1 then p2, each hand → field → backrow → library → graveyard → exile: ids depend on the setup literal
-    // alone.
-    {
-        let mut sink = EngineSink::new(&mut state, &mut events, &mut rng);
-        for player in PLAYER_IDS {
-            place_side(&mut sink, player, &setup_of(opts, player))?;
-        }
-    }
-
-    for player in PLAYER_IDS {
-        let setup = setup_of(opts, player);
-        let side = &mut state.players[player];
-        crate::mana::refresh_mana(side);
-        if let Some(mana) = setup.mana {
-            side.mana.current = mana;
-        }
-        if let Some(health) = setup.health {
-            side.hero.health = health;
-        }
-        if let Some(armor) = setup.armor {
-            side.hero.armor = armor;
-        }
-    }
-
-    // §4.5: one settle, so a unit placed at lethal damage dies.
-    {
-        let mut sink = EngineSink::new(&mut state, &mut events, &mut rng);
-        crate::state_check::state_check(&mut sink);
-    }
-    state.rng_cursor = rng.cursor();
-    Ok(state)
+fn build_state(opts: &ScenarioOptions) -> Result<GameState, String> {
+    let extras = BuildExtras {
+        last_boards: opts.last_boards.clone(),
+        glitch_boards: opts.glitch_boards.clone(),
+        win_rates: opts.win_rates.clone(),
+    };
+    crate::position::build_with(&position_of(opts)?, &extras)
 }
 
 // Refusals
@@ -2159,7 +1510,7 @@ mod tests {
     use super::*;
     use crate::config::{HAND_CAP, MAX_MANA};
     use crate::mana::effective_cost;
-    use crate::wire::{KeywordKind, ZoneName};
+    use crate::wire::{KeywordKind, Phase, Position, ZoneName};
     use serde_json::json;
 
     fn install_catalog() {

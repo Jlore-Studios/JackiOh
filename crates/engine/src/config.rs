@@ -2338,6 +2338,16 @@ pub const SANDBOX_MANA_MAX: i32 = 10;
 /// R923002: the most cards one of the sandbox's draws takes.
 pub const SANDBOX_DRAW_MAX: i32 = 10;
 
+// ---- Puzzles (§17, issue #8352): one-turn games built from a position (`position.rs`, `puzzle.rs`) ----
+
+/// R8352000: the most mana a position's side holds, past `MAX_MANA` as temporary mana is (§17.1).
+pub const PUZZLE_MANA_MAX: i32 = 10;
+/// R8352000: a position's highest hero health; the lowest is 1, since 0 would end the game (§17.1).
+pub const PUZZLE_HEALTH_MAX: i32 = 99;
+/// R8352002: the most actions policy v1 takes in the enemy's turn before it ends the turn (§17.3), a guard
+/// past five lanes of units with several attacks each.
+pub const PUZZLE_POLICY_MAX_ACTIONS: i32 = 40;
+
 // ---- Duos co-op (#936, fullsend SPEC S1): duels whose teams share life and pass cards (`crate::duos`) ----
 
 /// B12: each Duos player's own HP, its duel hero's health.

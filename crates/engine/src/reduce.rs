@@ -17,8 +17,8 @@ use crate::combat::{
     why_cannot_switch_in,
 };
 use crate::config::{
-    AUTOPILOT_MAX_ACTIONS, MAX_MULLIGAN_SUBSETS, NONCE_HISTORY, OFF_TURN_ANSWER_CAP, TIMEOUT_ANSWER_CAP,
-    TURN_CAP_PLAYER_TURNS,
+    AUTOPILOT_MAX_ACTIONS, MAX_MULLIGAN_SUBSETS, NONCE_HISTORY, OFF_TURN_ANSWER_CAP,
+    PUZZLE_POLICY_MAX_ACTIONS, TIMEOUT_ANSWER_CAP, TURN_CAP_PLAYER_TURNS,
 };
 use crate::game_over::end_game;
 use crate::layers::AuraTable;
@@ -27,6 +27,7 @@ use crate::modifiers::remove_modifier;
 use crate::play_choices::{PlayAction, graveyard_play_actions_for, play_actions_for};
 use crate::play_steps::run_play_steps;
 use crate::prompts::{AnswerInput, answer_prompt, prompt_answers};
+use crate::puzzle::PuzzlePolicy;
 use crate::rng::Rng;
 use crate::script::EngineSink;
 use crate::setup::{answer_mulligan, begin_setup, mulligan_owed, mulligan_prompt_for, why_mulligan_refused};
@@ -316,6 +317,10 @@ pub(crate) fn apply_action(sink: &mut EngineSink<'_>, action: &Action) -> Result
         }
         // R4410000: kept so an older client's or log's action reads; always refused.
         ActionBody::MarketSell { .. } => Err(EngineError::new(crate::marketplace::NOTHING_SELLS)),
+        // R8352001: a puzzle game keeps R82's automatic turn end off for both seats.
+        ActionBody::SetAutoEndTurn { .. } if crate::puzzle::is_puzzle(sink.state) => {
+            Err(EngineError::new("a puzzle game keeps the automatic turn end off"))
+        }
         ActionBody::SetAutoEndTurn { enabled } => {
             // R345: a preference; `end_due_turns` reads it next, so turning it on may end the turn at once.
             sink.state.players[action.player_id].auto_end_turn = if *enabled { None } else { Some(false) };
@@ -563,6 +568,12 @@ fn end_due_turns(sink: &mut EngineSink<'_>, drive_autopilot: bool) {
             settle(sink, SettleOptions::default());
             continue;
         }
+        // R8352002: a Survive puzzle's enemy plays its turn by its frozen policy, in every world, as the
+        // puzzle's own rule.
+        if let Some(policy) = puzzle_policy_due(sink.state) {
+            run_puzzle_policy(sink, policy);
+            continue;
+        }
         if drive_autopilot && let Some(player) = crate::subsystems::autopilot::due(sink.state) {
             run_autopilot(sink, player);
             continue;
@@ -589,6 +600,68 @@ fn end_due_turns(sink: &mut EngineSink<'_>, drive_autopilot: bool) {
         end_turn(sink);
         settle(sink, SettleOptions::default());
     }
+}
+
+/// R8352002: the policy owes the enemy an action, unless R456's rider or R7767007's frozen hero ends its
+/// turn first, as either ends any turn between two actions (`end_due_turns` then ends it).
+fn puzzle_policy_due(state: &GameState) -> Option<PuzzlePolicy> {
+    if turn_cut_due(state).is_some() || frozen_turn_due(state).is_some() {
+        return None;
+    }
+    crate::subsystems::puzzle_policy::due(state)
+}
+
+/// R8352002: plays the enemy's turn of a Survive puzzle: its own prompt answered as R5710000 answers an
+/// off-turn one, else `puzzle_policy::choose`'s attack, else End Turn; past `PUZZLE_POLICY_MAX_ACTIONS` or on
+/// a refusal, a timeout takes the rest (R79).
+fn run_puzzle_policy(sink: &mut EngineSink<'_>, policy: PuzzlePolicy) {
+    let turn = sink.state.turn;
+    let mut taken: i32 = 0;
+    while sink.state.turn == turn && puzzle_policy_due(sink.state) == Some(policy) {
+        let enemy = sink.state.active;
+        let nonce = format!("puzzle:{enemy}:t{turn}:a{taken}");
+        let asked = sink
+            .state
+            .pending
+            .as_ref()
+            .is_some_and(|pending| pending.player_id == enemy);
+        let body = if taken >= PUZZLE_POLICY_MAX_ACTIONS {
+            None
+        } else if asked {
+            random_answer(sink, enemy)
+        } else {
+            crate::subsystems::puzzle_policy::choose(sink.state, enemy, policy).or(Some(ActionBody::EndTurn))
+        };
+        taken += 1;
+        let stepped = body
+            .is_some_and(|body| puzzle_policy_step(sink, &Action::new(body, enemy, nonce.clone())).is_ok());
+        if !stepped {
+            let _ = timeout(sink, &Action::new(ActionBody::Timeout, enemy, nonce));
+            return;
+        }
+    }
+}
+
+/// R8352002: one of the policy's actions, applied as `autopilot_step` applies one: part of the action that
+/// handed the turn over, a refused one changing nothing.
+fn puzzle_policy_step(sink: &mut EngineSink<'_>, action: &Action) -> Result<(), EngineError> {
+    loop_cap::begin_interaction(sink, Some((action.player_id, action.action_type())));
+    let (saved, events_at, rng) = (sink.state.clone(), sink.events.len(), sink.rng.clone());
+    let counted = turn_action_counted(sink.state, action);
+    if let Err(error) = apply_action(sink, action) {
+        *sink.state = saved;
+        sink.events.truncate(events_at);
+        #[cfg(feature = "testkit")]
+        crate::testkit::seams::truncate_run(sink, events_at);
+        *sink.rng = rng;
+        return Err(error);
+    }
+    if let Some(rider_id) = counted {
+        count_turn_action(sink.state, action.player_id, &rider_id);
+    }
+    settle(sink, SettleOptions::default());
+    answer_off_turn(sink);
+    Ok(())
 }
 
 /// R1183002, R1183003: plays `player`'s turn by `autopilot_step`s, a timeout taking the rest past

@@ -33,7 +33,12 @@ hand: HandView, libraryCount: number,
  * R310: the viewer's own library, unordered, on their own side only; the opponent's is `libraryCount`
  * alone (§9.1, §10.8).
  */
-ownLibrary?: LibraryView, graveyard: Array<CardView>, exile: Array<CardView>, 
+ownLibrary?: LibraryView, 
+/**
+ * R8352003: in a puzzle game only, this side's library in order, the next draw first, to either seat
+ * (§17.1); absent in every other game.
+ */
+library?: Array<CardView>, graveyard: Array<CardView>, exile: Array<CardView>, 
 /**
  * Cards mid-resolution, a Spell between play and graveyard (§10.5 step 4): public, as playing is, and
  * still itself (R98), so a Spell that opened a prompt stays on the board.

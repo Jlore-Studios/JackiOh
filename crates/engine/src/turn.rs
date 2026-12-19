@@ -815,6 +815,17 @@ fn end_of_turn_cleanup_settle(sink: &mut EngineSink, player: PlayerId) {
     // while this turn's logs name it, or it returns at its caster's next turn end.
     clear_return_flags(sink.state);
 
+    // R8352001: a puzzle game stops here, past every end-of-turn step and before the next start of turn; it
+    // reads no turn cap and takes no owed extra turn.
+    if crate::puzzle::is_puzzle(sink.state) {
+        if crate::puzzle::stops_after_turn_of(sink.state, player) {
+            end_game(sink, Winner::Draw, GameOverReason::PuzzleSubmitted);
+            return;
+        }
+        start_turn(sink, opponent_of(player));
+        return;
+    }
+
     if sink.state.turn >= TURN_CAP_PLAYER_TURNS {
         end_game(sink, Winner::Draw, GameOverReason::TurnCap);
         return;
