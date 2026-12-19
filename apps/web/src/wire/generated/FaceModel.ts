@@ -120,9 +120,7 @@ tagChips: Array<TagChip>, badges: Array<StateBadge>,
  */
 glossary: Array<GlossaryEntry>, 
 /**
- * R8395000: the options of a Heroic face that its text does not print (a card in hand, deck or
- * collection, or the ones a card on the field did not take), in the order printed: what the Heroic
- * choice shows, and the reminders of the inspect views.
+ * R8395000: the options its text does not print, in the order printed.
  */
 heroicOptions?: Array<HeroicOption>, chinese?: boolean, 
 /**
