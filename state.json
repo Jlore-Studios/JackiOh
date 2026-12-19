@@ -56547,6 +56547,24 @@
           "claude": "strong"
         }
       }
+    },
+    "8371": {
+      "difficulty_by": {
+        "at": "2026-12-19T07:01:29Z",
+        "difficulty": "medium",
+        "provider": "claude-7",
+        "tier": "strong",
+        "why": "the after-merge spot-check's follow-up of #8369, a medium change"
+      },
+      "failures": 0,
+      "forced": false,
+      "interruptions": 0,
+      "kind": "build",
+      "pending_request": false,
+      "queued_at": "2026-12-19T07:01:29Z",
+      "requested_by": "jgoetzmann-bot",
+      "spot_check_of": 8369,
+      "stop_requested": false
     }
   },
   "labels_synced": "0aed8839a3551c80",
