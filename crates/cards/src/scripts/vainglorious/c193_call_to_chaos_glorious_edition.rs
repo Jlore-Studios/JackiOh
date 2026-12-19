@@ -247,7 +247,6 @@ mod tests {
     }
 
     fn chaos(entry: &str, field: Vec<Value>) -> Scenario {
-        let _preview = preview_sets(&[SetName::Vainglorious]);
         let cursor = cursor_where(SEED, |cursor| rolled_names(SEED, cursor, false).first() == Some(&entry));
         let mut s = scenario(json!({
             "seed": SEED,

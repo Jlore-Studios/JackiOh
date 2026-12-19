@@ -150,7 +150,6 @@ mod tests {
     const KILL: &str = "core-016"; // Hit Job: the removal
 
     fn played(radiant: bool, option: &str) -> Scenario {
-        let _preview = preview_sets(&[SetName::Vainglorious]);
         let mut s = scenario(json!({
             "p1": { "hand": [{ "def": ID, "radiant": radiant }, KILL], "mana": 10, "library": filler(4) },
             "p2": { "field": [BIG, BIG], "hand": [BIG, SMALL], "mana": 10, "library": filler(4) },
@@ -186,7 +185,6 @@ mod tests {
         #[test]
         fn r7782010_an_immutable_hand_unit_is_unchanged() {
             const STONE: &str = "stand-in (5) 2/9 Immutable";
-            let _preview = preview_sets(&[SetName::Vainglorious]);
             let mut s = scenario(json!({
                 "p1": { "hand": [{ "def": ID }], "mana": 10, "library": filler(4) },
                 "p2": { "hand": [STONE], "library": filler(4) },
@@ -261,7 +259,6 @@ mod tests {
 
         #[test]
         fn r7760030_her_flashback_play_is_mighty_and_runs_every_option() {
-            let _preview = preview_sets(&[SetName::Vainglorious]);
             let mut s = scenario(json!({
                 "p1": { "graveyard": [{ "def": ID, "radiant": true }], "mana": 10, "library": filler(4) },
                 "p2": { "field": [BIG, BIG], "hand": [BIG, SMALL], "library": filler(4) },

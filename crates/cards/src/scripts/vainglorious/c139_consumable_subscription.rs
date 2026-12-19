@@ -43,7 +43,6 @@ pub fn script() -> CardScripts {
 mod tests {
     use super::ID;
     use crate::testing::*;
-    use jackioh_engine::SetName;
 
     fn signed(radiant: bool, seed: &str) -> Scenario {
         scenario(json!({
@@ -85,7 +84,6 @@ mod tests {
     }
 
     fn each_turn(radiant: bool, now: usize) {
-        let _held = preview_sets(&[SetName::Vainglorious]);
         let mut s = signed(radiant, "consumable-subscription-turns");
         s.play(ID, json!({}));
         assert_eq!(delivered(&s).len(), now, "now");

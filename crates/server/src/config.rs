@@ -1015,8 +1015,9 @@ pub const PLAYER_SEARCH_MAX_CHARS: usize = 256;
 pub const PLAYER_STATS_SEARCH_MIN_CHARS: usize = ADMIN_PLAYERS_NAME_MIN_LENGTH;
 
 /// The most text one account's stored player statistics JSON may come to, in bytes, bounding the request
-/// body, measured as `parsed_body_bytes` (R1142000: 771 entries came to 67,445 bytes).
-pub const PLAYER_STATS_BYTES_MAX: usize = 131_072;
+/// body, measured as `parsed_body_bytes` (R1142000: 771 entries came to 67,445 bytes; R8144000: 1,537,
+/// the Vainglorious release's, came past 131,072).
+pub const PLAYER_STATS_BYTES_MAX: usize = 262_144;
 
 // ---- Play telemetry (SPEC §9.11, R1442): human pacing, for the ladder bots ----
 

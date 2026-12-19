@@ -34,7 +34,6 @@ pub fn script() -> CardScripts {
 mod tests {
     use super::*;
     use crate::testing::*;
-    use jackioh_engine::SetName;
 
     fn glory(radiant_face: bool, hand: Value) -> Scenario {
         let mut cards = vec![json!({ "def": ID, "radiant": radiant_face }), json!(FILLER)];
@@ -60,7 +59,6 @@ mod tests {
 
     #[test]
     fn r7780004_adds_three_items_of_its_face_each_with_disenchant() {
-        let _held = preview_sets(&[SetName::Vainglorious]);
         for radiant_face in [false, true] {
             let mut s = glory(radiant_face, json!([]));
             s.play(ID, json!({}));
@@ -76,7 +74,6 @@ mod tests {
 
     #[test]
     fn r7780004_disenchanting_one_takes_the_discount_off_the_others_still_in_hand_only() {
-        let _held = preview_sets(&[SetName::Vainglorious]);
         let mut s = glory(false, json!([]));
         s.play(ID, json!({}));
         let items = added(&s);
@@ -94,7 +91,6 @@ mod tests {
 
     #[test]
     fn r7780004_two_glories_discount_only_their_own_items() {
-        let _held = preview_sets(&[SetName::Vainglorious]);
         let mut s = glory(false, json!([ID]));
         s.play(ID, json!({}));
         let first = added(&s);

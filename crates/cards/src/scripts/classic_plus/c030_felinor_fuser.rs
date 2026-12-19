@@ -129,8 +129,8 @@ mod tests {
     const FUSER: &str = "classicplus-030";
     /// R405: the non-token Felinor-tagged Units of every set, Felinor Fuser aside (Meditative's, §8.8).
     /// Training Grounds' snapshots #44 and #51 are listed, though a Discover never offers them beside
-    /// their Core card (R2204001).
-    const FELINOR_UNITS: [&str; 36] = [
+    /// their Core card (R2204001). Vainglorious' three join since it shipped (R8144000).
+    const FELINOR_UNITS: [&str; 39] = [
         "core-012",
         "core-043",
         "core-086",
@@ -167,14 +167,18 @@ mod tests {
         "felinorsvshumans-097",
         "felinorsvshumans-098",
         "felinorsvshumans-105",
+        "vainglorious-033",
+        "vainglorious-052",
+        "vainglorious-083",
     ];
-    /// The five of `FELINOR_UNITS` that cost (4), which the faces' cost limits leave out.
-    const COSTING_4: [&str; 5] = [
+    /// The six of `FELINOR_UNITS` that cost (4), which the faces' cost limits leave out.
+    const COSTING_4: [&str; 6] = [
         "core-043",
         "meditative-094",
         "traininggrounds-051",
         "felinorsvshumans-070",
         "felinorsvshumans-089",
+        "vainglorious-033",
     ];
     /// #11 Tempo Timmy: a non-Felinor on the enemy side, which #43 Big Felinor's Cry would destroy.
     const TIMMY: &str = "core-011";

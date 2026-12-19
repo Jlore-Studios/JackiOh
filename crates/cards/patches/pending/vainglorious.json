@@ -1,7 +1,7 @@
 {
   "title": "Vainglorious",
   "sources": "#8144",
-  "notes": "The Vainglorious set ships (R1420, R8144000; issue #8144, wave 1's last part of tracker #5865, #7753), gated for the AI's own decks until its wave 2 (R1390): its 219 cards and 47 tokens, from the designer's complete list of 2026-12-16, with its card art and the intros of its Legendaries and Mythics. Its Items, Heroes, Disciples, Traces and Roll Locks bring their tags (R5865100, R7758000); the readers of the BUSTED, complicated and complexity-level lists and every random pick play differently as the set's cards join the pools they read.",
+  "notes": "The Vainglorious set ships (R1420, R8144000; issue #8144, wave 1's last part of tracker #5865, #7753), gated for the AI's own decks until its wave 2 (R1390): its 219 cards and 47 tokens, from the designer's complete list of 2026-12-16, with its card art and the intros of its Legendaries and Mythics. Its Items, Heroes, Disciples, Traces and Roll Locks bring their tags (R5865100, R7758000); the readers of the BUSTED, complicated and complexity-level lists and every random pick play differently as the set's cards join the pools they read. The thirteen cards whose text says \"Call to Chaos\" list VG #192 and #193, its two editions, among their refs (R279, R1249).",
   "player": {
     "title": "Vainglorious, a new set",
     "new": [
@@ -18,6 +18,19 @@
     "fixes": []
   },
   "cards": [
+    "core-095",
+    "classicplus-073",
+    "meditative-095",
+    "stinkyscape-004-6",
+    "stinkyscape-149",
+    "stinkyscape-150",
+    "stinkyscape-151",
+    "traininggrounds-039",
+    "stinkyscapeplus-142",
+    "stinkyscapeplus-154",
+    "felinorsvshumans-026",
+    "felinorsvshumans-100",
+    "felinorsvshumans-115",
     "vainglorious-001",
     "vainglorious-002",
     "vainglorious-003",

@@ -45,7 +45,8 @@ const RULES_WORDS: &[&str] = &["Exile", "Burn", "Echo", "Recycle", "Fuse", "Duo"
 /// IA #235's, which #235's Death names only inside it. R5222000: "Love Bomb" and its plural hold "Bomb".
 /// R6216004: "Ice Miner mk4", which Final Harvest holds, holds S #65 Miner mk4's name. R6510004: "Tiny
 /// Spacemine" holds S #49 Spacemine's; R6510008: "Weakened Shrinking Felinors" hold M #94 Shrinking Felinor's.
-/// R5865931: "VG Flare", which VG #41 Flare Gun casts, holds S+ #115 Flare's.
+/// R5865931: "VG Flare", which VG #41 Flare Gun casts, holds S+ #115 Flare's. R8144000: "Profe Yates", S+ #4's
+/// name, holds VG #69 Yates's, which S+ #4's Death names only inside it once Vainglorious ships.
 const RULES_PHRASES: &[&str] = &[
     // R7758000: they hold IA #4.1 Drone and VG #99 Glory.
     "Drone Battleship",
@@ -63,6 +64,7 @@ const RULES_PHRASES: &[&str] = &[
     "Tiny Spacemine",
     "Weakened Shrinking Felinors",
     "VG Flare",
+    "Profe Yates",
 ];
 
 /// R5235001: a Plagiarized reprint makes the token its Infinite Assault card makes: each reprint by that token.
@@ -355,6 +357,8 @@ mod r279_the_reference_map_spec_5_7_10_10 {
                 "stinkyscapeplus-142",
                 // S+ #156's "random Terminus Card" reads "random Terminus card".
                 "stinkyscapeplus-156",
+                // VG #96.1 The Last Hero, since Vainglorious ships (R8144000).
+                "vainglorious-096-1",
             ])
         );
         assert_eq!(shipped(naming("War Doctrine")), strings(&["stinkyscape-137", "stinkyscape-176"]));

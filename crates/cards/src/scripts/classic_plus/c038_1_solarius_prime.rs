@@ -212,7 +212,7 @@ mod tests {
                 }
                 sets
             });
-            // Every shipped set but Stinkyscape++, whose few Spells these seeds miss.
+            // Every shipped set, Vainglorious since its release (R8144000).
             assert_eq!(
                 sets.into_iter().collect::<Vec<_>>(),
                 vec![
@@ -224,7 +224,9 @@ mod tests {
                     "Meditative+",
                     "Stinkyscape",
                     "Stinkyscape+",
-                    "Training Grounds"
+                    "Stinkyscape++",
+                    "Training Grounds",
+                    "Vainglorious"
                 ]
             );
         }
@@ -251,6 +253,17 @@ mod tests {
             ]
             .into_iter()
             .collect();
+            // And every Spell whose first target declares help (R3869003), so a pool that grows with a
+            // release (R8144000) keeps its helpful picks here, Legacy: Fig of Life among them.
+            crate::register_all();
+            let help: IndexSet<&str> = help
+                .into_iter()
+                .chain(
+                    crate::query::query(&json_as(json!({ "type": "Spell", "aim": "help" })))
+                        .into_iter()
+                        .map(|def| def.id.as_str()),
+                )
+                .collect();
             let mut aimed = 0;
             for seed in seeds() {
                 let (s, prime) = play_prime(&seed, PrimeOptions::default());

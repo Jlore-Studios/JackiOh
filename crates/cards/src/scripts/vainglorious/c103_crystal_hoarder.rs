@@ -52,7 +52,6 @@ pub fn script() -> CardScripts {
 mod tests {
     use super::ID;
     use crate::testing::*;
-    use jackioh_engine::SetName;
     use jackioh_engine::damage::spell_damage_of;
 
     const INFUSION: &str = "vainglorious-093";
@@ -82,7 +81,6 @@ mod tests {
 
     fn cry_adds_a_crystal_item(radiant: bool) {
         for n in 0..6 {
-            let _held = preview_sets(&[SetName::Vainglorious]);
             let mut s = scenario(json!({
                 "seed": format!("crystal-hoarder-{radiant}-{n}"),
                 "p1": { "hand": [card_spec(ID, radiant)], "library": filler(4), "mana": 10 },

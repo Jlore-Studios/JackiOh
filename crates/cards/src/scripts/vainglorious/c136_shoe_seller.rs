@@ -38,7 +38,6 @@ mod tests {
     const BOOTS: [&str; 3] = ["vainglorious-015", "vainglorious-134", "vainglorious-135"];
 
     fn sold(radiant: bool) -> (Scenario, CardInstance) {
-        let _held = preview_sets(&[SetName::Vainglorious]);
         let mut s = scenario(json!({
             "p1": { "hand": [{ "def": ID, "radiant": radiant }, FILLER], "library": filler(4) },
             "p2": { "hand": [FILLER], "library": filler(4) },

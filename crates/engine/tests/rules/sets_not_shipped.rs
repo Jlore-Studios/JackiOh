@@ -385,7 +385,7 @@ mod r1178000_the_meditative_plus_set_ships_from_its_release_in_its_place_after_m
         let _preview = preview_sets(&[SetName::Boss]);
         assert_eq!(
             newest_shipped_set(),
-            SetName::StinkyscapePlusPlus,
+            SetName::Vainglorious,
             "a preview ships nothing"
         );
     }

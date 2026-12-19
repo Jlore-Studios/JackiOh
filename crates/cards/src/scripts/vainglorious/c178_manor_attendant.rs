@@ -83,7 +83,6 @@ mod tests {
     const UNIT: &str = "stand-in (3) 2/2";
 
     fn board(radiant: bool, graveyard: Value) -> Scenario {
-        let _preview = preview_sets(&[SetName::Vainglorious]);
         scenario(json!({
             "p1": { "hand": [{ "def": ID, "radiant": radiant }, KILL], "mana": 10, "library": filler(4), "graveyard": graveyard },
             "p2": { "hand": [UNIT], "library": filler(4) },

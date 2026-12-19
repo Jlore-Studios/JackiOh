@@ -203,7 +203,9 @@ mod tests {
                 "the Underclassman itself gains nothing"
             );
             let summoned = s.unit("p1", 2).expect("the summoned Unit");
-            assert_eq!(crate::card_def(&summoned.def_id).cost, CardCost::Fixed(1));
+            // The query reads its cost out of play (R65): an Embiggen Unit printing (1) answers it, as
+            // Vainglorious's do since its release (R8144000).
+            assert_eq!(query_cost(&crate::card_def(&summoned.def_id)), 1);
             assert!(!summoned.radiant);
             let lines = granted_lines(&s, 2);
             assert_eq!(lines.len(), 1);
@@ -218,7 +220,9 @@ mod tests {
             let mut s = casting(&plain_seed("underclassman-radiant", true), true);
             s.play(UNDERCLASSMAN, json!({ "zone": 1 }));
             let summoned = s.unit("p1", 2).expect("the summoned Unit");
-            assert_eq!(crate::card_def(&summoned.def_id).cost, CardCost::Fixed(1));
+            // The query reads its cost out of play (R65): an Embiggen Unit printing (1) answers it, as
+            // Vainglorious's do since its release (R8144000).
+            assert_eq!(query_cost(&crate::card_def(&summoned.def_id)), 1);
             assert!(summoned.radiant);
             let lines = granted_lines(&s, 2);
             assert_eq!(lines.len(), 1);
@@ -279,7 +283,7 @@ mod tests {
                 Some(UNDERCLASSMAN.to_string())
             );
             let unit = s.unit("p1", 2).expect("the cast Cry summoned a Unit");
-            assert_eq!(crate::card_def(&unit.def_id).cost, CardCost::Fixed(1));
+            assert_eq!(query_cost(&crate::card_def(&unit.def_id)), 1);
             assert_eq!(granted_lines(&s, 2).len(), 1);
             kill(&mut s, &unit);
             assert_eq!(books(&s).len(), 1);

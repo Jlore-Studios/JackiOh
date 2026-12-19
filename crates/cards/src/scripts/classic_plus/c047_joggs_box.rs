@@ -68,7 +68,8 @@ mod tests {
     const STEP: usize = 2;
     const VANILLA: &str = "core-008";
     /// Every Call to Chaos edition (R380, R2200004).
-    const CALLS: [&str; 8] = [
+    // Every shipped edition, Vainglorious's two since its release (R8144000).
+    const CALLS: [&str; 10] = [
         "core-095",
         "classicplus-073",
         "meditative-095",
@@ -77,6 +78,8 @@ mod tests {
         "traininggrounds-039",
         "stinkyscapeplus-142",
         "felinorsvshumans-100",
+        "vainglorious-192",
+        "vainglorious-193",
     ];
 
     #[derive(Clone, Debug)]
@@ -314,6 +317,7 @@ mod tests {
                     SetName::TrainingGrounds,
                     SetName::FelinorsVsHumans,
                     SetName::StinkyscapePlusPlus,
+                    SetName::Vainglorious,
                 ])
             );
         }

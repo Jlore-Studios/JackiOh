@@ -151,10 +151,35 @@ mod tests {
         }
     }
 
+    /// p1 plays Devolve, face `radiant`, on `seed` at p2's lone Menace in Defense Position: the game after.
+    fn devolved_from_defense(seed: &str, radiant: bool) -> Scenario {
+        let mut s = scenario(json!({
+            "seed": seed,
+            "p1": { "hand": [card_spec(ID, radiant), FILLER], "library": filler(4) },
+            "p2": { "hand": [FILLER], "field": [{ "def": MENACE, "position": "DEF" }], "library": filler(4) },
+        }));
+        s.play(ID, json!({}));
+        s
+    }
+
+    /// Whether a Unit stands in p2's lane 1 without Can't Defend, printed or from an Aura (a Unit that has it
+    /// stands in Attack Position).
+    fn can_defend(s: &Scenario) -> bool {
+        s.unit(P2, 1).is_some_and(|new| {
+            !s.stats(&new).keywords.iter().any(|keyword| keyword.kind() == KeywordKind::CantDefend)
+        })
+    }
+
     #[test]
     fn it_keeps_its_battle_position() {
         for radiant in [false, true] {
-            let new = devolved(radiant, json!({ "def": MENACE, "position": "DEF" }));
+            // R380: the roll may land on a Unit that Can't Defend (Vainglorious' Mr. Wide, Armory, Brazen Billy,
+            // R8144000), which stands in Attack Position, so this searches for a roll that can defend rather than
+            // pin a seed's.
+            let seed = seed_where("devolve-position", |seed| can_defend(&devolved_from_defense(seed, radiant)));
+            let s = devolved_from_defense(&seed, radiant);
+            let new = s.unit_at(P2, 1);
+            assert_ne!(new.def_id, MENACE, "radiant {radiant}: replaced in place");
             assert_eq!(new.position, Some(Position::Def), "radiant {radiant}");
         }
     }

@@ -254,22 +254,36 @@ mod tests {
             // Rush alone, as the base.
             assert_eq!(def.radiant.keywords, vec![Keyword::Rush]);
             assert_eq!(def.base.keywords, def.radiant.keywords);
-            let mut s = scenario(json!({
-                "seed": "prime-exile",
-                "p1": {
-                    "mana": 8,
-                    "hand": [card_spec(PRIME, true)],
-                    "field": [{ "def": CN_UNIT, "lane": 1 }],
-                    "library": [VANILLA],
-                },
-                "p2": {
-                    "hand": [VANILLA],
-                    "field": [{ "def": KY_UNIT, "lane": 1 }, { "def": BEAUTY, "lane": 2 }],
-                    "library": [VANILLA],
-                },
-            }));
-            let prime = s.hand(P1).iter().find(|card| card.def_id == PRIME).cloned().unwrap();
-            s.play(&prime.id, json!({ "zone": 2 }));
+            let played = |seed: &str| {
+                let mut s = scenario(json!({
+                    "seed": seed,
+                    "p1": {
+                        "mana": 8,
+                        "hand": [card_spec(PRIME, true)],
+                        "field": [{ "def": CN_UNIT, "lane": 1 }],
+                        "library": [VANILLA],
+                    },
+                    "p2": {
+                        "hand": [VANILLA],
+                        "field": [{ "def": KY_UNIT, "lane": 1 }, { "def": BEAUTY, "lane": 2 }],
+                        "library": [VANILLA],
+                    },
+                }));
+                let prime = s.hand(P1).iter().find(|card| card.def_id == PRIME).cloned().unwrap();
+                s.play(&prime.id, json!({ "zone": 2 }));
+                s
+            };
+            // As in the base face's scene, a Trap may leave at once (C #88 Siphon Squad Tributes itself once the
+            // exile leaves the opponent no Units, R403): this is the first seed where none does (#848), since the
+            // pool's draws move as sets ship (R8144000).
+            let seed = seed_where("prime-exile", |seed| {
+                !played(seed)
+                    .last_events()
+                    .iter()
+                    .any(|event| matches!(event, GameEvent::Destroyed { .. }))
+            });
+            let s = played(&seed);
+            let prime = s.card(PRIME).clone();
             let worn = keywords_of(s.state(), s.card(&prime.id));
             assert!(worn.contains(&Keyword::Rush) && !worn.contains(&Keyword::Poisonous), "{worn:?}");
             // Exiled, not destroyed: neither graveyard holds them, and exile beats an Indestructible Jade Beauty

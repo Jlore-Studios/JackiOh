@@ -130,6 +130,10 @@ mod tests {
         "felinorsvshumans-097",
         "felinorsvshumans-098",
         "felinorsvshumans-105",
+        // Vainglorious' (R8144000).
+        "vainglorious-033",
+        "vainglorious-052",
+        "vainglorious-083",
     ];
     /// FvH #89 stands in two zones (R3546001).
     const GIGA_FELINOR: &str = "felinorsvshumans-089";
@@ -327,9 +331,12 @@ mod tests {
         #[test]
         fn the_felinors_are_summoned_on_their_radiant_faces_each_granted_taunt() {
             crate::register_all();
-            // R5113000: an Immutable Felinor takes no Taunt, so this searches for five with none Immutable rather than
-            // pin a seed's roll (R380).
-            let mut s = fired_where("groom-radiant", |s, ids| ids.iter().all(|id| !is_immutable(s.state(), s.card(id))));
+            // R5113000: an Immutable Felinor takes no Taunt, and a GIGA Felinor fills two zones with one
+            // summon (R3546001), so this searches for five with none Immutable and no GIGA rather than pin a
+            // seed's roll (R380).
+            let mut s = fired_where("groom-radiant", |s, ids| {
+                ids.iter().all(|id| !is_immutable(s.state(), s.card(id)) && s.card(id).def_id != GIGA_FELINOR)
+            });
 
             let ids = summoned_ids(&s);
             assert_eq!(ids.len(), 5);

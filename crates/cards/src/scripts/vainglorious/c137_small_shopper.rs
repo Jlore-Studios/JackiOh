@@ -52,7 +52,6 @@ mod tests {
     ];
 
     fn shopped(radiant: bool) -> Scenario {
-        let _held = preview_sets(&[SetName::Vainglorious]);
         let mut s = scenario(json!({
             "p1": { "hand": [{ "def": ID, "radiant": radiant }, FILLER], "library": filler(6) },
             "p2": { "hand": [FILLER], "field": [VANILLA], "library": filler(6) },

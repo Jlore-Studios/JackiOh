@@ -30,10 +30,8 @@ pub fn script() -> CardScripts {
 #[cfg(test)]
 mod tests {
     use crate::testing::*;
-    use jackioh_engine::SetName;
 
     fn bag(seed: &str, radiant: bool) -> Vec<CardInstance> {
-        let _held = preview_sets(&[SetName::Vainglorious]);
         let mut s = scenario(json!({
             "seed": seed,
             "p1": { "hand": [{ "def": super::ID, "radiant": radiant }], "library": filler(4) },

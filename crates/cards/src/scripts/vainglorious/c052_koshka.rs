@@ -54,7 +54,6 @@ mod tests {
     }
 
     fn adds_a_crystal_item(radiant: bool) {
-        let _preview = preview_sets(&[SetName::Vainglorious]);
         for seed in 0..6 {
             let mut s = scenario(json!({
                 "seed": format!("koshka-{seed}"),

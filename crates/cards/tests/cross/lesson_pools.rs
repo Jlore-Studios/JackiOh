@@ -28,6 +28,18 @@ const NAMES_A_HELD_CARD: &[&str] = &[
     "stinkyscapeplus-t-warhero-token-tag",
     // Felinors vs Humans.
     "felinorsvshumans-028", // Book of Design Principles: adds Goetzmann Game Designs
+    // Vainglorious, since its release (R8144000): the Disciples that add their Heroic card (R7782000), the Roll
+    // Locks that add their six (R7779000) and Sovereigns Rise, which summons a Vain Crystal.
+    "vainglorious-107", // Professor's Pet: adds Lyra
+    "vainglorious-123", // Commander of the Guard: adds Catherine
+    "vainglorious-124", // Songbird: adds Viola
+    "vainglorious-163", // Roll Lock: Top: adds Miho, Grumpjaw and Joule among its six
+    "vainglorious-164", // Roll Lock: Jungle: adds Alpha, Catherine and Malene among its six
+    "vainglorious-165", // Roll Lock: Mid: adds Celeste and Lyra among its six
+    "vainglorious-166", // Roll Lock: Support: adds Churnwalker and Yates among its six
+    "vainglorious-167", // Roll Lock: Bot: adds Viola among its six
+    "vainglorious-178", // Manor Attendant: adds Malene
+    "vainglorious-219", // Sovereigns Rise: summons a Vain Crystal
 ];
 /// A held card another card's text names, so it reaches a game wherever that card stands: Toxopid
 /// with each Crawler (S+ #120); Jogg's Box (C+ #47) with The Enigmata, a Terminus token that casts it

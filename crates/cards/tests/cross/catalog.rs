@@ -5176,9 +5176,10 @@ mod sections_one_and_seven_token_totals_match_the_census {
     #[test]
     fn section_1_gives_each_sets_card_count_and_the_token_total_of_the_census() {
         let first = OVERVIEW_NOTE.lines().nth(2).expect("§1 has a first paragraph");
-        let (_, after) = first.split_once("all ").expect("§1 says \"all N cards of the ten sets\"");
-        let (total, after) =
-            after.split_once(" cards of the ten sets (").expect("§1 says \"N cards of the ten sets (\"");
+        let (_, after) = first.split_once("all ").expect("§1 says \"all N cards of the eleven sets\"");
+        let (total, after) = after
+            .split_once(" cards of the eleven sets (")
+            .expect("§1 says \"N cards of the eleven sets (\"");
         let (list, after) = after.split_once(')').expect("§1's set list closes");
         let named: Vec<(usize, &str)> = list
             .split(", ")

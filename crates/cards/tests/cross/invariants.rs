@@ -3197,6 +3197,15 @@ mod i21_every_spell_passes_a_unit_immune_to_spells_by {
                     |action| matches!(action, ActionBody::Play { instance_id, .. } if *instance_id == card),
                 )
                 .collect();
+            // R7767000, R8144000: VG #155 to #159's Trace is never played as itself, so its board lists no play.
+            if jackioh_engine::trace::never_played_def(spell) {
+                if !plays.is_empty() {
+                    failures.push(format!(
+                        "{spell} ({face}): never played as itself, yet a play of it is listed"
+                    ));
+                }
+                continue;
+            }
             if plays.is_empty() {
                 failures.push(format!("{spell} ({face}): no play of it is listed on the sweep's board"));
                 continue;

@@ -816,6 +816,9 @@ describe("the set chips (R380: one format, every set)", () => {
     // Re-pinned for the Stinkyscape++ release (#5677): its 43 cards join the pool; its two tokens never do.
     expect(pool(["Stinkyscape++"])).toHaveLength(deckableIn(["Stinkyscape++"]));
     expect(new Set(pool(["Stinkyscape++"]).map(setOf))).toEqual(new Set(["Stinkyscape++"]));
+    // Re-pinned for the Vainglorious release (#8144, R8144000): its 219 cards join the pool; its 47 tokens never do.
+    expect(pool(["Vainglorious"])).toHaveLength(deckableIn(["Vainglorious"]));
+    expect(new Set(pool(["Vainglorious"]).map(setOf))).toEqual(new Set(["Vainglorious"]));
     expect(pool([])).toHaveLength(
       deckableIn([
         "Core",
@@ -828,6 +831,7 @@ describe("the set chips (R380: one format, every set)", () => {
         "Stinkyscape+",
         "Felinors vs Humans",
         "Stinkyscape++",
+        "Vainglorious",
       ]),
     );
   });
