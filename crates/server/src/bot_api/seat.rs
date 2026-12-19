@@ -13,6 +13,8 @@ use jackioh_shared::bot_api::BotScope;
 use jackioh_shared::bot_arena::ArenaKind;
 use jackioh_shared::bot_conduct::{BotPlayMode, BotStanding, admits};
 
+use super::people_store::PeopleSeatKind;
+
 use crate::actor::ws_server::{UpgradeFailure, WS_CLOSE};
 use crate::api::http::{ApiErrorCode, assert_active, count_bot_upgrade};
 use crate::app::App;
@@ -69,8 +71,12 @@ impl SeatDriver {
 /// What kind of game a seat is in, as its seat check reads it.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum SeatGame {
-    /// A ranked match the queue paired.
-    Ranked,
+    /// R7862009: a human-facing match (ranked, unranked or a friend's challenge): `token_id` the token its
+    /// binding gives the account's seat, `None` for none.
+    People {
+        kind: PeopleSeatKind,
+        token_id: Option<String>,
+    },
     /// A qualifier or arena match (R7861010): `token_id` the token its row gives this seat, `None` for the
     /// house bot's.
     Arena {
@@ -83,7 +89,8 @@ pub enum SeatGame {
 
 /// R7859004: why a seat (`automated` its frozen mark) refuses its driver, or `None`. R7860017: a token's
 /// standing must admit the match's mode (`vs_person`: the other seat is a person). R7861010: a qualifier or
-/// arena seat takes only the token its row names, with `play:arena`.
+/// arena seat takes only the token its row names, with `play:arena`. R7862009: a human-facing seat takes only
+/// the token its binding names, with `play:ranked` in ranked and `play:casual` otherwise.
 pub fn seat_refusal(
     driver: &SeatDriver,
     automated: bool,
@@ -101,10 +108,19 @@ pub fn seat_refusal(
             arena_games,
         } => match game {
             SeatGame::Other => Some("no play scope lets a bot token play this match's mode"),
-            SeatGame::Ranked if !scopes.contains(&BotScope::PlayRanked) => {
-                Some("this token lacks the play:ranked scope")
+            SeatGame::People { token_id: seat, .. } if seat.as_deref() != Some(token_id.as_str()) => {
+                Some("another bot token plays this seat")
             }
-            SeatGame::Ranked => {
+            SeatGame::People {
+                kind: PeopleSeatKind::Ranked,
+                ..
+            } if !scopes.contains(&BotScope::PlayRanked) => Some("this token lacks the play:ranked scope"),
+            SeatGame::People { kind, .. }
+                if *kind != PeopleSeatKind::Ranked && !scopes.contains(&BotScope::PlayCasual) =>
+            {
+                Some("this token lacks the play:casual scope")
+            }
+            SeatGame::People { .. } => {
                 let mode = if vs_person {
                     BotPlayMode::Human
                 } else {
@@ -291,7 +307,10 @@ mod tests {
 
     #[test]
     fn r7859004_a_seat_takes_only_its_own_kind_of_driver_and_a_token_needs_the_modes_scope() {
-        let ranked = SeatGame::Ranked;
+        let ranked = SeatGame::People {
+            kind: PeopleSeatKind::Ranked,
+            token_id: Some("t".to_string()),
+        };
         let ranked_token = bot(vec![BotScope::PlayRanked], BotStanding::Good);
         assert_eq!(seat_refusal(&ranked_token, true, &ranked, true), None);
         assert!(
@@ -328,8 +347,59 @@ mod tests {
     }
 
     #[test]
+    fn r7862009_a_human_facing_seat_takes_only_its_bound_token_with_the_kinds_scope() {
+        let game = |kind, token: Option<&str>| SeatGame::People {
+            kind,
+            token_id: token.map(str::to_string),
+        };
+        let both = bot(
+            vec![BotScope::PlayRanked, BotScope::PlayCasual],
+            BotStanding::Good,
+        );
+        for kind in [
+            PeopleSeatKind::Ranked,
+            PeopleSeatKind::Casual,
+            PeopleSeatKind::Challenge,
+        ] {
+            assert_eq!(
+                seat_refusal(&both, true, &game(kind, Some("t")), true),
+                None,
+                "{kind:?}"
+            );
+            assert!(
+                seat_refusal(&both, true, &game(kind, Some("u")), true).is_some(),
+                "another token's"
+            );
+            assert!(
+                seat_refusal(&both, true, &game(kind, None), true).is_some(),
+                "an unbound seat"
+            );
+        }
+        let ranked_only = bot(vec![BotScope::PlayRanked], BotStanding::Good);
+        assert!(seat_refusal(&ranked_only, true, &game(PeopleSeatKind::Casual, Some("t")), true).is_some());
+        assert!(
+            seat_refusal(
+                &ranked_only,
+                true,
+                &game(PeopleSeatKind::Challenge, Some("t")),
+                true
+            )
+            .is_some()
+        );
+        let casual_only = bot(vec![BotScope::PlayCasual], BotStanding::Good);
+        assert!(seat_refusal(&casual_only, true, &game(PeopleSeatKind::Ranked, Some("t")), true).is_some());
+        assert_eq!(
+            seat_refusal(&casual_only, true, &game(PeopleSeatKind::Casual, Some("t")), true),
+            None
+        );
+    }
+
+    #[test]
     fn r7860017_a_seat_asks_the_tokens_standing_for_its_mode() {
-        let ranked = SeatGame::Ranked;
+        let ranked = SeatGame::People {
+            kind: PeopleSeatKind::Ranked,
+            token_id: Some("t".to_string()),
+        };
         let throttled = bot(vec![BotScope::PlayRanked], BotStanding::Throttled);
         assert!(
             seat_refusal(&throttled, true, &ranked, true).is_some(),
