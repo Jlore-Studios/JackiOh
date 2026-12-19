@@ -249,4 +249,10 @@ export const CARDS = [
     // Token names no family: racket, two Humans fused into one card.
     tune: { tonic: "C", mode: "major", bpm: 132, prog: PROG.major, melody: [[0, 0.5], [2, 0.5], [4, 0.5], [2, 0.5], [4, 1], [7, 0.5], [5, 0.5], [4, 0.5], [2, 0.5], [0, 0.5], [2, 0.5], [0, 2]] },
   },
+  // ---- #8016 Field Spell ----
+  {
+    card: "vainglorious-196", family: "racket", name: "Certified Throwcon", set: "Vainglorious", type: "Field Spell", tags: [], rarity: "Legendary",
+    // A contraption shop playing Units as Scout Traps: the machine shop.
+    tune: { tonic: "G", mode: "mixolydian", bpm: 134, prog: PROG.mixolydian, melody: [...HUSTLE.vault, ...HUSTLE_AFTER.c] },
+  },
 ];
