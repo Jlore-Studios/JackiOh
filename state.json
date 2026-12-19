@@ -56677,6 +56677,13 @@
         "sha": "f9ad587577600155c1e89e2846b32882fbe36ee0",
         "tiers": {}
       }
+    },
+    "8339": {
+      "difficulty": "hard",
+      "failures": 0,
+      "feedback_since": "2026-12-19T01:10:49Z",
+      "issue": 8334,
+      "kind": "revise"
     }
   },
   "labels_synced": "0aed8839a3551c80",
