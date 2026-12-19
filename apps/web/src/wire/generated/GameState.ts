@@ -32,6 +32,7 @@ import type { PlayJudgement } from "./PlayJudgement";
 import type { PlayRecord } from "./PlayRecord";
 import type { PlayerId } from "./PlayerId";
 import type { PlayerState } from "./PlayerState";
+import type { PuzzleGame } from "./PuzzleGame";
 import type { QueuedTrigger } from "./QueuedTrigger";
 import type { RadianceLend } from "./RadianceLend";
 import type { SecretRecord } from "./SecretRecord";
@@ -187,6 +188,11 @@ secrets?: Array<SecretRecord>,
  * `create_game` input (D14).
  */
 sandbox?: true, 
+/**
+ * R8352001: a puzzle game (§17): who solves it and where it stops; absent in every other game, which so
+ * hashes as before.
+ */
+puzzle?: PuzzleGame, 
 /**
  * R1850003: permanents held beneath a card until it leaves the field (`effects::hold`), in order (D14);
  * views see `held` events instead.

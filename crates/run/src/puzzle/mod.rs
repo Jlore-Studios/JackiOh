@@ -1,0 +1,136 @@
+//! Puzzles (§17): a one-turn puzzle game (the engine's `puzzle`, R8352001) built from a position
+//! (`jackioh_engine::position`, R8352000), a goal to reach in it, and the judge that folds a log and reads the
+//! goal on the state it reaches (R8352004). No card and no game rule knows about a puzzle.
+//!
+//! The server never sends a puzzle's solution to a client: `Puzzle.solution` serializes only when set, and
+//! the generated TypeScript leaves it out.
+
+mod judge;
+
+#[cfg(test)]
+mod tests;
+
+pub use judge::judge;
+
+use jackioh_engine::position::GamePosition;
+use jackioh_engine::puzzle::{PuzzlePolicy, PuzzleStop};
+use jackioh_engine::wire::Action;
+use serde::{Deserialize, Serialize};
+
+/// R8352004: what a puzzle asks of its solver (§17.2), read on the state its log reaches.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(
+    feature = "ts",
+    derive(ts_rs::TS),
+    ts(
+        export,
+        export_to = "../../../apps/web/src/wire/generated/",
+        rename = "PuzzleGoal"
+    )
+)]
+#[serde(tag = "kind", rename_all = "camelCase", rename_all_fields = "camelCase")]
+pub enum Goal {
+    /// The enemy hero dies on the solver's turn.
+    Lethal,
+    /// After Submit, the solver's unit row matches the enemy's lane by lane (R8352005).
+    Mirror,
+    /// After Submit, the enemy's unit row is empty.
+    ClearBoard,
+    /// The solver's hero lives through the enemy's turn, played by the puzzle's policy (§17.3).
+    Survive,
+    /// After Submit, the solver's hero has at least `n` health.
+    ReachHealth { n: i32 },
+    /// The solver wins the game, by any means.
+    Win,
+}
+
+impl Goal {
+    /// R8352001: where a puzzle with this goal stops: Survive after the enemy's turn, the rest at Submit.
+    pub fn stop(self, policy: PuzzlePolicy) -> PuzzleStop {
+        match self {
+            Goal::Survive => PuzzleStop::AfterEnemyTurn { policy },
+            _ => PuzzleStop::AfterSubmit,
+        }
+    }
+}
+
+/// §17.1: a puzzle's difficulty band.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(
+    feature = "ts",
+    derive(ts_rs::TS),
+    ts(
+        export,
+        export_to = "../../../apps/web/src/wire/generated/",
+        rename = "PuzzleTier"
+    )
+)]
+#[serde(rename_all = "camelCase")]
+pub enum Tier {
+    Easy,
+    Medium,
+    Hard,
+    HallOfFame,
+}
+
+/// §17.1: a solution: the solver's log and the `hash_state` it reaches.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PuzzleSolution {
+    pub log: Vec<Action>,
+    pub final_hash: String,
+}
+
+/// §17.1: one puzzle.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(
+    feature = "ts",
+    derive(ts_rs::TS),
+    ts(export, export_to = "../../../apps/web/src/wire/generated/")
+)]
+#[serde(rename_all = "camelCase")]
+pub struct Puzzle {
+    pub id: String,
+    /// The catalog version it is built and judged under (R767000).
+    pub catalog_version: String,
+    /// The generator version that made it.
+    pub generator_version: u32,
+    /// The enemy's policy in a Survive puzzle's turn (R8352002); every puzzle names one.
+    pub policy_version: PuzzlePolicy,
+    pub tier: Tier,
+    pub goal: Goal,
+    pub position: GamePosition,
+    pub rating: i32,
+    /// The known solution, kept on the server: never sent to a client.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(skip))]
+    pub solution: Option<PuzzleSolution>,
+}
+
+impl Puzzle {
+    /// R8352001: where this puzzle's game stops.
+    pub fn stop(&self) -> PuzzleStop {
+        self.goal.stop(self.policy_version)
+    }
+}
+
+/// R8352004: the judge's answer: whether the log solves the puzzle, why, and the `hash_state` it reached
+/// (absent when no game was built).
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(
+    feature = "ts",
+    derive(ts_rs::TS),
+    ts(
+        export,
+        export_to = "../../../apps/web/src/wire/generated/",
+        rename = "PuzzleVerdict"
+    )
+)]
+#[serde(rename_all = "camelCase")]
+pub struct Verdict {
+    pub solved: bool,
+    pub reason: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub final_hash: Option<String>,
+}

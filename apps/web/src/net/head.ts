@@ -26,6 +26,8 @@ export function screenNameFor(path: string): string | null {
       return "Account";
     case paths.practice:
       return "Practice";
+    case paths.tutorial:
+      return "Tutorial";
     case paths.privacy:
       return "Privacy policy";
     case paths.terms:

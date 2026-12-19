@@ -98,5 +98,8 @@ export function resultReason(
       return outcome === "win"
         ? `You escaped the universe and left ${foe.inline} behind.`
         : `${foe.name} escaped the universe and left you behind.`;
+    case "puzzle-submitted":
+      // R8352001: a puzzle's stop; its goal, not a winner, says how it went.
+      return "The puzzle was submitted.";
   }
 }

@@ -1267,6 +1267,11 @@ pub struct SideView {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub own_library: Option<LibraryView>,
+    /// R8352003: in a puzzle game only, this side's library in order, the next draw first, to either seat
+    /// (§17.1); absent in every other game.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub library: Option<Vec<CardView>>,
     pub graveyard: Vec<CardView>,
     pub exile: Vec<CardView>,
     /// Cards mid-resolution, a Spell between play and graveyard (§10.5 step 4): public, as playing is, and

@@ -197,6 +197,8 @@ fn result_reason(outcome: SeatOutcome, reason: GameOverReason, winner: Winner) -
                 "Your opponent escaped the universe and left you behind."
             }
         }
+        // R8352001: a puzzle's stop; its goal, not a winner, says how it went.
+        GameOverReason::PuzzleSubmitted => "The puzzle was submitted.",
     }
 }
 

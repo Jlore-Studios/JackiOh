@@ -2094,6 +2094,11 @@ pub struct GameState {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional, type = "true"))]
     pub sandbox: Option<bool>,
+    /// R8352001: a puzzle game (§17): who solves it and where it stops; absent in every other game, which so
+    /// hashes as before.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub puzzle: Option<crate::puzzle::PuzzleGame>,
     /// R1850003: permanents held beneath a card until it leaves the field (`effects::hold`), in order (D14);
     /// views see `held` events instead.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -3370,6 +3375,7 @@ fn build_game(options: &CreateGameOptions, first_id: u32, stream: &str, kind: Se
         glitch_boards: None,
         secrets: None,
         sandbox: options.sandbox.filter(|sandbox| *sandbox),
+        puzzle: None,
         held: None,
         marketplace: None,
         warhero_worth: None,

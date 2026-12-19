@@ -25,7 +25,6 @@ vi.mock("../wasm/index.ts", async (importOriginal) => {
   };
 });
 import { paths } from "../net/navigate.ts";
-import { TUTORIAL_LESSONS } from "../tutorial/lessons.ts";
 import { GAME_MINUTES, PLAY_GROUPS, minutesText, playCards, type PlayCard } from "./playModes.ts";
 
 function byId(cards: readonly PlayCard[], id: PlayCard["id"]): PlayCard {
@@ -139,7 +138,6 @@ describe("R3729000 the Play hub's catalog", () => {
     expect(byId(signedIn, "challenge").action).toEqual({ kind: "link", href: paths.together });
     expect(byId(signedIn, "practice").action).toEqual({ kind: "link", href: paths.practice });
     expect(byId(signedIn, "dungeon").action).toEqual({ kind: "link", href: paths.dungeon });
-    const first = TUTORIAL_LESSONS[0];
-    expect(byId(signedIn, "tutorial").action).toEqual({ kind: "link", href: `${paths.practice}?lesson=${first?.id ?? ""}` });
+    expect(byId(signedIn, "tutorial").action).toEqual({ kind: "link", href: paths.tutorial });
   });
 });

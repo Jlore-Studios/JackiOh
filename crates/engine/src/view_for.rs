@@ -89,15 +89,24 @@ pub const HIDDEN_OPTION_LABEL: &str = "Face-down card";
 
 // Visibility
 
+/// R8352003: a puzzle game hides nothing from either seat (§17.1): the opponent's hand and face-down cards
+/// show as their owner sees them, and both libraries in order. Only the views read it; the rules and the AI
+/// read their own gates (`backrow_is_public`, `hand_revealed_to`), so a puzzle plays as any game does.
+fn sees_all(state: &GameState) -> bool {
+    crate::puzzle::is_puzzle(state)
+}
+
 /// §10.8, R33: a backrow card this viewer sees only face-down.
 fn is_face_down_to(state: &GameState, card: &CardInstance, viewer: PlayerId) -> bool {
-    matches!(
-        card.zone,
-        Zone::Field {
-            row: Row::Backrow,
-            ..
-        }
-    ) && !backrow_is_public(state, card, viewer)
+    !sees_all(state)
+        && matches!(
+            card.zone,
+            Zone::Field {
+                row: Row::Backrow,
+                ..
+            }
+        )
+        && !backrow_is_public(state, card, viewer)
 }
 
 /// R177: vanished cards' replacements (`transformed`, §6.3, R35; `fused`, R77), judged by zone.
@@ -402,6 +411,10 @@ fn duel_gone(events: &[&GameEvent], state: &GameState) -> Option<DuelGone> {
 /// goes by its replacement (R177); with none it went publicly (token, R11; exiled, R86), save in a duel
 /// (R1074000).
 fn may_read(state: &GameState, viewer: PlayerId, instance_id: &str, replaced: &Replacements) -> bool {
+    // R8352003: a puzzle game's every card reads.
+    if sees_all(state) {
+        return true;
+    }
     let mut id = instance_id.to_string();
     let mut card = find_instance(state, &id);
     let mut hops = 0;
@@ -1064,8 +1077,9 @@ fn backrow_view(
     };
     let buried = if under == 0 { None } else { Some(under) };
     let plague_shown = if plague == 0 { None } else { Some(plague) };
-    // R437: a face-down card's mark rides its back, all the other player sees (R33).
-    if !backrow_is_public(state, card, viewer) {
+    // R437: a face-down card's mark rides its back, all the other player sees (R33); R8352003: none in a
+    // puzzle.
+    if !sees_all(state) && !backrow_is_public(state, card, viewer) {
         return Some(BackrowView::FaceDown(FaceDownBackrowView {
             face_down: true,
             cost: Some(effective_cost(state, card, Default::default())),
@@ -1481,6 +1495,7 @@ fn reserved_mask(state: &GameState, player: PlayerId) -> RowFlags {
 fn hand_marked_view(state: &GameState, player: PlayerId, viewer: PlayerId) -> Option<i32> {
     if player == viewer
         || state.result.is_some()
+        || sees_all(state)
         || crate::revealed_hand::hand_revealed_to(state, player, viewer)
     {
         return None;
@@ -1502,6 +1517,7 @@ fn revealed_hand_view(
 ) -> Option<Vec<RevealedHandCard>> {
     if player == viewer
         || state.result.is_some()
+        || sees_all(state)
         || crate::revealed_hand::hand_revealed_to(state, player, viewer)
     {
         return None;
@@ -1609,7 +1625,10 @@ fn side_view(
                 })
                 .collect(),
         )
-    } else if state.result.is_some() || crate::revealed_hand::hand_revealed_to(state, player, viewer) {
+    } else if state.result.is_some()
+        || sees_all(state)
+        || crate::revealed_hand::hand_revealed_to(state, player, viewer)
+    {
         HandView::Cards(
             side.hand
                 .iter()
@@ -1656,6 +1675,13 @@ fn side_view(
         } else {
             None
         },
+        // R8352003: a puzzle shows both libraries in order, the next draw first.
+        library: sees_all(state).then(|| {
+            side.library
+                .iter()
+                .map(|card| card_view(state, judging, card, viewer))
+                .collect()
+        }),
         // R1571000: only the viewer's own graveyard says why a card cannot be played now.
         graveyard: side
             .graveyard
@@ -1678,7 +1704,7 @@ fn side_view(
             .resolving
             .iter()
             .map(|card| {
-                if announced_face_down_to(state, card, viewer) {
+                if !sees_all(state) && announced_face_down_to(state, card, viewer) {
                     bare_card_view(HIDDEN_ID.to_string(), HIDDEN_ID.to_string(), false, HIDDEN_COST)
                 } else {
                     with_copies(card_view(state, judging, card, viewer), state, card)
