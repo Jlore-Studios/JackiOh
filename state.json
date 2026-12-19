@@ -85773,7 +85773,8 @@
     ],
     "runs": [
       "2026-12-19T05:52:04Z,50417309637,claude-8,opus,review,8091,hard,interrupted,time budget,234.6,568,127673,34317067,13.8663,4,1,,,1912.4,claude-8,fresh,,4,,,",
-      "2026-12-19T06:04:22Z,50442983856,claude-1,opus,review,8346,hard,approved,,43.1,174,36892,7286382,4.2017,53,97,,,1.1,claude-1,fresh,,3,,,"
+      "2026-12-19T06:04:22Z,50442983856,claude-1,opus,review,8346,hard,approved,,43.1,174,36892,7286382,4.2017,53,97,,,1.1,claude-1,fresh,,3,,,",
+      "2026-12-19T06:09:47Z,50447530241,claude-6,sonnet+opus,build,8350,medium,built,,32.5,134,42395,8064015,2.3947,2,8,,,0.8,,fresh,,2,,,"
     ]
   },
   "version": 1
