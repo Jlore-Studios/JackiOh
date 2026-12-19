@@ -30,7 +30,7 @@ const PER_MILLE: u64 = 1000;
 )]
 #[serde(rename_all = "lowercase")]
 pub enum BotStanding {
-    /// Minted, or back from a suspension: no soft judgement yet.
+    /// Minted, or back from a suspension: only qualifier games until it qualifies (R7861000).
     Probation,
     Good,
     /// A soft signal at its watch level: nothing is refused.
@@ -437,6 +437,10 @@ pub fn standing(window: &[GameConduct], hour: &HourCounts, prior: BotStanding, s
             }
         };
     }
+    // R7861000: only a strike or qualifying moves probation.
+    if prior == BotStanding::Probation {
+        return keep(prior, reasons);
+    }
     let games = windowed(window).len();
     if games < BOT_CONDUCT_MIN_GAMES {
         return keep(prior, reasons);
@@ -467,22 +471,31 @@ pub fn lapse(prior: BotStanding, suspended_until: Option<i64>, now: i64) -> Opti
     }
 }
 
-/// What a bot token wants to play: a game against a person, or one with no person in it.
+/// What a bot token wants to play: a game against a person, an arena game (no person in it) or a qualifier.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum BotPlayMode {
     Human,
     Arena,
+    /// R7861000: a qualifier against the house AI, a probation token's only game.
+    Qualifier,
 }
 
-/// R7860017: whether a token at `standing`, having started `arena_games_last_hour` games with no person in the
-/// last hour, may start a game of `mode`; the refusal's text when not.
+/// R7860017, R7861000: whether a token at `standing`, having started `arena_games_last_hour` games with no
+/// person in the last hour, may start a game of `mode`; the refusal's text when not.
 pub fn admits(
     standing: BotStanding,
     mode: BotPlayMode,
     arena_games_last_hour: u32,
 ) -> Result<(), &'static str> {
     match (standing, mode) {
-        (BotStanding::Probation | BotStanding::Good | BotStanding::Watch, _) => Ok(()),
+        (BotStanding::Probation, BotPlayMode::Qualifier) => Ok(()),
+        (BotStanding::Probation, _) => {
+            Err("this token is on probation: it plays only qualifier games until it qualifies")
+        }
+        (BotStanding::Good | BotStanding::Watch | BotStanding::Throttled, BotPlayMode::Qualifier) => {
+            Err("this token has qualified: it plays the arena, not the qualifier")
+        }
+        (BotStanding::Good | BotStanding::Watch, _) => Ok(()),
         (BotStanding::Throttled, BotPlayMode::Human) => {
             Err("this token is throttled: it may not play a person until its conduct improves")
         }

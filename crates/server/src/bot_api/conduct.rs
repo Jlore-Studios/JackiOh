@@ -126,7 +126,16 @@ async fn reassess_in_tx(app: &App, token_id: &str, now: i64) -> Result<Option<Ch
     };
     let (window, hour) = evidence(&mut tx, token_id, since, now).await?;
     let decision = standing(&window, &hour, prior, row.strikes);
-    let next = decision.standing;
+    // R7861000, R7861001: probation holds until the token qualifies, which its qualifier games since the
+    // probation began decide; a qualified token is Good, its window still the one probation began.
+    let next = if prior == BotStanding::Probation
+        && decision.standing == BotStanding::Probation
+        && super::arena::judge_qualifier(&mut tx, token_id, since).await?
+    {
+        BotStanding::Good
+    } else {
+        decision.standing
+    };
     let update = BotStandingUpdate {
         standing: next,
         strikes: decision.strikes,

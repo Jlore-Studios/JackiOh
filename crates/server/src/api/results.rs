@@ -212,6 +212,12 @@ async fn write_once(
     let series = tx.series_by_match(&input.match_id).await.map_err(failed)?;
     let match_row: Option<MatchRow> = tx.matches_get(&input.match_id).await.map_err(failed)?;
     let ranked_match = match_row.as_ref().is_some_and(|row| row.ranked == Some(true));
+    // R7861007, R7861008: a qualifier or arena match (`bot_arena_matches`), read only while the Bot API is.
+    let arena = if app.bot_api_live {
+        tx.bot_arena_matches_get(&input.match_id).await.map_err(failed)?
+    } else {
+        None
+    };
     let rating_policy = if series.is_none() && ranked_match {
         input_policy
     } else {
@@ -312,7 +318,9 @@ async fn write_once(
     // Each seat's actions count from its own log (R1302004); nothing pays while `ECONOMY_LIVE` is off
     // (§14.12, R1302006). The hook also moves quests (§14.9, R1304001).
     let mut economy = PerPlayer::new(None, None);
+    // R7861008: a qualifier pays nothing; an arena game pays as an unranked one, under the account's cap.
     if app.economy_live
+        && crate::bot_api::arena::pays(arena.as_ref())
         && let Some(mode) = match_row
             .as_ref()
             .map(|row| game_mode_of(series.is_some(), row.ranked == Some(true)))
@@ -409,13 +417,26 @@ async fn write_once(
         }
     }
 
+    // R7861007: an arena result moves the arena's own ladder, never a person's (the match is unranked).
+    if let Some(arena) = &arena {
+        if input_policy == RatingPolicy::Rated {
+            crate::bot_api::arena::rate_result(tx, arena, row.winner_profile_id.as_deref(), input.at)
+                .await
+                .map_err(failed)?;
+        }
+        tx.bot_arena_matches_finish(&input.match_id, input.at)
+            .await
+            .map_err(failed)?;
+    }
+
     // R3727004: a daily game holds no seat and sets no flag, so a player may be queued for a live game
-    // meanwhile; its ending leaves their ticket alone.
-    let daily = tx
-        .daily_games_get(&input.match_id)
-        .await
-        .map_err(failed)?
-        .is_some();
+    // meanwhile; its ending leaves their ticket alone. R7861010: nor does a qualifier or arena game.
+    let daily = arena.is_some()
+        || tx
+            .daily_games_get(&input.match_id)
+            .await
+            .map_err(failed)?
+            .is_some();
     for seat in [seat_a, seat_b] {
         // §9.5: "Every ending records a result and clears both players' in-match state" (M7-T1). R1896000:
         // only a flag that still names this match is cleared, so a late result leaves a newer one alone.

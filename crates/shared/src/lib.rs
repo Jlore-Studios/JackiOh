@@ -20,9 +20,10 @@
 //!   pushes.
 //! - [`formats`] (R6368000, §9.9): which format picks pair and the format a pair plays.
 //! - [`bot_api`] (SPEC §9.14, #7858): a bot token's scopes and the `/api/bot/v1` routes' answers;
-//!   [`bot_conduct`] (#7860): its conduct standing.
+//!   [`bot_conduct`] (#7860): its conduct standing; [`bot_arena`] (#7861): the qualifier and the Bot Arena.
 
 pub mod bot_api;
+pub mod bot_arena;
 pub mod bot_conduct;
 pub mod bots;
 pub mod config;

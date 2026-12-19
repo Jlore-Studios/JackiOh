@@ -1540,6 +1540,12 @@ pub use jackioh_shared::config::{
     BOT_THROTTLED_GAMES_PER_HOUR, BOT_TOO_FAST_BREACH_PERMILLE, BOT_TOO_FAST_WATCH_PERMILLE,
     BOT_WATCH_OF_LIMIT_PERMILLE,
 };
+// SPEC §9.14, The qualifier and The Bot Arena (#7861): `jackioh_shared::bot_arena`'s numbers.
+pub use jackioh_shared::config::{
+    ARENA_LEADERBOARD_SIZE, BOT_ARENA_CONCURRENT_MAX, BOT_ARENA_DAY_MS, BOT_ARENA_GAMES_PER_DAY,
+    BOT_ARENA_HOUSE_DEVIATION, BOT_ARENA_PAIR_GAP, BOT_ARENA_WAIT_MS, BOT_QUALIFY_GAMES,
+    BOT_QUALIFY_MIN_WINS, BOT_QUALIFY_STRENGTH,
+};
 /// R7860008: how long after a game a person's block of the bot's account counts as objecting to it.
 pub const BOT_OBJECTION_WINDOW_MS: i64 = BOT_DAY_MS;
 /// R7860018: the most accounts the dashboard's moderation list shows.
