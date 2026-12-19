@@ -48166,6 +48166,13 @@
     "8415": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-19T23:09:25Z",
+        "difficulty": "medium",
+        "provider": "claude-3",
+        "tier": "medium",
+        "why": "Only apps/admin changes (Players.tsx, one test file, testids.ts, README), about 5 files, so none of the five hard lines applies: no engine, AI, cross-crate, migration or 40-file change."
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
