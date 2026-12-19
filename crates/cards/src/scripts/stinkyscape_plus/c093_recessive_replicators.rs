@@ -1,4 +1,4 @@
-//! SPEC §8.12 S+ #93 Recessive Replicators (R1420, R3535000, R3542002, R4423000, R2476000, R7619000).
+//! SPEC §8.12 S+ #93 Recessive Replicators (R1420, R3535000, R3542002, R4423000, R2476000, R7619000, R8394000).
 //! R3542002: "it" is the first friendly card that died as a Unit this stay (R4423000, superseding R3542002's
 //! "whose definition is a Unit"; a token included), remembered with its face behind the first-time mark
 //! (`first_time`, R7619000). A Unit set face-down by its Cloaked and destroyed before it reveals died as a
@@ -102,6 +102,8 @@ fn replicators(radiant: bool) -> Script {
                 })
                 .collect()
         })),
+        // R8394000: its text has the Death once a friendly Unit's death was remembered.
+        death_when: Some(read_hook(|args| !gained_in(args.self_.memory.get(GAINED)).is_empty())),
         preview: Some(preview()),
         ..Script::default()
     }
@@ -223,6 +225,7 @@ mod before_7619 {
                     })
                     .collect()
             })),
+            death_when: Some(read_hook(|args| !gained_in(args.self_.memory.get(GAINED)).is_empty())),
             preview: Some(preview()),
             ..Script::default()
         }
@@ -279,6 +282,19 @@ mod tests {
 
     mod base {
         use super::*;
+
+        /// R8394000: the Death icon's flag, read from the opponent's view of it.
+        fn shows_death(s: &Scenario) -> Option<bool> {
+            view_for(s.state(), P2).opponent.units[0].as_ref().expect("the Replicators in lane 1").has_death
+        }
+
+        #[test]
+        fn r8394000_its_view_marks_a_death_only_once_a_friendly_death_gave_it() {
+            let mut s = board("s093-icon", false, json!([VANILLA]), json!([]));
+            assert_eq!(shows_death(&s), None, "no Death before a friendly Unit dies");
+            kill(&mut s, P1, 2);
+            assert_eq!(shows_death(&s), Some(true), "it gained the Death");
+        }
 
         #[test]
         fn r3542002_a_friendly_death_is_remembered_and_its_death_resummons_that_unit() {

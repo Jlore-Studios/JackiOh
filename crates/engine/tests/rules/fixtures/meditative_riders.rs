@@ -161,6 +161,17 @@ fn bearer_script() -> Script {
     }
 }
 
+/// R8394000: a Death hook always there, the text's Death only while its memory holds `"gained"`.
+pub static waiting: LazyLock<CardDef> = LazyLock::new(|| def("waiting", 4209, json!({})));
+
+fn waiting_script() -> Script {
+    Script {
+        death: Some(hook(|_ctx| vec![note("waiting")])),
+        death_when: Some(read_hook(|args| args.self_.memory.contains_key("gained"))),
+        ..Script::default()
+    }
+}
+
 /// MD-D13: grants `rider-granter#noteDeath` ("notes `granted`") to the first unit chosen.
 pub static granter: LazyLock<CardDef> = LazyLock::new(|| {
     def(
@@ -283,6 +294,13 @@ pub static RIDER_SCRIPTS: LazyLock<IndexMap<String, CardScripts>> = LazyLock::ne
             },
         ),
         (
+            waiting.id.clone(),
+            CardScripts {
+                base: waiting_script(),
+                radiant: waiting_script(),
+            },
+        ),
+        (
             granter.id.clone(),
             CardScripts {
                 base: granter_script(),
@@ -316,6 +334,7 @@ pub fn riders_catalog(base: CardDefs) -> CardDefs {
         &open_mic,
         &closed_mic,
         &bearer,
+        &waiting,
         &granter,
         &book,
         &mind,

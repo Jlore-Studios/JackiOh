@@ -16,7 +16,7 @@ use crate::rules::fixtures::harness::{
 };
 use crate::rules::fixtures::meditative_riders::{
     GRANT_KEY, LOG_LANE, RIDER_SCRIPTS, bearer, book, closed_mic, ear, fuser, granter, log_card, mind, notes,
-    open_mic, riders_catalog,
+    open_mic, riders_catalog, waiting,
 };
 
 fn register() {
@@ -391,6 +391,32 @@ fn r8394000_the_unit_view_marks_a_death_ability_printed_or_granted() {
         transform(json_as(json!({ "instanceId": now, "defId": bearer.id }))),
     );
     assert_eq!(has_death(&state, P1, 5), Some(true));
+    let now = state.players.p1.units[4]
+        .as_ref()
+        .and_then(|pile| pile.first())
+        .expect("a unit")
+        .id
+        .clone();
+    run(
+        &mut state,
+        transform(json_as(json!({ "instanceId": now, "defId": waiting.id }))),
+    );
+    assert_eq!(
+        has_death(&state, P1, 5),
+        None,
+        "a Death hook its text has not gained is no ability"
+    );
+    let conditional = state.players.p1.units[4]
+        .as_ref()
+        .and_then(|pile| pile.first())
+        .expect("a unit")
+        .id
+        .clone();
+    live_mut(&mut state, &conditional)
+        .memory
+        .insert("gained".to_string(), json!(true));
+    assert_eq!(has_death(&state, P1, 5), Some(true));
+    assert_eq!(has_death(&state, P2, 5), Some(true));
 }
 
 /// R1108 (MD-D14): the Book first, the AI second, fused into one hand card.
