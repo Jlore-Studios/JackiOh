@@ -4952,6 +4952,21 @@ pub(crate) mod tests {
         }
 
         #[test]
+        fn not_run_line_is_one_line_naming_the_seeds() {
+            assert_eq!(
+                not_run_line(&[1, 3]),
+                "  not run (the wave stopped at a stall): 2 seed(s): 1, 3\n"
+            );
+            assert_eq!(
+                not_run_line(&[7]),
+                "  not run (the wave stopped at a stall): 1 seed(s): 7\n"
+            );
+            let line = not_run_line(&[4, 5, 6]);
+            assert_eq!(line.matches('\n').count(), 1, "{line:?}");
+            assert!(line.ends_with('\n'), "{line:?}");
+        }
+
+        #[test]
         fn r679_a_glitch_that_voids_the_match_is_a_real_ending() {
             register_all();
             let _preview = preview_every_set();
@@ -6443,10 +6458,28 @@ pub(crate) mod tests {
             }
         }
 
-        /// `scripts/failures.py` files the fuzz text report by `FUZZ_HEADER` (`^(M4 fuzz gate|fuzz-handicap): \d+ of
-        /// \d+ seeds failed`) and `FUZZ_SIGNATURE` (`^--- signature \d+/\d+ `). The literals below match both while
-        /// the parser is unchanged, the way `merge_report_line_matches_gate_wins_reader` pins the gate's merge line
-        /// (#6850): whoever rewords either line updates the parser or this pin in the same pull request.
+        /// A pattern out of `scripts/failures.py`, read live (`NAME = re.compile(r"…")` on one line), so a pin
+        /// that names it fails when the constant is renamed or stops being one raw pattern.
+        fn failures_py_pattern(name: &str) -> regex::Regex {
+            let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+            let triage =
+                fs::read_to_string(root.join("scripts/failures.py")).expect("scripts/failures.py reads");
+            let line = triage
+                .lines()
+                .find(|line| line.starts_with(&format!("{name} = ")))
+                .unwrap_or_else(|| panic!("{name} is in scripts/failures.py"));
+            let pattern = line
+                .strip_prefix(&format!("{name} = re.compile(r\""))
+                .and_then(|rest| rest.strip_suffix("\")"))
+                .unwrap_or_else(|| panic!("{name} in scripts/failures.py is one raw pattern"));
+            regex::Regex::new(pattern)
+                .unwrap_or_else(|error| panic!("{name} in scripts/failures.py compiles: {error}"))
+        }
+
+        /// `scripts/failures.py` files the fuzz text report by `FUZZ_HEADER` (its first line) and `FUZZ_SIGNATURE`
+        /// (each bucket's separator). Both patterns are read live out of that file and matched against the lines
+        /// `report` builds, the way `merge_report_line_matches_gate_wins_reader` pins the gate's merge line (#6850):
+        /// whoever rewords either line updates the parser or this pin in the same pull request.
         #[test]
         fn report_header_and_signature_separator_match_failures_py_reader() {
             let planted = |seed: u32, message: &str| Failure {
@@ -6483,6 +6516,45 @@ pub(crate) mod tests {
                 "{plain}"
             );
 
+            let header = failures_py_pattern("FUZZ_HEADER");
+            let signature = failures_py_pattern("FUZZ_SIGNATURE");
+            let first = plain.lines().next().expect("a header line");
+            assert!(
+                header.is_match(first),
+                "FUZZ_HEADER rejects the report's header: {first}"
+            );
+            assert!(
+                !signature.is_match(first),
+                "FUZZ_SIGNATURE takes the header: {first}"
+            );
+            for separator in &separators {
+                assert!(
+                    signature.is_match(separator),
+                    "FUZZ_SIGNATURE rejects the separator: {separator}"
+                );
+                assert!(
+                    !header.is_match(separator),
+                    "FUZZ_HEADER takes the separator: {separator}"
+                );
+            }
+            for wrong in [
+                "M5 fuzz gate: 3 of 3 seeds failed",
+                "fuzz gate: 3 of 3 seeds failed",
+                "M4 fuzz gate: three of 3 seeds failed",
+                "M4 fuzz gate: 3 of 3 seeds passed",
+                " M4 fuzz gate: 3 of 3 seeds failed",
+            ] {
+                assert!(!header.is_match(wrong), "FUZZ_HEADER takes {wrong}");
+            }
+            for wrong in [
+                "--- signature one/two — 2 seed(s) ---",
+                "--- signature 1/2",
+                "--- signatures 1/2 — 2 seed(s) ---",
+                " --- signature 1/2 — 2 seed(s) ---",
+            ] {
+                assert!(!signature.is_match(wrong), "FUZZ_SIGNATURE takes {wrong}");
+            }
+
             let handicapped = Failure {
                 rotation: Some(handicap_for_seed(2).who()),
                 ..planted(2, "I21 planted")
@@ -6497,6 +6569,16 @@ pub(crate) mod tests {
                 text.lines()
                     .any(|line| line == "--- signature 1/1 — 1 seed(s) ---"),
                 "{text}"
+            );
+            let handicapped_first = text.lines().next().expect("a header line");
+            assert!(
+                header.is_match(handicapped_first),
+                "FUZZ_HEADER rejects the handicapped header: {handicapped_first}"
+            );
+            assert!(
+                text.lines()
+                    .any(|line| line.starts_with("--- signature ") && signature.is_match(line)),
+                "FUZZ_SIGNATURE rejects every handicapped separator: {text}"
             );
         }
 

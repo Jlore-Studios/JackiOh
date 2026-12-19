@@ -2566,6 +2566,12 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
         "fragment:balance-changes-iii-cooldown-trade-tribute",
         crate::scripts::classic::c060_pile_on::script_before_7203,
     ),
+    // #7203's fourth part (R767000), R7203032.
+    (
+        c086_prototype_x2::ID,
+        "fragment:prototype-x2-tribute-x",
+        c086_prototype_x2::script_before_7203,
+    ),
     // R7373000.
     (
         crate::scripts::stinkyscape::c144_prepare_for_liftoff::ID,
@@ -2752,11 +2758,88 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
         "fragment:terminus-starships-gain-stinkyscape-plus-pieces",
         crate::scripts::stinkyscape_plus::c155_the_far_vagabond::script_before_7203,
     ),
+    // #8190 (R8190001, R8190002, R8190006): the scripts before their rare rolls.
+    (
+        crate::scripts::felinors_vs_humans::c057_3_felinor_companion::ID,
+        "fragment:six-rare-rolls",
+        crate::scripts::felinors_vs_humans::c057_3_felinor_companion::script_kept_8190,
+    ),
+    (
+        crate::scripts::stinkyscape::c147_2_wardrum_blob::ID,
+        "fragment:six-rare-rolls",
+        crate::scripts::stinkyscape::c147_2_wardrum_blob::script_kept_8190,
+    ),
+    (
+        crate::scripts::meditative::c039_1_auspicious_rock::ID,
+        "fragment:six-rare-rolls",
+        crate::scripts::meditative::c039_1_auspicious_rock::script_kept_8190,
+    ),
     // #7905 (R7905000): Black Hole passing Dormant piles by.
     (
         c077_black_hole::ID,
         "fragment:black-hole-keeps-its-lane-s-zones-in-line-and-swallows",
         c077_black_hole::script_kept_7905,
+    ),
+    // #7867 Stinkyscape++ Balance Changes V (R7867000 to R7867006).
+    (
+        crate::scripts::stinkyscape::c006_tylannt::ID,
+        "fragment:stinkyscape-balance-changes-v",
+        crate::scripts::stinkyscape::c006_tylannt::script_before_balance_v,
+    ),
+    (
+        crate::scripts::felinors_vs_humans::c071_felinor_reanimator::ID,
+        "fragment:stinkyscape-balance-changes-v",
+        crate::scripts::felinors_vs_humans::c071_felinor_reanimator::script_before_balance_v,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c044_blast_compound::ID,
+        "fragment:stinkyscape-balance-changes-v",
+        crate::scripts::stinkyscape_plus::c044_blast_compound::script_before_balance_v,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c045_surge_alloy::ID,
+        "fragment:stinkyscape-balance-changes-v",
+        crate::scripts::stinkyscape_plus::c045_surge_alloy::script_before_balance_v,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c046_phase_fabric::ID,
+        "fragment:stinkyscape-balance-changes-v",
+        crate::scripts::stinkyscape_plus::c046_phase_fabric::script_before_balance_v,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c047_plastanium::ID,
+        "fragment:stinkyscape-balance-changes-v",
+        crate::scripts::stinkyscape_plus::c047_plastanium::script_before_balance_v,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c048_thorium::ID,
+        "fragment:stinkyscape-balance-changes-v",
+        crate::scripts::stinkyscape_plus::c048_thorium::script_before_balance_v,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c049_metaglass::ID,
+        "fragment:stinkyscape-balance-changes-v",
+        crate::scripts::stinkyscape_plus::c049_metaglass::script_before_balance_v,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c050_graphite::ID,
+        "fragment:stinkyscape-balance-changes-v",
+        crate::scripts::stinkyscape_plus::c050_graphite::script_before_balance_v,
+    ),
+    (
+        crate::scripts::stinkyscape::c102_book_of_nono_words::ID,
+        "fragment:stinkyscape-balance-changes-v",
+        crate::scripts::stinkyscape::c102_book_of_nono_words::script_before_balance_v,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c025_snom_bunny::ID,
+        "fragment:stinkyscape-balance-changes-v",
+        crate::scripts::stinkyscape_plus::c025_snom_bunny::script_before_balance_v,
+    ),
+    (
+        crate::scripts::stinkyscape::c142_jade_launcher::ID,
+        "fragment:stinkyscape-balance-changes-v",
+        crate::scripts::stinkyscape::c142_jade_launcher::script_before_balance_v,
     ),
 ];
 

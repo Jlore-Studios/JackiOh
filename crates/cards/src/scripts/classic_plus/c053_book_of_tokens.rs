@@ -1,4 +1,4 @@
-//! C+ #53 Book of Tokens (SPEC §8.7 row 53, §7, §3.2, §6.1, R64).
+//! C+ #53 Book of Tokens (SPEC §8.7 row 53, §7, §3.2, §6.1, R64, R386, R987, R1438, R8190003).
 //! One laneless `summon` per token: leftmost empty, unlocked, unreserved unit zone (R64), fizzling silently
 //! on a full row (§3.2), as Core #15's do. The count is one draw from the match rng: 1 token
 //! `ONE_TOKEN_CHANCE` of the time, else 2 (#2657; 50/50 through v0.5.9f, `script_v0_5_9f`, R767000); a tuned
@@ -83,6 +83,10 @@ mod tests {
             opts["seed"] = json!(seed);
         }
         scenario(opts)
+    }
+
+    fn any_giga(s: &Scenario) -> bool {
+        (1..=5).any(|lane| s.unit(PlayerId::P1, lane).is_some_and(|unit| unit.giga == Some(true)))
     }
 
     fn tokens(s: &Scenario) -> Vec<(i32, bool)> {
@@ -220,18 +224,22 @@ mod tests {
     #[test]
     fn r1438_given_lucky_1_the_base_face_rolls_twice_and_keeps_the_better() {
         crate::register_all();
-        let cast = |n: i32, lucky: bool| -> (usize, u32) {
+        let cast = |n: i32, lucky: bool| -> (usize, u32, bool) {
             let mut s = book(false, json!([]), Some(&format!("book-of-tokens-lucky-{n}")));
             if lucky {
                 crate::give_lucky(&mut s, BOOK, 1);
             }
             let before = s.state().rng_cursor;
             s.play(BOOK, json!({}));
-            (tokens(&s).len(), s.state().rng_cursor - before)
+            (tokens(&s).len(), s.state().rng_cursor - before, any_giga(&s))
         };
         let mut more = 0;
-        for n in 0..40 {
-            let ((plain, plain_draws), (lucky, lucky_draws)) = (cast(n, false), cast(n, true));
+        // A seed a token rolls GIGA on is skipped (R8190003).
+        let pairs = (0..)
+            .map(|n| (cast(n, false), cast(n, true)))
+            .filter(|((_, _, plain_giga), (_, _, lucky_giga))| !plain_giga && !lucky_giga)
+            .take(40);
+        for ((plain, plain_draws, _), (lucky, lucky_draws, _)) in pairs {
             assert!(lucky >= plain);
             assert_eq!(lucky_draws, plain_draws + 1);
             if lucky > plain {
@@ -247,9 +255,18 @@ mod tests {
         #[test]
         fn s7_summons_1_2_radiant_rush_tokens_6_6_rush_cleave() {
             let mut counts: IndexSet<usize> = IndexSet::new();
-            for n in 0..20 {
-                let mut s = book(true, json!([]), Some(&format!("book-of-tokens-radiant-{n}")));
+            // The first twenty seeds no token rolls GIGA on (R8190003).
+            let played = |seed: &str| {
+                let mut s = book(true, json!([]), Some(seed));
                 s.play(BOOK, json!({}));
+                s
+            };
+            let plain = (0..)
+                .map(|n| format!("book-of-tokens-radiant-{n}"))
+                .filter(|seed| !any_giga(&played(seed)))
+                .take(20);
+            for seed in plain {
+                let mut s = played(&seed);
                 let found = tokens(&s);
                 assert!(!found.is_empty());
                 assert!(found.len() <= 2);

@@ -335,9 +335,11 @@ export const MUSIC_BYTES_MAX = 8;
  * R4596000 from 51 MiB for the Infinite Assault set's 44 (about 2.7 MB), and by R5222001 from 54 MiB for
  * the Felinors vs Humans set's 63 (about 5.3 MB), and by R5677002 from 60 MiB for the Stinkyscape++
  * set's 11, by R8012000 from 61 MiB for the Vainglorious set's first 12, by R8017000 from 62 MiB
- * for Vainglorious #209 to #215's 13, and by R8011000 from 63 MiB for #4 to #44's 13.
+ * for Vainglorious #209 to #215's 13, by R8011000 from 63 MiB for #4 to #44's 13, by R8015000
+ * from 64 MiB for #97 to #159's 12, by R8014000 from 65 for #81 to #96's 12, and by R8016000 from 66
+ * for #162 to #196's 12 (about 0.9 MB).
  */
-export const MUSIC_BUDGET_BYTES = 64 * 1024 * 1024;
+export const MUSIC_BUDGET_BYTES = 67 * 1024 * 1024;
 
 // ---- Patch v0.2.X sound polish (#259, R669): stings, the mix's panning, ducking and reverb ----
 /** A played card's rarity sting starts this long after the card whoosh, so the two read as one. */

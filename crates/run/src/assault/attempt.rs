@@ -2,17 +2,17 @@
 //! changes nothing, as a dungeon run's does.
 
 use jackioh_engine::catalog::registered_catalog;
-use jackioh_engine::config::{HUMAN_HANDICAP, MAX_COPIES};
+use jackioh_engine::config::{HUMAN_HANDICAP, Handicap, MAX_COPIES};
 use jackioh_engine::replay::ReplayInput;
 use jackioh_engine::state::validate_deck_with;
 use jackioh_engine::wire::{GameOverReason, PlayerId};
 
 use crate::RunAction;
 use crate::assault::{
-    AssaultAction, AssaultDay, AssaultFightSetup, AssaultFile, AssaultPhase, AssaultRecord, AssaultSetup,
-    AssaultState, checkpoints, commander_rank,
+    AssaultAction, AssaultDay, AssaultFightSetup, AssaultFile, AssaultLevel, AssaultPhase, AssaultRecord,
+    AssaultSetup, AssaultState, checkpoints, commander_rank,
 };
-use crate::config::{ASSAULT_LEVELS, ASSAULT_SET};
+use crate::config::{ASSAULT_COMMANDER_EXTRA_DRAWS, ASSAULT_LEVELS, ASSAULT_SET};
 use crate::fight::{VOIDED_FIGHT, fight_report};
 
 /// IA6: an attempt at its start: the setup checked against the day and the record. The deck is checked at
@@ -161,6 +161,16 @@ pub fn assault_fold(file: &AssaultFile, day: &AssaultDay) -> Result<AssaultState
     Ok(state)
 }
 
+/// R7867008: the handicap a level's enemy fights at: its level's, a Commander's drawing
+/// `ASSAULT_COMMANDER_EXTRA_DRAWS` more card a turn, a peak the next level does not keep, as its health is.
+fn fight_handicap(level: &AssaultLevel) -> Handicap {
+    let mut handicap = level.handicap;
+    if level.commander.is_some() {
+        handicap.extra_draws_per_turn += ASSAULT_COMMANDER_EXTRA_DRAWS;
+    }
+    handicap
+}
+
 /// IA6: the setup of the fight being played, `None` in any other phase, on another day or at a level the
 /// day lacks. The human plays its deck at `HUMAN_HANDICAP` in P1, as a dungeon fight's does; the enemy
 /// plays the level's deck, handicap and marks.
@@ -174,7 +184,7 @@ pub fn assault_fight_setup(state: &AssaultState, day: &AssaultDay) -> Option<Ass
         human_handicap: HUMAN_HANDICAP,
         human_deck: state.setup.deck.clone(),
         enemy_deck: level.deck.clone(),
-        enemy_handicap: level.handicap,
+        enemy_handicap: fight_handicap(&level),
         enemy_marks: level.marks.clone(),
         // R4595000, R4597001: the enemy's deck is the Assault's set and the game says so, letting the seat
         // hold the set's cards; a deck of the placeholder's shipped stand-ins names none.

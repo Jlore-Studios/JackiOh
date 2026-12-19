@@ -1243,7 +1243,7 @@ A card added after the sections above has one row here, keyed by its id. A perso
 | felinorsvshumans-034 | Half-True Craft a Card | Designer's word (effect half) | It Discovers and fuses three cards instead of two into the free result (1.5×), short of 2×: the designer's printed numbers stand. |
 | felinorsvshumans-035 | Looksmaxxer | Meets | Stats double 1/1 → 2/2, the same copy of the highest Attack and Health, and the Radiant face then Buffs it twice: an added rider. |
 | felinorsvshumans-036 | Heartrock | Meets | The same incrementally better Asteroid each end of turn you spend all your mana, a Radiant one instead of a plain one: a rider-level raise. |
-| felinorsvshumans-037 | Old Grum | Meets | Stats double 20/20 → 40/40 with GIGA, Can't Defend and Reborn on both faces, and the Radiant face drops Untributable: a lighter drawback. |
+| felinorsvshumans-037 | Old Grum | Meets | Stats double 20/20 → 40/40 with GIGA, Can't Defend, Brittle 4 and Reborn on both faces, and the Radiant face drops Untributable: a lighter drawback. |
 | felinorsvshumans-038 | Short Term Loan | Meets | The same 3 mana now, and the Overload falls 4 → 1: a much lighter drawback, which R275 counts as the upgrade. |
 | felinorsvshumans-039 | Whisperer of KY | Meets | Stats double 5/8 → 10/16, and the Cry shuffles three Cast on draw copies of each Spell instead of one (3×). |
 | felinorsvshumans-040 | Travel Master Drungar | Meets | Stats double 3/3 → 6/6 with Tribute 1 on both faces, the Units it Recruits become Radiant, and the Overload falls 4 → 2: a rider and a lighter drawback. |
@@ -1286,7 +1286,7 @@ A card added after the sections above has one row here, keyed by its id. A perso
 | felinorsvshumans-068 | Closeted Commentator | Meets | Stats double 3/1 → 6/2, and the Radiant face's text is a Cry instead of waiting for a card to transform: the same Allure of every enemy Unit, sure to happen. |
 | felinorsvshumans-069 | Cosplayer | Meets | Stats double 2/2 → 4/4, the gain per other Felinor or Human rises +1/+1 → +2/+2 (2×), and the Radiant face adds Rush. |
 | felinorsvshumans-070 | Felinor Commander | Meets | Stats double 7/7 → 14/14 with the same Overload (4), the board fills with Radiant Felinors, and the Aura rises +2/+2 → +4/+4 (2×). |
-| felinorsvshumans-071 | Felinor Reanimator | Meets | Stats double 2/4 → 4/8, the Felinor it brings back becomes Radiant, and with none in the graveyard it summons a random Radiant one instead: two riders. |
+| felinorsvshumans-071 | Felinor Reanimator | Meets | Stats double 2/4 → 4/8, the Felinor it brings back becomes Radiant, and with none in the graveyard the random one both faces summon instead is Radiant too: two riders. |
 | felinorsvshumans-072 | Otherworldly Naturalism | Meets | The same Wild Growth, Swipe and Savage Roar, all Radiant (2× each) by FV0's call on the Radiant face: about 2×. |
 | felinorsvshumans-072-1 | Wild Growth | Meets | It gains two mana crystals instead of one (2×). |
 | felinorsvshumans-072-2 | Swipe | Meets | The damage rises 4 → 8 to the target and 1 → 2 to the rest (2×), with Pierce on both faces. |
@@ -2004,3 +2004,5 @@ A card added after the sections above has one row here, keyed by its id. A perso
 | vainglorious-219 | Sovereigns Rise | Designer's word (effect half) | Its text changes, the designer's Radiant face (the complete list, `JackiOh_Vainglorious_Cards.md`), which slice VG-O builds as printed (R7758000). |
 | vainglorious-220 | The Forgotten | Designer's word (effect half) | Stats 7/5 → 14/10; its text changes, the designer's Radiant face (the complete list, `JackiOh_Vainglorious_Cards.md`), which slice VG-P builds as printed (R7758000). |
 | core-065 | Anguish Amulet | Meets | Renamed from Masochism Mask by issue #5865, its text unchanged: one forced pick (lose 3, exile the bottom card or a Spikey Pillow) becomes two picks that may each be "nothing", with the same count of 6 downsides, so the verdict of the Core rows above stands. |
+| meditative-039-6 | Cosmic Jade | Meets | Issue #8190's hidden token: its Radiant face adds 200 to the Jade Counter where the base adds 100, twice the number it prints; either crosses the Jade Beauty's 100 from nothing (R8190007). |
+| stinkyscapeplus-t-warhero-token-tag | Warhero Token Tag | Meets | Issue #8190's hidden token: a Warhero Token's worth, twice it on the Radiant face as the Warhero Token pays (R3548002), plus the same base xxFreshJack at Tribute 0 on both faces (R8190005). |

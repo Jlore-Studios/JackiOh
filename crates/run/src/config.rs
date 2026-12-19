@@ -215,8 +215,8 @@ pub const RUN_TIERS: [Handicap; RUN_ACTS * (RUN_ACT_TIERS + 1)] = [
 /// the one before, each stronger than that tier's `RUN_TIERS` row. Tier 1's is tier 2's (#4154); both open
 /// with a whole hand (R4159000); tiers 1 to 3 cap at 4 mana (R6828000).
 pub const RUN_ELITE_TIERS: [(usize, Handicap); RUN_ACTS * RUN_ACT_TIERS] = [
-    (1, tier_row(4, 0, 0, DRAW_EVERY_TURN, 19)),
-    (2, tier_row(4, 0, 0, DRAW_EVERY_TURN, 19)),
+    (1, tier_row(4, 0, 0, DRAW_EVERY_TURN, 20)),
+    (2, tier_row(4, 0, 0, DRAW_EVERY_TURN, 20)),
     (3, tier_row(4, 0, 0, DRAW_EVERY_TURN, 20)),
     (4, tier_row(4, 0, 0, DRAW_EVERY_TURN, 22)),
     (6, tier_row(4, 0, 0, DRAW_EVERY_TURN, 24)),
@@ -368,6 +368,9 @@ pub const ASSAULT_COMMANDER_DECK_GROWTH: i32 = 5;
 /// IA2: the upgrades a Commander level takes after its card step; a strawman. 2 since the release
 /// (#4597, R4597002).
 pub const ASSAULT_COMMANDER_UPGRADES: usize = 2;
+/// IA6: the cards a Commander level's fight draws each turn beyond its level's handicap (R7867008): 1 since
+/// Balance V re-dealt the band's day decks, where its health no longer decided level 20.
+pub const ASSAULT_COMMANDER_EXTRA_DRAWS: i32 = 1;
 /// IA2: cards fewer in the opening draw on the first levels; a strawman.
 pub const ASSAULT_FEWER_OPENING: i32 = 1;
 /// IA2: the last level dealing fewer opening cards; a strawman.

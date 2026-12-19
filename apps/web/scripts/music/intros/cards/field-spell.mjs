@@ -9,6 +9,8 @@ const PROG = {
   lydian: ["I", ["II", "I"]],
   mixolydian: ["I", ["VII", "I"]],
   minor: ["i", ["V+", "i"]],
+  phrygian: ["i", ["II", "i"]],
+  harmonic: ["i", ["V", "i"]],
 };
 
 /** The sanctum family's openings and closings: a bar of 4/4 each, the closing one landing on the tonic. */
@@ -190,6 +192,27 @@ export const CARDS = [
     // Insert coin: two high notes drop in and the machine jerks into motion.
     tune: { tonic: "D", mode: "mixolydian", bpm: 138, prog: PROG.mixolydian, melody: [...HUSTLE.coin, ...HUSTLE_AFTER.a] },
   },
+  // ---- Vainglorious (#8014) ----
+  {
+    card: "vainglorious-081-1", family: "sanctum", name: "Mimicked Frost Lich", set: "Vainglorious", type: "Field Spell", tags: ["Other-Origins", "Token"], rarity: "Mythic",
+    // A lich's frozen keep: the flute climbs in thirds and settles back.
+    tune: { tonic: "G", mode: "lydian", bpm: 100, prog: PROG.lydian, melody: [[0, 1], [2, 1], [4, 1], [6, 1], [4, 2], [2, 1], [0, 1]] },
+  },
+  {
+    card: "vainglorious-081-3", family: "snare", name: "Mimicked Shadowreaper", set: "Vainglorious", type: "Field Spell", tags: ["Other-Origins", "Token"], rarity: "Mythic",
+    // A reaper out of the shadows: two stabs and a fall.
+    tune: { tonic: "Db", mode: "harmonic", bpm: 108, prog: PROG.harmonic, melody: [[0, 0.5], [1, 0.5], [0, 0.5], [1, 0.5], [4, 1], [2, 1], [1, 1], [0, 1], [-1, 1], [0, 1]] },
+  },
+  {
+    card: "vainglorious-081-4", family: "cosmos", name: "Mimicked The Hollow", set: "Vainglorious", type: "Field Spell", tags: ["Other-Origins", "Token"], rarity: "Mythic",
+    // An empty place: the voice sinks below the tonic into the void.
+    tune: { tonic: "A", mode: "phrygian", bpm: 100, prog: PROG.phrygian, melody: [[0, 2], [-1, 1], [0, 1], [-2, 2], [-1, 1], [0, 1]] },
+  },
+  {
+    card: "vainglorious-081-5", family: "snare", name: "Mimicked Bloodreaver", set: "Vainglorious", type: "Field Spell", tags: ["Other-Origins", "Token"], rarity: "Mythic",
+    // Raises the dead: three beats on the tonic, a rise, a drop.
+    tune: { tonic: "G", mode: "harmonic", bpm: 118, prog: PROG.harmonic, melody: [[0, 1], [0, 1], [0, 1], [3, 0.5], [4, 0.5], [3, 1], [1, 1], [0, 2]] },
+  },
   {
     card: "vainglorious-209", family: "racket", name: "Skill Based Match Making", set: "Vainglorious", type: "Field Spell", tags: [], rarity: "Legendary",
     // A rigged ladder: the line climbs a rung, slips one, climbs again.
@@ -219,5 +242,17 @@ export const CARDS = [
     card: "vainglorious-215-7", family: "sanctum", name: "Fimbulwinter", set: "Vainglorious", type: "Field Spell", tags: ["Token"], rarity: "Legendary",
     // The great winter settles: a high note falling slow, like snow.
     tune: { tonic: "E", mode: "dorian", bpm: 100, prog: PROG.dorian, melody: [...REFUGE.snowfall, ...REFUGE_AFTER.a] },
+  },
+  // #8015
+  {
+    card: "vainglorious-097-2", family: "racket", name: "build-a-companion", set: "Vainglorious", type: "Field Spell", tags: ["Token"], rarity: "Legendary",
+    // Token names no family: racket, two Humans fused into one card.
+    tune: { tonic: "C", mode: "major", bpm: 132, prog: PROG.major, melody: [[0, 0.5], [2, 0.5], [4, 0.5], [2, 0.5], [4, 1], [7, 0.5], [5, 0.5], [4, 0.5], [2, 0.5], [0, 0.5], [2, 0.5], [0, 2]] },
+  },
+  // ---- #8016 Field Spell ----
+  {
+    card: "vainglorious-196", family: "racket", name: "Certified Throwcon", set: "Vainglorious", type: "Field Spell", tags: [], rarity: "Legendary",
+    // A contraption shop playing Units as Scout Traps: the machine shop.
+    tune: { tonic: "G", mode: "mixolydian", bpm: 134, prog: PROG.mixolydian, melody: [...HUSTLE.vault, ...HUSTLE_AFTER.c] },
   },
 ];
