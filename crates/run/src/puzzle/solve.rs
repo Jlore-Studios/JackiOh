@@ -483,7 +483,10 @@ pub fn transposition_key(state: &GameState) -> u128 {
 }
 
 /// R8353001: an end state with its cards renamed in zone order and its id and sequence counters dropped.
+/// R8354005: a game that ended mid-action drops what that action left unfinished.
 pub fn end_state_key(state: &GameState) -> u128 {
+    let settled = settled(state);
+    let state = &settled;
     let mut labels: Vec<(String, String)> = Vec::new();
     for card in every_card(state) {
         if !labels.iter().any(|(id, _)| *id == card.id) {
@@ -503,6 +506,21 @@ pub fn end_state_key(state: &GameState) -> u128 {
     }
     relabel(&mut value, &labels);
     fnv1a128(canonical(&value).as_bytes())
+}
+
+/// R8354005: an ended game's undispatched events dropped and each card still resolving put at the end of its
+/// side's graveyard, so the hit that ended it does not tell two lines apart.
+fn settled(state: &GameState) -> GameState {
+    let mut settled = state.clone();
+    if settled.result.is_some() {
+        settled.dispatch.clear();
+        for player in PLAYER_IDS {
+            let side = &mut settled.players[player];
+            let resolving = std::mem::take(&mut side.resolving);
+            side.graveyard.extend(resolving);
+        }
+    }
+    settled
 }
 
 /// Labels each card held outside the zones, in serialization order.
