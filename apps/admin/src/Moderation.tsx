@@ -1,5 +1,4 @@
-// #7860: the accounts whose bot token the server disabled for its conduct, for a moderator to review. Every
-// figure is the server's.
+// #7860: the accounts whose bot token was disabled for its conduct.
 
 import { useCallback, useId, type ReactElement } from "react";
 
@@ -12,7 +11,6 @@ import type { ConductReading } from "./types.ts";
 /** A share's levels arrive in per mille; shown as a percent. */
 const PER_MILLE_PER_PERCENT = 10;
 const PERCENT = 100;
-/** A share's percent keeps one decimal. */
 const PERCENT_DECIMALS = 1;
 
 function percentOf(perMille: number): string {
@@ -24,10 +22,7 @@ function shareOf(value: number, of: number): string {
   return `${count(Number(((value * PERCENT) / of).toFixed(PERCENT_DECIMALS)))}%`;
 }
 
-/**
- * One reading in figures: a hard limit as "refused 60 / max 50", a share as "clockTurns 45% ≥ 40%" against
- * the level it reached (its watch level marked), with its count of its denominator.
- */
+/** One reading in figures: a hard limit against its max, a share against the level it reached. */
 export function readingText(reading: ConductReading): string {
   const { signal, value, of, watch, limit, judged, level } = reading;
   if (of === null) return `${signal} ${count(value)} / max ${count(limit)}`;

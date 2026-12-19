@@ -83,7 +83,7 @@ export type AdminPlayer = {
 /** `GET /api/admin/players?name=…`: `more` when the server found more than it answered. */
 export type PlayersResponse = { players: AdminPlayer[]; more: boolean };
 
-/** #7860: crates/shared/src/bot_conduct.rs `ConductSignal`, what tells a working bot from spam. */
+/** #7860: crates/shared/src/bot_conduct.rs `ConductSignal`. */
 export type ConductSignal =
   | "refused"
   | "tooFast"

@@ -1,4 +1,4 @@
-// #7860: the Moderation section, in the server's order; an empty list says so; a failed read offers Check again.
+// #7860: the Moderation section.
 
 import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
