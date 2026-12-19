@@ -84004,6 +84004,10 @@
       "8414": {
         "at": "2026-12-19T22:45:48Z",
         "why": "Confirmed: started_since counts only bot_arena_matches rows (arena_store.rs:323-335), held counts open tickets (:308-320), and the sweep (arena.rs:477-509) never re-checks the daily cap, so open tickets can overshoot R7861006's 200. Build from current main, since Bot API parts are still landing."
+      },
+      "8415": {
+        "at": "2026-12-19T22:45:51Z",
+        "why": "Confirmed: apps/admin/README.md:136 still says a match row shows only its id until #6024's replay route lands, but GET /api/admin/replays/:matchId exists (admin.rs:667). Players.tsx:203-205 shows the id as plain text, and R6080000 hands replay-opening to #6024. Cheap dashboard-only polish."
       }
     },
     "auto_approved": [
