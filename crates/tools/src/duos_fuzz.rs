@@ -1584,18 +1584,48 @@ fn wave_json(from: u32, ran: u32, outcomes: &[DuosSeedOutcome], forcing: &Forcin
 mod tests {
     use super::*;
 
-    /// `scripts/failures.py` reads the co-op wave's failures by `DUOS_SEED` (`^seed (\d+): (.*)$`): a report's first
-    /// line leads with `seed N: ` and the error after it. The literals match it while the parser is unchanged, the
-    /// way `merge_report_line_matches_gate_wins_reader` pins the gate's merge line (#6850): whoever rewords the
-    /// line updates the parser or this pin in the same pull request.
+    /// `scripts/failures.py` reads the co-op wave's failures by `DUOS_SEED`: a report's first line leads with the
+    /// seed and the error after it. The pattern is read live out of that file and matched against the lines
+    /// `failure_report` builds, the way `merge_report_line_matches_gate_wins_reader` pins the gate's merge line
+    /// (#6850): whoever rewords the line updates the parser or this pin in the same pull request.
     #[test]
     fn duos_failure_report_first_line_matches_failures_py_reader() {
+        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+        let triage =
+            std::fs::read_to_string(root.join("scripts/failures.py")).expect("scripts/failures.py reads");
+        let line = triage
+            .lines()
+            .find(|line| line.starts_with("DUOS_SEED = "))
+            .expect("DUOS_SEED is in scripts/failures.py");
+        let pattern = line
+            .strip_prefix("DUOS_SEED = re.compile(r\"")
+            .and_then(|rest| rest.strip_suffix("\")"))
+            .expect("DUOS_SEED in scripts/failures.py is one raw pattern");
+        let reader = regex::Regex::new(pattern).expect("DUOS_SEED in scripts/failures.py compiles");
+
         let plain = failure_report(7, "A1 planted", None, &Forcing::default());
         assert_eq!(plain.lines().next(), Some("seed 7: A1 planted"), "{plain}");
 
         let forcing = Forcing::from_cards(&["core-090".to_string()]).expect("--cards core-090 forces");
         let forced = failure_report(7, "A1 planted", None, &forcing);
         assert_eq!(forced.lines().next(), Some("seed 7: A1 planted"), "{forced}");
+
+        for report in [&plain, &forced] {
+            let first = report.lines().next().expect("a first line");
+            let captures = reader
+                .captures(first)
+                .unwrap_or_else(|| panic!("DUOS_SEED rejects the report's first line: {first}"));
+            assert_eq!(&captures[1], "7", "{first}");
+            assert_eq!(&captures[2], "A1 planted", "{first}");
+        }
+        for wrong in [
+            "seed: A1 planted",
+            "seed 7 A1 planted",
+            " seed 7: A1 planted",
+            "seed x: A1 planted",
+        ] {
+            assert!(!reader.is_match(wrong), "DUOS_SEED takes {wrong}");
+        }
     }
 
     /// #6342: ids and numbers blank away; the stage keeps a panic apart from a growth failure.

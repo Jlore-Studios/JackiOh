@@ -1178,6 +1178,8 @@ fn combine_static_flags(records: &[Script]) -> Option<StaticFlags> {
                 endless_evolve: flags(|f| f.endless_evolve),
                 // R5482005: "X can be 0" rides the fusion, which R5262002 makes no X card.
                 x_can_be_zero: flags(|f| f.x_can_be_zero),
+                // R7203032: a fusion's Tribute is its parts' sum (R102).
+                tribute_x: None,
                 // Vainglorious E4 (#5865): the lowest cap, the sums, the first rarity list.
                 hit_cap_percent: least_number(defined.iter().map(|f| f.hit_cap_percent)),
                 hero_damage_cut_percent: sum_defined(defined.iter().map(|f| f.hero_damage_cut_percent)),

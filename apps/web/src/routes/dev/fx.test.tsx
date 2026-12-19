@@ -93,7 +93,10 @@ describe("R2784000 #2792 the /dev/fx gallery and sub-look", () => {
     // #5865: the held Vainglorious set's 217 (its 266 entries less the 49 that are `none`): 1475.
     // #8010: Minion Captain, Armory, Ghostwing, Vain Golem and The Forgotten leave `none`: 1480.
     // R8190006: Meditative #39.6 Cosmic Jade's cast: 1481.
-    expect(cards).toHaveLength(1481);
+    // #8008: P2's Phinn to Crystal Treant, eight of whose ten rows (all but 094 and 132) now play FX: 1489.
+    // #8009: P2's seven rows that draw (Weapon Treant, Gold Miner, Lorelai, Rona, Joule, Malene, Minion
+    // Miner; the other three are `none`): 1496.
+    expect(cards).toHaveLength(1496);
     expect(cards).toContain("classic-071");
     // Playing a motif and a card's entry draws without throwing, whatever is picked.
     fireEvent.change(screen.getByTestId(fxGalleryTestid.motif), { target: { value: "lance" } });

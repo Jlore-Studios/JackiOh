@@ -6,10 +6,10 @@ use crate::assault::content::content_file;
 use crate::assault::day::{MONTH_DAYS, card_step_first, upgrade_draw};
 use crate::config::{
     ASSAULT_BASE_HANDICAP, ASSAULT_CARD_STEP, ASSAULT_CARD_STEP_PERCENT, ASSAULT_COMMANDER_DECK_GROWTH,
-    ASSAULT_COMMANDER_HEALTH, ASSAULT_COMMANDER_LEVELS, ASSAULT_COMMANDER_UPGRADES, ASSAULT_DECK_SIZE,
-    ASSAULT_DOCTRINE_SHARE, ASSAULT_FEWER_OPENING, ASSAULT_FEWER_OPENING_LEVELS, ASSAULT_HERO_HEALTH,
-    ASSAULT_HISTORY_DAYS, ASSAULT_LEVELS, ASSAULT_SET, ASSAULT_START_SLOTS, ASSAULT_UPGRADES,
-    ASSAULT_WALK_DAYS,
+    ASSAULT_COMMANDER_EXTRA_DRAWS, ASSAULT_COMMANDER_HEALTH, ASSAULT_COMMANDER_LEVELS,
+    ASSAULT_COMMANDER_UPGRADES, ASSAULT_DECK_SIZE, ASSAULT_DOCTRINE_SHARE, ASSAULT_FEWER_OPENING,
+    ASSAULT_FEWER_OPENING_LEVELS, ASSAULT_HERO_HEALTH, ASSAULT_HISTORY_DAYS, ASSAULT_LEVELS, ASSAULT_SET,
+    ASSAULT_START_SLOTS, ASSAULT_UPGRADES, ASSAULT_WALK_DAYS,
 };
 use jackioh_engine::catalog::{deckable_pool, registered_catalog};
 use jackioh_engine::config::{HUMAN_HANDICAP, Handicap, LIBRARY_CAP, PERCENT};
@@ -463,6 +463,38 @@ fn r5156001_a_commanders_health_retunes_go_in_its_step_a_level() {
 #[test]
 fn r7203034_a_commanders_health_is_forty_and_twelve_a_level() {
     assert_eq!(commander_bases(), vec![100, 160, 220, 280]);
+}
+
+/// R7867008: a Commander level's fight draws `ASSAULT_COMMANDER_EXTRA_DRAWS`, 1, more card a turn than its
+/// level's handicap; a normal level's fights at its own, and the dealt day is untouched.
+#[test]
+fn r7867008_a_commander_fight_draws_one_more_card_a_turn() {
+    assert_eq!(ASSAULT_COMMANDER_EXTRA_DRAWS, 1);
+    let content = set_content();
+    let date = "2027-05-06";
+    let day = day_for(&content, date);
+    let briefing = assault_create(&setup_for(date, 1, 1), &record_for(date, 0), &day).unwrap();
+    let fighting = assault_reduce(&briefing, &day, &AssaultAction::Fight).unwrap();
+    for level in &day.levels {
+        let at = AssaultState {
+            level: level.level,
+            ..fighting.clone()
+        };
+        let extra = if level.commander.is_some() {
+            ASSAULT_COMMANDER_EXTRA_DRAWS
+        } else {
+            0
+        };
+        assert_eq!(
+            assault_fight_setup(&at, &day).unwrap().enemy_handicap,
+            Handicap {
+                extra_draws_per_turn: level.handicap.extra_draws_per_turn + extra,
+                ..level.handicap
+            },
+            "level {}",
+            level.level
+        );
+    }
 }
 
 /// The Common slots the Commander levels up to `level` have added (R7203034).

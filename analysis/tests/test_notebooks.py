@@ -524,13 +524,15 @@ def test_the_sweep_notebook_says_so_when_a_sweep_has_no_pass_2_line(monkeypatch,
 
 
 def test_the_sweep_notebook_lists_affordable_but_never_playable_lines(monkeypatch, tmp_path):
-    """Zero plays, not unswept and under the sweep's own `min_affordable_turns` playable turns: listed with its
-    counts. A line at the cutoff (flagged `neverPlayed`), one with plays and an unswept one are not."""
+    """Zero plays, not unswept, never drawn-and-cast and under the sweep's own `min_affordable_turns` playable
+    turns: listed with its counts. A line at the cutoff (flagged `neverPlayed`), one with plays, an unswept one
+    and a cast-on-draw line (R6622000: never in hand by design) are not."""
     cutoff = int(ai_sweep()["min_affordable_turns"])
     path = write_records(
         tmp_path / "sweep.jsonl",
         [
-            sweep_line("core-002", "easy", games=7, affordable=5, playable=cutoff - 1, plays=0, draw_cast=2),
+            sweep_line("core-002", "easy", games=7, affordable=5, playable=cutoff - 1, plays=0, draw_cast=0),
+            sweep_line("core-002", "hard", games=7, affordable=5, playable=cutoff - 1, plays=0, draw_cast=2),
             sweep_line("core-011", "easy", ["neverPlayed"], affordable=5, playable=cutoff, plays=0),
             sweep_line("classic-020", "easy", affordable=5, playable=cutoff - 2, plays=2),
             sweep_line("classicplus-005", "easy", drawn=0, affordable=0, playable=0, plays=0, unswept=True),
@@ -549,7 +551,7 @@ def test_the_sweep_notebook_lists_affordable_but_never_playable_lines(monkeypatc
             break
         rows.append(fields)
     assert len(rows) == 1
-    assert rows[0][-6:] == ["easy", "base", "7", "5", str(cutoff - 1), "2"]
+    assert rows[0][-6:] == ["easy", "base", "7", "5", str(cutoff - 1), "0"]
     assert "none is affordable but never playable" not in text
 
 
@@ -567,6 +569,64 @@ def test_the_sweep_notebook_says_none_found_for_affordable_but_never_playable(mo
     text = streams(executed)
     assert f"No swept line with zero plays stayed under {cutoff} playable turns" in text
     assert "Zero plays, not unswept" not in text
+
+
+def test_the_sweep_notebook_lists_played_but_never_activated_lines(monkeypatch, tmp_path):
+    """R6496000: plays with no landed Activate, and not unswept, are listed with their uses, landed uses and
+    evaluation mean, most-played first. A line that landed one, a zero-play line and an unswept line are not."""
+    path = write_records(
+        tmp_path / "sweep.jsonl",
+        [
+            sweep_line("core-002", "easy", plays=5, uses=0, landed_uses=0),
+            sweep_line("core-011", "easy", plays=4, uses=2, landed_uses=0),
+            sweep_line("classic-020", "easy", plays=3, uses=2, landed_uses=2),
+            sweep_line("classicplus-005", "easy", affordable=5, playable=1, plays=0, uses=0, landed_uses=0),
+            sweep_line("gone-001", "easy", drawn=0, affordable=0, plays=0, unswept=True),
+        ],
+    )
+    executed = run(NOTEBOOKS[2], monkeypatch, {"JACKIOH_SWEEP": path})
+    assert not [output for output in outputs_of(executed) if output.output_type == "error"]
+    text = streams(executed)
+    heading = "Played but never Activated that turn (plays > 0, landed_uses == 0):"
+    assert heading in text
+    header, *after = [line.split() for line in text.split(heading, 1)[1].splitlines()[1:]]
+    assert header == ["name", "tier", "face", "flags", "games", "plays", "uses", "landed_uses", "eval_delta_mean"]
+    table, rows = [], []
+    for fields in after:  # the table ends where the next cell's output begins, with a line that is no row
+        if not (
+            fields
+            and fields[-6] in {"base", "radiant"}
+            and fields[-5].isdigit()
+            and all(field.isdigit() for field in fields[-4:-1])
+            and fields[-1].replace(".", "", 1).isdigit()
+        ):
+            break
+        table.append(" ".join(fields))
+        rows.append(fields)
+    assert len(rows) == 2
+    # The most-played line comes first, with its zero uses, zero landed uses and evaluation mean beside it; the
+    # second fired twice on later turns but landed none.
+    assert rows[0][0] == "Speciesist" and rows[0][-4:-1] == ["5", "0", "0"]
+    assert float(rows[0][-1]) == pytest.approx(10.0)
+    assert "Timmy" in rows[1] and rows[1][-4:-1] == ["4", "2", "0"]
+    assert "Punish" not in " ".join(table) and "Guy Att" not in " ".join(table)
+    assert "no line is played but never Activated" not in text
+
+
+def test_the_sweep_notebook_says_none_found_for_played_but_never_activated(monkeypatch, tmp_path):
+    """Every played line landed an Activate that turn: the none message prints and no table heading does."""
+    path = write_records(
+        tmp_path / "sweep.jsonl",
+        [
+            sweep_line("core-002", "easy", plays=3, uses=2, landed_uses=1),
+            sweep_line("core-011", "easy", plays=2, uses=4, landed_uses=2),
+        ],
+    )
+    executed = run(NOTEBOOKS[2], monkeypatch, {"JACKIOH_SWEEP": path})
+    assert not [output for output in outputs_of(executed) if output.output_type == "error"]
+    text = streams(executed)
+    assert "no line is played but never Activated" in text
+    assert "Played but never Activated" not in text
 
 
 def streams(executed):

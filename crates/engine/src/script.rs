@@ -821,6 +821,9 @@ pub struct StaticFlags {
     /// R5482005 (FvH #112): "X can be 0": its least X is `LEAST_X_CAN_BE_ZERO`, not `MIN_CHOSEN_X` (R348).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub x_can_be_zero: Option<bool>,
+    /// R7203032 (S #86): "Tribute X", an X picked on the play and tributed.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tribute_x: Option<bool>,
     // Vainglorious E4 (#5865, `items.rs`).
     /// R5865200: a hit cap, percent of max health (declared `hitCap`).
     #[serde(default, skip_serializing_if = "Option::is_none")]

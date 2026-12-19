@@ -50,6 +50,10 @@ const NAMES_ITS_OWN_POOL: &[(&str, &str)] = &[
         "felinorsvshumans-044",
         "Felinor Converter transforms an ally into, or summons, a copy of this (rule 4: copies are not generation)",
     ),
+    (
+        "stinkyscape-006",
+        "Tylannt embarks on a random Quest (R7867000), and one can be S #7 The Greatest Heist, whose Cry and first reward draw random Acclaimed Units, Tylannt among them: the Heist names that pool, as Jogg's Box's chain",
+    ),
 ];
 
 const SEEDS: &[&str] = &["self-gen-a", "self-gen-b", "self-gen-c", "self-gen-d"];

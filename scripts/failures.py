@@ -14,7 +14,8 @@ log's kind is its file name's first word:
   vitest-*.log   vitest: each failing test's file, title and error block
   gate-*.log     `jackioh gate merge`: each matchup whose wins fell short of the wins it needs
 
-Each failure carries the command that replays it alone. The file is text only and at most
+Each failure carries the command that replays it alone; a forced rotation's failure carries
+the report's own `reproduce:` line (#4369). The file is text only and at most
 FILE_BYTES; what does not fit is counted, not shown. With no failure found it writes nothing, and
 whoever reads it falls back to the job's log (super.yml's `report`, the harness's CI fix).
 
@@ -126,16 +127,36 @@ FUZZ_INVARIANT = re.compile(r"^(I\d+)\b")
 FUZZ_SIGNATURE_CHARS = 60
 
 
+#: A forced rotation bucket's own replay (fuzz.rs `report` and duos_fuzz.rs `failure_report`
+#: print it as `reproduce: <command>`, #4369): the triage files it instead of the synthesized one,
+#: which would replay a different deal. Log text is data, so only a line that starts with our command
+#: counts, and only when it names the seed the failure files.
+REPRODUCE_1V1 = "cargo jackioh fuzz "
+REPRODUCE_DUOS = "cargo jackioh fuzz --duos "
+
+
 def fuzz(lines: list[str], duos: bool) -> list[dict]:
     found: list[dict] = []
     if duos:
-        for line in lines:
-            m = DUOS_SEED.match(line)
+        i = 0
+        while i < len(lines):
+            m = DUOS_SEED.match(lines[i])
             if m:
                 seed = m.group(1)
+                replay = f"cargo jackioh fuzz --duos --from {seed} --seeds 1"
+                j = i + 1
+                while j < len(lines) and not DUOS_SEED.match(lines[j]):
+                    body = lines[j].strip()
+                    if body.startswith("reproduce: "):
+                        command = body[len("reproduce: "):]
+                        if command.startswith(REPRODUCE_DUOS) and f"--from {seed} " in command:
+                            replay = command
+                        break
+                    j += 1
                 found.append(failure(f"duos wave, seed {seed}", [m.group(2)],
-                                     f"cargo jackioh fuzz --duos --from {seed} --seeds 1",
+                                     replay,
                                      [f"fuzz duos seed {seed}"]))
+            i += 1
         return found
     wave, flag = "plain", ""
     i = 0
@@ -145,7 +166,7 @@ def fuzz(lines: list[str], duos: bool) -> list[dict]:
             wave, flag = ("handicap", " --handicap") if header.group(1) == "fuzz-handicap" else ("plain", "")
         if FUZZ_SIGNATURE.match(lines[i]):
             signature = lines[i + 1].strip() if i + 1 < len(lines) else ""
-            message, seeds = "", []
+            message, seeds, reproduce = "", [], ""
             j = i + 2
             while j < len(lines) and not FUZZ_SIGNATURE.match(lines[j]) and not FUZZ_HEADER.match(lines[j]):
                 body = lines[j].strip()
@@ -153,16 +174,21 @@ def fuzz(lines: list[str], duos: bool) -> list[dict]:
                     message = body[len("message: "):]
                 elif body.startswith("seeds: "):
                     seeds = [s.strip() for s in body[len("seeds: "):].split(",")]
+                elif body.startswith("reproduce: ") and not reproduce:
+                    reproduce = body[len("reproduce: "):]
                 j += 1
             shown = [s for s in seeds if s.isdigit()]
             more = f", … ({len(seeds)} listed)" if len(shown) > FUZZ_SEEDS_SHOWN else ""
             if shown:
                 invariant = FUZZ_INVARIANT.match(message)
                 what = invariant.group(1) if invariant else signature[:FUZZ_SIGNATURE_CHARS]
+                replay = f"cargo jackioh fuzz --from {shown[0]} --seeds 1{flag}"
+                if reproduce.startswith(REPRODUCE_1V1) and f"--from {shown[0]} " in reproduce:
+                    replay = reproduce
                 found.append(failure(
                     f"{wave} wave, seed(s) {', '.join(shown[:FUZZ_SEEDS_SHOWN])}{more}",
                     [signature, message.split("\n")[0]],
-                    f"cargo jackioh fuzz --from {shown[0]} --seeds 1{flag}",
+                    replay,
                     [f"fuzz {wave} seed {seed} ({what})" for seed in shown[:FUZZ_SEEDS_SHOWN]]))
             i = j
             continue

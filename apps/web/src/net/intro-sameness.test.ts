@@ -49,8 +49,8 @@ const SUB_TRIBES = new Map(Object.entries({
 /** R5825000: the other tags that name no family, each for the ruling's reason. */
 const UNFAMILIED_TAGS = [
   ...[...SUB_TRIBES.values()].flat(),
-  "Token", "Prime", "Catalyst", "Wincon", "Quest", "Heroic", "Golem", "Swarm", "Paperclip", "Miner", "Resource",
-  "Disciple", "Losecon",
+  "Token", "Prime", "Catalyst", "Wincon", "Quest", "Heroic", "Disciple", "Trace", "Golem", "Swarm", "Paperclip", "Miner", "Resource",
+  "Otherworldly", "Other-Origins", "Disciple", "Losecon",
 ];
 
 interface IntroRow {
