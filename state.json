@@ -57054,6 +57054,8 @@
       }
     },
     "8402": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-19T16:28:05Z",
@@ -57067,8 +57069,11 @@
         "trail": "em-8395; cargo fmt --check 2>&1 | head -5; (cargo jackioh spec check > /tmp/spec.out 2>&1; cargo jackioh comments check >> /tmp/spec.out 2>&1; echo done\u2026\n- Bash: {\"command\": \"sleep 100; cat /tmp/claude-1001/-home-runner-work--temp-work-item-8395/*/tasks/bhswj4xjn.output | tail; tail -5 /tmp/spec.out | cut -c1-250\"}\n- Bash: {\"command\": \"sleep 90; tail -8 /tmp/spec.out | cut -c1-300\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8395; git diff -U0 -- crates/shared | grep -E \\\"^\\\\+\\\\s*//\\\" | wc -c; git diff -U0 -- crates/shared | grep -E \\\"^\\\\+\\\\s*//\\\" | cut -c1-120; grep -E \\\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8395; python3 - <<'E'\\nimport re\\np='crates/shared/src/face/heroic.rs'\\ns=open(p).read()\\nstart=s.index('//! R8395000')\\nend=s.index('use jackioh_eng\u2026\n- Bash: {\"command\": \"sleep 100; tail -4 /tmp/c.out | cut -c1-250\"}\n- Bash: {\"command\": \"sleep 110; tail -4 /tmp/c.out | cut -c1-250\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8395; git rev-parse --verify origin/main 2>&1 | head -1; grep -n -i \\\"fragment\\\" docs/issues-and-patches.md | head -15; ls crates/cards/patches/recor\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8395; sed -n 120,135p docs/issues-and-patches.md; sed -n 318,335p docs/issues-and-patches.md; sed -n 370,380p docs/issues-and-patches.md\"}\n- Bash: {\"command\": \"sleep 60; tail -3 /tmp/c.out | cut -c1-250\"}\n- said: Comments pass. Now classify.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8395; timeout 115 cargo jackioh classify --base origin/main 2>&1 | tail -25\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8395; timeout 115 cargo jackioh classify --base origin/main --claims 2>&1 | tail -15; timeout 100 cargo jackioh patches check 2>&1 | tail -3; cargo j\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8395; (cargo clippy -p jackioh-shared --all-targets --features jackioh-engine/testkit -- -D warnings > /tmp/clippy.out 2>&1; echo done >> /tmp/clippy\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8395; grep -rlE \\\"vainglorious-(038|044|054|069|096-1|106|177)|Catherine|Viola|Miho|Yates|Malene|Lyra\\\\b\\\" apps/web/src e2e --include=*.ts --include=\u2026\n- Bash: {\"command\": \"grep -E \\\"error\\\" -A14 /tmp/clippy.out | head -40 | cut -c1-200\"}\n- said: Rewrite that branch.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8395; sed -n 44,60p crates/shared/src/face/heroic.rs\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8395; python3 - <<'E'\\np='crates/shared/src/face/heroic.rs'\\ns=open(p).read()\\nold=s[s.index(\\\" let (rest, split): (&str, &[&str]) = if let\\\"):s.inde\u2026\n- Bash: {\"command\": \"grep -E \\\"error\\\" -A10 /tmp/clippy.out | head -30 | cut -c1-200\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8395; sed -i '1803s/heroic_options_of(&face)/heroic_options_of(face)/' crates/shared/tests/face.rs; (cargo clippy -p jackioh-shared --all-targets --f\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8395; echo \\\"- all checks except full web suite + workspace cargo tests green (spec, comments, clippy shared, typecheck, eslint). running vitest --ch\u2026\n- Bash: {\"command\": \"sleep 100; tail -12 /tmp/vt.out | cut -c1-200\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8395; grep -n \\\"a face fills every catalog text exactly as fillParams does\\\" -A30 apps/web/src/cards/cardState.test.tsx | head -50\"}\n- Bash: {\"command\": \"sleep 60; grep -E \\\"^ (\\u276f|\\u00d7|FAIL)|Test Files|Tests |done\\\" /tmp/vt.out | head -20 | cut -c1-200\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8395; python3 - <<'E'\\np='apps/web/src/cards/cardState.test.tsx'\\ns=open(p).read()\\nold=''' it(\\\"R386 a face fills every catalog text exactly as fill\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8395; grep -rln \\\"jackioh_shared::face\\\\|face::apply\\\\|FaceCall\\\" crates --include=*.rs | grep -v \\\"^crates/shared/src\\\" | head; grep -rln \\\"FaceMode\u2026\n- Bash: {\"command\": \"sleep 110; grep -E \\\"^ (\\u276f|\\u00d7|FAIL)|Test Files|Tests |done\\\" /tmp/vt.out | head -20 | cut -c1-200; tail -2 /tmp/vt.out | cut -c1-150\"}\n- Bash: {\"command\": \"sleep 115; grep -E \\\"Test Files|Tests |done\\\" /tmp/vt.out | head; ps aux | grep -c \\\"[v]itest\\\"\"}\n- Bash: {\"command\": \"sleep 118; grep -E \\\"Test Files|Tests |done|FAIL\\\" /tmp/vt.out | head | cut -c1-200\"}\n- Bash: {\"command\": \"sleep 119; grep -E \\\"Test Files|Tests |done|FAIL\\\" /tmp/vt.out | head | cut -c1-200; tail -3 /tmp/vt.out | cut -c1-150\"}\n- Bash: {\"command\": \"sleep 119; grep -E \\\"Test Files|Tests |done|FAIL\\\" /tmp/vt.out | head | cut -c1-200; ls /tmp/vt.out -la\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8395; timeout 110 pnpm exec vitest run --project web apps/web/src/cards/cardState.test.tsx 2>&1 | grep -E \\\"Test Files|Tests |FAIL|\\u00d7\\\" | head\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8395; (cargo test -p jackioh-shared -p jackioh-tools --features jackioh-engine/testkit,jackioh-engine/ts > /tmp/final.out 2>&1; echo done >> /tmp/fin\u2026\n- Bash: {\"command\": \"sleep 119; tail -2 /tmp/final.out | cut -c1-150\"}\n- Bash: {\"command\": \"sleep 119; tail -2 /tmp/final.out | cut -c1-150\"}\n- Bash: {\"command\": \"sleep 100; grep -E \\\"^test result|FAILED|failed\\\" /tmp/final.out | head; tail -2 /tmp/final.out | cut -c1-100\"}\n- Bash: {\"command\": \"sleep 100; grep -E \\\"^test result|FAILED|failed\\\" /tmp/final.out | tail -8; tail -2 /tmp/final.out | cut -c1-100; cd /home/runner/work/_temp/work/item-8395; git status --short | head -30\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8395; pkill -f \\\"cargo test\\\" ; sleep 2; cargo fmt --check 2>&1 | head -5; echo fmt=$?; git diff --stat | tail -3\"}\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the Heroic choice shows each option's words, and the card face names the options only\"} --> A Heroic card's face now prints its `Heroic: \u2026` line and no per-option lines. The Heroic choice shows each option's printed name as its label and the option's wo\u2026"
       },
       "issue": 8395,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-19T18:57:32Z",
         "from_run": "50511132896",
         "gates": [
           {
@@ -57195,7 +57200,11 @@
         "source": "build",
         "until": "2026-12-19T19:24:10Z"
       },
+      "pending_request": false,
+      "provider": "claude-6",
       "queued_at": "2026-12-19T18:54:10Z",
+      "run_id": "pending:6aa31fe0-1797706620",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17325161959,
@@ -57213,6 +57222,9 @@
         "provider": "claude-6",
         "run": "50511132896"
       },
+      "started_at": "2026-12-19T18:57:32Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -57400,9 +57412,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-19T18:56:44Z",
+    "at": "2026-12-19T18:57:32Z",
     "url": "",
-    "what": "review #8403 on claude-7"
+    "what": "review #8402 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-19T18:47:20Z",
