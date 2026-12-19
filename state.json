@@ -85617,16 +85617,5 @@
     "issue": 2890,
     "pinned": true
   },
-  "usage_spool": {
-    "readings": [
-      "2026-12-19T06:13:34Z,claude-6,ping,before,50452968899,8,2026-12-19T09:00:00Z,,,allowed,50,,",
-      "2026-12-19T06:14:12Z,claude-6,stream,call,50452968899,9,2026-12-19T09:00:00Z,,,allowed,50,,",
-      "2026-12-19T06:20:57Z,claude-6,stream,call,50452968899,10,2026-12-19T09:00:00Z,,,allowed,50,,",
-      "2026-12-19T06:31:28Z,claude-6,stream,call,50452968899,10,2026-12-19T09:00:00Z,,,allowed,50,,"
-    ],
-    "runs": [
-      "2026-12-19T06:31:35Z,50452968899,claude-6,sonnet+opus,review,8369,medium,approved,,17.8,50,13500,2089849,1.397,8,10,,,1,,none,,1,,,"
-    ]
-  },
   "version": 1
 }
