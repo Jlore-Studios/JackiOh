@@ -56812,6 +56812,13 @@
       "started_at": "2026-12-19T16:51:15Z",
       "stop_requested": false,
       "taken_asks": []
+    },
+    "8400": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-19T16:00:48Z",
+      "issue": 8394,
+      "kind": "revise"
     }
   },
   "labels_synced": "0aed8839a3551c80",
