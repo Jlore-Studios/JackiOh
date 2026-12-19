@@ -1,9 +1,13 @@
-//! SPEC §8.12 S+ #44 Blast Compound (§3.2, §6.1, §6.3; R81, R1420, R3535000, R3547000, R3547001).
+//! SPEC §8.12 S+ #44 Blast Compound (§3.2, §6.1, §6.3; R81, R1420, R3535000, R3547000, R3547001, R7760020,
+//! R7867001, R767000).
 //! A declared target, any Unit (R81, R3547000), then `buff` of attack alone, `grant_keyword` Cleave and
 //! `lock` on the target's zone (§6.3 Lock; R3547001), as Meteor does. The Lock refuses summons into
-//! the zone; its occupant keeps its Cleave.
+//! the zone; its occupant keeps its Cleave. Disenchant is catalog data (R7760020); Disenchanted, the buff
+//! and Cleave go to a random Unit in the deck, which has no zone to Lock (R7867001).
 
 use jackioh_engine::prelude::*;
+
+use crate::minerals::{MineralEffects, chosen, disenchant_cast};
 
 pub const ID: &str = "stinkyscapeplus-044";
 
@@ -11,22 +15,42 @@ fn targets() -> Vec<TargetDecl> {
     vec![TargetDecl::target(1, 1, json!({ "side": "any", "of": ["unit"] }))]
 }
 
-fn blast_compound() -> Script {
+fn effects() -> MineralEffects {
+    Arc::new(|ctx, target, in_deck| {
+        let mut effects = vec![
+            buff(json_as(json!({ "target": target, "attack": param(ctx, "attack") }))),
+            grant_keyword(json_as(json!({ "target": target, "keyword": { "kind": "Cleave" } }))),
+        ];
+        if !in_deck {
+            effects.push(lock(json_as(json!({ "zone": target }))));
+        }
+        effects
+    })
+}
+
+/// `disenchant` false: through Stinkyscape++ Balance Changes V (R767000).
+fn blast_compound(disenchant: bool) -> Script {
     Script {
         targets: targets(),
-        cry: Some(hook(|ctx| {
-            vec![
-                buff(json_as(json!({ "target": { "of": "chosen" }, "attack": param(&*ctx, "attack") }))),
-                grant_keyword(json_as(json!({ "target": { "of": "chosen" }, "keyword": { "kind": "Cleave" } }))),
-                lock(json_as(json!({ "zone": { "of": "chosen" } }))),
-            ]
-        })),
+        cry: Some(hook(|ctx| effects()(&*ctx, chosen(), false))),
+        graveyard_triggers: if disenchant {
+            vec![disenchant_cast("splus-044-disenchanted", effects())]
+        } else {
+            Vec::new()
+        },
         ..Script::default()
     }
 }
 
 pub fn script() -> CardScripts {
-    let base = blast_compound();
+    let base = blast_compound(true);
+    let radiant = base.clone();
+    CardScripts { base, radiant }
+}
+
+/// R767000: before Stinkyscape++ Balance Changes V gave it Disenchant.
+pub fn script_before_balance_v() -> CardScripts {
+    let base = blast_compound(false);
     let radiant = base.clone();
     CardScripts { base, radiant }
 }
@@ -168,6 +192,35 @@ mod tests {
             let unit = s.unit_at(P1, 1);
             s.play(BLAST, pick::targets(pick::instance(&unit)));
             s.expect_stats(&unit, json!({ "attack": 11, "health": 4 }));
+        }
+    }
+
+    mod disenchant {
+        use super::*;
+        use crate::minerals::testing::{disenchanted, no_unit_changes_nothing, one_unit_deck, the_deck_unit};
+
+        fn r7867001_a_deck_unit_gains_the_attack_and_cleave_and_no_zone_locks(radiant: bool, attack: i32) {
+            let s = disenchanted(BLAST, radiant, one_unit_deck());
+            let unit = the_deck_unit(&s);
+            assert_eq!((unit.buffs.attack, unit.buffs.health), (attack, 0), "radiant {radiant}");
+            assert_eq!(keyword_count(&s, &unit, KeywordKind::Cleave), 1, "radiant {radiant}");
+            assert_eq!(locked_zones(&s), 0, "radiant {radiant}: a deck card has no zone to Lock");
+        }
+
+        #[test]
+        fn r7867001_base_a_random_unit_in_the_deck_gains_2_attack_and_cleave() {
+            r7867001_a_deck_unit_gains_the_attack_and_cleave_and_no_zone_locks(false, 2);
+        }
+
+        #[test]
+        fn r7867001_radiant_a_random_unit_in_the_deck_gains_6_attack_and_cleave() {
+            r7867001_a_deck_unit_gains_the_attack_and_cleave_and_no_zone_locks(true, 6);
+        }
+
+        #[test]
+        fn r7867001_with_no_unit_in_the_deck_nothing_happens() {
+            no_unit_changes_nothing(BLAST, false);
+            no_unit_changes_nothing(BLAST, true);
         }
     }
 }

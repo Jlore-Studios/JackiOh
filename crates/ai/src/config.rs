@@ -214,6 +214,8 @@ pub const DUOS_PASS_MARGIN_PER_COST: f64 = 0.8;
 
 /// R1723000: the least a pass must gain past the card's worth in the seat's hand and its price, so a
 /// card that would only move from one hand to the other (a tie, up to rounding) stays with the seat.
+/// #8322's Duos screen of 0.25 (R8199000) was inconclusive (R4319000): 0 of 400 deals decided, 4
+/// diverged, vs control 5a1c986e4.
 pub const DUOS_PASS_MIN_GAIN: f64 = 0.5;
 
 /// `AI_SEARCH`'s shape.
@@ -2563,9 +2565,9 @@ const UNSUPPORTED_END_OF_TURN: &str = "its value is its End of turn (and an Aura
      works from the field alone, so a Taunt or stats to attack or guard with adds nothing it plays for";
 
 /// R5888008: the Tradable cards the AI counts dead in hand until something frees them
-/// (`candidates::frees_held`): Felinors vs Humans #37 Old Grum.
+/// (`candidates::frees_held`): none since Old Grum lost Tradable (R7867003).
 /// Test-pinned: Tradable on each face; every card of its shape is listed or waived (#7209).
-pub const AI_TRADED_UNFREED: &[&str] = &["felinorsvshumans-037"];
+pub const AI_TRADED_UNFREED: &[&str] = &[];
 
 /// #7209: the Tradable cards of `HELD_UNSUPPORTED_WAIVED`'s shape not in `AI_TRADED_UNFREED`, each with why
 /// it is not dead in hand. The AI never reads it; a listing is its own change and ruling.
@@ -4814,9 +4816,16 @@ mod tests {
 
     #[test]
     fn unfreed_coverage_names_a_card_in_neither_list() {
-        coverage_names_each(AI_TRADED_UNFREED, TRADED_UNFREED_WAIVED, |listed, waived| {
-            unlisted_shapes(unfreed_shape, listed, waived)
-        });
+        fn coverage(listed: &[&str], waived: &[(&str, &str)]) {
+            if listed.is_empty() && waived.is_empty() {
+                assert_eq!(unlisted_shapes(unfreed_shape, &[], &[]), Vec::<&str>::new());
+                return;
+            }
+            coverage_names_each(listed, waived, |listed, waived| {
+                unlisted_shapes(unfreed_shape, listed, waived)
+            });
+        }
+        coverage(AI_TRADED_UNFREED, TRADED_UNFREED_WAIVED);
     }
 
     #[test]

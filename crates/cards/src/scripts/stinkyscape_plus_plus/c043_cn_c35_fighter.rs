@@ -1,4 +1,4 @@
-//! SPEC §8.15 S++ #43 CN C35 Fighter (R383, R3543002, R783000, R783002).
+//! SPEC §8.15 S++ #43 CN C35 Fighter (R383, R3543002, R783000, R783002, R767000).
 
 use jackioh_engine::prelude::*;
 
