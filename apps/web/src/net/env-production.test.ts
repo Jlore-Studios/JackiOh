@@ -269,6 +269,8 @@ describe("R1933001 the development lanes' games reach both projects' card statis
     // matches one artifact unpacks it into the path itself.
     expect(daily).not.toContain("pattern: stats-*");
     expect(daily).toContain("work=$RUNNER_TEMP/stats/stats-$site");
+    // The win-rate refresh reads production's development games as production's server does.
+    expect(workflowText("winrates-refresh.yml")).toContain("DEV_TOTALS_URL: https://jackioh.com/stats/dev/");
     for (const site of ["staging", "production"]) {
       expect(daily).toContain(`name: stats-${site}\n          path: \${{ runner.temp }}/stats/stats-${site}\n`);
     }
