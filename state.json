@@ -47162,6 +47162,36 @@
     "8354": {
       "action": "build",
       "asks": [],
+      "decision": {
+        "asked_at": "2026-12-19T23:58:54Z",
+        "assigned": [
+          "jgoetzmann",
+          "MaxGoetzmann"
+        ],
+        "default": 1,
+        "ends": "2026-12-20T23:58:54Z",
+        "hours": 24,
+        "kind": "build",
+        "model": "opus",
+        "options": [
+          {
+            "change": "Keep Easy's generation per PR and prove the Medium and Hard checks per PR on hand-built candidates. Run the Medium and Hard tier \u00d7 family generation, the sweep golden and the acceptance rates in the daily suite (`#[ignore = \"daily: \u2026\"]`). Then tune the dealer (more solution cards on the field, fewer targets) and raise `SOLVER_NODES_MEDIUM`/`_HARD`, which are strawmen, against the daily sweep.",
+            "tradeoff": "The 'a fixed seed generates each tier \u00d7 family' item becomes daily for Medium and Hard. A dealer change that stops Medium or Hard generating shows up a day late."
+          },
+          {
+            "change": "First speed up the solver about tenfold in a separate issue, for example a transposition key cheaper than serializing and hashing the whole state for every node. Then keep all 18 combos per PR as the issue asks.",
+            "tradeoff": "This part waits on solver work, and even ten times faster, Hard's 500k-node solves stay near the CI limit."
+          },
+          {
+            "change": "Narrow Medium and Hard: count 'solution cards' as cards dealt rather than cards the line uses, deal Medium with at most two or three hand cards, and treat end states that differ only by play order as one solution.",
+            "tradeoff": "This changes the issue's tier definitions and the R8353001 key, and makes Medium and Hard puzzles easier than specified."
+          }
+        ],
+        "problem": "The generator, the rating model, the seeds, the serve check and `puzzle gen` are built, and their tests pass. For Easy, a fixed seed already generates a puzzle that the judge solves with its stored line, set at the optimum. Medium and Hard are what I could not finish, and it is not just a matter of more time.\n\nThe solver walks about 2,000 to 3,500 nodes a second in the test profile. Measured: 10.9k nodes take 5.3 s in debug and 3.1 s with the run crate at opt-level 2. A Medium deal of 7 to 9 catalog cards (one probe had 8 in hand and 4 on the field) did not finish its 100k-node search after minutes. Hard's budget is 500k nodes, a few minutes per solve, and a candidate needs two or three solves. Even Easy takes 5 to 40 s per candidate.\n\nThe second problem is uniqueness. The state records play order (`turnLog.costsPaid`, `lastSpell`, `recursion.played`, graveyard order), so two spells cast in either order are two winning end states. Only order-forced lines can pass 'exactly one solution'.\n\nThe acceptance item, every tier \u00d7 goal family generated from a fixed seed in a per-PR test, therefore cannot fit in CI's 8-minute job (CLAUDE.md, CI) at today's solver speed. How to resolve it trades the issue's own definitions against CI time, so a person should choose.",
+        "provider": "claude-3",
+        "question": "How should Medium and Hard generation be proven: per pull request, or in the daily suite?",
+        "why": "it stays within the issue's limits (the budgets and dealer weights are strawmen this part was meant to tune) and keeps CI under its 8-minute cap, while the per-PR tests still hold every rule"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
@@ -47176,6 +47206,7 @@
       "planned_by_id": "claude-3",
       "planned_tier": "strong",
       "provider": "claude-3",
+      "question": "How should Medium and Hard generation be proven: per pull request, or in the daily suite?",
       "queued_at": "2026-12-19T05:39:49Z",
       "requested_by": "jgoetzmann",
       "run_id": "50551151290",
