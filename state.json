@@ -56699,9 +56699,11 @@
         "by": "`claude` (strong)",
         "sha": "f5ea1d03dfa58db161ab04c5cd4176544c496a93"
       },
+      "died": 0,
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-19T01:10:49Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-19T01:33:53Z",
         "family": "claude",
@@ -56711,6 +56713,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- said: Meditative first.\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-8334/e2e/cypress/component/meditative-scenes.cy.tsx\", \"old_string\": \" it(\\\"R3401000 the set holds its 132 entries, 44 of them Ep\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8334; cat .bot-notes.md | head -5; ls spec/rulings/R8190008.md\"}\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-8334/e2e/cypress/component/stats-header.cy.tsx\", \"old_string\": \" it(\\\"R5974000 the view tabs fade where they scroll on, and the \u2026\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-8334/e2e/cypress/component/stats-header.cy.tsx\", \"old_string\": \" it(\\\"R5974000 the view tabs fit a 390 px phone, faded at the en\u2026\n- said: Now the helper (after `first`) and the 320 describe.\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-8334/e2e/cypress/component/stats-header.cy.tsx\", \"old_string\": \"const first = (selector: string): HTMLElement => Cypress.$(selec\u2026\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-8334/e2e/cypress/component/stats-header.cy.tsx\", \"old_string\": \"describe(\\\"R5974000 /stats' header and patch bar at 1280x720 are\u2026\n- said: Now the `NARROW_PHONE` constant beside `PHONES`.\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-8334/e2e/cypress/component/stats-header.cy.tsx\", \"old_string\": \" { width: 390, height: 844 },\\n] as const;\\n/** The most\", \"new_\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8334; printf '\\\\n## State\\\\n\\\\nBuilt: meditative count 133/44/89; stats-header fade test split (390 loop no overflow precondition, new 320x568 case r\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8334; git status --porcelain; grep -n \\\"typecheck\\\" e2e/package.json; pnpm exec eslint e2e/cypress/component/stats-header.cy.tsx e2e/cypress/componen\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8334; pnpm --dir e2e typecheck:component 2>&1 | tail -5; echo tc $?; cargo jackioh spec check 2>&1 | tail -3; cargo jackioh comments check 2>&1 | tai\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8334; git diff --stat; python3 - <<'EOF'\\np='.bot-notes.md'\\ns=open(p).read()\\ns=s.replace(\\\"Next: run both specs, eslint, typecheck, spec check.\\\",\\\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"CI: daily super run failed\"} --> Two tests in the daily **e2e component (1/4)** job were out of date after two intended changes on `main`. Both specs now pass locally; the PR's own CI runs neither of them, so the next daily run is the real confirmation. No pro\u2026"
       },
+      "interruptions": 0,
       "issue": 8334,
       "kind": "review",
       "live": "reviewing",
