@@ -57550,6 +57550,9 @@
       "requested_by": "jgoetzmann-bot",
       "stop_requested": false,
       "suggestion": true
+    },
+    "8412": {
+      "suggestion": true
     }
   },
   "labels_synced": "0aed8839a3551c80",
@@ -84028,13 +84031,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-09T10:36:36Z",
-        "number": 6197,
-        "title": "Patch: a forced-card comparison can deal the card on its Radiant face",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-09T09:15:27Z",
         "number": 6193,
         "title": "Patch: Cast on Discard shares the GIGA-aware room check",
@@ -85424,6 +85420,13 @@
         "at": "2026-12-19T22:42:24Z",
         "number": 8411,
         "title": "Patch: the lesson tests play each lesson's reckless game once, not twice",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-19T22:42:31Z",
+        "number": 8412,
+        "title": "Patch: the client reads the socket refusal and voided-match close codes from the server's config",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
