@@ -102,6 +102,29 @@ mod tests {
     }
 
     #[test]
+    fn r7778004_kept_before_balance_vg_i_the_hand_is_replaced_card_for_card() {
+        crate::under_kept(ID, super::script_before_balance_vg_i(), || {
+            for radiant in [false, true] {
+                let s = played(radiant, json!([FILLER, FILLER, MANA_WELL]), "tracenami-kept");
+                assert_eq!(s.pile(P1, "graveyard").len(), 3, "radiant {radiant}");
+                for card in nonempty(s.hand(P1), "the Traces") {
+                    assert!(card_def(&card.def_id).tags.contains(&Tag::Trace), "{}", card.def_id);
+                    assert_eq!(card.radiant, radiant);
+                }
+                assert_eq!(s.hand(P1).len(), 3, "radiant {radiant}: as many as the hand held");
+            }
+        });
+    }
+
+    #[test]
+    fn r7778004_kept_before_balance_vg_i_an_empty_hand_gains_no_trace() {
+        crate::under_kept(ID, super::script_before_balance_vg_i(), || {
+            let s = played(false, json!([]), "tracenami-kept-empty");
+            assert!(s.hand(P1).is_empty());
+        });
+    }
+
+    #[test]
     fn r8389000_a_full_hand_of_traces_holds_repeats() {
         let pool = crate::query::query_whole(&crate::query::traces()).len();
         let s = played(false, json!([FILLER]), "tracenami-repeats");
