@@ -21,7 +21,8 @@ import { isPicked } from "./ux.ts";
 import { tutorialTestid } from "../../apps/web/src/tutorial/testids.ts";
 import { testid as gameTestid } from "../../apps/web/src/game/contract.ts";
 
-export const PRACTICE_PATH = "/practice";
+/** R8375000: the tutorial's own page, the lesson path, where its lessons play. */
+export const TUTORIAL_PATH = "/tutorial";
 
 /** The module worker loads the engine, card scripts, and AI before its first answer. */
 export const TUTORIAL_BOOT_TIMEOUT = 60_000;
@@ -144,7 +145,7 @@ export function handOf(view: PlayerViewLike): CardLike[] {
 
 export function lessonUrl(lessonId: string): string {
   const params = new URLSearchParams({ lesson: lessonId, pace: "fast" });
-  return `${PRACTICE_PATH}?${params.toString()}`;
+  return `${TUTORIAL_PATH}?${params.toString()}`;
 }
 
 export type TutorialVisit = {

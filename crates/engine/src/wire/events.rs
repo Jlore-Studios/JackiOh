@@ -1881,6 +1881,8 @@ string_union! {
         Fled = "fled",
         /// R1843002: a player fled choosing the other's loss (the card's Radiant face).
         FledDecisive = "fled-decisive",
+        /// R8352001: a puzzle game reached its stop (§17): no winner; the puzzle's goal is read on the state.
+        PuzzleSubmitted = "puzzle-submitted",
     }
 }
 

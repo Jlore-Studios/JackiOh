@@ -15,8 +15,9 @@
 # refresh is due, the refresh says why and this opens nothing. One refresh is open at a time. M #50
 # CN Tech and M+ #2 NA Tech never read this table: they read each game's snapshot (R3049000).
 #
-# It reads production through STATS_DATABASE_URL, the read-only connection string to
-# JackiOh-Production's session pooler (db-size.yml reads it too; docs/repository-secrets.md). With
+# It reads production's live games through STATS_DATABASE_URL, the read-only connection string to
+# JackiOh-Production's session pooler (db-size.yml reads it too; docs/repository-secrets.md), and its
+# development games from the files production serves at /stats/dev/ (R8150003). With
 # no secret set it says so and stops, green. The pull request is pushed and opened with
 # BOT_GITHUB_TOKEN, as patches-ship.yml's are, because one opened with GITHUB_TOKEN starts no
 # workflow and the required checks would never report. From #3049 to #3882 the command it called
@@ -142,6 +143,9 @@ jobs:
         if: ${{ steps.db.outputs.set == 'true' && steps.open.outputs.url == '' }}
         env:
           DATABASE_URL: ${{ secrets.STATS_DATABASE_URL }}
+          # R8150003: production's development games from the files it serves, as its server reads them; the
+          # database holds its live games alone once they are seeded (R8150001).
+          DEV_TOTALS_URL: https://jackioh.com/stats/dev/
         run: '"$RUNNER_TEMP/production-server" stats-cards --window --json > "$RUNNER_TEMP/window.json"'
 
       - name: refresh, when it is due

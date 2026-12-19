@@ -34,6 +34,7 @@ pub mod night_market;
 pub mod papaya;
 pub mod pareto;
 pub mod perfect_hand;
+pub mod puzzle_policy;
 pub mod quests;
 pub mod rotation;
 pub mod scorer;
