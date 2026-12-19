@@ -2136,6 +2136,8 @@ struct ImmutableMark {
     own: bool,
     /// R7619010: whether they do without the "while" ones, which are read again where it ends the step.
     own_fixed: bool,
+    /// R8245000: the card as the step begins, kept only where `own` rests on a "while" keyword alone.
+    while_only: Option<CardInstance>,
     /// R5166001: whether its own keywords keep it Immutable past R78's reset, for a summon or Flicker anew.
     reset_own: bool,
     /// R6158000: its side as the step begins.
@@ -2223,15 +2225,18 @@ fn immutable_step(state: &GameState) -> ImmutableStep {
             crate::zones::reset_instance(&mut fresh);
             let mut kept = crate::layers::card_keywords(state, &fresh);
             kept.extend(crate::layers::conditional_keywords_of(state, &fresh));
+            let own_now = immutable_by_keywords(state, placed.card, &own);
+            let own_fixed = immutable_by_keywords(
+                state,
+                placed.card,
+                &crate::layers::card_keywords(state, placed.card),
+            );
             let mark = ImmutableMark {
                 label: name_of(placed.card),
                 zone,
-                own: immutable_by_keywords(state, placed.card, &own),
-                own_fixed: immutable_by_keywords(
-                    state,
-                    placed.card,
-                    &crate::layers::card_keywords(state, placed.card),
-                ),
+                own: own_now,
+                own_fixed,
+                while_only: (own_now && !own_fixed).then(|| placed.card.clone()),
                 reset_own: immutable_by_keywords(state, &fresh, &kept),
                 side: placed.zone.player(),
                 printed: immutable_by_keywords(
@@ -2305,7 +2310,12 @@ fn immutable_text_findings(
             }
             let Some(worn) = find_instance(after, id).map(|card| mark.stats.put_on(&mark.text.put_on(card)))
             else {
-                return mark.own;
+                // R8245000: a card gone from the state, Immutable only "while", by its "while" keywords read
+                // in `after` where it stood.
+                return match &mark.while_only {
+                    Some(start) => immutable_by_keywords(after, start, &own_keywords(after, start)),
+                    None => mark.own,
+                };
             };
             match judged_keywords(after, &table, &worn, worn.zone.z()) {
                 Some(keywords) => immutable_by_keywords(after, &worn, &keywords),
