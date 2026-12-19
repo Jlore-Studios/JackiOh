@@ -57754,6 +57754,9 @@
       "requested_by": "jgoetzmann-bot",
       "stop_requested": false,
       "suggestion": true
+    },
+    "8422": {
+      "suggestion": true
     }
   },
   "labels_synced": "0aed8839a3551c80",
@@ -84180,13 +84183,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-18T13:55:40Z",
-        "number": 4186,
-        "title": "Patch: strict servers need the two-step code for the dev tools too",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-18T05:22:17Z",
         "number": 4163,
         "title": "Patch: run-sim holds each dungeon curse and the starting Combat artifact to tier-1 win-rate bands",
@@ -85576,6 +85572,13 @@
         "at": "2026-12-19T22:52:41Z",
         "number": 8421,
         "title": "Patch: the 1v1 and Duos fuzz waves print their failing step from one step trace",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-19T22:52:49Z",
+        "number": 8422,
+        "title": "Patch: the tools' unit tests share one scratch folder and scratch git repository, and the classifier's carry the process id",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
