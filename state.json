@@ -83932,7 +83932,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "8410": {
+        "at": "2026-12-19T22:42:08Z",
+        "why": "Confirmed: commandActions() at apps/web/src/routes/commandEntries.ts:50-60 has no Tutorial entry, so the menu misses /tutorial now that R8375000 gave it its own page. The Play hub shows its Tutorial card unconditionally (playModes.ts:161-170). Keep it to one action, the test list and R2118000's Entries."
+      }
+    },
     "auto_approved": [
       "2026-12-17T20:41:12Z",
       "2026-12-17T21:27:42Z",
