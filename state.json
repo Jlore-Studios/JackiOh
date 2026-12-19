@@ -83936,6 +83936,10 @@
       "8410": {
         "at": "2026-12-19T22:42:08Z",
         "why": "Confirmed: commandActions() at apps/web/src/routes/commandEntries.ts:50-60 has no Tutorial entry, so the menu misses /tutorial now that R8375000 gave it its own page. The Play hub shows its Tutorial card unconditionally (playModes.ts:161-170). Keep it to one action, the test list and R2118000's Entries."
+      },
+      "8411": {
+        "at": "2026-12-19T22:42:11Z",
+        "why": "Confirmed: testkit.ts:233 replays the reckless game that the policy loop at :185-197 already plays, and playLesson is deterministic (harness.ts:182-185, now: () => 0, fixed budget). Cache the run on first use, then measure the four files before and after and reweigh them."
       }
     },
     "auto_approved": [
