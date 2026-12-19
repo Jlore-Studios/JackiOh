@@ -16,20 +16,23 @@ fn the_quest(ctx: &EffectContext<'_>) -> Vec<String> {
         .collect()
 }
 
+/// R7781006: "Embark on a quest" (Radiant: a Radiant quest), which S #6 Tylannt's base face does too (R7867000).
+pub(crate) fn embark(radiant: bool) -> Vec<Effect> {
+    vec![
+        summon_random(json_as(json!({
+            "query": crate::query::quests(),
+            "radiant": radiant,
+        }))),
+        for_each_card(ForEachCardArgs {
+            cards: Arc::new(|ctx: &mut EffectContext<'_>| the_quest(ctx)),
+            each: Arc::new(|instance_id: &str| trigger_cry(json_as(json!({ "instanceId": instance_id })))),
+        }),
+    ]
+}
+
 fn face(radiant: bool) -> Script {
     Script {
-        cry: Some(hook(move |_ctx| {
-            vec![
-                summon_random(json_as(json!({
-                    "query": crate::query::quests(),
-                    "radiant": radiant,
-                }))),
-                for_each_card(ForEachCardArgs {
-                    cards: Arc::new(|ctx: &mut EffectContext<'_>| the_quest(ctx)),
-                    each: Arc::new(|instance_id: &str| trigger_cry(json_as(json!({ "instanceId": instance_id })))),
-                }),
-            ]
-        })),
+        cry: Some(hook(move |_ctx| embark(radiant))),
         ..Script::default()
     }
 }

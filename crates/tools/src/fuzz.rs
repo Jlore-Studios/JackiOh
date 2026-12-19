@@ -4952,6 +4952,21 @@ pub(crate) mod tests {
         }
 
         #[test]
+        fn not_run_line_is_one_line_naming_the_seeds() {
+            assert_eq!(
+                not_run_line(&[1, 3]),
+                "  not run (the wave stopped at a stall): 2 seed(s): 1, 3\n"
+            );
+            assert_eq!(
+                not_run_line(&[7]),
+                "  not run (the wave stopped at a stall): 1 seed(s): 7\n"
+            );
+            let line = not_run_line(&[4, 5, 6]);
+            assert_eq!(line.matches('\n').count(), 1, "{line:?}");
+            assert!(line.ends_with('\n'), "{line:?}");
+        }
+
+        #[test]
         fn r679_a_glitch_that_voids_the_match_is_a_real_ending() {
             register_all();
             let _preview = preview_every_set();

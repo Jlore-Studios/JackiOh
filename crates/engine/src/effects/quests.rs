@@ -10,6 +10,11 @@ use crate::subsystems::quests::{
 };
 use crate::zones::{OffFieldZone, move_to_zone, report_graveyard_landing};
 
+/// R7867000 (Stinkyscape #6 Tylannt): whether `player` is on a Quest, holding a card `complete_quests` reaches.
+pub fn on_a_quest(state: &crate::state::GameState, player: crate::wire::PlayerId) -> bool {
+    !crate::subsystems::quests::quests_of(state, player).is_empty()
+}
+
 /// R1854001 (Stinkyscape #6 Tylannt): every Quest card on its controller's side completes its open stage,
 /// noticed at the next state check.
 pub fn complete_quests() -> Effect {

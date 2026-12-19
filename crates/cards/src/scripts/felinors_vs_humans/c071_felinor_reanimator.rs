@@ -2,9 +2,10 @@
 //! At its controller's end of turn (R62): one uniform pick by the match rng (R60), drawn as the effect
 //! resolves, of the Unit cards in its graveyard whose tags hold Felinor (`tags_of`, R923; a Felinor Trap is
 //! no pick), summoned by instance into the leftmost open unit zone (R64), no Cry (R1); a full row summons
-//! nothing and the card stays (R129). Radiant: made Radiant, and only when the graveyard holds no Felinor
-//! Unit does it `summon_random` a Radiant non-token Felinor Unit instead, a full row being no reason to
-//! (R5257002).
+//! nothing and the card stays (R129). Only when the graveyard holds no Felinor Unit does it `summon_random` a
+//! non-token Felinor Unit instead, a full row being no reason to (R5257002; the base face since Stinkyscape++
+//! Balance Changes V, R7867005). Radiant: both are made Radiant. Kept for replays (R767000):
+//! `script_before_balance_v`, whose base face had no fallback.
 
 use jackioh_engine::prelude::*;
 
@@ -22,13 +23,14 @@ fn felinor_units_in_graveyard(state: &GameState, player: PlayerId) -> Vec<String
         .collect()
 }
 
-fn reanimator(radiant: bool) -> Script {
+/// `fallback`: whether an empty graveyard summons a random Felinor Unit (the base face's since R7867005).
+fn reanimator(radiant: bool, fallback: bool) -> Script {
     Script {
         end_of_turn: Some(hook(move |ctx| {
-            if radiant && felinor_units_in_graveyard(&*ctx.state, ctx.controller).is_empty() {
+            if fallback && felinor_units_in_graveyard(&*ctx.state, ctx.controller).is_empty() {
                 return vec![summon_random(json_as(json!({
                     "query": { "type": "Unit", "tags": ["Felinor"] },
-                    "radiant": true,
+                    "radiant": radiant,
                 })))];
             }
             vec![for_each_card(ForEachCardArgs {
@@ -51,8 +53,16 @@ fn reanimator(radiant: bool) -> Script {
 
 pub fn script() -> CardScripts {
     CardScripts {
-        base: reanimator(false),
-        radiant: reanimator(true),
+        base: reanimator(false, true),
+        radiant: reanimator(true, true),
+    }
+}
+
+/// R767000: before Stinkyscape++ Balance Changes V, the base face summoned nothing from an empty graveyard.
+pub fn script_before_balance_v() -> CardScripts {
+    CardScripts {
+        base: reanimator(false, false),
+        radiant: reanimator(true, true),
     }
 }
 
@@ -148,10 +158,35 @@ mod tests {
         }
 
         #[test]
-        fn no_felinor_unit_in_the_graveyard_summons_nothing() {
+        fn r7867005_with_no_felinor_unit_there_it_summons_a_random_felinor_unit() {
             let mut s = board(false, &[], json!([HUMAN, GROOM_SHROOM]));
             s.end_turn();
-            assert!(summoned(&s).is_empty());
+            let units = nonempty(summoned(&s), "the Felinor it summoned");
+            assert_eq!(units.len(), 1);
+            for unit in &units {
+                let def = def_of(Some(s.state()), &unit.def_id);
+                assert_eq!(def.type_, CardType::Unit);
+                assert!(def.tags.contains(&Tag::Felinor), "{} is a Felinor", def.id);
+                assert!(!def.token, "{} is no token", def.id);
+                assert!(!unit.radiant, "the base face's is not Radiant");
+            }
+            assert_eq!(s.pile(P1, "graveyard").len(), 2, "the graveyard is untouched");
+        }
+
+        #[test]
+        fn r7867005_a_full_row_is_no_reason_for_the_fallback() {
+            let mut s = board(false, &[VANILLA, VANILLA, VANILLA, VANILLA], json!([HUMAN]));
+            s.end_turn();
+            assert!(summoned(&s).is_empty(), "no zone, and nothing replaces it");
+        }
+
+        #[test]
+        fn r767000_kept_before_balance_v_no_felinor_unit_in_the_graveyard_summons_nothing() {
+            crate::under_kept(ID, super::super::script_before_balance_v(), || {
+                let mut s = board(false, &[], json!([HUMAN, GROOM_SHROOM]));
+                s.end_turn();
+                assert!(summoned(&s).is_empty());
+            });
         }
 
         #[test]

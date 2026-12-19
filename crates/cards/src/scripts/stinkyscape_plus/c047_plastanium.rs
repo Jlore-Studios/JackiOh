@@ -1,8 +1,11 @@
 //! SPEC §8.12 S+ #47 Plastanium (§6.1, §6.3; R81, R1420, R3535000, R3547000, R656, R767000).
 //! A declared target, any Unit (R81, R3547000), then `buff` of health alone (current and maximum, as
-//! Fortify's) and `grant_keyword` Divine Shield, which restores a spent shield.
+//! Fortify's) and `grant_keyword` Divine Shield, which restores a spent shield. Disenchant is catalog data
+//! (R7760020); Disenchanted, the same go to a random Unit in the deck (R7867001).
 
 use jackioh_engine::prelude::*;
+
+use crate::minerals::{MineralEffects, chosen, disenchant_cast};
 
 pub const ID: &str = "stinkyscapeplus-047";
 
@@ -12,21 +15,38 @@ fn targets() -> Vec<TargetDecl> {
     vec![TargetDecl { aim: Some(TargetAim::Help), ..TargetDecl::target(1, 1, json!({ "side": "any", "of": ["unit"] })) }]
 }
 
-fn plastanium() -> Script {
+fn effects() -> MineralEffects {
+    Arc::new(|ctx, target, _in_deck| {
+        vec![
+            buff(json_as(json!({ "target": target, "health": param(ctx, "health") }))),
+            grant_keyword(json_as(json!({ "target": target, "keyword": { "kind": "Divine Shield" } }))),
+        ]
+    })
+}
+
+/// `disenchant` false: through Stinkyscape++ Balance Changes V (R767000).
+fn plastanium(disenchant: bool) -> Script {
     Script {
         targets: targets(),
-        cry: Some(hook(|ctx| {
-            vec![
-                buff(json_as(json!({ "target": { "of": "chosen" }, "health": param(&*ctx, "health") }))),
-                grant_keyword(json_as(json!({ "target": { "of": "chosen" }, "keyword": { "kind": "Divine Shield" } }))),
-            ]
-        })),
+        cry: Some(hook(|ctx| effects()(&*ctx, chosen(), false))),
+        graveyard_triggers: if disenchant {
+            vec![disenchant_cast("splus-047-disenchanted", effects())]
+        } else {
+            Vec::new()
+        },
         ..Script::default()
     }
 }
 
 pub fn script() -> CardScripts {
-    let base = plastanium();
+    let base = plastanium(true);
+    let radiant = base.clone();
+    CardScripts { base, radiant }
+}
+
+/// R767000: before Stinkyscape++ Balance Changes V gave it Disenchant.
+pub fn script_before_balance_v() -> CardScripts {
+    let base = plastanium(false);
     let radiant = base.clone();
     CardScripts { base, radiant }
 }
@@ -34,7 +54,7 @@ pub fn script() -> CardScripts {
 /// R767000: before the help aim shipped the target declared no aim.
 pub fn script_before_help_aim() -> CardScripts {
     let old = vec![TargetDecl::target(1, 1, json!({ "side": "any", "of": ["unit"] }))];
-    let now = script();
+    let now = script_before_balance_v();
     CardScripts {
         base: Script { targets: old.clone(), ..now.base },
         radiant: Script { targets: old, ..now.radiant },
@@ -199,6 +219,34 @@ mod tests {
                 assert_eq!(s.stats(&theirs).max_health, 4, "the caster's own Unit takes no buff");
                 assert_eq!(keyword_count(&s, &theirs, KeywordKind::DivineShield), 0);
             });
+        }
+    }
+
+    mod disenchant {
+        use super::*;
+        use crate::minerals::testing::{disenchanted, granted_kinds, no_unit_changes_nothing, one_unit_deck, the_deck_unit};
+
+        fn gains(radiant: bool, health: i32) {
+            let s = disenchanted(super::super::ID, radiant, one_unit_deck());
+            let unit = the_deck_unit(&s);
+            assert_eq!((unit.buffs.attack, unit.buffs.health), (0, health), "radiant {radiant}");
+            assert_eq!(granted_kinds(&unit), [KeywordKind::DivineShield], "radiant {radiant}");
+        }
+
+        #[test]
+        fn r7867001_base_a_random_unit_in_the_deck_gains_2_health_and_divine_shield() {
+            gains(false, 2);
+        }
+
+        #[test]
+        fn r7867001_radiant_a_random_unit_in_the_deck_gains_6_health_and_divine_shield() {
+            gains(true, 6);
+        }
+
+        #[test]
+        fn r7867001_with_no_unit_in_the_deck_nothing_happens() {
+            no_unit_changes_nothing(super::super::ID, false);
+            no_unit_changes_nothing(super::super::ID, true);
         }
     }
 }

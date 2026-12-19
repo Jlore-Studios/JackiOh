@@ -567,18 +567,24 @@ fn complete_open_on(sink: &mut EngineSink<'_>, card_id: &str) {
     }
 }
 
-/// R1854001 (Stinkyscape #6 Tylannt): `player`'s face-up Quest-tagged quest cards, in lane order.
-pub(crate) fn complete_quests_of(sink: &mut EngineSink<'_>, player: PlayerId) {
-    let cards: Vec<String> = quest_cards_in_order(sink.state)
+/// R1854001 (Stinkyscape #6 Tylannt): `player`'s face-up Quest-tagged quest cards acting on the field, in
+/// lane order: the Quests `player` is on (R7867000).
+pub fn quests_of(state: &GameState, player: PlayerId) -> Vec<String> {
+    quest_cards_in_order(state)
         .into_iter()
         .filter(|card| {
             card.controller == player
-                && crate::zones::acts_on_field(sink.state, card)
-                && !crate::preview::is_face_down(sink.state, card)
-                && crate::query::tags_of(sink.state, card).contains(&Tag::Quest)
+                && crate::zones::acts_on_field(state, card)
+                && !crate::preview::is_face_down(state, card)
+                && crate::query::tags_of(state, card).contains(&Tag::Quest)
         })
         .map(|card| card.id)
-        .collect();
+        .collect()
+}
+
+/// R1854001: each of `quests_of(player)` completes what it has open.
+pub(crate) fn complete_quests_of(sink: &mut EngineSink<'_>, player: PlayerId) {
+    let cards = quests_of(sink.state, player);
     for id in cards {
         complete_open_on(sink, &id);
     }

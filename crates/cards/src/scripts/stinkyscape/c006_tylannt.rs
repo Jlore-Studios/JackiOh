@@ -4,7 +4,10 @@
 //! order, staged or not, each reward given at the next state check; the opponent's Quests and untagged
 //! cards are passed by. R1873000: the Radiant face first summons S #7 into the leftmost open backrow
 //! zone (R64), naming it, so its Cry runs there (R411; a face-up Field Spell's Cry triggers as a Unit's,
-//! R1873003), and its first stage is then completed with the rest.
+//! R1873003), and its first stage is then completed with the rest. R7867000: the base face's controller on no
+//! Quest (`on_a_quest`: none of the cards `complete_quests` reaches) first embarks on one as VG #122 does
+//! (R7781006), whose first stage is then completed with the rest. Kept for replays (R767000):
+//! `script_before_balance_v`.
 
 use jackioh_engine::prelude::*;
 
@@ -26,18 +29,39 @@ fn heist_cry() -> Effect {
     })
 }
 
+fn radiant() -> Script {
+    Script {
+        cry: Some(hook(|_ctx| vec![summon(json_as(json!({ "defId": HEIST }))), heist_cry(), complete_quests()])),
+        ..Script::default()
+    }
+}
+
 pub fn script() -> CardScripts {
+    CardScripts {
+        base: Script {
+            cry: Some(hook(|ctx| {
+                let mut effects = if on_a_quest(&*ctx.state, ctx.controller) {
+                    Vec::new()
+                } else {
+                    crate::scripts::vainglorious::c122_questing_adventurer::embark(false)
+                };
+                effects.push(complete_quests());
+                effects
+            })),
+            ..Script::default()
+        },
+        radiant: radiant(),
+    }
+}
+
+/// R767000: before Stinkyscape++ Balance Changes V, the base face embarked on nothing.
+pub fn script_before_balance_v() -> CardScripts {
     CardScripts {
         base: Script {
             cry: Some(hook(|_ctx| vec![complete_quests()])),
             ..Script::default()
         },
-        radiant: Script {
-            cry: Some(hook(|_ctx| {
-                vec![summon(json_as(json!({ "defId": HEIST }))), heist_cry(), complete_quests()]
-            })),
-            ..Script::default()
-        },
+        radiant: radiant(),
     }
 }
 
@@ -276,5 +300,50 @@ mod tests {
             .filter(|card| card.def_id == HEIST)
             .count();
         assert_eq!(heists, 1);
+    }
+
+    /// p1's Quest-tagged cards on the field.
+    fn quests(s: &Scenario) -> Vec<CardInstance> {
+        subsystems::quests_of(s.state(), P1).into_iter().map(|id| s.card(id.as_str()).clone()).collect()
+    }
+
+    #[test]
+    fn r7867000_on_no_quest_the_base_face_embarks_on_one_then_completes_its_open_stage() {
+        for n in 0..6 {
+            let mut s = holding(&format!("tylannt-embark-{n}"), json!([ID]));
+            assert!(!on_a_quest(s.state(), P1));
+            s.play(ID, json!({ "zone": 1 }));
+            let quests = quests(&s);
+            assert_eq!(quests.len(), 1, "one Quest embarked on");
+            let quest = &quests[0];
+            assert!(tags_of(s.state(), quest).contains(&Tag::Quest));
+            assert!(!quest.radiant, "the base face's quest is not Radiant");
+            assert!(!completed(s.events(), &quest.id).is_empty(), "{}: its open stage completed", quest.def_id);
+        }
+    }
+
+    #[test]
+    fn r7867000_on_a_quest_it_embarks_on_none() {
+        let mut s = heists(false, "tylannt-on-one");
+        assert!(on_a_quest(s.state(), P1));
+        s.play(ID, json!({ "zone": 1 }));
+        assert_eq!(quests(&s).len(), 1, "no second Quest");
+        assert_eq!(stage_of(&s, P1, 1), Some(2));
+    }
+
+    #[test]
+    fn r7867000_radiant_on_no_quest_summons_only_the_greatest_heist() {
+        let mut s = holding("tylannt-radiant-embark", json!([card_spec(ID, true)]));
+        s.play(ID, json!({ "zone": 1 }));
+        assert_eq!(def_ids(&quests(&s)), vec![HEIST.to_string()]);
+    }
+
+    #[test]
+    fn r767000_kept_before_balance_v_the_base_face_embarks_on_nothing() {
+        crate::under_kept(ID, script_before_balance_v(), || {
+            let mut s = holding("tylannt-kept", json!([ID]));
+            s.play(ID, json!({ "zone": 1 }));
+            assert!(quests(&s).is_empty());
+        });
     }
 }
