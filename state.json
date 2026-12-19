@@ -57622,7 +57622,16 @@
       "failures": 0,
       "feedback_since": "2026-12-19T16:30:35Z",
       "issue": 8396,
-      "kind": "revise"
+      "kind": "revise",
+      "votes": {
+        "approvals": [],
+        "builder": "claude",
+        "built_by": "claude-3",
+        "rejections": [],
+        "reviews": [],
+        "sha": "188a806334459827a2fb3e80480d9f6c68df4182",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "0aed8839a3551c80",
