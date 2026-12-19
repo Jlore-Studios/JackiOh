@@ -568,7 +568,8 @@ async fn r8150005_the_migration_deletes_every_development_row_and_keeps_the_live
         .expect("the store folds");
     insert(&db, &day("v0.2.5", 2)).await;
     insert(&db, &live_games("v0.2.4", 4)).await;
-    let live = exported(&db, GameSource::Live).await;
+    // The batches are no source's: every export holds them all, and 0122 empties them.
+    let live = StatsRows { batches: IndexMap::new(), ..exported(&db, GameSource::Live).await };
     let dev = exported(&db, GameSource::Dev).await;
     assert!(!live.totals.cards.is_empty(), "live games to keep");
     assert!(
