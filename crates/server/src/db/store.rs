@@ -904,7 +904,7 @@ impl CardRows {
             && match self {
                 CardRows::Merged => true,
                 CardRows::Filed(filing) => filing.patches().is_none(),
-                CardRows::Folds(folds) => folds.every_patch,
+                CardRows::Folds(folds) => folds.every_patch(),
                 CardRows::All | CardRows::None => false,
             }
     }
@@ -974,13 +974,21 @@ pub struct CardFolds {
     pub shared: Vec<(usize, usize)>,
     pub families: IndexMap<String, Vec<(usize, usize)>>,
     pub cards: IndexMap<String, Vec<(usize, usize)>>,
-    /// Every patch read (`CardRows::reads_rollups`), not those spanned.
-    pub every_patch: bool,
+    /// With the play versions folded in, every patch is read (`CardRows::reads_rollups`), not those spanned,
+    /// and only these cards kept (SPEC §11 R8340000).
+    pub plays: Option<IndexSet<String>>,
 }
 
 impl CardFolds {
+    pub fn every_patch(&self) -> bool {
+        self.plays.is_some()
+    }
+
     /// Where a total filed under `patch` is kept.
     pub fn file<'a>(&'a self, patch: &'a str, card: &str) -> Option<&'a str> {
+        if self.plays.as_ref().is_some_and(|plays| !plays.contains(card)) {
+            return None;
+        }
         if self.also_kept.iter().any(|kept| kept == patch) {
             return Some(patch);
         }
@@ -1001,7 +1009,7 @@ impl CardFolds {
 
     /// R5174000: the patches spanned and `also_kept`, unless every patch is read.
     pub fn patches(&self) -> Option<Vec<String>> {
-        if self.every_patch {
+        if self.every_patch() {
             return None;
         }
         let spans = self.shared.iter().chain(self.families.values().flatten());

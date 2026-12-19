@@ -699,7 +699,9 @@ each under its first version (`api::stats::window_folds`, `CardRows::Folds`, R77
 any other patch reads its own two windows folded the same way when asked, and the play rates keep one
 total per card and key. Only the play versions' table and the Hall of Fame read every version's rows, each
 deck card's held as one total per play version cut at the newest major and the build's windows, and only
-when asked (R5174000, R7748000). Each other patch's window is kept beside the snapshot with each card's
+when asked (R5174000, R7748000). That snapshot keeps the cards with play versions alone (`CardFolds::plays`),
+dropping the created tokens' rows that are most of the table, in a cell of its own beside the build's,
+kept on its own time, and never cut for the cards (R8340000). Each other patch's window is kept beside the snapshot with each card's
 Decisiveness worked out when it is cut and its turn rows let go, and those windows weigh at most
 `CARD_STATS_KEPT_WINDOWS_BYTES` together, by their JSON's bytes; past it the one kept longest ago goes, to be
 cut again when next read (R8053000). After each load of the totals the server hands what it let go back to
@@ -1821,6 +1823,7 @@ cargo test -p jackioh-server --test server actor::    # one area of the general 
 cargo test -p jackioh-server --test server_store store::   # the store suite, on the in-memory store
 cargo test -p jackioh-server --test stats_memory           # what one kept card total costs, heap included (#5129)
 cargo test -p jackioh-server --test stats_memory_sequence  # the card statistics' memory on a production-sized store (#8053)
+cargo test -p jackioh-server --test stats_memory_versions  # the play versions' load's memory beside production's created tokens (#8340)
 sh crates/server/tests/sql/run.sh                     # schema, RLS and trigger invariants (Docker)
 sh crates/server/tests/db/run.sh                      # the store contract against Postgres (Docker; KEEP_DB=1 keeps it; DB_SHARDS=n databases at once, 3 by default)
 sh crates/server/tests/deploy/rehearse.sh             # the container's boot rehearsed: the image, a non-superuser migration, a production boot (Docker)
@@ -1837,7 +1840,11 @@ heap included, to a budget, and the count would slow every other test in the bin
 `tests/stats_memory_sequence.rs` (#8053), one test, whose allocator counts every thread's bytes, as the loads
 cross threads: it seeds about 630,000 card totals into the fake store, reads what the bot's card-sets reader
 and a `/stats` reader read, and holds what the statistics hold and peak at above the store under
-`CARD_STATS_MEMORY_BUDGET_BYTES`. The fake store shares its statistics totals with a transaction's snapshot
+`CARD_STATS_MEMORY_BUDGET_BYTES`. `tests/stats_memory_versions.rs` (#8340), one test likewise, seeds the
+same store and production's created tokens beside it, about 576,000 more card totals, and holds what the
+play versions' tables and the Hall of Fame hold and peak at under the same budget, their answers the same as
+with no token; both seed through `tests/support/stats_fixture.rs`, which holds the counting allocator. The
+fake store shares its statistics totals with a transaction's snapshot
 (`Arc`), and its load files each row as it reads it, as Postgres does, so neither copies the table. CI's four
 server groups split the suite by test name (.github/ci/rust-test.toml says how), so only
 the lib and `server` hold tests whose path has `api::`, and only `server` ones with `api::practice::`.
