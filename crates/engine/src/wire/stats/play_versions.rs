@@ -1696,7 +1696,6 @@ mod tests {
                     adjusted.map(|(_, (_, high))| high)
                 )
             );
-            // Not the deck field's reading.
             assert_ne!(adjusted, held_adjusted(&made, &table.field), "{}", row.id);
             assert!(row.tier.is_some(), "{}", row.id);
             // R4552002: its Decisiveness the Cards tab's Created reading, on one baseline.
