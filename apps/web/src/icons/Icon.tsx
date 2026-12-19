@@ -11,6 +11,8 @@ export type IconName =
   | "crown"
   | "skull"
   | "flag"
+  // R8394000: Durability on the board (cards/BoardMarks.tsx).
+  | "tools"
   // R7325000: the toasts' kind marks (toast/Toast.tsx).
   | "swords"
   | "door"
@@ -48,6 +50,8 @@ function IconPath({ name }: { name: IconName }): ReactElement {
           <path d="M6 7.5v.01M10 7.5v.01M6.5 13v-1.5M9.5 13v-1.5" />
         </>
       );
+    case "tools":
+      return <path d="M3 13L11 5M3.5 5.5l2-2 3 3M13 13L5 5M10.5 2.5a2.5 2.5 0 0 1 3 3" />;
     case "flag":
       return <path d="M3.5 2v12M3.5 3h8.5l-2 3.5 2 3.5h-8.5" />;
     case "swords":

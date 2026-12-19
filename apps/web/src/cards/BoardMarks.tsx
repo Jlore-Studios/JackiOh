@@ -5,6 +5,7 @@ import type { ReactElement } from "react";
 import type { Keyword } from "@jackioh/shared";
 
 import { formatNumber, t } from "../i18n/i18n.ts";
+import { Icon } from "../icons/Icon.tsx";
 
 /** The Durability left, from the card's keywords (R5236031); null without. */
 export function durabilityOf(keywords: readonly Keyword[]): { keyword: Keyword; left: number } | null {
@@ -39,12 +40,12 @@ export function BoardMarks({ hasDeath, durability, durabilityWords }: BoardMarks
     <span className="board-marks">
       {hasDeath && (
         <span className="board-mark" data-mark="death" role="img" aria-label={t("Death")} title={t("Death")}>
-          <span aria-hidden="true">☠</span>
+          <Icon name="skull" />
         </span>
       )}
       {durability !== null && (
         <span className="board-mark" data-mark="durability" data-n={durability} role="img" aria-label={durabilityLabel} title={durabilityLabel}>
-          <span aria-hidden="true">⚒</span>
+          <Icon name="tools" />
           <span aria-hidden="true" className="board-mark-n">
             {formatNumber(durability)}
           </span>

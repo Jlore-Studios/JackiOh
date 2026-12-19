@@ -2493,8 +2493,8 @@
   display: flex;
   flex-direction: column;
   align-items: flex-end;
-  gap: max(1px, 0.6cqmin);
-  font-size: max(8px, 9cqmin);
+  gap: var(--space-1);
+  font-size: max(var(--type-2xs), 9cqmin);
   line-height: 1;
   pointer-events: none;
 }
@@ -2511,18 +2511,17 @@
   align-items: center;
   gap: 0.15em;
   min-width: 2.1em;
-  padding: max(1.5px, 0.8cqmin) max(2.5px, 1.4cqmin);
-  border: 1px solid #e8ecf8;
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--pal-slate-100);
   border-radius: var(--radius-card-chip);
-  background: #20242f;
-  color: #e8ecf8;
-  font-variant-numeric: tabular-nums;
+  background: var(--pal-slate-900);
+  color: var(--pal-slate-100);
   font-weight: 800;
   white-space: nowrap;
 }
 
 :is(.cf, .field-badges) .board-mark[data-mark="durability"] {
-  background: #3a4252;
+  background: var(--pal-slate-700);
 }
 
 /* One chip per keyword, each in its own color, so "RU" and "LS" read apart at a glance. */
