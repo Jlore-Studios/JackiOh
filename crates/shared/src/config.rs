@@ -126,6 +126,27 @@ pub const BOT_GAME_MALFORMED_MAX: u32 = 20;
 pub const BOT_HOUR_REFUSALS_MAX: u32 = 200;
 /// R7860010: the most queue joins left in one hour.
 pub const BOT_HOUR_QUEUE_CHURN_MAX: u32 = 60;
+// SPEC §9.14, The qualifier and The Bot Arena (#7861): `bot_arena`'s numbers.
+/// R7861001: the qualifier wins that qualify a token.
+pub const BOT_QUALIFY_MIN_WINS: u32 = 3;
+/// R7861001: the qualifier games the bar reads.
+pub const BOT_QUALIFY_GAMES: usize = 10;
+/// R7861003: the strength (`BOT_STRENGTHS`' index, weakest first) a qualifier's house bot plays at.
+pub const BOT_QUALIFY_STRENGTH: usize = 0;
+/// R7861005: how long an arena ticket waits before a house bot fills the seat.
+pub const BOT_ARENA_WAIT_MS: i64 = 30_000;
+/// R7861005: the widest arena rating gap two tokens are paired across.
+pub const BOT_ARENA_PAIR_GAP: f64 = 300.0;
+/// R7861006: the most qualifier and arena games one account holds at once.
+pub const BOT_ARENA_CONCURRENT_MAX: u32 = 3;
+/// R7861006: the most qualifier and arena games one account starts in a UTC day.
+pub const BOT_ARENA_GAMES_PER_DAY: u32 = 200;
+/// R7861007: the deviation of a house bot's fixed arena rating (its strength's seed rating).
+pub const BOT_ARENA_HOUSE_DEVIATION: f64 = 50.0;
+/// R7861009: the most tokens the public arena leaderboard lists.
+pub const ARENA_LEADERBOARD_SIZE: usize = 100;
+/// A UTC day, in ms, as `BOT_ARENA_GAMES_PER_DAY` counts it.
+pub const BOT_ARENA_DAY_MS: i64 = 24 * 60 * MS_PER_MINUTE;
 
 /// SPEC §11 R738: the least time between two `aim` frames relayed for one seat. Faster aims are
 /// coalesced, never queued: the newest waits out the interval and goes alone, so the opponent's arrow ends

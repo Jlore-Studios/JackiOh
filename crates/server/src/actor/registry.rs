@@ -30,7 +30,7 @@ use crate::actor::telemetry;
 use crate::actor::ws_server::Socket;
 use crate::api::http::{ApiError, ApiErrorCode, lock};
 use crate::app::{App, now_ms};
-use crate::bot_api::seat::{SeatDriver, seat_refusal};
+use crate::bot_api::seat::{SeatDriver, SeatGame, seat_refusal};
 use crate::bug_reports::{Finding, FoundIn, refused_rows};
 use crate::config::{GLITCH_BOARDS_SAMPLED, MATCH_CEILING_MINUTES};
 use crate::db::store::{
@@ -187,9 +187,10 @@ pub(crate) fn pinned_for(match_row: &MatchRow) -> engine::Pinned {
 }
 
 /// R1452: the ladder bot at each home seat, or none; read inside the caller's transaction, so `start` and
-/// `rebuild` read the same seats.
+/// `rebuild` read the same seats. R7861003: a qualifier's house bot plays at `BOT_QUALIFY_STRENGTH`.
 async fn bots_of(
     t: &mut Tx<'_>,
+    match_id: &str,
     players: &(String, String),
 ) -> Result<PerPlayer<Option<BotRow>>, StoreError> {
     let profiles = t
@@ -204,10 +205,15 @@ async fn bots_of(
         return Ok(PerPlayer::new(None, None));
     }
     let bots = t.bots_list().await?;
+    let strength = crate::bot_api::arena::house_strength(t, match_id).await?;
     let bot = |id: &str| {
         is_bot(id)
             .then(|| bots.iter().find(|bot| bot.profile_id == id).cloned())
             .flatten()
+            .map(|mut bot| {
+                bot.strength = strength.unwrap_or(bot.strength);
+                bot
+            })
     };
     Ok(PerPlayer::new(bot(&players.0), bot(&players.1)))
 }
@@ -256,7 +262,7 @@ pub(crate) async fn prepare_match(
             Some(mode) => Some(mode),
             None => t.matches_mode_of(&input.match_id).await?,
         };
-        let bots = bots_of(&mut t, &players).await?;
+        let bots = bots_of(&mut t, &input.match_id, &players).await?;
         // R1834002: what each loadout freezes from; R1834005: a bot's from its own row.
         let picks = (
             read_seat_picks(&mut t, &first.profile_id, bots.p1.as_ref()).await?,
@@ -437,7 +443,7 @@ impl Registry {
             let log = t.matches_actions(match_id).await?;
             let mode = t.matches_mode_of(match_id).await?;
             let bots = match &match_row {
-                Some(row) => bots_of(&mut t, &row.players).await?,
+                Some(row) => bots_of(&mut t, match_id, &row.players).await?,
                 None => PerPlayer::new(None, None),
             };
             // #1169: the checkpoint the last drain or (#4224) periodic write stored.
@@ -692,13 +698,25 @@ impl Registry {
                 "no such match",
             )));
         };
+        // R7861010: a token's seat in a qualifier or arena match is the one token's its row names.
+        let game = match driver.token_id() {
+            Some(_) => {
+                let arena = one_tx!(app.db, |t| t.bot_arena_matches_get(match_id).await?)
+                    .map_err(|error| AttachError::Api(ApiError::from(error)))?;
+                match arena {
+                    Some(row) => SeatGame::Arena {
+                        kind: row.kind,
+                        token_id: row.seat(seat).map(|held| held.token_id.clone()),
+                    },
+                    None if actor.ranked() => SeatGame::Ranked,
+                    None => SeatGame::Other,
+                }
+            }
+            None if actor.ranked() => SeatGame::Ranked,
+            None => SeatGame::Other,
+        };
         // R7859004.
-        if let Some(reason) = seat_refusal(
-            &driver,
-            actor.automated(seat),
-            actor.ranked(),
-            actor.vs_person(seat),
-        ) {
+        if let Some(reason) = seat_refusal(&driver, actor.automated(seat), &game, actor.vs_person(seat)) {
             // R7860010: a token's refused seat counts in its hour.
             if let Some(token_id) = driver.token_id() {
                 app.bot_tally.note_refusal(token_id, crate::api::http::now_ms());

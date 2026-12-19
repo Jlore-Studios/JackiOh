@@ -15,7 +15,7 @@ use crate::support::store::{Account, fake, uuid};
 
 /// Every route a bot scope may reach (#7857's allowed list as part 1 builds it, and part 3's standing
 /// read, R7860020), method and path.
-const BOT_ROUTES: [(&str, &str); 11] = [
+const BOT_ROUTES: [(&str, &str); 17] = [
     ("GET", "/api/bot/v1/me"),
     ("GET", "/api/bot/v1/collection"),
     ("GET", "/api/bot/v1/wallet"),
@@ -27,6 +27,13 @@ const BOT_ROUTES: [(&str, &str); 11] = [
     ("PUT", "/api/bot/v1/trios/:id"),
     ("POST", "/api/bot/v1/packs/open"),
     ("GET", "/api/bot/v1/standing"),
+    // #7861: the qualifier and the Bot Arena (`api/bot_arena.rs`).
+    ("POST", "/api/bot/v1/qualify"),
+    ("GET", "/api/bot/v1/qualify"),
+    ("POST", "/api/bot/v1/arena/queue"),
+    ("GET", "/api/bot/v1/arena/queue"),
+    ("DELETE", "/api/bot/v1/arena/queue"),
+    ("GET", "/api/bot/v1/arena/rating"),
 ];
 
 /// What no bot token may ever reach: email, password, username, second factor, deletion, tokens, friend

@@ -1,5 +1,6 @@
 //! `src/bot_conduct.rs` (SPEC §9.14, Conduct): each signal's breach and the count just under it.
 
+use jackioh_shared::bot_arena::qualifier_progress;
 use jackioh_shared::bot_conduct::{
     BotPlayMode, BotStanding, ConductLevel, ConductSignal, GameConduct, GameEnding, HourCounts, admits,
     lapse, readings, standing, suspension_ms,
@@ -9,7 +10,7 @@ use jackioh_shared::config::{
     BOT_CONDUCT_MIN_GAMES, BOT_CONDUCT_MIN_PERSON_GAMES, BOT_CONDUCT_WINDOW_GAMES,
     BOT_EARLY_CONCEDE_BREACH_PERMILLE, BOT_EARLY_CONCEDE_TURN, BOT_GAME_MALFORMED_MAX, BOT_GAME_REFUSED_MAX,
     BOT_GAME_TOO_FAST_MAX, BOT_HOUR_QUEUE_CHURN_MAX, BOT_HOUR_REFUSALS_MAX, BOT_IDLE_TURNS_BREACH_PERMILLE,
-    BOT_OBJECTION_BREACH_PERMILLE, BOT_REFUSED_BREACH_PERMILLE, BOT_STRIKES_TO_REVIEW,
+    BOT_OBJECTION_BREACH_PERMILLE, BOT_QUALIFY_MIN_WINS, BOT_REFUSED_BREACH_PERMILLE, BOT_STRIKES_TO_REVIEW,
     BOT_SUSPENSION_BASE_MS, BOT_THROTTLE_CLEAN_GAMES, BOT_THROTTLED_GAMES_PER_HOUR,
     BOT_TOO_FAST_BREACH_PERMILLE,
 };
@@ -222,7 +223,9 @@ fn r7860011_no_soft_judgement_before_the_minimum_sample_but_hard_limits_apply() 
     );
     assert_eq!(next(&few, BotStanding::Probation), BotStanding::Probation);
     assert_eq!(next(&few, BotStanding::Good), BotStanding::Good);
-    assert_eq!(next(&stalling(BOT_CONDUCT_MIN_GAMES), BotStanding::Probation), BotStanding::Throttled);
+    assert_eq!(next(&stalling(BOT_CONDUCT_MIN_GAMES), BotStanding::Good), BotStanding::Throttled);
+    // R7861000: no share moves probation.
+    assert_eq!(next(&stalling(BOT_CONDUCT_MIN_GAMES), BotStanding::Probation), BotStanding::Probation);
     let flooding = games(BOT_CONDUCT_MIN_GAMES - 1, |i, game| {
         if i == 0 {
             game.malformed = BOT_GAME_MALFORMED_MAX + 1;
@@ -241,12 +244,13 @@ fn r7860012_each_standing_transition() {
     let watched = games(BOT_CONDUCT_MIN_GAMES, |_, game| game.clock_turns = 2);
     let breached = games(BOT_CONDUCT_MIN_GAMES, |_, game| game.clock_turns = 4);
     let hard = games(1, |_, game| game.malformed = BOT_GAME_MALFORMED_MAX + 1);
-    assert_eq!(next(&clean_games, BotStanding::Probation), BotStanding::Good);
+    // R7861000: probation leaves only by qualifying (`bot_arena`) or a strike.
+    assert_eq!(next(&clean_games, BotStanding::Probation), BotStanding::Probation);
     assert_eq!(next(&watched, BotStanding::Good), BotStanding::Watch);
     assert_eq!(next(&clean_games, BotStanding::Watch), BotStanding::Good);
     assert_eq!(next(&breached, BotStanding::Good), BotStanding::Throttled);
     assert_eq!(next(&breached, BotStanding::Watch), BotStanding::Throttled);
-    assert_eq!(next(&breached, BotStanding::Probation), BotStanding::Throttled);
+    assert_eq!(next(&breached, BotStanding::Probation), BotStanding::Probation);
     let throttled = standing(&breached, &quiet(), BotStanding::Throttled, 0);
     assert_eq!(throttled.standing, BotStanding::Suspended, "a breach while throttled");
     assert_eq!(throttled.strikes, 1);
@@ -351,7 +355,7 @@ fn r7860016_losing_every_game_legally_and_in_time_stays_good() {
             if i % 3 == 0 { BOT_EARLY_CONCEDE_TURN + 4 } else { BOT_EARLY_CONCEDE_TURN + (i as u32 % 12) };
         game.vs_person = i % 2 == 0;
     });
-    let decision = standing(&window, &quiet(), BotStanding::Probation, 0);
+    let decision = standing(&window, &quiet(), BotStanding::Good, 0);
     assert_eq!(decision.standing, BotStanding::Good);
     assert!(decision.reasons.is_empty());
     assert_eq!(next(&window, BotStanding::Good), BotStanding::Good);
@@ -360,10 +364,14 @@ fn r7860016_losing_every_game_legally_and_in_time_stays_good() {
 
 #[test]
 fn r7860017_what_each_standing_admits() {
-    for open in [BotStanding::Probation, BotStanding::Good, BotStanding::Watch] {
+    for open in [BotStanding::Good, BotStanding::Watch] {
         assert_eq!(admits(open, BotPlayMode::Human, 100), Ok(()));
         assert_eq!(admits(open, BotPlayMode::Arena, 100), Ok(()));
     }
+    // R7861000: probation plays only the qualifier.
+    assert!(admits(BotStanding::Probation, BotPlayMode::Human, 0).is_err());
+    assert!(admits(BotStanding::Probation, BotPlayMode::Arena, 0).is_err());
+    assert_eq!(admits(BotStanding::Probation, BotPlayMode::Qualifier, 0), Ok(()));
     assert!(admits(BotStanding::Throttled, BotPlayMode::Human, 0).is_err());
     assert_eq!(admits(BotStanding::Throttled, BotPlayMode::Arena, BOT_THROTTLED_GAMES_PER_HOUR - 1), Ok(()));
     assert!(admits(BotStanding::Throttled, BotPlayMode::Arena, BOT_THROTTLED_GAMES_PER_HOUR).is_err());
@@ -430,17 +438,22 @@ impl Run {
         if let Some(ms) = decision.suspension_ms {
             self.suspended_until = Some(self.now + ms);
         }
+        // R7861000: on probation every game is a qualifier, and the bar moves it to good.
+        if decision.standing == BotStanding::Probation && qualifier_progress(&self.since).qualified {
+            self.set(BotStanding::Good);
+            return;
+        }
         self.set(decision.standing);
     }
 }
 
 #[test]
 fn r7860021_three_synthetic_bots() {
-    // Honest weak: plays legally and in time, and loses every game.
+    // Honest weak: qualifies, then loses every game.
     let mut honest = Run::new();
     for i in 0..200 {
         let mut game = clean();
-        game.ending = GameEnding::Loss;
+        game.ending = if i % 3 == 0 && i < 9 { GameEnding::Win } else { GameEnding::Loss };
         game.ended_turn = 8 + (i % 7);
         game.vs_person = i % 2 == 0;
         honest.play(game, quiet());
@@ -449,14 +462,28 @@ fn r7860021_three_synthetic_bots() {
     assert_eq!(honest.seen, [BotStanding::Probation, BotStanding::Good]);
     assert_eq!(honest.strikes, 0);
 
-    // Staller: lets the clock end half its turns, acting legally otherwise.
+    // Staller: qualifies, then lets the clock end half its turns.
     let mut staller = Run::new();
-    for _ in 0..(BOT_CONDUCT_MIN_GAMES * 2) {
+    for _ in 0..BOT_QUALIFY_MIN_WINS {
+        staller.play(clean(), quiet());
+    }
+    for _ in 0..(BOT_CONDUCT_MIN_GAMES * 3) {
         let mut game = clean();
         game.clock_turns = TURNS / 2;
         staller.play(game, quiet());
     }
-    assert_eq!(staller.seen, [BotStanding::Probation, BotStanding::Throttled, BotStanding::Suspended]);
+    // Back on probation, it stalls its qualifiers and never qualifies.
+    assert_eq!(staller.seen.last(), Some(&BotStanding::Probation));
+    assert_eq!(
+        staller.seen[..5],
+        [
+            BotStanding::Probation,
+            BotStanding::Good,
+            BotStanding::Throttled,
+            BotStanding::Suspended,
+            BotStanding::Probation
+        ]
+    );
     assert_eq!(staller.strikes, 1);
 
     // Flooder: illegal actions past the per-game limit and churn past the hour's, every game.

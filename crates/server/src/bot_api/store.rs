@@ -302,7 +302,7 @@ impl Tx<'_> {
     }
 }
 
-mod pg {
+pub(super) mod pg {
     use sqlx::Row;
     use sqlx::postgres::PgRow;
 
@@ -493,7 +493,7 @@ mod pg {
         };
     }
 
-    fn conduct_of(row: &PgRow) -> Result<BotConductRow, StoreError> {
+    pub(in crate::bot_api) fn conduct_of(row: &PgRow) -> Result<BotConductRow, StoreError> {
         let seat: String = row.try_get("seat")?;
         let ending: Option<String> = row.try_get("ending")?;
         Ok(BotConductRow {

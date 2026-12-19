@@ -1422,6 +1422,12 @@ pub async fn run_matchmaker(app: Arc<App>) {
         if let Err(error) = failing.track(try_pair(&app).await) {
             tracing::warn!(event = "matchmaker.sweep_failed", message = %error.message);
         }
+        // R7861005: the arena's queue, paired or filled by a house bot on the same beat.
+        if app.bot_api_live
+            && let Err(error) = crate::bot_api::arena::sweep(&app, now_ms()).await
+        {
+            tracing::warn!(event = "arena.sweep_failed", message = %error.message);
+        }
         // R1555000: after the sweep, so a ticket it could pair is never left for a bot match, and only
         // with the queue empty.
         if app.env.ladder_bots

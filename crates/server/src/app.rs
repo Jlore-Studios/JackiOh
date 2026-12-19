@@ -333,6 +333,50 @@ pub static ROUTES: &[Route] = &[
         AuthLevel::Bot(BotScope::EconomyWrite),
         h!(crate::bot_api::facade::post_open_pack),
     ),
+    // §9.14, #7861: the qualifier and the Bot Arena.
+    (
+        "POST",
+        "/api/bot/v1/qualify",
+        AuthLevel::Bot(BotScope::PlayArena),
+        h!(crate::bot_api::arena::post_qualify),
+    ),
+    (
+        "GET",
+        "/api/bot/v1/qualify",
+        AuthLevel::Bot(BotScope::AccountRead),
+        h!(crate::bot_api::arena::get_qualify),
+    ),
+    (
+        "POST",
+        "/api/bot/v1/arena/queue",
+        AuthLevel::Bot(BotScope::PlayArena),
+        h!(crate::bot_api::arena::post_queue),
+    ),
+    (
+        "GET",
+        "/api/bot/v1/arena/queue",
+        AuthLevel::Bot(BotScope::AccountRead),
+        h!(crate::bot_api::arena::get_queue),
+    ),
+    (
+        "DELETE",
+        "/api/bot/v1/arena/queue",
+        AuthLevel::Bot(BotScope::PlayArena),
+        h!(crate::bot_api::arena::delete_queue),
+    ),
+    (
+        "GET",
+        "/api/bot/v1/arena/rating",
+        AuthLevel::Bot(BotScope::AccountRead),
+        h!(crate::bot_api::arena::get_rating),
+    ),
+    // R7861009: public, no account.
+    (
+        "GET",
+        "/api/arena/leaderboard",
+        AuthLevel::None,
+        h!(crate::bot_api::arena::get_leaderboard),
+    ),
     // R757000, R757001
     (
         "POST",

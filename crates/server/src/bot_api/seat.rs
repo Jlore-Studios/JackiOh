@@ -10,6 +10,7 @@ use base64::engine::general_purpose::URL_SAFE_NO_PAD;
 use jackioh_engine::GameState;
 use jackioh_engine::wire::{Action, ActionBody, Phase, PlayerId};
 use jackioh_shared::bot_api::BotScope;
+use jackioh_shared::bot_arena::ArenaKind;
 use jackioh_shared::bot_conduct::{BotPlayMode, BotStanding, admits};
 
 use crate::actor::ws_server::{UpgradeFailure, WS_CLOSE};
@@ -65,12 +66,28 @@ impl SeatDriver {
     }
 }
 
+/// What kind of game a seat is in, as its seat check reads it.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum SeatGame {
+    /// A ranked match the queue paired.
+    Ranked,
+    /// A qualifier or arena match (R7861010): `token_id` the token its row gives this seat, `None` for the
+    /// house bot's.
+    Arena {
+        kind: ArenaKind,
+        token_id: Option<String>,
+    },
+    /// Any other: no play scope covers it.
+    Other,
+}
+
 /// R7859004: why a seat (`automated` its frozen mark) refuses its driver, or `None`. R7860017: a token's
-/// standing must admit the match's mode (`vs_person`: the other seat is a person).
+/// standing must admit the match's mode (`vs_person`: the other seat is a person). R7861010: a qualifier or
+/// arena seat takes only the token its row names, with `play:arena`.
 pub fn seat_refusal(
     driver: &SeatDriver,
     automated: bool,
-    ranked: bool,
+    game: &SeatGame,
     vs_person: bool,
 ) -> Option<&'static str> {
     match driver {
@@ -78,16 +95,16 @@ pub fn seat_refusal(
         SeatDriver::Person => None,
         SeatDriver::Bot { .. } if !automated => Some("a bot token may take only a seat its match gave a bot"),
         SeatDriver::Bot {
+            token_id,
             scopes,
             standing,
             arena_games,
-            ..
-        } => {
-            if !ranked {
-                Some("no play scope lets a bot token play this match's mode")
-            } else if !scopes.contains(&BotScope::PlayRanked) {
+        } => match game {
+            SeatGame::Other => Some("no play scope lets a bot token play this match's mode"),
+            SeatGame::Ranked if !scopes.contains(&BotScope::PlayRanked) => {
                 Some("this token lacks the play:ranked scope")
-            } else {
+            }
+            SeatGame::Ranked => {
                 let mode = if vs_person {
                     BotPlayMode::Human
                 } else {
@@ -95,7 +112,20 @@ pub fn seat_refusal(
                 };
                 admits(*standing, mode, *arena_games).err()
             }
-        }
+            SeatGame::Arena { token_id: seat, .. } if seat.as_deref() != Some(token_id.as_str()) => {
+                Some("another bot token plays this seat")
+            }
+            SeatGame::Arena { .. } if !scopes.contains(&BotScope::PlayArena) => {
+                Some("this token lacks the play:arena scope")
+            }
+            SeatGame::Arena { kind, .. } => {
+                let mode = match kind {
+                    ArenaKind::Qualifier => BotPlayMode::Qualifier,
+                    ArenaKind::Arena => BotPlayMode::Arena,
+                };
+                admits(*standing, mode, *arena_games).err()
+            }
+        },
     }
 }
 
@@ -261,21 +291,22 @@ mod tests {
 
     #[test]
     fn r7859004_a_seat_takes_only_its_own_kind_of_driver_and_a_token_needs_the_modes_scope() {
-        let ranked_token = bot(vec![BotScope::PlayRanked], BotStanding::Probation);
-        assert_eq!(seat_refusal(&ranked_token, true, true, true), None);
+        let ranked = SeatGame::Ranked;
+        let ranked_token = bot(vec![BotScope::PlayRanked], BotStanding::Good);
+        assert_eq!(seat_refusal(&ranked_token, true, &ranked, true), None);
         assert!(
-            seat_refusal(&ranked_token, false, true, true).is_some(),
+            seat_refusal(&ranked_token, false, &ranked, true).is_some(),
             "a person's seat"
         );
         assert!(
-            seat_refusal(&ranked_token, true, false, true).is_some(),
+            seat_refusal(&ranked_token, true, &SeatGame::Other, true).is_some(),
             "no scope plays an unranked match"
         );
         assert!(
             seat_refusal(
-                &bot(vec![BotScope::AccountRead], BotStanding::Probation),
+                &bot(vec![BotScope::AccountRead], BotStanding::Good),
                 true,
-                true,
+                &ranked,
                 true
             )
             .is_some()
@@ -284,27 +315,28 @@ mod tests {
             seat_refusal(
                 &bot(vec![BotScope::PlayRanked], BotStanding::Suspended),
                 true,
-                true,
+                &ranked,
                 true
             )
             .is_some()
         );
-        assert_eq!(seat_refusal(&SeatDriver::Person, false, true, true), None);
+        assert_eq!(seat_refusal(&SeatDriver::Person, false, &ranked, true), None);
         assert!(
-            seat_refusal(&SeatDriver::Person, true, true, true).is_some(),
+            seat_refusal(&SeatDriver::Person, true, &ranked, true).is_some(),
             "a bot's seat"
         );
     }
 
     #[test]
     fn r7860017_a_seat_asks_the_tokens_standing_for_its_mode() {
+        let ranked = SeatGame::Ranked;
         let throttled = bot(vec![BotScope::PlayRanked], BotStanding::Throttled);
         assert!(
-            seat_refusal(&throttled, true, true, true).is_some(),
+            seat_refusal(&throttled, true, &ranked, true).is_some(),
             "no person for a throttled token"
         );
         assert_eq!(
-            seat_refusal(&throttled, true, true, false),
+            seat_refusal(&throttled, true, &ranked, false),
             None,
             "an arena game under the cap"
         );
@@ -315,17 +347,69 @@ mod tests {
             arena_games: crate::config::BOT_THROTTLED_GAMES_PER_HOUR,
         };
         assert!(
-            seat_refusal(&spent, true, true, false).is_some(),
+            seat_refusal(&spent, true, &ranked, false).is_some(),
             "the hour's arena games are spent"
         );
-        for open in [BotStanding::Probation, BotStanding::Good, BotStanding::Watch] {
+        for open in [BotStanding::Good, BotStanding::Watch] {
             assert_eq!(
-                seat_refusal(&bot(vec![BotScope::PlayRanked], open), true, true, true),
+                seat_refusal(&bot(vec![BotScope::PlayRanked], open), true, &ranked, true),
                 None
             );
         }
-        for closed in [BotStanding::Suspended, BotStanding::Disabled] {
-            assert!(seat_refusal(&bot(vec![BotScope::PlayRanked], closed), true, true, false).is_some());
+        for closed in [
+            BotStanding::Probation,
+            BotStanding::Suspended,
+            BotStanding::Disabled,
+        ] {
+            assert!(seat_refusal(&bot(vec![BotScope::PlayRanked], closed), true, &ranked, false).is_some());
         }
+    }
+
+    #[test]
+    fn r7861010_an_arena_seat_takes_only_its_own_token_with_play_arena() {
+        let arena = |kind, token: Option<&str>| SeatGame::Arena {
+            kind,
+            token_id: token.map(str::to_string),
+        };
+        let qualifier = arena(ArenaKind::Qualifier, Some("t"));
+        let probation = bot(vec![BotScope::PlayArena], BotStanding::Probation);
+        assert_eq!(seat_refusal(&probation, true, &qualifier, false), None);
+        assert!(
+            seat_refusal(
+                &probation,
+                true,
+                &arena(ArenaKind::Qualifier, Some("other")),
+                false
+            )
+            .is_some(),
+            "another token's seat"
+        );
+        assert!(
+            seat_refusal(&probation, true, &arena(ArenaKind::Qualifier, None), false).is_some(),
+            "the house bot's seat"
+        );
+        assert!(
+            seat_refusal(
+                &bot(vec![BotScope::PlayRanked], BotStanding::Probation),
+                true,
+                &qualifier,
+                false
+            )
+            .is_some(),
+            "play:ranked is not play:arena"
+        );
+        assert!(
+            seat_refusal(&probation, true, &arena(ArenaKind::Arena, Some("t")), false).is_some(),
+            "probation plays no arena game"
+        );
+        let good = bot(vec![BotScope::PlayArena], BotStanding::Good);
+        assert_eq!(
+            seat_refusal(&good, true, &arena(ArenaKind::Arena, Some("t")), false),
+            None
+        );
+        assert!(
+            seat_refusal(&good, true, &qualifier, false).is_some(),
+            "a qualified token plays no qualifier"
+        );
     }
 }

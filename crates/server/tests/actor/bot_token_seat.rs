@@ -61,6 +61,19 @@ async fn token_match(automated: (bool, bool), ranked: bool, scopes: &[&str]) -> 
     let rival = account(&app, 2, "Rival").await;
     let owner_token = mint_bot(&app, &owner, scopes).await;
     let rival_token = mint_bot(&app, &rival, scopes).await;
+    // R7861000: a token takes a ranked seat once it has qualified, off probation.
+    for profile_id in [&owner.id, &rival.id] {
+        for token in q!(app, bot_tokens_list(profile_id)) {
+            let qualified = jackioh_server::bot_api::store::BotStandingUpdate {
+                standing: BotStanding::Good,
+                strikes: 0,
+                suspended_until: None,
+                standing_since: 0,
+                reasons: Vec::new(),
+            };
+            q!(app, bot_standing_set(&token.id, &qualified));
+        }
+    }
     let input = serde_json::from_value(json!({
         "matchId": MATCH_ID,
         "seed": "seed-bot-token-seat",
@@ -501,8 +514,14 @@ async fn r7860017_a_suspended_token_is_refused_at_the_socket_and_returns_as_prob
         refused.of_type("error")[0]["message"].as_str().is_some_and(|message| message.contains("suspended"))
     );
     tokio::time::advance(Duration::from_millis(u64::try_from(hour).expect("an hour"))).await;
+    // Back on probation, it plays the qualifier again before a ranked seat (R7861000).
     let back = connect(&t, bot(&t.owner_token)).await;
-    assert!(back.is_open(), "{:?}", back.of_type("error"));
+    assert_eq!(back.close_code(), Some(WS_CLOSE.forbidden), "{:?}", back.of_type("error"));
+    assert!(
+        back.of_type("error")[0]["message"].as_str().is_some_and(|message| message.contains("probation")),
+        "{:?}",
+        back.of_type("error")
+    );
     let standing = q!(t.app, bot_standing_get(&token_id)).expect("a standing");
     assert_eq!((standing.standing, standing.strikes), (BotStanding::Probation, 1));
     let feed = q!(t.app, notifications_page(&t.owner.id, None, 10));

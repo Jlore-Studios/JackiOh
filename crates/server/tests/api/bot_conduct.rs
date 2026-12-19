@@ -113,10 +113,12 @@ fn flooding(_: usize, game: &mut BotConductRow) {
 #[tokio::test]
 async fn r7860017_a_throttled_token_is_refused_the_human_seat_and_admission() {
     let b = bench().await;
+    // R7861000: a qualified token; probation holds until the qualifier.
+    set(&b, BotStanding::Good, 0, None).await;
     let games = BOT_CONDUCT_MIN_GAMES;
     played(&b, games, now_ms(), stalling).await;
     let change = reassess(&b.app, &b.token_id, now_ms()).await.expect("a change");
-    assert_eq!((change.from, change.to), (BotStanding::Probation, BotStanding::Throttled));
+    assert_eq!((change.from, change.to), (BotStanding::Good, BotStanding::Throttled));
     assert_eq!(standing_of(&b).await, BotStanding::Throttled);
     let refused = admit(&b.app, &b.token_id, BotPlayMode::Human).await.expect_err("no person");
     assert!(refused.message.contains("throttled"), "{}", refused.message);
@@ -149,7 +151,9 @@ async fn r7860017_a_suspended_token_is_refused_admission_and_returns_as_probatio
         u64::try_from(BOT_SUSPENSION_BASE_MS).expect("a length"),
     ))
     .await;
-    admit(&b.app, &b.token_id, BotPlayMode::Human).await.expect("back on probation");
+    // R7861000: back on probation, it plays the qualifier again before anything else.
+    admit(&b.app, &b.token_id, BotPlayMode::Qualifier).await.expect("back on probation");
+    assert!(admit(&b.app, &b.token_id, BotPlayMode::Human).await.is_err(), "only the qualifier");
     let back = q!(b.app, bot_standing_get(&b.token_id)).expect("the standing");
     assert_eq!((back.standing, back.strikes, back.suspended_until), (BotStanding::Probation, 1, None));
     // The flooding game is before the new standing, so it judges nothing now.
@@ -176,7 +180,8 @@ async fn r7860022_the_refusals_a_suspension_drew_strike_nothing_when_it_lapses()
     for _ in 0..over {
         b.app.bot_tally.note_refusal(&b.token_id, now_ms());
     }
-    admit(&b.app, &b.token_id, BotPlayMode::Human).await.expect("back on probation, not struck again");
+    // R7861000: back on probation, it may seat a qualifier.
+    admit(&b.app, &b.token_id, BotPlayMode::Qualifier).await.expect("back on probation, not struck again");
     let back = q!(b.app, bot_standing_get(&b.token_id)).expect("the standing");
     assert_eq!((back.standing, back.strikes, back.suspended_until), (BotStanding::Probation, 1, None));
     assert_eq!(q!(b.app, bot_hour_counts_get(&b.token_id, hour)).refusals, 0);
@@ -218,6 +223,8 @@ async fn r7860018_a_disabled_token_is_revoked_and_raises_the_alert() {
 #[tokio::test]
 async fn r7860019_the_owner_gets_one_feed_row_per_change() {
     let b = bench().await;
+    // R7861000: a qualified token; probation holds until the qualifier.
+    set(&b, BotStanding::Good, 0, None).await;
     let start = now_ms();
     played(&b, BOT_CONDUCT_MIN_GAMES, start, stalling).await;
     reassess(&b.app, &b.token_id, start + 1_000).await.expect("throttled");
@@ -254,7 +261,11 @@ async fn r7860019_the_owner_gets_one_feed_row_per_change() {
 async fn r7860020_the_standing_route_answers_signals_against_limits() {
     let b = bench().await;
     played(&b, BOT_CONDUCT_MIN_GAMES, now_ms(), |i, game| game.clock_turns = i32::from(i < 3)).await;
-    reassess(&b.app, &b.token_id, now_ms()).await.expect("judged");
+    // R7861000: clean games keep probation until the qualifier; a qualified token stays good on them.
+    assert_eq!(reassess(&b.app, &b.token_id, now_ms()).await, None);
+    assert_eq!(standing_of(&b).await, BotStanding::Probation);
+    set(&b, BotStanding::Good, 0, None).await;
+    assert_eq!(reassess(&b.app, &b.token_id, now_ms()).await, None, "judged, and good stays");
     let (status, _, body) =
         bot_call(&b.app, "GET", "/api/bot/v1/standing", &b.token, json!(null), None).await;
     assert_eq!(status, 200, "{body}");
