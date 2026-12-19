@@ -9,6 +9,29 @@ pub mod support;
 
 use support::{BIN, jackioh, stderr, stdout};
 
+fn assert_failure_location(failure: &Value) {
+    assert!(
+        failure["stage"].as_str().is_some_and(|s| !s.is_empty()),
+        "failure without a `stage`: {failure}"
+    );
+    assert!(failure["step"].is_i64(), "failure without a `step`: {failure}");
+    assert!(failure["turn"].is_i64(), "failure without a `turn`: {failure}");
+    if !failure["trace"].is_null() {
+        let trace = &failure["trace"];
+        assert!(
+            trace["label"].as_str().is_some_and(|s| !s.is_empty()),
+            "failure without a trace `label`: {failure}"
+        );
+        assert!(trace["events"].is_array(), "trace without `events`: {failure}");
+    }
+}
+
+fn assert_every_failure_located(report: &Value) {
+    for failure in report["failures"].as_array().expect("failures is a list") {
+        assert_failure_location(failure);
+    }
+}
+
 fn play(flags: &[&str], seeds: u64) -> Value {
     let mut args = vec!["fuzz"];
     args.extend_from_slice(flags);
@@ -52,7 +75,7 @@ fn play(flags: &[&str], seeds: u64) -> Value {
 
 #[test]
 fn fuzz_json_plain_wave_is_one_object_with_the_queues_fields() {
-    play(&[], 1);
+    assert_every_failure_located(&play(&[], 1));
 }
 
 #[test]
@@ -60,7 +83,7 @@ fn fuzz_json_handicap_wave_is_one_object_with_the_queues_fields() {
     // Seeds 1 to 4 rotate over Medium/Hard and over p1/p2 (`handicap_for_seed`'s four-cycle),
     // so a pull request plays every handicap setup through the shipped binary. The dealt-seats
     // dimension stays with the queue slice and the daily run.
-    play(&["--handicap"], 4);
+    assert_every_failure_located(&play(&["--handicap"], 4));
 }
 
 #[test]
@@ -158,6 +181,11 @@ fn fuzz_json_stalled_wave_names_the_seed_and_exits_1() {
                     .is_some_and(|signature| signature.starts_with("[stall] ")),
                 "{failure}"
             );
+            assert_failure_location(failure);
+            assert_eq!(failure["stage"], "stall", "{failure}");
+            assert_eq!(failure["step"], -1, "{failure}");
+            assert_eq!(failure["turn"], -1, "{failure}");
+            assert!(failure["trace"].is_null(), "{failure}");
         }
     }
 }
