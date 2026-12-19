@@ -56710,7 +56710,16 @@
       "failures": 0,
       "feedback_since": "2026-12-19T05:23:29Z",
       "issue": 8246,
-      "kind": "revise"
+      "kind": "revise",
+      "votes": {
+        "approvals": [],
+        "builder": "claude",
+        "built_by": "claude-3",
+        "rejections": [],
+        "reviews": [],
+        "sha": "2d9774e3a1a36493684657f12f8083ae08279c2a",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "0aed8839a3551c80",
