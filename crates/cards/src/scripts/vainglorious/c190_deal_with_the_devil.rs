@@ -266,16 +266,26 @@ mod tests {
         }
     }
 
-    #[test]
-    fn r5865010_it_has_cast_on_discard_and_discards_itself_at_its_end_of_turn() {
+    /// The Devil left in hand at its controller's end of turn, the turn ended (its discard cast rolls a deal).
+    fn discarded_at_end_of_turn(seed: &str) -> Scenario {
         let mut s = scenario(json!({
-            "seed": "devil-discard",
+            "seed": seed,
             "p1": { "hand": [ID, SPELL], "library": filler(4) },
             "p2": { "library": filler(4) },
         }));
         s.state_mut().players[P1].auto_end_turn = Some(false);
-        assert_eq!(script().base.flags().cast_on_discard, Some(true));
         s.end_turn();
+        s
+    }
+
+    #[test]
+    fn r5865010_it_has_cast_on_discard_and_discards_itself_at_its_end_of_turn() {
+        assert_eq!(script().base.flags().cast_on_discard, Some(true));
+        // R380: the deal is rolled, so the seed is one whose roll is Metal Flesh, which moves no card.
+        let seed = seed_where("devil-discard", |seed| {
+            deals_taken(discarded_at_end_of_turn(seed).events()) == vec![(DEAL_NAMES[METAL_FLESH as usize].to_string(), true)]
+        });
+        let s = discarded_at_end_of_turn(&seed);
         assert!(
             s.hand(P1).iter().all(|card| card.def_id != ID),
             "discarded at its end of turn (R7767004)"

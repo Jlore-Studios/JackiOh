@@ -286,10 +286,18 @@ mod tests {
             .sum()
     }
 
-    /// Destroys the Crystal.
+    /// Destroys the Crystal, then runs the closing state check, where a win claimed by its Death lands (R850).
     fn kill_crystal(s: &mut Scenario) {
         let crystal = s.card(ID).id.clone();
         run_as(s, destroy(json_as(json!({ "target": { "of": "instance", "instanceId": crystal } }))), P2);
+        let mut events: Vec<GameEvent> = Vec::new();
+        let state = s.state_mut();
+        let mut rng = jackioh_engine::rng::Rng::new(&state.seed, state.rng_cursor);
+        {
+            let mut sink = jackioh_engine::EngineSink::new(&mut *state, &mut events, &mut rng);
+            jackioh_engine::state_check::state_check(&mut sink);
+        }
+        state.rng_cursor = rng.cursor();
     }
 
     #[test]
