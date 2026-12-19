@@ -84062,27 +84062,17 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "8416": {
-        "at": "2026-12-19T22:46:50Z",
-        "why": "Confirmed: judge_card (crates/ai/src/sweep.rs:1287) bans on 6 playable turns with no play at any sample size, and all 8 neverPlayed verdicts in sweep-2026-12-15.md are 24-game rows whose other face plays 1-5% of turns. It names R390 and what #4466 changed. Leave SHADOW_BAN untouched."
-      },
-      "8417": {
-        "at": "2026-12-19T22:46:53Z",
-        "why": "Confirmed: sweep-2026-12-15.md:1499-1508 lists 10 timeout games, R8038000 and R8127000 fixed two, and no ruling or test replays the other eight. Portal to the Past, still dealt, had 5 slow decisions in one game. The plan may split the work; check open PR #8388's newer sweep first."
-      },
-      "8418": {
-        "at": "2026-12-19T22:46:55Z",
-        "why": "Confirmed: pass 2's deal reads at_risk_ids and pass2_keep_out from shard files (crates/tools/src/sweep.rs:1568-1576), R8127000 says its game could not be replayed for that reason, and the report already prints both inputs (line 145, Pass 1 flags). Tooling only, and suggestion 2 can use it."
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-12-19T22:42:15Z",
       "2026-12-19T22:42:15Z",
       "2026-12-19T22:42:15Z",
       "2026-12-19T22:45:52Z",
       "2026-12-19T22:45:52Z",
-      "2026-12-19T22:45:52Z"
+      "2026-12-19T22:45:52Z",
+      "2026-12-19T22:46:58Z",
+      "2026-12-19T22:46:58Z",
+      "2026-12-19T22:46:58Z"
     ],
     "decided": [
       {
