@@ -209,7 +209,7 @@ pub const AI_DECK: AiDeck = AiDeck {
     lean_min_share: 0.5,
     // R1370: the smallest weight at which every set that ships is forced into fewer than one deck in ten
     // (`r1370_the_lean_boost_seldom_leaves_the_floor_to_force_a_card`).
-    lean_boost: 48.0,
+    lean_boost: 64.0,
     // R817000 (#817): "less Quickdraw bloat".
     max_quickdraw: 2,
 };
@@ -608,17 +608,6 @@ pub fn build_ai_deck(rng: &mut Rng, size: i32, options: &AiDeckOptions) -> Vec<S
 }
 
 pub fn build_ai_deck_traced(rng: &mut Rng, size: i32, options: &AiDeckOptions) -> TracedAiDeck {
-    build_ai_deck_traced_with(rng, size, options, AI_DECK.lean_boost)
-}
-
-/// R1370: `build_ai_deck_traced` with `lean_boost` in place of `AI_DECK.lean_boost`, which its measurement
-/// sweeps (`r1370_the_lean_boost_seldom_leaves_the_floor_to_force_a_card`).
-pub fn build_ai_deck_traced_with(
-    rng: &mut Rng,
-    size: i32,
-    options: &AiDeckOptions,
-    lean_boost: f64,
-) -> TracedAiDeck {
     let banned: IndexSet<String> = match &options.banned {
         Some(banned) => banned.iter().cloned().collect(),
         None => SHADOW_BAN_IDS.iter().map(|id| id.to_string()).collect(),
@@ -779,7 +768,7 @@ pub fn build_ai_deck_traced_with(
                 weight *= AI_DECK.theme_boost;
             }
             if is_leaned(def, lean) && tally.leaned < lean_needed {
-                weight *= lean_boost;
+                weight *= AI_DECK.lean_boost;
             }
             if query_cost(def) > castable_ceiling {
                 weight *= AI_DECK.uncastable;

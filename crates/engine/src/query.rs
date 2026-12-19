@@ -1257,6 +1257,17 @@ fn forecast_attack(
     attacker: &CardInstance,
     target: &AttackTarget,
 ) -> (AttackForecast, AttackDeaths) {
+    // R5865217: the strike the declaration makes, its side's unspent first-attack riders given.
+    if let Some(ridden) = crate::items::as_ridden(state, attacker)
+        && let Some(live) = find_instance(&ridden, &attacker.id).cloned()
+    {
+        return forecast_attack(&ridden, &live, target);
+    }
+    let rider_damage = attacker
+        .attack_rider
+        .as_ref()
+        .and_then(|rider| rider.damage)
+        .unwrap_or(0);
     let mut mine = unit_view(state, attacker);
     let attacker_size = mine.attack + mine.health;
     mine.attack += crate::items::next_ramp_bonus(state, attacker);
@@ -1315,7 +1326,7 @@ fn forecast_attack(
     }
     let bonus = crate::combat::attack_mod_for(state, attacker, defender);
     let hit = (mine.attack + bonus.attack) * crate::combat::lane_multiplier_for(state, attacker, defender);
-    let hit = hit + crate::damage::strike_raise(state, attacker, hit);
+    let hit = hit + crate::damage::strike_raise(state, attacker, hit) + rider_damage;
     // R4156000: a strike back takes lane strike's multiplier alone, never a sweep's weight.
     let back_multiplier = crate::combat::strike_back_multiplier_for(state, defender, attacker);
     let back = theirs.attack * back_multiplier;
