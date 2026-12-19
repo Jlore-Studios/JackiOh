@@ -40,7 +40,7 @@ export function Briefing({ content, level, onFight, onAbandon }: BriefingProps):
   );
   return (
     <div className="app-shell tavern assault-screen" data-testid={assaultTestid.briefing}>
-      <BackLink to={paths.play} title={t("Infinite Assault")} />
+      <BackLink to={paths.tower} title={t("The Tower")} />
       <section className="panel panel--auth assault-panel">
         <Wordmark />
         <p className="assault-kicker">{t("Level {level}", { level: formatNumber(level.level) })}</p>

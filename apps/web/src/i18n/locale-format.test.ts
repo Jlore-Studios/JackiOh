@@ -152,6 +152,9 @@ const FIXED_PARAMS: ReadonlyArray<{ file: string; english: string; keys: readonl
   { file: "assault/day/ResultScreens.tsx", english: "Level {level} beaten", keys: ["level"] },
   { file: "assault/day/ResultScreens.tsx", english: "The next enemy is waiting at level {level}.", keys: ["level"] },
   { file: "assault/day/ResultScreens.tsx", english: "You cleared today's Infinite Assault in {turns} turns.", keys: ["turns"] },
+  // #8350: the tower's floors and its height readout.
+  { file: "assault/day/Tower.tsx", english: "Level {level}: {enemy}", keys: ["level"] },
+  { file: "assault/day/Tower.tsx", english: "Floor {floor} of {total}", keys: ["floor", "total"] },
   { file: "dungeon/map/RunScreen.tsx", english: "Level {level}", keys: ["level"] },
   { file: "dungeon/fight/ArtifactTray.tsx", english: "Level {level}", keys: ["level"] },
   { file: "dungeon/map/MapGraph.tsx", english: "Tier {tier}", keys: ["tier"] },

@@ -19,8 +19,8 @@ import { assaultFightTestid } from "../../../apps/web/src/assault/fight/testids.
 import { assaultTestid } from "../../../apps/web/src/assault/testids.ts";
 import { ts } from "../../support/testids.ts";
 
-/** Mirrors `paths.assault` in apps/web/src/net/navigate.ts. */
-const ASSAULT = "/assault";
+/** Mirrors `paths.towerInfiniteAssault` in apps/web/src/net/navigate.ts (#8350; `/assault` redirects to it). */
+const ASSAULT = "/tower/infinite-assault";
 
 /** The worker loads the engine, the card scripts and the AI before the fight's first board. */
 const BOOT_TIMEOUT = 60_000;
@@ -79,7 +79,7 @@ describe("59 Infinite Assault — the day's deck through level 1, kept over a re
     // The page is a `display: contents` wrapper, which Cypress never counts as visible.
     cy.get(ts(assaultTestid.page), { timeout: BOOT_TIMEOUT }).should("exist");
 
-    // The day screen: a fresh record, the ladder, and the three deck sources.
+    // The day screen: a fresh record, the tower, and the three deck sources.
     cy.get(ts(assaultTestid.record)).should("contain.text", "Best: level 0").and("contain.text", "Attempts: 0");
     cy.get(ts(assaultTestid.deckDay)).should("be.visible");
     cy.get(ts(assaultTestid.deckPreset)).should("exist");

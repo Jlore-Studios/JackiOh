@@ -54,7 +54,7 @@ export function commandActions(): CommandEntry[] {
     { id: "action-play", kind: "action", label: t("Play"), path: paths.play },
     { id: "action-dungeon", kind: "action", label: t("Dungeon run"), path: paths.dungeon },
     ...(ASSAULT_OPEN
-      ? [{ id: "action-assault", kind: "action" as const, label: t("Infinite Assault"), path: paths.assault }]
+      ? [{ id: "action-assault", kind: "action" as const, label: t("The Tower"), path: paths.tower }]
       : []),
   ];
 }

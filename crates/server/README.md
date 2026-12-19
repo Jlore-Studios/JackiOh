@@ -218,6 +218,7 @@ while `BOT_API_LIVE` is false.
 | `GET` | `/api/account/bots` | active | `{ bots }`: every token of the account, newest first, never its hash (R7858003) |
 | `DELETE` | `/api/account/bots/:id` | active | revokes a token, again harmlessly; 404 for one the account lacks (R7858003) |
 | `GET` | `/api/bot/v1/me` | bot account:read | `BotApiMe`: the account, the token's name, scopes, standing and expiry (R7858000) |
+| `GET` | `/api/bot/v1/standing` | bot account:read | `BotApiStanding`: the token's standing (an ended suspension lapsed first), strikes, `suspendedUntil`, the reasons last set and every signal's reading over the games since the standing began (R7860020) |
 | `GET` | `/api/bot/v1/collection` | bot account:read | `BotApiCollection`: each card owned, by id |
 | `GET` | `/api/bot/v1/wallet` | bot account:read | `BotApiWallet`: the Jlore held and the unopened card packs |
 | `GET` | `/api/bot/v1/quests` | bot account:read | `BotApiQuests`: `GET /api/quests`' answer |
@@ -227,9 +228,16 @@ while `BOT_API_LIVE` is false.
 | `GET` | `/api/bot/v1/trios` | bot account:read | `BotApiTrios`: the saved trios |
 | `PUT` | `/api/bot/v1/trios/:id` | bot decks:write | `PUT /api/trios/:id`'s save and checks, answering `BotApiTrio` |
 | `POST` | `/api/bot/v1/packs/open` | bot economy:write | `{ pack }`: `POST /api/packs/open`, its `Idempotency-Key` required, answering `BotApiOpenedPack` (R7858002) |
+| `POST` | `/api/bot/v1/qualify` | bot play:arena | `{ deckId }`: a qualifier against a house bot, answering `BotApiQualifierMatch` (`{ matchId }`) to join on `/ws/match`; 403 `bot_forbidden` off probation, 409 or 429 past the account's caps, 503 with no house bot free (R7861003, R7861006) |
+| `GET` | `/api/bot/v1/qualify` | bot account:read | `BotApiQualifier`: the token's standing and its qualifier window's progress (R7861001) |
+| `POST` | `/api/bot/v1/arena/queue` | bot play:arena | `{ deckId }`: a ticket at the token's arena rating, the sweep run at once, answering `BotApiArenaTicket`; 403 `bot_forbidden` unless its standing admits the arena, 409 `already_queued` with `details.ticketId`, 409 or 429 past the caps (R7861004, R7861006) |
+| `GET` | `/api/bot/v1/arena/queue` | bot account:read | `BotApiArenaTicket`: the token's newest ticket, `status` `none`, `open`, `matched` (with `matchId`) or `cancelled` |
+| `DELETE` | `/api/bot/v1/arena/queue` | bot play:arena | leaves the queue, a ticket it cancels counting one queue churn (R7861010); answers `BotApiArenaTicket` |
+| `GET` | `/api/bot/v1/arena/rating` | bot account:read | `BotApiArenaRating`: the token's arena rating and deviation in whole points and its record (R7861007) |
 | `POST` | `/api/account/consent` | user | `{ termsVersion, birthYear?, birthMonth? }`: the age screen's answer (an account under `MIN_ACCOUNT_AGE_YEARS` is deleted, 403 `under_age`) and agreement to `TERMS_VERSION` (409 `update_required` for any other); stores only that the age check passed, never the birth date (R757000, R757001) |
 | `GET` | `/api/catalog` | none | `{ version, defs }`, the bytes the client ships (R163); `x-deployed-commit` |
 | `GET` | `/api/catalog/:version` | none | the snapshot shipped patch `version` left, in `/api/catalog`'s shape; 404 for a version never shipped (SPEC §9.4, R388) |
+| `GET` | `/api/arena/leaderboard` | none | `ArenaLeaderboard`: `{ entries }`, the best `ARENA_LEADERBOARD_SIZE` arena ratings of live bot tokens that have played, of accounts not banned, each only `{ botName, ownerUsername, rating }`; 404 while `BOT_API_LIVE` is off (R7861009) |
 | `POST` | `/api/codes/redeem` | user | §9.4's six-step redemption; first 403 `consent_owed` for an account owing the age check or the terms, costing no attempt (R757000, R757001). The activation grants the starter cards (R111) and pays the newest set's track its first level (R1310000) |
 | `GET` | `/api/codes/status` | user | whether redemption is paused, and the caller's attempts left (R192) |
 | `GET` | `/api/collection` | active | the cards owned (a card cleared to 0 is not sent); there is no write route but the dev tools' |
@@ -266,6 +274,7 @@ while `BOT_API_LIVE` is false.
 | `DELETE` | `/api/admin/news/:postId` | active | takes a post down, `{ post }`; 404 for no such post, 409 for one down already (R3074003) |
 | `GET` | `/api/admin/audit` | active | the newest `ADMIN_AUDIT_PAGE` audit rows matching `?before_id=<id>&profile_id=<id>&route=<METHOD path>` (all optional: `before_id` the cursor naming the shown page's last row, answered in the `(at, id)` sort key's order, the other two exact matches), `{ actions: [{ id, profileId, username, route, request, before, after, at }], nextBeforeId: <id> \| null }`, newest first; `nextBeforeId` is the last row's id when the page is full, else `null` (R3074000); a moderation lever's row (`CLI moderate …`, #4141) has `profileId` and `username` empty |
 | `GET` | `/api/admin/live` | active | what is in play now, from memory and three small reads, holding no game state (R6023000): `{ matches: [{ matchId, mode: ranked \| casual \| botVsBot \| duos, seats: [{ name, kind: person \| bot \| ai }], turn, startedAt, sinceLastActionMs, watchers, finished }], sockets: { social, match, watch }, yourSockets, online, queues: [{ mode, depth, longestWaitMs }] }`. Every game the registries hold, oldest first, one finished inside its rematch window marked `finished`; `yourSockets` is the caller's share of `sockets`; `online` counts the profiles seen within `PRESENCE_TTL_MS`, the caller among them; `queues` lists `bo1`, `bo3` and `random`, `longestWaitMs` `null` when empty |
+| `GET` | `/api/admin/moderation` | active | `{ accounts: [{ profileId, username, tokenId, tokenName, strikes, disabledAt, reasons }] }`: the accounts whose bot tokens were disabled for conduct, newest first, at most `ADMIN_MODERATION_PAGE`. One audit row naming the tokens answered (R7860018) |
 | `GET` | `/api/admin/players` | active | `?name=`: the people whose username starts with the text, case ignored (R1434's key), first by name then by tag, at most `ADMIN_PLAYERS_PAGE`, or, for a whole `name#tag`, that account alone; `{ players: [{ profileId, username, createdAt, lastSeenAt, rating: { constructed, random }, banned }], more }`, never an email; ladder bots left out; 400 for a base under `ADMIN_PLAYERS_NAME_MIN_LENGTH` characters or a `#` without a tag. One audit row naming the text and the accounts answered (R6080000) |
 | `GET` | `/api/admin/players/:profileId/matches` | active | `?before=`: the account's finished 1v1 matches, newest first, `ADMIN_PLAYER_MATCHES_PAGE` at a time over `GET /api/replays`'s keyset, those with a purged log too; `{ matches: [{ matchId, mode, opponent: { profileId, username, kind: person \| bot \| null }, result, endedAt, turns, logKept }], nextBefore }`; 404 for no such account. One audit row naming the account and the matches answered (R6080000) |
 | `GET` | `/api/admin/matches/:matchId` | active | `?seat=p1\|p2` (the home seat, R677): a 1v1 match held in memory as a watcher of that seat sees it (R6024000): `{ matchId, seat, finished, behindMs, view }`, `view` the seat's newest `view_for` at least `SPECTATE_DELAY_MS` old (its hand, none of the other's), `behindMs` how long ago its state was reached, both `null` before one is that old. Adds no watcher. 400 for another `seat`, 404 for a match not held (a co-op one included), 403 to a dev seated in it. A 200 writes one audit row a dev, match, seat and `ADMIN_GAME_AUDIT_WINDOW_MS` |
@@ -294,7 +303,7 @@ while `BOT_API_LIVE` is false.
 | `GET` | `/api/stats/loading` | none | what the card statistics' kept snapshot's load is doing, for `/stats`' progress bar: `loading`, its `step` of `steps`, `elapsedMs`, and `expectedMs`, how long the last load took (null before one has finished since the server started), and `loadedAgoMs`, how long ago the kept snapshot finished loading (null before the first load since the server started; R5481000); it never waits on a load, the load runs on a task of its own so a read that gives up leaves it to finish, and no cache keeps it (`Cache-Control: no-store`, R5186000) |
 | `GET` | `/api/stats/play-rates` | none | each card's play rate, the share of the human seats of every live game that played it, for cards `PLAY_RATES_MIN_GAMES` seats held; kept `PLAY_RATES_REFRESH_SECONDS` (R1583000); each load keeps its answer in `stats_answers`, which a server holding no play rates answers at once, refreshing beside it when the totals moved (R5364000) |
 | `GET` | `/api/stats/games` | none | the patch's game figures (the first seat's wins with their interval, the endings, the turns, R1256000's counts) over the window every card shares, under R654's gate, split by both seats' pilots, through the engine's `windowed_game_figures`; kept and cached as the cards', and a patch past the caller's 403 `patch_dev_only` as there (R1994000, R4677000); anyone's `?mode=all` read is kept in `stats_answers` and answered from it as the cards' is (R5364000) |
-| `GET` | `/api/stats/versions` | none | every deck card's play versions (R4675000), in catalog order, each with its figures summed over the versions it spans and read against a field of every play version's, figures only and no source (`?pilot=`, `?mode=`, `?scope=`); through the engine's `play_version_figures`, one table per pilot and mode cut from the cards' snapshot and cached as theirs (R4675001); each row also counts `patches`, the windows every card shares that its versions reach, which `/stats`' Experimental tab shows (R4678001), sends `firstShipped`, the position of its first version in the shipped history, which the Date sort reads (R5033000), `winRate` and `playRate`, the Cards tab's summed over the span, `null` when no game was counted or seen (R5037000), and `iteration`, its play version's display label (`v1`, `v1b`, `v2`, R5035000), beside `iterationSort`, the sortable `[number, letterCount, letters]` tuple the Iteration sort reads without parsing the label (R5479000); `?scope=major` sends the live ones alone, each cut to the newest major's line and read against those rows' own field, kept once per scope (R5040000); each row also sends `decisiveness`, its Decisiveness over its span, and the body the typical one's (R5036000); the `?mode=all` table of either scope is kept in `stats_answers` and answered from it as the cards' is (R5364000) |
+| `GET` | `/api/stats/versions` | none | every deck card's play versions (R4675000), in catalog order, each with its figures summed over the versions it spans and read against a field of every play version's, figures only and no source (`?pilot=`, `?mode=`, `?scope=`); through the engine's `play_version_figures`, one table per pilot and mode cut from the cards' snapshot and cached as theirs (R4675001); each row also counts `patches`, the windows every card shares that its versions reach, which `/stats`' Experimental tab shows (R4678001), sends `firstShipped`, the position of its first version in the shipped history, which the Date sort reads (R5033000), `winRate` and `playRate`, the Cards tab's summed over the span, `null` when no game was counted or seen (R5037000), and `iteration`, its play version's display label (`v1`, `v1b`, `v2`, R5035000), beside `iterationSort`, the sortable `[number, letterCount, letters]` tuple the Iteration sort reads without parsing the label (R5479000); `?scope=major` sends the live ones alone, each cut to the newest major's line and read against those rows' own field, kept once per scope (R5040000); each row also sends `decisiveness`, its Decisiveness over its span, and the body the typical one's (R5036000); every token's play versions follow the deck cards', each row's `token` true (a deck card's false) and read from its Created tallies against a field of the token rows, the body sending their typical Decisiveness as `createdDecisiveness`, and the snapshot's folds and the roll-up file a token's totals by its play versions (`filed_play_versions`, R8230000); the `?mode=all` table of either scope is kept in `stats_answers` and answered from it as the cards' is (R5364000) |
 | `GET` | `/api/stats/hall-of-fame` | none | the four Hall of Fame lists over `?mode=`, public and cached as the versions are (R4681001) |
 | `GET`, `PUT` | `/api/stats/player` | active | the caller's own tracked statistics and privacy setting (R654); a PUT keeps only R1142000's summary inputs, for catalog cards (R1771000) |
 | `GET` | `/api/replays`, `/api/replays/:matchId` | active | the caller's finished matches whose log is kept, each with the opponent's `profileId` and `username` (R1436); one seat's steps of one (R768), or the sharer's seat's to a friend holding a share (§9.5), each page with both seats' frozen `loadouts` and the `cardLoadouts` of the cards its steps show (R1834003) and both seats' `portraits` (R3976000, `vanilla` before them); a page of a replay kept in memory waits for nothing, while an opening that is not kept folds its whole game behind `REPLAY_FOLDS_RUNNING_MAX` folds at once for the whole server (the co-op replays' too), a concurrent opening of the same match sharing that fold, and one that waits past `REPLAY_FOLD_WAIT_MS` is 429 `rate_limited` with `retryAfterMs` (`REPLAY_FOLD_RETRY_AFTER_MS`, R192, R3500000) |
@@ -445,8 +454,9 @@ passes as a `Bot` route's does (an unknown, revoked or expired one, or any while
 is 4401 after R7858001's floor), counts once against `BOT_REQUESTS_PER_MINUTE` and its account's
 `API_REQUESTS_PER_MINUTE` (4429 past either), and `Registry::attach_as` refuses with 4403 and a
 `forbidden` frame a token on a seat its match did not freeze `automated`, a person on one that did, a
-token without the mode's play scope (`play:ranked` for a ranked match, the only one) and a standing that
-does not allow the mode. A bot's socket also gets `legal` (`{ actions }`, its seat's `legal_actions` less
+token without the mode's play scope (`play:ranked` for a ranked match, `play:arena` for a qualifier or arena
+match, whose seat takes only the token `bot_arena_matches` names, R7861010) and a standing that does not
+allow the mode. A bot's socket also gets `legal` (`{ actions }`, its seat's `legal_actions` less
 `SERVER_ONLY_ACTION_TYPES`, built in `actor/engine.rs`) after each `view` that leaves it something to do,
 and a person's socket or a watcher never does (R7859000, R7859001). `portraits`, `loadouts` and a replay
 page carry `automated: { p1, p2 }` when a token drives either seat, as `matches.loadouts` froze it
@@ -454,6 +464,29 @@ page carry `automated: { p1, p2 }` when a token drives either seat, as `matches.
 person, the match host holds a bot seat's actions `BOT_MIN_ACTION_GAP_MS` apart, answering another sent
 meanwhile `rate_limited` (R7859003), and each bot seat's refusals, refusals for going too fast, clock
 expiries and malformed frames are written to `bot_conduct` with the result (R7859005).
+
+A token's conduct standing (SPEC §9.14, Conduct, #7860) is `bot_api/conduct.rs`'s over
+`jackioh_shared::bot_conduct`. The actor also counts each token seat's actions sent, turns, turns the clock
+ended and idle turns, and the result's input carries each token's row, written in the result's transaction
+(R7860000, R7860001). `conduct::reassess` then judges the token in a transaction that locks its row: it lapses
+an ended suspension (clearing that hour's counts, R7860022), reads the games since its standing began and
+this hour's `bot_hour_counts`, writes standing, strikes, `suspended_until`, `standing_since` and the reasons,
+and after the commit sends the owner a `botStanding` feed row per change of standing or strikes (R7860019); `disabled` revokes the token and raises `bot.disabled`
+(R7860018). It runs after a result, after an hour count past a hard limit, and after a block marks a game
+objected (R7860008). A token's refused requests, upgrades and seats count in memory (`HourTally`) and are added
+to `bot_hour_counts` with its once-a-minute touch (R7860010). `conduct::admission` and `admit` say what the
+standing lets it play; the socket's seat check asks with the match's mode, and part 5's queues call `admit`
+(R7860017).
+
+The qualifier and the Bot Arena (SPEC §9.14, #7861) are `bot_api/arena.rs`'s over `jackioh_shared::bot_arena`,
+their rows `bot_api/arena_store.rs`'s (`bot_arena_matches`, `bot_arena_tickets`, `bot_arena_ratings`,
+migration 0120). A qualifier or arena match is unranked Best of 1 with no seat of the owner's account and no
+in-match flag (R7861010); a house bot is a free bot of the ladder pool, claimed as a rematch claims one, and in a
+qualifier plays at `BOT_QUALIFY_STRENGTH` (`registry::bots_of`, R7861003). `conduct::reassess` moves a token on
+probation to good once `arena::judge_qualifier` finds it qualified (R7861000, R7861001). `arena::sweep` pairs the
+arena's tickets on each enqueue and each matchmaker beat while `BOT_API_LIVE` is on (R7861004, R7861005).
+The results writer rates an arena result on the arena's own ladder (`arena::rate_result`, R7861007), pays it as
+unranked and a qualifier nothing (`arena::pays`, R7861008), and leaves the owner's tickets alone.
 
 What the actor holds, each with a test named after it:
 
@@ -925,7 +958,7 @@ same command from `duos_matches` as `{options, log}`, its catalog version inside
 ## Alerts
 
 An alert is an error log line marked `alert = true`: `api::http::log_alert`'s (`api.rejections.unusual`,
-`match.rejections.unusual`, `ranked.profile_missing`, `game_records.fold_poison`, `bug.found`,
+`match.rejections.unusual`, `bot.disabled` (a bot token's review strike, R7860018), `ranked.profile_missing`, `game_records.fold_poison`, `bug.found`,
 `bug.reports.refused`, `api.route.failing`, and `client.error`, a crash in a player's browser sent to `POST /api/client-errors`, #3619) and `loops.rs`'s (`loop.crashed`, `loop.returned`, and a sweep step's `<step>.failing`). `alerts.rs` (#3595) tells people
 of each, from a tracing layer beside the JSON log, at most once an hour per event in a process
 (`ALERT_WINDOW_MS`; the rest are logged as `alert.held`, and the next notice says how many). `alerts::meaning`

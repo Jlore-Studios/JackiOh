@@ -1,0 +1,530 @@
+//! The qualifier and the Bot Arena (SPEC §9.14, #7861): a qualifier's start and its house bot (R7861003),
+//! qualifying through its results (R7861000, R7861001), the arena queue's pairing and house fill (R7861004,
+//! R7861005), the account's caps (R7861006), the arena ladder beside the human one (R7861007), the pay
+//! (R7861008), the public leaderboard (R7861009) and the token-bound seat and churn (R7861010). The pure
+//! rules are `crates/shared/tests/bot_arena.rs`'; the seat check's, `bot_api::seat`'s unit tests.
+
+use std::sync::Arc;
+
+use serde_json::{Value, json};
+
+use jackioh_engine::{GameOverReason, Winner};
+use jackioh_server::actor::contracts::{RecordResultInput, TerminalOutcome};
+use jackioh_server::api::collection::grant_entire_catalog;
+use jackioh_server::api::results::record_result;
+use jackioh_server::app::{App, now_ms};
+use jackioh_server::bot_api::arena::{house_strength, sweep};
+use jackioh_server::bot_api::arena_store::{ArenaMatchRow, ArenaRatingRow};
+use jackioh_server::bot_api::conduct::reassess;
+use jackioh_server::bot_api::store::{BotConductRow, BotStandingUpdate};
+use jackioh_server::config::{
+    ARENA_LEADERBOARD_SIZE, BOT_ARENA_CONCURRENT_MAX, BOT_ARENA_GAMES_PER_DAY, BOT_ARENA_WAIT_MS,
+    BOT_QUALIFY_MIN_WINS, BOT_QUALIFY_STRENGTH, BOT_STRENGTHS, JLORE_GAMES_DAILY_CAP, MAX_SAVED_DECKS,
+};
+use jackioh_server::db::store::{BotDeck, MatchRow, MatchSeat, NewBot};
+use jackioh_server::economy::store::{JloreGrant, JloreReason};
+use jackioh_shared::bot_arena::{ARENA_START, ArenaKind, ArenaTicketStatus, house_glicko};
+use jackioh_shared::bot_conduct::{BotStanding, GameEnding};
+
+use crate::support::common::{bot_app, bot_call, mint_bot};
+use crate::support::deps::call;
+use crate::support::store::{Account, account, fake_lock, from, q, uuid};
+
+const ARENA: &[&str] = &["play:arena", "account:read"];
+
+fn pool() -> Vec<String> {
+    jackioh_cards::register_all();
+    jackioh_cards::CATALOG
+        .values()
+        .filter(|def| !def.token && jackioh_engine::set_ships(def.set))
+        .map(|def| def.id.clone())
+        .collect()
+}
+
+fn a_deck(slot: usize) -> Vec<String> {
+    let size = usize::try_from(jackioh_engine::config::DECK_SIZE).expect("a deck size");
+    pool()[slot * size..(slot + 1) * size].to_vec()
+}
+
+/// An account with a legal saved deck and one arena token.
+struct Owner {
+    account: Account,
+    token: String,
+    token_id: String,
+    deck_id: String,
+}
+
+async fn owner(app: &Arc<App>, account: Account, n: u32) -> Owner {
+    grant_entire_catalog(app, &account.id, None).await.expect("the launch grant");
+    let deck_id = uuid(7_861_000 + n);
+    let now = now_ms();
+    q!(
+        app,
+        decks_upsert(
+            &from(json!({
+                "id": deck_id,
+                "profileId": account.id,
+                "name": "Arena",
+                "cards": a_deck(0),
+                "portrait": null,
+                "catalogVersion": app.catalog.version,
+                "createdAt": now,
+                "updatedAt": now,
+            })),
+            MAX_SAVED_DECKS as i64,
+        )
+    );
+    let token = mint_bot(app, &account, ARENA).await;
+    let token_id = q!(app, bot_tokens_list(&account.id))
+        .into_iter()
+        .max_by_key(|token| token.created_at)
+        .expect("the minted token")
+        .id;
+    Owner { account, token, token_id, deck_id }
+}
+
+async fn bench() -> (Arc<App>, Owner) {
+    let (app, first) = bot_app().await;
+    let first = owner(&app, first, 1).await;
+    (app, first)
+}
+
+/// A house bot of the pool at `strength`, dealt a deck for this catalog.
+async fn house(app: &App, n: u32, strength: usize) -> String {
+    let id = uuid(7_861_100 + n);
+    let new: NewBot = from(json!({
+        "profileId": id,
+        "strength": strength,
+        "speed": 1.0,
+        "persona": "balanced",
+        "activeFromHour": 0,
+        "activeHours": 24,
+        "decks": [],
+        "decksCatalogVersion": null,
+        "createdAt": now_ms() - 30 * 86_400_000_i64,
+        "seedRating": BOT_STRENGTHS[strength].seed_rating,
+    }));
+    q!(app, bots_create(&new));
+    let decks = vec![BotDeck {
+        cards: a_deck(1),
+        portrait: jackioh_engine::pick_portrait_from_seed("bot-deck").to_string(),
+        slots: None,
+    }];
+    q!(app, bots_set_decks(&id, &decks, &app.catalog.version));
+    id
+}
+
+async fn set_standing(app: &App, token_id: &str, standing: BotStanding) {
+    let update = BotStandingUpdate {
+        standing,
+        strikes: 0,
+        suspended_until: None,
+        standing_since: 0,
+        reasons: Vec::new(),
+    };
+    q!(app, bot_standing_set(token_id, &update));
+}
+
+async fn standing_of(app: &App, token_id: &str) -> BotStanding {
+    q!(app, bot_standing_get(token_id)).expect("the token's standing").standing
+}
+
+async fn qualify(app: &Arc<App>, o: &Owner) -> (u16, Value) {
+    let (status, _, body) =
+        bot_call(app, "POST", "/api/bot/v1/qualify", &o.token, json!({ "deckId": o.deck_id }), None).await;
+    (status, body)
+}
+
+async fn enqueue(app: &Arc<App>, o: &Owner) -> (u16, Value) {
+    let (status, _, body) =
+        bot_call(app, "POST", "/api/bot/v1/arena/queue", &o.token, json!({ "deckId": o.deck_id }), None)
+            .await;
+    (status, body)
+}
+
+async fn arena_row(app: &App, match_id: &str) -> ArenaMatchRow {
+    q!(app, bot_arena_matches_get(match_id)).expect("the arena row")
+}
+
+async fn match_of(app: &App, match_id: &str) -> MatchRow {
+    q!(app, matches_get(match_id)).expect("the match row")
+}
+
+/// Records `match_id`'s result: `winner` (an account) wins by concession, the token seats' conduct clean.
+async fn finish(app: &Arc<App>, match_id: &str, winner: &str) {
+    let row = match_of(app, match_id).await;
+    let arena = arena_row(app, match_id).await;
+    let seat = |at: usize| MatchSeat {
+        profile_id: [&row.players.0, &row.players.1][at].clone(),
+        player: [jackioh_engine::PlayerId::P1, jackioh_engine::PlayerId::P2][at],
+        deck: [&row.decks.0, &row.decks.1][at].clone(),
+        portrait: None,
+        deck_slots: None,
+    };
+    let winner_seat = if row.players.0 == winner { Winner::P1 } else { Winner::P2 };
+    let at = now_ms();
+    let conduct: Vec<BotConductRow> =
+        [(&arena.seats.0, jackioh_engine::PlayerId::P1), (&arena.seats.1, jackioh_engine::PlayerId::P2)]
+            .into_iter()
+            .filter_map(|(seat, player)| seat.as_ref().map(|seat| (seat, player)))
+            .map(|(seat, player)| BotConductRow {
+                match_id: match_id.to_string(),
+                seat: player,
+                token_id: seat.token_id.clone(),
+                refused: 0,
+                too_fast: 0,
+                expired: 0,
+                malformed: 0,
+                recorded_at: at,
+                actions_sent: 40,
+                turns: 10,
+                clock_turns: 0,
+                idle_turns: 0,
+                ending: Some(if seat.owner_id == winner { GameEnding::Win } else { GameEnding::Loss }),
+                ended_turn: Some(20),
+                vs_person: false,
+                objected: false,
+            })
+            .collect();
+    record_result(
+        app,
+        RecordResultInput {
+            match_id: match_id.to_string(),
+            seats: (seat(0), seat(1)),
+            outcome: TerminalOutcome { winner: winner_seat, reason: GameOverReason::Concede },
+            turns: 20,
+            at,
+            last_boards: None,
+            final_hash: None,
+            conduct,
+        },
+    )
+    .await
+    .expect("the result is written");
+    app.matches.stop(match_id).await;
+}
+
+fn match_id_of(body: &Value) -> String {
+    body["matchId"].as_str().unwrap_or_else(|| panic!("a match id: {body}")).to_string()
+}
+
+#[tokio::test]
+async fn r7861003_a_qualifier_meets_the_weakest_free_house_bot_at_the_qualifier_strength() {
+    let (app, o) = bench().await;
+    let (status, body) = qualify(&app, &o).await;
+    assert_eq!(status, 503, "no house bot is free: {body}");
+
+    let strong = house(&app, 1, BOT_STRENGTHS.len() - 1).await;
+    let weak = house(&app, 2, 1).await;
+    let (status, body) = qualify(&app, &o).await;
+    assert_eq!(status, 200, "{body}");
+    let match_id = match_id_of(&body);
+    let row = match_of(&app, &match_id).await;
+    assert_eq!((row.ranked, row.mode), (Some(false), Some(jackioh_server::db::store::QueueMode::Bo1)));
+    assert!(row.players.0 == weak || row.players.1 == weak, "the weakest free bot: {:?}", row.players);
+    assert!(row.players.0 != strong && row.players.1 != strong);
+    let arena = arena_row(&app, &match_id).await;
+    assert_eq!((arena.kind, arena.house_bot_id.as_deref()), (ArenaKind::Qualifier, Some(weak.as_str())));
+    let token_seat = arena.seats.0.as_ref().or(arena.seats.1.as_ref()).expect("the token's seat");
+    assert_eq!(token_seat.token_id, o.token_id);
+    let loadouts = row.loadouts.expect("the frozen loadouts");
+    let token_p1 = row.players.0 == o.account.id;
+    assert_eq!((loadouts.0.automated, loadouts.1.automated), (token_p1, !token_p1), "only the token's seat");
+    // The bot plays at the qualifier's strength whatever its own, now and in a rebuilt actor.
+    let strength = {
+        let mut tx = app.db.begin(None).await.expect("a transaction");
+        let strength = house_strength(&mut tx, &match_id).await.expect("the read");
+        tx.commit().await.expect("the commit");
+        strength
+    };
+    assert_eq!(strength, Some(BOT_QUALIFY_STRENGTH));
+    // R7861010: the game holds no seat of the owner's account.
+    let profile = q!(app, profiles_get_by_id(&o.account.id)).expect("the owner");
+    assert_eq!(profile.in_match_id, None);
+    assert!(app.seats.of(&o.account.id).is_none(), "the ledger holds no seat of the owner");
+
+    // A token past probation plays no qualifier.
+    set_standing(&app, &o.token_id, BotStanding::Good).await;
+    let (status, body) = qualify(&app, &o).await;
+    assert_eq!((status, body["error"]["code"].as_str()), (403, Some("bot_forbidden")), "{body}");
+}
+
+#[tokio::test]
+async fn r7861001_three_qualifier_wins_move_probation_to_good_and_r7861008_a_qualifier_pays_nothing() {
+    let (mut app, o) = bench().await;
+    Arc::get_mut(&mut app).expect("one handle").economy_live = true;
+    let bot = house(&app, 1, 0).await;
+    for game in 1..=BOT_QUALIFY_MIN_WINS {
+        assert_eq!(standing_of(&app, &o.token_id).await, BotStanding::Probation, "before win {game}");
+        let (status, body) = qualify(&app, &o).await;
+        assert_eq!(status, 200, "{body}");
+        finish(&app, &match_id_of(&body), &o.account.id).await;
+        let paid: i64 = q!(app, economy_ledger_get(&o.account.id))
+            .jlore
+            .iter()
+            .filter(|grant| grant.reason == JloreReason::Game)
+            .map(|grant| grant.delta)
+            .sum();
+        assert_eq!(paid, 0, "a qualifier pays nothing");
+    }
+    assert_eq!(standing_of(&app, &o.token_id).await, BotStanding::Good);
+    let (status, _, body) = bot_call(&app, "GET", "/api/bot/v1/qualify", &o.token, Value::Null, None).await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(body["standing"], json!("good"));
+    assert_eq!(body["progress"]["wins"], json!(BOT_QUALIFY_MIN_WINS));
+    assert_eq!(body["progress"]["qualified"], json!(true));
+    // A reassessment after it keeps Good: the window still holds the qualifier's games.
+    reassess(&app, &o.token_id, now_ms()).await;
+    assert_eq!(standing_of(&app, &o.token_id).await, BotStanding::Good);
+    assert_eq!(q!(app, profiles_get_by_id(&bot)).expect("the bot").in_match_id, None, "each game let it go");
+}
+
+#[tokio::test]
+async fn r7861004_the_arena_never_pairs_one_owners_tokens_or_a_linked_cluster() {
+    let (app, a) = bench().await;
+    set_standing(&app, &a.token_id, BotStanding::Good).await;
+    // A second token of the same account.
+    let second_token = mint_bot(&app, &a.account, ARENA).await;
+    let second_id = q!(app, bot_tokens_list(&a.account.id))
+        .into_iter()
+        .find(|token| token.id != a.token_id)
+        .expect("the second token")
+        .id;
+    set_standing(&app, &second_id, BotStanding::Good).await;
+    let same =
+        Account { id: a.account.id.clone(), name: a.account.name.clone(), token: a.account.token.clone() };
+    let a2 = Owner { account: same, token: second_token, token_id: second_id, deck_id: a.deck_id.clone() };
+    let (status, body) = enqueue(&app, &a).await;
+    assert_eq!((status, body["status"].as_str()), (200, Some("open")), "{body}");
+    let (status, body) = enqueue(&app, &a2).await;
+    assert_eq!((status, body["status"].as_str()), (200, Some("open")), "one owner's tokens: {body}");
+
+    // Another account, its requests from the same address: a linked cluster.
+    let b = owner(&app, account(&app, 2, "Linked").await, 2).await;
+    set_standing(&app, &b.token_id, BotStanding::Good).await;
+    let (status, body) = enqueue(&app, &b).await;
+    assert_eq!((status, body["status"].as_str()), (200, Some("open")), "one address: {body}");
+    assert!(sweep(&app, now_ms()).await.expect("a sweep").started.is_empty());
+
+    // Unlinked: B's addresses are its own.
+    {
+        let mut data = fake_lock(&app).await;
+        for token in data.tables.bot_tokens.iter_mut().filter(|token| token.profile_id == b.account.id) {
+            token.last_ip_hash = Some("ip-b".to_string());
+        }
+        for ticket in
+            data.tables.bot_arena_tickets.iter_mut().filter(|ticket| ticket.profile_id == b.account.id)
+        {
+            ticket.ip_hash = Some("ip-b".to_string());
+        }
+    }
+    let report = sweep(&app, now_ms()).await.expect("a sweep");
+    assert_eq!(report.started.len(), 1, "{report:?}");
+    let arena = arena_row(&app, &report.started[0]).await;
+    let mut owners: Vec<String> =
+        [&arena.seats.0, &arena.seats.1].into_iter().flatten().map(|seat| seat.owner_id.clone()).collect();
+    owners.sort();
+    let mut expected = vec![a.account.id.clone(), b.account.id.clone()];
+    expected.sort();
+    assert_eq!(owners, expected, "the oldest A ticket meets B");
+    assert_eq!(arena.house_bot_id, None);
+    let row = match_of(&app, &report.started[0]).await;
+    let loadouts = row.loadouts.expect("the loadouts");
+    assert_eq!((loadouts.0.automated, loadouts.1.automated), (true, true));
+    let (_, _, body) = bot_call(&app, "GET", "/api/bot/v1/arena/queue", &b.token, Value::Null, None).await;
+    assert_eq!(body["status"], json!("matched"));
+    assert_eq!(body["matchId"], json!(report.started[0]));
+}
+
+#[tokio::test]
+async fn r7861005_a_house_bot_fills_the_seat_after_the_wait() {
+    let (app, o) = bench().await;
+    set_standing(&app, &o.token_id, BotStanding::Good).await;
+    let strongest = BOT_STRENGTHS.len() - 1;
+    let weakest = house(&app, 1, 0).await;
+    let top = house(&app, 2, strongest).await;
+    let (status, body) = enqueue(&app, &o).await;
+    assert_eq!((status, body["status"].as_str()), (200, Some("open")), "{body}");
+    let enqueued = q!(app, bot_arena_tickets_open())[0].enqueued_at;
+    assert!(sweep(&app, enqueued + BOT_ARENA_WAIT_MS - 1).await.expect("a sweep").started.is_empty());
+    let report = sweep(&app, enqueued + BOT_ARENA_WAIT_MS).await.expect("a sweep");
+    assert_eq!(report.started.len(), 1, "{report:?}");
+    let arena = arena_row(&app, &report.started[0]).await;
+    let gap = |strength: usize| (house_glicko(strength).rating - ARENA_START.rating).abs();
+    let nearest = if gap(0) <= gap(strongest) { &weakest } else { &top };
+    assert_eq!(arena.house_bot_id.as_ref(), Some(nearest), "the house bot rated nearest the ticket");
+    assert_eq!(arena.kind, ArenaKind::Arena);
+    let ticket = q!(app, bot_arena_tickets_latest(&o.token_id)).expect("the ticket");
+    assert_eq!(
+        (ticket.status, ticket.match_id.as_ref()),
+        (ArenaTicketStatus::Matched, Some(&report.started[0]))
+    );
+}
+
+#[tokio::test]
+async fn r7861006_the_concurrency_and_daily_caps() {
+    let (app, o) = bench().await;
+    for n in 0..=BOT_ARENA_CONCURRENT_MAX {
+        house(&app, n, 0).await;
+    }
+    for _ in 0..BOT_ARENA_CONCURRENT_MAX {
+        let (status, body) = qualify(&app, &o).await;
+        assert_eq!(status, 200, "{body}");
+    }
+    let (status, body) = qualify(&app, &o).await;
+    assert_eq!(status, 409, "the concurrency cap: {body}");
+    // Arena tickets count with them.
+    set_standing(&app, &o.token_id, BotStanding::Good).await;
+    let (status, body) = enqueue(&app, &o).await;
+    assert_eq!(status, 409, "a ticket too: {body}");
+
+    // The daily cap: the account's games started this UTC day, finished or not.
+    {
+        let mut data = fake_lock(&app).await;
+        for game in &mut data.tables.bot_arena_matches {
+            game.finished_at = Some(now_ms());
+        }
+        let today = data.tables.bot_arena_matches[0].clone();
+        let more =
+            usize::try_from(BOT_ARENA_GAMES_PER_DAY).expect("a cap") - data.tables.bot_arena_matches.len();
+        for n in 0..more {
+            data.tables
+                .bot_arena_matches
+                .push(ArenaMatchRow { match_id: format!("earlier-{n}"), ..today.clone() });
+        }
+    }
+    let (status, _, body) =
+        bot_call(&app, "POST", "/api/bot/v1/arena/queue", &o.token, json!({ "deckId": o.deck_id }), None)
+            .await;
+    assert_eq!(status, 429, "the daily cap: {body}");
+    assert!(body["error"]["details"]["retryAfterMs"].as_i64().is_some_and(|wait| wait > 0), "{body}");
+}
+
+#[tokio::test]
+async fn r7861007_an_arena_result_moves_the_arena_ladder_and_no_human_rating_and_r7861008_pays_under_the_shared_cap()
+ {
+    let (mut app, o) = bench().await;
+    Arc::get_mut(&mut app).expect("one handle").economy_live = true;
+    set_standing(&app, &o.token_id, BotStanding::Good).await;
+    let bot = house(&app, 1, 0).await;
+    let before = q!(app, profiles_get_by_id(&o.account.id)).expect("the owner");
+    let bot_before =
+        q!(app, bots_list()).into_iter().find(|row| row.profile_id == bot).expect("the bot").rating;
+    // Earlier games today left 3 Jlore of the account's daily cap.
+    let grant = JloreGrant {
+        profile_id: o.account.id.clone(),
+        delta: JLORE_GAMES_DAILY_CAP - 3,
+        reason: JloreReason::Game,
+        reference: Some("earlier-game".to_string()),
+        dev: false,
+        at: now_ms(),
+    };
+    q!(app, economy_jlore_grant(&grant));
+
+    enqueue(&app, &o).await;
+    let enqueued = q!(app, bot_arena_tickets_open())[0].enqueued_at;
+    let match_id = sweep(&app, enqueued + BOT_ARENA_WAIT_MS).await.expect("a sweep").started.remove(0);
+    finish(&app, &match_id, &o.account.id).await;
+
+    let rated: ArenaRatingRow = q!(app, bot_arena_ratings_get(&o.token_id)).expect("the arena rating");
+    assert_eq!((rated.games, rated.wins, rated.losses, rated.draws), (1, 1, 0, 0));
+    assert!(rated.glicko.rating > ARENA_START.rating, "a win moves it up: {rated:?}");
+    let after = q!(app, profiles_get_by_id(&o.account.id)).expect("the owner");
+    assert_eq!(
+        (after.rating, after.rating_deviation, after.random_rating),
+        (before.rating, before.rating_deviation, before.random_rating),
+        "no human ladder moves"
+    );
+    let result = q!(app, results_get_by_match(&match_id)).expect("the result");
+    assert_eq!(result.rating_before, result.rating_after, "recorded unrated");
+    let bot_after =
+        q!(app, bots_list()).into_iter().find(|row| row.profile_id == bot).expect("the bot").rating;
+    assert_eq!(bot_after, bot_before, "the house bot's ladder rating stays");
+    let (status, _, body) =
+        bot_call(&app, "GET", "/api/bot/v1/arena/rating", &o.token, Value::Null, None).await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!((body["games"].clone(), body["wins"].clone()), (json!(1), json!(1)));
+
+    // R7861008: paid at the unranked rate, clamped by the cap the account's other games share.
+    let paid: Vec<(i64, Option<String>)> = q!(app, economy_ledger_get(&o.account.id))
+        .jlore
+        .into_iter()
+        .filter(|grant| {
+            grant.reason == JloreReason::Game && grant.reference.as_deref() != Some("earlier-game")
+        })
+        .map(|grant| (grant.delta, grant.reference))
+        .collect();
+    assert_eq!(paid, vec![(3, Some(match_id.clone()))]);
+}
+
+#[tokio::test]
+async fn r7861009_the_public_leaderboard_shows_only_name_owner_and_rating() {
+    let (app, o) = bench().await;
+    let rival = owner(&app, account(&app, 2, "Rival").await, 2).await;
+    let row = |token: &Owner, rating: f64, games: i32| ArenaRatingRow {
+        token_id: token.token_id.clone(),
+        profile_id: token.account.id.clone(),
+        glicko: jackioh_shared::ranked::glicko2::Glicko { rating, ..ARENA_START },
+        games,
+        wins: games,
+        losses: 0,
+        draws: 0,
+        updated_at: now_ms(),
+    };
+    q!(app, bot_arena_ratings_put(&row(&o, 1_234.4, 2)));
+    q!(app, bot_arena_ratings_put(&row(&rival, 1_500.6, 1)));
+    let (status, _, body) = call(&app, "GET", "/api/arena/leaderboard", None, Value::Null).await;
+    assert_eq!(status, 200, "{body}");
+    let top: Vec<&str> = body.as_object().expect("an object").keys().map(String::as_str).collect();
+    assert_eq!(top, vec!["entries"]);
+    let entries = body["entries"].as_array().expect("entries");
+    for entry in entries {
+        let mut keys: Vec<&str> = entry.as_object().expect("an entry").keys().map(String::as_str).collect();
+        keys.sort_unstable();
+        assert_eq!(keys, vec!["botName", "ownerUsername", "rating"], "nothing else leaks: {entry}");
+    }
+    assert_eq!(
+        body["entries"],
+        json!([
+            { "botName": "runner", "ownerUsername": rival.account.name, "rating": 1501 },
+            { "botName": "runner", "ownerUsername": o.account.name, "rating": 1234 },
+        ])
+    );
+    // A revoked token leaves it; the board is at most its size.
+    let (status, _, _) = call(
+        &app,
+        "DELETE",
+        &format!("/api/account/bots/{}", rival.token_id),
+        Some(&rival.account.token),
+        Value::Null,
+    )
+    .await;
+    assert_eq!(status, 200);
+    let (_, _, body) = call(&app, "GET", "/api/arena/leaderboard", None, Value::Null).await;
+    assert_eq!(body["entries"].as_array().map(Vec::len), Some(1));
+    assert!(body["entries"].as_array().map_or(0, Vec::len) <= ARENA_LEADERBOARD_SIZE);
+}
+
+#[tokio::test]
+async fn r7861010_leaving_the_arena_queue_counts_as_churn() {
+    let (app, o) = bench().await;
+    set_standing(&app, &o.token_id, BotStanding::Good).await;
+    let (_, body) = enqueue(&app, &o).await;
+    assert_eq!(body["status"], json!("open"), "{body}");
+    let (status, _, body) =
+        bot_call(&app, "DELETE", "/api/bot/v1/arena/queue", &o.token, Value::Null, None).await;
+    assert_eq!((status, body["status"].clone()), (200, json!("cancelled")), "{body}");
+    let (status, _, body) =
+        bot_call(&app, "DELETE", "/api/bot/v1/arena/queue", &o.token, Value::Null, None).await;
+    assert_eq!((status, body["status"].clone()), (200, json!("cancelled")), "a second leave changes nothing");
+    let counted = app.bot_tally.take(&o.token_id);
+    assert_eq!(counted.iter().map(|row| row.queue_churn).sum::<i32>(), 1, "{counted:?}");
+    // A token on probation is refused the queue, and a token without play:arena both routes.
+    set_standing(&app, &o.token_id, BotStanding::Probation).await;
+    let (status, body) = enqueue(&app, &o).await;
+    assert_eq!((status, body["error"]["code"].as_str()), (403, Some("bot_forbidden")), "{body}");
+    let reader = mint_bot(&app, &o.account, &["account:read"]).await;
+    let (status, _, _) =
+        bot_call(&app, "POST", "/api/bot/v1/qualify", &reader, json!({ "deckId": o.deck_id }), None).await;
+    assert_eq!(status, 403);
+}

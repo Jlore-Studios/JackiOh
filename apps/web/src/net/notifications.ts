@@ -3,6 +3,7 @@
 
 import { sessionRequest } from "./gate.ts";
 import type { PlayerRef } from "./social.ts";
+import type { BotStanding } from "../wire/generated/BotStanding.ts";
 import { isRecord } from "../wire/json.ts";
 
 /** As `notifications_kind_check` names it. */
@@ -14,7 +15,8 @@ export type FeedKind =
   | "friendRequest"
   | "friendAccepted"
   | "lobbyInvite"
-  | "replayShared";
+  | "replayShared"
+  | "botStanding";
 
 const FEED_KINDS: readonly FeedKind[] = [
   "dailyMove",
@@ -25,12 +27,14 @@ const FEED_KINDS: readonly FeedKind[] = [
   "friendAccepted",
   "lobbyInvite",
   "replayShared",
+  "botStanding",
 ];
 
 /**
- * `subject`: the game, challenge, request, lobby code or replay's match the kind is about. `payload`:
+ * `subject`: the game, challenge, request, lobby code, replay's match or bot token the kind is about. `payload`:
  * `dailyEnded` `{outcome, reason}`, `dailyAnswered` `{answer, matchId?}`, `dailyChallenge` `{mode, perMoveDays}`,
- * `lobbyInvite` `{format}`, else `{}`.
+ * `lobbyInvite` `{format}`, `botStanding` `{tokenId, tokenName, standing, reasons}` (no actor: the server judged it,
+ * #7860), else `{}`.
  */
 export type FeedNotification = {
   id: number;
@@ -46,6 +50,20 @@ export type FeedNotification = {
 
 /** `GET /api/notifications`, newest first; `nextBefore` null when none is left. */
 export type NotificationsPage = { notifications: FeedNotification[]; nextBefore: number | null; unread: number };
+
+/** Every standing a token may hold (#7860), the generated `BotStanding`'s values. */
+const BOT_STANDINGS: readonly BotStanding[] = ["probation", "good", "watch", "throttled", "suspended", "disabled"];
+
+/** What a `botStanding` row's payload says the client can show; a field it cannot read is null. */
+export type BotStandingNews = { tokenName: string | null; standing: BotStanding | null };
+
+export function botStandingNews(payload: Record<string, unknown>): BotStandingNews {
+  const { tokenName, standing } = payload;
+  return {
+    tokenName: typeof tokenName === "string" && tokenName.trim() !== "" ? tokenName : null,
+    standing: typeof standing === "string" ? (BOT_STANDINGS.find((each) => each === standing) ?? null) : null,
+  };
+}
 
 function isFeedKind(value: unknown): value is FeedKind {
   return typeof value === "string" && (FEED_KINDS as readonly string[]).includes(value);

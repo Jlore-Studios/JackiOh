@@ -4,6 +4,8 @@
 
 use serde::{Deserialize, Serialize};
 
+use crate::bot_arena::{ArenaTicketStatus, QualifierProgress};
+use crate::bot_conduct::{BotStanding, ConductReading};
 use crate::economy::bars::BarsSettled;
 use crate::economy::math::PityCounters;
 use crate::economy::roll::Slot;
@@ -24,14 +26,18 @@ pub enum BotScope {
     EconomyWrite,
     #[serde(rename = "play:ranked")]
     PlayRanked,
+    /// R7861003, R7861004: the qualifier and the Bot Arena.
+    #[serde(rename = "play:arena")]
+    PlayArena,
 }
 
 impl BotScope {
-    pub const ALL: [BotScope; 4] = [
+    pub const ALL: [BotScope; 5] = [
         BotScope::AccountRead,
         BotScope::DecksWrite,
         BotScope::EconomyWrite,
         BotScope::PlayRanked,
+        BotScope::PlayArena,
     ];
 
     pub fn as_str(self) -> &'static str {
@@ -40,6 +46,7 @@ impl BotScope {
             BotScope::DecksWrite => "decks:write",
             BotScope::EconomyWrite => "economy:write",
             BotScope::PlayRanked => "play:ranked",
+            BotScope::PlayArena => "play:arena",
         }
     }
 
@@ -237,6 +244,113 @@ pub struct BotApiOpenedPack {
     #[cfg_attr(feature = "ts", ts(type = "number"))]
     pub unopened: i64,
     pub bars: BarsSettled,
+}
+
+/// `GET /api/bot/v1/standing` (R7860020): the token's standing, its reasons, every signal against its limits
+/// and when a suspension ends.
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+#[cfg_attr(
+    feature = "ts",
+    derive(ts_rs::TS),
+    ts(export, export_to = "../../../apps/web/src/wire/generated/")
+)]
+#[serde(rename_all = "camelCase")]
+pub struct BotApiStanding {
+    pub token_id: String,
+    pub standing: BotStanding,
+    pub strikes: u32,
+    #[cfg_attr(feature = "ts", ts(type = "number | null"))]
+    pub suspended_until: Option<i64>,
+    /// The readings at watch or breach when the standing was last set.
+    pub reasons: Vec<ConductReading>,
+    /// Every signal's reading now, over the games since the standing began.
+    pub signals: Vec<ConductReading>,
+}
+
+/// `POST /api/bot/v1/qualify` (R7861003): the qualifier match to join on `/ws/match` with the token.
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+#[cfg_attr(
+    feature = "ts",
+    derive(ts_rs::TS),
+    ts(export, export_to = "../../../apps/web/src/wire/generated/")
+)]
+#[serde(rename_all = "camelCase")]
+pub struct BotApiQualifierMatch {
+    pub match_id: String,
+}
+
+/// `GET /api/bot/v1/qualify` (R7861001): the token's standing and its qualifier progress.
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+#[cfg_attr(
+    feature = "ts",
+    derive(ts_rs::TS),
+    ts(export, export_to = "../../../apps/web/src/wire/generated/")
+)]
+#[serde(rename_all = "camelCase")]
+pub struct BotApiQualifier {
+    pub token_id: String,
+    pub standing: BotStanding,
+    pub progress: QualifierProgress,
+}
+
+/// `POST`, `GET` and `DELETE /api/bot/v1/arena/queue` (R7861004): the token's arena ticket.
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+#[cfg_attr(
+    feature = "ts",
+    derive(ts_rs::TS),
+    ts(export, export_to = "../../../apps/web/src/wire/generated/")
+)]
+#[serde(rename_all = "camelCase")]
+pub struct BotApiArenaTicket {
+    /// `null` when the token holds no ticket.
+    pub ticket_id: Option<String>,
+    pub status: ArenaTicketStatus,
+    /// The match to join on `/ws/match` once paired.
+    pub match_id: Option<String>,
+}
+
+/// `GET /api/bot/v1/arena/rating` (R7861007): the token's own arena rating, rounded, and its record.
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+#[cfg_attr(
+    feature = "ts",
+    derive(ts_rs::TS),
+    ts(export, export_to = "../../../apps/web/src/wire/generated/")
+)]
+#[serde(rename_all = "camelCase")]
+pub struct BotApiArenaRating {
+    pub token_id: String,
+    pub rating: i32,
+    pub deviation: i32,
+    pub games: u32,
+    pub wins: u32,
+    pub losses: u32,
+    pub draws: u32,
+}
+
+/// One row of `GET /api/arena/leaderboard` (R7861009): nothing but these three.
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+#[cfg_attr(
+    feature = "ts",
+    derive(ts_rs::TS),
+    ts(export, export_to = "../../../apps/web/src/wire/generated/")
+)]
+#[serde(rename_all = "camelCase")]
+pub struct ArenaLeaderboardEntry {
+    pub bot_name: String,
+    pub owner_username: String,
+    pub rating: i32,
+}
+
+/// `GET /api/arena/leaderboard` (R7861009), public: the top `ARENA_LEADERBOARD_SIZE`, best first.
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+#[cfg_attr(
+    feature = "ts",
+    derive(ts_rs::TS),
+    ts(export, export_to = "../../../apps/web/src/wire/generated/")
+)]
+#[serde(rename_all = "camelCase")]
+pub struct ArenaLeaderboard {
+    pub entries: Vec<ArenaLeaderboardEntry>,
 }
 
 #[cfg(test)]
