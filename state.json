@@ -55666,7 +55666,7 @@
       "taken_asks": []
     },
     "8324": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
       "difficulty_by": {
         "at": "2026-12-18T21:02:29Z",
@@ -55702,7 +55702,7 @@
       },
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
+      "live": "building",
       "owner": "claude-3",
       "owner_since": "2026-12-18T20:59:46Z",
       "owner_why": "handed off from `muse-2`: `muse-2` 5-hour usage is 98%, too close to its 100% cap to start a long run (it starts under 95%); it resets at 2026-12-18T22:18:00Z",
@@ -55715,9 +55715,9 @@
       "provider": "claude-3",
       "queued_at": "2026-12-18T20:24:41Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "50387240038",
+      "run_id": "pending:152a628c-1797639832",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-18T20:59:46Z",
+      "started_at": "2026-12-19T00:24:28Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -56134,9 +56134,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-19T00:21:25Z",
+    "at": "2026-12-19T00:24:28Z",
     "url": "",
-    "what": "build #8323 on claude-3"
+    "what": "build #8324 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-19T00:17:44Z",
