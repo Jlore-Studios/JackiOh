@@ -56282,6 +56282,13 @@
       "started_at": "2026-12-19T01:10:49Z",
       "stop_requested": false,
       "taken_asks": []
+    },
+    "8335": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-19T00:24:28Z",
+      "issue": 8324,
+      "kind": "revise"
     }
   },
   "labels_synced": "0aed8839a3551c80",
