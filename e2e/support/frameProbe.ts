@@ -2,15 +2,21 @@
 // application's window (`Cypress.AUTWindow`): requestAnimationFrame deltas for a fixed number of
 // seconds, a `PerformanceObserver("longtask")` count over the same window, and the count of
 // running `document.getAnimations()`. Judgement stays in `apps/web/src/perf/frameStats.ts`, so the
-// spec and the unit tests share it (CLAUDE.md rule 9).
+// spec and the unit tests share it (CLAUDE.md rule 9). #8397: the input phase times each of a run of
+// the board's legal moves from its dispatch to the frame after it, the wait a click is answered in.
 
 import { SHED_MARK } from "../../apps/web/src/fx/shed.ts";
 import {
   FRAME_LONG_TASK_BUDGET_COMBAT,
   FRAME_LONG_TASK_BUDGET_IDLE,
+  FRAME_LONG_TASK_BUDGET_INPUT,
   FRAME_P95_BUDGET_COMBAT_MS,
   FRAME_P95_BUDGET_IDLE_MS,
+  FRAME_P95_BUDGET_INPUT_MS,
+  FRAME_PROBE_INPUT_ACTIONS,
+  FRAME_PROBE_INPUT_GAP_MS,
 } from "../../apps/web/src/perf/frameBudgets.ts";
+import type { ActionBody, JackiOhDevHandle } from "./types.ts";
 import {
   judgePhase,
   summarizeFrameSamples,
@@ -36,6 +42,21 @@ export const COMBAT_BUDGET: PhaseBudget = {
   longTaskBudget: FRAME_LONG_TASK_BUDGET_COMBAT,
   longTaskBudgetName: "FRAME_LONG_TASK_BUDGET_COMBAT",
 };
+
+/** #8397: the input phase's budgets: its samples are each action's dispatch-to-next-frame wait, not frame deltas. */
+export const INPUT_BUDGET: PhaseBudget = {
+  p95BudgetMs: FRAME_P95_BUDGET_INPUT_MS,
+  p95BudgetName: "FRAME_P95_BUDGET_INPUT_MS",
+  longTaskBudget: FRAME_LONG_TASK_BUDGET_INPUT,
+  longTaskBudgetName: "FRAME_LONG_TASK_BUDGET_INPUT",
+};
+
+/**
+ * #8397: the moves the input phase plays: position switches alone, never a card, an attack or a turn's end. The busy
+ * board's p1 is low enough that any of those ended the game within nine moves on every try (a card's own effect, p2's
+ * attacks, the start of a turn), while a switch changes only the unit switched.
+ */
+const INPUT_MOVES: readonly string[] = ["switchPosition"];
 
 /** R5390000: how often `waitForShedStage` reads the page, in milliseconds. */
 const SHED_POLL_MS = 250;
@@ -83,6 +104,55 @@ export function startProbe(win: Cypress.AUTWindow, seconds: number): { done: () 
         }, wait);
       }),
   };
+}
+
+/** Resolves on the frame after the current task: the next animation frame's callbacks, then a task after its paint. */
+function nextFrame(win: Cypress.AUTWindow): Promise<void> {
+  return new Promise<void>((resolve) => {
+    win.requestAnimationFrame(() => {
+      win.setTimeout(resolve, 0);
+    });
+  });
+}
+
+/**
+ * #8397: time FRAME_PROBE_INPUT_ACTIONS inputs on the hotseat, each from its start (the engine's reduce or the view of the
+ * other seat, and the React commit it starts) to the frame after it, waiting FRAME_PROBE_INPUT_GAP_MS between them. An
+ * input is the device seat's first listed INPUT_MOVES move, or, with none, handing the device to the other seat (the
+ * hotseat's Hand over button, which redraws the whole board from the other seat's view). The fixed seed and fixture make
+ * the run the same every time; the game never moves past its turn. The samples are the waits, so `reportPhase` judges
+ * their p95; the long tasks are those of the whole phase.
+ */
+export function probeInputs(win: Cypress.AUTWindow, handle: JackiOhDevHandle): Promise<FrameSample> {
+  const { legal, setSeat, view } = handle;
+  if (legal === undefined || setSeat === undefined || view === undefined) {
+    throw new Error("probeInputs: the hotseat handle lacks legal, setSeat or view");
+  }
+  let longTasks = 0;
+  const observer = new win.PerformanceObserver((entries) => {
+    longTasks += entries.getEntries().length;
+  });
+  observer.observe({ entryTypes: ["longtask"] });
+  const samplesMs: number[] = [];
+  const run = async (): Promise<FrameSample> => {
+    while (samplesMs.length < FRAME_PROBE_INPUT_ACTIONS) {
+      const result = view().result ?? null;
+      if (result !== null) throw new Error(`probeInputs: the game ended after ${String(samplesMs.length)} inputs: ${JSON.stringify(result)}`);
+      const seat = handle.seat;
+      if (seat === undefined) throw new Error("probeInputs: the hotseat handle names no seat");
+      const move = legal().find((body: ActionBody) => INPUT_MOVES.includes(body.type));
+      const start = win.performance.now();
+      if (move === undefined) setSeat(seat === "p1" ? "p2" : "p1");
+      else handle.dispatch({ ...move, playerId: seat });
+      await nextFrame(win);
+      samplesMs.push(win.performance.now() - start);
+      await new Promise<void>((resolve) => win.setTimeout(resolve, FRAME_PROBE_INPUT_GAP_MS));
+    }
+    return { samplesMs, longTasks, runningAnimations: 0 };
+  };
+  return run().finally(() => {
+    observer.disconnect();
+  });
 }
 
 /** R5390000: the effects director's shed stage, as the page root's `data-fx-shed` carries it (0 while none is set). */

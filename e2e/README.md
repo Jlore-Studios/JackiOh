@@ -325,8 +325,11 @@ E2E_BASE_URL=http://localhost:5173 pnpm --dir e2e exec cypress run --spec cypres
 Spec `50-busy-board-frames.cy.ts` measures how smoothly the worst-case board draws: both sides
 at the lane cap with looping keyword treatments, Mythic and Legendary animated faces, face-down
 traps and a full playable hand (`support/busyBoard.ts`, quoted by #3604's later parts). It
-samples requestAnimationFrame deltas over an idle window and over a scripted combat turn, and
-reports per phase the median and p95 frame time, the dropped-frame share (frames over one
+samples requestAnimationFrame deltas over an idle window and over a scripted combat turn, times
+(#8397) each of `FRAME_PROBE_INPUT_ACTIONS` inputs from its dispatch through `window.__jackioh` to
+the frame after it (`probeInputs`: the board's position switches, then hand-overs between the seats,
+which redraw the whole board; a card, an attack or a turn's end ended this board's game within nine
+moves), and reports per phase the median and p95 frame time, the dropped-frame share (frames over one
 expected frame times `FRAME_DROPPED_FACTOR`), the `longtask` count and the idle board's running
 `document.getAnimations()` count. A phase over its p95 or long-task budget fails the run, naming
 the constant. The budgets live in `apps/web/src/perf/frameBudgets.ts` (CLAUDE.md rule 9) with 5×
@@ -345,13 +348,12 @@ PORT=<port> pnpm --dir e2e probe:frames      # the same on another port (default
 pnpm --dir e2e probe:frames -- --json       # the same report as one JSON object per phase
 ```
 
-Baseline (main at `c704b537`, bot's shared machine, 2026-11-10; headless Chromium 156,
-software rendering): three `probe:frames` runs (run 3 with `-- --json`), worst attempt each —
-idle median 266.7 ms, p95 350.0 ms, dropped 100.0%, 1 long task, 54 running animations;
-combat median 466.7 ms, p95 566.7 ms, dropped 100.0%, 39 long tasks. Budgets are 5× those
-worst p95/task counts rounded up to two significant figures (idle p95 1800 ms, combat p95
-2900 ms; idle tasks 5, combat tasks 200). Per-run numbers live in the budget comments in
-`apps/web/src/perf/frameBudgets.ts`; the dropped share stays 100% because every frame
-exceeds the 25 ms threshold under software rendering, so only p95 and long tasks gate.
-Re-measure on a CI runner before trusting the budgets: the 5× headroom is designed to
-survive it, but the numbers above are one machine's.
+Baseline (#8397, 2026-12-19, the bot's shared machine, 4 cores as GitHub's standard runners have;
+headless Chromium 156): three `probe:frames -- --json` runs — idle p95 33.3 to 33.4 ms with
+1 long task; combat p95 66.7 to 83.3 ms with 12 to 14; input p95 166.8 to 183.1 ms (median about
+140 ms) with 26 to 28. Budgets are 5× the worst p95 and task count rounded up to two significant
+figures (idle 170 ms and 5, combat 420 ms and 70, input 920 ms and 140): `FRAME_PROBE_RUNS` in
+`apps/web/src/perf/frameBudgets.ts` records the runs, and `frameStats.test.ts` fails a budget that is
+not `budgetByRecipe` of them. A run on the same machine with a full vitest suite beside it still
+passed every phase (input p95 384.8 ms). The 2026-11-10 baseline (idle p95 350.0 ms, combat 566.7)
+gave budgets of 1800 and 2900 ms, under which a lag twenty times the board's own passed.
