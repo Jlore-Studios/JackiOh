@@ -54688,6 +54688,7 @@
           }
         ],
         "head": "e9f8bd006187ae0fdcfd663a32e51b74728a19e6",
+        "interruptions": 0,
         "kind": "revise",
         "model": "sonnet",
         "provider": "claude-6",
