@@ -18,10 +18,11 @@ use crate::actor::{engine, registry};
 use crate::api::game_records::{Finished, Folded, read_finished, record_finished_game};
 use crate::api::http::{ApiError, ApiErrorCode};
 use crate::api::queue::{forget_e2e_holds, json_list};
-use crate::api::ranked::{RankedGameInput, RankedSideInput, rate_ranked_game};
+use crate::api::ranked::{RankedGameInput, RankedSideInput, RankedToken, rate_ranked_game};
 use crate::api::rematch::sweep_rematch_offers;
 use crate::api::series::{SeriesGameResult, advance_series_in_tx, resume_series};
 use crate::app::{App, now_ms};
+use crate::bot_api::people_store::PeopleSeatKind;
 use crate::bug_reports::{Finding, FoundIn, refused_rows};
 use crate::config::{
     MATCH_REAPER_INTERVAL_SECONDS, OPEN_MATCH_REAP_GRACE_MS, RATING_START, RESULT_WRITE_ATTEMPTS,
@@ -258,9 +259,31 @@ async fn write_once(
         RATING_START
     };
 
+    // R7862004: a seat a bot token played in ranked is rated as the token, on its own rows, never its
+    // owner's; read only while the Bot API is.
+    let tokens: Vec<RankedToken> = if app.bot_api_live && rating_policy == RatingPolicy::Rated {
+        crate::bot_api::people::bindings_of(tx, &input.match_id)
+            .await
+            .map_err(failed)?
+            .into_iter()
+            .filter(|binding| binding.kind == PeopleSeatKind::Ranked)
+            .map(|binding| RankedToken {
+                token_id: binding.token_id,
+                owner_id: binding.profile_id,
+            })
+            .collect()
+    } else {
+        Vec::new()
+    };
+
     // R610, R611, R1452: a ladder bot's side is rated as the bot, on its own `bot_ratings` row.
     let side_of = |seat: &MatchSeat| -> RankedSideInput {
         let profile_id = seat.profile_id.clone();
+        if let Some(token) = tokens.iter().find(|token| token.owner_id == profile_id) {
+            return RankedSideInput::Player {
+                profile_id: token.token_id.clone(),
+            };
+        }
         match by_id.get(&seat.profile_id).map(|profile| profile.kind) {
             Some(ProfileKind::Bot) => RankedSideInput::Bot { bot_id: profile_id },
             _ => RankedSideInput::Player { profile_id },
@@ -286,6 +309,7 @@ async fn write_once(
                 // R672: a double-or-nothing rematch's stakes ride on its row.
                 stake: if match_row.stake == Some(2) { Some(2) } else { None },
                 ladder,
+                tokens: tokens.clone(),
             },
         )
         .await
