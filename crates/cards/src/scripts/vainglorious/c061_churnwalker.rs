@@ -1,4 +1,4 @@
-//! SPEC §8.16 VG #61 Churnwalker (R5865100, R5865211, R5865212, R3554007, R8389007, R767000). Aura while it
+//! SPEC §8.16 VG #61 Churnwalker (R5865100, R5865211, R5865212, R3554007, R8389007, R8389010, R767000). Aura while it
 //! acts: a hit on one enemy Unit is dealt again (Radiant: twice over), split among every enemy Unit, the hit
 //! one included, rounded down (R8389007, `spreadsEnemies`); a hit on a Unit on its side is split among them,
 //! rounded down (Radiant: the Armored ones fed their Armor first, the rest split evenly).
