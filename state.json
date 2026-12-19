@@ -56678,13 +56678,24 @@
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
-        "approvals": [],
+        "approvals": [
+          "claude"
+        ],
         "builder": "claude",
         "built_by": "claude-3",
         "rejections": [],
-        "reviews": [],
-        "sha": "131b6d1027e722c8011f98c87dbd6fae33b8f7e5",
-        "tiers": {}
+        "reviews": [
+          {
+            "family": "claude",
+            "provider": "claude-3",
+            "run": "50501716078",
+            "tier": "strong"
+          }
+        ],
+        "sha": "cf0f04a24551ec8bf070efffe39cf8b62adfb0a1",
+        "tiers": {
+          "claude": "strong"
+        }
       }
     },
     "8393": {
