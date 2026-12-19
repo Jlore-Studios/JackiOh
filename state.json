@@ -57431,6 +57431,7 @@
       "queued_at": "2026-12-19T19:30:39Z",
       "run_id": "50530254355",
       "runs_on": "ubuntu-latest",
+      "spot_check_n": 1270,
       "started_at": "2026-12-19T19:32:03Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -83903,9 +83904,33 @@
         "title": "Patch: rename Infinite Assault to The Tower, with a version picker and a climbing-the-tower graphic",
         "tries": 0,
         "verdict": "findings"
+      },
+      {
+        "approver": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-3",
+          "tier": "strong"
+        },
+        "builder": {
+          "family": "claude",
+          "provider": "claude-3"
+        },
+        "difficulty": "medium",
+        "every": 5,
+        "head": "4c95bf2fae26ef15e0027faff923897bda284dec",
+        "issue": 8396,
+        "merged_at": "2026-12-19T22:27:44Z",
+        "n": 1270,
+        "pr": 8406,
+        "queued_at": "2026-12-19T22:27:44Z",
+        "sha": "d0b37dc541a8789b8c5d93639255354724da956c",
+        "status": "queued",
+        "title": "Patch: a unit shows its Crit once, summed (Crit 60, not Crit 5, Crit 5, Crit 50)",
+        "tries": 0
       }
     ],
-    "count": 1269
+    "count": 1270
   },
   "statistics": {
     "at": "2026-12-19T22:22:29Z"
