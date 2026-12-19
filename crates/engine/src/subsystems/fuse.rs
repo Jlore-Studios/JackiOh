@@ -1019,6 +1019,7 @@ fn combine_static_flags(records: &[Script]) -> Option<StaticFlags> {
                 cast_on_draw: flags(|f| f.cast_on_draw),
                 // R5865010.
                 cast_on_discard: flags(|f| f.cast_on_discard),
+                discard_cast_rolls_modes: flags(|f| f.discard_cast_rolls_modes),
                 // R7767000.
                 unplayable: flags(|f| f.unplayable),
                 // R7767009: each fused text grows the card.

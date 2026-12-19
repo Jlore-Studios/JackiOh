@@ -2365,7 +2365,11 @@ fn cast_choices_made(sink: &mut EngineSink<'_>, run: &mut PlayRun, step: PlaySte
         let face = text_face_of(sink.state, &card);
         let declares =
             !declared_targets(sink.state, &face).is_empty() || !declared_modes(sink.state, &face).is_empty();
-        if !declares || !run.targets.is_empty() || !run.modes.is_empty() {
+        // R8389003: a card whose cast on discard rolls its Choose one asks none, its hook rolling it.
+        let rolls = run.from_discard == Some(true)
+            && declared_targets(sink.state, &face).is_empty()
+            && crate::scripts::flags_of(sink.state, &face).discard_cast_rolls_modes == Some(true);
+        if !declares || rolls || !run.targets.is_empty() || !run.modes.is_empty() {
             run.cast_chosen = Some(true);
             return true;
         }

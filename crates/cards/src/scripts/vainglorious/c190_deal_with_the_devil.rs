@@ -1,8 +1,8 @@
 //! SPEC §8.16 VG #190 Deal with the Devil (R5865010, R7767003, R7767004, R7767005, R7767006, R7784009, R7784010,
 //! R8389003, R767000).
 //! Cast on Discard and its own "End of turn: Discard this" (E14). Since issue #8389 its four deals are declared
-//! modes (R81): a play names one, and a cast that names none (its discard's, a random cast's) rolls one
-//! (R7784010); an `optionTaken` cue names the deal as it begins (R8389003). Crowdsourced Help's Wardrum Blob
+//! modes (R81): a play names one, and a cast that names none rolls one (R7784010), its discard cast asking
+//! none (`discardCastRollsModes`, R8389003); an `optionTaken` cue names the deal as it begins (R8389003). Crowdsourced Help's Wardrum Blob
 //! holds its off step in memory (S #147.2, R7784009). `script_before_balance_vg_i` rolls on every cast.
 
 use jackioh_engine::effects::chosen_options;
@@ -156,6 +156,7 @@ fn face(radiant: bool, choose: bool) -> Script {
     Script {
         static_flags: Some(StaticFlags {
             cast_on_discard: Some(true),
+            discard_cast_rolls_modes: choose.then_some(true),
             ..StaticFlags::default()
         }),
         hand_triggers: vec![discard_this_trigger()],

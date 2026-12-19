@@ -263,10 +263,18 @@ pub fn exertion_unspent(state: &GameState, unit: &CardInstance, kind: ExertionKi
 /// R636: the attacks a Unit has left this turn, `attacks_per_turn_in` less those made, never below 0 (a
 /// Windfury lost after its second attack leaves none, not minus one).
 pub(crate) fn attacks_left_in(auras: &AuraTable<'_>, unit: &CardInstance) -> i32 {
+    // R8389002: a ramp that ends on a hero leaves none the turn it attacked one.
+    if unit.memory.get(ATTACKS_ENDED_TURN_KEY) == Some(&Value::from(auras.state().turn)) {
+        return 0;
+    }
     let spent = &unit.exertion;
     let attacks = spent.attacks.unwrap_or(if spent.attacked { 1 } else { 0 });
     (attacks_per_turn_in(auras, unit) - attacks).max(0)
 }
+
+/// R8389002: the memory key holding the turn a Unit whose ramp ends on a hero attacked one; its attacks
+/// that turn are over, while the count its ramp reads stays the attacks it made.
+pub const ATTACKS_ENDED_TURN_KEY: &str = "attacksEndedTurn";
 
 pub fn exertion_unspent_in(auras: &AuraTable<'_>, unit: &CardInstance, kind: ExertionKind) -> bool {
     let spent = &unit.exertion;
@@ -1442,10 +1450,10 @@ fn spend_every_attack_on_hero(state: &mut GameState, unit: &CardInstance) {
     if live.attack_ramp.and_then(|ramp| ramp.ends_on_hero) != Some(true) {
         return;
     }
-    let allowance = attacks_per_turn(state, live);
+    let turn = state.turn;
     if let Some(live) = find_instance_mut(state, &unit.id) {
-        let spent = live.exertion.attacks.unwrap_or(1);
-        live.exertion.attacks = Some(spent.max(allowance));
+        live.memory
+            .insert(ATTACKS_ENDED_TURN_KEY.to_string(), Value::from(turn));
     }
 }
 

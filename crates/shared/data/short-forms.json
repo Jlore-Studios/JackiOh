@@ -418,10 +418,10 @@
     },
     "stinkyscapeplus-007": {
       "base": {
-        "en": "Tribute 1, Armor 4\nCry: Choose one: chain enemy Units, so damage to one hits all; or chain friendly Units, so damage is split among them."
+        "en": "Tribute 1, Armor 4\nCry: Choose one: chain enemy Units, so damage to one is dealt again, split among all; or chain friendly Units, so damage is split among them."
       },
       "radiant": {
-        "en": "Tribute 1, Armor 8\nCry: Choose one: chain enemy Units, so damage to one hits all; or chain friendly Units, so damage is split among them."
+        "en": "Tribute 1, Armor 8\nCry: Choose one: chain enemy Units, so damage to one is dealt again, split among all; or chain friendly Units, so damage is split among them."
       }
     },
     "stinkyscapeplus-024": {
@@ -737,10 +737,10 @@
     },
     "vainglorious-061": {
       "base": {
-        "en": "Armor 2\nAura: Chain enemy Units to share damage. Chain yours to split it, rounded down."
+        "en": "Armor 2\nAura: Chain enemy Units: a hit is dealt again, split among them. Chain yours to split it, rounded down."
       },
       "radiant": {
-        "en": "Armor 4\nAura: Chain enemy Units to share damage twice. Chain yours to split it, Armored first."
+        "en": "Armor 4\nAura: Chain enemy Units: a hit is dealt twice again, split among them. Chain yours to split it, Armored first."
       }
     },
     "vainglorious-069": {
@@ -753,7 +753,7 @@
     },
     "vainglorious-072": {
       "base": {
-        "en": "Rush, Ranged, Crit 25\nAttacks {attacks|time|times} a turn; Crits Freeze.\nEmbiggened (+1): Durability 1, \"Activate: Burn {burn} a weak enemy.\""
+        "en": "Ranged, Crit 25\nAttacks {attacks|time|times} a turn; Crits Freeze.\nEmbiggened (+1): Durability 1, \"Activate: Burn {burn} a weak enemy.\""
       },
       "radiant": {
         "en": "Rush, Ranged, Crit 25\nAttacks {attacks|time|times} a turn; Crits Freeze.\nEmbiggened (+1): Durability 1, \"Activate: Burn {burn} a weak enemy.\""
@@ -948,10 +948,10 @@
     },
     "vainglorious-162": {
       "base": {
-        "en": "Stack\nAura: Armor +5 against attacks from nearby lanes.\nActivate: Jump lanes.\nActivate: 4 Pierce damage to this lane's Units."
+        "en": "Stack\nAura: Armor +5 against attacks from nearby lanes.\nActivate: Jump lanes, Locked ones too.\nActivate: 4 Pierce damage to this lane's Units."
       },
       "radiant": {
-        "en": "Stack\nAura: Armor +10 against attacks from nearby lanes.\nActivate: Jump lanes.\nActivate: 8 Pierce damage to this lane's Units."
+        "en": "Stack\nAura: Armor +10 against attacks from nearby lanes.\nActivate: Jump lanes, Locked ones too.\nActivate: 8 Pierce damage to this lane's Units."
       }
     },
     "vainglorious-163": {
@@ -966,7 +966,7 @@
     },
     "vainglorious-165": {
       "radiant": {
-        "en": "Summon Radiant Mid Loser and Mid Mobile Loser. Add Radiant Ishtar, Petal, Celeste, Baron, Skaarf and Lyra."
+        "en": "Summon Radiant Mid Loser and Mid Mobile Loser, triggering their Cries. Add Radiant Ishtar, Petal, Celeste, Baron, Skaarf and Lyra."
       }
     },
     "vainglorious-166": {
@@ -1021,18 +1021,18 @@
     },
     "vainglorious-190": {
       "base": {
-        "en": "Cast on Discard.\nEnd of turn: Discard this.\nRandom: Health 1, Armor {armor}; Units Radiant, Fragile; odd Wardrum Blob; or max mana {mana}, -1 a turn."
+        "en": "Cast on Discard.\nEnd of turn: Discard this.\nChoose (at random on discard): Health 1, Armor {armor}; Units Radiant, Fragile; odd Wardrum Blob; or max mana {mana}, -1 a turn."
       },
       "radiant": {
-        "en": "Cast on Discard.\nEnd of turn: Discard this.\nRandom: Health 1, Armor {armor}; cards Radiant, Units Fragile; odd Wardrum Blob; or max mana {mana}, -1 a turn."
+        "en": "Cast on Discard.\nEnd of turn: Discard this.\nChoose (at random on discard): Health 1, Armor {armor}; cards Radiant, Units Fragile; odd Wardrum Blob; or max mana {mana}, -1 a turn."
       }
     },
     "vainglorious-191": {
       "base": {
-        "en": "Can't attack.\nCry: Lose 0/40/80/100% Health to grow, up to 8/20, Armor 8, Immune to Spells.\nActivate: Rupture Cascade or Halcyon Missiles, or both."
+        "en": "Can't attack.\nCry: Infuse 0/40/80/100% Health, lost on Death, to grow up to 8/20, Armor 8, Immune to Spells.\nActivate: Rupture Cascade or Halcyon Missiles, or both."
       },
       "radiant": {
-        "en": "Can't attack.\nCry: Lose 0/40/80/100% Health to grow, up to 16/40, Armor 16, Immune to Spells.\nActivate: Radiant Rupture Cascade or Halcyon Missiles."
+        "en": "Can't attack.\nCry: Infuse 0/40/80/100% Health, lost on Death, to grow up to 16/40, Armor 16, Immune to Spells.\nActivate: Radiant Rupture Cascade or Halcyon Missiles."
       }
     },
     "vainglorious-192": {
@@ -1194,6 +1194,7 @@
     "vainglorious-106 radiant",
     "vainglorious-123 radiant",
     "vainglorious-124 radiant",
+    "vainglorious-162 base",
     "vainglorious-177 base",
     "vainglorious-177 radiant",
     "vainglorious-190 base",

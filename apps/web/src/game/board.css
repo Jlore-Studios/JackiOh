@@ -1576,9 +1576,8 @@ button.modifier-badge[data-open="true"] {
   top: 50%;
   right: 100%;
   z-index: var(--z-raised);
-  width: calc(var(--gap) + 16px);
+  width: var(--gap);
   height: 8px;
-  margin-right: -8px;
   transform: translateY(-50%);
   border-radius: var(--radius-round);
   background: repeating-linear-gradient(90deg, currentColor 0 6px, transparent 6px 9px);

@@ -97,23 +97,37 @@ mod tests {
 
     #[test]
     fn r1878003_r1852000_played_as_a_unit_it_is_a_starship_piece_and_its_death_fuses_it_into_the_dormant_starship() {
-        // A Unit it can play with a Tribute-free field and still afford the Hit Job after.
+        // A Unit it can play into zone 1 as it is offered, with a Tribute-free field, that Hit Job can then
+        // target and still afford (R380: the roll is found, not pinned).
+        let offered_play = |s: &Scenario, id: &str| {
+            s.plays_of(id).into_iter().find(|play| {
+                matches!(
+                    play,
+                    ActionBody::Play { zone: Some(ZoneChoice { row: Row::Units, lane: 1, player: None }), targets: None, modes: None, .. }
+                )
+            })
+        };
         let seed = seed_where("retrofit-unit", |seed| {
             let mut s = holding(false, seed, 1);
             s.play(PROGRAM, json!({}));
-            let left = s.state().players.p1.mana.current;
-            added(&s).is_some_and(|card| {
-                let def = crate::card_def(&card.def_id);
-                def.type_ == CardType::Unit
-                    && tribute_cost(&card.def_id) == 0
-                    && left - jackioh_engine::catalog::query_cost(&def)
-                        >= jackioh_engine::catalog::query_cost(&crate::card_def(HIT_JOB))
-            })
+            let Some(card) = added(&s) else {
+                return false;
+            };
+            let def = crate::card_def(&card.def_id);
+            if def.type_ != CardType::Unit || tribute_cost(&card.def_id) != 0 {
+                return false;
+            }
+            let Some(play) = offered_play(&s, card.id.as_str()) else {
+                return false;
+            };
+            s.act(play, P1, "the Jlockeed Unit");
+            s.can_play(HIT_JOB) && pick::instance_ids(&s.play_targets(HIT_JOB)).contains(&card.id)
         });
         let mut s = holding(false, &seed, 1);
         s.play(PROGRAM, json!({}));
         let card = added(&s).expect("a Jlockeed Unit");
-        s.play(card.id.as_str(), json!({ "zone": 1 }));
+        let play = offered_play(&s, card.id.as_str()).expect("offered into zone 1");
+        s.act(play, P1, "the Jlockeed Unit");
         let unit = s.unit(P1, 1).expect("the Unit").id;
         assert_eq!(unit, card.id);
         assert!(has_keyword(&s.stats(unit.as_str()).keywords, KeywordKind::StarshipPiece));
