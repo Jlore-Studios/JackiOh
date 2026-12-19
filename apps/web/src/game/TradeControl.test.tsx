@@ -3,7 +3,7 @@
 
 import { readFileSync } from "node:fs";
 import { useState } from "react";
-import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, renderHook, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { ActionBody, PlayerView } from "@jackioh/shared";
@@ -14,7 +14,8 @@ import { resetLocaleForTests, setLocale } from "../i18n/i18n.ts";
 import { testid } from "./contract.ts";
 import Game from "./Game.tsx";
 import { handHintsTestid } from "./HandHints.tsx";
-import { offersTrade, tradeOfferFor } from "./TradeControl.tsx";
+import { offersTrade, tradeOfferFor, useTradeControlOffer } from "./TradeControl.tsx";
+import { __resetSettingsForTests, writeSettings } from "../settings/index.ts";
 import { withCatalog } from "../test/board.tsx";
 import { baseView, card, emptySide } from "../test/fixtures.ts";
 import { arabicDigits, writeArabicDigits } from "../test/otherDigits.ts";
@@ -53,10 +54,14 @@ function pointAt(instanceId: string): void {
 
 beforeEach(() => {
   vi.useFakeTimers();
+  // R8377000: the Trade bar shows only with drag to play off; with it on, a Trade is a drag onto the Deck.
+  writeSettings({ dragToPlay: false });
 });
 
 afterEach(() => {
   cleanup();
+  localStorage.clear();
+  __resetSettingsForTests();
   vi.restoreAllMocks();
   resetLocaleForTests();
   vi.useRealTimers();
@@ -351,5 +356,60 @@ describe("R1838000 the Trade bar on a 1v1 board", () => {
     expect(pass.classList.contains("card-bar-button")).toBe(true);
     expect(pass.querySelector(".card-bar-button__label")).not.toBeNull();
     expect(pass.querySelector(".card-bar-button__meta")).not.toBeNull();
+  });
+});
+
+describe("R8377000 with drag to play on, a Trade is a drag onto the Deck, as a Disenchant onto the graveyard", () => {
+  it("R8377000 with drag to play on, pointing at a Tradable card shows no Trade bar", () => {
+    writeSettings({ dragToPlay: true });
+    renderGame(holding(), [TRADE_H1, END_TURN]);
+    pointAt("h1");
+    expect(screen.queryByTestId(testid.tradeBar)).toBeNull();
+    expect(screen.queryByTestId(testid.trade("h1"))).toBeNull();
+  });
+
+  it("R8377000 with drag to play off, the Trade bar is the way to Trade and sends the listed trade", () => {
+    const onAction = renderGame(holding(), [TRADE_H1, END_TURN]);
+    pointAt("h1");
+    fireEvent.click(screen.getByTestId(testid.trade("h1")));
+    expect(onAction).toHaveBeenCalledWith(TRADE_H1);
+  });
+
+  it("R8377000 the Duos card bar's offer is null with drag to play on and the view's offer with it off", () => {
+    const view = holding();
+    const legal = [TRADE_H1, END_TURN];
+    writeSettings({ dragToPlay: true });
+    expect(renderHook(() => useTradeControlOffer(view, legal)).result.current).toBeNull();
+    writeSettings({ dragToPlay: false });
+    expect(renderHook(() => useTradeControlOffer(view, legal)).result.current).toEqual(tradeOfferFor(view, legal));
+  });
+
+  it("R8377000 with drag to play on, the Duos card bar shows Pass and no Trade", () => {
+    writeSettings({ dragToPlay: true });
+    function DuosTradeHost() {
+      const [container, setContainer] = useState<HTMLDivElement | null>(null);
+      const trade = useTradeControlOffer(holding(), [TRADE_H1]);
+      return (
+        <div ref={setContainer}>
+          <div data-testid={testid.handCard("h1")} />
+          <CardActions
+            container={container}
+            view={holding()}
+            duel={0}
+            enabled={true}
+            pass={{ legal: new Set(["h1"]), cost: 1, left: 1 }}
+            onPass={vi.fn()}
+            trade={trade}
+            onTrade={vi.fn()}
+            onPing={vi.fn()}
+            markers={[]}
+          />
+        </div>
+      );
+    }
+    render(<DuosTradeHost />);
+    pointAt("h1");
+    expect(screen.getByTestId(duosTestid.pass)).toBeTruthy();
+    expect(screen.queryByTestId(testid.trade("h1"))).toBeNull();
   });
 });

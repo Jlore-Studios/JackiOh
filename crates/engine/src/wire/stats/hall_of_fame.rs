@@ -1,7 +1,7 @@
 //! R4681000: the Hall of Fame's four lists, off each play version's figures (`PlayVersionTable`, R4675001).
 //!
 //! Each ranks by the range's bound, so a small sample never tops one; a version short of games (R654) ranks
-//! only as a pair's companion.
+//! only as a pair's companion. R8230000: a token's play version, read against another field, is in none.
 
 use std::cmp::Ordering;
 
@@ -34,15 +34,17 @@ fn rated(row: &PlayVersionFigures) -> Option<(f64, f64, f64)> {
     }
 }
 
-/// R4681000: the four lists over `table`, each kept to `top`, `changes_of` giving each card's change lines
-/// and fields. One card's rows run oldest first, so they are consecutive play versions.
+/// R4681000: the four lists over `table`'s deck rows (R8230000: no token's), each kept to `top`, `changes_of`
+/// giving each card's change lines and fields. One card's rows run oldest first, so they are consecutive
+/// play versions.
 pub fn hall_of_fame(
     table: &PlayVersionTable,
     top: usize,
     changes_of: &IndexMap<String, (usize, usize)>,
 ) -> HallOfFame {
+    let deck = || table.versions.iter().filter(|row| !row.token);
     let mut by_card: IndexMap<&str, Vec<&PlayVersionFigures>> = IndexMap::new();
-    for row in &table.versions {
+    for row in deck() {
         by_card.entry(row.card.as_str()).or_default().push(row);
     }
     /// A card's live play version, else its newest.
@@ -56,9 +58,7 @@ pub fn hall_of_fame(
     }
 
     // Most broken: the highest Adjusted, by the range's lower bound.
-    let mut broken: Vec<&PlayVersionFigures> = table
-        .versions
-        .iter()
+    let mut broken: Vec<&PlayVersionFigures> = deck()
         .filter(|row| row.has_enough_games && rated(row).is_some())
         .collect();
     broken.sort_by(|a, b| {
@@ -192,6 +192,7 @@ mod tests {
             has_enough_games: games >= FLOOR,
             win_rate: None,
             play_rate: None,
+            token: false,
         }
     }
 
@@ -201,6 +202,7 @@ mod tests {
             band_low: 0.45,
             band_high: 0.55,
             decisiveness: DecisivenessField::PRIOR.typical,
+            created_decisiveness: DecisivenessField::PRIOR.typical,
             min_sample: FLOOR,
             versions,
         }
@@ -329,5 +331,39 @@ mod tests {
         );
         assert!(hall.nerfed.is_empty());
         assert_eq!(hall.broken[0].before, "core-003~v2");
+    }
+
+    #[test]
+    fn r8230000_the_hall_of_fame_lists_no_token() {
+        let token = |first: &str, live: bool, rate: f64, tier: CardTier| PlayVersionFigures {
+            token: true,
+            ..fig("core-t-rush", first, live, 500, rate, tier)
+        };
+        let deck = vec![
+            fig("core-003", "v1", false, 500, 0.40, CardTier::F),
+            fig("core-003", "v2", true, 500, 0.60, CardTier::S),
+            fig("core-002", "v1", true, 500, 0.52, CardTier::B),
+        ];
+        let mut with_tokens = deck.clone();
+        // A token rising and falling further than any deck card, and the highest of all.
+        with_tokens.extend([
+            token("v1", false, 0.30, CardTier::F),
+            token("v2", false, 0.90, CardTier::S),
+            token("v3", true, 0.20, CardTier::F),
+        ]);
+        let changes = changes(&[("core-t-rush", 9, 9)]);
+        let hall = hall_of_fame(&table(with_tokens), 10, &changes);
+        let pairs = hall
+            .broken
+            .iter()
+            .chain(&hall.nerfed)
+            .chain(&hall.buffed)
+            .chain(hall.changed.iter().map(|(pair, _)| pair));
+        for pair in pairs {
+            assert!(!pair.before.starts_with("core-t-rush"), "{pair:?}");
+            assert!(!pair.after.starts_with("core-t-rush"), "{pair:?}");
+        }
+        // The deck rows rank as they would alone.
+        assert_eq!(hall, hall_of_fame(&table(deck), 10, &changes));
     }
 }
