@@ -41,6 +41,6 @@ In a Survive puzzle, once the solver's turn has ended, the enemy's turn starts a
 - plays no card and Activates nothing;
 - attacks with each Attack-Position unit that can attack, by lane from 1 to 5, at the solver's hero when the attack may name it, else at the Taunt unit in the lowest lane; a unit with neither does not attack, and one with attacks left attacks again before the next lane;
 - answers a prompt that opens for it as an off-turn prompt is answered ([[R5710000]]), from the seed, while a prompt for the solver in that turn is off-turn and answered so too;
-- ends its turn, at the latest after `PUZZLE_POLICY_MAX_ACTIONS` actions.
+- ends its turn, at the latest after `PUZZLE_POLICY_MAX_ACTIONS` actions; a turn the rules end sooner, by a turn-ending rider ([[R456]]) or a frozen hero ([[R7767007]]), ends between two of its actions as any turn does.
 
 Policy v1 never changes: a change is a new policy version beside it, so a published puzzle judges the same forever.

@@ -570,7 +570,7 @@ fn end_due_turns(sink: &mut EngineSink<'_>, drive_autopilot: bool) {
         }
         // R8352002: a Survive puzzle's enemy plays its turn by its frozen policy, in every world, as the
         // puzzle's own rule.
-        if let Some(policy) = crate::subsystems::puzzle_policy::due(sink.state) {
+        if let Some(policy) = puzzle_policy_due(sink.state) {
             run_puzzle_policy(sink, policy);
             continue;
         }
@@ -602,13 +602,22 @@ fn end_due_turns(sink: &mut EngineSink<'_>, drive_autopilot: bool) {
     }
 }
 
+/// R8352002: the policy owes the enemy an action, unless R456's rider or R7767007's frozen hero ends its
+/// turn first, as either ends any turn between two actions (`end_due_turns` then ends it).
+fn puzzle_policy_due(state: &GameState) -> Option<PuzzlePolicy> {
+    if turn_cut_due(state).is_some() || frozen_turn_due(state).is_some() {
+        return None;
+    }
+    crate::subsystems::puzzle_policy::due(state)
+}
+
 /// R8352002: plays the enemy's turn of a Survive puzzle: its own prompt answered as R5710000 answers an
 /// off-turn one, else `puzzle_policy::choose`'s attack, else End Turn; past `PUZZLE_POLICY_MAX_ACTIONS` or on
 /// a refusal, a timeout takes the rest (R79).
 fn run_puzzle_policy(sink: &mut EngineSink<'_>, policy: PuzzlePolicy) {
     let turn = sink.state.turn;
     let mut taken: i32 = 0;
-    while sink.state.turn == turn && crate::subsystems::puzzle_policy::due(sink.state) == Some(policy) {
+    while sink.state.turn == turn && puzzle_policy_due(sink.state) == Some(policy) {
         let enemy = sink.state.active;
         let nonce = format!("puzzle:{enemy}:t{turn}:a{taken}");
         let asked = sink

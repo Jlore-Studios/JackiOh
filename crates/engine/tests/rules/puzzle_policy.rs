@@ -18,6 +18,10 @@ const CALLER: &str = "pv-caller";
 const ASKER: &str = "pv-asker";
 /// 0/5 Taunt; attacked, asks its controller (off turn) to choose one: 1 or 2 to the enemy.
 const WATCHER: &str = "pv-watcher";
+/// 0/5; at its controller's start of turn, that turn ends after one more action (R456's rider).
+const TEMPO: &str = "pv-tempo";
+/// 1/1; attacking, freezes its controller's hero (R7767007).
+const FROST: &str = "pv-frost";
 const RUSH_TOKEN: &str = "fx-token-rush";
 
 const V1: PuzzleStop = PuzzleStop::AfterEnemyTurn {
@@ -62,6 +66,14 @@ fn setup() {
         unit_def(
             974,
             json!({ "id": WATCHER, "name": "Policy Watcher", "attack": 0, "health": 5, "keywords": [{ "kind": "Taunt" }] }),
+        ),
+        unit_def(
+            975,
+            json!({ "id": TEMPO, "name": "Policy Tempo", "attack": 0, "health": 5 }),
+        ),
+        unit_def(
+            976,
+            json!({ "id": FROST, "name": "Policy Frost", "attack": 1, "health": 1 }),
         ),
     ] {
         defs.insert(def.id.clone(), def);
@@ -108,6 +120,26 @@ fn setup() {
         both(Script {
             ally_attacked: Some(hook(|_ctx| vec![ask("seen")])),
             resume: watcher_resume,
+            ..Script::default()
+        }),
+    );
+    scripts.insert(
+        TEMPO.to_string(),
+        both(Script {
+            start_of_turn: Some(hook(|_ctx| {
+                vec![jackioh_engine::effects::end_turn_after_actions(json_as(
+                    json!({ "actions": 1 }),
+                ))]
+            })),
+            ..Script::default()
+        }),
+    );
+    scripts.insert(
+        FROST.to_string(),
+        both(Script {
+            when_attacks: Some(hook(|_ctx| {
+                vec![jackioh_engine::effects::freeze_hero(json_as(json!({})))]
+            })),
             ..Script::default()
         }),
     );
@@ -233,6 +265,37 @@ fn r8352002_rush_attacks_a_sick_unit_waits() {
     let open = puzzle(json!({ "p2": { "field": [{ "def": CALLER, "lane": 1 }] } }));
     let (_, attacks) = played(&open);
     assert_eq!(attacks, Vec::<(String, String)>::new());
+}
+
+/// The enemy's `turnCutShort`s.
+fn cut_short(result: &ReduceResult) -> usize {
+    result
+        .events
+        .iter()
+        .filter(|event| matches!(event, GameEvent::TurnCutShort { player: P2, .. }))
+        .count()
+}
+
+#[test]
+fn r8352002_a_turn_ending_rider_ends_the_enemy_turn_after_one_attack() {
+    let state = puzzle(json!({
+        "p2": { "field": [{ "def": TEMPO, "lane": 1 }, { "def": "fx-1", "lane": 2 }, { "def": "fx-2", "lane": 3 }] },
+    }));
+    let (result, attacks) = played(&state);
+    assert_eq!(attacks, pairs(&[("fx-1", "hero-p1")]));
+    assert_eq!(result.state.players[P1].hero.health, 40 - 2);
+    assert_eq!(cut_short(&result), 1);
+}
+
+#[test]
+fn r8352002_a_hero_frozen_mid_turn_ends_the_enemy_turn() {
+    let state = puzzle(json!({
+        "p2": { "field": [{ "def": FROST, "lane": 1 }, { "def": "fx-2", "lane": 2 }] },
+    }));
+    let (result, attacks) = played(&state);
+    assert_eq!(attacks, pairs(&[(FROST, "hero-p1")]));
+    assert_eq!(result.state.players[P1].hero.health, 40 - 1);
+    assert_eq!(cut_short(&result), 1);
 }
 
 #[test]
