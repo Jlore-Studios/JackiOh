@@ -389,7 +389,7 @@ merge_pr() {
   rm -f "$said"
   promoter api -X DELETE "repos/$REPO/git/refs/heads/$head" --silent || true
 
-  git fetch -q origin "$PRODUCTION_BRANCH"
+  git fetch -q origin "+refs/heads/$PRODUCTION_BRANCH:refs/remotes/origin/$PRODUCTION_BRANCH"
   git diff --quiet "$cand" "origin/$PRODUCTION_BRANCH" \
     || fail "production's files differ from ${cand:0:12} after merging #$num. Someone changed production meanwhile; see docs/deploy-cloudflare.md, 'production has diverged'."
 
@@ -905,8 +905,11 @@ case $EVENT in
   *) fail "promote-production.sh does not handle the $EVENT event: production follows a passing super run, by itself or on /promote." ;;
 esac
 
-# staging is the candidates' branch: fetched whole, as the checkout may not have it.
-git fetch -q origin "+refs/heads/$STAGING_BRANCH:refs/remotes/origin/$STAGING_BRANCH" 2>/dev/null || true
+# staging is the candidates' branch and production the one they go to: each fetched whole, as the
+# checkout has main's alone (promote-production.yml's). Either may not exist yet.
+for b in "$STAGING_BRANCH" "$PRODUCTION_BRANCH"; do
+  git fetch -q origin "+refs/heads/$b:refs/remotes/origin/$b" 2>/dev/null || true
+done
 SITES='' QUEUE='' STATUS=idle WAITING=0 WHY='' RESULT='' PR_NUMBER='' BRANCH='' CAND='' VETTED='' SUPER_URL='' COUNT=0 CATALOG='' created=''
 find_issue
 case $EVENT in
