@@ -48412,6 +48412,13 @@
     "8420": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-19T23:23:59Z",
+        "difficulty": "medium",
+        "provider": "claude-3",
+        "tier": "medium",
+        "why": "None of the five hard lines holds: the change is one line of an e2e support guard, one new component spec and a spec-map entry (3 files), with no engine, AI, cross-crate or migration work."
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
