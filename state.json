@@ -55681,10 +55681,13 @@
         ],
         "building": [],
         "ends": "2026-12-19T00:19:31Z",
+        "lifted": true,
+        "lifted_at": "2026-12-19T00:20:26Z",
         "paths": [
           "crates/server/src/notifications/mod.rs"
         ],
-        "since": "2026-12-18T22:19:31Z"
+        "since": "2026-12-18T22:19:31Z",
+        "why": "it waited 120 minutes behind #8288, the most an item waits for files it shares (`hold_minutes`), so it is built anyway"
       },
       "forced": false,
       "handoff": {
