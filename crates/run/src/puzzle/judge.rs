@@ -53,7 +53,7 @@ pub fn judge(puzzle: &Puzzle, log: &[Action]) -> Verdict {
 
 /// R8352004: a move the solver may make in a puzzle; a system action (a timeout, a disconnect, the
 /// ceiling), a setting, a sandbox tool, a mulligan, a draw offer or an emote is none.
-fn is_solver_move(body: &ActionBody) -> bool {
+pub(super) fn is_solver_move(body: &ActionBody) -> bool {
     matches!(
         body,
         ActionBody::Play { .. }
@@ -107,7 +107,7 @@ fn judge_under_catalog(puzzle: &Puzzle, log: &[Action]) -> Verdict {
 }
 
 /// R8352004: the goal read on the final state. Losing the solver's own hero fails every goal.
-fn read_goal(state: &GameState, solver: PlayerId, goal: Goal) -> (bool, String) {
+pub(super) fn read_goal(state: &GameState, solver: PlayerId, goal: Goal) -> (bool, String) {
     let enemy = opponent_of(solver);
     let fail = |why: &str| (false, why.to_string());
     let won = state
@@ -180,7 +180,7 @@ fn read_goal(state: &GameState, solver: PlayerId, goal: Goal) -> (bool, String) 
 }
 
 /// A side's unit row, lane 1 to 5: each zone's top.
-fn unit_row(state: &GameState, player: PlayerId) -> Vec<Option<&CardInstance>> {
+pub(super) fn unit_row(state: &GameState, player: PlayerId) -> Vec<Option<&CardInstance>> {
     slots_of(player, Row::Units)
         .into_iter()
         .map(|slot| card_at(state, slot))
@@ -190,7 +190,7 @@ fn unit_row(state: &GameState, player: PlayerId) -> Vec<Option<&CardInstance>> {
 /// R8352005: what Mirror compares of a unit: def id, Radiant, attack, health, max health, damage, position
 /// and keywords (as the layers show them, order aside).
 #[derive(PartialEq, Eq, Debug)]
-struct MirrorFace {
+pub(super) struct MirrorFace {
     def_id: String,
     radiant: bool,
     attack: i32,
@@ -201,7 +201,7 @@ struct MirrorFace {
     keywords: Vec<String>,
 }
 
-fn mirror_face(state: &GameState, card: &CardInstance) -> MirrorFace {
+pub(super) fn mirror_face(state: &GameState, card: &CardInstance) -> MirrorFace {
     let view = unit_view(state, card);
     let mut keywords: Vec<String> = view
         .keywords

@@ -18,6 +18,7 @@ What the other crates call:
 | `reduce(&GameState, &Action) -> ReduceResult` | the next state and its events, or `error: Some(reason)` with the input state unchanged and no events |
 | `reduce_unpiloted(&GameState, &Action) -> ReduceResult` | `reduce` for a search's world (`crates/ai`): a turn the autopilot owes (R1183002) is left owed, not played; a game's turns never go through it |
 | `legal_actions(&GameState, PlayerId) -> Vec<ActionBody>` | every action that player may send now |
+| `legal_actions_truncated(&GameState, PlayerId) -> bool` | whether a bound cut that list (R8353002): an open prompt's answers at `MAX_PROMPT_ANSWERS`, a mulligan past `MAX_MULLIGAN_SUBSETS`, or a hand or graveyard play or an Activate whose combinations R90 cut; the puzzle solver reads it (§17.4) |
 | `view_for(&GameState, PlayerId) -> PlayerView` | the only thing a client may see (§10.8); `view_for_with_clock` adds the server's clock (R79) |
 | `seat_to_act(&GameState)` | the seat the game waits on first, for code that plays both seats (R265) |
 | `hash_state`, `fold`, `canonical`, `fnv1a32_utf16` (`replay.rs`) | the state hash, and an action log folded back into a state |

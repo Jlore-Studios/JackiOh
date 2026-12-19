@@ -930,6 +930,52 @@ pub fn legal_actions(state: &GameState, player: PlayerId) -> Vec<ActionBody> {
     out
 }
 
+/// R90, R8353002: whether a bound cut `legal_actions(state, player)`: an open prompt's answers at
+/// `MAX_PROMPT_ANSWERS` (a list that fills the bound exactly reads as cut), a mulligan past
+/// `MAX_MULLIGAN_SUBSETS`, or a play of a hand or graveyard card or an Activate whose choice combinations R90
+/// cut (`ListedChoices.truncated`). It follows `each_legal_action`'s gates, so it reads the list that call
+/// gives; the puzzle solver reads it to know whether its search saw every move (§17.4).
+pub fn legal_actions_truncated(state: &GameState, player: PlayerId) -> bool {
+    if state.result.is_some() {
+        return false;
+    }
+    if let Some(pending) = &state.pending {
+        return pending.player_id == player && crate::prompts::prompt_answers_truncated(pending);
+    }
+    if state.mulligan.is_some() {
+        // `mulligan_subsets`' fallback: past the bound it lists only "keep all" and "keep none".
+        return mulligan_prompt_for(state, player).is_some_and(|mulligan| {
+            1u64.checked_shl(mulligan.options.len() as u32)
+                .is_none_or(|total| total > MAX_MULLIGAN_SUBSETS as u64)
+        });
+    }
+    if state.active != player || state.phase != Phase::Main {
+        return false;
+    }
+    let side = &state.players[player];
+    if side
+        .hand
+        .iter()
+        .any(|card| crate::play_choices::hand_play_choices_truncated(state, player, card))
+        || side
+            .graveyard
+            .iter()
+            .any(|card| crate::play_choices::graveyard_play_choices_truncated(state, player, card))
+    {
+        return true;
+    }
+    // Both sides' acting cards: an opponent's ability the player may not use lists nothing, so is never cut.
+    [player, opponent_of(player)].into_iter().any(|owner| {
+        BOTH_ROWS.into_iter().any(|row| {
+            slots_of(owner, row).into_iter().any(|zone_ref| {
+                card_at(state, zone_ref).is_some_and(|card| {
+                    crate::subsystems::activate::activation_choices_truncated(state, player, card)
+                })
+            })
+        })
+    })
+}
+
 /// The list's one source, one action at a time: an existence check (`auto_end_due`) stops at a `Break`.
 pub(crate) fn each_legal_action(
     state: &GameState,

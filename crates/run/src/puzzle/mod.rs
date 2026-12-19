@@ -1,16 +1,24 @@
 //! Puzzles (§17): a one-turn puzzle game (the engine's `puzzle`, R8352001) built from a position
 //! (`jackioh_engine::position`, R8352000), a goal to reach in it, and the judge that folds a log and reads the
-//! goal on the state it reaches (R8352004). No card and no game rule knows about a puzzle.
+//! goal on the state it reaches (R8352004), and the solver that searches a position's turn in full (§17.4,
+//! R8353000–R8353003). No card and no game rule knows about a puzzle.
 //!
 //! The server never sends a puzzle's solution to a client: `Puzzle.solution` serializes only when set, and
 //! the generated TypeScript leaves it out.
 
 mod judge;
+mod solve;
 
+#[cfg(test)]
+mod solve_tests;
 #[cfg(test)]
 mod tests;
 
 pub use judge::judge;
+pub use solve::{
+    FamilyValues, GoalReport, OrderShare, Solution, SolveReport, TreeSize, budget_for, end_state_key, solve,
+    solve_puzzle, transposition_key,
+};
 
 use jackioh_engine::position::GamePosition;
 use jackioh_engine::puzzle::{PuzzlePolicy, PuzzleStop};
