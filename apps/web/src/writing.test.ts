@@ -288,6 +288,11 @@ const PROPER_NAMES = [
   "Parallel Inference",
   // Core #65's name before #5865 (R5865030), which its prompt titles keep on the catalogs the build carries.
   "Masochism Mask",
+  // VG #190 Deal with the Devil's deals.
+  "Metal Flesh",
+  "Midas's Touch",
+  "Crowdsourced Help",
+  "Payday Loan",
 ];
 const ASSAULT_NAMES = ((content) => [
   ...content.doctrines.flatMap((doctrine) => doctrine.enemies),
