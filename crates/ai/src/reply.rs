@@ -84,8 +84,7 @@ pub(crate) fn fight(state: &GameState, attacker: &CardInstance, target: &CardIns
 fn fight_as(state: &GameState, attacker: &CardInstance, target: &CardInstance, critted: bool) -> Fight {
     let mut a = side_of(state, attacker);
     let t = side_of(state, target);
-    // R5865217: an unspent first-attack rider's keywords are the attacker's as it declares, as the combat
-    // forecast reads them (VG #42 Storm Crown's First Strike kills before the strike back).
+    // R5865217: an unspent rider's keywords.
     for keyword in pending_rider_keywords(state, attacker) {
         match keyword.kind() {
             KeywordKind::FirstStrike => a.first_strike = true,
@@ -106,8 +105,7 @@ fn fight_as(state: &GameState, attacker: &CardInstance, target: &CardInstance, c
         combat.splash = crit_amount(combat.splash);
         a.pierce = true;
     }
-    // R5237010: a Unit immune to a tag the other carries takes no hit from it; R4591004: nor an Immune one
-    // (VG #108 War Treads).
+    // R5237010, R4591004: a tag-immune or Immune Unit takes no hit.
     let unreached = |from: &CardInstance, to: &CardInstance| {
         jackioh_engine::restrictions::tag_cannot_reach(state, Some(from), to)
             || jackioh_engine::effects::firewall::units_immune_now(state, to)

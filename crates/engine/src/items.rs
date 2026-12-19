@@ -546,8 +546,7 @@ fn pending_riders(
         .collect()
 }
 
-/// R3100000: `state` as `attacker`'s declaration would leave it, its side's unspent first-attack riders given
-/// (R5865217), so a forecast reads the strike the attack makes; `None` when none is pending.
+/// R3100000: `state` once `attacker` declares, its riders given (R5865217); `None` with none pending.
 pub(crate) fn as_ridden(state: &GameState, attacker: &CardInstance) -> Option<GameState> {
     if state.active != attacker.controller || pending_riders(state, attacker).is_empty() {
         return None;

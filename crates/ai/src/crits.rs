@@ -36,9 +36,7 @@ pub fn pending_rider(state: &GameState, attacker: &CardInstance) -> (bool, i32) 
     (crit, damage)
 }
 
-/// R5865217: the keywords `attacker`'s side's unspent first-attack riders give its next attack as it declares
-/// (VG #42 Storm Crown's First Strike and Pierce), as the engine's `ride_first_attack` gives them; none off
-/// that side's turn or on an Immutable attacker (R5865937).
+/// R5865217: the keywords `attacker`'s unspent first-attack riders give it as it declares (R5865937).
 pub fn pending_rider_keywords(state: &GameState, attacker: &CardInstance) -> Vec<Keyword> {
     let side = attacker.controller;
     if state.active != side || jackioh_engine::is_immutable(state, attacker) {

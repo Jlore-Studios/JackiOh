@@ -337,7 +337,7 @@ mod tests {
                 ids.iter().all(|id| {
                     let card = s.card(id);
                     !is_immutable(s.state(), card)
-                        && !jackioh_engine::alt_play::is_dormant(card)
+                        && !is_slumbering(card)
                         && card.def_id != GIGA_FELINOR
                 })
             });
@@ -363,7 +363,7 @@ mod tests {
             // M #25's Radiant face is Immutable (R5113000).
             let s = fired_where("groom-immutable", |s, ids| {
                 ids.iter().any(|id| s.card(id).def_id == BLUE_EYES)
-                    && !ids.iter().any(|id| jackioh_engine::alt_play::is_dormant(s.card(id)))
+                    && !ids.iter().any(|id| is_slumbering(s.card(id)))
             });
             let ids = summoned_ids(&s);
             assert_eq!(ids.len(), 5);

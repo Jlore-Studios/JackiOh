@@ -1183,10 +1183,12 @@ mod r1370_a_deck_that_leans_on_a_set {
                     })
                     .count();
                 measured_somewhere |= forced > 0;
-                // Under one deck in ten needs the floor to force a card where it owes at most two in five.
+                // Under one deck in ten needs the floor to force a card where it owes at most two in five
+                // (Vainglorious under one in eight, R1370).
+                let ceiling = if set == SetName::Vainglorious { 8 } else { 10 };
                 if owed * 5 <= cards * 2 {
                     assert!(
-                        forced * 10 < seeds,
+                        forced * ceiling < seeds,
                         "{set:?} at {size} (cap {cap:?}, human {human}): {forced} of {seeds} decks were forced"
                     );
                 }
@@ -2305,7 +2307,7 @@ mod r6368000_a_deck_dealt_in_a_format {
                 json!({ "banned": [], "gatedSets": AFTER_CLASSIC_PLUS, "leanSet": "Classic+" }),
                 26,
                 &[
-                    "classicplus-006",
+                    "classicplus-007",
                     "classicplus-011",
                     "classicplus-042",
                     "classicplus-059",
@@ -2319,17 +2321,17 @@ mod r6368000_a_deck_dealt_in_a_format {
                     "classicplus-041",
                     "classicplus-012",
                     "core-039",
-                    "core-093",
-                    "classicplus-044",
-                    "classicplus-025",
+                    "classic-005",
+                    "classicplus-039",
+                    "classicplus-026",
                     "classicplus-037",
                     "classic-056",
                     "classicplus-066",
-                    "classic-023",
-                    "classic-061",
-                    "core-045",
+                    "classic-021",
+                    "classic-049",
+                    "core-049",
                     "core-043",
-                    "core-054",
+                    "core-070",
                 ],
             ),
             (
@@ -2371,7 +2373,7 @@ mod r6368000_a_deck_dealt_in_a_format {
                 ],
             ),
         ];
-        // Re-pinned when Pile On went to (6) (R7203031).
+        // Re-pinned when Pile On went to (6) (R7203031); the lean deck when `leanBoost` went to 64 (R1370).
         with_pool_shift(0, || {
             let mut dealt = Vec::new();
             let mut pinned = Vec::new();

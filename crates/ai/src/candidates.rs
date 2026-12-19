@@ -2151,12 +2151,10 @@ mod tests {
         assert_eq!(checked, bodies.len() * bodies.len());
     }
 
-    /// VG #42 Storm Crown: "Aura: Your first attack each turn deals 5 more damage and has Pierce and First
-    /// Strike."
+    /// VG #42 Storm Crown.
     const STORM_CROWN: &str = "vainglorious-042";
 
-    /// p1's 1/3 under a Storm Crown facing p2's 9/1, p1 to act; with `spent`, the crown's rider was given this
-    /// turn.
+    /// p1's 1/3 under a Storm Crown, p2's 9/1; `spent`: the rider was given this turn.
     fn crowned(spent: bool) -> (GameState, String, String) {
         jackioh_cards::register_all();
         let mut state = scenario(json!({
@@ -2191,9 +2189,7 @@ mod tests {
         (state, attacker_id, target_id)
     }
 
-    /// R5865217: an unspent first-attack rider's First Strike is the attacker's as it declares, so the 1/3
-    /// kills the 9/1 first and takes no strike back, as the combat forecast reads it; a rider given this turn
-    /// gives nothing, and the strike back kills it.
+    /// R5865217: an unspent rider's First Strike spares the 1/3 the strike back, as the forecast reads it.
     #[test]
     fn r5865217_an_unspent_storm_crown_rider_s_first_strike_spares_the_attacker_the_strike_back() {
         for spent in [false, true] {

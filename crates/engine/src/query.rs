@@ -1257,7 +1257,7 @@ fn forecast_attack(
     attacker: &CardInstance,
     target: &AttackTarget,
 ) -> (AttackForecast, AttackDeaths) {
-    // R5865217: the strike the declaration makes, its side's unspent first-attack riders given.
+    // R5865217: as the declaration leaves it.
     if let Some(ridden) = crate::items::as_ridden(state, attacker)
         && let Some(live) = find_instance(&ridden, &attacker.id).cloned()
     {
