@@ -56160,6 +56160,8 @@
       "taken_asks": []
     },
     "8331": {
+      "action": "review",
+      "asks": [],
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-18T21:59:22Z",
@@ -56173,8 +56175,11 @@
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md | head -80; git log --oneline -1; sed -n 195,225p crates/ai/src/config.rs\"}\n- Bash: {\"command\": \"grep -n \\\"Duos screen\\\" -A30 training/improve.md | head -60; cargo metadata --format-version 1 --no-deps | python3 -c \\\"import json,sys;print(json.load(sys.stdin)['target_directory'])\\\";\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='.bot-notes.md'\\ns=open(p).read()\\nstate=\\\"\\\"\\\"## State\\n\\n- Run 3 (build, opus): control = base 5a1c986e4 (the plan's 4ec0327fa was the planning base; the branch ba\u2026\n- Bash: {\"command\": \"git status --porcelain && git diff --stat && cp /home/runner/work/JackiOh/JackiOh/target/release/jackioh ../control-jackioh && ls -la ../control-jackioh && ../control-jackioh gate --help\u2026\n- said: Control built from the untouched base. Starting the control run in the background.\n- Bash: {\"command\": \"(time ../control-jackioh gate --duos --games 200 > ../duos-before.jsonl 2> ../duos-before.err; echo \\\"exit $?\\\" >> ../duos-before.err) 2>../duos-before.time; echo done\", \"timeout\": 36000\u2026\n- Bash: {\"command\": \"sed -i 's/^pub const DUOS_PASS_MIN_GAIN: f64 = 0.5;/pub const DUOS_PASS_MIN_GAIN: f64 = 0.25;/' crates/ai/src/config.rs && git diff && echo \\\"- run 3: control built (5a1c986e4) to ../con\u2026\n- Bash: {\"command\": \"cargo test -p jackioh-ai --features testkit duos 2>&1 | tail -15\", \"timeout\": 600000}\n- Bash: {\"command\": \"grep -n \\\"ai\\\" .github/ci/rust-test.toml | head; cargo test -p jackioh-ai --features jackioh-engine/testkit duos 2>&1 | grep -E \\\"test result|FAILED|failed|panicked|error\\\" | head -30\", \u2026\n- Bash: {\"command\": \"sleep 400; cat /tmp/claude-1001/-home-runner-work--temp-work-item-8322/aee471af-6394-45f8-b975-0c844db153b1/tasks/bi0ymavts.output; wc -l /home/runner/work/_temp/work/duos-before.jsonl\",\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work; ls -la duos-before.*; tail -c 600 duos-before.err; ps aux | grep control-jackioh | head -3\"}\n- Bash: {\"command\": \"echo \\\"- run 3: scene tests (duos filter) pass at 0.25: 87+11+24 ok. Building candidate release while control plays (control binary copied, safe).\\\" >> .bot-notes.md && (time cargo build\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work; echo \\\"- run 3: candidate built, copied to ../candidate-jackioh (differs from control).\\\" >> item-8322/.bot-notes.md; sleep 540; ls -la duos-before.*; ca\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work; date; tail -c 400 duos-before.err; echo; wc -l duos-before.jsonl; tail -c 300 duos-before.jsonl; pgrep -f \\\"control-jackioh gate\\\" \"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work; while pgrep -f \\\"control-jackioh gate\\\" >/dev/null; do sleep 20; done; date; cat duos-before.time; tail -1 duos-before.err; grep -c . duos-before.jsonl; \u2026\n- Bash: {\"command\": \"cargo jackioh comments report 2>&1 | grep -E \\\"crates/ai|ceiling|ai \\\" | head; grep -n -B2 -A2 '\\\"crates/ai\\\"' crates/tools/comment-density.json\", \"timeout\": 300000}\n- Bash: {\"command\": \"sleep 300; cat /tmp/claude-1001/-home-runner-work--temp-work-item-8322/aee471af-6394-45f8-b975-0c844db153b1/tasks/b1eq3wmqn.output\", \"timeout\": 400000}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work; date; wc -l duos-before.jsonl; pgrep -f \\\"control-jackioh gate\\\"\"}\n- Bash: {\"command\": \"echo \\\"- run 3: control run done 22:54 (47 min, exit 1 ignored, 402 lines in ../duos-before.jsonl). Starting candidate run ../candidate-jackioh > ../duos-after.jsonl.\\\" >> .bot-notes.md \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work; grep '\\\"wins\\\"' duos-before.jsonl | cut -c1-400; grep -c '\\\"opponent\\\":\\\"greedy\\\"' duos-before.jsonl\"}\n- Bash: {\"command\": \"sleep 590; cd /home/runner/work/_temp/work; date; wc -l duos-after.jsonl\", \"timeout\": 600000}\n- Bash: {\"command\": \"sleep 595; cd /home/runner/work/_temp/work; date; wc -l duos-after.jsonl\", \"timeout\": 600000}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8322; echo \\\"- run 3: candidate random half done 23:17 (~23 min).\\\" >> .bot-notes.md; sleep 580; cd ..; date; wc -l duos-after.jsonl; cat duos-after.\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work; while pgrep -f \\\"candidate-jackioh gate\\\" >/dev/null; do sleep 15; done; date; cat duos-after.time; tail -1 duos-after.err; wc -l duos-after.jsonl\", \"tim\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work; grep '\\\"wins\\\"' duos-after.jsonl | cut -c1-400; ./candidate-jackioh duos-compare --before duos-before.jsonl --after duos-after.jsonl; echo \\\"exit $?\\\"\"}\n- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-8322/crates/ai/src/config.rs\", \"old_string\": \"/// card that would only move from one hand to the other (a tie, up to rounding) s\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='.bot-notes.md'\\ns=open(p).read()\\ni=s.index('# Plan')\\nstate=\\\"\\\"\\\"## State\\n\\n- DONE: screen of arm 0.25 vs control 5a1c986e4 (--games 200 both): edge +0.000 (+0.0\u2026\n- Bash: {\"command\": \"cargo clippy -p jackioh-ai --all-targets -- -D warnings 2>&1 | tail -2\", \"timeout\": 600000}\n- Bash: {\"command\": \"cargo test -p jackioh-ai --features jackioh-engine/testkit 2>&1 | grep -E \\\"^test result|FAILED|panicked\\\" | head -20\", \"timeout\": 600000, \"run_in_background\": true}\n- Bash: {\"command\": \"sleep 420; cat /tmp/claude-1001/-home-runner-work--temp-work-item-8322/aee471af-6394-45f8-b975-0c844db153b1/tasks/bj6vivn21.output\", \"timeout\": 600000}\n- Bash: {\"command\": \"rm -f ../control-jackioh ../candidate-jackioh && git status --porcelain && echo \\\"- run 3: all checks green (fmt, clippy -p ai, test -p ai 177+1592+170, comments, spec). Done.\\\" >> .bot-\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: screen the Duos pass minimum gain on the Duos screen\"} --> ## What changed I ran the Duos screen (R8199000) on `DUOS_PASS_MIN_GAIN` with one arm, 0.25, fixed before any game played. **The screen was inconclusive**: none of the 400 deals was decided, so \u2026"
       },
       "issue": 8322,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-19T00:09:15Z",
         "from_run": "50397109041",
         "gates": [
           {
@@ -56303,7 +56308,11 @@
         "source": "build",
         "until": "2026-12-19T00:37:46Z"
       },
+      "pending_request": false,
+      "provider": "claude-3",
       "queued_at": "2026-12-19T00:07:46Z",
+      "run_id": "pending:338b7014-1797638911",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17279770212,
@@ -56321,6 +56330,9 @@
         "provider": "claude-3",
         "run": "50397109041"
       },
+      "started_at": "2026-12-19T00:09:15Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -56334,9 +56346,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-19T00:02:35Z",
+    "at": "2026-12-19T00:09:15Z",
     "url": "",
-    "what": "plan #8330 on claude-3"
+    "what": "review #8331 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-19T00:03:03Z",
