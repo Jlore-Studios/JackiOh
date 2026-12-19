@@ -57584,6 +57584,9 @@
       "requested_by": "jgoetzmann-bot",
       "stop_requested": false,
       "suggestion": true
+    },
+    "8413": {
+      "suggestion": true
     }
   },
   "labels_synced": "0aed8839a3551c80",
@@ -84017,13 +84020,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-09T09:15:27Z",
-        "number": 6193,
-        "title": "Patch: Cast on Discard shares the GIGA-aware room check",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-09T08:22:35Z",
         "number": 6185,
         "title": "Patch: deck and trio saves refuse a write based on a stale copy",
@@ -85413,6 +85409,13 @@
         "at": "2026-12-19T22:42:31Z",
         "number": 8412,
         "title": "Patch: the client reads the socket refusal and voided-match close codes from the server's config",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-19T22:45:59Z",
+        "number": 8413,
+        "title": "Patch: the server's idle sleep checks again for an arriving player before it stops, as the cron sweep's stop already does",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
