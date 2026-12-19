@@ -652,8 +652,8 @@ mod r1446_the_perfect_pool_is_every_set_that_ships {
 
     #[test]
     fn r1446_the_radiant_face_hands_over_radiant_faces_from_every_set() {
-        // The sleeper first, then a body of every shipping set. Ten sets ship since Stinkyscape++ (R5677000), so
-        // the hand is one past `HAND_CAP`: a set hand size (R1143) holds it all.
+        // The sleeper first, then a body of every shipping set. Eleven sets ship since Vainglorious (R8144000), so
+        // the hand is two past `HAND_CAP`: a set hand size (R1143) holds it all.
         let held = vec![quiet_spell().id; SHIPPED_SETS.len() + 1];
         let Holding {
             mut state, zealot_id, ..

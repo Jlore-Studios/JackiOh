@@ -63,7 +63,6 @@ mod tests {
     use super::{APPROPRIATIONS, BOOKS, ID, LYRA, RADIANT_BOOKS};
 
     fn board(radiant: bool, hand: Vec<Value>) -> Scenario {
-        let _preview = preview_sets(&[SetName::Vainglorious]);
         let mut cards = vec![json!({ "def": ID, "radiant": radiant })];
         cards.extend(hand);
         scenario(json!({
@@ -104,6 +103,34 @@ mod tests {
         assert_eq!(def_ids(&s.hand(P1)), vec![LYRA.to_string()], "no Lyra added");
     }
 
+    /// Culture's roll (R5700000: 8X%, Radiant 20X%) over this many fresh decks of this many cards.
+    const SEEDS: usize = 50;
+    const DECK: usize = 20;
+
+    /// A Mighty Lyra's Pet over `SEEDS` seeds: p1's library cards turned Radiant and kept; only Culture does it.
+    fn culture_share(radiant: bool) -> (usize, usize) {
+        let (mut turned, mut stayed) = (0, 0);
+        for n in 0..SEEDS {
+            let mut s = scenario(json!({
+                "seed": format!("pet-culture-{n}"),
+                "p1": {
+                    "hand": [{ "def": ID, "radiant": radiant }, { "def": LYRA }],
+                    "mana": 10,
+                    "library": filler(DECK),
+                },
+                "p2": { "library": filler(2) },
+            }));
+            mark_mighty(&mut s, P1, LYRA);
+            s.play(ID, json!({}));
+            let library = s.pile(P1, "library");
+            assert_eq!(library.len(), DECK, "no Books shuffled in: not Education");
+            let hits = library.iter().filter(|card| card.radiant).count();
+            turned += hits;
+            stayed += library.len() - hits;
+        }
+        (turned, stayed)
+    }
+
     #[test]
     fn r7782007_the_helpful_books_harm_no_caster() {
         let helpful = pool_ids(&helpful_books());
@@ -127,6 +154,14 @@ mod tests {
         fn r7782007_mighty_casts_appropriations_as_culture_at_4() {
             mighty_casts_appropriations_as_culture_at_4(false);
         }
+
+        /// Base Culture at X 4 is 32% a card: X 3 would be 24%, X 5 40%.
+        #[test]
+        fn r7782007_mighty_culture_at_x_4_turns_about_32_percent_of_the_deck() {
+            let (turned, stayed) = culture_share(false);
+            let total = turned + stayed;
+            assert!(turned * 100 >= 27 * total && turned * 100 <= 37 * total, "{turned} of {total}");
+        }
     }
 
     mod radiant {
@@ -140,6 +175,15 @@ mod tests {
         #[test]
         fn r7782007_mighty_casts_a_radiant_appropriations_as_culture_at_4() {
             mighty_casts_appropriations_as_culture_at_4(true);
+        }
+
+        /// Radiant Culture at X 4 is 80% a card: X 3 would be 60%, X 5 every card.
+        #[test]
+        fn r7782007_mighty_radiant_culture_at_x_4_turns_about_80_percent_of_the_deck() {
+            let (turned, stayed) = culture_share(true);
+            let total = turned + stayed;
+            assert!(stayed > 0, "X 5 would turn every card");
+            assert!(turned * 100 >= 72 * total && turned * 100 <= 88 * total, "{turned} of {total}");
         }
     }
 }

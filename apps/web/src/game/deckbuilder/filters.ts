@@ -104,6 +104,19 @@ export const FILTER_TAGS: readonly Tag[] = [
   "Losecon",
   // R5680001: the Miners, S #62 to #66 Miner mk1 to mk5, and the Stinkyscape++ set's six since it ships (R5677000).
   "Miner",
+  // R5865100, R7758000: the Vainglorious set's since it ships (R8144000): its Items and their five kinds, its
+  // Heroes and their Disciples, its Traces and its Roll Locks. "Minion" is left out: only the lanes' four
+  // Minion tokens carry it.
+  "Item",
+  "Defense-Item",
+  "Power-Item",
+  "Crystal-Item",
+  "Utility-Item",
+  "Consumable-Item",
+  "Heroic",
+  "Disciple",
+  "Trace",
+  "Roll-Lock",
 ];
 
 /** R4596000: the Infinite Assault's tags, its eight doctrines then its Commanders' (docs/infinite-assault.md IA11). */
@@ -118,7 +131,7 @@ export const ASSAULT_TAGS: readonly Tag[] = ["Hallucination", "Overclock", "Batc
  * #100.2, tokens both, R5235002, and the earlier sets' Golem tokens, R5382000) and "Token".
  * Every tag a catalog card carries.
  */
-export const ALMANAC_TAGS: readonly Tag[] = [...FILTER_TAGS, "Prime", "AI", "Other-Origins", "War Doctrine", "Starship", "Automa-ζ", ...ASSAULT_TAGS, "Golem", "Token"];
+export const ALMANAC_TAGS: readonly Tag[] = [...FILTER_TAGS, "Prime", "AI", "Other-Origins", "War Doctrine", "Starship", "Automa-ζ", ...ASSAULT_TAGS, "Golem", "Minion", "Token"];
 
 /** R1381: the tags of `order` a card of a shipped set carries (R1420), in order; Glitch lends none (R674). `shows`
  *  picks the sets that lend theirs: the almanac's are every set it shows (R5131000). */

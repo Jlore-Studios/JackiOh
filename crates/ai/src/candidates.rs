@@ -2151,6 +2151,84 @@ mod tests {
         assert_eq!(checked, bodies.len() * bodies.len());
     }
 
+    /// VG #42 Storm Crown.
+    const STORM_CROWN: &str = "vainglorious-042";
+
+    /// p1's 1/3 under a Storm Crown, p2's 9/`health`; `spent`: the rider was given this turn.
+    fn crowned(spent: bool, health: i32) -> (GameState, String, String) {
+        jackioh_cards::register_all();
+        let mut state = scenario(json!({
+            "p1": {
+                "field": [{ "def": OOMEN, "statsOverride": { "attack": 1, "health": 3 } }],
+                "backrow": [{ "def": STORM_CROWN, "faceUp": true, "lane": 1 }],
+            },
+            "p2": { "field": [{ "def": OOMEN, "statsOverride": { "attack": 9, "health": health } }] },
+        }))
+        .state()
+        .clone();
+        assert_eq!(state.active, PlayerId::P1, "PREMISE: p1 acts");
+        if spent {
+            let turn = state.turn;
+            let crown = state.players[PlayerId::P1]
+                .backrow
+                .iter()
+                .flatten()
+                .find(|card| card.def_id == STORM_CROWN)
+                .map(|card| card.id.clone())
+                .expect("the Storm Crown");
+            find_instance_mut(&mut state, &crown)
+                .expect("the Storm Crown")
+                .memory
+                .insert(
+                    jackioh_engine::items::FIRST_ATTACK_RIDDEN_KEY.to_string(),
+                    json!(turn),
+                );
+        }
+        let attacker_id = active_units_of(&state, PlayerId::P1)[0].id.clone();
+        let target_id = active_units_of(&state, PlayerId::P2)[0].id.clone();
+        (state, attacker_id, target_id)
+    }
+
+    /// R5865217: an unspent rider's First Strike spares the 1/3 the strike back, as the forecast reads it.
+    #[test]
+    fn r5865217_an_unspent_storm_crown_rider_s_first_strike_spares_the_attacker_the_strike_back() {
+        for spent in [false, true] {
+            let (state, attacker_id, target_id) = crowned(spent, 1);
+            let attacker = find_instance(&state, &attacker_id).expect("the attacker");
+            let target = find_instance(&state, &target_id).expect("the target");
+            let read = fight(&state, attacker, target);
+            assert!(read.kills, "spent {spent}: the 1/3 kills the 9/1");
+            assert_eq!(read.dies, spent, "spent {spent}: the strike back");
+            assert_eq!(read.back.dealt, if spent { 9 } else { 0 }, "spent {spent}");
+            let entry = combat_forecast(&state, PlayerId::P1)
+                .attacks
+                .into_iter()
+                .find(|entry| entry.target_id == target_id)
+                .expect("the attack is forecast");
+            assert_eq!(
+                (entry.kills, entry.survives),
+                (true, !spent),
+                "spent {spent}: {entry:?}"
+            );
+            assert_eq!(read.back.dealt, entry.taken, "spent {spent}: {entry:?}");
+        }
+    }
+
+    /// R5865217: the forecast adds an unspent rider's 5 to the 1/3's blow on a 9/10 it leaves standing.
+    #[test]
+    fn r5865217_the_forecast_adds_an_unspent_storm_crown_rider_s_damage() {
+        for spent in [false, true] {
+            let (state, _, target_id) = crowned(spent, 10);
+            let entry = combat_forecast(&state, PlayerId::P1)
+                .attacks
+                .into_iter()
+                .find(|entry| entry.target_id == target_id)
+                .expect("the attack is forecast");
+            assert_eq!(entry.dealt, if spent { 1 } else { 6 }, "spent {spent}: {entry:?}");
+            assert!(!entry.kills, "spent {spent}: {entry:?}");
+        }
+    }
+
     /// Meditative #72 The Banisher, a 2/1 (Radiant 4/2 with Cleave) whose damage exiles the Unit it hits.
     const BANISHER: &str = "meditative-072";
     /// Classic+ #6 Wrong-House Attacker, Radiant a 2/2 with Rush, Lifesteal, Poisonous and Reborn.

@@ -47,9 +47,9 @@ use crate::api::replays::{
 use crate::app::{App, now_ms};
 use crate::auth::is_uuid;
 use crate::config::{
-    ADMIN_AUDIT_PAGE, ADMIN_DAILY_DAYS_MAX, ADMIN_GAME_AUDIT_WINDOW_MS, ADMIN_PLAYER_MATCHES_PAGE,
-    ADMIN_PLAYERS_NAME_MIN_LENGTH, ADMIN_PLAYERS_PAGE, DEV_RATING_MAX, DEV_RATING_MIN, MS_PER_DAY,
-    NEWS_POSTS_PAGE, PRESENCE_TTL_MS, USERNAME_INPUT_MAX_CHARS,
+    ADMIN_AUDIT_PAGE, ADMIN_DAILY_DAYS_MAX, ADMIN_GAME_AUDIT_WINDOW_MS, ADMIN_MODERATION_PAGE,
+    ADMIN_PLAYER_MATCHES_PAGE, ADMIN_PLAYERS_NAME_MIN_LENGTH, ADMIN_PLAYERS_PAGE, DEV_RATING_MAX,
+    DEV_RATING_MIN, MS_PER_DAY, NEWS_POSTS_PAGE, PRESENCE_TTL_MS, USERNAME_INPUT_MAX_CHARS,
 };
 use crate::db::store::{Profile, ProfileKind, ProfileStatus, ReplayCursor, ReplayListRow, Tx};
 use crate::duos::registry::registry_if_made;
@@ -994,6 +994,29 @@ pub async fn get_players(app: &Arc<App>, req: Req) -> ApiResult {
     tx.commit().await?;
     log_admin(&profile, "players.search");
     Ok(json(200, json!({ "players": players, "more": more })))
+}
+
+/// `GET /api/admin/moderation` (R7860018): `{ accounts }`, the accounts whose bot tokens were disabled for
+/// conduct, newest first, at most `ADMIN_MODERATION_PAGE`.
+pub async fn get_moderation(app: &Arc<App>, req: Req) -> ApiResult {
+    let profile = admin_caller(app, &req)?;
+    let at = now_ms();
+    let mut tx = app.db.begin(Some(&profile.id)).await?;
+    let accounts = crate::bot_api::conduct::moderation(&mut tx, ADMIN_MODERATION_PAGE).await?;
+    let ids: Vec<&str> = accounts.iter().map(|entry| entry.token_id.as_str()).collect();
+    audit(
+        &mut tx,
+        &profile.id,
+        "GET /api/admin/moderation".to_string(),
+        Value::Null,
+        Value::Null,
+        json!({ "answered": ids }),
+        at,
+    )
+    .await?;
+    tx.commit().await?;
+    log_admin(&profile, "moderation.list");
+    Ok(json(200, json!({ "accounts": accounts })))
 }
 
 /// `logKept` is read from the rows, since the purge can run late.

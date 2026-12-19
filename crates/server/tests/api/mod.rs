@@ -4,6 +4,8 @@ pub mod account;
 pub mod admin;
 pub mod admin_daily;
 pub mod auth;
+pub mod bot_arena;
+pub mod bot_conduct;
 pub mod bot_facade;
 pub mod bot_tokens;
 pub mod bots;

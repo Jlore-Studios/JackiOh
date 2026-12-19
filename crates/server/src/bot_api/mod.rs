@@ -3,11 +3,16 @@
 //! - `store`: `public.bot_tokens`. `account`: minting, listing and revoking, a person's session only.
 //! - `facade`: the `/api/bot/v1` routes, each `AuthLevel::Bot(scope)` in `ROUTES`.
 //! - `seat`: a token's seat on the match socket (#7859): its subprotocol, its upgrade and its conduct.
+//! - `conduct`: its conduct standing (#7860): judged after each game, applied, and answered.
+//! - `arena` and `arena_store`: the qualifier and the Bot Arena (#7861): its matches, queue and ladder.
 //!
 //! A token is `BOT_TOKEN_PREFIX` and hex; only its SHA-256 is stored (R7858000). `resolve_bot` gives
 //! every refused token one 401 in one time (R7858001).
 
 pub mod account;
+pub mod arena;
+pub mod arena_store;
+pub mod conduct;
 pub mod facade;
 pub mod seat;
 pub mod store;
@@ -111,13 +116,19 @@ pub(crate) async fn live_token(
         tx.commit().await?;
         return Ok(None);
     };
+    let mut past_hour_limit = false;
     if token
         .last_used_at
         .is_none_or(|at| now - at >= BOT_TOKEN_TOUCH_EVERY_MS)
     {
         tx.bot_tokens_touch(&token.id, now, address).await?;
+        // R7860010: the refusals counted since, written with the touch.
+        past_hour_limit = conduct::flush_hour(app, &mut tx, &token.id, now).await?;
     }
     tx.commit().await?;
+    if past_hour_limit {
+        conduct::reassess(app, &token.id, now).await;
+    }
     Ok(Some((profile, token)))
 }
 

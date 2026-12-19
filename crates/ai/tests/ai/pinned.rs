@@ -23,6 +23,12 @@ const AUTOPILOT_DRAW: &str = include_str!("../fixtures/pinned-autopilot-draw.jso
 const ASSAULT_ROOT_CUT: &str = include_str!("../fixtures/pinned-assault-root-cut.json");
 /// #6741: a 1v1 mid-game (turn 10, p2 to act) from decks dealt Stinkyscape++ cards, the newest shipped set.
 const STINKYSCAPE_PLUS_PLUS: &str = include_str!("../fixtures/pinned-spp-1v1-t10.json");
+/// R8144000: the Stinkyscape++ position with p2's Precision Miner mk4 (c40) dealt as Vainglorious #68 Angry
+/// Alex, a (1) 4/1 Rush its last crystal pays for, once Vainglorious is the newest shipped set.
+const VAINGLORIOUS: &str = include_str!("../fixtures/pinned-vg-1v1-t10.json");
+/// The Vainglorious card the position deals p2, and the hand card it stands as.
+const ANGRY_ALEX: &str = "vainglorious-068";
+const ANGRY_ALEX_ID: &str = "c40";
 
 /// The fused Zephyrs the seat holds on improve-dev:200's position (R77, R179).
 const FUSED_ZEPHYRS: &str = "t-10:core-097+core-068";
@@ -57,12 +63,13 @@ fn pinned(text: &str) -> Pinned {
     }
 }
 
-fn all() -> [Pinned; 4] {
+fn all() -> [Pinned; 5] {
     [
         pinned(IMPROVE_DEV_154),
         pinned(IMPROVE_DEV_200),
         pinned(AUTOPILOT_DRAW),
         pinned(STINKYSCAPE_PLUS_PLUS),
+        pinned(VAINGLORIOUS),
     ]
 }
 
@@ -358,6 +365,35 @@ fn the_stinkyscape_plus_plus_fixture_is_p2_to_act_on_turn_10() {
     let at = pinned(STINKYSCAPE_PLUS_PLUS);
     assert_eq!(at.state.turn, 10);
     assert_eq!(seat_to_act(&at.state), Some(at.seat));
+}
+
+/// R8144000: the Vainglorious fixture is the Stinkyscape++ one, p2 to act on turn 10, with Angry Alex in p2's
+/// hand where its Precision Miner mk4 was, and the only change between them.
+#[test]
+fn the_vainglorious_fixture_is_p2_to_act_on_turn_10_holding_angry_alex() {
+    let at = pinned(VAINGLORIOUS);
+    assert_eq!(at.state.turn, 10);
+    assert_eq!(seat_to_act(&at.state), Some(at.seat));
+    let alex = find_instance(&at.state, ANGRY_ALEX_ID).expect("Angry Alex is dealt");
+    assert_eq!(alex.def_id, ANGRY_ALEX);
+    assert!(
+        at.state.players[at.seat]
+            .hand
+            .iter()
+            .any(|card| card.id == ANGRY_ALEX_ID)
+    );
+    let mut spp = pinned(STINKYSCAPE_PLUS_PLUS).state;
+    let mut vg = at.state.clone();
+    for state in [&mut spp, &mut vg] {
+        state.opening = None;
+        for card in state.players[at.seat].hand.iter_mut() {
+            if card.id == ANGRY_ALEX_ID {
+                card.def_id = String::new();
+                card.known_as = None;
+            }
+        }
+    }
+    assert_eq!(vg, spp, "only Angry Alex differs");
 }
 
 #[test]

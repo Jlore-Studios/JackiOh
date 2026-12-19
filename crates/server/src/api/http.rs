@@ -1424,6 +1424,7 @@ async fn run_route(
         for (limiter, key) in [(&app.bot_limiter, &bot_key), (&app.limiter, &key)] {
             let wait = limiter.retry_after_ms(key, now);
             if wait > 0 {
+                note_bot_refusal(app, caller.as_ref(), now);
                 return Err(refuse_rate_limited(app, path, key, now, wait));
             }
         }
@@ -1452,6 +1453,7 @@ async fn run_route(
     ) = (auth, &caller)
         && !scopes.contains(&scope)
     {
+        note_bot_refusal(app, caller.as_ref(), now);
         return Err(bot_forbidden(format!(
             "this token lacks the {} scope",
             scope.as_str()
@@ -1482,6 +1484,17 @@ async fn run_route(
     }
 }
 
+/// R7860010: a token's refused request (its budget or a scope) counts in its hour.
+fn note_bot_refusal(app: &App, caller: Option<&Caller>, now: i64) {
+    if let Some(Caller {
+        via: Via::Bot { token_id, .. },
+        ..
+    }) = caller
+    {
+        app.bot_tally.note_refusal(token_id, now);
+    }
+}
+
 /// R7859004, R7858005: a bot's socket upgrade counted as `run_route` counts a token's request.
 pub(crate) fn count_bot_upgrade(app: &App, path: &str, caller: &Caller) -> Result<(), ApiError> {
     let Some(bot_key) = caller.bot_key() else {
@@ -1492,6 +1505,7 @@ pub(crate) fn count_bot_upgrade(app: &App, path: &str, caller: &Caller) -> Resul
     for (limiter, key) in [(&app.bot_limiter, &bot_key), (&app.limiter, &key)] {
         let wait = limiter.retry_after_ms(key, now);
         if wait > 0 {
+            note_bot_refusal(app, Some(caller), now);
             return Err(refuse_rate_limited(app, path, key, now, wait));
         }
     }

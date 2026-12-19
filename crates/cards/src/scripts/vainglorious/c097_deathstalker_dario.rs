@@ -95,7 +95,6 @@ mod tests {
     const ENEMY: &str = "stand-in (1) 2/5";
 
     fn board(radiant: bool, hand: Vec<Value>) -> Scenario {
-        let _preview = preview_sets(&[SetName::Vainglorious]);
         let mut cards = vec![json!({ "def": ID, "radiant": radiant })];
         cards.extend(hand);
         scenario(json!({

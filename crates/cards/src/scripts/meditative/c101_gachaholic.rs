@@ -58,7 +58,7 @@ mod tests {
     /// The pool from the sets that ship: non-token cards that print Lucky or flip a coin (R1444), C+ #16
     /// Conjure Rush Token+ among them (its base face flips a coin, R3140002), not #65 Keymaster Keenus
     /// (R781004) nor Core #42 Selective Breeding (R831014). Radiant faces printing Lucky 1 count too.
-    const SHIPPED_POOL: [&str; 32] = [
+    const SHIPPED_POOL: [&str; 35] = [
         "core-004",
         "core-023",
         "classic-065",
@@ -93,6 +93,10 @@ mod tests {
         // R5677000: S++ #18 Ice Miner mk5 (Lucky 1) and #38 Chancemaker, since Stinkyscape++ ships.
         "stinkyscapeplusplus-018",
         "stinkyscapeplusplus-038",
+        // R8144000: VG #51, #197 and #206, since Vainglorious ships.
+        "vainglorious-051",
+        "vainglorious-197",
+        "vainglorious-206",
     ];
 
     fn holding(seed: &str, radiant: bool, others: usize) -> Scenario {

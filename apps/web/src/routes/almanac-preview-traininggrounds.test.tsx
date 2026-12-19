@@ -91,8 +91,8 @@ describe("the Almanac with the Training Grounds set previewed (R2202001)", () =>
 
     render(<FilterBar filter={DEFAULT_FILTER} onFilter={() => {}} sort={DEFAULT_SORT} onSort={() => {}} count={pool.length} />);
     expect(chips("Set")).toEqual([...FILTER_SETS]);
-    // The newer sets' chips follow it since Stinkyscape+ (#3573), Felinors vs Humans (#5222) and Stinkyscape++
-    // (#5677) shipped.
-    expect(chips("Set").indexOf("Training Grounds")).toBe(chips("Set").length - 4);
+    // The newer sets' chips follow it since Stinkyscape+ (#3573), Felinors vs Humans (#5222), Stinkyscape++
+    // (#5677) and Vainglorious (#8144) shipped.
+    expect(chips("Set").indexOf("Training Grounds")).toBe(chips("Set").length - 5);
   });
 });

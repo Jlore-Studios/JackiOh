@@ -220,6 +220,16 @@ pub struct FakeTables {
     pub bot_ledger_stamps: Vec<BotLedgerStamp>,
     /// R7859005: `public.bot_conduct`, in insert order; store methods in `crate::bot_api::store`.
     pub bot_conduct: Vec<crate::bot_api::store::BotConductRow>,
+    /// R7860012: 0119's columns of `public.bot_tokens` (its `standing` stays on the token), by token.
+    pub bot_standings: Vec<crate::bot_api::store::FakeBotStanding>,
+    /// R7860010: `public.bot_hour_counts`.
+    pub bot_hour_counts: Vec<crate::bot_api::store::BotHourCountsRow>,
+    /// R7861003: `public.bot_arena_matches`; store methods in `crate::bot_api::arena_store`.
+    pub bot_arena_matches: Vec<crate::bot_api::arena_store::ArenaMatchRow>,
+    /// R7861004: `public.bot_arena_tickets`.
+    pub bot_arena_tickets: Vec<crate::bot_api::arena_store::ArenaTicketRow>,
+    /// R7861007: `public.bot_arena_ratings`.
+    pub bot_arena_ratings: Vec<crate::bot_api::arena_store::ArenaRatingRow>,
 }
 
 /// `rows` rows of the ledger `table` that one commit of the token `token_id`'s request wrote.
@@ -1510,6 +1520,8 @@ pub fn matches_discard_open(f: &mut FakeTx<'_>, match_id: &str) -> Result<(), St
     let tables = f.tables();
     keep_only(&mut tables.reserved, |reserved| reserved.match_id != match_id);
     if !tables.matches.iter().any(|row| row.id == match_id) {
+        // R7861003: an arena row on the skeleton goes with it (`on delete cascade`).
+        keep_only(&mut tables.bot_arena_matches, |row| row.match_id != match_id);
         keep_only(&mut tables.rooms, |room| {
             room.match_id.as_deref() != Some(match_id)
         });
@@ -3469,6 +3481,10 @@ pub fn remove_profile_rows(tables: &mut FakeTables, profile_id: &str) -> bool {
     keep_only(&mut tables.bot_ledger_stamps, |stamp| {
         !tokens.contains(&stamp.token_id)
     });
+    keep_only(&mut tables.bot_standings, |kept| !tokens.contains(&kept.token_id));
+    // R7861004, R7861007: its arena tickets and ratings (`on delete cascade`).
+    keep_only(&mut tables.bot_arena_tickets, |row| row.profile_id != profile_id);
+    keep_only(&mut tables.bot_arena_ratings, |row| row.profile_id != profile_id);
     // R1442: the telemetry of every seat the profile held goes; the opponent's stays.
     let held: IndexSet<(String, PlayerId)> = tables
         .matches
@@ -3561,6 +3577,8 @@ pub fn forget_voided_rows(tables: &mut FakeTables, match_id: &str) {
     keep_only(&mut tables.daily.games, |row| row.match_id != match_id);
     // And its bot conduct, had any been written (R7859005, `on delete cascade`).
     keep_only(&mut tables.bot_conduct, |row| row.match_id != match_id);
+    // And its arena row (R7861003, `on delete cascade`).
+    keep_only(&mut tables.bot_arena_matches, |row| row.match_id != match_id);
     for profile in tables.profiles.iter_mut() {
         if profile.in_match_id.as_deref() == Some(match_id) {
             profile.in_match_id = None;

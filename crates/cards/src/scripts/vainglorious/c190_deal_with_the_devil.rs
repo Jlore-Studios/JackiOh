@@ -207,6 +207,13 @@ mod tests {
     }
 
     #[test]
+    fn r7784010_radiant_metal_flesh_sets_its_heros_health_to_1_with_armor_30() {
+        let s = devil(true, METAL_FLESH);
+        assert_eq!(s.state().players[P1].hero.health, METAL_FLESH_HEALTH);
+        assert_eq!(jackioh_engine::damage::hero_armor_of(s.state(), P1), 30);
+    }
+
+    #[test]
     fn r7784010_midas_makes_its_units_radiant_and_fragile() {
         let s = devil(false, MIDAS);
         let wall = s.unit_at(P1, 1);

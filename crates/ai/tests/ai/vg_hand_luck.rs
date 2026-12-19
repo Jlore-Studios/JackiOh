@@ -17,7 +17,6 @@ const TURN_ACTIONS: usize = 40;
 
 fn turn(seed: &str, p1: Value) -> AiTurnResult {
     register_cards();
-    let _open = preview_sets(&[SetName::Vainglorious]);
     let mut p1 = p1;
     p1["library"] = json!(LIBRARY);
     let state = scenario(json!({ "seed": seed, "p1": p1, "p2": { "hand": [VANILLA], "library": LIBRARY } }))

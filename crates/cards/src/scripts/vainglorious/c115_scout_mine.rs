@@ -57,6 +57,7 @@ mod tests {
     use super::ID;
     use crate::testing::*;
     use jackioh_engine::brittle_count::active_brittle_count;
+    use jackioh_engine::subsystems::pareto::scouted_ids;
 
     const FIELD_SPELL: &str = "stand-in (1) Field Spell";
     const STANDING: &str = "stand-in (1) Trap";
@@ -89,6 +90,29 @@ mod tests {
 
     mod base {
         use super::*;
+
+        /// VG #114 Scout Trap's reveal test, with a Scout Mine set: its 9/20 is the judge's pick over its 1/1.
+        #[test]
+        fn r7774010_after_their_action_its_controller_sees_their_optimal_card() {
+            const BIG: &str = "stand-in (1) 9/20";
+            const SMALL: &str = "stand-in (1) 1/1";
+            let mut s = mined(false, json!([BIG, SMALL]));
+            let big = s.hand(P2).iter().find(|card| card.def_id == BIG).expect("Big").id.clone();
+            assert_eq!(scouted_ids(s.state(), P1), vec![big.clone()]);
+            assert!(scouted_ids(s.state(), P2).is_empty(), "the opponent scouts nothing");
+            let small = s.hand(P2).iter().find(|card| card.def_id == SMALL).expect("Small").id.clone();
+            s.play(&small, json!({ "zone": 1 }));
+            let shown: Vec<String> = s
+                .view(P1)
+                .opponent
+                .revealed_hand
+                .unwrap_or_default()
+                .into_iter()
+                .map(|card| card.card.instance_id)
+                .collect();
+            assert_eq!(shown, vec![big]);
+            assert!(set(&s), "a Unit played leaves it armed");
+        }
 
         #[test]
         fn r7774010_r385_the_optimal_backrow_card_played_is_given_brittle_1() {

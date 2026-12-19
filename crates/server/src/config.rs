@@ -1024,8 +1024,9 @@ pub const PLAYER_SEARCH_MAX_CHARS: usize = 256;
 pub const PLAYER_STATS_SEARCH_MIN_CHARS: usize = ADMIN_PLAYERS_NAME_MIN_LENGTH;
 
 /// The most text one account's stored player statistics JSON may come to, in bytes, bounding the request
-/// body, measured as `parsed_body_bytes` (R1142000: 771 entries came to 67,445 bytes).
-pub const PLAYER_STATS_BYTES_MAX: usize = 131_072;
+/// body, measured as `parsed_body_bytes` (R1142000: 771 entries came to 67,445 bytes; R8144000: 1,537,
+/// the Vainglorious release's, came past 131,072).
+pub const PLAYER_STATS_BYTES_MAX: usize = 262_144;
 
 // ---- Play telemetry (SPEC §9.11, R1442): human pacing, for the ladder bots ----
 
@@ -1525,7 +1526,29 @@ pub const BOT_TOKEN_NAME_MAX_CHARS: usize = 40;
 /// A token's prefix and how many random bytes follow it, hex-encoded.
 pub const BOT_TOKEN_PREFIX: &str = "jkb_";
 pub const BOT_TOKEN_RANDOM_BYTES: usize = 32;
-/// A token's `standing` when minted (part 3 adds the rest).
-pub const BOT_STANDING_START: &str = "probation";
+// SPEC §9.14, Conduct (#7860): a token's standing is `jackioh_shared::bot_conduct`'s, its numbers
+// `jackioh_shared::config`'s; a token is minted on probation (`BotStanding::Probation`).
+pub use jackioh_shared::config::{
+    BOT_ABANDON_BREACH_PERMILLE, BOT_ABANDON_WATCH_PERMILLE, BOT_BREACHES_TO_SUSPEND,
+    BOT_CLOCK_TURNS_BREACH_PERMILLE, BOT_CLOCK_TURNS_WATCH_PERMILLE, BOT_CONDUCT_HOUR_MS,
+    BOT_CONDUCT_MIN_GAMES, BOT_CONDUCT_MIN_PERSON_GAMES, BOT_CONDUCT_WINDOW_GAMES,
+    BOT_EARLY_CONCEDE_BREACH_PERMILLE, BOT_EARLY_CONCEDE_TURN, BOT_EARLY_CONCEDE_WATCH_PERMILLE,
+    BOT_GAME_MALFORMED_MAX, BOT_GAME_REFUSED_MAX, BOT_GAME_TOO_FAST_MAX, BOT_HOUR_QUEUE_CHURN_MAX,
+    BOT_HOUR_REFUSALS_MAX, BOT_IDLE_TURNS_BREACH_PERMILLE, BOT_IDLE_TURNS_WATCH_PERMILLE,
+    BOT_OBJECTION_BREACH_PERMILLE, BOT_OBJECTION_WATCH_PERMILLE, BOT_REFUSED_BREACH_PERMILLE,
+    BOT_REFUSED_WATCH_PERMILLE, BOT_STRIKES_TO_REVIEW, BOT_SUSPENSION_BASE_MS, BOT_THROTTLE_CLEAN_GAMES,
+    BOT_THROTTLED_GAMES_PER_HOUR, BOT_TOO_FAST_BREACH_PERMILLE, BOT_TOO_FAST_WATCH_PERMILLE,
+    BOT_WATCH_OF_LIMIT_PERMILLE,
+};
+// SPEC §9.14, The qualifier and The Bot Arena (#7861): `jackioh_shared::bot_arena`'s numbers.
+pub use jackioh_shared::config::{
+    ARENA_LEADERBOARD_SIZE, BOT_ARENA_CONCURRENT_MAX, BOT_ARENA_DAY_MS, BOT_ARENA_GAMES_PER_DAY,
+    BOT_ARENA_HOUSE_DEVIATION, BOT_ARENA_PAIR_GAP, BOT_ARENA_WAIT_MS, BOT_QUALIFY_GAMES,
+    BOT_QUALIFY_MIN_WINS, BOT_QUALIFY_STRENGTH,
+};
+/// R7860008: how long after a game a person's block of the bot's account counts as objecting to it.
+pub const BOT_OBJECTION_WINDOW_MS: i64 = BOT_DAY_MS;
+/// R7860018: the most accounts the dashboard's moderation list shows.
+pub const ADMIN_MODERATION_PAGE: i64 = 100;
 /// A day, in ms, as `BOT_TOKEN_MAX_DAYS` and `BOT_ACCOUNT_MIN_AGE_DAYS` count it.
 pub const BOT_DAY_MS: i64 = 86_400_000;

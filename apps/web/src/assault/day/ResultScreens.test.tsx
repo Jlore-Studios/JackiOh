@@ -4,8 +4,8 @@ import { afterEach, expect, it } from "vitest";
 import { resetLocaleForTests } from "../../i18n/i18n.ts";
 import { arabicDigits, writeArabicDigits } from "../../test/otherDigits.ts";
 import { assaultTestid } from "../testids.ts";
-import { RECORD } from "../test/fixtures.ts";
-import { AbandonedScreen, AfterLevelScreen, LostScreen, RepelledScreen } from "./ResultScreens.tsx";
+import { CONTENT, RECORD, TOWER_CONSTANTS, TOWER_DAY, towerRecord } from "../test/fixtures.ts";
+import { AbandonedScreen, AfterLevelScreen, LostScreen, RepelledScreen, type TowerContext } from "./ResultScreens.tsx";
 
 afterEach(() => {
   cleanup();
@@ -41,4 +41,30 @@ it("R711000 the after-level and repelled lines read in the reader's digits", () 
   } finally {
     restore();
   }
+});
+
+const towerOf = (best: number, over: Partial<typeof RECORD> = {}): TowerContext => ({
+  day: TOWER_DAY,
+  content: CONTENT,
+  constants: TOWER_CONSTANTS,
+  record: towerRecord(best, over),
+});
+
+it("#8350 after a won level the tower shows the climber one floor higher", () => {
+  render(<AfterLevelScreen beaten={7} next={8} tower={towerOf(7)} onContinue={() => undefined} />);
+  expect(screen.getByTestId(assaultTestid.level(8))).toContainElement(screen.getByTestId(assaultTestid.climber));
+  expect(screen.getByTestId(assaultTestid.level(7))).toHaveAttribute("data-beaten", "true");
+  expect(screen.getByTestId(assaultTestid.towerHeight)).toHaveTextContent("Floor 8 of 20");
+  expect(screen.getByTestId(assaultTestid.climber)).toHaveAttribute("data-motion", "climb");
+});
+
+it("#8350 a lost attempt shows the highest floor beaten and marks the checkpoint Try again starts from", () => {
+  render(<LostScreen record={towerRecord(8, { checkpoints: [6] })} tower={towerOf(8, { checkpoints: [6] })} onTryAgain={() => undefined} onBack={() => undefined} />);
+  expect(screen.getByTestId(assaultTestid.level(8))).toContainElement(screen.getByTestId(assaultTestid.climber));
+  expect(screen.getByTestId(assaultTestid.level(6))).toHaveAttribute("data-restart", "true");
+});
+
+it("#8350 a repelled day puts the climber on the summit", () => {
+  render(<RepelledScreen record={towerRecord(20)} turns={30} tower={towerOf(20)} onBack={() => undefined} />);
+  expect(screen.getByTestId(assaultTestid.level(20))).toContainElement(screen.getByTestId(assaultTestid.climber));
 });
