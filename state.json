@@ -56889,6 +56889,8 @@
       }
     },
     "8378": {
+      "action": "review",
+      "asks": [],
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-19T05:41:06Z",
@@ -56902,8 +56904,11 @@
         "trail": "with('//!'): i+=1\\n open\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8352; cargo run --release -q -p jackioh-tools -- comments report 2>&1 | grep -E \\\"crates/engine|crates/run|apps/web|crates/shared|crates/tools\\\" | he\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8352; echo \\\"- comment density fixed (engine 135516 ppm < 135610). Generating ts types\\\" >> .bot-notes.md; cargo test -p jackioh-engine --features te\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8352; python3 - <<'EOF'\\np='.bot-notes.md'\\ns=open(p).read()\\ni=s.index('## State')\\nj=s.index('## Log')\\ns=s[:i]+'''## State\\n\\nBuilt (opus): engine\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8352; cat /tmp/claude-1001/-home-runner-work--temp-work-item-8352/a03d812d-9a5d-488e-aa1d-7935f546de35/tasks/bsvnxkt7j.output | grep -v \\\"^??\\\" | tai\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8352; ls apps/web/src/wire/; grep -rn \\\"AssaultDay\\\\b\\\" apps/web/src/wire/*.ts | head -3\", \"description\": \"Check generated barrel files\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8352; sed -n 1,40p apps/web/src/wire/index.test.ts; head -20 apps/web/src/wire/index.ts\", \"description\": \"Is there a barrel completeness test\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8352; echo \\\"- ts generated (18 files). Running clippy workspace\\\" >> .bot-notes.md; timeout 3000 cargo clippy --workspace --all-targets -- -D warnin\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8352; grep -n \\\"^fn timeout\\\\|^pub(crate) fn timeout\\\\|^pub fn timeout\\\" -A22 crates/engine/src/reduce.rs | head -40\", \"description\": \"Read timeout f\u2026\n- said: Now restructure the policy loop to fall back on R79's timeout.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8352; python3 - <<'EOF'\\np='crates/engine/src/reduce.rs'\\ns=open(p).read()\\nstart=s.index(\\\"/// R8352002: plays the enemy's turn of a Survive puzzle\\\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8352; sed -n 595,670p crates/engine/src/reduce.rs; grep -n \\\"PUZZLE_POLICY_MAX_ACTIONS\\\" crates/engine/src/config.rs\", \"description\": \"Show the rewri\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8352; sed -n 670,700p crates/engine/src/reduce.rs; cat /tmp/claude-1001/-home-runner-work--temp-work-item-8352/a03d812d-9a5d-488e-aa1d-7935f546de35/t\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8352; cargo fmt; git diff --stat | tail -1; timeout 1500 cargo test -p jackioh-engine --features testkit --test rules_2 puzzle 2>&1 | grep -E \\\"^test\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8352; timeout 2400 cargo clippy -p jackioh-engine -p jackioh-run -p jackioh-tools -p jackioh-shared --all-targets --features jackioh-engine/testkit -\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8352; timeout 2400 cargo clippy -p jackioh-engine --all-targets --features testkit -- -D warnings 2>&1 | sed 's/\\\\x1b\\\\[[0-9;]*m//g' | grep -B5 -A15 \u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8352; sed -n 140,170p crates/engine/tests/rules/puzzle_position.rs; grep -n \\\"pub const MAX_MANA\\\\b\\\\|pub const MAX_MANA:\\\" crates/engine/src/config.\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8352; sed -i 's/^ assert!(PUZZLE_MANA_MAX > MAX_MANA);$/ const { assert!(PUZZLE_MANA_MAX > MAX_MANA) };/' crates/engine/tests/rules/puzzle_position.r\u2026\n- said: Clippy is clean on the touched crates. Now the full engine suite (the driving loop in `end_due_turns` changed for every game) and the run crate.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8352; timeout 3000 cargo test -p jackioh-engine --features testkit 2>&1 | grep -E \\\"^test result|FAILED|panicked|^error\\\" | head -30; timeout 1500 ca\u2026\n- said: While that runs, the web side: the game-over words test and typecheck.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8352; timeout 1200 pnpm --dir apps/web typecheck 2>&1 | tail -5\", \"description\": \"Typecheck the web app\", \"timeout\": 1300000}\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-8352/.bot-notes.md\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8352; echo \\\"- policy loop falls back on timeout past the cap or on a refusal; clippy clean (const-assert fix); engine+run full suites running\\\" >> .\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8352; cat /tmp/claude-1001/-home-runner-work--temp-work-item-8352/a03d812d-9a5d-488e-aa1d-7935f546de35/tasks/b2i5rq08f.output; timeout 1200 pnpm --di\u2026\n- said: Engine (373 / 3655 / 725 / 1232), run (306) and the web typecheck are all green. Next come cards, ai, shared and the tools checks, plus a check that the generated types stay stable.\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8352; (timeout 3000 cargo test -p jackioh-cards -p jackioh-ai -p jackioh-shared 2>&1 | grep -E \\\"^test result|FAILED|panicked|^error\\\" ; echo ===tool\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8352; timeout 600 cargo jackioh comments check 2>&1 | tail -3; timeout 600 cargo jackioh spec check 2>&1 | tail -2\", \"description\": \"Re-run comment d\u2026\n- Bash: {\"command\": \"sleep 540; cat /tmp/rest_tests.log\", \"description\": \"Wait for the test runs\", \"timeout\": 600000}\n- Bash: {\"command\": \"cat /tmp/claude-1001/-home-runner-work--temp-work-item-8352/a03d812d-9a5d-488e-aa1d-7935f546de35/tasks/bfcxs57vi.output\", \"description\": \"Read the spec check output\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8352; timeout 590 cargo jackioh comments check 2>&1 | tail -3\", \"description\": \"Re-run the comment density check\", \"timeout\": 600000}\n- Bash: {\"command\": \"sleep 420; cat /tmp/rest_tests.log\", \"description\": \"Wait for cards, ai, shared and tools tests\", \"timeout\": 600000}\n- tool error: Exit code 137 This command was cut off: it was killed while Claude Code was shutting down, so any exit code comes from the kill, not from the command. It will not be rerun automatically and may be ha\u2026"
       },
       "issue": 8352,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-19T09:22:52Z",
         "from_run": "50450168072",
         "gates": [
           {
@@ -57033,7 +57038,11 @@
         "source": "build",
         "until": "2026-12-19T09:51:50Z"
       },
+      "pending_request": false,
+      "provider": "claude-3",
       "queued_at": "2026-12-19T09:21:50Z",
+      "run_id": "pending:55c68480-1797672146",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17302875838,
@@ -57051,6 +57060,9 @@
         "provider": "claude-3",
         "run": "50450168072"
       },
+      "started_at": "2026-12-19T09:22:52Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -57064,9 +57076,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-19T08:51:35Z",
+    "at": "2026-12-19T09:22:52Z",
     "url": "",
-    "what": "revise #8372 on claude-3"
+    "what": "review #8378 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-19T09:18:55Z",
