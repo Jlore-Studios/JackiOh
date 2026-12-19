@@ -1,4 +1,4 @@
-// Tutorial path for `/practice` (§9.10, R294); locked lessons stay focusable. R322 (account copy, R321): the
+// Tutorial path for `/tutorial` (§9.10, R294, R8375000); locked lessons stay focusable. R322 (account copy, R321): the
 // path may be hidden for good, focus going to Show or Hide. R2205002: a lesson's chips are its Field guide
 // entries, each marked once found.
 

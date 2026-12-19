@@ -259,6 +259,8 @@ export const paths = {
   play: "/play",
   account: "/account",
   practice: "/practice",
+  /** #8375, R8375000: the tutorial's lesson path; its lessons play here too. */
+  tutorial: "/tutorial",
   privacy: "/privacy",
   terms: "/terms",
   /** #757 */
@@ -355,6 +357,7 @@ export function isBoardPath(path: string): boolean {
     duosIdOf(path) !== null ||
     dailyIdOf(path) !== null ||
     path === paths.practice ||
+    path === paths.tutorial ||
     path === paths.hotseat ||
     path === paths.duosDev
   );

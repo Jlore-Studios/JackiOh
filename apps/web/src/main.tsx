@@ -556,10 +556,11 @@ export function App(): ReactElement {
       );
     }
 
-    if (path === paths.practice) {
+    // #8375, R8375000: the tutorial's page is practice's screen showing its lesson path; keyed, so a move between them remounts it.
+    if (path === paths.practice || path === paths.tutorial) {
       return (
-        <EngineGate>
-          <PracticeRoute />
+        <EngineGate key={path}>
+          <PracticeRoute page={path === paths.tutorial ? "tutorial" : "practice"} />
         </EngineGate>
       );
     }

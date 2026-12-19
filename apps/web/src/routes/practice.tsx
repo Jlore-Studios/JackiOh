@@ -1,7 +1,7 @@
 // `/practice`: a game against the AI, with no account and no server (SPEC §9.9, R187). The engine
 // and the AI run in a Web Worker (`practice/host.ts`); this route holds only what the worker answers
-// (CLAUDE.md rule 7), and the setup previews decks from the page's own catalog (#6060). The tutorial lives here too (SPEC §9.10): a lesson is a practice game whose
-// config names it (`tutorial/start.ts`).
+// (CLAUDE.md rule 7), and the setup previews decks from the page's own catalog (#6060). The tutorial is this screen too (SPEC §9.10): a lesson is a practice game whose
+// config names it (`tutorial/start.ts`), and `/tutorial` (`page: "tutorial"`) shows the lesson path where `/practice` shows the setup (R8375000).
 //
 // The route is NOT gated. It asks for the account only to offer an active player's saved decks, to
 // keep its tutorial progress on the account (R320, R321) and to earn with a free game; an anonymous
@@ -256,10 +256,22 @@ function configFor(choice: PracticeSetupChoice, params: PracticeParams): Practic
   return { ...config, portraits: practicePortraits(config) };
 }
 
-/** `?lesson=`, or `?difficulty=` with a `random` or `preset:` `?deck=`, starts a game with no click. */
-function autostartConfig(params: PracticeParams): PracticeStartConfig | null {
+/** The tutorial page's `?lesson=`, a lesson by its id, starts it with no click. */
+function lessonAutostartConfig(params: PracticeParams): PracticeStartConfig | null {
   const lesson = params.lesson === undefined ? undefined : lessonById(params.lesson);
-  if (lesson !== undefined) return lessonStartConfig(lesson);
+  return lesson === undefined ? null : lessonStartConfig(lesson);
+}
+
+/**
+ * R8375000: practice's `?lesson=` is the tutorial's (an old link), so `/practice?lesson=basics` leaves for
+ * `/tutorial?lesson=basics`, its other params kept; null when it names no lesson.
+ */
+export function practiceLessonRedirect(search: string): string | null {
+  return readPracticeParams(search).lesson === undefined ? null : `${paths.tutorial}${search}`;
+}
+
+/** `?difficulty=` with a `random` or `preset:` `?deck=` starts a game with no click (`?lesson=` is the tutorial page's). */
+function autostartConfig(params: PracticeParams): PracticeStartConfig | null {
   if (params.difficulty === undefined || params.deck === undefined) return null;
   if (!isAutostartDeckValue(params.deck)) return null;
   const deck = deckChoiceFromValue(params.deck, null);
@@ -386,7 +398,12 @@ export function useBoardAnimating(root: HTMLElement | null): boolean {
 
 // the route
 
+/** R8375000: which page the screen is: practice's setup, or the tutorial's lesson path. */
+export type PracticePage = "practice" | "tutorial";
+
 export type PracticeRouteProps = {
+  /** default "practice" */
+  page?: PracticePage;
   /** default createPracticeHost */
   hostFactory?: () => PracticeHost;
   /** default by ?pace / reduced motion */
@@ -423,12 +440,12 @@ function Shell({ variant, children }: { variant: "lobby" | "game"; children: Rea
 }
 
 /** The deal on its way: a game starting in the worker, or (R1303000) its seed being asked for. */
-function LoadingScreen({ onBack }: { onBack: () => void }): ReactElement {
+function LoadingScreen({ onBack, title }: { onBack: () => void; title: string }): ReactElement {
   return (
     <Shell variant="lobby">
       {/* A worker that never answers must not trap the page: back to the setup, which has its own
           way out (integration: every screen has a way back). */}
-      <BackLink onPress={onBack} title={t("Practice")} />
+      <BackLink onPress={onBack} title={title} />
       <div className="practice-stage">
         <div className="practice-shuffle" aria-hidden="true">
           <span />
@@ -444,6 +461,7 @@ function LoadingScreen({ onBack }: { onBack: () => void }): ReactElement {
 }
 
 function PracticeScreen({
+  page = "practice",
   account,
   hostFactory,
   pacing,
@@ -484,10 +502,14 @@ function PracticeScreen({
   );
   const [initial, setInitial] = useState(() => resolveInitial(false));
 
-  /** R668: the free game this device left in progress, read once; a URL that starts a game wins. */
+  /**
+   * R668: the free game this device left in progress, read once; a URL that starts a game wins. R8375000: the
+   * tutorial's page starts only a lesson and picks no free game up, offering it on its banner as Save and leave does.
+   */
   const [arrival] = useState(() => {
-    const autostart = autostartConfig(params);
-    const kept = autostart === null ? readPracticeResumeState() : null;
+    const autostart = page === "tutorial" ? lessonAutostartConfig(params) : autostartConfig(params);
+    const read = autostart === null ? readPracticeResumeState() : null;
+    const kept = read !== null && page === "tutorial" ? { ...read, saved: true } : read;
     return { autostart, kept };
   });
   /** The game being picked up again (R668, R765); compared by identity with `game`. */
@@ -845,20 +867,12 @@ function PracticeScreen({
     if (game !== null) setLeaveAskedFor({ game, to: "lessons" });
   }, [game]);
 
-  /** "Play a practice game" after the last lesson: the lobby, scrolled to the practice setup. */
-  const scrollToSetup = useRef(false);
+  /** "Play a practice game" after the last lesson: practice's own page and its setup (R8375000). */
   const onPlayPractice = useCallback(() => {
     setLeaveAskedFor(null);
     clearPracticeResume();
-    scrollToSetup.current = true;
-    setGame(null);
+    navigate(paths.practice);
   }, []);
-  const practiceHeader = useRef<HTMLElement>(null);
-  useEffect(() => {
-    if (!scrollToSetup.current || game !== null) return;
-    practiceHeader.current?.scrollIntoView?.({ block: "start" });
-    scrollToSetup.current = false;
-  }, [game]);
 
   // A free game comes back after a reload (R668), but a lesson does not (its coach reads the game
   // from the deal on), so leaving the page mid-lesson makes the browser ask first.
@@ -1054,12 +1068,13 @@ function PracticeScreen({
   /** The path as it stood when this game started, so the result can say what the win opened. */
   const progressAtStart = useMemo(() => (game === null ? null : readTutorialProgress()), [game]);
 
-  if (seeding !== null) return <LoadingScreen onBack={onBackFromSeeding} />;
+  const pageTitle = page === "tutorial" ? t("Tutorial") : t("Practice");
+  if (seeding !== null) return <LoadingScreen onBack={onBackFromSeeding} title={pageTitle} />;
 
   if (game === null) {
     return (
       <Shell variant="lobby">
-        <BackLink to={paths.play} title={t("Practice")} />
+        <BackLink to={paths.play} title={pageTitle} />
         <div className="one-screen__body one-screen__stack">
           {savedGame === null && liveGame === null && !resumeLost && !saveUnkept ? null : (
             <div className="practice-banners">
@@ -1088,22 +1103,28 @@ function PracticeScreen({
               <LiveGameBanner game={liveGame} />
             </div>
           )}
-          <TutorialPath onStart={onStartLesson} />
-          <header className="practice-lobby__header" ref={practiceHeader}>
-            <h2 className="section-heading">{t("Practice against the AI")}</h2>
-          </header>
-          <PracticeSetup
-            saved={saved}
-            initial={initial}
-            defs={lobbyCatalog.defs}
-            defsFailed={lobbyCatalog.failed}
-            onRetryDefs={lobbyCatalog.retry}
-            onStart={onStart}
-            dock={startDock}
-          />
+          {/* R8375000: the tutorial's page is its lesson path, practice's is its setup; neither shows the other. */}
+          {page === "tutorial" ? (
+            <TutorialPath onStart={onStartLesson} />
+          ) : (
+            <>
+              <header className="practice-lobby__header">
+                <h2 className="section-heading">{t("Practice against the AI")}</h2>
+              </header>
+              <PracticeSetup
+                saved={saved}
+                initial={initial}
+                defs={lobbyCatalog.defs}
+                defsFailed={lobbyCatalog.failed}
+                onRetryDefs={lobbyCatalog.retry}
+                onStart={onStart}
+                dock={startDock}
+              />
+            </>
+          )}
         </div>
         {/* R7326001: under the scrolling region, so it never covers the setup */}
-        <div className="practice-dock" ref={setStartDock} />
+        {page === "tutorial" ? null : <div className="practice-dock" ref={setStartDock} />}
       </Shell>
     );
   }
@@ -1140,7 +1161,7 @@ function PracticeScreen({
   const snapshot = state.snapshot;
   const config = state.config;
   if (controller === null || snapshot === null || config === null || state.phase === "idle" || state.phase === "starting") {
-    return <LoadingScreen onBack={onBackFromLoading} />;
+    return <LoadingScreen onBack={onBackFromLoading} title={pageTitle} />;
   }
 
   // The enemy hero's seat names the AI and the difficulty, composed from translated words
@@ -1360,7 +1381,19 @@ function PracticeWithAccount(props: Omit<PracticeRouteProps, "account">): ReactE
   return <PracticeScreen {...props} account={account} />;
 }
 
+/** R8375000: an old `/practice?lesson=` link goes on to the tutorial's page, in place of this one. */
+function LessonRedirect({ to }: { to: string }): null {
+  useEffect(() => {
+    navigate(to, { replace: true });
+  }, [to]);
+  return null;
+}
+
 export default function PracticeRoute(props: PracticeRouteProps): ReactElement {
+  const [lessonRedirect] = useState(() =>
+    props.page === "tutorial" ? null : practiceLessonRedirect(window.location.search),
+  );
+  if (lessonRedirect !== null) return <LessonRedirect to={lessonRedirect} />;
   // A component per source rather than a conditional hook: an injected account never touches the
   // session or the network.
   if (props.account !== undefined) return <PracticeScreen {...props} account={props.account} />;

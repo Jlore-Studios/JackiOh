@@ -24,7 +24,7 @@ import { TUTORIAL_LESSONS } from "../tutorial/lessons.ts";
 import { __resetTutorialProgressForTests, markLessonComplete, readTutorialProgress } from "../tutorial/progress.ts";
 import { tutorialTestid } from "../tutorial/testids.ts";
 import { expectOnePageTitle } from "../test/pageTitle.ts";
-import PracticeRoute from "./practice.tsx";
+import PracticeRoute, { practiceLessonRedirect, type PracticePage } from "./practice.tsx";
 import { lesson } from "../test/lookups.ts";
 
 const ANONYMOUS: Account = { kind: "anonymous" };
@@ -165,9 +165,10 @@ function routeHost(options: HostOptions = {}): RouteHost {
   };
 }
 
-function renderRoute(host: RouteHost): ReturnType<typeof render> {
+function renderRoute(host: RouteHost, page: PracticePage = "tutorial"): ReturnType<typeof render> {
   return render(
     <PracticeRoute
+      page={page}
       hostFactory={host.factory}
       pacing={PRACTICE_PACING_FAST}
       account={ANONYMOUS}
@@ -177,8 +178,8 @@ function renderRoute(host: RouteHost): ReturnType<typeof render> {
   );
 }
 
-function visit(search: string): void {
-  window.history.replaceState(null, "", `/practice${search}`);
+function visit(search: string, path = "/tutorial"): void {
+  window.history.replaceState(null, "", `${path}${search}`);
 }
 
 function before(a: Element, b: Element): boolean {
@@ -204,27 +205,63 @@ afterEach(() => {
   window.history.replaceState(null, "", "/");
 });
 
-describe("the lesson path on /practice", () => {
-  it("sits at the very top of the lobby: under Back and the page's H1, above the practice header and its setup", async () => {
+describe("the lesson path on /tutorial", () => {
+  it("R8375000 is the tutorial page's whole lobby, under Back and the page's H1, with no practice setup", async () => {
     renderRoute(routeHost());
     await settle({ ticks: 10 });
     const back = screen.getByTestId("nav-back");
-    const title = screen.getByRole("heading", { level: 1, name: "Practice" });
+    const title = screen.getByRole("heading", { level: 1, name: "Tutorial" });
     const path = screen.getByTestId(tutorialTestid.path);
-    const header = screen.getByRole("heading", { level: 2, name: "Practice against the AI" });
-    const setup = screen.getByTestId(practiceTestid.setup);
     expect(before(back, path)).toBe(true);
     expect(screen.getAllByRole("heading", { level: 1 })).toEqual([title]);
     expect(before(title, path)).toBe(true);
-    expect(before(path, header)).toBe(true);
-    expect(before(path, setup)).toBe(true);
+    expect(screen.queryByTestId(practiceTestid.setup)).toBeNull();
+    expect(screen.queryByRole("heading", { name: "Practice against the AI" })).toBeNull();
   });
 
-  it("R3223000 the lobby has one visible h1, the PageTitle, and its two section headings are h2 of one class", async () => {
+  it("R8375000 /practice is the setup alone: no lesson path, no Learn to play", async () => {
+    visit("", "/practice");
+    renderRoute(routeHost(), "practice");
+    await settle({ ticks: 10 });
+    expect(screen.getByRole("heading", { level: 1, name: "Practice" })).toBeInTheDocument();
+    expect(screen.getByTestId(practiceTestid.setup)).toBeInTheDocument();
+    expect(screen.queryByTestId(tutorialTestid.path)).toBeNull();
+    expect(screen.queryByTestId(tutorialTestid.hidden)).toBeNull();
+    expect(screen.queryByRole("heading", { name: "Learn to play" })).toBeNull();
+  });
+
+  it("R8375000 /practice?lesson=<id> goes on to /tutorial?lesson=<id>, its other params kept, and starts nothing itself", async () => {
+    const search = `?lesson=${lesson(2).id}&pace=fast`;
+    visit(search, "/practice");
+    const host = routeHost();
+    renderRoute(host, "practice");
+    await settle({ ticks: 10 });
+    expect(window.location.pathname).toBe("/tutorial");
+    expect(window.location.search).toBe(search);
+    expect(host.starts()).toEqual([]);
+    expect(practiceLessonRedirect("?lesson=no-such-lesson")).toBeNull();
+    expect(practiceLessonRedirect("")).toBeNull();
+  });
+
+  it("R8375000 the tutorial's page starts no free game from ?difficulty= and ?deck=", async () => {
+    visit("?difficulty=easy&deck=random");
+    const host = routeHost();
+    renderRoute(host);
+    await settle({ ticks: 10 });
+    expect(host.starts()).toEqual([]);
+    expect(screen.getByTestId(tutorialTestid.path)).toBeInTheDocument();
+  });
+
+  it("R3223000 each lobby has one visible h1, the PageTitle, and its section heading is an h2 of one class", async () => {
     renderRoute(routeHost());
     await settle({ ticks: 10 });
-    expectOnePageTitle("Practice");
+    expectOnePageTitle("Tutorial");
     const learn = screen.getByRole("heading", { name: "Learn to play" });
+    cleanup();
+    visit("", "/practice");
+    renderRoute(routeHost(), "practice");
+    await settle({ ticks: 10 });
+    expectOnePageTitle("Practice");
     const practice = screen.getByRole("heading", { name: "Practice against the AI" });
     for (const heading of [learn, practice]) {
       expect(heading.tagName).toBe("H2");
@@ -437,7 +474,7 @@ describe("a lesson plays under the tutorial HUD with the coach", () => {
     expect(readTutorialProgress().completed).toEqual([lesson(1).id]);
   });
 
-  it("after the last lesson, Play a practice game goes back to the lobby", async () => {
+  it("R8375000 after the last lesson, Play a practice game opens practice's own page", async () => {
     for (const each of TUTORIAL_LESSONS.slice(0, -1)) markLessonComplete(each.id);
     await startLesson(TUTORIAL_LESSONS.length);
     fireEvent.click(screen.getByTestId("end-turn"));
@@ -445,8 +482,8 @@ describe("a lesson plays under the tutorial HUD with the coach", () => {
     expect(await screen.findByTestId(tutorialTestid.result)).toHaveAccessibleName("Tutorial complete");
     fireEvent.click(screen.getByTestId(tutorialTestid.playPractice));
     await settle({ ticks: 10 });
-    expect(screen.getByTestId(practiceTestid.setup)).toBeInTheDocument();
-    expect(screen.getByTestId(tutorialTestid.path)).toHaveAttribute("data-complete", "true");
+    expect(window.location.pathname).toBe("/practice");
+    expect(readTutorialProgress().completed).toHaveLength(TUTORIAL_LESSONS.length);
   });
 
   it("the dev handles: __jackiohTutorial reads the coach live, and the practice handle still works", async () => {

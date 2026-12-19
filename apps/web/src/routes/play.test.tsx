@@ -47,7 +47,6 @@ import { lobbyTestid } from "../lobby/testids.ts";
 import { settle } from "../test/settle.ts";
 import { at, must } from "../test/stubServer.ts";
 import { dialogTestid } from "../game/Dialog.tsx";
-import { TUTORIAL_LESSONS } from "../tutorial/lessons.ts";
 import { PLAY_GROUPS, playCards } from "./playModes.ts";
 import { expectSkeleton } from "../test/skeleton.ts";
 import { announceWallet } from "../economy/wallet.ts";
@@ -362,7 +361,7 @@ function precedes(first: HTMLElement, second: HTMLElement): boolean {
   return (first.compareDocumentPosition(second) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
 }
 
-describe("R1578000 R3729000 the Play hub", () => {
+describe("R1578000 R3729000 R8375000 the Play hub", () => {
   const LINKS: readonly (readonly [string, string])[] = [
     // #3727: daily games, in their own group.
     [playTestid.daily, paths.daily],
@@ -370,7 +369,8 @@ describe("R1578000 R3729000 the Play hub", () => {
     [playTestid.practice, paths.practice],
     // B13: the Play hub links the Dungeon run.
     [playTestid.dungeon, paths.dungeon],
-    [playTestid.tutorial, `${paths.practice}?lesson=${must(TUTORIAL_LESSONS[0], "a first lesson").id}`],
+    // R8375000: the tutorial's own page, its lesson path.
+    [playTestid.tutorial, paths.tutorial],
   ];
 
   it("R3223000 the hub has one visible h1, the PageTitle, signed in and signed out", async () => {
