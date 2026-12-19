@@ -693,7 +693,16 @@ impl Registry {
             )));
         };
         // R7859004.
-        if let Some(reason) = seat_refusal(&driver, actor.automated(seat), actor.ranked()) {
+        if let Some(reason) = seat_refusal(
+            &driver,
+            actor.automated(seat),
+            actor.ranked(),
+            actor.vs_person(seat),
+        ) {
+            // R7860010: a token's refused seat counts in its hour.
+            if let Some(token_id) = driver.token_id() {
+                app.bot_tally.note_refusal(token_id, crate::api::http::now_ms());
+            }
             return Err(AttachError::Api(ApiError::new(ApiErrorCode::Forbidden, reason)));
         }
         actor.attach_driven(seat, socket, driver);

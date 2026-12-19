@@ -1,7 +1,8 @@
-//! SPEC §8.16 VG #98 ICE (R5865100, R7780006, R7760000, R7769020).
+//! SPEC §8.16 VG #98 ICE (R5865100, R7780006, R7760000, R7769020, R7769023).
 //! Once Per Game; engine E's pack of the set of the play before it, Core with none (R7780006). "You keep them if you
 //! win": the opening is recorded on its opener's side (R7769024) and the server grants a ranked winner its cards
 //! (R7769025, R7769026).
+//! Its tests also prove R7769021.
 
 use jackioh_engine::effects::{OpenCardPackArgs, open_card_pack};
 use jackioh_engine::prelude::*;
@@ -109,5 +110,85 @@ mod tests {
         let since = s.events().len();
         s.play(second.id.as_str(), json!({}));
         assert!(opened(&s, since).is_empty());
+    }
+
+    /// Seeds tried for a pack that holds a Unit.
+    const SEEDS: usize = 8;
+
+    /// R7769023: every Unit of the pack ICE opened is landed for its opener: summoned, or to hand with no room.
+    fn summons_its_contents(radiant_face: bool) {
+        let mut units = 0;
+        for n in 0..SEEDS {
+            let mut s = scenario(json!({
+                "seed": format!("ice-contents-{n}"),
+                "p1": { "hand": [{ "def": ID, "radiant": radiant_face }, FILLER], "library": filler(4), "mana": 10 },
+                "p2": { "hand": [FILLER], "library": filler(4) },
+            }));
+            let since = s.events().len();
+            s.play(ID, json!({}));
+            let packs = s.state().players[P1].opened_packs.clone().expect("a pack opened");
+            assert_eq!(packs.len(), 1, "seed {n}: one pack");
+            assert!(!packs[0].slots.is_empty(), "seed {n}: the pack holds cards");
+            let landed = opened(&s, since);
+            for slot in &packs[0].slots {
+                if card_def(&slot.def_id).type_ != CardType::Unit {
+                    continue;
+                }
+                units += 1;
+                assert!(landed.contains(&slot.def_id), "seed {n}: {} was not summoned: {landed:?}", slot.def_id);
+            }
+        }
+        assert!(units > 0, "no pack of {SEEDS} held a Unit");
+    }
+
+    #[test]
+    fn r7769023_base_summons_its_contents() {
+        summons_its_contents(false);
+    }
+
+    #[test]
+    fn r7769023_radiant_summons_its_contents() {
+        summons_its_contents(true);
+    }
+    /// R7769023: the face's pity bump.
+    fn pity_on(radiant_face: bool) -> i32 {
+        let s = seated(radiant_face, json!([]));
+        let ice = s.card(an_ice(&s).as_str()).clone();
+        param_value(s.state(), Some(&ice), "pity", ParamValueOptions::default())
+    }
+
+    #[test]
+    fn r7769023_the_radiant_face_prints_a_pity_bump_of_5() {
+        assert_eq!(pity_on(true), 5);
+    }
+
+    /// The pack ICE opens with its `pity` tuned to `pity` (R386).
+    fn pack_with_pity(radiant_face: bool, pity: i32, n: usize) -> Vec<PrintedRarity> {
+        let mut s = scenario(json!({
+            "seed": format!("ice-pity-{n}"),
+            "p1": { "hand": [{ "def": ID, "radiant": radiant_face }, FILLER], "library": filler(4), "mana": 10 },
+            "p2": { "hand": [FILLER], "library": filler(4) },
+        }));
+        s.card_mut(ID).tuning = Some(json_as(json!({ "set": { "pity": pity } })));
+        s.play(ID, json!({}));
+        let packs = s.state().players[P1].opened_packs.clone().expect("a pack opened");
+        packs[0].slots.iter().map(|slot| slot.rarity).collect()
+    }
+
+    #[test]
+    fn r7769021_r7769023_a_radiant_bump_raised_to_the_mythic_threshold_forces_every_pity_rarity_in() {
+        // R7769021: a bump of 29 forces every pity rarity in.
+        for n in 0..4 {
+            let rarities = pack_with_pity(true, 29, n);
+            for rarity in [PrintedRarity::Epic, PrintedRarity::Legendary, PrintedRarity::Mythic] {
+                assert!(rarities.contains(&rarity), "seed {n}: no {rarity:?} in {rarities:?}");
+            }
+        }
+    }
+
+    #[test]
+    fn r7769023_the_base_face_opens_with_no_bump_whatever_its_tuning() {
+        // The base face passes no bump, so some pack lacks a Mythic.
+        assert!((0..8).any(|n| !pack_with_pity(false, 29, n).contains(&PrintedRarity::Mythic)));
     }
 }

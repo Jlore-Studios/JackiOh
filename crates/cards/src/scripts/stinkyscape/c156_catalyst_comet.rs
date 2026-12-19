@@ -41,9 +41,9 @@ mod tests {
 
     const COMET: &str = "stinkyscape-156";
 
-    /// The shipped Catalyst cards, the Comet's pool: the set's #147, Stinkyscape+'s #4, and Felinors vs
-    /// Humans' #74, #78 and #98.
-    const POOL: [&str; 11] = [
+    /// The shipped Catalyst cards, the Comet's pool: the set's #147, Stinkyscape+'s #4, Felinors vs
+    /// Humans' #74, #78 and #98, and Vainglorious's #79 and #80 since its release (R8144000).
+    const POOL: [&str; 13] = [
         "classicplus-038",
         "classicplus-046",
         "meditative-045",
@@ -55,6 +55,8 @@ mod tests {
         "felinorsvshumans-074",
         "felinorsvshumans-078",
         "felinorsvshumans-098",
+        "vainglorious-079",
+        "vainglorious-080",
     ];
 
     fn added_card(seed: &str, radiant: bool) -> CardInstance {

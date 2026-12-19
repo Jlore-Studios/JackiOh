@@ -218,6 +218,7 @@ while `BOT_API_LIVE` is false.
 | `GET` | `/api/account/bots` | active | `{ bots }`: every token of the account, newest first, never its hash (R7858003) |
 | `DELETE` | `/api/account/bots/:id` | active | revokes a token, again harmlessly; 404 for one the account lacks (R7858003) |
 | `GET` | `/api/bot/v1/me` | bot account:read | `BotApiMe`: the account, the token's name, scopes, standing and expiry (R7858000) |
+| `GET` | `/api/bot/v1/standing` | bot account:read | `BotApiStanding`: the token's standing (an ended suspension lapsed first), strikes, `suspendedUntil`, the reasons last set and every signal's reading over the games since the standing began (R7860020) |
 | `GET` | `/api/bot/v1/collection` | bot account:read | `BotApiCollection`: each card owned, by id |
 | `GET` | `/api/bot/v1/wallet` | bot account:read | `BotApiWallet`: the Jlore held and the unopened card packs |
 | `GET` | `/api/bot/v1/quests` | bot account:read | `BotApiQuests`: `GET /api/quests`' answer |
@@ -266,6 +267,7 @@ while `BOT_API_LIVE` is false.
 | `DELETE` | `/api/admin/news/:postId` | active | takes a post down, `{ post }`; 404 for no such post, 409 for one down already (R3074003) |
 | `GET` | `/api/admin/audit` | active | the newest `ADMIN_AUDIT_PAGE` audit rows matching `?before_id=<id>&profile_id=<id>&route=<METHOD path>` (all optional: `before_id` the cursor naming the shown page's last row, answered in the `(at, id)` sort key's order, the other two exact matches), `{ actions: [{ id, profileId, username, route, request, before, after, at }], nextBeforeId: <id> \| null }`, newest first; `nextBeforeId` is the last row's id when the page is full, else `null` (R3074000); a moderation lever's row (`CLI moderate …`, #4141) has `profileId` and `username` empty |
 | `GET` | `/api/admin/live` | active | what is in play now, from memory and three small reads, holding no game state (R6023000): `{ matches: [{ matchId, mode: ranked \| casual \| botVsBot \| duos, seats: [{ name, kind: person \| bot \| ai }], turn, startedAt, sinceLastActionMs, watchers, finished }], sockets: { social, match, watch }, yourSockets, online, queues: [{ mode, depth, longestWaitMs }] }`. Every game the registries hold, oldest first, one finished inside its rematch window marked `finished`; `yourSockets` is the caller's share of `sockets`; `online` counts the profiles seen within `PRESENCE_TTL_MS`, the caller among them; `queues` lists `bo1`, `bo3` and `random`, `longestWaitMs` `null` when empty |
+| `GET` | `/api/admin/moderation` | active | `{ accounts: [{ profileId, username, tokenId, tokenName, strikes, disabledAt, reasons }] }`: the accounts whose bot tokens were disabled for conduct, newest first, at most `ADMIN_MODERATION_PAGE`. One audit row naming the tokens answered (R7860018) |
 | `GET` | `/api/admin/players` | active | `?name=`: the people whose username starts with the text, case ignored (R1434's key), first by name then by tag, at most `ADMIN_PLAYERS_PAGE`, or, for a whole `name#tag`, that account alone; `{ players: [{ profileId, username, createdAt, lastSeenAt, rating: { constructed, random }, banned }], more }`, never an email; ladder bots left out; 400 for a base under `ADMIN_PLAYERS_NAME_MIN_LENGTH` characters or a `#` without a tag. One audit row naming the text and the accounts answered (R6080000) |
 | `GET` | `/api/admin/players/:profileId/matches` | active | `?before=`: the account's finished 1v1 matches, newest first, `ADMIN_PLAYER_MATCHES_PAGE` at a time over `GET /api/replays`'s keyset, those with a purged log too; `{ matches: [{ matchId, mode, opponent: { profileId, username, kind: person \| bot \| null }, result, endedAt, turns, logKept }], nextBefore }`; 404 for no such account. One audit row naming the account and the matches answered (R6080000) |
 | `GET` | `/api/admin/matches/:matchId` | active | `?seat=p1\|p2` (the home seat, R677): a 1v1 match held in memory as a watcher of that seat sees it (R6024000): `{ matchId, seat, finished, behindMs, view }`, `view` the seat's newest `view_for` at least `SPECTATE_DELAY_MS` old (its hand, none of the other's), `behindMs` how long ago its state was reached, both `null` before one is that old. Adds no watcher. 400 for another `seat`, 404 for a match not held (a co-op one included), 403 to a dev seated in it. A 200 writes one audit row a dev, match, seat and `ADMIN_GAME_AUDIT_WINDOW_MS` |
@@ -454,6 +456,19 @@ page carry `automated: { p1, p2 }` when a token drives either seat, as `matches.
 person, the match host holds a bot seat's actions `BOT_MIN_ACTION_GAP_MS` apart, answering another sent
 meanwhile `rate_limited` (R7859003), and each bot seat's refusals, refusals for going too fast, clock
 expiries and malformed frames are written to `bot_conduct` with the result (R7859005).
+
+A token's conduct standing (SPEC §9.14, Conduct, #7860) is `bot_api/conduct.rs`'s over
+`jackioh_shared::bot_conduct`. The actor also counts each token seat's actions sent, turns, turns the clock
+ended and idle turns, and the result's input carries each token's row, written in the result's transaction
+(R7860000, R7860001). `conduct::reassess` then judges the token in a transaction that locks its row: it lapses
+an ended suspension (clearing that hour's counts, R7860022), reads the games since its standing began and
+this hour's `bot_hour_counts`, writes standing, strikes, `suspended_until`, `standing_since` and the reasons,
+and after the commit sends the owner a `botStanding` feed row per change of standing or strikes (R7860019); `disabled` revokes the token and raises `bot.disabled`
+(R7860018). It runs after a result, after an hour count past a hard limit, and after a block marks a game
+objected (R7860008). A token's refused requests, upgrades and seats count in memory (`HourTally`) and are added
+to `bot_hour_counts` with its once-a-minute touch (R7860010). `conduct::admission` and `admit` say what the
+standing lets it play; the socket's seat check asks with the match's mode, and part 5's queues call `admit`
+(R7860017).
 
 What the actor holds, each with a test named after it:
 
@@ -925,7 +940,7 @@ same command from `duos_matches` as `{options, log}`, its catalog version inside
 ## Alerts
 
 An alert is an error log line marked `alert = true`: `api::http::log_alert`'s (`api.rejections.unusual`,
-`match.rejections.unusual`, `ranked.profile_missing`, `game_records.fold_poison`, `bug.found`,
+`match.rejections.unusual`, `bot.disabled` (a bot token's review strike, R7860018), `ranked.profile_missing`, `game_records.fold_poison`, `bug.found`,
 `bug.reports.refused`, `api.route.failing`, and `client.error`, a crash in a player's browser sent to `POST /api/client-errors`, #3619) and `loops.rs`'s (`loop.crashed`, `loop.returned`, and a sweep step's `<step>.failing`). `alerts.rs` (#3595) tells people
 of each, from a tracing layer beside the JSON log, at most once an hour per event in a process
 (`ALERT_WINDOW_MS`; the rest are logged as `alert.held`, and the next notice says how many). `alerts::meaning`

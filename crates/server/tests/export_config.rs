@@ -301,6 +301,7 @@ fn r3114000_each_shipped_set_s_offset_is_its_catalog_place_in_thousands() {
             "Stinkyscape+": 7000,
             "Felinors vs Humans": 8000,
             "Stinkyscape++": 9000,
+            "Vainglorious": 10000,
         })
     );
     for set in [SetName::Boss, SetName::BossX] {
@@ -338,6 +339,18 @@ fn r5677000_the_stinkyscape_plus_plus_set_is_exported_at_9000_since_it_shipped()
     assert_eq!(
         catalog_number_set_offsets().as_object().expect("offsets are a record").get("Stinkyscape++"),
         Some(&json!(9000)),
+        "a shipped set is in a deck"
+    );
+}
+
+// R8144000: the Vainglorious set kept its catalog place (offset 10000) while it was held (R5865100), so
+// the client is given its offset with the others' (CLAUDE.md rule 3).
+#[test]
+fn r8144000_the_vainglorious_set_is_exported_at_10000_since_it_shipped() {
+    assert_eq!(c::catalog_number_set_offset(SetName::Vainglorious), Some(10000));
+    assert_eq!(
+        catalog_number_set_offsets().as_object().expect("offsets are a record").get("Vainglorious"),
+        Some(&json!(10000)),
         "a shipped set is in a deck"
     );
 }

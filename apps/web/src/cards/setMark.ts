@@ -5,7 +5,7 @@
 // the held Infinite Assault set a red infinity loop on a dark hexagonal chip (R4577009), the held
 // Felinors vs Humans set a roundel split down a lightning seam, a Felinor's head on its orange half and
 // a Human's on its blue (R5235000), the Stinkyscape++ set Stinkyscape's planet with two pluses
-// (#5689, shipped by R5677000), the held Vainglorious set a crimson heater shield under a gold crown with an item
+// (#5689, shipped by R5677000), the Vainglorious set (shipped by R8144000) a crimson heater shield under a gold crown with an item
 // shop's cyan crystal on it (R5865552); any other set (the reserved Boss sets, one this client does not know yet) a plain diamond, so
 // every card shows one.
 //

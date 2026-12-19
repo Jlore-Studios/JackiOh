@@ -34,7 +34,6 @@ mod tests {
     use crate::testing::*;
 
     fn adds_an_other_origins_card(radiant: bool) {
-        let _preview = preview_sets(&[SetName::Vainglorious]);
         for seed in 0..8 {
             let mut s = scenario(json!({
                 "seed": format!("astrologist-{seed}"),

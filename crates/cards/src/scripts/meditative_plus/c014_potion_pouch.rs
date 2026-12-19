@@ -33,13 +33,17 @@ mod tests {
     use crate::testing::*;
 
     const POUCH: &str = "meditativeplus-014";
-    /// The Potion pool of shipped sets (R1179003): M+ #11 to #13 and FvH #85, #86.
-    const POTIONS: [&str; 5] = [
+    /// The Potion pool of shipped sets (R1179003): M+ #11 to #13, FvH #85, #86 and, since Vainglorious
+    /// ships (R8144000), VG #74, #75 and #77.
+    const POTIONS: [&str; 8] = [
         "meditativeplus-011",
         "meditativeplus-012",
         "meditativeplus-013",
         "felinorsvshumans-085",
         "felinorsvshumans-086",
+        "vainglorious-074",
+        "vainglorious-075",
+        "vainglorious-077",
     ];
 
     fn added(s: &Scenario) -> Vec<String> {
@@ -75,8 +79,8 @@ mod tests {
         }
     }
 
-    /// R3563000: one play's picks are different Potions while the pool of five lasts (R60's repeats no
-    /// longer stand for generated cards): two picks are two Potions, a Pouch Buffed to five brings each once.
+    /// R3563000: one play's picks are different Potions while the pool of eight lasts (R60's repeats no
+    /// longer stand for generated cards): two picks are two Potions, a Pouch Buffed to eight brings each once.
     #[test]
     fn r1179003_r3563000_the_picks_are_distinct_until_the_pool_runs_out() {
         crate::register_all();
@@ -105,7 +109,7 @@ mod tests {
     }
 
     #[test]
-    fn r1179003_once_the_set_ships_the_pool_is_the_five_printed_potions() {
+    fn r1179003_once_the_set_ships_the_pool_is_the_eight_printed_potions() {
         crate::register_all();
         // Re-pinned: with no preview the pool is the non-token Potion cards of shipped sets (R1179003), so
         // the Pouch adds two of them rather than fizzling. Read as is, not as the pool probe rotates it.

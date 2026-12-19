@@ -92,6 +92,21 @@ mod tests {
         }
     }
 
+    /// R688: a Lock refuses plays, not summons, so a Locked lane 3 still takes its Mid.
+    fn a_locked_lane_takes_its_unit(radiant: bool) {
+        let mut s = scenario(json!({
+            "p1": { "hand": [card_spec(ID, radiant), FILLER], "library": filler(4), "mana": 10 },
+            "p2": idle(),
+        }));
+        s.state_mut().players.p1.locks.units[2] = true;
+        s.play(ID, json!({}));
+        for (lock, lane) in ROLL_LOCKS.iter().zip(1..) {
+            let unit = s.unit_at(P1, lane);
+            assert!(lock.units.contains(&unit.def_id.as_str()), "lane {lane}");
+            assert_eq!(unit.radiant, radiant, "lane {lane}");
+        }
+    }
+
     fn triggers_their_cries(radiant: bool) {
         let s = cast(radiant, json!([]));
         let team: Vec<String> = (1..=5).map(|lane| s.unit_at(P1, lane).id).collect();
@@ -137,6 +152,11 @@ mod tests {
         }
 
         #[test]
+        fn r7779002_a_locked_lane_takes_its_unit() {
+            a_locked_lane_takes_its_unit(false);
+        }
+
+        #[test]
         fn r7779002_triggers_their_cries_at_random() {
             triggers_their_cries(false);
         }
@@ -158,6 +178,11 @@ mod tests {
         #[test]
         fn r7779002_an_occupied_lane_is_skipped() {
             an_occupied_lane_is_skipped(true);
+        }
+
+        #[test]
+        fn r7779002_a_locked_lane_takes_its_unit() {
+            a_locked_lane_takes_its_unit(true);
         }
 
         #[test]

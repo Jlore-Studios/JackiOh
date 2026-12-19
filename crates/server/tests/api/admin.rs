@@ -126,6 +126,7 @@ async fn r3074000_every_admin_route_answers_403_to_a_non_dev_and_401_unsigned_wr
             ("DELETE", "/api/admin/news/post-abc".to_string()),
             ("GET", "/api/admin/audit".to_string()),
             ("GET", "/api/admin/live".to_string()),
+            ("GET", "/api/admin/moderation".to_string()),
             ("GET", "/api/admin/players".to_string()),
             ("GET", format!("/api/admin/players/{OTHER}/matches")),
             ("GET", "/api/admin/matches/match-abc".to_string()),
@@ -2098,4 +2099,86 @@ mod duos_opens {
         assert!(gone["error"]["message"].as_str().is_some_and(|text| text.contains("expired")), "{gone}");
         assert!(audit_rows(&app).await.is_empty(), "a refusal writes no row");
     }
+}
+
+// The moderation list (R7860018)
+
+#[tokio::test]
+async fn r7860018_a_disabled_token_is_listed_for_moderation() {
+    use jackioh_server::bot_api::conduct::reassess;
+    use jackioh_server::bot_api::store::{BotStandingUpdate, BotToken};
+    use jackioh_server::bot_api::{mint_token, token_hash};
+    use jackioh_server::config::{BOT_GAME_REFUSED_MAX, BOT_STRIKES_TO_REVIEW};
+    use jackioh_shared::bot_api::BotScope;
+    use jackioh_shared::bot_conduct::BotStanding;
+
+    let (app, tokens) = admin_app(false).await;
+    let empty = expect(&app, "GET", "/api/admin/moderation", &tokens.dev, Value::Null, 200).await;
+    assert_eq!(empty, json!({ "accounts": [] }));
+
+    let token_id = "b0000000-0000-4000-8000-000007860018";
+    let token = BotToken {
+        id: token_id.to_string(),
+        profile_id: OTHER.to_string(),
+        name: "spammer".to_string(),
+        token_hash: token_hash(&mint_token()),
+        scopes: vec![BotScope::PlayRanked],
+        created_at: 1_000,
+        expires_at: now_ms() + 86_400_000,
+        revoked_at: None,
+        last_used_at: None,
+        last_ip_hash: None,
+        standing: BotStanding::Probation.as_str().to_string(),
+    };
+    q!(app, bot_tokens_insert(&token));
+    let update = BotStandingUpdate {
+        standing: BotStanding::Good,
+        strikes: BOT_STRIKES_TO_REVIEW - 1,
+        suspended_until: None,
+        standing_since: 0,
+        reasons: Vec::new(),
+    };
+    q!(app, bot_standing_set(token_id, &update));
+    let match_id = "c0000000-0000-4000-8000-000007860018";
+    let row: MatchRow = from(json!({
+        "id": match_id,
+        "seed": "seed-moderation",
+        "players": [OTHER, DEV],
+        "decks": [[], []],
+        "catalogVersion": "test",
+        "status": "finished",
+        "createdAt": 2_000,
+        "finishedAt": 2_000,
+        "clocks": initial_clocks(2_000),
+    }));
+    let mut game = crate::api::bot_conduct::clean(match_id, token_id, 2_000);
+    game.actions_sent = 200;
+    game.refused = i32::try_from(BOT_GAME_REFUSED_MAX).expect("a max") + 1;
+    {
+        let mut data = fake_lock(&app).await;
+        data.tables.matches.push(row);
+        data.tables.bot_conduct.push(game);
+    }
+    let disabled_at = now_ms();
+    let change = reassess(&app, token_id, disabled_at).await.expect("disabled");
+    assert_eq!(change.to, BotStanding::Disabled);
+
+    let listed = expect(&app, "GET", "/api/admin/moderation", &tokens.dev, Value::Null, 200).await;
+    let accounts = listed["accounts"].as_array().expect("accounts");
+    assert_eq!(accounts.len(), 1, "{listed}");
+    assert_eq!(accounts[0]["profileId"], OTHER);
+    assert_eq!(accounts[0]["username"], "Admin2");
+    assert_eq!(accounts[0]["tokenName"], "spammer");
+    assert_eq!(accounts[0]["strikes"], json!(BOT_STRIKES_TO_REVIEW));
+    // When it was disabled, not when its earlier standing began.
+    assert_eq!(accounts[0]["disabledAt"], json!(disabled_at));
+    assert!(
+        accounts[0]["reasons"]
+            .as_array()
+            .is_some_and(|reasons| reasons.iter().any(|reading| reading["signal"] == "gameRefused")),
+        "{listed}"
+    );
+    // The read is audited, as every admin read is.
+    let audited = audit_rows(&app).await;
+    assert!(audited.iter().any(|row| row.route == "GET /api/admin/moderation"), "{audited:?}");
 }

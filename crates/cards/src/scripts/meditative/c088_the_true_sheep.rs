@@ -181,6 +181,9 @@ mod tests {
                         "felinorsvshumans-040",
                         // S++ #21 Hydrax, Tribute 1 since issue #6510 (R6510000).
                         "stinkyscapeplusplus-021",
+                        // Vainglorious #149 and #189 since its release (R8144000).
+                        "vainglorious-149",
+                        "vainglorious-189",
                     ]
                 );
                 // `false` forbids them.

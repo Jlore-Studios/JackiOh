@@ -110,6 +110,7 @@ describe("adminApi", () => {
       "/api/admin/players/p-1/matches?before=1760000000000_e0000000-0000-4000-8000-000000000001",
       undefined,
     ],
+    ["moderation", (api) => api.moderation(), "GET", "/api/admin/moderation", undefined],
     ["live", (api) => api.live(), "GET", "/api/admin/live", undefined],
     ["liveMatch", (api) => api.liveMatch("m/1", "p2"), "GET", "/api/admin/matches/m%2F1?seat=p2", undefined],
     ["replay", (api) => api.replay("m/1", "p1", 16), "GET", "/api/admin/replays/m%2F1?seat=p1&from=16", undefined],

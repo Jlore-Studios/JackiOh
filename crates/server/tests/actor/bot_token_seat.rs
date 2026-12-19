@@ -9,12 +9,14 @@ use std::time::Duration;
 use serde_json::{Value, json};
 
 use jackioh_engine::PlayerId::{self, P1, P2};
+use jackioh_engine::{ActionBody, Phase};
 use jackioh_server::actor::engine::{self, Pinned};
 use jackioh_server::actor::match_actor::MatchActor;
 use jackioh_server::actor::registry::stored_fold_args;
 use jackioh_server::actor::ws_server::{MatchCredential, WS_CLOSE, handle_match_socket};
 use jackioh_server::app::App;
 use jackioh_server::config::{BOT_MIN_ACTION_GAP_MS, MATCH_ACTIONS_PER_SECOND, PersonaName, TURN_CLOCK_MS};
+use jackioh_shared::bot_conduct::{BotStanding, GameEnding};
 
 use crate::support::common::{api_expect, bot_app, mint_bot};
 use crate::support::deps::TEST_CATALOG_VERSION;
@@ -382,7 +384,7 @@ async fn r7859004_a_token_on_a_persons_seat_and_a_person_on_a_bot_seat_are_refus
 }
 
 #[tokio::test(start_paused = true)]
-async fn r7859005_a_bot_seats_refusals_pace_expiry_and_malformed_frames_are_written_with_the_result() {
+async fn r7859005_r7860000_a_bot_seats_conduct_is_counted_and_written_with_the_result() {
     let t = token_match((true, false), true, PLAY).await;
     let robot = connect(&t, bot(&t.owner_token)).await;
     let human = connect(&t, person(&t.rival)).await;
@@ -398,6 +400,18 @@ async fn r7859005_a_bot_seats_refusals_pace_expiry_and_malformed_frames_are_writ
     act(&human, "m-person", &mulligan(person_legal));
     t.idle().await;
 
+    // R7860000: whether ending the turn now would be its turn and idle.
+    let pin = Pinned::of(TEST_CATALOG_VERSION).expect("a pin");
+    let turn_now = |t: &Table| {
+        let state = t.actor().engine_state();
+        let legal = engine::legal_actions(pin, &state, P1);
+        let ours = state.active == P1 && state.phase == Phase::Main;
+        let idle = state.players[P1].mana.current > 0
+            && legal.iter().any(|body| matches!(body, ActionBody::Play { .. }));
+        (i32::from(ours), i32::from(ours && idle))
+    };
+    let (e1_turn, e1_idle) = turn_now(&t);
+
     // Inside the gap: the first is held, the second paced.
     act(&robot, "e1", &json!({ "type": "endTurn" }));
     act(&robot, "e2", &json!({ "type": "endTurn" }));
@@ -405,7 +419,8 @@ async fn r7859005_a_bot_seats_refusals_pace_expiry_and_malformed_frames_are_writ
     assert_eq!(answer_to(&robot, "e2").expect("paced")["code"], "rate_limited");
     tokio::time::advance(Duration::from_millis(u64::try_from(BOT_MIN_ACTION_GAP_MS).expect("a gap"))).await;
     t.idle().await;
-    let mut refused = i32::from(answer_to(&robot, "e1").expect("e1 answered")["type"] == "error");
+    let e1_refused = i32::from(answer_to(&robot, "e1").expect("e1 answered")["type"] == "error");
+    let mut refused = e1_refused;
 
     // The person hands the bot the turn, and the bot's clock runs out.
     if t.actor().engine_state().active == P2 {
@@ -413,6 +428,7 @@ async fn r7859005_a_bot_seats_refusals_pace_expiry_and_malformed_frames_are_writ
         t.idle().await;
     }
     assert_eq!(t.actor().engine_state().active, P1);
+    let (_, timeout_idle) = turn_now(&t);
     tokio::time::advance(Duration::from_millis(u64::try_from(TURN_CLOCK_MS).expect("a clock") + 1_000)).await;
     t.idle().await;
     assert_eq!(t.actor().engine_state().active, P2, "the bot's turn timed out");
@@ -432,7 +448,64 @@ async fn r7859005_a_bot_seats_refusals_pace_expiry_and_malformed_frames_are_writ
     let row = &rows[0];
     assert_eq!((row.match_id.as_str(), row.seat, row.token_id.as_str()), (MATCH_ID, P1, token_id.as_str()));
     assert_eq!((row.refused, row.too_fast, row.expired, row.malformed), (refused, 1, 1, 1), "{row:?}");
+    // R7860000: four actions sent (the mulligan, e1, the paced e2, the late one); its turns are e1's when it
+    // ended one and the one the clock ended; the person conceded, so the bot won against a person.
+    let e1_ended = e1_turn * (1 - e1_refused);
+    assert_eq!(row.actions_sent, 4, "{row:?}");
+    assert_eq!((row.turns, row.clock_turns), (e1_ended + 1, 1), "{row:?}");
+    // The turn the clock ended had mana and a play, yet it is a clock turn only, never also idle.
+    assert_eq!(timeout_idle, 1, "the timed-out turn could have played");
+    assert_eq!(row.idle_turns, e1_idle * (1 - e1_refused), "{row:?}");
+    assert_eq!(row.ending, Some(GameEnding::Win), "{row:?}");
+    assert!(row.ended_turn.is_some_and(|turn| turn >= 1), "{row:?}");
+    assert!(row.vs_person && !row.objected, "{row:?}");
     // The person's seat is counted for no one.
     let rival_token = q!(t.app, bot_tokens_list(&t.rival.id))[0].id.clone();
     assert!(q!(t.app, bot_conduct_for_token(&rival_token)).is_empty());
+}
+
+/// Sets the owner's token to `standing` with a suspension ending at `until`.
+async fn set_standing(t: &Table, standing: BotStanding, until: Option<i64>) -> String {
+    let token_id = q!(t.app, bot_tokens_list(&t.owner.id))[0].id.clone();
+    let update = jackioh_server::bot_api::store::BotStandingUpdate {
+        standing,
+        strikes: 1,
+        suspended_until: until,
+        standing_since: 0,
+        reasons: Vec::new(),
+    };
+    q!(t.app, bot_standing_set(&token_id, &update));
+    token_id
+}
+
+#[tokio::test(start_paused = true)]
+async fn r7860017_a_throttled_token_is_refused_a_seat_against_a_person() {
+    let t = token_match((true, false), true, PLAY).await;
+    let token_id = set_standing(&t, BotStanding::Throttled, None).await;
+    let refused = connect(&t, bot(&t.owner_token)).await;
+    assert_eq!(refused.close_code(), Some(WS_CLOSE.forbidden));
+    let message = refused.of_type("error")[0]["message"].as_str().unwrap_or_default().to_string();
+    assert!(message.contains("throttled"), "{message}");
+    // R7860010: a throttled token's refused seat counts in its hour.
+    assert_eq!(t.app.bot_tally.take(&token_id).len(), 1);
+}
+
+#[tokio::test(start_paused = true)]
+async fn r7860017_a_suspended_token_is_refused_at_the_socket_and_returns_as_probation() {
+    let t = token_match((true, false), true, PLAY).await;
+    let hour = jackioh_server::config::BOT_CONDUCT_HOUR_MS;
+    let token_id = set_standing(&t, BotStanding::Suspended, Some(jackioh_server::app::now_ms() + hour)).await;
+    let refused = connect(&t, bot(&t.owner_token)).await;
+    assert_eq!(refused.close_code(), Some(WS_CLOSE.forbidden));
+    assert!(
+        refused.of_type("error")[0]["message"].as_str().is_some_and(|message| message.contains("suspended"))
+    );
+    tokio::time::advance(Duration::from_millis(u64::try_from(hour).expect("an hour"))).await;
+    let back = connect(&t, bot(&t.owner_token)).await;
+    assert!(back.is_open(), "{:?}", back.of_type("error"));
+    let standing = q!(t.app, bot_standing_get(&token_id)).expect("a standing");
+    assert_eq!((standing.standing, standing.strikes), (BotStanding::Probation, 1));
+    let feed = q!(t.app, notifications_page(&t.owner.id, None, 10));
+    assert_eq!(feed.len(), 1, "the lapse is one change: {feed:?}");
+    assert_eq!(feed[0].payload["standing"], "probation");
 }

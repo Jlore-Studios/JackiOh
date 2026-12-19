@@ -274,6 +274,8 @@ const PROPER_NAMES = [
   "Frontier Outpost",
   // A set name that prompt keys carry ("Discover an Infinite Assault card").
   "Infinite Assault",
+  // The single-player mode's name (#8350, R8350000), as the Play hub's card and the command menu write it.
+  "The Tower",
   // Stinkyscape's tribe, in "Discover an Automa Unit".
   "Automa Unit",
   // The Infinite Assault's upgrades, by the names players see (docs/infinite-assault.md IA3).
@@ -300,7 +302,7 @@ const glossaryWords = glossary.entries.flatMap((e) =>
 );
 
 const EXPLICIT_NAMES =
-  "JackiOh Jlore Credits Tickets Coins Embers Conquest Attack Defense Position Health Deck Decks Collection Almanac Practice Trios Backrow Legendary Mythic Rare Epic Shard Chase Classic Meditative Stinkyscape Core Prime Training Grounds Vanguard Universe Rift Trade Tributed Greed Opponent Cost Roblox GitHub Chrome Google Authenticator Authy English Chinese Latin Assault".split(
+  "JackiOh Jlore Credits Tickets Coins Embers Conquest Attack Defense Position Health Deck Decks Collection Almanac Practice Trios Backrow Legendary Mythic Rare Epic Shard Chase Classic Meditative Stinkyscape Vainglorious Core Prime Training Grounds Vanguard Universe Rift Trade Tributed Greed Opponent Cost Roblox GitHub Chrome Google Authenticator Authy English Chinese Latin Assault".split(
     /\s+/,
   );
 

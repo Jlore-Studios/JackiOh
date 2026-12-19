@@ -29,10 +29,8 @@ pub fn script() -> CardScripts {
 mod tests {
     use super::ID;
     use crate::testing::*;
-    use jackioh_engine::SetName;
 
     fn haul(seed: &str, radiant: bool) -> Scenario {
-        let _held = preview_sets(&[SetName::Vainglorious]);
         let mut s = scenario(json!({
             "seed": seed,
             "p1": { "hand": [card_spec(ID, radiant)], "library": filler(4) },

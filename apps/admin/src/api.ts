@@ -15,6 +15,7 @@ import type {
   LeaderboardResponse,
   LiveGame,
   LiveReport,
+  ModerationResponse,
   NewsPost,
   NewsResponse,
   PipelineResponse,
@@ -142,6 +143,8 @@ export function adminApi(token: TokenSource) {
         before === undefined ? path : `${path}?${new URLSearchParams({ before }).toString()}`,
       );
     },
+    // #7860: the accounts whose bot token was disabled for conduct, newest first.
+    moderation: () => call<ModerationResponse>("/api/admin/moderation"),
     // R6023000: wakes the server, so the Live tab asks `awake` first.
     live: () => call<LiveReport>("/api/admin/live"),
     // R6024000: a live seat's view, a replay page; R7676000, R7676001: the co-op pair.

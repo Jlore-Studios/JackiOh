@@ -6,6 +6,8 @@
 mod again;
 #[path = "board.rs"]
 mod board;
+#[path = "bot_conduct.rs"]
+mod bot_conduct;
 #[path = "bots_boundary.rs"]
 mod bots_boundary;
 #[path = "bots_cosmetics.rs"]

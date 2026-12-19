@@ -19,9 +19,11 @@
 //! - Daily games (#3727, SPEC §9.13): `host::daily` is their clock, [`notify`] their "your move" emails and
 //!   pushes.
 //! - [`formats`] (R6368000, §9.9): which format picks pair and the format a pair plays.
-//! - [`bot_api`] (SPEC §9.14, #7858): a bot token's scopes and the `/api/bot/v1` routes' answers.
+//! - [`bot_api`] (SPEC §9.14, #7858): a bot token's scopes and the `/api/bot/v1` routes' answers;
+//!   [`bot_conduct`] (#7860): its conduct standing.
 
 pub mod bot_api;
+pub mod bot_conduct;
 pub mod bots;
 pub mod config;
 pub mod cosmetics;

@@ -165,6 +165,20 @@ mod tests {
         assert!(my_units(&s).iter().any(|id| id == TOXOPID));
     }
 
+    /// Stinkyscape+ #121.1 Toxopid Leg, which only the Toxopid's Cry summons.
+    const TOXOPID_LEG: &str = "stinkyscapeplus-121-1";
+
+    #[test]
+    fn r1873003_iron_requiem_triggers_the_toxopids_cry() {
+        let s = hero(false, IRON_REQUIEM);
+        let summoned = collect_events!(s.events(), GameEvent::Summoned { def_id, .. } => def_id.clone());
+        let toxopid = summoned.iter().position(|id| id == TOXOPID).expect("the Toxopid summoned");
+        assert!(
+            summoned[toxopid..].iter().any(|id| id == TOXOPID_LEG),
+            "its Cry ran and summoned its Legs: {summoned:?}"
+        );
+    }
+
     #[test]
     fn r7781012_static_lullaby_adds_three_terminus_tokens() {
         let s = hero(false, STATIC_LULLABY);

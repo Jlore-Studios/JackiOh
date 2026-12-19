@@ -58,12 +58,37 @@ mod tests {
         assert!(scripts.base.hand_triggers.is_empty() && scripts.radiant.hand_triggers.is_empty());
     }
 
+    /// The summed printed cost of what the ARAM summoned over `seeds`, at its face's luck.
+    fn total_cost(radiant: bool, seeds: u32) -> i32 {
+        (0..seeds)
+            .map(|n| {
+                let mut s = scenario(json!({
+                    "seed": format!("{ID}-luck-{n}"),
+                    "p1": { "hand": [card_spec(ID, radiant), FILLER], "library": filler(4), "mana": PRICE },
+                    "p2": idle(),
+                }));
+                s.play(ID, json!({}));
+                active_units_of(s.state(), P1)
+                    .iter()
+                    .map(|unit| super::super::c129_5v5_aram::printed_cost_of(&card_def(&unit.def_id)))
+                    .sum::<i32>()
+            })
+            .sum()
+    }
+
     mod base {
         use super::*;
 
         #[test]
         fn r7783002_summons_three_random_vainglorious_units() {
             assert_vainglorious_units(&summoned(false));
+        }
+
+        #[test]
+        fn r7783002_its_unlucky_2_keeps_cheaper_units_than_the_radiant_face() {
+            let base = total_cost(false, 12);
+            let radiant = total_cost(true, 12);
+            assert!(base < radiant, "Unlucky 2 keeps the cheaper of its rolls: {base} vs {radiant}");
         }
     }
 

@@ -83,7 +83,6 @@ mod tests {
     const UNIT: &str = "stand-in (3) 2/2";
 
     fn board(radiant: bool, graveyard: Value) -> Scenario {
-        let _preview = preview_sets(&[SetName::Vainglorious]);
         scenario(json!({
             "p1": { "hand": [{ "def": ID, "radiant": radiant }, KILL], "mana": 10, "library": filler(4), "graveyard": graveyard },
             "p2": { "hand": [UNIT], "library": filler(4) },
@@ -107,6 +106,30 @@ mod tests {
         assert_eq!(cost_of(&s, P2, UNIT), 3, "no surcharge on this branch");
     }
 
+    /// Two Malenes in the deck: the Cry takes one (R7760011), and the Death lowers the one left in the deck too.
+    fn its_death_lowers_a_malene_in_the_deck(radiant: bool, off: i32) {
+        let mut s = scenario(json!({
+            "p1": {
+                "hand": [{ "def": ID, "radiant": radiant }, KILL],
+                "mana": 10,
+                "library": [MALENE, MALENE, FILLER, FILLER, FILLER],
+            },
+            "p2": { "hand": [UNIT], "library": filler(4) },
+        }));
+        s.play(ID, json!({}));
+        let in_deck = |s: &Scenario| -> Vec<CardInstance> {
+            s.pile(P1, "library").into_iter().filter(|card| card.def_id == MALENE).collect()
+        };
+        let left = in_deck(&s);
+        assert_eq!(left.len(), 1, "the Cry took one Malene from the deck");
+        assert_eq!(left[0].cost_mod, 0);
+        let attendant = s.unit_at(P1, 1);
+        s.play(KILL, pick::targets(pick::instance(&attendant)));
+        let left = in_deck(&s);
+        assert_eq!(left.len(), 1);
+        assert_eq!(left[0].cost_mod, -off, "its Death lowered the Malene in the deck");
+    }
+
     fn with_malene_in_the_graveyard_enemy_units_cost_more(radiant: bool, more: i32) {
         let mut s = board(radiant, json!([MALENE]));
         s.play(ID, json!({}));
@@ -127,6 +150,11 @@ mod tests {
         }
 
         #[test]
+        fn r7782002_its_death_lowers_a_malene_in_the_deck() {
+            its_death_lowers_a_malene_in_the_deck(false, AMOUNT);
+        }
+
+        #[test]
         fn r7782002_with_malene_in_the_graveyard_enemy_units_cost_more_next_turn() {
             with_malene_in_the_graveyard_enemy_units_cost_more(false, AMOUNT);
         }
@@ -138,6 +166,11 @@ mod tests {
         #[test]
         fn r7782002_adds_a_radiant_malene_and_its_death_lowers_her_by_2() {
             adds_malene_then_its_death_lowers_her(true, RADIANT_AMOUNT);
+        }
+
+        #[test]
+        fn r7782002_its_death_lowers_a_malene_in_the_deck_by_2() {
+            its_death_lowers_a_malene_in_the_deck(true, RADIANT_AMOUNT);
         }
 
         #[test]

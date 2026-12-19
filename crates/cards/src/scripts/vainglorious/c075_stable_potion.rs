@@ -137,7 +137,6 @@ mod tests {
 
     #[test]
     fn r5865304_a_drawn_potion_is_stamped_once_as_it_enters_the_hand() {
-        let _open = preview_sets(&[SetName::Vainglorious]);
         let mut s = scenario(json!({
             "p1": { "hand": [SPELL], "library": filler(6) },
             "p2": { "hand": [SPELL], "library": [ID, ID, ID, ID] },
