@@ -56188,6 +56188,13 @@
         "sha": "849a238f0861e6a19379d7a6a507811cdc23a257",
         "tiers": {}
       }
+    },
+    "8333": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-18T21:28:03Z",
+      "issue": 8289,
+      "kind": "revise"
     }
   },
   "labels_synced": "0aed8839a3551c80",
