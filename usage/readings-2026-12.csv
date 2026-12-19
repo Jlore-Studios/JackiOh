@@ -20109,3 +20109,5 @@ observed_at,subscription,source,during,run_id,util_5h,resets_5h,util_7d,resets_7
 2026-12-19T02:07:05Z,claude-7,stream,call,50422017254,11,2026-12-19T06:00:00Z,,,allowed,50,,
 2026-12-19T02:07:50Z,claude-7,stream,call,50422017254,12,2026-12-19T06:00:00Z,,,allowed,50,,
 2026-12-19T03:08:04Z,claude-7,stream,call,50422017254,12,2026-12-19T06:00:00Z,,,allowed,50,,
+2026-12-19T03:01:35Z,claude-3,stream,call,50434859726,17,2026-12-19T04:00:00Z,,,allowed,,,
+2026-12-19T03:18:22Z,claude-3,stream,call,50434859726,18,2026-12-19T04:00:00Z,,,allowed,,,
