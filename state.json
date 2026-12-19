@@ -49041,6 +49041,8 @@
       }
     },
     "8430": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-19T23:02:35Z",
@@ -49054,8 +49056,11 @@
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md | head -30; sed -n 120,250p apps/web/src/tutorial/scripts/testkit.ts; sed -n 1,40p apps/web/src/test/shardWeights.ts; grep -n \\\"tutorial/scripts\\\" apps/web/src/test/sha\u2026\n- Bash: {\"command\": \"(sh scripts/build-wasm.sh >/tmp/wasm.log 2>&1; tail -3 /tmp/wasm.log; time pnpm exec vitest run --project web src/tutorial/scripts/ --reporter=json --outputFile=/tmp/before.json 2>&1 | t\u2026\n- said: Now the edit.\n- Bash: {\"command\": \"python3 - <<'E'\\np='apps/web/src/tutorial/scripts/testkit.ts'\\ns=open(p).read()\\ns=s.replace(''' let coach: LessonRun;\\n\\n''',''' let coach: LessonRun;\\n // The reckless game is determin\u2026\n- Bash: {\"command\": \"cp apps/web/src/tutorial/scripts/testkit.ts /tmp/testkit.new && \\nrun(){ pnpm exec vitest run --project web src/tutorial/scripts/ --fileParallelism=false --reporter=json --outputFile=/tm\u2026\n- Bash: {\"command\": \"sed -i 's#scripts/backrow.test.ts\\\": 128#scripts/backrow.test.ts\\\": 118#; s#scripts/basics.test.ts\\\": 25#scripts/basics.test.ts\\\": 22#; s#scripts/casting.test.ts\\\": 27#scripts/casting.te\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the lesson tests play each lesson's reckless game once, not twice\"} --> In the four lessons with a pool hold (basics, casting, keywords, backrow), the reckless game is now played once. The policy loop's reckless test and the R2205003 test read the same \u2026"
       },
       "issue": 8411,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-19T23:47:07Z",
         "from_run": "50551289820",
         "gates": [
           {
@@ -49180,7 +49185,11 @@
         "source": "build",
         "until": "2026-12-20T00:16:04Z"
       },
+      "pending_request": false,
+      "provider": "claude-4",
       "queued_at": "2026-12-19T23:46:04Z",
+      "run_id": "pending:2f80c646-1797723998",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17336588444,
@@ -49198,6 +49207,9 @@
         "provider": "claude-4",
         "run": "50551289820"
       },
+      "started_at": "2026-12-19T23:47:07Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -49211,9 +49223,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-19T23:43:58Z",
+    "at": "2026-12-19T23:47:07Z",
     "url": "",
-    "what": "plan #8427 on claude-3"
+    "what": "review #8430 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-19T23:33:27Z",
