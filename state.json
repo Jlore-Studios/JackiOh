@@ -47892,6 +47892,32 @@
         "by": "`claude` (strong)",
         "sha": "7a00db8823602782e482d72f8d57dd6a7167eb4e"
       },
+      "decision": {
+        "asked_at": "2026-12-19T12:48:40Z",
+        "assigned": [
+          "jgoetzmann",
+          "MaxGoetzmann"
+        ],
+        "default": 1,
+        "ends": "2026-12-20T12:48:40Z",
+        "hours": 24,
+        "kind": "revise",
+        "model": "opus",
+        "options": [
+          {
+            "change": "Leave this branch unchanged. Open an issue for the two main fuzz findings (VG #37 Ardan under I23 after a transform in the same step; VG #38 Miho's Heroic memory traded into the library under I16), fix them on main, then rerun this pull request's CI as it stands.",
+            "tradeoff": "This pull request waits on another fix, but each change stays in its own scope, and its rulings go in the block of the set that owns them. Main's own daily fuzz needs the same fix anyway."
+          },
+          {
+            "change": "Fix both here: let I23 stop judging a card that was transformed away by a stale 'while' reading (an extension of R7619010), and settle Heroic memory on a hand-to-library move in the engine or in I16. Number the rulings R7599001 and R7599002, with proving tests.",
+            "tradeoff": "This pull request could merge sooner, but it takes on Vainglorious rules decisions outside #7599, puts them in this issue's ruling block, and makes the diff bigger to review."
+          }
+        ],
+        "problem": "CI's daily fuzz shards on this pull request failed on two handicap seeds, and both fail the same way on main's own build. Nothing on this branch causes them. I replayed each one with `cargo jackioh fuzz --from <seed> --seeds 1 --handicap`, first on this branch with main merged (b2fa4f222), then on a separate build of main alone (ab170f5d5). All four runs failed with the same message. I can't link a red run on main (I have no GitHub access), but the local replay on main's build is the evidence.\n\nSeed 16724 is an I23 finding. VG #37 Ardan is Indestructible only while it stands in an acting Gauntlet, so it is Immutable only then. S+ #103's casts transform the Gauntlet first, then Ardan, in the same step. The engine looks right to me: the Gauntlet had stopped acting, so the transform was lawful. But Ardan no longer exists after the step, and I23 then judges it by its reading from the start of the step. This is the same kind of stale reading R7619010 fixed for a card exiled from the field, but for a card transformed away.\n\nSeed 4034 is an I16 finding. VG #38 Miho carries Heroic memory (`mighty` from a hand rider, or kept options) and is traded from the hand into the library. `heroic::end_hand_stay` clears only `unlucky` and `spelled`, and I16 allows `heroic` only in a hand. Someone has to decide whether that memory lasts in a library, like buffs do, or ends there. That is a call for the Heroic rulings (R5865401, R5865403, R5865939).\n\nBoth bugs came in with the Vainglorious set (#8342), not with issue #7599. Each fix needs its own ruling, and that ruling belongs to #8342's set, not to this issue's block. Until main is fixed, every CI run on this branch hits the same deterministic seeds, so pushing nothing gets nowhere and I cannot report it green.",
+        "provider": "claude-8",
+        "question": "Should the two Vainglorious fuzz findings (handicap seeds 16724 and 4034) be fixed on main in a pull request of their own while this one waits, or fixed inside this pull request?",
+        "why": "both bugs fail on main without this branch and belong to the Vainglorious set's rules, so fixing them there keeps #7599 to its own scope and repairs main's daily fuzz too"
+      },
       "died": 0,
       "difficulty": "hard",
       "failures": 0,
@@ -47904,6 +47930,7 @@
       "merge_owner": "claude-8",
       "pending_request": false,
       "provider": "claude-8",
+      "question": "Should the two Vainglorious fuzz findings (handicap seeds 16724 and 4034) be fixed on main in a pull request of their own while this one waits, or fixed inside this pull request?",
       "queued_at": "2026-12-19T12:21:49Z",
       "requested_by": "jgoetzmann-bot",
       "run_id": "50486891738",
