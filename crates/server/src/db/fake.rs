@@ -19,8 +19,8 @@ use tokio::sync::{Mutex, MutexGuard};
 use jackioh_engine::FormatPick;
 use jackioh_engine::wire::PlayerId;
 use jackioh_engine::wire::stats::{
-    CardStatsFilter, CardTotal, DEV_RECORD_ID_PREFIX, GameMode, GameRecord, GameSource, ListTotal,
-    PilotFilter, StatsTotals, TotalsKey, add_stats, record_matches, sources_of,
+    CardStatsFilter, CardTotal, DEV_RECORD_ID_PREFIX, GameRecord, GameSource, ListTotal, PilotFilter,
+    StatsTotals, TotalsKey, record_matches,
 };
 
 use crate::api::collection::{LAUNCH_COPIES, LAUNCH_GRANT_REASON};
@@ -32,20 +32,21 @@ use crate::config::{
     TERMS_VERSION, USERNAME_DEFAULT_BASE,
 };
 use crate::db::store::{
-    ActionTimingRow, BatchFolded, BotDeck, BotRating, BotRow, BotState, CardFiling, CardRows, CodeAttempt,
-    CodeAttemptResult, CollectionEntry, CollectionGrant, ConsentRow, Db, DeckVersion, DeckVersionOutcome,
-    EmoteEventRow, FavoriteCard, FoldedRecords, FrozenTrio, FunStats, GameRecordQuery, InviteCluster,
-    InviteCode, LastBoardEntry, LastBoardKind, LoadoutSample, MatchActionRow, MatchCheckpointRow,
-    MatchClocks, MatchPhase, MatchPortraits, MatchRow, MatchSeats, MatchSignalRow, MatchStatus, NewBot,
-    PlayTelemetry, PlayerSettingsLimits, PlayerSettingsMergeInput, PlayerSettingsMergeOutcome,
-    PlayerSettingsRow, PlayerStatsListOptions, PlayerStatsRow, Profile, ProfileCreateInput, ProfileKind,
-    ProfileRecord, ProfileStatus, PublicPlayerSummary, QueueMode, QueueReadout, RatedGameRow,
-    RedeemInviteCodeInput, RedeemResult, ReplayCursor, ReplayListRow, ReplayRow, ResultRow,
-    RetentionPurgeInput, RetentionPurgeResult, Room, SavedDeck, SavedTrio, Season, SeasonStanding,
-    SeatedProfile, SeriesRow, SeriesStatus, SignalOutcomeRow, StatsAnswerRow, StatsTotalsQuery, StoreError,
-    TermsAcceptanceRow, TermsSource, Ticket, TicketStatus, TicketWait, TrioUpsertOutcome, TutorialMergeInput,
-    TutorialMergeOutcome, TutorialProgressRow, UnreadableGameRecord, UpsertOutcome, UsernameClaim,
-    UsernameClaimOutcome, add_card_total, deck_version_step, rollable, thin_stats,
+    ActionTimingRow, BatchFolded, BotDeck, BotRating, BotRow, BotState, CardFiling, CardRows, CardRowsByKey,
+    CodeAttempt, CodeAttemptResult, CollectionEntry, CollectionGrant, ConsentRow, Db, DeckVersion,
+    DeckVersionOutcome, EmoteEventRow, FavoriteCard, FoldedRecords, FrozenTrio, FunStats, GameRecordQuery,
+    InviteCluster, InviteCode, LastBoardEntry, LastBoardKind, LoadoutSample, MatchActionRow,
+    MatchCheckpointRow, MatchClocks, MatchPhase, MatchPortraits, MatchRow, MatchSeats, MatchSignalRow,
+    MatchStatus, NewBot, PlayTelemetry, PlayerSettingsLimits, PlayerSettingsMergeInput,
+    PlayerSettingsMergeOutcome, PlayerSettingsRow, PlayerStatsListOptions, PlayerStatsRow, Profile,
+    ProfileCreateInput, ProfileKind, ProfileRecord, ProfileStatus, PublicPlayerSummary, QueueMode,
+    QueueReadout, RatedGameRow, RedeemInviteCodeInput, RedeemResult, ReplayCursor, ReplayListRow, ReplayRow,
+    ResultRow, RetentionPurgeInput, RetentionPurgeResult, Room, SavedDeck, SavedTrio, Season, SeasonStanding,
+    SeatedProfile, SeriesRow, SeriesStatus, SignalOutcomeRow, StatsAnswerRow, StatsRows, StatsTotalsQuery,
+    StoreError, TermsAcceptanceRow, TermsSource, Ticket, TicketStatus, TicketWait, TrioUpsertOutcome,
+    TutorialMergeInput, TutorialMergeOutcome, TutorialProgressRow, UnreadableGameRecord, UpsertOutcome,
+    UsernameClaim, UsernameClaimOutcome, add_card_total, deck_version_step, rollable, thin_stats,
+    totals_read,
 };
 use crate::ranked::glicko2::Glicko;
 use crate::ranked::ladder::{Ladder, SeasonRank};
@@ -2869,96 +2870,13 @@ pub fn stats_totals_load(f: &mut FakeTx<'_>, query: &StatsTotalsQuery) -> Result
             call(f, "statsTotals.loadWholeTable")?;
         }
     }
-    let sources = sources_of(query.source);
     let tables = f.tables();
-    let wanted = |patch: &str, source: GameSource, mode: GameMode| {
-        sources.contains(&source)
-            && query.mode.is_none_or(|asked| mode == asked)
-            && query.patch.as_deref().is_none_or(|asked| patch == asked)
-    };
-    let mut totals = StatsTotals {
-        records: (tables.stats_totals.records.iter())
-            .filter(|(key, _)| wanted(&key.patch, key.source, key.mode))
-            .map(|(key, records)| (key.clone(), *records))
-            .collect(),
-        cards: IndexMap::new(),
-        lists: IndexMap::new(),
-        game_totals: (tables.stats_totals.game_totals.iter())
-            .filter(|(key, _)| wanted(&key.patch, key.source, key.mode))
-            .map(|(key, total)| (key.clone(), total.clone()))
-            .collect(),
-    };
-    if query.cards == CardRows::None {
-        return Ok(totals);
-    }
-    // #8053: filed as read, as Postgres files them (R5174000, R5368000), each key's rolled-up rows after it.
-    let only: Option<IndexSet<String>> = query.cards.patches().map(|patches| patches.into_iter().collect());
-    let read = |key: &TotalsKey| {
-        wanted(&key.patch, key.source, key.mode) && only.as_ref().is_none_or(|only| only.contains(&key.patch))
-    };
-    let rolled = if query.cards.reads_rollups(query.patch.as_deref()) {
-        &tables.stats_rollups
-    } else {
-        &tables.stats_thin
-    };
-    let mut file = |key: &TotalsKey, cards: &IndexMap<String, CardTotal>| {
-        let mut filed_at: Vec<(&str, usize)> = Vec::new();
-        for (card, total) in cards {
-            let Some(patch) = query.cards.file(&key.patch, card) else {
-                continue;
-            };
-            let at = match filed_at.iter().find(|(held, _)| *held == patch) {
-                Some(&(_, at)) => at,
-                None => {
-                    let filed = TotalsKey {
-                        patch: patch.to_string(),
-                        ..key.clone()
-                    };
-                    let at = match totals.cards.get_index_of(&filed) {
-                        Some(at) => at,
-                        None => totals.cards.insert_full(filed, IndexMap::new()).0,
-                    };
-                    filed_at.push((patch, at));
-                    at
-                }
-            };
-            let Some((_, into)) = totals.cards.get_index_mut(at) else {
-                continue;
-            };
-            match into.get_mut(card) {
-                Some(held) if query.drills => held.add(total),
-                Some(held) => add_stats(&mut held.stats, &total.stats),
-                None if query.drills => {
-                    into.insert(card.clone(), total.clone());
-                }
-                None => {
-                    let stats = total.stats.clone();
-                    into.insert(
-                        card.clone(),
-                        CardTotal {
-                            stats,
-                            ..CardTotal::new(card)
-                        },
-                    );
-                }
-            }
-        }
-    };
-    for (key, cards) in &tables.stats_totals.cards {
-        if !read(key) {
-            continue;
-        }
-        file(key, cards);
-        if let Some(cards) = rolled.get(key) {
-            file(key, cards);
-        }
-    }
-    for (key, cards) in rolled {
-        if read(key) && !tables.stats_totals.cards.contains_key(key) {
-            file(key, cards);
-        }
-    }
-    Ok(totals)
+    Ok(totals_read(
+        &tables.stats_totals,
+        &tables.stats_rollups,
+        &tables.stats_thin,
+        query,
+    ))
 }
 
 /// SPEC §11 R5368000: as `Tx::stats_totals_roll_up`, into `stats_thin` and `stats_rollups` (R5387000).
@@ -3005,6 +2923,36 @@ pub fn stats_totals_roll_up(
         }
     }
     Ok(moved)
+}
+
+/// SPEC §11 R8150001: as `Tx::stats_rows_export`.
+pub fn stats_rows_export(f: &mut FakeTx<'_>, source: GameSource) -> Result<StatsRows, StoreError> {
+    call(f, "statsTotals.export")?;
+    let tables = f.tables();
+    let of = |rows: &CardRowsByKey| -> CardRowsByKey {
+        rows.iter()
+            .filter(|(key, _)| key.source == source)
+            .map(|(key, cards)| (key.clone(), cards.clone()))
+            .collect()
+    };
+    let held = &tables.stats_totals;
+    Ok(StatsRows {
+        totals: StatsTotals {
+            records: (held.records.iter())
+                .filter(|(key, _)| key.source == source)
+                .map(|(key, records)| (key.clone(), *records))
+                .collect(),
+            cards: of(&held.cards),
+            lists: IndexMap::new(),
+            game_totals: (held.game_totals.iter())
+                .filter(|(key, _)| key.source == source)
+                .map(|(key, total)| (key.clone(), total.clone()))
+                .collect(),
+        },
+        thin: of(&tables.stats_thin),
+        rollups: of(&tables.stats_rollups),
+        batches: tables.game_record_batches.clone(),
+    })
 }
 
 pub fn stats_card_patches_held(f: &mut FakeTx<'_>, patches: &[String]) -> Result<Vec<String>, StoreError> {

@@ -115,6 +115,33 @@ describe("R7329000 the side column", () => {
     expect(portrait).not.toMatch(/\.control-bar\s*\{[^}]*position:\s*static/);
   });
 
+  it("#8289 a status that stays draws in the control bar on a phone, one that comes and goes in the float", () => {
+    restore.push(stubPhonePortrait(true));
+    const { unmount } = render(
+      <Board
+        view={fullBoardView()}
+        highlight={LEGAL}
+        matchStatus={<span data-testid="route-status">Watching a friend</span>}
+        matchStatusStays
+        turnNote={<span data-testid="route-note">AI is thinking…</span>}
+      />,
+    );
+    const board = screen.getByTestId(testid.board);
+    expect(bar().querySelector(".board-status")).toContainElement(screen.getByTestId("route-status"));
+    expect(board.querySelector(":scope > .board-float .board-status")).toBeNull();
+    expect(board.querySelector(":scope > .board-float")).toContainElement(screen.getByTestId("route-note"));
+    unmount();
+
+    render(<Board view={fullBoardView()} highlight={LEGAL} matchStatus={<span data-testid="route-status">Watching a friend</span>} matchStatusStays />);
+    expect(screen.getByTestId(testid.board).querySelector(":scope > .board-float")).toBeNull();
+    expect(bar().querySelector(".board-status")).toContainElement(screen.getByTestId("route-status"));
+    cleanup();
+
+    render(<Board view={fullBoardView()} highlight={LEGAL} matchStatus={<span data-testid="route-status">Modifiers</span>} />);
+    expect(screen.getByTestId(testid.board).querySelector(":scope > .board-float")).toContainElement(screen.getByTestId("route-status"));
+    expect(bar().querySelector(".board-status")).toBeNull();
+  });
+
   it("#7906 the rail's one row holds only on a tablet and a phone held upright, spares a replay's toolbar, and cuts no #990 rank line", () => {
     const css = readSheet("src/game/board.css");
     const at = css.indexOf("@media (max-width: 600px) and (orientation: portrait),");

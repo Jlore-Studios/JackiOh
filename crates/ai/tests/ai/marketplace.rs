@@ -42,6 +42,7 @@ fn priced_board(seed: &str, theirs: &str, price: i32) -> GameState {
         buffs: None,
         upgrades: None,
         tuning: None,
+        glitch: None,
     };
     state.marketplace = Some(Marketplace {
         offers: vec![offer(theirs, HUMAN), offer(VANILLA, AI)],
@@ -188,6 +189,7 @@ fn spice_board(seed: &str, mana: i32) -> GameState {
             buffs: None,
             upgrades: None,
             tuning: None,
+            glitch: None,
         }],
         quotes: vec![jackioh_engine::ResourceQuote {
             def_id: SPICE.to_string(),

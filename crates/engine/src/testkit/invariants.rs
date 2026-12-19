@@ -43,7 +43,9 @@
 //!      R1571000, R2975000); not for a tutorial seat (R2533000).
 //!   I14 every action `legal_actions` lists, `reduce` accepts (§10.2), I8's converse: up to `I14_ACTION_CAP`
 //!      per seat, on a copy, held to the stateless invariants (I5, I7, I10, I11, I16, I17, I24) and to I19,
-//!      I21, I22, I23 and I29. At setup and every `I14_GATE_STRIDE`-th state; in Duos on every seat's
+//!      I21, I22, I23 and the I29 step, plus the branch result's own listing (I13, I15, I25, I27 and the
+//!      I29 listing half) on every `I14_LISTING_STRIDE`-th sampled branch, not on all of them (a cost
+//!      decision, see that constant). At setup and every `I14_GATE_STRIDE`-th state; in Duos on every seat's
 //!      `duos_legal_actions` through `duos_reduce`, each duel a branch changes held so, and the pools (§13.4,
 //!      R7358000).
 //!   I15 each Activate ability a seat may see is `usable` exactly when listed, else carries `reason` (§10.8,
@@ -145,6 +147,16 @@ pub const I14_GATE_STRIDE: usize = 20;
 /// I14's cap per seat and state (a mulligan lists up to `MAX_MULLIGAN_SUBSETS`, a play
 /// `MAX_CHOICE_COMBINATIONS`).
 pub const I14_ACTION_CAP: usize = 32;
+
+/// `branch_listing_findings` runs on the sampled branches at index 0, this many, twice this many and so on in
+/// the order `sampled` returns them (a listing of `I14_ACTION_CAP` actions or fewer comes back as
+/// `legal_actions` lists it: plays card by card, then attacks, switches, activations), per seat and state. The
+/// others get the step checks only, so a hole, void or lying card that only the result of a skipped branch
+/// holds goes unjudged on that state, though the next sampled state's branches cover other positions. It is
+/// a cost decision: the listing needs `legal_actions` on every branch result, and on every branch it cost
+/// +21-28% on `fuzz` (seeds 1-200, 2 cores: 117 s without the listing, 142 s on every branch, 127 s at this
+/// stride), which pushed daily shards 3/6 and 6/6 of `super.yml`'s fuzz job past its 90-minute limit.
+pub const I14_LISTING_STRIDE: usize = 4;
 
 /// The nonce of every action I14 reduces (the copy holds no history, as I8's).
 pub const I14_NONCE: &str = "i14-probe";
@@ -3302,6 +3314,29 @@ pub fn hold_concealed_copy_tamper(tamper: fn(&mut GameState)) -> CopyTamperHold 
     CopyTamperHold(COPY_TAMPER.with(|cell| cell.replace(Some(tamper))))
 }
 
+thread_local! {
+    /// The planted-proof seam for I14's branch listing: this thread's tamper with each branch result's
+    /// `view_for` before the I13/I15 checks, so a test can plant a missing or stray reason (R979000,
+    /// R1571000, R2975000, R384, R3061000) a correct engine never lists.
+    static BRANCH_VIEW_TAMPER: Cell<Option<fn(&mut PlayerView)>> = const { Cell::new(None) };
+}
+
+/// Holds this thread's branch-view tamper until dropped (a panic included).
+#[must_use = "the tamper is put back when the hold is dropped"]
+pub struct BranchViewTamperHold(Option<fn(&mut PlayerView)>);
+
+impl Drop for BranchViewTamperHold {
+    fn drop(&mut self) {
+        BRANCH_VIEW_TAMPER.with(|cell| cell.set(self.0));
+    }
+}
+
+/// Runs `tamper` over each branch result's view each `branch_listing_findings` judges on this thread until
+/// the hold drops, so a test can plant a missing or stray play/activation reason.
+pub fn hold_branch_view_tamper(tamper: fn(&mut PlayerView)) -> BranchViewTamperHold {
+    BranchViewTamperHold(BRANCH_VIEW_TAMPER.with(|cell| cell.replace(Some(tamper))))
+}
+
 /// `concealed_copy_findings` over a `copy` the caller made.
 fn concealed_copy_findings_of(state: &GameState, viewer: PlayerId, copy: &GameState) -> Vec<String> {
     use crate::subsystems::scorer::{HIDDEN_CARD_DEF_ID, HIDDEN_TRAP_DEF_ID};
@@ -3938,6 +3973,49 @@ pub fn activation_reason_violations(
     found
 }
 
+/// I14's branch listing (I13, I15, I25, I27 and the I29 listing half): for both seats, `legal_actions` and
+/// `view_for` of the branch result run the same five calls `hidden` runs (§10.2, §10.8, R979000, R1571000,
+/// R2975000, R384, R3061000, R3554000, R3554002, R4665000). A `view_for` or `legal_actions` panic is a
+/// finding, as in `hidden`. Reads the branch result only.
+pub fn branch_listing_findings(state: &GameState) -> Vec<String> {
+    let mut found: Vec<String> = Vec::new();
+    for viewer in PLAYER_IDS {
+        let checked = catch_unwind(AssertUnwindSafe(|| {
+            let legal = crate::reduce::legal_actions(state, viewer);
+            let mut violations = hole_play_findings(state, viewer, &legal);
+            violations.extend(void_play_findings(state, viewer, &legal));
+            violations.extend(lying_listing_findings(state, viewer, &legal));
+            // I13 and I15 read the view and the listing (R2975000, R3061000), as `hidden` does, and both
+            // return nothing unless `viewer` is the active seat in a settled Main phase: the view, the
+            // dearest call here, is built only then (the daily fuzz's shards run 90 minutes).
+            if state.result.is_none()
+                && state.phase == Phase::Main
+                && state.pending.is_none()
+                && state.active == viewer
+            {
+                let mut view = crate::view_for::view_for(state, viewer);
+                if let Some(tamper) = BRANCH_VIEW_TAMPER.with(Cell::get) {
+                    tamper(&mut view);
+                }
+                violations.extend(play_reason_violations(state, viewer, &view, &legal));
+                violations.extend(activation_reason_violations(state, viewer, &view, &legal));
+            }
+            violations
+        }));
+        match checked {
+            Ok(violations) => found.extend(violations),
+            Err(payload) => {
+                found.push(format!(
+                    "I6 view threw: viewFor or legalActions for {viewer} on turn {}: {} (§10.8)",
+                    state.turn,
+                    panic_text(&*payload)
+                ));
+            }
+        }
+    }
+    found
+}
+
 /// I8's cards on one side: field, pile tops and dormant cards in both rows, carried Units (§3.2, R13, R446).
 fn field_cards_of(state: &GameState, player: PlayerId) -> Vec<&CardInstance> {
     let side = &state.players[player];
@@ -4311,7 +4389,8 @@ fn sampled<T>(legal: &[T], rotate: u32) -> Vec<&T> {
 }
 
 /// I14 for one seat (§10.2): each `sampled` action reduced on a copy; a refusal, panic, stateless violation,
-/// or I19, I21, I22, I23 or I29 finding is a finding. Empty when clean.
+/// I19, I21, I22, I23 or I29 step finding, or a branch-result listing finding (I13, I15, I25, I27, I29) is a
+/// finding. Empty when clean.
 pub fn listed_refused(
     state: &GameState,
     player: PlayerId,
@@ -4348,7 +4427,7 @@ pub fn listed_findings(
     let immutable = immutable_step(&probed);
     let lying = lying_step(&probed);
     let mut found: Vec<ListedFinding> = Vec::new();
-    for body in sampled(legal, state.rng_cursor) {
+    for (index, body) in sampled(legal, state.rng_cursor).into_iter().enumerate() {
         let action = Action::new(body.clone(), player, I14_NONCE);
         let sent = serde_json::to_string(body).unwrap_or_default();
         // I22: the sampled listing names only targets its source may aim at (§10.5 step 1, R450),
@@ -4411,7 +4490,13 @@ pub fn listed_findings(
                         .chain(lying_step_findings(&lying, &result.events, &result.state))
                         .chain(listing)
                         .chain(draws.iter().flat_map(target_draw_findings))
-                        .chain(offered_target_findings(&result.state));
+                        .chain(offered_target_findings(&result.state))
+                        .chain(
+                            (index % I14_LISTING_STRIDE == 0)
+                                .then(|| branch_listing_findings(&result.state))
+                                .into_iter()
+                                .flatten(),
+                        );
                     for finding in branch {
                         found.push(ListedFinding {
                             message: format!(
@@ -4454,9 +4539,9 @@ pub fn listed_findings(
 
 /// I14 for one Duos seat (§10.2, R7358000): each `sampled` action of `legal` (its `duos_legal_actions`)
 /// reduced on a copy under `I14_NONCE`; a refusal or panic is a finding in the sender's duel, and each duel
-/// the branch changed is held to the stateless invariants and I19, I21, I22, I23 and I29 in its own name, the
-/// pools to §13.4. Never fed to a duel monitor, whose shadows (I2, I4, I12) follow the played game. Empty when
-/// clean.
+/// the branch changed is held to the stateless invariants and I19, I21, I22, I23 and the I29 step plus that
+/// duel's own listing (I13, I15, I25, I27, I29) in its own name, the pools to §13.4. Never fed to a duel
+/// monitor, whose shadows (I2, I4, I12) follow the played game. Empty when clean.
 pub fn duos_listed_refused(
     state: &DuosState,
     seat: DuosSeat,
@@ -4491,7 +4576,7 @@ pub fn duos_listed_refused(
         state.round, game.turn, state.seed
     );
     let mut found: Vec<String> = Vec::new();
-    for body in sampled(legal, game.rng_cursor) {
+    for (index, body) in sampled(legal, game.rng_cursor).into_iter().enumerate() {
         let action = DuosAction {
             seat,
             nonce: I14_NONCE.to_string(),
@@ -4546,7 +4631,13 @@ pub fn duos_listed_refused(
                 .chain(immune_reach_findings(immune, events, after, &log))
                 .chain(immutable_text_findings(immutable, events, after, &log))
                 .chain(lying_step_findings(lying, events, after))
-                .chain(offered_target_findings(after));
+                .chain(offered_target_findings(after))
+                .chain(
+                    (index % I14_LISTING_STRIDE == 0)
+                        .then(|| branch_listing_findings(after))
+                        .into_iter()
+                        .flatten(),
+                );
             found.extend(branch.map(|finding| {
                 format!("duel {duel}: I14 branch: after {seat} sent {sent} (listed, not played) in {at}: {finding}")
             }));

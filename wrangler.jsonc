@@ -60,7 +60,10 @@
     "LADDER_BOTS": "on",
     // R3074000: the dev dashboard is strict here: every /api/admin route needs the two-step code,
     // and a hand-set rating is off the public ladder until it is reset.
-    "DEV_STRICT": "on"
+    "DEV_STRICT": "on",
+    // R8150003: where the site serves its development statistics files; empty, the server reads the
+    // database's totals whole. Set once the deploy serves the files (issue #8150).
+    "DEV_TOTALS_URL": ""
   },
   "env": {
     "staging": {
@@ -98,7 +101,9 @@
         "LADDER_BOTS": "on",
         // R3074000: staging may skip the dashboard's two-step code, and a hand-set rating stays on
         // its ladder (SPEC §14.10).
-        "DEV_STRICT": "off"
+        "DEV_STRICT": "off",
+        // R8150003, as production's.
+        "DEV_TOTALS_URL": ""
       }
     }
   }

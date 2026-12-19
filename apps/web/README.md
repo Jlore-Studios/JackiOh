@@ -1205,7 +1205,7 @@ snapshot's `watchers`). While any modifier is live on either side, the rail carr
   answer naming the new match takes both people to `/duos/:matchId`. A replay, `/dev/duos` and a 2v2
   (`unavailable`, R3731003) show no button.
 - a game a duel's ending decided (`duelResult`) says which board and how in its result panel (#3697): "On your board: …"
-  in `game/Result.tsx`'s `resultReason` words for the seat, else "On your teammate's board: …" in words written for the
+  in `game/gameOverWords.ts`'s `resultReason` words for the seat (through `game/Result.tsx`), else "On your teammate's board: …" in words written for the
   teammate's side (`DuosBoard.tsx`'s `teammateReason`), else the old "One of the duels decided the game."; the turn cap
   reads as the 1v1 one does.
 

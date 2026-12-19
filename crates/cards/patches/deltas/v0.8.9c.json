@@ -1,0 +1,6 @@
+{
+  "set": {
+    "meditative-039-6": {"id":"meditative-039-6","index":"39.6","name":"Cosmic Jade","set":"Meditative","type":"Spell","tags":["CN","Token"],"rarity":"Token","printedRarity":"Epic","token":true,"cost":0,"params":[{"key":"jade","base":100,"radiant":200,"better":"up","step":1,"min":1}],"loc":14,"base":{"keywords":[],"text":"Add {jade} to your Jade Counter."},"radiant":{"keywords":[],"text":"Add {jade} to your Jade Counter."}},
+    "stinkyscapeplus-t-warhero-token-tag": {"id":"stinkyscapeplus-t-warhero-token-tag","index":"T-warhero-token-tag","name":"Warhero Token Tag","set":"Stinkyscape+","type":"Spell","tags":["Token"],"rarity":"Token","token":true,"cost":0,"refs":["stinkyscape-109"],"loc":24,"base":{"keywords":[],"text":"Gain Credits equal to the Warhero Tokens' worth. Add an xxFreshJack to your hand with Tribute 0."},"radiant":{"keywords":[],"text":"Gain Credits equal to twice the Warhero Tokens' worth. Add an xxFreshJack to your hand with Tribute 0."}}
+  }
+}

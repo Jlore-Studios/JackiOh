@@ -337,13 +337,13 @@ describe("R5834000–R5834004 the units' families", () => {
 
   it("R5834000 the Units that steal take the heist family's caper, held to what every family of this part is", () => {
     // intro-spell-themes.test.ts (R5835000) checks the heist gestures.
-    expect(seen.rows.filter((row) => row.family === "heist").length).toBe(6);
+    expect(seen.rows.filter((row) => row.family === "heist").length).toBe(7);
     expectFamily(seen, "heist");
   });
 
   it("R5834001 the Units that sing take the hymn family's chorale, held to what every family of this part is", () => {
     // intro-spell-themes.test.ts (R5835001) checks the hymn gestures.
-    expect(seen.rows.filter((row) => row.family === "hymn").length).toBe(4);
+    expect(seen.rows.filter((row) => row.family === "hymn").length).toBe(5);
     expectFamily(seen, "hymn");
   });
 
@@ -443,7 +443,7 @@ describe("R5834000 the units' rows", () => {
   });
 
   it("R5834000 names a themed family in every row and none the generic unit palette", () => {
-    expect(seen.rows.length).toBe(53);
+    expect(seen.rows.length).toBe(67);
     for (const row of seen.rows) {
       expect(row.family, row.card).not.toBe("unit");
       expect(seen.novel, row.card).toContain(row.family);

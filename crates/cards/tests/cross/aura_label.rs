@@ -160,6 +160,8 @@ const NOT_AURA_FLAGS: &[(&str, &str)] = &[
     ("flashbackWithoutCry", ELSEWHERE),
     // R5482005: FvH #112 Jilliax Deluxe's "X can be 0", read as it is played from a hand.
     ("xCanBeZero", KEYWORD),
+    // R7203032: S #86 Prototype-X2's "Tribute X", chosen as it is played from a hand.
+    ("tributeX", KEYWORD),
     // R5865207, R5865202: VG #4.1's line is its own; Lifespring's record serves its end of turn.
     ("attackableOnlyBy", OWN),
     ("readsDamageTurns", TRIGGER),

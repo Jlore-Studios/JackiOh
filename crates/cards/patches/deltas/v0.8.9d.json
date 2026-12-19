@@ -1,0 +1,5 @@
+{
+  "set": {
+    "stinkyscape-086": {"id":"stinkyscape-086","index":"86","name":"Prototype-X2","set":"Stinkyscape","type":"Unit","tags":[],"rarity":"Mythic","token":false,"cost":4,"loc":26,"base":{"attack":8,"health":8,"keywords":[],"text":"Tribute X\nCry: Discover X-1 Epic Weapons and Equip them into this."},"radiant":{"attack":16,"health":16,"keywords":[],"text":"Tribute X\nCry: Discover X-1 Legendary Weapons and Equip them into this."}}
+  }
+}
