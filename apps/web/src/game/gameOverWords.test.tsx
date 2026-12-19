@@ -78,6 +78,7 @@ const CASES: Record<GameOverReason, readonly Case[]> = {
       practice: "The AI escaped the universe and left you behind.",
     },
   ],
+  "puzzle-submitted": [same("draw", "draw", "The puzzle was submitted.")],
 };
 
 const REASONS = Object.keys(CASES) as GameOverReason[];
