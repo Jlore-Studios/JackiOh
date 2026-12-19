@@ -48122,6 +48122,13 @@
     "8413": {
       "action": "build",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-19T23:10:51Z",
+        "difficulty": "medium",
+        "provider": "claude-8",
+        "tier": "medium",
+        "why": "the planner gave no rating line"
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
