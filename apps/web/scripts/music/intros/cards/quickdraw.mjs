@@ -148,6 +148,15 @@ export const CARDS = [
       melody: [[0, 0.5], [2, 0.5], [4, 0.5], [5, 0.5], [4, 1], [2, 0.5], [1, 0.5], [2, 1], [4, 0.5], [2, 0.5], [0, 2]],
     },
   },
+  // ---- #8016 ----
+  {
+    card: "vainglorious-190", family: "quickdraw", name: "Deal with the Devil", set: "Vainglorious", type: "Spell", tags: ["Quickdraw"], rarity: "Mythic",
+    // A high-noon bargain in Bb mixolydian: the whistle circles and signs.
+    tune: {
+      tonic: "Bb", mode: "mixolydian", bpm: 138, prog: ["I", ["VII", "I"]],
+      melody: [[0, 0.5], [2, 0.5], [4, 1], [5, 0.5], [4, 0.5], [2, 0.5], [4, 1], [5, 0.5], [4, 0.5], [2, 1], [0, 1.5]],
+    },
+  },
   // ---- Vainglorious (#8017) ----
   {
     card: "vainglorious-215", family: "quickdraw", name: "Frozen Through Time", set: "Vainglorious", type: "Field Spell", tags: ["Quickdraw", "Quest"], rarity: "Legendary",

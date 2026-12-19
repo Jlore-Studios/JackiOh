@@ -69,6 +69,9 @@ export const CARDS = [
   { card: "vainglorious-080", family: "human", sub: "jester", name: "Yile, Mechanical Anomaly", set: "Vainglorious", type: "Unit", tags: ["Human", "Acclaimed", "Catalyst"], rarity: "Mythic" },
   { card: "vainglorious-080-1", family: "human", sub: "jester", name: "Yile, Mechanical Anomaly Prime", set: "Vainglorious", type: "Unit", tags: ["Human", "Acclaimed", "Prime", "Token"], rarity: "Mythic" },
   { card: "vainglorious-080-2", family: "human", sub: "jester", name: "Yile, Mechanical Anomaly Prime Prime", set: "Vainglorious", type: "Unit", tags: ["Human", "Acclaimed", "Prime", "Token"], rarity: "Mythic" },
+  // ---- #8016 ----
+  // A jumping skirmisher: the rogue's tango.
+  { card: "vainglorious-162", family: "human", sub: "rogue", name: "Joule", set: "Vainglorious", type: "Unit", tags: ["Human"], rarity: "Legendary" },
   // ---- Vainglorious (#8011): derived ----
   // Tagged Human, a stargazer who calls stars down on the field: the scholar's chamber strings.
   { card: "vainglorious-018", family: "human", sub: "scholar", name: "Celeste", set: "Vainglorious", type: "Unit", tags: ["Human"], rarity: "Legendary" },

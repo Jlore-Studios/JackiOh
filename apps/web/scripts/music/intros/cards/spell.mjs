@@ -368,4 +368,15 @@ export const CARDS = [
     // As Legendary Trace, climbing to the octave.
     tune: { tonic: "Gb", mode: "harmonic", bpm: 100, prog: PROG.harmonic, melody: [[0, 1], [2, 0.5], [4, 0.5], [7, 1], [6, 0.5], [4, 0.5], [3, 0.5], [2, 0.5], [1, 0.5], [-1, 0.5], [0, 2]] },
   },
+  // ---- #8016 Spells ----
+  {
+    card: "vainglorious-191-1", family: "cosmos", name: "Rupture Cascade", set: "Vainglorious", type: "Spell", tags: ["Token"], rarity: "Legendary",
+    // A rupture across the enemy board, fired from the dark: the void.
+    tune: { tonic: "Eb", mode: "minor", bpm: 110, prog: PROG.minor, melody: [...VOID.edge, ...VOID_AFTER.e] },
+  },
+  {
+    card: "vainglorious-191-2", family: "cosmos", name: "Halcyon Missiles", set: "Vainglorious", type: "Spell", tags: ["Token"], rarity: "Legendary",
+    // Missiles striking random enemies: the void firing first.
+    tune: { tonic: "A", mode: "harmonic", bpm: 118, prog: PROG.harmonic, melody: [...VOID.fire, ...VOID_AFTER.f] },
+  },
 ];

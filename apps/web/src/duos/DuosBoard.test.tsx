@@ -38,6 +38,7 @@ function recordingPlayer(): MusicPlayer & { requests: MusicRequest[] } {
 }
 
 import { closeInspect } from "../cards/index.ts";
+import { stubPhonePortrait } from "../test/phoneBar.ts";
 import { createSoundDirector } from "../audio/director.ts";
 import { getAudioEngine } from "../audio/engine.ts";
 import { CatalogContext, lookupFromDefs } from "../game/catalog.ts";
@@ -807,6 +808,14 @@ describe("#965 the replay door and the board's replay mode", () => {
     renderDuosBoard({ view: OVER }, { onWatchReplay });
     fireEvent.click(screen.getByTestId("duos-result-replay"));
     expect(onWatchReplay).toHaveBeenCalledTimes(1);
+  });
+
+  it("#8289 a co-op watch's status stays in the control bar on a phone held upright, not over the opponent's hand", () => {
+    onTestFinished(stubPhonePortrait(true));
+    renderDuosBoard({ replay: true }, { status: <span data-testid="watch-status">Watching a friend</span>, statusStays: true });
+    const bar = screen.getAllByTestId("game")[0]?.querySelector(".control-bar");
+    expect(bar?.querySelector(".board-status")).toContainElement(screen.getByTestId("watch-status"));
+    expect(document.querySelector(".board-float .board-status")).toBeNull();
   });
 
   it("#965 no replay door without one, as on /dev/duos", () => {

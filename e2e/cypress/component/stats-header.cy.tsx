@@ -205,6 +205,8 @@ const PHONES = [
   { width: 390, height: 664 },
   { width: 390, height: 844 },
 ] as const;
+/** A phone too narrow for the four view tabs (R8229000), so their row scrolls (#8334). */
+const NARROW_PHONE = { width: 320, height: 568 } as const;
 /** The most of the screen's height the view tablist's top may sit at on a phone (#5974). */
 const TABS_TOP_MAX_RATIO = 0.4;
 /** `--space-9`, the room the tab rows' fade takes at their end. */
@@ -286,6 +288,25 @@ function mountStats(width: number, height: number): void {
 
 const first = (selector: string): HTMLElement => Cypress.$(selector)[0] as HTMLElement;
 
+/** The view tab row scrolls under its fade, and once scrolled to its end its last tab sits clear of the fade's room. */
+function expectViewTabsFadeAndClear(): void {
+  cy.get(".stats-tabs").should(() => {
+    const tabs = first(".stats-tabs");
+    expect(tabs.scrollWidth, "the tabs overflow").to.be.greaterThan(tabs.clientWidth);
+    expect(getComputedStyle(tabs).maskImage, "mask").to.contain("gradient");
+  });
+  cy.get(".stats-tabs").then(($tabs) => {
+    $tabs[0]!.scrollLeft = $tabs[0]!.scrollWidth;
+  });
+  cy.get(".stats-tabs").should(() => {
+    const tabs = first(".stats-tabs");
+    const last = Cypress.$(".stats-tabs button").last()[0] as HTMLElement;
+    expect(last.getBoundingClientRect().right, "last tab's right edge").to.be.at.most(
+      tabs.getBoundingClientRect().right - FADE_PX + EPSILON,
+    );
+  });
+}
+
 describe("R5974000 /stats' top on a phone", () => {
   for (const { width, height } of PHONES) {
     describe(`${String(width)}x${String(height)}`, () => {
@@ -340,24 +361,11 @@ describe("R5974000 /stats' top on a phone", () => {
       it("R5974000 the view tabs fade where they scroll on, and the last one clears the fade", () => {
         // #8265 took the Tokens tab away, so the four views now fit a 390 px phone exactly; a narrower row
         // keeps them scrolling, as a longer translation or a fifth view would, so the fade is still proved.
+        // The 320 px case below proves it on a row no style narrows.
         cy.get(".stats-tabs").then(($tabs) => {
           $tabs[0]!.style.maxWidth = `${String(Math.floor($tabs[0]!.scrollWidth * TABS_SQUEEZE))}px`;
         });
-        cy.get(".stats-tabs").should(() => {
-          const tabs = first(".stats-tabs");
-          expect(tabs.scrollWidth, "the tabs overflow").to.be.greaterThan(tabs.clientWidth);
-          expect(getComputedStyle(tabs).maskImage, "mask").to.contain("gradient");
-        });
-        cy.get(".stats-tabs").then(($tabs) => {
-          $tabs[0]!.scrollLeft = $tabs[0]!.scrollWidth;
-        });
-        cy.get(".stats-tabs").should(() => {
-          const tabs = first(".stats-tabs");
-          const last = Cypress.$(".stats-tabs button").last()[0] as HTMLElement;
-          expect(last.getBoundingClientRect().right, "last tab's right edge").to.be.at.most(
-            tabs.getBoundingClientRect().right - FADE_PX + EPSILON,
-          );
-        });
+        expectViewTabsFadeAndClear();
       });
 
       it("R5974000 stepping to an older patch brings its tab into view", () => {
@@ -374,6 +382,19 @@ describe("R5974000 /stats' top on a phone", () => {
       });
     });
   }
+});
+
+// R5974000 on the narrowest phone the other specs use (board-layout.cy.tsx, mobile-ux.cy.tsx): there the four view
+// tabs no longer fit, so the row scrolls under its fade.
+describe(`R5974000 /stats' view tabs on a ${String(NARROW_PHONE.width)}x${String(NARROW_PHONE.height)} phone`, () => {
+  beforeEach(() => {
+    mountStats(NARROW_PHONE.width, NARROW_PHONE.height);
+    cy.get(ts(statsTestid.advancedToggle)).should("be.visible");
+  });
+
+  it("R5974000 the view tabs fade where they scroll on, and the last one clears the fade", () => {
+    expectViewTabsFadeAndClear();
+  });
 });
 
 describe("R5974000 /stats' header and patch bar at 1280x720 are laid out as before", () => {

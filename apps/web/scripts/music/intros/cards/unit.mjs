@@ -188,6 +188,27 @@ export const CARDS = [
   { card: "vainglorious-061", family: "monster", name: "Churnwalker", set: "Vainglorious", type: "Unit", tags: [], rarity: "Legendary" },
   // A fusing machine that exiles the small: the robot family's servo.
   { card: "vainglorious-080-6", family: "robot", name: "Fusatron-3000", set: "Vainglorious", type: "Unit", tags: ["Token"], rarity: "Mythic" },
+  // ---- #8016 Units ----
+  {
+    // A cheered Heroic: the anthem family's brass call.
+    card: "vainglorious-177", family: "anthem", name: "Malene", set: "Vainglorious", type: "Unit", tags: ["Heroic"], rarity: "Legendary",
+    tune: { tonic: "Bb", mode: "major", bpm: 116, prog: ["I", ["V", "I"]] },
+  },
+  {
+    // A crystal drinking its hero's life: the monster's low lurch.
+    card: "vainglorious-191", family: "monster", name: "Vain Crystal", set: "Vainglorious", type: "Unit", tags: ["Losecon"], rarity: "Legendary",
+    tune: { tonic: "Eb", mode: "harmonic", bpm: 96, prog: ["i", ["V", "i"]] },
+  },
+  {
+    // A rushing brute dying into Minions: the monster's stomp.
+    card: "vainglorious-192-1", family: "monster", name: "Vain Golem", set: "Vainglorious", type: "Unit", tags: ["Golem", "Token"], rarity: "Legendary",
+    tune: { tonic: "C", mode: "harmonic", bpm: 112, prog: ["i", ["V", "i"]] },
+  },
+  {
+    // A rushing Windfury brute paying Items: the stomp, a step up.
+    card: "vainglorious-192-2", family: "monster", name: "Glory Golem", set: "Vainglorious", type: "Unit", tags: ["Golem", "Token"], rarity: "Legendary",
+    tune: { tonic: "G", mode: "minor", bpm: 120, prog: ["i", ["IV", "i"]] },
+  },
   // A 3/10 Beast that swallows Units under itself: the monster's low lurch.
   { card: "vainglorious-035", family: "monster", name: "Grumpjaw", set: "Vainglorious", type: "Unit", tags: [], rarity: "Legendary" },
   // A Beast that Tributes itself to maul and comes back from Dormancy: the monster's low lurch.
