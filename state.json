@@ -56818,7 +56818,16 @@
       "failures": 0,
       "feedback_since": "2026-12-19T16:00:48Z",
       "issue": 8394,
-      "kind": "revise"
+      "kind": "revise",
+      "votes": {
+        "approvals": [],
+        "builder": "claude",
+        "built_by": "claude-8",
+        "rejections": [],
+        "reviews": [],
+        "sha": "94d68075ba5ef6d7aed72cf1313e197989006974",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "0aed8839a3551c80",
