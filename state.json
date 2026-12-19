@@ -56714,9 +56714,9 @@
     "what": "revise #8346 on claude-1"
   },
   "last_sweep": {
-    "at": "2026-12-19T07:23:53Z",
+    "at": "2026-12-19T07:30:22Z",
     "notes": [
-      "#8346 is held for `claude-1` until 01:30 (5-hour usage is 97%, too close to its 100% cap to start a long run (it starts under 95%))"
+      "#8346: `claude-1` can start again, so its hold is lifted"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -57420,7 +57420,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-19T07:23:53Z",
+  "loop_tick": "2026-12-19T07:30:22Z",
   "machine_disk": {
     "issue": null,
     "reading": {
