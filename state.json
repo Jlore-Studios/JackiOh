@@ -45208,37 +45208,34 @@
       "action": "build",
       "asks": [],
       "decision": {
-        "answer": "1",
-        "answer_url": "https://github.com/Jlore-Studios/JackiOh/issues/8005#issuecomment-7859627475",
-        "answered_at": "2026-12-19T02:58:18Z",
-        "answered_by": "MaxGoetzmann",
-        "asked_at": "2026-12-18T12:32:39Z",
+        "asked_at": "2026-12-19T03:19:41Z",
         "assigned": [
           "jgoetzmann",
           "MaxGoetzmann"
         ],
         "default": 1,
+        "ends": "2026-12-20T03:19:41Z",
         "hours": 24,
         "kind": "build",
-        "model": "muse-spark-1.3-contributor",
+        "model": "sonnet",
         "options": [
           {
-            "change": "Record the 50-row table from my report on #8005 and close the issue as complete with no patch, leaving the printed-text notes on the issue for tracker #7756.",
-            "tradeoff": "No pull request merges; the review certification lives on the issue instead of a merged PR body."
+            "change": "Record the 50-row table (all 'ok' for flavour, voice and zh, plus the printed-text differences) as a comment on #8005 and close the issue with no patch.",
+            "tradeoff": "It is honest and adds no churn. The range then has no pull request, so the P1 tracker (#7756) needs the issue marked done by hand."
           },
           {
-            "change": "Keep #8005 open for the maintainer's morning spot-check before closing it.",
-            "tradeoff": "Holds the review slot overnight and re-covers ground this pass already verified with evidence."
+            "change": "Have the bot make small polish edits to some flavour or voice lines so a pull request exists.",
+            "tradeoff": "It gives the tracker a merged pull request. It also rewrites lines that already meet the contract, and a changed voice line leaves a stale rendered .m4a until the next gen:voice run."
           },
           {
-            "change": "Name specific word edits for pass 3 to implement, limited to the 50 entries' flavour, voice and zh.",
-            "tradeoff": "Waits on a person; anything I invent unnamed would be churn on lines that hold the contract."
+            "change": "Reopen the review with a narrower brief, for example only the 25 or so printed-text differences, as a separate card-change issue.",
+            "tradeoff": "It acts on the real findings, which are the places where the \u00a78.16 rows read differently from the complete list. It needs a decision on which source is right, and that is a card change, not a words change."
           }
         ],
-        "problem": "I completed the full words review of #8005 and found nothing to fix. All 50 entries from vainglorious-136 to vainglorious-180-4 hold docs/ADDING_CARDS.md rows 6, 7 and 11: every voice hook matches card-audio.json5, every flavour line is within its cap with no repeat and no rules word under the file's own convention, every voice line is short and fitting, and every zh face keeps its English face's keys and line breaks with exact card names and file-consistent terms. The contract tests I ran myself are all green. So there is no honest edit to make, and the branch is empty \u2014 which is exactly what the last review blocked on.",
-        "provider": "muse-2",
-        "question": "An all-clean review produces no diff, but an empty branch cannot merge. What should happen to #8005?",
-        "why": "the three-source check plus the full contract test run both come back clean, so a patch would be churn, while the filled table preserves the review's value for the tracker."
+        "problem": "The reviewer's one finding is that the branch has no change from main. That is true, and it is the result of the review, not a missed step. I checked all 50 entries from vainglorious-136 to vainglorious-180-4 (there is no -175) in crates/cards/card-text.yaml against ADDING_CARDS rows 6, 7 and 11, the complete list, the \u00a78.16 rows and catalog.json. I found nothing to fix.\n\nFlavour: every line is at most 120 characters and none repeats another card's line. Number words such as 'six' and genre words such as 'lane' appear in many flavour lines already shipped in the file, and none of the 50 lines uses a word the voice rules ban. Voice: each card has exactly the hooks card-audio.json5 gives it, and every line is four words or fewer, in the allowed characters. zh: every face keeps exactly its English face's {key}s and line breaks, the card and hero names match chinese.json, the terms follow the file's other Vainglorious entries, and each Radiant face says what its English Radiant face says. The tests that cover this passed in the earlier run (cards flavour and chinese, export_card_text, and the web writing, voice-lines and i18n tests). I did not re-run them in this pass.\n\nEvery edit I could still make would be a change for its own sake, which the task's scope and rule 6 rule out. An empty diff cannot become a pull request, so a person has to say what happens to the issue.",
+        "provider": "claude-3",
+        "question": "How should #8005 be closed out, given that the review found nothing to change?",
+        "why": "the review is clean, and an empty or invented diff would only add churn"
       },
       "died": 0,
       "failures": 0,
@@ -45281,7 +45278,7 @@
       "planned_model": "sonnet",
       "planned_tier": "medium",
       "provider": "claude-3",
-      "question": "An all-clean review produces no diff, but an empty branch cannot merge. What should happen to #8005?",
+      "question": "How should #8005 be closed out, given that the review found nothing to change?",
       "queued_at": "2026-12-19T02:58:18Z",
       "run_id": "50434859726",
       "runs_on": "ubuntu-latest",
