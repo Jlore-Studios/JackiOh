@@ -97,7 +97,7 @@
 //!      Duos duel run the step.
 //!   I30 no settled card's keywords carry both Lucky and Unlucky (R6554000).
 //!   I31 every discarded Cast on Discard owes its free cast, and no unowed one appears (§6.2, R5865010,
-//!      R3920001, R459, R2533000, R452, R11, R7767003, `discard_cast_findings`).
+//!      R3920001, R459, R2533000, R452, R11, R7767003, `discard_cast_step`).
 
 use std::cell::Cell;
 use std::panic::{AssertUnwindSafe, catch_unwind};
@@ -888,7 +888,6 @@ fn state_check_findings(events: &[GameEvent], state: &GameState) -> Vec<String> 
     found.extend(hole_standing_findings(state));
     found.extend(void_standing_findings(state));
     found.extend(luck_findings(state));
-    found.extend(discard_cast_findings(events, state));
     let auras = AuraTable::new(state);
     let barred = crate::restrictions::defense_barred(state);
     for player in PLAYER_IDS {
@@ -3672,84 +3671,126 @@ fn discard_flag(state: &GameState, instance_id: &str, def_id: &str) -> bool {
         || scripts.radiant.flags().cast_on_discard == Some(true)
 }
 
+/// I31: a cast on draw or from its deck marks `onDraw` too (R2179002, R3920001), so it is no discard cast.
 fn draw_flag(state: &GameState, instance_id: &str, def_id: &str) -> bool {
+    let by_script = |script: &crate::script::Script| {
+        script.flags().cast_on_draw == Some(true) || script.cast_from_deck_when.is_some()
+    };
     if let Some(card) = find_instance(state, instance_id)
-        && (crate::scripts::script_of(state, card).flags().cast_on_draw == Some(true)
+        && (by_script(&crate::scripts::script_of(state, card))
             || crate::enchantments::has_enchantment(card, crate::enchantments::EnchantmentKind::CastOnDraw))
     {
         return true;
     }
     let scripts = crate::scripts::scripts_for(state, def_id);
-    scripts.base.flags().cast_on_draw == Some(true) || scripts.radiant.flags().cast_on_draw == Some(true)
+    by_script(&scripts.base) || by_script(&scripts.radiant)
 }
 
-fn discard_still_owed(state: &GameState, card: &CardInstance) -> bool {
-    matches!(&card.zone, Zone::Graveyard { player } if *player == card.owner)
+/// R459, R5966000: a Unit needs an open unit zone, its whole fit when GIGA.
+fn discard_room(state: &GameState, card: &CardInstance) -> bool {
+    if crate::faces::card_type_of(state, card) != CardType::Unit {
+        return true;
+    }
+    if crate::giga::enters_giga(state, card) {
+        return crate::giga::first_anchor(card.owner, Row::Units, |slot| crate::zones::is_open(state, slot))
+            .is_some();
+    }
+    crate::zones::first_free_zone(state, card.owner, Row::Units).is_some()
+}
+
+/// I31: a discarded flag card whose cast is owed, with what a settled state cannot show.
+#[derive(Clone, Debug)]
+struct OwedCast {
+    owner: PlayerId,
+    /// A later event cast the card or moved it on, so its entry ran (or it left the graveyard).
+    moved: bool,
+    /// An event after the discard may have opened a unit zone (R459), so room at rest says nothing.
+    board_moved: bool,
+}
+
+/// I31: an event that leaves a graveyard card where it lies, or that moves it: names its instances.
+fn discard_moved_ids(event: &GameEvent) -> Vec<&str> {
+    match event {
+        GameEvent::CardPlayed {
+            instance_id,
+            former_id,
+            ..
+        }
+        | GameEvent::Summoned {
+            instance_id,
+            former_id,
+            ..
+        }
+        | GameEvent::ControlChanged {
+            instance_id,
+            former_id,
+            ..
+        } => former_id
+            .iter()
+            .map(String::as_str)
+            .chain([instance_id.as_str()])
+            .collect(),
+        GameEvent::CardAnnounced { instance_id, .. }
+        | GameEvent::AddedToHand { instance_id, .. }
+        | GameEvent::ShuffledIn { instance_id, .. }
+        | GameEvent::Stolen { instance_id, .. }
+        | GameEvent::Exiled { instance_id, .. }
+        | GameEvent::Bounced { instance_id, .. }
+        | GameEvent::Countered { instance_id, .. }
+        | GameEvent::Flickered { instance_id, .. }
+        | GameEvent::Transformed { instance_id, .. } => vec![instance_id.as_str()],
+        _ => Vec::new(),
+    }
+}
+
+/// I31: an event that cannot open a unit zone; every other kind may have (a death, a bounce, an unlock).
+fn discard_board_quiet(event: &GameEvent) -> bool {
+    matches!(
+        event,
+        GameEvent::CardPlayed { .. }
+            | GameEvent::CardResolved { .. }
+            | GameEvent::CardAnnounced { .. }
+            | GameEvent::Discarded { .. }
+            | GameEvent::EnteredGraveyard { .. }
+            | GameEvent::Drawn { .. }
+            | GameEvent::AddedToHand { .. }
+            | GameEvent::ShuffledIn { .. }
+            | GameEvent::Buffed { .. }
+            | GameEvent::KeywordGranted { .. }
+            | GameEvent::CounterChanged { .. }
+            | GameEvent::CostChanged { .. }
+            | GameEvent::ModifierChanged { .. }
+            | GameEvent::ManaChanged { .. }
+            | GameEvent::ManaSpent { .. }
+            | GameEvent::HookResolving { .. }
+            | GameEvent::Damage { .. }
+            | GameEvent::HealthLost { .. }
+            | GameEvent::Healed { .. }
+            | GameEvent::DivineShieldLost { .. }
+            | GameEvent::DamageAbsorbed { .. }
+            | GameEvent::DamageNullified { .. }
+            | GameEvent::ArmorGained { .. }
+            | GameEvent::ArmorWorn { .. }
+            | GameEvent::Fatigue { .. }
+            | GameEvent::Burned { .. }
+            | GameEvent::PromptOpened { .. }
+            | GameEvent::PromptAnswered { .. }
+            | GameEvent::Summoned { .. }
+            | GameEvent::Emoted { .. }
+    )
+}
+
+/// Whether the settled `card` still owes the cast its entry must have run (R5865010): in its discarder's
+/// graveyard with its flag, no token (R11), not barred (R2533000), a Unit's room (R459) read only while
+/// nothing could have changed it since the discard.
+fn discard_still_owed(state: &GameState, card: &CardInstance, owed: &OwedCast) -> bool {
+    matches!(&card.zone, Zone::Graveyard { player } if *player == owed.owner)
+        && card.owner == owed.owner
         && crate::discard_cast::casts_on_discard(state, card)
         && !crate::zones::is_unit_token(state, card)
-        && !crate::state::barred_from_play(state, card.owner, card)
+        && !crate::state::barred_from_play(state, owed.owner, card)
         && (crate::faces::card_type_of(state, card) != CardType::Unit
-            || crate::zones::first_free_zone(state, card.owner, Row::Units).is_some())
-        && crate::random_cast::may_cast_now(state, card.owner)
-}
-
-/// I31 (R5865010): every discarded Cast on Discard owes its free cast: settled states only, keyed
-/// by instance id off `cardPlayed` with the deck-cast marker (R3920001).
-pub fn discard_cast_findings(events: &[GameEvent], state: &GameState) -> Vec<String> {
-    let mut cast_at: IndexMap<&str, Vec<usize>> = IndexMap::new();
-    for (index, event) in events.iter().enumerate() {
-        if let GameEvent::CardPlayed {
-            instance_id,
-            on_draw: Some(true),
-            ..
-        } = event
-        {
-            cast_at.entry(instance_id.as_str()).or_default().push(index);
-        }
-    }
-    let discards: Vec<(usize, &str, PlayerId, &str)> = events
-        .iter()
-        .enumerate()
-        .filter_map(|(index, event)| match event {
-            GameEvent::Discarded {
-                instance_id,
-                owner,
-                def_id,
-                ..
-            } => Some((index, instance_id.as_str(), *owner, def_id.as_str())),
-            _ => None,
-        })
-        .collect();
-    let mut found: Vec<String> = Vec::new();
-    let mut flag_discards: i32 = 0;
-    for (index, instance_id, owner, def_id) in discards.iter().copied() {
-        if !discard_flag(state, instance_id, def_id) {
-            continue;
-        }
-        let past_cap = flag_discards >= crate::config::CAST_ON_DISCARD_ACTION_CAP;
-        flag_discards += 1;
-        if past_cap {
-            continue;
-        }
-        let Some(card) = find_instance(state, instance_id) else {
-            continue;
-        };
-        if card.owner != owner || !discard_still_owed(state, card) {
-            continue;
-        }
-        let cast_later = cast_at
-            .get(instance_id)
-            .is_some_and(|at| at.iter().any(|cast| *cast > index));
-        if !cast_later {
-            found.push(format!(
-                "I31 missing discard cast: {} discarded on turn {} still sits in {}'s graveyard with its flag, room, an unbarred owner and cap headroom, but no later cardPlayed carries the deck-cast marker (R5865010, R3920001)",
-                name_of(card),
-                state.turn,
-                owner,
-            ));
-        }
-    }
-    found
+            || (!owed.board_moved && discard_room(state, card)))
 }
 
 /// I13 for one seat and state (§10.8, R979000, R1571000, R2975000): while it may act (R979000), each hand
@@ -5196,8 +5237,10 @@ pub struct InvariantMonitor {
     immutable_step: Option<ImmutableStep>,
     /// I29: the cards lying on a unit zone as the step began, noted and taken as `slumber_step` is.
     lying_step: Option<LyingStep>,
-    /// I31: discards with no cast seen yet, paired across windows (R5865010).
-    discard_cast_owed: IndexSet<String>,
+    /// I31: discards with no cast seen yet, paired across windows until a settled state judges them (R5865010).
+    discard_cast_owed: IndexMap<String, OwedCast>,
+    /// I31: the casts begun since the last settled state, which a R452 chain's cap needs (20) to refuse one.
+    discard_casts_begun: i32,
 }
 
 /// I9: a zone a `cardAnnounced` named.
@@ -5292,7 +5335,8 @@ impl InvariantMonitor {
             immune_step: None,
             immutable_step: None,
             lying_step: None,
-            discard_cast_owed: IndexSet::new(),
+            discard_cast_owed: IndexMap::new(),
+            discard_casts_begun: 0,
         }
     }
 
@@ -6102,86 +6146,92 @@ impl InvariantMonitor {
         found
     }
 
-    /// I31's cross-window shadow: pairs discards with later casts by instance id (R5865010).
+    /// I31 (R5865010): pairs each flag discard with its cast by instance id (a Trap's cast sets it face down
+    /// under a new one, `formerId`, R227), across windows, and judges what is owed once the state settles.
     fn discard_cast_step(&mut self, events: &[GameEvent], state: &GameState) -> Vec<String> {
-        let discards: Vec<(usize, &str, &str)> = events
-            .iter()
-            .enumerate()
-            .filter_map(|(index, event)| match event {
-                GameEvent::Discarded {
-                    instance_id, def_id, ..
-                } => Some((index, instance_id.as_str(), def_id.as_str())),
-                _ => None,
-            })
-            .collect();
         let mut found: Vec<String> = Vec::new();
-        for (index, event) in events.iter().enumerate() {
+        let mut window_discards: i32 = 0;
+        for event in events {
+            if matches!(event, GameEvent::CardAnnounced { .. }) {
+                self.discard_casts_begun += 1;
+            }
             if let GameEvent::CardPlayed {
                 instance_id,
+                former_id,
                 def_id,
                 on_draw: Some(true),
                 ..
             } = event
             {
-                let discarded_before = discards
-                    .iter()
-                    .any(|(at, id, _)| *id == instance_id.as_str() && *at < index);
-                if discarded_before || self.discard_cast_owed.contains(instance_id.as_str()) {
-                    continue;
-                }
-                if !discard_flag(state, instance_id, def_id) || draw_flag(state, instance_id, def_id) {
-                    continue;
-                }
-                let label = find_instance(state, instance_id)
-                    .map_or_else(|| format!("{instance_id} ({def_id})"), name_of);
-                found.push(format!(
-                    "I31 unowed discard cast: {label} cast with the deck-cast marker on turn {} with no discard of it before (R5865010, R3920001)",
-                    state.turn,
-                ));
-            }
-        }
-        let mut flag_discards: i32 = 0;
-        for (_, instance_id, def_id) in discards.iter().copied() {
-            if !discard_flag(state, instance_id, def_id) {
-                continue;
-            }
-            if flag_discards >= crate::config::CAST_ON_DISCARD_ACTION_CAP {
-                continue;
-            }
-            flag_discards += 1;
-            self.discard_cast_owed.insert(instance_id.to_string());
-        }
-        for event in events {
-            if let GameEvent::CardPlayed {
-                instance_id,
-                on_draw: Some(true),
-                ..
-            } = event
-            {
-                self.discard_cast_owed.swap_remove(instance_id.as_str());
-            }
-        }
-        if state.result.is_none() && state.pending.is_none() && state.mulligan.is_none() {
-            let in_window: IndexSet<&str> = discards.iter().map(|(_, id, _)| *id).collect();
-            let mut missing: Vec<String> = Vec::new();
-            self.discard_cast_owed.retain(|id| {
-                let Some(card) = find_instance(state, id) else {
-                    return false;
-                };
-                if !discard_still_owed(state, card) {
-                    return false;
-                }
-                if !in_window.contains(id.as_str()) {
-                    missing.push(format!(
-                        "I31 missing discard cast: {} still sits in {}'s graveyard with its flag, room, an unbarred owner and cap headroom on turn {}, owed by an earlier window's discard, but no window's cardPlayed carries the deck-cast marker (R5865010, R3920001)",
-                        name_of(card),
-                        card.owner,
+                let paired = [Some(instance_id), former_id.as_ref()]
+                    .into_iter()
+                    .flatten()
+                    .any(|id| self.discard_cast_owed.contains_key(id.as_str()));
+                if !paired
+                    && discard_flag(state, instance_id, def_id)
+                    && !draw_flag(state, instance_id, def_id)
+                {
+                    let label = find_instance(state, instance_id)
+                        .map_or_else(|| format!("{instance_id} ({def_id})"), name_of);
+                    found.push(format!(
+                        "I31 unowed discard cast: {label} cast with the deck-cast marker on turn {} with no discard of it before (R5865010, R3920001)",
                         state.turn,
                     ));
                 }
-                true
-            });
-            found.extend(missing);
+            }
+            for id in discard_moved_ids(event) {
+                if let Some(owed) = self.discard_cast_owed.get_mut(id) {
+                    owed.moved = true;
+                }
+            }
+            if !discard_board_quiet(event) {
+                for owed in self.discard_cast_owed.values_mut() {
+                    owed.board_moved = true;
+                }
+            }
+            if let GameEvent::Discarded {
+                instance_id,
+                def_id,
+                owner,
+                ..
+            } = event
+            {
+                // A flag the card no longer shows (it moved on, a Trap set under a new id) still pairs its cast.
+                if discard_flag(state, instance_id, def_id) {
+                    window_discards += 1;
+                    if window_discards > crate::config::CAST_ON_DISCARD_ACTION_CAP {
+                        continue;
+                    }
+                }
+                self.discard_cast_owed.insert(
+                    instance_id.clone(),
+                    OwedCast {
+                        owner: *owner,
+                        moved: false,
+                        board_moved: false,
+                    },
+                );
+            }
+        }
+        if state.result.is_none() && state.pending.is_none() && state.mulligan.is_none() {
+            // R452: a chain's cap refuses a cast only after RANDOM_CAST_CHAIN_CAP casts began in it, and a
+            // refusal leaves no event.
+            let chain_cap = self.discard_casts_begun >= crate::config::RANDOM_CAST_CHAIN_CAP;
+            for (id, owed) in std::mem::take(&mut self.discard_cast_owed) {
+                let Some(card) = find_instance(state, &id) else {
+                    continue;
+                };
+                if chain_cap || owed.moved || !discard_still_owed(state, card, &owed) {
+                    continue;
+                }
+                found.push(format!(
+                    "I31 missing discard cast: {} discarded to {}'s graveyard still sits there on turn {} with its flag, room, an unbarred owner and cap headroom, but no cast of it carries the deck-cast marker (R5865010, R3920001)",
+                    name_of(card),
+                    owed.owner,
+                    state.turn,
+                ));
+            }
+            self.discard_casts_begun = 0;
         }
         found
     }
@@ -8054,6 +8104,7 @@ mod tests {
         state.players[PlayerId::P1].units[0] = Some(vec![field_unit]);
         let events = [
             i31_discarded(&spell, I31_SPELL, PlayerId::P1),
+            i31_announced(PlayerId::P1, &spell, I31_SPELL),
             i31_cast(PlayerId::P1, &spell, I31_SPELL, Some(true)),
             i31_discarded(&unit, I31_UNIT, PlayerId::P1),
             i31_cast(PlayerId::P1, &unit, I31_UNIT, Some(true)),
@@ -8094,20 +8145,100 @@ mod tests {
         assert_eq!(i31_after(&events, &state), Vec::<String>::new());
     }
 
+    fn i31_announced(player: PlayerId, id: &str, def_id: &str) -> GameEvent {
+        GameEvent::CardAnnounced {
+            player,
+            instance_id: id.to_string(),
+            def_id: def_id.to_string(),
+            card_type: CardType::Spell,
+            cost_paid: 0,
+            targets: Vec::new(),
+            row: None,
+            lane: None,
+            face_down: None,
+        }
+    }
+
     #[test]
     fn i31_chain_cap_reached_stays() {
         let mut state = i31_state();
-        state.casts_resolving = Some(vec![crate::state::CastMode {
-            instance_id: "i31-chain".to_string(),
-            player: PlayerId::P1,
-            random: true,
-            target_enemies: false,
-            casts: crate::config::RANDOM_CAST_CHAIN_CAP,
-            friends_only: None,
-        }]);
-        assert!(!crate::random_cast::may_cast_now(&state, PlayerId::P1));
         let id = i31_graveyard_card(&mut state, PlayerId::P1, I31_SPELL, true);
-        let events = [i31_discarded(&id, I31_SPELL, PlayerId::P1)];
+        let chain = |casts: i32| -> Vec<GameEvent> {
+            (0..casts)
+                .map(|at| i31_announced(PlayerId::P1, &format!("i31-chain-{at}"), I31_SPELL))
+                .collect()
+        };
+        // R452: a chain refuses a cast only after RANDOM_CAST_CHAIN_CAP began in it, and a refusal leaves no event.
+        let mut short = chain(crate::config::RANDOM_CAST_CHAIN_CAP - 1);
+        short.push(i31_discarded(&id, I31_SPELL, PlayerId::P1));
+        assert_eq!(i31_after(&short, &state).len(), 1);
+        let mut full = chain(crate::config::RANDOM_CAST_CHAIN_CAP);
+        full.push(i31_discarded(&id, I31_SPELL, PlayerId::P1));
+        assert_eq!(i31_after(&full, &state), Vec::<String>::new());
+    }
+
+    #[test]
+    fn i31_unit_room_opened_in_the_action_stays() {
+        let mut state = i31_state();
+        let id = i31_graveyard_card(&mut state, PlayerId::P1, I31_UNIT, true);
+        let destroyed = GameEvent::Destroyed {
+            instance_id: "i31-filler".to_string(),
+            def_id: I31_UNIT.to_string(),
+            owner: PlayerId::P1,
+            controller: PlayerId::P1,
+            attack: 1,
+            max_health: 1,
+            killer_id: None,
+            radiant: None,
+            animated: None,
+            died_as: None,
+            via: None,
+        };
+        // The room stands at rest, but a death after the discard may have opened it after the entry ran.
+        let after = [i31_discarded(&id, I31_UNIT, PlayerId::P1), destroyed.clone()];
+        assert_eq!(i31_after(&after, &state), Vec::<String>::new());
+        let before = [destroyed, i31_discarded(&id, I31_UNIT, PlayerId::P1)];
+        assert_eq!(i31_after(&before, &state).len(), 1);
+    }
+
+    #[test]
+    fn i31_trap_cast_under_a_new_id_pairs_by_former_id() {
+        let mut state = i31_state();
+        let old = i31_graveyard_card(&mut state, PlayerId::P1, I31_SPELL, true);
+        let mut set = crate::state::new_instance(
+            &mut state,
+            I31_SPELL,
+            PlayerId::P1,
+            Zone::Hand { player: PlayerId::P1 },
+        );
+        set.enchantments = Some(vec![Enchantment::CastOnDiscard]);
+        let new = set.id.clone();
+        state.players[PlayerId::P1].hand.push(set);
+        state.players[PlayerId::P1].graveyard.clear();
+        let mut cast = i31_cast(PlayerId::P1, &new, I31_SPELL, Some(true));
+        if let GameEvent::CardPlayed { former_id, .. } = &mut cast {
+            *former_id = Some(old.clone());
+        }
+        let events = [i31_discarded(&old, I31_SPELL, PlayerId::P1), cast];
+        assert_eq!(i31_after(&events, &state), Vec::<String>::new());
+    }
+
+    #[test]
+    fn i31_countered_cast_stays() {
+        let mut state = i31_state();
+        let id = i31_graveyard_card(&mut state, PlayerId::P1, I31_SPELL, true);
+        let events = [
+            i31_discarded(&id, I31_SPELL, PlayerId::P1),
+            i31_announced(PlayerId::P1, &id, I31_SPELL),
+            GameEvent::Countered {
+                player: PlayerId::P1,
+                instance_id: id.clone(),
+                def_id: I31_SPELL.to_string(),
+                by_instance_id: None,
+                to: crate::wire::CounteredTo::Hand,
+            },
+        ];
+        // It is cast and countered, so it never reached a `cardPlayed`; where it lies after is no debt.
         assert_eq!(i31_after(&events, &state), Vec::<String>::new());
     }
 
@@ -8229,6 +8360,6 @@ mod tests {
         let found = i31(monitor.after(&[], &parked));
         assert_eq!(found.len(), 1, "{found:?}");
         assert!(found[0].contains(&owed), "{}", found[0]);
-        assert!(found[0].contains("earlier window"), "{}", found[0]);
+        assert!(found[0].contains("R5865010"), "{}", found[0]);
     }
 }
