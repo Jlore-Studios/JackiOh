@@ -57018,6 +57018,13 @@
         "sha": "94d68075ba5ef6d7aed72cf1313e197989006974",
         "tiers": {}
       }
+    },
+    "8402": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-19T16:28:05Z",
+      "issue": 8395,
+      "kind": "revise"
     }
   },
   "labels_synced": "0aed8839a3551c80",
