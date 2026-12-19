@@ -85870,7 +85870,8 @@
       "2026-12-19T14:58:56Z,claude-7,stream,call,50501772912,3,2026-12-19T19:30:00Z,,,allowed,70,,"
     ],
     "runs": [
-      "2026-12-19T14:54:26Z,50470339539,claude-3,opus,review,8378,hard,interrupted,time budget,178.3,480,122174,30055231,13.6023,64,22,,,1,,fresh,,6,,,"
+      "2026-12-19T14:54:26Z,50470339539,claude-3,opus,review,8378,hard,interrupted,time budget,178.3,480,122174,30055231,13.6023,64,22,,,1,,fresh,,6,,,",
+      "2026-12-19T15:03:34Z,50501772912,claude-7,sonnet+opus,build,8005,medium,blocked,,4.9,14,7811,334331,0.3382,2,3,,,2.4,claude-3,fresh,other,1,,,"
     ]
   },
   "version": 1
