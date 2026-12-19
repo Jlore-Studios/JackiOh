@@ -56468,6 +56468,7 @@
       "queued_at": "2026-12-19T01:15:35Z",
       "run_id": "50424137276",
       "runs_on": "ubuntu-latest",
+      "spot_check_n": 1260,
       "started_at": "2026-12-19T01:16:53Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -83039,9 +83040,33 @@
         "title": "Patch: the prompt picker's option drag and the craft editor's palette drag ride the frame tick",
         "tries": 0,
         "verdict": "clean"
+      },
+      {
+        "approver": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-3",
+          "tier": "strong"
+        },
+        "builder": {
+          "family": "claude",
+          "provider": "claude-3"
+        },
+        "difficulty": "medium",
+        "every": 5,
+        "head": "e30ff49750b801b83c71c9114d08d029f17dfac8",
+        "issue": 8324,
+        "merged_at": "2026-12-19T01:49:19Z",
+        "n": 1260,
+        "pr": 8335,
+        "queued_at": "2026-12-19T01:49:19Z",
+        "sha": "0ff0d4c49a4b2aa90bdb63c2a18bd3a64d820f39",
+        "status": "queued",
+        "title": "Patch: one helper frames the notification rows both writers list",
+        "tries": 0
       }
     ],
-    "count": 1259
+    "count": 1260
   },
   "statistics": {
     "at": "2026-12-19T01:49:07Z"
