@@ -80610,42 +80610,6 @@
     "checks": [
       {
         "approver": {
-          "family": "muse",
-          "model": "muse-spark-1.3-contributor",
-          "provider": "muse-1",
-          "tier": "medium"
-        },
-        "builder": {
-          "family": "muse",
-          "provider": "muse-1"
-        },
-        "difficulty": "medium",
-        "done_at": "2026-12-12T23:49:32Z",
-        "every": 5,
-        "findings": 2,
-        "follow_up": 6875,
-        "head": "89c005e09f150d8ae7dc058edb03cf0d818e544e",
-        "issue": 6857,
-        "merged_at": "2026-12-12T23:37:54Z",
-        "n": 770,
-        "pr": 6863,
-        "queued_at": "2026-12-12T23:37:54Z",
-        "reviewer": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-4",
-          "tier": "strong"
-        },
-        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/49041947906",
-        "sha": "c5c0b49457ca325c70feb694757edb12fb20ecbd",
-        "started_at": "2026-12-12T23:45:59Z",
-        "status": "done",
-        "title": "Patch: a username saved unchanged answers the unchanged verdict, not a changed-since-preview conflict",
-        "tries": 0,
-        "verdict": "findings"
-      },
-      {
-        "approver": {
           "family": "claude",
           "model": "opus",
           "provider": "claude-3",
@@ -84131,7 +84095,10 @@
           "provider": "claude-3"
         },
         "difficulty": "medium",
+        "done_at": "2026-12-19T22:51:45Z",
         "every": 5,
+        "findings": 1,
+        "follow_up": 8419,
         "head": "4c95bf2fae26ef15e0027faff923897bda284dec",
         "issue": 8396,
         "merged_at": "2026-12-19T22:27:44Z",
@@ -84144,12 +84111,13 @@
           "provider": "claude-1",
           "tier": "strong"
         },
-        "run_id": "pending:30e566a3-1797720178",
+        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/50549433503",
         "sha": "d0b37dc541a8789b8c5d93639255354724da956c",
         "started_at": "2026-12-19T22:43:25Z",
-        "status": "queued",
+        "status": "done",
         "title": "Patch: a unit shows its Crit once, summed (Crit 60, not Crit 5, Crit 5, Crit 50)",
-        "tries": 0
+        "tries": 0,
+        "verdict": "findings"
       }
     ],
     "count": 1270
