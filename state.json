@@ -56875,13 +56875,29 @@
         "sha": "f5ea1d03dfa58db161ab04c5cd4176544c496a93",
         "tiers": {}
       }
+    },
+    "8340": {
+      "action": "build",
+      "asks": [],
+      "kind": "build",
+      "live": "building",
+      "owner": "claude-3",
+      "owner_since": "2026-12-19T01:39:16Z",
+      "owner_why": "it took it up",
+      "pending_request": false,
+      "provider": "claude-3",
+      "run_id": "pending:8548dfaa-1797644328",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-19T01:39:16Z",
+      "stop_requested": false,
+      "taken_asks": []
     }
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-19T01:37:14Z",
+    "at": "2026-12-19T01:39:16Z",
     "url": "",
-    "what": "review #8339 on claude-3"
+    "what": "build #8340 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-19T01:25:46Z",
