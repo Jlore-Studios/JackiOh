@@ -48287,6 +48287,15 @@
       },
       "failures": 0,
       "forced": false,
+      "handoff": {
+        "at": "2026-12-19T23:15:00Z",
+        "family": "claude",
+        "kind": "plan",
+        "notes": "# Plan (sonnet, medium)\n\nRating: the change alters the AI's search and its step charges in `crates/ai/src/` (rule 2), so it is hard. The prompt says to stop at once and write no plan.\n\n<!-- bot: {\"difficulty\": \"hard\", \"why\": \"Rule 2 (The AI): each of the eight investigations changes the practice AI's search charges in crates/ai/src/simulate.rs and config.rs, each with a ruling.\"} -->\n\n# Notes\n\n",
+        "provider": "claude-3",
+        "reason": "planned on sonnet",
+        "trail": "- said: Rating: the change alters the AI's search and its step charges in `crates/ai/src/` (rule 2), so it is hard. The prompt says to stop at once and write no plan. <!-- bot: {\"difficulty\": \"hard\", \"why\": \"Rule 2 (The AI): each of the eight investigations changes the practice AI's search charges in crate\u2026"
+      },
       "interruptions": 0,
       "kind": "build",
       "live": "planning",
