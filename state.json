@@ -54221,6 +54221,7 @@
       "action": "review",
       "asks": [],
       "audit_tier": "",
+      "closed_at": "2026-12-19T06:27:38Z",
       "cross_rounds": 1,
       "died": 0,
       "difficulty": "hard",
@@ -54241,6 +54242,7 @@
       "kind": "review",
       "last_findings": [],
       "live": "reviewing",
+      "merged": false,
       "own_review": {
         "claimed_at": "2026-12-19T01:30:25Z",
         "from_run": "50407578798",
