@@ -56690,11 +56690,11 @@
       "action": "build",
       "asks": [],
       "difficulty_by": {
-        "at": "2026-12-19T07:01:29Z",
+        "at": "2026-12-19T07:44:47Z",
         "difficulty": "medium",
         "provider": "claude-7",
-        "tier": "strong",
-        "why": "the after-merge spot-check's follow-up of #8369, a medium change"
+        "tier": "medium",
+        "why": "None of the five hard lines holds: the fix is two switch cases in apps/web/src/net/head.ts plus tests, three files in one app, with no engine, AI, migration or cross-crate change."
       },
       "failures": 0,
       "forced": false,
