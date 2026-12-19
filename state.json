@@ -48361,6 +48361,13 @@
     "8418": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-19T23:24:43Z",
+        "difficulty": "medium",
+        "provider": "claude-3",
+        "tier": "medium",
+        "why": "Tooling only (crates/tools/src/sweep.rs plus two READMEs): no engine, AI decision or search change, one crate, about 3 files, no migration, so none of rules 1-5 holds."
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
