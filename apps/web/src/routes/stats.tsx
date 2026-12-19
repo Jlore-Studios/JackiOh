@@ -18,7 +18,8 @@
 // R7324000: a dev account also gets the Experimental tab, Decisiveness, Win rate and an Advanced disclosure for the
 // rest (R1994000's games panel among them). R7324001: every card shows its AI competence,
 // R8228000: and so does every Experimental row. The
-// Cards tab's Advanced Tokens group (R8229000) hides, adds or lists alone the cards made during a game. The page's one-of choices are
+// Cards tab's Advanced Tokens group (R8229000) hides, adds or lists alone the cards made during a game; R8230000: so does
+// Experimental's on Major patch running, Historical and Versions, its tokens' rows the server's marked ones. The page's one-of choices are
 // Segmented groups (R3324003) and its on/off controls switches (R7324002). The card drill-down shows the faces (a full-art card's still Epic while
 // the Full-art cards setting is on, R3011000), patch history, turn curve and co-played synergy. R3838000: its
 // "Show card text" button, the Almanac's, prints every face's words, no full art (cardText.tsx). R3887000: the
@@ -1174,6 +1175,19 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
     setKeywordFilter("");
     setTraitFilter(NO_TRAITS);
   };
+  // R8229000, R8230000: an empty list's words, the Cards tab's and Experimental's alike: the shared filters', or under
+  // Only the tokens' own.
+  const tokensEmpty: ReactNode =
+    tokensMode !== "only" ? (
+      <FilteredEmpty filtered={filtered} onClear={clearFilters} />
+    ) : filtered ? (
+      <EmptyState
+        text={t("No tokens or created cards match the selected filters.")}
+        action={{ label: t("Clear filters"), onPress: clearFilters, testId: statsTestid.clearFilters }}
+      />
+    ) : (
+      <EmptyState text={t("No token or created card has games on this patch yet.")} />
+    );
   const resetAdvanced = (): void => {
     setKeywordFilter("");
     setMode(DEFAULT_MODE);
@@ -1776,10 +1790,23 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
   // patch running reads the cut table, Historical and the other views the whole one.
   const experimentalData = majorRunning ? majorData : versionsData;
   const experimentalError = majorRunning ? majorError : versionsError;
-  const running = useMemo(
-    () => (experimentalData ? runningRows(rowsInput, experimentalData.versions) : []),
-    [rowsInput, experimentalData],
+  // R8230000: under the Tokens group, the deck cards' rows, the tokens' (each a Created card the Cards tab's Show lists,
+  // on the server's marked play versions, so a deck card's Created copy adds none) or both; an older server's
+  // unmarked rows are deck cards'.
+  const tokensJoined = useCallback(
+    <Row,>(join: (cards: readonly CardRow[], versions: readonly PublicPlayVersion[]) => Row[], versions: readonly PublicPlayVersion[]): Row[] => {
+      const deck = tokensMode === "only" ? [] : join(rowsInput, versions.filter((version) => version.token !== true));
+      const made = tokensMode === "hide" ? [] : join(tokenRows, versions.filter((version) => version.token === true));
+      return [...deck, ...made];
+    },
+    [tokensMode, rowsInput, tokenRows],
   );
+  const running = useMemo(
+    () => (experimentalData ? tokensJoined(runningRows, experimentalData.versions) : []),
+    [tokensJoined, experimentalData],
+  );
+  // R8230000: the header's typical Decisiveness, the token rows' field's while only tokens are listed.
+  const experimentalTypical = tokensMode === "only" ? experimentalData?.createdDecisiveness : experimentalData?.decisiveness;
 
   // R4680000: each old version's definition, from its catalog once a row on screen or its drill-down asks for it; a
   // live one's is the catalog's own.
@@ -1804,12 +1831,16 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
   const versionsShown = useMemo(
     () =>
       versionsData
-        ? versionRows(rowsInput, versionsData.versions, pastOnly, (version) => {
-            const read = readVersion(version);
-            return read === undefined ? undefined : (read?.def ?? null);
-          })
+        ? tokensJoined(
+            (cards, versions) =>
+              versionRows(cards, versions, pastOnly, (version) => {
+                const read = readVersion(version);
+                return read === undefined ? undefined : (read?.def ?? null);
+              }),
+            versionsData.versions,
+          )
         : [],
-    [rowsInput, versionsData, pastOnly, readVersion],
+    [tokensJoined, versionsData, pastOnly, readVersion],
   );
   // R4681001: whether the Hall of Fame's four lists are all empty.
   const hallEmpty =
@@ -2119,13 +2150,13 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
           </div>
         </div>
 
-        {shown === "cards" && (
+        {shown !== "hall" && (
           <div className="stats-advanced-group">
             <span className="stats-sort-label" aria-hidden="true">
               {t("Tokens")}
             </span>
             <div className="stats-advanced-controls">
-              {/* R8229000: the cards made during a game, hidden, with the deck cards or alone */}
+              {/* R8229000: the cards made during a game, hidden, with the deck cards or alone; R8230000: Experimental's too */}
               <Segmented
                 label={t("Tokens")}
                 className="stats-segmented"
@@ -2392,16 +2423,7 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
                 onRetry={() => setCardStatsAttempt((n) => n + 1)}
               />
             ) : listedCards.length === 0 ? (
-              tokensMode !== "only" ? (
-                <FilteredEmpty filtered={filtered} onClear={clearFilters} />
-              ) : filtered ? (
-                <EmptyState
-                  text={t("No tokens or created cards match the selected filters.")}
-                  action={{ label: t("Clear filters"), onPress: clearFilters, testId: statsTestid.clearFilters }}
-                />
-              ) : (
-                <EmptyState text={t("No token or created card has games on this patch yet.")} />
-              )
+              tokensEmpty
             ) : view === "grid" ? (
               <ul className={`stats-grid${plain.shown ? " stats-grid--plain" : ""}`} data-testid={statsTestid.cardsGrid}>
                 {listedCards.map((card) => {
@@ -3029,7 +3051,7 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
                     <Skeleton variant={view === "grid" ? "grid" : "table"} label={t("Loading card statistics…")} />
                   </>
                 ) : (experimentalView === "versions" ? versionsShown : running).length === 0 ? (
-                  <FilteredEmpty filtered={filtered} onClear={clearFilters} />
+                  tokensEmpty
                 ) : experimentalView === "versions" ? (
                   <RunningPanel
                     kind="versions"
@@ -3039,7 +3061,7 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
                     view={view}
                     showRanges={showRanges}
                     band={experimentalData}
-                    typical={experimentalData.decisiveness}
+                    typical={experimentalTypical}
                     labeledBy="stats-tab-experimental"
                     nameOf={shownName}
                     faceOf={versionFaceOf}
@@ -3058,7 +3080,7 @@ function StatsPage({ cardText }: { cardText: CardText }): ReactElement {
                     view={view}
                     showRanges={showRanges}
                     band={experimentalData}
-                    typical={experimentalData.decisiveness}
+                    typical={experimentalTypical}
                     labeledBy="stats-tab-experimental"
                     nameOf={shownName}
                     faceOf={gridFaceOf}

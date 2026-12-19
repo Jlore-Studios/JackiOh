@@ -85,7 +85,7 @@ pub use patch_history::{
     FACE_FIELDS, PLAY_VERSION_QUIET_FIELDS, PRE_TIER_MAJORS, TEXT_OR_NUMBER_FIELDS, WORDING_FIELDS,
     card_change_totals, change_totals_since, deck_play_versions, patch_balance_lines, patch_history,
     patch_history_of, patch_ship_dates, play_versions, play_versions_of, text_or_number_changes,
-    text_or_number_changes_of,
+    text_or_number_changes_of, token_play_versions,
 };
 
 pub use query::*;

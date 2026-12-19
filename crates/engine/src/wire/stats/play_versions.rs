@@ -12,7 +12,9 @@
 //! Rows also carry: R4678001, the patches reached (`patch_windows`, R1973002); R5033000, the first version's
 //! ship position; R5037000, Win rate (R3185000) and Play rate (R3950000) as summed tallies; R5035000, the
 //! iteration label, R5479000 with a sort key; R5036000, Decisiveness (R4552001) against one baseline.
-//! R5040000: `major_line_versions` cuts them to the newest major's line.
+//! R5040000: `major_line_versions` cuts them to the newest major's line. R8230000: the tokens' play versions
+//! follow the deck cards', each read from its Created tallies against a Created field of their own; none
+//! moves a deck card's row.
 
 use indexmap::{IndexMap, IndexSet};
 use serde::{Deserialize, Serialize};
@@ -21,8 +23,9 @@ use super::window::{Part, PatchStep, PatchTier, part_of, patch_windows, versions
 use super::{
     CardStats, CardTier, CreatedStats, DECIMALS, DecisivenessRow, GameMode, GameSource, ModeFilter,
     NO_FIGURE, PilotFilter, StatsField, StatsTotals, SwingRows, SwingTally, Tally, add_created, add_stats,
-    add_swing_rows, adjusted_interval, adjusted_win_rate, decisiveness_rows, format_decisiveness,
-    held_adjusted, percent, play_rate, seen, stats_field, swing_baseline, tier_of, to_fixed, win_rate,
+    add_swing_rows, adjusted_interval, adjusted_win_rate, created_adjusted, created_field,
+    decisiveness_rows_with_created, format_decisiveness, held_adjusted, percent, play_rate, seen,
+    stats_field, swing_baseline, tier_of, to_fixed, win_rate,
 };
 use crate::catalog::RULE_MADE_DEF_IDS;
 use crate::config::{PERCENT, PUBLIC_STATS_MIN_LIVE_GAMES, TIER_BAND_HIGH, TIER_BAND_LOW};
@@ -94,6 +97,9 @@ impl PlayVersion {
 pub struct PlayVersionQuery<'a> {
     /// The play versions, in table order.
     pub versions: &'a [PlayVersion],
+    /// R8230000: the tokens' play versions, after `versions`, read from their Created tallies against their
+    /// own Created field; none moves a row of `versions`.
+    pub tokens: &'a [PlayVersion],
     /// R4678001: every shipped version in order, whose windows `patches` counts.
     pub history: &'a [PatchStep],
     /// A live record's seats (R807000); a development record counts both (R378).
@@ -140,6 +146,8 @@ pub struct PlayVersionFigures {
     pub win_rate: Option<f64>,
     /// R5037000: played over seen (R3950000), rule-made used over made (R3070000); `None` if unseen, not 0%.
     pub play_rate: Option<f64>,
+    /// R8230000: a token's play version (`PlayVersionQuery::tokens`), read as a Created card.
+    pub token: bool,
 }
 
 /// R4675001: every play version's figures, field and band.
@@ -152,6 +160,8 @@ pub struct PlayVersionTable {
     pub band_high: f64,
     /// R5036000: the typical Decisiveness (R4552001's `m`), for the tooltip.
     pub decisiveness: f64,
+    /// R8230000: the token rows' typical Decisiveness, read as Created cards' (R4552002).
+    pub created_decisiveness: f64,
     pub min_sample: i64,
     pub versions: Vec<PlayVersionFigures>,
 }
@@ -299,7 +309,24 @@ pub fn play_version_figures(totals: &StatsTotals, query: &PlayVersionQuery) -> P
         .map(|(version, sum)| sum.swing_row(&version.card, &empty))
         .collect();
     let baseline = swing_baseline(&counted_swing_rows(totals, query.versions, &sums, query.mode));
-    let (decisive_field, decisive) = decisiveness_rows(&rows, &baseline);
+    // R8230000: the tokens' spans, read as Created cards against their own fields, on the deck rows'
+    // baseline; the deck rows' field and figures are read as without them.
+    let token_sums: Vec<Summed> = query
+        .tokens
+        .iter()
+        .map(|version| summed(version, &parts))
+        .collect();
+    let token_rows: Vec<(&str, &SwingTally)> = query
+        .tokens
+        .iter()
+        .zip(&token_sums)
+        .map(|(version, sum)| {
+            let tally = sum.created.as_ref().map_or(&empty, |created| &created.swing);
+            (version.card.as_str(), tally)
+        })
+        .collect();
+    let decisive = decisiveness_rows_with_created(&rows, &token_rows, &baseline);
+    let made_field = created_field(token_sums.iter().filter_map(|sum| sum.created.as_ref()), &field);
     // R4678001: each version's window (R1973002).
     let windows = patch_windows(
         query.history,
@@ -323,11 +350,27 @@ pub fn play_version_figures(totals: &StatsTotals, query: &PlayVersionQuery) -> P
         .enumerate()
         .map(|(index, step)| (step.version.as_str(), index))
         .collect();
+    let tokens =
+        query
+            .tokens
+            .iter()
+            .zip(&token_sums)
+            .zip(&decisive.created)
+            .map(|((version, sum), decisiveness)| {
+                token_figures_of(
+                    version,
+                    sum,
+                    (&made_field, &field),
+                    query,
+                    (&window_of, &position_of),
+                    *decisiveness,
+                )
+            });
     let versions = query
         .versions
         .iter()
         .zip(&sums)
-        .zip(&decisive)
+        .zip(&decisive.read)
         .map(|((version, sum), decisiveness)| {
             figures_of(
                 version,
@@ -339,12 +382,14 @@ pub fn play_version_figures(totals: &StatsTotals, query: &PlayVersionQuery) -> P
                 *decisiveness,
             )
         })
+        .chain(tokens)
         .collect();
     PlayVersionTable {
         field,
         band_low: TIER_BAND_LOW,
         band_high: TIER_BAND_HIGH,
-        decisiveness: decisive_field.typical,
+        decisiveness: decisive.field.typical,
+        created_decisiveness: decisive.created_field.typical,
         min_sample: query.min_sample,
         versions,
     }
@@ -461,6 +506,52 @@ fn figures_of(
         has_enough_games,
         win_rate: rate,
         play_rate: played,
+        token: false,
+    }
+}
+
+/// R8230000: a token's row, as `get_cards` reads a Created card (R2089000, R3070000, R4082000): its games,
+/// win rate and adjusted win rate the seats that made one over the span, against `fields`' Created field
+/// (`created_field`), or the deck rows' for one a rule makes; its play rate the made seats that used one.
+fn token_figures_of(
+    version: &PlayVersion,
+    sum: &Summed,
+    (created, deck): (&StatsField, &StatsField),
+    query: &PlayVersionQuery,
+    (window_of, position_of): (&IndexMap<&str, usize>, &IndexMap<&str, usize>),
+    decisiveness: Option<f64>,
+) -> PlayVersionFigures {
+    let made = sum.created.as_ref().map(CreatedStats::made).unwrap_or_default();
+    let games = i64::from(made.games);
+    let has_enough_games = games >= query.min_sample;
+    let adjusted = sum
+        .created
+        .as_ref()
+        .and_then(|stats| created_adjusted(stats, created, deck));
+    let tier = adjusted
+        .filter(|_| has_enough_games)
+        .map(|(rate, (low, high))| tier_of(rate, low, high));
+    PlayVersionFigures {
+        id: version.id.clone(),
+        card: version.card.clone(),
+        name: version.name.clone(),
+        first: version.first().to_string(),
+        last: version.last().to_string(),
+        live: version.live,
+        iteration: version.iteration_label(),
+        iteration_sort: version.iteration_sort_key(),
+        patches: patches_of(version, window_of),
+        first_shipped: position_of.get(version.first()).copied(),
+        games,
+        adjusted_win_rate: adjusted.map(|(rate, _)| rate),
+        adjusted_low: adjusted.map(|(_, (low, _))| low),
+        adjusted_high: adjusted.map(|(_, (_, high))| high),
+        decisiveness: decisiveness.filter(|_| has_enough_games),
+        tier,
+        has_enough_games,
+        win_rate: win_rate(&made),
+        play_rate: play_rate(sum.stats.as_ref(), sum.created.as_ref(), Some(&made)),
+        token: true,
     }
 }
 
@@ -516,7 +607,9 @@ pub fn format_play_versions(table: &PlayVersionTable) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::config::{DECISIVENESS_PRIOR_CENTER, DORMANT_STARSHIP_DEF_ID};
+    use crate::config::{
+        ADJUSTED_FIELD_MIN_CARDS, COIN_DEF_ID, DECISIVENESS_PRIOR_CENTER, DORMANT_STARSHIP_DEF_ID,
+    };
     use crate::wire::catalog_types::{PerPlayer, PlayerId};
     use crate::wire::events::{GameOverReason, Winner};
     use crate::wire::stats::{
@@ -612,6 +705,7 @@ mod tests {
     fn query(versions: &[PlayVersion], min_sample: i64) -> PlayVersionQuery<'_> {
         PlayVersionQuery {
             versions,
+            tokens: &[],
             history: &[],
             live_pilot: PilotFilter::Unified,
             mode: ModeFilter::All,
@@ -1463,6 +1557,274 @@ mod tests {
         assert_eq!(
             rows.into_iter().map(|(_, label)| label).collect::<Vec<_>>(),
             ["v1", "v1b", "v1z", "v1aa", "v2", "v10"]
+        );
+    }
+
+    /// R8230000: `token`'s id, the `n`th of the tokens below.
+    fn token_id(n: usize) -> String {
+        format!("core-t-{n:02}")
+    }
+
+    /// R8230000: `swung`, p1 making `token` and, when `used`, playing it turn one.
+    fn made(id: &str, patch: &str, won: bool, token: &str, used: bool, evals: [i64; 2]) -> GameRecord {
+        let mut record = swung(id, patch, &[A, B], won, &[A], evals);
+        let p1 = &mut record.game.seats.p1;
+        if used {
+            let copy = vec![CreatedUse {
+                card: token.to_string(),
+                turn: 1,
+                radiant: false,
+                variant: None,
+                source: None,
+            }];
+            p1.created_used = Some(copy.clone());
+            p1.created_played = Some(copy);
+        } else {
+            p1.created_unused = Some(vec![token.to_string()]);
+        }
+        record
+    }
+
+    /// R8230000: `ADJUSTED_FIELD_MIN_CARDS` tokens on v2, the first spanning v1 too, `extra` after them; each
+    /// made in a few games, won and used unevenly, so the Created field differs from the deck field.
+    fn token_games(extra: &[&str]) -> (Vec<PlayVersion>, Vec<GameRecord>) {
+        let mut ids: Vec<String> = (0..ADJUSTED_FIELD_MIN_CARDS).map(token_id).collect();
+        ids.extend(extra.iter().map(|id| id.to_string()));
+        let mut versions = Vec::new();
+        let mut records = Vec::new();
+        for (n, token) in ids.iter().enumerate() {
+            let span: &[&str] = if n == 0 { &["v1", "v2"] } else { &["v2"] };
+            versions.push(version(token, span, true));
+            for game in 0..(3 + n % 4) {
+                let won = (n + game) % 3 != 0;
+                let eval = i64::try_from((n * 7 + game * 13) % 40).unwrap_or(0) * 1_000 - 20_000;
+                records.push(made(
+                    &format!("{token}:{game}"),
+                    span[game % span.len()],
+                    won,
+                    token,
+                    game % 2 == 0,
+                    [eval, -eval / 2],
+                ));
+            }
+        }
+        (versions, records)
+    }
+
+    /// R8230000: deck rows A and B over v1 and v2, beside the tokens' games.
+    fn deck_rows() -> (Vec<PlayVersion>, Vec<GameRecord>) {
+        let versions = vec![version(A, &["v1", "v2"], true), version(B, &["v2"], true)];
+        let records = vec![
+            swung("d1", "v1", &[A, B], true, &[A], [0, 30_000]),
+            swung("d2", "v2", &[A, B], false, &[B], [0, -20_000]),
+            swung("d3", "v2", &[A, B], true, &[A, B], [5_000, 10_000]),
+        ];
+        (versions, records)
+    }
+
+    fn created_of(records: &[GameRecord], token: &str) -> CreatedStats {
+        card_stats_of(&folded(records), &all())
+            .created
+            .into_iter()
+            .find(|row| row.card == token)
+            .expect("a seat made one")
+    }
+
+    #[test]
+    fn r8230000_a_token_reads_its_created_tallies_against_the_created_field() {
+        let (deck, deck_games) = deck_rows();
+        let (tokens, token_games) = token_games(&[]);
+        let records = [&deck_games[..], &token_games].concat();
+        let totals = folded(&records);
+        let table = play_version_figures(
+            &totals,
+            &PlayVersionQuery {
+                tokens: &tokens,
+                ..query(&deck, 1)
+            },
+        );
+        assert_eq!(table.versions.len(), deck.len() + tokens.len());
+        assert!(table.versions[..deck.len()].iter().all(|row| !row.token));
+        let token_rows = &table.versions[deck.len()..];
+        assert_eq!(
+            token_rows.iter().map(|row| row.id.as_str()).collect::<Vec<_>>(),
+            ids(&tokens)
+        );
+        let created: Vec<CreatedStats> = tokens
+            .iter()
+            .map(|version| created_of(&records, &version.card))
+            .collect();
+        let field = created_field(&created, &table.field);
+        assert_eq!(field.cards, ADJUSTED_FIELD_MIN_CARDS);
+        assert_ne!(field.baseline, table.field.baseline);
+        // The first token's span reaches v1's games too.
+        assert!(created[0].made().games > created_of(&token_games[1..], &tokens[0].card).made().games);
+        let empty = SwingTally::default();
+        let held_deck: Vec<CardStats> = deck
+            .iter()
+            .map(|version| by_hand(&records, &version.card))
+            .collect();
+        let swing = swing_report(
+            deck.iter()
+                .zip(&held_deck)
+                .map(|(version, held)| (version.card.as_str(), held.swing.or(&empty))),
+            created.iter().map(|stats| (stats.card.as_str(), &stats.swing)),
+            &swing_baseline(&swing_rows_of(&totals, &all())),
+        );
+        for (row, stats) in token_rows.iter().zip(&created) {
+            let made = stats.made();
+            assert!(row.token, "{}", row.id);
+            assert_eq!(row.games, i64::from(made.games), "{}", row.id);
+            assert_eq!(row.win_rate, win_rate(&made), "{}", row.id);
+            assert_eq!(
+                row.play_rate,
+                play_rate(None, Some(stats), Some(&made)),
+                "{}",
+                row.id
+            );
+            let adjusted = created_adjusted(stats, &field, &table.field);
+            assert_eq!(
+                row.adjusted_win_rate,
+                adjusted.map(|(rate, _)| rate),
+                "{}",
+                row.id
+            );
+            assert_eq!(
+                (row.adjusted_low, row.adjusted_high),
+                (
+                    adjusted.map(|(_, (low, _))| low),
+                    adjusted.map(|(_, (_, high))| high)
+                )
+            );
+            assert_ne!(adjusted, held_adjusted(&made, &table.field), "{}", row.id);
+            assert!(row.tier.is_some(), "{}", row.id);
+            // R4552002: its Decisiveness the Cards tab's Created reading, on one baseline.
+            assert_eq!(
+                row.decisiveness,
+                swing.created[row.card.as_str()].decisiveness,
+                "{}",
+                row.id
+            );
+        }
+        assert!(token_rows.iter().any(|row| row.decisiveness.is_some()));
+        assert_eq!(table.created_decisiveness, swing.created_field.typical);
+    }
+
+    #[test]
+    fn r8230000_a_deck_rows_figures_are_identical_with_and_without_tokens() {
+        let (deck, deck_games) = deck_rows();
+        let (tokens, token_games) = token_games(&[COIN_DEF_ID]);
+        let totals = folded(&[&deck_games[..], &token_games].concat());
+        let without = play_version_figures(&totals, &query(&deck, 1));
+        let with = play_version_figures(
+            &totals,
+            &PlayVersionQuery {
+                tokens: &tokens,
+                ..query(&deck, 1)
+            },
+        );
+        assert_eq!(with.field, without.field);
+        assert_eq!(with.decisiveness, without.decisiveness);
+        assert_eq!(with.versions[..deck.len()], without.versions[..]);
+        assert!(without.versions.iter().all(|row| row.decisiveness.is_some()));
+        assert_eq!(with.versions.len(), deck.len() + tokens.len());
+        // No token row: the typical Created Decisiveness is the prior's.
+        assert_eq!(without.created_decisiveness, DECISIVENESS_PRIOR_CENTER);
+    }
+
+    #[test]
+    fn r8230000_a_rule_made_token_reads_against_the_deck_field() {
+        let (deck, deck_games) = deck_rows();
+        let (tokens, token_games) = token_games(&[COIN_DEF_ID]);
+        let records = [&deck_games[..], &token_games].concat();
+        let totals = folded(&records);
+        let read = |tokens: &[PlayVersion]| {
+            play_version_figures(
+                &totals,
+                &PlayVersionQuery {
+                    tokens,
+                    ..query(&deck, 1)
+                },
+            )
+        };
+        let table = read(&tokens);
+        let coin = table.versions.last().expect("the Coin's row");
+        assert_eq!(coin.card, COIN_DEF_ID);
+        let made = created_of(&records, COIN_DEF_ID).made();
+        let held = held_adjusted(&made, &table.field).expect("a seat made one");
+        assert_eq!(coin.adjusted_win_rate, Some(held.0));
+        // Every other token reads as without the Coin.
+        let alone = read(&tokens[..ADJUSTED_FIELD_MIN_CARDS]);
+        assert_eq!(table.versions[..alone.versions.len()], alone.versions[..]);
+        assert_eq!(table.created_decisiveness, alone.created_decisiveness);
+        // Its Decisiveness reads against the deck rows' field, as the Cards tab's.
+        let created: Vec<CreatedStats> = tokens
+            .iter()
+            .map(|version| created_of(&records, &version.card))
+            .collect();
+        let empty = SwingTally::default();
+        let held_deck: Vec<CardStats> = deck
+            .iter()
+            .map(|version| by_hand(&records, &version.card))
+            .collect();
+        let swing = swing_report(
+            deck.iter()
+                .zip(&held_deck)
+                .map(|(version, held)| (version.card.as_str(), held.swing.or(&empty))),
+            created.iter().map(|stats| (stats.card.as_str(), &stats.swing)),
+            &swing_baseline(&swing_rows_of(&totals, &all())),
+        );
+        assert_eq!(coin.decisiveness, swing.created[COIN_DEF_ID].decisiveness);
+    }
+
+    #[test]
+    fn r8230000_the_major_scope_cuts_token_rows_too() {
+        let history = two_majors();
+        let (before, after) = line_games();
+        let token = "core-t-rush";
+        let made_on = |id: &str, patch: &str, won: bool| {
+            let mut record = game(id, GameSource::Live, patch, &[A, B], won);
+            record.game.seats.p1.created_unused = Some(vec![token.to_string()]);
+            record
+        };
+        let token_records = [
+            made_on("t1", "v1", true),
+            made_on("t2", "v2", true),
+            made_on("t3", "v4", false),
+        ];
+        let totals = folded(&[&before[..], &after, &token_records].concat());
+        let tokens = [
+            version(token, &["v1", "v1b", "v2", "v3", "v3b", "v4"], true),
+            version("core-t-gone", &["v1", "v1b"], false),
+        ];
+        let every = line_versions();
+        let read = |deck: &[PlayVersion], tokens: &[PlayVersion]| {
+            play_version_figures(
+                &totals,
+                &PlayVersionQuery {
+                    history: &history,
+                    tokens,
+                    ..query(deck, 1)
+                },
+            )
+        };
+        let whole = read(&every, &tokens);
+        let cut = major_line_versions(&tokens, &history);
+        assert_eq!(ids(&cut), ["core-t-rush~v1"]);
+        let major = read(&major_line_versions(&every, &history), &cut);
+        let span = |table: &PlayVersionTable| {
+            let row = row(table, "core-t-rush~v1");
+            assert!(row.token);
+            (row.first.clone(), row.last.clone(), row.games, row.win_rate)
+        };
+        assert_eq!(span(&whole), ("v1".into(), "v4".into(), 3, Some(2.0 / 3.0)));
+        assert_eq!(span(&major), ("v3".into(), "v4".into(), 1, Some(0.0)));
+        assert!(major.versions.iter().all(|row| row.card != "core-t-gone"));
+        // The deck rows read as without the tokens.
+        let deck_major = read(&major_line_versions(&every, &history), &[]);
+        assert_eq!(
+            major.versions[..deck_major.versions.len()],
+            deck_major.versions[..]
         );
     }
 }
