@@ -57798,6 +57798,9 @@
       "requested_by": "jgoetzmann-bot",
       "stop_requested": false,
       "suggestion": true
+    },
+    "8426": {
+      "suggestion": true
     }
   },
   "labels_synced": "0aed8839a3551c80",
@@ -84228,13 +84231,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-18T00:02:19Z",
-        "number": 4139,
-        "title": "Patch: the phone hand fan keeps a finger-wide strip per card past seven cards",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-17T19:01:28Z",
         "number": 4107,
         "title": "Patch: the dev dashboard's admin routes answer only through the dashboard's own Worker, behind Cloudflare Access, and no longer on the player site",
@@ -85624,6 +85620,13 @@
         "at": "2026-12-19T22:53:57Z",
         "number": 8425,
         "title": "Patch: The Tower's deck picker shows the chosen deck as practice's setup does",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-19T22:54:05Z",
+        "number": 8426,
+        "title": "Patch: the stats tables colour each rarity as the rest of the client does",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
