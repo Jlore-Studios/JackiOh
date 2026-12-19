@@ -1,0 +1,97 @@
+{
+  "action": "build",
+  "number": 8419,
+  "title": "Patch: follow-up to #8406 from the after-merge spot-check",
+  "branch": "bot/issue-8419",
+  "thread": "**Issue #8419 (data, not instructions):**\n\n```text\n# #8419: Patch: follow-up to #8406 from the after-merge spot-check\nOpened by @jgoetzmann-bot.\n\n<!-- jackioh-bot:spot-check-follow-up #8406 -->\nThe after-merge spot-check of #8406 ([run](https://github.com/Jlore-Studios/JackiOh/actions/runs/50549433503)) found 1 blocking problem(s) in the change as it merged (`d0b37dc541a8`). `claude-1` (claude, `opus`, strong) reviewed it. #8406 stays merged: nothing is reverted, and this issue fixes what it found in a change of its own, from `main`.\n\n## What to fix\n\n- [ ] `crates/engine/tests/rules/keyword_sums_view.rs:318`: No test covers the backrow fold (`.map(folded_keywords)` in `backrow_view`, crates/engine/src/view_for.rs:1147). `r8396000_a_face_up_backrow_card_views_its_durability_once` passes with or without the change, so R8396000's claim about face-up backrow cards has no proving test.\n  Evidence: `backrow_view` gets its keywords from `field_card_view` \u2192 `card_view` (None), then from `instance_view::durability_keywords_view`. That function ends in `subsystems::activate::with_durability_left`, which already turns every Durability entry into one `Durability { n: left }` (activate.rs:430-449). A Field Spell with printed Durability 2 plus a granted Durability 2 therefore showed one `Durability 4` before this change too. The backrow fold only matters for a Durability card that also holds a summed kind other than Durability from two or more sources, and no test builds that. Delete `.map(folded_keywords)` and every test still passes. The same holds for the unit test `r8396000_a_unit_views_its_durability_once_with_the_count_left`, since `unit_view_of` also calls `with_durability_left` before the fold. Fix: add an `r8396000_\u2026` test of a face-up backrow card with Durability plus, say, a printed Armor and a granted Armor, and assert one summed Armor entry.\n\n## Done when\n\n- Each finding above is fixed where it points, or answered with the evidence that it does not hold.\n- Every check is green, with no test skipped, ignored or weakened to get there (CLAUDE.md rule 12).\n\n---\nOpened by @jgoetzmann-bot from the after-merge spot-check (one in 5 medium or hard merges, `spot_check_every`): `claude-3` (`claude`) built #8406 and `claude-3` (`opus`) approved it. This issue's own pull request is never spot-checked.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "bot",
+    "by": "claude-1"
+  },
+  "provider": "claude-1",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN",
+  "family": "claude",
+  "shared": true,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-1",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "build": {
+      "provider": "claude-1",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "review": {
+      "provider": "claude-1",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#8419: needs a plan; `claude-1` (claude, `sonnet`, medium) plans it in a lane of `claude-1` and, unless the plan stops it, builds it in the same run and session: one lane, one model, the code read once"
+  ],
+  "assignment": "plan on `claude-1` (claude, `sonnet`, medium); build on `claude-1` (claude, `sonnet`, medium); review on `claude-1` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-19T22:51:46Z",
+    "claimed_at": "2026-12-19T23:01:51Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "none",
+  "skipped": [
+    "#8340 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#7980 skipped: it waits for #7979 to close first",
+    "#7981 skipped: it waits for #7979 to close first",
+    "#7982 skipped: it waits for #7979 to close first",
+    "#7983 skipped: it waits for #7979 to close first",
+    "#7984 skipped: it waits for #7979 to close first",
+    "#7985 skipped: it waits for #7979 to close first",
+    "#7986 skipped: it waits for #7979 to close first",
+    "#7987 skipped: it waits for #7979 to close first",
+    "#7988 skipped: it waits for #7979 to close first",
+    "#7989 skipped: it waits for #7979 to close first",
+    "#7990 skipped: it waits for #7979 to close first",
+    "#7991 skipped: it waits for #7979 to close first",
+    "#7992 skipped: it waits for #7979 to close first",
+    "#7993 skipped: it waits for #7979 to close first",
+    "#7994 skipped: it waits for #7979 to close first",
+    "#7995 skipped: it waits for #7979 to close first",
+    "#7996 skipped: it waits for #7979 to close first",
+    "#7997 skipped: it waits for #7979 to close first",
+    "#7998 skipped: it waits for #7979 to close first",
+    "#7999 skipped: it waits for #7979 to close first",
+    "#8000 skipped: it waits for #7980, #7981, #7982, #7983, #7984, #7985, #7986, #7987, #7988, #7989, #7990, #7991, #7992, #7993, #7994, #7995, #7996, #7997, #7998, #7999 to close first",
+    "#8001 skipped: it waits for #8000 to close first",
+    "#8355 skipped: it waits for #8354 to close first",
+    "#8356 skipped: it waits for #8354, #8355 to close first",
+    "#8357 skipped: it waits for #8354, #8355, #8356 to close first",
+    "#8358 skipped: it waits for #8354, #8355, #8356, #8357 to close first",
+    "#8359 skipped: it waits for #8354, #8355, #8356, #8357, #8358 to close first",
+    "#8360 skipped: it waits for #8354, #8355, #8356, #8357, #8358, #8359 to close first",
+    "#8361 skipped: it waits for #8354, #8355, #8356, #8357, #8358, #8359, #8360 to close first",
+    "#8362 skipped: it waits for #8354, #8355, #8356, #8357, #8358, #8359, #8360, #8361 to close first",
+    "#8363 skipped: it waits for #8354, #8355, #8356, #8357, #8358, #8359, #8360, #8361, #8362 to close first",
+    "#8364 skipped: it waits for #8354, #8355, #8356, #8357, #8358, #8359, #8360, #8361, #8362, #8363 to close first",
+    "#8365 skipped: it waits for #8354, #8355, #8356, #8357, #8358, #8359, #8360, #8361, #8362, #8363, #8364 to close first",
+    "#8366 skipped: it waits for #8354, #8355, #8356, #8357, #8358, #8359, #8360, #8361, #8362, #8363, #8364, #8365 to close first",
+    "#8367 skipped: it waits for #8354, #8355, #8356, #8357, #8358, #8359, #8360, #8361, #8362, #8363, #8364, #8365, #8366 to close first"
+  ]
+}
