@@ -17,6 +17,8 @@ export type DuosPlayAgain = {
 export type DuosChrome = {
   back?: ReactNode;
   status?: ReactNode;
+  /** #8289: `status` is always filled (a friend's watch), so a phone keeps it in the control bar, not over the opponent's hand. */
+  statusStays?: boolean;
   clock?: ReactNode;
   /** B37: the teammate's socket as last reported; null before. R6428000: `graceMs` is their grace left, null or absent without one. */
   teammate?: { connected: boolean; aiPlaying: boolean; graceMs?: number | null } | null;

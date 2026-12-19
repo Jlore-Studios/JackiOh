@@ -593,6 +593,7 @@ export function DuosBoard({
       openResultTestId={openTeamResultTestId}
       turnClock={chromed ? chrome?.clock : undefined}
       matchStatus={chromed ? chrome?.status : undefined}
+      matchStatusStays={chrome?.statusStays}
       boardRail={chromed ? rail : undefined}
       tradeBar={false}
       sideline={sideline}
@@ -644,6 +645,7 @@ export function DuosBoard({
               openResultTestId={openTeamResultTestId}
               turnClock={showing === "teammate" ? chrome?.clock : undefined}
               matchStatus={showing === "teammate" ? chrome?.status : undefined}
+              matchStatusStays={chrome?.statusStays}
               boardRail={showing === "teammate" ? rail : undefined}
             />
             <CardActions
@@ -677,6 +679,7 @@ export function DuosBoard({
           openResultTestId={openTeamResultTestId}
           turnClock={chrome?.clock}
           matchStatus={chrome?.status}
+          matchStatusStays={chrome?.statusStays}
           boardRail={rail}
           // R2990004: the one board drawn keeps the strip while the portal shows the teammate's duel.
           sideline={sideline}

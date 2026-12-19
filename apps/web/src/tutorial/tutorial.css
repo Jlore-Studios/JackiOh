@@ -469,6 +469,56 @@
   }
 }
 
+/* #8289: the HUD sits in the opponent's hand's track (board.css), clear of both hero plates, with two buttons and no title. */
+@media (max-width: 600px), (orientation: landscape) and (max-height: 500px) {
+  .practice-hud.tutorial-hud {
+    left: auto;
+    width: calc((100vw - 24px) * 0.34);
+    justify-content: flex-end;
+    gap: var(--space-1);
+    padding: var(--space-1);
+  }
+
+  .tutorial-hud__lesson,
+  .tutorial-hud__step {
+    display: none;
+  }
+
+  .practice-hud.tutorial-hud .practice-hud__status {
+    flex: 0 1 auto;
+  }
+
+  .practice-hud.tutorial-hud .practice-thinking {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .practice .practice-hud.tutorial-hud .field-guide-button,
+  .practice .practice-hud.tutorial-hud .tutorial-hud__exit {
+    min-width: 44px;
+    padding-inline: var(--space-2);
+    font-size: var(--type-sm);
+  }
+
+  .practice .practice-hud.tutorial-hud .practice-hud__outcome {
+    padding-inline: var(--space-4);
+  }
+
+  .practice-hud.tutorial-hud:has(.practice-hud__outcome) .field-guide-button {
+    display: none;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 500px) {
+  .practice-hud.tutorial-hud {
+    width: 176px;
+  }
+}
+
 /* ---- the coach: ring and bubble ------------------------------------------------------------ */
 
 /* Over the board and its prompts (40-50), under the drag overlay, the card previews and every

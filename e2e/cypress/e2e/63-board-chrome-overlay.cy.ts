@@ -300,6 +300,31 @@ describe("63 — in-game chrome takes no board space (#7906)", () => {
         });
       }
 
+      it("a status that stays (a dungeon fight's, a watch's) is a row of the control bar: the opponent's hand, its count and its reveal are uncovered (#8289)", () => {
+        seedBoard();
+        cy.document().then((doc) => {
+          const status = el(
+            doc,
+            `<div class="board-status"><span class="modifier-list"><button type="button" class="modifier-list__chip" data-count="1" style="min-height:32px;padding:4px 10px">1 modifier</button></span><span class="dungeon-fight__status" style="display:flex;flex-wrap:wrap;gap:4px 8px"><strong>The Hungry Hungry Goblin King</strong><span>12:34</span><span>Thinking</span></span></div>`,
+          );
+          doc.querySelector(".control-bar")!.insertBefore(status, doc.querySelector(".turn-mechanism"));
+        });
+        measureBoxes().then((boxes) => {
+          cy.document().then((doc) => {
+            expect(doc.querySelector(".board > .board-float"), "nothing floats over the opponent's hand").to.eq(null);
+            const rect = toRect(doc.querySelector(".control-bar > .board-status")!.getBoundingClientRect());
+            expect(rect.width, "the status has a box").to.be.greaterThan(0);
+            expect(overlaps(rect, boxes.handOpponent), "the status stays off the opponent's hand").to.eq(false);
+            expect(overlaps(rect, boxes.endTurn), "the status stays off End turn").to.eq(false);
+            expect(overlaps(rect, boxes.handYou), "the status stays off your hand").to.eq(false);
+            for (const hero of doc.querySelectorAll<HTMLElement>('[data-testid="hero-you"], [data-testid="hero-opponent"]')) {
+              expect(overlaps(rect, toRect(hero.getBoundingClientRect())), `the status stays off ${hero.dataset.testid}`).to.eq(false);
+            }
+          });
+          if (isPhonePortrait(viewport)) expectNoOverflow("with a status that stays");
+        });
+      });
+
       it("⋯'s menu opens beside its toggle and inside the screen, with the status line and the note showing", () => {
         seedBoard();
         cy.document().then((doc) => {
@@ -390,7 +415,12 @@ describe("63 — in-game chrome takes no board space (#7906)", () => {
 
 // The lesson coach on a phone (issue #7906, items 6-8): a step, the next step, More and Less change no box on the board.
 // 390x664 is a phone's visible viewport in Safari with its toolbars: the one where the first step's text is clamped and More shows.
-const PHONES = [...VIEWPORTS.filter((viewport) => viewport.label.startsWith("phone")), { label: "phone-short", width: 390, height: 664 }] as const;
+const PHONES = [
+  ...VIEWPORTS.filter((viewport) => viewport.label.startsWith("phone")),
+  { label: "phone-short", width: 390, height: 664 },
+  { label: "phone-narrow", width: 320, height: 568 },
+  { label: "phone-landscape-short", width: 568, height: 320 },
+] as const;
 const COACH = ts(tutorialTestid.coach);
 
 const HUD = ts(tutorialTestid.hud);
@@ -418,6 +448,23 @@ function expectOverlaysClear(boxes: BoardBoxes, viewport: { width: number; heigh
       expect(overlaps(hud, coach), `the coach covers the HUD (${context})`).to.eq(false);
       const anchors = ($coach.attr("data-coach-anchor") ?? "").split(" ").filter((id) => id.length > 0);
       cy.document().then((doc) => {
+        for (const id of ["hero-you", "hero-opponent", ...anchors]) {
+          for (const target of doc.querySelectorAll(`[data-testid="${id}"]`)) {
+            const box = toRect(target.getBoundingClientRect());
+            if (box.width === 0 || box.height === 0) continue;
+            expect(overlaps(hud, box), `the HUD covers ${id} (${context})`).to.eq(false);
+          }
+        }
+        for (const [name, box] of [["your seat", boxes.seatYou], ["the opponent's seat", boxes.seatOpponent], ["the field", boxes.field]] as const) {
+          expect(overlaps(hud, box), `the HUD covers ${name} (${context})`).to.eq(false);
+        }
+        for (const button of $hud[0]!.querySelectorAll<HTMLElement>("button")) {
+          const rect = button.getBoundingClientRect();
+          if (rect.width === 0) continue;
+          expect(rect.height, `${button.dataset["testid"] ?? button.className} is a 44px target (${context})`).to.be.at.least(44);
+          expect(rect.width, `${button.dataset["testid"] ?? button.className} is a 44px target (${context})`).to.be.at.least(44);
+          expect(rect.left >= hud.left - 1 && rect.right <= hud.right + 1, `${button.dataset["testid"] ?? button.className} is inside the HUD (${context})`).to.eq(true);
+        }
         for (const id of anchors) {
           const target = doc.querySelector(`[data-testid="${id}"]`);
           if (target === null) continue;
