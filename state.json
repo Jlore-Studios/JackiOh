@@ -57429,6 +57429,8 @@
       }
     },
     "8404": {
+      "action": "review",
+      "asks": [],
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-19T16:51:15Z",
@@ -57442,8 +57444,11 @@
         "trail": "ADME.md'\\ns=open(p).read()\\nold='''`frameBudgets.ts` names every budget and duration (CLAUDE.md rule 9), `frameStats.ts` the pure\\nsummarize-and-judge th\u2026\n- Bash: {\"command\": \"echo \\\"- Budgets written (170/420/920 ms; 5/70/140 tasks), recipe test added, README updated, temp spec deleted. Running a confirming full probe + lint/typecheck.\\\" >> .bot-notes.md; (ti\u2026\n- Bash: {\"command\": \"timeout 600 pnpm exec eslint apps/web/src/game/handSpring.ts apps/web/src/game/handSpring.test.tsx apps/web/src/game/hotseat.ts apps/web/src/game/hotseat.test.ts apps/web/src/perf/ e2e/s\u2026\n- Bash: {\"command\": \"timeout 900 pnpm --dir apps/web typecheck 2>&1 | tail -5; grep -n \\\"typecheck\\\" e2e/package.json | head -3\", \"description\": \"Typecheck the web app\", \"timeout\": 920000}\n- Bash: {\"command\": \"timeout 900 pnpm --dir e2e typecheck 2>&1 | tail -8\", \"description\": \"Typecheck the e2e suite\", \"timeout\": 920000}\n- Bash: {\"command\": \"git rev-parse --verify origin/main >/dev/null 2>&1 && echo has-origin; timeout 1800 pnpm exec vitest run --project web --changed origin/main --exclude '**/src/audio/**' --exclude '**/src\u2026\n- Bash: {\"command\": \"grep -a '^{\\\"seed\\\"\\\\|^exit\\\\|failing\\\\|\\u2713\\\\|Error' /tmp/probe-confirm.log | grep -v \\\"modules transformed\\\\|built in\\\" | head -12\", \"description\": \"Read the confirming probe's resul\u2026\n- Bash: {\"command\": \"grep -n \\\"comments check\\\" -A6 crates/tools/README.md | head -20; ls target/release/jackioh 2>/dev/null\", \"description\": \"Learn what comments check scans\"}\n- tool error: Exit code 2 58:| `comments check` | `comments.rs` | #5312: the ratchet `report --lower-ceilings` writes, as a check: exit 1 naming each unit above its ceiling in `crates/tools/comment-density.json` (\u2026\n- Bash: {\"command\": \"grep -n \\\"handSpring\\\\|hotseat.ts\\\\|frameBudgets\\\\|frameStats\\\\|frameProbe\\\\|apps/web/src/game\\\\\\\"\\\\|\\\\\\\"apps/web\\\\|e2e\\\" crates/tools/comment-density.json | head; head -c 600 crates/too\u2026\n- Bash: {\"command\": \"timeout 1700 cargo jackioh comments check > /tmp/comments.log 2>&1; echo \\\"exit $?\\\" >> /tmp/comments.log; tail -8 /tmp/comments.log\", \"description\": \"Run the comment-density check\", \"ti\u2026\n- Bash: {\"command\": \"grep -n \\\"fn density\\\\|fn unit\\\\|ppm\\\\|\\\\.ts\\\\b\\\\|tsx\\\\|extensions\\\\|fn is_comment\\\" crates/tools/src/comments.rs | head -30\", \"description\": \"See how comment density is computed\"}\n- Bash: {\"command\": \"git diff -U0 -- apps/web/src | python3 -c '\\nimport sys,re\\nadd_c=add_t=rem_c=rem_t=0\\nfor l in sys.stdin:\\n if l.startswith(\\\"+++\\\") or l.startswith(\\\"---\\\"): continue\\n if l.startswith\u2026\n- Bash: {\"command\": \"sleep 200; tail -5 /tmp/comments.log\", \"description\": \"Wait for the comment-density check\", \"timeout\": 300000}\n- Bash: {\"command\": \"sleep 150; tail -5 /tmp/comments.log\", \"description\": \"Wait for the comment-density check\", \"timeout\": 300000}\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='apps/web/src/perf/frameBudgets.ts'\\ns=open(p).read()\\ni=s.index('/**\\\\n * #8397: the runs the budgets below are set from.')\\nj=s.index('export const FRAME_PROBE_RUN\u2026\n- Bash: {\"command\": \"/home/runner/work/JackiOh/JackiOh/target/release/jackioh comments check; echo \\\"exit $?\\\"\", \"description\": \"Rerun the comment-density check on the trimmed tree\", \"timeout\": 300000}\n- Bash: {\"command\": \"/home/runner/work/JackiOh/JackiOh/target/release/jackioh comments report 2>&1 | grep -i \\\"apps/web\\\" | head -3\", \"description\": \"Show apps/web's comment density\", \"timeout\": 300000}\n- Bash: {\"command\": \"timeout 600 pnpm exec eslint apps/web/src/game/handSpring.ts apps/web/src/game/handSpring.test.tsx apps/web/src/game/hotseat.ts apps/web/src/game/hotseat.test.ts apps/web/src/perf/ e2e/s\u2026\n- Bash: {\"command\": \"timeout 1800 pnpm exec vitest run --project web --changed origin/main --exclude '**/src/audio/**' --exclude '**/src/fx/**' --exclude '**/src/cards/art/convention.test.ts' 2>&1 | grep -E \u2026\n- Bash: {\"command\": \"sed -n 1,40p scripts/ci-scope.sh | head -50\", \"description\": \"Read the CI scope script's header\"}\n- Bash: {\"command\": \"git stash list >/dev/null; git add -N . 2>/dev/null; sh scripts/ci-scope.sh origin/main HEAD 2>&1 | head -40\", \"description\": \"See which CI jobs this change turns on\"}\n- Bash: {\"command\": \"git status --short; git diff --cached --stat\", \"description\": \"Confirm the index holds nothing staged\"}\n- Bash: {\"command\": \"date +%H:%M; cd /home/runner/work/_temp/work/item-8397 && grep -n \\\"apps/web/src/perf\\\\|apps/web/src/game/\\\\(hand\\\\|hotseat\\\\)\\\\|e2e/support/frameProbe\\\\|frameBudgets\\\" crates/tools/test\u2026\n- Bash: {\"command\": \"grep -n \\\"README\\\" crates/tools/tests/acceptance.rs | head -20\", \"description\": \"Find README scans in the acceptance tests\"}\n- Bash: {\"command\": \"grep -n \\\"50\\\\b.*busy\\\\|busy-board\\\\|probe:frames\\\" e2e/README.md docs/*.md 2>/dev/null | head\", \"description\": \"Find docs describing spec 50\"}\n- Bash: {\"command\": \"sed -n 322,365p e2e/README.md\", \"description\": \"Read the e2e README's spec 50 section\"}\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='e2e/README.md'\\ns=open(p).read()\\ns=s.replace('''traps and a full playable hand (`support/busyBoard.ts`, quoted by #3604's later parts). It\\nsamples requestAnimatio\u2026\n- Bash: {\"command\": \"sed -i \\\"s/the bot's shared machine, a 4-core EPYC 7763 like the daily run's\\\\nrunners/X/\\\" e2e/README.md && python3 - <<'EOF'\\np='e2e/README.md'\\ns=open(p).read()\\ns=s.replace(\\\"Baselin\u2026\n- Bash: {\"command\": \"git diff apps/web/src/game/ apps/web/src/perf/frameBudgets.ts apps/web/src/perf/frameStats.ts | head -300\", \"description\": \"Review the source diff\"}\n- Bash: {\"command\": \"pkill -f \\\"user-data-dir=/tmp/prof8397\\\"; pkill -f \\\"vite preview\\\"; cd /home/runner/work/_temp/work/item-8397 && git diff --stat && python3 - <<'EOF'\\np='.bot-notes.md'\\ns=open(p).read(\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: fix the lag in matches\"} --> The match lag is **not fixed** by this PR. I measured where the time goes, landed two small fixes the measurements support (each held by a test that fails without it), added an input-response phase to the frame probe, and cu\u2026"
       },
       "issue": 8397,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-19T19:00:37Z",
         "from_run": "50513508585",
         "gates": [
           {
@@ -57568,7 +57573,11 @@
         "source": "build",
         "until": "2026-12-19T19:29:18Z"
       },
+      "pending_request": false,
+      "provider": "claude-4",
       "queued_at": "2026-12-19T18:59:18Z",
+      "run_id": "pending:ed66c720-1797706804",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17324569181,
@@ -57586,6 +57595,9 @@
         "provider": "claude-4",
         "run": "50513508585"
       },
+      "started_at": "2026-12-19T19:00:37Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -57599,9 +57611,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-19T18:57:32Z",
+    "at": "2026-12-19T19:00:37Z",
     "url": "",
-    "what": "review #8402 on claude-6"
+    "what": "review #8404 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-19T18:47:20Z",
