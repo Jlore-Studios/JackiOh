@@ -54731,7 +54731,7 @@
       "started_at": "2026-12-19T03:58:47Z",
       "stop_requested": false,
       "taken_asks": [],
-      "verdict_rounds": 2,
+      "verdict_rounds": 3,
       "votes": {
         "approvals": [],
         "builder": "claude",
