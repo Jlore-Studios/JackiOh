@@ -20270,3 +20270,5 @@ observed_at,subscription,source,during,run_id,util_5h,resets_5h,util_7d,resets_7
 2026-12-19T07:03:37Z,claude-7,ping,before,50457555326,3,2026-12-19T11:50:00Z,,,allowed,70,,
 2026-12-19T07:04:09Z,claude-7,stream,call,50457555326,4,2026-12-19T11:50:00Z,,,allowed,70,,
 2026-12-19T07:14:17Z,claude-7,stream,call,50457555326,4,2026-12-19T11:50:00Z,,,allowed,70,,
+2026-12-19T07:47:34Z,claude-7,ping,before,50461532303,4,2026-12-19T11:50:00Z,,,allowed,70,,
+2026-12-19T07:47:53Z,claude-7,stream,call,50461532303,5,2026-12-19T11:50:00Z,,,allowed,70,,
