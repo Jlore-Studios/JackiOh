@@ -85867,11 +85867,5 @@
     "issue": 2890,
     "pinned": true
   },
-  "usage_spool": {
-    "readings": [],
-    "runs": [
-      "2026-12-19T15:23:44Z,50498657339,claude-3,opus,revise,8372,hard,approved,,14.2,20,3507,591626,0.6251,1,1,,,0.8,claude-3,none,,1,,,"
-    ]
-  },
   "version": 1
 }
