@@ -84139,6 +84139,10 @@
       "8422": {
         "at": "2026-12-19T22:52:27Z",
         "why": "Confirmed: 8 in-source scratch helpers in crates/tools/src each have their own static NEXT, and classify.rs:2944 alone leaves the process id out of jackioh-classify-{n} while new() wipes that path first, so two runs at once delete each other's repos. #8293 left these copies; this covers all of them."
+      },
+      "8423": {
+        "at": "2026-12-19T22:52:30Z",
+        "why": "Confirmed: importedSupport is defined twice and has drifted (shard-specs.mjs:137 \\s+, check-fixtures.mjs:443 \\s*), shard-specs.mjs:296 blames ids/notes for a bad specs, and busyBoard.ts:195 is a copy of hotseat.ts:7's ensureSeat without its check. Plan should confirm spec 50's handle names a seat."
       }
     },
     "auto_approved": [
