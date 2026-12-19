@@ -84171,24 +84171,7 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {
-      "8420": {
-        "at": "2026-12-19T22:52:22Z",
-        "why": "Confirmed: e2e/support/noFixedWait.ts:5 tests args[0], but wait is a dual command, so an overwrite gets the subject first and cy.wait(500) passes. No spec runs the guard, and #5800 removed six fixed waits by hand. Fix the slot and add the one small spec that proves it."
-      },
-      "8421": {
-        "at": "2026-12-19T22:52:24Z",
-        "why": "Confirmed: fuzz.rs:1421-1571 StepTrace and duos_fuzz.rs:293-457 DuosStepTrace have the same fields, new, elided, lines and json; only the event-type namer differs. #7386 gives no reason for the copy. Keep output byte-identical and land after open PR #8372, which also edits fuzz.rs."
-      },
-      "8422": {
-        "at": "2026-12-19T22:52:27Z",
-        "why": "Confirmed: 8 in-source scratch helpers in crates/tools/src each have their own static NEXT, and classify.rs:2944 alone leaves the process id out of jackioh-classify-{n} while new() wipes that path first, so two runs at once delete each other's repos. #8293 left these copies; this covers all of them."
-      },
-      "8423": {
-        "at": "2026-12-19T22:52:30Z",
-        "why": "Confirmed: importedSupport is defined twice and has drifted (shard-specs.mjs:137 \\s+, check-fixtures.mjs:443 \\s*), shard-specs.mjs:296 blames ids/notes for a bad specs, and busyBoard.ts:195 is a copy of hotseat.ts:7's ensureSeat without its check. Plan should confirm spec 50's handle names a seat."
-      }
-    },
+    "auto": {},
     "auto_approved": [
       "2026-12-19T22:42:15Z",
       "2026-12-19T22:42:15Z",
@@ -84198,7 +84181,11 @@
       "2026-12-19T22:45:52Z",
       "2026-12-19T22:46:58Z",
       "2026-12-19T22:46:58Z",
-      "2026-12-19T22:46:58Z"
+      "2026-12-19T22:46:58Z",
+      "2026-12-19T22:52:32Z",
+      "2026-12-19T22:52:32Z",
+      "2026-12-19T22:52:32Z",
+      "2026-12-19T22:52:32Z"
     ],
     "decided": [
       {
