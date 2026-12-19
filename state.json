@@ -85558,6 +85558,9 @@
     "readings": [
       "2026-12-19T05:02:44Z,claude-3,stream,call,50446401190,1,2026-12-19T10:00:00Z,,,allowed,,,",
       "2026-12-19T05:14:00Z,claude-3,stream,call,50446401190,2,2026-12-19T10:00:00Z,,,allowed,,,"
+    ],
+    "runs": [
+      "2026-12-19T05:20:58Z,50446401190,claude-3,opus+sonnet,review,8292,medium,reviewed,,18.5,62,11487,2197933,0.6725,1,2,,,0.9,claude-6,none,,1,,,"
     ]
   },
   "version": 1
