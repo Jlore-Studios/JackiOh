@@ -246,9 +246,18 @@ pub async fn admit(app: &App, token_id: &str, mode: BotPlayMode) -> Result<(), A
         return Err(super::token_refused());
     };
     admits(standing, mode, arena).map_err(|reason| {
-        app.bot_tally.note_refusal(token_id, now);
+        note_seat_refusal(app, token_id, standing, now);
         super::bot_forbidden(reason)
     })
+}
+
+/// R7860010: counts a refused seat or admission of `token_id`, at `standing`, in its hour. A suspended token's
+/// refusals are its suspension's own answer and count nothing, so a bot that keeps knocking while it waits is
+/// not struck again the moment its suspension lapses (R7860013).
+pub fn note_seat_refusal(app: &App, token_id: &str, standing: BotStanding, now: i64) {
+    if standing != BotStanding::Suspended {
+        app.bot_tally.note_refusal(token_id, now);
+    }
 }
 
 /// R7860010: each token's refused requests and queue churn not yet flushed, by token and hour.

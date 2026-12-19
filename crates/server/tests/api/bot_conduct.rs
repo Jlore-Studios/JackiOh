@@ -13,8 +13,8 @@ use jackioh_server::app::{App, now_ms};
 use jackioh_server::bot_api::conduct::{admit, reassess};
 use jackioh_server::bot_api::store::{BotConductRow, BotStandingUpdate};
 use jackioh_server::config::{
-    BOT_CONDUCT_MIN_GAMES, BOT_GAME_REFUSED_MAX, BOT_STRIKES_TO_REVIEW, BOT_SUSPENSION_BASE_MS,
-    BOT_THROTTLED_GAMES_PER_HOUR,
+    BOT_CLOCK_TURNS_BREACH_PERMILLE, BOT_CONDUCT_MIN_GAMES, BOT_GAME_REFUSED_MAX, BOT_STRIKES_TO_REVIEW,
+    BOT_SUSPENSION_BASE_MS, BOT_THROTTLED_GAMES_PER_HOUR,
 };
 use jackioh_server::db::store::MatchRow;
 use jackioh_server::notifications::store::NotificationKind;
@@ -120,6 +120,9 @@ async fn r7860017_a_throttled_token_is_refused_the_human_seat_and_admission() {
     assert_eq!(standing_of(&b).await, BotStanding::Throttled);
     let refused = admit(&b.app, &b.token_id, BotPlayMode::Human).await.expect_err("no person");
     assert!(refused.message.contains("throttled"), "{}", refused.message);
+    // R7860010: a throttled token's refusal counts in its hour.
+    let counted = b.app.bot_tally.take(&b.token_id);
+    assert_eq!(counted.iter().map(|row| row.refusals).sum::<i32>(), 1, "{counted:?}");
     // Arena games, under the hour's cap; the stalling games were all against a person.
     admit(&b.app, &b.token_id, BotPlayMode::Arena).await.expect("an arena game");
     played(&b, BOT_THROTTLED_GAMES_PER_HOUR as usize, now_ms(), |_, game| game.vs_person = false).await;
@@ -140,6 +143,9 @@ async fn r7860017_a_suspended_token_is_refused_admission_and_returns_as_probatio
     for mode in [BotPlayMode::Human, BotPlayMode::Arena] {
         assert!(admit(&b.app, &b.token_id, mode).await.is_err(), "{mode:?}");
     }
+    // R7860013: the suspension is those refusals' answer; they count nothing in its hour, so a bot that keeps
+    // knocking is not struck again the moment the suspension lapses.
+    assert_eq!(b.app.bot_tally.take(&b.token_id), Vec::new());
     // A game reassessed meanwhile keeps the suspension.
     assert_eq!(reassess(&b.app, &b.token_id, now_ms()).await, None);
     tokio::time::advance(std::time::Duration::from_millis(
@@ -227,7 +233,7 @@ async fn r7860020_the_standing_route_answers_signals_against_limits() {
     let clock = signals.iter().find(|reading| reading["signal"] == "clockTurns").expect("the clock reading");
     assert_eq!(
         (&clock["value"], &clock["of"], &clock["limit"], &clock["judged"], &clock["level"]),
-        (&json!(3), &json!(100), &json!(400), &json!(true), &json!("clear")),
+        (&json!(3), &json!(100), &json!(BOT_CLOCK_TURNS_BREACH_PERMILLE), &json!(true), &json!("clear")),
         "{clock}"
     );
     let hard = signals.iter().find(|reading| reading["signal"] == "gameRefused").expect("a hard limit");

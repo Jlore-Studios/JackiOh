@@ -5,10 +5,13 @@ use jackioh_shared::bot_conduct::{
     lapse, readings, standing, suspension_ms,
 };
 use jackioh_shared::config::{
-    BOT_CONDUCT_MIN_GAMES, BOT_CONDUCT_MIN_PERSON_GAMES, BOT_CONDUCT_WINDOW_GAMES, BOT_EARLY_CONCEDE_TURN,
-    BOT_GAME_MALFORMED_MAX, BOT_GAME_REFUSED_MAX, BOT_GAME_TOO_FAST_MAX, BOT_HOUR_QUEUE_CHURN_MAX,
-    BOT_HOUR_REFUSALS_MAX, BOT_STRIKES_TO_REVIEW, BOT_SUSPENSION_BASE_MS, BOT_THROTTLE_CLEAN_GAMES,
-    BOT_THROTTLED_GAMES_PER_HOUR,
+    BOT_ABANDON_BREACH_PERMILLE, BOT_BREACHES_TO_SUSPEND, BOT_CLOCK_TURNS_BREACH_PERMILLE,
+    BOT_CONDUCT_MIN_GAMES, BOT_CONDUCT_MIN_PERSON_GAMES, BOT_CONDUCT_WINDOW_GAMES,
+    BOT_EARLY_CONCEDE_BREACH_PERMILLE, BOT_EARLY_CONCEDE_TURN, BOT_GAME_MALFORMED_MAX, BOT_GAME_REFUSED_MAX,
+    BOT_GAME_TOO_FAST_MAX, BOT_HOUR_QUEUE_CHURN_MAX, BOT_HOUR_REFUSALS_MAX, BOT_IDLE_TURNS_BREACH_PERMILLE,
+    BOT_OBJECTION_BREACH_PERMILLE, BOT_REFUSED_BREACH_PERMILLE, BOT_STRIKES_TO_REVIEW,
+    BOT_SUSPENSION_BASE_MS, BOT_THROTTLE_CLEAN_GAMES, BOT_THROTTLED_GAMES_PER_HOUR,
+    BOT_TOO_FAST_BREACH_PERMILLE,
 };
 
 /// Actions a clean game sends, and its turns: round numbers so a share's boundary is a whole count.
@@ -66,6 +69,12 @@ fn next(window: &[GameConduct], prior: BotStanding) -> BotStanding {
     standing(window, &quiet(), prior, 0).standing
 }
 
+/// The count that is exactly `permille` thousandths of `of`: each test's denominator is picked so it is whole.
+fn at_permille(permille: u32, of: u32) -> u32 {
+    assert_eq!(permille * of % 1000, 0, "{permille} per mille of {of} is no whole count");
+    permille * of / 1000
+}
+
 /// A share signal at `total` over `n` games is a breach, and at one under it is not (it is at watch).
 fn holds_share(signal: ConductSignal, n: usize, total: u32, set: impl Fn(&mut GameConduct, u32)) {
     let at = games(n, |i, game| set(game, spread(i, n, total)));
@@ -78,28 +87,32 @@ fn holds_share(signal: ConductSignal, n: usize, total: u32, set: impl Fn(&mut Ga
 
 #[test]
 fn r7860002_refused_share() {
-    holds_share(ConductSignal::Refused, 10, 60, |game, count| game.refused = count);
+    let total = at_permille(BOT_REFUSED_BREACH_PERMILLE, 10 * SENT);
+    holds_share(ConductSignal::Refused, 10, total, |game, count| game.refused = count);
 }
 
 #[test]
 fn r7860003_too_fast_share() {
-    holds_share(ConductSignal::TooFast, 10, 60, |game, count| game.too_fast = count);
+    let total = at_permille(BOT_TOO_FAST_BREACH_PERMILLE, 10 * SENT);
+    holds_share(ConductSignal::TooFast, 10, total, |game, count| game.too_fast = count);
 }
 
 #[test]
 fn r7860004_clock_share() {
-    holds_share(ConductSignal::ClockTurns, 10, 40, |game, count| game.clock_turns = count);
+    let total = at_permille(BOT_CLOCK_TURNS_BREACH_PERMILLE, 10 * TURNS);
+    holds_share(ConductSignal::ClockTurns, 10, total, |game, count| game.clock_turns = count);
 }
 
 #[test]
 fn r7860005_idle_share() {
-    holds_share(ConductSignal::IdleTurns, 10, 40, |game, count| game.idle_turns = count);
+    let total = at_permille(BOT_IDLE_TURNS_BREACH_PERMILLE, 10 * TURNS);
+    holds_share(ConductSignal::IdleTurns, 10, total, |game, count| game.idle_turns = count);
 }
 
 #[test]
 fn r7860006_abandon_share() {
-    // 20 games; 250 ‰ of them is 5.
-    holds_share(ConductSignal::Abandons, 20, 5, |game, count| {
+    let total = at_permille(BOT_ABANDON_BREACH_PERMILLE, 20);
+    holds_share(ConductSignal::Abandons, 20, total, |game, count| {
         if count > 0 {
             game.ending = GameEnding::Abandon;
         }
@@ -111,14 +124,13 @@ fn r7860006_abandon_share() {
 
 #[test]
 fn r7860007_early_concede_share() {
-    // 20 games; 500 ‰ of them is 10.
     let early = |game: &mut GameConduct, count: u32| {
         if count > 0 {
             game.ending = GameEnding::Concede;
             game.ended_turn = BOT_EARLY_CONCEDE_TURN - 1;
         }
     };
-    holds_share(ConductSignal::EarlyConcedes, 20, 10, early);
+    holds_share(ConductSignal::EarlyConcedes, 20, at_permille(BOT_EARLY_CONCEDE_BREACH_PERMILLE, 20), early);
     // A concede on the early-concede turn or later is none.
     let late = games(20, |_, game| {
         game.ending = GameEnding::Concede;
@@ -130,12 +142,13 @@ fn r7860007_early_concede_share() {
 
 #[test]
 fn r7860008_objection_share_and_its_minimum() {
-    // 20 games against a person; 250 ‰ of them is 5.
-    holds_share(ConductSignal::Objections, 20, 5, |game, count| {
+    let total = at_permille(BOT_OBJECTION_BREACH_PERMILLE, 40);
+    holds_share(ConductSignal::Objections, 40, total, |game, count| {
         game.vs_person = true;
         game.objected = count > 0;
     });
-    // Games against no person are no denominator: 4 objected of 4 person games in 20 is not judged.
+    // Games against no person are no denominator: every person game objected, one short of the minimum, in
+    // 20 games is not judged.
     let few = BOT_CONDUCT_MIN_PERSON_GAMES - 1;
     let window = games(20, |i, game| {
         game.vs_person = i < few;
@@ -264,6 +277,32 @@ fn r7860012_each_standing_transition() {
 }
 
 #[test]
+fn r7860012_two_breaches_at_once_suspend() {
+    // The clock and idle shares both breached in one window: a strike, not a throttle (#7857's Conduct).
+    let two = games(BOT_CONDUCT_MIN_GAMES, |_, game| {
+        game.clock_turns = 4;
+        game.idle_turns = TURNS;
+    });
+    let breaches =
+        readings(&two, &quiet()).into_iter().filter(|reading| reading.level == ConductLevel::Breach).count();
+    assert_eq!(breaches, BOT_BREACHES_TO_SUSPEND);
+    for prior in [BotStanding::Probation, BotStanding::Good, BotStanding::Watch] {
+        let decision = standing(&two, &quiet(), prior, 0);
+        assert_eq!(decision.standing, BotStanding::Suspended, "{prior:?}");
+        assert_eq!((decision.strikes, decision.suspension_ms), (1, Some(BOT_SUSPENSION_BASE_MS)));
+    }
+    // One of them alone throttles.
+    let one = games(BOT_CONDUCT_MIN_GAMES, |_, game| game.idle_turns = TURNS);
+    assert_eq!(next(&one, BotStanding::Good), BotStanding::Throttled);
+    // Under the minimum sample neither share is judged, so nothing changes.
+    let few = games(BOT_CONDUCT_MIN_GAMES - 1, |_, game| {
+        game.clock_turns = 4;
+        game.idle_turns = TURNS;
+    });
+    assert_eq!(next(&few, BotStanding::Good), BotStanding::Good);
+}
+
+#[test]
 fn r7860013_suspension_doubles_per_strike() {
     assert_eq!(suspension_ms(1), BOT_SUSPENSION_BASE_MS);
     assert_eq!(suspension_ms(2), 2 * BOT_SUSPENSION_BASE_MS);
@@ -282,7 +321,7 @@ fn r7860014_clean_games_lift_a_throttle() {
     assert_eq!(next(&short, BotStanding::Throttled), BotStanding::Throttled);
     let enough = games(BOT_THROTTLE_CLEAN_GAMES, |_, _| {});
     assert_eq!(next(&enough, BotStanding::Throttled), BotStanding::Good);
-    let watched = games(BOT_THROTTLE_CLEAN_GAMES, |_, game| game.idle_turns = 2);
+    let watched = games(BOT_THROTTLE_CLEAN_GAMES, |_, game| game.clock_turns = 2);
     assert_eq!(next(&watched, BotStanding::Throttled), BotStanding::Watch);
     // A lift is no strike, and keeps those it had.
     let lifted = standing(&enough, &quiet(), BotStanding::Throttled, 1);

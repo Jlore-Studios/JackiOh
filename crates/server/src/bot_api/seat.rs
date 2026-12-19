@@ -184,9 +184,10 @@ impl BotConduct {
     }
 
     /// R7860000: one action of its seat applied on `before`. A client's counts as sent; on its own main
-    /// phase, ending the turn (its `endTurn`, or the clock's `timeout`) counts a turn, idle when it did
-    /// nothing else that turn while it had mana and `legal` (its legal actions on `before`, read only then)
-    /// listed a play.
+    /// phase, ending the turn (its `endTurn`, or the clock's `timeout`) counts a turn. Its own `endTurn` is
+    /// idle when it did nothing else that turn while it had mana and `legal` (its legal actions on `before`,
+    /// read only then) listed a play; a turn the clock ended is a clock turn, never also idle, so one stall
+    /// is never two breaches (R7860012).
     pub fn note_applied(
         &mut self,
         before: &GameState,
@@ -207,7 +208,10 @@ impl BotConduct {
         match action.body {
             ActionBody::EndTurn | ActionBody::Timeout => {
                 self.turns = self.turns.saturating_add(1);
-                if self.acted_turn != Some(before.turn) && had_a_play(before, seat, legal) {
+                if matches!(action.body, ActionBody::EndTurn)
+                    && self.acted_turn != Some(before.turn)
+                    && had_a_play(before, seat, legal)
+                {
                     self.idle_turns = self.idle_turns.saturating_add(1);
                 }
                 self.acted_turn = None;

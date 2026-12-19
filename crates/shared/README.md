@@ -819,8 +819,9 @@ R7860010); `standing(window, hour, prior, strikes)` decides the next `BotStandin
 suspension's length and its reasons (R7860011 to R7860016), `lapse` ends a suspension (R7860012) and
 `admits` says what each standing may play (R7860017). It takes no clock: the server stamps a suspension's end.
 No signal reads a win or a loss (R7860016). Its numbers are `config.rs`'s `BOT_CONDUCT_*`, `BOT_*_PERMILLE`,
-`BOT_GAME_*_MAX`, `BOT_HOUR_*_MAX`, `BOT_SUSPENSION_BASE_MS`, `BOT_STRIKES_TO_REVIEW`,
-`BOT_THROTTLE_CLEAN_GAMES` and `BOT_THROTTLED_GAMES_PER_HOUR`. Tests: `tests/bot_conduct.rs`, the three
+`BOT_WATCH_OF_LIMIT_PERMILLE`, `BOT_GAME_*_MAX`, `BOT_HOUR_*_MAX`, `BOT_SUSPENSION_BASE_MS`,
+`BOT_BREACHES_TO_SUSPEND`, `BOT_STRIKES_TO_REVIEW`, `BOT_THROTTLE_CLEAN_GAMES` and
+`BOT_THROTTLED_GAMES_PER_HOUR`, #7857's Conduct table's values where it names one. Tests: `tests/bot_conduct.rs`, the three
 synthetic bots among them (R7860021).
 
 ## Tests

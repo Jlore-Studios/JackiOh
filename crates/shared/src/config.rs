@@ -67,49 +67,58 @@ pub const BOT_WRITE_RETRY_MS: i64 = 1_000;
 /// SPEC §11 R7859003: the least time between two accepted actions of a seat a bot token drives, while the
 /// other seat is a person. With no person in the match there is no gap.
 pub const BOT_MIN_ACTION_GAP_MS: i64 = 1_000;
-// SPEC §9.14, Conduct (#7860): the numbers of a bot token's standing (`bot_conduct`). A share is in per
-// mille of its denominator and compared in integers (`count × 1000 ≥ share × denominator`, R7860002); a hard
-// limit is the most allowed, so one more breaches (R7860009).
+// SPEC §9.14, Conduct (#7860): the numbers of a bot token's standing (`bot_conduct`), #7857's Conduct table's
+// where it names one. A share is in per mille of its denominator and compared in integers (`count × 1000 ≥
+// share × denominator`, R7860002); its watch level is `BOT_WATCH_OF_LIMIT_PERMILLE` of its breach level. A
+// hard limit is the most allowed, so one more breaches (R7860009).
 /// R7860011: the newest games since the token's standing began that one judgement reads.
 pub const BOT_CONDUCT_WINDOW_GAMES: usize = 50;
 /// R7860011: below this many games in the window no soft signal is judged; the hard limits still are.
 pub const BOT_CONDUCT_MIN_GAMES: usize = 10;
 /// R7860008: the least games against a person before the objection share is judged.
-pub const BOT_CONDUCT_MIN_PERSON_GAMES: usize = 5;
+pub const BOT_CONDUCT_MIN_PERSON_GAMES: usize = 10;
 /// R7860014: games since a throttle, none breaching, that lift it.
 pub const BOT_THROTTLE_CLEAN_GAMES: usize = 10;
+/// R7860012: soft breaches at once that suspend a token, as a hard limit does, instead of throttling it.
+pub const BOT_BREACHES_TO_SUSPEND: usize = 2;
 /// R7860015: the strike that disables a token for review.
 pub const BOT_STRIKES_TO_REVIEW: u32 = 3;
 /// R7860013: the first suspension's length, doubled for each strike after the first. At least an hour, so
 /// an hour's hard limit (R7860010) never judges the hour a suspension lapses in.
 pub const BOT_SUSPENSION_BASE_MS: i64 = 24 * 60 * MS_PER_MINUTE;
 /// R7860017: the arena games a throttled token may start in the last hour.
-pub const BOT_THROTTLED_GAMES_PER_HOUR: u32 = 4;
+pub const BOT_THROTTLED_GAMES_PER_HOUR: u32 = 6;
 /// A conduct hour, in ms: the hour counts' bucket and the throttle's look-back.
 pub const BOT_CONDUCT_HOUR_MS: i64 = 60 * MS_PER_MINUTE;
 /// R7860007: a concede before this turn counts as an early concede.
-pub const BOT_EARLY_CONCEDE_TURN: u32 = 3;
+pub const BOT_EARLY_CONCEDE_TURN: u32 = 4;
+/// R7860002: a share's watch level, in per mille of its breach level.
+pub const BOT_WATCH_OF_LIMIT_PERMILLE: u32 = 750;
+/// R7860002: the watch level of a share that breaches at `breach` per mille.
+const fn bot_conduct_watch(breach: u32) -> u32 {
+    breach * BOT_WATCH_OF_LIMIT_PERMILLE / 1000
+}
 /// R7860002.
-pub const BOT_REFUSED_WATCH_PERMILLE: u32 = 50;
-pub const BOT_REFUSED_BREACH_PERMILLE: u32 = 150;
+pub const BOT_REFUSED_BREACH_PERMILLE: u32 = 100;
+pub const BOT_REFUSED_WATCH_PERMILLE: u32 = bot_conduct_watch(BOT_REFUSED_BREACH_PERMILLE);
 /// R7860003.
-pub const BOT_TOO_FAST_WATCH_PERMILLE: u32 = 50;
 pub const BOT_TOO_FAST_BREACH_PERMILLE: u32 = 150;
+pub const BOT_TOO_FAST_WATCH_PERMILLE: u32 = bot_conduct_watch(BOT_TOO_FAST_BREACH_PERMILLE);
 /// R7860004.
-pub const BOT_CLOCK_TURNS_WATCH_PERMILLE: u32 = 200;
-pub const BOT_CLOCK_TURNS_BREACH_PERMILLE: u32 = 400;
+pub const BOT_CLOCK_TURNS_BREACH_PERMILLE: u32 = 250;
+pub const BOT_CLOCK_TURNS_WATCH_PERMILLE: u32 = bot_conduct_watch(BOT_CLOCK_TURNS_BREACH_PERMILLE);
 /// R7860005.
-pub const BOT_IDLE_TURNS_WATCH_PERMILLE: u32 = 200;
-pub const BOT_IDLE_TURNS_BREACH_PERMILLE: u32 = 400;
+pub const BOT_IDLE_TURNS_BREACH_PERMILLE: u32 = 600;
+pub const BOT_IDLE_TURNS_WATCH_PERMILLE: u32 = bot_conduct_watch(BOT_IDLE_TURNS_BREACH_PERMILLE);
 /// R7860006.
-pub const BOT_ABANDON_WATCH_PERMILLE: u32 = 100;
-pub const BOT_ABANDON_BREACH_PERMILLE: u32 = 250;
+pub const BOT_ABANDON_BREACH_PERMILLE: u32 = 200;
+pub const BOT_ABANDON_WATCH_PERMILLE: u32 = bot_conduct_watch(BOT_ABANDON_BREACH_PERMILLE);
 /// R7860007.
-pub const BOT_EARLY_CONCEDE_WATCH_PERMILLE: u32 = 250;
-pub const BOT_EARLY_CONCEDE_BREACH_PERMILLE: u32 = 500;
+pub const BOT_EARLY_CONCEDE_BREACH_PERMILLE: u32 = 200;
+pub const BOT_EARLY_CONCEDE_WATCH_PERMILLE: u32 = bot_conduct_watch(BOT_EARLY_CONCEDE_BREACH_PERMILLE);
 /// R7860008.
-pub const BOT_OBJECTION_WATCH_PERMILLE: u32 = 100;
-pub const BOT_OBJECTION_BREACH_PERMILLE: u32 = 250;
+pub const BOT_OBJECTION_BREACH_PERMILLE: u32 = 150;
+pub const BOT_OBJECTION_WATCH_PERMILLE: u32 = bot_conduct_watch(BOT_OBJECTION_BREACH_PERMILLE);
 /// R7860009: the most reducer refusals one game may hold.
 pub const BOT_GAME_REFUSED_MAX: u32 = 50;
 /// R7860009: the most refusals for going too fast one game may hold.

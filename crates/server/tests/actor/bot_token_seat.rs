@@ -453,7 +453,9 @@ async fn r7859005_r7860000_a_bot_seats_conduct_is_counted_and_written_with_the_r
     let e1_ended = e1_turn * (1 - e1_refused);
     assert_eq!(row.actions_sent, 4, "{row:?}");
     assert_eq!((row.turns, row.clock_turns), (e1_ended + 1, 1), "{row:?}");
-    assert_eq!(row.idle_turns, e1_idle * (1 - e1_refused) + timeout_idle, "{row:?}");
+    // The turn the clock ended had mana and a play, yet it is a clock turn only, never also idle.
+    assert_eq!(timeout_idle, 1, "the timed-out turn could have played");
+    assert_eq!(row.idle_turns, e1_idle * (1 - e1_refused), "{row:?}");
     assert_eq!(row.ending, Some(GameEnding::Win), "{row:?}");
     assert!(row.ended_turn.is_some_and(|turn| turn >= 1), "{row:?}");
     assert!(row.vs_person && !row.objected, "{row:?}");
@@ -479,11 +481,13 @@ async fn set_standing(t: &Table, standing: BotStanding, until: Option<i64>) -> S
 #[tokio::test(start_paused = true)]
 async fn r7860017_a_throttled_token_is_refused_a_seat_against_a_person() {
     let t = token_match((true, false), true, PLAY).await;
-    set_standing(&t, BotStanding::Throttled, None).await;
+    let token_id = set_standing(&t, BotStanding::Throttled, None).await;
     let refused = connect(&t, bot(&t.owner_token)).await;
     assert_eq!(refused.close_code(), Some(WS_CLOSE.forbidden));
     let message = refused.of_type("error")[0]["message"].as_str().unwrap_or_default().to_string();
     assert!(message.contains("throttled"), "{message}");
+    // R7860010: a throttled token's refused seat counts in its hour.
+    assert_eq!(t.app.bot_tally.take(&token_id).len(), 1);
 }
 
 #[tokio::test(start_paused = true)]
@@ -496,6 +500,8 @@ async fn r7860017_a_suspended_token_is_refused_at_the_socket_and_returns_as_prob
     assert!(
         refused.of_type("error")[0]["message"].as_str().is_some_and(|message| message.contains("suspended"))
     );
+    // R7860013: a suspended token's refused seat counts nothing in its hour.
+    assert_eq!(t.app.bot_tally.take(&token_id), Vec::new());
     tokio::time::advance(Duration::from_millis(u64::try_from(hour).expect("an hour"))).await;
     let back = connect(&t, bot(&t.owner_token)).await;
     assert!(back.is_open(), "{:?}", back.of_type("error"));

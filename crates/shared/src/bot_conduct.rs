@@ -4,11 +4,11 @@
 use serde::{Deserialize, Serialize};
 
 use crate::config::{
-    BOT_ABANDON_BREACH_PERMILLE, BOT_ABANDON_WATCH_PERMILLE, BOT_CLOCK_TURNS_BREACH_PERMILLE,
-    BOT_CLOCK_TURNS_WATCH_PERMILLE, BOT_CONDUCT_MIN_GAMES, BOT_CONDUCT_MIN_PERSON_GAMES,
-    BOT_CONDUCT_WINDOW_GAMES, BOT_EARLY_CONCEDE_BREACH_PERMILLE, BOT_EARLY_CONCEDE_TURN,
-    BOT_EARLY_CONCEDE_WATCH_PERMILLE, BOT_GAME_MALFORMED_MAX, BOT_GAME_REFUSED_MAX, BOT_GAME_TOO_FAST_MAX,
-    BOT_HOUR_QUEUE_CHURN_MAX, BOT_HOUR_REFUSALS_MAX, BOT_IDLE_TURNS_BREACH_PERMILLE,
+    BOT_ABANDON_BREACH_PERMILLE, BOT_ABANDON_WATCH_PERMILLE, BOT_BREACHES_TO_SUSPEND,
+    BOT_CLOCK_TURNS_BREACH_PERMILLE, BOT_CLOCK_TURNS_WATCH_PERMILLE, BOT_CONDUCT_MIN_GAMES,
+    BOT_CONDUCT_MIN_PERSON_GAMES, BOT_CONDUCT_WINDOW_GAMES, BOT_EARLY_CONCEDE_BREACH_PERMILLE,
+    BOT_EARLY_CONCEDE_TURN, BOT_EARLY_CONCEDE_WATCH_PERMILLE, BOT_GAME_MALFORMED_MAX, BOT_GAME_REFUSED_MAX,
+    BOT_GAME_TOO_FAST_MAX, BOT_HOUR_QUEUE_CHURN_MAX, BOT_HOUR_REFUSALS_MAX, BOT_IDLE_TURNS_BREACH_PERMILLE,
     BOT_IDLE_TURNS_WATCH_PERMILLE, BOT_OBJECTION_BREACH_PERMILLE, BOT_OBJECTION_WATCH_PERMILLE,
     BOT_REFUSED_BREACH_PERMILLE, BOT_REFUSED_WATCH_PERMILLE, BOT_STRIKES_TO_REVIEW, BOT_SUSPENSION_BASE_MS,
     BOT_THROTTLE_CLEAN_GAMES, BOT_THROTTLED_GAMES_PER_HOUR, BOT_TOO_FAST_BREACH_PERMILLE,
@@ -37,7 +37,7 @@ pub enum BotStanding {
     Watch,
     /// A soft signal breached: no game against a person, few arena games.
     Throttled,
-    /// A hard limit, or a breach while throttled: no play until it ends.
+    /// A hard limit, two breaches at once, or a breach while throttled: no play until it ends.
     Suspended,
     /// The review strike: the token is revoked and its account listed for moderation.
     Disabled,
@@ -413,11 +413,13 @@ pub fn standing(window: &[GameConduct], hour: &HourCounts, prior: BotStanding, s
     let breached = |hard: bool| {
         reasons
             .iter()
-            .any(|reading| reading.signal.is_hard() == hard && reading.level == ConductLevel::Breach)
+            .filter(|reading| reading.signal.is_hard() == hard && reading.level == ConductLevel::Breach)
+            .count()
     };
-    let hard = breached(true);
+    let hard = breached(true) > 0;
     let soft = breached(false);
-    if hard || (soft && prior == BotStanding::Throttled) {
+    // R7860012: a hard limit, two breaches at once, or a breach while throttled is a strike.
+    if hard || soft >= BOT_BREACHES_TO_SUSPEND || (soft > 0 && prior == BotStanding::Throttled) {
         let strikes = strikes.saturating_add(1);
         return if strikes >= BOT_STRIKES_TO_REVIEW {
             Decision {
@@ -439,7 +441,7 @@ pub fn standing(window: &[GameConduct], hour: &HourCounts, prior: BotStanding, s
     if games < BOT_CONDUCT_MIN_GAMES {
         return keep(prior, reasons);
     }
-    if soft {
+    if soft > 0 {
         return keep(BotStanding::Throttled, reasons);
     }
     if prior == BotStanding::Throttled && games < BOT_THROTTLE_CLEAN_GAMES {

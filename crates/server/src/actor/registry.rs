@@ -700,8 +700,16 @@ impl Registry {
             actor.vs_person(seat),
         ) {
             // R7860010: a token's refused seat counts in its hour.
-            if let Some(token_id) = driver.token_id() {
-                app.bot_tally.note_refusal(token_id, crate::api::http::now_ms());
+            if let SeatDriver::Bot {
+                token_id, standing, ..
+            } = &driver
+            {
+                crate::bot_api::conduct::note_seat_refusal(
+                    app,
+                    token_id,
+                    *standing,
+                    crate::api::http::now_ms(),
+                );
             }
             return Err(AttachError::Api(ApiError::new(ApiErrorCode::Forbidden, reason)));
         }

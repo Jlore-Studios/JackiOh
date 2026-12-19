@@ -464,8 +464,8 @@ an ended suspension, reads the games since its standing began and this hour's `b
 standing, strikes, `suspended_until`, `standing_since` and the reasons, and after the commit sends the owner a
 `botStanding` feed row per change (R7860019); `disabled` revokes the token and raises `bot.disabled`
 (R7860018). It runs after a result, after an hour count past a hard limit, and after a block marks a game
-objected (R7860008). A token's refused requests, upgrades and seats count in memory (`HourTally`) and are added
-to `bot_hour_counts` with its once-a-minute touch (R7860010). `conduct::admission` and `admit` say what the
+objected (R7860008). A token's refused requests, upgrades and seats count in memory (`HourTally`), a suspended token's seats and
+admissions excepted, and are added to `bot_hour_counts` with its once-a-minute touch (R7860010). `conduct::admission` and `admit` say what the
 standing lets it play; the socket's seat check asks with the match's mode, and part 5's queues call `admit`
 (R7860017).
 
