@@ -56865,8 +56865,13 @@
     "what": "revise #8308 on claude-4"
   },
   "last_sweep": {
-    "at": "2026-12-19T14:27:58Z",
-    "notes": [],
+    "at": "2026-12-19T14:32:05Z",
+    "notes": [
+      "#8308: its turn came (it waited 120 minutes for #8091 and #8372, the most a pull request waits its turn (`hold_minutes`), so it goes ahead anyway)",
+      "started revise #8308 on claude-4 (run 50499470770)",
+      "nothing more to start: nothing is queued",
+      "pruned 5 plan file(s) older than 7 days"
+    ],
     "since": "2026-09-30T11:21:05Z"
   },
   "loop_deliveries": {
@@ -57571,7 +57576,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-19T14:24:01Z",
+  "loop_tick": "2026-12-19T14:32:05Z",
   "machine_disk": {
     "issue": null,
     "reading": {
