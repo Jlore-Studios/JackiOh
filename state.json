@@ -54569,7 +54569,8 @@
       "live": "reviewing",
       "merge_owner": "muse-4",
       "own_review": {
-        "claimed_at": "2026-12-18T22:38:21Z",
+        "claimed": true,
+        "claimed_at": "2026-12-19T03:58:47Z",
         "from_run": "50394267994",
         "gates": [
           {
@@ -54707,7 +54708,7 @@
       "review_floor": "",
       "review_notes": "",
       "round_tier": "medium",
-      "run_id": "50403288898",
+      "run_id": "pending:4a88b2c0-1797652695",
       "runs_on": "ubuntu-latest",
       "session": {
         "action": "review",
@@ -54727,7 +54728,7 @@
         "run": "50403288898"
       },
       "source": "",
-      "started_at": "2026-12-18T22:38:21Z",
+      "started_at": "2026-12-19T03:58:47Z",
       "stop_requested": false,
       "taken_asks": [],
       "verdict_rounds": 2,
@@ -56605,9 +56606,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-19T03:07:57Z",
+    "at": "2026-12-19T03:58:47Z",
     "url": "",
-    "what": "revise #8346 on claude-1"
+    "what": "review #8292 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-19T03:51:41Z",
