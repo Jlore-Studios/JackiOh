@@ -48605,6 +48605,13 @@
     "8424": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-19T23:37:52Z",
+        "difficulty": "medium",
+        "provider": "claude-3",
+        "tier": "medium",
+        "why": "No rule in the hard list holds: the change is confined to apps/web (DragLayer.tsx, drag.css, cards.css, palette.test.ts and one test file), about 5 files, with no engine, AI, migration or cross-crate change."
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
