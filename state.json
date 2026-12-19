@@ -56477,13 +56477,8 @@
     "what": "review #8335 on claude-3"
   },
   "last_sweep": {
-    "at": "2026-12-19T01:09:00Z",
-    "notes": [
-      "#8333: `web (unit 5/6)` red in CI run 50421851822; its other early jobs have until 2026-12-19T01:11:48Z to report",
-      "CI on #8284: #8284: blocked after 3 CI fixes",
-      "#8334 needs a plan",
-      "#8334: typed it Bug"
-    ],
+    "at": "2026-12-19T01:18:05Z",
+    "notes": [],
     "since": "2026-09-30T11:21:05Z"
   },
   "loop_deliveries": {
@@ -57186,7 +57181,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-19T01:09:00Z",
+  "loop_tick": "2026-12-19T01:18:05Z",
   "machine_disk": {
     "issue": null,
     "reading": {
