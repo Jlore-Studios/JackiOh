@@ -1,6 +1,4 @@
-//! Bots meeting people (SPEC §9.14, Meeting people and Ranked, #7862): the entry bar, who may be paired with
-//! whom in the human-facing queues, the account's best season finish and the Report bot check. The server
-//! reads the rows; these decide.
+//! Bots meeting people (SPEC §9.14, #7862): the server reads the rows; these decide.
 
 use serde::{Deserialize, Serialize};
 
@@ -8,12 +6,11 @@ use crate::bot_conduct::{BotPlayMode, BotStanding, admits};
 use crate::config::{BOT_HUMAN_QUEUE_MIN_ARENA_GAMES, BOT_HUMAN_QUEUE_MIN_RATING};
 use crate::ranked::ladder::SeasonRank;
 
-/// R7862003: the settings group (R633) that holds the opt-in, and its key: a person meets a bot in the
-/// unranked queue only while it is `true`. Absent reads `false`.
+/// R7862003: the opt-in's settings group and key; absent reads `false`.
 pub const MATCH_PLAYER_BOTS_GROUP: &str = "gameplay";
 pub const MATCH_PLAYER_BOTS_KEY: &str = "matchPlayerBots";
 
-/// The two human-facing queues a token may join: ranked (`play:ranked`) and unranked (`play:casual`).
+/// A human-facing queue.
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq)]
 #[cfg_attr(
     feature = "ts",
@@ -39,10 +36,7 @@ impl PeopleQueue {
     }
 }
 
-/// R7862000: why a token may not join a human-facing queue, ranked or unranked alike, or `None`: its
-/// standing must admit a game against a person (`good`, or `watch`, which changes nothing, R7860017), it must
-/// have played `BOT_HUMAN_QUEUE_MIN_ARENA_GAMES` arena games and hold an arena rating of at least
-/// `BOT_HUMAN_QUEUE_MIN_RATING`.
+/// R7862000: why a token may not meet people, or `None`.
 pub fn entry_refusal(standing: BotStanding, arena_games: u32, arena_rating: f64) -> Option<&'static str> {
     if let Err(reason) = admits(standing, BotPlayMode::Human, 0) {
         return Some(reason);
@@ -60,14 +54,12 @@ pub fn entry_refusal(standing: BotStanding, arena_games: u32, arena_rating: f64)
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct PeopleTicket {
-    /// The account: the person's, or the token's owner's.
     pub owner_id: String,
-    /// The token that plays this ticket, or `None` for a person's.
     pub token_id: Option<String>,
-    /// R7862001: the owner's tokens' last addresses and the ticket's own; empty for a person with no token.
+    /// R7862001: the account's tokens' last addresses and the ticket's own.
     pub ip_hashes: Vec<String>,
     pub ranked: bool,
-    /// R7862003: a person's opt-in (`matchPlayerBots`); never read for a token.
+    /// R7862003: a person's opt-in.
     pub match_player_bots: bool,
 }
 
@@ -77,11 +69,7 @@ impl PeopleTicket {
     }
 }
 
-/// R7862001, R7862002, R7862003: whether two open tickets may be paired, rating aside. A ticket pairs only
-/// within its queue (ranked or unranked); one account never meets itself, so a person never meets their own
-/// bot and two tokens of one owner never meet; a token never meets a ticket its addresses link (one IP-hash
-/// cluster); in the unranked queue a person meets a token only with `matchPlayerBots` on, while two tokens
-/// may meet; ranked has no opt-out.
+/// R7862001, R7862002, R7862003: whether two open tickets may be paired, rating aside.
 pub fn may_meet(a: &PeopleTicket, b: &PeopleTicket) -> bool {
     if a.ranked != b.ranked || a.owner_id == b.owner_id {
         return false;
@@ -99,9 +87,7 @@ pub fn may_meet(a: &PeopleTicket, b: &PeopleTicket) -> bool {
     consents(a) && consents(b)
 }
 
-/// R7862006: an account's best finish of a season on one ladder among its own row and its tokens': a
-/// Jlorious place beats none and a better (lower) place a worse one; then the higher peak ladder slot. The
-/// account is rewarded once, for this row.
+/// R7862006: an account's best finish among its own row and its tokens'.
 pub fn best_finish(rows: &[SeasonRank]) -> Option<&SeasonRank> {
     rows.iter().min_by(|a, b| {
         let place = |row: &SeasonRank| row.peak_jlorious.unwrap_or(i32::MAX);
@@ -116,20 +102,14 @@ pub fn best_finish(rows: &[SeasonRank]) -> Option<&SeasonRank> {
 /// What a Report bot request knows about its match.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct ReportCase {
-    /// The reporter held a seat of the match.
     pub seated: bool,
-    /// The match has a result.
     pub finished: bool,
-    /// The other seat was driven by a token (`automated`).
     pub other_automated: bool,
-    /// The reporter's own seat was a person's (not their own token's).
     pub own_person: bool,
-    /// The reporter has reported this match already.
     pub reported: bool,
 }
 
-/// R7862007: why a Report bot is refused, or `None`: only the other seat's person, only once the match has
-/// ended, only against an automated seat, once per match.
+/// R7862007: why a Report bot is refused, or `None`.
 pub fn report_refusal(case: ReportCase) -> Option<&'static str> {
     if !case.seated || !case.own_person {
         Some("only the person who played this match may report its bot")

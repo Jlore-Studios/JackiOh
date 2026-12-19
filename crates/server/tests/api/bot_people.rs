@@ -375,12 +375,12 @@ async fn r7862003_a_person_with_match_player_bots_off_never_meets_a_bot_in_unran
     opt_in(&app, &off[0], false).await;
 
     // Interleaved, so each ticket finds both kinds waiting.
-    for n in 0..6 {
+    for (n, off_person) in off.iter().enumerate() {
         if let Some(bot) = bots.get(n) {
             assert_eq!(bot_queue(&app, bot, "casual").await.0, 200);
             relink(&app, &bot.owner.id, &format!("ip-{n}")).await;
         }
-        assert_eq!(person_queue(&app, &off[n], false).await.0, 200);
+        assert_eq!(person_queue(&app, off_person, false).await.0, 200);
         if let Some(who) = on.get(n) {
             assert_eq!(person_queue(&app, who, false).await.0, 200);
         }
