@@ -54905,7 +54905,7 @@
       "stop_requested": false
     },
     "8308": {
-      "action": "review",
+      "action": "revise",
       "asks": [],
       "audit_tier": "",
       "ci_early": true,
@@ -54935,7 +54935,7 @@
       "issue": 8245,
       "kind": "revise",
       "last_findings": [],
-      "live": "reviewing",
+      "live": "resolving",
       "merge_owner": "claude-4",
       "pending_request": false,
       "provider": "claude-4",
@@ -54943,7 +54943,7 @@
       "queued_at": "2026-12-19T14:32:27Z",
       "requested_by": "jgoetzmann-bot",
       "round_tier": "medium",
-      "run_id": "50458331515",
+      "run_id": "pending:4b1be321-1797690772",
       "runs_on": "ubuntu-latest",
       "session": {
         "action": "review",
@@ -54963,16 +54963,9 @@
         "run": "50458331515"
       },
       "source": "conflict",
-      "started_at": "2026-12-19T07:10:39Z",
+      "started_at": "2026-12-19T14:33:19Z",
       "stop_requested": false,
       "taken_asks": [],
-      "turn": {
-        "model": "sonnet",
-        "provider": "claude-4",
-        "since": "2026-12-19T14:32:27Z",
-        "until": "2026-12-19T15:02:27Z",
-        "why": "it waited 120 minutes for #8091 and #8372, the most a pull request waits its turn (`hold_minutes`), so it goes ahead anyway"
-      },
       "verdict_rounds": 3,
       "votes": {
         "approvals": [
@@ -56867,9 +56860,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-19T14:25:07Z",
+    "at": "2026-12-19T14:33:19Z",
     "url": "",
-    "what": "revise #8372 on claude-3"
+    "what": "revise #8308 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-19T14:27:58Z",
