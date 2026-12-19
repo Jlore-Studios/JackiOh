@@ -54693,7 +54693,7 @@
         "provider": "claude-6",
         "round_tier": "medium",
         "rounds_on": 8292,
-        "rounds_used": 0,
+        "rounds_used": 2,
         "since": "2026-12-18T22:37:13Z",
         "source": "ci",
         "until": "2026-12-19T03:57:34Z"
