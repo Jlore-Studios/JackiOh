@@ -330,11 +330,16 @@ mod tests {
         #[test]
         fn the_felinors_are_summoned_on_their_radiant_faces_each_granted_taunt() {
             crate::register_all();
-            // R5113000: an Immutable Felinor takes no Taunt, and a GIGA Felinor fills two zones with one
-            // summon (R3546001), so this searches for five with none Immutable and no GIGA rather than pin a
-            // seed's roll (R380).
+            // R5113000: an Immutable Felinor takes no Taunt, a Dormant one shows none (R1839000), and a GIGA
+            // Felinor fills two zones with one summon (R3546001), so this searches for five with none of
+            // those rather than pin a seed's roll (R380).
             let mut s = fired_where("groom-radiant", |s, ids| {
-                ids.iter().all(|id| !is_immutable(s.state(), s.card(id)) && s.card(id).def_id != GIGA_FELINOR)
+                ids.iter().all(|id| {
+                    let card = s.card(id);
+                    !is_immutable(s.state(), card)
+                        && !jackioh_engine::alt_play::is_dormant(card)
+                        && card.def_id != GIGA_FELINOR
+                })
             });
 
             let ids = summoned_ids(&s);
@@ -356,7 +361,10 @@ mod tests {
         fn r5113000_an_immutable_felinor_takes_no_taunt_and_the_others_do() {
             crate::register_all();
             // M #25's Radiant face is Immutable (R5113000).
-            let s = fired_where("groom-immutable", |s, ids| ids.iter().any(|id| s.card(id).def_id == BLUE_EYES));
+            let s = fired_where("groom-immutable", |s, ids| {
+                ids.iter().any(|id| s.card(id).def_id == BLUE_EYES)
+                    && !ids.iter().any(|id| jackioh_engine::alt_play::is_dormant(s.card(id)))
+            });
             let ids = summoned_ids(&s);
             assert_eq!(ids.len(), 5);
             for id in &ids {

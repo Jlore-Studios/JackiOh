@@ -173,8 +173,7 @@ mod a_card_handed_below_its_printed_cost_is_played_on_r7321001 {
         );
     }
 
-    /// R4595000: the sets the opponent's hidden hand was guessed from when these deals were cut, before
-    /// Vainglorious shipped; with none named, every world re-deals each time a set ships.
+    /// R4595000: the sets these deals were cut against, before Vainglorious shipped.
     const DEALT_SETS: [SetName; 10] = [
         SetName::Core,
         SetName::Classic,
