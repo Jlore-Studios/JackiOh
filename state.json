@@ -48522,9 +48522,11 @@
         "by": "`claude` (strong)",
         "sha": "ea5fd7bfaca6094be56325f15e07b06885caaa01"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-19T22:48:58Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-19T23:08:07Z",
         "family": "claude",
@@ -48534,6 +48536,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- Bash: {\"command\": \"sed -n 120,170p apps/edge/src/index.test.ts; grep -n \\\"NOW\\\\b\\\" apps/edge/src/index.test.ts | head -5; sed -n 125,185p apps/edge/src/activity.test.ts\"}\n- said: Now the edits.\n- Bash: {\"command\": \"python3 - <<'EOF'\\nimport re\\np='apps/edge/src/activity.ts'\\ns=open(p).read()\\nold=\\\"\\\"\\\" personSince(at: number): boolean {\\n if (this.waiting.size > 0) return true;\\n for (const { caus\u2026\n- bash: {\"command\": \"echo\"}\n- tool error: <tool_use_error>Error: No such tool available: bash. Tool names are case-sensitive: call Bash instead.</tool_use_error>\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='apps/edge/src/index.test.ts'\\ns=open(p).read()\\nold=s[s.index(' it(\\\"R8413000 a person who came and went'):s.index(' it(\\\"R4691000 nothing due until')]\\nnew=''' it(\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8413 && python3 - <<'EOF'\\np='apps/edge/README.md'\\ns=open(p).read()\\nold=\\\"between, or one still waiting on the boot (#8166), keeps it up for `SLEEP\u2026\n- Bash: {\"command\": \"pnpm --dir apps/edge typecheck 2>&1 | tail -5; pnpm exec eslint apps/edge 2>&1 | tail -5; cargo jackioh comments check 2>&1 | tail -3; pnpm exec vitest run --project edge 2>&1 | tail -6;\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the server's idle sleep checks again for an arriving player before it stops, as the cron sweep's stop already does\"} --> When the server goes idle, a player who arrives during the `/daily-next` ask now keeps it awake instead of having it stopped under t\u2026"
       },
+      "interruptions": 0,
       "issue": 8413,
       "kind": "review",
       "live": "reviewing",
