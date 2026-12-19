@@ -227,6 +227,26 @@ mod tests {
         assert!((CHANCE_SAMPLE / 10..=CHANCE_SAMPLE * 2 / 5).contains(&rate), "about a quarter of {CHANCE_SAMPLE}: {rate}");
     }
 
+    /// R436: the def of each card whose roll was announced, in order.
+    fn rollers(s: &Scenario) -> Vec<String> {
+        s.events()
+            .iter()
+            .filter_map(|event| match event {
+                GameEvent::ChaosRolled { def_id, .. } => Some(def_id.clone()),
+                _ => None,
+            })
+            .collect()
+    }
+
+    #[test]
+    fn r28_the_last_entry_casts_a_random_call_to_chaos() {
+        let s = chaos("recast", json!({}));
+        let rollers = rollers(&s);
+        assert_eq!(rollers.first().map(String::as_str), Some(ID), "its own roll first");
+        let cast = must(rollers.get(1), "a second roll, by the cast Call to Chaos");
+        assert!(card_def(cast).tags.contains(&Tag::CallToChaos), "{cast}");
+    }
+
     #[test]
     fn r7784005_the_watchers_stack_to_three() {
         let mut s = chaos("disenchant", json!({ "hand": [card_spec(ID, false), card_spec(ID, false), card_spec(ID, false)] }));

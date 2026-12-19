@@ -8,6 +8,7 @@
 //! the casts and what they set off resolve first, then the turn ends as if End turn were pressed, every
 //! end-of-turn step running (R62); on the opponent's turn it does nothing. Radiant differs only in its
 //! declared `casts`; `script_v0_5_11o` keeps the Box that ended no turn, with Echo 1 on Radiant (R767000).
+//! Its tests also prove R113, R386, R453, R471, R656.
 
 use jackioh_engine::effects::{CastRandomArgs, CastRandomCount, CastRandomQuery, cast_random};
 use jackioh_engine::prelude::*;

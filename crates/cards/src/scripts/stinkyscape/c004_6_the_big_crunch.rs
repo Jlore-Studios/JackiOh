@@ -4,6 +4,7 @@
 //! order, so the seven it once named by id keep their order and a later set's edition joins. Each is a
 //! play for every rule, its choices its caster's (R70), naming its own effects to both players (R436),
 //! its nested casts held by `CALL_TO_CHAOS_CHAIN_CAP` (R28) and `RANDOM_CAST_CHAIN_CAP`.
+//! Its tests also prove R2200004.
 
 use jackioh_engine::prelude::*;
 

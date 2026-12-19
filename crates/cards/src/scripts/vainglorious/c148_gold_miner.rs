@@ -69,7 +69,12 @@ mod tests {
     }
 
     fn credits_on_death_after(turns_ended: usize) -> i32 {
-        let mut s = miner_board(false, 1);
+        credits_on_death_of(false, turns_ended)
+    }
+
+    /// The Credits its Death gains, on the `radiant` face, after `turns_ended` of each player's turns.
+    fn credits_on_death_of(radiant: bool, turns_ended: usize) -> i32 {
+        let mut s = miner_board(radiant, 1);
         s.play(ID, json!({}));
         let miner = s.card(ID).id.clone();
         for _ in 0..turns_ended {
@@ -92,6 +97,17 @@ mod tests {
     fn r7775003_each_end_of_your_turn_mines_20_more() {
         assert_eq!(credits_on_death_after(1), 40);
         assert_eq!(credits_on_death_after(3), 80);
+    }
+
+    #[test]
+    fn its_radiant_death_gains_20_credits() {
+        assert_eq!(credits_on_death_of(true, 0), 20);
+    }
+
+    #[test]
+    fn r7775003_radiant_each_end_of_your_turn_mines_20_more() {
+        assert_eq!(credits_on_death_of(true, 1), 40);
+        assert_eq!(credits_on_death_of(true, 3), 80);
     }
 
     fn becomes_the_kraken_past_turn_10(radiant: bool) {

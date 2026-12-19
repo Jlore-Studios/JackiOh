@@ -102,6 +102,25 @@ mod tests {
     const EPIC: &str = SOLARIUS;
     /// The Coin, a Spell token.
     const COIN: &str = "core-t-coin";
+    /// Core #17 Flood, a Rare.
+    const RARE: &str = "core-017";
+    /// Core #83 Transmogulate, a Legendary.
+    const LEGENDARY: &str = "core-083";
+    /// Core #97 Zephrys, a Mythic.
+    const MYTHIC: &str = "core-097";
+
+    /// Disenchants the Rare, the Legendary and the Mythic in turn, the Credits after each.
+    fn rare_legendary_mythic(radiant: bool) -> Vec<i32> {
+        let mut s = button(radiant, json!([RARE, LEGENDARY, MYTHIC]));
+        [RARE, LEGENDARY, MYTHIC]
+            .into_iter()
+            .map(|def| {
+                let id = id_of(&s, P1, def);
+                s.disenchant(id.as_str());
+                market_credits_of(s.state(), P1)
+            })
+            .collect()
+    }
 
     fn button(radiant: bool, hand: Value) -> Scenario {
         let mut cards = vec![card_spec(ID, radiant)];
@@ -163,6 +182,11 @@ mod tests {
         }
 
         #[test]
+        fn r7783003_a_rare_gains_10_a_legendary_20_and_a_mythic_25() {
+            assert_eq!(rare_legendary_mythic(false), vec![10, 10 + 20, 10 + 20 + 25]);
+        }
+
+        #[test]
         fn r7783003_a_token_pays_by_its_printed_rarity_and_none_pays_nothing() {
             let mut s = button(false, json!([COIN]));
             let coin = id_of(&s, P1, COIN);
@@ -197,6 +221,11 @@ mod tests {
             let epic = id_of(&s, P1, EPIC);
             s.disenchant(epic.as_str());
             assert_eq!(market_credits_of(s.state(), P1), 10 + 30);
+        }
+
+        #[test]
+        fn r7783003_radiant_a_rare_gains_20_a_legendary_40_and_a_mythic_50() {
+            assert_eq!(rare_legendary_mythic(true), vec![20, 20 + 40, 20 + 40 + 50]);
         }
     }
 }

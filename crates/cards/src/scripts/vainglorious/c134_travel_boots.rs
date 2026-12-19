@@ -91,6 +91,36 @@ mod tests {
         s
     }
 
+    /// VG #20 Book of Eulogies: "Aura: Your Units have +{attack} Attack."
+    const ATTACK_AURA: &str = "vainglorious-020";
+
+    /// R7774004: Travel Boots beside an Attack aura of the same face, a Unit of `def` played under both; the
+    /// Unit, then the opponent's, which no aura of P1's reaches.
+    fn under_an_attack_aura(radiant: bool, def: &str) -> (Scenario, String, String) {
+        let mut s = scenario(json!({
+            "p1": {
+                "hand": [def, FILLER],
+                "backrow": [
+                    { "def": super::ID, "radiant": radiant, "faceUp": true, "lane": 1 },
+                    { "def": ATTACK_AURA, "radiant": radiant, "faceUp": true, "lane": 2 },
+                ],
+                "library": filler(6),
+            },
+            "p2": { "hand": [FILLER], "field": [def], "library": filler(6) },
+        }));
+        s.state_mut().players[P1].auto_end_turn = Some(false);
+        let ours = play(&mut s, def, 1);
+        let theirs = s.unit_at(P2, 1).id;
+        (s, ours, theirs)
+    }
+
+    /// The aura raised the Unit's Attack past Travel Boots' bound, and it keeps Rush all the same.
+    fn assert_an_auras_attack_does_not_count(radiant: bool, def: &str) {
+        let (s, ours, theirs) = under_an_attack_aura(radiant, def);
+        assert!(s.stats(&ours).attack > s.stats(&theirs).attack, "the aura raised its Attack");
+        assert!(rushes(&s, &ours), "its Attack before auras decides Rush (R7774004)");
+    }
+
     fn play(s: &mut Scenario, def: &str, zone: i32) -> String {
         let id = s.hand(P1).iter().find(|card| card.def_id == def).expect("in hand").id.clone();
         s.play(&id, json!({ "zone": zone }));
@@ -121,6 +151,11 @@ mod tests {
         }
 
         #[test]
+        fn r7774004_an_auras_attack_past_3_does_not_take_its_rush() {
+            assert_an_auras_attack_does_not_count(false, SMALL);
+        }
+
+        #[test]
         fn r384_r5236000_transforms_a_friendly_unit_into_a_rush_token_once_a_turn() {
             let mut s = booted(false);
             let big = play(&mut s, BIG, 1);
@@ -146,6 +181,11 @@ mod tests {
             let big = play(&mut s, BIG, 2);
             assert!(rushes(&s, &mid));
             assert!(!rushes(&s, &big));
+        }
+
+        #[test]
+        fn r7774004_an_auras_attack_past_6_does_not_take_its_rush() {
+            assert_an_auras_attack_does_not_count(true, MID);
         }
 
         #[test]

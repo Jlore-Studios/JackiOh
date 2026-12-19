@@ -345,6 +345,71 @@ mod tests {
         assert!(quest.is_some(), "a Quest stands in the backrow");
     }
 
+    /// R436: each announced roll, its card's def and its labels, in order.
+    fn rolls(s: &Scenario) -> Vec<(String, Vec<String>)> {
+        s.events()
+            .iter()
+            .filter_map(|event| match event {
+                GameEvent::ChaosRolled { def_id, effects, .. } => Some((def_id.clone(), effects.clone())),
+                _ => None,
+            })
+            .collect()
+    }
+
+    #[test]
+    fn r7782009_entry_7_casts_a_vainglorious_card_of_5_or_more() {
+        let s = chaos("cast", vec![]);
+        let casts: Vec<CardDef> = s
+            .events()
+            .iter()
+            .filter_map(|event| match event {
+                GameEvent::CardResolved { def_id, cost_paid: 0, .. } => Some(card_def(def_id)),
+                _ => None,
+            })
+            .collect();
+        assert!(
+            nonempty(casts, "a cast resolved")
+                .iter()
+                .any(|def| def.set == SetName::Vainglorious && jackioh_engine::query_cost(def) >= BIG_COST),
+            "a Vainglorious card printed at (5) or more"
+        );
+    }
+
+    #[test]
+    fn r7782009_entry_10_casts_a_random_call_to_chaos() {
+        let s = chaos("recast", vec![]);
+        let rolls = rolls(&s);
+        assert_eq!(rolls.first().map(|(def_id, _)| def_id.as_str()), Some(ID), "its own roll first");
+        let (cast, _) = must(rolls.get(1), "a second roll, by the cast Call to Chaos");
+        assert!(card_def(cast).tags.contains(&Tag::CallToChaos), "{cast}");
+    }
+
+    #[test]
+    fn r423_the_radiant_face_resolves_three_different_entries_in_list_order() {
+        let calm = |names: &[&str]| !names.iter().any(|name| ["cast", "recast", "otherChaos"].contains(name));
+        let cursor = cursor_where(SEED, |cursor| {
+            let names = rolled_names(SEED, cursor, true);
+            names.contains(&"disciples") && calm(&names)
+        });
+        let names = rolled_names(SEED, cursor, true);
+        let mut s = scenario(json!({
+            "seed": SEED,
+            "p1": { "hand": [{ "def": ID, "radiant": true }, VANILLA], "library": filler(6), "mana": 10 },
+            "p2": { "library": filler(6) },
+        }));
+        s.state_mut().rng_cursor = cursor;
+        s.play(ID, json!({}));
+        let labels: Vec<String> = names
+            .iter()
+            .filter_map(|name| CHAOS_GLORIOUS_EFFECTS.iter().find(|entry| entry.name == *name))
+            .map(|entry| entry.label.to_string())
+            .collect();
+        assert_eq!(labels.len(), 3);
+        assert_eq!(rolls(&s).first(), Some(&(ID.to_string(), labels)), "the Radiant face's three, announced");
+        let disciples = s.hand(P1).iter().filter(|card| card_def(&card.def_id).tags.contains(&Tag::Disciple)).count();
+        assert!(disciples >= 2, "entry 3 resolved: {disciples} Disciples");
+    }
+
     fn crit_watches(s: &Scenario) -> usize {
         s.state().players[P1].mods.iter().filter(|m| matches!(m.kind, ModifierKind::CritWatch { .. })).count()
     }

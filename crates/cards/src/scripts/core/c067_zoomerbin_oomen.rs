@@ -325,7 +325,9 @@ mod tests {
         fn s8_3_the_radiant_pool_drops_the_cost_clause_every_pick_is_a_trap_of_any_set_each_radiant() {
             let radiant_pool = radiant_trap_pool();
             let mut seen: IndexSet<String> = IndexSet::new();
-            for seed in 0..40 {
+            // 120 seeds over the 49 traps reach about 45 of them; the base pool holds 28 since Vainglorious
+            // shipped (R8144000), so the 40 seeds that once cleared its 25 leave too little room.
+            for seed in 0..120 {
                 let mut s = board(json!({
                     "seed": format!("oomen-radiant-{seed}"),
                     "p1": { "hand": [card_spec(OOMEN, true)] }

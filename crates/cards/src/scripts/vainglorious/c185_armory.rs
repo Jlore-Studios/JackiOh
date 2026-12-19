@@ -168,6 +168,71 @@ mod tests {
         );
     }
 
+    /// A Radiant Armory standing in backrow `armory_lane`, its 1/20 Units in lanes 2 and 3, each then hit for
+    /// 10 by the enemy: 10 is past its Armor 4, so only the lane ward keeps them unhurt.
+    fn radiant_ward_over(armory_lane: i32) -> Scenario {
+        let sturdy = "stand-in (1) 1/20";
+        let mut s = scenario(json!({
+            "p1": { "field": [{ "def": ID, "radiant": true }, sturdy, sturdy], "hand": [FILLER], "library": filler(4) },
+            "p2": idle(),
+        }));
+        let armory = s.card(ID).id.clone();
+        crate::stand_in_backrow(&mut s, &armory, armory_lane);
+        let bodies: Vec<String> = [2, 3].iter().map(|lane| s.unit_at(P1, *lane).id).collect();
+        for body in bodies {
+            run_as(
+                &mut s,
+                jackioh_engine::effects::damage(json_as(json!({
+                    "to": { "of": "instance", "instanceId": body },
+                    "amount": 10,
+                }))),
+                P2,
+            );
+        }
+        s
+    }
+
+    #[test]
+    fn r7772001_radiant_with_a_friendly_unit_in_its_lane_its_other_units_are_immune() {
+        let s = radiant_ward_over(2);
+        for lane in [2, 3] {
+            assert_eq!(s.unit_at(P1, lane).damage, 0, "lane {lane}: Immune, the one beyond its lane too");
+        }
+    }
+
+    #[test]
+    fn r7772001_radiant_with_no_friendly_unit_in_its_lane_none_is_immune() {
+        let s = radiant_ward_over(1);
+        for lane in [2, 3] {
+            assert!(s.unit_at(P1, lane).damage > 0, "lane {lane}: 10 is past Armor 4");
+        }
+    }
+
+    #[test]
+    fn r7772001_three_radiant_armories_make_their_hero_immune_and_two_do_not() {
+        for (armories, immune) in [(3, true), (2, false)] {
+            let mut s = scenario(json!({
+                "p1": {
+                    "field": vec![json!({ "def": ID, "radiant": true }); armories],
+                    "hand": [FILLER],
+                    "library": filler(4),
+                },
+                "p2": idle(),
+            }));
+            let before = hero_of(s.state(), P1).health;
+            run_as(
+                &mut s,
+                jackioh_engine::effects::damage(json_as(json!({ "to": { "of": "enemyHero" }, "amount": 5 }))),
+                P2,
+            );
+            assert_eq!(
+                hero_of(s.state(), P1).health == before,
+                immune,
+                "{armories} Radiant Armories"
+            );
+        }
+    }
+
     #[test]
     fn r7772001_three_armories_make_their_hero_immune_and_two_do_not() {
         for (armories, immune) in [(3, true), (2, false)] {
