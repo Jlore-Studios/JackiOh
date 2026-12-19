@@ -48541,6 +48541,13 @@
     "8423": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-19T23:32:44Z",
+        "difficulty": "medium",
+        "provider": "claude-3",
+        "tier": "medium",
+        "why": "Rule lines 1-5 don't hold: it deduplicates helpers in about 13 e2e script and support files, with no engine, AI, cross-crate or migration change. The only wiring is one spec-map.json entry."
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
