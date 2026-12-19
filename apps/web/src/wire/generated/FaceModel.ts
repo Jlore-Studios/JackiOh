@@ -13,6 +13,7 @@ import type { FaceCredits } from "./FaceCredits";
 import type { FaceStats } from "./FaceStats";
 import type { FaceTuning } from "./FaceTuning";
 import type { GlossaryEntry } from "./GlossaryEntry";
+import type { HeroicOption } from "./HeroicOption";
 import type { Keyword } from "./Keyword";
 import type { Mention } from "./Mention";
 import type { NamedTally } from "./NamedTally";
@@ -117,7 +118,13 @@ tagChips: Array<TagChip>, badges: Array<StateBadge>,
 /**
  * The glossary entries the face names: its text's terms, then its keywords, then its states'.
  */
-glossary: Array<GlossaryEntry>, chinese?: boolean, 
+glossary: Array<GlossaryEntry>, 
+/**
+ * R8395000: the options of a Heroic face that its text does not print (a card in hand, deck or
+ * collection, or the ones a card on the field did not take), in the order printed: what the Heroic
+ * choice shows, and the reminders of the inspect views.
+ */
+heroicOptions?: Array<HeroicOption>, chinese?: boolean, 
 /**
  * R711000: the view flagged the card Chinese (R1301), as opposed to a Chinese reader's own language.
  */

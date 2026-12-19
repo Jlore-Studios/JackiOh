@@ -232,18 +232,26 @@ describe("R386 R513 a Nerf and a Buff: what changed, marked better or worse", ()
   });
 
   it("R386 a face fills every catalog text exactly as fillParams does, and boxes only the numbers that moved", () => {
+    /** R8395000: a Heroic face prints its `Heroic:` line and none of its options' lines. */
+    const withoutOptions = (text: string): string => {
+      const lines = text.split("\n");
+      const at = lines.findIndex((line) => line.startsWith("Heroic: "));
+      if (at < 0) return text;
+      const names = (lines[at] ?? "").slice("Heroic: ".length).replace(/\.$/u, "").split(/, | or /u);
+      return lines.filter((line, index) => index <= at || !names.some((name) => line.startsWith(`${name}: `))).join("\n");
+    };
     let moved = 0;
     for (const card of Object.values(CATALOG)) {
       for (const radiant of [false, true]) {
         const face = radiant ? "radiant" : "base";
         const printed = faceModel({ defId: card.id, def: card, radiant });
-        expect(printed.text.full, `${card.id} ${face}`).toBe(fillParams(card, face));
+        expect(printed.text.full, `${card.id} ${face}`).toBe(withoutOptions(fillParams(card, face)));
         expect(legacyText(printed.text).tuned ?? [], `${card.id} ${face}`).toEqual([]);
         // A Call to Chaos card reads "???" in play (jackioh-shared `face/power.rs`): its numbers show nowhere.
         if (card.tags.includes("Call to Chaos")) continue;
         const values = Object.fromEntries((card.params ?? []).map((param) => [param.key, param[face] + 2]));
         const filled = faceModel({ defId: card.id, def: card, radiant, inPlay: { params: values } });
-        expect(filled.text.full, `${card.id} ${face} moved`).toBe(fillParams(card, face, values));
+        expect(filled.text.full, `${card.id} ${face} moved`).toBe(withoutOptions(fillParams(card, face, values)));
         for (const range of legacyText(filled.text).tuned ?? []) {
           expect(filled.text.full.slice(range.start, range.end), `${card.id} ${face} ${range.key}`).toMatch(/^-?\d+$/u);
           moved += 1;

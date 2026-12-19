@@ -13,6 +13,7 @@ pub mod diff;
 pub mod fused;
 pub mod glitch;
 pub mod glossary;
+pub mod heroic;
 pub mod live;
 pub mod long;
 pub mod model;
