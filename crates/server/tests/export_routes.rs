@@ -242,6 +242,7 @@ fn level_name(level: AuthLevel) -> &'static str {
         AuthLevel::Bot(BotScope::EconomyWrite) => "bot economy:write",
         AuthLevel::Bot(BotScope::PlayRanked) => "bot play:ranked",
         AuthLevel::Bot(BotScope::PlayArena) => "bot play:arena",
+        AuthLevel::Bot(BotScope::PlayCasual) => "bot play:casual",
     }
 }
 
