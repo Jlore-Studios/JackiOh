@@ -56290,6 +56290,8 @@
       "taken_asks": []
     },
     "8335": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-19T00:24:28Z",
@@ -56303,8 +56305,11 @@
         "trail": "- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-8324/crates/server/src/notifications/mod.rs\", \"limit\": 270}\n- Bash: {\"command\": \"cat .bot-notes.md | head -30\"}\n- Bash: {\"command\": \"grep -n \\\"pub async fn profiles_by_id\\\" -B2 -A12 crates/server/src/social/mod.rs; grep -n \\\"Tx\\\" crates/server/src/social/mod.rs | head -5\"}\n- Bash: {\"command\": \"sed -n 95,125p crates/server/src/social/mod.rs\"}\n- said: Now edit.\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='crates/server/src/notifications/mod.rs'\\ns=open(p).read()\\ns=s.replace(''' let actors: Vec<String> = rows.iter().filter_map(|row| row.actor_id.clone()).collect();\\n\u2026\n- said: Clean. Run tests.\n- Bash: {\"command\": \"cargo test -p jackioh-server notif 2>&1 | grep -E \\\"test result|FAILED|failed|error\\\" | head -20\", \"timeout\": 600000}\n- Bash: {\"command\": \"cargo test -p jackioh-server 2>&1 | grep -E \\\"test result|FAILED|failed\\\" | head -20; git status --short\", \"timeout\": 600000}\n- Bash: {\"command\": \"git status --short; sleep 240; grep -E \\\"test result|FAILED\\\" /tmp/claude-1001/-home-runner-work--temp-work-item-8324/ac2e6fcd-3763-40f1-b7aa-9fe10530d8b3/tasks/bi7l45549.output | head\",\u2026\n- Bash: {\"command\": \"grep -E \\\"test result\\\" /tmp/claude-1001/-home-runner-work--temp-work-item-8324/ac2e6fcd-3763-40f1-b7aa-9fe10530d8b3/tasks/bi7l45549.output | grep -v \\\" 0 failed\\\" ; echo ---; printf '\\\\\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: one helper frames the notification rows both writers list\"} --> `write()` and `list()` in `crates/server/src/notifications/mod.rs` now share one private helper, `frames(tx, rows)`. It collects the rows' actor ids, reads the profiles with one `profiles_b\u2026"
       },
       "issue": 8324,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-19T01:16:53Z",
         "from_run": "50417793710",
         "gates": [
           {
@@ -56429,7 +56434,11 @@
         "source": "build",
         "until": "2026-12-19T01:45:35Z"
       },
+      "pending_request": false,
+      "provider": "claude-3",
       "queued_at": "2026-12-19T01:15:35Z",
+      "run_id": "pending:f142ad1f-1797642978",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17282726826,
@@ -56447,6 +56456,9 @@
         "provider": "claude-3",
         "run": "50417793710"
       },
+      "started_at": "2026-12-19T01:16:53Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -56460,9 +56472,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-19T01:10:49Z",
+    "at": "2026-12-19T01:16:53Z",
     "url": "",
-    "what": "build #8334 on claude-3"
+    "what": "review #8335 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-19T01:09:00Z",
