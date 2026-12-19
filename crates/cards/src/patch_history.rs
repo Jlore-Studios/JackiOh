@@ -341,6 +341,18 @@ pub fn deck_play_versions() -> Vec<PlayVersion> {
         .collect()
 }
 
+/// R8230000: the play versions of every token of a shipping set, in catalog order, oldest first, as
+/// `deck_play_versions` gives a deck card's (a set's own token claimed by its id, R1365000); a token not yet
+/// written into the shipped history has none.
+pub fn token_play_versions() -> Vec<PlayVersion> {
+    let mut by_card = play_versions();
+    crate::CATALOG
+        .values()
+        .filter(|def| def.token && jackioh_engine::set_ships(def.set))
+        .flat_map(|def| by_card.shift_remove(&def.id).unwrap_or_default())
+        .collect()
+}
+
 /// R7768003: the fields of a card's own text or numbers.
 pub const TEXT_OR_NUMBER_FIELDS: &[&str] = &[
     "cost",
@@ -576,17 +588,25 @@ mod tests {
         }
     }
 
-    /// The deck cards the shipped history holds, in `catalog`'s order, that `newest` holds.
-    fn held_deck_cards<'a>(catalog: &'a CardDefs, newest: &CardDefs) -> Vec<&'a str> {
+    /// The deck cards (R8230000: or the tokens) the shipped history holds, in `catalog`'s order, that
+    /// `newest` holds.
+    fn held_cards<'a>(catalog: &'a CardDefs, newest: &CardDefs, token: bool) -> Vec<&'a str> {
         catalog
             .values()
-            .filter(|def| !def.token && jackioh_engine::set_ships(def.set) && newest.contains_key(&def.id))
+            .filter(|def| {
+                def.token == token && jackioh_engine::set_ships(def.set) && newest.contains_key(&def.id)
+            })
             .map(|def| def.id.as_str())
             .collect()
     }
 
     /// `versions` hold exactly those, each over the shipped versions from its add without a gap.
-    fn assert_every_held_card_contiguous(versions: &[PlayVersion], catalog: &CardDefs, newest: &CardDefs) {
+    fn assert_every_held_card_contiguous(
+        versions: &[PlayVersion],
+        catalog: &CardDefs,
+        newest: &CardDefs,
+        token: bool,
+    ) {
         let shipped = crate::shipped_versions();
         let mut ids: IndexSet<&str> = IndexSet::new();
         let mut by_card: IndexMap<&str, Vec<&PlayVersion>> = IndexMap::new();
@@ -596,8 +616,8 @@ mod tests {
             assert_eq!(version.id, play_version_id(&version.card, version.first()));
             by_card.entry(&version.card).or_default().push(version);
         }
-        let held = held_deck_cards(catalog, newest);
-        assert!(!held.is_empty(), "the newest shipped catalog holds deck cards");
+        let held = held_cards(catalog, newest, token);
+        assert!(!held.is_empty(), "the newest shipped catalog holds such cards");
         assert_eq!(by_card.keys().copied().collect::<Vec<&str>>(), held);
         for (card, versions) in &by_card {
             let spanned: Vec<&str> = versions
@@ -619,7 +639,21 @@ mod tests {
     #[test]
     fn r4675000_the_compiled_in_history_gives_every_shipped_card_contiguous_versions() {
         let newest = crate::catalog_defs_at(crate::CATALOG_VERSION).expect("the newest is carried");
-        assert_every_held_card_contiguous(&deck_play_versions(), &crate::CATALOG, newest);
+        assert_every_held_card_contiguous(&deck_play_versions(), &crate::CATALOG, newest, false);
+    }
+
+    #[test]
+    fn r8230000_every_shipped_token_has_contiguous_play_versions() {
+        let newest = crate::catalog_defs_at(crate::CATALOG_VERSION).expect("the newest is carried");
+        let tokens = token_play_versions();
+        assert_every_held_card_contiguous(&tokens, &crate::CATALOG, newest, true);
+        // No deck card among them, and none of them among the deck cards'.
+        let deck: IndexSet<String> = deck_play_versions()
+            .into_iter()
+            .map(|version| version.card)
+            .collect();
+        assert!(tokens.iter().all(|version| !deck.contains(&version.card)));
+        assert!(tokens.iter().all(|version| crate::card_def(&version.card).token));
     }
 
     #[test]
@@ -634,10 +668,10 @@ mod tests {
         );
         assert!(!newest.contains_key("core-999"));
         assert!(!play_versions().contains_key("core-999"));
-        let held = held_deck_cards(&branch, newest);
+        let held = held_cards(&branch, newest, false);
         assert!(!held.contains(&"core-999"));
         assert!(held.contains(&"core-001"));
-        assert_every_held_card_contiguous(&deck_play_versions(), &branch, newest);
+        assert_every_held_card_contiguous(&deck_play_versions(), &branch, newest, false);
     }
 
     fn labels(json: &str) -> IndexMap<String, Vec<String>> {

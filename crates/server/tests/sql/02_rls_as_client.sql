@@ -398,7 +398,8 @@ begin
                            'game_record_batches', 'game_totals', 'idempotency_keys',
                            'practice_claim_counts', 'lobbies', 'duos_match_checkpoints',
                            'stats_answers', 'stats_totals_generation', 'run_daily', 'admin_daily',
-                           'bot_conduct'] loop
+                           'bot_conduct', 'bot_hour_counts', 'bot_arena_matches',
+                           'bot_arena_tickets', 'bot_arena_ratings'] loop
     if to_regclass('public.' || t) is null then
       missing := missing || t || ' ';
     end if;
@@ -438,7 +439,9 @@ declare
   -- `admin_daily` (0111, R6026000): the dev dashboard's figures of each day, which the server alone writes
   -- and the dashboard reads through it.
   -- `bot_conduct` (0118, R7859005): each bot seat's conduct in a match, which the server alone writes and
-  -- reads.
+  -- reads. `bot_hour_counts` (0119, R7860010): a bot token's refusals and queue churn by hour, as `bot_conduct`.
+  -- `bot_arena_matches`, `bot_arena_tickets` and `bot_arena_ratings` (0120, R7861003, R7861004, R7861007):
+  -- the qualifier's and the Bot Arena's rows, as `bot_conduct`; the public leaderboard is the server's answer.
   forbidden constant text[] := array['invite_codes', 'code_attempts', 'matches', 'match_actions', 'match_checkpoints',
                                      'series', 'game_records', 'player_stats',
                                      'seasons', 'season_ranks', 'bot_ratings', 'rated_games',
@@ -449,7 +452,8 @@ declare
                                      'game_record_batches', 'game_totals', 'idempotency_keys',
                                      'practice_claim_counts', 'lobbies', 'duos_match_checkpoints',
                                      'stats_answers', 'stats_totals_generation', 'run_daily', 'admin_daily',
-                                     'bot_conduct'];
+                                     'bot_conduct', 'bot_hour_counts', 'bot_arena_matches',
+                           'bot_arena_tickets', 'bot_arena_ratings'];
   missing   text := coalesce(current_setting('rls3.missing', true), 'unknown');
   t         text;
   n         bigint;

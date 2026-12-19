@@ -2024,9 +2024,14 @@ export type PublicPlayVersion = {
    * from a server deployed before it.
    */
   playRate?: number | null;
+  /**
+   * R8230000: a token's play version, read from its Created tallies against the Created field (`games` the seats
+   * that made one, `playRate` those that used one); absent from an older server, which sent deck cards alone.
+   */
+  token?: boolean;
 };
 
-/** R4675001: `GET /api/stats/versions`: every deck card's play versions in catalog order, and the band their tiers read. */
+/** R4675001: `GET /api/stats/versions`: every deck card's play versions in catalog order, then every token's (R8230000), and the band their tiers read. */
 export type PublicStatsVersionsResponse = {
   pilot: "merged" | "human" | "ai";
   mode: "all" | "bo1" | "bo3" | "random" | "constructed";
@@ -2034,6 +2039,8 @@ export type PublicStatsVersionsResponse = {
   bandHigh: number;
   /** R5036000: the typical play version's Decisiveness, a fraction; absent from an older server. */
   decisiveness?: number;
+  /** R8230000: the typical token play version's Decisiveness, read as a Created card's; absent from an older server. */
+  createdDecisiveness?: number;
   minSample: number;
   versions: PublicPlayVersion[];
 };

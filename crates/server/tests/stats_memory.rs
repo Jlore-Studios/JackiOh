@@ -304,6 +304,7 @@ fn weigh(history: &[PatchStep], cards: &[&str], rows: &CardRows, plays: Option<&
     if let Some(plays) = plays {
         let query = PlayVersionQuery {
             versions: plays,
+            tokens: &[],
             history,
             live_pilot: PilotFilter::Unified,
             mode: ModeFilter::All,

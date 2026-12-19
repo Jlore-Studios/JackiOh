@@ -45,6 +45,10 @@ pub struct RecordResultInput {
     /// could not read the game: the reaper (R112).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub final_hash: Option<String>,
+    /// R7860001: each bot token's conduct in this game, written in the result's transaction (a repeat
+    /// writes none). Empty for a game no token drove, and from the reaper and the daily games.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub conduct: Vec<crate::bot_api::store::BotConductRow>,
 }
 
 /// R679: input for `void_match`: forgets a voided match (no result, no rating, row and log cleared). A

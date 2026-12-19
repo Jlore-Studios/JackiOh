@@ -99,6 +99,8 @@ pub struct App {
     pub bot_api_live: bool,
     /// R7858005: each bot token's own allowance, beside its account's in `limiter`.
     pub bot_limiter: api::http::RateLimiter,
+    /// R7860010: each bot token's refused requests and queue churn, flushed with its touch.
+    pub bot_tally: crate::bot_api::conduct::HourTally,
     pub upgrade_scope: u64,
 }
 
@@ -273,6 +275,12 @@ pub static ROUTES: &[Route] = &[
     ),
     (
         "GET",
+        "/api/bot/v1/standing",
+        AuthLevel::Bot(BotScope::AccountRead),
+        h!(crate::bot_api::conduct::get_standing),
+    ),
+    (
+        "GET",
         "/api/bot/v1/collection",
         AuthLevel::Bot(BotScope::AccountRead),
         h!(crate::bot_api::facade::get_collection),
@@ -324,6 +332,50 @@ pub static ROUTES: &[Route] = &[
         "/api/bot/v1/packs/open",
         AuthLevel::Bot(BotScope::EconomyWrite),
         h!(crate::bot_api::facade::post_open_pack),
+    ),
+    // §9.14, #7861: the qualifier and the Bot Arena.
+    (
+        "POST",
+        "/api/bot/v1/qualify",
+        AuthLevel::Bot(BotScope::PlayArena),
+        h!(crate::bot_api::arena::post_qualify),
+    ),
+    (
+        "GET",
+        "/api/bot/v1/qualify",
+        AuthLevel::Bot(BotScope::AccountRead),
+        h!(crate::bot_api::arena::get_qualify),
+    ),
+    (
+        "POST",
+        "/api/bot/v1/arena/queue",
+        AuthLevel::Bot(BotScope::PlayArena),
+        h!(crate::bot_api::arena::post_queue),
+    ),
+    (
+        "GET",
+        "/api/bot/v1/arena/queue",
+        AuthLevel::Bot(BotScope::AccountRead),
+        h!(crate::bot_api::arena::get_queue),
+    ),
+    (
+        "DELETE",
+        "/api/bot/v1/arena/queue",
+        AuthLevel::Bot(BotScope::PlayArena),
+        h!(crate::bot_api::arena::delete_queue),
+    ),
+    (
+        "GET",
+        "/api/bot/v1/arena/rating",
+        AuthLevel::Bot(BotScope::AccountRead),
+        h!(crate::bot_api::arena::get_rating),
+    ),
+    // R7861009: public, no account.
+    (
+        "GET",
+        "/api/arena/leaderboard",
+        AuthLevel::None,
+        h!(crate::bot_api::arena::get_leaderboard),
     ),
     // R757000, R757001
     (
@@ -517,6 +569,13 @@ pub static ROUTES: &[Route] = &[
         "/api/admin/live",
         AuthLevel::Active,
         h!(api::admin::get_live),
+    ),
+    // R7860018: the accounts whose bot tokens were disabled for conduct.
+    (
+        "GET",
+        "/api/admin/moderation",
+        AuthLevel::Active,
+        h!(api::admin::get_moderation),
     ),
     // R6080000: finding a player and their games.
     (
@@ -1422,6 +1481,7 @@ pub async fn build(env: Env) -> anyhow::Result<Arc<App>> {
             crate::config::BOT_REQUESTS_PER_MINUTE,
             API_RATE_WINDOW_MS as _,
         ),
+        bot_tally: crate::bot_api::conduct::HourTally::default(),
         upgrade_scope: mint_upgrade_scope(),
     });
 

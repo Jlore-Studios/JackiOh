@@ -45,6 +45,10 @@
 /dungeon/stats/ / 200
 /assault / 200
 /assault/ / 200
+/tower / 200
+/tower/ / 200
+/tower/infinite-assault / 200
+/tower/infinite-assault/ / 200
 /stats /stats/ 200
 /match/:id / 200
 /match/:id/ / 200

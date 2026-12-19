@@ -13,7 +13,7 @@ import { navigate } from "../net/navigate.ts";
 import { agoWords } from "../together/friendGroups.ts";
 import { onNotificationPush } from "../together/socialPoll.ts";
 import { Named } from "../together/words.tsx";
-import { feedName, feedPath, feedSentence, loadOlderFeed, openFeed, useFeed } from "./feed.ts";
+import { feedHasActor, feedLine, feedName, feedPath, feedSentence, loadOlderFeed, openFeed, useFeed } from "./feed.ts";
 import { inboxTestid } from "./testids.ts";
 
 export type RecentSectionProps = {
@@ -63,7 +63,7 @@ export function RecentSection({ now, onClose }: RecentSectionProps): ReactElemen
                 {row.read ? null : <span className="inbox-recent__dot" data-testid={inboxTestid.recentDot} role="img" aria-label={t("New")} />}
                 <span className="inbox-row__text">
                   <span>
-                    <Named text={feedSentence(row)} name={feedName(row)} />
+                    {feedHasActor(row) ? <Named text={feedSentence(row)} name={feedName(row)} /> : feedLine(row)}
                   </span>
                   <span className="inbox-row__meta">{agoWords(Math.max(0, now - row.createdAt))}</span>
                 </span>

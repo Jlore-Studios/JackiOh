@@ -265,6 +265,13 @@ describe("R1933001 the development lanes' games reach both projects' card statis
     expect(daily).toContain("STATS_DIR=$staging_files PRODUCTION_STATS_DIR=$production_files");
     expect(daily).toContain('stats-seed --dir "$RUNNER_TEMP/$SITE-stats"');
     expect(daily).toContain('"HEAD:refs/heads/_stats-$site"');
+    // The write-back looks for each site's files where it downloads them, by name (#8382): a pattern that
+    // matches one artifact unpacks it into the path itself.
+    expect(daily).not.toContain("pattern: stats-*");
+    expect(daily).toContain("work=$RUNNER_TEMP/stats/stats-$site");
+    for (const site of ["staging", "production"]) {
+      expect(daily).toContain(`name: stats-${site}\n          path: \${{ runner.temp }}/stats/stats-${site}\n`);
+    }
     for (const [file, site] of [["deploy-staging.yml", "staging"], ["promote-production.yml", "production"]] as const) {
       const deploy = workflowText(file);
       expect(deploy, file).toContain(`git fetch -q --depth 1 origin _stats-${site}`);

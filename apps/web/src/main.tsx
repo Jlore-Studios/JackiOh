@@ -578,8 +578,9 @@ export function App(): ReactElement {
         </EngineGate>
       );
     }
-    // #4581: the Infinite Assault is offline and open to anyone: no gate.
-    if (path === paths.assault) {
+    // #4581: The Tower (#8350) and its Infinite Assault version are offline and open to anyone: no gate. `/assault`
+    // is kept and redirects (R8350001); the page does it.
+    if (path === paths.assault || path === paths.tower || path === paths.towerInfiniteAssault) {
       if (AssaultRoute === null) return <NotFound path={path} />;
       return (
         <EngineGate>
