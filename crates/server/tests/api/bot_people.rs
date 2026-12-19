@@ -19,7 +19,8 @@ use jackioh_server::bot_api::arena_store::ArenaRatingRow;
 use jackioh_server::bot_api::people_store::{PeopleRankRow, PeopleRatingRow, PeopleSeatKind};
 use jackioh_server::bot_api::store::{BotConductRow, BotStandingUpdate};
 use jackioh_server::config::{
-    BOT_HUMAN_QUEUE_MIN_ARENA_GAMES, BOT_HUMAN_QUEUE_MIN_RATING, BOT_REPORTS_PER_HOUR, RANK_PLACEMENT_GAMES,
+    BOT_HUMAN_QUEUE_MIN_ARENA_GAMES, BOT_HUMAN_QUEUE_MIN_RATING, BOT_REPORTS_PER_HOUR, MAX_SAVED_DECKS,
+    MAX_SAVED_TRIOS, RANK_PLACEMENT_GAMES,
 };
 use jackioh_server::cosmetics::JLORIOUS_CARD_BACK;
 use jackioh_server::db::store::{MatchRow, MatchSeat};
@@ -31,7 +32,7 @@ use jackioh_shared::bot_conduct::{BotStanding, GameEnding};
 use jackioh_shared::ranked::glicko2::Glicko;
 
 use crate::support::common::{api, bot_app, bot_call, mint_bot};
-use crate::support::store::{Account, account, befriend, fake_lock, from, q, to_json};
+use crate::support::store::{Account, account, befriend, fake_lock, from, q, to_json, uuid};
 
 const PEOPLE: &[&str] = &["play:ranked", "play:casual", "account:read"];
 
@@ -697,4 +698,124 @@ async fn r7862008_a_tokens_challenge_reaches_only_a_friend_and_shows_as_from_a_b
     );
     let found = bot_get(&app, &bot, "/api/bot/v1/match").await;
     assert_eq!(found["matchId"].as_str(), Some(match_id.as_str()), "{found}");
+}
+
+/// A saved Conquest trio of `profile_id`: three legal decks sharing no card.
+async fn save_trio(app: &App, profile_id: &str, n: u32) -> String {
+    jackioh_cards::register_all();
+    let size = usize::try_from(jackioh_engine::config::DECK_SIZE).expect("a deck size");
+    let pool: Vec<String> = jackioh_cards::CATALOG
+        .values()
+        .filter(|def| !def.token && jackioh_engine::set_ships(def.set))
+        .map(|def| def.id.clone())
+        .collect();
+    let now = now_ms();
+    let mut deck_ids = Vec::new();
+    for slot in 0..3_u32 {
+        let deck_id = uuid(7_862_100 + n * 10 + slot);
+        let at = usize::try_from(slot).expect("a slot") * size;
+        q!(
+            app,
+            decks_upsert(
+                &from(json!({
+                    "id": deck_id,
+                    "profileId": profile_id,
+                    "name": format!("Conquest {slot}"),
+                    "cards": pool[at..at + size],
+                    "portrait": null,
+                    "catalogVersion": app.catalog.version,
+                    "createdAt": now,
+                    "updatedAt": now,
+                })),
+                MAX_SAVED_DECKS as i64,
+            )
+        );
+        deck_ids.push(deck_id);
+    }
+    let trio_id = uuid(7_862_100 + n * 10 + 9);
+    q!(
+        app,
+        trios_upsert(
+            &from(json!({
+                "id": trio_id,
+                "profileId": profile_id,
+                "name": "Conquest",
+                "deckIds": deck_ids,
+                "createdAt": now,
+                "updatedAt": now,
+            })),
+            MAX_SAVED_TRIOS as i64,
+        )
+    );
+    trio_id
+}
+
+#[tokio::test]
+async fn r7862004_a_tokens_ranked_conquest_series_rates_the_token_and_the_person_never_its_owner() {
+    let (app, _) = bot_app().await;
+    let bot = bot_of(&app, account(&app, 2, "Owner").await).await;
+    admit(&app, &bot).await;
+    let rival = person(&app, 3, "Rival").await;
+    let bot_trio = save_trio(&app, &bot.owner.id, 1).await;
+    let rival_trio = save_trio(&app, &rival.id, 2).await;
+    let owner_before = q!(app, profiles_get_by_id(&bot.owner.id)).expect("the owner");
+    let rival_before = q!(app, profiles_get_by_id(&rival.id)).expect("the rival").rating;
+
+    let (status, _, body) = bot_call(
+        &app,
+        "POST",
+        "/api/bot/v1/ranked/queue",
+        &bot.token,
+        json!({ "mode": "bo3", "trioId": bot_trio }),
+        None,
+    )
+    .await;
+    assert_eq!((status, body["status"].as_str()), (200, Some("open")), "{body}");
+    let (status, body) =
+        api(&app, "POST", "/api/queue", &rival.token, json!({ "mode": "bo3", "trioId": rival_trio })).await;
+    assert_eq!(status, 200, "{body}");
+
+    // The pairing made a ranked series whose owner's side the token drives, every game of it.
+    let found = bot_get(&app, &bot, "/api/bot/v1/match").await;
+    let series_id = found["seriesId"].as_str().unwrap_or_else(|| panic!("a series: {found}")).to_string();
+    let bound = q!(app, bot_people_seats_of_series(&series_id));
+    assert_eq!(bound.len(), 1, "{bound:?}");
+    assert_eq!(
+        (bound[0].profile_id.as_str(), bound[0].kind),
+        (bot.owner.id.as_str(), PeopleSeatKind::Ranked)
+    );
+    let view = bot_get(&app, &bot, &format!("/api/bot/v1/series/{series_id}")).await;
+    assert_eq!(view["ranked"], json!(true), "{view}");
+
+    // The person forfeits between games: the token's side takes the series, rated once as one game.
+    let (status, body) =
+        api(&app, "POST", &format!("/api/series/{series_id}/forfeit"), &rival.token, Value::Null).await;
+    assert_eq!(status, 200, "{body}");
+
+    let rated: PeopleRatingRow =
+        q!(app, bot_people_rating_get(&bot.token_id, Ladder::Constructed)).expect("the token's own rating");
+    assert_eq!(rated.games, 1, "{rated:?}");
+    assert!(rated.glicko.rating > BOT_HUMAN_QUEUE_MIN_RATING, "a series win moves it up: {rated:?}");
+    let season = season_id_of(jackioh_cards::catalog_version());
+    let token_rank =
+        q!(app, bot_people_rank_get(&season, Ladder::Constructed, &bot.token_id)).expect("its row");
+    assert_eq!((token_rank.rank.games, token_rank.rank.wins), (1, 1), "{token_rank:?}");
+    let owner_after = q!(app, profiles_get_by_id(&bot.owner.id)).expect("the owner");
+    assert_eq!(
+        (owner_after.rating, owner_after.rating_deviation),
+        (owner_before.rating, owner_before.rating_deviation),
+        "the owner's Conquest rating stays"
+    );
+    assert_eq!(
+        q!(app, ranked_rank(&season, &bot.owner.id, Ladder::Constructed)),
+        None,
+        "the owner has no row"
+    );
+    let rival_after = q!(app, profiles_get_by_id(&rival.id)).expect("the rival").rating;
+    assert!(
+        rival_after < rival_before,
+        "the person's moves as for any series: {rival_before} to {rival_after}"
+    );
+    let rival_rank = q!(app, ranked_rank(&season, &rival.id, Ladder::Constructed)).expect("the person's row");
+    assert_eq!((rival_rank.games, rival_rank.losses), (1, 1));
 }
