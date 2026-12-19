@@ -56105,7 +56105,7 @@
       "started_at": "2026-12-19T00:51:27Z",
       "stop_requested": false,
       "taken_asks": [],
-      "verdict_rounds": 0
+      "verdict_rounds": 1
     },
     "8331": {
       "action": "review",
