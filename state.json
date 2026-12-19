@@ -56598,17 +56598,25 @@
           "claude"
         ],
         "builder": "claude",
-        "built_by": "claude-3",
+        "built_by": "claude-8",
+        "carried": {
+          "by": "`claude` (strong)",
+          "conflicts": [
+            "e2e/cypress/component/stats-header.cy.tsx"
+          ],
+          "from": "f5ea1d03dfa58db161ab04c5cd4176544c496a93",
+          "main": "5cc893aa63c54d632af247cdee27029061b9e1af"
+        },
         "rejections": [],
         "reviews": [
           {
             "family": "claude",
-            "provider": "claude-3",
-            "run": "50426411302",
+            "provider": "claude-8",
+            "run": "50431570192",
             "tier": "strong"
           }
         ],
-        "sha": "f5ea1d03dfa58db161ab04c5cd4176544c496a93",
+        "sha": "66d692ce24528ac8170e2bfb7b4fbdc3b418aef2",
         "tiers": {
           "claude": "strong"
         }
