@@ -56522,6 +56522,7 @@
       "queued_at": "2026-12-19T06:11:07Z",
       "run_id": "50452968899",
       "runs_on": "ubuntu-latest",
+      "spot_check_n": 1265,
       "started_at": "2026-12-19T06:12:09Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -82917,9 +82918,33 @@
         "title": "Patch: one helper frames the notification rows both writers list",
         "tries": 0,
         "verdict": "clean"
+      },
+      {
+        "approver": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-6",
+          "tier": "strong"
+        },
+        "builder": {
+          "family": "claude",
+          "provider": "claude-6"
+        },
+        "difficulty": "medium",
+        "every": 5,
+        "head": "5867f392e33927153705415e93dc1dc226a9b813",
+        "issue": 8350,
+        "merged_at": "2026-12-19T06:53:41Z",
+        "n": 1265,
+        "pr": 8369,
+        "queued_at": "2026-12-19T06:53:41Z",
+        "sha": "0b5b954fcb670b25b53ef286fd4f3ba24a6fc7fc",
+        "status": "queued",
+        "title": "Patch: rename Infinite Assault to The Tower, with a version picker and a climbing-the-tower graphic",
+        "tries": 0
       }
     ],
-    "count": 1264
+    "count": 1265
   },
   "statistics": {
     "at": "2026-12-19T06:48:53Z"
