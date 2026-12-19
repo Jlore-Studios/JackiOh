@@ -7,7 +7,7 @@
 use crate::config::{GIGA_LANES, WIDE_LANES};
 use crate::state::{CardInstance, GameState};
 use crate::wire::{PlayerId, Row, Zone};
-use crate::zones::{ZoneSlot, card_at, is_open, row_size, slot_of, takes_move};
+use crate::zones::{BOTH_ROWS, ZoneSlot, card_at, is_open, row_size, slot_of, takes_move};
 
 /// R3546000: whether this card fills four zones.
 pub fn is_giga(card: &CardInstance) -> bool {
@@ -124,7 +124,7 @@ pub fn covering(state: &GameState, slot: ZoneSlot) -> Option<&CardInstance> {
     }
     let first = (slot.lane - GIGA_LANES + 1).max(1);
     for lane in first..=slot.lane {
-        for row in [Row::Units, Row::Backrow] {
+        for row in BOTH_ROWS {
             let at = ZoneSlot {
                 player: slot.player,
                 row,

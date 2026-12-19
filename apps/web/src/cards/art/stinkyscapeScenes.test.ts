@@ -65,6 +65,11 @@ const PATH = /^M[-\d. MLQCAZ]+$/;
 const SCENERY_KINDS: readonly KitCategory[] = ["terrain", "architecture", "plants", "creatures", "objects", "weather", "craft"];
 /** The seeds every part is drawn from (scene.test.ts's). */
 const SEEDS = 40;
+/** The seeds in two halves, a test each: a kind's 40 in one ran past vitest's 5 s default on a loaded runner. */
+const SEED_HALVES: readonly (readonly [first: number, last: number])[] = [
+  [1, SEEDS / 2],
+  [SEEDS / 2 + 1, SEEDS],
+];
 /** Each card's parts its brief names, the scenery and the figure's (the pass's plan, #3391). */
 const BRIEF_PARTS: Readonly<Record<string, readonly string[]>> = {
   "stinkyscape-001": ["wedge-fighter", "dock-gantry", "ray-gun", "beam", "frost-shard"],
@@ -305,16 +310,16 @@ describe("R3391000 Stinkyscape's scenes", () => {
     expect(turned).toEqual([]);
   });
 
-  // One test per kind of scenery: the same parts, seeds, turns and checks as one sweep of the kit, each a seventh of its time.
-  for (const category of SCENERY_KINDS) {
-    it(`R3391000 every ${category} part draws clean shapes at any turn; the pointing parts turn, the rest ignore it`, () => {
+  // Two tests per kind of scenery: together the same parts, seeds, turns and checks as one sweep of the kit.
+  for (const [category, first, last] of SCENERY_KINDS.flatMap((kind) => SEED_HALVES.map(([from, to]) => [kind, from, to] as const))) {
+    it(`R3391000 every ${category} part draws clean shapes at any turn; the pointing parts turn, the rest ignore it (seeds ${first}-${last})`, () => {
       // Problems are gathered and checked once: an expect per shape over every part, seed and turn outruns the test's time.
       const palette = new Set<string>(Object.keys(SCENE_PALETTE));
       const problems: string[] = [];
       for (const [id, part] of Object.entries(SCENE_KIT) as [SceneryPartId, (typeof SCENE_KIT)[SceneryPartId]][]) {
         if (part.category !== category) continue;
         const pointing = POINTING.includes(id);
-        for (let seed = 1; seed <= SEEDS; seed += 1) {
+        for (let seed = first; seed <= last; seed += 1) {
           const flip = seed % 2 === 0 ? 1 : -1;
           const s = 0.5 + (seed % 5) * 0.25;
           const still = JSON.stringify(part.draw({ x: 50, y: 60, s, flip }, seededRandom(seed)));

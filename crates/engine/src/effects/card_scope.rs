@@ -9,7 +9,7 @@ use crate::preview::is_face_down;
 use crate::script::EffectContext;
 use crate::state::{CardInstance, GameState};
 use crate::wire::{CardType, PlayerId, Row, Tag, Zone, opponent_of};
-use crate::zones::{active_units_of, card_at, is_standing_unit, slots_of};
+use crate::zones::{BOTH_ROWS, active_units_of, card_at, is_standing_unit, slots_of};
 
 /// Field (`rows` narrows it), hand, deck, graveyard, exile pile (R3569001).
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
@@ -167,10 +167,7 @@ pub fn cards_in_card_scope(
     options: Option<&CardScopeOptions>,
 ) -> Vec<ScopedCard> {
     let state: &GameState = &*ctx.state;
-    let rows: Vec<Row> = scope
-        .rows
-        .clone()
-        .unwrap_or_else(|| vec![Row::Units, Row::Backrow]);
+    let rows: Vec<Row> = scope.rows.clone().unwrap_or_else(|| BOTH_ROWS.to_vec());
     let whole_hidden_piles = options.and_then(|options| options.whole_hidden_piles) == Some(true);
     let mut out: Vec<ScopedCard> = Vec::new();
     for player in super::targets::sides_of(

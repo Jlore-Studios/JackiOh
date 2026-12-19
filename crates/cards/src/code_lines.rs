@@ -90,6 +90,32 @@ pub fn rewrites_text(source: &str) -> bool {
     script_code(source).any(|code| TEXT_REWRITE_VERBS.iter().any(|verb| names_call(&code, verb)))
 }
 
+/// R7768001: the calls that roll with the running card's luck (R1438).
+const LUCK_ROLL_CALLS: [&str; 11] = [
+    "lucky_on",
+    "luck_of",
+    "flip_coin",
+    "flip_coins",
+    "flip_coin_keyword",
+    "roll_die",
+    "roll_die_highest",
+    "gain_lucky_resources",
+    "add_rolled",
+    "add_rolled_grapes",
+    "scan_for_anomaly",
+];
+
+/// R7768001: a verb's luck field (R5700050).
+const LUCK_ROLL_FIELDS: [&str; 1] = ["\"luckyLowerStats\": true"];
+
+/// R7768001: whether code calls one of `LUCK_ROLL_CALLS` or sets one of `LUCK_ROLL_FIELDS`.
+pub fn rolls_with_luck(source: &str) -> bool {
+    script_code(source).any(|code| {
+        LUCK_ROLL_CALLS.iter().any(|verb| names_call(&code, verb))
+            || LUCK_ROLL_FIELDS.iter().any(|field| code.contains(field))
+    })
+}
+
 fn names_call(code: &str, word: &str) -> bool {
     code.match_indices(word).any(|(at, _)| {
         !code[..at].chars().next_back().is_some_and(is_ident_char)

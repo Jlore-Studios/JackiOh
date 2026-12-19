@@ -1771,6 +1771,102 @@ describe("R4691000 the hourly sweep wakes a sleeping server only once one is due
   it("R4691000 the ask is bounded by DAILY_NEXT_TIMEOUT_MS", () => {
     expect(DAILY_NEXT_TIMEOUT_MS).toBeLessThanOrEqual(IMAGE_CHECK_TIMEOUT_MS);
   });
+
+  it("#7765 a wake only the sweep caused stops once the sweep answers and keeps the next due time", async () => {
+    const now = Date.now();
+    const container = { running: false };
+    const storage = keeping();
+    library.startAndWaitForPorts.mockImplementation(() => {
+      container.running = true;
+      return Promise.resolve();
+    });
+    library.fetch.mockResolvedValue(new Response("swept", { status: 200 }));
+    library.containerFetch.mockResolvedValue(Response.json({ nextDueAt: now + HOUR_MS }));
+
+    expect(await serverWithCtx({ container, storage }, SETTINGS).sweepDaily()).toBe(200);
+    await settled();
+
+    expect(library.stop).toHaveBeenCalledTimes(1);
+    expect(library.containerFetch).toHaveBeenCalledWith(
+      `http://container${DAILY_NEXT_PATH}`,
+      { signal: expect.any(AbortSignal) as unknown },
+      SERVER_PORT,
+    );
+    expect(storage.entries.get(DAILY_NEXT_DUE_KEY)).toEqual({ at: now + HOUR_MS });
+  });
+
+  it("#7765 a wake that also served a request stays up: no stop, no next-due keep", async () => {
+    const container = { running: false };
+    const storage = keeping();
+    library.startAndWaitForPorts.mockImplementation(() => {
+      container.running = true;
+      return Promise.resolve();
+    });
+    let answerSweep!: (answer: Response) => void;
+    library.fetch.mockImplementationOnce(
+      () =>
+        new Promise<Response>((resolve) => {
+          answerSweep = resolve;
+        }),
+    );
+    const server = serverWithCtx({ container, storage }, SETTINGS);
+
+    const sweeping = server.sweepDaily();
+    // The sweep reaches the library only after the settings digest (real async crypto): wait for it, not a fixed number of ticks.
+    await vi.waitFor(() => {
+      expect(answerSweep).toBeTypeOf("function");
+    });
+    // A request arrives while the sweep is in flight; its answer stays unread, so it counts open.
+    const person = watched("figures");
+    library.containerFetch.mockResolvedValueOnce(person.answer);
+    const pending = server.containerFetch("http://container/api/catalog", SERVER_PORT);
+    await settled();
+
+    answerSweep(new Response("swept", { status: 200 }));
+    expect(await sweeping).toBe(200);
+    await settled();
+
+    expect(library.stop).not.toHaveBeenCalled();
+    expect(container.running).toBe(true);
+    expect(person.ended()).toBe("open");
+    expect(storage.entries.has(DAILY_NEXT_DUE_KEY)).toBe(false);
+    await (await pending).body?.cancel();
+  });
+
+  it("#7765 a person arriving during the next-due keep stays up: kept, no stop", async () => {
+    const now = Date.now();
+    const container = { running: false };
+    const storage = keeping();
+    library.startAndWaitForPorts.mockImplementation(() => {
+      container.running = true;
+      return Promise.resolve();
+    });
+    library.fetch.mockResolvedValue(new Response("swept", { status: 200 }));
+    const server = serverWithCtx({ container, storage }, SETTINGS);
+    // The keep is a container round-trip: a person begins mid-keep, before it answers.
+    library.containerFetch.mockImplementation(() => {
+      (server as unknown as { activity: { begin: (cause: "api") => number } }).activity.begin("api");
+      return Promise.resolve(Response.json({ nextDueAt: now + HOUR_MS }));
+    });
+
+    expect(await server.sweepDaily()).toBe(200);
+    await settled();
+
+    expect(storage.entries.get(DAILY_NEXT_DUE_KEY)).toEqual({ at: now + HOUR_MS });
+    expect(library.stop).not.toHaveBeenCalled();
+    expect(container.running).toBe(true);
+  });
+
+  it("#7765 a running server is swept as before: no stop and the kept time is left alone", async () => {
+    const due = Date.now() + HOUR_MS;
+    const storage = keeping(due);
+    library.fetch.mockResolvedValue(new Response("swept", { status: 200 }));
+
+    expect(await serverWith(true, storage).sweepDaily()).toBe(200);
+
+    expect(library.stop).not.toHaveBeenCalled();
+    expect(storage.entries.get(DAILY_NEXT_DUE_KEY)).toEqual({ at: due });
+  });
 });
 
 /** #3618, with the alert's services faked (network.fake.ts). */

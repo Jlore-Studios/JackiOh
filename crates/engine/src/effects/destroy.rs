@@ -15,7 +15,7 @@ use crate::zones::ZoneSlot;
 
 /// The mark every destroy leaves (§6.3, §4.5 step 1): no damage instance, so a non-lethal hit earns no credit
 /// (R42, R89's `killerId`), and a unit already killed keeps its killer (`damage::already_killed`, R42).
-fn mark_destroyed(state: &mut GameState, card: &CardInstance) {
+pub(crate) fn mark_destroyed(state: &mut GameState, card: &CardInstance) {
     let Some(current) = find_instance(state, &card.id) else {
         return;
     };
@@ -32,7 +32,7 @@ fn mark_destroyed(state: &mut GameState, card: &CardInstance) {
 
 /// `mark_destroyed` by `ctx`'s effect list, which the fuzz monitor holds against killerless `destroyed`
 /// (R5432000).
-fn mark_destroyed_by(ctx: &mut EffectContext<'_>, card: &CardInstance) {
+pub(crate) fn mark_destroyed_by(ctx: &mut EffectContext<'_>, card: &CardInstance) {
     mark_destroyed(&mut *ctx.state, card);
     #[cfg(feature = "testkit")]
     crate::testkit::seams::record_destroy_mark(ctx, &card.id);

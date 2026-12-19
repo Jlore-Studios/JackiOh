@@ -478,5 +478,45 @@ describe("#6022 the awake route needs Cloudflare Access's token", () => {
       expect(site).toHaveBeenCalledTimes(2);
       expect(certCalls(certsFetch)).toBe(2);
     });
+
+    it("#6691 a failed first download refuses, holds nothing, and the next check downloads again", async () => {
+      const certsFetch = accessUp();
+      const { env, site } = harness();
+      certsFetch.mockImplementationOnce(() => Promise.resolve(new Response("no keys", { status: 503 })));
+
+      const refused = await awake({ ...env, ACCESS_AUD: AUD }, { [ACCESS_TOKEN_HEADER]: await token() });
+      const passed = await awake({ ...env, ACCESS_AUD: AUD }, { [ACCESS_TOKEN_HEADER]: await token() });
+
+      expect(refused.status).toBe(403);
+      expect(passed.status).toBe(200);
+      expect(site).toHaveBeenCalledTimes(1);
+      expect(certCalls(certsFetch)).toBe(2);
+    });
+
+    it("#6691 a request that meets a failing refetch falls back to the held keys", async () => {
+      const certsFetch = accessUp();
+      const { env, site } = harness();
+      const first = await awake({ ...env, ACCESS_AUD: AUD }, { [ACCESS_TOKEN_HEADER]: await token() });
+      expect(first.status).toBe(200);
+
+      vi.setSystemTime(NOW_S * 1000 + (ACCESS_CERTS_TTL_SECONDS + 1) * 1000);
+      let fail: (answer: Response) => void = () => {};
+      certsFetch.mockImplementation(
+        () =>
+          new Promise<Response>((resolve) => {
+            fail = resolve;
+          }),
+      );
+      const later = await token({ exp: NOW_S + ACCESS_CERTS_TTL_SECONDS + 120 });
+      const opened = awake({ ...env, ACCESS_AUD: AUD }, { [ACCESS_TOKEN_HEADER]: later });
+      const joined = awake({ ...env, ACCESS_AUD: AUD }, { [ACCESS_TOKEN_HEADER]: later });
+      await vi.waitFor(() => expect(certCalls(certsFetch)).toBe(2));
+      fail(new Response("no keys", { status: 503 }));
+
+      expect((await opened).status).toBe(200);
+      expect((await joined).status).toBe(200);
+      expect(site).toHaveBeenCalledTimes(3);
+      expect(certCalls(certsFetch)).toBe(2);
+    });
   });
 });

@@ -125,6 +125,9 @@ const RULES_ONLY_ROWS: Readonly<Record<TableSection, readonly string[]>> = {
     "Hand aura",
     "When they meet",
     "Cast from the deck",
+    // R7770001: Vainglorious's timing, which its cards print in their own words ("End of EITHER player's turn")
+    // and the glossary names once the set ships.
+    "End of either player's turn",
   ],
   "§6.3": [
     "Summon",
@@ -173,6 +176,13 @@ const RULES_ONLY_ROWS: Readonly<Record<TableSection, readonly string[]>> = {
     "Make Dormant",
     "De-Radiant",
     "Grant tag",
+    // R7770000, R7770007: Vainglorious's verbs, printed in plain words by cards of a set that has not shipped.
+    "Attack down this lane",
+    "Linked pair",
+    // R7770009 to R7770011: Lyra's (VG #106) Heroic options, likewise.
+    "Move to a zone",
+    "Lane sigil",
+    "Bulwark",
     "Grant an ability",
     "Do N at random",
     "Immune to damage",
@@ -311,6 +321,8 @@ const STATUSES: readonly StatusTermId[] = [
   "Frozen",
   "Dormant",
   "Combat keyword",
+  // R8007000: the Vainglorious rank system's word, a status with no keyword kind (R7771000).
+  "Rank",
 ];
 
 const VERBS_6_3: readonly VerbTermId[] = [
@@ -350,6 +362,9 @@ const VERBS_6_3: readonly VerbTermId[] = [
   "Overload",
   // R5865551: Vainglorious's Heroic (R5865020), its Mighty play's label an alias.
   "Heroic",
+  // R7760000, R7760010: the VG set's Once Per Game mark and Disciple tag (#7760).
+  "Once Per Game",
+  "Disciple",
 ];
 
 /**
@@ -408,6 +423,8 @@ const MARKS: Readonly<Record<KeywordKind, string>> = {
   Unlucky: "UL",
   // The Vainglorious set's Crit (R5865000).
   Crit: "CT",
+  // #7760's Disenchant (R7760020); DE is Deft's.
+  Disenchant: "DN",
 };
 
 type Term = { text: string; term: GlossaryTermId };
@@ -847,6 +864,8 @@ describe("B11: GLOSSARY and KEYWORD_MARK", () => {
       "Combat keyword": ["combat keywords", "combat keyword"],
       // R910000: the lower-case and inflected spellings the cards print mid-sentence.
       Tribute: ["Tributes"],
+      // R7782000: VG #193 prints the plural.
+      Disciple: ["Disciples"],
       Fuse: ["fuse", "fused", "fuses"],
       Transform: ["transform", "transforms"],
       Lock: ["Locked", "lock"],
@@ -874,10 +893,38 @@ describe("B11: GLOSSARY and KEYWORD_MARK", () => {
       Awaken: ["awaken", "awakens"],
       // R5865551: a Heroic card labels its dearer version "Mighty (+N):", which bolds as Heroic.
       Heroic: ["Mighty"],
+      // R7760020: §6.1's "When Disenchanted" answer, which bolds as Disenchant where a card prints it.
+      Disenchant: ["Disenchanted"],
+      // R8007000: #209 to #213 print "the Vainglorious rank system", "BOOSTED 1 rank" and "their ranks"; their short forms "Ranks apply".
+      Rank: ["Ranks", "ranks", "rank"],
     };
     for (const [key, entry] of Object.entries(GLOSSARY)) {
       expect(entry.aliases, key).toEqual(printed[key as GlossaryTermId] ?? []);
     }
+  });
+
+  it("R8007000 Rank is a §6.1 glossary term, bold in the spellings #209 to #213 print, with no keyword mark", () => {
+    expect(GLOSSARY.Rank.section).toBe("§6.1");
+    expect(GLOSSARY.Rank.tip).not.toBe(false);
+    // The five Field Spells, both faces: "the Vainglorious rank system", "BOOSTED 1 rank", "their ranks".
+    for (const id of ["vainglorious-209", "vainglorious-210", "vainglorious-211", "vainglorious-212", "vainglorious-213"]) {
+      for (const face of ["base", "radiant"] as const) {
+        expect(termsIn(played(id, face)), `${id} ${face}`).toContain("Rank");
+      }
+    }
+    expect(termsOf(played("vainglorious-211", "radiant")).filter((token) => token.term === "Rank")).toEqual(
+      expect.arrayContaining([
+        { text: "rank", term: "Rank" },
+        { text: "ranks", term: "Rank" },
+      ]),
+    );
+    // The short forms the faces show.
+    expect(termsIn("Ranks apply; your Units are BOOSTED 3 ranks.")).toEqual(["Rank"]);
+    expect(termsIn("Vainglorious ranks apply.")).toEqual(["Rank"]);
+    // A letter after "rank" keeps the compound plain: "lower-ranked", "top-ranked", "Ranked Lobby".
+    expect(termsIn("the lower-ranked one, Ranked Lobby, your top-ranked Unit")).toEqual([]);
+    // A status, no keyword kind: it has no two-letter mark.
+    expect("Rank" in KEYWORD_MARK).toBe(false);
   });
 
   it("issue #814: a compound trigger's lowercase half tokenizes as its term", () => {

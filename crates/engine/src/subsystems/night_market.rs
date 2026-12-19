@@ -1,9 +1,7 @@
 //! Meditative #42 CN Flea Market's night market (ME-MARKET, docs/meditative-set.md M6 #42, SPEC §8.8 row 42,
-//! R1000–R1002) in plain-data steps that survive JSON and replay (§9.3). The stall is the one rng roll
-//! (R1000), so simulations (R185) agree; each answer is one deal (R113): a lot on either face (R831002) to
-//! hand, hidden (R97), a Radiant barter exiling a hand card publicly (R1001), or Leave. Only affordable lots,
-//! none on a full hand, so random answers (R452) stay legal. The resume data is in no view (§10.8); a timeout
-//! leaves (R1002).
+//! R1000–R1002) as plain-data steps (§9.3): one roll (R1000, R185), one deal per answer (R113, R831002, R97,
+//! R1001), legal for random answers (R452), in no view (§10.8). R7769010 to R7769012 (VG #101 VG Item Shop,
+//! #7769): the item shop, in gold.
 
 use std::sync::Arc;
 
@@ -19,17 +17,25 @@ use crate::prelude::json_as;
 use crate::prompts::{OpenPromptArgs, open_prompt, resume_self};
 use crate::script::{Effect, Hook, hook};
 use crate::state::{GameState, PromptOption};
-use crate::wire::{ActionBody, CardDef, PlayerId, PromptKind, Rarity, Selection};
+use crate::wire::{
+    ActionBody, CardDef, GainedResource, MarketMoney, PlayerId, PromptKind, Rarity, Selection,
+};
 
-/// Resume-data key: the stall's ids, per lot, rolled order.
+/// Resume-data key: the stall's ids.
 pub const MARKET_STALL_KEY: &str = "marketStall";
 /// Resume-data key: the yuan left.
 pub const MARKET_YUAN_KEY: &str = "marketYuan";
 /// Resume-data key: whether it barters (R1001).
 pub const MARKET_BARTER_KEY: &str = "marketBarter";
+/// R7769010: resume-data key: the shop's money.
+pub const MARKET_MONEY_KEY: &str = "marketMoney";
+/// R7769011: resume-data key: fixed prices by id.
+pub const MARKET_PRICES_KEY: &str = "marketPrices";
+/// R7769010: the item shop's declared opening gold (VG #101, R386).
+pub const MARKET_GOLD_PARAM: &str = "gold";
 /// The step every answer re-enters.
 pub const MARKET_DEAL_STEP: &str = "deal";
-/// The declared opening yuan (50, Radiant 80; R386 tunes it).
+/// The declared opening yuan (R386).
 pub const MARKET_YUAN_PARAM: &str = "yuan";
 /// Leave's option, a `none` pick.
 pub const MARKET_LEAVE_KEY: &str = "none";
@@ -46,6 +52,69 @@ pub enum MarketShelf {
     },
     /// `count` copies of `def_id` (no pool, no R387).
     Named { def_id: String, count: i32 },
+    /// R7769011: `count` copies of `def_id` at a fixed `price`, base face only (VG #101).
+    Priced { def_id: String, count: i32, price: i32 },
+}
+
+/// R7769010: a shop's money and fixed prices.
+#[derive(Clone, Debug, PartialEq)]
+struct Till {
+    money: MarketMoney,
+    prices: IndexMap<String, i32>,
+}
+
+impl Till {
+    /// R1000, R831002, R7769011: what a lot of `id` asks on the face given, if sold so.
+    fn price(&self, def: &CardDef, radiant: bool) -> Option<i32> {
+        match self.prices.get(&def.id) {
+            Some(price) if !radiant => Some(*price),
+            Some(_) => None,
+            None => Some(yuan_price(def, radiant)),
+        }
+    }
+
+    /// R1001, R7769012: a barter's pay for a hand card: the shop's ask, else its yuan price.
+    fn barter_price(&self, def: &CardDef, radiant: bool) -> i32 {
+        self.price(def, radiant)
+            .unwrap_or_else(|| yuan_price(def, radiant))
+    }
+
+    fn gained(&self) -> GainedResource {
+        match self.money {
+            MarketMoney::Yuan => GainedResource::Yuan,
+            MarketMoney::Gold => GainedResource::Gold,
+        }
+    }
+
+    /// The prompt's line.
+    fn line(&self, purse: i32) -> String {
+        match self.money {
+            MarketMoney::Yuan => format!("Night market: {purse} yuan"),
+            MarketMoney::Gold => format!("Item shop: {purse} gold"),
+        }
+    }
+
+    /// Its resume data beside the stall's.
+    fn write(&self, data: &mut IndexMap<String, Value>) {
+        if self.money != MarketMoney::Yuan {
+            data.insert(MARKET_MONEY_KEY.to_string(), json!(self.money));
+        }
+        if !self.prices.is_empty() {
+            data.insert(MARKET_PRICES_KEY.to_string(), json!(self.prices));
+        }
+    }
+
+    fn read(data: &IndexMap<String, Value>) -> Till {
+        let read = |key: &str| data.get(key).cloned();
+        Till {
+            money: read(MARKET_MONEY_KEY)
+                .and_then(|value| serde_json::from_value(value).ok())
+                .unwrap_or(MarketMoney::Yuan),
+            prices: read(MARKET_PRICES_KEY)
+                .and_then(|value| serde_json::from_value(value).ok())
+                .unwrap_or_default(),
+        }
+    }
 }
 
 /// The Cry and its step.
@@ -55,8 +124,7 @@ pub struct NightMarketScript {
     pub resume: IndexMap<&'static str, Hook>,
 }
 
-/// R1000: yuan by printed cost out of play (R65, X as 0) and rarity rank, times `YUAN_RADIANT_MULTIPLIER`
-/// Radiant (R1001).
+/// R1000: yuan by printed cost (R65) and rarity rank, Radiant multiplied (R1001).
 pub fn yuan_price(def: &CardDef, radiant: bool) -> i32 {
     let rarity = if def.rarity == Rarity::Token {
         def.printed_rarity
@@ -82,13 +150,14 @@ fn hand_has_room(state: &GameState, player: PlayerId) -> bool {
     crate::query::room_in(state, player, crate::zones::OffFieldZone::Hand) > 0
 }
 
-/// R1000, R1001, R831002: lots base then Radiant, a barter's hand cards (negative), then Leave.
+/// R1000, R1001, R831002: lots base then Radiant, barter cards (negative), then Leave.
 fn market_options(
     state: &GameState,
     player: PlayerId,
     stall: &[String],
     yuan: i32,
     barter: bool,
+    till: &Till,
 ) -> Vec<PromptOption> {
     let mut options: Vec<PromptOption> = Vec::new();
     if hand_has_room(state, player) {
@@ -108,7 +177,9 @@ fn market_options(
                 def.name.clone()
             };
             for radiant in [false, true] {
-                let price = yuan_price(def, radiant);
+                let Some(price) = till.price(def, radiant) else {
+                    continue;
+                };
                 if price > yuan {
                     continue;
                 }
@@ -138,7 +209,7 @@ fn market_options(
                 selection: Selection::Instance {
                     instance_id: card.id.clone(),
                 },
-                cost: Some(-yuan_price(def, card.radiant)),
+                cost: Some(-till.barter_price(def, card.radiant)),
                 radiant: card.radiant.then_some(true),
             });
         }
@@ -156,11 +227,18 @@ fn market_options(
     options
 }
 
-/// R1000, R113: open or reopen, or close with nothing to do.
-fn open_market(stall: Vec<String>, yuan: i32, barter: bool) -> Effect {
+/// R7769005: report the market's money gained.
+fn report_market_gain(resource: GainedResource, amount: i32) -> Effect {
+    Effect::new("nightMarketGain", move |ctx| {
+        crate::market_auras::report_gain(&mut ctx.sink, ctx.controller, resource, amount);
+    })
+}
+
+/// R1000, R113: open or reopen, else close. R7769010: in the till's money.
+fn open_market(stall: Vec<String>, yuan: i32, barter: bool, till: Till) -> Effect {
     Effect::new("nightMarket", move |ctx| {
         let player = ctx.controller;
-        let options = market_options(ctx.state, player, &stall, yuan, barter);
+        let options = market_options(ctx.state, player, &stall, yuan, barter, &till);
         if options.is_empty() {
             return;
         }
@@ -168,6 +246,7 @@ fn open_market(stall: Vec<String>, yuan: i32, barter: bool) -> Effect {
         data.insert(MARKET_STALL_KEY.to_string(), json!(stall));
         data.insert(MARKET_YUAN_KEY.to_string(), json!(yuan));
         data.insert(MARKET_BARTER_KEY.to_string(), json!(barter));
+        till.write(&mut data);
         let resume = resume_self(ctx, MARKET_DEAL_STEP, data);
         open_prompt(
             ctx,
@@ -175,7 +254,7 @@ fn open_market(stall: Vec<String>, yuan: i32, barter: bool) -> Effect {
                 player,
                 kind: PromptKind::Market,
                 aim: None,
-                prompt: format!("Night market: {yuan} yuan"),
+                prompt: till.line(yuan),
                 options,
                 min: Some(1),
                 max: Some(1),
@@ -184,11 +263,28 @@ fn open_market(stall: Vec<String>, yuan: i32, barter: bool) -> Effect {
                 resume,
             },
         );
+        // R7769010: non-yuan money named.
+        if till.money != MarketMoney::Yuan
+            && let Some(pending) = ctx.sink.state.pending.as_mut()
+            && pending.kind == PromptKind::Market
+            && pending.player_id == player
+        {
+            pending.money = Some(till.money);
+        }
     })
 }
 
-/// The Cry rolling `shelves` and opening, and the deal step.
+/// The night market's Cry and deal step, in yuan (R1000).
 pub fn night_market_script(shelves: &[MarketShelf]) -> NightMarketScript {
+    shop_script(shelves, MarketMoney::Yuan)
+}
+
+/// R7769010 (VG #101 VG Item Shop): the night market in gold, opening with the declared `gold`.
+pub fn item_shop_script(shelves: &[MarketShelf]) -> NightMarketScript {
+    shop_script(shelves, MarketMoney::Gold)
+}
+
+fn shop_script(shelves: &[MarketShelf], money: MarketMoney) -> NightMarketScript {
     let shelves: Arc<Vec<MarketShelf>> = Arc::new(shelves.to_vec());
 
     let roll = Effect::new("nightMarketRoll", move |ctx| {
@@ -198,10 +294,14 @@ pub fn night_market_script(shelves: &[MarketShelf]) -> NightMarketScript {
             .map(|card| card.def_id.clone())
             .or_else(|| ctx.def_id.clone());
         let mut stall: Vec<String> = Vec::new();
+        let mut till = Till {
+            money,
+            prices: IndexMap::new(),
+        };
         for shelf in shelves.iter() {
             match shelf {
                 MarketShelf::Pool { query: args, count } => {
-                    // R6369000: every set's, the format's fits shelved first, so a shelf tops up past them.
+                    // R6369000: the format's fits shelved first.
                     let pool = query_whole(&excluding_def_id(Some(&*ctx.state), args, own.as_deref()));
                     // R129: an empty pool draws nothing.
                     if pool.is_empty() {
@@ -220,11 +320,22 @@ pub fn night_market_script(shelves: &[MarketShelf]) -> NightMarketScript {
                         stall.extend((0..*count).map(|_| def_id.clone()));
                     }
                 }
+                MarketShelf::Priced { def_id, count, price } => {
+                    if find_def(Some(&*ctx.state), def_id).is_some() {
+                        stall.extend((0..*count).map(|_| def_id.clone()));
+                        till.prices.insert(def_id.clone(), (*price).max(0));
+                    }
+                }
             }
         }
-        let yuan = param(&*ctx, MARKET_YUAN_PARAM);
+        let purse = match money {
+            MarketMoney::Yuan => param(&*ctx, MARKET_YUAN_PARAM),
+            MarketMoney::Gold => param(&*ctx, MARKET_GOLD_PARAM),
+        };
         let barter = ctx.radiant;
-        (open_market(stall, yuan, barter).apply)(ctx);
+        // R7769005: a non-mana resource gained.
+        crate::market_auras::report_gain(&mut ctx.sink, ctx.controller, till.gained(), purse);
+        (open_market(stall, purse, barter, till).apply)(ctx);
     });
 
     let deal: Hook = hook(|ctx| {
@@ -243,6 +354,7 @@ pub fn night_market_script(shelves: &[MarketShelf]) -> NightMarketScript {
             .get(MARKET_BARTER_KEY)
             .and_then(Value::as_bool)
             .unwrap_or(false);
+        let till = Till::read(&ctx.data);
         let player = ctx.controller;
         match ctx.targets.first() {
             Some(Selection::Mode { option }) => {
@@ -254,7 +366,8 @@ pub fn night_market_script(shelves: &[MarketShelf]) -> NightMarketScript {
                 let Some(at) = stall.iter().position(|id| id == lot) else {
                     return vec![];
                 };
-                let Some(price) = find_def(Some(&*ctx.state), lot).map(|def| yuan_price(def, radiant)) else {
+                let Some(price) = find_def(Some(&*ctx.state), lot).and_then(|def| till.price(def, radiant))
+                else {
                     return vec![];
                 };
                 if price > yuan || !hand_has_room(ctx.state, player) {
@@ -264,7 +377,7 @@ pub fn night_market_script(shelves: &[MarketShelf]) -> NightMarketScript {
                 rest.remove(at);
                 vec![
                     crate::effects::add_to_hand(json_as(json!({ "defId": lot, "radiant": radiant }))),
-                    open_market(rest, yuan - price, barter),
+                    open_market(rest, yuan - price, barter, till),
                 ]
             }
             Some(Selection::Instance { instance_id }) if barter => {
@@ -275,16 +388,18 @@ pub fn night_market_script(shelves: &[MarketShelf]) -> NightMarketScript {
                 else {
                     return vec![];
                 };
-                let price =
-                    find_def(Some(&*ctx.state), &card.def_id).map_or(0, |def| yuan_price(def, card.radiant));
+                let price = find_def(Some(&*ctx.state), &card.def_id)
+                    .map_or(0, |def| till.barter_price(def, card.radiant));
                 vec![
                     crate::effects::exile(json_as(json!({
                         "target": { "of": "instance", "instanceId": instance_id },
                     }))),
-                    open_market(stall, yuan + price, barter),
+                    // R7769005: barter money too.
+                    report_market_gain(till.gained(), price),
+                    open_market(stall, yuan + price, barter, till),
                 ]
             }
-            // Leave, or a lot gone: the market closes.
+            // Leave, or a lot gone: close.
             _ => vec![],
         }
     });

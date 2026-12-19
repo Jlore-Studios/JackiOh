@@ -1,8 +1,8 @@
 //! The opaque page cursors (`before` / `nextBefore`) of the replay lists, the dashboard's player-matches
-//! list and the player-statistics players list share one shape: parts joined by `_`, each part checked,
-//! the whole read back only as the text its parsed value writes. The codecs stay with their lists
-//! (`replays::parse_cursor`, `stats::parse_players_cursor`) as thin validators over these helpers, so a
-//! fix lands once. The audit and notification cursors are plain numeric ids and do not use this.
+//! list, the player-statistics players list and a chat's pages share one shape: parts joined by `_`, each
+//! part checked, the whole read back only as the text its parsed value writes. The codecs stay with their
+//! lists (`replays::parse_cursor`, `stats::parse_players_cursor`, `chat::parse_cursor`) as thin validators
+//! over these helpers, so a fix lands once. The audit and notification cursors are plain numeric ids and do not use this.
 
 use std::fmt::Display;
 

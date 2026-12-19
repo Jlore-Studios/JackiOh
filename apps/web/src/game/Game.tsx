@@ -45,7 +45,7 @@ import { promptOver } from "./promptOver.ts";
 import DragLayer from "./drag/DragLayer.tsx";
 import OpponentAim from "./aim/OpponentAim.tsx";
 import { useAimEmitter } from "./aim/useAimEmitter.ts";
-import { withTradeGlow, type DragPlan } from "./drag/model.ts";
+import { withDisenchantGlow, withTradeGlow, type DragPlan } from "./drag/model.ts";
 import { IDLE, answerPlaguePlacement, answerTargetPrompt, boardKeyOf, highlightFor, matchTargetOption, onClickTarget, onControl, switchAsUnitTap, type Interaction } from "./actions.ts";
 import { attackOutcomes, hoveredAttack, withOutcomes, type HoveredAttack } from "./attackOutcome.ts";
 import { hasMovesLeft } from "./glow.ts";
@@ -470,6 +470,8 @@ export default function Game({
   const osReducesMotion = useOsReducedMotion();
   // #2932: the rail rides the top strip on a phone held upright, when the route asks for it and has one.
   const portrait = usePhonePortrait();
+  // #7906: End turn's housing in the board, where the result chip is drawn (Result.tsx).
+  const [chipHost, setChipHost] = useState<HTMLElement | null>(null);
   const railTop = phoneRailTop && portrait && boardRail !== undefined && boardRail !== null;
   const reducedMotion = useSetting("reduceMotion") || osReducesMotion;
   // #3633: the board's drag setting, which prompt.css and drag.css read off the game root (Board draws `data-drag` too).
@@ -990,15 +992,30 @@ export default function Game({
         : hoveredAttack(shown, interaction, outcomes, hoveredTarget?.testid ?? null),
     [replay, showOutcomes, shown, view, interaction, outcomes, hoveredTarget],
   );
+  // The idle highlight of the shown view's moves, derived once: nothing picked up is the common state, so
+  // `computedHighlight` reuses it below, and `movesLeft` reads it. A replay lights nothing.
+  const idleHighlight = useMemo(() => (replay ? NO_HIGHLIGHT : highlightFor(shown, legal, IDLE)), [replay, shown, legal]);
   // A replay lights nothing: not even the cells an open prompt in the view names (`pendingHighlight`).
   const computedHighlight = useMemo(
-    () => withOutcomes(replay ? NO_HIGHLIGHT : withTradeGlow(highlightFor(shown, legal, interaction), lifted, interaction), outcomes, hovered),
-    [replay, shown, legal, interaction, outcomes, hovered, lifted],
+    () =>
+      withOutcomes(
+        // R5705000, R7760023: a listed Trade lights the Deck, a listed Disenchant the Graveyard.
+        replay
+          ? NO_HIGHLIGHT
+          : withDisenchantGlow(
+              withTradeGlow(interaction.stage === "idle" ? idleHighlight : highlightFor(shown, legal, interaction), lifted, interaction),
+              lifted,
+              interaction,
+            ),
+        outcomes,
+        hovered,
+      ),
+    [replay, idleHighlight, shown, legal, interaction, outcomes, hovered, lifted],
   );
   // #5230: a move is left by the turn, not by the selection: the idle highlight of the shown view's moves, so a card
   // picked up or an attacker aimed (a highlight that lights only its zones or targets) neither flips End turn to its
   // done look nor waives Confirm end turn. A replay lights nothing. A boolean, so the cards' memo on `highlight` is untouched.
-  const movesLeft = useMemo(() => !replay && hasMovesLeft(highlightFor(shown, legal, IDLE)), [replay, shown, legal]);
+  const movesLeft = useMemo(() => !replay && hasMovesLeft(idleHighlight), [replay, idleHighlight]);
   // #3633: the highlight the cards were drawn with while it lights the same things, so a new view that
   // only offers its moves later (`legal` held back above) draws no card again (Card.tsx, sameCardProps).
   const highlight = useKept(computedHighlight, sameHighlight);
@@ -1142,6 +1159,7 @@ export default function Game({
         endTurnLabel={endTurnLabel}
         matchStatus={matchStatus}
         turnNote={turnNote}
+        chipHostRef={setChipHost}
         boardRail={railTop ? undefined : boardRail}
         heroAside={heroAside}
         market={replay ? undefined : { legal, onAction: dispatch }}
@@ -1257,6 +1275,7 @@ export default function Game({
             onOpenResult={onOpenResult}
             openResultTestId={openResultTestId}
             arrived={sawLive && !silent}
+            chipHost={chipHost}
           />
         </WearerProvider>
       ) : null}

@@ -222,6 +222,8 @@ pub enum GameStep {
     Turn,
     /// A turn played out inside the step (the autopilot's, R1183002; the AI's, R44).
     Playout,
+    /// A Black Hole swallowing Dormant piles exiles a zone (R7905000).
+    BlackHole,
 }
 
 /// The card whose list ran, at its end (R5432000): `EffectContext::live_self`, else a continuation's

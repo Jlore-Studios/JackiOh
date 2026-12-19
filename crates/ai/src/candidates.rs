@@ -190,6 +190,19 @@ pub(crate) fn exchange(
     let (rider_crit, rider_damage) = pending_rider(state, attacker);
     let hit = (a.attack + bonus.attack) * lane_multiplier_for(state, attacker, defender) + rider_damage;
     let strike_back = t.attack * strike_back_multiplier_for(state, defender, attacker);
+    // R5237010: a hit from a tag its target is immune to deals nothing (FvH #100.2 Human Golem, Immune to
+    // Felinors), as the engine's `damage` and the combat forecast read it.
+    let reaches = |from: &CardInstance, to: &CardInstance| {
+        !jackioh_engine::restrictions::tag_cannot_reach(state, Some(from), to)
+    };
+    let (hit, strike_back) = (
+        if reaches(attacker, defender) { hit } else { 0 },
+        if reaches(defender, attacker) {
+            strike_back
+        } else {
+            0
+        },
+    );
     Exchange {
         hit: if rider_crit && hit > 0 {
             crit_amount(hit)
@@ -719,6 +732,17 @@ fn way_key(action: &ActionBody) -> WayKey {
     }
 }
 
+/// R7203033: a Tribute X play's X, else 0.
+fn tribute_x_of(state: &GameState, action: &ActionBody, x: Option<i32>) -> i32 {
+    match action {
+        ActionBody::Play { instance_id, .. } => find_instance(state, instance_id)
+            .filter(|card| jackioh_engine::play_choices::chooses_tribute_x(state, card))
+            .and(x)
+            .unwrap_or(0),
+        _ => 0,
+    }
+}
+
 /// A way's effective price.
 fn way_price(state: &GameState, action: &ActionBody) -> i32 {
     match action {
@@ -771,6 +795,7 @@ fn tribute_set_cost(state: &GameState, tributes: Option<&[String]>) -> (i32, Vec
 struct Way {
     variants: Vec<ActionBody>,
     price: i32,
+    tribute_x: i32,
     tribute_cost: (i32, Vec<i32>),
 }
 
@@ -812,10 +837,12 @@ fn round_robin(state: &GameState, seat: PlayerId, actions: &[ActionBody]) -> Vec
             .map(|(key, variants)| {
                 let variants = enemy_first(state, seat, variants);
                 let price = way_price(state, &variants[0]);
+                let tribute_x = tribute_x_of(state, &variants[0], key.x);
                 let tribute_cost = tribute_set_cost(state, key.tributes.as_deref());
                 Way {
                     variants,
                     price,
+                    tribute_x,
                     tribute_cost,
                 }
             })
@@ -845,6 +872,8 @@ fn round_robin(state: &GameState, seat: PlayerId, actions: &[ActionBody]) -> Vec
                         std::cmp::Ordering::Equal
                     }
                 })
+                // R7203033: largest first.
+                .then_with(|| b.tribute_x.cmp(&a.tribute_x))
                 .then_with(|| a.tribute_cost.cmp(&b.tribute_cost))
         });
         source.variants = dealt_in_rounds(ways.iter().map(|way| way.variants.as_slice()));
@@ -1142,9 +1171,11 @@ fn hold_unsupported(state: &GameState, seat: PlayerId, legal: Vec<ActionBody>) -
     legal.into_iter().filter(|action| !held(action)).collect()
 }
 
-/// R5888008: the texts that free a held Unit: they vanilla one or make one attack.
+/// R5888008: the texts that free a held Unit: they vanilla one or make one attack. R7758000: VG #106 Lyra's
+/// Bright Bulwark Vanillas the cards around it, a held friendly Unit among them.
 const FREEING_PHRASES: &[&str] = &[
     "vanilla a unit",
+    "the zones around this are vanilla",
     "vanilla a permanent",
     "your unit, it attacks",
     "each of your units attacks",
@@ -1363,8 +1394,8 @@ pub fn root_candidate_actions(state: &GameState, seat: PlayerId, prices: &Prices
 
 /// `actions` in move order: hero attacks, winning and even trades (each attacker's best) ranked together,
 /// best first; then dead cards' Trades (R4154400), plays round-robin, answers
-/// (R4154402), held cards' Trades (R7403000), Marketplace deals (R1853004), other attacks, position
-/// switches, endTurn.
+/// (R4154402), held cards' Trades (R7403000), Disenchants (R7760022), Marketplace deals (R1853004), other
+/// attacks, position switches, endTurn.
 fn in_move_order(
     state: &GameState,
     seat: PlayerId,
@@ -1379,6 +1410,8 @@ fn in_move_order(
     let mut hand_trades: Vec<ActionBody> = Vec::new();
     // R4154400: dead Tradable cards' Trades, before the plays.
     let mut dead_trades: Vec<ActionBody> = Vec::new();
+    // R7760022: Disenchants, after the Trades: a card given up for its effect, which the search prices.
+    let mut disenchants: Vec<ActionBody> = Vec::new();
     // R1853004: Marketplace buys and sales (Credits, no mana); the opponent's are hidden (`observe::redact`).
     let mut market_deals: Vec<ActionBody> = Vec::new();
     let mut late_attacks: Vec<(ActionBody, Option<f64>)> = Vec::new();
@@ -1421,6 +1454,7 @@ fn in_move_order(
                 dead_trades.push(action)
             }
             ActionBody::Trade { .. } => hand_trades.push(action),
+            ActionBody::Disenchant { .. } => disenchants.push(action),
             ActionBody::MarketBuy { .. } | ActionBody::MarketSell { .. } => market_deals.push(action),
             ActionBody::EndTurn => ends.push(action),
             _ => switches.push(action),
@@ -1464,6 +1498,7 @@ fn in_move_order(
     out.extend(round_robin(state, seat, &plays));
     out.extend(plague_aims_first(state, seat, answers));
     out.extend(hand_trades);
+    out.extend(disenchants);
     out.extend(market_deals);
     out.extend(other_attacks.into_iter().map(|(_, (action, _))| action));
     out.extend(switches);

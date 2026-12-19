@@ -1,4 +1,5 @@
 //! R7318000, R7318001: Tribute lines past the beam's width, and a card's Tribute sets in a decision's width.
+//! R7203033: Tribute X plays, largest first.
 
 use jackioh_ai::*;
 use jackioh_engine::testkit::*;
@@ -153,5 +154,37 @@ fn r7318001_tribute_sets_do_not_scale_a_decision_budget_down() {
         candidates.len(),
         chosen.stats.nodes,
         chosen.stats.stopped_by
+    );
+}
+
+/// S #86 Prototype-X2 (R7203032).
+const PROTOTYPE: &str = "stinkyscape-086";
+
+fn x_order(candidates: &[ActionBody], id: &str) -> Vec<i32> {
+    let mut seen = Vec::new();
+    for action in candidates {
+        if let ActionBody::Play {
+            instance_id,
+            x: Some(x),
+            ..
+        } = action
+            && instance_id == id
+            && !seen.contains(x)
+        {
+            seen.push(*x);
+        }
+    }
+    seen
+}
+
+#[test]
+fn r7203033_prototype_x2s_largest_tribute_x_comes_first_among_its_plays() {
+    let state = scene(&[PROTOTYPE], &CHEAPER[..3], &[]);
+    let id = held(&state, PROTOTYPE);
+    let order = x_order(&candidate_actions(&state, AI, Prices::NONE), &id);
+    assert_eq!(
+        order,
+        vec![3, 2, 1],
+        "Prototype-X2's plays by X, in candidate order"
     );
 }

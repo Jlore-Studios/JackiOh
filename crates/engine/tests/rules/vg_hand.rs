@@ -184,6 +184,82 @@ mod r5865300_a_hand_revealed_card_by_card {
         let json = serde_json::to_value(&s.state().players[P2]).expect("serializes");
         assert!(json.get("revealedHandCards").is_none());
     }
+
+    #[test]
+    fn r5865300_the_concealed_copy_keeps_each_revealed_card() {
+        use jackioh_engine::subsystems::scorer::{HIDDEN_CARD_DEF_ID, concealed_copy};
+
+        let mut s = board(json!([FLARE]), json!([PAWN, BLANK]));
+        s.play(first_in_hand(&s, P1, FLARE).as_str(), json!({}));
+        // A later draw stays hidden, sharing the revealed card's definition on purpose.
+        s.end_turn();
+        s.end_turn();
+        let state = s.state().clone();
+        assert_eq!(state.players[P2].hand.len(), 3, "p2 drew");
+
+        let copy = concealed_copy(&state, P1);
+        let held: Vec<String> = copy.players[P2]
+            .hand
+            .iter()
+            .map(|card| card.def_id.clone())
+            .collect();
+        assert_eq!(
+            held,
+            vec![
+                PAWN.to_string(),
+                BLANK.to_string(),
+                HIDDEN_CARD_DEF_ID.to_string()
+            ],
+            "revealed cards keep their faces, the later draw is blanked"
+        );
+        // The full faces ride along, not just the definitions.
+        assert_eq!(copy.players[P2].hand[0].id, state.players[P2].hand[0].id);
+        assert_eq!(copy.players[P2].hand[1].id, state.players[P2].hand[1].id);
+        // Both libraries stay blanked.
+        for player in [P1, P2] {
+            assert!(
+                copy.players[player]
+                    .library
+                    .iter()
+                    .all(|card| card.def_id == HIDDEN_CARD_DEF_ID),
+                "{player}'s library is blanked"
+            );
+        }
+        // The hidden set and the copy agree, so the invariant check stays quiet.
+        assert_eq!(concealed_copy_findings(&state, P1), Vec::<String>::new());
+        assert_eq!(concealed_copy_findings(&state, P2), Vec::<String>::new());
+    }
+
+    #[test]
+    fn r5865300_the_concealed_copy_and_the_view_agree_on_the_revealed_set() {
+        use jackioh_engine::subsystems::scorer::{HIDDEN_CARD_DEF_ID, concealed_copy};
+
+        let mut s = board(json!([FLARE]), json!([PAWN, BLANK]));
+        s.play(first_in_hand(&s, P1, FLARE).as_str(), json!({}));
+        let state = s.state().clone();
+        let shown = revealed_in_view(&s, P1);
+        assert_eq!(shown, vec![(0, PAWN.to_string()), (1, BLANK.to_string())]);
+
+        let copy = concealed_copy(&state, P1);
+        for (index, def) in &shown {
+            let held = &copy.players[P2].hand[*index as usize];
+            assert_eq!(&held.def_id, def, "copy shows the revealed card at {index}");
+            assert_eq!(
+                held.id, state.players[P2].hand[*index as usize].id,
+                "the same card, not a stand-in"
+            );
+        }
+        assert_eq!(
+            copy.players[P2]
+                .hand
+                .iter()
+                .filter(|card| card.def_id == HIDDEN_CARD_DEF_ID)
+                .count(),
+            copy.players[P2].hand.len() - shown.len(),
+            "only the revealed cards keep their faces"
+        );
+        assert_eq!(concealed_copy_findings(&state, P1), Vec::<String>::new());
+    }
 }
 
 mod r5865301_your_next_card_has_lucky {

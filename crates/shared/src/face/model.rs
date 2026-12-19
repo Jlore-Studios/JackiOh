@@ -606,6 +606,7 @@ fn face_in(words: Words, source: &FaceSource, lookup: &Lookup<'_>, chinese: bool
         brittle,
         temporary,
         element: in_play.and_then(|play| play.element),
+        rank: in_play.and_then(|play| play.rank),
         tuning,
         tuning_chips,
         enchantments,
@@ -1141,6 +1142,10 @@ pub fn tag_short(tag: Tag) -> &'static str {
         Tag::UtilityItem => "Util",
         Tag::ConsumableItem => "Cnsm",
         Tag::Heroic => "Hero",
+        Tag::Disciple => "Dscp",
+        Tag::Minion => "Mnn",
+        Tag::Trace => "Trc",
+        Tag::RollLock => "Roll",
         Tag::Token => "Tkn",
     }
 }

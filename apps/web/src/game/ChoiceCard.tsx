@@ -60,6 +60,8 @@ export function ChoiceCard(props: { seed: string; label: string; detail?: string
               src={mark.src}
               alt=""
               aria-hidden="true"
+              draggable={false}
+              decoding="async"
               title={mark.label}
               data-open={open ? "true" : undefined}
               onClick={(event) => {

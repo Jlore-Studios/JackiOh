@@ -122,4 +122,22 @@ export const CARDS = [
       melody: [[0, 0.5], [4, 0.5], [2, 0.5], [4, 0.5], [5, 1], [7, 0.5], [5, 0.5], [4, 1.5], [2, 0.5], [2, 0.5], [0, 1.5]],
     },
   },
+  // #8015: Quickdraw tag names the family
+  {
+    card: "vainglorious-120", family: "quickdraw", name: "Rivershop", set: "Vainglorious", type: "Field Spell", tags: ["Quickdraw"], rarity: "Legendary",
+    // A riverbank stall, open to whoever draws first.
+    tune: {
+      tonic: "A", mode: "mixolydian", bpm: 134, prog: ["I", ["VII", "I"]],
+      melody: [[0, 0.5], [2, 0.5], [4, 0.5], [5, 0.5], [4, 1], [2, 0.5], [1, 0.5], [2, 1], [4, 0.5], [2, 0.5], [0, 2]],
+    },
+  },
+  // ---- Vainglorious (#8017) ----
+  {
+    card: "vainglorious-215", family: "quickdraw", name: "Frozen Through Time", set: "Vainglorious", type: "Field Spell", tags: ["Quickdraw", "Quest"], rarity: "Legendary",
+    // A draw frozen mid-pull: the held note cracks and slides to the tonic.
+    tune: {
+      tonic: "G", mode: "dorian", bpm: 140, prog: ["i", ["IV", "i"]],
+      melody: [[4, 1.5], [4, 0.5], [3, 1], [1, 1], [2, 0.5], [1, 0.5], [-1, 1], [0, 2]],
+    },
+  },
 ];

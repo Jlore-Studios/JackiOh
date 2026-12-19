@@ -6,7 +6,7 @@
 //! The server reads its store, calls these natively and writes what they return (`crates/server`'s
 //! `api/ranked.rs` and `db/`; the leaderboards' queries and timers stay there). A Roblox host (#2898) keeps
 //! the records in an OrderedDataStore and a MemoryStore and calls the same code through
-//! `jackioh-wasm-core`'s `ranked` body: [`RankedCall`] in, [`RankedAnswer`] out, both JSON. Time and the
+//! [`apply`]: [`RankedCall`] in, [`RankedAnswer`] out, both JSON. Time and the
 //! season's dates are arguments (README.md, the host contract). There is no decay apart from the two
 //! widenings R609 and R1560000 state: a soft reset and an AI promotion each add to a deviation, once.
 
@@ -22,7 +22,7 @@ use self::game::{RateGameInput, RatedDecision, decide};
 use self::ladder::{PeakBadge, SeasonRank, Standing, VisibleRank, jlorious_order, peak_badge, visible_rank};
 use self::season::{ResetPlayer, Season, SeasonPlan, SoftReset, plan_season, soft_reset};
 
-/// One call of this module as a host makes it through `jackioh-wasm-core`'s `ranked` body: the function and
+/// One call of this module as a host makes it through [`apply`]: the function and
 /// its arguments as one JSON object, `{ "call": "rateGame", "standings": …, "sides": …, … }`. The host holds
 /// the records (standings, seasons), hands them back on every call and passes `nowMs` (epoch ms). The
 /// server calls the functions themselves.

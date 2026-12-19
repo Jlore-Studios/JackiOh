@@ -25,7 +25,7 @@ pub fn code_from_bytes(bytes: &[u8]) -> String {
 }
 
 /// `length` bytes from the operating system's random source.
-fn random_bytes(length: usize) -> Vec<u8> {
+pub(crate) fn random_bytes(length: usize) -> Vec<u8> {
     let mut bytes = vec![0_u8; length];
     getrandom::fill(&mut bytes).expect("the operating system's random source failed");
     bytes

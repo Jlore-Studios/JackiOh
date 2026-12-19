@@ -7,6 +7,10 @@
 
 .drag-blocked {
   position: absolute;
+  /* The position rides the standalone `translate` (BlockedMark.tsx), so this sits at the origin. */
+  left: 0;
+  top: 0;
+  will-change: translate;
   transform: translate(-50%, -50%);
   max-width: 64px;
   max-height: 64px;

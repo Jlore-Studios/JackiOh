@@ -7,7 +7,7 @@ use std::collections::BTreeSet;
 
 use jackioh_engine::effects;
 use jackioh_engine::subsystems::fuse::fuse;
-use jackioh_engine::subsystems::rotation::{ROTATION_ROWS, rotate_rings};
+use jackioh_engine::subsystems::rotation::rotate_rings;
 use jackioh_engine::subsystems::scorer::{ScorerOptions, ZEPHYRS_INDEX, candidate_defs, rank, top_three};
 use jackioh_engine::testkit::*;
 
@@ -1102,7 +1102,7 @@ mod spec_11_rulings_r1_r42_m3_gate {
 
     #[test]
     fn r14_r831000_rotates_two_independent_rings_into_a_locked_destination_and_carries_damage_and_buffs() {
-        assert_eq!(ROTATION_ROWS.to_vec(), vec![UNITS, BACKROW]);
+        assert_eq!(BOTH_ROWS.to_vec(), vec![UNITS, BACKROW]);
 
         let ring: Vec<String> = ring_order(UNITS, P1)
             .iter()

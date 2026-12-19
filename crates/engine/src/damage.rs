@@ -274,6 +274,8 @@ fn own_damage_cap(state: &GameState, unit: &CardInstance) -> Option<i32> {
     // R5865200: and its side's percent of its max health.
     own.into_iter()
         .chain(crate::items::unit_hit_cap(state, unit))
+        // R7771003: "Worthy Foe rk4".
+        .chain(crate::ranks::bonus_hit_cap(state, unit))
         .min()
 }
 
@@ -346,10 +348,31 @@ pub(crate) fn hero_hits_wearing(state: &GameState, player: PlayerId, hits: &[(i3
 /// face-up backrow (R1563002, C #23), auras (R1180000, Meditative+ #9), "this turn" modifiers (R1180001,
 /// Meditative+ #11).
 pub fn spell_damage_of(state: &GameState, player: PlayerId) -> i32 {
+    spell_damage_reading(state, player, |unit| {
+        crate::layers::unit_view(state, unit).keywords
+    })
+}
+
+/// R7773001 (VG #103): `spell_damage_of` with each Unit's keywords read before layer 5
+/// (`layers::keywords_before_auras`), for an aura that counts its controller's Spell Damage: reading the
+/// Units through every layer there would ask that aura again and recurse. An aura lending a Unit Spell Damage
+/// is the one source it leaves out.
+pub fn spell_damage_before_auras(state: &GameState, player: PlayerId) -> i32 {
+    spell_damage_reading(state, player, |unit| {
+        crate::layers::keywords_before_auras(state, unit)
+    })
+}
+
+/// `spell_damage_of`'s sum, each Unit's keywords read by `unit_keywords`.
+fn spell_damage_reading(
+    state: &GameState,
+    player: PlayerId,
+    unit_keywords: impl Fn(&CardInstance) -> Vec<Keyword>,
+) -> i32 {
     let mut total = 0;
     let units = crate::zones::active_units_of(state, player);
     for card in &units {
-        for keyword in crate::layers::unit_view(state, card).keywords {
+        for keyword in unit_keywords(card) {
             if let Keyword::SpellDamage { n } = keyword {
                 total += n;
             }
@@ -927,6 +950,7 @@ fn land(
             .is_some_and(|card| crate::zones::acts_on_field(sink.state, card))
     {
         crate::freeze::freeze_unit(sink, &live.id);
+        crate::freeze::note_subdued(sink.state, source_card.controller, live);
     }
 
     // R5865218: a freezing crit.
@@ -937,6 +961,12 @@ fn land(
             .is_some_and(|card| crate::zones::acts_on_field(sink.state, card))
     {
         crate::freeze::freeze_unit(sink, &live.id);
+        crate::freeze::note_subdued(sink.state, source_card.controller, live);
+    }
+
+    // R7771003: "The Hotness rk7": a Unit dealing an enemy Unit 1 or more Allures it.
+    if let (Some(live), Some(source_card)) = (&unit, source) {
+        crate::ranks::allure_on_damage(sink, source_card, live, dealt);
     }
 
     // R3540002: "Damage also Burns N" (or Toxic) adds N to a survivor after Poisonous and exile; R4783001:

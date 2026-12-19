@@ -52,6 +52,8 @@ pub enum TimerKey {
     BotLongTurn { player: PlayerId },
     /// R3213000: the end of the bot's post-game linger (R639000).
     BotLeaves { player: PlayerId },
+    /// R7859003: the end of the gap a token-driven seat's held action waits out against a person.
+    BotPace { player: PlayerId },
     /// Duos' (`host::duos`, S6): the one mulligan clock over the four mulligans (B2, R268).
     DuosMulligan,
     /// Duos': the clock of the current round (B38).

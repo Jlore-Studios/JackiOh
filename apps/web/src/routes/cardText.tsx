@@ -8,7 +8,7 @@ import { useState, type ReactElement, type ReactNode } from "react";
 
 import { FullArtAllowed } from "../cards/fullArt.ts";
 import { t } from "../i18n/i18n.ts";
-import { setStored } from "../net/storage.ts";
+import { getStoredRaw, setStored } from "../net/storage.ts";
 import { useKeptNotice } from "../settings/StorageNotice.tsx";
 
 import "../tabs/tabs.css";
@@ -41,18 +41,9 @@ function onStorage(event: StorageEvent): void {
   notify();
 }
 
-/** What storage holds under the key: `null` when empty, `undefined` when storage is unusable. */
-function readRaw(): string | null | undefined {
-  try {
-    return window.localStorage.getItem(CARD_TEXT_KEY);
-  } catch {
-    return undefined;
-  }
-}
-
 /** R3838000: whether the pages print every card's text, as the device keeps it (off when it keeps nothing). */
 export function readCardText(): boolean {
-  const raw = readRaw();
+  const raw = getStoredRaw(CARD_TEXT_KEY);
   if (fallback !== null) {
     // A refused write holds for the page until storage holds something else.
     if (raw === undefined || raw === fallback.raw) return fallback.value;
@@ -63,7 +54,7 @@ export function readCardText(): boolean {
 
 /** R6984000: keeps the new choice on the device (in memory where it cannot), remembering a refusal. */
 function persistCardText(next: boolean): void {
-  fallback = setStored(CARD_TEXT_KEY, next ? "1" : "0") ? null : { value: next, raw: readRaw() };
+  fallback = setStored(CARD_TEXT_KEY, next ? "1" : "0") ? null : { value: next, raw: getStoredRaw(CARD_TEXT_KEY) };
   notify();
 }
 

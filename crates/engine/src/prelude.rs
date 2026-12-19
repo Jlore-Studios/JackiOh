@@ -7,6 +7,9 @@
 pub use crate::animated::*;
 pub use crate::book_swap::*;
 pub use crate::cast_on_draw_now::*;
+pub use crate::discard_this::*;
+pub use crate::hand_growth::*;
+pub use crate::trace::*;
 // `catalog` but `register_catalog`: the testkit exports its twin, and a card's tests glob both.
 pub use crate::catalog::{
     CatalogQueryArgs, DrawTally, FUSED_DIGEST_MARK, GlitchOdds, PAST_ID_MARK, PastPool, PastVersions,
@@ -59,6 +62,12 @@ pub use crate::recursion_log::{
 pub use crate::unlucky::unlucky_count;
 // R5237002, R5237005: whether the game keeps Felinors vs Humans records.
 pub use crate::recursion_log::fvh_kept;
+// R7771000 to R7771006: the rank system's reads and its text (#7771, E29). `settle_ranks`, `fight` and the
+// other engine steps are the engine's own.
+pub use crate::ranks::{
+    RankBonusSet, RankMemory, RankSource, RankText, bonus_at, bonus_of, highest_ranked_unit, rank_of,
+    rank_sources, ranks_on, units_by_rank,
+};
 pub use crate::replacements::*;
 pub use crate::restrictions::*;
 pub use crate::revealed_hand::*;
@@ -68,7 +77,7 @@ pub use crate::secrets::*;
 // R1839000–R1839002: Dormant's reads and "When this awakens" (`awaken` is the effects').
 pub use crate::slumber::{is_slumbering, slumber_turns_of, when_this_awakens};
 // R1852000–R1852007: the Starship's reads and "When launched"; R1859003: whether a card is a piece.
-pub use crate::play_counts::{mana_discounted_this_game, played_this_game_from_set};
+pub use crate::play_counts::{face_up_play_before, mana_discounted_this_game, played_this_game_from_set};
 pub use crate::starship::{
     STARSHIP_LAUNCH_ABILITY, building_a_ship, dormant_starship_of, dormant_starships_of, hand_launch_cost,
     hull_def_of, is_dormant_starship, is_launched_starship, is_starship_piece, launch_cost,
@@ -78,6 +87,14 @@ pub use crate::state::*;
 pub use crate::times_played::*;
 // R1864002, R1864003: the trade cards' hand aura and the card a Trade put in the deck.
 pub use crate::trade::{tradable_hand_aura, traded_card_of};
+// R7760020: Disenchant's hand aura, the card a `disenchanted` names, and whether a card may be Disenchanted.
+pub use crate::disenchant::{disenchant_hand_aura, disenchanted_card, is_disenchantable};
+// R7783005, R7783006.
+pub use crate::disenchant::{disenchanted_leftmost, send_leftmost_hand_card_to_graveyard};
+// R7760010, R7760011: Disciple's reads of a Heroic card's Mighty and its "add X to your hand" from wherever.
+pub use crate::disciple::{AddWhereverArgs, add_wherever, heroic_mighty, is_mighty, wherever_card};
+// R7760000: Once Per Game's gate and read.
+pub use crate::once_per_game::{once_per_game, once_per_game_spent};
 pub use crate::traps::*;
 pub use crate::tuning::*;
 pub use crate::win_rates::*;

@@ -107,7 +107,7 @@ pub async fn refile_unfiled(app: &App) -> Result<usize, StoreError> {
 }
 
 /// The retention purge's loop: once now, since the container may sleep before an hour is up (it stops after
-/// five idle minutes, `SLEEP_AFTER` in apps/edge), then every `RETENTION_PURGE_INTERVAL_SECONDS`; a
+/// two idle minutes, `SLEEP_AFTER` in apps/edge), then every `RETENTION_PURGE_INTERVAL_SECONDS`; a
 /// failure is logged and the next run tries again.
 pub async fn run_purge(app: Arc<App>) {
     // #3770: a step that fails on every pass for a while is an alert, not a warning each time.

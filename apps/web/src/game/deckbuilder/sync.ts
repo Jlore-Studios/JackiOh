@@ -43,7 +43,7 @@ import { isRecord, isSafeKey, isStringArray } from "../../wire/json.ts";
 import { pickedDeckCosmetics, type DeckCosmeticFields } from "../../cards/cosmetics.ts";
 import { deckVersionsFrom } from "./deckHistory.ts";
 import { messageOf } from "../../net/errors.ts";
-import { localStorageOrNull } from "../../net/storage.ts";
+import { localStorageOrNull, parseStoredJson, readStoredJson } from "../../net/storage.ts";
 
 // The shapes
 
@@ -299,28 +299,21 @@ function entriesFrom<T>(value: unknown, read: (raw: unknown) => T | null): Mirro
 
 /** Tolerant: a malformed value, or one from another format version, reads as no mirror at all. */
 export function parseMirror(raw: string | null): Mirror | null {
-  if (raw === null) return null;
-  try {
-    const value: unknown = JSON.parse(raw);
-    if (!isRecord(value) || value.v !== MIRROR_VERSION) return null;
-    return {
-      decks: entriesFrom(value.decks, deckFrom),
-      trios: entriesFrom(value.trios, trioFrom),
-      deletedDecks: isStringArray(value.deletedDecks) ? value.deletedDecks : [],
-      deletedTrios: isStringArray(value.deletedTrios) ? value.deletedTrios : [],
-    };
-  } catch {
-    return null;
-  }
+  return parseStoredJson(raw, mirrorFrom, () => null);
+}
+
+function mirrorFrom(value: Record<string, unknown>): Mirror | null {
+  if (!isRecord(value) || value.v !== MIRROR_VERSION) return null;
+  return {
+    decks: entriesFrom(value.decks, deckFrom),
+    trios: entriesFrom(value.trios, trioFrom),
+    deletedDecks: isStringArray(value.deletedDecks) ? value.deletedDecks : [],
+    deletedTrios: isStringArray(value.deletedTrios) ? value.deletedTrios : [],
+  };
 }
 
 function readMirror(storage: StorageLike | null, key: string): Mirror | null {
-  if (storage === null) return null;
-  try {
-    return parseMirror(storage.getItem(key));
-  } catch {
-    return null;
-  }
+  return readStoredJson(key, mirrorFrom, () => null, storage);
 }
 
 // The clock
@@ -890,6 +883,8 @@ export function createDeckStore(options: DeckStoreOptions): DeckStore {
 
   async function importTrio(init: TrioImport): Promise<TrioImportResult> {
     await flush();
+    // R7340000: a stale store sends nothing, so an import waits for the reload too.
+    if (staleCatalog) return { ok: false, message: STALE_CATALOG_MESSAGE };
     // What the caps are checked against must be what the server holds: a deletion made to make
     // room that has not landed would pass here and be refused there, after the player had deleted.
     if (hasWork()) {
@@ -1000,6 +995,7 @@ export function createDeckStore(options: DeckStoreOptions): DeckStore {
     await flush();
     const entry = decks.find((candidate) => candidate.item.id === deckId);
     if (entry === undefined) return { ok: false, message: NO_SUCH_DECK_MESSAGE };
+    if (staleCatalog) return { ok: false, message: STALE_CATALOG_MESSAGE };
     if (entry.dirty) return { ok: false, message: offline ? RESTORE_OFFLINE_MESSAGE : RESTORE_UNSAVED_MESSAGE };
     const rev = entry.rev;
 

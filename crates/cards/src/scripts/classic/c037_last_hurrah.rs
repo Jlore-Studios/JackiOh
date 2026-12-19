@@ -1,8 +1,8 @@
-//! C #37 Last Hurrah (SPEC §8.6 row 37; R457, R458, R62, R97).
+//! C #37 Last Hurrah (SPEC §8.6 row 37; R457, R458, R62, R97, R7370004).
 //! "Draw your deck" is R58's: as many §2.4 draws as the library holds as the effect starts (a
 //! cast-on-draw card is cast, one past the hand cap burns, R4, R317, a draw limit stops the rest; an
 //! empty library takes no fatigue). No discard (R4154201). The base face then gives `flashback` (R386)
-//! different random hand cards lacking Flashback, drawn as the clause is reached (R60, R129), the
+//! different random hand cards lacking Flashback, unspent (R7370004), drawn as the clause is reached (R60, R129), the
 //! Radiant face every such card with no draw, each for good (`gain_keyword_for_good`, R4154202): kept
 //! in their tuning, so a card played or discarded from hand has it in the graveyard (R215), played
 //! from there once (R783012, R783013). An Immutable card is passed over, as it keeps the keyword off
@@ -419,6 +419,19 @@ mod tests {
                 );
                 let vanilla = s.hand(PlayerId::P1).into_iter().find(|card| card.def_id == VANILLA).expect("the Vanilla").id;
                 s.card_mut(&vanilla).granted_keywords.push(Keyword::Flashback);
+                s.play(HURRAH, json!({}));
+                assert_eq!(s.count("keywordGranted"), 1, "only the Stockpile gains it");
+            }
+
+            #[test]
+            fn r7370004_a_card_whose_flashback_is_spent_is_passed_over() {
+                let mut s = setup(
+                    json!({ "hand": [HURRAH, FILLER, VANILLA], "library": [] }),
+                    json!({}),
+                    false,
+                );
+                let vanilla = s.hand(PlayerId::P1).into_iter().find(|card| card.def_id == VANILLA).expect("the Vanilla").id;
+                s.card_mut(&vanilla).flashback_spent = Some(true);
                 s.play(HURRAH, json!({}));
                 assert_eq!(s.count("keywordGranted"), 1, "only the Stockpile gains it");
             }

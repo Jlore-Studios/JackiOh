@@ -14,7 +14,7 @@ import "../../auth/tavern.css";
 import "./deckbuilder.css";
 import "./workshop.css";
 import { waitInWords } from "../../auth/codeInput.ts";
-import { useSecondsUntil } from "../../auth/cooldown.ts";
+import { useMsUntil } from "../../auth/cooldown.ts";
 import { deckCosmeticPatch, pickedDeckCosmetics } from "../../cards/cosmetics.ts";
 import { EmptyState } from "../../empty/EmptyState.tsx";
 import { queryList } from "../mediaQuery.ts";
@@ -121,15 +121,6 @@ export type DeckWorkshopProps = {
   clock?: SyncClock;
   newId?: () => string;
 };
-
-/** Unit conversions, not configuration. */
-const MS_PER_SECOND = 1000;
-
-/** The wait left until a rate limit's `retryAt` deadline in whole seconds as ms, null with no wait. */
-function useMsUntil(deadline: number | null): number | null {
-  const seconds = useSecondsUntil(deadline);
-  return deadline === null ? null : seconds * MS_PER_SECOND;
-}
 
 /**
  * Save-status wording; server errors follow ours (R256). R192: while a rate limit's stated wait is

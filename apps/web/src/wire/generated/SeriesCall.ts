@@ -7,7 +7,7 @@ import type { SeriesRow } from "./SeriesRow";
 import type { Winner } from "./Winner";
 
 /**
- * One call as a host makes it through `jackioh-wasm-core`'s `series` body, as one JSON object:
+ * One call of [`apply`] as a host makes it, as one JSON object:
  * `{ "call": "pickDeck", "series": …, "seat": "p1", … }`. The host holds the [`SeriesRow`], hands it back
  * each call (README.md, the host contract) and passes `now` (epoch ms).
  */

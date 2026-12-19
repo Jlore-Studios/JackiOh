@@ -16,7 +16,7 @@ import { LoadFailed } from "../failed/LoadFailed.tsx";
 import Address from "../auth/Address.tsx";
 import CodeField from "../auth/CodeField.tsx";
 import MoveToExisting from "../auth/MoveToExisting.tsx";
-import { deadlineAfter, useAddressCooldown, useSecondsUntil } from "../auth/cooldown.ts";
+import { deadlineAfter, useAddressCooldown, useMsUntil } from "../auth/cooldown.ts";
 import { INVITE_CODE_FORMAT, attemptsText, waitInWords } from "../auth/codeInput.ts";
 import { inviteTestid } from "../auth/testids.ts";
 import { formatNumber, t } from "../i18n/i18n.ts";
@@ -90,12 +90,6 @@ function recheckAt(read: StatusRead | null): number | null {
   const due = [pausedUntil, triesBackAt].filter((deadline): deadline is number => deadline !== null);
   if (read === null || due.length === 0) return null;
   return Math.max(Math.min(...due), read.at + CODE_STATUS_RECHECK_FLOOR_SECONDS * MS_PER_SECOND);
-}
-
-/** The wait left until `deadline` in whole seconds as ms (every wait shown is in minutes or more), null with none. */
-function useMsUntil(deadline: number | null): number | null {
-  const seconds = useSecondsUntil(deadline);
-  return deadline === null ? null : seconds * MS_PER_SECOND;
 }
 
 /** Runs when a deadline passes or the page wakes; retry is throttled so a failed re-read is not final. */

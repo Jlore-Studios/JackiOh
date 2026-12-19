@@ -8,4 +8,9 @@ import type { SeatLoadout } from "./SeatLoadout";
  * of their own, by card id (a card left out wears the seat's picks and no full art). R3013002: and the
  * cards that wear a stamp; a loadout frozen before #3013, and a bot's, has none.
  */
-export type Loadout = { seat: SeatLoadout, cards: Array<CardPicks>, stamps?: Array<CardStamp>, };
+export type Loadout = { seat: SeatLoadout, cards: Array<CardPicks>, stamps?: Array<CardStamp>, 
+/**
+ * R7859002: a bot token drives this seat, frozen with the loadout at the match's start; left out when
+ * not, so every loadout frozen before #7859, a person's and a ladder bot's, reads `false`.
+ */
+automated?: boolean, };

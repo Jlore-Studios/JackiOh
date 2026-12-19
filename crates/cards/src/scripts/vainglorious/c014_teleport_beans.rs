@@ -1,12 +1,14 @@
 //! SPEC §8.16 VG #14 Teleport Beans (R5865654, R747, R1185003, R1870007).
 //! One declared Unit, either side, to its controller's hand (`bounce`, R747; Radiant: the caster's,
 //! `take_to_hand`, R1185003), made Radiant, keeping Rush (Radiant: Charge) in every zone (R1870007). A unit
-//! token ceases on the way (R11).
+//! token ceases on the way (R11). Jacobi (#111) is passed by (R7780003).
 
 use jackioh_engine::effects::{bounce, gain_keyword_for_good, take_to_hand};
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "vainglorious-014";
+
+const JACOBI: &str = "vainglorious-111";
 
 fn face(radiant: bool) -> Script {
     Script {
@@ -15,6 +17,9 @@ fn face(radiant: bool) -> Script {
             let Some(Selection::Instance { instance_id }) = ctx.targets.first().cloned() else {
                 return vec![];
             };
+            if find_instance(&*ctx.state, &instance_id).is_some_and(|unit| unit.def_id == JACOBI) {
+                return vec![];
+            }
             let target = json!({ "target": { "of": "chosen" }, "radiant": true });
             let (moved, keyword) = if radiant {
                 (take_to_hand(json_as(target)), json!({ "kind": "Charge" }))

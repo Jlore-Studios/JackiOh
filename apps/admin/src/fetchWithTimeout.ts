@@ -27,3 +27,13 @@ export async function fetchWithTimeout(
     clearTimeout(timer);
   }
 }
+
+/** Empty or malformed is `null`. */
+export function parsedOrNull(text: string): unknown {
+  if (text.length === 0) return null;
+  try {
+    return JSON.parse(text) as unknown;
+  } catch {
+    return null;
+  }
+}

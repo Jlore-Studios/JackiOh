@@ -24,6 +24,20 @@ use jackioh_engine::replay::ReplayInput;
 use jackioh_engine::rng::Rng;
 use jackioh_engine::wire::PlayerId;
 
+/// One action the live phase must refuse: a `FightOver` from a briefing, a second `Fight` from a
+/// fight. `turns: 0` is a legal count, so the briefing probe can only fail on the wrong-phase pair.
+/// Ended phases need no probe: the walk loop stops there, and
+/// `any_step_on_an_ended_attempt_is_refused` pins them.
+fn illegal_action(phase: &AssaultPhase) -> AssaultAction {
+    match phase {
+        AssaultPhase::Briefing => AssaultAction::FightOver { won: true, turns: 0 },
+        AssaultPhase::Fight => AssaultAction::Fight,
+        AssaultPhase::Lost | AssaultPhase::Repelled | AssaultPhase::Abandoned => {
+            unreachable!("walk: the attempt is over")
+        }
+    }
+}
+
 /// One walked attempt from its setup: each briefing fights on (or is abandoned) and each fight reports a
 /// synthetic result (or is abandoned), every step held and the attempt file folded back to the walked end
 /// state. Returns the end state and the day record the next attempt starts from.
@@ -57,6 +71,14 @@ fn walk_attempt(
             _ => unreachable!("walk {tag}: the attempt is over"),
         };
         let prior = state;
+        let probe = illegal_action(&prior.phase);
+        assert!(
+            assault_reduce(&prior, day, &probe).is_err(),
+            "walk {tag}: illegal {probe:?} accepted at {:?}",
+            prior.phase
+        );
+        check_assault_step(&prior, day, &probe, &prior)
+            .expect_err(&format!("walk {tag}: the holder takes {probe:?}"));
         state = assault_reduce(&prior, day, &action)
             .unwrap_or_else(|error| panic!("walk {tag}: the picked action fails: {error}"));
         check_assault_step(&prior, day, &action, &state)

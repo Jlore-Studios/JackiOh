@@ -22,6 +22,7 @@ use crate::wire::{
     PlayerId, PromptKind, RevealAt, Row, Selection, Tag, TargetDecl, TargetFilter, Zone, ZoneChoice,
     opponent_of,
 };
+use crate::zones::BOTH_ROWS;
 use crate::zones::ZoneSlot;
 
 // §7's Sheep Tribute values (rule 9).
@@ -125,8 +126,6 @@ pub struct PlayChoices {
 /// §7: the Sheep Token, worth 2 Tributes on the field (§3.2, §6.3).
 pub const SHEEP_TOKEN_INDEX: &str = "T-sheep";
 
-const ROWS: [Row; 2] = [Row::Units, Row::Backrow];
-
 /// `TargetFilter.of`'s pick kinds, in offer order.
 const PICK_KIND_ORDER: [FilterOf; 6] = [
     FilterOf::Unit,
@@ -201,7 +200,7 @@ pub fn targets_follow_modes(decls: &[TargetDecl]) -> bool {
 /// This player's acting permanents (§3.2), face-down ones excluded (R1487000).
 fn permanents_of(state: &GameState, player: PlayerId) -> Vec<&CardInstance> {
     let mut out: Vec<&CardInstance> = Vec::new();
-    for row in ROWS {
+    for row in BOTH_ROWS {
         for slot in crate::zones::slots_of(player, row) {
             if let Some(held) = crate::zones::card_at(state, slot)
                 && !crate::preview::lasting_text_off(state, held)
@@ -283,6 +282,8 @@ pub fn play_made_radiant(state: &GameState, player: PlayerId, card: &CardInstanc
         || crate::subsystems::feng_shui::rewards(state, player, card)
         || radiant_next_play(state, player)
         || crate::mana::garden_dearer_premium(state, card).is_some()
+        // R7771005: VG #212's memory.
+        || crate::ranks::memory_makes_radiant(state, player, card)
 }
 
 /// R831005: a live `radiantNextPlay` modifier makes the next play Radiant.
@@ -321,6 +322,8 @@ fn stamped_for_play(
     CardInstance {
         x: if chooses_x(state, card) {
             Some(x.unwrap_or(0))
+        } else if chooses_tribute_x(state, card) {
+            x.or(card.x)
         } else {
             card.x
         },
@@ -531,7 +534,8 @@ pub fn legal_equip_zones_for(
         return Vec::new();
     }
     let equip = plays_equip(state, card);
-    ROWS.iter()
+    BOTH_ROWS
+        .iter()
         .flat_map(|row| crate::zones::slots_of(player, *row))
         .filter(|slot| equip_host_for(state, player, equip, slot, tributes).is_some())
         .map(|slot| ZoneChoice {
@@ -545,7 +549,32 @@ pub fn legal_equip_zones_for(
 /// §3.2 "the player picks the zone": empty, unlocked, unreserved zones of the row, occupied ones for a Stack
 /// card (§6.2, B5 E21), a carrier's for a Unit (R446), Tribute-emptied ones (R391, B4.5: paid at §10.5 step
 /// 2, placed at step 4); `refuse_zone` agrees.
+/// R7770005: the lanes `card`'s play is bound to, read where it is (`StaticFlags.plays_in_lanes`); `None`:
+/// any lane.
+pub fn bound_lanes(state: &GameState, card: &CardInstance) -> Option<Vec<i32>> {
+    crate::scripts::flags_of(state, card)
+        .plays_in_lanes
+        .filter(|lanes| !lanes.is_empty())
+}
+
+/// Whether `card`'s play may name `lane` (R7770005).
+pub fn plays_in_lane(state: &GameState, card: &CardInstance, lane: i32) -> bool {
+    bound_lanes(state, card).is_none_or(|lanes| lanes.contains(&lane))
+}
+
 pub fn legal_zones_for(
+    state: &GameState,
+    player: PlayerId,
+    card: &CardInstance,
+    tributes: &[String],
+) -> Vec<ZoneChoice> {
+    let mut zones = legal_zones_unbound(state, player, card, tributes);
+    // R7770005: a lane-bound card keeps to its lanes.
+    zones.retain(|zone| plays_in_lane(state, card, zone.lane));
+    zones
+}
+
+fn legal_zones_unbound(
     state: &GameState,
     player: PlayerId,
     card: &CardInstance,
@@ -608,6 +637,14 @@ pub fn legal_zones_for(
                 .filter(|slot| !immutable_fuser(state, slot)),
         );
     }
+    // R7770002: a Unit then the backrow stack bases its controller holds.
+    if row == Row::Units && !stack {
+        for slot in crate::zones::slots_of(player, Row::Backrow) {
+            if onto_stack_base(state, player, card, &slot) && !slots.contains(&slot) {
+                slots.push(slot);
+            }
+        }
+    }
     // R1081000: a Flexible Unit (R3543000) then its backrow zones.
     if flies(state, card) {
         for slot in crate::zones::slots_of(player, Row::Backrow) {
@@ -643,6 +680,8 @@ pub fn other_side_zones_for(state: &GameState, player: PlayerId, card: &CardInst
     let stack = plays_on_stack(state, card);
     crate::zones::slots_of(side, row_for_card(state, card))
         .into_iter()
+        // R7770005: a lane-bound card keeps to its lanes there too.
+        .filter(|slot| plays_in_lane(state, card, slot.lane))
         .filter(|slot| {
             if stack {
                 accepts_stack(state, slot)
@@ -743,6 +782,17 @@ pub fn default_zone_for(
     tributes: &[String],
 ) -> Option<ZoneSlot> {
     let row = row_for_card(state, card);
+    // R7770005: a lane-bound card's first zone it may name.
+    if bound_lanes(state, card).is_some() {
+        return legal_zones_for(state, player, card, tributes)
+            .into_iter()
+            .next()
+            .map(|zone| ZoneSlot {
+                player,
+                row: zone.row,
+                lane: zone.lane,
+            });
+    }
     // R3546000: a GIGA's leftmost fit, R391's Tribute-emptied zones counting.
     if crate::giga::enters_giga(state, card) {
         return crate::giga::first_anchor(player, row, |slot| crate::zones::is_open(state, slot)).or_else(
@@ -862,6 +912,17 @@ pub fn legal_x_values(state: &GameState, player: PlayerId, card: &CardInstance) 
         .collect()
 }
 
+/// R7203032: whether the play picks a Tribute X (S #86).
+pub fn chooses_tribute_x(state: &GameState, card: &CardInstance) -> bool {
+    crate::scripts::flags_of(state, card).tribute_x == Some(true)
+}
+
+/// R7203032: the payable Tribute Xs, at most `X_CEILING`.
+pub fn tribute_x_values(state: &GameState, player: PlayerId, card: &CardInstance) -> Vec<i32> {
+    let worth = tribute_total(state, &legal_tribute_units(state, player, card));
+    (MIN_CHOSEN_X..=worth.min(X_CEILING)).collect()
+}
+
 /// §2.3: an "A embiggen B" card offers two prices, others none.
 pub fn has_embiggen_price(state: &GameState, card: &CardInstance) -> bool {
     matches!(
@@ -926,6 +987,10 @@ pub fn tribute_cost_of(state: &GameState, card: &CardInstance) -> i32 {
         .find(|decl| decl.kind == PromptKind::Tribute)
         .and_then(|decl| decl.amount);
     let flagged = crate::scripts::script_of(state, card).flags();
+    // R7203032: the chosen X, else its least.
+    if flagged.tribute_x == Some(true) {
+        return card.x.unwrap_or(MIN_CHOSEN_X).max(0);
+    }
     // R5865400: a Mighty play's Tribute premium joins it.
     let printed = tribute_set_on(card)
         .unwrap_or_else(|| declared.or(flagged.tribute).unwrap_or(0))
@@ -1381,7 +1446,7 @@ pub fn legal_selections_for(
                     }
                 }
                 FilterOf::Zone => {
-                    for row in ROWS {
+                    for row in BOTH_ROWS {
                         for slot in crate::zones::slots_of(side, row) {
                             if !crate::zones::is_open(state, slot) {
                                 continue;
@@ -2096,7 +2161,12 @@ fn face_down_play_actions(
                 continue;
             }
             // R783004: a Cloaked card pays its own price, Tribute included.
-            for tributes in &legal_tribute_sets(state, player, &probe) {
+            let tribute_probe = if chooses_tribute_x(state, card) {
+                &price.probe
+            } else {
+                &probe
+            };
+            for tributes in &legal_tribute_sets(state, player, tribute_probe) {
                 for zone in crate::alt_play::open_backrow_zones(state, player) {
                     for payment in &paid {
                         out.push(PlayAction {
@@ -2172,6 +2242,11 @@ struct PlayPrice {
 fn every_play_price(state: &GameState, player: PlayerId, card: &CardInstance) -> Vec<PlayPrice> {
     let x_values: Vec<Option<i32>> = if chooses_x(state, card) {
         legal_x_values(state, player, card)
+            .into_iter()
+            .map(Some)
+            .collect()
+    } else if chooses_tribute_x(state, card) {
+        tribute_x_values(state, player, card)
             .into_iter()
             .map(Some)
             .collect()
@@ -2270,6 +2345,12 @@ fn why_unplayable(
     // (b) Price: nothing unbanned. An X card without legal X names its smallest refusal (R348); else the
     // cheapest unpayable price; none unbanned means no legal X (#7162).
     let prices = play_prices(state, player, card);
+    if prices.is_empty() && chooses_tribute_x(state, card) {
+        // R7203032: no Tribute X is payable (R979000).
+        if let Err(error) = refuse_tributes(state, player, card, None) {
+            return Some(error.message);
+        }
+    }
     if prices.is_empty() {
         // R2975000: held to the play's most X (step 1's refuse_x), a copier's being what its price leaves
         // (B5 E14, R545).
@@ -2550,7 +2631,7 @@ pub fn priced_play_actions(
         let mut payable: Option<Vec<PlayChoices>> = None;
         // R5865400: a Mighty Tribute premium pays its own sets.
         let premium_sets;
-        let sets = if crate::heroic::mighty_tribute(state, &probe) > 0 {
+        let sets = if crate::heroic::mighty_tribute(state, &probe) > 0 || chooses_tribute_x(state, card) {
             premium_sets = legal_tribute_sets(state, player, &probe);
             &premium_sets
         } else {
@@ -2730,6 +2811,16 @@ fn refuse_zone(
     if !needs {
         return refuse(format!("{name} takes no zone"));
     }
+    // R7770005: a lane-bound card names only its lanes.
+    if let Some(lanes) = bound_lanes(state, card)
+        && !lanes.contains(&zone.lane)
+    {
+        let listed: Vec<String> = lanes.iter().map(i32::to_string).collect();
+        return refuse(format!(
+            "{name} can only be played in lane {}",
+            listed.join(" or ")
+        ));
+    }
     // R3546000: only a left lane where it fits, as listed.
     if crate::giga::enters_giga(state, card) {
         if legal_zones_for(state, player, card, tributes).contains(zone) {
@@ -2760,6 +2851,10 @@ fn refuse_zone(
             row: zone.row,
             lane: zone.lane,
         };
+        // R7770002: a backrow stack base takes any Unit its controller plays.
+        if !plays_on_stack(state, card) && onto_stack_base(state, player, card, &slot) {
+            return Ok(());
+        }
         // R1081000: a Flying Unit may stand in a backrow zone it takes; a carrier's only as its Unit (R446
         // below, R653).
         if flies(state, card) {
@@ -2820,6 +2915,14 @@ pub(crate) fn refuse_x(
             };
         }
         return why_x_refused(state, player, x.unwrap_or(0), Some(most_x(state, player, card)));
+    }
+    if chooses_tribute_x(state, card) {
+        return match x {
+            Some(x) if tribute_x_values(state, player, card).contains(&x) => Ok(()),
+            _ => refuse(format!(
+                "{name}'s X must be from {MIN_CHOSEN_X} to the Tribute you can pay"
+            )),
+        };
     }
     if !crate::mana::is_x_cost(state, card) {
         return match x {
@@ -3102,7 +3205,15 @@ fn why_face_down_refused(
         ..card.clone()
     };
     refuse_embiggen(state, &set, action.embiggen)?;
-    refuse_tributes(state, player, card, action.tributes.as_deref())?;
+    let tributed = CardInstance {
+        x: if chooses_tribute_x(state, card) {
+            action.x
+        } else {
+            card.x
+        },
+        ..card.clone()
+    };
+    refuse_tributes(state, player, &tributed, action.tributes.as_deref())?;
     // B5 E5 discards still apply to a face-down play.
     let face = resolving_face(
         state,
@@ -3154,7 +3265,12 @@ pub fn why_choices_refused(
     refuse_x(state, player, card, action.x)?;
     refuse_embiggen(state, card, action.embiggen)?;
     // R5865400: stamped, so a Mighty premium's Tribute is asked.
-    refuse_tributes(state, player, &stamped, action.tributes.as_deref())?;
+    let tributed = if chooses_tribute_x(state, card) {
+        stamped_for_play(state, card, action.x, action.embiggen)
+    } else {
+        stamped
+    };
+    refuse_tributes(state, player, &tributed, action.tributes.as_deref())?;
     // R214: targets and modes against the resolving face; the Tribute, paid at step 2 before step 3 can
     // change the face, is the hand face's. R1868000: the face carries the X.
     let face = resolving_face(

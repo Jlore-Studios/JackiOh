@@ -19,6 +19,8 @@
 //! z, then aa).
 
 use indexmap::{IndexMap, IndexSet};
+use std::sync::LazyLock;
+
 use jackioh_engine::config::PATCH_MIN_CARDS;
 use jackioh_engine::wire::stats::{
     FIRST_ITERATION, PatchStep, PatchTier, PlayVersion, card_family, play_version_id,
@@ -337,6 +339,55 @@ pub fn deck_play_versions() -> Vec<PlayVersion> {
         .filter(|def| !def.token && jackioh_engine::set_ships(def.set))
         .flat_map(|def| by_card.shift_remove(&def.id).unwrap_or_default())
         .collect()
+}
+
+/// R7768003: the fields of a card's own text or numbers.
+pub const TEXT_OR_NUMBER_FIELDS: &[&str] = &[
+    "cost",
+    "params",
+    "base.text",
+    "radiant.text",
+    "base.attack",
+    "base.health",
+    "radiant.attack",
+    "radiant.health",
+    "base.keywords",
+    "radiant.keywords",
+    "base.xStats",
+    "radiant.xStats",
+    "base.grants",
+    "radiant.grants",
+];
+
+/// R7768003: each card's versions with a line moving one of `TEXT_OR_NUMBER_FIELDS`; a system's patch counts none.
+pub fn text_or_number_changes_of(patches_json: &str) -> Result<IndexMap<String, usize>, serde_json::Error> {
+    let entries: Vec<Entry> = serde_json::from_str(patches_json)?;
+    let mut out: IndexMap<String, usize> = IndexMap::new();
+    for entry in entries.iter().filter(|entry| !entry.system) {
+        let mut counted: IndexSet<&str> = IndexSet::new();
+        for change in &entry.changes {
+            let moves = change.kind == "changed"
+                && change
+                    .fields
+                    .iter()
+                    .any(|field| TEXT_OR_NUMBER_FIELDS.contains(&field.as_str()));
+            if moves && counted.insert(&change.id) {
+                *out.entry(change.id.clone()).or_insert(0) += 1;
+            }
+        }
+    }
+    Ok(out)
+}
+
+/// R7768003: the shipped history's.
+static TEXT_OR_NUMBER_CHANGES: LazyLock<IndexMap<String, usize>> = LazyLock::new(|| {
+    text_or_number_changes_of(include_str!("../patches/patches.json"))
+        .expect("patches.json reads for text and number changes")
+});
+
+/// R7768003: `card`'s count, 0 if never changed.
+pub fn text_or_number_changes(card: &str) -> usize {
+    TEXT_OR_NUMBER_CHANGES.get(card).copied().unwrap_or(0)
 }
 
 #[cfg(test)]

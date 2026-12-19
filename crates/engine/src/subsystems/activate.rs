@@ -384,6 +384,19 @@ pub fn durability_left(state: &GameState, card: &CardInstance) -> Option<i32> {
 /// R5236000: one Durability per real use (the action's, countered too, R5236003, or `spend_use`'s), not the
 /// engine's abilities; reported as `counterChanged`.
 pub fn spend_durability(sink: &mut EngineSink<'_>, card_id: &str) {
+    spend_durability_by(sink, card_id, DURABILITY_PER_USE);
+}
+
+/// R7774000: the Durability one use of `decl` spends: its cost's `durability`, else `DURABILITY_PER_USE`.
+pub fn durability_per_use(decl: &ActivationDecl) -> i32 {
+    decl.cost
+        .and_then(|cost| cost.durability)
+        .unwrap_or(DURABILITY_PER_USE)
+        .max(DURABILITY_PER_USE)
+}
+
+/// R5236000, R7774000: `spend_durability` of `per_use`, at most what is left, one `counterChanged`.
+pub fn spend_durability_by(sink: &mut EngineSink<'_>, card_id: &str, per_use: i32) {
     let Some(card) = find_instance(sink.state, card_id) else {
         return;
     };
@@ -393,14 +406,15 @@ pub fn spend_durability(sink: &mut EngineSink<'_>, card_id: &str) {
     if left <= DURABILITY_SPENT_OUT {
         return;
     }
-    let spent = card.durability_spent.unwrap_or(0) + DURABILITY_PER_USE;
+    let spending = per_use.min(left);
+    let spent = card.durability_spent.unwrap_or(0) + spending;
     if let Some(live) = find_instance_mut(sink.state, card_id) {
         live.durability_spent = Some(spent);
     }
     sink.events.push(GameEvent::CounterChanged {
         instance_id: card_id.to_string(),
         counter: CounterKind::Durability,
-        value: (left - DURABILITY_PER_USE).max(DURABILITY_SPENT_OUT),
+        value: (left - spending).max(DURABILITY_SPENT_OUT),
         placed: None,
     });
 }
@@ -655,6 +669,13 @@ fn why_ability_unusable(
         && durability_left(state, card).is_some_and(|left| left <= DURABILITY_SPENT_OUT)
     {
         return Err(DURABILITY_REFUSAL.into());
+    }
+    // R7774000: an Activate that spends more than one Durability needs that much left.
+    let per_use = durability_per_use(decl);
+    if !is_engine_ability(card, decl) && durability_left(state, card).is_some_and(|left| left < per_use) {
+        return Err(EngineError::new(format!(
+            "that ability needs {per_use} Durability"
+        )));
     }
 
     // R5865208: an Activate Attack needs an attack it may declare now.
@@ -1301,7 +1322,7 @@ pub fn activate_ability(
     });
     // R5236000: before any pause or counter (R5236003); the launch spends none.
     if !crate::starship::is_launch(&card, &decl.id) {
-        spend_durability(sink, &card.id);
+        spend_durability_by(sink, &card.id, durability_per_use(&decl));
     }
     pay_costs(
         sink,

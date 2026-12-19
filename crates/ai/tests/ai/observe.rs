@@ -99,15 +99,18 @@ fn mutate_hidden(state: &GameState, seat: PlayerId, seed: i64) -> GameState {
     let pool = ai_pool();
     let traps = trap_pool();
     // A hand revealed to the seat is known to it (`hidden_instance_ids`), so only an unrevealed one changes;
-    // R7599000: so does a card revealed one at a time.
+    // R5865300, R7599000: so is a card revealed one at a time.
     let hand_hidden = !jackioh_engine::revealed_hand::hand_revealed_to(state, opp, seat);
-    let seen = state.players[opp].revealed_hand_cards.clone().unwrap_or_default();
     {
         let side = &mut out.players[opp];
+        let revealed: Vec<String> = jackioh_engine::revealed_hand::revealed_hand_of(state, opp)
+            .iter()
+            .map(|card| card.id.clone())
+            .collect();
         let hand = side
             .hand
             .iter_mut()
-            .filter(|card| hand_hidden && !seen.contains(&card.id));
+            .filter(|card| hand_hidden && !revealed.contains(&card.id));
         for card in hand.chain(side.library.iter_mut()) {
             card.def_id = rng.pick(&pool).cloned().unwrap_or_default();
             card.radiant = rng.coin();

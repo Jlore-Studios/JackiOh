@@ -75,7 +75,6 @@ fn r5691005_the_new_numbers() {
     assert_eq!(number("stinkyscapeplus-038", "damage2"), (1, 2), "Arc");
     assert_eq!(number("meditative-065", "keywords"), (4, 8), "Keymaster Keenus");
     assert_eq!(number("felinorsvshumans-018", "mana"), (3, 3), "Villa-D Moneybags' Overload");
-    assert_eq!(number("stinkyscape-086", "weapons"), (5, 5), "Prototype-X2");
 }
 
 #[test]

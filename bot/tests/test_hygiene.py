@@ -234,6 +234,39 @@ class SurveyTests(unittest.TestCase):
         self.assertIn(f"refused at {branches.PAGE_MIN} branches a page", str(raised.exception))
 
 
+    def test_a_tip_with_no_workflow_directory_is_surveyed_and_holds_no_workflow_file(self):
+        # #6035: GitHub answers such a tip's `file` with null and a NOT_FOUND error, and gh exits 1 with
+        # the whole answer on stdout (runs 49767416394 and 50263020881). Any other error still refuses.
+        def answer(errors):
+            return json.dumps({"data": {"repository": {"refs": {
+                "pageInfo": {"hasNextPage": False, "endCursor": "b1"},
+                "nodes": [{"name": "b0", "target": {"oid": "a", "file": {"object": {"entries": [{"name": "ci.yml"}]}}}},
+                          {"name": "b1", "target": {"oid": "b", "file": None}}]}}}, "errors": errors})
+        missing = {"type": "NOT_FOUND", "path": ["repository", "refs", "nodes", 1, "target", "file"],
+                   "message": "Could not resolve file for path '.github/workflows'."}
+        other = {"type": "FORBIDDEN", "path": ["repository", "refs", "nodes", 1, "associatedPullRequests"],
+                 "message": "Resource not accessible by integration"}
+
+        def failing(errors):
+            def gh(*args):
+                self.asked.append(args)
+                raise subprocess.CalledProcessError(1, "gh", output=answer(errors),
+                                                    stderr="gh: Could not resolve file for path '.github/workflows'.")
+            return gh
+
+        self.asked = []
+        nodes = branches.ref_nodes("o", "r", run=failing([missing]))
+        self.assertEqual(len(self.asked), 1, "the page is taken as it came, not asked again smaller")
+        self.assertEqual([branches.workflow_files(n["target"]) for n in nodes], [["ci.yml"], []])
+        for errors in ([missing, other], [other]):
+            self.asked = []
+            with mock.patch("sys.stderr"), self.assertRaises(RuntimeError):
+                branches.ref_nodes("o", "r", run=failing(errors))
+            self.assertEqual(self.asked[-1][-1], f"first={branches.PAGE_MIN}")
+        self.assertIsNone(branches.missing_trees_only("gh: not JSON"))
+        self.assertIsNone(branches.missing_trees_only(None))
+
+
 class ReportTests(unittest.TestCase):
     def survey(self, *found):
         return {"at": NOW.isoformat(), "branches": list(found)}

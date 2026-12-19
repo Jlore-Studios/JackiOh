@@ -12,13 +12,10 @@ use serde::{Deserialize, Serialize};
 use crate::config::ROTATION_RING;
 use crate::script::EngineSink;
 use crate::state::{CardInstance, GameState, find_instance, find_instance_mut};
-use crate::wire::{GameEvent, PlayerId, Row, ZoneName};
+use crate::wire::{GameEvent, PlayerId, ZoneName};
 use crate::zones::ZoneSlot;
 
 pub use crate::wire::RotationDirection;
-
-/// R14: two rings, rotated together.
-pub const ROTATION_ROWS: &[Row] = &[Row::Units, Row::Backrow];
 
 // R14: `ROTATION_RING` must match.
 const _: () = assert!(
@@ -126,10 +123,10 @@ pub fn rotate_rings(sink: &mut EngineSink<'_>, args: &RotationArgs) -> RotationR
 
     let entries: Vec<RingEntry> = {
         let state: &GameState = sink.state;
-        ROTATION_ROWS
-            .iter()
+        crate::zones::BOTH_ROWS
+            .into_iter()
             .flat_map(|row| {
-                crate::zones::ring_order(*row, args.perspective)
+                crate::zones::ring_order(row, args.perspective)
                     .into_iter()
                     .map(|from| RingEntry {
                         to: crate::zones::ring_neighbor(from, args.direction, args.perspective),

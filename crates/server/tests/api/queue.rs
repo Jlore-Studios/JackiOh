@@ -515,6 +515,29 @@ mod r897000_an_abandoned_ticket_expires_before_it_seats_anyone {
     }
 
     #[tokio::test(start_paused = true)]
+    async fn r897000_an_expired_ticket_drops_its_seed_and_seat_holds() {
+        let _seeds = SEED_MAP.lock().await;
+        let app = test_app().await;
+        let token = active_profile(&app, "pin-gone", 1000.0).await;
+        let [one, ..] = decks_from();
+        let deck_id = save_deck_for(&app, "pin-gone", &one, "pin-gone's deck").await;
+        let (status, queued) = enqueue_with(
+            &app,
+            &token,
+            json!({ "mode": "bo1", "deckId": deck_id, "seed": "gone-seed", "seat": "p1" }),
+        )
+        .await;
+        assert_eq!(status, 200, "{queued}");
+        assert_eq!((e2e_seed_count(), e2e_seat_count()), (1, 1));
+        tokio::time::advance(Duration::from_millis((QUEUE_TICKET_STALE_MS + 1) as u64)).await;
+
+        try_pair(&app).await.expect("a sweep");
+
+        assert_eq!(open_count(&app).await, 0);
+        assert_eq!((e2e_seed_count(), e2e_seat_count()), (0, 0));
+    }
+
+    #[tokio::test(start_paused = true)]
     async fn r897000_a_ticket_that_keeps_being_touched_never_expires() {
         let app = test_app().await;
         for (id, profile_id) in [("t-kept-1", "kept-1"), ("t-kept-2", "kept-2")] {
@@ -762,6 +785,31 @@ mod r5159000_a_ticket_from_before_a_patch_ends_at_the_next_sweep {
         assert_eq!(in_match_of(&app, "queuer").await, Value::Null);
         let (_, after) = request(&app, "GET", "/api/auth/me", &token, None).await;
         assert_eq!(after["queued"], false);
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn r5159000_a_ticket_stamped_before_a_patch_drops_its_seed_and_seat_holds() {
+        let _seeds = SEED_MAP.lock().await;
+        let app = test_app().await;
+        let token = active_profile(&app, "pin-old", 1000.0).await;
+        let [deck, ..] = decks_from();
+        let deck_id = save_deck_for(&app, "pin-old", &deck, "pin-old's deck").await;
+        let (status, queued) = enqueue_with(
+            &app,
+            &token,
+            json!({ "mode": "bo1", "deckId": deck_id, "seed": "old-seed", "seat": "p2" }),
+        )
+        .await;
+        assert_eq!(status, 200, "{queued}");
+        let ticket_id = queued["ticketId"].as_str().expect("the ticket's id").to_string();
+        assert_eq!((e2e_seed_count(), e2e_seat_count()), (1, 1));
+        restamp_older(&app, &ticket_id).await;
+        assert_inside_the_listening_window(&app);
+
+        try_pair(&app).await.expect("a sweep");
+
+        assert_eq!(ticket(&app, &ticket_id).await["status"], "cancelled");
+        assert_eq!((e2e_seed_count(), e2e_seat_count()), (0, 0));
     }
 
     #[tokio::test(start_paused = true)]

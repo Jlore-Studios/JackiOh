@@ -2,13 +2,17 @@
 // The board minion draws Brittle and Animated itself (keywordVisuals.ts, R438); `PileDepth` shows E21.
 // Shape plus accessible words, not color, lets faces fit inside buttons (B12).
 
-import { useState, type CSSProperties, type ReactElement } from "react";
+import { useMemo, useState, type CSSProperties, type ReactElement } from "react";
 
+import type { CardType } from "@jackioh/shared";
+
+import { useCardInfo } from "../game/catalog.ts";
 import { formatNumber, t, useLocale } from "../i18n/i18n.ts";
 import { listSeparator } from "./chinese.ts";
 import { STATE_BADGES_SMALL_MAX } from "./constants.ts";
 import { Icon } from "./icons.tsx";
 import { MARK_PALETTES, TEMPORARY_LAST_COLOR } from "./marks.ts";
+import { faceModel } from "./model.ts";
 import type { FaceModel, StateBadge, StateBadgeKind } from "./model.ts";
 import { STACK_TITLE, STACK_UNKNOWN_NAME, default as StackSheet } from "./wheel/StackSheet.tsx";
 
@@ -70,20 +74,53 @@ export function CardStates({ face, omit = NONE }: CardStatesProps): ReactElement
   );
 }
 
+/**
+ * What a backrow pile's wheel builds its top face from (#8073): the pile's identity, so the
+ * WebAssembly `faceModel` crossing happens once when the wheel opens, never on every board redraw
+ * while it stays closed.
+ */
+export type PileTopSource = {
+  defId: string;
+  radiant: boolean;
+  /** R1301: a Chinese pile top is drawn in Chinese on the wheel too. */
+  chinese: boolean;
+  /** B2.7: a face-up backrow card is drawn as the type its view names. */
+  type: CardType;
+};
+
 /** B5 E21: a backrow pile's buried depth, never naming a face-down top card; a press opens the pile wheel. */
 export function PileDepth({
   buried,
   top,
+  pile,
   className = "buried-badge backrow-pile",
 }: {
   buried: number;
   top?: FaceModel | null;
+  pile?: PileTopSource;
   className?: string;
 }): ReactElement | null {
-  useLocale();
+  // The reader's language: a switch while the wheel is open rebuilds the face, as the per-render
+  // build it replaces did (R711000).
+  const locale = useLocale();
   const [open, setOpen] = useState(false);
+  // Cheap on every render (a context read plus a catalog lookup, no WebAssembly crossing); only the
+  // `faceModel` build below waits for the wheel to open.
+  const pileDefId = pile?.defId;
+  const pileRadiant = pile?.radiant ?? false;
+  const pileChinese = pile?.chinese ?? false;
+  const pileType = pile?.type;
+  const info = useCardInfo(pileDefId ?? "", pileRadiant);
+  const built = useMemo(() => {
+    if (!open || pileDefId === undefined || pileType === undefined) return null;
+    return {
+      ...faceModel({ defId: pileDefId, def: info.def, name: info.name, radiant: pileRadiant, chinese: pileChinese }, locale),
+      type: pileType,
+    };
+  }, [open, pileDefId, pileRadiant, pileChinese, pileType, info.def, info.name, locale]);
   if (buried <= 0) return null;
-  const face = top ?? null;
+  // An explicit face still wins: a unit pile passes its card's already-built live face (#3478).
+  const face = top !== undefined ? top : built;
   return (
     <>
       <button

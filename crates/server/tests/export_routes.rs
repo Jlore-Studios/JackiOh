@@ -3,6 +3,7 @@
 
 use jackioh_server::api::http::{AuthLevel, SOCKET_METHOD};
 use jackioh_server::app::{ROUTES, SOCKET_PATHS};
+use jackioh_shared::bot_api::BotScope;
 
 const OUTPUT: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../apps/edge/src/serverRoutes.ts");
 
@@ -236,6 +237,10 @@ fn level_name(level: AuthLevel) -> &'static str {
         AuthLevel::None => "none",
         AuthLevel::User => "user",
         AuthLevel::Active => "active",
+        AuthLevel::Bot(BotScope::AccountRead) => "bot account:read",
+        AuthLevel::Bot(BotScope::DecksWrite) => "bot decks:write",
+        AuthLevel::Bot(BotScope::EconomyWrite) => "bot economy:write",
+        AuthLevel::Bot(BotScope::PlayRanked) => "bot play:ranked",
     }
 }
 

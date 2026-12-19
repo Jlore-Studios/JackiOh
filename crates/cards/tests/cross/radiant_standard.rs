@@ -50,6 +50,18 @@ const STAT_EXCEPTIONS: &[(&str, &str)] = &[
         WEAKENED_SHRINKING_FELINOR,
         "R6510008: FvH #82.1 Weakened Shrinking Felinor's Radiant 13/13 on its 8/8, the designer's numbers (issue #6510)",
     ),
+    (
+        "vainglorious-097-1",
+        "R7758000: VG #97.1 MOUSE's Radiant 1/4 on its 1/4, the designer's printed numbers (the complete list); its Radiant Death gives a Radiant Fruit",
+    ),
+    (
+        "vainglorious-109",
+        "R7758000: VG #109 Super Evil GIGAcorp's Radiant 0/20 on its 0/20, the designer's printed numbers (the complete list); its Radiant Activate summons Radiant Units",
+    ),
+    (
+        "vainglorious-111",
+        "R7758000: VG #111 Jacobi Trash Plebian's Radiant 4/4 on its 4/4, the designer's printed numbers (the complete list); its Radiant Cry casts Radiant Teleport Beans on its allies",
+    ),
 ];
 
 /// R6510008: FvH #82.1 Weakened Shrinking Felinor, The Last Meow's token since issue #6510.
@@ -130,6 +142,10 @@ fn audit_gaps(audit: &str) -> Vec<String> {
     gaps
 }
 
+/// R7758000: the three Vainglorious Units whose Radiant stats the designer printed as their base's; each
+/// Radiant face's text carries the rest.
+const VAINGLORIOUS_EXCEPTIONS: [&str; 3] = ["vainglorious-097-1", "vainglorious-109", "vainglorious-111"];
+
 fn is_exception(id: &str) -> bool {
     STAT_EXCEPTIONS.iter().any(|(exception, _)| *exception == id)
 }
@@ -187,7 +203,8 @@ mod r275_the_radiant_power_standard_spec_5_2 {
             [
                 vec!["stinkyscape-083"],
                 FELINORS_VS_HUMANS_EXCEPTIONS.to_vec(),
-                vec![WEAKENED_SHRINKING_FELINOR]
+                vec![WEAKENED_SHRINKING_FELINOR],
+                VAINGLORIOUS_EXCEPTIONS.to_vec(),
             ]
             .concat()
         );

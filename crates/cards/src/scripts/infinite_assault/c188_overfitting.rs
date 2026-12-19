@@ -168,6 +168,7 @@ mod tests {
                 pulls: None,
                 capacity: None,
                 at_end: None,
+                swallows_dormant: None,
             });
             s.play(UNIT, json!({ "zone": 1 }));
             s.expect_in_zone(ID, "field");

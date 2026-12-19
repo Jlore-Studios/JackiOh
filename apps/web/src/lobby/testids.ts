@@ -5,6 +5,7 @@ export const lobbyTestid = {
   code: "lobby-code",
   copyCode: "lobby-copy-code",
   copyLink: "lobby-copy-link",
+  copyNote: "lobby-copy-note",
   seat: "lobby-seat",
   /** R3731000: a team's row of seats, `data-team` 1 for the host's team and 2 for the other. */
   team: "lobby-team",

@@ -246,6 +246,7 @@ describe("R3507000 the linked Roblox account's username and headshot", () => {
     expect(image).toHaveAttribute("loading", "lazy");
     expect(image).toHaveAttribute("width", "32");
     expect(image).toHaveAttribute("height", "32");
+    expect(image, "the avatar starts no native drag").toHaveAttribute("draggable", "false");
     // Google's row, unlinked, shows neither.
     expect(within(row("google")).queryByTestId(linkedTestid.identity)).toBeNull();
     expect(within(row("google")).queryByTestId(linkedTestid.avatar)).toBeNull();

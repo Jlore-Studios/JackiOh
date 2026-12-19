@@ -15,12 +15,7 @@ use serde_json::{Value, json};
 #[path = "support.rs"]
 pub mod support;
 
-use support::BIN;
-
-const HOTSEAT: &str = concat!(
-    env!("CARGO_MANIFEST_DIR"),
-    "/../engine/tests/golden/01-hotseat-full-game.json"
-);
+use support::{BIN, HOTSEAT};
 
 const READ_DEADLINE: Duration = Duration::from_secs(60);
 

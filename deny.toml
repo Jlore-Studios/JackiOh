@@ -1,0 +1,34 @@
+# cargo-deny's licence check (#2629 §5, the launch checklist's open-source licence item), run weekly by
+# .github/workflows/dependency-audit.yml's `licences` job. Only `[licenses]` is configured here: the
+# advisories are cargo-audit's in the same workflow, and bans and sources are not checked.
+#
+# Every crate in Cargo.lock, for every target and feature, must carry a licence on this list. The list is
+# what the tree used on 2026-12-18, all permissive. A crate offered under several licences ("MIT OR
+# Apache-2.0 OR LGPL-2.1-or-later") passes on any one of them. A new licence fails the job: read its
+# terms before adding it here, and add a copyleft one (GPL, LGPL, MPL, AGPL) only on the owners' word.
+[graph]
+all-features = true
+
+[licenses]
+allow = [
+  "Apache-2.0",
+  "Apache-2.0 WITH LLVM-exception",
+  "BSD-1-Clause",
+  "BSD-2-Clause",
+  "BSD-3-Clause",
+  "BSL-1.0",
+  "CC0-1.0",
+  "CDLA-Permissive-2.0",
+  "ISC",
+  "MIT",
+  "MIT-0",
+  "Unicode-3.0",
+  "Unlicense",
+  "Zlib",
+]
+confidence-threshold = 0.9
+
+# The workspace's own crates are `publish = false` (Cargo.toml) and name no licence of their own; the
+# repository's is LICENSE.
+[licenses.private]
+ignore = true

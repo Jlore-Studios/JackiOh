@@ -11,7 +11,7 @@ import {
   MIN_ACCOUNT_AGE_YEARS,
 } from "@jackioh/server-config";
 import { addressKey } from "./cooldown.ts";
-import { getStored, removeStored, setStored } from "../net/storage.ts";
+import { getStored, readStoredJson, removeStored, setStored } from "../net/storage.ts";
 
 export const SIGNUP_REFUSED_KEY = "jackioh.signup.refused";
 /** R757000, R757001: the sign-up form's answer, waiting for the account's first sign-in. */
@@ -76,15 +76,10 @@ export function forgetSignUpConsent(): void {
 }
 
 function freshHeld(): SignUpConsent | null {
-  const raw = getStored(SIGNUP_CONSENT_KEY);
-  if (raw === null) return null;
-  let value: unknown;
-  try {
-    value = JSON.parse(raw);
-  } catch {
-    return null;
-  }
-  if (typeof value !== "object" || value === null) return null;
+  return readStoredJson(SIGNUP_CONSENT_KEY, heldFrom, () => null);
+}
+
+function heldFrom(value: Record<string, unknown>): SignUpConsent | null {
   const held = value as Partial<Record<keyof SignUpConsent | "at", unknown>>;
   const age = typeof held.at === "number" ? Date.now() - held.at : Number.NaN;
   if (

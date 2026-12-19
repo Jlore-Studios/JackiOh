@@ -49,6 +49,8 @@ When a change touches how one card plays and the dev-set screen reads few or no 
 
 A screen can also measure on one format's cards: `cargo jackioh arena … --format core --seed <base> --games N` deals each game's decks from that format's sets and files the format on each record, so a Core-only change is measured on Core games instead of on mixed games where it rarely appears. The dev set stays format-blind by design (`--format` is refused with `--set`), so a format screen uses `--games` seeds, costs its own compute, and its report names the seeds it played.
 
+A change confined to the Duos co-op team (`crates/ai/src/duos.rs` and the Duos-only constants it reads) takes none of the screens above: it takes the Duos screen, below, as its one screen.
+
 ### A screen
 
 1. Before you change anything, build a control from the committed tip, the AI without your change:
@@ -76,12 +78,16 @@ A screen can also measure on one format's cards: `cargo jackioh arena … --form
    whose gain compounds across moves reads low on it, never high (R4397000). Size one by #4448's:
    the screen of `AI_EVAL.turn_hook` played 200 trunk games and 155 forks in 3 h 7 min, and that of
    `AI_EVAL.activation` 200 and 205 in 4 h 0 min, each on a 4-core Intel Xeon at 2.30 GHz, about 12
-   and 16 core-hours. Neither fits a bot's model call (150 minutes), and a fork screen prints nothing
-   until its tally, so pass `--save` at a path inside your worktree: each finished deal is appended
-   to the file as soon as it is done, the harness carries the file into a continued run, and after
-   a cut the same command plays only the deals still missing (R4607000). The first run of #4448's
-   `turn_hook` screen died 3 hours in, when the idle cloud session it ran in was reclaimed. Record
-   the tally in the knob's config comment as today, and delete the save file before finishing.
+   and 16 core-hours. Neither fits a bot's model call (150 minutes). A fully extended deal screen
+   is the same multi-hour exposure, so pass `--save` at a path inside your worktree on either
+   screen: each finished deal is appended to the file as soon as it is done, the harness carries
+   the file into a continued run, and after a cut the same command plays only the deals still
+   missing (R4607000). A rerun with different agents, flags or seeds is refused before a game
+   plays; a finished save plays nothing and prints its tally again. The deal screen still files
+   records as today (`--out` names the file); the fork screen ignores `--out`, its save file the
+   record store. The first run of #4448's `turn_hook` screen died 3 hours in, when the idle cloud
+   session it ran in was reclaimed. Record the tally in the knob's config comment as today, and
+   delete the save file before finishing.
 4. Decide a screen's size before you start it. 400 games is the floor; a change you expect to gain
    only a point or two needs more to show it (`--games 800` plays deals 1 to 400). Never extend a
    screen because it came close, never screen the same change again to get a better read, and never
@@ -137,6 +143,23 @@ one screen (R7673000):
 - **The record** goes in the knob's config comment and the pull request, for example `skill screen
   at 0.5 on improve-dev, 400 games, 202-198, edge +0.010 (-0.071 to +0.091), 68 decided (35–33),
   192 diverged vs control eafea15c8: reverted` (`AI_SKILL_MISS_TEMPERATURE`'s).
+
+### The Duos screen
+
+Every screen above plays 1v1 games, where a change confined to the Duos co-op team plays the same games on both builds and measures nothing. Such a change gets the Duos screen instead, as its one screen (R8199000):
+
+- **Which changes.** A change confined to `crates/ai/src/duos.rs` or to the constants it reads that no 1v1 game plays: `DUOS_PASS_MAX_FOLLOWUPS`, `DUOS_PASS_MARGIN_PER_COST` and `DUOS_PASS_MIN_GAIN`. A change that also touches what a 1v1 game plays is two changes: split it and screen each part by its kind.
+- **The command.** Build the control as in step 1, then play the same co-op deals on both builds and pair their outputs:
+
+  ```sh
+  cargo jackioh gate --duos --games 200 > before.jsonl   # the control build; ignore its exit code
+  cargo jackioh gate --duos --games 200 > after.jsonl    # the candidate build; ignore its exit code
+  cargo jackioh duos-compare --before before.jsonl --after after.jsonl
+  ```
+
+  Each `--games N` plays N games per matchup (random and greedy), so the default `--games 20` pairs only 40 deals: nearly always inconclusive, a smoke run, not a screen. Size the run in advance as a deal screen is sized (400 games is the floor there, 400 deals here at `--games 200`), and never extend it because the read came close. Both runs must use the same `--games`, since the seeds are the game numbers. `gate --duos` can exit 1 on a floor miss yet still print every line, so redirect stdout and ignore its exit code.
+- **The keep rule** is the deal screen's: keep the change only when the low end of the edge interval is above 0, read `inconclusive` below `SCREEN_MIN_DECIDED` (20) decided deals, decide the size in advance, and never read it twice. The split names candidate-only and control-only wins, since each side plays a deal once instead of twice with the seats swapped; `diverged` counts the deals whose two lines differ in `won`, `drawn`, `reason` or `actions` (the game lines carry no hash, unlike the deal screen's).
+- **The record** goes in the pull request, for example `duos screen on 400 deals (--games 200), edge +0.062 (-0.011 to +0.135), 41 decided (24–17), 133 diverged vs control 1a2b3c4: reverted`.
 
 ### How much a result says
 

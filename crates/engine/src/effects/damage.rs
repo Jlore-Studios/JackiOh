@@ -218,3 +218,51 @@ fn roll_odds(rng: &mut Rng, odds: &[DamageOdds], fallback: i32) -> i32 {
     }
     odds.last().map_or(fallback, |face| face.amount)
 }
+
+/// `hitHandUnit`'s argument.
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+#[serde(rename_all = "camelCase")]
+pub struct HitHandUnitArgs {
+    pub instance_id: String,
+    pub amount: i32,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub freeze: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub keyword: Option<crate::wire::Keyword>,
+}
+
+pub const FREEZE_ON_LANDING: &str = "@freezeOnLanding";
+
+/// R7782010: a hit on a hand Unit lowers its Health, discarding it at 0; R23 for an Immutable one.
+pub fn hit_hand_unit(args: HitHandUnitArgs) -> Effect {
+    Effect::new("hitHandUnit", move |ctx| {
+        let Some(card) = crate::state::find_instance(ctx.state, &args.instance_id).cloned() else {
+            return;
+        };
+        let unit = crate::faces::card_type_of(ctx.state, &card) == crate::wire::CardType::Unit;
+        if card.zone.z() != crate::wire::ZoneName::Hand || !unit || args.amount <= 0 {
+            return;
+        }
+        let health = crate::numbers::current_stats(ctx.state, &card).map_or(0, |stats| stats.health);
+        if args.amount >= health {
+            crate::effects::move_::discard_from_hand(&mut ctx.sink, &card);
+            return;
+        }
+        if crate::layers::is_immutable(ctx.state, &card) {
+            return;
+        }
+        let hit = card;
+        let Some(live) = crate::state::find_instance_mut(ctx.state, &hit.id) else {
+            return;
+        };
+        live.buffs.health -= args.amount;
+        if args.freeze == Some(true) {
+            live.memory
+                .insert(FREEZE_ON_LANDING.to_string(), serde_json::Value::Bool(true));
+        }
+        if let Some(keyword) = &args.keyword {
+            live.granted_keywords.push(keyword.clone());
+        }
+    })
+}

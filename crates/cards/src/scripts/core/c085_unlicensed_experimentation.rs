@@ -60,7 +60,7 @@ fn matching_permanents(
 ) -> Vec<CardInstance> {
     let wanted = type_key(type_);
     let self_id = ctx.self_.as_ref().map(|card| card.id.clone());
-    [Row::Units, Row::Backrow]
+    BOTH_ROWS
         .into_iter()
         .flat_map(|row| {
             slots_of(ctx.controller, row)

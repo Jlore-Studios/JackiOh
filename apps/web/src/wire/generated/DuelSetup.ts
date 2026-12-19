@@ -40,4 +40,9 @@ bots: PerPlayer<BotSeat | null>,
 /**
  * R639000: by home seat, the turn each bot last moved in.
  */
-botMovedTurn: PerPlayer<number | null>, };
+botMovedTurn: PerPlayer<number | null>, 
+/**
+ * R7859002: by home seat, whether a bot token drives the seat (frozen at the match's start). Such a
+ * seat is a socket seat the host does not play; against a person its actions are paced (R7859003).
+ */
+automated: PerPlayer<boolean>, };

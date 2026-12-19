@@ -8,7 +8,7 @@
 import { useEffect, useState } from "react";
 
 import { tokenClaim } from "../auth/claims.ts";
-import { getStored, setStored } from "../net/storage.ts";
+import { readStoredJson, setStored } from "../net/storage.ts";
 
 export type NewLevel = { id: string; cardId: string | null };
 
@@ -39,28 +39,29 @@ function keyOf(account: string): string {
   return `${NEW_LEVELS_KEY}.${account}`;
 }
 
-function parseAll(text: string | null): NewLevel[] {
-  try {
-    if (text === null) return [];
-    const parsed: unknown = JSON.parse(text);
-    if (!Array.isArray(parsed)) return [];
-    return parsed.filter(
-      (entry): entry is NewLevel =>
-        typeof entry === "object" &&
-        entry !== null &&
-        typeof (entry as { id?: unknown }).id === "string" &&
-        (((entry as { cardId?: unknown }).cardId ?? null) === null ||
-          typeof (entry as { cardId?: unknown }).cardId === "string"),
-    );
-  } catch {
-    return [];
-  }
+function readMarks(key: string): NewLevel[] {
+  return readStoredJson(
+    key,
+    (parsed) => {
+      const list: unknown = parsed;
+      if (!Array.isArray(list)) return [];
+      return list.filter(
+        (entry): entry is NewLevel =>
+          typeof entry === "object" &&
+          entry !== null &&
+          typeof (entry as { id?: unknown }).id === "string" &&
+          (((entry as { cardId?: unknown }).cardId ?? null) === null ||
+            typeof (entry as { cardId?: unknown }).cardId === "string"),
+      );
+    },
+    () => [],
+  );
 }
 
 function readAll(token: string): NewLevel[] {
   if (token === "") return [];
   const account = accountOf(token);
-  const stored = account === null ? [] : parseAll(getStored(keyOf(account)));
+  const stored = account === null ? [] : readMarks(keyOf(account));
   return stored.length > 0 ? stored : (memory.get(token) ?? []);
 }
 

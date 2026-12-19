@@ -1,12 +1,20 @@
 // #4550: the pick helpers the lobby, the play screen and the challenge dialog share, which the play
 // screen had written again as its own `defaultDeck`, `defaultTrio` and `choiceFor`.
 
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 
 import { DECK_SIZE } from "@jackioh/engine/config";
 
 import type { SavedDeck, SavedTrio, TrioSlots } from "../net/api.ts";
-import { choiceOf, firstDeck, firstTrio, pickDeck, pickTrio } from "./challengeChoice.ts";
+import {
+  CHALLENGE_CHOICE_KEY,
+  choiceOf,
+  firstDeck,
+  firstTrio,
+  pickDeck,
+  pickTrio,
+  readChallengeChoice,
+} from "./challengeChoice.ts";
 
 function deck(id: string, size: number): SavedDeck {
   return { id, name: id, cards: Array.from({ length: size }, () => "c001"), catalogVersion: "v", portrait: null, createdAt: 0, updatedAt: 0 };
@@ -59,6 +67,38 @@ describe("pickTrio", () => {
     expect(pickTrio([OPEN, emptier], null)).toBe(OPEN);
     expect(pickTrio([], "open")).toBeNull();
     expect(firstTrio([])).toBeNull();
+  });
+});
+
+describe("readChallengeChoice", () => {
+  const none = { mode: "bo1", deckId: null, trioId: null };
+
+  afterEach(() => {
+    window.localStorage.clear();
+  });
+
+  it("readChallengeChoice returns none for absent, malformed and wrong-shaped storage", () => {
+    expect(readChallengeChoice()).toEqual(none);
+    window.localStorage.setItem(CHALLENGE_CHOICE_KEY, "{not json");
+    expect(readChallengeChoice()).toEqual(none);
+    window.localStorage.setItem(CHALLENGE_CHOICE_KEY, JSON.stringify("bo1"));
+    expect(readChallengeChoice()).toEqual(none);
+    window.localStorage.setItem(CHALLENGE_CHOICE_KEY, "null");
+    expect(readChallengeChoice()).toEqual(none);
+    window.localStorage.setItem(CHALLENGE_CHOICE_KEY, JSON.stringify({ mode: "bo9", deckId: 7, trioId: ["x"] }));
+    expect(readChallengeChoice()).toEqual(none);
+    // A fresh none every read, so no caller can mutate another's.
+    expect(readChallengeChoice()).not.toBe(readChallengeChoice());
+  });
+
+  it("readChallengeChoice keeps a valid stored pick", () => {
+    window.localStorage.setItem(
+      CHALLENGE_CHOICE_KEY,
+      JSON.stringify({ mode: "bo3", deckId: "deck-1", trioId: "trio-1" }),
+    );
+    expect(readChallengeChoice()).toEqual({ mode: "bo3", deckId: "deck-1", trioId: "trio-1" });
+    window.localStorage.setItem(CHALLENGE_CHOICE_KEY, JSON.stringify({ mode: "random", deckId: null, trioId: null }));
+    expect(readChallengeChoice()).toEqual({ mode: "random", deckId: null, trioId: null });
   });
 });
 

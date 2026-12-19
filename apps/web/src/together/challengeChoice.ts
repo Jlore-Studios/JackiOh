@@ -8,7 +8,7 @@ import { DECK_SIZE } from "@jackioh/engine/config";
 import { FORMAT_ALL, formatField, leanInFormat, type FormatPick, type LeanPick } from "@jackioh/shared";
 
 import { isQueueMode, type ModeChoice, type QueueMode, type SavedDeck, type SavedTrio } from "../net/api.ts";
-import { getStored, setStored } from "../net/storage.ts";
+import { readStoredJson, setStored } from "../net/storage.ts";
 
 export const CHALLENGE_CHOICE_KEY = "jackioh.challenge.choice";
 
@@ -53,21 +53,15 @@ export function choiceOf(
 }
 
 export function readChallengeChoice(): StoredChallengeChoice {
-  const none: StoredChallengeChoice = { mode: "bo1", deckId: null, trioId: null };
-  try {
-    const raw = getStored(CHALLENGE_CHOICE_KEY);
-    if (raw === null) return none;
-    const parsed: unknown = JSON.parse(raw);
-    if (typeof parsed !== "object" || parsed === null) return none;
-    const { mode, deckId, trioId } = parsed as { mode?: unknown; deckId?: unknown; trioId?: unknown };
-    return {
-      mode: isQueueMode(mode) ? mode : none.mode,
+  return readStoredJson<StoredChallengeChoice>(
+    CHALLENGE_CHOICE_KEY,
+    ({ mode, deckId, trioId }) => ({
+      mode: isQueueMode(mode) ? mode : "bo1",
       deckId: typeof deckId === "string" ? deckId : null,
       trioId: typeof trioId === "string" ? trioId : null,
-    };
-  } catch {
-    return none;
-  }
+    }),
+    () => ({ mode: "bo1", deckId: null, trioId: null }),
+  );
 }
 
 /**

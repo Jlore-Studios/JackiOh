@@ -12,13 +12,14 @@
 //! (`aura_reach`); a count takes R456's actions, not answers, then hands the turn back
 //! (`release_spent_aura`).
 
+use crate::combat::AttackTarget;
 use crate::config::{AUTOPILOT_ANSWERS_TRIED, SCORER_LOW_HEALTH};
 use crate::duos_life::effective_life;
 use crate::layers::AuraTable;
 use crate::play_choices::PlayAction;
 use crate::rng::Rng;
 use crate::script::EngineSink;
-use crate::state::{Autopilot, GameState, find_instance};
+use crate::state::{Autopilot, CardInstance, GameState, find_instance};
 use crate::subsystems::scorer::{
     DRY_RUN_SEED, concealed_copy, dry_run_plays, projected_board_damage, score_instance,
 };
@@ -180,6 +181,18 @@ fn balance(state: &GameState, player: PlayerId) -> i32 {
 
 /// R1183003: `body` tried on a concealed copy on the dry run's seed; `None` if refused or lost.
 fn trial(base: &GameState, player: PlayerId, body: &ActionBody) -> Option<Outcome> {
+    trial_with(base, player, |sink| {
+        let action = Action::new(body.clone(), player, "autopilot:trial".to_string());
+        crate::reduce::apply_action(sink, &action).ok()
+    })
+}
+
+/// R1183003: `run` on a copy of `base`, settled; `None` if refused or lost.
+fn trial_with(
+    base: &GameState,
+    player: PlayerId,
+    run: impl FnOnce(&mut EngineSink<'_>) -> Option<()>,
+) -> Option<Outcome> {
     let enemy = opponent_of(player);
     let enemy_units_before = crate::zones::active_units_of(base, enemy).len();
     let health_before = base.players[player].hero.health;
@@ -191,8 +204,7 @@ fn trial(base: &GameState, player: PlayerId, body: &ActionBody) -> Option<Outcom
     {
         let mut sink = EngineSink::new(&mut copy, &mut events, &mut rng);
         sink.dry_running = true;
-        let action = Action::new(body.clone(), player, "autopilot:trial".to_string());
-        crate::reduce::apply_action(&mut sink, &action).ok()?;
+        run(&mut sink)?;
         crate::triggers::settle(&mut sink, crate::triggers::SettleOptions::default());
     }
 
@@ -233,6 +245,34 @@ fn best_of(base: &GameState, player: PlayerId, candidates: &[ActionBody]) -> Opt
         }
     }
     best
+}
+
+/// R7780002: the best-ranked forced attack; ties keep the earlier.
+pub fn best_forced_attack(
+    state: &GameState,
+    attacker: &CardInstance,
+    targets: &[AttackTarget],
+) -> Option<AttackTarget> {
+    let player = attacker.controller;
+    let base = concealed_copy(state, player);
+    let mut best: Option<(AttackTarget, Option<Outcome>)> = None;
+    for target in targets {
+        let outcome = trial_with(&base, player, |sink| {
+            let live = find_instance(sink.state, &attacker.id)?.clone();
+            crate::combat::force_attack(sink, &live, target);
+            Some(())
+        });
+        let better = match (&best, outcome) {
+            (None, _) => true,
+            (Some((_, None)), Some(_)) => true,
+            (Some((_, Some(held))), Some(outcome)) => outcome.ranks_above(*held),
+            (Some(_), None) => false,
+        };
+        if better {
+            best = Some((target.clone(), outcome));
+        }
+    }
+    best.map(|(target, _)| target)
 }
 
 /// R1183003: the next action (the header's four steps), `None` with none.

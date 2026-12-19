@@ -1,5 +1,5 @@
-//! C #74 Corpse Plantation (SPEC §8.6 row 74; §10.5; R65, R70, R78, R386, R384, R831015, R81, §3).
-//! The Activate (R384) arms one play from the graveyard: it remembers the turn, the permission holds only while that is this turn, and the play it allowed spends it (R831015). Token payment spends at least 1 counter, the rest in mana; R65 discounts apply. That play is a play (Cry fires; not an R70 cast); other cards' tokens pay; R78 clears them on leave.
+//! C #74 Corpse Plantation (SPEC §8.6 row 74; §10.5; R65, R70, R78, R386, R384, R831015, R81, §3, R7370001, R767000).
+//! The Activate (R384) arms one play from the graveyard: it remembers the turn, the permission holds only while that is this turn, and the play it allowed spends it (R831015): the one paid with its tokens (R7370001; `script_before_7370`: any, R767000). Token payment spends at least 1 counter, the rest in mana; R65 discounts apply. That play is a play (Cry fires; not an R70 cast); other cards' tokens pay; R78 clears them on leave.
 
 use jackioh_engine::effects::{place_plague, remember};
 use jackioh_engine::prelude::*;
@@ -28,9 +28,28 @@ fn plant() -> ActivationDecl {
     }
 }
 
-fn spent() -> TriggerDef {
-    TriggerDef::new("plantation-spent", &[GameEventType::CardPlayed], |ctx, event| {
-        let GameEvent::CardPlayed { player, from, .. } = event else {
+/// R7370001: the play of `played` spent this card's tokens.
+fn paid_from_here(ctx: &EffectContext<'_>, played: &str) -> bool {
+    // Unreadable (gone, or the play in an earlier batch): spent, as before.
+    let Some(me) = ctx.self_.as_ref().map(|card| card.id.clone()) else {
+        return true;
+    };
+    let announced = |event: &GameEvent| matches!(event, GameEvent::CardPlayed { instance_id, .. } if instance_id == played);
+    let Some(at) = ctx.events.iter().rposition(announced) else {
+        return true;
+    };
+    ctx.events[..at]
+        .iter()
+        .rev()
+        .take_while(|event| !matches!(event, GameEvent::CardPlayed { .. }))
+        .any(|event| {
+            matches!(event, GameEvent::CounterChanged { instance_id, counter: CounterKind::Plague, placed: None, .. } if *instance_id == me)
+        })
+}
+
+fn spent(any: bool) -> TriggerDef {
+    TriggerDef::new("plantation-spent", &[GameEventType::CardPlayed], move |ctx, event| {
+        let GameEvent::CardPlayed { player, instance_id, from, .. } = event else {
             return vec![];
         };
         if *player != ctx.controller || *from != Some(PlayedFrom::Graveyard) {
@@ -39,11 +58,23 @@ fn spent() -> TriggerDef {
         if !is_this_turn(ctx.state, recalled(ctx, ARMED).as_ref()) {
             return vec![];
         }
+        if !any && !paid_from_here(ctx, instance_id) {
+            return vec![];
+        }
         vec![remember(json_as(json!({ "key": ARMED, "value": 0 })))]
     })
 }
 
 pub fn script() -> CardScripts {
+    plantation(false)
+}
+
+/// R767000.
+pub fn script_before_7370() -> CardScripts {
+    plantation(true)
+}
+
+fn plantation(any: bool) -> CardScripts {
     let base = Script {
         // Cry: place the declared `tokens` (R386); a Field Spell's Cry fires as played or cast (R1).
         cry: Some(hook(|ctx| {
@@ -64,7 +95,7 @@ pub fn script() -> CardScripts {
                 ..GraveyardPlayPermission::default()
             }]
         })),
-        triggers: vec![spent()],
+        triggers: vec![spent(any)],
         ..Script::default()
     };
     CardScripts {
@@ -243,6 +274,42 @@ mod tests {
 
             assert_eq!(tokens_on(&after.state, s.card(PLANTATION)), 2);
             assert!(plays_in(&after.state, P1, &s.card(VANILLA).id).is_empty());
+        }
+
+        const WIND: &str = "classic-028";
+
+        /// Armed, a Flashback play (C #28's Aura) made: still armed?
+        fn armed_after_a_flashback_play() -> bool {
+            let mut s = scenario(json!({
+                "p1": {
+                    "hand": [ANCHOR],
+                    "field": [WIND],
+                    "backrow": [{ "def": PLANTATION, "counters": { "plague": 3 } }],
+                    "graveyard": [MR_TOKEN, VANILLA],
+                    "mana": 10,
+                },
+                "p2": { "hand": [ANCHOR] },
+            }));
+            arm(&mut s);
+            let token = s.card(MR_TOKEN).clone();
+            let flashback = s
+                .plays_of(&token)
+                .into_iter()
+                .find(|play| matches!(play, ActionBody::Play { plague: None, .. }))
+                .expect("its Flashback play");
+            s.act(flashback, P1, "play Mr Token through Second Wind's Flashback");
+            let vanilla = s.card(VANILLA).clone();
+            token_options(s.state(), &vanilla).contains(&Some(1))
+        }
+
+        #[test]
+        fn r7370001_a_graveyard_play_through_another_permission_leaves_it_armed() {
+            assert!(armed_after_a_flashback_play());
+        }
+
+        #[test]
+        fn r767000_before_7370_any_graveyard_play_disarmed_it() {
+            crate::under_kept(PLANTATION, script_before_7370(), || assert!(!armed_after_a_flashback_play()));
         }
 
         #[test]

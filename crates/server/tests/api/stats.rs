@@ -6,8 +6,9 @@ use axum::http::HeaderMap;
 use jackioh_server::app::App;
 use jackioh_server::config::{
     CARD_STATS_CACHE_TTL_SECONDS, CARD_STATS_MAX_AGE_SECONDS, CARD_STATS_MIN_SAMPLE, PLAYER_SEARCH_MAX_CHARS,
-    PLAYER_STATS_BYTES_MAX, PLAYER_STATS_CACHE_TTL_SECONDS, PLAYER_STATS_PAGE_LIMIT, PLAYER_STATS_PAGE_MAX,
-    PUBLIC_STATS_MIN_LIVE_GAMES, USERNAME_CHANGE_COOLDOWN_MS,
+    PLAYER_STATS_BYTES_MAX, PLAYER_STATS_CACHE_TTL_SECONDS, PLAYER_STATS_PAGE_BOUND, PLAYER_STATS_PAGE_LIMIT,
+    PLAYER_STATS_PAGE_MAX, PLAYER_STATS_SEARCH_MIN_CHARS, PUBLIC_STATS_MIN_LIVE_GAMES,
+    USERNAME_CHANGE_COOLDOWN_MS,
 };
 use jackioh_server::db::store::{StatsAnswerRow, UsernameClaim, UsernameClaimOutcome};
 use jackioh_server::username::{normalize_username, username_key};
@@ -973,6 +974,8 @@ mod r654_public_card_and_player_stats {
         }
     }
 
+    /// R6745000, R8067000 (which subsumes the ceiling under the bound): a giant page past the
+    /// offset ceiling is a 400 without a store read; the highest usable page is the bound now.
     #[tokio::test]
     async fn r6745000_giant_page_past_the_offset_ceiling_is_a_400_without_a_store_read() {
         let app = test_app().await;
@@ -990,9 +993,9 @@ mod r654_public_card_and_player_stats {
         );
 
         let (status, _, bound) =
-            get_public(&app, &format!("/api/stats/players?page={PLAYER_STATS_PAGE_MAX}")).await;
+            get_public(&app, &format!("/api/stats/players?page={PLAYER_STATS_PAGE_BOUND}")).await;
         assert_eq!(status, 200);
-        assert_eq!(bound["page"], json!(PLAYER_STATS_PAGE_MAX));
+        assert_eq!(bound["page"], json!(PLAYER_STATS_PAGE_BOUND));
 
         let edge = "5_1000_00000000-0000-4000-8000-000000000000";
         let (status, _, _) =
@@ -1000,8 +1003,43 @@ mod r654_public_card_and_player_stats {
         assert_eq!(status, 200);
     }
 
-    /// R7617000: a present `page` that is not a usable number is a 400 naming `page` without a store
-    /// read; an absent one reads as 1, a present `before` wins over it and the over-max message stays.
+    /// R8067000: one past the bound is a 400 naming the bound and the `before` cursor, without a
+    /// store read; the bound itself still answers, and a present `before` still wins over `page`.
+    #[tokio::test]
+    async fn r8067000_players_page_past_the_bound_is_a_400() {
+        let app = test_app().await;
+        let alice_id = seed_profile(&app, "u-bound-page", "Alice_Bound").await;
+        put_player_stats(&app, &alice_id, json!({ "games": 5, "wins": 3 }), false, 1000).await;
+
+        let (status, _, bound) =
+            get_public(&app, &format!("/api/stats/players?page={PLAYER_STATS_PAGE_BOUND}")).await;
+        assert_eq!(status, 200);
+        assert_eq!(bound["page"], json!(PLAYER_STATS_PAGE_BOUND));
+
+        let calls = record_calls(&app).await;
+        let (status, _, refused) =
+            get_public(&app, &format!("/api/stats/players?page={}", PLAYER_STATS_PAGE_BOUND + 1)).await;
+        assert_eq!(status, 400);
+        let message = refused["error"]["message"].as_str().expect("a 400 names its cause");
+        assert!(message.contains("\"page\""), "{message:?}");
+        assert!(message.contains(&PLAYER_STATS_PAGE_BOUND.to_string()), "{message:?}");
+        assert!(message.contains("before"), "{message:?}");
+        assert!(
+            !calls.lock().expect("the call log").iter().any(|called| called == "playerStats.listPublic"),
+            "the refusal reads no players"
+        );
+
+        let edge = "5_1000_00000000-0000-4000-8000-000000000000";
+        let (status, _, wins) =
+            get_public(&app, &format!("/api/stats/players?page={}&before={edge}", PLAYER_STATS_PAGE_MAX + 1))
+                .await;
+        assert_eq!(status, 200, "a present before wins over page");
+        assert_eq!(wins["page"], 1);
+    }
+
+    /// R7617000, R8067000 (which moves the usable range's end to the bound): a present `page`
+    /// that is not a usable number is a 400 naming `page` without a store read; an absent one reads as 1,
+    /// a present `before` wins over it and the past-the-bound message names the bound and `before`.
     #[tokio::test]
     async fn r7617000_players_page_present_but_invalid_is_a_400() {
         let app = test_app().await;
@@ -1018,12 +1056,12 @@ mod r654_public_card_and_player_stats {
             );
         }
         let (status, _, over) =
-            get_public(&app, &format!("/api/stats/players?page={}", PLAYER_STATS_PAGE_MAX + 1)).await;
+            get_public(&app, &format!("/api/stats/players?page={}", PLAYER_STATS_PAGE_BOUND + 1)).await;
         assert_eq!(status, 400);
-        assert_eq!(
-            over["error"]["message"],
-            json!(format!("\"page\" must be at most {PLAYER_STATS_PAGE_MAX}"))
-        );
+        let over_message = over["error"]["message"].as_str().expect("a 400 names its cause");
+        assert!(over_message.contains("\"page\""), "{over_message:?}");
+        assert!(over_message.contains(&PLAYER_STATS_PAGE_BOUND.to_string()), "{over_message:?}");
+        assert!(over_message.contains("before"), "{over_message:?}");
         assert!(
             !calls.lock().expect("the call log").iter().any(|called| called == "playerStats.listPublic"),
             "the refusal reads no players"
@@ -1084,6 +1122,63 @@ mod r654_public_card_and_player_stats {
         let multi_past_cap = "%C3%A9".repeat(PLAYER_SEARCH_MAX_CHARS + 1);
         let (status, _, _) = get_public(&app, &format!("/api/stats/players?search={multi_past_cap}")).await;
         assert_eq!(status, 400);
+    }
+
+    /// R1436, R6080000: a search under the username floor is a 400 naming it, before the store is
+    /// read, and a valid `before` does not rescue it (the floor is judged before the cursor wins).
+    #[tokio::test]
+    async fn r1436_players_search_below_the_username_floor_is_a_400() {
+        let app = test_app().await;
+        let alice_id = seed_profile(&app, "u-floor-alice", "Alice_Floor").await;
+        put_player_stats(&app, &alice_id, json!({ "games": 5, "wins": 3 }), false, 1000).await;
+
+        let calls = record_calls(&app).await;
+        let edge = "5_1000_00000000-0000-4000-8000-000000000000";
+        for path in [
+            "/api/stats/players?search=e".to_string(),
+            "/api/stats/players?search=E".to_string(),
+            format!("/api/stats/players?search=e&before={edge}"),
+            "/api/stats/players?search=e&page=abc".to_string(),
+        ] {
+            let (status, _, body) = get_public(&app, &path).await;
+            assert_eq!(status, 400, "{path}");
+            let message = body["error"]["message"].as_str().unwrap_or_default();
+            assert!(message.contains("\"search\""), "{path}: {message}");
+            assert!(message.contains(&PLAYER_STATS_SEARCH_MIN_CHARS.to_string()), "{path}: {message}");
+        }
+        assert!(
+            !calls.lock().expect("the call log").iter().any(|called| called == "playerStats.listPublic"),
+            "the refusal reads no players"
+        );
+    }
+
+    /// R1436: a search of exactly the username floor searches normally; an absent or blank one lists all.
+    #[tokio::test]
+    async fn r1436_players_search_at_the_username_floor_searches() {
+        let app = test_app().await;
+        let alice_id = seed_profile(&app, "u-floor-ok-alice", "Alice_Floor").await;
+        put_player_stats(&app, &alice_id, json!({ "games": 5, "wins": 3 }), false, 1000).await;
+
+        assert_eq!(PLAYER_STATS_SEARCH_MIN_CHARS, 2);
+        let ids = |data: &Value| -> Vec<String> {
+            data["players"]
+                .as_array()
+                .expect("players is a list")
+                .iter()
+                .map(|player| player["profileId"].as_str().unwrap_or_default().to_string())
+                .collect()
+        };
+        let (status, _, found) = get_public(&app, "/api/stats/players?search=al").await;
+        assert_eq!(status, 200);
+        assert_eq!(ids(&found), vec![alice_id.clone()]);
+        let (status, _, none) = get_public(&app, "/api/stats/players?search=zz").await;
+        assert_eq!(status, 200);
+        assert_eq!(none["players"], json!([]));
+        for path in ["/api/stats/players", "/api/stats/players?search=", "/api/stats/players?search=%20"] {
+            let (status, _, all) = get_public(&app, path).await;
+            assert_eq!(status, 200, "{path}");
+            assert_eq!(ids(&all), vec![alice_id.clone()], "{path}");
+        }
     }
 
     /// A 65-character search still matches a stored username whose key is longer: the cap refuses

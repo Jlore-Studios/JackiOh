@@ -3,7 +3,7 @@
 // URL. Verifiers live in `localStorage`, since a link usually opens in a new tab, which `sessionStorage`
 // would not reach; a code with no verifier here was asked for elsewhere (R324).
 
-import { getStored, removeStored, setStored } from "../net/storage.ts";
+import { readStoredJson, removeStored, setStored } from "../net/storage.ts";
 
 export const PKCE_STORAGE_KEY = "jackioh.auth.pkce";
 const PKCE_STORAGE_VERSION = 1;
@@ -56,25 +56,21 @@ export async function challengeFor(verifier: string): Promise<string> {
 
 /** The stored verifiers, read as untrusted input: anything malformed is no verifier. */
 function readStored(): StoredValue {
-  const empty: StoredValue = { v: PKCE_STORAGE_VERSION };
-  const raw = getStored(PKCE_STORAGE_KEY);
-  if (raw === null) return empty;
-  try {
-    const parsed: unknown = JSON.parse(raw);
-    if (typeof parsed !== "object" || parsed === null) return empty;
-    const record = parsed as Record<string, unknown>;
-    if (record.v !== PKCE_STORAGE_VERSION) return empty;
-    const value: StoredValue = { v: PKCE_STORAGE_VERSION };
-    for (const flow of FLOWS) {
-      const entry = record[flow] as { verifier?: unknown; at?: unknown } | undefined;
-      if (entry === undefined || entry === null || typeof entry !== "object") continue;
-      if (!isVerifier(entry.verifier)) continue;
-      value[flow] = { verifier: entry.verifier, at: typeof entry.at === "number" && Number.isFinite(entry.at) ? entry.at : 0 };
-    }
-    return value;
-  } catch {
-    return empty;
-  }
+  return readStoredJson(
+    PKCE_STORAGE_KEY,
+    (record) => {
+      if (record.v !== PKCE_STORAGE_VERSION) return { v: PKCE_STORAGE_VERSION };
+      const value: StoredValue = { v: PKCE_STORAGE_VERSION };
+      for (const flow of FLOWS) {
+        const entry = record[flow] as { verifier?: unknown; at?: unknown } | undefined;
+        if (entry === undefined || entry === null || typeof entry !== "object") continue;
+        if (!isVerifier(entry.verifier)) continue;
+        value[flow] = { verifier: entry.verifier, at: typeof entry.at === "number" && Number.isFinite(entry.at) ? entry.at : 0 };
+      }
+      return value;
+    },
+    (): StoredValue => ({ v: PKCE_STORAGE_VERSION }),
+  );
 }
 
 function writeStored(value: StoredValue): void {

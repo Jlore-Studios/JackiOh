@@ -970,6 +970,8 @@ function CardOption(props: {
   pressed: boolean;
   /** A mulligan's options say what Confirm will do to each card. */
   verdicts?: boolean;
+  /** The option's delivered art is first paint (a mulligan's opening hand): it loads at high priority, as the hand's cards do. */
+  firstPaint?: boolean;
   /** R1655000: the option is the viewer's own card (a mulligan's, on a board that wears cosmetics): it wears its picks. */
   own?: boolean;
   /** R515: the card would take a pick past its budget, so it is greyed and cannot be added. */
@@ -1069,7 +1071,13 @@ function CardOption(props: {
           </pre>
         ) : face === null ? null : (
           <span className="cf-option">
-            <CardFace face={face} layout="full" worn={props.own === true} eagerArt />
+            <CardFace
+              face={face}
+              layout="full"
+              worn={props.own === true}
+              eagerArt
+              fetchPriority={props.firstPaint === true ? "high" : undefined}
+            />
           </span>
         )}
         {caption === undefined ? null : (
@@ -1325,6 +1333,7 @@ function CardChoice(props: {
               item={item}
               pressed={props.pressed(item.key)}
               verdicts={picker.chrome === "mulligan"}
+              firstPaint={picker.chrome === "mulligan"}
               own={own}
               over={!props.pressed(item.key) && !props.fits(item.key)}
               readOnly={props.readOnly}
@@ -2092,7 +2101,12 @@ export default function Prompt(props: PromptProps) {
   const interaction = props.interaction ?? IDLE;
   const readOnly = props.readOnly === true;
   // R2211000: a replay lights nothing, so no prompt says "Highlighted on the board as well."
-  const boardTestids: string[] = readOnly ? [] : [...highlightFor(props.view, props.legal ?? [], interaction).legal].sort();
+  // Memoized on the inputs themselves: defaulting `props.legal ?? []` outside the memo would hand it a
+  // fresh array each render and defeat it.
+  const boardTestids: string[] = useMemo(
+    () => (readOnly ? [] : [...highlightFor(props.view, props.legal ?? [], interaction).legal].sort()),
+    [readOnly, props.view, props.legal, interaction],
+  );
   const pending = props.view.pending;
   const mulligan = props.view.mulligan;
 

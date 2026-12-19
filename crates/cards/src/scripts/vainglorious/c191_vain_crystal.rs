@@ -1,0 +1,384 @@
+//! SPEC §8.16 VG #191 Vain Crystal (R7776003, R7776004, R7053001, R81, R384, R452, R78, R5865100).
+//! The Infusion is a Choose one declared with the play (R81; a cast's at random, R452): its Cry remembers the
+//! level (`INFUSION`) and `lose_health` of that share of its hero's Health, rounded down. The level's stats are a
+//! layer-2 `set_stat` over the printed ones, its Armor and Immune to Spells `conditional_keywords`, and its Activate
+//! the one decl the level `has`. A Crystal with no level remembered (summoned, or returned, R78) is at None.
+
+use jackioh_engine::effects::{CastHow, CastNewArgs, CastNewDef, LoseHealthArgs, lose_health};
+use jackioh_engine::prelude::*;
+
+use crate::infusion::{ALL, INFUSION};
+
+pub const ID: &str = "vainglorious-191";
+
+const RUPTURE_CASCADE: &str = "vainglorious-191-1";
+const HALCYON_MISSILES: &str = "vainglorious-191-2";
+
+/// One Infusion level, as the base face prints it; the Radiant face's numbers are `RADIANT_MULTIPLE` times.
+struct Infusion {
+    mode: &'static str,
+    /// The share of its hero's current Health lost, in percent.
+    percent: i32,
+    attack: i32,
+    health: i32,
+    armor: i32,
+    immune_to_spells: bool,
+    /// Whether the Activate casts both Spells, and how many times a turn.
+    both: bool,
+    uses: i32,
+}
+
+const INFUSIONS: [Infusion; 4] = [
+    Infusion {
+        mode: "None",
+        percent: 0,
+        attack: 4,
+        health: 8,
+        armor: 3,
+        immune_to_spells: false,
+        both: false,
+        uses: 1,
+    },
+    Infusion {
+        mode: "40%",
+        percent: 40,
+        attack: 4,
+        health: 10,
+        armor: 4,
+        immune_to_spells: false,
+        both: true,
+        uses: 1,
+    },
+    Infusion {
+        mode: "80%",
+        percent: 80,
+        attack: 6,
+        health: 14,
+        armor: 6,
+        immune_to_spells: true,
+        both: true,
+        uses: 1,
+    },
+    Infusion {
+        mode: "All",
+        percent: 100,
+        attack: 8,
+        health: 20,
+        armor: 8,
+        immune_to_spells: true,
+        both: true,
+        uses: 2,
+    },
+];
+
+/// The Radiant face's stats and Armor against the base face's.
+const RADIANT_MULTIPLE: i32 = 2;
+/// The whole of a percentage.
+const PERCENT: i32 = 100;
+
+/// The level `card` remembers, None (0) when it remembers none.
+fn level_of(card: &CardInstance) -> usize {
+    card.memory
+        .get(INFUSION)
+        .and_then(Value::as_u64)
+        .and_then(|level| usize::try_from(level).ok())
+        .filter(|level| *level < INFUSIONS.len())
+        .unwrap_or(0)
+}
+
+fn multiple(radiant: bool) -> i32 {
+    if radiant { RADIANT_MULTIPLE } else { 1 }
+}
+
+/// R7776003: the chosen level remembered, then that share of its hero's current Health lost (rounded down).
+fn infuse(ctx: &mut EffectContext<'_>) -> Vec<Effect> {
+    let Some(level) = ctx
+        .modes
+        .first()
+        .and_then(|chosen| INFUSIONS.iter().position(|level| level.mode == chosen))
+    else {
+        return vec![];
+    };
+    let mut effects = vec![remember(RememberArgs {
+        key: INFUSION.to_string(),
+        value: json!(level),
+    })];
+    // R7776003, R7053001: all of it is the Losecon, its controller's loss named for the Crystal.
+    if level == ALL {
+        effects.push(win_game(json_as(json!({ "player": "enemy" }))));
+        return effects;
+    }
+    let health = hero_of(&*ctx.state, ctx.controller).health.max(0);
+    let lost = health * INFUSIONS[level].percent / PERCENT;
+    if lost > 0 {
+        effects.push(lose_health(LoseHealthArgs {
+            player: PlayerSpec::SelfSide,
+            amount: lost,
+        }));
+    }
+    effects
+}
+
+fn cast_spell(def_id: &str, radiant: bool) -> Effect {
+    cast_new(CastNewArgs {
+        def: CastNewDef::Id(def_id.to_string()),
+        radiant: Some(radiant),
+        how: CastHow::default(),
+    })
+}
+
+/// R7776003: the Activate at `level`, offered only while the Crystal is at it.
+fn activate(level: usize, radiant: bool) -> ActivationDecl {
+    let infusion = &INFUSIONS[level];
+    let spells = [RUPTURE_CASCADE, HALCYON_MISSILES];
+    let (id, label, modes) = if infusion.both {
+        ("both", "Cast Rupture Cascade and Halcyon Missiles", Vec::new())
+    } else {
+        let options = vec!["Rupture Cascade".to_string(), "Halcyon Missiles".to_string()];
+        (
+            "either",
+            "Cast Rupture Cascade or Halcyon Missiles",
+            vec![ModeDecl {
+                kind: PromptKind::Mode,
+                options,
+            }],
+        )
+    };
+    let both = infusion.both;
+    ActivationDecl {
+        id: format!("{id}-{level}"),
+        label: label.to_string(),
+        uses: ActivationUses::Count(infusion.uses),
+        cost: None,
+        targets: Vec::new(),
+        modes,
+        can_activate: None,
+        has: Some(read_hook(move |args: HookArgs<'_>| level_of(args.self_) == level)),
+        run: hook(move |ctx| {
+            if both {
+                return spells.iter().map(|spell| cast_spell(spell, radiant)).collect();
+            }
+            let chosen = ctx.modes.first().cloned().unwrap_or_default();
+            let spell = if chosen == "Halcyon Missiles" {
+                HALCYON_MISSILES
+            } else {
+                RUPTURE_CASCADE
+            };
+            vec![cast_spell(spell, radiant)]
+        }),
+    }
+}
+
+fn face(radiant: bool) -> Script {
+    let times = multiple(radiant);
+    Script {
+        modes: vec![ModeDecl {
+            kind: PromptKind::Mode,
+            options: INFUSIONS.iter().map(|level| level.mode.to_string()).collect(),
+        }],
+        cry: Some(hook(infuse)),
+        set_stat: Some(read_hook(move |args: HookArgs<'_>| {
+            let level = &INFUSIONS[level_of(args.self_)];
+            SetStat {
+                attack: Some((level.attack - INFUSIONS[0].attack) * times),
+                max_health: Some((level.health - INFUSIONS[0].health) * times),
+            }
+        })),
+        conditional_keywords: Some(read_hook(move |args: HookArgs<'_>| {
+            let level = &INFUSIONS[level_of(args.self_)];
+            let mut keywords = vec![Keyword::Armor {
+                n: level.armor * times,
+            }];
+            if level.immune_to_spells {
+                keywords.push(Keyword::ImmuneToSpells);
+            }
+            keywords
+        })),
+        activations: (0..INFUSIONS.len())
+            .map(|level| activate(level, radiant))
+            .collect(),
+        ..Script::default()
+    }
+}
+
+pub fn script() -> CardScripts {
+    CardScripts {
+        base: face(false),
+        radiant: face(true),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{ID, INFUSIONS};
+    use crate::infusion::{FORTY, INFUSION, summon_crystal_at};
+    use crate::testing::*;
+
+    const BIG: &str = "stand-in (1) 20/20";
+
+    fn crystal(radiant: bool, health: i32) -> Scenario {
+        scenario(json!({
+            "p1": {
+                "hand": [{ "def": ID, "radiant": radiant }],
+                "library": filler(4),
+                "mana": 10,
+                "health": health,
+            },
+            "p2": { "field": [BIG, BIG], "hand": [FILLER], "library": filler(4) },
+        }))
+    }
+
+    fn infused(radiant: bool, mode: &str, health: i32) -> Scenario {
+        let mut s = crystal(radiant, health);
+        s.play(ID, json!({ "zone": 1, "modes": [mode] }));
+        s
+    }
+
+    fn armor_of(view: &UnitView) -> i32 {
+        view.keywords
+            .iter()
+            .map(|keyword| match keyword {
+                Keyword::Armor { n } => *n,
+                _ => 0,
+            })
+            .sum()
+    }
+
+    #[test]
+    fn r7776003_each_level_loses_its_share_of_the_heros_health_rounded_down() {
+        for (mode, lost) in [("None", 0), ("40%", 9), ("80%", 19)] {
+            let s = infused(false, mode, 24);
+            assert_eq!(hero_of(s.state(), P1).health, 24 - lost, "{mode}");
+            assert!(s.state().result.is_none());
+        }
+    }
+
+    #[test]
+    fn r7776003_r7053001_all_loses_its_controller_the_game_named_for_it() {
+        let s = infused(false, "All", 30);
+        let result = must(s.state().result, "the game is over");
+        assert_eq!(result.winner, Winner::P2, "Losecon: its controller loses");
+        let won_by = s.events().iter().rev().find_map(|event| match event {
+            GameEvent::GameOver { won_by, .. } => Some(won_by.clone()),
+            _ => None,
+        });
+        assert_eq!(
+            won_by.flatten().as_deref(),
+            Some(ID),
+            "R7053001: its win piece's card"
+        );
+    }
+
+    #[test]
+    fn r7776003_base_each_level_takes_its_stats_armor_and_keywords() {
+        for (level, infusion) in INFUSIONS.iter().enumerate().take(3) {
+            let s = infused(false, infusion.mode, 30);
+            let view = s.stats(ID);
+            assert_eq!(
+                (view.attack, view.max_health),
+                (infusion.attack, infusion.health),
+                "{}",
+                infusion.mode
+            );
+            assert_eq!(armor_of(&view), infusion.armor, "{}", infusion.mode);
+            assert_eq!(
+                view.keywords.contains(&Keyword::ImmuneToSpells),
+                infusion.immune_to_spells
+            );
+            assert!(view.keywords.contains(&Keyword::CantAttack));
+            assert_eq!(s.card(ID).memory.get(INFUSION), Some(&json!(level)));
+        }
+    }
+
+    #[test]
+    fn r7776003_radiant_each_level_doubles_its_stats_and_armor() {
+        for infusion in INFUSIONS.iter().take(3) {
+            let s = infused(true, infusion.mode, 30);
+            let view = s.stats(ID);
+            assert_eq!(
+                (view.attack, view.max_health),
+                (infusion.attack * 2, infusion.health * 2),
+                "{}",
+                infusion.mode
+            );
+            assert_eq!(armor_of(&view), infusion.armor * 2, "{}", infusion.mode);
+        }
+    }
+
+    #[test]
+    fn r7776003_summoned_without_its_cry_it_stands_at_none() {
+        let s = scenario(json!({
+            "p1": { "field": [ID], "hand": [FILLER], "library": filler(4) },
+            "p2": idle(),
+        }));
+        let view = s.stats(ID);
+        assert_eq!((view.attack, view.max_health, armor_of(&view)), (4, 8, 3));
+    }
+
+    fn enemy_damage(s: &Scenario) -> i32 {
+        let units: i32 = active_units_of(s.state(), P2)
+            .iter()
+            .map(|unit| {
+                let view = s.stats(&unit.id);
+                view.max_health - view.health
+            })
+            .sum();
+        units + starting_health_of(s.state(), P2) - hero_of(s.state(), P2).health
+    }
+
+    #[test]
+    fn r7776004_base_none_casts_the_chosen_spell_once_a_turn() {
+        let mut s = infused(false, "None", 30);
+        s.end_turn();
+        s.end_turn();
+        s.activate(ID, json!({ "modes": ["Rupture Cascade"] }));
+        assert_eq!(enemy_damage(&s), 4, "2 to each of two Units");
+        s.expect_refused(|s| s.activate(ID, json!({ "modes": ["Halcyon Missiles"] })));
+    }
+
+    #[test]
+    fn r7776004_base_40_percent_casts_both_once_a_turn() {
+        let mut s = infused(false, "40%", 30);
+        s.end_turn();
+        s.end_turn();
+        s.activate(ID, json!({}));
+        assert_eq!(enemy_damage(&s), 4 + 3);
+        s.expect_refused(|s| s.activate(ID, json!({})));
+    }
+
+    #[test]
+    fn r7776004_radiant_casts_radiant_spells() {
+        let mut s = infused(true, "80%", 30);
+        s.end_turn();
+        s.end_turn();
+        s.activate(ID, json!({}));
+        assert_eq!(enemy_damage(&s), 8 + 6);
+    }
+
+    #[test]
+    fn r7776003_all_activates_twice_a_turn() {
+        let mut s = scenario(json!({
+            "p1": { "field": [ID], "hand": [FILLER], "library": filler(4) },
+            "p2": { "field": [BIG, BIG], "hand": [FILLER], "library": filler(4) },
+        }));
+        s.card_mut(ID).memory.insert(INFUSION.to_string(), json!(3));
+        s.activate(ID, json!({}));
+        s.activate(ID, json!({}));
+        assert_eq!(enemy_damage(&s), 2 * (4 + 3));
+        s.expect_refused(|s| s.activate(ID, json!({})));
+    }
+
+    #[test]
+    fn r7776003_a_crystal_summoned_at_40_percent_takes_the_level_and_loses_no_health() {
+        let mut s = scenario(json!({
+            "p1": { "hand": [FILLER], "library": filler(4) },
+            "p2": idle(),
+        }));
+        let health = hero_of(s.state(), P1).health;
+        run_as(&mut s, summon_crystal_at(FORTY, false), P1);
+        let view = s.stats(ID);
+        assert_eq!((view.attack, view.max_health, armor_of(&view)), (4, 10, 4));
+        assert_eq!(s.card(ID).memory.get(INFUSION), Some(&json!(FORTY)));
+        assert_eq!(hero_of(s.state(), P1).health, health);
+    }
+}

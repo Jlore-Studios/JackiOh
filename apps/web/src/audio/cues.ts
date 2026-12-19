@@ -754,6 +754,8 @@ export const SOUND_CUES: { readonly [K in GameEventType]: CueRow<K> } = {
   evolved: { sfx: "radiant", cues: () => [sfx("radiant")] },
   // R1838001: a Trade sends a card into the deck with a shuffle-in's whoosh, naming no card (R203).
   traded: { sfx: "whoosh", cues: () => [sfx("whoosh")] },
+  // R7760020: a Disenchant sounds as a discard does (it is none, R7760021).
+  disenchanted: { sfx: "draw", cues: () => [sfx("draw")] },
   // R1840005: the Credits count ticks, as the Jade Counter's does.
   marketCreditsChanged: { sfx: "uiClick", cues: () => [sfx("uiClick")] },
   // R1853003: a card bought arrives as a card drawn does and a Resource sold clicks as a counter does;
@@ -812,8 +814,11 @@ export const SOUND_CUES: { readonly [K in GameEventType]: CueRow<K> } = {
   // R5865403, R5865402: markers; the option's effects and the roll already sound.
   heroicOption: silent("a marker: the option's own effects sound"),
   unlucky: silent("a marker: the roll that missed already sounded"),
+  critRolled: silent("a marker: the hit sounds its crit"),
   // R5865990: a moved pile whooshes.
   unitMoved: { sfx: "whoosh", cues: () => [sfx("whoosh")] },
+  // R7769005: a marker; the count's own event already sounds.
+  resourceGained: silent("a marker: the count's own event sounds"),
 };
 
 /** A row's `cues` widened to any event, so the lookup can take a type this build does not know. */

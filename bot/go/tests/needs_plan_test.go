@@ -32,7 +32,8 @@ type needsPlanLane struct {
 }
 
 // needsPlanLaneCtx is lane_ctx(gh, ...): every subscription, the committed planning lane, and
-// room on the build lanes.
+// room on the build lanes, with `plan_and_build` off: a planning run of its own, which these tests
+// hold (`TestPlanCard_*` hold the committed one-run path, #6046).
 func needsPlanLaneCtx(gh *fakes.FakeGitHub, opts ...needsPlanLane) *hctx.Context {
 	var o needsPlanLane
 	if len(opts) > 0 {
@@ -54,7 +55,8 @@ func needsPlanLaneCtx(gh *fakes.FakeGitHub, opts ...needsPlanLane) *hctx.Context
 	if len(env) == 0 { // `env or secrets(*providers.SECRETS)`
 		env = providersSecrets(providers.SecretNames...)
 	}
-	cfg := testsupport.MakeConfig(testsupport.Config{Env: env, Machine: machine, CommittedPlanLanes: true})
+	cfg := testsupport.MakeConfig(testsupport.Config{Env: env, Machine: machine, CommittedPlanLanes: true,
+		Overrides: pyjson.New("plan_and_build", false)})
 	return testsupport.MakeCtx(gh, testsupport.Ctx{At: at, Cfg: testsupport.WithLanes(cfg, maxParallel, maxParallel)})
 }
 

@@ -619,8 +619,8 @@ def load_sweep_pass2(paths: str | Path | Iterable[str | Path]) -> pd.DataFrame:
     `neverPlayed`, `selfHarm`, `selfKill`, in the sweep's order), half_flags (the same at half strength,
     which keeps a card on the watch list), status and, for display only, first_failure_seed,
     first_failure_seat and first_failure_message. Status: `banned` (a flag), else `watched` (cleared of a ban,
-    a half flag keeps it watched), else `unswept` (never affordable and never draw-cast in these games,
-    R186 and R6622000: no evidence either way), else `cleared`. The status reads pass 2 alone; `cargo jackioh sweep --report` over the pass-1
+    a half flag keeps it watched), else `unswept` (never affordable, never draw-cast and never played in these
+    games, R186, R6622000 and R8153000: no evidence either way), else `cleared`. The status reads pass 2 alone; `cargo jackioh sweep --report` over the pass-1
     files too is the verdict of record (a pass-1 error or timeout also bans, pass-1 half flags also watch).
 
     The three `first_failure_*` columns belong to the line that forced the card and are "" for a filler-only
@@ -676,7 +676,7 @@ def load_sweep_pass2(paths: str | Path | Iterable[str | Path]) -> pd.DataFrame:
             status = "banned"
         elif half_flags:
             status = "watched"
-        elif total["affordable_turns"] == 0 and total["draw_cast_games"] == 0:
+        elif total["affordable_turns"] == 0 and total["draw_cast_games"] == 0 and total["plays"] == 0:
             status = "unswept"
         else:
             status = "cleared"
@@ -838,8 +838,9 @@ def load_generations(repo_root: str | Path) -> pd.DataFrame:
 
     One row per generation: generation, lane, date, parent (the commit it was built from, None for the
     first), tree (the source tree's hash as the line stores it, NA where it has none), vs_random_wins and vs_random_games, vs_parent_wins and vs_parent_games (NA for a generation with
-    no parent) and shadow_ban and parent_shadow_ban (cards kept out of the AI's decks, R186; NA where the
-    line does not say). Generations count across every lane, so a number is one line: the history's line
+    no parent) and shadow_ban and parent_shadow_ban (cards kept out of the AI's decks at promotion time,
+    R186; NA where the line does not say; the live count is `crates/ai/generation.json`'s, rewritten by
+    each sweep of record). Generations count across every lane, so a number is one line: the history's line
     for a generation wins over `generation.json`'s, which holds the newest line again (and generation 0,
     which no history holds). A history directory that does not exist is no history; two history lines for
     one generation, or a line that cannot be read, raise a ValueError naming its file and line.

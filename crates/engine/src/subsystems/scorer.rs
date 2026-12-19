@@ -617,12 +617,16 @@ fn hide(card: &mut CardInstance, def_id: &str) {
     card.enchantments = None;
 }
 
-/// R222, §9.1, §10.8: libraries, the opponent's hand bar Ground Truth (R4592003) and its cards revealed one at a
-/// time (R5865300, R7599000), and the hidden backrow (R33, R686) become stand-ins.
+/// R222, §9.1, §10.8: libraries, the opponent's hand bar Ground Truth (R4592003) and the hidden backrow
+/// (R33, R686) become stand-ins. R5865300, R7599000: cards revealed one at a time keep their faces.
 fn conceal_from(base: &mut GameState, viewer: PlayerId) {
     let opponent = opponent_of(viewer);
-    // R4592003: read before anything is blanked, as `view_for` does.
+    // R4592003, R5865300: read before anything is blanked, as `view_for` does.
     let hand_shown = crate::revealed_hand::hand_revealed_to(base, opponent, viewer);
+    let revealed: Vec<String> = crate::revealed_hand::revealed_hand_of(base, opponent)
+        .iter()
+        .map(|card| card.id.clone())
+        .collect();
     base.transient_defs.insert(
         HIDDEN_CARD_DEF_ID.to_string(),
         stand_in(HIDDEN_CARD_DEF_ID, CardType::Spell),
@@ -632,13 +636,13 @@ fn conceal_from(base: &mut GameState, viewer: PlayerId) {
         stand_in(HIDDEN_TRAP_DEF_ID, CardType::Trap),
     );
     if !hand_shown {
-        let seen = base.players[opponent].revealed_hand_cards.take();
         for card in base.players[opponent].hand.iter_mut() {
-            if !seen.as_ref().is_some_and(|ids| ids.contains(&card.id)) {
-                hide(card, HIDDEN_CARD_DEF_ID);
+            // R5865300: a card revealed one at a time keeps its face.
+            if revealed.contains(&card.id) {
+                continue;
             }
+            hide(card, HIDDEN_CARD_DEF_ID);
         }
-        base.players[opponent].revealed_hand_cards = seen;
     }
     for player in [viewer, opponent] {
         for card in base.players[player].library.iter_mut() {

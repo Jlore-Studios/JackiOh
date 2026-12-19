@@ -152,7 +152,7 @@ export default function PackObject({
       <span className="pack-object__tilt">
         <span className="pack-object__wrap">
           <span className="pack-object__face">
-            <img className="pack-object__emblem" src={emblemOf(pack)} alt="" aria-hidden="true" data-testid={part("emblem")} />
+            <img className="pack-object__emblem" src={emblemOf(pack)} alt="" aria-hidden="true" draggable={false} decoding="async" data-testid={part("emblem")} />
             <span className="pack-object__name" data-testid={part("name")}>
               {packName(pack)}
             </span>

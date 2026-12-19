@@ -23,6 +23,7 @@ import {
   type PoolSort,
 } from "./filters.ts";
 import type { StorageLike } from "./sync.ts";
+import { readStoredJson } from "../../net/storage.ts";
 import { isRecord } from "../../wire/json.ts";
 
 export const SAVED_BROWSE_KEY = "jackioh.deckbuilder.browse.v1";
@@ -62,16 +63,12 @@ function sortOf(value: unknown): PoolSort {
   return { key, dir };
 }
 
-function parse(raw: string): SavedBrowse {
-  let data: unknown;
-  try {
-    data = JSON.parse(raw);
-  } catch {
-    return { filter: DEFAULT_FILTER, sort: DEFAULT_SORT };
-  }
-  if (!isRecord(data)) {
-    return { filter: DEFAULT_FILTER, sort: DEFAULT_SORT };
-  }
+function defaultBrowse(): SavedBrowse {
+  return { filter: DEFAULT_FILTER, sort: DEFAULT_SORT };
+}
+
+function fromStored(data: Record<string, unknown>): SavedBrowse {
+  if (!isRecord(data)) return defaultBrowse();
   return {
     filter: {
       sets: pick<SetName>(data.sets, FILTER_SETS),
@@ -119,13 +116,7 @@ function isDefaultSort(sort: PoolSort): boolean {
 
 /** The saved filter and sort, or the defaults when nothing usable is saved. */
 export function loadBrowse(storage: StorageLike | null): SavedBrowse {
-  let raw: string | null;
-  try {
-    raw = storage?.getItem(SAVED_BROWSE_KEY) ?? null;
-  } catch {
-    raw = null;
-  }
-  return raw === null ? { filter: DEFAULT_FILTER, sort: DEFAULT_SORT } : parse(raw);
+  return readStoredJson(SAVED_BROWSE_KEY, fromStored, defaultBrowse, storage);
 }
 
 /** Saves the pair, or removes the key when both are at their defaults. A refusal is swallowed. */

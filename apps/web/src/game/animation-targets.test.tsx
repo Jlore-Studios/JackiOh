@@ -140,6 +140,8 @@ function samplesFor(view: PlayerView): { [K in GameEventType]: Extract<GameEvent
     awakened: { type: "awakened", player: "p1", instanceId: unit, defId: "core-008" },
     evolved: { type: "evolved", player: "p1", instanceId: unit, defId: "core-008" },
     traded: { type: "traded", player: "p1" },
+    // R7760020: the Disenchanted card has left the hand; its graveyard pile stands in.
+    disenchanted: { type: "disenchanted", player: "p1", instanceId: "gone", defId: "core-002" },
     // Issue #1840 (Credits, R1840005); its Resources are hand cards since #2250 (R2250000).
     marketCreditsChanged: { type: "marketCreditsChanged", player: "p1", value: 2 },
     // Issue #1853 (the Marketplace, R1853003).
@@ -160,7 +162,9 @@ function samplesFor(view: PlayerView): { [K in GameEventType]: Extract<GameEvent
     hookResolving: { type: "hookResolving", sourceId: unit, defId: "core-004", controller: "p1", hook: "cry" },
     heroicOption: { type: "heroicOption", player: "p1", instanceId: unit, defId: "core-004", option: "one" },
     unlucky: { type: "unlucky", player: "p1", instanceId: unit, defId: "core-004", count: 1 },
+    critRolled: { type: "critRolled", player: "p1", instanceId: unit, defId: "core-004", crit: false },
     unitMoved: { type: "unitMoved", instanceId: unit, player: "p1", row: "units", fromLane: 0, toLane: 1 },
+    resourceGained: { type: "resourceGained", player: "p1", resource: "credits", amount: 7 },
   };
 }
 

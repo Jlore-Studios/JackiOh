@@ -73,7 +73,7 @@ import { t, useLocale } from "../i18n/i18n.ts";
 import { recentGamesWord } from "../game/countWords.ts";
 import { attempt, messageOf } from "../net/errors.ts";
 import { waitWords } from "../net/queueReadout.ts";
-import { getStored, setStored } from "../net/storage.ts";
+import { readStoredJson, setStored } from "../net/storage.ts";
 import { useSocialReads } from "../together/socialPoll.ts";
 import { choiceOf, pickDeck, pickTrio } from "../together/challengeChoice.ts";
 import "../auth/tavern.css";
@@ -125,20 +125,15 @@ const LOADOUT_INVALID = "loadout_invalid";
 type StoredChoice = { mode?: QueueMode; deckId?: string; trioId?: string };
 
 function readStoredChoice(): StoredChoice {
-  try {
-    const raw = getStored(PLAY_CHOICE_KEY);
-    if (raw === null) return {};
-    const parsed: unknown = JSON.parse(raw);
-    if (typeof parsed !== "object" || parsed === null) return {};
-    const { mode, deckId, trioId } = parsed as { mode?: unknown; deckId?: unknown; trioId?: unknown };
-    return {
+  return readStoredJson<StoredChoice>(
+    PLAY_CHOICE_KEY,
+    ({ mode, deckId, trioId }) => ({
       ...(isQueueMode(mode) ? { mode } : {}),
       ...(typeof deckId === "string" ? { deckId } : {}),
       ...(typeof trioId === "string" ? { trioId } : {}),
-    };
-  } catch {
-    return {};
-  }
+    }),
+    () => ({}),
+  );
 }
 
 function writeStoredChoice(choice: StoredChoice): void {

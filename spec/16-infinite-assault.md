@@ -20,7 +20,8 @@ Every value is a constant of `crates/run/src/config.rs`, and every one is a stra
 | `ASSAULT_HISTORY_DAYS` | The days of records the device keeps: 30 | [[§16.6]], [[R4581001]] |
 | `ASSAULT_BASE_HANDICAP` | The resources every level starts from: Easy's ([[§9.9]]) | [[§16.2]], [[R4579000]] |
 | `ASSAULT_HERO_HEALTH` | A normal level's hero health, `(base, per level)`: 20 + the level | [[§16.2]], [[R4579000]] |
-| `ASSAULT_COMMANDER_HEALTH` | A Commander level's hero health, `(base, per level)`: 40 + six times the level (30 + twice the level until issue #4783, 30 + five times until the release, 40 + five times until issue #5156) | [[§16.2]], [[R4579000]], [[R4597002]], [[R5156001]] |
+| `ASSAULT_COMMANDER_HEALTH` | A Commander level's hero health, `(base, per level)`: 40 + twelve times the level (30 + twice the level until issue #4783, 30 + five times until the release, 40 + five times until issue #5156, 40 + six times until issue #7203) | [[§16.2]], [[R4579000]], [[R4597002]], [[R5156001]], [[R7203034]] |
+| `ASSAULT_COMMANDER_DECK_GROWTH` | The Common slots each Commander level adds to the deck, kept by every later level: 5 (none until issue #7203) | [[§16.2]], [[R7203034]] |
 | `ASSAULT_COMMANDER_UPGRADES` | The upgrades a Commander level takes after its card step: 2 (1 until the release) | [[§16.2]], [[R4597002]] |
 | `ASSAULT_FEWER_OPENING` | The cards fewer in the opening draw on the first levels: 1 ([[R3582000]]) | [[§16.2]], [[R4579000]] |
 | `ASSAULT_FEWER_OPENING_LEVELS` | The last level dealing fewer opening cards: 3 | [[§16.2]], [[R4579000]] |
@@ -36,7 +37,7 @@ Every value is a constant of `crates/run/src/config.rs`, and every one is a stra
 ### 16.1 The day and its seed
 
 - **The day** is a UTC date written `YYYY-MM-DD`, which the caller passes in: the pure crates read no clock (CLAUDE.md rule 4). Its seed is `ASSAULT_SEED_PREFIX` and the date (`assault-2026-11-24`, `assault_day_seed`); any other shape, and any date no Gregorian calendar holds, is refused ([[R4579002]]).
-- **The day's deal** (`assault_day`, an `AssaultDay`) is a pure function of the date and the content ([[§16.4]]): one `Rng` from the day's seed deals, in order, each rank's Commander, then each level's escalations, doctrine, enemy, handicap, deck and marks. The same date and content deal the same day byte for byte, and two dates deal different days.
+- **The day's deal** (`assault_day`, an `AssaultDay`) is a pure function of the date and the content ([[§16.4]]): one `Rng` from the day's seed deals, in order, each rank's Commander, then each level's escalations, doctrine, enemy, handicap, deck and marks. The same date and content deal the same day byte for byte, and two dates deal different days. A sweep checksum pins the deal: the walk days plus a year of dates fold every dealt day into one FNV-1a golden held in the day-deal tests.
 - **The content folds under its catalog version**, as a dungeon run's does ([[R3496000]]): the device keeps the version with the attempt, and the WebAssembly module answers the content of a carried version (`assault_content_at`) or none.
 - **A level's game seed** is `{day seed}-L{level}-A{attempt}` (`assault-2026-11-24-L7-A2`): the same enemy, deck and upgrades on every attempt that day, a fresh shuffle on each, and everyone's nth attempt at a level meets the same shuffle ([[R4579002]]).
 - **Midnight never redeals an attempt in progress.** An open attempt folds on the UTC date and catalog version in its file; the new day is offered once it ends or is abandoned, and every attempt after that, Try again's included, is dealt on the current day ([[R4581000]]).
@@ -45,9 +46,9 @@ Every value is a constant of `crates/run/src/config.rs`, and every one is a stra
 
 **The base row.** Every level starts from `ASSAULT_BASE_HANDICAP`, Easy's resources ([[§9.9]], [[R180]]), with:
 
-- hero health `ASSAULT_HERO_HEALTH` on a normal level (21 to 39) and `ASSAULT_COMMANDER_HEALTH` on a Commander's (70, 100, 130, 160; [[R5156001]]), plus Redundancy's stacks ([[R290]]);
+- hero health `ASSAULT_HERO_HEALTH` on a normal level (21 to 39) and `ASSAULT_COMMANDER_HEALTH` on a Commander's (100, 160, 220, 280; [[R7203034]]), plus Redundancy's stacks ([[R290]]);
 - `ASSAULT_FEWER_OPENING` card fewer in the opening draw on levels 1 to `ASSAULT_FEWER_OPENING_LEVELS` (`fewer_opening_cards`, [[R3582000]]);
-- a deck of `ASSAULT_DECK_SIZE` cards plus Bigger Dataset's, dealt from slots of each rarity, level 1's being `ASSAULT_START_SLOTS`.
+- a deck of `ASSAULT_DECK_SIZE` cards plus Bigger Dataset's, plus `ASSAULT_COMMANDER_DECK_GROWTH` Common slots for each Commander level reached so far ([[R7203034]]), dealt from slots of each rarity, level 1's being `ASSAULT_START_SLOTS`.
 
 **One escalation a level** ([[R4579000]]). Level 1 is the base row alone. Each later level adds one escalation to everything the levels before it added (`AssaultLevel.escalations` holds what it added, `upgrades` everything held):
 

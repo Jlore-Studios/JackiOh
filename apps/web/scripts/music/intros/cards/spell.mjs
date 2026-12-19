@@ -40,6 +40,8 @@ const HYMN = {
   spirits: [[4, 1.5], [5, 0.5], [4, 1], [2, 1]],
   quarry: [[2, 0.5], [4, 0.5], [2, 1], [0, 1], [-1, 1]],
   prayer: [[4, 2], [2, 1], [1, 1]],
+  night: [[0, 2], [2, 1], [0, 1]],
+  snap: [[4, 0.5], [4, 0.5], [2, 1], [5, 2]],
 };
 const HYMN_AFTER = {
   a: [[2, 1], [1, 1], [0, 2]],
@@ -80,6 +82,8 @@ const VOID = {
   minds: [[0, 1], [2, 1], [4, 1], [2, 1]],
   map: [[7, 2], [6, 1], [4, 1]],
   through: [[4, 1], [7, 1], [9, 1], [7, 1]],
+  frost: [[4, 1.5], [2, 0.5], [1, 2]],
+  black: [[0, 2], [-1, 1], [1, 1]],
 };
 const VOID_AFTER = {
   a: [[3, 1], [2, 1], [1, 1], [0, 1]],
@@ -270,5 +274,82 @@ export const CARDS = [
     card: "stinkyscapeplusplus-041", family: "racket", name: "Coercive Compute Build Out", set: "Stinkyscape++", type: "Spell", tags: [], rarity: "Legendary",
     // A datacenter nobody approved, Claude's Datacenter itself, built by force: its racket's street band, the tonic hammered in like piles and the band stepping round the site.
     tune: { tonic: "E", mode: "minor", bpm: 132, prog: PROG.minor, melody: [[0, 0.5], [0, 0.5], [0, 0.5], [4, 0.5], [0, 0.5], [0, 0.5], [5, 1], [4, 1], [2, 0.5], [1, 0.5], [0, 2]] },
+  },
+  // ---- Vainglorious (#8012): themed by hand ----
+  {
+    card: "vainglorious-054-1", family: "hymn", name: "Harmony Note", set: "Vainglorious", type: "Spell", tags: ["Token"], rarity: "Legendary",
+    // Heals and armors the allies: the choir sings it plain and warm.
+    tune: { tonic: "E", mode: "major", bpm: 100, prog: PROG.major, melody: [[0, 1], [2, 0.5], [4, 0.5], [5, 1], [4, 1], [2, 0.5], [4, 0.5], [2, 1], [0, 2]] },
+  },
+  {
+    card: "vainglorious-054-2", family: "hymn", name: "Discord Note", set: "Vainglorious", type: "Spell", tags: ["Token"], rarity: "Legendary",
+    // Harmony's pair, striking every enemy: no tag names a family, so hymn, sung sour in phrygian.
+    tune: { tonic: "C", mode: "phrygian", bpm: 108, prog: PROG.phrygian, melody: [[0, 0.5], [1, 0.5], [0, 0.5], [1, 0.5], [3, 1], [1, 1], [3, 1], [1, 0.5], [-1, 0.5], [0, 2]] },
+  },
+  {
+    card: "vainglorious-080-3", family: "workshop", name: "Mechanic Break mk1", set: "Vainglorious", type: "Spell", tags: ["Token"], rarity: "Mythic",
+    // The first gadget, built with one effect fixed at random: a small bench tune.
+    tune: { tonic: "Db", mode: "major", bpm: 140, prog: PROG.major, melody: [[0, 0.5], [2, 0.5], [4, 0.5], [2, 0.5], [4, 1], [7, 1], [4, 0.5], [2, 0.5], [4, 0.5], [0, 0.5], [2, 0.5], [-1, 0.5], [0, 1]] },
+  },
+  {
+    card: "vainglorious-080-4", family: "workshop", name: "Mechanic Break mk2", set: "Vainglorious", type: "Spell", tags: ["Token"], rarity: "Mythic",
+    // The second gadget: the bench tune made grander, in lydian.
+    tune: { tonic: "Gb", mode: "lydian", bpm: 124, prog: PROG.lydian, melody: [[0, 0.5], [4, 0.5], [7, 0.5], [4, 0.5], [9, 1], [7, 1], [5, 1], [4, 0.5], [2, 0.5], [0, 2]] },
+  },
+  {
+    card: "vainglorious-080-5", family: "workshop", name: "Mechanic Break mk3", set: "Vainglorious", type: "Spell", tags: ["Token"], rarity: "Mythic",
+    // The third gadget, the finest: the music box runs up in sixteenths.
+    tune: { tonic: "Ab", mode: "mixolydian", bpm: 132, prog: PROG.mixolydian, melody: [[0, 0.25], [2, 0.25], [4, 0.25], [7, 0.25], [9, 0.5], [7, 0.5], [11, 0.5], [9, 0.5], [7, 1], [9, 0.5], [7, 0.5], [4, 1], [2, 0.5], [0, 1.5]] },
+  },
+  {
+    card: "vainglorious-215-1", family: "cosmos", name: "The First Winter", set: "Vainglorious", type: "Spell", tags: ["Token"], rarity: "Legendary",
+    // The first cold out of a dark sky: a long note sinking.
+    tune: { tonic: "B", mode: "minor", bpm: 98, prog: PROG.minor, melody: [...VOID.frost, ...VOID_AFTER.a] },
+  },
+  {
+    card: "vainglorious-215-2", family: "hymn", name: "The Second Winter", set: "Vainglorious", type: "Spell", tags: ["Token"], rarity: "Legendary",
+    // The long night sung through: the choir holds, steps, comes home.
+    tune: { tonic: "D", mode: "mixolydian", bpm: 100, prog: PROG.mixolydian, melody: [...HYMN.night, ...HYMN_AFTER.b] },
+  },
+  {
+    card: "vainglorious-215-3", family: "cosmos", name: "The Third Winter", set: "Vainglorious", type: "Spell", tags: ["Token"], rarity: "Legendary",
+    // The sky gone black: the tonic held, a step below, a step back.
+    tune: { tonic: "A", mode: "harmonic", bpm: 96, prog: PROG.harmonic, melody: [...VOID.black, ...VOID_AFTER.e] },
+  },
+  {
+    card: "vainglorious-215-4", family: "hymn", name: "Coldsnap", set: "Vainglorious", type: "Spell", tags: ["Token"], rarity: "Legendary",
+    // A sudden frost: two quick notes, then a held one cracking upward.
+    tune: { tonic: "F", mode: "lydian", bpm: 104, prog: PROG.lydian, melody: [...HYMN.snap, ...HYMN_AFTER.f] },
+  },
+  {
+    card: "vainglorious-215-5", family: "snare", name: "Permafrost", set: "Vainglorious", type: "Spell", tags: ["Token"], rarity: "Legendary",
+    // Ground frozen fast: the reed stuck on its note, never let go.
+    tune: { tonic: "Db", mode: "harmonic", bpm: 112, prog: PROG.harmonic, melody: [[0, 1], [0, 1], [1, 0.5], [0, 0.5], [-1, 1], [3, 1.5], [2, 0.5], [1, 1], [0, 1]] },
+  },
+  // #8015
+  {
+    card: "vainglorious-098", family: "racket", name: "ICE", set: "Vainglorious", type: "Spell", tags: [], rarity: "Legendary",
+    // No tag names a family: racket, money for the pack pull.
+    tune: { tonic: "A", mode: "mixolydian", bpm: 136, prog: PROG.mixolydian, melody: [[0, 0.5], [2, 0.5], [4, 0.5], [2, 0.5], [7, 1], [5, 0.5], [4, 0.5], [2, 1], [4, 0.5], [0, 0.5], [-1, 1], [0, 1]] },
+  },
+  {
+    card: "vainglorious-101", family: "racket", name: "VG Item Shop", set: "Vainglorious", type: "Spell", tags: [], rarity: "Legendary",
+    // No tag names a family: racket, a night-market stall.
+    tune: { tonic: "G", mode: "dorian", bpm: 128, prog: PROG.dorian, melody: [[0, 0.5], [0, 0.5], [2, 0.5], [0, 0.5], [3, 1], [4, 0.5], [3, 0.5], [2, 1], [0, 0.5], [2, 0.5], [-1, 0.5], [0, 1.5]] },
+  },
+  {
+    card: "vainglorious-102", family: "workshop", name: "Jamazon Jrime", set: "Vainglorious", type: "Spell", tags: [], rarity: "Legendary",
+    // No tag names a family: workshop, a parcel delivered.
+    tune: { tonic: "E", mode: "lydian", bpm: 120, prog: PROG.lydian, melody: [[0, 0.5], [4, 0.5], [2, 0.5], [4, 0.5], [6, 1], [4, 0.5], [2, 0.5], [4, 1], [7, 0.5], [4, 0.5], [2, 1], [0, 1]] },
+  },
+  {
+    card: "vainglorious-158", family: "cosmos", name: "Legendary Trace", set: "Vainglorious", type: "Spell", tags: ["Trace"], rarity: "Legendary",
+    // Trace names no family: cosmos, a voice out of the dark.
+    tune: { tonic: "Gb", mode: "minor", bpm: 100, prog: PROG.minor, melody: [[4, 1], [3, 0.5], [2, 0.5], [4, 1], [1, 1], [2, 0.5], [1, 0.5], [-1, 1], [0, 2]] },
+  },
+  {
+    card: "vainglorious-159", family: "cosmos", name: "Mythic Trace", set: "Vainglorious", type: "Spell", tags: ["Trace"], rarity: "Mythic",
+    // As Legendary Trace, climbing to the octave.
+    tune: { tonic: "Gb", mode: "harmonic", bpm: 100, prog: PROG.harmonic, melody: [[0, 1], [2, 0.5], [4, 0.5], [7, 1], [6, 0.5], [4, 0.5], [3, 0.5], [2, 0.5], [1, 0.5], [-1, 0.5], [0, 2]] },
   },
 ];

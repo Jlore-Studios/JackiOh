@@ -411,7 +411,13 @@ func ReviewSeat(pool *providers.Pool, offered []*providers.Provider, candidate *
 		if candidate.SpotCheck && candidate.BuiltBy != "" && provider.ID == candidate.BuiltBy {
 			continue // a spot-check measures its builder's lane from outside it
 		}
-		seats = append(seats, pool.Seats(provider)...)
+		for _, seat := range pool.Seats(provider) {
+			if candidate.BuiltBy != "" && !pool.SelfApproves(candidate.BuiltBy) &&
+				reviewrule.SelfApproval(candidate.Builder, seat.Family(), seat.Tier) {
+				continue // its approval would not count (#8157): a Muse build is audited by another family
+			}
+			seats = append(seats, seat)
+		}
 	}
 	tiers := slices.Clone(candidate.ReviewTiers)
 	if len(tiers) == 0 {

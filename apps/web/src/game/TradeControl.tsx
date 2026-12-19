@@ -17,6 +17,7 @@ import { t, useLocale } from "../i18n/i18n.ts";
 import { tradesLeftWord } from "./countWords.ts";
 import { CARD_BAR_HOVER_GRACE_MS, useBarCenter, useBoxes, useCardBarFocus } from "./cardBar.ts";
 import { testid } from "./contract.ts";
+import "./cardBarButton.css";
 import "./trade.css";
 
 export type TradeOffer = {
@@ -57,7 +58,7 @@ export type TradeButtonProps = {
   onRefused?: (reason: string) => void;
 };
 
-/** "Trade" on one hand card: the Duos pass control's button (`duos-pass`), and `trade.css`'s copy of it. */
+/** "Trade" on one hand card: the Duos pass control's button (`duos-pass`), with its look from `cardBarButton.css`, shared with it. */
 export function TradeButton({ offer, instanceId, onTrade, onRefused }: TradeButtonProps): ReactElement {
   useLocale();
   const reasonId = useId();
@@ -66,7 +67,7 @@ export function TradeButton({ offer, instanceId, onTrade, onRefused }: TradeButt
   return (
     <button
       type="button"
-      className="duos-pass trade-control"
+      className="duos-pass card-bar-button trade-control"
       data-testid={testid.trade(instanceId)}
       data-instance-id={instanceId}
       data-legal={live ? "true" : "false"}
@@ -81,8 +82,8 @@ export function TradeButton({ offer, instanceId, onTrade, onRefused }: TradeButt
         onTrade(instanceId);
       }}
     >
-      <span className="duos-pass__label">{t("Trade")}</span>
-      <span className="duos-pass__meta">
+      <span className="card-bar-button__label">{t("Trade")}</span>
+      <span className="card-bar-button__meta">
         {tradesLeftWord(offer.left)}
       </span>
       {!live && reason !== undefined ? (

@@ -345,6 +345,80 @@ pub fn global_grant(global: &[Cosmetic], owned: &[String], rng: &mut Rng) -> Opt
     })
 }
 
+/// What an opening owns as it goes, slot by slot (R1301002, R1661001).
+struct Owning {
+    owned: IndexMap<String, i64>,
+    cosmetics: Vec<CardCosmetic>,
+    account_cosmetics: Vec<String>,
+}
+
+impl Owning {
+    fn of(holdings: &Holdings) -> Owning {
+        Owning {
+            owned: holdings.owned.clone(),
+            cosmetics: holdings.cosmetics.clone(),
+            account_cosmetics: holdings.account_cosmetics.clone(),
+        }
+    }
+
+    /// One slot's grant for `card_id` (§14.3's dupe chain), owned from the next slot on.
+    fn grant(
+        &mut self,
+        card_id: &str,
+        droppable: &[Cosmetic],
+        global: &[Cosmetic],
+        rng: &mut Rng,
+    ) -> SlotGrant {
+        let copies = self.owned.entry(card_id.to_string()).or_insert(0);
+        if *copies < i64::from(MAX_COPIES) {
+            *copies += 1;
+            return SlotGrant::Card;
+        }
+        if let Some(grant) = global_grant(global, &self.account_cosmetics, rng) {
+            if let SlotGrant::Cosmetic { cosmetic_id, .. } = &grant {
+                self.account_cosmetics.push(cosmetic_id.clone());
+            }
+            return grant;
+        }
+        let cosmetic_rarity = cosmetic_tier(None, rng);
+        let grant = duplicate_grant(card_id, cosmetic_rarity, droppable, &self.cosmetics, rng);
+        if let SlotGrant::Cosmetic {
+            cosmetic_id, below, ..
+        } = &grant
+        {
+            for cosmetic_id in below.iter().chain([cosmetic_id]) {
+                self.cosmetics.push(CardCosmetic {
+                    card_id: card_id.to_string(),
+                    cosmetic_id: cosmetic_id.clone(),
+                });
+            }
+        }
+        grant
+    }
+}
+
+/// R7769025, R7769026: a game's already rolled slots credited as an opening's, with no tier, pity or card draw.
+pub fn credit_known_slots(
+    known: &[(String, PrintedRarity)],
+    holdings: &Holdings,
+    registry: &[Cosmetic],
+    seed: &str,
+) -> (Vec<Slot>, u32) {
+    let droppable = pack_cosmetics(registry);
+    let global = global_cosmetics(registry);
+    let mut rng = Rng::new(seed, 0);
+    let mut owning = Owning::of(holdings);
+    let slots = known
+        .iter()
+        .map(|(card_id, rarity)| Slot {
+            rarity: *rarity,
+            card_id: card_id.clone(),
+            grant: owning.grant(card_id, &droppable, &global, &mut rng),
+        })
+        .collect();
+    (slots, rng.cursor())
+}
+
 /// The whole opening (R1301003, R1339002). Its draws, in this order and no other: [`slot_tiers`]' one per
 /// slot (pity adds none), then slot by slot the card's one and, for a duplicate, the global roll's when an
 /// account cosmetic is left unowned ([`global_grant`], R1661001), its tier's and pick's on a hit, else its
@@ -362,9 +436,7 @@ pub fn roll_opening(
     let global = global_cosmetics(registry);
     let mut rng = Rng::new(seed, 0);
     let (rarities, pity) = apply_pity(holdings.pity, slot_tiers(&mut rng));
-    let mut owned = holdings.owned.clone();
-    let mut cosmetics = holdings.cosmetics.clone();
-    let mut account_cosmetics = holdings.account_cosmetics.clone();
+    let mut owning = Owning::of(holdings);
     let mut slots = Vec::with_capacity(rarities.len());
     for (at, rarity) in rarities.into_iter().enumerate() {
         let floor = if at == PACK_FLOORED_SLOT {
@@ -372,32 +444,8 @@ pub fn roll_opening(
         } else {
             PrintedRarity::Common
         };
-        let card = draw_card(pool, rarity, floor, &owned, &mut rng)?;
-        let copies = owned.entry(card.id.clone()).or_insert(0);
-        let grant = if *copies < i64::from(MAX_COPIES) {
-            *copies += 1;
-            SlotGrant::Card
-        } else if let Some(grant) = global_grant(&global, &account_cosmetics, &mut rng) {
-            if let SlotGrant::Cosmetic { cosmetic_id, .. } = &grant {
-                account_cosmetics.push(cosmetic_id.clone());
-            }
-            grant
-        } else {
-            let cosmetic_rarity = cosmetic_tier(None, &mut rng);
-            let grant = duplicate_grant(&card.id, cosmetic_rarity, &droppable, &cosmetics, &mut rng);
-            if let SlotGrant::Cosmetic {
-                cosmetic_id, below, ..
-            } = &grant
-            {
-                for cosmetic_id in below.iter().chain([cosmetic_id]) {
-                    cosmetics.push(CardCosmetic {
-                        card_id: card.id.clone(),
-                        cosmetic_id: cosmetic_id.clone(),
-                    });
-                }
-            }
-            grant
-        };
+        let card = draw_card(pool, rarity, floor, &owning.owned, &mut rng)?;
+        let grant = owning.grant(&card.id, &droppable, &global, &mut rng);
         slots.push(Slot {
             rarity,
             card_id: card.id.clone(),

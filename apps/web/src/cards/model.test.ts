@@ -259,8 +259,8 @@ describe("R277: a Radiant face prints its whole text and marks what differs from
 
   it("R277 every catalog radiant face prints its catalog text and marks at least one stretch the base text lacks", () => {
     // #55 Lava Golem's Radiant face is its base text less the drawback, so its text adds nothing to
-    // mark; its doubled stats are what R277 marks on it. Classic #60, Classic+ #5 and Classic+ #34
-    // drop words too (Classic #28 did until issue #4440's "+2 mana per turn" gave it a mark), as do Meditative #89 Jlarna's (R1225), #22.1 Fortify Mind's (R862),
+    // mark; its doubled stats are what R277 marks on it. Classic+ #5 and Classic+ #34
+    // drop words too (Classic #28 did until issue #4440's "+2 mana per turn" gave it a mark, Classic #60 until issue #7203's "(2) less"), as do Meditative #89 Jlarna's (R1225), #22.1 Fortify Mind's (R862),
     // #47 饕餮's (less "then Freeze this.", issue #3996) (#48 Tranquility's did, R1021, until issue #4665's "Replenish 2
     // mana" marked it; Training Grounds #50 Legacy: Glowy Jelly Bean's did, issue #4665, until issue #6510's "Make 2 cards"
     // marked it), Classic #29 Book of Vital Kill's, Meditative+ #11, #12 and #13's
@@ -269,13 +269,12 @@ describe("R277: a Radiant face prints its whole text and marks what differs from
     // "Then this goes to the graveyard." (R3044000), Stinkyscape+ #31, #72, #73 and #85 (§8.12) and
     // Classic+ #73.1 Classic Golem, less "Radiant" since issue #4292, and the Infinite Assault's #36, #86, #94,
     // #166 and #189 (§8.13), and the held Felinors vs Humans' #37, #85, #86, #112.1, #115, #143, #161 and #186
-    // (§8.14), and the held Vainglorious' #4.1 and #63 (§8.16) (radiantDiff.test.ts names all thirty-five;
+    // (§8.14), and the held Vainglorious' #4.1, #63, #129, #130, #138 and #142 to #144 (§8.16) (radiantDiff.test.ts names all forty-one;
     // #149 Wildar's Radiant face adds "It costs (0)." (#2657), a mark, no deletion).
     const pureDeletions = new Set([
       "core-055",
       "core-079",
       "classic-029",
-      "classic-060",
       "classicplus-005",
       "classicplus-034",
       "meditative-022-1",
@@ -306,6 +305,12 @@ describe("R277: a Radiant face prints its whole text and marks what differs from
       "infiniteassault-189",
       "vainglorious-004-1",
       "vainglorious-063",
+      "vainglorious-129",
+      "vainglorious-130",
+      "vainglorious-138",
+      "vainglorious-142",
+      "vainglorious-143",
+      "vainglorious-144",
     ]);
     for (const card of DEFS) {
       const f = face(card.id, true);

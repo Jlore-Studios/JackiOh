@@ -9,6 +9,7 @@ import { adminApi } from "./api.ts";
 import { Players } from "./Players.tsx";
 import { fakeFetch, type Route } from "./test/fakes.ts";
 import { testids } from "./testids.ts";
+import { USERNAME_MIN_LENGTH } from "./wire.ts";
 import type { AdminPlayer, AdminPlayerMatch } from "./types.ts";
 
 const AT = 1_760_000_000_000;
@@ -114,12 +115,35 @@ describe("Players", () => {
     expect(screen.queryByTestId(testids.playersMore)).toBeNull();
   });
 
-  it("shows the server's refusal word for word", async () => {
-    const message = "Type at least 2 characters of the username.";
-    const { user } = open({
-      "GET /api/admin/players?name=m": { status: 400, body: { error: { code: "bad_request", message } } },
+  it("Search stays disabled for an empty or one-character base and sends nothing", async () => {
+    const hint = `Type at least ${USERNAME_MIN_LENGTH} characters of the username.`;
+    const { fake, user } = open({});
+    expect(screen.getByTestId(testids.playersSearch)).toBeDisabled();
+    expect(screen.getByText(hint)).toBeInTheDocument();
+    await user.click(screen.getByTestId(testids.playersSearch));
+    await user.type(screen.getByTestId(testids.playersName), "m{Enter}");
+    expect(screen.getByTestId(testids.playersSearch)).toBeDisabled();
+    expect(screen.getByText(hint)).toBeInTheDocument();
+    expect(fake.calls).toEqual([]);
+    expect(screen.queryByTestId(testids.playerRow)).toBeNull();
+  });
+
+  it("a two-character base enables Search and sends one lookup", async () => {
+    const { fake, user } = open({
+      "GET /api/admin/players?name=ma": { body: { players: [], more: false } },
     });
-    await search(user, "m");
+    await search(user, "ma");
+    expect(screen.getByTestId(testids.playersSearch)).toBeEnabled();
+    expect(screen.queryByText(`Type at least ${USERNAME_MIN_LENGTH} characters of the username.`)).toBeNull();
+    expect(fake.sent("GET", "/api/admin/players?name=ma")).toHaveLength(1);
+  });
+
+  it("shows the server's refusal word for word", async () => {
+    const message = "After # comes the tag, a whole number from 1: Max#2.";
+    const { user } = open({
+      "GET /api/admin/players?name=Max%23": { status: 400, body: { error: { code: "bad_request", message } } },
+    });
+    await search(user, "Max#");
     expect(await screen.findByTestId(testids.playersError)).toHaveTextContent(message);
     expect(screen.getByTestId(testids.playersError).textContent).toBe(message);
     expect(screen.queryByTestId(testids.playerRow)).toBeNull();

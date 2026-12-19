@@ -184,6 +184,25 @@ describe("readInjectedDecks (ASSUMPTION A1: cy.seedGame's fixture decks)", () =>
   });
 });
 
+describe("#8252 the stored injection reads through the shared storage reader", () => {
+  it("#8252 a blocked or wrong-shaped stored injection is no injection", () => {
+    window.localStorage.setItem(E2E_DECKS_KEY, JSON.stringify({ decks: { stored: ["core-003"] } }));
+    expect(readInjectedDecks()).toEqual({ stored: ["core-003"] });
+
+    for (const raw of ["5", '"x"', "true", "null", "[]", "{}", JSON.stringify({ decks: 5 })]) {
+      window.localStorage.setItem(E2E_DECKS_KEY, raw);
+      expect(readInjectedDecks(), raw).toBeUndefined();
+    }
+
+    window.localStorage.setItem(E2E_DECKS_KEY, JSON.stringify({ decks: { stored: ["core-003"] } }));
+    vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
+      throw new Error("blocked");
+    });
+    expect(readInjectedDecks()).toBeUndefined();
+    vi.restoreAllMocks();
+  });
+});
+
 /** R180 fixture: spec 25's 4-card fatigue library. */
 const FOUR_CARDS = { deckSize: 4, manaBonus: 0, manaCap: 4, extraOpeningCards: 0, extraDrawsPerTurn: 0 };
 
@@ -351,6 +370,59 @@ describe("the route starts one game from the URL", () => {
       expect(screen.queryByTestId(testid.board)).toBeNull();
       expect(screen.getAllByText(/viewFor, hashState/).length).toBeGreaterThan(0);
       expect(screen.getByText(/waiting on M3/)).toBeInTheDocument();
+    } finally {
+      vi.doUnmock("../../game/engine.ts");
+      vi.resetModules();
+    }
+  });
+
+  it("#8298 a load failure words an Error cause without a doubled prefix", async () => {
+    // `EngineUnavailableError` builds the load failure with `messageOf`, so an `Error` cause
+    // reads once, not as `Error: ...` inside the sentence.
+    vi.resetModules();
+    vi.doMock("../../game/engine.ts", async () => {
+      const actual = await vi.importActual<typeof import("../../game/engine.ts")>("../../game/engine.ts");
+      return {
+        ...actual,
+        loadEnginePort: () => Promise.reject(new actual.EngineUnavailableError([], new Error("boom"))),
+      };
+    });
+
+    try {
+      const route = await import("./hotseat.tsx");
+      at("/dev/hotseat?seed=42&a=first20&b=first20");
+      await act(async () => {
+        render(<route.HotseatRoute />);
+      });
+
+      expect(screen.queryByTestId(testid.board)).toBeNull();
+      expect(screen.getByText(/the engine could not be loaded: boom/)).toBeInTheDocument();
+      expect(screen.queryByText(/Error: boom/)).toBeNull();
+    } finally {
+      vi.doUnmock("../../game/engine.ts");
+      vi.resetModules();
+    }
+  });
+
+  it("#8298 a load failure still words a non-Error rejection", async () => {
+    vi.resetModules();
+    vi.doMock("../../game/engine.ts", async () => {
+      const actual = await vi.importActual<typeof import("../../game/engine.ts")>("../../game/engine.ts");
+      return {
+        ...actual,
+        loadEnginePort: () => Promise.reject(new actual.EngineUnavailableError([], "socket hung up")),
+      };
+    });
+
+    try {
+      const route = await import("./hotseat.tsx");
+      at("/dev/hotseat?seed=42&a=first20&b=first20");
+      await act(async () => {
+        render(<route.HotseatRoute />);
+      });
+
+      expect(screen.queryByTestId(testid.board)).toBeNull();
+      expect(screen.getByText(/the engine could not be loaded: socket hung up/)).toBeInTheDocument();
     } finally {
       vi.doUnmock("../../game/engine.ts");
       vi.resetModules();

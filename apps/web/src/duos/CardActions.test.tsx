@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { testid } from "../game/contract.ts";
 import { baseView, card, emptySide } from "../test/fixtures.ts";
-import { CardActions } from "./CardActions.tsx";
+import { CardActions, type PingMarker } from "./CardActions.tsx";
 import { duosTestid } from "./testids.ts";
 
 const CONTAINER_LEFT = 50;
@@ -21,7 +21,7 @@ const view = baseView({
   }),
 });
 
-function Host() {
+function Host({ markers = [] }: { markers?: readonly PingMarker[] }) {
   const [container, setContainer] = useState<HTMLDivElement | null>(null);
   return (
     <div ref={setContainer} data-testid="duos-test-board">
@@ -36,7 +36,7 @@ function Host() {
         pass={{ legal: new Set(["h1", "h2", "h3"]), cost: 1, left: 1 }}
         onPass={vi.fn()}
         onPing={vi.fn()}
-        markers={[]}
+        markers={markers}
       />
     </div>
   );
@@ -62,8 +62,16 @@ function pointAt(instanceId: string): void {
   });
 }
 
+function barTranslate(): { x: number; y: number } {
+  const bar = screen.getByTestId(duosTestid.cardActions);
+  expect(bar.style.left).toBe("0px");
+  expect(bar.style.top).toBe("0px");
+  const [x, y] = bar.style.translate.split(" ").map((part) => Number.parseFloat(part));
+  return { x: x ?? Number.NaN, y: y ?? Number.NaN };
+}
+
 function barCenter(): number {
-  return Number.parseFloat(screen.getByTestId(duosTestid.cardActions).style.left);
+  return barTranslate().x;
 }
 
 beforeEach(() => {
@@ -92,5 +100,20 @@ describe("#7049 the Duos card bar stays inside its board container", () => {
     render(<Host />);
     pointAt("h2");
     expect(barCenter()).toBe(195);
+  });
+
+  it("a ping marker rides translate at its card's box, anchored at the origin", () => {
+    stubLayout();
+    render(
+      <Host
+        markers={[{ key: "m1", spot: { at: "hand", instanceId: "h2" }, ping: "thumbsUp", from: "a2", mine: false }]}
+      />,
+    );
+    const marker = screen.getByTestId(duosTestid.pingMarker);
+    // h2's box is container-relative: its offset inside the container, 100px wide.
+    expect(marker.style.left).toBe("0px");
+    expect(marker.style.top).toBe("0px");
+    expect(marker.style.translate).toBe("145px 0px");
+    expect(marker.style.width).toBe("100px");
   });
 });

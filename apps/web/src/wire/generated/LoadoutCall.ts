@@ -9,7 +9,7 @@ import type { PlayerView } from "./PlayerView";
 import type { SeatPicks } from "./SeatPicks";
 
 /**
- * One call of this module as a host makes it through `jackioh-wasm-core`'s `loadout` body: one JSON
+ * One call of this module as a host makes it through [`apply`]: one JSON
  * object, `{ "call": "shownDefs", "view": …, "dealt": … }`. The host holds what is long-lived and hands it
  * back on every call (README.md, the host contract).
  */

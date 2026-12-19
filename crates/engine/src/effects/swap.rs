@@ -11,10 +11,10 @@ use crate::combat::enter_new_side;
 use crate::own_library::hide_from_owner;
 use crate::script::{Effect, EffectContext};
 use crate::state::{CardInstance, GameState};
-use crate::wire::{GameEvent, PlayerId, Row, Zone, opponent_of};
+use crate::wire::{GameEvent, PlayerId, Zone, opponent_of};
 use crate::zones::{
-    PlaceOnFieldOptions, RemoveFromFieldOptions, ZoneSlot, carried_at, is_empty, is_reserved, place_on_field,
-    place_standing_on_field, remove_from_field, slots_of, zone_contents,
+    BOTH_ROWS, PlaceOnFieldOptions, RemoveFromFieldOptions, ZoneSlot, carried_at, is_empty, is_reserved,
+    place_on_field, place_standing_on_field, remove_from_field, slots_of, zone_contents,
 };
 
 use super::choose::chosen_options;
@@ -24,9 +24,6 @@ use super::move_::bounce_card;
 pub use crate::wire::SwapWhat;
 
 const SWAP_WHATS: &[SwapWhat] = &[SwapWhat::Health, SwapWhat::Board, SwapWhat::Library];
-
-/// §3.1: both rows.
-pub const SWAP_ROWS: &[Row] = &[Row::Units, Row::Backrow];
 
 /// One zone's cards and their destination.
 struct SwapEntry {
@@ -103,8 +100,8 @@ fn swap_board_now(ctx: &mut EffectContext<'_>) {
 
     let mut entries: Vec<SwapEntry> = Vec::new();
     for player in sides {
-        for row in SWAP_ROWS {
-            for from in slots_of(player, *row) {
+        for row in BOTH_ROWS {
+            for from in slots_of(player, row) {
                 let cards = contents_of(ctx.state, &from);
                 if cards.is_empty() {
                     continue;

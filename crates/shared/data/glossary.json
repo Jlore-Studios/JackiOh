@@ -299,6 +299,15 @@
       "aliases": []
     },
     {
+      "id": "Disenchant",
+      "label": "Disenchant",
+      "rule": "In your main phase, drag it from your hand to your graveyard for its effect, at no mana. It stays there",
+      "section": "§6.1",
+      "aliases": [
+        "Disenchanted"
+      ]
+    },
+    {
       "id": "Starship Piece",
       "label": "Starship Piece",
       "rule": "When it dies, a copy of it fuses into your Dormant Starship, which is summoned first if you have none",
@@ -355,6 +364,17 @@
       "rule": "On the field and filling its zone, but out of play until it awakens: it can't attack, be attacked or be targeted, no effect reaches it, and its auras and triggers are off. An awakened card is never Dormant again",
       "section": "§6.1",
       "aliases": []
+    },
+    {
+      "id": "Rank",
+      "label": "Rank",
+      "rule": "While a ranked Field Spell stands, every card in a hand, a graveyard or on the field has a rank, 0 or more. Ranked Field Spells use it: they BOOST your Units, make the lower-ranked Unit lose a fight, or give each Unit its rank's bonus",
+      "section": "§6.1",
+      "aliases": [
+        "Ranks",
+        "ranks",
+        "rank"
+      ]
     },
     {
       "id": "Combat keyword",
@@ -537,6 +557,22 @@
       "aliases": [
         "Mighty"
       ]
+    },
+    {
+      "id": "Disciple",
+      "label": "Disciple",
+      "rule": "Helps its Heroic card become Mighty, or helps it further if it is already Mighty in your hand or on your field. \"Add X to your hand\" takes X from your deck or graveyard first",
+      "section": "§6.3",
+      "aliases": [
+        "Disciples"
+      ]
+    },
+    {
+      "id": "Once Per Game",
+      "label": "Once Per Game",
+      "rule": "This effect happens for you once a game, whichever copy makes it happen; later copies still play and do the rest of their text",
+      "section": "§6.3",
+      "aliases": []
     },
     {
       "id": "Recruit",
@@ -821,7 +857,8 @@
     "graveyard or exile",
     "Exile, deal",
     "choose one",
-    "Woozy counter"
+    "Woozy counter",
+    "Echoes of the Forgotten"
   ],
   "names": [
     "Heroic Power"

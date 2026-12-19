@@ -183,4 +183,39 @@ export const CARDS = [
   { card: "stinkyscapeplusplus-016", family: "robot", name: "Strip Miner mk5", set: "Stinkyscape++", type: "Unit", tags: ["Miner"], rarity: "Legendary" },
   // A mining machine, mk5, that cuts ice: the robot family's servo, as Miner mk5's.
   { card: "stinkyscapeplusplus-018", family: "robot", name: "Ice Miner mk5", set: "Stinkyscape++", type: "Unit", tags: ["Miner"], rarity: "Legendary" },
+  // ---- Vainglorious (#8012): derived ----
+  // A chaining horror, as Stinkyscape+'s Churnwalker: the monster's low lurch.
+  { card: "vainglorious-061", family: "monster", name: "Churnwalker", set: "Vainglorious", type: "Unit", tags: [], rarity: "Legendary" },
+  // A fusing machine that exiles the small: the robot family's servo.
+  { card: "vainglorious-080-6", family: "robot", name: "Fusatron-3000", set: "Vainglorious", type: "Unit", tags: ["Token"], rarity: "Mythic" },
+  // A 3/10 Beast that swallows Units under itself: the monster's low lurch.
+  { card: "vainglorious-035", family: "monster", name: "Grumpjaw", set: "Vainglorious", type: "Unit", tags: [], rarity: "Legendary" },
+  // A Beast that Tributes itself to maul and comes back from Dormancy: the monster's low lurch.
+  { card: "vainglorious-040", family: "monster", name: "Alpha", set: "Vainglorious", type: "Unit", tags: [], rarity: "Legendary" },
+  {
+    // A star that falls from the heavens, Holy: the hymn family's choir sings the vast, as Galaxy's.
+    card: "vainglorious-018-1", family: "hymn", name: "Fallen Star", set: "Vainglorious", type: "Unit", tags: ["Token"], rarity: "Legendary",
+    // A star falling: a high held note, then a stepped descent that lands on the tonic, in A lydian.
+    tune: { tonic: "A", mode: "lydian", bpm: 100, melody: [[7, 1], [5, 1], [4, 0.5], [2, 0.5], [1, 1], [0, 4]] },
+  },
+  // The captain of the guard, a Heroic Holy Unit that freezes what it strikes: the anthem family's brass band and snare.
+  { card: "vainglorious-044", family: "anthem", name: "Catherine", set: "Vainglorious", type: "Unit", tags: ["Heroic"], rarity: "Legendary" },
+  // #8015
+  // Disciple names no family: monster, a stalker's lurch.
+  { card: "vainglorious-097", family: "monster", name: "Deathstalker Dario", set: "Vainglorious", type: "Unit", tags: ["Disciple"], rarity: "Legendary" },
+  {
+    // Token names no family: heist, a scurrying mouse.
+    card: "vainglorious-097-1", family: "heist", name: "MOUSE", set: "Vainglorious", type: "Unit", tags: ["Token"], rarity: "Legendary",
+    tune: { tonic: "D", mode: "minor", bpm: 124, melody: [[0, 0.5], [2, 0.5], [0, 0.5], [2, 0.5], [4, 0.5], [2, 0.5], [4, 0.5], [5, 0.5], [4, 1], [-1, 0.5], [0, 2.5]] },
+  },
+  {
+    // Heroic names no family: anthem.
+    card: "vainglorious-106", family: "anthem", name: "Lyra", set: "Vainglorious", type: "Unit", tags: ["Heroic"], rarity: "Legendary",
+    tune: { tonic: "G", mode: "major", bpm: 108 },
+  },
+  // No tags: robot, a machine corporation.
+  { card: "vainglorious-109", family: "robot", name: "Super Evil GIGAcorp", set: "Vainglorious", type: "Unit", tags: [], rarity: "Legendary" },
+  // ---- Vainglorious (#8017): derived ----
+  // A frost giant, tribeless: the monster family (R5825000).
+  { card: "vainglorious-215-6", family: "monster", name: "Hrimthurr", set: "Vainglorious", type: "Unit", tags: ["Token"], rarity: "Legendary" },
 ];

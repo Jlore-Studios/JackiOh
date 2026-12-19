@@ -15182,3 +15182,177 @@ mod r6080000_player_lookup {
 
     both_stores!(r6080000_a_prefix_and_a_match_page_read_the_same_in_both_stores);
 }
+
+mod r7858000_bot_tokens {
+    //! SPEC §9.14 (migration 0117): a bot token is kept as its SHA-256 only, every ledger row a token's
+    //! transaction writes records it, and a ban revokes every live token, through both stores.
+
+    use super::*;
+    use jackioh_server::bot_api::store::BotToken;
+    use jackioh_server::bot_api::{mint_token, token_hash};
+    use jackioh_server::cli::moderate::ban_profile;
+    use jackioh_server::economy::store::{EconomyReason, InventoryGrant, InventoryItem};
+    use jackioh_shared::bot_api::BotScope;
+
+    fn token_row(id: &str, profile_id: &str, token: &str, revoked_at: Option<i64>) -> BotToken {
+        BotToken {
+            id: id.to_string(),
+            profile_id: profile_id.to_string(),
+            name: "runner".to_string(),
+            token_hash: token_hash(token),
+            scopes: vec![BotScope::AccountRead, BotScope::EconomyWrite],
+            created_at: 1_000,
+            expires_at: now_ms() + 86_400_000,
+            revoked_at,
+            last_used_at: None,
+            last_ip_hash: None,
+            standing: "probation".to_string(),
+        }
+    }
+
+    fn pack(profile_id: &str) -> InventoryGrant {
+        InventoryGrant {
+            profile_id: profile_id.to_string(),
+            item: InventoryItem::GlobalPack,
+            key: String::new(),
+            delta: 1,
+            reason: EconomyReason::Dev,
+            reference: None,
+            dev: true,
+            at: now_ms(),
+        }
+    }
+
+    async fn r7858000_a_minted_token_is_stored_as_its_sha256_only(harness: &StoreHarness) {
+        let profile = active_profile(harness, None).await;
+        let token = mint_token();
+        let id = "b0000000-0000-4000-8000-000000785800";
+        q!(harness, bot_tokens_insert(&token_row(id, &profile.id, &token, None)));
+        let found = must(q!(harness, bot_tokens_by_hash(&token_hash(&token))), "the token by its hash");
+        assert_eq!((found.id.as_str(), found.token_hash.len()), (id, 64), "{}", harness.name);
+        assert!(!format!("{found:?}").contains(&token), "{}: {found:?}", harness.name);
+        assert_eq!(q!(harness, bot_tokens_by_hash(&token_hash(&mint_token()))), None, "{}", harness.name);
+        assert_eq!(q!(harness, bot_tokens_list(&profile.id)), vec![found], "{}", harness.name);
+
+        q!(harness, t => async {
+            t.bot_tokens_stamp(id).await?;
+            t.economy_inventory_grant(&pack(&profile.id)).await
+        });
+        q!(harness, economy_inventory_grant(&pack(&profile.id)));
+        assert_eq!(
+            q!(harness, bot_tokens_ledger_rows(id)),
+            vec![("inventory_grants".to_string(), 1)],
+            "{}: only the stamped transaction's row",
+            harness.name
+        );
+
+        assert!(q!(harness, bot_tokens_revoke(&profile.id, id, 5_000)), "{}", harness.name);
+        assert!(q!(harness, bot_tokens_revoke(&profile.id, id, 6_000)), "{}", harness.name);
+        let other = active_profile(harness, None).await;
+        assert!(!q!(harness, bot_tokens_revoke(&other.id, id, 7_000)), "{}", harness.name);
+        assert!(!q!(harness, bot_tokens_revoke(&profile.id, "not-a-uuid", 7_000)), "{}", harness.name);
+        let listed = q!(harness, bot_tokens_list(&profile.id));
+        assert_eq!(listed[0].revoked_at, Some(5_000), "{}: the first revoke stands", harness.name);
+    }
+
+    async fn r7858004_banning_revokes_live_tokens(harness: &StoreHarness) {
+        let profile = active_profile(harness, None).await;
+        let live = "b0000000-0000-4000-8000-000000785801";
+        let revoked = "b0000000-0000-4000-8000-000000785802";
+        q!(harness, bot_tokens_insert(&token_row(live, &profile.id, &mint_token(), None)));
+        q!(harness, bot_tokens_insert(&token_row(revoked, &profile.id, &mint_token(), Some(5_000))));
+        ban_profile(&harness.db, &profile.id).await.expect("the ban lands");
+        let rows = q!(harness, bot_tokens_list(&profile.id));
+        let revoked_at = |id: &str| rows.iter().find(|row| row.id == id).and_then(|row| row.revoked_at);
+        assert!(revoked_at(live).is_some(), "{}: {rows:?}", harness.name);
+        assert_eq!(revoked_at(revoked), Some(5_000), "{}: an earlier revoke stands", harness.name);
+    }
+
+    both_stores!(r7858000_a_minted_token_is_stored_as_its_sha256_only, r7858004_banning_revokes_live_tokens);
+}
+
+mod r7859005_bot_conduct {
+    //! SPEC §9.14 (migration 0118): a bot seat's conduct in a match is one row per (match, home seat,
+    //! token); recording the same key again adds the counts and keeps the later time, through both stores.
+
+    use super::*;
+    use jackioh_server::bot_api::store::BotConductRow;
+
+    const TOKEN: &str = "b0000000-0000-4000-8000-000007859005";
+    const OTHER_TOKEN: &str = "b0000000-0000-4000-8000-000007859006";
+
+    fn conduct(
+        match_id: &str,
+        seat: PlayerId,
+        token_id: &str,
+        counts: [i32; 4],
+        recorded_at: i64,
+    ) -> BotConductRow {
+        let [refused, too_fast, expired, malformed] = counts;
+        BotConductRow {
+            match_id: match_id.to_string(),
+            seat,
+            token_id: token_id.to_string(),
+            refused,
+            too_fast,
+            expired,
+            malformed,
+            recorded_at,
+        }
+    }
+
+    async fn r7859005_bot_conduct_rows_round_trip(harness: &StoreHarness) {
+        let [p1, p2] = active_profiles::<2>(harness).await;
+        let (first, second) = (id(), id());
+        let now = harness.now();
+        q!(harness, matches_create(&match_row(&first, &p1.id, &p2.id, harness, now)));
+        q!(harness, matches_create(&match_row(&second, &p1.id, &p2.id, harness, now)));
+
+        q!(
+            harness,
+            bot_conduct_record(&[
+                conduct(&first, PlayerId::P1, TOKEN, [1, 0, 2, 0], 100),
+                conduct(&second, PlayerId::P2, TOKEN, [0, 3, 0, 1], 200),
+                conduct(&first, PlayerId::P2, OTHER_TOKEN, [5, 5, 5, 5], 300),
+            ])
+        );
+        // The same key again: the counts add and the later time stands, whichever order they come in.
+        q!(
+            harness,
+            bot_conduct_record(&[
+                conduct(&first, PlayerId::P1, TOKEN, [2, 1, 0, 4], 150),
+                conduct(&second, PlayerId::P1, TOKEN, [0, 0, 1, 0], 200),
+            ])
+        );
+        q!(harness, bot_conduct_record(&[conduct(&first, PlayerId::P1, TOKEN, [0, 0, 0, 1], 120)]));
+
+        let rows = q!(harness, bot_conduct_for_token(TOKEN));
+        assert_eq!(
+            rows,
+            vec![
+                conduct(&second, PlayerId::P1, TOKEN, [0, 0, 1, 0], 200),
+                conduct(&second, PlayerId::P2, TOKEN, [0, 3, 0, 1], 200),
+                conduct(&first, PlayerId::P1, TOKEN, [3, 1, 2, 5], 150),
+            ],
+            "{}: newest first, then by match and seat",
+            harness.name
+        );
+        assert_eq!(
+            q!(harness, bot_conduct_for_token(OTHER_TOKEN)),
+            vec![conduct(&first, PlayerId::P2, OTHER_TOKEN, [5, 5, 5, 5], 300)],
+            "{}",
+            harness.name
+        );
+        assert_eq!(q!(harness, bot_conduct_for_token("not-a-uuid")), Vec::new(), "{}", harness.name);
+
+        let unknown =
+            call!(harness, bot_conduct_record(&[conduct(&id(), PlayerId::P1, TOKEN, [1, 0, 0, 0], 400)]));
+        assert!(unknown.is_err(), "{}: a row names a match", harness.name);
+        let negative =
+            call!(harness, bot_conduct_record(&[conduct(&first, PlayerId::P2, TOKEN, [-1, 0, 0, 0], 400)]));
+        assert!(negative.is_err(), "{}: no count is negative", harness.name);
+        assert_eq!(q!(harness, bot_conduct_for_token(TOKEN)).len(), 3, "{}: neither wrote", harness.name);
+    }
+
+    both_stores!(r7859005_bot_conduct_rows_round_trip);
+}

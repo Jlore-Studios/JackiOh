@@ -21,4 +21,8 @@ lastElement?: CardElement,
  * cost paid, never below 0), logged only once a `reads_play_discounts` card is anywhere (hash kept,
  * R767000).
  */
-manaDiscounted?: number, };
+manaDiscounted?: number, 
+/**
+ * R7780006: kept by a `reads_play_before` play alone.
+ */
+playBeforeLast?: FaceUpRecord, };

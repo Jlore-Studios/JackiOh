@@ -644,13 +644,15 @@ describe("R639 the homescreen rotation", () => {
     expect(sets.has("?")).toBe(false);
   });
 
-  it("R1017002 across a long visit the fan deals and swaps only cards that print whole on a fan card, full art on or off", () => {
-    vi.useFakeTimers();
-    for (const [games, fullArt] of [
-      [0, true],
-      [ROTATION_MIN_GAMES, true],
-      [ROTATION_MIN_GAMES, false],
-    ] as const) {
+  // One visit a test: the three in one ran past vitest's 5 s default on a loaded runner.
+  for (const [games, setting] of [
+    [0, "on"],
+    [ROTATION_MIN_GAMES, "on"],
+    [ROTATION_MIN_GAMES, "off"],
+  ] as const) {
+    it(`R1017002 across a long visit the fan deals and swaps only cards that print whole on a fan card (${games} games, full art ${setting})`, () => {
+      const fullArt = setting === "on";
+      vi.useFakeTimers();
       withGames(games);
       writeCardSettings({ fullArt });
       const view = render(<LandingRoute random={seeded(17)} />);
@@ -659,7 +661,7 @@ describe("R639 the homescreen rotation", () => {
         for (const id of shownIds()) {
           const def = byId.get(id);
           expect(def, id).toBeDefined();
-          if (def !== undefined) expect(fitsTheFan(def, fullArt), `${id} with full art ${fullArt ? "on" : "off"}`).toBe(true);
+          if (def !== undefined) expect(fitsTheFan(def, fullArt), `${id} with full art ${setting}`).toBe(true);
         }
         act(() => {
           vi.advanceTimersByTime(ROTATION_INTERVAL_MS);
@@ -667,9 +669,9 @@ describe("R639 the homescreen rotation", () => {
       }
       view.unmount();
       dropPlayerStatsCache();
-    }
-    writeCardSettings({ ...CARD_SETTINGS_DEFAULTS });
-  });
+      writeCardSettings({ ...CARD_SETTINGS_DEFAULTS });
+    });
+  }
 
   it("R639 the hand holds still under reduced motion, while a pointer or focus is on it, and while a card is open", async () => {
     vi.useFakeTimers();

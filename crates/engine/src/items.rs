@@ -15,7 +15,7 @@ pub fn percent_of(amount: i32, percent: i32) -> i32 {
 }
 
 /// Each acting card of `player`'s declared number for a flag (R386).
-fn declared_flags(
+pub(crate) fn declared_flags(
     state: &GameState,
     player: PlayerId,
     pick: fn(&crate::script::StaticFlags) -> Option<i32>,
@@ -329,7 +329,7 @@ pub fn enemies_in_path(state: &GameState, unit: &CardInstance) -> Vec<DamageTarg
     let enemy = crate::wire::opponent_of(unit.controller);
     let mut out = Vec::new();
     for lane in crate::giga::lanes_of(unit) {
-        for row in [crate::wire::Row::Units, crate::wire::Row::Backrow] {
+        for row in crate::zones::BOTH_ROWS {
             let slot = crate::zones::ZoneSlot {
                 player: enemy,
                 row,

@@ -57,6 +57,7 @@ function RobloxIdentity({ username, displayName, avatarUrl }: { username: string
           width={LINKED_ROBLOX_AVATAR_PX}
           height={LINKED_ROBLOX_AVATAR_PX}
           data-testid={linkedTestid.avatar}
+          draggable={false}
           onError={() => {
             setFailed(true);
           }}

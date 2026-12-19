@@ -207,6 +207,7 @@ function TwoStepPanel({ token }: { token: string }): ReactElement {
               data-testid={twoStepTestid.qr}
               src={phase.enrolment.qrCode}
               alt={t("QR code for your authenticator app")}
+              draggable={false}
             />
           ) : null}
           <p>

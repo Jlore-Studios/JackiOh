@@ -11,6 +11,7 @@ import { claimsOf } from "../auth/claims.ts";
 import { challengeForRequest, forgetVerifier, storedVerifiers, type PkceChallenge, type PkceFlow } from "../auth/pkce.ts";
 import { formatNumber } from "../i18n/i18n.ts";
 import { ApiRequestError, apiRequest } from "./api.ts";
+import { fetchWithTimeout } from "./fetchWithTimeout.ts";
 import { paths, stripTrailingSlashes } from "./navigate.ts";
 import {
   forgetPendingAddresses,
@@ -426,43 +427,42 @@ type ProviderRequest = {
   keepalive?: boolean;
 };
 
-/** No provider text; bounded even when a fetch ignores abort. */
+/**
+ * No provider text; headers and body share the helper's one wait, so a stall mid-body rejects at the
+ * overall timeout instead of resolving with no body. A body that arrives truncated throws
+ * `AuthError("network")`; a missing body stays null so the status still classifies.
+ */
 async function send(config: AuthConfig, request: ProviderRequest): Promise<{ status: number; json: unknown }> {
   const headers: Record<string, string> = {
     apikey: config.publishableKey,
     Authorization: `Bearer ${request.bearer ?? config.publishableKey}`,
   };
-  const controller = new AbortController();
-  const init: RequestInit = { method: request.method, headers, signal: controller.signal };
+  const init: RequestInit = { method: request.method, headers };
   if (request.body !== undefined) {
     headers["Content-Type"] = "application/json";
     init.body = JSON.stringify(request.body);
   }
   if (request.keepalive === true) init.keepalive = true;
 
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  const timedOut = new Promise<never>((_resolve, reject) => {
-    timer = setTimeout(() => {
-      controller.abort();
-      reject(new AuthError("network"));
-    }, AUTH_PROVIDER_TIMEOUT_SECONDS * 1000);
-  });
+  let status: number;
+  let text: string;
   try {
-    let response: Response;
-    try {
-      response = await Promise.race([fetch(`${config.url}${request.path}`, init), timedOut]);
-    } catch {
-      throw new AuthError("network");
-    }
-    let json: unknown = null;
-    try {
-      json = await Promise.race([response.json() as Promise<unknown>, timedOut]);
-    } catch {
-      // Ignore malformed or stalled bodies; status still classifies.
-    }
-    return { status: response.status, json };
-  } finally {
-    clearTimeout(timer);
+    const fetched = await fetchWithTimeout(
+      `${config.url}${request.path}`,
+      init,
+      AUTH_PROVIDER_TIMEOUT_SECONDS * 1000,
+      (answer) => answer.text(),
+    );
+    status = fetched.response.status;
+    text = fetched.body;
+  } catch {
+    throw new AuthError("network");
+  }
+  if (text.length === 0) return { status, json: null };
+  try {
+    return { status, json: JSON.parse(text) as unknown };
+  } catch {
+    throw new AuthError("network");
   }
 }
 

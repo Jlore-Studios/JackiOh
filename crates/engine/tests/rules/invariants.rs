@@ -3742,6 +3742,76 @@ mod i19 {
         only(&i19(&lane, &events, &slashed), &middle, &["exiled"]);
     }
 
+    /// R7905000: a hole swallowing Dormant piles exiles one as the state check opens it and at a pull, and
+    /// steps another a lane closer; I19 allows all of it.
+    #[test]
+    fn r7905000_i19_allows_the_hole_exiling_and_pulling_a_dormant_pile() {
+        let mut s = board("p1", json!([]), json!([]), json!([]), json!([]));
+        let in_lane = put_dormant(s.state_mut(), "fx-21", unit_slot(P2, 3));
+        let beside = put_dormant(s.state_mut(), "fx-21", unit_slot(P2, 4));
+        let far = put_dormant(s.state_mut(), "fx-21", unit_slot(P2, 1));
+        s.state_mut().black_hole = Some(jackioh_engine::geometry::BlackHole {
+            swallows_dormant: Some(true),
+            ..jackioh_engine::geometry::BlackHole::new(3, None)
+        });
+        let found = i19_of(&mut s, |s| {
+            s.end_turn();
+        });
+        assert_eq!(found, Vec::<String>::new());
+        for id in [&in_lane, &beside] {
+            assert!(
+                s.state().players[P2].exile.iter().any(|card| &card.id == id),
+                "{id}"
+            );
+        }
+        let stepped = find_instance(s.state(), &far).expect("on the field");
+        assert_eq!(
+            stepped.zone,
+            Zone::Field {
+                player: P2,
+                row: Row::Units,
+                lane: 2
+            }
+        );
+        assert!(stepped.slumber.is_some(), "still Dormant");
+    }
+
+    /// R7905000: I19 allows a Dormant card's `exiled` only under the hole's own game step.
+    #[test]
+    fn r7905000_i19_still_flags_an_exile_of_a_dormant_card_outside_the_hole_span() {
+        let (before, id, swept, exiled) = swept_board("r7905000-span");
+        let hole = RunSpan::game(0..exiled.len(), GameStep::BlackHole);
+        let checked = RunSpan::game(0..exiled.len(), GameStep::StateCheck);
+        assert_eq!(i19_in(&before, &exiled, &swept, &[hole]), Vec::<String>::new());
+        // The state check's step opens before the hole's and holds it: the innermost names the run.
+        let turn_ended: GameEvent =
+            json_as(json!({ "type": "turnEnded", "player": "p1", "turn": 1, "unspentMana": 0 }));
+        let nested: Vec<GameEvent> = std::iter::once(turn_ended)
+            .chain(exiled.iter().cloned())
+            .collect();
+        let spans = [
+            RunSpan::game(0..nested.len(), GameStep::StateCheck),
+            RunSpan::game(1..nested.len(), GameStep::BlackHole),
+        ];
+        assert_eq!(
+            i19_in(&before, &nested, &swept, &spans),
+            Vec::<String>::new(),
+            "the hole's step nested in the state check's"
+        );
+        only(
+            &i19_in(&before, &exiled, &swept, &[checked]),
+            &id,
+            &["exiled", "no card"],
+        );
+        only(&i19(&before, &exiled, &swept), &id, &["exiled", "no card"]);
+        let other = [by_card(0..exiled.len(), "i19-other", "fx-1")];
+        only(
+            &i19_in(&before, &exiled, &swept, &other),
+            &id,
+            &["exiled", "in fx-1's run"],
+        );
+    }
+
     /// `dormant_board`, then p1 exiles p2's board (S+ #79's `exile_board`).
     fn swept_board(seed: &str) -> (GameState, String, GameState, Vec<GameEvent>) {
         let (before, id) = dormant_board(seed);
@@ -7215,6 +7285,7 @@ mod i22 {
 mod i23 {
     use super::*;
     use jackioh_engine::effects;
+    use jackioh_engine::effects::lanes::BULWARK_KEY;
     use jackioh_engine::subsystems::unit_text::UNIT_TEXT_KEY;
     use jackioh_engine::testkit::seams::{
         GameStep, RunCard, RunSpan, RunStream, close_stream, open_stream, push_stream, start_run_record,
@@ -7488,6 +7559,49 @@ mod i23 {
                 );
             }
         }
+    }
+
+    #[test]
+    fn r7770011_i23_a_bulwark_giving_the_text_back_is_no_record_change() {
+        let mut before = playing("r7770011-i23");
+        let id = put_at(&mut before, PLAIN, unit_slot(P2, 1)).id;
+        let before = granted(&before, &id, Keyword::Immutable);
+        let before = edited(&before, &id, |card| {
+            card.vanilla = true;
+            card.memory.insert(BULWARK_KEY.to_string(), json!(true));
+        });
+        let faded = edited(&before, &id, |card| {
+            card.vanilla = false;
+            card.memory.shift_remove(BULWARK_KEY);
+        });
+        assert_eq!(i23(&before, &[], &faded), Vec::<String>::new());
+        let unmarked = edited(&before, &id, |card| card.vanilla = false);
+        only(
+            &i23(&before, &[], &unmarked),
+            &id,
+            &["I23 Immutable record changed", "vanilla"],
+        );
+    }
+
+    #[test]
+    fn r7770012_i23_a_timed_grant_lapsing_in_the_step_unjudges_its_card_though_it_ends_immutable() {
+        let mut state = playing("r7770012-i23");
+        let id = put_at(&mut state, PLAIN, unit_slot(P1, 1)).id;
+        let turns = state.players[P1].turns_started;
+        let before = edited(&state, &id, |card| {
+            card.timed_buffs = Some(vec![jackioh_engine::TimedBuff {
+                player: P1,
+                until_turns_started: turns + 1,
+                attack: 0,
+                keywords: vec![Keyword::Indestructible],
+            }]);
+        });
+        let hit = [degraded(&id, PLAIN)];
+        let mut lapsed = granted(&before, &id, Keyword::Immutable);
+        lapsed.players[P1].turns_started = turns + 1;
+        assert_eq!(i23(&before, &hit, &lapsed), Vec::<String>::new());
+        let held = granted(&before, &id, Keyword::Immutable);
+        only(&i23(&before, &hit, &held), &id, &["I23", "degraded"]);
     }
 
     #[test]
@@ -8633,7 +8747,8 @@ mod i25_hole_plays {
     }
 }
 
-/// I26 (R3554000, R4524000): a settled board holds no live card in an open hole's lane; a Dormant pile stays.
+/// I26 (R3554000, R4524000, R7905000): a settled board holds no live card in an open hole's lane; a Dormant
+/// pile stays unless the hole swallows them.
 mod i26_hole_standing {
     use super::*;
     use jackioh_engine::geometry::BlackHole;
@@ -8693,6 +8808,23 @@ mod i26_hole_standing {
         let id = put_at(&mut state, "fx-1", unit_slot(P1, 2)).id;
         find_instance_mut(&mut state, &id).expect("the unit").giga = Some(true);
         only(&i26(&state), &id, &["I26", "lane 3"]);
+    }
+
+    #[test]
+    fn r7905000_i26_flags_a_dormant_pile_standing_under_a_swallowing_hole() {
+        let mut state = hole_state("r7905000-i26");
+        let id = put_at(&mut state, "fx-1", unit_slot(P1, 3)).id;
+        find_instance_mut(&mut state, &id).expect("the unit").slumber = Some(Slumber { turns: None });
+        assert_eq!(
+            i26(&state),
+            Vec::<String>::new(),
+            "a hole without the flag passes it by"
+        );
+        state.black_hole = Some(BlackHole {
+            swallows_dormant: Some(true),
+            ..BlackHole::new(3, None)
+        });
+        only(&i26(&state), &id, &["I26", "lane 3", "R7905000"]);
     }
 
     #[test]
@@ -8982,6 +9114,42 @@ mod i29_lying_cards {
         );
         let found = lying_listing_findings(&state, P1, &[attack(&lying, &beside)]);
         only(&found, &lying, &["I29", "attacker"]);
+    }
+
+    #[test]
+    fn i29_i14_s_branches_judge_a_lying_card() {
+        let (state, lying, under, _) = board("i29-branch");
+        let mine = state.players[P1].units[1].as_ref().expect("a unit")[0].id.clone();
+        let on_branch = |planted: Vec<GameEvent>| {
+            let branch = |state: &GameState, action: &Action| -> ReduceResult {
+                let mut result = reduce(state, action);
+                result.events.extend(planted.iter().cloned());
+                result
+            };
+            listed_refused(&state, P1, &[ActionBody::EndTurn], branch)
+                .into_iter()
+                .filter(|finding| finding.contains("I29"))
+                .collect::<Vec<String>>()
+        };
+        let switched = GameEvent::PositionSwitched {
+            instance_id: lying.clone(),
+            position: Position::Def,
+        };
+        let found = on_branch(vec![declared(&mine, &lying), hit(&lying, true), switched]);
+        assert_eq!(found.len(), 3, "{found:?}");
+        for (finding, kind) in found.iter().zip([
+            "is named in an attack",
+            "takes combat damage",
+            "switches position",
+        ]) {
+            assert!(finding.starts_with("I14 branch:"), "{finding}");
+            for want in [lying.as_str(), "unit zone 2", "R4665000", kind] {
+                assert!(finding.contains(want), "{finding}");
+            }
+        }
+        assert_eq!(on_branch(Vec::new()), Vec::<String>::new());
+        assert_eq!(on_branch(vec![hit(&lying, false)]), Vec::<String>::new());
+        assert_eq!(on_branch(vec![hit(&under, true)]), Vec::<String>::new());
     }
 
     #[test]
@@ -9430,6 +9598,48 @@ mod duos_i14 {
     }
 
     #[test]
+    fn r7358000_i29_runs_on_a_duos_branch() {
+        let mut state = round_one("r7358000-i29", DUOS_HUMAN_TEAM);
+        put_at(&mut state.duels[1], "fx-1", unit_slot(P2, 1));
+        let lying = stack_on(&mut state.duels[1], "stand-in (2) Field Spell", unit_slot(P2, 1));
+        lie_down(&mut state.duels[1], &lying);
+        let attacker = put_at(&mut state.duels[1], "fx-1", unit_slot(P1, 1)).id;
+        let declared = GameEvent::AttackDeclared {
+            attacker_id: attacker,
+            target_id: lying.clone(),
+            forced: false,
+            instead_of: None,
+        };
+        let branch = |state: &DuosState, action: &DuosAction| -> DuosReduceResult {
+            let mut result = duos_reduce(state, action);
+            result.events.push(DuosEvent::Duel {
+                duel: 1,
+                event: declared.clone(),
+            });
+            result
+        };
+        let found: Vec<String> =
+            duos_listed_refused(&state, DuosSeat::A1, &[DuosActionBody::Concede], branch)
+                .into_iter()
+                .filter(|finding| finding.contains("I29"))
+                .collect();
+        assert_eq!(found.len(), 1, "{found:?}");
+        assert!(
+            found[0].starts_with("duel 1: I14 branch: after a1 sent"),
+            "{}",
+            found[0]
+        );
+        assert!(found[0].contains("is named in an attack"), "{}", found[0]);
+        assert!(found[0].contains(&lying), "{}", found[0]);
+        let clean: Vec<String> = create_duos_invariant_monitor(&state)
+            .listed(&state, duos_reduce)
+            .into_iter()
+            .filter(|finding| finding.contains("I29"))
+            .collect();
+        assert_eq!(clean, Vec::<String>::new());
+    }
+
+    #[test]
     fn i22_runs_on_duos_i14_branches() {
         let mut state = round_one("i22-duos-branch", DUOS_HUMAN_TEAM);
         let dormant = put_at(&mut state.duels[1], "fx-1", unit_slot(P2, 1));
@@ -9469,5 +9679,646 @@ mod duos_i14 {
                 .filter(|finding| finding.contains("I22"))
                 .collect();
         assert_eq!(clean, Vec::<String>::new());
+    }
+}
+
+/// I14 branch listing (#8197): a branch result's own listing is held to I13, I15, I25, I27 and the I29
+/// listing half, for 1v1 and per changed duel.
+mod i14_branch_listing {
+    use super::*;
+    use jackioh_engine::geometry::BlackHole;
+
+    use crate::rules::fixtures::combat::plain;
+    use crate::rules::fixtures::field::{flush, playing as field_playing, tower};
+    use crate::rules::fixtures::harness::in_hand;
+
+    fn carrier_hole_state(seed: &str) -> (GameState, String) {
+        let mut state = field_playing(seed);
+        put_at(&mut state, &tower.id, back_slot(P1, 3));
+        let cards = in_hand(&mut state, &plain.id, P1, 1);
+        let card = cards.into_iter().next().expect("plain in hand");
+        flush(&mut state, P1, 10);
+        // Sanity: the carrier play is listed while the lane is open.
+        let legal = legal_actions(&state, P1);
+        assert!(
+            legal.iter().any(
+                |body| matches!(body, ActionBody::Play { instance_id, zone: Some(zone), .. }
+                if instance_id == &card.id && zone.row == Row::Backrow && zone.lane == 3)
+            ),
+            "carrier play listed: {legal:?}"
+        );
+        assert_eq!(hole_play_findings(&state, P1, &legal), Vec::<String>::new());
+        (state, card.id)
+    }
+
+    #[test]
+    fn i14_branch_lists_a_play_into_an_open_hole() {
+        let (state, card_id) = carrier_hole_state("i14-hole-branch");
+        let branch = |state: &GameState, action: &Action| -> ReduceResult {
+            let mut result = reduce(state, action);
+            result.state.black_hole = Some(BlackHole::new(3, None));
+            // Keep the actor to act so its carrier play stays listed on the branch.
+            result.state.active = P1;
+            result
+        };
+        let found: Vec<String> = listed_refused(&state, P1, &[ActionBody::EndTurn], branch)
+            .into_iter()
+            .filter(|finding| finding.contains("I25"))
+            .collect();
+        assert!(!found.is_empty(), "{found:?}");
+        assert!(
+            found.iter().any(|finding| finding.contains(&card_id)),
+            "{found:?}"
+        );
+        for finding in &found {
+            assert!(finding.starts_with("I14 branch:"), "{finding}");
+            assert!(finding.contains("I25 play into the hole"), "{finding}");
+            assert!(finding.contains("R3554000"), "{finding}");
+            assert!(finding.contains("endTurn"), "{finding}");
+            assert!(finding.contains("backrow lane 3"), "{finding}");
+        }
+        // The branch result's own listing reports it directly.
+        let mut after = reduce(&state, &Action::new(ActionBody::EndTurn, P1, I14_NONCE)).state;
+        after.black_hole = Some(BlackHole::new(3, None));
+        after.active = P1;
+        let direct = branch_listing_findings(&after)
+            .into_iter()
+            .filter(|finding| finding.contains("I25"))
+            .collect::<Vec<_>>();
+        assert!(!direct.is_empty(), "{direct:?}");
+        assert!(
+            direct.iter().any(|finding| finding.contains(&card_id)),
+            "{direct:?}"
+        );
+        // Without the hole the branch is clean for I25.
+        let clean: Vec<String> = listed_refused(&state, P1, &[ActionBody::EndTurn], reduce)
+            .into_iter()
+            .filter(|finding| finding.contains("I25"))
+            .collect();
+        assert_eq!(clean, Vec::<String>::new());
+    }
+
+    #[test]
+    fn i14_branch_lists_a_play_into_the_void_lane() {
+        let (mut state, card_id) = carrier_hole_state("i14-void-branch");
+        state.black_hole = None;
+        let branch = |state: &GameState, action: &Action| -> ReduceResult {
+            let mut result = reduce(state, action);
+            result.state.slashed_lane = Some(3);
+            result.state.active = P1;
+            result
+        };
+        let found: Vec<String> = listed_refused(&state, P1, &[ActionBody::EndTurn], branch)
+            .into_iter()
+            .filter(|finding| finding.contains("I27"))
+            .collect();
+        assert!(!found.is_empty(), "{found:?}");
+        assert!(
+            found.iter().any(|finding| finding.contains(&card_id)),
+            "{found:?}"
+        );
+        for finding in &found {
+            assert!(finding.starts_with("I14 branch:"), "{finding}");
+            assert!(finding.contains("I27 play into the void"), "{finding}");
+            assert!(finding.contains("R3554002"), "{finding}");
+            assert!(finding.contains("endTurn"), "{finding}");
+        }
+        let mut after = reduce(&state, &Action::new(ActionBody::EndTurn, P1, I14_NONCE)).state;
+        after.slashed_lane = Some(3);
+        after.active = P1;
+        let direct = branch_listing_findings(&after)
+            .into_iter()
+            .filter(|finding| finding.contains("I27"))
+            .collect::<Vec<_>>();
+        assert!(!direct.is_empty(), "{direct:?}");
+        let clean: Vec<String> = listed_refused(&state, P1, &[ActionBody::EndTurn], reduce)
+            .into_iter()
+            .filter(|finding| finding.contains("I27"))
+            .collect();
+        assert_eq!(clean, Vec::<String>::new());
+    }
+
+    /// A lying card the branch makes a Unit (`became`) is listed as an attacker/target but flagged as
+    /// lying (R4665000): `lying_cards` reads the printed type while `active_units_of` reads `became`.
+    fn lying_branch_state(seed: &str) -> (GameState, String) {
+        let mut state = playing(seed);
+        put_at(&mut state, "fx-1", unit_slot(P1, 1));
+        put_at(&mut state, "fx-1", unit_slot(P2, 2));
+        let lying = stack_on(&mut state, "stand-in (2) Field Spell", unit_slot(P2, 2));
+        lie_down(&mut state, &lying);
+        (state, lying)
+    }
+
+    #[test]
+    fn i14_branch_offers_a_lying_card_as_an_attacker_or_target() {
+        use jackioh_engine::wire::CardType;
+        let (state, lying) = lying_branch_state("i14-lying-branch");
+        // Clean while the card lies: no attack on it is listed.
+        let legal = legal_actions(&state, P1);
+        assert!(
+            !legal.iter().any(
+                |body| matches!(body, ActionBody::Attack { attacker_id, target_id }
+                if attacker_id == &lying || target_id == &lying)
+            ),
+            "lying card unlisted while lying: {legal:?}"
+        );
+        assert_eq!(lying_listing_findings(&state, P1, &legal), Vec::<String>::new());
+        let branch = |state: &GameState, action: &Action| -> ReduceResult {
+            let mut result = reduce(state, action);
+            if let Some(card) = find_instance_mut(&mut result.state, &lying) {
+                card.became = Some(CardType::Unit);
+            }
+            result.state.active = P1;
+            result
+        };
+        let found: Vec<String> = listed_refused(&state, P1, &[ActionBody::EndTurn], branch)
+            .into_iter()
+            .filter(|finding| finding.contains("I29 listed attack"))
+            .collect();
+        assert!(!found.is_empty(), "{found:?}");
+        assert!(found.iter().any(|finding| finding.contains(&lying)), "{found:?}");
+        for finding in &found {
+            assert!(finding.starts_with("I14 branch:"), "{finding}");
+            assert!(finding.contains("R4665000"), "{finding}");
+            assert!(finding.contains("endTurn"), "{finding}");
+        }
+        // Directly: the became card is listed but lying.
+        let mut after = reduce(&state, &Action::new(ActionBody::EndTurn, P1, I14_NONCE)).state;
+        if let Some(card) = find_instance_mut(&mut after, &lying) {
+            card.became = Some(CardType::Unit);
+        }
+        after.active = P1;
+        let direct = branch_listing_findings(&after)
+            .into_iter()
+            .filter(|finding| finding.contains("I29 listed attack"))
+            .collect::<Vec<_>>();
+        assert!(!direct.is_empty(), "{direct:?}");
+        let clean: Vec<String> = listed_refused(&state, P1, &[ActionBody::EndTurn], reduce)
+            .into_iter()
+            .filter(|finding| finding.contains("I29 listed attack"))
+            .collect();
+        assert_eq!(clean, Vec::<String>::new());
+    }
+
+    fn clear_play_reasons(view: &mut PlayerView) {
+        if let HandView::Cards(cards) = &mut view.you.hand {
+            for card in cards.iter_mut() {
+                card.play_reason = None;
+            }
+        }
+        for card in view.you.graveyard.iter_mut() {
+            card.play_reason = None;
+        }
+    }
+
+    fn stray_play_reason(view: &mut PlayerView) {
+        let first = if let HandView::Cards(cards) = &mut view.you.hand {
+            cards.first_mut()
+        } else {
+            None
+        };
+        if let Some(card) = first {
+            card.play_reason = Some("stray reason".to_string());
+        }
+    }
+
+    fn inject_usable_activation(view: &mut PlayerView) {
+        let fake = ActivationView {
+            ability: "fake-ability".to_string(),
+            label: "Fake".to_string(),
+            uses_left: None,
+            usable: true,
+            reason: None,
+            cooldown_turns_left: None,
+            durability_left: None,
+            printed_on: None,
+        };
+        if let Some(unit) = view
+            .you
+            .units
+            .iter_mut()
+            .flatten()
+            .chain(view.opponent.units.iter_mut().flatten())
+            .next()
+        {
+            match &mut unit.activations {
+                Some(list) => list.push(fake),
+                None => unit.activations = Some(vec![fake]),
+            }
+            return;
+        }
+        if let Some(activations) = view
+            .you
+            .backrow
+            .iter_mut()
+            .flatten()
+            .chain(view.opponent.backrow.iter_mut().flatten())
+            .find_map(|back| match back {
+                BackrowView::Public(card) => Some(&mut card.activations),
+                BackrowView::FaceDown(_) => None,
+            })
+        {
+            match activations {
+                Some(list) => list.push(fake),
+                None => *activations = Some(vec![fake]),
+            }
+        }
+    }
+
+    #[test]
+    fn i14_branch_flags_a_silent_play_reason() {
+        // No mana, so no hand play is listed and every hand card carries a reason; clearing
+        // those reasons plants a silent card (R979000) a correct engine never lists.
+        let mut state = playing("i14-silent-reason");
+        state.players[P1].mana.current = 0;
+        state.players[P2].mana.current = 0;
+        let legal = legal_actions(&state, P1);
+        assert!(
+            !legal.iter().any(|body| matches!(body, ActionBody::Play { .. })),
+            "no plays at 0 mana: {legal:?}"
+        );
+        let view = view_for(&state, P1);
+        assert!(
+            play_reason_violations(&state, P1, &view, &legal).is_empty(),
+            "clean before tampering"
+        );
+        let branch = |state: &GameState, action: &Action| -> ReduceResult {
+            let mut result = reduce(state, action);
+            result.state.active = P1;
+            result
+        };
+        let _hold = hold_branch_view_tamper(clear_play_reasons);
+        let found: Vec<String> = listed_refused(&state, P1, &[ActionBody::EndTurn], branch)
+            .into_iter()
+            .filter(|finding| finding.contains("I13"))
+            .collect();
+        assert!(!found.is_empty(), "{found:?}");
+        for finding in &found {
+            assert!(finding.starts_with("I14 branch:"), "{finding}");
+            assert!(finding.contains("I13 silent card"), "{finding}");
+            assert!(finding.contains("R979000"), "{finding}");
+        }
+    }
+
+    #[test]
+    fn i14_branch_flags_a_stray_play_reason() {
+        let mut state = playing("i14-stray-reason");
+        state.players[P1].mana.current = 10;
+        state.players[P1].mana.max = 10;
+        let legal = legal_actions(&state, P1);
+        assert!(
+            legal.iter().any(|body| matches!(body, ActionBody::Play { .. })),
+            "a play is listed at 10 mana: {legal:?}"
+        );
+        let _hold = hold_branch_view_tamper(stray_play_reason);
+        let branch = |state: &GameState, action: &Action| -> ReduceResult {
+            let mut result = reduce(state, action);
+            result.state.active = P1;
+            result
+        };
+        let found: Vec<String> = listed_refused(&state, P1, &[ActionBody::EndTurn], branch)
+            .into_iter()
+            .filter(|finding| finding.contains("I13 stray reason"))
+            .collect();
+        assert!(!found.is_empty(), "{found:?}");
+        for finding in &found {
+            assert!(finding.starts_with("I14 branch:"), "{finding}");
+            assert!(finding.contains("R979000"), "{finding}");
+        }
+    }
+
+    #[test]
+    fn i14_branch_flags_a_stray_activation_reason() {
+        let mut state = playing("i14-stray-activation");
+        put_at(&mut state, "fx-1", unit_slot(P1, 1));
+        let _hold = hold_branch_view_tamper(inject_usable_activation);
+        let branch = |state: &GameState, action: &Action| -> ReduceResult {
+            let mut result = reduce(state, action);
+            result.state.active = P1;
+            result
+        };
+        let found: Vec<String> = listed_refused(&state, P1, &[ActionBody::EndTurn], branch)
+            .into_iter()
+            .filter(|finding| finding.contains("I15"))
+            .collect();
+        assert!(!found.is_empty(), "{found:?}");
+        for finding in &found {
+            assert!(finding.starts_with("I14 branch:"), "{finding}");
+            assert!(finding.contains("fake-ability"), "{finding}");
+            assert!(finding.contains("R384"), "{finding}");
+        }
+    }
+
+    // Duos: each duel a branch changes is held to the same branch listing in its own name.
+    mod duos_branches {
+        use super::super::*;
+        use super::{clear_play_reasons, inject_usable_activation, stray_play_reason};
+        use crate::rules::fixtures::catalog::vanilla_catalog;
+        use crate::rules::fixtures::field::{FIELD_SCRIPTS, tower};
+        use crate::rules::fixtures::harness::in_hand;
+
+        fn decks() -> DuosDecks {
+            DuosDecks {
+                a1: vanilla_deck(DECK_SIZE, 1),
+                a2: vanilla_deck(DECK_SIZE, 2 * DECK_SIZE + 1),
+                b1: vanilla_deck(DECK_SIZE, DECK_SIZE + 1),
+                b2: vanilla_deck(DECK_SIZE, 3 * DECK_SIZE + 1),
+            }
+        }
+
+        fn register_with_tower() {
+            let mut defs = vanilla_catalog(4 * DECK_SIZE, 1);
+            defs.insert(tower.id.clone(), tower.clone());
+            register_catalog(defs);
+            let mut scripts = IndexMap::new();
+            if let Some(script) = FIELD_SCRIPTS.get(&tower.id) {
+                scripts.insert(tower.id.clone(), script.clone());
+            }
+            register_scripts(scripts);
+        }
+
+        fn round_one_with_tower(seed: &str) -> DuosState {
+            register_with_tower();
+            duos_scenario(
+                seed,
+                decks(),
+                Some(PerTeam {
+                    a: DUOS_HUMAN_TEAM,
+                    b: DUOS_HUMAN_TEAM,
+                }),
+            )
+        }
+
+        fn round_one_vanilla(seed: &str) -> DuosState {
+            register_catalog(vanilla_catalog(4 * DECK_SIZE, 1));
+            register_scripts(IndexMap::new());
+            duos_scenario(
+                seed,
+                decks(),
+                Some(PerTeam {
+                    a: DUOS_HUMAN_TEAM,
+                    b: DUOS_HUMAN_TEAM,
+                }),
+            )
+        }
+
+        const CONCEDE: &str = r#"{"kind":"concede"}"#;
+
+        #[test]
+        fn duos_branch_lists_a_play_into_an_open_hole_per_changed_duel() {
+            let mut state = round_one_with_tower("i14-duos-hole");
+            put_at(&mut state.duels[1], &tower.id, back_slot(P1, 3));
+            let cards = in_hand(&mut state.duels[1], "fx-1", P1, 1);
+            let card_id = cards.into_iter().next().expect("fx-1 in hand").id;
+            state.duels[1].players[P1].mana.current = 10;
+            state.duels[1].players[P1].mana.max = 10;
+            let branch = |state: &DuosState, action: &DuosAction| -> DuosReduceResult {
+                let mut result = duos_reduce(state, action);
+                result.state.duels[1].black_hole = Some(jackioh_engine::geometry::BlackHole::new(3, None));
+                result.state.duels[1].active = P1;
+                result
+            };
+            let found: Vec<String> =
+                duos_listed_refused(&state, DuosSeat::A1, &[DuosActionBody::Concede], branch)
+                    .into_iter()
+                    .filter(|finding| finding.contains("I25"))
+                    .collect();
+            assert!(!found.is_empty(), "{found:?}");
+            assert!(
+                found.iter().any(|finding| finding.contains(&card_id)),
+                "{found:?}"
+            );
+            for finding in &found {
+                assert!(
+                    finding.starts_with("duel 1: I14 branch: after a1 sent"),
+                    "{finding}"
+                );
+                assert!(finding.contains("I25 play into the hole"), "{finding}");
+                assert!(finding.contains("R3554000"), "{finding}");
+                assert!(finding.contains(CONCEDE), "{finding}");
+            }
+            let clean: Vec<String> =
+                duos_listed_refused(&state, DuosSeat::A1, &[DuosActionBody::Concede], duos_reduce)
+                    .into_iter()
+                    .filter(|finding| finding.contains("I25"))
+                    .collect();
+            assert_eq!(clean, Vec::<String>::new());
+        }
+
+        #[test]
+        fn duos_branch_lists_a_play_into_the_void_lane_per_changed_duel() {
+            let mut state = round_one_with_tower("i14-duos-void");
+            put_at(&mut state.duels[1], &tower.id, back_slot(P1, 3));
+            let cards = in_hand(&mut state.duels[1], "fx-1", P1, 1);
+            let card_id = cards.into_iter().next().expect("fx-1 in hand").id;
+            state.duels[1].players[P1].mana.current = 10;
+            state.duels[1].players[P1].mana.max = 10;
+            let branch = |state: &DuosState, action: &DuosAction| -> DuosReduceResult {
+                let mut result = duos_reduce(state, action);
+                result.state.duels[1].slashed_lane = Some(3);
+                result.state.duels[1].active = P1;
+                result
+            };
+            let found: Vec<String> =
+                duos_listed_refused(&state, DuosSeat::A1, &[DuosActionBody::Concede], branch)
+                    .into_iter()
+                    .filter(|finding| finding.contains("I27"))
+                    .collect();
+            assert!(!found.is_empty(), "{found:?}");
+            assert!(
+                found.iter().any(|finding| finding.contains(&card_id)),
+                "{found:?}"
+            );
+            for finding in &found {
+                assert!(
+                    finding.starts_with("duel 1: I14 branch: after a1 sent"),
+                    "{finding}"
+                );
+                assert!(finding.contains("I27 play into the void"), "{finding}");
+                assert!(finding.contains("R3554002"), "{finding}");
+            }
+            let clean: Vec<String> =
+                duos_listed_refused(&state, DuosSeat::A1, &[DuosActionBody::Concede], duos_reduce)
+                    .into_iter()
+                    .filter(|finding| finding.contains("I27"))
+                    .collect();
+            assert_eq!(clean, Vec::<String>::new());
+        }
+
+        #[test]
+        fn duos_branch_offers_a_lying_card_per_changed_duel() {
+            use jackioh_engine::wire::CardType;
+            let mut state = round_one_vanilla("i14-duos-lying");
+            put_at(&mut state.duels[1], "fx-1", unit_slot(P1, 1));
+            put_at(&mut state.duels[1], "fx-1", unit_slot(P2, 2));
+            let lying = crate::rules::fixtures::aura_deaths::stack_on(
+                &mut state.duels[1],
+                "stand-in (2) Field Spell",
+                unit_slot(P2, 2),
+            );
+            lie_down(&mut state.duels[1], &lying);
+            let branch = |state: &DuosState, action: &DuosAction| -> DuosReduceResult {
+                let mut result = duos_reduce(state, action);
+                if let Some(card) = find_instance_mut(&mut result.state.duels[1], &lying) {
+                    card.became = Some(CardType::Unit);
+                }
+                result.state.duels[1].active = P1;
+                result
+            };
+            let found: Vec<String> =
+                duos_listed_refused(&state, DuosSeat::A1, &[DuosActionBody::Concede], branch)
+                    .into_iter()
+                    .filter(|finding| finding.contains("I29 listed attack"))
+                    .collect();
+            assert!(!found.is_empty(), "{found:?}");
+            assert!(found.iter().any(|finding| finding.contains(&lying)), "{found:?}");
+            for finding in &found {
+                assert!(
+                    finding.starts_with("duel 1: I14 branch: after a1 sent"),
+                    "{finding}"
+                );
+                assert!(finding.contains("R4665000"), "{finding}");
+            }
+            let clean: Vec<String> =
+                duos_listed_refused(&state, DuosSeat::A1, &[DuosActionBody::Concede], duos_reduce)
+                    .into_iter()
+                    .filter(|finding| finding.contains("I29 listed attack"))
+                    .collect();
+            assert_eq!(clean, Vec::<String>::new());
+        }
+
+        #[test]
+        fn duos_branch_flags_a_silent_play_reason_per_changed_duel() {
+            // A free pass keeps the game live on a branch (Concede would end it and I13
+            // judges nothing once `result` is set). Duel 1 starts with mana so the branch
+            // setting it to 0 counts as changed; clearing reasons then plants I13 there.
+            let pass_team = DuosTeamRules {
+                pass_cost: 0,
+                ..DUOS_HUMAN_TEAM
+            };
+            register_catalog(vanilla_catalog(4 * DECK_SIZE, 1));
+            register_scripts(IndexMap::new());
+            let mut live = duos_scenario(
+                "i14-duos-silent",
+                decks(),
+                Some(PerTeam {
+                    a: pass_team,
+                    b: DUOS_HUMAN_TEAM,
+                }),
+            );
+            live.duels[1].players[P1].mana.current = 1;
+            live.duels[1].players[P2].mana.current = 1;
+            let _hold = hold_branch_view_tamper(clear_play_reasons);
+            // Find a seat in duel 0 that lists a free pass; the branch mutates duel 1 so
+            // that duel is the one held to the branch listing.
+            let (seat, legal) = DUOS_SEATS
+                .into_iter()
+                .map(|seat| (seat, duos_legal_actions(&live, seat)))
+                .find(|(_, legal)| {
+                    legal
+                        .iter()
+                        .any(|body| matches!(body, DuosActionBody::Pass { .. }))
+                })
+                .expect("a free pass is listed");
+            let branch = |state: &DuosState, action: &DuosAction| -> DuosReduceResult {
+                let mut result = duos_reduce(state, action);
+                // Touch duel 1 so it counts as changed; the tamper plants I13 there.
+                result.state.duels[1].players[P1].mana.current = 0;
+                result
+            };
+            let found: Vec<String> = duos_listed_refused(&live, seat, &legal, branch)
+                .into_iter()
+                .filter(|finding| finding.contains("I13"))
+                .collect();
+            assert!(!found.is_empty(), "{found:?}");
+            assert!(
+                found
+                    .iter()
+                    .any(|finding| finding.starts_with("duel 1: I14 branch:")),
+                "{found:?}"
+            );
+            for finding in found.iter().filter(|f| f.starts_with("duel 1:")) {
+                assert!(finding.contains("I13 silent card"), "{finding}");
+                assert!(finding.contains("R979000"), "{finding}");
+            }
+        }
+
+        #[test]
+        fn duos_branch_flags_a_stray_activation_reason_per_changed_duel() {
+            let mut state = round_one_vanilla("i14-duos-activation");
+            put_at(&mut state.duels[1], "fx-1", unit_slot(P1, 1));
+            let _hold = hold_branch_view_tamper(inject_usable_activation);
+            let branch = |state: &DuosState, action: &DuosAction| -> DuosReduceResult {
+                let mut result = duos_reduce(state, action);
+                result.state.duels[1].players[P1].mana.current = 10;
+                result
+            };
+            let found: Vec<String> =
+                duos_listed_refused(&state, DuosSeat::A1, &[DuosActionBody::Concede], branch)
+                    .into_iter()
+                    .filter(|finding| finding.contains("I15"))
+                    .collect();
+            assert!(!found.is_empty(), "{found:?}");
+            assert!(
+                found
+                    .iter()
+                    .any(|finding| finding.starts_with("duel 1: I14 branch:")),
+                "{found:?}"
+            );
+            for finding in found.iter().filter(|f| f.starts_with("duel 1:")) {
+                assert!(finding.contains("fake-ability"), "{finding}");
+                assert!(finding.contains("R384"), "{finding}");
+            }
+        }
+
+        #[test]
+        fn duos_branch_flags_a_stray_play_reason_per_changed_duel() {
+            let pass_team = DuosTeamRules {
+                pass_cost: 0,
+                ..DUOS_HUMAN_TEAM
+            };
+            register_catalog(vanilla_catalog(4 * DECK_SIZE, 1));
+            register_scripts(IndexMap::new());
+            let mut live = duos_scenario(
+                "i14-duos-stray",
+                decks(),
+                Some(PerTeam {
+                    a: pass_team,
+                    b: DUOS_HUMAN_TEAM,
+                }),
+            );
+            live.duels[1].players[P1].mana.current = 10;
+            live.duels[1].players[P1].mana.max = 10;
+            let _hold = hold_branch_view_tamper(stray_play_reason);
+            let (seat, legal) = DUOS_SEATS
+                .into_iter()
+                .map(|seat| (seat, duos_legal_actions(&live, seat)))
+                .find(|(_, legal)| {
+                    legal
+                        .iter()
+                        .any(|body| matches!(body, DuosActionBody::Pass { .. }))
+                })
+                .expect("a free pass is listed");
+            let branch = |state: &DuosState, action: &DuosAction| -> DuosReduceResult {
+                let mut result = duos_reduce(state, action);
+                result.state.duels[1].players[P1].mana.current = 10;
+                result.state.duels[1].players[P1].mana.max = 10;
+                result
+            };
+            let found: Vec<String> = duos_listed_refused(&live, seat, &legal, branch)
+                .into_iter()
+                .filter(|finding| finding.contains("I13 stray reason"))
+                .collect();
+            assert!(!found.is_empty(), "{found:?}");
+            assert!(
+                found
+                    .iter()
+                    .any(|finding| finding.starts_with("duel 1: I14 branch:")),
+                "{found:?}"
+            );
+            for finding in found.iter().filter(|f| f.starts_with("duel 1:")) {
+                assert!(finding.contains("R979000"), "{finding}");
+            }
+        }
     }
 }

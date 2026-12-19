@@ -10,9 +10,9 @@ use jackioh_engine::{
 use jackioh_shared::bots::decide::BotChoice;
 use jackioh_shared::bots::signals::{aim_lead_ms, idles_turn, rematch_plan};
 use jackioh_shared::config::{
-    AI_EMOTE, AIM_RELAY_INTERVAL_MS, BOT_REMATCH_FIT, BOT_THINK_MAX_MS, BOT_THINK_MIN_MS, BOT_TIMEOUT_FIT,
-    BOT_WRITE_RETRY_MS, DISCONNECT_GRACE_SECONDS, MATCH_CEILING_MINUTES, MATCH_SERVER_ACTION_RETRY_MS,
-    MULLIGAN_CLOCK_SECONDS, PersonaName, STAKE_NORMAL, TURN_CLOCK_SECONDS,
+    AI_EMOTE, AIM_RELAY_INTERVAL_MS, BOT_MIN_ACTION_GAP_MS, BOT_REMATCH_FIT, BOT_THINK_MAX_MS,
+    BOT_THINK_MIN_MS, BOT_TIMEOUT_FIT, BOT_WRITE_RETRY_MS, DISCONNECT_GRACE_SECONDS, MATCH_CEILING_MINUTES,
+    MATCH_SERVER_ACTION_RETRY_MS, MULLIGAN_CLOCK_SECONDS, PersonaName, STAKE_NORMAL, TURN_CLOCK_SECONDS,
 };
 use jackioh_shared::host::bot::BotSeat;
 use jackioh_shared::host::clock::{ClockExpiry, MatchClocks, initial_clocks};
@@ -72,6 +72,7 @@ fn setup(game: GameState) -> DuelSetup {
         clocks: initial_clocks(EPOCH),
         bots: PerPlayer::new(None, None),
         bot_moved_turn: PerPlayer::new(None, None),
+        automated: PerPlayer::new(false, false),
     }
 }
 
@@ -97,6 +98,8 @@ struct Table {
     /// R3213000: how many times who is here changed with no socket arriving or leaving.
     presence_changes: usize,
     failing_appends: usize,
+    /// Each applied action's nonce and the time its row was stamped with.
+    applied: Vec<(String, i64)>,
     /// While set, a row the host asks for is neither written nor answered: the test feeds its `Logged`.
     holding_appends: bool,
 }
@@ -153,6 +156,7 @@ impl Table {
             voids: 0,
             presence_changes: 0,
             failing_appends: 0,
+            applied: Vec::new(),
             holding_appends: false,
         }
     }
@@ -205,8 +209,8 @@ impl Table {
                 DuelOutput::PresenceChanged => self.presence_changes += 1,
                 DuelOutput::LetGo { reason } => self.let_go.push(reason),
                 DuelOutput::Note { note } => self.notes.push(note),
+                DuelOutput::Applied { action, at, .. } => self.applied.push((action.nonce, at)),
                 DuelOutput::Panicked { .. }
-                | DuelOutput::Applied { .. }
                 | DuelOutput::SeatsSwapped { .. }
                 | DuelOutput::Changed { .. } => {}
                 DuelOutput::Pushed { views, .. } => self.pushed.push(views),
@@ -2468,5 +2472,116 @@ mod the_seat_not_on_turn {
             "p2 logged no answer and no timeout: {:?}",
             table.nonces()
         );
+    }
+}
+
+mod a_bot_seats_pace {
+    use super::*;
+
+    fn automated(seed: &str, p1: bool, p2: bool, ladder_bot_at_p2: bool) -> Table {
+        let mut setup = setup(opening(seed));
+        setup.automated = PerPlayer::new(p1, p2);
+        if ladder_bot_at_p2 {
+            setup.bots = PerPlayer::new(
+                None,
+                Some(BotSeat { strength: 0, speed: 1.0, persona: PersonaName::Balanced, hidden: false }),
+            );
+        }
+        let mut table = Table::armed(setup);
+        table.connect_both();
+        table
+    }
+
+    /// Plays both mulligans at once (P1's applied at `now`), then hands P1 the turn.
+    fn p1_to_act(table: &mut Table) {
+        table.through_the_mulligans();
+        if table.active() == P2 {
+            let answer = table.act(P2, "p2-end", ActionBody::EndTurn);
+            assert!(matches!(answer, ActionAnswer::Ack { .. }), "{answer:?}");
+        }
+        assert_eq!(table.active(), P1);
+    }
+
+    fn applied_at(table: &Table, nonce: &str) -> Option<i64> {
+        table.applied.iter().find(|(applied, _)| applied == nonce).map(|(_, at)| *at)
+    }
+
+    #[test]
+    fn r7859003_the_host_holds_a_bot_seats_next_action_until_the_gap() {
+        let mut table = automated("pace-1", true, false, false);
+        assert!(table.host.paced(P1) && !table.host.paced(P2));
+        p1_to_act(&mut table);
+        let last = applied_at(&table, "m-0").expect("p1's mulligan applied");
+        let rows = table.log.len();
+        table.feed(DuelEvent::Action {
+            by: ActionBy::Home { home: P1 },
+            nonce: "a".to_string(),
+            body: ActionBody::EndTurn,
+        });
+        assert!(table.answers.iter().all(|(nonce, _)| nonce != "a"), "{:?}", table.answers);
+        assert_eq!(table.log.len(), rows, "nothing is applied inside the gap");
+        assert_eq!(table.host.held_nonce(P1), Some("a"));
+        let due = last + BOT_MIN_ACTION_GAP_MS;
+        assert_eq!(table.timer(TimerKey::BotPace { player: P1 }), Some(due));
+        table.sleep(due - table.now - 1);
+        assert_eq!(table.log.len(), rows);
+        table.sleep(1);
+        assert!(matches!(table.answer("a"), ActionAnswer::Ack { .. }), "{:?}", table.answer("a"));
+        assert_eq!(applied_at(&table, "a"), Some(due));
+        assert_eq!(table.host.held_nonce(P1), None);
+    }
+
+    #[test]
+    fn r7859003_a_second_action_while_one_is_held_is_paced() {
+        let mut table = automated("pace-2", true, false, false);
+        p1_to_act(&mut table);
+        table.feed(DuelEvent::Action {
+            by: ActionBy::Home { home: P1 },
+            nonce: "a".to_string(),
+            body: ActionBody::EndTurn,
+        });
+        assert_eq!(table.act(P1, "b", ActionBody::EndTurn), ActionAnswer::Paced);
+        let answered = table.answers.len();
+        table.feed(DuelEvent::Action {
+            by: ActionBy::Home { home: P1 },
+            nonce: "a".to_string(),
+            body: ActionBody::EndTurn,
+        });
+        assert_eq!(table.answers.len(), answered);
+        table.sleep(BOT_MIN_ACTION_GAP_MS);
+        assert_eq!(table.answers.iter().filter(|(nonce, _)| nonce == "a").count(), 1, "{:?}", table.answers);
+        assert!(matches!(table.answer("a"), ActionAnswer::Ack { .. }));
+        assert!(!table.nonces().contains(&"b".to_string()));
+        // R4013000: a resend of a logged nonce is acked at once, gap or not.
+        assert!(matches!(table.act(P1, "a", ActionBody::EndTurn), ActionAnswer::Ack { .. }));
+    }
+
+    #[test]
+    fn r7859003_a_held_action_the_game_moved_past_is_refused_when_its_gap_is_out() {
+        let mut table = automated("pace-3", true, false, false);
+        p1_to_act(&mut table);
+        table.feed(DuelEvent::Action {
+            by: ActionBy::Home { home: P1 },
+            nonce: "a".to_string(),
+            body: ActionBody::EndTurn,
+        });
+        assert!(matches!(table.act(P2, "give-up", ActionBody::Concede), ActionAnswer::Ack { .. }));
+        table.sleep(BOT_MIN_ACTION_GAP_MS);
+        assert!(table.host.held_nonce(P1).is_none());
+        assert!(!table.nonces().contains(&"a".to_string()));
+    }
+
+    #[test]
+    fn r7859003_no_gap_without_a_person() {
+        for (seed, p2_automated, ladder_bot) in [("pace-4", true, false), ("pace-5", false, true)] {
+            let mut table = automated(seed, true, p2_automated, ladder_bot);
+            assert!(!table.host.paced(P1) && !table.host.paced(P2), "{seed}");
+            let at = table.now;
+            p1_to_act(&mut table);
+            assert!(matches!(table.act(P1, "a", ActionBody::EndTurn), ActionAnswer::Ack { .. }), "{seed}");
+            assert_eq!(applied_at(&table, "m-0"), Some(at), "{seed}");
+            assert_eq!(applied_at(&table, "a"), Some(at), "{seed}: applied at once");
+            assert!(table.timer(TimerKey::BotPace { player: P1 }).is_none(), "{seed}");
+        }
     }
 }

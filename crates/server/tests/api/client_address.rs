@@ -873,6 +873,26 @@ mod r190_rate_limit_address {
         assert_eq!(rate_limit_address(" Not-An-Address "), "not-an-address");
     }
 
+    #[test]
+    fn r190_keeps_an_over_long_port_and_a_zone_as_before() {
+        // A port of any length is dropped, so long as it is all digits.
+        let long_port = "9".repeat(12);
+        assert_eq!(rate_limit_address(&format!("192.0.2.1:{long_port}")), "192.0.2.1");
+        assert_eq!(
+            rate_limit_address(&format!("[2001:db8:1:2::3]:{long_port}")),
+            rate_limit_address("2001:db8:1:2::1")
+        );
+        // A zone is dropped before the prefix is taken.
+        assert_eq!(
+            rate_limit_address("fe80::1%eth0"),
+            format!("fe80:0:0:0:0:0:0:0/{IPV6_RATE_LIMIT_PREFIX_BITS}")
+        );
+        // An empty or non-digit port, and an octet of four digits, leave the text keyed as written.
+        for kept in ["192.0.2.1:", "192.0.2.1:80a", "1234.0.0.1:80", " 192.0.2.1:80A "] {
+            assert_eq!(rate_limit_address(kept), kept.trim().to_lowercase(), "{kept}");
+        }
+    }
+
     #[tokio::test(start_paused = true)]
     async fn r190_a_host_rotating_addresses_inside_its_56_does_not_escape_section_9_4_step_3() {
         let server = code_server().await;

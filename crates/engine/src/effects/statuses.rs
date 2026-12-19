@@ -121,6 +121,7 @@ pub fn freeze(args: FreezeArgs) -> Effect {
         } else {
             crate::freeze::freeze_unit(&mut ctx.sink, &unit.id);
         }
+        crate::freeze::note_subdued(&mut *ctx.sink.state, ctx.controller, &unit);
     })
 }
 
@@ -130,6 +131,7 @@ pub fn freeze_all(args: BoardScope) -> Effect {
         for unit in cards_in_scope_aimed(ctx, &args, TargetAim::Harm) {
             if freezable(ctx.state, &unit) {
                 crate::freeze::freeze_unit(&mut ctx.sink, &unit.id);
+                crate::freeze::note_subdued(&mut *ctx.sink.state, ctx.controller, &unit);
             }
         }
     })

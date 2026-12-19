@@ -103,7 +103,7 @@ fn showdown(radiant: bool) -> Script {
             let mut effects: Vec<Effect> = Vec::new();
             let mut zones: Vec<Value> = Vec::new();
             for player in [PlayerId::P1, PlayerId::P2] {
-                for row in [Row::Units, Row::Backrow] {
+                for row in BOTH_ROWS {
                     for other in 1..=5 {
                         if other == lane {
                             continue;
@@ -200,7 +200,7 @@ mod tests {
         let mut s = casting("showdown-lock", false, library());
         s.play(SHOWDOWN, json!({ "modes": ["lane-2"] }));
         for player in [P1, P2] {
-            for row in [Row::Units, Row::Backrow] {
+            for row in BOTH_ROWS {
                 for lane in 1..=5 {
                     assert_eq!(
                         locked(&s, player, row, lane),
@@ -240,7 +240,7 @@ mod tests {
         s.end_turn();
         s.end_turn();
         for player in [P1, P2] {
-            for row in [Row::Units, Row::Backrow] {
+            for row in BOTH_ROWS {
                 for lane in 1..=5 {
                     let still = player == P1 && row == Row::Units && lane == 3;
                     assert_eq!(locked(&s, player, row, lane), still, "lane {lane} {row:?} of {player:?}");
@@ -437,7 +437,7 @@ mod tests {
                 }));
                 s.play(SHOWDOWN, json!({ "modes": ["lane-4"] }));
                 for player in [P1, P2] {
-                    for row in [Row::Units, Row::Backrow] {
+                    for row in BOTH_ROWS {
                         for lane in 1..=5 {
                             assert_eq!(locked(&s, player, row, lane), lane != 4, "{seed}: lane {lane} {row:?} of {player:?}");
                         }

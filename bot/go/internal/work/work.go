@@ -553,6 +553,8 @@ func RoleEffort(provider *providers.Provider, seat *providers.Seat, role string)
 		return provider.FixEffort
 	case role == "review":
 		return or(provider.ReviewEffort, "high")
+	case role == "plan" && provider.PlanEffort != "":
+		return provider.PlanEffort
 	case slices.Contains(BuilderRoles, role) && provider.BuildEffort != "":
 		return provider.BuildEffort
 	}

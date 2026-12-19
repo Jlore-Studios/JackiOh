@@ -31,6 +31,7 @@ use crate::db::store::{
     ResultRow, SeriesRow, SeriesStatus, StoreError, Tx, ladder_of_mode,
 };
 use crate::duos::again::sweep_duos_again_offers;
+use crate::economy::game_packs::grant_game_packs;
 use crate::economy::proficiency::proficiency_plays;
 use crate::economy::quests::tally_seat;
 use crate::economy::rewards::{
@@ -361,6 +362,27 @@ async fn write_once(
             .await
             .map_err(failed)?;
             economy[seat.player] = (!bot).then_some(paid);
+        }
+        // R7769025 (VG #98 ICE): in a ranked game between two people, the winner keeps the cards of the packs
+        // they opened in it, as a pack opening grants them, in this transaction; the loser's go nowhere.
+        let people = [seat_a, seat_b].iter().all(|seat| {
+            !matches!(
+                by_id.get(&seat.profile_id).map(|profile| profile.kind),
+                Some(ProfileKind::Bot)
+            )
+        });
+        if ranked_match && people {
+            for seat in [seat_a, seat_b] {
+                if won_by(&input.outcome, seat.player) != Some(true) {
+                    continue;
+                }
+                let packs = game
+                    .and_then(|game| game.seats[seat.player].opened_packs.as_deref())
+                    .unwrap_or(&[]);
+                grant_game_packs(tx, &seat.profile_id, &input.match_id, packs, input.at)
+                    .await
+                    .map_err(failed)?;
+            }
         }
     }
 

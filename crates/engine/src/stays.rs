@@ -208,6 +208,8 @@ pub(crate) fn moved_by(event: &GameEvent) -> Vec<String> {
         | GameEvent::Bounced { instance_id, .. }
         | GameEvent::Burned { instance_id, .. }
         | GameEvent::Discarded { instance_id, .. }
+        // R7760020: a Disenchant moves its card from the hand to a graveyard.
+        | GameEvent::Disenchanted { instance_id, .. }
         | GameEvent::Drawn { instance_id, .. }
         | GameEvent::AddedToHand { instance_id, .. }
         | GameEvent::ShuffledIn { instance_id, .. }
@@ -245,6 +247,7 @@ fn sends_toward_graveyard(event: &GameEvent, id: &str) -> bool {
     matches!(
         event,
         GameEvent::Discarded { instance_id, .. }
+        | GameEvent::Disenchanted { instance_id, .. }
         | GameEvent::Burned { instance_id, .. }
         | GameEvent::Destroyed { instance_id, .. }
         if instance_id == id

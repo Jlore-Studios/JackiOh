@@ -30,7 +30,7 @@ use std::sync::Mutex;
 use anyhow::{Context, bail};
 use jackioh_ai::{AI_GATE_BUDGET, AI_SKILL_MAX, SearchBudget};
 use jackioh_engine::{
-    Action, ActionBody, GameRecord, GameState, PerPlayer, PlayerId, ReplayInput, Rng, fold,
+    Action, ActionBody, Format, GameRecord, GameState, PerPlayer, PlayerId, ReplayInput, Rng, fold,
 };
 use rayon::prelude::*;
 use serde::{Deserialize, Serialize};
@@ -50,16 +50,46 @@ pub(crate) const FORK_ROLLOUTS: usize = 8;
 pub(crate) const FORK_TRUNK_DEALS: i32 = 200;
 
 /// R4607000: the save file's format version, in its header; another version's save is refused.
+/// Both screens share the file and its version: the header's `screen` says which wrote it.
 pub(crate) const FORK_SAVE_VERSION: u32 = 1;
 
+/// R4607000: which screen a save file holds. Fork saves written before the deal screen took `--save`
+/// name none and read as `"fork"`.
+fn default_screen() -> String {
+    "fork".to_string()
+}
+
+/// R4607000: a header's default skill: the fork screen probes the candidate at full skill, and older
+/// saves screened both seats at it.
+fn default_skill() -> f64 {
+    AI_SKILL_MAX
+}
+
 /// R4607000: the save file's first line: what its run screened, so a mismatching rerun is refused.
+/// The fork screen fills the fork fields and leaves the deal screen's own at their defaults, and the
+/// deal screen the other way round; a rerun compares the screen kind first, then every field.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct SaveHeader {
     pub v: u32,
+    #[serde(default = "default_screen")]
+    pub screen: String,
     pub set: String,
+    /// The `--seed` base; empty on a seed set's screen.
+    #[serde(default)]
+    pub seed: String,
     pub games: i32,
     pub extend: bool,
+    /// Whether each deal played twice with the seats swapped; the fork screen plays each deal once.
+    #[serde(default)]
+    pub paired: bool,
+    #[serde(default = "default_skill")]
+    pub a_skill: f64,
+    #[serde(default = "default_skill")]
+    pub b_skill: f64,
+    /// The `--format` the decks were dealt from; absent, every shipped set.
+    #[serde(default)]
+    pub format: Option<Format>,
     pub budget: SearchBudget,
     pub fork_rollouts: usize,
     pub fork_max_per_game: usize,
@@ -665,8 +695,9 @@ pub(crate) fn play_deal(game: &ArenaGame, mut probe: Probe) -> anyhow::Result<De
     })
 }
 
-/// R4607000: appends one finished deal's line to the save file and flushes it.
-fn append_deal_line(path: &Path, line: &DealLine) -> anyhow::Result<()> {
+/// R4607000: appends one finished deal's line to the save file and flushes it, one `writeln` at a
+/// time, so deals played in parallel land one line at a time.
+pub(crate) fn append_save_line<T: Serialize>(path: &Path, line: &T) -> anyhow::Result<()> {
     let mut file = std::fs::OpenOptions::new()
         .create(true)
         .append(true)
@@ -678,10 +709,10 @@ fn append_deal_line(path: &Path, line: &DealLine) -> anyhow::Result<()> {
     Ok(())
 }
 
-/// R4607000: reads a save file: its header and deal lines by deal number. A last line that does not
-/// parse is a killed run's torn tail, dropped with a warning; a failing earlier line or a repeated deal
-/// number is an error naming the line.
-fn load_save(path: &Path) -> anyhow::Result<(SaveHeader, BTreeMap<i32, DealLine>, bool)> {
+/// R4607000: splits a save file into its header line and its raw deal lines: both screens share the
+/// header, and each parses its own lines after the header check, so a foreign screen is refused by
+/// field name rather than by a line that does not parse.
+pub(crate) fn split_save(path: &Path) -> anyhow::Result<(SaveHeader, Vec<String>)> {
     let text =
         std::fs::read_to_string(path).with_context(|| format!("arena: cannot read {}", path.display()))?;
     let mut lines = text.lines();
@@ -690,15 +721,28 @@ fn load_save(path: &Path) -> anyhow::Result<(SaveHeader, BTreeMap<i32, DealLine>
         .ok_or_else(|| anyhow::anyhow!("arena: save {} is empty", path.display()))?;
     let header: SaveHeader = serde_json::from_str(header)
         .with_context(|| format!("arena: save {}'s header does not parse", path.display()))?;
-    let rest: Vec<&str> = lines.collect();
+    Ok((header, lines.map(str::to_string).collect()))
+}
+
+/// R4607000: parses raw deal lines into their lines by deal number. A last line that does not parse
+/// is a killed run's torn tail, dropped with a warning and healed on resume; a failing earlier line
+/// or a repeated deal is an error naming the line.
+pub(crate) fn parse_save_lines<T>(
+    path: &Path,
+    lines: &[String],
+    deal_no: impl Fn(&T) -> i32,
+) -> anyhow::Result<(BTreeMap<i32, T>, bool)>
+where
+    T: for<'de> Deserialize<'de>,
+{
     let mut map = BTreeMap::new();
     let mut torn = false;
-    for (index, line) in rest.iter().enumerate() {
+    for (index, line) in lines.iter().enumerate() {
         let at = index + 2;
-        let is_last = index + 1 == rest.len();
-        match serde_json::from_str::<DealLine>(line) {
+        let is_last = index + 1 == lines.len();
+        match serde_json::from_str::<T>(line) {
             Ok(deal) => {
-                if map.insert(deal.deal, deal).is_some() {
+                if map.insert(deal_no(&deal), deal).is_some() {
                     bail!("arena: save {} repeats a deal on line {at}", path.display());
                 }
             }
@@ -717,6 +761,49 @@ fn load_save(path: &Path) -> anyhow::Result<(SaveHeader, BTreeMap<i32, DealLine>
             }
         }
     }
+    Ok((map, torn))
+}
+
+/// R4607000: writes a fresh save file holding only `header`, making its directory first.
+pub(crate) fn create_save(path: &Path, header: &SaveHeader) -> anyhow::Result<()> {
+    if let Some(dir) = path.parent()
+        && !dir.as_os_str().is_empty()
+    {
+        std::fs::create_dir_all(dir).with_context(|| format!("arena: cannot create {}", dir.display()))?;
+    }
+    let mut file = std::fs::OpenOptions::new()
+        .create(true)
+        .truncate(true)
+        .write(true)
+        .open(path)
+        .with_context(|| format!("arena: cannot open {}", path.display()))?;
+    writeln!(file, "{}", serde_json::to_string(header)?)?;
+    file.flush()
+        .with_context(|| format!("arena: cannot write {}", path.display()))?;
+    Ok(())
+}
+
+/// R4607000: heals a save file after its torn tail was dropped: the header and the kept lines in deal
+/// order.
+pub(crate) fn heal_save<T: Serialize>(
+    path: &Path,
+    header: &SaveHeader,
+    map: &BTreeMap<i32, T>,
+) -> anyhow::Result<()> {
+    let mut healed = serde_json::to_string(header)?;
+    healed.push('\n');
+    for line in map.values() {
+        healed.push_str(&serde_json::to_string(line)?);
+        healed.push('\n');
+    }
+    std::fs::write(path, healed).with_context(|| format!("arena: cannot write {}", path.display()))?;
+    Ok(())
+}
+
+/// R4607000: reads a fork save file's deal lines by deal number, each holding
+/// `FORK_ROLLOUTS * 2` arms a fork.
+fn load_save(path: &Path, lines: &[String]) -> anyhow::Result<(BTreeMap<i32, DealLine>, bool)> {
+    let (map, torn) = parse_save_lines(path, lines, |line: &DealLine| line.deal)?;
     for (deal, line) in &map {
         if line.arms.len() != line.forks.len() * FORK_ROLLOUTS * 2 {
             bail!(
@@ -727,17 +814,31 @@ fn load_save(path: &Path) -> anyhow::Result<(SaveHeader, BTreeMap<i32, DealLine>
             );
         }
     }
-    Ok((header, map, torn))
+    Ok((map, torn))
 }
 
 /// R4607000: refuses a save that is not this run's, naming the first differing field, before any game.
-fn check_header(saved: &SaveHeader, expected: &SaveHeader, path: &Path) -> anyhow::Result<()> {
+pub(crate) fn check_header(saved: &SaveHeader, expected: &SaveHeader, path: &Path) -> anyhow::Result<()> {
     let at = path.display();
+    if saved.screen != expected.screen {
+        bail!(
+            "arena: save {at} holds a {} screen, not a {} one",
+            saved.screen,
+            expected.screen
+        );
+    }
     if saved.v != expected.v {
         bail!("arena: save {at} is version {}, not {}", saved.v, expected.v);
     }
     if saved.set != expected.set {
         bail!("arena: save {at} is for set {}, not {}", saved.set, expected.set);
+    }
+    if saved.seed != expected.seed {
+        bail!(
+            "arena: save {at} is for seed {}, not {}",
+            saved.seed,
+            expected.seed
+        );
     }
     if saved.games != expected.games {
         bail!(
@@ -751,6 +852,34 @@ fn check_header(saved: &SaveHeader, expected: &SaveHeader, path: &Path) -> anyho
             "arena: save {at} is for --extend {}, not {}",
             saved.extend,
             expected.extend
+        );
+    }
+    if saved.paired != expected.paired {
+        bail!(
+            "arena: save {at} is for --paired {}, not {}",
+            saved.paired,
+            expected.paired
+        );
+    }
+    if saved.a_skill != expected.a_skill {
+        bail!(
+            "arena: save {at} is for --a-skill {}, not {}",
+            saved.a_skill,
+            expected.a_skill
+        );
+    }
+    if saved.b_skill != expected.b_skill {
+        bail!(
+            "arena: save {at} is for --b-skill {}, not {}",
+            saved.b_skill,
+            expected.b_skill
+        );
+    }
+    if saved.format != expected.format {
+        bail!(
+            "arena: save {at} is for format {:?}, not {:?}",
+            saved.format,
+            expected.format
         );
     }
     if saved.budget != expected.budget {
@@ -881,36 +1010,66 @@ fn live_forks(line: &DealLine) -> usize {
     edges_of(&[line]).iter().filter(|edge| edge.edge != 0.0).count()
 }
 
-/// R4607000: the next batch after `games_done` games with `live` live forks, as the live screen stops:
-/// the first plays `initial_deals`, later ones only with `--extend`, none once decided or capped.
-fn next_batch(games_done: i32, live: usize, extend: bool, initial_deals: i32) -> Option<(i32, i32)> {
-    if games_done == 0 {
+/// R4607000: the next save batch after `deals_done` deals with `decided` decided among them, as the
+/// live screen stops: the first plays `initial_deals`, later ones only with `--extend`, none once
+/// decided or capped. A deal holds `games_per_deal` games (one on the fork screen, two on a paired
+/// deal screen). Returns the first deal and the deal count.
+pub(crate) fn next_save_batch(
+    deals_done: i32,
+    decided: usize,
+    extend: bool,
+    initial_deals: i32,
+    games_per_deal: i32,
+) -> Option<(i32, i32)> {
+    if deals_done == 0 {
         return Some((1, initial_deals));
     }
     if !extend {
         return None;
     }
-    if screen_done(live, games_done) {
+    if screen_done(decided, deals_done * games_per_deal) {
         return None;
     }
-    let len = (SCREEN_MAX_GAMES - games_done).min(SCREEN_EXTEND_DEALS);
+    let len = ((SCREEN_MAX_GAMES - deals_done * games_per_deal) / games_per_deal).min(SCREEN_EXTEND_DEALS);
     if len <= 0 {
         return None;
     }
-    Some((games_done + 1, len))
+    Some((deals_done + 1, len))
+}
+
+/// R4607000: which deals a fork rerun plays next, as the uncut run decides.
+fn save_plan(map: &BTreeMap<i32, DealLine>, extend: bool, initial_deals: i32) -> Option<i32> {
+    plan_missing(
+        |deal| map.contains_key(&deal),
+        |upto| map.range(..=upto).map(|(_, line)| live_forks(line)).sum(),
+        extend,
+        initial_deals,
+        1,
+    )
 }
 
 /// R4607000: which deals a rerun plays next, as the uncut run decides: walks the batches, counting at
-/// each boundary only the live forks of the deals up to it. `Some(target)` is the first incomplete
-/// batch's boundary; `None` a finished save.
-fn save_plan(map: &BTreeMap<i32, DealLine>, extend: bool, initial_deals: i32) -> Option<i32> {
+/// each boundary only the decided deals up to it. `Some(target)` is the first incomplete batch's
+/// boundary; `None` a finished save.
+pub(crate) fn plan_missing(
+    mut contains: impl FnMut(i32) -> bool,
+    mut decided_upto: impl FnMut(i32) -> usize,
+    extend: bool,
+    initial_deals: i32,
+    games_per_deal: i32,
+) -> Option<i32> {
     let mut target = initial_deals;
     loop {
-        if !(1..=target).all(|deal| map.contains_key(&deal)) {
+        if !(1..=target).all(&mut contains) {
             return Some(target);
         }
-        let live: usize = map.range(..=target).map(|(_, line)| live_forks(line)).sum();
-        let (_, len) = next_batch(target, live, extend, initial_deals)?;
+        let (_, len) = next_save_batch(
+            target,
+            decided_upto(target),
+            extend,
+            initial_deals,
+            games_per_deal,
+        )?;
         target += len;
     }
 }
@@ -928,36 +1087,15 @@ pub(crate) fn resume_save(
     make_probe: &(dyn Fn(&ArenaGame) -> anyhow::Result<Probe> + Sync),
 ) -> anyhow::Result<SaveReport> {
     let mut map: BTreeMap<i32, DealLine> = if path.exists() {
-        let (header, map, torn) = load_save(path)?;
+        let (header, lines) = split_save(path)?;
         check_header(&header, expected, path)?;
+        let (map, torn) = load_save(path, &lines)?;
         if torn {
-            // Heal the file: drop the torn tail and rewrite the kept lines in deal order.
-            let mut healed = serde_json::to_string(&header)?;
-            healed.push('\n');
-            for line in map.values() {
-                healed.push_str(&serde_json::to_string(line)?);
-                healed.push('\n');
-            }
-            std::fs::write(path, healed)
-                .with_context(|| format!("arena: cannot write {}", path.display()))?;
+            heal_save(path, &header, &map)?;
         }
         map
     } else {
-        if let Some(dir) = path.parent()
-            && !dir.as_os_str().is_empty()
-        {
-            std::fs::create_dir_all(dir)
-                .with_context(|| format!("arena: cannot create {}", dir.display()))?;
-        }
-        let mut file = std::fs::OpenOptions::new()
-            .create(true)
-            .truncate(true)
-            .write(true)
-            .open(path)
-            .with_context(|| format!("arena: cannot open {}", path.display()))?;
-        writeln!(file, "{}", serde_json::to_string(expected)?)?;
-        file.flush()
-            .with_context(|| format!("arena: cannot write {}", path.display()))?;
+        create_save(path, expected)?;
         BTreeMap::new()
     };
     // R4607000: where the uncut run stands; a finished save plays nothing, not even the identity game.
@@ -991,7 +1129,7 @@ pub(crate) fn resume_save(
                     let _guard = append
                         .lock()
                         .map_err(|_| anyhow::anyhow!("arena: save: the save writer is poisoned"))?;
-                    append_deal_line(path, &line)?;
+                    append_save_line(path, &line)?;
                     Ok((deal, line))
                 })
                 .collect::<anyhow::Result<Vec<_>>>()?;
@@ -1019,7 +1157,7 @@ fn trunk_setups(b: &Entrant, base: &str, first: i32, batch: i32) -> anyhow::Resu
         .collect()
 }
 
-fn info_of(entrant: &Entrant) -> Option<AgentInfo> {
+pub(crate) fn info_of(entrant: &Entrant) -> Option<AgentInfo> {
     Some(AgentInfo {
         generation: entrant.generation?,
         lane: entrant.lane.clone()?,
@@ -1065,9 +1203,15 @@ pub fn run(args: crate::arena::Args) -> anyhow::Result<()> {
     if let Some(save) = args.save.as_deref() {
         let expected = SaveHeader {
             v: FORK_SAVE_VERSION,
+            screen: "fork".to_string(),
             set: set.base().to_string(),
+            seed: String::new(),
             games: deals,
             extend: args.extend,
+            paired: false,
+            a_skill: args.a_skill,
+            b_skill: args.b_skill,
+            format: None,
             budget: AI_GATE_BUDGET,
             fork_rollouts: FORK_ROLLOUTS,
             fork_max_per_game: FORK_MAX_PER_GAME,
@@ -1389,9 +1533,15 @@ mod tests {
         let own = crate::agent::own_info();
         SaveHeader {
             v: FORK_SAVE_VERSION,
+            screen: "fork".to_string(),
             set: "r4607000-dev".to_string(),
+            seed: String::new(),
             games,
             extend: false,
+            paired: false,
+            a_skill: AI_SKILL_MAX,
+            b_skill: AI_SKILL_MAX,
+            format: None,
             budget: TEST_BUDGET,
             fork_rollouts: FORK_ROLLOUTS,
             fork_max_per_game: FORK_MAX_PER_GAME,
@@ -1543,6 +1693,19 @@ mod tests {
         assert_eq!(std::fs::read(&path).unwrap(), file);
 
         let _ = std::fs::remove_file(&path);
+    }
+
+    /// R4607000: a fork save written before the deal screen took `--save` names no screen and
+    /// still reads as a fork screen's, the deal fields at their defaults; no fixture changes.
+    #[test]
+    fn r4607000_a_header_without_a_screen_reads_as_fork() {
+        let header = test_header(2);
+        let mut old = serde_json::to_value(&header).unwrap();
+        for field in ["screen", "seed", "paired", "aSkill", "bSkill", "format"] {
+            old.as_object_mut().unwrap().remove(field);
+        }
+        let read: SaveHeader = serde_json::from_value(old).unwrap();
+        assert_eq!(read, header);
     }
 
     /// R4607000's tally over a cut file resumed; the control is random (#4690).
@@ -1762,17 +1925,35 @@ mod tests {
         other_info.generation += 1;
         let mut mutated: Vec<(SaveHeader, &str)> = Vec::new();
         let mut header = header.clone();
+        header.screen = "deal".to_string();
+        mutated.push((header.clone(), "screen"));
+        header = test_header(1);
         header.v += 1;
         mutated.push((header.clone(), "version"));
         header = test_header(1);
         header.set = "other-set".to_string();
         mutated.push((header.clone(), "set"));
         header = test_header(1);
+        header.seed = "other-seed".to_string();
+        mutated.push((header.clone(), "seed"));
+        header = test_header(1);
         header.games = 99;
         mutated.push((header.clone(), "--games"));
         header = test_header(1);
         header.extend = true;
         mutated.push((header.clone(), "--extend"));
+        header = test_header(1);
+        header.paired = true;
+        mutated.push((header.clone(), "--paired"));
+        header = test_header(1);
+        header.a_skill = 0.5;
+        mutated.push((header.clone(), "--a-skill"));
+        header = test_header(1);
+        header.b_skill = 0.5;
+        mutated.push((header.clone(), "--b-skill"));
+        header = test_header(1);
+        header.format = Format::ALL.first().copied();
+        mutated.push((header.clone(), "format"));
         header = test_header(1);
         header.budget = SearchBudget {
             nodes: TEST_BUDGET.nodes + 1,
@@ -1941,12 +2122,13 @@ mod tests {
 
     #[test]
     fn r4607000_extend_counts_saved_and_new_live_forks_together() {
-        assert_eq!(next_batch(0, 0, false, 200), Some((1, 200)));
-        assert_eq!(next_batch(200, 19, true, 200), Some((201, 100)));
-        assert_eq!(next_batch(200, 20, true, 200), None);
-        assert_eq!(next_batch(200, 0, false, 200), None);
-        assert_eq!(next_batch(1990, 0, true, 200), Some((1991, 10)));
-        assert_eq!(next_batch(2000, 0, true, 200), None);
+        // The fork screen's deal is one trunk game.
+        assert_eq!(next_save_batch(0, 0, false, 200, 1), Some((1, 200)));
+        assert_eq!(next_save_batch(200, 19, true, 200, 1), Some((201, 100)));
+        assert_eq!(next_save_batch(200, 20, true, 200, 1), None);
+        assert_eq!(next_save_batch(200, 0, false, 200, 1), None);
+        assert_eq!(next_save_batch(1990, 0, true, 200, 1), Some((1991, 10)));
+        assert_eq!(next_save_batch(2000, 0, true, 200, 1), None);
     }
 
     fn hand_map(deals: impl IntoIterator<Item = i32>, live: impl Fn(i32) -> bool) -> BTreeMap<i32, DealLine> {

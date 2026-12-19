@@ -12,6 +12,7 @@ use crate::state::{
 use crate::wire::{
     CardType, GameEvent, GameOverReason, GlitchOutcome, PLAYER_IDS, PerPlayerOpt, PlayerId, Row, Winner, Zone,
 };
+use crate::zones::BOTH_ROWS;
 
 /// R673: count a "… in the System" play (a fusion once).
 pub fn count_system_play(state: &mut GameState, card: &CardInstance) {
@@ -70,7 +71,7 @@ pub fn glitch() -> Effect {
 /// cards, entered this turn (R171), unsummoned, so nothing triggers.
 fn place_glitch_boards(state: &mut GameState) {
     for player in PLAYER_IDS {
-        for row in [Row::Units, Row::Backrow] {
+        for row in BOTH_ROWS {
             for slot in crate::zones::slots_of(player, row) {
                 for mut card in crate::zones::zone_contents(state, slot) {
                     crate::zones::cease_to_exist(state, &mut card);

@@ -63,8 +63,10 @@
 # report-only issue's body holds one table of the standing ones with each one's first-seen date, which
 # scripts/findings.py updates in place run by run. A finding leaves once three runs running did not
 # see it, the issue closes when none stands, and the night bot is handed only what is new. After how
-# many days a standing finding holds a promotion is the owners' call, asked in #6077 and not yet
-# answered: today the answer is never, and nothing reads a finding's age to hold anything.
+# many days a standing finding holds a promotion: never (the owners' call on #6077 step 5,
+# 2026-12-18, the default it named). A finding's age is shown, in the report-only issue's table and
+# in the run's line on the data branch, and nothing reads it to hold a promotion; were it a number of
+# days, it would live in a named place the promotion reads, and this paragraph would name it.
 #
 # It is also production's gate (#2750). The run tests `_staging`, not main (#3275, the owners'
 # call of 2026-11-05): promote-staging.yml moves `_staging` to a green commit of main every six hours,
@@ -107,6 +109,9 @@
 # closes first, as it does CI's, `pr title`'s and `triage`'s (runs 46524254352, 46524253986 and
 # 46524253990 on #5577). No job of it is ever evaluated, so nothing here can skip it, and `report`
 # never runs for it; scripts/promote-production.sh says the same where it opens that pull request.
+# They stay (the owners' call on #6011 step 4, 2026-12-18): the daily promotion keeps its pull
+# request, since stopping these runs means promoting with no pull request, or opening it with a token
+# whose run would test the same commit a second time.
 #
 # The runner gate (bot/go/internal/cigate, bot/README.md "The runner gate"): every first job of a
 # run (one that needs no other) waits in the environment the repository variable CI_GATE_ENVIRONMENT
@@ -126,6 +131,15 @@
 # to fix, inside the bounds the script holds; bot/tests/test_super_limits.py fails when a job here
 # states a count or a time limit itself. `limits`, `daily` and `report` keep theirs: each is one short
 # script that runs no test.
+#
+# The wall-clock bounds a shared runner's speed can break (#6079 step 3; the owners' call of
+# 2026-12-18 kept each default):
+#   - fuzz's CHECKPOINT_TIME_BOUND_MS (5,000 ms, #3712, crates/tools/src/fuzz.rs and duos_fuzz.rs)
+#     stays on the clock: only a clock says a reconnect restores fast enough, and fuzz is report-only,
+#     so a breach is a standing finding that holds nothing;
+#   - the phone frame-rate budget (#3744) is replaced: R3744000 logs frame times and judges none;
+#   - vitest's 5 s a test (#5986) stays: it ends a hung test, and a test that nears it is made
+#     cheaper, as #5986's was, not given longer.
 #
 # The release binaries and the built client travel between jobs as artifacts, built once per run:
 # both binaries in one `rust-build` job at Cargo.toml's opt-levels (ci.yml splits them in two,
