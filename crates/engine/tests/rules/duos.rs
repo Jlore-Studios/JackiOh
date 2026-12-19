@@ -2342,12 +2342,16 @@ mod b20_what_a_pass_does {
         }
         let result = duos_act(&state, A1, pass(&card_id));
         assert!(result.error.is_none());
-        // R1140: the pass leaves A1's hand, so the stay ends; R1168000: the counts were its old
-        // duel's, while the recorded options stay, as every other hand leave keeps them.
+        // R1140: the pass leaves A1's hand, so the stay ends, its Mighty mark with it (R7782008); the
+        // recorded options stay, as every other hand leave keeps them.
         let moved = side(&result.state, A2).hand.last().expect("the passed card");
         assert_eq!(moved.heroic.as_ref().and_then(|memory| memory.unlucky), None);
         assert_eq!(moved.heroic.as_ref().and_then(|memory| memory.spelled), None);
-        assert_eq!(moved.heroic.as_ref().and_then(|memory| memory.mighty), Some(true));
+        assert_eq!(moved.heroic.as_ref().and_then(|memory| memory.mighty), None);
+        assert_eq!(
+            moved.heroic.as_ref().and_then(|memory| memory.options.clone()),
+            Some(vec![heroic::MIGHTY.to_string()])
+        );
     }
 
     #[test]

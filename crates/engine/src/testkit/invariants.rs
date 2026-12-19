@@ -2141,6 +2141,8 @@ struct ImmutableMark {
     own: bool,
     /// R7619010: whether they do without the "while" ones, which are read again where it ends the step.
     own_fixed: bool,
+    /// R7619010: the card as the step began, its "while" ones read again on the end state if it is gone.
+    start: CardInstance,
     /// R5166001: whether its own keywords keep it Immutable past R78's reset, for a summon or Flicker anew.
     reset_own: bool,
     /// R6158000: its side as the step begins.
@@ -2237,6 +2239,7 @@ fn immutable_step(state: &GameState) -> ImmutableStep {
                     placed.card,
                     &crate::layers::card_keywords(state, placed.card),
                 ),
+                start: placed.card.clone(),
                 reset_own: immutable_by_keywords(state, &fresh, &kept),
                 side: placed.zone.player(),
                 printed: immutable_by_keywords(
@@ -2310,7 +2313,10 @@ fn immutable_text_findings(
             }
             let Some(worn) = find_instance(after, id).map(|card| mark.stats.put_on(&mark.text.put_on(card)))
             else {
-                return mark.own;
+                // R7619010: gone (a Transform's old instance), a "while" one only if it holds on the end state.
+                return mark.own
+                    && (mark.own_fixed
+                        || immutable_by_keywords(after, &mark.start, &own_keywords(after, &mark.start)));
             };
             match judged_keywords(after, &table, &worn, worn.zone.z()) {
                 Some(keywords) => immutable_by_keywords(after, &worn, &keywords),

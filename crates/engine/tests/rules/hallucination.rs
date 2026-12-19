@@ -407,8 +407,8 @@ fn r5865401_swap_hands_ends_the_mighty_progress_held_in_hand() {
     let mine_id = ids(&mine)[0].clone();
     let theirs_id = ids(&theirs)[0].clone();
     run_effect(&mut state, swap_hands(json_as(json!({}))), P1);
-    // R1140: the swap takes every card into a new hand, so each stay ends; the recorded options
-    // stay, as every other hand leave keeps them.
+    // R1140: the swap takes every card into a new hand, so each stay ends, its Mighty mark with it
+    // (R7782008); the recorded options stay, as every other hand leave keeps them.
     for id in [&mine_id, &theirs_id] {
         let card = state.players[P1]
             .hand
@@ -418,6 +418,10 @@ fn r5865401_swap_hands_ends_the_mighty_progress_held_in_hand() {
             .expect("a swapped card");
         assert_eq!(card.heroic.as_ref().and_then(|memory| memory.unlucky), None);
         assert_eq!(card.heroic.as_ref().and_then(|memory| memory.spelled), None);
-        assert_eq!(card.heroic.as_ref().and_then(|memory| memory.mighty), Some(true));
+        assert_eq!(card.heroic.as_ref().and_then(|memory| memory.mighty), None);
+        assert_eq!(
+            card.heroic.as_ref().and_then(|memory| memory.options.clone()),
+            Some(vec![heroic::MIGHTY.to_string()])
+        );
     }
 }
