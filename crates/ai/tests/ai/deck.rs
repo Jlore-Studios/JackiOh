@@ -553,7 +553,7 @@ mod the_curve_and_the_theme_b23 {
 
 mod r1370_a_deck_that_leans_on_a_set {
     use super::*;
-    use jackioh_ai::{AI_DECK_GATED_SETS, build_ai_deck_traced, ungated_lean};
+    use jackioh_ai::{AI_DECK_GATED_SETS, build_ai_deck_traced, build_ai_deck_traced_with, ungated_lean};
     use jackioh_engine::testkit::{SHIPPED_SETS, SetName, newest_shipped_set};
 
     /// The gate a literal's deck is dealt under (R1390): its `gatedSets`, else the AI's own soft gate.
@@ -1149,6 +1149,58 @@ mod r1370_a_deck_that_leans_on_a_set {
             assert_eq!(of_set(&plain, newest), 0, "seed {n}");
             assert_eq!(leaning, plain, "seed {n}");
         }
+    }
+
+    /// TEMPORARY (#8144): the forced counts at each candidate `lean_boost`, for the release's measurement. Removed
+    /// before merge.
+    #[test]
+    fn temporary_lean_boost_sweep() {
+        register_cards();
+        let sizes: [(i32, Option<i32>, bool); 4] = [
+            (25, None, true),
+            (25, None, false),
+            (30, Some(5), false),
+            (35, Some(7), false),
+        ];
+        let seeds = 500;
+        let mut lines = Vec::new();
+        for boost in [48.0, 64.0, 80.0, 96.0, 128.0] {
+            for set in SHIPPED_SETS {
+                let cards = ai_pool().iter().filter(|id| def_of(None, id).set == set).count();
+                for (size, cap, human) in sizes {
+                    let owed = (f64::from(size) * AI_DECK.lean_min_share).ceil() as usize;
+                    if owed * 5 > cards * 2 || cards > 100 {
+                        continue;
+                    }
+                    let mut literal = json!({ "gatedSets": [], "leanSet": set });
+                    if human {
+                        literal["banned"] = json!([]);
+                    }
+                    if let Some(cap) = cap {
+                        literal["manaCap"] = json!(cap);
+                    }
+                    let leaning = options(literal);
+                    let forced = (1..=seeds)
+                        .filter(|n| {
+                            build_ai_deck_traced_with(
+                                &mut create_rng(&format!("r1370:forced:{n}"), 0),
+                                size,
+                                &leaning,
+                                boost,
+                            )
+                            .lean_forced
+                                > 0
+                        })
+                        .count();
+                    if forced * 10 >= seeds || set == SetName::StinkyscapePlusPlus {
+                        lines.push(format!(
+                            "LEAN-BOOST {boost} {set:?} {size} {cap:?} {human}: {forced}"
+                        ));
+                    }
+                }
+            }
+        }
+        assert_eq!(lines, Vec::<String>::new());
     }
 
     #[test]

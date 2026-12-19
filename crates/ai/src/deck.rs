@@ -608,6 +608,17 @@ pub fn build_ai_deck(rng: &mut Rng, size: i32, options: &AiDeckOptions) -> Vec<S
 }
 
 pub fn build_ai_deck_traced(rng: &mut Rng, size: i32, options: &AiDeckOptions) -> TracedAiDeck {
+    build_ai_deck_traced_with(rng, size, options, AI_DECK.lean_boost)
+}
+
+/// R1370: `build_ai_deck_traced` with `lean_boost` in place of `AI_DECK.lean_boost`, which its measurement
+/// sweeps (`r1370_the_lean_boost_seldom_leaves_the_floor_to_force_a_card`).
+pub fn build_ai_deck_traced_with(
+    rng: &mut Rng,
+    size: i32,
+    options: &AiDeckOptions,
+    lean_boost: f64,
+) -> TracedAiDeck {
     let banned: IndexSet<String> = match &options.banned {
         Some(banned) => banned.iter().cloned().collect(),
         None => SHADOW_BAN_IDS.iter().map(|id| id.to_string()).collect(),
@@ -768,7 +779,7 @@ pub fn build_ai_deck_traced(rng: &mut Rng, size: i32, options: &AiDeckOptions) -
                 weight *= AI_DECK.theme_boost;
             }
             if is_leaned(def, lean) && tally.leaned < lean_needed {
-                weight *= AI_DECK.lean_boost;
+                weight *= lean_boost;
             }
             if query_cost(def) > castable_ceiling {
                 weight *= AI_DECK.uncastable;

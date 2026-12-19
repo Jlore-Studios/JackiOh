@@ -2181,7 +2181,10 @@ mod tests {
             find_instance_mut(&mut state, &crown)
                 .expect("the Storm Crown")
                 .memory
-                .insert(jackioh_engine::items::FIRST_ATTACK_RIDDEN_KEY.to_string(), json!(turn));
+                .insert(
+                    jackioh_engine::items::FIRST_ATTACK_RIDDEN_KEY.to_string(),
+                    json!(turn),
+                );
         }
         let attacker_id = active_units_of(&state, PlayerId::P1)[0].id.clone();
         let target_id = active_units_of(&state, PlayerId::P2)[0].id.clone();
@@ -2206,7 +2209,11 @@ mod tests {
                 .into_iter()
                 .find(|entry| entry.target_id == target_id)
                 .expect("the attack is forecast");
-            assert_eq!((entry.kills, entry.survives), (true, !spent), "spent {spent}: {entry:?}");
+            assert_eq!(
+                (entry.kills, entry.survives),
+                (true, !spent),
+                "spent {spent}: {entry:?}"
+            );
             assert_eq!(read.back.dealt, entry.taken, "spent {spent}: {entry:?}");
         }
     }
