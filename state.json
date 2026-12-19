@@ -85658,14 +85658,5 @@
     "issue": 2890,
     "pinned": true
   },
-  "usage_spool": {
-    "readings": [
-      "2026-12-19T03:01:35Z,claude-3,stream,call,50434859726,17,2026-12-19T04:00:00Z,,,allowed,,,",
-      "2026-12-19T03:18:22Z,claude-3,stream,call,50434859726,18,2026-12-19T04:00:00Z,,,allowed,,,"
-    ],
-    "runs": [
-      "2026-12-19T03:18:43Z,50434859726,claude-3,sonnet+opus,build,8005,medium,blocked,,1.3,26,9583,499581,0.4047,17,18,,,1.1,muse-2,fresh,cap,2,,,"
-    ]
-  },
   "version": 1
 }
