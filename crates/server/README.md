@@ -167,6 +167,7 @@ placeholders (`app::load_server_env`).
 | `PLAYER_RESEND_API_KEY` | no | a Resend API key with Sending access for jackioh.com, apart from the alerts' key, with which the daily games' "your move" emails go ([Daily games](#daily-games-913-3727), #3727); unset, no player is emailed. Secret |
 | `VAPID_PRIVATE_KEY` | no | the daily games' Web Push signing key (RFC 8292): the raw P-256 private scalar, base64url without padding; unset, or no pair with `VAPID_PUBLIC_KEY` (logged as `daily.push.keys_refused`), no push is sent. Changing the pair makes every push service answer 403 to the subscriptions made under the old one, and the next push deletes them; each device turns push on again. Secret |
 | `VAPID_PUBLIC_KEY` | no | its public half, the raw uncompressed point (65 bytes) in base64url, which `GET /api/daily/settings` gives the browser to subscribe with; a Worker secret beside the private half, so the two always match |
+| `DEV_TOTALS_URL` | no | R8150003: where the site serves its development statistics files (`db::stats_files`, R8150000), or a local directory for `balance-watch` and `card-stats`. Set, the development games' totals are read from the files and the live games' from the database, and the kept answers' generation adds the files' (`stamp.json`); unset or empty, the database's totals are read whole. wrangler.jsonc holds it empty until the deploy serves the files (#8150) |
 | `DEV_STRICT` | no | the dev dashboard's strict mode (§14.10, R3074000): `on` (the default when unset) makes every `/api/admin/*` route need the two-step code (`aal2`) and keeps a hand-set rating off the public ladder until it is reset (R3074001); `off` skips both. wrangler.jsonc sets `on` for production and `off` for staging, and end-to-end mode defaults it to `off`. Any other value refuses the boot |
 
 `migrate` reads `DATABASE_URL`, `ENGINE_SECRET_KEY` and `ENGINE_SECRET_KEYS_OLD`: it seals the rows migration 0110
@@ -674,7 +675,26 @@ target/release/jackioh-server stats-export --claims --out=claims.jsonl      # ho
 cargo jackioh stats report live.jsonl --json                                # the same figures with no database
 target/release/jackioh-server stats-cards --window > window.json            # every card over its own window, off the totals (R1367000)
 target/release/jackioh-server stats-cards --versions                         # every deck card's play versions with their figures, as GET /api/stats/versions sends them; --json writes the table (R4675001)
+DATABASE_URL=… target/release/jackioh-server stats-seed --dir stats/   # a database's development totals, written to a new statistics directory (R8150001)
+target/release/jackioh-server stats-fold --dir stats/ --batch-name gather-day:2026-12-17:v0.8.8 day.jsonl   # stats-import --totals-only into the directory (R8150002)
+DEV_TOTALS_URL=stats/ target/release/jackioh-server stats-cards --source=dev # the development games read from the directory, the live ones from the database (R8150003)
 ```
+
+### The development lanes' statistics files (R8150000–R8150004, #8150)
+
+The databases move to AWS Amplify, billed while awake (#8149), so gather's games leave them. A site's
+development totals are a directory of gzipped JSON parts (`db::stats_files`, R8150000): `index.json` (the
+format, the generation, the batches folded, every records key's records and game totals), `stamp.json` (the
+format and generation alone), and each version's `cards/`, `drills/` and, for a version the database had
+rolled up, `thin/` parts, with the roll-ups in `rollups.<n>.json.gz`; no part passes `STATS_FILE_PART_BYTES`
+(48 MiB) before gzip, so each is a Cloudflare static asset. `stats-seed` begins a site's directory from its
+database's development rows as the tables hold them, once (R8150001); `stats-fold` folds a day into it as
+`stats-import --totals-only` folds one into a database, rewriting only the versions the day played (R8150002).
+Each site's directory is the one commit of `_stats-<site>`, which gather's filing folds into and its deploy
+serves at `/stats/dev/` (R8150004). With `DEV_TOTALS_URL` naming it, every totals read
+(`db::stats_files::TotalsSource`) reads the development games from the files a version at a time and the
+live ones from the database, and adds the two: no key holds both, so every route answers as one database
+holding both would (R8150003). The kept answers' generation is then the database's plus the files'.
 
 Every figure, `stats-cards`, `balance-watch`, the public routes and the ladder bots' decks, reads the
 totals each record is folded into as it is written (migration 0041: `record_totals`, `card_totals`,

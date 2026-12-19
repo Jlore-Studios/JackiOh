@@ -25,6 +25,7 @@ use jackioh_server::config::{
     USERNAME_CHANGE_COOLDOWN_MS,
 };
 use jackioh_server::db::fake::{self, E2eStoreOptions, FakeCatalog, FakeData, RedemptionSettings};
+use jackioh_server::db::stats_files::{StatsFilesAt, StatsTables};
 use jackioh_server::db::store::{
     BatchFolded, BotDeck, BotRating, BotRow, BotState, CardFiling, CardRows, CodeAttempt, CollectionEntry,
     CollectionGrant, Db, DeckVersion, FoldedRecords, FrozenTrio, GameRecordQuery, InviteCluster, InviteCode,
@@ -5960,6 +5961,80 @@ mod game_records {
         );
     }
 
+    /// SPEC §11 R8150001: a store's development rows, rolled versions and a batch among them, written as
+    /// statistics files, answer every development read as the store does, and leave the live games behind.
+    async fn r8150001_the_seeded_files_answer_every_development_read_as_the_store_does(
+        harness: &StoreHarness,
+    ) {
+        let history = roll_up_history();
+        let plays = roll_up_plays(&history);
+        let records = roll_up_records(&history);
+        assert_eq!(q!(harness, game_records_insert_batch(&records)), vec![true; records.len()]);
+        let games_only = StatsTotalsQuery { cards: CardRows::None, drills: false, ..every_total() };
+        let filing =
+            snapshot_filing(&history, &q!(harness, stats_totals_load(&games_only)), &plays, "v0.3.2");
+        let rolled: Vec<String> = filing.versions.iter().take(filing.kept_from).cloned().collect();
+        for version in &rolled {
+            assert!(q!(harness, stats_totals_roll_up(version, &filing)) > 0, "{}: {version}", harness.name);
+        }
+        let batch = "e".repeat(64);
+        let late = game_record(
+            "dev:v0.3.2:gather:late",
+            json!({ "source": "dev", "mode": "random", "patch": "v0.3.2", "pilots": { "p1": "ai", "p2": "ai" } }),
+        );
+        assert_eq!(
+            q!(harness, game_record_batch_fold(&batch, std::slice::from_ref(&late))),
+            Some(BatchFolded { folded: 1, left_out: 0 })
+        );
+
+        let rows = q!(harness, stats_rows_export(GameSource::Dev));
+        assert!(rows.totals.records.keys().all(|key| key.source == GameSource::Dev), "{}", harness.name);
+        assert!(rows.totals.cards.keys().all(|key| key.source == GameSource::Dev), "{}", harness.name);
+        assert!(!rows.thin.is_empty() && !rows.rollups.is_empty(), "{}: the rolled rows", harness.name);
+        assert_eq!(rows.batches.get(&batch), Some(&1), "{}", harness.name);
+        let tables = StatsTables {
+            totals: rows.totals,
+            rollups: rows.rollups,
+            thin: rows.thin,
+            batches: rows.batches,
+            generation: 1,
+        };
+        let dir = std::env::temp_dir().join(format!("jackioh-seed-{}", uuid::Uuid::new_v4()));
+        tables.write_dir(&dir).expect("the files are written");
+        let at = StatsFilesAt::Dir(dir.clone());
+        let older = CardFiling {
+            kept_from: 0,
+            kept_to: 2,
+            also_kept: Vec::new(),
+            folded: IndexMap::new(),
+            ..filing.clone()
+        };
+        let reads = vec![
+            every_total(),
+            games_only,
+            StatsTotalsQuery { cards: CardRows::Filed(filing.clone()), drills: false, ..every_total() },
+            StatsTotalsQuery { cards: CardRows::Filed(filing.clone()), ..every_total() },
+            StatsTotalsQuery { cards: CardRows::Filed(older), drills: false, ..every_total() },
+            StatsTotalsQuery { cards: CardRows::Merged, drills: false, ..every_total() },
+            StatsTotalsQuery { patch: Some("v0.1.1".to_string()), drills: false, ..every_total() },
+            StatsTotalsQuery { patch: Some("v0.3.2".to_string()), ..every_total() },
+            StatsTotalsQuery { mode: Some(GameMode::Random), ..every_total() },
+        ];
+        for read in reads {
+            let dev = StatsTotalsQuery { source: SourceFilter::Dev, ..read };
+            let from_files = at.read(&dev).await.expect("the files read");
+            assert_eq!(from_files, q!(harness, stats_totals_load(&dev)), "{}: {dev:?}", harness.name);
+            let every = StatsTotalsQuery { source: SourceFilter::All, ..dev.clone() };
+            assert_eq!(
+                at.read(&every).await.expect("the files read"),
+                from_files,
+                "{}: the live games stay behind",
+                harness.name
+            );
+        }
+        std::fs::remove_dir_all(&dir).ok();
+    }
+
     both_stores!(
         r376_reads_a_match_s_mode_off_its_room_its_queue_tickets_or_its_series,
         r376_writes_one_record_per_game_and_refuses_a_second_with_the_same_id,
@@ -5984,6 +6059,7 @@ mod game_records {
         r5366000_a_fold_reads_no_row_of_the_tallies_back,
         r5366000_the_back_fill_moves_every_total_the_records_folded_before_it,
         r5368000_a_roll_up_answers_every_read_as_before_and_folds_nothing_twice,
+        r8150001_the_seeded_files_answer_every_development_read_as_the_store_does,
     );
 }
 

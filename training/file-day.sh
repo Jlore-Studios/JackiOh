@@ -19,6 +19,11 @@
 # part) is folded once (R1976000). It tries every database and version, then exits non-zero if any could
 # not be filed.
 #
+# R8150002: a site whose statistics directory is given and seeded (STATS_DIR staging's, PRODUCTION_STATS_DIR
+# production's, each holding an index.json from `stats-seed`) takes the day into its files instead, with
+# `stats-fold --dir <dir>` and the same batch name and flag, and its database is left alone. A directory
+# with no index yet is passed over, so a day never begins one that a seed would then refuse.
+#
 # What it prints is read: before each import, `gather day <day>, version <v> into <site>'s: `, which the
 # importer's own line ends. gather-production.yml makes the gather ledger's line for the batch from
 # the two (R6020000, .github/ci/gather_ledger.py), so the filing still reads no database.
@@ -43,14 +48,20 @@ fi
 # its line, not parsed and printed again).
 jq -r '.patch' "$scratch/day" > "$scratch/patches"
 failed=0
+# file_into <records> <site> <database address> <statistics directory> [--newest-major-only]
 file_into() {
+  if [ -n "$4" ] && [ -f "$4/index.json" ]; then
+    printf "gather day %s, version %s into %s's: " "$day" "$patch" "$2"
+    "$server" stats-fold --dir "$4" --batch-name "gather-day:$day:$patch" ${5:+"$5"} "$1" || failed=1
+    return 0
+  fi
   [ -n "$3" ] || return 0
   printf "gather day %s, version %s into %s's: " "$day" "$patch" "$2"
-  DATABASE_URL=$3 "$server" stats-import --totals-only --batch-name "gather-day:$day:$patch" ${4:+"$4"} "$1" || failed=1
+  DATABASE_URL=$3 "$server" stats-import --totals-only --batch-name "gather-day:$day:$patch" ${5:+"$5"} "$1" || failed=1
 }
 for patch in $(LC_ALL=C sort -u "$scratch/patches"); do
   awk -v want="$patch" 'NR == FNR { p[NR] = $0; next } p[FNR] == want' "$scratch/patches" "$scratch/day" > "$scratch/records"
-  file_into "$scratch/records" staging "${STATS_IMPORT_DATABASE_URL:-}" --newest-major-only
-  file_into "$scratch/records" production "${PRODUCTION_STATS_IMPORT_DATABASE_URL:-}"
+  file_into "$scratch/records" staging "${STATS_IMPORT_DATABASE_URL:-}" "${STATS_DIR:-}" --newest-major-only
+  file_into "$scratch/records" production "${PRODUCTION_STATS_IMPORT_DATABASE_URL:-}" "${PRODUCTION_STATS_DIR:-}"
 done
 exit "$failed"

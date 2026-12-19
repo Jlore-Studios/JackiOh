@@ -43,6 +43,10 @@ enum Command {
     StatsImport(Rest),
     /// Write the game records `stats-cards` reads to a JSONL file.
     StatsExport(Rest),
+    /// Fold a development run's game records into a site's statistics files (R8150002).
+    StatsFold(Rest),
+    /// Write a database's development statistics to a new directory of statistics files (R8150001).
+    StatsSeed(Rest),
     /// Write one stored match as the file `cargo jackioh replay` folds, as the server folds it (README, "A match its log does not reproduce").
     MatchExport(Rest),
     /// Watch for clusters of accounts sharing an IP hash (SPEC §9.8): an advisory report, nothing changed.
@@ -81,6 +85,8 @@ async fn main() -> ExitCode {
         Command::BalanceWatch(rest) => cli::balance_watch::run(rest.args).await,
         Command::StatsImport(rest) => cli::import_dev_records::run(rest.args).await,
         Command::StatsExport(rest) => cli::export_records::run(rest.args).await,
+        Command::StatsFold(rest) => cli::stats_files::run_fold(rest.args).await,
+        Command::StatsSeed(rest) => cli::stats_files::run_seed(rest.args).await,
         Command::MatchExport(rest) => cli::match_export::run(rest.args).await,
         Command::InviteClusters(rest) => cli::invite_clusters::run(rest.args).await,
         Command::Moderate(rest) => cli::moderate::run(rest.args).await,

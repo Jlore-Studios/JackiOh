@@ -978,6 +978,15 @@ pub const PLAY_RATES_MIN_GAMES: i64 = 20;
 /// the retention loop. A batch rewrites each card row it touches once.
 pub const STATS_FOLD_BATCH_RECORDS: usize = 500;
 
+/// SPEC §11 R8150000: the format of the development lanes' statistics files (`db::stats_files`); a reader
+/// refuses a directory written in another.
+pub const STATS_FILES_FORMAT: u32 = 1;
+
+/// R8150000: the most JSON one part of the statistics files holds before gzip. Gzip shrinks the totals some
+/// nine times, so a part stays far below Cloudflare's 25 MiB static asset cap
+/// (`apps/web/scripts/check-assets.mjs`) even at a third of that.
+pub const STATS_FILE_PART_BYTES: usize = 48 * 1024 * 1024;
+
 /// Cache-Control max-age, in seconds, of the public player statistics endpoints.
 pub const PLAYER_STATS_CACHE_TTL_SECONDS: i64 = 60;
 
