@@ -396,8 +396,8 @@ mod the_baselines_b27 {
         );
     }
 
-    /// Felinors vs Humans #37 Old Grum, dead in hand while unfreed, so its Trade is searched (R7403000).
-    const GRUM: &str = "felinorsvshumans-037";
+    /// A Tradable card no mana here pays for, dead in hand, so its Trade is searched (R7403000).
+    const GRUM: &str = "stand-in (9) 20/20 Tradable";
 
     /// R1838000: with no mana, a Trade of the only hand card for a draw from a library of its copies changes
     /// nothing the evaluation reads, so it does not beat standing still.

@@ -1,8 +1,11 @@
 //! SPEC §8.12 S+ #45 Surge Alloy (§6.1, §6.3; R81, R83, R1420, R3535000, R3547000, R767000, R656).
 //! A declared target, any Unit (R81, R3547000), then `grant_keyword` of each of the face's keywords
-//! (R5691007).
+//! (R5691007). Disenchant is catalog data (R7760020); Disenchanted, the same grants go to a random Unit in
+//! the deck (R7867001).
 
 use jackioh_engine::prelude::*;
+
+use crate::minerals::{MineralEffects, chosen, disenchant_cast};
 
 pub const ID: &str = "stinkyscapeplus-045";
 
@@ -12,21 +15,42 @@ fn targets() -> Vec<TargetDecl> {
     vec![TargetDecl { aim: Some(TargetAim::Help), ..TargetDecl::target(1, 1, json!({ "side": "any", "of": ["unit"] })) }]
 }
 
+/// The Unit at `target` gains each of `keywords`, in order.
+fn effects(keywords: &'static [&'static str]) -> MineralEffects {
+    Arc::new(move |_ctx, target, _in_deck| {
+        keywords
+            .iter()
+            .map(|kind| grant_keyword(json_as(json!({ "target": target, "keyword": { "kind": kind } }))))
+            .collect()
+    })
+}
+
 /// The face: the chosen Unit gains each of `keywords`, in order.
 fn surge_alloy(keywords: &'static [&'static str]) -> Script {
     Script {
         targets: targets(),
-        cry: Some(hook(move |_ctx| {
-            keywords
-                .iter()
-                .map(|kind| grant_keyword(json_as(json!({ "target": { "of": "chosen" }, "keyword": { "kind": kind } }))))
-                .collect()
-        })),
+        cry: Some(hook(move |ctx| effects(keywords)(&*ctx, chosen(), false))),
         ..Script::default()
     }
 }
 
+/// R7867001: Disenchanted, its grants on a random Unit in the deck.
+fn with_disenchant(keywords: &'static [&'static str]) -> Script {
+    Script {
+        graveyard_triggers: vec![disenchant_cast("splus-045-disenchanted", effects(keywords))],
+        ..surge_alloy(keywords)
+    }
+}
+
 pub fn script() -> CardScripts {
+    CardScripts {
+        base: with_disenchant(&["Windfury"]),
+        radiant: with_disenchant(&["Windfury", "First Strike"]),
+    }
+}
+
+/// R767000: before Stinkyscape++ Balance Changes V gave it Disenchant.
+pub fn script_before_balance_v() -> CardScripts {
     CardScripts {
         base: surge_alloy(&["Windfury"]),
         radiant: surge_alloy(&["Windfury", "First Strike"]),
@@ -298,6 +322,29 @@ mod tests {
                 assert_eq!(keyword_count(&s, &theirs, KeywordKind::Rush), 0, "the caster's own Unit takes none");
                 assert_eq!(keyword_count(&s, &theirs, KeywordKind::Windfury), 0);
             });
+        }
+    }
+
+    mod disenchant {
+        use super::*;
+        use crate::minerals::testing::{disenchanted, granted_kinds, no_unit_changes_nothing, one_unit_deck, the_deck_unit};
+
+        #[test]
+        fn r7867001_base_a_random_unit_in_the_deck_gains_windfury() {
+            let s = disenchanted(super::super::ID, false, one_unit_deck());
+            assert_eq!(granted_kinds(&the_deck_unit(&s)), [KeywordKind::Windfury]);
+        }
+
+        #[test]
+        fn r7867001_radiant_a_random_unit_in_the_deck_gains_windfury_and_first_strike() {
+            let s = disenchanted(super::super::ID, true, one_unit_deck());
+            assert_eq!(granted_kinds(&the_deck_unit(&s)), [KeywordKind::Windfury, KeywordKind::FirstStrike]);
+        }
+
+        #[test]
+        fn r7867001_with_no_unit_in_the_deck_nothing_happens() {
+            no_unit_changes_nothing(super::super::ID, false);
+            no_unit_changes_nothing(super::super::ID, true);
         }
     }
 }

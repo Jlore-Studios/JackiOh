@@ -42,15 +42,19 @@ fn facing(radiant: bool, health: i32, field: Value, hand: Value) -> Scenario {
     }))
 }
 
+/// The AI's Old Grum in lane 1, its Brittle (R7867003) off: these tests weigh its sickness alone.
 fn own(radiant: bool) -> GameState {
     register_cards();
-    scenario(json!({
+    let mut state = scenario(json!({
         "seed": "ai-kept-sick-own",
         "p1": { "field": [{ "def": GRUM, "lane": 1, "radiant": radiant }], "library": LIBRARY },
         "p2": { "library": LIBRARY },
     }))
     .state()
-    .clone()
+    .clone();
+    let id = unit(&state, AI, GRUM).id.clone();
+    find_instance_mut(&mut state, &id).expect("Old Grum").brittle = None;
+    state
 }
 
 fn grant(state: &mut GameState, player: PlayerId, keyword: Keyword) {
