@@ -89,15 +89,24 @@ pub const HIDDEN_OPTION_LABEL: &str = "Face-down card";
 
 // Visibility
 
+/// R8352003: a puzzle game hides nothing from either seat (§17.1): the opponent's hand and face-down cards
+/// show as their owner sees them, and both libraries in order. Only the views read it; the rules and the AI
+/// read their own gates (`backrow_is_public`, `hand_revealed_to`), so a puzzle plays as any game does.
+fn sees_all(state: &GameState) -> bool {
+    crate::puzzle::is_puzzle(state)
+}
+
 /// §10.8, R33: a backrow card this viewer sees only face-down.
 fn is_face_down_to(state: &GameState, card: &CardInstance, viewer: PlayerId) -> bool {
-    matches!(
-        card.zone,
-        Zone::Field {
-            row: Row::Backrow,
-            ..
-        }
-    ) && !backrow_is_public(state, card, viewer)
+    !sees_all(state)
+        && matches!(
+            card.zone,
+            Zone::Field {
+                row: Row::Backrow,
+                ..
+            }
+        )
+        && !backrow_is_public(state, card, viewer)
 }
 
 /// R177: vanished cards' replacements (`transformed`, §6.3, R35; `fused`, R77), judged by zone.
@@ -402,6 +411,10 @@ fn duel_gone(events: &[&GameEvent], state: &GameState) -> Option<DuelGone> {
 /// goes by its replacement (R177); with none it went publicly (token, R11; exiled, R86), save in a duel
 /// (R1074000).
 fn may_read(state: &GameState, viewer: PlayerId, instance_id: &str, replaced: &Replacements) -> bool {
+    // R8352003: a puzzle game's every card reads.
+    if sees_all(state) {
+        return true;
+    }
     let mut id = instance_id.to_string();
     let mut card = find_instance(state, &id);
     let mut hops = 0;
@@ -571,7 +584,7 @@ fn hand_card_view(state: &GameState, judging: Judging, card: &CardInstance, view
         .and_then(Value::as_str)
         .map(str::to_string);
     if let Some(keywords) = keywords {
-        view.keywords = Some(keywords);
+        view.keywords = Some(folded_keywords(keywords));
     }
     // R3558002: the meet mark, in its hand's holder's view alone: a hand the opponent reads (R4592003, a
     // finished game) lists the pair unmarked. Not in `marks_on`, so R1141's count leaks nothing.
@@ -853,6 +866,28 @@ fn field_card_view(state: &GameState, judging: Judging, card: &CardInstance, vie
     )
 }
 
+/// R8396000: a keyword that sums across sources (`tuning::sums_across_sources`, and Spell Damage) is viewed
+/// once, at its first entry's place, holding the sum; the layers keep the entries apart for `numbered_sum`.
+/// A sum of 0 or less shows nothing, bar Durability, whose 0 is a spent-out count left (R5236031).
+fn folded_keywords(keywords: Vec<Keyword>) -> Vec<Keyword> {
+    let mut out: Vec<Keyword> = Vec::with_capacity(keywords.len());
+    for keyword in &keywords {
+        let kind = keyword.kind();
+        if !(crate::tuning::sums_across_sources(kind) || kind == KeywordKind::SpellDamage) {
+            out.push(keyword.clone());
+            continue;
+        }
+        if out.iter().any(|held| held.kind() == kind) {
+            continue;
+        }
+        let sum = crate::tuning::numbered_sum(&keywords, kind).unwrap_or(0);
+        if sum > 0 || kind == KeywordKind::Durability {
+            out.push(Keyword::of_kind(kind, sum));
+        }
+    }
+    out
+}
+
 /// R940: drops `KeywordKind::RETIRED` kinds, which the client's types do not name.
 fn shown_keywords(keywords: &[Keyword]) -> Vec<Keyword> {
     keywords
@@ -913,7 +948,11 @@ fn unit_view_of(
         max_health: layers.max_health,
         health: layers.health,
         // R5238001: a secret grant's disguise, to the seat not controlling it.
-        keywords: crate::effects::secret_grant::keywords_shown_to(top, viewer, shown_keywords(&keywords)),
+        keywords: crate::effects::secret_grant::keywords_shown_to(
+            top,
+            viewer,
+            folded_keywords(shown_keywords(&keywords)),
+        ),
         armor: layers.armor,
         position: layers.position,
         counters: top.counters,
@@ -1069,8 +1108,9 @@ fn backrow_view(
     };
     let buried = if under == 0 { None } else { Some(under) };
     let plague_shown = if plague == 0 { None } else { Some(plague) };
-    // R437: a face-down card's mark rides its back, all the other player sees (R33).
-    if !backrow_is_public(state, card, viewer) {
+    // R437: a face-down card's mark rides its back, all the other player sees (R33); R8352003: none in a
+    // puzzle.
+    if !sees_all(state) && !backrow_is_public(state, card, viewer) {
         return Some(BackrowView::FaceDown(FaceDownBackrowView {
             face_down: true,
             cost: Some(effective_cost(state, card, Default::default())),
@@ -1109,7 +1149,8 @@ fn backrow_view(
         // R5236031: Durability shows what is left.
         keywords: view
             .keywords
-            .or_else(|| crate::instance_view::durability_keywords_view(state, card)),
+            .or_else(|| crate::instance_view::durability_keywords_view(state, card))
+            .map(folded_keywords),
         marks: view.marks,
         activations: view.activations,
         quest: view.quest,
@@ -1486,6 +1527,7 @@ fn reserved_mask(state: &GameState, player: PlayerId) -> RowFlags {
 fn hand_marked_view(state: &GameState, player: PlayerId, viewer: PlayerId) -> Option<i32> {
     if player == viewer
         || state.result.is_some()
+        || sees_all(state)
         || crate::revealed_hand::hand_revealed_to(state, player, viewer)
     {
         return None;
@@ -1507,6 +1549,7 @@ fn revealed_hand_view(
 ) -> Option<Vec<RevealedHandCard>> {
     if player == viewer
         || state.result.is_some()
+        || sees_all(state)
         || crate::revealed_hand::hand_revealed_to(state, player, viewer)
     {
         return None;
@@ -1614,7 +1657,10 @@ fn side_view(
                 })
                 .collect(),
         )
-    } else if state.result.is_some() || crate::revealed_hand::hand_revealed_to(state, player, viewer) {
+    } else if state.result.is_some()
+        || sees_all(state)
+        || crate::revealed_hand::hand_revealed_to(state, player, viewer)
+    {
         HandView::Cards(
             side.hand
                 .iter()
@@ -1661,6 +1707,13 @@ fn side_view(
         } else {
             None
         },
+        // R8352003: a puzzle shows both libraries in order, the next draw first.
+        library: sees_all(state).then(|| {
+            side.library
+                .iter()
+                .map(|card| card_view(state, judging, card, viewer))
+                .collect()
+        }),
         // R1571000: only the viewer's own graveyard says why a card cannot be played now.
         graveyard: side
             .graveyard
@@ -1683,7 +1736,7 @@ fn side_view(
             .resolving
             .iter()
             .map(|card| {
-                if announced_face_down_to(state, card, viewer) {
+                if !sees_all(state) && announced_face_down_to(state, card, viewer) {
                     bare_card_view(HIDDEN_ID.to_string(), HIDDEN_ID.to_string(), false, HIDDEN_COST)
                 } else {
                     with_copies(card_view(state, judging, card, viewer), state, card)

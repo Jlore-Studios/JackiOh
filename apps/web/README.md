@@ -650,7 +650,10 @@ generated `.d.ts`, so run one of them (or the script) once first.
 `src/perf/` owns the busy-board frame probe's numbers and statistics (issue #3605):
 `frameBudgets.ts` names every budget and duration (CLAUDE.md rule 9), `frameStats.ts` the pure
 summarize-and-judge the e2e spec shares. The probe itself runs as e2e spec 50
-(`pnpm --dir e2e probe:frames`).
+(`pnpm --dir e2e probe:frames`): idle frames, combat frames, and (#8397) the input phase, each move's wait
+from its dispatch to the frame after it. Each budget is `budgetByRecipe` of the three runs `FRAME_PROBE_RUNS`
+records (five times the worst, rounded up to two significant figures), and `frameStats.test.ts` fails a budget
+that is not, so a budget moves only with three new runs written beside it.
 `layerBudgets.ts` names how many animations one looping effect may run, a portrait, a keyword treatment and a
 mark's aura each (issue #5391, R5391000); `perf/layerBudgets.test.tsx` holds each to it.
 

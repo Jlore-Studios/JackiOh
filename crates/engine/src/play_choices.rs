@@ -2133,6 +2133,28 @@ pub fn hand_play_choices_truncated(state: &GameState, player: PlayerId, card: &C
         })
 }
 
+/// R90, R8353002: whether R90's bound cut a graveyard card's listed plays (E11, R454): a card listing some
+/// play, at any of its prices, payable or not, so a cut is never missed.
+pub fn graveyard_play_choices_truncated(state: &GameState, player: PlayerId, card: &CardInstance) -> bool {
+    if graveyard_play_actions_for(state, player, card).is_empty() {
+        return false;
+    }
+    play_prices(state, player, card).into_iter().any(|price| {
+        listed_play_choices(
+            state,
+            player,
+            &resolving_face(
+                state,
+                player,
+                &stamped_for_play(state, card, price.x, price.embiggen),
+                price.cost,
+            ),
+            None,
+        )
+        .truncated
+    })
+}
+
 /// R783004: face-down `play`s of a Cloaked hand card per price, payment, tribute set and open backrow zone,
 /// no targets or modes; a Spell resolving as set (R3806000) needs its picks (R703).
 fn face_down_play_actions(

@@ -1,5 +1,5 @@
-//! #8340, R8340000: the play versions' load's heap above R8053000's store and production's created tokens.
-//! One test, its count process-wide.
+//! #8340, R8340000: the play versions' load's heap above R8053000's store, production's created tokens and
+//! (R8340001) its deck cards' choices. One test, its count process-wide.
 
 mod support {
     pub mod stats_fixture;
@@ -27,6 +27,11 @@ use support::test_app::{TEST_CATALOG_VERSION, test_app};
 const TOKENS_PER_VERSION: usize = 18_000;
 
 const FIXTURE_MIN_TOKEN_TOTALS: usize = 550_000;
+
+/// R8340001: production's deck card rows held 4.8 KB of choices on average on 2026-12-19.
+const CHOICES_OFFERS: usize = 16;
+
+const FIXTURE_MIN_CHOICES_BYTES: usize = 4_000;
 
 /// The Experimental tab's reads, anonymous.
 const READS: [&str; 4] = [
@@ -58,11 +63,21 @@ async fn read(app: &Arc<App>, path: &str) -> u64 {
     hasher.finish()
 }
 
-async fn seeded(versions: &[String], cards: &[String], tokens: usize) -> Arc<App> {
+async fn seeded(versions: &[String], cards: &[String], tokens: usize, offers: usize) -> Arc<App> {
     let app = test_app().await;
-    let totals = fixture(versions, cards, tokens);
+    let totals = fixture(versions, cards, tokens, offers);
     let rows: usize = totals.cards.values().map(IndexMap::len).sum();
     assert!(rows >= FIXTURE_MIN_CARD_TOTALS, "the fixture holds {rows} card totals, production about 620k");
+    if offers > 0 {
+        let newest = totals.cards.values().last().and_then(|cards| cards.values().next());
+        let choices = newest.map(|total| serde_json::to_string(&total.stats.choices)).transpose();
+        let bytes =
+            choices.unwrap_or_else(|error| panic!("choices as JSON: {error}")).map_or(0, |json| json.len());
+        assert!(
+            bytes >= FIXTURE_MIN_CHOICES_BYTES,
+            "a deck card's choices hold {bytes} bytes, production's 4.8 KB"
+        );
+    }
     let Db::Fake(data) = &app.db else {
         panic!("the test app runs on the fake store");
     };
@@ -92,13 +107,13 @@ async fn r8340000_the_play_versions_load_stays_under_the_budget_and_answers_as_w
     // The answers with no token.
     let mut answers = Vec::new();
     {
-        let app = seeded(&kept, &cards, 0).await;
+        let app = seeded(&kept, &cards, 0, 0).await;
         for path in READS {
             answers.push(read(&app, path).await);
         }
     }
 
-    let app = seeded(&kept, &cards, TOKENS_PER_VERSION).await;
+    let app = seeded(&kept, &cards, TOKENS_PER_VERSION, CHOICES_OFFERS).await;
     let baseline = held();
     let mut most = 0;
     eprintln!("{} versions with {TOKENS_PER_VERSION} created tokens each; {}", kept.len(), resident());
@@ -117,7 +132,7 @@ async fn r8340000_the_play_versions_load_stays_under_the_budget_and_answers_as_w
             started.elapsed().as_millis(),
             resident(),
         );
-        assert_eq!(read, answer, "{path} answered otherwise beside the created tokens");
+        assert_eq!(read, answer, "{path} answered otherwise beside the created tokens and the choices");
     }
     let after = held() - baseline;
     let budget = isize::try_from(CARD_STATS_MEMORY_BUDGET_BYTES).expect("the budget fits an isize");
@@ -125,7 +140,8 @@ async fn r8340000_the_play_versions_load_stays_under_the_budget_and_answers_as_w
     assert!(
         most < budget,
         "the play versions' load peaked at {:.1} MiB above the store, over CARD_STATS_MEMORY_BUDGET_BYTES \
-         ({:.1} MiB): does it keep the created tokens? The server would not fit a 1 GiB container (#8340)",
+         ({:.1} MiB): does it keep the created tokens or the choices? The server would not fit a 1 GiB container \
+         (#8340)",
         mib(most),
         mib(budget),
     );
