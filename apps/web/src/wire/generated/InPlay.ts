@@ -25,8 +25,7 @@ export type InPlay = { handStats?: HandStats,
  */
 handKeywords?: Array<Keyword>, vanilla?: boolean, power?: RolledPower, label?: string, preview?: Array<PreviewValue>, params?: { [key in string]: number }, 
 /**
- * R8393000: the Spell Damage the view says an own hand Spell's marked numbers (`CardDef.spell_damage`,
- * R8393001) show added; never in `params`, so no Buff or Nerf mark reads it.
+ * R8393000: `CardView.spell_damage`, kept out of `params`.
  */
 spellDamage?: number, brittle?: number, 
 /**

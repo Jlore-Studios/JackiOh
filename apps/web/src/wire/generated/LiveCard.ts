@@ -28,6 +28,6 @@ evolved?: boolean, createdBy?: string, cost?: number, embiggenCost?: number, fix
  */
 rank?: number, params?: { [key in string]: number }, 
 /**
- * R8393000: an own hand Spell's Spell Damage (`CardView.spell_damage`), which its marked numbers show.
+ * R8393000: `CardView.spell_damage`.
  */
 spellDamage?: number, tuning?: Tuning, enchantments?: Array<Enchantment>, marks?: Array<CardMark>, quest?: QuestView, copies?: CopiedTextView, animated?: AnimatedView, berserk?: boolean, frozen?: boolean, slumber?: Slumber, frozenForever?: boolean, starship?: StarshipMemory, grants?: Array<string>, attackReason?: string, switchReason?: string, tallies?: Array<TallyView>, playReason?: string, };
