@@ -47192,6 +47192,7 @@
         "question": "How should Medium and Hard generation be proven: per pull request, or in the daily suite?",
         "why": "it stays within the issue's limits (the budgets and dealer weights are strawmen this part was meant to tune) and keeps CI under its 8-minute cap, while the per-PR tests still hold every rule"
       },
+      "died": 0,
       "failures": 0,
       "forced": false,
       "interruptions": 0,
