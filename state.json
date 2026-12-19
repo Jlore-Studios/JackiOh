@@ -57639,6 +57639,9 @@
       "requested_by": "jgoetzmann-bot",
       "stop_requested": false,
       "suggestion": true
+    },
+    "8418": {
+      "suggestion": true
     }
   },
   "labels_synced": "0aed8839a3551c80",
@@ -84075,13 +84078,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-09T02:10:07Z",
-        "number": 6147,
-        "title": "Patch: Share-as-GIF opens on the preset closest to the viewer's screen",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-09T01:25:28Z",
         "number": 6143,
         "title": "Patch: a forced-card comparison measures what pricing team auras would gain Big D-fender and Ace Hunter Jay, and records it",
@@ -85471,6 +85467,13 @@
         "at": "2026-12-19T22:47:06Z",
         "number": 8417,
         "title": "Patch: the AI charges the slow steps behind the last sweep's eight remaining timeouts",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-19T22:47:12Z",
+        "number": 8418,
+        "title": "Patch: a sweep report's second-pass failing game can be replayed from the report alone",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
