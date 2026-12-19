@@ -56252,9 +56252,13 @@
     "what": "build #8323 on claude-3"
   },
   "last_sweep": {
-    "at": "2026-12-19T00:10:03Z",
+    "at": "2026-12-19T00:17:44Z",
     "notes": [
-      "runner gate: started 1 of 1 waiting run(s) (run 50415984991 on claude/ssp-balance-v, 45 job(s)); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.), nor by force (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/force-cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
+      "delivered review #8329 on claude-3 (run 50410081645): approved",
+      "started review #8091 on claude-8 (run 50417309637)",
+      "started build #8323 on claude-3 (run 50417416447)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` is busy; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` it refused a call; its limit resets at 2026-12-21T00:00:00Z; `muse-2` it refused a call; its limit resets at 2026-12-21T00:00:00Z; `muse-3` it refused a call; its limit resets at 2026-12-21T00:00:00Z; `muse-4` it refused a call; its limit resets at 2026-12-21T00:00:00Z; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json)",
+      "pruned 1 plan file(s) older than 7 days"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -56956,7 +56960,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-19T00:10:03Z",
+  "loop_tick": "2026-12-19T00:17:44Z",
   "machine_disk": {
     "issue": null,
     "reading": {
