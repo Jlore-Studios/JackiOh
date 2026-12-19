@@ -167,6 +167,49 @@ mod tests {
         a_unit_it_plays_becomes_a_scout_trap(true);
     }
 
+    const FIELD_SPELL: &str = "stand-in (0) Field Spell";
+    const SPELL: &str = "stand-in (0) Spell";
+
+    /// R7772005: its own `types` reach a Field Spell as they do a Unit, and never a Spell.
+    fn a_field_spell_it_plays_becomes_a_scout_trap(radiant: bool) {
+        let mut s = crate::scenario(json!({
+            "seed": "certified-throwcon-field",
+            "p1": {
+                "hand": [card_spec(ID, radiant), FIELD_SPELL, SPELL],
+                "library": crate::filler(6),
+                "mana": 10,
+            },
+            "p2": { "library": crate::filler(6), "mana": 10 },
+        }));
+        s.state_mut().players[P1].auto_end_turn = Some(false);
+        s.play(ID, json!({ "zone": 3 }));
+        s.play(FIELD_SPELL, json!({ "zone": 1 }));
+        let backrow: Vec<CardInstance> = (1..=UNIT_ZONES).filter_map(|lane| s.backrow(P1, lane)).collect();
+        assert!(backrow.iter().all(|card| card.def_id != FIELD_SPELL), "the Field Spell never stands");
+        let scouts: Vec<&CardInstance> = backrow.iter().filter(|card| card.def_id == SCOUT_TRAP).collect();
+        assert_eq!(scouts.len(), 1, "the Field Spell was played as a Scout Trap");
+        assert_eq!(scouts[0].radiant, radiant);
+        for keyword in [KeywordKind::Stack, KeywordKind::Flexible] {
+            assert!(unit_has(s.state(), scouts[0], keyword));
+        }
+        s.play(SPELL, json!({}));
+        let scouts = (1..=UNIT_ZONES)
+            .filter_map(|lane| s.backrow(P1, lane))
+            .filter(|card| card.def_id == SCOUT_TRAP)
+            .count();
+        assert_eq!(scouts, 1, "a Spell is not replaced");
+    }
+
+    #[test]
+    fn r7772005_base_its_controllers_field_spell_plays_become_scout_traps() {
+        a_field_spell_it_plays_becomes_a_scout_trap(false);
+    }
+
+    #[test]
+    fn r7772005_radiant_its_controllers_field_spell_plays_become_radiant_scout_traps() {
+        a_field_spell_it_plays_becomes_a_scout_trap(true);
+    }
+
     #[test]
     fn the_opponents_plays_are_not_replaced() {
         let mut s = board(false);

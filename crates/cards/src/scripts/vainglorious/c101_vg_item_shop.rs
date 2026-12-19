@@ -37,7 +37,6 @@ pub fn script() -> CardScripts {
 mod tests {
     use super::*;
     use crate::testing::*;
-    use jackioh_engine::SetName;
     use jackioh_engine::subsystems::MARKET_RADIANT_SUFFIX;
 
     fn opened(radiant_face: bool, hand: Value) -> Scenario {
@@ -58,7 +57,6 @@ mod tests {
 
     #[test]
     fn r7780005_the_shelf_is_items_and_a_reforger_at_its_fixed_price() {
-        let _held = preview_sets(&[SetName::Vainglorious]);
         let s = opened(false, json!([]));
         let lots: Vec<String> =
             s.prompt_modes().into_iter().filter(|lot| !lot.ends_with(MARKET_RADIANT_SUFFIX)).collect();
@@ -76,7 +74,6 @@ mod tests {
 
     #[test]
     fn r7769010_its_purse_is_the_declared_gold_on_each_face() {
-        let _held = preview_sets(&[SetName::Vainglorious]);
         for (radiant_face, gold) in [(false, 50), (true, 80)] {
             let s = opened(radiant_face, json!([]));
             let prompt = s.state().pending.as_ref().expect("the shop is open").prompt.clone();
@@ -86,7 +83,6 @@ mod tests {
 
     #[test]
     fn r1001_only_the_radiant_face_barters() {
-        let _held = preview_sets(&[SetName::Vainglorious]);
         for radiant_face in [false, true] {
             let s = opened(radiant_face, json!([FILLER]));
             let sells = options(&s).iter().any(|option| option.cost.is_some_and(|cost| cost < 0));

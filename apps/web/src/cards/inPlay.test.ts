@@ -94,6 +94,9 @@ describe("Call to Chaos in play", () => {
       "stinkyscapeplus-142",
       // Felinors vs Humans' #100 (#5222).
       "felinorsvshumans-100",
+      // Vainglorious's #192 and #193 (#8144, R8144000).
+      "vainglorious-192",
+      "vainglorious-193",
     ]);
     expect(CATALOG["core-095"]?.tags).toContain(CONCEALED_TAG);
   });

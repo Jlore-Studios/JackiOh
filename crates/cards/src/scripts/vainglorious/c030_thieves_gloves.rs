@@ -73,7 +73,6 @@ mod tests {
 
     /// The Gloves in backrow lane 2, a Trap in lanes 1 and 4, lane 3 empty; p1's next turn starts.
     fn next_turn(radiant: bool) -> (Scenario, CardInstance, CardInstance) {
-        let _held = preview_sets(&[SetName::Vainglorious]);
         let mut s = scenario(json!({
             "p1": { "hand": [FILLER], "backrow": [
                 { "def": TRAP, "lane": 1 },
@@ -117,7 +116,6 @@ mod tests {
 
     #[test]
     fn nothing_happens_on_the_opponents_turn() {
-        let _held = preview_sets(&[SetName::Vainglorious]);
         let mut s = scenario(json!({
             "p1": { "hand": [FILLER], "backrow": [{ "def": TRAP, "lane": 1 }, { "def": ID, "faceUp": true, "lane": 2 }] },
             "p2": { "hand": [FILLER] },
@@ -129,7 +127,6 @@ mod tests {
 
     #[test]
     fn r5865704_both_neighbours_held_are_both_swapped() {
-        let _held = preview_sets(&[SetName::Vainglorious]);
         let mut s = scenario(json!({
             "p1": { "hand": [FILLER], "backrow": [
                 { "def": TRAP, "lane": 1 },
@@ -153,7 +150,6 @@ mod tests {
     #[test]
     fn r5865704_an_item_that_is_a_trap_is_set_face_down() {
         use jackioh_engine::face_down::face_down_cards;
-        let _held = preview_sets(&[SetName::Vainglorious]);
         let mut traps = 0;
         for seed in 0..200 {
             let mut s = scenario(json!({

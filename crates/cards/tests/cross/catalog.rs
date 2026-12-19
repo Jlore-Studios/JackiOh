@@ -4462,11 +4462,11 @@ mod r5680000_every_stinkyscape_plus_plus_entry_equals_its_fixture_row {
 mod r5865100_every_vainglorious_entry_equals_its_fixture_row {
     use super::*;
 
-    /// R5865100: every entry the foundation wrote equals its row; the rows of cards not yet written wait.
+    /// R5865100: every entry the foundation wrote equals its row; the release ships them all (R8144000).
     #[test]
-    fn r5865100_every_vainglorious_entry_equals_its_fixture_row_while_the_set_is_held() {
+    fn r5865100_r8144000_every_vainglorious_entry_equals_its_fixture_row_and_the_release_ships_them() {
         assert_eq!(fixture_report(SetName::Vainglorious), "");
-        assert!(!set_ships(SetName::Vainglorious));
+        assert!(set_ships(SetName::Vainglorious));
         assert_eq!(VAINGLORIOUS.len(), set_size("Vainglorious"));
     }
 }
@@ -5176,9 +5176,10 @@ mod sections_one_and_seven_token_totals_match_the_census {
     #[test]
     fn section_1_gives_each_sets_card_count_and_the_token_total_of_the_census() {
         let first = OVERVIEW_NOTE.lines().nth(2).expect("§1 has a first paragraph");
-        let (_, after) = first.split_once("all ").expect("§1 says \"all N cards of the ten sets\"");
-        let (total, after) =
-            after.split_once(" cards of the ten sets (").expect("§1 says \"N cards of the ten sets (\"");
+        let (_, after) = first.split_once("all ").expect("§1 says \"all N cards of the eleven sets\"");
+        let (total, after) = after
+            .split_once(" cards of the eleven sets (")
+            .expect("§1 says \"N cards of the eleven sets (\"");
         let (list, after) = after.split_once(')').expect("§1's set list closes");
         let named: Vec<(usize, &str)> = list
             .split(", ")

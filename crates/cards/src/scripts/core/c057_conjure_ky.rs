@@ -47,7 +47,8 @@ mod tests {
     use crate::testing::*;
 
     /// R380: the KY tag of every set (§8.3 #57, #1187, #1884, #5222), no token, never #57.
-    const KY_POOL: [&str; 20] = [
+    // Vainglorious #217 since its release (R8144000).
+    const KY_POOL: [&str; 21] = [
         "core-031",
         "core-051",
         "core-082",
@@ -68,6 +69,7 @@ mod tests {
         "felinorsvshumans-091",
         "felinorsvshumans-092",
         "felinorsvshumans-107",
+        "vainglorious-217",
     ];
 
     /// The def ids `crate::query::pool` returns (SPEC §5.1), read as it is, not as the pool probe (#3117)
@@ -166,7 +168,7 @@ mod tests {
                 })
                 .collect();
 
-            // 3 picks are far short of the pool's 20 cards, so each comes up once.
+            // 3 picks are far short of the pool's 21 cards, so each comes up once.
             for hand in &hands {
                 assert_eq!(hand.len(), 3);
                 assert!(hand.iter().all(|def_id| in_ky_pool(def_id)), "{hand:?} leaves the KY pool");

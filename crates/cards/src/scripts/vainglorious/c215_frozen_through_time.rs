@@ -179,5 +179,20 @@ mod tests {
         assert!(holds(&s, FIRST_WINTER).expect("The First Winter").radiant);
         s.play(FIRST_WINTER, json!({}));
         assert!(holds(&s, SECOND_WINTER).expect("The Second Winter").radiant);
+        s.play(SECOND_WINTER, json!({}));
+        assert!(holds(&s, THIRD_WINTER).expect("The Third Winter").radiant);
+    }
+
+    #[test]
+    fn r1854000_radiant_the_third_winter_tributes_it_for_a_radiant_fimbulwinter_in_its_zone() {
+        let mut s = quest(true);
+        let lane = slot_of(s.state(), s.card(ID)).expect("on the field").lane;
+        s.play(FIRST_WINTER, json!({}));
+        s.play(SECOND_WINTER, json!({}));
+        s.play(THIRD_WINTER, json!({}));
+        let there = s.backrow(P1, lane).expect("Fimbulwinter in the quest's zone");
+        assert_eq!(there.def_id, FIMBULWINTER);
+        assert!(there.radiant, "a Radiant Fimbulwinter");
+        assert_eq!(def_ids(&s.pile(P1, "graveyard")).iter().filter(|id| **id == ID).count(), 1, "Tributed");
     }
 }

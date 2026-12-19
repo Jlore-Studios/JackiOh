@@ -224,8 +224,18 @@ mod tests {
     }
 
     fn strongest_effect(radiant: bool) {
-        let mut s = face(radiant, 3, "vg-080-5-strongest");
-        play(&mut s, radiant, 3);
+        let played = |seed: &str| {
+            let mut s = face(radiant, 3, seed);
+            play(&mut s, radiant, 3);
+            s
+        };
+        // A GIGA Unit drawn at the cut stands in two zones or none (R3546001): search for five that stand alone.
+        let seed = seed_where("vg-080-5-strongest", |seed| {
+            let s = played(seed);
+            let units = active_units_of(s.state(), P1);
+            units.len() as i32 == UNIT_ZONES && !units.iter().any(|card| jackioh_engine::giga::is_giga(card))
+        });
+        let s = played(&seed);
         let mine: Vec<CardInstance> = active_units_of(s.state(), P1).into_iter().cloned().collect();
         assert_eq!(mine.len() as i32, UNIT_ZONES);
         // The costliest five of the pool's Units, whichever ties at the cut were drawn.

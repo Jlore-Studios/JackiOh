@@ -107,7 +107,6 @@ mod tests {
 
     #[test]
     fn r7784003_minions_fill_the_board() {
-        let _open = preview_sets(&[SetName::Vainglorious]);
         let s = chaos("minions", json!({ "field": [WALL] }));
         let ids: Vec<&str> = MINION_ODDS.iter().map(|odds| odds.def_id).collect();
         let board = units(&s);
@@ -117,7 +116,6 @@ mod tests {
 
     #[test]
     fn r1080_radiant_treants_fill_the_board() {
-        let _open = preview_sets(&[SetName::Vainglorious]);
         let s = chaos("treants", json!({}));
         let board = nonempty(units(&s), "Treants");
         assert!(board.iter().all(|card| TREANTS.contains(&card.def_id.as_str()) && card.radiant), "{board:?}");
@@ -125,7 +123,6 @@ mod tests {
 
     #[test]
     fn r1143_the_hand_size_set_to_15_lands_on_the_largest_then_one_of_each_drake() {
-        let _open = preview_sets(&[SetName::Vainglorious]);
         let s = chaos("drakes", json!({}));
         const { assert!(CHAOS_VAIN_HAND_CAP > HAND_CAP_MAX) };
         assert_eq!(jackioh_engine::query::hand_cap_of(s.state(), P1), HAND_CAP_MAX, "R1143: past 14, 14");
@@ -137,7 +134,6 @@ mod tests {
 
     #[test]
     fn r7784002_a_radiant_rush_token_then_crit_25_and_lucky_2_on_the_hand_board_and_deck() {
-        let _open = preview_sets(&[SetName::Vainglorious]);
         let s = chaos("rush", json!({ "field": [WALL] }));
         let token = must(units(&s).into_iter().find(|card| card.def_id == RUSH_TOKEN), "the Rush Token");
         assert!(token.radiant);
@@ -151,7 +147,6 @@ mod tests {
 
     #[test]
     fn r7784004_the_kraken_or_blackclaw_lands_in_the_middle_lane_exiling_the_card_there() {
-        let _open = preview_sets(&[SetName::Vainglorious]);
         let s = chaos("giant", json!({ "field": [WALL, WALL, WALL] }));
         assert_eq!(subsystems::MIDDLE_LANE, 3);
         assert!(GIANTS.contains(&s.unit_at(P1, 3).def_id.as_str()), "{}", s.unit_at(P1, 3).def_id);
@@ -165,7 +160,6 @@ mod tests {
     #[test]
     fn r4453000_r7784004_a_card_immune_to_spells_in_the_middle_lane_stays_and_the_summon_fizzles() {
         const IMMUNE: &str = "stand-in (1) 4/4 Immune to Spells";
-        let _open = preview_sets(&[SetName::Vainglorious]);
         let s = chaos("giant", json!({ "field": [WALL, WALL, IMMUNE] }));
         assert_eq!(s.unit_at(P1, 3).def_id, IMMUNE, "the immune card stays");
         assert!(!s.pile(P1, "exile").iter().any(|card| card.def_id == IMMUNE));
@@ -177,7 +171,6 @@ mod tests {
 
     #[test]
     fn r7784007_traces_fill_the_hand_each_costing_0() {
-        let _open = preview_sets(&[SetName::Vainglorious]);
         let s = chaos("traces", json!({}));
         let hand = s.hand(P1);
         assert_eq!(i32::try_from(hand.len()).ok(), Some(HAND_CAP), "a full hand");
@@ -190,7 +183,6 @@ mod tests {
 
     #[test]
     fn r7784008_a_vain_crystal_at_its_40_percent_level_and_no_health_lost() {
-        let _open = preview_sets(&[SetName::Vainglorious]);
         assert_eq!(CHAOS_VAIN_INFUSION_KEY, crate::infusion::INFUSION, "VG #191's key");
         assert_eq!(usize::try_from(CHAOS_VAIN_INFUSION_LEVEL).ok(), Some(crate::infusion::FORTY));
         let health = scenario(json!({})).state().players[P1].hero.health;
@@ -202,7 +194,6 @@ mod tests {
 
     #[test]
     fn r64_one_of_the_golems() {
-        let _open = preview_sets(&[SetName::Vainglorious]);
         let s = chaos("golem", json!({}));
         let board = units(&s);
         assert_eq!(board.len(), 1);
@@ -211,7 +202,6 @@ mod tests {
 
     #[test]
     fn r7784005_the_hand_and_deck_gain_disenchant_and_a_watcher_is_held() {
-        let _open = preview_sets(&[SetName::Vainglorious]);
         let s = chaos("disenchant", json!({}));
         let side = &s.state().players[P1];
         for card in nonempty(side.hand.iter().chain(side.library.iter()).collect(), "cards") {
@@ -223,7 +213,6 @@ mod tests {
 
     #[test]
     fn r7784005_a_disenchant_casts_a_random_call_to_chaos_some_of_the_time() {
-        let _open = preview_sets(&[SetName::Vainglorious]);
         let casts = |cursor: u32| {
             let mut s = chaos("disenchant", json!({}));
             let spell = must(s.hand(P1).into_iter().find(|card| card.def_id == SPELL), "the spare Spell").id;
@@ -238,9 +227,28 @@ mod tests {
         assert!((CHANCE_SAMPLE / 10..=CHANCE_SAMPLE * 2 / 5).contains(&rate), "about a quarter of {CHANCE_SAMPLE}: {rate}");
     }
 
+    /// R436: the def of each card whose roll was announced, in order.
+    fn rollers(s: &Scenario) -> Vec<String> {
+        s.events()
+            .iter()
+            .filter_map(|event| match event {
+                GameEvent::ChaosRolled { def_id, .. } => Some(def_id.clone()),
+                _ => None,
+            })
+            .collect()
+    }
+
+    #[test]
+    fn r28_the_last_entry_casts_a_random_call_to_chaos() {
+        let s = chaos("recast", json!({}));
+        let rollers = rollers(&s);
+        assert_eq!(rollers.first().map(String::as_str), Some(ID), "its own roll first");
+        let cast = must(rollers.get(1), "a second roll, by the cast Call to Chaos");
+        assert!(card_def(cast).tags.contains(&Tag::CallToChaos), "{cast}");
+    }
+
     #[test]
     fn r7784005_the_watchers_stack_to_three() {
-        let _open = preview_sets(&[SetName::Vainglorious]);
         let mut s = chaos("disenchant", json!({ "hand": [card_spec(ID, false), card_spec(ID, false), card_spec(ID, false)] }));
         for _ in 0..3 {
             s.state_mut().players[P1].mana.current = 10;

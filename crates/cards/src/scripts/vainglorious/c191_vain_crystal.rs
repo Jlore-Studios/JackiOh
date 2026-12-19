@@ -369,6 +369,41 @@ mod tests {
     }
 
     #[test]
+    fn r7776003_radiant_80_percent_is_immune_to_spells_and_none_and_40_percent_are_not() {
+        for (mode, immune) in [("None", false), ("40%", false), ("80%", true)] {
+            let s = infused(true, mode, 30);
+            let view = s.stats(ID);
+            assert_eq!(view.keywords.contains(&Keyword::ImmuneToSpells), immune, "{mode}");
+            assert!(view.keywords.contains(&Keyword::CantAttack));
+        }
+    }
+
+    #[test]
+    fn r7776004_radiant_none_casts_the_chosen_radiant_spell_once_a_turn() {
+        let mut s = infused(true, "None", 30);
+        s.end_turn();
+        s.end_turn();
+        s.activate(ID, json!({ "modes": ["Rupture Cascade"] }));
+        assert_eq!(enemy_damage(&s), 8, "a Radiant Cascade: 4 to each of two Units");
+        s.expect_refused(|s| s.activate(ID, json!({ "modes": ["Halcyon Missiles"] })));
+    }
+
+    #[test]
+    fn r7776003_radiant_all_activates_twice_a_turn() {
+        // Two Radiant casts of both: 2 × (4 + 4) and 2 × 6 missiles, 40 Health each so none dies.
+        let tough = "stand-in (1) 1/40";
+        let mut s = scenario(json!({
+            "p1": { "field": [{ "def": ID, "radiant": true }], "hand": [FILLER], "library": filler(4) },
+            "p2": { "field": [tough, tough], "hand": [FILLER], "library": filler(4) },
+        }));
+        s.card_mut(ID).memory.insert(INFUSION.to_string(), json!(3));
+        s.activate(ID, json!({}));
+        s.activate(ID, json!({}));
+        assert_eq!(enemy_damage(&s), 2 * (8 + 6));
+        s.expect_refused(|s| s.activate(ID, json!({})));
+    }
+
+    #[test]
     fn r7776003_a_crystal_summoned_at_40_percent_takes_the_level_and_loses_no_health() {
         let mut s = scenario(json!({
             "p1": { "hand": [FILLER], "library": filler(4) },

@@ -530,6 +530,22 @@ on which the win rates were not refreshed counts however its run ended, failed o
 refresh has stalled" for a person (`human`, assigned to `HUMAN_ALERT_ASSIGNEES`), once.
 `bot/go/tests/sitebuild_test.go` holds both.
 
+**The development games' statistics files** (#8150, R8150000 to R8150004). To take gather's games off a
+site's database, once that site's branch (`_staging`, or `_production` after a promotion) has #8150's
+build:
+
+1. Actions -> gather filing -> Run workflow, with `seed` set to the site. Its `file` job writes the
+   database's development totals to a new directory with that site's `stats-seed` (it refuses a site
+   whose `_stats-<site>` holds files already), files the finished days into it, and its `stats` job
+   force-pushes `_stats-<site>`. From then on every filing folds that site's days into its files.
+2. Deploy the site (deploy-staging.yml, or promote-production.yml). The deploy copies `_stats-<site>`
+   into the site's files at `/stats/dev/` and passes `DEV_TOTALS_URL` to its server, which then reads
+   the development games from them and the live games from its database. The files are as fresh as
+   the site's last deploy; `wrangler.jsonc` keeps `DEV_TOTALS_URL` empty, which sends nothing, so a
+   site with no branch reads its database whole.
+3. Once both sites read their files, a migration deletes the databases' development rows (#8150, a
+   person merges it: it deletes data).
+
 **Setting up JackiOh-Production** (done on 2026-11-03): Authentication as
 `docs/architecture.md` §10 steps 1 and 2 say (email confirmations, SMTP, the email templates, MFA,
 and each OAuth provider wanted, whose callback is now this project's); the Site URL and Redirect URLs

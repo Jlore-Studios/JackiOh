@@ -85,7 +85,6 @@ mod tests {
 
     #[test]
     fn r1873003_it_runs_the_quests_cry() {
-        let _held = preview_sets(&[SetName::Vainglorious]);
         let seed = seed_where("questing", |seed| {
             embark_on(seed, false).1.is_some_and(|quest| quest.def_id == FROZEN_THROUGH_TIME)
         });

@@ -101,7 +101,9 @@ pub fn run_file_path(path: &str, env: &IndexMap<String, String>, cwd: &str) -> P
     resolve(cwd, base, path)
 }
 
-fn dev_records(contents: &str) -> anyhow::Result<Vec<GameRecord>> {
+/// R378, R1284000: a record file's records, refused whole unless every one is a development record that
+/// is not a forced run's.
+pub fn dev_records(contents: &str) -> anyhow::Result<Vec<GameRecord>> {
     // R1371000: a file written before the version retcon names its versions the old way.
     let records =
         jackioh_cards::versions::read_game_record_lines(contents).map_err(|error| anyhow!("{error}"))?;

@@ -227,9 +227,9 @@ describe("audio constants", () => {
     });
   });
 
-  it("R5188001 R5663000 R5677001 R7758001 pins the new lines' word cap, the tables' gzip cap and the census's floors and ceilings", () => {
+  it("R5188001 R5663000 R5677001 R7758001 R8144001 pins the new lines' word cap, the tables' gzip cap and the census's floors and ceilings", () => {
     expect(VOICE_NEW_LINE_MAX_WORDS).toBe(4);
-    expect(SOUND_TABLES_GZIP_BUDGET_BYTES).toBe(23 * 8192); // R7758001: 22 × 8192 (R5677001) until Vainglorious's complete list; R5677001: 21 × 8192 (R5663000) until the Stinkyscape++ entries
+    expect(SOUND_TABLES_GZIP_BUDGET_BYTES).toBe(24 * 8192); // R8144001: 23 × 8192 (R7758001) until the release's rendered lines; R7758001: 22 × 8192 (R5677001) until Vainglorious's complete list; R5677001: 21 × 8192 (R5663000) until the Stinkyscape++ entries
     expect(CENSUS_SOUND_FLOOR).toEqual({ Token: 1, Common: 2, Rare: 3, Epic: 4, Legendary: 5, Mythic: 6 });
     expect(CENSUS_VOICE_CEILING).toEqual({ Token: 0, Common: 1, Rare: 1, Epic: 2, Legendary: 3, Mythic: 4 });
   });
@@ -286,7 +286,7 @@ describe("audio constants", () => {
     expect(MUSIC_LOW_HEALTH_FRACTION).toBe(0.25);
     expect(MUSIC_DECODED_MAX).toBe(3);
     expect(MUSIC_BYTES_MAX).toBe(8);
-    expect(MUSIC_BUDGET_BYTES).toBe(66 * 1024 * 1024); // R8014000: 65 until #81 to #96's intros (R8015000: 64 until #97-#159, R8011000: 63 until #4-#44, R8017000: 62 until #209-#215, R8012000: 61 until #54-#80, R5677002: 60, R5222001: 54, R4596000: 51, R3572000: 49)
+    expect(MUSIC_BUDGET_BYTES).toBe(67 * 1024 * 1024); // R8016000: 66 until #162 to #196's intros (R8014000: 65 until #81-#96, R8015000: 64 until #97-#159, R8011000: 63 until #4-#44, R8017000: 62 until #209-#215, R8012000: 61 until #54-#80, R5677002: 60, R5222001: 54, R4596000: 51, R3572000: 49)
   });
 
   it("pins the v0.2.X polish stings, pans and ducks", () => {

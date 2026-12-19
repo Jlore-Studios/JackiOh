@@ -10,7 +10,7 @@ use jackioh_engine::catalog::{deckable, past_card_of, past_ids_of, registered_ca
 use jackioh_engine::config::FREQUENTLY_CHANGED_MIN;
 use jackioh_engine::effects::{add_to_hand, discover_from_catalog, discovered_card};
 use jackioh_engine::prelude::*;
-use jackioh_engine::testkit::{preview_sets, register_scripts, scenario};
+use jackioh_engine::testkit::{register_scripts, scenario};
 use jackioh_engine::{PlayerId, Zone, new_instance, scripts};
 
 fn members(args: &CatalogQueryArgs) -> Vec<String> {
@@ -39,13 +39,8 @@ fn r7768000_the_spell_damage_pool_is_the_damaging_spells_and_the_cards_that_name
     assert!(pool.contains(&"classicplus-038".to_string()), "Solarius prints Spell Damage");
     assert!(pool.contains(&"classic-023".to_string()), "Devil's Pact names it");
     assert!(!pool.contains(&"felinorsvshumans-093".to_string()), "a damaging Unit is out");
-    // R1420: a held set's cards join once the set opens.
-    assert!(!pool.contains(&"vainglorious-053".to_string()), "Crystal Bit is held");
-    let _open = preview_sets(&[SetName::Vainglorious]);
-    assert!(
-        members(&benefit_from_spell_damage()).contains(&"vainglorious-053".to_string()),
-        "Crystal Bit prints Spell Damage +1"
-    );
+    // R1420, R8144000: a held set's cards join once the set opens; Vainglorious's since its release.
+    assert!(pool.contains(&"vainglorious-053".to_string()), "Crystal Bit prints Spell Damage +1");
 }
 
 #[test]
@@ -65,10 +60,8 @@ fn r7768001_the_luck_pool_is_the_cards_a_roll_of_which_reads_luck() {
     // A die (S #154 Dice of Doom), and not a plain Unit (Core #8).
     assert!(pool.contains(&"stinkyscape-154".to_string()), "a die");
     assert!(!pool.contains(&"core-008".to_string()), "a vanilla Unit");
-    // A crit roll is luck-based (R5865003): VG #33 Glaive prints Crit, held until the set opens.
-    assert!(!pool.contains(&"vainglorious-033".to_string()), "Glaive is held");
-    let _open = preview_sets(&[SetName::Vainglorious]);
-    assert!(members(&benefit_from_luck()).contains(&"vainglorious-033".to_string()), "Glaive prints Crit");
+    // A crit roll is luck-based (R5865003): VG #33 Glaive prints Crit, in the pool since the set ships (R8144000).
+    assert!(pool.contains(&"vainglorious-033".to_string()), "Glaive prints Crit");
 }
 
 #[test]

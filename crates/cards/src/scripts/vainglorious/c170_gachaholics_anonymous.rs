@@ -63,10 +63,8 @@ pub fn script() -> CardScripts {
 mod tests {
     use super::{ID, LUCKY, RADIANT_LUCKY_MOST};
     use crate::testing::*;
-    use jackioh_engine::SetName;
 
     fn pulled(seed: &str, radiant: bool) -> (Scenario, CardInstance) {
-        let _held = preview_sets(&[SetName::Vainglorious]);
         let mut s = scenario(json!({
             "seed": seed,
             "p1": { "backrow": [card_spec(ID, radiant)], "hand": [FILLER], "library": filler(4) },
@@ -116,7 +114,6 @@ mod tests {
 
     #[test]
     fn r384_it_activates_once_a_turn() {
-        let _held = preview_sets(&[SetName::Vainglorious]);
         let mut s = scenario(json!({
             "seed": "vg-170-once",
             "p1": { "backrow": [ID], "hand": [FILLER], "library": filler(4) },

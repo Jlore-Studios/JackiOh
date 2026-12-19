@@ -57,7 +57,6 @@ mod tests {
 
     #[test]
     fn r5865704_each_attack_summons_a_random_backrow_item_and_windfury_makes_two() {
-        let _open = preview_sets(&[SetName::Vainglorious]);
         let mut s = golem(false, json!([]));
         let wall = s.unit_at(P2, 1);
         s.attack(ID, &wall);
@@ -70,7 +69,6 @@ mod tests {
 
     #[test]
     fn r5865704_the_radiant_face_summons_radiant_items() {
-        let _open = preview_sets(&[SetName::Vainglorious]);
         let mut s = golem(true, json!([]));
         let wall = s.unit_at(P2, 1);
         s.attack(ID, &wall);

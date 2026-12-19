@@ -44,6 +44,8 @@ export const SHOWCASE_FAMILIES: Readonly<Record<string, ShowcaseFamily>> = {
   "Felinors vs Humans": "core",
   // Since its release (#5677): Stinkyscape's third set, drawn in its look as Stinkyscape+ is.
   "Stinkyscape++": "stinkyscape",
+  // Since its release (#8144, R8144000): its shields, crowns and Items drawn in Classic's carved stone.
+  Vainglorious: "classic",
 };
 
 /** R2943001: the Set showcase look of a card of `set`, or null for a set with none (no set, a boss's). */

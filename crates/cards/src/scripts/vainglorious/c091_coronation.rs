@@ -50,7 +50,6 @@ mod tests {
     ];
 
     fn crowned(radiant: bool, seed: &str, library: Value) -> Scenario {
-        let _preview = preview_sets(&[SetName::Vainglorious]);
         let mut s = scenario(json!({
             "seed": seed,
             "p1": { "hand": [{ "def": ID, "radiant": radiant }], "mana": 10, "library": library },
@@ -91,7 +90,6 @@ mod tests {
 
         #[test]
         fn r5865453_every_heroic_card_of_the_pool_has_a_disciple() {
-            let _preview = preview_sets(&[SetName::Vainglorious]);
             // The pool as it is, not as the pool probe (#3117) rotates it.
             let pool: Vec<String> =
                 jackioh_engine::testkit::with_pool_shift(0, || crate::query::query(&crate::query::heroic_cards()))

@@ -203,7 +203,7 @@ mod tests {
     const MANA: i32 = 20;
 
     /// The Acclaimed Unit and Jelly Bean pool of the sets that ship, tokens out (R382).
-    const POOL: [&str; 25] = [
+    const POOL: [&str; 32] = [
         "core-026",
         "core-027",
         "core-028",
@@ -230,6 +230,14 @@ mod tests {
         "felinorsvshumans-107",
         // S++ #25 Jelly Bean Crumb, since Stinkyscape++ ships (R5677000).
         "stinkyscapeplusplus-025",
+        // VG #14, #36, #38, #69, #80, #112 and #179, since Vainglorious ships (R8144000).
+        "vainglorious-014",
+        "vainglorious-036",
+        "vainglorious-038",
+        "vainglorious-069",
+        "vainglorious-080",
+        "vainglorious-112",
+        "vainglorious-179",
     ];
 
     /// Each turn ends when the test ends it (R82).

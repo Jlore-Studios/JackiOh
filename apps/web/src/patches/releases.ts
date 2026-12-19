@@ -145,6 +145,13 @@ export const RELEASES: readonly Release[] = [
       "A screen whose data didn't load says what is missing and why, in plain words, with Try again; an empty list says what would be there and what to do.",
     ],
   },
+  {
+    id: "vainglorious",
+    name: "Vainglorious",
+    summary:
+      "The Vainglorious set, 219 cards and 47 tokens, shipped in v0.9.0, with Items to equip, Heroic and Disciple cards, Traces and Roll-Locks among them.",
+    technical: ["Every Legendary and Mythic of the set opens its play with a few bars of its own."],
+  },
 ];
 
 export function playerTitle(patch: Patch): string {

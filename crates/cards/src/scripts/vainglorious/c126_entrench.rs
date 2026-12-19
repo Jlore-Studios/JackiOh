@@ -201,7 +201,6 @@ mod tests {
 
     fn cry_summons_two_defense_items_and_locks_the_unit_row(radiant: bool) {
         // The Defense-Items are Vainglorious cards, in no pool until the set ships.
-        let _held = preview_sets(&[SetName::Vainglorious]);
         let mut s = board(radiant);
         s.play(ID, json!({ "zone": 1 }));
         let items = defense_items(&s);

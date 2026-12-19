@@ -55,7 +55,6 @@ pub fn script() -> CardScripts {
 mod tests {
     use super::*;
     use crate::testing::*;
-    use jackioh_engine::SetName;
 
     fn archive(radiant_face: bool) -> Scenario {
         scenario(json!({
@@ -67,7 +66,6 @@ mod tests {
 
     #[test]
     fn r7768003_a_card_changed_often_then_one_of_its_past_versions_added_on_the_face() {
-        let _held = preview_sets(&[SetName::Vainglorious]);
         for radiant_face in [false, true] {
             let mut s = archive(radiant_face);
             s.play(ID, json!({}));

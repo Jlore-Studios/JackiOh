@@ -12,7 +12,11 @@ const JACOBI: &str = "vainglorious-111";
 
 fn face(radiant: bool) -> Script {
     Script {
-        targets: vec![TargetDecl::target(1, 1, json!({ "side": "any", "of": ["unit"] }))],
+        // R656: making a Unit Radiant helps, so a random cast (S++ #24 Jelly Bean Jar's) aims it at friends.
+        targets: vec![TargetDecl {
+            aim: Some(TargetAim::Help),
+            ..TargetDecl::target(1, 1, json!({ "side": "any", "of": ["unit"] }))
+        }],
         cry: Some(hook(move |ctx| {
             let Some(Selection::Instance { instance_id }) = ctx.targets.first().cloned() else {
                 return vec![];

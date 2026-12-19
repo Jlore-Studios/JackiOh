@@ -2488,7 +2488,7 @@ mod tests {
                 SetName::FelinorsVsHumans,
                 // R5680000: held, its row's share set from the day it lands.
                 SetName::StinkyscapePlusPlus,
-                // R5865100: held likewise.
+                // R5865100: its row's share set while held; shipped since #8144 (R8144000).
                 SetName::Vainglorious
             ]
         );

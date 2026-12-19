@@ -47,7 +47,6 @@ mod tests {
     }
 
     fn check(radiant: bool) {
-        let _open = preview_sets(&[SetName::Vainglorious]);
         let s = bag(radiant);
         let hand = s.hand(P1);
         let added: Vec<&CardInstance> = hand.iter().filter(|card| card.def_id != SPELL).collect();
@@ -80,19 +79,24 @@ mod tests {
         check(true);
     }
 
+    /// R1420: with the set shipped, its three Items come with no preview, then the Reforger.
     #[test]
-    fn r1420_while_the_set_is_held_no_item_is_reached_and_the_reforger_still_comes() {
+    fn r1420_once_the_set_ships_its_items_are_reached_without_a_preview_and_the_reforger_still_comes() {
+        assert!(jackioh_engine::set_ships(SetName::Vainglorious), "Vainglorious ships");
         let s = bag(false);
         let added: Vec<CardInstance> = s.hand(P1).into_iter().filter(|card| card.def_id != SPELL).collect();
-        for card in added.iter().filter(|card| card.def_id != REFORGER) {
-            assert_ne!(crate::card_def(&card.def_id).set, SetName::Vainglorious, "a held set's Item");
+        let items: Vec<&CardInstance> = added.iter().filter(|card| card.def_id != REFORGER).collect();
+        assert_eq!(items.len(), 3, "three Items: {added:?}");
+        for card in items {
+            let def = crate::card_def(&card.def_id);
+            assert!(def.tags.contains(&Tag::Item), "{} is an Item", card.def_id);
+            assert_eq!(def.set, SetName::Vainglorious, "{}: a shipped set's Item", card.def_id);
         }
         assert_eq!(added.iter().filter(|card| card.def_id == REFORGER).count(), 1);
     }
 
     #[test]
     fn r3563000_its_three_items_are_three_different_cards() {
-        let _open = preview_sets(&[SetName::Vainglorious]);
         for seed in ["grab-a", "grab-b", "grab-c", "grab-d"] {
             let mut s = scenario(json!({
                 "seed": seed,

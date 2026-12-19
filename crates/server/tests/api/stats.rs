@@ -722,7 +722,7 @@ mod r654_public_card_and_player_stats {
         assert_eq!(huge_status, 400);
     }
 
-    /// R1142000: a PUT body over PLAYER_STATS_BYTES_MAX (131072) gets 400.
+    /// R1142000: a PUT body over PLAYER_STATS_BYTES_MAX (262144) gets 400.
     #[tokio::test]
     async fn r1142000_put_player_stats_accepts_body_under_new_cap_and_refuses_past_it() {
         let app = test_app().await;
@@ -1911,7 +1911,7 @@ mod r2491000_kept_card_history {
 
     // R4675001: the play versions' table is cut once per `?pilot=` and `?mode=` from one load.
     #[tokio::test(start_paused = true)]
-    async fn r4675001_the_route_reads_every_patch_once_and_shares_the_snapshot_with_the_cards() {
+    async fn r4675001_the_route_reads_every_patch_once() {
         let past = past_patch().await;
         let app = test_app().await;
         insert_records(&app, mixed_records(&past)).await;
@@ -1922,7 +1922,7 @@ mod r2491000_kept_card_history {
             "/api/stats/versions",
             "/api/stats/versions?mode=bo1&pilot=human",
             "/api/stats/versions?mode=constructed&pilot=ai",
-            "/api/stats/cards",
+            "/api/stats/hall-of-fame",
         ] {
             assert_eq!(reads_of(&app, &loads, path).await, (0, 0), "{path}");
         }
@@ -1958,7 +1958,6 @@ mod r2491000_kept_card_history {
             "/api/stats/versions?scope=major",
             "/api/stats/versions",
             "/api/stats/versions?scope=major&mode=bo1&pilot=human",
-            "/api/stats/cards",
         ] {
             assert_eq!(reads_of(&app, &loads, path).await, (0, 0), "{path}");
         }
@@ -1970,6 +1969,54 @@ mod r2491000_kept_card_history {
         let (_, _, bare) = get_public(&app, "/api/stats/versions").await;
         let (_, _, major) = get_public(&app, "/api/stats/versions?scope=major").await;
         assert_ne!(bare, major);
+    }
+
+    /// `mixed_records` and a game making a Coin, which has no play version.
+    fn records_with_a_token(past: &str) -> Vec<Value> {
+        let mut records = mixed_records(past);
+        records.push(make_game_record(
+            "mix-now-coin",
+            RecordOptions {
+                source: Some("live"),
+                mode: Some("bo1"),
+                patch: Some(current_patch()),
+                p1_deck: Some(vec!["core-001", "core-002"]),
+                p1_created_unused: Some(vec!["core-t-coin"]),
+                ..RecordOptions::default()
+            },
+        ));
+        records
+    }
+
+    // R8340000: whichever reads first, the cards and the play versions each load their own snapshot once.
+    #[tokio::test(start_paused = true)]
+    async fn r8340000_the_cards_and_the_play_versions_load_their_own_snapshots() {
+        let past = past_patch().await;
+        for first in ["/api/stats/versions", "/api/stats/cards"] {
+            let app = test_app().await;
+            insert_records(&app, records_with_a_token(&past)).await;
+            let loads = count_loads(&app).await;
+            assert_eq!(reads_of(&app, &loads, first).await, (1, 1), "{first}");
+            let other = if first == "/api/stats/cards" { "/api/stats/versions" } else { "/api/stats/cards" };
+            assert_eq!(reads_of(&app, &loads, other).await, (1, 1), "{other} after {first}");
+            for path in
+                ["/api/stats/cards", "/api/stats/games", "/api/stats/versions", "/api/stats/hall-of-fame"]
+            {
+                assert_eq!(reads_of(&app, &loads, path).await, (0, 0), "{path} after {first}");
+            }
+            for path in ["/api/stats/cards", "/api/stats/versions"] {
+                let (_, _, kept) = get_public(&app, path).await;
+                let reference = test_app().await;
+                insert_records(&reference, records_with_a_token(&past)).await;
+                let (_, _, own) = get_public(&reference, path).await;
+                assert_eq!(kept, own, "{path} after {first}");
+            }
+            let (_, _, cards) = get_public(&app, "/api/stats/cards").await;
+            assert!(
+                cards.to_string().contains("core-t-coin"),
+                "PREMISE: the cards answer the created Coin after {first}"
+            );
+        }
     }
 
     #[tokio::test(start_paused = true)]
@@ -5868,11 +5915,12 @@ mod r7748000_snapshot_by_windows {
             assert!(most_held(&filed) <= 2, "{at}: a card is held under {} patches", most_held(&filed));
             same_every_window(&filed, &whole, &history, at);
 
+            // R8340000: folding the play versions in, their cards alone.
             let folded = file_card_totals(
                 whole.clone(),
                 &CardRows::Folds(window_folds(&history, &whole, Some(&plays), at)),
             );
-            same_windows(&folded, &whole, &history, at);
+            same_play_versions(&folded, &whole, &history, &plays);
         }
         let newest = history.last().expect("a version").version.as_str();
         let folded = file_card_totals(
@@ -5917,7 +5965,14 @@ mod r7748000_snapshot_by_windows {
 
         same_play_versions(&filed, &whole, &history, &plays);
         same_play_versions(&filed, &whole, &history, &major_line_versions(&plays, &history));
-        same_every_window(&filed, &whole, &history, &at);
+        // R8340000: no card without a play version.
+        let held =
+            |totals: &StatsTotals, card: &str| totals.cards.values().any(|cards| cards.contains_key(card));
+        assert!(held(&whole, "r4965000-no-deck-card"), "PREMISE: a card with no play version");
+        assert!(
+            !held(&filed, "r4965000-no-deck-card"),
+            "the play versions' snapshot kept a card with no play version"
+        );
     }
 
     /// The loads one request made, as (all, all-patch, whole-table); the counts reset after it.
@@ -6874,5 +6929,87 @@ mod r5694000_traits {
         assert!(!section(&traits_of(&data, STRAY), "outputs"));
         let plain = traits_of(&data, PLAIN);
         assert!(!section(&plain, "choices") && !section(&plain, "outputs") && !section(&plain, "outcomes"));
+    }
+}
+
+/// SPEC §11 R8150003: a server reading the development games from a site's files (`DEV_TOTALS_URL`) answers
+/// every public statistics route as one whose database holds them.
+mod r8150003_development_files {
+    use super::*;
+    use crate::support::deps::{TestAppOptions, test_app_with};
+    use jackioh_server::cli::import_dev_records::batch_named;
+    use jackioh_server::cli::stats_files::fold_file;
+
+    const DECKS: [[&str; 2]; 3] =
+        [["core-001", "core-002"], ["core-003", "core-004"], ["core-001", "core-005"]];
+
+    fn games() -> (Vec<Value>, Vec<Value>) {
+        let live = (0..30)
+            .map(|i| {
+                make_game_record(
+                    &format!("live-{i}"),
+                    RecordOptions {
+                        source: Some("live"),
+                        p1_deck: Some(DECKS[i % 3].to_vec()),
+                        winner: Some(if i % 2 == 0 { "p1" } else { "p2" }),
+                        ..RecordOptions::default()
+                    },
+                )
+            })
+            .collect();
+        let dev = (0..60)
+            .map(|i| {
+                make_game_record(
+                    &format!("g{i}"),
+                    RecordOptions {
+                        source: Some("dev"),
+                        mode: Some(if i % 2 == 0 { "bo1" } else { "random" }),
+                        p1_deck: Some(DECKS[(i + 1) % 3].to_vec()),
+                        winner: Some(if i % 3 == 0 { "p2" } else { "p1" }),
+                        ..RecordOptions::default()
+                    },
+                )
+            })
+            .collect();
+        (live, dev)
+    }
+
+    #[tokio::test]
+    async fn r8150003_the_stats_routes_answer_alike_from_the_files_and_the_database() {
+        let (live, dev) = games();
+        let whole = test_app().await;
+        insert_records(&whole, live.iter().chain(&dev).cloned().collect()).await;
+        let dir = std::env::temp_dir().join(format!("jackioh-r8150003-{}", uuid::Uuid::new_v4()));
+        let text = (dev.iter())
+            .map(|record| jackioh_cards::versions::game_record_line(&from(record.clone())))
+            .collect::<Vec<_>>()
+            .join("\n");
+        fold_file(&dir, &text, batch_named("gather-day:r8150003"), false, &[]).expect("the files fold");
+        let split = test_app_with(TestAppOptions {
+            env: vec![("DEV_TOTALS_URL".to_string(), dir.display().to_string())],
+            ..TestAppOptions::default()
+        })
+        .await;
+        insert_records(&split, live).await;
+        for path in [
+            "/api/stats/cards",
+            "/api/stats/cards?source=all",
+            "/api/stats/cards?source=dev",
+            "/api/stats/cards?source=live",
+            "/api/stats/cards?mode=all",
+            "/api/stats/cards?mode=bo1",
+            "/api/stats/cards/core-001",
+            "/api/stats/cards/core-001?mode=random",
+            "/api/stats/versions",
+            "/api/stats/play-rates",
+            "/api/stats/hall-of-fame",
+        ] {
+            let answer = refreshed(&split, path).await;
+            assert_eq!(answer, refreshed(&whole, path).await, "{path}");
+            if path == "/api/stats/cards?source=dev" {
+                assert!(!ids_of(&answer).is_empty(), "the files' games answer: {answer}");
+            }
+        }
+        std::fs::remove_dir_all(&dir).ok();
     }
 }

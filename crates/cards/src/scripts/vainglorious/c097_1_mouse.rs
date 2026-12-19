@@ -41,7 +41,6 @@ mod tests {
     const KILL: &str = "core-016"; // Hit Job: the removal
 
     fn dies_on(radiant: bool, on_the_other_side: bool) -> Scenario {
-        let _preview = preview_sets(&[SetName::Vainglorious]);
         let mut s = scenario(json!({
             "p1": { "hand": [{ "def": ID, "radiant": radiant }, KILL], "mana": 10, "library": filler(4) },
             "p2": { "library": filler(4) },
