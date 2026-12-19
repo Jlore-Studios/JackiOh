@@ -57681,8 +57681,23 @@
     "what": "build #8413 on claude-8"
   },
   "last_sweep": {
-    "at": "2026-12-19T22:34:45Z",
-    "notes": [],
+    "at": "2026-12-19T22:41:40Z",
+    "notes": [
+      "delivered suggest on claude-8 (run 50547751538): suggested",
+      "delivered suggest on claude-6 (run 50547692906): suggested",
+      "started build #8412 on claude-6 (run 50549901343)",
+      "started build #8413 on claude-8 (run 50549967403)",
+      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` is busy; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` it refused a call; its limit resets at 2026-12-21T00:00:00Z; `muse-2` it refused a call; its limit resets at 2026-12-21T00:00:00Z; `muse-3` it refused a call; its limit resets at 2026-12-21T00:00:00Z; `muse-4` it refused a call; its limit resets at 2026-12-21T00:00:00Z; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json)",
+      "#8418: typed it Bug",
+      "#8417: typed it Task",
+      "#8416: typed it Task",
+      "#8415: typed it Task",
+      "#8414: typed it Task",
+      "#8413: typed it Task",
+      "#8412: typed it Task",
+      "#8411: typed it Task",
+      "#8410: typed it Feature"
+    ],
     "since": "2026-09-30T11:21:05Z"
   },
   "loop_deliveries": {
@@ -58385,7 +58400,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-19T22:34:45Z",
+  "loop_tick": "2026-12-19T22:41:40Z",
   "machine_disk": {
     "issue": null,
     "reading": {
