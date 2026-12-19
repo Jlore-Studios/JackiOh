@@ -56721,7 +56721,7 @@
     "what": "review #8308 on claude-4"
   },
   "last_sweep": {
-    "at": "2026-12-19T07:09:32Z",
+    "at": "2026-12-19T07:17:33Z",
     "notes": [
       "#8346 is held for `claude-1` until 01:30 (5-hour usage is 97%, too close to its 100% cap to start a long run (it starts under 95%))"
     ],
@@ -57427,7 +57427,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-19T07:09:32Z",
+  "loop_tick": "2026-12-19T07:17:33Z",
   "machine_disk": {
     "issue": null,
     "reading": {
