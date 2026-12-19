@@ -54533,6 +54533,7 @@
         "by": "`muse` (medium)",
         "sha": "bead5fd1b99a7af7b00b703bba4b24a8f6bef23b"
       },
+      "closed_at": "2026-12-19T05:23:11Z",
       "cross_rounds": 0,
       "died": 0,
       "difficulty": "hard",
@@ -54545,6 +54546,7 @@
       "last_findings": [],
       "live": "reviewing",
       "merge_owner": "muse-4",
+      "merged": false,
       "pending_request": false,
       "provider": "claude-3",
       "question": "",
