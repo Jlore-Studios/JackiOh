@@ -1,8 +1,4 @@
-//! `cargo jackioh puzzle solve <position-or-puzzle.json> [--goal …] [--budget …]` (§17.4, R8353000): the
-//! puzzle solver's report on one position, as pretty JSON. A file holding a `position` key is a puzzle,
-//! solved for its goal under its catalog version (R767000) unless `--goal` names another; anything else is a
-//! bare position, solved under the build's catalog for `--goal`, or for the goal families alone without one.
-//! The budget follows the puzzle's tier (a bare position takes Medium's) unless `--budget` names one.
+//! `cargo jackioh puzzle solve`: the solver's report as pretty JSON (§17.4; a puzzle under its catalog, R767000).
 
 use std::fs;
 use std::path::PathBuf;
@@ -113,7 +109,6 @@ mod tests {
         assert!(report.finished);
         let goal = report.goal.expect("a goal");
         assert_eq!(goal.solutions.len(), 1);
-        // A goal-less position reads only the families; a puzzle's file solves for its own goal.
         assert!(
             solve_text(POSITION, None, Some("100"))
                 .expect("solves")
