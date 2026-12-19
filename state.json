@@ -54564,6 +54564,7 @@
       "provider": "claude-3",
       "question": "",
       "queued_at": "2026-12-19T04:59:47Z",
+      "rebuilt": true,
       "requested_by": "jgoetzmann-bot",
       "review_floor": "",
       "review_notes": "",
