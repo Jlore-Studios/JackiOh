@@ -138,7 +138,6 @@ describe("R3729000 the Play hub's catalog", () => {
     expect(byId(signedIn, "challenge").action).toEqual({ kind: "link", href: paths.together });
     expect(byId(signedIn, "practice").action).toEqual({ kind: "link", href: paths.practice });
     expect(byId(signedIn, "dungeon").action).toEqual({ kind: "link", href: paths.dungeon });
-    // R8375000: the tutorial's own page.
     expect(byId(signedIn, "tutorial").action).toEqual({ kind: "link", href: paths.tutorial });
   });
 });

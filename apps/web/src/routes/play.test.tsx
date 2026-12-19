@@ -369,7 +369,6 @@ describe("R1578000 R3729000 R8375000 the Play hub", () => {
     [playTestid.practice, paths.practice],
     // B13: the Play hub links the Dungeon run.
     [playTestid.dungeon, paths.dungeon],
-    // R8375000: the tutorial's own page, its lesson path.
     [playTestid.tutorial, paths.tutorial],
   ];
 

@@ -259,7 +259,7 @@ export const paths = {
   play: "/play",
   account: "/account",
   practice: "/practice",
-  /** #8375, R8375000: the tutorial's lesson path; its lessons play here too. */
+  /** R8375000 */
   tutorial: "/tutorial",
   privacy: "/privacy",
   terms: "/terms",

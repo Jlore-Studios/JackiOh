@@ -556,7 +556,7 @@ export function App(): ReactElement {
       );
     }
 
-    // #8375, R8375000: the tutorial's page is practice's screen showing its lesson path; keyed, so a move between them remounts it.
+    // R8375000: keyed, so a move between the two remounts.
     if (path === paths.practice || path === paths.tutorial) {
       return (
         <EngineGate key={path}>

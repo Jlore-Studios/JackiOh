@@ -392,7 +392,6 @@ function renderRoute(
 ): ReturnType<typeof render> {
   return render(
     <PracticeRoute
-      // R8375000: the page the address names, as `main.tsx` picks it.
       page={window.location.pathname === "/tutorial" ? "tutorial" : "practice"}
       hostFactory={host.factory}
       readCatalog={host.readCatalog}
@@ -406,7 +405,6 @@ function renderRoute(
   );
 }
 
-/** R8375000: a lesson's address is the tutorial page's. */
 function visit(search: string, path = new URLSearchParams(search).has("lesson") ? "/tutorial" : "/practice"): void {
   window.history.replaceState(null, "", `${path}${search}`);
 }
@@ -2331,7 +2329,6 @@ describe("R765 leaving a practice game: Save and leave, or Leave without saving"
     await screen.findByTestId("game");
     fireEvent.click(screen.getByTestId(tutorialTestid.exit));
     fireEvent.click(await screen.findByTestId(T.leaveConfirm));
-    // R8375000: a lesson's exit is the tutorial page's lesson path.
     expect(await screen.findByTestId(tutorialTestid.path)).toBeInTheDocument();
     expect(screen.queryByTestId(T.resumeUnkept)).toBeNull();
   });
