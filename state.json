@@ -56683,7 +56683,16 @@
       "failures": 0,
       "feedback_since": "2026-12-19T01:10:49Z",
       "issue": 8334,
-      "kind": "revise"
+      "kind": "revise",
+      "votes": {
+        "approvals": [],
+        "builder": "claude",
+        "built_by": "claude-3",
+        "rejections": [],
+        "reviews": [],
+        "sha": "f5ea1d03dfa58db161ab04c5cd4176544c496a93",
+        "tiers": {}
+      }
     }
   },
   "labels_synced": "0aed8839a3551c80",
