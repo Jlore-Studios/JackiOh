@@ -30,7 +30,10 @@ fn r8144000_its_row_ships_with_its_segment_abbreviation_and_share() {
 fn r8144000_it_ships_open_as_the_newest_set() {
     assert!(set_ships(VG));
     assert_eq!(SHIPPED_SETS.last(), Some(&VG));
-    assert_eq!(SHIPPED_SETS.iter().rev().nth(1), Some(&SetName::StinkyscapePlusPlus));
+    assert_eq!(
+        SHIPPED_SETS.iter().rev().nth(1),
+        Some(&SetName::StinkyscapePlusPlus)
+    );
     assert!(set_is_open(VG));
     assert_eq!(newest_shipped_set(), VG);
     assert_eq!(LeanPick::parse(VG_NAME), Some(LeanPick::Set(VG)));

@@ -1666,7 +1666,10 @@ mod r1390_the_ai_decks_soft_gate {
             );
             player_dealt += of_set(&deck, SetName::Vainglorious);
         }
-        assert!(player_dealt > 0, "no player's random deck held a Vainglorious card");
+        assert!(
+            player_dealt > 0,
+            "no player's random deck held a Vainglorious card"
+        );
         for n in 1..=GATE_SEEDS {
             let seed = format!("r8144000:lean:{n}");
             let leaning = build_ai_deck(
