@@ -56626,6 +56626,13 @@
       ],
       "strikes": 1,
       "taken_asks": []
+    },
+    "8346": {
+      "difficulty": "hard",
+      "failures": 0,
+      "feedback_since": "2026-12-19T00:01:40Z",
+      "issue": 8230,
+      "kind": "revise"
     }
   },
   "labels_synced": "0aed8839a3551c80",
