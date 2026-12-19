@@ -129,13 +129,13 @@ fn versions() -> IndexSet<String> {
 /// Every read the server and the commands make: records alone, one patch with and without drills, every
 /// patch, the play rates' merge, a roll-up's filing and the snapshot's folds over every patch and a span.
 fn queries() -> Vec<StatsTotalsQuery> {
-    let folds = |every_patch: bool| CardFolds {
+    let folds = |plays: Option<IndexSet<String>>| CardFolds {
         versions: versions(),
         also_kept: Vec::new(),
         shared: vec![(0, 1), (2, 3)],
         families: IndexMap::new(),
         cards: IndexMap::from([("core-001".to_owned(), vec![(0, 3)])]),
-        every_patch,
+        plays,
     };
     let filing = CardFiling {
         versions: versions(),
@@ -153,8 +153,8 @@ fn queries() -> Vec<StatsTotalsQuery> {
         query(None, true, CardRows::All),
         query(None, false, CardRows::Merged),
         query(None, false, CardRows::Filed(filing)),
-        query(None, false, CardRows::Folds(folds(true))),
-        query(None, false, CardRows::Folds(folds(false))),
+        query(None, false, CardRows::Folds(folds(Some(["core-001".to_owned()].into_iter().collect())))),
+        query(None, false, CardRows::Folds(folds(None))),
         StatsTotalsQuery { mode: Some(GameMode::Bo1), ..query(None, true, CardRows::All) },
     ]
 }
