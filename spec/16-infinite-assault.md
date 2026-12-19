@@ -1,4 +1,6 @@
-## 16. The Infinite Assault
+## 16. The Tower
+
+The Tower is the single-player mode: the player opens it and picks a version ([[R8350000]]), and **the Infinite Assault** is its first. The rest of this section describes that version, and [[§16.7]] the hub card, the version picker and the tower on its day screen. The card set of the same name ([[§8.13]]) is the enemies' cards, not the mode.
 
 The Infinite Assault is a daily single-player gauntlet against the AI: every UTC day deals 20 levels, each one game, the Assault growing stronger at every level and bringing a boss, a Commander, on levels 5, 10, 15 and 20. Everyone who plays on the same day and catalog version meets the same enemies, decks and upgrades. Win a level to reach the next; lose one and the attempt ends; beating level 20 repels the Assault for the day. Tomorrow it is new.
 
@@ -113,13 +115,14 @@ Fine-Tuned's and Reinforced Weights' cards are each drawn by their own shuffle o
 
 ### 16.7 The screens
 
-All in `apps/web/src/assault/`, at `/assault`, its words through translations. Not a rule of the game (CLAUDE.md rule 7): the page sends intent and renders what the worker and the WebAssembly module answer.
+All in `apps/web/src/assault/`: The Tower at `/tower` and its Infinite Assault version at `/tower/infinite-assault`, their words through translations. Not a rule of the game (CLAUDE.md rule 7): the page sends intent and renders what the worker and the WebAssembly module answer.
 
-- **The Play hub** shows a card, Infinite Assault, in the Solo group after the dungeon run, and the command menu an entry. Both show since the release (`ASSAULT_OPEN` is true), and every build serves `/assault`.
-- **The day screen:** the date and the time to the next UTC day; the ladder of 20 levels, each with its enemy, doctrine and Commander badge, those beaten today and the checkpoints marked; the Assault's strength at the next level; the deck picker; Start, from level 1 or a checkpoint reached; the day's record and the last days' history.
+- **The Play hub** shows a card, The Tower, in the Solo group after the dungeon run, and the command menu an entry. Both show since the release (`ASSAULT_OPEN` is true), open `/tower`, and every build serves it. `/assault` is kept and redirects to the Infinite Assault version ([[R8350001]]).
+- **The version picker** (`/tower`) lists the versions of The Tower, each with its name and one line, and picking one opens its day screen. It shows while The Tower has one version only, the Infinite Assault ([[R8350000]]).
+- **The day screen** (the Infinite Assault version): the date and the time to the next UTC day; the tower of 20 floors, level 1 at the foot and level 20 the summit, each floor with its enemy, doctrine and Commander badge, the Commander levels wider landings, those beaten today lit, the checkpoints flagged, the climber on the floor the player stands on next, and a height readout beside it; the Assault's strength at the next level; the deck picker; Start, from level 1 or a checkpoint reached; the day's record and the last days' history. The tower is drawn from the day, the record and the attempt's state alone.
 - **The briefing:** the level, the enemy and its doctrine's line, a Commander's name and its two cards, its upgrades with this level's new ones marked, its deck's size and rarity mix, and Fight.
 - **The fight:** a practice game on the board every game uses, its AI paced as practice's, with no Offer draw ([[R188]]) and the lethal hint ([[R2102000]]). The rail names the enemy and its level beside the live modifiers ([[R3912000]]), a Commander's name stands on its hero, and its upgrades sit in a tray beside it ([[R4582002]]). Menu asks before leaving mid-fight ([[R4582001]]), and the result offers Main menu after its own ways on ([[R4742000]]), then Watch the replay, which plays the kept fight and returns to the result ([[R5125000]]).
-- **After a level** a win shows the next level's briefing; a loss shows the attempt's end, the record, and Try again from the highest checkpoint reached. Beating level 20 shows the day's victory, the attempt's turns and the record.
+- **After a level** a win shows the tower with the climber moving up one floor (it simply stands there under reduced motion) and then the next level's briefing; a loss shows the attempt's end, the record, the tower at the highest floor beaten with the checkpoint Try again starts from marked, and Try again from the highest checkpoint reached. Beating level 20 shows the day's victory, the attempt's turns, the record and the climber on the summit.
 
 ### 16.8 The AI
 
