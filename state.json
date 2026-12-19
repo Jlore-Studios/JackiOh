@@ -56255,13 +56255,24 @@
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
-        "approvals": [],
+        "approvals": [
+          "claude"
+        ],
         "builder": "claude",
         "built_by": "claude-7",
         "rejections": [],
-        "reviews": [],
-        "sha": "768f9db177b44f91feb56d0b505953cb3f61e2d6",
-        "tiers": {}
+        "reviews": [
+          {
+            "family": "claude",
+            "provider": "claude-7",
+            "run": "50422017254",
+            "tier": "strong"
+          }
+        ],
+        "sha": "e4030c5bb2cbc125abd25cde7c5547545d9ced7f",
+        "tiers": {
+          "claude": "strong"
+        }
       }
     },
     "8334": {
