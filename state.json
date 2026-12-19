@@ -48265,6 +48265,15 @@
       },
       "failures": 0,
       "forced": false,
+      "handoff": {
+        "at": "2026-12-19T23:14:35Z",
+        "family": "claude",
+        "kind": "draft",
+        "notes": "",
+        "provider": "claude-3",
+        "reason": "rated difficulty:hard on sonnet, which needs a stronger model to plan it: it stopped at the rating",
+        "trail": "- said: <!-- bot: {\"difficulty\": \"hard\", \"why\": \"Rule 2 and rule 3: the change edits `crates/ai/src/sweep.rs` (`judge_card`) and must keep the Rust verdict, the tools report and the Python loader's `_pass2_flags` in agreement. It changes no play decision, but I was torn, so I rate it hard.\"} -->"
+      },
       "interruptions": 0,
       "kind": "build",
       "live": "planning",
