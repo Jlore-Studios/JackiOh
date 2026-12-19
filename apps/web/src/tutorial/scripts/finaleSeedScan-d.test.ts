@@ -1,16 +1,16 @@
-// TEMPORARY (#8144): finaleSeedScan.ts over tg-finale-301 to tg-finale-400. Removed before merge.
+// TEMPORARY (#8144): finaleSeedScan.ts over tg-finale-121 to tg-finale-160. Removed before merge.
 
 import { expect, it } from "vitest";
 
 import { finaleSeedProblems } from "./finaleSeedScan.ts";
 
-it("TEMPORARY finale seed scan 301 to 400", { timeout: 540_000 }, () => {
+it("TEMPORARY finale seed scan 121 to 160", { timeout: 290_000 }, () => {
   const started = Date.now();
   const lines: string[] = [];
   let passed = 0;
-  for (let n = 301; n <= 400 && Date.now() - started < 420_000; n += 1) {
+  for (let n = 121; n <= 160 && Date.now() - started < 200_000; n += 1) {
     const seed = `tg-finale-${String(n)}`;
-    const problems = finaleSeedProblems(seed, passed < 3);
+    const problems = finaleSeedProblems(seed, passed < 2);
     if (problems.length === 0) passed += 1;
     lines.push(`FINALE-SEED ${seed}: ${problems.length === 0 ? "PASS" : problems.join("; ")}`);
   }
