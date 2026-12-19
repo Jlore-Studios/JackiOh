@@ -421,6 +421,7 @@ AI_SWEEP_FIELDS = (
     "min_affordable_turns",
     "self_harm_delta",
     "ban_affordable_turns",
+    "never_played_odds",
     "ban_harm_plays",
     "min_losing_plays",
     "ban_losing_plays",
@@ -564,15 +565,29 @@ def _pass2_mean(totals: dict) -> float:
     return totals["eval_delta_sum"] / max(totals["eval_delta_count"], 1)
 
 
-def _pass2_flags(totals: dict, rules: dict[str, float]) -> list[str]:
-    """The flags pass 2's own numbers raise at ban strength, in `judge_card`'s order (R390, R2425000, R601)."""
+def _no_play_odds(totals: dict, other: dict | None, rules: dict[str, float]) -> float | None:
+    """The chance of no play on this face's playable turns at the rate its other face was played on its own, when
+    that face gives one (`ban_affordable_turns` playable turns and a play), else None (`no_play_odds`, R8416000)."""
+    if other is None or other["playable_turns"] < rules["ban_affordable_turns"] or other["plays"] == 0:
+        return None
+    rate = min(other["plays"] / other["playable_turns"], 1.0)
+    return (1.0 - rate) ** float(totals["playable_turns"])
+
+
+def _pass2_flags(totals: dict, other: dict | None, rules: dict[str, float]) -> list[str]:
+    """The flags pass 2's own numbers raise at ban strength, in `judge_card`'s order (R390, R2425000, R601).
+
+    `other` is the card's other face at the same tier (None when pass 2 never dealt it): a face never played is
+    banned only when no play is unlikely at that face's rate, and with no rate as before (R8416000)."""
     flags = []
     if totals["errors"] > 0:
         flags.append("error")
     if totals["timeouts"] > 0:
         flags.append("timeout")
     if totals["playable_turns"] >= rules["ban_affordable_turns"] and totals["plays"] == 0:
-        flags.append("neverPlayed")
+        odds = _no_play_odds(totals, other, rules)
+        if odds is None or odds <= rules["never_played_odds"]:
+            flags.append("neverPlayed")
     if totals["eval_delta_count"] >= rules["ban_harm_plays"] and _pass2_mean(totals) < rules["self_harm_delta"]:
         flags.append("selfHarm")
     if totals["losing_plays"] >= rules["ban_losing_plays"]:
@@ -616,7 +631,8 @@ def load_sweep_pass2(paths: str | Path | Iterable[str | Path]) -> pd.DataFrame:
     Columns: card, tier, face (`base` or `radiant`), forced, games, drawn_games, affordable_turns,
     draw_cast_games, playable_turns, plays, uses, landed_uses, errors, timeouts, raw_timeouts, capped_games, eval_delta_sum, eval_delta_count,
     eval_delta_mean (NaN with no plays), losing_plays, winning_plays, flags (what pass 2's numbers raise at ban strength: `error`, `timeout`,
-    `neverPlayed`, `selfHarm`, `selfKill`, in the sweep's order), half_flags (the same at half strength,
+    `neverPlayed`, `selfHarm`, `selfKill`, in the sweep's order; a face never played is flagged only when no play is
+    unlikely at the rate the row of its other face at that tier gives, or that row gives none, R8416000), half_flags (the same at half strength,
     which keeps a card on the watch list), status and, for display only, first_failure_seed,
     first_failure_seat and first_failure_message. Status: `banned` (a flag), else `watched` (cleared of a ban,
     a half flag keeps it watched), else `unswept` (never affordable, never draw-cast and never played in these
@@ -670,7 +686,8 @@ def load_sweep_pass2(paths: str | Path | Iterable[str | Path]) -> pd.DataFrame:
                         total[column] += value
     rows = []
     for (card, tier, face), total in totals.items():
-        flags = _pass2_flags(total, rules)
+        other_face = next(other for other in SWEEP_FACES if other != face)
+        flags = _pass2_flags(total, totals.get((card, tier, other_face)), rules)
         half_flags = _pass2_half_flags(total, rules)
         if flags:
             status = "banned"
