@@ -35,12 +35,9 @@ fn r7862000_the_entry_bar_reads_standing_arena_games_and_arena_rating() {
     assert_eq!(entry_refusal(BotStanding::Good, games, rating), None);
     // Watch changes nothing (R7860017).
     assert_eq!(entry_refusal(BotStanding::Watch, games, rating), None);
-    for standing in [
-        BotStanding::Probation,
-        BotStanding::Throttled,
-        BotStanding::Suspended,
-        BotStanding::Disabled,
-    ] {
+    for standing in
+        [BotStanding::Probation, BotStanding::Throttled, BotStanding::Suspended, BotStanding::Disabled]
+    {
         assert!(entry_refusal(standing, games, rating).is_some(), "{standing:?}");
     }
     assert!(entry_refusal(BotStanding::Good, games - 1, rating).is_some());
@@ -107,13 +104,8 @@ fn r7862006_the_account_is_rewarded_for_its_best_finish() {
 
 #[test]
 fn r7862007_report_bot_only_by_the_other_seats_person_after_the_match_against_a_bot_once() {
-    let ok = ReportCase {
-        seated: true,
-        finished: true,
-        other_automated: true,
-        own_person: true,
-        reported: false,
-    };
+    let ok =
+        ReportCase { seated: true, finished: true, other_automated: true, own_person: true, reported: false };
     assert_eq!(report_refusal(ok), None);
     for case in [
         ReportCase { seated: false, ..ok },

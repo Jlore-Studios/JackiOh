@@ -7,10 +7,10 @@ use serde::{Deserialize, Serialize};
 use crate::bot_arena::{ArenaTicketStatus, QualifierProgress};
 use crate::bot_conduct::{BotStanding, ConductReading};
 use crate::bot_people::PeopleQueue;
-use crate::ranked::ladder::Ladder;
 use crate::economy::bars::BarsSettled;
 use crate::economy::math::PityCounters;
 use crate::economy::roll::Slot;
+use crate::ranked::ladder::Ladder;
 
 /// What a bot token may do. A route names at most one; a person's routes name none (R7858002).
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]

@@ -15,6 +15,7 @@ use jackioh_engine::PerPlayer;
 use crate::api::collection::caller_profile;
 use crate::api::http::{ApiError, ApiErrorCode, ApiResult, Req, log_alert, log_info, now_ms, ok_of};
 use crate::app::App;
+use crate::bot_api::people_store::{PeopleRankRow, PeopleRatingRow};
 use crate::config::{BOT_GRIND_STEP_GAMES, BOT_STRENGTHS};
 use crate::cosmetics::JLORIOUS_COSMETICS;
 use crate::db::store::{
@@ -29,7 +30,7 @@ use crate::ranked::ladder::{
     GRAPE_TIERS, GrapeTier, Ladder, PeakBadge, RankTier, SeasonRank, VisibleRank, VisibleRankWire,
     jlorious_floor, jlorious_order, peak_badge, place_of, tier_index_of, visible_rank,
 };
-use crate::ranked::season::{ResetReport, SeasonPlan, plan_season, season_id_of, soft_reset};
+use crate::ranked::season::{ResetPlayer, ResetReport, SeasonPlan, plan_season, season_id_of, soft_reset};
 
 // The game's version (R375) and its season (R609)
 
@@ -116,9 +117,30 @@ pub async fn open_season_in_tx(t: &mut Tx<'_>, deps: &SeasonDeps) -> Result<Open
     }
     let mut reports: Vec<ResetReport> = Vec::new();
     for ladder in Ladder::ALL {
-        let players = t.ranked_rated_players(ladder).await?;
+        let mut players = t.ranked_rated_players(ladder).await?;
+        // R7862004: a token's rating on the ladder is pulled with everyone's, toward one mean.
+        let tokens = t.bot_people_ratings_of_ladder(ladder).await?;
+        players.extend(tokens.iter().map(|row| ResetPlayer {
+            profile_id: row.token_id.clone(),
+            glicko: row.glicko,
+        }));
         let reset = soft_reset(&players);
-        t.ranked_reset_ratings(ladder, &reset.changes).await?;
+        let (token_changes, changes): (Vec<_>, Vec<_>) = reset
+            .changes
+            .iter()
+            .cloned()
+            .partition(|change| tokens.iter().any(|row| row.token_id == change.profile_id));
+        t.ranked_reset_ratings(ladder, &changes).await?;
+        for change in &token_changes {
+            if let Some(row) = tokens.iter().find(|row| row.token_id == change.profile_id) {
+                t.bot_people_rating_put(&PeopleRatingRow {
+                    glicko: change.after,
+                    updated_at: now_ms(),
+                    ..row.clone()
+                })
+                .await?;
+            }
+        }
         reports.push(reset.report);
     }
     let random_reset = reports.pop();
@@ -174,6 +196,18 @@ pub struct RankedGameInput {
     /// Constructed one, All Random its own.
     #[serde(default)]
     pub ladder: Ladder,
+    /// R7862004: the sides a bot token played, each named in `sides` as a `Player` by its token id and
+    /// rated on the token's own rows, never its owner's.
+    #[serde(default)]
+    pub tokens: Vec<RankedToken>,
+}
+
+/// R7862004: a token side of a ranked game and the account it acts for.
+#[derive(serde::Deserialize, Clone, Debug, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct RankedToken {
+    pub token_id: String,
+    pub owner_id: String,
 }
 
 #[derive(Clone, Debug)]
@@ -193,6 +227,9 @@ pub struct RankedWrites {
     /// R2755000: people this game leaves Jlorious who may not own the Jlorious card back yet: its own and
     /// each bystander whose peak it writes. Empty while the economy is off (§14.12).
     pub jlorious: Vec<String>,
+    /// R7862004: every token on the ladder this game read, by token id, and its owner: their glicko, season
+    /// rows and peaks are the token's own, and what they earn is their owner's (R7862006).
+    pub token_owners: IndexMap<String, String>,
 }
 
 /// Everything one ranked game will write, decided before any write: a series puts the ratings on its own
@@ -227,6 +264,7 @@ async fn before_of(
     side: &RankedSideInput,
     game_id: &str,
     ladder: Ladder,
+    tokens: &[RankedToken],
 ) -> Result<Before, StoreError> {
     let fresh = |glicko: Glicko| Before {
         glicko,
@@ -246,6 +284,14 @@ async fn before_of(
                 },
                 None => fresh(START_GLICKO),
             })
+        }
+        // R7862004: a token's side reads its own rating on the ladder.
+        RankedSideInput::Player { profile_id }
+            if tokens.iter().any(|token| token.token_id == *profile_id) =>
+        {
+            Ok(fresh(
+                crate::bot_api::people::token_glicko(t, profile_id, ladder).await?,
+            ))
         }
         RankedSideInput::Player { profile_id } => {
             match profiles.iter().find(|candidate| candidate.id == *profile_id) {
@@ -295,7 +341,17 @@ pub async fn plan_ranked_game(
     let deps = SeasonDeps::current();
     let OpenedSeason { season, .. } = open_season_in_tx(t, &deps).await?;
     let on = input.ladder;
-    let standings = t.ranked_standings(&season.id, on).await?;
+    let mut standings = t.ranked_standings(&season.id, on).await?;
+    // R7862004: every token's row beside people's, so percentiles and Jlorious read the whole ladder.
+    let (token_rows, token_people) = crate::bot_api::people::token_standings(t, &season.id, on).await?;
+    standings.extend(token_rows);
+    let mut token_owners: IndexMap<String, String> = token_people
+        .iter()
+        .map(|row| (row.row.rank.profile_id.clone(), row.row.profile_id.clone()))
+        .collect();
+    for token in &input.tokens {
+        token_owners.insert(token.token_id.clone(), token.owner_id.clone());
+    }
     let side_ids: Vec<String> = sides
         .iter()
         .map(|side| match side {
@@ -306,8 +362,8 @@ pub async fn plan_ranked_game(
     let profiles = t.profiles_get_many(&side_ids).await?;
 
     let before = [
-        before_of(t, &profiles, first, &input.id, on).await?,
-        before_of(t, &profiles, second, &input.id, on).await?,
+        before_of(t, &profiles, first, &input.id, on, &input.tokens).await?,
+        before_of(t, &profiles, second, &input.id, on, &input.tokens).await?,
     ];
     // R640000: a bot id names a bot profile or is a bare rating with no season row.
     let rate_side = |index: usize| RateSide {
@@ -345,6 +401,10 @@ pub async fn plan_ranked_game(
         let outcome = outcomes[index];
         let (profile_id, bot_id, pilot) = match side {
             RankedSideInput::Bot { bot_id } => (None, Some(bot_id.clone()), Pilot::Ai),
+            // R7862004: a token's side is recorded as a program's, by its token id.
+            RankedSideInput::Player { profile_id } if token_owners.contains_key(profile_id) => {
+                (None, Some(profile_id.clone()), Pilot::Ai)
+            }
             RankedSideInput::Player { profile_id } => (Some(profile_id.clone()), None, Pilot::Human),
         };
         RatedSide {
@@ -386,6 +446,7 @@ pub async fn plan_ranked_game(
             ranks: decision.ranks,
             peaks: decision.peaks,
             jlorious,
+            token_owners,
         }),
     })
 }
@@ -399,6 +460,18 @@ pub async fn commit_ranked_game(t: &mut Tx<'_>, plan: &RankedPlan, at: i64) -> R
     let on = plan.row.format;
     for (index, write) in writes.glickos.iter().enumerate() {
         match &write.side {
+            // R7862004: a token's rating is its own row's; its owner's never moves.
+            RankedSideInput::Player { profile_id } if writes.token_owners.contains_key(profile_id) => {
+                t.bot_people_rating_put(&PeopleRatingRow {
+                    token_id: profile_id.clone(),
+                    ladder: on,
+                    profile_id: writes.token_owners[profile_id].clone(),
+                    glicko: write.glicko,
+                    games: i32::try_from(write.games).unwrap_or(i32::MAX),
+                    updated_at: at,
+                })
+                .await?
+            }
             RankedSideInput::Player { profile_id } => {
                 t.profiles_set_glicko(profile_id, on, &write.glicko).await?
             }
@@ -426,9 +499,31 @@ pub async fn commit_ranked_game(t: &mut Tx<'_>, plan: &RankedPlan, at: i64) -> R
         }
     }
     for rank in &writes.ranks {
-        t.ranked_put_rank(rank).await?;
+        match writes.token_owners.get(&rank.profile_id) {
+            Some(owner) => {
+                t.bot_people_rank_put(&PeopleRankRow {
+                    rank: rank.clone(),
+                    profile_id: owner.clone(),
+                })
+                .await?
+            }
+            None => t.ranked_put_rank(rank).await?,
+        }
     }
     for peak in &writes.peaks {
+        // R7862004: a token's Jlorious peak is its own row's.
+        if writes.token_owners.contains_key(&peak.profile_id) {
+            if let Some(mut row) = t
+                .bot_people_rank_get(&plan.row.season_id, on, &peak.profile_id)
+                .await?
+            {
+                let position = peak.position;
+                row.rank.peak_jlorious =
+                    Some(row.rank.peak_jlorious.map_or(position, |held| held.min(position)));
+                t.bot_people_rank_put(&row).await?;
+            }
+            continue;
+        }
         t.ranked_note_peak_jlorious(
             &plan.row.season_id,
             on,
@@ -437,8 +532,20 @@ pub async fn commit_ranked_game(t: &mut Tx<'_>, plan: &RankedPlan, at: i64) -> R
         )
         .await?;
     }
-    // R2755000: a grant to an owner writes nothing. R3335003: the Jlorious Starship likewise.
+    // R2755000: a grant to an owner writes nothing. R3335003: the Jlorious Starship likewise. R7862006: a
+    // token's Jlorious is its account's, granted once whichever of the person and its tokens got there.
+    let mut payees: Vec<String> = Vec::new();
     for profile_id in &writes.jlorious {
+        let payee = writes
+            .token_owners
+            .get(profile_id)
+            .cloned()
+            .unwrap_or_else(|| profile_id.clone());
+        if !payees.contains(&payee) {
+            payees.push(payee);
+        }
+    }
+    for profile_id in &payees {
         for cosmetic_id in JLORIOUS_COSMETICS {
             t.economy_cosmetics_grant(&CosmeticGrant {
                 profile_id: profile_id.clone(),
@@ -570,6 +677,11 @@ pub struct LeaderboardRow {
     pub division: i64,
     pub pips: i64,
     pub you: bool,
+    /// R7862005: a bot token's row: `profileId` its token id, `username` its name, beside its owner's.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub automated: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub owner_username: Option<String>,
 }
 
 #[derive(Serialize, Clone, Debug, PartialEq, Eq)]
@@ -579,6 +691,11 @@ pub struct JloriousRow {
     pub profile_id: String,
     pub username: String,
     pub you: bool,
+    /// R7862005: as `LeaderboardRow`'s.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub automated: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub owner_username: Option<String>,
 }
 
 #[derive(Serialize, Clone, Debug)]
@@ -613,13 +730,23 @@ pub async fn leaderboard(app: &App, viewer_id: &str, ladder: Ladder) -> Result<L
     // so the transaction begins as nobody: begun as the viewer, the first read stamped the subject again,
     // one more round trip. The viewer only marks its own rows below.
     let mut tx = app.db.begin(None).await?;
-    let standings = tx.ranked_standings(&season_id, ladder).await?;
+    let mut standings = tx.ranked_standings(&season_id, ladder).await?;
     let usernames = usernames_of(
         &mut tx,
         standings.iter().map(|standing| standing.rank.profile_id.as_str()),
     )
     .await?;
+    // R7862005: each token's row beside people's, marked, its name and its owner's username.
+    let (token_rows, token_people) =
+        crate::bot_api::people::token_standings(&mut tx, &season_id, ladder).await?;
+    standings.extend(token_rows);
+    let badges = crate::bot_api::people::badges_of(&mut tx, &token_people).await?;
     tx.commit().await?;
+    let name_of = |profile_id: &str| match badges.get(profile_id) {
+        Some(badge) => badge.token_name.clone(),
+        None => username_in(&usernames, profile_id),
+    };
+    let owner_of = |profile_id: &str| badges.get(profile_id).map(|badge| badge.owner_username.clone());
     let jlorious = jlorious_order(&standings_of(&standings, app.env.dev_strict));
     let in_jlorious: IndexSet<&str> = jlorious.iter().map(String::as_str).collect();
 
@@ -667,10 +794,12 @@ pub async fn leaderboard(app: &App, viewer_id: &str, ladder: Ladder) -> Result<L
                         let place = place_of(row.ladder);
                         LeaderboardRow {
                             profile_id: row.profile_id.clone(),
-                            username: username_in(&usernames, &row.profile_id),
+                            username: name_of(&row.profile_id),
                             division: place.division as i64,
                             pips: place.pips as i64,
                             you: row.you,
+                            automated: badges.contains_key(&row.profile_id),
+                            owner_username: owner_of(&row.profile_id),
                         }
                     })
                     .collect(),
@@ -687,8 +816,10 @@ pub async fn leaderboard(app: &App, viewer_id: &str, ladder: Ladder) -> Result<L
             .map(|(index, profile_id)| JloriousRow {
                 position: index as i32 + 1,
                 profile_id: profile_id.clone(),
-                username: username_in(&usernames, profile_id),
+                username: name_of(profile_id),
                 you: profile_id == viewer_id,
+                automated: badges.contains_key(profile_id),
+                owner_username: owner_of(profile_id),
             })
             .collect(),
         tiers,

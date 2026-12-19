@@ -101,6 +101,8 @@ pub struct App {
     pub bot_limiter: api::http::RateLimiter,
     /// R7860010: each bot token's refused requests and queue churn, flushed with its touch.
     pub bot_tally: crate::bot_api::conduct::HourTally,
+    /// R7862007: `BOT_REPORTS_PER_HOUR` Report bot requests an hour per account.
+    pub bot_reports: crate::api::http::RateLimiter,
     pub upgrade_scope: u64,
 }
 
@@ -369,6 +371,67 @@ pub static ROUTES: &[Route] = &[
         "/api/bot/v1/arena/rating",
         AuthLevel::Bot(BotScope::AccountRead),
         h!(crate::bot_api::arena::get_rating),
+    ),
+    // §9.14, #7862: bots meeting people.
+    (
+        "POST",
+        "/api/bot/v1/ranked/queue",
+        AuthLevel::Bot(BotScope::PlayRanked),
+        h!(crate::bot_api::people::post_ranked_queue),
+    ),
+    (
+        "DELETE",
+        "/api/bot/v1/ranked/queue",
+        AuthLevel::Bot(BotScope::PlayRanked),
+        h!(crate::bot_api::people::delete_ranked_queue),
+    ),
+    (
+        "POST",
+        "/api/bot/v1/casual/queue",
+        AuthLevel::Bot(BotScope::PlayCasual),
+        h!(crate::bot_api::people::post_casual_queue),
+    ),
+    (
+        "DELETE",
+        "/api/bot/v1/casual/queue",
+        AuthLevel::Bot(BotScope::PlayCasual),
+        h!(crate::bot_api::people::delete_casual_queue),
+    ),
+    (
+        "GET",
+        "/api/bot/v1/queue",
+        AuthLevel::Bot(BotScope::AccountRead),
+        h!(crate::bot_api::people::get_queue),
+    ),
+    (
+        "GET",
+        "/api/bot/v1/match",
+        AuthLevel::Bot(BotScope::AccountRead),
+        h!(crate::bot_api::people::get_match),
+    ),
+    (
+        "GET",
+        "/api/bot/v1/ranked",
+        AuthLevel::Bot(BotScope::AccountRead),
+        h!(crate::bot_api::people::get_rank),
+    ),
+    (
+        "GET",
+        "/api/bot/v1/series/:id",
+        AuthLevel::Bot(BotScope::PlayRanked),
+        h!(crate::bot_api::people::get_series),
+    ),
+    (
+        "POST",
+        "/api/bot/v1/series/:id/pick",
+        AuthLevel::Bot(BotScope::PlayRanked),
+        h!(crate::bot_api::people::post_series_pick),
+    ),
+    (
+        "POST",
+        "/api/bot/v1/challenges",
+        AuthLevel::Bot(BotScope::PlayCasual),
+        h!(crate::bot_api::people::post_challenge),
     ),
     // R7861009: public, no account.
     (
@@ -1114,6 +1177,13 @@ pub static ROUTES: &[Route] = &[
         AuthLevel::Active,
         h!(crate::social::chat::report),
     ),
+    // R7862007: Report bot.
+    (
+        "POST",
+        "/api/matches/:matchId/report-bot",
+        AuthLevel::Active,
+        h!(crate::bot_api::people::post_report),
+    ),
     (
         "GET",
         "/api/chat/:friendId",
@@ -1482,6 +1552,10 @@ pub async fn build(env: Env) -> anyhow::Result<Arc<App>> {
             API_RATE_WINDOW_MS as _,
         ),
         bot_tally: crate::bot_api::conduct::HourTally::default(),
+        bot_reports: crate::api::http::create_rate_limiter(
+            crate::config::BOT_REPORTS_PER_HOUR,
+            crate::config::MS_PER_HOUR,
+        ),
         upgrade_scope: mint_upgrade_scope(),
     });
 

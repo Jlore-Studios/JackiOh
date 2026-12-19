@@ -708,11 +708,19 @@ impl Registry {
                         kind: row.kind,
                         token_id: row.seat(seat).map(|held| held.token_id.clone()),
                     },
-                    None if actor.ranked() => SeatGame::Ranked,
-                    None => SeatGame::Other,
+                    // R7862009: a human-facing seat is the token's its binding names.
+                    None => match crate::bot_api::people::seat_binding(app, match_id, profile_id)
+                        .await
+                        .map_err(|error| AttachError::Api(ApiError::from(error)))?
+                    {
+                        Some(binding) => SeatGame::People {
+                            kind: binding.kind,
+                            token_id: Some(binding.token_id),
+                        },
+                        None => SeatGame::Other,
+                    },
                 }
             }
-            None if actor.ranked() => SeatGame::Ranked,
             None => SeatGame::Other,
         };
         // R7859004.
