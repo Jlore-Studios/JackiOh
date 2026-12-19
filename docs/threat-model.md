@@ -58,9 +58,9 @@ subprotocol on sockets).
 | A token leaked through a URL or a log | A socket's token travels as a subprotocol, not in the address (R1379000); no log line holds a request's query (`crates/server/README.md`, Conventions); no password is copied anywhere in the server, and a source scan fails on one (R5715000) | A socket upgrade's `?token=` is never read (R1379000, #7257), but Cloudflare's Workers Logs keep any request's full address, query included, for 7 days, so a client that still puts a token there leaks it to them |
 | Open redirect or a code minted for another browser | Redirect URLs are exactly each site's `/login` (`infra/supabase.tf`); `authRedirectUrl()` is always `<origin>/login`; every emailed link and provider sign-in is PKCE (R323, R666) | #2629 §1's hand tests once Google is live, and the Google console review |
 | Account takeover by OAuth linking | Automatic linking only on a provider-verified address; Roblox asks no `email` scope (#4002); Microsoft stays off (`docs/architecture.md` §10 step 2) | The pre-account takeover check by hand before each provider goes live (§10 step 2, #2629 §1) |
-| Password guessing | Supabase's limits; minimum length 12 and the breached-password check (`infra/supabase.tf`); the username sign-in's per-name and per-address limits (R1443, `crates/server/README.md`, Guessable values) | No CAPTCHA anywhere; Supabase's own auth rate limits and token lifetimes are set by hand, not in Terraform (#2629 §2) |
+| Password guessing | Supabase's limits; minimum length 12 and the breached-password check (`infra/supabase.tf`); the username sign-in's per-name and per-address limits (R1443, `crates/server/README.md`, Guessable values) | No CAPTCHA anywhere, carried to Better Auth's sign-in (#8149 part 4); Supabase's own rate limits (30 sign-ins per address in five minutes) and token lifetimes are in `infra/supabase.tf` since 2026-12-18 |
 | A stolen password on an account with two-step sign-in | A verified TOTP factor makes the server require `aal2`, read from the provider, not the token, and remembered through an outage (R665) | Supabase accepts a used code again for about 90 seconds (#4003, accepted in #4041) |
-| A sign-in key leak (`SUPABASE_JWT_SECRET`) | A Worker secret only (`docs/deploy-cloudflare.md` §4) | Whoever holds it can sign in as anyone; no written rotation step (#2629 §4) |
+| A sign-in key leak (`SUPABASE_JWT_SECRET`) | A Worker secret only (`docs/deploy-cloudflare.md` §4) | Whoever holds it can sign in as anyone; rotated as [incident-runbook.md](incident-runbook.md) says (Rotating each key) |
 
 ## 2. The match server
 
@@ -130,7 +130,7 @@ subscriptions; a player's safety from harassment.
 | --- | --- | --- |
 | A stranger in the dev dashboard | Access, the account's own sign-in, and the server's `DEV_PROFILE_IDS` check with `aal2` on production (R3074000); the site's Worker answers `/api/admin/*` only through the dashboard's binding and 404 on the public hostnames, so Access covers the API too (`apps/edge/README.md`) | `/api/dev/*` is answered on the site as well, for the web's Dev tools, so Access does not cover it; the server's list check holds it (§4) |
 | A dev acting unseen | Every admin route and each changing `moderate` lever writes `admin_actions` (migrations 0080 and 0096, `crates/server/tests/sql/58_moderation_audit.sql`), which a trigger keeps from update and delete | Nothing alerts on an admin action; the audit is read in the dashboard |
-| Who may run the CLI against production | `moderate`, `mint-code` and `seed-accounts` read the whole server environment (`crates/server/README.md`, Environment) | No doc says who holds production's `DATABASE_URL` and keys on a machine, or how (#2629 §4) |
+| Who may run the CLI against production | `moderate`, `mint-code` and `seed-accounts` read the whole server environment (`crates/server/README.md`, Environment) | Only the two owners, in the shell for one command ([incident-runbook.md](incident-runbook.md), Banning an account); nothing enforces it but who holds the keys |
 
 ## 7. CI and the supply chain
 
@@ -154,7 +154,7 @@ notification settings and push subscriptions.
 | Threat | Mitigation that exists | Gap |
 | --- | --- | --- |
 | A player reading another's rows through the Data API | RLS on every public table (CHECK 1), each read policy shows only the player's own rows or the catalog (CHECK 30), no `SECURITY DEFINER` function in `public` (CHECK 4), no views (`docs/architecture.md` §3.2) | none known |
-| A leaked `SUPABASE_SECRET_KEY` or `DATABASE_URL` | Server-only (`docs/architecture.md` §3, boundary 5) | Either bypasses every policy; no written rotation step (#2629 §4) |
+| A leaked `SUPABASE_SECRET_KEY` or `DATABASE_URL` | Server-only (`docs/architecture.md` §3, boundary 5) | Either bypasses every policy; rotated on a leak as [incident-runbook.md](incident-runbook.md) says (Rotation on a leak) |
 | Codes and addresses read from a dump | Invite codes and IP addresses are stored as HMACs under `CODE_PEPPER` (`api/crypto.rs`); game seeds sealed (R5717000) | No rotation path for `CODE_PEPPER`: there is no old-pepper list as `ENGINE_SECRET_KEYS_OLD` is for the engine key |
 | Data kept too long | Hourly purge: chat 30 days, code attempts 30, match actions 90, telemetry 365, raw game records 7 (`crates/server/src/config.rs`) | Supabase's and Cloudflare's log retention are not recorded in the repo |
 | Losing the data | Daily backups, seven kept, on the Pro plan (`docs/deploy-cloudflare.md` §5) | Point-in-time recovery is off (#3611): a restore loses up to a day |
@@ -164,11 +164,11 @@ notification settings and push subscriptions.
 
 Each is a gap from the tables above. The ones #2629 already lists are marked with its section.
 
-- No "sign out everywhere"; no CAPTCHA; Supabase's rate limits and token lifetimes set by hand (#2629 §2).
-- No written rotation steps for `CODE_PEPPER`, `SUPABASE_SECRET_KEY`, the database password or
-  `SUPABASE_JWT_SECRET` (#2629 §4); and `CODE_PEPPER` has no way to rotate without voiding every unredeemed
-  invite code. [incident-runbook.md](incident-runbook.md) holds the steps the docs do support.
-- No record of who may run the admin CLI against production (#2629 §4).
+- No "sign out everywhere", no CAPTCHA and no session inactivity timeout, each carried to Better Auth's
+  sign-in (#8149 part 4).
+- `CODE_PEPPER` has no way to rotate without voiding every unredeemed invite code. The rotation steps and
+  when to rotate are in [incident-runbook.md](incident-runbook.md), Rotating each key; who runs the admin
+  CLI against production is in its Banning an account.
 - Production answers at its workers.dev address outside the zone's WAF and flood rule.
 - `/api/dev/*` on production does not ask for `aal2`.
 - No alert on a chat report or an admin action.

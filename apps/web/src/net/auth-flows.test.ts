@@ -1109,6 +1109,77 @@ describe("B25 a provider request that never answers", () => {
   });
 });
 
+describe("a 200 whose body never arrives whole", () => {
+  function stalledBody(): void {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(() =>
+        Promise.resolve({
+          ok: true,
+          status: 200,
+          statusText: "200",
+          headers: new Headers({ "content-type": "application/json" }),
+          text: () => new Promise<string>(() => {}),
+          json: () => new Promise<unknown>(() => {}),
+        } as unknown as Response),
+      ),
+    );
+  }
+
+  it("a 200 whose body stalls past the deadline rejects as network, not credentials", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    stalledBody();
+
+    const pending = refusal(signIn(EMAIL, PASSWORD));
+    await vi.advanceTimersByTimeAsync(AUTH_PROVIDER_TIMEOUT_SECONDS * 1000);
+    const error = await pending;
+
+    expect(error.failure).toBe("network");
+    expect(error.message).toBe(AUTH_MESSAGES.network);
+    expect(error.message).not.toBe(SIGN_IN_FAILED_MESSAGE);
+  });
+
+  it("a 200 with a truncated body rejects as network", async () => {
+    const truncated = '{"access_token": "jwt-abc", "refresh_token":';
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(() =>
+        Promise.resolve({
+          ok: true,
+          status: 200,
+          statusText: "200",
+          headers: new Headers({ "content-type": "application/json" }),
+          text: () => Promise.resolve(truncated),
+          json: () => Promise.reject(new SyntaxError("Unexpected end of JSON input")),
+        } as unknown as Response),
+      ),
+    );
+
+    const error = await refusal(signIn(EMAIL, PASSWORD));
+
+    expect(error.failure).toBe("network");
+    expect(error.message).toBe(AUTH_MESSAGES.network);
+    expect(error.message).not.toBe(SIGN_IN_FAILED_MESSAGE);
+  });
+
+  it("a 200 with a complete token body still signs in", async () => {
+    serve(200, TOKEN_BODY);
+
+    const result = await signIn(EMAIL, PASSWORD);
+
+    expect(result.session.accessToken).toBe("access-new");
+  });
+
+  it("a 401 with an error body still rejects with credentials", async () => {
+    serve(401, { error: "invalid_grant", error_description: "Invalid login credentials" });
+
+    const error = await refusal(signIn(EMAIL, PASSWORD));
+
+    expect(error.failure).toBe("credentials");
+    expect(error.message).toBe(SIGN_IN_FAILED_MESSAGE);
+  });
+});
+
 describe("R323 R324 PKCE: the mailers' challenge and the code's exchange", () => {
   const CODE = "3f9c6c1e-5a6b-4c2d-9e8f-0a1b2c3d4e5f";
 

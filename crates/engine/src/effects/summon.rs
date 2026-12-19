@@ -8,7 +8,7 @@ use serde_json::{Value, json};
 
 use crate::animated::animate_on_entry;
 use crate::catalog::{CatalogQueryArgs, def_of, excluding_def_id, pick_generated_unique, query_whole};
-use crate::config::CRY_ON_PLAY_ONLY;
+use crate::config::{CRY_ON_PLAY_ONLY, GIGA_RUSH_ODDS_DENOMINATOR, GIGA_RUSH_STREAM, RUSH_TOKEN_DEF_ID};
 use crate::damage::DamageTarget;
 use crate::effects::buff::{grant_arriving_keyword, grant_arriving_random_keywords};
 use crate::effects::radiant::set_radiant;
@@ -40,7 +40,7 @@ const _: () = assert!(
 );
 
 /// A scratch instance, off the state's ids, to read a def's running face from.
-fn face_probe(def_id: &str, player: PlayerId, radiant: bool) -> CardInstance {
+pub(crate) fn face_probe(def_id: &str, player: PlayerId, radiant: bool) -> CardInstance {
     let mut scratch: u32 = 0;
     let mut probe = new_instance(&mut scratch, def_id, player, Zone::Resolving { player });
     probe.radiant = radiant;
@@ -470,7 +470,8 @@ fn summon_onto(
     true
 }
 
-/// R3554009: clear the named lane for `exile_below`, unless void or holding a Dormant card (then it fizzles).
+/// R3554009: clear the named lane for `exile_below`, unless void or holding a Dormant card (then it fizzles);
+/// R4453000: nor a card the running effect cannot reach (a Spell's on one Immune to Spells, E35).
 fn exile_below(ctx: &mut EffectContext<'_>, player: PlayerId, row: Row, at: &SummonPlacement) {
     if at.exile_below != Some(true) {
         return;
@@ -484,7 +485,7 @@ fn exile_below(ctx: &mut EffectContext<'_>, player: PlayerId, row: Row, at: &Sum
     }
     if crate::zones::zone_contents(ctx.state, slot)
         .iter()
-        .any(crate::slumber::is_slumbering)
+        .any(|card| crate::slumber::is_slumbering(card) || crate::restrictions::unaffected_by(ctx, card))
     {
         return;
     }
@@ -511,6 +512,26 @@ pub(crate) fn summon_fresh(
     // R3546000, R3570002: printed or granted GIGA takes the leftmost fit, else nothing.
     let giga = at.giga == Some(true) || crate::giga::enters_giga(ctx.state, &probe);
     let found = zone_and_stance_for(ctx, player, row, at, flies, giga);
+    // R8190003: a fresh Rush Token rolls to be GIGA only while a four-zone fit is open (none drawn without
+    // one); a hit takes that fit.
+    if !giga
+        && found.is_some()
+        && def_id == RUSH_TOKEN_DEF_ID
+        && crate::catalog::rare_rolls_open(ctx.state)
+        && let Some((slot, stands)) = zone_and_stance_for(ctx, player, row, at, flies, true)
+        && crate::rng::rare_side_roll(
+            &ctx.state.seed,
+            GIGA_RUSH_STREAM,
+            &ctx.state.next_id.to_string(),
+            GIGA_RUSH_ODDS_DENOMINATOR,
+        )
+    {
+        let giant = SummonPlacement {
+            giga: Some(true),
+            ..at.clone()
+        };
+        return summon_fresh_into(ctx, def_id, player, &slot, &giant, stands, false);
+    }
     let (slot, stands) = wide_zone(ctx, player, &probe, at, found)?;
     summon_fresh_into(ctx, def_id, player, &slot, at, stands, false)
 }

@@ -290,4 +290,15 @@ heroic?: HeroicMemory,
  * `"Unlucky"`), the given entry lowered beside it (`luck::settle`); R78's reset clears it with the given
  * keywords (R215).
  */
-givenLuckCancelled?: { [key in string]: number }, };
+givenLuckCancelled?: { [key in string]: number }, 
+/**
+ * R7771000 (VG #209 to #213): the natural rank, drawn from `NATURAL_RANK_MIN` to `NATURAL_RANK_MAX` at the
+ * first state check that finds it in a hand, a graveyard or on the field while a ranked Field Spell stands
+ * (`ranks::settle_ranks`); kept through every zone and R78's and R766's resets (D14).
+ */
+rank?: number, 
+/**
+ * R7771004: what rank shifts (`effects::shift_rank`, VG #211) moved its rank this stay; R78's reset clears
+ * it (D14).
+ */
+rankShift?: number, };

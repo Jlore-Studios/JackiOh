@@ -1178,6 +1178,11 @@ pub fn describe(names: &Names<'_>, event: &GameEvent, aims: Option<&[String]>) -
         GameEvent::Evolved { def_id, .. } => s("{card} evolved", vec![p("card", names.def(def_id))]),
         // R1838001
         GameEvent::Traded { player } => s("{seat} traded a card", vec![p("seat", seat(*player))]),
+        // R7760020
+        GameEvent::Disenchanted { player, def_id, .. } => s(
+            "{seat} disenchanted {card}",
+            vec![p("seat", seat(*player)), p("card", names.def(def_id))],
+        ),
         // R1840005
         GameEvent::MarketCreditsChanged { player, value } => cap(s(
             "{whose} Credits are {value}",
@@ -1335,8 +1340,12 @@ pub fn describe(names: &Names<'_>, event: &GameEvent, aims: Option<&[String]>) -
         GameEvent::Translated { .. } => return None,
         // R2783000
         GameEvent::HookResolving { .. } => return None,
-        // R5865403, R5865402: markers; the option's effects and the roll write their own lines
-        GameEvent::HeroicOption { .. } | GameEvent::Unlucky { .. } => return None,
+        // R7769005: a watcher's cue; the count's own event, or the shop's prompt, says it.
+        GameEvent::ResourceGained { .. } => return None,
+        // R5865403, R5865402, R7781009: markers; the option's effects and the roll write their own lines
+        GameEvent::HeroicOption { .. } | GameEvent::Unlucky { .. } | GameEvent::CritRolled { .. } => {
+            return None;
+        }
     };
     Some(line)
 }

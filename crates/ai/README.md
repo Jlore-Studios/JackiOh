@@ -339,6 +339,8 @@ score (`cleave_granted`, R6714001): a grant reads as a card spent one step in. I
 `AI_SEARCH.discount_lines` (1) line one of whose steps played a listed discount card (`AI_SEARCH.discount_def_ids`)
 and left a held card at a lower `play_cost` (`discount_played`, R4595002); listed among them, Core #78 /fullsend and
 FvH #3 KY's Pocket Galaxy, whose casts give mana back too, read a step in as a card spent (R7320000).
+Listed too, FvH #92 KY's Patented Log 2 Utility, a Field Spell whose Aura counts each cost as its binary digits,
+so a (3) or dearer costs less (R8152000).
 It keeps `AI_SEARCH.tribute_lines` (1) line one of whose steps played a card for a Tribute set of
 `AI_SEARCH.tribute_line_units` (2) Units or more, best first (`tribute_paid`, R7318000): one step in, the
 play reads as the Units it sacrificed.
@@ -496,7 +498,7 @@ first, ties in that order (#2825): a kill by `trade_value`, a hit on the hero by
 (`reply_face_value` of what it deals through the hero's Armor, plus the Armor of its own it wears, R5310000, plus a Lifesteal attacker's heal of it
 unless the hit is lethal, #3858), and every hit on the hero first while
 the seat's ready attacks reach the face together (`ready_gap`); then the Trades of dead Tradable cards (R4154400), the plays round-robin, answers,
-then a held card's Trade (any other Tradable card is kept for its play, R7403000), the
+then a held card's Trade (any other Tradable card is kept for its play, R7403000), each Disenchant (R7760022), the
 buys at the Marketplace (R1853004), the other attacks, position switches and End Turn; the root expands its first `root_branching` and each deeper step
 its first `branching`, End Turn always among them. Inside one card's plays, each way of being played (its
 X, Embiggen, Equip, face-down set, Tribute set) gets its first variant before any way gets a second lane or
@@ -642,6 +644,9 @@ its own projection calls lethal (`subsystems::is_lethal`, R4809001), a fused car
 play the other side's Pareto Optimality judges, per card held; #1240),
 and once a step has run, for each such card it cast without playing it, from a graveyard or at random
 (`announced_surcharge_nodes`, read off its `cardAnnounced` events; #1347).
+Once it has run, a step also pays `AI_SEARCH.catalog_discover_nodes` for each whole-catalog Discover of a
+`catalog_discover_def_ids` card (Half-True Craft a Card) it ran: once for a Discover it left open, and
+`catalog_cast_discovers` times for each cast of one it announced without playing it (R8127000).
 A step whose surcharge the counter cannot pay is refused in the beam (`simulate` answers `Some(Err)` and
 the beam tries the next), but cuts the opponent's reply (`simulate_reply` answers `None`, as for a spent
 counter: `reduce_for`, `best_try`), since a skipped reply step reads as an opponent who passed it up

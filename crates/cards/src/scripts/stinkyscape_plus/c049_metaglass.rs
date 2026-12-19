@@ -2,9 +2,12 @@
 //! A declared target, any Unit (R81, R3547000), then `grant_keyword` Ranged (R783000) and a `buff` of
 //! attack alone, the face's declared `attack` (R386, R4783024). Kept for replays (R767000):
 //! `script_v0_6_13h` (base face gave Ranged alone, `attack` declared for Radiant only, `tunedOn`,
-//! R2261001) and `script_before_help_aim`.
+//! R2261001), `script_before_help_aim` and `script_before_balance_v` (no Disenchant). Disenchant is catalog
+//! data (R7760020); Disenchanted, the same go to a random Unit in the deck (R7867001).
 
 use jackioh_engine::prelude::*;
+
+use crate::minerals::{MineralEffects, chosen, disenchant_cast};
 
 pub const ID: &str = "stinkyscapeplus-049";
 
@@ -14,27 +17,47 @@ fn targets() -> Vec<TargetDecl> {
     vec![TargetDecl { aim: Some(TargetAim::Help), ..TargetDecl::target(1, 1, json!({ "side": "any", "of": ["unit"] })) }]
 }
 
+fn effects(buffs: bool) -> MineralEffects {
+    Arc::new(move |ctx, target, _in_deck| {
+        let mut effects = vec![grant_keyword(json_as(json!({
+            "target": target,
+            "keyword": { "kind": "Ranged" },
+        })))];
+        if buffs {
+            effects.push(buff(json_as(json!({
+                "target": target,
+                "attack": param(ctx, "attack"),
+            }))));
+        }
+        effects
+    })
+}
+
 fn metaglass(buffs: bool) -> Script {
     Script {
         targets: targets(),
-        cry: Some(hook(move |ctx| {
-            let mut effects = vec![grant_keyword(json_as(json!({
-                "target": { "of": "chosen" },
-                "keyword": { "kind": "Ranged" },
-            })))];
-            if buffs {
-                effects.push(buff(json_as(json!({
-                    "target": { "of": "chosen" },
-                    "attack": param(&*ctx, "attack"),
-                }))));
-            }
-            effects
-        })),
+        cry: Some(hook(move |ctx| effects(buffs)(&*ctx, chosen(), false))),
         ..Script::default()
     }
 }
 
+/// R7867001: Disenchanted, its grant and buff on a random Unit in the deck.
+fn with_disenchant() -> Script {
+    Script {
+        graveyard_triggers: vec![disenchant_cast("splus-049-disenchanted", effects(true))],
+        ..metaglass(true)
+    }
+}
+
 pub fn script() -> CardScripts {
+    CardScripts {
+        base: with_disenchant(),
+        radiant: with_disenchant(),
+    }
+}
+
+/// R767000: before Stinkyscape++ Balance Changes V gave it Disenchant.
+pub fn script_before_balance_v() -> CardScripts {
     CardScripts {
         base: metaglass(true),
         radiant: metaglass(true),
@@ -246,6 +269,34 @@ mod tests {
                 assert_eq!(keyword_count(&s, &mine, KeywordKind::Ranged), 1, "the caster's enemy takes Ranged");
                 assert_eq!(keyword_count(&s, &theirs, KeywordKind::Ranged), 0, "the caster's own Unit takes none");
             });
+        }
+    }
+
+    mod disenchant {
+        use super::*;
+        use crate::minerals::testing::{disenchanted, granted_kinds, no_unit_changes_nothing, one_unit_deck, the_deck_unit};
+
+        fn gains(radiant: bool, attack: i32) {
+            let s = disenchanted(super::super::ID, radiant, one_unit_deck());
+            let unit = the_deck_unit(&s);
+            assert_eq!((unit.buffs.attack, unit.buffs.health), (attack, 0), "radiant {radiant}");
+            assert_eq!(granted_kinds(&unit), [KeywordKind::Ranged], "radiant {radiant}");
+        }
+
+        #[test]
+        fn r7867001_base_a_random_unit_in_the_deck_gains_ranged_and_1_attack() {
+            gains(false, 1);
+        }
+
+        #[test]
+        fn r7867001_radiant_a_random_unit_in_the_deck_gains_ranged_and_5_attack() {
+            gains(true, 5);
+        }
+
+        #[test]
+        fn r7867001_with_no_unit_in_the_deck_nothing_happens() {
+            no_unit_changes_nothing(super::super::ID, false);
+            no_unit_changes_nothing(super::super::ID, true);
         }
     }
 }

@@ -390,11 +390,14 @@ pub fn accepts_stack_card(
     slot.row == Row::Units || carried_at(state, slot).is_none()
 }
 
-/// MD-F12, R1281: whether this slot is an active stack base for `player`.
+/// MD-F12, R1281: whether this slot is an active stack base for `player`; R7770002: in the backrow too, a
+/// Field Spell or other card there that is no standing Unit, the Unit then standing on it (R1081000).
 pub fn stack_base_at(state: &GameState, player: PlayerId, slot: &ZoneSlot) -> bool {
-    slot.row == Row::Units
-        && slot.player == player
-        && card_at(state, *slot).is_some_and(|card| flags_of(state, card).stack_base == Some(true))
+    slot.player == player
+        && card_at(state, *slot).is_some_and(|card| {
+            flags_of(state, card).stack_base == Some(true)
+                && (slot.row == Row::Units || !is_standing_unit(state, card))
+        })
         && accepts_stack_card(state, slot, Default::default())
 }
 
@@ -939,6 +942,15 @@ pub fn fresh_face_down_id(state: &mut GameState, instance: &mut CardInstance) ->
     // R419: C+ #35's history names the card by its new id.
     rename_in_board_history(state, &former, &instance.id);
     crate::generators::rename_generator(state, &former, &instance.id);
+    // R7774010: while a Scout watches, the Pareto judgement of its play follows it, so the Scout reads the
+    // card it judged; Pareto Optimality's reading (R1125) is left as it was.
+    let scouted = crate::subsystems::pareto::scouting(state, opponent_of(instance.controller));
+    if let Some(judgement) = state.play_judgement.as_mut()
+        && scouted
+        && judgement.instance_id == former
+    {
+        judgement.instance_id = instance.id.clone();
+    }
     former
 }
 
@@ -1340,6 +1352,8 @@ pub fn reset_instance(instance: &mut CardInstance) {
     instance.tracked_plays = None;
     // R5865401, R5865403: Mighty progress and the options kept.
     instance.heroic = None;
+    // R7771004: its rank shifts are the stay's; its natural rank stays (R7771000).
+    instance.rank_shift = None;
 }
 
 /// R766: a card reaching a graveyard or exile costs its printed cost again (R65), a fused card its fused
@@ -1464,9 +1478,17 @@ pub enum GraveyardRedirect {
     LibraryBottom,
 }
 
+/// R7781010: "Can't be Exiled".
+pub fn cant_be_exiled(state: &GameState, card: &CardInstance) -> bool {
+    crate::scripts::flags_of(state, card).cant_be_exiled == Some(true)
+}
+
 /// Exile one card (§6.3 Exile): a card reaching the pile counts (R55), a unit token ceases uncounted (R11),
-/// `exiled` reports either; no Death trigger (§6.3).
+/// `exiled` reports either; no Death trigger (§6.3). R7781010.
 pub fn exile_to_pile(sink: &mut EngineSink<'_>, mut card: CardInstance) {
+    if cant_be_exiled(sink.state, &live_or(sink.state, &card)) {
+        return;
+    }
     if move_to_zone(
         sink.state,
         &mut card,

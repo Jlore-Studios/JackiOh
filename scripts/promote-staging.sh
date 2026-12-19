@@ -42,8 +42,9 @@
 # push-to-main CI run wake this too, and then it moves staging only once the last push to staging is
 # STAGING_EVERY_MINUTES old (read from the repository's activity, `repos/<repo>/activity`). A manual
 # run never waits. That pace is the owners' (#3275; six hours, not two, since #7766, so staging and
-# its deploy checks wake the container less often) and stays: #6039 asks them whether a queue-built
-# commit should skip it.
+# its deploy checks wake the container less often) and stays for a queue-built commit too (the owners'
+# call on #6039, 2026-12-18, its option (a)): such a commit is taken at staging's next move without
+# waiting for its push run, and not sooner.
 #
 # It pushes CAND to staging with the checkout's credentials, which the workflow sets to
 # BOT_GITHUB_TOKEN: GitHub refuses the Actions token a push that changes .github/workflows, and a push
@@ -57,8 +58,8 @@
 # The freeze (the owners' call of 2026-11-10: production had waited four days on red super runs while
 # staging kept taking main's newer commits, so each day's run found breakage the last fix had not
 # seen). #6016 asked the owners whether a run per move changes that call (a red gating run would
-# hold production only, and staging would keep moving so the fix is tested on the next move); until
-# they answer here, the freeze stays as it is. While the newest finished super run on staging failed, production waits on a fix, so staging
+# hold production only, and staging would keep moving so the fix is tested on the next move). Their
+# answer (#6016 step 5, 2026-12-18): it does not, and the freeze stays as it is. While the newest finished super run on staging failed, production waits on a fix, so staging
 # holds still, on the schedule and on main's green CI runs alike, and the night bot fixes what it
 # holds (super.yml's report hands it the issue titled GATE_TITLE). It moves again by itself only to
 # test that fix: once the issue closes after the red run ended (the fix's pull request closes it on

@@ -81,6 +81,7 @@ A transition never reads a clock: it takes `now`, and the host passes the time i
 `GLITCH_MARK_IN` and `GLITCH_ODDS_SCALE` (issue #170); the match host's: `TURN_CLOCK_SECONDS`,
 `PROMPT_CLOCK_SECONDS` (R79), `MULLIGAN_CLOCK_SECONDS` (R268), `DISCONNECT_GRACE_SECONDS`,
 `MATCH_CEILING_MINUTES`, `MATCH_SERVER_ACTION_RETRY_MS` (R776000), `BOT_WRITE_RETRY_MS` (R1452),
+`BOT_MIN_ACTION_GAP_MS` (R7859003),
 `AIM_RELAY_INTERVAL_MS` (R738), `REMATCH_OFFER_TTL_MS` (R672, R2685000) and the rematch stakes `STAKE_NORMAL`
 and `STAKE_DOUBLE` (R672); and the ranked ladder's (#3105): the hidden
 rating's (`RATING_START`, `RATING_DEVIATION_START`, `RATING_VOLATILITY_START`, `GLICKO_TAU`, `GLICKO_SCALE`,
@@ -330,6 +331,11 @@ What the machine decides:
   only so that a bot passes for a person: the server turns it on; a host whose players see a bot labelled
   (a Roblox server) leaves it off, and the bot then plays as the practice AI does, at once and
   without chatter, concessions or rematches.
+- **A bot token's seat** (`DuelSetup.automated`, #7859): a socket seat the host does not play. Against a
+  person (a seat neither automated nor a ladder bot's) its actions are held `BOT_MIN_ACTION_GAP_MS` apart: one
+  arriving inside the gap waits on a `botPace` timer and is then applied as any action is, another sent
+  meanwhile is answered `paced`, and a resend of the held nonce is absorbed (R7859003). `paced(home)` and
+  `held_nonce(home)` let the host route the held action's answer; with no person in the match nothing waits.
 
 The rematch book (`rematch.rs`) is its own state, `RematchBook`, because an offer outlives the host that
 played the match: stakes are a rematch or a double-or-nothing, only a ranked match spawns the second, an

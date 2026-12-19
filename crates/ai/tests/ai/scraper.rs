@@ -1,7 +1,7 @@
 //! Scraper AI tests (C8 #4592, R4592003, R4592004, R4592005), and the reply playing the hand a Ground Truth
 //! reveals (R7235000).
 
-use jackioh_ai::observe::hidden_instance_ids;
+use jackioh_ai::observe::{HIDDEN_DEF_ID, hidden_instance_ids, redact};
 use jackioh_ai::{
     AI_BUDGET, DecisionReason, Prices, create_node_counter, decide, hidden_card_ids, simulate_reply,
 };
@@ -109,6 +109,58 @@ fn r7235000_a_hand_ground_truth_reveals_is_known_to_the_reply() {
         );
     }
     assert_agrees_with_the_observation(enemy.state());
+}
+
+/// R5865300: the cards of the opponent's hand revealed one at a time are seen by the AI's observation, the
+/// reply and its sampled worlds alike, and a card drawn later, or the library, is not.
+#[test]
+fn r5865300_a_hand_card_revealed_one_at_a_time_is_known_to_the_ai() {
+    register_cards();
+    let s = scenario(json!({
+        "p1": { "field": [VANILLA], "library": LIBRARY },
+        "p2": { "hand": [TRUE_STRIKE, FILLER, TRUE_STRIKE], "library": LIBRARY },
+    }));
+    let mut state = s.state().clone();
+    let ids: Vec<String> = state.players[HUMAN]
+        .hand
+        .iter()
+        .map(|card| card.id.clone())
+        .collect();
+    // The first and the last card were revealed; the middle one was not.
+    state.players[HUMAN].revealed_hand_cards = Some(vec![ids[0].clone(), ids[2].clone()]);
+
+    let hidden = hidden_instance_ids(&state, AI);
+    assert!(
+        !hidden.contains(&ids[0]) && !hidden.contains(&ids[2]),
+        "a revealed card is seen"
+    );
+    assert!(hidden.contains(&ids[1]), "an unrevealed hand card stays hidden");
+    for card in &state.players[HUMAN].library {
+        assert!(
+            hidden.contains(&card.id),
+            "the library card {} stays hidden",
+            card.def_id
+        );
+    }
+    assert_agrees_with_the_observation(&state);
+
+    let seen = redact(&state, AI);
+    let face = |at: usize| {
+        seen.players[HUMAN]
+            .hand
+            .iter()
+            .find(|card| card.id == ids[at])
+            .expect("the card is still in hand")
+            .def_id
+            .clone()
+    };
+    assert_eq!(face(0), TRUE_STRIKE, "the redacted world keeps a revealed face");
+    assert_eq!(face(2), TRUE_STRIKE, "the redacted world keeps a revealed face");
+    assert_eq!(
+        face(1),
+        HIDDEN_DEF_ID,
+        "the redacted world blanks an unrevealed card"
+    );
 }
 
 /// P1 on 4 health with `p1_unit` on the field and turn 9 ended; P2 holds True Strike and has its crystals.

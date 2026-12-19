@@ -37,6 +37,7 @@ use crate::api::http::{
 };
 use crate::api::rematch::in_rematch_window;
 use crate::app::{App, browser_origins, now_ms};
+use crate::bot_api::seat::SeatDriver;
 use crate::config::{
     DEFAULT_TRUSTED_PROXY_HOPS, SHUTDOWN_SOCKETS_POLL_MS, WS_CLOSE_HANDSHAKE_TIMEOUT_SECONDS,
     WS_IDLE_TIMEOUT_SECONDS, WS_MAX_CONNECTIONS_PER_ADDRESS, WS_OUTBOX_MAX_FRAMES, WS_PING_INTERVAL_SECONDS,
@@ -349,7 +350,7 @@ impl UpgradeFailure {
         }
     }
 
-    fn api(error: &ApiError) -> UpgradeFailure {
+    pub(crate) fn api(error: &ApiError) -> UpgradeFailure {
         let code = if error.code == ApiErrorCode::NotFound {
             WS_CLOSE.not_found
         } else {
@@ -393,6 +394,25 @@ fn upgrade_token(headers: &HeaderMap) -> Option<String> {
         .and_then(|encoded| URL_SAFE_NO_PAD.decode(encoded).ok())
         .and_then(|bytes| String::from_utf8(bytes).ok())
         .filter(|token| !token.is_empty())
+}
+
+/// A `/ws/match` upgrade's credential: a bearer (R1379000) or a bot token and its address (R7859004).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum MatchCredential {
+    Bearer(Option<String>),
+    Bot { token: String, address: String },
+}
+
+/// R7859004: a bot credential offered at all makes the upgrade a bot's, and the bearer beside it is never
+/// read, so a token that fails never becomes a person's seat.
+fn match_credential(headers: &HeaderMap, address: &str) -> MatchCredential {
+    match crate::bot_api::seat::offered_bot_token(headers) {
+        Some(token) => MatchCredential::Bot {
+            token,
+            address: address.to_string(),
+        },
+        None => MatchCredential::Bearer(upgrade_token(headers)),
+    }
 }
 
 /// Checks if profile holds seat in finished match with open rematch window (§9.5, R1285000, §9.1).
@@ -449,9 +469,17 @@ async fn upgrade_socket(
     app: &Arc<App>,
     socket: &Socket,
     query: &[(String, String)],
-    token: Option<String>,
+    credential: MatchCredential,
 ) -> Result<(), UpgradeFailure> {
-    let profile = authenticate_upgrade(app, token, WS_PATH).await?;
+    let (profile, driver) = match credential {
+        MatchCredential::Bearer(token) => (
+            authenticate_upgrade(app, token, WS_PATH).await?,
+            SeatDriver::Person,
+        ),
+        MatchCredential::Bot { token, address } => {
+            crate::bot_api::seat::authenticate_bot_upgrade(app, &token, &address, WS_PATH).await?
+        }
+    };
 
     let asked = query_param(query, "matchId").map(|id| id.to_ascii_lowercase());
     let Some(match_id) = asked.or_else(|| profile.in_match_id.clone()) else {
@@ -472,7 +500,7 @@ async fn upgrade_socket(
 
     match app
         .matches
-        .attach(app, &match_id, &profile.id, socket.clone())
+        .attach_as(app, &match_id, &profile.id, socket.clone(), driver)
         .await
     {
         Ok(()) => Ok(()),
@@ -481,15 +509,15 @@ async fn upgrade_socket(
     }
 }
 
-/// Authenticates upgraded socket and attaches to registry (R1379000).
-pub async fn handle_match_socket(app: &Arc<App>, socket: &Socket, uri: &Uri, token: Option<String>) {
+/// Authenticates upgraded socket and attaches to registry (R1379000, R7859004).
+pub async fn handle_match_socket(app: &Arc<App>, socket: &Socket, uri: &Uri, credential: MatchCredential) {
     let refuse = |code: u16, message: &str| {
         socket.send(error_frame(SocketErrorCode::Forbidden, message));
         socket.close(Some(code), Some(message));
     };
 
     let query = query_pairs(uri);
-    match upgrade_socket(app, socket, &query, token).await {
+    match upgrade_socket(app, socket, &query, credential).await {
         Ok(()) => app.route_health.answered(SOCKET_METHOD, WS_PATH),
         Err(UpgradeFailure::Refused { code, message }) => {
             app.route_health.answered(SOCKET_METHOD, WS_PATH);
@@ -720,6 +748,8 @@ struct Admitted {
     key: u64,
     uri: Uri,
     token: Option<String>,
+    /// R7859004: `/ws/match` alone reads it.
+    credential: MatchCredential,
 }
 
 /// §9.8: the checks every socket's upgrade makes, in order: origin (R162), the address's count (R190), the
@@ -744,7 +774,7 @@ async fn admit(app: &App, req: Request, options: &AttachOptions, door: Door) -> 
         .map(|ConnectInfo(addr)| addr.ip().to_string());
     let address = upgrade_address(&parts.headers, peer.as_deref(), trusted_proxy_hops);
     let key = app.upgrade_scope;
-    let Some(slot) = AddressSlot::claim(key, door.counted_as(address), max_per_address) else {
+    let Some(slot) = AddressSlot::claim(key, door.counted_as(address.clone()), max_per_address) else {
         door.log_too_many(max_per_address);
         // No address in the log line: the count is the signal.
         return Err(StatusCode::TOO_MANY_REQUESTS.into_response());
@@ -755,6 +785,7 @@ async fn admit(app: &App, req: Request, options: &AttachOptions, door: Door) -> 
         Err(rejection) => return Err(rejection.into_response()),
     };
     let token = upgrade_token(&parts.headers);
+    let credential = match_credential(&parts.headers, &address);
 
     Ok(Admitted {
         upgrade: upgrade
@@ -767,6 +798,7 @@ async fn admit(app: &App, req: Request, options: &AttachOptions, door: Door) -> 
         key,
         uri: parts.uri,
         token,
+        credential,
     })
 }
 
@@ -781,7 +813,8 @@ pub async fn handle_with(app: Arc<App>, req: Request, options: &AttachOptions) -
         slot,
         key,
         uri,
-        token,
+        credential,
+        ..
     } = match admit(&app, req, options, Door::Match).await {
         Ok(admitted) => admitted,
         Err(refused) => return refused,
@@ -792,7 +825,7 @@ pub async fn handle_with(app: Arc<App>, req: Request, options: &AttachOptions) -
         let _slot = slot;
         let (socket, pump) = socket_from_ws(ws);
         register_client(key, &socket);
-        handle_match_socket(&app, &socket, &uri, token).await;
+        handle_match_socket(&app, &socket, &uri, credential).await;
         let _ = pump.await;
         unregister_client(key, &socket);
     })
@@ -808,6 +841,7 @@ pub async fn handle_watch(app: Arc<App>, req: Request) -> Response {
         key,
         uri: _,
         token,
+        ..
     } = match admit(&app, req, &options, Door::Watch).await {
         Ok(admitted) => admitted,
         Err(refused) => return refused,
@@ -837,6 +871,7 @@ pub async fn handle_social(app: Arc<App>, req: Request) -> Response {
         key,
         uri: _,
         token,
+        ..
     } = match admit(&app, req, &options, Door::Social).await {
         Ok(admitted) => admitted,
         Err(refused) => return refused,
@@ -866,6 +901,7 @@ pub async fn handle_duos(app: Arc<App>, req: Request) -> Response {
         key,
         uri,
         token,
+        ..
     } = match admit(&app, req, &options, Door::Duos).await {
         Ok(admitted) => admitted,
         Err(refused) => return refused,
@@ -950,6 +986,35 @@ mod tests {
         let log = logged(|| read = upgrade_token(&HeaderMap::new()));
         assert_eq!(read, None);
         assert!(log.is_empty(), "{log}");
+    }
+
+    /// R7859004: an offered bot credential makes the upgrade a bot's, decodable or not, and the bearer
+    /// beside it is never read; with none offered the bearer is read as before.
+    #[test]
+    fn r7859004_a_bot_credential_never_falls_back_to_the_bearer() {
+        let bearer = bearer_protocol("PERSON-TOKEN");
+        let bot = crate::bot_api::seat::bot_protocol("jkb_1");
+        let read = match_credential(&offered(&format!("jackioh.v1, {bearer}, {bot}")), "addr");
+        assert_eq!(
+            read,
+            MatchCredential::Bot {
+                token: "jkb_1".to_string(),
+                address: "addr".to_string()
+            }
+        );
+        let read = match_credential(
+            &offered(&format!("jackioh.v1, {bearer}, jackioh.bot.v1.!!!")),
+            "addr",
+        );
+        assert_eq!(
+            read,
+            MatchCredential::Bot {
+                token: String::new(),
+                address: "addr".to_string()
+            }
+        );
+        let read = match_credential(&offered(&format!("jackioh.v1, {bearer}")), "addr");
+        assert_eq!(read, MatchCredential::Bearer(Some("PERSON-TOKEN".to_string())));
     }
 
     /// §9.8: a refused origin is logged as each socket's upgrade logged it before they shared `admit`.

@@ -45,7 +45,7 @@ import { promptOver } from "./promptOver.ts";
 import DragLayer from "./drag/DragLayer.tsx";
 import OpponentAim from "./aim/OpponentAim.tsx";
 import { useAimEmitter } from "./aim/useAimEmitter.ts";
-import { withTradeGlow, type DragPlan } from "./drag/model.ts";
+import { withDisenchantGlow, withTradeGlow, type DragPlan } from "./drag/model.ts";
 import { IDLE, answerPlaguePlacement, answerTargetPrompt, boardKeyOf, highlightFor, matchTargetOption, onClickTarget, onControl, switchAsUnitTap, type Interaction } from "./actions.ts";
 import { attackOutcomes, hoveredAttack, withOutcomes, type HoveredAttack } from "./attackOutcome.ts";
 import { hasMovesLeft } from "./glow.ts";
@@ -470,6 +470,8 @@ export default function Game({
   const osReducesMotion = useOsReducedMotion();
   // #2932: the rail rides the top strip on a phone held upright, when the route asks for it and has one.
   const portrait = usePhonePortrait();
+  // #7906: End turn's housing in the board, where the result chip is drawn (Result.tsx).
+  const [chipHost, setChipHost] = useState<HTMLElement | null>(null);
   const railTop = phoneRailTop && portrait && boardRail !== undefined && boardRail !== null;
   const reducedMotion = useSetting("reduceMotion") || osReducesMotion;
   // #3633: the board's drag setting, which prompt.css and drag.css read off the game root (Board draws `data-drag` too).
@@ -997,9 +999,14 @@ export default function Game({
   const computedHighlight = useMemo(
     () =>
       withOutcomes(
+        // R5705000, R7760023: a listed Trade lights the Deck, a listed Disenchant the Graveyard.
         replay
           ? NO_HIGHLIGHT
-          : withTradeGlow(interaction.stage === "idle" ? idleHighlight : highlightFor(shown, legal, interaction), lifted, interaction),
+          : withDisenchantGlow(
+              withTradeGlow(interaction.stage === "idle" ? idleHighlight : highlightFor(shown, legal, interaction), lifted, interaction),
+              lifted,
+              interaction,
+            ),
         outcomes,
         hovered,
       ),
@@ -1152,6 +1159,7 @@ export default function Game({
         endTurnLabel={endTurnLabel}
         matchStatus={matchStatus}
         turnNote={turnNote}
+        chipHostRef={setChipHost}
         boardRail={railTop ? undefined : boardRail}
         heroAside={heroAside}
         market={replay ? undefined : { legal, onAction: dispatch }}
@@ -1267,6 +1275,7 @@ export default function Game({
             onOpenResult={onOpenResult}
             openResultTestId={openResultTestId}
             arrived={sawLive && !silent}
+            chipHost={chipHost}
           />
         </WearerProvider>
       ) : null}

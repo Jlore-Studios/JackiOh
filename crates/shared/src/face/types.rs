@@ -294,6 +294,10 @@ pub struct InPlay {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub element: Option<CardElement>,
+    /// R7771000: its rank while a ranked Field Spell stands, as the view gives it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub rank: Option<i32>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub tuning: Option<Tuning>,
@@ -690,6 +694,9 @@ pub enum StateBadgeKind {
     CastOnDraw,
     TargetEnemies,
     SwapsBook,
+    Trace,
+    CastOnDiscard,
+    DisenchantDiscount,
     Animated,
     Berserk,
     Frozen,
@@ -812,6 +819,8 @@ pub struct FaceModel {
     pub brittle: Option<i32>,
     pub temporary: Option<i32>,
     pub element: Option<CardElement>,
+    /// R7771000: the rank badge's number, while a ranked Field Spell stands.
+    pub rank: Option<i32>,
     pub tuning: Option<FaceTuning>,
     pub tuning_chips: Vec<TuningChip>,
     pub enchantments: Vec<Enchantment>,

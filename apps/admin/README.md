@@ -40,7 +40,10 @@ when it sleeps, how many requests are in flight and the deployed commit. No play
 ## The one rule
 
 CLAUDE.md rule 7: **the dashboard sends intent and shows the server's answers.** Every button sends what
-was typed (an amount or a rating as `Number(text)`, a title and summary as typed); the server checks it,
+was typed (an amount or a rating as `usableNumber(text)`, a title and summary as typed, a rebuild's day
+trimmed); Give XP, Give Jlore and a ladder's Set stay disabled while their field holds no usable number
+(empty, blank or not a number), Post while its title or summary is empty or blank, and Rebuild while its
+day is, each sending nothing, and an out-of-range number or a malformed day is still sent; the server checks it,
 and a refusal's `message` (`{ "error": { "code", "message" } }`) is shown to the dev word for word in the
 status line (`role="status"`). Every number shown is one the server sent. Rule 9: the dashboard restates
 no server number; its timeouts and renewal margins are the server's, from the generated
@@ -295,7 +298,8 @@ suite can drive at http://localhost:5174 (the fixture account must be in that se
 - `src/session.test.ts`: `sessionStorage` only, the e2e session in development and not in production,
   renewal ahead of expiry.
 - `src/App.test.tsx`: each way to sign in, the two-step step, the 403, 401 and fault screens, the e2e boot.
-- `src/Dashboard.test.tsx`: every section from canned answers, and every button's request; each tab read's
+- `src/Dashboard.test.tsx`: every section from canned answers, and every button's request, News Post's none
+  while its title or summary is empty or blank; each tab read's
   Check again (#7188), and none after a 401 or 403.
 - `src/Players.test.tsx`: a submitted name lists the accounts and choosing one lists its matches, typing
   alone sends nothing, a handed-in name filling the box unsent, Search disabled under the server minimum
@@ -303,7 +307,7 @@ suite can drive at http://localhost:5174 (the fixture account must be in that se
   Older, and a newer search dropping an older answer.
 - `src/hash.test.ts`: the tab id and the Players `?name=` in the hash.
 - `src/Stats.test.tsx`: each group's chart and table from a canned answer, each range's `days`, a rebuild
-  sent as typed and a refusal shown word for word (R6026000); each day's peaks, a day slept through as
+  sent with its day trimmed, none sent while the day is empty or blank, and a refusal shown word for word (R6026000); each day's peaks, a day slept through as
   Asleep and the open day's so far (R6081000).
 - `src/Live.test.tsx`: asleep or refused, only the awake read; awake, the rows, counts and queues; the poll's
   stop when nobody else is on, and its click; no live read after the idle wait (fake timers); a person

@@ -2,6 +2,7 @@
 import type { CardType } from "./CardType";
 import type { CraftFrame } from "./CraftFrame";
 import type { CraftHat } from "./CraftHat";
+import type { CraftItemKind } from "./CraftItemKind";
 import type { CraftKeyword } from "./CraftKeyword";
 
 /**
@@ -13,4 +14,9 @@ export type CraftRecipe = { cost: number, type: CardType, adjective: string, nou
  * R1182000: the recipe's potion frame; absent on #17's and Scratch Pad's, so their JSON, digest and id
  * are unchanged (R882, D9).
  */
-frame?: CraftFrame, };
+frame?: CraftFrame, 
+/**
+ * R7768004: the Item kind of #95's crafted Item; absent on every other recipe, so their JSON, digest and
+ * id are unchanged (R882).
+ */
+item?: CraftItemKind, };

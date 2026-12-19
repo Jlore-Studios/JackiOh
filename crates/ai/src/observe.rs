@@ -190,15 +190,19 @@ fn own_prompt(state: &GameState, seat: PlayerId) -> Option<&PendingChoice> {
         .filter(|pending| pending.player_id == seat)
 }
 
-/// Instance ids `redact` hides from `seat`: opponent hand/library, unrevealed backrow, opponent-minted cards
-/// in own library (#87, R73), unshown cards (R312, #83), unless a prompt exposes them (§10.8, R177).
+/// Instance ids `redact` hides from `seat`: opponent hand (bar the cards revealed to it, R5865300)/library,
+/// unrevealed backrow, opponent-minted cards in own library (#87, R73), unshown cards (R312, #83), unless a
+/// prompt exposes them (§10.8, R177).
 pub fn hidden_instance_ids(state: &GameState, seat: PlayerId) -> IndexSet<String> {
     let opp = seat.opponent();
     let mut hidden: IndexSet<String> = IndexSet::new();
 
     if !jackioh_engine::revealed_hand::hand_revealed_to(state, opp, seat) {
         for card in &state.players[opp].hand {
-            hidden.insert(card.id.clone());
+            // R5865300: a card revealed to the seat one at a time keeps its face.
+            if !jackioh_engine::revealed_hand::hand_card_revealed_to(state, card, seat) {
+                hidden.insert(card.id.clone());
+            }
         }
     }
     for card in &state.players[opp].library {
@@ -300,6 +304,8 @@ fn to_placeholder(card: &mut CardInstance) {
     card.heroic = None;
     // R5865303: the numbers printed on a made card ride every zone.
     card.stamped = None;
+    // R7771007: a hidden card's natural rank, drawn in its owner's hand.
+    card.rank = None;
     card.vanilla = false;
 }
 
@@ -349,6 +355,8 @@ fn to_placeholder_json(card: &mut Value) {
         "stamped",
         // R6554000: what a given Lucky or Unlucky cancelled.
         "givenLuckCancelled",
+        // R7771007: its natural rank.
+        "rank",
     ] {
         object.remove(key);
     }
@@ -1027,7 +1035,7 @@ mod tests {
     /// writes it. The two functions are one promise kept twice: a `CardInstance` field added to one arm needs
     /// the other arm, an entry here and a non-default value in `fully_populated_card` below. Every other key
     /// is in `KEPT_KEYS`, with its reason.
-    const SCRUBBED_KEYS: [&str; 34] = [
+    const SCRUBBED_KEYS: [&str; 35] = [
         "defId",
         "radiant",
         "vanilla",
@@ -1062,6 +1070,7 @@ mod tests {
         "heroic",
         "stamped",
         "givenLuckCancelled",
+        "rank",
     ];
 
     const IDENTITY: &str = "identity and place: the seat sees that a card is there, whose it is and where";
@@ -1074,7 +1083,7 @@ mod tests {
     /// Every key the scrub leaves as it was, with the reason it may stay (R185, SPEC §9.9). The two lists
     /// together are every key a `CardInstance` writes, so a new field fails
     /// `r185_every_card_instance_key_is_scrubbed_or_kept_for_a_reason` until it joins one of them.
-    const KEPT_KEYS: [(&str, &str); 42] = [
+    const KEPT_KEYS: [(&str, &str); 43] = [
         ("id", IDENTITY),
         ("owner", IDENTITY),
         ("controller", IDENTITY),
@@ -1116,6 +1125,7 @@ mod tests {
         ("became", FIELD_STAY),
         ("trackedPlays", FIELD_STAY),
         ("wide", FIELD_STAY),
+        ("rankShift", FIELD_STAY),
         (
             "shownToOpponent",
             "R5238001's disguise, which the other seat sees on the target and each decoy alike; \
@@ -1238,6 +1248,8 @@ mod tests {
             ("awakened", json!(true)),
             ("flashbackSpent", json!(true)),
             ("givenLuckCancelled", json!({ "Lucky": 1 })),
+            ("rank", json!(7)),
+            ("rankShift", json!(1)),
         ] {
             object.insert(key.to_string(), field);
         }
@@ -1262,6 +1274,7 @@ mod tests {
             set_as, granted_tags, grants, fixed_x, hidden_nerfs, shown_to_opponent, evolved, enters_evolved,
             giga, woozy, half, shared_chain, split_chain, started_in, attack_this_turn, contained,
             heroic, damaged_on_turn, attack_ramp, attack_rider, became, stamped, tracked_plays, wide, given_luck_cancelled,
+            rank, rank_shift,
         );
         let populated = serde_json::to_value(&card).expect("a card serializes");
         let written: BTreeSet<&str> = populated
@@ -1309,6 +1322,25 @@ mod tests {
                 );
             }
         }
+    }
+
+    /// R7771007: a card the seat cannot read loses its natural rank through both arms; a Unit's rank shift,
+    /// its stay's, is kept.
+    #[test]
+    fn r7771007_a_hidden_cards_natural_rank_is_scrubbed_and_its_shift_kept() {
+        let card = fully_populated_card();
+        assert_eq!(
+            (card.rank, card.rank_shift),
+            (Some(7), Some(1)),
+            "PREMISE: both are set"
+        );
+        let mut by_struct = card.clone();
+        to_placeholder(&mut by_struct);
+        assert_eq!((by_struct.rank, by_struct.rank_shift), (None, Some(1)));
+        let mut by_json = serde_json::to_value(&card).expect("a card serializes");
+        to_placeholder_json(&mut by_json);
+        assert!(by_json.get("rank").is_none());
+        assert_eq!(by_json.get("rankShift"), Some(&json!(1)));
     }
 
     #[test]

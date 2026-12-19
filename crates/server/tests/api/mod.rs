@@ -35,6 +35,7 @@ pub mod env_jwt_secret;
 pub mod es256_test_only;
 pub mod fleet;
 pub mod friends;
+pub mod game_packs;
 pub mod game_records;
 pub mod guess_limits;
 pub mod health;

@@ -255,6 +255,7 @@ mod r3554000_black_hole {
             pulls: None,
             capacity: None,
             at_end: None,
+            swallows_dormant: None,
         });
         let first = id_at(&s, P1, 3);
         let second = id_at(&s, P2, 3);
@@ -412,8 +413,8 @@ mod r3554001_pull {
         );
     }
 
-    /// R4524000: a Stack card may top a Dormant one (R1839003); the hole passes that pile by untouched and
-    /// swallows the lane beyond.
+    /// R4524000: a Stack card may top a Dormant one (R1839003); a hole opened without `swallowsDormant`, as
+    /// `HOLE` and every replay before R7905000 open, passes that pile by untouched and swallows the lane beyond.
     #[test]
     fn r4524000_pull_passes_a_pile_holding_a_dormant_card_by() {
         let mut s = board(
@@ -475,6 +476,142 @@ mod r3554001_pull {
                 "p1 {row} {lane} stands empty"
             );
         }
+    }
+}
+
+/// R7905000: a hole opened `swallowsDormant` (S+ #77's since) swallows and pulls piles holding a Dormant card
+/// like any other; the fixture's `HOLE` opens one without it, which passes them by (R4524000).
+mod r7905000_dormant {
+    use super::*;
+    use jackioh_engine::geometry::pull_at_turn_start;
+
+    /// A plain card at `at`, Slumber stamped by hand (white-box), `turns` its countdown.
+    fn dormant(s: &mut Scenario, at: ZoneSlot, turns: i32) -> String {
+        let id = put_at(s.state_mut(), PLAIN, at).id;
+        find_instance_mut(s.state_mut(), &id).expect("the unit").slumber =
+            Some(Slumber { turns: Some(turns) });
+        id
+    }
+
+    /// A Plain stacked on `at`'s pile.
+    fn stack(s: &mut Scenario, at: ZoneSlot) -> String {
+        let mut top = new_instance(s.state_mut(), PLAIN, P1, Zone::Hand { player: P1 });
+        let options = PlaceOnFieldOptions { stack: Some(true) };
+        assert!(place_on_field(s.state_mut(), &mut top, at, options));
+        top.id
+    }
+
+    /// Opens a hole that swallows Dormant piles, pulling at turn starts, with `args` beside the flag.
+    fn open(s: &mut Scenario, args: Value) {
+        let mut args = args;
+        args["swallowsDormant"] = json!(true);
+        run_effect(s.state_mut(), effects::open_black_hole(json_as(args)), P1);
+        assert!(s.state().black_hole.is_some_and(|hole| hole.swallows_dormant()));
+    }
+
+    fn awakened(events: &[GameEvent]) -> usize {
+        collect_events!(events, GameEvent::Awakened { .. } => ()).len()
+    }
+
+    fn swallowed(s: &Scenario) -> Option<i32> {
+        s.state().black_hole.map(|hole| hole.swallowed_count())
+    }
+
+    #[test]
+    fn r7905000_opening_swallows_a_dormant_pile_in_lane_3_as_one_permanent() {
+        let mut s = board("r7905000-open", json!({}), json!({}));
+        let mine = dormant(&mut s, slot(P1, Row::Units, 3), 2);
+        let theirs = dormant(&mut s, slot(P2, Row::Units, 3), 2);
+        let top = stack(&mut s, slot(P2, Row::Units, 3));
+        open(&mut s, json!({}));
+        let (_, events) = run(s.state_mut(), state_check);
+        for id in [&mine, &theirs, &top] {
+            assert_eq!(where_is(s.state(), id), "exile", "{id}");
+        }
+        assert_eq!(swallowed(&s), Some(2), "a pile counts as one swallowed permanent");
+        assert_eq!(awakened(&events), 0, "exiled unawakened");
+        let gone = find_instance(s.state(), &theirs).expect("in exile");
+        assert_eq!(gone.slumber, None, "R78's reset clears the status");
+    }
+
+    #[test]
+    fn r7905000_the_pull_steps_a_dormant_pile_one_lane_still_dormant_then_swallows_it() {
+        let mut s = board(
+            "r7905000-pull",
+            json!({ "field": [field_unit(PLAIN, 1)] }),
+            json!({}),
+        );
+        let behind = id_at(&s, P1, 1);
+        let beside = dormant(&mut s, slot(P1, Row::Units, 2), 3);
+        let far = dormant(&mut s, slot(P1, Row::Units, 5), 3);
+        open(&mut s, json!({}));
+        run(s.state_mut(), |sink| pull_at_turn_start(sink, P1));
+        assert_eq!(
+            where_is(s.state(), &beside),
+            "exile",
+            "lane 2's Dormant card reached the hole"
+        );
+        assert_eq!(
+            where_is(s.state(), &behind),
+            "p1 units 2",
+            "the lane beyond followed in the same pull"
+        );
+        assert_eq!(
+            where_is(s.state(), &far),
+            "p1 units 4",
+            "lane 5's stepped a lane closer"
+        );
+        assert_eq!(
+            find_instance(s.state(), &far).expect("on the field").slumber,
+            Some(Slumber { turns: Some(3) }),
+            "still Dormant, its countdown unchanged: a move on the field is no arrival (R1839000)"
+        );
+        assert_eq!(swallowed(&s), Some(1));
+        let (_, events) = run(s.state_mut(), |sink| pull_at_turn_start(sink, P1));
+        assert_eq!(where_is(s.state(), &far), "exile");
+        assert_eq!(swallowed(&s), Some(3), "lane 2's card was swallowed too");
+        assert_eq!(awakened(&events), 0);
+    }
+
+    #[test]
+    fn r7905000_a_pile_with_a_dormant_card_beneath_its_top_moves_and_goes_whole() {
+        let mut s = board("r7905000-pile", json!({}), json!({}));
+        let at = slot(P1, Row::Units, 1);
+        let under = dormant(&mut s, at, 2);
+        let top = stack(&mut s, at);
+        open(&mut s, json!({}));
+        run(s.state_mut(), |sink| pull_at_turn_start(sink, P1));
+        assert_eq!(where_is(s.state(), &top), "p1 units 2", "the pile stepped whole");
+        assert_eq!(
+            where_is(s.state(), &under),
+            "p1 units 2",
+            "the Dormant card beneath with it"
+        );
+        assert!(find_instance(s.state(), &under).is_some_and(|card| card.slumber.is_some()));
+        run(s.state_mut(), |sink| pull_at_turn_start(sink, P1));
+        assert_eq!(where_is(s.state(), &top), "exile");
+        assert_eq!(where_is(s.state(), &under), "exile");
+        assert_eq!(swallowed(&s), Some(1), "one pile, one swallowed permanent");
+    }
+
+    #[test]
+    fn r7905000_a_dormant_pile_can_be_the_swallow_that_closes_the_hole() {
+        let mut s = board(
+            "r7905000-closes",
+            json!({}),
+            json!({ "field": [field_unit(PLAIN, 3)] }),
+        );
+        let mine = dormant(&mut s, slot(P1, Row::Units, 3), 2);
+        let theirs = id_at(&s, P2, 3);
+        open(&mut s, json!({ "capacity": 1 }));
+        run(s.state_mut(), state_check);
+        assert_eq!(
+            where_is(s.state(), &mine),
+            "exile",
+            "the active side's Dormant card went first"
+        );
+        assert_eq!(s.state().black_hole, None, "and closed the hole");
+        assert_eq!(where_is(s.state(), &theirs), "p2 units 3");
     }
 }
 

@@ -93,8 +93,15 @@ fn fight_as(state: &GameState, attacker: &CardInstance, target: &CardInstance, c
         combat.splash = crit_amount(combat.splash);
         a.pierce = true;
     }
-    let mut out = blow(&a, combat.hit, combat.poisonous, &t);
-    let mut back = if takes_strike_back(state, attacker, target) {
+    // R5237010: a Unit immune to a tag the other carries takes no hit from it.
+    let mut out = if jackioh_engine::restrictions::tag_cannot_reach(state, Some(attacker), target) {
+        Blow::default()
+    } else {
+        blow(&a, combat.hit, combat.poisonous, &t)
+    };
+    let mut back = if takes_strike_back(state, attacker, target)
+        && !jackioh_engine::restrictions::tag_cannot_reach(state, Some(target), attacker)
+    {
         blow(&t, combat.strike_back, t.poisonous, &a)
     } else {
         Blow::default()
@@ -974,14 +981,17 @@ fn lethal_wall(
 }
 
 /// The ids of the cards the opponent holds unseen: its hand and its library, as sampled. A hand the seat's
-/// own Ground Truth reveals is seen, not sampled, so it is left out and the reply may play it (R7235000).
+/// own Ground Truth reveals is seen, not sampled, so it is left out and the reply may play it (R7235000); so is
+/// each card revealed one at a time (R5865300).
 pub fn hidden_card_ids(state: &GameState, seat: PlayerId) -> IndexSet<String> {
     let opp = seat.opponent();
     let side = &state.players[opp];
     let hand_revealed = jackioh_engine::revealed_hand::hand_revealed_to(state, opp, seat);
     side.hand
         .iter()
-        .filter(|_| !hand_revealed)
+        .filter(|card| {
+            !hand_revealed && !jackioh_engine::revealed_hand::hand_card_revealed_to(state, card, seat)
+        })
         .chain(side.library.iter())
         .map(|card| card.id.clone())
         .collect()

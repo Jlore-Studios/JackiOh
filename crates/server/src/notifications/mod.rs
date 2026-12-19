@@ -24,6 +24,7 @@ use crate::api::collection::caller_profile;
 use crate::api::http::{ApiError, ApiResult, Req, bad_request, now_ms, ok, query_number};
 use crate::app::App;
 use crate::config::{NOTIFICATIONS_KEEP, NOTIFICATIONS_PAGE, NOTIFICATIONS_PAGE_MAX};
+use crate::db::store::{StoreError, Tx};
 use crate::social::live::{push_social, send_notification};
 use crate::social::{PlayerRef, profiles_by_id};
 use store::{NewNotification, NotificationKind, NotificationRow};
@@ -133,19 +134,25 @@ async fn write(app: &App, notices: Vec<Notice>) -> Result<Vec<(NotificationRow, 
         };
         rows.push(tx.notifications_add(&new, NOTIFICATIONS_KEEP).await?);
     }
-    let actors: Vec<String> = rows.iter().filter_map(|row| row.actor_id.clone()).collect();
-    let people = profiles_by_id(&mut tx, &actors).await?;
+    let frames = frames(&mut tx, &rows).await?;
     tx.commit().await?;
+    Ok(rows.into_iter().zip(frames).collect())
+}
+
+/// One frame per row, in row order: the actors' profiles read with one `profiles_by_id`, each row through
+/// `notification_json`. The push in `notify` and the list in `list` both build their rows this way.
+async fn frames(tx: &mut Tx<'_>, rows: &[NotificationRow]) -> Result<Vec<Value>, StoreError> {
+    let actors: Vec<String> = rows.iter().filter_map(|row| row.actor_id.clone()).collect();
+    let people = profiles_by_id(tx, &actors).await?;
     Ok(rows
-        .into_iter()
+        .iter()
         .map(|row| {
             let actor = row
                 .actor_id
                 .as_deref()
                 .and_then(|id| people.get(id))
                 .map(PlayerRef::of);
-            let frame = notification_json(&row, actor.as_ref());
-            (row, frame)
+            notification_json(row, actor.as_ref())
         })
         .collect())
 }
@@ -169,12 +176,19 @@ fn notification_page_bound(req: &Req, name: &str, max: i64) -> Result<Option<i64
     query_number(req, name, 1, max, &message, &message)
 }
 
+/// R4039000: `before` names a notification's row id, so its refusal says so instead of printing the
+/// `i64` bound it is checked against.
+fn notification_before(req: &Req) -> Result<Option<i64>, ApiError> {
+    let message = "\"before\" must be a notification's id";
+    query_number(req, "before", 1, i64::MAX, message, message)
+}
+
 /// `GET /api/notifications?before=<id>&limit=<n>`: `200 {notifications, nextBefore, unread}`, newest
 /// first, `limit` of them (`NOTIFICATIONS_PAGE` by default, at most `NOTIFICATIONS_PAGE_MAX`).
 /// R4039000: a `lobbyInvite` whose lobby is gone, started or expired is deleted as it is read.
 pub async fn list(app: &Arc<App>, req: Req) -> ApiResult {
     let me = caller_profile(&req)?.id;
-    let before = notification_page_bound(&req, "before", i64::MAX)?;
+    let before = notification_before(&req)?;
     let limit = notification_page_bound(&req, "limit", NOTIFICATIONS_PAGE_MAX)?.unwrap_or(NOTIFICATIONS_PAGE);
     let now = now_ms();
     let mut tx = app.db.begin(Some(&me)).await?;
@@ -214,23 +228,11 @@ pub async fn list(app: &Arc<App>, req: Req) -> ApiResult {
         rows.retain(|row| !closed.contains(&row.id));
     }
     let unread = tx.notifications_unread(&me, now).await?;
-    let actors: Vec<String> = rows.iter().filter_map(|row| row.actor_id.clone()).collect();
-    let people = profiles_by_id(&mut tx, &actors).await?;
+    let notifications = frames(&mut tx, &rows).await?;
     tx.commit().await?;
     if !closed.is_empty() {
         push_social(app, &[&me]).await;
     }
-    let notifications: Vec<Value> = rows
-        .iter()
-        .map(|row| {
-            let actor = row
-                .actor_id
-                .as_deref()
-                .and_then(|id| people.get(id))
-                .map(PlayerRef::of);
-            notification_json(row, actor.as_ref())
-        })
-        .collect();
     Ok(ok(json!({
         "notifications": notifications,
         "nextBefore": next_before,

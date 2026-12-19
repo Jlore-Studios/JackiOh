@@ -18,6 +18,9 @@
 // the reason and sends nothing, as the Trade control does (R1838000, R3768000). It lights only for a
 // listed `trade`. A card with a Trade and no play is lifted for the Trade alone.
 //
+// R7760023: a hand card's Disenchant drops on the viewer's own Graveyard, sending the listed `disenchant` or
+// reporting the reason (R7760020); it lights only for a listed one.
+//
 // Pure: no DOM, no React, no state of its own.
 
 import type { ActionBody, PlayerView } from "@jackioh/shared";
@@ -56,12 +59,19 @@ type Playing = Extract<Interaction, { stage: "playing" }>;
 type Attacking = Extract<Interaction, { stage: "attacking" }>;
 type Activating = Extract<Interaction, { stage: "activating" }>;
 type TradeBody = Extract<ActionBody, { type: "trade" }>;
+type DisenchantBody = Extract<ActionBody, { type: "disenchant" }>;
 
 /** R5705000: the viewer's own Deck pile, where a hand card's Trade is dropped. Never the opponent's. */
 export const TRADE_DROP_TESTID = animTestid.library("you");
 
 /** R5705000: a lifted hand card's Trade: the `trade` `legal` lists for it, else the engine's reason it has none. */
 export type TradeDrop = { action: TradeBody } | { reason: string };
+
+/** R7760023: the viewer's own Graveyard pile, where a hand card's Disenchant is dropped. Never the opponent's. */
+export const DISENCHANT_DROP_TESTID = animTestid.graveyard("you");
+
+/** R7760023: a lifted hand card's listed Disenchant, else the engine's reason it has none. */
+export type DisenchantDrop = { action: DisenchantBody } | { reason: string };
 
 export type DragPlan = {
   kind: DragKind;
@@ -83,12 +93,16 @@ export type DragPlan = {
   missed?: Interaction;
   /** R5705000: the lifted hand card's Trade, when it has one; `dropTestids` then holds `TRADE_DROP_TESTID`. */
   trade?: TradeDrop;
+  /** R7760023: the lifted hand card's Disenchant, if any. */
+  disenchant?: DisenchantDrop;
 };
 
 export type DropSpot =
   | { at: "target"; target: ClickTarget; testid: string }
   /** R5705000: the viewer's own Deck pile, offered only to a plan with a `trade`. */
   | { at: "deck" }
+  /** R7760023: the viewer's own Graveyard pile, offered only to a plan with a `disenchant`. */
+  | { at: "graveyard" }
   | { at: "board" }
   | { at: "outside" };
 
@@ -105,6 +119,15 @@ function tradeDropFor(view: PlayerView, legal: readonly ActionBody[], instanceId
   return reason === undefined ? undefined : { reason };
 }
 
+/** R7760023: this hand card's Disenchant as `legal` and the view say (rule 7). */
+function disenchantDropFor(view: PlayerView, legal: readonly ActionBody[], instanceId: string): DisenchantDrop | undefined {
+  const action = legal.find((body): body is DisenchantBody => body.type === "disenchant" && body.instanceId === instanceId);
+  if (action !== undefined) return { action };
+  const hand = Array.isArray(view.you.hand) ? view.you.hand : [];
+  const reason = hand.find((card) => card.instanceId === instanceId)?.disenchantReason;
+  return reason === undefined ? undefined : { reason };
+}
+
 function planPlay(
   view: PlayerView,
   legal: readonly ActionBody[],
@@ -115,7 +138,10 @@ function planPlay(
     (body): body is Extract<ActionBody, { type: "play" }> => body.type === "play" && body.instanceId === source.instanceId,
   );
   const trade = tradeDropFor(view, legal, source.instanceId);
-  if (candidates.length === 0 && trade === undefined) return null;
+  const disenchant = disenchantDropFor(view, legal, source.instanceId);
+  if (candidates.length === 0 && trade === undefined && disenchant === undefined) return null;
+  // R5705000, R7760023: the card's Trade and Disenchant ride along on its plan, each only when it has one.
+  const extras = { ...(trade === undefined ? {} : { trade }), ...(disenchant === undefined ? {} : { disenchant }) };
 
   const sourceTestid = testid.handCard(source.instanceId);
   // A hand card the play (or activation) in flight names as a declared target (R81) is picked by
@@ -125,10 +151,11 @@ function planPlay(
   const lifted: Playing = { stage: "playing", instanceId: source.instanceId, candidates, picked: {} };
   // The lit zones are every candidate's: a drop on a set play's backrow zone still sets the card.
   const dropTestids = new Set(dropSetFor(view, legal, lifted));
-  // R5705000: a card with a Trade may also be dropped on the Deck; with no play, nowhere else.
+  // R5705000: a card with a Trade may also be dropped on the Deck; R7760023: one with a Disenchant on the
+  // Graveyard; with no play, nowhere else.
   if (trade !== undefined) dropTestids.add(TRADE_DROP_TESTID);
-  if (candidates.length === 0)
-    return { kind: "play", source, sourceTestid, lifted, dropTestids, freeDrop: false, arrow: false, ...(trade === undefined ? {} : { trade }) };
+  if (disenchant !== undefined) dropTestids.add(DISENCHANT_DROP_TESTID);
+  if (candidates.length === 0) return { kind: "play", source, sourceTestid, lifted, dropTestids, freeDrop: false, arrow: false, ...extras };
 
   // Nothing is picked yet, so every candidate is a remaining one. ME-ALTPLAY, R5107000: a free drop casts
   // face-up (`resolveDrop`), so the face-up plays alone decide whether a drop on the board is free and
@@ -153,7 +180,7 @@ function planPlay(
     dropTestids,
     freeDrop,
     arrow: !anyZone && anyTargets,
-    ...(trade === undefined ? {} : { trade }),
+    ...extras,
   };
 }
 
@@ -329,6 +356,11 @@ export function resolveDrop(
   // R5705000: the Trade the Deck takes, or the engine's reason, as the Trade control (R1838000, R3768000).
   if (spot.at === "deck" && plan.trade !== undefined)
     return "action" in plan.trade ? { interaction: IDLE, action: plan.trade.action } : { interaction: IDLE, notice: plan.trade.reason };
+  // R7760023: the Disenchant the Graveyard takes, or the engine's reason, as the Trade above.
+  if (spot.at === "graveyard" && plan.disenchant !== undefined)
+    return "action" in plan.disenchant
+      ? { interaction: IDLE, action: plan.disenchant.action }
+      : { interaction: IDLE, notice: plan.disenchant.reason };
   // Stryker disable next-line ConditionalExpression: TypeScript's narrowing; a board or outside spot carries no testid, so the drop set never has it
   if (spot.at === "target" && plan.dropTestids.has(spot.testid)) {
     const result = onClickTarget(view, legal, plan.lifted, spot.target);
@@ -349,4 +381,10 @@ export function resolveDrop(
 export function withTradeGlow(highlight: Highlight, plan: DragPlan | null, interaction: Interaction): Highlight {
   if (plan?.trade === undefined || !("action" in plan.trade) || interaction !== plan.lifted) return highlight;
   return { ...highlight, glow: new Set([...(highlight.glow ?? []), TRADE_DROP_TESTID]) };
+}
+
+/** R7760023: the highlight with the viewer's Graveyard lit while `plan` is lifted and its `disenchant` listed. */
+export function withDisenchantGlow(highlight: Highlight, plan: DragPlan | null, interaction: Interaction): Highlight {
+  if (plan?.disenchant === undefined || !("action" in plan.disenchant) || interaction !== plan.lifted) return highlight;
+  return { ...highlight, glow: new Set([...(highlight.glow ?? []), DISENCHANT_DROP_TESTID]) };
 }

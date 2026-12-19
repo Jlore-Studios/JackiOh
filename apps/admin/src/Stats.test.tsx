@@ -1,7 +1,7 @@
 // Statistics (R6026000): the server's rows shown as sent, the ranges asked for, a rebuild sent as typed, and
 // each day's peaks (R6081000).
 
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
@@ -216,6 +216,44 @@ describe("Statistics", () => {
     await waitFor(() => {
       expect(fake.sent("GET", "/api/admin/stats/daily?days=7")).toHaveLength(2);
     });
+  });
+
+  it("R6026000 Rebuild sends nothing while the day is empty or only spaces", async () => {
+    const row = DAILY.rows[0];
+    const { fake, user } = open({ "POST /api/admin/stats/daily/rebuild": { body: { row } } });
+    await screen.findAllByTestId(testids.statsRow);
+    const rebuild = screen.getByTestId(testids.statsRebuild);
+    const day = screen.getByTestId(testids.statsDay);
+    const sent = () => fake.sent("POST", "/api/admin/stats/daily/rebuild");
+    // Empty from the start: disabled, and a forced click or submit sends nothing.
+    expect(rebuild).toBeDisabled();
+    fireEvent.click(rebuild);
+    fireEvent.submit(rebuild.closest("form") as HTMLFormElement);
+    await act(async () => {});
+    expect(sent()).toHaveLength(0);
+    // Only spaces: still disabled. Typed: enabled. Cleared: disabled again.
+    fireEvent.change(day, { target: { value: "   " } });
+    expect(rebuild).toBeDisabled();
+    fireEvent.submit(rebuild.closest("form") as HTMLFormElement);
+    await user.type(day, "2026-10-31");
+    expect(rebuild).not.toBeDisabled();
+    await user.clear(day);
+    expect(rebuild).toBeDisabled();
+    fireEvent.submit(rebuild.closest("form") as HTMLFormElement);
+    await act(async () => {});
+    expect(sent()).toHaveLength(0);
+  });
+
+  it("R6026000 sends a rebuild's day trimmed", async () => {
+    const row = DAILY.rows[0];
+    const { fake } = open({ "POST /api/admin/stats/daily/rebuild": { body: { row } } });
+    await screen.findAllByTestId(testids.statsRow);
+    fireEvent.change(screen.getByTestId(testids.statsDay), { target: { value: "  2026-10-31  " } });
+    fireEvent.click(screen.getByTestId(testids.statsRebuild));
+    await waitFor(() => {
+      expect(screen.getByTestId(testids.status)).toHaveTextContent("Rebuilt 2026-10-31.");
+    });
+    expect(fake.sent("POST", "/api/admin/stats/daily/rebuild").map((call) => call.body)).toEqual([{ day: "2026-10-31" }]);
   });
 
   it("R6026000 shows a refusal word for word", async () => {

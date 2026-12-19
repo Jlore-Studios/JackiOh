@@ -58,3 +58,20 @@ pub(crate) fn assert_no_prompt(s: &Scenario) {
 pub(crate) fn first_time_spent(s: &Scenario, card: impl Into<CardRef>) -> bool {
     s.card(card).memory.get(crate::first_time::MARK) == Some(&Value::Bool(true))
 }
+
+/// R7767000, R7767001 (VG #155 to #159): Trace `id` in p1's hand is refused as a play; at p1's turn end the
+/// card in its place carries the Trace and is Radiant as the Trace was. That card's definition.
+pub(crate) fn trace_held_to_turn_end(id: &str, radiant: bool) -> CardDef {
+    let mut s = scenario(json!({
+        "p1": { "hand": [card_spec(id, radiant), FILLER], "library": filler(4) },
+        "p2": idle(),
+    }));
+    let trace = s.hand(P1)[0].id.clone();
+    assert!(!s.can_play(trace.as_str()), "{id} is never played as itself");
+    s.end_turn();
+    let became = s.hand(P1).into_iter().next().expect("the card it became");
+    assert_ne!(became.def_id, id, "a random card in its place");
+    assert!(trace_of(&became).is_some(), "it keeps the Trace");
+    assert_eq!(became.radiant, radiant);
+    card_def(&became.def_id)
+}

@@ -18,7 +18,8 @@
 
 use crate::catalog::{def_of, find_def, made_by_a_rule, query_cost, registered_catalog, set_is_open};
 use crate::config::{
-    HAND_SALE_PRICE, HAND_SALE_RADIANT_PRICE, MARKETPLACE_BOUGHT_COST, MARKETPLACE_BUFF_CHANCE,
+    GLITCH_DEF_ID, HAND_SALE_PRICE, HAND_SALE_RADIANT_PRICE, MARKET_GLITCH_ODDS_DENOMINATOR,
+    MARKET_GLITCH_STREAM, MARKETPLACE_ADDED_SET_LOT_COUNT, MARKETPLACE_BOUGHT_COST, MARKETPLACE_BUFF_CHANCE,
     MARKETPLACE_BUFF_PRICE_PERCENT, MARKETPLACE_CREDITS_PER_MANA, MARKETPLACE_CREDITS_PER_MANA_PAST,
     MARKETPLACE_FIXED_LOT_STOCK, MARKETPLACE_FULL_PRICE_MANA, MARKETPLACE_MARKUP_PERCENT,
     MARKETPLACE_OFFER_STOCK, MARKETPLACE_OFFERS_PER_TURN, MARKETPLACE_PRICE_BASE,
@@ -187,27 +188,50 @@ fn shifted_pool_ids(_pool: MarketPool, ids: Vec<String>) -> Vec<String> {
 /// R2250002, R3047000, R3047002: `MARKETPLACE_OFFERS_PER_TURN` single-copy offers, each drawing in order: a
 /// lot (by counts of those with cards left), an unoffered card, Radiant (`MARKETPLACE_RADIANT_CHANCE`), Buffs
 /// (`MARKETPLACE_BUFF_CHANCE`, repeated; R7580001: no Nerf), each Buff's Upgrade (R7580002), then the price
-/// moved (R1853002).
+/// moved (R1853002). R7769003, R7769004: guaranteed Items first; shaped and added sets join the table.
 pub fn roll_offers(
     state: &GameState,
     rng: &mut Rng,
     table: &[MarketLot],
     player: PlayerId,
 ) -> Vec<MarketOffer> {
+    // R2201001: a held game offers no Legendary or Mythic card.
+    let unheld = |ids: Vec<String>| -> Vec<String> {
+        ids.into_iter()
+            .filter(|id| !find_def(Some(state), id).is_some_and(crate::catalog::held_out))
+            .collect()
+    };
     let mut lots: Vec<(i32, Vec<String>)> = table
         .iter()
         .filter(|lot| lot.count > 0)
-        .map(|lot| {
-            // R2201001: a held game offers no Legendary or Mythic card.
-            let ids = pool_ids(state, lot.pool)
-                .into_iter()
-                .filter(|id| !find_def(Some(state), id).is_some_and(crate::catalog::held_out))
-                .collect();
-            (lot.count, ids)
-        })
+        .map(|lot| (lot.count, unheld(pool_ids(state, lot.pool))))
         .collect();
+    let shape = crate::market_auras::market_shape_for(state, player);
+    // R7769004: added sets.
+    for set in crate::market_auras::market_sets_of(state, player) {
+        lots.push((
+            MARKETPLACE_ADDED_SET_LOT_COUNT,
+            unheld(pool_ids(state, MarketPool::Set(set))),
+        ));
+    }
+    // R7769003: each shaped set weighs as much as the table.
+    let weight: i32 = lots.iter().map(|(count, _)| count).sum();
+    for set in &shape.sets {
+        lots.push((weight, unheld(pool_ids(state, MarketPool::Set(*set)))));
+    }
     let mut offers: Vec<MarketOffer> = Vec::new();
-    for _ in 0..MARKETPLACE_OFFERS_PER_TURN {
+    // R7769003: the guaranteed Items first.
+    if shape.items > 0 {
+        let mut items = unheld(crate::market_auras::item_offer_ids());
+        for _ in 0..shape.items.min(MARKETPLACE_OFFERS_PER_TURN) {
+            if items.is_empty() {
+                break;
+            }
+            let def_id = items.remove(rng.int(items.len() as i32) as usize);
+            offers.push(rolled_offer(state, rng, player, def_id, &shape));
+        }
+    }
+    while (offers.len() as i32) < MARKETPLACE_OFFERS_PER_TURN {
         for (_, ids) in lots.iter_mut() {
             ids.retain(|id| offers.iter().all(|offer| offer.def_id != *id));
         }
@@ -248,31 +272,45 @@ pub fn roll_offers(
         } else {
             ids.remove(rng.int(ids.len() as i32) as usize)
         };
-        let radiant = rng.chance(MARKETPLACE_RADIANT_CHANCE);
-        let buffs = repeated_rolls(rng, MARKETPLACE_BUFF_CHANCE);
-        let (upgrades, tuning) = if buffs > 0 {
-            let (upgrades, tuning) = roll_upgrades(state, rng, player, &def_id, radiant, buffs);
-            (Some(upgrades), tuning)
-        } else {
-            (None, None)
-        };
-        let base = tuned_price(market_card_price(def_of(Some(state), &def_id), radiant), buffs);
-        let price = moved_price(rng, base);
-        offers.push(MarketOffer {
-            def_id,
-            radiant: radiant.then_some(true),
-            base,
-            price,
-            stock: MARKETPLACE_OFFER_STOCK,
-            bought: PerPlayer::new(0, 0),
-            owner: Some(player),
-            fixed: None,
-            buffs: (buffs > 0).then_some(buffs),
-            upgrades,
-            tuning,
-        });
+        offers.push(rolled_offer(state, rng, player, def_id, &shape));
     }
     offers
+}
+
+/// R1853001, R1853002, R3047002, R7580002, R7769003: one offer of `def_id` to `player`, priced under `shape`.
+fn rolled_offer(
+    state: &GameState,
+    rng: &mut Rng,
+    player: PlayerId,
+    def_id: String,
+    shape: &crate::market_auras::MarketShape,
+) -> MarketOffer {
+    let radiant = rng.chance(MARKETPLACE_RADIANT_CHANCE);
+    let buffs = repeated_rolls(rng, MARKETPLACE_BUFF_CHANCE);
+    let (upgrades, tuning) = if buffs > 0 {
+        let (upgrades, tuning) = roll_upgrades(state, rng, player, &def_id, radiant, buffs);
+        (Some(upgrades), tuning)
+    } else {
+        (None, None)
+    };
+    let def = def_of(Some(state), &def_id);
+    let base =
+        crate::market_auras::shaped_price(def, tuned_price(market_card_price(def, radiant), buffs), shape);
+    let price = moved_price(rng, base);
+    MarketOffer {
+        def_id,
+        radiant: radiant.then_some(true),
+        base,
+        price,
+        stock: MARKETPLACE_OFFER_STOCK,
+        bought: PerPlayer::new(0, 0),
+        owner: Some(player),
+        fixed: None,
+        buffs: (buffs > 0).then_some(buffs),
+        upgrades,
+        tuning,
+        glitch: None,
+    }
 }
 
 /// R3047001: the card a buy adds: `def_id` for `player`, in their hand, Radiant as the lot, costing (0).
@@ -333,7 +371,21 @@ fn reroll_for(sink: &mut EngineSink<'_>, player: PlayerId) {
     let Some(mut market) = sink.state.marketplace.take() else {
         return;
     };
-    let fresh = roll_offers(sink.state, sink.rng, marketplace_table(), player);
+    let mut fresh = roll_offers(sink.state, sink.rng, marketplace_table(), player);
+    // R8190004: a hit hovers a free Glitch over every new lot.
+    let key = format!("{player:?}:{}", sink.rng.cursor());
+    if crate::catalog::rare_rolls_open(sink.state)
+        && crate::rng::rare_side_roll(
+            &sink.state.seed,
+            MARKET_GLITCH_STREAM,
+            &key,
+            MARKET_GLITCH_ODDS_DENOMINATOR,
+        )
+    {
+        for offer in fresh.iter_mut() {
+            offer.glitch = Some(true);
+        }
+    }
     market
         .offers
         .retain(|offer| offer.owner != Some(player) || offer.fixed == Some(true));
@@ -344,6 +396,11 @@ fn reroll_for(sink: &mut EngineSink<'_>, player: PlayerId) {
     }
     market.offers.extend(fresh);
     sink.state.marketplace = Some(market);
+}
+
+/// R7769003: `reroll_for` for `effects::reroll_market`.
+pub fn reroll_offers_now(sink: &mut EngineSink<'_>, player: PlayerId) {
+    reroll_for(sink, player);
 }
 
 /// R1853002: Resources (base then Radiant, sorted), then `paysCredits` cards (R4410000) where R1861000's
@@ -459,10 +516,10 @@ pub fn why_market_buy_refused(state: &GameState, player: PlayerId, offer: i32) -
         return Err(EngineError::new(format!("you have bought {name}")));
     }
     let credits = state.players[player].market_credits.unwrap_or(0);
-    if credits < lot.price {
+    let price = lot_price(lot);
+    if credits < price {
         return Err(EngineError::new(format!(
-            "{name} costs {} Credits and you have {credits}",
-            lot.price
+            "{name} costs {price} Credits and you have {credits}"
         )));
     }
     if crate::query::room_in(state, player, crate::zones::OffFieldZone::Hand) == 0 {
@@ -517,6 +574,10 @@ pub fn apply_market_buy(sink: &mut EngineSink<'_>, player: PlayerId, offer: i32)
     }) else {
         return Err(EngineError::new(format!("no offer {offer} at the Marketplace")));
     };
+    if lot.glitch == Some(true) {
+        buy_glitch(sink, player);
+        return Ok(());
+    }
     let mut card = bought_card(&mut *sink.state, &lot.def_id, player, lot.radiant == Some(true));
     sink.events.push(GameEvent::MarketBought {
         player,
@@ -538,6 +599,33 @@ pub fn apply_market_buy(sink: &mut EngineSink<'_>, player: PlayerId, offer: i32)
         land_offer_tuning(sink, &card.id, &lot);
     }
     Ok(())
+}
+
+/// R8190004: what a lot costs now: 0 while a Glitch hovers over it.
+fn lot_price(lot: &MarketOffer) -> i32 {
+    if lot.glitch == Some(true) { 0 } else { lot.price }
+}
+
+/// R8190004: a buy under a Glitch: a free Glitch, and every Glitch over `player`'s lots gone.
+fn buy_glitch(sink: &mut EngineSink<'_>, player: PlayerId) {
+    let mut card = bought_card(&mut *sink.state, GLITCH_DEF_ID, player, false);
+    sink.events.push(GameEvent::MarketBought {
+        player,
+        instance_id: card.id.clone(),
+        def_id: card.def_id.clone(),
+        radiant: None,
+        credits: 0,
+    });
+    if let Some(market) = sink.state.marketplace.as_mut() {
+        for offer in market
+            .offers
+            .iter_mut()
+            .filter(|offer| offer.owner == Some(player))
+        {
+            offer.glitch = None;
+        }
+    }
+    crate::draw::add_to_hand(sink, &mut card);
 }
 
 /// R1853005: "add a lot for the rest of the game": opens if closed, draws one defined card of `pool` for
@@ -566,6 +654,7 @@ pub fn add_fixed_market_lot(sink: &mut EngineSink<'_>, player: PlayerId, pool: &
             buffs: None,
             upgrades: None,
             tuning: None,
+            glitch: None,
         });
     }
 }
@@ -653,12 +742,13 @@ pub fn marketplace_view(state: &GameState, viewer: PlayerId) -> Option<Marketpla
                 offer: index,
                 def_id: offer.def_id.clone(),
                 radiant: offer.radiant,
-                price: offer.price,
+                price: lot_price(offer),
                 left: market_left(offer, viewer),
                 fixed: offer.fixed,
                 upgrades,
                 card,
                 reason,
+                glitch: offer.glitch,
             }
         })
         .collect();

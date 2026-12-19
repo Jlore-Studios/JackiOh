@@ -12,9 +12,60 @@ use crate::script::Effect;
 use crate::state::{GameState, PlayJudgement, find_instance};
 use crate::wire::{ActionBody, PlayerId, opponent_of};
 
-/// Whether `player`'s opponent has a card judging their plays.
+/// Whether `player`'s opponent has a card judging their plays: one acting (MD-D28), or a Scout set face-down
+/// (R7774010).
 pub fn watching(state: &GameState, player: PlayerId) -> bool {
     crate::query::acting_with_flag(state, opponent_of(player), |flags| flags.judges_plays)
+        || scouting(state, opponent_of(player))
+}
+
+/// R7774010 (VG #114, #115): whether `player` has a face-down backrow card whose text scouts plays, a fused
+/// one's ingredient included; it reads while face-down, as a Trap's trigger listens.
+pub fn scouting(state: &GameState, player: PlayerId) -> bool {
+    state.players[player].backrow.iter().flatten().any(|card| {
+        card.face_up != Some(true)
+            && crate::scripts::texts_of(state, card)
+                .iter()
+                .any(|text| text.flags.scouts_plays == Some(true))
+    })
+}
+
+/// R7774010: the hand cards of `viewer`'s opponent that `viewer`'s Scouts would reveal now: in the
+/// opponent's main phase, every playable card `judge_play` calls optimal (`optimal_play_ids`); none otherwise.
+pub fn scouted_ids(state: &GameState, viewer: PlayerId) -> Vec<String> {
+    let player = opponent_of(viewer);
+    if state.active != player || !scouting(state, viewer) {
+        return Vec::new();
+    }
+    optimal_play_ids(state, player)
+}
+
+/// R7774010, R5865300: after each action, the active player's cards a Scout calls optimal are revealed to
+/// the Scout's controller one at a time, each until it leaves the hand.
+pub fn reveal_scouted(state: &mut GameState) {
+    let player = state.active;
+    let ids = scouted_ids(state, opponent_of(player));
+    if ids.is_empty() {
+        return;
+    }
+    let mut held = state.players[player]
+        .revealed_hand_cards
+        .take()
+        .unwrap_or_default();
+    for id in ids {
+        if !held.contains(&id) {
+            held.push(id);
+        }
+    }
+    state.players[player].revealed_hand_cards = Some(held);
+}
+
+/// R7774010: whether `judge_play` called `instance_id` optimal this turn, as it was played; a card set
+/// face-down is judged under its fresh id (R227, `zones::fresh_face_down_id`).
+pub fn judged_optimal(state: &GameState, instance_id: &str) -> bool {
+    judgement_of(state).is_some_and(|judgement| {
+        judgement.optimal && judgement.turn == state.turn && judgement.instance_id == instance_id
+    })
 }
 
 /// True when `instance_id` scores at least every other playable card (ties optimal, MD-D28) or stands alone,
@@ -59,12 +110,18 @@ pub fn pareto_hint_active(state: &GameState, player: PlayerId) -> bool {
             || crate::query::acting_with_flag(state, player, |flags| flags.hints_plays))
 }
 
-/// R1844001: the playable cards `judge_play` calls optimal, in `legal_actions`' order; none while off. Scored
-/// under the game's pool hold (R2201001), as the judge is inside its step: `view_for` runs outside any.
+/// R1844001: `optimal_play_ids` while the hint is on; none while off.
 pub fn pareto_hint_ids(state: &GameState, player: PlayerId) -> Vec<String> {
     if !pareto_hint_active(state, player) {
         return Vec::new();
     }
+    optimal_play_ids(state, player)
+}
+
+/// R1844001, R7774010: the playable cards of `player` that `judge_play` calls optimal, in `legal_actions`'
+/// order; none outside their main phase. Scored under the game's pool hold (R2201001), as the judge is inside
+/// its step: `view_for` runs outside any.
+pub fn optimal_play_ids(state: &GameState, player: PlayerId) -> Vec<String> {
     crate::catalog::with_pool_hold(state, || {
         let Some(mut base) = crate::subsystems::scorer::dry_run_base(state, player) else {
             return Vec::new();

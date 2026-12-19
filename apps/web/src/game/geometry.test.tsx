@@ -7,8 +7,10 @@ import { cleanup } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { testid } from "./contract.ts";
+import { parseSheet } from "../test/cssSheet.ts";
 import { baseView, emptySide, unit } from "../test/fixtures.ts";
 import { renderBoard } from "../test/board.tsx";
+import { readSheet } from "../test/setup.ts";
 
 afterEach(() => {
   cleanup();
@@ -38,6 +40,32 @@ describe("R3554000 the Black Hole lane and its count", () => {
     expect(laneMark(board, 2)).toBeNull();
     const count = board.querySelector(`[data-testid="${testid.blackHoleCount}"]`);
     expect(count?.textContent).toBe("4/10");
+  });
+
+  it("#7905 the hole lane's count stands outside its grid, so the four zones keep rows 1 to 4", () => {
+    const board = renderBoard(
+      baseView({
+        you: { ...emptySide("p1") },
+        blackHole: { lane: 3, swallowed: 1, capacity: 7 },
+      }),
+    );
+    const lane = board.querySelector('[data-lane="3"]');
+    if (lane === null) throw new Error("no lane 3");
+    const children = [...lane.children];
+    const zones = children.filter((child) => child.classList.contains("zone"));
+    const others = children.filter((child) => !child.classList.contains("zone"));
+    expect(zones).toHaveLength(4);
+    expect(others.map((child) => child.getAttribute("data-testid"))).toEqual([testid.blackHoleCount]);
+    // Every rule naming the count takes it out of the lane's grid flow, in every layout.
+    const rules = parseSheet(readSheet("src/game/board.css")).rules.filter((rule) =>
+      rule.selectors.some((selector) => selector.includes(".black-hole-count")),
+    );
+    expect(rules.length).toBeGreaterThan(0);
+    expect(rules.some((rule) => rule.decls.get("position") === "absolute")).toBe(true);
+    for (const rule of rules) {
+      const position = rule.decls.get("position");
+      if (position !== undefined) expect(position).toBe("absolute");
+    }
   });
 });
 

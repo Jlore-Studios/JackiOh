@@ -2,6 +2,7 @@
 
 pub mod aim;
 pub mod bot_seat;
+pub mod bot_token_seat;
 pub mod checkpoints;
 pub mod choice_hover;
 pub mod dealt_deck;

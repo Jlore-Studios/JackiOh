@@ -181,3 +181,49 @@ describe("#6896 a key on a unit's +n fold is the fold's, not the zone's", () => 
     expect(onClick).not.toHaveBeenCalled();
   });
 });
+
+describe("R7770008 a tripwire across a row is drawn on each of its zones", () => {
+  it("R7770008 a wired row's zones carry the tripwire, and the other row's do not", () => {
+    const view = baseView({ opponent: emptySide("p2", { hand: { count: 4 }, tripwires: ["units"] }) });
+    render(
+      <CatalogContext.Provider value={lookup}>
+        <Zone view={view} side="opponent" row="units" lane={3} />
+        <Zone view={view} side="opponent" row="backrow" lane={3} />
+      </CatalogContext.Provider>,
+    );
+    const wired = screen.getByTestId(testid.zone("opponent", "units", 3));
+    expect(wired.getAttribute("data-tripwire")).toBe("true");
+    expect(wired.querySelector(".tripwire")).not.toBeNull();
+    expect(screen.getByTestId(testid.zone("opponent", "backrow", 3)).getAttribute("data-tripwire")).toBeNull();
+  });
+});
+
+describe("R7770010 R7770011 a lane sigil and a bulwark are drawn on their zones", () => {
+  it("R7770010 a sigil marks every zone of its lane, either seat's", () => {
+    const view = baseView({ you: emptySide("p1", { laneSigils: [{ lane: 2, damage: 4, heal: 4, turnsLeft: 3 }] }) });
+    render(
+      <CatalogContext.Provider value={lookup}>
+        <Zone view={view} side="opponent" row="units" lane={2} />
+        <Zone view={view} side="you" row="backrow" lane={2} />
+        <Zone view={view} side="you" row="units" lane={3} />
+      </CatalogContext.Provider>,
+    );
+    expect(screen.getByTestId(testid.zone("opponent", "units", 2)).getAttribute("data-sigil")).toBe("true");
+    expect(screen.getByTestId(testid.zone("you", "backrow", 2)).getAttribute("data-sigil")).toBe("true");
+    expect(screen.getByTestId(testid.zone("you", "units", 3)).getAttribute("data-sigil")).toBeNull();
+  });
+
+  it("R7770011 a bulwark marks its side's zones in the lanes it covers", () => {
+    const view = baseView({ you: emptySide("p1", { bulwarks: [{ anchorId: "lyra", turnsLeft: 3, lanes: [2, 4] }] }) });
+    render(
+      <CatalogContext.Provider value={lookup}>
+        <Zone view={view} side="you" row="units" lane={4} />
+        <Zone view={view} side="you" row="units" lane={3} />
+        <Zone view={view} side="opponent" row="units" lane={4} />
+      </CatalogContext.Provider>,
+    );
+    expect(screen.getByTestId(testid.zone("you", "units", 4)).getAttribute("data-bulwark")).toBe("true");
+    expect(screen.getByTestId(testid.zone("you", "units", 3)).getAttribute("data-bulwark")).toBeNull();
+    expect(screen.getByTestId(testid.zone("opponent", "units", 4)).getAttribute("data-bulwark")).toBeNull();
+  });
+});

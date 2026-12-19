@@ -42,15 +42,18 @@ use crate::actor::engine::{self, EngineState, LastBoards, MatchSnapshot, Pinned}
 use crate::actor::guard::{CLOSE_POLICY_VIOLATED, SeatGuard, alert_unusual_rejections};
 use crate::actor::protocol::{
     ClientMessage, MATCH_VOIDED_CLOSE_REASON, SERVER_NONCE_PREFIX, ServerMessage, SocketErrorCode,
-    ack_message, aim_relay_message, answer_frame, card_loadouts_message, choice_hover_relay_message,
-    clock_message, emote_relay_message, encode, error_message, loadouts_message, parse_client_message,
-    portraits_message, prompt_for_opponent, prompt_for_you, view_message,
+    ack_message, aim_relay_message, answer_frame, automated_of, card_loadouts_message,
+    choice_hover_relay_message, clock_message, emote_relay_message, encode, error_message, legal_message,
+    loadouts_message, parse_client_message, portraits_message, prompt_for_opponent, prompt_for_you,
+    view_message,
 };
 use crate::actor::telemetry::{self, Recorder};
 use crate::actor::ws_server::Socket;
 use crate::api::rematch::{RematchStakes, offer_for_bot, rematch_seen};
 use crate::api::results::seats_of;
 use crate::app::now_ms;
+use crate::bot_api::seat::{BotConduct, ConductKind, SeatDriver};
+use crate::bot_api::store::BotConductRow;
 use crate::bug_reports::{Finding, FoundIn, RefusedRow};
 use crate::config::{
     MATCH_CHECKPOINT_MIN_ACTIONS, MATCH_OVER_CLOSE_CODE, MATCH_RECORD_RESULT_ATTEMPTS,
@@ -244,6 +247,7 @@ fn timer_name(key: TimerKey) -> &'static str {
         TimerKey::BotEmote { .. } => "bot-emote",
         TimerKey::BotLongTurn { .. } => "bot-long-turn",
         TimerKey::BotLeaves { .. } => "bot-leaves",
+        TimerKey::BotPace { .. } => "bot-pace",
         _ => "duos",
     }
 }
@@ -261,6 +265,8 @@ fn queued_timer(key: TimerKey) -> bool {
             | TimerKey::Ceiling
             | TimerKey::Grace { .. }
             | TimerKey::BotMove { .. }
+            // R7859003: applies a held action.
+            | TimerKey::BotPace { .. }
     )
 }
 
@@ -289,6 +295,10 @@ struct Core {
     series_told: Option<i64>,
     /// R6023000: the newest logged action's `at`, or the match's start.
     last_action_at: i64,
+    /// R7859004: by home, the token whose socket last took the seat (kept after it goes).
+    drivers: PerPlayer<Option<String>>,
+    /// R7859005: each bot seat's conduct, by home and driving token, written with the result.
+    conduct: IndexMap<(PlayerId, String), BotConduct>,
 }
 
 struct Shared {
@@ -415,6 +425,8 @@ pub fn create_match_actor(deps: ActorDeps, input: MatchActorInput) -> MatchActor
         clocks: match_row.clocks.clone(),
         bots: PerPlayer::new(bot_seat_for(bots.p1.as_ref()), bot_seat_for(bots.p2.as_ref())),
         bot_moved_turn,
+        // R7859002: homes are the loadouts' seats.
+        automated: automated_of(&loadouts),
     };
     // R79: the turn clock runs when the match opens, and the ceiling from its start; both armed
     // synchronously, the queued task persists the clocks and resolves a finished match.
@@ -438,6 +450,8 @@ pub fn create_match_actor(deps: ActorDeps, input: MatchActorInput) -> MatchActor
         card_picks_sent: PerPlayer::new(BTreeSet::new(), BTreeSet::new()),
         series_told: None,
         last_action_at,
+        drivers: PerPlayer::new(None, None),
+        conduct: IndexMap::new(),
     };
 
     let (inbox, inbox_rx) = mpsc::unbounded_channel();
@@ -505,9 +519,29 @@ impl MatchActor {
             Task::Action { home, nonce, body } => {
                 // R677: the seat is the one the account plays when the action runs; the reply goes to the
                 // sender.
-                let reply = self.answer_action(ActionBy::Home { home }, nonce, body).await;
-                let core = self.lock();
-                self.send_to_home(&core, home, &reply);
+                let answers = self
+                    .drive(DuelEvent::Action {
+                        by: ActionBy::Home { home },
+                        nonce: nonce.clone(),
+                        body,
+                    })
+                    .await;
+                let mut core = self.lock();
+                let reply = match answers.into_iter().find(|(answered, _)| *answered == nonce) {
+                    Some((nonce, answer)) => {
+                        // R7859005.
+                        if answer == ActionAnswer::Paced {
+                            self.note_conduct(&mut core, home, ConductKind::TooFast);
+                        }
+                        Some(answer_message(&nonce, answer))
+                    }
+                    // R7859003: held until its gap is out; answered when it is applied.
+                    None if core.host.held_nonce(home) == Some(nonce.as_str()) => None,
+                    None => Some(answer_message(&nonce, ActionAnswer::NotRecorded)),
+                };
+                if let Some(reply) = reply {
+                    self.send_to_home(&core, home, &reply);
+                }
             }
             Task::Submit {
                 player,
@@ -525,14 +559,30 @@ impl MatchActor {
                 self.drive(DuelEvent::Emote { home, emote }).await;
             }
             Task::Timer { key, id } => {
-                {
+                let held = {
                     // The reporting timer is spent; a newer one under the same key is not.
                     let mut core = self.lock();
                     if core.timers.get(&key).is_some_and(|(held, _)| *held == id) {
                         core.timers.shift_remove(&key);
                     }
+                    // R7859003: the held action's answer goes to its sender (a held emote's to no one).
+                    match key {
+                        TimerKey::BotPace { player: home } => core
+                            .host
+                            .held_nonce(home)
+                            .filter(|nonce| !nonce.starts_with(SERVER_NONCE_PREFIX))
+                            .map(|nonce| (home, nonce.to_string())),
+                        _ => None,
+                    }
+                };
+                let answers = self.drive(DuelEvent::TimerFired { key, id }).await;
+                if let Some((home, nonce)) = held
+                    && let Some((nonce, answer)) =
+                        answers.into_iter().find(|(answered, _)| *answered == nonce)
+                {
+                    let core = self.lock();
+                    self.send_to_home(&core, home, &answer_message(&nonce, answer));
                 }
-                self.drive(DuelEvent::TimerFired { key, id }).await;
             }
             Task::Disconnect { home } => {
                 self.drive(DuelEvent::Disconnected { home }).await;
@@ -684,6 +734,8 @@ impl MatchActor {
                 GreetingPart::Watchers => self.push_watchers_to(core, home),
             },
             DuelOutput::Refused { home } => {
+                // R7859005: a bot seat's refused action is counted for its token.
+                self.note_conduct(core, home, ConductKind::Refused);
                 // R835000: reducer refusals count toward the unusual-rejection alert; dedupes never do.
                 if let Some((profile_id, rejected)) = self.note_rejection(core, home, now_ms()) {
                     alert_unusual_rejections(self.match_id_str(), &profile_id, rejected);
@@ -725,7 +777,16 @@ impl MatchActor {
             }
             // R3213000: a bot's linger ended; the person opposite is told.
             DuelOutput::PresenceChanged => self.push_rematch(core, &PLAYERS),
-            DuelOutput::Note { note } => self.log_note(note),
+            DuelOutput::Note { note } => {
+                // R7859005: a bot seat's own clock running out (the ceiling is no seat's).
+                if let HostNote::ClockExpired { kind, player } = &note
+                    && kind != "ceiling"
+                {
+                    let home = playing(core, *player);
+                    self.note_conduct(core, home, ConductKind::Expired);
+                }
+                self.log_note(note);
+            }
             other => return Some(other),
         }
         None
@@ -855,6 +916,7 @@ impl MatchActor {
             self.shared.portraits.1,
             &self.shared.emote_hands[home],
             self.shared.match_row.format,
+            automated_of(&self.shared.loadouts),
         )
     }
 
@@ -895,6 +957,13 @@ impl MatchActor {
                 self.send_to_home(core, home, &frame);
                 if !core.sockets[home].as_ref().is_some_and(Socket::is_open) {
                     return;
+                }
+                // R7859000, R7859001: a bot's socket alone gets `legal`.
+                if core.drivers[home].is_some() {
+                    let actions = engine::bot_legal_actions(&legal);
+                    if actions.iter().any(|body| *body != ActionBody::Concede) {
+                        self.send_to_home(core, home, &legal_message(actions));
+                    }
                 }
                 for cards in cards_due(&shown, &self.shared.loadouts, &mut core.card_picks_sent[home]) {
                     self.send_to_home(core, home, &card_loadouts_message(cards));
@@ -1066,6 +1135,7 @@ impl MatchActor {
             core.telemetry.finish(&pilots, core.tiers.as_ref())
         };
         telemetry::record(&self.shared.deps, &played).await;
+        self.write_conduct(at).await;
         let outputs = {
             let mut core = self.lock();
             self.step_in(&mut core, DuelEvent::ResultRecorded)
@@ -1251,6 +1321,7 @@ impl MatchActor {
             self.let_go_unrecorded();
             return;
         }
+        self.write_conduct(at).await;
         tracing::warn!(event = "match.panicked.drawn", matchId = %self.match_id_str());
         self.shared.deps.matches.forget(self.match_id_str());
         self.halt();
@@ -1387,6 +1458,7 @@ impl MatchActor {
                 tracing::warn!(event = "match.frame.malformed", matchId = %self.match_id_str(), player = %player, reason = %malformed.reason);
                 // R835002: past `MALFORMED_FRAMES_PER_WINDOW` the seat is a flooder: its socket is closed
                 // after the usual answer. The guard is dropped first: the close handler re-locks the actor.
+                self.note_conduct(&mut core, home, ConductKind::Malformed);
                 let over = core.guards[home].note_malformed(now_ms());
                 self.send_to_home(
                     &core,
@@ -1435,6 +1507,8 @@ impl MatchActor {
                     tracing::warn!(event = "match.action.flooded", matchId = %self.match_id_str(), player = %player);
                     // R835000: a flood rejection counts toward the unusual-rejection alert.
                     let alert = self.note_rejection(&mut core, home, now);
+                    // R7859005: and a bot seat's toward its going too fast.
+                    self.note_conduct(&mut core, home, ConductKind::TooFast);
                     self.send_to_home(
                         &core,
                         home,
@@ -1455,6 +1529,38 @@ impl MatchActor {
                     body: action.body,
                 });
             }
+        }
+    }
+
+    /// R7859005: counts one event for the token driving `home`, if any.
+    fn note_conduct(&self, core: &mut Core, home: PlayerId, kind: ConductKind) {
+        if let Some(token_id) = core.drivers[home].clone() {
+            core.conduct.entry((home, token_id)).or_default().note(kind);
+        }
+    }
+
+    /// R7859005: written once, in its own transaction, after the result; a failure is only logged.
+    async fn write_conduct(&self, at: i64) {
+        let rows: Vec<BotConductRow> = self
+            .lock()
+            .conduct
+            .iter()
+            .map(|((home, token_id), conduct)| BotConductRow {
+                match_id: self.shared.match_row.id.clone(),
+                seat: *home,
+                token_id: token_id.clone(),
+                refused: conduct.refused,
+                too_fast: conduct.too_fast,
+                expired: conduct.expired,
+                malformed: conduct.malformed,
+                recorded_at: at,
+            })
+            .collect();
+        if rows.is_empty() {
+            return;
+        }
+        if let Err(error) = one_tx!(self.shared.deps.db, |t| t.bot_conduct_record(&rows).await?) {
+            tracing::warn!(event = "match.botConduct.failed", matchId = %self.match_id_str(), message = %error);
         }
     }
 
@@ -1512,6 +1618,21 @@ impl MatchActor {
     /// Hands a connection to the account that began in `home` (`seat_of`). Replaces (and closes, with
     /// `SEAT_TAKEN_CLOSE_CODE`, R3767000) a socket already held.
     pub fn attach(&self, home: PlayerId, socket: Socket) {
+        self.attach_driven(home, socket, SeatDriver::Person);
+    }
+
+    /// R7859002: whether a bot token drives `home`'s seat, as its loadout froze it.
+    pub fn automated(&self, home: PlayerId) -> bool {
+        automated_of(&self.shared.loadouts)[home]
+    }
+
+    /// R7859004: whether the match is ranked, the one mode a token's play scope names.
+    pub fn ranked(&self) -> bool {
+        self.shared.match_row.ranked == Some(true)
+    }
+
+    /// `attach` for `driver` (R7859004).
+    pub fn attach_driven(&self, home: PlayerId, socket: Socket, driver: SeatDriver) {
         // A socket that went before its handler was in has no close left to run: it takes no seat and
         // steps nothing. An empty seat stays empty, so R744's absent grace starts as the other seat
         // attaches (R3767000). `Registry::attach` still answers `Ok`.
@@ -1537,6 +1658,10 @@ impl MatchActor {
                 return;
             } else {
                 let previous = core.sockets[home].replace(socket.clone());
+                if let Some(token_id) = driver.token_id() {
+                    core.drivers[home] = Some(token_id.to_string());
+                    core.conduct.entry((home, token_id.to_string())).or_default();
+                }
                 // R744: the account has now been here, so no grace starts for it as another attaches.
                 let outputs = self.step_in(&mut core, DuelEvent::Connected { home });
                 self.exec_now(&mut core, outputs);

@@ -315,6 +315,21 @@ fn stats_lent_by_player(state: &GameState, instance: &CardInstance, immune: bool
 /// R5237008 (FvH #95): the keywords `CardsHaveKeyword` lends, not to a Vanilla, Dormant or buried card (R13,
 /// R1839000). R4508000: nor from a Spell to an `immune` one.
 fn lent_to_cards(state: &GameState, instance: &CardInstance, immune: bool) -> Vec<Keyword> {
+    // R7783003.
+    if let Zone::Hand { player } = instance.zone {
+        return state.players[player]
+            .mods
+            .iter()
+            .filter_map(|modifier| match &modifier.kind {
+                ModifierKind::HandHasKeyword { keyword }
+                    if crate::mana::modifier_is_live(state, modifier) =>
+                {
+                    Some(keyword.clone())
+                }
+                _ => None,
+            })
+            .collect();
+    }
     let reached = match instance.zone {
         Zone::Field { .. } => {
             !(is_dormant(state, instance)
@@ -694,21 +709,7 @@ fn compute_layers_on(
     attack += crate::effects::turn_buff::timed_attack_of(state, instance);
 
     // Layers 1 to 4 of the keywords.
-    let mut listed: Vec<Keyword> = Vec::new();
-    if !instance.vanilla && !crate::alt_play::is_dormant(instance) {
-        listed.extend(printed.keywords.iter().cloned());
-    }
-    listed.extend(conditional_keywords_of(state, instance));
-    listed.extend(instance.granted_keywords.iter().cloned());
-    listed.extend(lasting_giga(state, instance));
-    // R4587000: "and <keywords> this turn", while its turn is now.
-    if let Some(held) = crate::effects::turn_buff::turn_buff_of(state, instance) {
-        listed.extend(held.keywords.iter().cloned());
-    }
-    // R5237001: "and <keywords> for N turns", while its caster's turns remain.
-    for held in crate::effects::turn_buff::timed_buffs_of(state, instance) {
-        listed.extend(held.keywords.iter().cloned());
-    }
+    let mut listed = keywords_listed(state, instance, &printed.keywords);
     // R5113000: a card Immutable by those takes no other aura or lend, so an Immutable-making aura (R4353000)
     // still holds.
     let immutable = immutable_by(state, instance, &listed);
@@ -730,6 +731,12 @@ fn compute_layers_on(
     }
     for modifier in &auras {
         listed.extend(modifier.keywords.iter().flatten().cloned());
+    }
+    // R7771003: a rank's bonus keywords, an aura's (VG #210), so not on an Immutable or Dormant card.
+    if !immutable
+        && !((!as_it_died && is_dormant(state, instance)) || crate::slumber::is_slumbering(instance))
+    {
+        listed.extend(crate::ranks::bonus_keywords(state, instance));
     }
     // R4508000: every Immune to Spells is above (no lend gives it).
     let immune = has_keyword(&listed, KeywordKind::ImmuneToSpells);
@@ -809,6 +816,33 @@ fn compute_layers_on(
         keywords: final_keywords,
         position,
     }
+}
+
+/// §10.4 layers 1 to 4 of a Unit's keywords, before any aura: printed, conditional, granted, lasting GIGA and
+/// held this turn or for N turns.
+fn keywords_listed(state: &GameState, instance: &CardInstance, printed: &[Keyword]) -> Vec<Keyword> {
+    let mut listed: Vec<Keyword> = Vec::new();
+    if !instance.vanilla && !crate::alt_play::is_dormant(instance) {
+        listed.extend(printed.iter().cloned());
+    }
+    listed.extend(conditional_keywords_of(state, instance));
+    listed.extend(instance.granted_keywords.iter().cloned());
+    listed.extend(lasting_giga(state, instance));
+    // R4587000: "and <keywords> this turn", while its turn is now.
+    if let Some(held) = crate::effects::turn_buff::turn_buff_of(state, instance) {
+        listed.extend(held.keywords.iter().cloned());
+    }
+    // R5237001: "and <keywords> for N turns", while its caster's turns remain.
+    for held in crate::effects::turn_buff::timed_buffs_of(state, instance) {
+        listed.extend(held.keywords.iter().cloned());
+    }
+    listed
+}
+
+/// R7773001 (VG #103): a Unit's keywords through §10.4's layers 1 to 4, before layer 5's auras, for an aura
+/// that counts keywords (an aura reading `unit_view` would read itself and recurse).
+pub fn keywords_before_auras(state: &GameState, instance: &CardInstance) -> Vec<Keyword> {
+    keywords_listed(state, instance, &face_of(state, instance).keywords)
 }
 
 /// §10.4 layers 1 to 4, before auras, for a stat-summing layer (#92, R116). R150: no per-unit floor, or a

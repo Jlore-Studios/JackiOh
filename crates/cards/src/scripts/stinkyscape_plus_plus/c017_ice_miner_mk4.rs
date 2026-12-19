@@ -1,6 +1,8 @@
-//! SPEC §8.15 S++ #17 Ice Miner mk4 (R1852000, R1751000, R5680002, R987, R5683000, R5680001, R767000, R6510005).
+//! SPEC §8.15 S++ #17 Ice Miner mk4 (R1852000, R1751000, R5680002, R987, R5683000, R5680001, R767000, R6510005, R1841000, R7203030).
 //! Activate, gain a Water or a Heavy Water.
 //! R6510005: once a turn since issue #6510; `script_before_6510` twice (R767000).
+//! R7203030: since issue #7203 each use cools down through its owner's next turn (R1841000);
+//! `script_before_7203` has no cooldown (R767000).
 
 use jackioh_engine::effects::{GainResourcesArgs, gain_resources};
 use jackioh_engine::prelude::*;
@@ -13,7 +15,7 @@ const USES_BEFORE_6510: i32 = 2;
 
 const GAINED: i32 = 1;
 
-fn miner(radiant: bool, uses: i32) -> Script {
+fn miner(radiant: bool, uses: i32, cools: bool) -> Script {
     let label = if radiant {
         "Gain a Radiant Water or a Radiant Heavy Water"
     } else {
@@ -23,7 +25,10 @@ fn miner(radiant: bool, uses: i32) -> Script {
         id: "ice".to_string(),
         label: label.to_string(),
         uses: ActivationUses::Count(uses),
-        cost: None,
+        cost: cools.then(|| ActivationCost {
+            extra_turn_cooldown: Some(true),
+            ..ActivationCost::default()
+        }),
         targets: Vec::new(),
         modes: Vec::new(),
         can_activate: None,
@@ -48,16 +53,24 @@ fn miner(radiant: bool, uses: i32) -> Script {
 
 pub fn script() -> CardScripts {
     CardScripts {
-        base: miner(false, USES),
-        radiant: miner(true, USES),
+        base: miner(false, USES, true),
+        radiant: miner(true, USES, true),
+    }
+}
+
+/// R767000, R7203030: before issue #7203 it had no cooldown.
+pub fn script_before_7203() -> CardScripts {
+    CardScripts {
+        base: miner(false, USES, false),
+        radiant: miner(true, USES, false),
     }
 }
 
 /// R767000, R6510005: before issue #6510 it activated twice a turn.
 pub fn script_before_6510() -> CardScripts {
     CardScripts {
-        base: miner(false, USES_BEFORE_6510),
-        radiant: miner(true, USES_BEFORE_6510),
+        base: miner(false, USES_BEFORE_6510, false),
+        radiant: miner(true, USES_BEFORE_6510, false),
     }
 }
 
@@ -65,7 +78,7 @@ pub fn script_before_6510() -> CardScripts {
 mod tests {
     use crate::testing::*;
 
-    use super::{ID, script_before_6510};
+    use super::{ID, script_before_6510, script_before_7203};
 
     const WATER: &str = "stinkyscapeplusplus-t-water";
     const HEAVY_WATER: &str = "stinkyscapeplusplus-t-heavy-water";
@@ -188,6 +201,27 @@ mod tests {
         fn r5680001_it_carries_the_miner_tag_and_the_miner_pool_holds_it() {
             crate::stinkyscape_family::miner_pool_holds(ID);
         }
+
+        #[test]
+        fn r7203030_it_cools_down_through_the_next_turn_then_mines_again() {
+            let mut s = board("spp-017-r7203030", false);
+            mine_once(&mut s, "spp-017-r7203030");
+            crate::next_turn_of(&mut s, P1);
+            s.expect_refused_with(|s| s.activate(ID, json!({})), "cooling down");
+            crate::next_turn_of(&mut s, P1);
+            mine_once(&mut s, "spp-017-r7203030");
+            assert_eq!(gained(&s).len(), 2);
+        }
+
+        #[test]
+        fn r7203030_the_script_kept_before_7203_mines_again_next_turn() {
+            crate::under_kept(ID, script_before_7203(), || {
+                let mut s = board("spp-017-r7203030-kept", false);
+                mine_once(&mut s, "spp-017-r7203030-kept");
+                crate::next_turn_of(&mut s, P1);
+                mine_once(&mut s, "spp-017-r7203030-kept");
+            });
+        }
     }
 
     mod radiant {
@@ -211,6 +245,14 @@ mod tests {
             mine_once(&mut s, "spp-017-radiant-second");
             s.expect_refused_with(|s| s.activate(ID, json!({})), "already been used");
             assert_eq!(gained(&s).len(), USES);
+        }
+
+        #[test]
+        fn r7203030_radiant_it_cools_down_through_the_next_turn() {
+            let mut s = board("spp-017-r7203030-radiant", true);
+            mine_once(&mut s, "spp-017-r7203030-radiant");
+            crate::next_turn_of(&mut s, P1);
+            s.expect_refused_with(|s| s.activate(ID, json!({})), "cooling down");
         }
     }
 

@@ -501,10 +501,45 @@ pub(crate) fn events_surcharge(events: &[GameEvent]) -> usize {
     }
 }
 
-/// Post-step surcharge for unannounced expensive card resolves like random/graveyard casts, and
-/// R5679000 for each ranking a turn's start ran (`turn_scorer_nodes`).
+/// Post-step surcharge for unannounced expensive card resolves like random/graveyard casts,
+/// R5679000 for each ranking a turn's start ran (`turn_scorer_nodes`), and R8127000 for each whole-catalog
+/// Discover of a `catalog_discover_def_ids` card the step ran (`catalog_discover_charge`).
 pub fn announced_surcharge_nodes(state: &GameState, action: &ActionBody, stepped: &ReduceResult) -> usize {
-    announced_cast_nodes(state, action, stepped) + turn_scorer_nodes(stepped)
+    announced_cast_nodes(state, action, stepped)
+        + turn_scorer_nodes(stepped)
+        + catalog_discover_charge(state, action, stepped)
+}
+
+/// R8127000: `catalog_discover_nodes` for each whole-catalog Discover of an `AI_SEARCH.catalog_discover_def_ids`
+/// card (or a fused card holding one) the step ran: one for a step that left a new Discover of such a card
+/// open, its play or the answer to any of its Discovers but the last, and `catalog_cast_discovers` for each cast of one the
+/// step announced without playing it (Plagiarized: Rerun's recasts), whose Discovers it answered at random.
+fn catalog_discover_charge(state: &GameState, action: &ActionBody, stepped: &ReduceResult) -> usize {
+    let ids = AI_SEARCH.catalog_discover_def_ids;
+    let opened = stepped.state.pending.as_ref().is_some_and(|pending| {
+        pending.kind == PromptKind::Discover
+            && stands_for_any(&stepped.state, &pending.resume.def_id, ids)
+            && state
+                .pending
+                .as_ref()
+                .is_none_or(|before| before.id != pending.id)
+    });
+    let announced = stepped
+        .events
+        .iter()
+        .filter(|event| {
+            matches!(event, GameEvent::CardAnnounced { def_id, .. } if stands_for_any(&stepped.state, def_id, ids))
+        })
+        .count();
+    let played = match action {
+        ActionBody::Play { instance_id, .. } | ActionBody::Activate { instance_id, .. } => usize::from(
+            find_instance(state, instance_id).is_some_and(|card| stands_for_any(state, &card.def_id, ids)),
+        ),
+        _ => 0,
+    };
+    let per = AI_SEARCH.catalog_discover_nodes.max(0) as usize;
+    let recast = announced.saturating_sub(played) * AI_SEARCH.catalog_cast_discovers.max(0) as usize;
+    (usize::from(opened) + recast) * per
 }
 
 /// R5679000: `expensive_def_nodes` for each `turn_scorer_def_ids` card holding a Start of turn

@@ -486,6 +486,41 @@ pub fn forced_attack(args: ForcedAttackArgs) -> Effect {
     })
 }
 
+/// `forced_attack_best`'s arguments.
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+#[serde(rename_all = "camelCase")]
+pub struct ForcedAttackBestArgs {
+    pub attacker: TargetSpec,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub among: Option<AttackAmong>,
+}
+
+/// R7780002: `autopilot::best_forced_attack`'s pick; in a dry run, the first.
+pub fn forced_attack_best(args: ForcedAttackBestArgs) -> Effect {
+    Effect::new("forcedAttackBest", move |ctx| {
+        let Some(attacker) = instance_of(ctx, &args.attacker) else {
+            return;
+        };
+        if attacker.zone.z() != ZoneName::Field {
+            return;
+        }
+        let targets = crate::combat::random_attack_targets(
+            ctx.state,
+            &attacker,
+            args.among.unwrap_or(AttackAmong::Enemies),
+        );
+        let pick = if ctx.sink.dry_running {
+            targets.first().cloned()
+        } else {
+            crate::subsystems::autopilot::best_forced_attack(ctx.state, &attacker, &targets)
+        };
+        if let Some(target) = pick {
+            force_attack(&mut ctx.sink, &attacker, &target);
+        }
+    })
+}
+
 /// `melee`'s arguments.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]

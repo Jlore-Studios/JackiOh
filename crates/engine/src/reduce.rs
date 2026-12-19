@@ -306,6 +306,10 @@ pub(crate) fn apply_action(sink: &mut EngineSink<'_>, action: &Action) -> Result
         }
         // R1838000: `trade.rs` owns the rule and the refusal.
         ActionBody::Trade { instance_id } => crate::trade::apply_trade(sink, action.player_id, instance_id),
+        // R7760020: `disenchant.rs` owns the rule and the refusal.
+        ActionBody::Disenchant { instance_id } => {
+            crate::disenchant::apply_disenchant(sink, action.player_id, instance_id)
+        }
         // R1853003: `marketplace.rs` owns the rule and its refusals.
         ActionBody::MarketBuy { offer } => {
             crate::marketplace::apply_market_buy(sink, action.player_id, *offer)
@@ -531,6 +535,14 @@ fn turn_cut_due(state: &GameState) -> Option<TurnEndsRider> {
     }
 }
 
+/// R7767007: the active player's frozen hero, in their main phase with no prompt open: their turn is passed.
+fn frozen_turn_due(state: &GameState) -> Option<Option<String>> {
+    if state.result.is_some() || state.pending.is_some() || state.phase != Phase::Main {
+        return None;
+    }
+    crate::modifiers::hero_frozen_of(state, state.active)
+}
+
 /// R82, R456: end each due turn once the action resolved (cut short, or only ending left unless R345),
 /// looping since one may start another. R1844000: first an aura's spent count hands the turn back; R1183002:
 /// then an owed autopilot turn plays unless `drive_autopilot` is off (a search's world, the autopilot's own
@@ -539,6 +551,18 @@ fn end_due_turns(sink: &mut EngineSink<'_>, drive_autopilot: bool) {
     for _guard in 0..=TURN_CAP_PLAYER_TURNS {
         answer_off_turn(sink);
         crate::subsystems::autopilot::release_spent_aura(sink.state);
+        // R7767007: a frozen hero's turn is passed before anyone, an autopilot included, acts in it.
+        if let Some(by_instance_id) = frozen_turn_due(sink.state) {
+            let player = sink.state.active;
+            loop_cap::begin_interaction(sink, Some((player, ActionType::EndTurn)));
+            sink.events.push(GameEvent::TurnCutShort {
+                player,
+                by_instance_id,
+            });
+            end_turn(sink);
+            settle(sink, SettleOptions::default());
+            continue;
+        }
         if drive_autopilot && let Some(player) = crate::subsystems::autopilot::due(sink.state) {
             run_autopilot(sink, player);
             continue;
@@ -761,6 +785,8 @@ fn reduce_held(state: &GameState, action: &Action, drive_autopilot: bool) -> Red
         }
         loop_cap::end_interaction(&sink);
     }
+    // R7774010: a Scout's reveal, once the action has settled.
+    crate::subsystems::pareto::reveal_scouted(&mut next);
 
     next.rng_cursor = rng.cursor();
     #[cfg(feature = "testkit")]
@@ -954,6 +980,14 @@ pub(crate) fn each_legal_action(
     for card in &side.hand {
         if crate::trade::why_trade_refused(state, player, &card.id).is_ok() {
             visit(ActionBody::Trade {
+                instance_id: card.id.clone(),
+            })?;
+        }
+    }
+    // R7760020: each hand card with Disenchant, in hand order, that `disenchant.why_disenchant_refused` passes.
+    for card in &side.hand {
+        if crate::disenchant::why_disenchant_refused(state, player, &card.id).is_ok() {
+            visit(ActionBody::Disenchant {
                 instance_id: card.id.clone(),
             })?;
         }

@@ -657,6 +657,7 @@ impl DuelBase {
             clocks: store.clocks.clone(),
             bots: self.bots.clone(),
             bot_moved_turn: self.bot_moved_turn(rows),
+            automated: PerPlayer::new(false, false),
         }
     }
 }
@@ -1969,6 +1970,7 @@ fn r5710000_the_silent_probe_meets_a_board_that_once_asked_the_seat_not_on_turn_
             clocks: initial_clocks(EPOCH),
             bots: PerPlayer::new(None, None),
             bot_moved_turn: PerPlayer::new(None, None),
+            automated: PerPlayer::new(false, false),
         },
         EPOCH,
     );

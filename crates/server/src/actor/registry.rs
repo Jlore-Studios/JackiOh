@@ -30,13 +30,14 @@ use crate::actor::telemetry;
 use crate::actor::ws_server::Socket;
 use crate::api::http::{ApiError, ApiErrorCode, lock};
 use crate::app::{App, now_ms};
+use crate::bot_api::seat::{SeatDriver, seat_refusal};
 use crate::bug_reports::{Finding, FoundIn, refused_rows};
 use crate::config::{GLITCH_BOARDS_SAMPLED, MATCH_CEILING_MINUTES};
 use crate::db::store::{
     BotRow, LastBoardKind, MatchClocks, MatchRow, MatchStatus, ProfileKind, QueueMode, StartMatchInput,
     StoreError, Tx,
 };
-use crate::loadout::read_seat_picks;
+use crate::loadout::{Loadout, read_seat_picks};
 
 #[derive(Debug)]
 pub enum AttachError {
@@ -340,13 +341,20 @@ pub(crate) async fn prepare_match(
             .map(|(_, def)| def.clone())
             .collect()
     };
+    // R7859002: frozen with the loadout.
     match_row.loadouts = Some((
-        picks
-            .0
-            .freeze(first.deck_slots.as_ref(), &deck_cards(PlayerId::P1)),
-        picks
-            .1
-            .freeze(second.deck_slots.as_ref(), &deck_cards(PlayerId::P2)),
+        Loadout {
+            automated: input.automated.0,
+            ..picks
+                .0
+                .freeze(first.deck_slots.as_ref(), &deck_cards(PlayerId::P1))
+        },
+        Loadout {
+            automated: input.automated.1,
+            ..picks
+                .1
+                .freeze(second.deck_slots.as_ref(), &deck_cards(PlayerId::P2))
+        },
     ));
 
     Ok(Prepared {
@@ -663,6 +671,19 @@ impl Registry {
         profile_id: &str,
         socket: Socket,
     ) -> Result<(), AttachError> {
+        self.attach_as(app, match_id, profile_id, socket, SeatDriver::Person)
+            .await
+    }
+
+    /// `attach` for a socket `driver` drives: a person's session or a bot token (R7859004).
+    pub async fn attach_as(
+        &self,
+        app: &Arc<App>,
+        match_id: &str,
+        profile_id: &str,
+        socket: Socket,
+        driver: SeatDriver,
+    ) -> Result<(), AttachError> {
         let actor = self.actor_for(app, match_id).await?;
         // Identical to a missing match on purpose: a socket learns nothing about matches it is not in (§9.1).
         let Some(seat) = actor.seat_of(profile_id) else {
@@ -671,7 +692,11 @@ impl Registry {
                 "no such match",
             )));
         };
-        actor.attach(seat, socket);
+        // R7859004.
+        if let Some(reason) = seat_refusal(&driver, actor.automated(seat), actor.ranked()) {
+            return Err(AttachError::Api(ApiError::new(ApiErrorCode::Forbidden, reason)));
+        }
+        actor.attach_driven(seat, socket, driver);
         Ok(())
     }
 

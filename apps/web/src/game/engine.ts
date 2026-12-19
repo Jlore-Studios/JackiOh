@@ -10,6 +10,7 @@
 import type { Action, ActionBody, CardDefs, EmoteId, GameEvent, PlayerId, PlayerView, SetName } from "@jackioh/shared";
 import type { Handicap } from "@jackioh/engine/config";
 
+import { messageOf } from "../net/errors.ts";
 import * as wasm from "../wasm/index.ts";
 
 declare const engineStateBrand: unique symbol;
@@ -76,7 +77,7 @@ export class EngineUnavailableError extends Error {
     super(
       missing.length > 0
         ? `the engine is missing: ${missing.join(", ")}. The client cannot run a game until the WebAssembly module exports them.`
-        : `the engine could not be loaded: ${String(cause)}`,
+        : `the engine could not be loaded: ${messageOf(cause)}`,
     );
     this.name = "EngineUnavailableError";
     this.missing = missing;

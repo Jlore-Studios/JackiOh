@@ -342,6 +342,7 @@ fn your_turn_trigger(text: &str) -> bool {
 /// here and `jackioh-shared`'s completeness test guards it.
 const EXPECTED_ORDER: &[&str] = &[
     "Tradable",
+    "Disenchant",
     "Flashback",
     "Temporary",
     "Cloaked",
@@ -423,7 +424,9 @@ fn is_tribute_or_echo_count(item: &str) -> bool {
     if let Some(n) = item.strip_prefix("Echo ") {
         return !n.is_empty() && (n == "X" || n.bytes().all(|b| b.is_ascii_digit()));
     }
-    item.strip_prefix("Tribute ").is_some_and(|n| !n.is_empty() && n.bytes().all(|b| b.is_ascii_digit()))
+    // R7203032: S #86's chosen "Tribute X".
+    item.strip_prefix("Tribute ")
+        .is_some_and(|n| !n.is_empty() && (n == "X" || n.bytes().all(|b| b.is_ascii_digit())))
 }
 
 fn ends_with_a_full_stop(line: &str) -> bool {
@@ -597,7 +600,9 @@ fn is_chinese_tribute_or_echo_count(item: &str) -> bool {
     if let Some(n) = item.strip_prefix("回响") {
         return !n.is_empty() && (n == "X" || n.bytes().all(|b| b.is_ascii_digit()));
     }
-    item.strip_prefix("献祭").is_some_and(|n| !n.is_empty() && n.bytes().all(|b| b.is_ascii_digit()))
+    // R7203032: S #86's chosen "献祭X", as its English "Tribute X".
+    item.strip_prefix("献祭")
+        .is_some_and(|n| !n.is_empty() && (n == "X" || n.bytes().all(|b| b.is_ascii_digit())))
 }
 
 fn ends_with_a_chinese_full_stop(line: &str) -> bool {
@@ -901,6 +906,11 @@ mod r366_the_words_a_card_s_text_uses_spec_11_patch_v0_1_1 {
                 // VG #80.4's granted end of turn (R5237006).
                 "vainglorious-080-4 base",
                 "vainglorious-080-4 radiant",
+                // R7758000: VG #178 Manor Attendant's granted Death and #200's granted Activate.
+                "vainglorious-178 base",
+                "vainglorious-178 radiant",
+                "vainglorious-200 base",
+                "vainglorious-200 radiant",
             ])
         );
     }
@@ -1993,8 +2003,11 @@ mod the_hand_written_patterns_read_as_their_regular_expressions {
     #[test]
     fn the_line_patterns() {
         assert!(is_tribute_or_echo_count("Tribute 2"));
-        assert!(!is_tribute_or_echo_count("Tribute X"));
+        assert!(is_tribute_or_echo_count("Tribute X"));
+        assert!(!is_tribute_or_echo_count("Tribute Y"));
         assert!(is_tribute_or_echo_count("Echo X"));
+        assert!(is_chinese_tribute_or_echo_count("献祭X"));
+        assert!(!is_chinese_tribute_or_echo_count("献祭Y"));
         assert!(ends_with_a_full_stop("He said \"go.\""));
         assert!(ends_with_a_full_stop("He said \u{201c}go.\u{201d}"));
         assert!(!ends_with_a_full_stop("Draw 1"));
@@ -2226,7 +2239,8 @@ mod r5038000_a_trigger_from_where_the_card_waits_reads_while_this_is_in_your {
 
     const OPENING: &str = "While this is in your ";
     const FLOAT_TERM: &str = "Float reduces ";
-    const DISCARDS: &[&str] = &["discard this", "this is discarded"];
+    /// R7760020, R7778002: a Disenchant's own trigger names its moment as a discard's does.
+    const DISCARDS: &[&str] = &["discard this", "this is discarded", "When Disenchanted"];
     const TURN_HOOKS: &[&str] = &["End of turn:", "Start of turn:"];
 
     /// The zones `script` answers from, in the order a face names them.
@@ -2279,6 +2293,11 @@ mod r5038000_a_trigger_from_where_the_card_waits_reads_while_this_is_in_your {
         assert!(named_another_way(
             "When you discard this, take all three penalties.",
             CardType::Spell,
+            &["graveyard"]
+        ));
+        assert!(named_another_way(
+            "Disenchant\nWhen Disenchanted, your opponent discards 2 random cards.",
+            CardType::Unit,
             &["graveyard"]
         ));
         // A Unit waits on the field too, so its "End of turn:" is a field hook, never its hand's.

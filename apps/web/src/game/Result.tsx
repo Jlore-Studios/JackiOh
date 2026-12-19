@@ -12,12 +12,14 @@
 // panel lists it as "Their hand", and the chip's button opens it in the list dialog (TheirHand.tsx).
 
 import { createContext, useContext, useEffect, useRef, useState, type CSSProperties, type ReactElement, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 
 import type { GameOverReason, PlayerId, PlayerView } from "@jackioh/shared";
 
 import { prefersReducedMotion } from "./animations.ts";
 import { testid } from "./contract.ts";
-import { seatOutcome } from "./outcome.ts";
+import { MATCH_FOE, resultReason as gameOverReason } from "./gameOverWords.ts";
+import { seatOutcome, type SeatOutcome } from "./outcome.ts";
 import { revealedOpponentHand } from "./reveal.ts";
 import { TheirHand, TheirHandButton, type TheirHandProps } from "./TheirHand.tsx";
 import { FX_LETHAL_LEAD_MAX_MS, FX_RESULT_MS } from "../fx/constants.ts";
@@ -27,7 +29,7 @@ import { t, useLocale } from "../i18n/i18n.ts";
 
 type Result = NonNullable<PlayerView["result"]>;
 
-export type ResultOutcome = "win" | "loss" | "draw";
+export type ResultOutcome = SeatOutcome;
 export type ResultForm = "panel" | "chip";
 
 /** R1843004: the other player's `fled` is a draw for the viewer (`outcome.ts`). */
@@ -48,49 +50,7 @@ export const RESULT_WORD: Readonly<Record<ResultOutcome, string>> = { win: "Win"
  * fleers from the other player's flight (R1843002).
  */
 export function resultReason(outcome: ResultOutcome, reason: GameOverReason, winner: PlayerId | "draw" | null = null): string {
-  switch (reason) {
-    case "hero-death":
-      return outcome === "win" ? "The opposing hero has fallen." : "Your hero has fallen.";
-    case "both-heroes-dead":
-      return "Both heroes fell together.";
-    case "concede":
-      return outcome === "win" ? "Your opponent conceded." : "You conceded.";
-    case "draw-accepted":
-      return "Game drawn by agreement.";
-    case "turn-cap":
-      return "The turn limit was reached.";
-    case "disconnect":
-      return outcome === "win" ? "Your opponent left the match." : "You left the match.";
-    case "match-ceiling":
-      return "The match reached its time limit.";
-    case "voided":
-      // R679: a Glitch voided the match; it counts for nobody.
-      return "This match never happened.";
-    case "alt-win":
-      // R850: a held alternative win won.
-      if (outcome === "draw") return "Both players met a winning condition.";
-      return outcome === "win"
-        ? "You met your winning condition."
-        : "Your opponent met their winning condition.";
-    case "won-by-effect":
-      // R850: an effect won the game outright.
-      return outcome === "win" ? "Your card won the game." : "Your opponent's card won the game.";
-    case "voted-out":
-      // R1843000: a player's tally filled, and the cards that voted removed them.
-      return outcome === "win" ? "Your opponent was voted out of the game." : "You were voted out of the game.";
-    case "both-voted-out":
-      // R1843001: both tallies filled at once.
-      return "Both players were voted out together.";
-    case "fled":
-      // R1843002, R1843004: a win for the fleer and a draw for the other player; two fleers draw.
-      if (outcome === "win") return "You escaped the universe. Your opponent draws.";
-      return winner === "draw" ? "Both players escaped the universe." : "Your opponent escaped the universe. You draw.";
-    case "fled-decisive":
-      // R1843002: the fleer chose a loss for the other player.
-      return outcome === "win"
-        ? "You escaped the universe and left your opponent behind."
-        : "Your opponent escaped the universe and left you behind.";
-  }
+  return gameOverReason(outcome, reason, winner, MATCH_FOE);
 }
 
 /**
@@ -147,6 +107,8 @@ type GameResultProps = {
    * wait `resultRevealMs()`; absent or false, it comes in at once, since nothing plays.
    */
   arrived?: boolean;
+  /** #7906: End turn's housing in the board (`Board`'s `chipHostRef`), where the chip form is drawn. */
+  chipHost?: HTMLElement | null;
 };
 
 export function GameResult({
@@ -160,7 +122,8 @@ export function GameResult({
   onOpenResult,
   openResultTestId,
   arrived = false,
-}: GameResultProps): ReactElement {
+  chipHost = null,
+}: GameResultProps): ReactElement | null {
   useLocale();
   const outcome = outcomeFor(result, viewer);
   // Only the first appearance waits for the effects layer; a fold or an unfold is immediate.
@@ -191,60 +154,66 @@ export function GameResult({
     firstAction.current?.querySelector<HTMLElement>("button, a")?.focus({ preventScroll: true });
   }, [shownForm, revealed]);
 
-  return (
-    <>
+  // #7906: the chip is drawn in End turn's housing (`chipHost`), out of flow; it waits for the housing.
+  if (shownForm === "chip" && chipHost === null) return null;
+
+  const overlay = (
+    <div
+      className="result-overlay"
+      data-testid={testid.result}
+      data-animating={animating}
+      data-form={shownForm}
+      data-outcome={outcome}
+      data-reason={result.reason}
+      data-revealed={revealedAttr}
+      role="status"
+      style={delay}
+    >
+      <strong className="result-overlay__word">{t(RESULT_WORD[outcome])}</strong>
+      <span className="result-overlay__reason">{reasonText ?? t(resultReason(outcome, result.reason, result.winner))}</span>
+      {shownForm === "panel" && theirHand !== null ? <TheirHand view={theirHand.view} cards={theirHand.cards} /> : null}
       {shownForm === "panel" ? (
-        <div className="result-scrim" style={delay} aria-hidden="true" />
-      ) : null}
-      <div
-        className="result-overlay"
-        data-testid={testid.result}
-        data-animating={animating}
-        data-form={shownForm}
-        data-outcome={outcome}
-        data-reason={result.reason}
-        data-revealed={revealedAttr}
-        role="status"
-        style={delay}
-      >
-        <strong className="result-overlay__word">{t(RESULT_WORD[outcome])}</strong>
-        <span className="result-overlay__reason">{reasonText ?? t(resultReason(outcome, result.reason, result.winner))}</span>
-        {shownForm === "panel" && theirHand !== null ? <TheirHand view={theirHand.view} cards={theirHand.cards} /> : null}
-        {shownForm === "panel" ? (
-          <div className="result-overlay__actions" ref={firstAction}>
-            <ResultRevealedContext.Provider value={revealed}>{actions}</ResultRevealedContext.Provider>
-            <button
-              type="button"
-              className="result-overlay__view"
-              data-testid="result-view-board"
-              onClick={() => {
-                setToggled(true);
-                setOpen(false);
-              }}
-            >
-              {t("View the board")}
-            </button>
-          </div>
-        ) : form === "panel" ? (
+        <div className="result-overlay__actions" ref={firstAction}>
+          <ResultRevealedContext.Provider value={revealed}>{actions}</ResultRevealedContext.Provider>
           <button
             type="button"
-            className="result-overlay__reopen"
-            data-testid="result-reopen"
+            className="result-overlay__view"
+            data-testid="result-view-board"
             onClick={() => {
               setToggled(true);
-              setOpen(true);
+              setOpen(false);
             }}
           >
-            {t("Result")}
+            {t("View the board")}
           </button>
-        ) : null}
-        {shownForm === "chip" && theirHand !== null ? <TheirHandButton view={theirHand.view} cards={theirHand.cards} /> : null}
-        {shownForm === "chip" && onOpenResult !== undefined && openResultTestId !== undefined ? (
-          <button type="button" className="result-overlay__open" data-testid={openResultTestId} onClick={onOpenResult}>
-            {t("Result")}
-          </button>
-        ) : null}
-      </div>
+        </div>
+      ) : form === "panel" ? (
+        <button
+          type="button"
+          className="result-overlay__reopen"
+          data-testid="result-reopen"
+          onClick={() => {
+            setToggled(true);
+            setOpen(true);
+          }}
+        >
+          {t("Result")}
+        </button>
+      ) : null}
+      {shownForm === "chip" && theirHand !== null ? <TheirHandButton view={theirHand.view} cards={theirHand.cards} /> : null}
+      {shownForm === "chip" && onOpenResult !== undefined && openResultTestId !== undefined ? (
+        <button type="button" className="result-overlay__open" data-testid={openResultTestId} onClick={onOpenResult}>
+          {t("Result")}
+        </button>
+      ) : null}
+    </div>
+  );
+  return shownForm === "chip" && chipHost !== null ? (
+    createPortal(overlay, chipHost)
+  ) : (
+    <>
+      <div className="result-scrim" style={delay} aria-hidden="true" />
+      {overlay}
     </>
   );
 }

@@ -619,8 +619,8 @@ def load_sweep_pass2(paths: str | Path | Iterable[str | Path]) -> pd.DataFrame:
     `neverPlayed`, `selfHarm`, `selfKill`, in the sweep's order), half_flags (the same at half strength,
     which keeps a card on the watch list), status and, for display only, first_failure_seed,
     first_failure_seat and first_failure_message. Status: `banned` (a flag), else `watched` (cleared of a ban,
-    a half flag keeps it watched), else `unswept` (never affordable and never draw-cast in these games,
-    R186 and R6622000: no evidence either way), else `cleared`. The status reads pass 2 alone; `cargo jackioh sweep --report` over the pass-1
+    a half flag keeps it watched), else `unswept` (never affordable, never draw-cast and never played in these
+    games, R186, R6622000 and R8153000: no evidence either way), else `cleared`. The status reads pass 2 alone; `cargo jackioh sweep --report` over the pass-1
     files too is the verdict of record (a pass-1 error or timeout also bans, pass-1 half flags also watch).
 
     The three `first_failure_*` columns belong to the line that forced the card and are "" for a filler-only
@@ -676,7 +676,7 @@ def load_sweep_pass2(paths: str | Path | Iterable[str | Path]) -> pd.DataFrame:
             status = "banned"
         elif half_flags:
             status = "watched"
-        elif total["affordable_turns"] == 0 and total["draw_cast_games"] == 0:
+        elif total["affordable_turns"] == 0 and total["draw_cast_games"] == 0 and total["plays"] == 0:
             status = "unswept"
         else:
             status = "cleared"

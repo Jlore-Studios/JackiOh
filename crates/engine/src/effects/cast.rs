@@ -46,6 +46,16 @@ pub struct CastHow {
     /// R1850004 (Stinkyscape #139): only the caster's hero or field cards; none passes the declaration.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub friends_only: Option<bool>,
+    /// R7767008 (VG #142, #215.7): `castNew`'s caster, relative to the running card's controller ("enemy": a
+    /// Cast for the opponent, its card theirs and its choices theirs); absent, the controller.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub caster: Option<PlayerSpec>,
+    /// R7782007: the modes the cast chooses, asked of no one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub modes: Option<Vec<String>>,
+    /// R7782007: a new card's X, asked of no one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub x: Option<i32>,
 }
 
 /// Piles an existing card casts from: never the field.
@@ -79,6 +89,7 @@ fn options_of(how: &CastHow) -> CastOptions {
         },
         afterward: how.afterward,
         aim_at: how.aim_at.clone(),
+        modes: how.modes.clone(),
         ..CastOptions::default()
     }
 }
@@ -225,8 +236,8 @@ pub struct CastNewArgs {
     pub how: CastHow,
 }
 
-/// E12, R453: cast a new card (Classic #47) for the running card's controller, into their graveyard (R87);
-/// `radiant` is the face if `def` gives none.
+/// E12, R453: cast a new card (Classic #47) for the running card's controller, or (R7767008) the player
+/// `caster` names, into their graveyard (R87); `radiant` is the face if `def` gives none.
 pub fn cast_new(args: CastNewArgs) -> Effect {
     Effect::new("castNew", move |ctx| {
         let named: Option<CastDef> = match &args.def {
@@ -240,10 +251,13 @@ pub fn cast_new(args: CastNewArgs) -> Effect {
         let Some(def) = named else {
             return;
         };
-        if !may_cast_now(ctx.sink.state, ctx.controller) {
+        let controller = args
+            .how
+            .caster
+            .map_or(ctx.controller, |spec| player_of(ctx, spec));
+        if !may_cast_now(ctx.sink.state, controller) {
             return;
         }
-        let controller = ctx.controller;
         let mut card = new_instance(
             &mut *ctx.sink.state,
             &def.def_id,
@@ -251,6 +265,9 @@ pub fn cast_new(args: CastNewArgs) -> Effect {
             Zone::Resolving { player: controller },
         );
         card.radiant = def.radiant.or(args.radiant).unwrap_or(false);
+        if let Some(x) = args.how.x {
+            card.x = Some(x);
+        }
         // R1180005, R1875006: an illegal aim casts nothing (Stinkyscape #138).
         if args.how.aim_only == Some(true)
             && !aim_is_legal(ctx.sink.state, controller, &card, args.how.aim_at.as_deref())
@@ -361,6 +378,13 @@ pub fn summon_or_cast_one_random(asked: CatalogQueryArgs) -> Effect {
     })
 }
 
+/// R7769023: `def_id` cast for the controller at random (R452), as a random pick is (`cast_generated`).
+pub(crate) fn cast_generated_at_random(ctx: &mut EffectContext<'_>, def_id: &str) {
+    let chaos = crate::catalog::find_def(Some(&*ctx.sink.state), def_id)
+        .is_some_and(|def| def.tags.contains(&CHAOS_TAG));
+    cast_generated(ctx, def_id, chaos, false, &CastHow::default());
+}
+
 /// A random pick cast for the controller (R452), a real generated card (R60) §10.5 graveyards.
 fn cast_generated(ctx: &mut EffectContext<'_>, def_id: &str, chaos: bool, radiant: bool, how: &CastHow) {
     let controller = ctx.controller;
@@ -468,6 +492,9 @@ fn cast_random_with(args: CastRandomArgs, aim_at: Option<String>) -> Effect {
             aim_at: aim_at.clone(),
             aim_only: None,
             friends_only: None,
+            caster: None,
+            modes: None,
+            x: None,
         };
         let radiant = args.radiant == Some(true);
         EffectPart {

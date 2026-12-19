@@ -4,6 +4,8 @@
 //! index order so a seeded draw replays (§9.3, R58, R60), registered cards only. `spec/CARDS.md` shows
 //! [`POOLS`] (#3804).
 
+use jackioh_engine::config::MINION_ODDS;
+use jackioh_engine::rng::Rng;
 use jackioh_engine::{
     CardDef, CardType, CatalogQueryArgs, KeywordKind, OneOrMany, PrintedRarity, Rarity, SetName, Tag,
 };
@@ -94,6 +96,16 @@ pub fn jlockeed_units() -> CardQuery {
     }
 }
 
+/// R7783002 (VG #129, #130): "random Vainglorious Units", the set's non-token Units; naming the set reaches
+/// them whether or not it ships (R1420).
+pub fn vainglorious_units() -> CardQuery {
+    CardQuery {
+        set: Some(OneOrMany::One(SetName::Vainglorious)),
+        type_: Some(OneOrMany::One(CardType::Unit)),
+        ..CardQuery::default()
+    }
+}
+
 /// R1862002: Stinkyscape's Weapon-tagged cards of `rarity`; naming the set reaches them whether or not
 /// it ships (R1420).
 pub fn weapons_of(rarity: Rarity) -> CardQuery {
@@ -109,6 +121,58 @@ pub fn weapons_of(rarity: Rarity) -> CardQuery {
 pub fn prime_cards() -> CardQuery {
     CardQuery {
         tags: Some(vec![Tag::Prime]),
+        ..CardQuery::default()
+    }
+}
+
+/// R7782000 (VG2's Disciple pairs): each Heroic card and the Disciple that prints "Disciple of" it, by catalog
+/// id, in the list's order.
+pub const DISCIPLE_OF: &[(&str, &str)] = &[
+    ("vainglorious-038", "vainglorious-179"),
+    ("vainglorious-044", "vainglorious-123"),
+    ("vainglorious-054", "vainglorious-124"),
+    ("vainglorious-069", "vainglorious-097"),
+    ("vainglorious-106", "vainglorious-107"),
+    ("vainglorious-177", "vainglorious-178"),
+    ("vainglorious-096-1", "vainglorious-096-2"),
+];
+
+/// R7782000: the Disciple of `heroic` (its catalog id), if it has one.
+pub fn disciple_of(heroic: &str) -> Option<&'static str> {
+    DISCIPLE_OF
+        .iter()
+        .find(|(of, _)| *of == heroic)
+        .map(|(_, disciple)| *disciple)
+}
+
+/// R7782000 (VG2): the non-token Heroic cards, from the sets that ship (R380, R1420).
+pub fn heroic_cards() -> CardQuery {
+    CardQuery {
+        tags: Some(vec![Tag::Heroic]),
+        ..CardQuery::default()
+    }
+}
+
+/// R7782000 (VG2): the non-token Disciples, from the sets that ship (R380, R1420).
+pub fn disciples() -> CardQuery {
+    CardQuery {
+        tags: Some(vec![Tag::Disciple]),
+        ..CardQuery::default()
+    }
+}
+
+/// R7782007 (VG #107 Professor's Pet): the Books that never harm their caster: the non-token Book Spells, from
+/// the sets that ship (R380, R1420), that deal no damage (R1748001), less Classic #29 Book of Vital Kill (it
+/// ends its caster's turn) and Classic+ #72 Book of Nerf (its Nerf may land on its caster's own).
+pub fn helpful_books() -> CardQuery {
+    CardQuery {
+        type_: Some(OneOrMany::One(CardType::Spell)),
+        tags: Some(vec![Tag::Book]),
+        deals_damage: Some(false),
+        exclude_def_id: Some(OneOrMany::Many(vec![
+            "classic-029".to_string(),
+            "classicplus-072".to_string(),
+        ])),
         ..CardQuery::default()
     }
 }
@@ -149,6 +213,16 @@ pub fn miners() -> CardQuery {
     }
 }
 
+/// R7778003: the Traces, VG #155 to #159: the Trace-tagged cards of the Vainglorious set; naming the set
+/// reaches them whether or not it ships (R1420).
+pub fn traces() -> CardQuery {
+    CardQuery {
+        set: Some(OneOrMany::One(SetName::Vainglorious)),
+        tags: Some(vec![Tag::Trace]),
+        ..CardQuery::default()
+    }
+}
+
 /// R5680001: [`miners`]' ids, in §5 index order.
 pub fn miner_ids() -> Vec<String> {
     pool_ids(&miners())
@@ -171,6 +245,144 @@ pub fn mindustrial_cards() -> CardQuery {
         ..CardQuery::default()
     }
 }
+
+/// R7779000 (VG #163 to #167): a Roll Lock: its Spell, its lane's word, the two Losers it summons and the six
+/// Units it adds, in its text's order.
+pub struct RollLock {
+    pub id: &'static str,
+    pub lane: &'static str,
+    pub loser: &'static str,
+    pub mobile_loser: &'static str,
+    pub units: [&'static str; 6],
+}
+
+/// R7779000: the five Roll Locks, Top to Bot, lanes 1 to 5 (#168's "perfect team").
+pub const ROLL_LOCKS: [RollLock; 5] = [
+    RollLock {
+        id: "vainglorious-163", // Roll Lock: Top
+        lane: "Top",
+        loser: "classicplus-019-1",         // Top Loser
+        mobile_loser: "vainglorious-004-1", // Top Mobile Loser
+        units: [
+            "vainglorious-038", // Miho
+            "vainglorious-035", // Grumpjaw
+            "vainglorious-125", // Blackfeather
+            "vainglorious-153", // Rona
+            "vainglorious-033", // Glaive
+            "vainglorious-162", // Joule
+        ],
+    },
+    RollLock {
+        id: "vainglorious-164", // Roll Lock: Jungle
+        lane: "Jungle",
+        loser: "classicplus-019-2",         // Jungle Loser
+        mobile_loser: "vainglorious-004-2", // Jungle Mobile Loser
+        units: [
+            "vainglorious-017", // Krul
+            "vainglorious-034", // Taka
+            "vainglorious-040", // Alpha
+            "vainglorious-052", // Koshka
+            "vainglorious-044", // Catherine
+            "vainglorious-177", // Malene
+        ],
+    },
+    RollLock {
+        id: "vainglorious-165", // Roll Lock: Mid
+        lane: "Mid",
+        loser: "classicplus-019-3",         // Mid Loser
+        mobile_loser: "vainglorious-004-3", // Mid Mobile Loser
+        units: [
+            "vainglorious-013", // Ishtar
+            "vainglorious-154", // Petal
+            "vainglorious-018", // Celeste
+            "vainglorious-066", // Baron
+            "vainglorious-151", // Skaarf
+            "vainglorious-106", // Lyra
+        ],
+    },
+    RollLock {
+        id: "vainglorious-166", // Roll Lock: Support
+        lane: "Support",
+        loser: "classicplus-019-4",         // Support Loser
+        mobile_loser: "vainglorious-004-4", // Support Mobile Loser
+        units: [
+            "vainglorious-016", // Lance
+            "vainglorious-037", // Ardan
+            "vainglorious-061", // Churnwalker
+            "vainglorious-069", // Yates
+            "vainglorious-094", // Phinn
+            "vainglorious-152", // Lorelai
+        ],
+    },
+    RollLock {
+        id: "vainglorious-167", // Roll Lock: Bot
+        lane: "Bot",
+        loser: "classicplus-019-5",         // Bot Loser
+        mobile_loser: "vainglorious-004-5", // Bot Mobile Loser
+        units: [
+            "vainglorious-063", // Kestrel
+            "vainglorious-072", // Ringo
+            "vainglorious-073", // Baptiste
+            "vainglorious-084", // SAW
+            "vainglorious-054", // Viola
+            "vainglorious-067", // Vox
+        ],
+    },
+];
+
+/// R7779000: the Roll Lock whose Spell is `id`.
+pub fn roll_lock(id: &str) -> &'static RollLock {
+    ROLL_LOCKS
+        .iter()
+        .find(|lock| lock.id == id)
+        .unwrap_or_else(|| panic!("{id} is no Roll Lock (R7779000)"))
+}
+
+/// R7779000: "a Unit of Roll Lock: <lane>", its six named card by card; naming them reaches the held set
+/// (R1420).
+pub fn roll_lock_units(lock: &RollLock) -> CardQuery {
+    CardQuery {
+        def_id: Some(OneOrMany::Many(
+            lock.units.iter().map(|id| id.to_string()).collect(),
+        )),
+        ..CardQuery::default()
+    }
+}
+
+/// R7779000 (#173, #174): "a Roll Lock Unit", any of the five Roll Locks' thirty, one draw over them all.
+pub fn every_roll_lock_unit() -> CardQuery {
+    CardQuery {
+        def_id: Some(OneOrMany::Many(
+            ROLL_LOCKS
+                .iter()
+                .flat_map(|lock| lock.units.iter().map(|id| id.to_string()))
+                .collect(),
+        )),
+        ..CardQuery::default()
+    }
+}
+
+/// R7779005 (#176): the non-token Units printing Frenzy, from the sets that ship (R380, R1420).
+pub fn frenzy_units() -> CardQuery {
+    CardQuery {
+        type_: Some(OneOrMany::One(CardType::Unit)),
+        keywords: Some(vec![KeywordKind::Frenzy]),
+        ..CardQuery::default()
+    }
+}
+
+/// R7774002 (VG #136 Shoe Seller): the Boots, every non-token Item whose name holds "Boots", from the sets
+/// that ship (R380, R1420).
+pub fn boots() -> CardQuery {
+    CardQuery {
+        tags: Some(vec![Tag::Item]),
+        name_contains: Some(BOOTS_NAME.to_string()),
+        ..CardQuery::default()
+    }
+}
+
+/// R7774002: the word a Boots card's name holds.
+pub const BOOTS_NAME: &str = "Boots";
 
 /// R1881000: "Common or Rare".
 pub const COMMON_OR_RARE: [PrintedRarity; 2] = [PrintedRarity::Common, PrintedRarity::Rare];
@@ -200,6 +412,148 @@ pub fn resources_of(set: SetName, rarities: &[PrintedRarity]) -> Vec<String> {
             })
         })
         .collect()
+}
+
+/// R7768000: lower-cased.
+pub const SPELL_DAMAGE_WORDS: &str = "spell damage";
+
+/// R7768000: a damaging Spell (R1748001), or a card either face of which names Spell Damage.
+pub fn benefits_from_spell_damage(def: &CardDef) -> bool {
+    (def.type_ == CardType::Spell && def.deals_damage == Some(true))
+        || [&def.base, &def.radiant].into_iter().any(|face| {
+            face.text.to_lowercase().contains(SPELL_DAMAGE_WORDS)
+                || face
+                    .keywords
+                    .iter()
+                    .any(|keyword| keyword.kind() == KeywordKind::SpellDamage)
+        })
+}
+
+/// R7768001: prints Lucky or Crit, flips a coin, rolls a die, or its script rolls with luck (`LUCK_ROLLERS`).
+pub fn benefits_from_luck(def: &CardDef) -> bool {
+    jackioh_engine::catalog::rolls_dice_or_coins(def)
+        || [&def.base, &def.radiant].into_iter().any(|face| {
+            face.keywords
+                .iter()
+                .any(|keyword| keyword.kind() == KeywordKind::Crit)
+        })
+        || crate::LUCK_ROLLERS.binary_search(&def.id.as_str()).is_ok()
+}
+
+/// R7768000: the deckable cards `keep` passes, by `defId`; none matches nothing, as an empty `defId` would not.
+fn deckable_where(keep: fn(&CardDef) -> bool) -> CardQuery {
+    let ids: Vec<String> = jackioh_engine::catalog::registered_catalog()
+        .values()
+        .filter(|def| jackioh_engine::catalog::deckable(def) && keep(def))
+        .map(|def| def.id.clone())
+        .collect();
+    if ids.is_empty() {
+        return CardQuery {
+            any_of: Some(Vec::new()),
+            ..CardQuery::default()
+        };
+    }
+    CardQuery {
+        def_id: Some(OneOrMany::Many(ids)),
+        ..CardQuery::default()
+    }
+}
+
+/// R7768000 (VG #104, #201): "cards that benefit from Spell Damage".
+pub fn benefit_from_spell_damage() -> CardQuery {
+    deckable_where(benefits_from_spell_damage)
+}
+
+/// R7768001 (VG #105, #170, #202): "luck-based cards", wider than R1444's [`luck_based`].
+pub fn benefit_from_luck() -> CardQuery {
+    deckable_where(benefits_from_luck)
+}
+
+/// R7768003 (VG #217): changed in `FREQUENTLY_CHANGED_MIN` versions or more, with a past version to offer.
+pub fn changed_frequently(def: &CardDef) -> bool {
+    crate::patch_history::text_or_number_changes(&def.id) >= jackioh_engine::config::FREQUENTLY_CHANGED_MIN
+        && !jackioh_engine::catalog::past_ids_of(&def.id).is_empty()
+}
+
+/// R7768003: the cards that changed frequently.
+pub fn frequently_changed() -> CardQuery {
+    deckable_where(changed_frequently)
+}
+
+/// R7768003: `card`'s past versions alone (R3538002).
+pub fn past_versions_of(card: &str) -> CardQuery {
+    CardQuery {
+        def_id: Some(OneOrMany::One(card.to_string())),
+        past: Some(jackioh_engine::catalog::PastPool::Only),
+        ..CardQuery::default()
+    }
+}
+
+/// R7775000 (VG #141 to #144): the Treants, named card by card (no tag names them); naming the set reaches them
+/// while it is held (R1420).
+pub const TREANTS: [&str; 4] = [
+    "vainglorious-141",
+    "vainglorious-142",
+    "vainglorious-143",
+    "vainglorious-144",
+];
+
+/// R7775000 (VG #145 to #147, #192): the Treants, in §5 index order.
+pub fn treants() -> CardQuery {
+    CardQuery {
+        set: Some(OneOrMany::One(SetName::Vainglorious)),
+        def_id: Some(OneOrMany::Many(
+            TREANTS.iter().map(|id| (*id).to_string()).collect(),
+        )),
+        ..CardQuery::default()
+    }
+}
+
+/// R7775000: [`treants`]' ids, in §5 index order, for "each Treant".
+pub fn treant_ids() -> Vec<String> {
+    pool_ids(&treants())
+}
+
+/// R7781006 (VG #122 Questing Adventurer): the Quests, every non-token Field Spell tagged Quest of the sets
+/// that ship (R380, R1420).
+pub fn quests() -> CardQuery {
+    CardQuery {
+        type_: Some(OneOrMany::One(CardType::FieldSpell)),
+        tags: Some(vec![Tag::Quest]),
+        ..CardQuery::default()
+    }
+}
+
+/// R7781007 (VG #96 Hero's Journey): the non-token Disciples of `rarity`; naming the set reaches them whether
+/// or not it ships (R1420), as the Disciples are all Vainglorious.
+pub fn disciples_of(rarity: Rarity) -> CardQuery {
+    CardQuery {
+        set: Some(OneOrMany::One(SetName::Vainglorious)),
+        tags: Some(vec![Tag::Disciple]),
+        rarity: Some(OneOrMany::One(rarity)),
+        ..CardQuery::default()
+    }
+}
+
+/// Each a part of the Disciples' pool: Hero's Journey's two draws.
+const DISCIPLE_RARITIES: [Rarity; 2] = [Rarity::Epic, Rarity::Legendary];
+
+/// R7781007: the Heroic card `disciple` is Disciple of.
+pub fn heroic_of(disciple: &str) -> Option<&'static str> {
+    DISCIPLE_OF
+        .iter()
+        .find(|(_, id)| *id == disciple)
+        .map(|(heroic, _)| *heroic)
+}
+
+/// R7781012 (VG #96.1 The Last Hero's Static Lullaby): the "Elusive Terminus cards", every token tagged
+/// Terminus, from the sets that ship (R1420).
+pub fn terminus_tokens() -> CardQuery {
+    CardQuery {
+        tags: Some(vec![Tag::Terminus, Tag::Token]),
+        with_tokens: Some(true),
+        ..CardQuery::default()
+    }
 }
 
 /// A random pool `spec/CARDS.md` lists (#3804), which `cargo jackioh spec index` writes from this
@@ -234,6 +588,47 @@ pub const POOLS: &[NamedPool] = &[
         rule: "The Luck-based cards (R1444): every non-token card that prints Lucky on either face or whose text says \"Flip a coin\", read off the definition, from the sets that ship (R380, R1420).",
         call: "luck_based",
         parts: || whole(luck_based()),
+    },
+    NamedPool {
+        name: "benefit-from-spell-damage",
+        rule: "The cards that benefit from Spell Damage (R7768000): every non-token Spell that deals damage (R1748001) and every non-token card either face of which names Spell Damage, in its text or as its keyword, from the sets that ship (R380, R1420).",
+        call: "benefit_from_spell_damage",
+        parts: || whole(benefit_from_spell_damage()),
+    },
+    NamedPool {
+        name: "benefit-from-luck",
+        rule: "The cards that benefit from luck (R7768001): every non-token card either face of which prints Lucky or Crit, flips a coin or rolls a die, or whose script rolls with its card's luck, from the sets that ship (R380, R1420).",
+        call: "benefit_from_luck",
+        parts: || whole(benefit_from_luck()),
+    },
+    NamedPool {
+        name: "vainglorious-units",
+        rule: "The Vainglorious Units (R7783002): every non-token Unit of the Vainglorious set, whether or not it ships (R1420).",
+        call: "vainglorious_units",
+        parts: || whole(vainglorious_units()),
+    },
+    NamedPool {
+        name: "frequently-changed",
+        rule: "The cards that changed frequently (R7768003): every non-token card from the sets that ship whose shipped history changed its text or numbers in 3 versions or more and that has a past version that plays differently (R3538002).",
+        call: "frequently_changed",
+        parts: || whole(frequently_changed()),
+    },
+    NamedPool {
+        name: "quests",
+        rule: "The Quests (R7781006): every non-token Field Spell tagged Quest, from the sets that ship (R380, R1420).",
+        call: "quests",
+        parts: || whole(quests()),
+    },
+    NamedPool {
+        name: "disciples-by-rarity",
+        rule: "The Disciples by rarity (R7781007): every non-token Vainglorious card tagged Disciple of the rarity the text names, the pool naming its set (R1420).",
+        call: "disciples_of",
+        parts: || {
+            DISCIPLE_RARITIES
+                .iter()
+                .map(|rarity| (rarity.as_str(), query(&disciples_of(*rarity))))
+                .collect()
+        },
     },
     NamedPool {
         name: "embiggen",
@@ -283,6 +678,12 @@ pub const POOLS: &[NamedPool] = &[
         parts: || whole(terminus_cards()),
     },
     NamedPool {
+        name: "terminus-tokens",
+        rule: "The Terminus tokens (R7781012): every token tagged Terminus, from the sets that ship (R1420).",
+        call: "terminus_tokens",
+        parts: || whole(terminus_tokens()),
+    },
+    NamedPool {
         name: "call-to-chaos",
         rule: "The Call to Chaos editions (R3869001): every card tagged Call to Chaos, from the sets that ship (R380, R1420).",
         call: "call_to_chaos_editions",
@@ -299,6 +700,53 @@ pub const POOLS: &[NamedPool] = &[
         rule: "The Miners (R5680001): every non-token card tagged Miner, from the sets that ship (R380, R1420).",
         call: "miners",
         parts: || whole(miners()),
+    },
+    NamedPool {
+        name: "roll-lock-units",
+        rule: "Each Roll Lock's Units (R7779000): the six Vainglorious Units its text lists, named card by card, Top to Bot; \"a Roll Lock Unit\" is any of the thirty.",
+        call: "roll_lock_units",
+        parts: || {
+            ROLL_LOCKS
+                .iter()
+                .map(|lock| (lock.lane, query(&roll_lock_units(lock))))
+                .collect()
+        },
+    },
+    NamedPool {
+        name: "frenzy-units",
+        rule: "The Frenzy Units (R7779005): every non-token Unit printing Frenzy, from the sets that ship (R380, R1420).",
+        call: "frenzy_units",
+        parts: || whole(frenzy_units()),
+    },
+    NamedPool {
+        name: "traces",
+        rule: "The Traces (R7778003): the Trace-tagged cards of the Vainglorious set, VG #155 to #159, the pool naming its set (R1420).",
+        call: "traces",
+        parts: || whole(traces()),
+    },
+    NamedPool {
+        name: "boots",
+        rule: "The Boots (R7774002): every non-token Item whose name holds \"Boots\", from the sets that ship (R380, R1420).",
+        call: "boots",
+        parts: || whole(boots()),
+    },
+    NamedPool {
+        name: "heroic-cards",
+        rule: "The Heroic cards (R7782000): every non-token card tagged Heroic, from the sets that ship (R380, R1420).",
+        call: "heroic_cards",
+        parts: || whole(heroic_cards()),
+    },
+    NamedPool {
+        name: "disciples",
+        rule: "The Disciples (R7782000): every non-token card tagged Disciple, from the sets that ship (R380, R1420).",
+        call: "disciples",
+        parts: || whole(disciples()),
+    },
+    NamedPool {
+        name: "helpful-books",
+        rule: "The helpful Books (R7782007): every non-token Book Spell that deals no damage (R1748001), from the sets that ship (R380, R1420), less Classic #29 Book of Vital Kill and Classic+ #72 Book of Nerf.",
+        call: "helpful_books",
+        parts: || whole(helpful_books()),
     },
     NamedPool {
         name: "common-or-rare-stinkyscape-resources",
@@ -330,7 +778,34 @@ pub const POOLS: &[NamedPool] = &[
             )]
         },
     },
+    NamedPool {
+        name: "treants",
+        rule: "The Treants (R7775000): Vainglorious #141 Gold Treant, #142 Healing Treant, #143 Crystal Treant and #144 Weapon Treant, named card by card.",
+        call: "treants",
+        parts: || whole(treants()),
+    },
+    NamedPool {
+        name: "minions",
+        rule: "The Minions (R7776000): Vainglorious #180.1 to #180.4, each \"random Minion\" one weighted roll of `MINION_ODDS`, 40%, 40%, 15% and 5% from Stabby to Captain, net luck keeping the rarer.",
+        call: "roll_minion",
+        parts: || {
+            let catalog = jackioh_engine::catalog::registered_catalog();
+            vec![(
+                "",
+                MINION_ODDS
+                    .iter()
+                    .filter_map(|odds| catalog.get(odds.def_id))
+                    .collect(),
+            )]
+        },
+    },
 ];
+
+/// R7776000: one random Minion's id, a weighted roll of `MINION_ODDS` at net luck `lucky` (worst to best, so
+/// luck above 0 keeps the rarer; R960, R987).
+pub fn roll_minion(rng: &mut Rng, lucky: i32) -> String {
+    jackioh_engine::catalog::roll_weighted(rng, MINION_ODDS, lucky)
+}
 
 /// The backrow types, read as a set (SPEC §8 #51, #85/R61, R35): the engine's list.
 pub use jackioh_engine::catalog::BACKROW_TYPES;

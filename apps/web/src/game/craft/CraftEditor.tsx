@@ -160,6 +160,7 @@ export function CraftEditor(props: { pending: PendingPromptView; onAction: (body
   const suppressClick = useRef(false);
   const dragMoved = useRef(false);
   const dragStart = useRef<{ x: number; y: number; pointerId: number; payload: DragPayload } | null>(null);
+  const ghostRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     const query = sheetQuery();
@@ -249,6 +250,35 @@ export function CraftEditor(props: { pending: PendingPromptView; onAction: (body
   useEffect(() => {
     if (dragStart.current === null) return;
     const start = dragStart.current;
+    let raf: number | null = null;
+    let pendingPointer: { x: number; y: number } | null = null;
+
+    function flushFrame(): void {
+      raf = null;
+      const pointer = pendingPointer;
+      pendingPointer = null;
+      const ghost = ghostRef.current;
+      if (pointer === null || ghost === null) return;
+      ghost.style.translate = `${pointer.x}px ${pointer.y}px`;
+    }
+
+    function scheduleFrame(pointer: { x: number; y: number }): void {
+      pendingPointer = pointer;
+      if (raf !== null) return;
+      if (typeof window.requestAnimationFrame !== "function") {
+        flushFrame();
+        return;
+      }
+      raf = window.requestAnimationFrame(flushFrame);
+    }
+
+    function cancelFrame(): void {
+      if (raf === null) return;
+      if (typeof window.cancelAnimationFrame === "function") window.cancelAnimationFrame(raf);
+      raf = null;
+      pendingPointer = null;
+    }
+
     function forget(): void {
       window.removeEventListener("pointermove", onMove);
       window.removeEventListener("pointerup", onUp);
@@ -258,12 +288,15 @@ export function CraftEditor(props: { pending: PendingPromptView; onAction: (body
     function onMove(event: PointerEvent): void {
       if (event.pointerId !== start.pointerId) return;
       if (Math.abs(event.clientX - start.x) <= 8 && Math.abs(event.clientY - start.y) <= 8) return;
-      dragMoved.current = true;
-      setDrag((prev) =>
-        prev === null
-          ? null
-          : { payload: prev.payload, label: prev.label, x: event.clientX, y: event.clientY, moved: true },
-      );
+      const pointer = { x: event.clientX, y: event.clientY };
+      if (!dragMoved.current) {
+        dragMoved.current = true;
+        setDrag((prev) =>
+          prev === null ? null : { payload: prev.payload, label: prev.label, x: pointer.x, y: pointer.y, moved: true },
+        );
+        return;
+      }
+      scheduleFrame(pointer);
     }
     function onUp(event: PointerEvent): void {
       if (event.pointerId !== start.pointerId) return;
@@ -271,6 +304,7 @@ export function CraftEditor(props: { pending: PendingPromptView; onAction: (body
       const wasDrag = dragMoved.current;
       dragMoved.current = false;
       dragStart.current = null;
+      cancelFrame();
       setDrag(null);
       if (wasDrag) {
         suppressClick.current = true;
@@ -283,6 +317,7 @@ export function CraftEditor(props: { pending: PendingPromptView; onAction: (body
     function endWithoutDrop(): void {
       dragMoved.current = false;
       dragStart.current = null;
+      cancelFrame();
       setDrag(null);
       forget();
     }
@@ -298,6 +333,7 @@ export function CraftEditor(props: { pending: PendingPromptView; onAction: (body
     window.addEventListener("pointercancel", onCancel);
     window.addEventListener("blur", onBlur);
     return () => {
+      cancelFrame();
       forget();
     };
   });
@@ -742,7 +778,7 @@ export function CraftEditor(props: { pending: PendingPromptView; onAction: (body
           </button>
         </footer>
       </div>
-      {drag?.moved === true && <div className="craft-ghost" style={{ translate: `${drag.x}px ${drag.y}px` }}>{drag.label}</div>}
+      {drag?.moved === true && <div ref={ghostRef} className="craft-ghost" style={{ translate: `${drag.x}px ${drag.y}px` }}>{drag.label}</div>}
     </div>
   );
 }

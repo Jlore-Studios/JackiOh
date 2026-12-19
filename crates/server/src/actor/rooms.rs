@@ -729,6 +729,7 @@ pub(crate) async fn claim_and_start(
                 stake: None,
                 win_rates,
                 format,
+                automated: (false, false),
             },
         )
         .await

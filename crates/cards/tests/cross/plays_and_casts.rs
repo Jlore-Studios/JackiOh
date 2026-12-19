@@ -340,6 +340,35 @@ mod r210_the_tribute_a_play_pays {
     }
 }
 
+mod r449_a_replacing_card_is_announced_where_it_lands {
+    use super::*;
+
+    #[test]
+    fn r449_r210_a_replaced_tribute_play_is_announced_in_the_zone_it_lands_in() {
+        register_all();
+        let mut g = scenario(json!({
+            "p1": { "hand": [ROCK], "field": [{ "def": VANILLA, "lane": 2 }], "library": LIBRARY },
+            "p2": { "hand": [VANILLA], "library": LIBRARY },
+        }));
+        let fed = g.unit(P1, 2).expect("the tribute");
+        let turn = g.state().turn;
+        g.state_mut().players.p1.mods.push(PlayerModifier {
+            id: "m-r449".to_string(),
+            expiry: ModifierExpiry::ThisTurn { turn },
+            kind: ModifierKind::ReplacePlays { def_id: VANILLA.to_string(), radiant: false },
+        });
+        g.play(ROCK, json!({ "zone": 1, "tributes": [fed.id] }));
+        let lane_of = |kind: &str| {
+            g.last_events_of(kind)
+                .first()
+                .map(|event| serde_json::to_value(event).unwrap_or_default()["lane"].clone())
+        };
+        let announced = lane_of("cardAnnounced");
+        assert!(announced.is_some(), "the replacement is announced");
+        assert_eq!(announced, lane_of("summoned"), "and lands where it was announced");
+    }
+}
+
 mod r217_a_draw_a_cast_makes_continues_its_chain {
     use super::*;
 

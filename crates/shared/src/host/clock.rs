@@ -552,6 +552,7 @@ impl MatchClock {
             | TimerKey::BotEmote { .. }
             | TimerKey::BotLongTurn { .. }
             | TimerKey::BotLeaves { .. }
+            | TimerKey::BotPace { .. }
             | TimerKey::DuosMulligan
             | TimerKey::DuosRound
             | TimerKey::DuosPrompt { .. }

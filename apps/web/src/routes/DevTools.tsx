@@ -453,7 +453,6 @@ export default function DevTools({ token }: { token: string }): ReactElement {
         </Section>
 
         <Section section="danger" title={t("Danger zone")} status={status}>
-          <p className="dev-tools__note">{t("Each clear asks once before it runs.")}</p>
           {asking === null ? (
             <div className="dev-tools__row">
               {DEV_CLEAR_PARTS.map((part) => (

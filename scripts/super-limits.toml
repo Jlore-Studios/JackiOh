@@ -21,8 +21,9 @@
 # r6079000_the_days_fuzz_fits_its_shards_and_minutes_at_todays_pool fails the pull request whose
 # cards outgrow it. At 1,370 cards a shard of 4 played 5,343 seeds plain and handicapped and 500 Duos
 # seeds in 50 to 66 minutes on some runners and ran past its 90 on others (run 49638390402, #5865). A
-# shard of 5 plays 4,275 and 400: 81 minutes by the tool's estimate.
-fuzz = 5
+# shard of 5 plays 4,275 and 400: 81 minutes by the tool's estimate. At 1,498 cards a shard of 5 played
+# 4,674 and 400, and two of the five ran past 90 minutes (run 50201007390, #7926): a shard of 6.
+fuzz = 6
 # `ai gates (k/K)`: `jackioh gate --full --shard k/K`, held together by `gate merge`. 3 to 5 minutes
 # a shard (run 48093893129).
 gate-shard = 4

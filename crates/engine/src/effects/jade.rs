@@ -4,12 +4,15 @@
 
 use serde::{Deserialize, Serialize};
 
-use crate::config::{JADE_ASCEND_AT, JADE_BEAUTY_AT, JADE_BEAUTY_DEF_ID};
+use crate::config::{JADE_ASCEND_AT, JADE_BEAUTY_AT, JADE_BEAUTY_DEF_ID, JADE_BECOME_AT};
+use crate::effects::delay::allure_arriving;
 use crate::effects::radiant::{RadiantTarget, set_radiant};
-use crate::effects::summon::{SummonArgs, summon};
+use crate::effects::summon::{FillBoardArgs, SummonArgs, fill_board, summon};
 use crate::effects::targets::{PlayerSpec, player_of};
-use crate::script::Effect;
-use crate::wire::{GameEvent, Row};
+use crate::resolve::{HookOptions, make_context};
+use crate::script::{Effect, EngineSink};
+use crate::state::find_instance;
+use crate::wire::{GameEvent, Row, opponent_of};
 use crate::zones::{card_at, slots_of, standing_units_of};
 
 /// `addJade`'s argument (whose: default the controller, MD-C2).
@@ -35,6 +38,13 @@ pub fn add_jade(args: AddJadeArgs) -> Effect {
         ctx.sink
             .events
             .push(GameEvent::JadeChanged { player, value: after });
+        // R7769005: Jade is a resource other than mana.
+        crate::market_auras::report_gain(
+            &mut ctx.sink,
+            player,
+            crate::wire::GainedResource::Jade,
+            args.amount,
+        );
         // MD-C3: 5, then 10, in one add.
         if before < JADE_BEAUTY_AT && JADE_BEAUTY_AT <= after {
             let beauty = summon(SummonArgs {
@@ -71,5 +81,49 @@ pub fn add_jade(args: AddJadeArgs) -> Effect {
                 }
             }
         }
+        // R8190007: at 100, a Jade Beauty, and a row of Radiant ones.
+        if before < JADE_BECOME_AT && JADE_BECOME_AT <= after {
+            ctx.sink.state.players[player].jade_beauty = Some(true);
+            let fill = fill_board(FillBoardArgs {
+                def_id: JADE_BEAUTY_DEF_ID.to_string(),
+                player: args.player,
+                radiant: Some(true),
+                stats_override: None,
+                armor_override: None,
+                row: None,
+                side: None,
+                radiant_for: None,
+                chinese: None,
+                brittle: None,
+            });
+            (fill.apply)(ctx);
+        }
     })
+}
+
+/// R8190007: whether `player` has become a Jade Beauty.
+pub fn is_jade_beauty(state: &crate::state::GameState, player: crate::wire::PlayerId) -> bool {
+    state.players[player].jade_beauty == Some(true)
+}
+
+/// R8190007: an enemy Unit arriving under a Jade Beauty is Allured (R963).
+pub fn allure_on_arrival(sink: &mut EngineSink<'_>, id: &str) {
+    let Some(card) = find_instance(sink.state, id) else {
+        return;
+    };
+    let allurer = opponent_of(card.controller);
+    if !is_jade_beauty(sink.state, allurer) {
+        return;
+    }
+    let unit = card.id.clone();
+    let mut ctx = make_context(
+        sink,
+        None,
+        HookOptions {
+            controller: Some(allurer),
+            ..HookOptions::default()
+        },
+    );
+    ctx.def_id = Some(JADE_BEAUTY_DEF_ID.to_string());
+    allure_arriving(&mut ctx, allurer, &unit);
 }

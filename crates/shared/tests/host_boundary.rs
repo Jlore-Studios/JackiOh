@@ -36,6 +36,7 @@ fn setup() -> DuelSetup {
         clocks: initial_clocks(NOW),
         bots: PerPlayer::new(None, None),
         bot_moved_turn: PerPlayer::new(None, None),
+        automated: PerPlayer::new(false, false),
     }
 }
 

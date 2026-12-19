@@ -13,14 +13,23 @@ writes `…-2.json`, `…-3.json` and on when the name is taken.
 
 | Field | Holds |
 | --- | --- |
-| `kind` | `plain`, `handicapped`, `run-start` or `coop`. |
-| `seed` | Which game of its kind. A `plain` game is golden seed `PERF_SEED_FIRST`–`PERF_SEED_LAST` and a `handicapped` one golden seed `PERF_HANDICAP_SEED_FIRST`–`PERF_HANDICAP_SEED_LAST`, whose seed names its game's, policy's and mulligan order's streams as `spec_for_seed` names them (`jackioh-fuzz-<seed>`, `jackioh-fuzz-handicap-<seed>`). The `coop` game is `PERF_COOP_SEED`, which names its streams (`perf-duos-<seed>`). The `run-start` game is `PERF_RUN_START_SEED`, a label: its streams are `perf-run-start`'s own. |
+| `kind` | `plain`, `handicapped`, `run-start`, `coop`, `dealt`, `last-boards`, `glitch-boards` or `format`. |
+| `seed` | Which game of its kind. A `plain` game is golden seed `PERF_SEED_FIRST`–`PERF_SEED_LAST` and a `handicapped` one golden seed `PERF_HANDICAP_SEED_FIRST`–`PERF_HANDICAP_SEED_LAST`, whose seed names its game's, policy's and mulligan order's streams as `spec_for_seed` names them (`jackioh-fuzz-<seed>`, `jackioh-fuzz-handicap-<seed>`). The `coop` game is `PERF_COOP_SEED`, which names its streams (`perf-duos-<seed>`). The four shapes the fuzz gate plays beyond those (§10.7, #8182) are plain golden seeds from `PERF_SHAPE_SEED_FIRST` on, which name their streams as a `plain` game's do: `dealt` is the first, `last-boards` the second, `glitch-boards` the third, then one `format` game per `Format::ALL` entry, in its order, so a `format` record's seed is its format's slot (a new format has no record until `perf --pin` deals one). The `run-start` game is `PERF_RUN_START_SEED`, a label: its streams are `perf-run-start`'s own. |
 | `catalogVersion` | What `cargo jackioh catalog-version` printed the day it was pinned; a version in `crates/cards/patches/patches.json`. |
 | `decks` | Every kind but `coop`: p1's deck then p2's. |
 | `duosDecks` | `coop` alone: the four seats' decks, `a1`, `a2`, `b1` and `b2`. |
 | `handicaps` | `handicapped` and `run-start` alone: each handicapped seat's handicap (R180). |
 | `deckMarks` | `run-start` alone: each seat's deck marks (R2702000). |
+| `dealt` | `dealt` alone: the seats dealt straight into play (R433). |
+| `lastBoards` | `last-boards` alone: each seat's manufactured last board (R417), drawn from the live board pool the day it was pinned and kept literally. |
+| `glitchBoards` | `glitch-boards` alone: the two manufactured Glitch boards (R678), kept literally. |
+| `format` | `format` alone: the format the game is played in (R6369000); it must be the one at the record's seed's slot of `Format::ALL`. |
 | `retired` | Optional: which ids left the catalog, and in which patch. |
+
+The four shape records deal as `golden record --start dealt|last-boards|glitch-boards` and `--format <format>` do, from the gate's own
+`GameSetup` and the shipped pools (R1420), with no `--core`, so a format game draws its decks from the live format pools. They are
+plain-seeded 1v1 games with no handicap, played and folded like a `plain` game with their start inputs (the fold's replay carries
+them), and their heaviest states join the corpus in one group (`--json`'s `corpus.shapes`).
 
 Only a kind's own fields may be present, and each of them must be. The corpus plays exactly the games the `PERF_*` constants name,
 each from its one live record: a game with no live record, a second live record of one game, and a live record of a game no constant

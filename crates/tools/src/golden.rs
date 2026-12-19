@@ -831,7 +831,7 @@ impl Start {
 /// Seed k's game set up as `start` says, from the gate's own `GameSetup` and the given (shipped, R1420) pools;
 /// `forced` is how many cards `--force` puts first, which a Run start sizes its decks to keep whole. A plain
 /// start in no format is `spec_for_seed_from`'s game exactly.
-fn spec_for_start_from(
+pub(crate) fn spec_for_start_from(
     k: u32,
     start: Start,
     forced: usize,

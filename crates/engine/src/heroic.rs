@@ -26,6 +26,29 @@ pub struct MightyTerms {
     /// With `letters`: "you or your opponent".
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub either_player: Option<bool>,
+    /// R7760030: Books its controller played this game.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub books: Option<i32>,
+    /// R7760030: played by Flashback, from its graveyard.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub flashback: Option<bool>,
+    /// R7760030: while its controller's deck is empty.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub empty_deck: Option<bool>,
+    /// R7760030: always.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub always: Option<bool>,
+}
+
+impl MightyTerms {
+    /// R7760010, R7760030: terms that open the Mighty play in a hand.
+    pub fn open_in_hand(&self) -> bool {
+        self.unlucky.is_some()
+            || self.letters.is_some()
+            || self.books.is_some()
+            || self.empty_deck.is_some()
+            || self.always.is_some()
+    }
 }
 
 /// R5865401, R5865403: a Heroic card's progress in hand, then the options it resolved with.
@@ -199,6 +222,7 @@ pub fn has_mighty_terms(state: &GameState, card: &CardInstance) -> bool {
 }
 
 const MIGHTY_UNLUCKY_KEY: &str = "unlucky";
+const MIGHTY_BOOKS_KEY: &str = "books";
 const MIGHTY_TRIBUTE_KEY: &str = "tribute";
 
 /// R5865754: the Unlucky count its terms ask, moved as tunes moved its `unlucky`.
@@ -208,15 +232,41 @@ pub fn mighty_unlucky_needed(state: &GameState, card: &CardInstance) -> Option<i
         .map(|flag| declared_or(state, card, MIGHTY_UNLUCKY_KEY, flag))
 }
 
-/// R5865401: whether its terms leave the Mighty play open now (none: open).
+/// R5865401: whether its terms leave the Mighty play open now (none: open); R7782008 for a marked one.
 pub fn mighty_open(state: &GameState, card: &CardInstance) -> bool {
     let Some(terms) = mighty_terms(state, card) else {
         return true;
     };
     let memory = card.heroic.as_ref();
+    if card.zone.z() == crate::wire::ZoneName::Hand && memory.and_then(|memory| memory.mighty) == Some(true) {
+        return true;
+    }
     let seen = memory.and_then(|memory| memory.unlucky).unwrap_or(0);
     let spelled = memory.and_then(|memory| memory.spelled) == Some(true);
-    mighty_unlucky_needed(state, card).is_none_or(|need| seen >= need) && (terms.letters.is_none() || spelled)
+    if terms.always == Some(true) {
+        return true;
+    }
+    mighty_unlucky_needed(state, card).is_none_or(|need| seen >= need)
+        && (terms.letters.is_none() || spelled)
+        && mighty_books_needed(state, card).is_none_or(|need| books_played(state, card.controller) >= need)
+        && (terms.empty_deck != Some(true) || state.players[card.controller].library.is_empty())
+        && (terms.flashback != Some(true) || matches!(card.zone, crate::wire::Zone::Graveyard { .. }))
+}
+
+/// R7760030: the Books its terms ask, tuned as `books`.
+pub fn mighty_books_needed(state: &GameState, card: &CardInstance) -> Option<i32> {
+    mighty_terms(state, card)?
+        .books
+        .map(|flag| declared_or(state, card, MIGHTY_BOOKS_KEY, flag))
+}
+
+/// R7760030: the Books `player` played this game.
+pub fn books_played(state: &GameState, player: PlayerId) -> i32 {
+    state.players[player]
+        .game_log
+        .as_ref()
+        .and_then(|log| log.played_by_tag.get(&crate::wire::Tag::Book).copied())
+        .unwrap_or(0)
 }
 
 /// R5865400: the Tribute a Mighty-stamped card adds, else 0; R5865754: tuned `tribute`.
@@ -356,8 +406,9 @@ pub fn heroic_view(state: &GameState, card: &CardInstance, viewer: PlayerId) -> 
         view.discards_hand = terms.discard_hand.filter(|discards| *discards);
         view.unlucky = terms.unlucky.map(|_| memory.unlucky.unwrap_or(0));
         view.unlucky_needed = mighty_unlucky_needed(state, card);
-        view.letters = terms.letters;
-        view.unlocked = (terms.unlucky.is_some() || view.letters.is_some())
+        view.letters = terms.letters.clone();
+        view.unlocked = terms
+            .open_in_hand()
             .then(|| mighty_open(state, card))
             .filter(|open| *open);
     }

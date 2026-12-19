@@ -80,6 +80,11 @@ src/practice/claim.test.ts`, after `sh scripts/build-wasm.sh`) and commits it wi
   reads `inconclusive: true` below `SCREEN_MIN_DECIDED` live forks. `--save <path>` (R4607000)
   appends each finished deal to the file as soon as it is done, and a rerun of the same command
   plays only the deals still missing; the deal screen takes it too, for its own deals.
+- `cargo jackioh duos-compare --before <file> --after <file>` is the Duos screen (R8199000,
+  `improve.md`): each file one `gate --duos` run's stdout over the same `--games` seeds, the
+  candidate AI team's edge over the control deal by deal with its 95% interval, the decided split
+  and the diverged count, then `verdict: keep`, `drop` or `inconclusive` on the deal screen's keep
+  rule. A change confined to the Duos co-op team takes it as its one screen.
 - `cargo jackioh agent` is this build's AI speaking JSON lines on stdin and stdout (`info`,
   `decide`, `miss`, `quit`; SURFACE §14.1). `bin:<path>` spawns `<path> agent`. The referee holds the true
   state and sends each agent only `redact(state, seat)` (R185). Below full skill a `bin:` seat's missed
@@ -117,8 +122,8 @@ The numbers of `gather.yml` that set how many games a version gets (R6019000, R6
 
 | Number | Now | What it buys |
 |---|---|---|
-| `GATHER_FILE_GAMES` | 50 | The games a file holds. A file is written once all its games have finished. At the deadline a part starts no new file and plays out the ones it began (R6019001), so the size sets how far past the deadline it plays, a few minutes, and not what it discards. When `timeout` stopped the tool mid-file (R6019000), the deadline discarded 1.75% of the games from 12-10 to 12-14. It costs nothing else: the files are filed a day at a time, whatever their size (R5363000). |
-| `part:` (the matrix) | five | The runners playing side by side, about 2,500 games each in a run. Ten would double the games and hold five more of the organization's hosted jobs for most of the day; `GATHER_STRIDE` leaves each of ten parts 10,000 game numbers, more than a part plays. |
+| `GATHER_FILE_GAMES` | 50 | The games a file holds. A file is written once all its games have finished. At the deadline a part starts no new file and plays out the ones it began (R6019001), so the size sets how far past the deadline it plays, a few minutes, and not what it discards. When `timeout` stopped the tool mid-file (R6019000), the deadline discarded 1.75% of the games from 12-10 to 12-14; with the tool stopping itself, none of 121,900 in the 16 runs from 12-14 to 12-17. It costs nothing else: the files are filed a day at a time, whatever their size (R5363000). |
+| `part:` (the matrix) | five | The runners playing side by side, about 2,500 games each in a run. Ten would double the games and hold five more of the organization's hosted jobs for most of the day; `GATHER_STRIDE` leaves each of ten parts 10,000 game numbers, more than a part plays. Five is the owners' call (#6019 step 4, 2026-12-18): the gather ledger's counts did not call for ten. |
 | `GATHER_HOURS` | 5 | How long a part plays. GitHub stops a job at six hours, and the build and the upload take the rest, so it has no room to grow. |
 | `GATHER_STOP_GRACE_MINUTES` | 20 | How long past the deadline `timeout` lets a part play out its last files before it stops the tool (R6019001). Only a stuck game reaches it. |
 

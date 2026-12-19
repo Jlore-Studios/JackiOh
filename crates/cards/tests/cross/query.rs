@@ -5,7 +5,9 @@ use jackioh_cards::query::{CardQuery, TRAP_TYPES, query_cost};
 use jackioh_cards::{CATALOG, card_def_by_index};
 use jackioh_engine::catalog::set_is_open;
 use jackioh_engine::testkit::{json_as, register_catalog, with_pool_shift};
-use jackioh_engine::{CardCost, CardDef, CardDefs, CardType, GLITCH_DEF_ID, Rarity, SetName, Tag};
+use jackioh_engine::{
+    CardCost, CardDef, CardDefs, CardType, GLITCH_DEF_ID, RULE_MADE_DEF_IDS, Rarity, SetName, Tag,
+};
 use serde_json::{Value, json};
 
 fn q(literal: Value) -> CardQuery {
@@ -46,11 +48,11 @@ fn landed(wanted: &[&str]) -> Vec<String> {
     wanted.iter().filter(|id| CATALOG.get(**id).is_some()).map(|id| (*id).to_string()).collect()
 }
 
-/// Every token of the sets that ship, all but Glitch, which is in no pool (R674, R1420).
+/// Every token of the sets that ship but the rule-made ones (R674, R8190008, R1420).
 fn token_ids() -> Vec<String> {
     CATALOG
         .values()
-        .filter(|def| def.token && def.id != GLITCH_DEF_ID && set_is_open(def.set))
+        .filter(|def| def.token && !RULE_MADE_DEF_IDS.contains(&def.id.as_str()) && set_is_open(def.set))
         .map(|def| def.id.clone())
         .collect()
 }
@@ -903,9 +905,9 @@ mod r382_the_fruit_pool_holds_the_five_grapes_a_pool_that_takes_every_token_take
     fn r382_classic_plus_23_dropshipping_s_pool_takes_every_card_and_every_token_of_every_set_but_itself() {
         register();
         let every = ids_of_defs(pool("classicplus-023", &q(json!({ "withTokens": true }))));
-        // R674: Glitch is the one token no pool takes, R1857001's Dormant Starship the one card; R1420: unshipped sets none.
+        // R674, R8190008, R1857001: no pool takes a rule-made id; R1420: unshipped sets none.
         let open = CATALOG.values().filter(|def| set_is_open(def.set)).count();
-        assert_eq!(every.len(), open - 3);
+        assert_eq!(every.len(), open - 1 - RULE_MADE_DEF_IDS.len());
         assert!(!every.contains(&"classicplus-023".to_string()));
         assert!(!every.contains(&GLITCH_DEF_ID.to_string()));
         assert!(!every.contains(&"stinkyscape-t-dormant-starship".to_string()));
@@ -1235,5 +1237,38 @@ mod r5680001_the_miner_pool_reads_the_tag {
         let expected: Vec<&str> = SHIPPED_MINERS.iter().chain(SPP_MINERS.iter()).copied().collect();
         assert_eq!(pool, strings(&expected));
         assert!(!pool.contains(&MINERAL_LAUNCHER.to_string()));
+    }
+}
+
+/// R7778003: the Traces pool is VG #155 to #159, read off the tag and the set, though the set has not shipped.
+mod r7778003_the_traces_pool {
+    use super::*;
+    use jackioh_cards::query::traces;
+
+    const TRACES: [&str; 5] =
+        ["vainglorious-155", "vainglorious-156", "vainglorious-157", "vainglorious-158", "vainglorious-159"];
+
+    #[test]
+    fn r7778003_the_pool_is_the_five_traces_in_index_order() {
+        register();
+        assert_eq!(ids_of_defs(query(&traces())), strings(&TRACES));
+    }
+}
+
+/// R7774002 (VG #136 Shoe Seller): the Boots pool is the Items whose name holds "Boots", Boots on the Ground
+/// (no Item) left out; the set held, it opens under its preview.
+mod r7774002_the_boots_pool_is_the_items_named_boots {
+    use super::*;
+    use jackioh_cards::query::boots;
+    use jackioh_engine::testkit::preview_sets;
+
+    const BOOTS: [&str; 3] = ["vainglorious-015", "vainglorious-134", "vainglorious-135"];
+
+    #[test]
+    fn r7774002_sprint_travel_and_journey_boots() {
+        register();
+        let _held = preview_sets(&[SetName::Vainglorious]);
+        let found = ids_of_defs(query(&boots()));
+        assert_eq!(found, BOOTS.map(str::to_string).to_vec());
     }
 }

@@ -43,6 +43,7 @@ export type { CraftEffect } from "./generated/CraftEffect.ts";
 export type { CraftFrame } from "./generated/CraftFrame.ts";
 export type { CraftHat } from "./generated/CraftHat.ts";
 export type { CraftHatKind } from "./generated/CraftHatKind.ts";
+export type { CraftItemKind } from "./generated/CraftItemKind.ts";
 export type { CraftKeyword } from "./generated/CraftKeyword.ts";
 export type { CraftMode } from "./generated/CraftMode.ts";
 export type { CraftOffer } from "./generated/CraftOffer.ts";
@@ -216,6 +217,8 @@ export const GAME_EVENT_TYPES = [
   "evolved",
   // Issue #1838's Trade (R1838001).
   "traded",
+  // #7760's Disenchant: a hand card put into its owner's graveyard by its Disenchant (R7760020).
+  "disenchanted",
   // Issue #1840's Credits (R1840005); its Resources are hand cards since #2250 (R2250000).
   "marketCreditsChanged",
   // Issue #1853's Marketplace: a card bought, a card sold from the hand (R1853003, R1861000).
@@ -242,8 +245,12 @@ export const GAME_EVENT_TYPES = [
   // #5865's Heroic option keys and Unlucky outcomes, markers (R5865403, R5865402).
   "heroicOption",
   "unlucky",
+  // R7781009: a crit roll settled, a marker.
+  "critRolled",
   // R5865990: a pile moved lane.
   "unitMoved",
+  // R7769005: a resource other than mana gained, a watcher's cue.
+  "resourceGained",
 ] as const satisfies readonly GameEventType[];
 
 /**

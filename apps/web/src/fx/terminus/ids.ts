@@ -47,5 +47,8 @@ export const FELINORS_VS_HUMANS_TERMINUS_IDS: readonly string[] = ["felinorsvshu
 /** #5689: the Stinkyscape++ set's Terminus card, #39 Coda Aeterna, with no set piece of its own yet (shipped, R5677000). */
 export const STINKYSCAPE_PLUS_PLUS_TERMINUS_IDS: readonly string[] = ["stinkyscapeplusplus-039"];
 
+/** R7758000: the held Vainglorious set's Terminus token, #96.2 Heir of the Last Light, with no set piece of its own yet. */
+export const VAINGLORIOUS_TERMINUS_IDS: readonly string[] = ["vainglorious-096-2"];
+
 /** The cards that owe their caster a turn, whose opening plays their follow-up (Event Horizon's, Last Word's). */
 export const TURN_FOLLOWS: ReadonlySet<string> = new Set([EVENT_HORIZON, LAST_WORD]);

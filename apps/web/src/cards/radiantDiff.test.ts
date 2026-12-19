@@ -109,8 +109,8 @@ describe("R277 the word diff", () => {
       return radiant !== base && radiantMarks(base, radiant).length === 0;
     }).map((card) => card.id);
     // Faces with no marks: Core #55 Lava Golem's is its base text less the drawback, a pure deletion by design (its
-    // doubled stats carry its marks, R277), as are Classic #60 Pile On's and Classic+ #5 Guy Att's, the brief's own
-    // Radiant texts (docs/classic-sets.md, B6, B7), and Classic+ #34 Memory Leak's (less "Choose one."); Classic #28
+    // doubled stats carry its marks, R277), as is Classic+ #5 Guy Att's, the brief's own
+    // Radiant text (docs/classic-sets.md, B7), Classic #60 Pile On's was one (B6) until issue #7203's "(2) less" marked it, and Classic+ #34 Memory Leak's (less "Choose one."); Classic #28
     // Second Wind's was one (less "exile", issue #3951) until issue #4440's "+2 mana per turn" marked it. The designer's own:
     // Meditative #89 Jlarna's (less the end-of-turn Tribute, R1225), #22.1 Fortify Mind's (R862), #47 饕餮's (less
     // "then Freeze this.", issue #3996), Classic #29 Book of Vital Kill's, Meditative+ #11, #12 and #13's Living potions (less the Tribute they
@@ -132,12 +132,12 @@ describe("R277 the word diff", () => {
     // and the reprints #143, #161 and #186 (less the copy's Brittle, as their originals); #115 Chaos Vending
     // Machine's was one (less "Pay (2) to") until issue #5700's "Radiant" marked it. The held Vainglorious (§8.16, #5865)
     // adds two of the designer's: #4.1 Top Mobile Loser's (less "Legendary and") and #63 Kestrel's (less "Cry: Gain" and
-    // "for a turn.", so its Evasive lasts).
+    // "for a turn.", so its Evasive lasts), and the complete list's (R7758000) #129 and #130 ARAMs' (less Unlucky 2), #138 Big
+    // Haul's (less Temporary 1) and #142 to #144 Treants' (less "Can be played on either side" and "for your opponent").
     expect(silent).toEqual([
       "core-055",
       "core-079",
       "classic-029",
-      "classic-060",
       "classicplus-005",
       "classicplus-034",
       "meditative-022-1",
@@ -162,6 +162,12 @@ describe("R277 the word diff", () => {
       "felinorsvshumans-186",
       "vainglorious-004-1",
       "vainglorious-063",
+      "vainglorious-129",
+      "vainglorious-130",
+      "vainglorious-138",
+      "vainglorious-142",
+      "vainglorious-143",
+      "vainglorious-144",
       "infiniteassault-036",
       "infiniteassault-086",
       "infiniteassault-094",

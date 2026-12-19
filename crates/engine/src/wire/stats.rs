@@ -180,6 +180,11 @@ pub struct SeatSummary {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(skip))]
     pub swing_turns: Option<Vec<SwingTurn>>,
+    /// R7769024 (VG #98 ICE): the card packs it opened in game, as its final state holds them, which the server
+    /// grants after a ranked win (R7769025); not in TS.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(skip))]
+    pub opened_packs: Option<Vec<crate::card_pack::OpenedPack>>,
 }
 
 /// R2089000: a Created card's use (id, turn §2.5, Radiant then R1147000), or R4279000's effect cast or
@@ -3988,6 +3993,14 @@ fn seat_summary(value: Option<&Value>, at: &str) -> Result<SeatSummary, EngineEr
                     .map_err(|_| EngineError::new(format!("{at}.swingTurns is not a list of turn rows")))?,
             ),
         },
+        // R7769024: the packs its seat opened, read defensively as the rest.
+        opened_packs: match record.get("openedPacks") {
+            None | Some(Value::Null) => None,
+            Some(value) => Some(
+                serde_json::from_value::<Vec<crate::card_pack::OpenedPack>>(value.clone())
+                    .map_err(|_| EngineError::new(format!("{at}.openedPacks is not a list of packs")))?,
+            ),
+        },
     };
     if let Some(Value::Array(turns)) = record.get("playedTurns") {
         let mut out: Vec<i32> = Vec::with_capacity(turns.len());
@@ -4148,6 +4161,7 @@ mod tests {
             created_unused_sources: None,
             picks: None,
             swing_turns: None,
+            opened_packs: None,
         }
     }
 
@@ -5382,6 +5396,7 @@ mod tests {
                 created_unused_sources: None,
                 picks: None,
                 swing_turns: None,
+                opened_packs: None,
             }
         }
 

@@ -22,7 +22,10 @@ use crate::economy::cosmetic_pack::{
 };
 use crate::economy::ledger::{AccountCounters, CardCopies, Cause, Counter, InventoryItem, LedgerGrant};
 use crate::economy::math::PityCounters;
-use crate::economy::roll::{Holdings, OpeningLog, PackKind, PoolCard, Slot, SlotGrant, roll_opening};
+use crate::economy::roll::{
+    Holdings, OpeningLog, PackKind, PoolCard, Slot, SlotGrant, credit_known_slots, roll_opening,
+};
+use jackioh_engine::wire::PrintedRarity;
 
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq)]
 #[cfg_attr(
@@ -166,6 +169,103 @@ fn unlocked(owned: &IndexMap<String, i64>, granted: impl Iterator<Item = String>
     })
 }
 
+/// Each slot's cosmetic grants (R1661001, R3015003).
+fn slot_cosmetics(registry: &[Cosmetic], slots: &[Slot]) -> Vec<LedgerGrant> {
+    let mut grants = Vec::new();
+    for slot in slots {
+        if let SlotGrant::Cosmetic {
+            cosmetic_id, below, ..
+        } = &slot.grant
+        {
+            let for_account = registry
+                .iter()
+                .any(|cosmetic| cosmetic.id == *cosmetic_id && !cosmetic.kind.is_per_card());
+            for cosmetic_id in below.iter().chain([cosmetic_id]) {
+                grants.push(LedgerGrant::Cosmetic {
+                    card_id: (!for_account).then(|| slot.card_id.clone()),
+                    cosmetic_id: cosmetic_id.clone(),
+                });
+            }
+        }
+    }
+    grants
+}
+
+/// R7769025: a game pack's slot as the engine recorded it.
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct GameSlot {
+    pub card_id: String,
+    pub rarity: PrintedRarity,
+}
+
+/// R7769025: a game pack credit's `ref`, which replays it.
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct GamePackLog {
+    pub match_id: String,
+    pub seed: String,
+    pub slots: Vec<GameSlot>,
+    pub draws: u32,
+}
+
+/// R7769025: what a game's packs credit their winning opener.
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct GamePackCredit {
+    pub slots: Vec<Slot>,
+    pub bars: BarsSettled,
+    pub grants: Vec<LedgerGrant>,
+    pub log: GamePackLog,
+}
+
+/// R7769025, R7769026 (VG #98 ICE): a ranked winner's game pack slots credited as an opening's, no pack spent
+/// and no pity read or moved; `None` with no slot.
+pub fn credit_game_packs(
+    records: &PackRecords,
+    registry: &[Cosmetic],
+    match_id: &str,
+    known: &[GameSlot],
+    seed: &str,
+) -> Option<GamePackCredit> {
+    if known.is_empty() {
+        return None;
+    }
+    let holdings = Holdings {
+        owned: records.owned.clone(),
+        cosmetics: records.cosmetics.cards.clone(),
+        account_cosmetics: records.cosmetics.account.clone(),
+        pity: PityCounters::default(),
+    };
+    let pairs: Vec<(String, PrintedRarity)> = known
+        .iter()
+        .map(|slot| (slot.card_id.clone(), slot.rarity))
+        .collect();
+    let (slots, draws) = credit_known_slots(&pairs, &holdings, registry, seed);
+    let mut grants: Vec<LedgerGrant> = Vec::new();
+    grants.extend(unlocked(
+        &records.owned,
+        slots
+            .iter()
+            .filter(|slot| slot.grant == SlotGrant::Card)
+            .map(|slot| slot.card_id.clone()),
+    ));
+    grants.extend(slot_cosmetics(registry, &slots));
+    let (bars, settled) = settle_bars(&records.counters, slot_bar_points(&slots));
+    grants.extend(settled);
+    Some(GamePackCredit {
+        slots,
+        bars,
+        grants,
+        log: GamePackLog {
+            match_id: match_id.to_string(),
+            seed: seed.to_string(),
+            slots: known.to_vec(),
+            draws,
+        },
+    })
+}
+
 /// §14.3: opens one unopened pack: the roll is [`roll_opening`] from `seed` over `records`' holdings. No pack
 /// held or an empty pool is a refusal. An account cosmetic (the global roll's, R1661001) is on no card.
 pub fn open_card_pack(
@@ -206,24 +306,7 @@ pub fn open_card_pack(
             .filter(|slot| slot.grant == SlotGrant::Card)
             .map(|slot| slot.card_id.clone()),
     ));
-    for slot in &opening.slots {
-        if let SlotGrant::Cosmetic {
-            cosmetic_id, below, ..
-        } = &slot.grant
-        {
-            let for_account = inputs
-                .registry
-                .iter()
-                .any(|cosmetic| cosmetic.id == *cosmetic_id && !cosmetic.kind.is_per_card());
-            // R3015003: an out-of-order pull's lower levels first.
-            for cosmetic_id in below.iter().chain([cosmetic_id]) {
-                grants.push(LedgerGrant::Cosmetic {
-                    card_id: (!for_account).then(|| slot.card_id.clone()),
-                    cosmetic_id: cosmetic_id.clone(),
-                });
-            }
-        }
-    }
+    grants.extend(slot_cosmetics(&inputs.registry, &opening.slots));
     let pity = records.counters.pity;
     for (counter, before, after) in [
         (Counter::PityEpic, pity.epic, opening.pity.epic),

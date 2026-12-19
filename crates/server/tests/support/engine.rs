@@ -12,14 +12,16 @@ use std::time::Duration;
 
 use indexmap::IndexMap;
 use jackioh_engine::config::{DECK_SIZE, HERO_HEALTH};
-use jackioh_engine::effects::{add_to_hand, choose_mode, flee, lose_health};
+use jackioh_engine::effects::{
+    OpenCardPackArgs, add_to_hand, choose_mode, flee, lose_health, open_card_pack,
+};
 use jackioh_engine::game_over::end_game;
 use jackioh_engine::prelude::json_as;
 use jackioh_engine::script::Effect;
 use jackioh_engine::state::validate_deck;
 use jackioh_engine::testkit::{register_catalog, register_scripts};
 use jackioh_engine::win_rates::win_rate_leader;
-use jackioh_engine::wire::{GameEvent, GameOverReason, GlitchOutcome, Winner};
+use jackioh_engine::wire::{GameEvent, GameOverReason, GlitchOutcome, SetName, Winner};
 use jackioh_engine::{
     Action, ActionBody, CardDef, CardDefs, CardScripts, CreateGameOptions, GameState, Hook, Phase, PlayerId,
     Script, StaticFlags, begin_game, create_game, hook, mulligan_owed, reduce,
@@ -36,6 +38,14 @@ pub const TEST_MUTUAL_LETHAL: &str = "test-mutual-lethal";
 pub const TEST_GLITCH_SWAP: &str = "test-glitch-swap";
 pub const TEST_GLITCH_VOID: &str = "test-glitch-void";
 pub const TEST_FLEE: &str = "test-flee";
+/// R7769025 (VG #98 ICE): a Quickdraw Spell that opens a pack of `TEST_PACK_SET` and then wins (or, the loss
+/// one, loses) the game, so a ranked result folds with the opener's pack on its seat.
+pub const TEST_PACK_WIN: &str = "test-pack-win";
+pub const TEST_PACK_LOSS: &str = "test-pack-loss";
+/// R7769025: the test pack's set, which no real card is in, and its two cards.
+pub const TEST_PACK_SET: SetName = SetName::BossX;
+pub const TEST_PACK_COMMON: &str = "test-pack-common";
+pub const TEST_PACK_RARE: &str = "test-pack-rare";
 
 /// Panicking scripted cards (R1253000).
 pub const TEST_PANICS: &str = "test-panics";
@@ -102,6 +112,24 @@ pub fn test_card_defs() -> Vec<CardDef> {
         glitches + 2,
         "Quickdraw. Escape the universe and win the game; your opponent draws.",
     ));
+    let packs = glitches + 3;
+    defs.push(test_def(TEST_PACK_WIN, packs, "Quickdraw. Open a card pack. Your opponent loses the game."));
+    defs.push(test_def(TEST_PACK_LOSS, packs + 1, "Quickdraw. Open a card pack. You lose the game."));
+    for (offset, id, rarity) in [(2, TEST_PACK_COMMON, "Common"), (3, TEST_PACK_RARE, "Rare")] {
+        defs.push(json_as(json!({
+            "id": id,
+            "index": (packs + offset).to_string(),
+            "name": format!("{id} (server tests)"),
+            "set": TEST_PACK_SET.as_str(),
+            "type": "Unit",
+            "tags": [],
+            "rarity": rarity,
+            "token": false,
+            "cost": 0,
+            "base": { "attack": 1, "health": 1, "keywords": [], "text": "" },
+            "radiant": { "attack": 1, "health": 1, "keywords": [], "text": "" },
+        })));
+    }
     defs
 }
 
@@ -196,6 +224,24 @@ fn test_card_scripts() -> Vec<(String, Script)> {
     }
     scripts.push((TEST_GLITCH_SWAP.to_string(), glitch_script(GlitchOutcome::Swap)));
     scripts.push((TEST_GLITCH_VOID.to_string(), glitch_script(GlitchOutcome::Void)));
+    for (id, loser) in [(TEST_PACK_WIN, "enemy"), (TEST_PACK_LOSS, "self")] {
+        scripts.push((
+            id.to_string(),
+            Script {
+                static_flags: quickdraw(),
+                cry: Some(hook(move |_ctx| {
+                    vec![
+                        open_card_pack(OpenCardPackArgs { set: TEST_PACK_SET, pity_bump: None }),
+                        lose_health(json_as(json!({ "player": loser, "amount": lethal }))),
+                    ]
+                })),
+                ..Script::default()
+            },
+        ));
+    }
+    for id in [TEST_PACK_COMMON, TEST_PACK_RARE] {
+        scripts.push((id.to_string(), Script::default()));
+    }
     scripts.push((
         TEST_FLEE.to_string(),
         Script {

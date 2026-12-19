@@ -2271,6 +2271,7 @@ mod host_body_tests {
                 }),
             ),
             bot_moved_turn: PerPlayer::new(None, None),
+            automated: PerPlayer::new(false, false),
         }
     }
 

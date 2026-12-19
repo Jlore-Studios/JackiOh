@@ -215,8 +215,8 @@ pub const RUN_TIERS: [Handicap; RUN_ACTS * (RUN_ACT_TIERS + 1)] = [
 /// the one before, each stronger than that tier's `RUN_TIERS` row. Tier 1's is tier 2's (#4154); both open
 /// with a whole hand (R4159000); tiers 1 to 3 cap at 4 mana (R6828000).
 pub const RUN_ELITE_TIERS: [(usize, Handicap); RUN_ACTS * RUN_ACT_TIERS] = [
-    (1, tier_row(4, 0, 0, DRAW_EVERY_TURN, 19)),
-    (2, tier_row(4, 0, 0, DRAW_EVERY_TURN, 19)),
+    (1, tier_row(4, 0, 0, DRAW_EVERY_TURN, 20)),
+    (2, tier_row(4, 0, 0, DRAW_EVERY_TURN, 20)),
     (3, tier_row(4, 0, 0, DRAW_EVERY_TURN, 20)),
     (4, tier_row(4, 0, 0, DRAW_EVERY_TURN, 22)),
     (6, tier_row(4, 0, 0, DRAW_EVERY_TURN, 24)),
@@ -360,11 +360,17 @@ pub const ASSAULT_BASE_HANDICAP: Handicap = AI_DIFFICULTY.easy;
 pub const ASSAULT_HERO_HEALTH: (i32, i32) = (20, 1);
 /// IA2: a Commander level's hero health, `(base, per level)`; a strawman. 5 a level since #4783
 /// (R4583000), 40 at base since the release (R4597002), with `ASSAULT_COMMANDER_UPGRADES`; 6 a level
-/// since #5156 (R5156001).
-pub const ASSAULT_COMMANDER_HEALTH: (i32, i32) = (40, 6);
+/// since #5156 (R5156001), 12 since Pile On's (6) re-dealt the band's day decks (R7203034).
+pub const ASSAULT_COMMANDER_HEALTH: (i32, i32) = (40, 12);
+/// IA2: the Common slots each Commander level adds to the deck, kept by every later level (R7203034); with
+/// Bigger Dataset's most, level 20's deck is `LIBRARY_CAP`.
+pub const ASSAULT_COMMANDER_DECK_GROWTH: i32 = 5;
 /// IA2: the upgrades a Commander level takes after its card step; a strawman. 2 since the release
 /// (#4597, R4597002).
 pub const ASSAULT_COMMANDER_UPGRADES: usize = 2;
+/// IA6: the cards a Commander level's fight draws each turn beyond its level's handicap (R7867008): 1 since
+/// Balance V re-dealt the band's day decks, where its health no longer decided level 20.
+pub const ASSAULT_COMMANDER_EXTRA_DRAWS: i32 = 1;
 /// IA2: cards fewer in the opening draw on the first levels; a strawman.
 pub const ASSAULT_FEWER_OPENING: i32 = 1;
 /// IA2: the last level dealing fewer opening cards; a strawman.

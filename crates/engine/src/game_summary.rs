@@ -868,6 +868,7 @@ fn read(reading: &mut Reading, events: &[GameEvent], before: &GameState, after: 
                 }
             }
             GameEvent::Discarded { instance_id, .. }
+            | GameEvent::Disenchanted { instance_id, .. }
             | GameEvent::Exiled { instance_id, .. }
             | GameEvent::Bounced { instance_id, .. }
             | GameEvent::EnteredGraveyard { instance_id, .. } => {
@@ -940,6 +941,8 @@ fn seat_summary(reading: &Reading, deck: Vec<String>, player: PlayerId) -> SeatS
         picks: listed(&reading.picks[player]),
         // R4552000: written by `jackioh_ai::attach_swing_turns`.
         swing_turns: None,
+        // R7769024: set from the final state by `summarize_game_with`.
+        opened_packs: None,
     }
 }
 
@@ -1058,6 +1061,11 @@ pub fn summarize_game_with(
     });
 
     let outcome = state.result?;
+    // R7769024: each seat's packs as the final state holds them.
+    let seat = |player: PlayerId, deck: Vec<String>| SeatSummary {
+        opened_packs: state.players[player].opened_packs.clone(),
+        ..reader.seat(player, deck)
+    };
     Some(GameSummary {
         // §2.1: Player 1 first, even if no turn began.
         first: reader.reading.first.unwrap_or(PLAYER_IDS[0]),
@@ -1065,8 +1073,8 @@ pub fn summarize_game_with(
         reason: outcome.reason,
         turns: state.turn,
         seats: PerPlayer::new(
-            reader.seat(PlayerId::P1, input.decks.0.clone()),
-            reader.seat(PlayerId::P2, input.decks.1.clone()),
+            seat(PlayerId::P1, input.decks.0.clone()),
+            seat(PlayerId::P2, input.decks.1.clone()),
         ),
     })
 }

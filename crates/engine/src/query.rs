@@ -497,7 +497,19 @@ pub fn lucky_on(state: &GameState, card: &CardInstance) -> i32 {
     let keywords = crate::layers::card_keywords(state, card);
     let lucky = crate::tuning::numbered_sum(&keywords, KeywordKind::Lucky).unwrap_or(0);
     let unlucky = crate::tuning::numbered_sum(&keywords, KeywordKind::Unlucky).unwrap_or(0);
-    lucky - unlucky
+    lucky - unlucky + player_lucky_of(state, card.controller)
+}
+
+/// R7783000: the Lucky the player's modifiers give their cards.
+pub fn player_lucky_of(state: &GameState, player: PlayerId) -> i32 {
+    state.players[player]
+        .mods
+        .iter()
+        .map(|modifier| match modifier.kind {
+            crate::state::ModifierKind::PlayerLucky { amount } => amount,
+            _ => 0,
+        })
+        .sum()
 }
 
 /// R5865312 (VG #80.5): whether the player has infinite luck for the game.
@@ -1272,6 +1284,35 @@ fn forecast_attack(
         return (forecast, deaths);
     };
     let theirs = unit_view(state, defender);
+    // R7771002: VG #209's fight by rank comes first; a loser that falls to it ends the attack.
+    if let crate::ranks::FightCall::Loser(loser) = crate::ranks::fight_call(state, attacker, defender) {
+        let view = if loser == attacker.id { &mine } else { &theirs };
+        if !has_keyword(&view.keywords, KeywordKind::Indestructible) {
+            let deaths = settle_deaths(
+                state,
+                &[Reached {
+                    id: loser,
+                    dealt: 0,
+                    destroyed: true,
+                    exiled: false,
+                }],
+            );
+            let forecast = AttackForecast {
+                attacker_id: String::new(),
+                target_id: String::new(),
+                dealt: 0,
+                taken: 0,
+                kills: deaths.goes(&defender.id),
+                survives: !deaths.goes(&attacker.id),
+                pops: false,
+                attacker_size,
+                target_size: theirs.attack + theirs.health,
+                splash: Vec::new(),
+                overflow: None,
+            };
+            return (forecast, deaths);
+        }
+    }
     let bonus = crate::combat::attack_mod_for(state, attacker, defender);
     let hit = (mine.attack + bonus.attack) * crate::combat::lane_multiplier_for(state, attacker, defender);
     let hit = hit + crate::damage::strike_raise(state, attacker, hit);

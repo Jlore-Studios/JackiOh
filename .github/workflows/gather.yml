@@ -109,7 +109,9 @@ jobs:
     strategy:
       fail-fast: false
       # Five parts side by side, the gather lane's five runners (two from #3740 to 2026-11-26). Each
-      # plays its own fifth of the run's GATHER_STRIDE game numbers.
+      # plays its own fifth of the run's GATHER_STRIDE game numbers. Five, not ten (the owners' call
+      # on #6019 step 4, 2026-12-18): the gather ledger's counts did not call for ten
+      # (training/README.md).
       matrix:
         part: [1, 2, 3, 4, 5]
     steps:

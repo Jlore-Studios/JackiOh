@@ -53,6 +53,7 @@ pub fn quest_goal_of(quest: &QuestDef) -> i32 {
         | QuestGoal::UnitsMadeRadiant { count, .. }
         | QuestGoal::UnitsDied { count, .. }
         | QuestGoal::CardsStolen { count }
+        | QuestGoal::Disenchants { count }
         | QuestGoal::DifferentCostsInTurn { count } => *count,
         QuestGoal::DamageToEnemies { amount } => *amount,
         QuestGoal::UnitTotals { total } => *total,
@@ -566,18 +567,24 @@ fn complete_open_on(sink: &mut EngineSink<'_>, card_id: &str) {
     }
 }
 
-/// R1854001 (Stinkyscape #6 Tylannt): `player`'s face-up Quest-tagged quest cards, in lane order.
-pub(crate) fn complete_quests_of(sink: &mut EngineSink<'_>, player: PlayerId) {
-    let cards: Vec<String> = quest_cards_in_order(sink.state)
+/// R1854001 (Stinkyscape #6 Tylannt): `player`'s face-up Quest-tagged quest cards acting on the field, in
+/// lane order: the Quests `player` is on (R7867000).
+pub fn quests_of(state: &GameState, player: PlayerId) -> Vec<String> {
+    quest_cards_in_order(state)
         .into_iter()
         .filter(|card| {
             card.controller == player
-                && crate::zones::acts_on_field(sink.state, card)
-                && !crate::preview::is_face_down(sink.state, card)
-                && crate::query::tags_of(sink.state, card).contains(&Tag::Quest)
+                && crate::zones::acts_on_field(state, card)
+                && !crate::preview::is_face_down(state, card)
+                && crate::query::tags_of(state, card).contains(&Tag::Quest)
         })
         .map(|card| card.id)
-        .collect();
+        .collect()
+}
+
+/// R1854001: each of `quests_of(player)` completes what it has open.
+pub(crate) fn complete_quests_of(sink: &mut EngineSink<'_>, player: PlayerId) {
+    let cards = quests_of(sink.state, player);
     for id in cards {
         complete_open_on(sink, &id);
     }
@@ -705,6 +712,7 @@ fn credit_of(
                 player, unspent_mana, ..
             },
         ) => i32::from(*player == me && *unspent_mana >= *mana),
+        (QuestGoal::Disenchants { .. }, GameEvent::Disenchanted { player, .. }) => i32::from(*player == me),
         (QuestGoal::CardsExiled { .. }, GameEvent::Exiled { def_id, .. }) => {
             i32::from(entered_exile(state, def_id))
         }
@@ -789,7 +797,7 @@ fn credit_of(
 }
 
 /// The events counted goals read.
-const COUNTED_EVENTS: [GameEventType; 7] = [
+const COUNTED_EVENTS: [GameEventType; 8] = [
     GameEventType::Drawn,
     GameEventType::Destroyed,
     GameEventType::TurnEnded,
@@ -797,6 +805,8 @@ const COUNTED_EVENTS: [GameEventType; 7] = [
     GameEventType::Damage,
     GameEventType::RadiantSet,
     GameEventType::CardPlayed,
+    // R7783006.
+    GameEventType::Disenchanted,
 ];
 
 /// R1854002: a play's cost joins `differentCostsInTurn` quests; `Some(progress)` if moved.

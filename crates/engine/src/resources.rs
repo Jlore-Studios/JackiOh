@@ -181,15 +181,18 @@ pub fn sell_price(state: &GameState, rng: &mut Rng, card: &CardInstance) -> i32 
 
 /// R1840005: reported by the public `marketCreditsChanged`; a gain of 0 or less does nothing, so Credits stay
 /// absent until gained.
+/// R7769000: raised first by the player's Credits bonus, rounded down; R7769005: then reported as a gain.
 pub fn add_market_credits(sink: &mut EngineSink<'_>, player: PlayerId, amount: i32) {
     if amount <= 0 {
         return;
     }
+    let amount = crate::market_auras::boosted_credits(sink.state, player, amount);
     crate::marketplace::open_marketplace(sink);
     let value = sink.state.players[player].market_credits.unwrap_or(0) + amount;
     sink.state.players[player].market_credits = Some(value);
     sink.events
         .push(GameEvent::MarketCreditsChanged { player, value });
+    crate::market_auras::report_gain(sink, player, crate::wire::GainedResource::Credits, amount);
 }
 
 /// R1853003: a price the Marketplace checked they hold.
@@ -201,11 +204,14 @@ pub fn spend_market_credits(sink: &mut EngineSink<'_>, player: PlayerId, amount:
 }
 
 /// R1840000, R2250000: opens the Marketplace first; hidden as any gain (R97), burned by a full hand (R4).
+/// R7769005: one that reaches the hand is a Resource gained.
 pub fn gain_resource(sink: &mut EngineSink<'_>, player: PlayerId, def_id: &str, radiant: bool) {
     crate::marketplace::open_marketplace(sink);
     let mut card = new_instance(&mut *sink.state, def_id, player, Zone::Hand { player });
     card.radiant = radiant;
-    let _ = crate::draw::add_to_hand(sink, &mut card);
+    if crate::draw::add_to_hand(sink, &mut card) == crate::draw::AddToHandOutcome::Hand {
+        crate::market_auras::report_gain(sink, player, crate::wire::GainedResource::Resource, 1);
+    }
 }
 
 /// R2250000, R2250001: its definition carries `resource`. R3548002: a Warhero Token is one too, though

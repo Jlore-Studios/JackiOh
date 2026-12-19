@@ -114,6 +114,20 @@ async fn r4039000_a_bad_before_or_limit_is_400() {
             api(&app, "GET", &format!("/api/notifications?{query}"), &ana.token, Value::Null).await;
         assert_eq!(status, 400, "{query}: {body}");
     }
+    for query in ["before=abc", "before=0"] {
+        let (status, body) =
+            api(&app, "GET", &format!("/api/notifications?{query}"), &ana.token, Value::Null).await;
+        assert_eq!(status, 400, "{query}: {body}");
+        assert_eq!(
+            body["error"]["message"],
+            json!("\"before\" must be a notification's id"),
+            "{query}: {body}"
+        );
+        assert!(
+            !body["error"]["message"].as_str().unwrap_or_default().contains("9223372036854775807"),
+            "{query}: {body}"
+        );
+    }
     for body in [json!({ "upTo": 0 }), json!({ "upTo": "3" }), json!({ "upTo": -1 }), json!({ "upTo": 1.5 })]
     {
         let (status, answer) = api(&app, "POST", "/api/notifications/read", &ana.token, body.clone()).await;

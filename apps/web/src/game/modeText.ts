@@ -310,11 +310,27 @@ export const MODE_TEXT: Readonly<Record<string, Readonly<Record<string, ModeText
     "Mimicked The Hollow": { label: "Mimicked The Hollow", detail: "Add a Radiant Mimicked The Hollow to your hand." },
     "Mimicked Bloodreaver": { label: "Mimicked Bloodreaver", detail: "Add a Radiant Mimicked Bloodreaver to your hand." },
   },
+  // VG #127 Silvernail: the enemy row its tripwire crosses.
+  "vainglorious-127": {
+    "unit zones": { label: "Unit zones", detail: "Stretch a tripwire across the enemy unit zones." },
+    "backrow zones": { label: "Backrow zones", detail: "Stretch a tripwire across the enemy backrow zones." },
+  },
   // S+ #132 Great Paperclip Theory II: its base face's paths, which since issue #5347 (R5347004) a coin takes
   // and a replay of the versions before still chooses (`script_kept_5347`).
   "stinkyscapeplus-132": {
     α: { label: "α", detail: "Add a Dagger to your hand. The first time you play each Automa-α cost card, add the next cost one to your hand." },
     β: { label: "β", detail: "Add a Flare to your hand. The first time you play each Automa-β cost card, add the next cost one to your hand." },
+  },  "vainglorious-191": {
+    None: { label: "None", detail: "Lose no Health: Armor 3; its Activate casts Rupture Cascade or Halcyon Missiles." },
+    "40%": { label: "40%", detail: "Lose 40% of your hero's Health: 4/10, Armor 4; its Activate casts both." },
+    "80%": { label: "80%", detail: "Lose 80% of your hero's Health: 6/14, Immune to Spells, Armor 6; its Activate casts both." },
+    All: { label: "All", detail: "Lose all of your hero's Health: 8/20, Immune to Spells, Armor 8; its Activate casts both, twice a turn." },
+    "Rupture Cascade": { label: "Rupture Cascade", detail: "Cast Rupture Cascade." },
+    "Halcyon Missiles": { label: "Halcyon Missiles", detail: "Cast Halcyon Missiles." },
+  },
+  "vainglorious-216": {
+    mine: { label: "Scout Mine", detail: "Summon a Scout Mine." },
+    trap: { label: "Scout Trap", detail: "Summon a Scout Trap." },
   },
 };
 
@@ -453,6 +469,17 @@ export const RADIANT_MODE_TEXT: Readonly<Record<string, Readonly<Record<string, 
     "Secure System": { label: "Secure System", detail: "Add a Radiant Secure System to your hand." },
     "Unsecure System": { label: "Unsecure System", detail: "Add a Radiant Unsecure System to your hand." },
     "Wild System": { label: "Wild System", detail: "Add a Radiant Wild System to your hand." },
+  },  "vainglorious-191": {
+    None: { label: "None", detail: "Lose no Health: Armor 6; its Activate casts a Radiant Rupture Cascade or a Radiant Halcyon Missiles." },
+    "40%": { label: "40%", detail: "Lose 40% of your hero's Health: 8/20, Armor 8; its Activate casts both, Radiant." },
+    "80%": { label: "80%", detail: "Lose 80% of your hero's Health: 12/28, Immune to Spells, Armor 12; its Activate casts both, Radiant." },
+    All: { label: "All", detail: "Lose all of your hero's Health: 16/40, Immune to Spells, Armor 16; its Activate casts both, Radiant, twice a turn." },
+    "Rupture Cascade": { label: "Rupture Cascade", detail: "Cast a Radiant Rupture Cascade." },
+    "Halcyon Missiles": { label: "Halcyon Missiles", detail: "Cast a Radiant Halcyon Missiles." },
+  },
+  "vainglorious-216": {
+    mine: { label: "Scout Mine", detail: "Summon a Radiant Scout Mine." },
+    trap: { label: "Scout Trap", detail: "Summon a Radiant Scout Trap." },
   },
 };
 

@@ -11,7 +11,7 @@
 // switch asks the phone's leave once where it asks (settings/controls.tsx), and it stays on the device too.
 
 import { useSyncExternalStore } from "react";
-import { parseStoredJson, setStored } from "../net/storage.ts";
+import { getStoredRaw, parseStoredJson, setStored } from "../net/storage.ts";
 import { isRecord } from "../wire/json.ts";
 
 export type BoardNamesOption = "artFirst" | "always" | "never";
@@ -141,15 +141,6 @@ function onStorage(event: StorageEvent): void {
   notify();
 }
 
-/** What storage holds under the key: `null` when empty, `undefined` when storage is unusable. */
-function readRaw(): string | null | undefined {
-  try {
-    return window.localStorage.getItem(CARD_SETTINGS_KEY);
-  } catch {
-    return undefined;
-  }
-}
-
 /** Parsed settings with every missing or mistyped key taken from the defaults. */
 function parse(raw: string): CardSettings {
   return parseStoredJson(raw, pickSettings, () => CARD_SETTINGS_DEFAULTS);
@@ -169,7 +160,7 @@ function pickSettings(record: Record<string, unknown>): CardSettings {
 }
 
 export function readCardSettings(): CardSettings {
-  const raw = readRaw();
+  const raw = getStoredRaw(CARD_SETTINGS_KEY);
   if (fallback !== null) {
     if (raw === undefined || raw === fallback.raw) return fallback.value;
     fallback = null;
@@ -187,7 +178,7 @@ export function writeCardSettings(patch: Partial<CardSettings>): CardSettings {
   if (isBoardNamesOption(patch.boardNames)) {
     next.boardNames = patch.boardNames;
   }
-  fallback = setStored(CARD_SETTINGS_KEY, JSON.stringify(next)) ? null : { value: next, raw: readRaw() };
+  fallback = setStored(CARD_SETTINGS_KEY, JSON.stringify(next)) ? null : { value: next, raw: getStoredRaw(CARD_SETTINGS_KEY) };
   notify();
   return next;
 }

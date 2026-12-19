@@ -6,7 +6,7 @@
 // Never call `t()` at module scope: it would freeze the language the module loaded in.
 
 import { useSyncExternalStore } from "react";
-import { getStored, removeStored, setStored } from "../net/storage.ts";
+import { getStored, getStoredRaw, removeStored, setStored } from "../net/storage.ts";
 
 export type PluralEntry = Partial<Record<Intl.LDMLPluralRule, string>> & { other: string };
 
@@ -313,11 +313,14 @@ function setSettled(next: boolean): void {
 
 /** Once per boot, before the first render (main.tsx): one more boot on this device's language. With storage unavailable it never settles, so the button is never lost (R1916000). */
 export function countLocaleVisit(): void {
-  let visits: number;
-  try {
-    visits = parseVisits(window.localStorage.getItem(LOCALE_VISITS_STORAGE_KEY)) + 1;
-    window.localStorage.setItem(LOCALE_VISITS_STORAGE_KEY, String(visits));
-  } catch {
+  const raw = getStoredRaw(LOCALE_VISITS_STORAGE_KEY);
+  // `undefined` is storage that cannot be read: counting from nothing would start the count over.
+  if (raw === undefined) {
+    setSettled(false);
+    return;
+  }
+  const visits = parseVisits(raw) + 1;
+  if (!setStored(LOCALE_VISITS_STORAGE_KEY, String(visits))) {
     setSettled(false);
     return;
   }

@@ -273,6 +273,8 @@ mod r278_the_catalog_s_tags_and_the_seed_s_tag_check {
             "Utility-Item",
             "Consumable-Item",
             "Heroic",
+            // R7760010
+            "Disciple",
         ];
         let at = |wanted: &str| {
             Tag::ALL
@@ -285,6 +287,23 @@ mod r278_the_catalog_s_tags_and_the_seed_s_tag_check {
         }
         assert_eq!(Tag::ALL.last(), Some(&Tag::Token));
         check_tags(&[entry_tagged(&names)]).expect("the seed admits the Vainglorious tags");
+    }
+
+    /// R7758000: the complete list's four tags sit after Heroic, Token still last, with no migration.
+    #[test]
+    fn r7758000_the_engine_names_the_complete_lists_tags_after_heroic_and_the_seed_admits_them() {
+        let names = ["Disciple", "Minion", "Trace", "Roll-Lock"];
+        let at = |wanted: &str| {
+            Tag::ALL
+                .iter()
+                .position(|tag| tag.as_str() == wanted)
+                .unwrap_or_else(|| panic!("the engine names {wanted}"))
+        };
+        for (offset, name) in names.iter().enumerate() {
+            assert_eq!(at(name), at("Heroic") + 1 + offset, "{name}");
+        }
+        assert_eq!(Tag::ALL.last(), Some(&Tag::Token));
+        check_tags(&[entry_tagged(&names)]).expect("the seed admits the complete list's tags");
     }
 }
 

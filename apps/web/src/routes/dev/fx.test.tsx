@@ -90,8 +90,13 @@ describe("R2784000 #2792 the /dev/fx gallery and sub-look", () => {
     // #5689: the held Stinkyscape++ set's 33 (its 45 entries less the 12 that are `none`): 1255.
     // R5720000: Meditative+ #1.6 Stasis Field's cast mend: 1256.
     // R6510004, R6510008: the Deaths of S++ #6.1 Tiny Spacemine and FvH #82.1 Weakened Shrinking Felinor: 1258.
-    // #5865: the held Vainglorious set's 100 (its 117 entries less the 17 that are `none`): 1358.
-    expect(cards).toHaveLength(1358);
+    // #5865: the held Vainglorious set's 217 (its 266 entries less the 49 that are `none`): 1475.
+    // #8010: Minion Captain, Armory, Ghostwing, Vain Golem and The Forgotten leave `none`: 1480.
+    // R8190006: Meditative #39.6 Cosmic Jade's cast: 1481.
+    // #8008: P2's Phinn to Crystal Treant, eight of whose ten rows (all but 094 and 132) now play FX: 1489.
+    // #8009: P2's seven rows that draw (Weapon Treant, Gold Miner, Lorelai, Rona, Joule, Malene, Minion
+    // Miner; the other three are `none`): 1496.
+    expect(cards).toHaveLength(1496);
     expect(cards).toContain("classic-071");
     // Playing a motif and a card's entry draws without throwing, whatever is picked.
     fireEvent.change(screen.getByTestId(fxGalleryTestid.motif), { target: { value: "lance" } });
@@ -439,8 +444,8 @@ describe("R2784000 #2792 the /dev/fx gallery and sub-look", () => {
     const intensity = FX_INTENSITY_SCALE.normal;
     const sets = [...FX_CARD_TABLE].filter(([defId, entry]) => defId.startsWith("meditative") && entry.kind !== "none");
     // R3405001: six of Meditative's signatures were `none`. R5720000: Meditative+ #1.6 Stasis Field joins
-    // Meditative+'s.
-    expect(sets).toHaveLength(122 + 30);
+    // Meditative+'s. R8190006: Meditative #39.6 Cosmic Jade joins Meditative's.
+    expect(sets).toHaveLength(123 + 30);
     expect(galleryCards().filter((card) => card.defId.startsWith("meditative")).map((card) => card.defId)).toEqual(sets.map(([defId]) => defId));
     for (const [defId, entry] of sets) {
       const play = galleryPlayOf(defId, entry);

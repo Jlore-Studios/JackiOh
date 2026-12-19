@@ -171,6 +171,7 @@ fn on_resolution(ctx: &mut EffectContext<'_>, event: &GameEvent) -> Vec<Effect> 
                 def_id: def_id.to_string(),
                 radiant,
                 keep: BALLAD_NOTES,
+                instance_id: None,
             }));
         }
     }
