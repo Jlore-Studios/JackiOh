@@ -15571,9 +15571,31 @@ mod r7860000_bot_standing {
         );
     }
 
+    async fn r7860022_a_lapse_clears_its_hours_counts_alone_in_both_stores(harness: &StoreHarness) {
+        let row = |hour_start| BotHourCountsRow {
+            token_id: TOKEN.to_string(),
+            hour_start,
+            refusals: 4,
+            queue_churn: 2,
+        };
+        q!(harness, bot_hour_counts_add(&row(0)));
+        q!(harness, bot_hour_counts_add(&row(3_600_000)));
+        q!(harness, bot_hour_counts_clear(TOKEN, 3_600_000));
+        let cleared = q!(harness, bot_hour_counts_get(TOKEN, 3_600_000));
+        assert_eq!((cleared.refusals, cleared.queue_churn), (0, 0), "{}", harness.name);
+        assert_eq!(
+            q!(harness, bot_hour_counts_get(TOKEN, 0)),
+            row(0),
+            "{}: another hour stays",
+            harness.name
+        );
+        q!(harness, bot_hour_counts_clear(TOKEN, 3_600_000));
+    }
+
     both_stores!(
         r7860000_conduct_rows_window_and_objection_read_the_same_in_both_stores,
         r7860012_a_tokens_standing_and_the_moderation_list_read_the_same_in_both_stores,
-        r7860010_hour_counts_add_up_in_both_stores
+        r7860010_hour_counts_add_up_in_both_stores,
+        r7860022_a_lapse_clears_its_hours_counts_alone_in_both_stores
     );
 }
