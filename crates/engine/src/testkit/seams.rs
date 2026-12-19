@@ -388,6 +388,8 @@ pub struct RunStream {
     pub spans: Vec<RunSpan>,
     pub marks: Vec<DestroyMark>,
     pub allowances: Vec<AttackAllowance>,
+    /// The places of `cardPlayed` events that were casts (R70), for I31.
+    pub casts: Vec<usize>,
 }
 
 impl RunStream {
@@ -398,6 +400,7 @@ impl RunStream {
             spans: Vec::new(),
             marks: Vec::new(),
             allowances: Vec::new(),
+            casts: Vec::new(),
         }
     }
 
@@ -414,6 +417,12 @@ impl RunStream {
 
     pub fn with_allowances(mut self, allowances: &[AttackAllowance]) -> RunStream {
         self.allowances.extend(allowances.iter().cloned());
+        self
+    }
+
+    /// The `cardPlayed` events at `casts` were casts.
+    pub fn with_casts(mut self, casts: &[usize]) -> RunStream {
+        self.casts.extend(casts.iter().copied());
         self
     }
 
@@ -483,6 +492,8 @@ pub struct RunLog {
     pub spans: Vec<RunSpan>,
     pub marks: Vec<DestroyMark>,
     pub allowances: Vec<AttackAllowance>,
+    /// The places of `cardPlayed` events that were casts (R70), not plays.
+    pub casts: Vec<usize>,
 }
 
 impl RunLog {
@@ -543,6 +554,7 @@ struct OpenStream {
     spans: Vec<RunSpan>,
     marks: Vec<DestroyMark>,
     allowances: Vec<AttackAllowance>,
+    casts: Vec<usize>,
     child: Option<Nested>,
 }
 
@@ -553,6 +565,7 @@ struct Nested {
     spans: Vec<RunSpan>,
     marks: Vec<DestroyMark>,
     allowances: Vec<AttackAllowance>,
+    casts: Vec<usize>,
 }
 
 /// This thread's open run record: kept streams and steps under way, innermost last.
@@ -585,6 +598,7 @@ impl RunRecord {
             log.marks.extend(stream.marks.iter().map(|mark| mark.offset(at)));
             log.allowances
                 .extend(stream.allowances.iter().map(|allowance| allowance.offset(at)));
+            log.casts.extend(stream.casts.iter().map(|cast| cast + at));
             end = at;
         }
         log
@@ -646,6 +660,7 @@ pub fn open_stream(seed: &str, events: *const Vec<GameEvent>) -> Option<usize> {
             spans: Vec::new(),
             marks: Vec::new(),
             allowances: Vec::new(),
+            casts: Vec::new(),
             child: None,
         });
         record.stack.len() - 1
@@ -675,14 +690,20 @@ pub fn close_stream(depth: Option<usize>, events: &[GameEvent], accepted: bool) 
                 spans: closed.spans,
                 marks: closed.marks,
                 allowances: closed.allowances,
+                casts: closed.casts,
             });
-        } else if !closed.spans.is_empty() || !closed.marks.is_empty() || !closed.allowances.is_empty() {
+        } else if !closed.spans.is_empty()
+            || !closed.marks.is_empty()
+            || !closed.allowances.is_empty()
+            || !closed.casts.is_empty()
+        {
             record.streams.push(RunStream {
                 seed: closed.seed,
                 events: events.to_vec(),
                 spans: closed.spans,
                 marks: closed.marks,
                 allowances: closed.allowances,
+                casts: closed.casts,
             });
         }
     });
@@ -700,6 +721,7 @@ pub fn adopt_nested_stream(sink: &EngineSink<'_>) {
         open.marks.extend(child.marks.iter().map(|mark| mark.offset(at)));
         open.allowances
             .extend(child.allowances.iter().map(|allowance| allowance.offset(at)));
+        open.casts.extend(child.casts.iter().map(|cast| cast + at));
         if child.len > 0 {
             open.spans
                 .push(RunSpan::game(at..at + child.len, GameStep::Playout));
@@ -714,6 +736,7 @@ pub fn truncate_run(sink: &EngineSink<'_>, events_at: usize) {
         open.spans.retain(|span| span.to <= events_at);
         open.marks.retain(|mark| mark.at < events_at);
         open.allowances.retain(|allowance| allowance.at < events_at);
+        open.casts.retain(|cast| *cast < events_at);
         open.child = None;
     });
 }
@@ -781,6 +804,16 @@ pub fn close_game_span(sink: &EngineSink<'_>, from: Option<usize>, step: GameSte
     with_stream(sink, |open| {
         open.spans.push(RunSpan::game(from..to, step));
     });
+}
+
+/// R70: the `cardPlayed` `sink` pushes next is a cast's, no play (I31: a cast feeds no Mighty progress,
+/// whichever list ran it or step answered its prompt).
+pub fn record_cast_play(sink: &EngineSink<'_>) {
+    if !recording() {
+        return;
+    }
+    let at = sink.events.len();
+    with_stream(sink, |open| open.casts.push(at));
 }
 
 /// `ctx`'s effect list marked `instance_id` destroyed (§6.3 Destroy).

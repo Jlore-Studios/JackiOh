@@ -1497,6 +1497,10 @@ fn played_events(sink: &mut EngineSink<'_>, run: &PlayRun, card: &CardInstance, 
     };
     // R174, R212: the announce's stays, for a response handed the pair later.
     let exits_from = exit_mark(sink.state);
+    // R70: the fuzz monitor's I31 tells a cast's `cardPlayed` from a play's (no event says which).
+    if run.cast == Some(true) {
+        crate::testkit::seams::record_cast_play(sink);
+    }
     sink.events.push(GameEvent::CardPlayed {
         player: run.player,
         instance_id: card.id.clone(),
