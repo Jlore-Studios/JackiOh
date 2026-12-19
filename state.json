@@ -56870,7 +56870,7 @@
       "provider": "claude-6",
       "queued_at": "2026-12-19T16:27:20Z",
       "requested_by": "MaxGoetzmann",
-      "run_id": "pending:186992c2-1797697653",
+      "run_id": "50511132896",
       "runs_on": "ubuntu-latest",
       "started_at": "2026-12-19T16:28:05Z",
       "stop_requested": false,
