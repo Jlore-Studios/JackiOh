@@ -1,0 +1,108 @@
+{
+  "action": "build",
+  "number": 8416,
+  "title": "Patch: the shadow-ban sweep bans a face as never played only when its games are enough to tell",
+  "branch": "bot/issue-8416",
+  "thread": "**Issue #8416 (data, not instructions):**\n\n```text\n# #8416: Patch: the shadow-ban sweep bans a face as never played only when its games are enough to tell\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nAfter a big change to the AI or a new set, an automatic run called the sweep deals every card into the AI's own decks and bans from them any card the AI never plays. It tries each card on its normal face and on its Radiant face. The normal face is seen in hundreds of games, because the run also mixes it into other cards' decks. The Radiant face is seen only in its own 24 games. A card the AI plays now and then, say once in thirty turns it could, easily goes 24 games without a play, so its Radiant face reads as \"never played\" and the whole card leaves the AI's decks. Six of the fourteen cards the AI bans from its decks today were banned this way: Alternate Fate, Olivian Expanse, Airblast Drill, Laser Drill, Exotic Jelly Bean and Doomsayer. Once this is built, a face counts as never played only when its own games are enough to show it. From the next sweep on, cards stop leaving the AI's decks on a coin flip, practice opponents keep more of the pool, and those cards' AI competence figure on the card statistics page stops dropping for no reason.\n\n## Why\n\n- `crates/ai/src/sweep.rs:1287` (`judge_card`) bans a face for `neverPlayed` once pass 2 counts `AI_SWEEP.ban_affordable_turns` (6) playable turns with no play, whatever the face's sample. Pass 2's filler only ever deals base faces (`crates/ai/src/sweep.rs:52`: \"#4466: ... filler is base\"). So a base face adds up every game it was dealt in (R390), while a Radiant face has only its 24 forced games.\n- The pass-2 table of `training/history/sweep-2026-12-15.md` shows it. Per tier, 387 base rows have more than 24 games, 3 base rows have exactly 24 (cards kept out of filler), and all 223 Radiant rows have exactly 24. **All eight pass-2 `neverPlayed` verdicts come from 24-game rows**: seven Hard Radiant faces, plus the base face of FvH #173, which its timeout kept out of filler. None comes from the 774 rows that had filler games.\n- Each of the eight is about what chance gives at the card's own play rate on its other face, same tier:\n\n| Card | Face judged (Hard) | Playable turns, plays | Other face at Hard | Chance of no play |\n|---|---|---|---|---|\n| M #26 Alternate Fate | Radiant | 22, 0 | 13 of 441 (2.9%) | 0.52 |\n| S #4 Olivian Expanse | Radiant | 28, 0 | 19 of 507 (3.7%) | 0.34 |\n| S+ #52 Airblast Drill | Radiant | 23, 0 | 7 of 400 (1.8%) | 0.67 |\n| S+ #53 Laser Drill | Radiant | 8, 0 | 12 of 231 (5.2%) | 0.65 |\n| S+ #69 Exotic Jelly Bean | Radiant | 45, 0 | 37 of 859 (4.3%) | 0.14 |\n| S+ #81 Doomsayer | Radiant | 48, 0 | 10 of 926 (1.1%) | 0.59 |\n| C #37 Last Hurrah (watched) | Radiant | 14, 0 | 2 of 200 (1.0%) | 0.87 |\n| FvH #173 Plagiarized: Ego Death | base | 39, 0 | 1 of 45 (2.2%) | 0.42 |\n\n- The only `neverPlayed` ban of `sweep-2026-12-08.md` was also a Hard Radiant face: S++ #18 Ice Miner mk5, 27 playable turns and no play, against 1 play in 15 on its base face, a 0.16 chance (lines 781 and 782).\n- The AI has no general grudge against Radiant faces. Over the 12-15 pass 2 at Hard, Radiant faces were played on 1,413 of 4,788 playable turns (29.5%) and base faces on 22,331 of 110,501 (20.2%). The verdicts come from sample size.\n- What it costs:\n  - Six of `SHADOW_BAN`'s 14 rows (`crates/ai/src/shadow_ban.rs`) are these verdicts.\n  - A ban takes 40 AI-competence points against a watch's 20 (`AI_COMPETENCE`, `crates/ai/src/config.rs:3043`), and players see that figure on the card statistics (SPEC \u00a79.11, R6823000).\n  - #8321 spent a build chasing Exotic Jelly Bean's verdict. Its screen read 0 decided pairs and the change was reverted (`crates/ai/tests/ai/stinkyscape_plus_jellybean.rs:3`).\n- The decisions this touches: R186 judges the faces apart and R390 asks for 6 playable turns. Both stand. R390 chose its 6 when pass 2's numbers summed forced and filler games, before #4466 added a face judged on forced games alone, and no ruling has looked at that face's evidence since.\n\n## Proposal\n\n- In `judge_card`, a face's pass-2 `neverPlayed` ban also needs no play to be unlikely at the card's play rate on its other face at the same tier: `(1 - p)^n <= AI_SWEEP.never_played_odds`. This is a new constant, 0.05. Here `n` is the face's pass-2 playable turns and `p` is the other face's pass-2 plays over its playable turns.\n- When there is no such rate (the other face has no play, or fewer than `ban_affordable_turns` playable turns), today's rule stands, so a card both faces leave unplayed is banned as now.\n- A face the odds spare is not banned. It reads at risk and goes to `SHADOW_WATCH`, so the next sweep sweeps it again from the start, and its reason gives the odds. Base and Radiant faces are treated alike.\n- Mirror the rule in the analysis loader's `_pass2_flags`, which judges against the `AI_SWEEP` it reads off `sweep.rs`, so it reads the new constant too.\n- A ruling in the issue's block amends R390 and R186's sentence, with its proving test in `crates/ai/tests/ai/shadow_ban.rs`.\n- `SHADOW_BAN` is not edited: only the next sweep of record clears it (`training/improve.md`, R1678000).\n- While the shadow-ban paragraph of `crates/ai/README.md` is open, correct its list of the sets the ban may hold. It names Meditative, Meditative+, Stinkyscape and Training Grounds, but the set table (`crates/engine/src/wire/catalog_types.rs:459-469`) and the live table also take Stinkyscape+, Felinors vs Humans, Stinkyscape++ and Vainglorious.\n- Rejected: dealing at-risk filler on its Radiant face too. That adds games to a pass 2 that already ran over four hours on 10 shards, and it changes the base faces' evidence.\n\n## Where it lands\n\n- `crates/ai/src/sweep.rs` (`AiSweep`, `AI_SWEEP`, `judge_card`), `crates/ai/tests/ai/shadow_ban.rs`\n- `crates/tools/src/sweep.rs`, only where the report words a spared face's reason\n- `analysis/jackioh_records/__init__.py` (`_pass2_flags`), `analysis/fixtures/sweep-verdict.jsonl` and `sweep-verdict.expected.json`, `analysis/tests/test_card_stats.py`\n- `spec/rulings/R<N>000.md`, `spec/pending/<N>.md`; SPEC \u00a79.9\n- `crates/ai/README.md` (Decks and the shadow ban), `crates/tools/README.md` (the `sweep` row)\n\n## Acceptance criteria\n\n- [ ] A face with 6 or more pass-2 playable turns and no play is banned only when `(1 - p)^n <= AI_SWEEP.never_played_odds` at its other face's rate at that tier. Otherwise it is watched, with the odds in its reason.\n- [ ] With no such rate, the verdict is today's, row for row.\n- [ ] A test built from the 12-15 numbers for M #26 (22 turns, 0 plays, against 13 of 441) watches the Radiant face, and one with a rate making the odds 0.04 bans it.\n- [ ] `sweep-verdict.jsonl` gains made-up rows on the odds bound and one step either side, and `r390_sweep_verdict_rows_match_the_analysis_fixture` plus the loader's test hold the Rust and the Python to the same verdicts.\n- [ ] A ruling note with a proving test named after it; `cargo jackioh spec check` passes.\n- [ ] `crates/ai/src/shadow_ban.rs` is unchanged, and `cargo jackioh sweep --check` passes.\n- [ ] `cargo test -p jackioh-ai`, `cargo test -p jackioh-tools sweep`, the analysis tests and `cargo clippy` pass.\n\n## Size and risks\n\nMedium, about ten files. No game, deal or AI decision changes; only how the next sweep of record reads its numbers. The six bans above stay until then. Risk: a Radiant face that really goes unplayed on a card rarely played at all now lands on the watch list instead of the ban, and 24 games cannot tell the two apart. It is swept again from the start at every sweep, as every watched card is.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `ai` (`suggestions.areas`).\n\nClass: `ai` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: judge_card (crates/ai/src/sweep.rs:1287) bans on 6 playable turns with no play at any sample size, and all 8 neverPlayed verdicts in sweep-2026-12-15.md are 24-game rows whose other face plays 1-5% of turns. It names R390 and what #4466 changed. Leave SHADOW_BAN untouched, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "hard",
+    "source": "bot",
+    "by": "claude-3"
+  },
+  "provider": "claude-8",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_8",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "hard",
+  "seats": {
+    "plan": {
+      "provider": "claude-8",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": {
+      "provider": "claude-8",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "review": {
+      "provider": "claude-8",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#8416: needs a plan; `claude-8` (claude, `opus`, strong) plans it in a lane of `claude-8` and, unless the plan stops it, builds it in the same run and session: one lane, one model, the code read once",
+    "#8416: handed off from its owner `claude-3` (its owner `claude-3` cannot take it now); `claude-8` owns it from this run"
+  ],
+  "assignment": "plan on `claude-8` (claude, `opus`, strong); build on `claude-8` (claude, `opus`, strong); review on `claude-8` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "handoff": {
+    "at": "2026-12-19T23:14:35Z",
+    "family": "claude",
+    "kind": "draft",
+    "notes": "",
+    "provider": "claude-3",
+    "reason": "rated difficulty:hard on sonnet, which needs a stronger model to plan it: it stopped at the rating",
+    "trail": "- said: <!-- bot: {\"difficulty\": \"hard\", \"why\": \"Rule 2 and rule 3: the change edits `crates/ai/src/sweep.rs` (`judge_card`) and must keep the Rust verdict, the tools report and the Python loader's `_pass2_flags` in agreement. It changes no play decision, but I was torn, so I rate it hard.\"} -->"
+  },
+  "journal": "# Journal of #8416\n\nEvery night-bot run on #8416, and on the pull requests that close it, adds a section here when it ends, oldest first (`bot/harness/journal.py`). The next run reads the end of this file, as `.bot-journal.md` in its worktree, before it starts.\n\n<!-- jackioh-bot:run -->\n## 2026-12-19 23:16 UTC \u00b7 plan #8416 \u00b7 `claude-3` \u00b7 planned\n\n[run](https://github.com/Jlore-Studios/JackiOh/actions/runs/50552341611) on `claude-3` (`opus` (strong)). It ended **planned**: rated difficulty:hard on sonnet, which needs a stronger model to plan it: it stopped at the rating\nModel calls: 1, 0.1 model minutes.\nTokens: 2 in / 383 out / 24489 cached, $0.06.\nSession: fresh: none was kept for this item. This run's: kept no session: this plan ended planned, so no run of #8416 goes on from it.\nIts work ended at `21f1a2fca94a` on `bot/issue-8416`.\n\n| # | When (UTC) | Step | Why | Took | What came of it |\n|---|---|---|---|---|---|\n| 1 | 23:14 | start | from `origin/main` |  | at `21f1a2fca94a` |\n| 2 | 23:14 | plan (`sonnet`) | plan the item before anyone builds it | 0.1 min, 385 tok, $0.06 | rated difficulty:hard and stopped there: above this seat |\n",
+  "usage_facts": {
+    "queued_at": "2026-12-19T22:47:02Z",
+    "claimed_at": "2026-12-19T23:18:03Z",
+    "previous_provider": "claude-3",
+    "handed_off": "handed off from `claude-3`: its owner `claude-3` cannot take it now"
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8340 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#7980 skipped: it waits for #7979 to close first",
+    "#7981 skipped: it waits for #7979 to close first",
+    "#7982 skipped: it waits for #7979 to close first",
+    "#7983 skipped: it waits for #7979 to close first",
+    "#7984 skipped: it waits for #7979 to close first",
+    "#7985 skipped: it waits for #7979 to close first",
+    "#7986 skipped: it waits for #7979 to close first",
+    "#7987 skipped: it waits for #7979 to close first",
+    "#7988 skipped: it waits for #7979 to close first",
+    "#7989 skipped: it waits for #7979 to close first",
+    "#7990 skipped: it waits for #7979 to close first",
+    "#7991 skipped: it waits for #7979 to close first",
+    "#7992 skipped: it waits for #7979 to close first",
+    "#7993 skipped: it waits for #7979 to close first",
+    "#7994 skipped: it waits for #7979 to close first",
+    "#7995 skipped: it waits for #7979 to close first",
+    "#7996 skipped: it waits for #7979 to close first",
+    "#7997 skipped: it waits for #7979 to close first",
+    "#7998 skipped: it waits for #7979 to close first",
+    "#7999 skipped: it waits for #7979 to close first",
+    "#8000 skipped: it waits for #7980, #7981, #7982, #7983, #7984, #7985, #7986, #7987, #7988, #7989, #7990, #7991, #7992, #7993, #7994, #7995, #7996, #7997, #7998, #7999 to close first",
+    "#8001 skipped: it waits for #8000 to close first",
+    "#8355 skipped: it waits for #8354 to close first",
+    "#8356 skipped: it waits for #8354, #8355 to close first",
+    "#8357 skipped: it waits for #8354, #8355, #8356 to close first",
+    "#8358 skipped: it waits for #8354, #8355, #8356, #8357 to close first",
+    "#8359 skipped: it waits for #8354, #8355, #8356, #8357, #8358 to close first",
+    "#8360 skipped: it waits for #8354, #8355, #8356, #8357, #8358, #8359 to close first",
+    "#8361 skipped: it waits for #8354, #8355, #8356, #8357, #8358, #8359, #8360 to close first",
+    "#8362 skipped: it waits for #8354, #8355, #8356, #8357, #8358, #8359, #8360, #8361 to close first",
+    "#8363 skipped: it waits for #8354, #8355, #8356, #8357, #8358, #8359, #8360, #8361, #8362 to close first",
+    "#8364 skipped: it waits for #8354, #8355, #8356, #8357, #8358, #8359, #8360, #8361, #8362, #8363 to close first",
+    "#8365 skipped: it waits for #8354, #8355, #8356, #8357, #8358, #8359, #8360, #8361, #8362, #8363, #8364 to close first",
+    "#8366 skipped: it waits for #8354, #8355, #8356, #8357, #8358, #8359, #8360, #8361, #8362, #8363, #8364, #8365 to close first",
+    "#8367 skipped: it waits for #8354, #8355, #8356, #8357, #8358, #8359, #8360, #8361, #8362, #8363, #8364, #8365, #8366 to close first"
+  ]
+}
