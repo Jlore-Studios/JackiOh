@@ -885,6 +885,13 @@ impl CardRows {
         }
     }
 
+    /// SPEC §11 R8340001: whether a kept total keeps the parts only the Cards tab reads, R4672003's choices
+    /// and R4552002's made cards' turns (`SwingTally::made_acting`): not with the play versions folded in,
+    /// which read neither.
+    pub fn reads_cards_tab_parts(&self) -> bool {
+        !matches!(self, CardRows::Folds(folds) if folds.every_patch())
+    }
+
     /// R5174000: the patches the read keeps, if a list (none for no card total, a filing's
     /// `CardFiling::patches`); `None` reads every patch. Postgres reads the listed ones by key.
     pub fn patches(&self) -> Option<Vec<String>> {
@@ -1139,14 +1146,27 @@ pub fn totals_read(
             let Some((_, into)) = totals.cards.get_index_mut(at) else {
                 continue;
             };
+            // R8340001: dropped as Postgres reads them, null.
+            let stats = || {
+                let mut stats = total.stats.clone();
+                if !query.cards.reads_cards_tab_parts() {
+                    stats.choices = Sparse::default();
+                    for part in [&mut stats.swing, &mut stats.created_swing] {
+                        let mut tally = part.take();
+                        tally.made_acting = IndexMap::new();
+                        *part = Sparse::from(tally);
+                    }
+                }
+                stats
+            };
             match into.get_mut(card) {
                 Some(held) if query.drills => held.add(total),
-                Some(held) => add_stats(&mut held.stats, &total.stats),
+                Some(held) => add_stats(&mut held.stats, &stats()),
                 None if query.drills => {
                     into.insert(card.clone(), total.clone());
                 }
                 None => {
-                    let stats = total.stats.clone();
+                    let stats = stats();
                     into.insert(
                         card.clone(),
                         CardTotal {

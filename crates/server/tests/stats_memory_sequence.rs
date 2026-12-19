@@ -106,7 +106,7 @@ async fn r8053000_the_card_sets_sequence_and_a_stats_reader_stay_under_the_memor
     let kept: Vec<String> = versions[current + 1 - FIXTURE_VERSIONS..=current].to_vec();
     let cards: Vec<String> = jackioh_cards::CATALOG_IDS.clone();
 
-    let totals = fixture(&kept, &cards, 0);
+    let totals = fixture(&kept, &cards, 0, 0);
     let rows: usize = totals.cards.values().map(IndexMap::len).sum();
     assert!(rows >= FIXTURE_MIN_CARD_TOTALS, "the fixture holds {rows} card totals, production about 620k");
     let Db::Fake(data) = &app.db else {
