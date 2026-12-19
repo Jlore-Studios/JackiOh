@@ -56872,8 +56872,15 @@
     "what": "build #8005 on claude-7"
   },
   "last_sweep": {
-    "at": "2026-12-19T14:46:54Z",
-    "notes": [],
+    "at": "2026-12-19T14:54:05Z",
+    "notes": [
+      "#8005: @MaxGoetzmann answered its question, so it is queued again with the answer",
+      "delivered review #8378 on claude-3 (run 50470339539): interrupted",
+      "started review #8378 on claude-3 (run 50501716078)",
+      "started build #8005 on claude-7 (run 50501772912)",
+      "nothing more to start: nothing is queued",
+      "pruned 3 plan file(s) older than 7 days"
+    ],
     "since": "2026-09-30T11:21:05Z"
   },
   "loop_deliveries": {
@@ -57578,7 +57585,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-19T14:46:54Z",
+  "loop_tick": "2026-12-19T14:54:05Z",
   "machine_disk": {
     "issue": null,
     "reading": {
