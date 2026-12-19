@@ -56926,7 +56926,7 @@
       "started_at": "2026-12-19T16:51:15Z",
       "stop_requested": false,
       "taken_asks": [],
-      "verdict_rounds": 0
+      "verdict_rounds": 2
     },
     "8400": {
       "action": "review",
