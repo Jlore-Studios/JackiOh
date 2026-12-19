@@ -56685,8 +56685,10 @@
     "what": "review #8369 on claude-6"
   },
   "last_sweep": {
-    "at": "2026-12-19T06:15:36Z",
-    "notes": [],
+    "at": "2026-12-19T06:22:26Z",
+    "notes": [
+      "#8346: `rust (test tools, wasm 2/3)` red in CI run 50452342264; its other early jobs have until 2026-12-19T06:25:01Z to report"
+    ],
     "since": "2026-09-30T11:21:05Z"
   },
   "loop_deliveries": {
@@ -57389,7 +57391,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-19T06:15:36Z",
+  "loop_tick": "2026-12-19T06:22:26Z",
   "machine_disk": {
     "issue": null,
     "reading": {
