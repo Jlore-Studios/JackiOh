@@ -181,6 +181,8 @@ const PASSED_MEMORY: &[&str] = &[RETURN_PRICE_KEY, POWER_KEY];
 /// it. R4592002: `kept` is the recursion log's.
 pub fn passed_card(kept: bool, card: CardInstance, id: String, receiver: PlayerId) -> CardInstance {
     let mut moved = card;
+    // R5865401, R1140: the pass leaves the hand, ending its Mighty stay.
+    crate::heroic::end_hand_stay(&mut moved);
     moved.id = id;
     crate::origin::note_origin(kept, &mut moved);
     moved.owner = receiver;
