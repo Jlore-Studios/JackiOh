@@ -56517,8 +56517,10 @@
     "what": "build #8350 on claude-6"
   },
   "last_sweep": {
-    "at": "2026-12-19T05:09:54Z",
-    "notes": [],
+    "at": "2026-12-19T05:16:26Z",
+    "notes": [
+      "#8308: `rust (fuzz, daily size 2/6)` red in CI run 50442027940; its other early jobs have until 2026-12-19T05:17:31Z to report"
+    ],
     "since": "2026-09-30T11:21:05Z"
   },
   "loop_deliveries": {
@@ -57221,7 +57223,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-19T05:09:54Z",
+  "loop_tick": "2026-12-19T05:16:26Z",
   "machine_disk": {
     "issue": null,
     "reading": {
