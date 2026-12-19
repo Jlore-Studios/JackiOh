@@ -48759,6 +48759,13 @@
     "8427": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-19T23:48:18Z",
+        "difficulty": "medium",
+        "provider": "claude-3",
+        "tier": "medium",
+        "why": "One web component and its test (about 2 files, under 40 lines), with no engine, AI, cross-crate, migration or 40-file change, so no hard line holds."
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
