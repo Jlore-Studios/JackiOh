@@ -1,0 +1,100 @@
+{
+  "action": "build",
+  "number": 8354,
+  "title": "Patch (part 3 of 16): the puzzle generator and rating model: tiers, goals set at the optimum, pinning and the serve check",
+  "branch": "bot/issue-8354",
+  "thread": "**Issue #8354 (data, not instructions):**\n\n```text\n# #8354: Patch (part 3 of 16): the puzzle generator and rating model: tiers, goals set at the optimum, pinning and the serve check\nOpened by @jgoetzmann.\n\n### What it does\n\nThis part builds the **generator**: a puzzle is a pure function of (seed, tier, goal family, catalog version, generator version), solvable by construction and proven unique where its tier asks for that (tracker #8351, \"How puzzles are made\", steps 2 to 4, and \"The difficulties and the ratings\"). It also builds the rating model, the day's seed and the **serve check** that replaces a test per past puzzle. It lives in `crates/run/src/puzzle/`.\n\n- **Tier profiles** in `crates/run/src/config.rs`, one per tier, each with a row in \u00a717's constants table:\n  - the solution's card count (`EASY_SOLUTION_CARDS` 3 to 5, `MEDIUM_SOLUTION_CARDS` 7 to 9, Hard 9 or more actions);\n  - distractors (Easy at most 1; Medium 2 or 3, duplicates of an effect or throwaways; Hard 2 or more);\n  - solutions allowed (Easy one or more; Medium and Hard exactly one, from a finished search);\n  - `order_share` caps (`MEDIUM_ORDER_SHARE_MAX`, `HARD_ORDER_SHARE_MAX`);\n  - randomness (no winning line of an Easy or Medium puzzle draws from the `Rng`);\n  - Hard's niche requirement: its solution plays at least one card of `PUZZLE_NICHE_CARDS`, Legendary and Mythic cards with a subsystem such as M #40 Feng Shui, the Wincon cards, Stack and Linked pair, listed by id or tag;\n  - the solver's node budget;\n  - `GENERATOR_MAX_CANDIDATES` per seed.\n- **The pool of cards.**\n  - It draws from the shipped sets at the pinned catalog version. Part 12 adds the Puzzle Box set by naming it.\n  - It leaves out cards whose prompts the solver cannot enumerate (craft, market), cards made only by rules (`RULE_MADE_DEF_IDS`) and Duos-only cards.\n- **The dealer.**\n  - It deals the solution's cards first, weighted toward cards that act on each other: shared keywords, verbs and tags read from the catalog, the way `spec/CARDS.md` groups them.\n  - Then it deals an enemy board those cards answer (Taunt against Pierce or removal, Divine Shield against pings, lanes against Cleave or Collateral Damage), then the distractors, then mana equal to the solution's cost.\n  - It deals libraries only where a card in play draws.\n- **The goal at the optimum.** Solve (part 2), then set the goal where only the best lines reach it:\n  - Lethal sets the enemy hero's health to the most damage any line deals;\n  - Survive sets your health one above the least damage any line lets through;\n  - Reach health sets N to the most health reached;\n  - Clear the board keeps a position only if some line clears both rows;\n  - Mirror seeds the enemy row with a copy of a row you can reach, and keeps only equal end states;\n  - Win keeps only positions holding a Wincon or `winGame` card whose condition a line meets while the enemy hero is out of reach.\n  Easy may set the goal up to `EASY_GOAL_SLACK` below the optimum so several lines win. Re-solve after the goal is set, since a changed number can change the tree, and keep the candidate only if its tier's checks still pass. A failed candidate is dropped, and the next is dealt from the same seed stream.\n- **The rating model.** `rate(features) -> rating`, clamped into the tier's band (`PUZZLE_BAND_EASY` 400 to 1000, `_MEDIUM` 1000 to 1600, `_HARD` 1600 to 2200). It reads the solution's length, the searched tree's size, distractors, niche cards, `order_share` and the solution count, with its weights as constants.\n- **Pinning.**\n  - **The version.** `PUZZLE_GENERATOR_VERSION` goes on each puzzle. A sweep checksum test (fixed seeds \u00d7 tiers \u00d7 goal families, folded into one FNV-1a golden as the assault day deal's is, \u00a716.1) pins the output, and a change to the output bumps the version and the golden together.\n  - **The serve check.** `revalidate(puzzle, oldest_browser_version) -> Ok { final_hash } | Retired { reason }` folds the stored solution under the pinned version and judges it:\n    - the same hash is Ok;\n    - a new hash with the goal still met is Ok, with the new hash to store;\n    - a goal no longer met (`rules_changed`), or a version the server or the browser's module no longer carries (R767000, R3538002's `PAST_FROM`), is Retired.\n- **Seeds.** `puzzle_day_seed(date, tier)` gives `puzzle-YYYY-MM-DD-<tier>`, refusing bad dates as `assault_day_seed` does (\u00a716.1). `puzzle_rush_seed(run, k)` serves parts 7 and 8.\n- **The command.** `cargo jackioh puzzle gen --tier <t> [--goal <g>] --seed <s> [--count n]` prints puzzles and their solve reports. Add its row to `crates/tools/README.md`.\n- **The spec.** Write \u00a717.5, The generator and the ratings, and \u00a717.6, Pinning and the serve check.\n\n### Acceptance\n\n- For each tier \u00d7 goal family, a fixed seed generates a puzzle that part 1's `judge` solves with its stored line.\n- Every Medium and Hard puzzle solves with exactly one winning end state from a finished search.\n- No Easy or Medium winning line draws from the `Rng`.\n- Each Hard solution plays a niche card.\n- Determinism across runs and JSON round trips, and the sweep checksum golden.\n- Serve check tests:\n  - a puzzle whose card a later catalog version patched still folds under its own version (built on a carried version);\n  - a tampered solution is Retired;\n  - a changed hash with the goal still met is Ok with the new hash.\n- Rating model tests: monotone in each feature, and clamped to its band.\n- A daily test (`#[ignore = \"daily: \u2026\"]`) prints acceptance rates and node costs per tier over a wider sweep. It fails if a tier's rate drops below `GENERATOR_MIN_ACCEPT_RATE`.\n- Each ruling has its note and a proving test, and `cargo jackioh spec check` is green.\n\n### Blocked by, part of\n\nBlocked by #8353 \u00b7 Part of #8351\n\n\n---\n_Generated by [Claude Code](https://claude.ai/code)_\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "hard",
+    "source": "person",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "hard",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "review": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#8354: needs a plan; `claude-3` (claude, `opus`, strong) plans it in a lane of `claude-3` and, unless the plan stops it, builds it in the same run and session: one lane, one model, the code read once"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong); build on `claude-3` (claude, `opus`, strong); review on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-19T05:39:49Z",
+    "claimed_at": "2026-12-19T23:01:14Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "pruned the state file: dropped 223 closed item(s), lightened 39",
+    "#8354 needs a plan"
+  ],
+  "forced": false,
+  "priority": "none",
+  "skipped": [
+    "#8340 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#7980 skipped: it waits for #7979 to close first",
+    "#7981 skipped: it waits for #7979 to close first",
+    "#7982 skipped: it waits for #7979 to close first",
+    "#7983 skipped: it waits for #7979 to close first",
+    "#7984 skipped: it waits for #7979 to close first",
+    "#7985 skipped: it waits for #7979 to close first",
+    "#7986 skipped: it waits for #7979 to close first",
+    "#7987 skipped: it waits for #7979 to close first",
+    "#7988 skipped: it waits for #7979 to close first",
+    "#7989 skipped: it waits for #7979 to close first",
+    "#7990 skipped: it waits for #7979 to close first",
+    "#7991 skipped: it waits for #7979 to close first",
+    "#7992 skipped: it waits for #7979 to close first",
+    "#7993 skipped: it waits for #7979 to close first",
+    "#7994 skipped: it waits for #7979 to close first",
+    "#7995 skipped: it waits for #7979 to close first",
+    "#7996 skipped: it waits for #7979 to close first",
+    "#7997 skipped: it waits for #7979 to close first",
+    "#7998 skipped: it waits for #7979 to close first",
+    "#7999 skipped: it waits for #7979 to close first",
+    "#8000 skipped: it waits for #7980, #7981, #7982, #7983, #7984, #7985, #7986, #7987, #7988, #7989, #7990, #7991, #7992, #7993, #7994, #7995, #7996, #7997, #7998, #7999 to close first",
+    "#8001 skipped: it waits for #8000 to close first",
+    "#8355 skipped: it waits for #8354 to close first",
+    "#8356 skipped: it waits for #8354, #8355 to close first",
+    "#8357 skipped: it waits for #8354, #8355, #8356 to close first",
+    "#8358 skipped: it waits for #8354, #8355, #8356, #8357 to close first",
+    "#8359 skipped: it waits for #8354, #8355, #8356, #8357, #8358 to close first",
+    "#8360 skipped: it waits for #8354, #8355, #8356, #8357, #8358, #8359 to close first",
+    "#8361 skipped: it waits for #8354, #8355, #8356, #8357, #8358, #8359, #8360 to close first",
+    "#8362 skipped: it waits for #8354, #8355, #8356, #8357, #8358, #8359, #8360, #8361 to close first",
+    "#8363 skipped: it waits for #8354, #8355, #8356, #8357, #8358, #8359, #8360, #8361, #8362 to close first",
+    "#8364 skipped: it waits for #8354, #8355, #8356, #8357, #8358, #8359, #8360, #8361, #8362, #8363 to close first",
+    "#8365 skipped: it waits for #8354, #8355, #8356, #8357, #8358, #8359, #8360, #8361, #8362, #8363, #8364 to close first",
+    "#8366 skipped: it waits for #8354, #8355, #8356, #8357, #8358, #8359, #8360, #8361, #8362, #8363, #8364, #8365 to close first",
+    "#8367 skipped: it waits for #8354, #8355, #8356, #8357, #8358, #8359, #8360, #8361, #8362, #8363, #8364, #8365, #8366 to close first"
+  ]
+}
