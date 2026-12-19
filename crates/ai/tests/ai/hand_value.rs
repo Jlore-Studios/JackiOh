@@ -173,12 +173,30 @@ mod a_card_handed_below_its_printed_cost_is_played_on_r7321001 {
         );
     }
 
+    /// R4595000: the sets the opponent's hidden hand was guessed from when these deals were cut, before
+    /// Vainglorious shipped; with none named, every world re-deals each time a set ships.
+    const DEALT_SETS: [SetName; 10] = [
+        SetName::Core,
+        SetName::Classic,
+        SetName::ClassicPlus,
+        SetName::Meditative,
+        SetName::MeditativePlus,
+        SetName::Stinkyscape,
+        SetName::TrainingGrounds,
+        SetName::StinkyscapePlus,
+        SetName::FelinorsVsHumans,
+        SetName::StinkyscapePlusPlus,
+    ];
+
     /// Four deals, two decisions each: ranked held, the cast was cut in three of the eight.
     #[test]
     fn r7321001_the_ai_casts_olivian_expanse_from_an_empty_deck_over_two_units() {
         for deal in 2..=5 {
             let board_seed = format!("r7321001-olivian-{deal}");
-            let start = board(&board_seed, &[OLIVIAN, TWO_THREE, TWO_TWO], json!([]));
+            let mut start = board(&board_seed, &[OLIVIAN, TWO_THREE, TWO_TWO], json!([]));
+            for player in PLAYER_IDS {
+                start.players[player].deck_sets = Some(DEALT_SETS.to_vec());
+            }
             for decision in 1..=2 {
                 let seed = format!("{board_seed}-{decision}");
                 let (held, _) = turn_plays(&start, &seed);

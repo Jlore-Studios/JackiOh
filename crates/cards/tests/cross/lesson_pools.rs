@@ -28,7 +28,7 @@ const NAMES_A_HELD_CARD: &[&str] = &[
     "stinkyscapeplus-t-warhero-token-tag",
     // Felinors vs Humans.
     "felinorsvshumans-028", // Book of Design Principles: adds Goetzmann Game Designs
-    // Locks that add their six (R7779000) and Sovereigns Rise, which summons a Vain Crystal.
+    // Vainglorious: locks that add their six (R7779000); Sovereigns Rise summons a Vain Crystal.
     "vainglorious-107",
     "vainglorious-123",
     "vainglorious-124",
