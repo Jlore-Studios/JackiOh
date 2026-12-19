@@ -54541,7 +54541,7 @@
       },
       "cross_rounds": 0,
       "died": 0,
-      "difficulty": "medium",
+      "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-18T21:41:46Z",
       "forced": false,
