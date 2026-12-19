@@ -85917,7 +85917,8 @@
       "2026-12-19T01:52:22Z,claude-4,stream,call,50414878517,6,2026-12-19T05:50:00Z,,,allowed,50,,"
     ],
     "runs": [
-      "2026-12-19T02:28:42Z,50425653927,claude-1,opus,review,8288,hard,interrupted,refusal,56.7,150,48286,9386877,5.0447,24,100,,,2.1,claude-1,fresh,,2,,,"
+      "2026-12-19T02:28:42Z,50425653927,claude-1,opus,review,8288,hard,interrupted,refusal,56.7,150,48286,9386877,5.0447,24,100,,,2.1,claude-1,fresh,,2,,,",
+      "2026-12-19T02:44:28Z,50414878517,claude-4,opus,build,8230,hard,built,,109.3,278,90305,24483569,8.7723,23,6,,,918.1,claude-3,fresh,other,1,,,"
     ]
   },
   "version": 1
