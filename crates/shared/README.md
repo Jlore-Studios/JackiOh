@@ -804,13 +804,14 @@ that wires the client adds one as a variant (the host contract, item 1). Tests: 
 ## `src/bot_api.rs`: the Bot API's wire (SPEC §9.14, #7858)
 
 `BotScope`, what a bot token may do (`account:read`, `decks:write`, `economy:write`, `play:ranked`,
-`play:arena`, each serialized as written), and the `BotApi*` answers of the server's `/api/bot/v1` routes. It decides nothing:
+`play:casual`, `play:arena`, each serialized as written), and the `BotApi*` answers of the server's `/api/bot/v1` routes. It decides nothing:
 the server mints, checks and answers (`crates/server/src/bot_api/`), and these types fix the shape a bot's
 author reads in `apps/web/src/wire/generated/`. Each is named `BotApi…`, apart from the ladder bots' `Bot*`;
 `BotApiStanding` is the standing route's answer (R7860020); `BotApiQualifierMatch`, `BotApiQualifier`,
 `BotApiArenaTicket` and `BotApiArenaRating` the qualifier's and the arena's (#7861), and `ArenaLeaderboard`
 (entries of `ArenaLeaderboardEntry`) the public leaderboard's, which holds only a bot's name, its owner's
-username and its rating (R7861009).
+username and its rating (R7861009); `BotApiPeopleTicket`, `BotApiRank` and `BotBadge` the people's queues', a
+token's ranked row and a token's badge on the leaderboard and a challenge (#7862).
 
 ## `src/bot_conduct.rs`: a bot token's conduct standing (SPEC §9.14, Conduct, #7860)
 
@@ -839,6 +840,16 @@ within `BOT_ARENA_PAIR_GAP` (R7861004, R7861005); `house_glicko`, `choose_house`
 arena ladder, a house bot fixed at its strength's seed rating and `BOT_ARENA_HOUSE_DEVIATION` (R7861007); and
 `shown` a rating in whole points (R7861009). It takes no clock: every time is the caller's. Tests:
 `tests/bot_arena.rs`.
+
+## `src/bot_people.rs`: bots meeting people (SPEC §9.14, #7862)
+
+The pure rules of a token's human-facing play, which the server feeds its rows and applies
+(`crates/server/src/bot_api/people.rs`). `entry_refusal` is the entry bar (`BOT_HUMAN_QUEUE_MIN_ARENA_GAMES`,
+`BOT_HUMAN_QUEUE_MIN_RATING`, R7862000); `PeopleTicket` and `may_meet` the pairing of the ranked and unranked
+queues by queue, account, IP cluster and the `matchPlayerBots` opt-in (`MATCH_PLAYER_BOTS_GROUP`,
+`MATCH_PLAYER_BOTS_KEY`; R7862001, R7862003); `best_finish` an account's best finish among its own row and its
+tokens' (R7862006); `report_refusal` Report bot's rules (R7862007). `PeopleQueue` names a queue. Tests:
+`tests/bot_people.rs`.
 
 ## Tests
 

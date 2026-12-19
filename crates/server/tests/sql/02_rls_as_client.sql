@@ -399,7 +399,9 @@ begin
                            'practice_claim_counts', 'lobbies', 'duos_match_checkpoints',
                            'stats_answers', 'stats_totals_generation', 'run_daily', 'admin_daily',
                            'bot_conduct', 'bot_hour_counts', 'bot_arena_matches',
-                           'bot_arena_tickets', 'bot_arena_ratings'] loop
+                           'bot_arena_tickets', 'bot_arena_ratings', 'queue_ticket_terms',
+                           'bot_people_seats', 'bot_people_ratings', 'bot_people_ranks',
+                           'bot_reports', 'bot_challenges'] loop
     if to_regclass('public.' || t) is null then
       missing := missing || t || ' ';
     end if;
@@ -453,7 +455,9 @@ declare
                                      'practice_claim_counts', 'lobbies', 'duos_match_checkpoints',
                                      'stats_answers', 'stats_totals_generation', 'run_daily', 'admin_daily',
                                      'bot_conduct', 'bot_hour_counts', 'bot_arena_matches',
-                           'bot_arena_tickets', 'bot_arena_ratings'];
+                           'bot_arena_tickets', 'bot_arena_ratings', 'queue_ticket_terms',
+                           'bot_people_seats', 'bot_people_ratings', 'bot_people_ranks',
+                           'bot_reports', 'bot_challenges'];
   missing   text := coalesce(current_setting('rls3.missing', true), 'unknown');
   t         text;
   n         bigint;

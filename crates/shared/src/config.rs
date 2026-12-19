@@ -147,6 +147,12 @@ pub const BOT_ARENA_HOUSE_DEVIATION: f64 = 50.0;
 pub const ARENA_LEADERBOARD_SIZE: usize = 100;
 /// A UTC day, in ms, as `BOT_ARENA_GAMES_PER_DAY` counts it.
 pub const BOT_ARENA_DAY_MS: i64 = 24 * 60 * MS_PER_MINUTE;
+// SPEC §9.14, Meeting people and Ranked (#7862): `bot_people`'s numbers.
+/// R7862000: the arena games a token has played before it may meet a person.
+pub const BOT_HUMAN_QUEUE_MIN_ARENA_GAMES: u32 = 20;
+/// R7862000: the arena rating a token holds before it may meet a person: the rating every token starts the
+/// arena at (`RATING_START`), so a token that has lost more than it won against the arena's field stays there.
+pub const BOT_HUMAN_QUEUE_MIN_RATING: f64 = RATING_START;
 
 /// SPEC §11 R738: the least time between two `aim` frames relayed for one seat. Faster aims are
 /// coalesced, never queued: the newest waits out the interval and goes alone, so the opponent's arrow ends
