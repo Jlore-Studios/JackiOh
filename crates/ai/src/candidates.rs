@@ -2154,15 +2154,15 @@ mod tests {
     /// VG #42 Storm Crown.
     const STORM_CROWN: &str = "vainglorious-042";
 
-    /// p1's 1/3 under a Storm Crown, p2's 9/1; `spent`: the rider was given this turn.
-    fn crowned(spent: bool) -> (GameState, String, String) {
+    /// p1's 1/3 under a Storm Crown, p2's 9/`health`; `spent`: the rider was given this turn.
+    fn crowned(spent: bool, health: i32) -> (GameState, String, String) {
         jackioh_cards::register_all();
         let mut state = scenario(json!({
             "p1": {
                 "field": [{ "def": OOMEN, "statsOverride": { "attack": 1, "health": 3 } }],
                 "backrow": [{ "def": STORM_CROWN, "faceUp": true, "lane": 1 }],
             },
-            "p2": { "field": [{ "def": OOMEN, "statsOverride": { "attack": 9, "health": 1 } }] },
+            "p2": { "field": [{ "def": OOMEN, "statsOverride": { "attack": 9, "health": health } }] },
         }))
         .state()
         .clone();
@@ -2193,7 +2193,7 @@ mod tests {
     #[test]
     fn r5865217_an_unspent_storm_crown_rider_s_first_strike_spares_the_attacker_the_strike_back() {
         for spent in [false, true] {
-            let (state, attacker_id, target_id) = crowned(spent);
+            let (state, attacker_id, target_id) = crowned(spent, 1);
             let attacker = find_instance(&state, &attacker_id).expect("the attacker");
             let target = find_instance(&state, &target_id).expect("the target");
             let read = fight(&state, attacker, target);
@@ -2211,6 +2211,21 @@ mod tests {
                 "spent {spent}: {entry:?}"
             );
             assert_eq!(read.back.dealt, entry.taken, "spent {spent}: {entry:?}");
+        }
+    }
+
+    /// R5865217: the forecast adds an unspent rider's 5 to the 1/3's blow on a 9/10 it leaves standing.
+    #[test]
+    fn r5865217_the_forecast_adds_an_unspent_storm_crown_rider_s_damage() {
+        for spent in [false, true] {
+            let (state, _, target_id) = crowned(spent, 10);
+            let entry = combat_forecast(&state, PlayerId::P1)
+                .attacks
+                .into_iter()
+                .find(|entry| entry.target_id == target_id)
+                .expect("the attack is forecast");
+            assert_eq!(entry.dealt, if spent { 1 } else { 6 }, "spent {spent}: {entry:?}");
+            assert!(!entry.kills, "spent {spent}: {entry:?}");
         }
     }
 
