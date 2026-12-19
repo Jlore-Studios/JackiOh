@@ -84029,7 +84029,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "8416": {
+        "at": "2026-12-19T22:46:50Z",
+        "why": "Confirmed: judge_card (crates/ai/src/sweep.rs:1287) bans on 6 playable turns with no play at any sample size, and all 8 neverPlayed verdicts in sweep-2026-12-15.md are 24-game rows whose other face plays 1-5% of turns. It names R390 and what #4466 changed. Leave SHADOW_BAN untouched."
+      }
+    },
     "auto_approved": [
       "2026-12-19T22:42:15Z",
       "2026-12-19T22:42:15Z",
