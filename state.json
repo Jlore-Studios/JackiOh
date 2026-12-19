@@ -889,11 +889,11 @@
         false,
         false,
         false,
-        false,
         true,
         false,
         false,
-        true
+        true,
+        false
       ]
     },
     "catalog": {
@@ -1069,7 +1069,6 @@
       "recent": [
         false,
         false,
-        false,
         true,
         false,
         true,
@@ -1086,7 +1085,8 @@
         true,
         false,
         false,
-        true
+        true,
+        false
       ]
     }
   },
