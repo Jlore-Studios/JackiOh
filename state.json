@@ -57121,15 +57121,6 @@
       "failures": 0,
       "feedback_since": "2026-12-19T16:28:05Z",
       "forced": false,
-      "handoff": {
-        "at": "2026-12-19T21:31:29Z",
-        "family": "claude",
-        "kind": "work",
-        "notes": "## State\nBuilding per plan (see issue description). Starting: Rust face model (crates/shared/src/face/heroic.rs), then web.\n## Log\n- Rust heroic.rs + model.rs wired; compiling\n- tests written (rust face.rs, web PromptChoiceCards/modeText/CardDetail), short-forms rows removed for 7 cards; next: run tests, textLimit, generated types, spec check, classify/fragment\n- restored written short forms for 054/069/096-1 (still over 6-line limit stripped); long list entries for 7 removed; rebuilding wasm then rerun textLimit + web tests; todo: generated types (cargo test ts), spec check, classify fragment, comments check, clippy, eslint/typecheck\n- all checks except full web suite + workspace cargo tests green (spec, comments, clippy shared, typecheck, eslint). running vitest --changed\n\n- pass 3: reran ts export (shared `ts` feature), 4 generated files committed by harness\n",
-        "provider": "claude-6",
-        "reason": "used its 3 review rounds with this owner; the work is kept for its final audit, another subscription's when one is free",
-        "trail": "- Bash: {\"command\": \"cat .bot-notes.md 2>/dev/null | head -30; (cargo test -p jackioh-shared --features jackioh-engine/testkit,jackioh-engine/ts 2>&1 | tail -15); git status --short\", \"timeout\": 600000}\n- Bash: {\"command\": \"git status --short; git diff --stat\"}\n- Bash: {\"command\": \"git log --oneline -3; grep -n \\\"did not take\\\\|does not print\\\" apps/web/src/wire/generated/FaceModel.ts crates/shared/src/face/types.rs; ls -la --time=full-iso apps/web/src/wire/generat\u2026\n- tool error: Exit code 1 8c075acd2 bot: fix pass 2 for #8402 68620828d bot: build pass 1 for #8395 6158e1121 Patch: give the tutorial its own page, apart from practice (#8391) apps/web/src/wire/generated/FaceMode\u2026\n- Bash: {\"command\": \"grep -rn \\\"export_to\\\\|TS_RS_EXPORT\\\\|cfg(feature = \\\\\\\"ts\\\\\\\")\\\" crates/shared/Cargo.toml crates/shared/src/face/types.rs | head; grep -n \\\"ts\\\" crates/shared/Cargo.toml; ls -la --time=\u2026\n- said: Needs the shared `ts` feature.\n- Bash: {\"command\": \"cargo test -p jackioh-shared --features ts,jackioh-engine/testkit 2>&1 | grep -E \\\"test result|FAILED|error\\\" | head; git status --short; git diff --stat\", \"timeout\": 900000}\n- Bash: {\"command\": \"git diff | head -60; printf '\\\\n- pass 3: reran ts export (shared `ts` feature), 4 generated files committed by harness\\\\n' >> .bot-notes.md\"}\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the Heroic choice shows each option's words, and the card face names the options only\"} --> Closes #8395 A Heroic card's face now prints its `Heroic: \u2026` line and no per-option lines. The Heroic choice shows each option's printed name as its label and th\u2026"
-      },
       "interruptions": 0,
       "issue": 8395,
       "kind": "review",
