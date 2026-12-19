@@ -440,12 +440,12 @@ function Shell({ variant, children }: { variant: "lobby" | "game"; children: Rea
 }
 
 /** The deal on its way: a game starting in the worker, or (R1303000) its seed being asked for. */
-function LoadingScreen({ onBack, title }: { onBack: () => void; title: string }): ReactElement {
+function LoadingScreen({ onBack, heading }: { onBack: () => void; heading: string }): ReactElement {
   return (
     <Shell variant="lobby">
       {/* A worker that never answers must not trap the page: back to the setup, which has its own
           way out (integration: every screen has a way back). */}
-      <BackLink onPress={onBack} title={title} />
+      <BackLink onPress={onBack} title={heading} />
       <div className="practice-stage">
         <div className="practice-shuffle" aria-hidden="true">
           <span />
@@ -1069,7 +1069,7 @@ function PracticeScreen({
   const progressAtStart = useMemo(() => (game === null ? null : readTutorialProgress()), [game]);
 
   const pageTitle = page === "tutorial" ? t("Tutorial") : t("Practice");
-  if (seeding !== null) return <LoadingScreen onBack={onBackFromSeeding} title={pageTitle} />;
+  if (seeding !== null) return <LoadingScreen onBack={onBackFromSeeding} heading={pageTitle} />;
 
   if (game === null) {
     return (
@@ -1161,7 +1161,7 @@ function PracticeScreen({
   const snapshot = state.snapshot;
   const config = state.config;
   if (controller === null || snapshot === null || config === null || state.phase === "idle" || state.phase === "starting") {
-    return <LoadingScreen onBack={onBackFromLoading} title={pageTitle} />;
+    return <LoadingScreen onBack={onBackFromLoading} heading={pageTitle} />;
   }
 
   // The enemy hero's seat names the AI and the difficulty, composed from translated words
