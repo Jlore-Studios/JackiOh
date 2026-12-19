@@ -56152,6 +56152,13 @@
       "started_at": "2026-12-19T00:02:35Z",
       "stop_requested": false,
       "taken_asks": []
+    },
+    "8331": {
+      "difficulty": "hard",
+      "failures": 0,
+      "feedback_since": "2026-12-18T21:59:22Z",
+      "issue": 8322,
+      "kind": "revise"
     }
   },
   "labels_synced": "0aed8839a3551c80",
