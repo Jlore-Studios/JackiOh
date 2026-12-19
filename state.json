@@ -56933,9 +56933,11 @@
         "by": "`claude` (strong)",
         "sha": "16d4fb451cc8f818f75dbd7d6c007ec976a4b0fa"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-19T07:02:18Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-19T07:43:57Z",
         "family": "claude",
@@ -56945,6 +56947,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- Edit: {\"replace_all\": false, \"file_path\": \"/home/runner/work/_temp/work/item-8371/apps/web/src/net/head.ts\", \"old_string\": \" case paths.dungeonStats:\\n return \\\"Dungeon run stats\\\";\", \"new_string\": \" case \u2026\n- Read: {\"file_path\": \"/home/runner/work/_temp/work/item-8371/apps/web/src/assault/route.test.tsx\", \"offset\": 48, \"limit\": 45}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8371/apps/web/src/assault && python3 - <<'EOF'\\np=\\\"route.test.tsx\\\"\\ns=open(p).read()\\ns=s.replace('import { paths } from \\\"../net/navigate.ts\\\";','\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8371 && (pnpm --dir apps/web typecheck 2>&1 | tail -5; pnpm exec eslint apps/web/src/net/head.ts apps/web/src/assault/route.test.tsx apps/web/src/rou\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: follow-up to #8369 from the after-merge spot-check\"} --> `/tower` and `/tower/infinite-assault` now get their own tab titles and canonical links. Before, `screenNameFor` returned null for both, so the tab read \"Page not found \u00b7 JackiOh\" and the canonica\u2026"
       },
+      "interruptions": 0,
       "issue": 8371,
       "kind": "review",
       "live": "reviewing",
