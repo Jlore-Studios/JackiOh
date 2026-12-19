@@ -2718,13 +2718,24 @@ mod r4675001_play_versions {
         // Figures only, and no source (R661).
         assert_eq!(
             keys(&data),
-            ["bandHigh", "bandLow", "decisiveness", "field", "minSample", "mode", "pilot", "versions"]
+            [
+                "bandHigh",
+                "bandLow",
+                "createdDecisiveness",
+                "decisiveness",
+                "field",
+                "minSample",
+                "mode",
+                "pilot",
+                "versions"
+            ]
         );
         assert_eq!((&data["pilot"], &data["mode"]), (&json!("merged"), &json!("all")));
         assert_eq!(data["minSample"], json!(CARD_STATS_MIN_SAMPLE));
         let rows = data["versions"].as_array().expect("versions is a list");
         let versions = jackioh_cards::deck_play_versions();
-        assert_eq!(rows.len(), versions.len());
+        // R8230000: the tokens' rows after the deck cards'.
+        assert_eq!(rows.len(), versions.len() + jackioh_cards::token_play_versions().len());
         assert_eq!(
             keys(&rows[0]),
             [
@@ -2746,10 +2757,12 @@ mod r4675001_play_versions {
                 "patches",
                 "playRate",
                 "tier",
+                "token",
                 "winRate"
             ]
         );
         for (row, version) in rows.iter().zip(&versions) {
+            assert_eq!(row["token"], json!(false));
             assert_eq!(row["id"], json!(version.id));
             assert_eq!(row["iteration"], json!(version.iteration_label()));
             // R5479000: its separate sortable key; the client parses no label.
@@ -2845,10 +2858,16 @@ mod r4675001_play_versions {
         let ttl = format!("public, max-age={CARD_STATS_MAX_AGE_SECONDS}");
         assert_eq!(cache_control(&headers), Some(ttl.as_str()));
         assert_eq!(keys(&cut), keys(&whole));
-        let rows = cut["versions"].as_array().expect("versions is a list");
-        let expected: Vec<Value> =
-            major_line_versions(&plays, &history).iter().map(|play| json!(play.id)).collect();
-        assert_eq!(rows.iter().map(|row| row["id"].clone()).collect::<Vec<_>>(), expected);
+        // R8230000: the deck cards' rows, then the tokens' cut alike.
+        let tokens = jackioh_cards::token_play_versions();
+        let expected: Vec<Value> = major_line_versions(&plays, &history)
+            .iter()
+            .chain(&major_line_versions(&tokens, &history))
+            .map(|play| json!(play.id))
+            .collect();
+        let every: Vec<Value> = cut["versions"].as_array().expect("versions is a list").clone();
+        assert_eq!(every.iter().map(|row| row["id"].clone()).collect::<Vec<_>>(), expected);
+        let rows: Vec<&Value> = every.iter().filter(|row| row["token"] == json!(false)).collect();
         assert!(!rows.is_empty());
         assert!(rows.len() < plays.len(), "the closed play versions have no row");
         let line: Vec<Value> = history[major..].iter().map(|step| json!(step.version)).collect();
@@ -2865,7 +2884,7 @@ mod r4675001_play_versions {
         assert_eq!(cut_row["games"], json!(floor));
 
         let all = whole["versions"].as_array().expect("versions is a list");
-        assert_eq!(all.len(), plays.len());
+        assert_eq!(all.iter().filter(|row| row["token"] == json!(false)).count(), plays.len());
         let whole_row = find(&whole["versions"], "id", &id).expect("the spanning row");
         assert_eq!(whole_row["first"], json!(spanning.first()));
         assert_eq!(whole_row["games"], json!(2 * floor));
@@ -5573,6 +5592,7 @@ mod r4965000_bounded_snapshot {
             ] {
                 let query = PlayVersionQuery {
                     versions: plays,
+                    tokens: &[],
                     history,
                     live_pilot,
                     mode,
@@ -6874,5 +6894,219 @@ mod r5694000_traits {
         assert!(!section(&traits_of(&data, STRAY), "outputs"));
         let plain = traits_of(&data, PLAIN);
         assert!(!section(&plain, "choices") && !section(&plain, "outputs") && !section(&plain, "outcomes"));
+    }
+}
+
+// R8230000: the tokens' play versions in `GET /api/stats/versions`, each read as a Created card against a
+// field of its own, after the deck cards' rows, which they leave as they were.
+mod r8230000_token_play_versions {
+    use super::*;
+    use jackioh_cards::{deck_play_versions, patch_history, token_play_versions};
+    use jackioh_engine::GameRecord;
+    use jackioh_engine::wire::stats::{
+        ModeFilter, PilotFilter, PlayVersion, PlayVersionQuery, StatsTotals, major_line_versions,
+        play_version_figures,
+    };
+    use jackioh_server::api::catalog::load_patch_versions;
+    use jackioh_server::api::stats::{RolledUp, roll_up_totals};
+
+    const TOKEN: &str = "core-t-rush";
+
+    /// A live game on `patch`, p1 holding core-001 and core-002 and making `TOKEN` (using it when `used`) and a
+    /// Created copy of core-001, a deck card's, which is no token's row.
+    fn token_game(id: String, patch: &str, used: bool, winner: &'static str) -> Value {
+        let mut record = make_game_record(
+            &id,
+            RecordOptions {
+                source: Some("live"),
+                patch: Some(patch.to_string()),
+                p1_deck: Some(vec!["core-001", "core-002"]),
+                winner: Some(winner),
+                ..RecordOptions::default()
+            },
+        );
+        let p1 = &mut record["game"]["seats"]["p1"];
+        let copy = json!({ "card": "core-001", "turn": 3, "radiant": false });
+        if used {
+            p1["createdUsed"] = json!([{ "card": TOKEN, "turn": 2, "radiant": false }, copy]);
+        } else {
+            p1["createdUsed"] = json!([copy]);
+            p1["createdUnused"] = json!([TOKEN]);
+        }
+        record
+    }
+
+    /// `table` as the route's body reads back, so floats compare as sent.
+    fn sent<T: serde::Serialize>(table: &T) -> Value {
+        serde_json::from_str(&serde_json::to_string(table).expect("serializes")).expect("parses")
+    }
+
+    fn rows_of(body: &Value, token: bool) -> Vec<Value> {
+        body["versions"]
+            .as_array()
+            .expect("versions is a list")
+            .iter()
+            .filter(|row| row["token"] == json!(token))
+            .cloned()
+            .collect()
+    }
+
+    #[tokio::test]
+    async fn r8230000_both_scopes_send_token_rows_marked_and_leave_deck_tiers_unchanged() {
+        let floor = count(CARD_STATS_MIN_SAMPLE);
+        let current = current_patch();
+        let records: Vec<Value> = (0..floor)
+            .map(|i| {
+                token_game(format!("r8230-{i}"), &current, i % 2 == 0, if i % 3 == 0 { "p2" } else { "p1" })
+            })
+            .collect();
+        let mut totals = StatsTotals::default();
+        for record in &records {
+            let game: GameRecord = from(record.clone());
+            totals.fold(&game, false);
+        }
+        let app = test_app().await;
+        insert_records(&app, records).await;
+
+        let history = patch_history();
+        let deck = deck_play_versions();
+        let tokens = token_play_versions();
+        assert!(
+            tokens.iter().any(|play| play.card == TOKEN && play.live),
+            "PREMISE: {TOKEN} has a live version"
+        );
+        for (path, deck, tokens) in [
+            ("/api/stats/versions", deck.clone(), tokens.clone()),
+            (
+                "/api/stats/versions?scope=major",
+                major_line_versions(&deck, &history),
+                major_line_versions(&tokens, &history),
+            ),
+        ] {
+            let (status, _, body) = get_public(&app, path).await;
+            assert_eq!(status, 200, "{path}");
+            let read = |tokens: &[PlayVersion]| {
+                sent(&play_version_figures(
+                    &totals,
+                    &PlayVersionQuery {
+                        versions: &deck,
+                        tokens,
+                        history: &history,
+                        live_pilot: PilotFilter::Unified,
+                        mode: ModeFilter::All,
+                        min_sample: CARD_STATS_MIN_SAMPLE,
+                    },
+                ))
+            };
+            let with = read(&tokens);
+            let without = read(&[]);
+            // The deck rows, field and Decisiveness as without the tokens.
+            assert_eq!(
+                rows_of(&body, false),
+                without["versions"].as_array().expect("a list").clone(),
+                "{path}"
+            );
+            assert_eq!(body["field"], without["field"], "{path}");
+            assert_eq!(body["decisiveness"], without["decisiveness"], "{path}");
+            let deck_rows = rows_of(&body, false);
+            let live =
+                deck_rows.iter().rfind(|row| row["card"] == json!("core-001")).expect("core-001's live row");
+            assert_eq!(live["games"], json!(floor), "{path}");
+            assert!(live["tier"].is_string(), "{path}: {live}");
+            assert_eq!(deck_rows.len(), deck.len(), "{path}");
+            // The tokens' rows after them, marked, each a token's, read as the engine reads them.
+            let token_rows = rows_of(&body, true);
+            assert_eq!(token_rows.len(), tokens.len(), "{path}");
+            assert_eq!(&body["versions"].as_array().expect("a list")[deck.len()..], &token_rows[..]);
+            assert_eq!(body["versions"], with["versions"], "{path}");
+            assert_eq!(body["createdDecisiveness"], with["createdDecisiveness"], "{path}");
+            for row in &token_rows {
+                let card = row["card"].as_str().expect("a card id");
+                assert!(jackioh_cards::card_def(card).token, "{path}: {card}");
+            }
+            let rush: Vec<&Value> = token_rows.iter().filter(|row| row["card"] == json!(TOKEN)).collect();
+            let rush = rush.last().expect("the token's live row");
+            assert_eq!(rush["last"], json!(current), "{path}");
+            assert_eq!(rush["games"], json!(floor), "{path}");
+            assert!(rush["tier"].is_string(), "{path}: {rush}");
+            assert!(rush["playRate"].is_number(), "{path}: {rush}");
+        }
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn r8230000_the_kept_answers_hold_the_token_rows() {
+        let current = current_patch();
+        let app = test_app().await;
+        insert_records(&app, vec![token_game("r8230-kept".to_string(), &current, true, "p1")]).await;
+        for (path, key) in [
+            ("/api/stats/versions?mode=all", "versions?mode=all&scope=all"),
+            ("/api/stats/versions?mode=all&scope=major", "versions?mode=all&scope=major"),
+        ] {
+            let (status, _, body) = get_public(&app, path).await;
+            assert_eq!(status, 200, "{path}");
+            let kept = kept_answer(&app, key).await.expect("the answer is kept");
+            let kept: Value = serde_json::from_slice(&kept.body).expect("a JSON body");
+            assert_eq!(kept, body, "{key}");
+            assert!(kept["createdDecisiveness"].is_number(), "{key}");
+            let rush: Vec<&Value> = kept["versions"]
+                .as_array()
+                .expect("a list")
+                .iter()
+                .filter(|row| row["card"] == json!(TOKEN))
+                .collect();
+            let rush = rush.last().expect("the token's live row");
+            assert_eq!((&rush["token"], &rush["games"]), (&json!(true), &json!(1)), "{key}");
+        }
+    }
+
+    /// The token's play version spanning `version`.
+    fn spanning(version: &str) -> PlayVersion {
+        token_play_versions()
+            .into_iter()
+            .find(|play| play.card == TOKEN && play.versions.iter().any(|shipped| shipped == version))
+            .expect("the token's play version over the version")
+    }
+
+    // The snapshot's folds and the roll-up file a token's totals by its play versions, as a deck card's: one
+    // before the build's windows keeps its games, rolled up or not.
+    #[tokio::test(start_paused = true)]
+    async fn r8230000_a_token_version_before_the_build_windows_keeps_its_totals_through_the_fold_and_the_roll_up()
+     {
+        let current = current_patch();
+        let versions = load_patch_versions().await;
+        let past = versions.iter().rev().find(|version| **version != current).expect("a past patch").clone();
+        let mut records: Vec<Value> = (0..3)
+            .map(|i| token_game(format!("r8230-now-{i}"), &current, i == 0, "p1"))
+            .chain((0..2).map(|i| token_game(format!("r8230-past-{i}"), &past, false, "p2")))
+            .collect();
+        let oldest = versions[..2].to_vec();
+        for (at, version) in oldest.iter().enumerate() {
+            records
+                .extend((0..2).map(|i| token_game(format!("r8230-oldest-{at}-{i}"), version, i == 0, "p1")));
+        }
+        let old = spanning(&oldest[0]);
+        let made = records
+            .iter()
+            .filter(|record| old.versions.iter().any(|version| record["patch"] == json!(version)))
+            .count();
+        assert!(made >= 2, "PREMISE: {} spans the oldest games", old.id);
+        assert!(!old.versions.contains(&current), "PREMISE: {} ends before the build", old.id);
+
+        let app = test_app().await;
+        insert_records(&app, records.clone()).await;
+        let reference = test_app().await;
+        insert_records(&reference, records).await;
+        let rolled = roll_up_totals(&app).await.expect("a roll-up");
+        assert!(rolled.versions >= 2, "{rolled:?}");
+        assert_eq!(roll_up_totals(&app).await.expect("a second roll-up"), RolledUp::default());
+
+        let path = "/api/stats/versions";
+        let (status, _, theirs) = get_public(&reference, path).await;
+        assert_eq!(status, 200);
+        let (status, _, ours) = get_public(&app, path).await;
+        assert_eq!(status, 200);
+        assert_eq!(ours, theirs);
+        let row = find(&ours["versions"], "id", &json!(old.id)).expect("the old token row");
+        assert_eq!((&row["token"], &row["games"]), (&json!(true), &json!(made)), "{row}");
     }
 }

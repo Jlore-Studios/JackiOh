@@ -254,6 +254,7 @@ pub async fn card_stats_versions(
         &totals,
         &PlayVersionQuery {
             versions: &versions,
+            tokens: &[],
             history: &history,
             live_pilot: options.filter.pilot,
             mode: options.filter.mode.map_or(ModeFilter::All, ModeFilter::Only),

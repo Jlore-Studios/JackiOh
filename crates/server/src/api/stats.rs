@@ -23,6 +23,8 @@
 //!
 //! R4675001: `GET /api/stats/versions`, every play version's figures (R4675000, `play_version_figures`).
 //! R5040000: `?scope=major` cuts the live play versions to the newest major's line (`major_line_versions`).
+//! R8230000: the tokens' play versions follow the deck cards', marked `token`, each read as a Created card
+//! against a field of its own; the snapshot's folds and the roll-up file their totals as a deck card's.
 //!
 //! R5186000: the snapshot loads on its own task, so a read that gives up leaves it for the next, and
 //! `GET /api/stats/loading` reports the load for the page's progress bar, never waiting, never cached.
@@ -61,6 +63,7 @@ use tokio::sync::{OnceCell, OwnedSemaphorePermit, Semaphore};
 
 use jackioh_cards::{
     change_totals_since, deck_play_versions, patch_balance_lines, patch_history, patch_ship_dates,
+    token_play_versions,
 };
 use jackioh_engine::catalog::is_x_cost_card;
 use jackioh_engine::subsystems::{ChaosGroup, chaos_table_of};
@@ -1386,7 +1389,7 @@ impl SnapshotSource {
         }
         let history = patch_history();
         let records = totals_in(&self.db, None, false, CardRows::None).await?;
-        let plays = self.folds.then(deck_play_versions);
+        let plays = self.folds.then(filed_play_versions);
         let folds = window_folds(&history, &records, plays.as_deref(), &self.version);
         drop(records);
         ticket.step(LoadStep::CardTotals);
@@ -1781,8 +1784,9 @@ pub struct StatsLoading {
 /// (`patch_windows`, R1973002). It keeps as filed the totals of every version from the first of the window
 /// before the oldest patch anyone may read (`public_patch_count`, R4677000) through the newest: the windows
 /// every card's figures at a public patch reach (R1367000). Before them it keeps one total per deck card's
-/// play version (R4675000) and key, filed under the play version's first version, which the play versions'
-/// table sums (R4675001), and drops the rest. The build's own version, when it is no shipped one, is kept.
+/// (R8230000: and token's) play version (R4675000) and key, filed under the play version's first version,
+/// which the play versions' table sums (R4675001), and drops the rest. The build's own version, when it is
+/// no shipped one, is kept.
 pub fn snapshot_filing(
     history: &[PatchStep],
     records: &StatsTotals,
@@ -1946,7 +1950,7 @@ pub async fn roll_up_totals(app: &App) -> Result<RolledUp, StoreError> {
             cards: CardRows::None,
         })
         .await?;
-    let filing = snapshot_filing(&history, &records, &deck_play_versions(), &app.catalog.version);
+    let filing = snapshot_filing(&history, &records, &filed_play_versions(), &app.catalog.version);
     let before: Vec<String> = filing.versions.iter().take(filing.kept_from).cloned().collect();
     let held = tx.stats_card_patches_held(&before).await?;
     tx.commit().await?;
@@ -2875,7 +2879,7 @@ async fn kept_history(
     kept_value(keep, async move {
         let records = &snapshot.held.totals;
         let mut filing =
-            blocking(|| snapshot_filing(&patch_history(), records, &deck_play_versions(), &build));
+            blocking(|| snapshot_filing(&patch_history(), records, &filed_play_versions(), &build));
         filing.folded.clear();
         let run: IndexSet<String> = filing.patches().unwrap_or_default().into_iter().collect();
         let listed: Vec<String> = versions
@@ -2905,10 +2909,10 @@ async fn kept_history(
 
 type KeptVersionsCell = Keep<Arc<PlayVersionTable>>;
 
-/// R4675001: every deck card's play versions' figures for `pilot` and `mode`, as kept: off the snapshot
-/// (R3067000: `kept_snapshot`; R5174000: with the play versions folded in), kept as long as it. R5040000:
-/// under `PublicStatsScope::Major`, the live ones alone, each cut to the newest major's line, read against
-/// their own field.
+/// R4675001: every deck card's play versions' figures (R8230000: then every token's) for `pilot` and
+/// `mode`, as kept: off the snapshot (R3067000: `kept_snapshot`; R5174000: with the play versions folded
+/// in), kept as long as it. R5040000: under `PublicStatsScope::Major`, the live ones alone, each cut to the
+/// newest major's line, read against their own field.
 async fn kept_versions(
     app: &App,
     pilot: PublicStatsPilot,
@@ -2933,6 +2937,16 @@ async fn kept_versions(
     .await
 }
 
+/// R8230000: every play version whose totals the snapshot's folds and the roll-up file by span: the deck
+/// cards' (R4965000) and the tokens', so a token's play version before the kept run keeps its totals.
+pub fn filed_play_versions() -> Vec<PlayVersion> {
+    let mut every = deck_play_versions();
+    every.extend(token_play_versions());
+    every
+}
+
+/// R4675001: the table `GET /api/stats/versions` sends: the deck cards' play versions, then (R8230000) the
+/// tokens', each set cut alike under R5040000's scope.
 fn versions_table(
     totals: &StatsTotals,
     pilot: PublicStatsPilot,
@@ -2940,15 +2954,20 @@ fn versions_table(
     scope: PublicStatsScope,
 ) -> PlayVersionTable {
     let every = deck_play_versions();
+    let tokens = token_play_versions();
     let history = patch_history();
-    let versions = match scope {
-        PublicStatsScope::All => every,
-        PublicStatsScope::Major => major_line_versions(&every, &history),
+    let (versions, tokens) = match scope {
+        PublicStatsScope::All => (every, tokens),
+        PublicStatsScope::Major => (
+            major_line_versions(&every, &history),
+            major_line_versions(&tokens, &history),
+        ),
     };
     play_version_figures(
         totals,
         &PlayVersionQuery {
             versions: &versions,
+            tokens: &tokens,
             history: &history,
             live_pilot: pilot.filter(),
             mode: mode.filter(),
@@ -2968,8 +2987,8 @@ struct PublicStatsVersionsResponse<'a> {
 }
 
 /// GET /api/stats/versions (R4675001): every play version of every deck card (R4675000) with its figures,
-/// over `?pilot=` (R807000) and `?mode=` (R377). R5040000: `?scope=major` cuts the live ones to the newest
-/// major's line; the body never names it.
+/// over `?pilot=` (R807000) and `?mode=` (R377), then every token's, marked `token` (R8230000). R5040000:
+/// `?scope=major` cuts the live ones to the newest major's line; the body never names it.
 pub async fn get_versions(app: &Arc<App>, req: Req) -> ApiResult {
     let pilot = PublicStatsPilot::parse(req.query.get("pilot").map(String::as_str));
     let mode = PublicStatsMode::parse(req.query.get("mode").map(String::as_str));
@@ -3028,7 +3047,8 @@ type KeptHallCell = Keep<Arc<HallOfFameBody>>;
 fn hall_body_of(table: &PlayVersionTable, mode: PublicStatsMode) -> HallOfFameBody {
     let dates = patch_ship_dates();
     let mut firsts: IndexMap<String, String> = IndexMap::new();
-    for row in &table.versions {
+    // R8230000: no token is in the Hall of Fame.
+    for row in table.versions.iter().filter(|row| !row.token) {
         firsts
             .entry(row.card.clone())
             .or_insert_with(|| row.first.clone());
