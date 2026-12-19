@@ -263,7 +263,6 @@ pub fn exertion_unspent(state: &GameState, unit: &CardInstance, kind: ExertionKi
 /// R636: the attacks a Unit has left this turn, `attacks_per_turn_in` less those made, never below 0 (a
 /// Windfury lost after its second attack leaves none, not minus one).
 pub(crate) fn attacks_left_in(auras: &AuraTable<'_>, unit: &CardInstance) -> i32 {
-    // R8389002: a ramp that ends on a hero leaves none the turn it attacked one.
     if unit.memory.get(ATTACKS_ENDED_TURN_KEY) == Some(&Value::from(auras.state().turn)) {
         return 0;
     }
@@ -272,8 +271,6 @@ pub(crate) fn attacks_left_in(auras: &AuraTable<'_>, unit: &CardInstance) -> i32
     (attacks_per_turn_in(auras, unit) - attacks).max(0)
 }
 
-/// R8389002: the memory key holding the turn a Unit whose ramp ends on a hero attacked one; its attacks
-/// that turn are over, while the count its ramp reads stays the attacks it made.
 pub const ATTACKS_ENDED_TURN_KEY: &str = "attacksEndedTurn";
 
 pub fn exertion_unspent_in(auras: &AuraTable<'_>, unit: &CardInstance, kind: ExertionKind) -> bool {
@@ -603,7 +600,6 @@ pub fn why_cannot_attack_in(
     {
         return Err(EngineError::new("Rush cannot hit the hero on its summon turn"));
     }
-    // R8389001: the top a barring rotation uncovered may not attack a hero the turn it did.
     if matches!(target, DamageTarget::Hero { .. })
         && attacker.memory.get(crate::effects::NO_HERO_ATTACK_TURN_KEY) == Some(&Value::from(state.turn))
     {
@@ -1423,7 +1419,6 @@ pub fn declare_attack(
 
     // Step 4's first sentence (R44). R1202: Windfast's substitute declares nothing.
     spend_attack(sink.state, &attacker, false);
-    // R8389002: a ramp that ends on a hero spends every attack left once it attacks one.
     if matches!(target, DamageTarget::Hero { .. }) {
         spend_every_attack_on_hero(sink.state, &attacker);
     }
@@ -1442,7 +1437,6 @@ pub fn declare_attack(
     declare_instead(sink, &attacker, &target, None, false)
 }
 
-/// R8389002: `unit`'s attacks this turn all spent, if its ramp ends on a hero.
 fn spend_every_attack_on_hero(state: &mut GameState, unit: &CardInstance) {
     let Some(live) = find_instance(state, &unit.id) else {
         return;

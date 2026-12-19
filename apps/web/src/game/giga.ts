@@ -125,11 +125,7 @@ export function withoutGigaAnchors(highlight: Highlight, anchors: readonly GigaA
   };
 }
 
-/**
- * R8389009: a wide Unit drawn across its unit zones (R5865215). The engine marks only the anchor's view
- * `wide: true`, standing it in WIDE_LANES zones from there and leaving the others empty; `wideCellOf`
- * names which a unit zone is, as `gigaCellOf` does for a GIGA, for `Zone.tsx` to stamp as `data-wide`.
- */
+/** R8389009: which cell of a wide Unit's WIDE_LANES zones a unit zone is, as `gigaCellOf` names a GIGA's. */
 export function wideCellOf(view: PlayerView, side: Side, row: Row, lane: number): GigaCell | null {
   if (row !== "units" || lane < 1) return null;
   const units = sideView(view, side).units;

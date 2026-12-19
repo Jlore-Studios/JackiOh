@@ -56,7 +56,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: before Vainglorious Balance Changes I (issue #8389).
 pub fn script_before_balance_vg_i() -> CardScripts {
     CardScripts {
         base: tracenami_before_balance_vg_i(false),

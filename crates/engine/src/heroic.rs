@@ -154,7 +154,6 @@ pub fn option_cue(option: &str, mighty: bool) -> Effect {
     })
 }
 
-/// R8389003: the `optionTaken` cue for `option` of the running card, `random` when a roll took it.
 pub fn option_taken_cue(option: &str, random: bool) -> Effect {
     let option = option.to_string();
     Effect::new("optionTaken", move |ctx| {

@@ -12,7 +12,6 @@ pub fn script() -> CardScripts {
     roll_lock_scripts_with_cries(ID)
 }
 
-/// R767000: before Vainglorious Balance Changes I (issue #8389), the Losers' Cries untriggered.
 pub fn script_before_balance_vg_i() -> CardScripts {
     roll_lock_scripts(ID)
 }
@@ -24,11 +23,8 @@ mod tests {
     use crate::scripts::vainglorious::c163_roll_lock_top::proof::*;
     use crate::testing::*;
 
-    /// #98 ICE and #99 Glory: what Mid Mobile Loser's Cry adds.
     const ICE_OR_GLORY: [&str; 2] = ["vainglorious-098", "vainglorious-099"];
 
-    /// R8389005: both Losers land, their Cries run (a coin each, then the Mobile Loser's ICE or Glory), and
-    /// the six follow.
     fn summons_its_losers_triggers_their_cries_and_adds_its_six(radiant: bool) {
         let lock = roll_lock(ID);
         let s = cast(ID, radiant, json!({ "field": [VANILLA] }));

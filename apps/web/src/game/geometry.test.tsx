@@ -117,7 +117,6 @@ describe("R8389010 chained units drawn linked", () => {
     expect(chainOf(board, "opponent", "units", 4)).toBe("shared");
     expect(linked(board, "opponent", 1)).toBe(false);
     expect(linked(board, "opponent", 2)).toBe(true);
-    // An empty zone between breaks the drawn link; the chain itself holds every Unit (the engine's).
     expect(linked(board, "opponent", 4)).toBe(false);
   });
 

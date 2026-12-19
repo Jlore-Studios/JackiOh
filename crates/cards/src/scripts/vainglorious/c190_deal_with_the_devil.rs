@@ -18,7 +18,6 @@ const DEALS: i32 = 4;
 const METAL_FLESH: i32 = 0;
 const MIDAS: i32 = 1;
 const CROWDSOURCED: i32 = 2;
-/// R8389003: the deals' names, the modes a play declares, in the text's order (indexed as the roll is).
 const DEAL_NAMES: [&str; 4] = ["Metal Flesh", "Midas's Touch", "Crowdsourced Help", "Payday Loan"];
 /// "Set your HP to (1)".
 const METAL_FLESH_HEALTH: i32 = 1;
@@ -126,7 +125,6 @@ fn payday_loan(ctx: &EffectContext<'_>) -> Vec<Effect> {
     ]
 }
 
-/// The deal numbered `deal`'s effects.
 fn deal_effects(ctx: &mut EffectContext<'_>, deal: i32, radiant: bool) -> Vec<Effect> {
     match deal {
         METAL_FLESH => metal_flesh(ctx),
@@ -136,7 +134,6 @@ fn deal_effects(ctx: &mut EffectContext<'_>, deal: i32, radiant: bool) -> Vec<Ef
     }
 }
 
-/// R8389003: the declared deal, else (a cast that names none) one rolled; its cue first.
 fn take_a_deal(ctx: &mut EffectContext<'_>, radiant: bool) -> Vec<Effect> {
     let chosen = chosen_options(ctx)
         .into_iter()
@@ -151,7 +148,6 @@ fn take_a_deal(ctx: &mut EffectContext<'_>, radiant: bool) -> Vec<Effect> {
     effects
 }
 
-/// `choose`: whether a play declares its deal (issue #8389, R8389003), else every cast rolls (R7784010).
 fn face(radiant: bool, choose: bool) -> Script {
     Script {
         static_flags: Some(StaticFlags {
@@ -186,7 +182,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: before Vainglorious Balance Changes I (issue #8389), every cast rolled its deal.
 pub fn script_before_balance_vg_i() -> CardScripts {
     CardScripts {
         base: face(false, false),
@@ -202,7 +197,6 @@ mod tests {
     const WALL: &str = "stand-in (1) 0/30";
     const SPELL: &str = "stand-in (1) Spell";
 
-    /// A play of the Devil declaring `deal` (R8389003).
     fn devil(radiant: bool, deal: i32) -> Scenario {
         let mut s = scenario(json!({
             "seed": "devil",
@@ -219,7 +213,6 @@ mod tests {
         s
     }
 
-    /// Each `optionTaken` cue in `events`: its option, and whether a roll took it.
     fn deals_taken(events: &[GameEvent]) -> Vec<(String, bool)> {
         events
             .iter()
@@ -267,7 +260,6 @@ mod tests {
         }
     }
 
-    /// The Devil left in hand at its controller's end of turn, the turn ended (its discard cast rolls a deal).
     fn discarded_at_end_of_turn(seed: &str) -> Scenario {
         let mut s = scenario(json!({
             "seed": seed,
@@ -282,7 +274,6 @@ mod tests {
     #[test]
     fn r5865010_it_has_cast_on_discard_and_discards_itself_at_its_end_of_turn() {
         assert_eq!(script().base.flags().cast_on_discard, Some(true));
-        // R380: the deal is rolled, so the seed is one whose roll is Metal Flesh, which moves no card.
         let seed = seed_where("devil-discard", |seed| {
             deals_taken(discarded_at_end_of_turn(seed).events()) == vec![(DEAL_NAMES[METAL_FLESH as usize].to_string(), true)]
         });

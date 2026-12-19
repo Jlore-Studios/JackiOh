@@ -24,7 +24,6 @@ fn reforge(card: &CardInstance, def_id: &str) -> Effect {
     transform(json_as(json!({ "instanceId": card.id, "defId": def_id, "radiant": card.radiant })))
 }
 
-/// R8389008: a card with no tags, the default pool's random card (never its own definition).
 fn tagless_pool(state: &GameState, card: &CardInstance) -> Option<CatalogQueryArgs> {
     shares_a_tag_query(state, card).is_none().then(|| CatalogQueryArgs {
         exclude_def_id: Some(OneOrMany::One(card.def_id.clone())),
@@ -32,7 +31,6 @@ fn tagless_pool(state: &GameState, card: &CardInstance) -> Option<CatalogQueryAr
     })
 }
 
-/// A random card of `args`' pool the chosen card transforms into.
 fn reforge_at_random(ctx: &mut EffectContext<'_>, card: &CardInstance, args: &CatalogQueryArgs) -> Vec<Effect> {
     let pool = crate::query::query_whole(args);
     let Some(pick) = pick_unique(&mut *ctx.sink.rng, &pool, &mut ctx.draw_tally) else {
@@ -41,7 +39,6 @@ fn reforge_at_random(ctx: &mut EffectContext<'_>, card: &CardInstance, args: &Ca
     vec![reforge(card, &pick.id)]
 }
 
-/// `tagless`: whether a card with no tags transforms into a random card (R8389008).
 fn base(tagless: bool) -> Script {
     Script {
         targets: targets(),
@@ -114,7 +111,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: before Vainglorious Balance Changes I (issue #8389), a card with no tags was left as it was.
 pub fn script_before_balance_vg_i() -> CardScripts {
     CardScripts {
         base: base(false),

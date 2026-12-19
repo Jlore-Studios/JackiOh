@@ -45,9 +45,7 @@ pub fn rotate(args: RotateArgs) -> Effect {
 pub const PILE_ROTOR_KEY: &str = "pileRotor";
 /// R5865992: that Activate's id.
 pub const ROTATE_PILE_ABILITY: &str = "rotatePile";
-/// R8389001: the memory key marking a rotor whose rotation bars the new top from attacking a hero that turn.
 pub const ROTOR_BARS_HERO_KEY: &str = "pileRotorBarsHero";
-/// R8389001: the memory key holding the turn a card may not attack a hero in.
 pub const NO_HERO_ATTACK_TURN_KEY: &str = "noHeroAttackTurn";
 
 /// `stackOnto`'s argument: the friendly Unit whose pile the running card tops.
@@ -56,7 +54,6 @@ pub const NO_HERO_ATTACK_TURN_KEY: &str = "noHeroAttackTurn";
 #[serde(rename_all = "camelCase")]
 pub struct StackOntoArgs {
     pub target: super::targets::TargetSpec,
-    /// R8389001: each rotation bars the pile's new top from attacking a hero that turn.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub bars_hero: Option<bool>,
 }
@@ -207,7 +204,6 @@ pub fn rotate_pile_step() -> crate::script::Hook {
     })
 }
 
-/// R8389001: `id` may not attack a hero this turn.
 fn bar_hero_this_turn(id: String) -> Effect {
     Effect::new("barHeroThisTurn", move |ctx| {
         let turn = ctx.state.turn;

@@ -1,5 +1,4 @@
-// R8389003: the client's reveal of an `optionTaken` (option.ts): Call to Chaos's panel, titled by whether
-// the option was chosen or rolled, naming the option the engine sent, inside the entry and its tail.
+// R8389003: the reveal of an `optionTaken` (option.ts).
 
 import type { GameEvent } from "@jackioh/shared";
 import { describe, expect, it } from "vitest";

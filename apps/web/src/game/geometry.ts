@@ -59,10 +59,7 @@ export function chainMarkOf(view: PlayerView, side: Side, row: Row, lane: number
   return null;
 }
 
-/**
- * R8389010: whether the zone's Unit is chained to the one in the zone before it (lane - 1, same side and
- * row): both in the same stamped chain, or both held by the same aura. `Zone.tsx` draws the link between.
- */
+/** R8389010: whether the zone's Unit is in one chain with the Unit in the zone before it (lane - 1). */
 export function chainLinkOf(view: PlayerView, side: Side, row: Row, lane: number): boolean {
   const here = chainEntry(view, side, row, lane);
   const before = chainEntry(view, side, row, lane - 1);

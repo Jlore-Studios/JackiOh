@@ -982,8 +982,7 @@ export const ANIMATIONS: { [K in GameEventType]: AnimationRow<K> } = {
     testid: "hero-<side>",
     target: (e, view) => testid.hero(sideOf(view, e.player)),
   },
-  // R8389003: a card names the option it took (Deal with the Devil's deal), chosen or rolled, in a reveal
-  // over the board on both seats (fx/option.ts), as Call to Chaos names what it rolled.
+  // R8389003: the option a card took, chosen or rolled (fx/option.ts).
   optionTaken: {
     animation: "jk-banner",
     durationMs: OPTION_TAKEN_MS,

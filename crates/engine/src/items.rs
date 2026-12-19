@@ -328,7 +328,6 @@ pub fn ramp_attacks(target: crate::effects::TargetSpec, attacks: i32, percent: i
     })
 }
 
-/// R8389002: `ramp_attacks` whose attacks are the Units': an attack on a hero spends every attack left.
 pub fn ramp_attacks_units(
     target: crate::effects::TargetSpec,
     attacks: i32,
@@ -421,7 +420,6 @@ pub fn enemy_echoes(
         .collect()
 }
 
-/// The spread an enemy chain acting against `player` deals: the most declared `chainSpread`, if any.
 pub fn enemy_spread_against(state: &GameState, player: PlayerId) -> Option<i32> {
     declared_flags(
         state,
@@ -433,8 +431,6 @@ pub fn enemy_spread_against(state: &GameState, player: PlayerId) -> Option<i32> 
     .max()
 }
 
-/// R8389007: each Unit an enemy spread chain holds with `hit`, itself included, and its share of `dealt` times
-/// the spread, rounded down.
 pub fn enemy_spreads(
     state: &GameState,
     source: Option<&CardInstance>,
@@ -450,7 +446,6 @@ pub fn enemy_spreads(
     )
 }
 
-/// R8389007: `total` split evenly among `members`, rounded down; no shares when none is owed.
 pub fn spread_shares(members: Vec<CardInstance>, total: i32) -> Vec<(CardInstance, i32)> {
     let count = i32::try_from(members.len()).unwrap_or(i32::MAX);
     if count == 0 || total <= 0 {
@@ -463,8 +458,6 @@ pub fn spread_shares(members: Vec<CardInstance>, total: i32) -> Vec<(CardInstanc
     members.into_iter().map(|member| (member, share)).collect()
 }
 
-/// R8389010: the chain an aura holds `player`'s Units in, for the board to draw: an enemy's spread or
-/// shared chain first, else their own side's split one.
 pub fn aura_chain_of(state: &GameState, player: PlayerId) -> Option<crate::geometry::ChainKind> {
     use crate::geometry::ChainKind;
     if enemy_spread_against(state, player).is_some() {

@@ -53,7 +53,6 @@ fn overwhelm(ctx: &EffectContext<'_>) -> Vec<Effect> {
     effects
 }
 
-/// `balanced`: issue #8389's Flail and Mandate (R8389001, R8389002), else the ones before it.
 fn cry(ctx: &mut EffectContext<'_>, balanced: bool) -> Vec<Effect> {
     heroic_option_effects(ctx, &OPTIONS, |option| match option {
         FLAIL if balanced => vec![ramp_attacks_units(json_as(json!({ "of": "self" })), FLAIL_ATTACKS, FLAIL_PERCENT)],
@@ -119,7 +118,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: before Vainglorious Balance Changes I (issue #8389).
 pub fn script_before_balance_vg_i() -> CardScripts {
     CardScripts {
         base: face(false, false),
@@ -235,10 +233,8 @@ mod tests {
         }
     }
 
-    /// A Unit to hit many times: no attack of Yates's kills it.
     const BAG: &str = "stand-in (1) 0/99";
 
-    /// R5865209, R8389002: Devastation Flail: three attacks a turn at Units, 7, 8, 9 (Radiant 14, 16, 18).
     #[test]
     fn r8389002_devastation_flail_attacks_units_three_times_each_harder() {
         for (radiant, hits) in [(false, vec![7, 8, 9]), (true, vec![14, 16, 18])] {
@@ -258,7 +254,6 @@ mod tests {
         }
     }
 
-    /// R8389002: an attack on a hero spends every attack left, first or last.
     #[test]
     fn r8389002_attacking_a_hero_ends_the_flails_attacks() {
         let mut s = board(false, json!([]), json!([{ "def": BAG, "lane": 1, "position": "ATK" }]));
@@ -347,7 +342,6 @@ mod tests {
         assert_eq!(pile(&s, P1, 2)[0], yates(&s).id);
     }
 
-    /// R8389001: the top a rotation brings up has Charge, so it may attack a Unit, but not a hero that turn.
     #[test]
     fn r8389001_the_rotated_in_top_may_attack_a_unit_but_not_a_hero_that_turn() {
         let mut s = board(false, json!([{ "def": WALL, "lane": 2 }]), json!([{ "def": BAG, "lane": 1, "position": "ATK" }]));

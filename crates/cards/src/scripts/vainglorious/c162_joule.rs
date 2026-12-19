@@ -117,7 +117,6 @@ fn activation(id: &str, label: &str, targets: Vec<TargetDecl>, run: Hook) -> Act
     }
 }
 
-/// `locked_ok`: whether the Jump may land in an empty Locked zone (R8389004).
 fn joule(radiant: bool, locked_ok: bool) -> Script {
     let amount = if radiant {
         RADIANT_BLAST_DAMAGE
@@ -168,7 +167,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: before Vainglorious Balance Changes I (issue #8389), the Jump offered open zones alone.
 pub fn script_before_balance_vg_i() -> CardScripts {
     CardScripts {
         base: joule(false, false),

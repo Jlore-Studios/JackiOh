@@ -199,7 +199,6 @@ fn engine_config_ts() -> String {
         constant("TUTORIAL_HUMAN", Some("Handicap"), &TUTORIAL_HUMAN),
         // R1843000: the votes in one turn that remove a player, which a vote's banner counts toward.
         constant("VOTE_TALLY_SIZE", None, &VOTE_TALLY_SIZE),
-        // R5865215, R8389009: the unit zones a wide Unit stands in, which the board draws it across.
         constant("WIDE_LANES", None, &WIDE_LANES),
     ];
     constants.sort_by(|a, b| a.name.cmp(b.name));

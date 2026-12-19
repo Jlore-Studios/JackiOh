@@ -9,10 +9,8 @@ use crate::query::{RollLock, roll_lock};
 
 pub const ID: &str = "vainglorious-163";
 
-/// Where each summoned Loser's id is kept, for its Cry (R8389005).
 const LOSER_KEYS: [&str; 2] = ["rollLockLoser", "rollLockMobileLoser"];
 
-/// `cries`: whether each Loser summoned then has its Cry triggered (Roll Lock: Mid since issue #8389, R8389005).
 fn roll_lock_face(lock: &'static RollLock, radiant: bool, cries: bool) -> Script {
     Script {
         cry: Some(hook(move |_ctx| {
@@ -60,7 +58,6 @@ pub(crate) fn roll_lock_scripts(id: &str) -> CardScripts {
     }
 }
 
-/// R8389005: the Roll Lock `id`'s two faces, each Loser's Cry triggered once it is summoned.
 pub(crate) fn roll_lock_scripts_with_cries(id: &str) -> CardScripts {
     let lock = roll_lock(id);
     CardScripts {

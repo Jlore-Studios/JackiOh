@@ -8,11 +8,9 @@ use jackioh_engine::prelude::*;
 
 pub const ID: &str = "vainglorious-061";
 
-/// What the chained enemies share, in hits: once, Radiant twice (before issue #8389: what each other takes).
 const ECHO: i32 = 1;
 const RADIANT_ECHO: i32 = 2;
 
-/// `spread`: issue #8389's split of the hit among them all (R8389007), else the echo to each other.
 fn churn(radiant: bool, spread: bool) -> Script {
     let times = if radiant { RADIANT_ECHO } else { ECHO };
     Script {
@@ -37,7 +35,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: before Vainglorious Balance Changes I (issue #8389), each other enemy took the hit again.
 pub fn script_before_balance_vg_i() -> CardScripts {
     CardScripts {
         base: churn(false, false),
@@ -92,7 +89,6 @@ mod tests {
 
     #[test]
     fn r8389007_base_a_hit_on_one_enemy_is_dealt_again_split_among_them_all() {
-        // 3 on the first, then 3 more split three ways: 1 each, the first's included.
         let mut s = board(false, json!([]), json!([BIG, BIG, BIG]));
         let first = s.unit_at(P2, 1).id;
         hit(&mut s, first.as_str(), 3);
@@ -101,7 +97,6 @@ mod tests {
 
     #[test]
     fn r8389007_radiant_twice_the_hit_is_split_among_them_all() {
-        // 3 on the middle one, then 6 split three ways: 2 each.
         let mut s = board(true, json!([]), json!([BIG, BIG, BIG]));
         let middle = s.unit_at(P2, 2).id;
         hit(&mut s, middle.as_str(), 3);
@@ -110,7 +105,6 @@ mod tests {
 
     #[test]
     fn r8389007_the_split_rounds_down() {
-        // 4 on the first, then 4 split three ways: 1 each, rounded down.
         let mut s = board(false, json!([]), json!([BIG, BIG, BIG]));
         let first = s.unit_at(P2, 1).id;
         hit(&mut s, first.as_str(), 4);

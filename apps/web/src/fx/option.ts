@@ -1,9 +1,5 @@
-// R8389003: a card names the option it takes (Deal with the Devil's deal), to both players.
-//
-// The engine reports it as `optionTaken { player, instanceId, defId, option, random? }`, the option as its
-// card prints it, `random` when no choice named one and it was rolled. The reveal is Call to Chaos's panel
-// (chaos.ts, R436): a title, "Chosen:" or "Rolled:", over one line naming the option, landing inside the
-// entry. Nothing here is a rule: the option is the event's, public on both seats (CLAUDE.md rule 7).
+// R8389003: a card names the option it takes (Deal with the Devil's deal), to both players, on Call to
+// Chaos's panel (chaos.ts, R436), titled "Chosen:" or "Rolled:". The option is the event's (rule 7).
 
 import type { GameEvent } from "@jackioh/shared";
 

@@ -79,7 +79,6 @@ const INFUSIONS: [Infusion; 4] = [
 const RADIANT_MULTIPLE: i32 = 2;
 /// The whole of a percentage.
 const PERCENT: i32 = 100;
-/// R8389006: the memory key marking a Crystal whose own Cry infused it, so its Death loses the Health.
 const SACRIFICE: &str = "sacrifice";
 
 /// The level `card` remembers, None (0) when it remembers none.
@@ -96,8 +95,6 @@ fn multiple(radiant: bool) -> i32 {
     if radiant { RADIANT_MULTIPLE } else { 1 }
 }
 
-/// R7776003: the chosen level remembered; `now`, then that share of its hero's current Health lost (rounded
-/// down), else (R8389006) the Crystal marked to lose it on its Death.
 fn infuse(ctx: &mut EffectContext<'_>, now: bool) -> Vec<Effect> {
     let Some(level) = ctx
         .modes
@@ -121,8 +118,6 @@ fn infuse(ctx: &mut EffectContext<'_>, now: bool) -> Vec<Effect> {
     effects
 }
 
-/// R7776003, R7053001: the level's share of its hero's current Health lost, rounded down; all of it is the
-/// Losecon, its controller's loss named for the Crystal.
 fn sacrifice(ctx: &EffectContext<'_>, level: usize) -> Vec<Effect> {
     if level == ALL {
         return vec![win_game(json_as(json!({ "player": "enemy" })))];
@@ -138,7 +133,6 @@ fn sacrifice(ctx: &EffectContext<'_>, level: usize) -> Vec<Effect> {
     })]
 }
 
-/// R8389006: on its Death, a Crystal its own Cry infused loses its level's share.
 fn death(ctx: &mut EffectContext<'_>) -> Vec<Effect> {
     let Some(me) = ctx.self_.as_ref() else {
         return vec![];
@@ -200,7 +194,6 @@ fn activate(level: usize, radiant: bool) -> ActivationDecl {
     }
 }
 
-/// `on_death`: whether the Health is lost on its Death (R8389006) rather than with its Cry.
 fn face(radiant: bool, on_death: bool) -> Script {
     let times = multiple(radiant);
     Script {
@@ -241,7 +234,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: before Vainglorious Balance Changes I (issue #8389), the Health lost with the Cry.
 pub fn script_before_balance_vg_i() -> CardScripts {
     CardScripts {
         base: face(false, false),
@@ -286,8 +278,7 @@ mod tests {
             .sum()
     }
 
-    /// Destroys the Crystal, then runs the closing state check, where a win claimed by its Death lands (R850).
-    fn kill_crystal(s: &mut Scenario) {
+    fn kill_crystal(s: &mut Scenario) -> Vec<GameEvent> {
         let crystal = s.card(ID).id.clone();
         run_as(s, destroy(json_as(json!({ "target": { "of": "instance", "instanceId": crystal } }))), P2);
         let mut events: Vec<GameEvent> = Vec::new();
@@ -298,6 +289,7 @@ mod tests {
             jackioh_engine::state_check::state_check(&mut sink);
         }
         state.rng_cursor = rng.cursor();
+        events
     }
 
     #[test]
@@ -317,10 +309,10 @@ mod tests {
         let mut s = infused(false, "All", 30);
         assert!(s.state().result.is_none(), "the Cry alone loses nothing");
         assert_eq!(hero_of(s.state(), P1).health, 30);
-        kill_crystal(&mut s);
+        let checked = kill_crystal(&mut s);
         let result = must(s.state().result, "the game is over");
         assert_eq!(result.winner, Winner::P2, "Losecon: its controller loses");
-        let won_by = s.events().iter().rev().find_map(|event| match event {
+        let won_by = s.events().iter().chain(checked.iter()).rev().find_map(|event| match event {
             GameEvent::GameOver { won_by, .. } => Some(won_by.clone()),
             _ => None,
         });

@@ -77,7 +77,6 @@ mod tests {
         for radiant in [false, true] {
             let s = leg_on(radiant, "s121-1-keywords");
             let leg = s.card(ID).clone();
-            // Issue #8389: Vainglorious Balance Changes I took its Taunt.
             assert!(!unit_has(s.state(), &leg, KeywordKind::Taunt), "radiant {radiant}");
             assert!(
                 unit_has(s.state(), &leg, KeywordKind::CantAttack),

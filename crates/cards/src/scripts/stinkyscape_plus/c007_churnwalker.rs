@@ -16,11 +16,9 @@ const FRIENDLY: &str = "friendly";
 
 const TRIBUTE_COST: i32 = 1;
 
-/// The enemy chain's kinds: shared (each other member takes the hit) until issue #8389, spread since (R8389007).
 const SHARED: &str = "shared";
 const SPREAD: &str = "spread";
 
-/// Both faces; `tribute`: whether the play costs `TRIBUTE_COST`; `enemy_kind`: the enemy chain's kind.
 fn blood_bonder(tribute: bool, enemy_kind: &'static str) -> Script {
     Script {
         static_flags: tribute.then(|| StaticFlags {
@@ -47,7 +45,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: before Vainglorious Balance Changes I (issue #8389), the enemy chain shared.
 pub fn script_before_balance_vg_i() -> CardScripts {
     CardScripts {
         base: blood_bonder(true, SHARED),
@@ -128,7 +125,6 @@ mod tests {
             s.play(ID, json!({ "zone": 2, "modes": [ENEMY], "tributes": [fodder] }));
             let (first, second) = (s.unit_at(P2, 1).id, s.unit_at(P2, 2).id);
             hit(&mut s, &first, 5);
-            // 5, then 5 more split between the two, rounded down: 2 each.
             assert_eq!(s.card(&first).damage, 7);
             assert_eq!(s.card(&second).damage, 2, "the chained enemy takes its share");
         }

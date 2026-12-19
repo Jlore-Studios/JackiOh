@@ -1443,9 +1443,7 @@ button.modifier-badge[data-open="true"] {
   background: transparent;
 }
 
-/* R8389009: a wide Unit (R5865215) draws across its three unit zones: its anchor's card spans them
-   in its own row, the two covered zones read empty, and the anchor's lane paints above the next ones,
-   which the span reaches into. */
+/* R8389009: a wide Unit's anchor spans its three zones, its lane painted over the next. */
 .lane:has(> .zone[data-wide="anchor"]) {
   z-index: var(--z-raised);
 }
@@ -1565,8 +1563,7 @@ button.modifier-badge[data-open="true"] {
   outline-offset: 2px;
 }
 
-/* R8389010: chained Units are drawn linked: a chain of links across the gap from each to the one in the
-   zone before it, in the chain's colour, over the lanes between. */
+/* R8389010: a link across the gap to the chained Unit before it. */
 .zone:has(> .chain-link) {
   overflow: visible;
 }

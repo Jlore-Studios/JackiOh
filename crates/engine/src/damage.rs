@@ -996,7 +996,6 @@ fn land(
         && let Some(chain) = live.shared_chain
     {
         let chained = chain_flags(flags);
-        // R8389007: a spread chain deals the hit again, split among every member, the hit one included.
         if crate::geometry::is_spread_chain(chain) {
             let members: Vec<CardInstance> =
                 crate::geometry::chain_members(sink.state, chain, crate::geometry::ChainKind::Spread)
@@ -1037,7 +1036,7 @@ fn land(
         }
     }
 
-    // R5865211: an enemy chain's echoes. R8389007: an enemy spread chain's shares, the hit Unit's included.
+    // R5865211: an enemy chain's echoes.
     if dealt > 0
         && flags.is_none_or(|flags| !flags.chain_hit)
         && let Some(live) = &unit

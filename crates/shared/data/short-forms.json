@@ -418,10 +418,10 @@
     },
     "stinkyscapeplus-007": {
       "base": {
-        "en": "Tribute 1, Armor 4\nCry: Choose one: chain enemy Units, so damage to one is dealt again, split among all; or chain friendly Units, so damage is split among them."
+        "en": "Tribute 1, Armor 4\nCry: Chain enemy Units: a hit is dealt again, split among them. Or chain yours to split a hit."
       },
       "radiant": {
-        "en": "Tribute 1, Armor 8\nCry: Choose one: chain enemy Units, so damage to one is dealt again, split among all; or chain friendly Units, so damage is split among them."
+        "en": "Tribute 1, Armor 8\nCry: Chain enemy Units: a hit is dealt again, split among them. Or chain yours to split a hit."
       }
     },
     "stinkyscapeplus-024": {
@@ -948,10 +948,10 @@
     },
     "vainglorious-162": {
       "base": {
-        "en": "Stack\nAura: Armor +5 against attacks from nearby lanes.\nActivate: Jump lanes, Locked ones too.\nActivate: 4 Pierce damage to this lane's Units."
+        "en": "Stack\nAura: Armor +5 against attacks from nearby lanes.\nActivate: Jump, even Locked.\nActivate: 4 Pierce damage to this lane's Units."
       },
       "radiant": {
-        "en": "Stack\nAura: Armor +10 against attacks from nearby lanes.\nActivate: Jump lanes, Locked ones too.\nActivate: 8 Pierce damage to this lane's Units."
+        "en": "Stack\nAura: Armor +10 against attacks from nearby lanes.\nActivate: Jump, even Locked.\nActivate: 8 Pierce damage to this lane's Units."
       }
     },
     "vainglorious-163": {
@@ -1021,18 +1021,18 @@
     },
     "vainglorious-190": {
       "base": {
-        "en": "Cast on Discard.\nEnd of turn: Discard this.\nChoose (at random on discard): Health 1, Armor {armor}; Units Radiant, Fragile; odd Wardrum Blob; or max mana {mana}, -1 a turn."
+        "en": "Cast on Discard, at random.\nEnd of turn: Discard this.\nChoose: Health 1, Armor {armor}; Units Radiant, Fragile; odd Wardrum Blob; or max mana {mana}, -1 a turn."
       },
       "radiant": {
-        "en": "Cast on Discard.\nEnd of turn: Discard this.\nChoose (at random on discard): Health 1, Armor {armor}; cards Radiant, Units Fragile; odd Wardrum Blob; or max mana {mana}, -1 a turn."
+        "en": "Cast on Discard, at random.\nEnd of turn: Discard this.\nChoose: Health 1, Armor {armor}; cards Radiant, Units Fragile; odd Wardrum Blob; or max mana {mana}, -1 a turn."
       }
     },
     "vainglorious-191": {
       "base": {
-        "en": "Can't attack.\nCry: Infuse 0/40/80/100% Health, lost on Death, to grow up to 8/20, Armor 8, Immune to Spells.\nActivate: Rupture Cascade or Halcyon Missiles, or both."
+        "en": "Can't attack.\nCry: Infuse 0-100% Health, lost on Death: up to 8/20, Armor 8, Immune to Spells.\nActivate: Rupture Cascade, Halcyon Missiles or both."
       },
       "radiant": {
-        "en": "Can't attack.\nCry: Infuse 0/40/80/100% Health, lost on Death, to grow up to 16/40, Armor 16, Immune to Spells.\nActivate: Radiant Rupture Cascade or Halcyon Missiles."
+        "en": "Can't attack.\nCry: Infuse 0-100% Health, lost on Death: up to 16/40, Armor 16, Immune to Spells.\nActivate: Radiant Rupture Cascade or Halcyon Missiles."
       }
     },
     "vainglorious-192": {

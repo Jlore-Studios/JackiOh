@@ -39,7 +39,6 @@ pub fn script() -> CardScripts {
     }
 }
 
-/// R767000: before Vainglorious Balance Changes I (issue #8389), any Jlockeed card.
 pub fn script_before_balance_vg_i() -> CardScripts {
     CardScripts {
         base: retrofit(false, false),
@@ -88,7 +87,6 @@ mod tests {
             assert!(crate::card_def(&card.def_id).tags.contains(&Tag::Jlockeed), "{}", card.def_id);
             assert_ne!(card.def_id, PROGRAM);
             assert!(!crate::card_def(&card.def_id).is_token());
-            // Issue #8389: a Jlockeed Unit, never a Spell or a Field Spell.
             assert_eq!(crate::card_def(&card.def_id).type_, CardType::Unit, "{}", card.def_id);
             assert_eq!(card.granted_keywords, vec![Keyword::StarshipPiece], "{}", card.def_id);
             assert!(!card.radiant);
@@ -97,8 +95,6 @@ mod tests {
 
     #[test]
     fn r1878003_r1852000_played_as_a_unit_it_is_a_starship_piece_and_its_death_fuses_it_into_the_dormant_starship() {
-        // A Unit it can play into zone 1 as it is offered, with a Tribute-free field, that Hit Job can then
-        // target and still afford (R380: the roll is found, not pinned).
         let offered_play = |s: &Scenario, id: &str| {
             s.plays_of(id).into_iter().find(|play| {
                 matches!(
