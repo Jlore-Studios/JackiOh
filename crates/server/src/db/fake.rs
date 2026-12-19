@@ -230,6 +230,17 @@ pub struct FakeTables {
     pub bot_arena_tickets: Vec<crate::bot_api::arena_store::ArenaTicketRow>,
     /// R7861007: `public.bot_arena_ratings`.
     pub bot_arena_ratings: Vec<crate::bot_api::arena_store::ArenaRatingRow>,
+    /// R7862003: `public.queue_ticket_terms`; store methods in `crate::bot_api::people_store`.
+    pub queue_ticket_terms: Vec<crate::bot_api::people_store::QueueTerms>,
+    /// R7862009: `public.bot_people_seats`.
+    pub bot_people_seats: Vec<crate::bot_api::people_store::PeopleSeatRow>,
+    /// R7862004: `public.bot_people_ratings` and `public.bot_people_ranks`.
+    pub bot_people_ratings: Vec<crate::bot_api::people_store::PeopleRatingRow>,
+    pub bot_people_ranks: Vec<crate::bot_api::people_store::PeopleRankRow>,
+    /// R7862007: `public.bot_reports`.
+    pub bot_reports: Vec<crate::bot_api::people_store::BotReportRow>,
+    /// R7862008: `public.bot_challenges`.
+    pub bot_challenges: Vec<crate::bot_api::people_store::BotChallengeRow>,
 }
 
 /// `rows` rows of the ledger `table` that one commit of the token `token_id`'s request wrote.
@@ -1522,6 +1533,10 @@ pub fn matches_discard_open(f: &mut FakeTx<'_>, match_id: &str) -> Result<(), St
     if !tables.matches.iter().any(|row| row.id == match_id) {
         // R7861003: an arena row on the skeleton goes with it (`on delete cascade`).
         keep_only(&mut tables.bot_arena_matches, |row| row.match_id != match_id);
+        keep_only(&mut tables.bot_people_seats, |row| {
+            row.match_id.as_deref() != Some(match_id)
+        });
+        keep_only(&mut tables.bot_reports, |row| row.match_id != match_id);
         keep_only(&mut tables.rooms, |room| {
             room.match_id.as_deref() != Some(match_id)
         });
@@ -1982,8 +1997,14 @@ pub fn tickets_cancel(f: &mut FakeTx<'_>, ticket_id: &str, _at: i64) -> Result<(
 /// R4446000: as `Tx::tickets_purge`.
 pub fn tickets_purge(f: &mut FakeTx<'_>, cutoff: i64) -> Result<i64, StoreError> {
     call(f, "tickets.purge")?;
-    let gone = keep_only(&mut f.tables().tickets, |row| {
+    let tables = f.tables();
+    let gone = keep_only(&mut tables.tickets, |row| {
         row.status != TicketStatus::Canceled || row.enqueued_at >= cutoff
+    });
+    // R7862003: a ticket's terms go with it (`on delete cascade`).
+    let kept: Vec<String> = tables.tickets.iter().map(|row| row.id.clone()).collect();
+    keep_only(&mut tables.queue_ticket_terms, |row| {
+        kept.contains(&row.ticket_id)
     });
     Ok(gone as i64)
 }
@@ -3485,6 +3506,11 @@ pub fn remove_profile_rows(tables: &mut FakeTables, profile_id: &str) -> bool {
     // R7861004, R7861007: its arena tickets and ratings (`on delete cascade`).
     keep_only(&mut tables.bot_arena_tickets, |row| row.profile_id != profile_id);
     keep_only(&mut tables.bot_arena_ratings, |row| row.profile_id != profile_id);
+    // R7862004, R7862007, R7862009: its tokens' ladder rows, reports and seats (`on delete cascade`).
+    keep_only(&mut tables.bot_people_ratings, |row| row.profile_id != profile_id);
+    keep_only(&mut tables.bot_people_ranks, |row| row.profile_id != profile_id);
+    keep_only(&mut tables.bot_people_seats, |row| row.profile_id != profile_id);
+    keep_only(&mut tables.bot_reports, |row| row.reporter_id != profile_id);
     // R1442: the telemetry of every seat the profile held goes; the opponent's stays.
     let held: IndexSet<(String, PlayerId)> = tables
         .matches
@@ -3579,6 +3605,10 @@ pub fn forget_voided_rows(tables: &mut FakeTables, match_id: &str) {
     keep_only(&mut tables.bot_conduct, |row| row.match_id != match_id);
     // And its arena row (R7861003, `on delete cascade`).
     keep_only(&mut tables.bot_arena_matches, |row| row.match_id != match_id);
+    keep_only(&mut tables.bot_people_seats, |row| {
+        row.match_id.as_deref() != Some(match_id)
+    });
+    keep_only(&mut tables.bot_reports, |row| row.match_id != match_id);
     for profile in tables.profiles.iter_mut() {
         if profile.in_match_id.as_deref() == Some(match_id) {
             profile.in_match_id = None;

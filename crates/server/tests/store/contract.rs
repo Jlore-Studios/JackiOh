@@ -15956,3 +15956,234 @@ mod r7861000_bot_arena {
         r7861009_arena_ratings_and_the_leaderboard,
     );
 }
+
+mod r7862000_bot_people {
+    //! SPEC §9.14, Meeting people and Ranked (migration 0121): a ticket's terms, a seat's binding, a token's own
+    //! ladder rows and standings, Report bot's one row and its objection, and a challenge's token, through both
+    //! stores.
+
+    use super::*;
+    use jackioh_server::bot_api::people_store::{
+        BotChallengeRow, BotReportRow, PeopleRankRow, PeopleRatingRow, PeopleSeatKind, PeopleSeatRow,
+        QueueTerms,
+    };
+    use jackioh_server::bot_api::store::{BotConductRow, BotToken};
+    use jackioh_server::bot_api::{mint_token, token_hash};
+    use jackioh_server::db::store::ChallengeRow;
+    use jackioh_server::ranked::glicko2::START_GLICKO;
+    use jackioh_shared::bot_api::BotScope;
+    use jackioh_shared::bot_conduct::GameEnding;
+
+    fn token_row(id: &str, profile_id: &str, name: &str, revoked_at: Option<i64>) -> BotToken {
+        BotToken {
+            id: id.to_string(),
+            profile_id: profile_id.to_string(),
+            name: name.to_string(),
+            token_hash: token_hash(&mint_token()),
+            scopes: vec![BotScope::PlayRanked, BotScope::PlayCasual],
+            created_at: 1_000,
+            expires_at: now_ms() + 86_400_000,
+            revoked_at,
+            last_used_at: None,
+            last_ip_hash: None,
+            standing: "good".to_string(),
+        }
+    }
+
+    fn played(match_id: &str, token_id: &str, vs_person: bool) -> BotConductRow {
+        BotConductRow {
+            match_id: match_id.to_string(),
+            seat: PlayerId::P1,
+            token_id: token_id.to_string(),
+            refused: 0,
+            too_fast: 0,
+            expired: 0,
+            malformed: 0,
+            recorded_at: 100,
+            actions_sent: 40,
+            turns: 10,
+            clock_turns: 0,
+            idle_turns: 0,
+            ending: Some(GameEnding::Loss),
+            ended_turn: Some(20),
+            vs_person,
+            objected: false,
+        }
+    }
+
+    async fn r7862009_seat_bindings_and_ticket_terms_round_trip(harness: &StoreHarness) {
+        let [owner, rival] = active_profiles::<2>(harness).await;
+        let (token, game) = (id(), id());
+        let now = harness.now();
+        q!(harness, bot_tokens_insert(&token_row(&token, &owner.id, "runner", None)));
+        q!(harness, matches_create(&match_row(&game, &owner.id, &rival.id, harness, now)));
+        let bound = PeopleSeatRow {
+            match_id: Some(game.clone()),
+            series_id: None,
+            profile_id: owner.id.clone(),
+            token_id: token.clone(),
+            kind: PeopleSeatKind::Ranked,
+            created_at: 5_000,
+        };
+        q!(harness, bot_people_seats_insert(&bound));
+        assert_eq!(q!(harness, bot_people_seats_of_match(&game)), vec![bound.clone()], "{}", harness.name);
+        assert!(q!(harness, bot_people_seats_of_match(&id())).is_empty(), "{}", harness.name);
+        assert!(q!(harness, bot_people_seats_of_match("not-a-uuid")).is_empty(), "{}", harness.name);
+        let again =
+            call!(harness, bot_people_seats_insert(&PeopleSeatRow { created_at: 6_000, ..bound.clone() }));
+        assert!(again.is_err(), "{}: one binding per seat", harness.name);
+
+        // A ticket's terms: none for a person's ranked one, a row for a token's or the unranked queue's.
+        assert_eq!(q!(harness, queue_terms_latest_for_token(&token)), None, "{}", harness.name);
+        let (first, second) = (id(), id());
+        for (ticket_id, at) in [(&first, 1_000), (&second, 2_000)] {
+            let ticket: Ticket = from(json!({
+                "id": ticket_id,
+                "profileId": owner.id,
+                "rating": 1000,
+                "mode": "random",
+                "deck": [],
+                "portrait": null,
+                "trio": null,
+                "catalogVersion": harness.catalog_version,
+                "enqueuedAt": at,
+                "status": "open",
+                "matchId": null,
+            }));
+            q!(harness, tickets_insert(&ticket));
+            let terms = QueueTerms {
+                ticket_id: ticket_id.clone(),
+                ranked: false,
+                token_id: Some(token.clone()),
+                ip_hash: Some("ip-a".to_string()),
+            };
+            q!(harness, queue_terms_insert(&terms));
+            q!(harness, tickets_cancel(ticket_id, at + 1));
+        }
+        let held = q!(harness, queue_terms_of(&[first.clone(), id()]));
+        assert_eq!(held.len(), 1, "{}", harness.name);
+        assert_eq!((held[0].ranked, held[0].ip_hash.as_deref()), (false, Some("ip-a")), "{}", harness.name);
+        let latest = must(q!(harness, queue_terms_latest_for_token(&token)), "the newest terms");
+        assert_eq!(latest.ticket_id, second, "{}: the newest ticket's", harness.name);
+    }
+
+    async fn r7862004_a_tokens_ladder_rows_and_standings(harness: &StoreHarness) {
+        let [owner, other] = active_profiles::<2>(harness).await;
+        let (live, revoked) = (id(), id());
+        q!(harness, bot_tokens_insert(&token_row(&live, &owner.id, "live", None)));
+        q!(harness, bot_tokens_insert(&token_row(&revoked, &other.id, "gone", Some(5_000))));
+        let rating = |token: &str, owner: &str, value: f64, games: i32| PeopleRatingRow {
+            token_id: token.to_string(),
+            ladder: Ladder::Random,
+            profile_id: owner.to_string(),
+            glicko: Glicko { rating: value, ..START_GLICKO },
+            games,
+            updated_at: 9_000,
+        };
+        assert_eq!(q!(harness, bot_people_rating_get(&live, Ladder::Random)), None, "{}", harness.name);
+        q!(harness, bot_people_rating_put(&rating(&live, &owner.id, 1_100.0, 1)));
+        q!(harness, bot_people_rating_put(&rating(&live, &owner.id, 1_200.0, 2)));
+        q!(harness, bot_people_rating_put(&rating(&revoked, &other.id, 1_300.0, 1)));
+        assert_eq!(
+            q!(harness, bot_people_rating_get(&live, Ladder::Random)),
+            Some(rating(&live, &owner.id, 1_200.0, 2)),
+            "{}: the later write stands",
+            harness.name
+        );
+        assert_eq!(q!(harness, bot_people_rating_get(&live, Ladder::Constructed)), None, "{}", harness.name);
+        assert_eq!(q!(harness, bot_people_ratings_of_ladder(Ladder::Random)).len(), 2, "{}", harness.name);
+
+        let season = "s-7862";
+        let rank = |token: &str, owner: &str| {
+            let mut rank = fresh_rank(season, token, 0);
+            rank.format = Ladder::Random;
+            PeopleRankRow { rank, profile_id: owner.to_string() }
+        };
+        q!(harness, bot_people_rank_put(&rank(&live, &owner.id)));
+        q!(harness, bot_people_rank_put(&rank(&revoked, &other.id)));
+        assert_eq!(
+            q!(harness, bot_people_rank_get(season, Ladder::Random, &live)),
+            Some(rank(&live, &owner.id)),
+            "{}",
+            harness.name
+        );
+        assert_eq!(
+            q!(harness, bot_people_rank_get(season, Ladder::Constructed, &live)),
+            None,
+            "{}",
+            harness.name
+        );
+        let standings = q!(harness, bot_people_standings(season, Ladder::Random, now_ms()));
+        let shown: Vec<(String, String, Option<f64>)> = standings
+            .iter()
+            .map(|row| (row.row.rank.profile_id.clone(), row.token_name.clone(), row.rating))
+            .collect();
+        assert_eq!(
+            shown,
+            vec![(live.clone(), "live".to_string(), Some(1_200.0))],
+            "{}: a live token's row, its name and rating",
+            harness.name
+        );
+    }
+
+    async fn r7862007_one_report_per_match_and_reporter_and_its_objection(harness: &StoreHarness) {
+        let [owner, reporter] = active_profiles::<2>(harness).await;
+        let (token, game, other_game) = (id(), id(), id());
+        let now = harness.now();
+        q!(harness, bot_tokens_insert(&token_row(&token, &owner.id, "runner", None)));
+        q!(harness, matches_create(&match_row(&game, &owner.id, &reporter.id, harness, now)));
+        q!(harness, matches_create(&match_row(&other_game, &owner.id, &reporter.id, harness, now)));
+        let report = BotReportRow {
+            match_id: game.clone(),
+            reporter_id: reporter.id.clone(),
+            token_id: token.clone(),
+            created_at: 5_000,
+        };
+        assert!(q!(harness, bot_reports_insert(&report)), "{}", harness.name);
+        assert!(!q!(harness, bot_reports_insert(&report)), "{}: once per match and reporter", harness.name);
+
+        q!(harness, bot_conduct_record(&[played(&game, &token, true), played(&other_game, &token, false)]));
+        assert!(q!(harness, bot_conduct_object_match(&token, &game)), "{}", harness.name);
+        assert!(
+            !q!(harness, bot_conduct_object_match(&token, &other_game)),
+            "{}: a game against no person is never objected",
+            harness.name
+        );
+        assert!(!q!(harness, bot_conduct_object_match(&token, &id())), "{}", harness.name);
+    }
+
+    async fn r7862008_a_challenges_token(harness: &StoreHarness) {
+        let [owner, friend] = active_profiles::<2>(harness).await;
+        let token = id();
+        let now = harness.now();
+        q!(harness, bot_tokens_insert(&token_row(&token, &owner.id, "runner", None)));
+        let challenge: ChallengeRow = from(json!({
+            "id": id(),
+            "fromProfile": owner.id,
+            "toProfile": friend.id,
+            "roomCode": "BOT786",
+            "mode": "random",
+            "createdAt": now,
+            "expiresAt": now + 60_000,
+            "state": "open",
+        }));
+        assert!(q!(harness, challenges_create(&challenge, now)), "{}", harness.name);
+        let row =
+            BotChallengeRow { challenge_id: challenge.id.clone(), token_id: token.clone(), created_at: now };
+        q!(harness, bot_challenges_insert(&row));
+        assert_eq!(
+            q!(harness, bot_challenges_of(&[challenge.id.clone(), id()])),
+            vec![row],
+            "{}",
+            harness.name
+        );
+        assert!(q!(harness, bot_challenges_of(&["not-a-uuid".to_string()])).is_empty(), "{}", harness.name);
+    }
+
+    both_stores!(
+        r7862009_seat_bindings_and_ticket_terms_round_trip,
+        r7862004_a_tokens_ladder_rows_and_standings,
+        r7862007_one_report_per_match_and_reporter_and_its_objection,
+        r7862008_a_challenges_token,
+    );
+}

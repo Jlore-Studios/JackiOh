@@ -392,6 +392,7 @@ function renderRoute(
 ): ReturnType<typeof render> {
   return render(
     <PracticeRoute
+      page={window.location.pathname === "/tutorial" ? "tutorial" : "practice"}
       hostFactory={host.factory}
       readCatalog={host.readCatalog}
       pacing={PRACTICE_PACING_FAST}
@@ -404,8 +405,8 @@ function renderRoute(
   );
 }
 
-function visit(search: string): void {
-  window.history.replaceState(null, "", `/practice${search}`);
+function visit(search: string, path = new URLSearchParams(search).has("lesson") ? "/tutorial" : "/practice"): void {
+  window.history.replaceState(null, "", `${path}${search}`);
 }
 
 function deckOptions(): string[] {
@@ -2328,7 +2329,7 @@ describe("R765 leaving a practice game: Save and leave, or Leave without saving"
     await screen.findByTestId("game");
     fireEvent.click(screen.getByTestId(tutorialTestid.exit));
     fireEvent.click(await screen.findByTestId(T.leaveConfirm));
-    expect(await screen.findByTestId(T.setup)).toBeInTheDocument();
+    expect(await screen.findByTestId(tutorialTestid.path)).toBeInTheDocument();
     expect(screen.queryByTestId(T.resumeUnkept)).toBeNull();
   });
 
@@ -2453,8 +2454,9 @@ describe("R765 leaving a practice game: Save and leave, or Leave without saving"
     expect(screen.queryByTestId(T.resumeBanner)).toBeNull();
   });
 
-  it("R765 starting a tutorial lesson from the path ends the saved game too", async () => {
+  it("R765 R8375000 starting a tutorial lesson from the path ends the saved game too", async () => {
     keep(KEPT, true);
+    visit("", "/tutorial");
     renderRoute(routeHost());
     await screen.findByTestId(T.resumeBanner);
     const first = TUTORIAL_LESSONS[0]?.id ?? "";
@@ -4038,7 +4040,7 @@ describe("R265 the practice mulligan: the human and the AI answer in either orde
 });
 
 // R321: tutorial progress on an active account.
-describe("R321 /practice keeps an active account's tutorial progress level with the device's", () => {
+describe("R321 /tutorial keeps an active account's tutorial progress level with the device's", () => {
   const [first, second] = TUTORIAL_LESSONS.map((each) => each.id);
 
   /** R320: account progress merges completed lessons as `PUT /api/tutorial` does. */
@@ -4055,6 +4057,7 @@ describe("R321 /practice keeps an active account's tutorial progress level with 
 
   beforeEach(() => {
     __resetTutorialProgressForTests();
+    visit("", "/tutorial");
   });
 
   afterEach(() => {
@@ -4114,7 +4117,6 @@ describe("R321 /practice keeps an active account's tutorial progress level with 
     expect(unreachable.load).toHaveBeenCalledTimes(1);
     expect(screen.getByTestId(tutorialTestid.path)).toBeInTheDocument();
     expect(screen.getByTestId(tutorialTestid.lesson(first))).toHaveAttribute("data-status", "completed");
-    expect(screen.getByTestId(T.setup)).toBeInTheDocument();
   });
 });
 

@@ -7,7 +7,7 @@
 //! For the fuzz monitor: `record_target_draw` keeps random `target` picks made with no prompt open (R452,
 //! R1200), for I22; the run record, what pushed each event (a card's effect list or a game step, innermost
 //! winning) and which lists marked a killerless `destroyed`'s card, for I19 and I21 (R5432000, R5500000), and
-//! each declaration's allowance, for I2 (R5646000), and each `cardPlayed`'s facts, for I31;
+//! each declaration's allowance, for I2 (R5646000), and each `cardPlayed`'s facts, for I32;
 //! `record_hook_run`, the attack hooks, `wouldDie` and `lethalHit` replacements and Tributes run, which no
 //! event marks, for I18 (R5453000). A record keeps anything only while the monitor's `before` has it open,
 //! so with no monitor (`cargo jackioh gate`, an AI search: `jackioh-tools` links the testkit) a call is one
@@ -380,7 +380,7 @@ impl AttackAllowance {
     }
 }
 
-/// What a `cardPlayed` at event `at` does not say (I31, R5865401): whether it was a cast (R70), set as a
+/// What a `cardPlayed` at event `at` does not say (I32, R5865401): whether it was a cast (R70), set as a
 /// Trap (R1040) and Radiant.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct PlayFacts {
@@ -823,7 +823,7 @@ pub fn close_game_span(sink: &EngineSink<'_>, from: Option<usize>, step: GameSte
     });
 }
 
-/// I31: the facts of the `cardPlayed` `sink` pushes next, for `card` (R70, R1040, R5865401).
+/// I32: the facts of the `cardPlayed` `sink` pushes next, for `card` (R70, R1040, R5865401).
 pub fn record_play_facts(sink: &EngineSink<'_>, card: &CardInstance, cast: bool) {
     if !recording() {
         return;

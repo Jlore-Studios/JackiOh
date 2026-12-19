@@ -98,7 +98,9 @@
 //!      no position (R4665000, §3.2: `lying_step_findings`, `lying_listing_findings`); I14's branches and each
 //!      Duos duel run the step.
 //!   I30 no settled card's keywords carry both Lucky and Unlucky (R6554000).
-//!   I31 every hand card's Mighty progress is its stay's feeds (§6.3, R5865401, R5865402, R7759000): its
+//!   I31 every discarded Cast on Discard owes its free cast, and no unowed one appears (§6.2, R5865010,
+//!      R3920001, R459, R2533000, R452, R11, R7767003, `discard_cast_step`).
+//!   I32 every hand card's Mighty progress is its stay's feeds (§6.3, R5865401, R5865402, R7759000): its
 //!      `heroic.unlucky` its holder's `unlucky` cues, its `spelled` whether a counting play's words spelled
 //!      its letters, since it entered that hand (a leave or a change of holder ends the stay, R1140; a
 //!      countered play and a cast feed nothing, R70, R448; an opponent's play feeds an `eitherPlayer` face
@@ -2141,8 +2143,8 @@ struct ImmutableMark {
     own: bool,
     /// R7619010: whether they do without the "while" ones, which are read again where it ends the step.
     own_fixed: bool,
-    /// R7619010: the card as the step began, its "while" ones read again on the end state if it is gone.
-    start: CardInstance,
+    /// R8245000: the card as the step begins, kept only where `own` rests on a "while" keyword alone.
+    while_only: Option<CardInstance>,
     /// R5166001: whether its own keywords keep it Immutable past R78's reset, for a summon or Flicker anew.
     reset_own: bool,
     /// R6158000: its side as the step begins.
@@ -2230,16 +2232,18 @@ fn immutable_step(state: &GameState) -> ImmutableStep {
             crate::zones::reset_instance(&mut fresh);
             let mut kept = crate::layers::card_keywords(state, &fresh);
             kept.extend(crate::layers::conditional_keywords_of(state, &fresh));
+            let own_now = immutable_by_keywords(state, placed.card, &own);
+            let own_fixed = immutable_by_keywords(
+                state,
+                placed.card,
+                &crate::layers::card_keywords(state, placed.card),
+            );
             let mark = ImmutableMark {
                 label: name_of(placed.card),
                 zone,
-                own: immutable_by_keywords(state, placed.card, &own),
-                own_fixed: immutable_by_keywords(
-                    state,
-                    placed.card,
-                    &crate::layers::card_keywords(state, placed.card),
-                ),
-                start: placed.card.clone(),
+                own: own_now,
+                own_fixed,
+                while_only: (own_now && !own_fixed).then(|| placed.card.clone()),
                 reset_own: immutable_by_keywords(state, &fresh, &kept),
                 side: placed.zone.player(),
                 printed: immutable_by_keywords(
@@ -2313,10 +2317,12 @@ fn immutable_text_findings(
             }
             let Some(worn) = find_instance(after, id).map(|card| mark.stats.put_on(&mark.text.put_on(card)))
             else {
-                // R7619010: gone (a Transform's old instance), a "while" one only if it holds on the end state.
-                return mark.own
-                    && (mark.own_fixed
-                        || immutable_by_keywords(after, &mark.start, &own_keywords(after, &mark.start)));
+                // R8245000: a card gone from the state, Immutable only "while", by its "while" keywords read
+                // in `after` where it stood.
+                return match &mark.while_only {
+                    Some(start) => immutable_by_keywords(after, start, &own_keywords(after, start)),
+                    None => mark.own,
+                };
             };
             match judged_keywords(after, &table, &worn, worn.zone.z()) {
                 Some(keywords) => immutable_by_keywords(after, &worn, &keywords),
@@ -3704,6 +3710,139 @@ pub fn luck_findings(state: &GameState) -> Vec<String> {
         }
     }
     found
+}
+
+fn discard_flag(state: &GameState, instance_id: &str, def_id: &str) -> bool {
+    if let Some(card) = find_instance(state, instance_id)
+        && crate::discard_cast::casts_on_discard(state, card)
+    {
+        return true;
+    }
+    let scripts = crate::scripts::scripts_for(state, def_id);
+    scripts.base.flags().cast_on_discard == Some(true)
+        || scripts.radiant.flags().cast_on_discard == Some(true)
+}
+
+/// I31: a cast on draw or from its deck marks `onDraw` too (R2179002, R3920001), so it is no discard cast.
+fn draw_flag(state: &GameState, instance_id: &str, def_id: &str) -> bool {
+    let by_script = |script: &crate::script::Script| {
+        script.flags().cast_on_draw == Some(true) || script.cast_from_deck_when.is_some()
+    };
+    if let Some(card) = find_instance(state, instance_id)
+        && (by_script(&crate::scripts::script_of(state, card))
+            || crate::enchantments::has_enchantment(card, crate::enchantments::EnchantmentKind::CastOnDraw))
+    {
+        return true;
+    }
+    let scripts = crate::scripts::scripts_for(state, def_id);
+    by_script(&scripts.base) || by_script(&scripts.radiant)
+}
+
+/// R459, R5966000: a Unit needs an open unit zone, its whole fit when GIGA.
+fn discard_room(state: &GameState, card: &CardInstance) -> bool {
+    if crate::faces::card_type_of(state, card) != CardType::Unit {
+        return true;
+    }
+    if crate::giga::enters_giga(state, card) {
+        return crate::giga::first_anchor(card.owner, Row::Units, |slot| crate::zones::is_open(state, slot))
+            .is_some();
+    }
+    crate::zones::first_free_zone(state, card.owner, Row::Units).is_some()
+}
+
+/// I31: a discarded flag card whose cast is owed, with what a settled state cannot show.
+#[derive(Clone, Debug)]
+struct OwedCast {
+    owner: PlayerId,
+    /// A later event cast the card or moved it on, so its entry ran (or it left the graveyard).
+    moved: bool,
+    /// An event after the discard may have opened a unit zone (R459), so room at rest says nothing.
+    board_moved: bool,
+}
+
+/// I31: an event that leaves a graveyard card where it lies, or that moves it: names its instances.
+fn discard_moved_ids(event: &GameEvent) -> Vec<&str> {
+    match event {
+        GameEvent::CardPlayed {
+            instance_id,
+            former_id,
+            ..
+        }
+        | GameEvent::Summoned {
+            instance_id,
+            former_id,
+            ..
+        }
+        | GameEvent::ControlChanged {
+            instance_id,
+            former_id,
+            ..
+        } => former_id
+            .iter()
+            .map(String::as_str)
+            .chain([instance_id.as_str()])
+            .collect(),
+        GameEvent::CardAnnounced { instance_id, .. }
+        | GameEvent::AddedToHand { instance_id, .. }
+        | GameEvent::ShuffledIn { instance_id, .. }
+        | GameEvent::Stolen { instance_id, .. }
+        | GameEvent::Exiled { instance_id, .. }
+        | GameEvent::Bounced { instance_id, .. }
+        | GameEvent::Countered { instance_id, .. }
+        | GameEvent::Flickered { instance_id, .. }
+        | GameEvent::Transformed { instance_id, .. } => vec![instance_id.as_str()],
+        _ => Vec::new(),
+    }
+}
+
+/// I31: an event that cannot open a unit zone; every other kind may have (a death, a bounce, an unlock).
+fn discard_board_quiet(event: &GameEvent) -> bool {
+    matches!(
+        event,
+        GameEvent::CardPlayed { .. }
+            | GameEvent::CardResolved { .. }
+            | GameEvent::CardAnnounced { .. }
+            | GameEvent::Discarded { .. }
+            | GameEvent::EnteredGraveyard { .. }
+            | GameEvent::Drawn { .. }
+            | GameEvent::AddedToHand { .. }
+            | GameEvent::ShuffledIn { .. }
+            | GameEvent::Buffed { .. }
+            | GameEvent::KeywordGranted { .. }
+            | GameEvent::CounterChanged { .. }
+            | GameEvent::CostChanged { .. }
+            | GameEvent::ModifierChanged { .. }
+            | GameEvent::ManaChanged { .. }
+            | GameEvent::ManaSpent { .. }
+            | GameEvent::HookResolving { .. }
+            | GameEvent::Damage { .. }
+            | GameEvent::HealthLost { .. }
+            | GameEvent::Healed { .. }
+            | GameEvent::DivineShieldLost { .. }
+            | GameEvent::DamageAbsorbed { .. }
+            | GameEvent::DamageNullified { .. }
+            | GameEvent::ArmorGained { .. }
+            | GameEvent::ArmorWorn { .. }
+            | GameEvent::Fatigue { .. }
+            | GameEvent::Burned { .. }
+            | GameEvent::PromptOpened { .. }
+            | GameEvent::PromptAnswered { .. }
+            | GameEvent::Summoned { .. }
+            | GameEvent::Emoted { .. }
+    )
+}
+
+/// Whether the settled `card` still owes the cast its entry must have run (R5865010): in its discarder's
+/// graveyard with its flag, no token (R11), not barred (R2533000), a Unit's room (R459) read only while
+/// nothing could have changed it since the discard.
+fn discard_still_owed(state: &GameState, card: &CardInstance, owed: &OwedCast) -> bool {
+    matches!(&card.zone, Zone::Graveyard { player } if *player == owed.owner)
+        && card.owner == owed.owner
+        && crate::discard_cast::casts_on_discard(state, card)
+        && !crate::zones::is_unit_token(state, card)
+        && !crate::state::barred_from_play(state, owed.owner, card)
+        && (crate::faces::card_type_of(state, card) != CardType::Unit
+            || (!owed.board_moved && discard_room(state, card)))
 }
 
 /// I13 for one seat and state (§10.8, R979000, R1571000, R2975000): while it may act (R979000), each hand
@@ -5147,7 +5286,7 @@ fn plain_combat(
 /// The monitor (`create_invariant_monitor`): the header's shadow and its checks. `before` is I1, I3 and the
 /// snapshots (I12's chosen action, I18's forecast and hook record, I2's, I19's, I21's and I22's records);
 /// `after` feeds an action's events to the shadow and runs I2, I4, I5, I7, I9, I10, I11, I12, I16, I17, I18,
-/// I19, I20, I21, I31 and I22's draws; `hidden` is I6, I13, I15, I22, I25, I27, I29 and I31's listed targets and open prompt;
+/// I19, I20, I21, I32 and I22's draws; `hidden` is I6, I13, I15, I22, I25, I27, I29 and I32's listed targets and open prompt;
 /// `unlisted` is I8; `listed` is I14 (I19, I21, I22, I23 and I29 on each branch).
 #[derive(Clone, Debug)]
 pub struct InvariantMonitor {
@@ -5206,19 +5345,23 @@ pub struct InvariantMonitor {
     immutable_step: Option<ImmutableStep>,
     /// I29: the cards lying on a unit zone as the step began, noted and taken as `slumber_step` is.
     lying_step: Option<LyingStep>,
-    /// I31: each hand card's stay (R5865401, R1140), as I4's stint shadow keeps entries.
+    /// I32: each hand card's stay (R5865401, R1140), as I4's stint shadow keeps entries.
     hand_stay: IndexMap<String, HandStay>,
-    /// I31: each player's `unlucky` cues (R5865402).
+    /// I32: each player's `unlucky` cues (R5865402).
     unlucky_cues: PerPlayer<i32>,
-    /// I31: each player's count before the first cue.
+    /// I32: each player's count before the first cue.
     unlucky_base: PerPlayer<i32>,
-    /// I31: every play, a feed of letters (R5865401, R7759000).
+    /// I32: every play, a feed of letters (R5865401, R7759000).
     heroic_plays: Vec<HeroicPlay>,
-    /// I31: `heroic_plays`' words.
+    /// I32: `heroic_plays`' words.
     heroic_words: Vec<Option<String>>,
+    /// I31: discards with no cast seen yet, paired across windows until a settled state judges them (R5865010).
+    discard_cast_owed: IndexMap<String, OwedCast>,
+    /// I31: the casts begun since the last settled state, which a R452 chain's cap needs (20) to refuse one.
+    discard_casts_begun: i32,
 }
 
-/// I31: a hand card's Mighty-progress stay (R5865401, R1140).
+/// I32: a hand card's Mighty-progress stay (R5865401, R1140).
 #[derive(Clone, Debug)]
 struct HandStay {
     holder: PlayerId,
@@ -5252,7 +5395,7 @@ impl HandStay {
     }
 }
 
-/// I31: a stay for every hand card of `state`, taking the progress it holds as its own (a monitor's start, a
+/// I32: a stay for every hand card of `state`, taking the progress it holds as its own (a monitor's start, a
 /// Glitch's reset, R676), its feeds counted from `cues` and play `plays` on.
 fn anchored_stays(state: &GameState, cues: &PerPlayer<i32>, plays: usize) -> IndexMap<String, HandStay> {
     let mut stays: IndexMap<String, HandStay> = IndexMap::new();
@@ -5270,7 +5413,7 @@ fn anchored_stays(state: &GameState, cues: &PerPlayer<i32>, plays: usize) -> Ind
     stays
 }
 
-/// I31: the part of a card's Mighty terms that feeds its hand progress (R5865401).
+/// I32: the part of a card's Mighty terms that feeds its hand progress (R5865401).
 #[derive(Clone, Debug, PartialEq)]
 struct StayTerms {
     unlucky: bool,
@@ -5288,7 +5431,7 @@ impl StayTerms {
     }
 }
 
-/// I31: one play's letters feed (R5865401, R7759000). `counts` is `None` when no run record says whether it
+/// I32: one play's letters feed (R5865401, R7759000). `counts` is `None` when no run record says whether it
 /// was a cast (R70): the shadow then takes either.
 #[derive(Clone, Debug)]
 struct HeroicPlay {
@@ -5300,7 +5443,7 @@ struct HeroicPlay {
     counts: Option<bool>,
 }
 
-/// I31: the words a play spelled letters with (R7759000), its played definition on its played face. Unrecorded,
+/// I32: the words a play spelled letters with (R7759000), its played definition on its played face. Unrecorded,
 /// the face is its card's on the end state while it wears that definition, else its `cardResolved`'s.
 fn heroic_play_words(events: &[GameEvent], state: &GameState, play: &HeroicPlay) -> Option<String> {
     let def = crate::catalog::find_def(Some(state), &play.def_id)?;
@@ -5329,8 +5472,8 @@ fn heroic_play_words(events: &[GameEvent], state: &GameState, play: &HeroicPlay)
     ))
 }
 
-/// I31 for one seat's listing: no listed Mighty play of a hand card its progress keeps shut (§6.3, R5865401),
-/// judged off the progress I31 holds, not `mighty_open`: short of its tuned `unlucky` count (R5865754) or
+/// I32 for one seat's listing: no listed Mighty play of a hand card its progress keeps shut (§6.3, R5865401),
+/// judged off the progress I32 holds, not `mighty_open`: short of its tuned `unlucky` count (R5865754) or
 /// unspelled `letters`; a card marked Mighty (R7782008) or with `always` (R7760030) is open. Only that way: an
 /// open Mighty may still go unlisted for its price.
 fn mighty_listing_findings(state: &GameState, viewer: PlayerId, legal: &[ActionBody]) -> Vec<String> {
@@ -5356,7 +5499,7 @@ fn mighty_listing_findings(state: &GameState, viewer: PlayerId, legal: &[ActionB
         });
         if listed {
             found.push(format!(
-                "I31 heroic shut mighty listed: {} may play Mighty on turn {}, but {why} in hand (§6.3, R5865401)",
+                "I32 heroic shut mighty listed: {} may play Mighty on turn {}, but {why} in hand (§6.3, R5865401)",
                 name_of(card),
                 state.turn
             ));
@@ -5462,6 +5605,8 @@ impl InvariantMonitor {
             unlucky_base: start.players.map(|_, side| side.unlucky.unwrap_or(0)),
             heroic_plays: Vec::new(),
             heroic_words: Vec::new(),
+            discard_cast_owed: IndexMap::new(),
+            discard_casts_begun: 0,
         }
     }
 
@@ -5626,12 +5771,12 @@ impl InvariantMonitor {
         self.readied.shift_remove(id);
     }
 
-    /// I31: `id` left its hand, ending its stay (R1140); a later stay starts fresh.
+    /// I32: `id` left its hand, ending its stay (R1140); a later stay starts fresh.
     fn drop_hand_stay(&mut self, id: &str) {
         self.hand_stay.shift_remove(id);
     }
 
-    /// I31: `id` entered `holder`'s hand, starting its stay at the feeds' lengths (R5865401, R1140).
+    /// I32: `id` entered `holder`'s hand, starting its stay at the feeds' lengths (R5865401, R1140).
     fn ensure_hand_stay(&mut self, id: &str, holder: PlayerId) {
         if self.hand_stay.contains_key(id) {
             return;
@@ -5642,7 +5787,7 @@ impl InvariantMonitor {
         );
     }
 
-    /// I31: feeds one event to the heroic shadow; returns a cue-integrity finding, if any. A leave ends
+    /// I32: feeds one event to the heroic shadow; returns a cue-integrity finding, if any. A leave ends
     /// the stay (R1140); a countered play feeds nothing, having no `cardPlayed` (R448); whether a
     /// `cardPlayed` was a cast (R70), set as a Trap and Radiant is the run record's (`PlayFacts`).
     fn feed_heroic(
@@ -5658,7 +5803,7 @@ impl InvariantMonitor {
                 let want = self.unlucky_base[*player] + self.unlucky_cues[*player];
                 if *count != want {
                     return Some(format!(
-                        "I31 heroic cue drift: {player}'s unlucky names outcome {count} on turn {}, but it is outcome {want} since the count began (§6.3, R5865402)",
+                        "I32 heroic cue drift: {player}'s unlucky names outcome {count} on turn {}, but it is outcome {want} since the count began (§6.3, R5865402)",
                         state.turn
                     ));
                 }
@@ -5787,7 +5932,7 @@ impl InvariantMonitor {
         }
     }
 
-    /// I31 on an action's end state: every hand card's Mighty progress is its stay's feeds (R5865401,
+    /// I32 on an action's end state: every hand card's Mighty progress is its stay's feeds (R5865401,
     /// R5865402, R7759000); a Glitch's reset (R676) re-anchors the shadow on what it left. (`hidden`'s
     /// `mighty_listing_findings` holds the legal listing.)
     fn heroic_stay_findings(&mut self, events: &[GameEvent], state: &GameState, reset: bool) -> Vec<String> {
@@ -5823,7 +5968,7 @@ impl InvariantMonitor {
             let want = self.unlucky_base[player] + self.unlucky_cues[player];
             if have != want {
                 found.push(format!(
-                    "I31 heroic gate drift: {player} holds unlucky {have} on turn {}, but the stream cued {want} outcomes since the count began (§6.3, R5865402)",
+                    "I32 heroic gate drift: {player} holds unlucky {have} on turn {}, but the stream cued {want} outcomes since the count began (§6.3, R5865402)",
                     state.turn
                 ));
             }
@@ -5856,7 +6001,7 @@ impl InvariantMonitor {
             if ever_unlucky {
                 if have_unlucky != want_old && have_unlucky != want_new {
                     found.push(format!(
-                        "I31 heroic unlucky drift: {} holds unlucky {have_unlucky} on turn {}, but its stay's Unlucky outcomes for {holder} are {want_new} (§6.3, R5865401, R5865402)",
+                        "I32 heroic unlucky drift: {} holds unlucky {have_unlucky} on turn {}, but its stay's Unlucky outcomes for {holder} are {want_new} (§6.3, R5865401, R5865402)",
                         name_of(card),
                         state.turn
                     ));
@@ -5866,7 +6011,7 @@ impl InvariantMonitor {
                 }
             } else if have_unlucky != 0 && !fused {
                 found.push(format!(
-                    "I31 heroic stray unlucky: {} holds Unlucky progress on turn {} with no `unlucky` terms (§6.3, R5865401)",
+                    "I32 heroic stray unlucky: {} holds Unlucky progress on turn {} with no `unlucky` terms (§6.3, R5865401)",
                     name_of(card),
                     state.turn
                 ));
@@ -5901,7 +6046,7 @@ impl InvariantMonitor {
             if ever_letters {
                 if !lawful(&old) && !lawful(&now) {
                     found.push(format!(
-                        "I31 heroic spelled drift: {} {} spelled on turn {}, but {} counting play's words spelled its letters since its stay began (§6.3, R5865401, R7759000)",
+                        "I32 heroic spelled drift: {} {} spelled on turn {}, but {} counting play's words spelled its letters since its stay began (§6.3, R5865401, R7759000)",
                         name_of(card),
                         if have_spelled { "is" } else { "is not" },
                         state.turn,
@@ -5913,7 +6058,7 @@ impl InvariantMonitor {
                 }
             } else if have_spelled && !fused {
                 found.push(format!(
-                    "I31 heroic stray spelled: {} is spelled on turn {} with no `letters` terms (§6.3, R5865401)",
+                    "I32 heroic stray spelled: {} is spelled on turn {} with no `letters` terms (§6.3, R5865401)",
                     name_of(card),
                     state.turn
                 ));
@@ -6577,7 +6722,97 @@ impl InvariantMonitor {
         found
     }
 
-    /// Feeds an action's events to the shadow; runs I2, I4, I5, I7, I9–I12, I16–I21, I23, I24, I29 and I22 per random
+    /// I31 (R5865010): pairs each flag discard with its cast by instance id (a Trap's cast sets it face down
+    /// under a new one, `formerId`, R227), across windows, and judges what is owed once the state settles.
+    fn discard_cast_step(&mut self, events: &[GameEvent], state: &GameState) -> Vec<String> {
+        let mut found: Vec<String> = Vec::new();
+        let mut window_discards: i32 = 0;
+        for event in events {
+            if matches!(event, GameEvent::CardAnnounced { .. }) {
+                self.discard_casts_begun += 1;
+            }
+            if let GameEvent::CardPlayed {
+                instance_id,
+                former_id,
+                def_id,
+                on_draw: Some(true),
+                ..
+            } = event
+            {
+                let paired = [Some(instance_id), former_id.as_ref()]
+                    .into_iter()
+                    .flatten()
+                    .any(|id| self.discard_cast_owed.contains_key(id.as_str()));
+                if !paired
+                    && discard_flag(state, instance_id, def_id)
+                    && !draw_flag(state, instance_id, def_id)
+                {
+                    let label = find_instance(state, instance_id)
+                        .map_or_else(|| format!("{instance_id} ({def_id})"), name_of);
+                    found.push(format!(
+                        "I31 unowed discard cast: {label} cast with the deck-cast marker on turn {} with no discard of it before (R5865010, R3920001)",
+                        state.turn,
+                    ));
+                }
+            }
+            for id in discard_moved_ids(event) {
+                if let Some(owed) = self.discard_cast_owed.get_mut(id) {
+                    owed.moved = true;
+                }
+            }
+            if !discard_board_quiet(event) {
+                for owed in self.discard_cast_owed.values_mut() {
+                    owed.board_moved = true;
+                }
+            }
+            if let GameEvent::Discarded {
+                instance_id,
+                def_id,
+                owner,
+                ..
+            } = event
+            {
+                // A flag the card no longer shows (it moved on, a Trap set under a new id) still pairs its cast.
+                if discard_flag(state, instance_id, def_id) {
+                    window_discards += 1;
+                    if window_discards > crate::config::CAST_ON_DISCARD_ACTION_CAP {
+                        continue;
+                    }
+                }
+                self.discard_cast_owed.insert(
+                    instance_id.clone(),
+                    OwedCast {
+                        owner: *owner,
+                        moved: false,
+                        board_moved: false,
+                    },
+                );
+            }
+        }
+        if state.result.is_none() && state.pending.is_none() && state.mulligan.is_none() {
+            // R452: a chain's cap refuses a cast only after RANDOM_CAST_CHAIN_CAP casts began in it, and a
+            // refusal leaves no event.
+            let chain_cap = self.discard_casts_begun >= crate::config::RANDOM_CAST_CHAIN_CAP;
+            for (id, owed) in std::mem::take(&mut self.discard_cast_owed) {
+                let Some(card) = find_instance(state, &id) else {
+                    continue;
+                };
+                if chain_cap || owed.moved || !discard_still_owed(state, card, &owed) {
+                    continue;
+                }
+                found.push(format!(
+                    "I31 missing discard cast: {} discarded to {}'s graveyard still sits there on turn {} with its flag, room, an unbarred owner and cap headroom, but no cast of it carries the deck-cast marker (R5865010, R3920001)",
+                    name_of(card),
+                    owed.owner,
+                    state.turn,
+                ));
+            }
+            self.discard_casts_begun = 0;
+        }
+        found
+    }
+
+    /// Feeds an action's events to the shadow; runs I2, I4, I5, I7, I9–I12, I16–I21, I23, I24, I29, I31 and I22 per random
     /// `target` draw (I19, I21: `before`'s run record, R5432000, R5500000).
     pub fn after(&mut self, events: &[GameEvent], state: &GameState) -> Vec<String> {
         let record = crate::testkit::seams::take_run_record();
@@ -7123,6 +7358,7 @@ impl InvariantMonitor {
         }
 
         found.extend(branch_state_findings(events, state));
+        found.extend(self.discard_cast_step(events, state));
         // I19: nothing reached a card Dormant as the step began (§6.1 Dormant, R1839000).
         if let Some(step) = &slumber {
             found.extend(slumber_reach_findings(step, events, state, &log));
@@ -7176,7 +7412,7 @@ impl InvariantMonitor {
     }
 
     /// I6 (the view, the listing and the AI's concealed copy, R222), I13, I15, I22, I25, I27, I29 and
-    /// I31 for both seats on a fuzz state, panics reported. Empty when clean.
+    /// I32 for both seats on a fuzz state, panics reported. Empty when clean.
     pub fn hidden(&self, state: &GameState) -> Vec<String> {
         let mut found: Vec<String> = Vec::new();
         for viewer in PLAYER_IDS {
@@ -7198,7 +7434,7 @@ impl InvariantMonitor {
                 violations.extend(concealed_copy_findings_of(state, viewer, &copy));
                 // I22: and every target the listing declares (R450, #4540).
                 violations.extend(listed_target_findings(state, viewer, &legal));
-                // I31: and no Mighty a shut terms lists (R5865401).
+                // I32: and no Mighty a shut terms lists (R5865401).
                 violations.extend(mighty_listing_findings(state, viewer, &legal));
                 violations
             }));
@@ -7363,7 +7599,7 @@ impl DuosInvariantMonitor {
             .collect()
     }
 
-    /// Feeds an action's events to both duels' monitors (I2, I4, I5, I7, I9–I12, I16, I17, I19–I21, I23, I24, I29, I31), I22
+    /// Feeds an action's events to both duels' monitors (I2, I4, I5, I7, I9–I12, I16, I17, I19–I21, I23, I24, I29, I32), I22
     /// per draw by duel, and pool bounds (§13.4).
     pub fn after(&mut self, events: &[DuosEvent], state: &DuosState) -> Vec<String> {
         // I22: the draws, taken before the duels' `after`s would file all under the first; seeds name duels.
@@ -7371,7 +7607,7 @@ impl DuosInvariantMonitor {
         // I19 and I21: the run record, taken once; each duel reads its seed's streams (R5432000, R5500000).
         let record = crate::testkit::seams::take_run_record();
         let mut found = Vec::new();
-        // I31: a passed card's new stay starts at the pass, before the settle that follows it (R5865401).
+        // I32: a passed card's new stay starts at the pass, before the settle that follows it (R5865401).
         for event in events {
             if let DuosEvent::Passed {
                 from,
@@ -7847,10 +8083,10 @@ mod tests {
         assert_eq!(monitor.hidden(&state), Vec::<String>::new());
     }
 
-    /// I31 (R5865401, R1168000): a passed card is a new stay in its new duel, so progress it carried over is
+    /// I32 (R5865401, R1168000): a passed card is a new stay in its new duel, so progress it carried over is
     /// a finding there, and none once the pass ends the stay.
     #[test]
-    fn i31_a_passed_card_arrives_as_a_new_stay() {
+    fn i32_a_passed_card_arrives_as_a_new_stay() {
         let decks = test_decks();
         let start = crate::testkit::duos_scenario::duos_scenario("i31-pass", decks, None);
         let (from, to) = (DuosSeat::A1, DuosSeat::A2);
@@ -7877,11 +8113,11 @@ mod tests {
         let carried: Vec<String> = create_duos_invariant_monitor(&start)
             .after(&events, &state)
             .into_iter()
-            .filter(|found| found.contains("I31"))
+            .filter(|found| found.contains("I32"))
             .collect();
         assert_eq!(carried.len(), 1, "{carried:?}");
         assert!(
-            carried[0].starts_with(&format!("duel {}: I31", to.duel())),
+            carried[0].starts_with(&format!("duel {}: I32", to.duel())),
             "{}",
             carried[0]
         );
@@ -7893,7 +8129,7 @@ mod tests {
         let clean: Vec<String> = create_duos_invariant_monitor(&start)
             .after(&events, &state)
             .into_iter()
-            .filter(|found| found.contains("I31"))
+            .filter(|found| found.contains("I32"))
             .collect();
         assert_eq!(clean, Vec::<String>::new());
     }
@@ -8433,10 +8669,10 @@ mod tests {
         );
     }
 
-    /// I31: Mighty progress in hand is its stay's feeds (R5865401, R5865402, R7759000), on synthetic
+    /// I32: Mighty progress in hand is its stay's feeds (R5865401, R5865402, R7759000), on synthetic
     /// Gambler/Speller cards (Miho/Yates-shaped terms) with real engine flows where cheap. Overrides are
     /// thread-local and cleared by the guard, so other tests on the thread are unaffected.
-    mod i31_heroic {
+    mod i32_heroic {
         use super::*;
         use crate::config::{ROLL_COIN_SIDES, ROLL_HEADS, ROLL_TAILS};
         use crate::effects;
@@ -8687,8 +8923,8 @@ mod tests {
             monitor.after(s.last_events(), s.state())
         }
 
-        fn i31_only(found: Vec<String>) -> Vec<String> {
-            found.into_iter().filter(|f| f.contains("I31")).collect()
+        fn i32_only(found: Vec<String>) -> Vec<String> {
+            found.into_iter().filter(|f| f.contains("I32")).collect()
         }
 
         fn spelled(s: &Scenario, id: &str) -> bool {
@@ -8705,7 +8941,7 @@ mod tests {
 
         /// R5865401, R5865402: a Gambler-style card's count equals its stay's Unlucky outcomes.
         #[test]
-        fn i31_unlucky_count_matches_the_stays_outcomes() {
+        fn i32_unlucky_count_matches_the_stays_outcomes() {
             let (mut s, _guard) = board(
                 "i31-unlucky",
                 "p1",
@@ -8714,21 +8950,21 @@ mod tests {
             );
             let gambler = hand_id(&s, P1, GAMBLER);
             let mut monitor = create_invariant_monitor(s.state());
-            assert!(i31_only(monitor.after(&[], s.state())).is_empty());
+            assert!(i32_only(monitor.after(&[], s.state())).is_empty());
             for _ in 0..2 {
                 let tails = hand_id(&s, P1, TAILS);
                 s.play(tails.as_str(), serde_json::json!({}));
-                assert!(i31_only(after_last(&mut monitor, &s)).is_empty());
+                assert!(i32_only(after_last(&mut monitor, &s)).is_empty());
             }
             let heads = hand_id(&s, P1, HEADS);
             s.play(heads.as_str(), serde_json::json!({}));
-            assert!(i31_only(after_last(&mut monitor, &s)).is_empty());
+            assert!(i32_only(after_last(&mut monitor, &s)).is_empty());
             assert_eq!(unlucky(&s, gambler.as_str()), 2, "two kept tails, no heads");
         }
 
         /// A count that disagrees with the stay's outcomes fails loudly.
         #[test]
-        fn i31_tampered_unlucky_count_is_a_drift() {
+        fn i32_tampered_unlucky_count_is_a_drift() {
             let (mut s, _guard) = board(
                 "i31-tamper",
                 "p1",
@@ -8738,20 +8974,20 @@ mod tests {
             let mut monitor = create_invariant_monitor(s.state());
             let tails = hand_id(&s, P1, TAILS);
             s.play(tails.as_str(), serde_json::json!({}));
-            assert!(i31_only(after_last(&mut monitor, &s)).is_empty());
+            assert!(i32_only(after_last(&mut monitor, &s)).is_empty());
             s.card_mut(hand_id(&s, P1, GAMBLER).as_str()).heroic = Some(heroic::HeroicMemory {
                 unlucky: Some(9),
                 ..Default::default()
             });
-            let found = i31_only(monitor.after(&[], s.state()));
+            let found = i32_only(monitor.after(&[], s.state()));
             assert_eq!(found.len(), 1, "{found:?}");
-            assert!(found[0].starts_with("I31 heroic unlucky drift"), "{}", found[0]);
+            assert!(found[0].starts_with("I32 heroic unlucky drift"), "{}", found[0]);
         }
 
         /// R5865401, R7759000: a Speller-style card is marked spelled exactly when a counting play's
         /// words hold its letters.
         #[test]
-        fn i31_letters_spelled_exactly_on_counting_words() {
+        fn i32_letters_spelled_exactly_on_counting_words() {
             let (mut s, _guard) = board(
                 "i31-letters",
                 "p1",
@@ -8762,17 +8998,17 @@ mod tests {
             let mut monitor = create_invariant_monitor(s.state());
             let plain = hand_id(&s, P1, PLAIN);
             s.play(plain.as_str(), serde_json::json!({}));
-            assert!(i31_only(after_last(&mut monitor, &s)).is_empty());
+            assert!(i32_only(after_last(&mut monitor, &s)).is_empty());
             assert!(!spelled(&s, speller.as_str()));
             let mouse = hand_id(&s, P1, MOUSE);
             s.play(mouse.as_str(), serde_json::json!({}));
-            assert!(i31_only(after_last(&mut monitor, &s)).is_empty());
+            assert!(i32_only(after_last(&mut monitor, &s)).is_empty());
             assert!(spelled(&s, speller.as_str()));
         }
 
         /// R448: a countered play feeds nothing, having no `cardPlayed`.
         #[test]
-        fn i31_countered_play_feeds_nothing() {
+        fn i32_countered_play_feeds_nothing() {
             let (mut s, _guard) = board(
                 "i31-countered",
                 "p1",
@@ -8801,14 +9037,14 @@ mod tests {
                 },
             ];
             let mut monitor = create_invariant_monitor(s.state());
-            assert!(i31_only(monitor.after(&events, s.state())).is_empty());
+            assert!(i32_only(monitor.after(&events, s.state())).is_empty());
             s.card_mut(speller.as_str()).heroic = Some(heroic::HeroicMemory {
                 spelled: Some(true),
                 ..Default::default()
             });
-            let found = i31_only(monitor.after(&[], s.state()));
+            let found = i32_only(monitor.after(&[], s.state()));
             assert_eq!(found.len(), 1, "{found:?}");
-            assert!(found[0].starts_with("I31 heroic spelled drift"), "{}", found[0]);
+            assert!(found[0].starts_with("I32 heroic spelled drift"), "{}", found[0]);
         }
 
         /// A fabricated `cardPlayed` of a Mouse Squeak by `player`, `former` its face-down id if any.
@@ -8831,9 +9067,9 @@ mod tests {
             }]
         }
 
-        /// The I31 findings of one step of `events` from `start` to `state`, its run record holding `facts`
+        /// The I32 findings of one step of `events` from `start` to `state`, its run record holding `facts`
         /// (none: no record).
-        fn i31_step(
+        fn i32_step(
             start: &GameState,
             events: &[GameEvent],
             state: &GameState,
@@ -8844,7 +9080,7 @@ mod tests {
                 start_run_record();
                 push_stream(RunStream::new(&state.seed, events).with_plays(&[facts]));
             }
-            i31_only(monitor.after(events, state))
+            i32_only(monitor.after(events, state))
         }
 
         fn facts(cast: bool, set_as: bool) -> PlayFacts {
@@ -8859,7 +9095,7 @@ mod tests {
         /// R70: a cast feeds nothing, and only the run record tells one from a play; a play no record judged
         /// may be either.
         #[test]
-        fn i31_cast_feeds_nothing() {
+        fn i32_cast_feeds_nothing() {
             let (mut s, _guard) = board(
                 "i31-cast",
                 "p1",
@@ -8869,24 +9105,24 @@ mod tests {
             let speller = hand_id(&s, P1, SPELLER);
             let start = s.state().clone();
             let events = mouse_played(P1, None);
-            assert!(i31_step(&start, &events, s.state(), Some(facts(true, false))).is_empty());
-            let found = i31_step(&start, &events, s.state(), Some(facts(false, false)));
+            assert!(i32_step(&start, &events, s.state(), Some(facts(true, false))).is_empty());
+            let found = i32_step(&start, &events, s.state(), Some(facts(false, false)));
             assert_eq!(found.len(), 1, "a play spelled it: {found:?}");
-            assert!(found[0].starts_with("I31 heroic spelled drift"), "{}", found[0]);
+            assert!(found[0].starts_with("I32 heroic spelled drift"), "{}", found[0]);
             assert!(
-                i31_step(&start, &events, s.state(), None).is_empty(),
+                i32_step(&start, &events, s.state(), None).is_empty(),
                 "unjudged: either"
             );
             s.card_mut(speller.as_str()).heroic = Some(heroic::HeroicMemory {
                 spelled: Some(true),
                 ..Default::default()
             });
-            let found = i31_step(&start, &events, s.state(), Some(facts(true, false)));
+            let found = i32_step(&start, &events, s.state(), Some(facts(true, false)));
             assert_eq!(found.len(), 1, "a cast spelled nothing: {found:?}");
-            assert!(found[0].starts_with("I31 heroic spelled drift"), "{}", found[0]);
-            assert!(i31_step(&start, &events, s.state(), Some(facts(false, false))).is_empty());
+            assert!(found[0].starts_with("I32 heroic spelled drift"), "{}", found[0]);
+            assert!(i32_step(&start, &events, s.state(), Some(facts(false, false))).is_empty());
             assert!(
-                i31_step(&start, &events, s.state(), None).is_empty(),
+                i32_step(&start, &events, s.state(), None).is_empty(),
                 "unjudged: either"
             );
         }
@@ -8894,7 +9130,7 @@ mod tests {
         /// R5865401, R1040: an opponent's play set as a Trap is face-down, as one with a `formerId` is (R227),
         /// and feeds no `eitherPlayer` face; a face-up one does.
         #[test]
-        fn i31_an_opponents_card_set_as_a_trap_feeds_no_either_player_face() {
+        fn i32_an_opponents_card_set_as_a_trap_feeds_no_either_player_face() {
             let (mut s, _guard) = board(
                 "i31-set-as",
                 "p2",
@@ -8904,11 +9140,11 @@ mod tests {
             let speller = hand_id(&s, P1, SPELLER);
             let start = s.state().clone();
             let up = mouse_played(P2, None);
-            let found = i31_step(&start, &up, s.state(), Some(facts(false, false)));
+            let found = i32_step(&start, &up, s.state(), Some(facts(false, false)));
             assert_eq!(found.len(), 1, "a face-up play spelled it: {found:?}");
-            assert!(i31_step(&start, &up, s.state(), Some(facts(false, true))).is_empty());
+            assert!(i32_step(&start, &up, s.state(), Some(facts(false, true))).is_empty());
             assert!(
-                i31_step(
+                i32_step(
                     &start,
                     &mouse_played(P2, Some("c99")),
                     s.state(),
@@ -8920,14 +9156,14 @@ mod tests {
                 spelled: Some(true),
                 ..Default::default()
             });
-            assert!(i31_step(&start, &up, s.state(), Some(facts(false, false))).is_empty());
-            let found = i31_step(&start, &up, s.state(), Some(facts(false, true)));
+            assert!(i32_step(&start, &up, s.state(), Some(facts(false, false))).is_empty());
+            let found = i32_step(&start, &up, s.state(), Some(facts(false, true)));
             assert_eq!(found.len(), 1, "a face-down play spelled nothing: {found:?}");
         }
 
         /// R70, R453: a real cast, from its caster's list, feeds nothing; its caster is a play, and counts.
         #[test]
-        fn i31_a_real_cast_feeds_nothing() {
+        fn i32_a_real_cast_feeds_nothing() {
             let (mut s, _guard) = board(
                 "i31-real-cast",
                 "p1",
@@ -8942,7 +9178,7 @@ mod tests {
             assert_eq!(s.last_count("cardPlayed"), 2, "the caster and its cast");
             let record = crate::testkit::seams::take_run_record().expect("the step's record");
             let mut twin = monitor.clone();
-            let found = i31_only(monitor.after_recorded(s.last_events(), s.state(), Some(&record)));
+            let found = i32_only(monitor.after_recorded(s.last_events(), s.state(), Some(&record)));
             assert!(found.is_empty(), "{found:?}");
             assert!(!spelled(&s, speller.as_str()), "the cast spelled nothing");
             // The record told the engine's cast from a play: spelled by it is a drift, which an unjudged
@@ -8951,15 +9187,15 @@ mod tests {
                 spelled: Some(true),
                 ..Default::default()
             });
-            let found = i31_only(twin.after_recorded(s.last_events(), s.state(), Some(&record)));
+            let found = i32_only(twin.after_recorded(s.last_events(), s.state(), Some(&record)));
             assert_eq!(found.len(), 1, "{found:?}");
-            assert!(found[0].starts_with("I31 heroic spelled drift"), "{}", found[0]);
+            assert!(found[0].starts_with("I32 heroic spelled drift"), "{}", found[0]);
         }
 
         /// R70, R453: a cast that waits on its caster's prompt pushes its `cardPlayed` in the step that
         /// answers it, outside any card's list; it is still a cast, and feeds nothing.
         #[test]
-        fn i31_a_cast_answering_a_prompt_feeds_nothing() {
+        fn i32_a_cast_answering_a_prompt_feeds_nothing() {
             let (mut s, _guard) = board(
                 "i31-prompt-cast",
                 "p1",
@@ -8973,7 +9209,7 @@ mod tests {
             start_run_record();
             s.play(asker.as_str(), serde_json::json!({}));
             assert!(s.state().pending.is_some(), "the cast asks for its target");
-            let found = i31_only(after_last(&mut monitor, &s));
+            let found = i32_only(after_last(&mut monitor, &s));
             assert!(found.is_empty(), "{found:?}");
             start_run_record();
             s.answer(serde_json::json!([foe]));
@@ -8982,14 +9218,14 @@ mod tests {
                 1,
                 "the cast, played as the prompt is answered"
             );
-            let found = i31_only(after_last(&mut monitor, &s));
+            let found = i32_only(after_last(&mut monitor, &s));
             assert!(found.is_empty(), "{found:?}");
             assert!(!spelled(&s, speller.as_str()), "the cast spelled nothing");
         }
 
         /// R44: a play the AI makes inside a card's list (a turn played out) is a play, and counts.
         #[test]
-        fn i31_a_play_inside_a_playout_counts() {
+        fn i32_a_play_inside_a_playout_counts() {
             let mut counted = 0;
             for n in 0..12 {
                 let (mut s, _guard) = board(
@@ -9003,7 +9239,7 @@ mod tests {
                 let playout = hand_id(&s, P1, PLAYOUT);
                 start_run_record();
                 s.play(playout.as_str(), serde_json::json!({}));
-                let found = i31_only(after_last(&mut monitor, &s));
+                let found = i32_only(after_last(&mut monitor, &s));
                 assert!(found.is_empty(), "seed {n}: {found:?}");
                 let played = s.last_events_of("cardPlayed").len() == 2;
                 assert_eq!(spelled(&s, speller.as_str()), played, "seed {n}");
@@ -9016,7 +9252,7 @@ mod tests {
         /// Radiant mid-stay (`eitherPlayer` now) is not spelled by the opponent's earlier play, and is by a
         /// later one; the shadow credits each feed under the terms of its moment.
         #[test]
-        fn i31_radiant_mid_stay_counts_each_feed_under_its_own_terms() {
+        fn i32_radiant_mid_stay_counts_each_feed_under_its_own_terms() {
             let (mut s, _guard) = board(
                 "i31-radiant-mid-stay",
                 "p2",
@@ -9027,34 +9263,34 @@ mod tests {
             let mut monitor = create_invariant_monitor(s.state());
             let mice: Vec<String> = s.hand(P2).into_iter().map(|card| card.id).collect();
             s.play(mice[0].as_str(), serde_json::json!({}));
-            assert!(i31_only(after_last(&mut monitor, &s)).is_empty());
+            assert!(i32_only(after_last(&mut monitor, &s)).is_empty());
             assert!(
                 !spelled(&s, speller.as_str()),
                 "a base Speller counts its holder's plays alone"
             );
             s.card_mut(speller.as_str()).radiant = true;
-            let found = i31_only(monitor.after(&[], s.state()));
+            let found = i32_only(monitor.after(&[], s.state()));
             assert!(
                 found.is_empty(),
                 "the earlier play was no feed of the Radiant terms: {found:?}"
             );
             s.play(mice[1].as_str(), serde_json::json!({}));
-            assert!(i31_only(after_last(&mut monitor, &s)).is_empty());
+            assert!(i32_only(after_last(&mut monitor, &s)).is_empty());
             assert!(
                 spelled(&s, speller.as_str()),
                 "the Radiant Speller counts the opponent's play"
             );
             // Un-spelling it is a drift.
             s.card_mut(speller.as_str()).heroic = None;
-            let found = i31_only(monitor.after(&[], s.state()));
+            let found = i32_only(monitor.after(&[], s.state()));
             assert_eq!(found.len(), 1, "{found:?}");
-            assert!(found[0].starts_with("I31 heroic spelled drift"), "{}", found[0]);
+            assert!(found[0].starts_with("I32 heroic spelled drift"), "{}", found[0]);
         }
 
         /// R5865401: the holder's own face-down play counts; the opponent's counts for neither face,
         /// even the `eitherPlayer` one.
         #[test]
-        fn i31_either_player_and_face_down_rules() {
+        fn i32_either_player_and_face_down_rules() {
             let (mut s, _guard) = board(
                 "i31-own-down",
                 "p1",
@@ -9076,7 +9312,7 @@ mod tests {
             let mut monitor = create_invariant_monitor(s.state());
             let trap = hand_id(&s, P1, TRAP);
             s.play(trap.as_str(), serde_json::json!({}));
-            assert!(i31_only(after_last(&mut monitor, &s)).is_empty());
+            assert!(i32_only(after_last(&mut monitor, &s)).is_empty());
             assert!(
                 spelled(&s, base.as_str()),
                 "the holder's own face-down play counts"
@@ -9095,7 +9331,7 @@ mod tests {
             let mut monitor = create_invariant_monitor(foe.state());
             let trap = hand_id(&foe, P2, TRAP);
             foe.play(trap.as_str(), serde_json::json!({}));
-            assert!(i31_only(after_last(&mut monitor, &foe)).is_empty());
+            assert!(i32_only(after_last(&mut monitor, &foe)).is_empty());
             for card in foe.hand(P1) {
                 assert!(
                     !spelled(&foe, card.id.as_str()),
@@ -9112,13 +9348,13 @@ mod tests {
                 spelled: Some(true),
                 ..Default::default()
             });
-            let found = i31_only(monitor.after(&[], foe.state()));
+            let found = i32_only(monitor.after(&[], foe.state()));
             assert_eq!(found.len(), 1, "{found:?}");
-            assert!(found[0].starts_with("I31 heroic spelled drift"), "{}", found[0]);
+            assert!(found[0].starts_with("I32 heroic spelled drift"), "{}", found[0]);
 
             let mouse = hand_id(&foe, P2, MOUSE);
             foe.play(mouse.as_str(), serde_json::json!({}));
-            assert!(i31_only(after_last(&mut monitor, &foe)).is_empty());
+            assert!(i32_only(after_last(&mut monitor, &foe)).is_empty());
             for card in foe.hand(P1) {
                 let want = foe.card(card.id.as_str()).radiant;
                 assert_eq!(
@@ -9131,7 +9367,7 @@ mod tests {
 
         /// R5865401, R1140: a counted card discarded and returned restarts at zero.
         #[test]
-        fn i31_leave_and_return_restarts_the_stay() {
+        fn i32_leave_and_return_restarts_the_stay() {
             let (mut s, _guard) = board(
                 "i31-stay",
                 "p1",
@@ -9141,7 +9377,7 @@ mod tests {
             let mut monitor = create_invariant_monitor(s.state());
             let tails = hand_id(&s, P1, TAILS);
             s.play(tails.as_str(), serde_json::json!({}));
-            assert!(i31_only(after_last(&mut monitor, &s)).is_empty());
+            assert!(i32_only(after_last(&mut monitor, &s)).is_empty());
             let gambler = hand_id(&s, P1, GAMBLER);
             s.card_mut(gambler.as_str()).heroic = None;
             let events = vec![
@@ -9158,19 +9394,19 @@ mod tests {
                     creator: None,
                 },
             ];
-            assert!(i31_only(monitor.after(&events, s.state())).is_empty());
+            assert!(i32_only(monitor.after(&events, s.state())).is_empty());
             s.card_mut(gambler.as_str()).heroic = Some(heroic::HeroicMemory {
                 unlucky: Some(1),
                 ..Default::default()
             });
-            let found = i31_only(monitor.after(&[], s.state()));
+            let found = i32_only(monitor.after(&[], s.state()));
             assert_eq!(found.len(), 1, "{found:?}");
-            assert!(found[0].starts_with("I31 heroic unlucky drift"), "{}", found[0]);
+            assert!(found[0].starts_with("I32 heroic unlucky drift"), "{}", found[0]);
         }
 
         /// R5865402's gate: no cue without a count, and in an ordinary game no cue at all.
         #[test]
-        fn i31_gate_holds_the_count_to_the_cues() {
+        fn i32_gate_holds_the_count_to_the_cues() {
             let (mut s, _guard) = board(
                 "i31-gate",
                 "p1",
@@ -9181,7 +9417,7 @@ mod tests {
             let tails = hand_id(&s, P1, TAILS);
             s.play(tails.as_str(), serde_json::json!({}));
             // No card counts Unlucky outcomes: the roll is kept silently, with no cue.
-            assert!(i31_only(after_last(&mut monitor, &s)).is_empty());
+            assert!(i32_only(after_last(&mut monitor, &s)).is_empty());
             assert_eq!(s.state().players[P1].unlucky, None);
             let events = vec![GameEvent::Unlucky {
                 player: P1,
@@ -9189,14 +9425,14 @@ mod tests {
                 def_id: PLAIN.to_string(),
                 count: 1,
             }];
-            let found = i31_only(monitor.after(&events, s.state()));
+            let found = i32_only(monitor.after(&events, s.state()));
             assert_eq!(found.len(), 1, "{found:?}");
-            assert!(found[0].starts_with("I31 heroic gate drift"), "{}", found[0]);
+            assert!(found[0].starts_with("I32 heroic gate drift"), "{}", found[0]);
         }
 
         /// A cue skipping the count fails loudly.
         #[test]
-        fn i31_cue_skipping_the_count_is_a_drift() {
+        fn i32_cue_skipping_the_count_is_a_drift() {
             let (s, _guard) = board(
                 "i31-skip",
                 "p1",
@@ -9210,16 +9446,16 @@ mod tests {
                 count: 5,
             }];
             let mut monitor = create_invariant_monitor(s.state());
-            let found = i31_only(monitor.after(&events, s.state()));
+            let found = i32_only(monitor.after(&events, s.state()));
             assert!(
-                found.iter().any(|f| f.starts_with("I31 heroic cue drift")),
+                found.iter().any(|f| f.starts_with("I32 heroic cue drift")),
                 "{found:?}"
             );
         }
 
         /// Progress without the terms behind it fails loudly.
         #[test]
-        fn i31_stray_progress_without_terms_is_a_finding() {
+        fn i32_stray_progress_without_terms_is_a_finding() {
             let (mut s, _guard) = board(
                 "i31-stray",
                 "p1",
@@ -9237,21 +9473,21 @@ mod tests {
                 spelled: Some(true),
                 ..Default::default()
             });
-            let found = i31_only(monitor.after(&[], s.state()));
+            let found = i32_only(monitor.after(&[], s.state()));
             assert_eq!(found.len(), 2, "{found:?}");
             assert!(
-                found.iter().any(|f| f.starts_with("I31 heroic stray unlucky")),
+                found.iter().any(|f| f.starts_with("I32 heroic stray unlucky")),
                 "{found:?}"
             );
             assert!(
-                found.iter().any(|f| f.starts_with("I31 heroic stray spelled")),
+                found.iter().any(|f| f.starts_with("I32 heroic stray spelled")),
                 "{found:?}"
             );
         }
 
         /// R77: a fused-kept card is mutated in place, so its stay stands.
         #[test]
-        fn i31_fused_kept_card_keeps_its_stay() {
+        fn i32_fused_kept_card_keeps_its_stay() {
             let (mut s, _guard) = board(
                 "i31-fused",
                 "p1",
@@ -9261,7 +9497,7 @@ mod tests {
             let mut monitor = create_invariant_monitor(s.state());
             let tails = hand_id(&s, P1, TAILS);
             s.play(tails.as_str(), serde_json::json!({}));
-            assert!(i31_only(after_last(&mut monitor, &s)).is_empty());
+            assert!(i32_only(after_last(&mut monitor, &s)).is_empty());
             let gambler = hand_id(&s, P1, GAMBLER);
             let plain = hand_id(&s, P1, PLAIN);
             let events = vec![GameEvent::Fused {
@@ -9269,12 +9505,12 @@ mod tests {
                 result_instance_id: gambler.clone(),
                 def_id: "i31-fused".to_string(),
             }];
-            assert!(i31_only(monitor.after(&events, s.state())).is_empty());
+            assert!(i32_only(monitor.after(&events, s.state())).is_empty());
         }
 
         /// A Mighty its outcomes open lists clean, as a shut one does.
         #[test]
-        fn i31_an_opened_mighty_lists_clean() {
+        fn i32_an_opened_mighty_lists_clean() {
             let (mut s, _guard) = board(
                 "i31-unlocked",
                 "p1",
@@ -9283,16 +9519,16 @@ mod tests {
             );
             let gambler = hand_id(&s, P1, GAMBLER);
             let mut monitor = create_invariant_monitor(s.state());
-            assert!(i31_only(monitor.hidden(s.state())).is_empty());
-            assert!(i31_only(monitor.after(&[], s.state())).is_empty());
+            assert!(i32_only(monitor.hidden(s.state())).is_empty());
+            assert!(i32_only(monitor.after(&[], s.state())).is_empty());
             for _ in 0..2 {
                 let tails = hand_id(&s, P1, TAILS);
                 s.play(tails.as_str(), serde_json::json!({}));
-                assert!(i31_only(after_last(&mut monitor, &s)).is_empty());
+                assert!(i32_only(after_last(&mut monitor, &s)).is_empty());
             }
             assert_eq!(unlucky(&s, gambler.as_str()), NEED);
-            assert!(i31_only(monitor.hidden(s.state())).is_empty());
-            assert!(i31_only(monitor.after(&[], s.state())).is_empty());
+            assert!(i32_only(monitor.hidden(s.state())).is_empty());
+            assert!(i32_only(monitor.after(&[], s.state())).is_empty());
         }
 
         fn mighty_play(id: &str) -> ActionBody {
@@ -9313,7 +9549,7 @@ mod tests {
         /// A listed Mighty play its progress keeps shut fails loudly, judged off the progress, not
         /// `mighty_open`: short of the count or unspelled; counted, spelled or marked Mighty (R7782008) is open.
         #[test]
-        fn i31_shut_mighty_listed_is_a_finding() {
+        fn i32_shut_mighty_listed_is_a_finding() {
             let (mut s, _guard) = board(
                 "i31-listed",
                 "p1",
@@ -9326,7 +9562,7 @@ mod tests {
             let found = mighty_listing_findings(s.state(), P1, &legal);
             assert_eq!(found.len(), 2, "{found:?}");
             assert!(
-                found[0].starts_with("I31 heroic shut mighty listed"),
+                found[0].starts_with("I32 heroic shut mighty listed"),
                 "{}",
                 found[0]
             );
@@ -9351,7 +9587,7 @@ mod tests {
 
         /// R676: a Glitch's reset re-anchors the shadow on the progress it left, judged from there on.
         #[test]
-        fn i31_a_glitch_reset_reanchors_the_shadow() {
+        fn i32_a_glitch_reset_reanchors_the_shadow() {
             let (mut s, _guard) = board(
                 "i31-reset",
                 "p1",
@@ -9367,21 +9603,21 @@ mod tests {
             s.state_mut().players[P1].unlucky = Some(3);
             let mut glitched = s.state().clone();
             glitched.resets = Some(glitched.resets.unwrap_or(0) + 1);
-            assert!(i31_only(monitor.after(&[], &glitched)).is_empty());
-            assert!(i31_only(monitor.after(&[], &glitched)).is_empty(), "anchored");
+            assert!(i32_only(monitor.after(&[], &glitched)).is_empty());
+            assert!(i32_only(monitor.after(&[], &glitched)).is_empty(), "anchored");
             let mut later = glitched.clone();
             crate::state::find_instance_mut(&mut later, &gambler)
                 .expect("the gambler")
                 .heroic = None;
-            let found = i31_only(monitor.after(&[], &later));
+            let found = i32_only(monitor.after(&[], &later));
             assert_eq!(found.len(), 1, "{found:?}");
-            assert!(found[0].starts_with("I31 heroic unlucky drift"), "{}", found[0]);
+            assert!(found[0].starts_with("I32 heroic unlucky drift"), "{}", found[0]);
         }
 
         /// R5865401: a card that changes holder is a new stay, an event naming it or not; what it carried
         /// over is a drift.
         #[test]
-        fn i31_a_card_changing_hands_silently_starts_a_new_stay() {
+        fn i32_a_card_changing_hands_silently_starts_a_new_stay() {
             let (mut s, _guard) = board(
                 "i31-holder",
                 "p1",
@@ -9391,7 +9627,7 @@ mod tests {
             let mut monitor = create_invariant_monitor(s.state());
             let tails = hand_id(&s, P1, TAILS);
             s.play(tails.as_str(), serde_json::json!({}));
-            assert!(i31_only(after_last(&mut monitor, &s)).is_empty());
+            assert!(i32_only(after_last(&mut monitor, &s)).is_empty());
             let gambler = hand_id(&s, P1, GAMBLER);
             assert_eq!(unlucky(&s, gambler.as_str()), 1);
             let mut moved = s.card(gambler.as_str()).clone();
@@ -9399,11 +9635,357 @@ mod tests {
             state.players[P1].hand.retain(|card| card.id != gambler);
             moved.zone = Zone::Hand { player: P2 };
             state.players[P2].hand.push(moved);
-            let found = i31_only(monitor.clone().after(&[], &state));
+            let found = i32_only(monitor.clone().after(&[], &state));
             assert_eq!(found.len(), 1, "{found:?}");
-            assert!(found[0].starts_with("I31 heroic unlucky drift"), "{}", found[0]);
+            assert!(found[0].starts_with("I32 heroic unlucky drift"), "{}", found[0]);
             crate::heroic::end_hand_stay(state.players[P2].hand.last_mut().expect("the gambler"));
-            assert!(i31_only(monitor.after(&[], &state)).is_empty());
+            assert!(i32_only(monitor.after(&[], &state)).is_empty());
         }
+    }
+
+    const I31_SPELL: &str = "stand-in (0) Spell";
+    const I31_UNIT: &str = "stand-in (1) 4/4";
+
+    fn i31_state() -> GameState {
+        let state = crate::testkit::duos_scenario::duos_scenario("i31-discard-cast", test_decks(), None);
+        let duel = &state.duels[0];
+        assert!(duel.result.is_none() && duel.pending.is_none() && duel.mulligan.is_none());
+        duel.clone()
+    }
+
+    fn i31_graveyard_card(state: &mut GameState, owner: PlayerId, def_id: &str, flagged: bool) -> String {
+        let mut card = crate::state::new_instance(state, def_id, owner, Zone::Graveyard { player: owner });
+        if flagged {
+            card.enchantments = Some(vec![Enchantment::CastOnDiscard]);
+        }
+        let id = card.id.clone();
+        state.players[owner].graveyard.push(card);
+        id
+    }
+
+    fn i31_discarded(id: &str, def_id: &str, owner: PlayerId) -> GameEvent {
+        GameEvent::Discarded {
+            instance_id: id.to_string(),
+            def_id: def_id.to_string(),
+            owner,
+            by_temporary: None,
+        }
+    }
+
+    fn i31_cast(player: PlayerId, id: &str, def_id: &str, on_draw: Option<bool>) -> GameEvent {
+        GameEvent::CardPlayed {
+            player,
+            instance_id: id.to_string(),
+            def_id: def_id.to_string(),
+            cost_paid: 0,
+            x: None,
+            embiggened: None,
+            modes: None,
+            former_id: None,
+            from: None,
+            arrived_during: None,
+            exits_from: None,
+            on_draw,
+            from_hand: None,
+            runs: None,
+        }
+    }
+
+    fn i31_after(events: &[GameEvent], state: &GameState) -> Vec<String> {
+        create_invariant_monitor(state)
+            .after(events, state)
+            .into_iter()
+            .filter(|found| found.starts_with("I31"))
+            .collect()
+    }
+
+    #[test]
+    fn i31_missing_discard_cast_is_named() {
+        let mut state = i31_state();
+        let id = i31_graveyard_card(&mut state, PlayerId::P1, I31_SPELL, true);
+        let events = [i31_discarded(&id, I31_SPELL, PlayerId::P1)];
+        let found = i31_after(&events, &state);
+        assert_eq!(found.len(), 1, "{found:?}");
+        assert!(found[0].starts_with("I31 missing discard cast"), "{}", found[0]);
+        assert!(found[0].contains(&id), "{}", found[0]);
+        assert!(found[0].contains("R5865010"), "{}", found[0]);
+    }
+
+    #[test]
+    fn i31_answered_discard_cast_passes() {
+        let mut state = i31_state();
+        let spell = i31_graveyard_card(&mut state, PlayerId::P1, I31_SPELL, true);
+        let mut field_unit = crate::state::new_instance(
+            &mut state,
+            I31_UNIT,
+            PlayerId::P1,
+            Zone::Field {
+                player: PlayerId::P1,
+                row: Row::Units,
+                lane: 1,
+            },
+        );
+        field_unit.enchantments = Some(vec![Enchantment::CastOnDiscard]);
+        let unit = field_unit.id.clone();
+        state.players[PlayerId::P1].units[0] = Some(vec![field_unit]);
+        let events = [
+            i31_discarded(&spell, I31_SPELL, PlayerId::P1),
+            i31_announced(PlayerId::P1, &spell, I31_SPELL),
+            i31_cast(PlayerId::P1, &spell, I31_SPELL, Some(true)),
+            i31_discarded(&unit, I31_UNIT, PlayerId::P1),
+            i31_cast(PlayerId::P1, &unit, I31_UNIT, Some(true)),
+        ];
+        assert_eq!(i31_after(&events, &state), Vec::<String>::new());
+    }
+
+    #[test]
+    fn i31_unit_with_no_open_zone_stays() {
+        let mut state = i31_state();
+        let mut filled: Vec<Option<Vec<crate::state::CardInstance>>> = Vec::new();
+        for lane in 1..=crate::config::UNIT_ZONES {
+            filled.push(Some(vec![crate::state::new_instance(
+                &mut state,
+                I31_UNIT,
+                PlayerId::P1,
+                Zone::Field {
+                    player: PlayerId::P1,
+                    row: Row::Units,
+                    lane,
+                },
+            )]));
+        }
+        state.players[PlayerId::P1].units = filled;
+        let id = i31_graveyard_card(&mut state, PlayerId::P1, I31_UNIT, true);
+        let events = [i31_discarded(&id, I31_UNIT, PlayerId::P1)];
+        assert_eq!(i31_after(&events, &state), Vec::<String>::new());
+    }
+
+    #[test]
+    fn i31_barred_owner_stays() {
+        let mut state = i31_state();
+        let mut handicap = crate::config::HUMAN_HANDICAP;
+        handicap.tutorial_cards_only = Some(true);
+        state.players[PlayerId::P1].handicap = Some(handicap);
+        let id = i31_graveyard_card(&mut state, PlayerId::P1, I31_SPELL, true);
+        let events = [i31_discarded(&id, I31_SPELL, PlayerId::P1)];
+        assert_eq!(i31_after(&events, &state), Vec::<String>::new());
+    }
+
+    fn i31_announced(player: PlayerId, id: &str, def_id: &str) -> GameEvent {
+        GameEvent::CardAnnounced {
+            player,
+            instance_id: id.to_string(),
+            def_id: def_id.to_string(),
+            card_type: CardType::Spell,
+            cost_paid: 0,
+            targets: Vec::new(),
+            row: None,
+            lane: None,
+            face_down: None,
+        }
+    }
+
+    #[test]
+    fn i31_chain_cap_reached_stays() {
+        let mut state = i31_state();
+        let id = i31_graveyard_card(&mut state, PlayerId::P1, I31_SPELL, true);
+        let chain = |casts: i32| -> Vec<GameEvent> {
+            (0..casts)
+                .map(|at| i31_announced(PlayerId::P1, &format!("i31-chain-{at}"), I31_SPELL))
+                .collect()
+        };
+        // R452: a chain refuses a cast only after RANDOM_CAST_CHAIN_CAP began in it, and a refusal leaves no event.
+        let mut short = chain(crate::config::RANDOM_CAST_CHAIN_CAP - 1);
+        short.push(i31_discarded(&id, I31_SPELL, PlayerId::P1));
+        assert_eq!(i31_after(&short, &state).len(), 1);
+        let mut full = chain(crate::config::RANDOM_CAST_CHAIN_CAP);
+        full.push(i31_discarded(&id, I31_SPELL, PlayerId::P1));
+        assert_eq!(i31_after(&full, &state), Vec::<String>::new());
+    }
+
+    #[test]
+    fn i31_unit_room_opened_in_the_action_stays() {
+        let mut state = i31_state();
+        let id = i31_graveyard_card(&mut state, PlayerId::P1, I31_UNIT, true);
+        let destroyed = GameEvent::Destroyed {
+            instance_id: "i31-filler".to_string(),
+            def_id: I31_UNIT.to_string(),
+            owner: PlayerId::P1,
+            controller: PlayerId::P1,
+            attack: 1,
+            max_health: 1,
+            killer_id: None,
+            radiant: None,
+            animated: None,
+            died_as: None,
+            via: None,
+        };
+        // The room stands at rest, but a death after the discard may have opened it after the entry ran.
+        let after = [i31_discarded(&id, I31_UNIT, PlayerId::P1), destroyed.clone()];
+        assert_eq!(i31_after(&after, &state), Vec::<String>::new());
+        let before = [destroyed, i31_discarded(&id, I31_UNIT, PlayerId::P1)];
+        assert_eq!(i31_after(&before, &state).len(), 1);
+    }
+
+    #[test]
+    fn i31_trap_cast_under_a_new_id_pairs_by_former_id() {
+        let mut state = i31_state();
+        let old = i31_graveyard_card(&mut state, PlayerId::P1, I31_SPELL, true);
+        let mut set = crate::state::new_instance(
+            &mut state,
+            I31_SPELL,
+            PlayerId::P1,
+            Zone::Hand { player: PlayerId::P1 },
+        );
+        set.enchantments = Some(vec![Enchantment::CastOnDiscard]);
+        let new = set.id.clone();
+        state.players[PlayerId::P1].hand.push(set);
+        state.players[PlayerId::P1].graveyard.clear();
+        let mut cast = i31_cast(PlayerId::P1, &new, I31_SPELL, Some(true));
+        if let GameEvent::CardPlayed { former_id, .. } = &mut cast {
+            *former_id = Some(old.clone());
+        }
+        let events = [i31_discarded(&old, I31_SPELL, PlayerId::P1), cast];
+        assert_eq!(i31_after(&events, &state), Vec::<String>::new());
+    }
+
+    #[test]
+    fn i31_countered_cast_stays() {
+        let mut state = i31_state();
+        let id = i31_graveyard_card(&mut state, PlayerId::P1, I31_SPELL, true);
+        let events = [
+            i31_discarded(&id, I31_SPELL, PlayerId::P1),
+            i31_announced(PlayerId::P1, &id, I31_SPELL),
+            GameEvent::Countered {
+                player: PlayerId::P1,
+                instance_id: id.clone(),
+                def_id: I31_SPELL.to_string(),
+                by_instance_id: None,
+                to: crate::wire::CounteredTo::Hand,
+            },
+        ];
+        // It is cast and countered, so it never reached a `cardPlayed`; where it lies after is no debt.
+        assert_eq!(i31_after(&events, &state), Vec::<String>::new());
+    }
+
+    #[test]
+    fn i31_discard_cap_reached_stays() {
+        let cap = usize::try_from(crate::config::CAST_ON_DISCARD_ACTION_CAP).expect("a cap that fits");
+        let mut state = i31_state();
+        let mut ids: Vec<String> = Vec::new();
+        for _ in 0..=cap {
+            ids.push(i31_graveyard_card(&mut state, PlayerId::P1, I31_SPELL, true));
+        }
+        let mut events: Vec<GameEvent> = ids[..cap]
+            .iter()
+            .map(|id| i31_discarded(id, I31_SPELL, PlayerId::P1))
+            .collect();
+        events.extend(
+            ids[..cap - 1]
+                .iter()
+                .map(|id| i31_cast(PlayerId::P1, id, I31_SPELL, Some(true))),
+        );
+        let found = i31_after(&events, &state);
+        assert_eq!(found.len(), 1, "{found:?}");
+        assert!(found[0].contains(&ids[cap - 1]), "{}", found[0]);
+        events.push(i31_discarded(&ids[cap], I31_SPELL, PlayerId::P1));
+        events.push(i31_cast(PlayerId::P1, &ids[cap - 1], I31_SPELL, Some(true)));
+        assert_eq!(i31_after(&events, &state), Vec::<String>::new());
+    }
+
+    #[test]
+    fn i31_unit_token_casts_nothing() {
+        let mut state = i31_state();
+        let def_id = catalog_override()
+            .expect("the test catalog")
+            .iter()
+            .find(|(_, def)| def.is_token() && def.type_ == CardType::Unit)
+            .map(|(id, _)| id.clone())
+            .expect("a Unit token in the catalog");
+        let id = i31_graveyard_card(&mut state, PlayerId::P1, &def_id, true);
+        let events = [i31_discarded(&id, &def_id, PlayerId::P1)];
+        assert_eq!(i31_after(&events, &state), Vec::<String>::new());
+    }
+
+    #[test]
+    fn i31_card_that_left_the_graveyard_stays() {
+        let mut state = i31_state();
+        let mut card = crate::state::new_instance(
+            &mut state,
+            I31_SPELL,
+            PlayerId::P1,
+            Zone::Hand { player: PlayerId::P1 },
+        );
+        card.enchantments = Some(vec![Enchantment::CastOnDiscard]);
+        let id = card.id.clone();
+        state.players[PlayerId::P1].hand.push(card);
+        let events = [i31_discarded(&id, I31_SPELL, PlayerId::P1)];
+        assert_eq!(i31_after(&events, &state), Vec::<String>::new());
+    }
+
+    #[test]
+    fn i31_cast_with_no_discard_fails() {
+        let mut state = i31_state();
+        let id = i31_graveyard_card(&mut state, PlayerId::P1, I31_SPELL, true);
+        let events = [i31_cast(PlayerId::P1, &id, I31_SPELL, Some(true))];
+        let found = i31_after(&events, &state);
+        assert_eq!(found.len(), 1, "{found:?}");
+        assert!(found[0].starts_with("I31 unowed discard cast"), "{}", found[0]);
+        assert!(found[0].contains(&id), "{}", found[0]);
+        let plain = i31_graveyard_card(&mut state, PlayerId::P1, I31_SPELL, false);
+        let mut both = crate::state::new_instance(
+            &mut state,
+            I31_SPELL,
+            PlayerId::P1,
+            Zone::Graveyard { player: PlayerId::P1 },
+        );
+        both.enchantments = Some(vec![Enchantment::CastOnDiscard, Enchantment::CastOnDraw]);
+        let both_id = both.id.clone();
+        state.players[PlayerId::P1].graveyard.push(both);
+        let events = [
+            i31_cast(PlayerId::P1, &plain, I31_SPELL, Some(true)),
+            i31_cast(PlayerId::P1, &both_id, I31_SPELL, Some(true)),
+        ];
+        assert_eq!(i31_after(&events, &state), Vec::<String>::new());
+    }
+
+    #[test]
+    fn i31_parked_entry_casts_in_the_answer_window() {
+        let mut parked = i31_state();
+        let owed = i31_graveyard_card(&mut parked, PlayerId::P1, I31_SPELL, true);
+        parked.result = Some(crate::wire::GameResult {
+            winner: crate::wire::Winner::Draw,
+            reason: crate::wire::GameOverReason::TurnCap,
+        });
+        let mut monitor = create_invariant_monitor(&parked);
+        let first = [i31_discarded(&owed, I31_SPELL, PlayerId::P1)];
+        let i31 = |found: Vec<String>| -> Vec<String> {
+            found.into_iter().filter(|f| f.starts_with("I31")).collect()
+        };
+        assert_eq!(i31(monitor.after(&first, &parked)), Vec::<String>::new());
+        parked.result = None;
+        let second = [i31_cast(PlayerId::P1, &owed, I31_SPELL, Some(true))];
+        assert_eq!(i31(monitor.after(&second, &parked)), Vec::<String>::new());
+    }
+
+    #[test]
+    fn i31_parked_entry_missing_cast_is_named() {
+        let mut parked = i31_state();
+        let owed = i31_graveyard_card(&mut parked, PlayerId::P1, I31_SPELL, true);
+        parked.result = Some(crate::wire::GameResult {
+            winner: crate::wire::Winner::Draw,
+            reason: crate::wire::GameOverReason::TurnCap,
+        });
+        let mut monitor = create_invariant_monitor(&parked);
+        let first = [i31_discarded(&owed, I31_SPELL, PlayerId::P1)];
+        let i31 = |found: Vec<String>| -> Vec<String> {
+            found.into_iter().filter(|f| f.starts_with("I31")).collect()
+        };
+        assert_eq!(i31(monitor.after(&first, &parked)), Vec::<String>::new());
+        parked.result = None;
+        let found = i31(monitor.after(&[], &parked));
+        assert_eq!(found.len(), 1, "{found:?}");
+        assert!(found[0].contains(&owed), "{}", found[0]);
+        assert!(found[0].contains("R5865010"), "{}", found[0]);
     }
 }

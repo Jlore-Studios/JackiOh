@@ -40,6 +40,7 @@ use crate::db::store::{
 };
 use crate::loops::FailingStreak;
 use crate::seats::{Lease, Seat};
+use jackioh_shared::bot_people::PeopleTicket;
 use jackioh_shared::bots::fallback::{
     bot_match_gap_passed, bot_match_gap_since, bot_matches, choose_bot, choose_bot_pair, fallback_due_keyed,
     fallback_seconds_keyed, hour_of,
@@ -288,14 +289,42 @@ fn take_seed_for_pair(a: &Ticket, b: &Ticket) -> Option<String> {
 
 // ---- Enqueue ----
 
+/// A ticket's terms beyond a person's ranked one (`queue_ticket_terms`): the unranked queue (R7862003), and the
+/// token that plays it with its request's IP hash (R7862000, R7862001).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct TicketTerms {
+    pub ranked: bool,
+    pub token_id: Option<String>,
+    pub ip_hash: Option<String>,
+}
+
+impl TicketTerms {
+    /// A person's ticket.
+    pub fn person(ranked: bool) -> TicketTerms {
+        TicketTerms {
+            ranked,
+            token_id: None,
+            ip_hash: None,
+        }
+    }
+
+    /// A person's ranked ticket has no row.
+    fn stored(&self) -> bool {
+        !self.ranked || self.token_id.is_some()
+    }
+}
+
 /// §9.5's enqueue, its checks in §9.5's order: a player already in a match (or a series, R264) or queued
 /// is told so before their deck is validated. `seed` (R143) and `seat` (R1989000) are end-to-end only.
-async fn enqueue_ticket(
+/// R7862002: a token's ticket is its account's one ticket, so the account (its person and its tokens) holds
+/// one human-facing game or ticket at a time; it queues at the token's own rating (R7862004).
+pub(crate) async fn enqueue_ticket(
     app: &App,
     profile: &Profile,
     choice: &ModeChoiceInput,
     seed: Option<String>,
     seat: Option<jackioh_engine::PlayerId>,
+    terms: &TicketTerms,
 ) -> Result<Ticket, ApiError> {
     // §9.5's "not in a match or a series": a 1v1 match, a series not over (R264) or a live co-op match
     // (R1065000). `AuthLevel::Active` did the account half (§9.4's gate).
@@ -338,10 +367,20 @@ async fn enqueue_ticket(
             (QueueMode::Random, Vec::new(), None, None, None, lean, format)
         }
     };
+    // R2778000: the mode's ladder; R7862004: a token's own rating on it.
+    let rating = match &terms.token_id {
+        Some(token_id) => {
+            one_tx!(app.db, |t| {
+                crate::bot_api::people::token_glicko(&mut t, token_id, ladder_of_mode(mode)).await?
+            })?
+            .rating
+        }
+        None => profile.glicko(ladder_of_mode(mode)).rating,
+    };
     let ticket = Ticket {
         id: new_uuid(),
         profile_id: profile.id.clone(),
-        rating: profile.glicko(ladder_of_mode(mode)).rating, // R2778000: the mode's ladder
+        rating,
         mode,
         deck,
         portrait,
@@ -358,6 +397,15 @@ async fn enqueue_ticket(
     let inserted = async {
         let mut tx = app.db.begin(None).await?;
         tx.tickets_insert(&ticket).await?;
+        if terms.stored() {
+            tx.queue_terms_insert(&crate::bot_api::people_store::QueueTerms {
+                ticket_id: ticket.id.clone(),
+                ranked: terms.ranked,
+                token_id: terms.token_id.clone(),
+                ip_hash: terms.ip_hash.clone(),
+            })
+            .await?;
+        }
         tx.commit().await
     }
     .await;
@@ -459,7 +507,14 @@ pub(crate) async fn discard_open(app: &App, match_id: &str) -> Result<(), ApiErr
 /// R259: a Conquest pair becomes a series, its first game's id the one `tickets_claim_pair` reserved
 /// (R263); nobody is put in a match until both have picked a deck (`series.rs`). Series p1 is R1989000's
 /// coin winner.
-async fn start_paired_series(app: &App, a: &Ticket, b: &Ticket, match_id: &str) -> Result<(), ApiError> {
+async fn start_paired_series(
+    app: &App,
+    a: &Ticket,
+    b: &Ticket,
+    match_id: &str,
+    people: (Option<&PeopleTicket>, Option<&PeopleTicket>),
+) -> Result<(), ApiError> {
+    let ranked = people.0.is_none_or(|side| side.ranked);
     let (older, younger) = older_first(a, b);
     // R1523000: both seats, or neither, before anything is written: a side that took another game since
     // the sweep's read fails the start as a lost seat does.
@@ -505,7 +560,7 @@ async fn start_paired_series(app: &App, a: &Ticket, b: &Ticket, match_id: &str) 
             ),
             seed_base,
             catalog_version: app.catalog.version.clone(),
-            ranked: true,
+            ranked,
         };
         // One transaction, so the series row and `start_series`'s stale-ticket cancels land together: a
         // half-landed 'picking' row would hold both players out of the queue until the deadline (R333).
@@ -513,6 +568,18 @@ async fn start_paired_series(app: &App, a: &Ticket, b: &Ticket, match_id: &str) 
         // R1523000: a newer server holds the seats once the epoch moved on; nothing is written.
         tx.seats_fence(app.seats.epoch()).await?;
         let series = start_series(app, input, &mut tx).await?;
+        // R7862009: each token side drives every game of the series.
+        crate::bot_api::people::bind_seats(
+            &mut tx,
+            None,
+            Some(&series.id),
+            &[
+                (a.profile_id.as_str(), people.0),
+                (b.profile_id.as_str(), people.1),
+            ],
+            now_ms(),
+        )
+        .await?;
         tx.commit().await?;
         Ok::<SeriesRow, ApiError>(series)
     }
@@ -569,10 +636,17 @@ async fn start_paired_match(
     b: &Ticket,
     match_id: &str,
     win_rates: Option<WinRateTable>,
+    people: (Option<&PeopleTicket>, Option<&PeopleTicket>),
 ) -> Result<(), ApiError> {
     if a.mode == QueueMode::Bo3 {
-        return start_paired_series(app, a, b, match_id).await;
+        return start_paired_series(app, a, b, match_id, people).await;
     }
+    // R7862003: the unranked queue's match is unranked; R7862009: a token's side is an automated seat.
+    let ranked = people.0.is_none_or(|side| side.ranked);
+    let automated_of = |ticket: &Ticket| {
+        let side = if ticket.id == a.id { people.0 } else { people.1 };
+        side.is_some_and(PeopleTicket::automated)
+    };
     // R1523000: both seats, or neither, before anything is written, as in `start_paired_series`.
     let lease = match app
         .seats
@@ -642,6 +716,18 @@ async fn start_paired_match(
         // claimed compare-and-set (R890000): a refusal is drift, and dropping `tx` rolls both back.
         let a_seated = tx.profiles_set_in_match(&a.profile_id, Some(match_id)).await?;
         let b_seated = tx.profiles_set_in_match(&b.profile_id, Some(match_id)).await?;
+        // R7862009: each token side's binding, with the flags, before any socket can ask for it.
+        crate::bot_api::people::bind_seats(
+            &mut tx,
+            Some(match_id),
+            None,
+            &[
+                (a.profile_id.as_str(), people.0),
+                (b.profile_id.as_str(), people.1),
+            ],
+            now_ms(),
+        )
+        .await?;
         if !a_seated || !b_seated {
             tracing::error!(event = "seats.drift", source = "compare-and-set", matchId = %match_id);
             // Dropped first: the fake store's lock is held by this transaction, and the cleanup begins
@@ -664,13 +750,13 @@ async fn start_paired_match(
                 match_id: match_id.to_string(),
                 seed,
                 catalog_version: app.catalog.version.clone(),
-                ranked: true,
+                ranked,
                 seats,
                 mode: None,
                 stake: None,
                 win_rates,
                 format,
-                automated: (false, false),
+                automated: (automated_of(p1), automated_of(p2)),
             },
         )
         .await;
@@ -837,6 +923,12 @@ pub async fn try_pair(app: &Arc<App>) -> Result<SweepReport, ApiError> {
         failed: Vec::new(),
     };
     let mut win_rates: Option<WinRateTable> = None;
+    // R7862001, R7862003: each ticket's queue, token, linked addresses and opt-in.
+    let people = crate::bot_api::people::people_tickets(app, &open).await?;
+    let meet = |a: &Ticket, b: &Ticket| match (people.get(&a.id), people.get(&b.id)) {
+        (Some(a), Some(b)) => jackioh_shared::bot_people::may_meet(a, b),
+        _ => false,
+    };
 
     for a in &open {
         if taken.contains(&a.id) {
@@ -846,7 +938,7 @@ pub async fn try_pair(app: &Arc<App>) -> Result<SweepReport, ApiError> {
             if b.id == a.id || taken.contains(&b.id) {
                 continue;
             }
-            if !qualifies(a, b, now) {
+            if !qualifies(a, b, now) || !meet(a, b) {
                 continue;
             }
 
@@ -901,7 +993,8 @@ pub async fn try_pair(app: &Arc<App>) -> Result<SweepReport, ApiError> {
             taken.insert(b.id.clone());
             app.queue_presence.forget(&a.profile_id);
             app.queue_presence.forget(&b.profile_id);
-            match start_paired_match(app, a, b, &match_id, table).await {
+            let sides = (people.get(&a.id), people.get(&b.id));
+            match start_paired_match(app, a, b, &match_id, table, sides).await {
                 Ok(()) => {
                     report.made += 1;
                     break;
@@ -919,7 +1012,17 @@ pub async fn try_pair(app: &Arc<App>) -> Result<SweepReport, ApiError> {
     }
 
     // R1453: only after every pair of people this sweep could make, so a person always precedes a bot.
+    // R7862003, R7862004: a ladder bot fills only a person's ranked ticket; a token's ticket and the unranked
+    // queue wait for a ticket of their own queue.
     if app.env.ladder_bots {
+        let open: Vec<Ticket> = open
+            .into_iter()
+            .filter(|ticket| {
+                people
+                    .get(&ticket.id)
+                    .is_some_and(|people| people.ranked && !people.automated())
+            })
+            .collect();
         let bot_made = pair_with_bots(
             app,
             &open,
@@ -1453,7 +1556,16 @@ async fn enqueue_route(app: &Arc<App>, req: Req) -> ApiResult {
     let choice = read_mode_choice(&req.body)?;
     let seed = seed_override_of(app, &req.body)?;
     let seat = seat_override_of(app, &req.body)?;
-    let ticket = enqueue_ticket(app, &profile, &choice, seed, seat).await?;
+    // R7862003: `ranked: false` is the unranked queue, open only while the Bot API is live.
+    let ranked = match req.body.get("ranked") {
+        None | Some(Value::Null) => true,
+        Some(Value::Bool(ranked)) => *ranked,
+        Some(_) => return Err(bad_request("\"ranked\" must be true or false")),
+    };
+    if !ranked && !app.bot_api_live {
+        return Err(bad_request("the unranked queue is not open"));
+    }
+    let ticket = enqueue_ticket(app, &profile, &choice, seed, seat, &TicketTerms::person(ranked)).await?;
     // R5418000: the sweep pairs every open ticket and each claimed pair's start takes several commits. It
     // runs on a task of its own (R5296000's), so a request cut off midway leaves each pair started or
     // undone by `start_paired_match`'s cleanup.
