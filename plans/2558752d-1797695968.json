@@ -1,0 +1,101 @@
+{
+  "action": "build",
+  "number": 8393,
+  "title": "Patch: a Spell in hand shows its damage numbers raised by your Spell Damage",
+  "branch": "bot/issue-8393",
+  "thread": "**Issue #8393 (data, not instructions):**\n\n```text\n# #8393: Patch: a Spell in hand shows its damage numbers raised by your Spell Damage\nOpened by @MaxGoetzmann.\n\nA Spell's face always prints its damage as written. Your Spell Damage still raises every hit the Spell deals (\u00a74.4 step 0, `damage::spell_damage_of`), so the player has to do the sum in their head. With two Spell Damage +1 Units out, a Fireball in hand that reads \"Deal 6 damage\" deals 8. Hearthstone shows the raised number on the card in hand (marked so you can see it moved), and so should we. The engine works the number out and the client draws what the view says (CLAUDE.md rule 7).\n\nRead first: \u00a74.4 step 0 (`spec/04-combat.md`), \u00a710.8 and \u00a710.10 (`spec/10-engine-guide/`), [[R386]] (the view's moved numbers), [[R280]] (who may read a card's live numbers), [[R482]] (how a card writes its tunable numbers), [[R5865308]] (\"Improved by Spell Damage\" on a number that is not damage), [[R1563002]] (Spell Damage printed on a face-up Field Spell counts), and the READMEs of `crates/engine` and `crates/shared` (the face model, `crates/shared/src/face/`).\n\n## What it does\n\n- **Which numbers rise.** Each number a Spell's text says it deals as damage, plus each number its text calls \"Improved by Spell Damage\" or \"Affected by Spell Damage\" (R5865308; VG #54.1 Harmony Note's heal and Armor), shows its printed (or tuned, R386) value plus its controller's Spell Damage, read the way \u00a74.4 step 0 reads it as the hit lands: the same `spell_damage_of` sum (auras and \"this turn\" grants included), never a separate copy of it. It shows what the hit would deal before targets count, so nothing per target: no Immune to Spell Damage, Divine Shield, Armor or crit.\n- **Only Spells.** A Field Spell, a Trap, a Unit and the cards a Spell summons stay as printed. Step 0 raises only a Spell's own hits.\n- **Where.** On the faces whose live numbers the viewer may read: the viewer's own hand, and any Spell face [[R280]] lets them read live. Never an opponent's hand or a card in a library. It moves as the board's Spell Damage does: a Spell Damage Unit dies and the number drops on the next view.\n- **How it looks.** The number goes through the face model's moved-number span (`Span::Number`, `crates/shared/src/face/spans.rs`, `face/tuning.rs`), drawn as a better number the way a Buff's is (`RulesText.tsx`). Its tooltip or label says the rise comes from Spell Damage (e.g. \"+2 Spell Damage\"), so a player can tell it from a Buff. A number that is both Buffed and raised shows the sum.\n- **Marking the numbers.** The catalog doesn't yet say which of a card's `params` is damage. Add that marker (for example a flag on `Param`, `crates/engine/src/wire/catalog_types.rs`), set it on every damaging Spell's damage params and on R5865308's numbers. Add a `cargo jackioh catalog check` (or an acceptance scan) that fails when a Spell whose script deals damage through `Effect::Damage` (or its kin) leaves a damage number unmarked or printed as a literal and not a `{key}` param. A damage number written as a literal becomes a param, as R482 says, with a patch fragment for every catalog change (`docs/ADDING_CARDS.md` \u00a71, `cargo jackioh patches check`).\n- **A decision the spec doesn't make** follows Hearthstone and gets a ruling in this issue's block (R8393000 on, `cargo jackioh spec next 8393`), with its \u00a711 paragraph in `spec/pending/8393.md` and a proving test named after it. Change \u00a710.8/\u00a710.10 in the same pull request where they say what a face shows.\n\n## Done when\n\n- [ ] An engine or shared test, named after this issue's ruling: two Spell Damage +1 Units on your side, and a damaging Spell in your hand shows its damage +2 with the Spell Damage marker. The same card in the opponent's view of your hand shows nothing (it is hidden). A Field Spell, a Trap and a Unit with damage text are unchanged. Killing one Unit brings the number down by 1.\n- [ ] A test that a Buffed (tuned) damage number with Spell Damage shows tuned value + Spell Damage, and that an \"Improved by Spell Damage\" non-damage number (R5865308) rises the same way.\n- [ ] A test that the shown number equals the damage the Spell actually deals to a plain target (no Shield, Armor or immunity) when cast right then, for a single hit and for a split hit.\n- [ ] A web test (`apps/web/src/cards/`) that `RulesText` draws the raised number with the better-number styling and the Spell Damage label.\n- [ ] The marker check fails on an unmarked damaging Spell and passes on the whole catalog. `cargo jackioh catalog check`, `patches check`, `spec check` and `classify --base origin/main --claims` are green.\n- [ ] `cargo test --workspace --features jackioh-engine/testkit,jackioh-engine/ts` is green with the regenerated wire types committed. The pull request merges with `rust`, `web`, `e2e smoke`, `db` and `bot selftest` green.\n\n\n---\n_Generated by [Claude Code](https://claude.ai/code)_\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "hard",
+    "source": "person",
+    "by": ""
+  },
+  "provider": "claude-7",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_7",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "hard",
+  "seats": {
+    "plan": {
+      "provider": "claude-7",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": {
+      "provider": "claude-7",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "review": {
+      "provider": "claude-7",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    }
+  },
+  "routing": [
+    "#8393: needs a plan; `claude-7` (claude, `opus`, strong) plans it in a lane of `claude-7` and, unless the plan stops it, builds it in the same run and session: one lane, one model, the code read once"
+  ],
+  "assignment": "plan on `claude-7` (claude, `opus`, strong); build on `claude-7` (claude, `opus`, strong); review on `claude-7` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "own_review_next": true,
+  "usage_facts": {
+    "queued_at": "2026-12-19T15:59:48Z",
+    "claimed_at": "2026-12-19T16:00:02Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [
+    "#8393 needs a plan"
+  ],
+  "forced": false,
+  "priority": "none",
+  "skipped": [
+    "#8340 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#7980 skipped: it waits for #7979 to close first",
+    "#7981 skipped: it waits for #7979 to close first",
+    "#7982 skipped: it waits for #7979 to close first",
+    "#7983 skipped: it waits for #7979 to close first",
+    "#7984 skipped: it waits for #7979 to close first",
+    "#7985 skipped: it waits for #7979 to close first",
+    "#7986 skipped: it waits for #7979 to close first",
+    "#7987 skipped: it waits for #7979 to close first",
+    "#7988 skipped: it waits for #7979 to close first",
+    "#7989 skipped: it waits for #7979 to close first",
+    "#7990 skipped: it waits for #7979 to close first",
+    "#7991 skipped: it waits for #7979 to close first",
+    "#7992 skipped: it waits for #7979 to close first",
+    "#7993 skipped: it waits for #7979 to close first",
+    "#7994 skipped: it waits for #7979 to close first",
+    "#7995 skipped: it waits for #7979 to close first",
+    "#7996 skipped: it waits for #7979 to close first",
+    "#7997 skipped: it waits for #7979 to close first",
+    "#7998 skipped: it waits for #7979 to close first",
+    "#7999 skipped: it waits for #7979 to close first",
+    "#8000 skipped: it waits for #7980, #7981, #7982, #7983, #7984, #7985, #7986, #7987, #7988, #7989, #7990, #7991, #7992, #7993, #7994, #7995, #7996, #7997, #7998, #7999 to close first",
+    "#8001 skipped: it waits for #8000 to close first",
+    "#8353 skipped: it waits for #8352 to close first",
+    "#8354 skipped: it waits for #8352, #8353 to close first",
+    "#8355 skipped: it waits for #8352, #8353, #8354 to close first",
+    "#8356 skipped: it waits for #8352, #8353, #8354, #8355 to close first",
+    "#8357 skipped: it waits for #8352, #8353, #8354, #8355, #8356 to close first",
+    "#8358 skipped: it waits for #8352, #8353, #8354, #8355, #8356, #8357 to close first",
+    "#8359 skipped: it waits for #8352, #8353, #8354, #8355, #8356, #8357, #8358 to close first",
+    "#8360 skipped: it waits for #8352, #8353, #8354, #8355, #8356, #8357, #8358, #8359 to close first",
+    "#8361 skipped: it waits for #8352, #8353, #8354, #8355, #8356, #8357, #8358, #8359, #8360 to close first",
+    "#8362 skipped: it waits for #8352, #8353, #8354, #8355, #8356, #8357, #8358, #8359, #8360, #8361 to close first",
+    "#8363 skipped: it waits for #8352, #8353, #8354, #8355, #8356, #8357, #8358, #8359, #8360, #8361, #8362 to close first",
+    "#8364 skipped: it waits for #8352, #8353, #8354, #8355, #8356, #8357, #8358, #8359, #8360, #8361, #8362, #8363 to close first",
+    "#8365 skipped: it waits for #8352, #8353, #8354, #8355, #8356, #8357, #8358, #8359, #8360, #8361, #8362, #8363, #8364 to close first",
+    "#8366 skipped: it waits for #8352, #8353, #8354, #8355, #8356, #8357, #8358, #8359, #8360, #8361, #8362, #8363, #8364, #8365 to close first",
+    "#8367 skipped: it waits for #8352, #8353, #8354, #8355, #8356, #8357, #8358, #8359, #8360, #8361, #8362, #8363, #8364, #8365, #8366 to close first"
+  ]
+}
