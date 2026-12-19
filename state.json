@@ -84171,7 +84171,12 @@
   },
   "suggest": {
     "asks": [],
-    "auto": {},
+    "auto": {
+      "8424": {
+        "at": "2026-12-19T22:53:35Z",
+        "why": "Confirmed: DragLayer.tsx:891 prints the raw props.card.cost, so an X card (16 in the catalog) reads 0 mid-drag, while the hand's gem prints face.cost.text with data-tone (CardFace.tsx:557-558). A small fix players see on every drag; keep the tone-token fold to what drag.css needs."
+      }
+    },
     "auto_approved": [
       "2026-12-19T22:42:15Z",
       "2026-12-19T22:42:15Z",
