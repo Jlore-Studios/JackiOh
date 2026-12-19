@@ -48272,7 +48272,7 @@
       "taken_asks": []
     },
     "8416": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
       "difficulty_by": {
         "at": "2026-12-19T23:16:25Z",
@@ -48294,17 +48294,17 @@
       },
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
-      "owner": "claude-3",
-      "owner_since": "2026-12-19T23:12:59Z",
-      "owner_why": "it plans it",
+      "live": "building",
+      "owner": "claude-8",
+      "owner_since": "2026-12-19T23:18:03Z",
+      "owner_why": "handed off from `claude-3`: its owner `claude-3` cannot take it now",
       "pending_request": false,
-      "provider": "claude-3",
+      "provider": "claude-8",
       "queued_at": "2026-12-19T22:47:02Z",
       "requested_by": "jgoetzmann-bot",
-      "run_id": "50552341611",
+      "run_id": "pending:0dc05bae-1797722255",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-19T23:12:59Z",
+      "started_at": "2026-12-19T23:18:03Z",
       "stop_requested": false,
       "suggestion": true,
       "taken_asks": []
@@ -48663,9 +48663,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-19T23:13:40Z",
+    "at": "2026-12-19T23:18:03Z",
     "url": "",
-    "what": "plan #8417 on claude-3"
+    "what": "build #8416 on claude-8"
   },
   "last_sweep": {
     "at": "2026-12-19T22:55:48Z",
