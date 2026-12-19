@@ -6,7 +6,7 @@ use indexmap::{IndexMap, IndexSet};
 use serde_json::{Value, json};
 
 use jackioh_engine::wire::stats::{PatchStep, PatchTier};
-use jackioh_engine::wire::{CardTotal, GameMode, GameRecord, SourceFilter, StatsTotals};
+use jackioh_engine::wire::{CardTotal, GameMode, GameRecord, GameSource, SourceFilter, StatsTotals};
 use jackioh_server::cli::import_dev_records::{batch_named, import_dev_records_totals_as};
 use jackioh_server::cli::stats_files::{
     FoldArgs, FoldReport, SeedReport, fold_file, fold_lines, parse_fold_args, seed,
@@ -16,7 +16,8 @@ use jackioh_server::db::stats_files::{
     INDEX_FILE, STAMP_FILE, StatsFilesAt, StatsIndex, StatsStamp, StatsTables, TotalsSource,
 };
 use jackioh_server::db::store::{
-    CardFiling, CardFolds, CardRows, CardRowsByKey, Db, MERGED_PATCH, StatsTotalsQuery, add_card_total,
+    CardFiling, CardFolds, CardRows, CardRowsByKey, Db, MERGED_PATCH, StatsRows, StatsTotalsQuery,
+    add_card_total,
 };
 
 fn record(id: &str, patch: &str, mode: &str, winner: &str, partial: Value) -> GameRecord {
@@ -496,4 +497,102 @@ fn r8150003_the_stamp_holds_the_index_s_format_and_generation() {
         serde_json::from_slice(&std::fs::read(dir.join(STAMP_FILE)).expect("the stamp")).expect("a stamp");
     assert_eq!(stamp.generation, index_of(&dir).generation);
     std::fs::remove_dir_all(&dir).ok();
+}
+
+const DROP_DEV_STATS: &str = "0122_drop_dev_stats.sql";
+
+/// The tables a migration up to `last` gives a live and a development `source`, less those dropped.
+fn source_tables_through(last: &str) -> IndexSet<String> {
+    let check = "_source_check check (source in ('live', 'dev'))";
+    let mut tables = IndexSet::new();
+    for (_, text) in jackioh_server::db::migrate::MIGRATIONS.iter().filter(|(name, _)| *name <= last) {
+        for line in text.lines().map(str::trim) {
+            if let Some(table) = line
+                .strip_suffix(&format!("{check},"))
+                .or_else(|| line.strip_suffix(check))
+                .and_then(|head| head.strip_prefix("constraint "))
+            {
+                tables.insert(table.to_owned());
+            }
+            if let Some(rest) = line.strip_prefix("drop table if exists public.") {
+                let dropped: String =
+                    rest.chars().take_while(|c| c.is_ascii_alphanumeric() || *c == '_').collect();
+                tables.shift_remove(&dropped);
+            }
+        }
+    }
+    tables
+}
+
+async fn exported(db: &Db, source: GameSource) -> StatsRows {
+    let mut tx = db.begin(None).await.expect("a transaction");
+    let rows = tx.stats_rows_export(source).await.expect("the store exports");
+    tx.commit().await.expect("committed");
+    rows
+}
+
+/// R8150005: migration 0122 deletes the development rows of every table holding both sources, and every
+/// batch, and keeps the live rows as they were. Against Postgres when DATABASE_URL names one.
+#[tokio::test]
+async fn r8150005_the_migration_deletes_every_development_row_and_keeps_the_live_ones() {
+    let (_, sql) = jackioh_server::db::migrate::MIGRATIONS
+        .iter()
+        .find(|(name, _)| *name == DROP_DEV_STATS)
+        .expect("0122 is embedded");
+    let start = sql.find("array['").expect("0122 names its tables") + "array[".len();
+    let named: IndexSet<String> = sql[start..start + sql[start..].find(']').expect("the list closes")]
+        .split(',')
+        .map(|table| table.trim().trim_matches('\'').to_owned())
+        .collect();
+    let mut wanted: Vec<String> = source_tables_through(DROP_DEV_STATS).into_iter().collect();
+    let mut named: Vec<String> = named.into_iter().collect();
+    wanted.sort();
+    named.sort();
+    assert_eq!(named, wanted, "0122 names every table a migration gives both sources");
+
+    let Some(url) = crate::store::contract::database_url() else { return };
+    let admin = crate::store::contract::admin_client(&url).await;
+    let mut tables = wanted.clone();
+    tables.push("game_record_batches".to_owned());
+    let truncate =
+        format!("truncate {}", tables.iter().map(|t| format!("public.{t}")).collect::<Vec<_>>().join(", "));
+    sqlx::raw_sql(sqlx::AssertSqlSafe(truncate)).execute(&admin).await.expect("truncate");
+    let pool = sqlx::postgres::PgPoolOptions::new()
+        .max_connections(1)
+        .connect(&url)
+        .await
+        .expect("the store's pool");
+    let db = Db::Pg(pool.clone(), super::test_only_engine_keys());
+    import_dev_records_totals_as(&db, &lines(&day("v0.2.4", 6)), batch_named("gather-day:r8150005"))
+        .await
+        .expect("the store folds");
+    insert(&db, &day("v0.2.5", 2)).await;
+    insert(&db, &live_games("v0.2.4", 4)).await;
+    let live = exported(&db, GameSource::Live).await;
+    let dev = exported(&db, GameSource::Dev).await;
+    assert!(!live.totals.cards.is_empty(), "live games to keep");
+    assert!(
+        !dev.totals.cards.is_empty() && !dev.batches.is_empty(),
+        "development games and a batch to delete"
+    );
+    let records = |source: &'static str| {
+        let admin = admin.clone();
+        async move {
+            sqlx::query_scalar::<_, i64>("select count(*) from public.game_records where source = $1")
+                .bind(source)
+                .fetch_one(&admin)
+                .await
+                .expect("the records count")
+        }
+    };
+    assert_eq!((records("dev").await, records("live").await), (2, 4));
+
+    for _ in 0..2 {
+        sqlx::raw_sql(sqlx::AssertSqlSafe(sql.to_string())).execute(&admin).await.expect("0122 applies");
+        assert_eq!(exported(&db, GameSource::Dev).await, StatsRows::default());
+        assert_eq!(exported(&db, GameSource::Live).await, live);
+        assert_eq!((records("dev").await, records("live").await), (0, 4));
+    }
+    pool.close().await;
+    admin.close().await;
 }
