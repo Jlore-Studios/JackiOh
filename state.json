@@ -53880,6 +53880,7 @@
         "by": "`muse` (medium)",
         "sha": "4829b5211aa8dad45b22242e44066fd18caa9aff"
       },
+      "closed_at": "2026-12-19T03:21:13Z",
       "cross_rounds": 0,
       "died": 0,
       "difficulty": "medium",
@@ -53897,6 +53898,7 @@
         "sha": "e3bc54f7986cc3fde542d72260092ca858faa7ca"
       },
       "merge_owner": "muse-1",
+      "merged": true,
       "pending_request": false,
       "provider": "muse-1",
       "question": "",
