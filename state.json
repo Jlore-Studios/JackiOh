@@ -57809,6 +57809,9 @@
       "requested_by": "jgoetzmann-bot",
       "stop_requested": false,
       "suggestion": true
+    },
+    "8427": {
+      "suggestion": true
     }
   },
   "labels_synced": "0aed8839a3551c80",
@@ -84239,13 +84242,6 @@
     ],
     "decided": [
       {
-        "at": "2026-11-17T19:01:28Z",
-        "number": 4107,
-        "title": "Patch: the dev dashboard's admin routes answer only through the dashboard's own Worker, behind Cloudflare Access, and no longer on the player site",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-11-16T22:19:53Z",
         "number": 4063,
         "title": "Patch: spoken battle lines show as text bubbles",
@@ -85635,6 +85631,13 @@
         "at": "2026-12-19T22:54:05Z",
         "number": 8426,
         "title": "Patch: the stats tables colour each rarity as the rest of the client does",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-19T22:54:12Z",
+        "number": 8427,
+        "title": "Patch: the board's aura layer measures the zones only when an aura or the board moved, not on every render",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
