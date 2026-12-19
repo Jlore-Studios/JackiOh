@@ -45252,19 +45252,19 @@
       "kind": "build",
       "last_findings": [],
       "live": "building",
-      "owner": "claude-3",
-      "owner_since": "2026-12-19T14:54:29Z",
-      "owner_why": "a person answered its question, so the lane that asked carries the answer out",
+      "owner": "claude-7",
+      "owner_since": "2026-12-19T14:56:53Z",
+      "owner_why": "handed off from `claude-3`: `claude-3` is busy: its lanes are all taken",
       "pending_request": false,
       "planned_at": "2026-12-18T09:12:14Z",
       "planned_by": "`claude-7` (claude, `sonnet`, medium)",
       "planned_by_id": "claude-7",
       "planned_model": "sonnet",
       "planned_tier": "medium",
-      "provider": "claude-3",
+      "provider": "claude-7",
       "question": "How should #8005 be closed out, given that the review found nothing to change?",
       "queued_at": "2026-12-19T14:54:29Z",
-      "run_id": "50434859726",
+      "run_id": "pending:bc05aaea-1797692189",
       "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
@@ -45283,7 +45283,7 @@
         "provider": "claude-3",
         "run": "50434859726"
       },
-      "started_at": "2026-12-19T02:59:22Z",
+      "started_at": "2026-12-19T14:56:53Z",
       "stop_requested": false,
       "taken_asks": []
     },
@@ -56867,9 +56867,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-19T14:56:16Z",
+    "at": "2026-12-19T14:56:53Z",
     "url": "",
-    "what": "review #8378 on claude-3"
+    "what": "build #8005 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-19T14:46:54Z",
