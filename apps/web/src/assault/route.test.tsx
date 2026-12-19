@@ -3,6 +3,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, expect, it, vi } from "vite
 
 import type { AssaultContent, AssaultFile } from "@jackioh/run";
 
+import { canonicalUrlFor, documentTitleFor } from "../net/head.ts";
 import { paths } from "../net/navigate.ts";
 import { chunkAt, prefetchRoute, resetRoutePrefetchForTests, routeChunks } from "../routes/chunks.tsx";
 import { at, jsonResponse } from "../test/stubServer.ts";
@@ -53,6 +54,7 @@ it("/tower/infinite-assault opens the day screen with no account", async () => {
   expect(await screen.findByTestId(assaultTestid.page)).toBeInTheDocument();
   expect(screen.getByTestId(assaultTestid.start)).toBeInTheDocument();
   expect(window.location.pathname).toBe("/tower/infinite-assault");
+  expect(document.title).toBe("Infinite Assault · JackiOh");
 });
 
 it("R8350000 /tower shows the version picker listing Infinite Assault, and picking it opens today's day screen", async () => {
@@ -65,6 +67,7 @@ it("R8350000 /tower shows the version picker listing Infinite Assault, and picki
   expect(screen.getAllByRole("listitem")).toHaveLength(1);
   expect(screen.queryByTestId(assaultTestid.start)).toBeNull();
   expect(window.location.pathname).toBe("/tower");
+  expect(document.title).toBe("The Tower · JackiOh");
 
   fireEvent.click(screen.getByTestId(assaultTestid.version("infinite-assault")));
   expect(await screen.findByTestId(assaultTestid.start)).toBeInTheDocument();
@@ -78,6 +81,14 @@ it("R8350001 /assault is kept and redirects to the Infinite Assault day screen",
 
   expect(await screen.findByTestId(assaultTestid.start)).toBeInTheDocument();
   expect(window.location.pathname).toBe("/tower/infinite-assault");
+});
+
+it("the Tower's paths name their tab and canonical link", () => {
+  expect(documentTitleFor(paths.tower)).toBe("The Tower · JackiOh");
+  expect(documentTitleFor(paths.towerInfiniteAssault)).toBe("Infinite Assault · JackiOh");
+  expect(canonicalUrlFor(paths.tower, "https://jackioh.example")).toBe("https://jackioh.example/tower");
+  expect(canonicalUrlFor(paths.towerInfiniteAssault, "https://jackioh.example")).toBe("https://jackioh.example/tower/infinite-assault");
+  expect(documentTitleFor("/tower/extra")).toContain("Page not found");
 });
 
 it("chunkAt maps the Tower's paths and /assault to one chunk, and prefetch starts it", () => {
