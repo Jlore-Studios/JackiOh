@@ -57628,6 +57628,9 @@
       "requested_by": "jgoetzmann-bot",
       "stop_requested": false,
       "suggestion": true
+    },
+    "8417": {
+      "suggestion": true
     }
   },
   "labels_synced": "0aed8839a3551c80",
@@ -84064,13 +84067,6 @@
     ],
     "decided": [
       {
-        "at": "2026-12-09T04:50:42Z",
-        "number": 6157,
-        "title": "Patch: the mutation check of a branch's changed lines counts the new files it has not committed yet",
-        "verdict": "came to nothing",
-        "why": "closed unbuilt by a person (not planned)"
-      },
-      {
         "at": "2026-12-09T02:10:07Z",
         "number": 6147,
         "title": "Patch: Share-as-GIF opens on the preset closest to the viewer's screen",
@@ -85460,6 +85456,13 @@
         "at": "2026-12-19T22:46:59Z",
         "number": 8416,
         "title": "Patch: the shadow-ban sweep bans a face as never played only when its games are enough to tell",
+        "verdict": "auto-approved",
+        "why": "approved by itself: no one voted on it"
+      },
+      {
+        "at": "2026-12-19T22:47:06Z",
+        "number": 8417,
+        "title": "Patch: the AI charges the slow steps behind the last sweep's eight remaining timeouts",
         "verdict": "auto-approved",
         "why": "approved by itself: no one voted on it"
       }
