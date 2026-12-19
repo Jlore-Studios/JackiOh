@@ -59,7 +59,8 @@ mod tests {
     use crate::testing::*;
 
     /// The Call to Chaos pool of the sets that ship (R380, R1420, R2200004), this edition among them.
-    const SHIPPED_EDITIONS: [&str; 8] = [
+    // Vainglorious #192 and #193 since its release (R8144000).
+    const SHIPPED_EDITIONS: [&str; 10] = [
         "core-095",
         "classicplus-073",
         "meditative-095",
@@ -68,6 +69,8 @@ mod tests {
         ID,
         "stinkyscapeplus-142",
         "felinorsvshumans-100",
+        "vainglorious-192",
+        "vainglorious-193",
     ];
     const DESIGN: &str = "traininggrounds-040";
     const GOLEM: &str = "traininggrounds-039-1";

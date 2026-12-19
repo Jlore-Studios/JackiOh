@@ -1127,7 +1127,9 @@ describe("a catalog bump", () => {
 
   it("deploys the Worker and the server's container together, then waits for the server to report the commit", () => {
     // `--env=""` names the top level, production, which wrangler otherwise warns is left implicit.
-    expect(WORKFLOW).toContain('pnpm --dir apps/edge exec wrangler deploy --config ../../wrangler.jsonc --env="" --var "DEPLOYED_COMMIT:$sha"');
+    expect(WORKFLOW).toContain(
+      'pnpm --dir apps/edge exec wrangler deploy --config ../../wrangler.jsonc --env="" ${DEV_TOTALS_URL:+--var "DEV_TOTALS_URL:$DEV_TOTALS_URL"} --var "DEPLOYED_COMMIT:$sha"',
+    );
     expect(WORKFLOW).not.toContain("--containers-rollout");
     expect(WORKFLOW).toMatch(/uses: \.\/\.github\/actions\/poll-live\n {8}with:\n {10}site: \$\{\{ env\.SITE \}\}\n {10}commit: \$\{\{ steps\.deploy\.outputs\.sha \}\}\n/u);
   });

@@ -246,6 +246,21 @@ jobs:
           access-client-id: ${{ secrets.CF_ACCESS_CLIENT_ID }}
           access-client-secret: ${{ secrets.CF_ACCESS_CLIENT_SECRET }}
 
+      # R8150003 (#8150): the staging site's development statistics files, the one commit of `_stats-staging`
+      # (gather-production.yml, R8150002), served as its own files at /stats/dev/ and named to its server
+      # by DEV_TOTALS_URL. None before the site's seed (R8150001): the server then reads its database whole.
+      - name: fetch the development statistics files
+        run: |
+          set -euo pipefail
+          if git fetch -q --depth 1 origin _stats-staging 2> /dev/null; then
+            mkdir -p "$RUNNER_TEMP/stats-dev"
+            git archive FETCH_HEAD | tar -x -C "$RUNNER_TEMP/stats-dev"
+            echo "DEV_TOTALS_URL=$SITE/stats/dev/" >> "$GITHUB_ENV"
+            echo "- development statistics files: _stats-staging, generation $(jq .generation "$RUNNER_TEMP/stats-dev/index.json")" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "- development statistics files: none yet (_stats-staging), so the server reads its database whole" >> "$GITHUB_STEP_SUMMARY"
+          fi
+
       - name: deploy the site and its server
         id: deploy
         env:
@@ -256,7 +271,11 @@ jobs:
             echo "::error::The CLOUDFLARE_API_TOKEN secret is not set, so staging was built but not deployed. docs/deploy-cloudflare.md, section 4, says how to make one."
             exit 1
           fi
-          pnpm --dir apps/edge exec wrangler deploy --config ../../wrangler.jsonc --env staging --var "DEPLOYED_COMMIT:$SHA"
+          # R8150003: the statistics files beside the site's own, and their address to its server.
+          if [ -n "${DEV_TOTALS_URL:-}" ]; then
+            mkdir -p apps/web/dist/stats/dev && cp -R "$RUNNER_TEMP/stats-dev/." apps/web/dist/stats/dev/
+          fi
+          pnpm --dir apps/edge exec wrangler deploy --config ../../wrangler.jsonc --env staging ${DEV_TOTALS_URL:+--var "DEV_TOTALS_URL:$DEV_TOTALS_URL"} --var "DEPLOYED_COMMIT:$SHA"
 
       - name: wait for the server on this commit
         id: live
@@ -380,7 +399,11 @@ jobs:
           PREVIOUS: ${{ steps.before.outputs.previous }}
         run: |
           set -o pipefail
-          pnpm --dir apps/edge exec wrangler deploy --config ../../wrangler.jsonc --env staging --var "DEPLOYED_COMMIT:$PREVIOUS" 2>&1 | tee "$RUNNER_TEMP/rollback.log"
+          # R8150003: the statistics files beside the site's own, and their address to its server.
+          if [ -n "${DEV_TOTALS_URL:-}" ]; then
+            mkdir -p apps/web/dist/stats/dev && cp -R "$RUNNER_TEMP/stats-dev/." apps/web/dist/stats/dev/
+          fi
+          pnpm --dir apps/edge exec wrangler deploy --config ../../wrangler.jsonc --env staging ${DEV_TOTALS_URL:+--var "DEV_TOTALS_URL:$DEV_TOTALS_URL"} --var "DEPLOYED_COMMIT:$PREVIOUS" 2>&1 | tee "$RUNNER_TEMP/rollback.log"
           echo "version=$(sed -n 's/.*Current Version ID: *//p' "$RUNNER_TEMP/rollback.log" | head -n 1)" >> "$GITHUB_OUTPUT"
       - name: "roll back: wait for the server on that commit"
         id: live_back

@@ -476,7 +476,17 @@ export function nextDueOf(body: unknown): number | null | undefined {
 }
 
 /** The server's settings that wrangler.jsonc's `vars` hold, one set per environment. */
-export const SERVER_VARS = ["PUBLIC_ORIGINS", "SUPABASE_URL", "SUPABASE_JWKS_URL", "TRUSTED_PROXY_HOPS", "LADDER_BOTS", "GITHUB_ISSUES_REPO", "DEV_STRICT"] as const;
+export const SERVER_VARS = [
+  "PUBLIC_ORIGINS",
+  "SUPABASE_URL",
+  "SUPABASE_JWKS_URL",
+  "TRUSTED_PROXY_HOPS",
+  "LADDER_BOTS",
+  "GITHUB_ISSUES_REPO",
+  "DEV_STRICT",
+  // R8150003 (#8150): the site's development statistics files; empty sends nothing.
+  "DEV_TOTALS_URL",
+] as const;
 
 /** The server's secrets, set with `wrangler secret put` (apps/edge/README.md); the first three are required. */
 export const SERVER_SECRETS = [

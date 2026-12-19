@@ -936,7 +936,7 @@ pub const CARD_STATS_LOADS_AT_ONCE: usize = 1;
 
 /// R8053000: what `tests/stats_memory_sequence.rs` lets the card statistics hold and peak at, so a server
 /// booted at about 155 MiB stays under #6006's 512 MiB. Measured when set: 715 MiB held and a 782 MiB peak
-/// before, 93 and 196 after.
+/// before, 93 and 196 after. R8340000: `tests/stats_memory_versions.rs` too, a 601 MiB peak before, 150 after.
 pub const CARD_STATS_MEMORY_BUDGET_BYTES: usize = 256 * 1024 * 1024;
 
 /// SPEC §11 R8053000: the kept windows' weight, as JSON bytes; they held about 1.5 times this when set.
@@ -978,6 +978,15 @@ pub const PLAY_RATES_MIN_GAMES: i64 = 20;
 /// the retention loop. A batch rewrites each card row it touches once.
 pub const STATS_FOLD_BATCH_RECORDS: usize = 500;
 
+/// SPEC §11 R8150000: the format of the development lanes' statistics files (`db::stats_files`); a reader
+/// refuses a directory written in another.
+pub const STATS_FILES_FORMAT: u32 = 1;
+
+/// R8150000: the most JSON one part of the statistics files holds before gzip. Gzip shrinks the totals some
+/// nine times, so a part stays far below Cloudflare's 25 MiB static asset cap
+/// (`apps/web/scripts/check-assets.mjs`) even at a third of that.
+pub const STATS_FILE_PART_BYTES: usize = 48 * 1024 * 1024;
+
 /// Cache-Control max-age, in seconds, of the public player statistics endpoints.
 pub const PLAYER_STATS_CACHE_TTL_SECONDS: i64 = 60;
 
@@ -1015,8 +1024,9 @@ pub const PLAYER_SEARCH_MAX_CHARS: usize = 256;
 pub const PLAYER_STATS_SEARCH_MIN_CHARS: usize = ADMIN_PLAYERS_NAME_MIN_LENGTH;
 
 /// The most text one account's stored player statistics JSON may come to, in bytes, bounding the request
-/// body, measured as `parsed_body_bytes` (R1142000: 771 entries came to 67,445 bytes).
-pub const PLAYER_STATS_BYTES_MAX: usize = 131_072;
+/// body, measured as `parsed_body_bytes` (R1142000: 771 entries came to 67,445 bytes; R8144000: 1,537,
+/// the Vainglorious release's, came past 131,072).
+pub const PLAYER_STATS_BYTES_MAX: usize = 262_144;
 
 // ---- Play telemetry (SPEC §9.11, R1442): human pacing, for the ladder bots ----
 

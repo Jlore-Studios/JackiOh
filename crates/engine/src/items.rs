@@ -521,31 +521,52 @@ pub const FIRST_ATTACK_RIDDEN_KEY: &str = "firstAttackRidden";
 
 /// R5865217: as `attacker` declares an attack, each first-attack rider not yet given this turn gives it.
 pub(crate) fn ride_first_attack(sink: &mut EngineSink<'_>, attacker: &CardInstance) {
-    let turn = sink.state.turn;
-    let riders: Vec<(String, crate::script::FirstAttackRider)> =
-        acting_texts_of(sink.state, attacker.controller)
-            .iter()
-            .filter(|card| card.memory.get(FIRST_ATTACK_RIDDEN_KEY) != Some(&json!(turn)))
-            .filter_map(|card| {
-                crate::scripts::flags_of(sink.state, card)
-                    .first_attack_rider
-                    .map(|mut rider| {
-                        // R5865850: a tuned `bonus` moves its damage.
-                        rider.damage = rider
-                            .damage
-                            .map(|n| crate::params::declared_or(sink.state, card, "bonus", n));
-                        (card.id.clone(), rider)
-                    })
-            })
-            .collect();
+    ride_first_attack_on(sink.state, attacker);
+}
+
+fn pending_riders(
+    state: &GameState,
+    attacker: &CardInstance,
+) -> Vec<(String, crate::script::FirstAttackRider)> {
+    let turn = state.turn;
+    acting_texts_of(state, attacker.controller)
+        .iter()
+        .filter(|card| card.memory.get(FIRST_ATTACK_RIDDEN_KEY) != Some(&json!(turn)))
+        .filter_map(|card| {
+            crate::scripts::flags_of(state, card)
+                .first_attack_rider
+                .map(|mut rider| {
+                    // R5865850: a tuned `bonus` moves its damage.
+                    rider.damage = rider
+                        .damage
+                        .map(|n| crate::params::declared_or(state, card, "bonus", n));
+                    (card.id.clone(), rider)
+                })
+        })
+        .collect()
+}
+
+/// R3100000: `state` once `attacker` declares, its riders given (R5865217); `None` with none pending.
+pub(crate) fn as_ridden(state: &GameState, attacker: &CardInstance) -> Option<GameState> {
+    if state.active != attacker.controller || pending_riders(state, attacker).is_empty() {
+        return None;
+    }
+    let mut ridden = state.clone();
+    ride_first_attack_on(&mut ridden, attacker);
+    Some(ridden)
+}
+
+fn ride_first_attack_on(state: &mut GameState, attacker: &CardInstance) {
+    let turn = state.turn;
+    let riders = pending_riders(state, attacker);
     // R5865937: another card's keywords skip an Immutable attacker (R5113000).
-    let immutable = crate::layers::is_immutable(sink.state, attacker);
+    let immutable = crate::layers::is_immutable(state, attacker);
     for (card_id, rider) in riders {
-        if let Some(card) = find_instance_mut(sink.state, &card_id) {
+        if let Some(card) = find_instance_mut(state, &card_id) {
             card.memory
                 .insert(FIRST_ATTACK_RIDDEN_KEY.to_string(), json!(turn));
         }
-        let Some(live) = find_instance_mut(sink.state, &attacker.id) else {
+        let Some(live) = find_instance_mut(state, &attacker.id) else {
             continue;
         };
         let held = live.attack_rider.get_or_insert_with(Default::default);

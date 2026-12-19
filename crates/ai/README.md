@@ -1062,8 +1062,8 @@ weighs each with no list; a premium paid as the Mighty version resolves is the s
 
 **Its release.** No pool or deck deals a held set's card (`query` leaves it out, R380), so the AI deals itself
 none before the set ships and its determinizations sample none. The release that turns the row `Shipped` adds
-the set to `AI_DECK_GATED_SETS` beside it, as R5677000 did for Stinkyscape++ (`tests/ai/deck.rs`'s R5678002
-test pins the list empty and changes with it): players' decks hold the set and the AI answers every card,
+the set to `AI_DECK_GATED_SETS` beside it, as R5677000 did for Stinkyscape++ and R8144000 does for Vainglorious
+(`tests/ai/deck.rs`'s R8144000 test pins the list, Vainglorious alone, and changes with it): players' decks hold the set and the AI answers every card,
 while the AI's own randomized decks deal none of it until the sweep of record the release sets off
 (`.github/workflows/sweep.yml`, R1678000) measures the AI on it; the issue that reads that sweep empties the
 list, `cargo jackioh sweep --write` writing its bans within the set's shadow-ban share, as R5678002 did.

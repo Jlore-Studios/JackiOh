@@ -150,6 +150,15 @@ mod tests {
             assert!(!card.radiant);
         }
 
+        /// R77: the (2) Trap and the (1) Scout cost 3.
+        #[test]
+        fn r7774007_r77_the_fused_card_costs_the_trap_and_the_scout_together() {
+            let s = tinkered(false, MINE);
+            let card = fused_in_hand(&s);
+            assert_eq!(card.cost_override, None, "no crafted price");
+            assert_eq!(jackioh_engine::mana::play_cost(s.state(), &card), 3);
+        }
+
         #[test]
         fn r7774007_or_with_a_scout_trap_and_it_spends_a_durability() {
             let s = tinkered(false, TRAP);

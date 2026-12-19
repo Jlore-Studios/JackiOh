@@ -209,7 +209,7 @@ pub const AI_DECK: AiDeck = AiDeck {
     lean_min_share: 0.5,
     // R1370: the smallest weight at which every set that ships is forced into fewer than one deck in ten
     // (`r1370_the_lean_boost_seldom_leaves_the_floor_to_force_a_card`).
-    lean_boost: 48.0,
+    lean_boost: 64.0,
     // R817000 (#817): "less Quickdraw bloat".
     max_quickdraw: 2,
 };

@@ -46,7 +46,6 @@ mod tests {
     use super::{DORMANT_TURNS, ID, MIHO, MINIONS_FOOT};
 
     fn board(radiant: bool, hand: Value) -> Scenario {
-        let _preview = preview_sets(&[SetName::Vainglorious]);
         let mut cards = vec![json!({ "def": ID, "radiant": radiant })];
         cards.extend(hand.as_array().cloned().unwrap_or_default());
         scenario(json!({

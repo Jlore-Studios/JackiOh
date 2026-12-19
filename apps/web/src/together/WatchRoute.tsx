@@ -424,7 +424,7 @@ export function WatchRoute({
     screen = (
       <div className="app-shell app-shell--wide watch-screen">
         <CatalogContext.Provider value={lookup}>
-          <DuosChromeContext.Provider value={{ back: <BackLink to={paths.together} label="Back to Play together" showSettings={false} />, status, clock: turnClock }}>
+          <DuosChromeContext.Provider value={{ back: <BackLink to={paths.together} label="Back to Play together" showSettings={false} />, status, statusStays: true, clock: turnClock }}>
             <DuosBoard view={coopView} legal={NO_COOP_ACTIONS} onAction={IGNORE} pings={NO_PINGS} onPing={IGNORE} jloreCapped={false} replay drainWhenHidden sideline={sideline} />
           </DuosChromeContext.Provider>
         </CatalogContext.Provider>
@@ -446,6 +446,7 @@ export function WatchRoute({
             loadouts={loadouts}
             sideline={sideline}
             matchStatus={status}
+            matchStatusStays
             phoneRailTop
             turnClock={turnClock}
             boardRail={

@@ -83,7 +83,8 @@ mod tests {
 
     /// The shipped Call to Chaos editions in catalog order; the set's own two joined as it shipped (R1420),
     /// the Training Grounds #39 (R2200004), Stinkyscape+'s #142 and Felinors vs Humans' #100 too.
-    const SHIPPED_EDITIONS: [&str; 8] = [
+    // Vainglorious #192 and #193 since its release (R8144000).
+    const SHIPPED_EDITIONS: [&str; 10] = [
         "core-095",
         "classicplus-073",
         "meditative-095",
@@ -92,6 +93,8 @@ mod tests {
         "traininggrounds-039",
         "stinkyscapeplus-142",
         "felinorsvshumans-100",
+        "vainglorious-192",
+        "vainglorious-193",
     ];
     const ANCHOR: &str = "core-008";
     const SWEEP: u32 = 60;

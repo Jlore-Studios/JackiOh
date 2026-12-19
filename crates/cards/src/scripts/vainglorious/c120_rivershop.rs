@@ -95,7 +95,6 @@ mod tests {
     }
 
     fn item_first(radiant: bool) -> [bool; 2] {
-        let _preview = preview_sets(&[SetName::Vainglorious]);
         let mut s = scenario(json!({
             "seed": "rivershop-reroll",
             "p1": { "hand": [card_spec(ID, radiant), FILLER], "library": crate::filler(3), "mana": 10 },

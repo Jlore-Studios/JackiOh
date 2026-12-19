@@ -342,8 +342,8 @@ macro_rules! set_table {
         string_union! {
             /// §5: Core, Classic, Classic+ (R380), Meditative (R1420), Meditative+ (R1178000), Stinkyscape
             /// (R1857000), Training Grounds (R2194000), Stinkyscape+ (R3535000), Felinors vs Humans
-            /// (R5235000, R5222000), Stinkyscape++ (R5680000, R5677000), Vainglorious (R5865100, held), Boss and
-            /// Boss-X (reserved) and the Infinite Assault (R4577000, single-player).
+            /// (R5235000, R5222000), Stinkyscape++ (R5680000, R5677000), Vainglorious (R5865100, R8144000),
+            /// Boss and Boss-X (reserved) and the Infinite Assault (R4577000, single-player).
             pub enum SetName { $( $variant = $name ),+ }
         }
 
@@ -466,7 +466,7 @@ set_table![
     InfiniteAssault = "Infinite Assault" { stage: SinglePlayer, segment: "infiniteassault", abbreviation: Some("IA"), shadow_ban_share: None },
     FelinorsVsHumans = "Felinors vs Humans" { stage: Shipped, segment: "felinorsvshumans", abbreviation: Some("FvH"), shadow_ban_share: Some((1, 5)) },
     StinkyscapePlusPlus = "Stinkyscape++" { stage: Shipped, segment: "stinkyscapeplusplus", abbreviation: Some("S++"), shadow_ban_share: Some((1, 5)) },
-    Vainglorious = "Vainglorious" { stage: Held, segment: "vainglorious", abbreviation: Some("VG"), shadow_ban_share: Some((1, 5)) },
+    Vainglorious = "Vainglorious" { stage: Shipped, segment: "vainglorious", abbreviation: Some("VG"), shadow_ban_share: Some((1, 5)) },
 ];
 
 /// R924000: what "More cards from" picks for a Random deck (R1372, R1373): the newest shipped set, resolved

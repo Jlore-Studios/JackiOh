@@ -2879,8 +2879,8 @@ mod r732000_the_shadow_ban_holds_no_card_of_an_earlier_set {
     #[test]
     fn r732000_the_gate_is_lifted_and_generation_json_counts_the_table() {
         // Generation 9 lifted R1390's gate (#1884, #1885); each later set's lifted with its sweep (R3574000,
-        // R5223002, R5678002).
-        assert!(AI_DECK_GATED_SETS.is_empty());
+        // R5223002, R5678002); the Vainglorious release (#8144, R8144000) gates that set alone until its wave 2.
+        assert_eq!(AI_DECK_GATED_SETS.to_vec(), vec![SetName::Vainglorious]);
         let record: Value = serde_json::from_str(GENERATION_JSON).expect("generation.json is JSON");
         assert_eq!(record["shadowBan"].as_u64(), Some(SHADOW_BAN.len() as u64));
         assert!(record["generation"].as_i64().unwrap_or_default() >= 9, "{record}");

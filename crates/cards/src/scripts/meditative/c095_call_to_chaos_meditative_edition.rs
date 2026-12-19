@@ -56,8 +56,9 @@ mod tests {
 
     const CORE_CHAOS: &str = "core-095";
     const PLUS_CHAOS: &str = "classicplus-073";
-    /// The Call to Chaos pool of the sets that ship, in catalog order (R1240, R1420, R2200004).
-    const EDITIONS: [&str; 8] = [
+    /// The Call to Chaos pool of the sets that ship, in catalog order (R1240, R1420, R2200004),
+    /// Vainglorious's two since its release (R8144000).
+    const EDITIONS: [&str; 10] = [
         CORE_CHAOS,
         PLUS_CHAOS,
         ID,
@@ -66,9 +67,12 @@ mod tests {
         "traininggrounds-039",
         "stinkyscapeplus-142",
         "felinorsvshumans-100",
+        "vainglorious-192",
+        "vainglorious-193",
     ];
-    /// The Prime tokens of the sets that ship (R1421, R4440004).
-    const PRIME_TOKENS: [&str; 11] = [
+    /// The Prime tokens of the sets that ship (R1421, R4440004), Vainglorious's since its release
+    /// (R8144000).
+    const PRIME_TOKENS: [&str; 14] = [
         "classicplus-038-1",
         "classicplus-046-1",
         "meditative-045-1",
@@ -80,6 +84,9 @@ mod tests {
         "felinorsvshumans-074-1",
         "felinorsvshumans-078-1",
         "felinorsvshumans-098-1",
+        "vainglorious-079-1",
+        "vainglorious-080-1",
+        "vainglorious-080-2",
     ];
     const JADE_BEAUTY: &str = "meditative-039-5";
     const GOLEM: &str = "meditative-095-1";

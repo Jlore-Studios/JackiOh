@@ -16,6 +16,7 @@ pub mod moderate;
 pub mod season_start;
 pub mod seed_accounts;
 pub mod seed_catalog;
+pub mod stats_files;
 pub mod timing_fit;
 
 use anyhow::{anyhow, bail};

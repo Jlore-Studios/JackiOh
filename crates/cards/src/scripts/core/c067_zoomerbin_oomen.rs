@@ -65,8 +65,8 @@ mod tests {
     const SIPHON_SQUAD: &str = "classic-088"; // Siphon Squad: Field Trap that Tributes itself while the opponent has no Units (R403).
 
     /// The base pool: the Cost (1) traps of every set (R380); Classic #10, Classic+ #22 (#2179) and
-    /// Stinkyscape+ #43 cost (2).
-    const TRAP_POOL: [&str; 25] = [
+    /// Stinkyscape+ #43 cost (2). Vainglorious #6, #114 and #115 since its release (R8144000).
+    const TRAP_POOL: [&str; 28] = [
         "core-018",
         "core-041",
         "core-060",
@@ -92,6 +92,9 @@ mod tests {
         "felinorsvshumans-133",
         "felinorsvshumans-136",
         "felinorsvshumans-142",
+        "vainglorious-006",
+        "vainglorious-114",
+        "vainglorious-115",
     ];
 
     fn query_ids(args: Value) -> Vec<String> {
@@ -195,8 +198,8 @@ mod tests {
         #[test]
         fn r60_the_seeded_pick_stays_inside_the_pool_and_reaches_every_member_of_it() {
             let mut seen: IndexSet<String> = IndexSet::new();
-            // 200 seeds over 25: a member is missed by all about 1 time in 3,500.
-            for seed in 0..200 {
+            // 300 seeds over 28: a member is missed about 1 time in 50,000.
+            for seed in 0..300 {
                 let mut s = board(json!({ "seed": format!("oomen-{seed}"), "p1": { "hand": [OOMEN] } }));
                 s.play(OOMEN, json!({ "zone": LANE }));
                 let trap = s.backrow(P1, LANE);
@@ -285,14 +288,16 @@ mod tests {
 
         #[test]
         fn r33_r97_the_radiant_trap_is_hidden_from_the_opponent_face_and_all_its_controller_reads_it() {
-            let mut s = board(json!({
-                "seed": "oomen-radiant-hidden",
-                "p1": { "hand": [card_spec(OOMEN, true)] }
-            }));
-            s.play(OOMEN, json!({ "zone": LANE }));
-            let Some(trap) = s.backrow(P1, LANE) else {
-                panic!("the Radiant Oomen should have summoned a trap");
-            };
+            // The first seed whose Radiant trap stays set: Siphon Squad (R403) can leave the zone empty.
+            let (s, trap) = (0..jackioh_engine::config::SEED_SEARCH_BOUND)
+                .find_map(|n| {
+                    let seed = if n == 0 { "oomen-radiant-hidden".to_string() } else { format!("oomen-radiant-hidden-{n}") };
+                    let mut s = board(json!({ "seed": seed, "p1": { "hand": [card_spec(OOMEN, true)] } }));
+                    s.play(OOMEN, json!({ "zone": LANE }));
+                    let trap = s.backrow(P1, LANE)?;
+                    Some((s, trap))
+                })
+                .expect("a seed whose Radiant Oomen's trap stays set");
             let at = (LANE - 1) as usize;
 
             // The opponent is told the zone is occupied and what its back shows (R351), nothing more (§10.8).
@@ -319,7 +324,8 @@ mod tests {
         fn s8_3_the_radiant_pool_drops_the_cost_clause_every_pick_is_a_trap_of_any_set_each_radiant() {
             let radiant_pool = radiant_trap_pool();
             let mut seen: IndexSet<String> = IndexSet::new();
-            for seed in 0..40 {
+            // 120 seeds over the 49 traps reach about 45, past the base pool's 28.
+            for seed in 0..120 {
                 let mut s = board(json!({
                     "seed": format!("oomen-radiant-{seed}"),
                     "p1": { "hand": [card_spec(OOMEN, true)] }

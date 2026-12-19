@@ -60,7 +60,7 @@ use crate::golden::{STEP_CAP, Start, spec_for_seed, spec_for_start_from};
 /// The first golden seed whose game the corpus pins (§13.1: 1–200 are the plain fuzz's games).
 pub const PERF_SEED_FIRST: u32 = 1;
 /// The last golden seed whose game the corpus pins.
-pub const PERF_SEED_LAST: u32 = 48;
+pub const PERF_SEED_LAST: u32 = 52;
 /// The first golden seed whose game the handicapped wave sample pins (§13.1: 201–240 are handicapped).
 pub const PERF_HANDICAP_SEED_FIRST: u32 = 201;
 /// Twelve seeds keep the sample bounded.
