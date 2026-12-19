@@ -460,12 +460,12 @@ A token's conduct standing (SPEC §9.14, Conduct, #7860) is `bot_api/conduct.rs`
 `jackioh_shared::bot_conduct`. The actor also counts each token seat's actions sent, turns, turns the clock
 ended and idle turns, and the result's input carries each token's row, written in the result's transaction
 (R7860000, R7860001). `conduct::reassess` then judges the token in a transaction that locks its row: it lapses
-an ended suspension, reads the games since its standing began and this hour's `bot_hour_counts`, writes
-standing, strikes, `suspended_until`, `standing_since` and the reasons, and after the commit sends the owner a
-`botStanding` feed row per change (R7860019); `disabled` revokes the token and raises `bot.disabled`
+an ended suspension (clearing that hour's counts, R7860022), reads the games since its standing began and
+this hour's `bot_hour_counts`, writes standing, strikes, `suspended_until`, `standing_since` and the reasons,
+and after the commit sends the owner a `botStanding` feed row per change of standing or strikes (R7860019); `disabled` revokes the token and raises `bot.disabled`
 (R7860018). It runs after a result, after an hour count past a hard limit, and after a block marks a game
-objected (R7860008). A token's refused requests, upgrades and seats count in memory (`HourTally`), a suspended token's seats and
-admissions excepted, and are added to `bot_hour_counts` with its once-a-minute touch (R7860010). `conduct::admission` and `admit` say what the
+objected (R7860008). A token's refused requests, upgrades and seats count in memory (`HourTally`) and are added
+to `bot_hour_counts` with its once-a-minute touch (R7860010). `conduct::admission` and `admit` say what the
 standing lets it play; the socket's seat check asks with the match's mode, and part 5's queues call `admit`
 (R7860017).
 

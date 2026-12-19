@@ -1,7 +1,7 @@
 //! A bot token's conduct standing on the server (SPEC §9.14, Conduct; #7860): reassessing after a game
-//! (R7860012), what each standing admits (R7860017), the review strike (R7860018, its moderation list in
-//! `api/admin.rs`), the owner's feed (R7860019), the standing route (R7860020) and a block's objection
-//! (R7860008). The socket's refusals are `actor/bot_token_seat.rs`'s.
+//! (R7860012), what each standing admits (R7860017), a lapse's hour (R7860022), the review strike (R7860018,
+//! its moderation list in `api/admin.rs`), the owner's feed (R7860019), the standing route (R7860020) and a
+//! block's objection (R7860008). The socket's refusals are `actor/bot_token_seat.rs`'s.
 
 use std::sync::Arc;
 
@@ -10,11 +10,11 @@ use serde_json::json;
 use jackioh_engine::PlayerId;
 use jackioh_server::actor::clock::initial_clocks;
 use jackioh_server::app::{App, now_ms};
-use jackioh_server::bot_api::conduct::{admit, reassess};
-use jackioh_server::bot_api::store::{BotConductRow, BotStandingUpdate};
+use jackioh_server::bot_api::conduct::{admit, hour_start, reassess};
+use jackioh_server::bot_api::store::{BotConductRow, BotHourCountsRow, BotStandingUpdate};
 use jackioh_server::config::{
-    BOT_CLOCK_TURNS_BREACH_PERMILLE, BOT_CONDUCT_MIN_GAMES, BOT_GAME_REFUSED_MAX, BOT_STRIKES_TO_REVIEW,
-    BOT_SUSPENSION_BASE_MS, BOT_THROTTLED_GAMES_PER_HOUR,
+    BOT_CLOCK_TURNS_BREACH_PERMILLE, BOT_CONDUCT_MIN_GAMES, BOT_GAME_REFUSED_MAX, BOT_HOUR_REFUSALS_MAX,
+    BOT_STRIKES_TO_REVIEW, BOT_SUSPENSION_BASE_MS, BOT_THROTTLED_GAMES_PER_HOUR,
 };
 use jackioh_server::db::store::MatchRow;
 use jackioh_server::notifications::store::NotificationKind;
@@ -143,9 +143,6 @@ async fn r7860017_a_suspended_token_is_refused_admission_and_returns_as_probatio
     for mode in [BotPlayMode::Human, BotPlayMode::Arena] {
         assert!(admit(&b.app, &b.token_id, mode).await.is_err(), "{mode:?}");
     }
-    // R7860013: the suspension is those refusals' answer; they count nothing in its hour, so a bot that keeps
-    // knocking is not struck again the moment the suspension lapses.
-    assert_eq!(b.app.bot_tally.take(&b.token_id), Vec::new());
     // A game reassessed meanwhile keeps the suspension.
     assert_eq!(reassess(&b.app, &b.token_id, now_ms()).await, None);
     tokio::time::advance(std::time::Duration::from_millis(
@@ -158,6 +155,43 @@ async fn r7860017_a_suspended_token_is_refused_admission_and_returns_as_probatio
     // The flooding game is before the new standing, so it judges nothing now.
     assert_eq!(reassess(&b.app, &b.token_id, now_ms()).await, None);
     assert_eq!(standing_of(&b).await, BotStanding::Probation);
+}
+
+#[tokio::test(start_paused = true)]
+async fn r7860022_the_refusals_a_suspension_drew_strike_nothing_when_it_lapses() {
+    let b = bench().await;
+    played(&b, 1, now_ms(), flooding).await;
+    reassess(&b.app, &b.token_id, now_ms()).await.expect("suspended");
+    tokio::time::advance(std::time::Duration::from_millis(
+        u64::try_from(BOT_SUSPENSION_BASE_MS).expect("a length"),
+    ))
+    .await;
+    // A bot that kept retrying its refused seat: past the hour's limit in the hour it lapses in, flushed and
+    // still in memory.
+    let over = i32::try_from(BOT_HOUR_REFUSALS_MAX).expect("a max") + 1;
+    let hour = hour_start(now_ms());
+    let row =
+        BotHourCountsRow { token_id: b.token_id.clone(), hour_start: hour, refusals: over, queue_churn: 0 };
+    q!(b.app, bot_hour_counts_add(&row));
+    for _ in 0..over {
+        b.app.bot_tally.note_refusal(&b.token_id, now_ms());
+    }
+    admit(&b.app, &b.token_id, BotPlayMode::Human).await.expect("back on probation, not struck again");
+    let back = q!(b.app, bot_standing_get(&b.token_id)).expect("the standing");
+    assert_eq!((back.standing, back.strikes, back.suspended_until), (BotStanding::Probation, 1, None));
+    assert_eq!(q!(b.app, bot_hour_counts_get(&b.token_id, hour)).refusals, 0);
+    assert!(b.app.bot_tally.take(&b.token_id).is_empty(), "the unflushed ones went with them");
+    // What comes after the lapse is judged as ever.
+    q!(b.app, bot_hour_counts_add(&row));
+    let change = reassess(&b.app, &b.token_id, now_ms()).await.expect("struck");
+    assert_eq!((change.from, change.to, change.strikes), (BotStanding::Probation, BotStanding::Suspended, 2));
+    let rows = q!(b.app, notifications_page(&b.owner.id, None, 50));
+    let feed: Vec<&str> = rows
+        .iter()
+        .filter(|row| row.kind == NotificationKind::BotStanding)
+        .filter_map(|row| row.payload["standing"].as_str())
+        .collect();
+    assert_eq!(feed, vec!["suspended", "probation", "suspended"], "one row per change, newest first");
 }
 
 #[tokio::test]

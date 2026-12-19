@@ -295,6 +295,11 @@ impl Tx<'_> {
     ) -> StoreResult<BotHourCountsRow> {
         bot_dispatch!(self, hour_counts_get(token_id, hour_start))
     }
+
+    /// R7860022: drops `token_id`'s counts for the hour starting `hour_start`.
+    pub async fn bot_hour_counts_clear(&mut self, token_id: &str, hour_start: i64) -> StoreResult<()> {
+        bot_dispatch!(self, hour_counts_clear(token_id, hour_start))
+    }
 }
 
 mod pg {
@@ -730,6 +735,22 @@ mod pg {
         }
         Ok(counts)
     }
+
+    pub async fn hour_counts_clear(
+        t: &mut PgTx<'_>,
+        token_id: &str,
+        hour_start: i64,
+    ) -> Result<(), StoreError> {
+        let Ok(id) = uuid::Uuid::parse_str(token_id) else {
+            return Ok(());
+        };
+        sqlx::query("delete from public.bot_hour_counts where token_id = $1 and hour_start = $2")
+            .bind(id)
+            .bind(hour_start)
+            .execute(&mut **t)
+            .await?;
+        Ok(())
+    }
 }
 
 mod fake {
@@ -1079,5 +1100,13 @@ mod fake {
                 hour_start,
                 ..BotHourCountsRow::default()
             }))
+    }
+
+    pub fn hour_counts_clear(f: &mut FakeTx<'_>, token_id: &str, hour_start: i64) -> Result<(), StoreError> {
+        crate::db::fake::call(f, "botHourCounts.clear")?;
+        f.tables()
+            .bot_hour_counts
+            .retain(|held| !(held.token_id == token_id && held.hour_start == hour_start));
+        Ok(())
     }
 }

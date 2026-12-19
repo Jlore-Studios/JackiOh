@@ -500,8 +500,6 @@ async fn r7860017_a_suspended_token_is_refused_at_the_socket_and_returns_as_prob
     assert!(
         refused.of_type("error")[0]["message"].as_str().is_some_and(|message| message.contains("suspended"))
     );
-    // R7860013: a suspended token's refused seat counts nothing in its hour.
-    assert_eq!(t.app.bot_tally.take(&token_id), Vec::new());
     tokio::time::advance(Duration::from_millis(u64::try_from(hour).expect("an hour"))).await;
     let back = connect(&t, bot(&t.owner_token)).await;
     assert!(back.is_open(), "{:?}", back.of_type("error"));

@@ -2,8 +2,9 @@
 //! `jackioh_shared::bot_conduct`; this module feeds it the token's rows and applies what it decides.
 //!
 //! - [`reassess`]: after a result commits (R7860001), an hour count past a hard limit (R7860010) or a block
-//!   (R7860008), one transaction locks the token, lapses an ended suspension, judges the games since its
-//!   standing began and writes the outcome. A change of standing is a feed row for the owner (R7860019);
+//!   (R7860008), one transaction locks the token, lapses an ended suspension (clearing its hour, R7860022),
+//!   judges the games since its standing began and writes the outcome. A change of standing or a new strike
+//!   is a feed row for the owner (R7860019);
 //!   `Disabled` revokes the token and raises `bot.disabled` (R7860018).
 //! - [`admission`] and [`admit`]: what a token's standing lets it play now (R7860017), for the socket's seat
 //!   check and for part 5's queues.
@@ -114,7 +115,13 @@ async fn reassess_in_tx(app: &App, token_id: &str, now: i64) -> Result<Option<Ch
         return Ok(None);
     }
     let (prior, since, until) = match lapse(row.standing, row.suspended_until, now) {
-        Some(back) => (back, now, None),
+        Some(back) => {
+            // R7860022: the hour a suspension lapses in is judged on what comes after the lapse only, so the
+            // refusals the suspension itself drew (its refused seats, a retrying bot's budget) strike nothing.
+            tx.bot_hour_counts_clear(token_id, hour_start(now)).await?;
+            app.bot_tally.take(token_id);
+            (back, now, None)
+        }
         None => (row.standing, row.standing_since, row.suspended_until),
     };
     let (window, hour) = evidence(&mut tx, token_id, since, now).await?;
@@ -150,7 +157,7 @@ async fn reassess_in_tx(app: &App, token_id: &str, now: i64) -> Result<Option<Ch
         tx.bot_tokens_revoke(&row.profile_id, token_id, now).await?;
     }
     tx.commit().await?;
-    Ok((next != row.standing).then_some(Change {
+    Ok(is_change(&row, &update).then_some(Change {
         token_id: row.token_id,
         profile_id: row.profile_id,
         token_name: row.name,
@@ -160,6 +167,12 @@ async fn reassess_in_tx(app: &App, token_id: &str, now: i64) -> Result<Option<Ch
         suspended_until: update.suspended_until,
         reasons: update.reasons,
     }))
+}
+
+/// R7860019: whether `update` is a change the owner hears of: a new standing, or a new strike that kept it
+/// (a suspension struck again is longer).
+fn is_change(row: &BotStandingRow, update: &BotStandingUpdate) -> bool {
+    update.standing != row.standing || update.strikes != row.strikes
 }
 
 /// R7860019, R7860018: the owner's feed row for `change` and, for `Disabled`, the alert.
@@ -246,18 +259,9 @@ pub async fn admit(app: &App, token_id: &str, mode: BotPlayMode) -> Result<(), A
         return Err(super::token_refused());
     };
     admits(standing, mode, arena).map_err(|reason| {
-        note_seat_refusal(app, token_id, standing, now);
+        app.bot_tally.note_refusal(token_id, now);
         super::bot_forbidden(reason)
     })
-}
-
-/// R7860010: counts a refused seat or admission of `token_id`, at `standing`, in its hour. A suspended token's
-/// refusals are its suspension's own answer and count nothing, so a bot that keeps knocking while it waits is
-/// not struck again the moment its suspension lapses (R7860013).
-pub fn note_seat_refusal(app: &App, token_id: &str, standing: BotStanding, now: i64) {
-    if standing != BotStanding::Suspended {
-        app.bot_tally.note_refusal(token_id, now);
-    }
 }
 
 /// R7860010: each token's refused requests and queue churn not yet flushed, by token and hour.
@@ -448,5 +452,39 @@ mod tests {
         tally.note_refusal("a", 2 * hour);
         assert!(tally.take("b").is_empty());
         assert_eq!(tally.take("a")[0].hour_start, 2 * hour);
+    }
+
+    #[test]
+    fn r7860019_a_new_strike_that_keeps_the_standing_is_still_a_change() {
+        let row = BotStandingRow {
+            token_id: "t".to_string(),
+            profile_id: "p".to_string(),
+            name: "runner".to_string(),
+            standing: BotStanding::Suspended,
+            strikes: 1,
+            suspended_until: Some(10),
+            standing_since: 0,
+            reasons: Vec::new(),
+            revoked_at: None,
+        };
+        let update = |standing, strikes, suspended_until| BotStandingUpdate {
+            standing,
+            strikes,
+            suspended_until,
+            standing_since: 5,
+            reasons: Vec::new(),
+        };
+        assert!(
+            !is_change(&row, &update(BotStanding::Suspended, 1, Some(10))),
+            "held"
+        );
+        assert!(
+            is_change(&row, &update(BotStanding::Suspended, 2, Some(20))),
+            "struck again"
+        );
+        assert!(
+            is_change(&row, &update(BotStanding::Probation, 1, None)),
+            "lapsed"
+        );
     }
 }
