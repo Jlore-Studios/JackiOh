@@ -493,9 +493,6 @@ pub fn chain_units(args: ChainUnitsArgs) -> Effect {
     Effect::new("chainUnits", move |ctx| {
         let next = ctx.state.chains_made.unwrap_or(0) + 1;
         ctx.state.chains_made = Some(next);
-        if args.kind == ChainKind::Spread {
-            ctx.state.spread_chains.get_or_insert_with(Vec::new).push(next);
-        }
         let side = match args.side {
             PlayerSpec::SelfSide => ScopeSide::SelfSide,
             PlayerSpec::Enemy => ScopeSide::Enemy,
@@ -513,6 +510,9 @@ pub fn chain_units(args: ChainUnitsArgs) -> Effect {
             .iter()
             .map(|unit| unit.id.clone())
             .collect();
+        if args.kind == ChainKind::Spread && !ids.is_empty() {
+            ctx.state.spread_chains.get_or_insert_with(Vec::new).push(next);
+        }
         for id in ids {
             let Some(live) = find_instance_mut(ctx.state, &id) else {
                 continue;
