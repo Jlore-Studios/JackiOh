@@ -75,6 +75,76 @@ mod tests {
         s.expect_health(P2, 24);
     }
 
+    const FIELD_SPELL: &str = "stand-in (2) Field Spell";
+
+    /// No Unit in its lane but a Field Spell behind it: the hit goes to the backrow card, not the hero.
+    fn an_empty_unit_zone_sends_its_hit_to_the_backrow(radiant: bool) {
+        let mut s = scenario(json!({
+            "seed": "kraken",
+            "p1": {
+                "hand": [FILLER],
+                "field": [{ "def": ID, "radiant": radiant, "lane": 2 }],
+                "library": crate::filler(4),
+            },
+            "p2": {
+                "hand": [FILLER],
+                "field": [{ "def": TAUNT, "lane": 1 }],
+                "backrow": [{ "def": FIELD_SPELL, "lane": 2, "faceUp": true }],
+                "library": crate::filler(4),
+                "health": 30,
+            },
+        }));
+        let spell = s.backrow(P2, 2).expect("setup: a Field Spell in lane 2");
+        s.end_turn();
+        s.expect_in_zone(spell.id.as_str(), "graveyard");
+        assert!(s.backrow(P2, 2).is_none(), "the backrow card took the hit");
+        assert_eq!(s.unit_at(P2, 1).damage, 0, "the Taunt is passed over");
+        s.expect_health(P2, 30);
+    }
+
+    #[test]
+    fn r7770000_base_an_empty_unit_zone_sends_its_hit_to_the_backrow() {
+        an_empty_unit_zone_sends_its_hit_to_the_backrow(false);
+    }
+
+    #[test]
+    fn r7770000_radiant_an_empty_unit_zone_sends_its_hit_to_the_backrow() {
+        an_empty_unit_zone_sends_its_hit_to_the_backrow(true);
+    }
+
+    #[test]
+    fn r7770000_radiant_with_its_lane_empty_it_hits_the_hero_past_a_taunt() {
+        let mut s = deep(true, json!([{ "def": TAUNT, "lane": 1 }]));
+        s.end_turn();
+        s.expect_health(P2, 18);
+    }
+
+    #[test]
+    fn radiant_cannot_attack_and_costs_two_tributes() {
+        let s = deep(true, json!([]));
+        assert!(s.attacks_of(ID).is_empty());
+        let s = scenario(json!({
+            "p1": {
+                "hand": [{ "def": ID, "radiant": true }, FILLER],
+                "field": [VANILLA],
+                "library": crate::filler(3),
+                "mana": 10,
+            },
+            "p2": { "hand": [FILLER], "library": crate::filler(3) },
+        }));
+        assert!(!s.can_play(ID), "one Unit is too few to Tribute");
+        let s = scenario(json!({
+            "p1": {
+                "hand": [{ "def": ID, "radiant": true }, FILLER],
+                "field": [VANILLA, VANILLA],
+                "library": crate::filler(3),
+                "mana": 10,
+            },
+            "p2": { "hand": [FILLER], "library": crate::filler(3) },
+        }));
+        assert!(s.can_play(ID), "two Units pay the Tribute");
+    }
+
     #[test]
     fn it_cannot_attack_and_costs_two_tributes() {
         let s = deep(false, json!([]));

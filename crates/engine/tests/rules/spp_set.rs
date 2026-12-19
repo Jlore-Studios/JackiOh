@@ -89,15 +89,16 @@ mod r5680000_r5677000_the_set_held_then_shipped {
         );
     }
 
+    /// It was the newest set (R1371) until Vainglorious shipped after it (#8144, R8144000).
     #[test]
-    fn r5677000_it_ships_open_as_the_newest_set() {
+    fn r5677000_it_ships_open_just_before_the_newest_set() {
         assert!(set_ships(SPP));
-        assert_eq!(SHIPPED_SETS.last(), Some(&SPP));
+        assert_eq!(SHIPPED_SETS.iter().rev().nth(1), Some(&SPP));
         assert!(set_is_open(SPP));
-        assert_eq!(newest_shipped_set(), SPP);
+        assert_eq!(newest_shipped_set(), SetName::Vainglorious);
         assert_eq!(LeanPick::parse(SPP_NAME), Some(LeanPick::Set(SPP)));
         assert!(LeanPick::choices().contains(&LeanPick::Set(SPP)));
-        assert_eq!(LeanPick::Newest.resolve(), SPP);
+        assert_eq!(LeanPick::Newest.resolve(), SetName::Vainglorious);
     }
 
     #[test]
@@ -174,7 +175,7 @@ mod r5680000_r5677000_the_set_held_then_shipped {
         {
             let _preview = preview_sets(&[SPP, SetName::Boss]);
             assert!(set_is_open(SPP));
-            assert_eq!(newest_shipped_set(), SPP);
+            assert_eq!(newest_shipped_set(), SetName::Vainglorious);
             assert_eq!(of_the_set(&pool_ids(json!({}))), vec![SPP_CARD.to_string()]);
         }
         assert!(set_is_open(SPP));

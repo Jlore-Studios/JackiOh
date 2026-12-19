@@ -43,11 +43,9 @@ pub fn script() -> CardScripts {
 mod tests {
     use super::{ID, KINDS};
     use crate::testing::*;
-    use jackioh_engine::SetName;
 
     fn one_of_each_kind(radiant: bool) {
         for n in 0..6 {
-            let _held = preview_sets(&[SetName::Vainglorious]);
             let mut s = scenario(json!({
                 "seed": format!("ultimate-bravery-{radiant}-{n}"),
                 "p1": { "hand": [card_spec(ID, radiant)], "library": filler(4), "mana": 10 },

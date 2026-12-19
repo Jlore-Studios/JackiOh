@@ -300,7 +300,7 @@ const glossaryWords = glossary.entries.flatMap((e) =>
 );
 
 const EXPLICIT_NAMES =
-  "JackiOh Jlore Credits Tickets Coins Embers Conquest Attack Defense Position Health Deck Decks Collection Almanac Practice Trios Backrow Legendary Mythic Rare Epic Shard Chase Classic Meditative Stinkyscape Core Prime Training Grounds Vanguard Universe Rift Trade Tributed Greed Opponent Cost Roblox GitHub Chrome Google Authenticator Authy English Chinese Latin Assault".split(
+  "JackiOh Jlore Credits Tickets Coins Embers Conquest Attack Defense Position Health Deck Decks Collection Almanac Practice Trios Backrow Legendary Mythic Rare Epic Shard Chase Classic Meditative Stinkyscape Vainglorious Core Prime Training Grounds Vanguard Universe Rift Trade Tributed Greed Opponent Cost Roblox GitHub Chrome Google Authenticator Authy English Chinese Latin Assault".split(
     /\s+/,
   );
 

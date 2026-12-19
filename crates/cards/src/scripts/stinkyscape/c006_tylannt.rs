@@ -313,10 +313,18 @@ mod tests {
             let mut s = holding(&format!("tylannt-embark-{n}"), json!([ID]));
             assert!(!on_a_quest(s.state(), P1));
             s.play(ID, json!({ "zone": 1 }));
-            let quests = quests(&s);
+            // Read off the summons, not the field: a Quest whose reward Tributes it (VG #121 Cull, R8144000) has
+            // left by now.
+            let quests: Vec<CardInstance> = collect_events!(
+                s.events(),
+                GameEvent::Summoned { instance_id, .. } => instance_id.clone()
+            )
+            .into_iter()
+            .map(|id| s.card(id.as_str()).clone())
+            .filter(|card| tags_of(s.state(), card).contains(&Tag::Quest))
+            .collect();
             assert_eq!(quests.len(), 1, "one Quest embarked on");
             let quest = &quests[0];
-            assert!(tags_of(s.state(), quest).contains(&Tag::Quest));
             assert!(!quest.radiant, "the base face's quest is not Radiant");
             assert!(!completed(s.events(), &quest.id).is_empty(), "{}: its open stage completed", quest.def_id);
         }

@@ -150,7 +150,6 @@ mod tests {
     const KILL: &str = "core-016"; // Hit Job: the removal
 
     fn played(radiant: bool, option: &str) -> Scenario {
-        let _preview = preview_sets(&[SetName::Vainglorious]);
         let mut s = scenario(json!({
             "p1": { "hand": [{ "def": ID, "radiant": radiant }, KILL], "mana": 10, "library": filler(4) },
             "p2": { "field": [BIG, BIG], "hand": [BIG, SMALL], "mana": 10, "library": filler(4) },
@@ -175,6 +174,36 @@ mod tests {
         assert!(s.pile(P2, "graveyard").iter().any(|card| card.def_id == SMALL), "and discarded");
     }
 
+    /// R7782010: Shadow Tendrils' survivors, on the field and in hand, gain Fragile.
+    fn tendrils_give_survivors_fragile(radiant: bool) {
+        let s = played(radiant, TENDRILS);
+        let fragile = |card: &CardInstance| card.granted_keywords.contains(&Keyword::Fragile);
+        assert!(fragile(&s.unit_at(P2, 1)) && fragile(&s.unit_at(P2, 2)));
+        let big = s.hand(P2).into_iter().find(|card| card.def_id == BIG).expect("survives");
+        assert!(fragile(&big));
+    }
+
+    /// R7760030: her Flashback play from the graveyard is offered Mighty and runs every option.
+    fn flashback_play_is_mighty(radiant: bool) {
+        let mut s = scenario(json!({
+            "p1": { "graveyard": [{ "def": ID, "radiant": radiant }], "mana": 10, "library": filler(4) },
+            "p2": { "field": [BIG, BIG], "hand": [BIG, SMALL], "library": filler(4) },
+        }));
+        let malene = s.pile(P1, "graveyard").into_iter().find(|card| card.def_id == ID).expect("Malene");
+        let mighty = legal_actions(s.state(), P1)
+            .into_iter()
+            .find(|action| {
+                matches!(action, ActionBody::Play { instance_id, embiggen: Some(true), .. } if *instance_id == malene.id)
+            })
+            .expect("her Mighty Flashback play is offered");
+        s.act(mighty, P1, "Malene's Mighty Flashback play");
+        s.answer(pick::mode(AMNESTY));
+        let on_field = s.unit_at(P1, 1);
+        assert!(on_field.granted_keywords.contains(&Keyword::Reborn), "Wicked Escapade ran");
+        assert_eq!(on_field.buffs.health, 4, "Royal Amnesty ran");
+        assert!(s.unit_at(P2, 1).damage > 0, "the hits ran");
+    }
+
     mod base {
         use super::*;
 
@@ -186,7 +215,6 @@ mod tests {
         #[test]
         fn r7782010_an_immutable_hand_unit_is_unchanged() {
             const STONE: &str = "stand-in (5) 2/9 Immutable";
-            let _preview = preview_sets(&[SetName::Vainglorious]);
             let mut s = scenario(json!({
                 "p1": { "hand": [{ "def": ID }], "mana": 10, "library": filler(4) },
                 "p2": { "hand": [STONE], "library": filler(4) },
@@ -211,11 +239,12 @@ mod tests {
 
         #[test]
         fn r7782010_shadow_tendrils_gives_survivors_fragile() {
-            let s = played(false, TENDRILS);
-            let fragile = |card: &CardInstance| card.granted_keywords.contains(&Keyword::Fragile);
-            assert!(fragile(&s.unit_at(P2, 1)) && fragile(&s.unit_at(P2, 2)));
-            let big = s.hand(P2).into_iter().find(|card| card.def_id == BIG).expect("survives");
-            assert!(fragile(&big));
+            tendrils_give_survivors_fragile(false);
+        }
+
+        #[test]
+        fn r7760030_her_base_flashback_play_is_mighty_and_runs_every_option() {
+            flashback_play_is_mighty(false);
         }
 
         #[test]
@@ -261,24 +290,12 @@ mod tests {
 
         #[test]
         fn r7760030_her_flashback_play_is_mighty_and_runs_every_option() {
-            let _preview = preview_sets(&[SetName::Vainglorious]);
-            let mut s = scenario(json!({
-                "p1": { "graveyard": [{ "def": ID, "radiant": true }], "mana": 10, "library": filler(4) },
-                "p2": { "field": [BIG, BIG], "hand": [BIG, SMALL], "library": filler(4) },
-            }));
-            let malene = s.pile(P1, "graveyard").into_iter().find(|card| card.def_id == ID).expect("Malene");
-            let mighty = legal_actions(s.state(), P1)
-                .into_iter()
-                .find(|action| {
-                    matches!(action, ActionBody::Play { instance_id, embiggen: Some(true), .. } if *instance_id == malene.id)
-                })
-                .expect("her Mighty Flashback play is offered");
-            s.act(mighty, P1, "Malene's Mighty Flashback play");
-            s.answer(pick::mode(AMNESTY));
-            let on_field = s.unit_at(P1, 1);
-            assert!(on_field.granted_keywords.contains(&Keyword::Reborn), "Wicked Escapade ran");
-            assert_eq!(on_field.buffs.health, 4, "Royal Amnesty ran");
-            assert!(s.unit_at(P2, 1).damage > 0, "the hits ran");
+            flashback_play_is_mighty(true);
+        }
+
+        #[test]
+        fn r7782010_radiant_shadow_tendrils_gives_survivors_fragile() {
+            tendrils_give_survivors_fragile(true);
         }
 
         #[test]

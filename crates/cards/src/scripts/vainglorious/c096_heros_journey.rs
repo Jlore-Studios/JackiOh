@@ -194,4 +194,21 @@ mod tests {
         let s = journey(true);
         assert!(disciples_in_hand(&s).iter().all(|card| card.radiant));
     }
+
+    #[test]
+    fn r7781007_radiant_each_trial_passed_adds_radiant_rewards_then_a_radiant_the_last_hero() {
+        let mut s = journey(true);
+        pass_trial(&mut s);
+        let disciples = disciples_in_hand(&s);
+        assert_eq!(disciples.len(), 2, "a second Epic Disciple");
+        assert_eq!(crate::card_def(&last_disciple(&s)).rarity, Rarity::Epic);
+        assert!(disciples.iter().all(|card| card.radiant), "a Radiant Epic Disciple: {disciples:?}");
+        pass_trial(&mut s);
+        let disciples = disciples_in_hand(&s);
+        assert_eq!(crate::card_def(&last_disciple(&s)).rarity, Rarity::Legendary);
+        assert!(disciples.iter().all(|card| card.radiant), "a Radiant Legendary Disciple: {disciples:?}");
+        pass_trial(&mut s);
+        let hero = s.hand(P1).into_iter().find(|card| card.def_id == THE_LAST_HERO).expect("The Last Hero added");
+        assert!(hero.radiant, "a Radiant The Last Hero");
+    }
 }

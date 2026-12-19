@@ -47,7 +47,6 @@ mod tests {
     use jackioh_engine::brittle_count::active_brittle_count;
 
     fn invented(radiant: bool, backrow: Value) -> Scenario {
-        let _held = preview_sets(&[SetName::Vainglorious]);
         let mut s = scenario(json!({
             "p1": { "hand": [{ "def": ID, "radiant": radiant }, FILLER], "backrow": backrow, "library": filler(4) },
             "p2": { "hand": [FILLER], "library": filler(4) },

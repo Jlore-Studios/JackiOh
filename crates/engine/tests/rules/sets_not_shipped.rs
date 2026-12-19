@@ -385,7 +385,7 @@ mod r1178000_the_meditative_plus_set_ships_from_its_release_in_its_place_after_m
         let _preview = preview_sets(&[SetName::Boss]);
         assert_eq!(
             newest_shipped_set(),
-            SetName::StinkyscapePlusPlus,
+            SetName::Vainglorious,
             "a preview ships nothing"
         );
     }
@@ -520,8 +520,8 @@ mod r1371_the_newest_shipped_set {
             .position(|set| *set == newest)
             .expect("the newest set is in the catalog order");
         assert!(CATALOG_SETS[at + 1..].iter().all(|set| !set_ships(*set)));
-        // Since the Stinkyscape++ release (#5677, R5677000).
-        assert_eq!(newest, SetName::StinkyscapePlusPlus);
+        // Since the Vainglorious release (#8144, R8144000).
+        assert_eq!(newest, SetName::Vainglorious);
         // A preview opens pools on this thread and ships nothing: the newest set stays.
         let _preview = preview_sets(&[SetName::Boss]);
         assert_eq!(newest_shipped_set(), newest);
@@ -806,7 +806,7 @@ mod r1857000_the_stinkyscape_set_ships_after_meditative_plus {
         {
             let _preview = preview_sets(&[SetName::Stinkyscape, SetName::Boss]);
             assert!(set_is_open(SetName::Stinkyscape));
-            assert_eq!(newest_shipped_set(), SetName::StinkyscapePlusPlus);
+            assert_eq!(newest_shipped_set(), SetName::Vainglorious);
         }
         assert!(set_is_open(SetName::Stinkyscape));
     }
@@ -1008,16 +1008,17 @@ mod r2194000_the_training_grounds_set_ships_after_stinkyscape {
             at(SetName::TrainingGrounds),
             at(SetName::Stinkyscape).map(|at| at + 1)
         );
-        // The next set ships since #3573 (R3535000), the one after since #5222 (R5222000) and the one after
-        // that since #5677 (R5677000), the newest (R1371): Training Grounds is three before it.
+        // The next set ships since #3573 (R3535000), the one after since #5222 (R5222000), the one after that
+        // since #5677 (R5677000) and the next since #8144 (R8144000), the newest (R1371): Training Grounds is
+        // four before it.
         assert_eq!(
             at(SetName::StinkyscapePlus),
             at(SetName::TrainingGrounds).map(|at| at + 1)
         );
         assert!(set_ships(SetName::TrainingGrounds));
-        assert_eq!(SHIPPED_SETS.iter().rev().nth(3), Some(&SetName::TrainingGrounds));
+        assert_eq!(SHIPPED_SETS.iter().rev().nth(4), Some(&SetName::TrainingGrounds));
         assert!(set_is_open(SetName::TrainingGrounds));
-        assert_eq!(newest_shipped_set(), SetName::StinkyscapePlusPlus);
+        assert_eq!(newest_shipped_set(), SetName::Vainglorious);
         assert_eq!(
             LeanPick::parse("Training Grounds"),
             Some(LeanPick::Set(SetName::TrainingGrounds))
@@ -1027,7 +1028,7 @@ mod r2194000_the_training_grounds_set_ships_after_stinkyscape {
         {
             let _preview = preview_sets(&[SetName::TrainingGrounds, SetName::Boss]);
             assert!(set_is_open(SetName::TrainingGrounds));
-            assert_eq!(newest_shipped_set(), SetName::StinkyscapePlusPlus);
+            assert_eq!(newest_shipped_set(), SetName::Vainglorious);
         }
         assert!(set_is_open(SetName::TrainingGrounds));
     }
@@ -1134,27 +1135,27 @@ mod r3535000_the_stinkyscape_plus_set_ships_after_training_grounds {
             at(SetName::StinkyscapePlus),
             at(SetName::TrainingGrounds).map(|at| at + 1)
         );
-        // The next set ships since #5222 (R5222000) and the one after it since #5677 (R5677000), the newest
-        // (R1371): Stinkyscape+ is two before it.
+        // The next set ships since #5222 (R5222000), the one after it since #5677 (R5677000) and the next
+        // since #8144 (R8144000), the newest (R1371): Stinkyscape+ is three before it.
         assert_eq!(
             at(SetName::FelinorsVsHumans),
             at(SetName::StinkyscapePlus).map(|at| at + 1)
         );
         assert!(set_ships(SetName::StinkyscapePlus));
-        assert_eq!(SHIPPED_SETS.iter().rev().nth(2), Some(&SetName::StinkyscapePlus));
+        assert_eq!(SHIPPED_SETS.iter().rev().nth(3), Some(&SetName::StinkyscapePlus));
         assert!(set_is_open(SetName::StinkyscapePlus));
-        assert_eq!(newest_shipped_set(), SetName::StinkyscapePlusPlus);
+        assert_eq!(newest_shipped_set(), SetName::Vainglorious);
         assert_eq!(
             LeanPick::parse("Stinkyscape+"),
             Some(LeanPick::Set(SetName::StinkyscapePlus))
         );
         assert!(LeanPick::choices().contains(&LeanPick::Set(SetName::StinkyscapePlus)));
-        assert_eq!(LeanPick::Newest.resolve(), SetName::StinkyscapePlusPlus);
+        assert_eq!(LeanPick::Newest.resolve(), SetName::Vainglorious);
         // Previewing it changes nothing; a held set's preview ships nothing.
         {
             let _preview = preview_sets(&[SetName::StinkyscapePlus, SetName::Boss]);
             assert!(set_is_open(SetName::StinkyscapePlus));
-            assert_eq!(newest_shipped_set(), SetName::StinkyscapePlusPlus);
+            assert_eq!(newest_shipped_set(), SetName::Vainglorious);
         }
         assert!(set_is_open(SetName::StinkyscapePlus));
     }

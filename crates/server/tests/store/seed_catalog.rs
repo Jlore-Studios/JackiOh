@@ -352,6 +352,11 @@ mod r278_db_seed_catalog_writes_the_real_catalog_jlockeed_book_pancake_ai_plague
         if set_ships(SetName::StinkyscapePlusPlus) { n } else { 0 }
     }
 
+    /// R8144000: `n` once the Vainglorious set ships, else 0.
+    fn vainglorious(n: usize) -> usize {
+        if set_ships(SetName::Vainglorious) { n } else { 0 }
+    }
+
     /// The harness's truncate: every table but `public.cards`, including the three that reference it.
     const TRUNCATE: &str = "truncate
   public.series, public.results, public.match_actions, public.tickets, public.matches,
@@ -475,9 +480,10 @@ mod r278_db_seed_catalog_writes_the_real_catalog_jlockeed_book_pancake_ai_plague
             assert_eq!(rows_tagged(tag), tagged(tag), "{tag}");
         }
         assert_eq!(tagged("Plague"), 19 + meditative(2) + stinkyscape(1));
-        // Meditative #49 is a Catalyst and #49.1 a Prime, beside #45 and #91 and their tokens.
-        for (tag, theirs, plus, stinky, stinky_plus, fvh) in
-            [("Catalyst", 3, 1, 1, 1, 3), ("Prime", 3, 1, 1, 1, 3), ("Acclaimed", 2, 0, 9, 4, 3)]
+        // Meditative #49 is a Catalyst and #49.1 a Prime, beside #45 and #91 and their tokens; R8144000:
+        // Vainglorious #79 and #80 and their Primes.
+        for (tag, theirs, plus, stinky, stinky_plus, fvh, vg) in
+            [("Catalyst", 3, 1, 1, 1, 3, 2), ("Prime", 3, 1, 1, 1, 3, 3), ("Acclaimed", 2, 0, 9, 4, 3, 7)]
         {
             assert_eq!(rows_tagged(tag), tagged(tag), "{tag}");
             assert_eq!(
@@ -486,7 +492,8 @@ mod r278_db_seed_catalog_writes_the_real_catalog_jlockeed_book_pancake_ai_plague
                     + meditative_plus(plus)
                     + stinkyscape(stinky)
                     + stinkyscape_plus(stinky_plus)
-                    + felinors_vs_humans(fvh),
+                    + felinors_vs_humans(fvh)
+                    + vainglorious(vg),
                 "{tag}"
             );
         }
@@ -502,15 +509,15 @@ mod r278_db_seed_catalog_writes_the_real_catalog_jlockeed_book_pancake_ai_plague
         );
         // R1178000: a potion #16 crafts is made in play (R882), no catalog entry.
         assert_eq!(rows_tagged("Potion"), tagged("Potion"));
-        assert_eq!(tagged("Potion"), meditative_plus(3) + felinors_vs_humans(2));
+        assert_eq!(tagged("Potion"), meditative_plus(3) + felinors_vs_humans(2) + vainglorious(3));
         // R1837000: Training Grounds' Jelly Beans are Legacy cards (R2195003); Stinkyscape+ #69.1 lost the
         // tag (R5691005).
-        for (tag, count, stinky, grounds, stinky_plus, fvh, stinky_plus_plus) in [
-            ("Terminus", 1, 6, 0, 9, 1, 1),
-            ("Quest", 1, 2, 0, 0, 0, 0),
-            ("Otherworldly", 1, 3, 0, 0, 2, 0),
-            ("Other-Origins", 3, 9, 0, 0, 9, 0),
-            ("Jelly Bean", 4, 0, 2, 1, 0, 1),
+        for (tag, count, stinky, grounds, stinky_plus, fvh, stinky_plus_plus, vg) in [
+            ("Terminus", 1, 6, 0, 9, 1, 1, 1),
+            ("Quest", 1, 2, 0, 0, 0, 0, 5),
+            ("Otherworldly", 1, 3, 0, 0, 2, 0, 2),
+            ("Other-Origins", 3, 9, 0, 0, 9, 0, 8),
+            ("Jelly Bean", 4, 0, 2, 1, 0, 1, 2),
         ] {
             assert_eq!(rows_tagged(tag), tagged(tag), "{tag}");
             assert_eq!(
@@ -520,7 +527,8 @@ mod r278_db_seed_catalog_writes_the_real_catalog_jlockeed_book_pancake_ai_plague
                     + training_grounds(grounds)
                     + stinkyscape_plus(stinky_plus)
                     + felinors_vs_humans(fvh)
-                    + stinkyscape_plus_plus(stinky_plus_plus),
+                    + stinkyscape_plus_plus(stinky_plus_plus)
+                    + vainglorious(vg),
                 "{tag}"
             );
         }
@@ -582,8 +590,8 @@ mod r278_db_seed_catalog_writes_the_real_catalog_jlockeed_book_pancake_ai_plague
             assert_eq!(rows_tagged(tag), tagged(tag), "{tag}");
             assert_eq!(tagged(tag), felinors_vs_humans(count), "{tag}");
         }
-        // R5382000: Golem on FvH #100.1, #100.2 and earlier tokens; Losecon on S #4.4, S+ Alnilam and FvH
-        // #82.
+        // R5382000: Golem on FvH #100.1, #100.2, VG #192.1 and #192.2 (R8144000) and earlier tokens; Losecon on S
+        // #4.4, S+ Alnilam, VG #191 and FvH #82.
         assert_eq!(rows_tagged("Golem"), tagged("Golem"), "Golem");
         assert_eq!(
             tagged("Golem"),
@@ -591,13 +599,14 @@ mod r278_db_seed_catalog_writes_the_real_catalog_jlockeed_book_pancake_ai_plague
                 + stinkyscape(1)
                 + training_grounds(1)
                 + stinkyscape_plus(2)
-                + felinors_vs_humans(2),
+                + felinors_vs_humans(2)
+                + vainglorious(2),
             "Golem"
         );
         assert_eq!(rows_tagged("Losecon"), tagged("Losecon"), "Losecon");
         assert_eq!(
             tagged("Losecon"),
-            stinkyscape(1) + stinkyscape_plus(1) + felinors_vs_humans(1),
+            stinkyscape(1) + stinkyscape_plus(1) + felinors_vs_humans(1) + vainglorious(1),
             "Losecon"
         );
         assert_eq!(rows_tagged("Miner"), tagged("Miner"), "Miner");

@@ -27,7 +27,7 @@ use crate::candidates::{
     wall_switches,
 };
 use crate::config::{AI_EVAL, AI_GUESS_SEED, AI_REPLY, EvalWeights};
-use crate::crits::{chance_crit_odds, pending_rider, sure_crit};
+use crate::crits::{chance_crit_odds, pending_rider, pending_rider_keywords, sure_crit};
 use crate::evaluate::{
     NextSwing, Prices, coming_mana, evaluate_priced, float_credit, heal_converted, heal_worth,
     hero_ticks_added, hero_ticks_added_by, kill_worth, unit_worth,
@@ -84,6 +84,18 @@ pub(crate) fn fight(state: &GameState, attacker: &CardInstance, target: &CardIns
 fn fight_as(state: &GameState, attacker: &CardInstance, target: &CardInstance, critted: bool) -> Fight {
     let mut a = side_of(state, attacker);
     let t = side_of(state, target);
+    // R5865217: an unspent rider's keywords.
+    for keyword in pending_rider_keywords(state, attacker) {
+        match keyword.kind() {
+            KeywordKind::FirstStrike => a.first_strike = true,
+            KeywordKind::Pierce => a.pierce = true,
+            KeywordKind::Poisonous => a.poisonous = true,
+            _ => {}
+        }
+        if !a.view.keywords.iter().any(|held| held.kind() == keyword.kind()) {
+            a.view.keywords.push(keyword);
+        }
+    }
     // R1120, R1283: the bonus and the lane multiplier included.
     let mut combat = exchange(state, attacker, &a.view, target, &t.view);
     if pending_rider(state, attacker).0 {
@@ -93,15 +105,17 @@ fn fight_as(state: &GameState, attacker: &CardInstance, target: &CardInstance, c
         combat.splash = crit_amount(combat.splash);
         a.pierce = true;
     }
-    // R5237010: a Unit immune to a tag the other carries takes no hit from it.
-    let mut out = if jackioh_engine::restrictions::tag_cannot_reach(state, Some(attacker), target) {
+    // R5237010, R4591004: a tag-immune or Immune Unit takes no hit.
+    let unreached = |from: &CardInstance, to: &CardInstance| {
+        jackioh_engine::restrictions::tag_cannot_reach(state, Some(from), to)
+            || jackioh_engine::effects::firewall::units_immune_now(state, to)
+    };
+    let mut out = if unreached(attacker, target) {
         Blow::default()
     } else {
         blow(&a, combat.hit, combat.poisonous, &t)
     };
-    let mut back = if takes_strike_back(state, attacker, target)
-        && !jackioh_engine::restrictions::tag_cannot_reach(state, Some(target), attacker)
-    {
+    let mut back = if takes_strike_back(state, attacker, target) && !unreached(target, attacker) {
         blow(&t, combat.strike_back, t.poisonous, &a)
     } else {
         Blow::default()

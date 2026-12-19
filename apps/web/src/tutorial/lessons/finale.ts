@@ -3,7 +3,7 @@
 // the only one with no pool hold, so random cards may be any card of every shipped set. The AI's deck holds
 // no Legendary or Mythic (R2533001). Deck order fixes the seed's deal (`scripts/lesson-deal.ts finale`); a
 // change that moves those random effects' pools (Fruit pools keep to the five Grapes, R382) moves the seed.
-// "-41" is the seed that wins within the lesson's 11 turns, every Legendary and Mythic played.
+// "-123" is the seed that wins within the lesson's turns, every Legendary and Mythic played.
 
 import type { TutorialLesson } from "../lessons.ts";
 
@@ -13,7 +13,7 @@ export const lesson: TutorialLesson = {
   title: "The final exam",
   summary: "Legendary and Mythic cards, random effects, Quickdraw and copies: everything at once.",
   discoveries: ["quickdraw", "legendary", "random", "copying"],
-  seed: "tg-finale-41",
+  seed: "tg-finale-123",
   humanSeat: "p1",
   poolHold: false,
   humanDeck: [

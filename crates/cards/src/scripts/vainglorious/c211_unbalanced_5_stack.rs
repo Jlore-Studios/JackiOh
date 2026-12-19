@@ -94,4 +94,18 @@ pub(crate) mod tests {
         assert_eq!(rank(&s, &left), Some(4));
         assert_eq!(rank(&s, &right), Some(6));
     }
+
+    #[test]
+    fn r7771001_its_controllers_units_are_boosted_one_rank_and_three_radiant() {
+        assert_eq!((RANK_BOOST.base, RANK_BOOST.radiant), (1, 3));
+        for (radiant, boost) in [(false, RANK_BOOST.base), (true, RANK_BOOST.radiant)] {
+            let mut s = ranked_board(ID, radiant);
+            let mine = s.unit_at(P1, 1).id;
+            let theirs = s.unit_at(P2, 1).id;
+            set_rank(&mut s, &mine, 4);
+            set_rank(&mut s, &theirs, 4);
+            assert_eq!(rank(&s, &mine), Some(4 + boost), "radiant {radiant}");
+            assert_eq!(rank(&s, &theirs), Some(4), "the enemy's are not BOOSTED");
+        }
+    }
 }

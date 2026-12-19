@@ -250,6 +250,16 @@ describe("the filter vocabulary (B31, B34)", () => {
       "Roblox-Tool",
       "Losecon",
       "Miner",
+      "Item",
+      "Defense-Item",
+      "Power-Item",
+      "Crystal-Item",
+      "Utility-Item",
+      "Consumable-Item",
+      "Heroic",
+      "Disciple",
+      "Trace",
+      "Roll-Lock",
     ]);
     // Only the ten AI tokens carry "AI", the Prime tokens "Prime" and Otherworldly Removal's three
     // tokens "Other-Origins" (R1837000), and the pool never offers a Token. "Resource" is offered
@@ -260,6 +270,7 @@ describe("the filter vocabulary (B31, B34)", () => {
     expect(FILTER_TAGS).not.toContain("War Doctrine");
     expect(FILTER_TAGS).toContain("Resource");
     expect(FILTER_TAGS).not.toContain("Automa-ζ");
+    expect(FILTER_TAGS).not.toContain("Minion");
     expect([...FILTER_RARITIES]).toEqual(["Common", "Rare", "Epic", "Legendary", "Mythic"]);
     expect(FILTER_TAGS).not.toContain("Token");
     expect(FILTER_RARITIES).not.toContain("Token");
@@ -756,7 +767,7 @@ describe("the set chips (R380: one format, every set)", () => {
   const setOf = (id: string): string | undefined => CORE_CATALOG[id]?.set;
 
   it("offers one chip per shipped set, Classic+ with a testid of its own", () => {
-    expect([...FILTER_SETS]).toEqual(["Core", "Classic", "Classic+", "Meditative", "Meditative+", "Stinkyscape", "Training Grounds", "Stinkyscape+", "Felinors vs Humans", "Stinkyscape++"]);
+    expect([...FILTER_SETS]).toEqual(["Core", "Classic", "Classic+", "Meditative", "Meditative+", "Stinkyscape", "Training Grounds", "Stinkyscape+", "Felinors vs Humans", "Stinkyscape++", "Vainglorious"]);
     expect(FILTER_SETS.map(filterSetId)).toEqual([
       "db-filter-set-core",
       "db-filter-set-classic",
@@ -768,6 +779,7 @@ describe("the set chips (R380: one format, every set)", () => {
       "db-filter-set-stinkyscape-plus",
       "db-filter-set-felinors-vs-humans",
       "db-filter-set-stinkyscape-plus-plus",
+      "db-filter-set-vainglorious",
     ]);
   });
 
@@ -804,6 +816,9 @@ describe("the set chips (R380: one format, every set)", () => {
     // Re-pinned for the Stinkyscape++ release (#5677): its 43 cards join the pool; its two tokens never do.
     expect(pool(["Stinkyscape++"])).toHaveLength(deckableIn(["Stinkyscape++"]));
     expect(new Set(pool(["Stinkyscape++"]).map(setOf))).toEqual(new Set(["Stinkyscape++"]));
+    // Re-pinned for the Vainglorious release (#8144, R8144000): its 219 cards join the pool; its 47 tokens never do.
+    expect(pool(["Vainglorious"])).toHaveLength(deckableIn(["Vainglorious"]));
+    expect(new Set(pool(["Vainglorious"]).map(setOf))).toEqual(new Set(["Vainglorious"]));
     expect(pool([])).toHaveLength(
       deckableIn([
         "Core",
@@ -816,6 +831,7 @@ describe("the set chips (R380: one format, every set)", () => {
         "Stinkyscape+",
         "Felinors vs Humans",
         "Stinkyscape++",
+        "Vainglorious",
       ]),
     );
   });
@@ -949,8 +965,8 @@ describe("the almanac's pool (R630)", () => {
     expect(almanacPool(bare, DEFAULT_FILTER, DEFAULT_SORT)).toEqual([]);
   });
 
-  it("R630 offers a chip for every tag a catalog card carries: the deck builder's, then Prime, AI, Other-Origins, War Doctrine, Starship, Automa-ζ, the Assault's, Golem and Token", () => {
-    expect([...ALMANAC_TAGS]).toEqual([...FILTER_TAGS, "Prime", "AI", "Other-Origins", "War Doctrine", "Starship", "Automa-ζ", ...ASSAULT_TAGS, "Golem", "Token"]);
+  it("R630 offers a chip for every tag a catalog card carries: the deck builder's, then Prime, AI, Other-Origins, War Doctrine, Starship, Automa-ζ, the Assault's, Golem, Minion and Token", () => {
+    expect([...ALMANAC_TAGS]).toEqual([...FILTER_TAGS, "Prime", "AI", "Other-Origins", "War Doctrine", "Starship", "Automa-ζ", ...ASSAULT_TAGS, "Golem", "Minion", "Token"]);
     // R1420, R1381: the chips are the tags the cards of the shipped sets carry, and R5131000 the Infinite
     // Assault's; a set being built adds its tags when it ships.
     const carried = new Set(SHOWN.filter((d) => d.id !== GLITCH_DEF_ID).flatMap((d) => d.tags));

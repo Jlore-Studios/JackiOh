@@ -302,7 +302,7 @@ describe("#2681 the real history's artwork", () => {
   // R5268000: each snapshot folded from the deltas.
   const snapshotAt = snapshotReader((stem) => read<unknown>(`${stem}.json`));
 
-  it("R3012001 gives every real major and patch artwork, a major its companion, and no micro after the cut any", () => {
+  it("R3012001 R8144000 gives every real major and patch artwork, a major its companion, and no micro after the cut any", () => {
     const assets = releaseArtAssets(patches, snapshotAt);
     const tierList = tiers(patches);
     const cut = patches.findIndex((patch) => patch.version === RELEASE_ART_LEGACY_MICRO_LAST);
@@ -317,7 +317,15 @@ describe("#2681 the real history's artwork", () => {
     expect(patches.filter((_patch, at) => tierList[at] === "major").map((patch) => patch.version)).toEqual(
       patches.filter((patch) => patch.tier === "major").map((patch) => patch.version),
     );
-    expect(tierList.filter((tier) => tier === "major").length).toBeGreaterThanOrEqual(RELEASES.length);
+    // #6162: the pull request that ships a set writes its line before its major ships, so the newest line
+    // alone may wait on its major: the one whose set no patch has added a card of yet (R8144000).
+    const added = new Set(
+      patches.flatMap((patch) => patch.changes.filter((change) => change.kind === "added").map((change) => change.id.split("-")[0])),
+    );
+    const waiting = RELEASES.filter((release) => !added.has(release.id)).map((release) => release.id);
+    expect(waiting.length).toBeLessThanOrEqual(1);
+    expect(waiting).toEqual(RELEASES.slice(RELEASES.length - waiting.length).map((release) => release.id));
+    expect(tierList.filter((tier) => tier === "major").length).toBeGreaterThanOrEqual(RELEASES.length - waiting.length);
     for (const [at, patch] of patches.entries()) {
       const path = releaseArtPath(patch.version);
       if (patch.tier === "patch" || patch.tier === "major") expect(expected, patch.version).toContain(path);

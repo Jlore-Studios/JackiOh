@@ -43,7 +43,6 @@ pub fn script() -> CardScripts {
 mod tests {
     use super::ID;
     use crate::testing::*;
-    use jackioh_engine::SetName;
     use jackioh_engine::crit::crit_on;
 
     const BODY: &str = "stand-in (0) 2/2";
@@ -72,7 +71,6 @@ mod tests {
 
     fn cry_adds_a_power_item(radiant: bool) {
         for n in 0..6 {
-            let _held = preview_sets(&[SetName::Vainglorious]);
             let mut s = scenario(json!({
                 "seed": format!("brazen-billy-{radiant}-{n}"),
                 "p1": { "hand": [card_spec(ID, radiant)], "library": filler(4), "mana": 10 },

@@ -16,20 +16,39 @@ const VANILLA: &str = "core-008";
 /// Core #1 Big D-fender: (2) 0/7, a wall.
 const D_FENDER: &str = "core-001";
 const SEEDS: usize = 100;
+/// R4595000: the sets both decks are dealt from, so each seed's worlds stay the ones R7066000 observed: the
+/// ten shipped then. A later set's release (Vainglorious, R8144000) would otherwise widen every hidden card's
+/// pool and move them.
+const DEALT_SETS: [SetName; 10] = [
+    SetName::Core,
+    SetName::Classic,
+    SetName::ClassicPlus,
+    SetName::Meditative,
+    SetName::MeditativePlus,
+    SetName::Stinkyscape,
+    SetName::TrainingGrounds,
+    SetName::StinkyscapePlus,
+    SetName::FelinorsVsHumans,
+    SetName::StinkyscapePlusPlus,
+];
 
 /// AI on 8 health, 3 crystals; two 4/4s and a hero on 1: the Call wins one roll in three.
 fn lost_turn(extra_hand: &[&str]) -> GameState {
     jackioh_cards::register_all();
     let mut hand = vec![CALL, INEVITABLE];
     hand.extend_from_slice(extra_hand);
-    scenario(json!({
+    let mut state = scenario(json!({
         "seed": "r7066000", "turn": 5, "active": "p1",
         "p1": { "health": 8, "hand": hand, "mana": 3,
                 "library": ["core-011", "core-011", "core-011", "core-011"] },
         "p2": { "health": 1, "field": [VANILLA, VANILLA], "library": ["core-011", "core-011", "core-011"] },
     }))
     .state()
-    .clone()
+    .clone();
+    for player in PLAYER_IDS {
+        state.players[player].deck_sets = Some(DEALT_SETS.to_vec());
+    }
+    state
 }
 
 fn hand_id(state: &GameState, def: &str) -> String {

@@ -8,11 +8,11 @@ pub const ID: &str = "vainglorious-112";
 
 fn face(radiant: bool) -> Script {
     Script {
-        targets: vec![TargetDecl::target(
-            1,
-            1,
-            json!({ "side": "any", "of": ["unit", "hand"], "type": "Unit" }),
-        )],
+        // R656: a better Unit helps, so a random cast (S++ #24 Jelly Bean Jar's) aims it at friends.
+        targets: vec![TargetDecl {
+            aim: Some(TargetAim::Help),
+            ..TargetDecl::target(1, 1, json!({ "side": "any", "of": ["unit", "hand"], "type": "Unit" }))
+        }],
         cry: Some(hook(move |_ctx| {
             let mut args = json!({ "target": { "of": "chosen" } });
             if radiant {

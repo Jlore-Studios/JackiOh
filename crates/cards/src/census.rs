@@ -310,7 +310,7 @@ pub const CENSUS: &[SetCensus] = &[
             ("Mythic", 1),
         ],
     },
-    // R1420, R5865100, R7758000: the held Vainglorious set (docs/vainglorious-set.md VG1): #175 unused.
+    // R1420, R5865100, R7758000: the Vainglorious set, shipped since R8144000 (docs/vainglorious-set.md VG1): #175 unused.
     SetCensus {
         set: "Vainglorious",
         segment: "vainglorious",

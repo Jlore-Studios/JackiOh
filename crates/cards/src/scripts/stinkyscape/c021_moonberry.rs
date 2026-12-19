@@ -64,6 +64,18 @@ mod tests {
         "felinorsvshumans-072-3",
     ];
 
+    /// The Vainglorious set's eight, since its release (R8144000).
+    const VG_TOKENS: [&str; 8] = [
+        "vainglorious-078-1",
+        "vainglorious-078-2",
+        "vainglorious-078-3",
+        "vainglorious-081-1",
+        "vainglorious-081-2",
+        "vainglorious-081-3",
+        "vainglorious-081-4",
+        "vainglorious-081-5",
+    ];
+
     fn added_def(seed: &str, radiant: bool) -> String {
         let mut s = scenario(json!({
             "seed": seed,
@@ -93,14 +105,15 @@ mod tests {
 
         #[test]
         fn r1867007_adds_an_other_origins_token_each_of_c_32_1_to_32_3_and_the_sets_nine_seen_over_the_seeds() {
-            // The set's own nine join C+ #32.1 to #32.3 once released, and the Felinors vs Humans nine too.
+            // 300 seeds over 29 leave one unseen about one time in 1,200.
             let mut seen: IndexSet<String> = IndexSet::new();
-            for seed in 0..200 {
+            for seed in 0..300 {
                 let def = added_def(&format!("moonberry-{seed}"), false);
                 assert!(
                     SHIPPED_TOKENS.contains(&def.as_str())
                         || STINKYSCAPE_TOKENS.contains(&def.as_str())
-                        || FVH_TOKENS.contains(&def.as_str()),
+                        || FVH_TOKENS.contains(&def.as_str())
+                        || VG_TOKENS.contains(&def.as_str()),
                     "only an Other-Origins token of a set that ships: {def}"
                 );
                 seen.insert(def);
@@ -109,6 +122,7 @@ mod tests {
                 .into_iter()
                 .chain(STINKYSCAPE_TOKENS)
                 .chain(FVH_TOKENS)
+                .chain(VG_TOKENS)
                 .map(str::to_string)
                 .collect();
             let mut seen: Vec<String> = seen.into_iter().collect();
@@ -136,7 +150,8 @@ mod tests {
                 assert!(
                     SHIPPED_TOKENS.contains(&added.def_id.as_str())
                         || STINKYSCAPE_TOKENS.contains(&added.def_id.as_str())
-                        || FVH_TOKENS.contains(&added.def_id.as_str()),
+                        || FVH_TOKENS.contains(&added.def_id.as_str())
+                        || VG_TOKENS.contains(&added.def_id.as_str()),
                     "an Other-Origins token: {}",
                     added.def_id
                 );

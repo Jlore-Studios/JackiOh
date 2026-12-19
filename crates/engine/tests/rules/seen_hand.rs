@@ -8,7 +8,7 @@ use jackioh_engine::testkit::*;
 use jackioh_engine::zones::{MoveToZoneOptions, OffFieldZone, move_to_zone, remove_from_any_zone};
 
 use crate::rules::fixtures::combat_reactions::{SOUL_READ, register_e6_fixtures};
-use crate::rules::fixtures::harness::{Bench, both};
+use crate::rules::fixtures::harness::{Bench, both, hand_ids};
 
 /// Classic #11 Mind Melt's shape: the base face exiles a card picked from the opponent's hand, the Radiant
 /// face every card of a cost picked from its groups.
@@ -143,10 +143,6 @@ fn board(seed: &str, p1: Value, p2: Value) -> Scenario {
     s
 }
 
-fn hand_ids(s: &Scenario, player: PlayerId) -> Vec<String> {
-    s.hand(player).iter().map(|card| card.id.clone()).collect()
-}
-
 fn first_in_hand(s: &Scenario, player: PlayerId, def: &str) -> String {
     s.hand(player)
         .iter()
@@ -240,10 +236,13 @@ fn r7599000_a_look_that_exiles_one_card_leaves_the_rest_seen_where_they_sit() {
         json!({ "hand": [MELT] }),
         json!({ "hand": [PAWN, BLANK, PAWN] }),
     );
-    let theirs = hand_ids(&s, P2);
+    let theirs = hand_ids(s.state(), P2);
     s.play(first_in_hand(&s, P1, MELT).as_str(), json!({}));
     s.answer(json!([theirs[1].clone()]));
-    assert_eq!(hand_ids(&s, P2), vec![theirs[0].clone(), theirs[2].clone()]);
+    assert_eq!(
+        hand_ids(s.state(), P2),
+        vec![theirs[0].clone(), theirs[2].clone()]
+    );
     assert_eq!(
         seen_in_view(&s, P1),
         vec![(0, theirs[0].clone()), (1, theirs[2].clone())],
@@ -266,7 +265,7 @@ fn r7599000_a_look_with_no_pick_leaves_the_whole_hand_seen() {
         json!({ "hand": [LOOK] }),
         json!({ "hand": [PAWN, BLANK] }),
     );
-    let theirs = hand_ids(&s, P2);
+    let theirs = hand_ids(s.state(), P2);
     s.play(first_in_hand(&s, P1, LOOK).as_str(), json!({}));
     s.answer(json!([]));
     assert!(s.state().pending.is_none());
@@ -284,7 +283,7 @@ fn r7599000_the_radiant_cost_groups_show_every_card_and_the_unexiled_stay_seen()
         json!({ "hand": [{ "def": MELT, "radiant": true }] }),
         json!({ "hand": [BLANK, PAWN, BLANK] }),
     );
-    let theirs = hand_ids(&s, P2);
+    let theirs = hand_ids(s.state(), P2);
     s.play(first_in_hand(&s, P1, MELT).as_str(), json!({}));
     assert_eq!(
         seen_in_view(&s, P1).len(),
@@ -292,7 +291,10 @@ fn r7599000_the_radiant_cost_groups_show_every_card_and_the_unexiled_stay_seen()
         "the open groups name every card"
     );
     s.answer(json!([PAWN_COST.to_string()]));
-    assert_eq!(hand_ids(&s, P2), vec![theirs[0].clone(), theirs[2].clone()]);
+    assert_eq!(
+        hand_ids(s.state(), P2),
+        vec![theirs[0].clone(), theirs[2].clone()]
+    );
     assert_eq!(
         seen_in_view(&s, P1),
         vec![(0, theirs[0].clone()), (1, theirs[2].clone())]
@@ -313,7 +315,7 @@ fn r7599000_soul_reads_cards_stay_seen_by_its_owner_alone_and_the_pick_reaches_n
         json!({ "hand": [SOUL_READ] }),
         json!({ "hand": [PAWN, BLANK] }),
     );
-    let theirs = hand_ids(&first, P2);
+    let theirs = hand_ids(first.state(), P2);
     for s in [&mut first, &mut second] {
         let trap = first_in_hand(s, P1, SOUL_READ);
         s.play(trap.as_str(), json!({ "zone": 1 }));
@@ -349,7 +351,7 @@ fn r7599000_ground_truth_leaves_the_cards_it_showed_seen_and_a_later_draw_unseen
         json!({ "hand": [BLANK, BLANK], "field": [SPY] }),
         json!({ "hand": [PAWN, BLANK] }),
     );
-    let theirs = hand_ids(&s, P2);
+    let theirs = hand_ids(s.state(), P2);
     assert!(
         matches!(s.view(P1).opponent.hand, HandView::Cards(_)),
         "the spy reveals the hand"
@@ -387,7 +389,7 @@ fn r7599000_a_seen_card_that_leaves_the_hand_any_way_is_unseen_when_it_comes_bac
         json!({ "hand": [LOOK, BLANK, BLANK] }),
         json!({ "hand": [PAWN, BLANK, BLANK, BLANK, BLANK] }),
     );
-    let theirs = hand_ids(&s, P2);
+    let theirs = hand_ids(s.state(), P2);
     s.play(first_in_hand(&s, P1, LOOK).as_str(), json!({}));
     s.answer(json!([]));
     assert_eq!(seen_in_view(&s, P1).len(), theirs.len());
@@ -423,7 +425,7 @@ fn r7599000_a_seen_card_that_leaves_the_hand_any_way_is_unseen_when_it_comes_bac
             .collect::<Vec<_>>(),
         vec![theirs[4].clone()]
     );
-    // The hands change holders whole (IA #48 Ego Death): no card is seen where it now sits.
+    // IA #48 Ego Death swaps the hands whole.
     run(&mut s, effects::swap_hands(json_as(json!({}))), P2);
     for player in [P1, P2] {
         assert_eq!(s.state().players[player].revealed_hand_cards, None);
@@ -438,7 +440,7 @@ fn r7599000_a_seen_card_shows_its_buff_and_cost_now_and_its_events_read() {
         json!({ "hand": [LOOK] }),
         json!({ "hand": [PAWN, PAWN] }),
     );
-    let theirs = hand_ids(&s, P2);
+    let theirs = hand_ids(s.state(), P2);
     s.play(first_in_hand(&s, P1, LOOK).as_str(), json!({}));
     s.answer(json!([]));
     // The second PAWN leaves and comes back: unseen.
@@ -500,7 +502,7 @@ fn r7599000_a_seen_card_transformed_in_the_hand_stays_seen_as_its_new_card() {
         json!({ "hand": [LOOK] }),
         json!({ "hand": [BLANK, PAWN] }),
     );
-    let theirs = hand_ids(&s, P2);
+    let theirs = hand_ids(s.state(), P2);
     s.play(first_in_hand(&s, P1, LOOK).as_str(), json!({}));
     s.answer(json!([]));
     run(
@@ -508,7 +510,7 @@ fn r7599000_a_seen_card_transformed_in_the_hand_stays_seen_as_its_new_card() {
         effects::transform(json_as(json!({ "instanceId": theirs[0], "defId": PAWN }))),
         P2,
     );
-    let now = hand_ids(&s, P2);
+    let now = hand_ids(s.state(), P2);
     assert_ne!(now[0], theirs[0], "a Transform makes a new card");
     let view = s.view(P1);
     let shown: Vec<(i32, String, String)> = view
@@ -535,7 +537,7 @@ fn r7599000_r1141_the_marked_count_leaves_out_seen_cards() {
         json!({ "hand": [LOOK] }),
         json!({ "hand": [PAWN, PAWN] }),
     );
-    let theirs = hand_ids(&s, P2);
+    let theirs = hand_ids(s.state(), P2);
     s.play(first_in_hand(&s, P1, LOOK).as_str(), json!({}));
     s.answer(json!([]));
     move_card(&mut s, &theirs[1], OffFieldZone::Graveyard);

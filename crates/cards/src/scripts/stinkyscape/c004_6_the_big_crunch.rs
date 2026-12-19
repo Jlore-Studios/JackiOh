@@ -4,6 +4,7 @@
 //! order, so the seven it once named by id keep their order and a later set's edition joins. Each is a
 //! play for every rule, its choices its caster's (R70), naming its own effects to both players (R436),
 //! its nested casts held by `CALL_TO_CHAOS_CHAIN_CAP` (R28) and `RANDOM_CAST_CHAIN_CAP`.
+//! Its tests also prove R2200004.
 
 use jackioh_engine::prelude::*;
 
@@ -45,8 +46,9 @@ mod tests {
     use jackioh_engine::config::CALL_TO_CHAOS_CHAIN_CAP;
     use crate::testing::*;
 
-    /// R3869001: the pool's editions, pinned so a change to it is deliberate.
-    const EDITIONS: [&str; 8] = [
+    /// R3869001: the pool's editions, pinned so a change to it is deliberate; Vainglorious's two join it
+    /// after the eighth since its release (R8144000).
+    const EDITIONS: [&str; 10] = [
         "core-095",
         "classicplus-073",
         "meditative-095",
@@ -55,6 +57,8 @@ mod tests {
         "traininggrounds-039",
         "stinkyscapeplus-142",
         "felinorsvshumans-100",
+        "vainglorious-192",
+        "vainglorious-193",
     ];
 
     /// R3869001: `EDITIONS`, rotated under the pool probe.
@@ -137,7 +141,7 @@ mod tests {
             }
         }
 
-        // Felinors vs Humans #100 casts eighth.
+        // Felinors vs Humans #100 casts eighth, Vainglorious #192 and #193 ninth and tenth (R8144000).
         #[test]
         fn r1870006_r2200004_casts_the_training_grounds_edition_sixth_and_the_stinkyscape_plus_one_seventh() {
             assert!(set_ships(SetName::TrainingGrounds));
@@ -147,10 +151,12 @@ mod tests {
             let plays = with_pool_shift(0, || {
                 chaos_plays(&played(&plain_seed("big-crunch-training-grounds", false), false))
             });
-            assert_eq!(plays.len(), 8);
+            assert_eq!(plays.len(), 10);
             assert_eq!(plays.get(5).map(String::as_str), Some("traininggrounds-039"));
             assert_eq!(plays.get(6).map(String::as_str), Some("stinkyscapeplus-142"));
-            assert_eq!(plays.last().map(String::as_str), Some("felinorsvshumans-100"));
+            assert_eq!(plays.get(7).map(String::as_str), Some("felinorsvshumans-100"));
+            assert_eq!(plays.get(8).map(String::as_str), Some("vainglorious-192"));
+            assert_eq!(plays.last().map(String::as_str), Some("vainglorious-193"));
         }
 
         #[test]

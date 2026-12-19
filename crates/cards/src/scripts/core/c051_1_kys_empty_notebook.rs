@@ -281,6 +281,8 @@ mod tests {
                     "felinorsvshumans-091".to_string(),
                     "felinorsvshumans-092".to_string(),
                     "felinorsvshumans-107".to_string(),
+                    // The Vainglorious release (#8144, R8144000): §8.16 #217.
+                    "vainglorious-217".to_string(),
                 ]
             );
             assert!(!ids_of_defs(crate::query::query(&json_as(json!({ "tags": ["KY"] })))).contains(&"core-051-1".to_string()));

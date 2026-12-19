@@ -99,6 +99,7 @@ pub mod vg_pack;
 pub mod vg_play;
 pub mod vg_pools;
 pub mod vg_ranks;
+pub mod vg_release;
 pub mod vg_shop;
 pub mod vg_stamp;
 pub mod vg_time;
