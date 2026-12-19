@@ -22,7 +22,7 @@ function shareOf(value: number, of: number): string {
   return `${count(Number(((value * PERCENT) / of).toFixed(PERCENT_DECIMALS)))}%`;
 }
 
-/** One reading in figures: a hard limit against its max, a share against the level it reached. */
+/** One reading in figures. */
 export function readingText(reading: ConductReading): string {
   const { signal, value, of, watch, limit, judged, level } = reading;
   if (of === null) return `${signal} ${count(value)} / max ${count(limit)}`;

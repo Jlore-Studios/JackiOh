@@ -101,10 +101,7 @@ export type ConductSignal =
 /** #7860: `ConductLevel`; `clear` whenever the signal is not judged yet. */
 export type ConductLevel = "clear" | "watch" | "breach";
 
-/**
- * #7860: `ConductReading`, one signal against its limits. A share has `of` (its denominator) and `watch` and
- * `limit` in per mille; a hard limit has both null and `limit` its most allowed.
- */
+/** #7860: `ConductReading`; a hard limit has `of` and `watch` null. */
 export type ConductReading = {
   signal: ConductSignal;
   value: number;
@@ -115,7 +112,7 @@ export type ConductReading = {
   level: ConductLevel;
 };
 
-/** #7860: an account whose bot token was disabled for its conduct, for a moderator to review (epoch ms). */
+/** #7860: a disabled bot token's account (epoch ms). */
 export type ModerationAccount = {
   profileId: string;
   username: string;

@@ -69,7 +69,6 @@ fn next(window: &[GameConduct], prior: BotStanding) -> BotStanding {
     standing(window, &quiet(), prior, 0).standing
 }
 
-/// The count that is exactly `permille` thousandths of `of`: each test's denominator is picked so it is whole.
 fn at_permille(permille: u32, of: u32) -> u32 {
     assert_eq!(permille * of % 1000, 0, "{permille} per mille of {of} is no whole count");
     permille * of / 1000
@@ -147,8 +146,7 @@ fn r7860008_objection_share_and_its_minimum() {
         game.vs_person = true;
         game.objected = count > 0;
     });
-    // Games against no person are no denominator: every person game objected, one short of the minimum, in
-    // 20 games is not judged.
+    // Person games one short of the minimum, all objected: not judged.
     let few = BOT_CONDUCT_MIN_PERSON_GAMES - 1;
     let window = games(20, |i, game| {
         game.vs_person = i < few;
@@ -278,7 +276,6 @@ fn r7860012_each_standing_transition() {
 
 #[test]
 fn r7860012_two_breaches_at_once_suspend() {
-    // The clock and idle shares both breached in one window: a strike, not a throttle (#7857's Conduct).
     let two = games(BOT_CONDUCT_MIN_GAMES, |_, game| {
         game.clock_turns = 4;
         game.idle_turns = TURNS;
@@ -294,7 +291,7 @@ fn r7860012_two_breaches_at_once_suspend() {
     // One of them alone throttles.
     let one = games(BOT_CONDUCT_MIN_GAMES, |_, game| game.idle_turns = TURNS);
     assert_eq!(next(&one, BotStanding::Good), BotStanding::Throttled);
-    // Under the minimum sample neither share is judged, so nothing changes.
+    // Under the minimum sample neither is judged.
     let few = games(BOT_CONDUCT_MIN_GAMES - 1, |_, game| {
         game.clock_turns = 4;
         game.idle_turns = TURNS;

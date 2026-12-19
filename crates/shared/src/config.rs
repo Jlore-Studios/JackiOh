@@ -67,10 +67,8 @@ pub const BOT_WRITE_RETRY_MS: i64 = 1_000;
 /// SPEC §11 R7859003: the least time between two accepted actions of a seat a bot token drives, while the
 /// other seat is a person. With no person in the match there is no gap.
 pub const BOT_MIN_ACTION_GAP_MS: i64 = 1_000;
-// SPEC §9.14, Conduct (#7860): the numbers of a bot token's standing (`bot_conduct`), #7857's Conduct table's
-// where it names one. A share is in per mille of its denominator and compared in integers (`count × 1000 ≥
-// share × denominator`, R7860002); its watch level is `BOT_WATCH_OF_LIMIT_PERMILLE` of its breach level. A
-// hard limit is the most allowed, so one more breaches (R7860009).
+// SPEC §9.14, Conduct (#7860): a bot token's standing, #7857's numbers where it names one. Shares are per
+// mille (R7860002); a hard limit is the most allowed (R7860009).
 /// R7860011: the newest games since the token's standing began that one judgement reads.
 pub const BOT_CONDUCT_WINDOW_GAMES: usize = 50;
 /// R7860011: below this many games in the window no soft signal is judged; the hard limits still are.
@@ -79,7 +77,7 @@ pub const BOT_CONDUCT_MIN_GAMES: usize = 10;
 pub const BOT_CONDUCT_MIN_PERSON_GAMES: usize = 10;
 /// R7860014: games since a throttle, none breaching, that lift it.
 pub const BOT_THROTTLE_CLEAN_GAMES: usize = 10;
-/// R7860012: soft breaches at once that suspend a token, as a hard limit does, instead of throttling it.
+/// R7860012: shares breached at once that suspend a token.
 pub const BOT_BREACHES_TO_SUSPEND: usize = 2;
 /// R7860015: the strike that disables a token for review.
 pub const BOT_STRIKES_TO_REVIEW: u32 = 3;
@@ -92,9 +90,8 @@ pub const BOT_THROTTLED_GAMES_PER_HOUR: u32 = 6;
 pub const BOT_CONDUCT_HOUR_MS: i64 = 60 * MS_PER_MINUTE;
 /// R7860007: a concede before this turn counts as an early concede.
 pub const BOT_EARLY_CONCEDE_TURN: u32 = 4;
-/// R7860002: a share's watch level, in per mille of its breach level.
+/// R7860002: a share's watch level, per mille of its breach level.
 pub const BOT_WATCH_OF_LIMIT_PERMILLE: u32 = 750;
-/// R7860002: the watch level of a share that breaches at `breach` per mille.
 const fn bot_conduct_watch(breach: u32) -> u32 {
     breach * BOT_WATCH_OF_LIMIT_PERMILLE / 1000
 }

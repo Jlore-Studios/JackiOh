@@ -1,4 +1,4 @@
-// Moderation tab (order 67, #7860): the accounts whose bot token was disabled for its conduct.
+// Moderation tab (order 67, #7860).
 
 import type { ReactElement } from "react";
 
