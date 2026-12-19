@@ -152,10 +152,11 @@ describe("R3401000 every Meditative entry drawn as a scene", () => {
     writeCardSettings({ ...CARD_SETTINGS_DEFAULTS });
   });
 
-  it("R3401000 the set holds its 132 entries, 44 of them Epic or rarer", () => {
-    expect(ENTRIES).to.have.length(132);
+  it("R3401000 the set holds its 133 entries, 44 of them Epic or rarer", () => {
+    // 132 until #8190 added the hidden Cosmic Jade token (R8190008), which is no Epic: its rarity is Token.
+    expect(ENTRIES).to.have.length(133);
     expect(DEEP).to.have.length(44);
-    expect(REST).to.have.length(88);
+    expect(REST).to.have.length(89);
   });
 
   for (const screen of [DESKTOP, PHONE]) {

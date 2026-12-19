@@ -45,6 +45,25 @@ func TestWorkflows_EachGatherDatabaseIsFiledByItsSitesBuild(t *testing.T) {
 	// Each site's call sees only its own database's address.
 	assertIn(t, `if [ "$site" = staging ]; then staging_url=$STATS_IMPORT_DATABASE_URL; else production_url=$PRODUCTION_STATS_IMPORT_DATABASE_URL; fi`, day)
 	assertIn(t, `STATS_IMPORT_DATABASE_URL=$staging_url PRODUCTION_STATS_IMPORT_DATABASE_URL=$production_url`, day)
+	// R8150002: and only its own statistics files, which that site's build folds.
+	assertIn(t, `if [ "$site" = staging ]; then staging_files=$staging_dir; else production_files=$production_dir; fi`, day)
+	assertIn(t, `STATS_DIR=$staging_files PRODUCTION_STATS_DIR=$production_files`, day)
+}
+
+// R8150002: the token that writes a site's statistics files back never reaches the sites' builds: `file`
+// reads, and `stats`, which runs git alone, writes the one commit of `_stats-<site>`.
+func TestWorkflows_TheStatisticsFilesAreWrittenBackByAJobThatBuildsNothing(t *testing.T) {
+	filing := workflowsRead(t, "gather-production.yml")
+	file := workflowsJob(t, filing, "file")
+	assertIn(t, "contents: read", file)
+	assertNotIn(t, "contents: write", file)
+	assertIn(t, `name: stats-staging`, file)
+	assertIn(t, `name: stats-production`, file)
+	stats := workflowsJob(t, filing, "stats")
+	assertIn(t, "contents: write", stats)
+	assertNotIn(t, "cargo", stats)
+	assertNotIn(t, "-server", stats)
+	assertIn(t, `git -C "$work" push -q -f "https://github.com/$REPO.git" "HEAD:refs/heads/_stats-$site"`, stats)
 }
 
 const sitebuildStalled = "tell a person the refresh has stalled"

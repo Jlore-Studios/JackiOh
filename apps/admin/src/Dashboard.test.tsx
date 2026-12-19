@@ -802,6 +802,48 @@ describe("News posts", () => {
     expect(screen.getByTestId(testids.newsSummary)).toHaveValue("");
   });
 
+  it("Post sends nothing while the title or the summary is empty or only spaces", async () => {
+    const { fake, user } = open({ "POST /api/admin/news": { status: 201, body: { post: NEWS.posts[0] } } });
+    await loadedOverview();
+    await openTab(user, "news");
+    await loadedNews();
+    const post = screen.getByTestId(testids.newsPost);
+    const title = screen.getByTestId(testids.newsTitle);
+    const summary = screen.getByTestId(testids.newsSummary);
+    const sent = () => fake.sent("POST", "/api/admin/news");
+    // Empty from the start: disabled, and a forced click or submit sends nothing.
+    expect(post).toBeDisabled();
+    fireEvent.click(post);
+    fireEvent.submit(post.closest("form") as HTMLFormElement);
+    await act(async () => {});
+    expect(sent()).toHaveLength(0);
+    // A title alone, then a title with a whitespace-only summary: still disabled.
+    await user.type(title, "Server move");
+    expect(post).toBeDisabled();
+    fireEvent.change(summary, { target: { value: "   " } });
+    expect(post).toBeDisabled();
+    fireEvent.submit(post.closest("form") as HTMLFormElement);
+    await act(async () => {});
+    expect(sent()).toHaveLength(0);
+    // Both typed: enabled. Clearing the title disables it again.
+    fireEvent.change(summary, { target: { value: "We move tonight." } });
+    expect(post).not.toBeDisabled();
+    await user.clear(title);
+    expect(post).toBeDisabled();
+    fireEvent.change(title, { target: { value: "   " } });
+    expect(post).toBeDisabled();
+    fireEvent.submit(post.closest("form") as HTMLFormElement);
+    await act(async () => {});
+    expect(sent()).toHaveLength(0);
+    // Then a valid post sends once, as typed.
+    await user.type(title, "Server move");
+    await user.click(post);
+    await waitFor(() => {
+      expect(status()).toHaveTextContent("Posted.");
+    });
+    expect(sent().map((call) => call.body)).toEqual([{ title: "Server move", summary: "We move tonight." }]);
+  });
+
   it("keeps the form and shows the server's words when it refuses a post", async () => {
     const { user } = open({ "POST /api/admin/news": refusal("A summary is one or two sentences.") });
     await loadedOverview();

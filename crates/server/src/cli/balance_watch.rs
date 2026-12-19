@@ -4,8 +4,9 @@
 //! jackioh-server balance-watch --patch=<version> [--source=live|all] [--file=<records.jsonl>]…
 //! ```
 //!
-//! Reads one patch's game records through the store (DATABASE_URL) and prints, as Markdown to paste into
-//! #699, the cards whose in-deck win rate stands out against 50%: a z-score with at least
+//! Reads one patch's game records through the store (DATABASE_URL; R8150003: the development games from the
+//! site's statistics files when `DEV_TOTALS_URL` names them) and prints, as Markdown to paste into #699,
+//! the cards whose in-deck win rate stands out against 50%: a z-score with at least
 //! `BALANCE_WATCH_MIN_GAMES` games (the bands are `config.rs`, CLAUDE.md rule 9), never a fixed win-rate
 //! cut-off, because the same 55% is noise at 40 games and a signal at 700.
 //!
@@ -31,7 +32,8 @@ use crate::config::{
     BALANCE_WATCH_MIN_GAMES, BALANCE_WATCH_PLAYED_DELTA_THRESHOLD, BALANCE_WATCH_Z_THRESHOLD,
     CARD_STATS_MIN_SAMPLE, PUBLIC_STATS_MIN_LIVE_GAMES,
 };
-use crate::db::store::{CardRows, Db, StatsTotalsQuery, StoreError};
+use crate::db::stats_files::TotalsSource;
+use crate::db::store::{CardRows, StatsTotalsQuery, StoreError};
 use crate::env::quoted;
 
 const USAGE: &str =
@@ -41,6 +43,9 @@ const USAGE: &str =
   --source=live|all        Live games only, or live games plus AI development runs. Default: all.
   --file=<records.jsonl>   Read this record file (one GameRecord per line; repeat for more)
                            instead of the database, with no DATABASE_URL.
+
+DEV_TOTALS_URL, when set, names the site's development statistics files (an
+address or a directory), read in place of the database's development games.
 
 Advisory and read-only: it prints a Markdown report to paste into #699, and
 changes nothing.";
@@ -135,8 +140,9 @@ fn merge_into(by_card: &mut IndexMap<String, CardStats>, stat: CardStats) {
 /// R377: the report the options ask for, off the totals the store holds (R1044000). The counting replicates
 /// `api::stats::public_report` locally (R1451): live records count their human seats only, development
 /// records every seat, only with `--source=all` while the gate stands.
+/// R8150003: from `totals`, the development games' from the site's files when it names them.
 pub async fn balance_watch_report(
-    db: &Db,
+    totals: impl Into<TotalsSource>,
     options: &BalanceWatchOptions,
 ) -> Result<BalanceWatchReport, StoreError> {
     let query = StatsTotalsQuery {
@@ -146,10 +152,7 @@ pub async fn balance_watch_report(
         drills: false,
         cards: CardRows::All,
     };
-    let mut tx = db.begin(None).await?;
-    let totals = tx.stats_totals_load(&query).await?;
-    tx.commit().await?;
-
+    let totals = totals.into().load(&query).await?;
     Ok(balance_watch_report_for_totals(&totals, options))
 }
 
@@ -384,7 +387,7 @@ async fn report_from_store(options: &BalanceWatchOptions) -> anyhow::Result<Bala
     }
 
     let db = connect_one(&connection_string).await?;
-    let outcome = balance_watch_report(&db, options).await;
+    let outcome = balance_watch_report(TotalsSource::with_env(db.clone()), options).await;
     db.close().await;
     let report = outcome?;
     Ok(report)

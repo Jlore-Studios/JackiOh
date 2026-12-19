@@ -1,6 +1,7 @@
 // Statistics (R6026000): the server's stored figures by UTC day over the range picked, a chart and a table
 // per group, the open day's peaks so far (R6081000), and a rebuild of one day. Every number is one the
-// server sent; a figure a row lacks is "—".
+// server sent; a figure a row lacks is "—". Rebuild stays disabled, and sends nothing, while the day is empty
+// or only spaces; any other day goes out trimmed and the server judges it.
 
 import { useCallback, useId, useState, type ReactElement } from "react";
 
@@ -230,6 +231,7 @@ export function Stats({ api, revision, working, run }: SectionProps): ReactEleme
   const ids = useId();
   const [days, setDays] = useState<number | undefined>(ADMIN_DAILY_RANGES_DAYS[0]);
   const [day, setDay] = useState("");
+  const trimmedDay = day.trim();
   const reportAuthLoss = useAuthLoss();
   // The loader keeps the range it asked for, and a failure too: `useRead` keeps the last answer through the
   // next read and past a failure, so what it holds is another range's until this one's settles.
@@ -297,8 +299,11 @@ export function Stats({ api, revision, working, run }: SectionProps): ReactEleme
         className="row"
         onSubmit={(event) => {
           event.preventDefault();
+          if (trimmedDay === "") {
+            return;
+          }
           run(async () => {
-            const answer = await api.rebuildDay(day);
+            const answer = await api.rebuildDay(trimmedDay);
             return `Rebuilt ${answer.row.day}.`;
           });
         }}
@@ -313,7 +318,7 @@ export function Stats({ api, revision, working, run }: SectionProps): ReactEleme
             setDay(event.target.value);
           }}
         />
-        <button type="submit" data-testid={testids.statsRebuild} disabled={working}>
+        <button type="submit" data-testid={testids.statsRebuild} disabled={working || trimmedDay === ""}>
           Rebuild
         </button>
       </form>
