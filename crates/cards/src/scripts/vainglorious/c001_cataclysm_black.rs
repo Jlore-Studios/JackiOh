@@ -34,10 +34,10 @@ mod tests {
     const TRUTHER: &str = "vainglorious-003";
     const BODY: &str = "stand-in (1) 1/1";
 
-    /// R5865100: the set is held, and every entry the foundation wrote has its script, a stub until its
-    /// slice builds it (`c001_cataclysm_black.rs` is the stubs' prover).
+    /// R5865100: every entry the foundation wrote has its script (`c001_cataclysm_black.rs` was the stubs'
+    /// prover while the set was held); since its release the set ships and is open (R8144000).
     #[test]
-    fn r5865100_every_vainglorious_entry_has_a_script_and_the_set_is_held() {
+    fn r5865100_r8144000_every_vainglorious_entry_has_a_script_and_the_set_ships() {
         let scripts = crate::scripts_of();
         let set: Vec<&str> = crate::CATALOG
             .values()
@@ -47,7 +47,7 @@ mod tests {
         assert!(set.contains(&super::ID));
         let missing: Vec<&str> = set.into_iter().filter(|id| !scripts.contains_key(*id)).collect();
         assert_eq!(missing, Vec::<&str>::new());
-        assert!(!jackioh_engine::catalog::set_is_open(SetName::Vainglorious));
+        assert!(jackioh_engine::catalog::set_is_open(SetName::Vainglorious));
     }
 
     fn board(radiant: bool, hand: Value) -> Scenario {

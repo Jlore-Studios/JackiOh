@@ -139,7 +139,8 @@ mod build_ai_deck_b22 {
     #[test]
     fn r380_b22_the_decks_reach_every_set_core_classic_classic_plus_meditative_meditative_plus_stinkyscape_training_grounds_and_stinkyscape_plus_alike()
      {
-        // The AI's soft gate is empty, so every set that ships is dealt (R3574000, R5223002, R5678002).
+        // The AI's soft gate holds Vainglorious alone (R8144000), so every other set that ships is dealt
+        // (R3574000, R5223002, R5678002).
         let dealt: IndexSet<String> = decks(30, &options(json!({})), "sets")
             .iter()
             .flatten()
@@ -703,7 +704,7 @@ mod r1370_a_deck_that_leans_on_a_set {
             (
                 "r1370-pin:human",
                 20,
-                json!({ "banned": [], "gatedSets": ["Meditative", "Meditative+", "Stinkyscape", "Training Grounds", "Stinkyscape+", "Felinors vs Humans", "Stinkyscape++"] }),
+                json!({ "banned": [], "gatedSets": ["Meditative", "Meditative+", "Stinkyscape", "Training Grounds", "Stinkyscape+", "Felinors vs Humans", "Stinkyscape++", "Vainglorious"] }),
                 21,
                 &[
                     "classicplus-006",
@@ -731,7 +732,7 @@ mod r1370_a_deck_that_leans_on_a_set {
             (
                 "r1370-pin:easy",
                 20,
-                json!({ "manaCap": 4, "gatedSets": ["Meditative", "Meditative+", "Stinkyscape", "Training Grounds", "Stinkyscape+", "Felinors vs Humans", "Stinkyscape++"] }),
+                json!({ "manaCap": 4, "gatedSets": ["Meditative", "Meditative+", "Stinkyscape", "Training Grounds", "Stinkyscape+", "Felinors vs Humans", "Stinkyscape++", "Vainglorious"] }),
                 21,
                 &[
                     "core-089",
@@ -759,7 +760,7 @@ mod r1370_a_deck_that_leans_on_a_set {
             (
                 "r1370-pin:hard",
                 30,
-                json!({ "manaCap": 7, "gatedSets": ["Meditative", "Meditative+", "Stinkyscape", "Training Grounds", "Stinkyscape+", "Felinors vs Humans", "Stinkyscape++"] }),
+                json!({ "manaCap": 7, "gatedSets": ["Meditative", "Meditative+", "Stinkyscape", "Training Grounds", "Stinkyscape+", "Felinors vs Humans", "Stinkyscape++", "Vainglorious"] }),
                 31,
                 &[
                     "classicplus-006",
@@ -797,7 +798,7 @@ mod r1370_a_deck_that_leans_on_a_set {
             (
                 "r1370-pin:themed",
                 20,
-                json!({ "banned": [], "gatedSets": ["Meditative", "Meditative+", "Stinkyscape", "Training Grounds", "Stinkyscape+", "Felinors vs Humans", "Stinkyscape++"], "theme": "Human" }),
+                json!({ "banned": [], "gatedSets": ["Meditative", "Meditative+", "Stinkyscape", "Training Grounds", "Stinkyscape+", "Felinors vs Humans", "Stinkyscape++", "Vainglorious"], "theme": "Human" }),
                 20,
                 &[
                     "classic-008",
@@ -825,7 +826,7 @@ mod r1370_a_deck_that_leans_on_a_set {
             (
                 "r4784000-pin:book:6",
                 25,
-                json!({ "banned": [], "gatedSets": ["Meditative", "Meditative+", "Stinkyscape", "Training Grounds", "Stinkyscape+", "Felinors vs Humans", "Stinkyscape++"], "theme": "Book" }),
+                json!({ "banned": [], "gatedSets": ["Meditative", "Meditative+", "Stinkyscape", "Training Grounds", "Stinkyscape+", "Felinors vs Humans", "Stinkyscape++", "Vainglorious"], "theme": "Book" }),
                 25,
                 &[
                     "core-043",
@@ -1535,7 +1536,7 @@ mod r1390_the_ai_decks_soft_gate {
     fn r5678002_r1390_the_gate_is_lifted_and_the_ai_decks_are_dealt_stinkyscape_plus_plus_cards() {
         register_cards();
         assert!(SHIPPED_SETS.contains(&SetName::StinkyscapePlusPlus));
-        assert!(AI_DECK_GATED_SETS.is_empty());
+        assert!(!AI_DECK_GATED_SETS.contains(&SetName::StinkyscapePlusPlus));
         assert_eq!(
             ungated_lean(Some(SetName::StinkyscapePlusPlus), AI_DECK_GATED_SETS),
             Some(SetName::StinkyscapePlusPlus)
@@ -1630,6 +1631,52 @@ mod r1390_the_ai_decks_soft_gate {
             );
             assert!(
                 of_set(&leaning, SetName::FelinorsVsHumans) >= lean_floor(DECK_SIZE),
+                "{seed}: {leaning:?}"
+            );
+        }
+    }
+
+    /// R8144000, R1390: Vainglorious ships gated (#8144) until its wave 2's sweep of record measures the AI on
+    /// it: at every tier the AI's own decks deal none of it, a lean on it leans on Stinkyscape++, the newest
+    /// set the gate leaves, and a player's random deck deals it.
+    #[test]
+    fn r8144000_r1390_vainglorious_ships_gated_and_the_ai_decks_deal_none_of_it() {
+        register_cards();
+        assert!(SHIPPED_SETS.contains(&SetName::Vainglorious));
+        assert_eq!(AI_DECK_GATED_SETS.to_vec(), vec![SetName::Vainglorious]);
+        assert_eq!(
+            ungated_lean(Some(SetName::Vainglorious), AI_DECK_GATED_SETS),
+            Some(SetName::StinkyscapePlusPlus)
+        );
+        for (tier, size, base) in ai_rules() {
+            for n in 1..=GATE_SEEDS {
+                let seed = format!("r8144000:{tier}:{n}");
+                let deck = build_ai_deck(&mut create_rng(&seed, 0), size, &options(base.clone()));
+                assert_eq!(deck.len(), size as usize, "{seed}");
+                assert_eq!(of_set(&deck, SetName::Vainglorious), 0, "{seed}: {deck:?}");
+            }
+        }
+        let mut player_dealt = 0;
+        for n in 1..=GATE_SEEDS {
+            let seed = format!("r8144000:player:{n}");
+            let deck = build_ai_deck(
+                &mut create_rng(&seed, 0),
+                DECK_SIZE,
+                &options(json!({ "banned": [], "gatedSets": [] })),
+            );
+            player_dealt += of_set(&deck, SetName::Vainglorious);
+        }
+        assert!(player_dealt > 0, "no player's random deck held a Vainglorious card");
+        for n in 1..=GATE_SEEDS {
+            let seed = format!("r8144000:lean:{n}");
+            let leaning = build_ai_deck(
+                &mut create_rng(&seed, 0),
+                DECK_SIZE,
+                &options(json!({ "leanSet": "Vainglorious" })),
+            );
+            assert_eq!(of_set(&leaning, SetName::Vainglorious), 0, "{seed}: {leaning:?}");
+            assert!(
+                of_set(&leaning, SetName::StinkyscapePlusPlus) >= lean_floor(DECK_SIZE),
                 "{seed}: {leaning:?}"
             );
         }
@@ -2066,7 +2113,8 @@ mod r6368000_a_deck_dealt_in_a_format {
         json!({})
     }
 
-    /// An AI deck under a gate on Stinkyscape++ (R1390); `AI_DECK_GATED_SETS` is empty today (R5678002).
+    /// An AI deck under a gate on Stinkyscape++ (R1390); `AI_DECK_GATED_SETS` holds Vainglorious alone today
+    /// (R8144000), which no format holds.
     fn gated_ai() -> Value {
         json!({ "gatedSets": ["Stinkyscape++"] })
     }

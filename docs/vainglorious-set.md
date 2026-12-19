@@ -1,8 +1,13 @@
-# Vainglorious: the plan of record
+# Vainglorious: the build brief
 
 2026-12-16 · revised from the designer's complete list of the same day (`JackiOh_Vainglorious_Cards.md`, #1–#213 with their tokens), wave 1 #7753, tracker #5865; first written 2026-12-07 from the preamble, revised 2026-12-14 from list v5
 
-> **Status: the plan of record for the build.** SPEC is still the only source of rules (CLAUDE.md). This file
+> **Vainglorious shipped in wave 1's release (#8144, R8144000)**, gated for the AI's own decks until its wave 2.
+> `spec/` is the source of its rules: its cards are the rows of [[§8.16]] and its decisions are ruling notes in
+> `spec/rulings/`. Where this brief and the spec disagree, the spec wins. The brief below is the build's record,
+> kept for the item numbers code cites and for REVIEW Part A.
+>
+> **As written for the build.** This file
 > reads the designer's complete list against the engine on `main`, names the engine pieces the cards still need
 > and who builds them, gives the reading the build takes wherever the list is silent or ambiguous, lists
 > what the designer still owes, and splits the cards into slices. A part that builds a card or a piece may
