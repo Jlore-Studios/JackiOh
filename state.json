@@ -56271,13 +56271,29 @@
         "sha": "768f9db177b44f91feb56d0b505953cb3f61e2d6",
         "tiers": {}
       }
+    },
+    "8334": {
+      "action": "build",
+      "asks": [],
+      "kind": "build",
+      "live": "building",
+      "owner": "claude-3",
+      "owner_since": "2026-12-19T01:10:49Z",
+      "owner_why": "it took it up",
+      "pending_request": false,
+      "provider": "claude-3",
+      "run_id": "pending:fecc8959-1797642612",
+      "runs_on": "ubuntu-latest",
+      "started_at": "2026-12-19T01:10:49Z",
+      "stop_requested": false,
+      "taken_asks": []
     }
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-19T00:59:05Z",
+    "at": "2026-12-19T01:10:49Z",
     "url": "",
-    "what": "review #8333 on claude-7"
+    "what": "build #8334 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-19T00:59:49Z",
