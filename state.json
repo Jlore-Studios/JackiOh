@@ -55982,9 +55982,11 @@
         "by": "`claude` (strong)",
         "sha": "eab2cfb1e0a5cd497d2b66ff120f1bf91f1f88ec"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-18T21:42:45Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-18T23:22:05Z",
         "family": "claude",
@@ -55994,6 +55996,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- Bash: {\"command\": \"git diff 188275916cfc5c96b8e5e5d49f5128427f819060...HEAD; cat .bot-notes.md 2>/dev/null | head -30\"}\n- Bash: {\"command\": \"cargo jackioh comments check 2>&1 | tail -5; grep -rn \\\"comments\\\" crates/tools/README.md | head\"}\n- Bash: {\"command\": \"python3 - <<'E'\\nimport re\\np='crates/tools/tests/fuzz_json.rs'\\ns=open(p).read()\\ns=re.sub(r\\\"/// #8306: where a 1v1.*?\\\\n(///.*\\\\n)*\\\",\\\"\\\",s,count=1)\\ns=s.replace(\\\" // #8306: a stall\u2026\n- Bash: {\"command\": \"cargo fmt --check && echo fmt ok\"}\n- Bash: {\"command\": \"git diff | grep '^[+-]' | grep '//'\"}\n- said: Comments are gone (the diff against HEAD shows only removals). Now I'll wait for the background check to finish, then re-run it and the tests.\n- Bash: {\"command\": \"sleep 100; cat /tmp/claude-1001/-home-runner-work--temp-work-item-8306/17363f15-f65f-4914-81a7-989420576ab2/tasks/br3xk7e9g.output | tail -5\"}\n- Bash: {\"command\": \"sleep 110; cat /tmp/claude-1001/-home-runner-work--temp-work-item-8306/17363f15-f65f-4914-81a7-989420576ab2/tasks/br3xk7e9g.output | tail -5; pgrep -f \\\"comments check\\\"\"}\n- tool error: Exit code 1 57:| `comments report [--paths <glob>] [--json] [--lower-ceilings]` | `comments.rs` | #5312: for each unit, a crate or an app (the first two segments of a Rust or TypeScript/JavaScript so\u2026\n- Bash: {\"command\": \"cargo jackioh comments check 2>&1 | tail -5; echo exit=${PIPESTATUS[0]}\", \"timeout\": 600000}\n- Bash: {\"command\": \"cargo test -p jackioh-tools --test fuzz_json 2>&1 | tail -12; cargo test -p jackioh-tools --lib not_run_line 2>&1 | tail -5; cargo clippy -p jackioh-tools --all-targets -- -D warnings 2>\u2026\n- Bash: {\"command\": \"cargo test -p jackioh-tools not_run_line 2>&1 | grep -E \\\"^test |test result\\\" | head\", \"timeout\": 600000}\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the 1v1 fuzz --json failures hold stage, step, turn and trace\"} --> ## What changed - **`crates/tools/tests/fuzz_json.rs`** - A new helper, `assert_failure_location`, checks that each failure has a non-empty `stage` and an integer `step` and `turn`. - I\u2026"
       },
+      "interruptions": 0,
       "issue": 8306,
       "kind": "review",
       "live": "reviewing",
