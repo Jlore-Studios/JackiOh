@@ -1911,7 +1911,7 @@ mod r2491000_kept_card_history {
 
     // R4675001: the play versions' table is cut once per `?pilot=` and `?mode=` from one load.
     #[tokio::test(start_paused = true)]
-    async fn r4675001_the_route_reads_every_patch_once_and_shares_the_snapshot_with_the_cards() {
+    async fn r4675001_the_route_reads_every_patch_once() {
         let past = past_patch().await;
         let app = test_app().await;
         insert_records(&app, mixed_records(&past)).await;
@@ -1922,7 +1922,7 @@ mod r2491000_kept_card_history {
             "/api/stats/versions",
             "/api/stats/versions?mode=bo1&pilot=human",
             "/api/stats/versions?mode=constructed&pilot=ai",
-            "/api/stats/cards",
+            "/api/stats/hall-of-fame",
         ] {
             assert_eq!(reads_of(&app, &loads, path).await, (0, 0), "{path}");
         }
@@ -1958,7 +1958,6 @@ mod r2491000_kept_card_history {
             "/api/stats/versions?scope=major",
             "/api/stats/versions",
             "/api/stats/versions?scope=major&mode=bo1&pilot=human",
-            "/api/stats/cards",
         ] {
             assert_eq!(reads_of(&app, &loads, path).await, (0, 0), "{path}");
         }
@@ -1970,6 +1969,56 @@ mod r2491000_kept_card_history {
         let (_, _, bare) = get_public(&app, "/api/stats/versions").await;
         let (_, _, major) = get_public(&app, "/api/stats/versions?scope=major").await;
         assert_ne!(bare, major);
+    }
+
+    /// `mixed_records`, and a live game whose p1 makes a Coin it never uses: a created token, no play version.
+    fn records_with_a_token(past: &str) -> Vec<Value> {
+        let mut records = mixed_records(past);
+        records.push(make_game_record(
+            "mix-now-coin",
+            RecordOptions {
+                source: Some("live"),
+                mode: Some("bo1"),
+                patch: Some(current_patch()),
+                p1_deck: Some(vec!["core-001", "core-002"]),
+                p1_created_unused: Some(vec!["core-t-coin"]),
+                ..RecordOptions::default()
+            },
+        ));
+        records
+    }
+
+    // R8340000: the play versions' snapshot keeps their cards alone and never serves the cards, whichever
+    // reads first: the cards load their own, once, and answer as on a server that never read the play
+    // versions, the created Coin among them; the play versions answer as on one that never read the cards.
+    #[tokio::test(start_paused = true)]
+    async fn r8340000_the_cards_and_the_play_versions_load_their_own_snapshots() {
+        let past = past_patch().await;
+        for first in ["/api/stats/versions", "/api/stats/cards"] {
+            let app = test_app().await;
+            insert_records(&app, records_with_a_token(&past)).await;
+            let loads = count_loads(&app).await;
+            assert_eq!(reads_of(&app, &loads, first).await, (1, 1), "{first}");
+            let other = if first == "/api/stats/cards" { "/api/stats/versions" } else { "/api/stats/cards" };
+            assert_eq!(reads_of(&app, &loads, other).await, (1, 1), "{other} after {first}");
+            for path in
+                ["/api/stats/cards", "/api/stats/games", "/api/stats/versions", "/api/stats/hall-of-fame"]
+            {
+                assert_eq!(reads_of(&app, &loads, path).await, (0, 0), "{path} after {first}");
+            }
+            for path in ["/api/stats/cards", "/api/stats/versions"] {
+                let (_, _, kept) = get_public(&app, path).await;
+                let reference = test_app().await;
+                insert_records(&reference, records_with_a_token(&past)).await;
+                let (_, _, own) = get_public(&reference, path).await;
+                assert_eq!(kept, own, "{path} after {first}");
+            }
+            let (_, _, cards) = get_public(&app, "/api/stats/cards").await;
+            assert!(
+                cards.to_string().contains("core-t-coin"),
+                "PREMISE: the cards answer the created Coin after {first}"
+            );
+        }
     }
 
     #[tokio::test(start_paused = true)]
@@ -5868,11 +5917,12 @@ mod r7748000_snapshot_by_windows {
             assert!(most_held(&filed) <= 2, "{at}: a card is held under {} patches", most_held(&filed));
             same_every_window(&filed, &whole, &history, at);
 
+            // R8340000: folding the play versions in, their cards alone.
             let folded = file_card_totals(
                 whole.clone(),
                 &CardRows::Folds(window_folds(&history, &whole, Some(&plays), at)),
             );
-            same_windows(&folded, &whole, &history, at);
+            same_play_versions(&folded, &whole, &history, &plays);
         }
         let newest = history.last().expect("a version").version.as_str();
         let folded = file_card_totals(
@@ -5896,7 +5946,7 @@ mod r7748000_snapshot_by_windows {
         let filed = file_card_totals(whole.clone(), &rows);
 
         // At most one total per span and key: a card's play versions cut at the newest major and the
-        // windows, and the build's two windows for the rest.
+        // windows, and the build's two windows for the rest of its patches.
         let mut held: IndexMap<(GameSource, GameMode, Pilot, &str), usize> = IndexMap::new();
         for (key, cards) in &filed.cards {
             for card in cards.keys() {
@@ -5917,7 +5967,14 @@ mod r7748000_snapshot_by_windows {
 
         same_play_versions(&filed, &whole, &history, &plays);
         same_play_versions(&filed, &whole, &history, &major_line_versions(&plays, &history));
-        same_every_window(&filed, &whole, &history, &at);
+        // R8340000: and the play versions' cards alone, so no window is cut from it.
+        let held =
+            |totals: &StatsTotals, card: &str| totals.cards.values().any(|cards| cards.contains_key(card));
+        assert!(held(&whole, "r4965000-no-deck-card"), "PREMISE: a card with no play version");
+        assert!(
+            !held(&filed, "r4965000-no-deck-card"),
+            "the play versions' snapshot kept a card with no play version"
+        );
     }
 
     /// The loads one request made, as (all, all-patch, whole-table); the counts reset after it.

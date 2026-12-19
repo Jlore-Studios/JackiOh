@@ -936,7 +936,8 @@ pub const CARD_STATS_LOADS_AT_ONCE: usize = 1;
 
 /// R8053000: what `tests/stats_memory_sequence.rs` lets the card statistics hold and peak at, so a server
 /// booted at about 155 MiB stays under #6006's 512 MiB. Measured when set: 715 MiB held and a 782 MiB peak
-/// before, 93 and 196 after.
+/// before, 93 and 196 after. R8340000: and what `tests/stats_memory_versions.rs` lets the play versions'
+/// load hold and peak at beside production's created tokens: a 601 MiB peak before, 72 held and 150 after.
 pub const CARD_STATS_MEMORY_BUDGET_BYTES: usize = 256 * 1024 * 1024;
 
 /// SPEC §11 R8053000: the kept windows' weight, as JSON bytes; they held about 1.5 times this when set.
