@@ -54599,10 +54599,14 @@
         "approvals": [],
         "builder": "claude",
         "built_by": "claude-6",
-        "rejections": [],
+        "rejections": [
+          "claude"
+        ],
         "reviews": [],
         "sha": "5a333c51bbbd05223029f42336b98ae3f250df2c",
-        "tiers": {}
+        "tiers": {
+          "claude": "medium"
+        }
       }
     },
     "8293": {
