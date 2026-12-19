@@ -83940,6 +83940,10 @@
       "8411": {
         "at": "2026-12-19T22:42:11Z",
         "why": "Confirmed: testkit.ts:233 replays the reckless game that the policy loop at :185-197 already plays, and playLesson is deterministic (harness.ts:182-185, now: () => 0, fixed budget). Cache the run on first use, then measure the four files before and after and reweigh them."
+      },
+      "8412": {
+        "at": "2026-12-19T22:42:13Z",
+        "why": "Confirmed: net.ts:88-94 restates 4401/4403/4404/4410 against rule 9. Only MATCH_OVER and SEAT_TAKEN are exported (export_config.rs:84,117), and WS_CLOSE sits in ws_server.rs:72-82 outside config.rs. This covers every close code the client still restates, with the same numbers."
       }
     },
     "auto_approved": [
