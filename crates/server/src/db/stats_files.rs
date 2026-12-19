@@ -24,7 +24,6 @@ use crate::db::store::{
 };
 use crate::env::DEV_TOTALS_URL;
 
-/// The directory's table of contents.
 pub const INDEX_FILE: &str = "index.json";
 
 /// R8150003: the directory's format and generation alone, written after the index.
@@ -41,7 +40,6 @@ pub struct StatsStamp {
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
 #[serde(rename_all = "camelCase")]
 pub struct StatsIndex {
-    /// `STATS_FILES_FORMAT` when written.
     pub format: u32,
     /// Bumped by each fold that folds a record, so the kept answers (R5364000) are worked out again.
     pub generation: i64,
@@ -49,13 +47,10 @@ pub struct StatsIndex {
     pub batches: IndexMap<String, usize>,
     pub records: Vec<(RecordsKey, i64)>,
     pub game_totals: Vec<(RecordsKey, GameTotal)>,
-    /// Each version's parts, in the order the totals first held it.
     pub versions: IndexMap<String, VersionParts>,
-    /// How many `rollups.<n>.json.gz` parts.
     pub rollups: usize,
 }
 
-/// How many parts each of a version's files has.
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq, Default)]
 pub struct VersionParts {
     pub cards: usize,
@@ -91,7 +86,6 @@ impl Drills {
     }
 }
 
-/// One part's rows.
 type PartRows<T> = Vec<(TotalsKey, IndexMap<String, T>)>;
 
 /// R8150000: a directory read whole: the development lanes' totals as the three totals tables hold them,
@@ -106,7 +100,6 @@ pub struct StatsTables {
 }
 
 impl StatsTables {
-    /// `query`'s totals, as the fake reads its tables.
     pub fn read(&self, query: &StatsTotalsQuery) -> StatsTotals {
         if !reads_dev(query) {
             return StatsTotals::default();
@@ -158,8 +151,7 @@ impl StatsTables {
         self.write_dir_in(dir, STATS_FILE_PART_BYTES)
     }
 
-    /// As `write_dir`, in parts of at most `budget` bytes before gzip. The parts a version or the rollups
-    /// held before are taken away first, so none outlives the index that named it.
+    /// As `write_dir`, in parts of at most `budget` bytes; a version's old parts are taken away first.
     pub fn write_dir_in(&self, dir: &Path, budget: usize) -> Result<(), StoreError> {
         for kind in ["cards", "drills", "thin"] {
             let path = dir.join(kind);
@@ -223,10 +215,8 @@ impl StatsTables {
     }
 }
 
-/// SPEC §11 R8150002: folds `records` into the directory at `dir` as `batch` (R1976000's SHA-256), once:
-/// `None` if the directory folded `batch` before. Only the versions the records name are read and written
-/// again, with the index; a record named twice in the batch is folded once, and the generation is bumped
-/// when a record was folded. A directory with no index yet is begun.
+/// SPEC §11 R8150002: folds `records` into `dir` as `batch` once (`None` if folded before), rewriting only
+/// the versions they name; the generation is bumped when a record was folded.
 pub fn fold_into_dir(
     dir: &Path,
     batch: &str,
@@ -235,7 +225,6 @@ pub fn fold_into_dir(
     fold_into_dir_in(dir, batch, records, STATS_FILE_PART_BYTES)
 }
 
-/// As `fold_into_dir`, in parts of at most `budget` bytes before gzip.
 pub fn fold_into_dir_in(
     dir: &Path,
     batch: &str,
@@ -299,8 +288,7 @@ pub fn fold_into_dir_in(
     }))
 }
 
-/// R8150000: where a site's directory is read from: a local one (the commands) or the site's own static
-/// assets (`DEV_TOTALS_URL`, the server).
+/// R8150000: a local directory (the commands) or the site's static files (`DEV_TOTALS_URL`, the server).
 #[derive(Clone, Debug)]
 pub enum StatsFilesAt {
     Dir(PathBuf),
@@ -308,7 +296,6 @@ pub enum StatsFilesAt {
 }
 
 impl StatsFilesAt {
-    /// The files under `base`, an address ending in `/`, fetched with `client`.
     pub fn url(base: &str, client: reqwest::Client) -> StatsFilesAt {
         let base = if base.ends_with('/') {
             base.to_string()
@@ -357,7 +344,6 @@ impl StatsFilesAt {
         Ok(stamp.generation)
     }
 
-    /// The directory's index, checked for its format.
     pub async fn index(&self) -> Result<StatsIndex, StoreError> {
         let index: StatsIndex = serde_json::from_slice(&self.get(INDEX_FILE).await?)?;
         check_format(index.format)?;
@@ -375,8 +361,7 @@ impl StatsFilesAt {
             .map_err(|error| StoreError::from(format!("reading {name} stopped: {error}")))?
     }
 
-    /// R8150000: `query`'s totals, as `StatsTables::read` answers them, a version at a time: its parts are
-    /// read, filed into the answer and let go before the next version's.
+    /// R8150000: `query`'s totals as `StatsTables::read` answers them, read a version at a time.
     pub async fn read(&self, query: &StatsTotalsQuery) -> Result<StatsTotals, StoreError> {
         if !reads_dev(query) {
             return Ok(StatsTotals::default());
@@ -469,7 +454,6 @@ impl StatsFilesAt {
     }
 }
 
-/// The directory's index, checked for its format; `None` with none yet.
 fn read_index(dir: &Path) -> Result<Option<StatsIndex>, StoreError> {
     let path = dir.join(INDEX_FILE);
     if !path.exists() {
@@ -480,7 +464,6 @@ fn read_index(dir: &Path) -> Result<Option<StatsIndex>, StoreError> {
     Ok(Some(index))
 }
 
-/// Adds a version's card totals, breakdowns and drills, into `into`.
 fn read_cards(
     dir: &Path,
     version: &str,
@@ -530,9 +513,8 @@ impl TotalsSource {
         TotalsSource { db, dev: None }
     }
 
-    /// R8150003: `query`'s totals. With files, the development lanes' are read from them first and the live
-    /// games' (and decklists') from the database added in: no key holds both, so the sum is each side's
-    /// answer whole. A read of one source reads only its side.
+    /// R8150003: `query`'s totals: the development lanes' from the files, the rest from the database. No key
+    /// holds both, so the sum is each side's answer whole.
     pub async fn load(&self, query: &StatsTotalsQuery) -> Result<StatsTotals, StoreError> {
         let Some(dev) = &self.dev else {
             return self.db_read(query).await;
@@ -555,8 +537,7 @@ impl TotalsSource {
         Ok(totals)
     }
 
-    /// R8150003 (R5364000): the generation the kept answers are keyed by: the database's, plus the files'
-    /// when they are read. Each only grows, so a fold on either side changes the sum and no sum comes back.
+    /// R8150003 (R5364000): the database's generation plus the files'; each only grows, so the sum moves.
     pub async fn generation(&self) -> Result<i64, StoreError> {
         let mut tx = self.db.begin(None).await?;
         let held = tx.stats_totals_generation().await?;
@@ -608,7 +589,6 @@ fn rollups_name(n: usize) -> String {
     format!("rollups.{n}.json.gz")
 }
 
-/// A card's total holding `stats` and no drill-down.
 fn with_stats(stats: CardStats) -> CardTotal {
     CardTotal {
         stats,
@@ -625,7 +605,6 @@ fn put_drills(into: &mut IndexMap<String, CardTotal>, card: String, drills: Dril
     total.normal = drills.normal;
 }
 
-/// `rows`' keys of `version`.
 fn of_version<'a>(
     rows: &'a CardRowsByKey,
     version: &str,
@@ -636,8 +615,7 @@ fn of_version<'a>(
         .collect()
 }
 
-/// `rows` as parts of at most `budget` bytes of JSON, each card's value `pick` gives (none: left out). A
-/// key whose cards pass the budget goes on in the next part; a part holds one card at least.
+/// `rows` as parts of at most `budget` bytes of JSON (a part holds one card at least), `pick`ing each value.
 fn split<T: Serialize>(
     rows: &[(TotalsKey, &IndexMap<String, CardTotal>)],
     budget: usize,
@@ -674,7 +652,6 @@ fn split<T: Serialize>(
     Ok(parts)
 }
 
-/// Writes one version's file of `kind` as parts; answers how many.
 fn write_parts<T: Serialize>(
     dir: &Path,
     kind: &str,
