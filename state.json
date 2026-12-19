@@ -56716,6 +56716,8 @@
       "taken_asks": []
     },
     "8372": {
+      "action": "review",
+      "asks": [],
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-19T05:23:29Z",
@@ -56729,8 +56731,11 @@
         "trail": "h: {\"command\": \"cargo build -p jackioh-engine 2>&1 | grep -E \\\"^(error|warning)\\\" -A6 | head -20; echo BUILD-DONE; cargo test -p jackioh-engine --features testkit --test 'rules*' r5865401 2>&1 | grep -E\u2026\n- Bash: {\"command\": \"cp crates/engine/src/duos/reduce.rs /tmp/reduce.rs.bak && cp crates/engine/src/effects/swap.rs /tmp/swap.rs.bak && sed -i 's|^ crate::heroic::end_hand_stay(&mut moved);| // X|' crates/en\u2026\n- said: Both engine-fix tests fail without their fixes and pass with them. Now the README clause, then the wide checks.\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='crates/tools/README.md'\\ns=open(p).read()\\na=\\\"I31 holds every hand card's Mighty progress to its stay's feeds: its `heroic.unlucky` to the stay's Unlucky outcomes \u2026\n- Bash: {\"command\": \"sleep 240; tail -3 /tmp/rel.log\", \"description\": \"Wait for release build\", \"timeout\": 300000}\n- Bash: {\"command\": \"for i in $(seq 1 50); do grep -q REL-DONE /tmp/rel.log && break; sleep 15; done; tail -4 /tmp/rel.log\", \"description\": \"Wait for release build to finish\", \"timeout\": 800000}\n- Bash: {\"command\": \"echo \\\"- release built; running fuzz 200 (1v1) and duos 200\\\" >> .bot-notes.md; ls -la /home/runner/work/JackiOh/JackiOh/target/release/jackioh | head -2; (time /home/runner/work/JackiOh\u2026\n- Bash: {\"command\": \"grep -E \\\"passed, |failed|I31\\\" /tmp/fuzz.log | head -20; (time /home/runner/work/JackiOh/JackiOh/target/release/jackioh fuzz --duos --seeds 200) > /tmp/fuzzd.log 2>&1; grep -E \\\"passed|\u2026\n- Bash: {\"command\": \"J=/home/runner/work/JackiOh/JackiOh/target/release/jackioh; $J fuzz --cards vainglorious-038,vainglorious-069 --seeds 150 > /tmp/fc.log 2>&1; grep -E \\\"passed, |invariant violation|I31\\\"\u2026\n- Bash: {\"command\": \"cp crates/engine/src/heroic.rs /tmp/heroic.rs.bak && python3 - <<'EOF'\\np='crates/engine/src/heroic.rs'\\ns=open(p).read()\\na=\\\"memory.unlucky = Some(memory.unlucky.unwrap_or(0) + 1);\\\"\\n\u2026\n- Bash: {\"command\": \"echo \\\"- sabotage check: +2 unlucky count caught by fuzz --cards 038,069 (2/60 seeds, I31 unlucky drift); heroic.rs restored\\\" >> .bot-notes.md; cargo build --release -p jackioh-tools 2>\u2026\n- said: Seed 21972 passes on current `main`, so I'm leaving out the old branch's unrelated `abandon_stamp` fix. Running the test suites next.\n- Bash: {\"command\": \"cargo test -p jackioh-engine --features testkit 2>&1 | grep -E \\\"^error|test result|FAILED|panicked\\\" | head -30\", \"description\": \"Run all engine tests with testkit\", \"timeout\": 2400000}\n- Bash: {\"command\": \"echo \\\"- engine tests all green (394 lib, 3657/702/1229 rules)\\\" >> .bot-notes.md; cargo fmt --check && echo FMT-OK; cargo clippy --workspace --all-targets -- -D warnings 2>&1 | grep -E \u2026\n- Bash: {\"command\": \"J=/home/runner/work/JackiOh/JackiOh/target/release/jackioh; $J spec check 2>&1 | tail -3; $J comments check 2>&1 | tail -5; $J catalog check 2>&1 | tail -1; $J patches check 2>&1 | tail \u2026\n- said: Engine comment density is about 250 bytes over its ceiling. I'll trim my own new comments rather than touch anything else.\n- Bash: {\"command\": \"git diff -U0 crates/engine | grep -E \\\"^\\\\+\\\\s*//\\\" | awk '{print length($0)\\\": \\\"$0}' | sort -rn | head -60 | cut -c1-200\", \"description\": \"List longest added comment lines\"}\n- Bash: {\"command\": \"grep -n \\\"I31: a passed card's new stay starts at the pass\\\" -A4 crates/engine/src/testkit/invariants.rs; grep -n \\\"hand_stay: IndexMap<String, HandStay>,\\\\|struct HandStay\\\" -B4 -A28 cr\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\nimport re\\np='crates/engine/src/testkit/invariants.rs'\\ns=open(p).read()\\ndef rep(a,b):\\n global s\\n assert s.count(a)==1,a\\n s=s.replace(a,b)\\nrep(''' // I31: a passe\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='crates/engine/src/testkit/seams.rs'\\ns=open(p).read()\\na='''//! event marks, for I18 (R5453000). A record keeps anything only while the monitor's `before` has it op\u2026\n- Bash: {\"command\": \"/home/runner/work/JackiOh/JackiOh/target/release/jackioh comments report 2>&1 | grep -i \\\"crates/engine\\\"; grep -n '\\\"crates/engine\\\"' crates/tools/comment-density.json\", \"description\": \u2026\n- Bash: {\"command\": \"cargo fmt --check && echo FMT-OK; cargo test -p jackioh-engine --features testkit --lib i31 2>&1 | grep \\\"test result\\\"; cargo test -p jackioh-tools --test acceptance readme_the_fuzz_row\u2026\n- Bash: {\"command\": \"echo \\\"- density trimmed (135575 \\u2264 135610 ppm); fmt ok; README acceptance ok; running cards cross tests + vainglorious cards\\\" >> .bot-notes.md; ls crates/cards/tests/; cargo test -\u2026\n- Bash: {\"command\": \"grep -n \\\"^\\\\[\\\\[test\\\\]\\\\]\\\" -A3 crates/cards/Cargo.toml | head; cargo test -p jackioh-cards --features jackioh-engine/testkit cross:: 2>&1 | grep -E \\\"test result|FAILED|panicked|error\u2026\n- Bash: {\"command\": \"cargo test -p jackioh-cards --features jackioh-engine/testkit --lib vainglorious 2>&1 | grep -E \\\"test result|FAILED\\\" | head -3; cargo test -p jackioh-ai --tests duos 2>&1 | grep -E \\\"t\u2026\n- Bash: {\"command\": \"timeout 900 /home/runner/work/JackiOh/JackiOh/target/release/jackioh classify --base origin/main --claims 2>&1 | tail -15\", \"description\": \"Run classify with claims\", \"timeout\": 1000000}\n- Bash: {\"command\": \"timeout 900 /home/runner/work/JackiOh/JackiOh/target/release/jackioh classify --base origin/main 2>&1 | tail -15; git log --oneline -1 origin/main\", \"description\": \"Run classify without \u2026\n- Bash: {\"command\": \"git status --short && git diff crates/engine/src/play_steps.rs crates/engine/src/duos/reduce.rs crates/engine/src/effects/swap.rs\", \"description\": \"Review final engine-side diff\"}\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='.bot-notes.md'\\ns=open(p).read()\\ni=s.index('## State')\\nj=s.index('## Log')\\ns=s[:i]+'''## State\\n\\nDONE (build pass, opus). I31 built from the old PR #8292 branch\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the fuzz holds Mighty in-hand progress to the plays and Unlucky outcomes that feed it\"} --> ## What changed This adds the fuzz check I31: every hand card's Mighty progress must match what actually fed it (\u00a76.3, R5865401, R5865402, R7759000). The check a\u2026"
       },
       "issue": 8246,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-19T07:42:35Z",
         "from_run": "50448569911",
         "gates": [
           {
@@ -56859,7 +56864,11 @@
         "source": "build",
         "until": "2026-12-19T08:11:36Z"
       },
+      "pending_request": false,
+      "provider": "claude-3",
       "queued_at": "2026-12-19T07:41:36Z",
+      "run_id": "pending:2aeee843-1797666131",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17298128973,
@@ -56877,6 +56886,9 @@
         "provider": "claude-3",
         "run": "50448569911"
       },
+      "started_at": "2026-12-19T07:42:35Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -56890,9 +56902,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-19T07:31:34Z",
+    "at": "2026-12-19T07:42:35Z",
     "url": "",
-    "what": "revise #8346 on claude-1"
+    "what": "review #8372 on claude-3"
   },
   "last_sweep": {
     "at": "2026-12-19T07:38:20Z",
