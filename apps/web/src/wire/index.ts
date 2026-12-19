@@ -79,6 +79,7 @@ export type { PromptKind } from "./generated/PromptKind.ts";
 export type { QuestView } from "./generated/QuestView.ts";
 export type { Rarity } from "./generated/Rarity.ts";
 export type { RevealAt } from "./generated/RevealAt.ts";
+export type { RevealedHandCard } from "./generated/RevealedHandCard.ts";
 export type { Row } from "./generated/Row.ts";
 export type { SandboxOp } from "./generated/SandboxOp.ts";
 export type { SecretChoice } from "./generated/SecretChoice.ts";

@@ -114,7 +114,8 @@ launchWatchCasts?: DrawCount,
 handCap?: number, 
 /**
  * R5865300 (VG #31 VG Flare): this player's hand cards revealed to the opponent, each until it leaves the
- * hand (`revealed_hand::forget_revealed`); a card arriving later stays hidden (D14).
+ * hand (`revealed_hand::forget_revealed`); a card arriving later stays hidden (D14). R7599000: and each one
+ * the opponent saw (`revealed_hand::mark_seen`).
  */
 revealedHandCards?: Array<string>, 
 /**

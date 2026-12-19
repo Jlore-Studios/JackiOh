@@ -744,6 +744,8 @@ pub fn cast_dealt_card(sink: &mut EngineSink, card: &CardInstance) -> bool {
     };
     let mut taken = hand.remove(at);
     taken.zone = Zone::Resolving { player };
+    // R7599000: it left the hand.
+    crate::revealed_hand::forget_revealed(sink.state, &taken.id);
     crate::draw_complete::hold_draw(sink.state, &taken.id);
     let before = pending_id(sink.state);
     let mut data: IndexMap<String, Value> = IndexMap::new();

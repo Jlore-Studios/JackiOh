@@ -410,6 +410,8 @@ fn resolve_from(sink: &mut EngineSink, sealed: &[SealedMulligan]) {
         if let Some(at) = hand.iter().position(|c| c.id == card.id) {
             hand.remove(at);
         }
+        // R7599000: it left the hand.
+        crate::revealed_hand::forget_revealed(sink.state, &card.id);
     }
 
     // R635, R748: set-aside cards fill what the library cannot, uncast, never fatigue.

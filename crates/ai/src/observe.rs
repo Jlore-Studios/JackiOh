@@ -199,7 +199,7 @@ pub fn hidden_instance_ids(state: &GameState, seat: PlayerId) -> IndexSet<String
 
     if !jackioh_engine::revealed_hand::hand_revealed_to(state, opp, seat) {
         for card in &state.players[opp].hand {
-            // R5865300: a card revealed to the seat one at a time keeps its face.
+            // R5865300, R7599000: a card revealed to the seat one at a time keeps its face.
             if !jackioh_engine::revealed_hand::hand_card_revealed_to(state, card, seat) {
                 hidden.insert(card.id.clone());
             }
@@ -613,6 +613,20 @@ fn forget_face_down_plays(state: &GameState, next: &mut GameState, opp: PlayerId
     }
 }
 
+/// R185 B10, R7599000: sort the hand's unseen cards by instance id into their own places, each seen card kept
+/// where it sits.
+fn sort_unseen(side: &mut jackioh_engine::state::PlayerState) {
+    let seen = side.revealed_hand_cards.clone().unwrap_or_default();
+    let places: Vec<usize> = (0..side.hand.len())
+        .filter(|at| !seen.contains(&side.hand[*at].id))
+        .collect();
+    let mut unseen: Vec<CardInstance> = places.iter().map(|at| side.hand[*at].clone()).collect();
+    unseen.sort_by(by_instance_id);
+    for (at, card) in places.into_iter().zip(unseen) {
+        side.hand[at] = card;
+    }
+}
+
 /// R185: the state as `seat` may know it. Pure; the input is not mutated.
 pub fn redact(state: &GameState, seat: PlayerId) -> GameState {
     let opp = seat.opponent();
@@ -635,6 +649,8 @@ pub fn redact(state: &GameState, seat: PlayerId) -> GameState {
     next.board_history = None;
     // R3560000: the opponent's once-a-game marks are theirs alone.
     next.players[opp].once_a_game = None;
+    // R7599000: and which of the seat's own cards they saw.
+    next.players[seat].revealed_hand_cards = None;
     // R3550007: a side snapshot on the opponent's cards is theirs alone (§10.8).
     for (player, place) in every_place(&next) {
         if player != opp {
@@ -753,9 +769,10 @@ pub fn redact(state: &GameState, seat: PlayerId) -> GameState {
     // R5238001: and believes a secret grant's disguise on each card the seat does not control.
     jackioh_engine::effects::secret_grant::believe_secret_grants(&mut next, seat);
 
-    // R185 B10: a hand revealed to the seat keeps the order its view shows.
+    // R185 B10: a hand revealed to the seat keeps the order its view shows; R7599000: a card revealed one at a
+    // time keeps its place, the rest sorted into the places left.
     if !jackioh_engine::revealed_hand::hand_revealed_to(state, opp, seat) {
-        next.players[opp].hand.sort_by(by_instance_id);
+        sort_unseen(&mut next.players[opp]);
     }
     next.players[opp].library.sort_by(by_instance_id);
     next.players[seat].library.sort_by(by_instance_id);

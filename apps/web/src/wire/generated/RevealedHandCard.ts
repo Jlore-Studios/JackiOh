@@ -2,6 +2,6 @@
 import type { CardView } from "./CardView";
 
 /**
- * R5865300: one card of a hidden hand revealed to the viewer, at its place in that hand.
+ * R5865300, R7599000: one card of a hidden hand revealed to (or seen by) the viewer, at its place in that hand.
  */
 export type RevealedHandCard = { index: number, card: CardView, };

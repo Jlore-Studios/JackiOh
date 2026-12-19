@@ -15,7 +15,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use jackioh_engine::{BackrowView, GameState, HandView, PLAYER_IDS, PlayerId, PlayerView, SideView};
+use jackioh_engine::{BackrowView, GameState, PLAYER_IDS, PlayerId, PlayerView, SideView};
 use serde::{Deserialize, Serialize};
 
 use crate::cosmetics::{
@@ -575,12 +575,10 @@ fn shown_cards(side: &SideView) -> impl Iterator<Item = (&str, &str)> {
         BackrowView::Public(card) => Some((card.instance_id.as_str(), card.def_id.as_str())),
         BackrowView::FaceDown(_) => None,
     });
-    let hand = match &side.hand {
-        HandView::Cards(cards) => cards.as_slice(),
-        HandView::Count { .. } => &[],
-    };
-    let piles = hand
-        .iter()
+    // R7599000: a card revealed one at a time is shown too.
+    let piles = side
+        .face_up_hand()
+        .into_iter()
         .chain(&side.graveyard)
         .chain(&side.exile)
         .chain(&side.resolving)

@@ -180,6 +180,42 @@ describe("R434 the opponent's hand row turns face up at the game's end", () => {
   });
 });
 
+describe("R7599000 a card seen in the opponent's hand stays face up there", () => {
+  it("R7599000 the opponent's hand draws each seen card face up where it sits and the rest as backs", () => {
+    const onClick = vi.fn();
+    renderBoard(
+      baseView({
+        opponent: emptySide("p2", {
+          hand: { count: 4 },
+          revealedHand: [
+            { index: 1, card: card({ instanceId: "s1", defId: "core-019" }) },
+            { index: 3, card: card({ instanceId: "s3", defId: "core-055" }) },
+          ],
+        }),
+      }),
+      { onClick },
+    );
+    const hand = screen.getByTestId("hand-opponent");
+    expect(hand).toHaveAttribute("data-count", "4");
+    // A partly seen hand keeps the backs' width: only the game's end widens the whole fan (R434).
+    expect(hand).not.toHaveAttribute("data-revealed");
+    const slots = Array.from(hand.querySelectorAll(".hand-cards > .hand-slot"));
+    expect(slots).toHaveLength(4);
+    expect(slots.map((slot) => slot.classList.contains("hand-slot--revealed"))).toEqual([false, true, false, true]);
+    expect(slots.map((slot) => (slot as HTMLElement).style.getPropertyValue("--i"))).toEqual(["0", "1", "2", "3"]);
+    expect(slots[1]?.querySelector(".hand-flip-face .card")).toHaveAttribute("data-def-id", "core-019");
+    expect(slots[3]?.querySelector(".hand-flip-face .card")).toHaveAttribute("data-testid", revealTestid.handCard("s3"));
+    for (const back of [slots[0], slots[2]]) {
+      expect(back?.querySelector("[data-def-id]")).toBeNull();
+      expect(back?.querySelector(".card-back")).not.toBeNull();
+    }
+    // Read, never played.
+    expect(within(hand).queryAllByTestId(/^hand-card-/)).toHaveLength(0);
+    fireEvent.click(screen.getByTestId(revealTestid.handCard("s1")));
+    expect(onClick).not.toHaveBeenCalled();
+  });
+});
+
 describe("R1143 and R1141 the hand pile shows its size and its marks", () => {
   it("R1143 a set hand size shows beside either seat's count", () => {
     renderBoard(

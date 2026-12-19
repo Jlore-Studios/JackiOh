@@ -857,7 +857,7 @@ export default function Board({
           {...(enemyLabel === undefined ? {} : { heroLabel: enemyLabel })}
         />
         {/* R434: at the game's end the view shows the opponent's hand, and the row turns it face up. */}
-        <Hand side="opponent" seat={view.opponent.player} hand={revealedOpponentHand(view) ?? view.opponent.hand} cap={view.opponent.handCap} marked={view.opponent.handMarked} highlight={highlight} animating={animating} onClick={onClick} notice={burnNotice("opponent")} />
+        <Hand side="opponent" seat={view.opponent.player} hand={revealedOpponentHand(view) ?? view.opponent.hand} cap={view.opponent.handCap} marked={view.opponent.handMarked} seen={view.opponent.revealedHand} highlight={highlight} animating={animating} onClick={onClick} notice={burnNotice("opponent")} />
 
         {/* #3478: the hovered hand card's state lives in this provider, so a hover re-renders the
             field's zones and nothing else. The viewer's `Seat` sits between the field and the hand in

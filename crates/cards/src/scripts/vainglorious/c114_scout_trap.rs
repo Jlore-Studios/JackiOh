@@ -78,6 +78,7 @@ mod tests {
     const BIG: &str = "stand-in (1) 9/20";
     const SMALL: &str = "stand-in (1) 1/1";
     const SIDE: &str = "stand-in (1) 2/20";
+    const FLASHBACK_BIG: &str = "stand-in (1) 9/20 Flashback";
 
     fn scouted(radiant: bool, p2_field: Value) -> Scenario {
         let mut s = scenario(json!({
@@ -138,6 +139,30 @@ mod tests {
             let big = play(&mut s, BIG, 2);
             assert!(!set(&s), "it fired");
             assert_eq!(s.card(&big).damage, 7);
+        }
+
+        /// R5865300's list holds hand cards only, so an optimal play from the graveyard is never revealed.
+        #[test]
+        fn r7774010_r5865300_an_optimal_play_from_the_graveyard_is_revealed_nowhere() {
+            let mut s = scenario(json!({
+                "active": "p2",
+                "p1": {
+                    "hand": [FILLER],
+                    "backrow": [{ "def": ID, "faceUp": false }],
+                    "library": filler(6),
+                },
+                "p2": { "hand": [SMALL], "graveyard": [FLASHBACK_BIG], "library": filler(6) },
+            }));
+            s.state_mut().players[P2].auto_end_turn = Some(false);
+            let big = s.state().players[P2].graveyard[0].id.clone();
+            assert_eq!(
+                jackioh_engine::subsystems::pareto::optimal_play_ids(s.state(), P2),
+                vec![big.clone()],
+                "PREMISE: its Flashback play from the graveyard is the optimal one"
+            );
+            assert!(scouted_ids(s.state(), P1).is_empty());
+            play(&mut s, SMALL, 1);
+            assert_eq!(s.state().players[P2].revealed_hand_cards, None);
         }
     }
 
