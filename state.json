@@ -48256,6 +48256,13 @@
     "8416": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-19T23:16:25Z",
+        "difficulty": "hard",
+        "provider": "claude-3",
+        "tier": "medium",
+        "why": "Rule 2 and rule 3: the change edits `crates/ai/src/sweep.rs` (`judge_card`) and must keep the Rust verdict, the tools report and the Python loader's `_pass2_flags` in agreement. It changes no play decision, but I was torn, so I rate it hard."
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
