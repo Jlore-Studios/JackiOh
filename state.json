@@ -55169,9 +55169,11 @@
         "by": "`claude` (strong)",
         "sha": "7d88dd91772dd169a37ca3502a081315a18cdde3"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-18T17:15:43Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-18T18:09:28Z",
         "family": "claude",
@@ -55181,6 +55183,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- Bash: {\"command\": \"sed -n 1,60p .bot-notes.md | head -80; git status --short; tail -30 .bot-journal.md\"}\n- Bash: {\"command\": \"cargo fmt --check && echo FMT_OK; cargo jackioh comments check 2>&1 | tail -5; cargo jackioh spec check 2>&1 | tail -3\", \"timeout\": 600000}\n- Bash: {\"command\": \"cargo clippy -p jackioh-engine --all-targets -- -D warnings 2>&1 | tail -5; cargo test -p jackioh-engine --features testkit --lib i31 2>&1 | tail -18\", \"timeout\": 900000}\n- Bash: {\"command\": \"cargo test -p jackioh-engine --features testkit --test 'rules*' 2>&1 | grep -E \\\"test result|FAILED|failed\\\" ; cargo jackioh fuzz --seeds 200 2>&1 | tail -6\", \"timeout\": 1800000}\n- Bash: {\"command\": \"cargo jackioh fuzz --seeds 200 2>&1 | grep -iE \\\"violation|fail|I31|games\\\" | head; git status --short\", \"timeout\": 900000}\n- Bash: {\"command\": \"cat >> .bot-notes.md <<'EOF'\\n\\n## Log (pass 3, sonnet)\\n- Reran all proofs on the branch as-is: fmt, comments check, spec check, clippy -p engine, 11/11 I31 tests, rules 3639+702+1229, \u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: the fuzz holds discarded Cast-on-Discard cards to the cast R5865010 owes them\"} --> ## What changed I added a new monitor invariant, **I31**, to `crates/engine/src/testkit/invariants.rs`. It is the only file touched. A fuzz game now fails with the card \u2026"
       },
+      "interruptions": 0,
       "issue": 8245,
       "kind": "review",
       "live": "reviewing",
