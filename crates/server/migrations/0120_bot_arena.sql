@@ -69,8 +69,8 @@ comment on table public.bot_arena_tickets is
 
 create unique index if not exists bot_arena_tickets_open_key on public.bot_arena_tickets (token_id)
   where status = 'open';
-create index if not exists bot_arena_tickets_profile_idx on public.bot_arena_tickets (profile_id)
-  where status = 'open';
+-- Whole, not partial on open tickets: it also leads the profile foreign key, which a cascade delete scans.
+create index if not exists bot_arena_tickets_profile_idx on public.bot_arena_tickets (profile_id, status);
 create index if not exists bot_arena_tickets_token_idx on public.bot_arena_tickets (token_id, enqueued_at desc);
 
 alter table public.bot_arena_tickets enable row level security;
@@ -95,6 +95,7 @@ comment on table public.bot_arena_ratings is
   Server-only; the public leaderboard is the server's answer.$$;
 
 create index if not exists bot_arena_ratings_board_idx on public.bot_arena_ratings (rating desc, token_id);
+create index if not exists bot_arena_ratings_profile_idx on public.bot_arena_ratings (profile_id);
 
 alter table public.bot_arena_ratings enable row level security;
 
