@@ -130,6 +130,9 @@ mod tests {
         "felinorsvshumans-097",
         "felinorsvshumans-098",
         "felinorsvshumans-105",
+        "vainglorious-033",
+        "vainglorious-052",
+        "vainglorious-083",
     ];
     /// FvH #89 stands in two zones (R3546001).
     const GIGA_FELINOR: &str = "felinorsvshumans-089";
@@ -327,15 +330,29 @@ mod tests {
         #[test]
         fn the_felinors_are_summoned_on_their_radiant_faces_each_granted_taunt() {
             crate::register_all();
-            // R5113000: an Immutable Felinor takes no Taunt, so this searches for five with none Immutable rather than
-            // pin a seed's roll (R380).
-            let mut s = fired_where("groom-radiant", |s, ids| ids.iter().all(|id| !is_immutable(s.state(), s.card(id))));
+            // R5113000: an Immutable Felinor takes no Taunt, a Dormant one shows none (R1839000), and a GIGA
+            // Felinor fills two zones with one summon (R3546001), so this searches for five with none of
+            // those rather than pin a seed's roll (R380).
+            let mut s = fired_where("groom-radiant", |s, ids| {
+                ids.iter().all(|id| {
+                    let card = s.card(id);
+                    !is_immutable(s.state(), card)
+                        && !is_slumbering(card)
+                        && card.def_id != GIGA_FELINOR
+                })
+            });
 
             let ids = summoned_ids(&s);
             assert_eq!(ids.len(), 5);
             for id in &ids {
-                assert!(s.card(id).radiant);
-                assert!(kinds(&s.stats(id).keywords).contains(&KeywordKind::Taunt));
+                let card = s.card(id);
+                assert!(card.radiant, "{} is Radiant", card.def_id);
+                assert!(
+                    kinds(&s.stats(id).keywords).contains(&KeywordKind::Taunt),
+                    "{} in {:?} has Taunt",
+                    card.def_id,
+                    card.zone
+                );
             }
             s.expect_health(P1, 27);
         }
@@ -344,7 +361,10 @@ mod tests {
         fn r5113000_an_immutable_felinor_takes_no_taunt_and_the_others_do() {
             crate::register_all();
             // M #25's Radiant face is Immutable (R5113000).
-            let s = fired_where("groom-immutable", |s, ids| ids.iter().any(|id| s.card(id).def_id == BLUE_EYES));
+            let s = fired_where("groom-immutable", |s, ids| {
+                ids.iter().any(|id| s.card(id).def_id == BLUE_EYES)
+                    && !ids.iter().any(|id| is_slumbering(s.card(id)))
+            });
             let ids = summoned_ids(&s);
             assert_eq!(ids.len(), 5);
             for id in &ids {

@@ -47,7 +47,6 @@ pub fn script() -> CardScripts {
 mod tests {
     use super::{CARDS, ID, RADIANT_SPELL_DAMAGE, SPELL_DAMAGE};
     use crate::testing::*;
-    use jackioh_engine::SetName;
     use jackioh_engine::damage::spell_damage_of;
 
     /// Kills a 4/4 Initiate (8/8 Radiant) as it attacks.
@@ -64,7 +63,6 @@ mod tests {
     }
 
     fn dies(seed: &str, radiant: bool) -> Vec<CardInstance> {
-        let _held = preview_sets(&[SetName::Vainglorious]);
         let mut s = scenario(json!({
             "seed": seed,
             "p1": { "field": [card_spec(ID, radiant)], "hand": [FILLER], "library": filler(4) },

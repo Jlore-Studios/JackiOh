@@ -101,6 +101,82 @@ mod tests {
         );
     }
 
+    const TAUNT: &str = "stand-in (1) 1/9 Taunt";
+    const FIELD_SPELL: &str = "stand-in (2) Field Spell";
+
+    fn an_empty_unit_zone_sends_its_hit_to_the_backrow(radiant: bool) {
+        let mut s = board(
+            radiant,
+            json!([{ "def": WALL, "lane": 1 }]),
+            json!([{ "def": FIELD_SPELL, "lane": 3, "faceUp": true }]),
+        );
+        let spell = s.backrow(P2, 3).expect("setup: a Field Spell in lane 3");
+        let hero = s.state().players[P2].hero.health;
+        s.end_turn();
+        s.expect_in_zone(spell.id.as_str(), "graveyard");
+        assert!(s.backrow(P2, 3).is_none(), "the backrow card behind the lane took the hit");
+        assert_eq!(s.state().players[P2].hero.health, hero, "not the hero");
+    }
+
+    #[test]
+    fn r7770000_base_an_empty_unit_zone_sends_its_hit_to_the_backrow() {
+        an_empty_unit_zone_sends_its_hit_to_the_backrow(false);
+    }
+
+    #[test]
+    fn r7770000_radiant_an_empty_unit_zone_sends_its_hit_to_the_backrow() {
+        an_empty_unit_zone_sends_its_hit_to_the_backrow(true);
+    }
+
+    fn it_ignores_taunt(radiant: bool) {
+        let mut s = board(radiant, json!([{ "def": TAUNT, "lane": 1 }]), json!([]));
+        let attack = s.stats(s.card(ID).id.clone()).attack;
+        let taunt = s.unit_at(P2, 1).id;
+        let hero = s.state().players[P2].hero.health;
+        s.end_turn();
+        assert!(s.state().players[P2].hero.health <= hero - attack, "the hero, past the Taunt");
+        assert_eq!(s.card(&taunt).damage, 0, "the Taunt is passed over");
+    }
+
+    #[test]
+    fn r7770000_base_ignores_taunt() {
+        it_ignores_taunt(false);
+    }
+
+    #[test]
+    fn r7770000_radiant_ignores_taunt() {
+        it_ignores_taunt(true);
+    }
+
+    #[test]
+    fn r7770005_radiant_is_played_only_into_lane_3_with_tribute_3() {
+        let mut s = crate::scenario(json!({
+            "seed": "blackclaw-play",
+            "p1": {
+                "hand": [{ "def": ID, "radiant": true }, FILLER],
+                "field": [{ "def": FODDER, "lane": 1 }, { "def": FODDER, "lane": 2 }, { "def": FODDER, "lane": 4 }],
+                "library": crate::filler(4),
+                "mana": 10,
+            },
+            "p2": { "hand": [FILLER], "library": crate::filler(4) },
+        }));
+        let fodder: Vec<String> = [1, 2, 4].iter().map(|lane| s.unit_at(P1, *lane).id).collect();
+        s.expect_refused(|s| s.play(ID, json!({ "zone": 5, "tributes": fodder.clone() })));
+        s.play(ID, json!({ "zone": 3, "tributes": fodder }));
+        assert_eq!(s.unit_at(P1, 3).def_id, ID);
+        assert!(s.card(ID).radiant, "the Radiant face");
+        let s = crate::scenario(json!({
+            "p1": {
+                "hand": [{ "def": ID, "radiant": true }, FILLER],
+                "field": [{ "def": FODDER, "lane": 1 }, { "def": FODDER, "lane": 2 }],
+                "library": crate::filler(4),
+                "mana": 10,
+            },
+            "p2": { "hand": [FILLER], "library": crate::filler(4) },
+        }));
+        assert!(!s.can_play(ID), "two Units are too few to Tribute 3");
+    }
+
     #[test]
     fn it_is_played_only_into_lane_3_with_tribute_3() {
         let mut s = crate::scenario(json!({

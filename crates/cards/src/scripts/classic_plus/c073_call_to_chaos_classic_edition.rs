@@ -43,7 +43,8 @@ mod tests {
     const CORE_CHAOS: &str = "core-095";
     const MEDITATIVE_CHAOS: &str = "meditative-095";
     /// The "Call to Chaos" pool: every edition (§8.7 row 73, R1240, R1420, R2200004).
-    const EDITIONS: [&str; 8] = [
+    // Every shipped edition, Vainglorious's two since its release (R8144000).
+    const EDITIONS: [&str; 10] = [
         CORE_CHAOS,
         CHAOS,
         MEDITATIVE_CHAOS,
@@ -52,6 +53,8 @@ mod tests {
         "traininggrounds-039",
         "stinkyscapeplus-142",
         "felinorsvshumans-100",
+        "vainglorious-192",
+        "vainglorious-193",
     ];
     const GOLEM: &str = "classicplus-073-1";
     const VANILLA: &str = "core-008";

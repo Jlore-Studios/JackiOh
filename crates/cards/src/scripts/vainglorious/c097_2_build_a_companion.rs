@@ -78,7 +78,6 @@ mod tests {
     use super::{ID, TEMPORARY};
 
     fn built(radiant: bool) -> (Scenario, CardInstance) {
-        let _preview = preview_sets(&[SetName::Vainglorious]);
         let mut s = scenario(json!({
             "p1": { "backrow": [{ "def": ID, "radiant": radiant }], "mana": 10, "library": filler(4) },
             "p2": { "library": filler(4) },

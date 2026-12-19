@@ -90,7 +90,6 @@ mod tests {
 
     #[test]
     fn r7784000_its_death_summons_three_random_minions() {
-        let _open = preview_sets(&[SetName::Vainglorious]);
         let mut s = golem(false, json!([]));
         hit_the_golem(&mut s);
         let minions = minions_of(&s, P1);
@@ -100,7 +99,6 @@ mod tests {
 
     #[test]
     fn r7784000_the_radiant_face_summons_radiant_minions() {
-        let _open = preview_sets(&[SetName::Vainglorious]);
         let mut s = golem(true, json!([]));
         hit_the_golem(&mut s);
         let minions = minions_of(&s, P1);
@@ -110,7 +108,6 @@ mod tests {
 
     #[test]
     fn r7784001_after_each_attack_its_death_summons_a_minion_more_and_it_gains_lucky_1() {
-        let _open = preview_sets(&[SetName::Vainglorious]);
         let mut s = golem(false, json!([SMALL, WALL]));
         let small = s.unit_at(P2, 1);
         let wall = s.unit_at(P2, 2);
@@ -125,7 +122,6 @@ mod tests {
 
     #[test]
     fn r7784000_its_luck_keeps_the_better_minion() {
-        let _open = preview_sets(&[SetName::Vainglorious]);
         let mut s = golem(false, json!([]));
         crate::give_lucky(&mut s, ID, SURE_LUCK);
         hit_the_golem(&mut s);
@@ -139,7 +135,6 @@ mod tests {
 
     #[test]
     fn r7784001_an_attack_it_dies_in_adds_no_minion() {
-        let _open = preview_sets(&[SetName::Vainglorious]);
         let mut s = golem(false, json!([KILL]));
         let killer = s.unit_at(P2, 1);
         s.attack(ID, &killer);

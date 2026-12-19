@@ -30,13 +30,17 @@ mod tests {
     use crate::testing::*;
 
     const BOOK: &str = "meditativeplus-015";
-    /// The Potion pool of shipped sets (R1179003): M+ #11 to #13 and FvH #85, #86.
-    const POTIONS: [&str; 5] = [
+    /// The Potion pool of shipped sets (R1179003): M+ #11 to #13, FvH #85, #86 and, since Vainglorious
+    /// ships (R8144000), VG #74, #75 and #77.
+    const POTIONS: [&str; 8] = [
         "meditativeplus-011",
         "meditativeplus-012",
         "meditativeplus-013",
         "felinorsvshumans-085",
         "felinorsvshumans-086",
+        "vainglorious-074",
+        "vainglorious-075",
+        "vainglorious-077",
     ];
 
     fn added(s: &Scenario) -> Vec<String> {

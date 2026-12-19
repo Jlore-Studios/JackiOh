@@ -9,7 +9,7 @@ use jackioh_ai::{
     one_ply_scores, play_match, plays_best, probe_world, redact, simulate_first_answers, skill_miss_action,
     surcharge_nodes,
 };
-use jackioh_engine::testkit::{ActionBody, GameState, PerPlayer, create_rng, json};
+use jackioh_engine::testkit::{ActionBody, GameState, PLAYER_IDS, PerPlayer, SetName, create_rng, json};
 
 use super::support::{AI, budget_counter, random_decks, register_cards, scenario};
 
@@ -220,9 +220,24 @@ fn siphoned_live(hand: &str) -> GameState {
 
 /// R4216000, R762: `determinize_shown_cost.rs`'s `shroomed(true)`, copied: Vanilla 4 + Timmy 3 is p2's 7
 /// Health; its face-down card is Doom Shroom, showing (4); S #22 and S #174 (4) lie in its graveyard.
+/// R4595000: the sets both sides' hidden cards are guessed from, the ten shipped when R4216000 was observed, so
+/// a later release (R8144000) leaves its worlds alone.
+const SHROOMED_SETS: [SetName; 10] = [
+    SetName::Core,
+    SetName::Classic,
+    SetName::ClassicPlus,
+    SetName::Meditative,
+    SetName::MeditativePlus,
+    SetName::Stinkyscape,
+    SetName::TrainingGrounds,
+    SetName::StinkyscapePlus,
+    SetName::FelinorsVsHumans,
+    SetName::StinkyscapePlusPlus,
+];
+
 fn shroomed() -> GameState {
     register_cards();
-    scenario(json!({
+    let mut state = scenario(json!({
         "seed": "shown-cost-doom",
         "active": AI,
         "turn": 9,
@@ -235,7 +250,11 @@ fn shroomed() -> GameState {
         },
     }))
     .state()
-    .clone()
+    .clone();
+    for player in PLAYER_IDS {
+        state.players[player].deck_sets = Some(SHROOMED_SETS.to_vec());
+    }
+    state
 }
 
 fn listed(state: &GameState) -> Vec<String> {

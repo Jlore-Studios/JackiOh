@@ -257,7 +257,7 @@ describe("R3342000 tile aura planner", () => {
       const expectedPattern: TilePattern =
         def.set === "Core"
           ? TILE_PATTERN_OF_FAMILY.core
-          : def.set === "Classic" || def.set === "Classic+"
+          : def.set === "Classic" || def.set === "Classic+" || def.set === "Vainglorious" // R8144000: Classic's look
             ? TILE_PATTERN_OF_FAMILY.classic
             : def.set === "Meditative" || def.set === "Meditative+"
               ? TILE_PATTERN_OF_FAMILY.meditative

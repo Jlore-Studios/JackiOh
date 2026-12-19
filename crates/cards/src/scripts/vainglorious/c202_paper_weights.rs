@@ -74,7 +74,6 @@ pub fn script() -> CardScripts {
 mod tests {
     use super::ID;
     use crate::testing::*;
-    use jackioh_engine::SetName;
 
     /// Classic+ #21: (0), damage to every Unit.
     const SWEEP: &str = "classicplus-021";
@@ -103,7 +102,6 @@ mod tests {
     }
 
     fn activated(radiant: bool) -> Vec<CardInstance> {
-        let _held = preview_sets(&[SetName::Vainglorious]);
         let mut s = board(radiant, 0, 0);
         s.activate(ID, json!({}));
         s.hand(P1).into_iter().skip(2).collect()

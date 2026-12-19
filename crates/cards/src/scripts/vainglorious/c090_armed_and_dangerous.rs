@@ -51,7 +51,6 @@ mod tests {
     }
 
     fn summons(radiant: bool, setup: Value) -> Vec<CardInstance> {
-        let _held = preview_sets(&[SetName::Vainglorious]);
         let mut s = scenario(json!({
             "p1": merged(json!({ "hand": [{ "def": ID, "radiant": radiant }, FILLER] }), setup),
             "p2": { "hand": [FILLER] },
@@ -94,7 +93,6 @@ mod tests {
     #[test]
     fn r5865704_an_item_that_is_a_trap_is_set_face_down() {
         use jackioh_engine::face_down::face_down_cards;
-        let _held = preview_sets(&[SetName::Vainglorious]);
         let mut traps = 0;
         for seed in 0..120 {
             let mut s = scenario(json!({

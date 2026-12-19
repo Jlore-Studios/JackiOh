@@ -722,7 +722,7 @@ mod r654_public_card_and_player_stats {
         assert_eq!(huge_status, 400);
     }
 
-    /// R1142000: a PUT body over PLAYER_STATS_BYTES_MAX (131072) gets 400.
+    /// R1142000: a PUT body over PLAYER_STATS_BYTES_MAX (262144) gets 400.
     #[tokio::test]
     async fn r1142000_put_player_stats_accepts_body_under_new_cap_and_refuses_past_it() {
         let app = test_app().await;

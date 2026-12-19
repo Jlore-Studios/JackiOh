@@ -118,7 +118,6 @@ mod tests {
     const BOOK: &str = "classic-024";
 
     fn board(radiant: bool, hand: Vec<Value>) -> Scenario {
-        let _preview = preview_sets(&[SetName::Vainglorious]);
         let mut cards = vec![json!({ "def": ID, "radiant": radiant })];
         cards.extend(hand);
         scenario(json!({
@@ -165,6 +164,38 @@ mod tests {
         assert_eq!(sigils[0].lane, 2);
         s.end_turn();
         assert_eq!(s.unit_at(P2, 2).damage, 4);
+    }
+
+    #[test]
+    fn r7770010_imperial_sigil_heals_her_side_in_its_lane_4_for_3_turns() {
+        let mut s = board(false, vec![]);
+        let wall = s.unit_at(P1, 4);
+        s.state_mut().players[P1].units[3].as_mut().expect("the wall")[0].damage = 6;
+        s.play(ID, json!({ "modes": [SIGIL], "zone": 1 }));
+        s.answer(zone("p1", 4));
+        let sigils = s.state().players[P1].lane_sigils.clone().expect("a sigil");
+        assert_eq!((sigils[0].lane, sigils[0].heal, sigils[0].turns_left), (4, 4, 3));
+        s.end_turn();
+        assert_eq!(s.card(wall.id.as_str()).damage, 2, "the sigil heals 4");
+        s.end_turn();
+        assert!(s.state().players[P1].lane_sigils.is_some(), "two turn ends: one left");
+        s.end_turn();
+        assert!(s.state().players[P1].lane_sigils.is_none(), "spent after 3 turn ends");
+    }
+
+    #[test]
+    fn r7770011_bright_bulwark_stands_for_3_turn_ends() {
+        let mut s = board(false, vec![]);
+        let wall = s.unit_at(P1, 4);
+        s.play(ID, json!({ "modes": [BULWARK], "zone": 3 }));
+        let bulwarks = s.state().players[P1].bulwarks.clone().expect("a bulwark");
+        assert_eq!(bulwarks[0].turns_left, 3);
+        s.end_turn();
+        s.end_turn();
+        assert!(s.card(wall.id.as_str()).vanilla, "two turn ends: it still stands");
+        s.end_turn();
+        assert!(s.state().players[P1].bulwarks.is_none(), "spent after 3 turn ends");
+        assert!(!s.card(wall.id.as_str()).vanilla, "its text comes back");
     }
 
     #[test]
