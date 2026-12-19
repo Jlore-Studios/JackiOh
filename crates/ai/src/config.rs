@@ -214,6 +214,8 @@ pub const DUOS_PASS_MARGIN_PER_COST: f64 = 0.8;
 
 /// R1723000: the least a pass must gain past the card's worth in the seat's hand and its price, so a
 /// card that would only move from one hand to the other (a tie, up to rounding) stays with the seat.
+/// #8322's Duos screen of 0.25 (R8199000) was inconclusive (R4319000): 0 of 400 deals decided, 4
+/// diverged, vs control 5a1c986e4.
 pub const DUOS_PASS_MIN_GAIN: f64 = 0.5;
 
 /// `AI_SEARCH`'s shape.
