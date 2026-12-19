@@ -65,6 +65,8 @@ export const NOT_NOW = "can't be activated right now";
 /** The `data-testid`s BUILD M5-T1 fixes. Every clickable element gets its id from here. */
 export const testid = {
   zone: (side: Side, row: Row, lane: number): string => `zone-${side}-${row}-${lane}`,
+  /** R8389010: the link a chained Unit's zone draws back to the zone before it. */
+  chainLink: (side: Side, row: Row, lane: number): string => `chain-link-${side}-${row}-${lane}`,
   card: (instanceId: string): string => `card-${instanceId}`,
   hero: (side: Side): string => `hero-${side}`,
   handCard: (instanceId: string): string => `hand-card-${instanceId}`,

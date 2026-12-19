@@ -1,7 +1,11 @@
-//! SPEC §8.16 VG #190 Deal with the Devil (R5865010, R7767003, R7767004, R7767005, R7767006, R7784009, R7784010).
-//! Cast on Discard and its own "End of turn: Discard this" (E14); its text picks one of four deals at random
-//! (R7784010). Crowdsourced Help's Wardrum Blob holds its off step in memory (S #147.2, R7784009).
+//! SPEC §8.16 VG #190 Deal with the Devil (R5865010, R7767003, R7767004, R7767005, R7767006, R7784009, R7784010,
+//! R8389003, R767000).
+//! Cast on Discard and its own "End of turn: Discard this" (E14). Since issue #8389 its four deals are declared
+//! modes (R81): a play names one, and a cast that names none (its discard's, a random cast's) rolls one
+//! (R7784010); an `optionTaken` cue names the deal as it begins (R8389003). Crowdsourced Help's Wardrum Blob
+//! holds its off step in memory (S #147.2, R7784009). `script_before_balance_vg_i` rolls on every cast.
 
+use jackioh_engine::effects::chosen_options;
 use jackioh_engine::prelude::*;
 use jackioh_engine::query::zone_cards;
 use jackioh_engine::zones::OffFieldZone;
@@ -14,6 +18,8 @@ const DEALS: i32 = 4;
 const METAL_FLESH: i32 = 0;
 const MIDAS: i32 = 1;
 const CROWDSOURCED: i32 = 2;
+/// R8389003: the deals' names, the modes a play declares, in the text's order (indexed as the roll is).
+const DEAL_NAMES: [&str; 4] = ["Metal Flesh", "Midas's Touch", "Crowdsourced Help", "Payday Loan"];
 /// "Set your HP to (1)".
 const METAL_FLESH_HEALTH: i32 = 1;
 /// R7784009: each act's added chance to be harmful, in percent (Radiant: a little off).
@@ -120,18 +126,53 @@ fn payday_loan(ctx: &EffectContext<'_>) -> Vec<Effect> {
     ]
 }
 
-fn face(radiant: bool) -> Script {
+/// The deal numbered `deal`'s effects.
+fn deal_effects(ctx: &mut EffectContext<'_>, deal: i32, radiant: bool) -> Vec<Effect> {
+    match deal {
+        METAL_FLESH => metal_flesh(ctx),
+        MIDAS => midas(ctx, radiant),
+        CROWDSOURCED => crowdsourced(radiant),
+        _ => payday_loan(ctx),
+    }
+}
+
+/// R8389003: the declared deal, else (a cast that names none) one rolled; its cue first.
+fn take_a_deal(ctx: &mut EffectContext<'_>, radiant: bool) -> Vec<Effect> {
+    let chosen = chosen_options(ctx)
+        .into_iter()
+        .next()
+        .and_then(|name| DEAL_NAMES.iter().position(|deal| *deal == name));
+    let (deal, random) = match chosen {
+        Some(at) => (at as i32, false),
+        None => (ctx.sink.rng.int(DEALS), true),
+    };
+    let mut effects = vec![option_taken_cue(DEAL_NAMES[deal as usize], random)];
+    effects.extend(deal_effects(ctx, deal, radiant));
+    effects
+}
+
+/// `choose`: whether a play declares its deal (issue #8389, R8389003), else every cast rolls (R7784010).
+fn face(radiant: bool, choose: bool) -> Script {
     Script {
         static_flags: Some(StaticFlags {
             cast_on_discard: Some(true),
             ..StaticFlags::default()
         }),
         hand_triggers: vec![discard_this_trigger()],
-        cry: Some(hook(move |ctx| match ctx.sink.rng.int(DEALS) {
-            METAL_FLESH => metal_flesh(ctx),
-            MIDAS => midas(ctx, radiant),
-            CROWDSOURCED => crowdsourced(radiant),
-            _ => payday_loan(ctx),
+        modes: if choose {
+            vec![ModeDecl {
+                kind: PromptKind::Mode,
+                options: DEAL_NAMES.iter().map(|deal| deal.to_string()).collect(),
+            }]
+        } else {
+            Vec::new()
+        },
+        cry: Some(hook(move |ctx| {
+            if choose {
+                return take_a_deal(ctx, radiant);
+            }
+            let deal = ctx.sink.rng.int(DEALS);
+            deal_effects(ctx, deal, radiant)
         })),
         ..Script::default()
     }
@@ -139,8 +180,16 @@ fn face(radiant: bool) -> Script {
 
 pub fn script() -> CardScripts {
     CardScripts {
-        base: face(false),
-        radiant: face(true),
+        base: face(false, true),
+        radiant: face(true, true),
+    }
+}
+
+/// R767000: before Vainglorious Balance Changes I (issue #8389), every cast rolled its deal.
+pub fn script_before_balance_vg_i() -> CardScripts {
+    CardScripts {
+        base: face(false, false),
+        radiant: face(true, false),
     }
 }
 
@@ -152,27 +201,69 @@ mod tests {
     const WALL: &str = "stand-in (1) 0/30";
     const SPELL: &str = "stand-in (1) Spell";
 
+    /// A play of the Devil declaring `deal` (R8389003).
     fn devil(radiant: bool, deal: i32) -> Scenario {
-        let setup = |seed: &str| {
-            scenario(json!({
-                "seed": seed,
-                "p1": {
-                    "hand": [{ "def": ID, "radiant": radiant }, SPELL],
-                    "field": [WALL],
-                    "library": filler(4),
-                    "mana": 5,
-                },
-                "p2": { "library": filler(4) },
-            }))
-        };
-        let seed = seed_where("devil", |seed| {
-            let s = setup(seed);
-            Rng::new(seed, s.state().rng_cursor).int(DEALS) == deal
-        });
-        let mut s = setup(&seed);
+        let mut s = scenario(json!({
+            "seed": "devil",
+            "p1": {
+                "hand": [{ "def": ID, "radiant": radiant }, SPELL],
+                "field": [WALL],
+                "library": filler(4),
+                "mana": 5,
+            },
+            "p2": { "library": filler(4) },
+        }));
         s.state_mut().players[P1].auto_end_turn = Some(false);
-        s.play(ID, json!({}));
+        s.play(ID, json!({ "modes": [DEAL_NAMES[deal as usize]] }));
         s
+    }
+
+    /// Each `optionTaken` cue in `events`: its option, and whether a roll took it.
+    fn deals_taken(events: &[GameEvent]) -> Vec<(String, bool)> {
+        events
+            .iter()
+            .filter_map(|event| match event {
+                GameEvent::OptionTaken { option, random, def_id, .. } if def_id == ID => {
+                    Some((option.clone(), *random == Some(true)))
+                }
+                _ => None,
+            })
+            .collect()
+    }
+
+    #[test]
+    fn r8389003_a_play_takes_the_declared_deal_and_names_it() {
+        for (deal, name) in DEAL_NAMES.iter().enumerate() {
+            let s = devil(false, deal as i32);
+            assert_eq!(deals_taken(s.last_events()), vec![(name.to_string(), false)], "{name}");
+        }
+    }
+
+    #[test]
+    fn r8389003_a_play_must_declare_a_deal() {
+        let mut s = scenario(json!({
+            "seed": "devil-undeclared",
+            "p1": { "hand": [ID, SPELL], "library": filler(4), "mana": 5 },
+            "p2": { "library": filler(4) },
+        }));
+        s.expect_refused(|s| s.play(ID, json!({})));
+    }
+
+    #[test]
+    fn r8389003_r7784010_its_discard_cast_rolls_a_deal_and_names_it() {
+        for i in 0..6 {
+            let mut s = scenario(json!({
+                "seed": format!("devil-discard-roll-{i}"),
+                "p1": { "hand": [ID, SPELL], "field": [WALL], "library": filler(4) },
+                "p2": { "library": filler(4) },
+            }));
+            s.state_mut().players[P1].auto_end_turn = Some(false);
+            s.end_turn();
+            let taken = deals_taken(s.events());
+            assert_eq!(taken.len(), 1, "one deal: {taken:?}");
+            assert!(DEAL_NAMES.contains(&taken[0].0.as_str()), "{taken:?}");
+            assert!(taken[0].1, "a roll took it");
+        }
     }
 
     #[test]

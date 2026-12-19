@@ -1189,6 +1189,7 @@ fn combine_static_flags(records: &[Script]) -> Option<StaticFlags> {
                 attackable_only_by: defined.iter().find_map(|f| f.attackable_only_by.clone()),
                 reads_damage_turns: flags(|f| f.reads_damage_turns),
                 chains_enemies: numbers(|f| f.chains_enemies),
+                spreads_enemies: numbers(|f| f.spreads_enemies),
                 chains_allies: defined.iter().find_map(|f| f.chains_allies),
                 delays_attack_damage: flags(|f| f.delays_attack_damage),
                 chains_attack_damage: flags(|f| f.chains_attack_damage),

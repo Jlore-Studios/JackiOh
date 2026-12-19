@@ -408,6 +408,8 @@ const S2 = {
     chaosRolled: "Call to Chaos:",
     coinsFlipped: "Coin flip",
     diceRolled: "Dice roll",
+    optionChosen: "Chosen:",
+    optionRolled: "Rolled:",
     turnCutShort: "Turn cut short",
     loopCapped: "Loop stopped",
     autopilot: "The AI takes the turn",

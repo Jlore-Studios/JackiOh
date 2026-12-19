@@ -1,6 +1,7 @@
-//! SPEC §8.16 VG #162 Joule (R5865100, R5865990, R7772002, R7777002).
-//! Jump: `move_to_lane` to a declared open zone of its row; the base face goes to Attack Position until its
-//! turn ends (R7777002). Blast: Pierce damage to each Unit in its lane, itself included.
+//! SPEC §8.16 VG #162 Joule (R5865100, R5865990, R7772002, R7777002, R8389004, R767000).
+//! Jump: `move_to_lane` to a declared open zone of its row, or since issue #8389 an empty Locked one (`lockedOk`,
+//! R8389004); the base face goes to Attack Position until its turn ends (R7777002). Blast: Pierce damage to
+//! each Unit in its lane, itself included. `script_before_balance_vg_i` keeps the open zones alone for replays.
 
 use jackioh_engine::prelude::*;
 
@@ -116,7 +117,8 @@ fn activation(id: &str, label: &str, targets: Vec<TargetDecl>, run: Hook) -> Act
     }
 }
 
-fn joule(radiant: bool) -> Script {
+/// `locked_ok`: whether the Jump may land in an empty Locked zone (R8389004).
+fn joule(radiant: bool, locked_ok: bool) -> Script {
     let amount = if radiant {
         RADIANT_BLAST_DAMAGE
     } else {
@@ -134,11 +136,13 @@ fn joule(radiant: bool) -> Script {
             activation(
                 JUMP,
                 jump_label,
-                vec![TargetDecl::zone(
-                    1,
-                    1,
-                    json!({ "side": "ally", "of": ["zone"], "check": UNIT_ZONE }),
-                )],
+                vec![TargetDecl::zone(1, 1, {
+                    let mut filter = json!({ "side": "ally", "of": ["zone"], "check": UNIT_ZONE });
+                    if locked_ok {
+                        filter["lockedOk"] = json!(true);
+                    }
+                    filter
+                })],
                 hook(move |ctx| jump(ctx, !radiant)),
             ),
             activation(
@@ -159,8 +163,16 @@ fn joule(radiant: bool) -> Script {
 
 pub fn script() -> CardScripts {
     CardScripts {
-        base: joule(false),
-        radiant: joule(true),
+        base: joule(false, true),
+        radiant: joule(true, true),
+    }
+}
+
+/// R767000: before Vainglorious Balance Changes I (issue #8389), the Jump offered open zones alone.
+pub fn script_before_balance_vg_i() -> CardScripts {
+    CardScripts {
+        base: joule(false, false),
+        radiant: joule(true, false),
     }
 }
 
@@ -249,6 +261,17 @@ mod tests {
                 json!({ "ability": "jump", "targets": [{ "pick": "zone", "player": "p2", "row": "units", "lane": 5 }] }),
             )
         });
+    }
+
+    #[test]
+    fn r8389004_jump_may_land_in_an_empty_locked_zone_which_stays_locked() {
+        for radiant in [false, true] {
+            let mut s = board(radiant, "ATK");
+            s.state_mut().players.p1.locks.units[4] = true;
+            jump_to(&mut s, 5);
+            assert_eq!(s.unit_at(P1, 5).def_id, ID, "radiant {radiant}: it jumped into the Locked zone");
+            assert!(s.state().players.p1.locks.units[4], "radiant {radiant}: the zone stays Locked");
+        }
     }
 
     fn blast_pierces_every_unit_in_its_lane(radiant: bool, amount: i32) {

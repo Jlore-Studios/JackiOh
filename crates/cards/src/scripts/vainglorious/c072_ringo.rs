@@ -101,7 +101,8 @@ mod tests {
     fn count_attacks(radiant: bool) -> i32 {
         let mut s = on_field(radiant);
         let ringo = s.unit_at(P1, 1).id;
-        assert!(has_keyword(&s.stats(&ringo).keywords, KeywordKind::Rush));
+        // Issue #8389: the base face lost Rush; the Radiant face keeps it.
+        assert_eq!(has_keyword(&s.stats(&ringo).keywords, KeywordKind::Rush), radiant);
         assert!(has_keyword(&s.stats(&ringo).keywords, KeywordKind::Ranged));
         let mut made = 0;
         let wall = s.unit_at(P2, 1).id;

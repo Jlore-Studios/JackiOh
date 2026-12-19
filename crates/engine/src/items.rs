@@ -319,7 +319,34 @@ pub fn ramp_attacks(target: crate::effects::TargetSpec, attacks: i32, percent: i
             return;
         }
         if let Some(live) = find_instance_mut(ctx.sink.state, &instance.id) {
-            live.attack_ramp = Some(crate::state::AttackRamp { attacks, percent });
+            live.attack_ramp = Some(crate::state::AttackRamp {
+                attacks,
+                percent,
+                ends_on_hero: None,
+            });
+        }
+    })
+}
+
+/// R8389002: `ramp_attacks` whose attacks are the Units': an attack on a hero spends every attack left.
+pub fn ramp_attacks_units(
+    target: crate::effects::TargetSpec,
+    attacks: i32,
+    percent: i32,
+) -> crate::script::Effect {
+    crate::script::Effect::new("rampAttacks", move |ctx| {
+        let Some(DamageTarget::Unit { instance }) = crate::effects::resolve_target(ctx, &target) else {
+            return;
+        };
+        if instance.zone.z() != crate::wire::ZoneName::Field {
+            return;
+        }
+        if let Some(live) = find_instance_mut(ctx.sink.state, &instance.id) {
+            live.attack_ramp = Some(crate::state::AttackRamp {
+                attacks,
+                percent,
+                ends_on_hero: Some(true),
+            });
         }
     })
 }
@@ -392,6 +419,61 @@ pub fn enemy_echoes(
         .filter(|member| member.id != hit.id)
         .map(|member| (member, dealt.saturating_mul(times.max(0))))
         .collect()
+}
+
+/// The spread an enemy chain acting against `player` deals: the most declared `chainSpread`, if any.
+pub fn enemy_spread_against(state: &GameState, player: PlayerId) -> Option<i32> {
+    declared_flags(
+        state,
+        crate::wire::opponent_of(player),
+        |flags| flags.spreads_enemies,
+        "chainSpread",
+    )
+    .into_iter()
+    .max()
+}
+
+/// R8389007: each Unit an enemy spread chain holds with `hit`, itself included, and its share of `dealt` times
+/// the spread, rounded down.
+pub fn enemy_spreads(
+    state: &GameState,
+    source: Option<&CardInstance>,
+    hit: &CardInstance,
+    dealt: i32,
+) -> Vec<(CardInstance, i32)> {
+    let Some(times) = enemy_spread_against(state, hit.controller) else {
+        return Vec::new();
+    };
+    spread_shares(
+        chained_with(state, source, hit),
+        dealt.saturating_mul(times.max(0)),
+    )
+}
+
+/// R8389007: `total` split evenly among `members`, rounded down; no shares when none is owed.
+pub fn spread_shares(members: Vec<CardInstance>, total: i32) -> Vec<(CardInstance, i32)> {
+    let count = i32::try_from(members.len()).unwrap_or(i32::MAX);
+    if count == 0 || total <= 0 {
+        return Vec::new();
+    }
+    let share = total / count;
+    if share <= 0 {
+        return Vec::new();
+    }
+    members.into_iter().map(|member| (member, share)).collect()
+}
+
+/// R8389010: the chain an aura holds `player`'s Units in, for the board to draw: an enemy's spread or
+/// shared chain first, else their own side's split one.
+pub fn aura_chain_of(state: &GameState, player: PlayerId) -> Option<crate::geometry::ChainKind> {
+    use crate::geometry::ChainKind;
+    if enemy_spread_against(state, player).is_some() {
+        Some(ChainKind::Spread)
+    } else if enemy_echo_against(state, player).is_some() {
+        Some(ChainKind::Shared)
+    } else {
+        ally_split_of(state, player).map(|_| ChainKind::Split)
+    }
 }
 
 /// R5865212: the split an ally chain of `player`'s side makes, if one acts.

@@ -949,6 +949,8 @@ fn unit_view_of(
         // R3554007: its damage chains, likewise.
         shared_chain: top.shared_chain,
         split_chain: top.split_chain,
+        // R8389010: the chain an aura holds it in, from public cards.
+        aura_chain: crate::items::aura_chain_of(state, top.controller),
         // R5865314: public plays it tracks.
         tracked_plays: top.tracked_plays.clone(),
         // ME-GRANT (MD-D13): granted Death abilities, as its lines read them.
@@ -2827,8 +2829,9 @@ fn redact_event(
         // R1839002, R3536005: an awakened or evolved card (field or graveyard) is public as the card is.
         | GameEventType::Awakened
         | GameEventType::Evolved
-        // R5865402, R5865403: cues public as their card is.
+        // R5865402, R5865403, R8389003: cues public as their card is.
         | GameEventType::HeroicOption
+        | GameEventType::OptionTaken
         | GameEventType::Unlucky
         | GameEventType::CritRolled => {
             if !hidden(&instance) {

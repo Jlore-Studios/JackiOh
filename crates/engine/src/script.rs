@@ -849,6 +849,10 @@ pub struct StaticFlags {
     /// R5865211: enemy Units are chained, the echo declared `chainEcho`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub chains_enemies: Option<i32>,
+    /// R8389007: enemy Units are chained: a hit on one is dealt again this many times over, split among them
+    /// all, rounded down (declared `chainSpread`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub spreads_enemies: Option<i32>,
     /// R5865212: friendly Units are chained: a hit on one is split among them, rounded down.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub chains_allies: Option<AllySplit>,

@@ -5064,6 +5064,7 @@ fn vg_unforeseen(
         crate::damage::acting_texts_of(state, player).iter().any(|card| {
             let flags = crate::scripts::flags_of(state, card);
             flags.chains_enemies.is_some()
+                || flags.spreads_enemies.is_some()
                 || flags.chains_allies.is_some()
                 || flags.first_attack_rider.is_some()
         })

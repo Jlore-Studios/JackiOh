@@ -6,8 +6,11 @@
 //! Maw moves an enemy Unit to face him (R5865990), in Defense with Attack 0 this turn (R5865993); Overwhelm
 //! Freezes every enemy Unit, then deals 2 to each, 5 to the one facing him; Iron Mandate stacks him on a
 //! friendly Unit (R5865991), its pile able to "Rotate this pile and gain Charge" (R5865992).
+//! Issue #8389 (R8389001, R8389002): the Flail's attacks are the Units'; an attack on a hero spends every one
+//! left; and each rotation bars the pile's new top, Charge and all, from attacking a hero that turn.
+//! `script_before_balance_vg_i` keeps both as they were for replays (R767000).
 
-use jackioh_engine::items::ramp_attacks;
+use jackioh_engine::items::{ramp_attacks, ramp_attacks_units};
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "vainglorious-069";
@@ -50,11 +53,16 @@ fn overwhelm(ctx: &EffectContext<'_>) -> Vec<Effect> {
     effects
 }
 
-fn cry(ctx: &mut EffectContext<'_>) -> Vec<Effect> {
+/// `balanced`: issue #8389's Flail and Mandate (R8389001, R8389002), else the ones before it.
+fn cry(ctx: &mut EffectContext<'_>, balanced: bool) -> Vec<Effect> {
     heroic_option_effects(ctx, &OPTIONS, |option| match option {
+        FLAIL if balanced => vec![ramp_attacks_units(json_as(json!({ "of": "self" })), FLAIL_ATTACKS, FLAIL_PERCENT)],
         FLAIL => vec![ramp_attacks(json_as(json!({ "of": "self" })), FLAIL_ATTACKS, FLAIL_PERCENT)],
         OVERWHELM => overwhelm(ctx),
-        MANDATE => vec![stack_onto(StackOntoArgs { target: json_as(json!({ "of": "chosen" })) })],
+        MANDATE => vec![stack_onto(StackOntoArgs {
+            target: json_as(json!({ "of": "chosen" })),
+            bars_hero: balanced.then_some(true),
+        })],
         _ => vec![],
     })
 }
@@ -87,7 +95,7 @@ fn maw_activate() -> ActivationDecl {
     }
 }
 
-fn face(either_player: bool) -> Script {
+fn face(either_player: bool, balanced: bool) -> Script {
     let mut mandate_target = TargetDecl::target(1, 1, json!({ "side": "ally", "of": ["unit"] }));
     mandate_target.for_modes = Some(vec![MANDATE.to_string(), MIGHTY.to_string()]);
     let mut terms = json!({ "letters": LETTERS });
@@ -99,15 +107,23 @@ fn face(either_player: bool) -> Script {
         targets: vec![mandate_target],
         static_flags: Some(json_as(json!({ "mighty": terms }))),
         activations: vec![maw_activate()],
-        cry: Some(hook(cry)),
+        cry: Some(hook(move |ctx| cry(ctx, balanced))),
         ..Script::default()
     }
 }
 
 pub fn script() -> CardScripts {
     CardScripts {
-        base: face(false),
-        radiant: face(true),
+        base: face(false, true),
+        radiant: face(true, true),
+    }
+}
+
+/// R767000: before Vainglorious Balance Changes I (issue #8389).
+pub fn script_before_balance_vg_i() -> CardScripts {
+    CardScripts {
+        base: face(false, false),
+        radiant: face(true, false),
     }
 }
 
@@ -219,17 +235,46 @@ mod tests {
         }
     }
 
-    /// R5865209: Devastation Flail: three attacks a turn, 7, 8, 9 (Radiant 14, 16, 18).
+    /// A Unit to hit many times: no attack of Yates's kills it.
+    const BAG: &str = "stand-in (1) 0/99";
+
+    /// R5865209, R8389002: Devastation Flail: three attacks a turn at Units, 7, 8, 9 (Radiant 14, 16, 18).
     #[test]
-    fn devastation_flail_attacks_three_times_each_harder() {
+    fn r8389002_devastation_flail_attacks_units_three_times_each_harder() {
         for (radiant, hits) in [(false, vec![7, 8, 9]), (true, vec![14, 16, 18])] {
-            let mut s = board(radiant, json!([]), json!([]));
+            let mut s = board(radiant, json!([]), json!([{ "def": BAG, "lane": 1, "position": "ATK" }]));
             s.play(ID, json!({ "modes": [FLAIL] }));
             s.end_turn();
             s.end_turn();
-            s.state_mut().players[P2].hero.health = 100;
-            assert_eq!(hero_hits(&mut s, 3), hits, "radiant {radiant}");
+            let (me, bag) = (yates(&s), s.unit_at(P2, 1));
+            let mut dealt = Vec::new();
+            for _ in 0..3 {
+                let before = s.card(&bag).damage;
+                s.attack(&me, &bag);
+                dealt.push(s.card(&bag).damage - before);
+            }
+            assert_eq!(dealt, hits, "radiant {radiant}");
+            assert!(s.attacks_of(me.id.as_str()).is_empty(), "radiant {radiant}: three and no more");
         }
+    }
+
+    /// R8389002: an attack on a hero spends every attack left, first or last.
+    #[test]
+    fn r8389002_attacking_a_hero_ends_the_flails_attacks() {
+        let mut s = board(false, json!([]), json!([{ "def": BAG, "lane": 1, "position": "ATK" }]));
+        s.play(ID, json!({ "modes": [FLAIL] }));
+        s.end_turn();
+        s.end_turn();
+        let me = yates(&s);
+        assert_eq!(hero_hits(&mut s, 1), vec![7]);
+        assert!(s.attacks_of(me.id.as_str()).is_empty(), "no attack after the hero");
+        s.end_turn();
+        s.end_turn();
+        let bag = s.unit_at(P2, 1);
+        s.attack(&me, &bag);
+        s.attack(&me, &bag);
+        assert_eq!(hero_hits(&mut s, 1), vec![9], "the hero as its third attack");
+        assert!(s.attacks_of(me.id.as_str()).is_empty());
     }
 
     /// R5865990, R5865993: Wolf's Maw pulls the enemy Unit into the empty zone facing Yates, in Defense, Attack 0.
@@ -300,6 +345,27 @@ mod tests {
         s.play(ID, json!({ "embiggen": true, "modes": [MIGHTY], "zone": 1, "targets": pick::instance(&wall) }));
         assert_eq!(s.card(&enemy).damage, OVERWHELM_FACING);
         assert_eq!(pile(&s, P1, 2)[0], yates(&s).id);
+    }
+
+    /// R8389001: the top a rotation brings up has Charge, so it may attack a Unit, but not a hero that turn.
+    #[test]
+    fn r8389001_the_rotated_in_top_may_attack_a_unit_but_not_a_hero_that_turn() {
+        let mut s = board(false, json!([{ "def": WALL, "lane": 2 }]), json!([{ "def": BAG, "lane": 1, "position": "ATK" }]));
+        let wall = s.unit_at(P1, 2);
+        s.play(ID, json!({ "modes": [MANDATE], "zone": 1, "targets": pick::instance(&wall) }));
+        s.end_turn();
+        s.end_turn();
+        let me = yates(&s);
+        s.activate(&me, json!({ "ability": ROTATE_PILE_ABILITY }));
+        let wall = s.card(&wall).clone();
+        assert!(s.stats(&wall.id).keywords.contains(&Keyword::Charge));
+        s.expect_refused(|s| s.attack(&wall, "hero"));
+        let bag = s.unit_at(P2, 1);
+        s.attack(&wall, &bag);
+        s.end_turn();
+        s.end_turn();
+        let wall = s.card(&wall.id).clone();
+        s.attack(&wall, "hero");
     }
 
     #[test]

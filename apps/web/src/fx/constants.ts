@@ -542,6 +542,9 @@ export const FX_TEXT = {
   /** R2652001: the title over a batch of coins, and over a batch of dice. */
   coinsFlipped: "Coin flip",
   diceRolled: "Dice roll",
+  /** R8389003: the title over an option a card took, chosen by its player or rolled. */
+  optionChosen: "Chosen:",
+  optionRolled: "Rolled:",
   /** B5 E10: an effect ended the turn. */
   turnCutShort: "Turn cut short",
   /** R3925000: a loop reached the loop cap and stopped. */

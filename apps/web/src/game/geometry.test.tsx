@@ -97,3 +97,48 @@ describe("R3554007 chained units", () => {
     expect(chainOf(board, "you", "units", 3)).toBeNull();
   });
 });
+
+function linked(board: HTMLElement, side: "you" | "opponent", lane: number): boolean {
+  return board.querySelector(`[data-testid="${testid.chainLink(side, "units", lane)}"]`) !== null;
+}
+
+describe("R8389010 chained units drawn linked", () => {
+  it("R8389010 an enemy aura's chain marks every Unit it holds and links the neighbours", () => {
+    const board = renderBoard(
+      baseView({
+        opponent: {
+          ...emptySide("p2"),
+          units: [unit("p2", { auraChain: "spread" }), unit("p2", { auraChain: "spread" }), null, unit("p2", { auraChain: "spread" }), null],
+        },
+      }),
+    );
+    expect(chainOf(board, "opponent", "units", 1)).toBe("shared");
+    expect(chainOf(board, "opponent", "units", 2)).toBe("shared");
+    expect(chainOf(board, "opponent", "units", 4)).toBe("shared");
+    expect(linked(board, "opponent", 1)).toBe(false);
+    expect(linked(board, "opponent", 2)).toBe(true);
+    // An empty zone between breaks the drawn link; the chain itself holds every Unit (the engine's).
+    expect(linked(board, "opponent", 4)).toBe(false);
+  });
+
+  it("R8389010 a stamped chain links only its own members, and a side's own aura reads as a split", () => {
+    const board = renderBoard(
+      baseView({
+        you: {
+          ...emptySide("p1"),
+          units: [unit("p1", { sharedChain: 1 }), unit("p1", { sharedChain: 1 }), unit("p1", { sharedChain: 2 }), unit("p1", { auraChain: "split" }), null],
+        },
+      }),
+    );
+    expect(linked(board, "you", 2)).toBe(true);
+    expect(linked(board, "you", 3)).toBe(false);
+    expect(linked(board, "you", 4)).toBe(false);
+    expect(chainOf(board, "you", "units", 4)).toBe("split");
+  });
+
+  it("R8389010 the stylesheet draws the link across the gap in the chain's colour", () => {
+    const css = readSheet("src/game/board.css");
+    expect(css).toMatch(/\.chain-link \{[^}]*right: 100%;/);
+    expect(css).toMatch(/\.zone\[data-chain="split"\] > \.chain-link \{[^}]*color: var\(--pal-copper-400\);/);
+  });
+});

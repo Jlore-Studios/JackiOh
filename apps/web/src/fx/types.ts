@@ -541,6 +541,7 @@ export type FxRecipe =
   | "fatigue"
   | "overflow"
   | "chaos"
+  | "option"
   | "roll"
   | "brand"
   | "rewind"

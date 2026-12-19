@@ -327,8 +327,8 @@ pub const CENSUS: &[SetCensus] = &[
         shared_tokens: &[],
         rarities: &[
             ("Common", 48),
-            ("Rare", 72),
-            ("Epic", 59),
+            ("Rare", 71),
+            ("Epic", 60),
             ("Legendary", 30),
             ("Mythic", 10),
         ],

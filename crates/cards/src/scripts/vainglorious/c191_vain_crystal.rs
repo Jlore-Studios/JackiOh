@@ -3,6 +3,10 @@
 //! level (`INFUSION`) and `lose_health` of that share of its hero's Health, rounded down. The level's stats are a
 //! layer-2 `set_stat` over the printed ones, its Armor and Immune to Spells `conditional_keywords`, and its Activate
 //! the one decl the level `has`. A Crystal with no level remembered (summoned, or returned, R78) is at None.
+//! Since issue #8389 the Health is lost on its Death, not with its Cry (R8389006): the Cry remembers the level
+//! and marks the Crystal owing it (`SACRIFICE`), and its Death loses that share of its hero's Health as it
+//! stands then, All its controller's game; a Crystal summoned at a level owes nothing.
+//! `script_before_balance_vg_i` keeps the Cry's loss for replays (R767000).
 
 use jackioh_engine::effects::{CastHow, CastNewArgs, CastNewDef, LoseHealthArgs, lose_health};
 use jackioh_engine::prelude::*;
@@ -75,6 +79,8 @@ const INFUSIONS: [Infusion; 4] = [
 const RADIANT_MULTIPLE: i32 = 2;
 /// The whole of a percentage.
 const PERCENT: i32 = 100;
+/// R8389006: the memory key marking a Crystal whose own Cry infused it, so its Death loses the Health.
+const SACRIFICE: &str = "sacrifice";
 
 /// The level `card` remembers, None (0) when it remembers none.
 fn level_of(card: &CardInstance) -> usize {
@@ -90,8 +96,9 @@ fn multiple(radiant: bool) -> i32 {
     if radiant { RADIANT_MULTIPLE } else { 1 }
 }
 
-/// R7776003: the chosen level remembered, then that share of its hero's current Health lost (rounded down).
-fn infuse(ctx: &mut EffectContext<'_>) -> Vec<Effect> {
+/// R7776003: the chosen level remembered; `now`, then that share of its hero's current Health lost (rounded
+/// down), else (R8389006) the Crystal marked to lose it on its Death.
+fn infuse(ctx: &mut EffectContext<'_>, now: bool) -> Vec<Effect> {
     let Some(level) = ctx
         .modes
         .first()
@@ -103,20 +110,44 @@ fn infuse(ctx: &mut EffectContext<'_>) -> Vec<Effect> {
         key: INFUSION.to_string(),
         value: json!(level),
     })];
-    // R7776003, R7053001: all of it is the Losecon, its controller's loss named for the Crystal.
-    if level == ALL {
-        effects.push(win_game(json_as(json!({ "player": "enemy" }))));
-        return effects;
-    }
-    let health = hero_of(&*ctx.state, ctx.controller).health.max(0);
-    let lost = health * INFUSIONS[level].percent / PERCENT;
-    if lost > 0 {
-        effects.push(lose_health(LoseHealthArgs {
-            player: PlayerSpec::SelfSide,
-            amount: lost,
+    if now {
+        effects.extend(sacrifice(ctx, level));
+    } else {
+        effects.push(remember(RememberArgs {
+            key: SACRIFICE.to_string(),
+            value: json!(true),
         }));
     }
     effects
+}
+
+/// R7776003, R7053001: the level's share of its hero's current Health lost, rounded down; all of it is the
+/// Losecon, its controller's loss named for the Crystal.
+fn sacrifice(ctx: &EffectContext<'_>, level: usize) -> Vec<Effect> {
+    if level == ALL {
+        return vec![win_game(json_as(json!({ "player": "enemy" })))];
+    }
+    let health = hero_of(&*ctx.state, ctx.controller).health.max(0);
+    let lost = health * INFUSIONS[level].percent / PERCENT;
+    if lost <= 0 {
+        return vec![];
+    }
+    vec![lose_health(LoseHealthArgs {
+        player: PlayerSpec::SelfSide,
+        amount: lost,
+    })]
+}
+
+/// R8389006: on its Death, a Crystal its own Cry infused loses its level's share.
+fn death(ctx: &mut EffectContext<'_>) -> Vec<Effect> {
+    let Some(me) = ctx.self_.as_ref() else {
+        return vec![];
+    };
+    if me.memory.get(SACRIFICE) != Some(&json!(true)) {
+        return vec![];
+    }
+    let level = level_of(me);
+    sacrifice(ctx, level)
 }
 
 fn cast_spell(def_id: &str, radiant: bool) -> Effect {
@@ -169,14 +200,16 @@ fn activate(level: usize, radiant: bool) -> ActivationDecl {
     }
 }
 
-fn face(radiant: bool) -> Script {
+/// `on_death`: whether the Health is lost on its Death (R8389006) rather than with its Cry.
+fn face(radiant: bool, on_death: bool) -> Script {
     let times = multiple(radiant);
     Script {
         modes: vec![ModeDecl {
             kind: PromptKind::Mode,
             options: INFUSIONS.iter().map(|level| level.mode.to_string()).collect(),
         }],
-        cry: Some(hook(infuse)),
+        cry: Some(hook(move |ctx| infuse(ctx, !on_death))),
+        death: on_death.then(|| hook(death)),
         set_stat: Some(read_hook(move |args: HookArgs<'_>| {
             let level = &INFUSIONS[level_of(args.self_)];
             SetStat {
@@ -203,8 +236,16 @@ fn face(radiant: bool) -> Script {
 
 pub fn script() -> CardScripts {
     CardScripts {
-        base: face(false),
-        radiant: face(true),
+        base: face(false, true),
+        radiant: face(true, true),
+    }
+}
+
+/// R767000: before Vainglorious Balance Changes I (issue #8389), the Health lost with the Cry.
+pub fn script_before_balance_vg_i() -> CardScripts {
+    CardScripts {
+        base: face(false, false),
+        radiant: face(true, false),
     }
 }
 
@@ -213,6 +254,7 @@ mod tests {
     use super::{ID, INFUSIONS};
     use crate::infusion::{FORTY, INFUSION, summon_crystal_at};
     use crate::testing::*;
+    use jackioh_engine::effects::destroy;
 
     const BIG: &str = "stand-in (1) 20/20";
 
@@ -244,29 +286,49 @@ mod tests {
             .sum()
     }
 
+    /// Destroys the Crystal.
+    fn kill_crystal(s: &mut Scenario) {
+        let crystal = s.card(ID).id.clone();
+        run_as(s, destroy(json_as(json!({ "target": { "of": "instance", "instanceId": crystal } }))), P2);
+    }
+
     #[test]
-    fn r7776003_each_level_loses_its_share_of_the_heros_health_rounded_down() {
+    fn r8389006_the_cry_loses_no_health_and_its_death_loses_the_levels_share_rounded_down() {
         for (mode, lost) in [("None", 0), ("40%", 9), ("80%", 19)] {
-            let s = infused(false, mode, 24);
+            let mut s = infused(false, mode, 24);
+            assert_eq!(hero_of(s.state(), P1).health, 24, "{mode}: nothing lost with the Cry");
+            kill_crystal(&mut s);
+            assert!(s.card(ID).zone.z() == ZoneName::Graveyard, "{mode}: it died");
             assert_eq!(hero_of(s.state(), P1).health, 24 - lost, "{mode}");
             assert!(s.state().result.is_none());
         }
     }
 
     #[test]
-    fn r7776003_r7053001_all_loses_its_controller_the_game_named_for_it() {
-        let s = infused(false, "All", 30);
+    fn r8389006_r7053001_all_loses_its_controller_the_game_on_its_death_named_for_it() {
+        let mut s = infused(false, "All", 30);
+        assert!(s.state().result.is_none(), "the Cry alone loses nothing");
+        assert_eq!(hero_of(s.state(), P1).health, 30);
+        kill_crystal(&mut s);
         let result = must(s.state().result, "the game is over");
         assert_eq!(result.winner, Winner::P2, "Losecon: its controller loses");
         let won_by = s.events().iter().rev().find_map(|event| match event {
             GameEvent::GameOver { won_by, .. } => Some(won_by.clone()),
             _ => None,
         });
-        assert_eq!(
-            won_by.flatten().as_deref(),
-            Some(ID),
-            "R7053001: its win piece's card"
-        );
+        assert_eq!(won_by.flatten().as_deref(), Some(ID), "R7053001: its win piece's card");
+    }
+
+    #[test]
+    fn r8389006_a_crystal_summoned_at_a_level_loses_nothing_on_its_death() {
+        let mut s = scenario(json!({
+            "p1": { "hand": [FILLER], "library": filler(4) },
+            "p2": idle(),
+        }));
+        let health = hero_of(s.state(), P1).health;
+        run_as(&mut s, summon_crystal_at(FORTY, false), P1);
+        kill_crystal(&mut s);
+        assert_eq!(hero_of(s.state(), P1).health, health);
     }
 
     #[test]

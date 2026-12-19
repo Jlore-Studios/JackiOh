@@ -1,6 +1,8 @@
 //! SPEC §8.16 VG #87.1 Reforger (R81, R5865307, R5865930).
 //! A declared hand card (R81) `transform`s into a card of `shares_a_tag_query`'s pool (R5865307): at
-//! random, or by a Discover on the Radiant face, keeping its face and place (R5865930).
+//! random, or by a Discover on the Radiant face, keeping its face and place (R5865930). A card with no tags
+//! transforms, on either face, into a random card of the default pool, never its own definition (R8389008);
+//! `script_before_balance_vg_i` keeps the card left as it was for replays (R767000).
 
 use jackioh_engine::prelude::*;
 
@@ -22,27 +24,46 @@ fn reforge(card: &CardInstance, def_id: &str) -> Effect {
     transform(json_as(json!({ "instanceId": card.id, "defId": def_id, "radiant": card.radiant })))
 }
 
-fn base() -> Script {
+/// R8389008: a card with no tags, the default pool's random card (never its own definition).
+fn tagless_pool(state: &GameState, card: &CardInstance) -> Option<CatalogQueryArgs> {
+    shares_a_tag_query(state, card).is_none().then(|| CatalogQueryArgs {
+        exclude_def_id: Some(OneOrMany::One(card.def_id.clone())),
+        ..CatalogQueryArgs::default()
+    })
+}
+
+/// A random card of `args`' pool the chosen card transforms into.
+fn reforge_at_random(ctx: &mut EffectContext<'_>, card: &CardInstance, args: &CatalogQueryArgs) -> Vec<Effect> {
+    let pool = crate::query::query_whole(args);
+    let Some(pick) = pick_unique(&mut *ctx.sink.rng, &pool, &mut ctx.draw_tally) else {
+        return vec![];
+    };
+    vec![reforge(card, &pick.id)]
+}
+
+/// `tagless`: whether a card with no tags transforms into a random card (R8389008).
+fn base(tagless: bool) -> Script {
     Script {
         targets: targets(),
-        cry: Some(hook(|ctx| {
+        cry: Some(hook(move |ctx| {
             let Some(card) = chosen_in_hand(ctx) else {
                 return vec![];
             };
-            let Some(args) = shares_a_tag_query(ctx.state, &card) else {
-                return vec![];
+            let args = match shares_a_tag_query(ctx.state, &card) {
+                Some(args) => args,
+                None if tagless => match tagless_pool(ctx.state, &card) {
+                    Some(args) => args,
+                    None => return vec![],
+                },
+                None => return vec![],
             };
-            let pool = crate::query::query_whole(&args);
-            let Some(pick) = pick_unique(&mut *ctx.sink.rng, &pool, &mut ctx.draw_tally) else {
-                return vec![];
-            };
-            vec![reforge(&card, &pick.id)]
+            reforge_at_random(ctx, &card, &args)
         })),
         ..Script::default()
     }
 }
 
-fn radiant() -> Script {
+fn radiant(tagless: bool) -> Script {
     let mut resume: IndexMap<&'static str, Hook> = IndexMap::new();
     resume.insert(
         REFORGED,
@@ -61,12 +82,18 @@ fn radiant() -> Script {
     );
     Script {
         targets: targets(),
-        cry: Some(hook(|ctx| {
+        cry: Some(hook(move |ctx| {
             let Some(card) = chosen_in_hand(ctx) else {
                 return vec![];
             };
             let Some(args) = shares_a_tag_query(ctx.state, &card) else {
-                return vec![];
+                if !tagless {
+                    return vec![];
+                }
+                return match tagless_pool(ctx.state, &card) {
+                    Some(args) => reforge_at_random(ctx, &card, &args),
+                    None => vec![],
+                };
             };
             vec![discover_from_catalog(json_as(json!({
                 "step": REFORGED,
@@ -82,8 +109,16 @@ fn radiant() -> Script {
 
 pub fn script() -> CardScripts {
     CardScripts {
-        base: base(),
-        radiant: radiant(),
+        base: base(true),
+        radiant: radiant(true),
+    }
+}
+
+/// R767000: before Vainglorious Balance Changes I (issue #8389), a card with no tags was left as it was.
+pub fn script_before_balance_vg_i() -> CardScripts {
+    CardScripts {
+        base: base(false),
+        radiant: radiant(false),
     }
 }
 
@@ -135,11 +170,16 @@ mod tests {
     }
 
     #[test]
-    fn r5865307_a_card_with_no_tag_gets_nothing() {
-        let mut s = reforger(false, json!(SPELL), "reforge-none");
-        let targets = pick::targets(pick::card(&s, SPELL));
-        s.play(ID, targets);
-        assert_eq!(the_other(&s).def_id, SPELL);
+    fn r8389008_a_card_with_no_tag_transforms_into_a_random_card_on_either_face() {
+        for radiant in [false, true] {
+            let mut s = reforger(radiant, json!(SPELL), &format!("reforge-none-{radiant}"));
+            let targets = pick::targets(pick::card(&s, SPELL));
+            s.play(ID, targets);
+            assert!(s.state().pending.is_none(), "radiant {radiant}: no Discover without a tag");
+            let after = the_other(&s);
+            assert_ne!(after.def_id, SPELL, "radiant {radiant}: transformed");
+            assert!(!crate::card_def(&after.def_id).is_token(), "radiant {radiant}: {}", after.def_id);
+        }
     }
 
     #[test]

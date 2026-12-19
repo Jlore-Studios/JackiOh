@@ -162,6 +162,8 @@ function zoneOfCard(view: PlayerView, zone: Zone, instanceId: string): string {
  * (R201) and reduced motion makes it 0.
  */
 export const ROLLED_ENTRY_MS = 1_200;
+/** R8389003: how long an `optionTaken` reveal holds, long enough to read the option. */
+export const OPTION_TAKEN_MS = 900;
 
 /** Every duration is the BUILD M5-T4 table's; `animations.test.ts` pins them literally. */
 export const ANIMATIONS: { [K in GameEventType]: AnimationRow<K> } = {
@@ -979,6 +981,15 @@ export const ANIMATIONS: { [K in GameEventType]: AnimationRow<K> } = {
     durationMs: 0,
     testid: "hero-<side>",
     target: (e, view) => testid.hero(sideOf(view, e.player)),
+  },
+  // R8389003: a card names the option it took (Deal with the Devil's deal), chosen or rolled, in a reveal
+  // over the board on both seats (fx/option.ts), as Call to Chaos names what it rolled.
+  optionTaken: {
+    animation: "jk-banner",
+    durationMs: OPTION_TAKEN_MS,
+    testid: "turn-banner",
+    fx: { recipe: "option" },
+    target: () => testid.banner,
   },
   // R5865402: a luck-based roll kept less than its best; a marker.
   unlucky: {

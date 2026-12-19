@@ -28,14 +28,46 @@ export function blackHoleCount(view: PlayerView): string | null {
 
 export type ChainMark = "shared" | "split" | "both";
 
-/** Which damage chain the zone's Unit is in: shared, split, both, or none. */
-export function chainMarkOf(view: PlayerView, side: Side, row: Row, lane: number): ChainMark | null {
+type ChainEntry = { sharedChain?: number; splitChain?: number; auraChain?: "shared" | "split" | "spread" };
+
+function chainEntry(view: PlayerView, side: Side, row: Row, lane: number): ChainEntry | null {
+  if (lane < 1) return null;
   const seat = sideView(view, side);
   const entry = row === "units" ? seat.units[laneIndex(lane)] : seat.backrow[laneIndex(lane)];
-  const shared = (entry as { sharedChain?: number } | null | undefined)?.sharedChain;
-  const split = (entry as { splitChain?: number } | null | undefined)?.splitChain;
-  if (shared !== undefined && split !== undefined) return "both";
-  if (shared !== undefined) return "shared";
-  if (split !== undefined) return "split";
+  return (entry as ChainEntry | null | undefined) ?? null;
+}
+
+/** R3554007, R8389010: whether the entry is in a chain that shares a hit (stamped, or an enemy aura's). */
+function inShared(entry: ChainEntry): boolean {
+  return entry.sharedChain !== undefined || entry.auraChain === "shared" || entry.auraChain === "spread";
+}
+
+/** R3554007, R8389010: whether the entry is in a chain that splits a hit (stamped, or its own side's aura). */
+function inSplit(entry: ChainEntry): boolean {
+  return entry.splitChain !== undefined || entry.auraChain === "split";
+}
+
+/** Which damage chain the zone's Unit is in: shared, split, both, or none; an aura's (R8389010) included. */
+export function chainMarkOf(view: PlayerView, side: Side, row: Row, lane: number): ChainMark | null {
+  const entry = chainEntry(view, side, row, lane);
+  if (entry === null) return null;
+  const shared = inShared(entry);
+  const split = inSplit(entry);
+  if (shared && split) return "both";
+  if (shared) return "shared";
+  if (split) return "split";
   return null;
+}
+
+/**
+ * R8389010: whether the zone's Unit is chained to the one in the zone before it (lane - 1, same side and
+ * row): both in the same stamped chain, or both held by the same aura. `Zone.tsx` draws the link between.
+ */
+export function chainLinkOf(view: PlayerView, side: Side, row: Row, lane: number): boolean {
+  const here = chainEntry(view, side, row, lane);
+  const before = chainEntry(view, side, row, lane - 1);
+  if (here === null || before === null) return false;
+  if (here.sharedChain !== undefined && here.sharedChain === before.sharedChain) return true;
+  if (here.splitChain !== undefined && here.splitChain === before.splitChain) return true;
+  return here.auraChain !== undefined && here.auraChain === before.auraChain;
 }

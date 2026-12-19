@@ -64,12 +64,12 @@ mod tests {
     }
 
     #[test]
-    fn r5865000_base_your_units_have_crit_20() {
-        check(false, 20);
+    fn r5865000_base_your_units_have_crit_25() {
+        check(false, 25);
     }
 
     #[test]
-    fn r5865000_radiant_your_units_have_crit_50() {
-        check(true, 50);
+    fn r5865000_radiant_your_units_have_crit_60() {
+        check(true, 60);
     }
 }

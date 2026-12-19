@@ -9,17 +9,43 @@ use crate::query::{RollLock, roll_lock};
 
 pub const ID: &str = "vainglorious-163";
 
-fn roll_lock_face(lock: &'static RollLock, radiant: bool) -> Script {
+/// Where each summoned Loser's id is kept, for its Cry (R8389005).
+const LOSER_KEYS: [&str; 2] = ["rollLockLoser", "rollLockMobileLoser"];
+
+/// `cries`: whether each Loser summoned then has its Cry triggered (Roll Lock: Mid since issue #8389, R8389005).
+fn roll_lock_face(lock: &'static RollLock, radiant: bool, cries: bool) -> Script {
     Script {
         cry: Some(hook(move |_ctx| {
-            let summons = [lock.loser, lock.mobile_loser]
+            let mut effects: Vec<Effect> = [lock.loser, lock.mobile_loser]
                 .into_iter()
-                .map(|def_id| summon(json_as(json!({ "defId": def_id, "radiant": radiant }))));
-            let adds = lock
-                .units
-                .into_iter()
-                .map(|def_id| add_to_hand(json_as(json!({ "defId": def_id, "radiant": radiant }))));
-            summons.chain(adds).collect()
+                .zip(LOSER_KEYS)
+                .map(|(def_id, key)| {
+                    let mut args = json!({ "defId": def_id, "radiant": radiant });
+                    if cries {
+                        args["rememberAs"] = json!(key);
+                    }
+                    summon(json_as(args))
+                })
+                .collect();
+            if cries {
+                effects.extend(LOSER_KEYS.into_iter().map(|key| {
+                    for_each_card(ForEachCardArgs {
+                        cards: Arc::new(move |ctx: &mut EffectContext<'_>| {
+                            recalled(ctx, key)
+                                .and_then(|id| id.as_str().map(str::to_string))
+                                .into_iter()
+                                .collect()
+                        }),
+                        each: Arc::new(|id: &str| trigger_cry(json_as(json!({ "instanceId": id })))),
+                    })
+                }));
+            }
+            effects.extend(
+                lock.units
+                    .into_iter()
+                    .map(|def_id| add_to_hand(json_as(json!({ "defId": def_id, "radiant": radiant })))),
+            );
+            effects
         })),
         ..Script::default()
     }
@@ -29,8 +55,17 @@ fn roll_lock_face(lock: &'static RollLock, radiant: bool) -> Script {
 pub(crate) fn roll_lock_scripts(id: &str) -> CardScripts {
     let lock = roll_lock(id);
     CardScripts {
-        base: roll_lock_face(lock, false),
-        radiant: roll_lock_face(lock, true),
+        base: roll_lock_face(lock, false, false),
+        radiant: roll_lock_face(lock, true, false),
+    }
+}
+
+/// R8389005: the Roll Lock `id`'s two faces, each Loser's Cry triggered once it is summoned.
+pub(crate) fn roll_lock_scripts_with_cries(id: &str) -> CardScripts {
+    let lock = roll_lock(id);
+    CardScripts {
+        base: roll_lock_face(lock, false, true),
+        radiant: roll_lock_face(lock, true, true),
     }
 }
 
@@ -44,7 +79,7 @@ pub(crate) mod proof {
     use crate::query::roll_lock;
     use crate::testing::*;
 
-    fn cast(id: &str, radiant: bool, p1: Value) -> Scenario {
+    pub(crate) fn cast(id: &str, radiant: bool, p1: Value) -> Scenario {
         let mut side = merged(json!({ "library": filler(4), "mana": 10 }), p1);
         let mut hand = vec![card_spec(id, radiant), json!(FILLER)];
         hand.extend(side.get("hand").and_then(Value::as_array).cloned().unwrap_or_default());

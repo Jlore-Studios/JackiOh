@@ -1288,6 +1288,17 @@ pub enum GameEvent {
         #[cfg_attr(feature = "ts", ts(optional, type = "true"))]
         mighty: Option<bool>,
     },
+    /// R8389003: a named option of `instance_id`'s begins resolving (VG #190 Deal with the Devil's deal),
+    /// `random` when a roll took it, not a choice; a client cue the board's banner names.
+    OptionTaken {
+        player: PlayerId,
+        instance_id: String,
+        def_id: String,
+        option: String,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[cfg_attr(feature = "ts", ts(optional, type = "true"))]
+        random: Option<bool>,
+    },
     /// R5865402: an Unlucky outcome of `player`'s by `instance_id`, `count` so far; a client cue.
     Unlucky {
         player: PlayerId,
@@ -1490,6 +1501,7 @@ string_union! {
         BoardReplaced = "boardReplaced",
         Rolled = "rolled",
         HeroicOption = "heroicOption",
+        OptionTaken = "optionTaken",
         Unlucky = "unlucky",
         CritRolled = "critRolled",
         UnitMoved = "unitMoved",
@@ -1830,6 +1842,7 @@ impl GameEvent {
             GameEvent::Rolled { .. } => GameEventType::Rolled,
             GameEvent::HookResolving { .. } => GameEventType::HookResolving,
             GameEvent::HeroicOption { .. } => GameEventType::HeroicOption,
+            GameEvent::OptionTaken { .. } => GameEventType::OptionTaken,
             GameEvent::Unlucky { .. } => GameEventType::Unlucky,
             GameEvent::CritRolled { .. } => GameEventType::CritRolled,
             GameEvent::UnitMoved { .. } => GameEventType::UnitMoved,

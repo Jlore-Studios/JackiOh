@@ -595,6 +595,12 @@ pub fn why_cannot_attack_in(
     {
         return Err(EngineError::new("Rush cannot hit the hero on its summon turn"));
     }
+    // R8389001: the top a barring rotation uncovered may not attack a hero the turn it did.
+    if matches!(target, DamageTarget::Hero { .. })
+        && attacker.memory.get(crate::effects::NO_HERO_ATTACK_TURN_KEY) == Some(&Value::from(state.turn))
+    {
+        return Err(EngineError::new("it cannot attack a hero this turn"));
+    }
 
     // Step 3: an attackable Taunt must be the target, unless it Ignores Taunt (R3560007; given, R5865963).
     let ignores = crate::scripts::flags_of(state, attacker).ignores_taunt == Some(true)
@@ -1409,6 +1415,10 @@ pub fn declare_attack(
 
     // Step 4's first sentence (R44). R1202: Windfast's substitute declares nothing.
     spend_attack(sink.state, &attacker, false);
+    // R8389002: a ramp that ends on a hero spends every attack left once it attacks one.
+    if matches!(target, DamageTarget::Hero { .. }) {
+        spend_every_attack_on_hero(sink.state, &attacker);
+    }
     // R5865217: the first attack its side declares this turn takes its riders.
     crate::items::ride_first_attack(sink, &attacker);
 
@@ -1422,6 +1432,21 @@ pub fn declare_attack(
     }
 
     declare_instead(sink, &attacker, &target, None, false)
+}
+
+/// R8389002: `unit`'s attacks this turn all spent, if its ramp ends on a hero.
+fn spend_every_attack_on_hero(state: &mut GameState, unit: &CardInstance) {
+    let Some(live) = find_instance(state, &unit.id) else {
+        return;
+    };
+    if live.attack_ramp.and_then(|ramp| ramp.ends_on_hero) != Some(true) {
+        return;
+    }
+    let allowance = attacks_per_turn(state, live);
+    if let Some(live) = find_instance_mut(state, &unit.id) {
+        let spent = live.exertion.attacks.unwrap_or(1);
+        live.exertion.attacks = Some(spent.max(allowance));
+    }
 }
 
 /// §4.2 step 4: `unit` spends one attack (R44), declared or forced (R7167000: only while attacks are left,

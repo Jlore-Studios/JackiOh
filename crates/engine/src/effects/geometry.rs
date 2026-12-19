@@ -516,6 +516,8 @@ pub fn chain_units(args: ChainUnitsArgs) -> Effect {
             };
             match args.kind {
                 ChainKind::Shared => live.shared_chain = Some(next),
+                // R8389007: a spread chain is a shared chain whose id carries the spread bit.
+                ChainKind::Spread => live.shared_chain = Some(next | crate::geometry::SPREAD_CHAIN_BIT),
                 ChainKind::Split => live.split_chain = Some(next),
             }
         }

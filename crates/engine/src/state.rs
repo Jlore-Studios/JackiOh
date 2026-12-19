@@ -273,6 +273,10 @@ pub struct DelayedHit {
 pub struct AttackRamp {
     pub attacks: i32,
     pub percent: i32,
+    /// R8389002 (VG #69 Devastation Flail): an attack on a hero spends every attack left this turn.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub ends_on_hero: Option<bool>,
 }
 
 /// R5237001 (FvH #7, #8): "+N Attack and <keywords>" for one or two turns, held while `player` has started

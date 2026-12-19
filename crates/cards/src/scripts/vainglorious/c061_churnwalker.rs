@@ -1,19 +1,24 @@
-//! SPEC §8.16 VG #61 Churnwalker (R5865100, R5865211, R5865212, R3554007). Aura while it acts: a hit on one
-//! enemy Unit is dealt to each other too (Radiant: twice); a hit on a Unit on its side is split among them,
+//! SPEC §8.16 VG #61 Churnwalker (R5865100, R5865211, R5865212, R3554007, R8389007, R767000). Aura while it
+//! acts: a hit on one enemy Unit is dealt again (Radiant: twice over), split among every enemy Unit, the hit
+//! one included, rounded down (R8389007, `spreadsEnemies`); a hit on a Unit on its side is split among them,
 //! rounded down (Radiant: the Armored ones fed their Armor first, the rest split evenly).
+//! `script_before_balance_vg_i` keeps the echo to each other enemy (`chainsEnemies`, R5865211) for replays.
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "vainglorious-061";
 
-/// What a chained enemy takes, in hits: once, Radiant twice.
+/// What the chained enemies share, in hits: once, Radiant twice (before issue #8389: what each other takes).
 const ECHO: i32 = 1;
 const RADIANT_ECHO: i32 = 2;
 
-fn churn(radiant: bool) -> Script {
+/// `spread`: issue #8389's split of the hit among them all (R8389007), else the echo to each other.
+fn churn(radiant: bool, spread: bool) -> Script {
+    let times = if radiant { RADIANT_ECHO } else { ECHO };
     Script {
         static_flags: Some(StaticFlags {
-            chains_enemies: Some(if radiant { RADIANT_ECHO } else { ECHO }),
+            chains_enemies: (!spread).then_some(times),
+            spreads_enemies: spread.then_some(times),
             chains_allies: Some(if radiant {
                 AllySplit::ArmorFirst
             } else {
@@ -27,8 +32,16 @@ fn churn(radiant: bool) -> Script {
 
 pub fn script() -> CardScripts {
     CardScripts {
-        base: churn(false),
-        radiant: churn(true),
+        base: churn(false, true),
+        radiant: churn(true, true),
+    }
+}
+
+/// R767000: before Vainglorious Balance Changes I (issue #8389), each other enemy took the hit again.
+pub fn script_before_balance_vg_i() -> CardScripts {
+    CardScripts {
+        base: churn(false, false),
+        radiant: churn(true, false),
     }
 }
 
@@ -78,19 +91,30 @@ mod tests {
     }
 
     #[test]
-    fn base_a_hit_on_one_enemy_is_dealt_to_every_other_enemy() {
+    fn r8389007_base_a_hit_on_one_enemy_is_dealt_again_split_among_them_all() {
+        // 3 on the first, then 3 more split three ways: 1 each, the first's included.
         let mut s = board(false, json!([]), json!([BIG, BIG, BIG]));
         let first = s.unit_at(P2, 1).id;
         hit(&mut s, first.as_str(), 3);
-        assert_eq!([1, 2, 3].map(|lane| damage_at(&s, P2, lane)), [3, 3, 3]);
+        assert_eq!([1, 2, 3].map(|lane| damage_at(&s, P2, lane)), [4, 1, 1]);
     }
 
     #[test]
-    fn radiant_every_other_enemy_takes_twice_the_hit() {
+    fn r8389007_radiant_twice_the_hit_is_split_among_them_all() {
+        // 3 on the middle one, then 6 split three ways: 2 each.
         let mut s = board(true, json!([]), json!([BIG, BIG, BIG]));
         let middle = s.unit_at(P2, 2).id;
         hit(&mut s, middle.as_str(), 3);
-        assert_eq!([1, 2, 3].map(|lane| damage_at(&s, P2, lane)), [6, 3, 6]);
+        assert_eq!([1, 2, 3].map(|lane| damage_at(&s, P2, lane)), [2, 5, 2]);
+    }
+
+    #[test]
+    fn r8389007_the_split_rounds_down() {
+        // 4 on the first, then 4 split three ways: 1 each, rounded down.
+        let mut s = board(false, json!([]), json!([BIG, BIG, BIG]));
+        let first = s.unit_at(P2, 1).id;
+        hit(&mut s, first.as_str(), 4);
+        assert_eq!([1, 2, 3].map(|lane| damage_at(&s, P2, lane)), [5, 1, 1]);
     }
 
     #[test]

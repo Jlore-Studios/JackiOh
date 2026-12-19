@@ -2840,6 +2840,56 @@ pub static KEPT_SCRIPTS: &[KeptScript] = &[
         crate::scripts::stinkyscape::c142_jade_launcher::ID,
         "fragment:stinkyscape-balance-changes-v",
         crate::scripts::stinkyscape::c142_jade_launcher::script_before_balance_v,
+    ), // #8389 (R8389000 to R8389010): Vainglorious Balance Changes I.
+    (
+        crate::scripts::stinkyscape::c130_jlockeeds_starship_retrofitting_program::ID,
+        "fragment:vainglorious-balance-changes-i",
+        crate::scripts::stinkyscape::c130_jlockeeds_starship_retrofitting_program::script_before_balance_vg_i,
+    ),
+    (
+        crate::scripts::stinkyscape_plus::c007_churnwalker::ID,
+        "fragment:vainglorious-balance-changes-i",
+        crate::scripts::stinkyscape_plus::c007_churnwalker::script_before_balance_vg_i,
+    ),
+    (
+        crate::scripts::vainglorious::c061_churnwalker::ID,
+        "fragment:vainglorious-balance-changes-i",
+        crate::scripts::vainglorious::c061_churnwalker::script_before_balance_vg_i,
+    ),
+    (
+        crate::scripts::vainglorious::c069_yates::ID,
+        "fragment:vainglorious-balance-changes-i",
+        crate::scripts::vainglorious::c069_yates::script_before_balance_vg_i,
+    ),
+    (
+        crate::scripts::vainglorious::c087_1_reforger::ID,
+        "fragment:vainglorious-balance-changes-i",
+        crate::scripts::vainglorious::c087_1_reforger::script_before_balance_vg_i,
+    ),
+    (
+        crate::scripts::vainglorious::c161_ocean_tracenami::ID,
+        "fragment:vainglorious-balance-changes-i",
+        crate::scripts::vainglorious::c161_ocean_tracenami::script_before_balance_vg_i,
+    ),
+    (
+        crate::scripts::vainglorious::c162_joule::ID,
+        "fragment:vainglorious-balance-changes-i",
+        crate::scripts::vainglorious::c162_joule::script_before_balance_vg_i,
+    ),
+    (
+        crate::scripts::vainglorious::c165_roll_lock_mid::ID,
+        "fragment:vainglorious-balance-changes-i",
+        crate::scripts::vainglorious::c165_roll_lock_mid::script_before_balance_vg_i,
+    ),
+    (
+        crate::scripts::vainglorious::c190_deal_with_the_devil::ID,
+        "fragment:vainglorious-balance-changes-i",
+        crate::scripts::vainglorious::c190_deal_with_the_devil::script_before_balance_vg_i,
+    ),
+    (
+        crate::scripts::vainglorious::c191_vain_crystal::ID,
+        "fragment:vainglorious-balance-changes-i",
+        crate::scripts::vainglorious::c191_vain_crystal::script_before_balance_vg_i,
     ),
 ];
 

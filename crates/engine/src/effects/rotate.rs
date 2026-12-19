@@ -45,6 +45,10 @@ pub fn rotate(args: RotateArgs) -> Effect {
 pub const PILE_ROTOR_KEY: &str = "pileRotor";
 /// R5865992: that Activate's id.
 pub const ROTATE_PILE_ABILITY: &str = "rotatePile";
+/// R8389001: the memory key marking a rotor whose rotation bars the new top from attacking a hero that turn.
+pub const ROTOR_BARS_HERO_KEY: &str = "pileRotorBarsHero";
+/// R8389001: the memory key holding the turn a card may not attack a hero in.
+pub const NO_HERO_ATTACK_TURN_KEY: &str = "noHeroAttackTurn";
 
 /// `stackOnto`'s argument: the friendly Unit whose pile the running card tops.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
@@ -52,6 +56,9 @@ pub const ROTATE_PILE_ABILITY: &str = "rotatePile";
 #[serde(rename_all = "camelCase")]
 pub struct StackOntoArgs {
     pub target: super::targets::TargetSpec,
+    /// R8389001: each rotation bars the pile's new top from attacking a hero that turn.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub bars_hero: Option<bool>,
 }
 
 /// R5865991 (VG #69 Iron Mandate): the running Unit, alone in its unit zone, tops a friendly top Unit's pile
@@ -110,6 +117,10 @@ pub fn stack_onto(args: StackOntoArgs) -> Effect {
             for card in pile.iter_mut() {
                 card.memory
                     .insert(PILE_ROTOR_KEY.to_string(), serde_json::Value::Bool(true));
+                if args.bars_hero == Some(true) {
+                    card.memory
+                        .insert(ROTOR_BARS_HERO_KEY.to_string(), serde_json::Value::Bool(true));
+                }
             }
         }
         ctx.events.push(GameEvent::UnitMoved {
@@ -180,6 +191,7 @@ pub fn rotate_pile_step() -> crate::script::Hook {
         let next = crate::zones::slot_of(ctx.state, this)
             .map(|slot| crate::zones::zone_contents(ctx.state, slot))
             .and_then(|pile| pile.get(1).map(|card| card.id.clone()));
+        let bars_hero = this.memory.contains_key(ROTOR_BARS_HERO_KEY);
         let mut effects = vec![rotate_pile()];
         if let Some(next) = next {
             effects.push(super::buff::grant_keyword(super::buff::GrantKeywordArgs {
@@ -187,7 +199,21 @@ pub fn rotate_pile_step() -> crate::script::Hook {
                     .expect("an instance target"),
                 keyword: crate::wire::Keyword::Charge,
             }));
+            if bars_hero {
+                effects.push(bar_hero_this_turn(next));
+            }
         }
         effects
+    })
+}
+
+/// R8389001: `id` may not attack a hero this turn.
+fn bar_hero_this_turn(id: String) -> Effect {
+    Effect::new("barHeroThisTurn", move |ctx| {
+        let turn = ctx.state.turn;
+        if let Some(live) = crate::state::find_instance_mut(ctx.state, &id) {
+            live.memory
+                .insert(NO_HERO_ATTACK_TURN_KEY.to_string(), serde_json::Value::from(turn));
+        }
     })
 }

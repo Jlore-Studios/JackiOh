@@ -996,7 +996,32 @@ fn land(
         && let Some(chain) = live.shared_chain
     {
         let chained = chain_flags(flags);
-        for member in crate::geometry::chain_members(sink.state, chain, crate::geometry::ChainKind::Shared) {
+        // R8389007: a spread chain deals the hit again, split among every member, the hit one included.
+        if crate::geometry::is_spread_chain(chain) {
+            let members: Vec<CardInstance> =
+                crate::geometry::chain_members(sink.state, chain, crate::geometry::ChainKind::Spread)
+                    .into_iter()
+                    .filter(|member| {
+                        member.id == live.id
+                            || !crate::restrictions::spell_cannot_reach(sink.state, source, member)
+                    })
+                    .collect();
+            for (member, share) in crate::items::spread_shares(members, dealt) {
+                let hit = DamageArgs {
+                    source: source.cloned(),
+                    target: DamageTarget::Unit { instance: member },
+                    amount: share,
+                    flags: Some(chained),
+                };
+                land_hit(sink, &hit, share, redirects, caught);
+            }
+        }
+        let echoed = if crate::geometry::is_spread_chain(chain) {
+            Vec::new()
+        } else {
+            crate::geometry::chain_members(sink.state, chain, crate::geometry::ChainKind::Shared)
+        };
+        for member in echoed {
             if member.id == live.id || crate::restrictions::spell_cannot_reach(sink.state, source, &member) {
                 continue;
             }
@@ -1012,13 +1037,15 @@ fn land(
         }
     }
 
-    // R5865211: an enemy chain's echoes.
+    // R5865211: an enemy chain's echoes. R8389007: an enemy spread chain's shares, the hit Unit's included.
     if dealt > 0
         && flags.is_none_or(|flags| !flags.chain_hit)
         && let Some(live) = &unit
     {
         let chained = chain_flags(flags);
-        for (member, echo) in crate::items::enemy_echoes(sink.state, source, live, dealt) {
+        let mut owed = crate::items::enemy_echoes(sink.state, source, live, dealt);
+        owed.extend(crate::items::enemy_spreads(sink.state, source, live, dealt));
+        for (member, echo) in owed {
             let hit = DamageArgs {
                 source: source.cloned(),
                 target: DamageTarget::Unit { instance: member },

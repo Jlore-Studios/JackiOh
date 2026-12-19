@@ -21,7 +21,7 @@ use jackioh_engine::config::{
     OPENING_DRAW, PROMPT_CARD_OPTION_LIMIT, RANDOM_ATTACK_TARGET, REPLAY_CHECKPOINT_EVERY, REPLAY_PAGE_STEPS,
     ROLL_HEADS, ROLL_TAILS, SANDBOX_ARMOR_MAX, SANDBOX_DRAW_MAX, SANDBOX_HERO_HEALTH_MAX, SANDBOX_MANA_MAX,
     STARSHIP_NAMES, TRIBAL_TAGS, TURN_CAP_PLAYER_TURNS, TUTORIAL_BARRED_RARITIES, TUTORIAL_CARD_SET,
-    TUTORIAL_HUMAN, UNIT_ZONES, VERSIONS_SCHEME, VOTE_TALLY_SIZE,
+    TUTORIAL_HUMAN, UNIT_ZONES, VERSIONS_SCHEME, VOTE_TALLY_SIZE, WIDE_LANES,
 };
 use jackioh_engine::{FORMAT_TABLE, RULE_MADE_DEF_IDS, SHIPPED_SETS};
 use serde::Serialize;
@@ -199,6 +199,8 @@ fn engine_config_ts() -> String {
         constant("TUTORIAL_HUMAN", Some("Handicap"), &TUTORIAL_HUMAN),
         // R1843000: the votes in one turn that remove a player, which a vote's banner counts toward.
         constant("VOTE_TALLY_SIZE", None, &VOTE_TALLY_SIZE),
+        // R5865215, R8389009: the unit zones a wide Unit stands in, which the board draws it across.
+        constant("WIDE_LANES", None, &WIDE_LANES),
     ];
     constants.sort_by(|a, b| a.name.cmp(b.name));
 

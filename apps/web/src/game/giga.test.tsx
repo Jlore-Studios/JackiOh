@@ -226,3 +226,44 @@ describe("R5053000 a GIGA unit in Defense Position lies on its side across its f
     for (const cap of caps) expect(cap.selectors).toEqual(['.zone:where(:not([data-giga="anchor"])) .stat']);
   });
 });
+
+function wideOf(board: HTMLElement, side: "you" | "opponent", row: "units" | "backrow", lane: number): string | null {
+  const zone = board.querySelector(`[data-testid="${testid.zone(side, row, lane)}"]`);
+  if (zone === null) throw new Error(`no zone ${side} ${row} ${lane}`);
+  return zone.getAttribute("data-wide");
+}
+
+describe("R8389009 a wide Unit drawn across its three unit zones", () => {
+  it("R8389009 your wide Unit's zone is the anchor and the next two unit zones are covered", () => {
+    const board = renderBoard(
+      baseView({
+        you: { ...emptySide("p1"), units: [null, unit("p1", { wide: true }), null, null, null] },
+      }),
+    );
+    expect(wideOf(board, "you", "units", 1)).toBeNull();
+    expect(wideOf(board, "you", "units", 2)).toBe("anchor");
+    expect(wideOf(board, "you", "units", 3)).toBe("covered");
+    expect(wideOf(board, "you", "units", 4)).toBe("covered");
+    expect(wideOf(board, "you", "units", 5)).toBeNull();
+    expect(wideOf(board, "you", "backrow", 2)).toBeNull();
+    expect(wideOf(board, "you", "backrow", 3)).toBeNull();
+  });
+
+  it("R8389009 an enemy wide Unit covers its own side's zones alone", () => {
+    const board = renderBoard(
+      baseView({
+        opponent: { ...emptySide("p2"), units: [unit("p2", { wide: true }), null, null, null, null] },
+      }),
+    );
+    expect(wideOf(board, "opponent", "units", 1)).toBe("anchor");
+    expect(wideOf(board, "opponent", "units", 2)).toBe("covered");
+    expect(wideOf(board, "opponent", "units", 3)).toBe("covered");
+    expect(wideOf(board, "you", "units", 1)).toBeNull();
+  });
+
+  it("R8389009 the stylesheet spans the anchor's card over three zones and blanks the covered ones", () => {
+    const css = readSheet("src/game/board.css");
+    expect(css).toMatch(/\.zone\[data-wide="anchor"\] > \.card \{[^}]*width: calc\(300% \+ 2 \* var\(--gap\)\);/);
+    expect(css).toMatch(/\.zone\[data-wide="covered"\] \{[^}]*background: transparent;/);
+  });
+});

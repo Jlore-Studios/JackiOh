@@ -1,9 +1,11 @@
 //! SPEC §8.12 S+ #7 Blood Bonder (R1420, R3535000, R1, R5865030).
 //! The Cry's two modes are declared at play (R81), in printed order, and chain every Unit of the
-//! chosen side: `chain_units` shared for the enemy, split for its controller's (R3554007). Both faces
+//! chosen side: `chain_units` spread for the enemy since issue #8389 (the hit dealt again, split among them
+//! all, R8389007; shared before it), split for its controller's (R3554007). Both faces
 //! choose (SP5); Armor is catalog data. Tribute 1 (§6.3) is the static flag `play_choices.rs`
 //! validates, as #66 The Rock's: one of your Units, which the play's `tributes` names (R81, R90);
-//! `script_v0_6_12c` keeps the free play before it (R767000).
+//! `script_v0_6_12c` keeps the free play before it and `script_before_balance_vg_i` the shared enemy chain
+//! (R767000).
 
 use jackioh_engine::prelude::*;
 
@@ -14,8 +16,12 @@ const FRIENDLY: &str = "friendly";
 
 const TRIBUTE_COST: i32 = 1;
 
-/// Both faces; `tribute`: whether the play costs `TRIBUTE_COST`.
-fn blood_bonder(tribute: bool) -> Script {
+/// The enemy chain's kinds: shared (each other member takes the hit) until issue #8389, spread since (R8389007).
+const SHARED: &str = "shared";
+const SPREAD: &str = "spread";
+
+/// Both faces; `tribute`: whether the play costs `TRIBUTE_COST`; `enemy_kind`: the enemy chain's kind.
+fn blood_bonder(tribute: bool, enemy_kind: &'static str) -> Script {
     Script {
         static_flags: tribute.then(|| StaticFlags {
             tribute: Some(TRIBUTE_COST),
@@ -25,8 +31,8 @@ fn blood_bonder(tribute: bool) -> Script {
             kind: PromptKind::Mode,
             options: vec![ENEMY.to_string(), FRIENDLY.to_string()],
         }],
-        cry: Some(hook(|ctx| match ctx.modes.first().map(String::as_str) {
-            Some(ENEMY) => vec![chain_units(json_as(json!({ "side": "enemy", "kind": "shared" })))],
+        cry: Some(hook(move |ctx| match ctx.modes.first().map(String::as_str) {
+            Some(ENEMY) => vec![chain_units(json_as(json!({ "side": "enemy", "kind": enemy_kind })))],
             Some(FRIENDLY) => vec![chain_units(json_as(json!({ "side": "self", "kind": "split" })))],
             _ => Vec::new(),
         })),
@@ -36,16 +42,24 @@ fn blood_bonder(tribute: bool) -> Script {
 
 pub fn script() -> CardScripts {
     CardScripts {
-        base: blood_bonder(true),
-        radiant: blood_bonder(true),
+        base: blood_bonder(true, SPREAD),
+        radiant: blood_bonder(true, SPREAD),
+    }
+}
+
+/// R767000: before Vainglorious Balance Changes I (issue #8389), the enemy chain shared.
+pub fn script_before_balance_vg_i() -> CardScripts {
+    CardScripts {
+        base: blood_bonder(true, SHARED),
+        radiant: blood_bonder(true, SHARED),
     }
 }
 
 /// R767000: through v0.6.12c, no Tribute.
 pub fn script_v0_6_12c() -> CardScripts {
     CardScripts {
-        base: blood_bonder(false),
-        radiant: blood_bonder(false),
+        base: blood_bonder(false, SHARED),
+        radiant: blood_bonder(false, SHARED),
     }
 }
 
@@ -102,7 +116,7 @@ mod tests {
     }
 
     #[test]
-    fn the_enemy_choice_echoes_damage_to_every_chained_enemy() {
+    fn r8389007_the_enemy_choice_deals_the_hit_again_split_among_every_chained_enemy() {
         for radiant in [false, true] {
             let mut s = board(
                 "s007-enemy",
@@ -114,8 +128,9 @@ mod tests {
             s.play(ID, json!({ "zone": 2, "modes": [ENEMY], "tributes": [fodder] }));
             let (first, second) = (s.unit_at(P2, 1).id, s.unit_at(P2, 2).id);
             hit(&mut s, &first, 5);
-            assert_eq!(s.card(&first).damage, 5);
-            assert_eq!(s.card(&second).damage, 5, "the chained enemy takes it too");
+            // 5, then 5 more split between the two, rounded down: 2 each.
+            assert_eq!(s.card(&first).damage, 7);
+            assert_eq!(s.card(&second).damage, 2, "the chained enemy takes its share");
         }
     }
 

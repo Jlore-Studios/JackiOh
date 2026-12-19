@@ -118,6 +118,17 @@ impl BlackHole {
 pub enum ChainKind {
     Shared,
     Split,
+    /// R8389007: a shared chain whose hit is dealt again, split among its members (`SPREAD_CHAIN_BIT`).
+    Spread,
+}
+
+/// R8389007: the bit a spread chain's id carries in `shared_chain`, so its members are a shared chain's
+/// and the hit reads which kind it is from the id alone.
+pub const SPREAD_CHAIN_BIT: u32 = 1 << 31;
+
+/// R8389007: whether a `shared_chain` id is a spread chain's.
+pub fn is_spread_chain(id: u32) -> bool {
+    id & SPREAD_CHAIN_BIT != 0
 }
 
 /// R3554000: reads an `Option` only (perf budget).
@@ -204,7 +215,7 @@ pub fn chain_members(state: &GameState, id: u32, kind: ChainKind) -> Vec<CardIns
         .flat_map(|player| crate::zones::active_units_of(state, *player))
         .filter(|unit| !crate::slumber::is_slumbering(unit))
         .filter(|unit| match kind {
-            ChainKind::Shared => unit.shared_chain == Some(id),
+            ChainKind::Shared | ChainKind::Spread => unit.shared_chain == Some(id),
             ChainKind::Split => unit.split_chain == Some(id),
         })
         .cloned()

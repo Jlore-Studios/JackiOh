@@ -1,4 +1,5 @@
 //! SPEC §8.12 S+ #121.1 Toxopid Leg (R1420, R3535000, R5048000, R4154001, R783010, R767000).
+//! Its keywords are catalog data; issue #8389 took its Taunt.
 //! Flexible lets S+ #121 Toxopid's Cry stand it in a backrow zone (R5048000). Both faces are "Immune to
 //! Toxic", a static flag (`immuneToToxic`, R4154001): the Toxopid's own end-of-turn Toxic spares a Leg on its
 //! controller's opponent's side.
@@ -76,7 +77,8 @@ mod tests {
         for radiant in [false, true] {
             let s = leg_on(radiant, "s121-1-keywords");
             let leg = s.card(ID).clone();
-            assert!(unit_has(s.state(), &leg, KeywordKind::Taunt), "radiant {radiant}");
+            // Issue #8389: Vainglorious Balance Changes I took its Taunt.
+            assert!(!unit_has(s.state(), &leg, KeywordKind::Taunt), "radiant {radiant}");
             assert!(
                 unit_has(s.state(), &leg, KeywordKind::CantAttack),
                 "radiant {radiant}"

@@ -2,17 +2,23 @@
 //! The pool is the non-token Jlockeed cards but this one, from the shipped sets. The card is given
 //! Starship Piece as it reaches the hand (the `addRandomFromCatalog` keywords rider), kept until it leaves
 //! the field, so played as a Unit its death fuses a copy into a Dormant Starship; a Spell never dies, so
-//! fuses nothing. Radiant: Radiant and costs `discount` less, never below (0).
+//! fuses nothing. Radiant: Radiant and costs `discount` less, never below (0). Issue #8389 narrowed the pool
+//! to the Jlockeed Units; `script_before_balance_vg_i` keeps every Jlockeed card for replays (R767000).
 
 use jackioh_engine::prelude::*;
 
 pub const ID: &str = "stinkyscape-130";
 
-fn retrofit(radiant: bool) -> Script {
+fn retrofit(radiant: bool, units_only: bool) -> Script {
     Script {
         cry: Some(hook(move |ctx| {
+            let pool = if units_only {
+                crate::query::jlockeed_units()
+            } else {
+                crate::query::jlockeed_cards()
+            };
             let mut args = AddRandomFromCatalogArgs {
-                query: Some(crate::query::jlockeed_cards()),
+                query: Some(pool),
                 keywords: Some(vec![Keyword::StarshipPiece]),
                 ..AddRandomFromCatalogArgs::default()
             };
@@ -28,8 +34,16 @@ fn retrofit(radiant: bool) -> Script {
 
 pub fn script() -> CardScripts {
     CardScripts {
-        base: retrofit(false),
-        radiant: retrofit(true),
+        base: retrofit(false, true),
+        radiant: retrofit(true, true),
+    }
+}
+
+/// R767000: before Vainglorious Balance Changes I (issue #8389), any Jlockeed card.
+pub fn script_before_balance_vg_i() -> CardScripts {
+    CardScripts {
+        base: retrofit(false, false),
+        radiant: retrofit(true, false),
     }
 }
 
@@ -74,6 +88,8 @@ mod tests {
             assert!(crate::card_def(&card.def_id).tags.contains(&Tag::Jlockeed), "{}", card.def_id);
             assert_ne!(card.def_id, PROGRAM);
             assert!(!crate::card_def(&card.def_id).is_token());
+            // Issue #8389: a Jlockeed Unit, never a Spell or a Field Spell.
+            assert_eq!(crate::card_def(&card.def_id).type_, CardType::Unit, "{}", card.def_id);
             assert_eq!(card.granted_keywords, vec![Keyword::StarshipPiece], "{}", card.def_id);
             assert!(!card.radiant);
         }

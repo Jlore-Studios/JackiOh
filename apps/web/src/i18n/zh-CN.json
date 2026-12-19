@@ -2242,6 +2242,8 @@
   "Off: the music fades out when you switch to another tab or window, and back in when you return. Sound effects and voices stay quiet either way, except your own turn, prompt and mulligan countdown beats.": "关闭：切换到其他标签页或窗口时音乐淡出，回来时再淡入。无论如何，音效和语音都会保持静音，只有你自己的回合、提示和mulligan倒计时的提示音例外。",
   "No moves left": "无事可做",
   "Call to Chaos:": "混沌召唤：",
+  "Chosen:": "已选择：",
+  "Rolled:": "随机抽到：",
   "Turn cut short": "回合被提前结束",
   "Loop stopped": "循环已停止",
   "Bounce all units": "弹回所有单位",

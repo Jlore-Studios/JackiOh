@@ -194,6 +194,7 @@ const SAMPLES: { [K in GameEventType]: Extract<GameEvent, { type: K }> } = {
   // Issue #2783 (R2783000).
   hookResolving: { type: "hookResolving", sourceId: "c1", defId: "core-001", controller: "p1", hook: "cry" },
   heroicOption: { type: "heroicOption", player: "p1", instanceId: "c1", defId: "core-001", option: "one" },
+  optionTaken: { type: "optionTaken", player: "p1", instanceId: "c1", defId: "vainglorious-190", option: "Payday Loan" },
   unlucky: { type: "unlucky", player: "p1", instanceId: "c4", defId: "core-004", count: 1 },
   critRolled: { type: "critRolled", player: "p1", instanceId: "c4", defId: "core-004", crit: false },
   unitMoved: { type: "unitMoved", instanceId: "c4", player: "p1", row: "units", fromLane: 1, toLane: 2 },
@@ -369,6 +370,7 @@ const S4_RECIPES: Record<GameEventType, string | null> = {
   // Issue #2783 (R2783000): a marker; the hook's own events carry the effects.
   hookResolving: null,
   heroicOption: null,
+  optionTaken: "option",
   unlucky: null,
   critRolled: null,
   unitMoved: null,
@@ -521,6 +523,7 @@ const KEPT: Record<GameEventType, readonly [string, number, string]> = {
   rolled: ["jk-banner", 1200, "turn-banner"],
   hookResolving: ["jk-loss-pop", 0, "hero-<side>"],
   heroicOption: ["jk-loss-pop", 0, "hero-<side>"],
+  optionTaken: ["jk-banner", 900, "turn-banner"],
   unlucky: ["jk-loss-pop", 0, "hero-<side>"],
   critRolled: ["jk-loss-pop", 0, "hero-<side>"],
   unitMoved: ["jk-lane-slide", 400, "card-<instanceId>"],
