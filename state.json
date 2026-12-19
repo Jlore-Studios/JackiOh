@@ -56226,9 +56226,11 @@
         "by": "`claude` (strong)",
         "sha": "e4030c5bb2cbc125abd25cde7c5547545d9ced7f"
       },
+      "died": 0,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-18T21:28:03Z",
+      "forced": false,
       "handoff": {
         "at": "2026-12-19T00:53:48Z",
         "family": "claude",
@@ -56238,6 +56240,7 @@
         "reason": "built and checked; its own review run, on this subscription, reviews it next",
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md 2>/dev/null | head -50; git diff 1009cf2d610375ceefbeeb52c38912b5f697cba1...HEAD\"}\n- Bash: {\"command\": \"git status --short; ls e2e/cypress/e2e/ | grep zz; ls target/release/jackioh 2>&1; grep -rn \\\"5312\\\" crates/tools/src --include=*.rs -l | head\"}\n- Bash: {\"command\": \"(cargo jackioh comments check 2>&1 | tail -5); grep -n \\\"ceiling\\\\|CEILING\\\\|ppm\\\" crates/tools/src/comments.rs | head -20\", \"timeout\": 600000}\n- Bash: {\"command\": \"python3 - <<'EOF'\\nimport re\\ndef sub(path, old, new, count=1):\\n s=open(path).read()\\n assert old in s, (path, old[:40])\\n s=s.replace(old,new,count)\\n open(path,'w').write(s)\\n\\nfor p \u2026\n- Bash: {\"command\": \"pnpm exec vitest run --project web src/game/sideColumn.test.tsx 2>&1 | tail -8; pnpm exec eslint apps/web/src/game apps/web/src/together/WatchRoute.tsx e2e/cypress/e2e/63-board-chrome-ov\u2026\n- Bash: {\"command\": \"cat >> .bot-notes.md <<'EOF'\\n- pass 2 follow-up: comments check was the red gate; trimmed my added comments, `comments check` green, sideColumn test + eslint green. Only the report left\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: follow-up to #7948 from the after-merge spot-check\"} --> ## What this pull request does It answers the three findings from the after-merge spot-check of #7948. Findings 1 and 2 held and are fixed. Finding 3 does not hold, so I answered it with evidence \u2026"
       },
+      "interruptions": 0,
       "issue": 8289,
       "kind": "review",
       "live": "reviewing",
