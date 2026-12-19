@@ -56212,6 +56212,8 @@
     "8333": {
       "action": "review",
       "asks": [],
+      "ci_fixed_head": "e4030c5bb2cbc125abd25cde7c5547545d9ced7f",
+      "ci_fixes": 1,
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-18T21:28:03Z",
