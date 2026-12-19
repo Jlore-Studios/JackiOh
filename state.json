@@ -57224,6 +57224,8 @@
       }
     },
     "8403": {
+      "action": "review",
+      "asks": [],
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-19T16:00:02Z",
@@ -57237,8 +57239,11 @@
         "trail": "1 | grep -v \\\"Compiling\\\\|Running\\\\|Finished\\\" | tail -25\", \"timeout\": 18000\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8393; ./../../../../JackiOh/JackiOh/target/release/jackioh classify --base origin/main --claims; echo \\\"exit $?\\\"\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8393; /home/runner/work/JackiOh/JackiOh/target/release/jackioh classify --base origin/main --claims; echo \\\"exit $?\\\"\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8393; set -e; git worktree add -q /tmp/wt-classify-8393 -b wt/classify-8393 HEAD; git diff --binary > /tmp/p8393.diff; (cd /tmp/wt-classify-8393 && g\u2026\n- Bash: {\"command\": \"cd /tmp/wt-classify-8393 && /home/runner/work/JackiOh/JackiOh/target/release/jackioh classify --base origin/main --claims; echo \\\"exit $?\\\"\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8393; grep -n \\\"pub fn repo_root\\\" -A10 crates/tools/src/patches.rs | head -14; grep -n \\\"\\\\\\\"--base\\\\\\\"\\\\|\\\\\\\"--head\\\\\\\"\\\\|\\\\\\\"--claims\\\\\\\"\\\" crates\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8393; grep -n \\\"fn read_diff\\\" -A30 crates/tools/src/classify.rs | head -45\"}\n- Bash: {\"command\": \"cd /tmp/wt-classify-8393 && /home/runner/work/JackiOh/JackiOh/target/release/jackioh classify --base origin/main --claims --root /tmp/wt-classify-8393; echo \\\"exit $?\\\"\"}\n- Bash: {\"command\": \"cd /tmp/wt-classify-8393 && /home/runner/work/JackiOh/JackiOh/target/release/jackioh classify --base origin/main --root /tmp/wt-classify-8393; echo \\\"exit $?\\\"\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8393; git worktree add -q --detach /tmp/wt-base-8393 origin/main && cd /tmp/wt-base-8393 && (CARGO_TARGET_DIR=/tmp/base-target timeout 3000 cargo bui\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8393; echo \\\"- golden check OK; classify stage1: Cards micro, wording only + visual; building base jackioh at /tmp/base-target (worktree /tmp/wt-base\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8393; python3 - <<'EOF'\\np='.bot-notes.md'\\ns=open(p).read()\\ni=s.find('## State'); j=s.find('## Log')\\nnew='''## State\\n\\nBuilt (opus). All pieces i\u2026\n- Bash: {\"command\": \"sleep 115; tail -2 /tmp/basebuild.txt | cut -c1-120; grep -E \\\"FAILED|panicked|test result|cards exit\\\" /tmp/cards.txt | head\"}\n- Bash: {\"command\": \"sleep 118; tail -1 /tmp/basebuild.txt | cut -c1-120; grep -E \\\"FAILED|panicked|test result|cards exit\\\" /tmp/cards.txt | head\"}\n- Bash: {\"command\": \"sleep 118; tail -1 /tmp/basebuild.txt | cut -c1-120; grep -E \\\"FAILED|panicked|test result|cards exit\\\" /tmp/cards.txt | head\"}\n- Bash: {\"command\": \"sleep 118; tail -1 /tmp/basebuild.txt | cut -c1-120; grep -E \\\"FAILED|panicked|test result|cards exit\\\" /tmp/cards.txt | head; tail -1 /tmp/cards.txt | cut -c1-100\"}\n- Bash: {\"command\": \"sleep 118; tail -1 /tmp/basebuild.txt | cut -c1-120; grep -E \\\"FAILED|panicked|test result|cards exit\\\" /tmp/cards.txt | head; tail -1 /tmp/cards.txt | cut -c1-100\"}\n- Bash: {\"command\": \"cd /tmp/wt-classify-8393 && timeout 1500 /home/runner/work/JackiOh/JackiOh/target/release/jackioh classify --base origin/main --claims --root /tmp/wt-classify-8393 --parent-bin /tmp/base\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8393; sed -n 1,60p crates/tools/src/classify.rs | grep \\\"^//!\\\" | head -50\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8393; grep -n \\\"fn trace_digest\\\\|fn game_digest\\\\|view_hash\\\\|views\\\\b\\\\|\\\\\\\"v\\\\\\\"\\\" crates/tools/src/classify.rs | head -20; grep -n \\\"fn forced_tr\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8393; grep -n \\\"golden\\\\|diverge\\\" crates/tools/src/classify.rs | head -30\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8393; sed -n 770,800p crates/tools/src/classify.rs; sed -n 905,975p crates/tools/src/classify.rs\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8393; git log --oneline -300 --format=\\\"%h %s\\\" -- crates/engine/src/wire/view.rs | head -12\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8393; git show 493c9709a --stat | grep -i \\\"pending\\\\|fragment\\\" ; git show 493c9709a -- 'crates/cards/patches/pending/*' | head -60\"}\n- Bash: {\"command\": \"cd /tmp/wt-classify-8393 && timeout 1500 /home/runner/work/JackiOh/JackiOh/target/release/jackioh classify --base origin/main --claims --root /tmp/wt-classify-8393 --parent-bin /tmp/base\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8393; B=/home/runner/work/JackiOh/JackiOh/target/release/jackioh; timeout 600 $B golden record --seeds 1..6 --force vainglorious-073,stinkyscape-021 \u2026\n- Bash: {\"command\": \"cd /tmp/wt-base-8393 && timeout 600 /tmp/base-target/release/jackioh golden check --file /tmp/g8393.jsonl 2>&1 | grep -v \\\"^ \\\" | head -12\", \"timeout\": 700000}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8393; PLAYS=$(grep -o '\\\"[a-z0-9-]*\\\" plays differently' /tmp/classify.txt | cut -d'\\\"' -f2 | paste -sd, -); echo $PLAYS | tr ',' '\\\\n' | wc -l; time\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8393; f=crates/cards/patches/pending/a-spell-in-hand-shows-its-damage-raised-by-your-spell-damage.json; python3 -c \\\"\\nimport json;d=json.load(open('\u2026\n- Bash: {\"command\": \"grep -E \\\"FAILED|panicked|test result|cards exit\\\" /tmp/cards.txt | head\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8393; /home/runner/work/JackiOh/JackiOh/target/release/jackioh patches check 2>&1 | tail -2; git worktree remove --force /tmp/wt-classify-8393; git b\u2026\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8393; B=/home/runner/work/JackiOh/JackiOh/target/release/jackioh; $B comments check 2>&1 | tail -1; $B spec check 2>&1 | tail -1; $B catalog check 2>\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: a Spell in hand shows its damage numbers raised by your Spell Damage\"} --> ## What changed A Spell in your own hand now shows each damage number with your Spell Damage added. The engine works out the amount and the face model draws it, so the client doe\u2026"
       },
       "issue": 8393,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-19T18:56:44Z",
         "from_run": "50508189953",
         "gates": [
           {
@@ -57357,7 +57362,11 @@
         "source": "build",
         "until": "2026-12-19T19:25:24Z"
       },
+      "pending_request": false,
+      "provider": "claude-7",
       "queued_at": "2026-12-19T18:55:24Z",
+      "run_id": "pending:1c77e441-1797706570",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17324991768,
@@ -57375,6 +57384,9 @@
         "provider": "claude-7",
         "run": "50508189953"
       },
+      "started_at": "2026-12-19T18:56:44Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -57388,9 +57400,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-19T18:44:24Z",
+    "at": "2026-12-19T18:56:44Z",
     "url": "",
-    "what": "revise #8372 on claude-3"
+    "what": "review #8403 on claude-7"
   },
   "last_sweep": {
     "at": "2026-12-19T18:47:20Z",
