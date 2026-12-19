@@ -45187,58 +45187,15 @@
     },
     "8005": {
       "action": "build",
+      "archived": {
+        "at": "2026-12-19T15:04:24Z",
+        "branch": "",
+        "head": "",
+        "pr": null,
+        "why": "@MaxGoetzmann chose option 1 for #8005: record the 50-row table on the issue and close it with no patch. The review found nothing to change, so there is no pull request. I hold no GitHub credential, so I cannot post a comment or close an issue. A person needs to do two things. (1) Post the table from this report as a comment on #8005. In it, 'ok' stands for the cells the table below lists as ok in the Flavour, Voice and zh columns, and the Printed text column lists the differences between the \u00a78.16 rows and the complete list. (2) Close #8005 with no patch and mark the range 136\u2013180 done in the P1 tracker (#7756). The printed-text differences are for a separate card-change issue if anyone wants them acted on."
+      },
       "asks": [],
-      "decision": {
-        "answer": "1",
-        "answer_url": "https://github.com/Jlore-Studios/JackiOh/issues/8005#issuecomment-7869102542",
-        "answered_at": "2026-12-19T14:54:29Z",
-        "answered_by": "MaxGoetzmann",
-        "asked_at": "2026-12-19T03:19:41Z",
-        "assigned": [
-          "jgoetzmann",
-          "MaxGoetzmann"
-        ],
-        "default": 1,
-        "hours": 24,
-        "kind": "build",
-        "model": "sonnet",
-        "options": [
-          {
-            "change": "Record the 50-row table (all 'ok' for flavour, voice and zh, plus the printed-text differences) as a comment on #8005 and close the issue with no patch.",
-            "tradeoff": "It is honest and adds no churn. The range then has no pull request, so the P1 tracker (#7756) needs the issue marked done by hand."
-          },
-          {
-            "change": "Have the bot make small polish edits to some flavour or voice lines so a pull request exists.",
-            "tradeoff": "It gives the tracker a merged pull request. It also rewrites lines that already meet the contract, and a changed voice line leaves a stale rendered .m4a until the next gen:voice run."
-          },
-          {
-            "change": "Reopen the review with a narrower brief, for example only the 25 or so printed-text differences, as a separate card-change issue.",
-            "tradeoff": "It acts on the real findings, which are the places where the \u00a78.16 rows read differently from the complete list. It needs a decision on which source is right, and that is a card change, not a words change."
-          }
-        ],
-        "problem": "The reviewer's one finding is that the branch has no change from main. That is true, and it is the result of the review, not a missed step. I checked all 50 entries from vainglorious-136 to vainglorious-180-4 (there is no -175) in crates/cards/card-text.yaml against ADDING_CARDS rows 6, 7 and 11, the complete list, the \u00a78.16 rows and catalog.json. I found nothing to fix.\n\nFlavour: every line is at most 120 characters and none repeats another card's line. Number words such as 'six' and genre words such as 'lane' appear in many flavour lines already shipped in the file, and none of the 50 lines uses a word the voice rules ban. Voice: each card has exactly the hooks card-audio.json5 gives it, and every line is four words or fewer, in the allowed characters. zh: every face keeps exactly its English face's {key}s and line breaks, the card and hero names match chinese.json, the terms follow the file's other Vainglorious entries, and each Radiant face says what its English Radiant face says. The tests that cover this passed in the earlier run (cards flavour and chinese, export_card_text, and the web writing, voice-lines and i18n tests). I did not re-run them in this pass.\n\nEvery edit I could still make would be a change for its own sake, which the task's scope and rule 6 rule out. An empty diff cannot become a pull request, so a person has to say what happens to the issue.",
-        "provider": "claude-3",
-        "question": "How should #8005 be closed out, given that the review found nothing to change?",
-        "why": "the review is clean, and an empty or invented diff would only add churn"
-      },
       "died": 0,
-      "failures": 0,
-      "file_wait": {
-        "behind": [
-          8243
-        ],
-        "building": [],
-        "ends": "2026-12-18T11:18:57Z",
-        "lifted": true,
-        "lifted_at": "2026-12-18T11:19:43Z",
-        "paths": [
-          "crates/cards/card-text.yaml",
-          "apps/web/src/audio/voice-text.json"
-        ],
-        "since": "2026-12-18T09:18:57Z",
-        "why": "it waited 120 minutes behind #8243, the most an item waits for files it shares (`hold_minutes`), so it is built anyway"
-      },
-      "forced": false,
       "handoff": {
         "at": "2026-12-19T03:18:43Z",
         "family": "claude",
@@ -45249,42 +45206,19 @@
         "trail": "- Bash: {\"command\": \"cat .bot-notes.md 2>/dev/null | head -50; git log --oneline -3; grep -n \\\"^vainglorious-1[3-8][0-9]\\\\(-[0-9]\\\\)\\\\?:\\\" crates/cards/card-text.yaml | head -60\"}\n- Bash: {\"command\": \"sed -n 14688,14950p crates/cards/card-text.yaml\"}\n- Bash: {\"command\": \"sed -n 14950,15140p crates/cards/card-text.yaml\"}\n- Bash: {\"command\": \"cat spec/rulings/R0660.md | head -40; grep -n \\\"six\\\\|Six\\\" crates/cards/card-text.yaml | grep flavour | head -20\"}\n- Bash: {\"command\": \"cd crates/cards; python3 - <<'E'\\nimport json\\nc=json.load(open('catalog.json'))\\ncs=c if isinstance(c,list) else c.get('cards',c)\\nfor i in ['vainglorious-138','vainglorious-140','vaing\u2026\n- tool error: Exit code 1 Traceback (most recent call last): File \"<stdin>\", line 6, in <module> AttributeError: 'str' object has no attribute 'get'\n- Bash: {\"command\": \"cd crates/cards; grep -n -A12 '\\\"vainglorious-138\\\"' catalog.json | grep -i \\\"text\\\\|id\\\" | head; git -C ../.. status --short | head\"}\n- Bash: {\"command\": \"cd /home/runner/work/_temp/work/item-8005 && printf -- '- Pass 2 (review fix): re-read all 50 entries again; still no defect; tree clean. Reporting blocked for disposition.\\\\n' >> .bot-n\u2026\n- said: <!-- bot: {\"status\": \"blocked\", \"problem\": \"The reviewer's one finding is that the branch has no change from main. That is true, and it is the result of the review, not a missed step. I checked all 50 entries from vainglorious-136 to vainglorious-180-4 (there is no -175) in crates/cards/card-text.y\u2026"
       },
       "interruptions": 0,
-      "kind": "build",
       "last_findings": [],
       "live": "building",
-      "owner": "claude-7",
-      "owner_since": "2026-12-19T14:56:53Z",
-      "owner_why": "handed off from `claude-3`: `claude-3` is busy: its lanes are all taken",
-      "pending_request": false,
+      "owner": "",
       "planned_at": "2026-12-18T09:12:14Z",
       "planned_by": "`claude-7` (claude, `sonnet`, medium)",
       "planned_by_id": "claude-7",
       "planned_model": "sonnet",
       "planned_tier": "medium",
       "provider": "claude-7",
-      "question": "How should #8005 be closed out, given that the review found nothing to change?",
-      "queued_at": "2026-12-19T14:54:29Z",
+      "question": "@MaxGoetzmann chose option 1 for #8005: record the 50-row table on the issue and close it with no patch. The review found nothing to change, so there is no pull request. I hold no GitHub credential, so I cannot post a comment or close an issue. A person needs to do two things. (1) Post the table from this report as a comment on #8005. In it, 'ok' stands for the cells the table below lists as ok in the Flavour, Voice and zh columns, and the Printed text column lists the differences between the \u00a78.16 rows and the complete list. (2) Close #8005 with no patch and mark the range 136\u2013180 done in the P1 tracker (#7756). The printed-text differences are for a separate card-change issue if anyone wants them acted on.",
       "run_id": "50501772912",
       "runs_on": "ubuntu-latest",
-      "session": {
-        "action": "build",
-        "artifact": 17288277202,
-        "artifact_bytes": 103933,
-        "artifact_name": "work",
-        "at": "2026-12-19T03:19:51Z",
-        "bytes": 128176,
-        "cwd": "/home/runner/work/_temp/work/item-8005",
-        "ended": "blocked: the builder needs a person to decide something",
-        "head": "5cc893aa63c54d632af247cdee27029061b9e1af",
-        "id": "21c60c09-5127-4e4b-93af-421cdf6d99f5",
-        "kind": "build",
-        "model": "sonnet",
-        "project": "-home-runner-work--temp-work-item-8005",
-        "provider": "claude-3",
-        "run": "50434859726"
-      },
       "started_at": "2026-12-19T14:56:53Z",
-      "stop_requested": false,
       "taken_asks": []
     },
     "8006": {
