@@ -4,15 +4,15 @@
 //! it names, any other permanent of yours, backrow too (R41). The validator owns the cost; the choice rides
 //! in the play action (R81). `tb-` fixtures above index 1550 (BUILD §0); the Sheep is `T-sheep`.
 
-use jackioh_engine::effects::{damage, sacrifice};
+use jackioh_engine::effects::{damage, draw as draw_effect, lose_health, sacrifice};
 use jackioh_engine::play_choices::equip_onto_at;
 use jackioh_engine::testkit::PlayerId::{P1, P2};
 use jackioh_engine::testkit::*;
 
 use crate::rules::fixtures::combat::plain;
 use crate::rules::fixtures::harness::{
-    act, act_result, both, events_of_type, ids, in_hand, live, matches_object, new_game, put_at, sink_for,
-    slot, spread,
+    act, act_result, both, events_of_type, ids, in_hand, live, matches_object, new_game, put_at, set_library,
+    sink_for, slot, spread,
 };
 
 fn def(name: &str, type_: &str, index: i32, extra: Value) -> CardDef {
@@ -122,8 +122,31 @@ fn lender() -> CardDef {
     unit("lender", 2, 2, 1562, json!({ "cost": 1 }))
 }
 
+/// Tribute 1 on an Embiggen price: its play stamps the card Embiggened before the tribute is paid (R5865400).
+fn embiggened_tribute() -> CardDef {
+    unit(
+        "embiggened-tribute",
+        6,
+        6,
+        1563,
+        json!({ "cost": { "base": 3, "embiggen": 4 } }),
+    )
+}
+
+/// A Death hook that draws, so a tribute's death casts what comes up (R58).
+fn death_drawer() -> CardDef {
+    unit("death-drawer", 2, 2, 1564, json!({}))
+}
+/// A Spell cast on draw whose Cry costs its caster the game.
+fn doom() -> CardDef {
+    def("doom", "Spell", 1565, json!({}))
+}
+
 fn defs() -> Vec<CardDef> {
     vec![
+        death_drawer(),
+        doom(),
+        embiggened_tribute(),
         sheep(),
         worthy(),
         tribute_one(),
@@ -181,6 +204,30 @@ fn scripts() -> IndexMap<String, CardScripts> {
         tribute_one().id,
         both(Script {
             static_flags: flags(json!({ "tribute": 1 })),
+            ..Script::default()
+        }),
+    );
+    scripts.insert(
+        embiggened_tribute().id,
+        both(Script {
+            static_flags: flags(json!({ "tribute": 1 })),
+            ..Script::default()
+        }),
+    );
+    scripts.insert(
+        death_drawer().id,
+        both(Script {
+            death: Some(hook(|_ctx| vec![draw_effect(json_as(json!({ "count": 1 })))])),
+            ..Script::default()
+        }),
+    );
+    scripts.insert(
+        doom().id,
+        both(Script {
+            static_flags: flags(json!({ "castOnDraw": true })),
+            cry: Some(hook(|_ctx| {
+                vec![lose_health(json_as(json!({ "player": "self", "amount": 99 })))]
+            })),
             ..Script::default()
         }),
     );
@@ -538,6 +585,34 @@ mod r81_tribute_as_an_additional_cost_of_a_play_6_3_3_2 {
         );
         // "Counts as a death": the Death hook ran.
         assert_eq!(played.state.players.p2.hero.health, HERO_HEALTH - 3);
+    }
+
+    #[test]
+    fn r78_a_game_ended_by_a_tributes_death_leaves_the_played_card_in_hand_unstamped() {
+        // The Tribute's Death hook draws a Spell cast on draw whose Cry ends the game, before the play
+        // reaches the field: the card stays in p1's hand, where no Embiggened stamp may remain (R78).
+        let mut state = playing("tribute-game-over");
+        let food = put_at(&mut state, &death_drawer().id, slot(P1, Row::Units, 1));
+        let card = hand_card(&mut state, &embiggened_tribute().id, P1);
+        set_library(&mut state, P1, &[doom().id]);
+        let played = act_result(
+            &state,
+            json!({ "type": "play", "instanceId": card.id, "playerId": "p1", "zone": { "row": "units", "lane": 2 }, "embiggen": true, "tributes": [food.id] }),
+        );
+        assert_eq!(played.error, None);
+        assert!(
+            played.state.result.is_some(),
+            "the cast Spell's Cry ended the game"
+        );
+        let held = played
+            .state
+            .players
+            .p1
+            .hand
+            .iter()
+            .find(|held| held.id == card.id)
+            .expect("the card is still in hand");
+        assert_eq!(held.embiggened, None);
     }
 
     #[test]

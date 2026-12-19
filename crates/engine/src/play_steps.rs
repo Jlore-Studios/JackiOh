@@ -3207,6 +3207,7 @@ fn drive_steps(sink: &mut EngineSink<'_>, run: &mut PlayRun) -> bool {
         (step.run)(sink, run);
 
         if sink.state.result.is_some() {
+            abandon_stamp(sink, run);
             return true;
         }
         if sink.state.pending.is_some() {
@@ -3219,6 +3220,16 @@ fn drive_steps(sink: &mut EngineSink<'_>, run: &mut PlayRun) -> bool {
     }
 
     true
+}
+
+/// R78: a game that ends mid-play (a Tribute's deaths, a draw's cast) leaves the card in its hand, so the
+/// Embiggened stamp its play began with comes off, as every zone move takes it off.
+fn abandon_stamp(sink: &mut EngineSink<'_>, run: &PlayRun) {
+    if let Some(card) = find_instance_mut(sink.state, &run.instance_id)
+        && card.zone == (Zone::Hand { player: run.player })
+    {
+        card.embiggened = None;
+    }
 }
 
 /// File an answered selection in the awaited bucket (§10.5 step 6).
