@@ -326,6 +326,22 @@ export const CARDS = [
     // Ground frozen fast: the reed stuck on its note, never let go.
     tune: { tonic: "Db", mode: "harmonic", bpm: 112, prog: PROG.harmonic, melody: [[0, 1], [0, 1], [1, 0.5], [0, 0.5], [-1, 1], [3, 1.5], [2, 0.5], [1, 1], [0, 1]] },
   },
+  // ---- Vainglorious (#8014) ----
+  {
+    card: "vainglorious-081", family: "cosmos", name: "The Mimicked Otherworld", set: "Vainglorious", type: "Spell", tags: ["Otherworldly"], rarity: "Mythic",
+    // A being drawn out of another world: an octave leap, then down by thirds.
+    tune: { tonic: "F", mode: "minor", bpm: 104, prog: PROG.minor, melody: [[0, 1.5], [7, 0.5], [4, 1], [3, 1], [5, 1], [2, 1], [0, 2]] },
+  },
+  {
+    card: "vainglorious-082", family: "heist", name: "DC Glitch", set: "Vainglorious", type: "Spell", tags: [], rarity: "Legendary",
+    // An exploit in the connection: the trumpet tiptoes, skips twice, lands.
+    tune: { tonic: "E", mode: "minor", bpm: 113, prog: PROG.minor, melody: [[0, 0.5], [2, 0.5], [0, 0.5], [2, 0.5], [4, 1], [3, 0.5], [1, 0.5], [0, 1], [-1, 1], [0, 2]] },
+  },
+  {
+    card: "vainglorious-095", family: "workshop", name: "Craft an Item", set: "Vainglorious", type: "Spell", tags: [], rarity: "Mythic",
+    // Crafting at the bench (R5835002): a hammered figure, a lift, the finished piece.
+    tune: { tonic: "Eb", mode: "lydian", bpm: 122, prog: PROG.lydian, melody: [[0, 0.5], [4, 0.5], [2, 0.5], [4, 0.5], [7, 1], [5, 1], [4, 0.5], [2, 0.5], [0, 3]] },
+  },
   // #8015
   {
     card: "vainglorious-098", family: "racket", name: "ICE", set: "Vainglorious", type: "Spell", tags: [], rarity: "Legendary",
@@ -351,5 +367,16 @@ export const CARDS = [
     card: "vainglorious-159", family: "cosmos", name: "Mythic Trace", set: "Vainglorious", type: "Spell", tags: ["Trace"], rarity: "Mythic",
     // As Legendary Trace, climbing to the octave.
     tune: { tonic: "Gb", mode: "harmonic", bpm: 100, prog: PROG.harmonic, melody: [[0, 1], [2, 0.5], [4, 0.5], [7, 1], [6, 0.5], [4, 0.5], [3, 0.5], [2, 0.5], [1, 0.5], [-1, 0.5], [0, 2]] },
+  },
+  // ---- #8016 Spells ----
+  {
+    card: "vainglorious-191-1", family: "cosmos", name: "Rupture Cascade", set: "Vainglorious", type: "Spell", tags: ["Token"], rarity: "Legendary",
+    // A rupture across the enemy board, fired from the dark: the void.
+    tune: { tonic: "Eb", mode: "minor", bpm: 110, prog: PROG.minor, melody: [...VOID.edge, ...VOID_AFTER.e] },
+  },
+  {
+    card: "vainglorious-191-2", family: "cosmos", name: "Halcyon Missiles", set: "Vainglorious", type: "Spell", tags: ["Token"], rarity: "Legendary",
+    // Missiles striking random enemies: the void firing first.
+    tune: { tonic: "A", mode: "harmonic", bpm: 118, prog: PROG.harmonic, melody: [...VOID.fire, ...VOID_AFTER.f] },
   },
 ];

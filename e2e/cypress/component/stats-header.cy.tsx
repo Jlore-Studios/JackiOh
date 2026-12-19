@@ -209,6 +209,8 @@ const PHONES = [
 const TABS_TOP_MAX_RATIO = 0.4;
 /** `--space-9`, the room the tab rows' fade takes at their end. */
 const FADE_PX = 24;
+/** How much narrower than its tabs the view row is made, so they scroll however many fit the phone. */
+const TABS_SQUEEZE = 0.6;
 /** The tallest the desktop header's row is (Back's line). */
 const DESKTOP_NAV_MAX_PX = 44;
 
@@ -336,6 +338,11 @@ describe("R5974000 /stats' top on a phone", () => {
       });
 
       it("R5974000 the view tabs fade where they scroll on, and the last one clears the fade", () => {
+        // #8265 took the Tokens tab away, so the four views now fit a 390 px phone exactly; a narrower row
+        // keeps them scrolling, as a longer translation or a fifth view would, so the fade is still proved.
+        cy.get(".stats-tabs").then(($tabs) => {
+          $tabs[0]!.style.maxWidth = `${String(Math.floor($tabs[0]!.scrollWidth * TABS_SQUEEZE))}px`;
+        });
         cy.get(".stats-tabs").should(() => {
           const tabs = first(".stats-tabs");
           expect(tabs.scrollWidth, "the tabs overflow").to.be.greaterThan(tabs.clientWidth);
