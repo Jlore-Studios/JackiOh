@@ -56369,7 +56369,7 @@
       "taken_asks": []
     },
     "8346": {
-      "action": "review",
+      "action": "revise",
       "asks": [],
       "audit_tier": "",
       "ci_early": true,
@@ -56396,19 +56396,11 @@
       "failures": 0,
       "feedback_since": "2026-12-19T03:07:57Z",
       "forced": false,
-      "hold": {
-        "ends": "2026-12-19T08:29:13Z",
-        "lifted": "2026-12-19T07:30:42Z",
-        "owner": "claude-1",
-        "since": "2026-12-19T06:29:13Z",
-        "until": "2026-12-19T07:30:00Z",
-        "why": "5-hour usage is 97%, too close to its 100% cap to start a long run (it starts under 95%)"
-      },
       "interruptions": 0,
       "issue": 8230,
       "kind": "revise",
       "last_findings": [],
-      "live": "reviewing",
+      "live": "fixing-ci",
       "merge_owner": "claude-1",
       "pending_request": false,
       "provider": "claude-1",
@@ -56418,7 +56410,7 @@
       "review_floor": "",
       "review_notes": "",
       "round_tier": "strong",
-      "run_id": "50442983856",
+      "run_id": "pending:1255b52d-1797665461",
       "runs_on": "ubuntu-latest",
       "session": {
         "action": "review",
@@ -56438,7 +56430,7 @@
         "run": "50442983856"
       },
       "source": "ci",
-      "started_at": "2026-12-19T04:23:24Z",
+      "started_at": "2026-12-19T07:31:34Z",
       "stop_requested": false,
       "taken_asks": [],
       "verdict_rounds": 2,
@@ -56717,9 +56709,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-19T07:10:39Z",
+    "at": "2026-12-19T07:31:34Z",
     "url": "",
-    "what": "review #8308 on claude-4"
+    "what": "revise #8346 on claude-1"
   },
   "last_sweep": {
     "at": "2026-12-19T07:23:53Z",
