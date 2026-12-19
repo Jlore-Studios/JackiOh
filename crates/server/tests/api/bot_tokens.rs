@@ -270,3 +270,37 @@ async fn a_revoke_is_harmless_twice_and_404_for_another_accounts_token() {
     let list = api_expect(200, &app, "GET", "/api/account/bots", &owner.token, Value::Null).await;
     assert!(list["bots"][0]["revokedAt"].is_i64(), "{list}");
 }
+
+// R7863000: a person reads one of their own tokens' health through their session: its standing as the
+// token's own `GET /api/bot/v1/standing` answers it, its qualifier progress and its arena rating. Another
+// account's token, and a token itself, are refused.
+#[tokio::test]
+async fn r7863000_a_person_reads_their_tokens_standing_qualifier_and_arena_rating() {
+    let (app, owner) = bot_app().await;
+    let other = account(&app, 2, "Other").await;
+    let token = mint_bot(&app, &owner, &["account:read"]).await;
+    let id = q_token_id(&app, &owner.id).await;
+    let path = format!("/api/account/bots/{id}/standing");
+
+    let health = api_expect(200, &app, "GET", &path, &owner.token, Value::Null).await;
+    let (status, _, own) = bot_call(&app, "GET", "/api/bot/v1/standing", &token, Value::Null, None).await;
+    assert_eq!(status, 200, "{own}");
+    assert_eq!(health["standing"], own, "the person reads what the token reads");
+    assert_eq!(health["standing"]["standing"], json!("probation"));
+    assert_eq!(health["qualifier"]["games"], json!(0));
+    assert_eq!(health["qualifier"]["qualified"], json!(false));
+    assert_eq!(health["arena"]["tokenId"], json!(id));
+    assert_eq!(health["arena"]["games"], json!(0));
+
+    api_expect(404, &app, "GET", &path, &other.token, Value::Null).await;
+    api_expect(404, &app, "GET", "/api/account/bots/not-a-token/standing", &owner.token, Value::Null).await;
+    let (status, _, refused) = bot_call(&app, "GET", &path, &token, Value::Null, None).await;
+    assert_eq!(status, 403, "a token never reads a person's route: {refused}");
+}
+
+async fn q_token_id(app: &Arc<App>, profile_id: &str) -> String {
+    let mut tx = app.db.begin(Some(profile_id)).await.expect("a transaction");
+    let tokens = tx.bot_tokens_list(profile_id).await.expect("the tokens");
+    tx.commit().await.expect("the commit");
+    tokens.into_iter().next().expect("one token").id
+}

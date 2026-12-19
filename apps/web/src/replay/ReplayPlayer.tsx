@@ -22,6 +22,7 @@ import { BackLink } from "../routes/nav.tsx";
 import { Skeleton } from "../skeleton/Skeleton.tsx";
 import { REPLAY_PLAY_GAP_MS } from "./config.ts";
 import { ReplayToolbar, isTyping, replayTestid } from "./ReplayToolbar.tsx";
+import { AutomatedSeatsLine } from "../bots/AutomatedBadge.tsx";
 import { ReplayFailure, replayFailureOf, replayFailureText } from "./source.ts";
 import type { ReplaySource } from "./source.ts";
 import { ShareGif, useGifExport } from "./ShareGif.tsx";
@@ -291,6 +292,13 @@ export default function ReplayPlayer({
             {back}
             {/* R169: the step's live modifiers, one tap away. */}
             <ModifierList view={at.step.view} opponentLabel={opponentLabel ?? t("Opponent")} />
+            {/* #7863: each seat a bot token drove, as the server marked it. */}
+            <AutomatedSeatsLine
+              automated={source.automated?.() ?? null}
+              viewer={at.step.view.viewer}
+              own={{ label: t("You") }}
+              other={{ label: opponentLabel ?? t("Opponent"), username: opponentLabel }}
+            />
             <ReplayToolbar
               at={current}
               last={last}

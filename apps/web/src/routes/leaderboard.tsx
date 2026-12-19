@@ -8,6 +8,7 @@
 import { useEffect, useState, type ReactElement } from "react";
 
 import Username from "../auth/Username.tsx";
+import { AutomatedBadge } from "../bots/AutomatedBadge.tsx";
 import { LoadFailed } from "../failed/LoadFailed.tsx";
 import { formatNumber, t } from "../i18n/i18n.ts";
 import { pipsWord, placementPlayersWord } from "../game/countWords.ts";
@@ -147,6 +148,7 @@ export default function LeaderboardRoute({ token }: LeaderboardRouteProps): Reac
                   {board.jlorious.map((row) => (
                     <li key={row.profileId} data-you={row.you ? "you" : undefined}>
                       <RankCrest rank={{ tier: "jlorious", position: row.position }} size="small" /> <Username name={row.username} />
+                      <AutomatedBadge automated={row.automated} owner={row.ownerUsername} />
                       {row.you ? ` ${t("(you)")}` : ""}
                     </li>
                   ))}
@@ -164,7 +166,8 @@ export default function LeaderboardRoute({ token }: LeaderboardRouteProps): Reac
                     <ul>
                       {tier.players.map((row) => (
                         <li key={row.profileId} data-you={row.you ? "you" : undefined}>
-                          <Username name={row.username} /> · <RankCrest tier={tier.tier} division={row.division} size="small" />{" "}
+                          <Username name={row.username} />
+                          <AutomatedBadge automated={row.automated} owner={row.ownerUsername} /> · <RankCrest tier={tier.tier} division={row.division} size="small" />{" "}
                           {t("Division {division}", { division: divisionNumeral(row.division) })} ·{" "}
                           {pipsWord(row.pips)}
                           {row.you ? ` ${t("(you)")}` : ""}

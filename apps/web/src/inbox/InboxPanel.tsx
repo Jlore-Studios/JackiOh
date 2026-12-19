@@ -34,6 +34,7 @@ import { rememberChallengeChoice } from "../together/challengeChoice.ts";
 import { notificationAnswered, reloadSocial } from "../together/socialPoll.ts";
 import { sharedWithMePath } from "../together/anchors.ts";
 import { MODE_WORDS, Named } from "../together/words.tsx";
+import { AutomatedBadge } from "../bots/AutomatedBadge.tsx";
 import { useEngineReady } from "../wasm/useEngineReady.ts";
 import { dropInvite } from "./invites.ts";
 import { challengeLeftText, type InboxItem } from "./order.ts";
@@ -98,6 +99,8 @@ function ChallengeRow({
       <span className="inbox-row__text">
         <span>
           <Named text={t("{name} challenges you to {mode}.", { mode: t(MODE_WORDS[challenge.mode]) })} name={challenge.from.username} />
+          {/* R7862008: a challenge one of the friend's bot tokens made. */}
+          <AutomatedBadge automated={challenge.fromBot !== undefined} owner={challenge.fromBot?.ownerUsername} />
         </span>
         {Number.isFinite(item.expiresAt) ? (
           <span className="inbox-row__meta" data-testid={inboxTestid.left}>

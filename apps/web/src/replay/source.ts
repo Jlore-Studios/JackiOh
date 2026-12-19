@@ -21,6 +21,8 @@ export type ReplaySource = {
   page(from: number, count: number): Promise<readonly ReplayStep[]>;
   loadouts?(): SeatLoadouts | null;
   portraits?(): SeatPortraits | null;
+  /** R7859002: the seats a bot token drove, as the server marks them; null or absent when none. */
+  automated?(): Readonly<Record<"p1" | "p2", boolean>> | null;
 };
 
 /** Steps in memory (#1160): a file from the player's own device, with its portraits (R3976000). */

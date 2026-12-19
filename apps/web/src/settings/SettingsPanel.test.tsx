@@ -268,3 +268,18 @@ describe("R6984000 the settings dialog's notice of a switch the device refused t
     }
   });
 });
+
+describe("#7863 the bots opt-in (R7862003)", () => {
+  it("R7862003 the Gameplay tab holds Match me against player bots only while the Bot API is live, off by default", () => {
+    const { unmount } = render(<SettingsPanel onClose={() => undefined} slots={[]} botApi={false} />);
+    expect(screen.queryByTestId("setting-matchPlayerBots")).toBeNull();
+    unmount();
+
+    render(<SettingsPanel onClose={() => undefined} slots={[]} botApi />);
+    const control = screen.getByTestId("setting-matchPlayerBots");
+    expect(readSettings().matchPlayerBots).toBe(false);
+    fireEvent.click(control);
+    expect(readSettings().matchPlayerBots).toBe(true);
+    expect(JSON.parse(localStorage.getItem(SETTINGS_STORAGE_KEY) ?? "null")).toMatchObject({ matchPlayerBots: true });
+  });
+});

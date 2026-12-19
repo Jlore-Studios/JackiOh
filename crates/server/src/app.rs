@@ -268,6 +268,13 @@ pub static ROUTES: &[Route] = &[
         AuthLevel::Active,
         h!(crate::bot_api::account::delete_bot),
     ),
+    // R7863000: one token's health, for its person's bots page.
+    (
+        "GET",
+        "/api/account/bots/:id/standing",
+        AuthLevel::Active,
+        h!(crate::bot_api::account::get_bot_standing),
+    ),
     // §9.14, R7858002: the bot facade, each route its token's scope.
     (
         "GET",

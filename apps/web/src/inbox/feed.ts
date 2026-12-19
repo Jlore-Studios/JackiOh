@@ -14,6 +14,7 @@ import { t } from "../i18n/i18n.ts";
 import { attempt } from "../net/errors.ts";
 import { readFailureOf, type ReadFailure } from "../net/gate.ts";
 import { paths } from "../net/navigate.ts";
+import { botApiLive } from "../bots/api.ts";
 import { botStandingNews, getNotifications, markNotificationsRead, type FeedNotification } from "../net/notifications.ts";
 import { readSession } from "../net/session.ts";
 import { friendsSectionPath, sharedWithMePath } from "../together/anchors.ts";
@@ -223,7 +224,7 @@ export function feedPath(row: FeedNotification): string | null {
     case "replayShared":
       return subject === null ? sharedWithMePath() : sharedWithMePath(subject);
     case "botStanding":
-      // No page shows a bot token's standing.
-      return null;
+      // #7863: the bots page shows each token's standing, while the Bot API is live.
+      return botApiLive ? paths.accountBots : null;
   }
 }

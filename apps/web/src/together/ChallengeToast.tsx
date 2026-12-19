@@ -44,6 +44,7 @@ import { followingChallenge, stopFollowingChallenge } from "./follow.ts";
 import { reloadSocial, useSocialPoll } from "./socialPoll.ts";
 import { challengeToastTestid } from "./testids.ts";
 import { MODE_WORDS, Named } from "./words.tsx";
+import { AutomatedBadge } from "../bots/AutomatedBadge.tsx";
 import { messageOf } from "../net/errors.ts";
 
 import "./together.css";
@@ -259,7 +260,11 @@ export function ChallengeToast(): ReactElement {
             testid={challengeToastTestid.toast}
             data={{ "data-challenge-id": id, "data-room-code": challenge.roomCode, "data-mode": challenge.mode }}
             title={
-              <Named text={t("{name} challenges you to {mode}.", { mode: t(MODE_WORDS[challenge.mode]) })} name={challenge.from.username} />
+              <>
+                <Named text={t("{name} challenges you to {mode}.", { mode: t(MODE_WORDS[challenge.mode]) })} name={challenge.from.username} />
+                {/* R7862008: accepting a bot's challenge is consent, so it says it is one. */}
+                <AutomatedBadge automated={challenge.fromBot !== undefined} owner={challenge.fromBot?.ownerUsername} />
+              </>
             }
             actions={
               <>
