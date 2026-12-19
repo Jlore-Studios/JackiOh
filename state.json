@@ -56651,6 +56651,7 @@
     "8346": {
       "action": "review",
       "asks": [],
+      "cross_rounds": 0,
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-19T00:01:40Z",
