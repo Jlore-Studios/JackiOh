@@ -86620,15 +86620,6 @@
         "run_id": "50547751538",
         "taken_asks": []
       },
-      "3": {
-        "area": "client",
-        "count": 4,
-        "last_run": "2026-12-19T22:27:03Z",
-        "provider": "claude-1",
-        "rejudge": [],
-        "run_id": "50547809931",
-        "taken_asks": []
-      },
       "4": {
         "area": "ui",
         "count": 4,
