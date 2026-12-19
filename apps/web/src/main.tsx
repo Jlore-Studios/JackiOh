@@ -556,10 +556,11 @@ export function App(): ReactElement {
       );
     }
 
-    if (path === paths.practice) {
+    // R8375000: keyed, so a move between the two remounts.
+    if (path === paths.practice || path === paths.tutorial) {
       return (
-        <EngineGate>
-          <PracticeRoute />
+        <EngineGate key={path}>
+          <PracticeRoute page={path === paths.tutorial ? "tutorial" : "practice"} />
         </EngineGate>
       );
     }

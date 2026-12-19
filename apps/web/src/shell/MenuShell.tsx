@@ -34,7 +34,7 @@ export { menuShellTestid };
 const DEV_SCREENS: readonly string[] = [paths.hotseat, paths.duosDev, paths.fxGallery];
 
 /** R7326001: board paths that are a menu until a game starts (`game/boardShown.ts`). */
-const MENU_BOARD_PATHS: readonly string[] = [paths.practice];
+const MENU_BOARD_PATHS: readonly string[] = [paths.practice, paths.tutorial];
 
 /** R7326000: the screens the navigation holds, whose page header draws no Back. */
 export const SHELL_DESTINATIONS: readonly string[] = [paths.landing, paths.play, paths.collection, paths.shop, paths.together];
