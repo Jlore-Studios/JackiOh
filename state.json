@@ -79428,41 +79428,6 @@
     "checks": [
       {
         "approver": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-4",
-          "tier": "strong"
-        },
-        "builder": {
-          "family": "claude",
-          "provider": "claude-4"
-        },
-        "difficulty": "medium",
-        "done_at": "2026-12-12T22:35:51Z",
-        "every": 5,
-        "findings": 0,
-        "head": "b2843ef62dbd10de3355f8f354452aca2651b758",
-        "issue": 6854,
-        "merged_at": "2026-12-12T22:15:52Z",
-        "n": 765,
-        "pr": 6862,
-        "queued_at": "2026-12-12T22:15:52Z",
-        "reviewer": {
-          "family": "claude",
-          "model": "opus",
-          "provider": "claude-1",
-          "tier": "strong"
-        },
-        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/49033702566",
-        "sha": "85b9ca851dbaa9d3c906f5a8414b9190689d4fb4",
-        "started_at": "2026-12-12T22:20:27Z",
-        "status": "done",
-        "title": "Patch: the analysis notebook triages Duos gate verdicts, not only 1v1 sweeps",
-        "tries": 0,
-        "verdict": "clean"
-      },
-      {
-        "approver": {
           "family": "muse",
           "model": "muse-spark-1.3-contributor",
           "provider": "muse-1",
@@ -82948,7 +82913,10 @@
           "provider": "claude-6"
         },
         "difficulty": "medium",
+        "done_at": "2026-12-19T07:01:28Z",
         "every": 5,
+        "findings": 1,
+        "follow_up": 8371,
         "head": "5867f392e33927153705415e93dc1dc226a9b813",
         "issue": 8350,
         "merged_at": "2026-12-19T06:53:41Z",
@@ -82961,12 +82929,13 @@
           "provider": "claude-7",
           "tier": "strong"
         },
-        "run_id": "pending:01b0aaf5-1797663277",
+        "run": "https://github.com/Jlore-Studios/JackiOh/actions/runs/50456905118",
         "sha": "0b5b954fcb670b25b53ef286fd4f3ba24a6fc7fc",
         "started_at": "2026-12-19T06:55:02Z",
-        "status": "queued",
+        "status": "done",
         "title": "Patch: rename Infinite Assault to The Tower, with a version picker and a climbing-the-tower graphic",
-        "tries": 0
+        "tries": 0,
+        "verdict": "findings"
       }
     ],
     "count": 1265
