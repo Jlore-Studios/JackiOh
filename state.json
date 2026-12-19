@@ -52585,7 +52585,7 @@
       "verdict_rounds": 4
     },
     "8230": {
-      "action": "plan",
+      "action": "build",
       "asks": [],
       "failures": 0,
       "file_wait": {
@@ -52614,22 +52614,22 @@
       },
       "interruptions": 0,
       "kind": "build",
-      "live": "planning",
-      "owner": "claude-3",
-      "owner_since": "2026-12-18T20:55:55Z",
-      "owner_why": "it plans it",
+      "live": "building",
+      "owner": "claude-4",
+      "owner_since": "2026-12-19T00:01:40Z",
+      "owner_why": "handed off from `claude-3`: `claude-3` is busy: its lanes are all taken",
       "pending_request": false,
       "planned_at": "2026-12-18T21:08:53Z",
       "planned_by": "`claude-3` (claude, `opus`, strong)",
       "planned_by_id": "claude-3",
       "planned_model": "opus",
       "planned_tier": "strong",
-      "provider": "claude-3",
+      "provider": "claude-4",
       "queued_at": "2026-12-18T08:43:36Z",
       "requested_by": "jgoetzmann",
-      "run_id": "50386628967",
+      "run_id": "pending:51563eff-1797638460",
       "runs_on": "ubuntu-latest",
-      "started_at": "2026-12-18T20:55:55Z",
+      "started_at": "2026-12-19T00:01:40Z",
       "stop_requested": false,
       "taken_asks": []
     },
@@ -56140,9 +56140,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-19T00:00:45Z",
+    "at": "2026-12-19T00:01:40Z",
     "url": "",
-    "what": "revise #8284 on claude-7"
+    "what": "build #8230 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-18T23:53:50Z",
