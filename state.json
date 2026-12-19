@@ -54877,11 +54877,6 @@
       "last_findings": [],
       "live": "fixing-ci",
       "merge_owner": "claude-7",
-      "paused": {
-        "at": "2026-12-19T16:09:45Z",
-        "interrupt": "usage",
-        "provider": "claude-1"
-      },
       "pending_request": false,
       "provider": "claude-4",
       "question": "",
