@@ -48695,28 +48695,16 @@
     "what": "plan #8420 on claude-3"
   },
   "last_sweep": {
-    "at": "2026-12-19T22:55:48Z",
+    "at": "2026-12-19T23:14:50Z",
     "notes": [
-      "#8422 needs a plan",
-      "#8423 needs a plan",
-      "#8424 needs a plan",
-      "#8425 needs a plan",
-      "#8426 needs a plan",
-      "#8427 needs a plan",
-      "delivered review #8403 on claude-7 (run 50526626249): approved",
-      "delivered review #8400 on claude-8 (run 50522689829): built",
-      "started revise #8403 on claude-7 (run 50551799926)",
-      "started review #8400 on claude-8 (run 50551872444)",
+      "delivered plan #8417 on claude-3 (run 50552405560): planned",
+      "delivered plan #8416 on claude-3 (run 50552341611): planned",
+      "delivered review #8400 on claude-8 (run 50551872444): reviewed",
+      "started build #8416 on claude-8 (run 50552831551)",
+      "started plan #8418 on claude-3 (run 50552895657)",
+      "started plan #8420 on claude-3 (run 50552960990)",
       "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` is busy; `claude-4` is busy; `claude-6` is busy; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` it refused a call; its limit resets at 2026-12-21T00:00:00Z; `muse-2` it refused a call; its limit resets at 2026-12-21T00:00:00Z; `muse-3` it refused a call; its limit resets at 2026-12-21T00:00:00Z; `muse-4` it refused a call; its limit resets at 2026-12-21T00:00:00Z; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); not built yet, as work ahead of them edits the same files: #8410 behind #8402 and #8403 (`spec/10-engine-guide/10.10-client-rendering.md`), until 19:02 at most",
-      "#8427: typed it Task",
-      "#8426: typed it Task",
-      "#8425: typed it Task",
-      "#8424: typed it Task",
-      "#8423: typed it Feature",
-      "#8422: typed it Task",
-      "#8421: typed it Bug",
-      "#8420: typed it Bug",
-      "#8419: typed it Task"
+      "pruned 1 plan file(s) older than 7 days"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -49420,7 +49408,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-19T22:55:48Z",
+  "loop_tick": "2026-12-19T23:14:50Z",
   "machine_disk": {
     "issue": null,
     "reading": {
