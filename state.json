@@ -48476,6 +48476,13 @@
     "8421": {
       "action": "plan",
       "asks": [],
+      "difficulty_by": {
+        "at": "2026-12-19T23:28:41Z",
+        "difficulty": "medium",
+        "provider": "claude-3",
+        "tier": "medium",
+        "why": "No hard line holds: the change is a behavior-neutral refactor in two files of crates/tools (not the engine, the AI, a cross-crate design, a migration or 40+ files)."
+      },
       "failures": 0,
       "forced": false,
       "interruptions": 0,
