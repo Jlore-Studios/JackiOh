@@ -48816,6 +48816,8 @@
       }
     },
     "8429": {
+      "action": "review",
+      "asks": [],
       "difficulty": "medium",
       "failures": 0,
       "feedback_since": "2026-12-19T23:01:51Z",
@@ -48829,8 +48831,11 @@
         "trail": "- Bash: {\"command\": \"python3 - <<'EOF'\\np='crates/engine/tests/rules/keyword_sums_view.rs'\\ns=open(p).read()\\ns=s.replace('''const FIELD: &str = \\\"ks-field\\\";\\n''','''const FIELD: &str = \\\"ks-field\\\";\\n/// A\u2026\n- Bash: {\"command\": \"cp crates/engine/src/view_for.rs /tmp/view_for.bak && python3 - <<'EOF'\\np='crates/engine/src/view_for.rs'\\ns=open(p).read()\\na=''' .or_else(|| crate::instance_view::durability_keywords_\u2026\n- said: The new test fails without the fold and `view_for.rs` is restored. Now the remaining checks.\n- Bash: {\"command\": \"cargo fmt --check && cargo clippy -p jackioh-engine --all-targets --features testkit -- -D warnings 2>&1 | tail -3; cargo jackioh spec check 2>&1 | tail -3; git status --short\", \"timeout\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: follow-up to #8406 from the after-merge spot-check\"} --> This adds the missing proving test for R8396000's face-up backrow fold. It is a test-only change in `crates/engine/tests/rules/keyword_sums_view.rs`, and `view_for.rs` and the spec are untouched. \u2026"
       },
       "issue": 8419,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-19T23:43:16Z",
         "from_run": "50551212179",
         "gates": [
           {
@@ -48962,7 +48967,11 @@
         "source": "build",
         "until": "2026-12-20T00:12:12Z"
       },
+      "pending_request": false,
+      "provider": "claude-1",
       "queued_at": "2026-12-19T23:42:12Z",
+      "run_id": "pending:47485863-1797723767",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17336428787,
@@ -48980,6 +48989,9 @@
         "provider": "claude-1",
         "run": "50551212179"
       },
+      "started_at": "2026-12-19T23:43:16Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -48993,9 +49005,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-19T23:38:57Z",
+    "at": "2026-12-19T23:43:16Z",
     "url": "",
-    "what": "plan #8426 on claude-3"
+    "what": "review #8429 on claude-1"
   },
   "last_sweep": {
     "at": "2026-12-19T23:33:27Z",
