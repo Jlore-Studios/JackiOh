@@ -1,4 +1,10 @@
 //! S+ #69 Exotic Jelly Bean (#8321): the AI casts it only when crystals would go unspent.
+//!
+//! Screen (#8321), reverted: `AI_EVAL.radiant_lender` 0.6 on an own hand card with a hand aura (the Essence).
+//! Forced pairs, `stats --force stinkyscapeplus-069`, seeds 1 to 41 against the control (the base's own AI),
+//! 37 played on both: 0 decided, 0 to wins, 0 to losses, inconclusive (needs 20 decided). Held 0.6, the 2-cost
+//! cast's per-cost hand price (2 × `hand_per_cost`) for the Essence, which `hand_aura` cost lends already price
+//! (`hand_cost_delta`). Reverted: inconclusive, as the issue's rule asks.
 
 use jackioh_ai::*;
 use jackioh_engine::testkit::*;
