@@ -45,9 +45,7 @@ params?: Array<Param>,
  */
 dealsDamage?: boolean, 
 /**
- * R8393001: the keys of `params` a Spell's face shows raised by its controller's Spell Damage
- * (R8393000, `CardView.spell_damage`): each a whole hit's amount the Spell deals, or a number its script
- * raises by Spell Damage. A face's wording alone (`WORDING_FIELDS`); never on a fused definition.
+ * R8393001: keys its face raises by Spell Damage.
  */
 spellDamage?: Array<string>, 
 /**
