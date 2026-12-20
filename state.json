@@ -53810,6 +53810,8 @@
         ],
         "building": [],
         "ends": "2026-12-20T22:19:22Z",
+        "lifted": true,
+        "lifted_at": "2026-12-20T22:23:50Z",
         "paths": [
           "docs/v0.3.0/SURFACE.md",
           "crates/ai/src/simulate.rs",
@@ -53822,7 +53824,8 @@
           "crates/engine/src/testkit/golden.rs",
           "crates/engine/tests/rules/meditative_riders.rs"
         ],
-        "since": "2026-12-20T20:19:22Z"
+        "since": "2026-12-20T20:19:22Z",
+        "why": "it waited 120 minutes behind #8400, #8403, #8528 and #8529, the most an item waits for files it shares (`hold_minutes`), so it is built anyway"
       },
       "forced": false,
       "handoff": {
