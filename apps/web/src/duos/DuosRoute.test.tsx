@@ -1138,6 +1138,86 @@ describe("R6224000 the co-op round clock's last 30 seconds", () => {
     expect(urgency()).toBe("none");
   });
 
+  describe("R8492000 a tab that does not hold the seat has no round clock, beats or Your turn title", () => {
+    function close(code: number): void {
+      act(() => {
+        latest().onclose?.({ code, reason: "", wasClean: true });
+      });
+    }
+    const connection = (): string | null =>
+      screen.getByTestId(duosTestid.connection).getAttribute("data-connection");
+    /** Quiet as of the close: a beat booked a moment ahead before it may still sound, but no new one is booked. */
+    function expectQuiet(booked: number): void {
+      expect(screen.queryByTestId(duosTestid.clock)).toBeNull();
+      expect(document.title).toBe("Duos · JackiOh");
+      run(25 * MS_PER_SECOND);
+      expect(screen.queryByTestId(duosTestid.clock)).toBeNull();
+      expect(alarmBeats()).toHaveLength(booked);
+      expect(vibrate).not.toHaveBeenCalled();
+      expect(document.title).toBe("Duos · JackiOh");
+    }
+
+    it("R8492000 holds the clock, its beats and the title while the seat is held, the control of the tests below", () => {
+      start(a1(3, {}), 20 * MS_PER_SECOND);
+      expect(screen.getByTestId(duosTestid.clock)).toBeInTheDocument();
+      expect(document.title).toBe("Your turn · JackiOh");
+      run(25 * MS_PER_SECOND);
+      expect(alarmBeats().length).toBeGreaterThan(0);
+      expect(vibrate).toHaveBeenCalledWith([...HAPTIC_PATTERNS.rope]);
+    });
+
+    it("R8492000 a 4412 with the board up leaves no round clock, no beat, no buzz and no Your turn title; Play here brings them back", () => {
+      start(a1(3, {}), 20 * MS_PER_SECOND);
+      const booked = alarmBeats().length;
+      close(SEAT_TAKEN_CLOSE_CODE);
+      expect(connection()).toBe("elsewhere");
+      expectQuiet(booked);
+
+      fireEvent.click(screen.getByTestId(duosTestid.playHere));
+      open();
+      push(a1(3, {}));
+      // The old frame is the old deadline: it is not drawn while the fresh one is awaited.
+      expect(connection()).toBe("open");
+      expect(screen.queryByTestId(duosTestid.clock)).toBeNull();
+      run(25 * MS_PER_SECOND);
+      expect(alarmBeats()).toHaveLength(booked);
+      expect(vibrate).not.toHaveBeenCalled();
+
+      clockFrame(20 * MS_PER_SECOND);
+      expect(screen.getByTestId(duosTestid.clock)).toBeInTheDocument();
+      expect(document.title).toBe("Your turn · JackiOh");
+      run(25 * MS_PER_SECOND);
+      expect(alarmBeats().length).toBeGreaterThan(0);
+      expect(vibrate).toHaveBeenCalledWith([...HAPTIC_PATTERNS.rope]);
+    });
+
+    it("R8492000 a match called off after the board is up (closed with no result) is quiet the same way", () => {
+      start(a1(3, {}), 20 * MS_PER_SECOND);
+      const booked = alarmBeats().length;
+      close(VOIDED_CLOSE_CODE);
+      expect(connection()).toBe("closed");
+      expectQuiet(booked);
+    });
+
+    it("R8492000 a refusal after the board is up is quiet the same way", () => {
+      start(a1(3, {}), 20 * MS_PER_SECOND);
+      const booked = alarmBeats().length;
+      close(4403);
+      expect(connection()).toBe("refused");
+      expectQuiet(booked);
+    });
+
+    it("R8492000 a tab that is only reconnecting keeps its round clock counting and its alarm armed", () => {
+      start(a1(3, {}), 20 * MS_PER_SECOND);
+      close(1006);
+      expect(connection()).toBe("reconnecting");
+      expect(screen.getByTestId(duosTestid.clock)).toBeInTheDocument();
+      expect(document.title).toBe("Your turn · JackiOh");
+      run(25 * MS_PER_SECOND);
+      expect(alarmBeats().length).toBeGreaterThan(0);
+    });
+  });
+
   it("R6224000 duos.css declares the urgent rules", () => {
     const sheet = readSheet("src/duos/duos.css");
     expect(sheet).toContain('.duos-clock[data-urgency="final"]');
