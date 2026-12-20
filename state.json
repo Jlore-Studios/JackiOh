@@ -54032,32 +54032,13 @@
       "taken_asks": [],
       "verdict_rounds": 2,
       "votes": {
-        "approvals": [
-          "claude"
-        ],
+        "approvals": [],
         "builder": "claude",
-        "built_by": "claude-6",
-        "carried": {
-          "by": "`claude` (strong)",
-          "conflicts": [
-            "crates/ai/src/config.rs"
-          ],
-          "from": "73c2162dfac9f17fb8d89019da9e6b2d49a8701f",
-          "main": "617b1e7adff113dd945189538791c731571ef766"
-        },
+        "built_by": "claude-1",
         "rejections": [],
-        "reviews": [
-          {
-            "family": "claude",
-            "provider": "claude-6",
-            "run": "50681732000",
-            "tier": "strong"
-          }
-        ],
-        "sha": "da0784753c7ab663aacdf8d2b9d6b03673f9ffa4",
-        "tiers": {
-          "claude": "strong"
-        }
+        "reviews": [],
+        "sha": "bfd2cf599499b08c0be81e51800aa3d943dc2349",
+        "tiers": {}
       }
     },
     "8526": {
