@@ -49966,15 +49966,11 @@
       "votes": {
         "approvals": [],
         "builder": "claude",
-        "built_by": "claude-4",
-        "rejections": [
-          "claude"
-        ],
+        "built_by": "claude-3",
+        "rejections": [],
         "reviews": [],
-        "sha": "feab99133a8f037d29ac91dcf2604f95bb85aad4",
-        "tiers": {
-          "claude": "medium"
-        }
+        "sha": "732928e093ec87be5d1e00babd3f8675bf014095",
+        "tiers": {}
       }
     },
     "8451": {
