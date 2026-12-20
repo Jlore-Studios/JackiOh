@@ -47,19 +47,13 @@ use crate::notifications::store::NotificationKind;
 use crate::social::live::push_social;
 use crate::social::{PlayerRef, not_found, param, profiles_by_id};
 
-/// A daily step's future, on the heap. Every route of a daily game awaits a chain of these (a read loads, settles
-/// and answers; a sweep loads and settles each game it finds due), and each holds a `Loaded` with its engine state.
-/// Built at opt-level 0, as ci.yml's e2e server is, every await of a future kept inline takes a stack slot of its
-/// own size in its caller's poll frame, so the chain's frames outgrew a tokio worker's 2 MiB stack once #8433 stored
-/// a checkpoint after every action: the server aborted with a stack overflow in spec 53. Boxed, a caller's slot is a
-/// pointer (`tests/api/daily.rs` holds each route's future under a budget).
+/// A daily step's future, boxed: opt-level 0 (the e2e server) gives each inline await a stack slot (#8506).
 pub(crate) type Boxed<'a, T> = std::pin::Pin<Box<dyn Future<Output = T> + Send + 'a>>;
 
 pub(crate) struct Loaded {
     pub match_row: MatchRow,
     pub daily: DailyGameRow,
     pub log: Vec<MatchActionRow>,
-    /// Boxed, as `Boxed` says: a `GameState` is several KiB, and every future that holds a `Loaded` holds it.
     pub state: Box<EngineState>,
     pub pinned: Pinned,
 }

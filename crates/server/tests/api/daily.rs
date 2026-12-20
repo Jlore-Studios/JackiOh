@@ -3822,15 +3822,11 @@ async fn r6370000_daily_seeks_pair_only_when_their_formats_pair() {
     assert!([&players.0, &players.1].contains(&&left.id), "the {left_format} seek was the one taken");
 }
 
-// A daily route's future stays small, so the e2e server's opt-level 0 build fits a tokio worker's stack
+// #8506: a daily route's future stays small
 
-/// What one daily route's future may hold, in bytes. Built at opt-level 0 (ci.yml's e2e server), every await of an
-/// inline future takes a slot of its size in its caller's poll frame; with #8433's checkpoint after every action the
-/// chain under a read, an action, an accept or the sweep (about 60 KiB a future here) outgrew a worker's 2 MiB stack
-/// and the server aborted mid spec 53. The steps are boxed (`daily::games::Boxed`), which leaves each route a few KiB.
+/// What one daily route's future may hold (#8506: past it, opt-level 0 overflowed a worker's stack).
 const DAILY_ROUTE_FUTURE_BYTES: usize = 16 * 1024;
 
-/// The size of the future `route` returns, without building it.
 fn future_bytes<'a, Fut: std::future::Future>(
     _route: &impl Fn(&'a Arc<App>, jackioh_server::api::http::Req) -> Fut,
 ) -> usize {
