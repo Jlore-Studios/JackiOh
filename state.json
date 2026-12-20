@@ -45081,9 +45081,9 @@
       "kind": "build",
       "last_findings": [],
       "live": "building",
-      "owner": "",
-      "owner_since": "2026-12-20T05:55:38Z",
-      "owner_why": "released from its hold: `claude-3` is busy: its lanes are all taken",
+      "owner": "claude-4",
+      "owner_since": "2026-12-20T11:37:11Z",
+      "owner_why": "it took it up; released from its hold: `claude-3` is busy: its lanes are all taken",
       "pending_request": false,
       "planned_at": "2026-12-19T07:41:11Z",
       "planned_by": "`claude-3` (claude, `opus`, strong)",
@@ -48222,15 +48222,15 @@
       "issue": 8246,
       "kind": "revise",
       "last_findings": [],
-      "live": "fixing-ci",
+      "live": "revising",
       "merge_owner": "claude-3",
       "pending_request": false,
-      "provider": "claude-3",
+      "provider": "claude-4",
       "question": "How should the Zephrys Zealotism slowdown that stalls seed 10313 be handled, given that it fails the same way on `main`?",
       "queued_at": "2026-12-20T05:04:22Z",
       "requested_by": "jgoetzmann-bot",
       "round_tier": "strong",
-      "run_id": "50547624145",
+      "run_id": "pending:50ba02bf-1797766562",
       "runs_on": "ubuntu-latest",
       "session": {
         "action": "revise",
@@ -48250,7 +48250,7 @@
         "run": "50547624145"
       },
       "source": "decision",
-      "started_at": "2026-12-19T22:25:08Z",
+      "started_at": "2026-12-20T11:37:11Z",
       "stop_requested": false,
       "taken_asks": [],
       "verdict_rounds": 3,
@@ -52934,9 +52934,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-20T10:53:46Z",
+    "at": "2026-12-20T11:37:11Z",
     "url": "",
-    "what": "plan #8481 on claude-3"
+    "what": "revise #8372 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-20T11:26:20Z",
