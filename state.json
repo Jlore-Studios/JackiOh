@@ -49141,6 +49141,7 @@
       "queued_at": "2026-12-20T00:10:04Z",
       "run_id": "50557862664",
       "runs_on": "ubuntu-latest",
+      "spot_check_n": 1275,
       "started_at": "2026-12-20T00:11:10Z",
       "stop_requested": false,
       "taken_asks": [],
@@ -76043,9 +76044,33 @@
         "title": "Patch: a unit shows its Crit once, summed (Crit 60, not Crit 5, Crit 5, Crit 50)",
         "tries": 0,
         "verdict": "findings"
+      },
+      {
+        "approver": {
+          "family": "claude",
+          "model": "opus",
+          "provider": "claude-6",
+          "tier": "strong"
+        },
+        "builder": {
+          "family": "claude",
+          "provider": "claude-6"
+        },
+        "difficulty": "medium",
+        "every": 5,
+        "head": "ad2d24e07201374e6ed53d1481a08c5dc9423163",
+        "issue": 8412,
+        "merged_at": "2026-12-20T01:07:45Z",
+        "n": 1275,
+        "pr": 8431,
+        "queued_at": "2026-12-20T01:07:45Z",
+        "sha": "851395221dad624e74a28b705fa35911cabb14f1",
+        "status": "queued",
+        "title": "Patch: the client reads the socket refusal and voided-match close codes from the server's config",
+        "tries": 0
       }
     ],
-    "count": 1274
+    "count": 1275
   },
   "statistics": {
     "at": "2026-12-20T00:59:10Z"
