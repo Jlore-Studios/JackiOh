@@ -43948,11 +43948,11 @@
       "action": "build",
       "asks": [],
       "difficulty_by": {
-        "at": "2026-12-20T22:31:35Z",
+        "at": "2026-12-20T23:36:27Z",
         "difficulty": "hard",
         "provider": "claude-3",
         "tier": "strong",
-        "why": "the after-merge spot-check's follow-up of #8529, a hard change"
+        "why": "No rule line holds (a one-prop fix and a test in apps/web), so it would be medium, but the bot already rated it hard and the rating cannot go lower"
       },
       "failures": 0,
       "forced": false,
