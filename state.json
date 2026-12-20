@@ -51163,24 +51163,13 @@
       "taken_asks": [],
       "verdict_rounds": 0,
       "votes": {
-        "approvals": [
-          "claude"
-        ],
+        "approvals": [],
         "builder": "claude",
         "built_by": "claude-7",
         "rejections": [],
-        "reviews": [
-          {
-            "family": "claude",
-            "provider": "claude-7",
-            "run": "50578511060",
-            "tier": "strong"
-          }
-        ],
-        "sha": "1b891cb626a3d64215aca9fcdeb6e134c706b44f",
-        "tiers": {
-          "claude": "strong"
-        }
+        "reviews": [],
+        "sha": "e159343aa10df659f1150097625f043733d91f00",
+        "tiers": {}
       }
     },
     "8458": {
