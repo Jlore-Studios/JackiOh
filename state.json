@@ -37255,9 +37255,9 @@
       "kind": "build",
       "last_findings": [],
       "live": "building",
-      "owner": "",
-      "owner_since": "2026-12-20T19:11:56Z",
-      "owner_why": "its own review was handed off to its final audit: `claude-1` 5-hour usage is 41%, too close to its 40% cap outside its hours to start a long run (it starts under 35%); it resets at 2026-12-20T22:30:00Z; it can start again only in 2h 18m, more than the 120 minutes an item waits for its owner",
+      "owner": "claude-4",
+      "owner_since": "2026-12-20T19:49:25Z",
+      "owner_why": "it took it up; its own review was handed off to its final audit: `claude-1` 5-hour usage is 41%, too close to its 40% cap outside its hours to start a long run (it starts under 35%); it resets at 2026-12-20T22:30:00Z; it can start again only in 2h 18m, more than the 120 minutes an item waits for its",
       "pending_request": false,
       "planned_at": "2026-12-20T07:28:52Z",
       "planned_by": "`claude-3` (claude, `opus`, strong)",
@@ -53828,7 +53828,7 @@
       }
     },
     "8523": {
-      "action": "review",
+      "action": "revise",
       "asks": [],
       "difficulty": "hard",
       "failures": 0,
@@ -53844,11 +53844,11 @@
       },
       "issue": 7997,
       "kind": "revise",
-      "live": "reviewing",
+      "live": "resolving",
       "pending_request": false,
-      "provider": "claude-1",
+      "provider": "claude-4",
       "queued_at": "2026-12-20T19:15:22Z",
-      "run_id": "50667355850",
+      "run_id": "pending:adfa7bc8-1797796131",
       "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
@@ -53868,7 +53868,7 @@
         "run": "50650768075"
       },
       "source": "conflict",
-      "started_at": "2026-12-20T19:06:37Z",
+      "started_at": "2026-12-20T19:49:25Z",
       "stop_requested": false,
       "taken_asks": [],
       "votes": {
@@ -53884,9 +53884,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-20T19:46:42Z",
+    "at": "2026-12-20T19:49:25Z",
     "url": "",
-    "what": "revise #8403 on claude-6"
+    "what": "revise #8523 on claude-4"
   },
   "last_sweep": {
     "at": "2026-12-20T19:39:34Z",
