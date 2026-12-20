@@ -343,7 +343,8 @@ score (`cleave_granted`, R6714001): a grant reads as a card spent one step in. I
 and left a held card at a lower `play_cost` (`discount_played`, R4595002); listed among them, Core #78 /fullsend and
 FvH #3 KY's Pocket Galaxy, whose casts give mana back too, read a step in as a card spent (R7320000).
 Listed too, FvH #92 KY's Patented Log 2 Utility, a Field Spell whose Aura counts each cost as its binary digits,
-so a (3) or dearer costs less (R8152000).
+so a (3) or dearer costs less (R8152000), and VG #128 Ultimate Bravery, whose five Items reach the hand at (0)
+(`added_below_printed`, R7988000).
 It keeps `AI_SEARCH.tribute_lines` (1) line one of whose steps played a card for a Tribute set of
 `AI_SEARCH.tribute_line_units` (2) Units or more, best first (`tribute_paid`, R7318000): one step in, the
 play reads as the Units it sacrificed.
@@ -1071,6 +1072,10 @@ its text needs nothing; a card's own AI reading goes in one of these, each with 
   `doomed_hand_card_value`, R5865502), or in a module beside it with one call site there (a hit cap's,
   `defense_items.rs`: the hits of the enemy's hardest hitter a side's Units survive under their cap, priced by
   `EvalWeights::hit_cap_hit`, R7980000).
+- A player modifier's reading in `evaluate.rs`'s `lasting_mods_worth` (`AI_EVAL.lasting_player_mods_read`,
+  off in `GREEDY_EVAL`): a rest-of-game Spell Damage at `spell_damage` a point (R7998002), a `PlayerLucky`
+  at `keyword.lucky` a point (R7998003) and the seat's own Disenchant watch at one Disenchant's mean Credits
+  (R7998004); a "this turn" modifier is spent by the reply and read by none.
 A Heroic card's options and its Mighty play are moves `legal_actions` lists (R5865020), so the search
 weighs each with no list; a premium paid as the Mighty version resolves is the simulation's.
 
