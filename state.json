@@ -53408,6 +53408,13 @@
         "sha": "c8cc71327196ec3b270e9585e576a68d8b0972ea",
         "tiers": {}
       }
+    },
+    "8497": {
+      "difficulty": "medium",
+      "failures": 0,
+      "feedback_since": "2026-12-20T12:50:58Z",
+      "issue": 8486,
+      "kind": "revise"
     }
   },
   "labels_synced": "0aed8839a3551c80",
