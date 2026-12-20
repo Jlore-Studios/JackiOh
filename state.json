@@ -36909,24 +36909,21 @@
       "failures": 0,
       "file_wait": {
         "behind": [
+          8488,
           8485,
           8483,
-          8482,
           8474,
           8473,
           8472,
-          8091,
-          7988
+          8091
         ],
-        "building": [
-          7988
-        ],
+        "building": [],
         "ends": "2026-12-20T13:36:46Z",
         "paths": [
           "crates/ai/src/config.rs",
           "crates/ai/tests/ai/mod.rs",
-          "crates/ai/src/evaluate.rs",
-          "crates/ai/README.md"
+          "crates/ai/README.md",
+          "crates/ai/src/evaluate.rs"
         ],
         "since": "2026-12-20T11:36:46Z"
       },
