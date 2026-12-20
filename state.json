@@ -54054,6 +54054,8 @@
       }
     },
     "8527": {
+      "action": "review",
+      "asks": [],
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-20T17:56:34Z",
@@ -54067,8 +54069,11 @@
         "trail": "ate\", \"timeout\": 660000}\n- said: #101 and #111 finished pass 2 with no error or timeout. Starting #217's pass 2 (ETA ~20:10), then running the reports.\n- Bash: {\"command\": \"/tmp/sweep/run.sh p2 vainglorious-217 --pass2 /tmp/sweep/out/p1-vainglorious-217.jsonl\", \"timeout\": 3600000, \"run_in_background\": true}\n- Bash: {\"command\": \"O=/tmp/sweep/out; /tmp/sweep/bin/jackioh sweep --report $O/p1-vainglorious-099.jsonl $O/p1-vainglorious-101.jsonl $O/p1-vainglorious-111.jsonl $O/p2-vainglorious-099.jsonl $O/p2-vainglor\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='spec/rulings/R7995005.md'\\ns=open(p).read()\\nold=\\\"Hard playing it 1 time on 13 playable turns on its base face and 2 on 4 on its Radiant one. No slow decision in i\u2026\n- said: `spec check` is still clean. Starting `cargo jackioh fuzz --seeds 200` on the free core; it rebuilds the release binary from the current tree.\n- Bash: {\"command\": \"timeout 3000 cargo jackioh fuzz --seeds 200 > /tmp/sweep/fuzz.log 2>&1; echo \\\"EXIT $?\\\" >> /tmp/sweep/fuzz.log\", \"timeout\": 3300000, \"run_in_background\": true}\n- said: While fuzz and the last three pass-2 sweeps run, drafting the PR body.\n- Bash: {\"command\": \"sleep 540; tail -5 /tmp/sweep/fuzz.log; python3 /tmp/sweep/show.py | grep \\\"^p2-vainglorious-\\\\(004\\\\|098\\\\|217\\\\)\\\"; date\", \"timeout\": 600000}\n- Bash: {\"command\": \"sleep 300; tail -12 /tmp/sweep/fuzz.log | cut -c1-300; date\", \"timeout\": 400000}\n- Bash: {\"command\": \"grep -nE \\\"passed|failed|changed cards\\\" /tmp/sweep/fuzz.log | cut -c1-250 | head -20\"}\n- said: Fuzz is green: 200 of 200 seeds passed, 0 failed (the \"changed cards\" waves come from `main`'s pending fragments, and they pass too). Starting `cargo jackioh gate` (smoke) with a 30-minute cap.\n- Bash: {\"command\": \"timeout 1800 cargo jackioh gate > /tmp/sweep/gate.log 2>&1; echo \\\"EXIT $?\\\" >> /tmp/sweep/gate.log\", \"timeout\": 1900000, \"run_in_background\": true}\n- Bash: {\"command\": \"echo \\\"- Run 2: fuzz --seeds 200 green (200 passed). gate smoke started 19:42 (30-min cap).\\\" >> .bot-notes.md; cargo fmt --check && echo FMT_OK; git status --short\"}\n- said: Reviewing the final diff once.\n- Bash: {\"command\": \"git diff crates/ai/src/config.rs; sed -n 1,12p crates/ai/tests/ai/vg_r_losers_shop.rs\"}\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='crates/ai/tests/ai/vg_r_losers_shop.rs'\\ns=open(p).read()\\nold=\\\"\\\"\\\"//! R7995001: VG #98 ICE with the mana for it, and no second ICE once its Once Per Game is spen\u2026\n- Bash: {\"command\": \"sleep 480; python3 /tmp/sweep/show.py | grep \\\"^p2-vainglorious-\\\\(004\\\\|098\\\\|217\\\\)\\\"; tail -3 /tmp/sweep/out/status; tail -4 /tmp/sweep/gate.log | cut -c1-300; date\", \"timeout\": 60000\u2026\n- said: #4 and #98 are on their last pass-2 row, both clean (Hard base 3 plays on 21 and 4 on 9). The gate smoke is playing (AI vs greedy, winning so far). Writing the PR body.\n- Bash: {\"command\": \"sleep 540; python3 /tmp/sweep/show.py | grep \\\"^p2-vainglorious-\\\\(004\\\\|098\\\\|217\\\\)\\\"; tail -3 /tmp/sweep/out/status; grep -vE \\\"^\\\\[gate .* game\\\\]\\\" /tmp/sweep/gate.log | tail -15 | \u2026\n- Bash: {\"command\": \"pkill -f \\\"jackioh sweep --pass2 /tmp/sweep/out/p1-vainglorious-217.jsonl\\\" ; sleep 2; ps aux | grep \\\"jackioh\\\" | grep -v grep | wc -l; cd /home/runner/work/_temp/work/item-7995 && echo\u2026\n- Bash: {\"command\": \"timeout 1200 cargo jackioh gate > /tmp/sweep/gate2.log 2>&1; echo \\\"EXIT $?\\\" >> /tmp/sweep/gate2.log\", \"timeout\": 1300000, \"run_in_background\": true}\n- Bash: {\"command\": \"O=/tmp/sweep/out; /tmp/sweep/bin/jackioh sweep --report $O/p1-vainglorious-004.jsonl $O/p1-vainglorious-098.jsonl $O/p1-vainglorious-099.jsonl $O/p1-vainglorious-101.jsonl $O/p1-vainglor\u2026\n- said: Combined report over the six re-swept cards: **0 banned**, 5 watched. #217 shows under \"Cleared ids\", but only from pass 1, because I stopped its pass 2. I'll say so rather than claim it.\n- Bash: {\"command\": \"grep -n \\\"Not swept in pass 2\\\" /tmp/sweep/report-all.md | cut -c1-300; cp /tmp/sweep/report-all.md /tmp/sweep/report-all.keep.md; cd /home/runner/work/_temp/work/item-7995 && echo \\\"- R\u2026\n- said: Adding this branch's sweep results to R7995000, R7995001 and R7995004 so each ruling states them.\n- Bash: {\"command\": \"python3 - <<'EOF'\\nimport re\\nedits={\\n'spec/rulings/R7995000.md':(\\\"pass 2 cleared every row, Hard playing it on both faces ([[R1675000]]).\\\",\\n \\\"pass 2 cleared every row, Hard playing\u2026\n- said: `spec check` is clean. Waiting on the idle gate re-run, then I'll write the final report.\n- Bash: {\"command\": \"sleep 420; grep -vE \\\"^\\\\[gate .* game\\\\]\\\" /tmp/sweep/gate2.log | grep -E \\\"wins|gate perf\\\\]|pinned|failed|passed|EXIT\\\" | cut -c1-260; date\", \"timeout\": 500000}\n- Bash: {\"command\": \"sleep 300; grep -vE \\\"^\\\\[gate .* game\\\\]\\\" /tmp/sweep/gate2.log | grep -E \\\"wins|gate perf\\\\]|pinned|failed|passed|EXIT\\\" | cut -c1-260; date\", \"timeout\": 400000}\n- Bash: {\"command\": \"grep -rn \\\"ACTIVATION_LINE_WAIVED\\\\|DISCOUNT_WAIVED\\\" crates --include=*.rs | grep -v \\\"^crates/ai/src/config.rs\\\" | head; grep -n \\\"ACTIVATION_LINE_WAIVED\\\\|DISCOUNT_WAIVED\\\" crates/ai/\u2026\n- said: `sweep.rs` reads `ACTIVATION_LINE_WAIVED`'s \"unjudged\" rows (R6963000), so I'm checking that its tests don't pin 004-4's old reason.\n- Bash: {\"command\": \"sed -n 3374,3392p crates/tools/src/sweep.rs; sed -n 3552,3575p crates/tools/src/sweep.rs; grep -rn \\\"004-4\\\" crates/tools | head\"}\n- said: Those tests read only the rows that still say \"unjudged\" (classic-064 and others remain), so dropping 004-4 from that set is safe. Finalizing the notes and the report.\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='.bot-notes.md'\\ns=open(p).read()\\na=s.index('## State'); b=s.index('## Log')\\nstate='''## State\\n\\n- Run 2 (build, opus), 2026-12-20: BUILT, report written. Tree: `\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: Vainglorious wave 2, the AI on VG-R's Mobile Losers, ICE, Glory and the shop\"} --> ## Summary The Hard AI plays all seven of this group's cards correctly by their text, so no card gets a list, hold, keyword weight or `evaluate.rs` reading, and no AI cod\u2026"
       },
       "issue": 7995,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-20T20:41:28Z",
         "from_run": "50659806185",
         "gates": [
           {
@@ -54197,7 +54202,11 @@
         "source": "build",
         "until": "2026-12-20T21:09:54Z"
       },
+      "pending_request": false,
+      "provider": "claude-6",
       "queued_at": "2026-12-20T20:39:54Z",
+      "run_id": "pending:cfa8df95-1797799236",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17386278578,
@@ -54215,6 +54224,9 @@
         "provider": "claude-6",
         "run": "50659806185"
       },
+      "started_at": "2026-12-20T20:41:28Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -54228,9 +54240,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-20T20:29:54Z",
+    "at": "2026-12-20T20:41:28Z",
     "url": "",
-    "what": "spot-check #8495 on claude-4"
+    "what": "review #8527 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-20T20:27:01Z",
