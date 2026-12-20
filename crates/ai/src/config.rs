@@ -1019,7 +1019,9 @@ pub const ACTIVATION_LINE_WAIVED: &[(&str, &str)] = &[
     ("stinkyscapeplusplus-022", CLEARED_2026_12_08),
     (
         "vainglorious-004-4",
-        "unjudged: its Activate Attack came in #7780 (2026-12-16), after sweep-2026-12-15.md, so no sweep flag lists it yet",
+        "a token VG #4 Mobile Losers and VG #166 Roll Lock: Support summon onto the field without Rush, so its \
+         Activate Attack waits on an attack it does not have the turn it lands (R5865208), the turn a listing \
+         reads; Hard casts Mobile Losers by its text: vg_r_losers_shop.rs's scene (R7995000)",
     ),
     (
         "vainglorious-011",
@@ -2286,7 +2288,12 @@ pub const DISCOUNT_WAIVED: &[(&str, &str)] = &[
     ("vainglorious-093", DISCOUNT_OFF_PLAY),
     ("vainglorious-097-1", DISCOUNT_OFF_PLAY),
     ("vainglorious-097-2", DISCOUNT_OFF_PLAY),
-    ("vainglorious-099", VG_STUB_UNJUDGED),
+    (
+        "vainglorious-099",
+        "its \"the others cost (1) less\" lands as one of its Items is Disenchanted (R7780004), a step of its own the \
+         search weighs as a candidate (R7760022) and discount_played never reads, so a listing would mark no line; \
+         Hard casts Glory and Disenchants an Item to afford another: vg_r_losers_shop.rs's scenes (R7995002)",
+    ),
     (
         "vainglorious-100",
         "its (0) Item lands on the play itself, read at the better of holding and playing it (R7321001), and Hard \
