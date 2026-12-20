@@ -47306,6 +47306,20 @@
       "started_at": "2026-12-19T14:56:16Z",
       "stop_requested": false
     },
+    "8388": {
+      "asks": [
+        "c:7877310518"
+      ],
+      "failures": 0,
+      "forced": false,
+      "interruptions": 0,
+      "kind": "revise",
+      "pending_request": false,
+      "queued_at": "2026-12-20T00:16:21Z",
+      "requested_by": "jgoetzmann",
+      "source": "request",
+      "stop_requested": false
+    },
     "8393": {
       "action": "build",
       "asks": [],
