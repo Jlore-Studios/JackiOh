@@ -49253,6 +49253,17 @@
       "action": "plan",
       "asks": [],
       "failures": 0,
+      "file_wait": {
+        "behind": [
+          8403
+        ],
+        "building": [],
+        "ends": "2026-12-20T02:33:31Z",
+        "paths": [
+          "crates/cards/tests/cross/mod.rs"
+        ],
+        "since": "2026-12-20T00:33:31Z"
+      },
       "forced": false,
       "handoff": {
         "at": "2026-12-20T00:27:19Z",
