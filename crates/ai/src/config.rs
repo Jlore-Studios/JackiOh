@@ -674,10 +674,6 @@ const VG_B_ACTIVATE: &str = "a one-step Activate (a Freeze, a keyword, a cast or
 const VG_L_ACTIVATE: &str = "unjudged: its Activate came in #7774 (2026-12-16), after its set's last sweep \
      (sweep-2026-12-15.md), so no sweep flag lists it yet";
 
-/// R7783004 to R7783008: wave 1 slice VG-U's (#7783) Field Spells, whose Activates came after #5865's sweep.
-const VG_U_ACTIVATE: &str = "unjudged: a one-step Activate (a card added to hand, or #200's reward moving a card) \
-     that came after sweep-2026-12-15.md; the sweep is the release's";
-
 /// Test-pinned: sorted by id, each reason given, no listed card, an Activate on each face; and every
 /// catalog card with an Activate on each face is listed or here.
 pub const ACTIVATION_LINE_WAIVED: &[(&str, &str)] = &[
@@ -1162,7 +1158,11 @@ pub const ACTIVATION_LINE_WAIVED: &[(&str, &str)] = &[
         "vainglorious-162",
         "unjudged: its Activate came in #7777 (2026-12-16), after its set's last sweep (sweep-2026-12-15.md), so no sweep flag lists it yet",
     ),
-    ("vainglorious-170", VG_U_ACTIVATE),
+    (
+        "vainglorious-170",
+        "Hard plays it: sweep-2026-12-19.md pass 2, its Activate used 19 times in 6 plays (Radiant 12 in 3), \
+         watched and cleared (R7998001)",
+    ),
     (
         "vainglorious-172",
         "an Activate Attack (R5865208), barred the turn it lands as an attack is, for it has no Rush: no line uses it the turn it lands, so a listing (R5679001) would mark none",
@@ -1184,9 +1184,21 @@ pub const ACTIVATION_LINE_WAIVED: &[(&str, &str)] = &[
         "its one Activate tributes itself (R384), its way out of the damage each miss deals, which spends the \
          card rather than earning on the turn it lands; Hard plays it: sweep-2026-12-19.md cleared it",
     ),
-    ("vainglorious-200", VG_U_ACTIVATE),
-    ("vainglorious-201", VG_U_ACTIVATE),
-    ("vainglorious-202", VG_U_ACTIVATE),
+    (
+        "vainglorious-200",
+        "Hard plays it: sweep-2026-12-19.md pass 2, its reward's Activate used 3 times in 7 plays (Radiant 3 \
+         in 7), watched and cleared (R7998001)",
+    ),
+    (
+        "vainglorious-201",
+        "Hard plays it: sweep-2026-12-19.md pass 2, its Activate used 5 times in 2 plays (Radiant 13 in 5), \
+         watched and cleared (R7998001)",
+    ),
+    (
+        "vainglorious-202",
+        "a one-step Activate (a luck-based card added to hand) the walk reaches unlisted: R7998001's scene, \
+         vg_spell_luck_disenchant.rs; sweep-2026-12-19.md cut it short",
+    ),
     (
         "vainglorious-215-7",
         "token summoned onto the field only (VG #215 Frozen Through Time's last reward), never played from a hand",
@@ -1471,6 +1483,9 @@ pub struct EvalWeights {
     /// end (R4154000). The lethal solver's walk, which never ends the turn, reads it off
     /// (`lethal::LETHAL_WALK`). Off, no hit adds a counter.
     pub damage_rider_read: bool,
+    /// R7998002 to R7998004: whether `material` prices a side's rest-of-game player modifiers
+    /// (`lasting_mods_worth`).
+    pub lasting_player_mods_read: bool,
     /// Per point of unitView.health (current).
     pub health: f64,
     /// Per point of unitView.armor.
@@ -1721,6 +1736,12 @@ pub struct EvalWeights {
 /// too (#2389).
 pub const AI_HAND_PER_COST: f64 = 0.3;
 
+/// R7998004: the Disenchants an own Disenchant watch (VG #133) is priced at.
+pub const AI_DISENCHANT_WATCH_DISENCHANTS: f64 = 1.0;
+
+/// R7998004: the keys of a Disenchant watch's data that hold its Credits, one per rarity.
+pub const AI_DISENCHANT_WATCH_CREDIT_KEYS: [&str; 5] = ["common", "rare", "epic", "legendary", "mythic"];
+
 /// R6714000: the share of `keyword.cleave` a Cleave unit that may swing keeps whatever its splash meets.
 pub const AI_CLEAVE_BASE_SHARE: f64 = 0.5;
 
@@ -1763,6 +1784,8 @@ pub const AI_EVAL: EvalWeights = EvalWeights {
     armor_wear_read: true,
     // #5229: on; screen inconclusive (R4319000).
     damage_rider_read: true,
+    // #7998: on, by reasoning, unscreened (R7998002 to R7998004).
+    lasting_player_mods_read: true,
     health: 1.0,
     armor_point: 0.8,
     keyword: KeywordWeights {
@@ -2762,6 +2785,7 @@ pub const GREEDY_EVAL: EvalWeights = EvalWeights {
     reborn_body_read: false,
     armor_wear_read: false,
     damage_rider_read: false,
+    lasting_player_mods_read: false,
     health: 1.0,
     armor_point: 0.8,
     keyword: KeywordWeights {
@@ -3454,6 +3478,7 @@ mod tests {
             reborn_body_read,
             armor_wear_read,
             damage_rider_read,
+            lasting_player_mods_read,
             health,
             armor_point,
             keyword,
@@ -3560,6 +3585,7 @@ mod tests {
         assert!(!reborn_body_read, "reborn_body_read");
         assert!(!armor_wear_read, "armor_wear_read");
         assert!(!damage_rider_read, "damage_rider_read");
+        assert!(!lasting_player_mods_read, "lasting_player_mods_read");
         assert_eq!(health, 1.0, "health");
         assert_eq!(armor_point, 0.8, "armor_point");
         assert_eq!(spell_damage, 0.0, "spell_damage");
