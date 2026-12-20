@@ -29,7 +29,7 @@ export const script: LessonScript = {
       title: "A card face-down",
       text: "A Trap goes face-down in your backrow. When do you think it goes off?",
       discovers: ["trap"],
-      hints: ["Read what it reacts to, then set it and wait.", "Play Explosive Trap into your backrow, and keep playing: it springs by itself when its moment comes."],
+      hints: ["Read what it reacts to, then set it and wait.", "Play Explosive Runes into your backrow, and keep playing: it springs by itself when its moment comes."],
       pick: playOf([EXPLOSIVE_TRAP, EXPLOSIVE_RUNES]),
     }),
     momentOf({

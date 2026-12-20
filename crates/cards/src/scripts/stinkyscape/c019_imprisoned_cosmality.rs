@@ -1,4 +1,4 @@
-//! S #19 Imprisoned Cosmality (SPEC §8.10 row 19).
+//! S #19 Imprisoned Cosmality (SPEC §8.10 row 19; R275, R2271000, R3039000, R767000).
 //! Pierce (R346) is catalog data. Dormant (R1839000), `StaticFlags.slumber { turns: 2 }`, awake at the
 //! start of its controller's second turn after arriving, sick that turn (R1839001, R2259000).
 //! `when_this_awakens` (R1839002): C+ #3's `damage_split`, {damage} hits of 1, each on an enemy drawn from
@@ -125,13 +125,13 @@ mod tests {
         }
 
         #[test]
-        fn r60_when_it_awakens_10_hits_of_1_each_on_the_enemy_hero_or_an_enemy_unit() {
+        fn r60_when_it_awakens_8_hits_of_1_each_on_the_enemy_hero_or_an_enemy_unit() {
             let mut s = played(false, json!({ "field": [VANILLA, VANILLA] }), "cosmality");
             let vanillas: Vec<String> = [1, 2].iter().map(|&lane| s.unit_at(P2, lane).id).collect();
             to_its_awakening(&mut s);
 
             let hits = hits(&s);
-            assert_eq!(hits.len(), 10);
+            assert_eq!(hits.len(), 8);
             assert!(hits.iter().all(|hit| hit.amount == 1));
             assert!(hits.iter().all(|hit| hit.target_id == ENEMY_HERO || vanillas.contains(&hit.target_id)));
             let on_hero = hits.iter().filter(|hit| hit.target_id == ENEMY_HERO).count() as i32;
@@ -148,14 +148,14 @@ mod tests {
                 to_its_awakening(&mut s);
 
                 let hits = hits(&s);
-                assert_eq!(hits.len(), 10);
+                assert_eq!(hits.len(), 8);
                 assert!(hits.iter().filter(|hit| hit.target_id == token).count() <= 1);
                 let died = s.events().iter().position(|event| {
                     matches!(event, GameEvent::Destroyed { instance_id, .. } if *instance_id == token)
                 });
                 if let Some(died) = died {
                     deaths += 1;
-                    assert!(died > hits[9].index);
+                    assert!(died > hits[7].index);
                 }
             }
             assert!(deaths > 0);
@@ -166,8 +166,8 @@ mod tests {
             let mut s = played(false, json!({ "armor": 20 }), "cosmality");
             to_its_awakening(&mut s);
 
-            assert_eq!(hits(&s).len(), 10);
-            s.expect_health(P2, HERO_HEALTH - 10);
+            assert_eq!(hits(&s).len(), 8);
+            s.expect_health(P2, HERO_HEALTH - 8);
             assert_eq!(s.state().players.p2.hero.armor, 20);
         }
 
@@ -175,12 +175,12 @@ mod tests {
         fn r1839001_r2259000_awake_it_is_summoning_sick_that_turn_and_attacks_the_next() {
             let mut s = played(false, json!({}), "cosmality");
             to_its_awakening(&mut s);
-            s.expect_health(P2, HERO_HEALTH - 10);
+            s.expect_health(P2, HERO_HEALTH - 8);
 
             s.expect_refused(|s| s.attack(ID, "hero"));
             s.end_turn().end_turn();
             s.attack(ID, "hero");
-            s.expect_health(P2, HERO_HEALTH - 10 - 10);
+            s.expect_health(P2, HERO_HEALTH - 8 - 8);
         }
 
         /// R3039000: awake, then destroyed by p2's Hit Job, Reborn first if `reborn`.
@@ -201,7 +201,7 @@ mod tests {
         fn awake_on_the_field(s: &Scenario, cosmality: &str) {
             assert!(matches!(s.card(cosmality).zone, Zone::Field { player: P1, row: Row::Units, .. }));
             assert_eq!(s.card(cosmality).slumber, None, "not Dormant");
-            assert_eq!(hits(s).len(), 10, "it awakens no more, so its 10 hits were dealt once");
+            assert_eq!(hits(s).len(), 8, "it awakens no more, so its 8 hits were dealt once");
         }
 
         #[test]
@@ -246,11 +246,11 @@ mod tests {
         #[test]
         fn r386_its_damage_reads_through_param_an_upgrade_adds_a_hit() {
             let mut s = played(false, json!({}), "cosmality");
-            assert_eq!(crate::upgrade_number(&mut s, ID, "damage"), 11);
+            assert_eq!(crate::upgrade_number(&mut s, ID, "damage"), 9);
             to_its_awakening(&mut s);
 
-            assert_eq!(hits(&s).len(), 11);
-            s.expect_health(P2, HERO_HEALTH - 11);
+            assert_eq!(hits(&s).len(), 9);
+            s.expect_health(P2, HERO_HEALTH - 9);
         }
     }
 
@@ -263,15 +263,15 @@ mod tests {
         }
 
         #[test]
-        fn r275_a_20_12_whose_awakening_deals_20_hits_of_1() {
+        fn r275_a_16_12_whose_awakening_deals_16_hits_of_1() {
             let mut s = played(true, json!({}), "cosmality");
-            s.expect_stats(ID, json!({ "attack": 20, "health": 12 }));
+            s.expect_stats(ID, json!({ "attack": 16, "health": 12 }));
             to_its_awakening(&mut s);
 
             let hits = hits(&s);
-            assert_eq!(hits.len(), 20);
+            assert_eq!(hits.len(), 16);
             assert!(hits.iter().all(|hit| hit.amount == 1 && hit.target_id == ENEMY_HERO));
-            s.expect_health(P2, HERO_HEALTH - 20);
+            s.expect_health(P2, HERO_HEALTH - 16);
         }
     }
 }

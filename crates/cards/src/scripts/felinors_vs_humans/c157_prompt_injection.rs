@@ -1,5 +1,5 @@
 //! SPEC §8.14 FvH #157 Plagiarized: Prompt Injection, a frozen copy of IA #130 (R2195003, R4577000, FV4;
-//! §8.13, R5235001, R7239000).
+//! §8.13, R5235001, R7239000, R767000).
 //! A copy, not a re-export, so later IA patches do not move it.
 //! One `used` modifier per affected opponent Spell (R4590001): only declared targets of face-up Spell plays
 //! are drawn at random, each spending one at §10.5 step 4. Unit plays, face-down sets and the caster's own

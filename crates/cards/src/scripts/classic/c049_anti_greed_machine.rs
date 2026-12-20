@@ -1,4 +1,4 @@
-//! C #49 Anti-Greed Machine (SPEC §8.6 row 49; R13, R58, R97).
+//! C #49 Anti-Greed Machine (SPEC §8.6 row 49; R13, R58, R97, R767000).
 //! The aura is a draw limit (`Script.drawLimit`), asked of every card acting on the field before
 //! each draw, so it lifts the moment the Machine leaves; read against the per-turn draw count (§10.1),
 //! so earlier draws count, and the lowest limit holds. A draw beyond it does not happen at all (§2.4).
@@ -71,13 +71,13 @@ mod tests {
         use super::*;
 
         #[test]
-        fn is_a_3_9_9_rush_unit_18_18_radiant_rush_its_radiant_limit_a_declared_number() {
+        fn is_a_3_8_9_rush_unit_16_18_radiant_rush_its_radiant_limit_a_declared_number() {
             crate::register_all();
             let def = js(&registered_catalog()[ID]);
             assert_eq!(def["cost"], 3);
             assert_eq!(
                 json!([def["base"]["attack"], def["base"]["health"], def["radiant"]["attack"], def["radiant"]["health"]]),
-                json!([9, 9, 18, 18]),
+                json!([8, 9, 16, 18]),
             );
             assert_eq!(def["base"]["keywords"], json!([{ "kind": "Rush" }]));
             assert_eq!(def["radiant"]["keywords"], json!([{ "kind": "Rush" }]));
@@ -91,10 +91,10 @@ mod tests {
             use super::*;
 
             #[test]
-            fn is_a_9_9_with_rush_on_the_field_it_may_attack_a_unit_the_turn_it_arrives() {
+            fn is_an_8_9_with_rush_on_the_field_it_may_attack_a_unit_the_turn_it_arrives() {
                 let mut s = scenario(json!({ "p1": { "hand": [MACHINE, FILLER] }, "p2": { "field": [VANILLA], "hand": [FILLER] } }));
                 s.play(MACHINE, json!({}));
-                s.expect_stats(MACHINE, json!({ "attack": 9, "health": 9 }));
+                s.expect_stats(MACHINE, json!({ "attack": 8, "health": 9 }));
                 s.attack(MACHINE, VANILLA).expect_in_zone(VANILLA, "graveyard");
             }
 
@@ -270,9 +270,9 @@ mod tests {
             use super::*;
 
             #[test]
-            fn is_an_18_18_with_rush() {
+            fn is_a_16_18_with_rush() {
                 let mut s = scenario(json!({ "p1": { "hand": [card_spec(MACHINE, true), FILLER] } }));
-                s.play(MACHINE, json!({})).expect_stats(MACHINE, json!({ "attack": 18, "health": 18 }));
+                s.play(MACHINE, json!({})).expect_stats(MACHINE, json!({ "attack": 16, "health": 18 }));
                 let kinds: Vec<Value> = js(&s.stats(MACHINE).keywords)
                     .as_array()
                     .cloned()

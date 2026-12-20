@@ -64,6 +64,15 @@ export const CARDS = [
       melody: [[0, 1], [4, 0.5], [2, 0.5], [4, 1], [5, 0.5], [7, 0.5], [5, 1], [4, 2], [2, 0.5], [0, 2.5]],
     },
   },
+  // ---- #8341 made it Legendary; no tag names its family ----
+  {
+    card: "stinkyscapeplus-154", family: "chaos", name: "Chaos Accelerator", set: "Stinkyscape+", type: "Unit", tags: [], rarity: "Legendary",
+    // A climb, a seventh's spark, a fall home.
+    tune: {
+      tonic: "A", mode: "harmonic", bpm: 156, beatsPerBar: 5, bars: 2, prog: [["i", "iv"], ["V", "i"]],
+      melody: [[0, 0.5], [2, 0.5], [4, 1], [7, 1], [6, 0.5], [4, 0.5], [5, 1], [4, 0.5], [2, 0.5], [1, 1], [0, 3]],
+    },
+  },
   // ---- Felinors vs Humans (R5222001): derived, owed by the release that ships the set (R1420) ----
   {
     card: "felinorsvshumans-100", family: "chaos", name: "Call to Chaos (Felinors vs. Humans Edition)", set: "Felinors vs Humans", type: "Spell", tags: ["Call to Chaos"], rarity: "Legendary",
