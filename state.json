@@ -50738,6 +50738,7 @@
         "by": "`claude` (strong)",
         "sha": "df91255147eb04383f40921063bd0d444435523f"
       },
+      "closed_at": "2026-12-20T05:16:53Z",
       "died": 0,
       "difficulty": "hard",
       "failures": 0,
@@ -50752,6 +50753,7 @@
         "provider": "claude-8",
         "sha": "df91255147eb04383f40921063bd0d444435523f"
       },
+      "merged": true,
       "pending_request": false,
       "provider": "claude-8",
       "queued_at": "2026-12-20T03:19:42Z",
