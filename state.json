@@ -43990,7 +43990,7 @@
       "started_at": "2026-12-20T22:35:26Z",
       "stop_requested": false,
       "taken_asks": [],
-      "verdict_rounds": 0
+      "verdict_rounds": 1
     },
     "8535": {
       "action": "review",
