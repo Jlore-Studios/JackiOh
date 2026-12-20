@@ -53796,14 +53796,10 @@
     "what": "build #7992 on claude-7"
   },
   "last_sweep": {
-    "at": "2026-12-20T14:46:19Z",
+    "at": "2026-12-20T15:00:25Z",
     "notes": [
-      "delivered build #8477 on claude-6 (run 50639263782): interrupted",
-      "delivered revise #8485 on claude-4 (run 50634446395): built",
-      "started review #8485 on claude-4 (run 50639850619)",
-      "nothing more to start: no subscription can take the queue now: `claude-3` is busy; `claude-7` is busy; `claude-8` is busy; `claude-1` is busy; `claude-4` is busy; `claude-6` 5-hour usage is 65%, too close to its 70% cap to start a long run (it starts under 65%); it resets at 2026-12-20T17:20:00Z; it takes reviews only; it can start a build or a plan again in 1h 28m; `claude-5` switched off from 2026-11-17 (`off_from` in providers.json); `muse-1` it refused a call; its limit resets at 2026-12-21T00:00:00Z; `muse-2` it refused a call; its limit resets at 2026-12-21T00:00:00Z; `muse-3` it refused a call; its limit resets at 2026-12-21T00:00:00Z; `muse-4` it refused a call; its limit resets at 2026-12-21T00:00:00Z; `agy` switched off in providers.json; `gpt` switched off in providers.json; `claude-2` switched off from 2026-11-17 (`off_from` in providers.json); waiting for their owners: #8477 held for `claude-6` until 10:20 (5-hour usage is 65%, too close to its 70% cap to start a long run (it starts under 65%))",
-      "pruned 2 plan file(s) older than 7 days",
-      "runner gate: started 3 of 4 waiting run(s) (run 50636161138 on bot/issue-8491, 25 job(s), run 50639050763 on bot/issue-8492, 25 job(s), run 50639634139 on bot/issue-7989, 35 job(s)); 1 wait for room (56 of 57 runner(s) held or promised); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.), nor by force (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/force-cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
+      "#8477 is held for `claude-6` until 10:20 (5-hour usage is 65%, too close to its 70% cap to start a long run (it starts under 65%))",
+      "runner gate: started 0 of 1 waiting run(s); 1 wait for room (138 of 57 runner(s) held or promised); run 47900712412 on claude/issue-2629-security-code-items is dead (queued with no job since 2026-12-07T19:28:41Z), not counted, and could not be cancelled (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.), nor by force (POST /repos/Jlore-Studios/JackiOh/actions/runs/47900712412/force-cancel: HTTP 409: Cannot cancel a workflow run that has not been queued yet.)"
     ],
     "since": "2026-09-30T11:21:05Z"
   },
@@ -54509,7 +54505,7 @@
       "tries": 1
     }
   },
-  "loop_tick": "2026-12-20T14:46:19Z",
+  "loop_tick": "2026-12-20T15:00:25Z",
   "machine_disk": {
     "issue": null,
     "reading": {
