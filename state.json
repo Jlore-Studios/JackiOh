@@ -52850,6 +52850,8 @@
       }
     },
     "8485": {
+      "action": "review",
+      "asks": [],
       "difficulty": "hard",
       "failures": 0,
       "feedback_since": "2026-12-20T09:59:32Z",
@@ -52863,8 +52865,11 @@
         "trail": "ep 540; cat /tmp/claude-1001/-home-runner-work--temp-work-item-7989/b41fda8d-54bb-498e-825c-017e932a27a2/tasks/bovt782bc.output; cat /tmp/sweepw/out/progress | tail -3\", \"timeout\": 60\u2026\n- Bash: {\"command\": \"echo \\\"- $(date -u +%T) cargo test -p jackioh-ai green (179 + 1619 + 180); running fuzz --seeds 200\\\" >> .bot-notes.md && timeout 1800 cargo jackioh fuzz --seeds 200 > /tmp/fuzz.log 2>&1\u2026\n- Bash: {\"command\": \"sleep 580; cat /tmp/sweepw/out/progress | tail -4; tail -5 /tmp/fuzz.log | cut -c1-200\", \"timeout\": 600000}\n- Bash: {\"command\": \"cat /tmp/claude-1001/-home-runner-work--temp-work-item-7989/b41fda8d-54bb-498e-825c-017e932a27a2/tasks/bote8hbr7.output | head -3; grep -nE \\\"^(fuzz|passed|failed|seeds|gate|ok|FAIL)|pas\u2026\n- Bash: {\"command\": \"grep -nE \\\"passed|failed|changed cards\\\" /tmp/fuzz.log | cut -c1-250 | head; cd /home/runner/work/_temp/work/item-7989 && echo \\\"- $(date -u +%T) fuzz 200: rc 0, 200 passed; running gate\u2026\n- Bash: {\"command\": \"cd /tmp/sweepw/out && python3 - <<'EOF'\\nimport json,glob\\nfor f in sorted(glob.glob('p1-*.jsonl')):\\n for l in open(f):\\n l=l.strip()\\n if not l: continue\\n o=json.loads(l)\\n print(o['d\u2026\n- Bash: {\"command\": \"grep -n \\\"at_risk\\\\|fn at_risk\\\" crates/tools/src/sweep.rs | head -20\"}\n- Bash: {\"command\": \"grep -rn \\\"pub fn at_risk_ids\\\\|pub fn sweep_verdict\\\" -A30 crates/ai/src/*.rs | head -80\"}\n- Bash: {\"command\": \"date -u +%T; tail -3 /tmp/sweepw/out/progress; tail -5 /tmp/gate.log | cut -c1-200\"}\n- Bash: {\"command\": \"for i in $(seq 1 55); do grep -q \\\"^rc=\\\" /tmp/gate.log && break; sleep 10; done; date -u +%T; tail -12 /tmp/gate.log | cut -c1-250; tail -3 /tmp/sweepw/out/progress\", \"timeout\": 600000}\n- Bash: {\"command\": \"for i in $(seq 1 57); do grep -q \\\"^rc=\\\" /tmp/gate.log && break; sleep 10; done; date -u +%T; grep -E \\\"^\\\\[gate [a-z-]+\\\\] |^gate |rc=\\\" /tmp/gate.log | cut -c1-250; tail -3 /tmp/sweep\u2026\n- Bash: {\"command\": \"tail -8 /tmp/gate.log | cut -c1-600\"}\n- Bash: {\"command\": \"grep -n '\\\"--[a-z-]*\\\"' crates/tools/src/gate.rs | head -20\"}\n- Bash: {\"command\": \"pgrep -f \\\"/tmp/sweepw/jackioh sweep\\\" | tr '\\\\n' ' '; echo; ls /tmp/sweepw/out/ | grep p2; cat /tmp/sweepw/run.log\"}\n- Bash: {\"command\": \"ps -o pid,etime,args -p 8663,8664 | cut -c1-200; ls /tmp/sweepw/out/\"}\n- Bash: {\"command\": \"timeout 900 cargo jackioh gate --games 1 > /tmp/gate1.log 2>&1; echo rc=$?; grep -E \\\"^\\\\[gate [a-z-]+\\\\] |^gate |failed|not under|pinned\\\" /tmp/gate1.log | cut -c1-250\", \"timeout\": 9500\u2026\n- Bash: {\"command\": \"pkill -f \\\"/tmp/sweepw/run.sh\\\"; sleep 1; pgrep -fa \\\"run.sh|sweepw/jackioh\\\" | cut -c1-120; cat > /tmp/sweepw/p2.sh <<'EOF'\\n#!/bin/bash\\nset -uo pipefail\\nbin=/tmp/sweepw/jackioh\\nout=\u2026\n- Bash: {\"command\": \"kill 4735 4739; sleep 1; pgrep -fa \\\"run.sh|sweepw/jackioh|p2.sh\\\" | cut -c1-120\"}\n- Bash: {\"command\": \"cat >> .bot-notes.md <<'EOF'\\n- 11:15 gate smoke: ai-vs-random 20/20, ai-vs-greedy 17/20, hard-vs-easy 18/20, 0 panics; FAILED perf pinned improve-dev-200 1148 ms > 1000 (rawMs 4547) whi\u2026\n- Bash: {\"command\": \"sleep 590; tail -4 /tmp/sweepw/out/progress\", \"timeout\": 600000}\n- Bash: {\"command\": \"sleep 590; tail -4 /tmp/sweepw/out/progress; ls -la /tmp/sweepw/out/p2-*.part | head; tail -c 400 /tmp/sweepw/out/p2-vainglorious-114.log\", \"timeout\": 600000}\n- Bash: {\"command\": \"cd /tmp/sweepw/out && for f in p2-*.part; do echo \\\"$f $(wc -l < $f) $(python3 -c \\\"\\nimport json,sys\\nn=[]\\nfor l in open('$f'):\\n try:o=json.loads(l)\\n except: continue\\n n.append((o.g\u2026\n- Bash: {\"command\": \"echo \\\"- $(date -u +%T) p2 is slow (~10 min per tier-face for 114/134 on 4 lanes): it will not finish all 13 within the budget; plan: report at ~12:10 from what finished\\\" >> .bot-notes.\u2026\n- Bash: {\"command\": \"cd /tmp/sweepw/out && python3 - <<'EOF'\\nimport json\\nl=open('p2-vainglorious-134.part').readline()\\no=json.loads(l)\\nprint({k:(v if not isinstance(v,(list,dict)) else type(v).__name__+s\u2026\n- Bash: {\"command\": \"cat > /tmp/sweepw/p2sum.py <<'EOF'\\nimport json,glob,sys\\nfor f in sorted(glob.glob('/tmp/sweepw/out/p2-*.part')+glob.glob('/tmp/sweepw/out/p2-*.jsonl')):\\n for l in open(f):\\n try:o=jso\u2026\n- Bash: {\"command\": \"date -u +%T; sleep 420; tail -4 /tmp/sweepw/out/progress; wc -l /tmp/sweepw/out/p2-*.part 2>/dev/null\", \"timeout\": 500000}\n- Bash: {\"command\": \"cd /tmp/sweepw/out && /tmp/sweepw/jackioh sweep --report p1-*.jsonl p2-*.jsonl > /tmp/sweepw/report-partial.md 2>/tmp/sweepw/report-partial.log; echo rc=$?; wc -c /tmp/sweepw/report-part\u2026\n- Bash: {\"command\": \"f=/tmp/sweepw/report-partial.md; sed -n 3p $f | cut -c300-700; sed -n 5,20p $f; sed -n 625,700p $f | grep -v \\\"^ \\\\\\\"\\\" | cut -c1-400; grep -n \\\"vainglorious-1\\\\(08\\\\|14\\\\|15\\\\|16\\\\|17\\\\\u2026\n- Bash: {\"command\": \"pkill -f \\\"/tmp/sweepw/p2.sh\\\"; sleep 0.5; for id in 116 117 135; do pkill -f \\\"sweepw/jackioh sweep --pass2 .* vainglorious-$id\\\\$\\\"; done; sleep 1; pgrep -fa \\\"p2.sh|sweepw/jackioh\\\" |\u2026\n- Bash: {\"command\": \"ps -o args= -p 8882 | awk '{print $NF}'; cd /home/runner/work/_temp/work/item-7989 && echo \\\"- 12:01 p2 done for 114, 134, 115 (partial report /tmp/sweepw/report-partial.md: 114, 134 cle\u2026\n- Bash: {\"command\": \"grep -c \\\"fast again\\\" /tmp/sweepw/replay115.err; grep \\\"slow decision\\\" /tmp/sweepw/replay115.err | grep -v \\\"fast again\\\" | cut -c1-300 | head -5; grep -c \\\"slow decision\\\" /tmp/sweepw\u2026\n- Bash: {\"command\": \"python3 - <<'EOF'\\np='spec/rulings/R7989000.md'\\ns=open(p).read()\\na=\\\"and plays #134 to give a fresh Unit Rush and sets #114 with mana to spare.\\\"\\nassert a in s\\ns=s.replace(a, a+\\\" Th\u2026\n- Bash: {\"command\": \"pkill -f \\\"sweepw/jackioh\\\"; cd /home/runner/work/_temp/work/item-7989 && python3 - <<'EOF'\\np='.bot-notes.md'\\ns=open(p).read()\\ni=s.index('## State'); j=s.index('## Log')\\ns=s[:i]+'''#\u2026\n- said: <!-- bot: {\"status\": \"done\", \"title\": \"Patch: Vainglorious wave 2, the AI on VG-L's Utility Items, scouts and boots\"} --> ## Summary None of this group's 13 cards needed new AI code. The two cards the sweep of record banned (VG #114 Scout Trap and VG #134 Travel Boots) were banned because of a sear\u2026"
       },
       "issue": 7989,
-      "kind": "revise",
+      "kind": "review",
+      "live": "reviewing",
       "own_review": {
+        "claimed": true,
+        "claimed_at": "2026-12-20T12:37:55Z",
         "from_run": "50610585036",
         "gates": [
           {
@@ -52993,7 +52998,11 @@
         "source": "build",
         "until": "2026-12-20T13:04:36Z"
       },
+      "pending_request": false,
+      "provider": "claude-6",
       "queued_at": "2026-12-20T12:34:36Z",
+      "run_id": "pending:b1a80c58-1797770199",
+      "runs_on": "ubuntu-latest",
       "session": {
         "action": "build",
         "artifact": 17366015849,
@@ -53011,6 +53020,9 @@
         "provider": "claude-6",
         "run": "50610585036"
       },
+      "started_at": "2026-12-20T12:37:55Z",
+      "stop_requested": false,
+      "taken_asks": [],
       "votes": {
         "approvals": [],
         "builder": "claude",
@@ -53024,9 +53036,9 @@
   },
   "labels_synced": "0aed8839a3551c80",
   "last_run": {
-    "at": "2026-12-20T12:31:27Z",
+    "at": "2026-12-20T12:37:55Z",
     "url": "",
-    "what": "revise #8402 on claude-1"
+    "what": "review #8485 on claude-6"
   },
   "last_sweep": {
     "at": "2026-12-20T12:22:29Z",
