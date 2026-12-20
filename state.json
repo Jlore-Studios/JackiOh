@@ -54446,7 +54446,11 @@
       "issue": 8510,
       "kind": "review",
       "live": "reviewing",
-      "merge_owner": "claude-3",
+      "merge_owner_gave_up": {
+        "at": "2026-12-20T21:57:43Z",
+        "provider": "claude-3",
+        "sha": "d5d3e1f0eef8d8524fb573b03ee48ea5d4fd0397"
+      },
       "pending_request": false,
       "provider": "claude-3",
       "queued_at": "2026-12-20T21:05:17Z",
