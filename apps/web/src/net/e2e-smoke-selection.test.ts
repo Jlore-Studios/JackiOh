@@ -753,6 +753,18 @@ describe("e2e-smoke-selection", () => {
     expect(res.stderr).toContain(`smoke: warning: ${warning}`);
   });
 
+  it("#8423 a changed-cards answer whose specs is no array is blamed on specs", () => {
+    const stub = makeStub(`#!/bin/sh\necho '{"ids":[],"notes":[],"warning":null,"specs":"27-account.cy.ts"}'\n`);
+    const res = spawnSync(process.execPath, [SCRIPT, "--smoke", "1", "4"], {
+      cwd: E2E,
+      env: { ...process.env, JACKIOH_BIN: stub },
+      encoding: "utf8",
+    });
+    expect(res.status, res.stderr).toBe(0);
+    expect(res.stderr).toContain("changed-cards failed (specs is no array)");
+    expect(res.stderr).not.toContain("no ids and notes");
+  });
+
   it("#7814 --smoke fails when the binary exists but errors under JACKIOH_SMOKE_DIFF, and stays SMOKE without a binary", () => {
     const failStub = makeStub(`#!/bin/sh\nexit 1\n`);
     const rest = process.env;

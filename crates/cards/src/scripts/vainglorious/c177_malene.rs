@@ -20,7 +20,7 @@ const AMNESTY: &str = "royalAmnesty";
 const ESCAPADE: &str = "wickedEscapade";
 const OPTIONS: [&str; 4] = [RIBBONS, TENDRILS, AMNESTY, ESCAPADE];
 
-const HITS: usize = 4;
+const HITS: i32 = 4;
 const HIT_DAMAGE: i32 = 4;
 const AMNESTY_STATS: i32 = 4;
 const ESCAPADE_STEP: &str = "escapade";
@@ -33,6 +33,7 @@ fn instance(id: &str) -> Value {
 
 /// 4 different random enemy Units, on the field or in the opponent's hand, each hit; `freeze` or Fragile after.
 fn hits(ctx: &mut EffectContext<'_>, freeze_them: bool) -> Vec<Effect> {
+    let (count, amount) = (param_or(&*ctx, "hits", HITS), param_or(&*ctx, "damage", HIT_DAMAGE));
     let enemy = opponent_of(ctx.controller);
     let mut pool: Vec<(String, bool)> =
         active_units_of(ctx.state, enemy).into_iter().map(|card| (card.id.clone(), false)).collect();
@@ -43,17 +44,17 @@ fn hits(ctx: &mut EffectContext<'_>, freeze_them: bool) -> Vec<Effect> {
             .map(|card| (card.id.clone(), true)),
     );
     let mut effects = Vec::new();
-    for (id, in_hand) in ctx.rng.shuffle(&pool).into_iter().take(HITS) {
+    for (id, in_hand) in ctx.rng.shuffle(&pool).into_iter().take(usize::try_from(count).unwrap_or(0)) {
         if in_hand {
             effects.push(hit_hand_unit(HitHandUnitArgs {
                 instance_id: id,
-                amount: HIT_DAMAGE,
+                amount,
                 freeze: freeze_them.then_some(true),
                 keyword: (!freeze_them).then_some(Keyword::Fragile),
             }));
             continue;
         }
-        effects.push(damage(json_as(json!({ "to": instance(&id), "amount": HIT_DAMAGE }))));
+        effects.push(damage(json_as(json!({ "to": instance(&id), "amount": amount }))));
         effects.push(if freeze_them {
             freeze(json_as(json!({ "target": instance(&id) })))
         } else {
@@ -67,10 +68,13 @@ fn option_effects(ctx: &mut EffectContext<'_>, option: &str) -> Vec<Effect> {
     match option {
         RIBBONS => hits(ctx, true),
         TENDRILS => hits(ctx, false),
-        AMNESTY => vec![
-            buff(json_as(json!({ "target": { "of": "self" }, "attack": AMNESTY_STATS, "health": AMNESTY_STATS }))),
-            grant_keyword(json_as(json!({ "target": { "of": "self" }, "keyword": { "kind": "Divine Shield" } }))),
-        ],
+        AMNESTY => {
+            let stats = param_or(&*ctx, "buff", AMNESTY_STATS);
+            vec![
+                buff(json_as(json!({ "target": { "of": "self" }, "attack": stats, "health": stats }))),
+                grant_keyword(json_as(json!({ "target": { "of": "self" }, "keyword": { "kind": "Divine Shield" } }))),
+            ]
+        }
         ESCAPADE => vec![
             grant_keyword(json_as(json!({ "target": { "of": "self" }, "keyword": { "kind": "Reborn" } }))),
             choose_mode(ChooseModeArgs {

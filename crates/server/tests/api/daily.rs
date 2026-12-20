@@ -1,4 +1,5 @@
-//! Daily games (SPEC §9.13): R3727000, R3727004, R3727005, R3727007, R3727008, R3934000, R4621000.
+//! Daily games (SPEC §9.13): R3727000, R3727004, R3727005, R3727007, R3727008, R3934000, R4621000,
+//! R8433000, R8433001, R8433002.
 
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex as StdMutex};
@@ -18,6 +19,7 @@ use tokio::sync::Semaphore;
 use jackioh_engine::config::RANDOM_ATTACK_TARGET;
 use jackioh_engine::testkit::{clear_overrides, register_catalog, register_shipped};
 use jackioh_engine::{CardCost, CardDefs, ShippedCatalog};
+use jackioh_server::actor::checkpoint::RULES_FINGERPRINT;
 use jackioh_server::api::catalog::{LoadCatalogOptions, load_catalog};
 use jackioh_server::api::queue::try_pair;
 use jackioh_server::api::retention::purge_expired;
@@ -28,7 +30,7 @@ use jackioh_server::config::{
     PUSH_MAX_DEVICES,
 };
 use jackioh_server::daily::notify::{push_payload, sweep};
-use jackioh_server::db::store::{DailyNotifyRow, MatchStatus, ProfileStatus, PushSubRow};
+use jackioh_server::db::store::{DailyNotifyRow, MatchCheckpointRow, MatchStatus, ProfileStatus, PushSubRow};
 use jackioh_shared::economy::rewards::utc_day_bounds;
 use jackioh_shared::notify::{NotifyInput, WaitingGame, decide_notify};
 
@@ -563,6 +565,140 @@ async fn one_nonce_sent_twice_at_once_with_two_actions_keeps_the_logged_one_s_cl
     assert!(legal_has(&mine, "endTurn"), "{mine}");
     let theirs = read(&app, waiting, &match_id).await;
     assert_eq!(theirs["hasMove"], false, "{theirs}");
+}
+
+// R8433000 to R8433002: a checkpoint after every move, the state as played across a change of rules
+
+/// The game's checkpoint, if the store holds one.
+async fn stored_checkpoint(app: &Arc<App>, match_id: &str) -> Option<MatchCheckpointRow> {
+    fake_lock(app).await.tables.match_checkpoints.iter().find(|row| row.match_id == match_id).cloned()
+}
+
+/// The seq and nonce of the log's newest row.
+async fn log_head(app: &Arc<App>, match_id: &str) -> (i64, String) {
+    let tables = &fake_lock(app).await.tables;
+    let head = tables.match_actions.iter().filter(|row| row.match_id == match_id).max_by_key(|row| row.seq);
+    let head = head.expect("a logged row");
+    (head.seq, head.action.nonce.clone())
+}
+
+/// Rewrites the logged row `seq` as an attack by no unit under its own nonce, so the log's fold refuses
+/// it, as a build whose rules changed refuses a row the game was played with.
+async fn plant_refused_row(app: &Arc<App>, match_id: &str, seq: i64) {
+    let mut fake = fake_lock(app).await;
+    let row = fake
+        .tables
+        .match_actions
+        .iter_mut()
+        .find(|row| row.match_id == match_id && row.seq == seq)
+        .expect("the logged row");
+    row.action = serde_json::from_value(json!({
+        "type": "attack", "attackerId": "no-such-card", "targetId": "hero-p2",
+        "playerId": "p1", "nonce": row.action.nonce,
+    }))
+    .expect("an action");
+}
+
+const OTHER_RULES: &str = "0000000000000000";
+
+/// What a seat's read shows of the game: its view, its legal actions and the log's seq.
+fn board_of(game: &Value) -> Value {
+    json!({ "view": game["view"], "legal": game["legal"], "seq": game["seq"] })
+}
+
+#[tokio::test]
+async fn r8433001_a_daily_game_checkpoints_after_every_action_it_logs() {
+    let (app, ada, bo) = two_friends().await;
+    let match_id = daily_game(&app, &ada, &bo, 3).await;
+    assert!(stored_checkpoint(&app, &match_id).await.is_none(), "nothing logged, nothing stored");
+    for n in 0..6 {
+        one_move(&app, [&ada, &bo], &match_id, n).await;
+        let saved = stored_checkpoint(&app, &match_id).await.expect("a checkpoint after every logged action");
+        assert_eq!((saved.seq, saved.nonce.clone()), log_head(&app, &match_id).await, "move {n}");
+        assert_eq!(saved.rules, RULES_FINGERPRINT);
+    }
+
+    let (on_move, _) = holder(&app, [&ada, &bo], &match_id).await;
+    let seq = read(&app, on_move, &match_id).await["seq"].as_i64().expect("a seq");
+    let (status, body) = send(&app, on_move, &match_id, seq, "concede", json!({ "type": "concede" })).await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(body["over"], true, "{body}");
+    assert!(stored_checkpoint(&app, &match_id).await.is_none(), "a finished game holds none");
+}
+
+#[tokio::test]
+async fn r8433000_a_daily_game_whose_whole_fold_refuses_plays_on_from_its_checkpoint() {
+    let logs = record_logs();
+    let (app, ada, bo) = two_friends().await;
+    let match_id = daily_game(&app, &ada, &bo, 3).await;
+    for n in 0..4 {
+        one_move(&app, [&ada, &bo], &match_id, n).await;
+    }
+    let earlier = stored_checkpoint(&app, &match_id).await.expect("the fourth move's checkpoint");
+    for n in 4..8 {
+        one_move(&app, [&ada, &bo], &match_id, n).await;
+    }
+    let as_played =
+        (board_of(&read(&app, &ada, &match_id).await), board_of(&read(&app, &bo, &match_id).await));
+    let (head, _) = log_head(&app, &match_id).await;
+    assert!(earlier.seq < head, "{} < {head}", earlier.seq);
+
+    // A deploy of other rules, which refuse the game's first row: its checkpoint is of the rules it was
+    // played under, and behind the log's head.
+    fake_lock(&app).await.tables.match_checkpoints.retain(|row| row.match_id != match_id);
+    fake_lock(&app)
+        .await
+        .tables
+        .match_checkpoints
+        .push(MatchCheckpointRow { rules: OTHER_RULES.to_string(), ..earlier.clone() });
+    plant_refused_row(&app, &match_id, 1).await;
+
+    let first = board_of(&read(&app, &ada, &match_id).await);
+    assert_eq!(first, as_played.0, "the board as played");
+    let resumed = logs.named("daily.checkpoint.resumed");
+    assert_eq!(resumed.len(), 1);
+    assert_eq!(
+        resumed[0].data,
+        json!({ "matchId": match_id, "seq": earlier.seq, "reason": "rules" }),
+        "only the seq and the reason, never the body"
+    );
+    assert_eq!(logs.named("daily.fold.errors").len(), 1);
+    let reports = app.bug_reports.recorded();
+    assert_eq!(reports.len(), 1, "{reports:?}");
+    assert!(reports[0].body.contains("| 1 | p1 | `attack` |"), "{}", reports[0].body);
+    let restamped = stored_checkpoint(&app, &match_id).await.expect("the head's checkpoint");
+    assert_eq!((restamped.seq, restamped.rules.as_str()), (head, RULES_FINGERPRINT));
+
+    // The next read resumes from it as any read does: no whole fold, nothing more filed.
+    assert_eq!(board_of(&read(&app, &bo, &match_id).await), as_played.1);
+    assert_eq!(board_of(&read(&app, &ada, &match_id).await), as_played.0);
+    assert_eq!(logs.named("daily.fold.errors").len(), 1);
+    assert_eq!(logs.named("daily.checkpoint.resumed").len(), 1);
+    assert_eq!(app.bug_reports.recorded().len(), 1);
+
+    // And the game plays on after its head.
+    one_move(&app, [&ada, &bo], &match_id, 8).await;
+    assert_eq!(log_head(&app, &match_id).await.0, head + 1);
+}
+
+#[tokio::test]
+async fn r8433002_a_daily_fold_refusal_is_filed_as_a_daily_game() {
+    let (app, ada, bo) = two_friends().await;
+    let match_id = daily_game(&app, &ada, &bo, 3).await;
+    for n in 0..3 {
+        one_move(&app, [&ada, &bo], &match_id, n).await;
+    }
+    fake_lock(&app).await.tables.match_checkpoints.retain(|row| row.match_id != match_id);
+    plant_refused_row(&app, &match_id, 1).await;
+
+    read(&app, &ada, &match_id).await;
+    let reports = app.bug_reports.recorded();
+    assert_eq!(reports.len(), 1, "{reports:?}");
+    let title = &reports[0].title;
+    assert!(title.contains(&format!("match {match_id} (daily) does not rebuild from its log")), "{title}");
+    assert!(title.contains("(DailyRebuild/"), "{title}");
+    assert!(reports[0].body.contains("loading the daily game from its log"), "{}", reports[0].body);
+    assert!(!reports[0].body.contains("no-such-card"), "{}", reports[0].body);
 }
 
 // R3727000: an expired move loses for its holder, whether the sweep or a read finds it first
@@ -2356,6 +2492,82 @@ async fn push_send_failing_everywhere_leaves_next_sweep_due() {
     assert_eq!((again.emailed, again.pushed), (0, 0), "emailed={} pushed={}", again.emailed, again.pushed);
     assert_eq!(seen.lock().expect("the requests").len(), 2);
     assert_eq!(notify_row(&app, &ada).await.last_push_at, None);
+}
+
+/// #8441 (docs/implicit-states.md, state 37, DN7): an email that went but whose mark-sent write failed is
+/// due again, and its retry carries the same Resend `Idempotency-Key` (`email_key`: the previous mark and
+/// the games, both unchanged), so the mail service drops the second (§9.13, #7849).
+#[tokio::test]
+async fn an_email_whose_mark_failed_goes_again_under_its_idempotency_key() {
+    let (quiet, ada, bo) = two_friends().await;
+    daily_game(&quiet, &ada, &bo, 3).await;
+    notifier_idle(&quiet).await;
+    let (service, seen) = fake_service(StatusCode::OK).await;
+    let app = app_with(
+        Some(quiet.db.clone()),
+        TestAppOptions { mail_api: Some(format!("{service}/emails")), ..TestAppOptions::default() },
+    )
+    .await;
+    let keys = |seen: &Requests| -> Vec<String> {
+        seen.lock()
+            .expect("the requests")
+            .iter()
+            .filter(|(at, _, _)| at == "/emails")
+            .map(|(_, headers, _)| {
+                headers
+                    .get("idempotency-key")
+                    .and_then(|key| key.to_str().ok())
+                    .expect("an idempotency key")
+                    .to_string()
+            })
+            .collect()
+    };
+    let now = app.daily.now();
+    fail_on(&app, "dailyNotify.sent", "the store cannot answer").await;
+    let swept = sweep(&app, now).await.expect("a sweep");
+    stop_failing(&app).await;
+    assert_eq!(swept.emailed, 0, "the mark failed, so nothing counts as sent");
+    // Both players owe the game something at its start, so each is emailed once, under a key of their own.
+    let mut first = keys(&seen);
+    first.sort();
+    assert_eq!(first.len(), 2, "{first:?}");
+    assert_ne!(first[0], first[1]);
+    assert_eq!(notify_row(&app, &ada).await.last_email_at, None);
+
+    let again = sweep(&app, now).await.expect("a sweep");
+    assert_eq!(again.emailed, 2);
+    let mut retried = keys(&seen).split_off(2);
+    retried.sort();
+    assert_eq!(retried, first, "each retry reuses its account's key");
+    assert_eq!(notify_row(&app, &ada).await.last_email_at, Some(now));
+}
+
+/// #8441 (state 37, DN4): a push claimed (`last_push_at` moved before the send, #7934) whose send failed
+/// and whose release then failed stays claimed: the next sweep sends no push for those games. Neither
+/// §9.13 nor #7934 says whether a lost reminder is preferred to a second one here (unspecified).
+#[tokio::test]
+async fn a_failed_push_whose_claim_could_not_be_released_is_not_sent_again() {
+    let (quiet, ada, bo) = two_friends().await;
+    daily_game(&quiet, &ada, &bo, 3).await;
+    notifier_idle(&quiet).await;
+    let (push_api, seen) = fake_service(StatusCode::INTERNAL_SERVER_ERROR).await;
+    subscribe(&quiet, &ada, 1, format!("{push_api}/push/1/gone")).await;
+    let app = app_with(
+        Some(quiet.db.clone()),
+        TestAppOptions { push_keys: Some(vapid_pair()), ..TestAppOptions::default() },
+    )
+    .await;
+    let now = app.daily.now();
+    fail_on(&app, "dailyNotify.pushRelease", "the store cannot answer").await;
+    let swept = sweep(&app, now).await.expect("a sweep");
+    stop_failing(&app).await;
+    assert_eq!(swept.pushed, 0);
+    assert_eq!(seen.lock().expect("the requests").len(), 1);
+    assert_eq!(notify_row(&app, &ada).await.last_push_at, Some(now), "the claim stands");
+
+    let again = sweep(&app, now).await.expect("a sweep");
+    assert_eq!(again.pushed, 0);
+    assert_eq!(seen.lock().expect("the requests").len(), 1, "no second push for the same games");
 }
 
 /// R5548000 (§9.13): a game already emailed gets no second email; a newly waiting game does.

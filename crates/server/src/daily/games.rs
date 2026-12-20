@@ -37,7 +37,7 @@ use crate::api::http::{ApiError, ApiResult, Req, bad_request, json as json_respo
 use crate::api::results::{record_result, seats_of, void_match};
 use crate::app::App;
 use crate::bug_reports::{Finding, FoundIn, refused_rows};
-use crate::config::{DAILY_RECENT_FINISHED, DAILY_SETTLE_ATTEMPTS, MATCH_CHECKPOINT_MIN_ACTIONS};
+use crate::config::{DAILY_RECENT_FINISHED, DAILY_SETTLE_ATTEMPTS};
 use crate::db::store::{
     DailyGameRow, DailyInviteKind, DailyInviteRow, MatchActionRow, MatchCheckpointRow, MatchRow, MatchStatus,
     QueueMode, StartMatchInput, StoreError, Tx,
@@ -162,39 +162,69 @@ async fn fold_stored(app: &Arc<App>, stored: Stored) -> Result<Loaded, ApiError>
         Some(daily.mode),
     );
     let (row, rows) = (match_row.clone(), log.clone());
-    // #1035: off the runtime, as a rebuild folds. #1169: from a passing checkpoint, else the log.
-    let folded = engine::off_runtime(app.engine_thread, move || {
-        if let Some(Ok(body)) = saved.as_ref().map(|saved| checkpoint::verify(saved, &row, &rows)) {
-            let seq = saved.as_ref().map_or(0, |saved| saved.seq);
-            let tail = &rows[usize::try_from(seq).unwrap_or(rows.len()).min(rows.len())..];
-            return checkpoint::fold_tail(pinned, body.state, tail);
+    // #1035: off the runtime, as a rebuild folds. #1169: from a passing checkpoint, else the log, and
+    // R8433000: from a checkpoint of another rules build when the whole log's fold refuses a row.
+    let (folded, other_rules) = engine::off_runtime(app.engine_thread, move || {
+        let Some(saved) = saved else {
+            return (engine::fold(pinned, &args), None);
+        };
+        if let Ok(body) = checkpoint::verify(&saved, &row, &rows) {
+            let tail = checkpoint::tail_after(&rows, saved.seq);
+            return (checkpoint::fold_tail(pinned, body.state, tail), None);
         }
-        engine::fold(pinned, &args)
+        let folded = engine::fold(pinned, &args);
+        if folded.errors.is_empty() {
+            return (folded, None);
+        }
+        let Ok(body) = checkpoint::verify_other_rules(&saved, &row, &rows) else {
+            return (folded, None);
+        };
+        let tail = checkpoint::tail_after(&rows, saved.seq);
+        let mut resumed = checkpoint::fold_tail(pinned, body.state, tail);
+        resumed.errors = checkpoint::refusals_of(folded.errors, resumed.errors);
+        (resumed, Some(saved.seq))
     })
     .await
     .map_err(ApiError::internal)?;
+    if let Some(seq) = other_rules {
+        // R8433000: refused for its rules, resumed all the same; only the seq, never the body.
+        tracing::warn!(
+            event = "daily.checkpoint.resumed",
+            matchId = %match_id,
+            seq = seq,
+            reason = checkpoint::Refusal::Rules.as_str(),
+        );
+    }
     if !folded.errors.is_empty() {
-        // §9.3: the engine refused an action it once accepted. The game goes on from what folds; the
-        // night bot hears of it, as a rebuild does.
+        // §9.3: the engine refused an action it once accepted. The game goes on from what folds (R8433000:
+        // from its checkpoint as played, when one of another rules build passes every other check); the
+        // night bot hears of it under its own signature (R8433002).
         tracing::error!(event = "daily.fold.errors", matchId = %match_id, errors = ?folded.errors);
         app.bug_reports.file(
             app.env.deployed_commit.as_deref(),
             Finding {
                 match_id: match_id.to_string(),
-                found_in: FoundIn::Rebuild,
+                found_in: FoundIn::DailyRebuild,
                 catalog_version: match_row.catalog_version.clone(),
                 actions: log.len(),
                 refused: refused_rows(&log, &folded.errors),
             },
         );
     }
-    Ok(Loaded {
+    let loaded = Loaded {
         match_row,
         daily,
         log,
         state: folded.state,
         pinned,
-    })
+    };
+    // R8433000: the state as played, stored again under this build's rules at the log's head, so the next
+    // read resumes from it and folds the whole log no more. A checkpoint at the head already is kept: the
+    // store replaces one only with a later seq (#4291), so the game's next action stores it.
+    if !loaded.over() && other_rules.is_some_and(|seq| seq < loaded.last_seq()) {
+        store_checkpoint(app, &loaded, now_ms()).await;
+    }
+    Ok(loaded)
 }
 
 pub(crate) enum Applied {
@@ -332,13 +362,21 @@ fn outcome_of(winner: Winner, seat: PlayerId) -> &'static str {
     }
 }
 
-/// #1169: every `MATCH_CHECKPOINT_MIN_ACTIONS` rows, the state after the last, so a long game's next
-/// request folds only the rows after it. No play telemetry (§9.13): the recorder is empty.
+/// #1169, R8433001: after every action a running game logs, the state after it, so its next request folds
+/// only the rows after it, and a deploy that changes the rules finds the game's whole as-played state in
+/// its checkpoint (R8433000): a daily game has no actor for the restart drain to checkpoint. A finished
+/// game stores none; its result drops the one it held.
 async fn checkpoint_if_due(app: &Arc<App>, loaded: &Loaded, now: i64) {
-    let seq = loaded.last_seq();
-    if loaded.over() || seq < MATCH_CHECKPOINT_MIN_ACTIONS || seq % MATCH_CHECKPOINT_MIN_ACTIONS != 0 {
+    if loaded.over() {
         return;
     }
+    store_checkpoint(app, loaded, now).await;
+}
+
+/// The state after the log's newest row, stored under this build's rules. No play telemetry (§9.13): the
+/// recorder is empty. A failure is only logged: the next read folds from the last one stored.
+async fn store_checkpoint(app: &Arc<App>, loaded: &Loaded, now: i64) {
+    let seq = loaded.last_seq();
     let Some(last) = loaded.log.last() else {
         return;
     };

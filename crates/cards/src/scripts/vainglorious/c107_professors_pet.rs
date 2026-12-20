@@ -32,7 +32,7 @@ fn cry(ctx: &mut EffectContext<'_>, radiant: bool) -> Vec<Effect> {
         add_wherever(AddWhereverArgs { def_id: LYRA.to_string(), radiant: radiant.then_some(true) }),
         shuffle_random_from_catalog(ShuffleRandomFromCatalogArgs {
             query: helpful_books(),
-            count: if radiant { RADIANT_BOOKS } else { BOOKS },
+            count: param_or(&*ctx, "books", if radiant { RADIANT_BOOKS } else { BOOKS }),
             player: None,
             radiant: None,
             enchantments: Some(vec![Enchantment::CastOnDraw]),
