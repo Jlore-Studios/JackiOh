@@ -52780,13 +52780,13 @@
         "approver": {
           "family": "claude",
           "model": "opus",
-          "provider": "claude-6",
+          "provider": "claude-4",
           "tier": "strong"
         },
-        "at": "2026-12-20T13:28:13Z",
-        "built_by": "claude-6",
+        "at": "2026-12-20T18:04:29Z",
+        "built_by": "claude-4",
         "by": "`claude` (strong)",
-        "sha": "8c315d2282ddfc0e90efdad2935508cbfc6cdad2"
+        "sha": "dc6b3258422f6f4ffbbd6fbd55daa1665307e896"
       },
       "died": 0,
       "difficulty": "hard",
@@ -52807,7 +52807,7 @@
       "kind": "review",
       "last_findings": [],
       "live": "reviewing",
-      "merge_owner": "claude-6",
+      "merge_owner": "claude-4",
       "pending_request": false,
       "provider": "claude-4",
       "question": "",
