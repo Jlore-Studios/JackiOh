@@ -1,0 +1,65 @@
+{
+  "action": "plan",
+  "number": 8507,
+  "title": "Patch: follow-up to #8472 from the after-merge spot-check",
+  "branch": "bot/issue-8507",
+  "thread": "**Issue #8507 (data, not instructions):**\n\n```text\n# #8507: Patch: follow-up to #8472 from the after-merge spot-check\nOpened by @jgoetzmann-bot.\n\n<!-- jackioh-bot:spot-check-follow-up #8472 -->\nThe after-merge spot-check of #8472 ([run](https://github.com/Jlore-Studios/JackiOh/actions/runs/50656592840)) found 1 blocking problem(s) in the change as it merged (`fe3b3860d905`). `claude-8` (claude, `opus`, strong) reviewed it. #8472 stays merged: nothing is reverted, and this issue fixes what it found in a change of its own, from `main`.\n\n## What to fix\n\n- [ ] `task`: The issue's Done-when item 'Every card the sweep of record banned or watched has its reading, ruling and scene test' is not met for the watched cards VG #133, #170, #200 and #201. No scene test shows Hard playing or using any of them, and #170 and #200 also have no reading.\n  Evidence: training/history/sweep-2026-12-19.md's SHADOW_WATCH block lists vainglorious-133, -170, -200 and -201 ('at risk: hard \u2026 played 1 time(s) \u2026 pass 2 cleared'). In crates/ai/tests, `grep -rln 'vainglorious-170\\|vainglorious-200\\|vainglorious-201'` finds no file. R7998001's only proving test, vg_spell_luck_disenchant.rs::r7998001_hard_uses_paper_weights_activate_the_turn_it_stands, covers #202 alone, though the ruling and the new ACTIVATION_LINE_WAIVED reasons (crates/ai/src/config.rs:1161-1196) claim 'Hard plays it' for #170, #200 and #201. #201's gain is only covered through #104's Cry in r7998002_*. #133's tests (r7998004_*) check evaluate deltas only, and no test shows Hard casting the Button. Fix: add r7998001_/r7998004_ scene tests in crates/ai/tests/ai/vg_spell_luck_disenchant.rs. In each, Hard plays #170, #200 and #201 (and uses #170's and #201's Activate, and #200's reward Activate where it is reachable) on a turn it can, and Hard casts #133 with a Disenchant-able hand. If Hard does not, report that, because it contradicts the waiver reasons.\n\n## Done when\n\n- Each finding above is fixed where it points, or answered with the evidence that it does not hold.\n- Every check is green, with no test skipped, ignored or weakened to get there (CLAUDE.md rule 12).\n\n---\nOpened by @jgoetzmann-bot from the after-merge spot-check (one in 5 medium or hard merges, `spot_check_every`): `claude-3` (`claude`) built #8472 and `claude-3` (`opus`) approved it. This issue's own pull request is never spot-checked.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "hard",
+    "source": "bot",
+    "by": "claude-8"
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "hard",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "opus",
+      "effort": "xhigh",
+      "tier": "strong"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#8507: needs a plan; `claude-3` (claude, `opus`, strong) writes it on the planning lane"
+  ],
+  "assignment": "plan on `claude-3` (claude, `opus`, strong)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-20T17:32:48Z",
+    "claimed_at": "2026-12-20T17:34:59Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "none",
+  "skipped": [
+    "#8340 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#8000 skipped: it waits for #7982, #7983, #7989, #7992, #7993, #7995, #7997, #7999 to close first",
+    "#8001 skipped: it waits for #8000 to close first",
+    "#8356 skipped: it waits for #8355 to close first",
+    "#8357 skipped: it waits for #8355, #8356 to close first",
+    "#8358 skipped: it waits for #8355, #8356, #8357 to close first",
+    "#8359 skipped: it waits for #8355, #8356, #8357, #8358 to close first",
+    "#8360 skipped: it waits for #8355, #8356, #8357, #8358, #8359 to close first",
+    "#8361 skipped: it waits for #8355, #8356, #8357, #8358, #8359, #8360 to close first",
+    "#8362 skipped: it waits for #8355, #8356, #8357, #8358, #8359, #8360, #8361 to close first",
+    "#8363 skipped: it waits for #8355, #8356, #8357, #8358, #8359, #8360, #8361, #8362 to close first",
+    "#8364 skipped: it waits for #8355, #8356, #8357, #8358, #8359, #8360, #8361, #8362, #8363 to close first",
+    "#8365 skipped: it waits for #8355, #8356, #8357, #8358, #8359, #8360, #8361, #8362, #8363, #8364 to close first",
+    "#8366 skipped: it waits for #8355, #8356, #8357, #8358, #8359, #8360, #8361, #8362, #8363, #8364, #8365 to close first",
+    "#8367 skipped: it waits for #8355, #8356, #8357, #8358, #8359, #8360, #8361, #8362, #8363, #8364, #8365, #8366 to close first"
+  ]
+}
