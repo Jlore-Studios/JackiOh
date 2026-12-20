@@ -540,6 +540,7 @@ async function handle(request: Request, env: Env, ctx: ExecutionContext, viaAdmi
     withSecurityHeaders(answer.headers);
     return answer;
   }
+  // Stryker disable next-line ConditionalExpression: every route lies under SERVER_PREFIXES (routing.test.ts)
   if (!isServerPath(pathname)) return notFound();
   // #6003, R6003000, R6416000: an unrouted path starts no container; only a preflight `OPTIONS` passes.
   if (!isRoutedRequest(request.method, pathname, request.headers.has("Access-Control-Request-Method")))

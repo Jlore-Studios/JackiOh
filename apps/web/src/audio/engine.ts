@@ -187,8 +187,8 @@ function defaultVisibility(): DocumentVisibilityState {
 
 /** R3346000: a cue's own trim (`SfxParams.gain`), clamped to [0, 1]; 1 when it has none. */
 function trimOf(params: SfxParams | undefined): number {
-  const gain = params?.gain;
-  return gain !== undefined && Number.isFinite(gain) ? Math.min(1, Math.max(0, gain)) : 1;
+  const gain = params?.gain ?? Number.NaN;
+  return Number.isFinite(gain) ? Math.min(1, Math.max(0, gain)) : 1;
 }
 
 // A rendered line's audible span
@@ -202,23 +202,22 @@ export function audibleSpan(buffer: AudioBuffer): Span {
   const cached = spans.get(buffer);
   if (cached !== undefined) return cached;
   const whole: Span = { offsetS: 0, lengthS: buffer.duration };
-  let span = whole;
+  let span: Span;
   try {
     const data = buffer.getChannelData(0);
     let first = -1;
-    let last = -1;
+    let last = first;
+    // Stryker disable next-line EqualityOperator: data[length] is undefined, read as silence
     for (let i = 0; i < data.length; i += 1) {
       if (Math.abs(data[i] ?? 0) > VOICE_TRIM_THRESHOLD) {
         if (first < 0) first = i;
         last = i;
       }
     }
-    if (first >= 0) {
-      const rate = buffer.sampleRate;
-      const offsetS = Math.max(0, first / rate - VOICE_TRIM_LEAD_S);
-      const endS = Math.min(buffer.duration, (last + 1) / rate + VOICE_TRIM_TAIL_S);
-      if (endS > offsetS) span = { offsetS, lengthS: endS - offsetS };
-    }
+    const rate = buffer.sampleRate;
+    const offsetS = Math.max(0, first / rate - VOICE_TRIM_LEAD_S);
+    const endS = Math.min(buffer.duration, (last + 1) / rate + VOICE_TRIM_TAIL_S);
+    span = first >= 0 && endS > offsetS ? { offsetS, lengthS: endS - offsetS } : whole;
   } catch {
     span = whole;
   }
@@ -316,6 +315,7 @@ export function createAudioEngine(options: AudioEngineOptions = {}): MatchFeelAu
         item.delayMs,
         item.priority,
         item.requestedAt,
+        // Stryker disable next-line ConditionalExpression: a queued line implies a context
         ctx !== null ? ctx.currentTime : item.requestCtxTime,
         item.scope,
       );
@@ -328,6 +328,7 @@ export function createAudioEngine(options: AudioEngineOptions = {}): MatchFeelAu
   }
 
   function setSfx(recipes: SfxRecipes): void {
+    // Stryker disable next-line ConditionalExpression: nothing reads loadedSfx after dispose
     if (disposed) return;
     if (loadedSfx === null) loadedSfx = recipes;
   }
@@ -347,6 +348,7 @@ export function createAudioEngine(options: AudioEngineOptions = {}): MatchFeelAu
   let entries: PlayedCue[] = [];
   const lastSfxAt = new Map<SfxId, number>();
   const lastEffectAt = new Map<string, number>();
+  // Stryker disable next-line ArrayDeclaration: filtered before every count
   let sfxEnds: number[] = [];
   let lastPickupAt: number | null = null;
   let pickupEffect: GainNode[] | null = null;
@@ -362,8 +364,10 @@ export function createAudioEngine(options: AudioEngineOptions = {}): MatchFeelAu
   /** The context time the music's current duck lets go at. */
   let duckUntil = 0;
   /** The live music dips: a voice line's, a sting's, a card effect's. */
+  // Stryker disable next-line ArrayDeclaration: duck() filters it before any read
   let musicDips: Dip[] = [];
   /** Music dips of lines a cut-in replaced: kept until the new line books its own, then dropped. */
+  // Stryker disable next-line ArrayDeclaration: dropOrphanDips recomputes the same duckUntil
   let orphanDips: Dip[] = [];
   /** R669: the context time the effects' duck under a voice line lets go at. */
   let sfxDuckUntil = 0;
@@ -380,6 +384,7 @@ export function createAudioEngine(options: AudioEngineOptions = {}): MatchFeelAu
 
   function later(ms: number, fn: () => void): void {
     const id = setTimeout(() => {
+      // Stryker disable next-line CallExpression: dispose's clearTimeout of a fired id does nothing
       timers.delete(id);
       try {
         fn();
@@ -397,8 +402,8 @@ export function createAudioEngine(options: AudioEngineOptions = {}): MatchFeelAu
     if (disposed) return "closed";
     if (ctx === null) return "locked";
     const s: string = ctx.state;
-    if (s === "running" || s === "suspended" || s === "closed") return s;
-    // Safari's "interrupted", or anything newer: not playing, and a gesture may resume it.
+    if (s === "running" || s === "closed") return s;
+    // "suspended", Safari's "interrupted", or anything newer: not playing, and a gesture may resume it.
     return "suspended";
   }
 
@@ -1408,8 +1413,6 @@ export function createAudioEngine(options: AudioEngineOptions = {}): MatchFeelAu
     stateListeners.clear();
     // Stryker disable next-line ArrayDeclaration: after dispose no line leaves the queue (startNext returns at accepting()), and a scope made later matches none
     waiting = [];
-    // Stryker disable next-line ArrayDeclaration: onTablesLoaded returns at `disposed`, so this queue is never read again
-    waitingForTables = [];
     heldPreload = null;
     prefetchRest = null;
     // Stryker disable next-line ConditionalExpression: true is equivalent, as a null ctx's close() throws into the catch below, which drops it as it drops a closed one (false: the dispose tests)
