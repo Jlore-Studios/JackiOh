@@ -50049,10 +50049,14 @@
         "approvals": [],
         "builder": "claude",
         "built_by": "claude-4",
-        "rejections": [],
+        "rejections": [
+          "claude"
+        ],
         "reviews": [],
         "sha": "feab99133a8f037d29ac91dcf2604f95bb85aad4",
-        "tiers": {}
+        "tiers": {
+          "claude": "medium"
+        }
       }
     }
   },
