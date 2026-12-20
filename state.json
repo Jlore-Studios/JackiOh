@@ -52327,7 +52327,8 @@
       "started_at": "2026-12-20T14:44:58Z",
       "stop_requested": false,
       "taken_asks": [],
-      "verdict_rounds": 0
+      "verdict_rounds": 0,
+      "waiting_comment": 7888777943
     },
     "8479": {
       "action": "review",
