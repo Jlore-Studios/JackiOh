@@ -30,7 +30,8 @@ fn forgotten(radiant: bool) -> Script {
                 if !own {
                     return Vec::new();
                 }
-                vec![discard_random(json_as(json!({ "player": "enemy", "count": discards })))]
+                let count = param_or(&*ctx, "discards", discards);
+                vec![discard_random(json_as(json!({ "player": "enemy", "count": count })))]
             },
         )],
         end_of_turn: Some(hook(|ctx| {

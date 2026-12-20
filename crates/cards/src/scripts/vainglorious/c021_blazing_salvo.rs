@@ -18,9 +18,9 @@ fn face(radiant: bool) -> Script {
     let salvo = ActivationDecl {
         id: "blazing-salvo".to_string(),
         label: if radiant {
-            "Give a Unit Frenzy, First Strike and Windfury until end of turn".to_string()
+            "Give a Unit Frenzy, First Strike and Windfury this turn".to_string()
         } else {
-            "Give a Unit Frenzy and First Strike until end of turn".to_string()
+            "Give a Unit Frenzy and First Strike this turn".to_string()
         },
         uses: ActivationUses::Count(USES),
         cost: None,

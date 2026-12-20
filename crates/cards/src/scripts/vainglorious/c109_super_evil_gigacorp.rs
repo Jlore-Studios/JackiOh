@@ -12,13 +12,13 @@ use crate::query::vainglorious_units;
 
 pub const ID: &str = "vainglorious-109";
 
-const SUMMONS: usize = 3;
+const SUMMONS: i32 = 3;
 const DISCOUNT: i32 = 1;
 
 fn cheapens() -> TriggerDef {
-    TriggerDef::new("gigacorp-cheapens", RESOURCE_GAINED_ON, |_ctx, _event| {
+    TriggerDef::new("gigacorp-cheapens", RESOURCE_GAINED_ON, |ctx, _event| {
         vec![set_cost_mod(SetCostModArgs {
-            amount: -DISCOUNT,
+            amount: -param_or(&*ctx, "discount", DISCOUNT),
             in_hand_only: Some(true),
             ..SetCostModArgs::default()
         })]
@@ -28,9 +28,9 @@ fn cheapens() -> TriggerDef {
 
 fn gigacorp(radiant: bool) -> Script {
     let label = if radiant {
-        "Activate: Summon 3 random Radiant Vainglorious Units"
+        "Activate: Summon {units|random Radiant Vainglorious Unit|random Radiant Vainglorious Units}"
     } else {
-        "Activate: Summon 3 random Vainglorious Units"
+        "Activate: Summon {units|random Vainglorious Unit|random Vainglorious Units}"
     };
     Script {
         activations: vec![ActivationDecl {
@@ -42,12 +42,12 @@ fn gigacorp(radiant: bool) -> Script {
             modes: vec![],
             can_activate: None,
             has: None,
-            run: hook(move |_ctx| {
+            run: hook(move |ctx| {
                 let query = CatalogQueryArgs {
                     exclude_def_id: Some(OneOrMany::One(ID.to_string())),
                     ..vainglorious_units()
                 };
-                (0..SUMMONS)
+                (0..param_or(&*ctx, "units", SUMMONS))
                     .map(|_| {
                         summon_random(SummonRandomArgs {
                             query: Some(query.clone()),

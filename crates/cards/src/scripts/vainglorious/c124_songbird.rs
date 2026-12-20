@@ -14,6 +14,8 @@ pub const ID: &str = "vainglorious-124";
 const VIOLA: &str = "vainglorious-054";
 const HARMONY_NOTE: &str = "vainglorious-054-1";
 const DISCORD_NOTE: &str = "vainglorious-054-2";
+const NOTES: i32 = 1;
+const RADIANT_NOTES: i32 = 2;
 /// Viola's last three Notes (#54's Power Ballad).
 const VIOLA_KEEPS: i32 = 3;
 
@@ -30,13 +32,10 @@ fn note_of(option: &str) -> &'static str {
 
 fn cry(ctx: &mut EffectContext<'_>, radiant: bool) -> Vec<Effect> {
     if heroic_mighty(ctx.state, ctx.controller, VIOLA) {
-        let notes: &[(&str, bool)] = if radiant {
-            &[(HARMONY_NOTE, false), (HARMONY_NOTE, true), (DISCORD_NOTE, false), (DISCORD_NOTE, true)]
-        } else {
-            &[(HARMONY_NOTE, false), (DISCORD_NOTE, false)]
-        };
-        return notes
-            .iter()
+        let count = param_or(&*ctx, "notes", if radiant { RADIANT_NOTES } else { NOTES });
+        return [HARMONY_NOTE, DISCORD_NOTE]
+            .into_iter()
+            .flat_map(move |note| (0..count).map(move |i| (note, radiant && i == count - 1)))
             .map(|(note, radiant_note)| {
                 add_to_hand(json_as(json!({ "defId": note, "radiant": radiant_note, "costOverride": 0 })))
             })
