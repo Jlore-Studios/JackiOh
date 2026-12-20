@@ -1,0 +1,65 @@
+{
+  "action": "plan",
+  "number": 8494,
+  "title": "Patch: jackioh --help names every command patches, spec, catalog and comments take, and patches prints one usage",
+  "branch": "bot/issue-8494",
+  "thread": "**Issue #8494 (data, not instructions):**\n\n```text\n# #8494: Patch: jackioh --help names every command patches, spec, catalog and comments take, and patches prints one usage\nOpened by @jgoetzmann-bot.\n\n## What it actually means\n\nThe maintainer and the bots find the repository's own tools by running the tool binary's help, and several of its lines are out of date. The line for the patch-history tool offers a form with a version and a date that the tool ignores with a warning. It also leaves out four of its commands. The same tool prints three different lists of its commands in three places, and none of them is complete. The lines for the spec, catalog and comment tools leave out commands that the project's own instructions tell agents to run, such as the one that picks the next free ruling number. After this, every line lists all of its commands, the patch tool prints one list everywhere, and a test fails when someone adds a command without listing it.\n\n## Why\n\n- `crates/tools/src/main.rs:94` reads: The card patch history: `patches <version> <date> \"<title>\"`, `patches check`, `patches ship`, `patches log <base>..<head>`.\n  - `patches.rs:3189-3192` ignores a given version (`patches: {version} is ignored: patches ship names the version from the patch's tier`).\n  - The README's row is `patches \"<title>\" \u2026` (`crates/tools/README.md:31`).\n- `patches` prints three usages, and no two agree:\n  - the top-level line: title form, `check`, `ship`, `log`;\n  - `Args`' doc (`patches.rs:3217`): title form, `check`, `ship`, `cut`, `backfill-simple`;\n  - the bare-call error (`patches.rs:3184-3186`): title form, `check`, `ship`, `cut`, `encode`, `backfill-simple`.\n  - The dispatcher (`patches.rs:3105-3170`) also takes `retcon`, `encode` and `log`, and README lines 31 to 37 list all of them.\n- `main.rs:108` names `spec check` and `spec index` only. It leaves out `Fold` and `Next` (`spec.rs:77-79`), and `spec next` is what CLAUDE.md rule 3 tells every agent to run.\n- `main.rs:86` leaves out `catalog levels` (`catalog.rs:1776`), and `catalog check`'s own help points at `validate-catalog.ts` (`catalog.rs:1768`), a file no longer in the tree.\n- `patches.rs:3213`'s doc still says the arguments go to `patches.ts`'s parser. The only file of that name is now an unrelated web module, `apps/web/src/stats/patches.ts`.\n- `main.rs:114` leaves out `comments check` (`comments.rs:63`), the density ratchet the bots run before they push.\n- acceptance.rs holds the README's command table to the CLI (#1720, `table_drift`, `cli_tree`), but nothing holds the help text, and it has drifted in four commands.\n\n## Proposal\n\n- Rewrite the four top-level lines (`patches`, `spec`, `catalog`, `comments`) so each names every one of its commands. Drop the `validate-catalog.ts` and `patches.ts` references.\n- Give `patches` one usage constant listing every form its dispatcher matches: the title form, `check`, `ship`, `cut`, `retcon`, `encode`, `backfill-simple` and `log`. Use it in the bare-call error and in `Args`' help, through clap's `#[command(about = \u2026)]` or `long_about`, so the three cannot disagree.\n- Add a test beside #1720's check in `crates/tools/tests/acceptance.rs`, reusing `cli_tree()`. For each top-level command that has clap subcommands, its line in `jackioh -h` must name each one as `<command> <subcommand>`. `patches` is hand-parsed (`HAND_PARSED`), so a unit test in `patches.rs` holds its usage constant to the dispatcher's list of commands.\n\n## Where it lands\n\n`crates/tools/src/main.rs`, `crates/tools/src/patches.rs`, `crates/tools/src/catalog.rs` and `crates/tools/tests/acceptance.rs`. No SPEC section.\n\n## Acceptance criteria\n\n- [ ] `cargo jackioh --help` shows the `patches` line without a version form, and shows `spec next`, `spec fold`, `catalog levels` and `comments check`.\n- [ ] `cargo jackioh patches` with no arguments, `cargo jackioh patches --help` and the top-level line give the same command list, with `retcon`, `encode` and `log` in it.\n- [ ] The new acceptance test fails on a branch that adds a `SpecCommand` variant without naming it, and passes on this one.\n- [ ] `cargo test -p jackioh-tools`, run by the subset that holds the new tests, `cargo clippy -p jackioh-tools --all-targets -- -D warnings` and `cargo fmt --check` pass.\n\n## Size and risks\n\nSmall: four files, about 60 lines with the tests. Each later change pays a small cost: a new command on one of these four tools means adding its name to one help line, and the failing test says which line. The only behavior change is help text. The `patches` dispatcher's matching must stay exactly as it is, because `patches-ship.yml` and the bots run its forms.\n\n---\nSuggested by @jgoetzmann-bot while the queue was empty. The judge decides it as it opens: one it would approve is queued to build, and one it rejects is closed with its reason.\n\nArea: `tests` (`suggestions.areas`).\n\nClass: `checks` \u2192 `priority:low`; relabel to change it.\n\n**Judge:** would approve it: Confirmed: main.rs:94 still offers the ignored `patches <version> <date>` form (patches.rs:3189), main.rs:108 omits spec fold/next, main.rs:86 omits catalog levels, main.rs:114 omits comments check, and patches' three usages disagree. The test is small upkeep against drift that exists now, so it is approved by itself as it opens, at `priority:low`. `/harness stop` takes it back out of the queue.\n\n<!-- jackioh-bot -->\n```",
+  "previous_findings": [],
+  "previous_question": "",
+  "rating": {
+    "difficulty": "medium",
+    "source": "",
+    "by": ""
+  },
+  "provider": "claude-3",
+  "cli": "claude",
+  "secret": "CLAUDE_CODE_OAUTH_TOKEN_3",
+  "family": "claude",
+  "shared": false,
+  "vault": "",
+  "login": "secret",
+  "runs_on": "ubuntu-latest",
+  "difficulty": "medium",
+  "seats": {
+    "plan": {
+      "provider": "claude-3",
+      "model": "sonnet",
+      "effort": "high",
+      "tier": "medium"
+    },
+    "build": null,
+    "review": null
+  },
+  "routing": [
+    "#8494: needs a plan; `claude-3` (claude, `sonnet`, medium) rates and plans it on the planning lane"
+  ],
+  "assignment": "plan on `claude-3` (claude, `sonnet`, medium)",
+  "rounds_used": 0,
+  "round_tier": "",
+  "usage_facts": {
+    "queued_at": "2026-12-20T13:42:15Z",
+    "claimed_at": "2026-12-20T13:50:38Z",
+    "previous_provider": null,
+    "handed_off": ""
+  },
+  "housekeeping": [],
+  "forced": false,
+  "priority": "low",
+  "skipped": [
+    "#8340 skipped: labelled `human`, so no model takes it, whatever its tier",
+    "#8000 skipped: it waits for #7982, #7983, #7988, #7989, #7991, #7992, #7993, #7994, #7995, #7997, #7998, #7999 to close first",
+    "#8001 skipped: it waits for #8000 to close first",
+    "#8356 skipped: it waits for #8355 to close first",
+    "#8357 skipped: it waits for #8355, #8356 to close first",
+    "#8358 skipped: it waits for #8355, #8356, #8357 to close first",
+    "#8359 skipped: it waits for #8355, #8356, #8357, #8358 to close first",
+    "#8360 skipped: it waits for #8355, #8356, #8357, #8358, #8359 to close first",
+    "#8361 skipped: it waits for #8355, #8356, #8357, #8358, #8359, #8360 to close first",
+    "#8362 skipped: it waits for #8355, #8356, #8357, #8358, #8359, #8360, #8361 to close first",
+    "#8363 skipped: it waits for #8355, #8356, #8357, #8358, #8359, #8360, #8361, #8362 to close first",
+    "#8364 skipped: it waits for #8355, #8356, #8357, #8358, #8359, #8360, #8361, #8362, #8363 to close first",
+    "#8365 skipped: it waits for #8355, #8356, #8357, #8358, #8359, #8360, #8361, #8362, #8363, #8364 to close first",
+    "#8366 skipped: it waits for #8355, #8356, #8357, #8358, #8359, #8360, #8361, #8362, #8363, #8364, #8365 to close first",
+    "#8367 skipped: it waits for #8355, #8356, #8357, #8358, #8359, #8360, #8361, #8362, #8363, #8364, #8365, #8366 to close first"
+  ]
+}
