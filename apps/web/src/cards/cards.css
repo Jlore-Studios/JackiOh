@@ -2486,15 +2486,17 @@
   line-height: 1;
 }
 
-/* R8394000: the Death and Durability icons, apart from the chips: a column down the face's right edge, under the
-   top corner, never a `.keyword` and never counted in the "+n" (BoardMarks.tsx). Flat marks, a solid ground and a
-   rule round each, so they read in greyscale and without motion. A phone draws them off the face (board.css). */
+/* R8394000: the Death and Durability icons, apart from the chips: never a `.keyword`, never counted in the "+n"
+   (BoardMarks.tsx). Small flat marks on a solid ground, so they read in greyscale and without motion. On the face they
+   stand in a row at the portrait's right edge just under the summoning-sick zzz (`.cf-sick`, 30cqh, one line of
+   `max(7px, 8cqmin)` at 1.3), clear of the chip column, the name plate and the stats (board-marks.cy.tsx lays it out).
+   A phone draws them off the face (board.css). */
 :is(.cf, .field-badges) .board-marks {
   display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: var(--space-1);
-  font-size: max(var(--type-2xs), 9cqmin);
+  flex-direction: row-reverse;
+  align-items: center;
+  gap: 1px;
+  font-size: max(7px, 8cqmin);
   line-height: 1;
   pointer-events: none;
 }
@@ -2502,18 +2504,24 @@
 .cf .board-marks {
   position: absolute;
   z-index: var(--z-hover);
-  top: calc(0.5cqh + 24cqmin + 1px);
+  top: calc(30cqh + max(7px, 8cqmin) * 1.3 + 2px);
   right: 0.5cqw;
+}
+
+/* A face-up backrow card's compact face has no zzz, no chips and its name stands higher, and its set mark takes the
+   right edge: the marks sit under the cost gem, as the minion's chips do. */
+.cf[data-layout="compact"] .board-marks {
+  top: calc(30cqmin + 2px);
+  right: auto;
+  left: 0.5cqw;
+  flex-direction: row;
 }
 
 :is(.cf, .field-badges) .board-mark {
   display: flex;
   align-items: center;
-  gap: 0.15em;
-  min-width: 2.1em;
-  padding: var(--space-1) var(--space-2);
-  border: 1px solid var(--pal-slate-100);
-  border-radius: var(--radius-card-chip);
+  gap: 0.1em;
+  padding: 0 1px;
   background: var(--pal-slate-900);
   color: var(--pal-slate-100);
   font-weight: 800;
