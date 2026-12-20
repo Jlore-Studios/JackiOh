@@ -51404,12 +51404,15 @@
         ],
         "building": [],
         "ends": "2026-12-20T07:54:54Z",
+        "lifted": true,
+        "lifted_at": "2026-12-20T07:55:18Z",
         "paths": [
           "crates/cards/src/patch_history.rs",
           "crates/cards/tests/cross/mod.rs",
           "crates/cards/README.md"
         ],
-        "since": "2026-12-20T05:54:54Z"
+        "since": "2026-12-20T05:54:54Z",
+        "why": "it waited 120 minutes behind #8403, the most an item waits for files it shares (`hold_minutes`), so it is built anyway"
       },
       "handoff": {
         "at": "2026-12-20T05:16:45Z",
